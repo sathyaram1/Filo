@@ -7,6 +7,7 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { broadcastToTabs } = require('./broadcast');
 const { archiviaDomanda, citazioneDelMessaggio } = require('./archivioChat');
 const { saveOnboarding } = require('./intervista');
+const { fontiDellaChat, segnaFonte } = require('./autonomiaFonti');
 
 // I turni di chat in corso, per chi li vuole fermare o aggiungere un seguito (#578, #1296): reqId → turno. Solo in
 // memoria. Un turno si registra appena il messaggio arriva, prima di preparare la richiesta, e `chiuso` vuol dire che ha
@@ -99,6 +100,7 @@ function serbaSeguito(id, serba, wc) {
     percorsi: (Array.isArray(c.percorsi) ? c.percorsi : []).filter((x) => Array.isArray(x) && x.length === 2 && x.every((v) => typeof v === 'string')),
     incollato: c.incollato === true,
     daFuori: c.daFuori === true,
+    daModello: c.daModello === true,
     citata: c.citata && typeof c.citata === 'object' ? c.citata : null,
   };
   seguitiSerbati.set(id, { wcId, pagina: String(serba.pagina || ''), chatId: serba.chatId ? String(serba.chatId) : null, composizione });
@@ -135,6 +137,14 @@ function schedaSparita(wcId) {
   if (turniDellaScheda.get(wcId)) schedeSparite.add(wcId);
   else lasciaNellaConversazione(wcId).catch((e) => console.warn('[Filo] seguiti della scheda chiusa:', e?.message || e));
 }
+// La lettura che porta un messaggio con del testo di altri, che parta col turno o resti a scheda chiusa: un'immagine
+// l'ha fatta qualcun altro (#1312), così un testo incollato o un suggerimento scritto da un modello (#1840).
+function fonteDelMessaggio({ immagini = [], daFuori = false, daModello = false } = {}) {
+  if (immagini.length) return { classe: 5, campo: null, chiave: 'chat:immagine', motivo: 'ho guardato un\'immagine che hai incollato' };
+  if (daFuori === true) return { classe: 5, campo: null, chiave: 'chat:testo-di-altri', motivo: 'è entrato in chat un testo che non hai scritto tu' };
+  if (daModello === true) return { classe: 5, campo: null, chiave: 'chat:suggerimento', motivo: 'hai mandato un suggerimento scritto da un modello' };
+  return null;
+}
 async function lasciaNellaConversazione(wcId) {
   let scritti = 0;
   for (const [id, s] of [...seguitiSerbati]) {
@@ -143,7 +153,9 @@ async function lasciaNellaConversazione(wcId) {
     const c = s.composizione;
     if (!s.chatId || !c.text) continue;
     const citazione = await citazioneDelMessaggio(c.rispostaA, s.chatId);
-    if ((await archiviaDomanda(s.chatId, { testo: c.text, immagini: c.immagini, ref: citazione.ref })).archiviata) scritti += 1;
+    if (!(await archiviaDomanda(s.chatId, { testo: c.text, immagini: c.immagini, daModello: c.daModello, ref: citazione.ref })).archiviata) continue;
+    scritti += 1;
+    await segnaFonte(s.chatId, await fontiDellaChat(s.chatId), fonteDelMessaggio(c));
   }
   if (scritti) { try { broadcastToTabs({ type: MSG.FILO_CHATS_UPDATED }); } catch (_) {} }
 }
@@ -155,4 +167,6 @@ function turnoDellaScheda(wcId, delta) {
   if (schedeSparite.delete(wcId)) lasciaNellaConversazione(wcId).catch((e) => console.warn('[Filo] seguiti della scheda chiusa:', e?.message || e));
 }
 
-module.exports = { registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda };
+module.exports = {
+  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda, fonteDelMessaggio,
+};

@@ -49,7 +49,7 @@ const {
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
 const {
-  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda,
+  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda, fonteDelMessaggio,
 } = require('./turniInCorso');
 const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
