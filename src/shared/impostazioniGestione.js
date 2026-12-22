@@ -237,7 +237,7 @@
     }
     return elenco;
   }
-  const FUORI = 'Modelli predefiniti, modelli dei giudici, chiavi e parole d\'ordine, inviti, limiti personali e compiti si cambiano solo nella pagina Gestione.';
+  const FUORI = 'Modelli predefiniti, modelli dei giudici, chiavi e parole d\'ordine, inviti, limiti personali, compiti e domanda di fine sessione si cambiano solo nella pagina Gestione.';
 
   // ── Trovare una voce ────────────────────────────────────────────────────────
   const piano = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9$%]+/g, ' ').trim();
