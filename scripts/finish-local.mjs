@@ -1037,6 +1037,19 @@ async function main() {
       console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
       process.exit(1);
     }
+    // 1b. Le prove Android, se il ramo tocca android/ (#3121). Come gli unit girano anche dopo una verifica superata, e il
+    // loro rosso con --check non salta gli spec.
+    const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
+    if (android.nota) console.log(`\n${android.nota}`);
+    if (android.corre && existsSync(strumentoAndroid)) {
+      corsa.fase('prove Android');
+      const comando = (nome, label) => run(process.execPath, [strumentoAndroid, nome], label, undefined, albero.dir);
+      androidRosso = !(comando('prepara', 'Android: SDK e librerie') && comando('test', 'Prove Android'));
+      if (androidRosso) {
+        console.error(`\n✗ Prove Android rosse: ${checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.'}`);
+        if (!checkOnly) process.exit(1);
+      }
+    }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
     const memoria = memoriaSpecVerdi(ROOT, shaProvato);
