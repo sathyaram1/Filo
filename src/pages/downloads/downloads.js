@@ -463,9 +463,7 @@
         ? await window.SN_CONFIRM_UI.confirm({ title: 'Svuota elenco', text, okLabel: 'Svuota' })
         : window.confirm(text);
       if (!ok) return;
-      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_CLEAR });
-      items = (res && res.items) || [];
-      render();
+      applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_CLEAR }));
     });
 
     // Tornando qui dopo aver spostato o cancellato i file da fuori la lista va riletta: nessun
