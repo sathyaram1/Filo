@@ -395,6 +395,8 @@ app.whenReady().then(async () => {
     // Appunti → editor: sposta una-tantum i vecchi appunti dell'archivio in un
     // file "Appunti" dell'editor (fine dell'archivio separato). Idempotente.
     try { require('./services/editorFiles').migrateNotesToEditor().catch(() => {}); } catch (_) {}
+    // Prima che l'utente scriva il primo messaggio, quando le schede si sono già caricate.
+    setTimeout(() => { require('./services/turnoChat').scalda(); }, 3000).unref?.();
     // #2373 — una registrazione rimasta a metà da una chiusura brusca va nei Download.
     setTimeout(() => { require('./registrazione').recupera().catch(() => {}); }, 4000).unref?.();
     // #1072.3 — i dischi di rete già collegati all'avvio sono dell'utente, salvo quelli che Filo ricorda come suoi.
