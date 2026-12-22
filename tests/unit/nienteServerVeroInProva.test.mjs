@@ -261,7 +261,7 @@ test('un server finto dato con FILO_ROUTINE_API riceve la consegna anche dentro 
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   try {
     const { port } = server.address();
-    const figlio = spawn(process.execPath, ['--input-type=module', '-e',
+    const figlio = figlioDiProva(['--input-type=module', '-e',
       `import { call } from ${JSON.stringify(pathToFileURL(fileURLToPath(new URL('../../scripts/routine-channel.mjs', import.meta.url))).href)};
        const r = await call('routineDeliver', { ticket: 'biglietto-finto', intent: 'verdict' }, { attempts: 1 });
        process.stdout.write(JSON.stringify(r));`,
