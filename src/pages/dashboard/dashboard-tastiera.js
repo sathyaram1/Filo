@@ -81,7 +81,7 @@
     if (fuori) {
       const a = document.activeElement;
       const liberoOra = libero(a);
-      if (!liberoOra && !(d.dash.contains(a) && !scrivibile(a))) return;
+      if (!liberoOra && !(d.dash.contains(a) && !tieneLeLettere(a))) return;
       if (!perIlCampo(e, mod, liberoOra) || !usabile(campo)) return;
       // Il fuoco torna nel campo prima che il tasto agisca: il browser consegna la battuta a chi ha il fuoco adesso.
       campo.focus({ preventScroll: true });
