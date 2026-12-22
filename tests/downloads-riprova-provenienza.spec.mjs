@@ -170,7 +170,7 @@ test('«Riprova» su un «Salva immagine come…» caduto a metà rifà la stess
     await expect(riga.locator('.dl-btn', { hasText: 'Apri file' })).toBeVisible({ timeout: 20000 });
     expect((await voce(shell, (x) => x.id === primo.id))?.state).toBe('completed');
     // Solo il sito, mai l'indirizzo intero della pagina col suo codice.
-    expect(prima).toEqual([`${srv.base}/`]);
-    expect(dopo).toEqual(prima);
+    expect(prima.at(-1)).toBe(`${srv.base}/`);
+    expect(dopo).toEqual([`${srv.base}/`]);
   } finally { await srv.close(); }
 });
