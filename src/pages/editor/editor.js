@@ -2200,8 +2200,6 @@
     ];
     for (const [re, fn] of map) {
       if (re.test(text)) {
-        // Con la freccia dentro, formatBlock spezza il titolo e il cursore finisce nel blocco dopo: la rimette onDocInput.
-        block.querySelectorAll('.ed-collapse-toggle').forEach((b) => b.remove());
         // Svuotato a mano il blocco restava senza segnaposto: il cursore scivolava nel blocco dopo, che diventava lui
         // il titolo, e un <p></p> alto zero si salvava (#2279). La cancellazione dell'editor tiene il <br> e l'Annulla.
         const r = document.createRange();
