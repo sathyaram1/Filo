@@ -942,6 +942,38 @@
         return cerca ? `Letto com'è impostato «${cerca.slice(0, 60)}»` : 'Lette le impostazioni';
       },
     },
+    LEGGI_GESTIONE: {
+      costo: 0,
+      campo: null,
+      describe: (a) => {
+        const cerca = String((a && a.cerca) || '').replace(/\s+/g, ' ').trim();
+        return cerca ? ['Leggere in Gestione ', cit(cerca.slice(0, 60))] : 'Leggere le impostazioni di Gestione';
+      },
+      describeDone: () => 'Lette le impostazioni di Gestione',
+    },
+    // #2249 — cambia come gira Filo per tutti, coi poteri dell'owner. `_gestione` (valore di adesso, valore nuovo, se
+    // toglie un controllo) lo scrive il main prima del gate, mai il modello.
+    IMPOSTA_GESTIONE: {
+      costo: 3,
+      campo: null,
+      difesa: (a) => !(a && a._gestione && a._gestione.allenta === false),
+      dove: (a) => (a && a._gestione && a._gestione.dove) || '',
+      perimetro: () => false,
+      perchePerimetro: 'Le impostazioni di Gestione te le chiedo sempre prima di cambiarle.',
+      describe: (a) => {
+        const g = a && a._gestione;
+        if (!g) return 'Cambiare un\'impostazione di Gestione';
+        const testa = g.libero ? [`Cambiare in Gestione: ${g.nome}.\n\nNuovo:\n`, cit(g.dopo), '\n\nAdesso:\n', cit(g.prima)]
+          : [`Cambiare in Gestione: ${g.nome} → ${g.dopo}.\n\nAdesso: ${g.prima}.`];
+        return [...testa, ...(g.aiuto ? [`\n\n${g.aiuto}`] : []), ...(g.nota ? [`\n\n${g.nota}`] : [])];
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const g = (a && a._gestione) || {};
+        const nome = o.nome || g.nome || 'un\'impostazione';
+        return g.libero ? `In Gestione è cambiato «${nome}»` : `In Gestione: ${nome}, da ${o.prima || g.prima} a ${o.dopo || g.dopo}`;
+      },
+    },
     CERCA_CHAT: {
       // #525 — Filo rilegge il filo per riprendere un discorso di ieri: sola lettura, niente esce → costo 0. Le parole
       // dell'utente e di Filo sono di classe 1; sporcano le pagine visitate, le risposte nate da testo di altri e le
