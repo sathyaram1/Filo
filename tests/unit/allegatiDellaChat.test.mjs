@@ -90,6 +90,60 @@ test('la stessa foto indicata come immagine e come file parte una volta; una fot
   }
 });
 
+// #1830.1 — un formato che la chat ridisegna non ha più gli stessi byte: si riconosce dalle misure, e solo se tornano.
+test('un AVIF indicato in due modi parte una volta; una foto diversa accanto a un\'incollata resta', async () => {
+  const storage = require('../../src/main/shim/storage');
+  const incognito = storage.inIncognito;
+  storage.inIncognito = () => false;
+  const pngDi = (w, h) => {
+    const b = Buffer.from(PNG.split(',')[1], 'base64');
+    b.writeUInt32BE(w, 16);
+    b.writeUInt32BE(h, 20);
+    return `data:image/png;base64,${b.toString('base64')}`;
+  };
+  const avif = join(dir, 'scansione.avif');
+  const altra = join(dir, 'altra-foto.png');
+  copyFileSync(new URL('../fixtures/provenienza/xmp-ai.avif', import.meta.url), avif); // 160 x 160
+  writeFileSync(altra, Buffer.from(pngDi(48, 32).split(',')[1], 'base64'));
+  const messages = [
+    { role: 'user', ts: 'a1', text: `questa\nFile: ${avif}`, images: 1 },
+    { role: 'user', ts: 'a2', text: `queste\nFile: ${avif}`, images: 1 },
+    { role: 'user', ts: 'a3', text: `queste\nFile: ${altra}`, images: 1 },
+  ];
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages }) };
+  const id = async (chatId, allegati) => (await Allegati.voci({ allegati }, chatId)).voci.map((v) => v.id);
+  try {
+    CF.ricordaImmagini('c-avif', 'a1', [pngDi(160, 160)]);
+    assert.deepEqual(await id('c-avif', ['1', avif]), ['immagine:1']);
+    CF.ricordaImmagini('c-avif2', 'a2', [pngDi(48, 32)]);
+    assert.deepEqual(await id('c-avif2', ['2', avif]), ['immagine:2', `file:${avif}`], 'un\'incollata di altre misure non è quell\'AVIF');
+    CF.ricordaImmagini('c-avif3', 'a3', [PNG]);
+    assert.deepEqual(await id('c-avif3', ['3', altra]), ['immagine:3', `file:${altra}`]);
+  } finally {
+    for (const c of ['c-avif', 'c-avif2', 'c-avif3']) CF.dimentica(c);
+    storage.inIncognito = incognito;
+  }
+});
+
+test('le misure di BMP, icone e JPEG si leggono dai byte, e una foto grande si confronta rimpicciolita', () => {
+  const { puoEssereIlRidisegno: stessa } = require('../../src/main/services/misureFoto.js');
+  const url = (b) => `data:image/x;base64,${b.toString('base64')}`;
+  const bmp = Buffer.alloc(54);
+  bmp.write('BM', 0, 'latin1');
+  bmp.writeUInt32LE(40, 14);
+  bmp.writeInt32LE(4096, 18);
+  bmp.writeInt32LE(-1000, 22); // altezza negativa: righe dall'alto
+  const ico = Buffer.from([0, 0, 1, 0, 1, 0, 32, 0, ...Array(14).fill(0)]);
+  const jpeg = (w, h) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3]);
+  assert.equal(stessa(url(jpeg(2048, 500)), url(bmp)), true);
+  assert.equal(stessa(url(jpeg(2048, 700)), url(bmp)), false);
+  assert.equal(stessa(url(jpeg(32, 256)), url(ico)), true);
+  for (const rotto of ['', 'x', 'BM', '\u0000\u0000\u0001\u0000', 'xxxxftypispe']) {
+    assert.equal(stessa(url(jpeg(32, 256)), url(Buffer.from(rotto, 'latin1'))), false, JSON.stringify(rotto));
+    assert.equal(stessa(url(Buffer.from(rotto, 'latin1')), url(ico)), false, JSON.stringify(rotto));
+  }
+});
+
 test('le immagini e la schermata arrivano dalla memoria della chat, non da altre chat', async () => {
   // Il main tiene le foto della chat finché possono tornare al modello: qui le mette come farebbe l'archivio.
   const storage = require('../../src/main/shim/storage');
