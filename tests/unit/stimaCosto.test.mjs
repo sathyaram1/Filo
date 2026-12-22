@@ -178,7 +178,6 @@ test('registro d\'uso: le chiamate di un messaggio in chat (giri di strumenti) f
     async get(key) { return { [key]: backing[key] }; },
     async set(obj) { Object.assign(backing, obj); },
   } } };
-  require(join(ROOT, 'src', 'main', 'services', 'creditStore.js'));
   require(join(ROOT, 'src', 'main', 'services', 'costTracker.js'));
   const Costs = globalThis.SN_COSTS;
   const giro = (p, c) => Costs.record({ action: A.FILO_CHAT, provider: 'openrouter', model: 'm', usage: { promptTokens: p, completionTokens: c } });
