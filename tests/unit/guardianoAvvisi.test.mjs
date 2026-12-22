@@ -125,6 +125,7 @@ test('senza modello per il guardiano l\'avviso in attesa dice cosa manca, non ch
   finto({ catene: {} });
   await Avvisi.proponi({ testo: 'Il pacco arriva domani.', fonte: MAIL });
   assert.match(avvisi[0].text, /Modelli, «Guardiano»/);
+  assert.equal(avvisi[0].action.apri, 'filo://options/options.html');
 });
 
 test('sentinella: gli avvisi nella home li mette solo Filo su sé stesso; quelli nati da letture passano dal guardiano', () => {
