@@ -265,7 +265,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 - Modelli per `test:explore`: open via OpenRouter, chiave in
   `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
 
-## Architettura (riassunto)
+## Architettura
 
 - Sotto `src/`: `main/` (servizi in `services/`), `preload/`, `renderer/` la
   shell della finestra, `pages/`, `shared/`, `content/` i content script.
