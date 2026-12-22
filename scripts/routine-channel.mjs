@@ -1405,6 +1405,7 @@ export function rigaDellAttesa(attesa, body, ms) {
 export function testoConsegnaSospesa(r) {
   if (!r) return '';
   const dopo = r.attesaS ? ` per ${r.attesaS} s` : '';
+  if (r.guastoGithub && limiteDiGithub(r.reason)) return testoDelLimite(r);
   if (r.guastoGithub) {
     const motivo = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': '));
     return [
