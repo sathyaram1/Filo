@@ -437,7 +437,7 @@
     const yFermo = ferma ? ferma.getBoundingClientRect().top : 0;
     const conFuoco = !!(ferma && doc && ferma.contains(doc.activeElement));
     const sottoIlPuntatore = !!(ferma && ferma.matches(':hover'));
-    const ancora = sc && prima > 0 && !ferma ? L.ancoraScorrimento(riga(sc, primaInVista(tutte(), cimaDi(sc))), prima) : null;
+    const ancora = sc && prima > 0 ? L.ancoraScorrimento(riga(sc, primaInVista(tutte(), cimaDi(sc))), prima) : null;
     ridisegna();
     const ora = idFermo ? conId(idFermo) : null;
     // Una lista rifatta da capo ha voci nuove: il fuoco torna sulla stessa voce, o la tastiera ripartirebbe dall'inizio.
