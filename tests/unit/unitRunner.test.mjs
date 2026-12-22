@@ -37,6 +37,7 @@ import { lavoroInProgramma, figliVivi, attesaDelFile, ATTESE_DA_FUORI } from '..
 import { lottiPerRigaDiComando as lottiDiFinish } from '../../scripts/finish-local.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { concorrenzaUnit } from '../../scripts/lib/dati-worker.mjs';
 import { slugProgetto } from '../../scripts/session-report.mjs';
 
