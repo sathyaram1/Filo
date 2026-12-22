@@ -136,7 +136,13 @@ const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? ''
 
 // La fotografia del CONTESTO dell'utente, una per lato: si rifà quando il tratto riparte (un taglio nuovo), quando la cache
 // è comunque fredda (fermo da più della sua durata), o quando un cambio non si può dire con un'aggiunta.
-const fotografie = { normale: null, incognito: null };
+// L'intervista rifatta (`soloQuesta`) ha le sue, fotografia e ancora: su quelle di tutte le chat farebbe ripartire il
+// loro tratto dal suo primo messaggio.
+const fotografie = { normale: null, incognito: null, intervista: null };
+const latoDi = (incognito, soloQuesta) => (incognito ? 'incognito' : soloQuesta ? 'intervista' : 'normale');
+// Un numero solo per tutti i lati: le note di un messaggio dicono per quale fotografia valgono, e un messaggio si rende
+// da più lati.
+let ultimaEpoca = 0;
 const DURATE_MS = { '5m': 5 * 60 * 1000, '1h': 60 * 60 * 1000 };
 // Quanto vive la cache: la fotografia fresca e la compattazione da fermo la leggono qui.
 const durataMs = (durata) => DURATE_MS[durata] || DURATE_MS['1h'];
