@@ -313,7 +313,7 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   if (k === 0 && PASSATO_INGLESE.test(w) && (!inFondo(p, k) || CAMBIO().test(w))) return true;
   // «gestione password aziendali», «la password del portale scolastico»: un aggettivo del dizionario dopo un nome d'azione
   // o dopo di cosa è.
-  if (k === 0 && NOME_D_AZIONE.test(prima) && aggettivo(w)) return true;
+  if (k === 0 && NOME_D_AZIONE.test(prima) && (aggettivo(w) || (nota(w) && /\p{L}{3}[ae]nt[ei]$/u.test(w)))) return true;
   if (k > 1 && DI.test(p[k - 2]) && !DI_COSA.test(p[k - 1]) && inFondo(p, k) && nota(p[k - 1]) && aggettivo(w)) return true;
   // «sudo passwd mario», «$ passwd mario»: dopo il comando c'è l'utente. Senza, «passwd» è anche «pasword» come lo legge
   // riservatiNelTesto.js, e dopo c'è la password.
