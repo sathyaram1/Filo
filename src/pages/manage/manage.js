@@ -1661,14 +1661,15 @@
         : 'Caricamento dei feedback…';
     }
 
+    // Prima del disegno: in un contenitore nascosto le righe non si misurano.
+    const vuota = currentList.length === 0;
+    mgList.hidden = vuota;
+    mgListEmpty.hidden = !vuota;
     // Anche vuota si disegna: in un contenitore nascosto non resta la riga vecchia.
     RIGHE.disegna(currentList, {
       descrivi: descriviRiga,
       prepara: FILA ? (el, fb) => FILA.preparaRiga(el, fb, filaConPosti()) : null,
     });
-    const vuota = currentList.length === 0;
-    mgList.hidden = vuota;
-    mgListEmpty.hidden = !vuota;
   }
 
   // Quello che la riga di un feedback mostra adesso; il nodo e quando scriverlo sono di manageRighe.js.
