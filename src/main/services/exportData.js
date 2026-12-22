@@ -616,7 +616,7 @@ const REGOLE_ALTRE_CHIAVI = {
   // I contatori di questa copia di Filo (#969): portati su un'altra, la stessa copia conterebbe due volte.
   contatoriGiornalieri: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
-  ...Object.fromEntries(require('./handlers/segnalazioniRisolte').CHIAVI_VECCHIE.map((k) => [k, 'stato'])),
+  ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
   avvisoChiaviInChiaro: 'stato',
   'filo.editor.notesMigrated': 'stato',
   sn_qr_in_primary_migrated: 'stato',
