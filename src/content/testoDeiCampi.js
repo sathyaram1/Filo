@@ -788,8 +788,16 @@
     clearTimeout(v.fine);
   }
 
-  // Cambiato mentre l'utente non ci scrive è il sito. Appena dopo un suo tasto o clic (un «Invia» che svuota l'editor)
-  // è l'utente: il testo è suo, e svuotato se ne va anche dal disco.
+  // Un editor che ha già del testo, suo o del sito: Filo non ci scrive, ma lo segue con la firma del testo tenuto, o il
+  // messaggio inviato da lì resterebbe sul disco e tornerebbe.
+  function adotta(el, voce) {
+    if (seguiti.has(el)) return;
+    const s = segue(el, testoEditor(el), R.firmaPulita(voce.firma));
+    if (s) s.voce = voce;
+  }
+
+  // Cambiato mentre l'utente non ci scrive è il sito. Appena dopo un suo gesto (un «Invia» che svuota l'editor) è l'utente:
+  // il testo resta seguito, e svuotato se ne va anche dal disco.
   function guardaVeglia(el) {
     const v = vegliati.get(el);
     if (!v || rimettendo) return;
