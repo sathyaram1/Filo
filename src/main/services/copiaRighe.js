@@ -127,17 +127,19 @@ function creaCopiaRighe({ percorso, daVecchio = () => null, mode = 0o600, scarto
     if (mio !== giro) { nelFile = -1; try { fs.rmSync(f, { force: true }); } catch (_) {} }
   }
 
+  function salva({ testa, righe, cambiate = null }) {
+    const gia = !!attesa;
+    const ids = cambiate && (!attesa || attesa.ids) ? new Set(attesa ? attesa.ids : []) : null;
+    if (ids) for (const id of cambiate) ids.add(String(id));
+    attesa = { testa, righe, ids };
+    if (gia) return;
+    const mio = giro;
+    coda = coda.then(respiro).then(() => scriviAttesa(mio));
+  }
+
   return {
     leggi,
-    salva({ testa, righe, cambiate = null }) {
-      const gia = !!attesa;
-      const ids = cambiate && (!attesa || attesa.ids) ? new Set(attesa ? attesa.ids : []) : null;
-      if (ids) for (const id of cambiate) ids.add(String(id));
-      attesa = { testa, righe, ids };
-      if (gia) return;
-      const mio = giro;
-      coda = coda.then(respiro).then(() => scriviAttesa(mio));
-    },
+    salva,
     togli() {
       giro += 1;
       nelFile = -1;
