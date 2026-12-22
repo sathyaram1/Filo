@@ -38,4 +38,22 @@ function programmaIntero(nome, { env = process.env } = {}) {
   return sistema && radice ? path.join(radice, ...sistema, n) : null;
 }
 
-module.exports = { programmaIntero };
+// Come lo cerca cmd, che prova anche gli script (PATHEXT). null se nel PATH non c'è, o se il primo trovato non si sa
+// aprire da qui (gli alias delle app dello Store): in quel caso sceglierne un altro cambierebbe il programma.
+function programmaDiCmd(nome, { env = process.env } = {}) {
+  const n = String(nome || '');
+  if (!n || /[\\/:*?"<>|]/.test(n)) return null;
+  const chiave = Object.keys(env).find((k) => k.toUpperCase() === 'PATHEXT');
+  const estensioni = String((chiave && env[chiave]) || '.COM;.EXE;.BAT;.CMD').toLowerCase().split(';').map((e) => e.trim()).filter(Boolean);
+  const nomi = [...(/\.[^.]+$/.test(n) ? [n] : []), ...estensioni.map((e) => n + e)];
+  for (const d of cartelleDelPath(env)) {
+    for (const x of nomi) {
+      const p = path.join(d, x);
+      if (unFile(p)) return p;
+      try { if (!fs.lstatSync(p).isDirectory()) return null; } catch (_) {}
+    }
+  }
+  return null;
+}
+
+module.exports = { programmaIntero, programmaDiCmd };
