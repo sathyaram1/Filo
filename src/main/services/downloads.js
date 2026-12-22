@@ -1559,8 +1559,9 @@ async function rifacimento(rec, riusa) {
   return { ses, indirizzo };
 }
 
-// Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e la stessa riga si rifà presentando la
-// pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice «non riuscito» con «Riprova».
+// Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e
+// la stessa riga si rifà presentando la pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice
+// «non riuscito» con «Riprova».
 function ripiegaSullaPagina(rec) {
   if (!rec._rifatto || !rec._pagina || rec.receivedBytes > 0 || rec._cancelled) return false;
   const indirizzo = indirizzoDaRifare(rec);
