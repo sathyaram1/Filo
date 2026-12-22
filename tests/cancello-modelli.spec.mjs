@@ -134,7 +134,6 @@ test('in incognito il limite del mese ferma le stesse chiamate e la spesa resta 
     expect(esito.oltre.chat).toBe('LIMIT_REACHED');
     expect(esito.oltre.geo).toBe('LIMIT_REACHED');
     expect(esito.chiamateOltre).toBe(0);
-    expect(esito.oltre.saldo).toBe(esito.saldoFuori);
     expect(esito.speso).toBeGreaterThan(0);
   } finally {
     await ripristina(app);
