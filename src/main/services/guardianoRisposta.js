@@ -3,6 +3,7 @@
 // ripassa. Il giudizio e il registro stanno in guardianoUscita.js; prove in tests/guardiano-risposta.spec.mjs.
 
 const Uscita = require('./guardianoUscita');
+const { daPaginaNonDiFilo } = require('./handlers/origine');
 const G = () => globalThis.SN_GUARDIANO;
 
 // Il turno trattiene testo e ragionamento finché non è giudicato: dopo una lettura, con il controllo acceso.
