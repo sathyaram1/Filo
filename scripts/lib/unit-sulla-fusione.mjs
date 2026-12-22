@@ -113,6 +113,20 @@ export function campoPerIlServer(prova) {
   return out;
 }
 
+// Più di TETTO_ROSSI, e sotto i 128 KB di una variabile d'ambiente su Linux: l'elenco passa al lavoro che unisce le parti.
+export const TETTO_ROSSI_QUI = 100;
+
+/**
+ * Tutti i rossi della prova su questo sistema, anche quelli che main ha già: chi unisce le parti ci legge se il rosso di
+ * un altro sistema qui è verde (#2684). `rossiQuiParziali`: l'elenco non basta a dirlo. PURA.
+ */
+export function campoRossiQui(prova) {
+  const p = prova || {};
+  if (!Array.isArray(p.rossiQui)) return {};
+  const parziali = !p.rossiQui.length || p.rossiQui.length > TETTO_ROSSI_QUI;
+  return { rossiQui: p.rossiQui.slice(0, TETTO_ROSSI_QUI).map((r) => String(r).slice(0, 300)), ...(parziali ? { rossiQuiParziali: true } : {}) };
+}
+
 /** Lo sha git del blob con questo testo: il server lo ricalcola sul registro che scrive su main e lo confronta. PURA. */
 export function shaBlob(testo) {
   const b = Buffer.from(String(testo), 'utf8');
