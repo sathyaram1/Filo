@@ -115,7 +115,14 @@ test('l\'approfondimento del tasto destro sopra un sito, che arriva a pezzi, com
   await page.locator('#bersaglio').click({ button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu.locator('.sn-menu-inline-explain .sn-menu-inline-body')).toContainText('Ho fermato', { timeout: 30_000 });
-  await menu.locator('.sn-menu-inline-arrow').click();
+  await page.keyboard.press('Escape');
+  // Il riquadro della traduzione, dallo stesso ingresso che usano il menu e la barra della selezione.
+  await nelMondoDiFilo(app, page, () => {
+    globalThis.SN_POPUP.openStreaming({
+      action: globalThis.SN_CONST.ACTIONS.TRANSLATE_SELECTION, payload: { selection: 'credit union portal', sentence: '' },
+      anchor: { x: 120, y: 120 }, title: 'Traduzione',
+    });
+  });
   const bolla = () => neiRiquadri(app, page, () => {
     const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
     const el = T ? T.trova('.sn-popup .sn-msg-assistant') : document.querySelector('.sn-popup .sn-msg-assistant');
