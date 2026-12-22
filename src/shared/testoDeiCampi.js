@@ -44,19 +44,28 @@
     return String(s == null ? '' : s).toLowerCase().replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim().slice(-TESTO_FIRMA);
   }
   const parole = (s) => new Set(String(s || '').split(/[^\p{L}]+/u).filter((w) => w.length > 1));
-  // Due contesti sono della stessa casella se condividono almeno metà delle parole; uno che manca (un testo tenuto prima
-  // che il contesto esistesse) non esclude niente.
+  // Due contesti sono della stessa casella se condividono almeno metà delle parole.
   function somiglia(a, b) {
-    if (!a || !b || a === b) return true;
+    if (a === b) return true;
     const x = parole(a);
     const y = parole(b);
-    if (!x.size || !y.size) return true;
+    if (!x.size || !y.size) return false;
     let comuni = 0;
     for (const w of x) if (y.has(w)) comuni++;
     return comuni / (x.size + y.size - comuni) >= 0.5;
   }
 
-  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine, contesto }; null se non descrive un campo di testo.
+  // Quale nome del campo basta da solo a riconoscerlo, detto da chi vede la pagina: 'i' l'id, 'n' il nome, 'e'
+  // l'etichetta, 'a' un campo senza nessuna delle tre. Una casella nata a un clic, o con una gemella che cambia solo di
+  // numero, non ne ha: domani quel nome può essere della risposta a un altro (#3377).
+  const SOLA = ['i', 'n', 'e', 'a'];
+  const solaDi = (f) => (f && typeof f.sola === 'string' ? f.sola : '');
+  // Un numero lungo è di quel messaggio, uno corto è il posto nella pagina.
+  const scheletro = (s) => String(s == null ? '' : s).replace(/(?<!\d)\d{1,3}(?!\d)/g, '#');
+  const numeroLungo = (s) => /\d{4,}/.test(String(s == null ? '' : s));
+
+  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine, contesto, sola }; null se non descrive un campo di
+  // testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
