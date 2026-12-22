@@ -477,7 +477,7 @@
     const user = String(userMessage || '');
     const azione = chiedeAzione(user);
     const replyNorm = normalize(reply);
-    const guasto = siLamenta(user, reply) ? guastoDettoDallUtente(user, replyNorm, actions, capabilities) : null;
+    const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities);
     if (guasto) return guasto;
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
     if (!azione && !chiedeInformazione(user)) return { kind: null };
