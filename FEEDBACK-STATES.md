@@ -505,6 +505,13 @@ la propria. Chiude come il cancello (stato del giro azzerato) con la frase, il r
 preceduto dalla riga della fusione e la versione di `package.json` sulla fusione. Un
 rifiuto dice il motivo, e la sessione lavora il feedback come sempre.
 
+Un fuso riaperto dalla **risposta a una domanda** (`nataSuChiuso`, §4c) può non aver niente da
+cambiare: la risposta chiede quello che c'è già (#2233). Alla riapertura il server segna nello
+stato del giro `fusoRiaperto: { domanda, fusione }`, con la fusione registrata alla chiusura, e lo
+manda in `payload.fusoRiaperto`; per la chiusura `gia_risolto` quella fusione vale anche se è la
+propria e precede la riapertura. Ogni chiusura cancella lo stato del giro: una riapertura
+dell'owner non lo ritrova, e lì la fusione propria resta rifiutata.
+
 Un allarme della suite (`agent:costruzione`, scritto dal server) nasce col commit su cui
 la suite ha dato il rosso (`commitProvato`, dal `--commit` di `scripts/build-alarm.mjs`),
 e il primo lavoro lo riceve in `payload.commitProvato`. Per lui la prova cambia (#2148.1):
