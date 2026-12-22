@@ -5304,6 +5304,7 @@
   if (window.filo?.onBroadcast) {
     window.filo.onBroadcast((m) => {
       if (m && m.type === MERGE_APPROVALS_CHANGED) FUSIONI.loadMergeApprovals(m);
+      if (m && m.type === 'gestione_cambiata' && m.scheda === 'automation' && impostazioniAvviate) rileggiAutomazioni();
     });
   }
 
