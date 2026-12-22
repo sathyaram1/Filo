@@ -254,11 +254,6 @@
     //   Una riga di users: { pseudonym, createdAt, entrata, limiteUsd, limitePersonaleUsd, usoSettimanaUsd,
     //   ultimoUsoAt, attivo, chiaveDaRitirare, disabled } (userView nel server).
     WALLET_OWNER_OVERVIEW: 'wallet_owner_overview',
-    // WALLET_OWNER_ALARM_PENDING (#820): gli allarmi del conto OpenRouter da dire all'owner all'avvio, una volta
-    //   finché la situazione resta quella. Chi non è owner non fa partire nessuna lettura. La risposta arriva quando
-    //   gli avvisi della home nati dalla stessa lettura (#855) sono già fra le notifiche.
-    //   { } → { ok, alarm: { title, text } | null }
-    WALLET_OWNER_ALARM_PENDING: 'wallet_owner_alarm_pending',
     // WALLET_OWNER_LIMITE_PERSONALE (#3148): { pseudonym, usd: numero | null (torna al limite di tutti) }
     //   → { ok, result: { ok, limiteUsd, applicato } | { ok:false, reason } }
     WALLET_OWNER_LIMITE_PERSONALE: 'wallet_owner_limite_personale',
