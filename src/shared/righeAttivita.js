@@ -486,15 +486,6 @@
       const n = Number(o.spostate) || 0;
       return { icon: '🖥', text: `Icone del desktop · ${come} · ${n === 1 ? '1 spostata' : `${n} spostate`}` };
     },
-    RIMEDIO_CREDITI: (a) => {
-      const op = String(a.operazione || '').toLowerCase();
-      const r = String(a.rimedio || '').toLowerCase();
-      const testi = {
-        'applica:modello': 'Modelli più economici', 'annulla:modello': 'Rimessi i modelli di prima',
-        'applica:automatiche': 'Funzioni automatiche spente', 'annulla:automatiche': 'Funzioni automatiche riaccese',
-      };
-      return { icon: '◎', text: testi[`${op}:${r}`] || 'Crediti guardati' };
-    },
     // #1619 — quello che il pulsante ha fatto davvero, coi nomi che l'esito conferma.
     PULSANTE_PREFERENZE: (a) => {
       const o = a._output || {};
