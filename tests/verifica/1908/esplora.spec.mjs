@@ -44,9 +44,9 @@ test('Aiuto sopra una pagina', async ({ app, openTab, testServer }) => {
   await livelloAutonomia(app, 'default');
   const dir = cartellaInCasa('filo-v1908-a-');
   writeFileSync(join(dir, 'Imoti.txt'), 'x');
-  const page = await openTab(testServer.html('<!doctype html><title>mazzi</title><p>Mazzi.</p>'));
+  const page = await testServer.openReady(openTab, '<!doctype html><title>mazzi</title><p>Mazzi.</p>');
   const host = new URL(page.url()).hostname;
-  await nelMondoDiFilo(app, host, 'SN_SIDEBAR.open(); 1');
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   for (const [n, a] of [
     ['aiuto-file', { type: 'ELIMINA_FILE', percorsi: [join(dir, 'Imoti.txt')], per_sempre: true }],
     ['aiuto-autonomia', { type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'automatico' }],
