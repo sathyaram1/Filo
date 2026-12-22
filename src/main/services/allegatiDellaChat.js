@@ -33,7 +33,8 @@ async function leggiFile(v) {
     || (Tipi.NON_APRIBILI_EXT && Tipi.NON_APRIBILI_EXT.has(ext))));
   const genere = (Tipi ? Tipi.classify({ name: v.nome, type: '' }) : null) || (fuoriElenco ? 'image' : null);
   if (!genere) return { ...v, problema: 'tipo di file non ammesso' };
-  const type = (genere === 'image' && globalThis.SN_TIPI_IMMAGINE.mimeDi(v.nome)) || MIME[ext] || 'application/octet-stream';
+  // Il tipo dichiarato viene dallo stesso elenco che ammette il file; solo un'immagine da ridisegnare ne sta fuori.
+  const type = Tipi.tipoDichiarato({ name: v.nome, type: '' }) || globalThis.SN_TIPI_IMMAGINE.mimeDi(v.nome);
   const tipo = genere === 'image' ? 'immagine' : 'file';
   if (!path.isAbsolute(v.percorso)) return { ...v, tipo, type, problema: 'non si trova più sul computer' };
   let st;
