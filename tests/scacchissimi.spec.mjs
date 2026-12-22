@@ -194,7 +194,7 @@ test('nel tutorial salto al minuto 1 e il video riparte da lì', async ({ openTa
 });
 
 // Il fornitore finto: registra le chiamate e piazza una Torre sulle righe del Nero, una casella nuova a ogni chiamata.
-// `crediti: true` risponde come OpenRouter a crediti finiti.
+// `crediti: true` risponde come OpenRouter a credito finito.
 // I modelli sono quelli del registro di prova, e quello di partenza della funzione «Scacchissimi» è deepseek-flash
 // (`delGioco` lo cambia: '' è il campo che non ha toccato chi non apre i Modelli). Con `da` le impostazioni le manda
 // quella pagina per la strada delle Preferenze, e il main le annuncia alle schede aperte.
