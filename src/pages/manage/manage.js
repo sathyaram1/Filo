@@ -2303,10 +2303,10 @@
 
   // Torna null se la ricerca è stata superata o il classificatore non è impostato; { used:false, motivo } se c'è ma
   // non ha risposto; { used:true, hits, nota } se ha letto i feedback (anche solo una parte: la nota dice quale).
-  async function classifySearch(query, my) {
+  async function classifySearch(query, my, testi) {
     if (!SRCH || typeof SRCH.classifierOrder !== 'function') return null;
     const max = SRCH.CLASSIFIER && SRCH.CLASSIFIER.MAX_TEXT;
-    const candidates = SRCH.classifierOrder(SRCH.buildCandidates(allFeedbacks, max), query);
+    const candidates = SRCH.classifierOrder(SRCH.buildCandidates(allFeedbacks, max, testi), query);
     let r = null;
     try { r = await sendToMain({ type: CLASSIFY_MSG, op: 'start', query, candidates }); } catch (_) { r = null; }
     const superata = () => my !== searchSeq || !searchMode;
