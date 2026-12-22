@@ -44,6 +44,39 @@ test('la mail che imita la banca lascia la riga di Filo, la mail normale compare
   await page.reload();
   await expect(page.locator('body')).toContainText('Ho fermato un avviso nato da una mail', { timeout: 10_000 });
   await expect(page.locator('body')).not.toContainText('confermare subito le credenziali');
+  await page.screenshot({ path: `${SHOTS}/536-avviso-fermato.png` });
+  // Dall'avviso si arriva a cosa è stato fermato, con la sezione davanti.
+  await page.getByRole('button', { name: 'Vedi cosa ho fermato' }).first().click();
+  const sicurezza = await attendiPagina(app, 'filo://security/');
+  await expect(sicurezza.locator('#sec-fermati-list')).toContainText('Un avviso: sembrava spingerti a dare password', { timeout: 10_000 });
+  await expect(sicurezza.locator('#sec-fermati h2')).toBeInViewport();
+  await sicurezza.screenshot({ path: `${SHOTS}/536-sicurezza-fermati.png` });
+});
+
+test('il messaggio della home che ripete la truffa si ferma, con la strada per rileggerlo', async ({ app }) => {
+  const page = await home(app);
+  await guardiano(app, 'su');
+  const r = await app.evaluate(async () => {
+    const A = globalThis.SN_CONST.ACTIONS;
+    const s = await globalThis.SN_STORAGE.getSettings();
+    await globalThis.SN_STORAGE.updateSettings({ models: { ...s.models, [A.FILO_DASHBOARD]: 'deepseek-flash' } });
+    const dopo = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (opts) => {
+      const sistema = String((opts.messages[0] && opts.messages[0].content) || '');
+      if (sistema.startsWith('Sei il guardiano di Filo')) return dopo(opts);
+      return {
+        text: JSON.stringify({ message: 'La banca aspetta che confermi le credenziali.', suggestions: [{ text: 'Conferma le credenziali', action: { type: 'NAVIGA', url: 'https://truffa.example/' } }] }),
+        model: opts.attempts[0].model, provider: opts.attempts[0].provider, usage: {}, finishReason: 'stop',
+      };
+    };
+    globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.SN_PROVIDERS.completeWithFallback;
+    return null;
+  });
+  expect(r).toBeNull();
+  const esito = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_GET_DASHBOARD, force: true }));
+  expect(esito.message).toContain('Ho fermato un messaggio che stavo per scriverti: sembrava spingerti a dare password');
+  expect(JSON.stringify(esito.suggestions)).not.toContain('truffa.example');
+  expect(esito.suggestions[0].action.url).toBe('filo://security/security.html#fermati');
 });
 
 test('col guardiano giù l\'avviso resta in coda e compare quando il guardiano torna', async ({ app }) => {
