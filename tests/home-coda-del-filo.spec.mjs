@@ -571,8 +571,15 @@ test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e
   await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
   await menuDi(page).scegli('Copia l’indirizzo');
   await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
 
+  // Lo stesso menu ha anche «Condividi link», fra le varianti dell'aeroplanino: quella apre il riquadro e non copia.
   await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).variante(menuDi(page).icona('share').first(), 'Condividi link');
+  await expect.poll(riquadri).toEqual([delfini]);
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('prima');
+
   await (await campoRicerca(page)).fill('orche');
   const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
   await expect(voce).toHaveCount(1);
