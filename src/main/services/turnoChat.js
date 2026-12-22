@@ -546,7 +546,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const canPush = reasoningReqId && wc && !wc.isDestroyed?.();
   const push = (channel, payload) => {
     if (!canPush) return;
-    try { wc.send(channel, { reqId: reasoningReqId, ...payload }); } catch (_) {}
+    TurniVivi.manda(reasoningReqId, wc, channel, payload);
   };
   const onReasoning = canPush ? (text) => push('filo:reasoning', { text }) : null;
   // La risposta scorre in diretta: alla scheda arrivano i delta, o il reset dopo un ripiego.
