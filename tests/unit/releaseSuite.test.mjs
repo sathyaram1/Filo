@@ -344,9 +344,8 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
     test('il testo: il link alla corsa, i commit entrati dopo l\'ultimo verde, la coda delle prove', () => {
       assert.match(allarme.corpo, /actions\/runs\/\$\{\{ github\.run_id \}\}/, 'chi prende il feedback deve arrivare alla corsa');
-      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --stampa/);
-      assert.match(allarme.corpo, /git log --first-parent --format='%h %s' "\$\{VERDE\}\.\.HEAD"/);
-      assert.match(allarme.corpo, /Nessun commit verde su main/, 'senza un verde lo si dice, invece di un elenco vuoto');
+      // Cosa dice con e senza un verde, e il taglio detto: tests/unit/ultimaSuiteVerde.test.mjs.
+      assert.match(allarme.corpo, /node scripts\/ultima-suite-verde\.mjs --commit-dopo/);
       assert.match(allarme.corpo, /GH_TOKEN:\s*\$\{\{\s*github\.token\s*\}\}/);
       assert.match(allarme.corpo, /il tetto non si alza/);
     });
