@@ -107,16 +107,9 @@ test('microfono, posizione e notifiche restano no, senza domanda e senza niente 
   expect(e.avvisi).toBe('denied');
 });
 
-test('senza un gesto la pagina del disco non ha più di un sito', async ({ app, openTab, testServer }) => {
-  const esito = async (inizio) => {
-    let letto = null;
-    await expect.poll(async () => (letto = await app.evaluate(({ webContents }, i) => {
-      const wc = webContents.getAllWebContents().find((x) => x.getURL().startsWith(i) && /^esiti /.test(x.getTitle()));
-      return wc ? wc.getTitle() : null;
-    }, inizio)), { timeout: 15_000 }).toBeTruthy();
-    return letto;
-  };
+test('senza un gesto la pagina del disco non copia e non va a schermo intero', async ({ app }) => {
   await home(app);
+  await azzera(app);
   const file = join(cartella, 'sola-icone.html');
   writeFileSync(file, SOLA);
   await app.evaluate((_e, f) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` }), file);
