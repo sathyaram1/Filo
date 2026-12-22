@@ -2,11 +2,14 @@
 // riquadri, etichette; quando non c'è niente lo dice, e «Mostra originale» riporta tutto. Il fornitore finto nel main
 // antepone "IT " a ogni blocco e lascia i segnaposto, così "è tradotto" si verifica carattere per carattere.
 
-import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { comandaBarra } from './helpers/barra.mjs';
 import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
+import {
+  PIXEL, blocksSent, clickTranslateIcon, frameInner, framePage, iconaTraduci, immagineLenta, sentText, senzaFilo,
+  soloQuandoApro, stubTranslationProvider, toasts, traduciIlTestoNuovo, watchToasts,
+} from './helpers/traduzione.mjs';
 
 const ARTICLE = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
   <header><h1 id="title">The end of an era in European football</h1></header>
