@@ -5,7 +5,7 @@
 import { copyFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const TETTO = 4 * 1024 * 1024;
