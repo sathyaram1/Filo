@@ -59,7 +59,7 @@ const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 const ATTESA_DELLA_PAGINA_MS = 20_000;
 // Le icone che aprono una pagina di Filo, per le strade delle pagine (#1468).
 const PAGINA_DELL_ICONA = {
-  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://feedback/feedback.html',
+  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://manage/manage.html',
   home: 'filo://newtab/', newTab: 'filo://newtab/',
 };
 // I comandi della barra che mandano le chat (COMANDO_FINESTRA della home, l'azione «shell» dell'Aiuto), e cosa fanno.
@@ -639,6 +639,8 @@ class BarraLaterale {
       schermoIntero: !!this.tabs.contentFullscreen,
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
+      registrando: require('./registrazione').inCorso(),
+      tastiera: require('./tastieraSchermo').aperta(this.win),
     };
   }
 
@@ -722,7 +724,9 @@ class BarraLaterale {
     if (d.tipo === 'aiuto') return this._iconaAiuto(id, nav.aiuto);
     let icona = d.icona;
     let chiave = d.etichetta;
-    if (id === 'fullscreen' && nav.schermoIntero) { icona = 'shrink'; chiave = 'menu_exit_fullscreen'; }
+    // A schermo intero l'icona fa uscire: disegno e nome dall'azione dichiarata, gli stessi della pillola (#2555.6).
+    if (d.uscita && nav.schermoIntero) { icona = D.VERBI[d.uscita.verbo].icona; chiave = d.uscita.etichetta; }
+    if (d.inCorso && nav.registrando) { icona = d.inCorso.icona; chiave = d.inCorso.etichetta; }
     let etichetta = I18n ? I18n.t(chiave) : id;
     const sp = dallaPagina && dallaPagina[id];
     if (sp) { icona = sp.icona; if (sp.etichetta) etichetta = sp.etichetta; }
@@ -730,8 +734,12 @@ class BarraLaterale {
     const spenta = (id === 'back' && !nav.indietro) || (id === 'forward' && !nav.avanti)
       || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
     const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
-    const tasto = id === 'fullscreen' && globalThis.SN_TASTI ? globalThis.SN_TASTI.etichettaSchermoIntero() : '';
-    return { id, icona, etichetta, tasto, spenta, motivo, accesa: id === 'fullscreen' && nav.schermoIntero, pagina: d.tipo === 'pagina' };
+    const T = globalThis.SN_TASTI;
+    const tasto = !T ? '' : id === 'fullscreen' ? T.etichettaSchermoIntero() : id === 'tastiera' ? T.etichettaTastiera() : '';
+    return {
+      id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
+      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
+    };
   }
 
   // Le icone della finestra per la fila del tasto destro della scheda davanti, per id: quelle che questa persona vede.
@@ -756,7 +764,7 @@ class BarraLaterale {
     const aspetto = D.aspettoAiuto(a);
     const spenta = !!a.spenta;
     const T = globalThis.SN_TASTI;
-    const tasto = !spenta && aspetto.icona === 'help' && T ? T.etichettaFilo(T.scorciatoiaFilo('open-help-sidebar')) : '';
+    const tasto = !spenta && aspetto.icona === 'filoLogo' && T ? T.etichettaFilo(T.scorciatoiaFilo('open-help-sidebar')) : '';
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
@@ -876,7 +884,9 @@ class BarraLaterale {
         case 'incognito': try { require('./window').createIncognitoWindow(); } catch (_) {} break;
         case 'openOptions': tabs.openTab('filo://options/options.html'); break;
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
-        case 'feedbackApp': tabs.openTab('filo://feedback/feedback.html'); break;
+        case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
+        case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
+        case 'tastiera': require('./tastieraSchermo').comanda(this.win, { via: strada }).catch(() => {}); break;
         default: return false;
       }
       return true;
@@ -942,6 +952,9 @@ class BarraLaterale {
       return;
     }
     this._restituisciTastiera();
+    // Il clic sull'icona è un gesto sull'interfaccia di Filo per questa scheda: senza, il microfono che l'Aiuto apre
+    // nello strato si rifiuta (#2989), perché il clic è nella barra e non nella pagina. Alla pagina non dà niente.
+    require('./services/permessiPagine').gestoSulloStrato(attiva.view && attiva.view.webContents);
     try { attiva.view.webContents.send('shortcut:triggered', { command: 'aiuto-dalla-barra' }); } catch (_) {}
     if (daTastiera) this.chiudi();
   }
@@ -971,10 +984,13 @@ class BarraLaterale {
     const d = dati && typeof dati === 'object' ? dati : {};
     let voci = null;
     let scegli = null;
+    let riposo = { oggetto: 'icona' };
     if (d.striscia || d.lucchetto) {
       ({ voci, scegli } = this._vociDelBordo());
+      riposo = { oggetto: 'barra' };
     } else if (d.ora) {
       ({ voci, scegli } = this._vociDellOra());
+      riposo = { oggetto: 'ora' };
     } else if (FISSE.has(testo(d.comando))) {
       if (testo(d.comando) === 'redteam' && !RedteamGate.visibile()) return;
       ({ voci, scegli } = this._vociFisse(testo(d.comando), d));
@@ -982,22 +998,27 @@ class BarraLaterale {
       const id = testo(d.id);
       const icona = this._icone().find((i) => i.id === id);
       if (!icona) return;
+      riposo = { oggetto: 'icona', di: icona.etichetta };
       voci = [];
       const scheda = this._attiva();
       // Indietro e Avanti: le pagine a cui si può andare, dalla più vicina, come in ogni browser.
       const pagine = (id === 'back' || id === 'forward') && scheda && typeof this.tabs.vociCronologia === 'function'
         ? this.tabs.vociCronologia(id === 'back' ? 'indietro' : 'avanti', scheda.id) : [];
       for (const p of pagine.slice(0, PAGINE_NEL_MENU)) {
-        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}` });
+        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}`, dato: true });
       }
       if (pagine.length > PAGINE_NEL_MENU) {
         const altre = pagine.length - PAGINE_NEL_MENU;
-        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true });
+        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true, info: true });
       }
-      if (pagine.length) voci.push({ type: 'separator' });
-      else if (!icona.spenta) voci.push({ label: icona.etichetta, action: 'barra:esegui' });
-      else if (icona.motivo) voci.push({ label: icona.motivo, disabled: true });
-      voci.push(icona.riserva ? { label: 'Porta fra le icone in vista', action: 'barra:in-vista' } : { label: 'Sposta in «Altro…»', action: 'barra:in-altro' });
+      // L'icona stessa è la prima cella, col suo disegno; spenta, il perché sta scritto.
+      if (!pagine.length && !icona.spenta) {
+        voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui', ...globalThis.SN_DISPOSIZIONE_ICONE.voceDellIcona(id, icona.etichetta) });
+      }
+      else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
+      voci.push(icona.riserva
+        ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
+        : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
       scegli = (a) => {
         if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
         else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
@@ -1018,7 +1039,7 @@ class BarraLaterale {
     this._nascondiSuggerimento();
     this._ferma('uscita');
     this.dentro = true;
-    this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli);
+    this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli, riposo);
   }
 
   // Tasto destro sulla linguetta nella fila delle schede: le stesse scelte della striscia (coordinate della finestra).
@@ -1026,12 +1047,14 @@ class BarraLaterale {
     if (!this.win || this.win.isDestroyed()) return;
     const d = dati && typeof dati === 'object' ? dati : {};
     const { voci, scegli } = this._vociDelBordo();
-    this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli);
+    this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli, { oggetto: 'barra' });
   }
 
-  _apriMenu(voci, x, y, scegli) {
+  // A icone come il resto del tasto destro (#2555.2): i verbi dall'elenco unico, i dati e i perché restano scritti.
+  // `riposo`: di cosa parla il menu, nella riga del nome ({ oggetto, di }, popup-menu.js).
+  _apriMenu(voci, x, y, scegli, riposo) {
     const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, voci, x, y, (scelta) => {
+    showPopupMenu(this.win, [{ type: 'griglia', ...riposo }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
     });
@@ -1040,12 +1063,19 @@ class BarraLaterale {
   _vociDelBordo() {
     const o = this.opzioni;
     const voci = [
-      this.aperta ? { label: 'Chiudi la barra laterale', action: 'barra:chiudi' } : { label: 'Apri la barra laterale', action: 'barra:apri' },
-      { label: o.bloccata ? 'Sblocca la barra laterale' : 'Tieni aperta la barra laterale', action: 'barra:lucchetto' },
-      { type: 'separator' },
-      { label: o.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', action: 'barra:striscia' },
-      { label: o.spinta ? 'Non aprirla spingendo sul bordo' : 'Aprila spingendo sul bordo', action: 'barra:spinta' },
-      { label: 'Regola la barra laterale…', action: 'barra:regola' },
+      this.aperta
+        ? { label: 'Chiudi la barra laterale', verbo: 'close', action: 'barra:chiudi' }
+        : { label: 'Apri la barra laterale', verbo: 'openPanel', action: 'barra:apri' },
+      o.bloccata
+        ? { label: 'Sblocca la barra laterale', verbo: 'lock', icon: 'lockOpen', action: 'barra:lucchetto' }
+        : { label: 'Tieni aperta la barra laterale', verbo: 'lock', action: 'barra:lucchetto' },
+      o.striscia
+        ? { label: 'Nascondi la striscia sul bordo', verbo: 'hide', action: 'barra:striscia' }
+        : { label: 'Mostra la striscia sul bordo', verbo: 'show', action: 'barra:striscia' },
+      o.spinta
+        ? { label: 'Non aprirla spingendo sul bordo', verbo: 'switchOff', action: 'barra:spinta' }
+        : { label: 'Aprila spingendo sul bordo', verbo: 'switchOn', action: 'barra:spinta' },
+      { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:regola' },
     ];
     const scegli = (a) => {
       if (a === 'barra:apri') this.apri('clic');
@@ -1063,8 +1093,8 @@ class BarraLaterale {
     const data = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const orario = ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const voci = [
-      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true },
-      { label: 'Copia data e ora', action: 'barra:copia-ora' },
+      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true, info: true },
+      { label: 'Copia data e ora', verbo: 'copy', action: 'barra:copia-ora' },
     ];
     const scegli = (a) => {
       if (a === 'barra:copia-ora') {
@@ -1077,19 +1107,23 @@ class BarraLaterale {
   _vociFisse(comando, d) {
     const apriQui = { label: '', action: 'barra:sistema' };
     const voci = [];
+    // La prima cella è l'icona stessa, col suo disegno (#2555.2).
     if (comando === 'history') {
-      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie' }, { label: 'Cronologia AI', action: 'barra:pagina:ai' });
+      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie', icon: 'memory' },
+        { label: 'Cronologia AI', verbo: 'history', action: 'barra:pagina:ai' });
     } else if (comando === 'redteam') {
-      voci.push({ ...apriQui, label: 'Apri Red-team' });
+      voci.push({ ...apriQui, label: 'Apri Red-team', icon: 'redteam' });
     } else if (comando === 'apps') {
-      voci.push({ ...apriQui, label: 'Apri il menu App' });
+      voci.push({ ...apriQui, label: 'Apri il menu App', icon: 'apps' });
     } else if (comando === 'account') {
       const a = this.account;
-      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true });
-      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi' });
+      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true, info: true });
+      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi', verbo: 'openTab', icon: 'user' });
     } else if (comando === 'settings') {
-      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni' }, { label: 'Preferenze', action: 'barra:pagina:preferenze' },
-        { label: 'Regola la barra laterale…', action: 'barra:pagina:regola' });
+      // L'ingranaggio è di Preferenze, come sulla home: il menu Impostazioni ha la freccia di un menu che si apre.
+      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni', icon: 'caretDown' },
+        { label: 'Preferenze', verbo: 'settings', action: 'barra:pagina:preferenze' },
+        { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:pagina:regola' });
     }
     const scegli = (a) => {
       if (a === 'barra:sistema') this.sistema(comando, { y: d.y });

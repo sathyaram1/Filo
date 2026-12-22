@@ -36,6 +36,7 @@
   let chatInCorso = null;
   let allApertura = null;
   let soloRisposteSenzaCrediti = null;
+  let riprovaSenzaCrediti = null;
   let setSuggestions = null;
   let loadDashboard = null;
   let rispondi = null;
@@ -44,6 +45,8 @@
   // l'intervista è aperta e, se sì, ricomponiamo la conversazione com'era.
   // Niente flag scritto qui: il segno "già accolto" lo scrive la CHIUSURA.
   let onboardingActive = false;
+  // L'ultima lettura dell'intervista diceva che Filo ha un modello da chiamare.
+  let modelloPronto = false;
 
   // Rifatta o ripresa, l'intervista sta solo nelle pagine che l'hanno chiesta (Preferenze, «Riprendiamola»): le altre,
   // ricaricate o aperte da un collegamento, restano il filo dell'utente (#1297). Il segno sta nell'indirizzo.
@@ -66,6 +69,7 @@
     try {
       const fuori = !paginaDellIntervista();
       const r = await send({ type: MSG.FILO_GET_ONBOARDING, ...(fuori ? { fuori: true } : {}) });
+      modelloPronto = Boolean(r?.ok && r.ready);
       // `ready: false` = nessun modello disponibile ancora (niente accesso,
       // niente chiave): l'intervista aspetta e la home spiega come attivare
       // Filo, invece di accoglierlo con una chat che non può rispondere.
@@ -471,10 +475,20 @@
   }
 
   async function maybeOpenOnboardingLater() {
-    if (rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    // Nella chat accanto a una pagina (#2259) l'accoglienza non parte: la si fa nella home.
+    if ((typeof ACCANTO !== 'undefined' && ACCANTO) || rimandata || onboardingActive || isSending() || !nienteDaInterrompere()) return;
     const state = await fetchOnboarding();
-    if (!state || onboardingActive || isSending() || !nienteDaInterrompere()) return;
+    if (!state) { tentativoSuperato(); return; }
+    if (onboardingActive || isSending() || !nienteDaInterrompere()) return;
     await openOnboarding(state);
+  }
+
+  // A intervista già fatta, quando arriva il modello «serve un codice d'invito» se ne va (#751) e la domanda scritta
+  // prima riceve la sua risposta (#1692.1): sola sullo schermo, senza risposta, sembrerebbe ignorata.
+  function tentativoSuperato() {
+    if (!modelloPronto || onboardingActive || isSending() || !soloRisposteSenzaCrediti || !soloRisposteSenzaCrediti()) return;
+    if (!(riprovaSenzaCrediti && riprovaSenzaCrediti())) goHome();
+    loadDashboard().catch(() => {});
   }
 
   // Una chat in cui Filo ha solo risposto «servono i crediti» non è una conversazione in corso: chi ha scritto
@@ -654,6 +668,7 @@
     chatInCorso = deps.chatInCorso || null;
     allApertura = deps.allApertura;
     soloRisposteSenzaCrediti = deps.soloRisposteSenzaCrediti;
+    riprovaSenzaCrediti = deps.riprovaSenzaCrediti || null;
     setSuggestions = deps.setSuggestions;
     loadDashboard = deps.loadDashboard;
     rispondi = deps.rispondi || null;

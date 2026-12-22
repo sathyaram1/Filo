@@ -16,8 +16,10 @@ import {
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { ENV_FILE as ENV_BIGLIETTO, attesePcConStato, fineAttesa, fondiApp, percorsoDiChiLancia, rigaSporco } from './lib/biglietto-locale.mjs';
 import { fusioniServer } from './lib/fusioni-server.mjs';
+import { REGOLE_DEI_SOTTOAGENTI } from './lib/letture-esterne.mjs';
 import { MODELLI, SFORZI } from './lib/orchestratore-cieco.mjs';
 import { preparaCopia } from './lib/prepara-copia.mjs';
+import { VIETATI_A_CHI_LEGGE } from './lib/sola-lettura.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const USO = 'Uso: npm run orchestra -- aggiungi <N> [<N>…] [--slug <nome>] [--file <regola,regola>] [--richiesta "<testo>"]\n'
@@ -157,7 +159,7 @@ export function percorsi(env = process.env, root = ROOT) {
   const funzioni = cartellaDelServer(radice);
   const serverRadice = funzioni ? dirname(funzioni) : '';
   const note = resolve(env.FILO_ORCH_DIR || join(radice, '..', 'orchestratore-locale'));
-  const fileRegole = join(radice, '..', 'SOTTOAGENTI-LOCALI.md');
+  const fileRegole = join(radice, '..', REGOLE_DEI_SOTTOAGENTI);
   return {
     radice,
     serverRadice,
@@ -220,11 +222,18 @@ export function trovaClaude(env = process.env, piattaforma = process.platform) {
   return '';
 }
 
-/** Gli argomenti di `claude -p` per un ruolo. PURA. */
-export function argomentiClaude({ model, effort, nome, addDirs = [], permessi = 'auto', budget = '' }) {
+/**
+ * Gli argomenti di `claude -p` per un ruolo. `strumenti` (lista, di solito STRUMENTI_DI_SOLA_LETTURA): i soli che
+ * l'istanza ha, già permessi, coi file chiusi nelle cartelle di lavoro (`--restricted`), senza MCP e con
+ * VIETATI_A_CHI_LEGGE negati per nome (lib/sola-lettura.mjs). `flusso`: le risposte una per una (stream-json). PURA.
+ */
+export function argomentiClaude({ model, effort, nome, addDirs = [], permessi = 'auto', budget = '', strumenti = null, flusso = false }) {
+  const soli = Array.isArray(strumenti) ? strumenti.join(',') : '';
+  const vietati = Array.isArray(strumenti) ? VIETATI_A_CHI_LEGGE.filter((t) => !strumenti.includes(t)).join(',') : '';
   return [
-    '-p', '--output-format', 'json', '--model', model, ...(effort ? ['--effort', effort] : []),
+    '-p', '--output-format', flusso ? 'stream-json' : 'json', ...(flusso ? ['--verbose'] : []), '--model', model, ...(effort ? ['--effort', effort] : []),
     '--permission-mode', permessi, '-n', nome,
+    ...(Array.isArray(strumenti) ? ['--restricted', '--strict-mcp-config', '--tools', soli, '--allowedTools', soli, '--disallowedTools', vietati] : []),
     ...addDirs.flatMap((d) => ['--add-dir', d]),
     ...(budget ? ['--max-budget-usd', String(budget)] : []),
   ];
@@ -394,7 +403,7 @@ function pubblicaDavvero(P) {
   return esegui('npm', ['run', 'server:pubblica'], { cwd, timeoutMs: 60 * 60_000 });
 }
 
-/** L'automazione `file` è su main di filo-security: deploy.yml pubblica ogni spinta, regole.yml le regole ogni ora (#1159 fase 2). In dubbio no. */
+/** L'automazione `file` è su main di filo-security: deploy.yml pubblica ogni spinta, regole.yml le regole a ogni fusione che le tocca, con l'orario come rete (#1159 fase 2, #3187). In dubbio no. */
 async function automazioneSuMain(P, file) {
   if (!P.serverRadice) return false;
   const f = await esegui('git', ['fetch', '--quiet', 'origin', '+refs/heads/main:refs/remotes/origin/main'], { cwd: P.serverRadice });

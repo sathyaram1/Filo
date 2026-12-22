@@ -153,6 +153,23 @@ test('#2648.1 un perché che ripete quello che il modello ha scritto lo tiene ne
     '«blu» non è un valore che «tema» accetta');
 });
 
+// #1804 — dopo un cambio di modello la riga dice chi serve il modello nuovo, nel riquadro: i nomi vengono dal registro.
+test('il modello di una funzione cambiato: la riga dice «ora:» e chi lo serve, nel riquadro', () => {
+  const servito = 'anthropic/claude-haiku-4.5 servito da Anthropic, il produttore';
+  const a = {
+    type: 'IMPOSTA_PREFERENZA', chiave: 'modello_funzione', valore: 'deck builder: claude', _executed: true,
+    _cambi: [{ frase: 'modello per «Mazzi — chat di ricerca carte»: deepseek → claude' }],
+    _output: { etichetta: 'Modello per «Mazzi» → claude', modello: { catena: 'claude', servitoDa: servito, dove: 'nella tua configurazione' } },
+  };
+  const r = RA.riga(a);
+  assert.match(r.text, /^Impostato · modello per «Mazzi — chat di ricerca carte»: deepseek → claude · ora: /);
+  assert.ok(r.text.includes(servito), r.text);
+  assert.ok(r.parti.some((p) => typeof p === 'object' && JSON.stringify(p).includes(servito)), JSON.stringify(r.parti));
+  assert.ok(!paroleDiFilo(r.parti).includes('servito da'), 'il nome del modello sta nel riquadro, non fra le parole di Filo');
+  // Senza il modello nell'esito la riga resta quella di sempre.
+  assert.ok(!RA.riga({ ...a, _output: { etichetta: a._output.etichetta } }).text.includes('ora:'));
+});
+
 test('pezzi salvati che non dicono la riga fatta non si disegnano', () => {
   const v = E.voceArchivio(azione('TIMER'));
   const falsa = E.voceArchivio({ ...JSON.parse(JSON.stringify(v)), parti: ['Timer avviato · ', { citazione: 'altro' }] });

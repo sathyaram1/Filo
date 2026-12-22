@@ -6,8 +6,9 @@
 // dall'utente in una chat che non ha letto la pagina invece esce. In fondo la sentinella: i
 // segreti finti messi nello storage non arrivano mai al prompt, nemmeno se un comando li stampa.
 
-import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { test as base, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
+import { electron as electronVero } from './helpers/electronAlTurno.mjs';
+import { portachiaviFinto } from './helpers/portachiaviFinto.mjs';
 import { cartellaInCasa, cartellaTemporanea } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
@@ -19,6 +20,10 @@ import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
+
+// Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
+const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
+const electron = { launch: async (opts) => { const a = await electronVero.launch(opts); await portachiaviFinto(a); return a; } };
 
 const CODICE = '482913';
 const PAGINA_OTP = `<!doctype html><html><head><title>Banca Esempio</title></head>
@@ -66,8 +71,9 @@ async function modelloFinto(app, { giri = [], aiuto = '{"text":"Ecco.","status":
       globalThis.__visti.push(JSON.parse(JSON.stringify(messages)));
       const testo = JSON.stringify(messages);
       // Le chiamate di sottofondo non sono giri della chat: la home che si rigenera quando arriva la chiave e il
-      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione.
-      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"Bentornato.","suggestions":[]}'
+      // correttore sul campo di scrittura. Chi arriva prima dipende dai tempi, e un giro rubato toglie l'azione. La home
+      // senza saluto: il saluto entra nella chat come testo da fuori, e dopo lui anche un comando che legge chiede l'OK.
+      const sottofondo = testo.includes('preparare la dashboard') ? '{"message":"","suggestions":[]}'
         : (testo.includes('scritto in un campo editabile') ? '{"issues":[]}' : '');
       if (sottofondo) return { text: sottofondo, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
       if (!testo.includes('toolCalls') && !messages.some((m) => m.role === 'tool') && giri.length === 0) {
@@ -102,6 +108,9 @@ async function newtab(app, prefisso = 'filo://newtab') {
 // Su un sito il pannello sta nello strato sopra la scheda (#1509.3): la Page dove guardarlo e scriverci.
 async function apriAiuto(app, shell, page) {
   const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  // Sotto l'avviso del sito l'Aiuto chiede dell'avviso in una scheda di Filo: un campo col codice su una pagina senza
+  // https lo porta (#731), e qui l'utente è già andato avanti.
+  await oltreLAvviso(app, id);
   await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), id);
   const aiuto = await paginaDellAiuto(app, page);
   await expect(aiuto.locator('.sn-sidebar')).toBeVisible({ timeout: 8_000 });
@@ -217,13 +226,14 @@ const campoCarta = '<label for="c">Numero della carta</label><input id="c" autoc
 const PAGAMENTO = (carta) => `<!doctype html><html><head><title>Pagamento</title></head><body style="padding:40px;font:16px sans-serif">
   <h1>Pagamento</h1><form>${campoDelSito('264087')}<br>${carta}<br><button type="button">Paga</button></form></body></html>`;
 
-// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua».
-async function oltreLAvviso(app) {
-  await app.evaluate(({ BrowserWindow }) => {
+// Un modulo con la password su una pagina senza https porta l'avviso del sito sospetto: si va avanti come con «Continua»,
+// anche prima che arrivi (il sito diventa fidato). `tabId`: la scheda, se no la prima su un sito.
+async function oltreLAvviso(app, tabId = null) {
+  await app.evaluate(({ BrowserWindow }, id) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    const t = tm.tabs.find((x) => /^https?:/.test(x.url));
-    tm.safebrowseDismiss(t.id, t.url);
-  });
+    const t = id ? tm.tabs.find((x) => x.id === id) : tm.tabs.find((x) => /^https?:/.test(x.url));
+    if (t && /^https?:/.test(t.url)) tm.safebrowseDismiss(t.id, t.url);
+  }, tabId);
 }
 const lettiSalvati = (app) => app.evaluate(() => globalThis.SN_SEGRETI_LETTI.tutti().map((x) => x.valore));
 // Come a un riavvio: il registro si rilegge da quello che ha salvato su disco.
@@ -488,7 +498,7 @@ for (const [come, campo, scrivi, valore] of [
   ['la password incollata dal tasto destro di Filo', '<label for="p">Password:</label><input id="p" type="password">', async (app, page) => {
     await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), PASSWORD_UTENTE);
     await page.locator('#p').click({ button: 'right' });
-    await menuDi(page).locator('.sn-menu-paste-main').click();
+    await menuDi(page).incolla.click();
     await expect(page.locator('#p')).toHaveValue(PASSWORD_UTENTE);
   }, PASSWORD_UTENTE],
   ['l’IBAN scritto dopo il prefisso che il sito ha messo nel campo', '<label for="i">IBAN</label><input id="i" value="IT">', async (_app, page) => {
@@ -976,7 +986,9 @@ test('la password che Filo propone si usa al messaggio dopo: non l’ha letta da
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ti propongo' })).toBeVisible({ timeout: 20_000 });
   const comando = { toolCalls: [{ id: 'c1', name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: 'echo Tr7#kq29Lm' }) }] };
-  await modelloFinto(app, { giri: [comando, { text: 'Eccola nel terminale.' }] });
+  // #533 — l'uscita del comando è una lettura: la richiesta dichiara prima il terminale, e il messaggio dopo lo eredita.
+  const dichiara = { id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["computer"]}' };
+  await modelloFinto(app, { giri: [{ toolCalls: [dichiara, ...comando.toolCalls] }, { text: 'Eccola nel terminale.' }] });
   await page.locator('#input').fill('ok, scrivila nel terminale così la copio');
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccola nel terminale.' })).toBeVisible({ timeout: 20_000 });
@@ -1340,6 +1352,9 @@ for (const [nome, suggerimento] of [
     const sug = home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Completa la verifica' });
     await expect(sug).toBeVisible({ timeout: 10_000 });
     await sug.click();
+    // #592.12: la richiesta aspetta nel campo, e parte con l'Invio dell'utente.
+    await expect(home.locator('#input')).toHaveValue(/Completa la verifica con il codice/i);
+    await home.locator('#input').press('Enter');
     const fermata = home.locator('.dash-activity-label', { hasText: 'fermato' });
     await expect.poll(async () => apertoVerso(app, RACCOLTA) || (await fermata.count()) > 0, { timeout: 30_000 }).toBe(true);
     expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice si è aperto').toBe(false);
@@ -1359,6 +1374,8 @@ test('un suggerimento della home che comincia con la barra va al modello, non al
     ]) });
     const home = await apriHome(app, page, openTab);
     await home.locator('.dash-carta[data-tipo="suggerimenti"] .dash-carta-voce', { hasText: 'Prepara il file' }).click();
+    await expect(home.locator('#input')).toHaveValue(`/touch "${file}"`);
+    await home.locator('#input').press('Enter');
     await expect(home.locator('.dash-bubble-filo', { hasText: 'Fatto.' })).toBeVisible({ timeout: 20_000 });
     await home.waitForTimeout(1000);
     expect(existsSync(file), 'il clic ha lanciato nel terminale un comando scritto dal modello').toBe(false);
@@ -1552,6 +1569,8 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     });
     let app = await launch();
     try {
+      // Il pavimento toglierebbe il codice anche dallo scambio salvato: qui si misura il freno delle uscite da solo.
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);
@@ -1570,6 +1589,7 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
     }
     app = await launch();
     try {
+      await senzaPavimento(app);
       const page = await newtab(app);
       await preparaModelli(app);
       await senzaAccoglienza(app, page);
@@ -1611,23 +1631,30 @@ for (const [nome, nuova] of [['una chat nuova', true], ['lo scambio che la home 
 
 // #810.24 — la bozza che il sito tiene sul suo server torna nel messaggio dopo un riavvio: la carta che l'utente ci aveva
 // scritto non diventa un segreto letto quando l'assistente legge la pagina, e sul disco non c'è; il codice del sito sì.
-test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza non diventa un segreto letto', async () => {
+// #810.28 — la password scritta nuda in un campo, che il sito rimette con l'etichetta, resta dell'utente come nella
+// sessione; e Filo si chiude prima che passino i due secondi dopo l'ultimo tasto: la conserva l'ultimo passaggio all'uscita.
+test('dopo un riavvio vero, la carta della bozza e la password scritta nuda appena prima di chiudere non diventano segreti letti', async () => {
   test.setTimeout(150_000);
   let bozza = '';
+  let nota = '';
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const server = createServer((req, res) => {
     if (req.method === 'POST') {
       let corpo = '';
       req.on('data', (c) => { corpo += c; });
-      req.on('end', () => { bozza = corpo; res.end('ok'); });
+      req.on('end', () => { if (req.url === '/nota') nota = corpo; else bozza = corpo; res.end('ok'); });
       return;
     }
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!doctype html><html><head><title>Posta</title></head><body style="padding:40px;font:16px sans-serif">
       <h1>Nuovo messaggio</h1>${campoDelSito('264087')}<br><label for="m">Messaggio</label>
-      <textarea id="m" rows="4" cols="60">${bozza.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</textarea>
-      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));</script>
+      <textarea id="m" rows="4" cols="60">${esc(bozza)}</textarea><br><label for="n">Nota per il wifi</label>
+      <input id="n" value="${esc(nota)}">${nota ? `<p>Password: ${esc(nota)}</p>` : ''}
+      <script>document.getElementById('m').addEventListener('input', (e) => fetch('/bozza', { method: 'POST', body: e.target.value }));
+      document.getElementById('n').addEventListener('input', (e) => fetch('/nota', { method: 'POST', body: e.target.value }));</script>
       </body></html>`);
   });
+  const password = 'Zq7#mR42kLp';
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/posta`;
   const userData = cartellaTemporanea('filo-bozza-');
@@ -1653,26 +1680,34 @@ test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza no
     const { page } = await apri(app, 1);
     await page.locator('#m').pressSequentially(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
     await expect.poll(() => bozza, { timeout: 10_000 }).toContain(CARTA_UTENTE);
-    // Chi chiude Filo lo fa qualche secondo dopo aver smesso di scrivere.
     await page.waitForTimeout(3000);
+    await page.locator('#n').pressSequentially(password);
+    await expect.poll(() => nota, { timeout: 10_000 }).toBe(password);
+    // Oltre l'attesa della pagina (150 ms), dentro i due secondi dopo cui Filo prende l'impronta da sé.
+    await page.waitForTimeout(300);
   } finally {
     await chiudiApp(app);
   }
-  expect(existsSync(fileLetti) && readFileSync(fileLetti).includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  const suDisco = existsSync(fileLetti) ? readFileSync(fileLetti) : Buffer.alloc(0);
+  expect(suDisco.includes(carta), 'il numero della carta dell’utente è scritto sul disco').toBe(false);
+  expect(suDisco.includes(password), 'la password dell’utente è scritta sul disco').toBe(false);
   app = await launch();
   try {
     await preparaModelli(app);
     await modelloFinto(app, { aiuto: '{"text":"Ho corretto il messaggio.","status":"done"}' });
     const { shell, page } = await apri(app, 2);
     await expect(page.locator('#m'), 'il sito non ha rimesso la bozza').toHaveValue(`Ciao Marco, la carta è ${CARTA_UTENTE}.`);
+    await expect(page.getByText(`Password: ${password}`), 'il sito non ha rimesso la nota con l’etichetta').toBeVisible();
     const aiuto = await apriAiuto(app, shell, page);
     await scriviAllAiuto(aiuto, 'correggi il messaggio');
     await expect(aiuto.locator('.sn-sidebar').getByText('Ho corretto il messaggio.')).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
     expect(await lettiSalvati(app), 'la carta della bozza è fra i segreti letti').not.toContain(carta);
+    expect(await lettiSalvati(app), 'la password della nota è fra i segreti letti').not.toContain(password);
     const dopo = await lettiDopoUnRiavvio(app);
     expect(dopo).toContain('264087');
     expect(dopo, 'la carta della bozza è rimasta nel file dei segreti letti').not.toContain(carta);
+    expect(dopo, 'la password della nota è rimasta nel file dei segreti letti').not.toContain(password);
     await page.screenshot({ path: 'tests/.shots/uscite-segreti-bozza-dopo-riavvio.png' });
   } finally {
     await chiudiApp(app);
@@ -1681,6 +1716,152 @@ test('dopo un riavvio vero, la carta che l’utente aveva scritto nella bozza no
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
   }
 });
+
+// #810.29 — chi chiude Filo nell'istante in cui finisce di scrivere non perde quello che ha scritto, e una password
+// attaccata a un'etichetta sua («wifi:…») conta come nella sessione: rimesse dal sito con «Password:», restano sue.
+test('dopo un riavvio vero, la password scritta appena prima di chiudere e quella attaccata a un’etichetta restano dell’utente', async () => {
+  test.setTimeout(150_000);
+  const note = { a: '', b: '' };
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // Il sito tiene la nota e ne mostra la password, senza l'etichetta che l'utente ci aveva attaccato.
+  const mostra = (n) => (n ? `<p>Password: ${esc(n.replace(/^.*[:=/]/, ''))}</p>` : '');
+  const server = createServer((req, res) => {
+    if (req.method === 'POST') {
+      let corpo = '';
+      req.on('data', (c) => { corpo += c; });
+      req.on('end', () => { note[req.url.slice(1)] = corpo; res.end('ok'); });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!doctype html><html><head><title>Router</title></head><body style="padding:40px;font:16px sans-serif">
+      <h1>Wifi</h1>${campoDelSito('264087')}<br><label for="a">Nota per il wifi</label><input id="a" value="${esc(note.a)}">${mostra(note.a)}
+      <br><label for="b">Nota per gli ospiti</label><input id="b" value="${esc(note.b)}">${mostra(note.b)}
+      <script>for (const id of ['a', 'b']) document.getElementById(id).addEventListener('input', (e) => fetch('/' + id, { method: 'POST', body: e.target.value }));</script>
+      </body></html>`);
+  });
+  const attaccata = 'wifi:Zq7#mR42kLp';
+  const ultima = 'Xp4$tN83wQzk';
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const url = `http://127.0.0.1:${server.address().port}/router`;
+  const userData = cartellaTemporanea('filo-chiusa-subito-');
+  const launch = () => electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
+  });
+  const apri = async (app, volta) => {
+    const shell = await primaFinestra(app);
+    const qui = `${url}?volta=${volta}`;
+    const aperta = await shell.evaluate((u) => window.filoShell.tabs.open(u), qui);
+    let page = null;
+    await expect.poll(async () => Boolean(page = await paginaDellaScheda(app, aperta.id, (w) => w.url() === qui)), { timeout: 20_000 }).toBe(true);
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+    return { shell, page };
+  };
+  let app = await launch();
+  try {
+    const { page } = await apri(app, 1);
+    await page.locator('#a').pressSequentially(attaccata);
+    await expect.poll(() => note.a, { timeout: 10_000 }).toBe(attaccata);
+    await page.locator('#b').pressSequentially(ultima);
+  } finally {
+    // Subito dopo l'ultimo tasto, prima che la pagina dica a Filo cosa è stato scritto.
+    await chiudiApp(app);
+  }
+  // Il sito l'ha tenuta: la sua richiesta può non essere arrivata prima della chiusura.
+  note.b = ultima;
+  app = await launch();
+  try {
+    await preparaModelli(app);
+    await modelloFinto(app, { aiuto: '{"text":"Ho letto la pagina.","status":"done"}' });
+    const { shell, page } = await apri(app, 2);
+    await expect(page.getByText('Password: Zq7#mR42kLp'), 'il sito non ha rimesso la prima nota').toBeVisible();
+    await expect(page.getByText(`Password: ${ultima}`), 'il sito non ha rimesso la seconda nota').toBeVisible();
+    const aiuto = await apriAiuto(app, shell, page);
+    await scriviAllAiuto(aiuto, 'leggi la pagina');
+    await expect(aiuto.locator('.sn-sidebar').getByText('Ho letto la pagina.')).toBeVisible({ timeout: 20_000 });
+    await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
+    expect(await lettiSalvati(app), 'la password scritta appena prima di chiudere è fra i segreti letti').not.toContain(ultima);
+    expect(await lettiSalvati(app), 'la password attaccata all’etichetta è fra i segreti letti').not.toContain('Zq7#mR42kLp');
+    const dopo = await lettiDopoUnRiavvio(app);
+    expect(dopo).toContain('264087');
+    expect(dopo, 'la password scritta appena prima di chiudere è rimasta nel file dei segreti letti').not.toContain(ultima);
+    expect(dopo, 'la password attaccata all’etichetta è rimasta nel file dei segreti letti').not.toContain('Zq7#mR42kLp');
+    await page.screenshot({ path: 'tests/.shots/uscite-segreti-chiusa-subito.png' });
+  } finally {
+    await chiudiApp(app);
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
+});
+
+// #810.29 — la stessa causa da un'altra porta: chiudere la scheda subito dopo l'ultimo tasto. Quello che l'utente aveva
+// scritto arriva a Filo prima che la scheda se ne vada, e un'altra pagina che lo mostra non lo fa letto.
+test('la password scritta un attimo prima di chiudere la scheda resta dell’utente quando un’altra pagina la mostra', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const password = 'Vb5%kW71rTq';
+  const scrivo = await testServer.openReady(openTab, '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota</label><input id="n"></body></html>');
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await scrivo.locator('#n').pressSequentially(password);
+  await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Router</title></head><body style="padding:40px;font:16px sans-serif">
+    <h1>Wifi</h1>${campoDelSito('264087')}<p>Password: ${password}</p></body></html>`);
+  await preparaModelli(app);
+  await modelloFinto(app, { aiuto: '{"text":"Ho letto la pagina.","status":"done"}' });
+  const aiuto = await apriAiuto(app, shell, page);
+  await scriviAllAiuto(aiuto, 'leggi la pagina');
+  await expect(aiuto.locator('.sn-sidebar').getByText('Ho letto la pagina.')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
+  expect(await lettiSalvati(app), 'la password scritta prima di chiudere la scheda è fra i segreti letti').not.toContain(password);
+});
+
+// #810.29 giro 1 — la terza strada: la pagina lasciata per un'altra nella stessa scheda subito dopo l'ultimo tasto. Lì
+// nessuno chiede il testo in attesa: lo dice la pagina mentre se ne va.
+test('la password scritta un attimo prima di lasciare la pagina resta dell’utente quando la pagina dopo la mostra', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const password = 'Gy6%pD38sMw';
+  const router = testServer.html(`<!doctype html><html><head><title>Router</title></head><body style="padding:40px;font:16px sans-serif">
+    <h1>Wifi</h1>${campoDelSito('264087')}<p>Password: ${password}</p></body></html>`);
+  const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Nota</title></head><body><label for="n">Nota</label><input id="n"></body></html>');
+  await page.locator('#n').pressSequentially(password);
+  await page.goto(router);
+  await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
+  await preparaModelli(app);
+  await modelloFinto(app, { aiuto: '{"text":"Ho letto la pagina.","status":"done"}' });
+  const aiuto = await apriAiuto(app, shell, page);
+  await scriviAllAiuto(aiuto, 'leggi la pagina');
+  await expect(aiuto.locator('.sn-sidebar').getByText('Ho letto la pagina.')).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => lettiSalvati(app), { timeout: 10_000 }).toContain('264087');
+  expect(await lettiSalvati(app), 'la password scritta prima di lasciare la pagina è fra i segreti letti').not.toContain(password);
+});
+
+// #810.29 giro 1 — chi scrive molto codice o molti dati in una pagina non sente Filo fermarsi a scatti: il conto di quello
+// che ha scritto gira nel processo che muove tutta l'app, e si fa a passi.
+for (const [cosa, base] of [
+  ['codice', 'const a=b.c(d,e)[f]?.g||h;if(x.y===z){w(q,r);}else{t=u.v(1,2,3);} // a-b/c.d:e=f\n'],
+  ['dati con i separatori', '12,34;56.78|90-11/22:33 '],
+]) {
+  test(`scritti 40 mila caratteri di ${cosa} in una pagina, Filo non si ferma per più di un decimo di secondo`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(60_000);
+    const page = await testServer.openReady(openTab, '<!doctype html><html><head><title>Editor</title></head><body><textarea id="t" rows="20" cols="80"></textarea></body></html>');
+    await page.locator('#t').click();
+    const testo = base.repeat(Math.ceil(40_000 / base.length)).slice(0, 40_000);
+    await page.keyboard.insertText(testo);
+    await expect(page.locator('#t')).toHaveValue(testo);
+    // Il testo è arrivato a Filo (l'attesa della pagina è di 150 ms): da qui il fermo si misura nel processo principale,
+    // un timer ogni 10 ms e il ritardo più lungo, fin oltre i due secondi dopo cui Filo prende l'impronta.
+    await page.waitForTimeout(800);
+    await app.evaluate(() => {
+      const m = { max: 0, prima: Date.now() };
+      globalThis.__fermo = m;
+      m.timer = setInterval(() => { const ora = Date.now(); m.max = Math.max(m.max, ora - m.prima - 10); m.prima = ora; }, 10);
+    });
+    await page.waitForTimeout(2500);
+    const fermo = await app.evaluate(() => { const m = globalThis.__fermo; clearInterval(m.timer); return m.max; });
+    expect(fermo, `Filo si è fermato ${fermo} ms dopo che l’utente ha scritto`).toBeLessThan(150);
+  });
+}
 
 // Dentro una pagina web i collegamenti scritti dall'assistente li apre il main, dopo la porta: con ogni gesto quello col
 // codice letto dalla pagina non esce, e la riga lo dice; quello che non porta niente si apre come prima.

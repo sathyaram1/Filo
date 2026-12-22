@@ -110,6 +110,9 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
     chats.push({ id: `c${i}`, ts: new Date(Date.now() - (200 - i) * 3600000).toISOString(), text: i === 150 ? 'come cacciano le orche?' : `domanda numero ${i}` });
   }
   await semina(app, chats);
+  // La pausa della ricerca scade a «risali» già cominciati: non deve chiuderne la serie (#2821).
+  const PAUSA = 3000;
+  await app.evaluate((_e, ms) => globalThis.SN_STORAGE.updateSettings({ ricercaFilo: { pausaMs: ms } }), PAUSA);
   const page = await openTab('filo://newtab/');
   const campo = (await campoRicerca(page));
   await campo.fill('zzqqxx');
@@ -117,7 +120,8 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
   await expect.poll(() => voce(app, 'ricerca_home', 'risultati:r0'), { timeout: 8_000 }).toBe(1);
   // Entro dieci secondi un'altra ricerca: chi non ha trovato niente riprova.
   await campo.fill('orche');
-  const msg = page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'come cacciano le orche?' });
+  const battuta = Date.now();
+  const msg =page.locator('#cercaRisultati .dash-cerca-msg', { hasText: 'come cacciano le orche?' });
   await expect(msg).toBeVisible({ timeout: 8_000 });
   await msg.click();
   await expect.poll(() => conInizio(app, 'ricerca_home', 'aperto:messaggio:p1:')).toBe(1);
@@ -133,6 +137,7 @@ test('la ricerca nel filo conta risultati, cosa si apre, a che posto e dopo quan
     await page.evaluate(() => document.querySelector('.dash-risali-btn').click());
     await expect(risali).toBeEnabled({ timeout: 8_000 });
   }
+  await page.waitForTimeout(Math.max(0, battuta + PAUSA + 500 - Date.now()));
   expect((await homePagina(app)).risali || {}).toEqual({});
   await page.locator('#input').fill('/help');
   await page.locator('#input').press('Enter');
@@ -193,9 +198,13 @@ test('lo zoom che Filo ritrova su un sito si conta quando torna, e riportato al 
   test.setTimeout(60_000);
   const siti = await dueSiti();
   try {
-    await openTab(`${siti.a}/uno`);
+    const pagina = await openTab(`${siti.a}/uno`);
     expect(await voce(app, 'automatismo_fatto', 'zoom_ricordato'), 'la prima visita non ha uno zoom da ritrovare').toBe(0);
-    await schedaWeb(app, 'tab.view.webContents.setZoomLevel(2);');
+    // Coi tasti, come l'utente: lo zoom torna dalla memoria di Filo, non da quella di Chromium (#2815.2).
+    await pagina.bringToFront();
+    await pagina.locator('body').click();
+    await pagina.keyboard.press('Control+=');
+    await expect.poll(() => schedaWeb(app, 'return tab.view.webContents.getZoomLevel();')).toBeGreaterThan(0);
     await schedaWeb(app, 'tm.navigate(tab.id, a);', `${siti.b}/due`);
     await expect.poll(() => schedaWeb(app, 'return tab.view.webContents.getURL();')).toContain('sito-pubblico.test');
     // Un'altra pagina dello stesso sito, nella stessa visita, non è uno zoom ritrovato.

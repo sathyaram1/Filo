@@ -54,8 +54,9 @@ function collega({ daUrl = '', finestra = null } = {}) {
   const scheda = require('./accessoInScheda').apri(url.toString(), {
     finestra,
     hostAccesso: host,
-    // Uscita dalle pagine d'accesso: l'utente è dentro, il resto della scheda è suo.
-    fino: (u) => !!hostDi(u) && hostDi(u) !== host,
+    // Arrivata a un altro sito di Google l'utente è dentro, e il resto della scheda è suo. Il login di un'azienda
+    // (Microsoft, Okta) sta in mezzo all'accesso e non lo chiude.
+    fino: (u) => G.diGoogle(u) && hostDi(u) !== host,
     suRifiuto: (motivo) => {
       // Una pagina che non si carica non è un no di Google: l'invito resta.
       if (motivo !== 'rete') googleRifiutaLeSchede();

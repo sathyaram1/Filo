@@ -8,8 +8,10 @@ const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
 const { Schermo, winOf } = require('../handlersComuni');
 const { Gate } = require('../impostazioniEffettive');
+const Storage = globalThis.SN_STORAGE;
 const {
-  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire,
+  getAssistantCwd, setAssistantCwd, chiaveSchermo, shellDeiComandi, richiestaDaEseguire, cartellaDelComando, displayCwd,
+  primaVoltaDelTerminale, perimetroLettura, bersagliMostrati, richiestaDiSistema,
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
@@ -22,10 +24,20 @@ async function azioneEseguiComando(action, { sender }) {
   // cwd PERSISTENTE: si parte dalla cartella corrente e si cattura quella risultante, così
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra.
   const cwd = getAssistantCwd(sender);
-  const out = await runCommand(cmd, { shell, cwd, trackCwd: true });
+  // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
+  const Fiducia = require('../terminaleFiducia');
+  const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
+  if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
+  // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
+  // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
+  if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
-  return { executed: out.code === 0, kept: true, output: out };
+  // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
+  const AL = globalThis.SN_ACTION_LEVELS;
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
 }
 
 async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
@@ -51,7 +63,22 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
   return visto;
 }
 
+// «non installare l'aggiornamento»: la stessa porta di «Annulla» sulla carta (#786.1).
+const FRASI_ANNULLA = {
+  partita: 'L\'installazione è già partita: non si può più fermare.',
+  automatici: 'Gli aggiornamenti si installano da soli: per fermarli si spegne «Installa gli aggiornamenti da solo» in Preferenze.',
+  niente: 'Non c\'è un aggiornamento chiesto da annullare.',
+};
+async function azioneAnnullaAggiornamento() {
+  const r = await require('../../updater').annullaInstallazione();
+  if (!r.ok) return { executed: false, kept: false, output: { aggiornamento: 'errore', frase: r.error, error: r.error } };
+  if (!r.annullato) return { executed: false, kept: false, output: { aggiornamento: 'niente', frase: FRASI_ANNULLA[r.stato], error: FRASI_ANNULLA[r.stato] } };
+  const frase = `Annullato: la versione ${r.versione || 'nuova'} non si installa. Sulla carta dell'aggiornamento c'è di nuovo «Installa».`;
+  return { executed: true, kept: false, output: { aggiornamento: 'annullato', versione: r.versione, frase } };
+}
+
 async function azioneInstallaAggiornamento(action) {
+  if (action && action.annulla === true) return azioneAnnullaAggiornamento();
   // #786 — da spento è la stessa porta di «Installa» sulla carta; con una versione pronta riavvia (#1039).
   const r = await require('../../updater').aggiornaDaChat({ riavvio: action._riavvio === true });
   const aggiornamento = r.aggiornamento || { pronto: 'pronta' }[r.esito] || r.esito;
@@ -75,6 +102,27 @@ async function azioneBloccaPc(action) {
   return { executed: !!r.ok, kept: false, output: r.ok ? { bloccato: true } : { error: B.frase(r.errore) } };
 }
 
+// #2871 — «apri gli html con Filo»: Windows sceglie il predefinito solo per mano dell'utente, la chat lo porta lì.
+async function azioneProgrammaPredefinito(action) {
+  const r = await require('../../aperturaDalSistema').portaAllaScelta();
+  return { executed: !!r.ok, kept: false, output: r.ok ? { aperta: 'app_predefinite', frase: r.frase } : { motivo: r.motivo, frase: r.frase, error: r.frase } };
+}
+
+// #2373 — la stessa porta dell'icona della barra e della lettera R del doppio Ctrl.
+async function azioneRegistraSchermo(action, { sender } = {}) {
+  const Reg = require('../../registrazione');
+  if (action && action.ferma === true) {
+    const r = await Reg.ferma({ via: 'chat' });
+    return { executed: !!r.ok, kept: false, output: r.ok ? { fermata: true, scegli: 'l\'utente sceglie cosa tenere nel riquadro' } : { error: r.frase } };
+  }
+  if (Reg.inCorso()) return { executed: true, kept: false, output: { giaInCorso: true } };
+  const r = await Reg.avvia({ win: winOf(sender), via: 'chat' });
+  if (!r.ok) return { executed: false, kept: false, output: { error: r.frase, ...(r.annullata ? { annullata: true } : {}) } };
+  const R = globalThis.SN_REGISTRAZIONE;
+  const mancanti = Object.entries(r.mancanti || {}).map(([t, m]) => R.fraseTraccia(t, m, process.platform));
+  return { executed: true, kept: false, output: { registra: true, ...(mancanti.length ? { mancanti } : {}) } };
+}
+
 async function azioneOrdinaDesktop(action) {
   const r = await require('../iconeDesktop').ordinaIcone(action);
   return { executed: !!r.ok, kept: false, output: r };
@@ -85,7 +133,7 @@ async function azioneComandoFinestra(action, { sender }) {
   // intero, riduci a icona, menu Impostazioni/App/Account, home): prima poteva
   // solo spiegare a parole come cliccarli. "close" è escluso di proposito.
   const { COMANDI_CHAT } = require('../../barraLaterale');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', ...Object.keys(COMANDI_CHAT)];
+  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi', ...Object.keys(COMANDI_CHAT)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
     return { executed: false, kept: false, output: { window: 'invalid', command: cmd } };
@@ -120,9 +168,15 @@ async function azioneComandoFinestra(action, { sender }) {
     const r = await win._filoTabs.barra.comandoChat(cmd);
     return { executed: true, kept: false, output: { window: cmd, ...(r && r.gia ? { gia: true } : {}) } };
   }
-  // #1433 — l'Aiuto chiesto in chat si apre sulla scheda davanti come col suo tasto: nell'Editor è la chat del documento.
+  // #1982 — la tastiera su schermo, la stessa porta dell'icona della barra e della scorciatoia.
+  if (cmd === 'tastiera' || cmd === 'tastiera_chiudi') {
+    const r = await require('../../tastieraSchermo').comanda(win, { aperta: cmd === 'tastiera', via: 'chat' });
+    return { executed: !!r.ok, kept: false, output: { window: cmd, ...(r.giaCosi ? { gia: true } : {}) } };
+  }
+  // #1433 — la guida passo passo chiesta in chat si apre sulla scheda davanti: nell'Editor è la chat del documento. Il
+  // tasto dell'Aiuto apre invece la chat stessa accanto alla pagina (#2259), quindi la chat chiede la guida per nome.
   if (cmd === 'aiuto') {
-    require('../../shortcuts').dispatch('open-help-sidebar', win, dallaChat() ? 'chat' : '');
+    require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
   // home / minimize / settings / apps / account: clicca il bottone REALE
@@ -134,6 +188,126 @@ async function azioneComandoFinestra(action, { sender }) {
   return { executed: true, kept: false, output: { window: cmd } };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// Modalità terminale: gate duro, indipendente dal livello (#146.6). Con la modalità spenta Filo non esegue ALCUN
+// comando, e il controllo viene prima del gate dei livelli: un terminale spento non fa comparire il box da digitare.
+async function preparaEseguiComando(action, { sender, confirmed, assistente }) {
+  const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
+  if (!s.terminal || !s.terminal.enabled) {
+    return { executed: false, kept: true, output: { command: cmd, blocked: 'disabled' } };
+  }
+  // La cartella del popup la calcola il main sulla cwd vera, mai l'LLM, e non decide il livello: l'assistente la
+  // sposta da sé con `cd`. Se è sparita il comando girerà nella home, e il popup dice quella (#551). Il prefisso `_`
+  // la tiene fuori dalla firma dell'azione (actionSignature), così RUN e CONFIRM combaciano.
+  action._cwd = displayCwd(cartellaDelComando(getAssistantCwd(sender)));
+  // Ripulita qui una volta, la stessa per popup, bottone e conferma (idempotente: la firma regge).
+  const AL = globalThis.SN_ACTION_LEVELS;
+  if (AL && AL.spiegazioneComando) action.spiegazione = AL.spiegazioneComando(action);
+  // La frase che spiega il terminale va coi comandi in chat finché non è stata
+  // mostrata (#892); la conferma è un secondo giro della stessa proposta.
+  if (cmd && !confirmed && !assistente && await primaVoltaDelTerminale()) action._primaVolta = true;
+  action._perimetro = perimetroLettura(sender);
+  // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
+  action._perimetro.shell = await shellDeiComandi();
+  // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
+  try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
+  // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
+  const DatiFilo = require('../datiFilo');
+  if (DatiFilo.comandoLaTocca(cmd, action._perimetro)) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd });
+  // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
+  await require('../terminaleFiducia').nelPerimetro(action._perimetro);
+  return null;
+}
+
+// Guardare lo schermo (#778): gate duro e scelta della finestra, prima del gate dei livelli. Spenta in Preferenze,
+// Filo guarda solo le sue pagine (#2363); cosa resta fuori lo decide Schermo.prepara. Il popup deve dire QUALE
+// finestra: la sceglie qui il main, dal nome che ha dato il modello; all'OK vale quella mostrata.
+async function preparaVediSchermo(action, { sender, confirmed }) {
+  let s = {};
+  try { s = await Storage.getSettings(); } catch (_) {}
+  const mostrata = confirmed ? ((bersagliMostrati(sender, action) || {}).finestra || null) : null;
+  let da = {};
+  try {
+    da = {
+      finestra: sender && sender.win ? sender.win.id : null, pagina: sender && sender.wc ? sender.wc.id : null,
+      incognito: !!(sender && (sender.isIncognito || (sender.win && sender.win._filoIncognito))) || require('../../shim/storage').inIncognito(),
+    };
+  } catch (_) { da = {}; }
+  const pre = await Schermo.prepara(action, { settings: s, chiave: chiaveSchermo(sender), mostrata, da });
+  return pre.esito || null;
+}
+
+// #874 — il livello di un comando del sistema lo decide la stessa lettura della richiesta che poi la esegue:
+// scritta qui sempre, sopra qualunque valore arrivato col modello.
+async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
+  const C = require('../comandiSistema');
+  if (!confirmed) delete action._nomeTrovato;
+  const q = C.normalizzaRichiesta(richiestaDiSistema(type, action));
+  // Una richiesta che non partirebbe torna al modello subito, senza un popup che chiede di confermarla.
+  if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: type.toLowerCase(), errore: 'richiesta', frase: q.errore } };
+  let nome = q.nome || '';
+  // Il dispositivo che la conferma ha nominato, fissato col suo indirizzo: lo scrive solo il main (#2394.1).
+  let indirizzo = '';
+  // Già com'è chiesto (la rete è quella, le cuffie sono staccate, la radio è spenta): niente da confermare.
+  let gia = false;
+  // Rete e dispositivo da confermare: il popup nomina quello che partirà, trovato prima di chiedere; all'OK parte
+  // quello mostrato. Un nome che non ne trova uno solo torna al modello con l'elenco, senza una conferma a vuoto.
+  if (nome && (type === 'WIFI' || q.collega === false || q.dimentica || q.abbina)) {
+    if (confirmed) {
+      const visti = bersagliMostrati(sender, action);
+      if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
+      if (visti && typeof visti.indirizzo === 'string') indirizzo = visti.indirizzo;
+    } else {
+      const trovato = await C.risolviNome(q);
+      if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
+      // Il nome vero l'ha scelto chi gestisce la rete o il dispositivo: entra nel compito come una lettura.
+      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome) nome = trovato.nome;
+      if (trovato.indirizzo) indirizzo = trovato.indirizzo;
+      if (trovato.mostrato) action._nomeMostrato = trovato.mostrato;
+      else delete action._nomeMostrato;
+      gia = trovato.gia === true;
+    }
+  } else if (!nome && q.acceso === false && !confirmed) {
+    const letto = globalThis.SN_SISTEMA_MAIN && typeof globalThis.SN_SISTEMA_MAIN.stato === 'function' ? globalThis.SN_SISTEMA_MAIN.stato() : null;
+    // Una radio letta prima di una pausa del lettore (`vecchio`) non è «già spenta»: si chiede la conferma (#2394).
+    const vecchia = letto && Array.isArray(letto.vecchio) && letto.vecchio.includes(type === 'WIFI' ? 'wifi' : 'bluetooth');
+    const radio = letto && !vecchia && (type === 'WIFI' ? letto.wifi : letto.bluetooth);
+    gia = !!radio && radio.acceso === false;
+  }
+  action._richiestaSistema = { ...q, ...(nome ? { nome } : {}), ...(gia ? { gia: true } : {}) };
+  // Il nome sta anche fuori, dove il recinto dei testi salvati lo trova (CAMPI_SALVATI in azioniPerModello.js).
+  if (nome) action._nomeSistema = nome;
+  else delete action._nomeSistema;
+  if (type === 'BLUETOOTH' && nome && indirizzo) action._indirizzoSistema = indirizzo;
+  else delete action._indirizzoSistema;
+  return null;
+}
+
+// #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
+async function preparaInstallaAggiornamento(action) {
+  // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
+  action.annulla = String(action.operazione || '').trim().toLowerCase() === 'annulla';
+  if (!action.annulla) delete action.annulla;
+  let st = null;
+  if (!action.annulla) { try { st = await require('../../updater').statoAggiornamento(); } catch (_) {} }
+  action._riavvio = !!(st && st.riavvio);
+  action._versione = action._riavvio ? st.versione : null;
+  action._conBarra = action._riavvio && st.piattaforma === 'win32';
+}
+
+const PREPARA = {
+  ESEGUI_COMANDO: preparaEseguiComando,
+  VEDI_SCHERMO: preparaVediSchermo,
+  VOLUME: preparaComandoDiSistema,
+  BLUETOOTH: preparaComandoDiSistema,
+  WIFI: preparaComandoDiSistema,
+  INSTALLA_AGGIORNAMENTO: preparaInstallaAggiornamento,
+};
+
 module.exports = {
   ESEGUI_COMANDO: azioneEseguiComando,
   VEDI_SCHERMO: azioneVediSchermo,
@@ -143,5 +317,8 @@ module.exports = {
   WIFI: azioneVolumeBluetoothWifi,
   ORDINA_DESKTOP: azioneOrdinaDesktop,
   BLOCCA_PC: azioneBloccaPc,
+  PROGRAMMA_PREDEFINITO: azioneProgrammaPredefinito,
+  REGISTRA_SCHERMO: azioneRegistraSchermo,
   COMANDO_FINESTRA: azioneComandoFinestra,
+  prepara: PREPARA,
 };

@@ -22,8 +22,17 @@ export async function stradaDelGiro(root, { env = process.env, copiaDelGiro } = 
   const { isRoutineInstance } = await import('./routine-role.mjs');
   const ticket = readTicket(root);
   const routine = isRoutineInstance(root, { env, ...(copiaDelGiro ? { copiaDelGiro } : {}) });
+  // Senza, il no arrivava dalla strada dell'owner e parlava di credenziali, non del biglietto che mancava (#2841).
+  if (routine && !ticket && !avvisato) {
+    avvisato = true;
+    console.error(`${AVVISO_SENZA_BIGLIETTO} Provo con le credenziali dell'owner.`);
+  }
   return { via: stradaFeedback({ routine, biglietto: ticket }), ticket };
 }
+
+export const AVVISO_SENZA_BIGLIETTO = 'Questa è una routine ma non trovo il biglietto del giro (né FILO_ROUTINE_TICKET né il '
+  + 'marcatore di dispatch nella cartella del lavoro): rilancia con FILO_ROUTINE_TICKET=<biglietto> davanti al comando.';
+let avvisato = false;
 
 const dorme = (ms) => new Promise((r) => setTimeout(r, ms));
 

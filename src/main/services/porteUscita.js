@@ -28,7 +28,7 @@ const decisioneAutonomia = (...a) => require('./autonomiaFonti').decisioneAutono
 // shell.js) resta separata e off-limits all'LLM: qui non la tocchiamo.
 // ⚠️ La cartella NON si appunta sul "mittente" del messaggio: quello è un
 // oggetto costruito da capo a ogni messaggio che arriva da una pagina (vedi
-// senderInfo in ipc.js). Appuntarcela sopra vuol dire dimenticarla appena
+// senderInfo in mittente.js). Appuntarcela sopra vuol dire dimenticarla appena
 // l'utente scrive di nuovo — e, peggio, appena CONFERMA: la conferma di un
 // comando è per forza un messaggio nuovo, quindi il comando che l'utente ha
 // approvato leggendo «scriverò in questa cartella» girava nella sua cartella
@@ -71,25 +71,34 @@ function displayCwd(cwd) {
   if (!p) return '';
   let home = '';
   try { home = require('node:os').homedir() || ''; } catch (_) {}
-  if (home && (p === home || p.startsWith(`${home}/`) || p.startsWith(`${home}\\`))) {
-    return `~${p.slice(home.length).replace(/\\/g, '/')}`;
+  if (home && require('./dentroCartella').dentro(home, p)) {
+    const resto = require('node:path').relative(home, p).replace(/\\/g, '/');
+    return resto ? `~/${resto}` : '~';
   }
   return p;
 }
 
-// Corpus sensibile per il taint-match di NAVIGA (anti-esfiltrazione): i dati
-// personali persistenti — memoria (profilo/preferenze/espansioni) e appunti.
-// Ciò che il modello ha letto nel turno (comandi, documenti) lo aggiunge
-// SN_URL_EXFIL.valutaNaviga dalle azioni viste. NON lo stato delle schede né le
+// Corpus sensibile dell'anti-esfiltrazione: i dati dell'utente che le sezioni del CONTESTO dichiarano (`dati`, in
+// filoTrattoVivo.js), cioè quelli davvero davanti al modello, più il testo intero dei file dell'editor (#379.10).
+// Ciò che il modello ha letto nel turno lo aggiunge SN_URL_EXFIL dalle azioni viste. NON lo stato delle schede né le
 // loro URL: un legittimo "riapri la scheda X" matcherebbe → falso positivo.
 async function navExfilCorpus() {
   try {
     const mem = await FiloMem.getMemory();
     const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
-    // Il materiale da proteggere è il contenuto dei file dell'editor (#379.10).
+    let diario = '';
+    try { diario = await require('./compattazioneFilo').sezione(require('../shim/storage').inIncognito()); } catch (_) {}
+    let stile = '';
+    try { stile = String((await Storage.getSettings()).agentStyle || ''); } catch (_) {}
     let notes = '';
     try { const EF = require('./editorFiles'); notes = await EF.notesCorpusText(); } catch (_) {}
-    return [profilo, preferenze, espansioni, notes].filter(Boolean).join('\n');
+    const TV = globalThis.SN_TRATTO_VIVO;
+    // Un ingresso per ognuno di INGRESSI_CON_DATI (dei file il testo intero, non il riassunto della chat): la sentinella
+    // in tests/unit/perimetroUscite.test.mjs confronta le chiavi di questo oggetto con quelle che le sezioni dichiarano.
+    const ingressi = { profilo, preferenze, espansioni, filo: diario, stile, files: notes };
+    const mancano = TV.INGRESSI_CON_DATI.filter((k) => !Object.hasOwn(ingressi, k));
+    if (mancano.length) console.warn('[Filo] corpus delle uscite senza', mancano.join(', '));
+    return TV.datiDellUtente(TV.sezioniUtente(ingressi));
   } catch (_) { return ''; }
 }
 
@@ -133,7 +142,7 @@ function recordPendingConfirm(sender, action) {
   for (const [k, rec] of pendingConfirms) if (rec.scade <= now) pendingConfirms.delete(k);
   pendingConfirms.set(pendingConfirmKey(sender, action), {
     scade: now + PENDING_CONFIRM_TTL,
-    mostrati: { righe: action._righe, targetIds: action._targetIds, restano: action._restano, proposte: action._proposte, nome: action._nomeSistema, indirizzo: action._indirizzoSistema, finestra: action._finestra, file: action._file },
+    mostrati: globalThis.SN_ESITO.mostratiDi(action),
   });
 }
 function consumePendingConfirm(sender, action) {
@@ -155,7 +164,7 @@ function chiaveSchermo(sender) {
 // Una pagina di Filo rimanda l'azione col popup che ha mostrato; per le altre
 // vale quello registrato alla richiesta di conferma.
 function bersagliMostrati(sender, action) {
-  if (daPaginaDiFilo(sender)) return { righe: action._righe, targetIds: action._targetIds, restano: action._restano, proposte: action._proposte, nome: action._nomeSistema, indirizzo: action._indirizzoSistema, finestra: action._finestra, file: action._file };
+  if (daPaginaDiFilo(sender)) return globalThis.SN_ESITO.mostratiDi(action);
   const rec = pendingConfirms.get(pendingConfirmKey(sender, action));
   return rec && rec.scade > Date.now() ? rec.mostrati : null;
 }
@@ -361,15 +370,21 @@ function lettiDallAiuto(sender) {
 const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGuasto(giudicaUscita, {
   avvisa: (e) => console.warn('[Filo] controllo delle uscite non riuscito', e?.message || e),
 }));
+// Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
+const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
+// Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
+const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
-  const indirizzo = (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA') ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
+  const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
   const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
   let memoria = '';
-  if (tipo === 'NAVIGA' || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || tipo === 'LEGGI_PAGINA' || delComando.length) {
+  // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
+  const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
+  if (comeApertura(tipo) || tipo === 'CERCA_WEB' || tipo === 'IMMAGINI_WEB' || comeLettura(tipo) || delComando.length || scriveAltrove) {
     const riservato = [indirizzo, ...delComando].filter(Boolean).map((u) => PageRead.materialeRiservato(u));
     memoria = [await navExfilCorpus(), ...riservato].filter(Boolean).join('\n');
   }
@@ -412,11 +427,11 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
 async function indirizzoScritto(tipo, web, v, { sender, azioni, provenienza, testoParole, memoria }) {
   const schede = schedeLeggibili(sender);
   // Una pagina che la lettura trova aperta in una scheda si legge da lì: niente esce.
-  if (tipo === 'LEGGI_PAGINA' && PageRead.trovaScheda(web, schede)) return { ...v, exfil: false, reason: '' };
+  if (comeLettura(tipo) && PageRead.trovaScheda(web, schede)) return { ...v, exfil: false, reason: '' };
   if (!provenienza.cronologia) provenienza.cronologia = PageRead.chiaviCronologia(await indirizziDellaCronologia());
   const ver = PageRead.verificaIndirizzo(provenienza, web, {
     schede: schede.flatMap((x) => [x.url, urlDellaScheda(x)]), cronologia: provenienza.cronologia, parole: testoParole,
-    scaricata: tipo === 'LEGGI_PAGINA',
+    scaricata: comeLettura(tipo),
   });
   if (ver.compare) return { ...v, exfil: false, reason: '' };
   if (ver.sito) {
@@ -432,9 +447,8 @@ function testoDiSconosciuti(azioni) {
 }
 
 function indirizzoCaricato(tipo, indirizzo) {
-  if (tipo === 'LEGGI_PAGINA') return PageRead.normalizzaUrl(indirizzo).url || '';
-  if (/^[a-z][a-z0-9+.-]*:/i.test(indirizzo)) return indirizzo;
-  return (globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.normalizeUrl && globalThis.SN_URL_NAV.normalizeUrl(indirizzo)) || '';
+  if (comeLettura(tipo)) return PageRead.normalizzaUrl(indirizzo).url || '';
+  return (globalThis.SN_URL_NAV && globalThis.SN_URL_NAV.indirizzoChiesto && globalThis.SN_URL_NAV.indirizzoChiesto(indirizzo)) || '';
 }
 
 function urlDellaScheda(s) {
@@ -461,7 +475,7 @@ const chiamataPerModello = (type) => (globalThis.SN_ACTION_TOOLS ? globalThis.SN
 
 // Cosa sente il modello quando l'indirizzo che ha scritto non compare da nessuna parte (#553).
 function rifiutoNonCompare(type) {
-  const verbo = type === 'LEGGI_PAGINA' ? 'letto' : 'aperto';
+  const verbo = { LEGGI_PAGINA: 'letto', TRASCRIVI_MEDIA: 'trascritto', RITAGLIA_VIDEO: 'scaricato', SALVA_PER_DOPO: 'salvato' }[type] || 'aperto';
   return `Azione ${chiamataPerModello(type)} NON fatta: l'indirizzo l'hai scritto tu e non compare da nessuna parte (nelle parole dell'utente, `
     + 'nei risultati, nelle pagine lette o nei loro link, nelle schede, nella cronologia). Non l\'ho ' + verbo + '. Trovalo: '
     + 'cercalo con web(cerca) o segui un link di una pagina letta, e usa l\'indirizzo esatto. Per un sito comune puoi '
@@ -634,9 +648,10 @@ async function primaVoltaDelTerminale() {
 
 // #874 — l'azione della chat nella forma che capiscono i tasti della home: il tipo dice cosa, il resto passa.
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
-// dispositivo mentre la conferma ne nomina un altro (#2394.1).
+// dispositivo mentre la conferma ne nomina un altro (#2394.1). Nemmeno la password di una rete (#2400): si scrive solo
+// nell'app Wi-Fi, mai nella chat che il modello legge.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _indirizzoSistema, indirizzo, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
   return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
 }
 
@@ -653,50 +668,8 @@ function richiestaDaEseguire(type, action) {
   return r;
 }
 
-// L'esito col numero e i nomi VERI. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in busta, e la
-// frase per un errore si compone senza nomi.
-function esitoSistemaPerModello(o) {
-  const E = globalThis.SN_ESTERNO;
-  const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
-  const C = require('./comandiSistema');
-  if (!o.ok) {
-    if (o.errore === 'richiesta') return `Non fatto: ${o.frase}. Correggi i parametri e riprova.`;
-    const s = C.spiega(o.errore, { cosa: o.cosa });
-    const apri = s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : '';
-    const nomi = Array.isArray(o.candidati) && o.candidati.length
-      ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
-      : '';
-    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
-    const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
-    return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
-  }
-  if (o.cosa === 'volume') {
-    const al = (n) => global.SN_SISTEMA.alPercento(n);
-    const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
-    const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
-  }
-  const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
-  if (Array.isArray(o.elenco)) {
-    const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
-    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
-    const righe = o.elenco.map((x) => `${x.nome}${x.collegato === true || x.attiva ? ' (collegato)' : ''}`);
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
-  }
-  if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
-  const nome = o.dispositivo || o.rete;
-  const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
-  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato dalle impostazioni del sistema.\n${busta([nome])}`;
-  if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
-  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password.\n${busta([nome])}`;
-  if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
-  if (o.cosa === 'bluetooth') {
-    if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}\n${busta([nome])}`;
-  }
-  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
-}
+// L'esito di un comando del computer per il modello: lo compone chi gestisce i comandi.
+const esitoSistemaPerModello = (o) => require('./comandiSistema').perModello(o);
 
 // Il «per sempre» alza il costo: vale solo detto chiaro, mai una stringa qualunque del modello. Una lettura sola per
 // memorie, conversazioni e file, o una delle tre leggerebbe il «per sempre» diversamente.
@@ -732,11 +705,9 @@ function motivoEliminazione(p, perimetro) {
   if (!C) return 'non si sa dove sta';
   const m = C.fuoriPerimetro(p, perimetro);
   if (m) return fraseFuori(m);
-  const nodePath = require('node:path');
   const full = String(C.pulisciPercorso(p));
-  if (perimetro.home && nodePath.isAbsolute(full)) {
-    const rel = nodePath.relative(full, perimetro.home);
-    if (!rel || (!rel.startsWith('..') && !nodePath.isAbsolute(rel))) return 'è la tua cartella personale, o la contiene';
+  if (perimetro.home && require('node:path').isAbsolute(full) && require('./dentroCartella').dentro(full, perimetro.home)) {
+    return 'è la tua cartella personale, o la contiene';
   }
   return '';
 }

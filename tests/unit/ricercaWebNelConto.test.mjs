@@ -64,7 +64,8 @@ test('il servizio che dice i crediti spesi vale più del listino', async () => {
 
 test('col limite del mese raggiunto Tavily non parte: la ricerca va al motore gratuito e il conto non cresce', async () => {
   delete disco[globalThis.SN_CONST.STORAGE_KEYS.COSTS];
-  impostazioni = { monthlyLimitEur: 0.01, usdToEur: 1 };
+  // La chiave Tavily è dell'utente: è la sua spesa che il limite conta (#591.4).
+  impostazioni = { monthlyLimitEur: 0.01, usdToEur: 1, apiKeys: { tavily: 'k' } };
   const rete = reteFinta();
   await WS.search({ query: 'primo', tavilyKey: 'k', da: 'chat' });
   await WS.search({ query: 'secondo', tavilyKey: 'k', da: 'chat' });

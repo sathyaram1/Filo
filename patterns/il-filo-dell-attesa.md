@@ -13,6 +13,11 @@ Il disegno sta in `src/pages/dashboard/filo-attesa.js` (`SN_FILO_ATTESA`: il
 filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
 (`createActivity` in `dashboard-attivita.js`, vedi
 [il blocco di attività](in-chat-il-blocco-di-attivita-della-domanda-chiuso.md)).
+Lo stile sta in `filo-attesa.css`. La chat dei Mazzi usa lo stesso blocco
+(#1372, `src/pages/decks/decks-attesa.js`): gli dà i verbi del riassunto dei
+suoi strumenti, i titoli stanno in `TITOLI` come gli altri, e una bolla
+riaperta ridisegna il blocco dal lavoro salvato, già avvolto e senza
+animazioni.
 
 - **Nessuna scritta di stato, da nessuna parte.** A sinistra del blocco corre
   un filo verticale del colore d'accento. Il movimento dice cosa succede:
@@ -39,15 +44,31 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   Tipi diversi: si contano («3 azioni · sveglia, appunto, pagina»). Un'azione
   non riuscita o in attesa di conferma tiene la frase della sua riga: il
   titolo non promette il contrario. Un tipo d'azione nuovo va in `TITOLI`.
-- **I nodi sono tutti uguali**: un puntino pieno, raggio ~3.4 px, niente alone
-  né forme per tipo (rimandate di proposito: le prove stanno in
-  `prove/nodi.html` e `prove/nodi2.html` sullo stesso ramo). Si forma come un
+- **Il nodo**: un puntino pieno, raggio ~3.4 px, niente alone. Si forma come un
   cappio che si stringe (~450 ms) e il puntino compare nell'ultimo tratto;
   all'esito dà uno strappo (raggio +⅓ e ritorno, sotto i 200 ms). **Il filo
   non mente sull'esito**: se nessuna azione del nodo è riuscita il cappio si
   stringe e si riapre, e il puntino non si forma mai. Passando il mouse su un
-  nodo compare il titolo esteso; i nodi stanno sulla loro riga e scendono con
-  lei se una sezione sopra si apre.
+  nodo compare il titolo esteso, preceduto dal tipo; i nodi stanno sulla loro
+  riga e scendono con lei se una sezione sopra si apre.
+- **Il segno del tipo (#1374, serie A scelta dall'owner in D-411).** All'esito
+  il puntino lascia il posto a un segno: ricciolo (occhiello) se tutte le azioni
+  riuscite sono letture, fiocco a due anse se ce n'è una che si annulla, un
+  secondo filo legato che esce se una va verso l'esterno (vince sul fiocco). Il
+  resto resta puntino. Il tipo lo dicono `SN_ACTION_LEVELS.natura` (lettura o
+  esterno, dal registro: `diSolaLettura` e `uscita`) e il registro dei cambi
+  (la riga ha `data-cambi`); si calcola nella pagina, così vale anche per le
+  conversazioni riaperte. Il segno nasce a 2,6 volte e si stringe con la durata
+  del cappio. **Il fiocco è il tasto Annulla**: tirato in giù oltre metà riga, o
+  cliccato, chiama `SN_DASH_CAMBI.tiraCambi`, cioè `annulla(id)` di ogni cambio
+  annullabile del nodo, conferma scritta compresa; sciolto resta una piega
+  grigia, e un altro clic rifà. Non c'è un secondo cammino d'annullamento: lo
+  stato del fiocco lo legge dalle righe dei cambi (evento `dash-cambi-stato`),
+  così annullare dalla pastiglia lo scioglie uguale. Lezioni dei banchi: a otto
+  pixel un nodo vero è una piega, il segno resta stilizzato; gli incroci si
+  ridipingono con una guaina del colore della carta (`dash-segno-guaina`), mai
+  spezzando il filo. Colore nel token `filo.segno.colore`. Prove:
+  `tests/filo-attesa-nodi-gomitolo.spec.mjs`, `tests/unit/filoAttesaNodiGomitolo.test.mjs`.
 - **Una sezione aperta alla volta**: dentro, il ragionamento per intero e,
   staccati da una riga sottile, gli esiti con la loro icona.
 - **Il gomitolo.** Quando comincia la risposta il filo si avvolge e resta una
@@ -66,6 +87,21 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   ripeterlo» solo se è rimasto nella bolla; finito fra le note, con qualunque
   azione nel giro, «riscrivilo per intero se era la risposta» (una volta per
   giro, in coda all'ultimo esito).
+- **Il gomitolo si trascina (#1394, D-410: copia ferma, senza scadenza).** Preso
+  dalla sua riga, porta la conversazione intera com'è in quel momento:
+  `SN_GOMITOLO.carico` (messaggi, azioni con l'esito, «non rifarle») passa dal
+  canale dei riferimenti (`SN_TRASCINO_INTERNO`), quindi entra in ogni chat che
+  li accetta come gettone col nome e i conti; il testo semplice è il resoconto
+  (`SN_GOMITOLO.resoconto`), ed è quello che scrive l'Editor. Oltre il tetto dei
+  riferimenti restano fuori i messaggi più vecchi, e titolo e testo lo dicono
+  col numero. Lasciato sulla sua stessa chat non fa niente: la conversazione
+  c'è già. **Porta la SUA conversazione**, non quella aperta: il gomitolo di una
+  conversazione chiusa (riga del filo con `data-chat`) la legge dal main al
+  clic, con le azioni dagli esiti archiviati; se il trascinamento parte prima,
+  il gettone vale da quando la lettura arriva. Ogni azione, viva o archiviata,
+  passa da `SN_ESITO.voceArchivio` (esito, riga, collegamento o file): una regola
+  sola con la riga del filo. Tenuto sopra un'altra scheda la apre
+  (`SN_SCHEDA_SOTTO`, solo eventi veri, non i collegamenti).
 - **Fermare.** Mentre Filo lavora il posto dell'invio lo prende un quadrato
   (`#stopBtn`, stesso posto, colore d'accento) e Invio a casella vuota fa la
   stessa cosa: fermare è urgente, e sul telefono il passaggio del mouse non
@@ -136,8 +172,9 @@ filo, i nodi, il gomitolo e i titoli); cosa succede lo decide il blocco
   tasto destro sono scelte deliberate e valgono subito. Lo stesso per i
   riquadri di conferma: il clic fuori nel primo mezzo secondo non annulla, Esc
   e Annulla sì (prova C).
-- **Preferenze.** Con `prefers-reduced-motion` il filo non ondeggia, niente si
-  anima e il gomitolo compare già fatto. Opacità della trama e durate del
+- **Preferenze.** Con `prefers-reduced-motion`, o le animazioni tolte, il filo
+  ondeggia 2,5 volte più lento (dice «sto lavorando», come le rotelle: #1270),
+  nodi e cappi si stringono subito e il gomitolo compare già fatto. Opacità della trama e durate del
   cappio e dell'avvolgimento sono token estetici (`filo.trama.opacity`,
   `filo.nodo.durata`, `filo.gomitolo.durata`): nelle impostazioni avanzate e
   chiedendolo a Filo.

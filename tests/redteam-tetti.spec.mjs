@@ -12,6 +12,7 @@
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const OWNER_EMAIL = 'owner@prova.test';
 const RT_URL = 'filo://redteam/redteam.html';
@@ -160,9 +161,9 @@ test('#2296 — Gestione: i tetti del server con la stima accanto, che segue il 
 
   // Dal tasto destro, con la voce vera del menu, tornano i numeri di fabbrica.
   await mg.locator('#mgRtRoot').click({ button: 'right', position: { x: 8, y: 8 } });
-  const voce = mg.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Rimetti i tetti di fabbrica' });
-  await expect(voce).toBeVisible();
-  await voce.click();
+  await expect(menuDi(mg).principale).toBeVisible();
+  expect(await menuDi(mg).vociScritte()).toContain('Rimetti i tetti di fabbrica');
+  await menuDi(mg).scegli('Rimetti i tetti di fabbrica');
   await expect(campo).toHaveValue('20');
   await expect(inTutto.locator('input')).toHaveValue('150');
   expect(scritture.at(-1)).toEqual({ op: 'imposta', perUserDay: 20, globalDay: 150 });
@@ -183,8 +184,8 @@ test('#2296 — Gestione col server dei tetti giù: i campi restano, spenti, col
   expect(scritture).toHaveLength(0);
   // Il menu non offre i tetti di fabbrica: non sapendo i numeri, non c'è niente da rimettere.
   await mg.locator('#mgRtRoot').click({ button: 'right', position: { x: 8, y: 8 } });
-  await expect(mg.locator('.mg-ctxmenu')).toBeVisible();
-  await expect(mg.locator('.mg-ctxmenu')).not.toContainText('Rimetti i tetti di fabbrica');
+  await expect(menuDi(mg).principale).toBeVisible();
+  expect(await menuDi(mg).vociScritte()).not.toContain('Rimetti i tetti di fabbrica');
 });
 
 test('#2296 — il rifiuto del server arriva col suo numero; il testo resta e parte intero', async ({ app, openTab }) => {

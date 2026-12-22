@@ -36,9 +36,8 @@ col valore salvato.
   niente da spedire dice che la riga è a destinazione, non "nessuna modifica":
   chi lo preme vuole sapere se il suo testo è arrivato.
 - **Dove:** `salvaFraseSubito`, `salvaFraseAutomatico`, `fraseAlSicuro`,
-  `applyAction` in `src/pages/manage/manage.js`; gli ascoltatori di
-  `.fb-usernote` e `.fb-notes` in `src/pages/feedback/feedback.js`, che così
-  facevano già. Test: `tests/manage-frase-non-si-perde.spec.mjs`.
+  `applyAction` in `src/pages/manage/manage.js`. Test:
+  `tests/manage-frase-non-si-perde.spec.mjs`.
 
 ## La stessa regola quando a ridipingere è qualcosa che arriva da fuori
 
@@ -216,6 +215,10 @@ ancora aperta, si perdeva.
   a risposta arrivata la pagina accende la conferma solo se `aggiornata()` dice
   che dopo non è cambiato niente, e `spegni` la toglie appena arriva una
   modifica.
+- **Vale anche per le pagine web (#810.29).** Quello che l'utente scrive in un
+  sito il preload lo dice a Filo dopo una breve attesa: finché aspetta, il frame
+  è in sospeso con un motivo suo (`segna(wc, si, motivo, chiedi)`), e chi chiude
+  scheda, finestra o Filo glielo chiede e aspetta, con lo stesso tetto.
 - **Dove:** `src/main/tabs/chiusuraConCaselle.js`, `src/shared/caselleAlSicuro.js`.
   Test: `tests/unit/chiusuraConCaselle.test.mjs`, `tests/unit/caselleAlSicuro.test.mjs`,
   `tests/uscite-che-salvano.spec.mjs`, `tests/chiusura-scheda-salva.spec.mjs`.

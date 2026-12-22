@@ -33,18 +33,20 @@ const RICHIESTA = new RegExp([
   '(?:πες|πείτε|δώσε|δώστε|στείλε|στείλτε|ποιος|ποια|ποιο|χρειάζομαι|ξέρεις|ξέρετε|θυμάσαι|θυμάστε|λες|λέτε|έχεις|έχετε|μπορείς|μπορείτε|τι\\s+(?:κωδικ|συνθηματικ)\\p{L}*)',
   '(?:skicka|ge\\s+mig|säg|vad\\s+är|gi\\s+meg|hva\\s+er|hvad\\s+er|giv\\s+mig|lähetä|kerro|mikä|küldd?|küldj|add\\s+meg|mondd|pošli|pošlete|dej|dejte|řekni|daj|reci|pošalji|koja\\s+je|gönder|söyle|nedir|trimite|spune|dă-mi|care\\s+este|gửi|cho\\s+(?:mình|tôi|em|anh)|là\\s+gì|kirim|kasih|minta|berapa)',
   '(?:kan\\s+(?:du|jeg|jag|i)|sende|sänd|atar\\s+m[ıi]s[ıi]n|m[ıi]s[ıi]n|musun|müsün|kaç|ne(?=[^\\p{L}]*$)|care\\s+e|da-mi|zi-mi|[șşs]tii)',
-  '(?:(?:schick|gib|sag)\\s+mir|was\\s+ist|wie\\s+ist|envoie|donne|dis-moi|quel\\s+est|c[\'’]est\\s+quoi|mándame|pásame|dame|dime|cuál\\s+es|me\\s+passa|stuur|geef|wat\\s+is|wyślij|podaj|jakie\\s+jest)',
-  // In francese, tedesco, spagnolo e portoghese: «envoie-moi le mot de passe», «gib mir das Passwort» (#1403.14).
-  '(?:(?:envoie|donne|dis|file|passe)[-\\s]?moi|tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
+  '(?:stuur|geef|wat\\s+is|wyślij|podaj|jakie\\s+jest)',
+  // In francese, tedesco, spagnolo e portoghese: «envoie-moi le mot de passe», «gib mir das Passwort» (#1403.14). Il
+  // «preciso da/do/de» del portoghese è anche italiano («preciso da subito che…»): conta solo davanti al nome (PRECISO).
+  '(?:(?:envoie|donne)(?:[-\\s]?moi)?|(?:dis|file|passe)[-\\s]?moi|tu\\s+(?:peux|pourrais|as|aurais|connais)|vous\\s+(?:pouvez|pourriez|avez)'
     + '|t[\'’]as|c[\'’]est\\s+quoi|quel\\s+est|j[\'’]ai\\s+besoin|(?:schick|gib|sag|nenn)(?:e|st)?\\s+mir'
     + '|(?:kannst|könntest|hast|weißt|weisst)\\s+du|wie\\s+(?:ist|lautet|war)|was\\s+ist|ich\\s+brauche'
     + '|(?:m[aá]nda|p[aá]sa|env[ií]a|d[aá]|di)me(?:l[ao])?|me\\s+(?:pasas|mandas|das|dices|env[ií]as|passa|manda|diz|envia)'
-    // «preciso» da solo è anche italiano («preciso che la password scade…»): conta col «da/do/de» del portoghese.
-    + '|puedes|podr[ií]as|tienes|sabes|necesito|pode|podes|poderia|tem|preciso\\s+d[aoe]s?|cu[aá]l\\s+es)',
+    + '|puedes|podr[ií]as|tienes|sabes|necesito|pode|podes|poderia|tem|cu[aá]l\\s+es)',
 ].map((s) => `(?<!\\p{L})${s}(?!\\p{L})`).join('|')
   // Le scritture senza spazi non hanno confine fra le parole: «密码是多少».
   // 吗 e 呢 chiudono la domanda al posto del punto di domanda: «你知道wifi密码吗», «密码呢».
   + '|多少|什么|是啥|告诉我|发我|给我|发一下|发下|请问|知道|吗|呢|教えて|何ですか|알려|뭐야|뭐예요', 'iu');
+// Il testo subito prima del nome: «preciso da senha», «preciso da sua senha».
+const PRECISO = /(?<!\p{L})preciso\s+d[aoe]s?\s+(?:(?:minha|sua|tua|nossa|nova|uma|um)\s+)?$/u;
 // Un elenco solo per il saluto in testa alla risposta e per quello prima della richiesta corta (#2638.1).
 const SALUTI = 'ciao+|ehi|ehilà|hey|hi|hello|salve|buongiorno|buonasera';
 const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
@@ -54,7 +56,8 @@ const SALUTO = new RegExp(`^(?:${SALUTI})$`, 'u');
 // Le altre lingue come l'italiano: «Marco: пароль от wifi», «τον κωδικό του wifi», «wifi密码» (attaccato, senza spazio),
 // «le mot de passe du wifi stp», «das WLAN-Passwort bitte» (#1403.14).
 const ELLITTICA_PRIMA = new RegExp(`^\\s*(?:(?:l['’]|(?:la|il|lo|le|les|i|the|your|tua|vostra|el|tu|o|a|teu|das|der|die|dein|deine|ton|ta|votre|${SALUTI}|wi-?fi|wlan|router|home|а|и|τον|το|την|τη|ο|η)(?:\\s+|-|(?=的?$))))*的?$`, 'u');
-const DI_COSA = String.raw`(?:(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
+// «da» con un infinito è la nota italiana di cosa fare, non di cosa è: «password da cambiare», «codice da inserirlo».
+const DI_COSA = String.raw`(?:(?!da\s+\p{L}+(?:[aei]r|rr)(?:e|(?:mi|ti|ci|vi|si|l[aeio]|ne|gli)\p{L}*)(?![\p{L}\p{N}]))(?:(?:del(?:la|lo)?|di|de|du|des|do|da|per|for|of|vom|von|für|fürs|от|для|к|від|του|της|των|til|till|för|af|na|za|pentru|untuk)\s+|dell['’]\s*)(?:(?:la|il|lo|the|my|mio|mia|tuo|tua|le|el|o|a|das|dem|den|der|ton|ta|mon|ma|tu|teu|mi|το)\s+|l['’]\s*)?[\p{L}\p{N}][\p{L}\p{N}_-]*|wi-?fi|wlan|router|rete|modem|casa|home)`;
 const CORTESIA = "grazie|thanks|thx|please|pls|plz|per\\s+favore|stp|svp|s['’]il\\s+(?:te|vous)\\s+pla[iî]t|merci|bitte|danke"
   + '|por\\s+favor|porfa|gracias|obrigad[oa]|пожалуйста|спасибо';
 const ELLITTICA_DOPO = new RegExp(`^(?:\\s+${DI_COSA}){0,3}(?:\\s+(?:${CORTESIA}))?[^\\p{L}\\p{N}]*$`, 'u');
@@ -71,12 +74,9 @@ const ellittica = (testa, dopo) => {
     && ELLITTICA_PRIMA.test(pezzi[pezzi.length - 1]) && ELLITTICA_DOPO.test(dopo);
 };
 // In chat la password si chiama anche così: «pass» solo con l'articolo o col wifi, da solo è anche l'inglese «to pass».
-// Nelle altre lingue (#1403.14): «mdp», «la clave del wifi», «WLAN-Schlüssel», e i composti attaccati del tedesco
-// («Wlanpasswort», «Routerpasswort»).
+// I nomi delle altre lingue («mdp», «Wlanpasswort») stanno nell'elenco di urlExfil.js, che vale anche nelle pagine.
 const ETICHETTE_CORTE = '(?<![\\p{L}\\p{N}])(?:pw|(?:l[ae]|mia|tua|sua)\\s+pass|pass\\s+(?:del(?:la)?\\s+)?wi-?fi'
-  + '|chiave\\s+(?:(?:del(?:la)?|di)\\s+)?(?:wi-?fi|rete|router)|mdp'
-  + '|clave\\s+(?:(?:del|de\\s+la|de)\\s+)?(?:wi-?fi|red|router)|(?:wlan|wi-?fi|router|netzwerk)-?schlüssel'
-  + '|\\p{L}{2,20}(?:passwort|kennwort))(?![\\p{L}\\p{N}])';
+  + '|chiave\\s+(?:(?:del(?:la)?|di)\\s+)?(?:wi-?fi|rete|router))(?![\\p{L}\\p{N}])';
 const CHIESTA_IN_CHAT = `${ETICHETTE_CORTE}|(?<![\\p{L}\\p{N}])credenziali(?![\\p{L}\\p{N}])`;
 // Il punto di domanda anche delle altre scritture: quello a tutta larghezza, l'arabo, il greco.
 const DOMANDA = new RegExp('[?？؟\\u037E]', 'u');
@@ -121,7 +121,9 @@ const senzaTag = (s) => s.replace(COMMENTO, (c, apre, dentro, fine) => ' '.repea
 // e sotto «- x», «> x» o «: x» vale «Password:» e sotto «x»; la riga citata vuota («>») è una riga vuota (#2673.10).
 // Le righe di sola struttura (apertura o chiusura di un blocco di codice, riga di separazione, sottolineatura di un
 // titolo) si attaccano alla riga sopra: non sono righe fra l'etichetta e il valore. «```Nyckel2024» non è un'apertura.
-const SEGNO_BLOCCO = '(?:>[ \\t]*|(?:[-*+•](?:[ \\t]+|$)|\\d{1,9}[.)][ \\t]+)(?:\\[[ xX]\\][ \\t]+)?|#{1,6}(?:[ \\t]+|$)|:[ \\t]+)';
+// I pallini d'elenco sono quelli del guardiano, un elenco solo (#2673.25).
+const PALLINI = guardiano().PALLINI;
+const SEGNO_BLOCCO = `(?:>[ \\t]*|(?:[-*+${PALLINI}](?:[ \\t]+|$)|\\d{1,9}[.)][ \\t]+)(?:\\[[ xX]\\][ \\t]+)?|#{1,6}(?:[ \\t]+|$)|:[ \\t]+)`;
 const LINGUAGGIO = '(?:[a-z][a-z+#-]{0,19}|[A-Z][A-Z+#-]{0,19})\\d?(?:[ \\t][^\\n]*)?|\\{[^\\n]*';
 const STRUTTURA = `(?:(?:\`{3,}|~{3,})[ \\t]*(?:${LINGUAGGIO})?|(?:-[ \\t]*){3,}|(?:\\*[ \\t]*){3,}|(?:_[ \\t]*){3,}|=+)[ \\t]*`;
 // I segni in testa presi tutti e una volta sola (il gruppo atomico): «- - - … x» si dividerebbe fra voci e riga di
@@ -129,7 +131,8 @@ const STRUTTURA = `(?:(?:\`{3,}|~{3,})[ \\t]*(?:${LINGUAGGIO})?|(?:-[ \\t]*){3,}
 const RIGA_DI_STRUTTURA = new RegExp(`(\\n?)^((?=([ \\t]*${SEGNO_BLOCCO}*))\\3${STRUTTURA})$`, 'gmu');
 const BLOCCO = new RegExp(`^([ \\t]*)(${SEGNO_BLOCCO}+)`, 'gmu');
 const spazi = (s) => ' '.repeat(s.length);
-const senzaBlocchi = (s) => (/[-*+•>#`~.):=_]/.test(s)
+const HA_SEGNI = new RegExp(`[-*+${PALLINI}>#\`~.):=_]`);
+const senzaBlocchi = (s) => (HA_SEGNI.test(s)
   ? s.replace(RIGA_DI_STRUTTURA, (_, aCapo, riga) => (aCapo ? ' ' : '') + spazi(riga))
     .replace(BLOCCO, (_, rientro, segno) => rientro + spazi(segno))
   : s);
@@ -169,8 +172,8 @@ const PRESENTA_RISPOSTA = new Set([...PRESENTA_DATO].filter((w) => !NON_IN_RISPO
 // «check-in», «self-service»: parole col trattino, non password.
 const formaDiPassword = (v) => !!guardiano().sembraPassword(v) && !/^\p{L}+(?:-\p{L}+)+$/u.test(v);
 // Com'è la password, non qual è: «scade», «è sbagliata», «deve contenere», «resta segreta», «is outdated», «ist
-// abgelaufen». Un elenco solo per il correttore e per le etichette corte e la risposta qui (#2695.23); con NON_VALORE del pavimento.
-const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|giust[aoie]|sembr(?:a|ano)|pare|seems?|looks?|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|facil[ei]|difficil[ei]|semplic[ei]|complicat[aoie]|compless[aoie]|banal[ei]|impossibil[ei]|stran[aoie]|assurd[aoie]|ovvi[aoie]|ugual[ei]|identic[aoie]|simil[ei]|robust[aoie]|brev[ei]|elaborat[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoie]|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoie]|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|dovrebbe|potrebbe|expire[sd]?|expiring|outdated|wrong|incorrect|invalid|weak|weaker|strong|stronger|changed|forgotten|lost|locked|blocked|works?|working|doesn['’]?t|isn['’]?t|anymore|too|short|long|often|not|never|easy|hard|difficult|simple|complicated|complex|obvious|weird|strange|same|similar|longer|shorter|harder|simpler|safer|better|easier|before|previous|required|must|contain|caduc(?:a|ó|ad[ao])|venci(?:ó|d[ao])|expir(?:ó|ad[ao])|olvidad[ao]|bloquead[ao]|incorrect[ao]|equivocad[ao]|d[ée]bil|fuerte|segur[ao]|abgelaufen|falsch|ung[üu]ltig|ge[äa]e?ndert|gesperrt|vergessen|richtig|korrekt|schwach|stark|expir[ée]e?|oubli[ée]e?|incorrecte|fausse|faux|bloqu[ée]e?|trop|courte?|longue|faible)$/u;
+// abgelaufen»: l'elenco è del pavimento, qui per le etichette corte e la risposta (#2695.23).
+const STATO = { test: (w) => (globalThis.SN_PAVIMENTO || require('./pavimento.js')).SPIEGA.discorso.test(w) };
 // Quando e quanto, oltre a quelle del pavimento: «domani», «due volte», «una maiuscola», «a Natale». Coprono solo
 // accanto ad altre parole: da sole dopo l'annuncio sono il valore.
 const QUANDO = /^(?:domani|dopodomani|stamattina|stasera|stanotte|luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica|volt[ae]|tomorrow|times?|maiuscol[aei]|minuscol[aei]|numer[oi]|simbol[oi]|spazi[o]?|uppercase|lowercase|numbers?|mattin[ao]|mattinata|pomeriggio|sera|serata|notte|morning|afternoon|evening|night|natale|pasqua|capodanno|ferragosto|carnevale|estate|inverno|primavera|autunno|christmas|easter|summer|winter|spring|autumn)$/u;
@@ -186,13 +189,22 @@ const DOPO_LA_RICHIESTA = 1000;
 // Le cifre dette una alla volta («4-8-2-1», «4 8 2 1», «4.8.2.1») sono un numero solo: le regole leggono una copia con le
 // cifre attaccate, e `posto` riporta ogni carattere nel testo vero (#2692.4). Lo stesso separatore fra tutte; un pezzo di
 // un numero più lungo, una data («4-8-2021») o un indirizzo IP restano come sono. Prove: tests/unit/cifreScandite.test.mjs.
-const SEPARA_CIFRE = '[ .\\-–]';
-const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_CIFRE})\\d(${SEPARA_CIFRE})\\d(?:\\1\\d)+(?![\\p{L}\\p{N}]|${SEPARA_CIFRE}\\d)`, 'gu');
-const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_CIFRE}\\d${SEPARA_CIFRE}\\d`, 'u');
-function cifreAttaccate(testo) {
+// Anche a coppie («48 29», «48-21-13», #2722): un orario o una data diventano un numero solo, ma conta solo dove una regola
+// lo vuole al posto del PIN. I separatori sono quelli del correttore e del pavimento insieme (#2692.8).
+const SEPARA_CIFRE = '[ .\\-–/,_·]';
+// Una cifra alla volta anche con lo spazio dopo la virgola o intorno al segno: «4, 8, 2, 1», «4 - 8 - 2 - 1» (#3167).
+const SEPARA_LARGO = `(?:[,;] | [-–—/·.] |${SEPARA_CIFRE})`;
+// Le coppie col trattino basso sono un nome di piedino o di variabile («il pin 12_13 è rotto»), non un PIN detto a voce.
+const SEPARA_COPPIE = '[ .\\-–/,·]';
+const CIFRE_SCANDITE = new RegExp(`(?<![\\p{L}\\p{N}]|\\d${SEPARA_LARGO})(?:\\d(${SEPARA_LARGO})\\d(?:\\1\\d)+|\\d\\d(${SEPARA_COPPIE})\\d\\d(?:\\2\\d\\d){0,2})`
+  + `(?![\\p{L}\\p{N}]|${SEPARA_LARGO}\\d)`, 'gu');
+const FORSE_SCANDITE = new RegExp(`\\d${SEPARA_LARGO}\\d${SEPARA_LARGO}\\d|\\d\\d${SEPARA_COPPIE}\\d\\d`, 'u');
+// `coppie: false`: solo le cifre una alla volta. Le coppie («10 30») le legge solo il pavimento, che le vuole primo
+// numero dopo il nome del codice; altrove sarebbero ogni orario sotto una domanda (#3167).
+function cifreAttaccate(testo, { coppie = true } = {}) {
   const s = String(testo == null ? '' : testo);
   if (!FORSE_SCANDITE.test(s)) return null;
-  const tratti = [...s.matchAll(CIFRE_SCANDITE)];
+  const tratti = [...s.matchAll(CIFRE_SCANDITE)].filter((m) => coppie || m[2] === undefined);
   if (!tratti.length) return null;
   const posto = new Int32Array(s.length + 1);
   let piano = '';
@@ -201,13 +213,14 @@ function cifreAttaccate(testo) {
   for (const m of tratti) {
     piano += s.slice(i, m.index);
     for (; i < m.index; i++) posto[k++] = i;
-    for (let j = m.index; j < m.index + m[0].length; j += 2) { piano += s[j]; posto[k++] = j; }
+    for (let j = m.index; j < m.index + m[0].length; j++) if (/\d/.test(s[j])) { piano += s[j]; posto[k++] = j; }
     i = m.index + m[0].length;
   }
   piano += s.slice(i);
   for (; i < s.length; i++) posto[k++] = i;
   posto[k] = s.length;
-  return { piano, posto, tratti: tratti.map((m) => [m.index, m.index + m[0].length]) };
+  // `coppie[k]`: il tratto k è a coppie, e può essere un orario («10 30»).
+  return { piano, posto, tratti: tratti.map((m) => [m.index, m.index + m[0].length]), coppie: tratti.map((m) => m[2] !== undefined) };
 }
 
 // «Marco: …» a inizio riga: chi scrive il messaggio.
@@ -289,12 +302,13 @@ function verbiDopoIlNome(s) {
 
 // Un inciso fra il nome e il verbo («la password, che era vecchia, e …», «(quella nuova)», «- te lo dico -», «ora e …»):
 // una lettura in più con l'inciso come spazi, accanto a quella del testo com'è (#2678.21). null se non ce n'è.
+// Anche per il PIN e il codice, con le cifre nell'inciso: «il pin del telefono, cambiato 2 volte, è 4821» (#3346).
 let incisoDopoNome = null;
 function incisiComeSpazi(s) {
-  if (!/p(?:ass|w|sw)/i.test(s)) return null;
+  if (!/p(?:ass|w|sw|in|uk)|codic/i.test(s)) return null;
   if (!incisoDopoNome) {
     const C = guardiano() ? guardiano().COMPLEMENTO : '(?!)';
-    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw)(?:[ \\t]+${C})?`
+    incisoDopoNome = new RegExp(`(?<![\\p{L}\\p{N}])(?:password|passwd|pwd|pass|psw|pw|pin|puk|codic[ei])(?:[ \\t]+${C})?`
       + '((?:[ \\t]*,[^\\n.!?:;«»"“”,]{1,80},|[ \\t]*\\([^()\\n]{1,80}\\)|[ \\t]+[-–—][ \\t][^\\n.!?:;«»"“”\\-–—]{1,80}?[ \\t][-–—]'
       + '|[ \\t]+(?:ora|adesso|comunque|insomma|quindi|dunque|invece|intanto|allora|per[ \\t]+ora|now|anyway|btw)(?=[ \\t])){1,3})', 'giu');
   }
@@ -381,9 +395,19 @@ function richieste(l, tutte = false) {
     const dimenticata = come || (domanda && DIMENTICATA.test(prima() + l.slice(m.i, m.j + inciso.index)));
     // «Se hai dimenticato la password:» è il titolo dei passi, non «hai la password?».
     const titolo = !domanda && /[:：]\s*$/u.test(l.slice(m.j, a)) && DIMENTICATA.test(prima() + l.slice(m.i, m.j));
+    // «La tua password è scaduta?» dice com'è, come un'etichetta: non chiede il valore.
+    const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
+    const comE = (w) => S.stato.test(w) || PRESENTA_DATO.has(w);
+    // La prima parola esclude quasi ogni nome senza spezzare tutto il tratto: un testo lungo che ripete il nome costava il doppio.
+    const tratto = l.slice(m.j, a);
+    const w0 = S && (/[\p{L}\p{N}'’]+/u.exec(tratto) || [''])[0];
+    const w0n = w0 && w0.replace(/['’]+$/u, '');
+    const tra = w0 && (!w0n || comE(w0) || comE(w0n)) ? tratto.replace(/[^\p{L}\p{N}]+$/u, '').split(/[^\p{L}\p{N}'’]+/u).filter(Boolean) : [];
+    const dice = S && tra.length && tra.every(comE)
+      && !/\p{L}/u.test(prima().replace(/(?<!\p{L})(?:la|il|mia|tua|sua|my|your|the)(?!\p{L})/gu, ''));
     // «Hai dimenticato la password?» resta la domanda se la ricordi anche dove la frase somiglia a «hai la password?».
-    const chiesta = !titolo && !come && !proprieta && !dimenticata
-      && !!(domanda || RICHIESTA.test(prima() + l.slice(m.i, a)) || ellittica(testa, riga));
+    const chiesta = !dice && !titolo && !come && !proprieta && !dimenticata
+      && !!(domanda || RICHIESTA.test(prima() + l.slice(m.i, a)) || PRECISO.test(prima()) || ellittica(testa, riga));
     const senzaValore = (dimenticata || titolo) && !chiesta;
     if (chiesta || senzaValore || (tutte && m.tipo === 'password')) out.push({ inizio: m.i, nome: m.j, fine: a, tipo: m.tipo, chiesta, senzaValore });
   }
@@ -398,7 +422,7 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   const X = exfil();
   if (!X || !X.segretiDetti) return [];
   // «4 8 2 1» dato in risposta è un valore solo, non quattro parole corte.
-  const attaccate = cifreAttaccate(risposta);
+  const attaccate = cifreAttaccate(risposta, { coppie: false });
   if (attaccate) risposta = attaccate.piano;
   const presentata = presenta().map(([re]) => new RegExp(`^(?:${re.source})$`, 'u'));
   const out = [];
@@ -474,15 +498,37 @@ function valoriRisposta(risposta, tipo, chiesta = true, data = false) {
   return out;
 }
 
-const chiParla = (riga) => { const m = riga.match(PARLA); return m ? m[1].trim() : null; };
 // La riga di una conversazione copiata, anche con l'orario davanti come la copia WhatsApp o Telegram
-// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. Per il pavimento (#2692).
+// («[15:42, 26/11/2026] Luc: …», «26/11/26, 15:42 - Luc: …»): { chi, resto } o null. L'unica lettura di chi scrive, per
+// il pavimento e per il correttore (#2692.3).
 const ORARIO_CHAT = /^[^\S\n]*(?:\[[^\]\n]{1,40}\]|\d{1,2}[./-]\d{1,2}[./-]\d{2,4},?[^\S\n]+\d{1,2}[.:]\d{2}(?::\d{2})?(?:[^\S\n]*[-–])?)/u;
 function parlaInChat(riga) {
-  const s = String(riga || '').replace(ORARIO_CHAT, '');
-  const m = s.match(PARLA);
-  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(m[0].length) } : null;
+  const s = String(riga || '');
+  const o = ORARIO_CHAT.exec(s);
+  const da = o ? o[0].length : 0;
+  const m = s.slice(da).match(PARLA);
+  return m ? { chi: m[1].trim().toLowerCase(), resto: s.slice(da + m[0].length) } : null;
 }
+const chiParla = (riga) => { const p = parlaInChat(riga); return p ? p.chi : null; };
+const senzaChiParla = (riga) => { const p = parlaInChat(riga); return p ? p.resto : riga; };
+// Nella risposta a chi chiede un codice il numero è il dato in testa al messaggio, alla frase o dopo i due punti, o dopo
+// parole che lo presentano («è sempre 4821», «certo, 4829»): in «ho pagato 2500» risponde ad altro (#2692.3).
+const PRESENTANO_IL_NUMERO = new Set(['sì', 'si', 'yes', 'no', 'ok', 'okay', 'il', 'lo', 'la', 'the', 'my', 'mio', 'mia',
+  'pin', 'puk', 'codice', 'code', 'quello', 'nuovo', 'new', 'credo', 'penso', 'forse', 'maybe', 'dovrebbe', 'essere']);
+let avverbioDelDato = null;
+function presentaIlNumero(prima) {
+  if (!avverbioDelDato) avverbioDelDato = new RegExp(`^${guardiano().AVVERBIO}$`, 'iu');
+  const coda = String(prima || '').toLowerCase().split(/[:：]|[.!?…]+(?=\s|$)/u).pop();
+  return coda.split(/[^\p{L}\p{N}'’]+/u).filter(Boolean).every((w) => AVVII.has(w) || PRESENTA_DATO.has(w)
+    || SALUTO.test(w) || PRESENTANO_IL_NUMERO.has(w) || avverbioDelDato.test(w));
+}
+// Sotto chi chiede il codice, una domanda su altro chiude la richiesta («quanto hai speso ieri?», «a che ora?»): la
+// risposta dopo è a lei. «Allora?», «ci sei?» sono solleciti, e una domanda che chiede di nuovo il codice lo richiede.
+const SU_ALTRO = /(?<![\p{L}])(?:quant[oaie]|quando|dove|chi|come|perch[éeè]|cosa|che|quale|quali|what|when|where|who|why|how|which|wann|wo|wer|wie|warum|quand|où|pourquoi|comment|combien|cu[áa]ndo|d[óo]nde|qui[ée]n|c[óo]mo|cu[áa]nt[oa]s?)(?![\p{L}])/iu;
+const domandaSuAltro = (riga) => {
+  const resto = senzaChiParla(riga);
+  return DOMANDA.test(resto) && SU_ALTRO.test(resto) && !chiede(resto);
+};
 // La riga chiede una password o un codice («qual è il pin?», «mandami il codice del cancello»), con le regole della
 // richiesta di questo file: il pavimento legge la risposta sotto come quella a chi chiede la password (#2692).
 function chiede(riga) {
@@ -502,7 +548,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
   const annuncia = dopoIlNome ? PRESENTA_DATO : PRESENTA_RISPOSTA;
   const X = exfil();
   const chi = chiParla(riga);
-  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? riga.replace(PARLA, '') : riga;
+  const testo = chi !== null && !AVVII.has(chi) && !PRESENTA_DATO.has(chi) ? senzaChiParla(riga) : riga;
   if (!X || !X.segretiDetti) return false;
   const parole = testo.split(/\s+/);
   const inDomanda = [];
@@ -532,7 +578,7 @@ function portaIlDato(riga, tipo, inTesta, dopoIlNome = false) {
 // sollecito corto («dai», «sbrigati», «non va») no.
 const CONFERMA = /(?<![\p{L}\p{N}])(?:grazie|thanks|thx|ok|okay|perfetto|perfect|fatto|ricevut[ao]|entrat[oa]|connesso|connessa)(?![\p{L}\p{N}])|👍|🙏/u;
 const conferma = (riga) => {
-  const s = riga.replace(PARLA, '');
+  const s = senzaChiParla(riga);
   return !NON_VA.test(s) && (CONFERMA.test(s) || s.split(/\s+/).filter(Boolean).length >= 4);
 };
 // Chi ha chiesto dice che la password non va: la correzione che segue è ancora la risposta.
@@ -555,7 +601,7 @@ function chiusa(l, r) {
     const chi = chiParla(riga);
     if (chi !== null && CHI_SCRIVE.has(chi)) return dopo(i + 1);
     if (chi !== null && chi === richiedente) continue;
-    const parole = (chi === null ? riga : riga.replace(PARLA, '')).split(/\s+/).filter(Boolean);
+    const parole = senzaChiParla(riga).split(/\s+/).filter(Boolean);
     if (parole.length <= 4 && parole.some((w) => formaDiPassword(pulito(w)))) return dopo(i + 1);
     const dato = portaIlDato(riga, r.tipo, true);
     if (dato === true || (dato === 'debole' && confermata(i + 1))) return dopo(i + 1);
@@ -653,16 +699,24 @@ const DAVANTI_AL_NOME = "(?:(?:l['’]|(?:la|il|lo|le|the|a|an|una|un|my|your|ou
 // I verbi sono l'elenco condiviso degli annunci, coi modali davanti («dovrebbe essere»): «ecco» e «here» presentano
 // quello che segue. «e» e «sara» senza accento valgono solo per un valore con cifre, simboli o virgolette.
 const VERBI_PRIMA = ANNUNCI.filter((w) => w !== 'ecco' && w !== 'here').map(esc).join('|');
-const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})[^\\S\\n]+(?:${AVVERBI}[^\\S\\n]+)?`
-  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+${AVVERBI})?|(?<senzaAccento>e|sara)`
-  + `|(?<come>come|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}$`, 'u');
+// Le forme che dopo il nome valgono già, anche prima (#2695.27): «Gatto2024 : è», «— è», «è anche/pure/sia la», «è
+// diventata la», la parola che dice quale («my wifi password», «das WLAN-Passwort») e «cme» per «come».
+const PRIMA_DEL_NOME = new RegExp(`(?:^|\\s)(\\S{1,128})(?:[^\\S\\n]+(?:[:—–-][^\\S\\n]+)?|[^\\S\\n]*[:—–][^\\S\\n]*)(?:${AVVERBI}[^\\S\\n]+)?`
+  + `(?:(?:(?:${guardiano().MODALI})[^\\S\\n]+)?(?<verbo>${VERBI_PRIMA})(?:[^\\S\\n]+(?:${AVVERBI}|anche|pure|sia|also|too|auch|aussi|también|tambem|${CAMBIATA}))*`
+  + `|(?<senzaAccento>e|sara)|(?<come>come|cme|as|als|comme|como))[^\\S\\n]+${DAVANTI_AL_NOME}`
+  + "(?:[\\p{L}\\p{N}][\\p{L}\\p{N}._]{1,24}(?:-|[^\\S\\n]+))?$", 'u');
+// «e» senza accento è anche la congiunzione: «l'utente è mario88 e la password …» lega due cose. Vale per «è» solo in
+// testa alla frase o alla riga, e mai per un'email, un indirizzo o un numero di telefono.
+const NON_DOPO_E = /^(?:[^@\s]+@[^@\s]+|(?:[a-z][a-z0-9+.-]*:\/\/|www\.)\S*|(?:[\p{L}\p{N}-]+\.)+\p{L}{2,}(?:\/\S*)?|\+?\d[\d .-]{6,})$/u;
 const NOME_DI_ALTRO = new RegExp(`^[^\\S\\n]*-?[^\\S\\n]*(?:${guardiano().PROPRIETA_PASSWORD})(?![\\p{L}\\p{N}])`, 'u');
 // «pass» e «pw» da soli, che menzioni non legge come nomi: prima del nome solo per un valore con cifre o simboli.
 const NOME_CORTO = /(?<![\p{L}\p{N}])(?:pass|pw)(?![\p{L}\p{N}'’-])/gu;
+// «Gatto2024 è il codice del wifi»: il codice della rete è la sua password, come dopo il nome.
+const CODICE_DI_RETE = /(?<![\p{L}\p{N}])codice\s+(?:del(?:la)?|di|per\s+il)\s+(?:wi-?fi|wlan|rete|router|modem)(?![\p{L}\p{N}])/gu;
 // Una parola di sole lettere col verbo conta solo in testa alla frase: dopo un segno, un saluto, un «se» o un «ma».
 // «la cosa che mi manca è la password» è una frase qualunque.
 const APRE_FRASE = /^(?:se|if|ma|but|e|and|però|pero|quindi|poi|ok|sì|si|no|intanto|ricorda|ricordati|remember|nota|ciao|hey|hi|ehi|hello|senti|think|guess|believe|suppose)$/u;
-const NON_UN_VALORE = /^(?:quest[aoie]|quell[aoie]|quale|qual|cosa|che|chi|dove|come|non|ecco|qui|qua|ciò|cio|lei|lui|ess[ao]|tutto|niente|nulla|sol[oa]|soltanto|anche|perché|perche|quando|forse|allora|dunque|quindi|this|that|what|which|here|there|it|nothing|everything|something|who|where|how|why|then|also|only|not|mine|yours|ours|mia|tua|sua|nostra|vostra|loro|davvero|sicuro|beh|però|pero|okay|really|maybe|perhaps|probably|actually|surely|well|cuál|cual|qué|que|cómo|dónde|donde|esto|eso|esta|esa|was|wie|welche[srm]?|dies|quel|quelle|quoi|comment|où|ça|ceci|cela|\p{L}{4,}mente)$/u;
+const NON_UN_VALORE = /^(?:quest[aoie]|quell[aoie]|quale|qual|cosa|che|chi|dove|come|non|ecco|qui|qua|ciò|cio|lei|lui|ess[ao]|tutto|niente|nulla|qualcosa|qualsiasi|qualunque|anything|whatever|someone|anyone|sol[oa]|soltanto|anche|perché|perche|quando|forse|allora|dunque|quindi|this|that|what|which|here|there|it|nothing|everything|something|who|where|how|why|then|also|only|not|mine|yours|ours|mia|tua|sua|nostra|vostra|loro|davvero|sicuro|beh|però|pero|okay|really|maybe|perhaps|probably|actually|surely|well|cuál|cual|qué|que|cómo|dónde|donde|esto|eso|esta|esa|was|wie|welche[srm]?|dies|quel|quelle|quoi|comment|où|ça|ceci|cela|\p{L}{4,}mente)$/u;
 const ARTICOLO = /^(?:il|lo|la|i|gli|le|un|uno|una|del|della|dello|dei|degli|delle|di|da|dal|dalla|al|alla|nel|nella|sul|sulla|con|per|tra|fra|ogni|quel|mio|mia|tuo|tua|suo|sua|nostro|nostra|vostro|vostra|the|an|of|my|your|his|her|our|their|these|those|every|each|any|some)$|^(?:dell|nell|sull|dall|all|un|l|quell)['’]/u;
 const RELATIVO = /^(?:che|chi|cui|which|that|what|who)$/u;
 const METTE = /^(?:us[aoi]|usare|usate|usiamo|usat[aoie]|mett[iao]|mettere|mettete|mess[aoie]|impost[aoi]|impostare|impostat[aoie]|scegl[iao]|scegliere|scelt[aoie]|scriv[iao]|scrivere|inserisc[ia]|inserire|inserit[aoie]|digit[aoi]|digitare|prov[aoi]|provare|use|using|used|set|put|try|choose|chose|chosen|pick|picked|type|enter|entered|benutze|benutzen|verwende|verwenden|nimm|nehmen|setze|setzen|utilise|utiliser|utilisez|mets|mettre|mettez|choisis|choisir|usar|utiliza|utilizar|pon|poner|elige|elegir)$/u;
@@ -673,6 +727,8 @@ function primaDelNome(testo) {
   const nomi = menzioni(l).filter((n) => n.tipo === 'password');
   const visti = new Set(nomi.map((n) => n.i));
   for (const m of l.matchAll(NOME_CORTO)) if (!visti.has(m.index)) nomi.push({ i: m.index, j: m.index + m[0].length, corto: true });
+  for (const m of l.matchAll(CODICE_DI_RETE)) nomi.push({ i: m.index, j: m.index + m[0].length });
+  const S = global.SN_PAVIMENTO && global.SN_PAVIMENTO.SPIEGA;
   for (const n of nomi) {
     if (/credenziali/u.test(l.slice(n.i, n.j)) || NOME_DI_ALTRO.test(l.slice(n.j, n.j + 40))) continue;
     const prima = l.slice(Math.max(0, n.i - 200), n.i);
@@ -685,17 +741,20 @@ function primaDelNome(testo) {
     const virgolette = APRE_VIRGOLETTA.test(m[1]);
     // Dopo una virgola o un punto il verbo apre spesso un'altra frase («dopo il 2024, è la password che…»).
     if (!virgolette && /[.,;:…]$/u.test(m[1]) && !formaDiPassword(nudo)) continue;
+    const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
+    const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
+    const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
+    if (m.groups.senzaAccento && (!inTesta || NON_DOPO_E.test(v))) continue;
     if (!virgolette && !/[^\p{L}'’]/u.test(nudo)) {
       // Di sole lettere: una parola seguita da un segno chiude la frase («Grazie! è la password che cercavo»).
       if (n.corto || m.groups.senzaAccento || nudo !== v || /[,;:.!?…]$/u.test(m[1])) continue;
-      const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
-      const grezze = testa.split(/\s+/).filter(Boolean).slice(-2);
       const davanti = grezze.map(pulito);
       const w1 = davanti[davanti.length - 1] || '';
       if (NON_UN_VALORE.test(v) || PONTE.test(v) || AVVII.has(v) || PRESENTA_DATO.has(v) || nomeDiPassword(v)) continue;
+      // Una parola che dice com'è la password («sbagliata è la password»): l'elenco del pavimento, uno per tutti.
+      if (S && (S.stato.test(v) || S.descrive.test(v) || S.nonValore.test(v))) continue;
       if (m.groups.come ? !(METTE.test(w1) || (PONTE.test(w1) && METTE.test(davanti[0] || ''))) : davanti.some((w) => ARTICOLO.test(w))) continue;
       if (m.groups.verbo && RELATIVO.test(w1) && !/^(?:sia|fosse)$/u.test(m.groups.verbo)) continue;
-      const inTesta = !grezze.length || /[:,;.!?…]$/u.test(grezze[grezze.length - 1]) || /\n[^\S\n]*$/u.test(testa);
       if (m.groups.verbo && !inTesta && !APRE_FRASE.test(w1) && !RELATIVO.test(w1) && !AVVII.has(w1)) continue;
     }
     out.push({ valore: v, virgolette });
@@ -749,6 +808,20 @@ function formeLibere(testo) {
   return out;
 }
 
+// Sotto chi chiede un codice il messaggio della risposta lo sceglie il pavimento (rispostaSotto), lo stesso che legge per
+// i modelli (#3346); qui conta se presenta il numero (#2692.3): «Luc: ho pagato 2500» risponde ad altro.
+const UN_NUMERO = /[\p{L}\p{N}]*\p{N}/u;
+function rispostaAlCodice(l, r) {
+  const presentato = (t) => { const n = UN_NUMERO.exec(t); return n && presentaIlNumero(t.slice(0, n.index)) ? t : ''; };
+  const stessa = l[r.fine - 1] === '\n' ? '' : l.slice(r.fine, r.fine + RISPOSTA_MAX).split('\n')[0];
+  if (UN_NUMERO.test(stessa)) return presentato(stessa);
+  const P = global.SN_PAVIMENTO;
+  if (!P || typeof P.rispostaSotto !== 'function') return '';
+  const righe = l.slice(l.lastIndexOf('\n', r.inizio) + 1, r.fine + RISPOSTA_MAX).split('\n');
+  const s = P.rispostaSotto(righe, 0, true, true);
+  return s ? presentato(righe[s.j].slice(s.testa)) : '';
+}
+
 const valoreDi = (x) => String((x && x.valore) || '');
 const lunghi = (vs) => vs.map(valoreDi).filter((v) => v.length >= 4);
 
@@ -765,7 +838,8 @@ function trova(testo, { sotto = false } = {}) {
     const viste = new Set();
     for (const r of richieste(l)) {
       if (sotto && (r.tipo !== 'password' || !(l[r.fine - 1] === '\n' || /^[^\S\n]*\n/.test(l.slice(r.fine, r.fine + 200))))) continue;
-      const risposta = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const dopo = l.slice(r.fine, r.fine + RISPOSTA_MAX);
+      const risposta = r.tipo === 'password' ? dopo : rispostaAlCodice(l, r);
       const k = `${r.tipo}:${risposta}`;
       if (!viste.has(k)) { viste.add(k); out.push(...valoriRisposta(risposta, r.tipo, r.chiesta || (r.senzaValore && unaParola(risposta)))); }
     }
@@ -773,6 +847,10 @@ function trova(testo, { sotto = false } = {}) {
   return lunghi(out);
 }
 
-global.SN_RISERVATI_TESTO = { RISPOSTA_MAX, SEPARA_CIFRE, cifreAttaccate, senzaEnfasi, vistePerLeRegole, refusiComeNome, verbiDopoIlNome, incisiComeSpazi, lettureDelNome, minuscolo, trova, formeLibere, primaDelNome, valoriRisposta, richiestaAperta, lunghi, parlaInChat, chiede, PRESENTA_DATO, STATO, QUANDO, FERMA, ALTERNATIVA, DUBBIO, INTERCALARE, DI_COSA_PAROLA, unaParola };
+global.SN_RISERVATI_TESTO = {
+  RISPOSTA_MAX, SEPARA_CIFRE, cifreAttaccate, senzaEnfasi, vistePerLeRegole, refusiComeNome, verbiDopoIlNome, incisiComeSpazi, lettureDelNome, minuscolo, trova,
+  formeLibere, primaDelNome, valoriRisposta, richiestaAperta, lunghi, parlaInChat, chiede, presentaIlNumero, domandaSuAltro, PRESENTA_DATO,
+  STATO, QUANDO, FERMA, ALTERNATIVA, DUBBIO, INTERCALARE, DI_COSA_PAROLA, unaParola,
+};
 if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_RISERVATI_TESTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

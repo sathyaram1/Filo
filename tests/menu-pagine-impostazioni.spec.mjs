@@ -24,7 +24,9 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
 
   await page.locator('label', { has: casella }).click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Rimetti di serie', 'Spiega cosa fa', 'Chiedi a Filo']) expect(voci).toContain(v);
+  for (const v of ['Rimetti di serie', 'Spiega cosa fa']) expect(voci).toContain(v);
+  // «Chiedi a Filo» ha la sua icona, la f del logo (#3069.7): il clic chiede della voce, l'Aiuto generico è nel suo menu.
+  await expect(menuDi(page).icona('help')).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await page.screenshot({ path: 'tests/.shots/2096-preferenze-menu.png' });
   await menuDi(page).voce('Rimetti di serie').first().click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).tabPreview.enabled)).toBe(true);
@@ -32,7 +34,7 @@ test('Preferenze: «Rimetti di serie» rimette il valore, e la voce si spiega o 
 
   // «Chiedi a Filo» apre l'Aiuto con la domanda da finire, che nomina la voce.
   await page.locator('label', { has: casella }).click({ button: 'right' });
-  await menuDi(page).voce('Chiedi a Filo').first().click();
+  await menuDi(page).scegli('Chiedi a Filo');
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*Anteprima.*»: $/i);
@@ -70,7 +72,7 @@ for (const { id, nome } of [{ id: 'contestoCache', nome: 'Durata della cache' },
     const tendina = page.locator(`#${id}`).locator('xpath=..').locator('.sn-select-button').first();
     await tendina.scrollIntoViewIfNeeded();
     await tendina.click({ button: 'right' });
-    await menuDi(page).voce('Chiedi a Filo').first().click();
+    await menuDi(page).scegli('Chiedi a Filo');
     const campo = page.locator('.sn-sidebar-input textarea');
     await expect(campo).toBeVisible({ timeout: 8_000 });
     await expect(campo).toHaveValue(`Sull'impostazione «${nome}»: `);
@@ -123,6 +125,32 @@ test('Preferenze: i dispositivi Bluetooth preferiti si vedono tutti e si tolgono
   await righe.first().locator('.mem-via').click();
   await expect(righe).toHaveCount(1);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothPreferiti)).toEqual(['66:77:88:99:AA:BB']);
+});
+
+// #2395 — i nomi dati ai dispositivi nella home hanno un posto fisso: si vedono tutti, anche di uno dimenticato, e si tolgono.
+test('Preferenze: i nomi dati ai dispositivi Bluetooth si vedono tutti e si tolgono', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothNomi: { '00:11:22:33:44:55': 'Cuffie di mamma', '66:77:88:99:AA:BB': 'Vecchio mouse' } }));
+  const page = await openTab('filo://preferences/preferences.html');
+  const righe = page.locator('#bluetoothNomi .mem-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.first()).toContainText('Cuffie di mamma');
+  await righe.first().locator('.mem-via').click();
+  await expect(righe).toHaveCount(1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).bluetoothNomi)).toEqual({ '66:77:88:99:AA:BB': 'Vecchio mouse' });
+});
+
+// #2400 — lo stesso per le reti Wi-Fi: il nome dato accanto al nome vero, e la crocetta lo toglie (anche cambiato altrove).
+test('Preferenze: i nomi dati alle reti Wi-Fi si vedono tutti e si tolgono', async ({ app, openTab }) => {
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ wifiNomi: { 'TIM-1234': 'Casa', 'FASTWEB-9': 'Ufficio' } }));
+  const page = await openTab('filo://preferences/preferences.html');
+  const righe = page.locator('#wifiNomi .mem-riga');
+  await expect(righe).toHaveCount(2, { timeout: 10_000 });
+  await expect(righe.first()).toHaveText(/Casa · TIM-1234/);
+  await righe.first().locator('.mem-via').click();
+  await expect(righe).toHaveCount(1);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).wifiNomi)).toEqual({ 'FASTWEB-9': 'Ufficio' });
+  await page.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { wifiNomi: { 'FASTWEB-9': 'Ufficio', Bar: 'Bar sotto casa' } } }));
+  await expect(righe).toHaveCount(2, { timeout: 5_000 });
 });
 
 test('Modelli: la stessa voce sulle impostazioni della pagina', async ({ openTab }) => {
@@ -234,8 +262,9 @@ test('Preferenze: se la voce cliccata viene ridisegnata mentre Filo si prepara, 
   // un'altra voce, ed è di quella che il menu deve parlare.
   await etichetta.evaluate((el) => el.replaceWith(document.getElementById('autoArchiveEnabled').closest('label')));
   await apriImpostazioni(app);
-  expect(await etichette(page)).toContain('Chiedi a Filo');
-  await menuDi(page).voce('Chiedi a Filo').first().click();
+  expect(await etichette(page)).toContain('Spiega cosa fa');
+  // «Chiedi a Filo» è la sua icona, la f del logo (#3069.7): il clic chiede della voce sotto il cursore.
+  await menuDi(page).icona('help').click();
   const campo = page.locator('.sn-sidebar-input textarea');
   await expect(campo).toBeVisible({ timeout: 8_000 });
   await expect(campo).toHaveValue(/^Sull'impostazione «.*riordino.*»: $/i);
@@ -255,7 +284,8 @@ test('Modelli: sulla chiave OpenRouter la voce è «Togli la chiave», chiede co
   expect(voci).toContain('Togli la chiave');
   expect(voci).not.toContain('Rimetti di serie');
   await menuDi(page).voce('Togli la chiave').first().click();
-  expect(await confirmText(page)).toContain('incollarla di nuovo');
+  // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1).
+  await expect.poll(() => confirmText(page)).toContain('incollarla di nuovo');
   await clickConfirm(page, 'cancel');
   expect(await chiave()).toBe('sk-or-v1-chiave-mia');
   await campo.click({ button: 'right' });
@@ -308,17 +338,19 @@ test('Editor: il tasto destro su un documento dell’elenco è di quel documento
 
   const primo = page.locator('.ed-doc-item', { hasText: 'primo' });
   await primo.click({ button: 'right' });
-  const menu = page.locator('.ed-title-ctxmenu .sn-select-option');
-  await expect(menu).toHaveText(['Apri', 'Rinomina', 'Duplica', 'Elimina']);
+  // A icone (#2555): i nomi delle icone, nello stesso ordine.
+  const menu = menuDi(page);
+  const icone = menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)');
+  await expect.poll(() => icone.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(['Apri', 'Rinomina', 'Duplica', 'Elimina']);
   await page.screenshot({ path: 'tests/.shots/2096-editor-menu-documento.png' });
-  await menu.filter({ hasText: 'Duplica' }).click();
+  await menu.scegli('Duplica');
   // La copia è di «primo», non del documento aperto.
   if (await page.locator('#docPop').isHidden()) await page.click('#docSwitch');
   await expect(page.locator('.ed-doc-item', { hasText: 'primo (copia)' })).toHaveCount(1);
   await expect(page.locator('.ed-doc-item', { hasText: 'secondo (copia)' })).toHaveCount(0);
 
   await page.locator('.ed-doc-item', { hasText: 'primo (copia)' }).click({ button: 'right' });
-  await page.locator('.ed-title-ctxmenu .sn-select-option', { hasText: 'Rinomina' }).click();
+  await menu.scegli('Rinomina');
   await page.locator('.ed-doc-item-input').fill('terzo');
   await page.locator('.ed-doc-item-input').press('Enter');
   if (await page.locator('#docPop').isHidden()) await page.click('#docSwitch');
@@ -327,5 +359,5 @@ test('Editor: il tasto destro su un documento dell’elenco è di quel documento
   // Sul titolo del documento aperto resta il menu di sempre.
   await page.keyboard.press('Escape');
   await page.locator('#docSwitch').click({ button: 'right' });
-  await expect(page.locator('.ed-title-ctxmenu .sn-select-option').first()).toHaveText('Rigenera titolo');
+  await expect(menu.primaVoce).toHaveAttribute('aria-label', 'Rigenera titolo');
 });

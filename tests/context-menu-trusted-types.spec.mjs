@@ -39,20 +39,21 @@ async function tastoDestroSullaFrase(frase) {
   await frase.click({ button: 'right', position: { x: 20, y: 8 } });
 }
 
+// `menu`: menuDi(...). A icone (#2555): la voce è un'icona della griglia o dietro il «+».
 async function menuCompleto(menu) {
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+  await expect(menu.principale).toBeVisible();
+  await expect(menu.voce('Invia feedback')).toHaveCount(1);
   // Le icone delle voci sono SVG costruite da stringa: devono esserci davvero, non riquadri vuoti.
-  await expect(menu.locator('.sn-menu-item-icon svg').first()).toBeVisible();
+  await expect(menu.locator('.sn-menu-griglia .sn-menu-row-btn:visible svg').first()).toBeVisible();
 }
 
 for (const [caso, csp] of Object.entries(CSP)) {
   test(`Trusted Types (${caso}): il tasto destro apre il menu di Filo, e la sua voce apre il riquadro`, async ({ app, openTab, testServer }) => {
     const page = await apri(openTab, testServer, csp);
     await tastoDestroSullaFrase(page.locator('#paragraph'));
-    const menu = menuDi(page).locator('.sn-menu');
+    const menu = menuDi(page);
     await menuCompleto(menu);
-    await menu.getByText('Invia feedback', { exact: true }).click();
+    await menu.scegli('Invia feedback');
     await expect.poll(async () => (await statoDi(app, page, '.sn-fb-text'))?.visibile ?? false).toBe(true);
   });
 
@@ -67,7 +68,7 @@ for (const [caso, csp] of Object.entries(CSP)) {
     }, figlio);
     await page.waitForTimeout(1200);
     await tastoDestroSullaFrase(page.locator('#paragraph'));
-    await menuCompleto(menuDi(page).locator('.sn-menu'));
+    await menuCompleto(menuDi(page));
   });
 }
 
@@ -77,17 +78,18 @@ test('Trusted Types: il tasto destro dentro un riquadro della pagina apre il men
   const page = await apri(openTab, testServer, csp, HTML.replace('</body>', `<iframe id="embed" src="${figlio}" width="500" height="200"></iframe></body>`));
   const frame = page.frameLocator('#embed');
   await tastoDestroSullaFrase(frame.locator('#inner'));
-  await menuCompleto(menuDi(frame).locator('.sn-menu'));
+  await menuCompleto(menuDi(frame));
 });
 
-test('Trusted Types: la spiegazione di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
+// Il riquadro in streaming col tasto di Traduci: quello della spiegazione estesa su un sito apre la chat della home (#2259).
+test('Trusted Types: il riquadro di una parola si apre e mostra la risposta formattata', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer, CSP['come accounts.google.com']);
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash' },
+      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.TRANSLATE_SELECTION]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const pezzi = ['Un **account** è ', 'il tuo profilo su un servizio.'];
@@ -106,7 +108,7 @@ test('Trusted Types: la spiegazione di una parola si apre e mostra la risposta f
     getSelection().removeAllRanges(); getSelection().addRange(r);
   });
   await app.evaluate(({ BrowserWindow }) => {
-    globalThis.__filoShortcuts.dispatch('explain-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
+    globalThis.__filoShortcuts.dispatch('translate-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
   });
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.testo ?? '', { timeout: 10_000 }).toContain('il tuo profilo su un servizio');
   const grassetto = await statoDi(app, page, '.sn-popup strong');

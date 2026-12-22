@@ -28,5 +28,5 @@ export function testoAttesa(esito, uscita, fetta = FETTA_MS) {
       ? 'Qui i processi non si leggono: controlla da te che i comandi in sottofondo siano finiti, poi prosegui.'
       : 'Finito: nessun tuo processo lavora più nella cartella e nessun tuo sotto-agente è al lavoro. Leggi l’esito di quello che girava in sottofondo e prosegui.';
   }
-  return `${testoLavoroVivo(esito, 'finito di aspettare')} Rilancia lo stesso comando, subito: ogni chiamata aspetta al massimo ${Math.round(fetta / 1000)} secondi.`;
+  return `${testoLavoroVivo(esito, 'finito di aspettare')} Rilancia lo stesso comando, subito: ogni chiamata aspetta al massimo ${Math.round(fetta / 1000)} secondi. Da solo nel messaggio: due aspetta nello stesso messaggio girano in fila e sommano le attese (#3262).`;
 }

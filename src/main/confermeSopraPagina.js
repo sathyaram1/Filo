@@ -34,7 +34,7 @@ function partiPulite(parti) {
   for (const x of parti) {
     if (typeof x === 'string') out.push(x);
     else if (x && typeof x === 'object' && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => (typeof v === 'string' ? v : String(v ?? ''))) });
-    else if (x && typeof x === 'object' && typeof x.citazione === 'string') out.push(x.nuda === true ? { citazione: x.citazione, nuda: true } : { citazione: x.citazione });
+    else if (x && typeof x === 'object' && typeof x.citazione === 'string') out.push({ citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
   }
   return out.some((x) => typeof x !== 'string') ? out : null;
 }
@@ -88,7 +88,7 @@ function allineaFinestre() {
       nascoste.add(w);
       try { w.hide(); } catch (_) {}
       // Il testo finto è stato a schermo sopra la domanda: un clic partito leggendo quello non vale un sì.
-      for (const c of coperte) c.ridisegna();
+      for (const c of coperte) c.ridisegna(w);
     } else if (nascoste.has(w)) {
       nascoste.delete(w);
       try { w.showInactive(); } catch (_) {}
@@ -98,6 +98,8 @@ function allineaFinestre() {
 
 const riallinea = () => { if (aSchermo.size) setImmediate(allineaFinestre); };
 const GESTI = new Set(['mouseDown', 'rawKeyDown', 'keyDown', 'mouseWheel', 'touchStart', 'gestureTapDown']);
+// Il sì vale come gesto per la scheda solo se un input vero è arrivato alla vista poco prima.
+const GESTO_PER_IL_SI_MS = 5000;
 const seguiti = new WeakSet();
 function finestraDi(wc) {
   try { const w = BrowserWindow.fromWebContents(wc); if (w) return w; } catch (_) {}
@@ -106,11 +108,15 @@ function finestraDi(wc) {
   }
   return null;
 }
+// Chi ha dato l'input lo dice la regola dei gesti delle pagine: il clic che Filo dà da sé non porta l'utente là.
+const dellUtente = (wc, input) => {
+  try { return require('./services/permessiPagine').inputDellUtente(wc, input); } catch (_) { return true; }
+};
 function seguiGesti(wc) {
   if (!wc || seguiti.has(wc)) return;
   seguiti.add(wc);
   wc.on('input-event', (_e, input) => {
-    if (!input || !GESTI.has(input.type)) return;
+    if (!input || !GESTI.has(input.type) || !dellUtente(wc, input)) return;
     const w = finestraDi(wc);
     if (!w) return;
     const casa = casaDi(w);
@@ -167,9 +173,11 @@ class ConfermeSopraPagina {
 
   // La domanda a schermo si ridisegna da capo, e col popup riparte il mezzo secondo prima che OK valga.
   // Con un numero nuovo: la vista chiude il popup vecchio, e la sua risposta (un Annulla) non vale per quello nuovo.
-  ridisegna() {
+  // Una volta per finestrella e per domanda: un sito che la fa andare e tornare non tiene OK spento per sempre.
+  ridisegna(da) {
     const voce = this.mostrata ? this.coda.find((v) => v.id === this.mostrata) : null;
-    if (!voce) return;
+    if (!voce || (voce.coperta ||= new WeakSet()).has(da)) return;
+    voce.coperta.add(da);
     voce.id = ++this.seq;
     this.mostrata = null;
     setImmediate(() => this.posa());
@@ -302,6 +310,11 @@ class ConfermeSopraPagina {
     this.coda = this.coda.filter((v) => v !== voce);
     // La vista ha già tolto il suo popup: niente «via» da mandarle.
     this.mostrata = null;
+    // Il sì dato qui è il gesto per ciò che la domanda fa partire nella scheda: le domande che da un sito vogliono un
+    // gesto («Apri da un altro paese», gli scaricamenti) non lo trovavano, il clic era caduto su questa vista (#2958).
+    if (d.ok === true && Date.now() - (this.gestoAlle || 0) < GESTO_PER_IL_SI_MS) {
+      try { require('./services/permessiPagine').gestoSulloStrato(voce.wc); } catch (_) {}
+    }
     voce.resolve(d.ok === true);
     this.posa();
   }
@@ -351,6 +364,9 @@ class ConfermeSopraPagina {
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
     collegaScorciatoie(wc, this.win);
+    wc.on('input-event', (_e, input) => {
+      if (input && GESTI.has(input.type) && dellUtente(wc, input)) this.gestoAlle = Date.now();
+    });
     wc.on('ipc-message', (_e, canale, dati) => {
       if (canale === 'conferma:esito') this._esito(dati);
       else if (canale === 'conferma:tasto') this._tasto(dati);

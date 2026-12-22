@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -163,9 +164,6 @@ test('lezioni automatiche: con (a) partono a compito pulito anche senza guardian
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 1 }), 'pulito', 'mai'), true);
   assert.equal(A.SENZA_GUARDIANO, 'pulito');
   assert.equal(A.parteSenzaChiedere(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 2 }), 'pulito'), true);
-  // Il main passa da qui.
-  const h = sorgenteHandlers();
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?SN_AUTONOMIA\.parteSenzaChiedere\(/);
 });
 
 test('lo stesso testo a più di 5 destinatari nello stesso giorno chiede a ogni livello', () => {
@@ -204,6 +202,22 @@ test('#1295 — TOGLI_CHAT: nascondere parte da sé a Normale (costo 1), il «pe
     assert.equal(risposta({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true }, { livello, azioni: [ricercaFatta] }), 'no', `${livello}, dopo una lettura`);
   }
   assert.equal(AL.ingressi({ type: 'TOGLI_CHAT', id: 'c1' }, {}).parola, false);
+});
+
+test('#1711.1 — cancellare per sempre a parole una conversazione dell’Editor o dei Mazzi dice che nell’app resta', () => {
+  const FA = globalThis.SN_FILO_APP;
+  const cancella = (app) => AL.describe({ type: 'TOGLI_CHAT', id: 'c1', per_sempre: true, _titolo: 'Tesi', _app: app });
+  for (const [app, nel] of [['editor', 'Nell\'Editor'], ['mazzi', 'Nei Mazzi']]) {
+    assert.match(cancella(app), new RegExp(`${nel} la conversazione resta`), app);
+    assert.doesNotMatch(cancella(app), /computer/, app);
+    assert.equal(FA.perCancellare(app).voce, 'Cancella dal filo per sempre');
+  }
+  // L'Aiuto e le conversazioni della home non hanno un'altra copia: spariscono anche dal computer.
+  for (const app of ['aiuto', '', undefined]) {
+    assert.match(cancella(app), /dal filo e dal computer/, String(app));
+    assert.doesNotMatch(cancella(app), /resta/, String(app));
+    assert.equal(FA.perCancellare(app).voce, 'Cancella la conversazione per sempre');
+  }
 });
 
 test('#1909 — ELIMINA_FILE: il cestino chiede sempre, anche a compito pulito; il «per sempre» è un costo 4', () => {
@@ -410,12 +424,15 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
   const esempi = {
     ESEGUI_COMANDO: { comando: 'cat a.txt', _output: { stdout: 'ciao' } },
     VEDI_SCHERMO: { _output: { testo: 'finestra', finestra: 'Posta' } },
+    USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
     LEGGI_DOCUMENTO: { _output: { text: 'bolletta', documentRead: 'a.pdf' } },
     CERCA_DOCUMENTI: { _output: { risultati: [{ nome: 'a.txt', squarcio: 'x' }] } },
     CERCA_CHAT: { _output: { results: [], pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     LEGGI_PAGINA: { url: 'https://x.example/', _output: { ok: true, url: 'https://x.example/', testo: 'pagina' } },
+    TRASCRIVI_MEDIA: { url: 'https://x.example/a.mp3', _output: { trascritto: 'https://x.example/a.mp3', trascrizione: 'parlato' } },
     CERCA_SALVATE: { _output: { pagine: [{ url: 'https://x.example/', title: 'x' }] } },
     APRI_SALVATA: { _output: { aperta: true, titolo: 'x', url: 'https://x.example/' } },
+    TOGLI_SALVATA: { _output: { tolta: true, id: 'p1', titolo: 'x', url: 'https://x.example/' } },
     CERCA_WEB: { query: 'x', _output: { results: [{ url: 'https://x.example/', title: 'x' }] } },
     IMMAGINI_WEB: { query: 'x', _output: { immagini: [{ id: 'i1', src: 'filo://icone/x.png', titolo: 'x', pagina: 'https://x.example/' }] } },
     SCHEDE_CHIUSE: { _output: { schede: [{ id: 'a', url: 'https://x.example/', titolo: 'x', riassunto: 'y' }] } },
@@ -423,6 +440,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     BLUETOOTH: { _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: 'Cuffie' }] } },
     WIFI: { _output: { ok: false, cosa: 'wifi', errore: 'ambiguo', candidati: ['Casa', 'Casa 5G'] } },
     ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
+    LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
   };
   for (const t of tipi) {
     assert.ok(esempi[t], `manca l'esempio di ${t} in questa sentinella`);
@@ -914,14 +932,31 @@ test('sentinella: ogni superficie che fa agire Filo chiede la risposta al modulo
   assert.ok(pannelli.includes('chiediSecondoRegola(a._domanda') && pannelli.includes('chiediSecondoRegola(domanda'), 'i pannelli chiedono secondo la regola');
   assert.doesNotMatch(pannelli, /SN_CONFIRM_UI|confirmTyped|\bconfirm\(/, 'un pannello non decide da sé come chiedere');
   for (const altra of ['dashboard.js', 'dashboard-comandi.js']) {
-    const t = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
+    const t = altra === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', altra), 'utf8');
     assert.doesNotMatch(t, /RUN_TAB_TRIAGE/, `${altra}: il riordino delle schede passa da riordinaSchede, che chiede alla regola`);
   }
-  // Le lezioni che Filo si scrive da solo dopo la chat passano dalla stessa regola di SALVA_LEZIONE.
-  const chat = h.slice(h.indexOf('async function handleFiloChat('));
-  const chiamata = chat.indexOf('maybeRunLessonAgent({ userMessage');
-  assert.ok(chiamata > 0 && chat.lastIndexOf('lezioniAutomaticheConsentite(', chiamata) > 0, 'le lezioni automatiche chiedono al modulo');
-  assert.match(h, /async function lezioniAutomaticheConsentite[\s\S]*?decisioneAutonomia\(/);
+});
+
+// #1543, #1565 — una memoria nasce solo da memoria(scrivi), che passa dalla regola di SALVA_LEZIONE, o dalla
+// compattazione, che da un tratto sospetto propone soltanto: nessuna chiusura dell'intervista e nessun turno fa partire
+// un agente che scrive da sé.
+test('#1543: nessuna chiusura dell\'intervista e nessun turno fa partire un agente delle lezioni', () => {
+  const file = [];
+  const giro = (d) => {
+    for (const n of readdirSync(d)) {
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) giro(p);
+      else if (n.endsWith('.js')) file.push(p);
+    }
+  };
+  giro(join(ROOT, 'src', 'main'));
+  let chiusure = 0;
+  for (const p of file) {
+    const t = readFileSync(p, 'utf8');
+    assert.doesNotMatch(t, /maybeRunLessonAgent|lezioniAutomaticheConsentite|ACTIONS\.FILO_LESSON\b/, relative(ROOT, p));
+    chiusure += [...t.matchAll(/(?<!function )\bfinishOnboarding\(\)/g)].length;
+  }
+  assert.ok(chiusure >= 3, `le tre strade che chiudono l'intervista (trovate ${chiusure})`);
 });
 
 test('#1840: un comando verso il computer stesso, in ogni grafia, resta sul computer come un link', () => {

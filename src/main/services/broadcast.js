@@ -8,13 +8,21 @@ const { SN_MSG } = globalThis;
 const { MSG } = SN_MSG;
 
 // Le capacità che l'agente conosce dipendono da chi usa Filo: Red Team (#896), Bacheca e Mazzi (#1592) in pausa
-// solo a chi li vede.
-function cancelliAperti() {
+// solo a chi li vede. «Da un altro paese» (#771.2) solo col fornitore configurato, letto come lo legge la scheda.
+function cancelliAperti(settings = null) {
   const aperti = {};
+  try { aperti.paese = require('./proxyTab').isConfigured(settings); } catch (_) {}
   try { aperti.redteam = require('./redteamGate').visibile(); } catch (_) {}
   try { Object.assign(aperti, require('./inPausa').aperti()); } catch (_) {}
   try { aperti.streaming = require('./funzioniBuild').salvaVideoInStreaming; } catch (_) {}
   return aperti;
+}
+
+// Quelli che legge il modello: con le impostazioni di adesso, le stesse da cui la scheda decide se il paese si cambia.
+async function cancelliDelModello() {
+  let settings = null;
+  try { settings = await globalThis.SN_STORAGE?.getSettings?.(); } catch (_) {}
+  return cancelliAperti(settings);
 }
 
 function broadcastLiveUpdate() {
@@ -65,6 +73,11 @@ function broadcastToFiloPages(message) {
 function ambitoDellaFinestra(win) {
   try { return require('./downloads').scopeOfWindow(win); } catch (_) { return ''; }
 }
+// Per chi sa solo se la scrittura era in incognito, non da quale finestra (#2820.2): l'unico posto che decide quali
+// finestre stanno da quel lato. Prove: tests/unit/annunciaAlLato.test.mjs.
+function annunciaAlLato(incognito, message) {
+  broadcastToFiloPages((ambito) => (!!ambito === !!incognito ? message : null));
+}
 // Le carte della home si annunciano solo alle finestre dell'ambito di chi le ha mosse: in incognito la
 // disposizione vive in memoria, e la finestra normale non deve vederla cambiare.
 function annunciaCarteHome(layout, sender) {
@@ -85,10 +98,12 @@ function annunciaIconaScheda(win, sito, dato) {
 
 module.exports = {
   cancelliAperti,
+  cancelliDelModello,
   broadcastLiveUpdate,
   broadcastToTabs,
   broadcastToFiloPages,
   ambitoDellaFinestra,
+  annunciaAlLato,
   annunciaCarteHome,
   annunciaBarraSiti,
   annunciaIconaScheda,

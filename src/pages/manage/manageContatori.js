@@ -31,11 +31,6 @@
   const SISTEMI = { win: 'Windows', mac: 'macOS', linux: 'Linux', altro: 'Altri sistemi' };
   const FASCE = ['fino a 0,5 s', 'fino a 1 s', 'fino a 2 s', 'fino a 5 s', 'fino a 10 s', 'fino a 30 s', 'oltre 30 s'];
   const POSIZIONI = ['1ª voce', '2ª voce', '3ª voce', '4ª o 5ª voce', 'dalla 6ª alla 10ª', 'oltre la 10ª'];
-  const SCELTE = {
-    si: 'sì', no: 'no', completa: 'completa', anticipata: 'chiusa prima della fine', saltata: 'con «Salta»',
-    uscita: 'uscendo da Filo', tetto: 'al tetto dei turni',
-  };
-  const nomeScelta = (k) => (Object.prototype.hasOwnProperty.call(SCELTE, k) ? SCELTE[k] : String(k));
   const GIORNO_RE = /^20\d{2}-[01]\d-[0-3]\d$/;
   const APP_RE = /^\d{1,4}\.\d{1,4}\.\d{1,6}$/;
   const SOTTO = 'meno di 5';
@@ -133,6 +128,8 @@
     el.guasto.hidden = true;
     el.dati.hidden = false;
     disegna();
+    // I tempi di risposta (manageTempi.js) leggono con la stessa scelta.
+    document.dispatchEvent(new CustomEvent('mg-contatori-letti', { detail: { forza } }));
   }
 
   // ── Filtri ──────────────────────────────────────────────────────────────────
@@ -387,7 +384,7 @@
     {
       id: 'intervista', titolo: 'Intervista di benvenuto', righe: (s) => s.intervista, fisso: true, copie: true, colonne: [
         tx('Passo', (r) => r.etichetta), n('Superato', C('spuntata'), 'copie'), n('Abbandonata qui', C('abbandono'), 'copie'),
-        ch('Risposte e chiusure', (r) => r.celle.scelte.map((x) => ({ etichetta: nomeScelta(x.scelta), cella: x.copie }))),
+        ch('Risposte e chiusure', (r) => r.celle.scelte.map((x) => ({ etichetta: x.etichetta, cella: x.copie }))),
       ],
     },
     {
@@ -663,7 +660,7 @@
 
   // Esc chiude prima il menu aperto (lo chiude lui), poi l'andamento aperto.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !aperta || document.querySelector('.mg-ctxmenu')) return;
+    if (e.key !== 'Escape' || !aperta || document.querySelector('.mg-ctxmenu, .sn-menu')) return;
     if (!root.closest('.mg-panel--active')) return;
     e.preventDefault();
     const tr = el.blocchi.querySelector('.mg-ct-riga--aperta');
@@ -692,6 +689,6 @@
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra().catch(() => {}); });
   }
 
-  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }) };
+  window.__mgContatori = { aMostra, carica, scelta: () => ({ ...scelta }), intervallo: () => intervalloDi(scelta.preset) };
   if (mostrata()) aMostra().catch(() => {});
 })();

@@ -32,6 +32,7 @@ test('le conferme sul posto di editor e Gestione passano dall\'aiuto, che le lor
     ['src/pages/editor/editor.js', 'src/pages/editor/editor.html'],
     ['src/pages/manage/manage.js', 'src/pages/manage/manage.html'],
     ['src/pages/manage/manageParola.js', 'src/pages/manage/manage.html'],
+    ['src/pages/manage/manageLivelli.js', 'src/pages/manage/manage.html'],
   ];
   for (const [js, html] of usi) {
     const src = readFileSync(join(ROOT, js), 'utf8');

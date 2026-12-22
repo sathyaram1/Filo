@@ -26,21 +26,23 @@ const timerFermo = { normale: null, incognito: null };
 const basi = { normale: null, incognito: null };
 let timerGiorni = null;
 
-// Una memoria passa dalla strada delle lezioni con gli eventi del filo da cui nasce: una che ridice una riga tolta
+// Una memoria passa dalla strada di memoria(scrivi) con gli eventi del filo da cui nasce: una che ridice una riga tolta
 // dall'utente dallo stesso tratto non entra. → { scritta, rifiuto, riga } come SN_FILO_MEMORY.scriviLezione.
 const scriviMemoria = (testo, fonti) => globalThis.SN_FILO_MEMORY.scriviLezione(testo, fonti);
 
-// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine })` →
-// scriviMemoria (o solo true/false). Li dà il main all'avvio (handlers.js), le prove li sostituiscono.
+// `chiama({ messages, motivo, incognito })` → il testo del modello; `applicaMemoria(testo, { fonti, origine, argomento })`
+// → scriviMemoria (o solo true/false); `riordina()` → il riordino delle memorie oltre i tetti. Li dà il main all'avvio
+// (chiamateModello.js), le prove li sostituiscono.
 const _dip = {
   chiama: null,
   applicaMemoria: scriviMemoria,
+  riordina: null,
   livello: async () => {
     let aut = {};
     try { aut = (await globalThis.SN_STORAGE.getSettings()).autonomia || {}; } catch (_) {}
     return aut;
   },
-  cartella: () => path.join(process.env.FILO_USER_DATA || require('electron').app.getPath('userData'), 'filo'),
+  cartella: () => path.join(require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData'), 'filo'),
 };
 
 const lato = (incognito) => (incognito ? 'incognito' : 'normale');
@@ -259,15 +261,27 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
       if (sospetto) {
-        const p = { id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine };
+        const p = {
+          id: id(), testo: m.testo, ts: new Date(ora).toISOString(), fonti: globalThis.SN_QUADERNO.unisci(origine, lette), origine,
+          ...(m.argomento ? { argomento: m.argomento } : {}),
+        };
         s.inAttesa.push(p);
         inAttesa.push(p);
         continue;
       }
       if (!origine.length && !tuttoIlPezzo) tuttoIlPezzo = await eventiDeiMessaggi(pezzo.map((x) => FC().chiave(x)));
       try {
-        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine }))) scritte++;
+        // `annuncio`: dove la chat dice «Ho imparato» (#1835.1), al più recente dei messaggi che la dicono o in fondo al pezzo.
+        const suoi = pezzo.filter((x) => m.fonti.includes(FC().chiave(x)));
+        const ultimo = (suoi.length ? suoi : pezzo).reduce((a, b) => (Date.parse(b.ts) >= Date.parse(a.ts) ? b : a));
+        const annuncio = { chat: ultimo.chat, ts: ultimo.ts };
+        const dove = m.argomento ? { argomento: m.argomento } : {};
+        if (scritta(await _dip.applicaMemoria(m.testo, { fonti: origine.length ? origine : tuttoIlPezzo, origine, annuncio, ...dove }))) scritte++;
       } catch (e) { console.warn('[Filo] memoria della compattazione non scritta:', e?.message || e); }
+    }
+    // La parte dell'utente si rifotografa adesso: chi è e preferenze oltre il loro tetto si riordinano prima (§ Le memorie).
+    if (typeof _dip.riordina === 'function') {
+      try { await _dip.riordina(); } catch (e) { console.warn('[Filo] riordino delle memorie:', e?.message || e); }
     }
   }
   try { await salva(incognito); } catch (e) {
@@ -440,7 +454,7 @@ async function decidi(idProposta, tieni) {
   if (tieni) {
     // Tenuta, la riga resta legata al punto del filo da cui è nata (le proposte di prima ne hanno solo le fonti).
     const fonti = Array.isArray(p.origine) ? p.origine : (Array.isArray(p.fonti) ? p.fonti : []);
-    try { w = await _dip.applicaMemoria(p.testo, { fonti }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
+    try { w = await _dip.applicaMemoria(p.testo, { fonti, ...(p.argomento ? { argomento: p.argomento } : {}) }); } catch (e) { s.inAttesa.splice(i, 0, p); throw e; }
   }
   await salva(false);
   return { ok: true, scritta: scritta(w), ...(w && w.rifiuto ? { rifiuto: w.rifiuto } : {}) };

@@ -17,7 +17,7 @@
 // della tab attiva. Un click a y<SHELL_HEIGHT va alla shell, altrimenti alla view
 // (con y-SHELL_HEIGHT nelle coordinate della pagina view).
 
-import { _electron as electron } from 'playwright';
+import { electron } from '../helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,7 @@ import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda, bersaglioDi } from '../helpers/schede.mjs';
 import { leggiTasto } from './combinazioni.mjs';
+import { schermoPerLoScript } from '../../scripts/lib/schermo-virtuale.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +40,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launchFilo({ userDataPrefix = 'filo-agent-', extraEnv = {} } = {}) {
   assicuraMotore({ radice: APP_ROOT });
+  // Prima di copiare l'ambiente: su Linux senza schermo DISPLAY e sandbox spenta arrivano da qui (#739.1).
+  await schermoPerLoScript({ root: APP_ROOT });
   // Cartella canonica e con uno spazio nel nome, come per ogni altra partenza:
   // tests/helpers/percorsi.mjs.
   const userData = cartellaTemporanea(userDataPrefix);
@@ -564,7 +567,27 @@ export async function pressKey(app, shell, key, dove = null) {
   if (!preso) await page.keyboard.press(t.playwright);
   await primaAlBrowser(app, page, { ...t.input, type: 'keyUp' });
   await sleep(200);
+  // Ctrl+T, Ctrl+W, Ctrl+Tab cambiano la scheda davanti: il tasto dopo deve trovarla pronta, non cadere sulla barra.
+  // Il tetto non è un errore: una pagina che non smette di caricare non ferma la prova.
+  if (preso) await aspettaSchedaDavanti(app, 15_000);
   return preso;
+}
+
+// Una scheda che carica ancora non ha i suoi interagibili: il passo dopo vedeva una pagina vuota, o la mossa cadeva su
+// un'altra superficie (#2694). L'unico criterio di «scheda pronta»: anche la preparazione della prova passa da qui.
+/** L'id della scheda davanti quando ha finito di caricare, ha la sua Page e il suo indirizzo passa `vale`; null al tetto. */
+export async function aspettaSchedaDavanti(app, ms = 30_000, vale = () => true) {
+  const fine = Date.now() + ms;
+  for (;;) {
+    const stato = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+      const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
+      return wc && !wc.isDestroyed() ? { id: tm.activeId, carica: wc.isLoading(), url: wc.getURL() } : null;
+    });
+    if (stato && !stato.carica && vale(stato.url) && (await paginaDellaScheda(app, stato.id, (p) => vale(p.url())))) return stato.id;
+    if (Date.now() > fine) return null;
+    await sleep(100);
+  }
 }
 
 // Lo stesso evento che riceve la vista di `page` quando una persona preme il tasto; true se un ascoltatore l'ha fermato.
@@ -595,12 +618,14 @@ export async function navigate(app, shell, url) {
     const active = tabs.find?.((t) => t.active) || tabs[0];
     if (active) await window.filoShell.tabs.navigate(active.id, u);
   }, url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(250);
 }
 
 export async function openTab(app, shell, url) {
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  await sleep(1000);
+  await aspettaSchedaDavanti(app);
+  await sleep(250);
 }
 
 export { sleep };

@@ -312,16 +312,23 @@
     'memory-eviction', 'altro']);
   // Il guasto che una persona legge in una risposta: i tipi delle chiamate più i rifiuti che non sono guasti di rete.
   const TIPI_ERRORE_VISTO = Object.freeze([...ERRORI, 'senza_chiave', 'limite_spesa', 'senza_modello', 'senza_pesi_aperti',
-    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro']);
+    'dati_fornitore', 'risposta_tagliata', 'tetto_risposta', 'modello_assente', 'moderazione', 'troppe_richieste', 'altro',
+    // I rifiuti del servizio che prima finivano tutti in «fornitore» (#3444); quello generico porta lo status per seconda chiave.
+    'credito_fornitore', 'parametro_rifiutato', 'richiesta_rifiutata']);
+  // 408 e 429 non ci arrivano: sono «tempo» e «troppe_richieste».
+  const STATI_RIFIUTATI = Object.freeze(['400', '404', '413', '422', 'altro']);
   // Gli avvisi d'errore dei content script, per chiave del testo: mai il testo (tests/unit/contatoriAgganci.test.mjs).
-  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed',
+  const AVVISI_ERRORE = Object.freeze(['toast_paste_failed', 'err_no_selection', 'toast_save_failed', 'toast_image_save_failed', 'toast_image_copy_failed',
     'toast_video_save_failed', 'toast_audio_save_failed', 'toast_file_save_failed', 'toast_pip_failed', 'err_provider_failed',
-    'err_color_picker_failed', 'err_color_not_copied', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
+    'err_color_picker_failed', 'err_color_not_copied', 'err_color_picker_permesso', 'toast_color_solo_pagina',
+    'toast_color_solo_pagina_permesso', 'qr_error', 'toast_page_translate_failed', 'tts_model_fallback_reason',
     'toast_cannot_paste_image', 'toast_not_an_address', 'toast_media_stream_only', 'streaming_non_riuscito', 'tts_not_supported',
     'menu_dictate_not_supported', 'toast_transcribe_empty', 'download_failed',
+    'toast_media_transcribe_failed', 'toast_media_avvio_fallito', 'appunti_non_scritti', 'toast_cut_failed',
+    'toast_not_an_address_save',
     // Quelli che Filo manda a tutte le schede dal main, e quelli delle sue pagine (la barra delle schede, i Mazzi).
-    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'allegati_non_caricati', 'accesso_non_riuscito',
-    'mazzi_non_riuscito',
+    'crediti_finiti', 'tetto_automatiche', 'pesi_aperti_violati', 'fornitore_escluso', 'non_dal_produttore',
+    'allegati_non_caricati', 'accesso_non_riuscito', 'mazzi_non_riuscito',
     // Quelli della cornice della finestra, della barra delle schede e dell'Editor.
     'dati_illeggibili', 'dati_non_salvati', 'segnalazione_non_partita', 'aggiornamento_non_avviato', 'scheda_da_altro_paese',
     'file_non_aperto', 'cartella_non_aperta', 'nome_non_rimesso', 'editor_non_salvato', 'titolo_non_generato',
@@ -337,7 +344,8 @@
   const AGENTI = Object.freeze(['filo-chat']);
   const ESITI_TURNO = Object.freeze(['risposta', 'tetto_giri', 'fermato', 'tagliato', 'muto_dopo_letture', 'non_disponibile',
     'vuoto', 'errore']);
-  // I giri di un turno: il dodicesimo è il tetto del ciclo. Un turno fermato o fallito prima del primo vale un giro.
+  // I giri di un turno. `tetto` è il nome di quando il ciclo si fermava a dodici e lo tengono le regole Firestore: oggi
+  // conta i turni da dodici giri in su. Un turno fermato o fallito prima del primo vale un giro.
   const GIRI = Object.freeze([['g1', 1], ['g2', 2], ['g3', 3], ['g4_6', 6], ['g7_11', 11], ['tetto', Infinity]]);
   const NOMI_GIRI = Object.freeze(GIRI.map(([k]) => k));
   // Le strade di riserva di un turno: ognuna dice una debolezza del modello scelto. Si conta il turno, non le volte.
@@ -638,18 +646,18 @@
     share: 'share-copy-link', saveForLater: 'save-for-later', qrCode: 'qr-code', colorPicker: 'color-picker',
     fullscreen: 'fullscreen', back: 'navigate-back-forward', forward: 'navigate-back-forward', reload: 'reload',
     closeTab: 'close-tab', newTab: 'new-tab', incognito: 'incognito', openOptions: 'options-models', home: 'home',
-    editorApp: 'editor', feedbackApp: 'feedback',
+    editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen', tastiera: 'on-screen-keyboard',
   });
 
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
   // apre, da qualunque strada ci si arrivi.
   const AZIONE_DI_PAGINA = Object.freeze({
-    'filo://editor/': 'editor', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
+    'filo://editor/': 'editor', 'filo://manage/': 'feedback', 'filo://feedback/': 'feedback', 'filo://options/options.html': 'options-models',
     'filo://options/': 'preferences', 'filo://preferences/': 'preferences', 'filo://history/': 'history',
     'filo://downloads/': 'downloads-list', 'filo://board/': 'board', 'filo://redteam/': 'red-team',
     'filo://home/': 'open-for-later', 'filo://credits/': 'credits', 'filo://quaderno/': 'filo-memory',
     'filo://decks/': 'deck-builder', 'filo://security/': 'security', 'filo://transparency/': 'transparency-docs',
-    'filo://spellcheck/': 'spellcheck-manage', 'filo://novita/': 'patch-notes',
+    'filo://spellcheck/': 'spellcheck-manage', 'filo://novita/': 'patch-notes', 'filo://scacchissimi/': 'scacchissimi',
   });
   function azioneDiPagina(url) {
     const u = String(url || '');
@@ -759,9 +767,18 @@
     if (a === 'crash') return DOVE_CRASH.includes(b) && MOTIVI_CRASH.includes(c) ? s : '';
     if (a === 'bloccata') return DOVE_CRASH.includes(b) && c === undefined ? s : '';
     if (a === 'rete') return /^(-\d{1,4}|bloccato)$/.test(b || '') && c === undefined ? s : '';
-    if (a === 'chat' || a === 'modello') return TIPI_ERRORE_VISTO.includes(b) && c === undefined ? s : '';
+    if (a === 'chat' || a === 'modello') {
+      const stato = c === undefined || (b === 'richiesta_rifiutata' && STATI_RIFIUTATI.includes(c));
+      return TIPI_ERRORE_VISTO.includes(b) && stato && s.split(':').length <= 3 ? s : '';
+    }
     if (a === 'avviso') return AVVISI_ERRORE.includes(b) && c === undefined ? s : '';
+    if (a === 'config') return motiviConfig().includes(b) && c === undefined ? s : '';
     return '';
+  }
+  // Perché la configurazione dei modelli non è arrivata (#3305): l'elenco chiuso sta in src/shared/configModelli.js.
+  function motiviConfig() {
+    const CM = global.SN_CONFIG_MODELLI;
+    return CM ? [...CM.MOTIVI, CM.SOLO_SISTEMA] : [];
   }
 
   // Il guasto che una risposta non arrivata mostra: il codice che il cancello o il router ha dato, nell'elenco chiuso.
@@ -770,12 +787,17 @@
     NO_OPEN_WEIGHTS_MODEL: 'senza_pesi_aperti', NO_ALLOWED_HOST: 'nessun_host', NO_PROVIDER_ALLOWED: 'nessun_host',
     NO_TOOL_HOST: 'nessun_host', PARAMETRI_HOST: 'nessun_host', DATA_POLICY: 'dati_fornitore', RISPOSTA_TAGLIATA: 'risposta_tagliata',
     TETTO_RISPOSTA: 'tetto_risposta', MODEL_UNAVAILABLE: 'modello_assente',
+    CREDITO_FORNITORE: 'credito_fornitore', PARAMETRO_RIFIUTATO: 'parametro_rifiutato',
   });
   function tipoErroreVisto(err) {
     if (!err) return '';
     const code = String(err.code || err.errorCode || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return '';
     if (has(CODICI_VISTI, code)) return CODICI_VISTI[code];
+    if (code === 'RICHIESTA_RIFIUTATA') {
+      const st = String(Number(err.status) || '');
+      return `richiesta_rifiutata:${STATI_RIFIUTATI.includes(st) ? st : ALTRO}`;
+    }
     const st = Number(err.status) || 0;
     if (st === 429) return 'troppe_richieste';
     if (/moderat/i.test(code) || /moderat/i.test(String(err.message || ''))) return 'moderazione';
@@ -843,7 +865,8 @@
     if (SENZA_HOST.has(code) && err.reason !== 'produttore') return 'nessun_host';
     const W = global.SN_WALLET;
     const st = Number(err.status) || 0;
-    if (st === 402 || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
+    // Il credito finito detto da chi fa girare il modello, con un 400 (#3444), è lo stesso guasto.
+    if (st === 402 || code === 'CREDITO_FORNITORE' || (W && typeof W.isOutOfCredits === 'function' && W.isOutOfCredits(err))) return 'crediti';
     if (st === 401 || (W && typeof W.keyRefusalOf === 'function' && W.keyRefusalOf(err))) return 'chiave';
     if (err.name === 'TimeoutError' || st === 408 || st === 504 || st === 524) return 'tempo';
     if (!st) {
@@ -1796,8 +1819,10 @@
   }
 
   // La home servita senza un modello, col motivo di SN_CONST.whyCannotServe.
+  // La configurazione non arrivata (#3305) resta fra i «senza modelli», come era contata prima: il suo motivo esce a parte,
+  // fra gli errori visti (`config:<motivo>`), senza toccare la forma che le regole tengono.
   function esitoHome(motivo) {
-    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli' }[motivo] || '';
+    return { chiave: 'senza_ai_chiave', 'pesi-aperti': 'senza_ai_pesi_aperti', modelli: 'senza_ai_modelli', config: 'senza_ai_modelli' }[motivo] || '';
   }
 
   // ── Il documento che esce ─────────────────────────────────────────────────

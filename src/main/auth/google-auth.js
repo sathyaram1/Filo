@@ -229,6 +229,15 @@ function persist() {
 const copie = () => require('../services/copieIcone');
 const ascoltaFoto = new Set();
 function suFoto(fn) { ascoltaFoto.add(fn); return () => ascoltaFoto.delete(fn); }
+
+// Chi tiene una copia per account (la voce «Invia attacco», #991.1) sente qui ogni cambio di chi usa Filo, da qualunque
+// porta: accesso, uscita, rinnovo rifiutato, sessione ricaricata.
+const ascoltaAccount = new Set();
+function suAccount(fn) { if (typeof fn === 'function') ascoltaAccount.add(fn); return () => ascoltaAccount.delete(fn); }
+function avvisaSeAltroAccount(prima) {
+  if ((prima ? prima.email : null) === (session ? session.email : null)) return;
+  for (const fn of ascoltaAccount) { try { fn(); } catch (_) {} }
+}
 let fotoInCorso = null;
 let fotoPer = null;
 // L'account vale per tutte le finestre: la copia va su disco anche se l'accesso è partito da una finestra in incognito.
@@ -289,6 +298,7 @@ function setSession(fb) {
     fotoDi: stessaFoto ? prima.fotoDi : '',
   };
   segnaOwnerCaduto(false);
+  avvisaSeAltroAccount(prima);
 }
 
 // #912: l'owner buttato fuori da un rinnovo fallito resta l'owner per i feedback che manda dopo (aspettano che
@@ -308,9 +318,8 @@ function segnaOwnerCaduto(caduto) {
   if (accessoOwnerCaduto() === !!caduto) return;
   ownerCaduto = !!caduto;
   try {
-    const fs = require('node:fs');
-    if (caduto) fs.writeFileSync(fileOwnerCaduto(), String(Date.now()));
-    else fs.rmSync(fileOwnerCaduto(), { force: true });
+    if (caduto) require('../services/scritturaAtomica').scriviSync(fileOwnerCaduto(), String(Date.now()));
+    else require('node:fs').rmSync(fileOwnerCaduto(), { force: true });
   } catch (_) {}
 }
 
@@ -321,10 +330,12 @@ function segnaOwnerCaduto(caduto) {
 function restore() {
   const saved = store.load();
   if (saved?.refreshToken) {
+    const prima = session;
     session = { ...saved, idToken: null, idTokenExp: 0 };
     ricordata = store.canEncrypt();
     // Una sessione di prima del #1273 ha solo l'indirizzo della foto: la copia si fa una volta, adesso.
     try { aggiornaFoto(); } catch (_) {}
+    avvisaSeAltroAccount(prima);
   }
   return getProfile();
 }
@@ -382,6 +393,7 @@ async function mostraAccesso(f) {
     try {
       scheda = require('./accessoInScheda').apri(f.url, {
         hostAccesso: hostDi(cfg.authEndpoint),
+        ritorno: f.loop.redirectUri,
         suChiusa: () => f.loop.abort(erroreAccesso('annullato', 'scheda di accesso chiusa')),
         suRifiuto: (motivo) => passaAlBrowser(f, motivo),
       });
@@ -425,6 +437,13 @@ function lasciaStare() {
   f.browserAlle = 0;
   clearTimeout(f.riaperturaFrenata);
   f.riaperturaFrenata = null;
+}
+
+// Il clic sull'icona del profilo durante l'attesa riporta davanti la scheda di Google, se l'accesso sta lì (#1281): il
+// browser di sistema non si riapre per un clic che apre anche il menu.
+function tornaAllaScheda() {
+  const f = flussoAttuale;
+  return !!(f && f.scheda && f.scheda.riporta());
 }
 
 // Lo stesso indirizzo, quindi lo stesso codice e lo stesso loopback: l'accesso a Filo riesce comunque.
@@ -514,11 +533,13 @@ function segreti() {
 }
 
 function chiudiSessione() {
+  const prima = session;
   const foto = session && session.foto;
   session = null;
   ricordata = false;
   store.clear();
   if (foto) copie().togliSeOrfane(foto);
+  avvisaSeAltroAccount(prima);
 }
 
 function signOut() {
@@ -526,9 +547,20 @@ function signOut() {
   segnaOwnerCaduto(false);
 }
 
+// Un rinnovo solo in volo per sessione: chi chiede il token intanto aspetta quello. Due in parallelo davano due token
+// diversi, e uno rifiutato dal server ripartiva col secondo invece di fermarsi (#1970).
+let rinnovoInVolo = null;
 async function refreshIfNeeded() {
   if (!session?.refreshToken) return null;
   if (session.idToken && Date.now() < session.idTokenExp) return session.idToken;
+  if (rinnovoInVolo && rinnovoInVolo.di === session) return rinnovoInVolo.p;
+  const voce = { di: session, p: rinnova() };
+  rinnovoInVolo = voce;
+  voce.p.finally(() => { if (rinnovoInVolo === voce) rinnovoInVolo = null; }).catch(() => {});
+  return voce.p;
+}
+
+async function rinnova() {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,
@@ -550,7 +582,7 @@ async function refreshIfNeeded() {
     const eraOwner = isAdmin();
     chiudiSessione();
     if (eraOwner) segnaOwnerCaduto(true);
-    throw new Error(`refresh sessione fallito (${res.status})`);
+    throw guasti.sessioneRifiutata(res.status);
   }
   const j = await res.json(); // { id_token, refresh_token, expires_in }
   session.idToken = j.id_token;
@@ -559,8 +591,10 @@ async function refreshIfNeeded() {
   return session.idToken;
 }
 
-// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer).
-async function getIdToken() {
+// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer). `forza`: il server ha rifiutato quello
+// in memoria, se ne chiede uno nuovo anche se non è scaduto (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   return refreshIfNeeded();
 }
 
@@ -612,6 +646,7 @@ module.exports = {
   segreti,
   signIn,
   lasciaStare,
+  tornaAllaScheda,
   signOut,
   getIdToken,
   getUid,
@@ -622,7 +657,8 @@ module.exports = {
   isAdmin,
   accessoOwnerCaduto,
   suFoto,
+  suAccount,
   aggiornaFoto,
   // esportati per i test
-  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso },
+  _internals: { decodeJwtPayload, startLoopback, nuovoFlusso, setSession },
 };

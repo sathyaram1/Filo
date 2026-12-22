@@ -243,7 +243,7 @@
   }
 
   // Frase unica per chi manda: dice cosa è mancato E che non è partito niente.
-  // La leggono il riquadro dentro le pagine, la pagina dei feedback e la board.
+  // La leggono il riquadro dentro le pagine, Gestione e la board.
   // Va bene sia per un invio sia per un singolo allegato, perché in tutti e due
   // i casi la cosa vera da dire è la stessa: non è arrivato niente da nessuna
   // parte, e il motivo.
@@ -387,6 +387,32 @@
     return s >= 400 && s < 500 && s !== 408 && s !== 429
       ? { reason: 'rifiutato dal deposito', permanente: true }
       : { reason: 'caricamento non riuscito', permanente: false };
+  }
+
+  // `opts.tuttiGliAllegati` (lo script delle sessioni, #3137): un allegato che non sale ferma il feedback prima che nasca.
+  class ErroreAllegati extends Error {
+    constructor(failed) {
+      super(`Il feedback non è partito: ${fraseAllegatiSaltati(failed)}.`);
+      this.name = 'ErroreAllegati';
+      this.allegatiFalliti = Array.isArray(failed) ? failed : [];
+      this.permanente = this.allegatiFalliti.every((f) => f && f.permanente);
+    }
+  }
+
+  // `opts.tentativi` (al più 5) riprova solo un guasto che riprovando può passare; `opts.pausa(i)` attende fra un tentativo e l'altro.
+  async function caricaConTentativi(blob, opts) {
+    const n = Math.max(1, Math.min(5, Math.floor(Number(opts && opts.tentativi)) || 1));
+    const pausa = opts && typeof opts.pausa === 'function' ? opts.pausa : () => Promise.resolve();
+    for (let i = 1; ; i++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        return await uploadImage(blob);
+      } catch (e) {
+        if (i >= n || motivoCaricamento(e).permanente) throw Object.assign(e, { tentativi: i });
+        // eslint-disable-next-line no-await-in-loop
+        await pausa(i);
+      }
+    }
   }
 
   // Cifra i byte di un allegato prima dell'upload su Storage. Ritorna un Blob
@@ -703,7 +729,31 @@
   // token rifiutato (401/403) → si riparte anonimi e il risultato lo dice (`authRefused`).
   // I nomi che valgono solo con la prova (gemello di RESERVED_SENDER_RE in feedbackThread.js).
   const NOME_RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId }, opts = {}) {
+  // Il testo di versione ed errori ne fa al massimo una ventina di migliaia; cifrato sta sotto il tetto delle regole
+  // (firestore.rules, `diagnosi`) anche tutto in caratteri da tre byte.
+  const DIAGNOSI_MAX = 30000;
+  // L'identità anonima dell'installazione (#1075), dal main (SN_FEEDBACK_IDENTITA): `{ idToken, uid }` o null. Mai un
+  // motivo per non far partire il feedback: senza rete, persa o lenta, si parte senza.
+  const IDENTITA_ATTESA_MS = 15000;
+  async function identitaAnonima() {
+    const fonte = global.SN_FEEDBACK_IDENTITA;
+    if (!fonte || typeof fonte.ottieni !== 'function') return null;
+    let timer = null;
+    try {
+      const r = await Promise.race([
+        fonte.ottieni(),
+        new Promise((ok) => { timer = setTimeout(() => ok(null), IDENTITA_ATTESA_MS); }),
+      ]);
+      const idToken = typeof (r && r.idToken) === 'string' ? r.idToken : '';
+      const uid = typeof (r && r.uid) === 'string' ? r.uid : '';
+      return idToken && uid && uid.length <= 128 ? { idToken, uid } : null;
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
     const localOnly = (opts && opts.localOnly && typeof opts.localOnly === 'object') ? opts.localOnly : null;
@@ -733,7 +783,7 @@
         // S1.2: cifra i byte prima dell'upload. Da #602 `sealForUpload` lancia
         // invece di ripiegare sul blob in chiaro.
         const blobToUpload = await sealForUpload(dataUrlToBlob(img.dataUrl));
-        const u = await uploadImage(blobToUpload);
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploaded.push(u.url);
       } catch (e) {
         // Una cifratura mancata NON è un caricamento andato storto: quella
@@ -753,7 +803,7 @@
         // S1.2: cifra anche gli allegati non-immagine.
         const rawBlob = dataUrlToBlob(f.dataUrl);
         const blobToUpload = await sealForUpload(rawBlob);
-        const u = await uploadImage(blobToUpload); // upload generico (usa blob.type)
+        const u = await caricaConTentativi(blobToUpload, opts);
         uploadedFiles.push(voceDocumento(u.url, fname, tipoAllegato(fname, f.type || rawBlob.type || '')));
       } catch (e) {
         if (isEncryptionError(e)) throw e; // come sopra: si ferma tutto
@@ -761,6 +811,8 @@
         failed.push({ name: fname, ...motivoCaricamento(e) });
       }
     }
+    // I file già saliti di un feedback mai nato non li cita nessuno: il server li toglie dal deposito (pulizia oraria, #601).
+    if (opts && opts.tuttiGliAllegati && failed.length) throw new ErroreAllegati(failed);
     if (!String(text || '').trim() && !uploaded.length && !uploadedFiles.length) throw new ErroreVuoto(failed);
 
     // Best-effort: il feedback parte anche senza numero, invece di bloccare l'invio.
@@ -770,9 +822,17 @@
 
     // Si cifra SOLO il contenuto che nessun altro utente deve leggere: `text` e `url`.
     // `title`/`name` no: li mostra il popup ricompense, sulla macchina di chi ha inviato.
-    const [encText, encUrl] = await Promise.all([
+    // Versione ed errori (#2117): gli errori partono solo dal riquadro, dove chi scrive li vede; chi non la porta (chat,
+    // segnalazione automatica, riapertura) prende dal main la sola riga delle versioni, perché gli errori portano gli
+    // indirizzi delle pagine aperte. Fuori dall'app (lo script delle sessioni) il modulo non c'è e il campo non parte.
+    let testoDiagnosi = typeof diagnosi === 'string' ? diagnosi : '';
+    if (diagnosi === undefined && global.SN_FEEDBACK_DIAGNOSI && typeof global.SN_FEEDBACK_DIAGNOSI.versioni === 'function') {
+      try { testoDiagnosi = global.SN_FEEDBACK_DIAGNOSI.versioni() || ''; } catch (_) {}
+    }
+    const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
       maybeEncrypt(url || ''),
+      maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
     // L'hash del clientId si calcola SEMPRE, anche a cifratura spenta: il match passa da lì.
@@ -789,11 +849,8 @@
     // Il `clientId` si può cifrare perché il match passa dall'hash.
     const encClientId = await maybeEncrypt(clientId || '');
 
-    // #652 — lo pseudonimo del portafoglio, se questa copia di Filo ne ha uno:
-    // è l'unico modo che ha il server di sapere a chi accreditare il premio per
-    // la segnalazione (all'invio e alla risoluzione). Non dice CHI è: lo
-    // pseudonimo è già il nome con cui questa installazione esiste sul server
-    // dei crediti. Senza portafoglio il campo non si scrive e non si premia.
+    // #652 — lo pseudonimo del portafoglio, se c'è: lega la segnalazione al posto di questa installazione senza dire
+    // chi è. Nessun premio ne dipende più (#3148). Senza portafoglio il campo non si scrive.
     let walletPseudonym = '';
     try {
       const raw = String((global.SN_WALLET_MAIN && global.SN_WALLET_MAIN.pseudonym && global.SN_WALLET_MAIN.pseudonym()) || '');
@@ -827,6 +884,7 @@
     if (walletPseudonym) {
       doc.fields.walletPseudonym = toFsValue(walletPseudonym);
     }
+    if (encDiagnosi) doc.fields.diagnosi = toFsValue(encDiagnosi);
     // F4 — auto-feedback: id strutturale del gap di capacità (per dedup F5).
     // Solo per feedback auto (`clientId` inizia con 'auto:'), non per quelli utente.
     if (capabilityGapId && String(clientId || '').startsWith('auto:')) {
@@ -900,6 +958,23 @@
       if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
         doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
       }
+      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
+      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
+      const identita = await identitaAnonima();
+      if (identita) {
+        doc.fields.authUid = toFsValue(identita.uid);
+        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
+        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
+        if (res.status === 401 || res.status === 403) {
+          delete doc.fields.authUid;
+          res = null;
+        }
+      }
+      if (!res) res = await scrivi();
+    }
+    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
+    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
+      delete doc.fields.diagnosi;
       res = await scrivi();
     }
     if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
@@ -951,7 +1026,17 @@
   // feedback senza `name` ed è il campo su cui cercano tutte e due le pagine.
   // Toglierlo svuoterebbe la ricerca invece di alleggerirla.
   // `noteFidate` va con `notes`: le impronte delle note fidate (#1919) contano solo accanto al testo che le ha.
-  const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files'];
+  const CAMPI_DETTAGLIO = ['notes', 'noteFidate', 'livelli', 'reviewComment', 'images', 'files', 'consegna', 'diagnosi'];
+
+  // I campi della fila sono un dato della macchina a stati (CAMPI_FILA): nelle pagine feedbackTransitions.js si carica
+  // prima di questo file, altrove lo si chiede qui. Una pagina che non li ha non mostra posti (feedbackCampiLista.test).
+  function campiFila() {
+    if (!global.SN_FB_TRANSITIONS && typeof require === 'function') {
+      try { require('./feedbackTransitions.js'); } catch (_) { /* fuori da Node: la pagina lo carica prima */ }
+    }
+    const c = global.SN_FB_TRANSITIONS && global.SN_FB_TRANSITIONS.CAMPI_FILA;
+    return Array.isArray(c) ? c.slice() : [];
+  }
 
   // I campi che un elenco mostra, ordina o filtra: tutti quelli che le regole
   // Firestore ammettono meno quelli di dettaglio, più `pipeline` (lo scrive il
@@ -961,7 +1046,7 @@
   // `tests/unit/feedbackCampiLista.test.mjs` confronta questi due elenchi con
   // `firestore.rules` e diventa rossa se divergono.
   const CAMPI_LISTA = [
-    'archiveOverride', 'attesa', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
+    'archiveOverride', 'attesa', 'authUid', 'beatAt', 'blockReason', 'branch', 'capabilityGapId',
     'claimExpiresAt', 'claimNum', 'claimedAt', 'claimedBy', 'clientId',
     'clientIdHash', 'createdAt', 'domandaId', 'domandeBloccanti', 'fiducia', 'fiduciaDa', 'genitori', 'localApproval', 'localMerges', 'localOnly',
     'mittenteClasse', 'mittenteRuolo', 'name', 'parentId', 'pipeline',
@@ -972,6 +1057,10 @@
     'updatedAt', 'waitsFor', 'walletPseudonym', 'workingResets', 'workingSince',
     // Li scrive solo il server (#2270): il pacchetto e il rimando dei suoi originali, che le liste non contano.
     'unisce', 'unitoIn',
+    // Li scrive solo il server alla fusione: le Statistiche contano le fusioni del giorno (#3115).
+    'fusoIl', 'fusioneSha',
+    // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
+    ...campiFila(),
   ];
 
   // Un documento letto con la proiezione della lista porta questo marchio: chi
@@ -981,24 +1070,12 @@
     return !!(fb && fb._proiezione);
   }
 
-  // Il caricamento ha toccato il tetto? Allora ogni numero che ne deriva è un
-  // "almeno N", non un totale.
-  function listHitCap(loaded, pageSize) {
-    const cap = Number(pageSize) > 0 ? Number(pageSize) : LIST_PAGE_SIZE;
-    return Array.isArray(loaded) && loaded.length >= cap;
-  }
-
   // Il «+» dice che è un minimo: un numero che afferma un totale che non conosce
   // sembra una risposta ed è peggio di nessun numero.
   function countLabel(n, truncated) {
     const v = Math.max(0, Math.trunc(Number(n) || 0));
     return truncated ? `(${v}+)` : `(${v})`;
   }
-
-  // Spiega il «+», e anche una sezione che sembra vuota perché i vecchi non sono in pagina:
-  // per questo non nomina il numero.
-  const COUNT_CAP_HINT =
-    `Caricati i ${LIST_PAGE_SIZE} feedback più recenti: se ce ne sono di più vecchi, non sono in pagina e non entrano nel conto.`;
 
   // Chi legge TUTTI i feedback (la Gestione, #676) non ha un tetto: il «+» lì
   // vuol dire che il freno sulle pagine ha interrotto la lettura.
@@ -1904,8 +1981,8 @@
     return fsDocToObject(await res.json());
   }
 
-  // La maschera elenca SOLO i campi della scheda: `votes` e `reopenRequests` li scrivono
-  // gli utenti, e una ripubblicazione non deve cancellarli.
+  // La maschera elenca SOLO i campi della scheda: `votes` (di chi vota) e `reopenRequests` (del server, #1076) una
+  // ripubblicazione non li scrive mai, né per cancellarli né portandoceli dal documento.
   async function publishPublicCard(id, card, opts = {}) {
     const key = String(id || '');
     if (!key) throw new Error('id mancante');
@@ -1921,15 +1998,6 @@
     }
     fields.publishedAt = toFsValue(new Date().toISOString());
     mask.push('publishedAt');
-    // Entrano nella maschera solo per il travaso dal documento alla scheda (carryUserFields),
-    // e lì il valore che arriva contiene già quello che c'era sulla scheda.
-    const userFields = (V && V.USER_FIELDS) ? V.USER_FIELDS : ['votes', 'reopenRequests'];
-    for (const f of userFields) {
-      const v = (card || {})[f];
-      if (!v || typeof v !== 'object') continue;
-      fields[f] = toFsValue(v);
-      mask.push(f);
-    }
     const qs = mask.map((m) => `updateMask.fieldPaths=${encodeURIComponent(m)}`).join('&');
     const url = `${FIRESTORE_BASE}/${VIEW_COLLECTION}/${encodeURIComponent(key)}?${qs}&key=${API_KEY}`;
     const headers = { 'Content-Type': 'application/json' };
@@ -1988,12 +2056,41 @@
     return statusPublicPrima === 'closed' && statusToPublic(statusDopo) === 'open';
   }
 
+  // Il tetto di `reviewComment` cifrato nelle regole (firestore.rules): sentinella in tests/unit/commentoRevisioneTetto.
+  const TETTO_COMMENTO_REVISIONE = 4000;
+  /** null se il commento entra; se no { caratteri, entrano }, contati come li vede chi scrive (#3093.1). PURA. */
+  function commentoRevisioneTroppoLungo(testo) {
+    const C = global.SN_FEEDBACK_CRYPTO;
+    // Senza il modulo che cifra la scrittura si ferma già in maybeEncrypt, col suo motivo.
+    if (!C || !C.byteChiariMassimi) return null;
+    const massimo = C.byteChiariMassimi(TETTO_COMMENTO_REVISIONE);
+    const lettere = Array.from(String(testo == null ? '' : testo));
+    let byte = 0;
+    let entrano = 0;
+    for (const ch of lettere) {
+      const cp = ch.codePointAt(0);
+      byte += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+      if (byte > massimo) return { caratteri: lettere.length, entrano };
+      entrano += 1;
+    }
+    return null;
+  }
+  function erroreCommentoLungo({ caratteri, entrano }) {
+    const n = (x) => x.toLocaleString('it-IT', { useGrouping: true });
+    const err = new Error(`Il testo è troppo lungo: ${n(caratteri)} caratteri, ne entrano ${n(entrano)}. Accorcialo e riprova.`);
+    err.tettoSuperato = true;
+    return err;
+  }
+
   // Aggiorna stato/note di un feedback esistente. status ∈ new|todo|done|verified|ignored.
   // opts.idToken (Firebase ID token) viene allegato come Bearer: serve perché le
   // Firestore rules verifichino che l'utente è un admin. Senza token la scrittura
   // riuscirà solo se le regole consentono l'accesso anonimo (sconsigliato).
   async function updateStatus(id, { status, notes, userNote, priority, priorityManual, reviewDecision, reviewComment, reviewedAt, starred, archiveOverride, localOnly, localApproval, localMerges, waitsFor }, opts = {}) {
     if (!id) throw new Error('id mancante');
+    // Prima di ogni cifratura e scrittura: oltre il tetto le regole rifiutano tutto il gesto, con un 403 senza causa.
+    const commentoLungo = reviewComment !== undefined ? commentoRevisioneTroppoLungo(reviewComment) : null;
+    if (commentoLungo) throw erroreCommentoLungo(commentoLungo);
     const idToken = opts.idToken;
     const fields = {};
     const mask = [];
@@ -2136,10 +2233,12 @@
   const VOTE_BROKEN = 'broken';
   const VOTE_VALUES = [VOTE_WORKS, VOTE_BROKEN];
 
-  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale.
+  // Credibilità di default 1: finché non c'è il substrato per-utente ogni voto pesa uguale. Il peso lo scrive chi
+  // vota: oltre il tetto delle regole (#1076) non conta, nemmeno nei voti scritti prima che il tetto ci fosse.
+  const CREDIBILITY_MAX = 1;
   function normalizeCredibility(v) {
     const c = Number(v);
-    return Number.isFinite(c) && c >= 0 ? c : 1;
+    return Number.isFinite(c) && c >= 0 ? Math.min(c, CREDIBILITY_MAX) : 1;
   }
 
   // Tiene solo le entry ben formate: i voti non validi si scartano.
@@ -2223,8 +2322,8 @@
     return true;
   }
 
-  // Si marca sul feedback ORIGINALE che l'uid ha chiesto la riapertura, come castVote.
-  // Un utente non può toccare `status` di un documento che non ha creato.
+  // Si marca sulla scheda che l'uid ha chiesto la riapertura. La scrive solo l'owner, col ramo admin delle regole:
+  // per tutti gli altri lo fa il server (callable `bachecaRiapri`, #1076).
   async function castReopenRequest(id, uid, opts = {}) {
     if (!id) throw new Error('id mancante');
     if (!uid) throw new Error('uid mancante');
@@ -2317,11 +2416,11 @@
     CAMPI_LISTA,
     CAMPI_DETTAGLIO,
     soloLista,
-    listHitCap,
     countLabel,
-    COUNT_CAP_HINT,
     COUNT_INCOMPLETE_HINT,
     updateStatus,
+    TETTO_COMMENTO_REVISIONE,
+    commentoRevisioneTroppoLungo,
     // Esportata perché owner-feedback.mjs la riusa per scrivere statusPublic.
     statusToPublic,
     // La riapertura svuota il registro delle parti (#938).
@@ -2333,6 +2432,7 @@
     tallyVotes,
     userVote,
     VOTE_VALUES,
+    CREDIBILITY_MAX,
     // Riapertura a pagamento (DC4).
     castReopenRequest,
     clearReopenRequest,

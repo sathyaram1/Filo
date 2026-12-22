@@ -1,0 +1,62 @@
+# Gli script PowerShell di Filo letti dal PowerShell di Windows, e il loro C# compilato, a ogni ramo che ne tocca uno
+# (#2567): nel contenitore delle routine PowerShell non c'è, e chi li scrive lo sa così prima di consegnare.
+# Nessun segreto e nessuna dipendenza: solo Node. Garanzie: tests/unit/scriptPowerShell.test.mjs.
+
+name: Verifica script PowerShell
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - '.github/workflows/verifica-powershell.yml'
+      - 'src/main/services/bluetoothNuovi.js'
+      - 'src/main/services/comandiSistema.js'
+      - 'src/main/services/iconeDesktop.js'
+      - 'src/main/services/statoSistema.js'
+      - 'src/main/services/uscitaAudio.js'
+      - 'src/main/services/wifiSistema.js'
+      - 'tests/helpers/powershell.mjs'
+      - 'tests/unit/scriptPowerShell.test.mjs'
+
+permissions:
+  contents: read
+
+# Il salvataggio automatico spinge a ogni modifica: conta solo l'ultima.
+concurrency:
+  group: verifica-powershell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifica:
+    # Le due PowerShell della prova della fusione: la 5.1 di Windows, quella che Filo lancia, e la 7 di Linux (sola sintassi).
+    strategy:
+      fail-fast: false
+      matrix:
+        sistema: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.sistema }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Gli script letti e compilati
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap tests/unit/scriptPowerShell.test.mjs 2>&1 | tee script-ps.log
+
+      # Dalla cloud il registro non si scarica, le annotazioni sì.
+      - name: Errori come annotazioni
+        if: failure()
+        run: |
+          node scripts/rossi-unit.mjs script-ps.log > rossi-ps.txt 2>/dev/null || true
+          [ -s rossi-ps.txt ] || tail -n 60 script-ps.log > rossi-ps.txt
+          node scripts/annotazioni-github.mjs rossi-ps.txt "Script PowerShell"

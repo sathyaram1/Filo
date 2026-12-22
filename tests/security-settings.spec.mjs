@@ -126,13 +126,13 @@ test('blacklist siti: una voce senza estensione avvisa e NON viene salvata (#225
   await expect(page.locator('#sec-siteblock-blacklist')).toBeEnabled();
 
   // Voce senza estensione + un URL intero da normalizzare, su righe separate.
-  await page.locator('#sec-siteblock-blacklist').fill('facebook\nhttps://www.facebook.com/feed');
+  await page.locator('#sec-siteblock-blacklist').fill('faceb\nhttps://www.facebook.com/feed');
   await page.locator('#sec-siteblock-blacklist').blur();
   await expect(page.locator('#savedHint')).toHaveClass(/sn-show/, { timeout: 4_000 });
 
-  // SUCCESSO = compare un avviso che nomina la riga scartata ("facebook").
+  // SUCCESSO = compare un avviso che nomina la riga scartata ("faceb").
   await expect(page.locator('#sec-siteblock-blacklist-error')).toBeVisible();
-  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/facebook/);
+  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/faceb/);
   await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/non sono domini validi/i);
 
   // Alla riapertura: in vigore c'è solo la voce valida, normalizzata a bare host (niente
@@ -142,8 +142,8 @@ test('blacklist siti: una voce senza estensione avvisa e NON viene salvata (#225
   const settings = (await page.evaluate(() => chrome.runtime.sendMessage({ type: 'get_settings' }))).settings;
   expect(settings.security.siteBlock.blacklist).toEqual(['facebook.com']);
   const lines = (await page.locator('#sec-siteblock-blacklist').inputValue()).split('\n').map((s) => s.trim()).filter(Boolean);
-  expect(lines).toEqual(['facebook', 'facebook.com']);
-  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/facebook/);
+  expect(lines).toEqual(['faceb', 'facebook.com']);
+  await expect(page.locator('#sec-siteblock-blacklist-error')).toContainText(/faceb/);
 
   // Tolta la riga, l'avviso sparisce e alla riapertura non torna.
   await page.locator('#sec-siteblock-blacklist').fill('facebook.com');

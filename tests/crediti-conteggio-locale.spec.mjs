@@ -1,6 +1,6 @@
 // #1353 — il conteggio locale (crediti di prova tenuti sul computer) non si spaccia per soldi dell'utente:
-// con la chiave propria la pagina Crediti e la chat dicono che le richieste le paga la chiave, e al riscatto chi
-// vedeva quel numero, con la chiave propria o con quella di fabbrica, legge che lascia il posto ai crediti d'ingresso.
+// con la chiave propria la chat dice che le richieste le paga la chiave, e il riscatto, con la chiave propria o con
+// quella di fabbrica, dice che Filo è pronto senza cifre.
 //
 // Server dei crediti, identità e OpenRouter sono un HTTP locale (come ripiego-crediti.spec): le variabili vanno
 // nell'ambiente prima che la fixture lanci Electron, e nel main `fetch` manda openrouter.ai qui.
@@ -10,7 +10,6 @@ import { test, expect } from './fixtures/electron.mjs';
 
 const OWN_KEY = 'sk-or-v1-own-key-1353';
 const FACTORY_KEY = 'sk-or-v1-fabbrica-1353';
-const FRASE = 'Prendono il posto dei crediti di prova che Filo teneva su questo computer.';
 
 let server;
 let base = '';
@@ -116,7 +115,7 @@ async function riscattaDallaPagina(page) {
   await expect(page.locator('#redeemMsg')).toContainText('riscattato', { timeout: 10_000 });
 }
 
-test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggio non sono soldi suoi; al riscatto la frase c\'è', async ({ app, openTab }) => {
+test('chiave propria: la chat dice che paga la chiave e che il conteggio non sono soldi suoi; al riscatto la frase c\'è', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   const home = await homeDiAvvio(app);
   await versoIlFinto(app);
@@ -129,16 +128,12 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
   }, OWN_KEY);
-  const locale = await app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
 
   const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-  const riga = page.locator('#refillHint');
-  await expect(riga).toBeVisible();
-  await expect(riga).toContainText('Le richieste le paga la tua chiave OpenRouter.');
-  await expect(riga).toContainText('crediti di prova che Filo tiene su questo computer, non soldi che spendi');
-  await expect(riga).toContainText('ogni giorno a mezzanotte');
-  await page.screenshot({ path: 'tests/.shots/1353-crediti-chiave-propria.png' });
+  // Il conteggio letto dalla strada della pagina e della chat: la prima lettura ci aggiunge il premio del giorno per le
+  // segnalazioni automatiche, che il magazzino letto direttamente non ha ancora (rosso a caso secondo chi legge prima).
+  const locale = await page.evaluate(async () => (await chrome.runtime.sendMessage({ type: 'get_credits' }))?.credits?.balance);
+  expect(typeof locale).toBe('number');
 
   // La chat: il prompt che arriva al modello col turno dice chi paga, e il conteggio non è il saldo.
   await home.bringToFront().catch(() => {});
@@ -152,53 +147,33 @@ test('chiave propria: Crediti e chat dicono che paga la chiave e che il conteggi
   expect(turno).toContain('Non sono soldi che l\'utente spende e non sono il suo saldo');
   expect(turno).not.toMatch(/Saldo: \d+ crediti \(si ricaricano/);
 
-  // Riscatto: la conferma dice dove va il conteggio che era a schermo, senza contarlo.
+  // Riscatto: la conferma dice che Filo è pronto, senza cifre (#3148).
   await page.bringToFront().catch(() => {});
   await riscattaDallaPagina(page);
-  await expect(page.locator('#redeemMsg')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
-  await expect(page.locator('#walletNote')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
-  await expect(page.locator('#balance')).toHaveText('5.000', { timeout: 15_000 });
-  await page.screenshot({ path: 'tests/.shots/1353-riscatto-chiave-propria.png' });
-});
-
-// La pagina si ridisegna a ogni chiamata pagata con la chiave: mentre rilegge, la riga resta quella della chiave propria.
-test('chiave propria: mentre la pagina Crediti rilegge lo stato, la riga sotto il conteggio non torna quella di serie', async ({ app, openTab }) => {
-  await app.evaluate(async (_, k) => { await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }); }, OWN_KEY);
-  const page = await openTab('filo://credits/credits.html');
-  await expect(page.locator('#refillHint')).toContainText('Le richieste le paga la tua chiave OpenRouter.', { timeout: 15_000 });
-  await page.evaluate(() => {
-    window.__righe = [];
-    const el = document.getElementById('refillHint');
-    new MutationObserver(() => window.__righe.push(el.hidden ? '(nascosta)' : el.textContent))
-      .observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
-  });
-  ritardoMs = 1_500;
-  await app.evaluate(() => globalThis.SN_BROADCAST_FILO({ type: globalThis.SN_MSG.MSG.CREDITS_CHANGED, ownKeyUsed: true }));
-  await page.waitForTimeout(2_500);
-  const righe = await page.evaluate(() => window.__righe);
-  expect(righe.length, 'la pagina si è ridisegnata').toBeGreaterThan(0);
-  for (const t of righe) expect(t).toContain('Le richieste le paga la tua chiave OpenRouter.');
+  await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
+  await expect(page.locator('#walletNote')).toHaveText('Invito riscattato: Filo è pronto.');
 });
 
 test.describe('chiave di fabbrica', () => {
   test.beforeAll(() => { process.env.FILO_DEFAULT_OPENROUTER_KEY = FACTORY_KEY; });
   test.afterAll(() => { delete process.env.FILO_DEFAULT_OPENROUTER_KEY; });
 
-  test('il conteggio resta il saldo di prova; il riscatto dalla pagina dice dove va', async ({ app, openTab }) => {
+  test('il riscatto dalla pagina dice che Filo è pronto', async ({ app, openTab }) => {
     await versoIlFinto(app);
     expect(await app.evaluate(() => globalThis.SN_WALLET_MAIN.keySource())).toBe('factory');
     const page = await openTab('filo://credits/credits.html');
-    await expect(page.locator('#hero')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('#refillHint')).toHaveText(/^Ricevi \+\d+ crediti ogni giorno a mezzanotte\.$/);
     await riscattaDallaPagina(page);
-    await expect(page.locator('#redeemMsg')).toHaveText(`Invito riscattato: hai 5.000 crediti d’ingresso. ${FRASE}`);
+    await expect(page.locator('#redeemMsg')).toHaveText('Invito riscattato: Filo è pronto.');
   });
 
-  test('l\'invito arrivato da un link: il benvenuto nella pagina Crediti dice dove va il conteggio', async ({ app, openTab }) => {
+  test('l\'invito arrivato da un link: il benvenuto nella pagina Crediti dice che Filo è pronto', async ({ app, openTab }) => {
     await versoIlFinto(app);
     const out = await app.evaluate(() => globalThis.SN_WALLET_MAIN.redeemFromInvite('ABCD-EFGH'));
     expect(out.ok, JSON.stringify(out)).toBe(true);
     const page = await openTab('filo://credits/credits.html');
-    await expect(page.locator('#walletNote')).toHaveText(`Sei entrato con un invito: hai 5.000 crediti. ${FRASE}`, { timeout: 15_000 });
+    // La frase d'ingresso la scrive il modulo (#1593.1): qui si controlla che arrivi intera, e senza cifre (#3148).
+    const attesa = await app.evaluate(() => globalThis.SN_WALLET.entryNoticeText());
+    expect(attesa).toBe('L’invito ha funzionato: Filo è pronto.');
+    await expect(page.locator('#walletNote')).toHaveText(attesa, { timeout: 15_000 });
   });
 });

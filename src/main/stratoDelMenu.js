@@ -1,18 +1,16 @@
 // Lo strato del menu del tasto destro (#1053): una vista trasparente per finestra, posata sopra la scheda attiva, dove
-// il menu si disegna fuori dal documento del sito (#1054). Nasce una volta e resta pronta e nascosta; spenta di serie.
-// Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
+// il menu si disegna fuori dal documento del sito (#1054). Nasce una volta e resta pronta e nascosta; è l'unico posto
+// dove il menu si disegna (#1056). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
 const { collegaScorciatoie } = require('./shortcuts');
-
-// Il passo 4 di #1053 lo accende per tutti; fino ad allora solo le prove (FILO_STRATO_MENU=1).
-const ACCESO_DI_SERIE = false;
-function acceso() {
-  return ACCESO_DI_SERIE || process.env.FILO_STRATO_MENU === '1';
-}
+const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://menu/';
+// I tasti del menu aperto, col nome che vuole sendInputEvent.
+const TASTI_DEL_MENU = new Map([['ArrowUp', 'Up'], ['ArrowDown', 'Down'], ['ArrowLeft', 'Left'], ['ArrowRight', 'Right'],
+  ['Enter', 'Enter'], ['Home', 'Home'], ['End', 'End'], ['Tab', 'Tab']]);
 
 // Il content script descrive il menu dopo il `context-menu` (aspetta la cronologia e la navigazione, o rigioca il clic
 // in un riquadro appena montato): oltre questo tempo dal tasto destro un menu non si apre più.
@@ -25,8 +23,12 @@ const GESTO_MS = 5000;
 const MENU_MAX_BYTE = 8 * 1024 * 1024;
 const AGGIORNA_MAX_BYTE = 4 * 1024 * 1024;
 const ID_MAX = 80;
+// Una parola spiegata è qualche parola: il tetto ferma solo un messaggio che non viene da lì.
+const TERMINE_MAX = 2000;
 // Quanto un menu aspetta lo strato che finisce di caricare, appena aperta la finestra.
 const PRONTA_MS = 5000;
+// Lo strato disegna in qualche decina di ms (misure nel pattern): senza `strato:disegnato` entro questo tetto è guasto.
+const DISEGNO_MS = 3000;
 
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
 
@@ -42,26 +44,46 @@ function idValido(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= ID_MAX;
 }
 
+// Solo i campi chiesti, tutti numeri finiti: quello che la pagina scrive in più non arriva allo strato.
+function numeri(o, campi) {
+  if (!o || typeof o !== 'object') return null;
+  const out = {};
+  for (const k of campi) {
+    const v = Number(o[k]);
+    if (!Number.isFinite(v)) return null;
+    out[k] = v;
+  }
+  return out;
+}
+
 function interi(a) {
   return Array.isArray(a) && a.length <= 64 && a.every((i) => Number.isInteger(i) && i >= 0) ? a : null;
 }
 
-// Le richieste dello strato per la cronologia e gli appunti passano dalle stesse porte di Filo, come una sua pagina.
-async function comeFilo(win, wc, richiesta, scheda = null) {
+// Le richieste dello strato per la cronologia passano dalle stesse porte di Filo, come una sua pagina.
+async function comeFilo(win, wc, richiesta) {
   const { handleMessage } = require('./services/handlers');
-  const info = {
-    tab: scheda, url: scheda ? scheda.url : INDIRIZZO, isShell: false, win,
-    isIncognito: !!(win && win._filoIncognito), wc: scheda ? scheda.wc : wc, frame: null,
-  };
+  const info = { tab: null, url: INDIRIZZO, isShell: false, win, isIncognito: !!(win && win._filoIncognito), wc, frame: null };
   const run = () => require('./services/registroCambi').con({ via: 'interfaccia', dove: 'menu' }, () => handleMessage(richiesta, info));
   try {
     return info.isIncognito ? await require('./shim/storage').runIncognito(run) : await run();
   } catch (_) { return null; }
 }
 
+// Un clic fuori dal menu che apre lì il menu nuovo: il tasto destro ovunque; sul Mac anche Ctrl+clic (#1054.3), che
+// Chromium consegna come clic sinistro con Ctrl. Cmd+clic resta un clic, e altrove Ctrl+clic non è un tasto destro.
+function riapreIlMenu(clic, piattaforma = process.platform) {
+  if (!clic) return false;
+  if (clic.button === 2) return true;
+  if (piattaforma === 'darwin') return clic.button === 0 && clic.ctrl === true && clic.meta !== true;
+  return false;
+}
+
 function stessaArea(a, b) {
   return !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
+
+const conPannelli = (a) => !!(a && Array.isArray(a.pannelli) && a.pannelli.length);
 
 // Il punto arriva dal `context-menu` della scheda: px della vista (DIP), già fuori da zoom e riquadri. Mai dalla
 // posizione del cursore sullo schermo, che su Wayland non si sa.
@@ -75,18 +97,36 @@ function puntoNellArea(punto, area) {
   };
 }
 
+// Il punto del menu di una pagina di Filo, nei px della scheda: solo dal documento principale di una scheda filo://,
+// mai da un sito o da un suo riquadro. Lo zoom lo dice la scheda, non la pagina.
+function puntoDiUnaPaginaDiFilo(wc, frame, origine) {
+  try {
+    const principale = wc.mainFrame;
+    if (!frame || !principale || frame.frameTreeNodeId !== principale.frameTreeNodeId) return null;
+    const url = String(frame.url || '');
+    if (!url.startsWith('filo://') || url.startsWith(INDIRIZZO)) return null;
+    const x = Number(origine && origine.x);
+    const y = Number(origine && origine.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+    const zoom = Number(wc.getZoomFactor()) || 1;
+    return { x: x * zoom, y: y * zoom };
+  } catch (_) { return null; }
+}
+
 class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
-  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null } = {}) {
+  // zoneCambiate(): i pannelli del menu aperto si sono mossi, aperti o chiusi (la pila degli avvisi li legge con zone()).
+  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {} } = {}) {
     this.win = win;
     this.schedaAttiva = schedaAttiva;
     this.area = area;
     this.scheda = scheda;
     this.barra = barra;
+    this.zoneCambiate = zoneCambiate;
     this.vista = null;
     this.pronta = false;
-    this.aperto = null; // { wc, punto, area, seq }
+    this.aperto = null; // { wc, punto, area, seq, pannelli }
     this.seq = 0;
     this.seguite = new WeakSet();
     this.clic = null; // l'ultimo tasto destro: { wc, punto, nodo, alle }
@@ -94,7 +134,7 @@ class StratoDelMenu {
     this.menu = null; // il menu disegnato: { id, wc, frame, nodo, cronologia, pronto, coda }
     this.gestoAlle = 0;
     this.clicAlle = 0;
-    if (!acceso() || !win || typeof win.once !== 'function') return;
+    if (!win || typeof win.once !== 'function') return;
     win.once('closed', () => this._butta());
     // Lo schermo intero cambia tutto quello che c'è sotto, anche quando lo chiede il sistema.
     win.on('enter-full-screen', () => this.nascondi());
@@ -103,7 +143,7 @@ class StratoDelMenu {
     win.on('blur', () => this.nascondi());
     const shell = win.webContents;
     if (shell && typeof shell.on === 'function') {
-      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown') this.nascondi(); });
+      shell.on('input-event', (_e, input) => { if (input && input.type === 'mouseDown' && (this.menu || this.aperto)) this.nascondi({ gesto: Date.now() }); });
       shell.on('before-input-event', (e, input) => { if (this.tasto(input)) e.preventDefault(); });
     }
     // Dopo la shell: all'avvio non le contende il caricamento.
@@ -111,12 +151,32 @@ class StratoDelMenu {
     else setImmediate(() => this._vista());
   }
 
-  get acceso() { return acceso(); }
+  // La risposta ad APRI per il content script: mostrato solo quando lo strato dice di aver disegnato quel menu.
+  _rispondi(r, esito) {
+    const fn = r && r.rispondi;
+    if (typeof fn !== 'function') return;
+    r.rispondi = null;
+    fn(esito);
+  }
+
+  // Lo strato non mostra quel menu: chi aspetta ha il no, e senza risposta in sospeso il content script lo sa chiuso.
+  _rifiuta(r) {
+    if (r && typeof r.rispondi === 'function') this._rispondi(r, { ok: false });
+    else this._alContent(r, { type: msg().STRATO_MENU_CHIUSO, id: r && r.id });
+  }
+
+  disegnato(dati) {
+    const m = this.menu;
+    if (!m || !m.pronto || !this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
+    // Dal tasto destro al menu disegnato (#3181): una volta per menu.
+    if (m.rispondi) TempiRisposta.misura('strato', 'menu', 'apri', m.dalClic, { incognito: !!(this.win && this.win._filoIncognito) });
+    this._rispondi(m, { ok: true, mostrato: true });
+  }
 
   // Il `context-menu` della scheda: il punto e il riquadro del tasto destro. Il menu si apre quando arriva la sua
   // descrizione dal content script di quel riquadro.
   segnaClic(wc, params) {
-    if (!acceso() || !wc || !params) return;
+    if (!wc || !params) return;
     this.clic = { wc, punto: { x: params.x, y: params.y }, nodo: nodoDi(params.frame), alle: Date.now() };
     const a = this.inArrivo;
     if (a && a.wc === wc && a.nodo === this.clic.nodo && Date.now() - a.alle < PRIMA_DEL_CLIC_MS) {
@@ -130,22 +190,38 @@ class StratoDelMenu {
     const wc = sender && sender.wc;
     const frame = sender && sender.frame;
     const nodo = nodoDi(frame);
-    if (!acceso() || !wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
+    if (!wc || nodo == null || !d || !idValido(d.id)) return { ok: false };
     const menu = d.menu;
     if (!menu || !Array.isArray(menu.items) || pesa(menu) > MENU_MAX_BYTE) return { ok: false, error: 'menu' };
-    const richiesta = { wc, frame, nodo, id: d.id, menu: { items: menu.items, keepOnScroll: !!menu.keepOnScroll }, coda: [], alle: Date.now() };
+    const voci = { items: menu.items, keepOnScroll: !!menu.keepOnScroll, tastiera: menu.tastiera === true };
+    const origine = numeri(menu.origine, ['x', 'y', 'zoom']);
+    const selezione = numeri(menu.selezione, ['x', 'y', 'w', 'h', 'riga']);
+    if (origine) voci.origine = origine;
+    if (origine && selezione) voci.selezione = selezione;
+    const richiesta = { wc, frame, nodo, id: d.id, menu: voci, coda: [], alle: Date.now(), rispondi: null };
+    const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
+    // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
+    // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
+    const diFilo = puntoDiUnaPaginaDiFilo(wc, frame, menu.origine);
+    if (diFilo) {
+      if (this.inArrivo) { this._rispondi(this.inArrivo, { ok: false }); this.inArrivo = null; }
+      this.clic = { wc, punto: diFilo, nodo, alle: Date.now() };
+      this._apri(richiesta);
+      return esito;
+    }
     const c = this.clic;
     if (c && c.wc === wc && c.nodo === nodo && Date.now() - c.alle < DOPO_IL_CLIC_MS) {
       this._apri(richiesta);
-      return { ok: true };
+      return esito;
     }
+    if (this.inArrivo) this._rispondi(this.inArrivo, { ok: false });
     this.inArrivo = richiesta;
     setTimeout(() => {
       if (this.inArrivo !== richiesta) return;
       this.inArrivo = null;
-      this._alContent(richiesta, { type: msg().STRATO_MENU_CHIUSO, id: richiesta.id });
+      this._rifiuta(richiesta);
     }, PRIMA_DEL_CLIC_MS).unref?.();
-    return { ok: true, attesa: true };
+    return esito;
   }
 
   // Le voci che cambiano a menu aperto: solo per il menu che quel riquadro ha aperto.
@@ -171,37 +247,67 @@ class StratoDelMenu {
   }
 
   chiudiDa(sender, d) {
-    if (this.inArrivo && d && this.inArrivo.id === d.id && this.inArrivo.wc === (sender && sender.wc)) this.inArrivo = null;
+    if (this.inArrivo && d && this.inArrivo.id === d.id && this.inArrivo.wc === (sender && sender.wc)) {
+      this._rispondi(this.inArrivo, { ok: false });
+      this.inArrivo = null;
+    }
     const m = this.menu;
     if (!m || !d || m.id !== d.id || m.wc !== (sender && sender.wc) || m.nodo !== nodoDi(sender && sender.frame)) return { ok: false };
-    this.nascondi();
+    // La pagina chiude il suo menu per un gesto che ha visto lei (Esc, un clic sulla pagina): l'attesa parte da qui.
+    this.nascondi({ gesto: Date.now() });
     return { ok: true };
   }
 
   async _apri(r) {
     const c = this.clic;
-    if (!c || c.wc !== r.wc) { this._alContent(r, { type: msg().STRATO_MENU_CHIUSO, id: r.id }); return; }
+    if (!c || c.wc !== r.wc) { this._rifiuta(r); return; }
     this.clic = null;
     if (this.menu) this.nascondi();
-    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda };
+    const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi, dalClic: c.alle };
     this.menu = m;
-    const conIncolla = r.menu.items.some((it) => it && it.$incolla === true);
+    // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
+    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
+    const conIncolla = incollaIn(r.menu.items)
+      || r.menu.items.some((it) => it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items)));
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
-    const [impostazioni, cronologia] = await Promise.all([
+    const [impostazioni, cronologia, pronta] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
       conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY }) : null,
       this._pronta(),
     ]);
-    if (this.menu !== m) return;
+    if (this.menu !== m) { this._rispondi(m, { ok: false, chiuso: true }); return; }
+    if (!pronta) { this._guasto(m, `non ha finito di caricare entro ${PRONTA_MS} ms`); return; }
     m.cronologia = cronologia && cronologia.ok && Array.isArray(cronologia.items) ? cronologia.items : [];
     const tema = { tema: (impostazioni && impostazioni.theme) || 'system', tokens: (impostazioni && impostazioni.themeTokens) || {} };
-    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema })) {
+    const C = globalThis.SN_CONST;
+    const righeSelezione = C && C.righeSelezione ? C.righeSelezione(impostazioni && impostazioni.menuNelloStrato && impostazioni.menuNelloStrato.righeSelezione) : 0;
+    if (!this.mostra(r.wc, c.punto, { menu: { id: m.id, ...r.menu }, cronologia: conIncolla ? m.cronologia : null, ...tema, righeSelezione })) {
       this.menu = null;
-      this._alContent(m, { type: msg().STRATO_MENU_CHIUSO, id: m.id });
+      this._rifiuta(m);
       return;
     }
     m.pronto = true;
+    setTimeout(() => {
+      if (this.menu === m && typeof m.rispondi === 'function') this._guasto(m, `non ha disegnato il menu entro ${DISEGNO_MS} ms`);
+    }, DISEGNO_MS).unref?.();
+    // Aperto da tastiera: lo strato prende la tastiera, e alla chiusura la ridà alla scheda col fuoco dov'era (#1295).
+    if (r.menu.tastiera && this.win && this.win.isFocused()) { try { this.vista.webContents.focus(); } catch (_) {} }
     for (const dati of m.coda.splice(0)) this._alloStrato('strato:aggiorna', dati);
+  }
+
+  // Lo strato che non risponde non lascia il tasto destro muto per sempre: il menu nella pagina non c'è più (#1056), quindi
+  // la vista si butta e rinasce, l'errore va nel registro del main e l'utente sa che può riprovare.
+  _guasto(m, motivo) {
+    console.error(`[Filo] strato del menu: ${motivo}; lo ricreo`);
+    this._rispondi(m, { ok: false });
+    if (this.menu === m) this.nascondi();
+    this._butta();
+    if (this.win && !this.win.isDestroyed()) {
+      setImmediate(() => this._vista());
+      let testo = '';
+      try { testo = globalThis.SN_I18N.t('menu_strato_guasto'); } catch (_) { testo = ''; }
+      try { require('./services/avvisoFinestra').allaCornice(this.win.webContents, { text: testo || 'menu_strato_guasto', opts: { durationSec: 8, key: 'strato-menu-guasto' } }); } catch (_) {}
+    }
   }
 
   _pronta(entroMs = PRONTA_MS) {
@@ -249,16 +355,20 @@ class StratoDelMenu {
     }
     // La rotella fuori da un menu che resta aperto scorre la pagina sotto, come se lo strato non ci fosse.
     if (canale === 'strato:rotella') {
-      const q = puntoNellArea({ x: d.x, y: d.y }, a.area);
-      const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
-      if (!q || m.wc.isDestroyed()) return;
-      try { m.wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
+      this._rigiocaRotella(m.wc, a.area, d);
       return;
     }
     if (canale === 'strato:esegui') {
       // Una voce che apre una pagina di Filo la apre col clic dell'utente (handlers/origine.js, filoNegatoAllaPagina).
       if (unClic) require('./services/permessiPagine').gestoSulloStrato(m.wc);
       if (d.inline != null) {
+        // «Spiegami di più» su una parola della spiegazione (#2388): arriva il termine, la voce la fa il content script.
+        if (typeof d.piu === 'string') {
+          const piu = d.piu.trim();
+          if (!unClic || !Number.isInteger(d.inline) || !piu || piu.length > TERMINE_MAX) return;
+          this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, piu });
+          return;
+        }
         const cammino = interi(d.cammino);
         if (!unClic || !Number.isInteger(d.inline) || !cammino) return;
         this._alContent(m, { type: M.STRATO_MENU_ESEGUI, id: m.id, inline: d.inline, cammino, sfondo: d.sfondo === true });
@@ -272,25 +382,31 @@ class StratoDelMenu {
       // Alla pagina non si regala il gesto (patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md): la voce
       // parte col fuoco rimesso alla scheda.
       if (!unClic) return;
-      this.nascondi({ dopo: () => this._alContent(m, esegui) });
+      this.nascondi({ dopo: () => this._alContent(m, esegui), gesto: this.clicAlle });
       return;
     }
     if (!unClic) return;
     if (canale === 'strato:incolla') {
-      const s = this.scheda(m.wc);
-      const letti = s ? await comeFilo(this.win, null, { type: M.APPUNTI_DI_FILO }, { id: s.id, url: s.url, wc: m.wc }) : null;
+      let letti = null;
+      try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
       if (this.menu !== m) return;
-      const incolla = letti && letti.ok
-        ? { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String(letti.testo || ''), immagine: String(letti.immagine || '') }
-        : { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', immagine: '' };
-      this.nascondi({ dopo: () => this._alContent(m, incolla) });
+      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String((letti && letti.testo) || ''), immagine: String((letti && letti.immagine) || '') };
+      this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
+      return;
+    }
+    const vista = this.vista && this.vista.webContents;
+    // «Copia la spiegazione» (#2388): come il Copia del menu, negli appunti e nella cronologia, poi il menu si chiude.
+    if (canale === 'strato:copia') {
+      const testo = typeof d.testo === 'string' ? d.testo : '';
+      if (!testo.trim() || pesa(testo) > AGGIORNA_MAX_BYTE) return;
+      await comeFilo(this.win, vista, { type: M.COPY_TEXT_TO_CLIPBOARD, text: testo });
+      if (this.menu === m) this.nascondi({ gesto: this.clicAlle });
       return;
     }
     const voce = this._voce(m, d.chiave);
-    const vista = this.vista && this.vista.webContents;
     if (canale === 'strato:scegli' && voce) {
       await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
-      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }) });
+      if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
       return;
     }
     if (canale === 'strato:togli' && voce) {
@@ -303,6 +419,24 @@ class StratoDelMenu {
       m.cronologia = [];
       await comeFilo(this.win, vista, { type: M.CLEAR_CLIPBOARD_HISTORY });
     }
+  }
+
+  // Un gesto fuori dal menu lo chiude. Il giro di rotella passa anche alla pagina, prima di chiudere, così non se ne
+  // perde uno (#1054.2); un tasto destro altrove apre lì il menu nuovo, rigiocato sulla scheda come nella pagina.
+  _fuori(dati) {
+    if (!this.aperto || !dati || Number(dati.seq) !== this.aperto.seq) return;
+    const { wc: sotto, area } = this.aperto;
+    if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
+    this.nascondi({ gesto: this.clicAlle || Date.now() });
+    if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
+  }
+
+  // Lo stesso giro di rotella, alla scheda: per il menu che resta aperto e per quello che si chiude (#1054.2).
+  _rigiocaRotella(wc, area, d) {
+    const q = d ? puntoNellArea({ x: d.x, y: d.y }, area) : null;
+    const delta = (v) => (Number.isFinite(Number(v)) ? Math.max(-10000, Math.min(10000, Number(v))) : 0);
+    if (!q || !wc || wc.isDestroyed()) return;
+    try { wc.sendInputEvent({ type: 'mouseWheel', x: q.x, y: q.y, deltaX: -delta(d.dx), deltaY: -delta(d.dy), canScroll: true }); } catch (_) {}
   }
 
   _rigiocaDestro(wc, p) {
@@ -336,7 +470,7 @@ class StratoDelMenu {
   }
 
   mostra(wc, punto, dati = {}) {
-    if (!acceso() || !wc || wc.isDestroyed() || !this.win || this.win.isDestroyed()) return false;
+    if (!wc || wc.isDestroyed() || !this.win || this.win.isDestroyed()) return false;
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
     const area = davanti === wc ? this._area() : null;
@@ -345,24 +479,42 @@ class StratoDelMenu {
     const vista = this._vista();
     if (!vista || !this.pronta) return false;
     this._segui(wc);
-    this.aperto = { wc, punto: p, area, seq: ++this.seq };
+    const aveva = conPannelli(this.aperto);
+    this.aperto = { wc, punto: p, area, seq: ++this.seq, pannelli: [] };
+    if (aveva) this._avvisaZone();
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
+    // Lo strato copre la scheda: per lei il puntatore è uscito, o terrebbe il passaggio sul pezzo cliccato (il fumetto
+    // col suo title tolto, l'hover) finché lo strato resta aperto (#1055.1).
+    try { wc.sendInputEvent({ type: 'mouseLeave', x: p.x, y: p.y }); } catch (_) {}
     try { vista.webContents.send('strato:mostra', { ...dati, seq: this.aperto.seq, x: p.x, y: p.y, w: area.width, h: area.height }); } catch (_) {}
     return true;
   }
 
   // `dopo`: l'azione scelta, consegnata quando la tastiera è già tornata alla scheda e prima che il menu si dica chiuso.
-  nascondi({ dopo = null } = {}) {
+  // `gesto`: quando l'utente ha chiesto la chiusura (Esc, un clic fuori o su una voce); senza, la chiusura non l'ha
+  // chiesta lui (fuoco perso, schermo intero, un'altra scheda) e non è un'attesa da misurare (#3181).
+  // Decide solo dove va Esc: con una spiegazione aperta allo strato, che chiude lei (e, se non c'è più, il menu).
+  _spiegazione(dati) {
+    this.spiegazioneAperta = !!(dati && dati.aperta === true && this.aperto && Number(dati.seq) === this.aperto.seq);
+  }
+
+  nascondi({ dopo = null, gesto = 0 } = {}) {
     const m = this.menu;
     this.menu = null;
+    this.spiegazioneAperta = false;
+    this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
+      const sotto = this.aperto.wc;
+      const aveva = conPannelli(this.aperto);
       this.aperto = null;
+      if (aveva) this._avvisaZone();
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
         const aveva = this._haTastiera();
         vista.setVisible(false);
+        if (gesto) TempiRisposta.misura('strato', 'menu', 'chiudi', gesto, { incognito: !!(this.win && this.win._filoIncognito), sotto });
         vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
         try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
@@ -375,9 +527,14 @@ class StratoDelMenu {
   // Un'altra scheda davanti, o nessuna, chiude. La stessa con l'area cambiata no: chi accorcia la finestra non annulla il
   // menu (#500), lo strato prende la nuova area e il menu rientra da sé.
   posa() {
-    if (!this.aperto) return;
     let davanti = null;
     try { davanti = this.schedaAttiva(); } catch (_) { davanti = null; }
+    // Un menu ancora in arrivo (lo strato che carica) su una scheda che non è più davanti: chiuso dall'utente prima di
+    // comparire (#1055.1).
+    if (!this.aperto) {
+      if (this.menu && !this.menu.pronto && davanti !== this.menu.wc) this.nascondi();
+      return;
+    }
     const area = this._area();
     if (davanti !== this.aperto.wc || !area) { this.nascondi(); return; }
     if (!stessaArea(area, this.aperto.area)) {
@@ -385,6 +542,7 @@ class StratoDelMenu {
       this.aperto.punto = puntoNellArea(this.aperto.punto, area);
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) vista.setBounds(area);
+      if (conPannelli(this.aperto)) this._avvisaZone();
     }
     this.inCima();
   }
@@ -408,18 +566,70 @@ class StratoDelMenu {
     if (sopra && suaPrima >= 0) cv.addChildView(sopra);
   }
 
-  // Esc chiude lo strato prima di ogni altro uso del tasto (schermo intero compreso), da qualunque vista arrivi.
+  // Esc chiude lo strato prima di ogni altro uso del tasto (schermo intero compreso), da qualunque vista arrivi. A menu
+  // aperto le frecce, Invio e il tasto singolo di un'icona sono del menu (#2555), come in un menu del sistema: lo strato
+  // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
-    if (input.key !== 'Escape' && input.code !== 'Escape') return false;
-    this.nascondi();
+    if (input.key === 'Escape' || input.code === 'Escape') {
+      // L'Esc passato qui sotto torna dallo strato stesso: lì lo decide lui.
+      if (this.escAlloStrato && Date.now() - this.escAlloStrato < 1000) { this.escAlloStrato = 0; return false; }
+      if (this.spiegazioneAperta && this.vista && !this.vista.webContents.isDestroyed()) {
+        this.spiegazioneAperta = false;
+        this.escAlloStrato = Date.now();
+        try {
+          const wc = this.vista.webContents;
+          wc.focus();
+          wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
+          wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
+          return true;
+        } catch (_) { /* lo strato non risponde: Esc chiude il menu, come sempre */ }
+      }
+      this.nascondi({ gesto: Date.now() });
+      return true;
+    }
+    if (input.control || input.meta || input.alt) return false;
+    const k = String(input.key || '');
+    if (!TASTI_DEL_MENU.has(k) && !/^[a-z0-9]$/i.test(k)) return false;
+    if (!this.vista || this.vista.webContents.isDestroyed() || this._haTastiera()) return false;
+    try {
+      const wc = this.vista.webContents;
+      const keyCode = TASTI_DEL_MENU.get(k) || k;
+      const modifiers = input.shift ? ['shift'] : [];
+      wc.focus();
+      wc.sendInputEvent({ type: 'keyDown', keyCode, modifiers });
+      wc.sendInputEvent({ type: 'keyUp', keyCode, modifiers });
+    } catch (_) { return false; }
     return true;
+  }
+
+  // I pannelli del menu aperto in px della finestra: la pila degli avvisi sta sotto lo strato e lì si nasconde, coi tempi
+  // fermi, come sotto il menu nella pagina (#1288, #1719). Le forme le controlla chi le usa.
+  zone() {
+    const a = this.aperto;
+    if (!conPannelli(a) || !a.area) return [];
+    let z = 1;
+    try { z = this.vista.webContents.getZoomFactor() || 1; } catch (_) { z = 1; }
+    return a.pannelli.map((q) => ({ x: a.area.x + q.x * z, y: a.area.y + q.y * z, w: q.w * z, h: q.h * z }));
+  }
+
+  _pannelli(dati) {
+    const a = this.aperto;
+    if (!a || !dati || Number(dati.seq) !== a.seq) return;
+    const n = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : NaN);
+    a.pannelli = (Array.isArray(dati.zone) ? dati.zone : []).slice(0, 32)
+      .map((q) => ({ x: n(q && q.x), y: n(q && q.y), w: n(q && q.w), h: n(q && q.h) }))
+      .filter((q) => [q.x, q.y, q.w, q.h].every(Number.isFinite) && q.w > 0 && q.h > 0);
+    this._avvisaZone();
+  }
+
+  _avvisaZone() {
+    try { this.zoneCambiate(); } catch (_) {}
   }
 
   stato() {
     const a = this.aperto;
     return {
-      acceso: acceso(),
       pronta: this.pronta,
       aperto: !!a,
       punto: a ? { ...a.punto } : null,
@@ -458,7 +668,7 @@ class StratoDelMenu {
 
   _vista() {
     if (this.vista && !this.vista.webContents.isDestroyed()) return this.vista;
-    if (!acceso() || !this.win || this.win.isDestroyed()) return null;
+    if (!this.win || this.win.isDestroyed()) return null;
     const { WebContentsView } = require('electron');
     const vista = new WebContentsView({
       webPreferences: {
@@ -488,14 +698,10 @@ class StratoDelMenu {
     });
     wc.on('ipc-message', (_e, canale, dati) => {
       // Un clic fuori dal menu chiude e basta: lo strato copre la scheda, e alla pagina sotto non arriva.
-      if (canale === 'strato:fuori') {
-        if (!this.aperto || Number(dati && dati.seq) !== this.aperto.seq) return;
-        const sotto = this.aperto.wc;
-        this.nascondi();
-        // Un tasto destro altrove apre lì il menu nuovo, come nella pagina: lo strato lo rigioca sulla scheda.
-        if (dati.destro && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.destro);
-        return;
-      }
+      if (canale === 'strato:disegnato') { this.disegnato(dati); return; }
+      if (canale === 'strato:fuori') { this._fuori(dati); return; }
+      if (canale === 'strato:spiegazione') { this._spiegazione(dati); return; }
+      if (canale === 'strato:zone') { this._pannelli(dati); return; }
       // Le ricerche nel menu e nella cronologia degli appunti, per i contatori (#1461): solo numeri ed esiti, per la
       // finestra di questo strato. Lo strato nomina solo questi due pannelli.
       if (canale === 'strato:conta') {
@@ -515,7 +721,7 @@ class StratoDelMenu {
         } catch (_) {}
         return;
       }
-      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
+      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
     wc.once('did-finish-load', () => {
@@ -523,7 +729,13 @@ class StratoDelMenu {
       try { wc.setZoomFactor(1); } catch (_) {}
       this.pronta = true;
     });
-    wc.on('render-process-gone', () => { this.aperto = null; this._butta(); setImmediate(() => this._vista()); });
+    wc.on('render-process-gone', () => {
+      const aveva = conPannelli(this.aperto);
+      this.aperto = null;
+      if (aveva) this._avvisaZone();
+      this._butta();
+      setImmediate(() => this._vista());
+    });
     // Carica FUORI dalla finestra (ci entra alla prima apertura): dentro si prenderebbe la tastiera di chi scrive.
     wc.loadURL(INDIRIZZO);
     return vista;
@@ -540,4 +752,4 @@ class StratoDelMenu {
   }
 }
 
-module.exports = { StratoDelMenu, acceso, puntoNellArea, ACCESO_DI_SERIE, INDIRIZZO };
+module.exports = { StratoDelMenu, puntoNellArea, riapreIlMenu, INDIRIZZO, DISEGNO_MS };

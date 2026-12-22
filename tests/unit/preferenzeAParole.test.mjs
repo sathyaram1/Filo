@@ -29,7 +29,9 @@ const ELENCO = `${globalThis.SN_ACTION_TOOLS.TOOLS.IMPOSTA_PREFERENZA.descriptio
 const dichiarata = (chiave) => new RegExp(`(^|[^a-z0-9_])${chiave}([^a-z0-9_]|$)`).test(ELENCO);
 
 test('ogni preferenza modificabile a parole è nell\'elenco che riceve il modello', () => {
-  const mancanti = PREF_SETTERS.map((s) => s.keys[0]).filter((k) => !dichiarata(k));
+  // Una voce nascosta (non può ancora funzionare) manca apposta: la prova sta in altreAppOfferta.test.mjs.
+  const mancanti = PREF_SETTERS.filter((s) => !(typeof s.nascosta === 'function' && s.nascosta()))
+    .map((s) => s.keys[0]).filter((k) => !dichiarata(k));
   assert.deepEqual(mancanti, [], `chiavi assenti dall'elenco di IMPOSTA_PREFERENZA: ${mancanti.join(', ')}`);
 });
 

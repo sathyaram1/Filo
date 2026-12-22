@@ -23,7 +23,7 @@ function configureFromSettings(settings) {
 }
 
 // I siti di YouTube stanno in un elenco solo, quello del blocco delle pubblicità (#1974): services/regoleYouTube.js.
-const { hostDi, hostYouTube, hostYouTubeInScheda } = require('./regoleYouTube');
+const { hostDi, hostYouTube, hostYouTubeInScheda, IN_PUBBLICITA } = require('./regoleYouTube');
 
 /** I siti a cui Filo dà il clic vero sul «Salta». PURA. */
 function hostConClicVero(url) {
@@ -76,6 +76,11 @@ function modoClicVero(sender) {
 
 function mittenteConClicVero(sender) {
   return modoClicVero(sender) !== null;
+}
+
+/** Come il frame riconosce il lettore in pubblicità, da mandare avanti veloce; vuoto fuori da YouTube (#2537). */
+function pubblicitaVeloce(sender) {
+  return sender && sender.tab && hostIncorporato(urlDelFrame(sender)) ? IN_PUBBLICITA : '';
 }
 
 function numero(v) { return typeof v === 'number' && Number.isFinite(v); }
@@ -156,7 +161,8 @@ function clicVero(wc, msg, { win, view, ora = Date.now() } = {}) {
   const p = b && puntoNellaVista(msg, zoom, b.width, b.height);
   if (!p) return { ok: false, code: 'punto' };
   ultimoClic.set(wc, ora);
-  Permessi.clicDiFilo(wc);
+  // La vista riferisce il punto ingrandito, la pagina il suo.
+  Permessi.clicDiFilo(wc, [p, { x: Number(msg.x), y: Number(msg.y) }]);
   try {
     wc.sendInputEvent({ type: 'mouseMove', x: p.x, y: p.y });
     wc.sendInputEvent({ type: 'mouseDown', x: p.x, y: p.y, button: 'left', clickCount: 1 });
@@ -202,7 +208,6 @@ async function clicNelRiquadro(wc, msg, { win, view, ora = Date.now(), tetto = T
     return { ok: false, code: 'punto' };
   }
   ultimoClic.set(wc, ora);
-  Permessi.clicDiFilo(wc);
   const dbg = wc.debugger;
   let mio = false;
   const sessioni = [];
@@ -230,6 +235,12 @@ async function clicNelRiquadro(wc, msg, { win, view, ora = Date.now(), tetto = T
       // Lo spostamento la pagina lo legge al fotogramma dopo, che una scheda nascosta non disegna: la sua risposta non
       // arriverebbe mai. Non lo si aspetta; la pressione, che parte subito, se lo porta dietro nell'ordine giusto.
       cmd('Input.dispatchMouseEvent', { ...base, type: 'mouseMoved', button: 'none' }, sid).catch(() => {});
+      // Il riquadro riferisce il punto nel suo spazio; la pagina, se il clic passa da lei, quello della radice.
+      let zoom = 1;
+      try { zoom = wc.getZoomFactor() || 1; } catch (_) { zoom = 1; }
+      const punti = [{ x: msg.x, y: msg.y }];
+      if (msg.radice) punti.push(msg.radice, { x: msg.radice.x * zoom, y: msg.radice.y * zoom });
+      Permessi.clicDiFilo(wc, punti);
       await Promise.all([
         cmd('Input.dispatchMouseEvent', { ...base, type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1 }, sid),
         cmd('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased', button: 'left', buttons: 0, clickCount: 1 }, sid),
@@ -285,6 +296,6 @@ async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediAlFrame, ora 
 }
 
 module.exports = {
-  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, catena,
+  SALTA_YOUTUBE, attivo, configureFromSettings, hostConClicVero, hostIncorporato, modoClicVero, mittenteConClicVero, pubblicitaVeloce, catena,
   rispostaDalFrame, clicDalRiquadro, puntoNellaVista, clicVero, clicNelRiquadro, INTERVALLO_MS, TETTO_CLIC_MS,
 };

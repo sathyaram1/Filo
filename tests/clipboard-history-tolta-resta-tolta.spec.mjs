@@ -5,9 +5,9 @@
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
-import { confermaSopraPagina, clickConfirm } from './helpers/confirm.mjs';
-import { _electron as electron } from '@playwright/test';
+import { apriCronologia, cliccaNellaCronologia, confermaDellaCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { aspettaConfermaPronta, mouseClickConfirm } from './helpers/confirm.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,9 +52,15 @@ async function avvia(items) {
     ...(await lancia()),
     userData,
     url: `http://127.0.0.1:${server.address().port}/p`,
+    aperte: 0,
+    // Un indirizzo nuovo a ogni apertura: riaperta Filo ripristina le schede di prima, e il tasto destro dato a una di
+    // quelle, dietro, non apre nessun menu.
     async web() {
-      await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), ctx.url);
-      const w = await findTabPage(ctx.app, '127.0.0.1');
+      const u = `${ctx.url}?n=${++ctx.aperte}`;
+      ctx.ultima = u;
+      await ctx.shell.evaluate((x) => window.filoShell.tabs.open(x), u);
+      await expect.poll(() => ctx.app.windows().some((p) => p.url() === u), { timeout: 20000 }).toBe(true);
+      const w = ctx.app.windows().find((p) => p.url() === u);
       await w.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 20000 });
       return w;
     },
@@ -79,9 +85,9 @@ async function avvia(items) {
     async mostraWeb() {
       await ctx.shell.evaluate(async (u) => {
         const s = await window.filoShell.tabs.snapshot();
-        const t = s.tabs.find((x) => String(x.url || '').startsWith(u));
+        const t = s.tabs.find((x) => String(x.url || '') === u);
         if (t) await window.filoShell.tabs.activate(t.id);
-      }, ctx.url);
+      }, ctx.ultima);
     },
     async sec() {
       await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), SEC_URL);
@@ -90,10 +96,11 @@ async function avvia(items) {
       await s.locator('#sec-clip-list .sn-clip-item').first().waitFor({ timeout: 10000 });
       return s;
     },
+    // La cronologia ha un file suo (#1258).
     disco() {
       try {
-        const j = JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'));
-        return (j.clipboardHistory || []).map((e) => e.text || '[img]');
+        const j = JSON.parse(readFileSync(join(userData, 'appunti.json'), 'utf8'));
+        return (j.voci || []).map((e) => e.text || '[img]');
       } catch (_) { return null; }
     },
     async chiudi() {
@@ -105,9 +112,11 @@ async function avvia(items) {
   return ctx;
 }
 
-// Su un sito il popup di conferma sta in una vista sopra la scheda, fuori dal suo documento (#592.6).
-async function confermaWeb(app) {
-  await clickConfirm(await confermaSopraPagina(app), 'ok');
+// La conferma dello svuotamento sta nello strato del menu, fuori dal documento del sito (#592.6): un clic vero su OK.
+async function confermaWeb(web) {
+  const strato = await confermaDellaCronologia(web);
+  await aspettaConfermaPronta(strato);
+  await mouseClickConfirm(strato, 'ok');
 }
 
 const voci = (n) => Array.from({ length: n }, (_, i) => ({ type: 'text', text: `voce-${i}`, ts: 1000 - i }));
@@ -117,7 +126,7 @@ test('la segnalazione: dal menu «Incolla» si toglie una voce e si svuota tutto
   try {
     const web = await c.web();
     let stato = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(stato.voci[1].rimuovi.x, stato.voci[1].rimuovi.y);
+    await cliccaNellaCronologia(web, stato.voci[1].rimuovi);
     await expect.poll(() => c.disco()).toEqual(['voce-0', 'voce-2', 'voce-3']);
 
     const sec = await c.sec();
@@ -129,8 +138,8 @@ test('la segnalazione: dal menu «Incolla» si toglie una voce e si svuota tutto
     await c.mostraWeb();
     stato = await apriCronologia(c.app, web, '#ta');
     expect(stato.voci).toHaveLength(2);
-    await web.mouse.click(stato.svuota.x, stato.svuota.y);
-    await confermaWeb(c.app);
+    await cliccaNellaCronologia(web, stato.svuota);
+    await confermaWeb(web);
     await expect.poll(() => c.disco()).toEqual([]);
   } finally { await c.chiudi(); }
 });
@@ -141,7 +150,7 @@ test('tolta dalla Sicurezza, la password non torna in cronologia al primo «Inco
     const web = await c.web();
     await c.app.evaluate(({ clipboard }) => clipboard.writeText('password-segretissima'));
     await web.locator('#ta').click({ button: 'right' });
-    await menuDi(web).locator('.sn-menu-paste-main').first().click();
+    await menuDi(web).incolla.click();
     await expect.poll(() => c.disco()).toContain('password-segretissima');
 
     const sec = await c.sec();
@@ -152,7 +161,7 @@ test('tolta dalla Sicurezza, la password non torna in cronologia al primo «Inco
     await c.mostraWeb();
     await web.locator('#ta').fill('');
     await web.locator('#ta').click({ button: 'right' });
-    await menuDi(web).locator('.sn-menu-paste-main').first().click();
+    await menuDi(web).incolla.click();
     await expect(web.locator('#ta')).toHaveValue('password-segretissima');
     await web.waitForTimeout(1000);
     expect(c.disco(), 'la voce tolta è rientrata da sola').not.toContain('password-segretissima');
@@ -167,7 +176,7 @@ test('svuotata dal menu, la cosa ancora negli appunti non rientra al primo «Inc
       await c.app.evaluate(({ clipboard }, t) => clipboard.writeText(t), testo);
       await web.locator('#ta').fill('');
       await web.locator('#ta').click({ button: 'right' });
-      await menuDi(web).locator('.sn-menu-paste-main').first().click();
+      await menuDi(web).incolla.click();
       await expect(web.locator('#ta')).toHaveValue(testo);
       await web.waitForTimeout(800);
     };
@@ -175,8 +184,8 @@ test('svuotata dal menu, la cosa ancora negli appunti non rientra al primo «Inc
     await expect.poll(() => c.disco()).toEqual(['password-due', 'vecchia']);
 
     const { svuota } = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(svuota.x, svuota.y);
-    await confermaWeb(c.app);
+    await cliccaNellaCronologia(web, svuota);
+    await confermaWeb(web);
     await expect.poll(() => c.disco()).toEqual([]);
 
     await incolla('password-due');
@@ -194,7 +203,7 @@ async function incolla(web, dove) {
   if (dove === '#ta') await web.locator('#ta').fill('');
   else await web.locator(dove).evaluate((el) => { el.innerHTML = ''; });
   await web.locator(dove).click({ button: 'right' });
-  await menuDi(web).locator('.sn-menu-paste-main').first().click();
+  await menuDi(web).incolla.click();
 }
 
 test('la segnalazione, riapertura: tolta dalla Sicurezza, chiusa e riaperta Filo, la password ancora negli appunti non rientra', async () => {
@@ -266,7 +275,7 @@ test('menu «Incolla»: tolta una voce, la sua gemella a schermo non resta viva 
   try {
     const web = await c.web();
     const { voci: righe } = await apriCronologia(c.app, web, '#ta');
-    await web.mouse.click(righe[0].rimuovi.x, righe[0].rimuovi.y);
+    await cliccaNellaCronologia(web, righe[0].rimuovi);
     await expect.poll(() => c.disco()).toEqual(['nota qualunque']);
     const vive = async () => (await statoCronologia(c.app, web)).voci.filter((v) => !v.tolta && v.testo.includes('password')).length;
     await expect.poll(vive, { message: 'la gemella già sparita dal disco resta viva nel menu' }).toBe(0);

@@ -88,14 +88,15 @@ test('dopo il doppio tocco Esc annulla e si tiene, un altro tasto annulla e pass
   assert.equal(gioca([...tocco(0), ...tocco(200), tasto('d', 300, { alt: true })]).esiti[1], 'annulla');
 });
 
-test('le lettere di serie: quelle scelte dall\'owner, R non c\'è finché non c\'è la registrazione', () => {
+test('le lettere di serie: quelle scelte dall\'owner, R compresa ora che c\'è la registrazione (#2373)', () => {
   const v = D.voci(D.normalizza(globalThis.SN_CONST.DEFAULT_SETTINGS.doppioCtrl));
   const serie = Object.fromEntries(v.filter((x) => x.lettera).map((x) => [x.lettera, x.id]));
   assert.deepEqual(serie, {
     c: 'cerca', i: 'impostazioni', s: 'cattura', d: 'tema', f: 'schermoIntero', h: 'aiuto', m: 'muto', p: 'pausa',
-    l: 'leggi', a: 'salvaPerDopo', z: 'riapri', b: 'blocca', u: 'cuffie', o: 'trascrivi',
+    l: 'leggi', a: 'salvaPerDopo', z: 'riapri', b: 'blocca', u: 'cuffie', o: 'trascrivi', r: 'registra',
   });
-  for (const scartata of ['n', 't', 'q', 'k', 'g', 'w', 'r']) assert.equal(D.diLettera({}, scartata), null);
+  for (const scartata of ['n', 't', 'q', 'k', 'g', 'w']) assert.equal(D.diLettera({}, scartata), null);
+  assert.equal(D.risolvi('registra lo schermo').id, 'registra');
   // Le app ci sono, senza lettera.
   assert.ok(v.some((x) => x.id === 'app:editor' && x.lettera === ''));
   assert.deepEqual(D.normalizza(globalThis.SN_CONST.DEFAULT_SETTINGS.doppioCtrl), { acceso: true, sogliaMs: 400, lettere: [] });
@@ -150,6 +151,17 @@ test('ogni azione del catalogo ha chi la fa nel main', () => {
   for (const a of D.AZIONI) assert.match(blocco, new RegExp(`\\n  (async )?${a.id}(\\(|:)`), `${a.id} non ha la sua azione`);
   // Le app si aprono dal loro indirizzo.
   assert.ok(D.catalogo().filter((a) => a.id.startsWith('app:')).every((a) => /^filo:\/\//.test(a.url)));
+});
+
+// #2373.1: chiesto a Filo, il manifesto rispondeva che R non c'era. Ogni lettera di serie sta nella sua descrizione.
+test('il manifesto del doppio Ctrl nomina ogni lettera di serie', () => {
+  require('../../src/shared/capabilities.js');
+  const voce = globalThis.SN_CAPABILITIES.get('doppio-ctrl');
+  const serie = voce.desc.slice(voce.desc.indexOf('Lettere di serie:'));
+  for (const a of D.AZIONI) {
+    assert.match(serie, new RegExp(`[:,] ${a.lettera.toUpperCase()} \\S`), `la lettera ${a.lettera.toUpperCase()} (${a.titolo}) manca`);
+  }
+  assert.doesNotMatch(`${voce.desc} ${voce.doesNot}`, /non c.è ancora una lettera/i);
 });
 
 test('la soglia sta nei suoi limiti, e l\'interruttore spento resta spento', () => {

@@ -3,7 +3,7 @@
 // riavvio; un sito non la comanda; a schermo intero resta raggiungibile.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
@@ -17,7 +17,7 @@ const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const aperta = async (app) => (await statoBarra(app)).aperta;
 const BARRA_DI_PARTENZA = ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-  'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab'];
+  'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
 
 // Trascina l'icona `id` col mouse vero della vista della barra fino a `y` (px della vista).
 async function trascina(barra, id, y) {
@@ -280,7 +280,7 @@ test('le voci globali stanno fra le icone in vista, e «Altro…» tiene le altr
   expect(await barra.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id))).toEqual(BARRA_DI_PARTENZA);
   await barra.locator('#nav [data-altro]').click();
   expect(await barra.$$eval('#nav .ico.riserva[data-id]', (els) => els.map((e) => e.dataset.id)))
-    .toEqual(['openOptions', 'editorApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
+    .toEqual(['openOptions', 'editorApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
 });
 
 test('un sito non apre la barra e non la comanda con eventi finti', async ({ app, openTab, testServer }) => {
@@ -392,7 +392,7 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
     const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
     await trascina(barra, 'screenshot', home.y + 4);
     const atteso = ['help', 'back', 'forward', 'reload', 'screenshot', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'share', 'saveForLater', 'qrCode', 'newTab'];
+      'translate', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
     await expect.poll(async () => (await statoBarra(app)).bar).toEqual(atteso);
     await chiudiApp(app);
 

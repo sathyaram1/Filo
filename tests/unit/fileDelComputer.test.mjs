@@ -71,11 +71,59 @@ test('aprire un file di questo computer non manda fuori dati: niente avviso «po
   assert.equal(rete.exfil, true, 'un indirizzo web con gli stessi dati resta un\'uscita');
 });
 
+test('una scheda che non carica il suo file dice se manca o se c\'è ma non si apre; il confronto dei percorsi è uno', () => {
+  const dir = cartellaTemporanea('caricato-');
+  const c = join(dir, 'c.html');
+  writeFileSync(c, 'x');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(c)), 'illeggibile');
+  assert.equal(F.motivoDelFileNonCaricato(N.fileDiQuestoComputer(join(dir, 'manca.html'))), 'assente');
+  const PR = require('../../src/main/services/pageRead.js');
+  const scheda = { wc: { getURL: () => N.fileDiQuestoComputer(c) }, url: N.fileDiQuestoComputer(c), file: true };
+  const maiuscole = join(dir, 'C.HTML');
+  const atteso = F.chiave(c) === F.chiave(maiuscole) ? scheda : null;
+  assert.equal(PR.trovaScheda(N.fileDiQuestoComputer(maiuscole), [scheda]), atteso, 'la lettura ritrova la scheda come la concessione confronta i percorsi');
+});
+
+test('la trascrizione di audio e video non prende i contenuti dalla scheda di un file del computer', () => {
+  const T = require('../../src/main/services/trascriviMedia.js');
+  const url = 'file:///tmp/Report/video.html';
+  const wc = { getURL: () => url, isDestroyed: () => false };
+  assert.equal(T.schedaConIndirizzo(url, [{ wc, url, file: true }]), null);
+});
+
+test('la pagina «File non trovato» col suo file e il suo «Riprova» valgono solo nella sessione di un file', () => {
+  require('../../src/shared/netError.js');
+  const NE = globalThis.SN_NET_ERROR;
+  const pagina = NE.buildUrl('file:///tmp/r.html', NE.FILE_CODE, 'assente');
+  const riprova = `${pagina}&riprova=1`;
+  assert.equal(F.fileDellErrore(pagina, {}), null, 'una scheda che non è della sessione di un file non torna al file');
+  assert.equal(F.riprovaDellErrore(pagina, riprova, {}), null);
+});
+
 test('un file che non si apre dice il suo perché, non «bloccato per sicurezza»', () => {
   const { avvisoFileNonAperto } = require('../../src/main/services/indirizzoFermato.js');
   assert.equal(avvisoFileNonAperto({ motivo: 'assente', percorso: '/home/u/r.html' }).testo, 'File non trovato: /home/u/r.html');
   assert.equal(avvisoFileNonAperto({ motivo: 'tipo', percorso: '/home/u/l.docx' }).testo, 'Questo tipo di file non si mostra in una scheda: /home/u/l.docx');
   assert.equal(avvisoFileNonAperto({ motivo: 'rete', percorso: 'file://nas/x.html' }).testo, 'Percorso di rete bloccato per sicurezza: //nas/x.html');
+});
+
+// #1435 — un file di codice che la scheda non mostra ha il suo posto nella vista codice dell'Editor: chat e clic ci arrivano.
+test('un file di codice che la scheda non mostra va alla vista codice; un documento di Word no', async () => {
+  require('../../src/shared/linguaggiCodice.js');
+  const dir = cartellaTemporanea('codice-');
+  const py = join(dir, 'conta.py');
+  const docx = join(dir, 'lettera.docx');
+  writeFileSync(py, 'print(1)\n');
+  writeFileSync(docx, 'PK');
+  const g = await F.giudica(py);
+  assert.equal(g.motivo, 'tipo');
+  assert.equal(F.diCodice(g), true);
+  assert.equal(F.diCodice(await F.giudica(docx)), false);
+  assert.equal(F.diCodice(await F.giudica(join(dir, 'manca.py'))), false, 'un file che non c\'è resta «non trovato»');
+  assert.equal(F.diCodice({ ok: true, percorso: py }), false, 'quello che la scheda mostra resta alla scheda');
+  const naviga = require('fs').readFileSync(require.resolve('../../src/main/services/azioni/naviga.js'), 'utf8');
+  assert.match(naviga, /delete action\._fileCodice;/, 'il segno lo scrive solo la preparazione, mai il modello');
+  assert.match(naviga, /FileDelComputer\.diCodice\(g\)/);
 });
 
 // La concessione di una scheda: cosa legge la pagina del file aperto (sessione e CSP le prova tests/file-del-computer.spec.mjs).
@@ -105,6 +153,28 @@ test('in una cartella qualunque la pagina legge le sue risorse e le sottocartell
   assert.equal(legge('lettera.docx'), false);
   assert.equal(F.permesso(c, join(casa, 'Scaricati', 'altro.png')), false, 'la cartella sopra no');
   assert.equal(F.permesso(c, join(casa, '.ssh', 'id_rsa')), false);
+}));
+
+// #1905.15 — un collegamento della pagina a un Word o a una sottocartella accanto non è «bloccato per sicurezza».
+test('un collegamento che la pagina non segue ha il suo perché se sta nella cartella; nascosto, fuori o in casa no', () => conCasa((casa) => {
+  const dir = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(dir, 'capitoli'), { recursive: true });
+  mkdirSync(join(dir, '.privata'), { recursive: true });
+  writeFileSync(join(dir, 'lettera.docx'), 'PK');
+  writeFileSync(join(dir, '.privata', 'conti.docx'), 'PK');
+  const c = F.concessioneDi(join(dir, 'indice.html'));
+  const url = (...p) => require('node:url').pathToFileURL(join(...p)).href;
+  assert.deepEqual(F.motivoNella(c, url(dir, 'lettera.docx')), { motivo: 'tipo', percorso: join(dir, 'lettera.docx') });
+  assert.equal(F.motivoNella(c, `${url(dir, 'capitoli')}/`).motivo, 'cartella');
+  assert.equal(F.motivoNella(c, url(dir, 'manca.docx')).motivo, 'assente');
+  assert.equal(F.motivoNella(c, url(dir, '.privata', 'conti.docx')), null, 'una cartella nascosta resta chiusa per sicurezza');
+  assert.equal(F.motivoNella(c, url(casa, 'Scaricati', 'altro.docx')), null, 'fuori dalla cartella');
+  assert.equal(F.motivoNella(null, url(dir, 'lettera.docx')), null, 'senza concessione');
+  writeFileSync(join(casa, 'vicino.docx'), 'PK');
+  assert.equal(F.motivoNella(F.concessioneDi(join(casa, 'appunti.html')), url(casa, 'vicino.docx')), null, 'la casa non si concede intera');
+  const D = require('../../src/main/services/documentiTesto.js');
+  assert.equal(D.apribileColProgramma(join(dir, 'lettera.docx')), true, 'un Word si offre al suo programma');
+  for (const no of ['setup.exe', 'avvia.sh', 'archivio.zip', 'collegamento.lnk']) assert.equal(D.apribileColProgramma(join(dir, no)), false, no);
 }));
 
 test('aperto un file nella cartella di casa, la pagina legge solo sé e i file che nomina', () => conCasa((casa) => {
@@ -165,8 +235,104 @@ test('la CSP dei file non lascia uscite verso la rete né letture di file come d
     assert.ok(!dir[d].some((v) => /^(https?|wss?):$|\*|'self'/.test(v) || /\./.test(v)), `${d}: niente rete`);
   }
   assert.ok(!dir['connect-src'].includes('file:'), 'fetch e XHR non leggono file');
-  for (const d of ['frame-src', 'worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  for (const d of ['worker-src', 'child-src', 'object-src']) assert.equal(dir[d], undefined, `${d} resta a 'none'`);
+  // Una cornice mostra un file della concessione (#1905.13), mai il web, un data: o un blob: scritti dalla pagina.
+  assert.deepEqual(dir['frame-src'], ['file:']);
   assert.deepEqual(dir['form-action'], ["'none'"]);
+});
+
+// #1905.14 — Un file senza titolo suo si chiama col suo nome, non «Nuova scheda» né l'indirizzo.
+test('il titolo della scheda di un file: quello della pagina, o il nome del file', () => {
+  const u = F.indirizzoDi(join(cartellaTemporanea('titolo-'), 'appunti di viaggio.txt'));
+  for (const t of ['', '  ', u, decodeURI(u), F.percorsoDi(u)]) assert.equal(F.titoloDelFile(t, u), 'appunti di viaggio.txt', JSON.stringify(t));
+  assert.equal(F.titoloDelFile('Referto esami', u), 'Referto esami');
+  assert.equal(F.titoloDelFile('appunti di viaggio.txt', u), 'appunti di viaggio.txt');
+  assert.equal(F.titoloDelFile('', 'https://a.example/'), '', 'un indirizzo che non è un file resta com\'è');
+});
+
+// #2886.2 — Cancelletto e percentuale nel nome: Chromium dà l'indirizzo codificato a metà, la linguetta il nome vero.
+test('il nome di un file col cancelletto o la percentuale arriva sulla linguetta com\'è, non codificato', () => {
+  const dir = cartellaTemporanea('titolo-segni-');
+  for (const nome of ['Fattura #12.txt', 'sconto 50%.txt', 'a%20b #1.txt']) {
+    const u = F.indirizzoDi(join(dir, nome));
+    const coda = u.slice(u.lastIndexOf('/') + 1);
+    const metaCodificato = coda.replace(/%20/g, ' ');
+    for (const t of [u, coda, metaCodificato, decodeURI(u), decodeURI(u).replace(/^file:\/\//, '')]) {
+      assert.equal(F.titoloDelFile(t, u), nome, `${nome} da ${JSON.stringify(t)}`);
+    }
+    assert.equal(F.titoloDelFile('Fattura di dicembre', u), 'Fattura di dicembre', 'un titolo suo resta');
+  }
+});
+
+// #1905.11 — Chiuso il capitolo aperto dall'indice, riaperto riprende la cartella dell'indice; una base che non lo
+// copre non allarga niente.
+test('la base della concessione: il capitolo la ricorda e riaperto vede la cartella dell\'indice', () => conCasa((casa) => {
+  const libro = join(casa, 'Scaricati', 'libro');
+  mkdirSync(join(libro, 'capitoli'), { recursive: true });
+  const indice = join(libro, 'indice.html');
+  const capitolo = join(libro, 'capitoli', 'uno.html');
+  const foto = join(libro, 'foto.png');
+  const madre = F.concessionePer(indice);
+  const figlia = F.concessionePer(capitolo, { madre });
+  assert.equal(F.baseDella(madre, F.indirizzoDi(indice)), null, 'la base di sé stessa non si scrive');
+  assert.equal(F.baseDella(figlia, F.indirizzoDi(capitolo)), F.indirizzoDi(indice));
+  const riaperta = F.concessionePer(capitolo, { base: F.baseDella(figlia, F.indirizzoDi(capitolo)) });
+  assert.equal(F.permesso(riaperta, foto), true, 'riaperto vede la foto dell\'indice');
+  assert.equal(F.permesso(riaperta, indice), true, 'e Indietro torna all\'indice');
+  assert.equal(F.permesso(F.concessionePer(capitolo), foto), false, 'senza base solo la sua cartella');
+  const altrove = join(casa, 'Scaricati', 'altrove', 'x.html');
+  const finta = F.concessionePer(capitolo, { base: F.indirizzoDi(altrove) });
+  assert.equal(F.permesso(finta, altrove), false, 'una base che non copre il file non vale');
+  assert.equal(F.permesso(F.concessionePer(capitolo, { base: F.indirizzoDi(join(casa, 'x.html')) }), join(casa, 'Scaricati', 'y.png')), false,
+    'una base nella casa non concede la casa');
+}));
+
+// #1905.2 — Apertura in scheda e lettura dei documenti riconoscono lo stesso percorso: una pulizia, una ricerca tollerante.
+test('un percorso fra virgolette o apici, come lo copia «Copia come percorso», è lo stesso file, non una ricerca', () => {
+  for (const q of [['"', '"'], ['\'', '\''], ['“', '”'], ['«', '»']]) {
+    assert.equal(N.fileDiQuestoComputer(`${q[0]}C:\\Users\\agenti AI\\Desktop\\r.html${q[1]}`), 'file:///C:/Users/agenti%20AI/Desktop/r.html', q[0]);
+    assert.equal(N.fileDiQuestoComputer(` ${q[0]}/home/utente/r.pdf${q[1]} `), 'file:///home/utente/r.pdf', q[0]);
+    assert.equal(N.normalizeUrl(`${q[0]}/home/utente/r.pdf${q[1]}`), 'file:///home/utente/r.pdf', 'non una ricerca col percorso dentro');
+  }
+  assert.equal(N.fileDiQuestoComputer('"file:///tmp/x.png"'), 'file:///tmp/x.png');
+  assert.equal(N.normalizeUrl('"ricetta della pasta"'), `https://www.google.com/search?q=${encodeURIComponent('"ricetta della pasta"')}`, 'una ricerca fra virgolette resta com\'è');
+});
+
+test('la pulizia del percorso è una sola: comandi, documenti e schede usano quella di urlNav', () => {
+  require('../../src/shared/cmdClassify.js');
+  const C = globalThis.SN_CMD_CLASSIFY;
+  for (const s of ['"C:\\a b\\c.txt"', '\'~/x\'', '«/tmp/y»', '  “/home/u/z.html”  ', 'nudo']) assert.equal(C.pulisciPercorso(s), N.pulisciPercorso(s), s);
+  const sorgente = require('node:fs').readFileSync(new URL('../../src/shared/cmdClassify.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(sorgente, /replace\(\/\^\["'/, 'cmdClassify non tiene una sua copia della pulizia');
+});
+
+test('un nome quasi giusto apre l\'unico file che gli somiglia; due simili non aprono niente e si elencano', async () => {
+  const dir = join(cartellaTemporanea('quasi-'), 'Documenti');
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'Singolarità — appunti.html'), '<p>a</p>');
+  writeFileSync(join(dir, 'Città – mappa.html'), '<p>1</p>');
+  writeFileSync(join(dir, 'Città — mappa.html'), '<p>2</p>');
+  const vero = join(dir, 'Singolarità — appunti.html');
+  const scritto = join(dir, 'Singolarita - appunti.html');
+  assert.deepEqual(await F.giudica(scritto), { ok: true, percorso: vero, url: require('node:url').pathToFileURL(vero).href, richiesto: scritto });
+  const { readDocument } = require('../../src/main/services/documentRead.js');
+  assert.equal((await readDocument(scritto)).path, vero, 'la lettura dei documenti trova lo stesso file');
+  assert.equal((await F.giudica(`"${scritto}"`)).percorso, vero, 'anche fra virgolette');
+  const esatto = await F.giudica(vero);
+  assert.equal(esatto.richiesto, undefined, 'col nome giusto niente «richiesto»');
+  const due = await F.giudica(join(dir, 'Citta - mappa.html'));
+  assert.equal(due.ok, false);
+  assert.equal(due.motivo, 'assente');
+  assert.deepEqual([...due.ambigui].sort(), ['Città – mappa.html', 'Città — mappa.html']);
+  assert.equal((await F.giudica(join(dir, 'Niente di simile.html'))).ambigui, undefined);
+});
+
+test('il filo della home riapre una pagina del computer come una del web; un percorso tagliato o di rete no', () => {
+  require('../../src/shared/filoCoda.js');
+  const Q = globalThis.SN_FILO_CODA;
+  assert.deepEqual(Q.daAprire({ url: 'file:///home/u/r.html' }), { url: 'file:///home/u/r.html', sito: false });
+  assert.equal(Q.daAprire({ url: 'file:///home/u/r.html', urlTagliato: true }), null);
+  assert.equal(Q.daAprire({ url: 'file://nas/x.html' }), null);
 });
 
 test('un file col percorso non scritto dall\'utente chiede il suo OK, e la conferma dice quale file', () => {

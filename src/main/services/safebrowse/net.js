@@ -70,6 +70,8 @@ async function hashesSearch(prefixes, apiKey) {
 const TRANSIENT = Object.freeze({ transient: true });
 // crt.sh di un sito grande sono decine di megabyte: oltre il tetto il sito ha migliaia di certificati e l'età resta «non si sa».
 const CT_MAX_BYTES = 3 * 1024 * 1024;
+// I tetti dei due registri dell'età: l'attesa più lunga dell'età ne è la somma (ATTESA_ETA_MS in index.js).
+const RDAP_TIMEOUT_MS = TIMEOUT_MS;
 const CT_TIMEOUT_MS = 8000;
 
 // { data } | { missing } (il servizio ha risposto: non lo sa) | { tooBig } | TRANSIENT.
@@ -112,7 +114,7 @@ async function rdapAgeDays(registrable) {
   if (!registrable) return null;
   const out = await fetchOutcome(`https://rdap.org/domain/${encodeURIComponent(registrable)}`, {
     headers: { Accept: 'application/rdap+json' },
-  });
+  }, RDAP_TIMEOUT_MS);
   if (out.transient) return TRANSIENT;
   const data = out.data;
   if (!data || !Array.isArray(data.events)) return null;
@@ -147,4 +149,4 @@ async function ctFirstSeenDays(registrable) {
   return { firstSeenDays: days >= 0 ? days : 0 };
 }
 
-module.exports = { hashesSearch, rdapAgeDays, ctFirstSeenDays, fetchJson, fetchOutcome, TRANSIENT, CT_MAX_BYTES };
+module.exports = { hashesSearch, rdapAgeDays, ctFirstSeenDays, fetchJson, fetchOutcome, TRANSIENT, CT_MAX_BYTES, RDAP_TIMEOUT_MS, CT_TIMEOUT_MS };

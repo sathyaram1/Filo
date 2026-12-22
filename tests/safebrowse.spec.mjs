@@ -19,6 +19,7 @@ import { createRequire } from 'node:module';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { vistaAvviso, copertura, scriviDallaTastiera, COPERTA } from './helpers/avvisoSito.mjs';
 import { serviSiti, chiudiLaRete } from './helpers/reteChiusa.mjs';
+import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -269,6 +270,7 @@ async function servi(app, pagine) {
   });
 }
 
+// `host`: il nome del sito, o l'indirizzo intero quando più schede mostrano lo stesso sito.
 async function livelloScheda(app, host, ms = 9000) {
   const fine = Date.now() + ms;
   let l = null;
@@ -276,7 +278,10 @@ async function livelloScheda(app, host, ms = 9000) {
     l = await app.evaluate(({ BrowserWindow }, h) => {
       for (const w of BrowserWindow.getAllWindows()) {
         for (const t of (w._filoTabs && w._filoTabs.tabs) || []) {
-          try { if (new URL(t.view.webContents.getURL()).hostname === h) return t.sbLevel || null; } catch (_) {}
+          try {
+            const u = t.view.webContents.getURL();
+            if (new URL(u).hostname === h || u === h) return t.sbLevel || null;
+          } catch (_) {}
         }
       }
       return null;
@@ -333,6 +338,38 @@ test('modulo Google: la password chiesta in un campo di testo fa comparire l\'av
   });
   await openTab('https://docs.google.com/forms/d/e/1FAIpQL/viewform');
   expect(await livelloScheda(app, 'docs.google.com')).toBe('sospetto');
+});
+
+// #731 — un codice OTP chiesto in un modulo ospitato è una credenziale: parte il giudizio, compare l'avviso. Con la sola
+// email il modulo resta senza avviso e senza giudizio.
+test('modulo Google: il codice OTP chiesto in un campo di testo fa partire il giudizio e l\'avviso', async ({ app, openTab }) => {
+  const modulo = (id, domande) => `<h1>Verifica il tuo conto</h1><form>${domande.map((d, i) => `<span id="${id}${i}">${d}</span>`
+    + `<input type="text" aria-labelledby="${id}${i}">`).join('')}<button>Invia</button></form>`;
+  await servi(app, {
+    'docs.google.com/forms/d/e/1FAIpQLotp/viewform': modulo('o', ['Email', 'Codice OTP ricevuto via SMS']),
+    'docs.google.com/forms/d/e/1FAIpQLmail/viewform': modulo('m', ['Email', 'Nome']),
+  });
+  await app.evaluate(() => {
+    globalThis.__giudizi731 = [];
+    globalThis.SN_SAFEBROWSE.setProviders({
+      llm: async (meta) => {
+        globalThis.__giudizi731.push({ host: meta.host, hasPassword: meta.hasPassword });
+        return meta.hostedOn && meta.hasPassword ? { suspicious: true, reasonKey: 'hosted_credentials', reason: null, confidence: 'high' } : { suspicious: false, reason: null };
+      },
+    });
+  });
+  const soloEmail = 'https://docs.google.com/forms/d/e/1FAIpQLmail/viewform';
+  const conOtp = 'https://docs.google.com/forms/d/e/1FAIpQLotp/viewform';
+  await openTab(soloEmail);
+  await app.evaluate(() => globalThis.SN_SAFEBROWSE._settled());
+  expect(await livelloScheda(app, soloEmail, 3000)).toBe('safe');
+  expect(await app.evaluate(() => globalThis.__giudizi731.length)).toBe(0);
+
+  await openTab(conOtp);
+  expect(await livelloScheda(app, conOtp)).toBe('sospetto');
+  expect(await app.evaluate(() => globalThis.__giudizi731)).toContainEqual({ host: 'docs.google.com', hasPassword: true });
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByRole('heading', { name: 'Pagina pubblicata da un utente' })).toBeVisible({ timeout: 8_000 });
 });
 
 // #1403.8 — la stessa pagina in russo, e in cinese dentro il riquadro di Google Sites: l'etichetta non latina conta.
@@ -856,8 +893,12 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
 
   let menu = await menuDellAvviso(app, avviso);
-  expect(await menu.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent.trim())))
-    .toEqual(['Chiedi a Filo di questo sito', 'Segnala un falso allarme', 'Copia l\'indirizzo', 'Torna indietro']);
+  // A icone come il resto del tasto destro (#2555.4), coi verbi e i tasti dell'elenco unico.
+  const celle = await aspettaGriglia(app, ['Chiedi a Filo di questo sito']);
+  // «Chiedi a Filo» con la f del logo, l'indirizzo con l'aeroplanino (#3069).
+  expect(celle.map((c) => c.detto)).toEqual(['Chiedi a Filo · di questo sito · H', 'Segnala · un falso allarme · J',
+    'Copia l\'indirizzo · P', 'Torna · indietro · B']);
+  await fotoDelMenu(app, 'tests/.shots/menu-avviso-sito.png');
   // Il menu è una finestra figlia, visibile, sopra la vista dell'avviso.
   expect(await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
@@ -893,6 +934,34 @@ test('tasto destro sull\'avviso: il menu di Filo sta sopra e porta alla segnalaz
   // La richiesta vale una volta: ricaricata, la home non rimanda la domanda.
   expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
     .filter((t) => t._richiestaCasa).length)).toBe(0);
+});
+
+// #3069.1: l'aeroplanino dell'avviso segue la regola di Condividi delle pagine (qui, senza riquadro del sistema, la
+// copia detta); la riga del nome segue il puntatore vero, non un passaggio finto.
+test('aeroplanino sull\'avviso: l\'indirizzo va negli appunti e la finestra lo dice; la riga del nome lascia l\'icona col puntatore', async ({ app, shell }) => {
+  await serviInCaricamento(app, { 'conto-copia.com/login': MODULO }, { gsbListed: true });
+  await apriSenzaAspettare(app, shell, 'https://conto-copia.com/login');
+  const avviso = await vistaAvviso(app);
+  await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  const menu = await menuDellAvviso(app, avviso);
+  const riga = () => menu.evaluate(() => document.querySelector('.nome').textContent);
+  const aRiposo = await riga();
+  const cella = await menu.evaluate(() => {
+    const b = [...document.querySelectorAll('button.cella')].find((x) => /indirizzo/.test(x.dataset.nome));
+    const r = b.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await menu.mouse.move(cella.x, cella.y);
+  await expect.poll(riga).toBe('Copia l\'indirizzo · P');
+  await menu.mouse.move(-40, -40);
+  await expect.poll(riga, { message: 'la riga resta sull\'ultima icona' }).toBe(aRiposo);
+
+  await menu.mouse.move(cella.x, cella.y);
+  await menu.mouse.down();
+  await menu.mouse.up();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://conto-copia.com/login');
+  await expect(shell.locator('.shell-notif[data-unica="avviso-sito-copia"]')).toContainText('Copiato negli appunti', { timeout: 5_000 });
 });
 
 test('Alt+H sull\'avviso: l\'Aiuto, che starebbe sotto l\'avviso, diventa la domanda a Filo sul sito', async ({ app, shell }) => {

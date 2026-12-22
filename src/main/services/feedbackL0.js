@@ -60,6 +60,8 @@ function crea({ gate, azioni, impostazioni, segreti = async () => [], redTeam = 
   async function anticipa(testo) {
     const t = String(testo == null ? '' : testo);
     if (!t.trim() || !(await acceso())) return false;
+    // Il lettore senza modello si accende adesso: all'invio ha già le regole pronte.
+    try { if (typeof statico.prepara === 'function') statico.prepara(); } catch (_) {}
     rileggiTesto(t);
     return true;
   }

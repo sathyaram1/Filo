@@ -79,14 +79,15 @@ function offri() {
 // all'avvio, di ogni giorno e dopo un ripiego si provano veri (tests/unit/bloccoYouTubeScaricamenti.test.mjs).
 const listeDiProva = () => (process.env.NODE_ENV === 'test' ? String(process.env.FILO_TEST_LISTE_YOUTUBE || '') : '');
 const cartellaListe = () => listeDiProva() || CARTELLA_LISTE;
-function inTest() { return !listeDiProva() && (process.env.NODE_ENV === 'test' || !!process.env.FILO_SMOKE); }
+const { variabileDiProva } = require('../variabiliDiProva');
+function inTest() { return !listeDiProva() && (process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_SMOKE')); }
 let prendiListe = (url) => require('./adblock').fetchList(url);
 
 // ─── cache su disco ─────────────────────────────────────────────────────────
 
 function fileCache() {
   let base = '';
-  try { base = require('electron').app.getPath('userData'); } catch (_) { base = process.env.FILO_USER_DATA || '.'; }
+  try { base = require('electron').app.getPath('userData'); } catch (_) { base = variabileDiProva('FILO_USER_DATA') || '.'; }
   return path.join(base, 'adblock', 'youtube.json');
 }
 

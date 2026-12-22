@@ -55,6 +55,9 @@
       else SB?.open(dati.invocazione || undefined);
       if (dati.allegati) Promise.resolve(SB?.allegaDaFuori?.(dati.allegati)).catch(() => {});
     }
+    // Detto anche se non cambia niente (l'Aiuto già aperto): è il segnale al main che il riquadro c'è, e la tastiera
+    // trattenuta dalla richiesta passa a lui invece di tornare al sito dopo secondi.
+    detto = '';
     riferisci();
   }
 

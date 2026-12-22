@@ -17,6 +17,7 @@
   const tabsEl = document.getElementById('tabs');
   const newBtn = document.getElementById('tab-new');
   window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila: tabsEl.closest('.tab-row'), schede: tabsEl, nuova: newBtn, manda: api.linkSuScheda });
+  window.SN_SCHEDA_SOTTO?.ascolta(document, { schede: tabsEl, apri: (id) => api.tabs.activate(id) });
   if (newBtn) newBtn.dataset.tip = `Nuova scheda (${tasto('Ctrl+T')})`;
   // #871 — la maniglia apre e chiude la barra laterale; un clic altrove nella fila la chiude.
   const manigliaBarra = document.getElementById('barra-maniglia');
@@ -100,14 +101,20 @@
       sound: typeof notifications.sound === 'string' ? notifications.sound : 'default',
       soundVolume: volumeValido(notifications.soundVolume),
     };
+    // Le durate proprie delle conferme brevi e degli avvisi con un pulsante (#1289) le tiene SN_AVVISI.
+    try { window.SN_AVVISI.imposta(notifications); } catch (_) {}
   }
-  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa e misura dalle Preferenze.
-  let anteprimaSchede = { enabled: true, size: 'media' };
+  // #430 — carta con l'anteprima della scheda al passaggio del puntatore: accesa, misura e attesa dalle Preferenze.
+  // L'attesa arriva già nei limiti (src/shared/storage.js). Finché le impostazioni non arrivano nessuna carta: chi
+  // l'ha spenta non la vede nemmeno al primo istante, e l'attesa di serie non ha una copia qui.
+  let anteprimaSchede = { enabled: false, size: 'media', ritardoMs: 0 };
   function applyTabPreview(tp) {
     if (!tp || typeof tp !== 'object') return;
+    const r = Number(tp.ritardoMs);
     anteprimaSchede = {
       enabled: tp.enabled !== false,
       size: ['piccola', 'media', 'grande'].includes(tp.size) ? tp.size : 'media',
+      ritardoMs: Number.isFinite(r) && r >= 0 ? r : anteprimaSchede.ritardoMs,
     };
     if (!anteprimaSchede.enabled) try { ANTEPRIMA.nascondi(); } catch (_) {}
   }
@@ -118,7 +125,7 @@
       applyTabColorParams(r?.settings?.tabColor);
       applyNotifConfig(r?.settings?.notifications);
       applyTabPreview(r?.settings?.tabPreview);
-      applyRingTone(r?.settings?.timerRingtone, r?.settings?.timerRingtoneVolume);
+      applyRingTone(r?.settings);
       refreshRinging();
       try { render({ forza: true }); } catch (_) {}
       try { NOTIFS.rispecchia(); } catch (_) {}
@@ -132,7 +139,7 @@
         applyTabColorParams(m.settings?.tabColor);
         applyNotifConfig(m.settings?.notifications);
         applyTabPreview(m.settings?.tabPreview);
-        applyRingTone(m.settings?.timerRingtone, m.settings?.timerRingtoneVolume);
+        applyRingTone(m.settings);
         // Il volume cambiato mentre suona deve sentirsi subito: senza questo si
         // sentirebbe solo alla scadenza dopo.
         refreshRinging();
@@ -161,15 +168,25 @@
   const ringBtn = document.getElementById('ring-indicator');
   const ringLabel = document.getElementById('ring-ind-label');
   setIcon(document.getElementById('ring-ind-icon'), 'alarm', 15);
-  let ringTone = 'default';
+  // Il tono arriva dalle impostazioni (già fuse coi valori di serie): prima, ring() usa il suo di riserva.
+  let ringTone = null;
   let ringVolume = 100;
+  let ringDurate = window.SN_SUONERIA_TEMPI.durate(null);
   let ringingIds = [];
   let ringWake = null;
+  // La suoneria si calma da sola (#1267): suona, poi un bip al minuto, poi tace finché qualcuno non preme Ferma.
+  const ringRegia = window.SN_SUONERIA_TEMPI.regia({
+    ring: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.ring(tono, vol),
+    bip: (tono, vol) => window.SN_SOUNDS && window.SN_SOUNDS.bip(tono, vol),
+    silenzio: () => window.SN_SOUNDS && window.SN_SOUNDS.silence(),
+  });
 
-  function applyRingTone(id, volume) {
+  function applyRingTone(settings) {
+    const s = settings || {};
     const tones = window.SN_SOUNDS && window.SN_SOUNDS.TONES;
-    if (typeof id === 'string' && tones && tones[id]) ringTone = id;
-    ringVolume = volumeValido(volume);
+    if (typeof s.timerRingtone === 'string' && tones && tones[s.timerRingtone]) ringTone = s.timerRingtone;
+    ringVolume = volumeValido(s.timerRingtoneVolume);
+    ringDurate = window.SN_SUONERIA_TEMPI.durate(s);
   }
 
   function testoSuoneria(list) {
@@ -204,9 +221,11 @@
     const acceso = list.length > 0;
     if (ringBtn) ringBtn.hidden = !acceso;
     if (acceso && ringLabel) ringLabel.textContent = testoSuoneria(list);
-    const S = window.SN_SOUNDS;
-    if (!S) return;
-    if (acceso && mio !== false) S.ring(ringTone, ringVolume); else S.silence();
+    const f = acceso && mio !== false ? window.SN_SUONERIA_TEMPI.faseDi(list, Date.now(), ringDurate) : null;
+    if (f) ringRegia.applica(f.scaduto, ringDurate, ringTone, ringVolume);
+    else ringRegia.applica(null);
+    // Zittire resta immediato anche se la regia non suonava (una suoneria partita prima di lei).
+    if (!f && window.SN_SOUNDS && window.SN_SOUNDS.isRinging()) window.SN_SOUNDS.silence();
   }
 
   // Ogni finestra chiede le SUE scadenze: quella incognito vede solo le proprie
@@ -247,7 +266,7 @@
   // del menu del tasto destro è stata ritirata e l'icona Home porta alla nuova
   // scheda, non lì). È l'analogo di "Download": una lista di cose messe da
   // parte, non un'azione.
-  // "Feedback" (la posta delle segnalazioni) e "Gestione" sono superfici
+  // "Gestione" è una superficie
   // dell'owner: da quando i feedback li legge solo chi li gestisce (#583) a un
   // utente comune aprirebbero una pagina che non ha niente da mostrare, con un
   // invito ad accedere come amministratore che non porta da nessuna parte
@@ -261,7 +280,9 @@
   function buildApps() {
     const entries = [
       { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
+      { label: 'Chat pura', icon: 'models', url: 'filo://chatpura/chatpura.html' },
       ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
+      { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
       { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
       { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
       { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
@@ -271,7 +292,6 @@
         : { label: 'Le tue segnalazioni', icon: 'feedback', url: 'filo://board/board.html#segnalazioni' },
     ];
     if (isAdmin) {
-      entries.push({ label: 'Feedback', icon: 'feedback', url: 'filo://feedback/feedback.html' });
       entries.push({ label: 'Gestione', icon: 'feedback', url: 'filo://manage/manage.html' });
     }
     return entries;
@@ -288,7 +308,7 @@
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'colorPicker', url: 'filo://preferences/preferences.html', predefinita: true },
+      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
     ];
   }
 
@@ -458,12 +478,16 @@
     accountBtn.addEventListener('click', async () => {
       // Un accesso che aspetta il browser non spegne il menu (#678.6): lo dice, e si riapre o si lascia stare.
       if (authBusy) {
+        // La scheda di Google torna davanti prima del menu, che il fuoco ridato alla finestra chiuderebbe (#1281).
+        const ancoraAttesa = ancoraMenu;
+        try { await api.message({ type: 'auth_signin_torna' }); } catch (_) {}
+        ancoraMenu = ancoraAttesa;
         showNativeMenu(accountBtn, [
           { label: 'Completa l\'accesso nella pagina di Google', disabled: true },
           { label: 'Torna all\'accesso', icon: 'user', action: 'auth-signin' },
           { label: 'Lascia stare', icon: 'close', action: 'auth-lascia' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
         return;
@@ -480,7 +504,7 @@
           ...(authRemembered ? [] : [{ label: 'Accesso valido fino alla chiusura di Filo', disabled: true }]),
           { type: 'separator' },
           ...(googleNelleSchede ? [] : [{ label: 'Collega anche i prodotti Google', icon: 'user', action: 'collega-google' }]),
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
           { label: googleNelleSchede ? 'Esci da Filo (Google resta collegato)' : 'Esci da Filo', icon: 'close', action: 'auth-signout' },
         ]);
@@ -488,7 +512,7 @@
         showNativeMenu(accountBtn, [
           { label: 'Accedi con Google', icon: 'user', action: 'auth-signin' },
           { type: 'separator' },
-          { label: 'Crediti', icon: 'credits', url: 'filo://credits/credits.html' },
+          { label: 'Uso di Filo', icon: 'hourglass', url: 'filo://credits/credits.html' },
           { label: 'Nuova finestra incognito', icon: 'incognito', action: 'open-incognito' },
         ]);
       }
@@ -531,10 +555,11 @@
   setIcon(winMinBtn, 'minimize', 16);
   setIcon(winMaxBtn, 'maximize', 14);
   setIcon(winCloseBtn, 'close', 16);
-  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343).
-  function quadratoPerSchermoIntero(on) {
+  // A schermo intero il quadrato si vede solo con le schede scese dal bordo alto, e lì fa uscire (#1343). Il nome
+  // dell'uscita arriva dal main, che ha quello dell'azione: qui non se ne tiene una copia (#2817.3).
+  function quadratoPerSchermoIntero(on, nomeUscita) {
     if (!winMaxBtn) return;
-    const testo = on ? 'Esci da schermo intero' : 'Massimizza';
+    const testo = on ? nomeUscita : 'Massimizza';
     setIcon(winMaxBtn, on ? 'restore' : 'maximize', 14);
     winMaxBtn.dataset.tip = testo;
     winMaxBtn.setAttribute('aria-label', testo);
@@ -542,7 +567,7 @@
   if (typeof api.onBroadcast === 'function') {
     api.onBroadcast((m) => {
       const tipo = globalThis.SN_MSG?.MSG?.FULLSCREEN_CHANGED || 'fullscreen_changed';
-      if (m && m.type === tipo) quadratoPerSchermoIntero(!!m.fullscreen);
+      if (m && m.type === tipo) quadratoPerSchermoIntero(!!m.fullscreen, typeof m.nomeUscita === 'string' ? m.nomeUscita : '');
       const alBordo = globalThis.SN_MSG?.MSG?.WINDOW_AT_SCREEN_EDGE || 'window_at_screen_edge';
       if (m && m.type === alBordo) document.documentElement.toggleAttribute('data-schede-al-bordo', !!m.alBordo);
     });
@@ -626,9 +651,8 @@
   let state = { activeId: null, tabs: [] };
 
   // #430 — la carta di anteprima. La prima compare dopo un attimo (attraversare la barra non deve accendere
-  // niente); da lì, finché si resta sulle schede, passa dall'una all'altra subito. Le foto sono già nella carta.
+  // niente; l'attimo è `tabPreview.ritardoMs`, zero compreso); da lì, finché si resta sulle schede, passa subito.
   const ANTEPRIMA = (() => {
-    const RITARDO = 200;
     const CALDA = 600;
     const VAR_TEMA = ['--bg', '--fg', '--fg-soft', '--border', '--tab-active', '--accent', '--font', '--radius', '--sn-motion', '--sn-ombra'];
     let timer = null;
@@ -683,13 +707,14 @@
       // l'attesa della stessa scheda non riparte, o con un titolo che cambia spesso la carta non arriverebbe mai.
       if (timer && attesaDi === id) return;
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta || Date.now() - spentaAlle < CALDA) { invia(id); return; }
+      const ritardo = anteprimaSchede.ritardoMs;
+      if (aperta || ritardo <= 0 || Date.now() - spentaAlle < CALDA) { invia(id); return; }
       attesaDi = id;
       timer = setTimeout(() => {
         timer = null;
         attesaDi = null;
         if (sottoIlPuntatore(id)) invia(id);
-      }, RITARDO);
+      }, ritardo);
     }
     // Croce, avviso audio e paese hanno il loro suggerimento, che cade dove sta la carta (#589.16): la carta gli
     // cede il posto quando lui compare, non prima, o attraversando la croce verso la scheda accanto lampeggerebbe.
@@ -1085,6 +1110,8 @@
   let ctxMenuPos = { x: 0, y: 0 };
   // Richiesto a ogni apertura: la configurazione può cambiare a Filo acceso.
   let ctxProxyStatus = null;
+  // L'app di messaggi della scheda del tasto destro (#2984): le chat fra cui scegliere.
+  let ctxChat = null;
   let ctxGiro = 0;
   const senzaErrore = (fn) => { try { return Promise.resolve(fn()).catch(() => null); } catch (_) { return Promise.resolve(null); } };
   async function openTabContextMenu(t, x, y) {
@@ -1092,29 +1119,35 @@
     ctxTabId = t.id;
     ctxMenuPos = { x: Math.round(x), y: Math.round(y) };
     // Le domande al main partono insieme: in fila, il menu aspettava la somma (#1090).
-    const [proxy, permessi] = await Promise.all([
+    const [proxy, permessi, eccezioni, chat] = await Promise.all([
       senzaErrore(() => api.tabs.proxyStatus()),
       senzaErrore(() => (api.tabs.permessi ? api.tabs.permessi(t.id) : null)),
+      senzaErrore(() => api.message({ type: 'eccezioni_sito_stato', tabId: t.id })),
+      // #2984 — l'app di messaggi della scheda: una pagina che non risponde non fa aspettare il menu.
+      senzaErrore(() => Promise.race([api.tabs.osservaInfo(t.id), new Promise((ok) => setTimeout(() => ok(null), 400))])),
     ]);
     // Un tasto destro più recente su un'altra scheda ha già il suo menu: questo arriverebbe dopo, con le voci sbagliate.
     if (mio !== ctxGiro) return;
     ctxProxyStatus = proxy;
+    ctxChat = chat;
     // Lo stato di adesso, non quello del tasto destro: un blocco cambiato mentre il menu si preparava vale.
     const ora = (state.tabs || []).find((x) => x.id === t.id) || t;
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
-    api.popupMenu(window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte }), ctxMenuPos.x, ctxMenuPos.y);
+    // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
+    // A riposo la riga dice la scheda per nome (#3069.2).
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: String(ora.title || ''), url: String(ora.url || '') },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   const vocePerRiaprire = (ci) => (ci
-    ? { label: 'Riapri scheda chiusa', icon: 'undo', action: 'reopen-closed-tab' }
-    : { label: 'Riapri scheda chiusa', icon: 'undo', disabled: true });
+    ? { label: 'Riapri scheda chiusa', verbo: 'reopen', action: 'reopen-closed-tab' }
+    : { label: 'Riapri scheda chiusa', verbo: 'reopen', disabled: true });
 
   // Il «+» ha il suo tasto destro (#1695): la scheda nuova e quella appena chiusa stanno nello stesso punto.
   async function openNewTabContextMenu(x, y) {
     const mio = ++ctxGiro;
     const chiuse = await senzaErrore(() => api.tabs.ciSonoChiuse());
     if (mio !== ctxGiro) return;
-    api.popupMenu([vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
+    api.popupMenu([{ type: 'griglia', oggetto: 'schedaNuova' }, vocePerRiaprire(chiuse)], Math.round(x), Math.round(y));
   }
 
   // `sito`: la proposta dopo un accesso, che vale per il sito dove l'accesso è avvenuto anche se la scheda è andata altrove.
@@ -1128,19 +1161,64 @@
     const rientra = r.rientra ? (r.fidato ? ' Rientra una volta: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.'
       : ' Per continuare devi rientrare: il sito tiene l\'accesso in un archivio che Filo non riesce a spostare.') : '';
     showToast((r.fidato
-      ? (automatico ? `Resti connesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
-        : `Resti connesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
+      ? (automatico ? `Filo tiene il tuo accesso a ${r.nome} anche nei suoi contenuti dentro altri siti.`
+        : `Filo tiene il tuo accesso a ${r.nome} anche quando chiudi la scheda o riapri Filo.`)
       : (automatico ? `Dentro altri siti i contenuti di ${r.nome} tengono i cookie solo per la visita.`
         : `Su ${r.nome} l'accesso finisce qualche minuto dopo che ne chiudi l'ultima scheda.`)) + rientra, 'resta_connesso_scelta');
   }
 
-  // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
-  async function togliPermesso(id, parte) {
+  // #2876 — accende o spegne l'osservazione; all'accensione dice dove si vede quello che Filo fa.
+  async function osserva(id) {
     let r = null;
-    try { r = await api.tabs.dimenticaPermessi(id, parte); } catch (_) { r = null; }
+    try { r = await api.tabs.osserva(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a osservare la scheda. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (r.acceso && !r.gia) {
+      const dove = r.chatOsservate ? `${r.sito}, ${r.chatOsservate}` : r.sito;
+      showToast(`Filo osserva ${dove}: quello che ci arriva scritto lo fa da solo, e lo racconta nella home.`, 'osserva');
+    }
+  }
+
+  // #2984 — quali chat di un'app di messaggi: il secondo livello di Osserva, e la scelta fatta lì.
+  function apriMenuChat() {
+    const voci = window.SN_MENU_LINGUETTA.vociChat(ctxChat);
+    if (voci.length) api.popupMenu(voci, ctxMenuPos.x, ctxMenuPos.y);
+  }
+  async function osservaChat(id, cosa) {
+    const op = cosa === 'aperta' || cosa === 'tutte' ? { modo: cosa }
+      : cosa.startsWith('+') ? { aggiungi: cosa.slice(1) } : { togli: cosa.slice(1) };
+    let r = null;
+    try { r = await api.tabs.osservaChat(id, op); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast((r && r.motivo) || 'Filo non è riuscito a cambiare le chat osservate. Riprova dal tasto destro sulla scheda.', 'osserva');
+      return;
+    }
+    if (!r.acceso) { showToast(`Filo non osserva più ${r.sito}: non restava nessuna chat scelta.`, 'osserva'); return; }
+    const tutte = op.modo === 'tutte' ? ' Chiunque ti scriva lì può chiedergli qualcosa; quello che vuole il tuo sì, Filo te lo chiede.' : '';
+    showToast(`Filo osserva ${r.sito}, ${r.chatOsservate || 'le chat scelte'}.${tutte}`, 'osserva');
+  }
+
+  async function dimenticaSito(id) {
+    let r = null;
+    try { r = await api.tabs.dimenticaSito(id); } catch (_) { r = null; }
+    if (!r || !r.ok) {
+      showToast('Filo non è riuscito a dimenticare il sito. Riprova dal tasto destro sulla scheda.', 'sito_dimenticato');
+      return;
+    }
+    showToast(`Filo ha dimenticato ${r.sito}: la pagina riparte senza i suoi cookie.`, 'sito_dimenticato');
+  }
+
+  // Una riga dei permessi del sito (#2087): toglie quella scelta sola, e il sito la richiederà.
+  // `riga`: la parte, e dopo uno spazio l'origine del riquadro quando la scelta è di un altro sito nella pagina.
+  async function togliPermesso(id, riga) {
+    const i = riga.indexOf(' ');
+    const parte = i < 0 ? riga : riga.slice(0, i);
+    let r = null;
+    try { r = await api.tabs.dimenticaPermessi(id, parte, i < 0 ? null : riga.slice(i + 1)); } catch (_) { r = null; }
     if (!r || !r.tolte) return;
-    const p = window.SN_MENU_LINGUETTA.PARTI[parte];
-    const nome = p ? p.nome : 'Permesso';
+    const nome = window.SN_NOMI_PERMESSI.nome(parte) || 'Permesso';
     showToast(r.ricarica
       ? `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo. Ricarica la pagina perché valga anche per quello che sta già usando.`
       : `${nome}: scelta tolta, alla prossima richiesta Filo ti chiede di nuovo.`, 'permesso_tolto');
@@ -1184,8 +1262,11 @@
       // Quale voce si sceglie (#1470); le chiusure le conta la chiusura, e il paese scelto non esce.
       // Di una riga dei permessi si conta la voce, non quale permesso.
       const PERMESSO = 'tab-permesso-togli:';
+      // Il nome di una chat non esce nei contatori: si conta la voce.
+      const CHAT = 'tab-osserva-chat:';
       if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
-        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli' : action;
+        const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli'
+          : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
         try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
@@ -1201,6 +1282,13 @@
       else if (action === 'tab-cookies-auto') api.tabs.cookieBanners(id, false);
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
+      else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action === 'tab-osserva') osserva(id);
+      else if (action === 'tab-osserva-chat') apriMenuChat();
+      else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));
+      else if (action === 'tab-pubblicita-si' || action === 'tab-pubblicita-no') {
+        api.message({ type: 'eccezione_sito', chi: 'pubblicita', dentro: action === 'tab-pubblicita-si', tabId: id }).catch(() => {});
+      } else if (action === 'tab-blocca-sito') api.message({ type: 'eccezione_sito', chi: 'bloccati', dentro: true, tabId: id }).catch(() => {});
       else if (action.startsWith(PERMESSO)) togliPermesso(id, action.slice(PERMESSO.length));
       else if (action.startsWith('tab-proxy-go:')) proxyTab(id, action.slice('tab-proxy-go:'.length));
     });
@@ -1368,6 +1456,7 @@
     d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
     d.titolo = tabLabel(t);
     d.audio = t.muted ? 'muta' : suona ? 'suona' : '';
+    if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
     if (t.bloccata) d.bloccata = true;
     const pm = t.permessi;
     if (pm && ((pm.usati && pm.usati.length) || (pm.negati && pm.negati.length))) {
@@ -1424,7 +1513,7 @@
     cima.className = 'tab-cima';
     cima.setAttribute('aria-hidden', 'true');
     el.append(ico, title, close, cima);
-    el._parti = { ico, title, close, paese: null, audio: null, permessi: null };
+    el._parti = { ico, title, close, paese: null, audio: null, osserva: null, permessi: null };
     return el;
   }
 
@@ -1496,6 +1585,23 @@
       p.audio.innerHTML = muta ? MUTE_IND_SVG : AUDIO_IND_SVG;
     }
 
+    if (d.osservata && !p.osserva) {
+      p.osserva = document.createElement('span');
+      p.osserva.setAttribute('role', 'button');
+      p.osserva.className = 'tab-alert tab-osserva';
+      // #2876 — la scheda che Filo osserva: l'occhio di guardia, sempre visibile; al clic smette.
+      setIcon(p.osserva, 'osserva', 13);
+      el.insertBefore(p.osserva, p.audio || p.close);
+    } else if (!d.osservata && p.osserva) {
+      p.osserva.remove();
+      p.osserva = null;
+    }
+    if (p.osserva && p.osserva.dataset.sito !== d.osservata) {
+      p.osserva.dataset.sito = d.osservata;
+      p.osserva.dataset.tip = `Filo osserva ${d.osservata}: quello che ci arriva scritto lo fa da solo e lo racconta nella home. Clic per smettere`;
+      p.osserva.setAttribute('aria-label', `Filo osserva ${d.osservata}: clicca per smettere`);
+    }
+
     if (d.permessi && !p.permessi) {
       p.permessi = document.createElement('span');
       p.permessi.className = 'tab-permessi';
@@ -1506,15 +1612,17 @@
     }
     if (p.permessi) disegnaSegni(p.permessi, d.permessi);
 
-    // #2086 — la bloccata ha il lucchetto al posto della X: il clic, come la X, dice che è bloccata e offre di chiuderla.
+    // La bloccata ha il lucchetto al posto della X (#2086), e il suo clic la sblocca (#2779): sotto il puntatore si apre.
     const bloccata = !!d.bloccata;
     if (p.close.classList.contains('bloccata') !== bloccata) {
       p.close.classList.toggle('bloccata', bloccata);
-      const icona = bloccata ? ICONS.lock : ICONS.close;
-      if (typeof icona === 'function') p.close.innerHTML = icona(12);
+      if (!bloccata) { if (typeof ICONS.close === 'function') p.close.innerHTML = ICONS.close(12); }
+      else if (typeof ICONS.lock === 'function' && typeof ICONS.lockOpen === 'function') {
+        p.close.innerHTML = `<span class="chiuso">${ICONS.lock(12)}</span><span class="aperto">${ICONS.lockOpen(12)}</span>`;
+      }
     }
     // La scorciatoia chiude la scheda attiva: sulle altre la croce non la promette.
-    p.close.dataset.tip = bloccata ? 'Bloccata' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
+    p.close.dataset.tip = bloccata ? 'Sblocca' : d.attiva ? `Chiudi scheda (${tasto('Ctrl+W')})` : 'Chiudi scheda';
   }
 
   // Prima si tolgono i nodi che non restano, poi si mettono in ordine: un nodo che resta non si stacca mai.
@@ -1614,6 +1722,20 @@
   // e la apriva invece di chiuderla (#2382). Vale il rilascio vicino alla X; più lontano il gesto è annullato.
   const MARGINE_CROCE = 8;
   let crocePremuta = null; // { id, r, gesto }
+  // Il lucchetto sbloccato lascia al suo posto la X (#2779): il secondo clic di un doppio clic non chiude la scheda.
+  const DOPPIO_CLIC_MS = 500;
+  let sbloccataOra = null; // { id, t }
+  function clicSullaCroce(id) {
+    const t = state.tabs.find((x) => x.id === id);
+    if (!t) return;
+    if (t.bloccata) {
+      sbloccataOra = { id, t: performance.now() };
+      api.tabs.blocca(id, false);
+      return;
+    }
+    if (sbloccataOra && sbloccataOra.id === id && performance.now() - sbloccataOra.t < DOPPIO_CLIC_MS) return;
+    api.tabs.close(id, 'pulsante_x');
+  }
   tabsEl.addEventListener('mousedown', (e) => {
     const s = schedaDellEvento(e);
     const x = s && e.button === 0 ? e.target.closest('.close') : null;
@@ -1627,12 +1749,13 @@
       const { r } = croce;
       const vicino = e.clientX >= r.left - MARGINE_CROCE && e.clientX <= r.right + MARGINE_CROCE
         && e.clientY >= r.top - MARGINE_CROCE && e.clientY <= r.bottom + MARGINE_CROCE;
-      if (vicino && state.tabs.some((t) => t.id === croce.id)) api.tabs.close(croce.id, 'pulsante_x');
+      if (vicino) clicSullaCroce(croce.id);
       return;
     }
     const s = schedaDellEvento(e);
     if (!s) return;
-    if (e.target.closest('.close')) { api.tabs.close(s.t.id, 'pulsante_x'); return; }
+    if (e.target.closest('.close')) { clicSullaCroce(s.t.id); return; }
+    if (e.target.closest('.tab-osserva')) { osserva(s.t.id); return; }
     if (e.target.closest('.tab-alert')) { api.tabs.setMuted(s.t.id); return; }
     const zitto = clicZittito && clicZittito.gesto === gestoStriscia ? clicZittito : null;
     clicZittito = null;
@@ -1662,7 +1785,6 @@
     'security/security.html': 'Sicurezza',
     'preferences/preferences.html': 'Preferenze',
     'editor/editor.html': 'Editor',
-    'feedback/feedback.html': 'Feedback',
     'history/history.html': 'Cronologia AI',
     'quaderno/quaderno.html': 'Memorie',
     'home/home.html': 'Aperti per dopo',
@@ -1766,10 +1888,13 @@
       const tutte = figli.filter((c) => luogo(c) === 'angolo');
       const testoDi = (c) => c.querySelector('.shell-notif-msg')?.textContent || '';
       const azioniDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.textContent || '');
+      // Il verbo che chi ha scritto l'azione ha dichiarato (#2555.2): il tasto destro della carta lo usa per l'icona.
+      const verbiDi = (c) => Array.from(c.querySelectorAll('.shell-notif-action')).map((b) => b.dataset.verbo || '');
       const carte = tutte.filter((c) => c.dataset.attesa !== '1').map((c) => ({
         id: c.dataset.nid || '',
         testo: testoDi(c),
         azioni: azioniDi(c),
+        verbi: verbiDi(c),
         chiusa: c.dataset.closing === '1',
         indirizzo: c.dataset.indirizzo || '',
         // #588.8 — lo scaricamento che la carta porta con sé quando la si trascina.
@@ -1781,6 +1906,7 @@
         id: c.dataset.nid || '',
         testo: testoDi(c),
         azioni: azioniDi(c),
+        verbi: verbiDi(c),
         indirizzo: c.dataset.indirizzo || '',
         icona: c.dataset.icona || '',
         titolo: c.dataset.titolo || '',
@@ -1788,16 +1914,20 @@
         vola: Number(c.dataset.vola) || 0,
       }));
       const altre = tutte.filter((c) => c.dataset.attesa === '1' && c.dataset.closing !== '1').length;
+      // Ogni avviso della pila, ovunque stia (angolo, in attesa dietro «+N», colonna della home, notifica del
+      // sistema): il filo li prende tutti da qui (#1561.4).
+      const viste = figli.filter((c) => c.dataset.closing !== '1').map((c) => ({ id: c.dataset.nid || '', testo: testoDi(c), indirizzo: c.dataset.indirizzo || '' }));
       const cs = getComputedStyle(document.documentElement);
       const vars = {};
       for (const k of VAR_TEMA) vars[k] = cs.getPropertyValue(k).trim();
-      try { api.avvisi.stato({ carte, altre, aperta: aperta && vive().length > MAX_STACK, tema: { vars }, colonna }); } catch (_) {}
+      try { api.avvisi.stato({ carte, altre, aperta: aperta && vive().length > MAX_STACK, tema: { vars }, colonna, viste }); } catch (_) {}
     }
     if (api.avvisi) {
       if (api.avvisi.onSopra) {
         api.avvisi.onSopra((dati) => {
           sopraOra = !!(dati && dati.sopra);
-          tempi.ferma(sopraOra);
+          // Nascosta sotto un menu o un riquadro di Filo (#1288) la pila aspetta, ma nessuno l'ha letta.
+          tempi.ferma(sopraOra || !!(dati && dati.nascosta));
           if (sopraOra) for (const c of vive()) if (c.dataset.attesa !== '1') c._letta = true;
         });
       }
@@ -1831,8 +1961,9 @@
     // Oltre il tetto aspettano le più vecchie: fuori vista e col tempo fermo, che parte intero quando tocca a loro.
     function disponi() {
       const live = vive();
-      if (live.length <= MAX_STACK) aperta = false;
-      const nascoste = aperta ? 0 : live.length - MAX_STACK;
+      const s = window.SN_AVVISI.inAttesa(live.length, MAX_STACK, aperta);
+      aperta = s.aperta;
+      const nascoste = s.attesa;
       live.forEach((c, i) => {
         const attesa = i < nascoste;
         if (attesa === (c.dataset.attesa === '1')) return;
@@ -1983,6 +2114,7 @@
         btn.type = 'button';
         btn.className = 'shell-notif-action';
         btn.textContent = a.label;
+        if (typeof a.verbo === 'string' && /^[a-zA-Z]{1,30}$/.test(a.verbo)) btn.dataset.verbo = a.verbo;
         btn.addEventListener('click', () => {
           // Il bottone resta sotto il puntatore mentre la notifica sparisce: un doppio clic
           // ripeterebbe l'azione (due schede da «Apri comunque»).
@@ -2006,7 +2138,9 @@
       if (opts.key) dismissKey(opts.key, 'sostituita');
       // Una durata scelta da chi chiama vale per la durata standard: quella delle Preferenze la riporta in scala.
       const chiesta = opts.durationSec != null ? Number(opts.durationSec) : window.SN_AVVISI.STANDARD_SEC;
-      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, notifConfig.durationSec);
+      const durata = window.SN_AVVISI.durata(Number.isFinite(chiesta) && chiesta >= 0 ? chiesta * 1000 : undefined, {
+        sec: notifConfig.durationSec, pulsante: Array.isArray(opts.actions) && opts.actions.length > 0, testo: text, azioni: opts.actions,
+      });
 
       const chiave = opts.unica ? String(opts.unica) : '';
       const gemella = chiave && Array.from(hostEl().children)
@@ -2170,6 +2304,20 @@
           if (a && a.openUrl && !a.onClick) {
             return { label: a.label, onClick: () => api.tabs.openBlockedPopup(a.openUrl, a.apriComunque === true) };
           }
+          // #1824.1 — «Apri Zoom» sull'avviso di un'app chiesta da Filo: il main sa quale indirizzo, la shell solo il numero.
+          if (a && typeof a.apriApp === 'string' && !a.onClick && api.tabs.apriApp) {
+            const id = a.apriApp;
+            return { label: a.label, onClick: () => { Promise.resolve(api.tabs.apriApp(id)).catch(() => {}); } };
+          }
+          // #1905.15 — un documento che una scheda non mostra: lo apre il suo programma, come il bottone in chat.
+          if (a && typeof a.apriFile === 'string' && !a.onClick && MSG_FILO.FILE_APRI) {
+            const percorso = a.apriFile;
+            const fallito = (r) => NOTIFS.show((r && r.frase) || 'Il file non si è aperto', { tipo: 'indirizzo_fermato' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.FILE_APRI, percorso }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #759 — la proposta dopo un accesso: «Resta connesso» su quel sito.
           if (a && typeof a.restaConnesso === 'string' && !a.onClick && api.tabs.restaConnesso) {
             const sito = a.restaConnesso;
@@ -2189,6 +2337,11 @@
               },
             };
           }
+          // #2398 — un dispositivo Bluetooth acceso: «Collega» o «Annulla»; esiti ed errori li dice il main con un altro avviso.
+          if (a && a.btAcceso && !a.onClick) {
+            const { id, fai } = a.btAcceso;
+            return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
@@ -2196,6 +2349,11 @@
               label: a.label,
               onClick: () => api.message({ type: 'menu_del_sito_imposta', sito, attivo: attivo === true, avvisa: attivo === true }).catch(() => {}),
             };
+          }
+          // #1813 — «Annulla» dopo un'eccezione per sito (pubblicità, finestre, sito bloccato, riquadro): la rimette com'era.
+          if (a && a.eccezione && !a.onClick) {
+            const e = a.eccezione;
+            return { label: a.label, onClick: () => api.message({ type: 'eccezione_sito', chi: e.chi, url: e.url, voce: e.voce, dentro: e.dentro === true, avvisa: false }).catch(() => {}) };
           }
           // #843 — «Annulla» dopo aver spento o riacceso Filo su un sito: rimette i siti di quel cambio.
           if (a && a.filoSpento && !a.onClick) {
@@ -2281,12 +2439,24 @@
             const url = a.apriFilo;
             return { label: a.label, onClick: () => api.tabs.open(url) };
           }
+          // #1509 — «Segnala» su un avviso di Filo: la segnalazione già scritta si apre in una home nuova.
+          if (a && typeof a.segnala === 'string' && a.segnala && !a.onClick && MSG_FILO.AVVISO_SEGNALA) {
+            const testo = a.segnala;
+            const fallito = (r) => NOTIFS.show((r && r.error) || 'Non sono riuscito ad aprire la segnalazione', { tipo: 'segnalazione_non_aperta' });
+            return {
+              label: a.label,
+              onClick: () => api.message({ type: MSG_FILO.AVVISO_SEGNALA, testo }).then((r) => { if (!r || r.ok === false) fallito(r); }, () => fallito(null)),
+            };
+          }
           // #1357.2 — il nome che Filo non ha saputo dare: la casella per scriverlo, nella pagina Download.
           if (a && a.rinominaDownloadId && !a.onClick) {
             const id = a.rinominaDownloadId;
             return { label: a.label, onClick: () => api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(id)}`) };
           }
           return a;
+        }).map((t, i) => {
+          const v = opts.actions[i] && opts.actions[i].verbo;
+          return t && v && !t.verbo ? { ...t, verbo: v } : t;
         }),
       };
       if (allaChiusura) opts.alChiudere = allaChiusura;
@@ -2342,13 +2512,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) {
-      n = Number(n) || 0;
-      if (n < 1024) return `${n} B`;
-      if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-      if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-      return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-    }
+    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
     function pct(r) {
       if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
       return null; // indeterminato (server senza Content-Length)
@@ -2563,45 +2727,14 @@
 
       const actions = document.createElement('div');
       actions.className = 'dl-row-actions';
-      const addBtn = (label, fn, dice) => {
+      for (const a of azioniRiga(r, apri)) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'dl-row-btn';
-        b.textContent = label;
-        if (dice === 'si' && Date.now() - elencoFermoDa < ARMA_MS) b.disabled = true;
-        b.addEventListener('click', fn);
+        b.textContent = a.label;
+        if (a.si && !siArmato()) b.disabled = true;
+        b.addEventListener('click', a.fn);
         actions.appendChild(b);
-      };
-      if (r.state === 'pending') {
-        // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la
-        // possibilità di rispondere (#588).
-        const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
-          if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
-          if (res && res.items) syncFromList(res);
-          else if (panelOpen) renderPanel();
-        }).catch(() => {});
-        addBtn('Scarica', () => rispondi(true), 'si');
-        addBtn('Non scaricare', () => rispondi(false));
-      } else if (isActive(r)) {
-        // Gli scaricamenti "a mano" (Salva immagine/video come…) non si mettono
-        // in pausa: meglio nessun pulsante che uno che non fa niente.
-        if (r.canPause !== false) {
-          if (r.state === 'paused') addBtn('Riprendi', () => api.downloads.resume(r.id).catch(() => {}));
-          else addBtn('Pausa', () => api.downloads.pause(r.id).catch(() => {}));
-        }
-        addBtn('Annulla', () => api.downloads.cancel(r.id).catch(() => {}));
-      } else if (apri) {
-        const rispondi = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
-        addBtn('Apri comunque', () => rispondi(() => openDownloadFile(r.id, true)), 'si');
-        addBtn('Apri cartella', () => rispondi(() => openDownloadFolder(r.id)));
-        addBtn('Annulla', () => rispondi(null));
-      } else if (r.state === 'completed') {
-        if (!r.missing) addBtn('Apri file', () => openDownloadFile(r.id));
-        addBtn('Apri cartella', () => openDownloadFolder(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
-      } else {
-        if (r.state === 'interrupted' && /^https?:/i.test(String(r.url || ''))) addBtn('Riprova', () => riprovaDownload(r.id));
-        addBtn('Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}));
       }
       row.appendChild(actions);
       // #588.8 — un file arrivato si trascina dalla sua riga: sul campo per caricare file di un sito, nella chat.
@@ -2615,83 +2748,89 @@
           }).catch(() => {});
         });
       }
-      if (r.state === 'completed' && !apri) {
-        row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r); });
-        if (menuRiga.id === r.id && menuRiga.voci.length) {
-          row.classList.add('dl-row-con-menu');
-          row.appendChild(costruisciMenuRiga(r));
-        }
-      }
+      row.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenuRiga(r, e.clientX, e.clientY); });
       return row;
     }
 
-    // #950 — il tasto destro su un file del pannello: le azioni della pagina Scaricamenti, compreso il nome
-    // sensato. Il menu si apre DENTRO la riga: fuori dal pannello lo coprirebbe la pagina, che sta sopra la barra.
-    // «Dai un nome sensato» porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
-    const menuRiga = { id: '', voci: [] };
-    function chiudiMenuRiga() {
-      if (!menuRiga.id) return;
-      menuRiga.id = '';
-      menuRiga.voci = [];
-      if (panelOpen) renderPanel();
-    }
-    async function apriMenuRiga(riga) {
-      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito): conta quello di adesso.
-      const r = dls.get(riga.id) || riga;
-      const voci = [];
-      if (!r.missing) voci.push(['Apri file', () => openDownloadFile(r.id)]);
-      voci.push(['Apri cartella', () => openDownloadFolder(r.id)]);
-      const N = window.SN_NOMI_FILE;
-      if (!r.missing && !r.exe && N && N.tipoDi(r.filename)) {
-        let disp = false;
-        try { disp = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { disp = false; }
-        if (disp) {
-          voci.push(['Dai un nome sensato', () => {
-            api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`);
-            closePanel();
-          }]);
-        }
-      }
-      if (!r.missing && r.nomeOriginale) {
-        voci.push(['Rimetti il nome di prima', () => api.downloads.rimettiNome(r.id).then((res) => {
+    // Le azioni di una riga per il suo stato e i loro nomi li decide SN_AZIONI_SCARICAMENTO, per i pulsanti e il tasto
+    // destro, come nella pagina Scaricamenti (#2555.7, #2817.1): qui ogni azione ha la sua funzione. `si`: la risposta
+    // che si arma dopo un attimo, spenta finché non lo è anche nel menu. `apri`: la domanda su un programma.
+    function siArmato() { return Date.now() - elencoFermoDa >= ARMA_MS; }
+    function fareRiga(r) {
+      const dopo = (res) => { if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Non riuscito'); if (res && res.items) syncFromList(res); else if (panelOpen) renderPanel(); };
+      // Le stesse due risposte dell'avviso: chiuderlo non deve togliere la possibilità di rispondere (#588).
+      const rispondi = (allow) => api.downloads.confirm(r.id, allow).then((res) => {
+        if (res && res.ok === false) avvisiRiga.set(r.id, res.error || 'Risposta non registrata');
+        if (res && res.items) syncFromList(res);
+        else if (panelOpen) renderPanel();
+      }).catch(() => {});
+      const allaDomanda = (fn) => { domandeApri.delete(r.id); if (fn) fn(); renderPanel(); };
+      return {
+        scarica: () => rispondi(true),
+        nonScaricare: () => rispondi(false),
+        riprendi: () => api.downloads.resume(r.id).catch(() => {}),
+        pausa: () => api.downloads.pause(r.id).catch(() => {}),
+        annulla: () => api.downloads.cancel(r.id).catch(() => {}),
+        apriComunque: () => allaDomanda(() => openDownloadFile(r.id, true)),
+        // Chiude la domanda senza aprire niente.
+        lasciaStare: () => allaDomanda(null),
+        apriFile: () => openDownloadFile(r.id),
+        apriCartella: () => (domandeApri.has(r.id) ? allaDomanda(() => openDownloadFolder(r.id)) : openDownloadFolder(r.id)),
+        // Porta alla pagina col riquadro aperto: nel pannello non c'è posto per casella ed esito.
+        daiNome: () => { api.tabs.open(`filo://downloads/downloads.html?rinomina=${encodeURIComponent(r.id)}`); closePanel(); },
+        rimettiNome: () => api.downloads.rimettiNome(r.id).then((res) => {
           avvisiRiga.set(r.id, res && res.ok
             ? (res.cambiato ? `Il nome di prima era occupato: ora è «${res.nome}»` : `Nome di prima rimesso: ${res.nome}`)
             : ((res && res.frase) || 'Non sono riuscito a rimettere il nome di prima'));
           if (panelOpen) renderPanel();
-        }).catch(() => {})]);
+        }).catch(() => {}),
+        copiaPercorso: () => navigator.clipboard.writeText(String(r.savePath || '')).then(
+          () => avvisiRiga.set(r.id, 'Percorso copiato'), () => avvisiRiga.set(r.id, 'Copia non riuscita'),
+        ).then(() => { if (panelOpen) renderPanel(); }),
+        riprova: () => riprovaDownload(r.id),
+        riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
+        rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
+      };
+    }
+    function legaRiga(r, voci) {
+      const fai = fareRiga(r);
+      return voci.filter((v) => fai[v.id]).map((v) => ({ ...v, fn: fai[v.id] }));
+    }
+    function azioniRiga(r, apri) {
+      return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r, { domandaApri: !!apri }));
+    }
+
+    // #950 — il tasto destro su un file del pannello: le stesse voci della riga nella pagina Scaricamenti (#2817.1), a
+    // icone nel menu di Filo (#2555.4): è una finestra sopra la pagina.
+    // `giro` scarta la scelta di un menu di prima, e quella di un tasto destro superato mentre si chiedeva lo stato.
+    const menuRiga = { giro: 0, voci: [] };
+    async function apriMenuRiga(riga, x, y) {
+      const giro = ++menuRiga.giro;
+      menuRiga.voci = [];
+      // La riga resta in pagina mentre il record cambia (nome nuovo, file sparito, scaricamento finito): conta quello di adesso.
+      const r = dls.get(riga.id) || riga;
+      const apri = r.state === 'completed' && !r.missing ? domandeApri.get(r.id) : null;
+      const N = window.SN_NOMI_FILE;
+      let rinominabile = false;
+      if (r.state === 'completed' && !apri && !r.missing && !r.exe && N && N.tipoDi(r.filename)) {
+        try { rinominabile = !!((await api.message({ type: 'file_nome_stato' })) || {}).disponibile; } catch (_) { rinominabile = false; }
       }
-      voci.push(['Rimuovi', () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {})]);
-      menuRiga.id = r.id;
+      const voci = legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { domandaApri: !!apri, rinominabile }));
+      if (giro !== menuRiga.giro || !panelOpen) return;
       menuRiga.voci = voci;
-      if (panelOpen) renderPanel();
-      const primo = panel && panel.querySelector('.dl-row-menu-voce');
-      if (primo) try { primo.focus({ preventScroll: false }); } catch (_) {}
+      api.popupMenu([{ type: 'griglia', oggetto: 'scaricamento' }, ...voci.map((a, i) => ({
+        label: a.label, action: `dl-riga:${giro}:${i}`, ...(a.verbo ? { verbo: a.verbo } : {}), ...(a.si && !siArmato() ? { disabled: true } : {}),
+      }))], Math.round(x), Math.round(y));
     }
-    function costruisciMenuRiga() {
-      const m = document.createElement('div');
-      m.className = 'dl-row-menu';
-      m.setAttribute('role', 'menu');
-      for (const [label, fn] of menuRiga.voci) {
-        const v = document.createElement('div');
-        v.className = 'dl-row-menu-voce';
-        v.setAttribute('role', 'menuitem');
-        v.tabIndex = 0;
-        v.textContent = label;
-        const scegli = () => { chiudiMenuRiga(); fn(); };
-        v.addEventListener('click', (e) => { e.stopPropagation(); scegli(); });
-        v.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scegli(); }
-        });
-        m.appendChild(v);
-      }
-      return m;
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        const m = /^dl-riga:(\d+):(\d+)$/.exec(String(action || ''));
+        if (!m || Number(m[1]) !== menuRiga.giro) return;
+        const voce = menuRiga.voci[Number(m[2])];
+        menuRiga.voci = [];
+        if (voce) voce.fn();
+      });
     }
-    document.addEventListener('mousedown', (e) => {
-      if (menuRiga.id && !(e.target.closest && e.target.closest('.dl-row-menu'))) chiudiMenuRiga();
-    }, true);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menuRiga.id) { e.stopImmediatePropagation(); chiudiMenuRiga(); }
-    }, true);
 
     // reserveTop = altezza del pannello (capped) così la view della pagina
     // scende e il pannello non finisce sotto di essa. Vedi setTopInset in tabs.js.
@@ -2883,11 +3022,10 @@
       e.preventDefault();
       const a = activeTab(); if (a) api.tabs.reload(a.id, e.repeat ? '' : 'scorciatoia');
     } else {
-      // Salto alla N-esima scheda, o alla vicina con Ctrl+Tab, col fuoco sulla barra (per le pagine ci pensa il main). La
-      // combinazione la decide src/shared/tasti.js: regola in CLAUDE.md § Mac.
+      // Salto alla N-esima scheda col fuoco sulla barra (per le pagine ci pensa il main; Ctrl+Tab lo prende il main da
+      // ogni vista). La combinazione la decide src/shared/tasti.js: regola in CLAUDE.md § Mac.
       const schede = state.tabs || [];
-      let idx = TASTI ? TASTI.indiceSaltoScheda(e, undefined, schede.length) : null;
-      if (idx == null && TASTI) idx = TASTI.indiceSchedaVicina(e, schede.findIndex((t) => t.id === state.activeId), schede.length);
+      const idx = TASTI ? TASTI.indiceSaltoScheda(e, undefined, schede.length) : null;
       if (idx != null) {
         e.preventDefault();
         const tab = schede[idx];
@@ -3048,11 +3186,18 @@
       }
       const voce = { pagina, url: info.url, carta: null, ultimo: ora, chiusa: false };
       popupAvvisati.set(tabId, voce);
-      voce.carta = NOTIFS.show(testo, {
-        durationSec: 8,
-        tipo: 'popup_bloccato',
-        actions: [{ label: 'Apri', onClick: () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} } }],
-      });
+      const apri = () => { try { api.tabs.openBlockedPopup(voce.url, false, tabId); } catch (_) {} };
+      const actions = [{ label: 'Apri', onClick: apri }];
+      // #1276.2 — un sito che apre finestre legittime le apre da solo anche dopo: l'avviso non torna.
+      if (!info.app && /^https?:/i.test(pagina)) {
+        actions.push({
+          label: 'Consenti sempre su questo sito',
+          onClick: () => {
+            Promise.resolve(api.message({ type: 'eccezione_sito', chi: 'popup', dentro: true, tabId })).catch(() => {}).then(apri);
+          },
+        });
+      }
+      voce.carta = NOTIFS.show(testo, { durationSec: 8, tipo: 'popup_bloccato', actions });
       const x = voce.carta && voce.carta.querySelector('.shell-notif-close');
       if (x) x.addEventListener('click', () => { voce.chiusa = true; });
     });
@@ -3066,14 +3211,16 @@
 
   // ─── Domande dei permessi (#591.1) ──────────────────────────────────────
   // Microfono, fotocamera, appunti, posizione: la pagina chiede, risponde l'utente qui, nella cornice, dove la pagina
-  // non la copre e non la può imitare. Si vede solo la domanda della scheda in primo piano; le altre aspettano il loro turno.
+  // non la copre e non la può imitare. Si vedono le domande della scheda in primo piano, una riga ciascuna (#1069.2: due
+  // cartelle chieste insieme sono due righe col loro nome); quelle delle altre schede aspettano il loro turno.
   if (api.tabs.onPermesso && api.tabs.rispondiPermesso) {
     const domande = [];
     let bar = null;
-    let mostrata = null;
+    let mostrate = [];
     let attiva = null;
-
-    let timerArma = null;
+    // La domanda → la sua riga, che resta ferma (e armata) mentre si risponde alle altre.
+    const righe = new Map();
+    let domandaDelMenu = null;
 
     const COSA = (d) => {
       if (d.tipo === 'appunti') return { testo: 'vuole leggere quello che hai copiato', icone: ['clipboard'] };
@@ -3085,6 +3232,7 @@
       if (d.tipo === 'strumenti') return { testo: 'vuole comandare gli strumenti musicali collegati', icone: ['readAloud'] };
       if (d.tipo === 'rete') return { testo: 'vuole collegarsi agli apparecchi della tua rete', icone: ['wifi'] };
       if (d.tipo === 'scaricamenti') return { testo: 'vuole scaricare più file senza un tuo clic', icone: ['download'] };
+      if (d.tipo === 'app') return { testo: 'vuole aprire', nome: String((d.oggetto && d.oggetto.nome) || ''), icone: ['openTab'] };
       if (d.tipo === 'file') {
         const o = d.oggetto || {};
         const nome = String(o.nome || '');
@@ -3110,21 +3258,23 @@
       return bar;
     };
 
-    const rispondiA = (d, si, fonte) => {
+    // `unaVolta`: «Solo questa volta», il sì per la pagina aperta (#586.1).
+    const rispondiA = (d, si, fonte, unaVolta) => {
       const i = domande.indexOf(d);
       if (i >= 0) domande.splice(i, 1);
-      api.tabs.rispondiPermesso(d.id, si, fonte).catch(() => {});
+      api.tabs.rispondiPermesso(d.id, si, fonte, unaVolta === true).catch(() => {});
       mostraDomanda();
     };
 
-    const creaConsenti = (d) => {
-      const si = document.createElement('button');
-      si.type = 'button';
-      si.className = 'permesso-btn permesso-si';
-      si.textContent = 'Consenti';
-      si.addEventListener('click', () => rispondiA(d, true));
-      return si;
+    const bottone = (classe, testo, fai) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `permesso-btn ${classe}`;
+      b.textContent = testo;
+      b.addEventListener('click', fai);
+      return b;
     };
+    const creaConsenti = (d) => bottone('permesso-si', d.tipo === 'app' ? 'Apri sempre' : 'Consenti', () => rispondiA(d, true));
 
     const fontiDelloSchermo = (d) => (Array.isArray(d.fonti) ? d.fonti : []).map((f) => {
       const bt = document.createElement('button');
@@ -3132,7 +3282,7 @@
       bt.className = 'permesso-btn permesso-fonte';
       bt.dataset.tipo = String(f.tipo || '');
       const nome = f.questa ? 'Questa scheda' : String(f.nome || '');
-      bt.dataset.tip = nome;
+      bt.dataset.tip = String(f.aiuto || nome);
       const vista = document.createElement('span');
       vista.className = 'permesso-fonte-vista';
       if (typeof f.anteprima === 'string' && f.anteprima.startsWith('data:image/')) {
@@ -3151,20 +3301,39 @@
       return bt;
     });
 
-    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
-    const mostraDomanda = () => {
-      const d = domande.find((x) => x.tabId === attiva) || null;
-      if (d === mostrata) return;
-      mostrata = d;
-      const b = ensureBar();
-      clearTimeout(timerArma);
-      if (!d) {
-        b.hidden = true;
-        b.replaceChildren();
-        document.documentElement.style.removeProperty('--sopra-permessi');
-        riservaSopra('permessi', 0);
-        return;
+    // Il tasto destro sulla domanda (#586.1): il sì per la pagina aperta, i permessi del sito, a cosa serve.
+    const menuDellaDomanda = (d, x, y) => {
+      const N = window.SN_NOMI_PERMESSI;
+      const cartella = !(d.tipo === 'file' && d.oggetto && d.oggetto.cartella === false);
+      const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
+      const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
+      if (d.tipo !== 'schermo') {
+        voci.push(d.tipo === 'app'
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
       }
+      if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
+      for (const s of serve) voci.push({ label: s, info: true });
+      domandaDelMenu = d;
+      api.popupMenu(voci, Math.round(x), Math.round(y));
+    };
+    // La voce del menu vale quanto il pulsante: spento dall'armamento contro le raffiche, non concede (#586.1).
+    const armata = (d) => {
+      const r = righe.get(d);
+      return Boolean(r && r.consensi.length && r.consensi.every((c) => !c.disabled));
+    };
+    if (api.onMenuAction) {
+      api.onMenuAction((action) => {
+        if (action !== 'permesso-una-volta' && action !== 'permesso-gestisci') return;
+        const d = domandaDelMenu;
+        domandaDelMenu = null;
+        if (!d) return;
+        if (action === 'permesso-gestisci') api.tabs.open(`filo://security/security.html#permessi=${encodeURIComponent(d.origine)}`);
+        else if (domande.includes(d) && armata(d)) rispondiA(d, true, undefined, true);
+      });
+    }
+
+    const creaRiga = (d) => {
       const cosa = COSA(d);
       const icone = document.createElement('span');
       icone.className = 'permesso-icone';
@@ -3204,29 +3373,49 @@
         msg.append(' ', n);
       }
       // Lo schermo (#586): ogni cosa che si può mostrare è il suo «Consenti», e la scelta vale per questa volta.
-      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d) : [creaConsenti(d)];
-      // Consenti si arma dopo ARMA_MS senza clic sulla striscia: una raffica che continua lo tiene spento (#591, giro 20).
-      const arma = () => {
+      // Gli altri hanno anche «Solo questa volta» (#586.1), il sì per la pagina aperta.
+      const consensi = d.tipo === 'schermo' ? fontiDelloSchermo(d)
+        : [bottone('permesso-una-volta', 'Solo questa volta', () => rispondiA(d, true, undefined, true)), creaConsenti(d)];
+      const r = { el: document.createElement('div'), consensi, timer: null };
+      // I sì si armano dopo ARMA_MS senza clic sulla striscia: una raffica che continua li tiene spenti (#591, giro 20).
+      r.arma = () => {
         for (const c of consensi) c.disabled = true;
-        clearTimeout(timerArma);
-        timerArma = setTimeout(() => { if (mostrata === d) for (const c of consensi) c.disabled = false; }, ARMA_MS);
+        clearTimeout(r.timer);
+        r.timer = setTimeout(() => { if (righe.get(d) === r) for (const c of consensi) c.disabled = false; }, ARMA_MS);
       };
-      arma();
-      b.onpointerdown = () => { if (consensi.some((c) => c.disabled)) arma(); };
-      const no = document.createElement('button');
-      no.type = 'button';
-      no.className = 'permesso-btn permesso-no';
-      no.textContent = 'Non consentire';
-      no.addEventListener('click', () => rispondiA(d, false));
-      b.classList.toggle('permesso-schermo', d.tipo === 'schermo');
+      r.arma();
+      const no = bottone('permesso-no', d.tipo === 'app' ? 'Non aprire' : 'Non consentire', () => rispondiA(d, false));
+      r.el.className = 'permesso-riga';
+      r.el.classList.toggle('permesso-schermo', d.tipo === 'schermo');
       if (d.tipo === 'schermo') {
         const fila = document.createElement('div');
         fila.className = 'permesso-fonti';
         fila.append(...consensi);
-        b.replaceChildren(icone, msg, no, fila);
+        r.el.append(icone, msg, no, fila);
       } else {
-        b.replaceChildren(icone, msg, no, ...consensi);
+        r.el.append(icone, msg, no, ...consensi);
       }
+      r.el.addEventListener('contextmenu', (e) => { e.preventDefault(); menuDellaDomanda(d, e.clientX, e.clientY); });
+      return r;
+    };
+
+    // Funzioni come costanti: una dichiarazione dentro il blocco rimpiazzerebbe il `render` della shell.
+    const mostraDomanda = () => {
+      const qui = domande.filter((x) => x.tabId === attiva);
+      if (qui.length === mostrate.length && qui.every((d, i) => d === mostrate[i])) return;
+      mostrate = qui;
+      const b = ensureBar();
+      for (const [d, r] of [...righe]) if (!qui.includes(d)) { clearTimeout(r.timer); righe.delete(d); }
+      if (!qui.length) {
+        b.hidden = true;
+        b.replaceChildren();
+        document.documentElement.style.removeProperty('--sopra-permessi');
+        riservaSopra('permessi', 0);
+        return;
+      }
+      for (const d of qui) if (!righe.has(d)) righe.set(d, creaRiga(d));
+      b.onpointerdown = () => { for (const r of righe.values()) if (r.consensi.some((c) => c.disabled)) r.arma(); };
+      b.replaceChildren(...qui.map((d) => righe.get(d).el));
       b.hidden = false;
       requestAnimationFrame(() => {
         const h = Math.ceil(b.getBoundingClientRect().height);

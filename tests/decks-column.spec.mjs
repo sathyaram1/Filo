@@ -4,6 +4,7 @@
 // Scryfall è mockato nel main: niente rete.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CARDS = {
   'c-bolt': {
@@ -140,7 +141,8 @@ test('cambio vista (per costo) e override di gruppo dal tasto destro', async ({ 
   await page.click('#groupBy');
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'per tipo' }).click();
   await page.locator('.dk-row', { hasText: 'Lightning Bolt' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Sposta in gruppo' }).click();
+  await menuDi(page).scegli('Sposta in gruppo');
+  // I gruppi sono valori: restano scritti (#2555).
   await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Creature' }).click();
   const creature = page.locator('.dk-group[data-group="Creature"] .dk-row');
   await expect(creature).toHaveCount(2);
@@ -155,7 +157,7 @@ test('imposta come commander dal tasto destro: header, identity check e rimozion
 
   // Il drago diventa commander: esce dall'elenco, entra nell'header.
   await page.locator('.dk-row', { hasText: 'Shivan Dragon' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Imposta come commander' }).click();
+  await menuDi(page).scegli('Imposta come commander');
   await expect(page.locator('#commanderLine')).toHaveText(/Shivan Dragon/);
   await expect(page.locator('.dk-row', { hasText: 'Shivan Dragon' })).toHaveCount(0);
 
@@ -166,7 +168,7 @@ test('imposta come commander dal tasto destro: header, identity check e rimozion
 
   // Rimuovi le Island: l'avviso sparisce e il conteggio scende.
   await page.locator('.dk-row', { hasText: 'Island' }).click({ button: 'right' });
-  await page.locator('.dk-ctxmenu .sn-select-option', { hasText: 'Rimuovi' }).click();
+  await menuDi(page).scegli('Rimuovi');
   await expect(page.locator('#deckLegality')).toBeHidden();
   await expect(page.locator('#deckCount')).toHaveText('1/100 carte');
 });

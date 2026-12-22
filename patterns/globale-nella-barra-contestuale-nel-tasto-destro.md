@@ -148,6 +148,8 @@ per le azioni sulla pagina intera, che stavano in una fila in cima al menu (#124
   la sua fila ha Apri in nuova tab, e il «+» Copia URL, azioni del suo contesto
   che compaiono solo dove il collegamento c'è (giro 2).
 - **Tante icone vanno a capo**, mai fuori dal bordo del menu.
+- **La fila è il menu intero** (#2555): ogni azione del tasto destro è un'icona della fila o del suo «+», che si apre
+  nello stesso menu; l'elenco e le sue regole stanno in [Il tasto destro è a icone](il-tasto-destro-e-a-icone.md).
 - **Un'azione vive in un posto solo, e voci e fila la prendono da lì** (#1434.2): `azioniDellImmagine`,
   `azioniDelLink`, `azioniDellaSelezione` (`content.js`), `azioniDelMedia` (`actions.js`), coi nomi che dicono lo
   stato. Due copie avevano già diviso la stessa azione sullo stesso elemento. Taglia fa come il sistema: appunti, poi
@@ -244,10 +246,14 @@ porta fuori dal foglio e li riporta con un gesto; la chat è diventata l'Aiuto, 
   stringe e la barra di scorrimento resta sul bordo); sbloccato si apre sopra il foglio senza spingerlo, così il testo
   non si risistema a ogni apertura. Bloccato non si chiude da solo; il tasto e la chat lo chiudono lo stesso.
 - **L'Aiuto e il pannello insieme**: l'Aiuto resta sul bordo, il pannello si posa alla sua sinistra (`--pd-destra`).
+  Ridotto alla casella l'Aiuto non occupa la colonna (#1433.2): striscia e pannello stanno sul bordo e finiscono sopra
+  la casella (`--pd-sotto`), che resta da usare.
 - **Il foglio fa posto a ciò che sta fisso a destra**, con una regola sola (`--pd-spinta`): l'Aiuto aperto, anche
   ridotto, e il pannello bloccato. Il testo non finisce mai sotto di loro (rientrato tre volte da porte diverse:
   lucchetto con l'Aiuto, finestra stretta, Aiuto da solo). Sotto il foglio minimo l'Aiuto torna sopra il foglio e il
-  lucchetto smette di spingere.
+  lucchetto smette di spingere. Bloccato con l'Aiuto ridotto spinge il solo pannello, che ne prende la colonna.
+- **Un riquadro suo che si chiude sotto il puntatore fermo** (Salva, Annulla delle impostazioni di uno strumento) non
+  è un'uscita: il pannello aperto di passaggio aspetta che il puntatore si muova (#1433.1).
 - **Gli strumenti li conserva il main, uno solo** (`src/main/services/pannelliApp.js`): la pagina manda la mossa
   (posa, togli, configura), il main la mette in fila e annuncia il risultato a ogni pagina di Filo aperta ([Chi rilegge
   tutto e riscrive tutto mette le scritture in fila](chi-rilegge-tutto-e-riscrive-tutto-mette-le-scritture-in-fila.md)).
@@ -260,6 +266,13 @@ porta fuori dal foglio e li riporta con un gesto; la chat è diventata l'Aiuto, 
 - **Le scorciatoie restano agli strumenti**, dentro o fuori dal pannello: una scorciatoia mostrata nelle regolazioni
   funziona sempre. Chi controlla che una combinazione sia libera legge i pannelli salvati
   (`SN_TASTI.usaScorciatoiePannelli`).
+- **Un pannello per pagina, l'app cambia con quello che si ha in mano** (#2347): `cambiaApp` passa il pannello agli
+  strumenti di un'altra app (una foto scelta nell'Editor porta quelli di `foto`, lasciarla riporta quelli dell'Editor)
+  o lo spegne con l'app '' (la home senza una foto ingrandita: niente striscia, niente bordo). Aperto e lucchetto
+  restano. Due pannelli sulla stessa pagina si contenderebbero le classi su `<html>`, il bordo e Ctrl+\.
+- **Le foto** (`src/shared/fotoRitocco.js`, `fotoVista.js`): la home ingrandita, l'Editor e la pagina delle foto
+  (filo://foto, aperta da «Modifica la foto» del tasto destro, coi byte dietro un gettone del main). Una pagina di Filo
+  che ha già gli strumenti per quella foto annulla l'evento `filo-ritocca` e la apre lì.
 
 Prove: `tests/pannello-destro-bordo.spec.mjs` (puntatore vero, XTest), `tests/pannello-destro.spec.mjs`,
-`tests/unit/pannelliApp.test.mjs`.
+`tests/unit/pannelliApp.test.mjs`, `tests/foto-ritocco.spec.mjs`.

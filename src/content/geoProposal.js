@@ -1,4 +1,4 @@
-// Proposta «Apri da un altro paese» (content script, #151, proxy-per-tab-spec.md §5): quando il main trova un
+// Proposta «Apri da un altro paese» (content script, #151, docs/proxy-per-tab-spec.md §5): quando il main trova un
 // contenuto bloccato su una scheda con un accesso attivo non riprova da sé, lo chiede. La domanda la fa il popup
 // di Filo, che su un sito sta sopra la scheda: la pagina non la vede e non la può accettare da sé (#592.6).
 
@@ -31,7 +31,7 @@
     aperta = ritiro;
     Ui.confirm({
       title: 'Questo contenuto è bloccato in Italia',
-      text: `Lo apro da ${label}? In questa tab non sarai loggato.`,
+      text: `Lo apro da ${label}? In questa tab dovrai rifare l'accesso.`,
       okLabel: `Apri da ${label}`,
       cancelLabel: 'No',
       segnale: ritiro.signal,

@@ -35,6 +35,7 @@ function finto(risposte = {}) {
     biglietto: async () => risposte.biglietto || '',
     credenziale: async () => risposte.credenziale || { tipo: 'admin' },
     bigliettoLocale: async () => risposte.bigliettoLocale || '',
+    bigliettoLettura: async () => risposte.bigliettoLocale || '',
     sporca: async (cosa, motivi) => { sporcate.push({ cosa, motivi }); ordine.push('sporca'); return 'Biglietto della sessione sporcato.'; },
     leggiFile: (p) => { if (!(p in (risposte.file || {}))) throw Object.assign(new Error('no'), { code: 'ENOENT' }); return risposte.file[p]; },
     stdin: async () => risposte.stdin || '',
@@ -47,7 +48,7 @@ function finto(risposte = {}) {
 test('argomenti: forme ammesse e rifiuti con l’uso', () => {
   assert.deepEqual(leggiArgomenti(['chiedi', 'd.json']), { cmd: 'chiedi', file: 'd.json' });
   assert.deepEqual(leggiArgomenti(['mostra', 'D-12']), { cmd: 'mostra', id: 'D-12' });
-  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true });
+  assert.deepEqual(leggiArgomenti(['elenco', '--tutte']), { cmd: 'elenco', tutte: true, testiNonFidati: false });
   assert.deepEqual(leggiArgomenti(['rispondi', 'D-3', '--scelta', '2', '--testo', 'ok']), { cmd: 'rispondi', id: 'D-3', scelta: 1, testo: 'ok' });
   assert.deepEqual(leggiArgomenti(['consiglio', 'D-1', 'D-2', 'D-1']), { cmd: 'consiglio', ids: ['D-1', 'D-2'] });
   assert.ok(leggiArgomenti(['rispondi', 'D-3']).errore);
@@ -277,7 +278,8 @@ test('mostra ed elenco: stampare una domanda non fidata sporca la sessione prima
     { id: 'D-2', titolo: 'b', priorita: 'importante', stato: 'aperta', fiducia: 'non_fidato' },
     { id: 'D-7', titolo: 'c', priorita: 'importante', stato: 'aperta' },
   ] } });
-  assert.equal(await esegui(['elenco'], elenco.io), 0);
+  // I titoli non fidati escono solo con l'opzione (#2983).
+  assert.equal(await esegui(['elenco', '--titoli-non-fidati'], elenco.io), 0);
   assert.equal(elenco.sporcate.length, 1, 'una volta sola per tutto l’elenco');
   assert.match(elenco.sporcate[0].motivi[0], /2 domande non fidate \(D-2, D-7\)/);
   assert.deepEqual(elenco.ordine.slice(0, 2), ['sporca', 'scrivi']);

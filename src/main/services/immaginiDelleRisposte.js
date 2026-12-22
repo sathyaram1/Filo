@@ -4,6 +4,8 @@
 
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { safeFetch } = require('./safe-fetch');
 const { tipoImmagine } = require('./iconaScheda');
 const Copie = require('./copieIcone');
@@ -20,11 +22,38 @@ const TETTO_WEB = 6 * 1024 * 1024;
 const TETTO_CREATA = 16 * 1024 * 1024;
 // Oltre questa larghezza una foto si rimpicciolisce prima di copiarla: in chat non si vede più grande.
 const LARGHEZZA_MAX = 1280;
-const RASTER = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
+if (!globalThis.SN_IMMAGINI_RISPOSTA) require('../../shared/immaginiRisposta.js');
+const formatoDaMostrare = (tipo) => Object.prototype.hasOwnProperty.call(globalThis.SN_IMMAGINI_RISPOSTA.FORMATI, tipo);
 const UA = 'Mozilla/5.0 (compatible; Filo)';
 
 let contatore = 0;
 const nuovoId = (p) => `${p}${++contatore}`;
+
+// Un id dato al modello resta valido finché vive il processo, come le osservazioni che glielo rimettono davanti ai
+// turni dopo (in memoria, src/main/services/contestoFilo.js): una foto già mostrata si può rimettere (#2272.1). Le
+// copie in incognito (data: URL) no: restano in memoria solo col loro turno.
+const MAX_VISTE = 2000;
+const viste = new Map();
+function ricorda(immagini) {
+  for (const i of immagini) {
+    if (!Copie.eCopia(i.src)) continue;
+    viste.delete(i.id);
+    viste.set(i.id, i);
+  }
+  while (viste.size > MAX_VISTE) viste.delete(viste.keys().next().value);
+  return immagini;
+}
+// Le immagini dei turni passati che si possono ancora mostrare: una copia tolta (la sua chat cancellata) non torna.
+function giaViste() {
+  const I = globalThis.SN_IMMAGINI_RISPOSTA;
+  const out = new Map();
+  for (const [id, v] of viste) {
+    const nome = Copie.nomeDa(v.src);
+    const voce = I && nome && fs.existsSync(path.join(Copie.cartella(), nome)) ? I.voce(v) : null;
+    if (voce) out.set(id, { ...voce, id });
+  }
+  return out;
+}
 
 const unaRiga = (s, max) => {
   const t = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -105,7 +134,7 @@ function rimpicciolita(buf, tipo) {
 
 async function copiaDa(buf, tetto) {
   const tipo = buf ? tipoImmagine(buf) : '';
-  if (!RASTER.has(tipo)) return '';
+  if (!formatoDaMostrare(tipo)) return '';
   const r = rimpicciolita(buf, tipo);
   return Copie.conserva(r.buf, { tetto });
 }
@@ -137,11 +166,11 @@ async function cerca(query, { tavilyKey = '' } = {}) {
     const src = await copiaDa(await scaricaByte(v.immagine, TETTO_WEB), TETTO_WEB);
     return src ? { ...v, src } : null;
   });
-  const immagini = copiate.filter(Boolean).slice(0, QUANTE).map((v) => ({
+  const immagini = ricorda(copiate.filter(Boolean).slice(0, QUANTE).map((v) => ({
     id: nuovoId('i'), src: v.src, titolo: v.titolo, sito: v.sito, originale: v.immagine,
     ...(v.pagina ? { pagina: v.pagina } : {}),
     ...(v.larghezza ? { larghezza: Number(v.larghezza) } : {}), ...(v.altezza ? { altezza: Number(v.altezza) } : {}),
-  }));
+  })));
   WS.annota(q, provider || 'immagini', immagini.length);
   return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : { reason: candidate.length ? 'immagini non scaricabili' : 'nessuna immagine trovata' }) };
 }
@@ -167,7 +196,7 @@ async function genera(descrizione, { settings, gate } = {}) {
     if (src) srcs.push(src);
   }
   const titolo = unaRiga(prompt, 200);
-  const immagini = srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true }));
+  const immagini = ricorda(srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true })));
   return {
     ok: immagini.length > 0, immagini, costEur: Number(r && r.costEur) || 0,
     ...(immagini.length ? {} : { reason: 'il modello non ha restituito immagini' }),
@@ -190,5 +219,5 @@ function registraCopie() {
 }
 registraCopie();
 
-module.exports = { cerca, genera, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
+module.exports = { cerca, genera, giaViste, _dip: dip, TETTO_WEB, TETTO_CREATA, QUANTE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoImmaginiDelleRisposte = module.exports;

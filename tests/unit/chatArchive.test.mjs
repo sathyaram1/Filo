@@ -403,10 +403,80 @@ test('le parole vuote corte restano fuori, anche quelle che prima toglieva solo 
 test('una sigla scritta in maiuscolo conta anche se si scrive come una parola vuota: l’AI non è «ai»', () => {
   const CHAT_AI = { ...CHAT_ZEN, id: 'cai', title: '', messages: [{ role: 'user', text: 'Cosa pensi dell’AI generativa nelle scuole?' }] };
   assert.deepEqual(CA.searchWide([CHAT_ZEN, CHAT_AI], 'riprendi la chat sull’AI').results.map((c) => c.id), ['cai']);
-  assert.deepEqual(CA.terminiCheDistinguono(['la', 'chat', 'sull', 'ai'], 'la chat sull’AI'), ['ai']);
+  assert.deepEqual(CA.terminiCheDistinguono(['la', 'chat', 'sull', 'ai'], 'la chat sull’AI'), ['AI']);
   // Scritta minuscola resta la preposizione; tutta la frase in maiuscolo è il tasto bloccato, non una fila di sigle.
   assert.deepEqual(CA.terminiCheDistinguono(['ai', 'zen'], 'ai zen'), ['zen']);
   assert.deepEqual(CA.terminiCheDistinguono(['la', 'chat', 'sullo', 'zen'], 'LA CHAT SULLO ZEN'), ['zen']);
+});
+
+// #1295.1 — una parola corta premiava la chat con una parola che comincia così. La chat sul Mac è più vecchia: senza
+// il punteggio la carbonara, più recente, usciva prima per ognuna delle tre parole.
+const CHAT_CARBONARA = {
+  id: 'carb', title: 'Carbonara', kind: 'conversazione', closedAt: '2026-10-02T10:00:00.000Z',
+  messages: [
+    { role: 'user', text: 'Aiutami con la carbonara: dopo il lavoro prendo la macchina e passo al mercato' },
+    { role: 'filo', text: 'Ti servono guanciale, pecorino e uova. Se vuoi una variante compro lo zenzero?' },
+  ],
+};
+const CHAT_MAC = {
+  id: 'mac', title: 'Il mio Mac non si accende', kind: 'conversazione', closedAt: '2026-09-01T10:00:00.000Z',
+  messages: [{ role: 'user', text: 'Il mio Mac non si accende più' }, { role: 'filo', text: 'Prova a tenere premuto il tasto di accensione per dieci secondi.' }],
+};
+const CHAT_AI_ = {
+  id: 'ai', title: 'Intelligenza artificiale a scuola', kind: 'conversazione', closedAt: '2026-09-02T10:00:00.000Z',
+  messages: [{ role: 'user', text: 'Cosa pensi dell’AI generativa nelle scuole?' }],
+};
+const CHAT_ZEN_ = {
+  id: 'zen', title: 'Meditazione', kind: 'conversazione', closedAt: '2026-09-03T10:00:00.000Z',
+  messages: [{ role: 'user', text: 'Parliamo di Zen: come si imposta la meditazione sul respiro?' }],
+};
+
+test('una parola corta intera batte la parola più lunga che comincia così: Mac, AI, Zen (#1295.1)', () => {
+  // L'archivio arriva dal più recente: la carbonara in testa.
+  const archivio = [CHAT_CARBONARA, CHAT_ZEN_, CHAT_AI_, CHAT_MAC];
+  for (const [q, atteso] of [
+    ['riprendi la chat sul Mac', 'mac'], ['la chat sul Mac', 'mac'], ['Mac', 'mac'],
+    ['riprendi la chat sull’AI', 'ai'], ['la chat sull\'AI', 'ai'],
+    ['riprendi la chat sullo Zen', 'zen'], ['zen', 'zen'],
+  ]) {
+    assert.equal(CA.searchWide(archivio, q).results[0].id, atteso, q);
+  }
+  // La forza della parola: intera vale più dell'inizio di una parola più lunga, e il pezzo di una parola corta poco.
+  const p = CA.pagliaio('prendo la macchina, il mio Mac');
+  assert.equal(CA.trovaTermine(p, 'mac').forza, 1);
+  assert.ok(CA.trovaTermine(CA.pagliaio('prendo la macchina'), 'mac').forza < 0.5);
+  assert.equal(CA.trovaTermine(CA.pagliaio('quando arrivano'), 'iva').forza, 0);
+  // Il frammento sta dove la parola è intera, non sulla «macchina».
+  assert.match(CA.snippetFor(CHAT_MAC, ['mac']), /Mac non si accende/);
+});
+
+// #1295.1 — una lettera sola o un nome corto scritti con la maiuscola sono l'argomento, non parole vuote.
+const CHAT_C = { id: 'c', title: '', kind: 'conversazione', closedAt: '2026-09-04T10:00:00.000Z', messages: [{ role: 'user', text: 'Come funzionano i puntatori in C?' }] };
+const CHAT_R = { id: 'r', title: '', kind: 'conversazione', closedAt: '2026-09-05T10:00:00.000Z', messages: [{ role: 'user', text: 'Come faccio un grafico a barre in R?' }] };
+const CHAT_BEN = { id: 'ben', title: '', kind: 'conversazione', closedAt: '2026-09-06T10:00:00.000Z', messages: [{ role: 'user', text: 'Stasera esco a cena con Ben, dove lo porto?' }] };
+const CHAT_PO = { id: 'po', title: '', kind: 'conversazione', closedAt: '2026-09-07T10:00:00.000Z', messages: [{ role: 'user', text: 'Il Po è in piena a Torino?' }] };
+// Più recente di tutte: «ben» avverbio, «un po'», tante «c» e «r».
+const CHAT_AVVERBI = {
+  id: 'avv', title: '', kind: 'conversazione', closedAt: '2026-10-01T10:00:00.000Z',
+  messages: [{ role: 'user', text: 'Ho dormito ben poco, un po\' stanco: cerca come recuperare, ricorda caffè e cornetto' }],
+};
+
+test('una lettera sola o un nome corto con la maiuscola trova la sua chat, non quella con «ben» avverbio (#1295.1)', () => {
+  const archivio = [CHAT_AVVERBI, CHAT_C, CHAT_R, CHAT_BEN, CHAT_PO, CHAT_MAC];
+  for (const [q, atteso] of [
+    ['riprendi la chat sul linguaggio C', 'c'], ['la chat su R', 'r'], ['riprendi la chat su Ben', 'ben'],
+    ['la chat sul Po', 'po'], ['Ben', 'ben'],
+  ]) {
+    const r = CA.searchWide(archivio, q);
+    assert.deepEqual(r.results.map((c) => c.id), [atteso], q);
+  }
+  assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('riprendi la chat su Ben'), 'riprendi la chat su Ben'), ['Ben']);
+  // A inizio frase la maiuscola non fa il nome: «Ben fatto» resta l'avverbio.
+  assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('Ben fatto'), 'Ben fatto'), ['fatto']);
+  // Con tutte le iniziali maiuscole la maiuscola non dice niente: «La» e «Su» restano parole vuote.
+  assert.deepEqual(CA.terminiCheDistinguono(CA.paroleDi('La Chat Su Kant'), 'La Chat Su Kant'), ['kant']);
+  assert.equal(CA.trovaTermine(CA.pagliaio('ho dormito ben poco'), 'Ben').forza, 0);
+  assert.equal(CA.trovaTermine(CA.pagliaio('esco con Ben'), 'Ben').forza, 1);
 });
 
 test('chi chiede delle conversazioni nascoste o tolte le vuole tutte', () => {

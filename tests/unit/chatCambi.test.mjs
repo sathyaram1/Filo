@@ -23,9 +23,9 @@ test('la chat riceve i cambi del giorno, nel contesto e non nelle istruzioni fis
   const statico = PROMPTS.filoChatStatic({});
   const intero = PROMPTS.filoChat({ cambi });
   assert.ok(intero.includes(`CAMBI:\n${cambi}`), 'i cambi non arrivano al modello della chat');
-  assert.ok(intero.includes('92.00 INR'));
+  assert.ok(intero.includes('0.85 GBP, 92 INR'));
   // I cambi cambiano ogni giorno: nella parte fissa romperebbero il riuso del prefisso.
-  assert.ok(!statico.includes('92.00 INR'), 'i cambi sono finiti nella parte fissa del prompt');
+  assert.ok(!statico.includes('92 INR'), 'i cambi sono finiti nella parte fissa del prompt');
   assert.ok(intero.indexOf('CAMBI:\n') > statico.length - 1);
 });
 
@@ -34,9 +34,9 @@ test('la chat riceve i cambi del giorno, nel contesto e non nelle istruzioni fis
 test('la chat sa che il conto si ordina col marker, senza tabelle scritte a mano', () => {
   const statico = PROMPTS.filoChatStatic({});
   assert.ok(!statico.includes('rupie = INR'), 'i nomi delle valute sono tornati nella parte fissa');
-  assert.ok(!statico.includes('1 mi = 1.609 km'), 'i fattori delle unità sono tornati nella parte fissa');
-  assert.ok(statico.includes('[[calc: X/<tasso> | eur]]'), 'manca la regola da valuta a euro');
-  assert.ok(statico.includes('| valuta]]'), 'manca la regola da euro (o da un\'altra valuta) a valuta');
+  assert.ok(!statico.includes('1 mi = 1.6093 km'), 'i fattori delle unità sono tornati nella parte fissa');
+  assert.ok(statico.includes('[[calc: X/<tasso> | eur da <SIGLA>]]'), 'manca la regola da valuta a euro');
+  assert.ok(statico.includes('| valuta da A]]'), 'manca la regola da euro (o da un\'altra valuta) a valuta');
   assert.ok(/web\(cerca\)/.test(statico.slice(statico.indexOf('Conti:'))), 'una valuta fuori elenco non ha una strada');
 });
 

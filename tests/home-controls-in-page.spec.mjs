@@ -1,16 +1,16 @@
 // #871 porta le icone che stavano in alto a destra nella home nella barra laterale; Impostazioni e Profilo sono
-// tasti di «altro» come gli altri (#2372). Gli assert verificano il SUCCESSO: le voci stanno nella barra, il profilo
-// mostra l'avatar e App apre davvero il menu nativo accanto alla barra.
+// app della griglia come le altre (#2372, #2781). Gli assert verificano il SUCCESSO: le voci stanno nella barra, il
+// profilo mostra l'avatar e App apre davvero il menu nativo accanto alla barra.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, pannelloFermo } from './helpers/barra.mjs';
 import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
 
-test('Nella home Impostazioni è un tasto in vista e il Profilo sta nel «+»; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
+test('Nella home Impostazioni e Profilo sono app della griglia; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
   await homeIntera(app);
   const page = await openTab('filo://newtab/');
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="impostazioni"]')).toBeVisible({ timeout: 8_000 });
-  await expect(page.locator('#altroFuori .dash-altro-app[data-id="profilo"]')).toBeAttached();
+  await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"]')).toBeVisible();
   expect(await page.$$eval(`${TASTO('impostazioni')} svg, ${TASTO('profilo')} svg`, (els) => els.length)).toBe(2);
   const barra = await barraPage(app);
   const nav = await barra.$$eval('#nav .ico', (els) => els.map((e) => e.dataset.id));

@@ -38,20 +38,54 @@
    * True se il campo chiede un'email o un nome utente.
    */
   function chiedeAccesso(c, host) {
-    if (!c || String(c.tag || '').toLowerCase() !== 'input') return false;
-    if (c.disabled || c.readOnly) return false;
+    return tipoDiAccesso(c, host) !== '';
+  }
+
+  // 'utente' quando il campo dice di essere il nome di un accesso (username, login, identifier…), 'email' quando chiede
+  // solo un indirizzo (anche una newsletter lo fa), '' altrimenti. Lo usa anche il motore che agisce nelle pagine.
+  const PAROLE_EMAIL = new Set(['email', 'mail']);
+  function tipoDiAccesso(c, host) {
+    if (!c || String(c.tag || '').toLowerCase() !== 'input') return '';
+    if (c.disabled || c.readOnly) return '';
     const tipo = String(c.type || '').toLowerCase();
-    if (!TIPI.has(tipo)) return false;
+    if (!TIPI.has(tipo)) return '';
     const ac = testo(c.autocomplete).toLowerCase();
-    if (AC_NO.test(ac)) return false;
-    if (AC_SI.test(ac) || tipo === 'email') return true;
-    if (googleAccesso(host) && (c.id === 'identifierId' || c.name === 'identifier')) return true;
+    if (AC_NO.test(ac)) return '';
+    if (/\b(username|webauthn)\b/.test(ac)) return 'utente';
+    if (googleAccesso(host) && (c.id === 'identifierId' || c.name === 'identifier')) return 'utente';
     const nomi = [...parole(c.name), ...parole(c.id)];
-    if (nomi.some((p) => PAROLE_NO.has(p))) return false;
-    if (nomi.some((p) => PAROLE_NOME.has(p))) return true;
-    if (nomi.includes('user') && !nomi.some((p) => USER_NO.has(p))) return true;
-    const leggibile = [c.placeholder, c.ariaLabel, c.labelledBy, c.label, c.title].map(testo).join(' · ');
-    return TESTO_SI.test(leggibile) && !TESTO_NO.test(leggibile);
+    const daiNomi = () => {
+      if (nomi.some((p) => PAROLE_NO.has(p))) return '';
+      if (nomi.some((p) => PAROLE_NOME.has(p) && !PAROLE_EMAIL.has(p))) return 'utente';
+      if (nomi.includes('user') && !nomi.some((p) => USER_NO.has(p))) return 'utente';
+      if (nomi.some((p) => PAROLE_EMAIL.has(p))) return 'email';
+      const leggibile = [c.placeholder, c.ariaLabel, c.labelledBy, c.label, c.title].map(testo).join(' · ');
+      if (!TESTO_SI.test(leggibile) || TESTO_NO.test(leggibile)) return '';
+      return /(^|[^\p{L}])(username|user name|user id|nome utente|login|utente|usuario|benutzername)([^\p{L}]|$)/iu.test(leggibile) ? 'utente' : 'email';
+    };
+    const n = daiNomi();
+    if (n) return n;
+    return AC_SI.test(ac) || tipo === 'email' ? 'email' : '';
+  }
+
+  // I tratti di un campo vero come chiedeAccesso li vuole: l'etichetta collegata e il testo di aria-labelledby compresi.
+  function trattiDi(el) {
+    if (!el || el.nodeType !== 1) return null;
+    const attr = (n) => el.getAttribute(n) || '';
+    let label = '';
+    try { const l = el.labels && el.labels[0]; if (l) label = l.textContent || ''; } catch (_) {}
+    let labelledBy = '';
+    try {
+      const radice = el.getRootNode();
+      const cerca = radice && typeof radice.getElementById === 'function' ? radice : el.ownerDocument;
+      labelledBy = attr('aria-labelledby').split(/\s+/).filter(Boolean).slice(0, 8)
+        .map((id) => { const n = cerca.getElementById(id); return n ? n.textContent || '' : ''; }).join(' ');
+    } catch (_) {}
+    return {
+      tag: String(el.tagName || '').toLowerCase(), type: el.type, autocomplete: attr('autocomplete'), name: attr('name'), id: el.id || '',
+      placeholder: attr('placeholder'), ariaLabel: attr('aria-label'), labelledBy, title: attr('title'), label,
+      disabled: el.disabled, readOnly: el.readOnly,
+    };
   }
 
   // Oltre questa lunghezza un valore non è l'inizio di un indirizzo.
@@ -71,6 +105,6 @@
     return v !== e && e.startsWith(v);
   }
 
-  global.SN_CAMPO_ACCESSO = { chiedeAccesso, daProporre, parole, VALORE_MAX };
+  global.SN_CAMPO_ACCESSO = { chiedeAccesso, tipoDiAccesso, trattiDi, daProporre, parole, VALORE_MAX };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CAMPO_ACCESSO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

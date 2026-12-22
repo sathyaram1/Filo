@@ -38,6 +38,18 @@ test('la vista buttata: un cambio di puntatore della pagina non lancia', () => {
   assert.doesNotThrow(() => p.webContents.emit('cursor-changed', {}, 'hand'));
 });
 
+// #1288 — i tasti laterali del mouse nel vuoto non arrivano alla pagina come clic sinistro.
+test('un tasto che non è sinistro, centrale o destro non diventa un clic sinistro', () => {
+  const p = pagina();
+  const v = vista();
+  const vuoto = new VuotoDellaVista({ vista: () => v, scheda: () => p, canale: 'prova:cursore' });
+  vuoto.inoltra({ tipo: 'mouseDown', x: 10, y: 10, tasto: 'back' });
+  vuoto.inoltra({ tipo: 'mouseUp', x: 10, y: 10 });
+  assert.deepEqual(p.webContents.ricevuti, []);
+  vuoto.inoltra({ tipo: 'mouseDown', x: 10, y: 10, tasto: 'right' });
+  assert.equal(p.webContents.ricevuti.at(-1).button, 'right');
+});
+
 test('chi butta la vista stacca il vuoto dalla pagina', () => {
   const p = pagina();
   const v = vista();

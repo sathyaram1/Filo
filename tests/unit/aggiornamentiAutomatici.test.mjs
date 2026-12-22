@@ -115,6 +115,8 @@ function perOgniSistema(titolo, fn) {
 // Cambiare «automatici» dalle Preferenze non deve riportare Windows al modo di serie.
 const impostazioni = (s, automatici) => ({ aggiornamenti: { automatici, ...(s.modo ? { installa: s.modo } : {}) } });
 const pronta = (s) => (s.allaChiusura ? { pronta: true } : { pronta: true, allApertura: true });
+// Chiesta con «Installa» da spento: finché non si installa, la carta ha «Annulla» (#786.1).
+const prontaChiesta = (s) => ({ ...pronta(s), annullabile: true });
 
 beforeEach(() => memoriaFinta());
 
@@ -164,7 +166,7 @@ perOgniSistema('«Installa» scarica, la carta mostra a che punto è e poi quand
   assert.equal(u.installata, s.allaChiusura, s.allaChiusura ? 'premuto «Installa», alla chiusura non si è installata'
     : 'su Windows di serie si è installata alla chiusura invece che all\'apertura dopo');
   assert.ok(stati.some((x) => x && x.percento === 42), `la carta non ha mai mostrato lo scaricamento: ${JSON.stringify(stati)}`);
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s), 'la carta non dice quando si installa');
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s), 'la carta non dice quando si installa');
   // Premere due volte non scarica due volte.
   await U.installaAggiornamento();
   await calma();
@@ -200,7 +202,7 @@ perOgniSistema('spento a sessione aperta: quello già scaricato non si installa 
   await calma();
   assert.equal(u.autoInstallOnAppQuit, s.allaChiusura);
   assert.equal(u.scaricamenti, 1, 'una versione già scaricata non si riscarica');
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
 });
 
 perOgniSistema('spento a metà dello scaricamento dell\'avvio, «Installa» la installa davvero', async (s) => {
@@ -213,7 +215,7 @@ perOgniSistema('spento a metà dello scaricamento dell\'avvio, «Installa» la i
   assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, undefined, 'spenta, la carta chiede ancora «Installa»');
   await U.installaAggiornamento();
   await calma();
-  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+  assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
   u.chiudi();
   assert.equal(u.installata, s.allaChiusura, s.allaChiusura ? 'la carta dice «pronta», ma alla chiusura non si è installata'
     : 'su Windows di serie si è installata alla chiusura invece che all\'apertura dopo');
@@ -299,7 +301,7 @@ perOgniSistema('spento, «Installa» e Filo chiuso a metà scaricamento: al riav
       }
       dopo.finisci();
       await calma();
-      if (via === 'carta') assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, pronta(s));
+      if (via === 'carta') assert.deepEqual(U.conStatoAggiornamento(vive())[0].aggiornamento, prontaChiesta(s));
       dopo.chiudi();
       assert.equal(dopo.installata, s.allaChiusura, `${via}: dopo il riavvio la versione chiesta non si installa quando deve`);
     });

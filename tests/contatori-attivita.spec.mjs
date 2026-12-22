@@ -3,7 +3,13 @@
 // lezioni, il riordino e le righe tolte e rimesse dal quaderno, un giro di pulizia e la scheda riaperta, la home senza
 // modello e il suggerimento usato. Mai il testo: le chiavi sono nomi da elenchi chiusi. Forma e regole: tests/unit/.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
+import { writeFileSync, rmSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 // Le ore di oggi sommate, per misura delle attività.
 const oggi = (app) => app.evaluate(async () => {
@@ -368,47 +374,49 @@ test('una lettura in corso su una scheda che si chiude si conta, fin dove era ar
   await expect.poll(async () => Object.keys(await misura(app, 'lettura')), { timeout: 8_000 }).toEqual([expect.stringMatching(/^modello\|nessuno\|q(25|50|75|100)$/)]);
 });
 
-// ── Lezioni, riordino e quaderno ────────────────────────────────────────
+// ── Riordino e quaderno ─────────────────────────────────────────────────
+// Dalla fase 6 (#1565) la memoria la scrive la chat con memoria(scrivi), e il riordino sposta righe in argomenti.
 async function memoriaFinta(app) {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: {
-        [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash',
-        [C.ACTIONS.FILO_LESSON]: 'deepseek-flash', [C.ACTIONS.FILO_COMPACT]: 'deepseek-flash',
-      },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash', [C.ACTIONS.FILO_DASHBOARD]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
     const rispondi = async ({ attempts, messages }) => {
       const joined = messages.map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
-      if (joined.includes('analizzare l\'ultima interazione')) {
-        return { ...base, text: /UTENTE: [^\n]*vegetarian/i.test(joined) ? `LEZIONE: L’utente è vegetariano.\nLEZIONE: ${'x'.repeat(3000)}` : 'NULLA DA IMPARARE' };
-      }
-      if (joined.includes('integrare le nuove lezioni')) return { ...base, text: 'PREFERENZE:\nÈ vegetariano (fonti: L1)' };
+      if (joined.includes('Tieni in ordine la memoria')) return { ...base, text: JSON.stringify({ sposta: [{ riga: 'R1', argomento: 'Cibo' }] }) };
       if (joined.includes('Classifichi le conversazioni')) return { ...base, text: JSON.stringify({ tipo: 'conversazione', titolo: 'Cibo' }) };
+      const ultima = messages[messages.length - 1] || {};
+      if (ultima.role === 'user' && /sono vegetarian/i.test(String(ultima.content))) {
+        return { ...base, text: '', toolCalls: [{ id: 'm1', name: 'memoria', arguments: JSON.stringify({ azione: 'scrivi', testo: 'È vegetariano' }) }], finishReason: 'tool_calls' };
+      }
       return { ...base, text: 'Ne terrò conto.' };
     };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = rispondi;
   });
 }
-const turno = (app, chatId, userMessage) => app.evaluate(
-  (_e, a) => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId }),
-  { chatId, userMessage },
-);
+// Il turno, e il sì dell'utente nel riquadro alla memoria che lascia da confermare.
+const turno = (app, chatId, userMessage) => app.evaluate(async (_e, a) => {
+  const r = await globalThis.SN_HANDLE_FILO_CHAT({ userMessage: a.userMessage, threadHistory: [], chatId: a.chatId });
+  for (const x of (r && r.actions) || []) {
+    if (x && x._confirm && x.type === 'SALVA_LEZIONE') {
+      await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_CONFIRM_ACTION, action: x, chatId: a.chatId }, { url: 'filo://newtab/' });
+    }
+  }
+  return r;
+}, { chatId, userMessage });
 
-test('le lezioni scritte e scartate, il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
+test('il riordino e le righe tolte e rimesse dal quaderno si contano senza il testo', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await memoriaFinta(app);
-  await turno(app, 'chat-cibo', 'ciao, come va?');
-  await expect.poll(() => misura(app, 'lezioni'), { timeout: 10_000 }).toEqual({ nulla: 1 });
   await turno(app, 'chat-cibo', 'sono vegetariano');
-  // Una lezione scritta, una scartata dal tetto di lunghezza.
-  await expect.poll(() => misura(app, 'lezioni'), { timeout: 10_000 }).toEqual({ nulla: 1, 'l1|l1': 1 });
+  await expect.poll(() => app.evaluate(() => globalThis.SN_FILO_MEMORY.getMemory().then((m) => m.PREFERENZE)), { timeout: 10_000 }).toBe('È vegetariano');
 
   const page = await openTab('filo://quaderno/quaderno.html');
   await page.evaluate(() => chrome.runtime.sendMessage({ type: 'filo_compact_memory' }));
@@ -418,14 +426,14 @@ test('le lezioni scritte e scartate, il riordino e le righe tolte e rimesse dal 
   await nota.hover();
   await nota.locator('.qd-tasto[title="Togli dalla memoria"]').click();
   await expect(page.locator('#esito')).toContainText('Tolta');
-  await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 }).toEqual({ 'quaderno|togli|preferenze|giorno': 1 });
+  await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 }).toEqual({ 'quaderno|togli|espansioni|giorno': 1 });
   const nascoste = page.locator('.qd-gruppo[data-gruppo="nascoste"]');
   await nascoste.locator('summary').click();
   await nota.hover();
   await nascoste.locator('.qd-tasto[title="Rimetti in memoria"]').click();
   await expect.poll(() => misura(app, 'memoria'), { timeout: 5_000 })
-    .toEqual({ 'quaderno|togli|preferenze|giorno': 1, 'quaderno|ripristina|preferenze|giorno': 1 });
-  expect(await tutteLeChiavi(app)).not.toMatch(/vegetarian/i);
+    .toEqual({ 'quaderno|togli|espansioni|giorno': 1, 'quaderno|ripristina|espansioni|giorno': 1 });
+  expect(await tutteLeChiavi(app)).not.toMatch(/vegetarian|cibo/i);
 });
 
 // ── La pulizia delle schede e la scheda riaperta ─────────────────────────
@@ -579,6 +587,46 @@ test.describe('con la home pronta accesa', () => {
     await new Promise((r) => setTimeout(r, 2000));
     expect(await homeTotali(app)).toBe(2);
   });
+});
+
+// Una sessione riaperta con tre home: quelle dietro si caricano subito ma si contano solo quando passano davanti, una
+// volta ciascuna, e la home pronta mai (#1467.1).
+test('le home di una sessione riaperta rimaste dietro si contano quando la persona ci arriva', async () => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-contatori-home-');
+  writeFileSync(join(userData, 'storage.json'), JSON.stringify({
+    sn_open_tabs: { tabs: ['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3'], activeIndex: 0 },
+  }));
+  const app = await electron.launch({
+    args: [...argomentiScala, '.'],
+    cwd: resolve(dirname(fileURLToPath(import.meta.url)), '..'),
+    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_RISERVA_NUOVA_SCHEDA: '1', NODE_ENV: 'test' },
+  });
+  try {
+    const homeTotali = async () => Object.values(await misura(app, 'home')).reduce((a, n) => a + n, 0);
+    const shell = await primaFinestra(app);
+    await expect(shell.locator('.tab')).toHaveCount(3, { timeout: 20_000 });
+    // Le tre della sessione e la pronta, tutte caricate.
+    await expect.poll(() => app.evaluate(({ webContents }) => webContents.getAllWebContents()
+      .filter((w) => w.getURL().startsWith('filo://newtab') && !w.isLoading()).length), { timeout: 30_000 }).toBe(4);
+    await expect.poll(homeTotali, { timeout: 10_000 }).toBe(1);
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(await homeTotali()).toBe(1);
+    expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs
+      .map((t) => t.view.webContents.getURL()))).toEqual(['filo://newtab/?s=1', 'filo://newtab/?s=2', 'filo://newtab/?s=3']);
+
+    await shell.locator('.tab').nth(1).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(2);
+    await shell.locator('.tab').nth(2).click();
+    await expect.poll(homeTotali, { timeout: 8_000 }).toBe(3);
+    // Tornare su una già vista non è una home nuova.
+    await shell.locator('.tab').nth(0).click();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await homeTotali()).toBe(3);
+  } finally {
+    await chiudiApp(app).catch(() => {});
+    try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
+  }
 });
 
 test('la ricerca web che riempie un segnaposto del correttore si conta, col suo nome, mai la domanda', async ({ app }) => {

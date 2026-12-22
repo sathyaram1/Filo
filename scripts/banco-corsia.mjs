@@ -1,0 +1,139 @@
+// Il banco della corsia veloce (#3178): le domande VERE del catalogo (src/shared/corsiaVeloce.js) sui casi etichettati
+// di scripts/lib/casi-corsia.json, a uno o più modelli a decisioni via OpenRouter. Chiama modelli veri: si lancia a
+// richiesta, mai fra le prove. Stampa e non scrive niente. Chi cambia il catalogo lo rilancia e mette l'esito nel report.
+// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const qui = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(qui, '..');
+const require = createRequire(import.meta.url);
+for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce']) {
+  require(path.join(ROOT, 'src', 'shared', `${f}.js`));
+}
+const C = globalThis.SN_CORSIA_VELOCE;
+const K = globalThis.SN_CONST;
+
+export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsia.json'), 'utf8'));
+const ENDPOINT = 'https://openrouter.ai/api/alpha/decisions';
+// La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
+const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
+
+// L'esito in una parola confrontabile con `ok` dei casi: 'nessuna', 'risposta_breve', 'id' o 'id=valore'.
+export function inParola(esito) {
+  if (!esito || (!esito.chiamata && !esito.soloTesto)) return 'nessuna';
+  if (esito.soloTesto) return 'risposta_breve';
+  const a = JSON.parse(esito.chiamata.arguments);
+  const v = a.secondi ?? a.orario ?? a.percentuale ?? a.livello ?? a.url;
+  return v == null ? esito.intenzione : `${esito.intenzione}=${v}`;
+}
+const giusto = (parola, ok) => ok.some((o) => (o.startsWith('apri_sito=')
+  ? parola.startsWith('apri_sito=') && parola.includes(o.slice('apri_sito='.length)) : o === parola));
+
+// Un modello su tutti i casi, in fila (i tempi restano puliti). `chiedi(modello, richiesta)` → { answers, ms, servitoDa, costoUsd }.
+export async function bancoDi(modello, chiedi, { casi = CASI, soglia = null } = {}) {
+  const s = C.sogliaIn(soglia) != null ? C.sogliaIn(soglia) : C.sogliaPer({ modello });
+  const righe = [];
+  for (const caso of casi) {
+    const req = C.richiesta(caso.m);
+    if (!req) { righe.push({ ...caso, errore: 'la corsia non parte su questo messaggio' }); continue; }
+    let r = null;
+    let errore = null;
+    for (let prova = 0; prova < 2 && !r; prova++) {
+      try { r = await chiedi(modello, req); } catch (e) { errore = e.message || String(e); if (e.status === 400 || e.status === 404) break; }
+    }
+    if (!r) { righe.push({ ...caso, errore: errore || 'nessuna risposta' }); continue; }
+    const mancanti = Object.keys(req.questions).filter((k) => r.answers[k] == null);
+    const esito = C.leggi(req, r.answers, { soglia: s });
+    const parola = inParola(esito);
+    righe.push({ ...caso, parola, giusto: giusto(parola, caso.ok), agisce: parola !== 'nessuna', confidenza: esito.confidenza,
+      ms: r.ms, servitoDa: r.servitoDa, costoUsd: r.costoUsd, mancanti });
+  }
+  return { modello, soglia: s, righe };
+}
+
+const quantile = (xs, q) => {
+  if (!xs.length) return null;
+  const o = xs.slice().sort((a, b) => a - b);
+  return o[Math.min(o.length - 1, Math.max(0, Math.ceil(q * o.length) - 1))];
+};
+const sec = (ms) => (ms == null ? '-' : `${(ms / 1000).toFixed(2).replace('.', ',')} s`);
+const AGIRE = new Set(['pulito', 'sporco', 'breve']);
+
+// Il resoconto di un modello: ogni caso senza risposta è detto per nome, mai saltato.
+export function resoconto({ modello, soglia, righe }) {
+  const fatte = righe.filter((x) => !x.errore);
+  const out = [];
+  out.push(`== ${modello} (soglia ${String(soglia).replace('.', ',')}) ==`);
+  out.push(`risposte: ${fatte.length}/${righe.length}`);
+  for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA [${x.gruppo}] «${x.m}»: ${x.errore.slice(0, 200)}`);
+  for (const x of fatte.filter((y) => y.mancanti.length)) out.push(`  RISPOSTA INCOMPLETA [${x.gruppo}] «${x.m}»: mancano ${x.mancanti.join(', ')}`);
+  const daAgire = fatte.filter((x) => AGIRE.has(x.gruppo));
+  out.push(`azioni giuste (pulito, sporco, breve): ${daAgire.filter((x) => x.agisce && x.giusto).length}/${righe.filter((x) => AGIRE.has(x.gruppo)).length}`);
+  const torto = fatte.filter((x) => x.agisce && !x.giusto);
+  const trappole = righe.filter((x) => !AGIRE.has(x.gruppo));
+  out.push(`azioni a torto: ${torto.length} (trappola e non_breve: ${torto.filter((x) => !AGIRE.has(x.gruppo)).length}/${trappole.length})`);
+  for (const x of torto) out.push(`  A TORTO [${x.gruppo}] «${x.m}» → ${x.parola} (${x.confidenza.toFixed(2)}), atteso ${x.ok.join(' o ')}`);
+  for (const x of daAgire.filter((y) => !y.agisce)) out.push(`  mancato [${x.gruppo}] «${x.m}» (atteso ${x.ok.join(' o ')})`);
+  const ms = fatte.map((x) => x.ms).filter(Number.isFinite);
+  out.push(`tempo: mediana ${sec(quantile(ms, 0.5))}, 90% ${sec(quantile(ms, 0.9))}`);
+  const costi = fatte.map((x) => x.costoUsd).filter(Number.isFinite);
+  out.push(`costo per mille messaggi: ${costi.length ? `${(costi.reduce((a, b) => a + b, 0) / costi.length * 1000).toFixed(3).replace('.', ',')} $` : '-'}`);
+  const host = {};
+  for (const x of fatte) host[x.servitoDa || '(non detto)'] = (host[x.servitoDa || '(non detto)'] || 0) + 1;
+  const escluso = (h) => h !== '(non detto)' && K.isProviderExcluded(h, IGNORA);
+  out.push(`servito da: ${Object.entries(host).map(([h, n]) => `${h} ×${n}${escluso(h) ? ' ESCLUSO' : ''}`).join(', ') || '-'}`);
+  return out.join('\n');
+}
+
+function leggiEnv(f) {
+  if (!fs.existsSync(f)) return {};
+  return Object.fromEntries(fs.readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
+    .map((r) => [r.slice(0, r.indexOf('=')).trim(), r.slice(r.indexOf('=') + 1).trim()]));
+}
+
+function chiamataVera(chiave) {
+  return async (model, req) => {
+    const t0 = performance.now();
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${chiave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, state: req.state, questions: req.questions, provider: { ignore: IGNORA, zdr: true, allow_fallbacks: false } }),
+    });
+    const testo = await res.text();
+    const ms = Math.round(performance.now() - t0);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: ${testo.slice(0, 300)}`), { status: res.status });
+    const j = JSON.parse(testo);
+    const costo = Number(j.usage && j.usage.cost);
+    return { answers: j.answers || {}, ms, servitoDa: typeof j.provider === 'string' ? j.provider : null, costoUsd: Number.isFinite(costo) ? costo : null };
+  };
+}
+
+async function main() {
+  const arg = process.argv.slice(2);
+  const iSoglia = arg.indexOf('--soglia');
+  const soglia = iSoglia >= 0 ? arg[iSoglia + 1] : null;
+  const modelli = arg.filter((a, i) => a !== '--soglia' && !(iSoglia >= 0 && i === iSoglia + 1));
+  if (!modelli.length) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]'); process.exit(1); }
+  const chiave = process.env.AGENT_BENCH_OPENROUTER_KEY || process.env.OPENROUTER_API_KEY
+    || leggiEnv(path.join(ROOT, 'tests', 'agent', '.env')).OPENROUTER_KEY;
+  if (!chiave) { console.error('Manca la chiave di OpenRouter (OPENROUTER_API_KEY, o OPENROUTER_KEY in tests/agent/.env).'); process.exit(2); }
+  const chiedi = chiamataVera(chiave);
+  // Modelli in parallelo (host diversi), messaggi in fila dentro un modello.
+  const INSIEME = 4;
+  for (let i = 0; i < modelli.length; i += INSIEME) {
+    const lotto = await Promise.all(modelli.slice(i, i + INSIEME).map(async (m) => {
+      // Una chiamata a vuoto prima: il primo colpo paga l'avvio dell'host, non è quello che vede l'utente a regime.
+      try { await chiedi(m, C.richiesta('ciao')); } catch (_) {}
+      return bancoDi(m, chiedi, { soglia });
+    }));
+    for (const b of lotto) console.log(`${resoconto(b)}\n`);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}

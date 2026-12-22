@@ -9,9 +9,10 @@ const guasti = require('./guastiAccesso');
 const walletStore = require('./wallet-store');
 const Disco = require('../services/scritturaAtomica');
 
-const IDENTITY_ENDPOINT = process.env.FILO_IDENTITY_ENDPOINT
+const { variabileDiProva } = require('../variabiliDiProva');
+const IDENTITY_ENDPOINT = variabileDiProva('FILO_IDENTITY_ENDPOINT')
   || 'https://identitytoolkit.googleapis.com/v1/accounts:signUp';
-const SECURE_TOKEN_ENDPOINT = process.env.FILO_SECURE_TOKEN_ENDPOINT || cfg.secureTokenEndpoint;
+const SECURE_TOKEN_ENDPOINT = variabileDiProva('FILO_SECURE_TOKEN_ENDPOINT') || cfg.secureTokenEndpoint;
 
 let session = null; // { refreshToken, idToken, idTokenExp, uid }
 let inflight = null;
@@ -192,8 +193,9 @@ async function refresh() {
 }
 
 // L'idToken dell'installazione, creandola se manca. Una sola chiamata in volo alla volta:
-// dieci chiamanti all'avvio non devono creare dieci account.
-async function getIdToken() {
+// dieci chiamanti all'avvio non devono creare dieci account. `forza`: il server ha rifiutato quello in memoria (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   if (session?.idToken && Date.now() < session.idTokenExp) return session.idToken;
   if (lost) throw erroreIdentita('identity_lost');
   if (inflight) return inflight;
@@ -236,6 +238,15 @@ async function getUid() {
   return session?.uid || decodeJwtPayload(tok).user_id || null;
 }
 
+// Il mittente dei feedback (#1075): l'uid si legge dallo stesso token che la richiesta porta, perché le regole li
+// vogliono uguali.
+async function perFeedback() {
+  const idToken = await getIdToken();
+  const p = decodeJwtPayload(idToken);
+  const uid = String(p.user_id || p.sub || '');
+  return idToken && uid ? { idToken, uid } : null;
+}
+
 // L'idToken corrente SENZA fare rete (per il collegamento all'account Google:
 // se non c'è un'identità, non c'è niente da collegare).
 function currentIdTokenSync() {
@@ -251,4 +262,4 @@ function segreti() { return [session?.refreshToken, session?.idToken].filter(Boo
 // token resta valido e punta allo stesso uid: nulla da fare. Esposto per i test.
 function _reset() { session = null; inflight = null; fileIntoccabile = false; }
 
-module.exports = { restore, segreti, getIdToken, getUid, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };
+module.exports = { restore, segreti, getIdToken, getUid, perFeedback, currentIdTokenSync, hasIdentity, isLost, isUnreadable, resetIdentity, _reset, _expireToken };

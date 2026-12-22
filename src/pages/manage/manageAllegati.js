@@ -60,7 +60,7 @@
     }
 
     // Più file di un gesto e la cifratura che si rompe a metà: quelli già saliti restano attaccati, e la frase dice quali
-    // mancano e quali no invece di «non ho mandato niente» (#602.1), come nella pagina dei feedback.
+    // mancano e quali no invece di «non ho mandato niente» (#602.1).
     async function aggiungi(k, files) {
       const FB = window.SN_FEEDBACK;
       const allegati = [];

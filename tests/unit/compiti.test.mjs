@@ -36,6 +36,9 @@ test('etichetta: l\'istanza di un ricorrente col suo nome, un\'unione coi numeri
   assert.equal(K.etichetta({ id: 'C-13', tipo: 'unione', titolo: '', feedbackNums: ['#12', '#15'] }), 'C-13 · Unione di #12, #15', 'senza titolo lo dicono i numeri');
   assert.match(K.urgenzaTesto({ tipo: 'ricorrente', urgenza: 30 }), /ricorrente/);
   assert.match(K.urgenzaTesto({ tipo: 'unione', urgenza: 20 }), /unioni/);
+  for (const tipo of ['smistamento', 'risposta']) {
+    assert.equal(K.urgenzaTesto({ tipo, urgenza: 66 }), 'Urgenza 66, sopra ogni feedback perché lavora su una tua domanda', tipo);
+  }
 });
 
 test('perché aspetta: la frase del server, o «non prima di» in ora italiana, solo per chi è in attesa', () => {
@@ -48,6 +51,48 @@ test('perché aspetta: la frase del server, o «non prima di» in ora italiana, 
   assert.equal(K.attesaTesto({ stato: 'in_corso', aperto: true, attesa: 'x' }, adesso), '');
   assert.equal(K.attesaTesto({ stato: 'fatto', aperto: false, attesa: 'x' }, adesso), '');
   assert.equal(K.attesaTesto(null), '');
+});
+
+test('«non prima di» (#2014): ritardi, date in ora italiana, ISO con la zona; storte, passate e lontane rifiutate', () => {
+  const adesso = Date.UTC(2026, 11, 17, 21, 0); // le 22:00 a Roma, ora solare
+  const H = 60 * 60 * 1000;
+  const ms = (v) => { const r = K.leggiNonPrimaDi(v, adesso); assert.equal(r.ok, true, `${v}: ${r.testo}`); return r.ms; };
+  assert.equal(ms('+2h'), adesso + 2 * H);
+  assert.equal(ms('+1d'), adesso + 24 * H);
+  assert.equal(ms(' +36H '), adesso + 36 * H);
+  assert.equal(ms('2026-12-20 09:00'), Date.UTC(2026, 11, 20, 8, 0), 'senza zona è ora italiana');
+  assert.equal(ms('2026-12-20T09:00'), Date.UTC(2026, 11, 20, 8, 0));
+  assert.equal(ms('2026-12-20'), Date.UTC(2026, 11, 19, 23, 0), 'solo il giorno: la mezzanotte italiana');
+  assert.equal(ms('2027-07-01 09:00'), Date.UTC(2027, 6, 1, 7, 0), 'd’estate Roma sta a +2');
+  assert.equal(ms('20/12/2026 09:30'), Date.UTC(2026, 11, 20, 8, 30));
+  assert.equal(ms('2026-12-20T09:00:00Z'), Date.UTC(2026, 11, 20, 9, 0));
+  assert.equal(ms('2026-12-20T09:00:00.000+01:00'), Date.UTC(2026, 11, 20, 8, 0));
+  for (const [v, attesa] of [
+    ['', /vuole una data e ora/], ['   ', /vuole una data e ora/], ['domani', /non è una data e ora/], ['+2w', /non è una data e ora/],
+    ['+0h', /non è un giorno o un'ora che esiste/], ['2026-02-30 10:00', /non è un giorno/], ['2026-12-20 25:00', /non è un giorno/],
+    ['31/04/2027', /non è un giorno/], ['2026-12-17 21:00', /già passato \(gio 17\/12 21:00\)/], ['2020-01-01T00:00Z', /già passato/],
+    ['2028-01-01', /più di 366 giorni.*controlla l'anno/], ['+400d', /più di 366 giorni/], ['<b>x</b>', /non è una data e ora/],
+  ]) {
+    const r = K.leggiNonPrimaDi(v, adesso);
+    assert.equal(r.ok, false, v);
+    assert.match(r.testo, attesa, v);
+  }
+  assert.equal(K.leggiNonPrimaDi(undefined, adesso).ok, false);
+  assert.equal(ms(adesso + H), adesso + H, 'in ms, come la manda la pagina al main');
+  assert.match(K.leggiNonPrimaDi(adesso - H, adesso).testo, /già passato/);
+  assert.match(K.leggiNonPrimaDi(Number.NaN, adesso).testo, /non è un giorno/);
+});
+
+test('un compito nuovo porta «non prima di» in ms; vuoto parte al suo turno; storto non passa', () => {
+  const adesso = Date.UTC(2026, 11, 17, 21, 0);
+  const base = { titolo: 'Revisione di sicurezza', istruzioni: 'Leggi i canali.', urgenza: 45 };
+  assert.equal(K.validaNuovo(Object.assign({ nonPrimaDi: '+2h' }, base), undefined, adesso).compito.nonPrimaDi, adesso + 2 * 60 * 60 * 1000);
+  for (const vuoto of [undefined, null, '', '   ']) {
+    const v = K.validaNuovo(Object.assign({ nonPrimaDi: vuoto }, base), undefined, adesso);
+    assert.equal(v.ok, true);
+    assert.equal('nonPrimaDi' in v.compito, false, String(vuoto));
+  }
+  assert.match(K.validaNuovo(Object.assign({ nonPrimaDi: 'dopodomani' }, base), undefined, adesso).testo, /non è una data e ora/);
 });
 
 test('ambiti di un compito: quelli attivi del server; senza, quelli attivi del codice', () => {
@@ -85,6 +130,7 @@ test('costo: la somma delle chiamate che ne dichiarano uno; nessuna = non si sa,
   assert.equal(K.costoTesto(null), '');
   assert.equal(K.costoTesto(0.004), 'meno di 0,01 $', 'un costo vero non si scrive zero');
   assert.equal(K.costoTesto(1.5, true), 'almeno 1,50 $');
+  assert.equal(K.costoTesto(1234.5), '1.234,50 $', 'il punto delle migliaia anche sopra i mille (#1261)');
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }, { costo: null }] })), true);
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }], bigliettiTolti: 3 })), true, 'le chiamate non tenute non hanno un costo qui');
   assert.equal(K.costoParziale(fase({ biglietti: [{ costo: 1 }] })), false);
@@ -230,6 +276,35 @@ test('elenco a delta (#2468): dopo la prima lettura il main chiede solo i cambia
   assert.equal('dopo' in ricevute[0].data, false);
 });
 
+const SCALA = { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 };
+
+test('la scala dell’urgenza arriva dal server alla pagina, anche quando il main risponde a delta (#2702.3)', async () => {
+  rispondi = (data) => ({ status: 200, body: { result: Number(data.dopo) > 0
+    ? { ok: true, delta: true, aperti: [], storico: [], adesso: 3000 }
+    : { ok: true, aperti: [], storico: [], altri: false, adesso: 2500, ambiti: [], scala: SCALA } } });
+  assert.deepEqual((await chiama({ type: MSG.COMPITI_ELENCO, storico: 31 })).scala, SCALA);
+  const delta = await chiama({ type: MSG.COMPITI_ELENCO, storico: 31 });
+  assert.equal(ricevute[0].data.dopo, 2500, 'la seconda è a delta');
+  assert.deepEqual(delta.scala, SCALA, 'il delta senza scala tiene quella della lettura intera');
+});
+
+test('l’aiuto del campo Urgenza scrive i numeri del server, e senza numeri non ne inventa (#2702.3)', () => {
+  assert.equal(K.urgenzaAiuto(SCALA), 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+  assert.equal(K.urgenzaAiuto({ priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }),
+    'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.', 'una tabella cambiata sul server cambia la frase');
+  for (const v of [null, undefined, {}, 'x', [], { priorita3: { da: '50', a: 63 }, risposta: 4.5, smistamento: 120 }]) {
+    assert.equal(K.urgenzaAiuto(v), 'Più alta passa prima', JSON.stringify(v));
+  }
+  assert.equal(K.urgenzaAiuto({ risposta: 65 }), 'Più alta passa prima. «Gestisci la risposta» a 65.');
+});
+
+test('nessuna pagina copia i numeri della tabella dell’urgenza: li chiede al server (#2702.3)', () => {
+  for (const f of ['manage.html', 'manageRicorrenti.js', 'manageCompiti.js']) {
+    const s = readFileSync(join(ROOT, 'src', 'pages', 'manage', f), 'utf8');
+    assert.doesNotMatch(s, /priorità 3 stanno da \d|«Gestisci la (risposta|domanda)» a \d/, f);
+  }
+});
+
 test('crea: il main rifiuta prima del server quello che il server rifiuterebbe; il resto passa ripulito', async () => {
   rispondi = () => ({ status: 200, body: { result: { ok: true, id: 'C-9', numero: 9 } } });
   const no = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: '', urgenza: 5 } });
@@ -239,6 +314,21 @@ test('crea: il main rifiuta prima del server quello che il server rifiuterebbe; 
   assert.deepEqual(r, { ok: true, id: 'C-9' });
   assert.deepEqual(ricevute[0].data, { op: 'crea', compito: { titolo: 'Esplora', istruzioni: '', urgenza: 30, modello: 'haiku', sforzo: '', ambito: 'lavoro' } });
   assert.equal('sessione' in ricevute[0].data, false, 'dalla finestra scrive l’owner');
+});
+
+test('crea dalla Gestione (#2014): «non prima di» arriva al server in ms; se non torna confermato la pagina lo sa', async () => {
+  const quando = Date.now() + 2 * 60 * 60 * 1000;
+  rispondi = (data) => ({ status: 200, body: { result: { ok: true, id: 'C-10', numero: 10, nonPrimaDi: data.compito.nonPrimaDi } } });
+  const r = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'Revisione di sicurezza', urgenza: 45, nonPrimaDi: quando } });
+  assert.deepEqual(r, { ok: true, id: 'C-10' });
+  assert.equal(ricevute[0].data.compito.nonPrimaDi, quando);
+  rispondi = () => ({ status: 200, body: { result: { ok: true, id: 'C-11', numero: 11 } } });
+  const muto = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'Revisione di sicurezza', urgenza: 45, nonPrimaDi: quando } });
+  assert.match(muto.avviso, /^Il server non ha confermato «non prima di .*»: il compito parte al suo turno\.$/);
+  const passato = await chiama({ type: MSG.COMPITO_CREA, compito: { titolo: 'x', urgenza: 45, nonPrimaDi: Date.now() - 1000 } });
+  assert.equal(passato.ok, false);
+  assert.match(passato.error, /già passato/);
+  assert.equal(ricevute.length, 0, 'un istante passato non parte');
 });
 
 test('annulla e gli errori del server detti per l\'owner', async () => {
@@ -256,12 +346,12 @@ const PULITO = { nome: 'Revisione delle domande', testo: 'Leggi le domande.', gi
 
 test('ricorrenti: l\'elenco va a ownerCompiti e torna coi ricorrenti, gli ambiti e l\'ora del server', async () => {
   const ambiti = A.elenco();
-  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti } } });
+  rispondi = () => ({ status: 200, body: { result: { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA } } });
   const r = await chiama({ type: MSG.RICORRENTI_ELENCO });
   assert.deepEqual(ricevute.map((x) => [x.path, x.data]), [['/ownerCompiti', { op: 'ricorrenti' }]]);
-  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti });
+  assert.deepEqual(r, { ok: true, adesso: 7, ricorrenti: [{ id: 'r1', nome: 'x' }], ambiti, scala: SCALA });
   rispondi = () => ({ status: 200, body: { result: { ok: true } } });
-  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [] }, 'una risposta monca non diventa un errore della pagina');
+  assert.deepEqual(await chiama({ type: MSG.RICORRENTI_ELENCO }), { ok: true, adesso: 0, ricorrenti: [], ambiti: [], scala: null }, 'una risposta monca non diventa un errore della pagina');
 });
 
 test('ricorrenti: il salvataggio rifiuta prima del server quello che il server rifiuterebbe; il resto passa ripulito', async () => {
@@ -377,4 +467,37 @@ test('compito.mjs: la sessione si dichiara col suo biglietto, rifiuta prima di c
   const stampa = out[out.length - 1];
   assert.match(stampa, /#1196 · verifica/);
   assert.doesNotMatch(stampa, /\u001b/, 'i caratteri di controllo si vedono, non agiscono');
+});
+
+test('compito.mjs (#2014): crea --non-prima-di manda l’istante, conferma l’ora o avvisa; elenco la mostra', async () => {
+  const { esegui, leggiArgomenti, formattaElenco } = await import('../../scripts/compito.mjs');
+  const ADESSO = Date.UTC(2026, 11, 17, 21, 0);
+  const H = 60 * 60 * 1000;
+  assert.deepEqual(leggiArgomenti(['crea', '--titolo', 'Rev', '--non-prima-di', '+2h']).compito, { urgenza: 45, titolo: 'Rev', nonPrimaDi: '+2h' });
+  assert.equal(leggiArgomenti(['crea', '--titolo', 'Rev', '--non-prima-di=20/12/2026 09:00']).compito.nonPrimaDi, '20/12/2026 09:00');
+  const chiamate = [];
+  const out = [];
+  const io = (risposta) => ({
+    chiama: async (d) => { chiamate.push(d); return risposta; }, bigliettoLocale: async () => 'segreto', stdin: async () => '',
+    scrivi: (s) => out.push(s), errore: (s) => out.push(`E:${s}`), adesso: () => ADESSO,
+  });
+  assert.equal(await esegui(['crea', '--titolo', 'Revisione di sicurezza', '--non-prima-di', '+2h'], io({ ok: true, id: 'C-5', fiducia: 'fidato', nonPrimaDi: ADESSO + 2 * H })), 0);
+  assert.equal(chiamate.pop().compito.nonPrimaDi, ADESSO + 2 * H);
+  assert.equal(out.pop(), 'OK: compito C-5 creato (fidato), non prima di ven 18/12 00:00.');
+  // Un server che non lo registra non resta muto.
+  assert.equal(await esegui(['crea', '--titolo', 'Rev', '--non-prima-di', '+1d'], io({ ok: true, id: 'C-6', fiducia: 'fidato' })), 0);
+  assert.match(out.pop(), /^E:ATTENZIONE: il server non ha confermato «non prima di ven 18\/12 22:00»: il compito parte al suo turno\. .*annulla C-6/);
+  // Una data storta non parte.
+  const n = chiamate.length;
+  for (const storta of ['2026-02-30 10:00', 'ieri', '2026-12-01 09:00']) {
+    assert.equal(await esegui(['crea', '--titolo', 'Rev', '--non-prima-di', storta], io({})), 1, storta);
+    assert.match(out.pop(), /^E:RIFIUTATO: «.*» (non è|è già passato).*Non ho mandato niente\./, storta);
+  }
+  assert.equal(chiamate.length, n);
+  // Senza, il corpo resta quello di prima.
+  await esegui(['crea', '--titolo', 'Rev'], io({ ok: true, id: 'C-7', fiducia: 'fidato' }));
+  assert.equal('nonPrimaDi' in chiamate.pop().compito, false);
+  assert.equal(out.pop(), 'OK: compito C-7 creato (fidato).');
+  const stampa = formattaElenco({ aperti: [{ id: 'C-5', tipo: 'manuale', titolo: 'Rev', fiducia: 'fidato', stato: 'aperto', aperto: true, urgenza: 45, nonPrimaDi: ADESSO + 2 * H, biglietti: [] }], storico: [] }, ADESSO);
+  assert.match(stampa, /C-5 · Rev  \[u 45 · modello dell’agente · in attesa, non prima di ven 18\/12 00:00\]/);
 });

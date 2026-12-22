@@ -28,6 +28,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 
 process.env.FILO_FUNCTIONS_BASE = 'https://funzioni.esempio';
+// L'indirizzo delle prove arriva ai moduli condivisi dal main, come in Filo (#1540).
+require(join(ROOT, 'src', 'main', 'variabiliDiProva.js'));
 
 require(join(ROOT, 'src', 'shared', 'pathsSafety.js'));
 require(join(ROOT, 'src', 'shared', 'paths.js'));
@@ -37,6 +39,8 @@ require(join(ROOT, 'src', 'shared', 'constants.js'));
 const Safety = globalThis.SN_PATHS_SAFETY;
 const Paths = globalThis.SN_PATHS;
 const { PROMPTS } = globalThis.SN_CONST;
+// Il testo che il modello dell'Aiuto legge in un passo: il messaggio di sistema e il contesto del passo (#1098).
+const aiuto = (p) => `${PROMPTS.helpSistema(p)}\n${PROMPTS.helpPasso(p)}`;
 
 const PERCORSO_OK = {
   intent: 'trovare la pagina delle fatture',
@@ -83,7 +87,7 @@ test('un percorso non può scrivere la marcatura di chiusura né andare a capo',
 
 test('il prompt dichiara i percorsi contenuto esterno e li cita nel promemoria', () => {
   const knownPaths = Safety.formatKnownPathsForPrompt([PERCORSO_OK]);
-  const prompt = PROMPTS.help({
+  const prompt = aiuto({
     url: 'https://esempio.it/account', title: 'Account', outline: '- bottone', knownPaths,
   });
 
@@ -104,7 +108,7 @@ test('il prompt dichiara i percorsi contenuto esterno e li cita nel promemoria',
 });
 
 test('il promemoria e le istruzioni di sicurezza citano i percorsi anche senza percorsi in pagina', () => {
-  const prompt = PROMPTS.help({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
+  const prompt = aiuto({ url: 'https://esempio.it/', title: 'Home', outline: '- bottone' });
   assert.ok(!prompt.includes(Safety.FENCE_START), 'senza percorsi non deve comparire nessun blocco');
   assert.match(prompt, /percorsi condivisi da altri utenti/,
     'la sezione Sicurezza deve nominare i percorsi condivisi accanto a pagina, screenshot e outline');

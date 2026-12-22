@@ -176,7 +176,12 @@ test('un messaggio enorme resta testa e coda, e dice dove si rilegge intero', ()
 });
 
 test('i tetti: vince l\'utente, poi l\'owner, poi il codice; fuori scala si riportano dentro', () => {
-  assert.deepEqual(FC.tetti(null, null), { giorni: 3, token: 100000, soglia: 70000, cache: '1h', da: { giorni: 'codice', token: 'codice', soglia: 'codice', cache: 'codice' } });
+  assert.deepEqual(FC.tetti(null, null), {
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+    da: {
+      giorni: 'codice', token: 'codice', soglia: 'codice', esito: 'codice', budget: 'codice', memoria: 'codice', indice: 'codice', cache: 'codice',
+    },
+  });
   assert.equal(FC.tetti({}, { cache: '5m' }).cache, '5m');
   assert.equal(FC.tetti({ cache: '1h' }, { cache: '5m' }).cache, '1h');
   assert.equal(FC.tetti({ cache: '3 giorni' }, { cache: 'mai' }).cache, '1h');
@@ -336,6 +341,48 @@ test('senza vettori il ricordo per parole ripesca davanti a una domanda scritta 
   assert.deepEqual(FC.ricordiPerParole('come si chiamava il film di De Niro?', conFilm).map((r) => r.tratto.chat), ['film']);
 });
 
+test('senza vettori l’argomento non si scarta perché torna in una seconda conversazione vecchia (#1301.1)', () => {
+  require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
+  const viaggio = (t) => ({ ...t, titolo: t.chat === 'viaggio' ? 'Viaggio a Lisbona' : t.titolo });
+  const base = [
+    ...scambio('viaggio', 24 * 20, 'consigliami un ristorante di pesce a Lisbona', 'La Taberna da Rua das Flores.'),
+    ...scambio('mutuo', 24 * 8, 'quanto pago di rata del mutuo?', 'La rata è di 640 euro al mese.'),
+    ...scambio('medico', 24 * 9, 'ho la visita dal dermatologo martedì', 'Te lo ricordo.'),
+  ];
+  const porte = {
+    ristorante: scambio('romano', 24 * 12, 'un ristorante romano per sabato?', 'Da Felice a Testaccio.'),
+    Lisbona: scambio('voli', 24 * 15, 'voli per Lisbona a maggio', 'Da Milano partono ogni giorno.'),
+  };
+  for (const [porta, seconda] of [...Object.entries(porte), ['tutte e due', [...porte.ristorante, ...porte.Lisbona]]]) {
+    const tratti = FC.tratti([...base, ...seconda].sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts))).map(viaggio);
+    for (const q of ['il ristorante di Lisbona?', 'il ristorante di Lisbona', 'come si chiamava il ristorante di Lisbona?']) {
+      const presi = FC.ricordiPerParole(q, tratti);
+      assert.equal(presi[0] && presi[0].tratto.chat, 'viaggio', `${porta}: ${q}`);
+      assert.equal(presi[0].tratto.titolo, 'Viaggio a Lisbona');
+    }
+  }
+});
+
+test('senza vettori, in un archivio grande, una domanda fatta di parole comuni non ripesca uno scambio a caso (#1711.1)', () => {
+  require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
+  // Trenta conversazioni vecchie: «progetto» in metà, «riunione» in metà, tutte e due insieme in otto. «Lisbona» in una.
+  const vecchi = [];
+  for (let i = 0; i < 30; i++) {
+    const cosa = i % 2 === 0 ? 'aggiorna il progetto' : 'scrivi la mail a Giulia';
+    const quando = i < 15 ? 'prima della riunione' : 'entro sera';
+    vecchi.push(...scambio(`c-${i}`, 24 * 5 + i, `${cosa} ${quando}${i === 4 ? ' a Lisbona' : ''}`, `Fatto, ecco la bozza ${i}.`));
+  }
+  vecchi.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  const tratti = FC.tratti(vecchi);
+  const insieme = tratti.filter((t) => /progetto/.test(t.testo) && /riunione/.test(t.testo)).map((t) => t.chat);
+  assert.equal(new Set(insieme).size, 8, 'lo scambio da non ripescare c\'è, e più d\'uno');
+  for (const q of ['la riunione sul progetto', 'il progetto della riunione?', 'come va il progetto? e la riunione?']) {
+    assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
+  }
+  // L'altro lato: una parola rara accanto a una comune ritrova il suo scambio.
+  assert.deepEqual(FC.ricordiPerParole('la riunione di Lisbona', tratti).map((r) => r.tratto.chat), ['c-4']);
+});
+
 test('una frase di cortesia detta una volta sola in una conversazione vecchia non la ripesca a ogni ripetizione', () => {
   require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
   const vecchi = [
@@ -376,13 +423,17 @@ test('una rilettura sta nella finestra nota del modello insieme al resto della r
   const finestra = 32768;
   const occupati = 6000;
   const risposta = 4096;
-  const cap = FC.capRilettura({ tetto: 100000, finestra, occupati, risposta });
+  const esito = 100000;
+  const cap = FC.capRilettura({ tetto: 100000, finestra, occupati, risposta, esito });
   // Richiesta intera (quello che c'era, la rilettura, il tetto della risposta) sotto la finestra.
   assert.ok(occupati + cap / FC.CARATTERI_PER_TOKEN + risposta <= finestra, `${cap}`);
   assert.ok(cap / FC.CARATTERI_PER_TOKEN > 15000, 'con la finestra quasi vuota la rilettura la usa');
   // Senza finestra nota vale il tetto in token; con una finestra grande vince il tetto.
-  assert.equal(FC.capRilettura({ tetto: 100000 }), 100000 * FC.CARATTERI_PER_TOKEN);
-  assert.equal(FC.capRilettura({ tetto: 100000, finestra: 1000000, occupati, risposta }), 100000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 90000, esito }), 90000 * FC.CARATTERI_PER_TOKEN);
+  assert.equal(FC.capRilettura({ tetto: 90000, finestra: 1000000, occupati, risposta, esito }), 90000 * FC.CARATTERI_PER_TOKEN);
+  // Il tetto di un esito (20.000 token di serie) vale anche qui, con lo spazio delle righe intorno (#1563.1).
+  const diSerie = FC.capRilettura({ tetto: 100000 });
+  assert.ok(diSerie <= FC.TETTI_DI_SERIE.esito * FC.CARATTERI_PER_TOKEN && diSerie > 38000, `${diSerie}`);
   // Una finestra già piena lascia il minimo: il resto si legge a pezzi.
   assert.equal(FC.capRilettura({ tetto: 100000, finestra, occupati: 30000, risposta }), FC.RILETTURA_MIN);
   // Dopo un rifiuto la rilettura si accorcia quanto dicono le misure, mai sotto il minimo; al minimo non si stringe più.
@@ -502,4 +553,33 @@ test('il rifiuto delle immagini si riconosce; quello per la finestra o per i cre
   assert.equal(FC.rifiutaImmagini({ status: 400, message: 'This endpoint\'s maximum context length is 32768 tokens.' }), false);
   assert.equal(FC.rifiutaImmagini({ status: 402, message: 'Insufficient credits for image input' }), false);
   assert.equal(FC.rifiutaImmagini({ status: 404, message: 'No endpoints found for moonshotai/kimi' }), false);
+});
+
+test('#974.1 la riga di una conversazione di un\'altra app riaperta nella home resta davanti oltre i tre giorni', () => {
+  const riga = { chat: 'editor-vecchia', role: 'user', riga: true, text: '(conversazione nell\'Editor su «tesi»: si rilegge con filo(cerca) e id "editor-vecchia")', ts: fa(24 * 10), actions: [] };
+  const filo = [riga, ...filoDiProva()];
+  const testi = (f) => f.messaggi.map((x) => JSON.stringify(x.content)).join('\n');
+  assert.doesNotMatch(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b' })), /editor-vecchia/, 'senza riaprirla resta fuori');
+  assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: 'editor-vecchia' })), /editor-vecchia/);
+});
+
+test('#974.1 le conversazioni di altre app davanti al modello sono quelle che la scheda dice aperte adesso, né più né meno', () => {
+  const riga = (id, sogg, ore) => ({ chat: id, role: 'user', riga: true, text: `(conversazione nell'Editor su «${sogg}»: si rilegge con filo(cerca) e id "${id}")`, ts: fa(ore), actions: [] });
+  const filo = [riga('editor-licheni', 'licheni', 24 * 10), riga('editor-muschi', 'muschi', 24 * 9), ...filoDiProva()];
+  const testi = (f) => f.messaggi.map((x) => JSON.stringify(x.content)).join('\n');
+  // Aperte tutte e due prima di scrivere: tutte e due davanti.
+  const due = FC.finestra(filo, { ora: ORA, ...TETTI, chatCorrente: 'oggi-b', inVista: ['editor-licheni', 'editor-muschi'] });
+  assert.match(testi(due), /editor-licheni/);
+  assert.match(testi(due), /editor-muschi/);
+  // Richiusa quella sui licheni: esce lei, l'altra resta, anche se l'ancora le teneva tutte e due.
+  const una = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: due.ancora, chatCorrente: 'oggi-b', inVista: ['editor-muschi'] });
+  assert.doesNotMatch(testi(una), /editor-licheni/);
+  assert.match(testi(una), /editor-muschi/);
+  // Conversazione chiusa, pagina ricaricata, un'altra scheda che non le ha aperte: elenco vuoto, nessuna davanti.
+  for (const inVista of [[], null]) {
+    const nessuna = FC.finestra(filo, { ora: ORA, ...TETTI, ancora: due.ancora, chatCorrente: 'nuova', inVista });
+    assert.doesNotMatch(testi(nessuna), /editor-licheni|editor-muschi/, `inVista ${JSON.stringify(inVista)}`);
+  }
+  // Riaperta, torna davanti.
+  assert.match(testi(FC.finestra(filo, { ora: ORA, ...TETTI, ancora: una.ancora, chatCorrente: 'nuova', inVista: ['editor-licheni'] })), /editor-licheni/);
 });

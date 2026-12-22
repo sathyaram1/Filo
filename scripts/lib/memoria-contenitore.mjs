@@ -13,7 +13,7 @@ export function leggiFile(p) {
 }
 
 const numero = (s) => { const t = String(s == null ? '' : s).trim(); const n = t === '' ? NaN : Number(t); return Number.isFinite(n) ? n : NaN; };
-const chiave = (testo, nome) => {
+export const chiave = (testo, nome) => {
   const m = new RegExp(`^${nome}\\s+(\\d+)`, 'm').exec(String(testo || ''));
   return m ? Number(m[1]) : NaN;
 };
@@ -123,7 +123,7 @@ function arrotonda(o) {
   return r;
 }
 
-const gb = (mb) => `${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
+export const gb = (mb) =>`${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
 
 /**
  * Il contenitore, o il cgroup dei comandi, è ripartito fra `prima` e `dopo`: avvio diverso, o un contatore tornato

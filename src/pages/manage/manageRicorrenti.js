@@ -52,6 +52,7 @@
     avviso: '',
     ricorrenti: [],
     ambiti: [],
+    scala: null,
     modifica: new Set(),
     // Per ricorrente (NUOVO per quello da creare) solo i campi toccati: il resto segue il server (patterns/una-pagina-di-impostazioni-manda-solo-quello-che-tocchi.md).
     bozze: new Map(),
@@ -182,7 +183,10 @@
     const box = nodo('div', 'mg-rc-rapporto');
     const aperto = stato.rapporti.has(r.id);
     const chi = p.compitoId ? ` di ${p.compitoId}` : '';
-    const b = nodo('button', 'mg-rc-rapporto-apri', `Rapporto${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`, 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
+    // Un parziale (#2303.1) è il punto di una corsa ancora al lavoro o fermata a metà, non il suo esito.
+    const nome = p.parziale === true ? 'Rapporto parziale' : 'Rapporto';
+    const b = nodo('button', 'mg-rc-rapporto-apri', `${nome}${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`,
+      p.parziale === true ? 'Dove era arrivata l’ultima istanza: la prossima riparte da qui' : 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
     b.type = 'button';
     b.dataset.azione = 'rapporto';
     b.setAttribute('aria-expanded', aperto ? 'true' : 'false');
@@ -299,8 +303,8 @@
 
   /** La stima accanto al tetto: quanto costa di solito una corsa, e al mese con la cadenza scelta. */
   function stimaTesto(t, giorni) {
-    const regola = 'Oltre il tetto la corsa si ferma e non riparte. Vuoto: il doppio della mediana delle ultime corse.';
-    if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita ancora: finché non ne finisce una, il tetto automatico non c’è.`;
+    const regola = `Oltre il tetto la corsa si ferma e la prossima riparte dal suo rapporto parziale. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di ${dollari(R.TETTO_COSTO.minimo)}.`;
+    if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita col rapporto ancora: finché non ne finisce una, il tetto automatico non c’è.`;
     return `${regola} Una corsa costa di solito ${dollari(t.mediana)} (mediana di ${t.corse}), circa ${dollari(Math.round(alMese(t, giorni)))} al mese.`;
   }
 
@@ -401,10 +405,10 @@
     });
     tetto.className = 'mg-auto-number mg-rc-tetto-campo';
     const stima = nodo('span', 'mg-rc-tetto-stima', cur && cur.tetto && cur.tetto.corse > 0
-      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita ancora');
+      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita col rapporto ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
-      scelta('Urgenza', urgenza, 'Più alta passa prima. I feedback a priorità 3 stanno da 50 in su, «Gestisci la risposta» a 47.'),
+      scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),
       scelta('Modello', modello), scelta('Sforzo', sforzo),
       scelta('Tetto a corsa ($)', tetto, stimaTesto(cur && cur.tetto, v.giorni)), stima,
     );
@@ -614,6 +618,9 @@
     stato.errore = '';
     stato.ricorrenti = (Array.isArray(r.ricorrenti) ? r.ricorrenti : []).filter((x) => x && typeof x.id === 'string' && x.id);
     stato.ambiti = Array.isArray(r.ambiti) && r.ambiti.length ? r.ambiti.filter((a) => a && typeof a.nome === 'string') : (A ? A.elenco() : []);
+    stato.scala = r.scala || null;
+    // Un modulo aperto non si rifà per la scala: il suo aiuto si aggiorna dov'è.
+    for (const u of document.querySelectorAll('#panel-ricorrenti [data-campo="urgenza"]')) u.parentElement.title = K.urgenzaAiuto(stato.scala);
     // Una bozza di un ricorrente che non c'è più non ha dove stare.
     for (const id of [...stato.bozze.keys()]) {
       if (id !== NUOVO && !trova(id)) { stato.bozze.delete(id); stato.modifica.delete(id); }
@@ -659,7 +666,9 @@
   // Un esito riuscito dice che è andata e poi lascia il posto; un errore resta finché non si rifà qualcosa.
   function esitoBreve(id, e) {
     stato.esito.set(id, e);
-    setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, 8000);
+    // Quanto resta lo dice la durata degli avvisi delle Preferenze (#1289); a 0 resta finché non si rifà qualcosa.
+    const ms = window.SN_AVVISI.durata(8000);
+    if (ms > 0) setTimeout(() => { if (stato.esito.get(id) === e) { stato.esito.delete(id); disegna(); } }, ms);
   }
 
   async function scrivi(id, azione, msg) {

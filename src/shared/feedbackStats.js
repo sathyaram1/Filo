@@ -112,25 +112,6 @@
 
   function dueCifre(n) { return n < 10 ? '0' + n : String(n); }
 
-  /**
-   * Una data locale da anno/mese/giorno, per QUALUNQUE anno. PURA.
-   *
-   * `new Date(1, 0, 1)` non è il 1° gennaio dell'anno 1: il costruttore mappa
-   * gli anni da 0 a 99 sul Novecento, e dà il 1901. Scegliendo a mano una
-   * finestra che parte dall'anno 0001 la riga sopra scriveva «dal 1/1/1» e la
-   * prima colonna del grafico si chiamava «1901». `setFullYear` è l'unico modo
-   * di dire l'anno davvero.
-   */
-  function dataLocale(anno, mese, giorno) {
-    var d = new Date(2000, 0, 1);
-    d.setHours(0, 0, 0, 0);
-    // Con tre argomenti `setFullYear` fa anche il riporto (mese 12 = gennaio
-    // dell'anno dopo, giorno 0 = ultimo del mese prima), che è quello su cui
-    // contano il passo successivo e la settimana.
-    d.setFullYear(anno, mese || 0, giorno == null ? 1 : giorno);
-    return d;
-  }
-
   /** 'YYYY-MM-DD' da un istante. PURA. */
   function giornoDi(t) {
     var d = new Date(t);
@@ -392,113 +373,6 @@
   }
 
   /**
-   * La serie temporale degli arrivi, una colonna per PERIODO della finestra,
-   * anche per i periodi vuoti. PURA.
-   *
-   * Saltare i periodi vuoti e accostare quelli pieni toglie il tempo all'asse
-   * del tempo: due settimane distanti tre mesi uscivano appiccicate, larghe
-   * uguali, e si leggevano come due settimane di fila. Il silenzio è metà di
-   * quello che un grafico degli arrivi deve far vedere.
-   *
-   * Il passo si sceglie sulla lunghezza della finestra, così le colonne
-   * restano un numero leggibile: giorni fino a due mesi, settimane fino a un
-   * anno e mezzo, mesi fino a dieci anni, poi anni.
-   */
-  function serieTemporale(voci, range) {
-    if (!voci.length) return { passo: 'giorno', punti: [] };
-    var istanti = [];
-    for (var k = 0; k < voci.length; k++) istanti.push(voci[k].t);
-    var minT = Math.min.apply(null, istanti);
-    var maxT = Math.max.apply(null, istanti);
-    // Senza estremi dichiarati (la finestra «Tutto») li danno i dati. Con la
-    // finestra dichiarata si disegna TUTTA la finestra: se hai scelto novanta
-    // giorni, le colonne sono novanta giorni, non i due in cui è arrivato
-    // qualcosa. Un dato fuori dagli estremi (l'orologio avanti di chi ha
-    // scritto) allarga il disegno invece di sparire.
-    var da = range && range.da != null ? Math.min(range.da, minT) : minT;
-    var a  = range && range.a  != null ? Math.max(range.a,  maxT) : maxT;
-    var giorni = Math.max(1, Math.round((a - da) / GIORNO_MS) + 1);
-    var passo = giorni > 3650 ? 'anno'
-      : (giorni > 550 ? 'mese' : (giorni > 62 ? 'settimana' : 'giorno'));
-    var mappa = Object.create(null);
-    for (var i = 0; i < voci.length; i++) {
-      var ch = chiavePasso(voci[i].t, passo);
-      if (!mappa[ch]) mappa[ch] = { chiave: ch, n: 0, ids: [] };
-      mappa[ch].n += 1;
-      if (voci[i].id) mappa[ch].ids.push(voci[i].id);
-    }
-    var punti = [];
-    var chiavi = chiaviDelPeriodo(da, a, passo);
-    for (var j = 0; j < chiavi.length; j++) {
-      var ch2 = chiavi[j];
-      var p = mappa[ch2] || { chiave: ch2, n: 0, ids: [] };
-      // Le date si scrivono come si scrivono nel resto della scheda (25/8/2026),
-      // non nella forma tecnica con cui sono state raggruppate (2026-08-25).
-      p.label = etichettaPasso(ch2, passo);
-      p.t = istantePasso(ch2, passo);
-      punti.push(p);
-      delete mappa[ch2];
-    }
-    return { passo: passo, punti: punti };
-  }
-
-  /** Tutte le chiavi di periodo da `da` ad `a`, estremi compresi, in ordine. PURA. */
-  function chiaviDelPeriodo(da, a, passo) {
-    var out = [];
-    var cur = istantePasso(chiavePasso(da, passo), passo);
-    var fine = istantePasso(chiavePasso(a, passo), passo);
-    // Un tetto largo che nessuna finestra sensata raggiunge: serve solo a non
-    // far girare a vuoto un ciclo se gli estremi arrivassero storti.
-    for (var i = 0; i < 20000 && cur <= fine; i++) {
-      out.push(chiavePasso(cur, passo));
-      cur = passoDopo(cur, passo);
-    }
-    return out;
-  }
-
-  /** L'inizio del periodo successivo. PURA. */
-  function passoDopo(t, passo) {
-    var d = new Date(t);
-    if (passo === 'anno')  return dataLocale(d.getFullYear() + 1, 0, 1).getTime();
-    if (passo === 'mese')  return dataLocale(d.getFullYear(), d.getMonth() + 1, 1).getTime();
-    var giorni = passo === 'settimana' ? 7 : 1;
-    return dataLocale(d.getFullYear(), d.getMonth(), d.getDate() + giorni).getTime();
-  }
-
-  /** L'istante d'inizio del gruppo, dalla sua chiave. PURA. */
-  function istantePasso(chiave, passo) {
-    var parti = String(chiave).split('-');
-    var anno = Number(parti[0]);
-    var mese = passo === 'anno' ? 0 : Number(parti[1] || 1) - 1;
-    var giorno = (passo === 'mese' || passo === 'anno') ? 1 : Number(parti[2] || 1);
-    return dataLocale(anno, mese, giorno).getTime();
-  }
-
-  /** Come si legge un gruppo: «25/8/2026», «sett. del 25/8/2026», «8/2026», «2026». PURA. */
-  function etichettaPasso(chiave, passo) {
-    var t = istantePasso(chiave, passo);
-    var d = new Date(t);
-    if (passo === 'anno') return String(d.getFullYear());
-    if (passo === 'mese') return (d.getMonth() + 1) + '/' + d.getFullYear();
-    if (passo === 'settimana') return 'sett. del ' + dataBreve(t);
-    return dataBreve(t);
-  }
-
-  function chiavePasso(t, passo) {
-    var d = new Date(t);
-    if (passo === 'anno') return String(d.getFullYear());
-    if (passo === 'mese') return d.getFullYear() + '-' + dueCifre(d.getMonth() + 1);
-    if (passo === 'settimana') {
-      // Il lunedì della settimana che contiene t (getDay(): domenica = 0).
-      var g = d.getDay();
-      var indietro = (g + 6) % 7;
-      var lun = dataLocale(d.getFullYear(), d.getMonth(), d.getDate() - indietro);
-      return giornoDi(lun.getTime());
-    }
-    return giornoDi(t);
-  }
-
-  /**
    * Tutti i conti della scheda.
    *
    * @param {object} input
@@ -583,7 +457,6 @@
     var idsPerCreatoreTutti = Object.create(null);
     // Le routine, per ruolo (`mittenteRuolo`): il dettaglio della classe che ne ha uno.
     var perRuoloRoutine = Object.create(null);
-    var vociRicevuti = [];
     var attesePresa = [];
     var attesePresaIds = [];
     var senzaData = 0;
@@ -629,7 +502,6 @@
         perRuoloRoutine[ruolo].n += 1;
         if (f && f._id) perRuoloRoutine[ruolo].ids.push(f._id);
       }
-      vociRicevuti.push({ t: ms(f.createdAt), id: f && f._id });
       // Quanto è rimasto nei Ricevuti prima che l'owner lo prendesse in mano.
       var presa = ms(f && f.reviewedAt);
       var inviato = ms(f && f.createdAt);
@@ -860,7 +732,6 @@
         creatori: creatoriOrdinati(perCreatore, idsPerCreatore),
         ruoliRoutine: ruoliOrdinati(perRuoloRoutine),
         creatoriTutti: creatoriOrdinati(perCreatoreTutti, idsPerCreatoreTutti),
-        serie: serieTemporale(vociRicevuti, range),
         senzaData: senzaData,
         senzaDataIds: senzaDataIds,
         // Quante segnalazioni della finestra hanno un mittente che non si è
@@ -1011,7 +882,7 @@
     CREATORE_ILLEGGIBILE, ETICHETTA_ILLEGGIBILE,
     presetOf, rangeOf, inRange, giornoDi, dataBreve, durata, mediana,
     normNum, numeroDi, numeroPadre, normalizeLog,
-    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri, serieTemporale,
+    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
     ETICHETTE_FETTE, ORDINE_FETTE,
     compute,
   };

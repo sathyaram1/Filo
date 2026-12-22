@@ -4,7 +4,6 @@
 
 import { createRequire } from 'node:module';
 import * as d from './driver.mjs';
-import { paginaDellaScheda } from '../helpers/schede.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -27,18 +26,8 @@ export async function preparaFilo(app, shell, chiave) {
   const { registry, models } = globalThis.SN_TEST_MODELS;
   // Ricaricare mentre la prima home carica la interrompe, e la Page di Playwright di quella scheda resta con l'indirizzo
   // vuoto: chi la cerca per indirizzo non la trova più (#2550). Prima si aspetta che sia finita.
-  const scheda = await app.evaluate(({ BrowserWindow }, ms) => new Promise((ok, no) => {
-    const fine = Date.now() + ms;
-    const guarda = () => {
-      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
-      const tab = tm?.tabs?.find((t) => t.id === tm.activeId);
-      const wc = tab?.view?.webContents;
-      if (wc && !wc.isDestroyed() && !wc.isLoading() && wc.getURL().startsWith('filo://newtab')) return ok(tab.id);
-      if (Date.now() > fine) return no(new Error(`la prima home non ha finito di caricare in ${ms / 1000} s (${wc ? wc.getURL() || 'senza indirizzo' : 'nessuna scheda'})`));
-      setTimeout(guarda, 100);
-    };
-    guarda();
-  }), ATTESA_HOME_MS);
+  const scheda = await d.aspettaSchedaDavanti(app, ATTESA_HOME_MS, eHome);
+  if (!scheda) throw new Error(`la prima home non ha finito di caricare in ${ATTESA_HOME_MS / 1000} s (${await indirizzoDavanti(app)})`);
   await app.evaluate(async (_e, { chiave, registry, models }) => {
     await SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: chiave }, models, modelRegistry: registry });
   }, { chiave, registry, models });
@@ -51,8 +40,17 @@ export async function preparaFilo(app, shell, chiave) {
     wc.once('did-finish-load', () => { clearTimeout(tetto); ok(); });
     wc.reload();
   }), { scheda, ms: ATTESA_HOME_MS });
-  for (const fine = Date.now() + ATTESA_HOME_MS; ; await d.sleep(100)) {
-    if (await paginaDellaScheda(app, scheda, (p) => p.url().startsWith('filo://newtab'))) return;
-    if (Date.now() > fine) throw new Error('la home ricaricata non ha la sua pagina per chi la pilota');
+  if ((await d.aspettaSchedaDavanti(app, ATTESA_HOME_MS, eHome)) !== scheda) {
+    throw new Error(`la home ricaricata non ha la sua pagina per chi la pilota (${await indirizzoDavanti(app)})`);
   }
+}
+
+const eHome = (url) => url.startsWith('filo://newtab');
+
+function indirizzoDavanti(app) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)?._filoTabs;
+    const wc = tm?.tabs?.find((t) => t.id === tm.activeId)?.view?.webContents;
+    return wc && !wc.isDestroyed() ? wc.getURL() || 'senza indirizzo' : 'nessuna scheda';
+  });
 }

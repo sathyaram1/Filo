@@ -1,9 +1,10 @@
-// Git verso filo-security da un comando fisso del canale, su due strade (ROUTINE-AUTH-SPEC.md § 14): in locale col token
+// Git verso filo-security da un comando fisso del canale, su due strade (docs/ROUTINE-AUTH-SPEC.md § 14): in locale col token
 // del biglietto nell'URL riscritto, mai in argv, nel clone o a video (#1233); in cloud col proxy della sessione, che
 // autentica da sé i repository agganciati (#1761). Sentinella: tests/unit/gitServer.test.mjs.
 
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { sessioneCloud } from './sessione-cloud.mjs';
 
 export const URL_SERVER = 'https://github.com/sathyaram1/filo-security.git';
 const URL_NUDO = URL_SERVER.replace(/\.git$/, '');
@@ -11,7 +12,7 @@ export const AZIONI_GIT_SERVER = ['clone', 'ls-remote', 'fetch', 'push'];
 
 /** 'proxy' nelle sessioni cloud, dove una credenziale nostra non è detto che passi il proxy (#1519); 'token' altrove. PURA. */
 export function stradaGitServer(env = {}) {
-  return env.CLAUDE_CODE_REMOTE === 'true' || env.GH_TOKEN === 'proxy-injected' ? 'proxy' : 'token';
+  return sessioneCloud(env) ? 'proxy' : 'token';
 }
 
 /** L'ambiente del git figlio sulla strada del proxy: quello della sessione, aiutanti compresi, senza prompt. PURA. */

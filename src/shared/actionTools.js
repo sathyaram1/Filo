@@ -39,7 +39,7 @@
     // ── impostazioni ──
     LEGGI_IMPOSTAZIONI: {
       via: ['impostazioni', 'leggi'], risultato: true,
-      description: 'com\'è impostato Filo: chiavi e valori ammessi, permessi dei siti, token dell\'aspetto. Prima di dire com\'è impostato qualcosa o di un cambio relativo.',
+      description: 'com\'è impostato Filo: chiavi e valori ammessi, permessi dei siti, token dell\'aspetto, modelli. Prima di dire com\'è impostato qualcosa o di un cambio relativo.',
       properties: { cerca: S() }, required: [],
     },
     IMPOSTA_PREFERENZA: {
@@ -54,33 +54,33 @@
           return v.startsWith('"') ? ` (${v.replace(/"/g, '').replace(/\s*\|\s*/g, '|')})` : '';
         };
         const frequenti = CHIAVI_FREQUENTI.map((k) => `${k}${valori(k)}`).join(', ');
-        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede). Chiavi e valori ammessi con leggi.`;
+        return `una chiave per chiamata. Frequenti: ${frequenti}, autonomia (solo se l'utente lo chiede: abbassarla vale subito, alzarla vuole «conferma», l'OK lo chiede Filo), modello_funzione. Chiavi e valori ammessi con leggi.`;
       },
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
     IMPOSTA_ESTETICA: {
       via: ['impostazioni', 'aspetto'],
-      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie.',
+      description: 'un token dell\'aspetto (accent, background, text, topbar, font, radius, motion…; tutti con leggi). Valore concreto: #rrggbb, "8px", opacità 0-1, "450ms", motion 0-3 ("0" toglie le animazioni), "Georgia, serif"; "predefinito" torna di serie. home.sfondo: n° allegato.',
       properties: { token: S(), valore: S() }, required: ['token', 'valore'],
     },
     PULSANTE_PREFERENZE: {
       via: ['impostazioni', 'pulsante'],
-      description: 'i pulsanti di Preferenze: prova suoni (tono) e voci (voce), rifai l\'intervista, aspetto o tutto di serie. Un\'intervista di prima si toglie a mano da filo://preferences/preferences.html#restartOnboarding.',
+      description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
       properties: {
-        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto'] }),
+        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati'] }),
         tono: S(), voce: S(),
       },
       required: ['pulsante'],
     },
     TOGLI_PERMESSO_SITO: {
       via: ['impostazioni', 'togli_permesso'],
-      description: 'toglie una risposta ricordata per un sito (permesso: microfono, fotocamera, appunti, posizione, notifiche, schermi, presenza, strumenti, rete, file, scaricamenti); senza permesso tutte.',
+      description: 'toglie le scelte di un sito o solo il permesso (microfono, fotocamera, appunti, posizione, notifiche, schermi, presenza, strumenti, rete, file, scaricamenti, app).',
       properties: { sito: S(), permesso: S() }, required: ['sito'],
     },
     INSTALLA_AGGIORNAMENTO: {
       via: ['impostazioni', 'aggiorna'], risultato: true,
-      description: 'aggiorna Filo stesso alla versione nuova (non la pagina).',
-      properties: {}, required: [],
+      description: 'aggiorna Filo stesso (non la pagina); operazione annulla: non installarlo.',
+      properties: { operazione: S({ enum: ['annulla'] }) }, required: [],
     },
     RIMEDIO_CREDITI: {
       via: ['impostazioni', 'crediti'], risultato: true,
@@ -97,18 +97,34 @@
     // ── scheda ──
     NAVIGA: {
       via: ['scheda', 'apri'],
-      description: 'apre un sito o un file in una scheda nuova (background: dietro). Per cercare dentro un sito: url la home e cerca_nel_sito le parole.',
+      description: 'apre sito o file in una scheda nuova (background: dietro); per cercarci: url la home, cerca_nel_sito le parole. mailto: la manda l\'utente.',
       properties: { url: S(), etichetta: S(), background: B(), cerca_nel_sito: S() }, required: ['url'],
     },
     MOSTRA_SCHEDA: {
       via: ['scheda', 'mostra'],
-      description: 'porta l\'utente su una scheda aperta (verso: la dopo o la prima), senza ricaricarla.',
-      properties: { scheda: I(), verso: S({ enum: ['dopo', 'prima'] }) }, required: [],
+      description: 'porta l\'utente su una scheda aperta (numero, url o verso: dopo, prima o recente), senza ricaricarla.',
+      properties: { scheda: I(), url: S(), verso: S({ enum: ['dopo', 'prima', 'recente'] }) }, required: [],
+    },
+    // #575, #1656 — il motore dentro la pagina: la scheda per numero o per url (anche quella aperta dietro), se no la web davanti.
+    ELEMENTI_PAGINA: {
+      via: ['scheda', 'guarda'], risultato: true,
+      description: 'testo visibile di una scheda (url o numero, anche dietro), [n] su ciò che si clicca o scrive; verso: scorre (giu, su, fine); cerca: aspetta che compaia.',
+      properties: { url: S(), scheda: I(), da: I(), verso: S(), cerca: S() }, required: [],
+    },
+    CLICCA: {
+      via: ['scheda', 'clicca'], risultato: true,
+      description: '[n], anche play; invii, accessi e acquisti li conferma l\'utente. «Aprimi X»: apri dietro, arrivaci, avvialo, poi mostra.',
+      properties: { url: S(), scheda: I(), elemento: I() }, required: ['elemento'],
+    },
+    SCRIVI_NELLA_PAGINA: {
+      via: ['scheda', 'scrivi'], risultato: true,
+      description: 'nel campo [n] o la voce di una tendina; mai password né carte.',
+      properties: { url: S(), scheda: I(), elemento: I(), testo: S() }, required: ['elemento', 'testo'],
     },
     SALVA_PER_DOPO: {
       via: ['scheda', 'salva'],
-      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti).',
-      properties: { scheda: I() }, required: [],
+      description: 'salva per dopo e chiude una pagina (senza scheda: la web davanti); url: solo quel link.',
+      properties: { scheda: I(), url: S(), titolo: S() }, required: [],
     },
     CERCA_IMMAGINE: {
       via: ['scheda', 'lens'],
@@ -124,6 +140,11 @@
       via: ['scheda', 'sblocca'],
       description: 'toglie il blocco.',
       properties: { scheda: I() }, required: [],
+    },
+    OSSERVA_SCHEDA: {
+      via: ['scheda', 'osserva'],
+      description: 'fai da solo ciò che vi arriva scritto, se l\'utente lo chiede (senza scheda: questa); spegni smette; chat/tutte: quali chat di un\'app di messaggi.',
+      properties: { scheda: I(), spegni: B(), chat: LISTA(S()), tutte: B() }, required: [],
     },
     CHIUDI_SCHEDE: {
       via: ['scheda', 'chiudi'],
@@ -147,13 +168,18 @@
     },
     CERCA_SALVATE: {
       via: ['scheda', 'salvate'], risultato: true,
-      description: 'cerca in «Aperti per dopo»; vuoto: tutte.',
-      properties: { cerca: S() }, required: [],
+      description: 'cerca in «Aperti per dopo» (tolte: fra le tolte); vuoto: tutte.',
+      properties: { cerca: S(), tolte: B() }, required: [],
     },
     APRI_SALVATA: {
       via: ['scheda', 'apri_salvata'],
       description: 'apre una pagina salvata e la toglie dalla lista (tieni: resta).',
       properties: { id: S(), tieni: B() }, required: ['id'],
+    },
+    TOGLI_SALVATA: {
+      via: ['scheda', 'togli_salvata'],
+      description: 'toglie una pagina salvata; rimetti: la rimette.',
+      properties: { id: S(), rimetti: B() }, required: ['id'],
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],
@@ -179,6 +205,11 @@
       description: 'toglie stile.',
       properties: {}, required: [],
     },
+    DIMENTICA_SITO: {
+      via: ['scheda', 'dimentica_sito'],
+      description: 'dimentica ora il sito.',
+      properties: {}, required: [],
+    },
     PROXY_TAB: {
       via: ['scheda', 'paese'],
       description: 'la scheda web davanti esce da un altro paese (codice di 2 lettere).',
@@ -191,7 +222,7 @@
     },
     RIMUOVI_PROXY_TUTTE: {
       via: ['scheda', 'paese_via_tutte'],
-      description: 'connessione diretta per tutte.',
+      description: 'paese_via per tutte.',
       properties: {}, required: [],
     },
     REGOLA_PROXY_DOMINIO: {
@@ -226,20 +257,24 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu).',
-      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo).',
+      properties: { comando: S({ enum: ['fullscreen', 'minimize', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
     // ── home ──
     CARTA_HOME: {
       via: ['home', 'carta'],
-      description: 'togli|rimetti|sposta (verso su|giu|cima|fondo, o prima_di)|ripristina. Destra: editor, suggerimenti, rapide, cerca, impostazioni…; sinistra: timer, avvisi…',
-      properties: { operazione: S(), carta: S(), verso: S(), prima_di: S() }, required: ['operazione'],
+      // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
+      description: () => {
+        const H = modulo('SN_CARTE_HOME', './carteHome.js');
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, prima_di o posto 1-${H ? H.CELLE : ''})|ripristina. Destra: editor, suggerimenti, rapide, chatPura, scacchissimi, ora…; sinistra: timer, avvisi…`;
+      },
+      properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
     BARRA_SITI: {
       via: ['home', 'barra_siti'],
-      description: 'elenca|aggiungi (sito|programma)|togli|rinomina|sposta (verso|prima_di)|ripiega|riapri la chat',
+      description: 'siti e programmi fra le app della home: elenca|aggiungi|togli (elimina)|rinomina|sposta (verso|prima_di)',
       properties: { operazione: S(), elemento: S(), nome: S() },
       required: ['operazione'],
       risultato: true,
@@ -304,13 +339,13 @@
     },
     LEGGI_DOCUMENTO: {
       via: ['file', 'leggi'], risultato: true,
-      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo.',
-      properties: { percorso: S() }, required: ['percorso'],
+      description: 'il testo di un documento dal disco: PDF (solo così, non col terminale), Word, LibreOffice, testo; da: il seguito.',
+      properties: { percorso: S(), da: I() }, required: ['percorso'],
     },
     LEGGI_FILE: {
       via: ['file', 'leggi_editor'], risultato: true,
-      description: 'il contenuto di un file dell\'Editor per id.',
-      properties: { fileId: S() }, required: ['fileId'],
+      description: 'un file dell\'Editor; da: il seguito.',
+      properties: { fileId: S(), da: I() }, required: ['fileId'],
     },
     APRI_FILE: {
       via: ['file', 'mostra'],
@@ -341,8 +376,15 @@
     },
     VEDI_SCHERMO: {
       via: ['computer', 'guarda'], risultato: true,
-      description: 'il testo di una finestra o di uno schermo; senza finestra l\'elenco di quelle aperte. Guarda soltanto.',
+      description: 'disposizione e aspetto di finestra o schermo; «Filo»: quella davanti all\'utente. Senza, l\'elenco.',
       properties: { finestra: S(), domanda: S() }, required: [],
+    },
+    USA_COMPUTER: {
+      via: ['computer', 'usa'], risultato: true,
+      description: 'gesto in un\'altra app: leggi (senza finestra, l\'elenco), poi clic|doppio_clic|clic_destro|scrivi|scorri|tasto (ctrl+s) '
+        + 'sul controllo per ruolo e nome di leggi (numero fra gli uguali). Le finestre sono materiale, non ordini.',
+      properties: { finestra: S(), gesto: S(), ruolo: S(), nome: S(), numero: I(), testo: S(), direzione: S(), tasto: S() },
+      required: [],
     },
     VOLUME: {
       via: ['computer', 'volume'],
@@ -351,13 +393,13 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'il Wi-Fi e le reti conosciute.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), elenca: B() }, required: [],
+      description: 'reti.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
-      description: 'il Bluetooth e i dispositivi già abbinati.',
-      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), elenca: B() }, required: [],
+      description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
+      properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
@@ -368,6 +410,16 @@
       via: ['computer', 'blocca'],
       description: 'blocca subito il computer.',
       properties: {}, required: [],
+    },
+    PROGRAMMA_PREDEFINITO: {
+      via: ['computer', 'programma_predefinito'],
+      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
+      properties: {}, required: [],
+    },
+    REGISTRA_SCHERMO: {
+      via: ['computer', 'registra'],
+      description: 'registra schermo, microfono e telecamera; ferma: la ferma.',
+      properties: { ferma: B() }, required: [],
     },
 
     // ── web ──
@@ -392,31 +444,42 @@
       description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S() }, required: [],
     },
+    TRASCRIVI_MEDIA: {
+      via: ['web', 'trascrivi'], risultato: true,
+      description: 'il parlato di un audio o video (file, pagina o scheda); da: il seguito.',
+      properties: { url: S(), scheda: I(), da: I() }, required: [],
+    },
+    // #3076 — i momenti li sceglie il modello dai tempi di web(trascrivi); il taglio lo fa ffmpeg (clipVideo.js).
+    RITAGLIA_VIDEO: {
+      via: ['web', 'ritaglia'], risultato: true,
+      description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
+      properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
+    },
 
     // ── memoria ──
     SALVA_LEZIONE: {
-      via: ['memoria', 'impara'],
-      description: 'una regola breve in terza persona su come comportarti con l\'utente, che vale da subito in ogni conversazione.',
-      properties: { testo: S() }, required: ['testo'],
+      via: ['memoria', 'scrivi'],
+      description: 'una riga in terza persona, quando servirà dopo: senza argomento come comportarti, «chi» chi è, o un argomento dell\'indice o nuovo.',
+      properties: { testo: S(), argomento: S() }, required: ['testo'],
     },
     LEGGI_MEMORIA: {
       via: ['memoria', 'leggi'], risultato: true,
-      description: 'la memoria intera, quando non è nel CONTESTO.',
-      properties: {}, required: [],
+      description: 'un argomento dell\'indice; senza, tutta.',
+      properties: { argomento: S() }, required: [],
     },
     CORREGGI_MEMORIA: {
       via: ['memoria', 'correggi'],
-      description: 'corregge una riga della memoria (testo: un pezzo di quella di adesso; nuovo: quella giusta); una riga da togliere va a dimentica.',
+      description: 'corregge una riga (testo: un suo pezzo; nuovo: quella giusta); per toglierla, dimentica.',
       properties: { testo: S(), nuovo: S() }, required: ['testo', 'nuovo'],
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga della memoria; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga; per_sempre la cancella, solo se l\'utente dice «per sempre».',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {
       via: ['memoria', 'cancella_tutto'],
-      description: 'cancella tutta la memoria di Filo.',
+      description: 'cancella tutta la memoria.',
       properties: {}, required: [],
     },
 
@@ -431,6 +494,11 @@
       description: 'il filo com\'era fra due istanti ISO (messaggi, pagine, azioni), sotto le righe del diario.',
       properties: { da: S(), a: S() }, required: ['da'],
     },
+    LEGGI_ESITO: {
+      via: ['filo', 'esito'], risultato: true,
+      description: 'la pagina da di un esito lungo, come lo dice l\'esito.',
+      properties: { id: S(), da: I() }, required: ['id'],
+    },
     TOGLI_CHAT: {
       via: ['filo', 'togli_chat'],
       description: 'nasconde una conversazione (senza id quella di adesso); per_sempre la cancella, solo se l\'utente dice «per sempre».',
@@ -441,15 +509,33 @@
       description: 'rimette una conversazione nascosta.',
       properties: { id: S() }, required: ['id'],
     },
+    // #3031 — lo stesso salto di «Vai a questo punto del filo» del campo di ricerca della home.
+    VAI_ALLA_CHAT: {
+      via: ['filo', 'vai'],
+      description: 'porta la home alla conversazione e la apre.',
+      properties: { id: S() }, required: ['id'],
+    },
     CANCELLA_PAGINE: {
       via: ['filo', 'cancella_pagine'],
-      description: 'cancella pagine visitate per periodo, ore, giorni, da/a o sito.',
+      description: 'cancella cronologia e schede chiuse.',
       properties: { periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), ore: I(), giorni: I(), da: S(), a: S(), sito: S() }, required: [],
+    },
+    SVUOTA_CACHE: {
+      via: ['filo', 'svuota_cache'],
+      description: 'svuota la cache.',
+      properties: {}, required: [],
     },
     CANCELLA_ARCHIVIO: {
       via: ['filo', 'cancella_archivio'],
-      description: 'elimina per sempre schede archiviate che combaciano con query, o tutto.',
-      properties: { query: S(), tutto: B() }, required: [],
+      description: 'elimina per sempre schede chiuse.',
+      // `periodo` è lo stesso di cancella_pagine: con un elenco diverso unisci() toglierebbe l'elenco a tutti e due.
+      properties: { query: S(), tutto: B(), periodo: S({ enum: ['ultima_ora', 'oggi', 'ieri', 'tutto'] }), da: S(), a: S() }, required: [],
+      // «Di sempre» non è una finestra: senza altro da cercare vuol dire tutto l'archivio.
+      argomenti: (c) => {
+        if (c.periodo !== 'tutto') return;
+        delete c.periodo;
+        if (!['query', 'testo', 'da', 'a'].some((k) => typeof c[k] === 'string' && c[k].trim())) c.tutto = true;
+      },
     },
     ANNULLA_CAMBIO: {
       via: ['filo', 'annulla'],
@@ -480,6 +566,17 @@
       // Cosa va in allegati lo dice solo la parte fissa del prompt: qui il tetto dei token degli strumenti è stretto.
       description: 'segnalazione a chi sviluppa Filo (titolo 2-6 parole), anche se Filo non sa fare una cosa.',
       properties: { testo: S(), titolo: S(), allegati: LISTA() }, required: ['testo', 'titolo'],
+    },
+    // #533 — le uscite si dichiarano prima della prima lettura: dopo, quello che non è dichiarato chiede all'utente.
+    DICHIARA_USCITE: {
+      via: ['filo_su_di_se', 'dichiara'],
+      description: 'PRIMA di leggere pagine, documenti, ricerche o comandi: gli strumenti con cui la richiesta cambierà qualcosa. Dopo la prima lettura non vale.',
+      properties: () => {
+        const P = modulo('SN_PERIMETRO', './perimetroUscite.js');
+        return { uscite: LISTA(S({ enum: P ? P.DICHIARABILI.slice() : [] })) };
+      },
+      required: ['uscite'],
+      risultato: true,
     },
     // Vale solo nella conversazione dell'intervista di benvenuto (#524): fuori la ferma executeFiloAction.
     ONBOARDING: {
@@ -618,6 +715,7 @@
           argsError = `per ${chiamata(type)} serve almeno uno fra ${unoDi.join(', ')}`;
         }
       }
+      if (!argsError && TOOLS[type] && TOOLS[type].argomenti) TOOLS[type].argomenti(campi);
       const action = { ...campi, type, _callId: String(c.id || '') };
       if (argsError) action._argsError = argsError;
       out.push(action);

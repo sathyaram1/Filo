@@ -1,7 +1,7 @@
 // Chi ha disegnato questo pezzo di pagina: il sito o Filo?
 //
-// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — menu del
-// tasto destro, avvisi, popup, barra laterale, riquadri di conferma. Chi
+// Sulle pagine web Filo aggiunge roba SUA dentro al DOM del sito — avvisi,
+// popup, riquadri di conferma (il menu del tasto destro no: sta nello strato). Chi
 // cammina sulla pagina per lavorarci (oggi "Traduci la pagina", e la sentinella
 // che si accorge del testo arrivato dopo) deve poterla riconoscere e lasciarla
 // stare: è già scritta nella lingua dell'utente, e tradurla vorrebbe dire
@@ -169,7 +169,7 @@
     try { return (el && (el.shadowRoot || ombre.get(el))) || null; } catch (_) { return null; }
   }
 
-  // Lo strato chiuso di un pezzo di Filo in un sito (menu, riquadri, correttore), coi suoi fogli: uno solo, perché una
+  // Lo strato chiuso di un pezzo di Filo in un sito (riquadri, correttore), coi suoi fogli: uno solo, perché una
   // falla chiusa qui valga per tutti. Sui siti, dentro `ambito`, solo caratteri generici: dai pezzi di un font chiamato
   // per nome che il browser carica il sito saprebbe quali lettere abbiamo disegnato.
   const paginaDiFilo = (() => { try { return location.protocol === 'filo:'; } catch (_) { return false; } })();
@@ -236,7 +236,7 @@
       const x = Number(e.clientX);
       const y = Number(e.clientY);
       const colPuntatore = Number.isFinite(x) && Number.isFinite(y) && (x !== 0 || y !== 0) && e.detail !== 0;
-      try { if (colPuntatore || e.type === 'contextmenu') giu = r.elementFromPoint(x, y); } catch (_) { giu = null; }
+      try { if (colPuntatore || e.type === 'contextmenu' || e.type === 'drop') giu = r.elementFromPoint(x, y); } catch (_) { giu = null; }
       if (!giu || giu === t) giu = r.activeElement;
       if (!giu || giu === t) break;
       t = giu;
@@ -244,23 +244,53 @@
     return t;
   }
 
-  // Da fuori un tasto scritto in un riquadro chiuso parte dall'host, che per il sito non è una casella: le sue scorciatoie,
-  // anche in cattura, si prenderebbero quello che l'utente scrive (#1071). Lo ferma il primo ascolto della pagina (il ponte
-  // in page-preload, a document_start) e al campo arriva una copia nostra che non esce dallo shadow; l'Esc resta di tutti (#514).
-  function tastoNelRiquadro(e) {
+  // Dove lo strato non c'è (un riquadro incorporato, una finestra senza schede) un evento nato in un riquadro chiuso esce
+  // dallo shadow verso la finestra del sito: un tasto per lui non sta in una casella e le sue scorciatoie si prenderebbero
+  // quello che l'utente scrive (#1071); inserimenti, composizione, incolla e trascinamento gli portano testo e file (#1509).
+  // Lo ferma il ponte in page-preload, a document_start, e al campo arriva una copia nostra che non esce dallo shadow.
+  // Fermare la propagazione non toglie l'azione predefinita: il testo entra lo stesso. L'Esc resta di tutti (#514).
+  const modificatori = (e) => ({ ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey });
+  const base = (e) => ({ bubbles: true, cancelable: e.cancelable, composed: false, view: e.view });
+  const tasto = (e) => new KeyboardEvent(e.type, {
+    ...base(e), ...modificatori(e), cancelable: true,
+    key: e.key, code: e.code, location: e.location, repeat: e.repeat, isComposing: e.isComposing,
+    keyCode: e.keyCode, charCode: e.charCode, which: e.which,
+  });
+  const inserimento = (e) => {
+    let targetRanges = [];
+    try { targetRanges = e.getTargetRanges(); } catch (_) {}
+    return new InputEvent(e.type, {
+      ...base(e), data: e.data, inputType: e.inputType, isComposing: e.isComposing,
+      dataTransfer: e.dataTransfer || null, targetRanges,
+    });
+  };
+  const composizione = (e) => new CompositionEvent(e.type, { ...base(e), data: e.data });
+  const trascinamento = (e) => new DragEvent(e.type, {
+    ...base(e), ...modificatori(e), dataTransfer: e.dataTransfer,
+    clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, button: e.button, buttons: e.buttons,
+  });
+  const COPIE = {
+    keydown: tasto, keypress: tasto, keyup: tasto,
+    beforeinput: inserimento, input: inserimento,
+    compositionstart: composizione, compositionupdate: composizione, compositionend: composizione,
+    paste: (e) => new ClipboardEvent(e.type, { ...base(e), clipboardData: e.clipboardData }),
+    drop: trascinamento,
+  };
+  // textInput porta il testo come beforeinput, dragstart la selezione trascinata; nessuno di Filo li ascolta in un
+  // riquadro: si fermano e basta. Una copia di dragstart, che divide coi dati l'originale, annullava il trascinamento.
+  const EVENTI_DEL_RIQUADRO = Object.freeze([...Object.keys(COPIE), 'textInput', 'dragstart']);
+  // La copia nasce solo da un gesto vero (o nostro): uno fabbricato dal sito sull'host si ferma e basta. Chromium manda
+  // compositionend non fidato col testo composto: va fermato anche quello.
+  function eventoNelRiquadro(e) {
     try {
-      if (!e || !e.isTrusted || e.key === 'Escape') return;
+      if (!e || e.key === 'Escape' || !EVENTI_DEL_RIQUADRO.includes(e.type)) return;
       const host = (typeof e.composedPath === 'function' && e.composedPath()[0]) || e.target;
       if (!host || !ombre.has(host)) return;
-      const campo = bersaglio(e);
-      if (!campo || campo === host) return;
       e.stopImmediatePropagation();
-      const copia = nostro(new KeyboardEvent(e.type, {
-        key: e.key, code: e.code, location: e.location, repeat: e.repeat, isComposing: e.isComposing,
-        ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey,
-        keyCode: e.keyCode, charCode: e.charCode, which: e.which,
-        bubbles: true, cancelable: true, composed: false, view: e.view,
-      }));
+      const fai = veroONostro(e) ? COPIE[e.type] : null;
+      const campo = fai ? bersaglio(e) : null;
+      if (!campo || campo === host) return;
+      const copia = nostro(fai(e));
       campo.dispatchEvent(copia);
       if (copia.defaultPrevented) e.preventDefault();
     } catch (_) {}
@@ -297,6 +327,99 @@
       return el;
     },
   };
+  // Dove Filo monta i suoi pezzi sulla pagina, una regola per gli avvisi (#1283, #1719): il browser rende inerte tutto
+  // fuori dalla finestra modale del sito o, senza, fuori dall'elemento a schermo intero. `strato`: serve lo strato alto
+  // (popover) per stare sopra; `inerte`: un <video> o un riquadro a tutto schermo non tengono figli, e lì si vede senza clic.
+  const SENZA_FIGLI = /^(VIDEO|AUDIO|IFRAME|CANVAS|IMG|EMBED|OBJECT)$/;
+  function dialogoModale() {
+    let modali = [];
+    // La nostra (la pila sopra un video a schermo intero) non è del sito: dentro di lei non si monta altro.
+    try { modali = [...document.querySelectorAll('dialog[open]')].filter((d) => d.matches(':modal') && !is(d)); } catch (_) {}
+    if (!modali.length) return null;
+    const attivo = document.activeElement;
+    return modali.find((d) => d.contains(attivo)) || modali[modali.length - 1];
+  }
+  function ospite() {
+    const radice = document.documentElement;
+    const d = dialogoModale();
+    if (d) return { dentro: d, strato: true, inerte: false };
+    const pieno = document.fullscreenElement;
+    if (!pieno) return { dentro: radice, strato: false, inerte: false };
+    if (!SENZA_FIGLI.test(pieno.tagName)) return { dentro: pieno, strato: false, inerte: false };
+    return { dentro: radice, strato: true, inerte: true, pieno };
+  }
+
+  // Un riquadro di Filo che si usa (il QR della pagina) va dove dice ospite(): nello strato alto della finestra modale del
+  // sito, dentro l'elemento a schermo intero, e sopra un <video> a tutto schermo in una finestra modale sua, l'unica che
+  // lì si clicca (#586.2). Se quel primo piano se ne va, il riquadro torna dove si vede, intero. Torna chi lo toglie.
+  const CORNICE = 'all:initial!important;display:block!important;position:fixed!important;inset:0!important;'
+    + 'width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;margin:0!important;'
+    + 'padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;';
+  // Uno solo per documento: aperto e chiuso cento volte, un riquadro non lascia ascoltatori sul documento.
+  const inPrimoPianoOra = new Set();
+  let seguePieno = false;
+  function inPrimoPiano(el) {
+    let cornice = null;
+    let osservatore = null;
+    let via = false;
+    let dialogoDelSito = null;
+    const togliCornice = () => {
+      if (osservatore) { osservatore.disconnect(); osservatore = null; }
+      if (!cornice) return;
+      try { if (cornice.open) cornice.close(); else if (cornice.matches(':popover-open')) cornice.hidePopover(); } catch (_) {}
+      cornice.remove();
+      cornice = null;
+    };
+    const fine = () => {
+      if (via) return;
+      via = true;
+      inPrimoPianoOra.delete(monta);
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      togliCornice();
+    };
+    // Chiuso da chi l'ha aperto togliendolo dalla pagina: non torna, e la sua cornice non resta a prendere i clic.
+    const segui = (dove) => {
+      osservatore = new MutationObserver(() => { if (!dove.contains(el)) fine(); });
+      osservatore.observe(dove, { childList: true });
+    };
+    function monta() {
+      if (via) return;
+      togliCornice();
+      if (dialogoDelSito) dialogoDelSito.removeEventListener('close', monta);
+      dialogoDelSito = null;
+      const o = ospite();
+      try {
+        if (!o.strato) { o.dentro.appendChild(el); segui(o.dentro); return; }
+        cornice = document.createElement(o.inerte ? 'dialog' : 'div');
+        cornice.className = 'sn-cornice';
+        mark(cornice);
+        cornice.style.cssText = CORNICE;
+        cornice.appendChild(el);
+        if (o.inerte) {
+          document.documentElement.appendChild(cornice);
+          cornice.addEventListener('cancel', (e) => e.preventDefault());
+          cornice.showModal();
+        } else {
+          o.dentro.appendChild(cornice);
+          cornice.setAttribute('popover', 'manual');
+          cornice.showPopover();
+          dialogoDelSito = o.dentro;
+          dialogoDelSito.addEventListener('close', monta);
+        }
+        segui(cornice);
+      } catch (_) {
+        if (!el.isConnected || (cornice && !cornice.isConnected)) document.documentElement.appendChild(el);
+      }
+    }
+    monta();
+    inPrimoPianoOra.add(monta);
+    if (!seguePieno) {
+      seguePieno = true;
+      document.addEventListener('fullscreenchange', () => { for (const m of [...inPrimoPianoOra]) m(); });
+    }
+    return () => { fine(); el.remove(); };
+  }
+
   function trovaTutti(sel) {
     const out = [];
     try {
@@ -311,6 +434,6 @@
 
   global.SN_FILO_UI = {
     ATTR, SELECTOR, RIQUADRO, mark, is, inside, aperti, onMark, soloGestiVeri, gestoVero, nostro, veroONostro,
-    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, tastoNelRiquadro, chiaveDiBozza, nelloStrato, _test,
+    ombra, ombraDi, paginaDiFilo, FOGLI_DEGLI_STRATI, fogliChiusi, carattereScelto, stratoChiuso, bersaglio, EVENTI_DEL_RIQUADRO, eventoNelRiquadro, chiaveDiBozza, nelloStrato, ospite, inPrimoPiano, _test,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

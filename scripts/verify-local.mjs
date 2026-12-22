@@ -71,7 +71,7 @@
 //   con il server hanno una copia nel checkout principale (fileVerdettiServer).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,7 +83,13 @@ import { VERIFIER_SCOPE_FILE, verifierScope, perimetroNote } from './lib/verifie
 import {
   PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus, diffDopoLaVerifica as diffTraCommit,
 } from './lib/solo-tolte.mjs';
-import { numeraRilievi, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO, testoPuliziaFuoriNumero } from './lib/prove-tolte.mjs';
+import {
+  numeraRilievi, proveDeiGiriPassatiCambiate, riferimentoPrincipale, rigaGiriPassati, rigaNumerata, rilieviMessiDaParte, ROSSO_ATTESO_CHIUSO,
+  testoPuliziaFuoriNumero,
+} from './lib/prove-tolte.mjs';
+import {
+  contestazioniNelGiro, estraiContestazioni, registraContestazioni, testoContestate, testoContestatePerChiVerifica, USO_CONTESTA,
+} from './lib/dichiarazioni-del-giro.mjs';
 import { installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import {
   cartellaDelServer, confrontaServer, statoRamoServer, testoServer, testoServerMossoDallAvvio, testoServerSporco,
@@ -91,6 +97,9 @@ import {
 import { registraRamo } from './lib/biglietto-locale.mjs';
 import { refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { letturaMancante, scriviRichiesta, togliRichiesta } from './lib/lettura-diff.mjs';
+import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
+import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
 export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus };
 
@@ -98,7 +107,7 @@ export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameSt
 export function diffDopoLaVerifica(base, head, root = ROOT) { return diffTraCommit(base, head, root); }
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : resolve(__dirname, '..');
+const ROOT = repoDelLavoro();
 
 // Le regole del giro: le stesse del server e degli strumenti delle routine
 // (fonte unica). Lette dal progetto, accanto a questo file: in locale non c'è
@@ -107,109 +116,27 @@ const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : 
 const require = createRequire(import.meta.url);
 require(resolve(__dirname, '..', 'src', 'shared', 'feedbackTransitions.js'));
 require(resolve(__dirname, '..', 'src', 'shared', 'verifierRound.js'));
+require(resolve(__dirname, '..', 'src', 'shared', 'consegna.js'));
 const ROUND = globalThis.SN_VERIFIER_ROUND;
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 
-// ─── I bilanci del giro si leggono dal server ────────────────────────────────
-//
-// Fino al 2026-09-16 questo script ragionava con un default scritto nel
-// codice mentre l'owner in dashboard aveva altri numeri: i giri locali
-// facevano i conti coi numeri sbagliati. Decisione dell'owner: i bilanci si
-// leggono dal documento che la dashboard scrive (`config/routines`, i campi di
-// CAP_KEYS, Gestione → Automazioni), con l'identità dell'owner — lo stesso
-// token admin degli altri script locali (FILO_ADMIN_REFRESH_TOKEN, in
-// tests/agent/.env del checkout principale) — e NON c'è un ripiego: se il
-// token manca, se la lettura fallisce o se al documento manca un numero,
-// ci si ferma con un errore che dice cosa manca e dove si mette.
-//
-// `FILO_ROUTINE_CONFIG_URL` e `FILO_ADMIN_ID_TOKEN` esistono per i controlli
-// (un server finto in ascolto in locale, un token già coniato): non sono un
-// ripiego, in produzione non sono impostate e la lettura resta quella vera.
-export const SENZA_TOKEN_MSG = `Manca FILO_ADMIN_REFRESH_TOKEN: i bilanci del giro (${CAP_KEYS.join('/')}) si leggono dal server con l'identità dell'owner. `
-  + 'Mettilo in tests/agent/.env del checkout principale (riga FILO_ADMIN_REFRESH_TOKEN=…, lo genera `node scripts/admin-login.mjs`) '
-  + 'oppure esportalo nell\'ambiente. Senza, la verifica non parte: non c\'è un default.';
-
-/** Il numero di un campo Firestore (integerValue/doubleValue/stringValue numerica), o NaN. PURA. */
-export function numeroFirestore(campo) {
-  if (!campo || typeof campo !== 'object') return NaN;
-  const raw = campo.integerValue != null ? campo.integerValue
-    : campo.doubleValue != null ? campo.doubleValue
-      : campo.stringValue;
-  if (raw === undefined || raw === null || String(raw).trim() === '') return NaN;
-  return Number(raw);
-}
-
-/**
- * I bilanci come stanno nel documento del server, uno per livello. Lancia con
- * un messaggio che dice cosa manca; mai un numero al posto di quello dell'owner.
- * @returns {Promise<{cap3:number, cap2:number, cap1:number, fixInstructions:string, giroStretto:boolean}>}
- */
-export async function leggiBilanciDalServer({
-  fetchImpl = fetch, env = process.env, trovaRefresh = null, copiaDir = null, now = Date.now(),
-} = {}) {
-  const fa = await import('./lib/firestore-auth.mjs');
-  // Il token si pretende SEMPRE, anche quando la copia risparmia la lettura: i
-  // bilanci del giro sono dell'owner, e «manca il token» resta un rifiuto, non
-  // un caso in cui si tira avanti con dei numeri trovati in giro.
-  const idTokenPronto = String(env.FILO_ADMIN_ID_TOKEN || '').trim();
-  const refresh = idTokenPronto ? '' : (env.FILO_ADMIN_REFRESH_TOKEN || (trovaRefresh || fa.findAdminRefreshToken)());
-  if (!idTokenPronto && !refresh) throw new Error(SENZA_TOKEN_MSG);
-  const url = env.FILO_ROUTINE_CONFIG_URL || `${fa.FIRESTORE_BASE}/config/routines?key=${fa.FIREBASE_API_KEY}`;
-  // Lo stesso documento che legge dispatch, e lo leggevano entrambi a ogni
-  // invocazione: UNA copia da un minuto, la stessa per tutti e due (#680).
-  const copia = await import('./lib/config-routine-copia.mjs');
-  const attiva = copia.copiaAttiva(env);
-  const pronta = attiva ? copia.campiDaCopia(url, { now, dir: copiaDir }) : null;
-  if (pronta) return bilanciDaCampi(pronta.fields);
-  const idToken = idTokenPronto || await fa.mintIdToken(refresh);
-  const { fetchRitentato, descriviErroreDiRete } = await import('./lib/rete.mjs');
-  let res;
-  try {
-    res = await fetchRitentato(url, { headers: { Authorization: `Bearer ${idToken}` } }, { fetchImpl });
-  } catch (e) {
-    throw new Error(`config/routines non letto dal server (rete: ${descriviErroreDiRete(e)}). Senza i bilanci la verifica non parte.`);
-  }
-  if (res.status === 404) {
-    throw new Error('config/routines non esiste sul server: l\'owner deve salvare i bilanci in Gestione → Automazioni. Non c\'è un default.');
-  }
-  if (!res.ok) {
-    const testo = await res.text().catch(() => '');
-    throw new Error(`config/routines non letto dal server (HTTP ${res.status}): ${testo.slice(0, 200)}. Senza i bilanci la verifica non parte.`);
-  }
-  const json = await res.json();
-  const fields = (json && json.fields) || {};
-  if (attiva) copia.salvaCampiInCopia(url, fields, { now, dir: copiaDir });
-  return bilanciDaCampi(fields);
-}
-
-/**
- * I bilanci dai campi Firestore, che arrivino dal server o dalla copia: una
- * strada sola, o le due diverrebbero due regole. Lancia con un messaggio che
- * dice cosa manca; mai un numero al posto di quello dell'owner. PURA.
- */
-export function bilanciDaCampi(fields) {
-  const out = { fixInstructions: '' };
-  const mancanti = [];
-  for (const k of CAP_KEYS) {
-    const n = numeroFirestore(fields[k]);
-    if (Number.isFinite(n)) out[k] = n; else mancanti.push(k);
-  }
-  if (mancanti.length) {
-    throw new Error(`config/routines sul server non ha ${mancanti.join(', ')}: l'owner li imposta in Gestione → Automazioni (un numero, 0 compreso), poi si riprova. Non c'è un default.`);
-  }
-  if (fields.fixInstructions && typeof fields.fixInstructions.stringValue === 'string') out.fixInstructions = fields.fixInstructions.stringValue;
-  // Solo un true esplicito accende il giro stretto: assente o storto = spento.
-  out.giroStretto = !!(fields.giroStretto && fields.giroStretto.booleanValue === true);
-  return out;
-}
-
-/** Una riga per chi guarda lo schermo. PURA. */
-export function bilanciText(caps) {
-  return `Bilanci del giro (dal server, config/routines): ${CAP_KEYS.map((k) => `${k} ${caps[k]}`).join(' · ')}`;
-}
+// I bilanci del giro si leggono dal server, senza default: lib/bilanci-del-giro.mjs.
+export { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG };
 
 export function stateFile(root = ROOT) {
   return resolve(root, '.claude', 'verify-local.json');
+}
+
+// Il compito di start anche in un file dentro il repo: il verificatore lo legge con Read senza sporcare il biglietto,
+// cosa che fuori dal repo (gli appunti della sessione) non si può garantire (#3293).
+export function compitoFile(root = ROOT) {
+  return resolve(root, '.claude', 'verify-local-compito.md');
+}
+
+export function scriviCompito(testo, root = ROOT) {
+  mkdirSync(resolve(root, '.claude'), { recursive: true });
+  writeFileSync(compitoFile(root), `${String(testo).replace(/\n+$/, '')}\n`, 'utf8');
+  return compitoFile(root);
 }
 
 export { MAX_CRITIQUE_BYTES };
@@ -1249,10 +1176,14 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
   ].join('\n');
 }
 
-/** Giro stretto solo con l'interruttore acceso E una correzione appena consegnata. PURA. */
+/**
+ * Giro stretto solo se la classe dei giri locali (l'irreparabile, #2506) ha la parte «verifica» E c'è una correzione
+ * appena consegnata. Il mandato corto qui non c'è: senza una consegna con la tabella si verifica tutto. PURA.
+ */
 export function ambitoLocale(config, entry) {
   const c = entry && entry.chiusura;
-  return config && config.giroStretto === true && c && Array.isArray(c.rilievi) && c.rilievi.length ? 'chiusura' : 'pieno';
+  const ultima = c && Array.isArray(c.rilievi) && c.rilievi.length ? 'correzione' : '';
+  return config && globalThis.SN_CONSEGNA.ambitoDellaVerifica(config.parteLocale, ultima) === 'chiusura' ? 'chiusura' : 'pieno';
 }
 
 export function readRecipe(root = ROOT, scope = 'pieno') {
@@ -1267,7 +1198,7 @@ const isMain = resolve(process.argv[1] || '') === resolve(fileURLToPath(import.m
 if (isMain) {
   const [cmd, ...rest] = process.argv.slice(2);
 
-  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" | pulizia | corretto "<report>" | status';
+  const USO = 'Comandi: start ["<richiesta>"] [--feedback <N>] | critica "<rilievi coi livelli>" | pulizia | corretto "<report>" [--contesta <prova> "<perché>"]… | status';
   // L’aiuto si stampa e basta, DOVUNQUE stia nella riga. Chiedere aiuto a uno
   // strumento è il primo gesto di chi verifica, e qui era l’unico posto dove
   // al posto dell’aiuto partiva l’azione: `start --help` apriva il giro per
@@ -1281,7 +1212,7 @@ if (isMain) {
   };
   if ([cmd, ...rest].some(chiedeAiuto)) {
     console.log(USO);
-    console.log('Non ho toccato niente. L’unica opzione è --feedback <N> di start (la pratica del lavoro, per npm run finish); il testo va fra virgolette, tutto in un pezzo solo.');
+    console.log('Non ho toccato niente. Le opzioni sono --feedback <N> di start (la pratica del lavoro, per npm run finish) e --contesta <prova> "<perché>" di corretto (una prova del giro sbagliata); il testo va fra virgolette, tutto in un pezzo solo.');
     process.exit(0);
   }
 
@@ -1299,6 +1230,14 @@ if (isMain) {
     feedbackRif = a.feedbackRif;
     richiestaOwnerStart = a.richiestaOwner;
     rest.splice(0, rest.length, ...a.resto);
+  }
+  // `corretto` ha una sola opzione, come --record-fixed: le prove del giro contestate (#1553).
+  let contestateLocali = [];
+  if (cmd === 'corretto') {
+    const c = estraiContestazioni(rest);
+    if (c.errore) { console.error(`${c.errore} — non ho toccato niente.`); process.exit(1); }
+    contestateLocali = c.contestate;
+    rest.splice(0, rest.length, ...c.resto);
   }
   if (['critica', 'corretto', 'start'].includes(cmd)) {
     const { sembraOpzione, sembraOpzioneNelReport } = await import('./lib/argomenti.mjs');
@@ -1424,16 +1363,32 @@ if (isMain) {
     const scope = ambitoLocale(capsStart, state[b]);
     // Come in cloud (#1363): la verifica piena lascia la richiesta al lettore del diff, la chiusura la toglie. Col ramo
     // omonimo nel server anche il checkout del server, che la lettura legge insieme all'app (#2049).
+    const conLettura = verifierScope(scope).scope === 'pieno';
     try {
-      if (verifierScope(scope).scope === 'pieno') scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
-      else togliRichiesta(ROOT);
-    } catch (e) { console.error(`La richiesta per la lettura del diff non si scrive (${e.message}): la lettura non si potrà fare.`); }
-    console.log(compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart }));
+      if (conLettura) {
+        scriviRichiesta(ROOT, { ramo: b, richiesta: request, radiceServer: srvStart && srvStart.sha ? srvStart.radice : '' });
+        const pronta = preparaLettura(ROOT);
+        if (!pronta.ok) console.error(`Il fascicolo della lettura del diff non si prepara: ${pronta.errore}`);
+      } else togliRichiesta(ROOT);
+    } catch (e) { console.error(`La lettura del diff non si prepara (${e.message}): la lettura non si potrà fare.`); }
+    const giro = compitoDelGiro(state[b], { branch: b, recipe: readRecipe(ROOT, scope), scope, server: srvStart });
+    const compito = conLettura ? `${giro.replace(/\s+$/, '')}\n\n${testoLetturaPronta(ROOT)}` : giro;
+    console.log(compito);
+    // Come in cloud: le prove contestate da chi ha corretto le decide questa verifica (#1553).
+    const contese = testoContestatePerChiVerifica(contestazioniNelGiro(cartellaProveGiro(b).slice(PROVE_GIRO.length), ROOT, riferimentoPrincipale(ROOT)));
+    if (contese) console.log(`\n${contese}`);
+    try {
+      const f = scriviCompito(contese ? `${compito}\n\n${contese}` : compito);
+      console.error(`Il compito qui sopra sta anche in ${f}: dallo a chi verifica come percorso da leggere, senza copiarlo altrove (dentro il repo la lettura non sporca il biglietto).`);
+    } catch (e) {
+      try { rmSync(compitoFile(), { force: true }); } catch (_) { /* quello di un giro vecchio resterebbe: lo dice la riga sotto */ }
+      console.error(`Il compito non si scrive nel file (${e.message}): a chi verifica va dato il testo qui sopra, non ${compitoFile()}.`);
+    }
     // I bilanci servono a chi guida, non a chi verifica: sapere prima quanti
     // giri restano per livello orienta il livello che si scrive. Vanno
     // sull'altro canale, fuori dal compito che si consegna.
     console.error(bilanciText(capsStart));
-    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (giro stretto acceso, e il giro prima è stato corretto)' : 'pieno'));
+    console.error('Ambito della verifica: ' + (scope === 'chiusura' ? 'chiusura (la classe irreparabile ha la parte «verifica», e il giro prima è stato corretto)' : 'pieno'));
     if (srvStart && srvStart.sha) {
       console.error(`Parte del server: ${srvStart.ramo} di filo-security su ${srvStart.sha.slice(0, 8)}. Il verdetto vale per tutti e due i rami, e decade se uno dei due si muove.`);
       const sporco = testoServerSporco(srvStart, 'la critica si registra solo sui commit');
@@ -1461,13 +1416,16 @@ if (isMain) {
 
 
   if (cmd === 'critica') {
-    const text = rest.join(' ').trim();
+    const scritto = rest.join(' ').trim();
     const prev = readState()[branch];
     if (!prev || !prev.request) {
       console.error(`Nessuna verifica avviata per '${branch}': prima serve "verify-local.mjs start".`);
       process.exit(1);
     }
-    if (!text) {
+    // Come --record-verifier: chi verifica e cambia prove dei giri passati lo dichiara in una riga sua (#1553).
+    const giriPassati = scritto ? rigaGiriPassati(proveDeiGiriPassatiCambiate(prev.requestedSha, ROOT)) : '';
+    const text = giriPassati ? `${giriPassati}\n${scritto}` : scritto;
+    if (!scritto) {
       console.error('Una verifica senza riassunto non dice cosa hai provato: scrivi cosa funziona, e i rilievi se ci sono.');
       process.exit(1);
     }
@@ -1565,7 +1523,8 @@ if (isMain) {
   }
 
   if (cmd === 'corretto') {
-    const report = rest.join(' ').trim();
+    let report = rest.join(' ').trim();
+    let shaConsegna = sha;
     // Anche di qui si esce con un verdetto (a rilievi minori, il lavoro
     // diventa pubblicabile): il motivo si scrive, con lo stesso minimo della
     // critica. Senza, promuovere costava una parola da questa porta e ottanta
@@ -1578,21 +1537,33 @@ if (isMain) {
     const statoC = statoDirectory(ROOT);
     if (!statoC.ok) { console.error(statoIllegibileText(statoC.motivo, 'consegna')); process.exit(1); }
     const aperto = readState()[branch];
-    if (aperto && aperto.verdict === 'fix-pending' && aperto.pending && aperto.pending.sha && !statoC.lines.length) {
+    const conCritica = aperto && aperto.verdict === 'fix-pending' && aperto.pending && aperto.pending.sha;
+    if (contestateLocali.length && !conCritica) {
+      console.error(`${USO_CONTESTA} vale per chi corregge dopo una critica, e su '${branch}' nessuna correzione è aperta: non ho toccato niente.`);
+      process.exit(1);
+    }
+    if (conCritica && !statoC.lines.length) {
       const { controllaProveTolte, baseDelConfronto } = await import('./lib/prove-tolte.mjs');
       const base = baseDelConfronto(aperto.pending.sha, aperto.pending.shaPulizia, ROOT);
       const messi = [aperto.pending.derived, aperto.pending.external].reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0);
-      const tolte = base !== sha
-        ? controllaProveTolte({ shaPrima: base, root: ROOT, conPulizia: base !== aperto.pending.sha, messi, shaCritica: aperto.pending.sha,
+      const tolte = base !== sha || contestateLocali.length
+        ? controllaProveTolte({ shaPrima: base, root: ROOT, contestate: contestateLocali, conPulizia: base !== aperto.pending.sha, messi, shaCritica: aperto.pending.sha,
           // Il numero nel nome dice quali rosse sono di un rilievo messo da parte: quelle escono con la pulizia (#747).
           numeri: numeriMessiDaParte(aperto), avvio: aperto.requestedSha, pulizieDopo: aperto.pending.pulizieDopo,
-          comando: 'node scripts/verify-local.mjs pulizia' })
+          comando: 'node scripts/verify-local.mjs pulizia', cartella: cartellaProveGiro(branch) })
         : { ferma: false, testo: '' };
       if (tolte.ferma) { console.error(tolte.testo); process.exit(1); }
       if (tolte.testo) console.log(tolte.testo);
+      // Come in cloud: le contestazioni nel report e, per chi verifica dopo, nel commit che le porta (#1553).
+      if (tolte.contestate?.length) {
+        report = `${report}\n\n${testoContestate(tolte.contestate)}`;
+        const scritte = registraContestazioni(tolte.contestate, ROOT);
+        if (!scritte.sha) { console.error(`Il commit che porta le contestazioni a chi verifica dopo non si è scritto (${scritte.motivo}): non ho consegnato niente.`); process.exit(1); }
+        shaConsegna = scritte.sha;
+      }
     }
     const srvC = serverDelRamo(branch);
-    const r = withFixed(readState(), branch, { report, sha, dirtyFiles: statoC.lines, server: srvC });
+    const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
     const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
@@ -1601,7 +1572,7 @@ if (isMain) {
       process.exit(0);
     }
     if (r.outcome === 'pass') {
-      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${sha.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
+      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${shaConsegna.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
       console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(r.derived)}`);
       // Stessa uscita, stesso consiglio: di qui esce un pass con rilievi
       // aperti esattamente come da «critica», e le loro prove del giro vanno
@@ -1609,7 +1580,7 @@ if (isMain) {
       console.log(testoProveDaCancellare(branch, r.derived));
       process.exit(0);
     }
-    console.log(`Correzione consegnata su '${branch}' (${sha.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
+    console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
     process.exit(0);
   }

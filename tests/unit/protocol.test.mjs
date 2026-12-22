@@ -87,6 +87,55 @@ test('una traversal verso un sorgente fuori cartella non serve il file', async (
   assert.notEqual(res.status, 200);
 });
 
+// #1378 — i giochi preinstallati stanno in giochi/<gioco>/, con la stessa CSP delle altre pagine, e non ne escono.
+test('un gioco si serve dalla sua cartella in giochi/, con la CSP, e non ne esce', async () => {
+  const pagina = await filoHandler({ url: 'filo://scacchissimi/' });
+  assert.equal(pagina.status, 200);
+  assert.equal(pagina.headers.get('content-security-policy'), FILO_PAGE_CSP);
+  assert.match(await pagina.text(), /<title>Scacchissimi<\/title>/);
+  assert.equal((await filoHandler({ url: 'filo://scacchissimi/js/filo.js' })).status, 200);
+  for (const url of ['filo://scacchissimi/%2e%2e/%2e%2e/package.json', 'filo://scacchissimi/..%2fscacchissimi.html']) {
+    assert.notEqual((await filoHandler({ url })).status, 200, url);
+  }
+  // Un host che non è un gioco resta una pagina di src/pages.
+  assert.notEqual((await filoHandler({ url: 'filo://giochi/scacchissimi/scacchissimi.html' })).status, 200);
+});
+
+// #1378.1 — un video servito da filo:// si sposta: il lettore chiede un pezzo e riceve quel pezzo (206), non il file intero.
+test('un video di filo:// risponde a pezzi: 206 col pezzo chiesto, 416 fuori dal file', async () => {
+  const url = 'filo://scacchissimi/tutorial/generale.mp4';
+  const file = join(__dirname, '..', '..', 'giochi', 'scacchissimi', 'tutorial', 'generale.mp4');
+  const intero = await readFile(file);
+  const chiedi = (range) => filoHandler({ url, headers: new Headers(range ? { Range: range } : {}) });
+
+  const tutto = await chiedi(null);
+  assert.equal(tutto.status, 200);
+  assert.equal(tutto.headers.get('accept-ranges'), 'bytes');
+  assert.equal(tutto.headers.get('content-type'), 'video/mp4');
+  assert.equal(Number(tutto.headers.get('content-length')), intero.length);
+  await tutto.body.cancel();
+
+  const meta = Math.floor(intero.length / 2);
+  const pezzo = await chiedi(`bytes=${meta}-${meta + 99}`);
+  assert.equal(pezzo.status, 206);
+  assert.equal(pezzo.headers.get('content-range'), `bytes ${meta}-${meta + 99}/${intero.length}`);
+  assert.deepEqual(Buffer.from(await pezzo.arrayBuffer()), intero.subarray(meta, meta + 100));
+
+  const finoAllaFine = await chiedi(`bytes=${intero.length - 10}-`);
+  assert.equal(finoAllaFine.status, 206);
+  assert.deepEqual(Buffer.from(await finoAllaFine.arrayBuffer()), intero.subarray(intero.length - 10));
+  const coda = await chiedi('bytes=-5');
+  assert.deepEqual(Buffer.from(await coda.arrayBuffer()), intero.subarray(intero.length - 5));
+
+  const fuori = await chiedi(`bytes=${intero.length + 10}-`);
+  assert.equal(fuori.status, 416);
+  assert.equal(fuori.headers.get('content-range'), `bytes */${intero.length}`);
+  // Una pagina resta intera e con la sua CSP anche se qualcuno la chiede a pezzi.
+  const pagina = await filoHandler({ url: 'filo://scacchissimi/', headers: new Headers({ Range: 'bytes=0-9' }) });
+  assert.equal(pagina.status, 200);
+  assert.equal(pagina.headers.get('content-security-policy'), FILO_PAGE_CSP);
+});
+
 // Verifica diretta del guard relIsUnsafe (è ciò che, sotto Electron, blocca il
 // `..` superstite del %2e%2e che il parser standard non normalizza).
 test('relIsUnsafe riconosce i segmenti .. e lascia passare i path leciti', () => {
@@ -121,6 +170,10 @@ test('i vecchi indirizzi delle pagine dell\'owner rimandano alla loro sezione di
     'filo://ADMIN-DEFAULTS/Admin-Defaults.html?x=1': 'filo://manage/manage.html#predefiniti',
     'filo://credits/owner.html': 'filo://manage/manage.html#utenti',
     'filo://credits/OWNER.html#qualcosa': 'filo://manage/manage.html#utenti',
+    // #1051: la vecchia posta dei feedback è tolta, e una scheda riaperta o un collegamento arrivano a Gestione.
+    'filo://feedback/feedback.html': 'filo://manage/manage.html',
+    'filo://feedback/': 'filo://manage/manage.html',
+    'filo://feedback': 'filo://manage/manage.html',
   };
   for (const [da, a] of Object.entries(casi)) {
     const res = await filoHandler({ url: da });

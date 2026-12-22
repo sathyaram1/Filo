@@ -3,7 +3,8 @@
 // caduta, dopo un aggiornamento, seconda apertura). Forma e prove per misura: tests/unit/contatoriSistema.test.mjs.
 
 import { expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test } from '@playwright/test';
+import { test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';

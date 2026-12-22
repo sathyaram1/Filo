@@ -65,6 +65,26 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   assert.match(leggiArgomenti(['smista', 'doppione', '--di', 'D-2']).errore, /smista doppione vuole --testo/);
 });
 
+test('smista: il testo che finisce nel turno della domanda ha il tetto del server, quello del guasto no (#2783.2)', async () => {
+  const D = globalThis.SN_DOMANDE;
+  const nelTurno = D.TETTI.paroleNelTurno;
+  assert.ok(nelTurno < D.TETTI.testoTurno, 'alla cornice del server resta posto nel turno');
+  const argomenti = {
+    ricevuti: ['--richiesta', 'permesso'], doppione: ['--di', 'D-2'], automatica: ['--scelta', '1', '--principio', 'D-4'],
+  };
+  for (const [op, resto] of Object.entries(argomenti)) {
+    assert.equal(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno)]).errore, undefined, `${op}: il tetto vale`);
+    assert.match(leggiArgomenti(['smista', op, ...resto, '--testo', 'x'.repeat(nelTurno + 1)]).errore, new RegExp(`il massimo è ${nelTurno}`), op);
+    const f = finto({ stdin: 'x'.repeat(nelTurno + 1) });
+    assert.equal(await esegui(['smista', op, ...resto, '--testo', '-'], f.io), 1, `${op} da stdin`);
+    assert.equal(f.canale.length, 0, `${op}: non parte`);
+    assert.match(f.err.join('\n'), new RegExp(`il massimo è ${nelTurno}\\.`));
+  }
+  const guasto = ['smista', 'guasto', '--chiave', 'k', '--titolo', 't', '--resoconto', 'r', '--testo'];
+  assert.equal(leggiArgomenti([...guasto, 'x'.repeat(D.TETTI_SMISTAMENTO.testo)]).errore, undefined, 'il testo del guasto apre un feedback, non un turno');
+  assert.match(leggiArgomenti([...guasto, 'x'.repeat(D.TETTI_SMISTAMENTO.testo + 1)]).errore, /il massimo è 20000/);
+});
+
 test('smista pubblica: la riscrittura passa la forma comune e quella corta per l\'owner, o non parte', async () => {
   const ok = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12' } } });
   assert.equal(await esegui(['smista', 'pubblica', 'r.json'], ok.io), 0);
@@ -96,6 +116,22 @@ test('smista pubblica: «provvisoria» (l\'opzione già fatta su una che non fer
   assert.equal(await esegui(['smista', 'pubblica', '-'], fuori.io), 1);
   assert.equal(fuori.canale.length, 0);
   assert.match(fuori.err.join('\n'), /«provvisoria» è l'indice/);
+});
+
+test('smista pubblica: «stesseScelte» arriva al server fuori dalla domanda, e la risposta dice se chi lavora riceve il testo di chi chiedeva (#2783)', async () => {
+  const ok = finto({ file: { 'r.json': JSON.stringify({ ...RISCRITTA, stesseScelte: true }) }, smistamento: { outcome: 'ok', reply: { id: 'D-12', allineata: true } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], ok.io), 0);
+  assert.equal(ok.canale[0].data.stesseScelte, true);
+  assert.equal(ok.canale[0].data.domanda.stesseScelte, undefined, 'la domanda passa la validazione comune senza il segno');
+  assert.match(ok.out.join('\n'), /allineata\): chi lavora riceve il suo testo/);
+  const no = finto({ file: { 'r.json': JSON.stringify(RISCRITTA) }, smistamento: { outcome: 'ok', reply: { id: 'D-12', allineata: false } } });
+  assert.equal(await esegui(['smista', 'pubblica', 'r.json'], no.io), 0);
+  assert.equal('stesseScelte' in no.canale[0].data, false);
+  assert.match(no.out.join('\n'), /chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto/);
+  const strano = finto({ stdin: JSON.stringify({ ...RISCRITTA, stesseScelte: 'sì' }) });
+  assert.equal(await esegui(['smista', 'pubblica', '-'], strano.io), 1);
+  assert.equal(strano.canale.length, 0);
+  assert.match(strano.err.join('\n'), /«stesseScelte» è true o false/);
 });
 
 test('smista guasto, ricevuti, automatica: il testo da stdin, le uscite del canale', async () => {
@@ -192,6 +228,12 @@ test('smista mostra: una viva riservata senza testo dice perché, non «senza ti
   assert.ok(!testo.includes('non ferma il lavoro'));
 });
 
+test('smista mostra: una viva di una sorella da decidere dice su quale figlio sta e cosa fa il doppione (#2814.2)', () => {
+  const sorella = { id: 'D-300', stato: 'aperta', titolo: 'Riepilogo sopra o sotto?', blocca: true, provvisoria: null, opzioni: [], sorella: '#2814.2' };
+  const testo = formattaFascicoloSmistamento({ domanda: { id: 'D-301', opzioni: [] }, feedback: { num: '#2814.3' }, registro: { voci: [] }, vive: [sorella], viveAltre: 0 });
+  assert.match(testo, /D-300 Riepilogo sopra o sotto\? {2}\[aperta · ferma il lavoro · sulla sorella #2814\.2: un doppione archivia il figlio di questa\]/);
+});
+
 // #1928.5: fuori dai riservati il feedback d'origine riservato arriva senza testo, e chi smista deve saperlo.
 test('smista mostra: il feedback d\'origine riservato dice che il testo non è arrivato', () => {
   const fascicolo = { domanda: { id: 'D-9', opzioni: [] }, feedback: { num: '#1928', stato: 'todo', riservato: true, nome: '', testo: '', note: '' }, registro: { voci: [] } };
@@ -201,7 +243,8 @@ test('smista mostra: il feedback d\'origine riservato dice che il testo non è a
 });
 
 test('registro: col biglietto passa dal canale, da una sessione da ownerDomande e chi stampa un principio non fidato si sporca', async () => {
-  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati' });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati', testiNonFidati: false });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', '--titoli-non-fidati']), { cmd: 'registro', parole: 'crediti', testiNonFidati: true });
   assert.match(leggiArgomenti(['registro']).errore, /le parole da cercare/);
   assert.match(leggiArgomenti(['registro', 'x'.repeat(MAX_PAROLE_REGISTRO + 1)]).errore, new RegExp(`${MAX_PAROLE_REGISTRO + 1} caratteri, il massimo è ${MAX_PAROLE_REGISTRO}`));
 
@@ -214,7 +257,8 @@ test('registro: col biglietto passa dal canale, da una sessione da ownerDomande 
     { id: 'D-3', titolo: 'Crediti', principio: 'Zero fiducia nei crediti dichiarati dal client.', fiducia: 'fidato' },
     { id: 'D-8', titolo: 'Altro', principio: 'x', fiducia: 'non_fidato' },
   ] } });
-  assert.equal(await esegui(['registro', 'crediti'], sessione.io), 0);
+  // I testi non fidati li chiede l'opzione (#2983); senza, vedi domandaElencoPulito.test.mjs.
+  assert.equal(await esegui(['registro', 'crediti', '--titoli-non-fidati'], sessione.io), 0);
   assert.deepEqual(sessione.chiamate[0], { op: 'registro', parole: 'crediti' });
   assert.equal(sessione.sporcate.length, 1);
   assert.match(sessione.out.join('\n'), /Principi per «crediti» \(2\)/);

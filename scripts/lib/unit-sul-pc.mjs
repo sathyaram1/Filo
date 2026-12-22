@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { basename, dirname, relative, sep } from 'node:path';
 import { isRoutineInstance } from './routine-role.mjs';
+import { sessioneCloud } from './sessione-cloud.mjs';
 // Da git-main e non da unit-sulla-fusione: run-unit-tests gira coi segreti e non deve caricare chi maneggia le novità.
 import { gitIn, refspecMain } from './git-main.mjs';
 
@@ -25,12 +26,16 @@ export function nonTracciato(file) {
   return r.status !== 0;
 }
 
-/** Siamo sul PC dell'owner? Una routine e GitHub Actions no: lì non ci sono le sue credenziali. */
+/**
+ * Siamo sul PC dell'owner? Una routine, un contenitore cloud e GitHub Actions no: lì non ci sono le sue credenziali.
+ * Il contenitore conta anche senza segni di routine: un clone usa-e-getta, senza export né marcatori, spediva il ramo (#2813).
+ */
 export function unitLontane(root, { env = process.env, routine = isRoutineInstance, conta = nonTracciato } = {}) {
   const forzata = String(env[VAR_LONTANE] || '');
   if (forzata === '1') return true;
   if (forzata === '0') return false;
   if (String(env.GITHUB_ACTIONS || '') === 'true') return false;
+  if (sessioneCloud(env)) return false;
   return !routine(root, { env, conta });
 }
 

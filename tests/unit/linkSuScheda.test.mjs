@@ -54,6 +54,37 @@ test('fra due schede ne nasce una nuova in quel posto; senza posto resta in fond
   assert.deepEqual(due.fatto, [['openTab', 'https://a.it/v']]);
 });
 
+// #1905.15 — un file va alla scheda davanti, che decide come col Ctrl+clic; mai a navigate o openTab diretti.
+test('un file lasciato sulla fila va a chi lo giudica dalla pagina davanti, col posto se nasce una scheda', () => {
+  const { tm, fatto } = finta();
+  tm.fileSullaFila = (url, o) => { fatto.push(['fileSullaFila', url, o]); return o.id || 'f'; };
+  assert.equal(ricevi(tm, { url: 'file:///libro/capitoli/cap1.html', indice: 1 }), 'f');
+  assert.equal(ricevi(tm, { url: 'file:///libro/capitoli/cap2.html', id: 'b' }), 'b');
+  assert.deepEqual(fatto, [
+    ['fileSullaFila', 'file:///libro/capitoli/cap1.html', { id: null }], ['moveTab', 'f', 1, { trascinata: false }],
+    ['fileSullaFila', 'file:///libro/capitoli/cap2.html', { id: 'b' }],
+  ]);
+  const no = finta();
+  no.tm.fileSullaFila = () => null;
+  assert.equal(ricevi(no.tm, { url: 'file:///fuori.html', indice: 0 }), null);
+  assert.deepEqual(no.fatto, []);
+});
+
+// #814.12 — il rilascio è il gesto dell'utente: la pagina di ringraziamento che fa partire il programma non avvisa.
+test('su una scheda o in una nuova, l\'apertura porta il gesto del rilascio', () => {
+  const opzioni = [];
+  const tm = {
+    tabs: [{ id: 'a' }],
+    navigate: (_id, _url, o) => opzioni.push(o),
+    activate: () => {},
+    openTab: (_url, o) => { opzioni.push(o); return 'n'; },
+    moveTab: () => {},
+  };
+  ricevi(tm, { url: 'https://a.it/grazie', id: 'a' });
+  ricevi(tm, { url: 'https://a.it/grazie', indice: 0 });
+  assert.deepEqual(opzioni.map((o) => o && o.origine), [{ gesto: true }, { gesto: true }]);
+});
+
 test('dall\'elenco di indirizzi conta il primo vero, saltando i commenti; senza elenco il testo', () => {
   assert.equal(primoIndirizzo('# titolo\r\nhttps://a.it/1\r\nhttps://a.it/2', ''), 'https://a.it/1');
   assert.equal(primoIndirizzo('', ' https://a.it/t '), 'https://a.it/t');

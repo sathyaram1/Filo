@@ -10,7 +10,6 @@ const Foto = require('./fotoDellaPagina');
 const Trascrizione = require('./trascrizioneYoutube');
 const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
-const Storage = globalThis.SN_STORAGE;
 const History = globalThis.SN_HISTORY;
 const AICache = globalThis.SN_AI_CACHE;
 const Fx = globalThis.SN_FX;
@@ -18,8 +17,8 @@ const Paths = globalThis.SN_PATHS;
 const LlmsTxt = globalThis.SN_LLMS_TXT;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const { unUsoContato } = require('./handlersComuni');
-const { Gate, getEffectiveSettings, modelForAction, buildAttemptChain } = require('./impostazioniEffettive');
-const { decisioneAutonomia } = require('./autonomiaFonti');
+const { Gate, getEffectiveSettings, modelForAction, modelloSceltoDallUtente, buildAttemptChain } = require('./impostazioniEffettive');
+const AnticipiSospesi = require('./anticipiSospesi').condivisa;
 const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./osservazioniPerModello');
 
 // ─── helpers (identici al background.js originale) ──────────────────────────
@@ -29,6 +28,31 @@ const { lettureDellAiuto, storiaAiutoConLetture, notaDeiGettoni } = require('./o
 // prompt dichiara «contenuto esterno». Il perché sta lì in testa (#585).
 function formatKnownPathsForPrompt(rawPaths) {
   return globalThis.SN_PATHS_SAFETY.formatKnownPathsForPrompt(rawPaths);
+}
+
+// Le risposte che non scorrono nella pagina (l'Aiuto, la chat dell'editor, «Spiega» senza stream) escono coi conti
+// fatti: la bolla e la cronologia che torna al modello leggono numeri, mai «[[calc: …]]» (#724.5, #1260).
+// Se il modello ha letto i cambi di riserva, la conversione lo dice.
+const CONTI_RISOLTI_QUI = new Set([ACTIONS.HELP, ACTIONS.EXPLAIN, ACTIONS.EXPLAIN_DEEP]);
+// Quello che chi risolve i marker deve sapere dei messaggi che il modello ha letto: anche il riquadro che li risolve
+// mentre il testo scorre (handleStream). Le parole dell'utente sono la domanda e la storia dell'Aiuto, e in Spiega le
+// domande dopo la prima; pagina, istruzioni e risposte il modello le ha solo lette (#1801.3). In Spiega la prima
+// domanda è la richiesta con la pagina, anche quando davanti c'è lo stile dell'utente (#1801.4).
+function letturaDeiConti(messages, action, payload) {
+  const Calc = globalThis.SN_CALC;
+  const p = payload || {};
+  const utente = action === ACTIONS.HELP
+    ? [String(p.userMessage || ''), ...(Array.isArray(p.history) ? p.history : []).filter((m) => m && m.role === 'user')]
+    : (Array.isArray(p.messages) ? p.messages.filter((m) => m && m.role === 'user').slice(1) : []);
+  return {
+    cambiStimati: Fx.tassiStimatiIn(messages),
+    numeriScritti: Calc.numeriDellaConversazione(utente, messages || []),
+  };
+}
+function conIContiFatti(action, messages, text, payload) {
+  const Calc = globalThis.SN_CALC;
+  if (!Calc || !CONTI_RISOLTI_QUI.has(action) || typeof text !== 'string') return text;
+  return Calc.resolveCalcMarkers(text, letturaDeiConti(messages, action, payload));
 }
 
 // L'esito del controllo locale delle etichette di origine delle immagini allegate (#711).
@@ -111,9 +135,20 @@ function testoDelTurnoAutomatico(payload) {
 }
 
 // `sender`: la scheda per conto della quale si legge quello che serve al prompt (l'llms.txt dell'Aiuto).
-async function buildMessages(action, payload, { sender = null } = {}) {
+async function buildMessages(action, payload, { sender = null, settings = null, origin = '' } = {}) {
   if (payload && Array.isArray(payload.messages) && payload.messages.length) {
     return payload.messages;
+  }
+  // Le domande dopo una risposta del riquadro (#592.3): il primo turno lo ricompone il main dai dati, come la prima
+  // volta; dalla pagina arrivano solo i turni dopo, domande e risposte.
+  if (payload && Array.isArray(payload.turniDopo)) {
+    const { turniDopo, trascrizione, ...primo } = payload;
+    const base = trascrizione === true
+      ? [{ role: 'user', content: PROMPTS.domandeSullaTrascrizione(globalThis.SN_ESTERNO.perCanaleSistema(origin)) }]
+      : await buildMessages(action, primo, { sender, settings, origin });
+    const turni = turniDopo.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+      .map((m) => ({ role: m.role, content: m.content }));
+    return [...base, ...turni];
   }
   if (action === ACTIONS.EXPLAIN) {
     const fx = await Fx.get().catch(() => null);
@@ -137,27 +172,37 @@ async function buildMessages(action, payload, { sender = null } = {}) {
       try { const u = new URL(payload.url || ''); return /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; }
       catch (_) { return ''; }
     })();
-    const [llmsRes, pathsRes, video] = await Promise.all([
+    const [llmsRes, pathsRes, video, cambi] = await Promise.all([
       domain ? LlmsTxt.get(domain, { sender }).catch(() => null) : Promise.resolve(null),
       // Dove il livello di privacy chiede prima (#1589) il sito non va al server.
       domain && payload.percorsiNoti !== false ? Paths.listByDomain(domain, { onlySuccess: true }).catch(() => []) : Promise.resolve([]),
       // #1977 — su un video di YouTube la trascrizione: l'indirizzo è quello della scheda, non quello che dice la pagina.
       Trascrizione.perLAiuto(sender && sender.wc).catch(() => ''),
+      // #724.5 — i cambi del giorno come nella chat della home, in parallelo al resto per non allungare l'attesa.
+      Fx.get().then((fx) => Fx.formatForPrompt(fx)).catch(() => ''),
     ]);
     const siteKnowledge = (llmsRes && llmsRes.present && llmsRes.text) ? llmsRes.text : '';
     const knownPaths = formatKnownPathsForPrompt(pathsRes || []);
-    const sys = { role: 'system', content: PROMPTS.help({
-      url: payload.url, title: payload.title, outline: payload.outline,
-      viewport: payload.viewport, siteKnowledge, knownPaths,
-      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, adesso: Date.now(), documento: payload.documento || null,
+    // #1098 — sistema e cronologia restano uguali fra un passo e l'altro (la cache dell'host regge): ciò che cambia a
+    // ogni passo apre l'ultimo messaggio. Sentinella: tests/unit/promptStaticPrefix.test.mjs.
+    const sys = { role: 'system', content: PROMPTS.helpSistema({
+      siteKnowledge, knownPaths,
       valuta: payload.valuta === true ? await memoriaPerValuta() : null,
     }) };
-    const parts = [];
-    // «Valuta» (#1449): il testo del campo arriva grezzo, e qui diventa la richiesta (o la coda della domanda) imbustata.
-    const campo = payload.esterno && payload.esterno.testoDaValutare;
-    const userText = campo && typeof campo.testo === 'string'
-      ? PROMPTS.richiestaValuta({ testo: campo.testo, domanda: payload.userMessage || '' })
-      : (payload.userMessage || testoDelTurnoAutomatico(payload));
+    const indirizzoScheda = (() => {
+      try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
+    })();
+    const parts = [{ type: 'text', text: PROMPTS.helpPasso({
+      url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
+      apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
+      adesso: Date.now(), documento: payload.documento || null, cambi,
+      // #3018 — spento in Preferenze, i commenti letti nella pagina non partono. Se è un video di YouTube lo dice
+      // l'indirizzo della scheda, con la regola della trascrizione (dirette comprese), non la pagina.
+      commenti: settings && settings.aiutoCommenti && settings.aiutoCommenti.enabled === false
+        ? null : globalThis.SN_COMMENTI_PAGINA.perModello(payload.commenti, { youtube: !!Trascrizione.idVideo(indirizzoScheda) }),
+    }) }];
+    // Il messaggio dell'utente, con le sue immagini e col testo del campo di «Valuta», sta già in cronologia (#1717.1).
+    const userText = payload.userMessage || testoDelTurnoAutomatico(payload);
     if (userText) parts.push({ type: 'text', text: userText });
     if (video) parts.push({ type: 'text', text: video });
     // #2085 — le schede lasciate nel messaggio, lette come LEGGI_PAGINA.
@@ -170,13 +215,11 @@ async function buildMessages(action, payload, { sender = null } = {}) {
     if (origine) parts.push({ type: 'text', text: origine });
     if (payload.screenshot) parts.push({ type: 'image_url', image_url: { url: payload.screenshot } });
     else if (Foto.perche(payload.fotoMancante)) parts.push({ type: 'text', text: PROMPTS.fotoMancanteAiuto(Foto.perche(payload.fotoMancante)) });
-    const userMsg = parts.length === 1 && parts[0].type === 'text'
-      ? { role: 'user', content: parts[0].text }
+    // Senza immagini il messaggio resta un testo solo: un modello che non legge le parti non lo rifiuta.
+    const userMsg = parts.every((p) => p.type === 'text')
+      ? { role: 'user', content: parts.map((p) => p.text).join('\n\n') }
       : { role: 'user', content: parts };
     return [sys, ...await storiaAiutoConLetture(payload.history, sender), userMsg];
-  }
-  if (action === ACTIONS.CATEGORIZE) {
-    return [{ role: 'user', content: PROMPTS.categorize(payload) }];
   }
   if (action === ACTIONS.DESCRIBE_IMAGE) {
     return [{ role: 'user', content: [
@@ -253,13 +296,7 @@ async function buildMessages(action, payload, { sender = null } = {}) {
   if (action === ACTIONS.FILO_DASHBOARD) {
     return [{ role: 'user', content: PROMPTS.filoDashboard(payload) }];
   }
-  if (action === ACTIONS.FILO_LESSON) {
-    return [{ role: 'user', content: PROMPTS.filoLesson(payload) }];
-  }
-  if (action === ACTIONS.FILO_COMPACT) {
-    return [{ role: 'user', content: PROMPTS.filoCompact(payload) }];
-  }
-  // I messaggi li compone src/shared/filoCompattazione.js: il tratto è già fatto di righe scritte dal codice.
+  // I messaggi li compone src/shared/filoCompattazione.js (o memorie.js, per il riordino): righe scritte dal codice.
   if (action === ACTIONS.FILO_COMPATTAZIONE) {
     return (Array.isArray(payload.daCompattare) ? payload.daCompattare : []).map((m) => ({ role: m.role, content: String(m.content || '') }));
   }
@@ -272,14 +309,94 @@ async function buildMessages(action, payload, { sender = null } = {}) {
 // chi ha servito. `payload`: { audioBase64, format, lang, interim } — oppure,
 // nella forma vecchia, { dataUrl, lang }.
 function handleTranscription(args) {
-  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, () => trascrivi(args));
+  return unUsoContato(ACTIONS.TRANSCRIBE_AUDIO, async () => conRipulitura(args, await trascrivi(args)));
+}
+
+// La dettatura ripulita (#1369): la frase definitiva passa dal modello piccolo prima di tornare al campo. Oltre questo
+// tempo la frase entra com'è trascritta: chi detta non aspetta un modello lento.
+const RIPULITURA_MAX_MS = 8000;
+// Solo la configurazione del modello della ripulitura non passa da sé e non l'ha già detta la trascrizione (chiave
+// rifiutata e crediti finiti fermano prima lei): si dice una volta per dettatura. Rete e tempo scaduto restano zitti, la
+// frase è già entrata; zitto anche il modello mancante, che finché l'owner non lo sceglie avviserebbe chiunque detti.
+const RIPULITURA_DA_DIRE = ['NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST', 'NO_API_KEY'];
+
+async function conRipulitura({ settings, payload, origin, signal }, r) {
+  const p = payload || {};
+  const q = p.ripulisci && typeof p.ripulisci === 'object' ? p.ripulisci : null;
+  if (p.interim || !q || !r || !r.text || (settings.dictation && settings.dictation.ripulisci === false)) return r;
+  const Pulita = require('./dettaturaPulita');
+  let nomi = [];
+  const DIZ = SN_CONST.STORAGE_KEYS.PERSONAL_DICT;
+  try { nomi = (await globalThis.chrome.storage.local.get(DIZ))[DIZ] || []; } catch (_) {}
+  let memoria = {};
+  try { memoria = await memoriaPerModello(); } catch (_) {}
+  const ctrl = new AbortController();
+  const fermaTutto = () => ctrl.abort();
+  if (signal) { if (signal.aborted) ctrl.abort(); else signal.addEventListener('abort', fermaTutto, { once: true }); }
+  const tetto = setTimeout(fermaTutto, RIPULITURA_MAX_MS);
+  // Il tetto vale anche per un fornitore che non ascolta l'interruzione: la frase entra comunque allo scadere.
+  const scaduto = new Promise((_, rifiuta) => {
+    const ferma = () => rifiuta(Object.assign(new Error('ripulitura interrotta'), { name: 'AbortError' }));
+    if (ctrl.signal.aborted) ferma();
+    else ctrl.signal.addEventListener('abort', ferma, { once: true });
+  });
+  scaduto.catch(() => {});
+  let servita = null;
+  const chiama = async (messages) => {
+    const c = await Promise.race([Gate.complete({ action: ACTIONS.DICTATION_CLEANUP, messages, signal: ctrl.signal }), scaduto]);
+    const CE = globalThis.SN_CHAT_ERRORS;
+    if (c && CE && CE.troncata(c.finishReason)) throw CE.erroreTagliata(c.finishReason);
+    servita = c;
+    return (c && c.text) || '';
+  };
+  let esito;
+  try {
+    esito = await Pulita.ripulisci({ dettato: r.text, campo: q.campo, prima: q.prima, nomi, memoria, chiama, lang: p.lang });
+  } finally {
+    clearTimeout(tetto);
+    if (signal) signal.removeEventListener('abort', fermaTutto);
+  }
+  if (servita) {
+    // In Cronologia la frase com'era e com'è entrata, con chi l'ha servita: la riscrittura si rilegge.
+    History.append({
+      action: ACTIONS.DICTATION_CLEANUP, provider: servita.provider, model: servita.model, servedBy: servita.servedBy,
+      policyViolation: servita.violation, input: { dettato: r.text, scartata: esito.fonte !== 'modello' ? esito.motivo || '' : '' },
+      output: esito.testo, origin, costEur: servita.costEur, usage: servita.usage,
+    }).catch(() => {});
+  }
+  const e = esito.errore;
+  if (e && e.name !== 'AbortError') console.warn('[Filo] dettatura ripulita saltata:', e.message || e);
+  const avviso = e && RIPULITURA_DA_DIRE.includes(e.code) ? { code: e.code, error: String(e.message || '') } : null;
+  return { ...r, text: esito.testo, grezzo: r.text, ripulita: esito.fonte === 'modello', ...(avviso ? { avvisoRipulitura: avviso } : {}) };
+}
+
+// I tentativi che sanno trascrivere, o l'errore che dice cosa manca: la trascrizione di un audio intero (#1815) lo
+// chiede prima di scaricare e decodificare, la dettatura a ogni spezzone.
+async function catenaDiTrascrizione(settings) {
+  const model = modelForAction(settings, ACTIONS.TRANSCRIBE_AUDIO);
+  const attempts = buildAttemptChain(settings, model, ACTIONS.TRANSCRIBE_AUDIO);
+  await Gate.ensureUnderLimit(settings);
+  const utili = attempts.filter((a) => Gate.supports(a.provider, 'transcribe') && a.model);
+  if (!utili.length) {
+    // Il rimedio dipende da dove si sceglie il modello: coi predefiniti accesi, Modelli per azione non si cambia (#828).
+    const Eff = require('./impostazioniEffettive');
+    const e = new Error(globalThis.SN_CHAT_ERRORS.fraseNessunHost({
+      modello: model, funzione: Eff.funzioneDi(ACTIONS.TRANSCRIBE_AUDIO),
+      motivo: 'nessun fornitore ammesso sa trascrivere con lui', rimedio: Eff.rimedioDi(settings, ACTIONS.TRANSCRIBE_AUDIO),
+    }));
+    e.code = 'NO_TRANSCRIBE_HOST';
+    throw e;
+  }
+  return { attempts, model: utili[0].model, provider: utili[0].provider };
+}
+
+async function controllaTrascrizione() {
+  return catenaDiTrascrizione(await settingsForOwnerAction(await getEffectiveSettings(), ACTIONS.TRANSCRIBE_AUDIO));
 }
 
 async function trascrivi({ settings, payload, origin, signal }) {
   const p = payload || {};
-  const model = modelForAction(settings, ACTIONS.TRANSCRIBE_AUDIO);
-  const attempts = buildAttemptChain(settings, model, ACTIONS.TRANSCRIBE_AUDIO);
-  await Gate.ensureUnderLimit(settings);
+  const { attempts } = await catenaDiTrascrizione(settings);
   ContatoriServizio.misura('catena', ACTIONS.TRANSCRIBE_AUDIO, attempts);
   let audioBase64 = typeof p.audioBase64 === 'string' ? p.audioBase64 : '';
   let format = typeof p.format === 'string' && p.format ? p.format : 'wav';
@@ -402,14 +519,24 @@ async function handleAIRequest({ intera = false, conSeguito = false, ...opts }) 
   return r;
 }
 
-async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null }) {
-  const settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
+// `daUnSito`: la chiamata l'ha chiesta il codice di Filo dentro un sito, e lo stile dell'utente non entra (#592.3).
+async function chiamaIlModello({ action, payload, origin, sender = null, onReasoning = null, onText = null, onToolCall = null, tools = null, toolChoice = null, signal = null, noCache = false, tempiPrima = null, modelloDi = null, modelloScelto = null, senzaRagionamento = false, daUnSito = false }) {
+  let settings = await settingsForOwnerAction(await getEffectiveSettings(), action);
   if (action === ACTIONS.TRANSCRIBE_AUDIO) return handleTranscription({ settings, payload, origin, signal });
   // NIENTE payload.modelOverride: il modello di una funzione viene SOLO dalla configurazione
   // effettiva, o un chiamante potrebbe imporne uno scritto nel codice. `modelloDi` nomina
   // un'altra funzione di cui prendere il modello («Valuta» usa quello della chat, #1449): lo decide il main.
+  // Uniche eccezioni la chat pura (#1381) e l'avversario di Scacchissimi (#1378): lì il modello lo sceglie l'utente, e
+  // passa dagli stessi cancelli (politica, esclusione, pesi aperti) di una voce del registro.
+  const sceglieLUtente = action === ACTIONS.CHAT_PURA || action === ACTIONS.SCACCHISSIMI;
+  const scelta = sceglieLUtente && modelloScelto
+    ? globalThis.SN_CHAT_PURA.registroCon(modelloScelto, settings.modelRegistry) : null;
+  if (modelloScelto && !scelta) {
+    throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
+  }
+  if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
   const configurata = modelloDi || action;
-  const model = modelForAction(settings, configurata);
+  const model = scelta ? scelta.ref : modelForAction(settings, configurata);
   // Nome CONCRETO del modello primario, non il nickname: l'assistente deve poter dire che
   // modello è (#158). Un problema di configurazione invece ferma tutto subito.
   let modelName = model;
@@ -419,8 +546,8 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     if (e && e.code === 'NO_MODEL_FOR_ACTION') throw e;
   }
-  let messages = await buildMessages(action, { ...payload, modelName }, { sender });
-  messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
+  let messages = await buildMessages(action, { ...payload, modelName }, { sender, settings, origin });
+  if (!daUnSito) messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
 
   // `noCache` salta la LETTURA, non la scrittura: serve ai ritentativi sul JSON illeggibile,
   // dove la chiave è identica. Con gli strumenti la cache si salta: conserva solo il testo.
@@ -429,12 +556,14 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const cached = (noCache || skipCache) ? null : await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
     try { globalThis.SN_CONTATORI_MAIN?.servitaDaCache(action); } catch (_) {}
-    return { text: cached.text, toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
+    return { text: conIContiFatti(action, messages, cached.text, payload), toolCalls: [], reasoningDetails: [], model, provider: settings.provider, costEur: 0, usage: cached.usage || {}, cached: true };
   }
 
-  const attempts = buildAttemptChain(settings, model, configurata);
+  // La corsia veloce (#1376) ha riconosciuto una risposta da una frase: lo stesso modello, senza ragionamento.
+  const catena = buildAttemptChain(settings, model, configurata);
+  const attempts = senzaRagionamento ? catena.map((a) => ({ ...a, reasoning: 'off' })) : catena;
 
-  const inCronologia = action !== ACTIONS.TRANSLATE_PAGE && action !== ACTIONS.CATEGORIZE
+  const inCronologia = action !== ACTIONS.TRANSLATE_PAGE
     && action !== ACTIONS.SPELLCHECK_SEMANTIC && action !== ACTIONS.SPELLCHECK_CONTEXT
     && action !== ACTIONS.HELP_INTENT_GUESS && action !== ACTIONS.HELP_INTENT_JUDGE
     // Passaggio interno di una ricerca, non una richiesta dell'utente: fuori dalla cronologia.
@@ -449,7 +578,10 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   const t0 = Date.now();
   const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
   const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
-  const textStreamer = onText ? createAnswerStreamer(onText) : null;
+  // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
+  const textStreamer = !onText ? null
+    : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
+      : createAnswerStreamer(onText);
   let result;
   try {
     result = (onReasoning || onText || onToolCall)
@@ -478,8 +610,10 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   } catch (e) {
     timing.totalMs = Date.now() - t0;
     voce.fallito({ action, provider: settings.provider, model: modelName, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
+    if (e && typeof e === 'object' && (scelta || modelloSceltoDallUtente(settings, configurata))) e.modelloScelto = true;
     throw e;
   }
+  AnticipiSospesi.riuscita();
   timing.totalMs = Date.now() - t0;
   // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
@@ -502,8 +636,8 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   // Una risposta tagliata (tetto o errore a metà flusso) non si rilegge dalla cache: chi riprova deve poterla avere intera (#1097.3).
   if (!skipCache && !globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
   return {
-    text: result.text, toolCalls, reasoningDetails, finishReason: result.finishReason || null,
-    model: concreteModel, provider: usedProvider, costEur, usage: result.usage, timing,
+    text: conIContiFatti(action, messages, result.text, payload), toolCalls, reasoningDetails, finishReason: result.finishReason || null,
+    model: concreteModel, provider: usedProvider, servedBy: servedBy || null, costEur, usage: result.usage, timing,
     // La chiave propria è stata rifiutata e ha risposto la personale (#629):
     // chi mostra la risposta lo dice all'utente.
     keyFallback: ripiegoDaDire(result.keyFallback),
@@ -550,16 +684,20 @@ function ripiegoDaDire(kf) {
 // e riceve delta/done/error via ipcRenderer.on('ai-stream:<requestId>', ...).
 // Il main side è in src/main/ipc.js, qui esponiamo handleStream.
 
-async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal }) {
+async function handleStream({ action, payload, origin, onDelta, onMeta, onReset, signal, daUnSito = false }) {
+  // «Trascrivi» su un audio (#1660): il riquadro della risposta riceve la trascrizione a pezzi, non una chat.
+  if (action === ACTIONS.TRANSCRIBE_AUDIO) return require('./trascriviMedia').inStreaming({ payload, origin, signal, onDelta, onMeta });
   const settings = await getEffectiveSettings();
   const model = modelForAction(settings, action);
-  let messages = await buildMessages(action, payload);
-  messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
+  let messages = await buildMessages(action, payload, { settings, origin });
+  if (!daUnSito) messages = SN_CONST.injectAgentStyle(messages, action, settings.agentStyle);
   // Quando il prompt l'ha composto il main (chi chiama ha mandato il dato
   // grezzo, non i messaggi) glielo si restituisce: è l'unico che ha i cambi del
   // giorno, e le domande successive devono partire dallo stesso testo. #724
   const compostoQui = !(payload && Array.isArray(payload.messages) && payload.messages.length);
-  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null });
+  // `cambiStimati` (i tassi di riserva letti): il riquadro risolve i marker da sé mentre il testo scorre, e la nota
+  // sulla stima la deve mettere anche lui (#1260); vale anche per le domande dopo, che rimandano gli stessi messaggi.
+  if (onMeta) onMeta({ model, provider: settings.provider, messages: compostoQui ? messages : null, ...letturaDeiConti(messages, action, payload) });
 
   const cached = await AICache.get({ provider: settings.provider, model, messages, action });
   if (cached) {
@@ -579,8 +717,10 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
     });
   } catch (e) {
     voce.fallito({ action, provider: settings.provider, model, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin });
+    if (e && typeof e === 'object' && modelloSceltoDallUtente(settings, action)) e.modelloScelto = true;
     throw e;
   }
+  AnticipiSospesi.riuscita();
   const { provider: usedProvider, model: concreteModel, servedBy, violation, costEur } = result;
 
   await voce.scrivi({
@@ -613,134 +753,63 @@ function extractJson(text) {
   return null;
 }
 
-async function lessonsBufferText() {
-  const buf = await FiloMem.getLessonsBuffer();
-  if (!buf.length) return '';
-  return buf.map((l) => `- ${l.text}`).join('\n');
+// I tetti del contesto come li vede la chat: dell'utente, poi dell'owner, poi del codice.
+async function tettiDelContesto() {
+  const settings = await getEffectiveSettings();
+  return globalThis.SN_FILO_CONTESTO.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
 }
 
-// La memoria come la vede il modello della chat: la usano il CONTESTO, memoria(leggi) (#2536.1) e «Valuta» (#1449).
-async function memoriaPerModello() {
-  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(await FiloMem.getMemory());
-  return { profilo, preferenze, espansioni, lezioni: await lessonsBufferText() };
+// La memoria come la vede il modello della chat (SPEC-CONTESTO § Le memorie): chi è l'utente e le preferenze interi, delle
+// memorie per argomento l'indice, entro il suo tetto. `intera`: anche il testo delle memorie per argomento, per
+// memoria(leggi) senza argomento (#2536.1) e per «Valuta» (#1449), che non ha lo strumento per leggerle.
+async function memoriaPerModello({ intera = false } = {}) {
+  const mem = await FiloMem.getMemory();
+  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(mem);
+  if (intera) return { profilo, preferenze, espansioni };
+  let tetto = Infinity;
+  try { tetto = (await tettiDelContesto()).indice; } catch (_) {}
+  return { profilo, preferenze, espansioni: globalThis.SN_MEMORIE.indice(mem, { tetto }).testo };
 }
 
 // Senza memoria il parere di «Valuta» parte lo stesso.
 async function memoriaPerValuta() {
   try {
-    return await memoriaPerModello();
+    return await memoriaPerModello({ intera: true });
   } catch (e) {
     console.warn('[Filo] memoria per «Valuta»:', e?.message || e);
     return {};
   }
 }
 
-// Le lezioni che Filo si scrive da solo dopo un turno passano dalla regola di SALVA_LEZIONE: se a questo livello,
-// con quello che il compito ha letto, una lezione non partirebbe da sola, l'agente non la scrive (#530).
-async function lezioniAutomaticheConsentite({ sender = null, contesto = null, fontiLette = null } = {}) {
+// Il riordino delle memorie (SPEC-CONTESTO § Le memorie): quando chi è l'utente più le preferenze, o l'indice, passano il
+// loro tetto, il modello della compattazione sposta i dettagli in memorie per argomento. Sposta righe intere, non le
+// riscrive: niente si perde. `forza`: anche sotto i tetti (chi l'ha chiesto a mano); `rilancia`: chi l'ha chiesto a mano
+// riceve l'errore (un riordino fermato dal tetto di spesa non avviene, e lo si dice: #1302). Torna { spostate, unite } o null.
+async function riordinaMemoria({ forza = false, rilancia = false } = {}) {
   try {
-    const ing = globalThis.SN_ACTION_LEVELS.ingressi({ type: 'SALVA_LEZIONE', testo: 'lezione' }, {});
-    let impostazioni = {};
-    try { impostazioni = await Storage.getSettings(); } catch (_) {}
-    if (!ing) return false;
-    const d = decisioneAutonomia(ing, { sender, contesto, fontiLette, impostazioni });
-    return globalThis.SN_AUTONOMIA.parteSenzaChiedere(d, d.stato.stato);
-  } catch (_) { return false; }
-}
-
-// Le righe che l'utente ha tolto dal quaderno: lezioni e compattatore le vedono per non riscriverle (#872).
-async function testoRigheTolte() {
-  const tolte = (await FiloMem.righeTolte()).filter((t) => t.testo);
-  return tolte.map((t) => `- ${t.testo}`).join('\n');
-}
-
-// `fonti`: gli eventi del filo di questo scambio (la domanda e la risposta), che le lezioni ricordano (#872).
-async function maybeRunLessonAgent({ userMessage, filoReply, stateText, fonti = [] }) {
-  try {
-    const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_LESSON)) return;
+    const M = globalThis.SN_MEMORIE;
     const memory = await FiloMem.getMemory();
-    const { profilo, preferenze } = FiloMem.renderMemoryForPrompt(memory);
-    const lezioniText = await lessonsBufferText();
-    const interazione = `UTENTE: ${userMessage || ''}\nFILO: ${filoReply || ''}`;
-    const tolte = await testoRigheTolte();
-    const r = await handleAIRequest({
-      action: ACTIONS.FILO_LESSON,
-      payload: { profilo, preferenze, lezioni: lezioniText, interazione, stato: stateText, tolte },
-      origin: 'filo:lesson',
-      intera: true,
-    });
-    const text = (r?.text || '').trim();
-    const contaLezione = (esito) => { try { globalThis.SN_CONTATORI_MAIN?.attivita('lezioni', esito); } catch (_) {} };
-    if (!text || /^NULLA DA IMPARARE/i.test(text)) { contaLezione({ nulla: true }); return; }
-    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-    let scritte = 0;
-    let scartate = 0;
-    for (const line of lines) {
-      const m = line.match(/^LEZIONE:\s*(.+)$/i);
-      if (!m) continue;
-      // Il tetto vale anche per le lezioni che Filo si scrive da solo (#592); una che ripete una riga tolta dalla persona
-      // non si scrive (#872): per i contatori è scartata.
-      const w = await FiloMem.scriviLezione(m[1], { fonti });
-      if (w.vuota) continue;
-      if (w.rifiuto) console.warn('[Filo] lezione automatica scartata:', w.rifiuto);
-      if (w.scritta) scritte += 1; else scartate += 1;
-    }
-    contaLezione({ scritte, scartate });
-    if (await FiloMem.lessonsBufferShouldCompact()) {
-      maybeRunCompactor().catch((e) => console.warn('[Filo] compact failed', e));
-    }
-  } catch (e) {
-    console.warn('[Filo] lesson agent failed', e);
-  }
-}
-
-// Compatta il buffer delle lezioni nei moduli di memoria. runCompactor() la forza subito:
-// alla fine dell'intervista le lezioni devono già essere in memoria per la prima home.
-// `rilancia`: chi l'ha chiesta a mano riceve l'errore (un riordino fermato dal tetto non avviene, e lo si dice: #1302).
-async function maybeRunCompactor({ rilancia = false } = {}) {
-  try {
+    const tetti = await tettiDelContesto();
+    if (!forza && !M.oltre(memory, tetti)) return null;
+    const { testo, rif, righe, argomenti } = M.perRiordino(memory);
+    if (!righe && argomenti < 2) return null;
     const settings = await getEffectiveSettings();
-    if (!SN_CONST.canServeAction(settings, ACTIONS.FILO_COMPACT)) return false;
-    const inizio = new Date().toISOString();
-    // Le fonti per prime: la loro versione dice se l'utente ha cambiato qualcosa dopo questa lettura (#872).
-    const meta = await FiloMem.getFonti();
-    const memory = await FiloMem.getMemory();
-    const buf = await FiloMem.getLessonsBuffer();
-    if (!buf.length) return false;
-    // Ogni riga e ogni lezione col suo segno: il compattatore cita i segni, e le fonti passano alle note (#872).
-    const Q = globalThis.SN_QUADERNO;
-    const { moduli, lezioni, rif } = Q.perCompattatore(memory, meta, buf);
+    const di = modelloCheCompatta(settings);
     const r = await handleAIRequest({
-      action: ACTIONS.FILO_COMPACT,
-      payload: { moduli, lezioni, tolte: await testoRigheTolte() },
-      origin: 'filo:compact',
+      action: ACTIONS.FILO_COMPATTAZIONE,
+      payload: { daCompattare: M.richiestaRiordino({ testo, conti: M.conti(memory), tetti }), motivo: 'riordino' },
+      origin: 'filo:riordino',
       intera: true,
+      modelloDi: di === ACTIONS.FILO_COMPATTAZIONE ? null : di,
     });
-    const text = (r?.text || '').trim();
-    const versione = meta.versione || 0;
-    let applicata;
-    const nessuna = !text || /^NESSUNA MODIFICA/i.test(text);
-    let nonRimesse = 0;
-    if (nessuna) {
-      applicata = await FiloMem.applicaCompattazione({ patch: {}, usate: buf, versione });
-    } else {
-      const letto = Q.leggiCompattatore(FiloMem.parseCompactorOutput(text), {
-        rif, meta, tolte: meta.nascoste, ora: inizio,
-      });
-      nonRimesse = letto.scartate.length;
-      if (letto.scartate.length) console.warn(`[Filo] compattatore: ${letto.scartate.length} righe tolte dall'utente non rimesse`);
-      applicata = await FiloMem.applicaCompattazione({ patch: letto.patch, righe: letto.righe, usate: buf, versione });
-    }
-    if (!applicata) console.warn('[Filo] compattatore: l\'utente ha cambiato la memoria mentre lavorava, riparte al giro dopo');
-    try {
-      globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !applicata ? 'rimandata' : nessuna ? 'nessuna' : 'applicata', nonRimesse });
-    } catch (_) {}
-    return applicata;
+    const mosse = M.leggiRiordino(r && r.text, rif);
+    const fatto = mosse ? await FiloMem.applicaRiordino(mosse) : { spostate: 0, unite: 0 };
+    try { globalThis.SN_CONTATORI_MAIN?.attivita('compattazioni', { esito: !mosse ? 'rimandata' : (fatto.spostate || fatto.unite) ? 'applicata' : 'nessuna', nonRimesse: 0 }); } catch (_) {}
+    return fatto;
   } catch (e) {
-    console.warn('[Filo] compactor failed', e);
+    console.warn('[Filo] riordino della memoria non riuscito:', e?.message || e);
     if (rilancia) throw e;
-    return false;
+    return null;
   }
 }
 
@@ -788,10 +857,42 @@ async function stimaSogliaCompattazione(valore) {
   return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo dei modelli scelti: Filo non stima il costo senza.';
 }
 
+// La frase accanto al budget di un turno e al tetto di un esito, coi prezzi di adesso del modello della chat.
+async function stimaBudgetDelTurno(budget, esito) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const S = globalThis.SN_STIMA_COSTO;
+  const settings = await getEffectiveSettings();
+  const tetti = FC.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
+  const ctxCosto = await require('./costoModelli').contesto({ Defaults });
+  let chat = '';
+  try { chat = (buildAttemptChain(settings, modelForAction(settings, ACTIONS.FILO_CHAT), ACTIONS.FILO_CHAT)[0] || {}).model || ''; } catch (_) {}
+  const r = globalThis.SN_FILO_COMPATTAZIONE.stimaBudget({
+    budget: FC.numeroDelTetto('budget', budget) ?? tetti.budget, esito: FC.numeroDelTetto('esito', esito) ?? tetti.esito,
+    soglia: tetti.soglia, base: baseDellaChat(false), prezzoChat: S.prezzoDi(ctxCosto.listino, chat), prezzoPer: S.prezzoPer,
+  });
+  return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo del modello della chat: Filo non stima il costo senza.';
+}
+
+// La frase accanto ai tetti di chi sei e preferenze e dell'indice delle memorie, coi prezzi di adesso della chat.
+async function stimaMemoriaDelContesto(memoria, indice) {
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const S = globalThis.SN_STIMA_COSTO;
+  const settings = await getEffectiveSettings();
+  const tetti = FC.tetti(settings.contestoFilo, Defaults.get().contestoFilo);
+  const ctxCosto = await require('./costoModelli').contesto({ Defaults });
+  let chat = '';
+  try { chat = (buildAttemptChain(settings, modelForAction(settings, ACTIONS.FILO_CHAT), ACTIONS.FILO_CHAT)[0] || {}).model || ''; } catch (_) {}
+  const r = globalThis.SN_FILO_COMPATTAZIONE.stimaMemoria({
+    memoria: FC.numeroDelTetto('memoria', memoria) ?? tetti.memoria, indice: FC.numeroDelTetto('indice', indice) ?? tetti.indice,
+    prezzoChat: S.prezzoDi(ctxCosto.listino, chat), prezzoPer: S.prezzoPer,
+  });
+  return r ? r.testo : 'Il listino di OpenRouter adesso non dice il prezzo del modello della chat: Filo non stima il costo senza.';
+}
+
 // La compattazione del filo (SPEC-CONTESTO fase 4) chiama il modello scelto per lei, o quello della chat se nessuno l'ha
 // scelto: lo stesso modello che legge il tratto lo riassume. La stima accanto alla soglia prende il prezzo dallo stesso.
 function modelloCheCompatta(settings) {
-  return SN_CONST.canServeAction(settings, ACTIONS.FILO_COMPATTAZIONE) ? ACTIONS.FILO_COMPATTAZIONE : ACTIONS.FILO_CHAT;
+  return SN_CONST.funzioneDelModello(settings, ACTIONS.FILO_COMPATTAZIONE);
 }
 Compattazione.imposta({
   chiama: async ({ messages, motivo }) => {
@@ -805,9 +906,15 @@ Compattazione.imposta({
   },
   applicaMemoria: async (testo, fonti) => {
     const w = await FiloMem.scriviLezione(testo, fonti);
-    if (w.scritta && await FiloMem.lessonsBufferShouldCompact()) maybeRunCompactor().catch(() => {});
+    // Una memoria scritta dal riassunto si annuncia in chat con la sua × (#1835.1): sotto la risposta al messaggio che il
+    // riassunto indica in `annuncio` ({ chat, ts }).
+    const dove = fonti && fonti.annuncio;
+    if (w.scritta && w.riga && dove && typeof dove.chat === 'string' && dove.chat && typeof dove.ts === 'string') {
+      require('./archivioChat').annunciaLezioniImparate({ chat: dove.chat, righe: [w.riga], dopo: dove.ts }).catch(() => {});
+    }
     return w;
   },
+  riordina: () => riordinaMemoria(),
 });
 
 module.exports = {
@@ -817,14 +924,14 @@ module.exports = {
   buildMessages,
   handleAIRequest,
   handleStream,
+  controllaTrascrizione,
   extractJson,
-  lessonsBufferText,
   memoriaPerModello,
-  lezioniAutomaticheConsentite,
-  maybeRunLessonAgent,
-  maybeRunCompactor,
+  riordinaMemoria,
   compattaDaFermo,
   parteFissaChat,
   baseDellaChat,
   stimaSogliaCompattazione,
+  stimaBudgetDelTurno,
+  stimaMemoriaDelContesto,
 };

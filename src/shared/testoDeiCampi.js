@@ -37,30 +37,83 @@
   const corto = (s) => String(s == null ? '' : s).slice(0, TESTO_FIRMA);
   const intero = (n) => (Number.isSafeInteger(n) && n >= 0 && n < 100000 ? n : 0);
 
-  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine }; null se non descrive un campo di testo.
+  // Il testo che precede la casella (il messaggio a cui risponde): la pagina ne raccoglie almeno CONTESTO_LETTERE
+  // lettere. Senza cifre, perché «3 minuti fa» dopo una ricarica è «5 minuti fa»; resta la parte più vicina.
+  const CONTESTO_LETTERE = 40;
+  function contestoPulito(s) {
+    return String(s == null ? '' : s).toLowerCase().replace(/\d+/g, ' ').replace(/\s+/g, ' ').trim().slice(-TESTO_FIRMA);
+  }
+  const parole = (s) => new Set(String(s || '').split(/[^\p{L}]+/u).filter((w) => w.length > 1));
+  // Due contesti sono della stessa casella se condividono almeno metà delle parole.
+  function somiglia(a, b) {
+    if (a === b) return true;
+    const x = parole(a);
+    const y = parole(b);
+    if (!x.size || !y.size) return false;
+    let comuni = 0;
+    for (const w of x) if (y.has(w)) comuni++;
+    return comuni / (x.size + y.size - comuni) >= 0.5;
+  }
+
+  // Quale nome del campo basta da solo a riconoscerlo, detto da chi vede la pagina: 'i' l'id, 'n' il nome, 'e'
+  // l'etichetta, 'a' un campo senza nessuna delle tre. Una casella nata a un clic, o con una gemella che cambia solo di
+  // numero, non ne ha: domani quel nome può essere della risposta a un altro (#3377).
+  const SOLA = ['i', 'n', 'e', 'a'];
+  const solaDi = (f) => (f && typeof f.sola === 'string' ? f.sola : '');
+  // Un numero lungo è di quel messaggio, uno corto è il posto nella pagina.
+  const scheletro = (s) => String(s == null ? '' : s).replace(/(?<!\d)\d{1,3}(?!\d)/g, '#');
+  const numeroLungo = (s) => /\d{4,}/.test(String(s == null ? '' : s));
+
+  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine, contesto, sola }; null se non descrive un campo di
+  // testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
     if (tag !== 'input' && tag !== 'textarea') return null;
     const tipo = tag === 'textarea' ? '' : String(f.tipo || 'text').toLowerCase();
     if (tag === 'input' && !TIPI.test(tipo)) return null;
-    return { tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine) };
+    return {
+      tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
+      contesto: contestoPulito(f.contesto),
+      ...(typeof f.sola === 'string' ? { sola: SOLA.filter((l) => f.sola.includes(l)).join('') } : {}),
+    };
   }
 
+  // Un campo che si riconosce da solo resta lo stesso quando intorno la pagina cambia: il testo nuovo prende il posto
+  // del vecchio.
   function stessaFirma(a, b) {
-    return !!a && !!b && a.tag === b.tag && a.tipo === b.tipo && a.id === b.id && a.nome === b.nome
-      && a.etichetta === b.etichetta && a.ordine === b.ordine;
+    if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
+    if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
+    return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
   }
 
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
   // Le chiavi con cui un campo si riconosce, dalla più sicura: l'id, il nome, l'etichetta. Senza nessuna delle tre resta
   // l'ordine, solo se di quel tipo c'è un campo anonimo soltanto, prima e adesso: altrimenti il testo finirebbe altrove.
   const PASSI = [
-    (f) => (f.id ? `id|${tipoDi(f)}|${f.id}` : ''),
-    (f) => (f.nome ? `nome|${tipoDi(f)}|${f.nome}` : ''),
-    (f) => (f.etichetta ? `etichetta|${tipoDi(f)}|${f.etichetta}` : ''),
+    ['i', (f) => (f.id ? `id|${tipoDi(f)}|${f.id}` : '')],
+    ['n', (f) => (f.nome ? `nome|${tipoDi(f)}|${f.nome}` : '')],
+    ['e', (f) => (f.etichetta ? `etichetta|${tipoDi(f)}|${f.etichetta}` : '')],
   ];
   const anonimo = (f) => !f.id && !f.nome && !f.etichetta;
+
+  // `altri` sono le firme degli altri campi della pagina, `aperta` se la casella è nata (o si è spostata) dopo un gesto
+  // dell'utente. Torna il valore di `sola`.
+  function solaFra(firma, altri, aperta) {
+    let via = anonimo(firma) ? 'ine' : 'a';
+    if (!firma.id) via += 'i';
+    if (!firma.nome) via += 'n';
+    if (!firma.etichetta) via += 'e';
+    if (aperta) via += `a${numeroLungo(firma.id) ? '' : 'i'}${numeroLungo(firma.nome) ? '' : 'n'}e`;
+    for (const x of altri) {
+      if (!x || tipoDi(x) !== tipoDi(firma)) continue;
+      if (firma.id && scheletro(x.id) === scheletro(firma.id)) via += 'i';
+      if (firma.nome && scheletro(x.nome) === scheletro(firma.nome)) via += 'n';
+      if (firma.etichetta && scheletro(x.etichetta) === scheletro(firma.etichetta)) via += 'e';
+      if (anonimo(x)) via += 'a';
+    }
+    return SOLA.filter((l) => !via.includes(l)).join('');
+  }
 
   function gruppi(lista, chiave) {
     const out = new Map();
@@ -74,25 +127,51 @@
     return out;
   }
 
-  // `salvati` [{ firma, valore }], `presenti` [{ firma, indice }] → [{ indice, valore, da }], `da` la posizione in
-  // `salvati`. Nello stesso gruppo i campi si appaiano in ordine di pagina: due «commento» uguali restano al loro posto.
+  // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Il contesto diverso esclude (la risposta a un
+  // altro messaggio, #2378.1), anche se di caselle ce n'è una sola in quel momento (#3377): lo si passa sopra solo se il
+  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). Contesto e `sola` si leggono solo se servono: la
+  // pagina li calcola a richiesta.
+  function punti(s, p, lettera) {
+    const f = s.firma;
+    const posto = f.ordine === p.firma.ordine ? 1 : 0;
+    const cs = f.contesto || '';
+    if (!cs && typeof f.sola !== 'string') return posto;
+    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) return 2 + posto;
+    const cp = p.firma.contesto || '';
+    return cs === cp ? 2 + posto : somiglia(cs, cp) ? posto : -1;
+  }
+
+  // `salvati` [{ firma, valore, t }], `presenti` [{ firma, indice }] → [{ indice, valore, da }], `da` la posizione in
+  // `salvati`.
   function abbina(salvati, presenti) {
     let restoS = (Array.isArray(salvati) ? salvati : []).map((x, da) => (x ? { ...x, da } : null))
       .filter((x) => x && x.firma && typeof x.valore === 'string');
     let restoP = (Array.isArray(presenti) ? presenti : []).filter((x) => x && x.firma);
     const out = [];
-    for (const passo of PASSI) {
+    // Prima la coppia che sta meglio; a pari merito l'ordine della pagina, e fra due testi per lo stesso posto l'ultimo
+    // scritto.
+    const appaia = (gs, qui, usatiS, usatiP, lettera) => {
+      const coppie = [];
+      for (const s of gs) for (const p of qui) {
+        const v = punti(s, p, lettera);
+        if (v >= 0) coppie.push({ s, p, v });
+      }
+      const recente = (a, b) => (Number(b.s.t) || 0) - (Number(a.s.t) || 0);
+      const posto = (a, b) => a.s.firma.ordine - b.s.firma.ordine;
+      coppie.sort((a, b) => b.v - a.v || (qui.length === 1 ? recente(a, b) : posto(a, b) || recente(a, b))
+        || a.p.firma.ordine - b.p.firma.ordine);
+      for (const { s, p } of coppie) {
+        if (usatiS.has(s) || usatiP.has(p)) continue;
+        out.push({ indice: p.indice, valore: s.valore, da: s.da });
+        usatiS.add(s);
+        usatiP.add(p);
+      }
+    };
+    for (const [lettera, passo] of PASSI) {
       const gp = gruppi(restoP, passo);
       const usatiS = new Set();
       const usatiP = new Set();
-      for (const [k, gs] of gruppi(restoS, passo)) {
-        const qui = gp.get(k) || [];
-        for (let i = 0; i < gs.length && i < qui.length; i++) {
-          out.push({ indice: qui[i].indice, valore: gs[i].valore, da: gs[i].da });
-          usatiS.add(gs[i]);
-          usatiP.add(qui[i]);
-        }
-      }
+      for (const [k, gs] of gruppi(restoS, passo)) appaia(gs, gp.get(k) || [], usatiS, usatiP, lettera);
       restoS = restoS.filter((x) => !usatiS.has(x));
       restoP = restoP.filter((x) => !usatiP.has(x));
     }
@@ -108,7 +187,7 @@
     const sp = soli(restoP);
     for (const [k, s] of soli(restoS)) {
       const p = sp.get(k);
-      if (s && p) out.push({ indice: p.indice, valore: s.valore, da: s.da });
+      if (s && p) appaia([s], [p], new Set(), new Set(), 'a');
     }
     return out;
   }
@@ -144,8 +223,8 @@
   }
 
   global.SN_TESTO_CAMPI = {
-    GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI,
-    opzioni, chiavePagina, firmaPulita, stessaFirma, abbina, pota, aggiorna, pesoTotale,
+    GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI, CONTESTO_LETTERE,
+    opzioni, chiavePagina, firmaPulita, stessaFirma, contestoPulito, solaFra, abbina, pota, aggiorna, pesoTotale,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_TESTO_CAMPI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);

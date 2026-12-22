@@ -5,7 +5,16 @@
 (function (global) {
   'use strict';
 
-  const VOCI = ['ora', 'batteria', 'rete', 'bluetooth', 'volume'];
+  // Le voci del computer nella home, l'unico elenco (#2781.1): la griglia, le Preferenze, la pagina e la chat le prendono
+  // da qui, nomi a parole compresi. L'ordine è quello in cui prendono posto nella griglia. `dalComputer`: la legge il main.
+  const CATALOGO = Object.freeze([
+    { id: 'ora', titolo: 'Ora', detto: "l'ora", icona: 'timer', dalComputer: false, nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', titolo: 'Rete', detto: 'la rete', icona: 'wifi', dalComputer: true, nomi: ['rete', 'wifi', 'wi-fi', 'internet', 'connessione'] },
+    { id: 'bluetooth', titolo: 'Bluetooth', detto: 'il Bluetooth', icona: 'bluetooth', dalComputer: true, nomi: ['bluetooth'] },
+    { id: 'volume', titolo: 'Volume', detto: 'il volume', icona: 'volume', dalComputer: true, nomi: ['volume', 'audio'] },
+    { id: 'batteria', titolo: 'Batteria', detto: 'la batteria', icona: 'battery', dalComputer: true, nomi: ['batteria'] },
+  ].map((v) => Object.freeze({ ...v, nomi: Object.freeze(v.nomi) })));
+  const VOCI = Object.freeze(CATALOGO.map((v) => v.id));
   // Un SSID sta in 32 byte; un nome Bluetooth arriva a 248. Oltre, il taglio si vede.
   const NOME_MAX = 64;
   const DISPOSITIVI_MAX = 30;
@@ -104,6 +113,8 @@
     return {
       testo: ore,
       hover: giorno,
+      // Sotto l'orologio della griglia (#2781): «dom 29».
+      breve: `${GIORNI[d.getDay()].slice(0, 3)} ${d.getDate()}`,
       icona: null,
       dettaglio: [`${giorno.charAt(0).toUpperCase()}${giorno.slice(1)} ${d.getFullYear()}`, `Ore ${ore}`],
       copia: `${giorno} ${d.getFullYear()}, ore ${ore}`,
@@ -128,8 +139,9 @@
   }
 
   function descriviRete(r, w) {
-    if (!r) {
-      // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile.
+    // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile. Lo
+    // stesso col Wi-Fi spento dopo la rete letta (un comando): collegati al Wi-Fi non si è più (#1696.1).
+    if (!r || (r.online && r.tipo === 'wifi' && w && w.acceso === false)) {
       if (w && w.acceso === false) return { testo: '', hover: 'Wi-Fi spento', icona: 'wifiOff', offline: false, spento: true, wifi: false, dettaglio: ['Wi-Fi spento'], copia: 'Wi-Fi spento' };
       return null;
     }
@@ -184,10 +196,10 @@
     if (!b) return null;
     if (vecchio || b.acceso === null) {
       const riga = vecchio ? 'Leggo lo stato del Bluetooth…' : 'Il sistema non dice se il Bluetooth è acceso';
-      return { testo: '', hover: vecchio ? 'Bluetooth: leggo lo stato' : 'Bluetooth', icona: 'bluetooth', spento: false, ignoto: true, leggendo: vecchio, dettaglio: [riga], copia: riga };
+      return { testo: '', hover: vecchio ? 'Bluetooth: leggo lo stato' : 'Bluetooth', breve: 'Bluetooth', icona: 'bluetooth', spento: false, ignoto: true, leggendo: vecchio, dettaglio: [riga], copia: riga };
     }
     if (!b.acceso) {
-      return { testo: '', hover: 'Bluetooth spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
+      return { testo: '', hover: 'Bluetooth spento', breve: 'Spento', icona: 'bluetoothOff', spento: true, dettaglio: ['Bluetooth spento'], copia: 'Bluetooth spento' };
     }
     const lista = b.dispositivi;
     let righe;
@@ -205,6 +217,7 @@
     return {
       testo: lista && lista.length ? String(lista.length) : '',
       hover: 'Bluetooth acceso',
+      breve: lista && lista.length ? `${lista.length} ${lista.length === 1 ? 'collegato' : 'collegati'}` : 'Acceso',
       icona: 'bluetooth',
       spento: false,
       dettaglio: righe,
@@ -276,12 +289,14 @@
   }
 
   // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo): una regola per le uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
+  // un nome ambiguo, i nuovi in vista di #2396): una regola per le uscite e per l'autonomia (#2305). Il nome di un
+  // collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
-    return [...(Array.isArray(o.elenco) ? o.elenco.map((x) => x && x.nome) : []), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
+    return [...di(o.elenco), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
-  global.SN_SISTEMA = { VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

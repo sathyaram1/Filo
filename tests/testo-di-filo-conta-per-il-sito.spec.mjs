@@ -39,7 +39,7 @@ test('un commento incollato col menu di Filo si pubblica: il sito lo conta come 
   await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
 
   await casella(page).click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu .sn-menu-paste-main').first().click();
+  await menuDi(page).incolla.click();
   await expect(casella(page)).toHaveValue(testo);
   await page.screenshot({ path: 'tests/.shots/testo-di-filo-incollato.png' });
 
@@ -55,7 +55,7 @@ test('incollato dopo quello che si è scritto, il sito ha il testo intero', asyn
   await casella(page).click();
   await page.keyboard.type('Fable è un modello per automazione, ');
   await casella(page).click({ button: 'right', position: { x: 500, y: 130 } });
-  await menuDi(page).locator('.sn-menu .sn-menu-paste-main').first().click();
+  await menuDi(page).incolla.click();
   await expect(casella(page)).toHaveValue('Fable è un modello per automazione, non per coding.');
 
   await page.locator('#invia').click();
@@ -70,7 +70,7 @@ test('un testo di migliaia di righe si incolla subito e il sito lo ha intero', a
 
   await casella(page).click({ button: 'right' });
   const partito = Date.now();
-  await menuDi(page).locator('.sn-menu .sn-menu-paste-main').first().click();
+  await menuDi(page).incolla.click();
   await expect.poll(() => casella(page).inputValue(), { timeout: 5000 }).toBe(testo);
   expect(Date.now() - partito, 'l\'incolla lungo non ferma la pagina').toBeLessThan(5000);
 
@@ -275,4 +275,123 @@ test('mentre scrivi in una modifica in linea che si chiude all\'uscita, resta ap
   expect(await page.evaluate(() => window.uscite || 0)).toBe(0);
   await pubblicato(page, 'commento salvato');
   await expect(page.locator('#titolo')).toHaveText('Primo pezzo secondo pezzo');
+});
+
+// #2052.4 — le altre porte da cui parte il commento mentre il testo tornato aspetta: Invio da un'altra riga del modulo,
+// un pulsante che il fuoco non lo prende, il ritorno alla finestra. E un menu aperto non si chiude quando il testo torna.
+const PAGINA_MODULO = `<!doctype html><html><head><title>Modulo</title></head>
+<body style="margin:0;padding:20px;font:16px sans-serif;background:#fff">
+  <form id="modulo">
+    <input id="riga" name="titolo" style="display:block;width:600px;height:28px">
+    <div id="posto" style="margin-top:10px"></div>
+    <button id="invia" type="submit">Comment</button>
+  </form>
+  <p id="esito"></p>
+  <script>
+    customElements.define('commento-finto', class extends HTMLElement {
+      constructor() {
+        super();
+        this.valore = '';
+        const r = this.attachShadow({ mode: 'open' });
+        r.innerHTML = '<textarea name="commento" style="width:520px;height:140px"></textarea>';
+        this.addEventListener('input', (e) => { if (e.isTrusted) this.valore = r.querySelector('textarea').value; });
+      }
+    });
+    setTimeout(() => { document.getElementById('posto').innerHTML = '<commento-finto></commento-finto>'; }, 3000);
+    document.getElementById('modulo').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.querySelector('commento-finto').valore.trim();
+      document.getElementById('esito').textContent = v ? 'Pubblicato: ' + v : 'Comment cannot be empty';
+    });
+  </script>
+</body></html>`;
+
+const valoreDelSito = (page) => page.evaluate(() => document.querySelector('commento-finto')?.valore ?? null);
+
+test('mentre scrivi in un\'altra riga del modulo, Invio pubblica anche il testo tornato', async ({ openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, PAGINA_MODULO);
+  await ricaricaColTesto(page, 'commento salvato');
+
+  await page.locator('#riga').click();
+  await page.keyboard.type('Titolo');
+  await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
+  await expect(page.locator('#riga')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#esito')).toHaveText('Pubblicato: commento salvato');
+  await expect(page.locator('#riga')).toHaveValue('Titolo');
+});
+
+test('con un menu del sito aperto, il testo che torna non lo chiude e le frecce lo muovono', async ({ openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const script = `
+    const t = document.getElementById('apri');
+    const m = document.getElementById('menu');
+    t.addEventListener('click', () => { m.hidden = false; m.querySelector('button').focus(); });
+    m.addEventListener('focusout', (e) => { if (!m.contains(e.relatedTarget)) { m.hidden = true; window.chiusure = (window.chiusure || 0) + 1; } });
+    m.addEventListener('keydown', (e) => {
+      const b = [...m.querySelectorAll('button')];
+      if (e.key === 'ArrowDown') { e.preventDefault(); b[(b.indexOf(document.activeElement) + 1) % b.length].focus(); }
+    });
+    m.addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { document.getElementById('scelta').textContent = e.target.textContent; m.hidden = true; t.focus(); } });`;
+  const menu = '<button id="apri">Ordina</button><div id="menu" hidden style="border:1px solid #999;width:200px"><button style="display:block">Nuovi</button><button style="display:block">Migliori</button><button style="display:block">Vecchi</button></div><p id="scelta"></p>';
+  const page = await testServer.openReady(openTab, paginaTardiCon(menu, script));
+  await ricaricaColTesto(page, 'commento salvato');
+
+  await page.locator('#apri').click();
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
+  await expect(page.locator('#menu')).toBeVisible();
+  await expect(page.locator('#menu button').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('#menu button').nth(1)).toBeFocused();
+  await expect(page.locator('#menu')).toBeVisible();
+  await page.screenshot({ path: 'tests/.shots/testo-tornato-menu-aperto.png' });
+  expect(await page.evaluate(() => [window.chiusure || 0, window.uscite || 0, window.scrollY])).toEqual([0, 0, 0]);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#scelta')).toHaveText('Migliori');
+  await pubblicato(page, 'commento salvato');
+});
+
+test('un pulsante d\'invio che non prende il fuoco pubblica il testo tornato mentre scrivevi altrove', async ({ openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const script = `
+    document.getElementById('pubblica').addEventListener('click', () => {
+      const v = document.querySelector('commento-finto').valore.trim();
+      document.getElementById('esito').textContent = v ? 'Pubblicato: ' + v : 'Comment cannot be empty';
+    });`;
+  const page = await testServer.openReady(openTab, paginaTardiCon('<div id="pubblica" style="display:inline-block;padding:6px 14px;border:1px solid #999;cursor:pointer">Pubblica</div>', script));
+  await ricaricaColTesto(page, 'commento salvato');
+
+  await page.locator('#riga').click();
+  await page.keyboard.type('altro');
+  await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
+  expect(await valoreDelSito(page), 'mentre scrivi altrove il sito non l\'ha ancora').toBe('');
+  await page.locator('#pubblica').click();
+  await expect(page.locator('#esito')).toHaveText('Pubblicato: commento salvato');
+});
+
+// Playwright finge il fuoco della pagina sempre presente: la finestra lasciata si fa vedere a Filo nel suo mondo, e il
+// ritorno è l'evento vero che la pagina riceve.
+test('il testo tornato mentre eri fuori dalla finestra conta per il sito quando ci torni', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, PAGINA_TARDI);
+  await ricaricaColTesto(page, 'commento salvato');
+
+  await nelMondoDiFilo(app, page, () => {
+    globalThis.__hasFocusVero = Document.prototype.hasFocus;
+    Document.prototype.hasFocus = () => false;
+    return true;
+  });
+  await expect.poll(() => casella(page).inputValue().catch(() => ''), { timeout: 10_000 }).toBe('commento salvato');
+  expect(await valoreDelSito(page), 'fuori dalla finestra il fuoco non si prende').toBe('');
+  const scorrimento = await page.evaluate(() => window.scrollY);
+
+  await nelMondoDiFilo(app, page, () => {
+    Document.prototype.hasFocus = globalThis.__hasFocusVero;
+    window.dispatchEvent(new FocusEvent('focus'));
+    return true;
+  });
+  await expect.poll(() => valoreDelSito(page), { timeout: 5000 }).toBe('commento salvato');
+  expect(await page.evaluate(() => [document.activeElement === document.body, window.scrollY])).toEqual([true, scorrimento]);
 });

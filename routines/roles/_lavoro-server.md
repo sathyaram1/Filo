@@ -9,7 +9,11 @@ dentro Filo: un file del server copiato lì finisce sul repo pubblico. Non copia
 
 ### Git verso filo-security: solo `git-server`
 
-Ogni comando di git che parla con GitHub (clone, ls-remote, fetch, push) passa da qui, e solo da qui. Prima chiede al
+Il clone lo prepara dispatch prima di consegnarti il ruolo, già sul ramo giusto: il blocco «Il clone di questo lavoro»,
+in fondo, dice com'è andata. `git-server clone` non lo lanci tu, nemmeno per ripetere un clone fallito: il tuo comando
+lo giudica il classificatore della sessione, che su certi lavori lo nega a ogni tentativo (#3279).
+
+Ogni altro comando di git che parla con GitHub (ls-remote, fetch, push) passa da qui, e solo da qui. Prima chiede al
 server il token del biglietto: è lì che si decide se puoi (biglietto pulito, ambito, registro del ramo). In locale il
 token va a quella sola chiamata di git: non resta nel clone, non si stampa, e aiutanti e askpass della macchina per
 quella chiamata non valgono. In cloud il token non si usa: git passa dal proxy della sessione, con le sue credenziali,
@@ -17,50 +21,52 @@ e il proxy serve solo i repository agganciati alla routine. Il resto (checkout, 
 clone.
 
 ```bash
-node "<CANALE>" git-server clone "<CLONE>"
 node "<CANALE>" git-server ls-remote "<CLONE>"
 node "<CANALE>" git-server fetch "<CLONE>" <ramo>
 node "<CANALE>" git-server push "<CLONE>" <ramo>
 ```
 
-Uscita 4: il server non ha dato il token, e il motivo è stampato (biglietto sporco o chiuso, feedback non fidato, ramo
-del server scritto fuori registro, GitHub che non risponde). Uscita 1 dopo «git è uscito con»: l'errore di git sta
+Uscita 4: il server non ha dato il token, e il motivo è stampato (biglietto sporco, anche dal ramo del server scritto
+fuori registro; biglietto chiuso; feedback non fidato; GitHub che non risponde). Con `biglietto_sporco` o `feedback_non_fidato` il server
+stampa anche cosa ha sporcato, da dove e a che ora, e una riga «Non è un guasto»: quel no non è un guasto. Fermati
+senza consegnare un esito, niente critica né guasto, e rilascia il biglietto senza `--guasto`: il server rimette il
+lavoro in coda con la sua nota, e il prossimo biglietto nasce coi dati di adesso. Uscita 1 dopo «git è uscito con»: l'errore di git sta
 sopra, e la riga dopo dice chi l'ha respinto (in locale GitHub, il proxy o un rifiuto senza firma; in cloud se manca
 l'aggancio di filo-security alla routine, che è un passo dell'owner). Nelle note va il testo esatto di git, con quella
 riga. Se è
 il controllo dei permessi della sessione a bloccare il comando, copia nelle note il suo messaggio esatto. Non aggirare nessuno di questi no: niente token scritti nell'URL, niente aiutanti di credenziali, niente altre
-credenziali. La parte del server da qui non si fa, e per qualunque ruolo è un guasto da dichiarare, anche quando il no
-è per regola (biglietto sporco o chiuso, feedback non fidato, ramo del server scritto fuori registro): nessuno lo
+credenziali. Fuori dal no per la fiducia qui sopra, la parte del server da qui non si fa, e per qualunque ruolo è un
+guasto da dichiarare, anche quando il no è per regola (biglietto chiuso, ambito mancante, tetto dei token): nessuno lo
 riprende sul PC dell'owner. Vale la sezione «Un guasto dell'ambiente si dichiara nel rilascio», col testo esatto di
 git o del rifiuto e la riga su chi l'ha respinto nel messaggio del rilascio. Il gruppo è `guasto: filo-security`. Un no
-per la fiducia del feedback o per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando solo l'app: rilascia col guasto senza
-registrare la critica, e il lavoro torna a un'altra verifica quando esce dal fermo del guasto.
+per un permesso non lo chiedi tu all'owner: il server lo porta nei Ricevuti. Chi verifica non passa il lavoro guardando
+solo l'app: rilascia senza registrare la critica (col guasto, o senza per il no per la fiducia), e il lavoro torna a
+un'altra verifica.
 
 ### Il ramo
 
 Lo stesso nome del ramo di Filo su cui ti ha messo dispatch (`git rev-parse --abbrev-ref HEAD` nel checkout di Filo).
+Dispatch ha già aggiornato tutti i rami del server nel clone e ti ha messo così:
 
-- Lavoro nuovo: `git -C "<CLONE>" checkout -b <ramo> origin/main`.
+- Lavoro nuovo: il ramo nasce da `origin/main`.
 - Lavoro nuovo con `payload.ripartenza`: il ramo del server nasce lo stesso da `origin/main`, mai dalla punta del
   tentativo di prima. Il registro conta solo i commit dichiarati sotto il nome del tuo ramo: quelli del vecchio, e i
   riallineamenti che il cancello ci ha scritto, lo renderebbero non fidato, e il ramo del server non si riscrive. Il
   lavoro di prima lo porti come un commit tuo, per `ripartenza.ramo` e per ogni ramo di `ripartenza.altri` che ti
-  serve (se il fetch risponde «couldn't find remote ref», quel tentativo non aveva una parte server):
+  serve. Il blocco in fondo dice quali tentativi hanno una parte server (`origin/<ripartenza.ramo>` c'è già nel
+  clone); gli altri non ne avevano:
 
 ```bash
-node "<CANALE>" git-server fetch "<CLONE>" <ripartenza.ramo>
 git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>
 git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
 ```
-- Verifica o correzione: `node "<CANALE>" git-server fetch "<CLONE>" <ramo>` e
-  `git -C "<CLONE>" checkout -B <ramo> origin/<ramo>`. Se sul server il ramo non c'è (git: «couldn't find remote
-  ref»), il lavoro sta tutto nell'app.
+- Verifica o correzione: il ramo è sulla sua punta del server (`origin/<ramo>`). Se sul server non c'è, chi verifica
+  trova il clone fermo su `origin/main` e il lavoro sta tutto nell'app; chi corregge trova il ramo nato da `origin/main`.
 - Riallineamento, se sei chi rifà la base: le parti sono due, e ognuna ha la sua regola. Il ramo di Filo si
   riallinea col rebase del tuo ruolo, anche quando la critica parla solo del server: la consegna lo vuole sopra main.
   Il ramo del server, quando la critica lo nomina, si allinea con un merge, e il divieto di `git merge` del ruolo vale
-  per il ramo di Filo, non per questo: `node "<CANALE>" git-server fetch "<CLONE>" main`, poi
-  `git -C "<CLONE>" merge origin/main`, conflitti risolti tenendo main per ciò che altri ci hanno già portato, poi prove
-  e spinta come sotto.
+  per il ramo di Filo, non per questo: `git -C "<CLONE>" merge origin/main` (l'`origin/main` aggiornato da dispatch),
+  conflitti risolti tenendo main per ciò che altri ci hanno già portato, poi prove e spinta come sotto.
 - Suite di GitHub del server rossa senza niente da cambiare nel server. Se provava il ramo di Filo com'era prima del
   rebase, non serve niente: la rifà il cancello sulla parte dell'app nuova. Se il rosso non si ripete nelle prove del
   server qui, serve una punta nuova: `git -C "<CLONE>" commit --allow-empty -m "rilancio della suite"`, poi spinta e

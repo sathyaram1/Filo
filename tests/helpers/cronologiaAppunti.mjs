@@ -3,17 +3,19 @@
 
 import { expect } from '../fixtures/electron.mjs';
 import { menuDi, statoCronologia } from './menuContestuale.mjs';
+import { CONFIRM_HOST } from './confirm.mjs';
 
 export { statoCronologia };
 
-// Tasto destro vero sul campo, poi la freccetta di Incolla: ritorna lo stato del pannello aperto.
+// Tasto destro vero sul campo, poi il tasto destro sull'icona Incolla, il cui menu è la cronologia (#2555): ritorna lo
+// stato del pannello aperto.
 export async function apriCronologia(app, page, campo) {
   await page.locator(campo).click({ button: 'right' });
   const menu = menuDi(page);
   await expect(menu.pannelli.first()).toBeVisible();
-  const freccia = menu.locator('.sn-menu-paste-arrow');
-  await expect(freccia).toBeVisible();
-  await freccia.click();
+  const incolla = menu.incolla;
+  await expect(incolla).toBeVisible();
+  await incolla.click({ button: 'right' });
   return cronologiaPronta(app, page);
 }
 
@@ -22,6 +24,31 @@ export async function cronologiaPronta(app, page) {
   const pronta = (s) => !!s && s.voci.every((v) => v.pronta !== false) && s.svuotaPronta !== false;
   await expect.poll(async () => pronta(await statoCronologia(app, page)), { timeout: 5000 }).toBe(true);
   return statoCronologia(app, page);
+}
+
+// Il clic su un punto del pannello (`voce.rimuovi`, `voce.incolla`, `svuota`): i punti sono nei px dello strato sopra la
+// scheda, e un clic dato alla scheda non lo raggiunge (#3094). `volte: 2` è il doppio clic di una mano, fermo sul punto.
+export async function cliccaNellaCronologia(page, punto, { volte = 1, pausa = 200 } = {}) {
+  const mouse = menuDi(page).mouse;
+  await mouse.move(punto.x, punto.y);
+  for (let i = 0; i < volte; i++) {
+    if (i) await new Promise((ok) => setTimeout(ok, pausa));
+    await mouse.down();
+    await mouse.up();
+  }
+}
+
+// La conferma di «Svuota cronologia» si apre nello strato del menu, che è un documento di Filo e non del sito (#592.6):
+// la pagina dove risponderle.
+export async function confermaDellaCronologia(page) {
+  const strato = menuDi(page).superficie;
+  await expect(strato.locator(CONFIRM_HOST)).toBeVisible();
+  return strato;
+}
+
+// La tastiera del menu aperto: i tasti dati alla scheda dal protocollo di prova non passano dal main allo strato.
+export function tastieraDellaCronologia(page) {
+  return menuDi(page).tastiera;
 }
 
 // Testi delle voci visibili, null a pannello chiuso (comodo con expect.poll).

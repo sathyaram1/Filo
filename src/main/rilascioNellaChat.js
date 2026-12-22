@@ -7,11 +7,8 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { IMMAGINE_IN_LINEA: IN_LINEA } = require('./services/storiaAiuto');
+require('../shared/tipiImmagine.js');
 
-const MIME = Object.freeze({
-  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
-  '.bmp': 'image/bmp', '.avif': 'image/avif', '.svg': 'image/svg+xml',
-});
 const CASA = /^filo:\/\/(newtab|dashboard)\b/i;
 
 const allegati = () => globalThis.SN_CONST?.ALLEGATI_CHAT || {};
@@ -23,17 +20,33 @@ const byteDi = (dataUrl) => Math.floor((dataUrl.length - dataUrl.indexOf(',') - 
 // [{ nome, altro: true }] per un file che non è un'immagine e non ha percorso. Sopra il tetto un file entra col
 // percorso nella home, che lo sa aprire; all'Aiuto, o senza percorso, va l'immagine intera, e la chat la rimpicciolisce. Un file che non è
 // un'immagine nella home entra col percorso come lasciato lì; all'Aiuto si conta, e il conto diventa un avviso.
-async function prepara(voci, { casa }) {
+// [{ nome, url }] è un'immagine presa da una pagina (#1623.1): la scarica `scarica`, e chi non arriva porta il motivo.
+async function prepara(voci, { casa, scarica = null }) {
   const immagini = [];
   const file = [];
   let grandi = 0;
   let altri = 0;
-  for (const v of Array.isArray(voci) ? voci : []) {
+  let nonScaricate = 0;
+  let motivo = '';
+  const lista = Array.isArray(voci) ? voci : [];
+  // Gli scaricamenti partono insieme: l'attesa è quella del più lento, non la somma.
+  const scaricate = lista.map((v) => (v && typeof v.url === 'string' && !v.percorso && scarica
+    ? Promise.resolve(scarica(v.url)).catch(() => ({ ok: false })) : null));
+  for (const [i, v] of lista.entries()) {
     const nome = v && typeof v.nome === 'string' ? v.nome.slice(0, 260) : '';
     const percorso = v && typeof v.percorso === 'string' ? v.percorso : '';
+    if (scaricate[i]) {
+      const esito = await scaricate[i];
+      if (esito && esito.ok && IN_LINEA.test(String(esito.dataUrl || ''))) immagini.push({ dataUrl: esito.dataUrl, nome, percorso: '' });
+      else {
+        nonScaricate += 1;
+        motivo = motivo || String((esito && esito.motivo) || '');
+      }
+      continue;
+    }
     if (percorso) {
       if (!path.isAbsolute(percorso)) continue;
-      const mime = MIME[path.extname(percorso).toLowerCase()];
+      const mime = globalThis.SN_TIPI_IMMAGINE.mimeDi(percorso);
       const st = await fs.stat(percorso).catch(() => null);
       if (!st || !st.isFile()) continue;
       if (!mime) {
@@ -60,36 +73,85 @@ async function prepara(voci, { casa }) {
     if (byte > tettoLettura()) grandi += 1;
     else immagini.push({ dataUrl, nome, percorso: '' });
   }
-  return { immagini, file, grandi, altri };
+  return { immagini, file, grandi, altri, nonScaricate, motivo };
 }
+
+// Quante immagini sono in arrivo: la chat ne mostra subito i segnaposti, prima di leggere o scaricare (#1623.4).
+function inArrivo(voci, { casa }) {
+  let n = 0;
+  for (const v of Array.isArray(voci) ? voci : []) {
+    if (!v || v.altro === true) continue;
+    if (typeof v.percorso === 'string' && v.percorso) {
+      if (globalThis.SN_TIPI_IMMAGINE.mimeDi(v.percorso)) n += 1;
+      continue;
+    }
+    if (typeof v.url === 'string' || typeof v.dataUrl === 'string') n += 1;
+  }
+  return n;
+}
+
+let lotti = 0;
 
 // Torna se la scheda davanti ha ricevuto qualcosa.
 async function consegna(win, voci) {
   const tabs = win && win._filoTabs;
   const tab = tabs && tabs.tabs.find((t) => t.id === tabs.activeId);
-  return allaScheda(tab, voci);
+  return allaScheda(tab, voci, { incognito: !!(win && win._filoIncognito) });
 }
 
 // Da un riquadro incorporato in un sito, al pannello della sua pagina: solo immagini già lette, mai un percorso,
 // che il main andrebbe a leggere per conto di un sito.
-function dalRiquadro(tab, voci) {
+function dalRiquadro(tab, voci, { incognito = false } = {}) {
   const lette = (Array.isArray(voci) ? voci : []).map((v) => ({ nome: v && v.nome, dataUrl: v && v.dataUrl, altro: !!(v && v.altro === true) }));
-  return allaScheda(tab, lette);
+  return allaScheda(tab, lette, { incognito });
 }
 
-async function allaScheda(tab, voci) {
+// Il rilascio arrivato a una chat dal main (#1471.2): qui la pagina non vede l'evento, e lo conta chi consegna. Un
+// indirizzo o un'immagine segnata `daPagina` viene da un sito; il resto sono file.
+function contaRilascio(voci, casa, preso, incognito) {
+  const lista = Array.isArray(voci) ? voci : [];
+  if (!lista.length) return;
+  const daPagina = lista.some((v) => v && (typeof v.url === 'string' || v.daPagina === true));
+  const G = globalThis.SN_GESTI;
+  const ev = G && G.rilascio(daPagina ? 'immagine' : 'file_disco', casa ? 'chat_home' : 'chat_aiuto', preso);
+  try { if (ev) globalThis.SN_CONTATORI_MAIN?.gesto?.(ev.gesto, ev, { incognito }); } catch (_) {}
+}
+
+// Per conto di chi scarica un'immagine presa da una pagina senza il segno del suo dragstart: la scheda davanti.
+function comeMittente(tab, wc) {
+  let url = '';
+  try { url = wc.getURL(); } catch (_) { url = ''; }
+  return { wc, frame: wc.mainFrame || null, url, tab: { id: tab.id, url: tab.url || url } };
+}
+
+async function allaScheda(tab, voci, { incognito = false } = {}) {
   const wc = tab && tab.view && tab.view.webContents;
   if (!wc || wc.isDestroyed()) return false;
   let url = tab.url || '';
   try { url = wc.getURL() || url; } catch (_) {}
   const casa = CASA.test(url);
-  const cosa = await prepara(voci, { casa });
-  if (!cosa.immagini.length && !cosa.file.length && !cosa.grandi && !cosa.altri) return false;
-  if (wc.isDestroyed()) return false;
-  try { wc.focus(); } catch (_) {}
+  const preso = await consegnaAllaScheda(tab, wc, casa, voci);
+  contaRilascio(voci, casa, preso, incognito);
+  return preso;
+}
+
+async function consegnaAllaScheda(tab, wc, casa, voci) {
   const tipo = globalThis.SN_MSG?.MSG?.CHAT_ALLEGA || 'chat_allega';
-  try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove: casa ? 'casa' : 'aiuto', ...cosa }); } catch (_) { return false; }
-  return true;
+  const dove = casa ? 'casa' : 'aiuto';
+  const manda = (dati) => { try { wc.mainFrame.send('filo:broadcast', { type: tipo, dove, ...dati }); return true; } catch (_) { return false; } };
+  lotti += 1;
+  const lotto = `m${lotti}`;
+  const attese = inArrivo(voci, { casa });
+  if (attese) manda({ lotto, attese });
+  const scarica = (u) => require('./immagineTrascinata').scarica(u, comeMittente(tab, wc));
+  const cosa = await prepara(voci, { casa, scarica });
+  if (wc.isDestroyed()) return false;
+  if (!cosa.immagini.length && !cosa.file.length && !cosa.grandi && !cosa.altri && !cosa.nonScaricate) {
+    if (attese) manda({ lotto, fine: true });
+    return false;
+  }
+  try { wc.focus(); } catch (_) {}
+  return manda({ ...cosa, lotto, fine: true });
 }
 
 module.exports = { consegna, dalRiquadro, prepara };

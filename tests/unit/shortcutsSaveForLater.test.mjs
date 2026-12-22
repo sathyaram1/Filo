@@ -27,6 +27,7 @@ const ROOT = join(__dirname, '..', '..');
 // SN_MSG.MSG.SAVE_PAGE è letto a runtime da saveForLater: carichiamo il modulo
 // messaggi reale (IIFE su globalThis) così l'invariante resta vera.
 require(join(ROOT, 'src', 'shared', 'messages.js'));
+require(join(ROOT, 'src', 'shared', 'i18n.js'));
 
 // Registro delle chiamate che i vari stub raccolgono per gli assert.
 let saved; // payload di SAVE_PAGE, o null
@@ -131,6 +132,43 @@ test('Alt+S su pagina interna (solo url filo://, isInternal assente) è comunque
   assert.equal(closed, null, 'la tab interna NON deve essere chiusa');
 });
 
+// #1283: la voce del menu lì non compare; il tasto non resta muto.
+test('Alt+S su pagina interna mostra l\'avviso breve nella finestra', async () => {
+  const tab = makeTab({ url: 'filo://editor/editor.html', isInternal: true });
+  const win = makeWin(tab);
+  const avvisi = [];
+  win.webContents = { send: (canale, dati) => avvisi.push({ canale, dati }) };
+  dispatch('save-for-later', win);
+  await scorri(10);
+  assert.equal(avvisi.length, 1, 'un avviso, uno solo');
+  assert.equal(avvisi[0].canale, 'shell:toast');
+  assert.equal(avvisi[0].dati.text, globalThis.SN_I18N.t('toast_save_internal'));
+  assert.equal(avvisi[0].dati.opts.tipo, 'salva_pagina_interna');
+});
+
+// #1283: Alt+S a raffica. La scheda in conferma risponde «avanti», si chiude da sé, e il tasto passa a quella dopo.
+test('Alt+S su una scheda in conferma: si chiude e il main salva quella che resta davanti', async () => {
+  saved = null; closed = null;
+  const prima = makeTab({ id: 'T1', url: 'https://uno.example.com/' }, null);
+  const dopo = makeTab({ id: 'T2', url: 'https://due.example.com/' }, 'presa');
+  const win = makeWin(prima);
+  win._filoTabs.tabs.push(dopo);
+  prima.view.webContents.send = (canale, payload) => {
+    prima.ricevuti.push({ canale, payload });
+    setTimeout(() => {
+      riceviRicevuta(payload.ricevuta, 'T1', true, true);
+      // La pagina chiude la sua scheda: Filo porta davanti la seguente.
+      setTimeout(() => { win._filoTabs.tabs.shift(); win._filoTabs.activeId = 'T2'; }, 20);
+    }, 1);
+  };
+  dispatch('save-for-later', win);
+  for (let i = 0; i < 10; i += 1) await scorri(25);
+  assert.equal(prima.ricevuti[0].payload.context.raffica, true, 'il tasto chiede la raffica');
+  assert.deepEqual(dopo.ricevuti.map((m) => [m.canale, m.payload.command, m.payload.context?.raffica]),
+    [['shortcut:triggered', 'save-for-later', true]], 'la scheda rimasta davanti riceve il suo Alt+S');
+  assert.equal(saved, null, 'il main non salva da sé: lo fanno le pagine');
+});
+
 test('Alt+S su pagina web con Filo dentro: lo fa la pagina, come la voce del menu', async () => {
   saved = null; thumb = null; closed = null;
   const tab = makeTab({ url: 'https://news.example.com/articolo', title: 'Articolo' }, 'presa');
@@ -140,6 +178,26 @@ test('Alt+S su pagina web con Filo dentro: lo fa la pagina, come la voce del men
   assert.ok(tab.ricevuti[0].payload.ricevuta, 'la consegna porta la ricevuta da restituire');
   assert.equal(saved, null, 'il main non salva una seconda volta: salva la pagina, con la sua conferma');
   assert.equal(closed, null, 'la scheda la chiude la conferma, non il main subito');
+});
+
+// #2927: da un sito il salvataggio della pagina vuole un gesto (#1527); il tasto di Filo non arriva alla pagina come tale.
+test('Alt+S e la chat su una pagina mai toccata: il salvataggio che la pagina chiede passa il confine dei siti, una volta', async () => {
+  const { gestoPerFilo } = require(join(ROOT, 'src', 'main', 'services', 'permessiPagine.js'));
+  const tab = makeTab({ url: 'https://news.example.com/articolo', title: 'Articolo' }, 'presa');
+  const wc = tab.view.webContents;
+  await scorri(60000);
+  assert.equal(gestoPerFilo(wc, 'save_page'), false, 'senza il tasto la pagina non salva da sé');
+  dispatch('save-for-later', makeWin(tab));
+  await scorri(20);
+  assert.equal(gestoPerFilo(wc, 'save_page'), true, 'col tasto il salvataggio della pagina passa');
+  assert.equal(gestoPerFilo(wc, 'save_page'), false, 'un tasto, un salvataggio');
+  assert.equal(gestoPerFilo(wc), true, 'e la miniatura che segue');
+
+  const daChat = makeTab({ id: 'T3', url: 'https://altro.example.com/' }, 'presa');
+  const salvata = require(join(ROOT, 'src', 'main', 'shortcuts.js')).saveForLater(makeWin(daChat), daChat, { attendiConferma: false });
+  await scorri(20);
+  await salvata;
+  assert.equal(gestoPerFilo(daChat.view.webContents, 'save_page'), true, 'la chat vale come il tasto');
 });
 
 test('Alt+S su pagina web senza Filo: il main salva, allega la miniatura e chiude', async () => {

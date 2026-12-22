@@ -16,7 +16,7 @@
 // così un host inesistente .invalid si carica SOLO se instradato dal proxy).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer as createNetServer, connect as netConnect } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import { rmSync } from 'node:fs';

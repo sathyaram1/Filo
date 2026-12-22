@@ -1,5 +1,5 @@
 // I tasti della home (#2372) per gli spec: la ricerca nel filo si apre dal suo tasto, Impostazioni e Profilo sono tasti
-// di «altro» (il Profilo di serie sta nel «+»). Una strada sola, così uno spec non riscrive i selettori a mano.
+// della griglia delle app (#2781). Una strada sola, così uno spec non riscrive i selettori a mano.
 import { expect } from '@playwright/test';
 
 // La home intera: finché l'accoglienza non si chiude la home del primo incontro tiene solo la sinistra (#1661), e i

@@ -34,34 +34,36 @@
   // Una sezione: `chiave`, `testo`, `confronto` (cosa deve cambiare perché la chat la riceva di nuovo), `righe` (la
   // memoria, che si confronta riga per riga), `perId` (i file, per id), `rifai` (un cambio rifà la fotografia),
   // `daFuori` (il testo di altri che porta, per le uscite).
-  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|LEZIONI RECENTI:|\(vuoto\))$/;
+  const RIGHE_NEUTRE = /^(PROFILO UTENTE:|PREFERENZE:|\(vuoto\))$/;
 
-  function righeMemoria({ profilo, preferenze, espansioni, lezioni }) {
-    return [profilo, preferenze, espansioni, lezioni]
+  function righeMemoria({ profilo, preferenze, espansioni }) {
+    return [profilo, preferenze, espansioni]
       .flatMap((t) => String(t || '').split('\n'))
       .map((r) => r.trim())
       .filter((r) => r && !RIGHE_NEUTRE.test(r));
   }
 
   function sezioniUtente({
-    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '', lezioni = '',
-    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '',
+    sistema, capacita = '', stile = '', modelName = '', profilo = '', preferenze = '', espansioni = '',
+    statoSezioni = null, stato = '', cambi = '', files = '', filesList = null, filo = '', terminale = null,
   } = {}) {
     const out = [];
     const metti = (chiave, testo, extra = {}) => {
       const t = String(testo || '').trim();
       if (t) out.push({ chiave, testo: t, ...extra });
     };
-    metti('COMPUTER', P().filoChatComputer(sistema));
+    metti('COMPUTER', P().filoChatComputer(sistema, terminale));
     metti('CAPACITA', capacita ? P().filoChatCapacita(capacita) : '', { rifai: true });
     // Lo stile cambia di rado e vale per ogni risposta: cambiato, si rifà la fotografia invece di dirlo in un messaggio.
-    metti('STILE', P().filoChatStile(stile), { rifai: true });
+    // `dati`: quello che la sezione porta dell'utente, il corpus che la porta delle uscite riconosce (#533, datiDellUtente).
+    metti('STILE', P().filoChatStile(stile), { rifai: true, dati: String(stile || '') });
     metti('MODELLO', C().rigaNomeModello(modelName));
-    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni, lezioni }), {
-      righe: righeMemoria({ profilo, preferenze, espansioni, lezioni }),
+    metti('MEMORIA', C().memoriaImbustata({ profilo, preferenze, espansioni }), {
+      righe: righeMemoria({ profilo, preferenze, espansioni }),
+      dati: righeMemoria({ profilo, preferenze, espansioni }).join('\n'),
     });
     // Il filo compattato cambia solo alla compattazione e una volta al giorno: ogni cambio rifà la fotografia.
-    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true });
+    metti('FILO', String(filo || '').trim() ? E().imbusta({ tipo: 'FILO_COMPATTATO', testo: String(filo).trim(), conIntestazione: true }) : '', { rifai: true, dati: String(filo || '') });
     const sezStato = Array.isArray(statoSezioni) ? statoSezioni : (stato ? [{ chiave: 'STATO', testo: stato }] : []);
     for (const x of sezStato) {
       if (x && stringa(x.chiave)) {
@@ -76,9 +78,18 @@
     const perId = lista ? lista.map((f) => [String(f.id), `- [${f.id}] ${f.title}: ${f.summary}`]) : null;
     // Titoli e riassunti dei file dell'Editor: un appunto lo può scrivere un modello che leggeva una pagina (#592.4).
     const dalleNote = perId ? [{ testi: perId.map(([, r]) => E().neutralizza(r, { unaRiga: true })), fonte: 'dai file dell\'editor' }] : [];
-    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote) });
+    metti('FILE', P().filoChatFile(files), { ...(perId ? { perId } : {}), ...conDaFuori(dalleNote), dati: String(files || '') });
     return out;
   }
+
+  // I dati dell'utente che le sezioni mettono davanti al modello: sono quelli, e non un elenco a parte, che un'uscita non
+  // deve portare fuori (#533, rilievo del giro 11).
+  function datiDellUtente(sezioni) {
+    return (Array.isArray(sezioni) ? sezioni : []).map((s) => String((s && s.dati) || '').trim()).filter(Boolean).join('\n');
+  }
+  // Gli ingressi di sezioniUtente che finiscono in un `dati`: chi ricompone il corpus delle uscite li passa tutti. La
+  // sentinella (tests/unit/perimetroUscite.test.mjs) li ricava dalle sezioni e li confronta con questo elenco.
+  const INGRESSI_CON_DATI = Object.freeze(['stile', 'profilo', 'preferenze', 'espansioni', 'filo', 'files']);
 
   function quando(ts) {
     const FC = global.SN_FILO_CONTESTO;
@@ -474,7 +485,8 @@
         if (t == null || !testo) continue;
         // Una risposta nata da testo di altri resta sospetta come quando la si rilegge con filo(cerca) (#1508).
         const classe = typeof classeDelMessaggio === 'function' ? classeDelMessaggio(m, c.fonti) : 1;
-        voci.push({ t, riga: `${m.role === 'user' ? 'utente' : 'Filo'} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina), classe });
+        const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},` : 'utente';
+        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata), classe });
       }
     }
     const conTesto = (ev) => daFuoriDi(ev).some((g) => g.testi.length);
@@ -518,7 +530,7 @@
   }
 
   global.SN_TRATTO_VIVO = {
-    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
+    MAX_RIGHE_EVENTI, MAX_SITI, MAX_TITOLI, sezioniUtente, datiDellUtente, INGRESSI_CON_DATI, parteUtente, confronta, rendiCambiate, turniDi, eventiPerMessaggi,
     rendiEventi, rendiPagine, rigaDi, daFuoriDi, rileggi, RILETTO_MAX_CARATTERI, preambolo, righeMemoria, unisciDaFuori,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

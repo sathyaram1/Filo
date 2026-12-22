@@ -131,6 +131,25 @@
     return r;
   }
 
+  // Il fiocco di un nodo (#1374): gli stessi annulla e rifai della pastiglia, per i cambi del nodo. `daQui`: il blocco.
+  async function tiraCambi(daQui, ids, verso = 'annulla') {
+    const bolla = bollaUtenteDi(daQui);
+    const s = [...segni].find((x) => x.bolla === bolla);
+    if (!s) return { ok: false };
+    const vista = (id) => s.viste.get(id);
+    const da = (Array.isArray(ids) ? ids : []).map(vista).filter(Boolean)
+      .map((v) => (verso === 'annulla' ? (v.annullabile && !v.annullatoDa ? v.id : '') : (v.annullatoDa || '')))
+      .filter(Boolean);
+    if (!da.length) return { ok: false, error: 'niente da fare' };
+    let r = null;
+    for (const id of da) {
+      r = await annulla(id);
+      if (!r || !r.ok) break;
+    }
+    await aggiorna([s]).catch(() => {});
+    return r;
+  }
+
   // Il tasto destro sulla bolla, e sul blocco di attività che racconta il turno, offre le stesse cose
   // della pastiglia (letto da src/content/content.js). Su una riga del blocco, solo i cambi di quella riga.
   function vociMenu(target) {
@@ -180,6 +199,12 @@
       const viste = ids.map((id) => s.viste.get(id));
       const annullata = viste.every((v) => v && v.annullatoDa);
       r.classList.toggle('dash-cambi-annullato', annullata);
+      // Il fiocco del nodo (#1374) legge lo stato della riga: sciolto se annullata, puntino se non si annulla.
+      const perFiocco = annullata ? 'annullato' : (viste.some((v) => !v || (v.annullabile && !v.annullatoDa)) ? 'annullabile' : 'fisso');
+      if (r.dataset.cambiStato !== perFiocco) {
+        r.dataset.cambiStato = perFiocco;
+        r.dispatchEvent(new CustomEvent('dash-cambi-stato', { bubbles: true }));
+      }
       let stato = r.querySelector('.dash-cambi-stato');
       if (annullata && !stato) {
         stato = document.createElement('span');
@@ -268,5 +293,5 @@
     });
   }
 
-  global.SN_DASH_CAMBI = { init, segna, aggiorna, fotografa, rimetti, annulla };
+  global.SN_DASH_CAMBI = { init, segna, aggiorna, fotografa, rimetti, annulla, tiraCambi };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

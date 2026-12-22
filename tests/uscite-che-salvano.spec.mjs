@@ -3,6 +3,7 @@
 // La regola pura sta in tests/unit/caselleAlSicuro.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const OPZIONI = 'filo://options/options.html';
 const ALTRO = 'filo://options/altro.html';
@@ -189,8 +190,7 @@ test('Editor: il nome nuovo del documento resta anche chiudendo la scheda', asyn
   const page = await openTab(EDITOR);
   await page.waitForSelector('#docTitle', { timeout: 20_000 });
   await page.click('#docTitle', { button: 'right' });
-  await page.waitForSelector('.ed-title-ctxmenu', { timeout: 5000 });
-  await page.locator('.ed-title-ctxmenu .sn-select-option', { hasText: 'Rinomina' }).first().click();
+  await menuDi(page).scegli('Rinomina');
   await page.waitForSelector('.ed-doc-title-input', { timeout: 5000 });
   await page.keyboard.type('nome scritto e chiuso subito');
 
@@ -259,41 +259,6 @@ test('Gestione: la frase per chi ha segnalato parte anche chiudendo la scheda su
   await chiudiScheda(shell, 'manage');
   await expect.poll(() => spia(app).then((s) => (s && s.userNote) || ''), { timeout: 8000, message: 'la frase non è partita' })
     .toBe('Ora il modello si toglie dalle Opzioni.');
-});
-
-test('Pagina dei feedback: la nota appena scritta parte anche chiudendo la scheda', async ({ app, shell, openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
-  await page.waitForFunction(() => window.SN_FEEDBACK && window.filo);
-  await spiaFeedbackUpdate(page);
-  await page.evaluate(() => {
-    window.SN_FEEDBACK.list = async () => ([{
-      _id: 'uscita-nota-1', status: 'todo', text: 'Feedback per la nota che parte uscendo.',
-      url: 'filo://newtab/', notes: '', createdAt: new Date().toISOString(),
-    }]);
-  });
-  await page.waitForFunction(() => {
-    const e = document.querySelector('.fb-empty');
-    return !e || !/Caricamento/.test(e.textContent || '');
-  }, null, { timeout: 10_000 });
-  await app.evaluate(async ({ webContents }) => {
-    for (const wc of webContents.getAllWebContents()) {
-      let url = '';
-      try { url = wc.getURL(); } catch (_) {}
-      if (url.includes('feedback')) {
-        wc.send('filo:broadcast', { type: 'auth_changed', signedIn: true, isAdmin: true, profile: { email: 'owner@example.com' } });
-      }
-    }
-  });
-  await page.locator('#refresh').click();
-  await page.locator('[data-tab="queue"]').click();
-  const nota = page.locator('.fb-notes');
-  await expect(nota).toHaveCount(1);
-  await nota.click();
-  await page.keyboard.type('nota scritta e scheda chiusa subito');
-
-  await chiudiScheda(shell, 'feedback');
-  await expect.poll(() => spia(app).then((s) => (s && s.notes) || ''), { timeout: 8000, message: 'la nota non è partita' })
-    .toContain('nota scritta e scheda chiusa subito');
 });
 
 // ── Le altre uscite: ricaricare, e portare la stessa scheda su un'altra pagina ──

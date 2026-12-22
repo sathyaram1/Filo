@@ -33,7 +33,8 @@ async function prepara(app, { tema = 'light' } = {}) {
       models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
       theme: t,
-      dictation: { autoSend: true },
+      // Qui si prova l'invio: la ripulitura col suo modello finto sta in tests/dettatura-ripulita.spec.mjs (#1369).
+      dictation: { autoSend: true, ripulisci: false },
     });
     globalThis.__trascrizioni = 0;
     globalThis.SN_PROVIDER_OPENROUTER.transcribe = async ({ audioBase64 }) => {
@@ -338,10 +339,12 @@ test('home: «Detta» dal tasto destro nella casella della chat è lo stesso mic
   const page = await home(app);
   const mic = page.locator('.dash-input-wrap .sn-voce-btn');
   await page.locator('#input').click({ button: 'right' });
-  const detta = menuDi(page).locator('.sn-menu .sn-menu-split-main', { hasText: 'Detta' });
+  const detta = menuDi(page).icona('dictate');
   await expect(detta).toBeVisible();
-  const tasto = await page.evaluate(() => window.SN_TASTI.etichetta(window.SN_VOCE_CHAT.TASTO));
-  await expect(detta.locator('.sn-menu-shortcut')).toHaveText(tasto);
+  // L'icona ha il suo tasto singolo nella riga del nome (#2555), e sotto la scorciatoia del microfono della chat.
+  await detta.hover();
+  await expect(menuDi(page).nome).toHaveText(/^Detta · .+ · [A-Z0-9]/);
+  await expect(menuDi(page).locator('.sn-menu-nome-nota')).toHaveText(/Ctrl|Cmd|⌘/);
   await detta.click();
   await parla(page, mic);
   await expect(page.locator('.sn-dictate-pill')).toHaveCount(0);

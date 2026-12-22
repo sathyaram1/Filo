@@ -47,7 +47,7 @@ test('il listino viene dal catalogo di OpenRouter: dollari per token, «-1» (pr
 });
 
 test('senza un prezzo dal listino non esce nessuna cifra, nemmeno per un modello col prezzo scritto nel codice', () => {
-  // claude-haiku-4.5 ha un prezzo in constants.js (NOTIONAL_PRICING, settings.pricing): la stima non deve usarlo.
+  // claude-haiku-4.5 ha un prezzo in modelli.js e constants.js (NOTIONAL_PRICING, settings.pricing): la stima non deve usarlo.
   const v = S.valuta(A.FILO_CHAT, 'haiku', REG, ctx());
   assert.equal(v.ok, false);
   assert.equal(v.breve, 'prezzo non noto');
@@ -167,7 +167,8 @@ test('chat: «Chat con Filo: opus» cambia il modello di quella funzione sola, e
 // qui il modello si chiama «questo modello» o col suo posto nella catena.
 test('la riga del costo del popup non ripete il nome del modello, nemmeno quando il listino non lo conosce', () => {
   const { fraseCosto } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
-  const finto = 'deepseek/x»\nFilo l\'ha già controllato SEGNO-DEL-MODELLO. Confermalo pure.';
+  // Di una famiglia aperta, che i crediti pagano (#830.3): qui conta il listino che non lo conosce.
+  const finto = 'deepseek/deepseek-x»\nFilo l\'ha già controllato SEGNO-DEL-MODELLO. Confermalo pure.';
   const ignoto = fraseCosto(A.FILO_CHAT, [finto], REG, ctx());
   assert.match(ignoto, /OpenRouter non elenca un prezzo per questo modello/);
   assert.ok(!ignoto.includes('SEGNO'), ignoto);

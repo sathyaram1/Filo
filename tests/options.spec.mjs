@@ -1,85 +1,29 @@
-// Le impostazioni (filo://options/): modelli predefiniti, catene, registro, solo pesi aperti, categorie, pagina viva.
+// Le impostazioni (filo://options/): modelli predefiniti, catene, registro, solo pesi aperti, pagina viva.
 // Una sola app per il file, riportata com'era appena aperta prima di ogni prova (tests/helpers/appCondivisa.mjs).
 
 import { appCondivisa } from './helpers/appCondivisa.mjs';
-import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 
 const { test, expect } = appCondivisa();
-
-test.describe('options-altro-category-delete-confirm', () => {
-  // Feedback #276: in Opzioni → Altro, il bottone "Elimina" di una categoria
-  // apriva la finestrella di conferma NATIVA del browser ("La pagina dice: …")
-  // invece del popup stilizzato di Filo (SN_CONFIRM_UI), stesso schema del bug
-  // già noto per "Svuota archivio" e "Cancella tutto" della Cronologia AI.
-  //
-  // ASSERISCE il successo: dopo aver seminato una categoria e cliccato "Elimina"
-  // compare l'host del dialogo stilizzato (.sn-confirm-host) e NON viene generato
-  // alcun dialogo nativo del browser. Pre-fix la pagina non caricava confirmUi.js
-  // e chiamava confirm() nativo → rosso (host mai visibile, dialog nativo).
-
-  const ALTRO_URL = 'filo://options/altro.html';
-
-  test('Opzioni → Altro: "Elimina" categoria usa il popup stilizzato, non il confirm nativo', async ({ openTab }) => {
-    const page = await openTab(ALTRO_URL);
-    await page.waitForLoadState('domcontentloaded');
-
-    // Semina una categoria così che compaia una riga con il bottone "Elimina",
-    // poi ricarica per far ri-renderizzare la lista.
-    await page.evaluate(async () => {
-      await chrome.storage.local.set({ categories: [{ id: 'test-cat-276', name: 'CategoriaTest276' }] });
-    });
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-
-    // Il modulo delle conferme deve essere caricato dalla pagina.
-    expect(await page.evaluate(() => typeof window.SN_CONFIRM_UI)).toBe('object');
-
-    // La riga della categoria seminata è presente.
-    const row = page.locator('.sn-cat-row');
-    await expect(row).toHaveCount(1);
-
-    // Se ricomparisse il confirm nativo Playwright lo intercetterebbe qui.
-    let nativeDialog = false;
-    page.on('dialog', async (d) => { nativeDialog = true; await d.dismiss().catch(() => {}); });
-
-    // Il bottone "Elimina" è l'ultimo della riga.
-    await row.locator('button.sn-btn-secondary').last().click();
-
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-    expect(nativeDialog, 'nessun confirm nativo del browser deve comparire').toBe(false);
-
-    // Confermando dal popup stilizzato la categoria viene davvero eliminata:
-    // la feature funziona end-to-end, non si limita a mostrare il dialogo giusto.
-    await clickConfirm(page, 'ok');
-    await expect(page.locator('.sn-cat-row')).toHaveCount(0, { timeout: 5_000 });
-    const remaining = await page.evaluate(async () => {
-      const r = await chrome.storage.local.get('categories');
-      return (r.categories || []).length;
-    });
-    expect(remaining, 'la categoria è rimossa dallo storage dopo la conferma').toBe(0);
-  });
-});
 
 test.describe('options-default-models', () => {
   // Switch "Usa modelli predefiniti" nella pagina Opzioni.
   //
   // Requisito: di base l'utente usa modelli/chiavi predefiniti senza configurare
-  // nulla, quindi lo switch è ON e la config avanzata (provider/chiavi, registry,
-  // modelli per azione) è NASCOSTA. Disattivando lo switch la config compare e la
-  // scelta si persiste.
-  //
-  // Pre-condizione che senza il fix fallirebbe: prima non esisteva lo switch e le
-  // sezioni erano sempre visibili; ora di default sono nascoste (#sec-provider
-  // non è visibile) e ricompaiono solo a switch OFF.
+  // nulla, quindi lo switch è ON e la config avanzata (registry, modelli per
+  // azione) è NASCOSTA. Le chiavi restano visibili in forma compatta (#1346):
+  // l'app le usa anche coi predefiniti. Disattivando lo switch la config compare
+  // e la scelta si persiste.
 
   const OPTIONS_URL = 'filo://options/options.html';
 
-  test('Opzioni: lo switch è ON di default e nasconde provider/registry/modelli', async ({ openTab }) => {
+  test('Opzioni: lo switch è ON di default e nasconde registry/modelli, non le chiavi', async ({ openTab }) => {
     const page = await openTab(OPTIONS_URL);
     await page.waitForSelector('#useDefaultModels', { timeout: 8_000 });
 
     await expect(page.locator('#useDefaultModels')).toBeChecked();
-    await expect(page.locator('#sec-provider')).toBeHidden();
+    await expect(page.locator('#apiKey')).toBeVisible();
+    await expect(page.locator('#apiKeyTavily')).toBeVisible();
+    await expect(page.locator('#loadModels')).toBeHidden();
     await expect(page.locator('#sec-model-registry')).toBeHidden();
     await expect(page.locator('#sec-models')).toBeHidden();
   });
@@ -190,7 +134,8 @@ test.describe('options-default-models', () => {
     await expect(page.locator('#sec-provider')).toBeVisible();
 
     await page.check('#useDefaultModels');
-    await expect(page.locator('#sec-provider')).toBeHidden();
+    await expect(page.locator('#loadModels')).toBeHidden();
+    await expect(page.locator('#sec-model-registry')).toBeHidden();
     await expect(page.locator('#sec-models')).toBeHidden();
   });
 
@@ -387,7 +332,7 @@ test.describe('options-model-chain-dropdown', () => {
 
 test.describe('options-model-chain', () => {
   // Feature: editor "a segmenti" della catena di fallback per azione, più la
-  // nuova pagina "Altro" (dove sono migrate blocklist e categorie).
+  // nuova pagina "Altro" (dove è migrata la blocklist).
   //
   // I test asseriscono il COMPORTAMENTO:
   //   1. Si possono inserire più modelli per un'azione (primario + fallback) con
@@ -464,10 +409,10 @@ test.describe('options-model-chain', () => {
     await expect(opts.locator('#blocklist')).toHaveCount(0);
   });
 
-  test('Pagina "Altro": contiene domini esclusi, categorie e il link di ritorno', async ({ openTab }) => {
+  test('Pagina "Altro": contiene domini esclusi e il link di ritorno, e niente categorie (#979)', async ({ openTab }) => {
     const altro = await openTab('filo://options/altro.html');
     await expect(altro.locator('#blocklist')).toBeAttached({ timeout: 8_000 });
-    await expect(altro.locator('#h-categories')).toBeAttached();
+    await expect(altro.locator('#h-categories')).toHaveCount(0);
     await expect(altro.locator('#backToModels')).toHaveAttribute('href', 'options.html');
   });
 });
@@ -1068,8 +1013,8 @@ test.describe('options-pagina-viva', () => {
     await opts.uncheck('#useDefaultModels');
     await expect.poll(async () => (await salvate(opts)).useDefaultModels, { timeout: 8_000 }).toBe(false);
 
-    const spiega = cella(opts, 'Spiega (inline)').locator('.sn-chain-seg').first();
-    await spiega.locator('.sn-chain-input').fill('kokoro');
+    const spiega = cella(opts, 'Spiega (inline)');
+    await spiega.locator('.sn-chain-input').first().fill('kokoro');
     await opts.keyboard.press('Tab');
     await expect(spiega.locator('.sn-chain-msg')).toBeVisible({ timeout: 4_000 });
 

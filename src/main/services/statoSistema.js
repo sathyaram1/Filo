@@ -7,6 +7,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFile, spawn } = require('node:child_process');
+const { PS_COMANDI, filaComandi } = require('./comandiNelLettore');
 
 const GIRO_MS = 3000;
 // Si legge finché qualcuno guarda: una home aperta chiede ogni 30 s, un turno di chat chiede una volta.
@@ -90,27 +91,47 @@ function batteriaLinux(radice = '/') {
   return sintesiBatterie(batterie, corrente);
 }
 
-// L'interfaccia della rotta predefinita, IPv4 prima e IPv6 poi.
-function interfacciaVersoFuori(radice = '/') {
-  let scelta = null;
-  const v4 = leggiFile(radice, 'proc', 'net', 'route');
-  for (const riga of (v4 || '').split('\n').slice(1)) {
+// Le interfacce delle rotte predefinite, dalla metrica più bassa, IPv4 prima e IPv6 poi.
+function interfacceVersoFuori(radice = '/') {
+  const ordina = (v) => [...new Set(v.sort((a, b) => a.metrica - b.metrica).map((x) => x.nome))];
+  const v4 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 8 || c[1] !== '00000000' || c[7] !== '00000000') continue;
     if (!(parseInt(c[3], 16) & 1)) continue;
-    const metrica = Number(c[6]) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[0], metrica };
+    v4.push({ nome: c[0], metrica: Number(c[6]) || 0 });
   }
-  if (scelta) return scelta.nome;
-  const v6 = leggiFile(radice, 'proc', 'net', 'ipv6_route');
-  for (const riga of (v6 || '').split('\n')) {
+  if (v4.length) return ordina(v4);
+  const v6 = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'ipv6_route') || '').split('\n')) {
     const c = riga.trim().split(/\s+/);
     if (c.length < 10 || !/^0{32}$/.test(c[0]) || c[1] !== '00' || c[9] === 'lo') continue;
     if (!(parseInt(c[8], 16) & 1)) continue;
-    const metrica = parseInt(c[5], 16) || 0;
-    if (!scelta || metrica < scelta.metrica) scelta = { nome: c[9], metrica };
+    v6.push({ nome: c[9], metrica: parseInt(c[5], 16) || 0 });
   }
-  return scelta ? scelta.nome : null;
+  return ordina(v6);
+}
+const interfacciaVersoFuori = (radice = '/') => interfacceVersoFuori(radice)[0] || null;
+
+// Le interfacce con una rotta attraverso un gateway (quella verso il server di una VPN, per esempio).
+function interfacceConGateway(radice = '/') {
+  const fuori = [];
+  for (const riga of (leggiFile(radice, 'proc', 'net', 'route') || '').split('\n').slice(1)) {
+    const c = riga.trim().split(/\s+/);
+    if (c.length >= 8 && (parseInt(c[3], 16) & 3) === 3 && !fuori.includes(c[0])) fuori.push(c[0]);
+  }
+  return fuori;
+}
+
+// Un adattatore virtuale (una VPN, tun o tap) non dice come si esce: vince la scheda fisica sotto di lui (#1114.1).
+function sceltaLinux(radice) {
+  const predefinite = interfacceVersoFuori(radice);
+  if (!predefinite.length) return null;
+  for (const iface of [...predefinite, ...interfacceConGateway(radice)]) {
+    const tipo = tipoInterfacciaLinux(radice, iface);
+    if (tipo) return { iface, tipo };
+  }
+  return { iface: predefinite[0], tipo: null };
 }
 
 function tipoInterfacciaLinux(radice, iface) {
@@ -145,9 +166,9 @@ function connessioneDaNmcli(testo) {
 // `uscita: false`: le rotte si leggono e nessuna porta fuori. Chromium conta anche i ponti virtuali (Docker, macchine
 // virtuali) e direbbe online: è la piattaforma a sapere che fuori non si va.
 async function reteLinux(radice, esec) {
-  const iface = interfacciaVersoFuori(radice);
-  if (!iface) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
-  const tipo = tipoInterfacciaLinux(radice, iface);
+  const scelta = sceltaLinux(radice);
+  if (!scelta) return leggiFile(radice, 'proc', 'net', 'route') !== null ? { uscita: false } : null;
+  const { iface, tipo } = scelta;
   let nome = null;
   if (tipo === 'wifi') {
     nome = ssidDaIw(await esec('iw', ['dev', iface, 'link']));
@@ -279,6 +300,16 @@ function tipoDaPortaMac(porta) {
   return null;
 }
 
+// `scutil --nwi` elenca le interfacce che portano fuori nell'ordine del sistema («Network interfaces: en0 utun3»).
+function portaFisicaMac(nwi, porte) {
+  const m = /^\s*Network interfaces:\s*(.*)$/m.exec(String(nwi || ''));
+  for (const iface of m ? m[1].trim().split(/\s+/) : []) {
+    const tipo = tipoDaPortaMac(portaDaNetworksetup(porte, iface));
+    if (tipo) return { iface, tipo };
+  }
+  return null;
+}
+
 // Da macOS 14.4 l'SSID senza il permesso della posizione esce «<redacted>»: allora si omette.
 function ssidDaIpconfig(testo) {
   const m = /^\s*SSID\s*:\s*(.+)$/m.exec(String(testo || ''));
@@ -325,9 +356,14 @@ async function leggiMac(esec = esegui) {
     dispositivoWifi ? esec('networksetup', ['-getairportpower', dispositivoWifi]) : Promise.resolve(null),
   ]);
   let rete = null;
-  const iface = interfacciaDaRoute(rotta);
+  let iface = interfacciaDaRoute(rotta);
   if (iface) {
-    const tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    let tipo = tipoDaPortaMac(portaDaNetworksetup(portePerMac.testo, iface));
+    // Una VPN (utun, tap) non è una porta del Mac: vince la porta fisica che il sistema mette prima (#1114.1).
+    if (!tipo) {
+      const fisica = portaFisicaMac(await esec('scutil', ['--nwi']), portePerMac.testo);
+      if (fisica) ({ iface, tipo } = fisica);
+    }
     const nome = tipo === 'wifi' ? ssidDaIpconfig(await esec('ipconfig', ['getsummary', iface])) : null;
     rete = { tipo, nome };
   } else if (rotta !== null) {
@@ -376,11 +412,65 @@ function Scrivi($oggetto) {
   return $j
 }
 __ELENCO_BT__
+# #2395 — un dispositivo classico acceso ma non collegato non si annuncia: lo si chiama (servizi senza cache, per un LE
+# i servizi GATT), al più 2 + 6 secondi. La chiamata non ferma il giro: SondaAvanza la guarda a ogni passo e la
+# risposta (presente vero, falso, o null se Windows non lo trova) parte quando arriva.
+$global:sonda = $null
+function SondaFine($presente) {
+  $s = $global:sonda
+  $global:sonda = $null
+  if ($null -eq $s) { return }
+  if ($null -ne $s.dev) { try { $s.dev.Dispose() } catch {} }
+  $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'sonda'; indirizzo = $s.ind; presente = $presente } })
+}
+function SondaParte([string]$ind, [bool]$le) {
+  if ($null -ne $global:sonda) { SondaFine $null }
+  $n = [Convert]::ToUInt64($ind, 16)
+  if ($le) { $op = [Windows.Devices.Bluetooth.BluetoothLEDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothLEDevice] }
+  else { $op = [Windows.Devices.Bluetooth.BluetoothDevice]::FromBluetoothAddressAsync($n); $tipo = [Windows.Devices.Bluetooth.BluetoothDevice] }
+  $global:sonda = @{ ind = $ind; le = $le; fase = 1; dev = $null; scade = (Get-Date).AddMilliseconds(2000); t = $null }
+  $global:sonda.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+}
+function SondaAvanza {
+  $s = $global:sonda
+  if ($null -eq $s) { return }
+  try {
+    if (-not $s.t.IsCompleted) {
+      if ((Get-Date) -gt $s.scade) { if ($s.fase -eq 1) { SondaFine $null } else { SondaFine $false } }
+      return
+    }
+    if ($s.fase -eq 1) {
+      $dev = $null
+      try { $dev = $s.t.Result } catch {}
+      if ($null -eq $dev) { SondaFine $null; return }
+      $s.dev = $dev
+      if ([string]$dev.ConnectionStatus -eq 'Connected') { SondaFine $true; return }
+      $senzaCache = [Windows.Devices.Bluetooth.BluetoothCacheMode]::Uncached
+      if ($s.le) { $op = $dev.GetGattServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult] }
+      else { $op = $dev.GetRfcommServicesAsync($senzaCache); $tipo = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult] }
+      $s.fase = 2
+      $s.scade = (Get-Date).AddMilliseconds(6000)
+      $s.t = $asTask.MakeGenericMethod($tipo).Invoke($null, @($op))
+      return
+    }
+    $r = $null
+    try { $r = $s.t.Result } catch {}
+    if ($s.le) { SondaFine (($null -ne $r) -and ([string]$r.Status -eq 'Success')) }
+    else { SondaFine (($null -ne $r) -and ([string]$r.Error -eq 'Success')) }
+  } catch { SondaFine $null }
+}
 $global:retiPronte = $false
+__COMANDI__
 function Rispondi([string]$cosa) {
   if ($cosa -eq 'bluetooth') {
     try { $e = ElencoBt } catch { $e = [ordered]@{ errore = 'eccezione' } }
     $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'bluetooth'; acceso = $e.acceso; dispositivi = $e.dispositivi; errore = $e.errore } })
+  } elseif ($cosa -match '^sonda ([0-9a-f]{12}) ([01])$') {
+    $ind = $Matches[1]; $le = $Matches[2] -eq '1'
+    try { SondaParte $ind $le } catch {
+      $global:sonda = $null
+      $null = Scrivi ([ordered]@{ elenco = [ordered]@{ cosa = 'sonda'; indirizzo = $ind; presente = $null } })
+    }
   } elseif ($cosa -eq 'wifi') {
     $r = [ordered]@{ cosa = 'wifi' }
     try {
@@ -389,11 +479,12 @@ function Rispondi([string]$cosa) {
 __WLAN__'@
         $global:retiPronte = $true
       }
-      $w = [FiloWlan.Wlan]::Elenco()
+      $w = [FiloWlanElenco.Wlan]::Elenco()
       $r.codice = $w.Codice; $r.interfacce = $w.Interfacce; $r.reti = @($w.Reti); $r.attuale = $w.Attuale
+      if ($null -ne $w.Vicine) { $r.vicine = @($w.Vicine); $r.scansione = @($w.Scansione) }
     } catch { if ($global:retiPronte) { $r.errore = 'eccezione' } else { $r.errore = 'compilazione' } }
     $null = Scrivi ([ordered]@{ elenco = $r })
-  }
+  } elseif ($cosa.StartsWith('comando ')) { Comando $cosa.Substring(8) }
 }
 # Le richieste degli elenchi arrivano su stdin, una riga ciascuna; stdin chiuso vuol dire che Filo non c'è più.
 $ingresso = $null
@@ -402,6 +493,8 @@ try { $ingresso = New-Object System.IO.StreamReader([Console]::OpenStandardInput
 $ultimo = ''
 $btPrima = $null
 $nomiPrima = $null
+$fisiche = @{}
+$schedeViste = $null
 $giri = 0
 while ($true) {
   $giri += 1
@@ -427,6 +520,14 @@ while ($true) {
       try { $gw = @($n.GetIPProperties().GatewayAddresses | Where-Object { $_.Address -and -not $_.Address.Equals([System.Net.IPAddress]::Any) -and -not $_.Address.Equals([System.Net.IPAddress]::IPv6Any) }).Count } catch {}
       $null = $schede.Add([ordered]@{ id = ([string]$n.Id).Trim('{}').ToLower(); tipo = [string]$n.NetworkInterfaceType; gateway = ($gw -gt 0) })
     }
+    # Scheda fisica o virtuale (una VPN su TAP si dice Ethernet): lo dice MSFT_NetAdapter, riletto solo quando cambiano le schede.
+    $chiavi = (@($schede | ForEach-Object { $_.id }) | Sort-Object) -join ','
+    if ($chiavi -ne $schedeViste) {
+      $schedeViste = $chiavi
+      $fisiche = @{}
+      try { foreach ($na in @(Get-CimInstance -Namespace root/StandardCimv2 -ClassName MSFT_NetAdapter -ErrorAction Stop)) { $fisiche[([string]$na.InterfaceGuid).Trim('{}').ToLower()] = [bool]$na.HardwareInterface } } catch {}
+    }
+    foreach ($sk in $schede) { if ($fisiche.ContainsKey($sk.id)) { $sk.fisica = $fisiche[$sk.id] } }
     $rete.schede = $schede
   } catch {}
   if ($infoReti) {
@@ -501,9 +602,12 @@ while ($true) {
   if ($json -ne $ultimo) { [Console]::Out.WriteLine($json); [Console]::Out.Flush(); $ultimo = $json }
   $fine = (Get-Date).AddMilliseconds(2000)
   while ($null -ne $richiesta) {
+    SondaAvanza
     $resta = [int](($fine - (Get-Date)).TotalMilliseconds)
     if ($resta -le 0) { break }
-    try { if (-not $richiesta.Wait($resta)) { break } } catch { $richiesta = $null; break }
+    # Con una sonda in volo si guarda ogni 100 ms: la sua risposta non aspetta il giro, e il giro non aspetta lei.
+    if ($null -ne $global:sonda) { $resta = [Math]::Min($resta, 100) }
+    try { if (-not $richiesta.Wait($resta)) { continue } } catch { $richiesta = $null; break }
     $riga = $richiesta.Result
     if ($null -eq $riga) { exit }
     Rispondi $riga.Trim()
@@ -514,10 +618,13 @@ while ($true) {
 `;
 
 // Il volume, gli abbinati e le reti si leggono con lo stesso codice degli script di comandiSistema.js: una copia sola.
+// Delle reti solo la lettura (wifiSistema.js): gli script che cambiano qualcosa arrivano su stdin, uno per comando.
 function scriptWindows(pid) {
-  const { CS_VOLUME, PS_ELENCO_BT, CS_WLAN } = require('./comandiSistema')._interni;
+  const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
+  const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO)
+    .replace('__COMANDI__', () => PS_COMANDI);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
@@ -552,6 +659,8 @@ function reteDaWindows(r) {
   if (!profili && !connessioni) return null;
   const esce = (id) => !!(id && schede.get(id) && schede.get(id).gateway === true);
   const tipoDi = (id) => tipoSchedaWindows(id && schede.get(id) && schede.get(id).tipo);
+  // Una scheda virtuale (VPN su TAP, aziendali) si dice Ethernet: il suo tipo non conta nella scelta (#1114.1).
+  const virtuale = (id) => !!(id && schede.get(id) && schede.get(id).fisica === false);
   const daiProfili = [];
   for (const p of profili || []) {
     const id = guidWindows(p.id);
@@ -559,19 +668,19 @@ function reteDaWindows(r) {
     // 1 solo la rete locale, 2 Internet limitata (un portale da accettare), 3 Internet.
     if (!id || !(livello >= 1)) continue;
     if (livello < 2 && !esce(id)) continue;
-    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), nome: p.nome });
+    daiProfili.push({ id, internet: livello === 3, tipo: TIPO_IANA[Number(p.iana)] || tipoDi(id), virtuale: virtuale(id), nome: p.nome });
   }
   const daiCollegamenti = [];
   for (const c of connessioni || []) {
     const id = guidWindows(c.id);
     const internet = c.internet === true;
     if (!internet && !esce(id)) continue;
-    daiCollegamenti.push({ id, internet, tipo: tipoDi(id) });
+    daiCollegamenti.push({ id, internet, tipo: tipoDi(id), virtuale: virtuale(id) });
   }
   const candidati = daiProfili.length ? daiProfili : daiCollegamenti;
   if (!candidati.length) return { uscita: false };
   const principale = guidWindows(r.principale);
-  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
+  const peso = (c) => (c.internet ? 4 : 0) + (c.tipo && !c.virtuale ? 2 : 0) + (c.id && c.id === principale ? 1 : 0);
   let scelta = candidati[0];
   for (const c of candidati) if (peso(c) > peso(scelta)) scelta = c;
   return { tipo: scelta.tipo, nome: scelta.tipo === 'wifi' ? nomeDaWindows(scelta, candidati, connessioni || []) : null };
@@ -606,8 +715,10 @@ function elencoDaRiga(riga) {
   let j;
   try { j = JSON.parse(String(riga || '').trim()); } catch (_) { return null; }
   const e = j && typeof j === 'object' && !Array.isArray(j) ? j.elenco : null;
-  return e && typeof e === 'object' && (e.cosa === 'bluetooth' || e.cosa === 'wifi') ? e : null;
+  return e && typeof e === 'object' && ['bluetooth', 'wifi', 'sonda', 'comando'].includes(e.cosa) ? e : null;
 }
+// Una sonda aspetta al più la ricerca del dispositivo e quella dei servizi dello script (2 + 6 s), più il margine.
+const SONDA_MS = 15 * 1000;
 
 // Il tempo per la risposta a un elenco: col PowerShell già acceso bastano le attese dello script (al più 5 s per le
 // radio, 16 per le ricerche, 6 per i nomi), mentre uno che parte su un PC lento ci mette da solo decine di secondi (#2394).
@@ -633,9 +744,18 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     clearTimeout(r.timer);
     r.risolvi(valore);
   };
-  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); };
+  const comandi = filaComandi({
+    scrivi: (riga) => figlio.stdin.write(`${riga}\n`),
+    muto: () => { if (figlio) figlio.muto = true; },
+    blocca: () => ferma({ subito: true }),
+    libero: () => { if (daFermare) ferma(); },
+  });
+  // Fermarlo con un comando in volo lo lascerebbe a metà: si ferma appena il comando ha finito.
+  let daFermare = false;
+  const consegnaTutte = () => { for (const cosa of [...richieste.keys()]) consegna(cosa, null); comandi.caduto(); };
 
   function assicura() {
+    daFermare = false;
     if (figlio || guasti >= 3) return;
     let buffer = '';
     try {
@@ -659,7 +779,11 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
         const riga = buffer.slice(0, a);
         buffer = buffer.slice(a + 1);
         const e = elencoDaRiga(riga);
-        if (e) { questo.muto = false; consegna(e.cosa, e); continue; }
+        if (e) {
+          questo.muto = false;
+          if (e.cosa === 'comando') comandi.risposta(e); else consegna(e.cosa, e);
+          continue;
+        }
         const d = datiDaWindows(riga);
         if (d) { ultimo = d; quando = Date.now(); fresco = true; guasti = 0; sveglia(); quandoCambia(); }
       }
@@ -682,7 +806,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     });
   }
 
-  function ferma() {
+  function ferma({ subito = false } = {}) {
+    if (!subito && comandi.occupato()) { daFermare = true; return; }
+    daFermare = false;
     if (figlio) {
       figlio.fermatoDaNoi = true;
       try { figlio.kill(); } catch (_) {}
@@ -695,8 +821,9 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
 
   // L'elenco (bluetooth o wifi) dal PowerShell acceso: l'oggetto della sua risposta; { tempo: true } se non arriva in
   // tempo; null se il lettore non può (spento, arreso, muto) e chi chiede passa allo script.
-  function chiedi(cosa, ms) {
-    if (!figlio || figlio.muto || !figlio.stdin || (cosa !== 'bluetooth' && cosa !== 'wifi')) return Promise.resolve(null);
+  // `sonda` (#2395): `riga` è la richiesta intera; una sonda lenta non fa il lettore muto, gli elenchi hanno la loro guardia.
+  function chiedi(cosa, ms, riga = cosa) {
+    if (!figlio || figlio.muto || !figlio.stdin || !['bluetooth', 'wifi', 'sonda'].includes(cosa)) return Promise.resolve(null);
     const c = richieste.get(cosa);
     if (c) return c.p;
     const acceso = fresco;
@@ -705,19 +832,26 @@ function lettoreWindows({ avvia = spawn, pid = process.pid, quandoCambia = () =>
     voce.p = new Promise((risolvi) => {
       voce.risolvi = risolvi;
       voce.timer = setTimeout(() => {
-        if (acceso) chiesto.muto = true;
+        if (acceso && cosa !== 'sonda') chiesto.muto = true;
         consegna(cosa, acceso ? null : { tempo: true });
       }, ms != null ? ms : (acceso ? ELENCO_ACCESO_MS : ELENCO_A_FREDDO_MS));
     });
     richieste.set(cosa, voce);
-    try { figlio.stdin.write(`${cosa}\n`); } catch (_) { consegna(cosa, null); }
+    try { figlio.stdin.write(`${riga}\n`); } catch (_) { consegna(cosa, null); }
     return voce.p;
+  }
+
+  // Un comando di comandiSistema.js (#2394.2): gli esiti sono quelli di filaComandi.
+  function comanda(script, ambiente, ms, tempi = {}) {
+    if (!figlio || figlio.muto || !figlio.stdin) return Promise.resolve(null);
+    return comandi.manda(script, ambiente, ms, { ...tempi, acceso: fresco });
   }
 
   // `ultimo` è solo la riga del processo vivo; `ultimaRiga` resta a chi disegna mentre il lettore riparte.
   // Un lettore che si è arreso non ha più niente di vero da dire: meglio una voce che sparisce che una che mente.
   return {
-    assicura, pronto, ferma, chiedi,
+    assicura, pronto, ferma, chiedi, comanda,
+    occupato: () => comandi.occupato(),
     ultimo: () => (fresco ? ultimo : null),
     ultimaRiga: () => (figlio ? ultimo : null),
     inAttesa: () => !!figlio && !fresco,
@@ -769,7 +903,7 @@ let windows = null;
 let bloccato = false;
 let ritorno = null;
 // Nei test lo schermo virtuale non riceve input veri e il sistema lo darebbe inattivo dopo cinque minuti.
-let inattivita = process.env.FILO_USER_DATA ? () => 'active' : (s) => electron().powerMonitor.getSystemIdleState(s);
+let inattivita = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ?() => 'active' : (s) => electron().powerMonitor.getSystemIdleState(s);
 
 function lettoreDiWindows() {
   if (!windows) windows = lettoreWindows({ quandoCambia: () => { leggiAdesso(); } });
@@ -822,6 +956,19 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
   // Una riga di prima del sonno non smentisce la radio che l'elenco ha appena letto.
   if (!fresco && stato) for (const v of RADIO) if (!lette.includes(v) && (letteRadio[v] || 0) > (stato.letto || 0)) tenute[v] = stato[v];
   const nuovo = S().normalizza({ ...grezzo, ...tenute });
+  // #2395 — la storia dei collegamenti (chi, a che ora): l'ordine del riquadro Bluetooth e delle reti la legge.
+  if (fresco) {
+    try {
+      const V = require('./dispositiviVicini');
+      if (nuovo.bluetooth && Array.isArray(nuovo.bluetooth.dispositivi)) V.collegatiLetti(nuovo.bluetooth.dispositivi).catch(() => {});
+      if (nuovo.rete) {
+        const rete = nuovo.rete.tipo === 'wifi' ? nuovo.rete.nome : null;
+        V.reteLetta(rete).catch(() => {});
+        // #2400 — il posto della rete (le reti intorno) e il giorno, per l'ordine e il nome dell'app Wi-Fi.
+        require('./retiWifi').collegataLetta(rete).catch(() => {});
+      }
+    } catch (_) {}
+  }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
   const prima = ultimoPerFilo;
@@ -853,14 +1000,26 @@ function radioLetta(voce, acceso) {
   ritocca(grezzo, [voce]);
 }
 
-// Il lettore dorme quando nessuno guarda: la rete che cade, e su Linux la batteria che scende, si vedono senza
-// processi; a batteria una lettura ogni tanto, che poi si spegne. Così i cambi che contano arrivano anche a home chiusa.
+// Il lettore dorme quando nessuno guarda (home chiusa, o l'utente fermo davanti): la rete che cade, e su Linux la
+// batteria, si vedono senza processi; il resto con una lettura intera che poi si spegne, e quando la decide solo
+// guardiaPeriodica. Ogni dieci minuti, alla corrente come a batteria e su ogni sistema (il Bluetooth non dà segnali
+// senza leggerlo, D-176); ogni minuto con una home in vista e una batteria, perché l'utente fermo la veda scendere e salire (#873.1).
 const GUARDIA_MS = 30 * 1000;
-const GUARDIA_BATTERIA_MS = 10 * 60 * 1000;
+const GUARDIA_PERIODICA_MS = 10 * 60 * 1000;
+const LETTURA_RADA_MS = 60 * 1000;
+let guardiaMs = GUARDIA_MS;
+let letturaRadaMs = LETTURA_RADA_MS;
 let guardia = null;
 let ultimaGuardia = 0;
-function aBatteria() {
-  try { return !!electron().powerMonitor.isOnBatteryPower(); } catch (_) { return false; }
+let guardiaInProva = false;
+// La lettura al minuto serve solo a mostrare una batteria che c'è e non si legge già da file: un fisso resta ai dieci minuti (#1696.2).
+function letturaRada(inVista, batteria, daFile) {
+  const c = (x) => !!x && Number.isFinite(x.livello);
+  return !!inVista && c(batteria) && !c(daFile);
+}
+// `homeInVista`: vero quando letturaRada lo dice.
+function guardiaPeriodica(ora, ultimaLettura, { homeInVista = false } = {}) {
+  return ora - (Number(ultimaLettura) || 0) >= (homeInVista ? letturaRadaMs : GUARDIA_PERIODICA_MS);
 }
 function sottoSoglia(prima, dopo) {
   const soglie = (globalThis.SN_FILO_ACCADUTI && globalThis.SN_FILO_ACCADUTI.SOGLIE_BATTERIA) || [];
@@ -882,22 +1041,26 @@ function reteDaRileggere(g, online, rete) {
 }
 const guardiaRete = { visto: null, riletture: 0 };
 function guarda() {
-  if (lettoreProve || giro || letturaInCorso || !ultimoPerFilo) return;
-  const online = onlineDaElectron();
+  if ((lettoreProve && !guardiaInProva) || giro || letturaInCorso || !ultimoPerFilo) return;
+  const online = lettoreProve ? null : onlineDaElectron();
   const rete = ultimoPerFilo.rete && typeof ultimoPerFilo.rete.online === 'boolean' ? ultimoPerFilo.rete.online : null;
   let leggi = reteDaRileggere(guardiaRete, online, rete);
+  const inVista = osservatoreInVista() && !schermoBloccato();
   const b = ultimoPerFilo.batteria;
-  if (!leggi && b && Number.isFinite(b.livello) && process.platform === 'linux') {
-    const ora = batteriaLinux();
-    if (ora && Number.isFinite(ora.livello) && (ora.collegata !== b.collegata || sottoSoglia(b.livello, ora.livello))) leggi = true;
-  } else if (!leggi && b && process.platform !== 'linux' && aBatteria() && Date.now() - ultimaGuardia > GUARDIA_BATTERIA_MS) {
-    leggi = true;
+  const daFile = b && Number.isFinite(b.livello) ? batteriaDaFile() : null;
+  if (!leggi && daFile && Number.isFinite(daFile.livello)) {
+    if (daFile.collegata !== b.collegata || sottoSoglia(b.livello, daFile.livello)) leggi = true;
+    else if (inVista && stato && stato.batteria && daFile.livello !== stato.batteria.livello) {
+      ritocca({ ...stato, batteria: { ...stato.batteria, livello: daFile.livello, inCarica: daFile.inCarica } });
+    }
   }
+  const homeInVista = letturaRada(inVista, b, daFile);
+  if (!leggi && guardiaPeriodica(Date.now(), Math.max(ultimaGuardia, (stato && stato.letto) || 0), { homeInVista })) leggi = true;
   if (leggi) letturaDiGuardia().catch(() => {});
 }
 function sorveglia() {
   if (guardia) return;
-  guardia = setInterval(guarda, GUARDIA_MS);
+  guardia = setInterval(guarda, guardiaMs);
   if (guardia.unref) guardia.unref();
 }
 
@@ -945,15 +1108,24 @@ function correggiCorrente(collegata) {
   leggiUnaVolta();
 }
 
-// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi.
-function correnteSenzaProcessi() {
-  if (lettoreProve) return null;
-  if (process.platform === 'linux') {
-    const b = batteriaLinux();
-    return b ? b.collegata : null;
+// Linux non dà l'avviso del caricatore, ma la sua batteria si legge da file, senza processi. Windows e macOS il
+// caricatore lo dicono coi loro avvisi (on-ac, on-battery): qui null.
+let batteriaDaFile = () => (lettoreProve || process.platform !== 'linux' ? null : batteriaLinux());
+
+// Il portatile senza la spina adesso, per chi deve risparmiare (il precarico dei link, #1985): su Linux Electron non lo
+// sa, e si legge dai file; su Windows e Mac vince l'ultimo avviso del caricatore, poi Electron, poi l'ultima lettura.
+function sullaBatteria({ piattaforma = process.platform, radice = '/' } = {}) {
+  if (piattaforma === 'linux') {
+    const b = batteriaLinux(radice);
+    return !!(b && !b.collegata);
   }
-  // Windows e macOS: lo dicono i loro avvisi (on-ac, on-battery).
-  return null;
+  aggancia();
+  if (avvisoCorrente) return !avvisoCorrente.collegata;
+  try {
+    const pm = electron() && electron().powerMonitor;
+    if (pm && typeof pm.isOnBattery === 'function') return !!pm.isOnBattery();
+  } catch (_) {}
+  return !!(stato && stato.batteria && stato.batteria.collegata === false);
 }
 
 function statoInattivita() {
@@ -989,8 +1161,6 @@ function osservatoreInVista() {
 function aspettaRitorno() {
   if (ritorno) return;
   ritorno = setInterval(() => {
-    const c = correnteSenzaProcessi();
-    if (c !== null && stato && stato.batteria && c !== stato.batteria.collegata) correggiCorrente(c);
     const presente = utenteCe();
     if (presente || !osservatoreInVista()) {
       clearInterval(ritorno);
@@ -1012,15 +1182,15 @@ function aggancia() {
     e.powerMonitor.on('lock-screen', () => { bloccato = true; if (giro) { ferma(); aspettaRitorno(); } });
     e.powerMonitor.on('unlock-screen', () => { bloccato = false; if (osservatoreInVista()) richiedi(); });
   } catch (_) {}
-  try { e.app.on('will-quit', () => { ferma(); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
+  try { e.app.on('will-quit', () => { ferma({ subito: true }); if (guardia) clearInterval(guardia); guardia = null; }); } catch (_) {}
 }
 
-function ferma() {
+function ferma({ subito = false } = {}) {
   if (giro) clearInterval(giro);
   giro = null;
   if (ritorno) clearInterval(ritorno);
   ritorno = null;
-  if (windows) windows.ferma();
+  if (windows) windows.ferma({ subito });
 }
 
 // #874 — quello che un comando ha appena cambiato si vede subito; la lettura che segue lo conferma o lo corregge.
@@ -1037,9 +1207,12 @@ function dopoComando(parziale) {
     }
     ritocca(nuovo, radio);
   }
-  leggiAdesso();
+  // Su Windows leggere accende un PowerShell, e senza giro nessuno lo spegnerebbe: se il giro si è appena fermato
+  // (utente lontano, schermo bloccato) non si rilegge.
+  const rileggi = () => { if (giro || lettoreProve || process.platform !== 'win32') leggiAdesso(); };
+  rileggi();
   // Una radio o un collegamento si assestano in qualche secondo: si rilegge ancora, anche con la home dietro.
-  setTimeout(() => { leggiAdesso(); }, 2500).unref?.();
+  setTimeout(rileggi, 2500).unref?.();
 }
 
 // Una scheda dietro le altre per Chromium resta «visibile» e continua a chiedere: `davanti: false` risponde
@@ -1063,12 +1236,20 @@ function richiedi({ davanti = true, chi = null, segue = true, unaVolta = false, 
   ultimaRichiesta = Date.now();
   if (giro) return;
   giro = setInterval(() => {
-    if (Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
-    if (!utenteCe()) { ferma(); aspettaRitorno(); return; }
+    // Con un comando in volo il giro resta, così chi lo spegne c'è ancora quando il comando ha finito.
+    const occupato = !!windows && windows.occupato();
+    if (!occupato && Date.now() - ultimaRichiesta > vegliaMs) { ferma(); return; }
+    if (!occupato && !utenteCe()) { ferma(); aspettaRitorno(); return; }
     leggiAdesso();
   }, GIRO_MS);
   if (giro.unref) giro.unref();
   leggiAdesso();
+}
+
+// Il messaggio `perChat` della home (SISTEMA_STATO): chi scrive sveglia il lettore una volta, e un riscaldamento a tempo
+// lo resta anche qui, così con l'utente via non legge (#1302.2).
+function perLaChat(msg, davanti = true) {
+  if (davanti) richiedi({ unaVolta: true, riscalda: !!(msg && msg.riscalda === true) });
 }
 
 // La finestra porta davanti una scheda: se è una pagina che segue il sistema, il lettore si sveglia subito.
@@ -1099,6 +1280,40 @@ async function elencoDalLettore(cosa) {
   return w.chiedi(cosa);
 }
 
+// #2394.2 — un comando di comandiSistema.js, dallo stesso PowerShell: { uscita }, { tempo: true } o null (filaComandi).
+async function comandoDalLettore(script, ambiente, ms) {
+  if (process.platform !== 'win32' || lettoreProve) return null;
+  richiedi({ unaVolta: true });
+  const w = lettoreDiWindows();
+  w.assicura();
+  return w.comanda(script, ambiente, ms);
+}
+
+// #2395 — un dispositivo abbinato è in vista? Lo chiede il giro di dispositiviVicini.js al PowerShell già acceso, mai
+// accendendolo per questo. { presente } o null (non si sa: lettore spento, risposta che non arriva o di un altro).
+async function sondaDalLettore(indirizzo, { le = false } = {}) {
+  if (process.platform !== 'win32' || lettoreProve || !windows || !windows.attivo()) return null;
+  return sondaCon(windows, indirizzo, { le });
+}
+// #2398 — il giro a home chiusa lo accende lui, solo per il tempo del giro: la prima riga dice anche chi è collegato.
+async function svegliaPerSonda() {
+  if (process.platform !== 'win32' || lettoreProve) return false;
+  const w = lettoreDiWindows();
+  w.assicura();
+  await w.pronto(ATTESA_PRIMA_LETTURA_MS);
+  return w.attivo();
+}
+function riposaDopoSonda() {
+  if (!giro && windows) windows.ferma();
+}
+// La richiesta e la sua risposta, per un lettore qualunque: vale solo una risposta di quel dispositivo che dice sì o no.
+async function sondaCon(lettore, indirizzo, { le = false } = {}) {
+  const ind = String(indirizzo || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+  if (ind.length !== 12) return null;
+  const e = await lettore.chiedi('sonda', SONDA_MS, `sonda ${ind} ${le ? 1 : 0}`);
+  return e && e.indirizzo === ind && typeof e.presente === 'boolean' ? { presente: e.presente } : null;
+}
+
 // Chi deve dire «sei offline» (gli errori della chat) chiede qui: la risposta non aspetta un giro. Col lettore sveglio
 // vale anche la piattaforma (nessuna strada fuori); addormentato, il suo stato è vecchio e resta Chromium.
 function offline() {
@@ -1123,28 +1338,60 @@ const _perProve = {
   veglia(ms) { vegliaMs = Number(ms) > 0 ? Number(ms) : VEGLIA_MS; },
   // Lo stato d'inattività che darebbe il sistema ('active' | 'idle' | 'locked'); senza argomento, sempre presente.
   inattivita(v) { inattivita = () => (typeof v === 'string' ? v : 'active'); },
+  // La lettura intera con una home in vista e l'utente fermo, ogni `ms`; e la batteria che Linux legge da file (null: nessun file).
+  rada(ms) { letturaRadaMs = Number(ms) > 0 ? Number(ms) : LETTURA_RADA_MS; },
+  batteriaDaFile(fn) { batteriaDaFile = typeof fn === 'function' ? fn : () => null; },
+  // La sorveglianza anche col lettore finto, col suo giro ogni `ogniMs` (di serie 30 secondi).
+  sorveglianza(acceso = true, ogniMs) {
+    guardiaInProva = !!acceso;
+    ultimaGuardia = 0;
+    guardiaMs = Number(ogniMs) > 0 ? Number(ogniMs) : GUARDIA_MS;
+    if (guardia) { clearInterval(guardia); guardia = null; sorveglia(); }
+  },
+  guarda: () => guarda(),
+  GUARDIA_MS,
+  GUARDIA_PERIODICA_MS,
   GIRO_MS,
 };
 
 const api = {
   dopoComando,
   richiedi,
+  perLaChat,
   sorveglia,
   schedaDavanti,
   stato: statoDaDare,
   statoPerChat,
   radioLetta,
   elencoDalLettore,
+  comandoDalLettore,
+  sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,
   offline,
   ferma,
+  sullaBatteria,
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;
+require('./dispositiviVicini').usaSonda(sondaDalLettore, {
+  homeInVista: () => osservatoreInVista() && utenteCe(),
+  // #2398 — solo dove si sonda: altrove a home chiusa non c'è niente da accendere.
+  fuori: process.platform === 'win32' ? {
+    utenteCe: () => utenteCe(),
+    sveglia: svegliaPerSonda,
+    riposa: riposaDopoSonda,
+    leggiElenco: () => require('./comandiSistema').comanda({ cosa: 'bluetooth', elenca: true }),
+  } : null,
+});
 
 module.exports = {
   ...api,
+  sondaCon,
+  guardiaPeriodica,
+  letturaRada,
+  GUARDIA_PERIODICA_MS,
+  LETTURA_RADA_MS,
   GIRO_MS,
   VEGLIA_MS,
   VECCHIO_MS,
@@ -1169,6 +1416,7 @@ module.exports = {
   interfacciaDaRoute,
   portaDaNetworksetup,
   tipoDaPortaMac,
+  portaFisicaMac,
   ssidDaIpconfig,
   bluetoothDaDefaults,
   volumeDaOsascript,

@@ -46,7 +46,8 @@ test('profilo nuovo: una cancellazione scritta a mano vuole la parola, col no to
   const st = await confirmState(page);
   expect(st.text, 'il popup mostra il comando che partirà').toContain(rmDi(bersaglio));
   expect(st.hasInput, 'cancellare senza cestino è un «per sempre»: vuole la parola anche scritto a mano (#1909)').toBe(true);
-  expect(st.fuori, 'fuori dal comando citato la domanda dice a parole cosa rischia chi preme OK').toMatch(/cancellare/);
+  // Lo stesso perché del riquadro della chat (#2986).
+  expect(st.fuori, 'fuori dal comando citato la domanda dice a parole cosa rischia chi preme OK').toMatch(/cancella per sempre/);
   await page.screenshot({ path: 'tests/.shots/892-1-conferma.png' }).catch(() => {});
   expect(existsSync(bersaglio), 'mentre chiede non è partito niente').toBe(true);
 
@@ -79,7 +80,10 @@ test('una cancellazione incollata conta come scritta da altri: chiede la parola 
   await expect(input).toHaveValue(comando);
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  expect((await confirmState(page)).hasInput, 'una riga incollata che cancella vuole la parola, non basta un OK').toBe(true);
+  const domanda = await confirmState(page);
+  expect(domanda.hasInput, 'una riga incollata che cancella vuole la parola, non basta un OK').toBe(true);
+  expect(domanda.text, 'la domanda non dice «hai scritto» a chi ha incollato (#892.3)').toMatch(/^Il comando da lanciare nel terminale/);
+  expect(domanda.text).toContain('incollato o trascinato, non scritto tu');
   await clickConfirm(page, 'cancel');
   await expect(input).toHaveValue(comando);
 

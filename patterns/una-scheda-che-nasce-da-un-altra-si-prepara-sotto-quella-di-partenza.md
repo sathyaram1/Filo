@@ -21,6 +21,11 @@ nuova portata davanti appena creata mostra il suo fondo (bianco, di serie) finch
   dall'altra il velo si restringe, altrimenti sparisce da fermo.
 - **Niente si perde.** Quello che passa (la bozza) lo tiene il main finché l'arrivo lo prende, una volta sola; non
   preso entro il tetto, torna da dove era partito.
+- **La partenza sa sempre com'è finita.** Il main le dice l'esito (arrivo davanti, o no: chiuso mentre si preparava,
+  utente andato altrove) appena c'è; la chiusura della scheda d'arrivo lo fa scattare subito. Solo allora la cosa
+  lascia la partenza: prima, senza velo, non si vedrebbe da nessuna parte. Senza arrivo davanti il velo si toglie.
+- **La rete di sicurezza aspetta il velo.** La durata arriva al main con la richiesta: un velo lungo (le Preferenze
+  arrivano a 10 s) non viene interrotto dall'arrivo portato davanti a metà.
 - **Movimento ridotto o durata a zero:** niente velo, l'arrivo viene davanti appena pronto.
 
 Dove: `src/main/services/editorDalCampo.js` (regia), `src/pages/dashboard/dashboard-editor-campo.js` (velo),

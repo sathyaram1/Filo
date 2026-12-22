@@ -110,6 +110,8 @@
       // sul contenuto nuovo. Senza questa riga il giro di riallineamento
       // moriva alla consegna: la macchina rifiutava il rientro.
       revision_capability: ['routine'],
+      // Bocciatura «difetto» di un lavoro fidato: torna da sola in correzione, la decide il server (#2628).
+      todo:                ['pipeline'],
       attack:              ['routine'],
       spam:                ['routine'],
     },
@@ -163,8 +165,36 @@
   //   Un `cap0` rimasto nel documento dalla scala a quattro livelli si ignora.
   const VERIFIER_CAP_KEYS = ['cap3', 'cap2', 'cap1'];
 
+  // ── La priorità come posto (SPEC-FILA § 1, #3033; FEEDBACK-STATES.md §3c) ──
+  // Senza priorità un feedback vale 1 «da giudicare». `posto1` ({ motivo, su }) dice perché un 1 sta fuori dalla fila;
+  // `filaDal` (primo ingresso a 2 o 3, mai tolto) e `inFila` (aperto a 2 o 3) li scrive solo il server, come `posto1` e
+  // `giroLettura` (letture e rimandi del giro di lettura, #3042).
+  const POSTI = { 3: 'emergenza', 2: 'fila', 1: 'fuori', 0: 'catalogo' };
+  const POSTO_SENZA_PRIORITA = 1;
+  const POSTO_UNO_MOTIVI = ['da_giudicare', 'fermo'];
+  const CAMPI_FILA = ['filaDal', 'inFila', 'posto1', 'giroLettura'];
+  // La fila in config/routines coi valori di partenza (§ 2.4, § 2.11, § 2.12): li cambia l'owner, un campo assente vale
+  // questo. Spenta, la fila non cambia niente: vale l'ordine scritto dal manutentore.
+  const FILA_CONFIG = {
+    filaAccesa: false,
+    filaTetto: 200,
+    filaEsclusi: ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js',
+      'PATTERNS.md', 'tests/verifica/'],
+    filaSogliaIncagliatoOre: 12,
+    // Il giro di lettura (§ 3.1-3.4): la fascia che il manutentore tiene, quanti feedback legge un giro, quanti ne
+    // promuove al massimo, e da quanti giorni di vita un feedback passa prima dal controllo di Haiku.
+    filaMinimo: 150,
+    giroQuanti: 50,
+    giroMaxFila: 20,
+    giroControlloDopoGiorni: 30,
+  };
+  // Quanto una 3 fuori dall'ordine aspetta che il manutentore ce la metta (#2970), in config/routines: assente vale
+  // `minuti`; fuori da min..max il server la fa partire subito, mai un'attesa senza fine.
+  const TRE_ATTESA = { campo: 'treAttesaMinuti', minuti: 30, min: 0, max: 1440 };
+
   global.SN_FB_TRANSITIONS = {
     STATUSES, ACTORS, TRANSITIONS, PUBLIC_MAP, CIPHER_PAD, VERIFIER_CAP_KEYS,
+    POSTI, POSTO_SENZA_PRIORITA, POSTO_UNO_MOTIVI, CAMPI_FILA, FILA_CONFIG, TRE_ATTESA,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

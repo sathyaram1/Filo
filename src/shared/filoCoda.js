@@ -44,6 +44,9 @@
     if (Array.isArray(m.fotoInMemoria) && m.fotoInMemoria.length) v.fotoInMemoria = m.fotoInMemoria.slice();
     if (Array.isArray(m.guardate) && m.guardate.length) v.guardate = m.guardate.slice();
     if (m.spontaneo) v.spontaneo = true;
+    // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
+    if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
+    if (v.osservata && typeof m.osservataDove === 'string' && m.osservataDove) v.osservataDove = m.osservataDove;
     // Le schede lasciate nel messaggio (#2085): senza, il filo riletto mostra i segni ⟦ ⟧ al posto dei gettoni.
     if (m.role === 'user' && Array.isArray(m.schede) && m.schede.length) v.schede = m.schede.slice();
     // I verdetti dei collegamenti di una frase di Filo (#868.6, #1505): la home li ritrova anche dopo un riavvio.
@@ -53,6 +56,8 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
+    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
@@ -145,13 +150,25 @@
     try { return new URL(String(url)).hostname.replace(/^www\./, ''); } catch (_) { return String(url || ''); }
   }
 
-  // Cosa apre una pagina del filo: solo una pagina web, e un indirizzo tagliato alla misura (#1525) non come intero
-  // (porterebbe altrove), ma il suo sito. Null se non c'è niente da aprire.
+  // Cosa apre una pagina del filo: una pagina web, e un indirizzo tagliato alla misura (#1525) non come intero
+  // (porterebbe altrove), ma il suo sito. Un file di questo computer si riapre col clic, se c'è ancora (#1905.2); tagliato
+  // no, che un percorso a metà non ha un «sito». Null se non c'è niente da aprire.
   function daAprire(p) {
     const url = String((p && p.url) || '');
+    if (/^file:\/\/\//i.test(url)) return p.urlTagliato ? null : { url, sito: false };
     if (!/^https?:\/\//i.test(url)) return null;
     if (!p.urlTagliato) return { url, sito: false };
     try { return { url: new URL(url).origin + '/', sito: true }; } catch (_) { return null; }
+  }
+
+  // Dove sta una conversazione nella coda (#3031): la sua riga se è di un'altra app, se no il primo messaggio che si
+  // vede, con la stessa chiave e la stessa ora di elementi(). Null se a schermo non c'è niente.
+  function postoDellaChat(c) {
+    if (!c || !c.id || !Array.isArray(c.messages) || !c.messages.length) return null;
+    const nascosta = c.nascosta ? { nascosta: true } : {};
+    if (eApp(c)) return { tipo: 'chat', chat: c.id, app: c.app, ts: global.SN_FILO_APP.vista(c).inizio, ...nascosta };
+    const i = c.messages.findIndex((m) => Number.isFinite(ms(m && m.ts)) && haContenuto(m));
+    return i < 0 ? null : { tipo: 'chat', chat: c.id, i, ts: c.messages[i].ts, app: null, ...nascosta };
   }
 
   // Un pezzo della coda: gli ultimi `quanti` prima di `prima` (esclusa), o da poco prima di `fino` in poi, o tutto ciò
@@ -180,10 +197,12 @@
 
   // La conversazione della home che una scheda nuova continua: l'ultima, se non è passata un'ora di silenzio o se
   // l'ultima parola è di Filo che ha scritto da sé. L'accoglienza ha una fine sua e non si continua, né una chiusa apposta.
+  // Nemmeno quella di una scheda osservata (#2876): è testo di altri, e chi scrive nella home parla di altro.
   function chatCorrente(chats, { ora = Date.now() } = {}) {
     let ultima = null;
     for (const c of Array.isArray(chats) ? chats : []) {
       if (!c || eApp(c) || c.onboarding || !Array.isArray(c.messages) || !c.messages.length) continue;
+      if (c.messages.some((m) => m && m.osservata)) continue;
       if (!ultima || (ms(c.updatedAt) || 0) > (ms(ultima.updatedAt) || 0)) ultima = c;
     }
     if (!ultima || ultima.finita) return null;
@@ -231,53 +250,103 @@
   function termini(q) {
     return [...new Set(norma(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 2))];
   }
-  // Nei passi allargati una parola corta vale dall'inizio di una parola: «iva» non trova «arrivano» (#1295).
-  const inizi = new Map();
-  function dove(n, w, aInizio) {
-    if (!aInizio || w.length > 3) return n.indexOf(w);
-    let re = inizi.get(w);
-    if (!re) { re = new RegExp(`(?:^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'u'); inizi.set(w, re); }
-    const m = re.exec(n);
-    return m ? m.index + m[0].length - w.length : -1;
+  // Le parole e il punteggio sono quelli della ricerca a parole (SN_CHAT_ARCHIVE, #1295.1): due strade, un conto solo.
+  function archivio() {
+    if (!global.SN_CHAT_ARCHIVE && typeof require === 'function') { try { require('./chatArchive.js'); } catch (_) {} }
+    return global.SN_CHAT_ARCHIVE;
   }
-  const contiene = (testo, ts, aInizio) => { const n = norma(testo); return ts.every((w) => dove(n, w, aInizio) >= 0); };
 
-  function estratto(testo, ts, largo = 70, aInizio = false) {
+  function estratto(testo, ts, largo = 70) {
     const t = String(testo || '').replace(/\s+/g, ' ').trim();
-    const n = norma(t);
+    const A = archivio();
+    const p = A.pagliaio(t);
     let at = -1;
-    for (const w of ts) { const i = dove(n, w, aInizio); if (i >= 0 && (at < 0 || i < at)) at = i; }
+    let forza = 0;
+    for (const w of ts) {
+      const r = A.trovaTermine(p, w);
+      if (r.at >= 0 && (r.forza > forza || (r.forza === forza && r.at < at))) { at = r.at; forza = r.forza; }
+    }
     if (at < 0 || t.length <= largo * 2) return t.length > largo * 2 ? `${t.slice(0, largo * 2)}…` : t;
     const da = Math.max(0, at - largo);
     const a = Math.min(t.length, at + largo);
     return `${da > 0 ? '…' : ''}${t.slice(da, a)}${a < t.length ? '…' : ''}`;
   }
 
+  // «cerca nel filo X» o «trova X nel filo» scritto nella chat apre la ricerca con X, ma solo se X sono parole da cercare:
+  // una frase che chiede altro (una domanda, «e fammi un riassunto») è di Filo. Nel dubbio va a Filo, che il filo lo sa
+  // cercare; la ricerca invece un riassunto non lo fa. Un X fra virgolette sono sempre parole.
+  const COMANDO_CERCA = /^(?:cerca|cercami|trova|trovami|ricerca)\s+(?:nel\s+filo(?!\p{L})[\s:,]*(.*)|(.+?)\s+nel\s+filo[.!?]*)$/iu;
+  const VERBI = 'aggiorna|aggiungi|analizza|apri|avvisa|calcola|cancella|cerca|chiedi|chiudi|condividi|confronta|consiglia|controlla|correggi|crea|elenca|elimina|esporta|estrai|genera|incolla|invia|metti|nascondi|organizza|prepara|proponi|raccogli|racconta|raggruppa|riapri|riassumi|riepiloga|rileggi|rimetti|riprendi|rispondi|riscrivi|scrivi|sintetizza|spiega|sposta|suggerisci|togli|traduci|trascrivi|trasforma|trova';
+  // Verbi che sono anche nomi («pane e porta»): chiedono qualcosa solo con un pronome attaccato o un articolo dopo.
+  const VERBI_NOMI = 'conta|copia|guarda|leggi|manda|modifica|mostra|ordina|porta|ricorda|salva|scarica|segna|stampa|usa|valuta|verifica';
+  const A_ME = 'm(?:i|e(?:lo|la|li|le|ne))';
+  const PRONOME = `(?:${A_ME}|(?:glie)?(?:lo|la|li|le|ne)|gli|ci)`;
+  const ARTICOLO = '\\s+(?:il|lo|la|i|gli|le|un|uno|una|tutt[oaie]|quell[oaie]|quest[oaie])(?!\\p{L})|\\s+(?:l|un|quell|quest)[\'’]';
+  const RICHIESTA = [
+    // Parla a Filo, o di quello che si sono detti, ovunque stia nella frase.
+    `(?<!\\p{L})(?:mi|ti|vorrei|voglio|puoi|potresti|riesci|ho|hai|abbiamo|avevo|avevi|avevamo|quell[oaie]\\s+che|(?:in|di)\\s+cui|per\\s+favore|per\\s+\\p{L}+[aei]rmi|(?:fam|dam|dim|${VERBI}|${VERBI_NOMI})${A_ME})(?!\\p{L})`,
+    // Una domanda o un ordine: in testa, o dopo una virgola o una «e».
+    `(?:^|[,;:.!?]\\s*|(?<!\\p{L})(?:e|ed|poi|quindi)\\s+)(?:(?:poi|anche|dopo|infine|subito|quindi)\\s+)*(?:`
+      + `(?:che|cosa|chi|come|quando|dove|perch[eé]|qual[ei]?|quant[oaie]|se|dimmi|dillo|fai|fa(?:llo|lla|lli|lle|nne)|(?:${VERBI})${PRONOME}?|(?:${VERBI_NOMI})${PRONOME})(?!\\p{L})`
+      + `|(?:cos|com|dov|chi|quand|quant)['’]|(?:${VERBI_NOMI})(?:${ARTICOLO}))`,
+  ].map((r) => new RegExp(r, 'iu'));
+
+  // → le parole da mettere nella ricerca ('' per aprirla vuota), o null se la frase non è per lei.
+  function paroleDaCercare(testo) {
+    // Gli spazi di fila valgono uno: migliaia incollati fermerebbero la home dentro la regola.
+    const s = String(testo == null ? '' : testo).trim().replace(/\s+/g, (b) => (b.includes('\n') ? '\n' : ' '));
+    const m = COMANDO_CERCA.exec(s);
+    if (!m) return null;
+    const x = (m[1] || m[2] || '').trim();
+    if (!/[\p{L}\p{N}]/u.test(x)) return '';
+    const citato = /^[«"“](.+)[»"”][.!?]*$/u.exec(x);
+    if (citato && !/[«"“»”]/u.test(citato[1])) return citato[1].trim();
+    return /\?\s*$/.test(s) || RICHIESTA.some((r) => r.test(x)) ? null : x;
+  }
+
   // Cerca nel filo senza passare dal modello: parole nei messaggi (anche delle altre app), nei titoli e negli indirizzi
   // delle pagine visitate, e nel contenuto delle schede chiuse (riassunto ed estratto che il loro archivio tiene).
-  // Tutte le parole devono esserci; dal più recente.
-  function cerca({ chats = [], pagine = [], schede = [] } = {}, q, { max = 40, largo = false } = {}) {
-    const ts = termini(q);
+  // Tutte le parole devono esserci; `largo`: solo quelle che distinguono, una parola corta da inizio parola (#1295);
+  // `una`: ne basta una. I messaggi dal più pertinente (#1295.1), a pari punti dal più recente; le pagine dalla più recente.
+  function cerca({ chats = [], pagine = [], schede = [] } = {}, q, { max = 40, largo = false, una = false } = {}) {
+    const A = archivio();
+    const forti = A.terminiCheDistinguono(A.paroleDi(q), q);
+    const ts = largo ? forti : termini(q);
     if (!ts.length) return { messaggi: [], pagine: [], termini: [] };
+    const stretta = A.combaciaStretta(forti);
+    const contiene = (testo) => {
+      const p = A.pagliaio(testo);
+      const trovata = largo ? (w) => A.contieneTermine(p, w) : (w) => stretta(p, w);
+      return una ? ts.some(trovata) : ts.every(trovata);
+    };
+    const perPunti = forti.length ? forti : ts;
+    const lista = (Array.isArray(chats) ? chats : []).filter((c) => c && Array.isArray(c.messages));
+    // Il peso di ogni parola si misura sulle conversazioni intere, come nella ricerca a parole.
+    const pesi = perPunti.length > 1 ? A.pesiDelleParole(perPunti, lista.map((c) => A.pagliaio(A.testoDellaChat(c)))) : null;
     const messaggi = [];
-    for (const c of Array.isArray(chats) ? chats : []) {
-      if (!c || !Array.isArray(c.messages)) continue;
+    for (const c of lista) {
+      const titolo = c.title ? A.pagliaio(c.title) : null;
       c.messages.forEach((m, i) => {
-        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni.
+        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni; una parola spiegata (#2388) col solo
+        // termine: si cerca e si copia quello che si legge.
         const G = global.SN_SCHEDE_IN_CHAT;
-        const grezzo = String((m && m.text) || '');
+        const grezzo = A.leggibile((m && m.text) || '');
         const testo = G && G.RE ? grezzo.replace(G.RE, '$1') : grezzo;
-        if (!testo.trim() || !contiene(testo, ts, largo)) return;
+        if (!testo.trim() || !contiene(testo)) return;
         messaggi.push({
-          k: 'msg', chat: c.id, i, ts: m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: estratto(testo, ts, 70, largo),
+          k: 'msg', chat: c.id, i, ts: m.ts, role: m.role === 'user' ? 'user' : 'filo', testo: estratto(testo, perPunti),
+          // L'estratto è l'anteprima della riga; «Copia il testo» copia il messaggio intero (#869.2).
+          intero: testo,
           ...(eApp(c) ? { app: c.app } : {}),
+          _punti: A.punteggio(A.pagliaio(testo), perPunti, { pesi, titolo }).punti,
         });
       });
     }
-    messaggi.sort((a, b) => (ms(b.ts) || 0) - (ms(a.ts) || 0));
+    messaggi.sort((a, b) => b._punti - a._punti || (ms(b.ts) || 0) - (ms(a.ts) || 0));
+    for (const m of messaggi) delete m._punti;
     const perUrl = new Map();
     for (const p of Array.isArray(pagine) ? pagine : []) {
-      if (!p || !p.url || !contiene(`${p.titolo || ''} ${p.url}`, ts, largo)) continue;
+      if (!p || !p.url || !contiene(`${p.titolo || ''} ${p.url}`)) continue;
       const prima = perUrl.get(p.url);
       if (!prima || ms(p.ts) > ms(prima.ts)) {
         perUrl.set(p.url, {
@@ -289,17 +358,17 @@
     for (const s of Array.isArray(schede) ? schede : []) {
       if (!s || !s.url) continue;
       const dentro = `${s.summary || ''} ${s.snippet || ''}`;
-      if (!contiene(`${s.title || ''} ${s.url} ${dentro}`, ts, largo)) continue;
+      if (!contiene(`${s.title || ''} ${s.url} ${dentro}`)) continue;
       const ts0 = s.closedAt || s.openedAt || '';
       const prima = perUrl.get(s.url);
-      const nelContenuto = !contiene(`${s.title || ''} ${s.url}`, ts, largo);
+      const nelContenuto = !contiene(`${s.title || ''} ${s.url}`);
       const voce = {
         k: 'pagina', url: s.url, titolo: String(s.title || ''), ts: prima && ms(prima.ts) > ms(ts0) ? prima.ts : ts0,
         ...(prima && prima.id ? { id: prima.id } : {}),
         // La scheda chiusa si riapre com'era (scroll, paese): la voce d'archivio la conosce il main (#872).
         ...(s.id ? { archivio: s.id } : {}),
         ...(s.urlTagliato || (prima && prima.urlTagliato) ? { urlTagliato: true } : {}),
-        ...(nelContenuto ? { estratto: estratto(dentro, ts, 70, largo) } : {}),
+        ...(nelContenuto ? { estratto: estratto(dentro, perPunti) } : {}),
       };
       if (!prima || nelContenuto) perUrl.set(s.url, voce);
       // Trovata per titolo fra le visite: si riapre lo stesso dalla voce d'archivio più recente.
@@ -310,7 +379,7 @@
   }
 
   global.SN_FILO_CODA = {
-    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, pezzo, chatCorrente, siFonde, serveGiornata,
-    termini, cerca,
+    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, postoDellaChat, pezzo, chatCorrente, siFonde,
+    serveGiornata, termini, paroleDaCercare, cerca,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

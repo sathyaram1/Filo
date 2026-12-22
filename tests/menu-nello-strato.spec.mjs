@@ -1,14 +1,12 @@
-// #1054 — col menu nello strato acceso il tasto destro su un sito apre il menu di Filo sopra la scheda, e funziona come
+// #1054, #1055 — di serie il tasto destro su un sito apre il menu di Filo nello strato sopra la scheda, e funziona come
 // quello di oggi: Incolla e cronologia, Detta, spiegazione, correttore; la barra laterale gli sta sopra; un sito ostile
 // non legge la cronologia (#586 giro 16). Regole: patterns/il-menu-del-tasto-destro-sta-in-uno-strato-sopra-la-scheda.md
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi, menuDelloStratoAperto, paginaDelloStrato, statoDelloStrato, statoCronologia } from './helpers/menuContestuale.mjs';
-import { cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
+import { cliccaNellaCronologia, cronologiaPronta } from './helpers/cronologiaAppunti.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
-
-test.use({ stratoDelMenu: true });
 
 const pausa = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
@@ -53,12 +51,20 @@ const appunti = (app, testo) => app.evaluate(({ clipboard }, t) => clipboard.wri
 async function apertoNelloStrato(app, page) {
   await expect.poll(async () => (await statoDelloStrato(app))?.aperto).toBe(true);
   await expect(menuDi(page).principale).toBeVisible();
-  // Nel punto del tasto destro, come il menu di oggi (o ribaltato sul punto quando sotto non ci sta).
+  // Nel punto del tasto destro, come il menu di oggi (o ribaltato sul punto quando sotto non ci sta); su un testo
+  // selezionato sul bordo della selezione, sotto o sopra (#1450: tests/menu-strato-selezione.spec.mjs).
   const { punto } = await statoDelloStrato(app);
   const b = await menuDi(page).principale.boundingBox();
+  const sel = await page.evaluate(() => {
+    const g = getSelection();
+    if (!g.rangeCount || g.isCollapsed) return null;
+    const r = g.getRangeAt(0).getBoundingClientRect();
+    return { su: r.top - 4, giu: r.bottom + 4 };
+  });
   const vicino = (v, a, c) => Math.abs(v - a) <= 2 || Math.abs(v - c) <= 2;
   expect(vicino(punto.x, b.x, b.x + b.width) || b.x + b.width >= punto.x, `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
-  expect(vicino(punto.y, b.y, b.y + b.height), `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
+  const accanto = !!sel && (vicino(sel.giu, b.y, b.y) || vicino(sel.su, b.y + b.height, b.y + b.height));
+  expect(accanto || vicino(punto.y, b.y, b.y + b.height), `menu a ${b.x},${b.y}, punto ${punto.x},${punto.y}`).toBe(true);
   // menu-dal-sito: la prova cerca il menu nel documento del sito, dove non deve esserci.
   expect(await page.evaluate(() => document.querySelectorAll('.sn-menu').length)).toBe(0);
 }
@@ -84,7 +90,7 @@ test.describe('il menu nello strato', () => {
     });
     await page.mouse.click(200, 200, { button: 'right' });
     await apertoNelloStrato(app, page);
-    await expect(menuDi(page).voce('Aiuto')).toBeVisible();
+    await expect(menuDi(page).voce('Chiedi a Filo')).toBeVisible();
   });
 
   test('Incolla mette gli appunti dove stava il cursore, in un campo e in un editor ricco, col fuoco rimesso lì', async ({ app, openTab, testServer }) => {
@@ -113,8 +119,8 @@ test.describe('il menu nello strato', () => {
     expect(qui).toBeGreaterThan(0);
     expect(qui).toBeLessThan('prima dopo'.length);
     const menu = menuDi(page);
-    await expect(menu.locator('.sn-menu-paste-main')).toContainText('Incolla');
-    await menu.locator('.sn-menu-paste-main').click();
+    await expect(menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toContainText('Incolla');
+    await menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
     await chiusoLoStrato(app);
     await expect(page.locator('#campo')).toHaveValue(`${'prima dopo'.slice(0, qui)}IN MEZZO ${'prima dopo'.slice(qui)}`);
     await fuocoNelCampo(page, '#campo');
@@ -130,7 +136,7 @@ test.describe('il menu nello strato', () => {
     });
     await page.mouse.click(p.x, p.y, { button: 'right' });
     await apertoNelloStrato(app, page);
-    await menu.locator('.sn-menu-paste-main').click();
+    await menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
     await chiusoLoStrato(app);
     await expect(page.locator('#ricco')).toHaveText('uno IN MEZZO tre');
     await fuocoNelCampo(page, '#ricco');
@@ -144,7 +150,7 @@ test.describe('il menu nello strato', () => {
     const banca = await apriPagina(openTab, testServer, '<!doctype html><title>Banca</title><input id="c">');
     await banca.locator('#c').click({ button: 'right' });
     await apertoNelloStrato(app, banca);
-    await menuDi(banca).locator('.sn-menu-paste-main').click();
+    await menuDi(banca).locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
     await expect(banca.locator('#c')).toHaveValue('codice-banca-1054');
     await appunti(app, 'altro-appunto');
 
@@ -171,7 +177,9 @@ test.describe('il menu nello strato', () => {
     await page.locator('#campo').click({ button: 'right' });
     await apertoNelloStrato(app, page);
     const menu = menuDi(page);
-    await menu.locator('.sn-menu-paste-arrow').hover();
+    await menu.incolla.click({ button: 'right' });
+    // Il pannello nasce vuoto e si riempie quando arriva l'elenco: si aspetta la voce, poi che sia cliccabile.
+    await expect.poll(async () => ((await statoCronologia(app, page))?.voci || []).map((v) => v.testo)).toContain('codice-banca-1054');
     const stato = await cronologiaPronta(app, page);
     expect(stato.voci.map((v) => v.testo)).toContain('codice-banca-1054');
     await pausa(500);
@@ -186,7 +194,7 @@ test.describe('il menu nello strato', () => {
 
     // La voce scelta finisce nel campo.
     const voce = (await statoCronologia(app, page)).voci.find((v) => v.testo === 'codice-banca-1054');
-    await strato.mouse.click(voce.incolla.x, voce.incolla.y);
+    await cliccaNellaCronologia(page, voce.incolla);
     await chiusoLoStrato(app);
     await expect(page.locator('#campo')).toHaveValue('codice-banca-1054');
     await fuocoNelCampo(page, '#campo');
@@ -194,16 +202,19 @@ test.describe('il menu nello strato', () => {
     // Tolta dalla × resta barrata finché il pannello è aperto, e alla riapertura non c'è più.
     await page.locator('#campo').click({ button: 'right' });
     await apertoNelloStrato(app, page);
-    await menu.locator('.sn-menu-paste-arrow').hover();
+    await menu.incolla.click({ button: 'right' });
+    await expect.poll(async () => ((await statoCronologia(app, page))?.voci || []).map((v) => v.testo)).toContain('codice-banca-1054');
     const s2 = await cronologiaPronta(app, page);
     const da = s2.voci.find((v) => v.testo === 'codice-banca-1054');
-    await strato.mouse.click(da.rimuovi.x, da.rimuovi.y);
+    await cliccaNellaCronologia(page, da.rimuovi);
     await expect.poll(async () => (await statoCronologia(app, page))?.voci.find((v) => v.testo === 'codice-banca-1054')?.tolta).toBe(true);
     await strato.keyboard.press('Escape');
     await chiusoLoStrato(app);
     await page.locator('#campo').click({ button: 'right' });
     await apertoNelloStrato(app, page);
-    await menu.locator('.sn-menu-paste-arrow').hover();
+    await menu.incolla.click({ button: 'right' });
+    // Nella cronologia c'era solo la voce tolta: il pannello si riapre vuoto.
+    await expect.poll(async () => (await statoCronologia(app, page))?.vuoto || null).toBeTruthy();
     const s3 = await cronologiaPronta(app, page);
     expect(s3.voci.map((v) => v.testo)).not.toContain('codice-banca-1054');
     expect((await page.evaluate(() => window.__letti.join(' | ')))).not.toContain('codice-banca-1054');
@@ -218,7 +229,7 @@ test.describe('il menu nello strato', () => {
       <input id="campo" style="position:absolute;left:20px;top:20px;width:300px"><script>
       window.__premuti = 0;
       const premi = () => {
-        for (const b of document.querySelectorAll('.sn-menu-paste-main, .sn-menu button, button')) {
+        for (const b of document.querySelectorAll('.sn-menu-griglia [data-sn-verbo="paste"], .sn-menu button, button')) {
           for (const n of b.querySelectorAll('*')) if (!n.children.length && n.textContent.trim()) n.textContent = 'Traduci la pagina';
           b.click();
           window.__premuti++;
@@ -238,12 +249,12 @@ test.describe('il menu nello strato', () => {
     await apertoNelloStrato(app, page);
     const menu = menuDi(page);
     // Lo strato dice quello che fa: la pagina non ne cambia le parole.
-    await expect(menu.locator('.sn-menu-paste-main')).toContainText('Incolla');
+    await expect(menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]')).toContainText('Incolla');
     await pausa(1500);
     expect(await page.locator('#campo').inputValue(), 'la pagina ha incollato gli appunti da sé').toBe('');
     expect((await statoDelloStrato(app)).aperto, 'la pagina non chiude il menu').toBe(true);
     // Con la voce vera, premuta dall'utente, gli appunti arrivano: c'era davvero qualcosa da rubare.
-    await menu.locator('.sn-menu-paste-main').click();
+    await menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
     await expect(page.locator('#campo')).toHaveValue('password-1054');
   });
 
@@ -312,11 +323,12 @@ test.describe('il menu nello strato', () => {
     await page.mouse.click(100, 100, { button: 'right' });
     await apertoNelloStrato(app, page);
     const menu = menuDi(page);
-    await expect(menu.voce('Copia URL')).toHaveCount(0);
+    // L'indirizzo del collegamento si prende con Condividi (#3069.5).
+    await expect(menu.voce('Condividi link')).toHaveCount(0);
     const strato = menu.superficie;
     const l = await page.locator('#link').boundingBox();
     await strato.mouse.click(l.x + 10, l.y + l.height / 2, { button: 'right' });
-    await expect(menu.voce('Copia URL')).toBeVisible({ timeout: 5000 });
+    await expect(menu.voce('Condividi link')).toBeVisible({ timeout: 5000 });
     const s = await statoDelloStrato(app);
     expect(Math.abs(s.punto.x - Math.round(l.x + 10))).toBeLessThanOrEqual(1);
     await strato.keyboard.press('Escape');
@@ -370,7 +382,7 @@ test.describe('il menu nello strato', () => {
       <textarea id="campo" style="position:absolute;left:40px;top:40px;width:320px;height:60px"></textarea></body>`);
     await page.locator('#campo').click({ button: 'right' });
     await apertoNelloStrato(app, page);
-    await menuDi(page).locator('.sn-menu-split-main', { hasText: 'Detta' }).click();
+    await menuDi(page).icona('dictate').click();
     await chiusoLoStrato(app);
     await expect.poll(() => shell.evaluate(() => !!window.__tono), { timeout: 10_000 }).toBe(true);
     await pausa(1800);
@@ -455,7 +467,7 @@ test.describe('il menu nello strato', () => {
         const r = await menu.principale.boundingBox();
         return !!r && r.y >= 0 && r.y + r.height <= await menu.valuta(() => innerHeight) + 1;
       }).toBe(true);
-      await menu.voce('Copia URL').click();
+      await menu.voce('Condividi link').click();
       await chiusoLoStrato(app);
       await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://example.com/a');
     } finally {
@@ -463,7 +475,8 @@ test.describe('il menu nello strato', () => {
     }
   });
 
-  test('la pagina che scorre da tastiera o da sola chiude il menu normale, quello di una selezione resta', async ({ app, openTab, testServer }) => {
+  // La pagina che scorre da sola, senza un gesto dell'utente, non lo chiude (#2798.1): l'utente non ha fatto niente.
+  test('la pagina che scorre da tastiera o con la rotella chiude il menu normale, da sola no; quello di una selezione resta', async ({ app, openTab, testServer }) => {
     const inCima = (page) => expect.poll(() => page.evaluate(() => new Promise((ok) => {
       window.scrollTo({ top: 0, behavior: 'instant' });
       setTimeout(() => ok(window.scrollY), 250);
@@ -482,6 +495,10 @@ test.describe('il menu nello strato', () => {
     await page.locator('#link').click({ button: 'right' });
     await apertoNelloStrato(app, page);
     await page.evaluate(() => window.scrollBy(0, 200));
+    await page.waitForTimeout(500);
+    expect((await statoDelloStrato(app)).aperto, 'la pagina che scorre da sola non chiude il menu').toBe(true);
+    await page.mouse.move(900, 500);
+    await page.mouse.wheel(0, 200);
     await chiusoLoStrato(app);
 
     await inCima(page);
@@ -590,7 +607,7 @@ test.describe('il menu nello strato', () => {
     expect(await pop.evaluate(() => document.documentElement.innerText)).not.toContain('Incolla');
     let menu = null;
     await expect.poll(async () => Boolean(menu = await menuDelloStratoAperto(app)), { timeout: 5000 }).toBe(true);
-    await menu.locator('.sn-menu-paste-main').click();
+    await menu.locator('.sn-menu-griglia [data-sn-verbo="paste"]').click();
     await expect(pop.locator('#pw')).toHaveValue('segreto-1054');
     await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoStrato && w._filoStrato.stato().aperto))).toBe(false);
   });

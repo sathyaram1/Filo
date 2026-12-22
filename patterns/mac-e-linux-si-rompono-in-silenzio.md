@@ -97,9 +97,13 @@ aggiunge lì.
   di serie dalla 23.10) ripiega su `chrome-sandbox`, che dentro un AppImage non può essere
   setuid, e non parte affatto («No usable sandbox!», sul terminale, dove nessuno lo
   legge). `scripts/after-pack-linux.js` mette al posto del programma un lanciatore che
-  guarda le tre manopole del kernel e aggiunge `--no-sandbox` SOLO dove dicono di no:
-  Filo è un browser, e dove la gabbia regge deve restare. Il lanciatore usa `exec -a` per
-  non cambiare il nome del processo, da cui viene l'aggancio dell'icona nella barra.
+  guarda le tre manopole del kernel e prova `unshare --user` (il no di un sistema
+  irrigidito o di un contenitore, che le manopole non dicono), e aggiunge `--no-sandbox`
+  SOLO dove uno dei due dice di no: Filo è un browser, e dove la gabbia regge deve
+  restare. Il `--no-sandbox` della voce di menu si scarta; quello scritto in un terminale
+  vale. L'ultima uscita, `ELECTRON_DISABLE_SANDBOX=1`, sta nel foglietto del download.
+  Il lanciatore usa `exec -a` per non cambiare il nome del processo, da cui viene
+  l'aggancio dell'icona nella barra.
 - **In una sessione Wayland Filo parte su X.** Da Electron 38 Chromium lì parte come
   programma Wayland, dove una finestra non sceglie dove aprirsi: i menu e le anteprime di
   Filo sono finestre a sé messe accanto al puntatore. Lo stesso lanciatore aggiunge
@@ -110,6 +114,19 @@ aggiunge lì.
   solo; `artifactName`, `category` e `desktop` non sono decorazioni: senza il primo il
   collegamento si rompe, senza gli altri Filo non compare nel menu di sistema e la
   finestra non si aggancia alla propria icona.
+
+## Le protezioni dell'eseguibile valgono su tutti e tre
+
+I fusibili di Electron (cookie cifrati, niente Node da riga di comando, archivio verificato:
+la fila sta in `src/shared/fusibiliDelPacchetto.js`) li scrive `scripts/after-pack.js` per
+PRIMI, su ogni sistema (#1540): la firma del Mac deve coprire il binario già cambiato, e il
+lanciatore di Linux sposta l'eseguibile. Del Mac universale si tocca solo l'app fusa, che
+porta i fili delle due architetture: le copie intermedie restano identiche. L'archivio
+verificato su Mac e Windows ferma Filo all'avvio se l'impronta dichiarata manca o non
+torna: after-pack la confronta prima di accendere il fusibile, e la pubblicazione rilegge
+fila e impronta sui pacchetti finiti (`scripts/controlla-fusibili.mjs`). Su Linux Electron
+l'impronta non la guarda. Il motore delle prove resta senza: Playwright passa `--inspect` e
+il debug remoto.
 
 ## Come si verifica senza la macchina
 

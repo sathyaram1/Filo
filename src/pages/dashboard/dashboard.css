@@ -22,9 +22,13 @@
   /* Il campo che diventa l'Editor (#2389), token editor.campo.durata. */
   --dash-editor-campo: 450ms;
   --dash-trama-opacity: 0.5;
-  /* La barra dei siti (#1803): fondo delle sue voci e misura delle icone, token barraSiti.*. */
-  --dash-barra-fondo: #f7f2e8;
-  --dash-barra-icona: 20px;
+  /* La griglia delle app (#2865): token home.app.icona e home.lato.destro. Il lato destro è più stretto del
+     sinistro perché la griglia sta verso l'angolo. */
+  --dash-app-icona: 24px;
+  --dash-lato-destra: 14px;
+  /* L'immagine di sfondo (#2649), token home.sfondo e home.sfondo.opacita: senza immagine resta la carta. */
+  --dash-sfondo: none;
+  --dash-sfondo-opacita: 0.6;
 }
 
 [data-sn-theme="dark"] {
@@ -35,7 +39,6 @@
   --dash-ink-mute: #7e7567;
   --dash-line: rgba(236, 230, 218, 0.10);
   --dash-line-strong: rgba(236, 230, 218, 0.20);
-  --dash-barra-fondo: #25211c;
 }
 
 html, body {
@@ -53,6 +56,15 @@ html, body {
      con `zoom > 1` rubava altezza e innescava anche uno scroll verticale. */
   overflow-x: hidden;
 }
+/* La carta resta sopra l'immagine, velata quanto basta perché il testo si legga; ferma mentre la home scorre. */
+html {
+  background:
+    linear-gradient(var(--dash-sfondo-velo), var(--dash-sfondo-velo)) fixed,
+    var(--dash-sfondo) center / cover no-repeat fixed,
+    var(--dash-paper);
+  --dash-sfondo-velo: color-mix(in srgb, var(--dash-paper) calc((1 - var(--dash-sfondo-opacita)) * 100%), transparent);
+}
+body { background: transparent; }
 /* Le soglie delle colonne si misurano qui e non sulla finestra: col testo ingrandito (`zoom`) la home dispone come in
    una finestra più stretta, invece di tenere le colonne larghe e lasciare al campo una fessura (#1551.1). */
 body { container: dash-pagina / inline-size; }
@@ -74,7 +86,7 @@ body { container: dash-pagina / inline-size; }
   grid-template-columns: minmax(0, var(--dash-colonna)) minmax(min(240px, 50%), 1fr) minmax(0, var(--dash-colonna));
   grid-template-rows: auto 1fr auto;
   column-gap: var(--dash-gap);
-  padding: 12px var(--dash-lato) 28px;
+  padding: 12px var(--dash-lato-destra) 28px var(--dash-lato);
   box-sizing: border-box;
 }
 
@@ -262,7 +274,7 @@ body { container: dash-pagina / inline-size; }
 }
 .dash-carta-avanza.indeterminato > i {
   width: 30%;
-  animation: dash-avanza-vai calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-avanza-vai calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-avanza-vai {
   from { transform: translateX(-100%); }
@@ -326,6 +338,9 @@ body { container: dash-pagina / inline-size; }
 }
 .dash-pastiglia:hover { border-color: var(--dash-ink); color: var(--dash-ink); }
 .dash-pastiglia.acceso { background: var(--dash-accent); border-color: var(--dash-accent); color: var(--dash-paper); }
+/* Un comando al computer in corso, o uno stato che il sistema non dice: tratteggiato, come una voce che legge. */
+.dash-pastiglia[aria-busy="true"] { cursor: progress; opacity: 0.6; }
+.dash-pastiglia[aria-pressed="mixed"] { border-style: dashed; }
 
 .dash-carta-piede { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px; }
 .dash-carta-az {
@@ -346,20 +361,26 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-az.secondaria { border-color: transparent; color: var(--dash-ink-mute); padding: 3px 8px; }
 .dash-carta-az.secondaria:hover { background: var(--dash-line); color: var(--dash-ink); }
 
-/* «altro»: le app senza carta e le carte tolte, da cui si rimettono. */
-.dash-altro { flex: none; padding: 4px 2px 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
+/* La griglia delle app (#2781): tasti, voci del computer e carte tolte, tutti uguali. Le colonne le dà
+   SN_CARTE_HOME.COLONNE (--dash-colonne, scritta dalla pagina), la stessa regola di «una riga su o giù». */
+.dash-altro { flex: none; padding: 2px; border-radius: var(--dash-radius); transition: background calc(0.18s * var(--sn-motion, 1)) ease; }
 .dash-altro.bersaglio { background: var(--dash-line); }
-.dash-altro-tit {
-  padding: 0 4px 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--dash-ink-mute);
+.dash-altro-griglia { display: grid; grid-template-columns: repeat(var(--dash-colonne), minmax(0, 1fr)); gap: 2px; }
+.dash-altro-griglia.vista { grid-auto-rows: calc(38px + var(--dash-app-icona)); }
+.dash-altro-cella {
+  position: relative;
+  min-width: 0;
+  border-radius: 12px;
+  transition: background calc(0.18s * var(--sn-motion, 1)) ease, box-shadow calc(0.18s * var(--sn-motion, 1)) ease;
 }
-.dash-altro-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 2px; }
-.dash-altro-cella { position: relative; }
+.dash-altro-griglia.vista .dash-altro-app { height: 100%; justify-content: center; }
+/* Al primo incontro (#1661) le app arrivano dopo l'accoglienza: intanto tengono il loro posto. */
+.dash-altro-cella.in-attesa { visibility: hidden; }
+/* I posti ci sono sempre ma si vedono, leggeri, solo mentre si porta qualcosa che ci può andare. */
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella { box-shadow: inset 0 0 0 1px var(--dash-line); }
+.dash-altro.trascina .dash-altro-griglia.vista > .dash-altro-cella.bersaglio { background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); }
 .dash-altro-app {
+  box-sizing: border-box;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -378,8 +399,9 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-app:hover,
 .dash-altro-app:focus-visible { background: var(--dash-line); color: var(--dash-ink); transform: translateY(-1px); outline: none; }
 .dash-altro-app .dash-carta-ico { color: inherit; }
+/* Ogni icona della griglia, disegno, foto o icona del sito, prende la stessa misura (#2865). */
+.dash-altro-app svg { width: var(--dash-app-icona); height: var(--dash-app-icona); }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-altro-app[data-tolta="1"] .dash-carta-ico { color: var(--dash-accent); }
 .dash-altro-rimetti {
   position: absolute;
   top: 2px;
@@ -402,13 +424,17 @@ body { container: dash-pagina / inline-size; }
 .dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
 .dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
-/* La linea dove andrà il tasto lasciato: i tasti stanno in fila, quindi è verticale. */
-.dash-altro-app.sopra-prima { box-shadow: inset 2px 0 0 var(--dash-accent); }
-.dash-altro-app.sopra-dopo { box-shadow: inset -2px 0 0 var(--dash-accent); }
-.dash-altro-app .account-avatar { display: block; width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
-/* Il «+» (#2372): fisso in fondo ai tasti, apre quelli fuori vista; il numero dice quanti sono. */
+.dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
+/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
+   diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
 .dash-altro-piu { color: var(--dash-ink-mute); }
 .dash-altro-piu[aria-expanded="true"] { background: var(--dash-line); color: var(--dash-ink); }
+.dash-altro-piu[aria-expanded="true"] .dash-carta-ico { transform: rotate(45deg); }
+.dash-altro-piu.gira .dash-carta-ico { animation: dash-piu-apre calc(0.18s * var(--sn-motion, 1)) ease; }
+.dash-altro-piu.gira[aria-expanded="false"] .dash-carta-ico { animation-name: dash-piu-chiude; }
+@keyframes dash-piu-apre { from { transform: rotate(0deg); } to { transform: rotate(45deg); } }
+@keyframes dash-piu-chiude { from { transform: rotate(45deg); } to { transform: rotate(0deg); } }
+@media (prefers-reduced-motion: reduce) { .dash-altro-piu.gira .dash-carta-ico { animation: none; } }
 .dash-altro-piu.bersaglio { background: var(--dash-line-strong); color: var(--dash-accent); }
 .dash-altro-fuori { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--dash-line); }
 .dash-altro-vuoto { padding: 6px 4px; font-size: 11.5px; color: var(--dash-ink-mute); }
@@ -466,10 +492,12 @@ body { container: dash-pagina / inline-size; }
   transform: translate(-50%, 6px);
   transition: opacity calc(0.18s * var(--sn-motion, 1)) ease, transform calc(0.18s * var(--sn-motion, 1)) ease;
 }
-.dash-flash.vista { opacity: 1; transform: translate(-50%, 0); }
+/* Visibile prende il puntatore: sopra resta fermo, come ogni avviso (#1289). */
+.dash-flash.vista { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-carta[data-suona="1"], .dash-carta-avanza.indeterminato > i { animation: none; }
+  .dash-carta[data-suona="1"] { animation: none; }
+  .dash-carta-avanza.indeterminato > i { animation-duration: calc(3.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
 .dash-center {
@@ -537,17 +565,24 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 /* Cercare nel filo (#2372): la colonna destra intera, il campo in cima e i risultati riassunti sotto. */
 .dash-cerca { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 2px; }
 .dash-cerca[hidden] { display: none; }
+.dash-cerca-riga { flex: none; display: flex; align-items: center; gap: 2px; }
 .dash-cerca-campo {
-  flex: none; display: flex; align-items: center; gap: 4px;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
   padding: 3px 12px 3px 4px; border: 1px solid var(--dash-line-strong); border-radius: var(--dash-radius-pill);
   background: var(--dash-card); color: var(--dash-ink-soft); cursor: text;
 }
 .dash-cerca-lente {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0;
-  border: none; border-radius: 50%; background: transparent; color: var(--dash-accent); cursor: pointer;
-  transition: background calc(0.14s * var(--sn-motion, 1)) ease;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px;
+  color: var(--dash-accent);
 }
-.dash-cerca-lente:hover, .dash-cerca-lente:focus-visible { background: var(--dash-line); outline: none; }
+/* La X della ricerca (#2780); quella dei tasti fuori vista è il «+» stesso, ruotato. */
+.dash-pannello-x {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0;
+  border: none; border-radius: 50%; background: transparent; color: var(--dash-ink-mute); cursor: pointer;
+  transition: background calc(0.14s * var(--sn-motion, 1)) ease, color calc(0.14s * var(--sn-motion, 1)) ease;
+}
+.dash-pannello-x:hover, .dash-pannello-x:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
+.dash-pannello-x svg { display: block; }
 .dash-cerca-input {
   flex: 1; min-width: 0; border: none; outline: none; background: transparent;
   font: inherit; font-size: 13px; color: var(--dash-ink);
@@ -660,6 +695,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-pagina:hover, .dash-pagina:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 .dash-pagina-titolo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-pagina-sito { flex: none; font-size: 11px; color: var(--dash-ink-mute); }
+/* Il segno invisibile in fondo a un elenco lungo: quando arriva a schermo, entrano le pagine dopo (#1095). */
+.dash-pagine-altre { height: 1px; flex: none; }
 
 /* Il punto del filo dove porta una ricerca o una carta: un attimo di luce, poi niente. */
 .dash-trovato { animation: dash-trovato calc(1.6s * var(--sn-motion, 1)) ease; }
@@ -677,124 +714,22 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   overflow: hidden;
 }
 
-/* ── La barra dei siti (#1803) ── */
-/* A chat aperta una fila sottile sopra il campo, della sua larghezza; ripiegata, prende il posto del filo. */
-.dash-barra-riga {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  max-width: 720px;
-  margin: 8px auto 0;
-  padding: 0 4px;
-  box-sizing: border-box;
-  min-width: 0;
-}
-.dash-ripiega {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--dash-ink-mute);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: background calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease;
-}
-.dash-ripiega:hover, .dash-ripiega:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
-.dash-ripiega svg { transition: transform calc(0.2s * var(--sn-motion, 1)) ease; }
-/* Una risposta arrivata mentre la chat era ripiegata: un punto sulla freccia, niente di più. */
-.dash-ripiega[data-nuovo="1"]::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--dash-accent);
-}
-.dash-barra-siti {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  border-radius: 12px;
-  transition: background calc(0.15s * var(--sn-motion, 1)) ease, box-shadow calc(0.15s * var(--sn-motion, 1)) ease;
-}
-.dash[data-barra-siti="0"] .dash-barra-siti { display: none; }
-.dash-barra-voce {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: calc(var(--dash-barra-icona) + 12px);
-  height: calc(var(--dash-barra-icona) + 12px);
-  padding: 0 6px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--dash-ink-soft);
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background calc(0.12s * var(--sn-motion, 1)) ease, transform calc(0.12s * var(--sn-motion, 1)) ease, opacity calc(0.12s * var(--sn-motion, 1)) ease;
-}
-.dash-barra-voce:hover, .dash-barra-voce:focus-visible { background: var(--dash-barra-fondo); box-shadow: inset 0 0 0 1px var(--dash-line); outline: none; }
-.dash-barra-voce:active { transform: scale(0.95); }
-.dash-barra-icona { flex: none; width: var(--dash-barra-icona); height: var(--dash-barra-icona); display: inline-flex; align-items: center; justify-content: center; }
-.dash-barra-icona img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
-.dash-barra-lettera {
+/* I collegamenti dell'utente nella griglia delle app (#2711): l'icona del sito alla misura delle altre, o la lettera. */
+.dash-collegamento-icona { width: var(--dash-app-icona); height: var(--dash-app-icona); display: inline-flex; align-items: center; justify-content: center; }
+.dash-collegamento-icona img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.dash-collegamento-lettera {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: color-mix(in srgb, var(--dash-accent) 16%, var(--dash-barra-fondo));
+  background: color-mix(in srgb, var(--dash-accent) 16%, var(--dash-card));
   color: var(--dash-accent);
-  font-size: calc(var(--dash-barra-icona) * 0.55);
+  font-size: calc(var(--dash-app-icona) * 0.55);
   font-weight: 600;
 }
-.dash-barra-nome { display: none; }
-.dash-barra-piu { color: var(--dash-ink-mute); opacity: 0.7; }
-.dash-barra-piu:hover, .dash-barra-piu:focus-visible { opacity: 1; color: var(--dash-ink); }
-/* Il trascinamento: la presa sbiadisce, una linea d'accento dice dove cade, fuori dalla barra sparisce quasi. */
-.dash-barra-presa { opacity: 0.4; }
-.dash-barra-riga.dash-barra-fuori .dash-barra-presa { opacity: 0.12; }
-.dash-barra-cade { box-shadow: inset 3px 0 0 var(--dash-accent); }
-.dash-barra-riga.dash-barra-bersaglio .dash-barra-siti {
-  background: rgba(var(--sn-accent-rgb), 0.08);
-  box-shadow: inset 0 0 0 2px var(--sn-accent);
-}
-.dash-barra-rimetti {
-  flex: none;
-  max-width: 240px;
-  padding: 4px 10px;
-  border: 1px solid var(--dash-line-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--dash-ink);
-  font-family: inherit;
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: background calc(0.12s * var(--sn-motion, 1)) ease;
-}
-.dash-barra-rimetti:hover, .dash-barra-rimetti:focus-visible { background: var(--dash-line); outline: none; }
-.dash-barra-campo {
+.dash-collegamento-campo {
   position: fixed;
   z-index: 1100;
   padding: 4px;
@@ -803,7 +738,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border-radius: 12px;
   box-shadow: 0 10px 30px color-mix(in srgb, var(--dash-ink) min(100%, 18% * var(--sn-ombra, 1)), transparent);
 }
-.dash-barra-campo input {
+.dash-collegamento-campo input {
   width: 260px;
   padding: 6px 8px;
   border: none;
@@ -813,57 +748,18 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   font-family: inherit;
   font-size: 13.5px;
 }
-
-/* Chat ripiegata: il filo si nasconde e la barra prende il centro, con le icone grandi e il nome sotto. */
-.dash[data-chat-ripiegata="1"] .dash-thread { display: none; }
-.dash[data-chat-ripiegata="1"] .dash-barra-riga {
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 20px;
-  max-width: 820px;
-  margin-top: 0;
+.dash-flash-azione {
+  margin-left: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
-.dash[data-chat-ripiegata="1"] .dash-ripiega { order: 1; }
-.dash[data-chat-ripiegata="1"] .dash-ripiega svg { transform: rotate(180deg); }
-.dash[data-chat-ripiegata="1"] .dash-barra-siti {
-  flex: none;
-  width: 100%;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 6px;
-  overflow: visible;
-}
-.dash[data-chat-ripiegata="1"] .dash-barra-voce {
-  flex-direction: column;
-  width: calc(var(--dash-barra-icona) * 2.4 + 44px);
-  height: auto;
-  padding: 12px 6px 10px;
-  gap: 8px;
-  border-radius: 16px;
-}
-.dash[data-chat-ripiegata="1"] .dash-barra-icona {
-  width: calc(var(--dash-barra-icona) * 2.4);
-  height: calc(var(--dash-barra-icona) * 2.4);
-  border-radius: 50%;
-  background: var(--dash-barra-fondo);
-  box-shadow: inset 0 0 0 1px var(--dash-line);
-}
-.dash[data-chat-ripiegata="1"] .dash-barra-icona img { width: calc(var(--dash-barra-icona) * 1.2); height: calc(var(--dash-barra-icona) * 1.2); }
-.dash[data-chat-ripiegata="1"] .dash-barra-lettera { background: none; font-size: calc(var(--dash-barra-icona) * 0.95); }
-.dash[data-chat-ripiegata="1"] .dash-barra-voce:hover,
-.dash[data-chat-ripiegata="1"] .dash-barra-voce:focus-visible { background: var(--dash-line); box-shadow: none; }
-.dash[data-chat-ripiegata="1"] .dash-barra-nome {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--dash-ink-soft);
-  font-size: 12.5px;
-}
-.dash[data-chat-ripiegata="1"] .dash-barra-cade { box-shadow: inset 3px 0 0 var(--dash-accent); }
+.dash-flash-azione:hover, .dash-flash-azione:focus-visible { opacity: 0.8; outline: none; }
 .dash-bubbles {
   --dash-filo-gap: 14px;
   flex: 1;
@@ -893,6 +789,21 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   color: var(--dash-paper);
   border-bottom-right-radius: 6px;
   transition: background calc(0.25s * var(--sn-motion, 1)) ease, color calc(0.25s * var(--sn-motion, 1)) ease;
+}
+/* #2876 — il messaggio arrivato in una scheda osservata l'hanno scritto altri: a sinistra, un biglietto girato a Filo
+   col sito in testa, non inchiostro dell'utente. */
+.dash-bubble-user[data-osservata] {
+  align-self: flex-start;
+  background: transparent;
+  color: var(--dash-ink);
+  box-shadow: inset 0 0 0 1px var(--dash-ink);
+}
+.dash-bubble-user[data-osservata]::before {
+  content: attr(data-osservata-da);
+  display: block;
+  font-size: 0.8em;
+  opacity: 0.65;
+  margin-bottom: 2px;
 }
 /* #1296 — il seguito scritto mentre Filo lavora, in attesa: un foglietto tratteggiato non ancora consegnato, che si
    riempie d'inchiostro quando Filo lo legge. */
@@ -1013,7 +924,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   vertical-align: text-bottom;
   background: currentColor;
   opacity: 0.55;
-  animation: dash-caret-blink calc(1s * var(--sn-motion, 1)) steps(1) infinite;
+  animation: dash-caret-blink calc(1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) steps(1) infinite;
 }
 @keyframes dash-caret-blink { 50% { opacity: 0; } }
 
@@ -1152,200 +1063,27 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-citazione-togli:hover, .dash-citazione-togli:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
 @media (prefers-reduced-motion: reduce) {
-  .dash-bubble-filo.dash-bubble-streaming::after { animation: none; }
+  .dash-bubble-filo.dash-bubble-streaming::after { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 
-/* Il retroscena del turno sta sopra la risposta, smorzato e senza cornice. A sinistra corre il filo (#578):
-   niente scritte di stato, il movimento dice cosa succede. Regole: patterns/il-filo-dell-attesa.md. */
-.dash-activity {
-  position: relative;
-  align-self: flex-start;
-  width: 86%;
-  max-width: 86%;
-  box-sizing: border-box;
-  padding-left: 26px;
-  color: var(--dash-ink-mute);
-  font-size: 13px;
-  line-height: 1.45;
-  display: flex;
-  flex-direction: column;
-}
-/* La risposta si attacca al suo retroscena: meno aria fra i due che fra bolle. */
+/* Il blocco del filo dell'attesa sta in filo-attesa.css, condiviso con la chat dei Mazzi. Qui solo quello della home:
+   la risposta si attacca al suo retroscena, meno aria fra i due che fra bolle. */
 .dash-activity + .dash-bubble-filo { margin-top: -6px; }
-.dash-activity.dash-activity-vuoto { display: none; }
 @keyframes dash-activity-spin { to { transform: rotate(360deg); } }
-
-.dash-activity-filo { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
-.dash-activity-filo-tratto {
-  fill: none;
-  stroke: var(--dash-accent);
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* Tutti i nodi uguali: un puntino pieno, senza alone. La presa più larga è solo per il mouse. */
-.dash-activity-nodo { fill: var(--dash-accent); }
-.dash-activity-nodo-presa { fill: transparent; pointer-events: all; cursor: pointer; }
-.dash-activity[data-filo="gomitolo"] .dash-activity-nodo-presa { pointer-events: none; }
-
-/* Il gomitolo: una riga sola, il riassunto e la durata. La presa comprende il gomitolo a sinistra. */
-.dash-activity-head {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: calc(100% + 26px);
-  min-width: 0;
-  margin-left: -26px;
-  padding: 0 6px 0 26px;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 6px;
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition: max-height calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(300ms * var(--sn-motion, 1)) ease, color calc(160ms * var(--sn-motion, 1)) ease,
-    padding-left calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1);
-}
-.dash-activity[data-testa] .dash-activity-head { max-height: 26px; opacity: 1; }
-.dash-activity[data-filo="gomitolo"] .dash-activity-head { padding-left: calc(26px + var(--dash-gomitolo-spazio, 0px)); }
-.dash-activity-head:hover { color: var(--dash-ink-soft); }
-.dash-activity-label {
-  min-width: 0;
-  line-height: 24px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Un tentativo andato male: resta leggibile, ma non sembra un lavoro riuscito. */
-.dash-activity[data-failed="1"] .dash-activity-label { color: var(--dash-accent); }
-
-.dash-activity-body {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition: max-height calc(var(--dash-filo-gomitolo) * var(--sn-motion, 1)) cubic-bezier(.4, 0, .2, 1), opacity calc(300ms * var(--sn-motion, 1)) ease;
-}
-/* In attesa il filo penzola da solo: gli serve un po' di posto. */
-.dash-activity[data-phase="wait"] .dash-activity-body { min-height: 22px; }
-
-/* Una sezione: un pensiero e le azioni che ne sono nate. */
-.dash-activity-seg { display: flex; flex-direction: column; min-width: 0; animation: dash-seg-entra calc(320ms * var(--sn-motion, 1)) ease-out; }
-@keyframes dash-seg-entra { from { opacity: 0; transform: translateY(-4px); } }
-.dash-activity-seg-head {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  max-width: 100%;
-  min-width: 0;
-  height: 24px;
-  padding: 0 4px 0 0;
-  border: none;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: color calc(160ms * var(--sn-motion, 1)) ease;
-}
-.dash-activity-seg-head:hover,
-.dash-activity-seg-aperta > .dash-activity-seg-head,
-.dash-activity[data-phase="act"] .dash-activity-seg:last-child > .dash-activity-seg-head { color: var(--dash-ink-soft); }
-.dash-activity-seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-activity-seg[data-stato="pensa"] > .dash-activity-seg-head,
-.dash-activity-seg[data-stato="coda"] > .dash-activity-seg-head { display: none; }
-
-/* La trama: il ragionamento che scorre, piccolo e sfumato. Non si legge, si intravede. */
-.dash-activity-trama { display: none; }
-.dash-activity-seg[data-stato="pensa"] > .dash-activity-trama {
-  display: block;
-  height: 24px;
-  line-height: 24px;
-  overflow: hidden;
-  white-space: nowrap;
-  cursor: pointer;
-  font-size: 10.5px;
-  opacity: var(--dash-trama-opacity);
-  direction: rtl;
-  text-align: left;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-}
-.dash-activity-trama > span { direction: ltr; unicode-bidi: isolate; }
-
-/* L'ultimo pensiero non compare prima della risposta: lo si legge srotolando il gomitolo. */
-.dash-activity:not([data-filo="srotolato"]) .dash-activity-seg[data-stato="coda"] { display: none; }
-.dash-activity-seg[data-stato="coda"] > .dash-activity-seg-body { opacity: 0.85; }
-
-/* Dentro una sezione: il ragionamento per intero e, staccati sotto, gli esiti con la loro icona. */
-.dash-activity-seg-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 240px;
-  overflow-y: auto;
-  padding: 2px 10px 8px 0;
-  font-size: 12.5px;
-  line-height: 1.5;
-  color: var(--dash-ink-soft);
-  user-select: text;
-}
-.dash-activity-reasoning { white-space: pre-wrap; word-wrap: break-word; }
-/* Commento a metà lavoro («Provo subito tutti e tre…»): è una nota, non una bolla. */
-.dash-activity-note { color: var(--dash-ink-soft); }
-.dash-activity-esiti { display: flex; flex-direction: column; gap: 4px; color: var(--dash-ink-mute); }
-.dash-activity-esiti:empty { display: none; }
-.dash-activity-esiti:not(:first-child) { border-top: 1px solid var(--dash-line); padding-top: 7px; }
 /* Esito di un comando dentro la cronologia: più piccolo, output limitato. */
 .dash-cmd-result.dash-activity-cmd { margin-top: 0; font-size: 12px; }
 .dash-activity-cmd .dash-cmd-output { max-height: 10em; overflow: auto; }
-/* Le righe delle azioni: icona e due parole, in tono col blocco (non corsive, non un bottone). */
-.dash-action-step.dash-activity-row {
-  font-style: normal;
-  opacity: 1;
-  color: inherit;
-  font-size: 12.5px;
-  gap: 8px;
-}
-.dash-activity-row-icon {
-  width: 12px;
-  flex: none;
-  text-align: center;
-  font-size: 12px;
-}
-/* Il titolo esteso di un nodo, al passaggio del mouse. */
-.dash-filo-hint {
-  position: fixed;
-  z-index: 30;
-  pointer-events: none;
-  max-width: 60vw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  background: var(--dash-ink);
-  color: var(--dash-paper);
-  font-size: 11.5px;
-  padding: 4px 9px;
-  border-radius: 7px;
-  transform: translate(-50%, -125%);
-  opacity: 0;
-  transition: opacity calc(140ms * var(--sn-motion, 1)) ease;
-}
-.dash-filo-hint.dash-filo-hint-vis { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .dash-activity-head, .dash-activity-body, .dash-filo-hint { transition: none; }
-  .dash-activity-seg { animation: none; }
-}
 .dash-bubble-actions {
   margin-top: 10px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
+/* #2923 — sotto un rifiuto del modello: la riga piana come le note, il bottone come gli altri della bolla. */
+.dash-rifiuto { margin-top: 10px; }
+.dash-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute); }
+.dash-rifiuto .dash-bubble-actions { margin-top: 6px; }
+.dash-rifiuto-btn { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
 .dash-action-btn {
   display: inline-flex;
   align-items: center;
@@ -1435,7 +1173,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   color: var(--dash-paper);
 }
 .dash-action-btn-primary:hover { opacity: 0.85; }
-.dash-action-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
+.dash-action-btn[disabled], .dash-action-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 /* §5 — bottone distruttivo (cancellazione definitiva dall'archivio). */
 .dash-action-btn-danger {
   border-color: #c0392b;
@@ -1474,6 +1212,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 7px 14px;
   border-radius: 14px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 .dash-cmd-btn-cosa { line-height: 1.35; }
 .dash-cmd-btn-codice {
@@ -1500,7 +1239,17 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   color: var(--dash-ink-soft);
 }
 .dash-stile-accoglienza-testo { min-width: 0; overflow-wrap: anywhere; }
-.dash-stile-accoglienza .dash-action-btn { padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
+/* «Ho imparato: …» (#592.5): una riga del diario come le altre, la × piccola in coda e piena solo al passaggio. */
+.dash-imparato > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.dash-imparato-tolto > span:nth-child(2) { opacity: 0.6; }
+.dash-imparato-togli {
+  flex: none; font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+  border: none; background: transparent; color: inherit; opacity: 0.55;
+  border-radius: 50%; width: 20px; height: 20px; padding: 0;
+  transition: opacity calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-imparato-togli:hover, .dash-imparato-togli:focus-visible { opacity: 1; background: var(--dash-ink); color: var(--dash-paper); }
+.dash-stile-accoglienza .dash-action-btn, .dash-imparato .dash-action-btn { flex: none; padding: 3px 10px; font-size: 12.5px; transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* La frase della prima volta: una riga a sé sopra i bottoni, discreta come una nota. */
 .dash-cmd-primavolta {
   flex-basis: 100%;
@@ -1599,12 +1348,16 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 0 6px;
   overflow-wrap: anywhere;
 }
-/* In una riga a una linea tagliata coi puntini il riquadro si accorcia lui: un pezzo unico che non ci sta, la riga
-   lo nasconderebbe intero e del valore non resterebbe niente (#2662). */
-:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-altrui) { display: flex; align-items: baseline; white-space: pre; }
-:is(.dash-cambio-testo, .dash-activity-seg-label) > .dash-altrui {
-  flex: 0 1 auto; min-width: 2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* Riga a una linea a pezzi (SN_FILO_ATTESA.scriviInRiga): chi ha base 0 prende solo lo spazio avanzato, così si
+   accorcia prima ciò che segue il primo riquadro, poi il riquadro, poi le parole prima; ognuno coi puntini (#2662.3). */
+:is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-riga-resto) { display: flex; align-items: baseline; white-space: pre; }
+:is(.dash-riga-prima, .dash-riga-resto, .dash-riga-dopo, .dash-riga-resto > .dash-altrui) {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+.dash-riga-resto .dash-altrui { white-space: nowrap; }
+.dash-riga-prima, .dash-riga-resto > .dash-altrui { flex: 0 1 auto; }
+.dash-riga-resto, .dash-riga-dopo { flex: 1 1 0; max-width: max-content; }
+.dash-riga-resto { display: flex; align-items: baseline; min-width: 4em; }
 /* Il modello sta giudicando le schede: niente avanzamento da stimare, una rotella. */
 .dash-delete-note[data-cerco="1"]::before {
   content: '';
@@ -1618,10 +1371,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border: 2px solid currentColor;
   border-top-color: transparent;
   opacity: 0.7;
-  animation: dash-activity-spin calc(0.9s * var(--sn-motion, 1)) linear infinite;
+  animation: dash-activity-spin calc(0.9s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .dash-delete-note[data-cerco="1"]::before { animation: none; border-top-color: currentColor; }
+  .dash-delete-note[data-cerco="1"]::before { animation-duration: calc(2.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
 }
 /* Selettore lungo quanto quello delle liste nel testo della bolla, che sennò rimette il rientro. */
 .dash-delete-panel ul.dash-delete-list {
@@ -1763,7 +1516,8 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-right {
   grid-column: 3;
   grid-row: 1 / -1;
-  padding-top: 14px;
+  /* Più su della sinistra: la griglia sta verso l'angolo (#2865). */
+  padding-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1774,99 +1528,30 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   scrollbar-color: transparent transparent;
 }
 .dash-right:hover { scrollbar-color: var(--dash-line-strong) transparent; }
-/* A destra scorre la colonna intera: le carte non si schiacciano sotto «altro» quando la finestra è bassa. */
+/* A destra scorre la colonna intera: le carte non si schiacciano sotto la griglia quando la finestra è bassa. */
 .dash-right > .dash-carte { flex: none; padding: 2px; }
-/* La ricerca nel filo (#2372) prende la colonna intera: il resto torna quando la si chiude. */
-.dash-right.in-ricerca > :not(.dash-cerca) { display: none; }
+/* Un'app (la ricerca nel filo #2372, il Bluetooth #2396) prende la colonna intera: il resto torna quando la si chiude.
+   Entra con lo stesso passo per tutte (dashboard-colonna.js). */
+.dash-right[data-app] > :not(.dash-colonna-attiva) { display: none; }
+.dash-colonna-entra { animation: dash-colonna-entra calc(0.18s * var(--sn-motion, 1)) ease-out; }
+@keyframes dash-colonna-entra { from { opacity: 0; transform: translateX(10px); } }
+@media (prefers-reduced-motion: reduce) { .dash-colonna-entra { animation: none; } }
 
-/* Le voci del computer (#873) dove sul desktop sta l'orologio, allineate al testo delle carte; restano appoggiate
-   al bordo basso anche quando gli avvisi allungano la colonna. Colore solo per ciò che chiede attenzione. */
-.dash-sistema {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  min-width: 0;
-  padding: 8px 0 4px 14px;
-  background: var(--dash-paper);
-}
-/* Su una finestra bassa la colonna scorre sotto l'orologio: quello che resta sotto sfuma invece di uscire tagliato a
-   metà, e la sfumatura c'è solo finché sotto c'è altro (senza scorrimento la timeline è spenta e l'opacità resta 0). */
-.dash-sistema::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 32px;
-  background: linear-gradient(to bottom, transparent, var(--dash-paper) 85%);
-  pointer-events: none;
-  opacity: 0;
-  animation: dash-sotto-c-e-altro linear both;
-  animation-timeline: scroll(nearest block);
-}
-@keyframes dash-sotto-c-e-altro {
-  0%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-.dash-sis-icone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  max-width: 100%;
-}
-.dash-sis-voce {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0 8px;
-  border-radius: 10px;
-  color: var(--dash-ink-soft);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  user-select: none;
-  transition: background calc(0.12s * var(--sn-motion, 1)), color calc(0.12s * var(--sn-motion, 1));
-}
-.dash-sis-voce:hover,
-.dash-sis-voce:focus-visible {
-  background: var(--dash-card);
-  color: var(--dash-ink);
-  outline: none;
-}
+/* Le voci del computer (#873) sono app della griglia (#2781): l'orologio al posto del disegno, sotto il valore.
+   Colore solo per ciò che chiede attenzione. */
+.dash-sis-voce { font-variant-numeric: tabular-nums; user-select: none; }
 .dash-sis-voce:active { transform: translateY(0.5px); }
-.dash-sis-voce[data-voce="ora"] {
-  height: 38px;
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--dash-ink);
-}
-.dash-sis-icona { display: inline-flex; flex: none; }
+.dash-sis-icona { display: inline-flex; flex: none; height: var(--dash-app-icona); align-items: center; }
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
-.dash-sis-testo {
-  min-width: 0;
-  max-width: 104px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
+.dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: calc(var(--dash-app-icona) * 0.85); font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
 .dash-sis-voce[data-stato="bassa"],
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }
 /* #2394 — lo stato di prima di una pausa del lettore: la radio non si dice accesa né spenta finché non la rilegge. */
-.dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: dash-sis-respira calc(1.6s * var(--sn-motion, 1)) ease-in-out infinite; }
+.dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: dash-sis-respira calc(1.6s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
 @keyframes dash-sis-respira { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation: none; opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .dash-sis-voce[data-stato="leggendo"] .dash-sis-icona { animation-duration: calc(4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 
 .dash-sis-box {
   position: fixed;
@@ -1935,14 +1620,14 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   border: 2px solid var(--sn-border);
   border-top-color: var(--sn-accent);
   border-radius: 50%;
-  animation: sn-rinomina-gira calc(0.8s * var(--sn-motion, 1)) linear infinite;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 .dash-sis-attesa .dash-sis-rotella { margin-right: 0; }
 /* #2394 — l'elenco di prima resta in vista mentre arriva quello nuovo: la rotellina accanto al titolo lo dice. */
 .dash-sis-titolo .dash-sis-aggiorno { width: 7px; height: 7px; margin: 0 0 0 6px; }
 .dash-sis-titolo .dash-sis-aggiorno[hidden] { display: none; }
 .dash-sis-errore.dash-sis-parziale { color: var(--sn-muted); }
-@media (prefers-reduced-motion: reduce) { .dash-sis-rotella { animation-duration: calc(2.4s * var(--sn-motion, 1)); } }
+@media (prefers-reduced-motion: reduce) { .dash-sis-rotella { animation-duration: calc(2.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); } }
 .dash-sis-box .sn-select-option.dash-sis-occupato { color: var(--sn-muted); cursor: progress; }
 .dash-sis-box .sn-select-option.dash-sis-attuale { font-weight: 600; }
 .dash-sis-box .sn-select-option.dash-sis-attuale[aria-disabled="true"] { color: var(--sn-fg); cursor: default; }
@@ -1959,6 +1644,44 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-sis-errore .dash-sis-come { margin-top: 2px; color: var(--sn-muted); }
 /* #2096 — un dispositivo fra i preferiti: in cima all'elenco, con la sua stellina dopo il nome. */
 .dash-sis-box .sn-select-option.dash-sis-preferito::after { content: '★'; margin-left: 6px; color: var(--dash-accent); font-size: 0.85em; }
+/* #2395 — la riga è il dispositivo: icona, nome, il nome vero piccolo sotto. Il collegato si riconosce senza leggere:
+   icona nel colore di Filo e fondo appena acceso. */
+.dash-sis-box .sn-select-option.dash-sis-disp { display: flex; align-items: center; gap: 10px; padding-top: 6px; padding-bottom: 6px; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-preferito::after { margin-left: auto; padding-left: 6px; }
+.dash-sis-disp-icona { flex: none; display: inline-flex; width: 18px; height: 18px; color: var(--sn-muted); }
+.dash-sis-disp-testo { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.dash-sis-disp-nome,
+.dash-sis-disp-vero { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-sis-disp-vero { font-size: 11px; color: var(--sn-muted); font-weight: 400; }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-attuale { background-color: rgba(var(--sn-accent-rgb), 0.10); }
+.dash-sis-box .sn-select-option.dash-sis-disp.dash-sis-attuale .dash-sis-disp-icona { color: var(--dash-accent); }
+.dash-sis-rinomina {
+  min-width: 0;
+  width: 100%;
+  padding: 1px 4px;
+  margin: -2px -5px;
+  border: 1px solid var(--sn-accent);
+  border-radius: 6px;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font: inherit;
+  outline: none;
+}
+/* «Altri» e «Non in vista»: righe che si aprono, col numero a destra. */
+.dash-sis-box .sn-select-option.dash-sis-gruppo { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--sn-muted); }
+.dash-sis-freccia {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 6px 0 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform calc(0.15s * var(--sn-motion, 1));
+}
+.dash-sis-gruppo[aria-expanded="true"] .dash-sis-freccia { transform: rotate(45deg); }
+.dash-sis-quanti { margin-left: auto; font-variant-numeric: tabular-nums; }
+.dash-sis-box .sn-select-option[hidden] { display: none; }
 .dash-sis-apri {
   margin-top: 6px;
   padding: 4px 10px;
@@ -2122,6 +1845,41 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); outline: none; }
 .dash-file-chip-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-file-chip .dash-file-chip-togli { position: absolute; top: -6px; right: -6px; left: auto; }
+/* #1623.4 — un'immagine in preparazione: il suo posto c'è subito, con la rotella, finché non arriva l'anteprima. */
+.dash-img-attesa {
+  width: 48px; height: 48px; box-sizing: border-box; justify-content: center;
+  border: 1px solid var(--sn-border); border-radius: 8px;
+}
+.dash-img-attesa .dash-sis-rotella { width: 16px; height: 16px; margin: 0; }
+/* Invio premuto con immagini in preparazione: la domanda parte appena sono pronte, e il tasto gira. */
+.dash-send[data-modo="aspetta"]::before {
+  content: ''; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 35%, transparent); border-top-color: currentColor;
+  animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
+}
+/* #870.1 — una carta della home trascinata in chat: il titolo in grassetto, il contenuto al passaggio. */
+.dash-rif { position: relative; }
+/* Due righe: i conti del gomitolo (#1394) stanno in coda al titolo e devono vedersi. */
+.dash-rif b {
+  overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  line-height: 1.25; overflow-wrap: anywhere;
+}
+.dash-rif-anteprima {
+  display: none; position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 20;
+  width: min(340px, 80vw); max-height: 280px; overflow: auto; padding: 8px 10px; box-sizing: border-box;
+  border-radius: 8px; border: 1px solid var(--sn-border); background: var(--sn-bg); color: var(--sn-fg);
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; font-weight: 400; line-height: 1.45;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.dash-rif:hover .dash-rif-anteprima, .dash-rif:focus-within .dash-rif-anteprima { display: block; }
+.dash-bubble-rif { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 6px; }
+/* Nella bolla prendono i colori della bolla; il riquadro del contenuto si apre verso sinistra, dentro il filo. */
+.dash-bubble-rif .dash-file-chip {
+  height: auto; padding: 4px 10px; color: inherit; border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.dash-bubble-rif .dash-file-chip:hover,
+.dash-bubble-rif .dash-file-chip:focus-visible { background: rgba(var(--sn-accent-rgb), 0.3); }
+.dash-bubble-rif .dash-rif-anteprima { left: auto; right: 0; }
 
 .dash-lightbox {
   position: fixed; inset: 0;
@@ -2130,7 +1888,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   cursor: zoom-out; z-index: 1000;
 }
 .dash-lightbox.open { display: flex; }
-.dash-lightbox img { max-width: 95vw; max-height: 95vh; border-radius: 8px; }
+/* Con gli strumenti della foto bloccati aperti (#2347) la foto si fa da parte: nessun pezzo resta sotto il pannello. */
+.dash-lightbox { padding-right: var(--pd-spinta, 0px); box-sizing: border-box; }
+.dash-lightbox img { max-width: calc(95vw - var(--pd-spinta, 0px)); max-height: 95vh; border-radius: 8px; }
 
 /* Le scelte a livelli nell'intervista, autonomia (#1188) e privacy (#1589): i livelli come pillole con le tacche di
    una carica; sotto, la frase del livello su cui si passa (o di quello scelto). */
@@ -2182,11 +1942,12 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   text-overflow: ellipsis;
 }
 
-/* Evidenziazione live dell'input: arancione = comando Filo o sito, azzurro = comando shell,
-   rosso = comando "/" non riconosciuto. */
+/* Arancione = comando Filo o sito, azzurro = comando shell, rosso = "/" non riconosciuto, grigio = comando ancora
+   in controllo (#1176.2). Stesso peso per tutti: passando al verdetto il testo non si sposta. */
 .dash-input.is-cmd-filo    { color: #d98324; font-weight: 600; }
 .dash-input.is-cmd-shell   { color: #2f7fd1; font-weight: 600; }
 .dash-input.is-cmd-unknown { color: #d14343; font-weight: 600; }
+.dash-input.is-cmd-attesa  { color: var(--dash-ink-soft); font-weight: 600; }
 
 /* Bolla "comando" (echo del comando digitato): scatola QUADRATA — i comandi si
    distinguono così dalle bolle arrotondate delle istruzioni passate a Filo. */
@@ -2271,7 +2032,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   height: 1em;
   background: var(--dash-line);
   border-radius: 4px;
-  animation: dash-pulse calc(1.4s * var(--sn-motion, 1)) ease-in-out infinite;
+  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
 }
 @keyframes dash-pulse {
   0%, 100% { opacity: 0.5; }
@@ -2443,21 +2204,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   justify-content: space-between;
   gap: 12px;
 }
-.dash-thanks-total {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: var(--dash-radius-pill);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #8a5a12;
-  background: rgba(224, 169, 63, 0.16);
-  border: 1px solid rgba(224, 169, 63, 0.4);
-}
-.dash-thanks-total svg { display: block; color: #e0a93f; }
 .dash-thanks-item {
   padding: 12px 0;
   border-bottom: 1px solid var(--dash-line);
@@ -2476,17 +2222,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   letter-spacing: -0.01em;
   color: var(--dash-ink);
 }
-.dash-thanks-item-credits {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: #b07b1e;
-}
-.dash-thanks-item-credits svg { display: block; color: #e0a93f; }
 .dash-thanks-item-body {
   font-size: 13px;
   line-height: 1.5;
@@ -2585,8 +2320,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 360px;
-  overflow-y: auto;
+  /* Senza un'altezza sua: lo scambio aperto scorre col filo, mai un riquadro che scorre dentro l'altro (#974.1). */
 }
 .dash-riga-app-msg {
   max-width: 92%;
@@ -2629,3 +2363,19 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-velo-testo { position: absolute; white-space: pre-wrap; overflow-wrap: break-word; }
 .dash-velo-testo p { margin: 0 0 var(--velo-spazio, 0); }
 .dash-velo-colonna { position: absolute; box-sizing: border-box; display: none; }
+
+/* La home come chat accanto a una pagina (#2259): solo il filo e la casella, una riga sottile la separa dalla pagina. */
+.dash-accanto body { border-left: 1px solid var(--sn-border); box-sizing: border-box; }
+.dash-accanto .dash { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 8px 12px 12px; }
+.dash-accanto .dash-left,
+.dash-accanto .dash-right { display: none; }
+.dash-accanto .dash-center,
+.dash-accanto .dash-input-wrap { grid-column: 1; }
+.dash-accanto-chiudi {
+  position: absolute; top: 0; right: 0; z-index: 2;
+  width: 28px; height: 28px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--dash-ink-soft); font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.dash-accanto-chiudi:hover,
+.dash-accanto-chiudi:focus-visible { background: rgba(var(--sn-accent-rgb), 0.12); color: var(--dash-ink); }

@@ -48,7 +48,7 @@ test('le corse sono senza ripetizioni e partono dal lancio preparato, come finis
   assert.match(src, /const cli = \[join\(albero\.moduli, '@playwright', 'test', 'cli\.js'\), 'test', '--retries=0', '--reporter=list,json'/);
   assert.match(src, /preparaLancioElectron\(process\.execPath, cli\)/);
   assert.match(src, /aggiornaMain\(ROOT\)/, 'main appena scaricata');
-  // #2454: l'esito si legge dal resoconto, caso per caso, non dall'uscita di Playwright; su main corre lo spec del ramo.
+  // #2454: l'esito si legge dal resoconto, caso per caso, non dall'uscita di Playwright.
   assert.match(src, /PLAYWRIGHT_JSON_OUTPUT_FILE: resoconto/);
   assert.match(src, /esitiPerSpec\(report, specs\)/);
   assert.match(src, /for \(const spec of specDaRifareDaSoli\(prima\.esiti, specs\)\)/, 'chi non parte insieme agli altri si rifà da solo, su tutti e due i lati');
@@ -73,9 +73,18 @@ test('#2454: uno spec che non è partito non è un rosso, e il verdetto non dice
   assert.match(v, /Su main non è partito: il confronto non si è fatto/);
   assert.match(verdettoAffiancato({ ramo: 'non-corso', main: 'rosso' }), /Sul ramo non è partito: il confronto non si è fatto/);
   assert.match(verdettoAffiancato({ ramo: 'non-corso', main: 'non-corso' }), /né sul ramo né su main/);
-  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'rosso', copia: 'manca' }), /c'era già su main.*spec del ramo/);
-  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'non-corso', copia: 'manca' }), /aiuti che il ramo aggiunge/);
-  assert.doesNotMatch(verdettoAffiancato({ ramo: 'verde', main: 'verde', copia: 'diverso' }), /spec del ramo/);
+  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'manca' }), /c'era già su main.*spec del ramo/);
+  assert.match(verdettoAffiancato({ ramo: 'rosso', main: 'non-corso', suMain: 'manca' }), /aiuti che il ramo aggiunge/);
+  assert.equal(verdettoAffiancato({ ramo: 'verde', main: 'verde', suMain: 'manca' }), 'Verde su tutti e due.');
+});
+
+test('#2454.1: il rosso su main di uno spec che lì non c\'è non assolve il ramo', () => {
+  const v = verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'manca' });
+  assert.doesNotMatch(v, /non è del ramo/);
+  assert.match(v, /rosso per costruzione e resta del ramo/);
+  const d = verdettoAffiancato({ ramo: 'rosso', main: 'rosso', suMain: 'diverso' });
+  assert.match(d, /c'era già su main, non è del ramo/, 'con la versione di main il rosso di main è suo');
+  assert.match(d, /ho corso la versione di main/);
 });
 
 test('#2454: l\'esito è di ogni spec, dai suoi casi, anche dentro i describe', () => {
@@ -118,7 +127,7 @@ test('#2454 giro 1: il confronto è caso per caso, un caso rosso solo sul ramo r
   const ramo = esitiPerSpec(resocontoDi(file, { 'r1 vecchio': 'unexpected', 'r1 nuovo': 'unexpected' }), [spec])[spec];
   const main = esitiPerSpec(resocontoDi(file, { 'r1 vecchio': 'unexpected', 'r1 nuovo': 'expected' }), [spec])[spec];
   assert.deepEqual(ramo.rossi, ['r1 vecchio', 'r1 nuovo']);
-  const v = verdettoAffiancato({ ramo, main, copia: 'manca' });
+  const v = verdettoAffiancato({ ramo, main, suMain: 'manca' });
   assert.doesNotMatch(v, /c'era già su main, non è del ramo/);
   assert.match(v, /un caso è rosso solo sul ramo, e quello è del ramo: «r1 nuovo»/);
   assert.match(v, /Gli altri rossi del ramo \(1\) c'erano già su main/);
@@ -146,7 +155,7 @@ test('#2454 giro 1: uno spec che non parte insieme agli altri si rifà da solo',
   assert.deepEqual(specDaRifareDaSoli({ 'tests/a.spec.mjs': nc }, ['tests/a.spec.mjs']), [], 'da solo non si rifà: sarebbe la stessa corsa');
 });
 
-test('#2454: su main corre lo spec del ramo, copiato se lì manca o è diverso', () => {
+test('#2454.1: su main lo spec del ramo si copia solo se lì manca, dove c\'è corre quello di main', () => {
   const dir = cartellaTemporanea('spec-su-main-');
   const repo = join(dir, 'repo');
   const g = (...a) => {
@@ -175,13 +184,11 @@ test('#2454: su main corre lo spec del ramo, copiato se lì manca o è diverso',
 
   const specs = ['tests/verifica/1697.2/giro3.spec.mjs', 'tests/cambiato.spec.mjs', 'tests/uguale.spec.mjs', 'tests/assente.spec.mjs'];
   const esito = portaSpecDelRamo({ root: repo, shaRamo, shaMain, specs, dir: albero });
-  assert.deepEqual(esito.portati, [
-    { spec: 'tests/verifica/1697.2/giro3.spec.mjs', motivo: 'manca' },
-    { spec: 'tests/cambiato.spec.mjs', motivo: 'diverso' },
-  ]);
+  assert.deepEqual(esito.portati, ['tests/verifica/1697.2/giro3.spec.mjs']);
+  assert.deepEqual(esito.diversi, ['tests/cambiato.spec.mjs']);
   assert.deepEqual(esito.mancaSulRamo, ['tests/assente.spec.mjs']);
   assert.equal(readFileSync(join(albero, 'tests', 'verifica', '1697.2', 'giro3.spec.mjs'), 'utf8'), 'solo sul ramo\n');
-  assert.equal(readFileSync(join(albero, 'tests', 'cambiato.spec.mjs'), 'utf8'), 'sul ramo\n');
+  assert.equal(readFileSync(join(albero, 'tests', 'cambiato.spec.mjs'), 'utf8'), 'su main\n');
   assert.equal(readFileSync(join(albero, 'tests', 'uguale.spec.mjs'), 'utf8'), 'uguale\n');
   assert.equal(existsSync(join(albero, 'tests', 'assente.spec.mjs')), false);
 });

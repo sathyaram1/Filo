@@ -17,7 +17,7 @@ const { broadcastLiveUpdate, broadcastToTabs, ambitoDellaFinestra, annunciaCarte
 const { getEffectiveSettings } = require('./impostazioniEffettive');
 const { controllaUscita, linkCheChiedonoOk } = require('./porteUscita');
 const { editorFileSummariesList } = require('./osservazioniPerModello');
-const { handleAIRequest, extractJson, lessonsBufferText } = require('./chiamateModello');
+const { handleAIRequest, extractJson } = require('./chiamateModello');
 
 // Sole letture locali più la firma stabile: è la parte economica, quella che si può fare
 // a ogni apertura di scheda (#155).
@@ -26,7 +26,6 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const canServe = SN_CONST.canServeAction(settings, ACTIONS.FILO_DASHBOARD);
   const memory = await FiloMem.getMemory();
   const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
-  const lezioni = await lessonsBufferText();
   // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
   const conversazioni = await ContestoFilo.messaggiDelFilo().catch(() => []);
   const { stateText } = await FiloState.assemble({ sistema: false, conversazioni });
@@ -60,7 +59,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const momento = `${dataLunga}, ${partOfDay} (giorno ${isWeekend ? 'di weekend' : 'feriale'})`;
 
   const payload = {
-    profilo, preferenze, espansioni, lezioni, stato: stateText,
+    profilo, preferenze, espansioni, stato: stateText,
     // Notifiche e file li può aver scritti un modello che leggeva una pagina: e
     // da qui escono messaggio e bottoni della home (#592.4).
     notifiche: notiList.length
@@ -91,7 +90,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   };
 
   const signature = DashboardRefresh.computeSignature({
-    profilo, preferenze, espansioni, lezioni,
+    profilo, preferenze, espansioni,
     // La firma include id e riassunto di ogni file: la home si rigenera se uno cambia.
     noteIds: filesList.map((f) => `${f.id}:${f.summary}`),
     notificaIds: notiList.map((n) => n.id || n.text),
@@ -135,16 +134,21 @@ function avvisiVolati(sender) {
   return a && typeof a.colonna === 'function' ? a : null;
 }
 
-// Dove stanno carte e tasti per il modello, come li vede la home: una funzione in pausa non si nomina (#1592), e la
-// Bacheca in pausa è il tasto delle Segnalazioni.
-function descriviCarte(layout) {
+// Dove stanno carte e app per il modello, come li vede la home: una funzione in pausa non si nomina (#1592), e la
+// Bacheca in pausa è il tasto delle Segnalazioni. Nella griglia il suo posto resta vuoto, così i numeri dei posti tornano.
+async function descriviCarte(layout) {
   const CH = globalThis.SN_CARTE_HOME;
-  const dove = CH.descrivi(layout);
+  let visibili = {};
+  try { visibili = globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings()); } catch (_) {}
+  let nomi = {};
+  try { nomi = await require('./carteHome').nomiCollegamenti(); } catch (_) {}
+  const dove = CH.descrivi(layout, { visibili, nomi });
   const aperti = require('./inPausa').aperti();
   const mazzi = aperti.mazzi ? null : CH.carta('mazzi').titolo;
   const bacheca = aperti.bacheca ? null : CH.tasto('bacheca').titolo;
-  const vista = (l) => l.filter((t) => t !== mazzi).map((t) => (t === bacheca ? CH.SEGNALAZIONI.titolo : t));
-  return { destra: vista(dove.destra), tasti: vista(dove.tasti), altro: vista(dove.altro) };
+  const nome = (t) => (t === bacheca ? CH.SEGNALAZIONI.titolo : t);
+  const vista = (l) => l.filter((t) => t !== mazzi).map(nome);
+  return { destra: vista(dove.destra), griglia: dove.griglia.map((t) => (t === mazzi ? null : t && nome(t))), altro: vista(dove.altro) };
 }
 
 // null se il nome non è di una carta di sinistra tolta: allora decide il resto di CARTA_HOME.
@@ -170,7 +174,7 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
   const CH = globalThis.SN_CARTE_HOME;
   const Carte = require('./carteHome');
   const elenco = (voci) => voci.map((v) => ({ carta: v.chiave, tipo: v.tipo, titolo: v.titolo }));
-  const destra = descriviCarte(await Carte.leggi());
+  const destra = await descriviCarte(await Carte.leggi());
   const no = (error) => ({ executed: false, kept: false, output: { error, sinistra: elenco(sx), ...destra } });
   const voci = trovate.voci;
   if (!voci.length) return no('carta sconosciuta: scegli fra queste (carta = la chiave)');
@@ -200,18 +204,16 @@ async function cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender })
   if (v.fissa) return no(fissa(v));
   const mobili = sx.filter((x) => !x.fissa);
   const ordine = mobili.map((x) => x.chiave).filter((k) => k !== v.chiave);
-  const at = mobili.findIndex((x) => x.chiave === v.chiave);
   let dove;
   if (action.prima_di != null) {
     const rif = sx.find((x) => x.chiave === String(action.prima_di)) || CH.trovaSinistra(action.prima_di, sx).voci[0];
     if (!rif || rif.chiave === v.chiave) return no('la carta di riferimento non è a sinistra');
     if (rif.fissa) return no(fissa(rif));
     dove = ordine.indexOf(rif.chiave);
-  } else if (verso === 'cima') dove = 0;
-  else if (verso === 'fondo') dove = ordine.length;
-  else if (verso === 'su') dove = Math.max(0, at - 1);
-  else if (verso === 'giu') dove = Math.min(ordine.length, at + 1);
-  else return no('verso sconosciuto');
+  } else {
+    dove = CH.postoInLista(mobili.map((x) => x.chiave), v.chiave, verso);
+    if (dove === undefined) return no(CH.rifiutoVerso(verso));
+  }
   ordine.splice(dove, 0, v.chiave);
   const esito = await Carte.modifica({ tipo: 'ordina-sinistra', ordine, chiave: v.chiave });
   if (esito.errore) return no(esito.errore);
@@ -248,12 +250,19 @@ function buildNoKeyDashboard(settings, saved) {
     action: { type: 'NAVIGA', url: 'filo://options/options.html', label: 'Opzioni' },
     importance: 3,
   });
+  // Configurazione non arrivata (#3305): in Opzioni non c'è niente da scegliere. La home riparte da sola quando arriva,
+  // e accanto alla frase ha «Riprova».
+  if (motivo === 'config') {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata && settings.configNonArrivata.motivo);
+    const pagine = saved.length ? ' Intanto, le tue pagine salvate sono qui.' : '';
+    return { message: a.frase + pagine, spiega: { parola: a.parola, testo: a.spiegazione }, configAssente: true, suggestions };
+  }
   // La prima cosa che un utente nuovo deve fare sta a un clic, non in un menu.
   suggestions.unshift(motivo === 'chiave'
     ? {
       carta: 'crediti',
-      icon: 'credits', text: 'Apri Crediti e riscatta l\'invito',
-      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Crediti' },
+      icon: 'hourglass', text: 'Usa una tua chiave OpenRouter',
+      action: { type: 'NAVIGA', url: 'filo://credits/credits.html', label: 'Uso di Filo' },
       importance: 3,
     }
     : inOpzioni(motivo === 'pesi-aperti'
@@ -261,11 +270,12 @@ function buildNoKeyDashboard(settings, saved) {
       : 'Scegli un modello in Opzioni'));
   let message;
   if (motivo === 'chiave') {
-    message = 'Per attivare Filo serve un codice d\'invito: riscattalo nella pagina Crediti e ricevi i crediti per usare i modelli. Se preferisci, lì puoi mettere una tua chiave OpenRouter.';
+    // In lista d'attesa o con l'accesso in preparazione (#3148): la stessa frase della chat.
+    message = (globalThis.SN_INGRESSO_MAIN && globalThis.SN_INGRESSO_MAIN.fraseSenzaChiave()) || (globalThis.SN_INGRESSO_LIBERO || (require('../../shared/ingressoLibero'), globalThis.SN_INGRESSO_LIBERO)).FRASE_PREPARA;
   } else if (motivo === 'pesi-aperti') {
     message = 'I modelli che hai scelto vanno bene, ma «solo modelli a pesi aperti» li esclude tutti e nessuno di loro ha un equivalente a pesi aperti. In Opzioni puoi spegnere l\'interruttore o scegliere altri modelli.';
   } else {
-    message = 'I crediti ci sono, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
+    message = 'Filo è attivo, ma nessun modello configurato può rispondere: la configurazione dei modelli è vuota o cita modelli che non esistono più. Puoi sceglierne uno tu in Opzioni.';
   }
   // Il rimando alle pagine salvate solo se ce n'è almeno una: al primo avvio
   // non ce n'è nessuna, e indicava una lista vuota (#663).
@@ -334,7 +344,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
 // dal modello chiede l'OK, e un codice letto lì non esce. `parole` = quello che l'utente ha scritto, che può uscire.
 function contestoDellaHome(inputs) {
   const p = (inputs && inputs.payload) || {};
-  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'lezioni', 'eventi']
+  // La memoria c'è perché le lezioni, scritte anche da chat che avevano letto una pagina, ora stanno lì (#1565).
+  const letto = ['stato', 'notifiche', 'salvati', 'appunti', 'profilo', 'preferenze', 'espansioni', 'eventi']
     .map((k) => (typeof p[k] === 'string' ? p[k] : '')).filter((t) => t.trim()).join('\n');
   const provenienza = PageRead.contestoChat();
   PageRead.annotaLink(provenienza, ((inputs && inputs.saved) || []).map((x) => x && x.url).filter(Boolean).join('\n'));
@@ -404,7 +415,8 @@ async function handleFiloGenerateDashboard({ force = false, openTabsCount = 0 } 
   }
   if (force) {
     const inputs = await gatherDashboardInputs({ openTabsCount });
-    const result = await generateDashboardFromInputs(inputs);
+    // Chiesti dall'utente: in modalità leggera partono lo stesso.
+    const result = await require('./suRichiesta').suRichiesta(() => generateDashboardFromInputs(inputs));
     return { suggestions: result.suggestions, cached: false, ts: result.ts };
   }
   const cached = await FiloMem.getDashboardCache();

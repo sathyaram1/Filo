@@ -11,6 +11,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FINISH = join(REPO, 'scripts', 'finish-local.mjs');
+const TETTO = join(REPO, 'scripts', 'lib', 'tetto-controlli.mjs');
 // Il controllo di fine lavoro lancia questo spec in una cartella staccata col node_modules un livello sopra: si chiede
 // a Node dove sta, invece di presumerlo dentro il repo.
 const MODULI = dirname(dirname(dirname(createRequire(import.meta.url).resolve('@playwright/test/package.json'))));
@@ -38,7 +39,8 @@ function alberoConDueSpec(secondo) {
     `test('verde', () => { writeFileSync(${JSON.stringify(join(dir, 'a-fatto'))}, '1'); });`,
   ].join('\n'));
   const corpi = {
-    rosso: ["import { test, expect } from '@playwright/test';", "test('rosso', () => { expect(1).toBe(2); });"],
+    verde: ["import { test } from '@playwright/test';", "import { writeFileSync } from 'node:fs';", `test('verde anche lui', () => { writeFileSync(${JSON.stringify(join(dir, 'b-fatto'))}, '1'); });`],
+    rosso:["import { test, expect } from '@playwright/test';", "test('rosso', () => { expect(1).toBe(2); });"],
     lento: ["import { test } from '@playwright/test';", "test('lento', async () => { await new Promise((r) => setTimeout(r, 120_000)); });"],
     // Il test passa, il lancio è rosso: l'errore arriva fuori da ogni test.
     chiusura: [
@@ -68,15 +70,19 @@ function alberoConDueSpec(secondo) {
 }
 
 // Lo stesso lancio del controllo: spec a lotti, memoria dei verdi sulla punta della cartella.
-function scriptLancio(dir) {
+// `tetto`: il tetto del lancio (#2777) scaduto appena parte, a lotti di uno spec: corre il primo lotto e si ferma.
+function scriptLancio(dir, { tetto = false } = {}) {
   const s = join(dir, 'lancia.mjs');
   writeFileSync(s, [
     `import { runSpecsALotti, memoriaSpecVerdi } from ${JSON.stringify(pathToFileURL(FINISH).href)};`,
+    `import { apriTetto } from ${JSON.stringify(pathToFileURL(TETTO).href)};`,
     "import { execFileSync } from 'node:child_process';",
     `const dir = ${JSON.stringify(dir)};`,
     "const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).trim();",
-    `const ok = runSpecsALotti(['tests/a-verde', 'tests/b-altro'], 'prova', { dir, moduli: ${JSON.stringify(MODULI)} }, memoriaSpecVerdi(dir, sha));`,
+    `const tetto = ${tetto ? 'Object.assign(apriTetto(0.001), { specPerLotto: 1 })' : 'null'};`,
+    `const ok = runSpecsALotti(['tests/a-verde', 'tests/b-altro'], 'prova', { dir, moduli: ${JSON.stringify(MODULI)} }, memoriaSpecVerdi(dir, sha), () => {}, tetto);`,
     'process.stdout.write(`ESITO ${ok ? "verde" : "rosso"}\\n`);',
+    'if (tetto) process.stdout.write(`RIMASTI ${tetto.rimasti.join(",")}\\n`);',
   ].join('\n'));
   return s;
 }
@@ -98,6 +104,27 @@ test('un lotto con un rosso tiene il suo verde, e il rilancio rifà solo il ross
     execFileSync(process.execPath, [scriptLancio(dir)], { cwd: dir, stdio: 'ignore', timeout: 150_000 });
     expect(existsSync(join(dir, 'a-fatto')), 'il rilancio ha rifatto lo spec già verde').toBe(false);
     expect([...(await verdiDopo(dir, g))], 'il rosso non entra nella memoria').toEqual(['tests/a-verde']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('al suo tetto il lancio si ferma fra due lotti, e il rilancio corre solo gli spec rimasti', async () => {
+  test.setTimeout(240_000);
+  const { dir, g } = alberoConDueSpec('verde');
+  try {
+    const lancio = () => execFileSync(process.execPath, [scriptLancio(dir, { tetto: true })], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 150_000 });
+    const primo = lancio();
+    expect(primo).toContain('ESITO verde');
+    expect(primo, 'il secondo lotto non è partito').toContain('RIMASTI tests/b-altro');
+    expect(existsSync(join(dir, 'a-fatto'))).toBe(true);
+    expect(existsSync(join(dir, 'b-fatto'))).toBe(false);
+    expect([...(await verdiDopo(dir, g))]).toEqual(['tests/a-verde']);
+
+    rmSync(join(dir, 'a-fatto'));
+    const secondo = lancio();
+    expect(secondo, 'il rilancio arriva in fondo').toMatch(/RIMASTI \n/);
+    expect(existsSync(join(dir, 'a-fatto')), 'il verde del primo lancio non si rifà').toBe(false);
+    expect(existsSync(join(dir, 'b-fatto'))).toBe(true);
+    expect([...(await verdiDopo(dir, g))].sort()).toEqual(['tests/a-verde', 'tests/b-altro']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

@@ -15,9 +15,11 @@ async function ricorda(app, scelte) {
   }, scelte);
 }
 
-// «Resta connesso qui» dipende dalla privacy di serie, non da questo lavoro: le prove guardano il resto, e il suo posto.
-const CONNESSO = /^(Resta connesso qui|Non restare connesso)$/;
-const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t));
+// «Tieni l'accesso qui» dipende dalla privacy di serie, e le eccezioni del sito (#1813) da ogni pagina web: non da questo
+// lavoro. Le prove guardano il resto, e il loro posto.
+const CONNESSO = /^(Tieni l'accesso qui|Non tenere l'accesso)$/;
+const ECCEZIONI = /^(Consenti la pubblicità qui|Blocca la pubblicità qui|Blocca questo sito)$/;
+const senzaConnesso = (voci) => voci.map((x) => x.testo).filter((t) => !CONNESSO.test(t) && !ECCEZIONI.test(t));
 
 const ricordate = (shell) => shell.evaluate(async () => {
   const r = await window.filoShell.message({ type: 'permessi_siti_get' });
@@ -29,7 +31,7 @@ test('scheda di un sito senza permessi ricordati: niente Aiuto, nessuna riga dei
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
   const testi = senzaConnesso(voci);
-  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Chiudi']);
+  expect(testi).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi']);
   expect(voci.some((x) => x.hover)).toBe(false);
 });
 
@@ -41,7 +43,14 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
 
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const voci = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica'));
-  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Microfono: consentito', 'Notifiche: negate', 'Chiudi']);
+  // Nel menu a icone (#2555) le righe dei permessi stanno sotto la griglia, scritte: sono dati del sito.
+  expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
+  const righe = await app.evaluate(({ BrowserWindow }) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella') }))`);
+  });
+  expect(righe.map((r) => r.testo)).toEqual(['Microfono: consentito', 'Notifiche: negate']);
+  expect(righe.every((r) => !r.cella)).toBe(true);
   const tutte = voci.map((x) => x.testo);
   const connesso = tutte.findIndex((t) => CONNESSO.test(t));
   if (connesso >= 0) expect(connesso).toBeLessThan(tutte.indexOf('Microfono: consentito'));
@@ -59,5 +68,41 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   await expect.poll(() => ricordate(shell), { timeout: 8_000 }).toEqual(['audio:true', 'video:true']);
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   const dopo = await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Duplica') && !v.some((x) => x.testo === 'Notifiche: negate'));
-  expect(senzaConnesso(dopo)).toEqual(['Blocca', 'Duplica', 'Muta', 'Microfono: consentito', 'Chiudi']);
+  expect(senzaConnesso(dopo)).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi', 'Microfono: consentito']);
+});
+
+test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei permessi, e Invio toglie quella accesa', async ({ app, shell, testServer }) => {
+  const url = testServer.html('<title>Riunione</title><p>stanza');
+  const origine = new URL(url).origin;
+  await ricorda(app, { [`${origine}|audio`]: true, [`${origine}|notifiche`]: false });
+  const id = await apriEAspetta(app, url);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Notifiche: negate'));
+  const nelMenu = (js) => app.evaluate(({ BrowserWindow }, js) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    return m ? m.webContents.executeJavaScript(js) : null;
+  }, js);
+  const tasto = (k) => app.evaluate(({ BrowserWindow }, k) => {
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
+    m.webContents.sendInputEvent({ type: 'char', keyCode: k === 'Enter' ? '\r' : k });
+    m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
+  }, k);
+  const accesa = () => nelMenu(`(document.querySelector('.item.attiva .lbl') || {}).textContent || ''`);
+  await tasto('Right');
+  await expect.poll(accesa).toBe('Blocca');
+  // Le eccezioni del sito (#1813) possono portare la griglia su due file: si scende finché si arriva alle righe.
+  for (let i = 0, prima = 'Blocca'; i < 3; i++) {
+    await tasto('Down');
+    await expect.poll(accesa).not.toBe(prima);
+    prima = await accesa();
+    if (prima === 'Microfono: consentito') break;
+  }
+  await expect.poll(accesa).toBe('Microfono: consentito');
+  await tasto('Down');
+  await expect.poll(accesa).toBe('Notifiche: negate');
+  await tasto('Up');
+  await expect.poll(accesa).toBe('Microfono: consentito');
+  await tasto('Enter');
+  await expect.poll(() => ricordate(shell), { timeout: 8_000 }).toEqual(['notifiche:false']);
 });

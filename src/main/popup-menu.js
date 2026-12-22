@@ -11,8 +11,9 @@ const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
 
-// Icone del menu: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
-// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso.
+// Icone dei menu a elenco: il popup è una finestra a sé e non carica src/shared/icons.js, quindi
+// queste ne sono una COPIA — una voce che sta in tutte e due deve disegnare lo stesso. Il menu a icone (griglia)
+// prende le sue da src/shared/icons.js nel main, e le manda già disegnate.
 const ICON_PATHS = {
   // `note` in src/shared/icons.js: gli appunti vivono nell'editor, stessa icona.
   editor:
@@ -28,15 +29,9 @@ const ICON_PATHS = {
     '<circle cx="12" cy="12" r="3"/>' +
     '<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1.08-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1.08 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1.08z"/>',
 
-  colorPicker:
-    '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
-
   lock:
     '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
     '<path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
-  lockOpen:
-    '<rect x="5" y="11" width="14" height="9" rx="1.5"/>' +
-    '<path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
 
   // Le righe dei permessi del sito nel menu della scheda (#2087): le icone dei segni sulla linguetta (SN_PERMESSI_SCHEDA).
   mic:
@@ -56,13 +51,15 @@ const ICON_PATHS = {
     '<rect x="5" y="5" width="14" height="16" rx="2"/>' +
     '<path d="M9 3.5h6v3H9z"/><path d="M9 12h6"/><path d="M9 15.5h4"/>',
   readAloud:
-    '<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>' +
-    '<path d="M15.5 9.5a4 4 0 0 1 0 5"/><path d="M18 7a7.5 7.5 0 0 1 0 10"/>',
+    '<path d="M3.5 18L8 6l4.5 12"/><path d="M5.2 14h5.6"/>' +
+    '<path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>',
   wifi:
     '<path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>' +
     '<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/><path d="M12 19.25h.01"/>',
   pencil:
     '<path d="M4 20l4.5-1L19 8.5a2 2 0 0 0-3-3L5.5 15.5z"/><path d="M14 7.5l3 3"/>',
+  openTab:
+    '<path d="M13 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7"/><path d="M14 4h6v6"/><path d="M20 4l-9 9"/>',
 
   transparency:
     '<path d="M12 6.6C10.4 5.1 8.3 4.6 4 4.6v12.6c4.3 0 6.4.5 8 2 1.6-1.5 3.7-2 8-2V4.6c-4.3 0-6.4.5-8 2z"/>' +
@@ -77,42 +74,15 @@ const ICON_PATHS = {
 
   close:
     '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
-  // `undo` come in src/shared/icons.js: «Riapri scheda chiusa» sul «+» (#1695).
-  undo:
-    '<path d="M4 10h11a5 5 0 0 1 0 10h-4"/><path d="M8 6l-4 4 4 4"/>',
 
   // Freccia indietro: COPIA di `back` in src/shared/icons.js. Voce «Torna indietro» del menu dell'avviso del sito.
   back:
     '<path d="M19 12H5"/>' +
     '<path d="M11 6l-6 6 6 6"/>',
 
-  // Biscotto morsicato — righe del banner dei cookie nel menu della scheda (#754).
-  cookie:
-    '<path d="M12 3a9 9 0 1 0 9 9 3 3 0 0 1-3.6-3.4A3 3 0 0 1 14.4 5 3 3 0 0 1 12 3z"/>' +
-    '<path d="M8.5 9.5h.01"/><path d="M15.5 15h.01"/><path d="M9.5 15.5h.01"/><path d="M12.5 12h.01"/>',
-
-  // Chiave — «Resta connesso qui» / «Non restare connesso» (#759).
-  key:
-    '<circle cx="8" cy="15" r="4"/>' +
-    '<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>',
-
-  // Occhio — «Mostra il banner dei cookie».
-  eye:
-    '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>' +
-    '<circle cx="12" cy="12" r="2.8"/>',
-
   duplicate:
     '<rect x="9" y="9" width="11" height="11" rx="2"/>' +
     '<path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
-
-  sound:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M16.5 8.5a5 5 0 0 1 0 7"/>' +
-    '<path d="M19 6a8 8 0 0 1 0 12"/>',
-
-  mute:
-    '<path d="M4 9v6h4l5 4V5L8 9z"/>' +
-    '<path d="M17 9l4 6"/><path d="M21 9l-4 6"/>',
 
   help:
     '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>' +
@@ -122,19 +92,18 @@ const ICON_PATHS = {
   user:
     '<circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/>',
 
-  // Moneta forata col filo nel foro: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
+  // Due monete: COPIA di `credits` in src/shared/icons.js. Voce «Crediti» del menu Profilo.
   credits:
-    '<circle cx="12" cy="13.5" r="7"/>' +
-    '<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>' +
-    '<path d="M12 11.25V5.5"/>' +
-    '<path d="M12 5.5a2 2 0 1 0 0.01 0"/>',
+    '<circle cx="9" cy="9" r="6"/>' +
+    '<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>' +
+    '<path d="M8 6.8h1.2v4.4"/>',
 
   incognito:
-    '<path d="M3 13h18"/>' +
-    '<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>' +
-    '<circle cx="8" cy="16.2" r="2.3"/>' +
-    '<circle cx="16" cy="16.2" r="2.3"/>' +
-    '<path d="M10.3 16.2h3.4"/>',
+    '<path d="M3 10.5h18"/>' +
+    '<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>' +
+    '<circle cx="7.8" cy="17" r="2.6"/>' +
+    '<circle cx="16.2" cy="17" r="2.6"/>' +
+    '<path d="M10.4 16.6q1.6-1 3.2 0"/>',
 
   models:
     '<circle cx="12" cy="5" r="2"/>' +
@@ -144,16 +113,15 @@ const ICON_PATHS = {
     '<path d="M13 6.7L17.5 16.3"/>' +
     '<path d="M7.5 18L16.5 18"/>',
 
-  // "Apri da un altro paese": un globo, mai un lucchetto — il tono è viaggio.
-  globe:
-    '<circle cx="12" cy="12" r="9"/>' +
-    '<path d="M3 12h18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 1 0 18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 0 0 18"/>',
-
   decks:
     '<rect x="8" y="5" width="10" height="14" rx="1.5"/>' +
     '<path d="M6.5 7.2l-2.9.8 3.1 11 3.4-.9"/>',
+
+  scacchissimi:
+    '<circle cx="12" cy="8" r="2.6"/>' +
+    '<path d="M10.7 5.8L9 3.2M13.3 5.8L15 3.2"/>' +
+    '<path d="M9.8 10.6c0 2.8-1.3 5-2.8 7.2h10c-1.5-2.2-2.8-4.4-2.8-7.2"/>' +
+    '<path d="M6 20.5h12"/>',
 
   board:
     '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/>' +
@@ -212,14 +180,18 @@ const MARGIN = 26;
 
 // Dove sta la finestra del menu, in coordinate schermo: il menu ancorato a `x`, il bordo alto ~6px sotto `y`.
 function posizione(parentWin, entries, x, y) {
-  const WIDTH = computeMenuWidth(entries);
+  const griglia = aGriglia(entries) ? misuraGriglia(entries) : null;
+  const WIDTH = griglia ? griglia.larghezza : computeMenuWidth(entries);
   let contentH = PAD * 2;
-  for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
+  if (griglia) contentH += griglia.altezza;
+  else for (const e of entries) contentH += e && e.type === 'separator' ? SEP_H : ITEM_H;
   const WIN_W = WIDTH + MARGIN * 2;
   const WIN_H = contentH + MARGIN * 2;
   const cb = parentWin.getContentBounds();
+  // Con la riga del nome al passaggio il menu a riposo è più basso di lei, e la finestra le tiene il posto sopra.
+  const sopra = griglia && alPassaggio() ? NOME_H : 0;
   let popX = cb.x + x - MARGIN;
-  let popY = cb.y + y + 6 - MARGIN;
+  let popY = Math.max(cb.y - MARGIN, cb.y + y + 6 - MARGIN - sopra);
   if (popX + WIN_W > cb.x + cb.width) popX = cb.x + cb.width - WIN_W;
   // Sotto non c'è posto (un tasto destro in fondo alla finestra, sugli avvisi): si apre sopra il punto.
   if (popY + WIN_H - MARGIN > cb.y + cb.height) {
@@ -438,7 +410,7 @@ function postiDelleVoci(entries) {
   const posti = new Map();
   let n = 0;
   for (const e of entries || []) {
-    if (!e || e.type === 'separator' || e.disabled) continue;
+    if (!e || e.type === 'separator' || e.type === 'griglia' || e.disabled || e.info) continue;
     n += 1;
     const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
     if (!posti.has(valore)) posti.set(valore, n);
@@ -453,7 +425,15 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
   if (!voci.length) return;
-  apri(parentWin, { voci, x: Number(x) || 0, y: Number(y) || 0, scelta: typeof onSelect === 'function' ? onSelect : null, ripresa: false });
+  const { voci: unite, gruppi } = aGriglia(voci) ? conLeVarianti(voci) : { voci, gruppi: [] };
+  const scelta = typeof onSelect === 'function' ? onSelect : null;
+  // Il menu dell'icona che ne raccoglie altre: le sue voci, nello stesso punto, con la stessa scelta.
+  const sceglie = scelta && gruppi.length ? (a) => {
+    const k = typeof a === 'string' && a.startsWith('@action:' + VARIANTI) ? Number(a.slice(8 + VARIANTI.length)) : -1;
+    if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
+    else scelta(a);
+  } : scelta;
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
 }
 
 function apri(parentWin, r) {
@@ -489,6 +469,11 @@ function menuAperto(parentWin) {
   return s && s.aperto && s.win && !s.win.isDestroyed() ? s.win : null;
 }
 
+function chiudiMenu(parentWin) {
+  const s = parentWin ? stati.get(parentWin) : null;
+  if (s) chiudi(s);
+}
+
 // `fn` alla chiusura del menu di questa finestra (subito, se non è aperto).
 function quandoChiuso(parentWin, fn) {
   const s = parentWin ? stati.get(parentWin) : null;
@@ -499,19 +484,86 @@ function quandoChiuso(parentWin, fn) {
 // ── Il documento ──────────────────────────────────────────────────────────
 // Il menu prende la tastiera appena si apre: Esc lo chiude, le frecce scelgono la voce e Invio la esegue.
 // Le voci arrivano dal main (popup-menu:voci); `giro` accompagna ogni scelta, così il main scarta quelle di un menu passato.
-const SCRIPT_MENU = `(() => {
+let scriptMenu = null;
+const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   const api = window.popupApi;
   let giro = 0;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
-  const segna = (n) => {
+  // Nel menu a icone la riga fissa dice l'icona sotto il puntatore o col fuoco; senza, la cosa cliccata (data-riposo),
+  // più tenue. Al passaggio (#3069.3) compare solo su un'icona, nel posto vuoto che la finestra le tiene. Quando
+  // mostrarla e richiuderla lo decide la regola dei menu delle pagine, portata qui col suo sorgente (#3069.1).
+  const seguiIlNome = ${disposizione().seguiIlNome.toString()};
+  let ultima = null;
+  let perRiga = null;
+  // Il menu è largo quanto le icone: un nome che non ci sta perde l'oggetto, poi il tasto, e si legge intero al passaggio.
+  const scriviNome = (r, el) => {
+    const detto = el.dataset.nome;
+    r.textContent = detto;
+    r.classList.remove('riposo');
+    r.title = '';
+    let forme = [];
+    try { forme = JSON.parse(el.dataset.forme || '[]'); } catch (_) {}
+    for (const f of forme) {
+      if (r.scrollWidth <= r.clientWidth + 0.5) break;
+      r.textContent = f;
+    }
+    if (r.textContent !== detto) r.title = detto;
+  };
+  const nome = (el) => {
+    const riga = document.querySelector('.nome');
+    if (!riga) return;
+    if (riga !== ultima) {
+      ultima = riga;
+      const menu = riga.closest('.menu');
+      perRiga = seguiIlNome(!!menu && menu.classList.contains('al-passaggio'), {
+        apri: () => menu.classList.add('con-nome'),
+        chiudi: () => menu.classList.remove('con-nome'),
+        scrivi: (c) => scriviNome(riga, c),
+        riposo: () => {
+          riga.textContent = riga.dataset.riposo || '';
+          riga.classList.add('riposo');
+          riga.title = riga.dataset.riposo || '';
+        },
+      });
+    }
+    perRiga(el && el.dataset && el.dataset.nome ? el : null);
+  };
+  // La voce scelta dal puntatore (colMouse) se ne va con lui; quella scelta da tastiera resta.
+  let colMouse = false;
+  const segna = (n, daMouse = false) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
+    colMouse = daMouse && i >= 0;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
-    if (i >= 0) v[i].focus();
+    if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
+  // Il nome segue il puntatore: un'icona, anche spenta, lo dice; il bordo vuoto e l'uscita dalla finestra lo tolgono.
+  let sotto;
+  const seguiIlPuntatore = (e) => {
+    const b = e.target.closest && e.target.closest('button.item');
+    const k = b ? voci().indexOf(b) : -1;
+    const c = (e.target.closest && e.target.closest('[data-nome]')) || null;
+    if (k === i && c === sotto) return;
+    sotto = c;
+    if (k !== i) segna(k, true);
+    nome(c);
+  };
+  document.addEventListener('mouseover', seguiIlPuntatore);
+  document.addEventListener('mousemove', seguiIlPuntatore);
+  document.documentElement.addEventListener('mouseleave', () => {
+    sotto = null;
+    if (colMouse) segna(-1);
+    nome(i >= 0 ? voci()[i] : null);
+  });
+  // Il tasto destro su un'icona con le varianti apre le sue scelte (come la freccia delle voci a due zone).
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const c = e.target.closest && e.target.closest('[data-sub]');
+    if (c && api) api.select(c.dataset.sub, giro);
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-v]');
     if (b && api) api.select(b.dataset.v, giro);
@@ -522,13 +574,41 @@ const SCRIPT_MENU = `(() => {
     e.preventDefault();
     if (api && api.fuori) api.fuori(giro, e.clientX, e.clientY, e.button);
   });
-  document.addEventListener('mousemove', (e) => {
-    const b = e.target.closest && e.target.closest('button.item');
-    const k = b ? voci().indexOf(b) : -1;
-    if (k !== i) segna(k);
-  });
   document.addEventListener('keydown', (e) => {
     const n = voci().length;
+    const griglia = document.querySelector('.griglia');
+    if (griglia && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const col = Math.max(1, getComputedStyle(griglia).gridTemplateColumns.split(' ').length);
+      const celle = [...griglia.querySelectorAll('.cella')];
+      const qui = i >= 0 ? celle.indexOf(voci()[i]) : -1;
+      // Frecce nella griglia: le celle spente contano per la posizione, il fuoco va alla voce più vicina che si può usare.
+      const verso = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: col, ArrowUp: -col }[e.key];
+      // Le righe di testo sotto la griglia: ci si scende dall'ultima fila, e lì su e giù vanno in fila.
+      const riga = document.querySelector('button.item.riga');
+      if (riga && verso === col && qui >= 0 && qui + col >= celle.length) { e.preventDefault(); segna(voci().indexOf(riga)); return; }
+      const suRiga = i >= 0 && qui < 0;
+      if (suRiga && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); return; }
+      if (verso !== undefined && !suRiga) {
+        e.preventDefault();
+        // Senza fuoco: avanti è la prima voce, indietro l'ultima.
+        if (qui < 0) { segna(verso > 0 ? 0 : n - 1); return; }
+        let k = qui;
+        for (let giri = 0; giri < celle.length; giri++) {
+          k = (k + verso + celle.length) % celle.length;
+          const j = voci().indexOf(celle[k]);
+          if (j >= 0) { segna(j); return; }
+        }
+        return;
+      }
+      const t = e.key.length === 1 ? e.key.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+      const c = t ? griglia.querySelector('[data-tasto="' + t + '"]') : null;
+      if (c) { e.preventDefault(); c.click(); return; }
+      if ((e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) && i >= 0 && voci()[i].dataset.sub) {
+        e.preventDefault();
+        if (api) api.select(voci()[i].dataset.sub, giro);
+        return;
+      }
+    }
     const passo = { ArrowDown: i + 1, ArrowUp: (i < 0 ? n : i) - 1 + n, Home: 0, End: n - 1 }[e.key];
     if (e.key === 'Escape') { if (api) api.close(giro); }
     else if (passo !== undefined) segna(passo);
@@ -553,19 +633,178 @@ const SCRIPT_MENU = `(() => {
       const m = document.createElement('div');
       m.className = 'menu';
       m.innerHTML = d.html;
+      if (m.querySelector('.nome[data-al-passaggio]')) m.classList.add('al-passaggio');
       document.body.prepend(m);
+      // Una voce tagliata dal bordo (il nome di un sito, di una cartella) si legge intera al passaggio.
+      for (const l of m.querySelectorAll('.item .lbl')) if (l.scrollWidth > l.clientWidth + 1) l.closest('.item').title = l.textContent;
       api.pronto(giro);
       return;
     }
     const n = giro;
     requestAnimationFrame(() => requestAnimationFrame(() => api.vuoto(n)));
   });
-})();`;
+})();`);
 
 const ESCAPE = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' };
 const testoHTML = (v) => String(v == null ? '' : v).replace(/[<>&"']/g, (ch) => ESCAPE[ch]);
 
+// ── Il menu a icone (#2555): `{ type: 'griglia' }` in testa lo chiede. Ogni cella si costruisce dall'elenco unico
+// delle azioni come il tasto destro delle pagine (#2555.2): icona e tasto dal verbo (`verbo`, o quello che l'etichetta
+// nomina), la riga del nome «nome · oggetto · tasto», grandezza e icone per riga dalle Preferenze. Restano testo le
+// righe che informano (`info: true`) e i dati (`dato: true`, o con `hint`). Regole: patterns/il-tasto-destro-e-a-icone.md.
+const RIGA_NOME_H = 28;
+const RIGA_INFO_H = 26;
+const RIGA_INFO_A_CAPO_H = 15;
+let aspetto = null;
+// Le Preferenze del tasto destro (grandezza delle icone, icone per riga): le segue a ogni cambio, come il movimento.
+function segui(settings) {
+  try { aspetto = globalThis.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone); } catch (_) { aspetto = null; }
+}
+function misure() {
+  const a = aspetto || (globalThis.SN_CONST && globalThis.SN_CONST.opzioniMenuIcone ? globalThis.SN_CONST.opzioniMenuIcone({}) : null)
+    || { icona: 20, colonne: 6, nome: 'sempre' };
+  return { icona: a.icona, colonne: a.colonne, nome: a.nome, cella: disposizione().cellaDelMenu(a.icona) };
+}
+const aGriglia = (entries) => !!(entries && entries[0] && entries[0].type === 'griglia');
+function iconaGriglia(nome, px) {
+  try {
+    if (!globalThis.SN_ICONS) require('../shared/icons.js');
+    const f = globalThis.SN_ICONS && Object.prototype.hasOwnProperty.call(globalThis.SN_ICONS, nome) ? globalThis.SN_ICONS[nome] : null;
+    const svg = typeof f === 'function' ? f(px) : '';
+    if (typeof svg === 'string' && svg.startsWith('<svg')) return svg;
+  } catch (_) {}
+  return iconSvg(nome, px);
+}
+function disposizione() {
+  if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
+  return globalThis.SN_DISPOSIZIONE_ICONE;
+}
+// Un dato con la sua azione detta a parole (i permessi del sito, #2087; le pagine di Indietro) resta riga di testo.
+const eCella = (e) => !!e && e.type !== 'separator' && e.type !== 'griglia' && !e.info && !((e.hint || e.dato) && !e.disabled);
+function cellaDi(e, D) {
+  // Una voce col suo `nome` (le icone della barra, voceDellIcona) si dice da sé: niente verbo indovinato dall'etichetta.
+  const dichiarato = Object.prototype.hasOwnProperty.call(D.VERBI, e.verbo) ? e.verbo : '';
+  const s = typeof e.nome === 'string' && e.nome
+    ? { verbo: dichiarato, nome: e.nome, oggetto: String(e.oggetto || ''), tasto: String(e.tasto || ''), icona: dichiarato ? D.VERBI[dichiarato].icona : 'list' }
+    : D.voceScritta({ label: e.label, verbo: e.verbo, oggetto: e.oggetto });
+  // `icon` di chi scrive dice uno stato (Sblocca, l'audio muto); senza, l'icona del verbo, e quella generica a chi non ne ha.
+  return { e, icona: e.icon || (s ? s.icona : 'list'), nome: s ? s.nome : String(e.label || ''),
+    oggetto: s ? s.oggetto : String(e.oggetto || ''), tasto: s ? s.tasto : '', disabled: !!e.disabled, verbo: s ? s.verbo : '' };
+}
+
+// Le voci con lo stesso disegno («Sblocca e chiudi» e «Chiudi» di un avviso) sono un'icona sola, con la regola del tasto
+// destro delle pagine (D.unDisegnoUnIcona). Una voce col suo secondo livello (`subAction`) non ne raccoglie altre.
+const VARIANTI = '__varianti:';
+function conLeVarianti(entries) {
+  const D = disposizione();
+  const celle = entries.filter(eCella);
+  // L'icona del gruppo sta al posto della prima voce che ne fa parte, come nelle pagine.
+  const alPosto = new Map();
+  const via = new Set();
+  const gruppi = [];
+  // Un nome che la libreria non disegna è l'icona generica, come nelle pagine.
+  const disegno = (e) => { const i = e.subAction ? '' : cellaDi(e, D).icona; return i && iconaGriglia(i, 16) ? i : ''; };
+  for (const g of D.unDisegnoUnIcona(celle, { disegno })) {
+    if (!g.altre.length) continue;
+    const membri = new Set([g.prima, ...g.altre]);
+    const primo = entries.find((e) => membri.has(e));
+    alPosto.set(primo, { ...g.prima, subAction: VARIANTI + gruppi.length });
+    gruppi.push(g.altre);
+    for (const e of membri) if (e !== primo) via.add(e);
+  }
+  const voci = entries.filter((e) => !via.has(e)).map((e) => alPosto.get(e) || e);
+  return { voci, gruppi };
+}
+
+function partiDellaGriglia(entries) {
+  const celle = [];
+  const info = [];
+  const righe = [];
+  for (const e of entries || []) {
+    if (!e || e.type === 'separator' || e.type === 'griglia') continue;
+    if (e.info) info.push(e);
+    else if (!eCella(e)) righe.push(e);
+    else celle.push(e);
+  }
+  const D = disposizione();
+  const voci = celle.map((e) => cellaDi(e, D));
+  D.tastiUnici(voci);
+  const m = misure();
+  const n = Math.max(1, voci.length);
+  const colonne = D.colonneDelMenu(n, m.colonne);
+  return { voci, info, righe, colonne, file: Math.ceil(n / colonne), m };
+}
+const dettoDi = (v) => disposizione().rigaDelNome(v);
+// A riposo la riga del nome dice la cosa cliccata, come nelle pagine (#3069.2): `di` il suo nome (il titolo della
+// scheda, il nome dell'icona); senza, la frase di `oggetto`, una chiave delle frasi dell'elenco unico.
+function aRiposo(entries) {
+  const g = aGriglia(entries) ? entries[0] : null;
+  const O = disposizione().OGGETTI;
+  const frase = g && typeof g.oggetto === 'string' && Object.prototype.hasOwnProperty.call(O, g.oggetto) ? O[g.oggetto] : '';
+  const di = g && typeof g.di === 'string' ? g.di.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim() : '';
+  // `url`: `di` è il titolo di una pagina, e si dice come sul tasto destro dentro la pagina (senza «- YouTube»).
+  if (g && typeof g.url === 'string' && g.url) {
+    let host = '';
+    try { host = new URL(g.url).hostname; } catch (_) {}
+    const pagina = disposizione().dettoARiposo({ tipo: 'pagina', titolo: di, host, url: g.url });
+    if (pagina) return pagina;
+  }
+  return di || frase;
+}
+// «Solo al passaggio» (#3069.3): a riposo la riga non c'è, e la finestra tiene vuoto sopra il menu il posto dove cresce.
+const alPassaggio = () => misure().nome === 'passaggio';
+const NOME_H = RIGA_NOME_H - 6;
+function misuraGriglia(entries) {
+  const p = partiDellaGriglia(entries);
+  // Larga quanto le icone, al più quanto il nome nudo più lungo o la riga che informa (#3069.1): oggetto, tasto e riga a
+  // riposo si accorciano (formeDelNome). Una cella porta con sé i 2 px di spazio fra le celle (#2555.3).
+  const larghezza = Math.max(p.colonne * (p.m.cella + 2) + 24,
+    ...p.voci.map((v) => 28 + Math.ceil(String(v.nome || '').length * 7)),
+    ...p.info.map((e) => 28 + Math.ceil(String(e.label || '').length * 7.2)),
+    p.righe.length ? computeMenuWidth(p.righe) : 0);
+  const larga = Math.min(MENU_MAX_W, larghezza);
+  // Una riga che informa più lunga del menu va a capo (a cosa serve un permesso, #586.1): l'altezza conta ogni sua riga.
+  const aCapo = p.info.reduce((n, e) => n + Math.max(0, Math.ceil((String(e.label || '').length * 7.2) / (larga - 28)) - 1), 0);
+  return { larghezza: larga,
+    altezza: p.file * (p.m.cella + 2) + RIGA_NOME_H + p.info.length * RIGA_INFO_H + aCapo * RIGA_INFO_A_CAPO_H + p.righe.length * ITEM_H + 8 };
+}
+function grigliaHTML(entries) {
+  const { voci, info, righe, colonne, m } = partiDellaGriglia(entries);
+  // Tagliata dal bordo del menu si legge intera passandoci sopra.
+  const riposo = testoHTML(aRiposo(entries));
+  const passaggio = m.nome === 'passaggio' ? ' data-al-passaggio="1"' : '';
+  let html = `<div class="nome riposo" aria-live="polite" data-riposo="${riposo}" title="${riposo}"${passaggio}>${riposo}</div><div class="griglia" style="grid-template-columns:repeat(${colonne},${m.cella}px);--cella:${m.cella}px;--icona:${m.icona}px">`;
+  voci.forEach((v) => {
+    const e = v.e;
+    const nome = testoHTML(e.label || '');
+    const detto = testoHTML(dettoDi(v));
+    const forme = ` data-forme="${testoHTML(JSON.stringify(disposizione().formeDelNome(v)))}"`;
+    const verbo = v.verbo ? ` data-verbo="${testoHTML(v.verbo)}"` : '';
+    const ico = iconaGriglia(v.icona, m.icona) || iconaGriglia('list', m.icona);
+    // Il nome resta nel documento ma non si disegna: lo dicono l'etichetta accessibile e la riga del nome.
+    const lbl = `<span class="lbl" hidden>${nome}</span>`;
+    if (e.disabled) {
+      html += `<div class="item disabled cella spenta" role="img" aria-label="${nome}" data-nome="${detto}"${forme}${verbo}><span class="ico">${ico}</span>${lbl}</div>`;
+      return;
+    }
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    const sub = e.subAction ? ` data-sub="${testoHTML('@action:' + String(e.subAction))}"` : '';
+    html += `<button class="item cella" data-v="${testoHTML(valore)}" aria-label="${nome}"` +
+      ` data-nome="${detto}"${forme} data-tasto="${testoHTML(v.tasto)}"${verbo}${sub}><span class="ico">${ico}</span>${lbl}</button>`;
+  });
+  html += '</div>';
+  for (const e of info) html += `<div class="item disabled info">${testoHTML(e.label || '')}</div>`;
+  for (const e of righe) {
+    const ico = iconSvg(e.icon, 16);
+    const valore = e.action ? '@action:' + String(e.action) : String(e.url || '');
+    html += `<button class="item riga" data-v="${testoHTML(valore)}">${ico ? `<span class="ico">${ico}</span>` : ''}` +
+      `<span class="lbl">${testoHTML(e.label || '')}</span>${e.hint ? `<span class="hint">${testoHTML(e.hint)}</span>` : ''}</button>`;
+  }
+  return html;
+}
+
 function vociHTML(entries) {
+  if (aGriglia(entries)) return grigliaHTML(entries);
   let items = '';
   for (const e of entries || []) {
     if (!e) continue;
@@ -651,14 +890,29 @@ html,body{background:transparent;overflow:hidden;height:100%}
   display:inline-flex;align-items:center;justify-content:center;
   flex:0 0 30px;cursor:pointer;color:var(--muted);
 }
-.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}`;
+.subarrow:hover{background:rgba(196,90,59,0.12);color:rgba(196,90,59,0.95)}
+.griglia{display:grid;gap:2px;padding:0 8px 4px;justify-content:center}
+.menu.al-passaggio{margin-top:${margin + NOME_H}px}
+.menu.al-passaggio .nome{display:none}
+.menu.al-passaggio.con-nome{margin-top:${margin}px}
+.menu.al-passaggio.con-nome .nome{display:block}
+.cella{width:var(--cella,34px);height:var(--cella,34px);padding:0;justify-content:center;border-radius:6px;position:relative}
+.cella .ico{width:var(--icona,18px);height:var(--icona,18px);flex:0 0 var(--icona,18px);color:var(--fg)}
+.cella.attiva .ico,.cella:hover .ico{color:rgba(196,90,59,0.95)}
+.cella.spenta{display:flex;align-items:center;opacity:.35;padding:0}
+.cella .lbl[hidden]{display:none}
+.nome{padding:5px 12px 3px;height:${RIGA_NOME_H - 6}px;font-size:12px;line-height:${RIGA_NOME_H - 14}px;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nome.riposo{color:var(--muted)}
+.info{padding:5px 14px;border-top:1px solid var(--border)}`;
 }
 
 // Lo stesso documento della finestra riusata, già con le voci: lo usano gli spec che ne misurano il layout.
 function buildHTML(entries, isDark, margin = MARGIN) {
-  const voci = entries && entries.length ? `<div class="menu">${vociHTML(entries)}</div>` : '';
+  const html = entries && entries.length ? vociHTML(entries) : '';
+  const voci = html ? `<div class="menu${html.includes('data-al-passaggio="1"') ? ' al-passaggio' : ''}">${html}</div>` : '';
   return `<!DOCTYPE html><html${isDark ? ' class="scuro"' : ''}><head><meta charset="utf-8"><style>${stile(margin)}</style></head>` +
-    `<body>${voci}<script>${SCRIPT_MENU}</script></body></html>`;
+    `<body>${voci}<script>${SCRIPT_MENU()}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, quandoChiuso };
+module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
+  posizioneDelMenu: posizione };

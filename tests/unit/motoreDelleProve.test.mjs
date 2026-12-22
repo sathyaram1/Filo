@@ -104,8 +104,9 @@ test('il globalSetup di Playwright si ferma sul motore sbagliato, prima di prepa
 test('ensure-electron non dice «già pronto» su un pacchetto rimasto indietro: esce con 1 e il motivo', { skip: process.platform !== 'linux' || process.arch !== 'x64' ? 'agisce solo su Linux x64' : false }, () => {
   const dir = progetto({ pacchetto: '33.2.0', binario: '33.2.0' });
   try {
-    mkdirSync(join(dir, 'scripts'), { recursive: true });
+    mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true });
     copyFileSync(join(ROOT, 'scripts', 'ensure-electron.mjs'), join(dir, 'scripts', 'ensure-electron.mjs'));
+    copyFileSync(join(ROOT, 'scripts', 'lib', 'motore-electron.mjs'), join(dir, 'scripts', 'lib', 'motore-electron.mjs'));
     writeFileSync(join(dir, 'node_modules', 'electron', 'path.txt'), 'electron');
     writeFileSync(join(dir, 'node_modules', 'electron', 'dist', 'electron'), '');
     const r = spawnSync(process.execPath, [join(dir, 'scripts', 'ensure-electron.mjs')], { encoding: 'utf8' });

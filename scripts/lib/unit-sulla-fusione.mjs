@@ -23,6 +23,12 @@ const novitaFusione = () => {
   if (!globalThis.SN_NOVITA_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'novitaFusione.js'));
   return globalThis.SN_NOVITA_FUSIONE;
 };
+const elenchiFusione = () => {
+  if (!globalThis.SN_ELENCHI_FUSIONE) createRequire(import.meta.url)(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'elenchiFusione.js'));
+  return globalThis.SN_ELENCHI_FUSIONE;
+};
+// La prova vede i conflitti che vede il server: il driver degli elenchi della copia (driver-elenchi.mjs) qui non lavora.
+const SENZA_DRIVER_ELENCHI = ['-c', 'merge.elenchi.driver=git merge-file --marker-size=%L %A %O %B'];
 
 // Il reporter è quello di QUESTI strumenti, non dell'albero provato: se l'albero lo rompesse, ogni prova uscirebbe
 // «rossa anche su main» e fonderebbe tutto.
@@ -114,27 +120,27 @@ export function shaBlob(testo) {
 }
 
 /**
- * Nell'albero `dir` appena fuso (o fermo sul conflitto del solo registro, `conflitto`): le righe di novità del ramo
- * unite a quelle di main con la regola che applica anche il server (#2543), e committate. Senza conflitto solo se il
- * registro fuso ha righe del ramo sotto versioni che main ha già pubblicato: altrimenti la fusione resta quella di git.
- * → null (niente da fare) | { ok: true, novita } | { ok: false, motivo }
+ * Nell'albero `dir` appena fuso, o fermo sui file in conflitto `conflitto`: le righe di novità del ramo unite a quelle di
+ * main con la regola che applica anche il server (#2543), e committate, quando lo decide SN_NOVITA_FUSIONE.decidiUnione
+ * (la stessa della fila del server, #2959.1). → null (non si unisce) | { ok: true, novita } | { ok: false, motivo }
  */
 export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = false, nessunHook = '', oggi = new Date().toISOString().slice(0, 10) }) {
   // Interi, a capo finale compreso: sono i byte che legge il server.
   const blob = (ref, file = FILE_NOVITA) => {
     try { return String(execFileSync('git', ['cat-file', 'blob', `${ref}:${file}`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })); } catch (_) { return null; }
   };
+  const inConflitto = Array.isArray(conflitto) ? conflitto.length > 0 : !!conflitto;
   const main = blob(mainSha);
-  if (main === null) return conflitto ? { ok: false, motivo: 'non leggo il registro di main' } : null;
-  let manifesto;
-  try { manifesto = JSON.parse(blob(mainSha, 'package.json')); } catch (_) { return { ok: false, motivo: 'non leggo il package.json di main' }; }
+  let manifesto = null;
+  try { manifesto = JSON.parse(blob(mainSha, 'package.json')); } catch (_) { /* lo dice sotto, se serve */ }
   const percorso = join(dir, ...FILE_NOVITA.split('/'));
-  const { sottoUscite, uniscaNovita } = novitaFusione();
-  if (!conflitto) {
-    let sotto;
-    try { sotto = sottoUscite({ main, fuso: readFileSync(percorso, 'utf8'), uscita: String(manifesto.version || '') }); } catch (_) { return null; }
-    if (!sotto.length) return null;
-  }
+  const { decidiUnione, uniscaNovita } = novitaFusione();
+  let fuso = null;
+  if (!inConflitto) { try { fuso = readFileSync(percorso, 'utf8'); } catch (_) { /* senza registro resta git */ } }
+  const uscita = String((manifesto && manifesto.version) || '');
+  if (!decidiUnione({ conflitto, main, fuso, uscita }).unisci) return null;
+  if (main === null) return { ok: false, motivo: 'non leggo il registro di main' };
+  if (!manifesto || typeof manifesto !== 'object') return { ok: false, motivo: 'non leggo il package.json di main' };
   const b = git(['merge-base', mainSha, punta]);
   if (!b.ok) return { ok: false, motivo: `non trovo la base comune (${primaRiga(b.out)})` };
   const base = blob(b.out.trim());
@@ -145,9 +151,38 @@ export function uniscaNovitaNellAlbero({ git, dir, mainSha, punta, conflitto = f
   writeFileSync(percorso, r.src, 'utf8');
   const nessuno = nessunHook ? ['-c', `core.hooksPath=${nessunHook}`] : [];
   const add = git(['add', '--', FILE_NOVITA]);
-  const c = add.ok ? git([...IDENTITA, ...nessuno, 'commit', '--quiet', '--no-verify', ...(conflitto ? ['--no-edit'] : ['--amend', '--no-edit'])]) : add;
+  const c = add.ok ? git([...IDENTITA, ...nessuno, 'commit', '--quiet', '--no-verify', ...(inConflitto ? ['--no-edit'] : ['--amend', '--no-edit'])]) : add;
   if (!c.ok) return { ok: false, motivo: `non riesco a committare il registro unito (${primaRiga(c.out)})` };
-  return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: !!conflitto } };
+  return { ok: true, novita: { sha: shaBlob(r.src), righe: r.aggiunte.length, data: oggi, conflitto: inConflitto } };
+}
+
+/**
+ * Nell'albero `dir` fermo sui file in conflitto `conflitto`, se oltre al registro ci sono solo elenchi condivisi: ogni
+ * elenco cambiato da main e dal ramo prende l'unione della regola (#3036), come fa il server su una fusione in conflitto.
+ * Lascia i file nell'indice; il commit lo fa l'unione del registro.
+ * → null (non tocca a lei) | { ok: true, elenchi: [{ file, unite }] } | { ok: false, motivo }
+ */
+export function uniscaElenchiNellAlbero({ git, dir, mainSha, punta, conflitto = [] }) {
+  const E = elenchiFusione();
+  const file = Array.isArray(conflitto) ? conflitto : [];
+  if (!file.some((f) => E.FILE.includes(f)) || !file.every((f) => f === FILE_NOVITA || E.FILE.includes(f))) return null;
+  const b = git(['merge-base', mainSha, punta]);
+  if (!b.ok) return { ok: false, motivo: `non trovo la base comune (${primaRiga(b.out)})` };
+  const blob = (ref, f) => {
+    try { return String(execFileSync('git', ['cat-file', 'blob', `${ref}:${f}`], { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 })); } catch (_) { return null; }
+  };
+  const elenchi = [];
+  for (const f of E.FILE) {
+    const lati = { file: f, base: blob(b.out.trim(), f), main: blob(mainSha, f), ramo: blob(punta, f) };
+    if (!E.daUnire(lati)) continue;
+    const u = E.uniscaElenco(lati);
+    if (!u.ok) return { ok: false, motivo: u.motivo };
+    writeFileSync(join(dir, ...f.split('/')), u.src, 'utf8');
+    const add = git(['add', '--', f]);
+    if (!add.ok) return { ok: false, motivo: `non riesco a segnare ${f} come unito (${primaRiga(add.out)})` };
+    elenchi.push({ file: f, unite: u.unite });
+  }
+  return { ok: true, elenchi };
 }
 
 /** Quanto era profondo il clone, per il registro del server (#958). PURA. */
@@ -179,6 +214,13 @@ export function testoNovita(n) {
   return n.conflitto
     ? `▸ Novità: il conflitto sul registro risolto tenendo le righe dei due lati (${quante} nel blocco in cima). La fusione vera farà lo stesso.`
     : `▸ Novità: ${quante} sotto versioni già uscite su main ${n.righe === 1 ? 'portata' : 'portate'} nel blocco in cima. La fusione vera farà lo stesso.`;
+}
+
+/** La riga che dice cosa la prova ha fatto degli elenchi condivisi (#3036). PURA. */
+export function testoElenchi(elenchi) {
+  const quali = (elenchi || []).map((e) => e.file);
+  if (!quali.length) return '▸ Elenchi: il conflitto si scioglie col registro, nessun elenco da unire.';
+  return `▸ Elenchi: il conflitto su ${quali.join(', ')} risolto tenendo le aggiunte dei due lati. La fusione vera farà lo stesso.`;
 }
 
 /** Cosa si stampa dopo la prova. PURA. */
@@ -535,17 +577,25 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
     let novita = null;
     if (!contenuto) {
       const ga = gitIn(a.dir);
-      const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
+      const fusa = ga([...IDENTITA, '-c', `core.hooksPath=${nessunHook}`, ...SENZA_DRIVER_ELENCHI, 'merge', '--no-ff', '--no-edit', '--quiet', punta]);
       let n = null;
+      let soloElenchi = false;
       if (!fusa.ok) {
         const u = ga(['diff', '--name-only', '--diff-filter=U']);
         const file = u.ok ? u.out.split(/\r?\n/).filter(Boolean) : [];
         if (!file.length) return { errore: `fusione di prova non riuscita (${primaRiga(fusa.out)})`, mainSha };
-        // Un conflitto sul solo registro delle novità si risolve tenendo le righe dei due lati, come farà il server.
-        if (file.length !== 1 || file[0] !== FILE_NOVITA) return { ...decidiEsito({ conflitto: file }), mainSha };
-        n = uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: true, nessunHook });
-        if (!n.ok) {
-          scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
+        // Un conflitto sul registro e sugli elenchi condivisi si risolve tenendo le righe dei due lati, come farà il server.
+        const el = uniscaElenchiNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: file });
+        if (el && !el.ok) {
+          scrivi(`▸ Elenchi: il conflitto non si risolve a macchina (${el.motivo}).`);
+          return { ...decidiEsito({ conflitto: file }), mainSha };
+        }
+        if (el) scrivi(testoElenchi(el.elenchi));
+        const resto = el ? file.filter((f) => f === FILE_NOVITA) : file;
+        soloElenchi = Boolean(el) && !resto.length;
+        n =uniscaNovitaNellAlbero({ git: ga, dir: a.dir, mainSha, punta, conflitto: resto.length ? resto : true, nessunHook });
+        if (!n || !n.ok) {
+          if (n) scrivi(`▸ Novità: il conflitto sul registro non si risolve a macchina (${n.motivo}).`);
           return { ...decidiEsito({ conflitto: file }), mainSha };
         }
       } else {
@@ -554,7 +604,7 @@ function provaSullaStoria({ root, punta, git, lancia, scrivi, mainSha, ancheCont
       }
       if (n && n.ok) {
         novita = n.novita;
-        scrivi(testoNovita(novita));
+        if (novita.righe || !soloElenchi) scrivi(testoNovita(novita));
       }
     }
     let scelti = null;

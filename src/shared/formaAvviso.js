@@ -32,8 +32,10 @@
 
   // L'icona di un avviso: quella che chiede chi lo manda, se no dalla cosa che racconta.
   const ICONE = ['bell', 'warning', 'timer', 'alarm', 'download', 'globe', 'reload', 'blocked', 'check', 'sparkles'];
+  // `disp…` è la serie dei dispositivi Bluetooth (src/shared/icons.js): l'avviso di uno che si accende ha la sua (#2398).
+  const DISPOSITIVO = /^disp[A-Z][A-Za-z]{1,20}$/;
   function icona({ icona: chiesta = '', carta = '', errore = false } = {}) {
-    if (ICONE.includes(chiesta)) return chiesta;
+    if (ICONE.includes(chiesta) || DISPOSITIVO.test(String(chiesta))) return chiesta;
     if (errore) return 'warning';
     const tipo = String(carta || '').split(':')[0];
     if (tipo === 'download') return 'download';
@@ -48,9 +50,14 @@
     if (!/^https?:\/\//i.test(u)) return '';
     try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
   }
-  function menu({ azioni = [], indirizzo = '', quante = 1 } = {}) {
+  // `verbi`: quello che ogni pulsante ha dichiarato (`verbo` dell'azione), per l'icona nel tasto destro (#2555.2).
+  function menu({ azioni = [], verbi = [], indirizzo = '', quante = 1 } = {}) {
     const voci = [];
-    (Array.isArray(azioni) ? azioni : []).forEach((etichetta, i) => { if (etichetta) voci.push({ etichetta: String(etichetta), azione: String(i) }); });
+    (Array.isArray(azioni) ? azioni : []).forEach((etichetta, i) => {
+      if (!etichetta) return;
+      const verbo = Array.isArray(verbi) && typeof verbi[i] === 'string' ? verbi[i] : '';
+      voci.push({ etichetta: String(etichetta), azione: String(i), ...(verbo ? { verbo } : {}) });
+    });
     const sito = sitoDi(indirizzo);
     if (sito) voci.push({ etichetta: `Apri ${sito}`, azione: 'apri' });
     if (voci.length) voci.push(null);

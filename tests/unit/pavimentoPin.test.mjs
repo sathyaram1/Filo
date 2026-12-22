@@ -303,9 +303,9 @@ test('il pin di una scheda e la sigla di un modello restano, se la frase non par
 });
 
 test('la forma del codice con le lettere resta lineare su una riga lunga di simboli', async () => {
-  // Contro la stessa riga senza il nome del codice: il resto del pavimento su una parola lunga costa già da sé, e
-  // diverso per macchina. Con gli sguardi avanti senza misura la riga col nome costa sei volte tanto.
-  const simboli = 'a!'.repeat(5000);
-  const r = await rapportoFraCosti(() => P.oscura(`Una riga qualunque ${simboli}`), () => P.oscura(`Il codice di sblocco è ${simboli}`), { tetto: 3 });
-  assert.ok(r.entro, r.come);
+  // Si misura la crescita, non il costo contro una riga senza nome: quel rapporto è un fattore costante che cambia
+  // per macchina (#2788, 3,35 su Windows). Lineare costa circa 4 volte, con gli sguardi avanti senza misura 15.
+  const riga = (n) => `Il codice di sblocco è ${'a!'.repeat(n)}`;
+  const r = await rapportoFraCosti(() => P.oscura(riga(1000)), () => P.oscura(riga(4000)), { tetto: 8 });
+  assert.ok(r.entro, `quattro volte la riga costa ${r.come}`);
 });

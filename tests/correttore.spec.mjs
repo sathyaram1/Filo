@@ -118,11 +118,9 @@ test('«quseta» compare sbiadito e diventa pieno alla conferma, con «questa» 
   await expect(segno).not.toHaveClass(/sn-dubbio/, { timeout: 4000 });
   await expect.poll(() => coloreDelSegno(segno)).not.toBe(sbiadito);
   const menu = await tastoDestroSu(page, segno);
-  const prima = menu.primaVoce;
-  await expect(prima).toHaveClass(/sn-menu-correction/);
+  // La griglia delle icone resta sopra anche alla correzione (#1434, #2555), che le sta subito sotto.
+  const prima = menu.primaCorrezione;
   await expect(prima).toHaveText(/questa/);
-  // La fila contestuale resta sopra anche alla correzione (#1434), che le sta subito sotto.
-  await expect(menu.principale.locator(':scope > .sn-menu-row + .sn-menu-correction')).toHaveText(/questa/);
   await expect(menu.locator('.sn-menu-segno')).toHaveText('Refuso: «questa».');
   await expect(menu.voce('Ignora')).toBeVisible();
   await expect(menu.voce('Aggiungi al dizionario')).toBeVisible();
@@ -215,7 +213,7 @@ test('«qual\'è» e «il il» hanno il segno pieno subito, prima che il modello
   expect(prima.candidati).toBe('');
   expect(prima.sistema, 'le regole viaggiano nel messaggio di sistema').toBe(true);
   const menu = await tastoDestroSu(page, errore(page, 'qual'));
-  await expect(menu.primaVoce).toHaveText(/qual è/);
+  await expect(menu.primaCorrezione).toHaveText(/qual è/);
   await expect(menu.voce('Correggi tutti gli errori (2)')).toBeVisible();
   await app.evaluate(() => globalThis.__rilascia());
 });
@@ -245,7 +243,7 @@ test('«oggi sonno andato al mare»: un errore su «sonno», con «sono» in cim
   await expect(segno).toHaveText('sonno', { timeout: 6000 });
   await expect(segno).not.toHaveClass(/sn-dubbio/);
   const menu = await tastoDestroSu(page, segno);
-  const prima = menu.primaVoce;
+  const prima = menu.primaCorrezione;
   await expect(prima).toHaveText(/^sono/);
   await prima.locator('.sn-menu-correction-main').click();
   await expect(page.locator('#ta')).toHaveValue('oggi sono andato al mare ');
@@ -259,7 +257,7 @@ test('il modello cita il pezzo con uno spazio in più e l\'altro apice: il segno
   await expect(segno).toHaveText('sonno', { timeout: 6000 });
   await expect(segniDi(page, '.sn-spell-overlay .sn-errore')).toHaveCount(1);
   const menu = await tastoDestroSu(page, segno);
-  const prima = menu.primaVoce;
+  const prima = menu.primaCorrezione;
   await expect(prima).toHaveText(/^sono/);
   await prima.locator('.sn-menu-correction-main').click();
   await expect(page.locator('#ta')).toHaveValue('oggi l’amico sono andato al mare ');
@@ -347,6 +345,42 @@ test('in un campo su più righe il segno sta sotto la parola, sulla sua riga', a
   expect(r.segno.top).toBeLessThan(r.parola.bottom);
 });
 
+// #2993: la risposta che arriva mentre si batte la parola dopo vale, e la conferma arriva senza una seconda domanda.
+test('in un campo modificabile, la conferma che arriva mentre si continua a scrivere si posa', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { errori: { quseta: ['questa', 'Refuso.'] } });
+  await app.evaluate(() => { globalThis.__trattieni = true; });
+  await page.locator('#ce').click();
+  await batti(page, 'Prima riga');
+  await page.keyboard.press('Enter');
+  await batti(page, 'seconda riga con quseta ');
+  await expect.poll(async () => (await rapide(app)).filter((r) => r.candidati.includes('quseta')).length).toBe(1);
+  await batti(page, 'dentro ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(2);
+  await app.evaluate(() => globalThis.__rilascia());
+  await expect(errore(page, 'quseta')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+  expect((await rapide(app)).filter((r) => r.candidati.includes('quseta'))).toHaveLength(1);
+});
+
+// #2993: un pezzo perso per un cambio vero torna da rivedere anche se un altro controllo risponde dopo di lui.
+test('un dubbio il cui controllo si è perso si conferma, anche se il controllo partito dopo risponde per ultimo', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, { errori: { quseta: ['questa', 'Refuso.'] } });
+  await app.evaluate(() => { globalThis.__trattieni = true; });
+  await page.locator('#ta').click();
+  await batti(page, 'ciao quseta ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(1);
+  // «ciao a quseta »: il cambio cade dentro il pezzo in viaggio, e il controllo dopo manda solo «a ».
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await batti(page, 'a ');
+  await expect.poll(async () => (await rapide(app)).length).toBe(2);
+  expect((await rapide(app))[1].candidati).not.toContain('quseta');
+  await app.evaluate(() => globalThis.__inAttesa.shift()());
+  await page.waitForTimeout(150);
+  await app.evaluate(() => globalThis.__rilascia());
+  await expect(errore(page, 'quseta')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
+  await expect(page.locator('#ta')).toHaveValue('ciao a quseta ');
+});
+
 test('«quasi quasi» non è segnato, «il il» sì', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { errori: { 'il il': ['il', '«il» ripetuto.'] } });
   await page.locator('#ta').click();
@@ -356,7 +390,7 @@ test('«quasi quasi» non è segnato, «il il» sì', async ({ app, openTab, tes
   await expect(errore(page, 'quasi')).toHaveCount(0);
   await expect(errore(page, 'piano')).toHaveCount(0);
   const menu = await tastoDestroSu(page, errore(page, 'il'));
-  await menu.primaVoce.locator('.sn-menu-correction-main').click();
+  await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
   await expect(page.locator('#ta')).toHaveValue('quasi quasi vado piano piano con il cane ');
 });
 
@@ -402,7 +436,7 @@ test('spenta la parte del modello restano i segni del codice, pieni i sicuri e s
   expect(await rapide(app)).toEqual([]);
   // Il tasto destro sul candidato propone lo stesso la correzione che il codice conosce.
   const menu = await tastoDestroSu(page, errore(page, 'qual'));
-  await expect(menu.primaVoce).toHaveText(/qual è/);
+  await expect(menu.primaCorrezione).toHaveText(/qual è/);
 });
 
 test('lo zigzag del browser si spegne dove i segni li disegna Filo; con «Errori» spento anche nelle caselle di una riga', async ({ app, openTab, testServer }) => {
@@ -469,6 +503,19 @@ test('una password scritta in chat come risposta a chi la chiede non parte, anch
   });
   await batti(page,'certo, Gatto2024 ');
   await expect.poll(async () => (await partiti()).some((t) => t.includes('certo, [dato riservato]')), { timeout: 5000 }).toBe(true);
+  for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
+});
+
+// #3353 — col dizionario di Filo la frase che spiega la password parte intera; la password scritta prima del nome no.
+test('la frase che spiega la password parte intera al modello, la password scritta prima del suo nome no', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, {});
+  await expect.poll(() => app.evaluate(() => globalThis.__filoDizionarioDiFilo.stato().fase), { timeout: 20_000 }).toBe('pronto');
+  const partiti = await spiaPartiti(app);
+  await page.locator('#ta').click();
+  await batti(page, 'la password è memorizzata nel browser ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('la password è memorizzata nel browser')), { timeout: 5000 }).toBe(true);
+  await batti(page, 'e Gatto2024 is my wifi password ');
+  await expect.poll(async () => (await partiti()).some((t) => t.includes('[dato riservato] is my wifi password')), { timeout: 5000 }).toBe(true);
   for (const t of await partiti()) expect(t).not.toContain('Gatto2024');
 });
 

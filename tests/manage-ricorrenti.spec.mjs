@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const URL = 'filo://manage/manage.html';
 const ORA = Date.now();
@@ -32,12 +33,12 @@ const ISTANZA_COMPITI = {
 };
 
 // Un main finto con lo stato del server: `salva`, `togli` e `avvia` lo cambiano come ownerCompiti.
-async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {} } = {}) {
+async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISIONE, POTATURA], approvati = {}, rifiutaAmbito = {}, scala = null } = {}) {
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo && window.SN_RICORRENTI && window.SN_AMBITI && window.__mgRicorrenti);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi }) => {
-    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito };
+  await page.evaluate(({ owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza, lunedi, scala }) => {
+    window.__rc = { ricorrenti, inviati: [], letture: 0, rifiuta, compiti: [], approvati, rifiutaAmbito, scala };
     const orig = window.filo.message.bind(window.filo);
     const copia = (x) => JSON.parse(JSON.stringify(x));
     window.filo.message = async (msg) => {
@@ -45,7 +46,7 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
       if (msg && msg.type === 'auth_status') return { ok: true, isAdmin: owner, signedIn: true };
       if (msg && msg.type === 'ricorrenti_elenco') {
         rc.letture += 1;
-        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati) };
+        return { ok: true, adesso: Date.now(), ricorrenti: copia(rc.ricorrenti), ambiti: window.SN_AMBITI.elenco(rc.approvati), scala: rc.scala };
       }
       if (msg && msg.type === 'ambito_togli') {
         rc.inviati.push(copia(msg));
@@ -75,10 +76,10 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
         rc.compiti = [istanza];
         return { ok: true, id: msg.id, compitoId: 'C-20' };
       }
-      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco() };
+      if (msg && msg.type === 'compiti_elenco') return { ok: true, aperti: copia(rc.compiti), storico: [], altri: false, adesso: Date.now(), ambiti: window.SN_AMBITI.elenco(), scala: rc.scala };
       return orig(msg);
     };
-  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6 });
+  }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await apriScheda(page, 'ricorrenti');
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
@@ -213,6 +214,26 @@ test('il tetto di costo per corsa: automatico dalla mediana, scritto dall\'owner
   await form.getByRole('button', { name: 'Salva' }).click();
   await expect(form).toHaveCount(0);
   expect((await inviati(page, 'ricorrente_salva')).pop().ricorrente.tettoUsd).toBeNull();
+});
+
+// #2303.1: la corsa fermata oltre il tetto lascia il suo rapporto parziale, e la scheda lo dice; il tetto automatico
+// conta solo le corse finite col rapporto.
+test('il rapporto parziale di una corsa fermata si legge come tale, e la regola del tetto lo dice', async ({ openTab }) => {
+  const parziale = Object.assign({}, REVISIONE, {
+    tetto: { usd: 0, da: '', mediana: 0, corse: 0 },
+    istanza: { id: 'C-13', stato: 'fatto', esito: 'oltre il tetto: 121,50 $ su 120,00 $', creatoIl: ORA - 300 * MIN, nonPrimaDi: ORA - 300 * MIN, chiusoIl: ORA - 250 * MIN },
+    rapporto: { testo: 'A metà: 25 di 50, riparti da #900.', fiducia: 'fidato', scrittoIl: LUNEDI_6 - 24 * 60 * MIN + 41 * MIN, compitoId: 'C-13', parziale: true },
+  });
+  const page = await apri(openTab, { ricorrenti: [parziale, POTATURA] });
+  const r = riga(page, 'rev-domande');
+  await expect(r).toContainText('ultima istanza C-13, fatto: oltre il tetto: 121,50 $ su 120,00 $');
+  const b = r.locator('.mg-rc-rapporto-apri');
+  await expect(b).toHaveText(/^Rapporto parziale di C-13 · dom 25\/10 06:41/);
+  await expect(b).toHaveAttribute('title', 'Dove era arrivata l’ultima istanza: la prossima riparte da qui');
+  await b.click();
+  await expect(r.locator('.mg-rc-rapporto-testo')).toHaveText('A metà: 25 di 50, riparti da #900.');
+  await expect(r.locator('.mg-rc-tetto')).toHaveAttribute('title', /la prossima riparte dal suo rapporto parziale\. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di 5 \$\. Nessuna corsa finita col rapporto ancora/);
+  await page.screenshot({ path: 'tests/.shots/manage-ricorrenti-rapporto-parziale.png', fullPage: true });
 });
 
 test('un rifiuto del server si legge accanto al modulo col suo dettaglio, e quello scritto resta', async ({ openTab }) => {
@@ -377,9 +398,11 @@ test('una bozza resta sotto una rilettura che cambia la riga, e alla riapertura 
 test('tasto destro: le azioni della riga, più nuovo ricorrente e rilettura', async ({ openTab }) => {
   const page = await apri(openTab);
   await riga(page, 'rev-domande').locator('.mg-cp-nome').click({ button: 'right' });
-  const voci = page.locator('.mg-ctxmenu .sn-select-option');
-  await expect(voci).toHaveText(['Modifica', 'Avvia adesso', 'Spegni', 'Togli', 'Apri C-12 nei Compiti', 'Copia il rapporto', 'Copia il nome', 'Nuovo compito ricorrente', 'Rileggi dal server']);
-  await voci.filter({ hasText: 'Togli' }).click();
+  // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo (l'ordine lo dà il verbo).
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).sort()).toEqual(['Modifica', 'Avvia adesso', 'Spegni', 'Togli', 'Apri C-12 nei Compiti', 'Copia il rapporto', 'Copia il nome', 'Nuovo compito ricorrente', 'Rileggi dal server'].sort());
+  await menu.scegli(menu.locator('.sn-menu-griglia .sn-menu-row-btn[aria-label="Togli"]'));
   await expect(riga(page, 'rev-domande').locator('button[data-azione="togli"]')).toHaveText('Sì, toglilo');
 });
 
@@ -450,4 +473,30 @@ test('un ambito approvato si toglie con la conferma sul posto; gli iniziali no; 
   await expect(n.locator('[data-azione="togli-ambito"]')).toBeFocused();
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await fotoAmbiti(page, 'tests/.shots/manage-ricorrenti-ambiti-scuro.png');
+});
+
+test('l’aiuto dell’Urgenza dice i numeri della tabella del server, e li segue quando cambia (#2702.3)', async ({ openTab }) => {
+  const page = await apri(openTab, { scala: { priorita3: { da: 50, a: 63 }, risposta: 65, smistamento: 66 } });
+  const r = riga(page, 'rev-domande');
+  await r.getByRole('button', { name: 'Modifica' }).click();
+  const aiuto = r.locator('label.mg-cp-scelta:has([data-campo="urgenza"])');
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 50 a 63, «Gestisci la risposta» a 65 e «Gestisci la domanda» a 66.');
+
+  // La tabella cambia sul server mentre il modulo è aperto: la frase segue, il modulo resta.
+  await r.locator('[data-campo="testo"]').fill('Bozza');
+  await page.evaluate(() => { window.__rc.scala = { priorita3: { da: 52, a: 70 }, risposta: 75, smistamento: 76 }; });
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima. I feedback a priorità 3 stanno da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76.');
+  await expect(r.locator('[data-campo="testo"]')).toHaveValue('Bozza');
+
+  // Il modulo di un compito a mano chiede la stessa scala.
+  await apriScheda(page, 'compiti');
+  await page.locator('#mgCpNuovoApri').click();
+  await expect(page.locator('label.mg-cp-scelta:has(#mgCpUrgenza)')).toHaveAttribute('title', /da 52 a 70, «Gestisci la risposta» a 75 e «Gestisci la domanda» a 76\.$/);
+
+  // Un server che la scala non la manda ancora: nessun numero inventato.
+  await page.evaluate(() => { window.__rc.scala = null; });
+  await apriScheda(page, 'ricorrenti');
+  await page.evaluate(() => window.__mgRicorrenti.carica());
+  await expect(aiuto).toHaveAttribute('title', 'Più alta passa prima');
 });

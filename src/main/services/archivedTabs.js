@@ -12,6 +12,8 @@
   const Copie = require('./copieIcone');
   // Chi l'ha chiusa (#884): la regola sta in cercaSchedeChiuse.js.
   const { motivoDi } = require('./cercaSchedeChiuse');
+  const { gruppoDi } = require('../tabs/schedeChiuse');
+  const { perConservare } = require('../tabs/storia');
 
   // La chiave dove l'archivio stava in storage.json: serve solo a migrarlo.
   const CHIAVE_VECCHIA = global.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
@@ -22,7 +24,7 @@
   }
 
   function cartella() {
-    const root = process.env.FILO_USER_DATA || require('electron').app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
     return path.join(root, 'archivio-schede');
   }
 
@@ -96,7 +98,11 @@
   async function iconaLocale(t) {
     const f = typeof t.favicon === 'string' ? t.favicon : '';
     if (!f || Copie.eCopia(f)) return t;
-    if (/^data:/i.test(f)) return { ...t, favicon: await Copie.conserva(f) };
+    if (/^data:/i.test(f)) {
+      const copia = await Copie.conserva(f);
+      // Una copia che il disco non scrive lascia l'immagine nella voce: il giro delle icone riprova (#1273.2).
+      return copia || !Copie.eImmagine(f) ? { ...t, favicon: copia } : t;
+    }
     const daChiedere = !t.proxy && /^https?:\/\//i.test(f) ? f : '';
     const { faviconDaChiedere, ...resto } = t;
     return { ...resto, favicon: '', ...(daChiedere ? { faviconDaChiedere: daChiedere } : {}) };
@@ -109,6 +115,7 @@
       if (n !== t) nuove.set(t.id, n);
     }
     if (nuove.size) d.riscrivi((t) => nuove.get(t.id) || t);
+    if (d.tutti().some((t) => /^data:/i.test(typeof t.favicon === 'string' ? t.favicon : ''))) riordinaIcone();
   }
 
   async function list() {
@@ -143,6 +150,13 @@
     const d = await apri();
     // `meta.favicon`: il data: URL che la scheda ha scaricato con la sua sessione (col proxy, se ce l'aveva).
     const favicon = await Copie.conserva(meta.favicon);
+    // Senza copia, l'icona che la pagina dichiarava (#1273.11): il riordino la chiede prima di quella solita del sito.
+    const dichiarata = !favicon && !(meta.proxy && meta.proxy.country) ? Vecchie().indirizzoWeb(meta.faviconDaChiedere) : '';
+    // Da dove il sito ha preso le sue copie in cache: cancellando la scheda, anche dopo un riavvio, vanno via anche quelle.
+    let terzi = [];
+    try { terzi = global.SN_CACHE_SITI?.terziDi(u.testo) || []; } catch (_) {}
+    // Senza le pagine dei siti tolti mentre la scheda era aperta.
+    const storia = storiaSenza(meta.storia, dimenticate.filter((r) => r.sito || r.url));
     const entry = {
       id: uuid(),
       url: u.testo,
@@ -150,6 +164,7 @@
       ...(u.tagliato ? { urlTagliato: true } : {}),
       ...(t.tagliato ? { titleTagliato: true } : {}),
       favicon,
+      ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
       // Colore identità del sito (§1.2): serve all'ordine cromatico in archivio.
       identityColor: meta.identityColor || null,
       openedAt: meta.openedAt || null,
@@ -161,8 +176,15 @@
       motivo: motivoDi(meta),
       // Il giro della pulizia che l'ha archiviata: 'idle' (inattività), 'reopen' (riapertura), 'manual', 'chat'.
       ...(meta.giro && /^[a-z]{1,12}$/.test(String(meta.giro)) ? { giro: String(meta.giro) } : {}),
+      // Chiusa insieme ad altre con un gesto solo (#2376): Ctrl+Shift+T le ridà insieme anche dopo un riavvio.
+      ...(gruppoDi(meta) ? { gruppo: gruppoDi(meta) } : {}),
       // L'ultima volta che ha suonato (#1397): «rimettimi la musica» la riapre anche chiusa.
       ...(Date.parse(meta.audioAt) > 0 ? { audioAt: new Date(Date.parse(meta.audioAt)).toISOString() } : {}),
+      // Un file del computer: il file da cui aveva la concessione (l'indice di un capitolo), per riaprirla com'era (#1905.11).
+      ...(/^file:/i.test(u.testo) && typeof meta.fileBase === 'string' && /^file:/i.test(meta.fileBase) && !taglia(meta.fileBase, MISURA.url).tagliato
+        ? { fileBase: meta.fileBase } : {}),
+      // La cronologia di Indietro e Avanti: riaperta da chat, pagine o dopo un riavvio torna come con Ctrl+Shift+T (#2886.3).
+      ...(storia ? { storia } : {}),
       // URL delle altre tab aperte nello stesso momento (contesto di lavoro).
       coOpenUrls: insieme.map((x) => x.testo),
       ...(insiemeTagliati.length ? { coOpenUrlsTagliati: insiemeTagliati } : {}),
@@ -171,6 +193,7 @@
       proxy: meta.proxy && meta.proxy.country
         ? { country: String(meta.proxy.country), tier: meta.proxy.tier || null }
         : null,
+      ...(terzi.length ? { originiTerze: terzi } : {}),
     };
     const r = d.aggiungi(entry);
     if (r) entrate([r]);
@@ -202,7 +225,15 @@
     const via = new Set(ids);
     const urlVia = new Set();
     const icone = [];
-    for (const id of via) { const t = d.prendi(id); if (t && t.url) urlVia.add(t.url); if (t) icone.push(t.favicon); }
+    const terzi = [];
+    for (const id of via) {
+      const t = d.prendi(id);
+      if (t && t.url) urlVia.add(t.url);
+      if (t) icone.push(t.favicon);
+      if (t && Array.isArray(t.originiTerze)) terzi.push(...t.originiTerze);
+    }
+    // Ogni strada che toglie schede passa di qui: le copie dei loro siti escono dalla cache con loro (#825.1).
+    senzaCache([...urlVia], terzi);
     for (const t of d.tutti()) if (!via.has(t.id) && urlVia.has(t.url)) urlVia.delete(t.url);
     uscita([...via]);
     const tolte = d.togli([...via], (t) => {
@@ -254,19 +285,61 @@
   // solo per le schede aperte prima di adesso (una visita di dopo non è stata tolta). Vale finché Filo resta aperto.
   const dimenticate = [];
 
+  // Le pagine di un sito o di un indirizzo tolti escono anche dalla cronologia di Indietro delle altre schede (#2886.3).
+  function storiaSenza(storia, regole) {
+    const E = global.SN_FILO_EVENTI;
+    const tolta = (v) => regole.some((r) => (r.url && v.url === r.url) || (r.sito && E && E.delSito(v.url, r.sito)));
+    const s = perConservare(storia);
+    return s ? perConservare({ prima: s.prima.filter((v) => !tolta(v)), dopo: s.dopo.filter((v) => !tolta(v)) }) : null;
+  }
+
   async function dimenticaPagine(periodo = {}) {
     if (Disco.inIncognito()) return 0;
     dimenticate.push(regolaDimenticate(periodo, { finoA: Date.now() }));
     const r = regolaDimenticate(periodo);
     const d = await apri();
     const ids = d.tutti().filter((t) => coperta(t, r)).map((t) => t.id);
-    return ids.length ? togli(d, ids) : 0;
+    const tolte = ids.length ? togli(d, ids) : 0;
+    if (r.sito || r.url) {
+      const cambia = (t) => t.storia && JSON.stringify(storiaSenza(t.storia, [r])) !== JSON.stringify(perConservare(t.storia));
+      if (d.tutti().some(cambia)) {
+        d.riscrivi((t) => {
+          if (!cambia(t)) return t;
+          const { storia, ...resto } = t;
+          const s = storiaSenza(storia, [r]);
+          return s ? { ...resto, storia: s } : resto;
+        });
+      }
+    }
+    return tolte;
+  }
+
+  // Quante ne toglierebbe dimenticaPagine: il conto che la conferma dice prima del sì (#866.1).
+  async function contaPagine(periodo = {}) {
+    if (Disco.inIncognito()) return 0;
+    const r = regolaDimenticate(periodo);
+    return (await apri()).tutti().filter((t) => coperta(t, r)).length;
+  }
+
+  // Le cancellazioni per periodo e per sito restano nel filo per sempre: una scheda di un backup o di un altro
+  // dispositivo che una di loro copre non rientra, nemmeno dopo un riavvio (#866.1).
+  async function coperteDalFilo() {
+    let tagli = [];
+    try { tagli = (await global.SN_IL_FILO?.tagli?.()) || []; } catch (_) {}
+    // La stessa regola con cui la cancellazione le ha tolte: con l'indirizzo, se l'aveva; mai quelle che non le toccavano.
+    const regole = tagli.filter((c) => c.schede !== false).map((c) => regolaDimenticate({ da: c.da, a: c.a, sito: c.sito, url: c.url || null }));
+    return (t) => regole.some((r) => coperta(t, r));
+  }
+
+  function senzaCache(urls, terzi = []) {
+    try { global.SN_CACHE_SITI?.togliOrigini(urls, terzi).catch(() => {}); } catch (_) {}
   }
 
   async function clear() {
     if (Disco.inIncognito()) return [];
     const d = await apri();
     const icone = d.tutti().map((t) => t.favicon);
+    senzaCache(d.tutti().map((t) => t.url), d.tutti().flatMap((t) => (Array.isArray(t.originiTerze) ? t.originiTerze : [])));
     d.svuota();
     uscita(null);
     Copie.togliSeOrfane(icone);
@@ -278,17 +351,19 @@
   async function importa(voci) {
     if (Disco.inIncognito() || !Array.isArray(voci)) return 0;
     const d = await apri();
+    const tolta = await coperteDalFilo();
     const pronte = [];
     for (const t of voci) {
-      if (!t || typeof t !== 'object' || Array.isArray(t)) continue;
+      if (!t || typeof t !== 'object' || Array.isArray(t) || tolta(t)) continue;
       pronte.push(await iconaLocale(typeof t.id === 'string' && t.id ? t : { ...t, id: uuid() }));
     }
     const entrati = entrate(d.aggiungiMolti(pronte, { inCoda: true }));
-    if (entrati.some((t) => !t.favicon && !t.proxy)) riordinaIcone();
+    if (entrati.some((t) => (!t.favicon && !t.proxy) || /^data:/i.test(t.favicon))) riordinaIcone();
     return entrati.length;
   }
 
-  // `esiti`: id → { prima, a }, come in SN_SAVED_PAGES.aggiornaIcone. Una riscrittura sola: l'indirizzo chiesto non resta nei file.
+  // `esiti`: come in SN_SAVED_PAGES.aggiornaIcone. Una riscrittura sola: l'indirizzo chiesto resta nei file solo finché un
+  // guasto passeggero lo lascia da riprovare.
   async function aggiornaIcone(esiti) {
     if (Disco.inIncognito()) return 0;
     const d = await apri();
@@ -297,9 +372,7 @@
       const e = esiti.get(t.id);
       if (!e || Vecchie().statoIcona(t) !== e.prima) return t;
       cambiate++;
-      const { faviconDaChiedere, iconaMancante, ...resto } = t;
-      const esito = Vecchie().esitoIcona(t, e.a);
-      return { ...resto, favicon: esito.favicon, ...(esito.iconaMancante ? { iconaMancante: true } : {}) };
+      return Vecchie().conEsito(t, e);
     });
     return cambiate;
   }
@@ -307,7 +380,7 @@
   Copie.usaCopie('schede-archiviate', async () => (Disco.inIncognito() ? [] : (await apri()).tutti().map((t) => t.favicon)));
 
   global.SN_ARCHIVED_TABS = {
-    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, clear, importa, aggiornaIcone,
+    list, listMeta, ultimaPer, archive, update, remove, removeMany, dimenticaPagine, contaPagine, clear, importa, aggiornaIcone,
     suEntrate, suUscite, cartella,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

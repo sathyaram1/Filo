@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -79,14 +79,14 @@ test('i campi da scrivere: il ruolo solo per una routine', () => {
   assert.equal(M.campiDi({ classe: 'admin' }), null);
 });
 
-test('la provenienza per il giudice di priorità: il tetto solo alle routine e ai rilievi automatici dell\'app', () => {
+test('la provenienza per il giudice di priorità è solo testo: il tetto lo decide il giudice del server (#2713.1)', () => {
   const p = (clientId, senderProof) => M.provenienza({ clientId, senderProof });
-  assert.equal(p('routine:fixer', 'server').automatico, true);
-  assert.equal(p('auto:complaint').automatico, true);
-  assert.equal(p('filo:chat').automatico, false);
-  assert.equal(p('local:claude', 'admin').automatico, false);
-  assert.equal(p('routine:fixer').automatico, false, 'senza prova è un utente, senza tetto');
+  for (const [c, prova] of [['routine:fixer', 'server'], ['auto:complaint'], ['filo:chat'], ['local:claude', 'admin'], ['anon-1']]) {
+    assert.deepEqual(Object.keys(p(c, prova)), ['testo'], c);
+  }
   assert.equal(p('routine:verifier', 'server').testo.includes('verificatore'), true);
+  assert.equal(p('routine:fixer').testo, 'un utente', 'senza prova il nome riservato è un utente');
+  assert.equal(p('auto:complaint').testo, 'un rilievo automatico dell\'app');
   assert.equal(p('anon-1').testo, 'un utente');
 });
 
@@ -96,7 +96,8 @@ test('il modulo non parla di permessi: nessuna fiducia, nessun gruppo dell\'auto
 });
 
 test('l\'app non ha più un «mittente fidato» dal prefisso', () => {
-  for (const rel of ['src/shared/manageReview.js', 'src/shared/feedbackThread.js', 'src/pages/manage/manage.js', 'src/shared/feedbackStats.js']) {
+  const gestione = readdirSync(join(ROOT, 'src', 'pages', 'manage')).filter((f) => f.endsWith('.js')).map((f) => `src/pages/manage/${f}`);
+  for (const rel of ['src/shared/manageReview.js', 'src/shared/feedbackThread.js', 'src/shared/feedbackStats.js', ...gestione]) {
     const src = readFileSync(join(ROOT, rel), 'utf8');
     assert.doesNotMatch(src, /isTrustedClient|isTrustedIdentity/, `${rel} decide ancora la fiducia dal mittente`);
   }

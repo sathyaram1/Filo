@@ -99,8 +99,13 @@
       case A.ARCHIVE_EMBED:
         return { output: M.EMBED, inputs: [] };
       // La chat chiama le azioni come strumenti: un modello che non li regge risponde senza fare niente.
+      // La chat dei Mazzi lavora con gli stessi strumenti (#976).
       case A.FILO_CHAT:
+      case A.DECKS_CHAT:
         return { output: M.TEXT, inputs: [], tools: true };
+      // Una conversazione è testo che entra: un modello che ascolta e basta non la legge.
+      case A.CHAT_PURA:
+        return { output: M.TEXT, inputs: [M.TEXT] };
       default:
         return { output: M.TEXT, inputs: [] };
     }
@@ -125,7 +130,7 @@
     }
     for (const inp of req.inputs) {
       if (!caps.inputs.includes(inp)) {
-        const key = inp === M.AUDIO ? 'caps_block_input_audio' : 'caps_block_input_image';
+        const key = inp === M.AUDIO ? 'caps_block_input_audio' : inp === M.TEXT ? 'caps_block_input_text' : 'caps_block_input_image';
         return { ok: false, reason: t(key) };
       }
     }
@@ -156,13 +161,53 @@
     });
   }
 
+  // Un id grezzo (`hexgrad/kokoro-82m`) che di sicuro parla e basta: il catalogo delle voci lo conosce, o il nome lo dice
+  // senza dubbi. Solo questi si respingono fuori dalla lettura ad alta voce (#1347): un id ignoto resta ammesso.
+  function soloVoce(provider, modelId, meta) {
+    const V = global.SN_TTS_VOICES;
+    if (V && typeof V.catalogFor === 'function' && V.catalogFor(modelId)) return true;
+    const caps = capabilitiesFor(provider, modelId, meta);
+    return !caps.uncertain && caps.outputs.length === 1 && caps.outputs[0] === M.AUDIO;
+  }
+
+  // Il verdetto su un riferimento scritto in una funzione: un soprannome si giudica dalla sua voce di registro,
+  // un id grezzo solo se è di sola voce. Lo usano l'editor della pagina e ogni scrittura dal main.
+  function verdettoRiferimento(ref, action, registry, modalitaDi) {
+    const nick = String(ref == null ? '' : ref).trim();
+    if (!nick) return { ok: true };
+    const entry = (registry || {})[nick];
+    if (entry && entry.provider && entry.model) {
+      const meta = typeof modalitaDi === 'function' ? modalitaDi(entry, nick) : null;
+      return modelMatchesAction(entry.provider, entry.model, action, meta || undefined);
+    }
+    if (entry || !/[/:]/.test(nick)) return { ok: true };
+    if (!soloVoce('openrouter', nick)) return { ok: true };
+    return modelMatchesAction('openrouter', nick, action, { input_modalities: ['text'], output_modalities: ['audio'] });
+  }
+
+  // Il catalogo del router per le tendine dei modelli, dell'utente e dell'owner: le stesse liste che legge la regola dei
+  // crediti (anche i modelli che fanno solo immagini, #2272.1), ogni modello una volta. Pubblico: la chiave è facoltativa.
+  async function catalogoDelRouter(headers = {}) {
+    const liste = await Promise.all(global.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI.map(async (q) => {
+      const res = await global.fetch('https://openrouter.ai/api/v1/models' + q, { headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return (data.data || []).map((m) => ({ id: m.id, meta: m })).filter((it) => it.id);
+    }));
+    const visti = new Set();
+    return liste.flat().filter((it) => !visti.has(it.id) && visti.add(it.id));
+  }
+
   global.SN_MODEL_CAPS = {
     M,
+    catalogoDelRouter,
     capabilitiesFor,
     categoryKey,
     categoryLabel,
     requirementsFor,
     modelMatchesAction,
+    soloVoce,
+    verdettoRiferimento,
     recencyKey,
     sortByRecency,
   };

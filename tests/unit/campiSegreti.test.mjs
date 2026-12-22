@@ -28,6 +28,15 @@ function creaIsolata() {
   return vm.runInNewContext(codice, { finestra });
 }
 
+test('l\'IBAN, la scadenza della carta e il campo «pass» sono segreti qui, nella regola sola (#1817.1)', () => {
+  const s = creaIsolata();
+  for (const attr of [{ name: 'iban' }, { name: 'cc_expiry' }, { placeholder: 'Scadenza della carta' }, { name: 'pass' }]) {
+    assert.equal(s.campoSegreto(campo(attr)), true, JSON.stringify(attr));
+  }
+  assert.equal(s.campoSegreto(campo({ name: 'passaporto' })), false);
+  assert.equal(s.campoSegreto(campo({ name: 'nome' })), false);
+});
+
 test('crea gira da sola, come nel riquadro di un altro sito', () => {
   const s = creaIsolata();
   assert.equal(s.campoSegreto(campo({ type: 'password' })), true);

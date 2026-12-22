@@ -3,53 +3,8 @@
 (function (global) {
   'use strict';
 
-  function isTextNodeVisible(textNode) {
-    let el = textNode.parentElement;
-    while (el) {
-      const tag = el.tagName;
-      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') return false;
-      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true') return false;
-      const cs = window.getComputedStyle(el);
-      if (cs.display === 'none') return false;
-      if (cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
-      // Pattern sr-only: elemento clippato di 1×1px con overflow hidden
-      const r = el.getBoundingClientRect();
-      if (r.width <= 1 && r.height <= 1 && (cs.overflow === 'hidden' || cs.clip !== 'auto')) return false;
-      el = el.parentElement;
-    }
-    return true;
-  }
-
-  // Testo VISIBILE della selezione: i text node dentro elementi nascosti via CSS o aria-hidden non
-  // contano.
-  function getRenderedSelectionText(sel) {
-    sel = sel || window.getSelection();
-    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return '';
-    const range = sel.getRangeAt(0);
-    const cac = range.commonAncestorContainer;
-    const root = cac.nodeType === Node.ELEMENT_NODE ? cac : cac.parentElement;
-    if (!root) return '';
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let out = '';
-    let node;
-    while ((node = walker.nextNode())) {
-      const nr = document.createRange();
-      nr.selectNode(node);
-      if (range.compareBoundaryPoints(Range.END_TO_START, nr) >= 0) continue;
-      if (range.compareBoundaryPoints(Range.START_TO_END, nr) <= 0) continue;
-      if (!isTextNodeVisible(node)) continue;
-      let t = node.nodeValue;
-      if (node === range.startContainer && node === range.endContainer) {
-        t = t.slice(range.startOffset, range.endOffset);
-      } else if (node === range.startContainer) {
-        t = t.slice(range.startOffset);
-      } else if (node === range.endContainer) {
-        t = t.slice(0, range.endOffset);
-      }
-      out += t;
-    }
-    return out;
-  }
+  // Il testo visibile della selezione, a capo compresi, sta in testoDellaSelezione.js: caricato PRIMA di questo.
+  const getRenderedSelectionText = (sel) => global.SN_TESTO_SELEZIONE.testoReso(sel);
 
   // Il solo isCollapsed non basta: dentro uno shadow root Chromium lo riporta true anche
   // con del testo selezionato, quindi si guardano anche la range vera e il testo.
@@ -1063,27 +1018,6 @@
     return Object.assign(out, { attrCount });
   }
 
-  function pageMeta() {
-    const og = (name) => document.querySelector(`meta[property="og:${name}"]`)?.content || '';
-    const meta = (name) => document.querySelector(`meta[name="${name}"]`)?.content || '';
-    return {
-      url: location.href,
-      title: document.title,
-      description: meta('description') || og('description'),
-    };
-  }
-
-  // ~500 caratteri di estratto del contenuto principale, per categorizer.
-  function pageExcerpt(maxChars = 500) {
-    const nodes = extractMainTextNodes();
-    let acc = '';
-    for (const n of nodes) {
-      acc += (acc ? ' ' : '') + n.text;
-      if (acc.length >= maxChars) break;
-    }
-    return acc.slice(0, maxChars);
-  }
-
   // Outline per l'agente «Aiuto»: con lo screenshot della viewport ha anche ciò che sta
   // fuori scroll o dentro <details> chiusi.
 
@@ -1333,8 +1267,6 @@
     isHiddenFromUser,
     clippedExtent,
     isFiloOwnUi,
-    pageMeta,
-    pageExcerpt,
     extractInteractiveOutline,
     nomeElemento,
     campoSegreto,

@@ -116,9 +116,9 @@
     return Math.max(0, Math.floor((corpo.length * 3) / 4) - pad);
   }
 
-  // Per eccesso: un file appena sopra il tetto non deve leggersi uguale al tetto.
   function mb(byte) {
-    return `${(Math.ceil((byte / (1024 * 1024)) * 10) / 10).toFixed(1).replace('.', ',')} MB`;
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.byte(byte, { perEccesso: true });
   }
 
   // Il problema di una voce pronta ({ tipo, nome, dataUrl, byte?, problema? }) che le impedisce di partire, o ''.

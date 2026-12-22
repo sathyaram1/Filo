@@ -26,7 +26,10 @@ const azione = (pulsante, extra = {}) => ({ type: 'PULSANTE_PREFERENZE', pulsant
 test('i pulsanti si riconoscono anche scritti male, uno sconosciuto no', () => {
   assert.equal(P.pulsanteDi({ pulsante: 'Prova Suoneria' }), 'prova_suoneria');
   assert.equal(P.pulsanteDi({ pulsante: 'ripristina-tutto' }), 'ripristina_tutto');
-  assert.equal(P.pulsanteDi({ pulsante: 'esporta_dati' }), '');
+  // Quelli della pagina Sicurezza sono pulsanti anche loro (#1268); «Cancella tutti i dati» no: la chat ci porta.
+  assert.equal(P.pulsanteDi({ pulsante: 'Esporta dati' }), 'esporta_dati');
+  assert.equal(P.pulsanteDi({ pulsante: 'importa-dati' }), 'importa_dati');
+  assert.equal(P.pulsanteDi({ pulsante: 'cancella_tutti_i_dati' }), '');
   assert.equal(P.pulsanteDi({}), '');
 });
 
@@ -47,7 +50,7 @@ test('la prova di un tono: quello detto, o quello scelto, sempre col volume salv
 
 test('un tono che non c\'è è un rifiuto coi toni ammessi, e lo ripete corto', () => {
   const r = P.provaTono(azione('prova_suono', { tono: `x${'z'.repeat(200)}` }), diSerie());
-  assert.match(r.rifiuto, /standard, delicata, urgente e carillon/);
+  assert.match(r.rifiuto, /standard, delicata, urgente, carillon e campanello/);
   assert.ok(r.rifiuto.length < 160, r.rifiuto);
 });
 
@@ -120,7 +123,7 @@ test('la chat non manda l\'utente a cercare in Preferenze ciò che sceglie solo 
   assert.deepEqual(T.PULSANTE_PREFERENZE.via, ['impostazioni', 'pulsante']);
   assert.match(T.PULSANTE_PREFERENZE.description, /filo:\/\/preferences\/preferences\.html#restartOnboarding/);
   // Il livello di autonomia si cambia anche dalla chat (#1312): alzarlo vuole la parola, non la pagina.
-  assert.match(T.IMPOSTA_PREFERENZA.description({}), /autonomia \(solo se l'utente lo chiede\)/);
+  assert.match(T.IMPOSTA_PREFERENZA.description({}), /autonomia \(solo se l'utente lo chiede: abbassarla vale subito, alzarla vuole «conferma», l'OK lo chiede Filo\)/);
   const html = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
   for (const id of ['autonomia', 'restartOnboarding']) assert.match(html, new RegExp(`id="${id}"`), `#${id} non c'è più nella pagina`);
 });

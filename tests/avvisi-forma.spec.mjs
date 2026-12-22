@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 async function homePage(app) {
   let page = null;
@@ -109,7 +110,8 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   await expect(vista.locator('.shell-notif.show', { hasText: 'Errore di prova' })).toBeVisible();
 
   const carta = home.locator('#accade > .dash-carta[data-tipo="cornice"]');
-  await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // Con un pulsante l'avviso resta almeno il tempo che promettono le Preferenze (#1877.2), anche se chiede 1 s.
+  await expect(carta).toHaveCount(1, { timeout: 12_000 });
   await expect(home.locator('#accade > .dash-carta').first()).toHaveAttribute('data-tipo', 'cornice');
   await expect(carta).toContainText('Errore di prova: la pagina non si apre');
   await expect(vista.locator('.shell-notif.show')).toHaveCount(0);
@@ -120,16 +122,20 @@ test('nella home un avviso senza carta: angolo, poi volo in cima alla colonna; a
   expect(larghezze).toHaveLength(1);
 
   await carta.click({ button: 'right' });
-  const menu = home.locator('.dash-menu');
-  // Le voci dell'angolo, una chiusura sola; in più quello che ogni carta della home sa fare.
-  expect(await menu.locator('.dash-menu-voce').allTextContents()).toEqual(['Riprova', 'Chiudi', 'Apri nel filo']);
-  await menu.locator('.dash-menu-voce', { hasText: 'Riprova' }).click();
+  // Le voci dell'angolo, una chiusura sola; in più quello che ogni carta della home sa fare. A icone (#2555): ogni
+  // icona seguita dalle varianti del suo verbo.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  expect(await menu.vociScritte()).toEqual(['Riprova', 'Chiudi', 'Apri nel filo']);
+  await menu.scegli('Riprova');
   await expect.poll(() => shell.evaluate(() => window.__riprovato)).toBe(1);
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
 
   // Chiudere la carta chiude l'avviso.
   await shell.evaluate(() => window.filoNotify('Secondo avviso', { durationSec: 1 }));
   await expect(carta).toHaveCount(1, { timeout: 6_000 });
+  // La × prende il puntatore solo con la carta sotto il puntatore, come per l'utente: senza, il clic cade sul titolo.
+  await carta.hover();
   await carta.locator('.dash-carta-togli').click();
   await expect(carta).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);
@@ -149,6 +155,68 @@ test('nella home il volo aspetta finché il puntatore sta sull\'avviso', async (
   await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 6_000 });
 });
 
+// #1551.3 — col testo ingrandito la home ha uno zoom: le misure della finestra vanno tradotte nei px della pagina.
+async function homeConTesto(app, scala) {
+  let home = await homePage(app);
+  await home.evaluate(async (s) => {
+    const r = await chrome.storage.local.get('settings');
+    await chrome.storage.local.set({ settings: { ...((r && r.settings) || {}), textScale: s } });
+  }, scala);
+  await home.reload();
+  home = await homePage(app);
+  await expect.poll(() => home.evaluate(() => document.documentElement.style.zoom || '1')).toBe(String(scala));
+  return home;
+}
+
+async function provaVolo(app, shell, scala) {
+  const home = await homeConTesto(app, scala);
+  // Il volo fermato in tre istanti: partenza, arrivo e metà, dove resta per la schermata.
+  await home.evaluate(() => {
+    window.__volo = null;
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) {
+        if (!(n instanceof HTMLElement) || !n.classList.contains('dash-carta-in-volo')) continue;
+        const anim = n.getAnimations()[0];
+        if (!anim) continue;
+        anim.pause();
+        const durata = anim.effect.getComputedTiming().duration;
+        const misura = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
+        const quando = (t) => { anim.currentTime = t; return misura(n); };
+        const art = [...document.querySelectorAll('#accade > .dash-carta')].find((a) => a.dataset.chiave === n.dataset.chiave);
+        window.__volo = { inizio: quando(0), arrivo: quando(durata - 1), carta: misura(art), meta: quando(durata / 2), vw: innerWidth, vh: innerHeight };
+        window.__riprendi = () => anim.play();
+      }
+    }).observe(document.body, { childList: true });
+  });
+  await shell.evaluate(() => window.filoNotify('Avviso col testo grande', { durationSec: 0 }));
+  await expect.poll(() => home.evaluate(() => window.__volo), { timeout: 15_000 }).not.toBeNull();
+  await home.screenshot({ path: `tests/.shots/avviso-volo-testo-${scala * 100}.png` });
+  await home.evaluate(() => window.__riprendi());
+  const v = await home.evaluate(() => window.__volo);
+  // Parte dall'angolo, dentro la finestra, larga quanto l'avviso che c'era.
+  expect(v.inizio.left).toBeGreaterThanOrEqual(-1);
+  expect(v.inizio.top).toBeGreaterThanOrEqual(-1);
+  expect(v.inizio.right).toBeLessThanOrEqual(v.vw + 1);
+  expect(v.inizio.bottom).toBeLessThanOrEqual(v.vh + 1);
+  expect(Math.abs(v.inizio.width - Math.min(360, v.vw * 0.8))).toBeLessThan(2);
+  // A metà non è più grande né della partenza né della carta.
+  expect(v.meta.width).toBeLessThanOrEqual(Math.max(v.inizio.width, v.carta.width) + 2);
+  expect(v.meta.height).toBeLessThanOrEqual(Math.max(v.inizio.height, v.carta.height) + 2);
+  // Arriva sopra la carta vera: nessuno scatto alla fine.
+  for (const k of ['left', 'top', 'width', 'height']) expect(Math.abs(v.arrivo[k] - v.carta[k]), k).toBeLessThan(2);
+  await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
+  await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toBeVisible();
+}
+
+test('testo 150%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
+  await provaVolo(app, shell, 1.5);
+});
+
+// Lo stesso volo col testo normale, che già andava: la traduzione non deve spostarlo.
+test('testo 100%: l\'avviso vola dall\'angolo dentro la finestra e atterra esatto sulla sua carta', async ({ app, shell }) => {
+  await provaVolo(app, shell, 1);
+});
+
 test('con la riduzione del movimento la carta compare subito nella colonna, senza passare dall\'angolo', async ({ app, shell }) => {
   const home = await homePage(app);
   await shell.emulateMedia({ reducedMotion: 'reduce' });
@@ -164,7 +232,7 @@ test('con la riduzione del movimento la carta compare subito nella colonna, senz
   await expect(carte).toHaveCount(2);
   await expect(carte.first()).toContainText('Secondo nella colonna');
   await carte.first().click({ button: 'right' });
-  await home.locator('.dash-menu .dash-menu-voce', { hasText: 'Chiudi tutti' }).click();
+  await menuDi(home).scegli('Chiudi tutti');
   await expect(carte).toHaveCount(0, { timeout: 5_000 });
   await expect(shell.locator('.shell-notif:not([data-closing="1"])')).toHaveCount(0);
 });
@@ -350,9 +418,11 @@ test('la carta volata nella home ha il tasto destro dell\'angolo: il sito da cui
   const carta = home.locator('#accade > .dash-carta[data-tipo="cornice"]');
   await expect(carta).toHaveCount(1, { timeout: 8_000 });
   await carta.click({ button: 'right' });
-  const menu = home.locator('.dash-menu');
-  expect(await menu.locator('.dash-menu-voce').allTextContents()).toEqual(['Riprova', 'Apri 127.0.0.1', 'Chiudi', 'Apri nel filo']);
-  await menu.locator('.dash-menu-voce', { hasText: 'Apri 127.0.0.1' }).click();
+  // A icone (#2555) le due «Apri» sono un'icona e la sua variante: le stesse voci, l'ordine lo dà il verbo.
+  const menu = menuDi(home);
+  await expect(menu.principale).toBeVisible();
+  expect((await menu.vociScritte()).sort()).toEqual(['Riprova', 'Apri 127.0.0.1', 'Chiudi', 'Apri nel filo'].sort());
+  await menu.scegli('Apri 127.0.0.1');
   await expect.poll(() => schedeAperte(shell)).toContain(origine);
   // Aprire il sito non chiude l'avviso, come nell'angolo.
   await expect(carta).toHaveCount(1);
@@ -387,10 +457,10 @@ for (const tema of ['light', 'dark']) {
     await shell.evaluate(() => window.filoNotify('Non sono riuscito ad aprire il file: forse è stato spostato', {
       durationSec: 1, errore: true, actions: [{ label: 'Apri cartella', onClick() {} }],
     }));
-    await home.locator('.dash-carta-in-volo').waitFor({ timeout: 6_000 });
+    await home.locator('.dash-carta-in-volo').waitFor({ timeout: 12_000 });
     await home.waitForTimeout(150);
     await home.screenshot({ path: `tests/.shots/2390-home-volo-${tema}.png` });
-    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 6_000 });
+    await expect(home.locator('#accade > .dash-carta[data-tipo="cornice"]')).toHaveCount(1, { timeout: 12_000 });
     await expect(home.locator('.dash-carta-in-volo')).toHaveCount(0, { timeout: 3_000 });
     await home.screenshot({ path: `tests/.shots/2390-home-carta-${tema}.png` });
 

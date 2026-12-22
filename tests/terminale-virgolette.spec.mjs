@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -165,9 +166,9 @@ test('#968: un comando fallito per le virgolette mancanti propone la versione gi
 
   // Il tasto destro offre di correggerla a mano: la riga va nella barra, non parte.
   await proposta.click({ button: 'right' });
-  await expect(page.locator('.sn-rinomina-menu')).toBeVisible();
+  await expect(menuDi(page).principale).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/968-proposta-menu.png' }).catch(() => {});
-  await page.locator('.sn-rinomina-menu .sn-select-option', { hasText: 'Modifica prima di eseguire' }).click();
+  await menuDi(page).scegli('Modifica prima di eseguire');
   await expect(input).toHaveValue('/cd "Nome Cognome"');
   await expect(page.locator('.dash-term-cmd')).toHaveCount(3);
   await input.fill('');

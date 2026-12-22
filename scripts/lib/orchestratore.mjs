@@ -2,8 +2,10 @@
 // Non lancia niente da sé: processi, istanze di Claude, carico e stato arrivano da fuori (scripts/orchestratore-locale.mjs).
 // Regole: tests/unit/orchestratore.test.mjs.
 
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
+import { USCITA_A_META } from './tetto-controlli.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
@@ -36,8 +38,9 @@ export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackTransitions.js', 'src/shared/verifierRound.js', 'src/shared/domande.js', 'filo_filosofia.txt',
   'src/shared/mittenti.js', 'src/shared/politicaModelli.js', 'src/shared/ambiti.js', 'src/shared/ricorrenti.js',
   'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
+  'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
+  'src/shared/regolePubblicate.js',
 ]);
-export const FILE_REGOLE = Object.freeze(['firestore.rules', 'storage.rules', 'firestore.indexes.json']);
 
 const TRANSITORIO = /usciteSegreti|2FA|EBUSY|Process failed to launch|0xC0000142|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up|timed? ?out|overloaded|rate.?limit|\b529\b|\b503\b/i;
 
@@ -207,6 +210,7 @@ export function decidiDopoVerifica(v, p) {
 /** L'esito di npm run finish dal codice d'uscita (scripts/lib/owner-merge.mjs) e dall'uscita. PURA. */
 export function classificaFinish({ code, out = '' }) {
   if (code === 0) return 'fuso';
+  if (code === USCITA_A_META) return 'a-meta';
   if (code === 10) return 'attesa-owner';
   if (/conflitt/i.test(out) && (code === 20 || code === 1)) return 'conflitto';
   if (code === 30) return 'superato';
@@ -218,7 +222,13 @@ export function classificaFinish({ code, out = '' }) {
 export function serveDeploy(p, fileApp) {
   return !!(p.fusa && p.fusa.server) || (fileApp || []).some((f) => INCORPORATI_DAL_SERVER.includes(f));
 }
-export function toccaRegole(fileApp) { return (fileApp || []).some((f) => FILE_REGOLE.includes(f)); }
+/** L'app tocca qualcosa che regole:pubblica porta in produzione? L'elenco viene da firebase.json, come per il server. */
+export function toccaRegole(fileApp, firebaseJson = null) {
+  require('../../src/shared/regolePubblicate.js');
+  const R = globalThis.SN_REGOLE_PUBBLICATE;
+  const fj = firebaseJson || JSON.parse(readFileSync(new URL('../../firebase.json', import.meta.url), 'utf8'));
+  return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
+}
 
 const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
 // Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
@@ -636,6 +646,8 @@ export function creaMotore(dep, opzioni = {}) {
       const r = await node(wt, ['scripts/finish-local.mjs', '--feedback', String(p.num)], 4 * 60 * 60_000);
       const k = classificaFinish(r);
       if (k === 'fuso') return 'ok';
+      // Fermato dal suo tetto: ogni lancio corre almeno un lotto, quindi il rilancio avanza sempre (#2777).
+      if (k === 'a-meta') { dep.log(`#${p.num} finish a metà: rilancio dai verdi`); t -= 1; continue; }
       if (k === 'conflitto') return riallinea(p, 'finish trova un conflitto con main');
       if (k === 'attesa-owner' && p.risposta) {
         dep.log(`#${p.num} fusione non approvata: applico la tua risposta`);
@@ -731,9 +743,9 @@ export function creaMotore(dep, opzioni = {}) {
       chiusure -= 1;
     }
     if (toccaRegole(p.fileApp) && !p.avvisi.some((a) => a.startsWith('regole'))) {
-      // Con regole.yml su main di filo-security le pubblica GitHub ogni ora: al PC resta la strada per averle subito.
+      // Con regole.yml su main di filo-security le pubblica GitHub, acceso dal server alla fusione: al PC resta il rimedio.
       p.avvisi.push(dep.regoleGitHub && await dep.regoleGitHub()
-        ? 'regole cambiate: le pubblica GitHub entro un’ora (regole.yml su main di filo-security); per averle subito, o se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
+        ? 'regole cambiate: le pubblica GitHub subito dopo la fusione (regole.yml su main di filo-security, acceso dal server); se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
     await apriDerivati(p);

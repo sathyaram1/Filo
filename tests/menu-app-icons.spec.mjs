@@ -1,5 +1,5 @@
 // Impostazioni ed Editor si raggiungono dalle icone della barra laterale (di partenza in «Altro…») e aprono le loro
-// pagine. «Feedback» apre la posta delle segnalazioni, che legge solo chi le gestisce: per gli altri l'icona non c'è
+// pagine. «Gestione» apre la pagina dove i feedback li legge solo chi li gestisce: per gli altri l'icona non c'è
 // (#583), e mandare un feedback resta la voce «Invia feedback» del tasto destro, per chiunque.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -55,9 +55,10 @@ test('#583 chi non gestisce i feedback non trova l\'icona che porta alla loro po
 test('#583 mandare un feedback resta nel menu, per chiunque', async ({ openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   await page.locator('p').click({ button: 'right' });
-  const menu = menuDi(page).locator('.sn-menu').first();
-  await expect(menu).toBeVisible();
-  await expect(menu.getByText('Invia feedback', { exact: true })).toBeVisible();
+  const menu = menuDi(page);
+  await expect(menu.principale).toBeVisible();
+  // A icone (#2555): un'icona della griglia o dietro il «+».
+  await expect(menu.voce('Invia feedback')).toHaveCount(1);
 });
 
 test('click su Impostazioni apre la pagina Opzioni', async ({ openTab, testServer, app }) => {

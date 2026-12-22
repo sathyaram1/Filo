@@ -63,6 +63,18 @@ test('del feedback restano in chiaro titolo della pagina e browser, e il documen
   legame(nomiChiari, privacy, 'lo pseudonimo e i nomi dei file allegati restano in chiaro', 'nomi dei file fra i punti deboli');
 });
 
+// Il riquadro del feedback non ha un'anteprima della foto: si scatta a Invia, coperta. Il documento non rimanda a
+// un'anteprima che l'utente non trova (#2116.2).
+test('lo screenshot del feedback si scatta a Invia con password e carta coperte, e il documento non promette un\'anteprima', () => {
+  const ui = leggi('src', 'content', 'feedback.js');
+  const scatti = ui.match(/await captureScreenshot\(/g) || [];
+  const allInvio = scatti.length === 1 && /const wantShot = shotArmed \|\| hasAnyDrawing\(\);[\s\S]*?await captureScreenshot\(\)/.test(ui);
+  legame(allInvio, privacy, 'com\'è quando premi Invia', 'foto scattata a Invia');
+  legame(!allInvio, privacy, 'controlla l\'anteprima', 'anteprima della foto nel riquadro');
+  const coperti = /if \(r\?\.code === 'coperture'\) return \{ segreti: true/.test(ui);
+  legame(coperti, privacy, 'I campi password e di carta escono coperti', 'password e carta coperte nella foto');
+});
+
 test('l\'installer non è firmato con un certificato, e il documento sulla sicurezza lo dice', () => {
   const build = JSON.parse(leggi('package.json')).build || {};
   const firmato = Boolean((build.win && (build.win.certificateFile || build.win.certificateSubjectName || build.win.azureSignOptions))
@@ -170,7 +182,8 @@ test('il tasto destro su un link chiede da solo titolo e descrizione al sito e s
   // #1307 — la visita parte solo per i link puliti: l'avviso e la lista dei bloccati la fermano, anche a metà dei rinvii.
   const misc = leggi('src', 'main', 'services', 'handlers', 'misc.js');
   const ferma = /function anteprimaFerma\(url\) \{[^}]*shouldBlockNavigation\(url\)[\s\S]{0,200}SN_LINK_SOSPETTO\.analizza\(url\)\.length/.test(misc)
-    && /const ferma = anteprimaFerma\(url\);/.test(misc) && /redirectAmmesso: \(_da, prossimo\) => !\(rinvio = anteprimaFerma\(prossimo\.href\)\)/.test(misc);
+    && /const ferma = anteprimaFerma\(url\);/.test(misc) && /redirectAmmesso: \(_da, prossimo\) => !\(rinvio = rinvioFermo\(prossimo\.href\)\)/.test(misc)
+    && /function rinvioFermo\(arrivo\) \{\s*const ferma = anteprimaFerma\(arrivo\);/.test(misc);
   legame(ferma, privacy, 'Non lo fa se Filo ti avvisa che il link è sospetto', 'niente visita ai link sospetti');
   legame(ferma, privacy, 'Non lo fa se il sito, o uno a cui il link rimanda, è fra quelli che Filo blocca', 'niente visita ai siti bloccati');
   legame(/else if \(r\?\.bloccato\) \{[^}]*menu_link_blocked[^}]*return;\s*\}/.test(azioni), privacy, 'Se il sito è fra quelli che Filo blocca, al modello non va niente', 'il sito bloccato non va al modello');
@@ -231,6 +244,10 @@ test('a fine chat un modello le dà nome e tipo, dopo ogni scambio un altro sceg
   assert.ok(t.includes('INIZIO') && t.includes('FINE') && t.length < tetto + 100, 'la chat lunga non va più a pezzi di testa e coda');
   const migliaia = String(tetto).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   legame(true, privacy, `di una lunga l'inizio e la fine, ${migliaia} caratteri in tutto`, 'il tetto della chat mandata per il nome');
-  const lezioni = /action: ACTIONS\.FILO_LESSON,/.test(H) && H.includes('FiloState.testoConversazioni(FiloState.conversazioniRecenti(');
-  legame(lezioni, privacy, 'con i messaggi recenti, vanno anche a un modello che sceglie cosa ricordare di te', 'lo scambio letto per le memorie');
+  // Dalla fase 6 (#1565) nessun modello rilegge lo scambio dopo il turno; le righe della memoria oltre il tetto vanno a
+  // chi compatta, per il riordino.
+  const lezioni = /action: ACTIONS\.FILO_LESSON,/.test(H);
+  legame(lezioni, privacy, 'vanno anche a un modello che sceglie cosa ricordare di te', 'lo scambio letto per le memorie');
+  const riordino = /async function riordinaMemoria\([\s\S]*?action: ACTIONS\.FILO_COMPATTAZIONE,\s*payload: \{ daCompattare: M\.richiestaRiordino\(/.test(H);
+  legame(riordino, privacy, 'le loro righe vanno al modello che compatta la conversazione, che le sposta in memorie per argomento', 'il riordino delle memorie');
 });

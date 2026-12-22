@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -114,13 +114,36 @@ test('il gomitolo cresce con la lunghezza vera del filo, fino a stare in una rig
   assert.ok(F.raggioGomitolo(100000) <= 11.5, 'il gomitolo esce dalla sua riga');
 });
 
-test('le durate si leggono in millisecondi o secondi, con un tetto', () => {
-  assert.equal(F.ms('450ms', 1), 450);
-  assert.equal(F.ms('0.8s', 1), 800);
-  assert.equal(F.ms(' 0ms ', 1), 0);
-  assert.equal(F.ms('', 7), 7);
-  assert.equal(F.ms('lento', 7), 7);
-  assert.equal(F.ms('99s', 1), 10000);
+// #2389.1 — una durata letta dal CSS per un'animazione in JS segue la regola delle Preferenze, in un posto solo.
+test('le durate delle animazioni in JS si leggono come le accettano le Preferenze, col moltiplicatore', () => {
+  require(join(ROOT, 'src', 'shared', 'themeTokens.js'));
+  const T = globalThis.SN_THEME_TOKENS;
+  assert.equal(T.durataAnimazione('450ms', 1), 450);
+  assert.equal(T.durataAnimazione(' 0.8s ', 1), 800);
+  assert.equal(T.durataAnimazione('0ms', 7), 0);
+  assert.equal(T.durataAnimazione('', 7), 7);
+  assert.equal(T.durataAnimazione('lento', 7), 7);
+  for (const v of ['450ms', '1.2s', '0ms', '20s', '450', '10.5s', '10s']) {
+    assert.equal(Number.isFinite(T.durataMs(v)), T.validate('editor.campo.durata', v), `${v}: le Preferenze e la lettura in JS non concordano`);
+    if (!T.validate('editor.campo.durata', v)) assert.equal(T.durataAnimazione(v, 7), 7, v);
+  }
+  const doc = { documentElement: {} };
+  const prima = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '2' });
+  try { assert.equal(T.durataAnimazione('450ms', 1, doc), 900); } finally { globalThis.getComputedStyle = prima; }
+});
+
+test('nessuna pagina legge da sé una durata in ms o s: la regola sta in themeTokens.durataAnimazione', () => {
+  const copie = [];
+  const giro = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) giro(p);
+      else if (e.name.endsWith('.js') && !p.endsWith(join('shared', 'themeTokens.js')) && /\(ms\|s\)/.test(readFileSync(p, 'utf8'))) copie.push(p);
+    }
+  };
+  for (const d of ['pages', 'content', 'renderer']) giro(join(ROOT, 'src', d));
+  assert.deepEqual(copie, []);
 });
 
 test('le durate del filo sono token estetici validati come durate', () => {

@@ -290,6 +290,50 @@ test('la lettura negata o una richiesta storta dicono perché, e non restano in 
   await assert.rejects(s.somme({ dal: '2026-10-14', al: '2026-10-20' }), /Sessione scaduta/);
 });
 
+// #1462.2: chi aveva scelto «Normale» si leggeva «default», nell'intervista e nelle impostazioni cambiate.
+test('il livello di autonomia si legge col nome delle Preferenze, nell’intervista e nelle impostazioni cambiate', () => {
+  const docs = [];
+  for (let i = 0; i < 6; i++) {
+    docs.push(documento(i, '2026-10-15T09', (o) => {
+      C.registraImpostazione(o, 'autonomia.livello', i < 5 ? 'default' : 'yolo', 'mano');
+      C.registraIntervista(o, 'autonomia', i < 5 ? 'default' : 'yolo');
+      C.registraIntervista(o, 'autonomia', 'si');
+    }));
+  }
+  const s = somma(docs);
+  const nome = globalThis.SN_AUTONOMIA.LIVELLI.find((l) => l.id === 'default').nome;
+  assert.equal(nome, 'Normale');
+  const imp = riga(s.impostazioni, 'autonomia.livello');
+  assert.deepEqual(imp.celle.valori.map((v) => [v.valore, v.etichetta, v.copie]), [['default', 'Normale', { n: 5, copie: 5 }]]);
+  const passo = riga(s.intervista, 'autonomia');
+  assert.deepEqual(passo.celle.scelte.map((x) => [x.scelta, x.etichetta]), [['si', 'sì'], ['default', 'Normale']]);
+  assert.doesNotMatch(JSON.stringify([imp.celle.valori.map((v) => v.etichetta), passo.celle.scelte.map((x) => x.etichetta)]), /default/);
+  // Ogni livello ha il suo nome; le altre scelte restano le loro.
+  const K = S.catalogo();
+  for (const l of globalThis.SN_AUTONOMIA.LIVELLI) {
+    assert.equal(K.scelta(l.id), l.nome);
+    assert.equal(K.valore('autonomia.livello', l.id), l.nome);
+  }
+  assert.equal(K.scelta('anticipata'), 'chiusa prima della fine');
+  assert.equal(K.valore('theme', 'dark'), 'scuro');
+  // Gli avvisi fuori politica contati (#1461.4) si leggono per nome.
+  assert.equal(K.erroreVisto('avviso:fornitore_escluso'), 'Avviso «fornitore escluso»');
+  assert.equal(K.erroreVisto('avviso:non_dal_produttore'), 'Avviso «non dal produttore»');
+});
+
+// #1462.2: il rifiuto diceva sempre 1101, qualunque fosse la lunghezza scelta.
+test('un intervallo troppo lungo si rifiuta coi giorni veri; 1100 passa, 1101 no', () => {
+  const giorni = (dal, al) => (Date.parse(`${al}T00:00:00Z`) - Date.parse(`${dal}T00:00:00Z`)) / 86400000 + 1;
+  const veri = giorni('2021-01-01', '2026-10-30');
+  assert.ok(veri > 2000);
+  assert.equal(S.richiestaStorta({ dal: '2021-01-01', al: '2026-10-30' }, C), `Intervallo troppo lungo: ${veri} giorni, al massimo 1100.`);
+  const dopo = (g, n) => { const d = new Date(`${g}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  // A cavallo del cambio dell'ora legale e di un 29 febbraio.
+  assert.equal(S.richiestaStorta({ dal: '2023-03-01', al: dopo('2023-03-01', 1099) }, C), '');
+  assert.equal(S.richiestaStorta({ dal: '2023-03-01', al: dopo('2023-03-01', 1100) }, C), 'Intervallo troppo lungo: 1101 giorni, al massimo 1100.');
+  assert.equal(S.richiestaStorta({ dal: '2026-10-30', al: '2026-10-30' }, C), '');
+});
+
 test('i riquadri delle installazioni attive seguono la stessa soglia', () => {
   assert.deepEqual(S.sottoSoglia({ giorno: '2026-10-15', n: 4, completo: true }), { giorno: '2026-10-15', n: null, completo: true, sotto: true });
   assert.deepEqual(S.sottoSoglia({ mese: '2026-10', n: 5, completo: true }), { mese: '2026-10', n: 5, completo: true });

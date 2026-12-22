@@ -1,6 +1,6 @@
 // #1621, #1617 — le icone del desktop in ordine (src/main/services/iconeDesktop.js): richiesta, ordine, griglia, ambiente,
 // uscita, ordine riletto, cammino intero sopra un desktop finto e annullo. Lo script del Mac gira su un Finder finto;
-// quello di Windows lo analizza PowerShell, su Windows. Che spostino le icone di un desktop vero lo dice il report.
+// quello di Windows lo analizza PowerShell in scriptPowerShell.test.mjs. Che spostino le icone di un desktop vero lo dice il report.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -556,8 +556,9 @@ test('Mac: senza il permesso di comandare il Finder, la frase e il tasto che apr
   assert.equal(C.uriImpostazioni(s.apri), 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation');
   const esito = D.esitoPerModello({ ok: false, cosa: 'desktop', ...s });
   assert.match(esito, /tasto che apre quelle impostazioni/);
-  const attivita = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
-  assert.match(attivita, /function permessoDaConcedere[\s\S]{0,300}isType\(a, 'ORDINA_DESKTOP'\)/, 'il tasto «Apri le impostazioni» sotto la risposta');
+  // La scelta dei bottoni sotto la risposta, in diretta e nella chat riaperta (#1685.5).
+  const righe = readFileSync(join(ROOT, 'src', 'shared', 'righeAttivita.js'), 'utf8');
+  assert.match(righe, /function permessoDaConcedere[\s\S]{0,300}'ORDINA_DESKTOP'/, 'il tasto «Apri le impostazioni» sotto la risposta');
 });
 
 const SENZA_SH = !existsSync('/bin/sh') && 'serve una shell POSIX';
@@ -579,20 +580,4 @@ test('Mac: lo script arriva a osascript intero, e un indirizzo con caratteri di 
   // Senza osascript lo script lo dice, invece di un desktop vuoto.
   const senza = execFileSync('/bin/sh', ['-c', b.script], { cwd: dove, env: { PATH: '/nessuna', ...b.env }, encoding: 'utf8' });
   assert.equal(D.interpretaLettura(C.leggiUscita(senza)).errore, 'eccezione');
-});
-
-// ── Windows: lo script lo legge PowerShell, che su Windows c'è sempre ───────
-
-test('Windows: PowerShell legge gli script senza errori e compila il C# del desktop', { skip: process.platform !== 'win32' && 'serve il PowerShell di Windows' }, () => {
-  for (const [comando, script] of Object.entries(D.SCRIPT.win32)) {
-    const controllo = `$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseInput($env:FILO_PROVA, [ref]$t, [ref]$e); $e.Count`;
-    const errori = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', controllo], {
-      env: { ...process.env, FILO_PROVA: script }, encoding: 'utf8',
-    }).trim();
-    assert.equal(errori, '0', `${comando}: PowerShell trova errori di sintassi`);
-  }
-  const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'try { Add-Type -TypeDefinition $env:FILO_PROVA; "ok" } catch { $_.Exception.Message }'], {
-    env: { ...process.env, FILO_PROVA: D.CS_DESKTOP }, encoding: 'utf8',
-  }).trim();
-  assert.equal(out, 'ok', 'il C# del desktop non compila col PowerShell di Windows');
 });

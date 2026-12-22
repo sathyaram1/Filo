@@ -97,7 +97,8 @@ test('il blocco di attività si crea con un contenitore esplicito', () => {
   // Il contratto con la home (#635): chi disegna un blocco dice DOVE va,
   // invece di scoprire a posteriori che finisce sempre nelle bolle.
   const att = readFileSync(join(DIR, 'dashboard-attivita.js'), 'utf8');
-  assert.match(att, /function createActivity\(container\)/,
+  // Il secondo argomento sono solo le opzioni di chi usa il blocco fuori dalla home (i verbi dei Mazzi, #1372).
+  assert.match(att, /function createActivity\(container(?:, \{ verbi = null \} = \{\})?\)/,
     'createActivity deve ricevere il contenitore, non pescarlo da una variabile di pagina');
   assert.match(att, /create: createActivity/, 'SN_DASH_ATTIVITA.create è il nome del contratto');
   assert.ok(!/\bbubblesEl\b/.test(att),
@@ -145,6 +146,12 @@ function cosaVivaNelleParti() {
       if (!mappa.has(m[1])) mappa.set(m[1], f);
     }
     for (const m of src.matchAll(/^\s*'(\/[a-z][\w -]*)':/gm)) {
+      if (!mappa.has(m[1])) mappa.set(m[1], f);
+    }
+  }
+  // Le fette di dashboard.js (#3040): le loro funzioni stanno a colonna zero.
+  for (const f of readdirSync(DIR).filter((x) => /^dashboard\.[a-z-]+\.js$/.test(x))) {
+    for (const m of readFileSync(join(DIR, f), 'utf8').matchAll(/^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/gm)) {
       if (!mappa.has(m[1])) mappa.set(m[1], f);
     }
   }

@@ -7,7 +7,8 @@ gli spec delle aree toccate dal ramo: mezzo minuto a spec, un ramo largo passa
 l'ora; la durata prevista la stampa prima di partire) e
 lavora mentre gira: aspettarlo alla fine vorrebbe dire ripagare tutto il
 contesto. L'esito lo leggi prima di registrare, e il rilascio aspetta che
-sia finito. Se si ferma al tetto di un comando in sottofondo, rilancialo: riparte
+sia finito. Se esce «a metà» (uscita 40: si è fermato da sé prima del tetto di
+due ore) o lo ferma il tetto di un comando in sottofondo, rilancialo: riparte
 dagli spec non ancora verdi, anche se nel frattempo hai committato le prove del
 giro (un cambio al codice invece li rifà tutti). Lancialo senza filtri
 (`| tail`, `| head`): un filtro trattiene l'uscita fino alla fine e
@@ -24,9 +25,11 @@ non la lancia nessuno: gira in GitHub a ogni fusione su main.
   spec da solo prima di farne un rilievo; in dubbio confronta con `main`:
   `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs` lo corre sul ramo e
   su `origin/main` appena scaricata, senza ripetizioni, e dice di chi è il
-  rosso, caso per caso. Su main corre la versione del ramo, anche una prova
-  del giro che lì non c'è; uno spec che da una parte non parte non dà
-  verdetto.
+  rosso, caso per caso. Su main corre la versione di main, e un caso che lì
+  non c'è resta del ramo; la versione del ramo ci corre solo se lo spec su
+  main manca, come una prova del giro: lì un caso su una cosa che il ramo
+  aggiunge è rosso su main per costruzione, e il difetto è del ramo. Uno spec
+  che da una parte non parte non dà verdetto.
 - Un rosso d'ambiente che nel file non c'è non lo aggiungi tu: è un rilievo,
   col caso e il motivo.
 - Nel contenitore delle routine `npx playwright test` si accende da solo lo
@@ -50,7 +53,8 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
     Con la scorciatoia di salvataggio, uguale.
 [e] La pagina Preferenze aperta in due schede cancella le modifiche fatte nell'altra: c'era già su main, per tutte le pagine.
 [e] Nell'editor, che il ramo modifica, il contatore delle parole conta due volte le parole col trattino: c'era già su main.
-[1i?] Il bordo del riquadro è grigio freddo: caldo come il resto di Filo? Scelta di gusto; consiglio caldo.
+[1i] Il bordo del riquadro è grigio freddo, il resto di Filo è caldo: le due forme costano poco, vanno costruite tutte e due e messe in prova, partendo dal caldo.
+[2i?] Le note salvate cambiano formato: quelle vecchie si convertono o restano come sono? Dati dell'utente; consiglio convertirle tenendo una copia.
 [1i] Con la finestra sotto i 300 pixel il menu esce dallo schermo.
 ```
 
@@ -114,6 +118,17 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   Se la risposta dice che il lavoro passa, togli solo le prove che lei elenca
   (i rilievi che il server ha messo da parte); se non ne elenca, dopo il
   verdetto il ramo non si tocca più.
+- **Le prove contestate le decidi tu.** Chi ha corretto può consegnare con una
+  prova del giro rossa che dichiara sbagliata (controlla la cosa sbagliata, non
+  la porta del rilievo): resta com'era, e le istruzioni te la elencano in fondo
+  col suo perché. Decidi su ognuna e scrivi la decisione nel riassunto: se era
+  sbagliata la correggi tenendo la porta del rilievo per cui era nata (stessi
+  titoli dei casi, rossa su quella porta finché il codice non la chiude); se la
+  porta è ancora aperta aveva ragione, ed è un rilievo come ogni prova rossa di
+  un giro passato. Ogni prova di un giro passato che cambi, rinomini o togli, o
+  di cui cambi un aiuto, la registrazione la scrive da sé in una riga in cima
+  alla critica: la leggono il controllo di sicurezza, chi verifica dopo e
+  l'owner.
 - **Prima di registrare porta la directory a un commit**
   (`git add -A && git commit -m "verifica #<numero> giro <k>: prove"`): il
   salvataggio automatico parte solo da un Edit o da un Write, non da un `rm` o

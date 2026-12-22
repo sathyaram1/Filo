@@ -8,11 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { aggiornaMain, testoBaseMain } from './finish-local.mjs';
 import { apriProvaSulCommit } from './lib/unit-sulla-fusione.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
-import { absolutizeOutput, pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { absolutizeOutput, repoDelLavoro } from './lib/tools-pin.mjs';
 import { FUORI_DAI_CASI, normalizzaSpec, primaRiga, raccogliCasi, verdetto } from './suite-verdict.mjs';
 
-// Dalla copia fissata degli strumenti il progetto vero lo dice la copia, come per gli altri strumenti dei ruoli.
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || resolve(dirname(fileURLToPath(import.meta.url)), '..'));
+const ROOT = repoDelLavoro();
 
 // Sotto tests/.shots/, che git ignora: il prima e il dopo restano da guardare dopo che i worktree se ne sono andati.
 export const CARTELLA_CONFRONTO = join('tests', '.shots', 'confronto');
@@ -39,16 +38,21 @@ const elenco = (titoli) => titoli.slice(0, 5).map((t) => `«${t}»`).join(', ') 
 /**
  * Il verdetto su un solo spec, caso per caso quando i lati portano i loro rossi: un caso rosso sul ramo che su main non
  * lo è è del ramo, anche se un altro caso dello stesso file è rosso su tutti e due (#2454). Uno spec che da una parte
- * non è partito non dà verdetto: «No tests found» non è un rosso. PURA.
+ * non è partito non dà verdetto: «No tests found» non è un rosso. `suMain`: '' se lo spec è uguale sui due lati, 'manca'
+ * o 'diverso' come da portaSpecDelRamo. Una prova di un comportamento nuovo è rossa su main per costruzione: quel rosso
+ * non assolve il ramo (#2454.1). PURA.
  */
-export function verdettoAffiancato({ ramo, main, copia = '' }) {
+export function verdettoAffiancato({ ramo, main, suMain = '' }) {
   const R = comeLato(ramo);
   const M = comeLato(main);
   const r = R.esito;
   const m = M.esito;
-  const nota = !copia ? ''
-    : m === 'rosso' ? ' Su main ho corso lo spec del ramo: se il ramo cambia anche gli aiuti che usa, il rosso di main può venire da quelli.'
-      : m === 'non-corso' ? ' Su main ho corso lo spec del ramo e non è partito: forse usa aiuti che il ramo aggiunge.' : '';
+  const nota = suMain === 'manca'
+    ? (m === 'rosso' ? ' Su main ho corso lo spec del ramo, che lì non c\'è: se il caso prova una cosa che il ramo aggiunge, su main è rosso per costruzione e resta del ramo; se il ramo cambia anche gli aiuti che usa, il rosso di main può venire da quelli.'
+      : m === 'non-corso' ? ' Su main ho corso lo spec del ramo e non è partito: forse usa aiuti che il ramo aggiunge.' : '')
+    : suMain === 'diverso'
+      ? ' Il ramo cambia questo spec e su main ho corso la versione di main: se il ramo ha riscritto proprio quel caso, confronta l\'errore dei due lati.'
+      : '';
   if (r === 'non-corso' && m === 'non-corso') return `Non è partito né sul ramo né su main: il confronto non si è fatto.${nota}`;
   if (r === 'non-corso') return `Sul ramo non è partito: il confronto non si è fatto (su main è ${m}).${nota}`;
   if (m === 'non-corso') return `Su main non è partito: il confronto non si è fatto, e non dice di chi è (sul ramo è ${r}).${nota}`;
@@ -64,7 +68,7 @@ export function verdettoAffiancato({ ramo, main, copia = '' }) {
       return `Rosso su tutti e due, ma ${quanti} solo sul ramo, e quello è del ramo: ${elenco(soloRamo)}.${resto}`;
     }
   }
-  return `Rosso su tutti e due: c'era già su main, non è del ramo.${nota}`;
+  return `Rosso su tutti e due: c'era già su main${suMain === 'manca' ? '' : ', non è del ramo'}.${nota}`;
 }
 
 /**
@@ -105,8 +109,9 @@ export function motivoDelResoconto(report) {
 }
 
 /**
- * Su main corre lo stesso spec del ramo: dove su main manca o è diverso, la versione del ramo va scritta nell'albero di
- * main, che è un worktree di prova e se ne va alla fine. `mancaSulRamo`: gli spec che il commit del ramo non ha.
+ * Lo spec del ramo va scritto nell'albero di main (un worktree di prova) solo dove lì manca. Dove c'è, corre quello di
+ * main: con la versione del ramo un caso nuovo che non passa sarebbe rosso anche lì, e sembrerebbe un difetto di main
+ * (#2454.1). `diversi`: quelli che il ramo cambia. `mancaSulRamo`: quelli che il commit del ramo non ha.
  */
 export function portaSpecDelRamo({ root, shaRamo, shaMain, specs, dir }) {
   const blob = (sha, spec) => {
@@ -114,20 +119,24 @@ export function portaSpecDelRamo({ root, shaRamo, shaMain, specs, dir }) {
     return r.status === 0 ? r.stdout.trim() : '';
   };
   const portati = [];
+  const diversi = [];
   const mancaSulRamo = [];
   for (const spec of specs) {
     const delRamo = blob(shaRamo, spec);
     if (!delRamo) { mancaSulRamo.push(spec); continue; }
     const diMain = blob(shaMain, spec);
-    if (diMain === delRamo) continue;
+    if (diMain) {
+      if (diMain !== delRamo) diversi.push(spec);
+      continue;
+    }
     const r = spawnSync('git', ['cat-file', 'blob', delRamo], { cwd: root });
     if (r.status !== 0) continue;
     const dest = join(dir, ...spec.split('/'));
     mkdirSync(dirname(dest), { recursive: true });
     writeFileSync(dest, r.stdout);
-    portati.push({ spec, motivo: diMain ? 'diverso' : 'manca' });
+    portati.push(spec);
   }
-  return { portati, mancaSulRamo };
+  return { portati, diversi, mancaSulRamo };
 }
 
 /**
@@ -204,7 +213,7 @@ function main() {
   const shaRamo = git(['rev-parse', 'HEAD']).stdout.trim();
   console.log(testoBaseMain({ base: 'origin/main', sha: shaMain, fetchOk }));
   const corse = {};
-  let copie = { portati: [], mancaSulRamo: [] };
+  let copie = { portati: [], diversi: [], mancaSulRamo: [] };
   const immagini = {};
   for (const [chi, sha] of [['ramo', shaRamo], ['main', shaMain]]) {
     const albero = apriProvaSulCommit({ root: ROOT, sha });
@@ -213,7 +222,8 @@ function main() {
     try {
       if (chi === 'main') {
         copie = portaSpecDelRamo({ root: ROOT, shaRamo, shaMain, specs: scelta.specs, dir: albero.dir });
-        for (const p of copie.portati) console.log(`  ${p.spec}: su main ${p.motivo === 'manca' ? 'non c\'è' : 'è diverso'}, corro quello del ramo.`);
+        for (const s of copie.portati) console.log(`  ${s}: su main non c'è, corro quello del ramo.`);
+        for (const s of copie.diversi) console.log(`  ${s}: il ramo lo cambia, su main corro quello di main (la foto di un caso nuovo lì non si scatta: per il prima serve uno spec nuovo).`);
       }
       corse[chi] = corri(albero, scelta.specs, etichetta);
       immagini[chi] = tieniImmagini({ dir: albero.dir, dest: join(ROOT, CARTELLA_CONFRONTO, chi) });
@@ -226,10 +236,10 @@ function main() {
   console.log(`\n▸ Ramo ${shaRamo.slice(0, 8)}, main ${shaMain.slice(0, 8)}:`);
   for (const spec of scelta.specs) {
     const suRamo = corse.ramo.esiti[spec];
-    const suMain = corse.main.esiti[spec];
-    console.log(`  ${spec}: ramo ${leggibile(suRamo)}, main ${leggibile(suMain)}.`);
-    const copia = (copie.portati.find((p) => p.spec === spec) || {}).motivo || '';
-    console.log(`    ${verdettoAffiancato({ ramo: suRamo, main: suMain, copia })}`);
+    const diMain = corse.main.esiti[spec];
+    console.log(`  ${spec}: ramo ${leggibile(suRamo)}, main ${leggibile(diMain)}.`);
+    const suMain = copie.portati.includes(spec) ? 'manca' : copie.diversi.includes(spec) ? 'diverso' : '';
+    console.log(`    ${verdettoAffiancato({ ramo: suRamo, main: diMain, suMain })}`);
     if (copie.mancaSulRamo.includes(spec)) console.log('    Il commit del ramo non ha questo spec: un file non ancora salvato non si corre.');
   }
   for (const chi of ['main', 'ramo']) {

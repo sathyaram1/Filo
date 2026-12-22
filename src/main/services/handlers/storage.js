@@ -15,15 +15,30 @@ module.exports = function register(on, ctx) {
   const ARCHIVE_KEY = SN_CONST.STORAGE_KEYS.ARCHIVED_TABS;
   // La cronologia AI ha file suoi (services/historyStore.js): nel backup torna sotto la chiave di sempre.
   const HISTORY_KEY = SN_CONST.STORAGE_KEYS.HISTORY;
+  const CLIPBOARD_KEY = SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY;
+  const AI_CACHE_KEY = SN_CONST.STORAGE_KEYS.AI_CACHE;
   // Verso un'origine web passa solo ciò che è nelle liste di impostazioniPerOrigine
   // (campi letti e scritti, scomparti del magazzino): le stesse delle spinte.
   const {
     isFilo, impostazioniPerOrigine, storagePerOrigine, indirizziDelMittente,
-    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa,
+    chiaviStoragePerOrigine, scritturaStorageAmmessa, scritturaImpostazioniAmmessa, senzaChiaviSoloMain,
   } = require('../impostazioniPerOrigine');
   const vietato = { ok: false, code: 'forbidden', error: 'forbidden' };
   const { soloFilo } = require('./origine');
   const AppuntiDaiSiti = require('../appuntiDaiSiti');
+
+  // Le scorciatoie del backup che l'importazione non scriverà, con la regola che poi le scarta davvero: si dicono prima
+  // del sì (#2817.1). Ognuna col nome dell'azione, il tasto che tiene e il perché.
+  function scorciatoieCheNonEntrano(scorciatoie) {
+    const T = globalThis.SN_TASTI;
+    if (!T || !scorciatoie || typeof scorciatoie !== 'object') return [];
+    const { scorciatoieDaScrivere } = require('../impostazioniEffettive');
+    return scorciatoieDaScrivere(scorciatoie).rifiutate.map(([id, r]) => ({
+      azione: (T.AZIONI_FILO.find((a) => a.id === id) || {}).nome || id,
+      resta: T.etichettaFilo(T.scorciatoiaFilo(id)),
+      perche: r ? T.testoRifiutoFilo(r) : '',
+    }));
+  }
 
   // ── canali interni per lo shim chrome.* nel renderer ──────────────────
   // L'origine vera del riquadro che chiede (anche un about:blank ha quella di chi l'ha aperto): la bozza per sito.
@@ -32,7 +47,7 @@ module.exports = function register(on, ctx) {
   on('_storage:get', async (msg, sender, origin) => {
     const chiavi = chiaviStoragePerOrigine(msg.keys ?? null, origin, origineRiquadro(sender));
     const value = await globalThis.chrome.storage.local.get(chiavi);
-    return { ok: true, value: storagePerOrigine(value, origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
+    return { ok: true, value: storagePerOrigine(senzaChiaviSoloMain(value), origin, SETTINGS_KEY, indirizziDelMittente(sender)) };
   });
 
   on('_storage:set', async (msg, sender, origin) => {
@@ -84,8 +99,8 @@ module.exports = function register(on, ctx) {
     }
     // Tutta la propagazione (broadcast, tema nativo, sicurezza, fingerprint,
     // safebrowse, cookie) vive in applySettingsUpdate: stesso percorso usato
-    // quando Filo cambia una preferenza via chat.
-    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true });
+    // quando Filo cambia una preferenza via chat. Da una pagina di impostazioni è una scelta, che vale anche in incognito.
+    const merged = await applySettingsUpdate(incoming, { mentreScrive: msg.mentreScrive === true, scelta: isFilo(origin) });
     return { ok: true, settings: impostazioniPerOrigine(merged, origin, indirizziDelMittente(sender)) };
   });
 
@@ -109,40 +124,7 @@ module.exports = function register(on, ctx) {
     // né aprire un file dialog.
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     try {
-      const { dialog } = require('electron');
-      const fsp = require('node:fs/promises');
-      const DiskStorage = require('../../shim/storage');
-      const { buildExportZip } = require('../exportData');
-
-      const allData = await DiskStorage.get(null);
-      // Le copie delle icone stanno in file loro (#1273): nel backup tornano immagini, e l'importazione ne rifà la copia.
-      const Copie = require('../copieIcone');
-      const conIcone = (voci) => Promise.all(voci.map(async (v) => (
-        v && Copie.eCopia(v.favicon) ? { ...v, favicon: await Copie.comeDato(v.favicon) } : v)));
-      const SALVATE = SN_CONST.STORAGE_KEYS.SAVED_PAGES;
-      if (Array.isArray(allData[SALVATE])) allData[SALVATE] = await conIcone(allData[SALVATE]);
-      // L'archivio delle schede ha file suoi: nel backup torna sotto la chiave di sempre.
-      const archivio = await conIcone(await globalThis.SN_ARCHIVED_TABS.list());
-      if (archivio.length) allData[ARCHIVE_KEY] = archivio;
-      const cronologia = await History.list();
-      if (cronologia.length) allData[HISTORY_KEY] = cronologia;
-      const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-      const mie = Mie ? await Mie.elenco() : null;
-      if (mie && mie.length) allData[Mie.CHIAVE_BACKUP] = mie;
-      const filo = await require('../ilFilo').esporta();
-      const zip = buildExportZip(allData, { filo, chiavi: !!msg && msg.chiavi === true });
-
-      const win = winOf(sender);
-      const stamp = new Date().toISOString().slice(0, 10);
-      const defaultPath = `filo-export-${stamp}.zip`;
-      const res = await dialog.showSaveDialog(win || undefined, {
-        title: I18n.t('security_export_title'),
-        defaultPath,
-        filters: [{ name: 'ZIP', extensions: ['zip'] }],
-      });
-      if (res.canceled || !res.filePath) return { ok: false, canceled: true };
-      await fsp.writeFile(res.filePath, zip);
-      return { ok: true, path: res.filePath, bytes: zip.length };
+      return await require('../esportazione').esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
     } catch (e) {
       console.error('[Filo export] fallito:', e);
       return { ok: false, error: String(e?.message || e) };
@@ -159,15 +141,7 @@ module.exports = function register(on, ctx) {
   // Quello che c'è adesso, comprese le liste che vivono in file propri: l'anteprima e la scrittura fondono sullo stesso.
   async function datiCorrenti() {
     const DiskStorage = require('../../shim/storage');
-    const current = await DiskStorage.get(null);
-    const archivio = await globalThis.SN_ARCHIVED_TABS.list();
-    if (archivio.length) current[ARCHIVE_KEY] = archivio;
-    const cronologia = await History.list();
-    if (cronologia.length) current[HISTORY_KEY] = cronologia;
-    const Mie = globalThis.SN_SEGNALAZIONI_MIE;
-    const mie = Mie ? await Mie.elenco() : null;
-    if (mie && mie.length) current[Mie.CHIAVE_BACKUP] = mie;
-    return current;
+    return require('../esportazione').conIDepositi(await DiskStorage.get(null));
   }
   // `proxySenzaCredenziali`: i campi del proxy a cui l'esportazione ha tolto utente e password (readExportZip).
   function opzioniFusione(proxySenzaCredenziali = []) {
@@ -243,6 +217,7 @@ module.exports = function register(on, ctx) {
         pagine: filo.pagine,
         chiavi: haSegreti(parsed.data),
         proxySenzaCredenziali: proxyDaCompletare(merged, parsed.proxySenzaCredenziali).length > 0,
+        scorciatoieScartate: scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
       };
     } catch (e) {
       // «Non è un archivio di Filo» si distingue dall'errore generico: la pagina lo dice con
@@ -279,7 +254,11 @@ module.exports = function register(on, ctx) {
       () => scritte.has(K.CLIPBOARD_HISTORY) && clipboardChanged(),
       () => scritte.has('sitePermissions') && ctx.broadcastToFiloPages({ type: MSG.PERMESSI_SITI_CAMBIATI }),
       () => scritte.has(K.FILO_CARTE_HOME) && require('../carteHome').leggi().then((l) => ctx.annunciaCarteHome(l, sender)),
-      () => scritte.has(K.FILO_BARRA_SITI) && require('../barraSiti').leggi().then((v) => ctx.annunciaBarraSiti(v, sender)),
+      () => scritte.has(K.FILO_BARRA_SITI) && require('../barraSiti').leggi().then(async (v) => {
+        ctx.annunciaBarraSiti(v, sender);
+        const c = await require('../carteHome').allineaCollegamenti(v);
+        if (c.cambiato) ctx.annunciaCarteHome(c.layout, sender);
+      }),
       () => scritte.has(K.ICON_LAYOUT) && require('../layoutIcone').leggi().then((l) => l && require('../layoutIcone').annuncia(l)),
       () => [K.FILO_MEMORY, K.FILO_MEMORY_FONTI, K.FILO_LESSONS_BUFFER].some((k) => scritte.has(k))
         && globalThis.SN_FILO_MEMORY.viewForUser().then((v) => ctx.broadcastToFiloPages({ type: MSG.FILO_MEMORY_CHANGED, ...v })),
@@ -340,10 +319,14 @@ module.exports = function register(on, ctx) {
         settings.monthlyLimitEur = stats.tettoSpesa.backup;
       }
       const rest = {};
+      const fuoriDalFile = new Set([SETTINGS_KEY, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
       for (const k of Object.keys(merged)) {
-        if (k === SETTINGS_KEY || k === ARCHIVE_KEY || k === HISTORY_KEY || k === MIE_KEY || k === DOWNLOADS_KEY) continue;
+        if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
       }
+      const scritte = new Set(Object.keys(rest));
+      const cambiata = (k) => merged[k] !== undefined && JSON.stringify(merged[k]) !== JSON.stringify(current[k]);
+      if (cambiata(CLIPBOARD_KEY)) scritte.add(CLIPBOARD_KEY);
       // I cambi che l'importazione porta entrano nel filo come suoi, e si annullano come gli altri (#867).
       await require('../registroCambi').con({ via: 'importazione' }, async () => {
         if (Object.keys(rest).length) await DiskStorage.set(rest);
@@ -355,11 +338,16 @@ module.exports = function register(on, ctx) {
         // L'elenco dei download vive nella memoria del suo modulo, che lo salva da lì: entra da lui (#1256).
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
         if (Mie) await Mie.importa(merged[MIE_KEY]);
-        if (settings && typeof settings === 'object') await applySettingsUpdate(settings);
+        // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
+        if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
+        if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
+        if (settings && typeof settings === 'object') await applySettingsUpdate(await require('../sfondoHome').daImportare(settings));
       });
+      // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
+      try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
       // Un backup di una versione vecchia porta le miniature a piena risoluzione (#839).
       globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {});
-      await annunciaAllePagine(new Set(Object.keys(rest)), sender);
+      await annunciaAllePagine(scritte, sender);
       // Le icone del backup arrivano come immagini: diventano copie, e quelle di un backup di prima si chiedono una volta (#1273).
       try { require('../iconeVecchie').pianifica(1000); } catch (_) {}
 
@@ -380,12 +368,14 @@ module.exports = function register(on, ctx) {
   on(MSG.CANCELLA_TUTTI_I_DATI_STATO, soloFilo(async () => ({ ok: true, ...require('../../cancellaTutto').stato() })));
 
   // ── Cronologia appunti ────────────────────────────────────────────────
-  // Il menu «Incolla» vive dentro le pagine di qualunque sito: chi legge e chi scrive lo decide services/appuntiDaiSiti.js
-  // (#589.4). Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // Chi legge e chi scrive lo decide services/appuntiDaiSiti.js: la pagina di un sito non legge (#1056).
+  // Descrivere resta aperto: la descrizione arriva da un modello quando vuole, e serve l'immagine esatta.
+  // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
+  const Appunti = () => require('../cronologiaAppunti');
+  const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    return { ok: true, items: Array.isArray(list) ? list : [] };
+    return { ok: true, items: await Appunti().leggi() };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
@@ -429,15 +419,28 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  // Condividi dalle pagine e dai loro menu: la regola è quella dell'avviso del sito, in services/condividi.js.
+  on(MSG.SHARE_ADDRESS, async (msg, sender, origin) => {
+    const url = typeof msg.url === 'string' ? msg.url.trim() : '';
+    try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
+    const entry = { type: 'text', text: url };
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
+    const { clipboard } = require('electron');
+    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
+    return { ok: true, ...r };
+  });
+
   // Lo screenshot premuto dalla barra laterale: la pagina senza fuoco (il visore PDF) non può scrivere gli appunti.
   on(MSG.COPY_IMAGE_TO_CLIPBOARD, async (msg, sender, origin) => {
     const dataUrl = typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png;base64,') ? msg.dataUrl : '';
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
     try {
-      const { clipboard, ClipboardItem } = require('electron');
+      const { clipboard, ClipboardItem, nativeImage } = require('electron');
       const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      if (!png.length) return { ok: false, error: 'image' };
+      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
       await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
     } catch (_) { return { ok: false, error: 'clipboard' }; }
     return { ok: true };
@@ -447,80 +450,47 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
     if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    const cap = SN_CONST.CLIPBOARD_HISTORY_MAX;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const newKey = keyOf(e);
-    const seen = new Set([newKey]);
-    const filtered = [];
-    for (const x of arr) {
-      const k = keyOf(x);
-      if (k === newKey || seen.has(k)) continue;
-      seen.add(k);
-      filtered.push(x);
-    }
-    filtered.unshift({ ...e, ts: Date.now() });
-    const trimmed = filtered.slice(0, cap);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, trimmed);
+    const nuova = chiaveAppunto(e);
+    await Appunti().cambia((voci) => {
+      const viste = new Set([nuova]);
+      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
+      return [{ ...e, ts: Date.now() }, ...resto];
+    });
     clipboardChanged();
     return { ok: true };
   }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
-    let updated = false;
-    for (const x of arr) {
-      if (x.type === 'image' && x.dataUrl === msg.dataUrl) {
-        x.description = msg.description;
-        updated = true;
-        break;
-      }
-    }
-    if (updated) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, arr);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const x = voci.find((v) => v.type === 'image' && v.dataUrl === msg.dataUrl);
+      if (!x) return null;
+      x.description = msg.description;
+      return voci;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Una voce sola: l'utente ha copiato una password e la toglie dal menu Incolla, sulla pagina dov'è (#256).
   on(MSG.REMOVE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const list = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    const arr = Array.isArray(list) ? list : [];
     const e = msg.entry;
     if (!e) return { ok: true };
-    const norm = (s) => (s || '').replace(/\s+/g, ' ').trim();
-    const keyOf = (x) => {
-      if (!x) return '';
-      if (x.type === 'text') return 't:' + norm(x.text);
-      if (x.type === 'image') return 'i:' + (x.dataUrl || '');
-      return '';
-    };
-    const target = keyOf(e);
+    const target = chiaveAppunto(e);
     if (target) await Tolti().voceTolta(e);
-    const next = arr.filter((x) => keyOf(x) !== target);
-    if (next.length !== arr.length) {
-      await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, next);
-      clipboardChanged();
-    }
+    const scritta = await Appunti().cambia((voci) => {
+      const resto = voci.filter((x) => chiaveAppunto(x) !== target);
+      return resto.length !== voci.length ? resto : null;
+    });
+    if (scritta) clipboardChanged();
     return { ok: true };
   });
 
   // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
-    const prima = await Storage.getRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
-    await Tolti().cronologiaSvuotata(prima);
-    await Storage.setRaw(SN_CONST.STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    await Tolti().cronologiaSvuotata(await Appunti().leggi());
+    await Appunti().svuota();
     clipboardChanged();
     return { ok: true };
   });
@@ -529,7 +499,13 @@ module.exports = function register(on, ctx) {
   // riservato, che nessuna pagina web deve leggere, scrivere o cancellare.
   on(MSG.GET_HISTORY, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
-    return { ok: true, items: (await History.list()).map(History.vistaPagina) };
+    return { ok: true, items: await History.listaPagina() };
+  });
+
+  on(MSG.GET_HISTORY_ENTRY, async (msg, sender, origin) => {
+    if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
+    const voce = typeof msg.id === 'string' ? await History.dettaglio(msg.id) : null;
+    return voce ? { ok: true, voce } : { ok: false, error: 'not_found' };
   });
 
   on(MSG.APPEND_HISTORY, async (msg, sender, origin) => {
@@ -548,11 +524,14 @@ module.exports = function register(on, ctx) {
   on(MSG.CLEAR_HISTORY, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     await History.clear();
+    // I giudizi del precarico portano i link delle pagine visitate (#1985).
+    try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
     return { ok: true };
   });
 
   on(MSG.GET_COSTS, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
-    return { ok: true, monthly: await Costs.getMonthly(), state: await Costs.getState() };
+    const monthly = await Costs.getMonthly();
+    return { ok: true, monthly, perIlLimite: Costs.spesaPerIlLimite(monthly), state: await Costs.getState() };
   });
 };

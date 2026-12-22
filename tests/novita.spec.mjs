@@ -108,15 +108,18 @@ test('tasto destro su una riga: «Copia il testo» la copia; la segnalazione si 
   await expect(page.locator('.nv-segn')).toHaveCount(0);
 
   await riga(page, 'Le novità si cercano').click({ button: 'right' });
+  // A icone (#2555): le due copie sono un'icona sola, e la seconda una variante nel suo menu.
   const menu = menuDi(page);
   await expect(menu.voce('Copia il testo')).toBeVisible();
-  await expect(menu.voce('Copia tutta la versione')).toBeVisible();
-  await expect(menu.voce('Apri la tua segnalazione')).toHaveCount(0);
-  await menu.voce('Copia il testo').click();
+  expect(await menu.haVoce('Copia tutta la versione')).toBe(true);
+  expect(await menu.haVoce('Apri la tua segnalazione')).toBe(false);
+  await page.keyboard.press('Escape');
+  await riga(page, 'Le novità si cercano').click({ button: 'right' });
+  await menu.scegli('Copia il testo');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Le novità si cercano mentre scrivi.');
 
   await riga(page, 'riordinano per colore').click({ button: 'right' });
-  await menu.voce('Copia tutta la versione').click();
+  await menu.scegli('Copia tutta la versione');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(
     'Filo 0.0.2 (15 settembre 2026)\n\nNuove funzioni:\n• Le schede si riordinano per colore.\n\nCorrezioni:\n'
     + '• L\'aggiornamento non chiude più le finestre aperte.');
@@ -128,7 +131,7 @@ test('tasto destro su una riga: «Copia il testo» la copia; la segnalazione si 
   // A pagina aperta: il numero compare senza ricaricare.
   await expect(page.locator('.nv-segn')).toHaveText('#4242');
   await riga(page, 'Le novità si cercano').click({ button: 'right' });
-  await menuDi(page).voce('Apri la tua segnalazione').click();
+  await menuDi(page).scegli('Apri la tua segnalazione');
   const bacheca = await aspettaFinestra(app, (w) => w.url().startsWith('filo://board/board.html#segnalazione=4242'),
     'la bacheca non si è aperta sulla segnalazione');
   const sua = bacheca.locator('.bd-mia', { hasText: '#4242' });
@@ -150,18 +153,21 @@ test('una riga con più segnalazioni: un numero per ognuna delle tue, e il tasto
   const r = riga(page, 'Il menu si apre al primo clic.');
   await expect(r.locator('.nv-segn')).toHaveText(['#4343'], { timeout: 8_000 });
   await r.click({ button: 'right' });
-  await expect(menuDi(page).voce('Apri la tua segnalazione')).toBeVisible();
+  expect(await menuDi(page).haVoce('Apri la tua segnalazione')).toBe(true);
   await page.keyboard.press('Escape');
 
   await app.evaluate(() => globalThis.SN_SEGNALAZIONI_MIE.registra({ id: 'fb-4242', testo: 'Menu lento', creataIl: '2026-11-02T10:00:00Z', stato: 'inviata', num: '4242' }));
   await expect(r.locator('.nv-segn')).toHaveText(['#4242', '#4343']);
   await r.click({ button: 'right' });
-  await expect(menuDi(page).voce('Apri la tua segnalazione #4242')).toBeVisible();
-  await expect(menuDi(page).voce('Apri la tua segnalazione #4343')).toBeVisible();
-  await expect(menuDi(page).voce('Apri la tua segnalazione #4444')).toHaveCount(0);
+  // A icone (#2555): una segnalazione è l'icona, l'altra una variante nel suo menu.
+  expect(await menuDi(page).haVoce('Apri la tua segnalazione #4242')).toBe(true);
+  expect(await menuDi(page).haVoce('Apri la tua segnalazione #4343')).toBe(true);
+  expect(await menuDi(page).haVoce('Apri la tua segnalazione #4444')).toBe(false);
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/novita-piu-segnalazioni.png` });
-  await menuDi(page).voce('Apri la tua segnalazione #4343').click();
+  await page.keyboard.press('Escape');
+  await r.click({ button: 'right' });
+  await menuDi(page).scegli('Apri la tua segnalazione #4343');
   await aspettaFinestra(app, (w) => w.url().startsWith('filo://board/board.html#segnalazione=4343'), 'la bacheca non si è aperta sulla #4343');
 });
 
@@ -218,4 +224,36 @@ test('ci si arriva dal recap all\'avvio, dal menu Impostazioni e dalle Preferenz
   const pref = await openTab('filo://preferences/preferences.html');
   await pref.locator('#apriNovita').click();
   await expect.poll(inPrimoPiano, { message: 'le Preferenze non hanno aperto la pagina Novità' }).toBe(NOVITA);
+});
+
+// #1877.2 — le Preferenze dicono quanto resta «Copiato» con la durata scelta: la conferma di una pagina di Filo lo mantiene.
+test('«Riga copiata» resta quanto dice il campo della durata in Preferenze', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  await noteFinte(app);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 10, breviSec: null, pulsanteSec: null } } }));
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#notifDurataEsempi')).toContainText('«Copiato» 4,4 s');
+  const page = await apriNovita(openTab);
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8_000 });
+  await expect.poll(() => page.evaluate(() => window.SN_AVVISI.durata(2200))).toBe(4400);
+  // Misurata nella pagina, dal primo fotogramma con la conferma: un poll da fuori arriva fino a un secondo in ritardo.
+  const misura = page.evaluate(() => new Promise((fatto) => {
+    let t0 = null;
+    const guarda = () => {
+      const el = document.getElementById('nv-flash');
+      const scritta = el && el.textContent === 'Riga copiata';
+      if (scritta && t0 === null) t0 = performance.now();
+      if (scritta && t0 !== null && el.style.opacity === '0' && el.style.pointerEvents === 'none') { fatto(performance.now() - t0); return; }
+      requestAnimationFrame(guarda);
+    };
+    requestAnimationFrame(guarda);
+  }));
+  await riga(page, 'Le novità si cercano').click({ button: 'right' });
+  await menuDi(page).scegli('Copia il testo');
+  await page.mouse.move(2, 2);
+  await expect(page.locator('#nv-flash')).toHaveText('Riga copiata');
+  const durata = await misura;
+  expect(durata, 'non i 3,2 s del tempo che la pagina si sceglieva da sola').toBeGreaterThan(3800);
+  expect(durata).toBeLessThan(6500);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 5 } } }));
 });
