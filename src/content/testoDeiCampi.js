@@ -903,7 +903,8 @@
     ancora = false;
   }
 
-  // Le caselle vuote della pagina con il testo che le aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`.
+  // Le caselle vuote della pagina con il testo che le aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`. Un
+  // editor anche pieno: quel testo è il suo, e va seguito.
   function abbinati() {
     const presenti = [];
     const campi = [];
