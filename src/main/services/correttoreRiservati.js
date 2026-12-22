@@ -238,6 +238,8 @@ function fuoriPosto(parole, k, { nome = '', prima = '' } = {}) {
   }
   const cambiata = (i) => p.slice(0, i).some((x) => CAMBIO().test(x))
     || prima.split(/\s+/).some((x) => CAMBIO().test(pulita(x).toLowerCase()) || METTE_IN.test(pulita(x).toLowerCase()));
+  // «insieme a Marta», «grazie a Luca»: la «a» è dell'avverbio, non del cambio.
+  if (k > 1 && p[k - 1] === 'a' && /^(?:insieme|grazie|davanti|vicino|accanto|intorno|oltre)$/u.test(p[k - 2])) return true;
   if (k > 0 && VERSO.test(p[k - 1]) && cambiata(k - 1)) return MODO.test(w) || DETERMINA.test(w) || DI_MODO.test(w);
   // Dopo una preposizione viene il complemento, non il valore: «alla segreteria», «da Impostazioni», «in chiaro», «by the
   // admin». Salvo la vecchia di un cambio, «da gattonero a micetto».
