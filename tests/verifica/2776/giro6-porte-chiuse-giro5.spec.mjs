@@ -42,7 +42,7 @@ const R1 = [
   ['password spotify gattonero grazie', 'gattonero'],
 ];
 for (const [frase, valore] of R1) {
-  test(`r1 «${frase.replace(/\n/g, ' / ')}»: ${valore} non arriva al correttore`, () => {
+  test(`«${frase.replace(/\n/g, ' / ')}»: ${valore} non arriva al correttore`, () => {
     expect(alCorrettore(frase)).not.toContain(valore);
   });
 }
