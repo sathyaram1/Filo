@@ -212,6 +212,8 @@
       if (/^[a-z][a-z0-9+.-]*:\/\//i.test(t)) { if (!/^file:/i.test(t)) conSchema(t); return !/^file:/i.test(t); }
       const m = /^([^/\\:]*(?:\[[^\]]*\])?[^/\\:]*):(?![\\/]{2})/.exec(t);
       if (!m || (/^[a-z]$/i.test(m[1]) && /^[\\/]/.test(t.slice(2)))) return false;
+      // Dopo il primo argomento ci sono i rami: `v1.2:v1.2` e `rilascio.nuovo:main` non hanno un dominio vero né un utente.
+      if (!primo && !m[1].includes('@') && tld && !tld(m[1].split('.').pop())) return false;
       const url = parola.variabile || parola.ignoto ? null : leggiSito(t, primo ? sitoCerto : (x) => sitoDellArgomento(x, tld));
       if (url) { metti(url); return true; }
       if (!primo) return false;
