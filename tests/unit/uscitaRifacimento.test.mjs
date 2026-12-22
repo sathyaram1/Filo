@@ -1,6 +1,6 @@
-// #2301.1 — un file rifatto («Riprova», «Ri-scarica») esce dallo stesso paese da cui era partito: dalla sessione della
-// scheda finché il suo proxy vive, se no da una sessione del paese salvato sulla riga, che va su disco e torna dopo un
-// riavvio. Mai la connessione vera al posto di un paese che non si può usare.
+// #2301.1 — un file rifatto («Riprova», «Ri-scarica») esce sempre dal paese scritto sulla sua riga, che va su disco e
+// torna dopo un riavvio: dalla sessione della scheda se usciva da lì, anche chiusa, se no da una sua. Mai la connessione
+// vera al posto di un paese che non si può usare.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
