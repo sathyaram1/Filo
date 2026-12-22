@@ -122,7 +122,12 @@ async function statoDi(action, sender, payload) {
   if (!guardatoSopraUnSito(action)) return null;
   if (daPaginaNonDiFilo(sender)) return letturaDelSito(sitoDelMittente(sender));
   if (action !== globalThis.SN_CONST.ACTIONS.HELP) return null;
-  const fontiLette = payload && payload.documento ? [{ classe: 2, campo: 'file', chiave: 'editor:', motivo: 'ho letto un file dell\'editor' }] : [];
+  const p = payload && typeof payload === 'object' ? payload : {};
+  const conSchede = [p, ...(Array.isArray(p.history) ? p.history : [])].some((m) => m && Array.isArray(m.schede) && m.schede.length);
+  const fontiLette = [
+    ...(p.documento ? [{ classe: 2, campo: 'file', chiave: 'editor:', motivo: 'ho letto un file dell\'editor' }] : []),
+    ...(conSchede ? [{ classe: 5, campo: 'web', chiave: 'sito:', motivo: 'ho letto una scheda che hai messo nel messaggio' }] : []),
+  ];
   const st = await require('./autonomiaFonti').statoLettoDelCompito(sender, { fontiLette, assistente: true });
   return st && st.stato === 'contaminato' ? st : null;
 }
