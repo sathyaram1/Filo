@@ -24,12 +24,25 @@ test('il messaggio prende il testo già composto quando non è cambiato niente, 
   assert.notEqual(foto({ ora: ORA + 3 * MIN }), pronto, 'la fotografia dopo si ricompone');
 });
 
-test('basta una parola diversa, e il messaggio porta il contesto di adesso', () => {
+test('quello che intanto è cambiato va col messaggio, e il testo pronto resta buono', () => {
   const pronto = CF.anticipa({ sezioni: sezioni('80%'), ora: ORA });
-  const t = foto({ sezioni: sezioni('79%'), ora: ORA + MIN });
-  assert.notEqual(t, pronto);
-  assert.match(t, /Batteria 79%/);
-  assert.doesNotMatch(t, /80%/);
+  const f = CF.fotografa({ sezioni: sezioni('79%'), ora: ORA + MIN });
+  assert.equal(f.testo, pronto);
+  assert.match(f.cambiate, /Batteria 79%/);
+  assert.equal(CF.fotografa({ sezioni: sezioni('79%'), ora: ORA + 2 * MIN }).cambiate, '', 'detto una volta sola');
+});
+
+test('quello che un\'aggiunta non sa dire, o un turno che non può portarla, ricompone il contesto di adesso', () => {
+  const nascosta = (ris) => [...sezioni(), { chiave: 'STATO:SCHEDE', testo: ris ? 'SCHEDE\nuna riservata' : 'SCHEDE\nLa mia banca', stato: true, riservate: ris ? { visibili: [], nascosti: ['u'] } : { visibili: ['u'], nascosti: [] } }];
+  const pronto = CF.anticipa({ sezioni: nascosta(false), ora: ORA });
+  const f = CF.fotografa({ sezioni: nascosta(true), ora: ORA + MIN });
+  assert.notEqual(f.testo, pronto);
+  assert.doesNotMatch(f.testo + f.cambiate, /banca/, 'una scheda diventata riservata non resta nel testo pronto');
+  CF.azzeraAncore();
+  CF.anticipa({ sezioni: sezioni('80%'), ora: ORA });
+  const interno = CF.fotografa({ sezioni: sezioni('79%'), ora: ORA + MIN, segna: false });
+  assert.match(interno.testo, /79%/);
+  assert.equal(interno.cambiate, '');
 });
 
 test('vecchio di oltre dieci minuti o di un altro giorno non vale; incognito e intervista non lo vedono', () => {

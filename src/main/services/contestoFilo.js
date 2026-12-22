@@ -139,18 +139,22 @@ const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? ''
 // L'intervista rifatta (`soloQuesta`) ha le sue, fotografia e ancora: su quelle di tutte le chat farebbe ripartire il
 // loro tratto dal suo primo messaggio.
 const fotografie = { normale: null, incognito: null, intervista: null };
-// Il testo composto prima che il messaggio parta (contestoDellaChat.js): la fotografia nuova lo prende solo se ogni
-// sezione è ancora la stessa, parola per parola. Mai per l'incognito.
+// Il testo composto prima che il messaggio parta (contestoDellaChat.js): la fotografia nuova nasce da lui, e quello che
+// intanto è cambiato va col messaggio, come dopo ogni fotografia. Mai per l'incognito.
 let anticipata = null;
 const ANTICIPATA_MS = 10 * 60 * 1000;
-const firmaDi = (sezioni) => JSON.stringify(sezioni.map((s) => [s.chiave, s.testo, !!s.stato]));
 function anticipataPer(sezioni, ora) {
   const a = anticipata;
   if (!a || ora - a.ora > ANTICIPATA_MS || new Date(ora).toDateString() !== new Date(a.ora).toDateString()) return null;
-  return a.firma === firmaDi(sezioni) ? a.testo : null;
+  const d = TV().confronta(a.viste, sezioni);
+  return d.rifai ? null : { testo: a.testo, viste: d.viste, cambiate: d.cambiate };
+}
+function componiAdesso(sezioni, ora) {
+  return { testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }), viste: TV().confronta(new Map(), sezioni).viste, cambiate: [] };
 }
 function anticipa({ sezioni, ora = Date.now() }) {
-  if (!anticipataPer(sezioni, ora)) anticipata = { ora, firma: firmaDi(sezioni), testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }) };
+  const a = anticipataPer(sezioni, ora);
+  if (!a || a.cambiate.length) anticipata = { ora, ...componiAdesso(sezioni, ora) };
   return anticipata.testo;
 }
 const latoDi = (incognito, soloQuesta) => (incognito ? 'incognito' : soloQuesta ? 'intervista' : 'normale');
@@ -182,16 +186,12 @@ function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = nu
       return { testo: f.testo, epoca: f.epoca, cambiate: TV().rendiCambiate(d.cambiate), nuova: false, daFuori: daFuoriDi(d.viste) };
     }
   }
-  const nuova = {
-    epoca: ++ultimaEpoca,
-    testo: (lato === 'normale' && anticipataPer(sezioni, ora)) || TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
-    viste: TV().confronta(new Map(), sezioni).viste,
-    ancora,
-    usata: ora,
-  };
+  const pronta = lato === 'normale' ? anticipataPer(sezioni, ora) : null;
+  const base = pronta && (segna || !pronta.cambiate.length) ? pronta : componiAdesso(sezioni, ora);
+  const nuova = { epoca: ++ultimaEpoca, testo: base.testo, viste: base.viste, ancora, usata: ora };
   fotografie[lato] = nuova;
   if (lato === 'normale') anticipata = null;
-  return { testo: nuova.testo, epoca: nuova.epoca, cambiate: '', nuova: true, daFuori: daFuoriDi(nuova.viste) };
+  return { testo: nuova.testo, epoca: nuova.epoca, cambiate: TV().rendiCambiate(base.cambiate), nuova: true, daFuori: daFuoriDi(nuova.viste) };
 }
 
 // Il testo di altri che il CONTESTO ha mostrato, una fonte per sezione: testo di sconosciuti per le uscite (#2293, #2305).

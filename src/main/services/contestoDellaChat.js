@@ -62,7 +62,7 @@ let inCorso = null;
 let ultimo = '';
 /**
  * Il contesto che il prossimo messaggio porterebbe, composto e letto dal filtro prima che parta: il messaggio lo usa
- * solo se intanto non è cambiato niente (ContestoFilo.anticipa). Con una fotografia ancora fresca non serve.
+ * e porta con sé solo quello che intanto è cambiato (ContestoFilo.anticipa). Con una fotografia ancora fresca non serve.
  */
 function prepara(sender) {
   if (inCorso) return inCorso;
