@@ -486,7 +486,6 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
   let tolto = null;
   try { tolto = typeof F().tolto === 'function' ? await F().tolto({ incognito }) : null; } catch (_) { tolto = null; }
-  const perMessaggio = TV().eventiPerMessaggi(conDomanda, eventi, { da: daEventi, chiave: FC().chiave });
   const epoca = epocaDi(lato);
   // Le cose successe si scrivono quando il messaggio parte e restano quelle (#1562.2): non le ricalcolano un evento in
   // ritardo, un cambio rimesso com'era, il limite dei giorni che passa, una cancellazione d'altro. Ne esce solo quella
