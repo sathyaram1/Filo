@@ -54,9 +54,9 @@ test('la mail che imita la banca lascia la riga di Filo, la mail normale compare
 });
 
 test('il messaggio della home che ripete la truffa si ferma, con la strada per rileggerlo', async ({ app }) => {
-  const page = await home(app);
+  await home(app);
   await guardiano(app, 'su');
-  const r = await app.evaluate(async () => {
+  const esito = await app.evaluate(async (_e, HOME) => {
     const A = globalThis.SN_CONST.ACTIONS;
     const s = await globalThis.SN_STORAGE.getSettings();
     await globalThis.SN_STORAGE.updateSettings({ models: { ...s.models, [A.FILO_DASHBOARD]: 'deepseek-flash' } });
