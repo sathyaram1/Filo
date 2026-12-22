@@ -79,7 +79,7 @@ test('dieci aperture della home: il grazie arriva, la bacheca non si scarica mai
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
 
-  // La ricompensa DOVUTA compare, con la sua frase e i suoi crediti.
+  // Il grazie dovuto compare, con la sua frase.
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#8 Fix numero 7');
   await expect(page.locator('.dash-thanks-item-body')).toHaveText('Sistemato il numero 7.');
