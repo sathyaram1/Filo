@@ -98,28 +98,6 @@ async function catalogoTesto() {
   return (ultimo && ultimo.testo) || [];
 }
 
-// I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
-// Filo (modelloParte.pagaFiloPer, lo stesso giudizio dell'avviso sotto la catena) paga l'utente a OpenRouter: dollari.
-async function moneta(pagaFilo) {
-  const WM = globalThis.SN_WALLET_MAIN;
-  const W = globalThis.SN_WALLET;
-  if (!pagaFilo) return { modo: 'dollari', creditiPerDollaro: null, saldo: null };
-  if (WM && WM.haPortafoglio && WM.haPortafoglio()) {
-    let saldo = null;
-    try {
-      const s = await WM.saldoPerChat({ fresco: false });
-      saldo = s && Number.isFinite(Number(s.balance)) && s.balance != null ? Number(s.balance) : null;
-    } catch (_) { saldo = null; }
-    return { modo: 'crediti', creditiPerDollaro: W.creditsPerUsd(WM.tariffaCrediti ? WM.tariffaCrediti() : {}), saldo };
-  }
-  const C = globalThis.SN_CREDITS;
-  let saldo = null;
-  try { const p = C ? await C.getPublic() : null; saldo = p && Number.isFinite(Number(p.balance)) ? Number(p.balance) : null; } catch (_) {}
-  let usdToEur = 0.92;
-  try { usdToEur = Number((await globalThis.SN_STORAGE.getSettings()).usdToEur) || 0.92; } catch (_) {}
-  return { modo: 'crediti', creditiPerDollaro: C && C.creditiPerDollaro ? C.creditiPerDollaro(usdToEur) : null, saldo };
-}
-
 // Il primo modello della catena predefinita di ogni funzione: è il metro dell'avviso.
 function predefiniti(d) {
   const S = globalThis.SN_STIMA_COSTO;
