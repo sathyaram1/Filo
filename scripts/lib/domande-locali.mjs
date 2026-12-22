@@ -1,0 +1,148 @@
+// Le domande dei rilievi col «?» nella verifica locale (#1202.4): chi verifica le scrive con la critica, il registro del
+// ramo le tiene, e si aprono con domanda.mjs. Un 2 col «?» già corretto non diventa un feedback: la sua domanda va sul
+// lavoro fuso, dove la consigliata non fa ripartire niente e un'altra scelta continua in un figlio.
+
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/verifierRound.js');
+const ROUND = globalThis.SN_VERIFIER_ROUND;
+const DOMANDA = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'domanda.mjs');
+
+export const OPZIONE_DOMANDA = '--domanda';
+export const COMANDO_DOMANDE = 'node scripts/verify-local.mjs domande';
+// Chi verifica non sa il numero della pratica (l'isolamento), e un derivato non è ancora nato: il feedback vero lo
+// mette chi apre la domanda.
+export const LAVORO = 'LAVORO';
+
+const chiave = (f) => ROUND.formatFinding(f);
+const sulLavoro = (f) => !!f && f.inCorrezione === true && !!f.domanda;
+
+/** `--domanda <file>` tolto dagli argomenti della critica. PURA. → { resto, file, errore } */
+export function estraiDomanda(args) {
+  const lista = (Array.isArray(args) ? args : []).map((a) => String(a ?? ''));
+  const resto = [];
+  let file = '';
+  for (let i = 0; i < lista.length; i += 1) {
+    const a = lista[i];
+    if (a !== OPZIONE_DOMANDA && !a.startsWith(`${OPZIONE_DOMANDA}=`)) { resto.push(a); continue; }
+    if (file) return { resto: lista, file: '', errore: `${OPZIONE_DOMANDA} va passata una volta sola: con più rilievi «?» il file ha un elenco` };
+    file = (a === OPZIONE_DOMANDA ? lista[++i] ?? '' : a.slice(OPZIONE_DOMANDA.length + 1)).trim();
+    if (!file || file.startsWith('--')) return { resto: lista, file: '', errore: `${OPZIONE_DOMANDA} vuole il percorso del file JSON con la domanda` };
+  }
+  return { resto, file, errore: '' };
+}
+
+/** Una domanda che non dice di riprendere il LAVORO, o nomina un id inventato, si scoprirebbe solo a lavoro fuso. PURA. */
+export function errorePerIlLavoro(domanda) {
+  const azioni = (domanda.opzioni || []).map((o) => o.azione || {});
+  const storto = azioni.find((a) => a.feedbackId !== undefined && a.feedbackId !== LAVORO && !String(a.feedbackId).startsWith('#'));
+  if (storto) return `«${domanda.titolo}» nomina il feedback «${String(storto.feedbackId).slice(0, 40)}»: qui il lavoro si scrive "feedbackId": "${LAVORO}", un altro feedback col suo numero («#812»)`;
+  if (!azioni.some((a) => a.tipo === 'riprendi' && a.feedbackId === LAVORO)) {
+    return `«${domanda.titolo}» non ha un'opzione che riprende il lavoro: { "tipo": "riprendi", "feedbackId": "${LAVORO}" }`;
+  }
+  return '';
+}
+
+/** Come i rilievi di una critica prendono le domande del suo file: la regola di dispatch, più il segnaposto. */
+export async function aggancioDalFile(file) {
+  const { leggiDomandeDaFile, rilieviConDomanda } = await import('./dispatch-stato.mjs');
+  const lette = file ? await leggiDomandeDaFile(file, { elenco: true }) : { ok: true, domande: [] };
+  return (findings) => {
+    if (!lette.ok) return { ok: false, errore: lette.errore };
+    const r = rilieviConDomanda(findings, lette.domande);
+    if (!r.ok) return r;
+    const storta = lette.domande.map(errorePerIlLavoro).find(Boolean);
+    return storta ? { ok: false, errore: `${storta}. Non ho registrato niente.` } : r;
+  };
+}
+
+/** Le scelte dei rilievi con la domanda, per chi corregge e per l'owner quando il lavoro si ferma. '' se nessuno. PURA. */
+export function scelteText(findings) {
+  return (Array.isArray(findings) ? findings : []).filter((f) => f && f.domanda).map(({ domanda: d }) => [
+    `Scelte per «${d.titolo}»:`,
+    ...d.opzioni.map((o, i) => `  ${i + 1}. ${o.testo} (pro: ${o.pro}; contro: ${o.contro})`),
+    ...(d.consiglio ? [`  Consigliata: la ${d.consiglio.opzione + 1}. ${d.consiglio.perche}`] : []),
+  ].join('\n')).join('\n');
+}
+
+/**
+ * La domanda del rilievo pronta per `rif` (id, o numero col cancelletto). Sul lavoro già fuso non ferma niente e la
+ * consigliata è la decisione provvisoria; sul feedback a parte lo ferma finché l'owner non sceglie. PURA.
+ */
+export function domandaSu(f, rif) {
+  const corretto = sulLavoro(f);
+  const verso = (x) => (x === LAVORO ? rif : x);
+  return {
+    ...f.domanda,
+    blocca: !corretto,
+    opzioni: f.domanda.opzioni.map((o) => ({
+      ...o,
+      // Su un lavoro fuso ogni scelta che lo riguarda è una ripresa: archiviarlo toglierebbe un lavoro già su main.
+      azione: corretto && o.azione.feedbackId === LAVORO
+        ? { tipo: 'riprendi', feedbackId: rif }
+        : { ...o.azione, ...(o.azione.feedbackId === undefined ? {} : { feedbackId: verso(o.azione.feedbackId) }) },
+    })),
+    collegamenti: (f.domanda.collegamenti || []).map((c) => ({ ...c, id: verso(c.id) })),
+  };
+}
+
+/** I rilievi del registro con la domanda non ancora aperta: `corretti` quelli da aprire sul lavoro, `aParte` gli altri. PURA. */
+export function daAprire(entry) {
+  const e = entry || {};
+  const visti = new Set((Array.isArray(e.domandeAperte) ? e.domandeAperte : []).map((x) => x.chiave));
+  const restano = (Array.isArray(e.derived) ? e.derived : []).filter((f) => {
+    if (!f || !f.domanda || visti.has(chiave(f))) return false;
+    visti.add(chiave(f));
+    return true;
+  });
+  return { corretti: restano.filter(sulLavoro), aParte: restano.filter((f) => !sulLavoro(f)) };
+}
+
+/** L'id se la domanda è aperta, anche da un tentativo prima di cui si è persa la risposta; '' se no. PURA. */
+export function idAperta({ code, out }) {
+  const m = code === 0 ? /\bdomanda (D-\d+) aperta/.exec(String(out)) : /\b(D-\d+) è già aperta su questo feedback/.exec(String(out));
+  return m ? m[1] : (code === 0 ? 'aperta' : '');
+}
+
+function lanciaDomanda(domanda, root) {
+  const r = spawnSync(process.execPath, [DOMANDA, 'chiedi', '-'], { cwd: root, input: JSON.stringify(domanda), encoding: 'utf8', timeout: 120000, windowsHide: true });
+  return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}` };
+}
+
+/**
+ * Apre le domande di `rilievi` su `rif` e le segna una per una nel registro del ramo, così un ritentativo riparte da
+ * quelle mancate. `leggi`/`scrivi` sono readState/writeState di verify-local. → quante non si sono aperte
+ */
+export function apri({ rilievi, rif, ramo, root, leggi, scrivi, lancia = lanciaDomanda, log = console.log }) {
+  let mancate = 0;
+  for (const f of rilievi) {
+    const r = lancia(domandaSu(f, rif), root);
+    const id = idAperta(r);
+    if (!id) {
+      mancate += 1;
+      log(`Domanda «${f.domanda.titolo}» NON aperta: ${String(r.out || '').trim().slice(-400) || `uscita ${r.code}`}`);
+      continue;
+    }
+    const s = leggi();
+    const e = s[ramo] || {};
+    scrivi({ ...s, [ramo]: { ...e, domandeAperte: [...(e.domandeAperte || []), { chiave: chiave(f), id }] } });
+    log(`Domanda per l'owner aperta (${id}): «${f.domanda.titolo}».`);
+  }
+  return mancate;
+}
+
+/**
+ * Le domande sui rilievi corretti quando il finish ha finito. Prima della fusione, parte del server compresa, una scelta
+ * diversa si accoderebbe a un lavoro che nessuno riprende: lì si dice solo come aprirle dopo. → quante non aperte
+ */
+export function dopoIlFinish({ fuso, ramo, rif, root, leggi, scrivi, lancia, log = console.log }) {
+  const { corretti } = daAprire(leggi()[ramo]);
+  if (!corretti.length) return 0;
+  const mancate = fuso ? apri({ rilievi: corretti, rif, ramo, root, leggi, scrivi, log, ...(lancia ? { lancia } : {}) }) : corretti.length;
+  if (mancate) log(`${mancate === 1 ? 'Una domanda per l\'owner aspetta' : `${mancate} domande per l'owner aspettano`}: a lavoro tutto su main, da questa cartella, ${COMANDO_DOMANDE}`);
+  return mancate;
+}
