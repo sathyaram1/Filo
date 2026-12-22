@@ -553,7 +553,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   };
   // Un turno con dentro qualcosa che non c'è più torna come risposta sola, dove gli esiti si ripuliscono. Un esito che la
   // scheda ha visto cambiare dopo il turno non lo riscrive: arriva in coda (`tardive`, #1562.1).
-  const valido = (g) => !!g && senzaTolti(g.azioni) === g.azioni;
+  const valido = (g) => !!g && senzaTolti(g.azioni) === g.azioni && !nominaCancellati(g.reasoningDetails) && pensieriPuliti(g.messaggi);
   const giroDi = (m) => {
     const g = giri.get(FC().chiave(m));
     return valido(g) ? g : null;
