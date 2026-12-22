@@ -25,9 +25,6 @@ function sorgenteSonda(nome) {
   var oAdd = EventTarget.prototype.addEventListener;
   var oStop = Event.prototype.stopImmediatePropagation, oPrevent = Event.prototype.preventDefault;
   var oPath = Event.prototype.composedPath;
-  var HTML = 'http://www.w3.org/1999/xhtml';
-  var MUTI = ${JSON.stringify(Object.fromEntries(senzaProsa.map((t) => [t, 1])))};
-  var ETICHETTE = ${JSON.stringify(C.ETICHETTE_TRADOTTE)};
   // Di un riquadro o di un oggetto incorporato da qui non si legge il contenuto: non è testo, ma nemmeno vuoto.
   var INCORPORATI = { IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1, PORTAL: 1 };
   ${SEMBRA_NATIVA}
