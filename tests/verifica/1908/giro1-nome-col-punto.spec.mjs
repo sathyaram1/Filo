@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r3: cancellare per sempre un file col nome che comincia col punto (.env, .git) fa scrivere il
+// Verifica #1908 giro 1, porta chiusa: cancellare per sempre un file col nome che comincia col punto (.env, .git) fa scrivere il
 // suo nome, sottolineato nel titolo, non «elimina questo», che non c'è nel titolo e non dice cosa si cancella.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
