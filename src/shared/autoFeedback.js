@@ -175,7 +175,7 @@
   const DI_CONTORNO = '(?:tu|per te|per favore|perfavore|per piacere|grazie|subito|adesso|ora|vero|no)(?![a-z])';
   const FARLO = `(?: (?:di |a )?far(?:e(?! (?!${DI_CONTORNO})[a-z])|${PRONOMI})(?![a-z]))?(?: ${DI_CONTORNO})*`;
   const CHI_LO_CHIEDE = '(?:vedi|vedere|guarda|guardare|controlla|controllare|verifica|verificare|dimmi|dirmi|dire|dici|sapere|sai|so|capire|chiedo|chiedevo|chiedere'
-    + '|domando|domandavo|scopri|scoprire|mostra|mostrami|fammi|spiega|spiegami|conferma|confermami)(?: (?:anche|prima|pure|bene))?';
+    + '|domando|domandavo|scopri|scoprire|spiega|spiegami|conferma|confermami)(?: (?:anche|prima|pure|bene))?';
   const LO_CHIEDE_DAVVERO = '(?! (?:che(?![a-z])|dimm|mi dici|spiega|insegna))';
   const CORTESIA_RE = new RegExp(
     `(?<!\\b${CHI_LO_CHIEDE} )\\b(?:se|quando|appena) (?:${POTENDO}${FARLO}(?! (?:di |a |ad |anche )?${INFINITO_NUDO})`
