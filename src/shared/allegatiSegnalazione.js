@@ -79,8 +79,10 @@
       else scartati.push(`immagine ${n}`);
     }
     for (const p of r.file) {
-      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p) });
-      else scartati.push(nomeDi(p));
+      if (inv && Array.isArray(inv.file) && inv.file.includes(p)) {
+        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.numeri);
+        voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p), ...(foto.length ? { fotoDi: foto } : {}) });
+      } else scartati.push(nomeDi(p));
     }
     if (r.schermata) {
       if (schermata && typeof schermata.dataUrl === 'string' && /^data:image\//i.test(schermata.dataUrl)) {
