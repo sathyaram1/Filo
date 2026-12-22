@@ -613,8 +613,6 @@ export function specDaRilanciare({ checkOnly, ok, sha, tollerato }) {
   };
 }
 
-export { SECONDI_PER_SPEC, MINUTI_UNIT, stimaDurataControlli };
-
 // Con tutto `src` toccato gli spec mirati sono stati 245: in una riga sola `npx` (cmd.exe) moriva prima di partire.
 export { lottiPerRigaDiComando };
 
