@@ -314,6 +314,10 @@ async function annullaOra(id, prov = {}) {
         saltati = [r.sparite === 1 ? 'un\'icona' : `${r.sparite} icone`];
         perche = 'perché non sono più sul desktop';
       }
+    } else if (e.tipo === 'gestione') {
+      const r = await require('./gestioneDaChat').rimetti(e);
+      riuscito = r.ok;
+      if (!r.ok) motivo = r.motivo;
     }
     // Lo stato era già quello di prima (rimesso a mano nel frattempo): l'annullo resta come evento.
     if (riuscito && !raccolti.length) registra({ tipo: e.tipo, cambi: [] }, { vuoto: true });
