@@ -56,24 +56,14 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
     if (!caricamento) {
       caricamento = (async () => {
         if (!file) return;
-        Disco.togliTemporaneiUnaVolta(file);
-        let buf;
-        try { buf = await Disco.leggi(file); } catch (e) {
+        try {
+          const letto = await Righe.leggi(file, applica);
+          if (!letto) return;
+          pesoFile = letto.byte;
+          if (letto.guasto) sporco = true;
+        } catch (e) {
           scrivibile = false;
           console.warn('[mappa su disco] non letta, resta in memoria:', e?.message || e);
-          return;
-        }
-        if (!buf || !buf.length) return;
-        pesoFile = buf.length;
-        const testo = Disco.togliBom(buf.toString('utf8'));
-        if (!testo.endsWith('\n')) sporco = true;
-        const righe = testo.split('\n');
-        for (let i = 0; i < righe.length; i++) {
-          if (i && i % RIGHE_PER_TURNO === 0) await cedi();
-          if (!righe[i]) continue;
-          let o = null;
-          try { o = JSON.parse(righe[i]); } catch (_) { o = null; }
-          if (!applica(o)) sporco = true;
         }
       })();
     }
