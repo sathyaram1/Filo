@@ -104,7 +104,6 @@
     PROGRAMMA_PREDEFINITO: ['Aperte le App predefinite', (k) => `Aperte le App predefinite ${n(k)} volte`, 'computer'],
     REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
-    RIMEDIO_CREDITI: ['Lavorato sui crediti', (k) => `Lavorato sui crediti ${n(k)} volte`, 'crediti'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
     // Gli strumenti della chat dei Mazzi (#1372): src/main/services/chatDeiMazziStrumenti.js.
     CERCA_CARTE: ['Cercate carte', (k) => `Fatte ${n(k)} ricerche di carte`, 'ricerca di carte'],
