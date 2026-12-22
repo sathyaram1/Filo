@@ -158,7 +158,7 @@ async function apri(url, finto) {
     args: [...argomentiScala, join(ROOT, 'tests', 'helpers', 'browserNudo.cjs')],
     env: { ...process.env, NODE_ENV: 'test', BROWSER_NUDO_URL: url, BROWSER_NUDO_DATI: dati },
   });
-  const page = await primaFinestra(app);
+  const page = await primaFinestra(app, { inizio: url });
   if (finto) {
     await page.route(FUNZIONE, finto.gestisci);
     await page.route(FUNZIONE_SALTA, finto.gestisciSalti);
