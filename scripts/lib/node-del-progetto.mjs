@@ -4,7 +4,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { delimiter, dirname, join } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** Dove cercare le cartelle `node<maggiore>`; `FILO_NODE_CARTELLE` le sostituisce. PURA. */
 const cartelleDiNode = (env) => String(env.FILO_NODE_CARTELLE || '').split(delimiter).filter(Boolean).concat(env.FILO_NODE_CARTELLE ? [] : ['/opt']);
