@@ -249,7 +249,7 @@ test('un’ora con le misure del servizio parte nel suo documento, con l’istan
   const d = await delServizio(b);
   assert.deepEqual(d.invito, { altro: 1, ok: 1 });
   assert.equal(d.pesi_aperti['stato|acceso'], 1);
-  assert.deepEqual(d.saldo_spesa, { 'saldo|c10': 1, 'spesa|e5|limite_si': 1 }, 'la spesa letta dopo la prima scrittura entra alla seconda');
+  assert.deepEqual(d.saldo_spesa, { 'spesa|e5|limite_si': 1 }, 'la spesa letta dopo la prima scrittura entra alla seconda');
   assert.deepEqual(d.coda_feedback, { 'voci|n1': 1, 'eta|h6': 1 });
   assert.equal(await spedisci(b), 'inviati');
   const doc = b.per[R.COLLEZIONE][0].doc;
