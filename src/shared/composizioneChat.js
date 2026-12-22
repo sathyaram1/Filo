@@ -57,7 +57,7 @@
     for (const [k, campo] of Object.entries(CAMPI)) out[k] = fai(campo, da[k]);
     return out;
   }
-  const leggiCampo = (campo, v) => campo.leggi(copia(campo.serba ? campo.serba(v) : v));
+  const leggiCampo = (campo, v) => campo.leggi(campo.serba ? campo.serba(v) : v);
 
   // Dalla pagina al main, e nel main quello che la pagina ha mandato: solo dati, ripuliti.
   const daSerbare = (c) => passa(c, leggiCampo);
