@@ -1418,10 +1418,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // una nota di lavoro. Lasciarla nel blocco chiuso voleva dire un turno
     // senza nessuna bolla. Torna alla scheda come testo, e non più come nota.
     notaRisposta = notes.pop();
-    textReply = unisciTesti([...risposta, notaRisposta]);
+    textReply = APezzi.unisci([...risposta, notaRisposta]);
   } else {
-    // L'avviso chiede al modello di riscrivere la risposta finita fra le note, ma non lo garantisce (#1921.1).
-    const sepolta = interrotta ? '' : GiroAzioni.rispostaFraLeNote(notes.slice(noteAllaRisposta), textReply);
     if (sepolta) {
       notaRisposta = sepolta;
       notes.splice(notes.lastIndexOf(sepolta), 1);
