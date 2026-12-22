@@ -50,18 +50,6 @@ function scriviSegno(dir, segno) {
   Disco.scriviSync(path.join(dir, SEGNO), JSON.stringify(segno));
 }
 
-// Ciò che dell'identità vive dentro storage.json, letto prima di cancellarlo.
-function chiaviDaPortare(dir) {
-  try {
-    const dati = JSON.parse(Disco.togliBom(fs.readFileSync(path.join(dir, 'storage.json'), 'utf8')));
-    const fuori = {};
-    for (const k of CHIAVI_IDENTITA) {
-      if (Array.isArray(dati && dati[k]) ? dati[k].length : dati && dati[k] != null) fuori[k] = dati[k];
-    }
-    return Object.keys(fuori).length ? fuori : null;
-  } catch (_) { return null; }
-}
-
 // Svuota la cartella dei dati secondo il segno. `soli` (un giro rimasto a metà) limita il giro a quei nomi, così quello
 // che l'utente ha fatto nel frattempo non se ne va. Torna i nomi che non si sono lasciati cancellare.
 function svuota(dir, segno) {
