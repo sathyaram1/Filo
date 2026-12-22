@@ -75,7 +75,8 @@ const fixture = test.extend({
       const m = /^\/(watch|embed\/([\w-]+))$/.exec(u.pathname);
       if (!m) { res.writeHead(404); res.end(); return; }
       servite.push(u.pathname + u.search);
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      // Come la pagina vera: uno script riscritto senza un TrustedScript Chromium non lo esegue (#2537).
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': "require-trusted-types-for 'script'" });
       res.end(pagina(m[2] || u.searchParams.get('v') || 'x', u.searchParams));
     });
     await new Promise((r) => srv.listen(0, '127.0.0.1', r));
