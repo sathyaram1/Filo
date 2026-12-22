@@ -827,16 +827,17 @@
     else if (g === 'folded') { if (hiddenFrames.indexOf(f) < 0) hiddenFrames.push(f); revealedDirty = true; }
     else if (g === 'inline') {
       const body = Extract.inlineFrameBody(f);
-      nuovo = !!(body && HAS_LETTER.test(body.textContent || ''));
+      nuovo = !!(body && testoDaTradurre(body.textContent));
     }
     if (!nuovo) return;
     if (caricoAtteso.riquadri.has(f)) {
+      const n = caricoAtteso.riquadri.get(f);
       caricoAtteso.riquadri.delete(f);
-      if (caricoAtteso.risposto === null) { caricoAtteso.arrivati++; return; }
-      if (caricoAtteso.risposto) return;
+      if (haRisposto(n)) return;
+      if (!caricoAtteso.finito) { caricoAtteso.sospesi.push(n); return; }
     }
     if (pageTranslating) riquadroNelGiro = true;
-    else newContentSeen = true;
+    segnaNuovo();
   }
 
   // Le fisarmoniche fatte di solo CSS (la casella nascosta, il bersaglio nell'indirizzo) si aprono senza toccare
