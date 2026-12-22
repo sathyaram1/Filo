@@ -850,7 +850,7 @@
     return c;
   }
 
-  // Il principio citato da un'automatica sta su una domanda chiusa che l'elenco può non avere: la si chiede una volta.
+  // Una domanda nominata da un'altra (il principio di un'automatica, un'assorbita) può mancare dall'elenco: la si chiede una volta.
   async function chiediFonte(id) {
     if (finte || fontiChieste.has(id)) return;
     fontiChieste.set(id, 'in_corso');
