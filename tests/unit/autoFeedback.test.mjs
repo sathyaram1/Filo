@@ -1,8 +1,5 @@
-// Unit test per src/shared/autoFeedback.js — logica pura F4.
-// Testa: analyzeReply (rilevamento segnali), compose (composizione sanitizzata),
-// calcAutoFeedbackBonus (bonus giornaliero idempotente), applyAutoFeedbackBonus.
-//
-// Tutti headless: nessun Electron, nessun I/O, nessuna rete.
+// Unit test per src/shared/autoFeedback.js — logica pura F4: analyzeReply (rilevamento segnali), compose
+// (composizione sanitizzata).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
