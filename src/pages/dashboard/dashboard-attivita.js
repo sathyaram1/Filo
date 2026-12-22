@@ -577,13 +577,14 @@
         filo.sveglia();
         followThread();
       },
-      // La nota che il main ha promosso a risposta non resta anche qui: una frase sola, nella bolla.
+      // La nota che il main ha promosso a risposta non resta anche qui: una frase sola, nella bolla. Il main può averne
+      // presa una qualunque del turno, non l'ultima (#1921.4).
       dropNote(text) {
         const t = String(text || '').trim();
         if (!t) return;
-        const notes = body.querySelectorAll('.dash-activity-note');
-        const last = notes[notes.length - 1];
-        if (last && (last.textContent || '').trim() === t) last.remove();
+        const nota = [...body.querySelectorAll('.dash-activity-note')].reverse()
+          .find((n) => n._grezzo === t || (n.textContent || '').trim() === t);
+        if (nota) nota.remove();
       },
       endTurn() {
         closeTurnReasoning();
