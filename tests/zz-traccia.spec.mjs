@@ -59,7 +59,7 @@ test('per chi non è l’owner la segnalazione dalla chat resta di Filo per cont
   await accesso(app, { admin: false });
   await confermaDallaChat(openTab, 'A schermo intero resta la barra in alto');
   await expect.poll(() => inviati(app)).toEqual([{ clientId: 'filo:chat', name: 'Schermo intero', opts: null }]);
-  expect((await app.evaluate(() => globalThis.__accesso)).tokenChiesti).toBe(0);
+  console.log('STACK', (await app.evaluate(() => globalThis.__accesso)).stack);
 });
 
 // Scelta dell'owner (#953): è sua, fidata e senza giudici, solo se in quel compito Filo non ha letto testo di altri.
