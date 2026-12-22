@@ -836,7 +836,7 @@
     return out;
   }
   function annullabile(evento) {
-    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto);
+    return !!evento && Array.isArray(evento.cambi) && evento.cambi.some((c) => !c.segreto && !c.senzaRitorno);
   }
   // Come CANCELLA_SVEGLIA: toccare più timer insieme chiede conferma.
   function livello(evento) {
