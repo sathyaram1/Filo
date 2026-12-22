@@ -300,7 +300,7 @@
     if (!STATUS_CHIAVE.includes(s) || !ESITI_RIPIEGO_CHIAVE.includes(esito)) return false;
     return piu(ora, 'chiave_ripiego', `${s}|${esito}`);
   }
-  // 12. L'avviso dei crediti: `cosa` è scattato | rimedio | spenta | finiti, `voce` il nome dal suo elenco.
+  // 12. L'avviso del limite: `cosa` è scattato | rimedio | spenta | finiti, `voce` il nome dal suo elenco.
   const AVVISO = Object.freeze({ scattato: MOTIVI_AVVISO, rimedio: RIMEDI, spenta: AUTOMATICHE, finiti: ['mostrato'] });
   function registraAvviso(ora, cosa, voce) {
     if (!has(AVVISO, cosa) || !AVVISO[cosa].includes(voce)) return false;
