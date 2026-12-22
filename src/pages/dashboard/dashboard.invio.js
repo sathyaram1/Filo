@@ -60,10 +60,11 @@ function prendiComposizione(text) {
   if (Gettoni) Gettoni.svuota();
   return composizione(text, { immagini, daFuori, daModello, scritto, incollato, file, percorsi, citata, schede, riferimenti: rif });
 }
-// La forma di un messaggio, in un posto solo: la barra la riempie, «Spiegami di più» (#2388) la manda col solo testo.
+// La forma di un messaggio sta in src/shared/composizioneChat.js: la barra la riempie, «Spiegami di più» (#2388) la manda
+// col solo testo.
 function composizione(text, parti = {}) {
   const t = String(text || '');
-  return { text: t, immagini: [], daFuori: false, daModello: false, scritto: t, incollato: false, file: [], percorsi: new Map(), citata: null, schede: [], riferimenti: [], ...parti };
+  return self.SN_COMPOSIZIONE_CHAT.nuova({ text: t, scritto: t, ...parti });
 }
 function bollaUtente(c) {
   const userBubble = makeBubble({ role: 'user', text: c.text });
