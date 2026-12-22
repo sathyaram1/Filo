@@ -992,6 +992,29 @@ test('esterni e messi da parte diventano feedback appena la critica li registra,
   assert.equal(b.righe().filter((r) => /claude-feedback/.test(r)).length, 1);
 });
 
+test('un 2 corretto con la consigliata: nessun feedback, e la domanda parte solo a lavoro fuso; se non parte il worktree resta (#1202.4)', async () => {
+  const corretto = { level: 2, sede: 'i', decision: true, inCorrezione: true, text: 'A o B?', domanda: { titolo: 'A o B?', opzioni: [] } };
+  const DOMANDE = /verify-local\.mjs domande$/;
+  const b = banco({ derived: [corretto] });
+  const vera = b.dep.esegui;
+  b.dep.esegui = async (cmd, args, o) => {
+    if (DOMANDE.test(args.join(' '))) b.per[o.cwd].entry.domandeAperte = [{ chiave: '[2i?] A o B?', id: 'D-9' }];
+    return vera(cmd, args, o);
+  };
+  assert.equal((await b.motore.avvia()).pratiche[7].fase, 'fuso');
+  const r = b.righe();
+  assert.equal(r.filter((x) => /claude-feedback/.test(x)).length, 0);
+  assert.equal(r.filter((x) => DOMANDE.test(x)).length, 1);
+  assert.ok(indice(r, DOMANDE) > indice(r, /server-fondi-pratica/), 'dopo la fusione, server compreso');
+  assert.ok(indice(r, DOMANDE) < indice(r, /^git worktree remove/));
+
+  const giu = banco({ derived: [corretto], risposte: [[DOMANDE, { code: 1, out: 'fetch failed' }]] });
+  const p = (await giu.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(giu.righe(), /^git worktree remove/), -1);
+  assert.match(p.avvisi.join('\n'), /worktree .* lasciato: una domanda per l’owner non si è aperta/);
+});
+
 test('apriDerivatiDi: un feedback che non si apre resta da aprire, con un avviso solo; gli altri non si riaprono', async () => {
   const p = nuovaPratica({ num: 7, slug: 'sette' });
   const derived = [{ level: null, sede: 'e', text: 'altro lavoro Z' }, { level: 1, sede: 'i', text: 'altro lavoro W' }];
