@@ -84,7 +84,6 @@
     SPOSTA_ICONA: 'pin',
     PANNELLO_APP: 'apps',
     INSTALLA_AGGIORNAMENTO: 'download',
-    RIMEDIO_CREDITI: 'credits',
     PULSANTE_PREFERENZE: 'options',
     CARTA_HOME: 'home',
     BARRA_SITI: 'pin',
