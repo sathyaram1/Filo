@@ -107,7 +107,7 @@ function creaLista({
     const inizio = adesso();
     const v = await leggiVersioni();
     if (!v || v.complete === false || !v.readTime || !Array.isArray(v.versions)) return null;
-    const mie = new Map(c.rows.filter((r) => r && r._id).map((r) => [String(r._id), r]));
+    const mie = c.righe;
     const ids = v.versions.filter((x) => x && x._id).map((x) => String(x._id));
     const daLeggere = v.versions.filter((x) => {
       const mia = x && x._id && mie.get(String(x._id));
