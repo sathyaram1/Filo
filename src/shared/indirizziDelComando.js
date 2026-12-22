@@ -325,6 +325,8 @@
   }
   function testoScrittoDaFilo(testi, domanda) {
     const sue = new Set(parole(domanda));
+    // Tanti rami corti in fila sono di nuovo un testo.
+    if (testi.filter((t) => t.opzione === 'ref').reduce((n, t) => n + t.valore.length, 0) > 90) return true;
     return testi.some((t) => !testoFisso(t) && !parole(t.valore).every((p) => sue.has(p) || NOMI_INTESTAZIONI.has(p)));
   }
 
