@@ -1,5 +1,5 @@
-// Le pubblicità dei video che si possono saltare: appena il lettore mostra «Salta», Filo lo preme (#737).
-// Non accorcia quelle senza «Salta» e non clicca altro che i pulsanti di SALTA. Gira in ogni frame http(s).
+// Le pubblicità dei video: appena il lettore mostra «Salta», Filo lo preme (#737); su YouTube scorrono veloci anche
+// quelle senza (#2537). Non clicca altro che i pulsanti di SALTA. Gira in ogni frame http(s).
 // Il clic vero lo dà il main (services/adSkip.js) dove la config lo concede, altrove un clic dello script; regole lì.
 
 (function (global) {
