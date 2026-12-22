@@ -24,7 +24,8 @@
         + 'netrc-file etag-save hsts alt-svc random-file egd-file unix-socket abstract-unix-socket proxy-cacert proxy-capath '
         + 'proxy-cert proxy-key proxy-crlfile knownhosts'),
       ...per('sito', 'url proxy preproxy proxy1.0 socks4 socks4a socks5 socks5-hostname doh-url dns-servers resolve connect-to ipfs-gateway'),
-      ...per('testo', 'header user-agent referer cookie user data data-ascii data-binary data-raw data-urlencode json form form-string '
+      // `--etag-compare` manda il contenuto del file, e il metodo parte così com'è scritto (`-X "GET parole"`).
+      ...per('testo', 'request etag-compare header user-agent referer cookie user data data-ascii data-binary data-raw data-urlencode json form form-string '
         + 'url-query request-target range continue-at time-cond quote telnet-option upload-file oauth2-bearer aws-sigv4 login-options sasl-authzid '
         + 'service-name proxy-header proxy-user proxy-service-name socks5-gssapi-service tlsuser tlspassword proxy-tlsuser '
         + 'proxy-tlspassword mail-from mail-rcpt mail-auth ftp-account ftp-alternative-to-user haproxy-clientip variable ech'),
