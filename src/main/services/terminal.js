@@ -450,7 +450,7 @@ function extractCwdMark(rawStdout, mark) {
 // esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
 function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true } = {}) {
   const cmd = String(command || '').trim();
-  const env = ambienteDelModello(chiesto);
+  const env = ambienteComandi(chiesto || undefined);
   const startedAt = Date.now();
   const usedShell = shell || defaultShell();
   return new Promise((resolve) => {
