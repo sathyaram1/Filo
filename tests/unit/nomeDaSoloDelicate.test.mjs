@@ -37,7 +37,7 @@ async function scarica({ nome, contenuto, url, pagina = '', apertaDa = '', primo
   try {
     impostazioni = settings;
     const chiamate = [];
-    Nomi.collega({ chiamaModello: async (m) => { chiamate.push(m); return 'Estratto conto marzo'; } });
+    Nomi.collega({ chiamaModello: async (m) => { chiamate.push(m); return risposta; } });
     istanza = Immagini.crea({
       impronta: improntaFinta,
       storage: () => ({ getRaw: async (_k, d) => d, setRaw: async () => {} }),
