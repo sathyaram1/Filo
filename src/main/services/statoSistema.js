@@ -1361,6 +1361,7 @@ const api = {
   statoPerChat,
   radioLetta,
   elencoDalLettore,
+  comandoDalLettore,
   sondaDalLettore,
   leggiAdesso,
   leggiUnaVolta,
