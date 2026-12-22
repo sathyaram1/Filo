@@ -263,9 +263,26 @@ class RiaperturaSchede {
     try { return this._pilaChiuse().gruppoDallArchivio(await A.listMeta(), e); } catch (_) { return [e]; }
   }
 
+  // Quali schede chiuse tornano adesso: l'unica scelta, per chi le riapre e per chi le nomina prima (#2371.1). `prendi`
+  // le toglie dalla pila prima di ogni attesa, o due tasti di fila riaprirebbero le stesse.
+  async _prossimeChiuse({ prendi = false } = {}) {
+    const pila = this._pilaChiuse();
+    const voci = prendi ? pila.prendiGruppo() : pila.guardaGruppo();
+    if (voci.length) return { voci, daPila: true };
+    const e = await this._chiusaDallArchivio();
+    return { voci: e ? await this._gruppoDallArchivio(e) : [], daPila: false };
+  }
+
+  // Quella che `riapriChiuse` porterebbe davanti adesso, senza riaprirla: { chiave, url, titolo, quante }, o null.
+  async prossimaChiusa() {
+    const { voci } = await this._prossimeChiuse();
+    const v = SchedeChiuse.davantiFra(voci);
+    return v ? { chiave: v.chiave || v.id, url: v.url || '', titolo: v.titolo || v.title || '', quante: voci.length } : null;
+  }
+
   // Se `riapriChiusa` ridarebbe qualcosa adesso: la voce «Riapri scheda chiusa» è spenta senza (#1695).
   async ciSonoChiuse() {
-    return this._pilaChiuse().quante > 0 || !!(await this._chiusaDallArchivio());
+    return (await this._prossimeChiuse()).voci.length > 0;
   }
 
   async _chiusaDallArchivio() {
