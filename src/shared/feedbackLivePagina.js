@@ -372,8 +372,22 @@
   // La voce sotto il puntatore, o quella col fuoco: chi sta per cliccarla non se la vede scivolare via (#1791).
   function voceFerma(lista, voci) {
     const att = global.document && global.document.activeElement;
-    const tutte = Array.from(lista.querySelectorAll(voci));
-    return tutte.find((el) => el.matches(':hover')) || tutte.find((el) => att && att !== global.document.body && el.contains(att)) || null;
+    const conFuoco = att && att !== lista && lista.contains(att) ? att.closest(voci) : null;
+    return lista.querySelector(`:is(${voci}):hover`) || conFuoco;
+  }
+
+  // La prima voce che si vede: su migliaia di righe si dimezza, invece di chiedere la posizione di tutte (#3413).
+  // Una voce nascosta non ha posizione e il dimezzamento non si orienta: lì si scorrono in fila.
+  function primaInVista(tutte, cima) {
+    const sotto = (el) => el.getBoundingClientRect().bottom > cima;
+    let da = 0;
+    let a = tutte.length;
+    while (da < a) {
+      const m = (da + a) >> 1;
+      if (!tutte[m].getClientRects().length) return tutte.find(sotto) || null;
+      if (sotto(tutte[m])) a = m; else da = m + 1;
+    }
+    return tutte[da] || null;
   }
 
   // Dove lo scorrimento non basta (una lista corta non scorre; in cima non si sale) la voce sotto il puntatore la tiene
