@@ -539,15 +539,21 @@ async function onSuggestionClick(s, vicino = null, posizione = null) {
 function richiestaNelCampo(testo) {
   const t = testo.trim();
   if (!t) return;
-  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete.
-  if (!inputEl.value.includes(t)) {
+  // La bozza dell'utente resta; lo stesso suggerimento cliccato due volte non si ripete, un altro prende il posto del
+  // primo. Una richiesta ritoccata dall'utente è bozza sua, e resta.
+  if (!testoDelModello) richiestaMessa = '';
+  const prima = richiestaMessa && richiestaMessa !== t ? inputEl.value.lastIndexOf(richiestaMessa) : -1;
+  if (prima >= 0) {
+    inputEl.setRangeText(t, prima, prima + richiestaMessa.length, 'end');
+    richiestaMessa = t;
+  } else if (!inputEl.value.includes(t)) {
     const fine = inputEl.value.length;
     const spazio = inputEl.value && !/\s$/.test(inputEl.value) ? ' ' : '';
     inputEl.setRangeText(`${spazio}${t}`, fine, fine, 'end');
+    richiestaMessa = t;
   }
   testoDelModello = true;
-  if (richiesteDelModello.size > 200) richiesteDelModello.clear();
-  richiesteDelModello.add(self.SN_TESTO_DI_ALTRI.impronta(inputEl.value));
+  richiesteDelModello.ricorda(inputEl.value);
   inputEl.focus();
   autoGrowInput();
   aggiornaTasto();
