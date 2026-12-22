@@ -144,7 +144,7 @@ async function leggi(sender, settings) {
   const p = pagine[pagina];
   if (!p || padroneAltrove(pagina, sender.wc)) return { ok: true, segui: true, campi: [] };
   if (sender.wc) padroni.set(pagina, sender.wc.id);
-  return { ok: true, segui: true, campi: p.campi.map((c) => ({ firma: c.firma, valore: c.valore })) };
+  return { ok: true, segui: true, campi: p.campi.map((c) => ({ firma: c.firma, valore: c.valore, t: c.t })) };
 }
 
 async function scrivi(sender, settings, campi) {
