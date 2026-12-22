@@ -16,8 +16,8 @@ import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 
 const CLIENT_ID = 'test-client-c5';
 
-// Stub delle SCHEDE pubbliche + clientId di questo install + reset del saldo a
-// uno stato fresco noto (1000). Va fatto DOPO il boot, poi si ricarica la home.
+// Stub delle SCHEDE pubbliche + clientId di questo install.
+// Va fatto DOPO il boot, poi si ricarica la home.
 // Una scheda con `mia: true` prende l'impronta di QUELLA scheda per QUESTA
 // installazione: è così che il popup riconosce i feedback di chi lo sta
 // guardando, senza che la bacheca (pubblica) permetta a un estraneo di
