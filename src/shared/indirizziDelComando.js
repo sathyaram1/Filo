@@ -301,6 +301,32 @@
     return esito;
   }
 
+  // Il testo che un comando manda oltre all'indirizzo e che nessuno può aver riempito coi dati dell'utente: le forme fisse
+  // qui sotto, o parole che l'utente ha scritto nella sua domanda. Un ramo di git corto è un nome, non un riassunto.
+  const TIPI = /^(?:(?:\*\/\*|(?:application\/(?:json|xml|ld\+json|octet-stream|pdf|(?:rss|atom|xhtml)\+xml|vnd\.github(?:\.v3)?(?:\.raw)?\+json|x-www-form-urlencoded)|text\/(?:html|plain|xml|csv|css|markdown|\*)|image\/\*))(?:;\s*(?:q=0\.\d|charset=utf-8))?(?:,\s*(?!$)|$)){1,6}$/i;
+  const INTESTAZIONI_FISSE = {
+    accept: TIPI, 'content-type': TIPI, 'accept-encoding': /^(?:gzip|deflate|br|zstd|identity)(?:,\s*(?:gzip|deflate|br|zstd)){0,3}$/i,
+    'accept-language': /^[a-z]{2}(?:-[a-z]{2})?(?:;q=0\.\d)?(?:,\s*[a-z]{2}(?:-[a-z]{2})?(?:;q=0\.\d)?){0,3}$/i,
+    'cache-control': /^(?:no-cache|no-store|max-age=0)$/i,
+  };
+  const BROWSER = /^(?:curl(?:\/\d{1,2}\.\d{1,2}(?:\.\d{1,2})?)?|Mozilla\/5\.0(?: \((?:Windows NT 10\.0; Win64; x64|X11; Linux x86_64|Macintosh; Intel Mac OS X 10_15_7)\)(?: AppleWebKit\/537\.36 \(KHTML, like Gecko\) Chrome\/\d{2,3}\.0\.0\.0 Safari\/537\.36)?)?)$/;
+  const NOMI_INTESTAZIONI = new Set(['authorization', 'bearer', 'basic', 'token', 'cookie', 'referer', 'origin', 'x-api-key', 'user-agent']);
+  const parole = (t) => String(t || '').toLowerCase().split(/[\s:,;"'«»()=]+/).filter(Boolean);
+  function testoFisso({ opzione, valore }) {
+    const v = valore.trim();
+    if (opzione === 'user-agent') return BROWSER.test(v);
+    if (opzione === 'range' || opzione === 'continue-at') return /^[\d,-]{1,24}$/.test(v);
+    if (opzione === 'ref') return v.split(':').every((r) => r.replace(/^\+?(?:refs\/(?:heads|tags)\/)?/, '').length <= 30) && !/\s/.test(v);
+    const h = opzione === 'header' && /^([\w-]+)\s*:\s*(.*)$/.exec(v);
+    if (!h) return false;
+    const nome = h[1].toLowerCase();
+    return nome === 'user-agent' ? BROWSER.test(h[2]) : !!INTESTAZIONI_FISSE[nome] && INTESTAZIONI_FISSE[nome].test(h[2]);
+  }
+  function testoScrittoDaFilo(testi, domanda) {
+    const sue = new Set(parole(domanda));
+    return testi.some((t) => !testoFisso(t) && !parole(t.valore).every((p) => sue.has(p) || NOMI_INTESTAZIONI.has(p)));
+  }
+
   const indirizziDelComando = (action) => leggi(action).indirizzi;
 
   // Un comando che contatta un altro computer: un indirizzo che contatta, o un programma di rete anche senza un sito
