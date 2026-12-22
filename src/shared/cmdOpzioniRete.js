@@ -71,9 +71,9 @@
       ...per('altro', 'depth deepen jobs origin refmap shallow-since shallow-exclude negotiation-tip filter format prefix '
         + 'strategy strategy-option name'),
     ]),
-    corte: { o: 'push-option', u: 'upload-pack', c: 'config', b: 'branch', j: 'jobs', s: 'strategy', X: 'strategy-option' },
+    corte: { o: 'push-option', b: 'branch', j: 'jobs', s: 'strategy', X: 'strategy-option' },
   };
-  const GIT_CLONE = { lunghe: GIT.lunghe, corte: { ...GIT.corte, o: 'origin' } };
+  const GIT_CLONE = { lunghe: GIT.lunghe, corte: { o: 'origin', u: 'upload-pack', c: 'config', b: 'branch', j: 'jobs' } };
   // I file del computer negli altri programmi: il loro nome non è un sito. Gli altri valori si guardano come indirizzi.
   const FILE_NEGLI_ALTRI = {
     ssh: /^-[iFES]$/, scp: /^-[iFS]$/, sftp: /^-[iFSb]$/, aria2c: /^(?:-[odil]|--(?:out|dir|input-file|log|save-session|load-cookies|ca-certificate))$/,
