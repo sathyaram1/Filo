@@ -30,7 +30,7 @@ async function presentaPassword(ses) {
 // A scheda chiusa la sua sessione c'è ancora, con l'accesso fatto al sito: si riusa se usciva dal paese della riga; se
 // nel frattempo è passata a un altro, una nuova prende i suoi cookie.
 async function sessionePerRifare({ ses = null, url = '', paese = null, scope = '', scelta = ProxyTab.sceltaUscita,
-  crea, copia = copiaAccessi, password = presentaPassword } = {}) {
+  crea, copia = (da, a) => require('./cookies').copiaBarattolo(da, a), password = presentaPassword } = {}) {
   let u;
   try { u = await scelta({ ses, url, paese }); } catch (_) { return { rifiuto: true }; }
   if (!u || u.rifiuto) return { rifiuto: true };
