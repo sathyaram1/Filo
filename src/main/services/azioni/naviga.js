@@ -657,10 +657,31 @@ async function preparaSalvaPerDopo(action, { sender, schedeViste, confirmed }) {
   action._titolo = String(action.titolo || '').trim() || action.url;
 }
 
+// Dopo l'OK, la prima cosa che il popup nominava: su quella si agisce, non su ciò che la stessa richiesta trova adesso.
+function primaMostrata(action, { sender, confirmed }) {
+  if (!confirmed) return null;
+  const visti = bersagliMostrati(sender, action);
+  return visti && Array.isArray(visti.targetIds) && visti.targetIds.length ? visti.targetIds[0] : null;
+}
+
 // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
-// Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371).
-async function preparaRiapriScheda(action) {
-  if (!String(action.id ?? '').trim()) return;
+// Senza id è l'ultima chiusa, la stessa di Ctrl+Shift+T (#2371); se dopo l'OK l'ultima è un'altra non se ne apre nessuna.
+async function preparaRiapriScheda(action, { sender, confirmed }) {
+  const mostrata = primaMostrata(action, { sender, confirmed });
+  delete action._targetIds;
+  if (!String(action.id ?? '').trim()) {
+    const tm = winOf(sender)?._filoTabs;
+    if (!tm) return null;
+    const non = (campi) => ({ executed: false, kept: true, output: { riaperta: false, ...campi } });
+    const u = await tm.prossimaChiusa();
+    if (!u) return non({ nessuna: true, error: 'nessuna scheda chiusa da riaprire' });
+    if (mostrata != null && mostrata !== u.chiave) return non({ error: 'intanto l\'ultima scheda chiusa è diventata un\'altra: se la vuole ancora, richiamami' });
+    action._targetIds = [u.chiave];
+    const altre = u.quante > 1 ? (u.quante === 2 ? ' e un\'altra chiusa insieme' : ` e altre ${u.quante - 1} chiuse insieme`) : '';
+    const nome = (await nomeDellaScheda())({ url: u.url, title: u.titolo });
+    action._titolo = altre && nome.length > 50 ? `${nome.slice(0, 49).trimEnd()}…${altre}` : `${nome}${altre}`;
+    return null;
+  }
   const v = await voceChiusa(action.id);
   if (!v.voce) return { executed: false, kept: true, output: { riaperta: false, trovata: false } };
   action._titolo = v.perModello.titolo;
