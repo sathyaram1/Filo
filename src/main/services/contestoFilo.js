@@ -663,14 +663,15 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
       tardive.push({ m, memo, detta, azione: a });
     });
   }
-  function testoTardive(lista) {
-    if (!lista.length || typeof osserva !== 'function') return '';
+  function tardiva(m, azioni) {
+    const o = String(osserva(azioni) || '').trim();
+    return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
+  }
+  function rendiTardive(lista) {
+    if (!lista.length || typeof osserva !== 'function') return [];
     const perRisposta = new Map();
     for (const t of lista) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t.azione]);
-    return [...perRisposta].map(([m, azioni]) => {
-      const o = String(osserva(azioni) || '').trim();
-      return o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '';
-    }).filter(Boolean).join('\n\n');
+    return [...perRisposta].map(([m, azioni]) => tardiva(m, senzaTolti(azioni))).filter((x) => x.testo);
   }
   // La coda della scheda che il tratto rimanda già non si ripete.
   const giaInCoda = new Set(f.visti.flatMap((m) => codaDopo(m).map((v) => v.firma)));
