@@ -35,8 +35,8 @@
   let nienteInCorso = null;
   let chatInCorso = null;
   let allApertura = null;
-  let soloRisposteSenzaCrediti = null;
-  let riprovaSenzaCrediti = null;
+  let soloRisposteSenzaChiave = null;
+  let riprovaSenzaChiave = null;
   let setSuggestions = null;
   let loadDashboard = null;
   let rispondi = null;
