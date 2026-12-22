@@ -58,7 +58,7 @@ function cellaDi(page, action) {
     .then((idx) => page.locator('#modelsGrid > div').nth(idx));
 }
 
-test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzione di testo porta l\'avviso e «non coi crediti»', async ({ app, openTab }) => {
+test('Modelli predefiniti, owner con la sua chiave: un modello GPT per una funzione di testo porta l\'avviso e «solo con la tua chiave»', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await listino(app);
   // Con la chiave propria nelle Opzioni paga lui: è il caso in cui cifra e avviso si contraddicevano.
