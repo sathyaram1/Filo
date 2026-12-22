@@ -14,7 +14,9 @@ tabella di #530 non aprirebbe col suo passa.
 - `src/main/services/guardianoUscita.js`: la chiamata (`giudica`), il registro di ciò che ha fermato, e
   `sullAzione`, che `eseguiAzioneFilo` chiama dopo la decisione di #530.
 - `src/main/services/guardianoRisposta.js`: la risposta della chat della home (`turnoChat.js`), con la riscrittura, e
-  `sopraUnSito` per ogni risposta di `AI_REQUEST` scritta sopra un sito (Aiuto, tasto destro), in `handlers/ai.js`.
+  `sopraUnSito` per le risposte scritte sopra un sito (Aiuto, tasto destro). I canali sono due e ci passano tutti e
+  due: `AI_REQUEST` (`handlers/ai.js`) e i pezzi di `ai-stream:start` (`trattieniPezzi`, in `src/main/ipc.js`), che
+  aspettano ed escono insieme. `sulMessaggioDellaHome` guarda il messaggio con cui Filo parla per primo.
   Prima del modello girano sempre i controlli fissi di `guardianoStatico.controlla`.
 - `src/main/services/guardianoAvvisi.js`: il passaggio unico degli avvisi nati da letture (`proponi`), con la coda «in
   attesa del controllo»; la sentinella in `tests/unit/guardianoAvvisi.test.mjs` tiene chiuso l'elenco di chi chiama
