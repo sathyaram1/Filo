@@ -515,21 +515,8 @@ module.exports = function register(on, ctx) {
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
   }
 
-  // La tariffa dei crediti dell'ultimo stato letto (euro per credito, cambio): le stime di costo (#819) scalano con
-  // la stessa del registro d'uso. Mai letta: valgono i valori di ripiego di SN_WALLET.creditsPerUsd.
-  function tariffaCrediti() {
-    let b = lastServer && lastServer.balance;
-    if (!b) { try { const disco = walletStore.lastServer(); b = disco && disco.balance; } catch (_) { b = null; } }
-    return { eurPerCredit: b && b.eurPerCredit, eurUsd: b && b.eurUsd };
-  }
-
   globalThis.SN_WALLET_MAIN = {
-    recordUsage, outOfCreditsNotice, flush, readState, keySource, tariffaCrediti,
-    // Le cifre dette fuori dalla pagina Crediti (#816): chat, premi delle
-    // segnalazioni. `redeemedAt`: da quando le segnalazioni portano lo pseudonimo.
-    haPortafoglio, saldoPerChat, notaInvio,
-    // L'avviso prima che i crediti finiscano (#818) legge l'ultimo stato senza chiederne uno nuovo.
-    ultimaLettura: () => ultimaLettura,
+    tettoRaggiunto, readState, keySource, haPortafoglio,
     // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
     chiama: (name, data) => callable(name, data),
     redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
