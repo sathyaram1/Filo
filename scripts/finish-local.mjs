@@ -1088,6 +1088,7 @@ async function main() {
     if (conLeProve && !run(process.execPath, [importanti], 'Prove importanti', undefined, albero.dir)) {
       console.error('\n✗ Prove importanti rosse, o sopra il tetto di durata: non pubblico. Sistema e rilancia.');
       if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
+      if (androidRosso) console.error('  Rosse anche le prove Android, più sopra.');
       process.exit(1);
     }
   }
