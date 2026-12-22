@@ -594,7 +594,7 @@
   }
   // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
   function pezzoIgnoto(a) {
-    if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
+    if (!a || a._nonCompare || a._exfil || a._uscitaComando || cancellaColComando(a)) return '';
     return dettaglioComando(a).pezzo || '';
   }
   // La riga «Perché te lo chiedo» di un comando, per la chat e per il terminale della home: il pezzo è testo del
