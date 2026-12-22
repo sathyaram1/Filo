@@ -31,7 +31,8 @@ feedback dopo la sua nascita, nel messaggio o in un commit del ramo fuso
 (`citazione`). Guardale prima di aprire il lavoro:
 
 - una fusione segnata `propria` è il lavoro di questo stesso feedback: se è di
-  nuovo qui l'owner l'ha riaperto perché mancava qualcosa, e non è chiuso;
+  nuovo qui l'owner l'ha riaperto perché mancava qualcosa, e non è chiuso
+  (tranne con `payload.fusoRiaperto`, più sotto);
 - per le altre leggi il commit (`git show --stat <sha>`) e il punto del codice
   che il feedback nomina. Se la cosa chiesta adesso c'è, intera, chiudi senza
   aprire il lavoro, come qui sotto;
