@@ -166,7 +166,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `stopReading` | La stessa «A» con la croce al posto delle onde: ferma la lettura |
 | `transcribe` | Tre barre del suono e tre righe di testo: trascrivi |
 | `reopen` | Una finestra con la freccia che torna: riapri |
-| `credits` | Due monete, la prima con l'«1»: crediti, ricarica il conto |
+| `credits` | Due monete, la prima con l'«1»: uso di Filo, chiave e conto |
 | `run` | Finestra con ">_": esegui un comando |
 | `plus` | Croce simmetrica (nuova scheda) |
 | `minimize` | Singola linea orizzontale in basso (minimizza finestra) |
