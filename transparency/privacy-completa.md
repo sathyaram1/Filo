@@ -200,7 +200,7 @@ Leggerli invece sì. Quando fai una domanda all'Aiuto su una pagina, Filo chiede
 
 ## Il red team
 
-Chi vuole può attaccare i giudici di Filo dall'app, con ricompense in crediti. Servono il login e un codice. Il testo dell'attacco arriva al server in chiaro e ci resta: è materiale scritto per ingannare un modello, e serve proprio a farlo leggere. Con il tuo account restano il nome in classifica, che scegli tu, i punteggi e i tentativi. Chi non partecipa non ha niente in questa parte. Per ora il red team è in pausa, e torna dopo il rilascio pubblico.
+Chi vuole può attaccare i giudici di Filo dall'app, per punti e traguardi. Servono il login e un codice. Il testo dell'attacco arriva al server in chiaro e ci resta: è materiale scritto per ingannare un modello, e serve proprio a farlo leggere. Con il tuo account restano il nome in classifica, che scegli tu, i punteggi e i tentativi. Chi non partecipa non ha niente in questa parte. Per ora il red team è in pausa, e torna dopo il rilascio pubblico.
 
 ## Gli altri servizi
 
