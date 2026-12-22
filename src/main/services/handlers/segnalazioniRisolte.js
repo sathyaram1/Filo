@@ -37,7 +37,7 @@ module.exports = function register(on, ctx) {
         || (Array.isArray(vecchio.rewards) && vecchio.rewards.some((r) => r && r.kind === 'feedback_sent'));
       await globalThis.SN_FEEDBACK_MINE?.inauguraSeServe(Date.now(), avevaSegnalato);
     }
-    await chrome.storage.local.remove(CHIAVI_VECCHIE);
+    await chrome.storage.local.remove([...CHIAVI_RITIRATE]);
     const Mem = globalThis.SN_FILO_MEMORY;
     if (!Mem?.listNotifications) return;
     for (const n of (await Mem.listNotifications()) || []) {
