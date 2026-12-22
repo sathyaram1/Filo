@@ -375,7 +375,7 @@ Accoglienza.init({
   // La scheda ha davanti una conversazione aperta: «Riprendiamola» non la sostituisce con l'intervista (#1297). La
   // home no: è il filo, che si rilegge intero quando l'intervista finisce.
   chatInCorso: () => sending || body.dataset.state === 'thread',
-  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dei Crediti (#869: senza
+  // Filo può rispondere: la frase su perché non poteva se ne va, e coi suggerimenti la carta dell'uso (#869: senza
   // modello chiamato, la home li rilegge e basta).
   allApertura: () => { mostraSenzaModello(''); loadDashboard().catch(() => {}); },
   // Solo le bolle: nel filo ci sono anche i segni dei giorni e le righe delle azioni (#869).
