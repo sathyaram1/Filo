@@ -54,7 +54,7 @@ function crea(dip = {}) {
   rinfrescaSpesa();
 
   // ── Il cancello dei modelli ─────────────────────────────────────────────
-  // La ritenzione zero vale per ogni richiesta al router pagata coi crediti, tranne i modelli del solo produttore
+  // La ritenzione zero vale per ogni richiesta al router pagata da Filo, tranne i modelli del solo produttore
   // (zdrApplies di src/main/services/providers/openrouter.js). `keySource` vuota: nessuna richiesta è partita.
   function conZdr(provider, modello, keySource) {
     if (provider !== 'openrouter' || !keySource || keySource === 'own') return false;
