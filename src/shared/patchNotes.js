@@ -9,13 +9,19 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.35', date: '2026-12-22',
+      version: '0.3.36', date: '2026-12-22',
       features: [
         'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano com\'erano. Si cambia in Preferenze → avanzate → Schede ferme.',
       ],
       fixes: [
         'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.',
+        'In chat la risposta parte prima, soprattutto al primo messaggio.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
+      ],
+    },
+    {
+      version: '0.3.35', date: '2026-12-22',
+      fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
         { testo: 'Su Windows accendere e spegnere Bluetooth e Wi-Fi, collegare o scollegare un dispositivo o una rete e cambiare il volume dalla home o in chat risponde molto prima, soprattutto sui computer lenti.', segnalazione: 2394 },
         { testo: 'Quando rifai l\'intervista di benvenuto, Filo non ti attribuisce più quello che avevi detto in un\'altra chat: parte da quello che gli dici lì. Se gli chiedi di una conversazione di prima, la cerca.', segnalazione: 2536 },
