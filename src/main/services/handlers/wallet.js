@@ -359,7 +359,7 @@ module.exports = function register(on, ctx) {
     walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
     rinfrescaHome();
-    return { ok: true, status, message: 'Nuova chiave pronta: i tuoi crediti si usano di nuovo da qui.', state: await readState() };
+    return { ok: true, status, message: 'Nuova chiave pronta: Filo risponde di nuovo da qui.', state: await readState() };
   }));
 
   // Il cancello sta qui e non nella pagina: senza un'identità persa o illeggibile ricominciare
