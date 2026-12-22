@@ -57,7 +57,8 @@ test('#3520 — le parti caricate in fila senza require compongono gli stessi pr
   assert.deepEqual(Object.keys(qui).sort(), Object.keys(node).sort());
   assert.ok(Object.keys(node).length > 50, `prompt: ${Object.keys(node).length}`);
   assert.equal(qui.helpStatic(), node.helpStatic());
-  assert.equal(qui.filoChatStatic(), node.filoChatStatic());
+  assert.equal(qui.helpSistema({}), node.helpSistema({}));
+  assert.equal(qui.explain({ selection: 'gatto', sentence: 'il gatto dorme' }), node.explain({ selection: 'gatto', sentence: 'il gatto dorme' }));
   // Object.assign tiene l'ultimo: un doppione fra due parti cancellerebbe l'altro senza dirlo.
   const conta = new Map();
   for (const [nome, parte] of Object.entries(sb.SN_PROMPTS_PARTI)) {
