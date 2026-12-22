@@ -83,7 +83,7 @@ let disco = () => require('../shim/storage');
 const inAttesa = new Map();
 
 // Chi è un documento: Filo, o una pagina web con la sua origine. Un blob porta l'origine del sito che l'ha creato; una pagina
-// web di cui l'origine non si legge ha origine null, e riceve no (#591, giro 20).
+// web di cui l'origine non si legge ha origine null, e ciò che si chiede all'utente riceve no (#591, giro 20).
 function classifica(url) {
   let u;
   try { u = new URL(String(url || '')); } catch (_) { return { origine: null }; }
