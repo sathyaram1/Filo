@@ -1,7 +1,7 @@
 // Pacchetto #1694 (#591.4, #591.1, #830.3) nelle Opzioni: accanto al limite di spesa la riga dice che vale per la
-// chiave propria e cosa vuol dire 0 o vuoto, e la spesa mostrata è quella che il limite conta; coi crediti riscattati
-// e senza chiave, un modello che i crediti non pagano non porta un costo in crediti ma lo dice. Senza il fix: nessuna
-// riga, la spesa coi crediti nel conto, «≈ N crediti» accanto a gpt-5.
+// chiave propria e cosa vuol dire 0 o vuoto, e la spesa mostrata è quella che il limite conta; con la chiave di
+// Filo, un modello che lei non usa non porta un costo ma lo dice. Senza il fix: nessuna riga, la spesa di Filo nel
+// conto, una cifra accanto a gpt-5.
 // Il finto server è quello di tests/crediti-solo-politica.spec.mjs, ridotto, più il listino di OpenRouter.
 
 import { createServer } from 'node:http';
