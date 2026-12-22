@@ -3,44 +3,13 @@
 // La riga «[misura #3413]» è la tabella prima/dopo.
 
 import { test, expect } from '@playwright/test';
-import { electron } from './helpers/electronAlTurno.mjs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
-import { chiudiApp, aspettaFinestraDelleSchede, argomentiScala } from './fixtures/electron.mjs';
-import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { chiudiApp } from './fixtures/electron.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
-import { gestioneGrande, fingiGrande, azzeraBattito, fermoMax, parolaInFondo } from './helpers/gestioneGrande.mjs';
+import { gestioneGrande, avviaGrande, apriGestione, azzeraBattito, fermoMax, parolaInFondo } from './helpers/gestioneGrande.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const N = 6000;
-
-async function avvia(userData, dati) {
-  const app = await electron.launch({
-    args: [...argomentiScala, '.'], cwd: ROOT,
-    env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
-  });
-  await aspettaFinestraDelleSchede(app);
-  await fingiGrande(app, dati);
-  return app;
-}
-
-// Dal comando di aprire la scheda alla prima riga disegnata: è l'attesa che vede l'owner.
-async function apri(app) {
-  const shell = await primaFinestra(app);
-  await azzeraBattito(app);
-  const t0 = Date.now();
-  await shell.evaluate(() => window.filoShell.tabs.open('filo://manage/manage.html'));
-  let page = null;
-  await expect.poll(() => { page = app.windows().find((w) => w.url().startsWith('filo://manage')) || null; return !!page; }, { timeout: 0, intervals: [20] }).toBe(true);
-  await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
-  await page.evaluate(() => { window.__mgTest.setAdmin(true); window.__mgTest.setTab('inbox'); });
-  await page.waitForSelector('#mgList .mg-item', { timeout: 120_000 });
-  const lista = Date.now() - t0;
-  const main = await fermoMax(app);
-  await page.evaluate(() => window.__mgTest.whenReady());
-  return { page, lista, main };
-}
 
 const settle = (page) => page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
 
