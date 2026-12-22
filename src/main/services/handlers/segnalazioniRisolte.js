@@ -176,6 +176,3 @@ module.exports = function register(on, ctx) {
     }
   });
 };
-
-module.exports.ANNUNCIATE_KEY = ANNUNCIATE_KEY;
-module.exports.CHIAVI_VECCHIE = CHIAVI_VECCHIE;
