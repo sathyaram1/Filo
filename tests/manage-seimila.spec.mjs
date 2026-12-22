@@ -148,15 +148,31 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
 
     mkdirSync('tests/.shots', { recursive: true });
     await page.screenshot({ path: 'tests/.shots/manage-seimila-risolti.png' });
+
+    await page.evaluate(() => document.getElementById('mgSearchToggle').click());
+    const fermi = [];
+    for (const q of ['scheda menu', 'finché casella', parolaInFondo(1234)]) {
+      // eslint-disable-next-line no-await-in-loop
+      await azzeraBattito(app);
+      // eslint-disable-next-line no-await-in-loop
+      await page.evaluate((x) => window.__mgTest.runSearch(x), q);
+      // eslint-disable-next-line no-await-in-loop
+      fermi.push(await fermoMax(app));
+    }
+    // La mediana: una macchina carica allunga un colpo, non tutti.
+    m['main fermo, una ricerca'] = fermi.sort((a, b) => a - b)[1];
+    // L'ultima cerca una parola in fondo a un testo lungo: si trova ancora, anche senza il modello.
+    await expect(page.locator('#mgList .mg-item')).toHaveCount(1, { timeout: 30_000 });
+    await expect(page.locator('#mgList .mg-item')).toHaveAttribute('data-id', 'f1234');
     console.log(`[misura #3413] ${JSON.stringify(m, null, 1)}`);
     test.info().annotations.push({ type: 'misura', description: JSON.stringify(m) });
 
-    // Una parola in fondo a un testo lungo si trova ancora, anche senza il modello.
-    await page.evaluate(() => document.getElementById('mgSearchToggle').click());
-    await page.evaluate((q) => window.__mgTest.runSearch(q), parolaInFondo(1234));
-    await expect(page.locator('#mgList .mg-item')).toHaveCount(1, { timeout: 30_000 });
-    await expect(page.locator('#mgList .mg-item')).toHaveAttribute('data-id', 'f1234');
-
+    expect(alta.vuote, 'la prova vale solo se qualche riga era ancora vuota').toBeGreaterThan(1000);
+    expect(Math.abs(alta.subito - alta.piena), `le righe vuote tengono il posto: lista alta ${alta.subito} poi ${alta.piena}`).toBeLessThan(alta.piena * 0.15);
+    expect(Math.abs(s.alto - s.altoPrima), `scorrere non allunga la lista: ${s.altoPrima} poi ${s.alto}`).toBeLessThan(s.alto * 0.02);
+    // Con le righe fuori vista lasciate al browser erano 24 ms a macchina scarica.
+    expect(m['fotogramma di scorrimento, mediana'], 'scorrere resta fluido').toBeLessThan(20);
+    expect(m['main fermo, una ricerca'], 'cercare non ferma il main').toBeLessThan(100);
     expect(m['compito più lungo, scorrimento'], 'scorrere Risolti non ferma la pagina').toBeLessThan(100);
     expect(m['main fermo, giro con 5 righe'], 'un giro con cinque righe non ferma il main').toBeLessThan(100);
     // Prima di #3413 erano 1,3 secondi: la sezione di ogni riga ricontava tutte le altre.
