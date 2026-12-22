@@ -807,7 +807,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (round === 1) {
       try {
         const fissi = parteFissaChat(tools, payloadBase.parteUtente);
-        Compattazione.segnaBase(incognitoTurno, fissi);
+        // Senza memoria né diario non è la misura delle altre chat.
+        if (!memoriaNascosta) Compattazione.segnaBase(incognitoTurno, fissi);
         // Una parte fissa più grossa di quella prevista stringe il tratto subito: il tetto vale per la richiesta intera.
         tettiChat = { ...tettiChat, fissi };
         if (filo.token > globalThis.SN_FILO_CONTESTO.tettoDelTratto(tettiChat.token, fissi)) {
