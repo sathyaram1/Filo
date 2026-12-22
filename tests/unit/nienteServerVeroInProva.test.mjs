@@ -11,6 +11,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 
 const DISPATCH = fileURLToPath(new URL('../../scripts/dispatch.mjs', import.meta.url));
 const SCRIPTS = fileURLToPath(new URL('../../scripts/', import.meta.url));
