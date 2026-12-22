@@ -127,7 +127,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
   function programma() {
     if (programmata) return;
     programmata = true;
-    inCoda(() => { programmata = false; return svuotaAttesa(); });
+    fila.metti(() => { programmata = false; return svuotaAttesa(); });
   }
 
   /** In memoria subito; sul disco le righe partono insieme, in fila. */
