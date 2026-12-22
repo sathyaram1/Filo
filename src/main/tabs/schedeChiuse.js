@@ -191,7 +191,7 @@ function crea({ tetto = TETTO } = {}) {
   }
 
   return {
-    ricorda, archiviata, prendi, prendiGruppo, riprendi, segnaRiaperta, annullaRiaperta, dimentica, dallArchivio,
+    ricorda, archiviata, prendi, guardaGruppo, prendiGruppo, riprendi, segnaRiaperta, annullaRiaperta, dimentica, dallArchivio,
     gruppoDallArchivio, ultimaCheSuonava,
     eRiaperta: (id) => riaperte.has(id),
     get quante() { return pila.length; },
