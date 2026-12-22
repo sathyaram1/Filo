@@ -55,6 +55,11 @@ test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello
     await page.screenshot({ path: join(SHOTS, 'riquadro-spiega-attesa.png') });
     await expect.poll(() => rigaSpiega(page), { timeout: 15_000 }).toBe(RIGA);
     expect(await pointWhenConfirmAppears(page, 'cancel'), 'il bottone è rimasto dov\'era').toEqual(prima);
+    const cartella = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Nella cartella'));
+    expect(cartella.tagliata).toBe(false);
+    await page.mouse.move(cartella.centro.x, cartella.centro.y);
+    await page.waitForTimeout(1200);
+    await expect(page.locator('[data-sn-fumetto] .tip'), 'quello che si legge già non ha un fumetto sopra').toBeHidden();
     await page.screenshot({ path: join(SHOTS, 'riquadro-spiega-chiaro.png') });
     const visti = await arrivati(app);
     expect(visti.length, 'una chiamata sola').toBe(1);
