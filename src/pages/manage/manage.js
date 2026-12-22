@@ -2365,7 +2365,6 @@
         <span class="mg-item-title">${esc(title)}</span>
         ${fiduciaSegnoHtml(fb)}
       `;
-      item.addEventListener('click', () => openDetail(fb._id));
       resultCards.set(fb._id, item);
     }
     const num = FB.formatNum(fb.seq, fb.subSeq);
