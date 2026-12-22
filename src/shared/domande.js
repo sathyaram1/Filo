@@ -259,6 +259,7 @@
       campi.push([`opzioni[${i}].testo`, o.testo], [`opzioni[${i}].pro`, o.pro], [`opzioni[${i}].contro`, o.contro]);
     });
     if (domanda.consiglio) campi.push(['consiglio.perche', domanda.consiglio.perche]);
+    campi.push(['proposta', domanda.proposta]);
     const problemi = [];
     const tipi = new Set();
     for (const [campo, valore] of campi) {
