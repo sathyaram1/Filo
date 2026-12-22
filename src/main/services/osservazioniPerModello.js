@@ -1695,7 +1695,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'PULISCI_TAB' && res.executed && res.output) {
     const n = Number(res.output.archived) || 0;
     return n > 0
-      ? `Schede riordinate: ${n} archiviate, restano nel filo della home (le ritrova col campo «Cerca nel filo»). Dillo all'utente in una riga.`
+      ? `Schede riordinate: ${n} archiviate, restano nel filo della home (le ritrova col tasto «Cerca nel filo» fra le app a destra). Dillo all'utente in una riga.`
       : 'Schede riordinate: nessuna da archiviare. Dillo all\'utente in una riga.';
   }
   if (type === 'RIPRENDI_AUDIO' && res.output && !res.needsConfirm) {
