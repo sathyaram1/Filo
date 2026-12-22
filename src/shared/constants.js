@@ -648,7 +648,7 @@
     // Filo, non una preferenza che la config condivisa può scavalcare.
     openWeightsOnly: false,
     // #962 — con una chiave OpenRouter propria, le richieste pagate con lei partono senza la lista dei fornitori
-    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare i crediti resta coperto.
+    // esclusi. Spento di serie: chi ha messo la chiave solo per non consumare la sua settimana resta coperto.
     ownKeyAllProviders: false,
     // Come OpenRouter ordina gli host per chi usa Filo: '' lascia la scelta della config condivisa,
     // altrimenti una di PROVIDER_SORTS. Sta sopra anche all'ordinamento dei singoli modelli predefiniti.
