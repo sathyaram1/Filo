@@ -154,6 +154,16 @@ test('#1830.1: la cortesia attorno a una richiesta non la fa diventare una doman
     'se è possibile mostrami il qr code della pagina', 'Se puoi mostrami il qr code della pagina',
     'mostrami il qr code della pagina, è possibile?', 'mostrami il qr code della pagina, sai farlo?',
     'mostrami il qr code della pagina se si può fare', 'mostrami il qr code della pagina, se c\'è un modo',
+    'mostrami il qr code della pagina, se c\'è una maniera', 'mostrami il qr code della pagina, se esiste un modo',
+    'mostrami il qr code della pagina, se c\'è la possibilità', 'mostrami il qr code della pagina, se c\'è una scorciatoia',
+    'se è possibile potresti mostrare il qr code della pagina?', 'se è possibile mi mostri il qr code della pagina?',
+    'mostrami se è possibile il qr code della pagina', 'mostrami il qr code della pagina se è possibile adesso',
+    'mostrami il qr code della pagina, è possibile per te?', 'è possibile? mostrami il qr code della pagina',
+    // Accanto a un comando un pulsante nominato racconta, non chiede.
+    'mostrami il qr code della pagina, c\'è un pulsante ma non lo trovo', 'mostrami il qr code della pagina, c\'è una funzione apposta',
+    'mostrami il qr code della pagina. so che esiste un tasto ma non risponde',
+    // Un elenco solo di pronomi: riconosciuti in «sai …» come in «puoi …» e «vorrei …».
+    'puoi mostrarmene il qr code della pagina?', 'puoi mostrarglielo, il qr code della pagina?', 'vorrei mandarglieli, i qr code della pagina',
   ];
   for (const u of richieste) {
     const a = AF.analyzeReply(QR_A_PAROLE, [], u, CAPS);
