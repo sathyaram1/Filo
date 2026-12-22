@@ -315,6 +315,7 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   if (!guardia.passa) {
     message = guardia.messaggio;
     suggestions = savedSuggestions(inputs.saved || []);
+    if (message) suggestions.unshift({ icon: 'link', text: 'Vedi cosa ho fermato', action: { type: 'NAVIGA', url: guardia.pagina, label: 'Sicurezza' }, importance: 3 });
   }
   // Un suggerimento che porterebbe fuori un segreto perde l'azione e tiene la frase della porta (#810): al clic la home
   // deve dire cosa ha fermato. La porta guarda la home come un compito che ha letto testo di altri (#1505).
