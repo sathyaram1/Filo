@@ -5150,7 +5150,8 @@
     riga(id) { const f = allFeedbacks.find((x) => x._id === id); return f ? { name: f.name, status: f.status } : null; },
     // Aggiornamento continuo: un giro subito (ritorna { changed }), e le
     // sorgenti finte { listVersions(opts), getMany(ids) } con cui farlo.
-    pollNow() { return refreshFromRemote({ force: true }); },
+    // Il ridisegno in arrivo al frame dopo si fa prima di rispondere: gli spec guardano subito la lista.
+    async pollNow() { const r = await refreshFromRemote({ force: true }); ridisegnaSeInArrivo(); return r; },
     // L'avviso del giro del main, come se fosse arrivato dal canale: gli spec
     // provano le due forme senza dover fingere anche l'IPC.
     liveMessage(m) { return live.applicaEsito(m); },
