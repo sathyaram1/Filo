@@ -501,8 +501,8 @@ dall'owner e dal server. Campi:
   contro il titolo di chi chiedeva prima dello smistamento): il server la
   rifiuta con `domanda_doppia` e il numero di quella aperta. Non conta quella
   che una fermata supera, né le domande che compone il server. Una risposta
-  diversa dalla provvisoria riporta in coda anche un fuso (`done` → `todo`);
-  la stessa, senza parole in più, su un fuso risponde «non serviva». Una
+  diversa dalla provvisoria su un fuso continua in un figlio, e il fuso resta
+  chiuso (#2324); la stessa, senza parole in più, su un fuso risponde «non serviva». Una
   risposta che arriva mentre il lavoro è in coda, in mano a qualcuno o in
   verifica non sposta lo stato: la decisione si accoda e la prende il giro
   dopo. Il derivato di un `[2i?]`, che il lavoro corregge intanto con la
