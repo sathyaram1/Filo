@@ -246,6 +246,49 @@ test('un documento blob di un sito è quel sito: chiede col suo nome e non ha s�
   assert.equal(ses.avvisi.at(-1).dati.host, 'mappa.example', 'un riquadro web in una pagina di Filo chiede per sé');
 });
 
+// #3128 — Una pagina aperta dal disco non ha un sito a cui legare una risposta: ciò che Chrome concede senza chiedere passa
+// lo stesso, il resto è no senza domanda.
+const SENZA_ORIGINE = ['file:///tmp/pagina.html', 'file:///C:/Users/anna/pagina.html', 'data:text/html,x', 'about:blank', 'blob:null/1234'];
+test('#3128 una pagina senza origine web copia e va a schermo intero; ciò che si chiede all\'utente resta no, senza domanda', () => {
+  const ses = sessioneFinta();
+  for (const url of SENZA_ORIGINE) {
+    const wc = wcFinto(url);
+    const d = { requestingUrl: url, isMainFrame: true };
+    for (const p of Permessi.INNOCUI) {
+      assert.deepEqual(chiedi(ses, wc, p, d), [true], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), true, `${p} al controllo da ${url}`);
+    }
+    const negati = [...Object.keys(Permessi.TIPI), ...Permessi.NON_DISPONIBILI, 'fileSystem', 'openExternal'];
+    for (const p of negati) {
+      assert.deepEqual(chiedi(ses, wc, p, { ...d, fileAccessType: 'readable', filePath: '/tmp/x', externalURL: 'mailto:a@b.example' }), [false], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), false, `${p} al controllo da ${url}`);
+    }
+  }
+  assert.equal(ses.avvisi.length, 0);
+});
+
+test('#3128 dopo il clic di Filo una pagina senza origine web copia solo col gesto dell\'utente', () => {
+  let ora = 6_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const ses = sessioneFinta();
+    const wc = wcFinto('file:///tmp/pagina.html');
+    Permessi.seguiGesti(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    ora += 500;
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [false], p);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), false, `${p} al controllo`);
+    }
+    ora += 100;
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 300, y: 120 });
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [true], `${p} dopo il clic dell'utente`);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), true, `${p} al controllo, dopo il clic dell'utente`);
+    }
+  } finally { orologio.mock.restore(); }
+});
+
 // Le risposte delle sessioni su disco restano, come in Chrome; incognito e siti usa-e-getta no (#591, giro 20).
 test('nelle sessioni su disco le risposte si condividono, si salvano, si elencano tutte e si tolgono una per una', async () => {
   const salvate = [];
