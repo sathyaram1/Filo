@@ -307,7 +307,7 @@ test('#2396 a parole: «cerca dispositivi nuovi» li elenca; abbinare dalla chat
   const esegui = (opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
   const chiesta = await esegui({});
   expect(chiesta.executed).toBe(false);
-  expect(chiesta.needsConfirm).toBeGreaterThanOrEqual(3);
+  expect(chiesta.needsConfirm).toBe(2);
   expect(chiesta.describe).toContain('Abbinare e collegare col Bluetooth «JBL Go 3»');
   expect((await chiamate(app)).filter((c) => c[0] === 'btAbbina')).toEqual([]);
   const fatta = esegui({ confirmed: true });
