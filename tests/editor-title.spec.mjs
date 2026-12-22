@@ -198,7 +198,8 @@ async function stubPerTesto(page) {
         if (tipo === 'entrambi' && window.__unica === 'tagliata') {
           return rispondi(msg, cb, { ok: false, code: 'RISPOSTA_TAGLIATA', finishReason: 'length', error: 'risposta tagliata' });
         }
-        const text = tipo === 'entrambi' && window.__unica === 'senzaTitolo' ? `Testo su ${tema}.`
+        const text = tipo === 'entrambi' && window.__unica === 'vuota' ? ''
+          : tipo === 'entrambi' && window.__unica === 'senzaTitolo' ? `Testo su ${tema}.`
           : tipo === 'entrambi' ? `TITOLO: ${tema}\nRIASSUNTO: Testo su ${tema}.`
           : tipo === 'titolo' ? tema : `Testo su ${tema}.`;
         return rispondi(msg, cb, { ok: true, text });
