@@ -212,7 +212,7 @@
     LIMITE_SETTIMANALE_CAMBIATO: 'limite_settimanale_cambiato',
     // WALLET_REDEEM: riscatta un codice d'invito. Il server crea la chiave
     //   personale e la consegna UNA volta: il main la salva cifrata.
-    //   { code } → { ok, status, message, credits?, inviteCodes?, invitesLocked?, state? }
+    //   { code } → { ok, status, message, state? }
     WALLET_REDEEM: 'wallet_redeem',
     // Il portafoglio c'è sul server ma la chiave personale non è su questo computer: il server
     // ne emette un'altra, la vecchia si spegne e il saldo resta. { } → { ok, status, message }
