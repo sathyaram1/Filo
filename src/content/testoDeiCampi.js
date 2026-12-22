@@ -372,12 +372,79 @@
     riposo = setTimeout(manda, RIPOSO_MS);
   }
 
-  // Un invio svuota la casella e molte chat, subito dopo, cambiano indirizzo: lo svuotamento si legge prima, o il testo
-  // inviato resterebbe sul disco della pagina di partenza e ci ricomparirebbe.
+  // --- L'invio da un editor (#2378.2) -------------------------------------------------------------------------------
+  // Un editor non ha un modulo che parte: che il messaggio è andato lo dice quello che il sito gli fa dopo un Invio o un
+  // clic su un pulsante lì accanto (lo svuota, lo chiude, ne mette uno nuovo). Editor → { quando, certo }: `certo` se il
+  // gesto dice da sé che manda; solo allora vale anche con l'indirizzo cambiato, che può essere un'altra conversazione.
+  const invii = new WeakMap();
+  const inviato = (el, certo = false) => {
+    const i = invii.get(el);
+    return !!i && Date.now() - i.quando < INVIO_MS && (i.certo || !certo);
+  };
+  const CONTROLLO = 'button, a, label, summary, select, [onclick], [tabindex="0"], input:is([type="submit"], [type="button"], [type="image"], [type="checkbox"], [type="radio"]), '
+    + ['button', 'link', 'menuitem', 'tab', 'option', 'checkbox', 'switch', 'radio'].map((r) => `[role="${r}"]`).join(', ');
+  // Un collegamento porta altrove, e questi aprono, scelgono o accendono qualcosa: nessuno manda.
+  const NON_MANDA = 'label, summary, select, [aria-haspopup]:not([aria-haspopup="false"]), [aria-expanded], [aria-pressed], [role="tab"], [role="link"], '
+    + '[role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"], [type="checkbox"], [type="radio"], '
+    + 'a[href]:not([href=""], [href^="#"], [href^="javascript:"])';
+  const MANDA = /invia|pubblica|rispondi|commenta|\b(send|post|reply|comment|submit|tweet|publish)\b|enviar|publicar|responder|comentar|envoyer|publier|r[ée]pondre|senden|posten|antworten|kommentieren/i;
+  const RINUNCIA = /^[\s×✕✖✗x]*$|annull|chiud|scart|elimin|indietro|cancel|\b(close|discard|dismiss|delete|back)\b|abbrech|schlie(ß|ss)|verwerf|fermer|annul|supprim|cerrar|descart|fechar/i;
+  // Il testo attorno a editor e pulsante oltre cui non stanno più nello stesso riquadro: in mezzo c'è un altro post.
+  const ACCANTO_LETTERE = 400;
+
+  // Quello che l'utente ha premuto, se fa qualcosa: un clic sul testo della pagina no.
+  function premuto(e) {
+    let p = [];
+    try { p = e.composedPath(); } catch (_) {}
+    for (const n of p) {
+      if (n.nodeType !== 1) continue;
+      if (eRadice(n)) return null;
+      if (n.matches(CONTROLLO)) return n;
+    }
+    try { return p[0] && p[0].nodeType === 1 && getComputedStyle(p[0]).cursor === 'pointer' ? p[0] : null; } catch (_) { return null; }
+  }
+
+  function segnaInvio(e) {
+    if (e.type === 'keydown') {
+      if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+      const el = radiceEditor(bersaglio(e));
+      if (el) invii.set(el, { quando: Date.now(), certo: true });
+      return;
+    }
+    const c = premuto(e);
+    if (!c) return;
+    const detto = `${c.getAttribute('aria-label') || c.getAttribute('title') || c.value || c.textContent || ''}`.trim().slice(0, 80);
+    // Un pulsante con la sola icona non dice niente di sé: conta per dove sta.
+    const rinuncia = !!detto && RINUNCIA.test(detto);
+    for (const el of seguiti.keys()) {
+      if (!eEditor(el)) continue;
+      if (rinuncia || c.closest(NON_MANDA)) { invii.delete(el); continue; }
+      const comune = e.composedPath().find((n) => n.nodeType === 1 && n.contains(el));
+      if (!comune || comune.textContent.length - el.textContent.length > ACCANTO_LETTERE) continue;
+      const delModulo = !!(c.form && c.type === 'submit' && c.form.contains(el));
+      invii.set(el, { quando: Date.now(), certo: delModulo || MANDA.test(detto) });
+    }
+  }
+
+  // Lo svuotamento si legge subito: molte chat, appena inviato, cambiano indirizzo, e il testo resterebbe sul disco della
+  // pagina di partenza.
   function dopoUnInvio(e) {
-    if (e.isTrusted && seguiti.size && (e.type === 'click' || e.key === 'Enter')) setTimeout(manda, 60);
+    if (!e.isTrusted || !seguiti.size || (e.type !== 'click' && e.key !== 'Enter')) return;
+    segnaInvio(e);
+    setTimeout(manda, 60);
   }
   for (const tipo of ['keydown', 'click']) window.addEventListener(tipo, dopoUnInvio, true);
+
+  // L'ultimo gesto che può aver cambiato un editor: scriverci o cliccarci dentro, Invio, un controllo della pagina.
+  let azione = { quando: 0, editor: null };
+  function segnaAzione(e) {
+    const editor = radiceEditor(bersaglio(e));
+    if (editor || (e.type === 'keydown' && e.key === 'Enter') || ((e.type === 'pointerdown' || e.key === ' ') && premuto(e))) {
+      azione = { quando: Date.now(), editor };
+    }
+  }
+  const agito = (el) => Date.now() - azione.quando < MANO_MS && (!azione.editor || azione.editor === el);
+  const suo = (el) => inviato(el) || agito(el);
 
   // Un editor scartato non si rimisura a ogni tasto: un documento ne riceve migliaia.
   const scartati = new WeakMap();
