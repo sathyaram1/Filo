@@ -103,7 +103,7 @@
     return eur;
   }
 
-  // Il limite mensile conta solo i soldi della chiave dell'utente (#591.4, D-37): i crediti di Filo hanno il loro saldo.
+  // Il limite mensile conta solo i soldi della chiave dell'utente (#591.4, D-37): quello che paga Filo ha il limite della settimana.
   // Un mese registrato prima della distinzione non ha `chiaveEur`: conta solo ciò che era sicuramente della chiave.
   function pagataDallaChiavePropria(usage) {
     return Boolean(usage && usage.keySource === 'own');
