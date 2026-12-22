@@ -48,6 +48,25 @@ test('la stessa foto piccola indicata due volte compare una volta', async ({ app
   expect((await doppia(app, 300, 200, 90)).ids).toEqual(['immagine:1']);
 });
 
+test('r4 due AVIF diversi della stessa misura nello stesso messaggio: il secondo indicato come file non sparisce', async ({ app }) => {
+  const avif = readFileSync('tests/fixtures/provenienza/xmp-ai.avif');
+  const i = avif.indexOf('ispe');
+  const [width, height] = [avif.readUInt32BE(i + 8), avif.readUInt32BE(i + 12)];
+  const altro = Buffer.concat([avif, Buffer.from('un\'altra foto')]).toString('base64');
+  const png = await app.evaluate(({ nativeImage }, { width, height }) => [60, 200].map((g) => nativeImage
+    .createFromBitmap(Buffer.alloc(width * height * 4, g), { width, height }).toDataURL()), { width, height });
+  const { createRequire } = await import('node:module');
+  const require = createRequire(import.meta.url);
+  require('../../../src/shared/constants.js');
+  require('../../../src/shared/allegatiSegnalazione.js');
+  const { puoEssereIlRidisegno } = require('../../../src/main/services/misureFoto.js');
+  const A = globalThis.SN_ALLEGATI_SEGNALAZIONE;
+  const inv = A.inventario([{ role: 'user', images: 2, text: 'due foto\nFile: /a/uno.avif\nFile: /a/due.avif' }], () => png);
+  const { voci } = A.scegli({ allegati: ['1', '/a/due.avif'] }, inv, null);
+  const pronte = voci.map((v) => (v.tipo === 'file' ? { ...v, tipo: 'immagine', byte: altro.length, dataUrl: `data:image/avif;base64,${altro}` } : v));
+  expect(A.senzaDoppioni(pronte, puoEssereIlRidisegno).map((v) => v.id)).toEqual(['immagine:1', 'file:/a/due.avif']);
+});
+
 test('r4 la stessa foto oltre i 4 MB indicata due volte compare una volta', async ({ app }) => {
   test.setTimeout(120_000);
   const r = await doppia(app, 2600, 2000, 95);
