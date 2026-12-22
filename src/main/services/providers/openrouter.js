@@ -203,7 +203,7 @@
   }
 
   // La lista di esclusione di una chiamata (#962): pagata con la chiave propria a interruttore acceso vale la sua
-  // (`ownKeyIgnore`), pagata coi crediti di Filo, anche dopo un ripiego, sempre l'intera.
+  // (`ownKeyIgnore`), pagata con la chiave di Filo, anche dopo un ripiego, sempre l'intera.
   function excludedFor(routing, ownKey) {
     const r = routing && typeof routing === 'object' ? routing : {};
     const list = ownKey && Array.isArray(r.ownKeyIgnore) ? r.ownKeyIgnore : r.ignore;
