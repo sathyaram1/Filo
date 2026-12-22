@@ -401,7 +401,9 @@ costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che 
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
 ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
-rispondere: il lavoro resta fermo finché l'owner non la chiude (#3080).
+rispondere: il lavoro resta fermo finché l'owner non la chiude (#3080). Ogni fermo di processo non fidato è suo, anche
+senza domanda: `fermi` lo conta («fermo di processo con note non fidate»), `stato --fila` dice «aspetta l'owner (note
+non fidate)», e a un lavoro fidato che non ha il «da fare» il giro del pacemaker lo apre da sé, senza doppioni (#3265).
 
 ## I rilievi delle verifiche
 
