@@ -541,7 +541,7 @@
   }
 
   // Il costo di un uso accanto a ogni modello (#819), come nelle Opzioni. Senza avviso: qui si decide il predefinito,
-  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
+  // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: Filo.
   let stimaCtx = null;
   async function caricaStime() {
     hostMisurati.rileggi();
