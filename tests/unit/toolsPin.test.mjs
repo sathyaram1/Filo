@@ -230,7 +230,7 @@ test('dalla copia, git continua a parlare col PROGETTO', async () => {
     writeFileSync(resolve(dove, '.filo-repo-root'), `${finto}\n`, 'utf8');
 
     const out = await new Promise((fine) => {
-      const p = spawn(process.execPath, [
+      const p = figlioDiProva([
         '--input-type=module', '-e',
         `import { findAdminRefreshToken } from ${JSON.stringify(`file:///${resolve(dove, 'scripts', 'lib', 'firestore-auth.mjs').split('\\').join('/')}`)};
          console.log(String(findAdminRefreshToken()));`,
