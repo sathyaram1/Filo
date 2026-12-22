@@ -228,7 +228,8 @@ test('un lotto grosso va nel thread: il main resta libero e il progresso arriva 
   const out = await CG.creaChiaro().decifra(lista, { chi: 'o@x', campi: CAMPI, priv, progresso: (p) => avvisi.push(p) });
   const durata = performance.now() - inizio;
   clearInterval(battito);
-  assert.equal(out[499].text, 'testo 499 ✨ <b>html</b>');
+  // Le parti dei thread si rimettono nell'ordine di partenza.
+  out.forEach((r, i) => assert.equal(r.text, `testo ${i} ✨ <b>html</b>`));
   assert.ok(avvisi.length >= 3, `avvisi: ${avvisi.length}`);
   assert.deepEqual(avvisi.at(-1), { fatte: 500, di: 500 });
   assert.ok(avvisi.every((a, i) => i === 0 || a.fatte >= avvisi[i - 1].fatte), 'il conto non torna indietro');
