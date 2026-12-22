@@ -505,7 +505,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const memo = memoDi(k);
     const e = memo.eventi;
     if (!e || !Array.isArray(e.lista) || e.visite !== visiteAlModello || (!tolto && e.tolte !== tolte)) {
-      const suoi = perMessaggio.get(k) || [];
+      const suoi = (perMessaggio.get(k) || []).map(aggiornata);
       memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), lista: suoi, tolte, visite: visiteAlModello };
       return memo;
     }
