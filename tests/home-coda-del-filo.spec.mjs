@@ -586,6 +586,7 @@ test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e
   await voce.click({ button: 'right' });
   await menuDi(page).scegli('Copia l’indirizzo');
   await copiato(orche);
+  expect(await riquadri()).toEqual([delfini]);
 });
 
 // Le pagine aperte in schede vere, una dopo l'altra; tornare alla home la fa rileggere come quando torna in vista.
