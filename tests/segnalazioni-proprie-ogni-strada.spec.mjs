@@ -39,7 +39,7 @@ async function reteEAccesso(app) {
     FB.getPublic = async (id) => (id === originale._id ? { ...originale } : null);
     globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
     const WM = globalThis.SN_WALLET_MAIN;
-    // Il posto serve alla sola riapertura: i premi alla chiusura li decide `chiuse`, col portafoglio o senza.
+    // Il posto serve alla sola riapertura.
     globalThis.__haPortafoglioVero = WM.haPortafoglio;
     WM.haPortafoglio = () => true;
     WM.chiama = async (nome, data) => {
