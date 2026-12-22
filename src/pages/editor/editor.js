@@ -2533,7 +2533,7 @@
       scegli(finoInFondo());
       if (!righe[0]) ancorePiantate = true;
       inserisci(frammento(tag, { dopo: htmlDopo, testa: tag }));
-      togliAncore();
+      if (!righe[0]) togliAncore();
       cursoreIndietro(restoDopo);
       return;
     }
