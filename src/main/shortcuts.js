@@ -124,6 +124,11 @@ function isInternalTab(tab) {
   return !!tab.isInternal || String(tab.url || '').startsWith('filo://');
 }
 
+// Perché la scheda non si salva per dopo, '' se si salva: SN_URL_NAV.nonSiSalvaPerDopo, per Alt+S e per la chat.
+function nonSalvabile(tab) {
+  return isInternalTab(tab) ? 'interna' : globalThis.SN_URL_NAV.nonSiSalvaPerDopo(tab && tab.url);
+}
+
 // La finestrella di accesso (#1806): una finestra senza schede nata da una di Filo. Un menu a comparsa non lo è.
 const eFinestrella = (w) => !!(w && !w._filoTabs && w._filoOrigine);
 
