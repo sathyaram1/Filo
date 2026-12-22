@@ -175,7 +175,7 @@ function crea({ file = null, tetto = Infinity, modo = 0o600 } = {}) {
 
   // Alla chiusura, dove non si aspetta: le righe in attesa, se nessuna scrittura è in volo e il file è sano.
   function chiudiSync() {
-    if (!file || !scrivibile || sporco || inVolo) return;
+    if (!file || !scrivibile || sporco || fila.occupata()) return;
     const testo = prendiAttesa();
     if (!testo || pesoFile + byte(testo) > tetto) return;
     try { fs.appendFileSync(file, testo, { mode: modo }); pesoFile += byte(testo); } catch (_) {}
