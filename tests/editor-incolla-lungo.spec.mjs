@@ -43,9 +43,9 @@ const html = (page) => page.evaluate(() => {
   return c.innerHTML;
 });
 
-for (const [nome, tag] of [['un titolo', 'h2'], ['una citazione', 'blockquote']]) {
-  test(`incolla lungo in ${nome} con del testo: la riga che si unisce ha lo stile del blocco, in fondo, a metà e all'inizio`, async ({ app, openTab }) => {
-    const page = await apri(openTab);
+test('incolla lungo in un titolo o in una citazione con del testo: la riga che si unisce ha lo stile del blocco, in fondo, a metà e all\'inizio', async ({ app, openTab }) => {
+  const page = await apri(openTab);
+  for (const tag of ['h2', 'blockquote']) {
     const resto = tag === 'h2' ? 'p' : tag;
     const tutte = righe(60);
     for (const [off, attese] of [
