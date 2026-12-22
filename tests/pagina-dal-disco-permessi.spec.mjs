@@ -59,8 +59,8 @@ test('un tasto «copia» di una pagina aperta dal disco copia davvero, e la pagi
   await expect.poll(() => pagina.evaluate(() => window.esiti.leggi)).toBe('NotAllowedError');
 });
 
-test('un elemento di una pagina aperta dal disco va a schermo intero dopo un clic, e ne esce', async ({ app, shell }) => {
-  const pagina = await apriDalDisco(app, shell);
+test('un elemento di una pagina aperta dal disco va a schermo intero dopo un clic, e ne esce', async ({ app }) => {
+  const pagina = await apriDalDisco(app);
   const pieno = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.contentFullscreen);
   expect(await pieno()).toBe(false);
   await pagina.locator('#pieno').click();
