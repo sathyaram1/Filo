@@ -1239,7 +1239,7 @@
         if (!dataLoaded || searchMode) return;
         if (o && o.subito) renderList();
         else if (listaOccupata()) rimandaLista();
-        else ridisegnaListaAlSuoPosto();
+        else ridisegnaListaPresto();
       },
       admin: () => isAdmin,
       riga: (id) => allFeedbacks.find((f) => f._id === id) || null,
