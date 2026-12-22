@@ -1,6 +1,6 @@
 // Condividi un indirizzo (#3069.5): il riquadro del sistema dove Electron lo ha, se no l'indirizzo negli appunti, detto
-// con un avviso. La regola vive solo qui: le pagine (MSG.SHARE_ADDRESS) e l'avviso del sito pericoloso la chiamano.
-// Prove: tests/unit/condividi.test.mjs, tests/condividi-indirizzo.spec.mjs.
+// con un avviso. Il riquadro solo per una voce che si chiama Condividi (MSG.SHARE_ADDRESS); una che dice «Copia» copia
+// su ogni sistema (#3069.2): qui `copia`, nelle pagine SN_ACTIONS.copyUrlToClipboard. Prove: tests/unit/condividi.test.mjs.
 'use strict';
 
 const AVVISO = Object.freeze({ appunti: 'toast_copied', fallito: 'appunti_non_scritti' });
