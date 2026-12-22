@@ -56,6 +56,14 @@ function processoSoloSuo(wc) {
   return pid;
 }
 
+const aiutoInUso = (a) => !!a && (a.pannello !== 'chiuso' || (a.voce !== 'pronto' && a.voce !== 'avvio'));
+
+// Chi condivide lo schermo può mostrare una scheda dietro. `isBeingCaptured` non basta: è vero anche col solo debugger.
+function schermoCondiviso() {
+  const { webContents } = require('electron');
+  return webContents.getAllWebContents().some((wc) => Permessi.segniDi(wc)?.usati.includes('schermo'));
+}
+
 class RiposoSchede {
   impostaRiposo(v) {
     this._riposo = globalThis.SN_CONST.schedeFerme(v);
@@ -74,11 +82,11 @@ class RiposoSchede {
   _protettaDalRiposo(tab) {
     if (this._intoccabileDalTriage(tab) || tab._rinviata || tab._riposa || tab.isInternal) return true;
     if (!/^https?:\/\//i.test(tab.url || '')) return true;
-    if (tab.osservata || tab._sorvegliante || tab.aiuto || tab.pannelloApp || tab._titoloVivo || tab._adottataAlle) return true;
+    if (tab.osservata || tab._sorvegliante || aiutoInUso(tab.aiuto) || tab.pannelloApp || tab._titoloVivo || tab._adottataAlle) return true;
     if (this.tabs.some((t) => t._adottataAlle && t._apertaDa === tab.id)) return true;
     try {
       const wc = tab.view.webContents;
-      if (wc.isDestroyed() || wc.isCrashed() || wc.isCurrentlyAudible() || wc.isDevToolsOpened() || wc.isBeingCaptured()) return true;
+      if (wc.isDestroyed() || wc.isCrashed() || wc.isCurrentlyAudible() || wc.isDevToolsOpened()) return true;
       if (Permessi.segniDi(wc) || Permessi.statoNotifiche(wc.session, wc.getURL()) === 'granted') return true;
       // La pagina d'errore e «Sito bloccato» stanno su un indirizzo loro.
       if (!/^https?:\/\//i.test(wc.getURL())) return true;
@@ -87,7 +95,7 @@ class RiposoSchede {
   }
 
   _giroRiposo() {
-    if (!this._riposo?.attivo || this._restoring || this._triageRunning || !this.win || this.win.isDestroyed()) return;
+    if (!this._riposo?.attivo || this._restoring || this._triageRunning || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
     const schede = this.tabs.map((t) => ({
       id: t.id,
       usata: t.id === this.activeId ? Infinity : uso(t),
@@ -95,6 +103,8 @@ class RiposoSchede {
       pronta: !t.loading && !this.anteprime.tieneSveglia(t),
       protetta: this._protettaDalRiposo(t),
     }));
+    // Una foto ancora da finire tiene sveglia la pagina qualche secondo: si ripassa, non al prossimo giro.
+    if (schede.some((s) => s.maiVista && !s.pronta && !s.protetta)) this._ripassaFraPoco();
     for (const id of daAddormentare(schede, { ora: Date.now(), minuti: this._riposo.minuti })) {
       this.addormenta(id).catch(() => {});
     }
@@ -102,7 +112,11 @@ class RiposoSchede {
 
   // Alla fine di un caricamento dietro: durante la riapertura le schede riposano man mano, e il picco non sale.
   _riposaDopoIlCarico(tab) {
-    if (!this._riposo?.attivo || !tab._dallaSessione || tab._vistaDavanti || this._riposoFraPoco) return;
+    if (this._riposo?.attivo && tab._dallaSessione && !tab._vistaDavanti) this._ripassaFraPoco();
+  }
+
+  _ripassaFraPoco() {
+    if (this._riposoFraPoco) return;
     this._riposoFraPoco = setTimeout(() => { this._riposoFraPoco = null; this._giroRiposo(); }, DOPO_CARICO_MS);
     this._riposoFraPoco.unref?.();
   }

@@ -1,5 +1,5 @@
 // Le schede ferme lasciano la memoria e tornano com'erano quando servono (src/main/tabs/riposo.js).
-import { test, expect, argomentiScala, chiudiApp, aspettaFinestra } from './fixtures/electron.mjs';
+import { test, expect, argomentiScala, chiudiApp, aspettaFinestraDelleSchede } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -38,7 +38,7 @@ async function apri(srv, impostazioni) {
     },
   }));
   const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: APP_ROOT, env: { ...process.env, FILO_USER_DATA: dati, NODE_ENV: 'test' } });
-  await aspettaFinestra(app);
+  await aspettaFinestraDelleSchede(app);
   return { app, chiudi: async () => { await chiudiApp(app); rmSync(dati, { recursive: true, force: true }); } };
 }
 
@@ -62,8 +62,9 @@ test('riaperte e mai guardate lasciano la memoria; aperte tornano al punto, con 
   const { app, chiudi } = await apri(srv);
   try {
     // Le tre usate per ultime restano pronte, le altre cinque non hanno più un processo.
-    await expect.poll(async () => (await stato(app)).map((t) => t.processo), { timeout: 60_000 })
-      .toEqual([true, true, true, false, false, false, false, false]);
+    await expect.poll(async () => (await stato(app)).map((t) => t.riposa), { timeout: 50_000 })
+      .toEqual([false, false, false, true, true, true, true, true]);
+    await expect.poll(async () => (await stato(app)).map((t) => t.processo)).toEqual([true, true, true, false, false, false, false, false]);
     const prima = await stato(app);
     expect(prima.map((t) => t.titolo)).toEqual(Array.from({ length: N }, (_, i) => `Pagina ${i}`));
     expect(prima.map((t) => t.url)).toEqual(Array.from({ length: N }, (_, i) => srv.url(i)));
@@ -101,8 +102,8 @@ test('spento, nessuna scheda riposa', async () => {
   const srv = await server();
   const { app, chiudi } = await apri(srv, { schedeFerme: { attivo: false } });
   try {
-    await expect.poll(async () => (await stato(app)).every((t) => t.processo), { timeout: 60_000 }).toBe(true);
+    await expect.poll(async () => (await stato(app)).filter((t) => t.processo).length, { timeout: 50_000 }).toBe(N);
     await app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; tm._giroRiposo(); return new Promise((r) => { setTimeout(r, 4000); }); });
-    expect((await stato(app)).every((t) => t.processo && !t.riposa)).toBe(true);
+    expect((await stato(app)).map((t) => [t.processo, t.riposa])).toEqual(Array.from({ length: N }, () => [true, false]));
   } finally { await chiudi(); await srv.chiudi(); }
 });
