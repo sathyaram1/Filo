@@ -2447,8 +2447,7 @@
     const my = ++searchSeq;
     stopClassify();
     showClassifyProgress(null);
-    const candidates = SRCH.buildCandidates(allFeedbacks);
-    if (!candidates.length) {
+    if (!allFeedbacks.length) {
       renderSearchResults([], { fallback: false });
       setSearchMsg('Nessun feedback da cercare.', null);
       return;
