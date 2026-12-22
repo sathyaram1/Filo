@@ -351,8 +351,11 @@ function ritoccoSenzaChiamate(guasto) {
     expect(await soloTitolo(), 'titoli chiesti da soli').toBe(guasto === 'senzaTitolo' ? 1 : 0);
     expect(await page.evaluate(() => window.__avvisi), 'avvisi dopo il ritocco').toBe(avvisi);
     await expect(page.locator('#docTitle')).toHaveText(titolo);
-  });
+  };
 }
+test('titolo da rifare e la risposta arriva tagliata: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('tagliata'));
+test('titolo da rifare e la risposta arriva vuota: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('vuota'));
+test('titolo da rifare e la risposta non ha la riga del titolo: un ritocco dopo non richiama il modello', ritoccoSenzaChiamate('senzaTitolo'));
 
 // #1697.2 — la copia eredita come è nato il titolo: automatico segue il contenuto della copia, scritto a mano resta; il
 // riassunto segue sempre.
