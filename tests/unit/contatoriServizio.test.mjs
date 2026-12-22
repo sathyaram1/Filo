@@ -196,7 +196,7 @@ test('ogni misura ripulisce quello che riceve: niente chiave, codice, messaggio 
     R.registraFonte(ora, x, x);
     R.registraRipiegoChiave(ora, x, 'riuscito'); R.registraRipiegoChiave(ora, 401, x);
     R.registraAvviso(ora, 'rimedio', x); R.registraAvviso(ora, x, 'modello');
-    R.registraSaldo(ora, { saldo: x, spesaEur: x, limiteEur: x });
+    R.registraSpesa(ora, { spesaEur: x, limiteEur: x });
     R.registraInvito(ora, x);
     R.registraIdentita(ora, x);
     R.registraAccesso(ora, 'esito', x); R.registraAccesso(ora, x, 'ok');
