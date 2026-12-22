@@ -760,9 +760,9 @@
 
   // Un editor sparito prima della scrittura (la pagina l'ha ridisegnato), o passato a un'altra conversazione: il testo
   // torna fra i rimasti, che prima di tornare si rileggono per la pagina di adesso.
-  function ritorna(c) {
+  function ritorna(voce) {
     if (!segui) return;
-    rimasti.push(c.voce);
+    rimasti.push(voce);
     if (Date.now() >= fineAttesa) return;
     osserva();
     if (!prossimo) prossimo = setTimeout(rimetti, 150);
