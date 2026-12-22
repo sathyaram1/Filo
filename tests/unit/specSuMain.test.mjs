@@ -127,7 +127,7 @@ test('#2454 giro 1: il confronto è caso per caso, un caso rosso solo sul ramo r
   const ramo = esitiPerSpec(resocontoDi(file, { 'r1 vecchio': 'unexpected', 'r1 nuovo': 'unexpected' }), [spec])[spec];
   const main = esitiPerSpec(resocontoDi(file, { 'r1 vecchio': 'unexpected', 'r1 nuovo': 'expected' }), [spec])[spec];
   assert.deepEqual(ramo.rossi, ['r1 vecchio', 'r1 nuovo']);
-  const v = verdettoAffiancato({ ramo, main, copia: 'manca' });
+  const v = verdettoAffiancato({ ramo, main, suMain: 'manca' });
   assert.doesNotMatch(v, /c'era già su main, non è del ramo/);
   assert.match(v, /un caso è rosso solo sul ramo, e quello è del ramo: «r1 nuovo»/);
   assert.match(v, /Gli altri rossi del ramo \(1\) c'erano già su main/);
