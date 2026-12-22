@@ -1,4 +1,4 @@
-// #3381, rilievo 2: un file dietro un accesso, preso da una scheda aperta da un altro paese, si rifà anche dopo aver
+// #3381, rilievo 1: un file dietro un accesso, preso da una scheda aperta da un altro paese, si rifà anche dopo aver
 // chiuso la scheda: Filo è ancora acceso e l'accesso di quella scheda c'è ancora.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { sitoOccupato, proxySenzaPassword, elenco, riga, impostaFornitore, conLaScheda, dallaFrancia, riprova, riscarica } from './aiuti.mjs';
