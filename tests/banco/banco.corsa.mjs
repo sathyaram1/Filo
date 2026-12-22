@@ -8,6 +8,7 @@ import { chiudiApp } from '../fixtures/electron.mjs';
 import { apriEChiudi, quiete, schedeCaricate } from './comuni.mjs';
 import { erroriScenari, scegliScenari, parteDegliScenari, bastano, riassumiScenario, dividiMessaggi, RIPETIZIONI } from '../../scripts/lib/banco.mjs';
 import { PASSI, NOMI_DEI_PASSI } from './passi.mjs';
+import { armaRisposta, leggiRisposta, rispostaDellAvvio } from './risposta.mjs';
 import { serverDellePagine, preparaModello, PROFILO } from './profilo.mjs';
 
 const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', import.meta.url));
@@ -72,11 +73,13 @@ async function ripetizione(scenario, modello, radiceApp) {
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
     let ferma = true;
     if (ctx.app) { if (!scenario.subito) { await schedeCaricate(ctx.app); ferma = await quiete(ctx.app); } s0 = await leggi(ctx.app); }
+    const arma = await armaRisposta(ctx, scenario);
     const t0 = performance.now();
     for (const p of scenario.gesto) await PASSI[p.passo](ctx, p);
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
     await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
     const tempoMs = performance.now() - t0;
+    Object.assign(ctx.misure ??= {}, arma ? await leggiRisposta(ctx, arma) : scenario.gesto[0].passo === 'avvio' ? await rispostaDellAvvio(ctx) : {});
     await schedeCaricate(ctx.app);
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
@@ -137,7 +140,7 @@ test('banco delle prestazioni', async () => {
     try {
       const r = await ripetizione(s, modello, albero.cartella);
       g[passata].push(r);
-      console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
+      console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms${r.rispostaMs === undefined ? '' : `, risposta ${r.rispostaMs} ms`}, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
     } catch (e) {
       guasti[s.nome] = `${alberi.length > 1 ? `${albero.nome}: ` : ''}${String(e?.message || e).split('\n')[0]}`;

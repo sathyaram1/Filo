@@ -48,6 +48,7 @@
     {
       "nome": "gestione",
       "descrizione": "Apertura della Gestione con tremila feedback, fino alla lista intera",
+      "effetto": ".mg-item-title",
       "prima": [{ "passo": "avvio" }, { "passo": "gestioneFinta", "feedback": 3000 }],
       "gesto": [
         { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
@@ -57,6 +58,7 @@
     {
       "nome": "gestione-ordinamento",
       "descrizione": "In Gestione, il menu dell'ordinamento aperto e chiuso con un clic fuori, a lista ferma",
+      "effetto": ".mg-ctxmenu",
       "prima": [
         { "passo": "avvio" },
         { "passo": "gestioneFinta", "feedback": 3000 },

@@ -1,0 +1,97 @@
+// La risposta di un gesto misurata DENTRO Filo: dall'evento del mouse o del tasto, com'è arrivato alla pagina, al frame
+// che ne mostra l'effetto. Il tempo intero del passo comprende Playwright che si prepara a cliccare e poi interroga
+// l'app: sul cambio di scheda erano 330 ms su 390, e un miglioramento di Filo non si vedeva.
+
+// Dopo quale passo si guarda cosa. `attiva`: la scheda che `activate` porta davanti. `in`: una pagina che c'è già, per
+// indirizzo ('' è la scheda corrente). `nuova`: il documento che nasce dal gesto, per indirizzo.
+const EFFETTI = {
+  apri: (a) => ({ nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
+  schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
+  cambiaScheda: () => ({ attiva: true }),
+  chiudiScheda: () => ({ attiva: true }),
+  menuPagina: () => ({ in: 'filo://menu/', selettore: '.sn-menu' }),
+  menuScheda: () => ({ in: 'data:text/html', selettore: '.menu' }),
+  barraLaterale: () => ({ in: 'filo://shell/barra.html', selettore: '#nav .ico' }),
+  chat: () => ({ in: '', selettore: '.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)' }),
+  scrivi: (a) => ({ in: '', selettore: a.attendi }),
+  clic: () => ({ in: '' }),
+  seguiCollegamento: () => ({ nuova: 'http://127.0.0.1', selettore: 'h1' }),
+};
+
+// Gira nella pagina: il primo frame in cui `selettore` si vede. L'ora è quella dell'orologio, uguale in ogni processo.
+function guardia({ inizia = '', selettore }) {
+  if (inizia && !location.href.startsWith(inizia)) return;
+  window.__bancoFine = null;
+  const siVede = () => {
+    if (!innerWidth || !innerHeight) return false;
+    for (const el of document.querySelectorAll(selettore)) if (el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden') return true;
+    return false;
+  };
+  const giro = () => {
+    if (window.__bancoFine != null) return;
+    if (!siVede()) { requestAnimationFrame(giro); return; }
+    const m = new MessageChannel();
+    m.port1.onmessage = () => { window.__bancoFine = performance.timeOrigin + performance.now(); };
+    m.port2.postMessage(0);
+  };
+  requestAnimationFrame(giro);
+}
+
+function segnaInizio() {
+  window.__bancoInizio = null;
+  const segna = (e) => { if (e.isTrusted && window.__bancoInizio == null) window.__bancoInizio = performance.timeOrigin + e.timeStamp; };
+  for (const t of ['pointerdown', 'keydown']) window.addEventListener(t, segna, { capture: true });
+}
+
+/** Prima del gesto: chi segna l'inizio e chi guarda l'effetto. `effetto`: il selettore dello scenario, se il passo non lo sa. */
+export async function armaRisposta(ctx, scenario) {
+  const primo = scenario.gesto[0];
+  const e = EFFETTI[primo.passo]?.(primo);
+  if (!e || !ctx.app) return null;
+  if (scenario.effetto) e.selettore = scenario.effetto;
+  if (!e.attiva && !e.selettore) return null;
+  for (const p of new Set([ctx.shell, ctx.pagina])) await p.evaluate(segnaInizio);
+  if (e.nuova) await ctx.app.context().addInitScript(guardia, { inizia: e.nuova, selettore: e.selettore });
+  const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
+  for (const p of [dove || []].flat()) await p.evaluate(guardia, { selettore: e.selettore });
+  if (e.attiva) {
+    await ctx.app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+      const vera = tm.activate;
+      globalThis.__bancoAttivata = null;
+      tm.activate = function attiva(id, ...resto) {
+        const r = vera.call(this, id, ...resto);
+        const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
+        if (wc && !wc.isLoading() && globalThis.__bancoAttivata == null) {
+          globalThis.__bancoAttivata = wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
+        }
+        return r;
+      };
+    });
+  }
+  return { e, sorgenti: [ctx.shell, ctx.pagina], dove: [dove || []].flat() };
+}
+
+/** Dopo il gesto: i millisecondi fra l'inizio e l'effetto. Un effetto atteso e non visto è un errore, non un numero che manca. */
+export async function leggiRisposta(ctx, arma) {
+  if (!arma) return {};
+  const numeri = async (pagine, chiave) => (await Promise.all(pagine.map((p) => p.evaluate((k) => window[k] ?? null, chiave).catch(() => null)))).filter(Number.isFinite);
+  const inizi = [...await numeri(arma.sorgenti, '__bancoInizio'), ...(Number.isFinite(ctx.inizioDelGesto) ? [ctx.inizioDelGesto] : [])];
+  const fini = await numeri([...arma.dove, ctx.pagina], '__bancoFine');
+  if (!fini.length && arma.e.attiva) { const t = await ctx.app.evaluate(() => globalThis.__bancoAttivata); if (Number.isFinite(t)) fini.push(t); }
+  if (!inizi.length || !fini.length) throw new Error(`banco: la risposta del gesto non si misura (inizi ${inizi.length}, effetti ${fini.length})`);
+  return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
+}
+
+/** L'avvio: dalla nascita del processo al primo disegno della home. */
+export async function rispostaDellAvvio(ctx) {
+  const nato = await ctx.app.evaluate(() => process.getCreationTime());
+  const vista = await ctx.home.evaluate(() => new Promise((ok) => {
+    const o = new PerformanceObserver((l) => { const e = l.getEntriesByName('first-contentful-paint')[0]; if (e) ok(performance.timeOrigin + e.startTime); });
+    o.observe({ type: 'paint', buffered: true });
+    setTimeout(() => ok(null), 5000);
+  }));
+  if (!nato || !vista) throw new Error('banco: la risposta dell\'avvio non si misura');
+  return { rispostaMs: Math.round((vista - nato) * 10) / 10 };
+}
