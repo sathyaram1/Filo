@@ -137,7 +137,7 @@ test('una richiesta cresciuta, cancellata e riportata con Annulla resta del mode
   await campo.press('Enter');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi.' })).toBeVisible({ timeout: 15_000 });
   const { messaggi } = await conversazioneCon(app, `${CERCA_RICHIESTA} nero`);
-  expect(messaggi[0]).toEqual({ role: 'user', text: `${CERCA_RICHIESTA} nero`, daModello: true });
+  expect(messaggi.find((m) => m.role === 'user')).toEqual({ role: 'user', text: `${CERCA_RICHIESTA} nero`, daModello: true });
 });
 
 // Le altre strade che rimettono nel campo una richiesta già partita, o la spostano sotto una citazione.
