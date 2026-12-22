@@ -78,7 +78,7 @@ test('un nome del PATH parte col percorso intero, e la cartella resta nella rice
 // Nel dubbio il comando parte com'è scritto, con la cartella fuori dalla ricerca: mai un programma della cartella per nome.
 test('un nome che nel PATH non c\'è, o un comando che non si sa leggere, parte com\'è con la cartella fuori dalla ricerca', () => {
   for (const comando of [
-    'gradlew build', 'call gradlew build', 'start gradlew', 'cmd /c gradlew build', 'start cmd /k "gradlew build"', 'x.txt',
+    'gradlew build', 'call gradlew build', 'start gradlew', 'start npm run "a b"', 'cmd /c gradlew build', 'start cmd /k "gradlew build"', 'x.txt',
     '%STRUMENTO% build', '%COMSPEC% /c whoami', 'for %f in (*.exe) do %f', 'for /f %i in (\'git tag\') do echo %i',
     '(whoami', ')whoami', 'if a b whoami', 'cmd /c cmd /c whoami', 'cmd /c whoami ^& dir',
     'git status & gradlew "aperta', 'git status & gradlew %CD%', 'git status & gradlew a)', 'if x==y (cmd /k node app.js)',
