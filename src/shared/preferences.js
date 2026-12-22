@@ -1716,6 +1716,17 @@
         return { partial: { terminal: { enabled: b } }, label: `Modalità terminale → ${b ? 'attiva' : 'disattivata'}` };
       },
     },
+    {
+      scrive: ['terminal.spiega'],
+      aiuto: 'true | false (nel riquadro di un comando da confermare un modello che vede solo il comando scrive cosa fa e cosa tocca: circa 0,10 $ al mese con cento comandi, in circa 2 secondi)',
+      keys: ['spiega_comandi', 'spiega i comandi', 'spiegazione dei comandi', 'terminal.spiega'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { terminal: { spiega: b } }, label: `Spiegazione dei comandi da confermare → ${b ? 'attiva' : 'disattivata'}` };
+      },
+    },
     // D73 (#981): solo sui siti. Accenderli allenta una difesa, quindi costo 4 con la parola scritta (D48); spegnerli 1.
     {
       scrive: ['strumentiSviluppo.enabled'],
