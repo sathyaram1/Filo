@@ -71,8 +71,8 @@ test('incolla lungo in un titolo o in una citazione con del testo: la riga che s
       await page.keyboard.press('Control+Z');
       await expect.poll(() => html(page)).toBe(prima);
     }
-  });
-}
+  }
+});
 
 test('un incolla lungo che comincia o finisce con un a capo lascia le stesse righe vuote di uno corto', async ({ app, openTab }) => {
   const page = await apri(openTab);
