@@ -554,7 +554,7 @@ function conVerdetto(runId, fn) {
 ipcRenderer.on('filo:broadcast', (_event, msg) => {
   if (IS_SUBFRAME && msg && msg.type === 'frame_translate' && msg.mode !== 'restore') {
     conVerdetto(String(msg.runId || ''), (v) => {
-      if (v.visto) consegnaBroadcast(v.fuoriConto ? Object.assign({}, msg, { fuoriConto: true }) : msg);
+      if (v.visto) consegnaBroadcast(Object.assign({}, msg, v.fuoriConto ? { fuoriConto: true } : {}, v.n ? { n: v.n } : {}));
     });
     return;
   }
