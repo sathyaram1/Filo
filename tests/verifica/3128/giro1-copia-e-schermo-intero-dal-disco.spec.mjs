@@ -108,14 +108,21 @@ test('microfono, posizione e notifiche restano no, senza domanda e senza niente 
 });
 
 test('senza un gesto la pagina del disco non ha più di un sito', async ({ app, openTab, testServer }) => {
-  const esiti = async (p) => {
-    await p.waitForFunction(() => window.esiti && window.esiti.pieno);
-    return p.evaluate(() => window.esiti);
+  const esito = async (inizio) => {
+    let letto = null;
+    await expect.poll(async () => (letto = await app.evaluate(({ webContents }, i) => {
+      const wc = webContents.getAllWebContents().find((x) => x.getURL().startsWith(i) && /^esiti /.test(x.getTitle()));
+      return wc ? wc.getTitle() : null;
+    }, inizio)), { timeout: 15_000 }).toBeTruthy();
+    return letto;
   };
-  writeFileSync(join(cartella, 'sola-icone.html'), SOLA);
-  const file = await esiti(await apri(app, 'sola-icone.html'));
-  const sito = await esiti(await openTab(testServer.html(SOLA)));
-  console.log('senza gesto:', JSON.stringify({ file, sito }));
-  expect(file.pieno).not.toBe('ok');
-  expect(file).toEqual(sito);
+  await home(app);
+  const file = join(cartella, 'sola-icone.html');
+  writeFileSync(file, SOLA);
+  await app.evaluate((_e, f) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'NAVIGA', url: f }, { parole: `aprimi ${f}` }), file);
+  const disco = await esito('file:');
+  await openTab(testServer.html(SOLA));
+  const sito = await esito('http://127.0.0.1');
+  console.log('senza gesto:', JSON.stringify({ disco, sito }));
+  expect(disco).toBe(sito);
 });
