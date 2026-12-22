@@ -622,7 +622,8 @@ function scriptWindows(pid) {
   const { CS_VOLUME, PS_ELENCO_BT } = require('./comandiSistema')._interni;
   const { CS_WLAN_ELENCO } = require('./wifiSistema');
   return SCRIPT_WINDOWS.replace('__GENITORE__', String(Math.trunc(Number(pid)) || 0))
-    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO);
+    .replace('__VOLUME__', () => CS_VOLUME).replace('__ELENCO_BT__', () => PS_ELENCO_BT).replace('__WLAN__', () => CS_WLAN_ELENCO)
+    .replace('__COMANDI__', () => PS_COMANDI);
 }
 
 // Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}.
