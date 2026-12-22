@@ -1296,8 +1296,8 @@ module.exports = function register(on, ctx) {
     // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
     if (op === 'interi' || op === 'cerca') {
       const intere = await inChiaro(listaInMano.righe(msg.ids), { ricorda: false });
-      if (op === 'cerca') return { ok: true, testi: globalThis.SN_MANAGE_SEARCH.nelTesto(intere, msg.query) };
-      return { ok: true, rows: intere.map(({ _id, _updateTime, text, pipeline }) => ({ _id, _updateTime, text, pipeline })) };
+      if (op === 'cerca') return { ok: true, testi: await globalThis.SN_MANAGE_SEARCH.nelTestoAFette(intere, msg.query, { fetta: fetta() }) };
+      return { ok: true, rows: intere.map(globalThis.SN_RIGHE_RIDOTTE.interi) };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
