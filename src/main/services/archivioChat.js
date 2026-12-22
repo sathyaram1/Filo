@@ -655,8 +655,8 @@ const Indice = require('./indiceArchivio').creaIndice({
   coda: globalThis.SN_CODA_ADATTIVA,
   inArricchimento,
   incognito: () => Disco.inIncognito(),
-  crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isOutOfCredits(err)),
-  // Crediti finiti: l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
+  crediti: (err) => Boolean(globalThis.SN_WALLET && globalThis.SN_WALLET.isTettoRaggiunto(err)),
+  // Limite della settimana (402): l'avviso di sempre. Limite di spesa: l'ha scelto l'utente, e lo dice già chi lo fa rispettare.
   avvisa: (motivo, err, modello) => {
     console.warn('[SN] indice delle schede chiuse fermo:', motivo, (err && err.message) || err);
     if (motivo === 'crediti') { globalThis.SN_WALLET_MAIN?.outOfCreditsNotice(err); return; }
