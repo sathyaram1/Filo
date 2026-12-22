@@ -256,7 +256,7 @@ async function annullaOra(id, prov = {}) {
   if (!trovato) return { ok: false, motivo: id ? 'cambio non trovato' : 'nessun cambio da annullare' };
   if (K().annullati(lista).has(trovato.id)) return { ok: false, motivo: 'già annullato', id: trovato.id };
   const e = daRimettere(trovato, lista);
-  if (!K().annullabile(e)) return { ok: false, motivo: 'il valore di prima non è conservato (è un segreto)', id: e.id };
+  if (!K().annullabile(e)) return { ok: false, motivo: e.tipo === 'gestione' ? 'prima non c\'era un valore da rimettere: si cambia scegliendone uno nuovo' : 'il valore di prima non è conservato (è un segreto)', id: e.id };
   // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole «conferma» (#1589). La
   // chat ci arriva dopo il suo riquadro con la parola scritta, le pagine la chiedono e ritornano con `confermato`.
   if (e.tipo === 'impostazioni' && prov.confermato !== true) {
