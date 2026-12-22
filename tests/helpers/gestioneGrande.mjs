@@ -101,7 +101,10 @@ export async function fingiGrande(app, { file, priv, pollMs = 60_000 }) {
     FB.getMany = async (ids) => { const s = new Set(ids); return globalThis.__docs.filter((d) => s.has(d._id)).map(copia); };
     FB.submissionCount = async () => 1000;
     FB.getManyPublic = async () => [];
-    FB.listAllPublic = async () => [];
+    const pubblicate = globalThis.SN_FEEDBACK_PUBLIC_VIEW.planSync([], dati.chiari, { complete: true }).upsert
+      .map(({ id, card }) => ({ ...card, _id: id, publishedAt: '2026-06-01T00:00:00.000Z' }));
+    delete dati.chiari;
+    FB.listAllPublic = async () => pubblicate.map(copia);
     FB.listPublicChangedSince = async () => ({ rows: [], complete: true });
     FB.listResolved = async () => [];
     FB.publishPublicCard = async () => {};
