@@ -271,8 +271,7 @@ scheda, un segnale o una sezione del taccuino che non c'è non è cambiata, e se
   riassunti nati dal testo dei feedback (#2995.1). Lo scrivi così, senza dedurne niente), una misura della quota che ha
   spostato la taratura di un account di oltre il 20% (`taratura`, con `verso`, `usd` e `prima`: dillo nel recap; con `crollo`
   è scesa di oltre la metà in una volta, il server l'ha già scritto in cima al recap e tu controlli subito nelle `sessioni`
-  della nata morta che non fosse un avvio lento; con `annullata` la sessione è arrivata e la taratura è tornata quella di
-  prima), domanda di processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
+  della nata morta che non fosse un avvio lento), domanda di processo di un worker (o `processo_all_owner`, quando è già andata all'owner), richiesta dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
   (`approvazione`), a fila spenta l'ordine scritto vuoto o senza voci pronte (`ordine_senza_pronti`: il server
   ripiega sulla coda per urgenza, e tu porti avanti la migrazione), a fila spenta una priorità 3 entrata in coda
   (`priorita_tre`, da mettere nell'ordine), e dopo la loro raccolta una cosa nuova
