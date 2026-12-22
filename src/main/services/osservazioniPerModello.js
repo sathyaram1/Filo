@@ -2027,7 +2027,7 @@ async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale =
     if (!AF || !FB || typeof FB.submit !== 'function') return;
     const Caps = globalThis.SN_CAPABILITIES;
     const capabilities = Caps ? Caps.all(cancelliAperti()) : [];
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities);
+    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities, { segnale });
     if (!analysis || !analysis.kind) return;
     // I contatori del servizio (#1472): il tipo, la capacità e come finisce, con l'incognito della chat da cui nasce.
     let incognito = null;
