@@ -410,7 +410,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // strada è la pagina dell'uso, e sta qui sotto, non in un menu. Lo stesso
     // quando il servizio ha rifiutato la chiave (#629): è lì che si cambia.
     // Il main dice se è un rifiuto della chiave (un 403 di moderazione non
-    // lo è: lì Crediti non c'entra); per le risposte senza quel campo vale
+    // lo è: lì quella pagina non c'entra); per le risposte senza quel campo vale
     // lo status.
     const W = window.SN_WALLET;
     const keyRefused = r && 'keyRefused' in r ? Boolean(r.keyRefused) : Boolean(W && W.isKeyRefusalStatus(r?.status));
