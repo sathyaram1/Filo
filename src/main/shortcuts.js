@@ -435,6 +435,6 @@ async function confermaSullaSchedaDavanti(win, entry, { tentativoMs = 800, total
 
 module.exports = {
   collegaScorciatoie, comandoDaTasto, configura, seguiPannelli, registraTasti, staRegistrandoTasti, dispatch, saveForLater, daTastoDaPoco,
-  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, finestraDiFilo, finestraDelGesto, eFinestrella,
+  consegnaConRicevuta, riceviRicevuta, confermaSullaSchedaDavanti, isInternalTab, nonSalvabile, finestraDiFilo, finestraDelGesto, eFinestrella,
   finestraPerLaFinestrella, COMMANDS,
 };
