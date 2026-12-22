@@ -928,6 +928,7 @@
       case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri($('notifBreviSec').value);
       case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
       case 'terminal.enabled': return $('terminalEnabled').checked;
+      case 'terminal.spiega': return $('terminalSpiega').checked;
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
