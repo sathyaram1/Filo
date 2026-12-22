@@ -173,8 +173,10 @@ function main() {
     process.exit(codiceUscita(campo));
   }
   // Verifica e sicurezza girano su Linux: su un altro sistema il ramo con main già dentro non l'ha provato nessuno (#2225).
-  const ancheContenuto = Boolean(a.parte) && a.parte !== 'linux';
-  const prova = provaUnitSullaFusione({ root: resolve(a.root), punta: a.ramo, mainSha: a.main, unit: a.unit, ancheContenuto, scrivi: (s) => console.log(s) });
+  // Linux allora prova gli stessi unit: senza, un rosso di tutti e due i sistemi passerebbe per un rosso solo di là (#2684).
+  const ancheContenuto = a.contenuto !== 'spento' || (Boolean(a.parte) && a.parte !== 'linux');
+  const unitContenuto = a.contenuto !== 'spento' ? a.contenuto : a.unit;
+  const prova = provaUnitSullaFusione({ root: resolve(a.root), punta: a.ramo, mainSha: a.main, unit: a.unit, unitContenuto, ancheContenuto, scrivi: (s) => console.log(s) });
   const testo = testoProva(prova);
   console.log(testo);
   const campo = campoEsito({ ramo: a.ramo, main: a.main, prova });
