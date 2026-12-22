@@ -301,7 +301,7 @@ async function azioneSalvaPerDopo(action, { sender, schedeViste }) {
     const voce = await globalThis.SN_SAVED_PAGES.save({ url, title: titolo || url });
     return { executed: true, kept: true, output: { salvata: true, link: true, id: voce.id, titolo: voce.title || url, url: voce.url } };
   }
-  const { tab, errore } = await schedaDaSalvare(action, { sender, mostrata: (action._targetIds || [])[0] ?? null });
+  const { tab, errore } = await schedaDaSalvare(action, { sender, schedeViste, mostrata: (action._targetIds || [])[0] ?? null });
   if (errore) return { executed: false, kept: true, output: { error: errore } };
   const win = winOf(sender);
   const titolo = (await nomeDellaScheda())(tab);
