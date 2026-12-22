@@ -71,6 +71,30 @@ test('riscrivere toglie dal file il testo delle voci tolte', async () => {
   assert.match(readFileSync(file, 'utf8'), /resta/);
 });
 
+test('una mappa grande si legge e si rifà senza fermare il thread, e un cambio arrivato intanto non si perde', async () => {
+  const file = nuovoFile();
+  const m = crea({ file });
+  await m.carica();
+  m.cambia({ metti: Array.from({ length: 6000 }, (_, i) => [`k${i}`, { t: `${i} ${'parole di prova '.repeat(300)}` }]) });
+  await m.scritto();
+  let fermo = 0;
+  let ultimo = performance.now();
+  const battito = setInterval(() => { const t = performance.now(); fermo = Math.max(fermo, t - ultimo); ultimo = t; }, 1);
+  const rifatto = m.riscrivi();
+  await new Promise((r) => setTimeout(r, 5));
+  m.cambia({ metti: [['k1', { t: 'nuova' }], ['zz', { t: 'arrivata' }]], togli: ['k2', 'k5999'] });
+  assert.equal(await rifatto, true);
+  assert.equal(await m.scritto(), true);
+  const r = crea({ file });
+  await r.carica();
+  clearInterval(battito);
+  assert.deepEqual(Object.fromEntries(r.voci()), Object.fromEntries(m.voci()));
+  assert.equal(r.get('k1').t, 'nuova');
+  assert.equal(r.get('k2'), undefined);
+  assert.equal(r.pesoVivo(), m.pesoVivo());
+  assert.ok(fermo < 80, `il thread è rimasto fermo ${Math.round(fermo)} ms`);
+});
+
 test('un file che non si lascia leggere non si sovrascrive: la sessione resta in memoria', async () => {
   const file = join(dir, 'una-cartella-al-posto-del-file');
   mkdirSync(file, { recursive: true });
