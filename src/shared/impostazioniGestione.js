@@ -377,7 +377,7 @@
     if (x === null || (x === '' && v.tipo === 'testo')) return v.vuoto || 'non impostato';
     switch (v.tipo) {
       case 'num': return Number.isFinite(Number(x)) ? conUnita(Number(x), v.unita) : String(x);
-      case 'bool': return v.parole ? v.parole[x ? 0 : 1] : (x ? 'acceso' : 'spento');
+      case 'bool': return x ? 'acceso' : 'spento';
       case 'scelta': return (v.opzioni.find(([id]) => id === x) || [x, String(x)])[1];
       case 'data': return data(x);
       case 'elenco': return Array.isArray(x) && x.length ? x.join(', ') : 'nessuno';
