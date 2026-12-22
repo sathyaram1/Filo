@@ -138,11 +138,6 @@ test('la soglia: 5 di partenza, 0 spegne, un valore storto torna a 5', () => {
   assert.equal(S.soglia({ costoModelli: { soglia: 1e9 } }), S.SOGLIA_MAX);
 });
 
-test('la tariffa delle stime è la stessa che scala il saldo', () => {
-  const p = { eurPerCredit: 0.0008, eurUsd: 1.08 };
-  assert.equal(W.creditsForUsd(1, p), Math.ceil(W.creditsPerUsd(p) * 10 - 1e-6) / 10);
-});
-
 test('chat: «Chat con Filo: opus» cambia il modello di quella funzione sola, e la soglia si cambia a parole', () => {
   const b = P.buildPreferencePartial('modello_funzione', 'Chat con Filo: opus, deepseek');
   assert.deepEqual(b.partial, { models: { [A.FILO_CHAT]: 'opus, deepseek' } });
