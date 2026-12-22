@@ -8,7 +8,7 @@
   function init(pagina) {
     const {
       mgSideBody, FB, MR, sendToMain, descriviFeedbackDi, apriFeedbackDi, updateSezioniCounts, segnaArrivi,
-      ridisegnaListaAlSuoPosto,
+      ridisegnaListaPresto,
     } = pagina;
 
     const MERGE_APPROVALS_GET = (window.SN_MSG?.MSG?.MERGE_APPROVALS_GET) || 'merge_approvals_get';
