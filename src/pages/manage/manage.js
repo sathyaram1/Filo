@@ -1648,10 +1648,6 @@
     updateAlignedBar();
     updateFidatiBar();
 
-    // Svuota SEMPRE: se la lista torna vuota non deve restare la card vecchia in un contenitore
-    // nascosto.
-    mgList.innerHTML = '';
-
     // Dato non arrivato: il riquadro vuoto non può dire «qui non c'è niente», perché non lo
     // sappiamo. È la cautela dei numeri (#495) applicata alle parole.
     if (!dataLoaded) {
