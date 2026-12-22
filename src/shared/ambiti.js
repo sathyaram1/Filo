@@ -216,9 +216,6 @@
     if (rompeTriade(operazioni, false)) {
       return no('triade', 'l’ambito metterebbe insieme testo non fidato, dati privati e azioni verso l’esterno');
     }
-    if (senzaAmbiente(operazioni)) {
-      return no('riservato_e_pubblico', 'l’ambito metterebbe insieme testo riservato e testo pubblicato a tutti gli utenti');
-    }
     return { ok: true, ambito: { nome, operazioni, nonPuo, riservato: riservatoDi(operazioni) } };
   }
 
