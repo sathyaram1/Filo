@@ -283,9 +283,10 @@ cambiato, poi aggiorna nel taccuino le sezioni cambiate. Un problema che segui h
 prossimo controllo e quando.
 
 **I lavori incagliati.** `stato --fila` segnala un lavoro in corso che tiene i suoi file da più della soglia (12 ore)
-mentre altri sono fermi dietro di lui: è una segnalazione, non un taglio. Guardi perché non avanza (un guasto, una
-verifica che gira a vuoto, un fermo) e lo sblocchi o apri il feedback che toglie la causa. Un lavoro della fila che
-resta senza posto per ore anche lui è un segnale da seguire. La spesa si regola con N. In una giornata a secco no.
+mentre altri sono fermi dietro di lui: è una segnalazione, non un taglio. Guardi perché non avanza (una verifica che
+gira a vuoto, una consegna che non arriva alla fusione) e lo sblocchi o apri il feedback che toglie la causa. Un
+lavoro fermo (guasto, processo, permesso, domanda, attesa, resta locale) i file non li tiene e qui non compare: lo
+trovi in `stato --fila` col suo perché, e sbloccarlo resta compito tuo. Un lavoro della fila che resta senza posto per ore anche lui è un segnale da seguire. La spesa si regola con N. In una giornata a secco no.
 
 ## La sessione accesa dal pacemaker
 
