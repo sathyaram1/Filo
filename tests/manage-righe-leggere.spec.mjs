@@ -95,7 +95,7 @@ test('le Statistiche a scheda chiusa non si ridisegnano, e alla riapertura conta
   await quieto();
   expect(await page.evaluate(() => window.__ridisegni), 'nessuno le guarda').toBe(0);
   // Subito, prima che la rilettura dell'apertura torni: i conti sono già quelli di adesso.
-  const [ridisegni, testo] = await page.evaluate(() => {
+  const [nascoste, testo] =await page.evaluate(() => {
     window.__mgTest.setTab('fbstats');
     return [document.getElementById('mgFsBody').hidden, document.getElementById('mgFsBody').innerText.replace(/\s+/g, ' ')];
   });
