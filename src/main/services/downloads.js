@@ -961,11 +961,6 @@ async function rimettiNome(id, scope = '') {
 // ─── intercettazione ────────────────────────────────────────────────────
 // `piuFile`: l'origine della pagina che scarica più file senza un clic, quando il file aspetta la sua risposta (#2294).
 function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '') {
-  const filename = safeName(item.getFilename() || (function () {
-    try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
-    catch (_) { return ''; }
-  })() || 'download');
-
   const url = item.getURL();
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
