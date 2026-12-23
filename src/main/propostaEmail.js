@@ -97,6 +97,7 @@ class PropostaEmail {
     this.numeri = new Map();
     // Per segno: dove sta, nel documento sopra, il riquadro di un'altra origine che contiene il campo.
     this.ancore = new Map();
+    this.catena = null;
     istanze.add(this);
     if (win && typeof win.once === 'function') win.once('closed', () => { istanze.delete(this); this._butta(); });
   }
