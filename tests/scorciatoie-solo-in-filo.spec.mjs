@@ -190,19 +190,6 @@ function tastieraSullaAttiva(app) {
   });
 }
 
-// Sui siti l'Aiuto sta nello strato sopra la scheda (#1509.3); la domanda alla scheda resta, ed è anche l'attesa che
-// la pagina appena tornata davanti risponda.
-function aiutoSullaAttiva(app) {
-  return app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-    const qui = await t.view.webContents.executeJavaScript('!!document.querySelector(".sn-sidebar")');
-    const s = w._filoTabs.riquadri?.strati?.get(t.view.webContents);
-    if (qui || !s || !s.pronta || s.vista.webContents.isDestroyed()) return qui;
-    return s.vista.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: '!!document.querySelector(".sn-sidebar")' }]);
-  });
-}
-
 test('Alt+S premuto due volte di fila salva e chiude due schede', async ({ app, openTab, testServer }) => {
   await quattroPagineColFuocoSullUltima(app, openTab, testServer);
   const n = (await schede(app)).ids.length;
