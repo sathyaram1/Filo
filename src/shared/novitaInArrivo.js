@@ -185,6 +185,8 @@
 
   global.SN_NOVITA_IN_ARRIVO = {
     NOME_ALLEGATO, FORMATO, FRASE, MAX_CARATTERI, detta: (s) => FRASE_RE.test(String(s || '')),
+    // Il segno di una risposta che nomina l'aggiornamento, com'è nell'archivio.
+    perIlDisco: (v) => (v && versioneValida(v.versione) ? { versione: v.versione } : null),
     piuNuova, componi, leggi, inArrivo, cerca, frase, righePerChat,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
