@@ -141,6 +141,65 @@ test('una domanda non partita resta da aprire; una già aperta da un tentativo d
   assert.equal(x.mandate.length, 2);
 });
 
+/** Il server come lo descrivono le regole delle domande: un titolo già visto sullo stesso feedback, anche solo simile, si rifiuta. */
+function serverCheRiconosceITitoli(simili) {
+  const aperte = [];
+  return (d) => {
+    const su = d.opzioni[0].azione.feedbackId;
+    const doppia = aperte.find((a) => a.su === su && simili(a.titolo, d.titolo));
+    if (doppia) return { code: 1, out: `RIFIUTATO: ${doppia.id} è già aperta su questo feedback con lo stesso titolo: è la stessa domanda e vale quella` };
+    aperte.push({ su, titolo: d.titolo, id: `D-${aperte.length + 31}` });
+    return { code: 0, out: `OK: domanda ${aperte.at(-1).id} aperta (fidata).` };
+  };
+}
+
+test('due rilievi corretti con titoli simili: arrivano tutte e due, la seconda col titolo suo e quello vero nel contesto', async () => {
+  const r = await critica('Provato.\n[2i?] Il bordo è grigio.\n[2i?] Il bordo del menu è grigio.', [domanda('Bordo caldo o freddo?'), domanda('Bordo freddo o caldo?')]);
+  const x = registro(r.state, serverCheRiconosceITitoli((a, b) => a === b || (/^Bordo/.test(a) && /^Bordo/.test(b))));
+  assert.equal(L.comandoDomande({ ...x.con, fuori: () => '' }), 0);
+  assert.deepEqual(x.stato.r.domandeAperte.map((d) => d.id), ['D-31', 'D-32']);
+  const seconda = x.mandate.at(-1);
+  assert.match(seconda.titolo, /^Altra scelta dello stesso lavoro, [0-9a-f]{10}$/);
+  assert.match(seconda.contesto, /«Bordo freddo o caldo\?»/);
+  assert.equal(leggiDomandaJson(JSON.stringify(seconda)).errore, undefined);
+});
+
+test('di un tentativo si è persa la risposta: la domanda già aperta è la nostra, salvo che sia di un altro rilievo', async () => {
+  const r = await critica('Provato.\n[2i?] Il bordo è grigio.\n[2i?] Il bordo del menu è grigio.', [domanda('Bordo caldo?'), domanda('Bordo freddo?')]);
+  const server = serverCheRiconosceITitoli((a, b) => a === b);
+  let persa = true;
+  const x = registro(r.state, (d) => { const e = server(d); return persa ? { code: null, out: '' } : e; });
+  const domande = () => L.comandoDomande({ ...x.con, fuori: () => '' });
+  assert.equal(domande(), 1);
+  assert.equal(x.stato.r.domandeAperte, undefined);
+  persa = false;
+  assert.equal(domande(), 0);
+  assert.deepEqual(x.stato.r.domandeAperte.map((d) => d.id), ['D-31', 'D-32']);
+  assert.ok(x.mandate.every((d) => /^Bordo/.test(d.titolo)), 'nessun doppione col titolo di riserva');
+});
+
+test('lo stesso titolo su due rilievi messi da parte, e un titolo coi segni della shell: il codice li distingue e si incolla', async () => {
+  const titolo = 'Il tasto "Salva" $(resta) qui?';
+  const r = await critica('Provato.\n[1i?] Il tasto Salva resta?\n[1i?] Il tasto Salva, in basso, resta?', [domanda(titolo), domanda(titolo)]);
+  const x = registro(r.state);
+  const comandi = [...VL.derivatiText(r.state.r.derived).matchAll(/domande <numero del feedback> (\S+)$/gm)].map((m) => m[1]);
+  assert.equal(new Set(comandi).size, 2);
+  assert.ok(comandi.every((c) => /^[0-9a-f]{10}$/.test(c)), comandi.join());
+  const domande = (...args) => L.comandoDomande({ ...x.con, args, fuori: () => '' });
+  assert.equal(domande('1001'), 1);
+  assert.match(x.errori.join('\n'), new RegExp(`${comandi[0]} {2}Il tasto`), 'chi non ha il codice lo legge qui');
+  assert.equal(domande('1001', comandi[0]), 0);
+  assert.equal(domande('1002', comandi[1]), 0);
+  assert.deepEqual(x.mandate.map((d) => d.opzioni[0].azione.feedbackId), ['#1001', '#1002']);
+});
+
+test('lo stesso rilievo in due giri: conta com\'è andato l\'ultima volta', () => {
+  const f = { level: 2, sede: 'i', decision: true, text: 'A o B?', domanda: domanda('A o B?') };
+  const corretto = { ...f, inCorrezione: true };
+  assert.deepEqual(['corretti', 'aParte'].map((k) => L.daAprire({ derived: [f, corretto] })[k].length), [1, 0]);
+  assert.deepEqual(['corretti', 'aParte'].map((k) => L.daAprire({ derived: [corretto, f] })[k].length), [0, 1]);
+});
+
 test('il comando domande: rifiuta prima della fusione, e col numero apre quella del feedback a parte', async () => {
   const x = registro((await critica()).state);
   const domande = (...args) => L.comandoDomande({ ...x.con, args, fuori: () => 'Il lavoro non è ancora su main' });
