@@ -1,6 +1,5 @@
 // #1290.6, giro 1, rilievo 3: «Load comments» premuto dentro un riquadro incorporato già tradotto.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { iconaTraduci } from '../../helpers/traduzione.mjs';
 import { pagina, tradotta, TRADOTTO } from './pagine.mjs';
 
 test('r3 il testo scritto al clic dentro un riquadro si traduce da solo', async ({ app, openTab, testServer }) => {
