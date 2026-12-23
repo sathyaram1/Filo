@@ -646,31 +646,9 @@ export function cartellaProveGiro(branch) {
   return `${PROVE_GIRO}locale-${slug}`;
 }
 
-/**
- * Cosa fare delle prove del giro che riproducono i rilievi non corretti. PURA.
- * Si stampa col pass, che è l'unico momento in cui chi verifica ha in mano
- * insieme i rilievi diventati un feedback loro e un ramo da chiudere.
- *
- * Senza queste righe la strada la si trova da soli, e le due volte che è
- * successo (10/09 e 18/09, #629) è costata un giro intero: si toccavano le
- * prove DOPO il verdetto, il commit spostava la punta e la chiusura respingeva.
- * Adesso il verdetto regge su quel commit — ma solo se lì si tolgono prove e
- * nient'altro, e questo va detto a chi le toglie.
- */
-export function testoProveDaCancellare(branch, derived) {
-  const cartella = cartellaProveGiro(branch);
-  const elenco = rilieviMessiDaParte(derived).filter((f) => f.text);
-  return [
-    `Adesso togli da ${cartella} le prove che riproducono questi rilievi: il rilievo vive nel feedback`,
-    'che ne nasce, e la cartella del giro non deve crescere di giro in giro. Una per rilievo:',
-    ...(elenco.length ? elenco.map((f) => `  · ${ROUND.primaFrase ? ROUND.primaFrase(f.text) : String(f.text).split('\n')[0]}`) : ['  (quelli elencati qui sopra)']),
-    'Poi `git add -A && git commit`: il commit che le toglie NON fa decadere questo verdetto, finché lì',
-    'si TOGLIE e non si aggiunge niente. Una riga cambiata, una prova aggiunta o un file fuori da quella',
-    'cartella lo fanno decadere, e serve un altro giro.',
-    'Se una prova copre ANCHE un caso che resta aperto qui, non cancellarla: toglile il caso che se ne va',
-    'e lascia il resto. La chiusura le prove del giro non le corre: una lasciata rossa non ferma niente,',
-    'confonde solo il giro dopo.',
-  ].join('\n');
+/** Un pass registrato: le prove del giro escono dal ramo, e si dice com'è andata. */
+function chiudiProveDelGiro(branch) {
+  return testoProveUscite(togliProveDelGiro({ root: ROOT, cartella: cartellaProveGiro(branch), principale: riferimentoPrincipale(ROOT) }));
 }
 
 // La fase 2 è UN testo, quello del server (config/routines, lo stesso del
