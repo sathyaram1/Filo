@@ -76,10 +76,12 @@ test('quello che il messaggio chiedeva e non è stato fatto vale per un messaggi
   P.daMessaggio(c, ['promemoria', 'impostazioni', 'inventata']);
   assert.deepEqual(c.dalMessaggio, ['promemoria', 'impostazioni']);
   P.azione(c, { type: 'IMPOSTA_PREFERENZA', famiglia: 'impostazioni', esito: 'fatta' });
-  const dopo = P.erede(c, { richiesta: 'alle 7' });
+  // Il messaggio dopo ha già davanti quello che la conversazione aveva letto.
+  const eredeLetto = (prec, richiesta) => { const e = P.erede(prec, { richiesta }); P.contamina(e, PAGINA); return e; };
+  const dopo = eredeLetto(c, 'alle 7');
   assert.equal(dentro(dopo, 'SVEGLIA'), true);
   assert.equal(dentro(dopo, 'IMPOSTA_PREFERENZA'), false);
-  assert.equal(dentro(P.erede(dopo, { richiesta: 'grazie' }), 'SVEGLIA'), false);
+  assert.equal(dentro(eredeLetto(dopo, 'grazie'), 'SVEGLIA'), false);
   assert.deepEqual(P.riassunto(c).dalMessaggio, ['promemoria', 'impostazioni']);
 });
 
