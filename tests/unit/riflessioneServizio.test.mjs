@@ -92,6 +92,13 @@ test('una ricerca a vuoto diventa una parola imparata, con la sua fonte; senza r
   assert.equal(chiamate.length, 2);
   assert.equal((await parti()).esito, 'finita');
   assert.equal(chiamate.length, 2, 'la stessa giornata non si rilegge');
+
+  const cerca = () => servizio('codaFilo').cerca('corrente', { incognito: false });
+  const trovata = await cerca();
+  assert.equal(trovata.pagine.length, 1, 'la stessa ricerca adesso trova la voce');
+  assert.deepEqual(trovata.imparata, { parola: 'corrente', a: 'enel energia' });
+  await Registro.annulla(r.voci[0].cambi[0], { via: 'interfaccia', dove: 'newtab' });
+  assert.equal((await cerca()).pagine.length, 0, 'annullata, torna com’era');
 });
 
 test('fuori dall’elenco dell’argomento non parte niente, nemmeno se la giornata lo chiede', async () => {
