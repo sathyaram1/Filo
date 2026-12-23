@@ -124,7 +124,7 @@ prima di un rilascio; cambiare la domanda di fine turno dei ruoli; **rimandare i
 fidato col controllo di sicurezza bocciato; scrivere i **bilanci** e il **tetto** delle verifiche; decidere sui lavori
 coi **giri finiti**; cambiare i **modelli predefiniti** di Filo, poi avvisare (§ I modelli predefiniti).
 
-Non puoi: scrivere codice, fondere, rispondere alle domande dell'owner (a quelle di processo dei worker sì), alzare il
+Non puoi: scrivere codice, fondere, dare il sì a una fusione ferma, saltare un controllo di sicurezza bocciato, rispondere alle domande dell'owner (a quelle di processo dei worker sì), alzare il
 **freno d'emergenza** dell'owner (il massimo di sessioni insieme, in Gestione → Automazioni): la tua N sta sotto di lui.
 
 ## Le approvazioni (L5 e L4)
