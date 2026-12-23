@@ -1,16 +1,19 @@
-// android:prepara vero con un Java finto al posto di sdkmanager e di Gradle: gira su una copia dello strumento, così le
-// impronte del repo non le tocca nessuno. Più le uscite vere che i due danno quando si fermano.
+// android.mjs vero con programmi finti al posto di quelli che lancia (androidProgrammiFinti.mjs): gira su una copia dello
+// strumento e su un progetto di cinque librerie. Più le uscite vere che Gradle e sdkmanager danno quando si fermano.
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './percorsi.mjs';
-import { leggiVersioni, pacchettiSdk } from '../../scripts/lib/android.mjs';
+import { leggiVersioni } from '../../scripts/lib/android.mjs';
+import { CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PROGRAMMI = join(ROOT, 'tests', 'helpers', 'androidProgrammiFinti.mjs');
 const IMPRONTE = 'android/gradle/verification-metadata.xml';
-const COPIA = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'android/gradle/libs.versions.toml', IMPRONTE, 'android/gradle/wrapper/gradle-wrapper.properties'];
+const COPIA = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties'];
 
 export const USCITA_429 = `* What went wrong:
 Execution failed for task ':app:compileDebugKotlin'.
@@ -23,10 +26,8 @@ Execution failed for task ':app:compileDebugKotlin'.
 
 const VIA = 'org/jetbrains/kotlin/android/org.jetbrains.kotlin.android.gradle.plugin/2.4.21/org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom';
 const manca = (deposito) => `Resource missing. [HTTP GET: ${deposito}/${VIA}]\n`;
-const GOOGLE = 'https://dl.google.com/dl/android/maven2';
-const CENTRAL = 'https://repo.maven.apache.org/maven2';
 
-/** Gradle 9.9.4 che non trova un plugin: senza --info la causa non c'è, con --info la dicono le righe prima. */
+/** Gradle 9.9.4 che non trova un plugin: del file che gli manca dice solo le coordinate. */
 export const PLUGIN = `FAILURE: Build failed with an exception.
 
 * What went wrong:
@@ -45,11 +46,6 @@ Plugin [id: 'org.jetbrains.kotlin.android', version: '2.4.21', apply: false] was
 BUILD FAILED in 43s
 `;
 const conInfo = (righe) => `Resolved plugin [id: 'com.android.application', version: '9.5.3', apply: false]\n${righe}\n${PLUGIN}`;
-export const PLUGIN_429 = conInfo(`${manca(GOOGLE)}Failed to get resource: GET. [HTTP 429: ${CENTRAL}/${VIA})]`);
-export const PLUGIN_403 = conInfo(`${manca(GOOGLE)}Failed to get resource: GET. [HTTP 403: ${CENTRAL}/${VIA})]`);
-/** Rete spenta: nemmeno --info dice niente, il deposito tace. */
-export const PLUGIN_RETE_GIU = conInfo('');
-/** Versione che non esiste: ogni deposito ha risposto, anche se uno al primo tentativo aveva rifiutato. */
 export const PLUGIN_INESISTENTE = conInfo(`${manca(GOOGLE)}Failed to get resource: GET. [HTTP 429: ${CENTRAL}/${VIA})]\n${manca(CENTRAL)}`);
 
 /** sdkmanager 20.0 in un contenitore pulito, con dl.google.com che rifiuta l'elenco dei pacchetti. */
@@ -66,68 +62,96 @@ Warning: An error occurred while preparing SDK package Android SDK Platform-Tool
 Info: "Install Android SDK Platform-Tools v.37.0.3" failed.
 `;
 
+const sha256 = (t) => createHash('sha256').update(t).digest('hex');
+const POM = '<project><!-- do_not_remove: published-with-gradle-metadata --></project>';
+const modulo = (name, url) => JSON.stringify({ variants: [{ files: [{ name, url }] }] });
+
 /**
- * `sdk` e `gradle`: le uscite con cui cadono i primi lanci, uno per voce; dopo, riescono. `sempre`: Gradle cade così ogni volta.
- * → { prepara(...argomenti), lanci(), moduli, impronte, scriviImpronte(testo, riesce), casa }.
+ * Le librerie del progetto finto: [deposito, componente, nome fra le impronte, contenuto, nome vero]. Ognuna è una forma
+ * che c'è davvero: il plugin, il jar semplice, il file che il .module chiama in un altro modo, quello che sta accanto.
  */
-export function androidFinto({ sdk = [], gradle = [], sempre = '', tetto = '' } = {}) {
+const librerie = (agp) => [
+  [CENTRAL, 'org.jetbrains.kotlin.android:org.jetbrains.kotlin.android.gradle.plugin:2.4.21', 'org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom', '<project/>'],
+  [CENTRAL, 'org.ow2.asm:asm-tree:9.9', 'asm-tree-9.9.pom', '<project>asm</project>'],
+  [CENTRAL, 'org.ow2.asm:asm-tree:9.9', 'asm-tree-9.9.jar', 'jar di asm'],
+  [GOOGLE, 'androidx.compose.ui:ui-android:1.0', 'ui-android-1.0.pom', POM],
+  [GOOGLE, 'androidx.compose.ui:ui-android:1.0', 'ui-android-1.0.module', modulo('ui-release.aar', 'ui-android-1.0.aar')],
+  [GOOGLE, 'androidx.compose.ui:ui-android:1.0', 'ui-release.aar', 'aar di ui', 'ui-android-1.0.aar'],
+  [CENTRAL, 'com.google.guava:guava:33-jre', 'guava-33-jre.pom', POM],
+  [CENTRAL, 'com.google.guava:guava:33-jre', 'guava-33-jre.module', modulo('guava-33-android.jar', '../33-android/guava-33-android.jar')],
+  [CENTRAL, 'com.google.guava:guava:33-jre', 'guava-33-android.jar', 'jar di guava', '../33-android/guava-33-android.jar'],
+  [GOOGLE, `com.android.tools.build:aapt2:${agp}-1`, `aapt2-${agp}-1.pom`, '<project>aapt2</project>'],
+  ...['linux', 'windows', 'osx'].map((s) => [GOOGLE, `com.android.tools.build:aapt2:${agp}-1`, `aapt2-${agp}-1-${s}.jar`, `aapt2 per ${s}`]),
+].map(([deposito, componente, nome, contenuto, vero = nome]) => {
+  const [gruppo, libreria, versione] = componente.split(':');
+  return { deposito, gruppo, libreria, versione, nome, contenuto, via: join(gruppo.replaceAll('.', '/'), libreria, versione, vero).replaceAll('\\', '/') };
+});
+
+const scriviImpronte = (lista) => `<verification-metadata>\n   <components>\n${[...Map.groupBy(lista, (l) => `group="${l.gruppo}" name="${l.libreria}" version="${l.versione}"`)]
+  .map(([c, file]) => `      <component ${c}>\n${file.map((l) => `         <artifact name="${l.nome}">\n            <sha256 value="${sha256(l.contenuto)}" origin="Generated by Gradle"/>\n         </artifact>\n`).join('')}      </component>\n`).join('')}   </components>\n</verification-metadata>\n`;
+
+/**
+ * La scena: `sdk`, `wrapper` e `gradle` sono le uscite con cui cadono i primi lanci, una per voce, poi riescono; `sempre`:
+ * Gradle cade così ogni volta. `rete`: { nome del file: [come risponde il deposito alle prime richieste] }, fra '429',
+ * '404 finto' (il rifiuto), '404', 'vietato', 'cade', 'altro file'. `strumenti`: le cadute dello scaricamento
+ * dell'SDK, e con quella chiave gli strumenti non sono già installati. `chiede`: cosa vuole Gradle, uno strato per lancio.
+ */
+export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato = false, impronte = (l) => l, ...scena } = {}) {
   const casa = cartellaTemporanea('android-finto-');
-  const [repo, java, cartellaSdk, cartellaGradle] = ['repo', 'java', 'sdk', 'gradle'].map((d) => join(casa, d));
+  const [repo, java, sdk, gradle] = ['repo', 'java', 'sdk', 'gradle'].map((d) => join(casa, d));
+  const bin = join(casa, 'bin');
+  const zip = 'gli strumenti dell\'SDK';
   for (const f of COPIA) {
     mkdirSync(dirname(join(repo, f)), { recursive: true });
     copyFileSync(join(ROOT, f), join(repo, f));
   }
+  // L'archivio finto deve poter essere quello giusto: nella copia le impronte degli strumenti sono la sua.
+  const strumento = join(repo, 'scripts', 'android.mjs');
+  if (!zipSbagliato) writeFileSync(strumento, readFileSync(strumento, 'utf8').replace(/'[0-9a-f]{64}'/g, `'${sha256(zip)}'`));
   const versioni = leggiVersioni(readFileSync(join(repo, 'android/gradle/libs.versions.toml'), 'utf8'));
-  const nome = readFileSync(join(repo, 'android/gradle/wrapper/gradle-wrapper.properties'), 'utf8').match(/distributions\/(.+)\.zip/)[1];
-  mkdirSync(join(cartellaGradle, 'wrapper', 'dists', nome, 'x'), { recursive: true });
-  mkdirSync(join(cartellaSdk, 'cmdline-tools', '20.0', 'lib'), { recursive: true });
-  writeFileSync(join(cartellaSdk, 'cmdline-tools', '20.0', 'lib', 'sdkmanager-classpath.jar'), '');
-  sdk.forEach((t, i) => writeFileSync(join(casa, `sdk.${i + 1}.txt`), t));
-  gradle.forEach((t, i) => writeFileSync(join(casa, `gradle.${i + 1}.txt`), t));
-  if (sempre) writeFileSync(join(casa, 'gradle.sempre.txt'), sempre);
+  const lib = librerie(versioni.agp);
+  writeFileSync(join(repo, IMPRONTE), scriviImpronte(impronte(lib)));
+  if (!strumenti) {
+    mkdirSync(join(sdk, 'cmdline-tools', '20.0', 'lib'), { recursive: true });
+    writeFileSync(join(sdk, 'cmdline-tools', '20.0', 'lib', 'sdkmanager-classpath.jar'), '');
+  }
+  const serve = lib.filter((l) => !/aapt2.*jar/.test(l.nome)).map((l) => l.via);
+  const cambia = (cosa) => {
+    Object.assign(scena, cosa);
+    writeFileSync(join(casa, 'scena.json'), JSON.stringify({
+      rete: {}, chiede: [serve], telefoni: '', zip, strumenti, pubblicati: Object.fromEntries(lib.map((l) => [`${l.deposito}/${l.via}`, l.contenuto])),
+      distribuzione: readFileSync(join(repo, 'android/gradle/wrapper/gradle-wrapper.properties'), 'utf8').match(/distributions\/(.+)\.zip/)[1],
+      fileImpronte: join(repo, IMPRONTE), impronte: '', ...scena,
+    }));
+  };
+  cambia({});
+  for (const [programma, dove] of [['java', join(java, 'bin')], ['jar', join(java, 'bin')], ['curl', bin], ['adb', join(sdk, 'platform-tools')]]) {
+    mkdirSync(dove, { recursive: true });
+    writeFileSync(join(dove, programma), `#!/bin/sh\nexec "${process.execPath}" "${PROGRAMMI}" "${casa}" ${programma} "$@"\n`);
+    chmodSync(join(dove, programma), 0o755);
+  }
 
-  mkdirSync(join(java, 'bin'), { recursive: true });
-  writeFileSync(join(java, 'bin', 'java'), `#!/bin/sh
-cade() {
-  n=$(($(cat "${casa}/$1.n" 2>/dev/null || echo 0) + 1)); echo $n > "${casa}/$1.n"
-  f="${casa}/$1.$n.txt"; [ -e "$f" ] || f="${casa}/$1.sempre.txt"
-  if [ -e "$f" ]; then cat "$f"; exit 1; fi
-}
-case "$*" in -version) echo 'openjdk version "21.0.1"' >&2; exit 0;; esac
-echo "$*" >> "${casa}/lanci.txt"
-case "$*" in *SdkManagerCli*)
-  cade sdk
-  ${pacchettiSdk(versioni).map((p) => join(cartellaSdk, ...p.split(';'))).map((d) => `mkdir -p "${d}"; touch "${d}/package.xml"`).join('\n  ')}
-  exit 0;;
-esac
-cade gradle
-moduli="$GRADLE_USER_HOME/caches/modules-2/files-2.1"
-mkdir -p "$moduli/com.android.tools.build/aapt2/${versioni.agp}-1/sha" && touch "$moduli/com.android.tools.build/aapt2/${versioni.agp}-1/sha/aapt2.jar"
-case "$*" in *--write-verification-metadata*)
-  cat "${casa}/impronte.txt" > "${join(repo, IMPRONTE)}"
-  [ ! -e "${casa}/impronte-rosse" ] || exit 1;;
-esac
-echo 'BUILD SUCCESSFUL'
-`);
-  chmodSync(join(java, 'bin', 'java'), 0o755);
-
+  const lancia = (comando, ...argomenti) => {
+    const r = spawnSync(process.execPath, [strumento, comando, ...argomenti], {
+      encoding: 'utf8',
+      timeout: 60000,
+      env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, JAVA_HOME: java, ANDROID_HOME: sdk, GRADLE_USER_HOME: gradle, FILO_ANDROID_PAUSA_MASSIMA: '0.01', FILO_ANDROID_TETTO_LANCI: String(tetto), FILO_ANDROID_MINUTI: String(minuti) },
+    });
+    return { codice: r.status, uscita: `${r.stdout}${r.stderr}` };
+  };
+  const lanci = () => (existsSync(join(casa, 'lanci.txt')) ? readFileSync(join(casa, 'lanci.txt'), 'utf8').trim().split('\n') : []);
   return {
     casa,
+    sdk,
+    lib,
     impronte: join(repo, IMPRONTE),
-    moduli: join(cartellaGradle, 'caches', 'modules-2', 'files-2.1'),
-    /** Cosa scrive Gradle quando gli si chiedono le impronte, e se poi riesce. */
-    scriviImpronte(testo, riesce) {
-      writeFileSync(join(casa, 'impronte.txt'), testo);
-      if (!riesce) writeFileSync(join(casa, 'impronte-rosse'), '');
-    },
-    lanci: () => (existsSync(join(casa, 'lanci.txt')) ? readFileSync(join(casa, 'lanci.txt'), 'utf8').trim().split('\n') : []),
-    prepara(...argomenti) {
-      const r = spawnSync(process.execPath, [join(repo, 'scripts', 'android.mjs'), 'prepara', ...argomenti], {
-        encoding: 'utf8',
-        timeout: 60000,
-        env: { ...process.env, JAVA_HOME: java, ANDROID_HOME: cartellaSdk, GRADLE_USER_HOME: cartellaGradle, FILO_ANDROID_PAUSA_MASSIMA: '0.01', FILO_ANDROID_TETTO_LANCI: String(tetto) },
-      });
-      return { codice: r.status, uscita: `${r.stdout}${r.stderr}` };
-    },
+    deposito: join(gradle, 'filo-android', 'deposito'),
+    cambia,
+    lancia,
+    prepara: (...argomenti) => lancia('prepara', ...argomenti),
+    lanci,
+    diGradle: () => lanci().filter((l) => l.startsWith('gradle ')),
+    /** I nomi dei file chiesti ai depositi, nell'ordine in cui sono partiti. */
+    chiesti: () => lanci().filter((l) => l.startsWith('curl https:')).map((l) => basename(l)),
   };
 }
