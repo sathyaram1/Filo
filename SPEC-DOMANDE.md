@@ -454,9 +454,8 @@ dall'owner e dal server. Campi:
   rapporto settimanale o nelle note del feedback. Fa eccezione la domanda che
   il server apre al terzo guasto uguale (§ 3.8): un'opzione sola, perché non
   arriva all'owner e la smista il compito della § 3.5 (#1790), e il «da fare».
-- `tipo` (#2229): `da_fare` per un passo che solo l'owner può fare (un
-  segreto, un'impostazione di GitHub o di Firebase, una prova o una modifica
-  dal suo PC); assente, o `da_decidere`, per una domanda. Un «da fare» sta
+- `tipo` (#2229): `da_fare` per un passo che solo l'owner può fare (quali,
+  in fondo all'elenco chiuso qui sotto); assente, o `da_decidere`, per una domanda. Un «da fare» sta
   nella stessa lista delle domande, col segno «da fare» accanto a «da
   decidere», e il contatore di Gestione lo conta a parte. `problema` sono i
   passi e dove si fanno, obbligatorio (un «da fare» senza, o coi soli spazi,
