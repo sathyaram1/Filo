@@ -108,7 +108,7 @@ test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta a Us
   ).toBe(true);
 });
 
-test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta ai Crediti', async ({ app, openTab, testServer }) => {
+test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta a Uso di Filo', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, '');
   const page = await testServer.openReady(openTab, PAGINA);
