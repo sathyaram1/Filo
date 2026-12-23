@@ -691,6 +691,14 @@ function sceltaDallUtente(wc, url) {
   return Boolean(u && wc && (wc._filoAperture || []).some((x) => x.url === u && x.fino > ora) && gestoDellUtente(wc));
 }
 
+// L'indirizzo l'ha scelto l'utente (un collegamento, un modulo, una voce del menu di Filo), da leggere prima che
+// perUnaFinestra lo spenda.
+function aperturaDichiarata(wc, url) {
+  const u = indirizzoPieno(url);
+  const ora = Date.now();
+  return Boolean(u && wc && (wc._filoAperture || []).some((x) => x.url === u && x.fino > ora));
+}
+
 function indirizzoPieno(url) {
   try { return new URL(String(url || '')).href; } catch (_) { return ''; }
 }
