@@ -286,6 +286,17 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 // #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
+// #2407 — la Batteria allo stesso modo. Una domanda nata da lì mentre Filo risponde aspetta nel campo, se è vuoto.
+self.SN_DASH_BATTERIA.init({
+  send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl,
+  chiedi: (testo) => {
+    if (!sending) { submitMessage(testo, { soloTesto: true }); return; }
+    if (inputEl.value.trim()) { try { self.SN_POPUP?.showToast?.('Filo sta rispondendo: chiediglielo appena finisce.'); } catch (_) {} return; }
+    inputEl.value = testo;
+    inputEl.dispatchEvent(new Event('input'));
+    inputEl.focus();
+  },
+});
 Term.init({
   dashDir,
   inputEl,
