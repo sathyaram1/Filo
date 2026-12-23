@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
 import { tastoDestro, rigaDelNome } from './helpers/menuLinguetta.mjs';
 import { barraPage, comandaBarra } from './helpers/barra.mjs';
