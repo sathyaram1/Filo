@@ -218,9 +218,8 @@ async function unaAzione(grezza, giro) {
   const { fonte, perche, ...action } = grezza;
   if (action._argsError) return { risposta: `Errore: ${action._argsError}` };
   const { argomento, eseguite, voci } = giro;
-  const setter = action.type === 'IMPOSTA_PREFERENZA' ? globalThis.SN_PREF.setterDellaChiave(action.chiave) : null;
-  const scrive = setter && Array.isArray(setter.scrive) ? setter.scrive : [];
-  if (!R().permessa(argomento, action.type, scrive)) return { risposta: 'Errore: questo argomento non può farlo.' };
+  const { setter, scrive, permessa } = esamina(argomento, action);
+  if (!permessa) return { risposta: 'Errore: questo argomento non può farlo.' };
   let daCodice = {};
   for (const k of scrive) {
     const controllo = CONTROLLI[k.replace(/\.\*$/, '')];
