@@ -240,9 +240,14 @@
   // Una regola sola per quello che nasce dall'uso (download, ricerche di Filo, azioni, avvisi): cancellare le pagine
   // di un periodo lo porta via, e con un sito porta via quello che ne nomina un indirizzo (`url`, parametri, testo
   // dell'avviso). Le ricerche sui siti stanno con la loro visita; quelle di Filo sul web non nominano un sito.
-  const DALL_USO = new Set([TIPI.DOWNLOAD, TIPI.RICERCA, TIPI.AZIONE, TIPI.NOTIFICA]);
+  const DALL_USO = new Set([TIPI.DOWNLOAD, TIPI.RICERCA, TIPI.AZIONE, TIPI.NOTIFICA, TIPI.BARRA, TIPI.RIFLESSIONE]);
+  // Una riflessione racconta tutto il tratto che ha letto: la porta via una cancellazione che ne tocca un pezzo.
+  function tocca(c, ev) {
+    if (ev.tipo !== TIPI.RIFLESSIONE) return nelPeriodo(ev.ts, c);
+    return (c.da == null || Date.parse(ev.ts) >= Date.parse(c.da)) && (c.a == null || Date.parse(ev.da) <= Date.parse(c.a));
+  }
   function copreAccaduto(c, ev) {
-    if (!DALL_USO.has(ev.tipo) || !nelPeriodo(ev.ts, c)) return false;
+    if (!DALL_USO.has(ev.tipo) || !tocca(c, ev)) return false;
     if (ev.tipo === TIPI.RICERCA && stringa(ev.visita)) return false;
     if (ev.tipo === TIPI.DOWNLOAD && !stringa(ev.url)) return false;
     if (!c.sito) return true;
