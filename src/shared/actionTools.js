@@ -441,8 +441,8 @@
     },
     GENERA_IMMAGINE: {
       via: ['web', 'disegna'], risultato: true,
-      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla.',
-      properties: { descrizione: S() }, required: ['descrizione'],
+      description: 'un\'immagine nuova, solo se l\'utente chiede di crearla. descrizione: le parole dell\'utente, nella sua lingua; completale solo se da sole non bastano. proporzioni: solo se le chiede o l\'uso le impone.',
+      properties: { descrizione: S(), proporzioni: S({ enum: ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3'] }) }, required: ['descrizione'],
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
