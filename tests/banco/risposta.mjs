@@ -115,6 +115,17 @@ export async function armaRisposta(ctx, scenario) {
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
 }
 
+// Dove va il tempo di una pagina nuova, in ms dal gesto. Solo stampato: non entra nei numeri confrontati.
+async function stampaTappe(pagina, inizio, fine) {
+  const t = await pagina.evaluate(() => {
+    const n = performance.getEntriesByType('navigation')[0];
+    const o = performance.timeOrigin;
+    const segni = Object.fromEntries(performance.getEntriesByType('mark').filter((m) => m.name.startsWith('filo:')).map((m) => [m.name.slice(5), o + m.startTime]));
+    return { parte: o, risposta: o + n.responseStart, html: o + n.responseEnd, letta: o + n.domInteractive, script: o + n.domContentLoadedEventEnd, disegno: o + (performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? NaN), ...segni };
+  }).catch(() => null);
+  if (t) console.log(`[banco] tappe della pagina, ms dal gesto: ${JSON.stringify({ ...Object.fromEntries(Object.entries(t).map(([k, v]) => [k, Math.round(v - inizio)])), effetto: Math.round(fine - inizio) })}`);
+}
+
 /** Dopo il gesto: i millisecondi fra l'inizio e l'effetto. Un effetto atteso e non visto è un errore, non un numero che manca. */
 export async function leggiRisposta(ctx, arma) {
   if (!arma) return {};
@@ -124,6 +135,7 @@ export async function leggiRisposta(ctx, arma) {
   const fini = (await numeri([...arma.dove, ctx.pagina], '__bancoFine')).filter((t) => !arma.e.attiva || !inizi.length || t >= Math.min(...inizi));
   if (!fini.length && arma.e.attiva) { const t = await ctx.app.evaluate(() => globalThis.__bancoAttivata); if (Number.isFinite(t)) fini.push(t); }
   if (!inizi.length || !fini.length) throw new Error(`banco: la risposta del gesto non si misura (inizi ${inizi.length}, effetti ${fini.length})`);
+  if (arma.e.nuova && inizi.length && fini.length) await stampaTappe(ctx.pagina, Math.min(...inizi), Math.min(...fini));
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
 }
 
