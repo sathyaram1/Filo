@@ -374,6 +374,19 @@ jobs:
         shell: bash
         run: node scripts/release-novita.mjs "$VERSIONE" || echo "::warning::novita' del redattore non messe"
 
+      # electron-builder manda installer e blockmap insieme, e ognuno, se la bozza non c'e', ne apre una sua: la v0.3.36
+      # e' nata doppia, e Mac e Linux hanno attaccato i file alla bozza rimasta nascosta (#3623). Qui la trova gia' aperta.
+      - name: Una bozza sola per questa versione
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        shell: bash
+        run: |
+          set -e
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
+          node "${RUNNER_TEMP}/release-pagina.mjs" --bozza --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
+
       - name: Build e upload su GitHub Releases (come bozza)
         if: steps.check.outputs.should_release == 'true'
         env:
