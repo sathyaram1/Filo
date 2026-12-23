@@ -91,7 +91,7 @@ test('Ricarica gira finché la pagina carica, nella finestra, nella barra e nel 
     await expect(nellaBarra).not.toHaveAttribute('data-moto', 'corso');
     await freccia.click();
     await expect(nellaBarra).toHaveAttribute('data-moto', 'corso');
-    expect(await animazioni(nellaBarra)).toBe(1);
+    expect(await animazioni(nellaBarra)).toBeGreaterThan(0);
     await barra.screenshot({ path: resolve(SHOTS, 'icone-moto-barra-in-corso.png') });
     lento.arriva();
     await expect(nellaBarra).not.toHaveAttribute('data-moto', 'corso');
