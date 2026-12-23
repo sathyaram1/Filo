@@ -196,6 +196,8 @@ require(path.join(SHARED, 'riquadroConferma.js'));  // #1908 — il riquadro di 
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro
+require(path.join(SHARED, 'riquadroPreferenze.js'));  // #1908 — il riquadro di un'impostazione che toglie un freno
+require(path.join(SHARED, 'riquadriAzioni.js'));  // #1908 — il riquadro di ogni tipo d'azione: prima del registro, che gli passa le sue regole
 require(path.join(SHARED, 'actionLevels.js'));
 require(path.join(SHARED, 'azioniPerModello.js'));  // come un'azione torna al modello: «voce N» e testi salvati recintati (#592.4)
 require(path.join(SHARED, 'actionTools.js'));  // le azioni come strumenti del modello (tool calling nativo)
