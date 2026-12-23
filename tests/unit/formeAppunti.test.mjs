@@ -1,0 +1,98 @@
+// Le forme di una copia e quale prende un campo (#2557).
+
+import '../helpers/senzaSessione.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/i18n.js');
+require('../../src/shared/formeAppunti.js');
+const F = globalThis.SN_FORME;
+const { RICCO, INDIRIZZO, SEMPLICE } = F.CAMPO;
+const incolla = (campo, appunti) => { const d = F.leggi(appunti); return F.contenutoDi(d, F.scegli(campo, d)); };
+const altre = (campo, appunti) => F.altre(campo, F.leggi(appunti));
+
+const URL_LINK = 'https://esempio.it/articolo?a=1&b=2';
+const LINK = { testo: URL_LINK, html: F.diLink(URL_LINK, 'leggi di più') };
+const FOTO = { testo: 'https://esempio.it/foto.png', html: F.diImmagine('https://esempio.it/foto.png', 'Un gatto', URL_LINK), immagine: true };
+
+test('un collegamento copiato: testo col link nel campo formattato, solo l\'indirizzo negli altri due', () => {
+  const ricco = incolla(RICCO, LINK);
+  assert.equal(ricco.html, '<a href="https://esempio.it/articolo?a=1&amp;b=2">leggi di più</a>');
+  assert.equal(ricco.testo, 'leggi di più');
+  assert.equal(incolla(INDIRIZZO, LINK).testo, URL_LINK);
+  assert.deepEqual(incolla(SEMPLICE, LINK), { testo: URL_LINK, html: '', immagine: false });
+});
+
+test('un\'immagine dentro un collegamento: immagine nel campo formattato, il suo indirizzo negli altri due', () => {
+  assert.equal(incolla(RICCO, FOTO).immagine, true);
+  assert.match(incolla(RICCO, FOTO).html, /<a href=.*<img src="https:\/\/esempio\.it\/foto\.png" alt="Un gatto"><\/a>/);
+  assert.equal(incolla(INDIRIZZO, FOTO).testo, FOTO.testo);
+  assert.equal(incolla(SEMPLICE, FOTO).testo, FOTO.testo);
+});
+
+test('«Incolla come» offre le altre forme, solo quelle che ci sono', () => {
+  assert.deepEqual(altre(SEMPLICE, LINK), ['testo', 'parentesi']);
+  assert.deepEqual(altre(RICCO, LINK), ['testo', 'indirizzo', 'parentesi']);
+  assert.deepEqual(altre(RICCO, FOTO), ['indirizzo', 'indirizzoLink']);
+  assert.deepEqual(altre(SEMPLICE, FOTO), ['indirizzoLink']);
+  assert.deepEqual(altre(SEMPLICE, { testo: 'ciao' }), []);
+  assert.deepEqual(altre(RICCO, { testo: 'https://a.it' }), []);
+  assert.deepEqual(altre(RICCO, {}), []);
+  for (const f of ['testo', 'indirizzo', 'indirizzoLink', 'parentesi', 'immagine']) assert.ok(F.nome(f) && !/^incolla_/.test(F.nome(f)), f);
+});
+
+test('una selezione: il testo com\'è, gli indirizzi restano nella forma formattata e fra parentesi', () => {
+  const a = { testo: 'Vedi la guida e il sito.', html: '<p>Vedi <a href="https://a.it/g">la guida</a> e <a href="https://b.it/">il sito</a>.</p>' };
+  assert.equal(incolla(SEMPLICE, a).testo, a.testo);
+  assert.equal(incolla(INDIRIZZO, a).testo, a.testo, 'due indirizzi: non ne ha uno suo');
+  assert.equal(F.contenutoDi(F.leggi(a), 'parentesi').testo, 'Vedi la guida (https://a.it/g) e il sito (https://b.it/).');
+  assert.deepEqual(altre(SEMPLICE, a), ['parentesi']);
+  const uno = { testo: 'Vedi la guida', html: 'Vedi <a href="https://a.it/g">la guida</a>' };
+  assert.equal(incolla(INDIRIZZO, uno).testo, 'https://a.it/g');
+  assert.equal(incolla(SEMPLICE, uno).testo, 'Vedi la guida');
+});
+
+test('un indirizzo già scritto non si ripete fra parentesi', () => {
+  assert.equal(F.testo('<a href="https://a.it/">https://a.it</a>', { indirizzi: true }), 'https://a.it');
+  assert.equal(F.testo('<a href="mailto:x@a.it">x@a.it</a>', { indirizzi: true }), 'x@a.it');
+});
+
+test('un foglio di calcolo mette testo e immagine: vale il testo, l\'immagine si offre', () => {
+  const foglio = { testo: 'A\tB\n1\t2', html: '<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>', immagine: true };
+  assert.equal(incolla(SEMPLICE, foglio).testo, foglio.testo);
+  assert.match(incolla(RICCO, foglio).html, /^<table>/);
+  assert.deepEqual(altre(RICCO, foglio), ['testo', 'immagine']);
+});
+
+test('uno screenshot (solo pixel) si incolla dove si può, e non inventa un indirizzo', () => {
+  assert.deepEqual(incolla(RICCO, { immagine: true }), { testo: '', html: '', immagine: true });
+  assert.equal(F.scegli(SEMPLICE, F.leggi({ immagine: true })), 'immagine');
+  assert.deepEqual(altre(RICCO, { immagine: true }), []);
+});
+
+test('l\'HTML esce pulito: niente script, gestori, stili o indirizzi che eseguono', () => {
+  const sporco = '<meta charset="utf-8"><style>a{}</style><script>alert(1)</script><b onclick="x()" style="color:red">forte</b>'
+    + '<img src=x onerror=alert(1)><img src="javascript:alert(1)"><a href="javascript:alert(1)">no</a><a href="https://a.it" onmouseover=\'x\'>sì</a>'
+    + '<svg><script>1</script></svg><iframe src="https://b.it">dentro</iframe><img src="data:image/svg+xml,<svg onload=1>">';
+  assert.equal(F.pulisci(sporco), '<b>forte</b>no<a href="https://a.it">sì</a>');
+  assert.equal(F.pulisci('<a href="https://a.it/&quot;onmouseover=&quot;x">q</a>'), '<a href="https://a.it/&quot;onmouseover=&quot;x">q</a>');
+  assert.equal(F.pulisci('<!--StartFragment--><i>a<b>c</i>d</b><!--EndFragment-->'), '<i>a<b>c</b></i>d');
+  assert.equal(F.pulisci('1 < 2 & 3 <'), '1 &lt; 2 &amp; 3 &lt;');
+  assert.equal(F.pulisci('<b>x</b><a href="https://a.it'), '<b>x</b>');
+  assert.equal(F.diLink('javascript:alert(1)', 'x'), '');
+  assert.equal(F.diLink('https://a.it', '<b>&'), '<a href="https://a.it">&lt;b&gt;&amp;</a>');
+});
+
+test('HTML enorme o malato: tempo lineare', () => {
+  const t0 = Date.now();
+  for (const h of ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000)]) F.leggi({ testo: 'x', html: h });
+  assert.ok(Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+});
+
+test('il testo dell\'HTML tiene righe e spazi come si leggono', () => {
+  assert.equal(F.testo('<h1>Titolo</h1>\n<p>uno  <b>due</b>\n tre</p><ul><li>a</li><li>b</li></ul>x<br>y'), 'Titolo\nuno due tre\na\nb\nx\ny');
+  assert.equal(F.testo('<pre>a\n  b</pre>'), 'a\n  b');
+  assert.equal(F.testo('perch&eacute;&nbsp;s&#236;'), 'perché sì');
+});
