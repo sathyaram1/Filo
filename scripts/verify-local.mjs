@@ -107,7 +107,7 @@ import { preparaLettura, testoLetturaPronta } from './lettura-diff.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { aggancioDalFile, comandoAParte, comandoDomande, estraiDomanda, LAVORO, scelteText } from './lib/domande-locali.mjs';
 import { partiServerInSospeso } from './lib/parti-lavoro.mjs';
-import { bilanciDaCampi, bilanciText,leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
+import { bilanciDaCampi, bilanciText, leggiBilanciDalServer, numeroFirestore, SENZA_TOKEN_MSG } from './lib/bilanci-del-giro.mjs';
 
 export { PROVE_GIRO, dentroProveGiro, soloRigheTolte, soloProveTolte, vociNameStatus };
 
