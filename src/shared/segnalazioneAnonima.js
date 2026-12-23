@@ -103,16 +103,17 @@
   const FINE_PAROLA = '\\s«»"“”`<>|';
   const PERCORSO = new RegExp(`(?:^|[${FINE_PAROLA}])['‘(\\[]*(?:~?[\\\\/]|[a-z]:[\\\\/]|file:)[^${FINE_PAROLA}]*$`, 'iu');
   const FILE = new RegExp(`^[^${FINE_PAROLA}]*\\.(?:pdf|png|jpe?g|webp|gif|svg|heic|tiff?|bmp|psd|docx?|dotx?|odt|rtf|pages|pptx?|odp|key|xlsx?|xlsm|ods|numbers|csv|tsv|txt|md|markdown|log|json|xml|ya?ml|toml|ini|conf|srt|vtt|tex|epub|html?|css|js|mjs|ts|py|sh|ps1|bat|zip|rar|7z|tar|t?gz|iso|dmg|exe|msi|deb|rpm|mp3|m4a|wav|ogg|flac|mp4|mov|mkv|avi|webm|eml|vcf|ics|db|sqlite|bak|lnk|url)(?![\\p{L}\\p{N}])`, 'iu');
-  const LUNGO_PERCORSO = 400;
+  // Si guarda solo il testo vicino, mai tutto quello che precede: su un testo lungo il costo sarebbe quadratico.
+  const VICINO = 400;
+  const primaDi = (tutto, pos) => tutto.slice(Math.max(0, pos - VICINO), pos);
+  const dopoDi = (tutto, fine) => tutto.slice(fine, fine + VICINO);
   function inUnFile(tutto, pos, fine) {
-    return /[\\/]/.test(tutto.charAt(pos - 1))
-      || PERCORSO.test(tutto.slice(Math.max(0, pos - LUNGO_PERCORSO), pos))
-      || FILE.test(tutto.slice(fine, fine + LUNGO_PERCORSO));
+    return /[\\/]/.test(tutto.charAt(pos - 1)) || PERCORSO.test(primaDi(tutto, pos)) || FILE.test(dopoDi(tutto, fine));
   }
-  const attaccato = (tutto, pos, fine) => /[\p{L}\p{N}\\/_.@+%#=-]$/u.test(tutto.slice(0, pos)) || /^(?:[\p{L}\p{N}\\/_@+-]|\.[\p{L}\p{N}])/u.test(tutto.slice(fine));
+  const attaccato = (tutto, pos, fine) => /[\p{L}\p{N}\\/_.@+%#=-]/u.test(tutto.charAt(pos - 1)) || /^(?:[\p{L}\p{N}\\/_@+-]|\.[\p{L}\p{N}])/u.test(dopoDi(tutto, fine));
   // Un cambio di maiuscole è un confine («CvGiulia», «GiuliaCV»); una cifra non fa parte del nome («giulia2»).
   function confini(tutto, pos, fine) {
-    const [prima, dopo] = [tutto.slice(0, pos), tutto.slice(fine)];
+    const [prima, dopo] = [tutto.charAt(pos - 1), tutto.charAt(fine)];
     return {
       sinistra: !/[\p{L}\p{M}]$/u.test(prima) || (/\p{Ll}$/u.test(prima) && /^\p{Lu}/u.test(tutto.slice(pos))),
       destra: !/^\p{L}/u.test(dopo) || (/\p{Ll}$/u.test(tutto.slice(pos, fine)) && /^\p{Lu}/u.test(dopo)),
