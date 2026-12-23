@@ -103,12 +103,15 @@
       metti(/^https?$/i.test(s[1]) ? u : `http://${u.slice(s[0].length)}`);
     };
     // Fra virgolette un indirizzo tiene anche gli spazi; una virgoletta a metà parola (`h"ttps://`) la shell la toglie.
-    const resto = comando.replace(/[\^`]/g, '')
+    const senzaSchemi = (testo) => testo.replace(/[\^`]/g, '')
       .replace(/(?<![a-z0-9+.-])(["'])\s*([a-z][a-z0-9+.-]*:\/\/[^"']*?)\s*\1/gi, (_m, _q, u) => { conSchema(u); return ' '; })
       .replace(/["']/g, '')
       .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>()|;]+/gi, (m) => { conSchema(m); return ' '; });
     // Il classificatore lo carica il loader prima di questo file: chiesto da qui finirebbe nel preload delle pagine web.
-    const C =global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.perLaRete && global.SN_CMD_CLASSIFY.perLaRete();
+    const C = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY.perLaRete && global.SN_CMD_CLASSIFY.perLaRete();
+    const contesto = C && C.contesto(a._perimetro);
+    let resto = '';
+    for (const testo of new Set(C ? C.pezzi(comando, contesto).map((l) => l.testo) : [comando])) resto = senzaSchemi(testo);
     const tld = global.SN_STESSO_SITO && global.SN_STESSO_SITO.dominioDiPrimoLivello;
     // Senza il classificatore non si sa quali parole lancino un programma: ogni comando conta come uno di rete.
     if (!C) {
