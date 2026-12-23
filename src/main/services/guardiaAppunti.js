@@ -210,7 +210,9 @@ function seguiImpostazioni(s) {
 }
 
 module.exports = {
-  crea, seguiImpostazioni, fotoDiSistema, riservati, origineDi, RISERVATI, PASSO_MS,
+  crea, seguiImpostazioni, fotoDiSistema, riservati, origineDi, voceDi, tipoImmagine, RISERVATI, PASSO_MS,
+  /** Un incolla in quella finestra: la voce è ciò che gli appunti hanno, non la forma incollata. Da dove viene non si sa. */
+  incollata: (voce, win) => registraIn(voce, { ...doveSiamo(win), da: '' }, 'paste'),
   mentreScrivo: (fn) => perFilo().mentreScrivo(fn),
   /** La voce di una copia fatta da Filo in quella finestra (o in quella davanti). */
   registra: (voce, win = null) => registraIn(voce, doveSiamo(win), ''),
