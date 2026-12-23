@@ -130,7 +130,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
   const execFile = dip.execFile || require('child_process').execFile;
   const staccato = (cmd, args) => new Promise((resolve) => {
     try {
-      const figlio = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: path.dirname(percorso) });
+      const figlio = spawn(cmd, args, { detached: true, stdio: 'ignore', cwd: path.dirname(percorso), windowsHide: false });
       figlio.once('error', (e) => resolve(e && e.message ? e.message : 'non partito'));
       figlio.once('spawn', () => { figlio.unref(); resolve(''); });
     } catch (e) { resolve(e.message); }
