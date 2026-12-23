@@ -12,6 +12,7 @@
   const REGISTRO = Object.freeze({
     // «Alta» costa il doppio senza differenze visibili: la prova alla cieca dell'owner sta nel feedback.
     'flux-veloce': Object.freeze({ provider: 'openrouter', model: FLUX, label: 'FLUX 3.1 veloce', quality: 'low', inputs: ['text'], outputs: ['image'] }),
+    'flux-alta': Object.freeze({ provider: 'openrouter', model: FLUX, label: 'FLUX 3.1 alta', quality: 'high', inputs: ['text'], outputs: ['image'] }),
     'flux-klein': Object.freeze({ provider: 'openrouter', model: KLEIN, label: 'FLUX 3 Klein, pesi aperti', weights: 'open', inputs: ['text'], outputs: ['image'] }),
   });
   // Klein in coda è anche ciò che resta con «solo modelli a pesi aperti»: li serve lo stesso fornitore.
