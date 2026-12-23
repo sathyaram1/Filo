@@ -147,6 +147,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
     impronte: join(repo, IMPRONTE),
     deposito: join(gradle, 'filo-android', 'deposito'),
     cambia,
+    scena: () => ({ ...scena }),
     lancia,
     prepara: (...argomenti) => lancia('prepara', ...argomenti),
     lanci,
