@@ -796,7 +796,10 @@
     }
     const frase = fraseLetture(r);
     if (frase) corpo.appendChild(riga('sn-confirm-striscia', frase));
-    if (r.testo) corpo.appendChild(riga('sn-confirm-testo', r.testo));
+    for (const x of [...(r.testo ? [{ testo: r.testo }] : []), ...(r.testi || [])]) {
+      if (x.etichetta) corpo.appendChild(riga('sn-confirm-testo-etichetta', x.etichetta));
+      corpo.appendChild(riga('sn-confirm-testo', x.testo));
+    }
     let comandoEl = null;
     if (r.comando) {
       comandoEl = riga('sn-confirm-comando', r.comando);
