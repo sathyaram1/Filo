@@ -97,6 +97,8 @@ test('l\'ora di domani si dice, e la durata a parole è leggibile', () => {
   assert.equal(B.fraseDurata(d, sera), 'Fino a domani alle 02:10, se continui così');
   assert.equal(B.durataAParole(61), "un'ora");
   assert.equal(B.durataAParole(142), '2 ore e 20 minuti');
+  assert.equal(B.durataAParole(200, { breve: true }), '3 ore');
+  assert.equal(B.durataAParole(45, { breve: true }), '45 minuti');
   assert.equal(B.durataAParole(7), '7 minuti');
   assert.equal(B.durataAParole(null), '–');
 });
