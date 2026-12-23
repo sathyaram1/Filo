@@ -2677,19 +2677,18 @@ if (isMain) {
         }
       }
     }
-    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2): da file, intero, e da solo.
-    if (intento === 'piano') {
-      const altri = Object.keys(data).filter((k) => k !== 'piano');
-      if (typeof data.piano !== 'string' || altri.length) {
-        console.error(`deliver piano vuole solo --piano <file.md>${altri.length ? ` (non ${altri.map((k) => `--${k}`).join(', ')})` : ''}: non ho consegnato niente.`);
-        process.exit(1);
-      }
-      const p = leggiPiano(data.piano);
-      if (!p.ok) { console.error(p.errore); process.exit(1); }
-      data.piano = p.testo;
+    // Il piano di un lavoro grosso (SPEC-RIDISEGNO-LAVORO.md § 2) e la pagina di disegno (#3488): da file, interi, da soli.
+    if (INTENTI_DA_FILE.includes(intento)) {
+      const d = datiDaFile(intento, data);
+      if (d.errore) { console.error(d.errore); process.exit(1); }
+      Object.assign(data, d.dati);
+      const prima = intento === 'pagina' ? commitGiaFatti(ROOT, cartellaCloneServer()) : null;
+      if (prima !== null) data.commitPrima = prima;
     }
     // La consegna con la prova accanto (#2505): la messa in revisione la porta sempre, tranne quando una domanda la ferma.
     const inRevisione = intento === 'status' && data.status === 'revision_capability';
+    // Il ruolo di un primo lavoro chiede la pagina: il server la pretende solo da chi glielo dice, non da un lavoro partito prima.
+    if (inRevisione) data.pagina = true;
     if (data.consegna !== undefined || (inRevisione && !domandaCheFerma({ domanda: data.domanda }))) {
       const { FORMA_CONSEGNA, leggiConsegna } = await import('./lib/consegna.mjs');
       if (!inRevisione) { console.error('--consegna vale solo con deliver status --status revision_capability (la ripresa la porta su dispatch --record-fixed): non ho consegnato niente.'); process.exit(1); }
