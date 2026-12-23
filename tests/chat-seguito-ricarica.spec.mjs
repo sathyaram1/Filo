@@ -120,7 +120,7 @@ const RIMESSO = { passo: LENTO, dopo: 'filo: Prima risposta.', fai: async (page)
   await page.locator('.dash-bubble-attesa').click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Rimetti nella casella').click();
 } };
-const tornaENonResta = ({ passo, fai, dopo = 'user: prima domanda' }, foto = false) => async ({ app, shell, openTab }) => {
+const tornaENonResta = async ({ app, shell, openTab }, { passo, fai, dopo = 'user: prima domanda' }, foto = false) => {
   test.setTimeout(60_000);
   try {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
