@@ -662,7 +662,7 @@
     for (const z of TUTTE) {
       const arr = layout && Array.isArray(layout[z]) ? layout[z] : [];
       const i = arr.indexOf(id);
-      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1 };
+      if (i >= 0) return { zona: z, davanti: arr[i + 1] || null, posto: i + 1, ...(bloccata(layout, id) ? { bloccata: true } : {}) };
     }
     return null;
   }
