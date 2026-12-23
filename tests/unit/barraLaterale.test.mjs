@@ -79,7 +79,7 @@ test('una disposizione già nella forma di adesso non si tocca, e la migrazione 
 
 test('niente di salvato: la disposizione di serie, senza riscriverla', () => {
   const r = D.migra(undefined);
-  assert.deepEqual(r.layout, Object.fromEntries(D.TUTTE.map((z) => [z, [...D.DEFAULT[z]]])));
+  assert.deepEqual(r.layout, { ...Object.fromEntries(D.TUTTE.map((z) => [z, [...D.DEFAULT[z]]])), bloccate: [] });
   assert.deepEqual(r.layout.bar, [...D.DEFAULT.bar]);
   assert.equal(r.scrivi, false);
 });
