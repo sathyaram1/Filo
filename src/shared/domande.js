@@ -226,7 +226,14 @@
     if (!ha(o, 'azione')) return no('parametri_non_validi', `l'opzione ${n} non ha l'azione: ogni opzione dice cosa fa il suo pulsante`);
     const a = validaAzione(o.azione);
     if (!a.ok) return Object.assign(a, { dettaglio: `opzione ${n}: ${a.dettaglio}` });
-    return { ok: true, opzione: { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione } };
+    const opzione = { testo: o.testo.trim(), pro: pro.valore, contro: contro.valore, azione: a.azione };
+    if (o.bozza != null) {
+      const campo = `opzioni[${i}].bozza`;
+      if (daFare) return no('bozza_non_valida', `opzione ${n}: un «da fare» non ha bozze, non c'è un aspetto da scegliere`, { campo });
+      if (!BOZZE[bozze].ok(o.bozza)) return no('bozza_non_valida', `opzione ${n}: «bozza» è ${BOZZE[bozze].forma}`, { campo });
+      opzione.bozza = o.bozza;
+    }
+    return { ok: true, opzione };
   }
 
   function validaCollegamento(c, i) {
