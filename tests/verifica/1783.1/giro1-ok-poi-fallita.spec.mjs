@@ -25,6 +25,8 @@ async function rompiInvio(app) {
   await app.evaluate(() => {
     globalThis.__submitVero = globalThis.SN_FEEDBACK.submit;
     globalThis.SN_FEEDBACK.submit = async () => { throw new Error('fetch failed'); };
+    // La rilettura prima dell'invio chiama un modello: senza questo la chiave finta prende un 401 vero.
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts }) => ({ model: attempts[0].model, provider: attempts[0].provider, usage: {}, finishReason: 'stop', text: '{}' });
   });
 }
 async function rimetti(app) {
