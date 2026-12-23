@@ -379,7 +379,9 @@ module.exports = function register(on, ctx) {
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
-    return { ok: true, items: await Appunti().leggi() };
+    // `campo`: il menu che apre «Incolla» su un campo vuole anche le altre forme degli appunti di adesso (#2557).
+    const forme = typeof msg.campo === 'string' ? { forme: await CopiaUnica().altreForme(msg.campo) } : {};
+    return { ok: true, items: await Appunti().leggi(), ...forme };
   });
 
   // La cronologia appunti cambia da dovunque: una copia in una scheda qualsiasi,
