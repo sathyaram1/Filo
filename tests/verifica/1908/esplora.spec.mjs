@@ -20,7 +20,7 @@ test('foto', async ({ app }) => {
   writeFileSync(join(dir, nome), 'x'.repeat(2048));
   writeFileSync(join(dir, 'copia.txt'), 'x'.repeat(2048));
   mkdirSync(join(dir, 'foto'));
-  for (let i = 0; i < 40; i++) writeFileSync(join(dir, 'foto', `scatto numero ${i} <b>x</b>.jpg`), String(i));
+  for (let i = 0; i < 40; i++) writeFileSync(join(dir, 'foto', `scatto numero ${i} <b>x.jpg`), String(i));
   const page = await home(app);
   await app.evaluate(() => {
     globalThis.__n = 0;
