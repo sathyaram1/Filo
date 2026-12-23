@@ -180,5 +180,5 @@ function annuncia(layout, { incognito = false } = {}) {
   }
 }
 
-module.exports = { leggi, posa, riscrivi, annuncia, CHIAVE };
+module.exports = { leggi, posa, riscrivi, annuncia, usata, seguiImpostazioni, azzeraUsi, blocca, CHIAVE, CHIAVE_USI };
 globalThis.SN_LAYOUT_ICONE = module.exports;
