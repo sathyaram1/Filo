@@ -3192,6 +3192,10 @@
       Popup.menuInUnRiquadro?.(msg.aperto === true);
       return;
     }
+    if (msg?.type === MSG.COMBINAZIONE_ESEGUI) {
+      self.SN_COMBINAZIONI_PAGINA?.esegui(msg);
+      return;
+    }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
       try { MenuIcons.layoutCambiato?.(msg.layout, { ordine: msg.ordine === true }); } catch (_) {}
