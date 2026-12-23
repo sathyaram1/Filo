@@ -330,10 +330,7 @@
   }
   function combinazioniDiFilo() {
     tastiDiFilo();
-    if (!global.SN_COMBINAZIONI && typeof require === 'function') {
-      if (!global.SN_DISPOSIZIONE_ICONE) require('./disposizioneIcone.js');
-      require('./combinazioni.js');
-    }
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
     return global.SN_COMBINAZIONI;
   }
   // La combinazione di un'icona del tasto destro (#2556): «Copia: Ctrl+Shift+C», «Condividi: G poi I», «Copia: nessuna».
