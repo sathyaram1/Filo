@@ -1770,10 +1770,12 @@ export function testoConsegnaFuoriRamo(quale, g, sospesa = null) {
   const atteso = x.assigned ? `il ramo assegnato a questo lavoro è "${x.assigned}"` : 'una consegna che va in verifica parte dal ramo del lavoro';
   const testa = `${quale}: la cartella è ${dove}, ma ${atteso}. ${nulla}\n`;
   if (x.escalated) return sospeso(testa);
-  const prima = !x.current && x.rebaseDi ? 'Chiudi quel rebase (`git rebase --continue` o `git rebase --abort`), poi torna' : 'Torna';
-  const comando = `git checkout ${x.assigned || '<il ramo del tuo lavoro>'}`;
-  const lavoro = x.current ? ` su "${x.current}"` : '';
-  return `${testa}${prima} sul ramo ${x.assigned ? 'assegnato' : 'del lavoro'} con \`${comando}\`; se hai committato il lavoro${lavoro}, portalo lì (\`git cherry-pick\` dei tuoi commit) e rilancia lo stesso comando.${conta()}`;
+  const chiudi = !x.current && x.rebaseDi ? 'Chiudi quel rebase (`git rebase --continue` o `git rebase --abort`), poi ' : '';
+  const maiuscola = (t) => (chiudi ? t : t.charAt(0).toUpperCase() + t.slice(1));
+  if (!x.assigned) {
+    return `${testa}${chiudi}${maiuscola('torna')} sul ramo del lavoro con \`git checkout <il ramo del tuo lavoro>\`; se hai committato altrove, porta lì i commit (\`${PORTA_COMMIT} <i tuoi commit>\`) e rilancia lo stesso comando.${conta()}`;
+  }
+  return `${testa}${chiudi}${maiuscola(`lancia \`${PORTA_COMMIT}\``)}: rimette la cartella sul ramo assegnato e ci porta i commit fatti ${x.current ? `su "${x.current}"` : 'qui'} durante questo lavoro (quello che non hai committato, committalo prima). Poi rilancia lo stesso comando.${conta()}`;
 }
 
 /** Gli intenti che una consegna conosce: decidono se la prima parola di `deliver` è un intento o un biglietto. */
