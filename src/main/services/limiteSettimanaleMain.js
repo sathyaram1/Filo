@@ -133,8 +133,7 @@ function crea(deps) {
         chiave = j && typeof j === 'object' ? j : null;
         lettaIl = ora();
         errore = '';
-        // Una chiave spenta sul pannello risponde ancora qui, ma lo dice.
-        if (deps.chiaveAccettata && !(j && j.data && j.data.disabled === true)) await deps.chiaveAccettata();
+        if (deps.chiaveAccettata) await deps.chiaveAccettata();
       } catch (e) {
         errore = String((e && e.message) || e).slice(0, 200);
         console.info('[limite] lettura della settimana non riuscita:', errore);
