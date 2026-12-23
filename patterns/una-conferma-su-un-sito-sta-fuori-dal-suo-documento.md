@@ -158,7 +158,7 @@ selezione).
   vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo. Vale il clic vero il cui
   percorso contiene il campo, non la sua etichetta (la pagina la mette dove vuole e il clic la attraversa fino al
   campo nascosto). Scrivere non basta: le battute vanno nel campo a fuoco anche se la pagina lo copre e ripete le
-  lettere in una casella sua (#1819 giro 3; la scelta è tornata all'owner). Il tasto vero premuto nel campo dice
+  lettere in una casella sua (#1819 giro 3, deciso in D-389). Il tasto vero premuto nel campo dice
   solo che il testo è dell'utente, non l'`input` (è isTrusted anche con l'`execCommand` della pagina). In un
   riquadro il gesto che monta i content script lo passa il page-preload. Prima si riconoscevano i campi invisibili
   dagli stili e poi dai pixel: ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro
