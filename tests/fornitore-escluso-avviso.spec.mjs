@@ -206,6 +206,37 @@ test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, comp
   expect(await avvisi()).toHaveLength(1);
 });
 
+// #1682.1: il fuoco arriva al tasto premuto, la scheda cambia al rilascio. L'avviso nato in mezzo resta davanti agli occhi.
+for (const partenza of ['pagina', 'home']) {
+  test(`tornati su Filo cliccando un'altra scheda (davanti c'era: ${partenza}): l'avviso si vede sulla scheda nuova`, async ({ app, shell, avvisi, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    await testServer.openReady(openTab, '<!doctype html><title>Meta1682</title><html><body><p>Scheda di arrivo.</p></body></html>');
+    if (partenza === 'home') await openTab('filo://newtab/');
+    else await testServer.openReady(openTab, '<!doctype html><title>Lasciata1682</title><html><body><p>Scheda lasciata.</p></body></html>');
+    await fintoServitoDa(app, 'Google Vertex');
+    const visti = await contaAvvisi(shell, 'Google Vertex');
+    await finestraDavanti(app, false);
+    expect((await spiega(app, 'EXPLAIN', 'mare1682')).ok).toBe(true);
+    expect(await visti()).toHaveLength(0);
+
+    const meta = shell.locator('.tab', { hasText: 'Meta1682' });
+    await expect(meta).toHaveCount(1, { timeout: 5_000 });
+    await meta.hover();
+    await shell.mouse.down();
+    await finestraDavanti(app, true);
+    await shell.waitForTimeout(100);
+    await shell.mouse.up();
+    await expect(meta).toHaveClass(/active/, { timeout: 5_000 });
+    const vista = await avvisi();
+    const avviso = vista.locator('.shell-notif.show', { hasText: '«Google Vertex»' });
+    await expect(avviso).toBeVisible({ timeout: 5_000 });
+    // Resta il suo tempo sulla scheda nuova, non un lampo prima del cambio.
+    await vista.waitForTimeout(2500);
+    await expect(avviso).toBeVisible();
+    expect(await visti()).toHaveLength(1);
+  });
+}
+
 // L'avviso non sta nella pagina: un sito dove Filo è spento non lo ferma, e non lo vede.
 test('arrivata su un sito dove Filo è spento: l’avviso compare subito nella barra, fuori dalla pagina', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
