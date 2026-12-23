@@ -304,6 +304,7 @@ class TabManager {
       inCima: () => { if (this.barra) this.barra._inCima(); },
       cambiata: () => { if (this.barra) this.barra.aggiornaNav(); },
       input: (wc, input) => {
+        if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
         if (this.barra) this.barra.inputDa(wc, input);
         if (this.schedeInAlto) this.schedeInAlto.dallaPagina(wc, input);
       },
