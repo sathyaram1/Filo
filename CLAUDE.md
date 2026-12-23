@@ -17,8 +17,8 @@ ruolo che ti viene consegnato.
 
 - **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
   NON rileggerli con uno strumento.
-- **`PATTERNS.md`** prima di toccare la UI o prendere decisioni di design. È un
-  **indice**, e in testa dice come aggiungerne uno; il racconto sta in
+- **`PATTERNS.md`** prima di toccare la UI o decidere di design. È un
+  **indice**: in testa dice come aggiungerne uno; il racconto sta in
   `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
   e componenti; vincono i file sopra.
