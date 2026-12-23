@@ -11,6 +11,14 @@ let tipWin = null;
 let tipReady = false;
 let pendingShow = null;
 let giro = 0;
+// Dove l'ha chiesto chi lo mostra, e la larghezza della finestra: il posto vero si sa solo col testo misurato.
+let posto = null;
+
+// Il fumetto sta tutto dentro la finestra di Filo: vicino al bordo destro si sposta a sinistra quanto basta (#2097). Se
+// è più largo della finestra vince il lato sinistro, dove comincia la frase.
+function xDentro(x, largo, madre) {
+  return Math.max(madre.x, Math.min(x, madre.x + madre.width - largo));
+}
 
 function ensureWin(parentWin) {
   if (tipWin && !tipWin.isDestroyed()) return tipWin;
