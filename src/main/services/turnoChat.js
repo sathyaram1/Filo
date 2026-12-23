@@ -1476,7 +1476,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // scritta nella stessa bolla invece di doverla chiedere.
   // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
   // #3487 — una cosa già in una versione uscita si dice, col tasto per aggiornare, e non si segnala.
-  const segnalazioneFermata = results.map((x) => x.res && x.res.output && x.res.output.inArrivo).find(Boolean) || null;
+  const segnalazioneFermata = renderedActions.map((x) => x && x._output && x._output.inArrivo).find(Boolean) || null;
   const inArrivo = internal || sitoOsservato || rifiuto.rifiuto || nonDisponibile || senzaRisposta ? null : await NovitaInArrivo.perLaRisposta({
     testo: textReply === '(vuoto)' ? '' : textReply, richiesta: userMessage, fermata: segnalazioneFermata,
     mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage),
