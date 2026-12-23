@@ -65,7 +65,7 @@ test('l\'azione detta a parole si risolve, e una che non c\'è torna vuota', () 
   assert.equal(C.risolvi('@screenshot'), '@screenshot');
   assert.equal(C.risolvi('fai il caffè'), '');
   for (const k of Object.keys(D.VERBI)) assert.equal(C.risolvi(C.nome(k)), k, `${k}: il suo nome in Preferenze la ritrova`);
-  for (const k of Object.keys(D.ICONE)) assert.equal(C.risolvi(C.nome(`@${k}`)).replace('@', '') === k || !!D.VERBI[C.risolvi(C.nome(`@${k}`))], true, k);
+  for (const k of Object.keys(D.ICONE)) assert.equal(C.risolvi(C.nome(`@${k}`)), `@${k}`);
 });
 
 test('i nomi nell\'elenco di Preferenze sono tutti diversi', () => {
