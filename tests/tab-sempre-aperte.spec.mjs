@@ -142,7 +142,7 @@ test('«tienila sempre aperta» dalla scheda di una macchina di casa che si chia
   expect(Object.keys(await app.evaluate(() => globalThis.SN_FILO_MEMORY.listKeepOpen()))).toEqual(['box']);
 });
 
-test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non tenerla più aperta» pure', async ({ app, openTab }) => {
+test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non tenerla più aperta» pure',async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     await globalThis.SN_FILO_MEMORY.addKeepOpen('example.org');
