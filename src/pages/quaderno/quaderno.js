@@ -495,7 +495,7 @@
     await carica();
     try {
       chrome.runtime.onMessage.addListener((m) => {
-        if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_CHATS_UPDATED)) presto();
+        if (m && (m.type === MSG.FILO_MEMORY_CHANGED || m.type === MSG.FILO_DIARIO_CAMBIATO || m.type === MSG.FILO_CHATS_UPDATED)) presto();
       });
     } catch (_) {}
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') presto(); });
