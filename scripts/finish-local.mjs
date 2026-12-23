@@ -597,9 +597,10 @@ export { SECONDI_PER_SPEC, MINUTI_UNIT };
 
 /**
  * La durata prevista dei controlli, da quanti spec lanceranno (un numero, o uno per gruppo come li lancia
- * runSpecsALotti): la si stampa prima di partire. Oltre `tettoMin` dice anche quanti lanci serviranno (#2777). PURA.
+ * runSpecsALotti), e se girano le prove Android: la si stampa prima di partire. Oltre `tettoMin` dice anche quanti
+ * lanci serviranno (#2777). PURA.
  */
-export function stimaDurataControlli(nSpec, tettoMin = 0) {
+export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false } = {}) {
   const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   const n = gruppi.reduce((s, g) => s + g, 0);
   const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
