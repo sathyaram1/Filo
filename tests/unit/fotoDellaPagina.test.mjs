@@ -148,6 +148,8 @@ test('il confronto rifiuta la foto se un riquadro del frame tree non è stato mi
   assert.equal(Foto.rifiutoDellaMisura({ vista, conFrame: 3, attesi: 2 }), null);
   assert.equal(Foto.rifiutoDellaMisura({ vista, conFrame: 1, attesi: 2 }), 'riquadri');
   assert.equal(Foto.rifiutoDellaMisura({ vista, conFrame: 5, attesi: Infinity }), 'riquadri', 'senza frame tree non si sa');
+  assert.equal(Foto.rifiutoDellaMisura({ vista, conFrame: 1, attesi: 2 }, { inVista: true }), null, 'un riquadro lasciato in vista non va ritrovato');
+  assert.equal(Foto.rifiutoDellaMisura(null, { inVista: true }), 'misura');
   assert.equal(Foto.rifiutoDellaMisura(null), 'misura');
   assert.equal(Foto.rifiutoDellaMisura({ vista: { w: 0, h: 600 }, conFrame: 0, attesi: 0 }), 'misura');
   for (const c of ['riquadri', 'segreti', 'misura']) assert.ok(Foto.perche(c), `il modello deve sapere perché: ${c}`);
