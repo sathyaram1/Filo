@@ -306,7 +306,7 @@
       // Il nome è di chi prende il clic: «Condividi» su un'icona che copia mentirebbe (#3069.2).
       restano.push({
         ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), nome: s.nome, oggetto: s.oggetto || '', oggettoChiave: 'scritta',
-        disabled: !!s.disabled, tieneAperto: false, tasti: s.tasti || '', nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
+        disabled: !!s.disabled, tieneAperto: false, schedaNuova: false, tasti: s.tasti || '', nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
       });
     }
     return restano;
