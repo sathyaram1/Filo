@@ -287,6 +287,9 @@ module.exports = function register(on, ctx) {
     return dataUrl ? { ok: true, dataUrl } : { ok: false, code: 'vuota', error: 'la foto della pagina è vuota' };
   });
 
+  // Vale solo la risposta del riquadro interrogato, una volta: chiunque altro scriva non cambia la foto.
+  on(MSG.RIQUADRO_SEGRETI_QUI, async (msg, sender) => ({ ok: rispostaDalFrame(sender, msg) }));
+
   // "Salva immagine/video/audio come…" (#274, #400): i byte li scarica il main per conto della scheda (fetchToFile),
   // perché Chromium ignora `download` su un'altra origine e un download di Electron perde il Referer. Il trasferimento
   // sta nella barra degli scaricamenti come gli altri (#436) e l'utente sceglie dove salvare col dialogo nativo.
