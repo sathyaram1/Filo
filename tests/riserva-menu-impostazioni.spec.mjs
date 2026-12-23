@@ -257,3 +257,34 @@ test('in incognito la pagina si prepara nella sessione della finestra e la scelt
   const conti = await app.evaluate(async () => (await globalThis.__filoStorage.get('filo_voci_menu_usate')).filo_voci_menu_usate ?? null);
   expect(conti, 'una scelta in incognito non si conta').toBeNull();
 });
+
+test('nel menu App la pagina della voce su cui ci si ferma si prepara prima del clic; un\'altra voce o il menu chiuso la buttano', async ({ app, shell }) => {
+  const DOWNLOAD = 'filo://downloads/downloads.html';
+  await osserva(app);
+  const vive = () => app.evaluate(({ webContents }, u) => webContents.getAllWebContents().filter((x) => !x.isDestroyed() && x.getURL().startsWith(u)).length, DOWNLOAD);
+  const apri = async () => {
+    await shell.evaluate(() => document.getElementById('nav-apps').click());
+    const menu = await menuAperto(app);
+    await expect(menu.locator('.menu')).toContainText('Download');
+    return menu;
+  };
+  const sopra = (menu, nome) => menu.locator('button.item', { hasText: nome }).hover();
+
+  const menu = await apri();
+  await sopra(menu, 'Editor');
+  await new Promise((r) => setTimeout(r, 400));
+  expect((await stato(app)).preparata, 'l\'editor apre documenti: non si prepara').toBeNull();
+  await sopra(menu, 'Download');
+  await aspettaPreparata(app, DOWNLOAD);
+  await chiudiMenu(app, menu);
+  await expect.poll(vive, { timeout: 5000, message: 'la pagina non scelta è rimasta viva' }).toBe(0);
+
+  const di_nuovo = await apri();
+  await sopra(di_nuovo, 'Download');
+  await aspettaPreparata(app, DOWNLOAD);
+  const m = await scegliEMisura(app, di_nuovo, 'Download', DOWNLOAD);
+  expect(m.visibile).toBe(true);
+  expect(m.ms, 'preparata, la pagina è davanti subito').toBeLessThan(150);
+  expect(await vive()).toBe(1);
+  console.log(`[menu App] clic su Download → pagina caricata davanti: ${m.ms} ms`);
+});

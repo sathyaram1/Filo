@@ -352,7 +352,7 @@
       } else if (m?.type === MSG_FILO.AUTH_CHANGED) refreshInPausa(true);
     });
   }
-  appsBtn.addEventListener('click', () => { showNativeMenu(appsBtn, buildApps()); refreshInPausa(); });
+  appsBtn.addEventListener('click', () => { showNativeMenu(appsBtn, buildApps(), { prepara: 'app' }); refreshInPausa(); });
 
   // Registrata a parte perché deve funzionare anche senza il bottone account.
   if (api.onMenuAction) {

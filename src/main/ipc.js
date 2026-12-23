@@ -1045,11 +1045,13 @@ function registerIpcHandlers() {
     };
   });
 
-  // `prepara`: il nome del menu di cui preparare la voce più usata (#1129); solo dalla barra, che lo nomina.
+  // `prepara`: il nome del menu di cui preparare le pagine (#1129), la voce più usata all'apertura (Impostazioni) e poi
+  // quella su cui ci si ferma; solo dalla barra, che lo nomina.
   ipcMain.handle('shell:popup-menu', (event, { entries, x, y, prepara } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
-    const menu = prepara === 'impostazioni' && finestraDellaBarra(event.sender) ? prepara : '';
+    const daPreparare = ['impostazioni', 'app'].includes(prepara) && !!finestraDellaBarra(event.sender);
+    const menu = daPreparare && prepara === 'impostazioni' ? prepara : '';
     showPopupMenu(win, entries, x, y, (value) => {
       if (menu && typeof value === 'string' && /^filo:/i.test(value)) {
         VociMenuUsate.servizio().conta(menu, globalThis.SN_URL_NAV.canonicalizeFiloUrl(value), { incognito: !!win._filoIncognito });
@@ -1063,7 +1065,7 @@ function registerIpcHandlers() {
         // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
         win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
-    });
+    }, daPreparare ? { sotto: (url) => win._filoTabs.preparaSottoIlPuntatore(url) } : {});
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);
     return { ok: true };
   });

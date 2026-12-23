@@ -9,6 +9,7 @@ import { MENU_NELLO_STRATO } from '../helpers/menuContestuale.mjs';
 const EFFETTI = {
   apri: (a) => ({ nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
   schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
+  scegliVoce: (a) => ({ attiva: true, nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
   cambiaScheda: () => ({ attiva: true }),
   chiudiScheda: () => ({ attiva: true }),
   menuPagina: () => MENU_NELLO_STRATO,
@@ -65,8 +66,11 @@ export async function armaRisposta(ctx, scenario) {
     await Promise.all(ctx.app.windows().map((w) => w.addInitScript(guardia, che).catch(aRiposo)));
   }
   const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
-  // La scheda già pronta nasce prima del gesto: la guarda il suo documento, che disegna solo quando si vede.
-  const pronte = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
+  // Una pagina preparata nasce prima del gesto. Ancora a metà la guarda il suo documento; già disegnata, dietro, darebbe un
+  // effetto prima del gesto (la riserva della scheda nuova segnava -58 ms): lì conta il primo frame dopo che va davanti.
+  const nateDietro = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
+  const pronte = [];
+  for (const p of nateDietro) if (!await p.evaluate((s) => document.readyState === 'complete' && !!document.querySelector(s), e.selettore)) pronte.push(p);
   const guardate = [...[dove || []].flat(), ...pronte];
   for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
@@ -85,6 +89,12 @@ export async function armaRisposta(ctx, scenario) {
         else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
         return r;
       };
+      // Una pagina già disegnata dietro non passa da `activate`: va davanti quando la sua vista si mostra.
+      for (const vista of nuova ? [tm.riserva?.vista, tm.preparata?.vista] : []) {
+        if (!vista || vista.webContents.isLoading()) continue;
+        const mostra = vista.setVisible.bind(vista);
+        vista.setVisible = (v) => { mostra(v); if (v && globalThis.__bancoAttivata == null) globalThis.__bancoAttivata = frame(vista.webContents); };
+      }
     }, { nuova: !!e.nuova });
   }
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
