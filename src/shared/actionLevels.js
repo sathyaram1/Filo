@@ -1720,7 +1720,7 @@
       describe: (a) => {
         const voci = Array.isArray(a && a._voci) ? a._voci : [];
         const v = voci.length ? null : ((a && a._detto) || proxyDomain(a || {}));
-        return ['Non tenere più sempre aperto ', voci.length > 1 ? elenco(voci) : voci.length ? cit(voci[0], true) : v ? cit(v, true) : 'questo sito'];
+        return ['Smettere di tenere sempre aperto ',voci.length > 1 ? elenco(voci) : voci.length ? cit(voci[0], true) : v ? cit(v, true) : 'questo sito'];
       },
       describeDone: (a) => `La pulizia delle schede può di nuovo archiviare ${(Array.isArray(a && a._voci) && a._voci.join(', ')) || 'questo sito'}`,
     },
