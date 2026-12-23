@@ -140,8 +140,9 @@
   let continuaAperto = null;
   // Le scelte con «Continua» sotto l'ultima risposta interrotta: una risposta nuova o un gesto le spengono (#1302).
   let seguitoAperto = null;
-  // «Valuta» (#1449): il campo dell'ultima valutazione e il testo che il modello ne ha visto. Da lì la conversazione
-  // risponde col modello della chat, e le correzioni proposte si scrivono in quel campo.
+  // «Valuta» (#1449): { campo, mandato, blocchi } dell'ultima valutazione, `mandato` il testo che il modello ne ha visto.
+  // Da lì la conversazione risponde col modello della chat. È di chi chiede adesso: una risposta che arriva scrive nel
+  // campo della sua domanda (`catena` in turno), mai in questo (#1449.1).
   let valutazione = null;
   // Il documento dell'app (l'Editor) di cui parla la conversazione: cambiato a metà, il modello lo sa.
   let docConversazione = '';
