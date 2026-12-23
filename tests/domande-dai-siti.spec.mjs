@@ -553,7 +553,7 @@ test('il segno del clic su Filo mandato dal sito arrivato non gli fa contare il 
   try {
     await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
     await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
-    await dueClic(app, 'doppio clic');
+    await dueClic(app, 'appena arrivato');
     await app.evaluate(({ BrowserWindow, ipcMain }) => {
       const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
       const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
