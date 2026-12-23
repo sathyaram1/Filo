@@ -388,5 +388,8 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   }
 
   globalThis.SN_INGRESSO_MAIN = { posto: postoAdesso, fraseSenzaChiave, ricontrolla, avvio };
-  return { doRedeem, redeemFromInvite, tryPendingInvite, portaDentroInvito, readNotice, posto: postoAdesso, avvio };
+  return {
+    doRedeem, redeemFromInvite, tryPendingInvite, portaDentroInvito, readNotice, posto: postoAdesso, avvio,
+    chiaveRifiutata, chiaveAccettata, segnaFermo,
+  };
 };
