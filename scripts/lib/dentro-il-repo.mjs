@@ -4,7 +4,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { realpathSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
 /** Il percorso vero, collegamenti e nomi corti di Windows risolti; di ciò che non c'è ancora vale la cartella esistente più vicina. */
 export function canonicoVero(p) {
