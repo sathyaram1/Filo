@@ -2138,11 +2138,10 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.45;
+  background: var(--dash-accent);
+  opacity: 0.7;
 }
-.dash-recap-features .dash-recap-list li::before { background: var(--dash-accent); opacity: 0.7; }
-.dash-recap-fixes .dash-recap-list li::before { background: var(--dash-green); opacity: 0.7; }
+.dash-recap-footer[hidden] { display: none; }
 .dash-recap-footer {
   display: flex;
   gap: 10px;
