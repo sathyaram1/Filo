@@ -400,7 +400,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
     const cosa = e.azione ? (D.etichettaAzione(e.azione, riferimenti) || visibile(e.azione.tipo || '')) : 'risposta a parole';
     righe.push('', `Esito: ${cosa} · ${e.ok ? 'applicato' : `non applicato${e.errore ? ` (${visibile(e.errore)})` : ''}`}`
       + `${e.compito ? ` · compito ${visibile(e.compito.stato || '')}` : ''}`
-      + `${e.automatica ? ' · risposta automatica' : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
+      + `${e.automatica ? ` · risposta automatica${e.fuoriElenco ? ' fuori dall\'elenco chiuso' : ''}` : ''}${e.smistata ? ` · smistata: ${visibile(e.smistata)}` : ''}`);
   }
   if (x.principio) righe.push('', 'Principio', rientro(x.principio));
   if (x.notePerAgenti) righe.push('', 'Note per gli agenti', rientro(x.notePerAgenti));
