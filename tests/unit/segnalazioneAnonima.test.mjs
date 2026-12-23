@@ -134,9 +134,9 @@ test('ripulire due volte i percorsi e i nomi legati dà lo stesso testo', () => 
 });
 
 test('un testo lungo si ripulisce in fretta', () => {
-  const t0 = performance.now();
-  A.ripulisci(`${'annamaria'.repeat(20000)} ${'/anna.de.'.repeat(5000)}`, { nomi: ['Anna Maria De Luca'], cartella: '/Users/annina' });
-  assert.ok(performance.now() - t0 < 3000, `${performance.now() - t0} ms`);
+  const testo = `${'annamaria'.repeat(20000)} ${'/anna.de.'.repeat(5000)}`;
+  const c = costoInUnita(() => A.ripulisci(testo, { nomi: ['Anna Maria De Luca'], cartella: '/Users/annina' }), { tetto: 30, giri: 2 });
+  assert.ok(c.entro, c.come);
 });
 
 test('un cognome col trattino esce intero e a metà', () => {
