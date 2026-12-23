@@ -63,9 +63,7 @@
       const [p, a] = via[1].split('=').map(pulisci);
       const tolte = voci(ora).filter((v) => v.parola === p.replace(/^\//, '') && (a === undefined || v.a === a));
       if (!tolte.length) return { rifiuto: `«${p}» non è fra le parole imparate` };
-      const mappa = { ...ora };
-      for (const v of tolte) delete mappa[v.chiave];
-      return { mappa, label: `Parola imparata tolta → ${tolte.map((v) => v.chiave).join(', ')}` };
+      return { mappa: senza(ora, tolte.map((v) => v.chiave)), label: `Parola imparata tolta → ${tolte.map((v) => v.chiave).join(', ')}` };
     }
     const m = /^([^=]+)=([^=]+?)(?:,?\s*peso\s*([123]))?$/i.exec(t);
     if (!m) return null;
