@@ -8,7 +8,7 @@ import { paginaDellaScheda } from '../helpers/schede.mjs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
 import { stratoAperto, menuAperto } from '../helpers/menuContestuale.mjs';
-import { menuAperto as menuDellaBarra } from '../helpers/barra.mjs';
+import { menuAperto as menuDellaBarra, pannelloFermo } from '../helpers/barra.mjs';
 import { copiaDelModello } from './profilo.mjs';
 
 const TETTO = 60_000;
@@ -203,12 +203,23 @@ export const PASSI = {
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
   },
 
-  /** Il menu App della barra aperto, col puntatore fermo su `voce` per `sosta` ms: il tempo di chi mira e clicca. */
-  async sopraVoce(ctx, { voce, sosta = 300 }) {
-    await ctx.shell.evaluate(() => document.getElementById('nav-apps').click());
-    await finche(async () => { ctx.menu = await menuDellaBarra(ctx.app); return ctx.menu; }, 'il menu App non si è aperto');
+  /** Il menu di un tasto della barra (`tasto`) o il tasto destro su un'icona della barra laterale (`icona`) aperto, col
+   * puntatore fermo su `voce` per `sosta` ms: il tempo di chi mira e clicca. */
+  async sopraVoce(ctx, { voce, tasto = 'nav-apps', icona, sosta = 300 }) {
+    if (icona) {
+      // Senza il puntatore dentro la barra può richiudersi prima del clic: si riapre.
+      const clic = async () => {
+        await PASSI.barraLaterale(ctx);
+        await pannelloFermo(ctx.pagina);
+        await ctx.pagina.locator(`#fisse .ico[data-comando="${icona}"]`).click({ button: 'right', timeout: 5000 });
+      };
+      await clic().catch(clic);
+      ctx.pagina = ctx.home;
+    } else await ctx.shell.evaluate((id) => document.getElementById(id).click(), tasto);
+    await finche(async () => { ctx.menu = await menuDellaBarra(ctx.app); return ctx.menu; }, `il menu con «${voce}» non si è aperto`);
+    ctx.voce = ctx.menu.locator('button.item', { hasText: voce });
     ctx.mira = async () => {
-      const { x, y, width, height } = await ctx.menu.locator('button.item', { hasText: voce }).boundingBox();
+      const { x, y, width, height } = await ctx.voce.boundingBox();
       await ctx.menu.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
       await pausa(sosta);
     };
@@ -217,7 +228,7 @@ export const PASSI = {
   /** Clic sulla voce del menu aperto, finché la sua pagina è davanti e piena. */
   async scegliVoce(ctx, { voce, indirizzo, pronta }) {
     await ctx.menu.evaluate(() => { window.addEventListener('pointerdown', (e) => { window.__bancoGiu = performance.timeOrigin + e.timeStamp; }, { capture: true }); });
-    const { x, y, width, height } = await ctx.menu.locator('button.item', { hasText: voce }).boundingBox();
+    const { x, y, width, height } = await ctx.voce.boundingBox();
     await ctx.menu.mouse.move(x + width / 2, y + height / 2);
     await ctx.menu.mouse.down();
     await ctx.menu.mouse.up();

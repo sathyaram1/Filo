@@ -69,6 +69,7 @@ const PAGINE_DAL_MENU = {
   preferenze: 'filo://preferences/preferences.html',
   regola: 'filo://preferences/preferences.html#sec-barra',
 };
+const VOCE_PAGINA = '@action:barra:pagina:';
 
 // Staccata: subito a sinistra del suo bordo, all'altezza del puntatore, c'è ancora uno schermo dove il puntatore va.
 function staccataDalBordo(xBordo, y, schermi) {
@@ -1057,6 +1058,11 @@ class BarraLaterale {
     showPopupMenu(this.win, [{ type: 'griglia', ...riposo }, ...voci], x, y, (scelta) => {
       const s = testo(scelta);
       if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
+    }, {
+      sotto: (v) => {
+        const url = v.startsWith(VOCE_PAGINA) && PAGINE_DAL_MENU[v.slice(VOCE_PAGINA.length)];
+        if (url) this.tabs.preparaSottoIlPuntatore(url);
+      },
     });
   }
 

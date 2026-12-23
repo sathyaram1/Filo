@@ -171,6 +171,20 @@
       "gesto": [{ "passo": "scegliVoce", "voce": "Download", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
     },
     {
+      "nome": "impostazioni-dal-menu",
+      "descrizione": "Preferenze scelte dal menu Impostazioni come fa l'utente",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "tasto": "nav-settings", "voce": "Preferenze" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Preferenze", "indirizzo": "filo://preferences/preferences.html", "pronta": "#sec-lettura" }]
+    },
+    {
+      "nome": "cronologia-dal-menu",
+      "descrizione": "Cronologia scelta dal tasto destro su Memorie, nella barra laterale",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "icona": "history", "voce": "Cronologia AI" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Cronologia AI", "indirizzo": "filo://history/history.html", "pronta": ".sn-history-item" }]
+    },
+    {
       "nome": "cambio-scheda-in-riapertura",
       "descrizione": "Clic su un'altra linguetta mentre Filo sta ancora riaprendo le altre: i conteggi hanno una fascia",
       "subito": true,

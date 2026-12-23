@@ -59,6 +59,7 @@ function idInUso(id) {
 const SENZA_EFFETTI = new Set([
   'filo://downloads/downloads.html', 'filo://preferences/preferences.html', 'filo://options/options.html',
   'filo://options/altro.html', 'filo://security/security.html', 'filo://transparency/transparency.html',
+  'filo://history/history.html',
 ]);
 
 class AperturaSchede {
