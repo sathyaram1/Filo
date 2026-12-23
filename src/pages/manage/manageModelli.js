@@ -374,7 +374,7 @@
       if (!smLoaded) return;
       let r = null;
       try { r = await sendToMain({ type: 'support_models_get' }); } catch (_) { /* resta quello che c'è */ }
-      if (!r || r.ok === false || !r.models || mgSmSaveBtn.disabled) return;
+      if (!r || r.ok === false || !r.models || mgSmSaveBtn?.disabled) return;
       const unset = Array.isArray(r.models.movedUnset) ? r.models.movedUnset : [];
       for (const [slot, chain] of Object.entries(smChains)) {
         const scritto = [...chain.el.querySelectorAll('.sn-chain-input')].map((x) => x.value.trim()).filter(Boolean).join(', ');
