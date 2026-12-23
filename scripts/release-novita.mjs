@@ -303,7 +303,7 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
     if (sc.outcome !== 'done') console.log(`::warning::novità della ${versione}: il server non ha saputo che non sono uscite (${sc.reason || sc.outcome}); una costruzione dopo le metterebbe.`);
   }
   if (a.applicate.length) writeFileSync(file, a.testo);
-  console.log(`[release-novita] ${versione}: ${r.novita ? 'riscritte dal redattore' : 'le righe dei worker (nessuna riscrittura)'}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
+  console.log(`[release-novita] ${versione}: ${r.novita ? (r.novita.punti ? `${r.novita.punti.length} punti scelti dal redattore` : 'riscritte dal redattore') : 'le righe dei worker (niente dal redattore)'}; blocchi riscritti in questo albero: ${a.applicate.length ? a.applicate.join(', ') : 'nessuno'} (niente commit).`);
   return 0;
 }
 
