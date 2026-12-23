@@ -305,5 +305,5 @@
     cerca: 'Cercati i dispositivi Bluetooth nuovi',
   });
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, LETTURE_DETTE };
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, FRASI_LETTO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
