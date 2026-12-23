@@ -325,6 +325,8 @@ app.whenReady().then(async () => {
     try { require('./services/filoParla').configura(s); } catch (_) {}
     // #779 — il componente delle altre applicazioni segue l'impostazione: in sottofondo, l'avvio non lo aspetta.
     try { require('./services/altreApp').seguiImpostazioni(s); } catch (_) {}
+    // Le copie fatte negli altri programmi (#2557), da quando Filo è aperto.
+    try { require('./services/guardiaAppunti').seguiImpostazioni(s); } catch (_) {}
     // Le miniature grandi di «Aperti per dopo» (#839), qualche secondo dopo: l’avvio non le aspetta.
     setTimeout(() => { globalThis.SN_SAVED_PAGES?.rimpicciolisciMiniature?.().catch(() => {}); }, 3000);
     // Le icone delle voci rimaste senza copia (#1273), una volta sola e dopo l'avvio.
