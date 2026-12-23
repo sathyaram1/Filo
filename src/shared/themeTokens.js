@@ -438,6 +438,7 @@
       if (typeof value === 'number') return Number.isFinite(value) ? String(value) : value;
       if (typeof value === 'string') return value.trim().replace(/^(\d*),(\d+)$/, '$1.$2');
     }
+    if (t && t.type === 'scelta' && typeof value === 'string') return value.trim().toLowerCase();
     return typeof value === 'string' ? value.trim() : value;
   }
 
