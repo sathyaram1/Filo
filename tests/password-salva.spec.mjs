@@ -113,7 +113,7 @@ test('in incognito, con l\'interruttore spento o senza portachiavi non si salva;
   const spia = await spiaAvvisiDellaBarra(app);
   await entra(spenta, { u: 'anna', p: SEGRETO });
   await spenta.waitForURL(poi);
-  await spenta.waitForTimeout(2500);
+  await spenta.waitForTimeout(NIENTE_MS);
   expect(await spia.testi()).toEqual([]);
 
   await impostazioni(app, { compilazione: { salva: true } });
