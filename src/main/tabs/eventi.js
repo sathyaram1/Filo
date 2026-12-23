@@ -930,7 +930,7 @@ class EventiSchede {
         if (nuova) nuova._sbApertaDa = tab._urlNavigato;
       };
       const inGiudizio = tab.isInternal ? null : this._daGiudicare(wc, url, { gesto, dichiarata, accesso, consentito, scheda: tab.id });
-      if (inGiudizio === 'pubblicita') { this._notifyPopupBlocked(tab.id, url, wc); return { action: 'deny' }; }
+      if (inGiudizio === 'pubblicita') { this._notifyPopupBlocked(tab.id, url, wc, { delClic: true }); return { action: 'deny' }; }
       // #965 — un link da avviso non si apre prima dell'avviso, sulla pagina da cui parte; confermato, in una scheda.
       if (this._sbPrimaDelClic(tab, url, (segna) => {
         const id = this.openTab(url, { ...opzioni, invio: details.postBody || null });
