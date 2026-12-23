@@ -454,10 +454,11 @@
     // La richiesta di «Valuta» (#1449), o una domanda dopo, col testo del campo com'è adesso. Il testo lo scrive quasi
     // sempre l'utente, ma il sito può averlo precompilato: sta nella busta. La compongono il main per il messaggio che
     // parte e l'Aiuto per la sua cronologia, come le altre buste dell'Aiuto (#593).
-    richiestaValuta: ({ testo = '', domanda = '' } = {}) =>
+    // `blocchi`: un editor dove ogni paragrafo è un campo a sé (#1449.1). Una correzione su due righe non si potrebbe scrivere.
+    richiestaValuta: ({ testo = '', domanda = '', blocchi = false } = {}) =>
       (domanda
-        ? `${domanda}\n\nIl testo del campo com'è adesso:\n`
-        : `Valuta il testo che sto scrivendo in un campo di questa pagina e proponi le correzioni.\n\n`) +
+        ? `${domanda}\n\n${blocchi ? `${CAMPO_A_BLOCCHI}\n` : ''}Il testo del campo com'è adesso:\n`
+        : `Valuta il testo che sto scrivendo in un campo di questa pagina e proponi le correzioni.\n${blocchi ? `${CAMPO_A_BLOCCHI}\n` : ''}\n`) +
       esterno().imbusta({ tipo: 'TESTO_IN_PAGINA', testo: testo || '(vuoto)', conIntestazione: true, max: VALUTA_MAX_CARATTERI }),
 
     // #1433 — nell'Editor l'Aiuto è la chat del documento: lo legge intero e ne cambia la formattazione, con le azioni
