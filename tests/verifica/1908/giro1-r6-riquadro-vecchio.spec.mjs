@@ -16,7 +16,7 @@ async function apri(page) {
   return confirmState(page);
 }
 
-test('r5 un acquisto in una pagina ha il riquadro nuovo: il titolo e il bottone dicono l\'azione', async ({ app }) => {
+test('r6un acquisto in una pagina ha il riquadro nuovo: il titolo e il bottone dicono l\'azione', async ({ app }) => {
   test.setTimeout(90_000);
   const s = http.createServer((_q, r) => {
     r.setHeader('content-type', 'text/html; charset=utf-8');
