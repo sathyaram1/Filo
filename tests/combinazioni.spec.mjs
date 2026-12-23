@@ -35,10 +35,7 @@ const premi = (app, ...tasti) => app.evaluate(({ BrowserWindow }, lista) => {
 
 const impostazioni = (app) => app.evaluate(() => globalThis.SN_STORAGE.getSettings());
 const usa = async (app, combinazioni) => {
-  await app.evaluate((_e, c) => {
-    const { applySettingsUpdate } = process.mainModule.require('./services/impostazioniEffettive');
-    return applySettingsUpdate({ combinazioni: c }, { scelta: true });
-  }, combinazioni);
+  await app.evaluate(async (_e, c) => { await globalThis.__filoHandlers.applySettingsUpdate({ combinazioni: c }, { scelta: true }); }, combinazioni);
 };
 const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const avviso = (shell, testo) => shell.locator('#shell-notifs > .shell-notif', { hasText: testo });
