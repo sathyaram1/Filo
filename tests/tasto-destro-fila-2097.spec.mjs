@@ -85,7 +85,7 @@ test('la maniglia della barra laterale cresce sotto il puntatore senza spostare 
   expect(await dove(), 'la prima scheda e il «+» restano dove sono').toEqual(prima);
 });
 
-test('segno dell\'incognito:Apri una finestra normale, Chiudi la finestra in incognito', async ({ app, shell }) => {
+test('segno dell\'incognito: Apri una finestra normale, Chiudi la finestra in incognito', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await shell.evaluate(() => window.filoShell.openIncognito());
   let inc = null;
