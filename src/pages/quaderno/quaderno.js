@@ -443,9 +443,9 @@
     if (it.tipo === 'proposta') {
       voci.push({ type: 'item', icon: icona('check', 16), label: 'Tienila in memoria', onClick: () => { decidi(it, true).catch(() => {}); } });
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerla', onClick: () => { decidi(it, false).catch(() => {}); } });
-    } else if (it.tipo === 'riga') {
+    } else if (siCorregge(it)) {
       voci.push({ type: 'item', icon: icona('pencil', 16), label: 'Correggi', onClick: () => correggi(r) });
-      voci.push({ type: 'item', icon: icona('close', 16), label: 'Togli dalla memoria', onClick: () => { togli(it).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('close', 16), label: nomeTogli(it), onClick: () => { togli(it).catch(() => {}); } });
     } else if (it.tipo === 'sito') {
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerlo più aperto', onClick: () => { togli(it).catch(() => {}); } });
     } else {
