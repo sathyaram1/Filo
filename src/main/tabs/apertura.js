@@ -151,6 +151,8 @@ class AperturaSchede {
       // Il costo si paga solo dove serve: nei sottoframe page-preload.js
       // carica i content script alla PRIMA interazione, non al caricamento.
       ...(isInternal ? {} : { nodeIntegrationInSubFrames: true }),
+      // Il codice di Filo si tiene compilato dalla prima apertura: di suo Chromium aspetta la terza, e ricomincia dopo ogni aggiornamento.
+      ...(isInternal ? { v8CacheOptions: 'bypassHeatCheck' } : {}),
       ...(partition ? { partition } : {}),
     };
     // #145 — le schede ripristinate non devono far ripartire i media da sole. Lo blocca il

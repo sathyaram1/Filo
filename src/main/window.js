@@ -257,6 +257,7 @@ function createMainWindow() {
       // shell-preload.js chiede solo electron: la shell non ha bisogno di Node (#834).
       sandbox: true,
       nodeIntegration: false,
+      v8CacheOptions: 'bypassHeatCheck', // il perché in tabs/apertura.js
     },
     autoHideMenuBar: true,
   });
@@ -335,6 +336,7 @@ function createIncognitoWindow() {
       // shell-preload.js chiede solo electron: la shell non ha bisogno di Node (#834).
       sandbox: true,
       nodeIntegration: false,
+      v8CacheOptions: 'bypassHeatCheck', // il perché in tabs/apertura.js
     },
     autoHideMenuBar: true,
   });
