@@ -1189,9 +1189,7 @@ async function main() {
     const frase = await fraseDaScrivere(pratica.id, pratica.seq ? `#${pratica.seq}` : pratica.id);
     if (frase) console.log(`\n${frase}`);
   }
-  dopoIlFinish({
-    fuso: code === 0 && !(reply.pending && reply.pending.length), ramo: branch, rif: pratica ? pratica.id : '', root: ROOT, leggi: readState, scrivi: writeState,
-  });
+  dopoIlFinish({ code, reply, ramo: branch, rif: pratica ? pratica.id : '', root: ROOT, leggi: readState, scrivi: writeState });
   process.exit(code);
 }
 
