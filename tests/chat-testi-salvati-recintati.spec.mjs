@@ -427,6 +427,6 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
   const { volte, fuori } = await conta(app, riepilogo, 'sviluppatore di Filo');
-  expect(volte).toBe(1);
+  expect(volte, `${fuori} fuori\n${riepilogo}`).toBe(1);
   expect(fuori).toBe(0);
 });
