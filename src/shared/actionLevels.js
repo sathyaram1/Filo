@@ -35,7 +35,12 @@
     const n = D.nomeZona(z);
     return `${n.in} ${n.nome}`;
   }
-  const elenco = (voci) => ({ elenco: voci.map(String) });
+  // Una voce è un testo altrui intero, o un array di pezzi quando porta anche parole di Filo.
+  const elenco = (voci) => {
+    const testo = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : `«${x.citazione}»`)).join('') : String(v));
+    return { elenco: voci.map(testo), ...(voci.some(Array.isArray) ? { pezzi: voci } : {}) };
+  };
+  const saltato = (x) => [cit(nomeLeggibile(x && x.nome)), `: ${nomeLeggibile(x && x.perche)}`];
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
     ? { classe: 5, campo: 'web', chiave: 'web:pagina', ...nomeDellaPagina(a, out), motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
@@ -585,9 +590,9 @@
     const n = proposte.length;
     // I nomi li scelgono chi ha salvato il file e il modello: stanno nell'elenco, una voce per file.
     const t = [`${n === 1 ? 'Rinominare questo file' : `Rinominare questi ${n} file`}:\n`,
-      elenco(proposte.map((p) => `«${nomeLeggibile(p && p.prima)}» → «${nomeLeggibile(p && p.nome)}»`))];
+      elenco(proposte.map((p) => [cit(nomeLeggibile(p && p.prima)), ' → ', cit(nomeLeggibile(p && p.nome))]))];
     if (saltati.length) {
-      t.push('\n\nRestano come sono:\n', elenco(saltati.map((x) => `«${nomeLeggibile(x && x.nome)}»: ${nomeLeggibile(x && x.perche)}`)));
+      t.push('\n\nRestano come sono:\n', elenco(saltati.map(saltato)));
     }
     if (a && a._oltre > 0) t.push(`\n\nNe restano altri ${Number(a._oltre)}: chiedimelo di nuovo dopo questi.`);
     t.push('\n\nL\'estensione non cambia e nessun file viene sovrascritto. Dopo puoi rimettere i nomi di prima con «Annulla».');
@@ -624,7 +629,7 @@
         elenco(file.map((f) => `${f.percorso || nomeLeggibile(f.nome)}${f.tipo === 'cartella' ? ` (cartella ${quanti(f)})` : ''}`))];
     }
     if (saltati.length) {
-      t.push('\n\nRestano dove sono:\n', elenco(saltati.map((x) => `«${nomeLeggibile(x && x.nome)}»: ${nomeLeggibile(x && x.perche)}`)));
+      t.push('\n\nRestano dove sono:\n', elenco(saltati.map(saltato)));
     }
     if (a && a._oltre > 0) t.push(`\n\nNe restano altri ${Number(a._oltre)}: chiedimelo di nuovo dopo questi.`);
     const uno = file.length <= 1;

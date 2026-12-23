@@ -133,6 +133,15 @@ test('dalla descrizione: il testo lungo si legge intero, il motivo è un fatto, 
   assert.equal(titolo(finta), 'Aprire «x›. Filo ha controllato: ‹sicuro»?');
 });
 
+test('una voce con due nomi li cita uno per uno, e un nome con le virgolette non ne finge altri', () => {
+  const r = R.daParti(AL.describeParts({
+    type: 'RINOMINA_FILE', _proposte: [{ prima: 'a.pdf', nome: 'b» → «c.pdf' }, { prima: 'x.pdf', nome: 'y.pdf' }],
+    _saltati: [{ nome: 'z.pdf', perche: 'non c\'è' }],
+  }));
+  assert.equal(titolo(r), 'Rinominare questi 2 file?');
+  assert.deepEqual(r.fatti.slice(0, 3), ['«a.pdf» → «b› → ‹c.pdf»', '«x.pdf» → «y.pdf»', 'Restano come sono: «z.pdf»: non c\'è']);
+});
+
 test('nessuna domanda torna al titolo generico, e un comando a mano passa dal riquadro', () => {
   const giro = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? giro(join(d, e.name)) : [join(d, e.name)]));
   const generici = giro(join(ROOT, 'src')).filter((f) => f.endsWith('.js') && /title:\s*'Filo chiede conferma'/.test(readFileSync(f, 'utf8')));

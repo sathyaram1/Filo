@@ -606,9 +606,11 @@
   // Senza «» solo un indirizzo o un sito: qualunque altra parola altrui, nuda, si leggerebbe come di Filo.
   const INDIRIZZO = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
   const citato = (s, nuda) => (nuda && INDIRIZZO.test(s) ? s :`«${s.replace(/«/g, '‹').replace(/»/g, '›')}»`);
+  // `pezzi`: la voce che mescola parole di Filo e nomi altrui («a» → «b»); citata intera, le parole di Filo parrebbero del nome.
+  const vociCitate = (p) => p.elenco.map((x, i) => (p.pezzi && Array.isArray(p.pezzi[i]) ? inRiga(p.pezzi[i]) : citato(String(x), false)));
   // Una frase a pezzi in una riga sola, con la stessa regola: il testo altrui resta fra «».
   const inRiga = (parti) => (Array.isArray(parti) ? parti : [parti])
-    .map((p) => (p && typeof p === 'object' ? (Array.isArray(p.elenco) ? p.elenco.map((x) => citato(String(x), false)).join(', ') : citato(String(p.citazione ?? ''), p.nuda === true)) : String(p ?? ''))).join('');
+    .map((p) => (p && typeof p === 'object' ? (Array.isArray(p.elenco) ? vociCitate(p).join(', ') : citato(String(p.citazione ?? ''), p.nuda === true)) : String(p ?? ''))).join('');
   function righeDaParti(parti) {
     const righe = [''];
     const testi = [];
@@ -619,7 +621,7 @@
         attacca_(prima);
         righe.push(...altre);
       } else if (p && Array.isArray(p.elenco)) {
-        righe.push(...p.elenco.map((x) => citato(String(x), false)), '');
+        righe.push(...vociCitate(p), '');
       } else if (p && p.citazione != null) {
         const s = String(p.citazione).trim();
         if (s.length <= TETTO_CITATO && !/[\r\n]/.test(s)) { attacca_(citato(s, p.nuda === true)); continue; }

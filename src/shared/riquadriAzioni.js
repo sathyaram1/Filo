@@ -19,7 +19,7 @@
       ELIMINA_FILE: (a) => {
         const r = riq().file({ voci: Array.isArray(a._file) ? a._file : [], perSempre: dip.perSempre(a) });
         const saltati = Array.isArray(a._saltati) ? a._saltati : [];
-        if (saltati.length) r.fatti.push('Restano dove sono:', ...saltati.map((x) => `«${dip.nomeLeggibile(x && x.nome)}»: ${dip.nomeLeggibile(x && x.perche)}`));
+        if (saltati.length) r.fatti.push('Restano dove sono:', ...saltati.map((x) => riq().inRiga([{ citazione: dip.nomeLeggibile(x && x.nome) }, `: ${dip.nomeLeggibile(x && x.perche)}`])));
         if (a._oltre > 0) r.fatti.push(`Ne restano altri ${Number(a._oltre)}: si cancellano dopo questi`);
         return r;
       },
