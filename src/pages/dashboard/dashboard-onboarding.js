@@ -239,7 +239,7 @@
       if (serve === 'no') return;
       if (serve === 'conferma') {
         const Ui = global.SN_CONFIRM_UI;
-        if (!Ui || !(await Ui.confirmTyped(S.conferma(nuovo, attuale)))) return;
+        if (!Ui || !(await Ui.confirmTyped(await S.conferma(nuovo, attuale, s)))) return;
       }
       if (nuovo !== attuale) {
         const r = await send({ type: MSG.UPDATE_SETTINGS, settings: S.scrivi(nuovo) });
