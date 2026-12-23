@@ -688,7 +688,7 @@ function perUnaFinestra(wc, url, referrer) {
 function sceltaDallUtente(wc, url) {
   const u = indirizzoPieno(url);
   const ora = Date.now();
-  return Boolean(u && wc && (wc._filoAperture || []).some((x) => x.url === u && x.fino > ora) && gestoDellUtente(wc));
+  return aperturaDichiarata(wc, url) && gestoDellUtente(wc);
 }
 
 // L'indirizzo l'ha scelto l'utente (un collegamento, un modulo, una voce del menu di Filo), da leggere prima che
