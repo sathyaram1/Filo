@@ -77,13 +77,17 @@ test('Ricarica gira finché la pagina carica, nella barra e nel menu, e poi si f
     const barra = await barraAperta(app);
     const nellaBarra = barra.locator('#nav .ico[data-id="reload"]');
     await expect(nellaBarra).not.toHaveAttribute('data-moto', 'corso');
-    await freccia.click();
+    const fermo = await disegno(nellaBarra);
+    await nellaBarra.click();
     await expect(nellaBarra).toHaveAttribute('data-moto', 'corso');
-    expect(await animazioni(nellaBarra)).toBeGreaterThan(0);
+    const giro = () => nellaBarra.evaluate((b) => getComputedStyle(b.querySelector('svg[data-ic] > *')).transform);
+    const prima = await giro();
+    await expect.poll(giro, { message: 'la freccia non gira davvero' }).not.toBe(prima);
     await barra.screenshot({ path: resolve(SHOTS, 'icone-moto-barra-in-corso.png') });
     lento.arriva();
     await expect(nellaBarra).not.toHaveAttribute('data-moto', 'corso');
-    await expect.poll(() => animazioni(nellaBarra)).toBe(0);
+    await expect.poll(() => animazioni(nellaBarra), { message: 'a carico finito completa il giro e si ferma' }).toBe(0);
+    expect(await disegno(nellaBarra), 'finisce sul disegno fermo').toBe(fermo);
   } finally { await lento.chiudi(); }
 });
 
