@@ -142,15 +142,11 @@ test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo
   expect(r.provider.allow_fallbacks).toBe(false);
   expect(r.provider.ignore).toContain('Google');
   expect(stato.chiavi).toEqual([CHIAVE]);
-  // Il costo vero della risposta: nella settimana dei crediti e nella cronologia delle chiamate.
+  // Il costo vero della risposta: nella settimana dei crediti e nel registro d'uso, con chi ha servito.
   expect(prima).toBe(0);
   expect(Math.round(await settimana(h))).toBe(Math.round((COSTO / LIMITE) * 100));
-  const voce = await app.evaluate(async () => {
-    const tutte = await globalThis.SN_HISTORY.list();
-    return tutte.find((v) => v.action === 'image_gen');
-  });
-  expect(voce.costEur).toBeGreaterThan(0);
-  expect(voce.servedBy).toBe('Black Forest Labs');
+  const usi = await app.evaluate(() => globalThis.__usi.filter((u) => u.action === 'image_gen'));
+  expect(usi.map((u) => [u.model, u.servedBy, u.usage.costUsd, u.usage.keySource])).toEqual([[FLUX, 'Black Forest Labs', COSTO, 'personal']]);
 });
 
 test('crediti finiti: la frase e «Riprova», che ridisegna quando tornano', async ({ app }) => {
