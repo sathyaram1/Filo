@@ -276,7 +276,7 @@ class StratoDelMenu {
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
     const [impostazioni, cronologia, pronta] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
-      conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY }) : null,
+      conIncolla ? comeFilo(this.win, null, { type: msg().GET_CLIPBOARD_HISTORY, campo: m.campo }) : null,
       this._pronta(),
     ]);
     if (this.menu !== m) { this._rispondi(m, { ok: false, chiuso: true }); return; }
