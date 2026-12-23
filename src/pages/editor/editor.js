@@ -1628,7 +1628,9 @@
     const src = (el.dataset.fotoSalvata || el.getAttribute('src') || '').trim();
     if (!IMG_SRC_OK.test(src)) return null;
     const alt = el.getAttribute('alt') || '';
-    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}) } };
+    const a = el.closest('a[href]');
+    const href = a ? String(a.getAttribute('href')).trim() : '';
+    return { type: 'image', attrs: { src, ...(alt ? { alt } : {}), ...(LINK_OK.test(href) ? { href } : {}) } };
   }
 
   // Il collegamento e l'evidenziato messi dalla fila del tasto destro (#1434) restano al salvataggio: solo indirizzi del
