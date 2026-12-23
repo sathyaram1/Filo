@@ -1548,7 +1548,9 @@
   function apriVarianti(b, it) {
     if (it.cronologia && typeof it.cronologia === 'object') {
       const c = it.cronologia;
-      openSubmenu(b, Array.isArray(c.history) ? c.history : [], { onPick: c.onPick, onRemove: c.onRemove, onClear: c.onClear });
+      openSubmenu(b, Array.isArray(c.history) ? c.history : [], {
+        onPick: c.onPick, onRemove: c.onRemove, onClear: c.onClear, forme: c.forme, onForma: c.onForma,
+      });
       if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; }
       return true;
     }
