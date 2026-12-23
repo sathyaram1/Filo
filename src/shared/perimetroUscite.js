@@ -223,7 +223,7 @@
 
   global.SN_PERIMETRO = Object.freeze({
     FAMIGLIE, DICHIARABILI, DICHIARA, MAX_RICHIESTA, MAX_RIGHE,
-    classeDi, etichetta, rigaRichiesta, nuovo, erede, dichiara, contamina, lettura, allarga, usciteVive, verdetto,
+    classeDi, etichetta, rigaRichiesta, nuovo, erede, dichiara, daMessaggio, contamina, lettura, allarga, usciteVive, verdetto,
     frasePerche, azione, riassunto,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
