@@ -2266,7 +2266,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (!gestoVero(e) || btn.disabled) return;
       btn.disabled = true;
       if (continuaAperto === btn) continuaAperto = null;
-      submit({ userAction: 'l\'utente ha chiesto di proseguire da dove ti eri fermato', preActionUrl: urlPrimaDelPasso(), daGesto: true, dopoDocumenti });
+      submit({ userAction: 'l\'utente ha chiesto di proseguire da dove ti eri fermato', preActionUrl: urlPrimaDelPasso(), daGesto: true, dopoDocumenti, catena });
     });
     riga.append(`mi sono fermato dopo ${MAX_PASSI_DA_SOLO} passi fatti da solo `, btn);
     continuaAperto = btn;
