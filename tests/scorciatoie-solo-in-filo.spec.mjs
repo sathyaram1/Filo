@@ -103,7 +103,7 @@ test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la sp
   const frame = page.frames().find((f) => f !== page.mainFrame());
   await seleziona(frame, '#inner-text');
   await premi(app, 'E');
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup', frame))?.visibile, { timeout: 8000 }).toBe(true);
+  await spiegazioneAccanto(app, 'Testo dentro il riquadro incorporato');
 });
 
 test('Alt+S salva la pagina e chiude la scheda una volta sola, anche tenendolo premuto', async ({ app, openTab, testServer }) => {
