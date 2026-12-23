@@ -323,7 +323,7 @@ async function copertureIntorno(pagine, scatta) {
   return {
     img,
     pagine: pagine.map((_, i) => {
-      const no = rifiutoDellaMisura(prima[i]) || rifiutoDellaMisura(dopo[i]) || (f[i].nonCoperti ? 'segreti' : null);
+      const no = (passwordPrima[i] || passwordDopo[i] ? 'password' : null) || rifiutoDellaMisura(prima[i]) || rifiutoDellaMisura(dopo[i]) || (f[i].nonCoperti ? 'segreti' : null);
       return no ? { no } : { lista: coperture([prima[i], dopo[i]], f[i].campi), vista: prima[i].vista };
     }),
   };
