@@ -553,10 +553,7 @@
   }
 
   $('cerca').addEventListener('input', () => { filtro = semplice($('cerca').value).trim(); disegna(); });
-  chrome.runtime.onMessage.addListener((m) => {
-    if (m && m.type === MSG.PASSWORD_CAMBIATE) carica();
-    if (m && m.type === MSG.SHORTCUT_TRIGGERED && m.command === 'open-help-sidebar') flash('Qui l’Aiuto non si apre: cosa c’è in questa pagina lo vedi solo tu.');
-  });
+  chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.PASSWORD_CAMBIATE) carica(); });
   // Un segreto non resta a schermo in una scheda che nessuno guarda.
   document.addEventListener('visibilitychange', () => { if (document.hidden && aperta) copri(aperta); });
   window.addEventListener('hashchange', () => { if (dati) vaiAllAncora(); });
