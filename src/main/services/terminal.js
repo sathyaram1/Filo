@@ -456,9 +456,11 @@ function extractCwdMark(rawStdout, mark) {
 
 // Non rigetta mai: gli errori di spawn finiscono in stderr/code, così il chiamante ha sempre un
 // esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
-function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true } = {}) {
+// `confermato`: l'utente ha detto sì a questo comando, e i suoi script trovano i compagni nella cartella (#2312.1). Chi
+// parte da solo no: il `tsc.cmd` del PATH chiama `node`, e prenderebbe quello di un archivio estratto.
+function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true, confermato = false } = {}) {
   const cmd = String(command || '').trim();
-  const env = ambienteComandi(chiesto || undefined);
+  const env = confermato === true ? ambienteComandi(chiesto || undefined) : ambienteDelModello(chiesto);
   const startedAt = Date.now();
   const usedShell = shell || defaultShell();
   return new Promise((resolve) => {
