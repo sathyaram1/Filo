@@ -2,7 +2,7 @@
 // non deve essersi mosso. Lo usano verify-local (critica) e dispatch (--record-verifier).
 // Unit test: tests/unit/codiceFermo.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 
 const PROVE_GIRO = 'tests/verifica/';
 
