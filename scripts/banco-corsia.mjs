@@ -125,6 +125,32 @@ export function resoconto({ modello, soglia, righe }) {
   return out.join('\n');
 }
 
+export function resocontoTurno({ modello, righe }) {
+  const fatte = righe.filter((x) => !x.errore);
+  const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
+  for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
+  const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
+  if (fatte.some((x) => x.senzaRicordi != null)) {
+    const serve = fatte.filter((x) => x.ricordi === true);
+    const nonServe = fatte.filter((x) => x.ricordi === false);
+    const persi = serve.filter((x) => x.senzaRicordi);
+    out.push(`ricordi: no sbagliati ${persi.length}/${serve.length}, no giusti ${nonServe.filter((x) => x.senzaRicordi).length}/${nonServe.length}`);
+    for (const x of persi) out.push(`  RICORDO PERSO «${x.m}»${conP(x, 'r_ricordi')}`);
+    for (const x of nonServe.filter((y) => !y.senzaRicordi)) out.push(`  in dubbio «${x.m}»${conP(x, 'r_ricordi')}`);
+    out.push(`  il più basso fra quelli che servono: ${Math.min(...serve.map((x) => x.probabilita.r_ricordi)).toFixed(3)}`);
+  }
+  const attese = fatte.flatMap((x) => x.chiede.map((f) => ({ x, f })));
+  const torto = fatte.flatMap((x) => x.famiglie.filter((f) => !x.chiede.includes(f) && !(x.anche || []).includes(f)).map((f) => ({ x, f })));
+  out.push(`famiglie: sì giusti ${attese.filter(({ x, f }) => x.famiglie.includes(f)).length}/${attese.length}, sì sbagliati ${torto.length}`);
+  for (const { x, f } of torto) out.push(`  SÌ SBAGLIATO «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  for (const { x, f } of attese.filter((y) => !y.x.famiglie.includes(y.f))) out.push(`  mancata «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  const ms = fatte.map((x) => x.ms).filter(Number.isFinite);
+  const costi = fatte.map((x) => x.costoUsd).filter(Number.isFinite);
+  out.push(`tempo: mediana ${sec(quantile(ms, 0.5))}, 90% ${sec(quantile(ms, 0.9))}`
+    + (costi.length ? `; costo per mille messaggi ${(costi.reduce((a, b) => a + b, 0) / costi.length * 1000).toFixed(3).replace('.', ',')} $` : ''));
+  return out.join('\n');
+}
+
 function leggiEnv(f) {
   if (!fs.existsSync(f)) return {};
   return Object.fromEntries(fs.readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
