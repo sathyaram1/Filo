@@ -211,7 +211,8 @@ function argomentiDelloSmistamento(resto) {
     if (typeof out[k] === 'string' && out[k] !== '-' && out[k].length > max) return { errore: `--${k} è lungo ${out[k].length} caratteri, il massimo è ${max}.` };
   }
   if (op === 'ricevuti' && !RICHIESTE.includes(out.richiesta)) return { errore: `--richiesta è ${RICHIESTE.join(' o ')}: la fiducia da dare al lavoro, o un permesso (anche una chiave) che solo l'owner scrive.` };
-  if (op === 'automatica') {
+  if (nonUnaRiga(op, out.testo)) return { errore: '--testo di smista consiglio è una riga sola per l\'owner: togli gli a capo.' };
+  if (out.scelta !== undefined) {
     const n = Number(out.scelta);
     if (!Number.isInteger(n) || n < 1) return { errore: `--scelta vuole il numero dell'opzione (da 1), non "${String(out.scelta).slice(0, 20)}".` };
     out.scelta = n - 1;
