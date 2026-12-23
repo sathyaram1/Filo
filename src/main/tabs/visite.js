@@ -206,6 +206,8 @@ class VisiteSchede {
 
   // Una pagina coperta perché di una categoria bloccata (#985) non entra nel filo: la sua visita in attesa si butta.
   scarta(wc) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) sospesa.pagina = null;
     const v = this.inAttesa.get(wc);
     if (!v) return;
     this.inAttesa.delete(wc);
