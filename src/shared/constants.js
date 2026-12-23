@@ -1276,6 +1276,12 @@
     for (const [k, s] of Object.entries(v)) if (k && Object.values(ACCESI_BT).includes(s)) out[k] = s;
     return out;
   }
+  // #2557 — da dove si riempie la cronologia degli appunti: i tre valori di `cronologiaAppunti`, scritti solo qui.
+  const APPUNTI_DA = Object.freeze({ TUTTI: 'tutti', FILO: 'filo', SPENTA: 'spenta' });
+  const APPUNTI_DETTI = Object.freeze({ tutti: 'da Filo e dagli altri programmi', filo: 'solo da Filo', spenta: 'spenta' });
+  function sceltaAppunti(v) {
+    return Object.values(APPUNTI_DA).includes(v) ? v : APPUNTI_DA.TUTTI;
+  }
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
