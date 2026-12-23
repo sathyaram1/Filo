@@ -228,7 +228,10 @@ browser «l'Esc lo gestisco io», e da lì il tasto ricomincia a passare da dove
 si decide: main, poi documento, poi la regola di sempre. Filo lo chiede solo
 mentre ha qualcosa di suo aperto sopra la pagina (l'avviso arriva da
 `SN_FILO_UI.onMark`, l'unico punto da cui passa ogni riquadro disegnato sopra
-un sito) e lo restituisce appena non gli resta niente aperto. Chiederlo sempre
+un sito) e lo restituisce appena non gli resta niente aperto. Il menu del tasto
+destro nasce in uno strato sopra la scheda e la pagina non lo sa aperto: per lui
+glielo dice il main appena lo mostra (`chiediEscSopraLoSchermoPieno`, #3421).
+Chiederlo sempre
 avrebbe portato via i tasti a chi se li era presi lui — un gioco, un desktop
 remoto — per un tasto che in quel momento non serviva a nessuno. Dove il
 browser non lo presta (una pagina non sicura, dove l'API non esiste) resta il
