@@ -266,7 +266,7 @@ async function aggiornaVerifica(chi, versioni) {
   const nuovo = join(casa, 'deposito');
   const via = (cosa) => rmSync(cosa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   const dimentica = () => [
-    ...readdirSync(casa).filter((n) => !['deposito', 'wrapper'].includes(n)).map((n) => join(casa, n)),
+    ...readdirSync(casa).filter((n) => n !== 'deposito').map((n) => join(casa, n)),
     ...['.gradle', 'build', join('app', 'build')].map((n) => join(PROGETTO, n)),
   ].forEach(via);
   console.log('▸ Cerco da capo ogni libreria per calcolare le impronte');
