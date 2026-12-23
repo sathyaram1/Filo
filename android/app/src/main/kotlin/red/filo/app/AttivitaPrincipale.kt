@@ -28,7 +28,7 @@ class AttivitaPrincipale : ComponentActivity() {
 fun SchermataIniziale() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         BasicText(
-            text = "",
+            text = stringResource(R.string.nome_app),
             style = TextStyle(color = colorResource(R.color.testo), fontSize = 40.sp),
         )
     }
