@@ -2891,7 +2891,8 @@
     if (gia) return U.collegamentoScritto(gia.getAttribute('href')) || '';
     const dallaSelezione = U.collegamentoScritto(selInfo && selInfo.selection);
     if (dallaSelezione || !PAGINA_DI_FILO) return dallaSelezione;
-    const ultima = Array.isArray(clipboardHistory) ? clipboardHistory.find((e) => e && e.type === 'text') : null;
+    const copie = clipboardHistory && Array.isArray(clipboardHistory.items) ? clipboardHistory.items : [];
+    const ultima = copie.find((e) => e && e.type === 'text');
     return (ultima && U.collegamentoScritto(ultima.text)) || '';
   }
 
