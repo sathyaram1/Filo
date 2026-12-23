@@ -330,7 +330,7 @@
   function suInput(e) {
     const c = corrente;
     if (!c || riempiendo || bersaglio(e) !== c.el) return;
-    if (e.isTrusted) c.dati.digitato = String(c.el.value || '');
+    if (e.isTrusted) { c.dati.digitato = String(c.el.value || ''); c.chiesta = false; }
     invia(e.isTrusted ? 'scrive' : 'input');
   }
 
