@@ -252,6 +252,12 @@
       // Per ogni file del cestino, le sorgenti senza le quali il comando fallisce e non lo sostituisce.
       servono: Object.fromEntries([...note.servono].filter(([f]) => note.cestino.has(f))),
       fiducia: [...note.fiducia].map(([autore, cosa]) => ({ autore, cosa })),
+      // Per il modello del riquadro (#1908): la chiave del perché, e i nomi che ci vanno nel titolo.
+      tipo: Object.keys(P.MOTIVI_COSTO).find((k) => P.MOTIVI_COSTO[k] === motivo) || '',
+      ingressi: [...note.ingressi].map(([percorso, modo]) => ({ percorso, modo })),
+      installati: [...note.installati], lanciati: [...note.lanciati], clonati: [...note.clonati],
+      // Quello che il titolo deve dire anche quando il perché è un altro: i file delicati che escono, i permessi.
+      delicati: [...note.delicati], admin: note.admin,
     };
   }
 
