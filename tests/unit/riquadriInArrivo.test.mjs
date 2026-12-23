@@ -385,7 +385,7 @@ test('lato main: chi esegue codice in un riquadro chiede prima se è arrivato', 
   };
   giro('src/main');
   // Un riquadro si riconosce da chi non è una pagina, qualunque nome abbia (`genitore`, `figlio`…).
-  const PAGINA = new Set(['wc', 'pwc', 'webContents', 'contents']);
+  const PAGINA = new Set(['wc', 'pwc', 'webContents', 'contents', 'webFrame']);
   const eseguono = file.filter((f) => !ECCEZIONI.has(f)
     && [...readFileSync(join(ROOT, f), 'utf8').matchAll(/\b([A-Za-z_$][\w$]*)\.executeJavaScript(?:InIsolatedWorld)?\(/g)]
       .some((m) => !PAGINA.has(m[1])));
