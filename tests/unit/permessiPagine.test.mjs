@@ -93,8 +93,10 @@ test('Detta e Incolla non aprono niente al sito: nessun lasciapassare, e un no s
   assert.deepEqual(chiedi(ses, wc, 'media', { mediaTypes: ['audio'] }), [false]);
   const ascolto = readFileSync(new URL('../../src/shared/ascolto.js', import.meta.url), 'utf8');
   assert.match(ascolto, /SN_MICROFONO_CORNICE \? await microfonoDellaCornice/, 'sulle pagine web Detta ascolta dalla cornice');
-  const azioni = readFileSync(new URL('../../src/content/actions.js', import.meta.url), 'utf8');
-  assert.doesNotMatch(azioni, /navigator\.clipboard\.read/, 'Incolla non legge gli appunti col permesso della pagina');
+  for (const f of ['actions.js', 'incolla.js']) {
+    const azioni = readFileSync(new URL(`../../src/content/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(azioni, /navigator\.clipboard\.read/, 'Incolla non legge gli appunti col permesso della pagina');
+  }
 });
 
 test('una pagina che non sta in una scheda (nessuno a cui chiedere) riceve no', () => {
