@@ -2578,7 +2578,8 @@
     if (deps.sceltaAutonomia) sceltaAutonomiaEl = deps.sceltaAutonomia;
     if (deps.sceltaContatori) sceltaContatoriEl = deps.sceltaContatori;
     if (deps.prosegui) prosegui = deps.prosegui;
-    if (deps.pagina) paginaMia = deps.pagina;  }
+    if (deps.pagina) paginaMia = deps.pagina;
+  }
 
   // #1294 — una risposta riletta dall'archivio racconta ogni azione con la sua riga, e i file col loro bottone. Oltre
   // `RIGHE_VISTE` voci le riuscite stanno nella frase riassunto, che le elenca al passaggio del mouse.
