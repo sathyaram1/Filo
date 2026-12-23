@@ -432,6 +432,8 @@ app.whenReady().then(async () => {
   try { require('./services/handlers').sweepPendingChats().catch(() => {}); } catch (_) {}
   // SPEC-CONTESTO fase 4: una volta al giorno le righe delle ore di ieri diventano la riga del giorno.
   try { require('./services/compattazioneFilo').avvia(); } catch (_) {}
+  // #3450 — la riflessione guarda da sé quando l'utente è fermo.
+  try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
 
   // #322 — le scadenze si controllano nel main: altrimenti una sveglia scatta
   // solo se la newtab è aperta.
