@@ -139,7 +139,18 @@
       return true;
     }
 
-    function scaricatore(prog, parole) {
+    // `--interface dati.sito.com`: il nome di un computer si cerca in rete, e chi possiede il sito lo legge. Una scheda di
+    // rete (`eth0`), un IP di qui e `-` no.
+    function daCercare(parola, valore) {
+      const v = valore.split('!').pop();
+      if (parola.variabile || parola.ignoto) { if (!v.includes('.')) return false; esito.illeggibile = true; return true; }
+      const sito = leggiSito(v, (x) => sitoDellArgomento(x, tld));
+      if (!sito || /^http:\/\/(?:[\d.]+|\[.*\])(?:[:/]|$)/.test(sito) || qui(sito)) return false;
+      metti(sito);
+      return true;
+    }
+
+    function scaricatore(prog, parole, c, prof) {
       const args = [];
       for (let i = 0; i < parole.length; i++) {
         if (PARAMETRI_PS.test(parole[i].testo)) continue;
