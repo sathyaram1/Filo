@@ -77,7 +77,7 @@
 //         l'owner: il lavoro resta fermo finché lui non risponde con una nota (SPEC-MANUTENTORE § 4).
 //       → exit 5, e niente rilasciato, se nella cartella lavora ancora qualcuno (#1480): per l'orchestratore un
 //         battito, un salvataggio recente o un processo (`--forza` solo per il worker morto davvero), per un worker
-//         i suoi processi.
+//         i suoi processi. Exit 0 = rilasciato, 4 = RIFIUTATO dal server, 3 = canale giù, 1 = fermato qui.
 //       → fine lavoro: il biglietto muore e il semaforo si libera. Con
 //         `--guasto` DICHIARI un guasto al server (docs/SPEC-MANUTENTORE.md §7):
 //         ferma solo il lavoro di questo biglietto, finché il manutentore non
