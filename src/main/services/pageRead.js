@@ -701,7 +701,7 @@ function inDisparte(funzione, argomenti) {
       w = new Worker(codiceEstrattore, { eval: true, workerData: { funzione, argomenti } });
     } catch (_) {
       // Senza thread (un ambiente che non li dà) si estrae qui: lento su una pagina enorme, ma la lettura riesce.
-      try { ok(PT.estrai(html, { url })); } catch (e) { no(e); }
+      try { ok(PT[funzione](...argomenti)); } catch (e) { no(e); }
       return;
     }
     let finito = false;
