@@ -130,7 +130,7 @@ async function semina(app, schede) {
   }, { schede });
 }
 
-test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata detta così, e chi aspetta il movimento aspetta', async ({ app }) => {
+test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata non c\'è, e chi aspetta il movimento aspetta', async ({ app }) => {
   const page = await homeDiAvvio(app);
   await page.waitForTimeout(500);
   await riscatta(app);
