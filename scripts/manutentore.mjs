@@ -2125,7 +2125,11 @@ export function controlliLocali(cmd, argv) {
       return ignote(cmd) || (senzaOpzioni(argv.slice(1)).filter((x) => x !== '-').join(' ').trim() ? '' : 'feedback vuole il titolo, poi - e il testo da stdin');
     }
     case 'domanda-fine': return /^[a-z][a-z0-9-]{1,40}$/.test(String(a)) ? '' : 'domanda-fine vuole il ruolo (per esempio verifier), poi - e il testo da stdin, o --togli';
-    case 'novita': return a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : '';
+    case 'novita': {
+      if (a && !['consegna', 'capacita'].includes(a)) return 'novita da sola stampa il contesto, novita capacita <id…> le voci del manifesto, novita consegna <file.json> consegna i punti';
+      if (b || !a) return '';
+      return a === 'consegna' ? 'novita consegna vuole il file JSON dei punti' : 'novita capacita vuole gli id delle voci';
+    }
     case 'interventi': { const g = giorniInterventi(opzione(argv, '--giorni')); return g.ok ? '' : g.motivo; }
     default: return '';
   }
