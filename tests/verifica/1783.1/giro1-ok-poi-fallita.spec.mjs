@@ -80,6 +80,8 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
     ]);
     await chiedi(page, 'segnala il timer e crea la cartella');
     for (let i = 0; i < 2; i++) {
+      // Il popup di un comando non si apre da solo: si preme il suo bottone.
+      if (i) await page.locator('.dash-action-btn', { hasText: 'mkdir' }).last().click({ timeout: 10_000 });
       await expect.poll(() => confirmText(page), { timeout: 20_000 }).toMatch(i ? /mkdir/ : /timer/i);
       await scrollConfirmToEnd(page);
       await clickConfirm(page, 'ok');
