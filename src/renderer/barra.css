@@ -180,7 +180,7 @@ html.accanto .pannello {
 @media (prefers-color-scheme: dark) {
   .ico.risposta::after { box-shadow: 0 0 0 2px var(--tab-bg, var(--tab-active)); }
 }
-/* Il cassetto di «Altro…»: una linea sopra lo separa dalle icone in vista, la freccia si gira quando è aperto. */
+/* Il cassetto di «Altro…»: una linea sopra lo separa dalle icone in vista. */
 .ico.altro { height: 26px; margin-top: 2px; }
 .ico.altro::before {
   content: "";
