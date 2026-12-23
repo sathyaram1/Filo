@@ -325,7 +325,7 @@ test('«Apri in nuova tab» del menu di Filo apre il collegamento anche se la pa
   const dest = testServer.html('<title>DEST</title>');
   const page = await testServer.openReady(openTab, `<!doctype html><body style="padding:24px"><a id="l" href="${dest}">collegamento</a>
     <script>var AD=${JSON.stringify(ad)};${PUBBLICITA}</script></body>`);
-  await page.locator('#l').click({ button: 'right', position: { x: 8, y: 8 } });
+  await clicVero(app, page, '#l', { button: 'right' });
   const menu = menuDi(page).locator('.sn-menu');
   await expect(menu).toBeVisible();
   await page.waitForTimeout(5600);
