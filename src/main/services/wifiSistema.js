@@ -498,7 +498,15 @@ function scansioneMac(righe) {
   };
   const redatto = (n) => typeof n === 'string' && /^<redacted>$/i.test(n.trim());
   const nascosto = (n) => typeof n !== 'string' || !n.trim() || redatto(n);
+  // «36 (5GHz, 80MHz)»; i macOS più vecchi danno il solo numero del canale, di quando i 6 GHz non c'erano.
+  const banda = (c) => {
+    const m = /^\s*(\d+)(?:.*?\b(2|5|6)(?:[.,]4)?\s*GHz)?/i.exec(String(c ?? ''));
+    if (!m) return null;
+    if (m[2]) return m[2] === '2' ? '2,4' : m[2];
+    return Number(m[1]) <= 14 ? '2,4' : '5';
+  };
   let attuale = null;
+  let bandaAttuale = null;
   let redatti = false;
   const viste = [];
   for (const i of interfacce) {
