@@ -681,6 +681,13 @@
       if (consigli) testa.appendChild(el('span', 'mg-dq-badge', 'Consigliata'));
       if (fatta === i) testa.appendChild(el('span', 'mg-dq-badge mg-dq-badge--scelta', 'Scelta'));
       li.appendChild(testa);
+      if (o.bozza && dip.apriBozza) {
+        const img = el('img', 'mg-dq-bozza mg-img-loading');
+        img.alt = `Bozza dell’opzione ${i + 1}`;
+        img.dataset.url = o.bozza;
+        dip.apriBozza(img);
+        li.appendChild(img);
+      }
       if (o.pro || o.contro) {
         const pc = el('div', 'mg-dq-procontro');
         if (o.pro) { const p = el('div', 'mg-dq-pro'); p.append(el('span', 'mg-dq-pc', 'Pro'), md(o.pro)); pc.appendChild(p); }
