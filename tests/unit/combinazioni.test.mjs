@@ -137,7 +137,7 @@ test('usare: una sequenza mai finita torna alla pagina, nell\'ordine premuto', (
   assert.deepEqual([r.prendi, r.rimetti.map((e) => e.key)], [true, ['g', 'x']]);
   a.tasto(main('g'), { voci: v, nelCampo: false });
   assert.deepEqual(a.scaduta().map((e) => e.key), ['g']);
-  assert.equal(a.inAttesa(), PC);
+  assert.equal(a.inAttesa(), false);
 });
 
 test('usare: un tasto tenuto premuto non riparte e non arriva alla pagina', () => {
