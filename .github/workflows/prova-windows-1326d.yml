@@ -1,0 +1,42 @@
+# TEMPORANEO (#1326). Si toglie prima della consegna.
+name: Prova Windows 1326 d
+on:
+  push:
+    paths: ['.github/workflows/prova-windows-1326d.yml']
+permissions:
+  contents: read
+concurrency:
+  group: prova-windows-1326d-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ganci:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: [ora, 749c0ebc48]
+        caso: [fsmonitor, spazio]
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - if: matrix.commit != 'ora'
+        run: git checkout -q ${{ matrix.commit }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts || npm ci --ignore-scripts
+      - name: Prove
+        run: |
+          if [ "${{ matrix.caso }}" = fsmonitor ]; then git config --global core.fsmonitor true; git config --global core.untrackedCache true; fi
+          if [ "${{ matrix.caso }}" = spazio ]; then
+            mkdir -p "/c/Users/agenti AI/Temp"; T=$(cmd //c 'for %I in ("C:\Users\agenti AI\Temp") do @echo %~sI' | tr -d '\r'); echo "$T"; export TEMP="$T" TMP="$T"
+          fi
+          R=0
+          for f in autoCommitGate autoCommitGateSessione salvataggioCloni; do
+            I=$SECONDS
+            node --test --test-timeout=240000 --test-reporter=tap tests/unit/$f.test.mjs > r.log 2>&1 && E=ok || { E=ROSSO; R=1; }
+            echo "== $f $E $((SECONDS-I))s"; [ $E = ok ] || tail -80 r.log
+          done
+          ps -W | grep -i "git" | head -20 || true
+          exit $R
