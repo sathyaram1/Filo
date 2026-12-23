@@ -213,8 +213,9 @@
     }
 
     // Il programma di un pezzo è la prima parola, o dopo uno che ne lancia altri (sudo, xargs, `bash -c`) quella che ne ha il nome.
+    const illeggibile = () => { esito.rete = true; esito.illeggibile = true; };
     function pezzo(parole, aperta, c, prof) {
-      const nomi = parole.map((p) => C.nomeProgramma(p.testo.toLowerCase().replace(/^[{(]+/, '')));
+      const nomi = parole.map((p) => C.nomeProgramma(p.testo.toLowerCase().replace(/^[{(@]+/, '')));
       const rete = (n) => C.nomi.has(n) || n === 'git';
       let i = 0;
       if (!rete(nomi[0])) {
