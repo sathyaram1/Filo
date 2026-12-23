@@ -277,10 +277,8 @@ test('in chat: se dal diario se ne va più di quello che si è detto, Filo chied
   await semina(app, [...DIARIO, { giorniFa: 3, h: 9, testo: 'mando la mail al notaio', riga: 'mandata la mail al notaio' }]);
   const lunga = `portato Pepe dal veterinario ${'e poi ancora '.repeat(90)}fine`;
   try {
-    await modelloFinto(app, [
-      usa('dimentica', { testo: 'mail' }), { text: 'Aspetto.' },
-      usa('correggi', { testo: 'Pepe', nuovo: lunga }), { text: 'Aspetto ancora.' },
-    ]);
+    // Fermo sulla conferma il turno finisce lì: ogni passo ha il suo modello.
+    await modelloFinto(app, [usa('dimentica', { testo: 'mail' }), { text: 'Va bene.' }]);
     await chiedi(casa, 'dimentica le mail');
     await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('mail al notaio');
     expect(await confirmText(casa)).toContain('mail al relatore');
