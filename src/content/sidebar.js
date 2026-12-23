@@ -626,6 +626,7 @@
     else if (d.comando === 'chiudi') close({ davvero: !!d.davvero });
     else if (d.comando === 'posa') posaDelPasso(Number(d.id) || 0, d.rect || null);
     else if (d.comando === 'azione') suAzioneUtente(d);
+    else if (d.comando === 'campo') Correzioni.cambiato((c) => campoSotto(c) && c.sotto === String(d.id));
   }
 
   // ---------- La nota del passo, nello strato (#1509.3) ----------
