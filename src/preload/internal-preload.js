@@ -105,7 +105,7 @@ function injectContentScriptStyles() {
   // Dove protocol.js ha dato alla pagina gli indirizzi diretti (src/main/fileDiretti.js) si chiedono di lì anche questi.
   const schema = document.querySelector('script[src^="filo-file:"], link[href^="filo-file:"]') ? 'filo-file' : 'filo';
   for (const f of STYLES) {
-    if (document.querySelector(`link[href="filo://style/${f}"], link[href="filo-file://style/${f}"]`)) continue;
+    if (document.querySelector(`link[href="filo://style/${f}"], link[href="filo-file://style/${f}"], style[data-dentro="filo://style/${f}"]`)) continue;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = `${schema}://style/${f}`;
