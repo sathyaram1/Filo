@@ -1,5 +1,5 @@
 // Le regole del progetto Android che non hanno bisogno di Java: quando serve provarlo, dove sta l'SDK, cosa installare,
-// e se un lancio di Gradle fallito si può riprovare. Chi lancia davvero è scripts/android.mjs.
+// e se uno scaricamento fallito si può riprovare. Chi lancia davvero è scripts/android.mjs.
 // Regole: patterns/android-si-costruisce-senza-rete.md; sentinella: tests/unit/android.test.mjs.
 
 import { createHash } from 'node:crypto';
