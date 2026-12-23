@@ -95,6 +95,7 @@ function sorgenteSonda(nome) {
       var el = this, src = '', muto = false, prima = false;
       try {
         segui(el);
+        if (zittito === el) zittito = null;
         src = el.currentSrc || el.src || '';
         // Un video della pagina che parte da sé intanto (un'anteprima) non è il vocale chiesto.
         if (src && armata > Date.now() && (el.tagName === 'AUDIO' || !el.isConnected)) {
