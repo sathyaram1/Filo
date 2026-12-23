@@ -298,6 +298,20 @@ test('porta-ramo porta solo i tentativi scritti da dispatch, e solo sul ramo di 
   for (const args of [['porta-ramo', clone, 'worker/V-1'], ['punta-nuova', clone]]) no(args, /non so qual è il ramo di questo lavoro/);
 });
 
+test('porta-ramo rifiuta il tentativo di un altro feedback anche se l\'elenco della consegna lo nomina (#1736)', (t) => {
+  const { root, clone } = server(t);
+  const [mio, prima, altrui] = ['worker/mio-20261204T090107Z', 'worker/mio-20261201T090107Z', 'worker/altrui-20261201T090107Z'];
+  git(clone, 'checkout', '-q', '-b', mio);
+  for (const [ramo, da] of [[prima, 'worker/V-1'], [altrui, 'worker/V-2']]) git(clone, 'update-ref', `refs/remotes/origin/${ramo}`, `refs/remotes/origin/${da}`);
+  writeExpectation(root, { branch: mio, id: 'mio', tentativi: [prima, altrui] });
+  const punta = git(clone, 'rev-parse', 'HEAD');
+  const r = lancia(root, ['porta-ramo', clone, altrui]);
+  assert.equal(r.code, 1, r.testo);
+  assert.match(r.testo, /è il lavoro di un altro feedback/);
+  assert.equal(git(clone, 'rev-parse', 'HEAD'), punta);
+  assert.equal(lancia(root, ['porta-ramo', clone, prima]).code, 0);
+});
+
 test('porta-ramo: un conflitto risolto tenendo tutta la versione di qui chiude pulito, coi file pronti o no', (t) => {
   for (const pronti of [false, true]) {
     const { root, clone } = server(t);
