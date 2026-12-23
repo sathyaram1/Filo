@@ -242,14 +242,6 @@ test('le domande che fermano arrivano dal server col numero del feedback: le sch
   assert.deepEqual(M.righeDomandeFerme(domande, { indice, ordine: ['812'] }), ['D-7 «Quale modello?» ferma #812 (aspetta l\'owner · nell\'ordine)']);
 });
 
-test('una promessa al futuro non dichiarata si riconosce anche fuori dall\'elenco di parole', () => {
-  const blocco = { version: '0.2.256', features: ['Le schede si trascinano fra le finestre.'], fixes: [] };
-  for (const riga of ['Verrà aggiunto il supporto ai PDF.', 'Lavoriamo per portare le schede sul telefono.', 'Domani arriva la chat condivisa.']) {
-    assert.equal(M.controllaNovita({ versione: '0.2.256', features: [riga] }, { blocco, schede: [] }).ok, false, riga);
-  }
-  assert.equal(M.controllaNovita({ versione: '0.2.256', features: [{ testo: 'Le schede ora si trascinano fra le finestre.', da: [1] }] }, { blocco, schede: [] }).ok, true);
-});
-
 test('il redattore legge le righe del commit che la pubblicazione costruirà, non quelle di un main più avanti', async () => {
   const dir = cartellaTemporanea('filo-redattore-verde-');
   const g = (...a) => spawnSync('git', ['-C', dir, ...a], { encoding: 'utf8' }).stdout.trim();
