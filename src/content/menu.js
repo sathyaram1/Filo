@@ -205,7 +205,17 @@
     sceltaNelMenu(voce);
   }
 
-  function close() {
+  // Il menu chiuso di cui resta l'immagine finché l'icona premuta mostra la conferma (#3136): non riceve più niente.
+  let fantasma = null;
+  function togliFantasma() {
+    if (!fantasma) return;
+    clearTimeout(fantasma.tempo);
+    fantasma.root.remove();
+    fantasma = null;
+  }
+
+  function close({ resta = false } = {}) {
+    togliFantasma();
     try { dismissTooltip(); } catch (_) {}
     nascondiBersaglio();
     lettura.via();
