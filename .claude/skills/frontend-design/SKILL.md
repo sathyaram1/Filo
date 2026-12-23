@@ -1,8 +1,20 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: Usala quando crei o ridisegni una pagina o un componente dell'interfaccia di Filo, prima di scrivere HTML o CSS. Guida alle scelte visive (composizione, caratteri, movimento, testi) perché il risultato non sembri un modello generico. Vincono sempre filo_filosofia.txt, filo_design.txt e PATTERNS.md.
 license: Complete terms in LICENSE.txt
 ---
+
+> **Aggiunta di Filo, non fa parte del testo di Anthropic.** Filo ha modificato questo file: ha scritto questo riquadro
+> e la descrizione qui sopra. Il resto è la copia di `skills/frontend-design/` di github.com/anthropics/skills al commit
+> `719bc4d770751e89b8937629f83a2f87bcdef070`, presa il 23/12/2026 (Apache 2.0, in `LICENSE.txt`).
+>
+> - **In Filo il brief sono `filo_filosofia.txt`, `filo_design.txt` e `PATTERNS.md`, e vincono su tutto quello che segue.**
+>   Il brief c'è già: soggetto, pubblico e direzione non si chiedono al cliente.
+> - **I colori caldi e la fisicità sono una scelta di Filo, non un difetto da evitare.** Lo sfondo crema con l'accento
+>   terracotta, che più sotto è il primo segno di pagina generata, qui è il tema dell'app. Colori, caratteri e raggi si
+>   prendono dai token che ci sono, non da una palette inventata per la pagina.
+> - **Vale per le pagine e i componenti dell'app, non per siti.** Quello che segue sull'apertura della pagina («hero»)
+>   non si applica.
 
 # Frontend Design
 
