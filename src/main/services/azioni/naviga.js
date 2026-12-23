@@ -323,12 +323,14 @@ async function azioneScaricaFile(action, { sender }) {
         // Il clic lo chiede l'utente in chat: vale come un gesto sull'interfaccia di Filo per lo scaricamento che ne parte,
         // e alla pagina non regala l'attivazione (tests/unit/gestoNonRegalato.test.mjs).
         try { require('../permessiPagine').gestoSulloStrato(swc); } catch (_) {}
-        const p = await Motore.esporta(swc, { voluto: pulsante, esatto: true, premi: true });
-        if (p && p.link) link = p.link;
+        const p = await cercaEsportazione(swc, { voluto: pulsante, esatto: true, premi: true });
+        // La pagina può aver cambiato il link dopo il giudizio della porta e la domanda: un altro sito mai visto non si contatta.
+        if (p && p.link) { if (linkAltroSito(swc, p.link) === (action._link || '')) link = p.link; else cambiata = true; }
         return p;
       },
-      dopo: () => Motore.esporta(swc),
+      dopo: () => cercaEsportazione(swc),
     });
+    if (cambiata) return { executed: false, kept: true, output: { avviato: false, causa: 'cambiata', url, pulsante } };
     if (link) {
       const dalLink = await scaricaPerLaChat(swc, link);
       return { executed: !!dalLink.avviato, kept: true, output: { ...dalLink, url: link, pulsante } };
