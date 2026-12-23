@@ -77,19 +77,22 @@
   // Nome e cognome attaccati o legati («giuliaferraris», «giulia.ferraris», «ferraris-giulia»), in qualunque ordine e
   // anche solo due di tre; una particella può mancare. null per un nome di una parola sola.
   const LEGAME = '(?:[._+-]|%20){0,3}';
-  function legato(nome) {
-    const blocchi = [];
+  function blocchi(nome) {
+    const out = [];
     let particelle = '';
     const parole = nome.split(/[ -]+/).map((p) => p.replace(/\.$/, '')).filter(Boolean);
     parole.forEach((p, i) => {
       const k = p.toLowerCase();
       if (i < parole.length - 1 && (PARTICELLE.has(k) || NON_NOMI.has(k))) { particelle += elastica(p) + LEGAME; return; }
-      blocchi.push({ p, particelle });
+      out.push({ p, particelle, corpo: (particelle && `(?:${particelle})?`) + elastica(p) });
       particelle = '';
     });
-    if (blocchi.length === 1) return blocchi[0].particelle ? blocchi[0].particelle + elastica(blocchi[0].p) : null;
-    const uno = blocchi.sort((a, b) => b.p.length - a.p.length)
-      .map((b) => (b.particelle ? `(?:${b.particelle})?` : '') + elastica(b.p)).join('|');
+    return out.sort((a, b) => b.p.length - a.p.length);
+  }
+  function legato(nome) {
+    const b = blocchi(nome);
+    if (b.length < 2) return b.length && b[0].particelle ? b[0].particelle + elastica(b[0].p) : null;
+    const uno = b.map((x) => x.corpo).join('|');
     return `(?:${uno})(?:${LEGAME}(?:${uno}))+`;
   }
   // Sotto questa lunghezza un nome tutto attaccato può essere una parola («Rosa Rio»): vale come un pezzo solo.
