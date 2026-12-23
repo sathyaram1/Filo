@@ -25,6 +25,16 @@ function insieme(wc) {
   for (const ev of ['did-navigate', 'did-fail-load', 'render-process-gone', 'destroyed']) wc.once(ev, fine);
 }
 
+/** Carica `url` in `wc` dopo la barra delle schede: nello stesso processo le due si contendono il filo, e all'avvio la
+ * finestra aspetta lei (primo avvio 257 ms più lento, Windows). */
+function dopoLaBarra(win, wc, url) {
+  if (win?._filoIncognito) { wc.loadURL(url); return; }
+  const carica = () => { if (!wc.isDestroyed()) { insieme(wc); wc.loadURL(url); } };
+  const shell = win?.webContents;
+  if (shell && !shell.isDestroyed() && shell.isLoading()) shell.once('did-stop-loading', carica);
+  else carica();
+}
+
 const RICARICHE_AL_MINUTO = 3;
 /** La barra delle schede caduta si ricarica da sola: ora cade anche con le altre due, che rinascono già. */
 function rinasce(win) {
@@ -38,4 +48,4 @@ function rinasce(win) {
   });
 }
 
-module.exports = { insieme, rinasce };
+module.exports = { insieme, dopoLaBarra, rinasce };

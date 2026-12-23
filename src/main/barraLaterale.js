@@ -1385,8 +1385,7 @@ class BarraLaterale {
     collegaScorciatoie(wc, this.win);
     wc.on('ipc-message', (_e, canale, dati) => this._messaggio(canale, dati));
     wc.on('render-process-gone', () => this._butta({ rinasci: true }));
-    if (!this._incognito()) require('./processoDellaBarra').insieme(wc);
-    wc.loadURL('filo://shell/barra.html' + (this._incognito() ? '?incognito=1' : ''));
+    require('./processoDellaBarra').dopoLaBarra(this.win, wc, 'filo://shell/barra.html' + (this._incognito() ? '?incognito=1' : ''));
     return vista;
   }
 
