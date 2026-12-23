@@ -212,11 +212,11 @@ const CANALI_FUORI = {
   WALLET_OWNER_LIMITE_PERSONALE: 'il limite di una persona sola, scelta nell\'elenco', WALLET_OWNER_APPLICA_MANOPOLE: 'riprova quello che il salvataggio non è riuscito ad applicare',
   ROUTINE_CREDITI_RESET: 'segna un azzeramento appena fatto su claude.ai, non un valore', MODELLI_CAMBI_ANNULLA: 'l\'annullo del registro della pagina: la chat ha il suo',
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
-  FEEDBACK_UPDATE: 'lavora un feedback, non un\'impostazione', FIDUCIA_SEGNA: 'giudica un feedback', DISCUTIAMONE_COPIA: 'copia un testo', AMBITO_TOGLI: 'lavora un feedback', FEEDBACK_CHIAVE_CARICA: SEGRETO,
-  DOMANDA_ANNULLA: 'risponde a una domanda', DOMANDA_ARCHIVIA: 'risponde a una domanda', DOMANDA_FIDUCIA: 'risponde a una domanda', DOMANDA_RIAPRI: 'risponde a una domanda', DOMANDA_RISPONDI: 'risponde a una domanda', DOMANDE_RIMEDIO_SANA: 'rimette a posto una domanda',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
-const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|MOSTRA|CONSIGLIO|RADICI|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN)$|^(OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|WALLET_STATE|DOMANDE_RIMEDIO|MSG)$/;
+// Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.
+const DEL_LAVORO = /^(FEEDBACK|FIDUCIA|DOMAND[AE]|MERGE_APPROVALS?|AMBITO|DISCUTIAMONE|COMPITO|RICORRENTE)_/;
+const LEGGE = /_(GET|ELENCO|STATO|STATUS|LIST|OVERVIEW|DETAIL|SERVED_BY|ANONIMI|INSTALLAZIONI|SOMME|TEMPI|CAMBIATA|CHANGED|SIGNIN|CLASSIFY)$|^(AI_REQUEST|GET_UPDATE_RECAP|OPEN_URL|TAB_IN_VISTA|TEST_DEFAULT_MODEL|FILO_STIMA_SOGLIA|STIMA_COSTO_MODELLI|WALLET_STATE|MSG)$/;
 test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o dice perché no', () => {
   const src = readdirSync(join(ROOT, 'src/pages/manage')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(ROOT, 'src/pages/manage', f), 'utf8')).join('\n');
   const perValore = new Map(Object.entries(MSG).map(([k, v]) => [v, k]));
