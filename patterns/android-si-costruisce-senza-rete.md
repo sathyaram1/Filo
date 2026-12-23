@@ -58,12 +58,19 @@ una libreria non prevista ferma la costruzione. Dopo un cambio:
 2. il diff si guarda: entrano solo le librerie che ti aspetti;
 3. con una versione nuova di Robolectric o dell'SDK cambia anche
    `robolectricAndroid`, l'archivio di Android che Robolectric chiede;
-4. con una versione nuova di Gradle cambia di solito anche `gradle-wrapper.jar`,
-   l'unico programma compilato nel repo. Un diff non lo mostra, quindi la sua
-   impronta è fissata in `tests/unit/android.test.mjs`: quella nuova si prende
-   dalla pagina delle impronte di Gradle (`gradle.org/release-checksums`, dalle
-   routine è chiusa), o dal jar dentro la distribuzione che ha passato
-   `distributionSha256Sum`. Mai dal file che si sta per consegnare.
+4. con una versione nuova di Gradle si cambiano insieme `distributionUrl` e
+   `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`.
+   L'impronta sta su `gradle.org/release-checksums` (dalle routine è chiusa).
+
+## Nessun programma compilato nel repo
+
+Non ci sono `gradle-wrapper.jar` e `gradlew`: un compilato non si legge, e uno
+sostituito passerebbe nel diff senza farsi vedere. Il controllo di sicurezza li
+boccia per regola, anche autentici. `android:prepara` scarica Gradle con curl,
+come gli strumenti dell'SDK, lo apre solo se ha l'impronta scritta nel progetto e
+lo lancia dal suo jar. Sta in `$GRADLE_USER_HOME/filo-android/gradle-<versione>`.
+Se Android Studio rimette quei file, git li ignora; la sentinella è in
+`tests/unit/android.test.mjs`.
 
 Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
