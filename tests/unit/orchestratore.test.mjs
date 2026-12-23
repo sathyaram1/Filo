@@ -998,7 +998,7 @@ test('un 2 corretto con la consigliata: nessun feedback, e la domanda parte solo
   const b = banco({ derived: [corretto] });
   const vera = b.dep.esegui;
   b.dep.esegui = async (cmd, args, o) => {
-    if (DOMANDE.test(args.join(' '))) b.per[o.cwd].entry.domandeAperte = [{ chiave: '[2i?] A o B?', id: 'D-9' }];
+    if (DOMANDE.test(args.join(' '))) b.per[o.cwd].entry.domandeAperte = [{ chiave: chiaveRilievo(corretto), id: 'D-9' }];
     return vera(cmd, args, o);
   };
   assert.equal((await b.motore.avvia()).pratiche[7].fase, 'fuso');
