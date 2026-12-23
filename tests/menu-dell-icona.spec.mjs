@@ -71,6 +71,33 @@ test('il menu dell\'icona dice cosa fa, blocca e sblocca, e una combinazione gi�
   await expect(sub).toBeVisible();
 });
 
+test('«Altro» porta l\'azione nella chat: accanto a un sito, nel campo se sei già nella home', async ({ app, openTab, testServer }) => {
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
+  const altro = async (page, id) => {
+    const menu = menuDi(page);
+    const icona = menu.icona(id);
+    await expect(icona).toBeAttached();
+    if (!(await icona.isVisible())) await menu.piu.click();
+    await icona.click({ button: 'right' });
+    await menu.sottomenu.locator('.sn-menu-item', { hasText: 'Altro: chiedi a Filo' }).click();
+  };
+  const casa = await openTab('filo://newtab/');
+  await expect(casa.locator('#input')).toBeVisible();
+  await casa.locator('#input').fill('una riga scritta');
+  await casa.locator('#input').click({ button: 'right' });
+  await altro(casa, 'paste');
+  await expect(casa.locator('.dash-rif', { hasText: 'Incolla' })).toBeVisible();
+  await expect(casa.locator('#input')).toHaveValue('una riga scritta');
+
+  const page = await testServer.openReady(openTab, SITO);
+  await page.locator('#vai').click({ button: 'right' });
+  await altro(page, 'share');
+  let chat = null;
+  await expect.poll(() => { chat = app.windows().find((p) => p.url().includes('accanto=1')) || null; return !!chat; }, { timeout: 10_000 }).toBe(true);
+  await expect(chat.locator('.dash-rif', { hasText: 'Condividi' })).toBeVisible({ timeout: 10_000 });
+  await chat.screenshot({ path: resolve(SHOTS, 'menu-dell-icona-altro.png') });
+});
+
 test('trascinata su un\'altra le due si scambiano e la trascinata resta bloccata', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
