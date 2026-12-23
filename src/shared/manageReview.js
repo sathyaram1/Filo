@@ -361,9 +361,6 @@
   // sezioni «(0)» dichiarerebbero il vuoto dove la verità è che non lo sappiamo.
   const CIPHER_PREFIXES = ['FENC', '[cifrato'];
   function looksEncrypted(value) {
-    // Migliaia di volte a ogni disegno, quasi sempre su uno stato in chiaro: decide la prima lettera, senza copie.
-    if (value == null) return false;
-    if (typeof value === 'string' && /^[a-z]/.test(value)) return false;
     const raw = String(value == null ? '' : value).trim();
     return CIPHER_PREFIXES.some((p) => raw.startsWith(p));
   }
