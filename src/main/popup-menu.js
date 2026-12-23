@@ -318,7 +318,7 @@ function dalMenu(s, canale, a, b) {
       contaRicerca(s, 'scelta', { attesaMs: Date.now() - ric.t0, posizione: ric.posti.get(typeof a === 'string' ? a : '') || null });
     }
     // Prima si chiude: chi sceglie può riaprire subito il menu (il secondo livello di una voce a due zone).
-    chiudi(s);
+    chiudi(s, { resta: c === true });
     if (scelta) { try { scelta(typeof a === 'string' ? a : ''); } catch (_) {} }
   } else if (canale === 'popup-menu:close') {
     if (s.aperto && a === s.giro) chiudi(s);
