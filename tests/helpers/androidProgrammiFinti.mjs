@@ -52,6 +52,7 @@ function gradle() {
     // «a|b»: vuole a, e quando manca dice di aver cercato tutti e due.
     const mancano = strato.map((f) => f.split('|')).filter(([f]) => !existsSync(join(deposito, f)));
     apre(strato.flatMap((f) => f.split('|')));
+    if (mancano.length) apre(scena.provvisori);
     if (mancano.length) finisce(1, `${mancano.map((nomi) => `> Could not find ${basename(nomi.at(-1))}.\n     Searched in the following locations:\n${nomi.map((f) => `       - file:${join(deposito, f)}\n`).join('')}`).join('')}\nBUILD FAILED\n`);
   }
   if (args.includes('--write-verification-metadata')) {
