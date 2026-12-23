@@ -332,8 +332,8 @@ class AttivazioneSchede {
     const ricordato = this._zoomPerSito.livello(host);
     const ora = Z.percentuale(ricordato || 0);
     if (ora === voluta) return true;
-    // Solo un host che la memoria conosce: ci arriva soltanto da ospiteDelSito, quindi è un sito.
-    if (ricordato == null) return false;
+    // Dopo una riapertura la memoria non conosce i siti rimasti al 100%: il loro cambio si annulla lo stesso.
+    if (ricordato == null && !ZoomPerSito.eUnSito(host)) return false;
     this._zoomPerSito.ricorda(host, Z.limita(Z.livello(voluta)));
     try {
       require('../services/registroCambi').registraZoom({ host, prima: ora, dopo: voluta }, { incognito: !!this.incognito });
