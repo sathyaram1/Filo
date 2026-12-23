@@ -50,7 +50,9 @@
     lunghe: new Map([
       ...per('file', 'output-document output-file append-output input-file directory-prefix config rejected-log load-cookies save-cookies '
         + 'certificate private-key ca-certificate ca-directory crl-file random-file warc-file warc-dedup warc-tempdir hsts-file'),
-      ...per('sito', 'base'),
+      ...per('sito', 'base dns-servers'),
+      ...per('nome', 'bind-address bind-dns-address'),
+      ...per('comando', 'use-askpass'),
       ...per('testo', 'header user-agent referer user password http-user http-password ftp-user ftp-password proxy-user proxy-password '
         + 'post-data post-file body-data body-file method execute'),
       ...per('altro', 'tries timeout dns-timeout connect-timeout read-timeout wait waitretry quota bind-address limit-rate '
