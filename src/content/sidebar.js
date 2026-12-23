@@ -2804,7 +2804,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Dopo le scelte: inserito subito sotto il messaggio, il documento resta sopra di loro.
       mostraFile(assistantEl, daMostrare);
       // Le correzioni stanno subito sotto il parere, sopra documento e scelte.
-      if (conCorrezioni) await mostraCorrezioni(assistantEl, parsed.correzioni, valutazione);
+      if (conCorrezioni) await mostraCorrezioni(assistantEl, parsed.correzioni, catena);
 
       // Il tooltip usa SOLO highlight.note, non il testo della chat, per non duplicare il
       // messaggio; per i fill il riquadro resta comunque (valore + Accetta).
