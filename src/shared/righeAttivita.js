@@ -195,11 +195,11 @@
     },
     LEGGI_FILE: (a) => {
       const title = (a._output && a._output.title) || '';
-      return title ? aPezzi('📄', ['Leggo: ', suo(title)]) : { icon: '📄', text: 'Leggo un file' };
+      return title ? aPezzi(['Leggo: ', suo(title)]) : { icon: '📄', text: 'Leggo un file' };
     },
     LEGGI_DOCUMENTO: (a) => {
       const nome = (a._output && a._output.name) || '';
-      return nome ? aPezzi('📄', ['Leggo il documento: ', suo(nome)]) : { icon: '📄', text: 'Leggo il documento' };
+      return nome ? aPezzi(['Leggo il documento: ', suo(nome)]) : { icon: '📄', text: 'Leggo il documento' };
     },
     // #778 — quale finestra ha guardato; quello che c'era sta nella risposta, non nel diario.
     VEDI_SCHERMO: (a) => {
@@ -907,7 +907,7 @@
     },
     APRI_FILE: (a) => {
       const f = suo(pulito(a.percorso || a.path).split(/[\\/]/).pop());
-      return f ? aPezzi('📄', ['File mostrato · ', f]) : { icon: '📄', text: 'File mostrato' };
+      return f ? aPezzi(['File mostrato · ', f]) : { icon: '📄', text: 'File mostrato' };
     },
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
