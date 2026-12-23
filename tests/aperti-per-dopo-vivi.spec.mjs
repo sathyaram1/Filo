@@ -167,6 +167,15 @@ test('le tolte di recente: tasto destro, rimetti in lista, togli per sempre, e l
   expect(await menuDi(home).vociScritte()).toEqual(['Rimetti in lista', 'Apri', 'Copia link', 'Togli per sempre']);
   await home.screenshot({ path: 'tests/.shots/aperti-per-dopo-tolte-menu.png' });
   await menuDi(home).scegli('Togli per sempre');
+  // #2556 — chiede prima, col nome della pagina: col no resta fra le tolte.
+  await expect.poll(() => confirmText(home)).toContain('Pagina A');
+  await home.screenshot({ path: 'tests/.shots/aperti-per-dopo-togli-conferma.png' });
+  await clickConfirm(home, 'cancel');
+  await expect(home.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(scheda(home, 'a')).toHaveCount(1);
+  await scheda(home, 'a').click({ button: 'right' });
+  await menuDi(home).scegli('Togli per sempre');
+  await clickConfirm(home);
   await expect(scheda(home, 'a')).toHaveCount(0);
   expect(await home.evaluate(async () => (await chrome.storage.local.get('savedPagesTolte')).savedPagesTolte.map((p) => p.id))).toEqual(['c', 'b']);
 
