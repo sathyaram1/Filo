@@ -21,6 +21,54 @@
     return opt;
   }
 
+  // Una voce del computer nella griglia: il disegno (l'ora, per l'orologio) e sotto il valore. `fa`: { apri, riquadro(punto),
+  // passa, frase(), conta(come), gesto(ev) } di chi la tiene.
+  function creaVoce(v, fa) {
+    const el = document.createElement('div');
+    el.className = 'dash-altro-app dash-sis-voce';
+    el.dataset.voce = v;
+    el.dataset.id = v;
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.draggable = true;
+    el.hidden = true;
+    const icona = document.createElement('span');
+    icona.className = 'dash-sis-icona';
+    const testo = document.createElement('span');
+    testo.className = 'dash-sis-testo dash-altro-nome';
+    el.append(icona, testo);
+    if (fa.passa) el.addEventListener('pointerenter', fa.passa);
+    el.addEventListener('click', () => { fa.conta('clic'); fa.apri(el); });
+    el.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      fa.conta('tasto_destro');
+      fa.riquadro(el, { x: e.clientX, y: e.clientY });
+    });
+    el.addEventListener('keydown', (e) => {
+      const menu = e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
+      if (!menu && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      fa.conta('tastiera');
+      if (menu) fa.riquadro(el);
+      else fa.apri(el);
+    });
+    // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
+    el.addEventListener('dragstart', (e) => {
+      const frase = fa.frase();
+      if (!frase || !e.dataTransfer) { e.preventDefault(); return; }
+      e.dataTransfer.setData('text/plain', frase);
+      e.dataTransfer.effectAllowed = 'copy';
+      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
+    });
+    // Presa da una chat, la voce è trascinata in chat; lasciata dove nessuno la prende, un trascinamento a vuoto.
+    el.addEventListener('dragend', (e) => {
+      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
+      if (ev) fa.gesto(ev);
+      else if (global.SN_GESTI) fa.conta('trascina_in_chat');
+    });
+    return { el, icona, testo, chiaveIcona: null };
+  }
+
   function inAttesa(opt, si) {
     if (!opt) return;
     opt.classList.toggle('dash-sis-occupato', si);
