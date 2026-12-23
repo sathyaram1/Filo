@@ -273,7 +273,6 @@ async function aggiornaVerifica(chi, versioni) {
   try {
     via(casa);
     mkdirSync(nuovo, { recursive: true });
-    symlinkSync(join(cartellaGradle(), 'wrapper'), join(casa, 'wrapper'), 'junction');
     dimentica();
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
