@@ -10,13 +10,13 @@ const tutto = (r) => [titolo(r), ...(r.riquadro.fatti || []), r.riquadro.parole]
 
 test.skip(process.platform === 'win32', 'comandi della shell di Linux e Mac');
 
-test('r6 «git reset --hard» butta le modifiche non salvate, non riscrive la storia', async ({ app }) => {
+test('r7«git reset --hard» butta le modifiche non salvate, non riscrive la storia', async ({ app }) => {
   const r = await esegui(app, 'git reset --hard');
   expect(r.needsConfirm).toBe(3);
   expect(tutto(r)).toMatch(/modifiche/i);
 });
 
-test('r6 un commento nel comando non diventa un file da cancellare', async ({ app }) => {
+test('r7un commento nel comando non diventa un file da cancellare', async ({ app }) => {
   const dir = cartellaInCasa('filo-v1908-r6-');
   const file = join(dir, 'Tesi.docx');
   writeFileSync(file, 'x');
@@ -26,7 +26,7 @@ test('r6 un commento nel comando non diventa un file da cancellare', async ({ ap
   expect(tutto(r), 'il testo del commento lo ha scritto il modello').not.toMatch(/inutile/);
 });
 
-test('r6 «rm cartella/*.jpg»: il riquadro dice quanti file sono, o in quale cartella', async ({ app }) => {
+test('r7«rm cartella/*.jpg»: il riquadro dice quanti file sono, o in quale cartella', async ({ app }) => {
   const dir = cartellaInCasa('filo-v1908-r6-');
   for (const n of ['a.jpg', 'b.jpg', 'c.jpg']) writeFileSync(join(dir, n), n);
   const r = await esegui(app, `rm "${dir}"/*.jpg`);
@@ -35,7 +35,7 @@ test('r6 «rm cartella/*.jpg»: il riquadro dice quanti file sono, o in quale ca
   expect(/\b3\b/.test(t) || t.includes(dir.split('/').pop()) || r.riquadro.comandoAperto === true, `detto: ${t}`).toBe(true);
 });
 
-test('r6 «npx cowsay» fa partire un programma: il titolo non dice «installare» né che si toglie disinstallandolo', async ({ app }) => {
+test('r7«npx cowsay» fa partire un programma: il titolo non dice «installare» né che si toglie disinstallandolo', async ({ app }) => {
   const r = await esegui(app, 'npx cowsay-1908 ciao');
   expect(r.needsConfirm).toBeTruthy();
   expect(tutto(r)).not.toMatch(/disinstall/i);
