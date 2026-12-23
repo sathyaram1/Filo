@@ -116,6 +116,7 @@
         });
         await d.carica();
         await Disco.fuoriDaIncognito(() => migra(d));
+        aperto = d;
         return d;
       })();
       apertura.catch(() => { apertura = null; });
