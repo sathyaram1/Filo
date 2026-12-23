@@ -65,7 +65,7 @@ function siScrive(pagina) {
   let vivi = [];
   try { vivi = (pagina.mainFrame.framesInSubtree || []).map(nodoDi); } catch (_) { return true; }
   const detti = vivi.map((n) => s.fuoco.get(n)).filter(Boolean);
-  return detti.includes('campo') || (detti.includes('altrove') && !detti.includes('libero'));
+  return detti.includes('campo') || !detti.includes('libero');
 }
 
 function attivaDi(win) {
