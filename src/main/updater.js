@@ -73,6 +73,8 @@ function nuovoStato() {
     rifiutata: null,      // la versione dell'ultimo controllo, scartata perché il numero non è quello dell'etichetta
     scaricamento: null,   // { versione, percento } finché scarica
     pronta: null,         // la versione scaricata
+    scaricata: null,      // l'ultima scaricata da electron-updater, quella che installerebbe all'uscita: resta anche se ritirata
+    ritirate: [],         // le versioni ritirate dall'owner, dall'ultima lettura (#2120)
     agganciata: false,    // electron-updater la installerà alla chiusura (vedi regola)
     ancora: null,         // { versione, impronte } ancorate dal server per l'ultima versione passata dal cancello
     gettone: null,        // il CancellationToken dello scaricamento in corso
