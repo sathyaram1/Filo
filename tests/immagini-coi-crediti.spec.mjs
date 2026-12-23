@@ -186,6 +186,8 @@ test('il produttore non risponde: «non sono riuscito a disegnarla» e «Riprova
   await expect(h.locator('.dash-bubble-filo').last()).toContainText('Niente disegno: ', { timeout: 30_000 });
   await expect(h.locator('.dash-bubble-filo').last()).not.toContainText(/502|Provider/);
   await expect(h.locator('.dash-riprova-immagine')).toBeVisible();
+  await h.locator('.dash-riprova-immagine').hover();
+  await h.screenshot({ path: join(SHOTS, '3497-non-riuscita.png') });
   // Tutti e due i tentativi restano dal produttore ammesso.
   expect(stato.immagini.every((r) => r.provider.allow_fallbacks === false && r.provider.only.join() === 'black-forest-labs')).toBe(true);
 });
