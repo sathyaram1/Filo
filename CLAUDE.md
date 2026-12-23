@@ -80,10 +80,8 @@ I commenti li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura:
   ricostruisce, non si scrive; se lo trovi, lo togli.
 - **Una o due righe.** Il racconto sta nel feedback o nel file di pattern: il
   numero (`#nnn`) si può citare, ma la regola deve reggere da sola.
-- **Una regola vive in un posto solo**, in quest'ordine di preferenza:
-  sentinella in `tests/unit/` > file di pattern > CLAUDE.md > commento. Gli
-  altri posti rimandano, non copiano. Un «NON cambiare» che si può verificare a
-  macchina è una sentinella, non un commento.
+- **Una regola vive in un posto solo**, in quest'ordine di preferenza: file di
+  pattern > CLAUDE.md > commento. Gli altri posti rimandano, non copiano.
 - **Intestazione di file: tre righe al massimo.** Cos'è, cosa non deve fare,
   dove stanno le sue regole.
 - **Niente cronologia** (la tiene git) e niente commento che ripete il nome
@@ -112,9 +110,9 @@ Nessuno di noi ha un Mac o un Linux desktop: le regole valgono mentre scrivi.
   aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
   anche tutto il resto.
 
-Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs`
-(una regola nuova si aggiunge lì). Nessuna prova dice che l'app si apra su un
-Mac o un Linux vero: nel report si dichiara.
+Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs`.
+Nessuna prova dice che l'app si apra su un Mac o un Linux vero: nel report si
+dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
@@ -163,10 +161,10 @@ Un task è finito quando il codice toccato è stato **eseguito** e l'esito
 osservato. Minimi per tipo di modifica:
 
 - **niente da aprire** (logica pura, testi, strumenti da riga di comando) →
-  controllo veloce in `tests/unit/` + `npm run test:unit`, non una spec che
-  apre Filo per non guardarci niente;
-- **feature o fix con UI/flusso app** → spec Playwright mirato
-  (`npx playwright test tests/<feature>.spec.mjs`); se non esiste, scrivilo;
+  eseguilo senza aprire Filo, più `npm run test:unit`;
+- **feature o fix con UI/flusso app** → usalo in Filo: lo spec dell'area
+  (`npx playwright test tests/<feature>.spec.mjs`) o uno usa e getta
+  (`tests/_audit-<cosa>.spec.mjs`, ignorato da git);
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
   screenshot (`tests/agent/.out/`);
 - **le prove importanti** (`npm run test:importanti`: i cammini principali,
@@ -177,19 +175,27 @@ osservato. Minimi per tipo di modifica:
   delle aree toccate). Le regressioni restano di chi le introduce: se ne temi
   una precisa, lancia quello spec.
 
+**Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
+risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
+sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
+**successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
+si tolgono prima di consegnare. Si allarga un caso che c'è, prima di aggiungerne
+uno. Il resto della regola si legge prima di scriverne una:
+`patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
+
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
 userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
-li hai già nel ruolo). Quello che trovi lo correggi adesso.
+li hai già nel ruolo), e correggi quello che trovi.
 
-Le prove di un **giro di verifica** le corre chi verifica, una volta per giro:
-`npx playwright test tests/verifica/<numero>`, percorso relativo alla radice e
-barre normali. Il resto:
+Le prove di un **giro di verifica** le corre chi verifica, una volta per giro
+(`npx playwright test tests/verifica/<numero>`, percorso relativo e barre
+normali), ed escono prima della fusione:
 `patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
 
-Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
-l'assenza di un errore, e **senza il fix è rosso**. Se la verifica non è
-possibile, dichiaralo: «implementato ma non verificato perché X». Prima di
-scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
+Se la verifica non è possibile, dichiaralo: «implementato ma non verificato
+perché X».
+
+Prima di scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
 
 Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
 vederla). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
