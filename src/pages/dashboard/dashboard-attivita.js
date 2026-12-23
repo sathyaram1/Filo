@@ -1866,7 +1866,7 @@
           if (r && r.executed) btn.after(tastiFile().rimettiNomi(a, c));
         }
         if (type === 'ELIMINA_FILE') {
-          btn.textContent = (r && r.executed) ? `✓ ${testoEliminati(r.output)}` : `✗ ${global.SN_DASH_TASTI_FILE.motivoNessunaEliminazione(r && r.output)}`;
+          btn.textContent = (r && r.executed) ? `✓ ${testoEliminati(r.output)}` : `✗ ${global.SN_TASTI_FILE.motivoNessunaEliminazione(r && r.output)}`;
           // Il nome del file viene dal disco: nel suo riquadro, come nella riga del diario.
           if (r && r.executed && row && row.parti) conRiquadri(btn, ['✓ ', ...row.parti]);
           const rimetti = r && r.executed ? tastiFile().rimettiFile(a, c) : null;
