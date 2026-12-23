@@ -224,7 +224,7 @@ test('lavoro committato in un worktree, consegna dalla cartella posizionata o da
       assert.equal(r.code, 1, `da ${da}: doveva fermarsi (${r.so})`);
       assert.match(r.se, /la cartella ".*altro" \(ramo "claude\/altro"\) ha 2 commit fatti dopo l'inizio di questo lavoro/);
       assert.match(r.se, new RegExp(`che il ramo assegnato "${ASSEGNATO}" non contiene`));
-      assert.ok(r.se.includes(`cherry-pick ${primo.slice(0, 12)} ${secondo.slice(0, 12)}`), `il comando coi commit in ordine: ${r.se}`);
+      assert.ok(r.se.includes(`porta-commit ${primo.slice(0, 12)} ${secondo.slice(0, 12)}`), `il comando coi commit in ordine: ${r.se}`);
       assert.match(r.se, /git worktree remove ".*altro"/, 'e la strada se quei commit non sono di questo lavoro');
       assert.doesNotMatch(r.se, /vecchio/, 'il worktree di prima non conta');
     }
