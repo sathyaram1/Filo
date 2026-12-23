@@ -485,6 +485,7 @@ jobs:
         shell: bash
         run: |
           set -e
+          git show "${GITHUB_SHA}:scripts/release-pagina.mjs" > "${RUNNER_TEMP}/release-pagina.mjs"
           git show "${GITHUB_SHA}:scripts/release-impronte.mjs" > "${RUNNER_TEMP}/release-impronte.mjs"
           node "${RUNNER_TEMP}/release-impronte.mjs" --piattaforma Windows --cartella dist \
             --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY" --commit "$COMMIT" --corsa "$CORSA"
