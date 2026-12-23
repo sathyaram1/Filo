@@ -191,7 +191,8 @@
   }
   function chiudiGiorno(stato) {
     const fatti = [...new Set([...(stato.fatti || []), stato.giorno])].slice(-30);
-    return { fatti, finePrima: stato.a, creditiDetti: !!stato.creditiDetti, giorno: stato.giorno, argomenti: stato.argomenti, speso: stato.speso };
+    // Una giornata senza niente da chiedere non dice quanto dura una riflessione: resta la misura di prima.
+    return { fatti, finePrima: stato.a, creditiDetti: !!stato.creditiDetti, durataMs: stato.modelloMs || stato.durataMs || null, giorno: stato.giorno, argomenti: stato.argomenti, speso: stato.speso };
   }
 
   // ── La riga del mattino ──────────────────────────────────────────────────────
