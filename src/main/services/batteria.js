@@ -452,7 +452,7 @@ async function quadro(c, { conMisura = false, conConsiglio = false } = {}) {
   const storia = B.aggiungi(archivio.storia, b, ora);
   const d = B.durata(storia, ora);
   return {
-    ok: true, cosa: 'batteria', letto: true, alle: ora,
+    ok: true, cosa: 'batteria', letto: true, misurato: conMisura, alle: ora,
     batteria: b, durata: d, frase: B.fraseDurata(d, ora), curva: B.curva(storia, ora),
     consumi: consumiPubblici(), modalita: mod, salute: sal, consiglio: (await acceso()) ? consiglioPubblico() : null,
   };
