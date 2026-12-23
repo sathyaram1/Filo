@@ -57,6 +57,19 @@ test('ritorno a lotti, stato coi numeri e un trattino per quello che non si sa; 
   assert.equal(x.chiamate.length, 0);
 });
 
+test('fila accesa: l\'ora se il server la sa, «sì» se non è registrata, «no» da spenta, mai un trattino (#3394)', () => {
+  const testa = (accesa) => righeMigrazione('stato', { ok: true, ritorni: 0, accesa })[0];
+  assert.match(testa('2026-12-17T18:40:00.000Z'), /fila accesa 2026-12-17T18:40:00\.000Z;/);
+  assert.match(testa(true), /fila accesa sì;/);
+  assert.match(testa(false), /fila accesa no;/);
+});
+
+test('accendi già fatto dice da quando è accesa, e che adesso è spenta se l\'owner l\'ha spenta dopo (#3394)', () => {
+  const ms = Date.parse('2026-12-17T18:40:00.000Z');
+  assert.deepEqual(righeMigrazione('accendi', { ok: true, gia: true, accesaMs: ms, accesa: '2026-12-18T09:00:00.000Z' }), ['La fila era già accesa (dal 2026-12-18T09:00:00.000Z).']);
+  assert.match(righeMigrazione('accendi', { ok: true, gia: true, accesaMs: ms, accesa: false })[0], /2026-12-17T18:40:00\.000Z.*adesso è spenta/);
+});
+
 test('la riga di comando del manutentore conosce `fila migrazione` e rifiuta prima del server una fase ignota', async () => {
   const M = await import('../../scripts/manutentore.mjs');
   assert.ok(M.SOTTOCOMANDI.includes('fila'));
