@@ -40,7 +40,8 @@
   let ultimaNascosta = null;
 
   const chiave = (it) => {
-    if (it.tipo === 'nascosta') return `n:${it.id}`;
+    if (it.tipo === 'nascosta') return `${it.diario ? 'nd' : 'n'}:${it.id}`;
+    if (it.tipo === 'diario') return `d:${it.id}`;
     if (it.tipo === 'proposta') return `p:${it.id}`;
     if (it.tipo === 'sito') return `s:${it.host}`;
     return `m:${it.via.modulo}|${it.via.riga}`;
