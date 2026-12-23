@@ -50,7 +50,7 @@ resto lo scrivi come esterno, senza livello.
    si riapre è un rilievo di livello 2, interno; le porte già chiuse si
    ri-provano, non si riscoprono come nuove.
 4. **Applica i criteri qui sotto**, uno per uno. Ciò che non li regge è un
-   rilievo. Un miglioramento con un trade-off che non si misura si scrive col
+   rilievo. Una scelta che tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1) si scrive col
    segno `?` dopo la sede (`[1i?] …`), con l'opzione che consigli nel testo, e
    porta la sua domanda in JSON (sezione «La critica»); un trade-off di costo,
    memoria contro tempi compresa, lo giudica il criterio 8, senza `?`.
