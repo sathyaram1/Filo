@@ -194,7 +194,7 @@
     if (H && H.redigi) {
       const ripulita = H.redigi((it) => (CA().riguardaChat([it.input, it.output], forme)
         ? { ...it, input: CA().redigiChat(it.input, forme), output: CA().redigiChat(it.output, forme) }
-        : it), { inizio: inizioDi(chat), grezza: CA().filtroGrezzo(forme) })
+        : it), { inizio, grezza: CA().filtroGrezzo(forme) })
         .catch((e) => console.warn('[Filo] Cronologia AI della chat cancellata:', e?.message || e));
       copieInCorso = Promise.all([copieInCorso, ripulita]);
     }
