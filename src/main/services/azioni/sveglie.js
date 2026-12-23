@@ -133,21 +133,6 @@ async function azioneModificaSveglia(action) {
   return esitoModifica({ updated, rifiutate });
 }
 
-// `nomi` imbusta ciò che viene dalle etichette: non è parola di Filo.
-function esitoPerModello(action, output, nomi) {
-  const come = ripartenza(action);
-  const fatte = !come ? 'Spostate' : come.ripeti ? 'Ripartite da capo con la loro durata' : `Posposte di ${come.minuti} minuti`;
-  const righe = [];
-  if (output.updated.length) righe.push(`${fatte}:\n${nomi(output.esiti || output.updated)}`);
-  const perMotivo = new Map();
-  for (const x of output.rifiutate || []) perMotivo.set(x.perche, [...(perMotivo.get(x.perche) || []), x.nome].filter(Boolean));
-  for (const [perche, quali] of perMotivo) righe.push(`NON toccate (${perche})${quali.length ? `:\n${nomi(quali)}` : '.'}`);
-  if (!righe.length && output.error) righe.push(`Niente è cambiato: ${output.error}.`);
-  if (!righe.length) return 'Nessuna sveglia o timer corrispondeva: niente è cambiato. Non ripetere uguale: chiedi all\'utente quale intende.';
-  if (!output.updated.length) righe.push('Non ripetere uguale: di\' all\'utente il motivo in una riga.');
-  return righe.join('\n');
-}
-
 async function azioneEventoCalendario(action) {
   // Filo PROPONE: nel calendario l'evento entra col bottone. `proposta`
   // lo dice alla chat, che senza lo racconterebbe come non riuscito; data
