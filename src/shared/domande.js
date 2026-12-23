@@ -373,7 +373,7 @@
     }
     const opzioni = [];
     for (let i = 0; i < grezze.length; i++) {
-      const r = validaOpzione(grezze[i], i, perOwner, fare);
+      const r = validaOpzione(grezze[i], i, perOwner, fare, bozze);
       if (!r.ok) return r;
       if (!fare && r.opzione.azione.tipo === 'nessuna') {
         return no('parametri_non_validi', `opzione ${i + 1}: «nessuna» vale solo in un «da fare»; in una domanda ogni scelta fa qualcosa`, { campo: `opzioni[${i}].azione` });
