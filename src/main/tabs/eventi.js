@@ -964,7 +964,7 @@ class EventiSchede {
           },
         };
       }
-      daLei(this.openTab(url, opzioni));
+      daLei(this.openTab(url, { ...opzioni, inGiudizio }));
       return { action: 'deny' };
     });
 
