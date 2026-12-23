@@ -94,6 +94,80 @@ test('Windows: le bande dai punti d\'accesso, dal lettore della home e dallo scr
   assert.match(C.perModello(wifi(vecchio)), /- Casa \(collegato\)\n/);
 });
 
+// La strada vera del comando, col computer finto: legge, ordina e scrive la frase per il modello.
+async function detto(letto, q = { cosa: 'wifi', elenca: true }) {
+  C._perProve.usaComputer({ async wifiElenco() { return letto; }, async btElenco() { return letto; } });
+  try { return C.perModello(await C.comanda(q)); } finally { C._perProve.usaComputer(null); }
+}
+const linux = (vicine, altro = {}) => S.interpretaWifiElenco(Object.assign(C.leggiUscita(['FILO:acceso=1', 'FILO:blocco=reti', '| 802-11-wireless:u-1:yes:Casa',
+  ...(vicine ? ['FILO:blocco=vicine', ...vicine.map((v) => `| ${v}`), 'FILO:blocco=ssid', '| u-1:Casa'] : [])].join('\n')), altro), 'linux');
+const mac = (corrente, altre) => S.interpretaWifiElenco(C.leggiUscita(['FILO:acceso=1', 'FILO:blocco=reti', '| Preferred networks on en0:', '| \tCasa', 'FILO:blocco=scansione',
+  `| ${JSON.stringify({ SPAirPortDataType: [{ spairport_airport_interfaces: [{ spairport_current_network_information: corrente, spairport_airport_other_local_wireless_networks: altre }] }] })}`].join('\n')), 'darwin');
+const punto = (nome, dbm, canale) => ({ _name: nome, spairport_signal_noise: `${dbm} dBm / -92 dBm`, spairport_network_channel: canale });
+
+test('con lo stesso nome su due bande, il segnale detto è quello del punto a cui si è collegati, non del più forte', async () => {
+  const atteso = (n) => new RegExp(`- Casa \\(collegato, adesso a 5 GHz\\) \\(segnale ${n}%, trasmette a 2,4 e 5 GHz\\)`);
+  assert.match(await detto(linux(['Casa:25:WPA2:5180 MHz:yes', 'Casa:90:WPA2:2437 MHz:no'])), atteso(25));
+  assert.match(await detto(linux(['Casa:90:WPA2:2437 MHz:no', 'Casa:25:WPA2:5180 MHz:yes'])), atteso(25), 'in qualunque ordine arrivino');
+  assert.match(await detto(mac(punto('Casa', -85, '36 (5GHz, 80MHz)'), [punto('Casa', -50, '6 (2GHz, 20MHz)')])), atteso(30));
+  const windows = { codice: 0, interfacce: 1, reti: ['Casa'], vicine: ['Casa'], attuale: 'Casa', mhz: 5180, segnale: 25,
+    scansione: [{ Ssid: 'Casa', Segnale: 90, Auth: 7, Sicura: true, Profilo: 'Casa', Mhz: '2412,5180,' }] };
+  assert.match(await detto(S.elencoWifiWindows(windows)), atteso(25));
+  const una = W.pulisciScansione([{ ssid: 'A', segnale: 30, inUso: true }, { ssid: 'A', segnale: 80 }]);
+  assert.equal(una[0].segnale, 30);
+  assert.deepEqual(W.pulisciScansione(una), una);
+});
+
+test('quando le reti in vista non si leggono il modello sa che mancano e perché, e non conclude che i 5 GHz non ci sono', async () => {
+  const nonSiSa = /Se ce n'è una a 5 GHz non si sa/;
+  const nascosti = await detto(mac(punto('<redacted>', -60, '36 (5GHz, 80MHz)'), [punto('<redacted>', -50, '6 (2GHz, 20MHz)')]));
+  assert.match(nascosti, /macOS nasconde i nomi/);
+  assert.match(nascosti, nonSiSa);
+  assert.match(nascosti, /collegato a una rete di cui il sistema nasconde il nome: adesso a 5 GHz, segnale 80%/);
+  const windows = (visto) => detto(S.elencoWifiWindows({ codice: 0, interfacce: 1, reti: ['Casa'], attuale: null, mhz: 0, visto }));
+  assert.match(await windows(5), /permesso della posizione\. Si concede in Impostazioni/);
+  assert.match(await windows(-2144067582), /il Wi-Fi è spento/);
+  for (const v of [31, 0, undefined]) assert.match(await windows(v), /il sistema non le ha date/);
+  assert.match(await detto(linux(null)), nonSiSa);
+  const ferma = await detto(linux(null, { tempoScaduto: true }));
+  assert.match(ferma, /La lettura si è fermata prima della fine: ne può mancare qualcuna\./);
+  assert.match(await detto({ ok: true, acceso: true, parziale: true, dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] },
+    { cosa: 'bluetooth', elenca: true }), /ne può mancare qualcuno\./);
+  assert.match(await detto(linux(['Casa:70:WPA2::yes'])), /Dove la banda manca, il sistema non l'ha detta/);
+  const intera = await detto(linux(['Casa:70:WPA2:5180 MHz:yes']));
+  assert.doesNotMatch(intera, /non si sa|mancare|manca/);
+});
+
+// Le prove di sopra partono da un'uscita già scritta: qui si guarda che gli script le frequenze e il punto in uso li chiedano.
+test('gli script chiedono al sistema la frequenza, il punto in uso e il suo segnale', () => {
+  const s = S.script({ PS_INIZIO: '', SH_INIZIO: '', psCompila: (x) => x });
+  assert.match(s.linux['wifi-elenco'], /nmcli -t -f SSID,SIGNAL,SECURITY,FREQ,ACTIVE device wifi list/, 'nell\'ordine in cui si rileggono');
+  assert.match(s.darwin['wifi-elenco'], /system_profiler SPAirPortDataType -json/);
+  for (const cs of [S.CS_WLAN, S.CS_WLAN_ELENCO]) {
+    assert.match(cs, /List<Vista> viste = Vede\(h, id, e\);\s+if \(viste != null\) \{\s+Frequenze\(h, id, viste, bssid, e\);/);
+    assert.match(cs, /WlanGetNetworkBssList\(h, ref id, IntPtr\.Zero, 3, false, IntPtr\.Zero, out elenco\)/);
+    assert.match(cs, /int mhz = Marshal\.ReadInt32\(p, 92\) \/ 1000;/);
+    assert.match(cs, /e\.Mhz = mhz; e\.Segnale = Marshal\.ReadInt32\(p, 60\);/);
+    assert.match(cs, /Marshal\.Copy\(Sposta\(dati, 560\), bssid, 0, 6\)/);
+    assert.match(cs, /if \(c != 0\) \{ e\.Visto = c; return null; \}/);
+  }
+  for (const k of ['mhz', 'segnale', 'visto']) {
+    const campo = `${k[0].toUpperCase()}${k.slice(1)}`;
+    assert.ok(s.win32['wifi-elenco'].includes(`Dice '${k}' $e.${campo}`), `lo script passa ${k}`);
+    assert.ok(L.SCRIPT_WINDOWS.includes(`$r.${k} = $w.${campo}`), `il lettore della home passa ${k}`);
+  }
+});
+
+test('la ricevuta della conferma e il diario raccontano la stessa lettura con la stessa frase', () => {
+  for (const [type, richiesta, output] of [['WIFI', { elenca: true }, { ok: true, cosa: 'wifi', elenco: [{ nome: 'Casa' }] }],
+    ['BLUETOOTH', { elenca: true }, { ok: true, cosa: 'bluetooth', elenco: [{ nome: 'Cuffie' }] }],
+    ['BLUETOOTH', { cerca: true }, { ok: true, cosa: 'bluetooth', nuovi: [] }]]) {
+    const a = confermata(type, richiesta, output);
+    const ricevuta = globalThis.SN_ACTION_LEVELS.describeDone(a);
+    assert.ok(ricevuta && globalThis.SN_RIGHE_ATTIVITA.riga(a).text.startsWith(ricevuta), `${type}: «${globalThis.SN_RIGHE_ATTIVITA.riga(a).text}» e «${ricevuta}»`);
+  }
+});
+
 test('Mac: la banda dal canale, scritta per esteso o col solo numero', () => {
   const rete = (nome, canale) => ({ _name: nome, spairport_signal_noise: '-60 dBm / -92 dBm', spairport_network_channel: canale });
   const j = { SPAirPortDataType: [{ spairport_airport_interfaces: [{ spairport_current_network_information: rete('Casa', '36 (5GHz, 80MHz)'),
