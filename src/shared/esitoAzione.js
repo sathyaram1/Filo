@@ -784,8 +784,12 @@
   // La voce di un no dell'utente, riconosciuta solo qui (la ripresa, il testo per il modello, la riga riaperta): viaggia
   // con la ripresa accanto agli OK, ma da sola non la fa partire (#1685.4). Sentinella: tests/unit/bottoniRiaperti.test.mjs.
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
-  const aperta = (w, type) => !!w && w.type === type
-    && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  // Il suo bottone aspetta ancora una risposta, o ne accetta un'altra: mai chiesta, dopo un no, dopo un guasto da riprovare.
+  const siRisponde = (w) => !!w && (w.esito === CHIESTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  const aperta = (w, type) => !!w && w.type === type && (w.esito === PROPOSTO || siRisponde(w));
+  // `v` risponde a `w`: per nome, se tutte e due lo portano; se no per la riga della domanda (le chat salvate prima).
+  const nomeDi = (w) => (w && w.conferma && w.conferma.id) || '';
+  const diUnAltra = (w, v) => !!(v.alla && nomeDi(w) && nomeDi(w) !== v.alla);
   // Fra le ore delle risposte di Filo, in ordine, quella del turno: la stessa ora, o l'ultima prima (una bolla in diretta
   // nasce prima che la risposta vada in archivio), o l'ultima. Una regola sola per la chat aperta e la riaperta (#1835.1).
   function rispostaDelTurno(ore, turno) {
