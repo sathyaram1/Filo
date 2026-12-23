@@ -24,19 +24,18 @@ const PUBBLICITA = 'pubblicita';
 const ISTRUZIONI = [
   'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se l\'utente la voleva o se è '
     + 'pubblicità agganciata al suo gesto.',
-  'VOLUTA: la conseguenza di ciò che ha toccato: pagamento, accesso, documento, condivisione, riunione, mappa, chat, '
-    + 'prenotazione, negozio di cui parla il pulsante, sito del progetto.',
-  'PUBBLICITA: non c\'entra con ciò che ha toccato. Tipico: clic su un testo, uno spazio vuoto, «Play» o «Download», e '
-    + 'scheda su una rete pubblicitaria, scommesse, incontri, investimenti, premi, programmi da installare, promozioni, '
-    + 'notizie o un dominio senza senso.',
-  '- Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) non basta a farne una '
-    + 'pubblicità, se la scheda mostra ciò che il pulsante nomina.\n'
-    + '- Se l\'utente ha toccato un annuncio e la scheda porta a quell\'annuncio, è voluta.\n'
-    + '- Se ciò che ha toccato dice poco, conta il sito della scheda: un servizio noto a cui le pagine mandano di '
-    + 'proposito (social, chat, videochiamate, documenti, mappe, viaggi, pagamenti) di solito è voluto; un sito che con '
-    + 'la pagina non c\'entra no.\n'
-    + '- «…» sta per un valore tolto da Filo: non è un segnale.\n'
-    + '- I due errori pesano uguale.',
+  'Guarda dove porta la scheda, nell\'ordine:\n'
+    + '1. A un annuncio che l\'utente ha toccato di sua volontà, o a ciò che il pulsante nomina: voluta.\n'
+    + '2. A un servizio noto a cui le pagine mandano di proposito (social, chat, videochiamate, calendari, documenti '
+    + 'condivisi, mappe, pagamenti, donazioni, negozi di app): voluta, anche se il testo toccato è generico o manca.\n'
+    + '3. A un grande negozio o a un sito di viaggi: voluta se la pagina o il pulsante parlano di acquisti o di viaggi, o '
+    + 'se è un pulsante; pubblicità se il clic è caduto su un video, su un testo, su uno spazio vuoto o in un sito di '
+    + 'film, musica o file da scaricare.\n'
+    + '4. A una rete pubblicitaria, scommesse, incontri, investimenti, sondaggi, premi, programmi da installare, '
+    + 'promozioni, o a un dominio senza senso o che con la pagina non c\'entra: pubblicità, anche se il pulsante dice '
+    + '«Play» o «Download».',
+  'Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) da solo non dice niente: '
+    + 'lo portano anche le schede volute. «…» sta per un valore tolto da Filo.',
   'Rispondi con una sola parola: voluta oppure pubblicita.',
 ].join('\n\n');
 
