@@ -994,6 +994,11 @@ module.exports = function register(on, ctx) {
       if (!r || typeof r.text !== 'string') return { ok: false, error: 'Il modello non ha risposto' };
       return done({});
     }
+    if (kind === 'image') {
+      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image'] });
+      if (!r || !r.images || !r.images.length) return { ok: false, error: 'Il modello ha risposto senza immagini' };
+      return done({});
+    }
     return { ok: false, error: 'Tipo di modello non riconosciuto' };
   }
 
