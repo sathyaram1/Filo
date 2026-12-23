@@ -300,7 +300,7 @@ class RiaperturaSchede {
     const fine = Date.now() + tetto;
     let esito = 'nessuno';
     while (this.tabs.includes(tab)) {
-      esito = await premiPlay(tab.view.webContents);
+      esito = await Lettori.premiPlay(tab.view.webContents);
       if (esito !== 'nessuno' || Date.now() >= fine) break;
       await new Promise((r) => setTimeout(r, 600));
     }
