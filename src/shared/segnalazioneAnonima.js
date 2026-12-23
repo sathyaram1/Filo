@@ -197,9 +197,9 @@
       });
     }
     // Nel testo una parola sola vale con la maiuscola, o dove chi scrive si presenta: «rosa» resta un colore.
-    for (const p of pezzi) {
+    for (const p of pezziDeiNomi(nomi)) {
       togli(parola(esc(p)), ({ tutto, nome, pos, prep }) => (
-        /^\p{Lu}/u.test(nome) || (!prep && PRESENTAZIONE.test(tutto.slice(0, pos))) ? 'frase' : ''));
+        /^\p{Lu}/u.test(nome) || (!prep && PRESENTAZIONE.test(primaDi(tutto, pos))) ? 'frase' : ''));
     }
     return ricuci(t);
   }
