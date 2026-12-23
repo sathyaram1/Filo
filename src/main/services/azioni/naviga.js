@@ -350,9 +350,21 @@ function schedaDelPulsante(url, sender) {
   return scheda && scheda.wc && !scheda.wc.isDestroyed() ? scheda.wc : null;
 }
 
+// Le scritte tornano al modello come una lettura: ciò che l'utente ha appena immesso nella pagina si registra prima (#810.8).
+async function cercaEsportazione(wc, opzioni) {
+  try { require('../segretiLetti').primaDiLeggere(wc); } catch (_) {}
+  return Motore.esporta(wc, opzioni);
+}
+
+// L'indirizzo di un link che porta fuori dal sito della pagina aperta, o ''. Senza poterlo dire, conta per fuori.
+function linkAltroSito(wc, link) {
+  if (!link) return '';
+  try { return new URL(link).host === new URL(wc.getURL()).host ? '' : link; } catch (_) { return link; }
+}
+
 // Prima della domanda: quale pulsante si premerà davvero. Uno che compra, invia o accede si ferma qui e torna al modello, che
-// ha il clic normale con la sua conferma. `_pulsante` lo scrive solo questo punto; `mostrati` è la scritta che la domanda ha
-// nominato, e al sì deve essere ancora quella.
+// ha il clic normale con la sua conferma. `_pulsante` e `_link` li scrive solo questo punto; `mostrati` è quello che la domanda
+// ha nominato, e al sì deve essere ancora quello.
 const mostrati = new Map();
 const MOSTRATI_TTL_MS = 30 * 60 * 1000;
 async function preparaPulsante(action, { sender = null, confirmed = false } = {}) {
