@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { daAddormentare, SVEGLIE, RiposoSchede } = require('../../src/main/tabs/riposo.js');
+const { daAddormentare, SVEGLIE, RiposoSchede, contaLeDomande, domandeInVolo } = require('../../src/main/tabs/riposo.js');
 require('../../src/shared/constants.js');
 const C = globalThis.SN_CONST;
 
@@ -54,4 +54,22 @@ test('una pagina riaperta e ancora occupata si riprova subito, non al giro dopo;
   assert.equal(ripassi, 1);
   for (let i = 0; i < 50; i += 1) r._riprovaIlRiposo('dietro');
   assert.ok(ripassi < 10, `${ripassi} tentativi`);
+});
+
+test('una domanda in volo si vede finché la pagina non risponde o rifiuta, e chi chiede riceve la sua risposta', async () => {
+  const sciogli = [];
+  const wc = Object.fromEntries(['executeJavaScript', 'executeJavaScriptInIsolatedWorld', 'capturePage']
+    .map((nome) => [nome, (x) => new Promise((si, no) => { sciogli.push({ si: () => si(`${nome} ${x}`), no }); })]));
+  contaLeDomande(wc);
+  contaLeDomande(wc);
+  assert.equal(domandeInVolo(wc), false);
+  const a = wc.executeJavaScript('uno');
+  const b = wc.capturePage('due');
+  assert.equal(domandeInVolo(wc), true);
+  sciogli[0].si();
+  assert.equal(await a, 'executeJavaScript uno');
+  assert.equal(domandeInVolo(wc), true);
+  sciogli[1].no(new Error('niente foto'));
+  await assert.rejects(b, /niente foto/);
+  assert.equal(domandeInVolo(wc), false);
 });
