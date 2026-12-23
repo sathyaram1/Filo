@@ -219,6 +219,7 @@
       { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
       { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
       { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
+      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
       { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
       { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html' },
