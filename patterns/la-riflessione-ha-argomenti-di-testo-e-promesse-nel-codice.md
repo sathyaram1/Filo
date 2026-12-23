@@ -47,8 +47,15 @@ riparte dall'argomento interrotto, col già fatto scritto nel messaggio.
 **La riga del mattino** è un evento `riflessione` riscritto intero a ogni passo: vale
 l'ultimo della giornata. Lo stato delle voci non si salva, si legge dal registro dei
 cambi (`righeRiflessione` in `filoCoda.js`), così «Annulla» dato da qualunque posto si
-vede qui. Un annullo di una voce non aggiunge una riga sua.
+vede qui. Un annullo di una voce non aggiunge una riga sua. Cancellare la cronologia di
+un periodo porta via le righe già scritte che lo raccontano, non quelle scritte dopo.
 
 **Il modello scrive dati, non regole.** Le parole imparate sono una preferenza
-(`paroleBarra`): si vedono, si tolgono e si annullano come le altre, e la ricerca le
-guarda solo quando da sola non trova niente.
+(`paroleBarra`): si vedono, si tolgono e si annullano come le altre. La loro forma la
+sa solo `paroleBarra.js` (`leggi`, `chiaveDi`, `senza`).
+
+**«Non ha trovato niente» non si misura rifacendo la ricerca.** Chi cerca «bollette» a
+vuoto lo scrive subito in chat o su Google, e da lì la ricerca trova la domanda. Quindi
+una parola a vuoto resta da guardare finché una imparata non la copre, il modello legge
+cosa trova adesso, e le parole imparate si aggiungono sempre ai risultati, in fondo e
+con la loro nota, invece di aspettare che la ricerca torni vuota.
