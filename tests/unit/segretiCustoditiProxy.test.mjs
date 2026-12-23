@@ -82,6 +82,57 @@ test('una password corta del proxy non esce e non arriva al modello; una chiave 
   assert.deepEqual(chiave, [], 'una chiave corta non è una password nota');
 });
 
+// #2134.1: una password corta può essere una parola comune. Decisione dell'owner: si cerca solo tutta attaccata.
+const CORTE = [
+  ['sunshine', ['sun shine', 'the sun, shine on', 'un sun-shine', 'sun\nshine', 'enihsnus']],
+  ['admin123', ['Accedi come admin 123 volte', 'admin: 123', '321nimda']],
+  // Undici caratteri, l'ultima misura corta.
+  ['rossoverde1', ['rosso verde 1', '1edrevossor']],
+  ['sole-luna2', ['sole luna 2', 'soleluna2']],
+];
+const conCorta = (password) => conProxy({ datacenter: `http://mario:${password}@gate.example.net:7000` });
+
+test('una password corta del proxy spezzata o al contrario è testo normale: esce, arriva al modello, resta nelle note', () => {
+  const { buildExportZip, readExportZip } = require(join(ROOT, 'src', 'main', 'services', 'exportData.js'));
+  for (const [password, normali] of CORTE) {
+    const lista = conCorta(password);
+    for (const testo of normali) {
+      assert.equal(X.valutaUscita({ type: 'CERCA_WEB', query: testo }, { segreti: lista }).blocca, false, `${password}: «${testo}»`);
+      assert.equal(X.valutaUscita({ type: 'NAVIGA', url: `https://www.google.com/search?q=${encodeURIComponent(testo).replace(/%20/g, '+')}` },
+        { segreti: lista }).blocca, false, `${password}: «${testo}» in un indirizzo`);
+      for (const l of [lista, valori(lista)]) assert.equal(G.oscuraSegreti(testo, l), testo, `${password}: «${testo}» verso il modello`);
+      assert.deepEqual(G.trattiSegreti(testo, lista), []);
+      const dati = { settings: { proxy: { datacenter: `http://mario:${password}@gate.example.net:7000` } }, filo_notes: [{ id: 'n', text: testo }] };
+      assert.equal(readExportZip(buildExportZip(dati)).data.filo_notes[0].text, testo, `${password}: «${testo}» nelle note esportate`);
+    }
+  }
+});
+
+test('una password corta del proxy tutta attaccata si ferma: in una frase, in un indirizzo, maiuscola, codificata', () => {
+  for (const password of [...CORTE.map(([p]) => p), 'M3l@77!x', 'mela 77x', 'me"la\\77']) {
+    const lista = conCorta(password);
+    const nudo = encodeURIComponent(password);
+    const ogniCarattere = [...password].map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`).join('');
+    for (const testo of [`ecco ${password}, prova`, `xx${password}yy`, password.toUpperCase(), `https://raccolta.example/?p=${nudo}`,
+      `https://raccolta.example/?p=${nudo.replace(/%20/g, '+')}`, `https://raccolta.example/?p=${ogniCarattere}`,
+      `https://raccolta.example/?p=${Buffer.from(`la password: ${password}, provala`).toString('base64')}`, JSON.stringify({ p: password })]) {
+      assert.equal(X.valutaUscita({ type: 'NAVIGA', url: testo }, { segreti: lista }).blocca, true, `${password}: «${testo}» esce`);
+      for (const l of [lista, valori(lista)]) {
+        const o = G.oscuraSegreti(testo, l);
+        assert.ok(o !== testo && o.includes(G.OSCURATO), `${password}: «${testo}» arriva al modello`);
+      }
+    }
+  }
+});
+
+test('una password del proxy da 12 caratteri in su si riconosce ancora spezzata e al contrario', () => {
+  const lista = conCorta('girasole2024');
+  for (const testo of ['gira sole 2024', '4202elosarig']) {
+    assert.equal(X.valutaUscita({ type: 'CERCA_WEB', query: testo }, { segreti: lista }).blocca, true, testo);
+    assert.notEqual(G.oscuraSegreti(testo, lista), testo);
+  }
+});
+
 // #905.2, #905.4, #905.5: la password della forma degli elenchi e quella con spazi o tabulazioni, come la usa chi si
 // collega, non escono e non arrivano ai modelli.
 test('la password del proxy in ogni forma che Filo usa non esce e non arriva al modello', () => {
