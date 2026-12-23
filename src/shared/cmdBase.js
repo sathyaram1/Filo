@@ -16,6 +16,11 @@
     'remove-item', 'ri', 'clear-recyclebin', 'format', 'diskpart',
   ]);
 
+  // Chi lancia un comando coi permessi di amministratore: un elenco solo per il costo, i bersagli e il riquadro (#1908).
+  const ADMIN = new Set(['sudo', 'su', 'doas', 'pkexec', 'runas', 'gsudo', 'run0', 'sudo-rs']);
+  // Gli stessi davanti a un altro programma sulla riga (`su` e `runas` il comando lo prendono fra virgolette).
+  const ADMIN_DAVANTI = [...ADMIN].filter((p) => p !== 'su' && p !== 'runas').join('|');
+
   // I programmi che si collegano a un altro computer: un elenco solo per gli indirizzi che un comando contatta
   // (urlExfil) e per la sua uscita, che arriva dalla rete (actionLevels, #2293).
   const PROGRAMMI_RETE = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|aria2c|lynx|w3m|links|nc|ncat|netcat|telnet|ssh|scp|sftp|ftp|rsync|http|https|xh|ping|nslookup|dig|host|resolve-dnsname|test-netconnection|start-bitstransfer|certutil|bitsadmin|tracert|traceroute|whois|socat|smbclient|git\s+(?:clone|fetch|pull|push|ls-remote|archive))\b/i;
