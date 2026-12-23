@@ -21,6 +21,7 @@
         { testo: 'Su Windows un dispositivo Bluetooth che il computer non riesce a raggiungere non ferma più la ricerca degli altri: cuffie e casse appena accese tornano fra quelle in vista.', segnalazione: [2395, 2396] },
         { testo: 'Nell\'app Bluetooth della home, a Bluetooth spento «Cerca altri dispositivi» non compare più a vuoto: quando lo riaccendi, la ricerca dei nuovi parte da sola.', segnalazione: [2395, 2396] },
         { testo: 'Se chiedi a Filo di estrarre un archivio direttamente nella tua cartella personale, ora ti chiede di scrivere «conferma» prima di farlo.', segnalazione: 3461 },
+        { testo: 'Nella chat di Filo e in quella dei Mazzi le azioni che Filo fa mentre risponde hanno le icone disegnate di Filo: prima erano emoji del sistema, diverse fra Windows, Mac e Linux.', segnalazione: 1103 },
       ],
     },
     {
