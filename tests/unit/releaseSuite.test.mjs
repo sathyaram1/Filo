@@ -11,6 +11,7 @@ import {
   valutaCondizione, scriptDelPasso, usciteDelLavoro, eseguiPasso, haBash, senzaCommenti, passi, ALLARME_FINTO,
 } from '../helpers/azioniGithub.mjs';
 import { nodeDeiWorkflow } from '../helpers/nodeDeiWorkflow.mjs';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..', '..');
