@@ -1132,27 +1132,11 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
     [h + '/oauth/authorize']: BLOB_MODULO + '<script>var i=0;setInterval(function(){history.replaceState(null,"",'
       + 'location.pathname+"?client_id=1&redirect_uri=x&t="+(++i))},150)</script>',
   });
-  await gsbInRitardo(app, h, 2500);
-  // TEMPORANEO #1326: diagnosi
-  const stato = async (dove) => {
-    const s = await app.evaluate(({ BrowserWindow, webContents }) => ({
-      ora: Date.now(),
-      attiva: BrowserWindow.getAllWindows().filter((w) => w._filoTabs).map((w) => w._filoTabs.activeId),
-      tabs: BrowserWindow.getAllWindows().filter((w) => w._filoTabs).flatMap((w) => w._filoTabs.tabs.map((t) => ({ id: t.id, u: t.view.webContents.getURL(), n: t._urlNavigato, l: t.view.webContents.isLoading(), liv: t.sbLevel, av: t.sbAvviso }))),
-      wcs: webContents.getAllWebContents().map((w) => `${w.id} ${w.getType()} ${w.getURL().slice(0, 100)}`),
-      gsb: String((globalThis.__sbGsb = globalThis.__sbGsb || 0)),
-      attivi: globalThis.SN_SAFEBROWSE.activeProviders && globalThis.SN_SAFEBROWSE.activeProviders(),
-    })).catch((e) => String(e));
-    console.log(`DIAG ${dove} ${Date.now()} ${JSON.stringify(s)} PW ${JSON.stringify(app.windows().map((w) => w.url().slice(0, 100)))}`);
-  };
-  let pagina;
-  try { pagina = await apriSenzaAspettare(app, shell, `https://${h}/login`); } catch (e) { await stato('niente scheda'); throw e; }
-  await stato('aperta');
-  await pagina.click('#accedi');
-  await stato('cliccato');
-  let avviso;
-  try { avviso = await vistaAvviso(app, 12_000); } catch (e) { await stato('niente avviso'); throw e; }
-  await stato('avviso');
+  const verdetto = await gsbInAttesa(app, h);
+  await (await diag(app, 'scheda', () => apriSenzaAspettare(app, shell, `https://${h}/login`))).click('#accedi');
+  await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringMatching(/oauth\/authorize.*&t=\d/)]);
+  await verdetto.arriva();
+  const avviso = await diag(app, 'avviso', () => vistaAvviso(app, 12_000));
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([]);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
