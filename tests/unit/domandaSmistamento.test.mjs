@@ -65,6 +65,29 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   assert.match(leggiArgomenti(['smista', 'doppione', '--di', 'D-2']).errore, /smista doppione vuole --testo/);
 });
 
+// #3412: fuori dall'elenco chiuso risponde il consiglio, con una riga per l'owner.
+test('smista consiglio: una riga sola, la scelta solo se serve, e la risposta dice dove la trova l\'owner', async () => {
+  assert.deepEqual(leggiArgomenti(['smista', 'consiglio', '--testo', 'Il bordo caldo, come il resto.']), { cmd: 'smista', op: 'consiglio', testo: 'Il bordo caldo, come il resto.' });
+  assert.deepEqual(leggiArgomenti(['smista', 'consiglio', '--scelta', '2', '--testo', 'x']), { cmd: 'smista', op: 'consiglio', scelta: 1, testo: 'x' });
+  assert.match(leggiArgomenti(['smista', 'consiglio']).errore, /smista consiglio vuole --testo/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--scelta', '0', '--testo', 'x']).errore, /numero dell'opzione/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--principio', 'D-4', '--testo', 'x']).errore, /non vale con smista consiglio/);
+  assert.equal(leggiArgomenti(['smista', 'consiglio', '--testo', 'x'.repeat(140)]).errore, undefined);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--testo', 'x'.repeat(141)]).errore, /141 caratteri, il massimo è 140/);
+  assert.match(leggiArgomenti(['smista', 'consiglio', '--testo', 'una\ndue']).errore, /una riga sola/);
+  for (const stdin of ['una\ndue', 'x'.repeat(141), ' \n']) {
+    const f = finto({ stdin });
+    assert.equal(await esegui(['smista', 'consiglio', '--testo', '-'], f.io), 1);
+    assert.equal(f.canale.length, 0, 'non parte');
+  }
+  const ok = finto({ stdin: 'Il bordo caldo, come il resto.\n', smistamento: { outcome: 'ok', reply: { scelta: 1, etichetta: 'Riprendi #813' } } });
+  assert.equal(await esegui(['smista', 'consiglio', '--testo', '-'], ok.io), 0);
+  assert.equal(ok.canale[0].data.op, 'consiglio');
+  assert.equal('scelta' in ok.canale[0].data, false, 'senza --scelta vale il consiglio');
+  assert.match(ok.out.join('\n'), /opzione 2, applicata: Riprendi #813\. È fuori dall'elenco chiuso: l'owner la vede fra le risposte automatiche/);
+  assert.match(formattaDomanda({ id: 'D-1', stato: 'chiusa', esito: { ok: true, automatica: true, fuoriElenco: true } }, {}, { quando: () => 'ora' }), /risposta automatica fuori dall'elenco chiuso/);
+});
+
 test('smista: il testo che finisce nel turno della domanda ha il tetto del server, quello del guasto no (#2783.2)', async () => {
   const D = globalThis.SN_DOMANDE;
   const nelTurno = D.TETTI.paroleNelTurno;
