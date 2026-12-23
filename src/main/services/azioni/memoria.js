@@ -393,14 +393,7 @@ async function preparaDimentica(action, { sender, confirmed, perEsecuzione }) {
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let righeDaDimenticare = [];
-  try {
-    if (confirmed) {
-      const visti = bersagliMostrati(sender, action);
-      righeDaDimenticare = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
-    } else {
-      righeDaDimenticare = await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? '');
-    }
-  } catch (_) {}
+  try { righeDaDimenticare = await righeIndicate(action, { sender, confirmed }); } catch (_) {}
   action._righe = righeDaDimenticare.map((r) => r.testo);
   action.per_sempre = perSempreDetto(action.per_sempre);
   perEsecuzione.righeDaDimenticare = righeDaDimenticare;
