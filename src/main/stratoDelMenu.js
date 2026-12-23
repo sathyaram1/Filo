@@ -490,6 +490,7 @@ class StratoDelMenu {
     vista.setBounds(area);
     this.inCima();
     vista.setVisible(true);
+    try { this.copre(wc); } catch (_) {}
     // Lo strato copre la scheda: per lei il puntatore è uscito, o terrebbe il passaggio sul pezzo cliccato (il fumetto
     // col suo title tolto, l'hover) finché lo strato resta aperto (#1055.1).
     try { wc.sendInputEvent({ type: 'mouseLeave', x: p.x, y: p.y }); } catch (_) {}
