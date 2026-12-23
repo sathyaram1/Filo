@@ -236,4 +236,4 @@ test('un link dentro un disegno SVG verso un sosia, con href e con xlink:href: a
     await menu.scegli(menu.icona('share').first());
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://paypa1.com/login');
   });
-}
+});
