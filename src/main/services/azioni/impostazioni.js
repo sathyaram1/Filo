@@ -671,6 +671,21 @@ async function preparaPulsantePreferenze(action) {
   if (P && P.pulsanteDi(action) === 'ripristina_tutto') action._ripristino = await anteprimaRipristino();
 }
 
+// #3487 — la cosa che il modello sta per segnalare può essere già in una versione uscita: si dice, non si segnala.
+async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, richiesta }) {
+  if (confirmed || action._proposta === true) return null;
+  const { titolo, testo } = globalThis.SN_ALLEGATI_SEGNALAZIONE.campi(action);
+  const chiesto = [domanda, richiesta, parole].flat().find((x) => typeof x === 'string' && x.trim()) || '';
+  const c = await require('../novitaInArrivo').risponde([chiesto, titolo, testo], { richiesta: chiesto });
+  if (!c) return null;
+  const { FRASE } = globalThis.SN_NOVITA_IN_ARRIVO;
+  return {
+    executed: false, kept: false, no: true,
+    error: `non serve, è già nella ${c.versione}, uscita e non ancora installata: «${c.testo}». Comincia la risposta con «${FRASE}» e non proporre altre segnalazioni`,
+    output: { error: `è già nella ${c.versione}`, rifiuto: true, no: true, inArrivo: c },
+  };
+}
+
 const PRIMA_DELL_USCITA = {
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
   INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
