@@ -229,7 +229,7 @@
     return [...tipi].map((tipo) => ({ tipo, dove: 'allegato', allegato: k }));
   }
 
-  // Tolti i segreti del testo che l'utente ha già lasciato uscire con la parola «conferma» (#2645): un secondo riquadro
+  // Tolti i segreti del testo che l'utente ha già lasciato uscire con le parole del riquadro (#2645): un secondo riquadro
   // per lo stesso motivo è solo attrito. Restano gli altri tipi, gli allegati, le immagini e ogni segreto non confermato.
   // Le posizioni le dà daValori, che sa ritrovare i valori normalizzati: due ricerche divergerebbero (#2645.1).
   function senzaConfermati(trovati, testo, valori) {
