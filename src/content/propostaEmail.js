@@ -8,7 +8,8 @@
   if (!/^https?:$/.test(location.protocol)) return;
   const C = global.SN_CAMPO_ACCESSO;
   const chrome = global.chrome;
-  if (!C || !chrome || !chrome.runtime) return;
+  const V = global.SN_CAMPO_COPERTO;
+  if (!C || !V || !chrome || !chrome.runtime) return;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
   const T = MSG.PROPOSTA_EMAIL || 'proposta_email';
