@@ -228,8 +228,7 @@ test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o 
 });
 
 test('cosa si cambia solo in Gestione è scritto uguale nella risposta della chat e in ciò che Filo dice di saper fare', () => {
-  const c = globalThis.SN_CAPABILITIES.byId ? globalThis.SN_CAPABILITIES.byId('gestione-da-chat') : globalThis.SN_CAPABILITIES.CAPABILITIES.find((x) => x.id === 'gestione-da-chat');
-  assert.equal(c.doesNot, `Agli altri risponde di no. ${G.FUORI}`);
+  assert.equal(globalThis.SN_CAPABILITIES.get('gestione-da-chat').doesNot, `Agli altri risponde di no. ${G.FUORI}`);
 });
 
 // ── Trovare per nome ─────────────────────────────────────────────────────────
