@@ -91,7 +91,6 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
     await expect(page.locator('.dash-bubble-filo', { hasText: 'La cartella c’è.' }), 'dati gli OK, Filo riprende').toBeVisible({ timeout: 15_000 });
     const uno = await manda(app, page, 'fatto?');
     const d = domandaDi(uno);
-    console.log('DOMANDA DUE\n', d);
     expect(d.split(DATO)).toHaveLength(2);
     const [riuscite, fallite] = d.split(DATO);
     expect(riuscite).toContain('ha CONFERMATO e il sistema ha eseguito');
