@@ -280,25 +280,50 @@
 
     // Il programma di un pezzo è la prima parola, o dopo uno che ne lancia altri (sudo, xargs, `bash -c`) quella che ne ha il nome.
     const illeggibile = () => { esito.rete = true; esito.illeggibile = true; };
-    function pezzo(parole, aperta, c, prof) {
-      const nomi = parole.map((p) => C.nomeProgramma(p.testo.toLowerCase().replace(/^[{(@]+/, '')));
+    function pezzo(parole, aperta, c, prof, tubo) {
+      const nomi = parole.map((p) => C.nomeProgramma(p.testo.toLowerCase().replace(/^[{(@!]+/, '')));
       const rete = (n) => C.nomi.has(n) || n === 'git';
       let i = 0;
       if (!rete(nomi[0])) {
-        if (C.nonLanciaAltro(parole.map((p) => p.testo.toLowerCase()), parole.map((p) => p.testo))) return;
-        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z)sh$/.test(nomi[0]) ? 'bash' : /^(?:da|k)?sh$/.test(nomi[0]) ? 'sh' : '';
-        for (const p of parole.slice(1)) {
-          if (!/\s/.test(p.testo)) continue;
-          if (prof < 4) comandoIntero(p.testo, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof + 1);
-          else if (C.nominaRete(p.testo)) illeggibile();
+        const testi = parole.map((p) => p.testo);
+        if (SCRIVONO.has(nomi[0]) || C.nonLanciaAltro(testi.map((t) => t.toLowerCase()), testi)) {
+          const testo = testi.slice(1).join(' ');
+          if (nomina(testo)) { nominato = true; inerti.push(testo); }
+          return;
         }
+        lancia = true;
+        const interprete = nomi.findIndex((n) => INTERPRETI.test(n));
+        if (tubo && interprete >= 0 && (testi.slice(interprete + 1).every((t) => /^-|^\/dev\/stdin$/.test(t)) || testi.includes('-s'))) leggeIngresso = true;
+        const daVariabile = parole.findIndex((p) => p.variabile);
+        if (daVariabile >= 0 && parole.slice(daVariabile + 1).some((p) => (daVariabile === 0 && p.variabile) || sembraSito(p.testo))) chiamato = true;
+        else if (parole.slice(1).some((p) => /^[^/\\]+[/?#:]/.test(p.testo) && sembraSito(p.testo))) chiamato = true;
+        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z)sh$/.test(nomi[0]) ? 'bash' : /^(?:da|k)?sh$/.test(nomi[0]) ? 'sh' : '';
+        for (const t of testi.slice(1)) if (/\s/.test(t)) lanciato(t, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof);
         i = nomi.findIndex((n, k) => k > 0 && rete(n));
+        const scritto = testi.slice(0, i < 0 ? undefined : i).filter((t, k) => !k || !/\s/.test(t)).join(' ');
+        if (!nelTesto(scritto, true) && nomina(scritto)) nominato = true;
+        if (/^(?:alias|set-alias|new-alias|sal|nal|doskey)$/.test(nomi[0]) && nomina(testi.slice(1).join(' '))) { illeggibile(); return; }
         if (i < 0) return;
+        if (i === parole.length - 1 && !PAROLE_COMUNI.test(nomi[i])) nominato = true;
+        // xargs aggiunge in fondo quello che legge: il sito può stare lì.
+        if (nomi.slice(0, i).some((n) => n === 'xargs' || n === 'parallel')) esito.illeggibile = nomi[i] !== 'git' || esito.illeggibile;
       }
       const args = parole.slice(i + 1);
       if (nomi[i] === 'git') {
-        const lancia = C.gitLancia(args.map((p) => p.testo));
-        if (lancia && lancia.length && prof < 4) pezzo(lancia.flatMap((t) => String(t).split(/\s+/)).filter(Boolean).map((testo) => ({ testo })), aperta, c, prof + 1);
+        const testi = args.map((p) => p.testo);
+        const k = C.indiceGit(testi);
+        const sub = String(testi[k] || '').toLowerCase();
+        const soloTesto = GIT_DI_TESTO.has(sub) && !(sub === 'grep' && testi.some((t) => /^(?:-O|--open)/.test(t)));
+        for (const t of soloTesto ? testi.slice(0, k) : testi) {
+          const valore = t.replace(/^(?:-{1,2}[\w-]+=|-[Ou]|[\w.-]+=)/, '');
+          if (!nomina(` ${valore} `)) continue;
+          if (/\s/.test(valore.trim())) lanciato(valore, c, prof);
+          // `core.sshCommand=curl`: gli argomenti li mette git.
+          else if (/^core\.sshcommand=/i.test(t) && !/^ssh(?:\.exe)?$/i.test(valore)) illeggibile();
+        }
+        const lanciaGit = C.gitLancia(testi);
+        if (lanciaGit && lanciaGit.length && prof < 4) pezzo(lanciaGit.flatMap((t) => String(t).split(/\s+/)).filter(Boolean).map((testo) => ({ testo })), aperta, c, prof + 1);
+        else if (sub === 'bisect' && testi[k + 1] === 'run' && prof < 4 && args.length > k + 2) pezzo(args.slice(k + 2), aperta, c, prof + 1);
         const prima = esito.rete;
         esito.rete = false;
         git(args);
