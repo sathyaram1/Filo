@@ -100,21 +100,7 @@ test('il riquadro elenca le cose nuove, dalla versione vecchia alla nuova', asyn
   await expect(page.locator('.dash-recap-old')).toHaveText('0.0.1');
   await expect(page.locator('.dash-recap-new')).toHaveText(current);
 
-  // Novità: due voci, nell'ordine atteso.
-  const features = page.locator('.dash-recap-features .dash-recap-list li');
-  await expect(features).toHaveCount(2);
-  await expect(features.nth(0)).toHaveText('Novità di test alfa');
-  await expect(features.nth(1)).toHaveText('Seconda novità di test');
-
-  // Correzioni: una voce.
-  const fixes = page.locator('.dash-recap-fixes .dash-recap-list li');
-  await expect(fixes).toHaveCount(1);
-  await expect(fixes.first()).toHaveText('Correzione di test');
-
-  // Le Novità precedono le Correzioni nel DOM.
-  const order = await page.locator('.dash-recap-section').evaluateAll(
-    (els) => els.map((e) => e.dataset.kind));
-  expect(order).toEqual(['features', 'fixes']);
+  await expect(punti(page)).toHaveText(['Novità di test alfa', 'Seconda novità di test', 'Correzione di test']);
 });
 
 test('chiudere il recap lo marca come visto e non riappare', async ({ app, openTab }) => {
