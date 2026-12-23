@@ -444,29 +444,13 @@ module.exports = function register(on, ctx) {
     const dataUrl = typeof msg.dataUrl === 'string' && msg.dataUrl.startsWith('data:image/png;base64,') ? msg.dataUrl : '';
     if (!dataUrl) return { ok: false, error: 'empty' };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, { type: 'image', dataUrl })) return vietato;
-    try {
-      const { clipboard, ClipboardItem, nativeImage } = require('electron');
-      const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
-      // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
-      if (!png.length || nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' };
-      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
-    } catch (_) { return { ok: false, error: 'clipboard' }; }
-    return { ok: true };
+    const png = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+    // Un PNG che non si decodifica, write lo accetta e lascia gli appunti vuoti: un «sì» qui sarebbe un Copiato falso.
+    try { if (!png.length || require('electron').nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' }; } catch (_) { return { ok: false, error: 'image' }; }
+    const stringa = (v) => (typeof v === 'string' ? v : '');
+    const copia = CopiaUnica().immagine(png, { src: stringa(msg.src), alt: stringa(msg.alt).slice(0, NOME_MAX), dentro: stringa(msg.dentro) });
+    return (await CopiaUnica().scrivi(copia)) ? { ok: true, html: copia.html } : { ok: false, error: 'clipboard' };
   });
-
-  async function inCronologia(e, via) {
-    if (!e) return { ok: true };
-    // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
-    if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
-    const nuova = chiaveAppunto(e);
-    await Appunti().cambia((voci) => {
-      const viste = new Set([nuova]);
-      const resto = voci.filter((x) => { const k = chiaveAppunto(x); if (viste.has(k)) return false; viste.add(k); return true; });
-      return [{ ...e, ts: Date.now() }, ...resto];
-    });
-    clipboardChanged();
-    return { ok: true };
-  }
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
     const scritta = await Appunti().cambia((voci) => {
