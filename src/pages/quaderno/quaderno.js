@@ -171,6 +171,10 @@
     return b;
   }
 
+  const siCorregge = (it) => it.tipo === 'riga' || it.tipo === 'diario';
+  const nomeTogli = (it) => (it.tipo === 'diario' ? 'Togli dal diario' : 'Togli dalla memoria');
+  const nomeRimetti = (it) => (it.diario ? 'Rimetti nel diario' : 'Rimetti in memoria');
+
   function riempiRiga(r) {
     if (r.smonta) r.smonta();
     const it = r.it;
