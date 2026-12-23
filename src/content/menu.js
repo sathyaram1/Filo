@@ -1394,28 +1394,8 @@
     return Forma().rigaDelNome({ nome: it.nome || it.label || '', oggetto: it.oggetto || '', tasto: it.tasto });
   }
 
-  let bersagli = [];
-  function nascondiBersaglio() {
-    for (const el of bersagli) { try { el.remove(); } catch (_) {} }
-    bersagli = [];
-  }
-  // `rect`: { x, y, w, h } in px della finestra dove sta il menu. Più rettangoli per una selezione su più righe.
-  function mostraBersaglio(rects) {
-    nascondiBersaglio();
-    const lista = Array.isArray(rects) ? rects.filter((r) => r && [r.x, r.y, r.w, r.h].every(Number.isFinite) && r.w > 0 && r.h > 0) : [];
-    for (const r of lista.slice(0, 40)) {
-      const el = document.createElement('div');
-      el.className = 'sn-menu-bersaglio';
-      global.SN_FILO_UI?.mark(el);
-      el.setAttribute('aria-hidden', 'true');
-      el.style.left = `${r.x - 2}px`;
-      el.style.top = `${r.y - 2}px`;
-      el.style.width = `${r.w + 4}px`;
-      el.style.height = `${r.h + 4}px`;
-      monta(el);
-      bersagli.push(el);
-    }
-  }
+  // Come il trascinamento: solo nello strato.
+  const Anteprima = global.SN_ANTEPRIMA_ICONA?.crea({ monta }) || null;
 
   // La prima forma che ci sta nel menu largo quanto le icone (formeDelNome); accorciata, l'intera si legge al passaggio.
   // Accanto al nome solo la combinazione di tasti di sempre (`tasti`): una riga in più spingerebbe il menu (#2782).
