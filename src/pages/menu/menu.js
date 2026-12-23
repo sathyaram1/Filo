@@ -288,6 +288,7 @@
       Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true, accanto });
       // Senza questa risposta il main dichiara lo strato guasto e lo ricrea (#1056).
       if (Menu.isOpen()) api.disegnato(seq);
+      if (typeof d.menu.premi === 'string') premiLIcona(d.menu.premi);
     };
     // Lo strato era nascosto grande zero: finché la pagina non ha la misura della scheda, il menu si poserebbe nell'angolo.
     quandoMisura(d.w, d.h, disegna);
