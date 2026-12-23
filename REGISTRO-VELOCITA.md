@@ -190,3 +190,11 @@ Suite di GitHub 51406620546: 122 rosse, 107 anche su main. Delle altre 15, una v
 
 Le tre già in velocita-unione sono corrette anche sopra di lei, nel ramo `claude/velocita-unione-corretta`.
 Bisect con una sola ripetizione aveva accusato i commit sbagliati per quattro prove su sette: con prove ballerine servono almeno cinque ripetizioni a passo.
+
+## Rimisura dopo le correzioni (23/12)
+
+`velocita-corrette` ede68f7368 contro `velocita-unione` (corsa 51447804033, Windows, 16 ripetizioni per lato, risposta in ms, mediana): primo avvio 1340 → 911, ogni giorno 1172 → 874, scheda nuova 245 → 115, impostazioni 300 → 264, cronologia 229 → 107, download 204 → 126 e 235 → 120, editor 109 → 96, clic al volo 256 → 165. Pari: suggerimenti, tasto destro, impostazioni dal menu; chat +8 [0,+20]. Peggio: cambio scheda col puntatore fermo 14 → 50 [+24,+45], da confermare.
+
+| # | Area | Modifica | Prima | Dopo | Esito |
+|---|---|---|---|---|---|
+| 53 | Cambio scheda col puntatore fermo | In una scheda nascosta il resto di Filo arriva in un colpo solo, non a pezzi | 15 | 16 [-5,+14] | scartato. Windows (51455306272): nessun guadagno e primo avvio 839 → 1132 [+224,+335]. Nella stessa corsa il ramo di partenza sta a 15, non a 50, e il clic al volo a 263, non a 165: i due numeri della corsa sopra cambiano da una macchina all'altra |
