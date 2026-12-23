@@ -428,8 +428,13 @@ module.exports = function register(on, ctx) {
     try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }
     const entry = { type: 'text', text: url };
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, entry)) return vietato;
-    const { clipboard } = require('electron');
-    const scrivi = async (u) => { clipboard.writeText(u); await inCronologia(entry); return true; };
+    // `nome`: le parole del collegamento, per chi incolla dove ci sta un testo formattato (#2557).
+    const scrivi = async (u) => {
+      const c = CopiaUnica().link(u, typeof msg.nome === 'string' ? msg.nome.slice(0, NOME_MAX) : '');
+      if (!(await CopiaUnica().scrivi(c))) return false;
+      await inCronologia({ ...entry, html: c.html }, sender);
+      return true;
+    };
     const r = await require('../condividi').condividi(url, { win: (sender && winOf(sender)) || null, scrivi });
     return { ok: true, ...r };
   });
