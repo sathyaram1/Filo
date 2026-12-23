@@ -106,7 +106,7 @@ function aPezzi(p, { ingresso = 'src/preload/page-preload.js' } = {}) {
 }
 
 test('il nucleo resta piccolo: quello che serve prima del disegno, e niente di quello che carica loadScripts', () => {
-  for (const [ingresso, tetto] of [['src/preload/page-preload.js', 1_100_000], ['src/preload/internal-preload.js', 450_000]]) {
+  for (const [ingresso, tetto] of [['src/preload/page-preload.js', 1_100_000], ['src/preload/internal-preload.js', 260_000]]) {
     const p = componi({ ingresso });
     assert.ok(p.codice.length < tetto, `${ingresso}: ${p.codice.length} caratteri letti da ogni pagina prima di cominciare`);
     for (const f of ['src/content/content.js', 'src/content/sidebar.js', 'src/shared/prompts.js']) {

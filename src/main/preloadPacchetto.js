@@ -30,6 +30,8 @@ const DOPO = Object.freeze({
 const MAI_NEL_NUCLEO = new Set(['/src/shared/prompts.js', '/src/shared/pavimento.js', '/src/shared/guardianoStatico.js',
   '/src/shared/urlExfil.js', '/src/shared/riservatiNelTesto.js', '/src/shared/chatArchive.js', '/src/shared/carteHome.js',
   '/src/shared/contenutoEsterno.js', '/src/shared/filoMarkdown.js']);
+// Le pagine di Filo hanno già il loro constants.js, coi modelli.
+const NON_NELLE_INTERNE = new Set(['/src/shared/constants.js']);
 const PEZZO = 400_000;
 const TAGLIO = '\n//--- pezzo ---\n';
 // Quelli che la sandbox dà da sé: li chiede il preload vero, a chiamata.
@@ -168,6 +170,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   while (daVedere.length) {
     const chiave = daVedere.shift();
     if (nucleo.has(chiave) || (DOPO[ingresso] && MAI_NEL_NUCLEO.has(chiave))) continue;
+    if (ingresso !== INGRESSO && DOPO[ingresso] && NON_NELLE_INTERNE.has(chiave)) continue;
     nucleo.add(chiave);
     daVedere.push(...(figli.get(chiave) || []));
   }
