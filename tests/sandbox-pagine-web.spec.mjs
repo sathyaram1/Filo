@@ -4,7 +4,7 @@
 // Regole: patterns/il-preload-delle-pagine-web-gira-in-sandbox.md.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu } from './helpers/menuContestuale.mjs';
 
 // Il mondo isolato in cui girano page-preload.js e i content script (lo stesso numero di src/preload/mondo-esente.js).
 const MONDO_DEL_PRELOAD = 999;
