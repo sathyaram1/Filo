@@ -111,14 +111,28 @@ test('ogni workflow dichiara i propri permessi: il predefinito del repo può sta
   }
 });
 
-describe('il tag v* lo crea l\'app di pubblicazione, quando c\'è', () => {
+// Il server ferma finché l'owner non dice sì una modifica a `scripts/release-*.mjs`, `scripts/build-alarm.mjs` e
+// `scripts/lib/` (gates.js di filo-security): un comando con un altro nome cambierebbe senza di lui.
+test('chi vede la chiave Android, o gira coi segreti della sua pubblicazione, ha un nome protetto', () => {
+  const PROTETTI = /^scripts\/(release-[^/]+\.mjs|build-alarm\.mjs|lib\/.+)$/;
+  const android = WORKFLOW.find((w) => w.nome === 'android.yml');
+  const comandi = jobs(android.testo).filter((j) => segreti(j.testo).length)
+    .flatMap((j) => [...senzaCommenti(j.testo).matchAll(/scripts\/[\w./-]+/g)].map((m) => m[0]));
+  assert.ok(comandi.length >= 2, 'nel workflow non trovo più i comandi');
+  assert.deepEqual([...comandi, pkg.scripts['android:chiave'].match(/scripts\/\S+/)[0]].filter((c) => !PROTETTI.test(c)), []);
+});
+
+describe('il tag lo crea l\'app di pubblicazione, quando c\'è', () => {
   const rel = WORKFLOW.find((w) => w.nome === 'release.yml');
   const win = jobs(rel.testo).find((j) => j.nome === 'release');
   const ps = passi(win.testo);
-  const iApp = ps.findIndex((p) => /uses:\s*actions\/create-github-app-token@/.test(p));
+  const conia = (p) => /uses:\s*actions\/create-github-app-token@/.test(p);
+  const iApp = ps.findIndex(conia);
   const iPubblica = ps.findIndex((p) => /gh release edit[^\n]*--draft=false/.test(p));
   const iBuild = ps.findIndex((p) => /run:\s*npm run release\s*$/m.test(p));
   const iNumero = ps.findIndex((p) => /scripts\/release-bump\.mjs/.test(p));
+  // Chi crea un tag, e il passo che lo crea: `v*` per il PC, `android` per il telefono.
+  const CREANO_IL_TAG = { 'release.yml: release': /gh release edit[^\n]*--draft=false/, 'android.yml: pubblica': /scripts\/release-android\.mjs pubblica/ };
   const COL_FALLBACK = /GH_TOKEN:\s*\$\{\{\s*steps\.app\.outputs\.token\s*\|\|\s*secrets\.GITHUB_TOKEN\s*\}\}/;
   // I nomi che la guida fa creare all'owner nell'ambiente: con un altro nome il passo si salta muto e il tag
   // lo crea il GITHUB_TOKEN (#1406). Si cambia il codice, non la sua configurazione.
