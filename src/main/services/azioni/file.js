@@ -207,6 +207,9 @@ async function azioneEliminaFile(action, { confirmed, sender }) {
   const per = action.per_sempre === true;
   const eliminati = [];
   const falliti = [];
+  const cestinati = [];
+  const Cestino = require('../cestino');
+  const lotto = Cestino.nuovoLotto();
   for (const f of lista) {
     const p = f && typeof f.percorso === 'string' ? f.percorso : '';
     if (!p || !nodePath.isAbsolute(p)) continue;
