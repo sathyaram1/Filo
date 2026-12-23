@@ -1273,7 +1273,7 @@
     forgetHiddenForever: inFila(forgetHiddenForever), editLine: inFila(editLine), applicaRiordino: inFila(applicaRiordino),
     // onboarding (#524)
     getOnboarding, setOnboarding,
-    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
+    listTimers, addTimer, addAlarm, resolveAlarmTime, deleteTimer, rimettiTimer, pauseTimer, resumeTimer, gcTimers, stopTimerAlarm,
     ripartiTimer, durataTimer,
     normalizeRepeat, parseClock, nextRecurrence, nextAlarmOccurrence, formatRepeat, isRecurring,
     resolveTimerRefs, removeTimersByRef, updateTimersByRef,
