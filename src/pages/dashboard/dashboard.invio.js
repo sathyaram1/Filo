@@ -583,6 +583,7 @@ function chiudiTurnoFermato(r, { entry, host, nota, parziale }, { pending, shown
     host.hidden = false;
     setBubbleText(host, r.text, true, r.fonti, r.immagini);
     if (r.uscitaRifiuto) uscitaDelRifiuto(host, r.uscitaRifiuto);
+    if (r.inArrivo) aggiornamentoInArrivo(host, r.inArrivo);
     nota.remove();
     if (ripresa && ripresa.nota === nota) { ripresa = null; aggiornaTasto(); }
   }
