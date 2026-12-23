@@ -1,0 +1,17 @@
+titolo: Ricerche della home senza risposta
+fonti: barra, giornata, correzioni
+serve: barra
+azioni: IMPOSTA_PREFERENZA(paroleBarra)
+fatto: imparato una parola che cercavi | imparato # parole che cercavi
+---
+Guarda le ricerche e i comandi della barra della home che non hanno trovato niente e che potevano trovare qualcosa: la persona ha usato una parola sua per una cosa che nel filo o fra i comandi si chiama in un altro modo.
+
+Per ognuna, se nella giornata c'è la cosa che cercava, insegna la parola con la chiave parole_barra:
+- una ricerca nel filo: «bollette = enel energia». A destra vanno parole che stanno davvero nel titolo di una pagina o in un messaggio, il meno possibile e le più riconoscibili.
+- un comando sconosciuto: «/config = /preferenze». A destra va uno dei comandi ammessi.
+- aggiungi «, peso 3» se sei sicuro, «, peso 1» se è solo probabile. Senza, vale 2.
+
+Se la persona subito dopo ha cercato o aperto la cosa giusta con altre parole, quello è l'indizio migliore.
+Un errore di battitura, una parola a caso, una cosa che nel filo non c'è: lascia stare.
+Non insegnare di nuovo una parola che la persona ha annullato o tolto.
+Quando una ricerca ha già la sua risposta non aggiungerne altre. Se non c'è niente da insegnare, non chiamare nessuno strumento.
