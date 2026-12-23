@@ -182,7 +182,7 @@ const metodi = {
       .then(() => {
         if (wc.isDestroyed() || wc._catInAttesa !== url) return;
         wc._catInAttesa = null;
-        const stessa = this.tabs.includes(tab) && tab.view.webContents === wc && wc.getURL() === url;
+        const stessa = this._viva(tab) && tab.view.webContents === wc && wc.getURL() === url;
         const d = stessa ? this._decisioneBlocco(tab, url) : null;
         if (d) {
           this.visite.scarta(wc);
