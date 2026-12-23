@@ -161,8 +161,9 @@ selezione).
   percorso contiene il campo; quello sulla sua etichetta solo se cade dentro il campo e l'etichetta non lo copre lì
   (altrove la pagina la mette dove vuole, e il clic la attraversa fino al campo nascosto). Scrivere non basta: le battute vanno nel campo a fuoco anche se la pagina lo copre e ripete le
   lettere in una casella sua (#1819 giro 3, deciso in D-389). Il tasto vero premuto nel campo dice
-  solo che il testo è dell'utente, non l'`input` (è isTrusted anche con l'`execCommand` della pagina). In un
-  riquadro il gesto che monta i content script lo passa il page-preload. Prima si riconoscevano i campi invisibili
+  solo che il testo è dell'utente, non l'`input` (è isTrusted anche con l'`execCommand` della pagina). I gesti dati
+  prima che i content script partano (pagina che carica, riquadro montato al primo gesto) li tiene
+  `src/preload/gestoDiAvvio.js`. Prima si riconoscevano i campi invisibili
   dagli stili e poi dai pixel: ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro
   della pagina a forma di campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner:
   un clic in più sui siti che danno il fuoco da soli.
