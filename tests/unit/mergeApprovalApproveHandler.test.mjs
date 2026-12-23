@@ -163,6 +163,7 @@ test('il sì a un lavoro del server: la frase di Gestione dice dove va davvero i
     ['rimandato', 'warn', /il lavoro torna alle routine/],
     ['all_owner', 'warn', /la pratica torna a te/],
     ['al_pc', 'ok', /lo porta su main il tuo PC/],
+    ['attesa_unit', 'ok', /prova gli unit .* si fonde da solo/],
   ];
   for (const [esito, kind, frase] of casi) {
     risposta = { ok: true, result: 'server', esito };
