@@ -122,9 +122,19 @@ function posa(parent, s, dati) {
   let x = cb.x + voluta.x - MARGINE.lati;
   x = Math.min(x, cb.x + cb.width - W);
   x = Math.max(x, cb.x);
-  const y = cb.y + voluta.y - MARGINE.su;
+  const y = cb.y + altezzaDi(voluta, H, cb.height);
   s.win.setBounds({ x: Math.round(x), y: Math.round(y), width: W, height: H });
   if (!s.win.isVisible()) s.win.showInactive();
+}
+
+// La y della carta nel contenuto della finestra, alto `alto`: sotto chi la chiede; senza posto, sopra di lui se ha detto
+// il suo bordo alto (`sopra`); senza posto nemmeno lì, dal lato più largo. Mai fuori dalla finestra.
+function altezzaDi({ y, sopra }, H, alto) {
+  const giu = y - MARGINE.su;
+  if (giu + H <= alto) return giu;
+  const su = Number.isFinite(sopra) ? sopra - H + MARGINE.giu : -1;
+  if (su >= 0) return su;
+  return Number.isFinite(sopra) && sopra > alto - y ? 0 : Math.max(0, alto - H);
 }
 
 // Senza carta ancora aperta la foto resta nel main: gliele porta tutte la carta quando nasce.
