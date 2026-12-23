@@ -36,7 +36,7 @@ jobs:
   # girava mai. Si torna a quattro quando la somma scende sotto 450 minuti (#3420-#3426 e la purga delle prove).
   suite:
     runs-on: ubuntu-latest
-    timeout-minutes: 230
+    timeout-minutes: 270
     strategy:
       fail-fast: false
       matrix:
