@@ -22,7 +22,8 @@
   const CU = window.SN_ROUTINE_CHIUSURA;
   const OR = window.SN_MANUTENTORE_ORDINE;
   const SG = window.SN_STORICO_GIRI;
-  const $ = (id) => document.getElementById(id);
+  const BOZZE = window.SN_MANAGE_BOZZE;
+  const $= (id) => document.getElementById(id);
   const radice = $('mgAccessi');
   const giriRadice = $('mgGiri');
   if (!radice || !CH || !CU || !OR) return;
