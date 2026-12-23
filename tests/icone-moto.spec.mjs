@@ -202,6 +202,36 @@ test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e
   expect(con.mediana).toBeLessThan(50);
 });
 
+test('Preferenze → Avanzate: la voce spegne il movimento e i tempi si regolano, con un valore fuori posto rifiutato a parole', async ({ app, openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html');
+  await pref.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+  const sezione = pref.locator('#sec-icone-movimento');
+  const salvato = (t) => app.evaluate(async (_e, x) => (await globalThis.SN_STORAGE.getSettings()).themeTokens?.[x], t);
+  const riga = (t) => sezione.locator(`.sn-token-row[data-token="${t}"]`);
+  await pref.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; document.getElementById('sec-icone-movimento').scrollIntoView({ block: 'center' }); });
+  await expect(riga('icone.movimento').locator('select')).toHaveValue('sistema');
+  await expect(sezione.locator('.sn-token-row')).toHaveCount(4);
+  await pref.screenshot({ path: resolve(SHOTS, 'icone-moto-preferenze.png') });
+
+  await riga('icone.movimento').locator('.sn-select-button').click();
+  await riga('icone.movimento').locator('.sn-select-option', { hasText: 'Spento' }).click();
+  await expect.poll(() => salvato('icone.movimento')).toBe('spento');
+  expect(await pref.evaluate(() => window.SN_MOTO.fattore('clic'))).toBe(0);
+  await riga('icone.movimento').locator('.sn-token-reset').click();
+  await expect.poll(() => salvato('icone.movimento')).toBeFalsy();
+
+  const durata = riga('icone.clic.durata').locator('input');
+  await durata.fill('2');
+  await expect.poll(() => salvato('icone.clic.durata')).toBe('2');
+  await expect.poll(() => pref.evaluate(() => window.SN_MOTO.fattore('clic'))).toBe(2);
+  await durata.fill('99');
+  await expect(riga('icone.clic.durata').locator('[role="alert"]')).toHaveText(/\S/);
+  expect(await salvato('icone.clic.durata')).toBe('2');
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
+  await expect.poll(() => pref.evaluate(() => getComputedStyle(document.body).colorScheme + document.documentElement.dataset.theme + document.documentElement.className)).toMatch(/dark/);
+  await pref.screenshot({ path: resolve(SHOTS, 'icone-moto-preferenze-scuro.png') });
+});
+
 const RESTA = 200;
 const chiusura = (app, v) => app.evaluate((_e, x) => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { chiusura: x } }), v);
 
