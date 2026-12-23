@@ -46,7 +46,7 @@ test('i siti, i file e le abbreviazioni restano interi', async () => {
     'la pagina linktr.ee del bar', 'ne parla aftonbladet.se da ieri', 'apri indx.html e guarda', 'il file fnito.txt nuovo',
     'Preg.ma signora', 'il sito stnaco.no funziona', 'vai su stnaco.me adesso', 'stnaco.no', 'ciao\nstnaco.no\nciao',
     'la cartella foto/stnaco.no vecchia', 'il server stnaco.no:8080 risponde', 'il blog stnaco.info chiude', 'il mio pincopallo.it nuovo',
-  ]) assert.deepEqual((await segnate(testo)).filter((p) => p !== 'html'), [], testo);
+  ]) assert.deepEqual(await segnate(testo), [], testo);
 });
 
 test('un elenco di nomi incollato non chiede proposte senza fine, e una domanda storta non passa', async () => {
