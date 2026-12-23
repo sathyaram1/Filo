@@ -845,6 +845,10 @@ class EventiSchede {
         }).catch(() => {});
         return { action: 'deny' };
       }
+      if (wc._filoInGiudizio) {
+        wc._filoInGiudizio.aspetta(() => this._notifyPopupBlocked(tab.id, url, wc));
+        return { action: 'deny' };
+      }
       // Come per i salti: da una pagina del computer il web solo col clic, in una scheda normale (#1905.12).
       if (FileDelComputer.inSessioneDiFile(wc) && WEB.test(String(url || ''))) {
         this._webDaFile(tab, url, { gesto: Permessi.perUnaFinestra(wc, url, referrer), sfondo: disposition === 'background-tab' });
