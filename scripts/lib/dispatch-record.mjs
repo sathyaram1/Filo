@@ -612,14 +612,8 @@ export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
       derivati.length ? `Rilievi non corretti, diventati feedback derivati (esterni e domande uno per rilievo, gli altri insieme nel feedback dei rimasti):\n${derivatiRighe(derivati)}` : 'Nessun rilievo da mettere da parte.',
       dueRiga,
       budgets ? `Bilanci: ${budgets}` : null,
-      daTogliere ? 'Prove del giro da TOGLIERE adesso, prima di rilasciare il biglietto (quelle degli esterni e delle domande sono già uscite col commit della critica):' : null,
-      daTogliere || null,
-      // Solo TOGLIERE: una riga aggiunta dopo il verdetto lo fa decadere.
-      daTogliere ? '  Poi `git add -A && git commit`, senza push a mano (lo spedisce il rilascio): quel commit non fa decadere il verdetto, finché lì si TOGLIE' : null,
-      daTogliere ? '  e non si aggiunge niente. Una prova che copre anche un caso ancora aperto non si cancella: toglile il caso' : null,
-      daTogliere ? '  che se ne va, e lascia il resto.' : null,
-      // Dopo il verdetto il ramo si muove solo col rilascio, che registra la punta (#1555, #2021).
-      daTogliere ? null : 'Dopo il verdetto il ramo non si tocca più: niente commit e niente file nuovi nella cartella.',
+      // Il commit che le toglie lo spedisce il rilascio, che registra la punta (#1555, #2021).
+      testoProveUscite(proveDelGiro),
       'Il lavoro prosegue verso il controllo di sicurezza: rilascia il biglietto.',
     ].filter((l) => l !== null).join('\n');
   }
