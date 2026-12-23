@@ -1115,13 +1115,14 @@
   const { campoSegreto, etichettaCollegata, etichettaVicina } = Segreti;
   // Il main chiede a un riquadro cosa coprire nello screenshot del feedback (#2116.3): solo da qui si sa quale campo era
   // una password prima che il sito la mostrasse, e nei riquadri coi loro script vietati è l'unica misura.
-  const MSG_FRAME = global.SN_MSG?.MSG;
-  if (MSG_FRAME?.RIQUADRO_SEGRETI) {
+  const MSG = global.SN_MSG?.MSG;
+  if (MSG && window !== window.top) {
     try {
-      global.chrome?.runtime?.onMessage?.addListener((msg) => {
-        if (msg?.type !== MSG_FRAME.RIQUADRO_SEGRETI || window === window.top) return;
-        const misura = global.SN_CAMPI_SEGRETI.misuraConRipetuti(window, Segreti, global.SN_CAMPI_SEGRETI.rettangoliRipetuti);
-        global.chrome.runtime.sendMessage({ type: MSG_FRAME.RIQUADRO_SEGRETI_QUI, id: msg.id, ...misura })?.catch?.(() => {});
+      global.chrome.runtime.onMessage.addListener((msg) => {
+        if (msg?.type !== MSG.RIQUADRO_SEGRETI) return;
+        const { misuraConRipetuti, rettangoliRipetuti } = global.SN_CAMPI_SEGRETI;
+        const { campi, ripetuti } = misuraConRipetuti(window, Segreti, rettangoliRipetuti);
+        global.chrome.runtime.sendMessage({ type: MSG.RIQUADRO_SEGRETI_QUI, id: msg.id, campi, ripetuti }).catch(() => {});
       });
     } catch (_) {}
   }
