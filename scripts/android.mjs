@@ -139,69 +139,114 @@ async function preparaSdk(qui, versioni) {
   console.log(`  SDK pronto in ${secondi(inizio)}`);
 }
 
-const cartellaModuli = (casa = cartellaGradle()) => join(casa, 'caches', 'modules-2', 'files-2.1');
+const DEPOSITO = join(cartellaGradle(), 'filo-android', 'deposito');
+const iPrevisti = () => (existsSync(VERIFICA) ? previsti(readFileSync(VERIFICA, 'utf8')) : []);
 const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
+const nomeDiGradle = () => readFileSync(join(PROGETTO, 'gradle', 'wrapper', 'gradle-wrapper.properties'), 'utf8').match(/^distributionUrl=.*\/(.+)\.zip\s*$/m)[1];
 
-/**
- * La cache è già scaldata per questo progetto? Il segno elenca i file che c'erano: Gradle butta da sé quelli fermi da un
- * mese, e un segno che dice solo «fatto» mentirebbe.
- */
+/** Pronta: la prova senza rete è riuscita con questo progetto (il segno), e Gradle e ogni libreria prevista ci sono ancora. */
 function cachePronta() {
   let segno;
   try { segno = JSON.parse(readFileSync(fileDelSegno(), 'utf8')); } catch (_) { return false; }
-  const ci = new Set(fileSotto(cartellaModuli()));
-  return existsSync(segno.gradle) && segno.file.length > 0 && segno.file.every((f) => ci.has(f));
+  const lista = iPrevisti();
+  return existsSync(segno.gradle) && lista.length > 0 && !mancanti(DEPOSITO, lista).length;
 }
 
 function segnaPronta() {
-  const { distributionUrl } = Object.fromEntries(readFileSync(join(PROGETTO, 'gradle', 'wrapper', 'gradle-wrapper.properties'), 'utf8')
-    .split('\n').filter((r) => r.includes('=')).map((r) => [r.slice(0, r.indexOf('=')), r.slice(r.indexOf('=') + 1)]));
-  const nome = distributionUrl.split('/').pop().replace(/\.zip$/, '');
-  const base = join(cartellaGradle(), 'wrapper', 'dists', nome);
-  const segno = fileDelSegno();
-  mkdirSync(dirname(segno), { recursive: true });
-  writeFileSync(segno, JSON.stringify({ gradle: join(base, readdirSync(base)[0]), file: fileSotto(cartellaModuli()) }));
+  const base = join(cartellaGradle(), 'wrapper', 'dists', nomeDiGradle());
+  writeFileSync(fileDelSegno(), JSON.stringify({ gradle: join(base, readdirSync(base)[0]) }));
 }
 
-const peso = (dir) => `${(fileSotto(dir).reduce((s, f) => s + statSync(join(dir, f), { throwIfNoEntry: false })?.size || s, 0) / 1e9).toFixed(1).replace('.', ',')} GB`;
+const peso = (dir) => `${(fileSotto(dir).reduce((s, f) => s + (statSync(join(dir, f), { throwIfNoEntry: false })?.size || 0), 0) / 1e9).toFixed(1).replace('.', ',')} GB`;
 
-// Il 429 di Maven Central è della connessione, non della richiesta: sulla stessa risponde 429 a tutto, su una nuova una
-// volta su due passa. Una connessione che dura 1 ms non si riusa, così ogni tentativo di Gradle ne apre un'altra.
-const SCALDA = ['--continue', '-Dorg.gradle.internal.http.idleConnectionTimeout=1', '-Dorg.gradle.internal.repository.max.tentatives=10',
-  '-Dorg.gradle.internal.repository.initial.backoff=50', 'scaldaCache'];
+async function controllaCurl() {
+  const r = await lancia('curl', ['--version']);
+  const [, a, b] = r.uscita.match(/^curl (\d+)\.(\d+)/m) || [];
+  // Dalla 7.84 dice il retry-after, che distingue un rifiuto da un file che non c'è.
+  if (!r.ok || !(a > 7 || (a === '7' && b >= 84))) throw new Fermo(`Serve curl 7.84 o più nuovo${a ? `, e qui c'è il ${a}.${b}` : ', e qui non ne trovo'}.`);
+}
 
-async function scalda(qui, extra = []) {
-  const lanci = await finoARiuscire('Gradle', async () => {
-    const r = await gradle(qui, [...SCALDA, ...extra]);
-    // Il descrittore di un plugin è la prima cosa che chiede, e un 429 lì si legge solo con --info.
-    return !r.ok && pluginNonTrovato(r.uscita) ? gradle(qui, ['--info', ...SCALDA, ...extra]) : r;
-  });
-  const r = await gradle(qui, ['--offline', 'scaldaCache', ...extra]);
-  if (!r.ok) throw new Fermo(`${coda(r.uscita)}\n\nCon la rete riesce e senza no: qualcosa si scarica fuori dalla cache di Gradle.`);
-  return lanci;
+/** Porta nel deposito `cartella` i file di `lista`, un giro dopo l'altro. → { giri, assenti } (assenti: solo file non previsti). */
+async function scarica(cartella, lista) {
+  const assenti = [];
+  let giri = 0;
+  for (let restano = lista; restano.length;) {
+    const inizio = Date.now();
+    giri += 1;
+    let esito = { altrove: restano, rifiutati: [] };
+    const rifiutati = [];
+    while (esito.altrove.length) {
+      esito = await giroDiScarico({ cartella, lista: esito.altrove, lancia });
+      if (esito.vietati.length) throw new Fermo(`${[...new Set(esito.vietati)].join(', ')}: ${VIETATO}`);
+      if (esito.diversi.length) throw new Fermo(`Arrivate con un'impronta diversa: ${esito.diversi.map(nomeDi).join(', ')}.\n\n${NON_PREVISTA}`);
+      rifiutati.push(...esito.rifiutati);
+      assenti.push(...esito.assenti);
+    }
+    if (!rifiutati.length) break;
+    if (giri >= TETTO_LANCI || tempoFinito()) {
+      throw new Fermo(`Librerie: ${giri} tentativi, e la rete rifiuta ancora${tempoFinito() ? ` (fermo dopo ${MINUTI} minuti)` : ''}. Mancano ${rifiutati.length}: ${rifiutati.map(nomeDi).join(', ')}.\n${RESTA}`);
+    }
+    const attesa = pausaDopo(giri, PAUSA_MASSIMA);
+    console.log(`  Librerie, giro ${giri}: ${rifiutati.length} rifiutate dalla rete su ${restano.length} in ${secondi(inizio)}, riprovo fra ${attesa / 1000} s`);
+    await pausa(attesa);
+    restano = rifiutati;
+  }
+  return { giri, assenti };
+}
+
+/** Ogni libreria prevista nel deposito: prima i .module, che dicono il nome vero degli altri. → quanti giri. */
+async function riempiDeposito() {
+  let giri = 0;
+  for (let lista; (lista = mancanti(DEPOSITO, iPrevisti())).length;) giri += (await scarica(DEPOSITO, lista)).giri;
+  return giri;
+}
+
+/** scaldaCache dal deposito `cartella`, senza rete: compila tutto, prove comprese, e dice se manca qualcosa. */
+const scalda = (qui, cartella, extra = []) => gradle(qui, ['--offline', '--continue', `-PfiloDeposito=${cartella}`, 'scaldaCache', ...extra]);
+
+/**
+ * Riempie `cartella`, vuota, con ciò che Gradle chiede e nient'altro: a ogni lancio dice cosa ha cercato e non ha
+ * trovato. Prima dal deposito, poi dalla rete.
+ */
+async function riempiDaZero(qui, cartella, extra = []) {
+  for (let n = 1; ; n += 1) {
+    const r = await scalda(qui, cartella, extra);
+    if (r.ok) return;
+    const chiesti = cercati(r.uscita, cartella).filter((f) => !existsSync(nelDeposito(cartella, f)));
+    if (!chiesti.length || n > GIRI_DI_SCOPERTA) throw new Fermo(`${coda(r.uscita)}\n\nGradle: si è fermato al lancio ${n}, e non per la rete.`);
+    console.log(`  Gradle, lancio ${n}: chiede ${chiesti.length} file in più`);
+    for (let lista = chiesti; lista.length;) {
+      const nuovi = lista.filter((f) => !copiaDa(DEPOSITO, cartella, f));
+      const { assenti } = await scarica(cartella, nuovi);
+      const senza = assenti.filter((f) => !f.file.endsWith('.module'));
+      if (senza.length) throw new Fermo(`Nessuno dei due depositi ha ${senza.map(nomeDi).join(', ')}: la versione è giusta? Mi fermo al lancio ${n}, e non per la rete.`);
+      lista = lista.filter((f) => f.file.endsWith('.pom') && haIlModulo(readFileSync(nelDeposito(cartella, f), 'utf8')))
+        .map((f) => ({ ...f, altro: false, file: f.file.replace(/pom$/, 'module') }));
+    }
+  }
 }
 
 /**
  * Riscrive le impronte da capo, così quelle delle librerie tolte non restano ammesse. Se si ferma rimette le vecchie.
- * In una cache sua e vuota: in quella di tutti ci sono file di altri progetti, che non vanno ammessi.
+ * In un deposito suo e vuoto: in quello di tutti ci sono file di altri rami, che non vanno ammessi.
  */
-async function aggiornaVerifica(chi, versioni) {
+async function aggiornaVerifica(qui, versioni) {
   const prima = existsSync(VERIFICA) ? readFileSync(VERIFICA) : null;
-  const casa = join(cartellaGradle(), 'filo-android', 'impronte');
-  const via = () => rmSync(casa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-  const qui = { ...chi, casa };
-  const moduli = cartellaModuli(casa);
-  console.log('▸ Riscarico tutto da capo per calcolare le impronte');
+  const nuovo = join(cartellaGradle(), 'filo-android', 'deposito-nuovo');
+  const via = () => rmSync(nuovo, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  console.log('▸ Cerco da capo ogni libreria per calcolare le impronte');
   try {
     via();
+    mkdirSync(nuovo, { recursive: true });
     rmSync(VERIFICA, { force: true });
-    await scalda(qui);
-    const aapt2 = readdirSync(join(moduli, 'com.android.tools.build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
+    await riempiDaZero(qui, nuovo);
+    const aapt2 = readdirSync(join(nuovo, 'com', 'android', 'tools', 'build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
     const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
-    await scalda(qui, extra);
-    const r = await gradle(qui, ['--offline', '--write-verification-metadata', 'sha256', 'scaldaCache', ...extra]);
+    await riempiDaZero(qui, nuovo, extra);
+    const r = await scalda(qui, nuovo, ['--write-verification-metadata', 'sha256', ...extra]);
     if (!r.ok || !existsSync(VERIFICA)) throw new Fermo(`${coda(r.uscita)}\n\nLe impronte non si sono scritte.`);
-    writeFileSync(VERIFICA, completaImpronte(readFileSync(VERIFICA, 'utf8'), descrittori(moduli)));
+    writeFileSync(VERIFICA, completaImpronte(readFileSync(VERIFICA, 'utf8'), descrittori(nuovo)));
+    versa(nuovo, DEPOSITO);
   } catch (e) {
     if (prima) writeFileSync(VERIFICA, prima);
     throw e;
@@ -217,14 +262,26 @@ async function prepara(qui, versioni, args) {
   const inizio = Date.now();
   mkdirSync(qui.sdk, { recursive: true });
   await preparaSdk(qui, versioni);
+  if (!args.length && cachePronta()) { console.log(`✓ Android è già pronto: SDK in ${qui.sdk}, librerie in ${DEPOSITO} (${secondi(inizio)}).`); return; }
+  await controllaCurl();
+  mkdirSync(DEPOSITO, { recursive: true });
+  console.log(`▸ Gradle e librerie in ${cartellaGradle()}`);
+  // Il wrapper scarica Gradle da sé al primo comando.
+  await finoARiuscire('Gradle', () => gradle(qui, ['--version']), () => [nomeDiGradle()]);
   if (args.length) await aggiornaVerifica(qui, versioni);
-  else if (cachePronta()) { console.log(`✓ Android è già pronto: SDK in ${qui.sdk}, cache di Gradle in ${cartellaGradle()} (${secondi(inizio)}).`); return; }
-  console.log(`▸ Scaldo la cache di Gradle in ${cartellaGradle()}`);
-  const inizioCache = Date.now();
-  const lanci = await scalda(qui);
+  const inizioLibrerie = Date.now();
+  const giri = await riempiDeposito();
+  console.log(`  librerie pronte in ${secondi(inizioLibrerie)}, con ${giri} ${giri === 1 ? 'giro' : 'giri'} di scaricamento`);
+  const inizioProva = Date.now();
+  const r = await scalda(qui, DEPOSITO);
+  if (!r.ok) {
+    const chiesti = cercati(r.uscita, DEPOSITO);
+    const perche = chiesti.length || /Dependency verification failed/i.test(r.uscita) ? `\n\n${chiesti.length ? `Gradle chiede ${chiesti.map(nomeDi).join(', ')}.\n` : ''}${NON_PREVISTA}` : '';
+    throw new Fermo(`${coda(r.uscita)}${perche}\n\nGradle: si è fermato al lancio 1, e non per la rete.`);
+  }
   segnaPronta();
-  console.log(`  cache pronta in ${secondi(inizioCache)}, con ${lanci} ${lanci === 1 ? 'lancio' : 'lanci'}; prova senza rete riuscita`);
-  console.log(`✓ Android è pronto in ${secondi(inizio)}: SDK ${peso(qui.sdk)}, cache di Gradle ${peso(cartellaGradle())}.`);
+  console.log(`  prova senza rete riuscita in ${secondi(inizioProva)}`);
+  console.log(`✓ Android è pronto in ${secondi(inizio)}: SDK ${peso(qui.sdk)}, librerie ${peso(DEPOSITO)}, cartella di Gradle intera ${peso(cartellaGradle())}.`);
 }
 
 /** Un comando offline: l'uscita di Gradle si vede tutta, e se fallisce a cache fredda dice cosa lanciare. */
