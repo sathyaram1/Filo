@@ -172,7 +172,8 @@ test('tolta o corretta un\'ora già riassunta, il giorno che la diceva si rifà 
 test('un giorno corretto dall\'utente si aggiorna dalle sue parole, non dalle ore sbagliate', async () => {
   const { giorni } = await dueGiorni();
   const [g] = (await Comp.diario()).giorni;
-  await Comp.correggiRiga(g.id, 'giorno: scritta la mail alla segreteria');
+  const sua = `giorno: scritta la mail alla segreteria ${'e altro '.repeat(200)}`.trim();
+  await Comp.correggiRiga(g.id, sua);
   await quiete();
   assert.equal(giorni.length, 1, 'senza ore nuove resta com\'è');
   // Una riga che arriva dopo per lo stesso giorno (la sera, compattata il giorno dopo).
