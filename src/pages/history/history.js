@@ -291,7 +291,12 @@
   const nodi = new WeakMap(); // voce → il suo nodo nell'elenco
 
   // Una voce tolta (dall'elenco o dal dettaglio): sparisce dove si vede, senza ridisegnare il resto.
+  // Non torna più: si chiede prima (#2556). Vero se è andata via.
   async function rimuovi(it) {
+    const ok = await window.SN_CONFIRM_UI.confirm({
+      title: I18n.t('history_remove_confirm_title'), text: I18n.t('history_remove_confirm'), okLabel: I18n.t('history_remove'),
+    });
+    if (ok !== true) return false;
     const r = await chrome.runtime.sendMessage({ type: MSG.REMOVE_HISTORY_ENTRY, id: it.id });
     dettagli.delete(it.id);
     items = r?.items || items.filter((x) => x.id !== it.id);
