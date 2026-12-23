@@ -1370,7 +1370,10 @@
       try { it.onClick && it.onClick(b); } catch (er) { console.error(er); }
       return;
     }
-    if (chiudi) close();
+    if (chiudi) {
+      const g = b.closest('.sn-menu-griglia');
+      close({ resta: !!(g && g.__snConferma && activeMenu && activeMenu.root.contains(g)) && !!global.SN_MOTO?.conferma(b) });
+    }
     try { it.onClick && it.onClick(); } catch (er) { console.error(er); }
   }
 
