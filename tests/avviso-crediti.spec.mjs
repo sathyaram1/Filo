@@ -7,7 +7,7 @@
 //  (B) senza conversazione è una notifica nella finestra che apre la pagina Uso di Filo; lo stesso calo non avvisa
 //      due volte, un saldo risalito sopra la soglia sì;
 //  (C) sopra le soglie, con la chiave propria o senza portafoglio: nessun avviso;
-//  (D) soglie, interruttore e spiegazione preparata si cambiano dalle Preferenze;
+//  (D) la spiegazione preparata si spegne dalle Preferenze (le soglie dell'avviso lì non si vedono più, #3148);
 //  (E) una home con la conversazione in una scheda dietro le altre non lo prende: arriva la notifica;
 //  (F) a parole, dopo l'avviso in chat, Filo vede i rimedi, li applica e li rimette come i pulsanti.
 
