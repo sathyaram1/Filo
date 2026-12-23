@@ -45,6 +45,10 @@ const rifletti = (app) => app.evaluate(() => globalThis.SN_RIFLESSIONE_MAIN.cont
 const parole = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).paroleBarra);
 const barra = (app) => app.evaluate(async () => (await globalThis.SN_IL_FILO.accaduti({ tipi: ['barra'] }, { incognito: false })).map((e) => [e.dove, e.testo, e.risultati]));
 const aVuoto = (app, testo, dove = 'filo') => app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.FILO_BARRA, ...m, risultati: 0 }, { url: 'filo://newtab/', tab: { id: 1, url: 'filo://newtab/' } }), { testo, dove });
+async function tema(page, t) {
+  await page.evaluate((theme) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme } }), t);
+  await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+}
 const riga = (page) => page.locator('.dash-riflessione');
 const niente = (page) => page.locator('#cercaRisultati .dash-cerca-niente').first();
 
