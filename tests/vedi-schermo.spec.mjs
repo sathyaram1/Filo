@@ -161,10 +161,10 @@ test('accesa: la finestra di un\'altra app si guarda dopo un solo OK, e la rispo
   await contaPopup(page);
   await chiedi(page, 'cosa mi sta chiedendo la finestra del programma di prova?');
 
-  // Il popup si apre da solo, dice quale finestra, e basta un clic (niente «conferma» da scrivere).
+  // Il popup si apre da solo, dice nel titolo quale finestra, e basta un clic (niente «conferma» da scrivere).
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
   const stato = await confirmState(page);
-  expect(stato.text).toContain(ESTERNA);
+  expect(stato.title).toContain(ESTERNA);
   expect(stato.hasInput).toBe(false);
   await page.screenshot({ path: 'tests/.shots/vedi-schermo-popup.png' });
   // Prima dell'OK niente è stato catturato.
@@ -222,7 +222,7 @@ test('la riga ricopiata intera dall\'elenco, con la nota di Filo, e il sistema c
   await chiedi(page, 'cosa mi sta chiedendo questa finestra?');
 
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
-  expect((await confirmState(page)).text).toContain(ESTERNA);
+  expect((await confirmState(page)).title).toContain(ESTERNA);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-bubble-filo', { hasText: NOTO })).toBeVisible({ timeout: 30_000 });
@@ -251,7 +251,7 @@ test('lo schermo intero si guarda a ogni richiesta anche quando il sistema non d
     const t0 = Date.now();
     await chiedi(page, 'guarda lo schermo e dimmi cosa c\'è');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
-    expect((await confirmState(page)).text).toContain('Schermo intero');
+    expect((await confirmState(page)).title).toContain('Schermo intero');
     // Prima del #778.2 il popup arrivava solo dopo tre richieste andate a vuoto, quando arrivava.
     expect(Date.now() - t0, 'il popup dello schermo non aspetta le riprove delle finestre').toBeLessThan(8_000);
     if (i === 0) await page.screenshot({ path: 'tests/.shots/vedi-schermo-intero-popup.png' });
@@ -291,7 +291,7 @@ test('lo schermo intero col sistema vero: il popup arriva senza aspettare le fin
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
     // Dal giro del modello che chiede lo schermo al popup visibile.
     const ms = await app.evaluate(() => Date.now() - globalThis.__vs_quando[0]);
-    expect((await confirmState(page)).text).toContain('Schermo intero');
+    expect((await confirmState(page)).title).toContain('Schermo intero');
     expect(await app.evaluate(() => globalThis.__vs_richieste)).toEqual(['screen']);
     // Prima del #778.3 il popup aspettava i tre secondi della risposta vuota alle finestre.
     expect(ms, `il popup è arrivato in ${ms} ms`).toBeLessThan(1_500);
@@ -330,7 +330,7 @@ test('spenta: la stessa richiesta non cattura niente e propone di accenderla con
   // L'offerta è il popup dell'impostazione, con quello che comporta: un OK, non la parola da scrivere.
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
   const stato = await confirmState(page);
-  expect(stato.text).toMatch(/guardare lo schermo/i);
+  expect(stato.title).toMatch(/guardare lo schermo/i);
   expect(stato.text).toMatch(/modello che vede le immagini/);
   expect(stato.hasInput).toBe(false);
   await page.screenshot({ path: 'tests/.shots/vedi-schermo-spenta.png' });
@@ -430,7 +430,7 @@ test('due finestre nella stessa risposta: un popup per ciascuna, in fila, e una 
   await contaPopup(page);
   await chiedi(page, 'confronta le due finestre aperte');
   for (const nome of [ESTERNA, 'Note - Blocco note']) {
-    await expect.poll(async () => (await confirmState(page))?.text || '', { timeout: 20_000 }).toContain(nome);
+    await expect.poll(async () => (await confirmState(page))?.title || '', { timeout: 20_000 }).toContain(nome);
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
   }
