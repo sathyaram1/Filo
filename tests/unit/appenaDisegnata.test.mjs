@@ -64,5 +64,5 @@ test('una pagina nascosta non ha un disegno da aspettare: partono subito, in un 
   const fatti = [];
   appenaDisegnata(p.finestra, { prepara: async () => { fatti.push('codice'); }, fai: () => fatti.push('partiti') });
   await giro();
-  assert.deepEqual(fatti, ['codice', 'partiti']);
+  assert.deepEqual(fatti, ['partiti']);
 });
