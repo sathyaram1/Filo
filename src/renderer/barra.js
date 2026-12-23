@@ -197,9 +197,10 @@
     b.setAttribute('aria-label', 'Altro…');
     b.setAttribute('aria-expanded', altroAperto ? 'true' : 'false');
     b.hidden = !quante;
-    b.innerHTML = svg('caretDown', 18);
+    b.innerHTML = svg(altroAperto ? 'collapse' : 'caretDown', 18);
     b.addEventListener('click', (e) => {
       if (!e.isTrusted) return;
+      const freccia = b.querySelector('svg');
       const avevaFuoco = document.activeElement === b;
       altroAperto = !altroAperto;
       if (altroAperto) api.altroAperto();
