@@ -167,6 +167,10 @@ export function portaRamoServer({ clone, ramo, root = '', aMeta = '' } = {}) {
   if (!tentativi.includes(ramo)) {
     return no(`${ramo} non è un tentativo di prima di questo lavoro: ${tentativi.length ? `si portano solo ${tentativi.join(', ')}` : 'questa consegna non ne ha'}. Il lavoro di altri non si porta.`);
   }
+  // L'elenco sta in un file che chi lavora può scrivere; il nome del ramo no: con un altro il server rifiuta la spinta.
+  const suo = leggiTentativo(ramo);
+  const mio = leggiTentativo(currentBranch(dir));
+  if (suo && mio && suo.id !== mio.id) return no(`${ramo} è il lavoro di un altro feedback, anche se l'elenco della consegna lo nomina. Il lavoro di altri non si porta.`);
   const segno = nellaGitDir(g, dir, A_META);
   const punta = g(['rev-parse', 'HEAD']).out;
   // Un `git reset` di chi rinuncia toglie SQUASH_MSG, un commit a mano sposta la punta: in tutti e due il segno è scaduto.
