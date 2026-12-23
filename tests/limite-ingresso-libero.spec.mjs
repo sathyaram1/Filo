@@ -115,7 +115,10 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(() => {
-  Object.assign(seen, { redeems: [], states: 0, completions: [], keyReads: [] });
+  Object.assign(seen, { redeems: [], states: 0, completions: [], keyReads: [], reissues: 0 });
+  chiaveViva = PERSONAL_KEY;
+  sospeso = false;
+  propriaBuona = true;
   postoLibero = true;
   promosso = false;
   dentro = false;
