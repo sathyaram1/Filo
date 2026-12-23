@@ -19,12 +19,10 @@ e non per la scheda. La chat lo tiene per targa, anche nel suo archivio; per
 l'Aiuto ogni apertura del pannello, o pagina nuova, è una conversazione nuova), il costo,
 il perimetro e l'origine. La tabella è quella decisa dall'owner il 30/09 (#1312):
 ogni «sì» da costo 2 in su passa dal guardiano di uscita, che finché non c'è lo
-trasforma in «chiede». Il **costo 4** lo decide lo stato, non le parole (strada
-B, #1312): a compito pulito vuole «conferma» a ogni livello, comunque l'utente
-l'abbia detto; dopo una lettura è «no» a ogni livello (l'unico «no» della
-tabella), e il testo del no dice le strade: a mano (`dove` della voce) o in una
-conversazione nuova, se nasce pulita. Un elenco di parole per riconoscere «l'ha
-chiesto lui» sbagliava nei due versi (frasi dette per altro valevano come
+trasforma in «chiede». Il **costo 4** vuole le parole a ogni livello, comunque
+l'utente l'abbia detto, anche dopo una lettura: lì il riquadro ha la striscia
+coi nomi di ciò che è stato letto (#1908). Un elenco di parole per riconoscere
+«l'ha chiesto lui» sbagliava nei due versi (frasi dette per altro valevano come
 richiesta, richieste vere ricevevano il no) e non si rimette. Il testo incollato
 in chat conta come una lettura. Mai da un'automazione né su una proposta che
 Filo fa da sé (`chiesta: false`). Sono costo 4 la **regola del freno** (una
