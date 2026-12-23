@@ -117,7 +117,8 @@ class StratoDelMenu {
   // schedaAttiva(): il webContents della scheda davanti; area(): dove sta nella finestra, null se non si vede.
   // scheda(wc): { id, url } della scheda di quel webContents; barra(): la barra laterale della finestra.
   // zoneCambiate(): i pannelli del menu aperto si sono mossi, aperti o chiusi (la pila degli avvisi li legge con zone()).
-  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {} } = {}) {
+  // copre(wc): lo strato è salito sopra quella scheda.
+  constructor(win, { schedaAttiva = () => null, area = () => null, scheda = () => null, barra = () => null, zoneCambiate = () => {}, copre = () => {} } = {}) {
     this.win = win;
     this.schedaAttiva = schedaAttiva;
     this.area = area;
