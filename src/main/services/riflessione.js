@@ -101,11 +101,19 @@ async function aVuoto(eventi, parole) {
   }
   const out = [];
   for (const e of viste.values()) {
-    if (e.dove === 'comando' ? P().comandoPer(e.testo, parole) : await trovaQualcosa(e.testo)) continue;
-    out.push(e);
+    if (!(await risponde(e, parole))) out.push(e);
   }
   return out;
 }
+// Cosa troverebbe adesso la stessa ricerca, per dire al modello se la risposta c'è già.
+async function adessoTrova(e) {
+  if (e.dove === 'comando') return '';
+  const r = await require('./codaFilo').cerca(e.testo, { incognito: false });
+  const cose = [...r.pagine.map((p) => p.titolo || p.url), ...r.messaggi.map((m) => m.testo)].slice(0, 3).map((t) => `«${breve(t, 120)}»`);
+  return cose.length ? `; adesso trova ${cose.join(', ')}` : '';
+}
+// Chi ha fatto un cambio, fra le vie del registro, quando l'ha fatto Filo: un cambio a mano annullato non è un suo errore.
+const VIE_DI_FILO = new Set(['chat', 'assistente', 'riflessione', 'filo']);
 
 const FONTI = {
   async giornata({ da, a }) {
