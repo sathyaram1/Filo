@@ -205,7 +205,7 @@ html, body {
   color: var(--sn-accent);
   font-weight: 600;
 }
-.sn-page .sn-token-row.sn-token-modified input.sn-token-input {
+.sn-page .sn-token-row.sn-token-modified :is(input, select).sn-token-input {
   border-color: var(--sn-accent);
 }
 .sn-page .sn-token-row.sn-token-invalid input.sn-token-input {
