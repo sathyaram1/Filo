@@ -301,7 +301,7 @@
         stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
         continue;
       }
-      const generica = { label: stessa.label, onClick: stessa.onClick, bersaglio: stessa.bersaglio, disabled: !!stessa.disabled, ...misura(stessa) };
+      const generica = { label: stessa.label, onClick: stessa.onClick, bersaglio: stessa.bersaglio, disabled: !!stessa.disabled, schedaNuova: !!stessa.schedaNuova, ...misura(stessa) };
       for (const lista of [inFila, inAltro]) { const i = lista.indexOf(stessa); if (i >= 0) lista.splice(i, 1); }
       // Il nome è di chi prende il clic: «Condividi» su un'icona che copia mentirebbe (#3069.2).
       restano.push({
