@@ -44,7 +44,7 @@ test('una combinazione già presa è rifiutata dicendo da chi', () => {
 });
 
 test('su Mac una combinazione della barra dei menu si rifiuta', () => {
-  const r = C.rifiuto('copy', 'Ctrl+Q', {}, true);
+  const r = C.rifiuto('copy', 'Ctrl+Q', {}, MAC);
   assert.ok(r, 'Cmd+Q chiude il programma prima che la pagina la veda');
   assert.match(C.testoRifiuto(r, true), /⌘/);
 });
