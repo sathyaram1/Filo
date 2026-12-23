@@ -386,6 +386,26 @@
   // gesto e quale icona può andare nella barra li decide menu.js, lo stesso della pagina.
   Menu.setPonteBarra((d) => api.barra(d));
 
+  // Il menu di un'icona (#2556): legge le combinazioni arrivate col menu e scrive dal main. L'uso si conta anche subito
+  // dopo la chiusura, prima che la voce parta: non passa da `chiedi`, che prenderebbe per sé il «chiude».
+  const alMain = async (dati) => {
+    if (!m) return null;
+    const questo = m;
+    try {
+      const r = await api.icona({ seq, id: questo.id, ...dati });
+      if (r && r.ok && r.combinazioni) questo.combinazioni = r.combinazioni;
+      return r;
+    } catch (_) { return null; }
+  };
+  Menu.setPonteIcona({
+    combinazioni: () => (m && m.combinazioni) || {},
+    assegna: (azione, valore) => alMain({ op: 'combinazione', azione, valore }),
+    registra: (attivo) => { alMain({ op: 'registra', attivo: attivo === true }); },
+    blocca: (icona, si) => alMain({ op: 'blocca', icona, si: si === true }),
+    uso: (contesto, icona) => { if (m) api.chiedi('uso', { seq, id: m.id, contesto, icona }); },
+  });
+  Menu.setPostoScheda((on) => { if (m) api.chiedi('posto', { seq, id: m.id, on: on === true }); });
+
   // Fuori dal menu c'è solo lo strato vuoto: chiude, e se il clic è un tasto destro (sul Mac anche Ctrl+clic) il main
   // apre lì il menu nuovo sulla scheda.
   const vuoto = (t) => t === document.documentElement || t === document.body || t === ancora;
