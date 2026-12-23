@@ -30,7 +30,7 @@ export async function serverDiGestione() {
     s.crediti = { riservaA: 20 };
     s.ordine = ['812'];
     s.limiti = { perUserDay: 5, globalDay: 200 };
-    s.slots = [{ slot: 'tutti', testo: 'Cosa ti ha rallentato?' }];
+    s.slots = { tutti: { text: 'Cosa ti ha rallentato?' } };
   };
   s.azzera();
 
