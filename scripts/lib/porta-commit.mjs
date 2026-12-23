@@ -153,13 +153,21 @@ export function portaRamoServer({ clone, ramo, root = '', aMeta = '' } = {}) {
   if (!String(clone || '').trim() || !ramoAccettabile(ramo)) return no('porta-ramo vuole la cartella del clone del server e il ramo da portarci.');
   const dir = resolve(String(clone));
   const g = gitCheCommitta(dir);
-  const inutile = cloneInservibile(g, dir, root);
+  const attesa = readExpectation(root) || {};
+  const inutile = cloneInservibile(g, dir, root, String(attesa.branch || ''));
   if (inutile) return no(inutile);
-  const messaggio = `${ramo} portato sul ramo nuovo`;
-  // Uno squash fermo su un conflitto non lascia MERGE_HEAD: lo dicono i file non fusi, o il messaggio che git prepara.
-  const aMetaMia = inGitDir(g, dir, 'SQUASH_MSG') && ['', 'la risoluzione di un conflitto'].includes(aMeta) && !g(['diff', 'HEAD', '--quiet']).ok;
-  if (aMeta && !aMetaMia) return no(`${aMeta} è a metà nel clone: chiudi o annulla quello, poi rilancia.`);
-  if (aMetaMia) {
+  const tentativi = Array.isArray(attesa.tentativi) ? attesa.tentativi : [];
+  if (!tentativi.includes(ramo)) {
+    return no(`${ramo} non è un tentativo di prima di questo lavoro: ${tentativi.length ? `si portano solo ${tentativi.join(', ')}` : 'questa consegna non ne ha'}. Il lavoro di altri non si porta.`);
+  }
+  const segno = nellaGitDir(g, dir, A_META);
+  const punta = g(['rev-parse', 'HEAD']).out;
+  // Un `git reset` di chi rinuncia toglie SQUASH_MSG, un commit a mano sposta la punta: in tutti e due il segno è scaduto.
+  const [fermo, daPunta] = inGitDir(g, dir, A_META) && inGitDir(g, dir, 'SQUASH_MSG') ? readFileSync(segno, 'utf8').trim().split(' ') : [];
+  const aMetaMio = daPunta === punta && ['', 'la risoluzione di un conflitto'].includes(aMeta) ? fermo : '';
+  if (aMetaMio && aMetaMio !== ramo) return no(`${aMetaMio} è a metà nel clone: finiscilo rilanciando porta-ramo con quello, poi porta ${ramo}.`);
+  if (aMeta && !aMetaMio) return no(`${aMeta} è a metà nel clone: chiudi o annulla quello, poi rilancia.`);
+  if (aMetaMio) {
     const errore = raccogliRisolti(g, dir);
     if (errore) return no(errore);
   } else {
