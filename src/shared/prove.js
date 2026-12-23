@@ -24,6 +24,19 @@
       nata: '2026-12-10',
       feedback: 3069,
     }),
+    Object.freeze({
+      id: 'chiusura-del-menu',
+      domanda: 'Quando clicchi un\'icona del tasto destro, il menu si chiude subito o resta un attimo per farti vedere la conferma?',
+      impostazione: 'menuIcone.chiusura',
+      controllo: 'menuIconeChiusura',
+      forme: Object.freeze([
+        Object.freeze({ valore: 'subito', nome: 'si chiude subito' }),
+        Object.freeze({ valore: 'conferma', nome: 'resta circa 200 ms per mostrare la conferma' }),
+      ]),
+      partenza: 'subito',
+      nata: '2026-12-23',
+      feedback: 3136,
+    }),
   ]);
 
   function aperte(elenco = ELENCO) {
