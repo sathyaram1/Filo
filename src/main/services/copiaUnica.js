@@ -101,18 +101,13 @@ async function altreForme(campo) {
 
 /**
  * Quello che si incolla in quel campo, nella forma chiesta o in quella che il campo prende: { testo, html, immagine },
- * con l'immagine come data URL. Le altre forme alla pagina non arrivano, salvo i pixel per una casella: chi ha un posto
- * suo per le immagini (la chat, il feedback) la allega, e l'indirizzo resta per gli altri. L'incolla passa anche dalla
- * cronologia; `descrivi: true` se l'immagine c'è rimasta senza descrizione, e la chiede chi la incolla.
+ * con l'immagine come data URL. Le altre forme alla pagina non arrivano. L'incolla passa anche dalla cronologia;
+ * `descrivi: true` se l'immagine c'è rimasta senza descrizione, e la chiede chi la incolla.
  */
 async function perIncollare({ campo, forma = '' } = {}, win = null) {
-  const F = forme();
-  const dove = campoValido(campo);
   const { f, d, tipo } = await negliAppunti();
-  const scelta = formaValida(forma) || F.scegli(dove, d);
-  const c = F.contenutoDi(d, scelta) || { testo: '', html: '', immagine: false };
-  const pixel = c.immagine || (!formaValida(forma) && dove === F.CAMPO.SEMPLICE && d.cosa === 'immagine' && d.immagine);
-  const byte = pixel ? await f.immagine() : null;
+  const c = forme().daIncollare(campoValido(campo), d, formaValida(forma));
+  const byte = c.immagine ? await f.immagine() : null;
   const immagine = byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '';
   const G = require('./guardiaAppunti');
   const tenuta = G.voceDi(f, byte).then((v) => v && G.incollata(v, win))
