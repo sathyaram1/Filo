@@ -1,6 +1,6 @@
-// Le due porte che l'owner ha lasciato aperte e dichiarate (#589.1, riordino del 17/10, scelta A): restano rosso atteso
-// finché non le chiude il lavoro che le prende. Quando una passa («Expected to fail, but passed») la porta è chiusa:
-// si toglie il segno. Isolamento rotto: il codice del sito gira nel mondo del preload (999).
+// Le due porte dichiarate dall'owner (#589.1, scelta A). La 1 è chiusa (#1841) e deve restarlo; la 2 è ancora aperta,
+// rosso atteso: quando passa («Expected to fail, but passed») è chiusa e si toglie il segno.
+// Isolamento rotto: il codice del sito gira nel mondo del preload (999).
 
 import { test, expect } from './fixtures/electron.mjs';
 
