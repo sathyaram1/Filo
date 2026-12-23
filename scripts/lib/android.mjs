@@ -85,7 +85,7 @@ export function completaImpronte(xml, file) {
   }
   for (const f of file) {
     const artefatti = di(f.gruppo, f.nome, f.versione);
-    if (!artefatti.has(f.file)) artefatti.set(f.file, `<artifact name="${f.file}">\n            <sha256 value="${f.sha256}" origin="Letto dalla cache di Gradle"/>\n         </artifact>`);
+    if (!artefatti.has(f.file)) artefatti.set(f.file, `<artifact name="${f.file}">\n            <sha256 value="${f.sha256}" origin="Letto dal deposito"/>\n         </artifact>`);
   }
   const inOrdine = (m) => [...m].sort(([a], [b]) => (a < b ? -1 : 1));
   const testo = inOrdine(componenti).map(([apre, artefatti]) => `      ${apre}\n${inOrdine(artefatti).map(([, b]) => `         ${b}\n`).join('')}      </component>\n`).join('');
