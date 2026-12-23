@@ -97,6 +97,11 @@ const OPERAZIONI = {
     const v = x && Object.hasOwn(x, campo) ? String(x[campo] || '') : '';
     return v ? copia(v, campo === 'password' || campo === 'numero' || campo === 'note') : { ok: false, error: 'Non c’è niente da copiare.' };
   },
+  // Copiata a mano, da un campo scoperto: vale come il pulsante.
+  copiata: async () => {
+    const t = await Promise.resolve(require('electron').clipboard.readText()).catch(() => '');
+    return t ? daDimenticare(t) : { ok: false };
+  },
   scrivi: ({ tipo, id, dati }) => {
     const c = cassaforte();
     const prima = id ? c.trova(tipo, id) : null;
