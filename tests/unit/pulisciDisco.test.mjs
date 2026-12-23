@@ -119,7 +119,7 @@ test('una cartella fusa e ferma resta finché ha una domanda per l\'owner da apr
   assert.ok(!existsSync(s.wt.verificata), s.righe.join('\n'));
 });
 
-const DISCO_PIENO =() => ({ bavail: 2, bsize: 1024 ** 3, blocks: 476 });
+const DISCO_PIENO = () => ({ bavail: 2, bsize: 1024 ** 3, blocks: 476 });
 const DISCO_LARGO = () => ({ bavail: 200, bsize: 1024 ** 3, blocks: 476 });
 const riga = (righe, pezzo) => righe.find((r) => r.includes(pezzo)) || '';
 const rel = (...p) => join('.claude', 'worktrees', ...p);
