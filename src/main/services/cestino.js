@@ -265,10 +265,8 @@ const piega = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g
 // Quali file intende chi li nomina a parole: il percorso, il nome, il nome senza estensione, e per quelli tolti da Filo
 // anche un pezzo di nome. Senza nomi, tutto ciò che Filo ha tolto l'ultima volta. `altri`: nomi con più di un file.
 async function cerca(chiesti, { voci = null } = {}) {
-  if (!chiesti.length) {
-    const ultimo = tolti.length ? tolti[tolti.length - 1].lotto : null;
-    return { file: tolti.filter((t) => t.lotto === ultimo), mancanti: [], altri: [] };
-  }
+  // Rimessa quella, un secondo «rimettilo» non risale a una cancellazione più vecchia che nessuno ha nominato.
+  if (!chiesti.length) return { file: tolti.filter((t) => t.lotto === ultimoLotto), mancanti: [], altri: [] };
   const interi = chiesti.filter((x) => path.isAbsolute(x));
   const lette = voci || await vociDelCestino([...interi, ...tolti.map((t) => t.percorso)]);
   const nelCestino = [...lette.filter((v) => v.originale).map((v) => ({ percorso: v.originale, nome: path.basename(v.originale), quando: v.quando })),
