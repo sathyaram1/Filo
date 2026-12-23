@@ -733,7 +733,7 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   await voce.scrivi({
     action, provider: usedProvider, model: concreteModel, servedBy,
     policyViolation: violation,
-    input: payload, output: result.text, origin, costEur, usage: result.usage,
+    input: payload, output: result.text, origin, costEur, usage: result.usage, timing,
   });
 
   if (!globalThis.SN_CHAT_ERRORS.troncata(result.finishReason)) AICache.set({ provider: settings.provider, model, messages, text: result.text, usage: result.usage, action }).catch(() => {});
