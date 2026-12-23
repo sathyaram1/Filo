@@ -194,11 +194,9 @@
     const cosa = perSempre ? 'questa cancellazione' : 'questo spostamento';
     if (l.length === 1) {
       const v = l[0];
-      const p = parolaDistintiva(v.nome);
       return riquadro({
-        titolo: conDato(perSempre ? 'Cancellare per sempre «' : 'Spostare nel cestino «', v.nome, '»?', p),
+        ...perNome(perSempre ? 'Cancellare per sempre ' : 'Spostare nel cestino ', v, '?'),
         fatti: fattiDiUnaVoce(v, { cestino: !perSempre }),
-        parole: `elimina ${p}`,
         ok: perSempre ? 'Cancella per sempre' : 'Sposta nel cestino',
         annulla: v.tipo === 'cartella' ? 'Tieni la cartella' : 'Tieni il file',
         cosa,
