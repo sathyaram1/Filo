@@ -16,7 +16,8 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
 
   async function classifica(messaggio, { signal } = {}) {
     const C = globalThis.SN_CORSIA_VELOCE;
-    const req = C && C.richiesta(messaggio);
+    const D = globalThis.SN_DOMANDE_TURNO;
+    const req = C && D && D.richiesta(messaggio);
     if (!req) return null;
     const s = await impostazioni();
     const action = ACTION();
