@@ -19,7 +19,9 @@ prompt, ma perché nessun messaggio e nessuno strumento gliela apre.
 **Verso un modello.**
 - `filo://password` non carica content script, non si fotografa (`fotoDellaPagina.js`, anteprime delle schede,
   miniature) e al main può mandare solo le sue domande (`vietatoAllaPassword` in `handlers/origine.js`).
-- Il valore già scritto in un sito è della pagina: lì valgono le coperture della foto e l'oscuramento dei messaggi
+- Un campo in cui ha scritto Filo resta riservato per questo, qualunque nome o tipo prenda dopo: chi legge la pagina
+  chiede `campoSegreto` (`src/shared/campiSegreti.js`), e al modello arriva solo che il campo è riempito.
+- Il valore scritto dall'utente in un sito è della pagina: lì valgono le coperture della foto e l'oscuramento dei messaggi
   (`segretiCustoditi.js`). Una password corta o di una parola sola non si oscura: toglierebbe parole comuni ovunque.
 
 **Quando si salva.** Mai da soli: la domanda arriva se il modulo è sparito dopo l'invio, e si scrive al «Salva». Mai in
