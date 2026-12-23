@@ -6,26 +6,9 @@ const { randomUUID } = require('crypto');
 
 // Oltre, le più vecchie si dimenticano: una home aperta non tiene migliaia di bottoni ancora da premere.
 const MAX = 5000;
-const date = new Map(); // id → 'data' | 'rilettura'
+const date = new Set();
 
 const nuovoId = () => randomUUID();
-const valido = (id) => globalThis.SN_ESITO.idConferma(id);
-
-// Vero se questa risposta può far partire l'azione. Senza nome (chat salvate prima) non c'è niente da confrontare.
-// `dopoRilettura`: il secondo sì alla stessa segnalazione, che la rilettura L0 aveva fermato (#1403.1).
-function prendi(id, { dopoRilettura = false } = {}) {
-  const k = valido(id);
-  if (!k) return true;
-  const stato = date.get(k);
-  if (stato && !(dopoRilettura && stato === 'rilettura')) return false;
-  date.delete(k);
-  date.set(k, 'data');
-  if (date.size > MAX) date.delete(date.keys().next().value);
-  return true;
-}
-const attendeRilettura = (id) => { if (date.has(id)) date.set(id, 'rilettura'); };
-// L'azione non è partita e il bottone si può ripremere.
-const lascia = (id) => { date.delete(id); };
 
 // Alle altre home che mostrano la stessa conferma, dalla parte (normale o in incognito) di chi ha risposto. Porta
 // l'azione e le sue parole: solo pagine di Filo.
