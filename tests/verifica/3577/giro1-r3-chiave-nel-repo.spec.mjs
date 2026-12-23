@@ -27,7 +27,7 @@ function repoConCopia() {
 
 const chiedi = (dove, radice) => esegui([dove], { gh, pubblicata: async () => '', radice, log: () => {}, bit: 2048 });
 
-test('r2 lanciato da una copia di lavoro, rifiuta la cartella principale di Filo', async () => {
+test('r3lanciato da una copia di lavoro, rifiuta la cartella principale di Filo', async () => {
   const { casa, repo, copia } = repoConCopia();
   try {
     await chiedi(join(repo, 'docs'), copia).catch(() => {});
@@ -35,7 +35,7 @@ test('r2 lanciato da una copia di lavoro, rifiuta la cartella principale di Filo
   } finally { rmSync(casa, { recursive: true, force: true }); }
 });
 
-test('r2 un collegamento che porta dentro Filo si rifiuta', async () => {
+test('r3un collegamento che porta dentro Filo si rifiuta', async () => {
   const { casa, repo } = repoConCopia();
   try {
     symlinkSync(join(repo, 'docs'), join(casa, 'chiavi'), 'junction');
