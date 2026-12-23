@@ -384,6 +384,17 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
     assert.equal(r.output.trim(), `sha=${r.verde}`);
   });
 
+  test('#3487: la corsa della notte pubblica la versione nuova; quella lanciata da una priorità 3 solo se la 3 c\'è ancora', async () => {
+    const notte = await scegli({ oreVersione: 40, oreVerde: 3, ambiente: { GITHUB_EVENT_NAME: 'schedule' } });
+    assert.equal(notte.output.trim(), `sha=${notte.verde}`);
+    const urgente = await scegli({ oreVersione: 3, oreVerde: 0.7, corpo: '\n\nRilascio: subito', ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(urgente.output.trim(), `sha=${urgente.verde}`);
+    const uscita = await scegli({ oreVersione: 3, oreVerde: 0.7, ambiente: { SOLO_URGENTI: 'true' } });
+    assert.equal(uscita.output.trim(), 'sha=', 'la 3 è già uscita: una seconda versione non serve');
+    assert.match(uscita.riassunto, /è già uscita/);
+    assert.equal(uscita.codice, 0);
+  });
+
   test('#1184: un verde della sola suite Playwright non si sceglie, e il fermo dice che è senza verde e perché', async () => {
     const r = await scegli({ oreVersione: 112, oreVerde: 108, senzaWindows: true });
     assert.equal(r.output.trim(), 'sha=', 'il cancello su Windows lo rifiuterebbe a ogni giro: non si prova nemmeno');
