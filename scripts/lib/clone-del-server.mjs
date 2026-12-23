@@ -93,7 +93,7 @@ export function rigaClonePreparazioneFallita(dir, { motivo = '', chi = '', cloud
  */
 export function preparaCloneServer(dir, { root = '', url = URL_SERVER } = {}) {
   const meta = resolve(dir);
-  if (root && cloneDentroIlRepo(meta, root)) return { ok: false, motivo: `la cartella sta dentro il checkout di Filo (${resolve(root)}), che si pubblica`, chi: '' };
+  if (root && dentroIlRepo(meta, root)) return { ok: false, motivo: `la cartella sta dentro il checkout di Filo (${resolve(root)}), che si pubblica`, chi: '' };
   let piena = false;
   try { piena = readdirSync(meta).length > 0; } catch (_) { /* non c'è: si crea */ }
   if (piena) return { ok: false, motivo: 'la cartella c\'è ma non è un clone, e non la tocco', chi: '' };
