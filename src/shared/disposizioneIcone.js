@@ -183,7 +183,7 @@
   });
   const SEL = ['selezione'];
   const SCRITTURA = { cut: SEL, copy: SEL, paste: ['campo'], search: SEL, readAloud: SEL, dictate: ['campo'], edit: SEL,
-    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'] };
+    valuta: ['campo'], correggiTutti: ['campo'], controlla: ['campo'], annullaCorrezione: ['campo'], fill: ['credenziale'], add: ['credenziale'] };
   const DEL_LINK = { saveForLater: ['link'], share: ['link'], redeemInvite: ['link'] };
   const CONTESTI = Object.freeze({
     scrivibile: contesto('sul testo selezionato mentre scrivi',
