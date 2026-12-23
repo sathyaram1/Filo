@@ -21,11 +21,12 @@ async function azioneGeneraImmagine(action) {
   if (!descrizione) return { executed: false, kept: true, output: { descrizione: '', immagini: [], error: 'descrizione vuota' } };
   try {
     const settings = await getEffectiveSettings();
-    const r = await ImmaginiChat.genera(descrizione, { settings, gate: Gate });
+    const proporzioni = globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI.find((p) => p === String(action.proporzioni || '').replace(/\s/g, '')) || '';
+    const r = await ImmaginiChat.genera(descrizione, { settings, gate: Gate, proporzioni });
     return {
       executed: r.ok, kept: true,
       output: {
-        descrizione, immagini: r.immagini,
+        descrizione, immagini: r.immagini, ...(r.riprova ? { riprova: true } : {}), ...(r.spenta ? { spenta: true } : {}),
         ...(r.reason ? { reason: r.reason } : {}), ...(r.testo ? { testo: r.testo } : {}),
         // Dove si rimedia: coi modelli predefiniti la scelta non c'è, e mandarci l'utente lo lascerebbe senza strada.
         ...(r.senzaModello ? { senzaModello: true, dove: doveSiSceglieIlModello(settings, globalThis.SN_CONST.ACTIONS.IMAGE_GEN) } : {}),
