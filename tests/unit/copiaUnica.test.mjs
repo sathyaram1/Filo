@@ -80,8 +80,13 @@ test('la parola dell\'owner porta il segno riservato: né la guardia né un inco
   const { riservati, fotoDiSistema } = require('../../src/main/services/guardiaAppunti.js');
   assert.equal(await riservati(await fotoDiSistema()), true);
   assert.equal((await U.perIncollare({ campo: CAMPO.SEMPLICE })).testo, 'parola segreta');
-  await new Promise((ok) => setTimeout(ok, 50));
-  assert.deepEqual(await A.leggi(), []);
+  // Un incolla dopo, che in cronologia ci entra, dice che quello di prima ha finito: niente attese a tempo.
+  await U.scrivi({ testo: 'testo comune' });
+  await U.perIncollare({ campo: CAMPO.SEMPLICE });
+  const testi = async () => (await A.leggi()).map((v) => v.text);
+  for (let i = 0; i < 500 && !(await testi()).includes('testo comune'); i++) await new Promise((ok) => setTimeout(ok, 10));
+  assert.ok((await testi()).includes('testo comune'));
+  assert.ok(!(await testi()).includes('parola segreta'));
 });
 
 test('niente da copiare: gli appunti di prima restano', async () => {
