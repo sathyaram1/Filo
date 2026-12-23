@@ -26,7 +26,7 @@
     strike: 'Mette o toglie una riga sopra il testo selezionato.',
     clear: 'Riporta il testo selezionato a testo semplice, senza stili né collegamenti.',
     save: 'Tiene una copia della cosa indicata sul tuo computer.',
-    openTab: 'Apre la cosa indicata.',
+    openTab: 'Apre il collegamento, l\'immagine o il file su cui sei.',
     ask: 'Chiede a Filo di questa cosa.',
     transcribe: 'Scrive il testo che si vede nell\'immagine o che si sente nel filmato.',
     saveForLater: 'Mette da parte la pagina collegata, da leggere quando vuoi.',
