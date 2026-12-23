@@ -1714,7 +1714,6 @@
       try { activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (_) {}
     }
 
-    // Non c'è un campo URL: l'indirizzo si scrive dalla home.
     const a = activeTab();
     backBtn.disabled = !(a && a.canBack);
     fwdBtn.disabled = !(a && a.canFwd);
