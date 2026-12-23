@@ -194,7 +194,12 @@ class TabManager {
     this.conferme = new ConfermeSopraPagina(window, {
       sotto: () => { const t = schedaDavanti(); return (t && t.view && t.view.webContents) || null; },
       area: () => { const t = schedaDavanti(); return t && t.view ? t.view.getBounds() : null; },
-      dopoInCima: () => { if (this.barra) this.barra._inCima(); },
+      dopoInCima: () => { if (this.barraIndirizzo) this.barraIndirizzo.inCima(); if (this.barra) this.barra._inCima(); },
+    });
+    // La barra dell'indirizzo di Ctrl/Cmd+L (#1476.1): sopra la scheda e ciò che la copre, sotto barra laterale e menu.
+    this.barraIndirizzo = new BarraIndirizzo(window, this, {
+      area: () => { const t = schedaDavanti(); return t && t.view && !this._attivaNascosta ? t.view.getBounds() : null; },
+      dopoInCima: () => { if (this.barra) this.barra._inCima(); if (this.strato) this.strato.inCima(); },
     });
     this.visite = new VisiteSchede({ incognito: this.incognito, diario: this.incognito ? null : VisiteInAttesa });
     if (!this.incognito) VisiteInAttesa.recupera();
