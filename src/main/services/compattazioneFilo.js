@@ -371,13 +371,13 @@ async function riassumiOra(incognito, ora) {
     const adesso = leggi();
     if (!riga || JSON.stringify([adesso.corrette, adesso.ore]) !== firma) continue;
     // L'id resta: chi sta correggendo la riga nel quaderno la ritrova.
-    const vecchia = s.giorni.find((g) => g && g.giorno === giorno);
+    const vecchie = s.giorni.filter((g) => g && g.giorno === giorno);
     s.giorni = s.giorni.filter((g) => !g || g.giorno !== giorno);
-    s.giorni.push({
-      id: vecchia ? vecchia.id : id(), giorno, testo: riga, ore: ore.map((r) => r.id),
+    s.giorni.push(conPrima({
+      id: vecchie.length ? vecchie[0].id : id(), giorno, testo: riga, ore: ore.map((r) => r.id),
       fonti: [...new Set([...corrette, ...ore].flatMap((r) => r.fonti || []))],
       ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta } : {}),
-    });
+    }, vecchie));
     fatti++;
   }
   if (fatti) {
