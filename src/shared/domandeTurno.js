@@ -69,7 +69,6 @@
   function prompt(messaggio) {
     const m = String(messaggio == null ? '' : messaggio).trim();
     if (!m || m.length > MAX_MESSAGGIO) return null;
-    const E = global.SN_ESTERNO;
     const voci = Object.entries(FAMIGLIE).map(([f, cosa]) => `- ${f}: ${cosa}`).join('\n');
     return [
       { role: 'system', content: 'Una persona ha scritto a Filo, l\'assistente del suo computer, il messaggio che segue. Dici quali '
