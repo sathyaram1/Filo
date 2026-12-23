@@ -283,7 +283,6 @@ class PropostaEmail {
 
   _nascondi() {
     this.mostrata = false;
-    this.bounds = null;
     if (this.c) this.c.evidenziata = false;
     const vista = this.vista;
     if (!vista || vista.webContents.isDestroyed()) return;
