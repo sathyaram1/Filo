@@ -312,6 +312,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   }
   CF().riparti(incognito);
   for (const fn of ascoltatori) { try { fn({ incognito, fino: s.a, motivo, inAttesa: inAttesa.length }); } catch (_) {} }
+  diarioCambiato();
   // Una proposta che aspetta e nessuno la vede aspetterebbe per sempre: lo si dice una volta, col salto al quaderno.
   if (inAttesa.length) {
     try {
