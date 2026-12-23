@@ -36,7 +36,6 @@ import '../src/shared/filoContesto.js';
 import '../src/shared/manutentoreOrdine.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
-const PN = globalThis.SN_PATCH_NOTES;
 
 const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
