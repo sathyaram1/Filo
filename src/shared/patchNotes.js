@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.39', date: '2026-12-23',
+      fixes: [
+        { testo: 'Filo rifiuta da solo anche i banner dei cookie che un sito si è costruito da sé, come quello di edhplay.com: prima restavano in fondo alla pagina.', segnalazione: 2800 },
+      ],
+    },
+    {
       version: '0.3.38', date: '2026-12-23',
       fixes: [
         { testo: 'Se torni a scrivere a Filo dopo qualche giorno, cancellare dalla Cronologia una pagina che lui non aveva visto non toglie più una riga dal suo diario.', segnalazione: 1563 },
