@@ -879,6 +879,7 @@
           sub.appendChild(sep);
           continue;
         }
+        if (sit.type === 'nodo') { if (sit.el) sub.appendChild(sit.el); continue; }
         if (sit.type === 'info') {
           // Riga informativa: testo non cliccabile (es. spiegazione di un errore blu).
           const info = document.createElement('div');
