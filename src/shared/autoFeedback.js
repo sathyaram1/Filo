@@ -370,7 +370,7 @@
       const contenuto = PORTA_CONTENUTO_RE.test(parti[primo]);
       return parti.some((p, i) => {
         if (VUOLE_SAPERE_RE.test(p)) return true;
-        if (CORTESIA_RE.test(p)) return false;
+        if (SOLO_CORTESIA_RE.test(p)) return false;
         if (eComando(p)) return !contenuto && DICE_IN_FILA_RE.test(p);
         if (contenuto && i > primo) return APRE_DOMANDA_RE.test(p);
         return DICE_RE.test(p) || p.split(/\s+/).length > 6;
