@@ -111,7 +111,7 @@ const voci = (m) => C.lista(m, PC);
 test('usare: i tasti insieme partono subito, anche in un campo, e la pagina non li riceve', () => {
   const a = C.ascolto({ esplicita: PC });
   const v = voci({ copy: 'Alt+J' });
-  assert.deepEqual(a.tasto(main('j', { control: true, alt: true }), { voci: v, nelCampo: true }), { prendi: true, azione: 'copy' });
+  assert.deepEqual(a.tasto(main('j', { alt: true }), { voci: v, nelCampo: true }), { prendi: true, azione: 'copy' });
   assert.equal(a.tasto(main('j'), { voci: v, nelCampo: false }).prendi, PC);
 });
 
@@ -139,7 +139,7 @@ test('usare: una sequenza mai finita torna alla pagina, nell\'ordine premuto', (
 test('usare: un tasto tenuto premuto non riparte e non arriva alla pagina', () => {
   const a = C.ascolto({ esplicita: PC });
   const v = voci({ copy: 'Alt+J' });
-  assert.deepEqual(a.tasto({ ...main('j', { control: true, alt: true }), isAutoRepeat: true }, { voci: v, nelCampo: false }), { prendi: true });
+  assert.deepEqual(a.tasto({ ...main('j', { alt: true }), isAutoRepeat: true }, { voci: v, nelCampo: false }), { prendi: true });
 });
 
 test('una scorciatoia di Filo non si mette su una combinazione già data', () => {
