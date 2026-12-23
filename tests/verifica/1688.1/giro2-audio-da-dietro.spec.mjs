@@ -88,15 +88,20 @@ for (const tema of ['light', 'dark']) {
     await expect(scheda(shell, id).locator('.tab-alert')).toHaveCount(0, { timeout: 15_000 });
     await guarda('tace', 1);
 
-    // Con meno schede la fila si rimisura: i segni ridotti tornano tutti e due, anche dopo i ridisegni dell'audio.
+    // Con meno schede e un nome che ci sta la fila si rimisura: tornano tutti e due i segni, anche dopo i ridisegni
+    // dell'audio, e un altro ridisegno dell'audio non li riduce.
     await app.evaluate(({ BrowserWindow }, id) => {
       const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-      for (const x of [...t.tabs].filter((x) => /^https?:/.test(x.url || '') && x.id !== id).slice(1)) t.closeTab ? t.closeTab(x.id) : t.close(x.id);
+      for (const x of [...t.tabs].filter((x) => /^https?:/.test(x.url || '') && x.id !== id).slice(1)) t.closeTab(x.id);
     }, id);
+    await riunione.evaluate(() => { document.title = 'Riunione'; });
     await shell.mouse.move(600, 400);
     await expect(shell.locator('#tabs .tab')).toHaveCount(3, { timeout: 10_000 });
     await expect(scheda(shell, id)).not.toHaveClass(/segni-stretti/, { timeout: 5_000 });
     await guarda('larga', 2);
+    await riunione.evaluate(() => window.__c.resume());
+    await expect(scheda(shell, id).locator('.audio-ind')).toHaveCount(1, { timeout: 15_000 });
+    await guarda('larga-suona', 3);
     const x = (await leggi(shell, id)).x;
     await shell.mouse.move((x.l + x.r) / 2, x.y, { steps: 4 });
     await shell.mouse.down();
