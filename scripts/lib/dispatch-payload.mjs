@@ -463,6 +463,8 @@ export function buildPayload(bucket, ctx = {}) {
         history: Array.isArray(ctx.history) ? ctx.history : [],
         historyDropped: Number(ctx.historyDropped) || 0,
         scope: verifierScope(ctx.scope).scope,
+        ...conPagina(ctx),
+        ...(Array.isArray(ctx.scostamenti) && ctx.scostamenti.length ? { scostamenti: ctx.scostamenti } : {}),
         ...(ctx.perimetro && typeof ctx.perimetro === 'object' ? { perimetro: ctx.perimetro } : {}),
         ...conRamoVuoto(ctx),
       };
