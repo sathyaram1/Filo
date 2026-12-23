@@ -136,12 +136,18 @@ function cloneInservibile(g, dir, root, assegnato) {
   if (!origin.ok || !originDelServer(origin.out)) return `l'origin di ${dir} è «${origin.ok ? urlSenzaSegreti(origin.out) : 'assente'}», non filo-security.`;
   const ramo = currentBranch(dir);
   if (!ramo || isProtectedBranch(ramo)) return `il clone ${dir} è ${ramo ? `su "${ramo}"` : 'staccato, su nessun ramo'}: serve il ramo del lavoro.`;
+  if (!assegnato) return 'non so qual è il ramo di questo lavoro: la cartella di Filo non l\'ha posizionata dispatch.';
+  if (ramo !== assegnato) return `il clone ${dir} è su "${ramo}", ma il ramo di questo lavoro è "${assegnato}".`;
   return '';
 }
 
+// Quale tentativo è a metà nel clone, e da quale punta: git non lo dice, uno squash fermo non lascia MERGE_HEAD.
+const A_META = 'filo-porta-ramo';
+
 /**
  * `porta-ramo <clone> <ramo>`: il lavoro di `origin/<ramo>` nel ramo del clone, come un commit solo di chi riparte
- * (#2433). Rilanciato dopo un conflitto risolto, chiude il commit. → { ok, righe }
+ * (#2433). Solo un tentativo che dispatch ha scritto in questa consegna. Rilanciato dopo un conflitto risolto, chiude
+ * il commit. → { ok, righe }
  */
 export function portaRamoServer({ clone, ramo, root = '', aMeta = '' } = {}) {
   if (!String(clone || '').trim() || !ramoAccettabile(ramo)) return no('porta-ramo vuole la cartella del clone del server e il ramo da portarci.');
