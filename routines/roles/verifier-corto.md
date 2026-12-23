@@ -2,8 +2,8 @@
 
 Il lavoro è di classe «visibile» o «nascosto»: un difetto si nota o può
 restare per giorni o costare soldi, ma si sistema. Per questa
-classe la verifica ha un mandato corto, deciso dall'owner (#2506), e due sole
-domande:
+classe la verifica ha un mandato corto, deciso dall'owner (#2506): due
+domande, e in coda uno sguardo alle prove nuove (#3419).
 
 1. **La richiesta funziona?** Rifatta coi passi dell'utente, eseguendola, la
    cosa voluta accade: si asserisce il successo, non l'assenza di un errore.
