@@ -1495,6 +1495,7 @@
   // Un avviso d'errore si conta per i contatori anonimi (#1461): la chiave, mai il testo.
   function toastErrore(text) {
     showToast(text);
+    globalThis.SN_MOTO.errore();
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave: 'mazzi_non_riuscito' })).catch(() => {}); } catch (_) {}
   }
   function showToast(text) {
