@@ -953,7 +953,9 @@ nuova: è `design` → `todo` con attore owner, e da lì il cancello. Il salto v
 solo per la versione letta da verifica e audit (#1040.1): se la punta del ramo
 non è più quella, o il giro non dice quale fosse, il server non salta, non fonde
 e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
-e il pentagono propone di rimandarla in lavorazione.
+e il pentagono propone di rimandarla in lavorazione. Vale anche come il sì di L5 ai file
+protetti (#3173): dopo un riallineamento il cancello non lo richiede finché le modifiche del
+lavoro sono identiche, senza i 7 giorni di un sì dato approvando la fusione (#3383).
 
 **La regola del server sui lavori fidati dall'owner (#3224, `functions/src/routine/regolaDelServer.js`).** Su un
 lavoro fidato dall'owner (`fidatoDallOwner`, #3139) a catena pulita i casi (4) e (4b) non aspettano nessuno. Un
