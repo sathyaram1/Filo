@@ -185,6 +185,17 @@ test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il c
   await menu.icona('copy').hover();
   await expect(menu.locator('.sn-menu-velo')).toHaveCount(0);
   await page.keyboard.press('Escape');
+  // Di giorno e di notte, sul testo di una pagina scritta: la schermata intera la guarda chi lavora.
+  for (const tema of ['light', 'dark']) {
+    await app.evaluate((_e, theme) => globalThis.__filoHandlers.applySettingsUpdate({ theme }), tema);
+    await page.mouse.click(b.x + 80, b.y + 14, { button: 'right' });
+    await expect(taglia).toBeAttached();
+    if (!(await taglia.isVisible())) await menu.piu.click();
+    await taglia.hover();
+    await expect(menu.locator('.sn-menu-velo[data-sn-effetto="cut"]')).toHaveCount(1);
+    await menu.superficie.screenshot({ path: resolve(SHOTS, `anteprima-taglia-${tema}.png`) });
+    await page.keyboard.press('Escape');
+  }
 
   // «Apri in una scheda nuova» segna il posto nella fila delle schede.
   await page.locator('#vai').click({ button: 'right' });
