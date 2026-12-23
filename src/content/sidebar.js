@@ -2616,7 +2616,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // successo qualcosa (altrimenti la chat sembra "saltare un turno").
         // La query la scrive il modello, spesso ricopiando la pagina: anche qui
         // niente a capo e niente marcature.
-        history.push({ role: 'assistant', content: `(ho richiesto una ricerca web: "${Esterno.perCanaleSistema(parsed.query)}")` });
+        ricorda({ role: 'assistant', content: `(ho richiesto una ricerca web: "${Esterno.perCanaleSistema(parsed.query)}")` });
         passo({
           userAction: note,
           esterno: ricercaWeb ? { ricercaWeb } : null,
