@@ -106,7 +106,7 @@
       label.className = 'sn-token-name';
       label.setAttribute('for', `tok-${name}`);
       label.title = inVoci ? t.aiuto || t.label : t.label || name;
-      label.textContent = !inVoci ? `${name}:` : t.type === 'factor' ? `${t.label} (da 0 a ${Tokens.FACTOR_MAX})` : t.label;
+      label.textContent = !inVoci ? `${name}:` : t.type === 'factor' ? `${t.voce} (da 0 a ${Tokens.FACTOR_MAX})` : t.voce;
       row.appendChild(label);
 
       const input = document.createElement(t.type === 'scelta' ? 'select' : 'input');
