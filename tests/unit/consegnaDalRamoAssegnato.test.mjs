@@ -363,8 +363,8 @@ test('il contatore è quello delle registrazioni: alla soglia parte solo la sosp
 test('il testo del rifiuto: con l\'assegnato dice il comando giusto, senza non ne inventa uno', () => {
   const con = testoConsegnaFuoriRamo('consegna non registrata', { motivo: 'deriva', current: 'claude/x', assigned: 'worker/y', count: 1 });
   assert.match(con, /la cartella è sul ramo "claude\/x", ma il ramo assegnato a questo lavoro è "worker\/y"/);
-  assert.match(con, /`git checkout worker\/y`/);
-  assert.match(con, /portalo lì/);
+  assert.match(con, /Lancia `node scripts\/routine-channel\.mjs porta-commit`: rimette la cartella sul ramo assegnato/);
+  assert.match(con, /i commit fatti su "claude\/x"/);
   const senza = testoConsegnaFuoriRamo('consegna non registrata', { motivo: 'principale', current: 'main', assigned: '' });
   assert.match(senza, /<il ramo del tuo lavoro>/);
   assert.doesNotMatch(senza, /Rifiuto/);
