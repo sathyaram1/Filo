@@ -475,7 +475,7 @@ test('la copia di una pagina che vuole l\'accesso non diventa il seguito della s
 
 // #1307.3: chiesto il seguito oltre l'ultimo pezzo di una scheda letta in parte, il modello sentiva «la pagina finisce qui»
 // e rispondeva che il dato non c'era.
-test('oltre l\'ultimo pezzo di una scheda letta in parte, al modello non arriva «la pagina finisce»', async ({ app, openTab, testServer }) => {
+test('oltre l\'ultimo pezzo di una scheda letta in parte e senza copia, al modello non arriva «la pagina finisce»', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await openTab(NEWTAB);
   const righe = Array.from({ length: 4000 }, (_, i) => `<p>Spedizione ${i + 1} partita da Bologna e consegnata a Verona.</p>`).join('');
