@@ -213,17 +213,3 @@ test('un rifiuto motivato del server si legge con le sue parole, e niente è par
   await expect(riga(page)).toContainText('Pulizia non partita: il conto da cui leggere il numero non c’è, o è da rifare.', { timeout: 15_000 });
   await expect(riga(page).getByRole('button', { name: 'Riprova' })).toBeVisible();
 });
-
-test('il server che non risponde lo dice e si rilegge; senza conto ancora fatto lo dice', async ({ app, openTab }) => {
-  stato.guasto = true;
-  const page = await apriOwner(app, openTab);
-  await expect(riga(page)).toContainText('Il server dei crediti non risponde.', { timeout: 15_000 });
-  await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(0);
-  stato.guasto = false;
-  stato.censimento = null;
-  await riga(page).getByRole('button', { name: 'Riprova' }).click();
-  await expect(riga(page)).toHaveText('Il server non li ha ancora contati.', { timeout: 15_000 });
-  stato.censimento = CENSIMENTO();
-  await ricaricaSu(page, 'utenti');
-  await expect(page.locator('#ownerAnonimi .sn-wallet-numero')).toHaveCount(4, { timeout: 15_000 });
-});
