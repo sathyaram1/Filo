@@ -82,3 +82,14 @@ test('lo stato della fila per Gestione: perché non parte per numero, lunghezza 
   assert.equal(Q.statoPulito({ errore: 'boom' }), null);
   assert.equal(Q.statoPulito(undefined), null);
 });
+
+test('#3476: il motivo di un incagliato arriva a Gestione su una riga sola; un valore storto si toglie', () => {
+  const s = Q.statoPulito({ incagliati: [
+    { numero: '794', ore: 1609, dietro: ['3100'], perche: 'aspetta una fusione\ndel server che non c’è' },
+    { numero: '795', ore: 20, dietro: [], perche: { x: 1 } },
+  ] });
+  assert.deepEqual(s.incagliati, [
+    { numero: '794', ore: 1609, dietro: ['3100'], perche: 'aspetta una fusione del server che non c’è' },
+    { numero: '795', ore: 20, dietro: [] },
+  ]);
+});
