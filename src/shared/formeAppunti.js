@@ -1,0 +1,293 @@
+// Le forme di una copia e quale prende un campo (#2557): ricca, solo testo, solo indirizzo, indirizzi fra parentesi,
+// immagine. Logica pura, senza DOM: la usano il main e le pagine. Prove: tests/unit/formeAppunti.test.mjs.
+
+(function (global) {
+  'use strict';
+
+  const CAMPO = Object.freeze({ RICCO: 'ricco', INDIRIZZO: 'indirizzo', SEMPLICE: 'semplice' });
+  const FORMA = Object.freeze({
+    RICCA: 'ricca', TESTO: 'testo', INDIRIZZO: 'indirizzo', INDIRIZZO_LINK: 'indirizzoLink', PARENTESI: 'parentesi', IMMAGINE: 'immagine',
+  });
+  // L'ordine è quello di «Incolla come».
+  const NOMI = Object.freeze({
+    [FORMA.TESTO]: 'incolla_come_testo',
+    [FORMA.INDIRIZZO]: 'incolla_come_indirizzo',
+    [FORMA.INDIRIZZO_LINK]: 'incolla_come_indirizzo_link',
+    [FORMA.PARENTESI]: 'incolla_come_parentesi',
+    [FORMA.IMMAGINE]: 'incolla_come_immagine',
+  });
+
+  // L'HTML degli appunti può venire da un sito o da un altro programma, e finisce in una pagina con insertHTML: esce solo
+  // ciò che è in questi elenchi, senza stili, classi e gestori di eventi.
+  const TENUTI = new Set(['a', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'del', 'ins', 'mark', 'sub', 'sup', 'code', 'pre', 'p', 'br', 'hr',
+    'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'img']);
+  const VUOTI = new Set(['br', 'hr', 'img']);
+  const BLOCCHI = new Set(['p', 'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'table', 'tr', 'hr',
+    'section', 'article', 'header', 'footer', 'main', 'aside', 'dl', 'dt', 'dd', 'figure', 'figcaption']);
+  // Di questi si butta anche il contenuto.
+  const MUTI = new Set(['script', 'style', 'title', 'template', 'noscript', 'iframe', 'object', 'svg', 'math', 'textarea', 'select', 'xml']);
+  const ENTITA = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', agrave: 'à', egrave: 'è', eacute: 'é', igrave: 'ì', ograve: 'ò', ugrave: 'ù',
+    Agrave: 'À', Egrave: 'È', Eacute: 'É', euro: '€', copy: '©', reg: '®', hellip: '…', ndash: '–', mdash: '—', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·' };
+
+  const decodifica = (s) => (s.includes('&') ? s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi, (tutto, nome) => {
+    if (nome[0] !== '#') return Object.prototype.hasOwnProperty.call(ENTITA, nome) ? ENTITA[nome] : tutto;
+    const n = /^#x/i.test(nome) ? parseInt(nome.slice(2), 16) : parseInt(nome.slice(1), 10);
+    try { return n ? String.fromCodePoint(n) : ''; } catch (_) { return ''; }
+  }) : s);
+  const scrivi = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\u00a0/g, '&nbsp;');
+
+  // Dove finisce il tag aperto in `da`, saltando i «>» dentro le virgolette. -1: non finisce.
+  function fineDelTag(h, da) {
+    let virgoletta = '';
+    for (let i = da; i < h.length; i++) {
+      const c = h[i];
+      if (virgoletta) { if (c === virgoletta) virgoletta = ''; }
+      // Una virgoletta apre un valore solo dopo «=»: un apostrofo sciolto non deve mangiare il resto.
+      else if ((c === '"' || c === "'") && /=\s*$/.test(h.slice(Math.max(da, i - 8), i))) virgoletta = c;
+      else if (c === '>') return i;
+    }
+    return -1;
+  }
+
+  function attributi(s) {
+    const out = {};
+    const re = /([a-z][a-z0-9:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/gi;
+    for (let m = re.exec(s); m; m = re.exec(s)) {
+      const nome = m[1].toLowerCase();
+      if (nome === 'href' || nome === 'src' || nome === 'alt') { if (!(nome in out)) out[nome] = decodifica(m[2] ?? m[3] ?? m[4] ?? ''); }
+    }
+    return out;
+  }
+
+  /** L'HTML in pezzi: { t: 'testo', v } | { t: 'apri', tag, attr } | { t: 'chiudi', tag }. */
+  function pezzi(html) {
+    const h = String(html || '');
+    const out = [];
+    let muto = '';
+    let i = 0;
+    const testo = (v) => { if (v && !muto) out.push({ t: 'testo', v: decodifica(v) }); };
+    while (i < h.length) {
+      const da = h.indexOf('<', i);
+      if (da < 0) { testo(h.slice(i)); break; }
+      testo(h.slice(i, da));
+      if (h.startsWith('<!--', da)) {
+        const fine = h.indexOf('-->', da + 4);
+        if (fine < 0) break;
+        i = fine + 3;
+        continue;
+      }
+      if (!/[a-z/!?]/i.test(h[da + 1] || '')) { testo('<'); i = da + 1; continue; }
+      const fine = fineDelTag(h, da + 1);
+      if (fine < 0) break;
+      const m = /^(\/?)([a-z][a-z0-9:]*)/i.exec(h.slice(da + 1, Math.min(fine, da + 40)));
+      i = fine + 1;
+      if (!m) continue;
+      const tag = m[2].toLowerCase();
+      if (muto) { if (m[1] && tag === muto) muto = ''; continue; }
+      if (MUTI.has(tag)) { if (!m[1] && h[fine - 1] !== '/') muto = tag; continue; }
+      if (m[1]) out.push({ t: 'chiudi', tag });
+      else out.push({ t: 'apri', tag, attr: tag === 'a' || tag === 'img' ? attributi(h.slice(da + 1 + m[0].length, fine)) : {} });
+    }
+    return out;
+  }
+
+  const web = (u) => /^https?:\/\/[^\s]+$/i.test(String(u || '').trim());
+  const eIndirizzo = (u) => web(u) || /^(?:mailto|tel):[^\s]+$/i.test(String(u || '').trim());
+  const immagineScritta = (u) => /^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/=\s]+$/i.test(String(u || ''));
+  const srcBuono = (u) => web(u) || immagineScritta(u);
+  function stessoIndirizzo(a, b) {
+    const n = (u) => { try { return new URL(String(u).trim()).href; } catch (_) { return String(u || '').trim(); } };
+    return n(a) === n(b);
+  }
+
+  function pulisci(html) {
+    let out = '';
+    const aperti = [];
+    for (const p of pezzi(html)) {
+      if (p.t === 'testo') { out += scrivi(p.v); continue; }
+      if (!TENUTI.has(p.tag)) continue;
+      if (p.t === 'chiudi') {
+        const k = aperti.lastIndexOf(p.tag);
+        if (k < 0) continue;
+        while (aperti.length > k) out += `</${aperti.pop()}>`;
+        continue;
+      }
+      if (p.tag === 'img') {
+        const src = String(p.attr.src || '').trim();
+        if (srcBuono(src)) out += `<img src="${scrivi(src)}"${p.attr.alt ? ` alt="${scrivi(p.attr.alt)}"` : ''}>`;
+        continue;
+      }
+      if (VUOTI.has(p.tag)) { out += `<${p.tag}>`; continue; }
+      if (p.tag === 'a') {
+        const href = String(p.attr.href || '').trim();
+        if (!eIndirizzo(href)) continue;
+        out += `<a href="${scrivi(href)}">`;
+      } else out += `<${p.tag}>`;
+      aperti.push(p.tag);
+    }
+    while (aperti.length) out += `</${aperti.pop()}>`;
+    return out;
+  }
+
+  const senzaSpazi = (s) => String(s || '').replace(/[\s\u00a0]+/g, ' ').trim();
+
+  /** Il testo che si legge. Con `indirizzi`, ogni collegamento è seguito dal suo indirizzo fra parentesi. */
+  function testo(html, { indirizzi = false } = {}) {
+    let out = '';
+    let pre = 0;
+    const link = [];
+    const aCapo = () => { out = out.replace(/ +$/, ''); if (out && !out.endsWith('\n')) out += '\n'; };
+    const chiudiLink = () => {
+      const l = link.pop();
+      if (!l || !indirizzi) return;
+      const parole = senzaSpazi(out.slice(l.da));
+      const nudo = l.href.replace(/^mailto:|^tel:/i, '');
+      if (parole && parole !== nudo && !stessoIndirizzo(parole, l.href)) out = `${out.replace(/ +$/, '')} (${nudo})`;
+    };
+    for (const p of pezzi(html)) {
+      if (p.t === 'testo') {
+        if (pre) { out += p.v; continue; }
+        const v = p.v.replace(/[ \t\r\n]+/g, ' ');
+        out += !out || /[\s]$/.test(out) ? v.replace(/^ /, '') : v;
+        continue;
+      }
+      const apre = p.t === 'apri';
+      if (p.tag === 'pre') pre = Math.max(0, pre + (apre ? 1 : -1));
+      if (p.tag === 'br' && apre) out += '\n';
+      else if (p.tag === 'a') {
+        if (link.length) chiudiLink();
+        if (apre && eIndirizzo(p.attr.href)) link.push({ da: out.length, href: String(p.attr.href).trim() });
+      } else if ((p.tag === 'td' || p.tag === 'th') && !apre) out = `${out.replace(/ +$/, '')}\t`;
+      else if (BLOCCHI.has(p.tag)) aCapo();
+    }
+    while (link.length) chiudiLink();
+    return out.replace(/[ \t]+\n/g, '\n').replace(/\u00a0/g, ' ').replace(/^\n+/, '').trimEnd();
+  }
+
+  /** Collegamenti (con le parole che li portano) e immagini dentro l'HTML. */
+  function contenuto(html) {
+    const collegamenti = [];
+    const immagini = [];
+    let aperto = null;
+    for (const p of pezzi(html)) {
+      if (p.t === 'testo') { if (aperto) aperto.testo += p.v; continue; }
+      if (p.tag === 'a') {
+        aperto = null;
+        if (p.t === 'apri' && eIndirizzo(p.attr.href)) { aperto = { url: String(p.attr.href).trim(), testo: '' }; collegamenti.push(aperto); }
+      } else if (p.tag === 'img' && p.t === 'apri' && srcBuono(p.attr.src)) {
+        immagini.push({ src: String(p.attr.src).trim(), alt: p.attr.alt || '' });
+      }
+    }
+    for (const c of collegamenti) c.testo = senzaSpazi(c.testo);
+    return { collegamenti, immagini };
+  }
+
+  // L'HTML che mette negli appunti la copia di un collegamento o di un'immagine: è lì che stanno i due indirizzi.
+  function diLink(url, nome = '') {
+    return eIndirizzo(url) ? `<a href="${scrivi(String(url).trim())}">${scrivi(senzaSpazi(nome) || String(url).trim())}</a>` : '';
+  }
+  function diImmagine(src, alt = '', link = '') {
+    if (!web(src)) return '';
+    const img = `<img src="${scrivi(String(src).trim())}"${senzaSpazi(alt) ? ` alt="${scrivi(senzaSpazi(alt))}"` : ''}>`;
+    return eIndirizzo(link) ? `<a href="${scrivi(String(link).trim())}">${img}</a>` : img;
+  }
+
+  /**
+   * Cosa c'è negli appunti. `immagine` basta che dica se c'è. `cosa`: 'immagine', 'collegamento' (copiato puntandolo:
+   * il testo semplice è il suo indirizzo) o 'testo'. Un foglio di calcolo mette testo e immagine: lì vale il testo.
+   */
+  function leggi({ testo: scritto = '', html = '', immagine = false } = {}) {
+    const t = String(scritto || '');
+    const h = html ? pulisci(html) : '';
+    const { collegamenti, immagini } = contenuto(h);
+    const letto = h ? testo(h) : '';
+    const url = t.trim();
+    const soloIndirizzo = eIndirizzo(url);
+    const unaImmagine = immagini.length === 1 && !senzaSpazi(letto);
+    let cosa = 'testo';
+    if ((immagine && !senzaSpazi(letto) && (!url || soloIndirizzo || immagineScritta(url))) || (unaImmagine && (!url || soloIndirizzo))) cosa = 'immagine';
+    else if (soloIndirizzo && collegamenti.length === 1 && stessoIndirizzo(collegamenti[0].url, url)
+      && senzaSpazi(letto) === collegamenti[0].testo) cosa = 'collegamento';
+    return { testo: t, html: h, letto, immagine: !!immagine, collegamenti, immagini, cosa };
+  }
+
+  // L'indirizzo che la copia porta, se è uno solo: due collegamenti in una selezione non ne hanno uno «suo».
+  function indirizzoDi(d) {
+    if (d.cosa === 'immagine') {
+      if (web(d.testo)) return d.testo.trim();
+      return d.immagini.length && web(d.immagini[0].src) ? d.immagini[0].src : '';
+    }
+    if (eIndirizzo(d.testo)) return d.testo.trim();
+    const diversi = new Set(d.collegamenti.map((c) => c.url));
+    return diversi.size === 1 ? d.collegamenti[0].url : '';
+  }
+
+  function paroleDi(d) {
+    if (d.cosa === 'immagine') return '';
+    if (d.cosa === 'collegamento') return d.letto;
+    return d.testo || d.letto;
+  }
+
+  /** Il contenuto di una forma: { testo, html, immagine }; null se gli appunti non ce l'hanno. */
+  function contenutoDi(d, forma) {
+    const solo = (s) => (s ? { testo: s, html: '', immagine: false } : null);
+    switch (forma) {
+      case FORMA.TESTO: return solo(paroleDi(d));
+      case FORMA.INDIRIZZO: return solo(indirizzoDi(d));
+      case FORMA.INDIRIZZO_LINK: {
+        const l = d.cosa === 'immagine' && d.collegamenti[0];
+        return l && !stessoIndirizzo(l.url, indirizzoDi(d)) ? solo(l.url) : null;
+      }
+      case FORMA.PARENTESI: {
+        if (d.cosa === 'immagine' || !d.collegamenti.length) return null;
+        const con = testo(d.html, { indirizzi: true });
+        return con !== d.letto ? solo(con) : null;
+      }
+      case FORMA.IMMAGINE: return d.immagine || (d.cosa === 'immagine' && d.immagini.length) ? { testo: '', html: d.cosa === 'immagine' ? d.html : '', immagine: d.immagine } : null;
+      case FORMA.RICCA: {
+        if (d.cosa === 'immagine') return contenutoDi(d, FORMA.IMMAGINE);
+        return d.html ? { testo: paroleDi(d) || d.letto, html: d.html, immagine: false } : solo(d.testo);
+      }
+      default: return null;
+    }
+  }
+
+  /** La forma che «Incolla» sceglie per un campo: una regola sul tipo di campo, senza modello. */
+  function scegli(campo, d) {
+    const prova = campo === CAMPO.RICCO ? [FORMA.RICCA, FORMA.TESTO]
+      : campo === CAMPO.INDIRIZZO ? [FORMA.INDIRIZZO, FORMA.TESTO, FORMA.IMMAGINE]
+        : d.cosa === 'testo' ? [FORMA.TESTO, FORMA.INDIRIZZO] : [FORMA.INDIRIZZO, FORMA.TESTO, FORMA.IMMAGINE];
+    for (const f of prova) if (contenutoDi(d, f)) return f;
+    return '';
+  }
+
+  const uguali = (a, b) => a.testo === b.testo && a.html === b.html && a.immagine === b.immagine;
+
+  /** «Incolla come»: le altre forme che gli appunti hanno davvero, ognuna una volta e senza quella di «Incolla». */
+  function altre(campo, d) {
+    const scelta = contenutoDi(d, scegli(campo, d));
+    const viste = scelta ? [scelta] : [];
+    const out = [];
+    for (const f of Object.keys(NOMI)) {
+      const c = contenutoDi(d, f);
+      // Una casella non tiene un'immagine: lì la voce non potrebbe funzionare.
+      if (!c || (f === FORMA.IMMAGINE && campo !== CAMPO.RICCO) || viste.some((v) => uguali(v, c))) continue;
+      viste.push(c);
+      out.push(f);
+    }
+    return out;
+  }
+
+  const nome = (forma) => (NOMI[forma] && global.SN_I18N ? global.SN_I18N.t(NOMI[forma]) : '');
+
+  // Che campo è, dai suoi tratti: `ricco` lo dice chi conosce il documento.
+  function campoDi(el) {
+    if (!el || !el.matches) return CAMPO.SEMPLICE;
+    if (el.matches('input, textarea')) return el.tagName === 'INPUT' && String(el.type).toLowerCase() === 'url' ? CAMPO.INDIRIZZO : CAMPO.SEMPLICE;
+    return el.isContentEditable && !/^plaintext/i.test(String(el.contentEditable)) ? CAMPO.RICCO : CAMPO.SEMPLICE;
+  }
+
+  global.SN_FORME = {
+    CAMPO, FORMA, pulisci, testo, contenuto, diLink, diImmagine, leggi, contenutoDi, indirizzoDi, scegli, altre, nome, campoDi, eIndirizzo,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
