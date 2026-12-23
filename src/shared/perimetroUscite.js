@@ -169,7 +169,7 @@
 
   function usciteVive(c) {
     if (!c) return [];
-    return [...new Set([...(c.perimetro || []), ...(c.sempre || []), ...(c.allargamenti || [])])];
+    return [...new Set([...(c.perimetro || []), ...(c.sempre || []), ...(c.dalMessaggio || []), ...(c.allargamenti || [])])];
   }
 
   // Il verdetto del perimetro su un'azione. Finché il compito non ha letto testo di altri l'unica autorità è l'utente:
