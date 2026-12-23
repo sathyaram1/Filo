@@ -246,9 +246,9 @@
   // `sbagliata(parola, start)`: il dizionario, nella lingua del punto; `nota(parola)`: le parole che Filo sa giuste
   // (dizionario personale, scarti del modello). Una parola attaccata a cifre («2m», «x86») non si chiede. `attende`: il
   // candidato parte verso il modello ma non si disegna finché il modello non lo conferma.
-  function candidatiDizionario(testo, { sbagliata, nota = () => false } = {}) {
+  function candidatiDizionario(testo, { sbagliata, nota = () => false, attaccati = null } = {}) {
     if (typeof sbagliata !== 'function') return [];
-    const fuori = zoneEscluse(testo);
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (parola.replace(/['’-]/g, '').length < 2) continue;
