@@ -127,9 +127,8 @@ async function conParoleImparate(fonti, q) {
     pagine.push(...p);
     imparate.push({ chiave: alt.chiave, parola: alt.parola, a: alt.a });
   }
-  if (!imparate.length) return r;
   return {
-    ...r, imparate, tanti: (r.tanti || 0) + messaggi.length + pagine.length,
+    ...r, ...(imparate.length ? { imparate } : {}), tanti: (r.tanti || 0) + messaggi.length + pagine.length,
     messaggi: [...r.messaggi.slice(0, MAX), ...messaggi.slice(0, MAX)], pagine: [...r.pagine.slice(0, MAX), ...pagine.slice(0, MAX)],
   };
 }
