@@ -121,6 +121,27 @@ test('il clic centrale su una scheda della fila a schermo intero la chiude', asy
   await expect(fila.locator('.tab.active .title')).toHaveText('Davanti');
 });
 
+test('una scheda bloccata ha il lucchetto anche a schermo intero, e il clic la sblocca senza chiuderla', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, pagina('Tenuta'));
+  const bloccata = (metti) => app.evaluate(({ BrowserWindow }, metti) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    if (metti) tm.bloccaScheda(tm.activeId, true);
+    return !!tm.tabs.find((t) => t.id === tm.activeId).bloccata;
+  }, metti);
+  expect(await bloccata(true)).toBe(true);
+  const fila = await filaScesa(app, page);
+  const n = await quante(app);
+  await expect(fila.locator('.tab.active .close .chiuso svg')).toHaveCount(1);
+  await fila.locator('.tab.active .close').dblclick();
+  await expect.poll(() => bloccata(false), { timeout: 4000 }).toBe(false);
+  await expect(fila.locator('.tab.active .close .chiuso')).toHaveCount(0);
+  await fila.waitForTimeout(700);
+  expect(await quante(app), 'il doppio clic sul lucchetto sblocca e basta').toBe(n);
+  await fila.locator('.tab.active .close').click();
+  await expect.poll(() => quante(app), { timeout: 4000 }).toBe(n - 1);
+});
+
 test('un titolo che cambia tocca solo la sua scheda: gli elementi restano e le icone ferme non si rimandano', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await testServer.openReady(openTab, pagina('Con icona', `<link rel="icon" href="${ICONA}">`));
