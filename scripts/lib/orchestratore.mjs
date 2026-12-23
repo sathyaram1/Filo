@@ -449,10 +449,12 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
     if (r.code === 0) {
       p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null, ...(d.domanda && m ? { domandaDaAprire: d.domanda } : {}) });
       if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta: non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero del feedback> ${d.domanda}`);
-    } else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
+    } else avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`);
     salva(p);
   }
-  return falliti + await domandeAParte(dep, p, salva);
+  await domandeAParte(dep, p, salva);
+  const dopo = registroDi(dep, p);
+  return derivatiDaAprire(p, dopo.derived).filter((d) => !d.domanda).length + daAprire(dopo).aParte.length;
 }
 
 /**
