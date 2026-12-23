@@ -174,7 +174,11 @@ const spia = (app) => app.evaluate(({ shell, BrowserWindow, dialog, app: a }) =>
   globalThis.__fuori = [];
   shell.openExternal = async (u) => { globalThis.__fuori.push(`app ${u}`); };
   for (const m of ['showMessageBox', 'showMessageBoxSync']) dialog[m] = (...x) => { globalThis.__fuori.push(`dialogo ${m}`); return m.endsWith('Sync') ? 0 : Promise.resolve({ response: 0 }); };
-  const D = globalThis.SN_DOWNLOADS || null;
+  const registra = globalThis.SN_IL_FILO.registraVisita;
+  globalThis.__visite = [];
+  globalThis.SN_IL_FILO.registraVisita = (v, ...r) => { globalThis.__visite.push(v.url); return registra(v, ...r); };
+  const ilFilo = process.mainModule.require('./services/ilFilo');
+  ilFilo.registraVisita = globalThis.SN_IL_FILO.registraVisita;
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   const inizia = tm._iniziaGiudizio.bind(tm);
   tm._iniziaGiudizio = (t, ...r) => {
