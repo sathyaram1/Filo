@@ -7,6 +7,7 @@ import { lstatSync, readdirSync, readFileSync, rmSync, statfsSync } from 'node:f
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMANDO_DOMANDE, ramiConDomande } from './lib/domande-locali.mjs';
 import { NOME_DEI_TEST, ORFANA_DOPO_MS, nomeDiProva } from './lib/nomi-temporanee.mjs';
 import { togliCollegamento } from './lib/unit-sulla-fusione.mjs';
 
