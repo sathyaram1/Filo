@@ -38,6 +38,8 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 28c | Avvisi | Correzione: il tempo di un avviso parte quando si vede. Appena aperto Filo un avviso breve scadeva mentre il suo riquadro si caricava (anche su main) | prova nuova rossa | verde | corretto |
 | 29 | Impostazioni, Download, Cronologia | Il processo pronto ha già letto i 63 script e stili di quelle pagine | risposta: impostazioni 196, download prima volta 292 (24 ripetizioni) | 236, 358 | scartato: peggiora |
 | 30 | Schede ferme | Correzioni da una rilettura indipendente: il tempo si conta da quando la scheda si lascia (prima da quando si apriva, e una aperta dietro si spegneva dopo 30 s); non riposa chi carica un file, chi risponde a un modulo, chi ha modifiche non salvate o un riquadro di Filo aperto, né senza rete; al risveglio niente audio, e il video in pausa torna al suo punto; aperta mentre si spegne, la scheda restava muta 4 volte su 6 | prove nuove rosse | verdi, 6 su 6 | corretto, da rimisurare |
+| 30b | Schede ferme | Correzione: appena aperto, Windows dice per un attimo «senza rete», e il giro dopo era a 30 s | schede sveglie al clic, scheda spenta a metà uso | si riprova subito, fino a tre volte | corretto |
+| 31 | Cambio scheda | Tornando su una scheda che riposava, l'anteprima scattata prima si vede mentre la pagina si ricarica | risposta: 308 (la pagina, clic senza fermarsi) | 33 (l'anteprima; la pagina resta a circa 300) | tenuto |
 
 ## Errori della misura trovati e corretti
 
@@ -47,6 +49,9 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 - **Attese infinite del banco (circa quindici corse perse).** Tre cause: il segnale di «pagina pronta» già passato quando il clic arrivava su una scheda che si stava ricaricando; domande a pagine appena spente, che non rispondono mai; nessun limite mentre Filo nasce. Corrette tutte; ogni ripetizione ora ha un limite di 3 minuti e dice dove si è fermata.
 - **Il cambio verso una scheda che si ricarica contava la fine del caricamento**, non il primo disegno del contenuto.
 - **La mira.** Gli scenari col puntatore fermo prima del clic lo fanno partire subito prima del gesto (300 ms): con le attese di quiete in mezzo Filo avrebbe avuto tempo che l'utente non gli dà.
+
+- **Lo scenario «aperto da ore» si rompeva con le schede ferme.** Lo strumento che guida la prova dà per morta una pagina il cui processo si è chiuso una volta, anche se si è ricaricata. Nella parte che prepara lo scenario il tasto destro e il clic partono ora dal processo principale, gli stessi per main e per il ramo. Il gesto misurato non è cambiato.
+- **La suite completa di main non è verde.** Le corse su dd9c6ebd3 e a5418b4db hanno 106 e 103 prove rosse. Dei 112 rossi del ramo (versione delle 00:17 del 23/12) 96 sono anche su main; gli altri 16, rifatti da soli, sono rossi anche su main in 10 casi.
 
 ## Rimisura col banco corretto (risposta, ms)
 
