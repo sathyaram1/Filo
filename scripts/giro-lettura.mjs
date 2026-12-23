@@ -2,7 +2,7 @@
 // lancia gli agenti senza credenziali (lib/giro-agente.mjs) e consegna al server solo l'esito a scelte fisse. Il
 // manutentore lo lancia e ne applica l'esito con `manutentoreGiro`, senza mai ricevere testi. Prove: tests/unit/giroLettura*.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
