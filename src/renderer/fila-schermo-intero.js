@@ -1,76 +1,54 @@
-// Disegna la fila delle schede a schermo intero (#2097) con lo stato che manda il main: icona, titolo, X, + e uscita.
-// Non decide niente: i gesti tornano al main per id, i menu del tasto destro li apre la shell.
+// La fila delle schede a schermo intero (#2097): la fila di sempre (fila-schede.js) in una vista sopra la pagina, con lo
+// stato che manda il main. Non decide niente: i gesti tornano al main per id, i menu del tasto destro li apre la shell.
 (() => {
   'use strict';
   const api = window.filaSchermoIntero;
   if (!api) return;
-  const root = document.documentElement;
   const fila = document.getElementById('fila');
   const schede = document.getElementById('schede');
   const nuova = document.getElementById('nuova');
   const esci = document.getElementById('esci');
   const ICONS = window.SN_ICONS || {};
-  const icona = (nome, px) => (typeof ICONS[nome] === 'function' ? ICONS[nome](px) : '');
-  nuova.innerHTML = icona('plus', 16);
-  esci.innerHTML = icona('restore', 14);
-  let tema = 'system';
+  const T = window.SN_THEME_TOKENS;
+  const TabColor = window.SN_TAB_COLOR;
+  nuova.innerHTML = ICONS.plus(16);
+  esci.innerHTML = ICONS.restore(14);
+  nuova.dataset.tip = window.SN_FILA_SCHEDE.nomeNuova();
+
   let tokens = {};
-
-  function applicaTema(t) {
-    tema = (t && typeof t.theme === 'string' && t.theme) || 'system';
-    tokens = (t && t.tokens && typeof t.tokens === 'object') ? t.tokens : {};
-    const scuro = tema === 'dark' || (tema !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
-    root.dataset.snTheme = scuro ? 'dark' : 'light';
-    try { window.SN_THEME_TOKENS?.applyToDocument(document, tokens); } catch (_) {}
-  }
-  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applicaTema({ theme: tema, tokens })); } catch (_) {}
-
-  function nomina(el, nome) {
-    el.dataset.tip = nome;
-    el.setAttribute('aria-label', nome);
+  let coloreSchede = TabColor.defaultParams();
+  let temaApplicato = '';
+  // Vero se qualcosa è cambiato: allora la fila si ridipinge tutta.
+  function applicaTema(tema) {
+    const chiave = JSON.stringify(tema || null);
+    if (!tema || chiave === temaApplicato) return false;
+    temaApplicato = chiave;
+    tokens = tema.tokens && typeof tema.tokens === 'object' ? tema.tokens : {};
+    T.applyToDocument(document, tokens, { shell: true });
+    if (tema.tabColor && typeof tema.tabColor === 'object') coloreSchede = TabColor.clampParams(tema.tabColor);
+    return true;
   }
 
-  function disegna(s) {
-    const elenco = Array.isArray(s.schede) ? s.schede : [];
-    const nomi = s.nomi || {};
-    nomina(nuova, String(nomi.nuova || 'Nuova scheda'));
-    nomina(esci, String(nomi.esci || ''));
-    const frammento = document.createDocumentFragment();
-    for (const t of elenco) {
-      const el = document.createElement('div');
-      el.className = 'tab' + (t.id === s.attiva ? ' active' : '');
-      el.dataset.id = String(t.id);
-      el.setAttribute('role', 'tab');
-      el.setAttribute('aria-selected', t.id === s.attiva ? 'true' : 'false');
-      let ico;
-      if (t.carica) { ico = document.createElement('span'); ico.className = 'spinner'; }
-      else if (/^data:image\//.test(String(t.icona || ''))) { ico = document.createElement('img'); ico.className = 'favicon'; ico.alt = ''; ico.src = t.icona; }
-      else { ico = document.createElement('span'); ico.className = 'favicon senza-icona'; }
-      const titolo = document.createElement('span');
-      titolo.className = 'title';
-      titolo.textContent = String(t.titolo || '');
-      el.append(ico, titolo);
-      if (!t.bloccata) {
-        const x = document.createElement('button');
-        x.className = 'close';
-        x.innerHTML = icona('close', 12);
-        nomina(x, String(nomi.chiudi || 'Chiudi'));
-        el.append(x);
-      }
-      frammento.append(el);
-    }
-    schede.replaceChildren(frammento);
-    const attiva = schede.querySelector('.tab.active');
-    if (attiva) attiva.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
+  const FILA = window.SN_FILA_SCHEDE.crea({
+    striscia: schede,
+    azioni: { attiva: api.attiva, chiudi: api.chiudi, sblocca: api.sblocca, muta: api.muta, osserva: api.osserva },
+    token: () => tokens,
+    parametriColore: () => coloreSchede,
+    // A ogni clic il fuoco torna subito alla pagina: qui perderlo non vuol dire che il tasto è stato rilasciato.
+    rilascioAlBlur: false,
+  });
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => FILA.render({ forza: true })); } catch (_) {}
 
   api.onStato((s) => {
-    if (!s || typeof s !== 'object') return;
-    applicaTema(s.tema);
-    for (const [k, v] of Object.entries(s.vars || {})) {
-      if (/^--sn-[a-z-]+$/.test(k) && /^[0-9.]+$/.test(String(v))) root.style.setProperty(k, String(v));
-    }
-    disegna(s);
+    if (!s || typeof s !== 'object' || !s.snap) return;
+    document.documentElement.toggleAttribute('data-incognito', false);
+    if (s.incognito) document.documentElement.dataset.incognito = '1';
+    esci.dataset.tip = String(s.esci || '');
+    esci.setAttribute('aria-label', esci.dataset.tip);
+    const forza = applicaTema(s.tema);
+    if (s.entra) FILA.ricomincia();
+    FILA.prendi(s.snap);
+    FILA.render({ forza });
     if (s.entra) {
       fila.style.animation = 'none';
       void fila.offsetWidth;
@@ -79,22 +57,6 @@
   });
 
   const schedaDi = (t) => (t instanceof Element ? t.closest('.tab[data-id]') : null);
-
-  // Si attiva alla pressione, come la fila della shell; la X e il clic centrale chiudono.
-  schede.addEventListener('mousedown', (e) => {
-    const tab = schedaDi(e.target);
-    if (!tab || e.button !== 0 || e.target.closest('.close')) return;
-    api.attiva(tab.dataset.id);
-  });
-  schede.addEventListener('click', (e) => {
-    const x = e.target instanceof Element ? e.target.closest('.close') : null;
-    const tab = schedaDi(e.target);
-    if (x && tab) api.chiudi(tab.dataset.id);
-  });
-  schede.addEventListener('auxclick', (e) => {
-    const tab = schedaDi(e.target);
-    if (tab && e.button === 1) { e.preventDefault(); api.chiudi(tab.dataset.id, 'clic_centrale'); }
-  });
   nuova.addEventListener('click', () => api.nuova());
   esci.addEventListener('click', () => api.esci());
 
@@ -109,8 +71,7 @@
   let attesa = null;
   let sopra = null;
   function ritardo() {
-    const T = window.SN_THEME_TOKENS;
-    const ms = T && T.durataMs ? T.durataMs(T.effectiveValue('fumetto.ritardo', tokens)) : NaN;
+    const ms = T.durataMs(T.effectiveValue('fumetto.ritardo', tokens));
     return Number.isFinite(ms) ? ms : 350;
   }
   function suggerimentoDi(el) {
@@ -126,14 +87,14 @@
     sopra = null;
   }
   document.addEventListener('mouseover', (e) => {
-    const el = e.target instanceof Element ? (e.target.closest('[data-tip]') || schedaDi(e.target)) : null;
+    const el = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
     if (el === sopra) return;
     lascia();
     if (!el) return;
     sopra = el;
-    const t = suggerimentoDi(el);
-    if (!t) return;
     attesa = setTimeout(() => {
+      const t = el.isConnected ? suggerimentoDi(el) : '';
+      if (!t) return;
       const r = el.getBoundingClientRect();
       api.suggerimento(t, Math.round(r.left + r.width / 2 - 60), Math.round(r.bottom + 6));
     }, ritardo());
