@@ -79,7 +79,7 @@ test('se «In coda» fallisce resta fidato, e il messaggio dice che non è in co
   // Ormai fidato, il gesto doppio non serve più: resta «→ In coda» per riprovare.
   await expect(page.locator('#mgFidatoInCodaBtn')).toHaveCount(0);
   await expect(page.locator('#mgAcceptBtn')).toBeEnabled();
-  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-fallito.png' });
+  await page.locator('#mgOwnerBar').screenshot({ path: 'tests/.shots/fidato-e-in-coda-fallito.png' });
   await expect(page.locator(`.mg-item[data-id="${fb._id}"]`)).toBeVisible();
 });
 
