@@ -695,9 +695,8 @@
   let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, pointerId }
   // Il clic da ignorare è solo quello del gesto che ha trascinato: tenuto oltre, mangiava il clic dopo sulla
   // stessa scheda quando il rilascio non era caduto su di lei (portata fuori, Esc, finestra lasciata) (#2382).
-  let gestoStriscia = 0;
   let clicZittito = null; // { id, gesto }
-  const zittisciClic = (id) => { clicZittito = { id, gesto: gestoStriscia }; };
+  const zittisciClic = (id) => { clicZittito = { id, gesto: FILA.gesto() }; };
   let ultimoPointerId = null;
   const SOGLIA_TRASCINAMENTO = 4;
   // Oltre questo margine sopra o sotto la fila la scheda esce dalla barra: tirando un po' storto si riordina ancora.
