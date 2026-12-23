@@ -230,6 +230,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'editBox.js'));
   safe(path.join(SHARED, 'trascrizioneRighe.js'), 'SN_TRASCRIZIONE_RIGHE');
   safe(path.join(CONTENT, 'trascrizione.js'));
+  safe(path.join(CONTENT, 'incolla.js')); // #2557 — PRIMA di actions.js, che lo prepara
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
