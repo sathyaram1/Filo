@@ -417,8 +417,8 @@ async function domandeAParte(dep, p, salva) {
   let mancate = 0;
   for (const d of (p.derivatiAperti || []).filter((x) => x.domandaDaAprire)) {
     // Aperta a mano nel frattempo: il registro lo sa.
-    const manca = daAprire(registroDi(dep, p)).aParte.some((f) => f.domanda.titolo === d.domandaDaAprire);
-    if (!manca || await lanciaDomande(dep, p, [String(d.num), d.domandaDaAprire])) delete d.domandaDaAprire;
+    const manca = daAprire(registroDi(dep, p)).aParte.find((f) => chiaveRilievo(f) === d.domandaDaAprire);
+    if (!manca || await lanciaDomande(dep, p, manca, d.num)) delete d.domandaDaAprire;
     else mancate += 1;
     salva(p);
   }
