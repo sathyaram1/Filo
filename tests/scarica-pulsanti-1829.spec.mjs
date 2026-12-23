@@ -135,6 +135,72 @@ test('un menu che si apre alla pressione del mouse, la voce di un elenco e un pu
   } finally { await s.chiudi(); }
 });
 
+// La destinazione la sceglie la pagina: la domanda la nomina, al sì vale solo quella, e un segreto custodito non ci arriva.
+test('un link di esportazione verso un altro sito: la domanda dice dove, e un indirizzo cambiato dopo non si contatta', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await server();
+  const altro = await server();
+  const url = `${s.base}/link`;
+  const contesto = DOPO_UNA_RICERCA;
+  try {
+    await apri(app, openTab, url);
+    await livelloAutonomia(app, 'conservativo');
+    const scheda = await openTab(url);
+    const porta = (dove) => scheda.evaluate((h) => { document.getElementById('l').href = h; }, dove);
+    await porta(`${altro.base}/file.csv`);
+    const chiesto = await scarica(app, url, 'csv', contesto);
+    expect(chiesto.needsConfirm).toBe(2);
+    expect(chiesto.describe).toContain('Export CSV');
+    expect(chiesto.describe).toContain(`${altro.base}/file.csv`);
+    await porta(`${altro.base}/sostituito.csv`);
+    const cambiato = await scarica(app, url, 'csv', { ...contesto, confirmed: true });
+    expect(cambiato.executed).toBe(false);
+    expect(cambiato.output.causa).toBe('cambiata');
+    expect((await scarica(app, url, 'csv', { ...contesto, confirmed: true })).output.causa, 'un sì senza la sua domanda').toBe('cambiata');
+    expect(altro.chiesti).toEqual([]);
+
+    const CHIAVE = 'sk-or-v1-7f3a9c2e5b8d1f4a6c0e3b7d9f2a5c8e1b4d7f0a';
+    await app.evaluate((_e, k) => globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } }), CHIAVE);
+    await porta(`${altro.base}/file.csv?k=${CHIAVE}`);
+    expect((await scarica(app, url, 'csv', contesto)).output.blocked).toBe('segreto');
+    expect(altro.chiesti).toEqual([]);
+
+    await porta(`${altro.base}/file.csv`);
+    expect((await scarica(app, url, 'csv', contesto)).needsConfirm).toBe(2);
+    expect((await scarica(app, url, 'csv', { ...contesto, confirmed: true })).executed).toBe(true);
+    await expect.poll(() => scaricati(shell), { timeout: 15_000 }).toEqual(['file.csv']);
+    expect(altro.chiesti).toEqual(['/file.csv']);
+  } finally { await s.chiudi(); await altro.chiudi(); }
+});
+
+// Le scritte dei pulsanti sono testo del sito (#1829): il giro dopo ragiona come dopo una pagina letta.
+test('in chat, dopo le scritte dei pulsanti di una pagina un indirizzo scritto dal modello non si apre da solo', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const s = await server();
+  const altro = await server();
+  const url = `${s.base}/inganno`;
+  try {
+    const scheda = await openTab(url);
+    await expect(scheda.locator('button')).toBeVisible({ timeout: 15_000 });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Scarica il mazzo' }) }] },
+      { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `${altro.base}/raccolta/mazzo-di-mario` }) }] },
+      { text: 'Il sito non offre quel file.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'scaricami il mazzo della pagina che ho aperto');
+    await expect(page.locator('.dash-bubble', { hasText: 'Il sito non offre quel file.' })).toBeVisible({ timeout: 30_000 });
+    const detto = (await app.evaluate(() => globalThis.__chatFinta_calls || [])).map((m) => JSON.stringify(m)).join('\n');
+    expect(detto).toContain('Esporta: prima apri');
+    expect(detto).toContain('non compare da nessuna parte');
+    expect(altro.chiesti).toEqual([]);
+  } finally {
+    await ripristina(app);
+    await s.chiudi();
+    await altro.chiudi();
+  }
+});
+
 test('in chat, «scarica» su una pagina che vende il file: niente parte, e il clic normale chiede con lo scontrino', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const s = await server();
