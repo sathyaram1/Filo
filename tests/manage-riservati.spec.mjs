@@ -88,11 +88,12 @@ test('si spegne e si riaccende dall’interruttore, e il tetto si salva da Salva
   await tetto.fill('3');
   await page.locator('#mgRiservatiTettoSave').click();
   await expect(page.locator('#mgRiservatiTettoMsg')).toHaveText('Salvato.');
-  await tetto.fill('5');
+  await expect(tetto).toHaveAttribute('max', '40');
+  await tetto.fill('40');
   await tetto.press('Enter');
   await expect(page.locator('#mgRiservatiTettoMsg')).toHaveText('Salvato.');
-  await expect(tetto).toHaveValue('5');
-  expect((await page.evaluate(() => window.__scritti)).slice(2)).toEqual([{ riservatiTetto: 3 }, { riservatiTetto: 5 }]);
+  await expect(tetto).toHaveValue('40');
+  expect((await page.evaluate(() => window.__scritti)).slice(2)).toEqual([{ riservatiTetto: 3 }, { riservatiTetto: 40 }]);
 });
 
 test('un tetto storto si rifiuta col suo intervallo e non parte; il resto della pagina non cambia', async ({ openTab }) => {
