@@ -17,6 +17,9 @@
     return global.SN_CARTE_HOME.mappa();
   }
 
+  const CAMPO_A_BLOCCHI = 'Nel campo ogni riga è un blocco a sé (un titolo, un paragrafo): giudica il testo intero, ma ogni correzione resta '
+    + 'dentro una riga sola. Per riscriverne più d\'una proponi una correzione per riga.';
+
   // La shell già risolta delle Preferenze (resolveShell), come la chiama chi scrive i comandi.
   const NOMI_SHELL = { powershell: 'PowerShell', cmd: 'cmd, il Prompt dei comandi di Windows', bash: 'bash', sh: 'sh' };
 
