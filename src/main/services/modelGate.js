@@ -96,6 +96,12 @@
     return P.hostVerdict({ apiKey, model, providerRouting, filoPays });
   }
 
+  // L'elenco degli host senza aspettarlo, null se non è ancora letto (#1371). Non spende.
+  function hostGiaLetti({ provider = 'openrouter', ...chiede } = {}) {
+    const P = providerOf(provider);
+    return P && typeof P.hostGiaLetti === 'function' ? P.hostGiaLetti(chiede) : null;
+  }
+
   function limitError() {
     const I18n = global.SN_I18N;
     return codeError(I18n ? I18n.t('err_limit_reached') : 'Limite di spesa mensile raggiunto.', 'LIMIT_REACHED');
