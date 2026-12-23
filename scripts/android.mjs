@@ -249,13 +249,17 @@ async function aggiornaVerifica(chi, versioni) {
   const casa = join(cartellaGradle(), 'filo-android', 'impronte');
   const qui = { ...chi, casa };
   const nuovo = join(casa, 'deposito');
-  const via = () => rmSync(casa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const via = (cosa) => rmSync(cosa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const dimentica = () => [
+    ...readdirSync(casa).filter((n) => !['deposito', 'wrapper'].includes(n)).map((n) => join(casa, n)),
+    ...['.gradle', 'build', join('app', 'build')].map((n) => join(PROGETTO, n)),
+  ].forEach(via);
   console.log('▸ Cerco da capo ogni libreria per calcolare le impronte');
   try {
-    via();
+    via(casa);
     mkdirSync(nuovo, { recursive: true });
     symlinkSync(join(cartellaGradle(), 'wrapper'), join(casa, 'wrapper'), 'junction');
-    for (const resti of ['.gradle', 'build', join('app', 'build')]) rmSync(join(PROGETTO, resti), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    dimentica();
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
     await riempiDaZero(qui, nuovo, senzaControllo);
