@@ -105,6 +105,8 @@ class SchedeInGiudizio {
       ), Giudizio.LIMITI.ATTESA_MS);
       if (tab._giudizio !== g) return;
       if (esito === Giudizio.PUBBLICITA) {
+        await entro(pagineRiprese(g.apritrice), ATTESA_RIPRESA_MS);
+        if (tab._giudizio !== g) return;
         this._buttaInGiudizio(tab);
         this._notifyPopupBlocked(g.scheda, g.url, g.apritrice, { chiesta: g.pagina, delClic: true });
         return;
