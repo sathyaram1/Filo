@@ -199,4 +199,4 @@ function alPostoDellAiuto(url) {
   return !u.startsWith('filo://newtab') && !u.startsWith('filo://editor');
 }
 
-module.exports = { ChatAccanto, alPostoDellAiuto, INDIRIZZO, SPIEGA, LARGHEZZA };
+module.exports = { ChatAccanto, alPostoDellAiuto, eventiDi,INDIRIZZO, SPIEGA, LARGHEZZA };
