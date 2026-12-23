@@ -145,6 +145,7 @@ for (const giu of Array.from({ length: 16 }, (_x, k) => k)) for (const stacco of
     const b = await page.locator(`#w${i}`).boundingBox();
     const diversi = await pixelDiversi(page, immagini, { left: b.x + 3, top: b.y + 3, width: b.width - 6, height: b.height - 6 });
     // SSID è il campo qualunque: se lì l'immagine non cambia, la prova non vede niente.
+    if (diversi || i === 11) console.log('SONDA', giu, stacco, etichetta, Math.round(b.y), diversi);
     if (etichetta === 'SSID') expect(diversi, 'il nome della rete deve restare leggibile').toBeGreaterThan(0);
     else expect(diversi, `la chiave sotto «${etichetta}» si legge nell’immagine`).toBe(0);
   }
