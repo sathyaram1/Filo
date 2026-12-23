@@ -2381,6 +2381,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try { await turno(op, mia, vivo); } finally {
       inVolo -= 1;
       turniVivi.delete(chiave);
+      nonAspetta(vivo);
       aggiornaTasto();
       segnaSessione();
       // Chiuso mentre pensava e niente da leggere: allora era chiuso davvero.
