@@ -4842,9 +4842,10 @@
 
     // Le righe arrivano già in chiaro dal main (#3129): niente secondo viaggio della lista.
     reindexByClient();
-    domandeRileggonoLista();
     if (ricarica) ridisegnaListaAlSuoPosto();
     else renderList();
+    // Dopo la lista: nello stesso passaggio ne riusa i conti, che prima si facevano due volte.
+    domandeRileggonoLista();
     ridisegnaDettaglioAperto();
     aggiornaSeguiti();
     live.segnaRiuscito();

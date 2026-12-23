@@ -55,7 +55,10 @@
       if (media) lista.style.setProperty('--mg-riga-attesa', `${media}px`);
     }
 
-    function riordina(righe) {
+    // Alla prima apertura si aspetta di vederle: subito solo quelle che entrano nella finestra, con margine.
+    const adesso = () => (nodi.size ? subito : Math.min(subito, Math.max(30, Math.ceil(innerHeight / 30))));
+
+    function riordina(righe, subito) {
       const volute = new Set(righe.map((r) => r.el));
       const vecchi = Array.from(lista.children);
       const restano = vecchi.some((el) => volute.has(el));
@@ -89,7 +92,8 @@
       const righe = [];
       const indietro = [];
       const ferme = [];
-      let inPiu = subito;
+      const prime = adesso();
+      let inPiu = nodi.size ? subito : 0;
       voci.forEach((voce, i) => {
         let chiave = String(voce._id);
         while (nuovi.has(chiave)) chiave += '+';
@@ -105,11 +109,11 @@
         nuovi.set(chiave, r);
         righe.push(r);
         // Le righe nuove o cambiate più in basso si scrivono subito finché sono poche: un giro dal vivo si vede intero.
-        if (i < subito || (cambiata && inPiu-- > 0)) scrivi(r);
+        if (i < prime || (cambiata && inPiu-- > 0)) scrivi(r);
         else (cambiata ? indietro : ferme).push(r);
       });
       nodi = nuovi;
-      riordina(righe);
+      riordina(righe, prime);
       coda = ferme.reverse().concat(indietro.reverse());
       if (coda.length) canale.port2.postMessage(giro);
     }
