@@ -37,6 +37,15 @@ function segnaleDa(v) {
   if (n < 0) return Math.max(0, Math.min(100, Math.round(2 * (n + 100))));
   return Math.max(0, Math.min(100, Math.round(n)));
 }
+// #3234 — la banda dalla frequenza, uguale per i tre sistemi: due reti con lo stesso nome vanno a velocità diverse.
+const BANDE = ['2,4', '5', '6'];
+function bandaDaMhz(v) {
+  const n = Number.parseInt(v, 10);
+  if (n >= 2400 && n < 2500) return '2,4';
+  if (n >= 4900 && n < 5925) return '5';
+  return n >= 5925 && n <= 7125 ? '6' : null;
+}
+const bandeNote = (l) => BANDE.filter((b) => Array.isArray(l) && l.includes(b));
 // Le tacche dell'icona: 1 debole, 4 piena. null senza segnale.
 const tacche = (s) => (s == null ? null : s >= 75 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : 1);
 
