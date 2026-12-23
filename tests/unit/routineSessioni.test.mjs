@@ -47,7 +47,7 @@ test('il documento si legge com\'è, e un valore storto non fa esplodere la pagi
   assert.equal(RS.valida({ manutentoreAcceso: 'sì' }).ok, false);
   // Firestore rende gli interi come stringhe: «5» è cinque, non un guasto.
   assert.equal(RS.leggiDoc({ maxSessions: '5' }).maxSessions, 5);
-  assert.equal(RS.leggiDoc({ maxSessions: 99 }).maxSessions, 20, 'in lettura si riporta nell\'intervallo');
+  assert.equal(RS.leggiDoc({ maxSessions: 99 }).maxSessions, 40, 'in lettura si riporta nell\'intervallo');
   assert.equal(RS.leggiDoc({ maxSessions: 0 }).maxSessions, 1);
   assert.equal(RS.leggiDoc({ maxSessions: 'tante' }).maxSessions, 20, 'come il server: un valore storto vale il predefinito');
   assert.equal(RS.leggiDoc({ priorityAccount: 'C' }).priorityAccount, '');
