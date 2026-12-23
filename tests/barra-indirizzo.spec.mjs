@@ -112,7 +112,7 @@ test('Invio a campo vuoto o di soli spazi chiude e basta; un testo libero è una
   }
 });
 
-test('sulla home la barra è vuota e quello che c\'era scritto nella home resta', async ({ app, shell }, info) => {
+test('sulla home la barra è vuota e quello che c\'era scritto nella home resta', async ({ app, shell }) => {
   await shell.waitForLoadState('domcontentloaded');
   let id = null;
   await expect.poll(async () => (id = await app.evaluate(({ BrowserWindow }) => {
