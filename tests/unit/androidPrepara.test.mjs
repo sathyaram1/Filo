@@ -166,6 +166,7 @@ prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
   ferma({ impronte: undefined, impronteRosse: true }, /Le impronte non si sono scritte/);
   // Una versione che non esiste: tutti e due i depositi dicono di non averla, e non è un rifiuto.
   ferma({ chiede: [['org/esempio/libreria/9.9/libreria-9.9.pom']] }, /Nessuno dei due depositi ha org\.esempio:libreria:9\.9 [^\n]*al lancio 1/);
+  ferma({ chiede: [['org/esempio/libreria/9.9/libreria-9.9.aar|org/esempio/libreria/9.9/libreria-9.9.jar']] }, /Nessuno dei due depositi ha org\.esempio:libreria:9\.9 [^\n]*al lancio 1/);
 });
 
 prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui rifiuti e non si perde i .module', () => {
