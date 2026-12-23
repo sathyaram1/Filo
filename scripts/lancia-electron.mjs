@@ -3,7 +3,7 @@
 // come lo lancia finish:check: su Linux senza schermo con xvfb-run -a, la base di display del worker (#1157) e la sandbox
 // spenta; altrove invariato. Regole in scripts/lib/schermo-virtuale.mjs.   node scripts/lancia-electron.mjs <comando>…
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lib/lanci-nascosti.cjs';
 import { datiWorker } from './lib/dati-worker.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { repoDelLavoro, absolutizeOutput } from './lib/tools-pin.mjs';
