@@ -235,7 +235,7 @@ test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo 
   await stima.scrollIntoViewIfNeeded();
   await pref.screenshot({ path: `${SHOTS}/riflessione-tetto-basso.png` });
 
-  // Valgono davvero: dieci minuti di pausa in meno non bastano, e col tetto basso il modello non si chiama.
+  // Valgono davvero: venti minuti di pausa non bastano più, e col tetto basso il modello non si chiama.
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
   expect((await rifletti(app)).perche).toBe('in uso');
