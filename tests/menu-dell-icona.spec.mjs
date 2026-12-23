@@ -140,8 +140,8 @@ test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il c
   await page.locator('#vai').click({ button: 'right' });
   await menu.icona('openTab').hover();
   const fila = app.windows().find((w) => /index\.html/.test(w.url()));
-  await expect(fila.locator('.posto-scheda, #posto-scheda, [data-posto-scheda]').first()).toBeVisible();
+  await expect(fila.locator('.link-posto')).toBeVisible();
   await fila.screenshot({ path: resolve(SHOTS, 'anteprima-scheda.png') });
-  await page.keyboard.press('Escape');
-  await expect(fila.locator('.posto-scheda, #posto-scheda, [data-posto-scheda]')).toHaveCount(0);
+  await menu.icona('share').hover();
+  await expect(fila.locator('.link-posto')).toBeHidden();
 });
