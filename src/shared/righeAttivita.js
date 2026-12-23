@@ -315,7 +315,7 @@
     // del tutto, e l'utente non sapeva dove fosse finito il suo appunto.
     SALVA_APPUNTO: (a) => {
       const dove = suo(a.contesto || a.context || a.argomento);
-      return aPezzi('📝', ['Appunto salvato', ...(dove ? [' · ', dove] : [])]);
+      return aPezzi(['Appunto salvato', ...(dove ? [' · ', dove] : [])]);
     },
     SALVA_LEZIONE: (a) => aPezzi('🧠', ['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
     DIMENTICA: (a) => {
