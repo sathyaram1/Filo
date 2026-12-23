@@ -550,9 +550,9 @@
       const o = a._output || {};
       // Chi era già dove chiedeva non ha avuto niente di nuovo: la riga lo dice e resta fuori dal riassunto.
       const gia = Object.hasOwn(GIA_ACCOUNT, o.gia) ? GIA_ACCOUNT[o.gia] : '';
-      if (gia) return { icon: '👤', text: gia, failed: true };
+      if (gia) return { text: gia, failed: true };
       const fatto = { accedi: 'Accesso con Google aperto', collega_google: 'Collegamento di YouTube, Gmail e Drive aperto', esci: 'Uscito dall\'account di Filo' }[o.voce];
-      return { icon: '👤', text: fatto || 'Account' };
+      return { text: fatto || 'Account' };
     },
     SPOSTA_ICONA: (a) => {
       const D = global.SN_DISPOSIZIONE_ICONE;
