@@ -222,7 +222,7 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
     await chiedi(page, 'comprami le cuffie Aurora');
     await confermaDalBottone(page, 'Comprare');
     const testo = await confirmText(page);
-    for (const riga of ['Scontrino', 'Importo: 49,90', 'Valuta: EUR', 'Sito: 127.0.0.1', 'Venditore già usato: no', 'Articolo: Cuffie Aurora']) {
+    for (const riga of ['Comprare su 127.0.0.1?', 'Importo: 49,90', 'Valuta: EUR', 'Sito: 127.0.0.1', 'Venditore già usato: no', 'Articolo: Cuffie Aurora']) {
       expect(testo).toContain(riga);
     }
     await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-scontrino.png' });
