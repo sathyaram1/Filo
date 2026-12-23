@@ -1,7 +1,7 @@
 // #2371.1, dopo il riallineamento: le regole del lavoro e quelle di #1830.1 insieme, usando la chat.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from '../../helpers/chatFinta.mjs';
-import { confirmText, clickConfirm } from '../../helpers/confirm.mjs';
+import { confirmText } from '../../helpers/confirm.mjs';
 
 const INCOGNITO = 'Per aprire una finestra in incognito premi Ctrl+Shift+N oppure clicca l\'icona Nuova finestra '
   + 'incognito nella barra laterale: lì quello che visiti non resta.';
