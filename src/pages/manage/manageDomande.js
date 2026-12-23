@@ -996,6 +996,7 @@
     if (!(d.esito && d.esito.automatica)) return 'Rimettila fra quelle da rispondere';
     const attuata = attuataDa(d);
     if (attuata) return `Rimettila fra quelle da rispondere: la revisione l’aveva chiusa come attuata da ${attuata.num || 'un lavoro fuso'}`;
+    if (fuoriElenco(d)) return 'Rimettila fra quelle da rispondere: quello che la risposta automatica ha applicato resta finché non rispondi';
     const da = principioUsato(d);
     return `Rimettila fra quelle da rispondere: ${da ? `il principio di ${da}` : 'il principio usato'} resta da rivedere finché non rispondi`;
   }
