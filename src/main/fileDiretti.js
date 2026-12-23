@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const path = require('node:path');
 
+const Insieme = require('./scriptInsieme');
+
 const SCHEMA = 'filo-file';
 const SRC = path.join(__dirname, '..');
 
@@ -44,8 +46,11 @@ function registra(protocollo) {
   if (typeof protocollo?.registerSource !== 'function') return false;
   try {
     if (protocollo.isProtocolHandled(SCHEMA)) return true;
+    const { cartella } = Insieme.fonte(require('electron').app);
+    if (cartella) try { fs.mkdirSync(cartella, { recursive: true }); } catch (_) { /* nel pacchetto c'è già, e non si scrive */ }
+    const tutte = [...rotte(), ...(cartella ? [[Insieme.HOST, cartella]] : [])];
     protocollo.registerSource(SCHEMA, {
-      routes: [...rotte()].map(([dove, root]) => {
+      routes: tutte.map(([dove, root]) => {
         const [host, pezzo] = dove.split('/');
         return { match: { host, ...(pezzo ? { path: `/${pezzo}/` } : {}) }, source: { type: 'directory', root, index: '', headers: INTESTAZIONI } };
       }),
@@ -131,4 +136,23 @@ function incorpora(html, pagina) {
   return { html: nuovo, impronte };
 }
 
-module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };
+/** Dopo `incorpora`: gli script che restano da chiedere, in fila, diventano uno (scriptInsieme.js). */
+const unisci = (html, come = Insieme.fonte(require('electron').app)) => Insieme.unisci(html, { ...come, fileDi, schema: SCHEMA });
+
+/** Le pagine di Filo: { url, file }. */
+function pagine() {
+  const out = [];
+  for (const [host, cartella] of rotte()) {
+    if (host.includes('/') || !/[\\/](pages|renderer)([\\/]|$)/.test(cartella)) continue;
+    for (const f of fs.readdirSync(cartella, { recursive: true })) {
+      if (String(f).endsWith('.html')) out.push({ url: `filo://${host}/${String(f).split(path.sep).join('/')}`, file: path.join(cartella, String(f)) });
+    }
+  }
+  return out;
+}
+
+const perIlPacchetto = (cartella) => Insieme.perIlPacchetto((come) => {
+  for (const { url, file } of pagine()) unisci(incorpora(riscrivi(fs.readFileSync(file, 'utf8'), url), url).html, come);
+}, cartella);
+
+module.exports = { SCHEMA, unisci, pagine, perIlPacchetto, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };

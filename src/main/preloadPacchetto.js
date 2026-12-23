@@ -514,6 +514,7 @@ async function beforePack() {
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
   console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
+  console.log(`[script insieme] scritti per il pacchetto: ${require('./fileDiretti').perIlPacchetto()} file`);
 }
 
 /** Cosa non torna nei preload di un pacchetto già fatto; `estrai(percorso)` ne legge un file. Lo chiedono i workflow. */
