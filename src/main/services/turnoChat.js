@@ -1205,7 +1205,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       };
       // Le letture di un giro valgono dal giro dopo: il modello ha scelto le azioni di questo prima di vederne l'esito.
       await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
-      const partite = await GiroAzioni.eseguiGiro(actions, {
+      // #3269 — quello che l'utente ha chiesto lo dicono le sue parole, lette da chi non ha davanti testo di altri: il
+      // comando della corsia dichiara la sua famiglia, per gli altri rispondono le domande sul messaggio.
+      const SP = globalThis.SN_PERIMETRO;
+      if (r.corsia) SP.daMessaggio(compito, actions.map((a) => SP.classeDi(a.type).famiglia));
+      await famiglie.primaDi(compito, actions);
+      const partite =await GiroAzioni.eseguiGiro(actions, {
         contesto: azioniViste, fonti: fontiLette, ...proposte.passi({ avvia, dopo, ritira }), fermo: () => turno.fermato,
         apertura: (a) => !!a && !a._argsError && String(a.type || '').toUpperCase() === 'NAVIGA',
         lettura: (a) => !!a && !a._argsError && globalThis.SN_ACTION_LEVELS.diSolaLettura(a.type),
