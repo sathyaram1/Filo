@@ -2204,10 +2204,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // ---------- Submit / loop ----------
 
-  function buildPayload(userMessage, userAction, esterno, letta) {
+  function buildPayload(userMessage, userAction, esterno, letta, domanda) {
     const qui = paginaOra();
-    // history per l'AI: solo {role, content}, niente metadati UI.
-    const aiHistory = history.map(({ role, content, immagini, schede }) => ({
+    // history per l'AI: solo {role, content}, niente metadati UI, e niente delle altre domande in volo.
+    const aiHistory = Insieme.finoA(history, domanda).map(({ role, content, immagini, schede }) => ({
       ...(immagini && immagini.length
         ? { role, content: [
           { type: 'text', text: `${content}\n\n${PROMPTS.allegatiAiuto(immagini.length)}` },
