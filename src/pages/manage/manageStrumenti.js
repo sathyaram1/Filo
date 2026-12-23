@@ -367,7 +367,7 @@
     ordSalva.disabled = false;
     if (!r.ok) { esito(ordMsg, `Non riuscito: ${r.error}`, 'err'); return; }
     const o = Array.isArray(r.ordine) ? r.ordine : numeri;
-    ordNumeri.value = o.join(', ');
+    BOZZE.salvato(ordNumeri, scritto, o.join(', '));
     esito(ordMsg, o.length ? `Salvato: ${o.length === 1 ? 'si accende prima' : `si accendono prima, in quest’ordine,`} ${o.map((n) => `#${n}`).join(', ')}.` : 'Svuotato: si accende per priorità.', 'ok');
   });
 
