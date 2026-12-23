@@ -62,7 +62,7 @@ function curl() {
   if (args.includes('--version')) esce(0, `curl ${scena.curl || '8.5.0'} (finto)\n`);
   if (!args.includes('-K')) {
     segna(`curl ${args.at(-1)}`);
-    const t = prossima('strumenti', scena.strumenti);
+    const t = args.at(-1).includes('services.gradle.org') ? prossima('zipGradle', scena.zipGradle) : prossima('strumenti', scena.strumenti);
     if (t) esce(56, t);
     scrivi(args[args.indexOf('-o') + 1], scena.zip);
     return;
