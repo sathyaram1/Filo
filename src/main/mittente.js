@@ -62,7 +62,8 @@ function senderInfo(event, dip = dipendenze()) {
   }
   if (!tab) {
     for (const w of dip.finestre()) {
-      const t = w._filoTabs?.tabs?.find((tt) => tt.view.webContents === wc);
+      // Anche una scheda ancora nascosta (#3254): senza finestra, in incognito leggerebbe e scriverebbe il disco.
+      const t = [...(w._filoTabs?.tabs || []), ...(w._filoTabs?.inGiudizio || [])].find((tt) => tt.view.webContents === wc);
       if (t) { tab = t; win = w; break; }
     }
   }
