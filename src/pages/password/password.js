@@ -154,6 +154,14 @@
   // ── Il modulo di una voce ─────────────────────────────────────────────────
 
   const nascosto = (c) => !!c.coperto;
+  function inChiaro(c, si) {
+    if (c.come !== 'segreto') return;
+    const nome = si ? 'Nascondi' : 'Mostra';
+    c.el.type = si ? 'text' : 'password';
+    c.occhio.innerHTML = icona(si ? 'eyeOff' : 'eye', 16);
+    c.occhio.title = nome;
+    c.occhio.setAttribute('aria-label', nome);
+  }
 
   function scopri(m, d) {
     for (const c of m.campi.values()) {
