@@ -532,7 +532,7 @@
     if (!m) return [];
     const out = m.comandabile ? B().MODALITA.filter((x) => m.disponibili.includes(x.id) && x.id !== m.attuale)
       .map((x) => ({ ...voce(ICONA_MODALITA[x.id], `Metti ${x.titolo.toLowerCase()}`, () => scegliModalita(x.id)), icona: ICONA_MODALITA[x.id] })) : [];
-    if (m.apri) out.push(voce('options', 'Apri le impostazioni', () => { d.send({ type: d.MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave: m.apri }).catch(() => {}); }));
+    if (m.apri) out.push(voce('options', 'Apri le impostazioni', () => apriImpostazioni(m.apri)));
     return out;
   }
   function vociSuggerimenti() {
