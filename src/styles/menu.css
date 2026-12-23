@@ -249,6 +249,21 @@
   background: rgba(var(--sn-accent-rgb), 0.08);
   animation: sn-fade-in calc(80ms * var(--sn-motion, 1)) ease-out;
 }
+/* L'effetto di Taglia, Nascondi, Togli (#2556): un velo del colore della pagina che sbiadisce la cosa, come se non ci
+   fosse già più. L'opacità è del contenitore: due pezzi che si toccano non sbiadiscono il doppio. */
+.sn-menu-velo {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483645;
+  pointer-events: none;
+  opacity: 0.65;
+  animation: sn-velo calc(120ms * var(--sn-motion, 1)) ease-out;
+}
+@keyframes sn-velo { from { opacity: 0; } to { opacity: 0.65; } }
+.sn-menu-velo-pezzo {
+  position: fixed;
+  background: var(--sn-velo);
+}
 .sn-menu-row-btn svg,
 .sn-menu-split-icon svg,
 .sn-menu-history-icon svg {
