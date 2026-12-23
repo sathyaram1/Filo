@@ -129,7 +129,7 @@ test('la stessa richiesta: se la versione nuova non la porta si propone la segna
   const note = [{ versione: '0.3.31', righe: [{ testo: 'Il calendario si esporta in un foglio di calcolo: chiedilo a Filo.' }] }];
   await esceLa31(app, testServer.asset(allegato({ note }), 'application/json'));
   // Una conversazione nuova: la proposta esce una volta per conversazione, e qui non deve mancare per quello.
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.create('filo://newtab/', { active: true }); });
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab('filo://newtab/', { activate: true }); });
   const nuova = await home(app);
   await chiedi(nuova, CALENDARIO);
   await expect(tasto(nuova)).toBeVisible({ timeout: 15_000 });
