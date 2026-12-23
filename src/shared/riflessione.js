@@ -219,7 +219,7 @@
   }
 
   global.SN_RIFLESSIONE = {
-    DI_SERIE, LIMITI, FONTI, NOMI_FONTI, REGOLE, messaggi, TENTATIVI, GIRI, normalizza, argomentoAcceso, oraDaTesto, minutiDi, giornoDi, inizioDi, fineDi, apre,
+    DI_SERIE, INIZIO_GIORNO, LIMITI, FONTI, NOMI_FONTI, REGOLE, messaggi, TENTATIVI, GIRI, COSTO_IGNOTO, normalizza, argomentoAcceso, minutiDi, giornoDi, inizioDi, fineDi, apre,
     decidi, scarica, finestra, leggiArgomento, conosci, conosciuti, trova, permessa, entroIlTetto, statoPer, daFare, chiudiGiorno, titoloRiga, quando,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
