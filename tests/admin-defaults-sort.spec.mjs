@@ -8,6 +8,8 @@ import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
 const REGISTRY = {
   'deepseek-flash': { provider: 'openrouter', model: 'deepseek/deepseek-v4-flash', weights: 'open', reasoning: 'low' },
   'gemma-lite': { provider: 'openrouter', model: 'google/gemma-4-26b-a4b-it', weights: 'open' },
+  'flux-veloce': { provider: 'openrouter', model: 'black-forest-labs/flux-3-1-image', quality: 'low' },
+  'flux-alta': { provider: 'openrouter', model: 'black-forest-labs/flux-3-1-image', quality: 'high' },
 };
 
 // La pagina vuole un admin loggato, che nei test non c'è: il main è finto, e ricorda
