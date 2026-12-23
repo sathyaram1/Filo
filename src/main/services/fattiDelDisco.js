@@ -10,7 +10,9 @@ const TETTO_CONTEGGIO = 10000;
 const COPIE_PER_POCHI = 3;
 const COPIE_TETTO_BYTE = 200 * 1024 * 1024;
 const COPIE_TETTO_VOCI = 2000;
-const VOCI_MAX = 200;
+const VOCI_MAX = 2000;
+// Cosa c'è dentro si conta per le prime cartelle: contarle tutte farebbe aspettare il riquadro.
+const CONTATE_MAX = 200;
 const RIGHE_TETTO_BYTE = 1024 * 1024;
 
 const stato = async (p) => { try { return await fsp.lstat(p); } catch (_) { return null; } };
