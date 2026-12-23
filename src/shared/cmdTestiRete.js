@@ -133,10 +133,14 @@
   const TESTO_PS = new RegExp(String.raw`(\s(?:${INTESTAZIONI}|-body(?::|\s)\s*))(?:${TABELLA}|${STRINGA})`, 'gi');
   const ASSEGNATA = new RegExp(String.raw`(\$(\w+)\s*=\s*)${TABELLA}`, 'g');
   function senzaTabelle(riga) {
+    const soloLi = new Map();
     return riga.replace(TESTO_PS, (m, prima) => `${prima}0`).replace(ASSEGNATA, (m, prima, v) => {
-      const usi = riga.match(new RegExp(String.raw`\b${v}\b`, 'gi')).length;
-      const buoni = (riga.match(new RegExp(String.raw`\s${INTESTAZIONI}\$${v}(?![\w.[:])`, 'gi')) || []).length;
-      return usi === buoni + 1 ? `${prima}0` : m;
+      if (!soloLi.has(v)) {
+        const usi = riga.match(new RegExp(String.raw`\b${v}\b`, 'gi')).length;
+        const buoni = (riga.match(new RegExp(String.raw`\s${INTESTAZIONI}\$${v}(?![\w.[:])`, 'gi')) || []).length;
+        soloLi.set(v, usi === buoni + 1);
+      }
+      return soloLi.get(v) ? `${prima}0` : m;
     });
   }
 
