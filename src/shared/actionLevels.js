@@ -594,11 +594,13 @@
     return t;
   }
 
-  // Il nome di una pagina letta per la striscia del riquadro (#1908): il sito, dall'indirizzo, mai dal titolo.
+  // Il nome di una pagina letta per la striscia del riquadro (#1908): il sito, dall'indirizzo, mai dal titolo. Vale quello
+  // dove la pagina stava davvero, che dopo un rimando non è quello chiesto.
   function nomeDellaPagina(a, out) {
-    const url = indirizzoDi(a) || String((out && (out.url || out.indirizzo)) || '');
-    let host = '';
-    try { host = new URL(url).hostname.replace(/^www\./, ''); } catch (_) { host = ''; }
+    const o = out || {};
+    const url = String(o.url || o.indirizzo || '') || indirizzoDi(a);
+    let host = String(o.sito || (a && a._bersaglio && a._bersaglio.sito) || '');
+    try { host = new URL(url).hostname.replace(/^www\./, '') || host; } catch (_) {}
     return host ? { nome: `la pagina ${host}` } : {};
   }
 
