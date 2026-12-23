@@ -88,7 +88,8 @@ test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Ap
   const domanda = async (page) => {
     await page.mouse.click(40, 30);
     await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
-    await tastoDestro(shell, '#permesso-bar .permesso-cosa');
+    await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
+    console.log('VOCI', JSON.stringify(await app.evaluate(async ({ BrowserWindow }) => { await new Promise((r) => setTimeout(r, 1500)); return Promise.all(BrowserWindow.getAllWindows().map(async (w) => [w.isVisible(), w.webContents.getURL().slice(0, 30), w.webContents.getURL().startsWith('data:') ? await w.webContents.executeJavaScript('document.body.innerHTML.replace(/<svg.*?<.svg>/g, "S").slice(0, 1500)') : ''])); })));
     await aspettaGriglia(app, ['Apri sempre', 'Non aprire']);
   };
   const no = await openTab(testServer.html(PAGINA));
