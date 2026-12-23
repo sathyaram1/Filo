@@ -773,6 +773,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     memoriaNascosta,
     ...(filo ? { filoTratto: filo.messaggi, indiceDomanda, chatCorrente: chatId, chatNuova: filo.nuova } : {}),
   };
+  // Le pagine di Filo guardate in questo turno, per gli occhi dell'assistente (#2363.1).
+  const fotoTurno = FotoPerAssistente.perIlTurno({
+    payload: payloadBase,
+    ammessa: async () => {
+      if (!FotoPerAssistente.accesa(settingsChat) || modelliSenzaFoto.has(modelloChat)) return false;
+      try {
+        const primo = buildAttemptChain(settingsChat || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT)[0];
+        await entroIl(require('./costoModelli').listino(), ATTESA_LISTINO_MS, null);
+        return FotoPerAssistente.leggeImmagini(primo, (settingsChat || {}).modelRegistry);
+      } catch (_) { return false; }
+    },
+  });
   // SPEC-CONTESTO § La compattazione: prima di ogni richiesta, anche a metà di un giro di strumenti. Oltre la soglia (o
   // fermo oltre la durata della cache, a tratto grande) il pezzo più vecchio del tratto diventa righe delle ore e la parte
   // dell'utente si rifotografa; oltre il listino, dopo, escono gli esiti dei turni passati; se non basta la richiesta parte
