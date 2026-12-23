@@ -41,7 +41,6 @@
 
   api.onStato((s) => {
     if (!s || typeof s !== 'object' || !s.snap) return;
-    document.documentElement.toggleAttribute('data-incognito', false);
     if (s.incognito) document.documentElement.dataset.incognito = '1';
     esci.dataset.tip = String(s.esci || '');
     esci.setAttribute('aria-label', esci.dataset.tip);
