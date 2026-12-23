@@ -116,10 +116,10 @@ function lasciaLaChat() {
 }
 // Ogni nodo di un turno porta la sua conversazione, anche quelli che il filo non riconosce (il blocco di attività, una
 // risposta di soli bottoni): cancellata o nascosta, se ne va intera (#1685.2). Cancellata durante il turno, se ne va
-// alla fine.
-function segnaIlTurno(chat, primo) {
-  for (let n = primo; n; n = n.nextElementSibling) {
-    if (n.dataset.key || n.dataset.chat || 'turno' in n.dataset || n.classList.contains('dash-bubble-attesa')) continue;
+// alla fine: si parte dai nodi che c'erano prima (`diPrima`), perché quelli del turno possono essere già tolti.
+function segnaIlTurno(chat, diPrima) {
+  for (const n of bubblesEl.children) {
+    if (diPrima.has(n) || n.dataset.key || n.dataset.chat || 'turno' in n.dataset || n.classList.contains('dash-bubble-attesa')) continue;
     n.dataset.turno = chat;
   }
   if (cancellate.has(chat)) Coda.cancellata(chat);
