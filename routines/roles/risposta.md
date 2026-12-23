@@ -68,7 +68,8 @@ Una o più di queste cose, poi chiudi o chiedi un chiarimento.
 - **Aprire un feedback nuovo**, se la risposta chiede un lavoro che nessun
   feedback nominato copre: `node scripts/routine-channel.mjs deliver feedback
   --name "…" --text "…" --priority N`.
-- **Aprire una domanda nuova**, se la risposta apre una scelta diversa:
+- **Aprire una domanda nuova**, se la risposta apre una scelta diversa che
+  tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1):
   `node scripts/domanda.mjs chiedi <file.json>`, col file fuori dal repo e
   scritta come dice «Una domanda per l'owner si scrive per lui». Prima di
   arrivargli la smista il compito «Gestisci la domanda».
