@@ -583,6 +583,11 @@
       const a = T.AZIONI_FILO.find((x) => `scorciatoie.${x.id}` === percorso);
       if (a) return typeof v === 'string' && v ? T.etichettaFilo(v, sistema || undefined) : `${T.etichettaFilo(a.serie, sistema || undefined)} (di serie)`;
     }
+    if (percorso === 'combinazioni') {
+      if (!global.SN_COMBINAZIONI && typeof require === 'function') { require('./tasti.js'); require('./disposizioneIcone.js'); require('./combinazioni.js'); }
+      const l = global.SN_COMBINAZIONI ? global.SN_COMBINAZIONI.lista(v, sistema || undefined) : [];
+      return l.map((c) => `${c.nome}: ${c.etichetta}`).join('; ') || 'nessuna';
+    }
     if (percorso === 'terminal.shell' && sistema && sistema !== 'win32' && !['bash', 'sh'].includes(v)) return 'shell di sistema (sh)';
     if (percorso === 'aggiornamenti.installa') {
       const A = global.SN_AGGIORNAMENTI;
