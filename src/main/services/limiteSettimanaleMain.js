@@ -25,6 +25,7 @@ function crea(deps) {
   let chiave = null;      // la risposta di GET /api/v1/key
   let lettaIl = null;
   let errore = '';
+  let rifiutata = '';     // la chiave personale che OpenRouter ha rifiutato (401) all'ultima lettura
   let server = null;
   let limiteVisto = null;
   let propria = false;
