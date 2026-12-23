@@ -179,11 +179,14 @@ test('un giorno corretto dall\'utente si aggiorna dalle sue parole, non dalle or
   // Una riga che arriva dopo per lo stesso giorno (la sera, compattata il giorno dopo).
   const s = await Comp.carica();
   s.ore.push({ id: 'sera', testo: '23:00 visto un film', da: iso(alle(2, 23)), a: iso(alle(2, 23)), fonti: s.giorni[0].fonti.slice(0, 1) });
+  // Un modello che non sta alle istruzioni e riscrive tutto a modo suo.
+  Comp.imposta({ chiama: async ({ messages }) => { giorni.push(messages[1].content); return 'giorno: mail al relatore, visto un film'; } });
   await quiete();
-  assert.match(giorni.at(-1), /CORRETTO DALL'UTENTE[^\n]*\n- giorno: scritta la mail alla segreteria\nPOI:\n- 23:00 visto un film$/);
+  assert.ok(giorni.at(-1).endsWith(`\n- ${sua}\nRIGHE NUOVE:\n- 23:00 visto un film`));
   assert.doesNotMatch(giorni.at(-1), /relatore/, 'l\'errore corretto non rientra dalle ore di prima');
   const d = await Comp.diario();
   assert.equal(d.giorni.length, 1);
+  assert.ok(d.giorni[0].testo.startsWith(`${sua}, `) && d.giorni[0].testo.endsWith('visto un film'), 'le sue parole restano intere, anche lunghe');
   assert.equal(d.giorni[0].id, g.id, 'l\'id resta: chi la sta correggendo la ritrova');
   assert.ok(d.giorni[0].corretta);
 });
