@@ -35,7 +35,7 @@ test('r1 su Windows, dalla cartella personale, le forme comuni di un download in
   expect(fermi).toEqual([]);
 });
 
-test('r1 nell\'app, dalla cartella che contiene i dati di Filo, le forme comuni di un download chiedono l\'OK', async ({ app, openTab, testServer }) => {
+test('r1 nell\'app, dalla cartella che contiene i dati di Filo, le forme comuni di un download con l\'OK partono', async ({ app, openTab, testServer }) => {
   test.skip(process.platform === 'win32', 'le forme di qui sono di bash e zsh');
   const page = await openTab(NEWTAB);
   await conferma(page, { type: 'IMPOSTA_PREFERENZA', chiave: 'terminale', valore: 'on' });
