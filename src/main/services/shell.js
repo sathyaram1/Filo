@@ -255,7 +255,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
     return {
       file: 'wsl.exe',
       args,
-      options: { windowsHide: true, ...ambiente },
+      options: { ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
