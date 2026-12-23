@@ -449,7 +449,7 @@
     } else if (it.tipo === 'sito') {
       voci.push({ type: 'item', icon: icona('close', 16), label: 'Non tenerlo più aperto', onClick: () => { togli(it).catch(() => {}); } });
     } else {
-      voci.push({ type: 'item', icon: icona('undo', 16), label: 'Rimetti in memoria', onClick: () => { rimetti(it).catch(() => {}); } });
+      voci.push({ type: 'item', icon: icona('undo', 16), label: nomeRimetti(it), onClick: () => { rimetti(it).catch(() => {}); } });
       voci.push({ type: 'item', icon: icona('trash', 16), label: 'Cancella per sempre', onClick: () => { perSempre(it).catch(() => {}); } });
     }
     const fonti = Array.isArray(it.fonti) ? it.fonti : [];
