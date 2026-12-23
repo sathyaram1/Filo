@@ -28,6 +28,8 @@
   const CARTA = [
     ['carta.numero', /\b(card ?(number|num|no)|cc ?(number|num|no)|numero (della |di )?carta|credit ?card( number)?|kartennummer|num[eé]ro de carte|n[uú]mero de (la )?tarjeta|pan)\b/],
     ['carta.nome', /\b(card ?holder( name)?|name on card|card ?name|cc ?name|intestatario( della carta)?|titolare( della carta)?|nome (sulla|della) carta|karteninhaber|titulaire|titular)\b/],
+    // «Scadenza (MM/AA)» è il campo intero, non quello del mese.
+    ['carta.scadenza', /\bmm ?(aa|yy|jj|aaaa|yyyy|jjjj)\b/],
     ['carta.mese', /\b((exp|expiry|expiration|scadenza|cc ?exp)[a-z ]* ?(month|mese|mm)|mese (di )?scadenza)\b/],
     ['carta.anno', /\b((exp|expiry|expiration|scadenza|cc ?exp)[a-z ]* ?(year|anno|yy|yyyy|aa|aaaa)|anno (di )?scadenza)\b/],
     ['carta.scadenza', /\b(exp ?date|expiry( date)?|expiration( date)?|expires|cc ?exp|scadenza|ablaufdatum|caducidad|validade|mm ?(aa|yy|jj))\b/],
