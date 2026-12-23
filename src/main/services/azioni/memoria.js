@@ -242,23 +242,37 @@ async function azioneCancellaMemoria(action) {
 // Le righe del diario delle conversazioni (#1563.2), con la forma di quelle della memoria: a parole si toccano come nel
 // quaderno. Si guardano solo se nella memoria non ce n'è nessuna: la riga che dura vince.
 const Diario = () => require('../compattazioneFilo');
-async function righeDelDiario() {
-  const { giorni, ore } = await Diario().diario();
-  return [...giorni, ...ore].map((r) => ({ testo: r.testo, via: { diario: r.id } }));
+// `pezzi`: anche le ore dei giorni già riassunti, per togliere solo quello che la frase nomina.
+async function righeDelDiario(pezzi) {
+  return (await Diario().aParole()).filter((r) => pezzi || !r.giorno)
+    .map((r) => ({ testo: r.testo, via: { diario: r.id }, giorno: r.giorno || null, ore: r.ore ?? null }));
 }
 const eDelDiario = (r) => !!(r && r.via && typeof r.via.diario === 'string');
 
+// Di un giorno trovato si tolgono le ore che la frase nomina, e il resto rimane. Intero se le nomina tutte, se è lui la
+// frase, o se nessuna la dice con quelle parole: lì `altro`, e si chiede (#1563.2).
+function pezziDeiGiorni(trovate, frase) {
+  const sue = (id) => trovate.filter((r) => r.giorno === id).length;
+  const intero = (g) => sue(g.via.diario) === 0 || sue(g.via.diario) === g.ore;
+  const giorni = new Map(trovate.filter((r) => r.ore != null && intero(r)).map((r) => [r.via.diario, r]));
+  const dice = (s) => global.SN_QUADERNO.norma(globalThis.SN_FILO_COMPATTAZIONE.senzaTesta(s));
+  return trovate.filter((r) => (r.ore != null ? giorni.has(r.via.diario) : !giorni.has(r.giorno)))
+    .map((r) => (r.ore != null && !sue(r.via.diario) && dice(r.testo) !== dice(frase) ? { ...r, altro: true } : r));
+}
+
 // Le righe che la richiesta indica; all'OK quelle che il popup ha mostrato e ci sono ancora.
-async function righeIndicate(action, { sender, confirmed }, buona = () => true) {
+async function righeIndicate(action, { sender, confirmed, pezzi = false }, buona = () => true) {
   if (confirmed) {
     const visti = bersagliMostrati(sender, action);
     const testi = visti && Array.isArray(visti.righe) ? visti.righe : [];
     const trovate = (await FiloMem.linesWithText(testi)).filter(buona);
-    return trovate.length ? trovate : (await righeDelDiario()).filter((r) => testi.includes(r.testo));
+    return trovate.length ? trovate : (await righeDelDiario(pezzi)).filter((r) => testi.includes(r.testo));
   }
   const frase = action.testo ?? action.text ?? action.riga ?? '';
   const trovate = (await FiloMem.findLines(frase)).filter(buona);
-  return trovate.length ? trovate : FiloMem.cercaFra(await righeDelDiario(), frase);
+  if (trovate.length) return trovate;
+  const delDiario = FiloMem.cercaFra(await righeDelDiario(pezzi), frase);
+  return pezzi ? pezziDeiGiorni(delDiario, frase) : delDiario;
 }
 
 async function azioneCorreggiMemoria(action, { rigaDaCorreggere }) {
