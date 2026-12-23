@@ -426,7 +426,7 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
   assert.deepEqual([...dichiarate].sort(), catalogo, 'un\'azione nuova del catalogo dice dove nasce il suo segno dai tasti');
 
   // Ogni azione «gesto» ha un tasto che la dichiara, e ogni tasto dichiara un'azione del catalogo.
-  const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i' };
+  const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i', cosa: 'togli' };
   const dichiarateDaiTasti = new Set();
   for (const [tipo, g] of Object.entries(A.GESTI)) {
     const a = g.azione(prova);
