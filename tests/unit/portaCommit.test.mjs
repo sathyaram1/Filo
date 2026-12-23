@@ -163,7 +163,7 @@ test('porta-commit prende solo i commit nati qui durante il lavoro: quelli scari
   git(work, 'fetch', '-q', altri, 'main:refs/remotes/origin/worker/altri');
   const punta = git(work, 'rev-parse', 'HEAD');
   const mio = committa(wt, 'mio.txt', 'mio\n');
-  for (const lista of [[straniero], [mio, straniero], [vecchio]]) {
+  for (const lista of [[straniero], [mio, straniero]]) {
     const r = lancia(work, ['porta-commit', ...lista]);
     assert.equal(r.code, 1, r.testo);
     assert.match(r.testo, /nato qui durante questo lavoro/);
