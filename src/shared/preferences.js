@@ -2452,6 +2452,13 @@
       build: scorciatoiaFiloDetta,
     },
     {
+      scrive: ['combinazioni'],
+      costo: 1,
+      aiuto: '"<azione>: <tasti>" (i tasti di un\'icona del tasto destro, sull\'elemento sotto il puntatore: es. "Condividi: Ctrl+Shift+U" o la sequenza "Condividi: G poi I"); "<azione>: nessuna" la toglie',
+      keys: ['combinazione_tasto_destro', 'combinazione di tasti', 'combinazioni di tasti', 'combinazione', 'combinazioni', 'tasti di un\'icona', 'scorciatoia del tasto destro'],
+      build: combinazioneDetta,
+    },
+    {
       scrive: ['openWeightsOnly'],
       aiuto: 'true | false (spegne tutti i modelli proprietari, Anthropic compresa, e lascia solo modelli a pesi aperti serviti da fornitori indipendenti)',
       keys: ['solo_pesi_aperti', 'solo pesi aperti', 'modelli a pesi aperti', 'solo modelli a pesi aperti',
