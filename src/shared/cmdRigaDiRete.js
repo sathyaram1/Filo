@@ -16,7 +16,7 @@
     cmd: /^(?:@?cmd(?:\.exe)?|\/c|do|@)$/i,
     posix: /^(?:do|then|else|elif|if|while|until|time|timeout|!|\d+[smh]?|sudo|nohup|command|env|exec|nice|xargs|-I\S*|\{\}|-[nPL]\d*|(?!PATH=)[A-Za-z_]\w*=[\s\S]*)$/,
   };
-  const lanciatoDa = (prima) => !/(?:^|\s)-[A-Za-z]\s$/.test(prima.slice(-4).replace(/\s+$/, ' '));
+  const lanciatoDa = (prima) => !/(?:^|\s)-[A-Za-z]$/.test(prima.slice(-80).trimEnd());
 
   // Una variabile, il posto di xargs, una sostituzione: ciò che la parola vale lo decide qualcos'altro.
   const VALE = {
