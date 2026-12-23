@@ -60,8 +60,8 @@
       INVIA_FEEDBACK: (a) => {
         const { titolo, testo } = dip.campiSegnalazione(a);
         return riq().generico({
-          titolo: 'Mandare questa ', dato: 'segnalazione', dopo: ' agli sviluppatori di Filo?', fatti: ['Parte a tuo nome'],
-          testo: [titolo, testo].filter(Boolean).join('\n\n'), parole: 'manda segnalazione', ok: 'Manda', cosa: 'questo invio',
+          titolo: 'Mandare questa ', dato: 'segnalazione', dopo: ' agli sviluppatori di Filo?', fatti: ['Parte a tuo nome', titolo ? riq().inRiga(['Titolo: ', { citazione: titolo }]) : ''],
+          testo, parole: 'manda segnalazione', ok: 'Manda', cosa: 'questo invio',
         });
       },
       SALVA_LEZIONE: (a) => {
