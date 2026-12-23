@@ -839,7 +839,7 @@
   global.SN_RIQUADRO = Object.freeze({
     STILE, disegna, riempiSpiega, rimandoComando, TIPI_COMANDO,
     parolaDistintiva, normalizza, paroleGiuste, nomeFonte, letture, fraseLetture, dimensione, data,
-    file, conversazione, righeMemoria, memoria, archivio, pagine, livello, tetto, PROTEZIONI, protezione, fiducia,
-    RISCHI_SEGRETO, segreto, comando, usaPercorsiRelativi, bersagliDelComando, generico, elencoSiti, pulito,
+    riquadro, file, conversazione, righeMemoria, memoria, archivio, pagine, livello, ESEMPI_LIVELLO,
+    RISCHI_SEGRETO, segreto, comando, usaPercorsiRelativi, daScrivere, conDato, generico, daParti, pulito,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
