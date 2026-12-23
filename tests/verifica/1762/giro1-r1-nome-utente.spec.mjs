@@ -47,6 +47,17 @@ test('r1 due persone sullo stesso sito col codice fiscale restano due voci', asy
   expect((await salvate(app)).accessi.map((x) => x.password).sort()).toEqual([S, 'Luca-Verdi-3'].sort());
 });
 
+test('r1 «conferma che sei tu» con la password già salvata non chiede di salvarla di nuovo', async ({ app, shell, openTab, testServer }) => {
+  await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: S }] });
+  const spia = await spiaAvvisiDellaBarra(app);
+  const poi = testServer.html(dentro);
+  const page = await testServer.openReady(openTab, pag(poi, PW));
+  await page.click('#p'); await page.keyboard.type(S); await page.keyboard.press('Enter');
+  await page.waitForURL(poi);
+  await page.waitForTimeout(3500);
+  expect((await spia.testi()).filter((t) => /password/i.test(t))).toEqual([]);
+});
+
 test('r1 sul campo del codice fiscale la voce salvata si propone', async ({ app, openTab, testServer }) => {
   await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'RSSNNA80A41H501X', password: S }] });
   const page = await testServer.openReady(openTab, pag('#', CAMPI['codice fiscale'] + PW));
