@@ -25,7 +25,7 @@ const seguite = new WeakSet();
 let dettoSenzaPortachiavi = false;
 
 const testo = (v) => (typeof v === 'string' && v.length <= LUNGO_MAX ? v : '');
-const nomeDi = (origine) => { try { const u = new URL(origine); return u.host.replace(/^www\./, ''); } catch (_) { return origine; } };
+const nomeDi = globalThis.SN_CSV_PASSWORD.nomeDelSito;
 const nodo = (f) => { try { return f.frameTreeNodeId; } catch (_) { return -1; } };
 
 function scadute() {
