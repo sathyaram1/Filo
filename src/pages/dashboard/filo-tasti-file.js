@@ -113,5 +113,5 @@
   const motivoNessunaEliminazione = (o) => motivo(o, 'Non cancellato');
   const motivoNessunaRinomina = (o) => motivo(o, 'Non rinominati');
 
-  global.SN_DASH_TASTI_FILE = { crea, motivoNessunaEliminazione, motivoNessunaRinomina };
+  global.SN_TASTI_FILE = { crea, motivoNessunaEliminazione, motivoNessunaRinomina };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
