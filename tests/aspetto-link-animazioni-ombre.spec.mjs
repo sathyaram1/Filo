@@ -137,15 +137,12 @@ test('«togli le animazioni»: menu del tasto destro, schede e pagine di Filo no
 
 test('«ombre più leggere»: menu, schede e pagine schiariscono l\'ombra in proporzione', async ({ app, shell, openTab, testServer }) => {
   const sito = await testServer.openReady(openTab, SITO);
-  await sito.locator('#frase').click({ button: 'right' });
-  const menuSito = menuDi(sito).locator('.sn-menu').first();
-  await expect(menuSito).toBeVisible();
-  const prima = alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow));
-  expect(prima).toBeCloseTo(0.18, 2);
+  const ombraDelMenu = async () => alfa(await stileDelMenu(app, sito, 'boxShadow'));
+  expect(await ombraDelMenu()).toBeCloseTo(0.18, 2);
   const tabPrima = alfa(await stile(shell, '.tab.active', 'boxShadow'));
 
   await azione(app, { token: 'shadow', valore: '0.09' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBeCloseTo(0.09, 2);
+  await expect.poll(ombraDelMenu).toBeCloseTo(0.09, 2);
   // Un'ombra scritta a mano nella shell scende della stessa proporzione.
   await expect.poll(async () => alfa(await stile(shell, '.tab.active', 'boxShadow'))).toBeCloseTo(tabPrima / 2, 2);
   const barra = await barraPage(app);
