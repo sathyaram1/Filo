@@ -52,6 +52,9 @@
   // questa tabella per impedire al contenuto di scrivere una marcatura — la
   // sua o quella di un altro tipo, che sarebbe lo stesso inganno da un'altra
   // porta.
+  //
+  // `comeScritto`: il testo torna all'utente o va ritrovato identico, quindi i ═ restano (#1562.5). Solo per i tipi che
+  // non entrano mai nella chat di Filo, l'unica richiesta divisa da righe di ═.
   const TIPI = {
     // I percorsi di navigazione condivisi da altri utenti (#585). Qui
     // l'intestazione è vuota: la scrive per esteso il prompt dell'Aiuto
