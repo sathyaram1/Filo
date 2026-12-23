@@ -1346,6 +1346,7 @@
     if (vuole('menuIcone.icona')) $('menuIconeIcona').value = String(menuIcone.icona);
     if (vuole('menuIcone.colonne')) $('menuIconeColonne').value = String(menuIcone.colonne);
     if (vuole('menuIcone.nome')) $('menuIconeNome').value = menuIcone.nome;
+    if (vuole('menuIcone.chiusura')) $('menuIconeChiusura').value = menuIcone.chiusura;
     const tastiera = opzioniTastiera(settings.tastieraSchermo);
     if (vuole('tastieraSchermo.disposizione')) $('tastieraDisposizione').value = tastiera.disposizione;
     if (vuole('tastieraSchermo.tasto')) $('tastieraTasto').value = String(tastiera.tasto);
