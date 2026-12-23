@@ -155,6 +155,20 @@ async function azioneComandoFinestra(action, { sender }) {
   if (cmd === 'home' && /^filo:\/\/(newtab|dashboard)\b/i.test(String(sender?.tab?.url || sender?.url || ''))) {
     return { executed: true, kept: true, output: { window: 'home', already: true } };
   }
+  // #2097 — le voci del tasto destro sulla fila e sugli scaricamenti, dette a parole.
+  if (cmd === 'close' || cmd === 'quit') {
+    // Dopo la risposta: chiusa subito, la chat che l'ha chiesto non saprebbe com'è andata.
+    setImmediate(() => { try { Finestra.esegui(win, cmd); } catch (_) {} });
+    return { executed: true, kept: false, output: { window: cmd } };
+  }
+  if (Finestra.COMANDI.includes(cmd)) {
+    const r = Finestra.esegui(win, cmd);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.gia ? { gia: true } : {}) } };
+  }
+  if (Scaricamenti.COMANDI[cmd]) {
+    const r = Scaricamenti.esegui(win, cmd, action.cerca);
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? { fra: r.fra } : { error: r.error }) } };
+  }
   // Da quale strada (#1468): l'Aiuto lo conta chi lo apre.
   const Strade = require('../contatoriStrade');
   const azioneStrada = dallaChat() ? { fullscreen: 'fullscreen', home: 'home', sidebar: 'barra_laterale' }[cmd] : '';
