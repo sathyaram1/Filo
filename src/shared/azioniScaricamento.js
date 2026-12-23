@@ -17,6 +17,8 @@
   const SI = new Set(['scarica', 'apriComunque']);
 
   const attivo = (r) => r.state === 'progressing' || r.state === 'paused';
+  // Non ancora finito: anche la domanda «scaricarlo?» aspetta. Gli stati li sa solo questo elenco (#2097).
+  const nonFinito = (r) => attivo(r) || r.state === 'pending';
   // Si rifà da dove era venuto: un indirizzo web, o il video del computer da cui è stata tagliata una clip (#3076.1).
   const rifacibile = (r) => /^https?:/i.test(String(r.url || '')) || (r.via === 'clip' && /^file:/i.test(String(r.url || '')));
   // Gli scaricamenti «a mano» (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
