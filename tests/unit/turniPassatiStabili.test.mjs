@@ -113,6 +113,20 @@ test('#1562.1 un sì dato dopo la risposta, poi dieci scambi: il turno del coman
   assert.equal(json(turni.at(-1).richiesta).match(/CONFERMATA/g).length, 1, 'il sì arriva più di una volta');
 });
 
+// Senza output (la rete che manca) l'esito non lascia osservazioni: l'OK finito male si dice lo stesso.
+test('#1783.1 un sì finito male arriva una volta in coda, e il turno del comando non cambia mai', async () => {
+  azzera();
+  const s = scheda('ab12');
+  const t0 = ORA - 60 * MIN;
+  const turni = [await turno(s, { testo: 'lancia ls', t: t0, giro: giroDaConfermare() })];
+  const r = s.storia.findLast((m) => m.role === 'filo' && m.actions.length);
+  r.actions = r.actions.map(({ _confirm, ...a }) => ({ ...a, _rispostaDopo: true, _executed: false }));
+  for (let i = 1; i <= 4; i++) turni.push(await turno(s, { testo: `ok ${i}`, t: t0 + i * 3 * MIN }));
+  sempreInCoda(turni);
+  assert.match(turni[1].domanda, /Dopo la tua risposta \[[^\]]+chat ab12\]:[\s\S]*L'utente ha dato l'OK[\s\S]*NON riuscita: /);
+  assert.equal(json(turni.at(-1).richiesta).match(/L'utente ha dato l'OK/g).length, 1, 'il fallimento arriva più di una volta');
+});
+
 test('#1562.1 la ripresa dopo il sì (un turno senza domanda nel filo) legge il sì senza consumarlo: la domanda dopo lo fissa', async () => {
   azzera();
   const s = scheda('ab12');
