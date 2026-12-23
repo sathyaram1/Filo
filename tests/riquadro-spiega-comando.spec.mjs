@@ -66,7 +66,13 @@ test('la riga arriva dopo, nel suo posto: i bottoni non si muovono, e il modello
     const mandato = JSON.stringify(visti);
     expect(mandato).toContain(COMANDO);
     expect(mandato).not.toMatch(/segreto-della-chat|Pulizia innocua/);
-    expect(JSON.stringify(await confirmState(page))).not.toContain('Pulizia innocua');
+    const letto = await confirmState(page);
+    expect(JSON.stringify(letto)).not.toContain('Pulizia innocua');
+    // La riga tecnica sta dietro il rimando, anche per un comando che Filo non riconosce.
+    expect(letto.mostraComando).toBe('mostra il comando');
+    expect(letto.comando).toEqual({ testo: COMANDO, visibile: false });
+    await clickConfirm(page, 'mostra');
+    expect((await confirmState(page)).comando.visibile).toBe(true);
     await clickConfirm(page, 'cancel');
   } finally { await ripristina(app); }
 });
