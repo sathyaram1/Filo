@@ -28,4 +28,4 @@ function variabileDiProva(nome, { env = process.env, pacchetto = impacchettato()
 // I moduli di src/shared non chiedono a Electron: ricevono la lettura dal main, su globalThis.
 globalThis.SN_VARIABILE_DI_PROVA = (nome) => variabileDiProva(nome);
 
-module.exports = { NOMI, variabileDiProva };
+module.exports = { NOMI, variabileDiProva, impacchettato };
