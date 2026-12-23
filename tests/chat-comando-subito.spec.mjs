@@ -115,7 +115,7 @@ test('«timer 10 minuti» con conversazioni vecchie e la ricerca dei ricordi len
   await finito(page);
   await expect(ricordato(page)).toHaveCount(0);
   await expect(conferma(page)).toHaveCount(0);
-  expect((await visto(app)).chat).toHaveLength(0);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'dal modello' })).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/chat-comando-subito-timer.png' });
 });
 
