@@ -226,7 +226,12 @@
       document.removeEventListener('click', sceltaDalClic, true);
       const torna = activeMenu.opener;
       const eraDentro = activeMenu.root.contains(document.activeElement);
-      activeMenu.root.remove();
+      if (resta) {
+        const { root } = activeMenu;
+        if (eraDentro) document.activeElement.blur();
+        root.style.pointerEvents = 'none';
+        fantasma = { root, tempo: setTimeout(togliFantasma, Forma().RESTA_MS) };
+      } else activeMenu.root.remove();
       if (eraDentro && torna && torna.isConnected && typeof torna.focus === 'function') {
         try { torna.focus({ preventScroll: true }); } catch (_) {}
       }
