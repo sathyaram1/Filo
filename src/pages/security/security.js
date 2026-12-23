@@ -1527,8 +1527,8 @@
     setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
     syncPrivacy();
   }
-  // Alzare quanto esce (un livello più largo, una categoria che smette di chiedere) vuole «conferma» scritta, come
-  // dalla chat; abbassarlo parte subito. Detto no, i controlli tornano a quello salvato.
+  // Alzare quanto esce (un livello più largo, una categoria che smette di chiedere) vuole le parole del riquadro, lo
+  // stesso della chat; abbassarlo parte subito. Detto no, i controlli tornano a quello salvato.
   let privacyInCorso = false;
   async function cambiaPrivacy(dopo) {
     if (privacyInCorso) return;
