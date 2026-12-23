@@ -386,7 +386,9 @@
       const nuovo = campo.value.replace(/\s+/g, ' ').trim();
       if (salva && nuovo !== r.it.testo) {
         const fonti = (Array.isArray(r.it.fonti) ? r.it.fonti : []).map((f) => f && f.id).filter(Boolean);
-        const res = await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
+        const diario = r.it.tipo === 'diario';
+        const res = diario ? await alDiario(r.it.id, 'correggi', { testo: nuovo })
+          : await send({ type: MSG.FILO_MEMORY_EDIT, via: r.it.via, testo: nuovo, fonti });
         if (!res || !res.ok) {
           const errore = res && res.rifiuto && res.error ? String(res.error) : 'Non sono riuscito a salvarla: riprova.';
           if (!campo.isConnected) { smonta(); esito(errore); return; }
