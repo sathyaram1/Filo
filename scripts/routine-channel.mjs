@@ -1114,7 +1114,9 @@ export function spedisciPrimaDellaFermata(root, biglietto, { exec = execFileSync
   const fuoriRamo = (reason) => {
     const punta = headSha(root);
     const rimedio = punta && !operazioneGitInCorso(root, { exec })
-      ? ` I commit fatti qui arrivano a ${punta.slice(0, 12)}: torna sul ramo del lavoro (git checkout ${assegnato || '<ramo>'}) e, se gli mancano, portaceli (git merge ${punta.slice(0, 12)}).`
+      ? ` I commit fatti qui arrivano a ${punta.slice(0, 12)}: ${assegnato
+        ? `lancia \`${PORTA_COMMIT}\`, che rimette la cartella sul ramo del lavoro ("${assegnato}") e ce li porta`
+        : `torna sul ramo del lavoro (git checkout <ramo>) e, se gli mancano, portaceli (\`${PORTA_COMMIT} <i tuoi commit>\`)`}.`
       : ' Finisci l\'operazione di git a metà, o annullala (--abort), e controlla che la cartella sia tornata sul ramo del lavoro.';
     return { ok: false, skipped: false, branch: '', reason: `${reason}.${rimedio}`, righe: [] };
   };
