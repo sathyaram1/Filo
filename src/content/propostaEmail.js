@@ -77,6 +77,7 @@
 
   // Il campo cliccato resta tale quando è la pagina intera a perdere il fuoco (l'utente preme la proposta, o cambia
   // scheda) e tornando lo riprende lui. Se è la pagina a toglierglielo e ridarglielo no: sceglierebbe lei il momento.
+  // Si distinguono dal nodo attivo: tolto dalla pagina, anche da quella sopra un riquadro, il campo non lo è più.
   let sospeso = null;
 
   // La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): né il fuoco dato dalla pagina, anche
