@@ -653,6 +653,9 @@
     return '';
   }
 
+  // Non toccava l'elenco chiuso di SPEC-DOMANDE §3.1 (#3412): ha risposto il consiglio, senza un principio da leggere.
+  function fuoriElenco(d) { return !!(d.esito && d.esito.automatica && d.esito.fuoriElenco === true); }
+
   function etichettaDi(o) { return o ? D.etichettaAzione(o.azione, stato.riferimenti) : null; }
   // In un «da fare» il contesto dice perché serve e il problema i passi; le opzioni sono i pulsanti per chiuderlo.
   function nomiSezioni(d) {
