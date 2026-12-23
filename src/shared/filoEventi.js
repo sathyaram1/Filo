@@ -33,9 +33,13 @@
     TIMER_SCATTATO: 'timer.scattato',
     NOTIFICA: 'notifica',
     SISTEMA: 'sistema',
+    // Una ricerca nel filo o un comando della barra della home, con quanto ha trovato (#3450): la legge la riflessione.
+    BARRA: 'barra',
+    // Quello che la riflessione ha fatto in una giornata: più eventi con lo stesso `giorno` e la stessa ora, vale l'ultimo.
+    RIFLESSIONE: 'riflessione',
   });
   const ACCADUTI = new Set([TIPI.AZIONE, TIPI.SCHEDA_APERTA, TIPI.SCHEDA_CHIUSA, TIPI.SCHEDA_DAVANTI, TIPI.RICERCA,
-    TIPI.DOWNLOAD, TIPI.FILE, TIPI.TIMER_SCATTATO, TIPI.NOTIFICA, TIPI.SISTEMA]);
+    TIPI.DOWNLOAD, TIPI.FILE, TIPI.TIMER_SCATTATO, TIPI.NOTIFICA, TIPI.SISTEMA, TIPI.BARRA, TIPI.RIFLESSIONE]);
   const AUTORI = Object.freeze(['utente', 'filo', 'automazione']);
   const ORA_MS = 60 * 60 * 1000;
   const PERIODI = Object.freeze(['ultima_ora', 'oggi', 'ieri', 'tutto']);
