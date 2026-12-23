@@ -64,13 +64,13 @@
     return { mappa: { ...ora, [chiave]: peso(m[3] || ora[chiave]) }, label: `Parola imparata → ${chiave}`, parola, a };
   }
 
-  // Il comando a cui risponde «/config»: tutta la frase, o la sua prima parola come per i comandi veri.
+  // Il comando a cui risponde «/config». Solo da sola: «/config di nginx non va» è un messaggio per Filo, e aprire le
+  // preferenze ne perderebbe il testo.
   function comandoPer(testo, mappa) {
     const t = String(testo || '').trim();
     if (!t.startsWith('/')) return '';
     const q = pulisci(t.slice(1));
-    const note = voci(mappa).filter((v) => Object.hasOwn(COMANDI, v.a));
-    const v = note.find((x) => x.parola === q) || note.find((x) => x.parola === q.split(' ')[0]);
+    const v = voci(mappa).find((x) => Object.hasOwn(COMANDI, x.a) && x.parola === q);
     return v ? v.a : '';
   }
 
