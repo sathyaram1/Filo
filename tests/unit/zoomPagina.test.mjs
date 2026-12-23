@@ -139,13 +139,10 @@ test('lo strumento e il manifesto dicono che lo zoom di un sito resta dopo la ch
   assert.ok(voce, 'la voce page-zoom del manifesto esiste');
 
   for (const [dove, testo] of [['strumento', strumento], ['manifesto', `${voce.desc} ${voce.invoke}`]]) {
-    assert.match(testo, /riavvi|riapr|chiud/i, `${dove}: dice cosa succede quando Filo si chiude`);
-    assert.doesNotMatch(
-      testo,
-      /(resta|rimane|dura|si mantiene)[^.]{0,60}anche dopo il riavvio/i,
-      `${dove}: promette una persistenza che non c'è`,
-    );
+    assert.match(testo, /anche (riaprendo|dopo aver chiuso e riaperto) Filo/i, `${dove}: dice che resta alla riapertura`);
+    assert.doesNotMatch(testo, /finché Filo non si chiude|finché resta aperto/i, `${dove}: dice ancora che si perde`);
   }
+  assert.match(voce.desc, /Cancellando dalla cronologia[^.]*zoom/i, 'il manifesto dice come se ne va');
 });
 
 // #686 (secondo e terzo giro) — LO ZOOM SI MUOVE PER I GESTI VERI DELL'UTENTE,
