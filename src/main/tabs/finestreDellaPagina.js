@@ -532,6 +532,7 @@ class FinestreDellaPagina {
   // `daScheda`: la scheda che aveva chiesto il popup, il cui «Apri comunque» vale anche per lui.
   openBlockedPopup(url, { apriComunque = false, daScheda = null } = {}) {
     const origine = daScheda ? this.tabs.find((t) => t.id === daScheda) : null;
+    this._segnaApertaDallAvviso(daScheda, url);
     if (this._fileDaFile(origine, url)) { this._apriFileDaFile(origine, url); return; }
     if (openExternalScheme(url)) return;
     if (this._riapriAccessoDallaPagina(origine, url)) return;
