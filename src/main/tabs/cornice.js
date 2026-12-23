@@ -83,7 +83,7 @@ class CorniceSchede {
     this.cookieMode = Cookies.getMode({ security: { cookies } });
     this.trustedSites = Cookies.getTrustedSites({ security: { cookies } });
     this._connessoImpostazioni(cookies);
-    for (const tab of this.tabs) {
+    for (const tab of [...this.tabs, ...this.inGiudizio]) {
       this._applySecurity(tab);
     }
   }
