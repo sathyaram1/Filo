@@ -754,7 +754,7 @@ class BarraLaterale {
     for (const id of Object.keys(D.ICONE)) {
       if (D.ICONE[id].tipo !== 'finestra') continue;
       const it = this._descrivi(id, { nav, owner });
-      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa };
+      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa, inCorso: !!it.inCorso };
     }
     return out;
   }
