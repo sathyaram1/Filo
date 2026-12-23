@@ -13,6 +13,11 @@ domande, e in coda uno sguardo alle prove nuove (#3419).
    buco di sicurezza in ciò che aggiunge (input mostrato come markup, canali
    interni senza controllo della provenienza, URL non validati).
 
+**Le prove nuove.** Una prova nuova che viola
+`patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md` è un rilievo
+interno di livello 1, tutte insieme in uno solo; lo è, di livello 2, un
+comportamento cambiato di proposito con la prova vecchia lasciata rossa.
+
 I criteri larghi (strade equivalenti, stress, aspetto, completezza, pattern,
 miglioramenti, una causa per tutte le porte, oggetti e tipi) li ha applicati
 chi ha lavorato: la sua tabella sta in fondo a questo testo, sotto
