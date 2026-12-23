@@ -16,7 +16,7 @@ async function azioneImmaginiWeb(action) {
   }
 }
 
-async function azioneGeneraImmagine(action) {
+async function azioneGeneraImmagine(action, { avanzamento = null } = {}) {
   const descrizione = globalThis.SN_ACTION_LEVELS.descrizioneImmagineDi(action);
   if (!descrizione) return { executed: false, kept: true, output: { descrizione: '', immagini: [], error: 'descrizione vuota' } };
   try {
