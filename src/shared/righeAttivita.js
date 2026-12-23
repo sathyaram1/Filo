@@ -603,7 +603,8 @@
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la
   // frase solo come perché, e riaperte la riconoscono da lì (#553.16). Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const PROVE_SENZA_EFFETTO = {
-    COMANDO_FINESTRA: [{ comando: 'home', _output: { window: 'home', already: true } }],
+    COMANDO_FINESTRA: [{ comando: 'home', _output: { window: 'home', already: true } },
+      ...Object.keys(GIA_FINESTRA).map((comando) => ({ comando, _output: { window: comando, gia: true } }))],
     ACCOUNT: Object.keys(GIA_ACCOUNT).map((gia) => ({ _output: { gia } })),
     BARRA_SITI: [
       { operazione: 'aggiungi', _output: { gia: true, invariata: true } },
