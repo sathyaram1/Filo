@@ -1,5 +1,5 @@
 // La rete che toglie chi è l'utente dalle segnalazioni scritte da Filo (#1669): nome ed email dell'account, il nome che
-// la memoria ricorda, gli indirizzi email. PURA: l'identità la passa chi chiama. La regola vera sta nel prompt
+// la memoria ricorda, la cartella personale, gli indirizzi email. PURA: l'identità la passa chi chiama. La regola vera sta nel prompt
 // (SN_CONST.SEGNALAZIONE_SENZA_PERSONA); le prove in tests/unit/segnalazioneAnonima.test.mjs.
 
 (function (global) {
