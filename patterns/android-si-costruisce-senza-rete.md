@@ -97,9 +97,9 @@ comando apre poche connessioni nuove con molti file l'una, e in quattro o cinque
 giri gli arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
 
 I file grandi vengono rifiutati più a lungo. L'archivio di Android per Robolectric
-(249 MB) il 23/12 è arrivato dopo cinque minuti di giri, ed è indispensabile. La
-libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) ha preso 60
-rifiuti su 60: è esclusa in `app/build.gradle.kts`, perché alle prove di adesso non
+(249 MB) il 23/12 è arrivato dopo 5, 7 e 11 minuti di giri, ed è indispensabile. La
+libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) ha
+preso 60 rifiuti su 60: è esclusa in `app/build.gradle.kts`, perché alle prove di adesso non
 serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
 userà un database (Room, SQLite) o guarderà un'immagine disegnata
 (`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
