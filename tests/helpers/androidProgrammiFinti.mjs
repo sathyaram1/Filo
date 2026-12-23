@@ -32,7 +32,12 @@ function gradle() {
     scrivi(join(process.env.GRADLE_USER_HOME, 'wrapper', 'dists', scena.distribuzione, 'x', 'gradle'), '');
     return;
   }
-  cade('gradle', scena.gradle, scena.sempre);
+  // Con --debug ogni riga porta data, livello e classe, e in più si leggono i file che apre o vorrebbe aprire.
+  const debug = args.includes('--debug');
+  const riga = (livello, testo) => `2026-12-23T17:02:14.804+0000 [${livello}] [org.gradle.Finto] ${testo}\n`;
+  const finisce = (codice, testo) => esce(codice, debug ? testo.trimEnd().split('\n').map((t) => riga(codice ? 'ERROR' : 'LIFECYCLE', t)).join('') : testo);
+  const caduta = prossima('gradle', scena.gradle) || scena.sempre;
+  if (caduta) finisce(1, caduta);
   const deposito = args.find((a) => a.startsWith('-PfiloDeposito='))?.split('=')[1];
   if (!deposito || !args.includes('--offline')) esce(1, `Gradle finto: senza deposito o senza --offline andrebbe in rete: ${args.join(' ')}\n`);
   // Il vero non chiede ciò che ha già letto: qui lo dice, e le impronte scritte così sarebbero monche.
