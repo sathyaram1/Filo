@@ -740,6 +740,7 @@ class BarraLaterale {
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
       accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
+      inCorso: (id === 'reload' && nav.carica) || (!!sp && sp.inCorso === true),
     };
   }
 
