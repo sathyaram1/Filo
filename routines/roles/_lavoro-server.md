@@ -17,8 +17,9 @@ Ogni altro comando di git che parla con GitHub (ls-remote, fetch, push) passa da
 server il token del biglietto: è lì che si decide se puoi (biglietto pulito, ambito, registro del ramo). In locale il
 token va a quella sola chiamata di git: non resta nel clone, non si stampa, e aiutanti e askpass della macchina per
 quella chiamata non valgono. In cloud il token non si usa: git passa dal proxy della sessione, con le sue credenziali,
-e il proxy serve solo i repository agganciati alla routine. Il resto (checkout, commit, merge, diff) è git normale nel
-clone.
+e il proxy serve solo i repository agganciati alla routine. Il resto (commit, merge, diff) è git normale nel
+clone, tranne `checkout` e `cherry-pick`: il controllo dei permessi li ferma. Il ramo te lo ha già aperto dispatch, e
+il lavoro di un altro ramo lo porta `porta-ramo`, qui sotto.
 
 ```bash
 node "<CANALE>" git-server ls-remote "<CLONE>"
