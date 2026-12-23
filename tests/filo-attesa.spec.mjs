@@ -361,7 +361,8 @@ test('G — il tasto destro sul blocco che lavora offre «Ferma», poi «Riprend
   await expect(trama).toContainText('a lungo', { timeout: 5_000 });
   const menu = menuDi(page).locator('.sn-menu');
   await trama.click({ button: 'right' });
-  await menu.getByText('Ferma', { exact: true }).click();
+  // Per ruolo: il nome sta anche nella riga del nome, che si accende quando il puntatore è su un'icona.
+  await menu.getByRole('menuitem', { name: 'Ferma', exact: true }).click();
   await expect(blocco).toHaveAttribute('data-fermato', '1', { timeout: 1_000 });
   await expect(page.locator('.dash-bubble-fermato')).toBeVisible({ timeout: 5_000 });
 
