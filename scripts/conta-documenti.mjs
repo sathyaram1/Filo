@@ -144,7 +144,7 @@ function erroreHttp(status, testo, progetto, database) {
     return new Error(`Firestore non riconosce le credenziali di gcloud (401): accedi di nuovo con «gcloud auth login» e rilancia.${coda}`);
   }
   if (status === 403) {
-    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non può leggerlo, `
+    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non ha il permesso, `
       + `o l'API di Firestore lì non è attiva. «gcloud auth list» dice quale account è attivo.${coda}`);
   }
   if (status === 404) return new Error(`il database ${database} del progetto ${progetto} non esiste (404).${coda}`);
