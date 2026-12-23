@@ -128,19 +128,11 @@ test('«Consenti sempre» dal tasto destro concede e si ricorda: la pagina ricar
   await expect(barra.getByRole('button', { name: 'Solo questa volta', exact: true })).toBeEnabled();
   await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
   const menu = await popupCon(app, 'Il microfono serve per');
-  // «Consenti sempre» ha lo stesso disegno di «Consenti solo questa volta»: sta fra le sue varianti, col tasto destro.
-  await menu.evaluate(() => document.querySelector('[aria-label="Consenti solo questa volta"]')
-    .dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })));
-  let sub = null;
-  await expect.poll(async () => {
-    for (const w of app.windows()) {
-      try {
-        if (await w.evaluate(() => [...document.querySelectorAll('button.item')].some((b) => (b.getAttribute('aria-label') || b.textContent.trim()) === 'Consenti sempre'))) { sub = w; return true; }
-      } catch (_) {}
-    }
-    return false;
-  }, { timeout: 8000, message: 'le varianti hanno «Consenti sempre»' }).toBe(true);
-  await premi(sub, 'Consenti sempre');
+  // Tutti e due i sì si leggono appena il menu si apre: nessuno sta nascosto sotto l'icona dell'altro.
+  const scritte = await menu.evaluate(() => [...document.querySelectorAll('button.item.riga')].map((b) => b.textContent.trim()));
+  expect(scritte).toEqual(['Consenti solo questa volta', 'Consenti sempre']);
+  await fotoDelMenu(app, 'tests/.shots/permesso-due-si.png');
+  await premi(menu, 'Consenti sempre');
   await expect.poll(() => esitiDi(page), { timeout: 10_000 }).toEqual(['concesso']);
   await expect(barra).toBeHidden();
   await expect.poll(async () => (await scelteDi(shell, await attiva(shell))).length, { message: 'il sì sta fra le scelte del sito' }).toBeGreaterThan(0);
