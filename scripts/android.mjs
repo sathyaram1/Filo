@@ -68,28 +68,26 @@ function gradle({ java, sdk, casa = cartellaGradle() }, args, opzioni = {}) {
   return lancia(java, ['-jar', jar, '--no-daemon', '--console=plain', ...args], { ...opzioni, env: { ...process.env, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa } });
 }
 
-/**
- * Rilancia `prova` finché riesce, con una pausa crescente, solo se è caduta la rete. → quanti lanci sono serviti.
- * Gradle tiene ciò che ha scaricato anche in un lancio fallito: ogni giro avanza.
- */
-async function finoARiuscire(nome, prova) {
+const VIETATO = 'un indirizzo è vietato da qui, e riprovare non serve: va aperto nelle impostazioni di rete dell\'ambiente.';
+const NON_PREVISTA = 'Una libreria non è fra quelle previste, o non è più lei (gradle/verification-metadata.xml).\n'
+  + 'Se l\'hai cambiata tu: npm run android:prepara -- --aggiorna-verifica, e controlla il diff.';
+const RESTA = 'Ciò che è arrivato resta: rilancia npm run android:prepara fra qualche minuto.';
+
+/** Rilancia `prova` finché riesce, con una pausa crescente, solo se è caduta la rete. `manca()`: i nomi di ciò che aspetta. */
+async function finoARiuscire(nome, prova, manca) {
   for (let n = 1; ; n += 1) {
     const inizio = Date.now();
     const r = await prova();
-    if (r.ok) { console.log(`  ${nome}, lancio ${n}: riuscito in ${secondi(inizio)}`); return n; }
+    if (r.ok) { console.log(`  ${nome}, lancio ${n}: riuscito in ${secondi(inizio)}`); return; }
     const causa = perche(r.uscita);
-    const manca = cosaManca(r.uscita);
-    if (causa === 'verifica') {
-      throw new Fermo(`${coda(r.uscita)}\n\nUna libreria scaricata non è fra quelle previste, o non è più lei (gradle/verification-metadata.xml).\n`
-        + 'Se l\'hai cambiata tu: npm run android:prepara -- --aggiorna-verifica, e controlla il diff.');
-    }
-    if (causa === 'vietato') throw new Fermo(`${coda(r.uscita)}\n\nUn indirizzo è vietato da qui, e riprovare non serve: va aperto nelle impostazioni di rete dell'ambiente.`);
-    if (causa === 'altro') throw new Fermo(`${coda(r.uscita)}\n\n${nome}: si è fermato al lancio ${n}, e non per la rete.`);
-    if (n >= TETTO_LANCI) {
-      throw new Fermo(`${nome}: ${n} tentativi, e la rete rifiuta ancora. ${manca.length ? `Mancano: ${manca.join(', ')}.` : coda(r.uscita, 15)}\nCiò che è arrivato resta: rilancia npm run android:prepara fra qualche minuto.`);
+    // Fermato dal tempo, l'uscita è a metà e la causa non la dice.
+    if (causa === 'vietato') throw new Fermo(`${coda(r.uscita)}\n\n${nome}: ${VIETATO}`);
+    if (causa === 'altro' && !tempoFinito()) throw new Fermo(`${coda(r.uscita)}\n\n${nome}: si è fermato al lancio ${n}, e non per la rete.`);
+    if (n >= TETTO_LANCI || tempoFinito()) {
+      throw new Fermo(`${coda(r.uscita, 15)}\n\n${nome}: ${n} tentativi, e la rete rifiuta ancora${tempoFinito() ? ` (fermo dopo ${MINUTI} minuti)` : ''}. Mancano: ${manca().join(', ')}.\n${RESTA}`);
     }
     const attesa = pausaDopo(n, PAUSA_MASSIMA);
-    console.log(`  ${nome}, lancio ${n}: la rete ha rifiutato dopo ${secondi(inizio)} (${manca.length ? `${manca.length} mancanti in vista` : 'non dice cosa'}), riprovo fra ${attesa / 1000} s`);
+    console.log(`  ${nome}, lancio ${n}: la rete ha rifiutato dopo ${secondi(inizio)}, riprovo fra ${attesa / 1000} s`);
     await pausa(attesa);
   }
 }
