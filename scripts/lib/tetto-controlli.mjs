@@ -50,7 +50,7 @@ export function aLotti(lista, perLotto = SPEC_PER_LOTTO) {
  * noti) con un tetto di `minuti`. Simula i lanci con la stessa fermata a lotti interi del lancio vero (#2777.1):
  * un conto a parte per spec prometteva meno lanci, perché la coda del lancio dove un lotto non sta resta vuota. PURA.
  */
-export function lanciPrevisti(gruppi, minuti) {
+export function lanciPrevisti(gruppi, minuti, { android = false } = {}) {
   const resti = (Array.isArray(gruppi) ? gruppi : [gruppi]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   if (!(minuti > 0) || !resti.some(Boolean)) return 1;
   let lanci = 0;
