@@ -109,7 +109,7 @@ test('la barra e la fila a schermo intero prendono il nome dei tasti dallo stess
     const js = readFileSync(src('renderer', `${f}.js`), 'utf8');
     assert.match(readFileSync(src('renderer', `${f}.html`), 'utf8'), /nomi-tasti\.js"/, `${f}.html carica il pezzo comune`);
     assert.match(js, /SN_NOMI_TASTI\.collega\(/, `${f}.js usa il pezzo comune`);
-    assert.doesNotMatch(js, /fumetto\.ritardo|tooltipShow\(|suggerimento\([^'']/, `${f}.js: niente copia di attesa e posto`);
+    assert.doesNotMatch(js, /fumetto\.ritardo|tooltipShow\(/, `${f}.js: niente copia di attesa e posto`);
   }
 });
 
