@@ -36,7 +36,8 @@ const ISTRUZIONI = [
     + 'promozioni, o a un dominio senza senso o che con la pagina non c\'entra: pubblicità, anche se il pulsante dice '
     + '«Play» o «Download».',
   'Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) da solo non dice niente: '
-    + 'lo portano anche le schede volute. «…» sta per un valore tolto da Filo.',
+    + 'lo portano anche le schede volute. «…» sta per un valore tolto da Filo. Nemmeno un titolo che manca '
+    + 'o un sito personale dicono niente.',
   'Rispondi con una sola parola: voluta oppure pubblicita.',
 ].join('\n\n');
 
