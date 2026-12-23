@@ -111,15 +111,25 @@ function segui(wc) {
 function esito(wc, frame, msg) {
   const a = attese.get(wc.id);
   if (!a || (nodo(frame) !== a.frame && frame !== wc.mainFrame)) return;
-  const andati = Array.isArray(msg.andati) ? msg.andati : [];
+  const dice = (l, t) => Array.isArray(l) && l.includes(t);
   for (const t of GENERI) {
-    if (!a.voci[t]) continue;
-    if (andati.includes(t)) proponi(wc, t, a.voci[t], a.origine);
-    // Una pagina nuova col modulo ancora lì: non è andato, e un secondo invio riparte da capo.
-    else if (msg.pagina !== true) continue;
-    a.voci[t] = null;
+    // Il modulo è ancora lì, o è tornato: non è andato, e un secondo invio riparte da capo.
+    if (dice(msg.tornati, t)) { if (a) a.voci[t] = null; ritira(wc, t); } else if (a && a.voci[t] && dice(msg.andati, t)) {
+      proponi(wc, t, a.voci[t], a.origine, nodo(frame));
+      a.voci[t] = null;
+    }
   }
-  if (!GENERI.some((t) => a.voci[t])) attese.delete(wc.id);
+  if (a && !GENERI.some((t) => a.voci[t])) attese.delete(wc.id);
+}
+
+// La domanda ancora senza risposta di un accesso che invece non è riuscito.
+function ritira(wc, tipo) {
+  for (const [id, p] of proposte) {
+    if (p.wc !== wc.id || p.tipo !== tipo) continue;
+    proposte.delete(id);
+    const win = barra(wc);
+    try { if (win) win.webContents.send('shell:toast', { ritira: `credenziali-${tipo}` }); } catch (_) {}
+  }
 }
 
 function domanda(tipo, d, origine, nuova) {
