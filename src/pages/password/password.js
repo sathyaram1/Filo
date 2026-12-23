@@ -256,6 +256,7 @@
       }
       if (come === 'nota') el.addEventListener('focus', () => { if (nascosto(c)) mostra(m); });
       if (!nuovo) el.addEventListener('change', () => { salva(m); });
+      if (chiave === 'origine') el.addEventListener('input', () => { m.vale.textContent = el.value === c.prima ? '' : valePer(el.value); });
       label.appendChild(box);
       m.el.appendChild(label);
       m.campi.set(chiave, c);
