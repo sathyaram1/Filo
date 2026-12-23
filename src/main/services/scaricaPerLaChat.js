@@ -109,7 +109,7 @@ function esitoPerModello(o) {
     return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (scheda apri) e richiama web(scarica) con lo stesso url e pulsante.';
   }
   if (o.causa === 'cambiata') {
-    return 'NON scaricato: la pagina è cambiata dopo la conferma, e il pulsante non è più quello mostrato all\'utente. Richiama web(scarica) con lo stesso url e pulsante.';
+    return 'NON scaricato: la pagina è cambiata: il pulsante, o l\'indirizzo a cui porta, non è più quello di prima. Per chiederlo di nuovo richiama web(scarica) con lo stesso url e pulsante.';
   }
   if (o.causa === 'nessuna_risposta' && o.premuto) {
     return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
