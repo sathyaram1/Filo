@@ -99,7 +99,7 @@ const scriviImpronte = (lista) => `<verification-metadata>\n   <components>\n${[
  * `tollera`: cosa cerca e, se manca, lo dice solo con --debug e riesce lo stesso (i .pom delle versioni che perdono).
  * `provvisori`: cosa cerca solo finché gli manca altro.
  */
-export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato = false, impronte = (l) => l, ...scena } = {}) {
+export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato = false, gradleSbagliato = false, impronte = (l) => l, ...scena } = {}) {
   const casa = cartellaTemporanea('android-finto-');
   const [repo, java, sdk, gradle] = ['repo', 'java', 'sdk', 'gradle'].map((d) => join(casa, d));
   const bin = join(casa, 'bin');
