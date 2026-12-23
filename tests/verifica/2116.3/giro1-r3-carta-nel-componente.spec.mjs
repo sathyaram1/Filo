@@ -8,7 +8,7 @@ const forme = {
   'un elemento object': (u) => `<object id="f" data="${u}" type="text/html" style="${STILE}"></object>`,
 };
 for (const [nome, corpo] of Object.entries(forme)) {
-  test(`r4 con la carta in un riquadro dentro ${nome} lo screenshot parte col resto in vista`, async ({ app, openTab, testServer }) => {
+  test(`r3 con la carta in un riquadro dentro ${nome} lo screenshot parte col resto in vista`, async ({ app, openTab, testServer }) => {
     test.setTimeout(90_000);
     const carta = testServer.html(`<!doctype html><body style="margin:0;background:${ROSA_CSS}"><input autocomplete="cc-number" value="4111 1111 1111 1111"></body>`, { pubblico: true });
     const page = await apri(app, openTab, testServer, corpo(carta));
