@@ -120,7 +120,7 @@ export function corpoPagina(radice, id, dopo = '', quanti = PAGINA, campi = ['__
         ],
       },
     },
-    select: { fields: [{ fieldPath: '__name__' }] },
+    select: { fields: campi.map((fieldPath) => ({ fieldPath })) },
     orderBy: [{ field: { fieldPath: '__name__' } }],
     limit: quanti,
   };
