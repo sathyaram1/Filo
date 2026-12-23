@@ -88,8 +88,7 @@ export function serverPerIlRuolo(bucket, payload, { clone, rete, git } = {}) {
   const ls = payload && payload.lavoroServer;
   // Gli stessi ruoli a cui serverCtx passa le istruzioni del server: il controllo di sicurezza ha il diff dal server.
   if (!ls || typeof ls !== 'object' || !RUOLI_COL_CLONE.includes(bucket && bucket.role)) return null;
-  const rip = bucket && bucket.ripartenza;
-  const ripartenze = rip ? [rip.ramo, ...(Array.isArray(rip.altri) ? rip.altri.map((a) => a && a.ramo) : [])].filter(Boolean) : [];
+  const ripartenze = ramiDellaRipartenza(bucket && bucket.ripartenza);
   const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, rete, ...(git ? { git } : {}) });
   if (esito.ok || ls.seServe === true || esito.uscita === 4) return { esito };
   return { esito, guasto: `guasto: filo-security: ${rigaDelFallimento(esito)}` };
