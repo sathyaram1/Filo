@@ -314,6 +314,11 @@ class PropostaEmail {
     if (!input) return false;
     const k = String(input.key || '');
     if (input.type === 'keyUp') return this.ingoiati.delete(k);
+    // Fra una scelta e la proposta nel campo dopo passa un attimo: un secondo Invio svelto spedirebbe il modulo a metà.
+    if (k === 'Enter' && input.type === 'keyDown' && !this.mostrata && this.sceltaA && Date.now() - this.sceltaA < SVELTO_MS) {
+      this.ingoiati.add(k);
+      return true;
+    }
     if (input.type !== 'keyDown' || !this.mostrata || !this.c || this.c.wc !== wc) return false;
     if (k === 'Tab') { this.c.chiusa = true; this.posa(); return false; }
     if (input.control || input.alt || input.meta || input.shift) return false;
