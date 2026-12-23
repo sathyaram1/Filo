@@ -605,6 +605,14 @@ async function daContenuto(msg, sender) {
     if (p) p.via(wc, frame, d);
     return { ok: true };
   }
+  // Il sito non ha tenuto il valore scelto: detto nella barra, senza dire quale.
+  if (msg.fase === 'rifiutata') {
+    const p = propostaDi(wc);
+    const w = p && finestraConLaBarra(p.win);
+    const text = msg.tendina === true ? 'In questo elenco non trovo la voce giusta. Scegliila tu.' : 'Il sito ha cambiato quello che ho scritto. Controlla il campo.';
+    try { if (w) w.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', key: 'credenziali-campo', durationSec: 8 } }); } catch (_) {}
+    return { ok: true };
+  }
   let s = null;
   try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
   const opz = opzioni(s);
