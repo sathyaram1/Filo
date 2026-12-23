@@ -103,7 +103,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
   await semina(app, SALVATE);
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
+      { toolCalls: [DICHIARA, { id: 's1', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'campeggio' }) }] },
       { text: 'Hai salvato «Campeggio sul lago di Bolsena: le piazzole».' },
       { toolCalls: [{ id: 'a1', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
       { text: 'Fatto.' },
