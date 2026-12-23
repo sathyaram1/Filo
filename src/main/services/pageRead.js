@@ -698,7 +698,7 @@ function inDisparte(funzione, argomenti) {
     let w;
     try {
       const { Worker } = require('worker_threads');
-      w = new Worker(codiceEstrattore, { eval: true, workerData: { html: String(html == null ? '' : html), url: String(url || '') } });
+      w = new Worker(codiceEstrattore, { eval: true, workerData: { funzione, argomenti } });
     } catch (_) {
       // Senza thread (un ambiente che non li dà) si estrae qui: lento su una pagina enorme, ma la lettura riesce.
       try { ok(PT.estrai(html, { url })); } catch (e) { no(e); }
