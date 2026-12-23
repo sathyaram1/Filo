@@ -38,7 +38,7 @@
 
   async function getMonthly(month = monthKey()) {
     const state = await getState();
-    return state.months[month] || { totalEur: 0, byAction: {}, byProvider: {} };
+    return state.months[month] || { totalEur: 0, byAction: {}, byProvider: {}, fermate: 0 };
   }
 
   // Il registro d'uso delle stime di costo (#819): token medi per funzione, un campione per uso. Un uso fatto di più
