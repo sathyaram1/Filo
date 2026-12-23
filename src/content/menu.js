@@ -1663,9 +1663,13 @@
         // Il tasto destro su un'icona è il suo menu: mai un menu nuovo sopra quello aperto.
         e.preventDefault();
         e.stopPropagation();
-        if (e.isTrusted && varianti) apriVarianti(b, sub);
+        if (e.isTrusted) apriIlSuoMenu();
       });
-      if (varianti) menuDellIcona.set(b, () => apriVarianti(b, sub));
+      const apriIlSuoMenu = () => {
+        const g = griglia();
+        return !!DellIcona?.apri(b, sub, { contesto: g ? g.__snContesto : '', chiedi: g ? g.__snChiedi : null });
+      };
+      menuDellIcona.set(b, apriIlSuoMenu);
     }
     if (sub.draggable && sub.id) Trascina?.attacca(b, { id: sub.id, source: opts.dropTarget || 'row' });
     return b;
