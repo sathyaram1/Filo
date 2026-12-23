@@ -87,7 +87,7 @@
   const PAROLE_COMUNI = /^(?:host|https?|links)$/;
   const SONDE = /^(?:ping|dig|ftp)$/;
   // Scrivono un testo senza lanciarlo, oltre a quelli che il classificatore conosce.
-  const SCRIVONO = new Set(['printf', 'print', 'set-content', 'add-content', 'out-file', 'sc', 'ac']);
+  const SCRIVONO = new Set(['printf', 'print', 'set-content', 'add-content', 'out-file', 'sc', 'ac', 'hash']);
   const INTERPRETI = /^(?:(?:ba|da|k|z|fi)?sh|pwsh|powershell|cmd|python[\d.]*|node|perl|ruby|php|iex|invoke-expression|eval|source|at|batch|crontab|osascript)$/;
   // I sotto-comandi di git dove una frase è un messaggio, un testo cercato o un nome.
   const GIT_DI_TESTO = new Set(['commit', 'tag', 'merge', 'notes', 'stash', 'log', 'show', 'grep', 'diff', 'blame', 'revert', 'cherry-pick', 'checkout', 'switch', 'branch',
