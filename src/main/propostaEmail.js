@@ -70,6 +70,8 @@ function antenato(a, frame) {
   return false;
 }
 
+const emailAmmessa = (o, incognito) => o.attiva && (!incognito || o.incognito);
+
 // L'account, le voci salvate e l'origine di adesso, non quelli di quando il campo ha parlato.
 function righeDi(c, o) {
   if (!frameVivo(c.frame)) return [];
