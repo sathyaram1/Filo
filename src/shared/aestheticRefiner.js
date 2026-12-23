@@ -48,6 +48,7 @@
     factor: 'Regola col cursore',
     linea: 'Cambia lo stile della linea',
     pixel: 'Regola la larghezza',
+    scelta: 'Scegli fra i valori',
     color: 'Scegli il colore esatto',
   };
   const NOMI_LINEA = { dotted: 'Puntini', dashed: 'Trattini', wavy: 'Onda', solid: 'Linea', double: 'Doppia' };
