@@ -205,10 +205,11 @@ test('il comando domande: rifiuta prima della fusione, e col numero apre quella 
   const domande = (...args) => L.comandoDomande({ ...x.con, args, fuori: () => 'Il lavoro non è ancora su main' });
   assert.equal(domande(), 1);
   assert.match(x.errori.join('\n'), /non è ancora su main/);
-  assert.equal(domande('1001', 'Un altro titolo?'), 1);
+  assert.match(x.righe.join('\n'), /domande <numero del feedback> [0-9a-f]{10} {3}\(«Indice per il menu\?»\)/, 'quelle a parte non restano nascoste');
+  assert.equal(domande('1001', '0123456789'), 1);
   assert.equal(domande('abc'), 1);
   assert.equal(x.mandate.length, 0);
-  assert.equal(domande('1001', 'Indice per il menu?'), 0);
+  assert.equal(domande('1001', codice(x.stato.r, 'Indice per il menu?')), 0);
   assert.deepEqual(x.mandate.map((d) => [d.titolo, d.blocca, d.opzioni[0].azione.feedbackId]), [['Indice per il menu?', true, '#1001']]);
 });
 
