@@ -590,7 +590,7 @@ const correggiRiga = (idRiga, testo, incognito = null) => cambia(incognito, (s) 
 // riassume: senza di lui tornerebbero loro davanti al modello, e il giro dopo lo riscriverebbe. → l'id della nascosta.
 const togliRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
   const g = conId(s.giorni, idRiga);
-  const r = g ? null : conId(s.ore, idRiga);
+  let r = g ? null : conId(s.ore, idRiga);
   if (!g && !r) return null;
   let rifai = false;
   let ore = [];
