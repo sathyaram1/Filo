@@ -165,6 +165,13 @@ function stessaImmagine(a, b) {
   try { const i = impronta(a.dataUrl); return !!i && i === impronta(b.dataUrl); } catch (_) { return false; }
 }
 
+// Le etichette che tengono il posto di una descrizione: non la coprono se c'è già, e non contano come una.
+const SEGNAPOSTI = ['clipboard_image_pending', 'clipboard_image_no_model', 'clipboard_image_delicata', 'clipboard_image_senza_descrizione', 'clipboard_image_non_descritta'];
+const descrizioneVera = (x) => {
+  const s = (x && x.description) || '';
+  return s && !(globalThis.SN_I18N && SEGNAPOSTI.some((k) => globalThis.SN_I18N.t(k) === s)) ? s : '';
+};
+
 async function scelta() {
   const K = costanti().STORAGE_KEYS.SETTINGS;
   const s = (await Storage.get(K))[K];
