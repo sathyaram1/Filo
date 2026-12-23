@@ -46,6 +46,19 @@ class VisiteSchede {
     this.ultime = new WeakMap();
     this.voci = new WeakMap();
     this.freni = new WeakMap();
+    this.sospese = new WeakMap();
+  }
+
+  // Una scheda ancora nascosta (#3254) non è una visita: si tiene l'ultima pagina, e si scrive se la scheda compare.
+  sospendi(wc) { if (!this.sospese.has(wc)) this.sospese.set(wc, { pagina: null, titolo: '', caricata: false }); }
+
+  riprendi(wc) {
+    const s = this.sospese.get(wc);
+    this.sospese.delete(wc);
+    if (!s || !s.pagina) return;
+    this.navigata(wc, ...s.pagina);
+    this.titolo(wc, s.titolo);
+    if (s.caricata) this.caricata(wc);
   }
 
   // Ricaricare, o cambiare solo il frammento (#sezione), non è una pagina nuova. `gesto`: l'ultimo input vero sulla
