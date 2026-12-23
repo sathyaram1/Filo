@@ -423,9 +423,8 @@
         const r = await sendToMain({ type: 'support_models_update', judgeTimeoutMs: seconds * 1000 });
         if (!r || r.ok === false) { setJudgeTimeoutMsg('Salvataggio fallito.', 'err'); return; }
         const savedMs = r.models && r.models.judgeTimeoutMs;
-        if (savedMs != null && Number.isFinite(Number(savedMs))) {
-          mgJudgeTimeout.value = String(clampJudgeTimeoutS(Number(savedMs) / 1000));
-        }
+        const salvati = savedMs != null && Number.isFinite(Number(savedMs)) ? clampJudgeTimeoutS(Number(savedMs) / 1000) : seconds;
+        BOZZE.salvato(mgJudgeTimeout, String(seconds), String(salvati));
         setJudgeTimeoutMsg('Salvato.', 'ok');
       } catch (err) {
         setJudgeTimeoutMsg('Salvataggio fallito.', 'err');
