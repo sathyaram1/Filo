@@ -144,6 +144,6 @@ function rettangoli(win, dati) {
 
 module.exports = {
   collega, rettangoli,
-  puntoDaLParam, hitTestDaWParam, nellaBarra, schedaColpita, rettangoliValidi, creaRaffica,
+  puntoDaLParam, hitTestDaWParam, nellaBarra, daSchermoABarra,schedaColpita, rettangoliValidi, creaRaffica,
   WM_NCLBUTTONDOWN, HTCAPTION, RAFFICA_MS, NOME_FILE,
 };
