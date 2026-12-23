@@ -76,6 +76,7 @@ const DELLO_SMISTAMENTO = Object.freeze({
 const RICHIESTE = Object.freeze(['fiducia', 'permesso']);
 // I tetti dei campi del compito sono quelli del server (D.TETTI_SMISTAMENTO): oltre si rifiuta col numero; il testo lungo va da stdin.
 const tettoSmista = (op, k) => (k === 'testo' ? D.tettoTestoSmistamento(op) : D.TETTI_SMISTAMENTO[k]);
+const nonUnaRiga = (op, testo) => op === 'consiglio' && typeof testo === 'string' && D.righeDi(testo) > 1;
 export const MAX_PAROLE_REGISTRO = 200;
 // I testi delle domande non fidate li stampa solo chi lo chiede (#2983); la seconda forma è per il registro, dove il
 // testo è anche il principio.
