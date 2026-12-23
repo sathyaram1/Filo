@@ -55,6 +55,8 @@
     const ripetuta = ultimaVuota > 0 && c.t - ultimaVuota <= H().RIPETUTA_MS;
     ultimaVuota = c.n === 0 ? c.t : 0;
     contaHome('ricerca-home', { risultati: c.n, ...(ripetuta ? { ripetuta: true } : {}) });
+    // Con le parole, ma nel filo di chi le ha scritte (#3450): da quelle a vuoto la riflessione impara.
+    try { Promise.resolve(d.send({ type: MSG.FILO_BARRA, testo: c.q, dove: 'filo', risultati: c.n })).catch(() => {}); } catch (_) {}
   }
   // `n`: i risultati a schermo. La stessa ricerca ridisegnata (il fuoco che torna nel campo) non è una ricerca nuova.
   function nuovaCorrente(q, n) {
