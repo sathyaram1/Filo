@@ -173,3 +173,20 @@ Domande vere di Filo, ragionamento spento, solo host a ritenzione zero. «Pagina
 
 Provato e tolto: due riscritture della domanda per togliere il preambolo a Haiku, senza effetto.
 Consiglio: DeepSeek V4.1 Flash per tutte e due. Qualche suo host non dichiara la ritenzione zero, quindi il cambio automatico lo rifiuta e va scelto a mano; le chiamate di Filo vanno solo agli host che la dichiarano.
+
+## Suite completa e le sette prove rosse (23/12)
+
+Suite di GitHub 51406620546: 122 rosse, 107 anche su main. Delle altre 15, una veniva da una versione scartata e 7 erano già rosse su main a8c465be82. Sette le ho introdotte io. Provate a mano una per una, più volte per lato.
+
+| Prova | Causa | Utente toccato | Dove |
+|---|---|---|---|
+| tab-browser-shortcuts 307, testo scritto non visto | la sorveglianza dei campi parte solo a impostazioni lette, e col preload in due tempi la pagina si usa prima: il testo dei primi istanti non risultava mai da inviare | SÌ: la pulizia poteva chiudere una scheda col testo dentro | solo nei rami nuovi. Corretta in content.js (`scrittoPresto`): 18 casi su 18, prima 12 su 36 |
+| pannello-destro-bordo 115 | su Linux il sistema avvisa del cambio di misura coi numeri vecchi; prima rimediava per caso un ricalcolo dell'avvio | su Linux, se la finestra cambia misura nei primi istanti | già in velocita-unione. Corretta in window.js: 16 su 16, prima 1 su 8 |
+| dashboard-sistema 443 | la preparazione del contesto risveglia il lettore dentro la pausa voluta dalla prova; la lettura resta recente | no | prova corretta |
+| livelli-forme 1220 | la prova scriveva il tema a mano e Filo rimetteva quello vero | no | prova corretta |
+| fullscreen-content 24 | il tasto di Playwright salta il main; quello vero esce in 0,4 s | no | prova corretta |
+| proxy-tab 407 | la prova chiama il codice di Filo prima che arrivi | no: chi lo chiama dal main ha già il ripiego | aiuto delle prove corretto |
+| aiuto-campi-segreti 604 | misurava il finire del caricamento; a pagina ferma pari a main | no | prova corretta |
+
+Le tre già in velocita-unione sono corrette anche sopra di lei, nel ramo `claude/velocita-unione-corretta`.
+Bisect con una sola ripetizione aveva accusato i commit sbagliati per quattro prove su sette: con prove ballerine servono almeno cinque ripetizioni a passo.
