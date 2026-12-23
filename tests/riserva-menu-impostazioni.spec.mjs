@@ -3,7 +3,7 @@
 // sulla voce → pagina caricata davanti, con e senza preparazione) le stampa la prima prova.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, pannelloFermo, scegliNelMenu } from './helpers/barra.mjs';
 
 test.use({ envInPiu: { FILO_PREPARA_IMPOSTAZIONI: '1' } });
 
@@ -287,4 +287,27 @@ test('nel menu App la pagina della voce su cui ci si ferma si prepara prima del 
   expect(m.ms, 'preparata, la pagina è davanti subito').toBeLessThan(150);
   expect(await vive()).toBe(1);
   console.log(`[menu App] clic su Download → pagina caricata davanti: ${m.ms} ms`);
+});
+
+test('nel tasto destro della barra laterale la Cronologia si prepara fermandocisi sopra, e chiuso il menu se ne va', async ({ app }) => {
+  const CRONOLOGIA = 'filo://history/history.html';
+  await osserva(app);
+  const barra = await barraPage(app);
+  const apri = async () => {
+    await comandaBarra(app, 'clic');
+    await pannelloFermo(barra);
+    await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
+    return menuAperto(app);
+  };
+  const voce = (menu) => menu.locator('button[data-v="@action:barra:pagina:ai"]');
+  let menu = await apri();
+  await voce(menu).hover();
+  await aspettaPreparata(app, CRONOLOGIA);
+  await chiudiMenu(app, menu);
+  await expect.poll(async () => (await stato(app)).preparata, { timeout: 5000 }).toBeNull();
+  menu = await apri();
+  await voce(menu).hover();
+  await aspettaPreparata(app, CRONOLOGIA);
+  await scegliNelMenu(menu, 'Cronologia AI');
+  await expect.poll(async () => (await stato(app)).schede.filter((u) => u.startsWith(CRONOLOGIA)).length, { timeout: 5000 }).toBe(1);
 });

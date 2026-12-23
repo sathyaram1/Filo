@@ -540,7 +540,7 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   let sosta = null;
   const fermo = (b) => {
     clearTimeout(sosta);
-    if (b && api && api.sotto && /^filo:/i.test(b.dataset.v || '')) sosta = setTimeout(() => api.sotto(b.dataset.v, giro), 60);
+    if (b && api && api.sotto && b.dataset.v) sosta = setTimeout(() => api.sotto(b.dataset.v, giro), 60);
   };
   const segna = (n, daMouse = false) => {
     const v = voci();
