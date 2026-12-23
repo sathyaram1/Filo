@@ -23,7 +23,8 @@ function sorgenteSonda(nome) {
 
   // I lettori in corsa (una lista a mano: i metodi degli array la pagina li può riscrivere) e l'ultimo che si è fermato.
   var vivi = null, ultimo = null, ultimoDentro = false, ultimoAlle = 0, fineAlle = 0, fineBreve = false, zittito = null;
-  function sentito(el) { return !el.muted && el.volume > 0; }
+  // Il volume non conta: molti lettori sfumano a zero prima della pausa.
+  function sentito(el) { return !el.muted; }
   function breve(el) { return !el.loop && el.duration > 0 && el.duration * 1000 < ${globalThis.SN_AUDIO_STATE.AVVISO_MS}; }
   function voce(el) { for (var p = vivi; p; p = p.poi) if (p.el === el) return p; return null; }
   function partito(el) {
