@@ -646,12 +646,12 @@
    * Il lavoro è fermo su un gesto dell'owner (#3114): una domanda che lo aspetta, un'approvazione L4 o L5 (lo stato, o
    * una richiesta di fusione), o un lavoro già iniziato (ha un ramo) fermo su una sua decisione. Le attese fra
    * feedback (#903) no: restano in fila al loro posto. → '' | 'domanda' | 'L4' | 'L5' | 'decisione'. PURA.
+   * L4 e L5 li sblocca solo lui: il segno `attesaManutentore` di un server di prima non li sposta (#3160).
    */
   function fermoSullOwner(fb, opts) { return MEMO().daMemo('fermoSullOwner', fb, opts, calcolaFermoSullOwner); }
   function calcolaFermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
-    // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
-    if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
+    if (!base || base === 'archived') return '';
     if (aspettaDomanda(fb)) return 'domanda';
     if (richiestaInAttesa(fb, opts)) return 'L5';
     const { status, statusReason } = normalizeStatus(fb);
