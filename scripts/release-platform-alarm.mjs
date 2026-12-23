@@ -136,9 +136,8 @@ export async function leggiRilasci({
  */
 export function paginaDellaVersione(rilasci, versione) {
   if (!Array.isArray(rilasci)) return null;
-  const v = String(versione || '').trim();
-  const sue = v ? rilasci.filter((x) => x && x.tag === v) : [];
-  const r = sue.find((x) => !x.bozza) || sue[0];
+  const { pubbliche, bozze } = pagineDellaVersione(rilasci, versione);
+  const r = pubbliche[0] || bozze[0];
   return r ? { esiste: true, allegati: [...r.allegati] } : { esiste: false };
 }
 
