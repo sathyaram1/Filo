@@ -111,7 +111,6 @@ function comeComandoLaTocca(comando, perimetro) {
     return 'percorso';
   }
 }
-const comandoLaTocca = (comando, perimetro) => comeComandoLaTocca(comando, perimetro) !== '';
 
 // Quando a fermare è la cartella in cui lavora il terminale, e non ciò che il comando scrive, la frase dice quella (#3599).
 const FRASI_CARTELLA = {
