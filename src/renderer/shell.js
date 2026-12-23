@@ -2334,11 +2334,10 @@
   });
 
   api.tabs.onUpdate((snap) => {
-    fermaLarghezzeSeChiusa(snap);
-    state = conIcone(snap);
+    state = FILA.prendi(snap);
     render();
   });
-  api.tabs.snapshot().then((snap) => { state = conIcone(snap); render(); });
+  api.tabs.snapshot().then((snap) => { state = FILA.prendi(snap); render(); });
 
   // Il box feedback vive sulla pagina e da lì oscura solo la pagina: la barra la deve oscurare
   // la shell, o l'app resta a metà in penombra. Il velo intercetta anche i clic.
