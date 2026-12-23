@@ -1352,7 +1352,7 @@
   }
 
   // Su che cosa si apre il box (#1468): bandiere da un elenco chiuso; la chiave, o «misto», la fa il main.
-  function contaContesto(bandiere) { Popup.conta({ misura: 'contesto-box', bandiere }); }
+  function contaContesto(bandiere) { if (!MenuIcons.raccoglie()) Popup.conta({ misura: 'contesto-box', bandiere }); }
   // «livelli»: l'elemento trovato sotto un altro che lo copre (i `*Under` ci sono solo senza quello diretto).
   function bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }) {
     const b = [];
