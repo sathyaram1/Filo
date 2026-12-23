@@ -4,33 +4,52 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { famigliaDi, OPZIONI_CON_VALORE } = P;
+  const { famigliaDi, valoreDiRete, opzioneDiRete, rigaDiRete, DI_RETE, PROGRAMMA_DI_RETE, PRIMA_DEL_PROGRAMMA, lanciatoDa } = P;
 
-  // Le opzioni il cui valore è un testo; quelle che aprono o scrivono file (`-o`, `-T`, `-K`, `-b`…) non ci stanno.
-  const TESTI = {
-    curl: { corte: 'AdeFHmuwX', lunghe: /^--(?:header|user-agent|referer|user|write-out|request|max-time|connect-timeout|retry|retry-delay|data(?:-raw|-binary|-ascii|-urlencode)?|json|form(?:-string)?)$/ },
-    wget: { corte: 'TtU', lunghe: /^--(?:header|user-agent|referer|user|password|method|tries|timeout|post-data|body-data)$/ },
-  };
-  // Un valore che nomina un file (`@x`, `campo=<x`, `%output{x}`), o una variabile di percorso già segnata, si misura.
-  const NOMINA_UN_FILE = /^\s*[@-]|=\s*[@<]|%output\{|[\uE0F0\uE0F1]/i;
-  const SCARICA_RE = /\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b/i;
+  // Oltre ai file che l'opzione nomina (cmdOpzioniRete.js): uno splat di PowerShell, un'altra opzione, una variabile di
+  // percorso già segnata si misurano.
+  const NON_TESTO = /^\s*[@-]|[\uE0F0\uE0F1]/;
   // Un nome ridefinito (`curl() { cat "$2"; }`) non è più quel programma.
   const RIDEFINITO = /\b(?:function|doskey|alias|sal|nal|param|gv|get-variable|(?:new|set)-(?:alias|item))\b|\b(?:alias|function|variable):|\b(?:curl|wget)(?:\.exe)?['"]?\s*\(\s*\)/i;
-  const PROGRAMMA = /^(?:[A-Za-z]:[\\/]windows[\\/]system32[\\/]|\/(?:usr\/(?:local\/)?)?bin\/)?(curl|wget)(?:\.exe)?$/i;
-  // Le parole prima del programma che lo lanciano com'è: `$r = curl.exe …`, `cmd /c curl …`, `do curl …`, `timeout 40 curl …`.
-  const PRIMA = { ps: /^(?:\$\w+|=|cmd(?:\.exe)?|\/c)$/i, cmd: /^(?:cmd(?:\.exe)?|\/c)$/i, posix: /^(?:do|then|else|time|timeout|!|\d+[smh]?)$/ };
+  // In sh gli argomenti del comando di prima tornano da qui: lì ogni testo può diventare un percorso.
+  const RIUSA = /\$\{?_(?!\w)|![$*!:^]|\bBASH_[A-Z]|\b(?:hash|fc)\b/;
 
   // La riga senza quei testi, al loro posto `0`. Toglie solo ciò che legge con certezza: al primo dubbio (una virgoletta
   // spaiata o dopo un escape, una stringa che si espande) la riga, o il valore, resta com'era e si misura.
   function senzaTestiDiRete(riga, c) {
     const fam = famigliaDi(c);
-    if (fam === 'tutte' || !SCARICA_RE.test(riga) || RIDEFINITO.test(riga)) return riga;
-    if (fam === 'posix' ? /\$['"]/.test(riga) : /\\"|`['"]|\^"|--%/.test(riga)) return riga;
-    const s = fam === 'ps' ? senzaTabelle(senzaBlocchi(riga)) : riga;
-    return /\b(?:curl|wget)\b/i.test(s) ? senzaValori(s, fam) : s;
+    if (fam === 'tutte' || !DI_RETE.test(riga) || RIDEFINITO.test(riga)) return riga;
+    const r = conStringheSemplici(riga, fam);
+    if (fam === 'posix' ? /\$['"]/.test(r) || RIUSA.test(r) : /\\"|`['"]|\^"|--%|\$[$^]/.test(r)) return riga;
+    const calma = rigaDiRete(fam === 'ps' ? senzaTabelle(r) : r, fam);
+    const s = calma ?? (fam === 'ps' ? senzaTabelle(senzaBlocchi(r)) : r);
+    return /\b(?:curl|wget)\b/i.test(s) ? senzaValori(s, fam, calma != null) : s;
   }
 
-  function senzaValori(riga, fam) {
+  // Le stringhe scritte in modo complicato ma dal valore certo, riscritte semplici: `$'%{http_code}\n'`, `"codice: $(…)"`,
+  // e il JSON con le virgolette dentro le virgolette (`"{\"a\": 1}"`). Quelle dal valore incerto restano com'erano.
+  const STRINGHE_SH = /'[^']*'|"(?<prima>[^"\\$`]*)\$\((?<dentro>(?:[^()"'`\\]|"[^"\\`()]*"|'[^'()]*'){0,1500})\)(?<dopo>[^"\\$`]*)"|"(?:[^"\\]|\\[\s\S])*"|\$'(?<ansi>(?:[^'\\\r\n]|\\[nrt"\\])*)'|\\[\s\S]/g;
+  const STRINGHE_WIN = { ps: /'[^'\r\n]*'|"(?:[^"\\\r\n]|\\.)*"/g, cmd: /"(?:[^"\\\r\n]|\\.)*"/g };
+  function conStringheSemplici(riga, fam) {
+    if (fam === 'posix') {
+      const fra = (x) => (x ? `"${x}"` : '');
+      return riga.replace(STRINGHE_SH, (...a) => {
+        const g = a[a.length - 1];
+        if (g.dentro !== undefined) return `${fra(g.prima)}$(${g.dentro})${fra(g.dopo)}`;
+        return g.ansi === undefined ? a[0] : `'${g.ansi.replace(/\\[nrt]/g, ' ').replace(/\\(.)/g, '$1')}'`;
+      });
+    }
+    if (!riga.includes('\\"')) return riga;
+    // Fra due `\"` la shell è fuori dalle virgolette: lì solo lettere, mai uno spazio (in PowerShell) o un separatore.
+    const fuori = fam === 'ps' ? /^(?:%\{\w+\}|[\w.:/+-])*$/ : /^(?!.*\s[-/])(?:%\{\w+\}|[\w.:/+ -])*$/;
+    return riga.replace(STRINGHE_WIN[fam], (s) => {
+      const parti = s[0] === '"' ? s.slice(1, -1).split('\\"') : [s];
+      return parti.length > 1 && parti.length % 2 && parti.every((p, i) => !(i % 2) || fuori.test(p)) ? `"${parti.join('0')}"` : s;
+    });
+  }
+
+  // `calma`: la riga di rigaDiRete, dove nessuno riusa ciò che un download stampa.
+  function senzaValori(riga, fam, calma) {
     const posix = fam === 'posix';
     const doppie = posix ? String.raw`"(?:[^"\\\r\n]|\\.)*"` : String.raw`"[^"\r\n]*"`;
     const singole = fam === 'cmd' ? '' : String.raw`|'[^'\r\n]*'`;
