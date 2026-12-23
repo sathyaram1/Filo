@@ -55,5 +55,5 @@ test('Modelli predefiniti: la colonna leggera parte dal profilo di partenza e sa
   const salvato = await page.evaluate(() => window.__salvati[window.__salvati.length - 1]);
   expect(salvato.profiloLeggero.filo_chat).toBe('deepseek/deepseek-v4-pro');
   expect(salvato.profiloLeggero.filo_tab_triage).toBe('spenta');
-  expect(salvato.profiloLeggero.explain).toBe('anthropic/claude-haiku-4.5');
+  expect(salvato.profiloLeggero.explain).toBe('anthropic/claude-haiku-5.5');
 });
