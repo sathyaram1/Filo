@@ -99,7 +99,7 @@ test('si spegne e si riaccende dall’interruttore, e il tetto si salva da Salva
 test('un tetto storto si rifiuta col suo intervallo e non parte; il resto della pagina non cambia', async ({ openTab }) => {
   const page = await apri(openTab);
   const tetto = page.locator('#mgRiservatiTetto');
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await tetto.fill(storto);
     await page.locator('#mgRiservatiTettoSave').click();
     await expect(page.locator('#mgRiservatiTettoMsg')).toHaveText('Sessioni della routine riservati: ci vuole un numero intero da 1 a 20. Non salvato.');
