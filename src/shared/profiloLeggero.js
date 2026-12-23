@@ -10,7 +10,10 @@
   const P = global.SN_POLITICA_MODELLI;
   if (!P || typeof P.valoreLeggero !== 'function') throw new Error('profiloLeggero.js vuole politicaModelli.js caricato prima');
   const SPENTA = P.LEGGERA_SPENTA;
-  const HAIKU = 'anthropic/claude-haiku-4.5';
+  // A credito finito il server ammette solo i modelli della sua partenza (MODELLI_LEGGERI_DEFAULT in
+  // functions/src/wallet/limite.js di filo-security): un modello nuovo qui va aggiunto anche lì, prima dell'uscita.
+  const HAIKU = 'anthropic/claude-haiku-5.5';
+  const NOME_HAIKU = `Haiku ${HAIKU.split('-').pop()}`;
   // Chi usa già un modello piccolo tiene il suo, col ragionamento più basso che esiste.
   const MENO = Object.freeze({ reasoning: 'off' });
 
