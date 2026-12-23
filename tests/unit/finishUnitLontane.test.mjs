@@ -60,8 +60,9 @@ function repoFinto({ conSpec = false, conAndroid = false } = {}) {
   git('checkout', '-q', '-b', 'claude/owner');
   scrivi('tests/unit/del-ramo.test.mjs', "import { test } from 'node:test';\ntest('del ramo', () => {});\n");
   if (conSpec) scrivi('src/pages/options/options.js', 'export const x = 2;\n');
+  if (conAndroid) scrivi('android/app/Prova.kt', 'fun prova() = 1\n');
   const punta = commit('il ramo dell\'owner');
-  return { casa, lavoro, git, scrivi, segno, segnoSpec, main, punta };
+  return { casa, lavoro, git, scrivi, segno, segnoSpec, segnoAndroid, main, punta };
 }
 
 /** Un GitHub finto: accende la corsa e risponde con `registro(coppia)` come registro del lavoro che unisce. */
