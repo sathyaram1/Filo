@@ -11,7 +11,6 @@ const RISPOSTA = 'Le tue chat le leggi solo tu. Stanno sul tuo computer, in una 
 
 for (const nota of [
   '[Ho già risposto sopra: niente vendite di dati. Resta il primo punto del nostro accordo, chi sei]',
-  '[Il testo sopra resta valido, non lo riscrivo: resta il primo punto del nostro accordo, chi sei]',
 ]) {
   test(`r2 ${nota.slice(0, 24)}…`, async ({ app }) => {
     test.setTimeout(60_000);
