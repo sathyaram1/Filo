@@ -99,6 +99,7 @@
       numero: numDi(x && x.numero),
       ore: intero(x && x.ore) !== undefined ? x.ore : null,
       dietro: (Array.isArray(x && x.dietro) ? x.dietro : []).map(numDi).filter(Boolean).slice(0, 50),
+      ...(x && typeof x.perche === 'string' && x.perche.trim() ? { perche: una(x.perche).slice(0, 300) } : {}),
     })).filter((x) => x.numero);
     const intOnull = (v) => (intero(v) !== undefined ? v : null);
     return {
