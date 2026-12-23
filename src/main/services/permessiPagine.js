@@ -507,9 +507,21 @@ function gestoDellaPagina(wc, frame, tasto, punto = null, su = null) {
     ricevutaDellaPagina(wc, frame);
     if (!wc || (!daTastiera && delClicDiFilo(wc, punto)) || (daTastiera && !tastoPerLaPagina(tasto))) return false;
     const menu = apreIlMenu({ pulsante: punto ? punto.pulsante : null, ctrl: Boolean(punto && punto.ctrl), tasto: daTastiera ? tasto : null });
-    if (!menu) segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+    if (!menu) {
+      segnaGestoPerFinestra(wc, originiDelFrame(frame || wc.mainFrame, wc));
+      const s = su && typeof su === 'object' ? su : {};
+      wc._filoGestoSu = {
+        tipo: String(s.tipo || '').slice(0, 20), testo: String(s.testo || '').slice(0, 200), tasto: daTastiera,
+        riquadro: frame && frame.parent ? String(frame.url || '') : '', alle: Date.now(),
+      };
+    }
     return true;
   } catch (_) { return false; }
+}
+
+function gestoSu(wc) {
+  const g = wc && wc._filoGestoSu;
+  return g && Date.now() - g.alle < GESTO_MS ? g : null;
 }
 
 // Come in Chromium il gesto attiva il frame che l'ha ricevuto e i suoi antenati, non i riquadri di altri siti che
