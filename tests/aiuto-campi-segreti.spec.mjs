@@ -125,6 +125,7 @@ for (const giu of Array.from({ length: 16 }, (_x, k) => k)) for (const stacco of
     'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
   const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
+  righe.unshift(`<div style="height:${giu}px"></div>`); righe.splice(-1, 0, `<div style="height:${stacco}px"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
   await preparaModelli(app);
