@@ -49,8 +49,9 @@ test('fullscreen: il contenuto copre la barra e Esc ripristina', async ({ app, o
     const tabs = win._filoTabs;
     const active = tabs.tabs.find((t) => t.id === tabs.activeId);
     try { active.view.webContents.focus(); } catch (_) {}
+    // Il tasto vero passa dal main; quello di Playwright andrebbe solo alla pagina.
+    for (const type of ['keyDown', 'keyUp']) active.view.webContents.sendInputEvent({ type, keyCode: 'Escape' });
   });
-  await page.keyboard.press('Escape');
 
   await expect.poll(async () => (await readActiveView(app)).contentFullscreen, { timeout: 5000 }).toBe(false);
   const after = await readActiveView(app);

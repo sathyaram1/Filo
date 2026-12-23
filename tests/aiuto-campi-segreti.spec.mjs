@@ -605,6 +605,9 @@ for (const [nome, extra, attesa, fermo] of PAGINA_SENZA_RIQUADRI) {
     test.setTimeout(120_000);
     const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Lunga</title></head><body>${extra}
       <script>document.write('<div><p>testo <b>uno</b> <i>due</i></p><ul><li>a</li><li>b</li></ul></div>'.repeat(9000));</script></body></html>`);
+    // Si misura la ricerca, non il caricamento: Filo finisce di arrivare nella pagina dopo il primo disegno.
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+    await page.evaluate(() => new Promise((r) => requestIdleCallback(() => requestIdleCallback(r))));
     const esito = await misuraLaRicerca(app, new URL(page.url()).pathname);
     expect(esito.durate.every((d) => d.campi === 0)).toBe(true);
     expect(Math.max(...esito.durate.map((d) => d.ms)), 'ogni foto dell’assistente aspetta la ricerca dei campi').toBeLessThan(attesa);
