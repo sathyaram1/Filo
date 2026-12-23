@@ -873,7 +873,7 @@
     const comeNelDiario = (r) => ({ icona: r.icona, testo: r.text, fallita: true, ...(r.parti ? { parti: r.parti } : {}), ...(r.title ? { title: r.title } : {}) });
     if (v.esito === CHIESTO) return R ? comeNelDiario(R.rigaConfermaChiesta({ text: riga, parti }, v.type)) : null;
     if (v.esito === FALLITO && v.senzaEffetto === true) {
-      return { icona: icona(v.icona) ? v.icona : '•', testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
+      return { icona: v.type, testo: riga || 'Era già così', fallita: true, ...(parti ? { parti } : {}) };
     }
     if (v.esito === FALLITO) {
       const perche = pulito(v.motivo);
