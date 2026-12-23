@@ -228,14 +228,14 @@ test('tornati su Filo cliccando un’altra scheda: l’avviso si vede sulla sche
     await shell.mouse.up();
     await expect(meta).toHaveClass(/active/, { timeout: 5_000 });
     const vista = await avvisi();
-    const avviso = vista.locator('.shell-notif.show', { hasText: '«Google Vertex»' });
+    const avviso = vista.locator('.shell-notif.show', { hasText: `«${host}»` });
     await expect(avviso).toBeVisible({ timeout: 5_000 });
     // Resta il suo tempo sulla scheda nuova, non un lampo prima del cambio.
     await vista.waitForTimeout(2500);
     await expect(avviso).toBeVisible();
     expect(await visti()).toHaveLength(1);
-  });
-}
+  }
+});
 
 // L'avviso non sta nella pagina: un sito dove Filo è spento non lo ferma, e non lo vede.
 test('arrivata su un sito dove Filo è spento: l’avviso compare subito nella barra, fuori dalla pagina', async ({ app, shell, openTab, testServer }) => {
