@@ -116,7 +116,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     const sottile = (ev) => ({
       id: ev.id, tipo: ev.tipo, ts: ev.ts, chat: ev.chat, url: ev.url, visita: ev.visita, pagine: ev.pagine, parametri: ev.parametri,
       testo: ev.tipo === E().TIPI.NOTIFICA || ev.tipo === E().TIPI.BARRA ? ev.testo : undefined,
-      ...(ev.tipo === E().TIPI.RIFLESSIONE ? { da: ev.da, voci: ev.voci } : {}),
+      ...(ev.tipo === E().TIPI.RIFLESSIONE ? { da: ev.da, agg: ev.agg, voci: ev.voci } : {}),
     });
     try {
       await perRiga(fileEventi(), (r, i) => {
