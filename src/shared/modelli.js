@@ -927,7 +927,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.RIFLESSIONE];
   function funzioneDelModello(cfg, action) {
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
