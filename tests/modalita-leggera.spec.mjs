@@ -9,7 +9,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
 const OWN_KEY = 'sk-or-v1-test-mia';
 const OPUS = 'anthropic/claude-opus-4.8';
-const HAIKU = 'anthropic/claude-haiku-4.5';
+const HAIKU = 'anthropic/claude-haiku-5.5';
 
 let server;
 let base = '';
