@@ -15,17 +15,9 @@
 
   const testo = (v) => (typeof v === 'string' ? v.trim() : '');
   const numeriDi = (s) => (Array.isArray(s) ? s : [s]).map(Number).filter((n) => Number.isInteger(n) && n > 0);
-  const chiave = (v) => {
-    const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v || ''));
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-  };
-  function confronta(a, b) {
-    const x = chiave(a);
-    const y = chiave(b);
-    if (!x || !y) return null;
-    for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] - y[i];
-    return 0;
-  }
+  const versioneValida = (v) => /^\d+\.\d+\.\d+$/.test(String(v || ''));
+  // Una versione illeggibile non è più nuova di niente.
+  const piuNuova = (a, b) => versioneValida(a) && versioneValida(b) && global.SN_PATCH_NOTES.cmpVersion(a, b) > 0;
 
   /**
    * Il manifesto senza le voci dietro un cancello e senza i segnaposto (il tasto scelto, il sistema): due copie di Filo
