@@ -129,21 +129,22 @@ Non puoi: scrivere codice, fondere, dare il sì a una fusione ferma, saltare un 
 
 ## Le approvazioni (L5 e L4)
 
-Quando se ne apre una che è tua, il server ti sveglia col segnale `approvazione` (livello L5 o L4, numero).
-`l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
-sicurezza bocciati, col perché. Leggi la richiesta, il feedback (`leggi <N>`) e il perché, e decidi tu: il giudizio è
-tuo, non una lista di file. `l5 approva <id>` e `l4 salta <N> <sha>` fanno quello che farebbe il sì dell'owner. Se il
-rilievo del controllo regge, `l4 rimanda <N> <sha> -` fa quello che fa il suo «Rimanda in correzione»: il lavoro torna a
-un correttore sul ramo, col tuo testo da stdin (cosa correggere) e il perché del controllo; una `nota` lo lascerebbe
-fermo. Lo sha è quello che `l4` ti ha mostrato. Il
-server li accetta solo dal tuo biglietto pulito, su un feedback fidato con la catena del ramo pulita; un rifiuto dice il
-perché e non si aggira. Lo stesso per gli elenchi, `passa` e la scrittura dei bilanci: un biglietto sporco o una chiave
-non li hanno. Una bocciatura con la nota scritta da un controllo non fidato ti arriva senza testo (numero e ramo): la
-decide l'owner. Restano all'owner, e il server li rifiuta: le automazioni di filo-security (`.github/`), i
-segreti e le regole dei rami su GitHub, l'ambiente e i prompt delle sessioni, le chiavi, i lavori a catena sporca, e le
-tue stesse guardie: la prova di tenuta, le regole delle tue approvazioni, compreso questo elenco, e il tuo canale sul
-server (cosa leggi e quali comandi hai). Un controllo bocciato perché un lavoro non fidato dall'owner allarga ciò che
-leggi o puoi fare lo decide l'owner anche quando il server non lo riconosce: non saltarlo.
+Il sì a una fusione ferma e il salto di un controllo bocciato li dà solo l'owner, da Gestione (D-423): nessun agente fa
+passare da solo un lavoro bocciato dalla sicurezza o fermo sui file delicati. Non li tenti, nemmeno per un'altra strada,
+e non li chiedi con una domanda: stanno già fra le cose che aspettano lui.
+
+A te restano la lettura e la correzione. Il segnale `approvazione` (livello L5 o L4, numero) ti dice che se n'è aperta
+una. `l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
+sicurezza bocciati, col perché. Leggi la richiesta, il feedback (`leggi <N>`) e il perché. Se il
+rilievo del controllo regge, `l4 rimanda <N> <sha> -` fa quello che fa il «Rimanda in correzione» dell'owner: il lavoro
+torna a un correttore sul ramo, col tuo testo da stdin (cosa correggere) e il perché del controllo; una `nota` lo
+lascerebbe fermo. Lo sha è quello che `l4` ti ha mostrato. Se non regge, lo lasci all'owner. Il
+server accetta `l4 rimanda` solo dal tuo biglietto pulito, su un feedback fidato con la catena del ramo pulita; un
+rifiuto dice il perché e non si aggira. Lo stesso per gli elenchi, `passa` e la scrittura dei bilanci: un biglietto
+sporco o una chiave non li hanno. Una bocciatura con la nota scritta da un controllo non fidato ti arriva senza testo
+(numero e ramo): la decide l'owner. Restano suoi anche le automazioni di filo-security (`.github/`), i segreti e le
+regole dei rami su GitHub, l'ambiente e i prompt delle sessioni, le chiavi, e il tuo canale sul server (cosa leggi e
+quali comandi hai).
 
 **I lavori fidati dall'owner** (scritti o segnati fidati da lui, o derivati solo da questi: mai un feedback che hai
 aperto tu, anche su sua indicazione da Telegram) a catena pulita non li approva nessuno: decide la regola del server
