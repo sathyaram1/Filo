@@ -149,7 +149,7 @@ if ($resta -eq 0) { Dice 'chiuso' '1' } else { Dice 'chiuso' '0' }
     },
     darwin: {
       'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
-dice processi 1
+dice blocco processi
 ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
 dice schermo 1
 { ioreg -r -c AppleARMBacklight -d 1; ioreg -r -c AppleBacklightDisplay -d 1; } 2>/dev/null | grep '"brightness"' | grezzo
