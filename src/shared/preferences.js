@@ -3652,12 +3652,12 @@
   // Una lezione è la sorella dello stile (#592): il popup mostra il testo che si
   // salva, e oltre il tetto torna un rifiuto col perché, mai un taglio.
   // `cosa`: come il rifiuto chiama il testo, perché una correzione di una riga del profilo non è una lezione.
-  function lezioneDaAzione(a, { cosa = 'la lezione' } = {}) {
+  // `max`: una riga del diario può essere più lunga di una lezione.
+  function lezioneDaAzione(a, { cosa = 'la lezione', max = global.SN_CONST.LESSON_MAX } = {}) {
     const testo = testoVisibile(a && (a.testo ?? a.text ?? a.lezione));
     if (!testo) return { testo: '' };
-    const C = global.SN_CONST;
-    const n = C.agentStyleLength(testo);
-    if (n > C.LESSON_MAX) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(C.LESSON_MAX)}` };
+    const n = global.SN_CONST.agentStyleLength(testo);
+    if (n > max) return { testo, rifiuto: `${cosa} è lunga ${cifre(n)} caratteri e il massimo è ${cifre(max)}` };
     return { testo };
   }
 
