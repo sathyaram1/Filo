@@ -125,7 +125,7 @@ test('cinque aperture e chiusure del pannello red-team lasciano gli ascoltatori 
   await cinqueGiri();
   const prima = await misura();
   await cinqueGiri();
-  expect(await misura()).toEqual(prima);
+  comePrima(await misura(), prima);
 });
 
 // Su un sito il riquadro sta nello strato sopra la scheda, che resta vivo fra un'apertura e l'altra: aperto dalla
