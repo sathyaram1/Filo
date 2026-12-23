@@ -93,11 +93,6 @@ test('la bozza della home dopo un indirizzo aperto dalla barra: tornando indietr
   await batti(app, [...altro, 'Return']);
   await expect.poll(() => stato(app).then((s) => s.url), { timeout: 15_000 }).toBe(altro);
   const dopo = await stato(app);
-  console.log('SCHEDE', JSON.stringify(prima.schede), JSON.stringify(dopo.schede));
-  if (dopo.schede.length > prima.schede.length) return;
-  await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs; t.navigaCronologia('indietro', t.activeId); });
-  await expect.poll(() => stato(app).then((s) => s.url), { timeout: 15_000 }).toMatch(/^filo:\/\/newtab/);
-  const h2 = await home();
-  await h2.waitForTimeout(1500);
-  await expect(h2.locator('#input')).toHaveValue('una domanda lunga che sto ancora scrivendo');
+  expect(dopo.schede).toEqual([...prima.schede, altro]);
+  await expect((await home()).locator('#input')).toHaveValue('una domanda lunga che sto ancora scrivendo');
 });
