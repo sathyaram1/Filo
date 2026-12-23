@@ -186,9 +186,9 @@ test('senza ritiri l\'ultima si scarica e si installa come sempre', perOgniSiste
     assert.equal(await U.installaAllAvvioSeServe({}, { forza: true }), true);
     assert.equal(registro.lanciati.length, 1);
   }
-});
+}));
 
-perOgniSistema('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quella in uso', async (s) => {
+test('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quella in uso', perOgniSistema(async (s) => {
   const { u, ricordo } = await avvia({ ...s, ritirate: ['0.3.12'] });
   assert.deepEqual(u.scaricate, ['0.3.11']);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.11']);
