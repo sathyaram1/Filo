@@ -14,7 +14,7 @@ const { esegui } = await import(pathToFileURL(COMANDO).href);
 const gh = (args) => ({ manca: false, ok: true, uscita: args[1] === 'list' ? '[]' : '', errore: '' });
 
 function repoConCopia() {
-  const casa = realpathSync(mkdtempSync(join(tmpdir(), 'filo-3577-')));
+  const casa = cartellaTemporanea('filo-3577-');
   const repo = join(casa, 'Filo');
   const git = (...a) => execFileSync('git', ['-c', 'user.name=p', '-c', 'user.email=p@p', ...a], { cwd: repo });
   mkdirSync(join(repo, 'docs'), { recursive: true });
