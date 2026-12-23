@@ -485,7 +485,7 @@ test('la richiesta della demo senza link: Filo cerca e apre il risultato senza c
   await ripristina(app);
 });
 
-test('nei turni della scheda osservata niente segnalazione automatica, proposta di segnalazione o lezione; in un turno dell\'utente sì', async ({ app, shell, testServer }) => {
+test('nei turni della scheda osservata niente segnalazione automatica né proposta di segnalazione; in un turno dell\'utente sì', async ({ app, shell, testServer }) => {
   test.setTimeout(120_000);
   await home(app);
   await modelloFintoDelMain(app, [{ text: 'Non posso ordinare una pizza: non so farlo.' }]);
