@@ -36,19 +36,60 @@ Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
 `app/build.gradle.kts`, o `android:prepara` dice pronto e la prova offline no.
 
-## Il 429 è della connessione, non della richiesta
+## Gli indirizzi che servono
 
-Maven Central risponde 429 a circa il 40% delle richieste, perché l'indirizzo è
-condiviso. Provando sei connessioni da sei richieste l'una, ognuna dava o tutti
-200 o tutti 429: il rifiuto resta attaccato alla connessione. Gradle le riusa,
-quindi i suoi tentativi interni ricevevano sempre lo stesso no.
-`idleConnectionTimeout=1` gliene fa aprire una nuova ogni volta, e quasi tutto
-arriva in un lancio. Gradle tiene ciò che ha scaricato anche in un lancio
-fallito: per questo il comando rilancia e avanza.
+`android:prepara` è l'unico che ci va. In un ambiente nuovo, o quando dice che
+un indirizzo è vietato, si aprono questi:
+
+| Indirizzo | Cosa ne arriva |
+|---|---|
+| `dl.google.com` | l'SDK e le librerie di Google |
+| `repo.maven.apache.org` | Kotlin, Robolectric e il resto |
+| `services.gradle.org`, che rimanda a `github.com` e a `release-assets.githubusercontent.com` | Gradle 9.9.4 |
+
+L'owner ha aperto anche `plugins.gradle.org`: oggi non lo usa nessuno, perché i
+plugin arrivano dai primi due, e servirà a un plugin che sta solo lì.
+`downloads.gradle.org` invece è chiuso. L'ambiente ha già Gradle 8.14, che non
+basta al plugin Android 9: il wrapper scarica il suo.
+
+## I due rifiuti di Maven Central
+
+L'indirizzo da cui escono le routine è condiviso, e Maven Central gli risponde
+429 in due modi:
+
+- **le librerie piccole**, dal 17 al 45% delle volte secondo il momento. Il
+  rifiuto resta attaccato alla connessione: su sei connessioni da sei richieste
+  l'una, ognuna dava o tutti 200 o tutti 429. Gradle le riusa, e i suoi
+  tentativi interni ricevevano sempre lo stesso no: `idleConnectionTimeout=1`
+  gliene fa aprire una nuova ogni volta. Gradle tiene ciò che ha scaricato anche
+  in un lancio fallito, quindi il comando rilancia e avanza;
+- **i file grandi**, anche per ore, con `retry-after` da 10 a 16 ore. Una
+  connessione nuova non cambia niente: il 23/12 la libreria grafica nativa di
+  Robolectric (`nativeruntime-dist-compat`, 165 MB) ha preso 60 rifiuti su 60, e
+  una preparazione su tre è rimasta ferma lì.
+
+Per questo quella libreria è esclusa in `app/build.gradle.kts`: alle prove di
+adesso non serve. Torna, togliendo l'esclusione e riscrivendo le impronte,
+quando una prova userà un database (Room, SQLite) o guarderà un'immagine
+disegnata (`captureToImage`). Prima di aggiungere un altro file grande si guarda
+se una prova lo usa davvero.
 
 `repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
 Robolectric gira in modalità offline.
+
+## Rete, vietato o errore vero
+
+Il comando rilancia solo sulla rete, e la causa la legge dall'uscita. Tre casi in
+cui l'uscita normale non la dice:
+
+- il descrittore di un plugin, la prima cosa che Gradle chiede: rifiutato o
+  inesistente, scrive uguale «was not found in any of the following sources».
+  Il comando rifà quel lancio con `--info`: se ogni deposito ha risposto
+  «Resource missing» la versione è sbagliata, altrimenti è la rete;
+- l'elenco dei pacchetti dell'SDK: vietato o rifiutato per un momento, sdkmanager
+  scrive uguale «Failed to find package». La causa la aggiunge `--verbose`;
+- un 403 arriva spesso insieme a una connessione chiusa: vince il codice.
 
 ## sdkmanager
 
