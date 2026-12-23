@@ -68,9 +68,45 @@ lavori il feedback.
 **Il feedback si lavora intero.** Verifica, controllo di sicurezza e cancello
 giudicano l'intero feedback: non si spezza in sotto-feedback.
 
+## Prima del codice, la pagina di disegno
+
+Ogni primo lavoro comincia da una pagina che dice cosa costruire, scritta da un
+agente nuovo che il codice non lo ha visto. Si fa sempre, anche per quello che
+sembra un errore da due righe: è la pagina a dire se finisce lì. Quindi, prima
+di aprire un file del progetto:
+
+1. Lancia un sotto-agente (`subagent_type: general-purpose`, `model: opus`,
+   `run_in_background: false`) col prompt del blocco «Il passo di disegno, già
+   pronto», in fondo a questo ruolo, copiato intero. Non aggiungere la tua idea
+   della soluzione: la seguirebbe.
+2. Leggi la pagina che ha scritto e consegnala com'è:
+
+   ```bash
+   node scripts/routine-channel.mjs deliver pagina --pagina <pagina.md>
+   ```
+
+   L'owner la trova in Gestione, chi verifica la riceve, e la messa in revisione
+   senza pagina viene rifiutata.
+3. Poi il codice, e il piano se serve: parte dalla pagina.
+
+Nessuno deve approvarla. Decide lei cosa si costruisce, salvo le scelte del suo
+punto 10: ognuna è una domanda per l'owner («Un trade-off che non si misura non
+lo decidi tu: lo chiedi»). Se il codice ti porta altrove, stàccatene: ogni
+differenza va in `scostamenti` nella consegna, e **il report comincia da lì**,
+col perché.
+
+Se la pagina non arriva, rilancia una volta lo stesso prompt; se manca ancora,
+la scrivi tu dallo stesso fascicolo e lo dici nel report. Se è `deliver pagina` a
+essere rifiutato (exit 4) per un motivo che non sta nella pagina, il motivo va
+nel report e il lavoro prosegue.
+
+Se `payload.pagina` c'è, la pagina è già stata scritta e consegnata in un
+tentativo prima di questo: non si rifà, e il blocco in fondo non c'è. La leggi e
+parti da lì.
+
 ## Il piano di un lavoro grosso
 
-Un lavoro grosso (una spec in più fasi, o un pacchetto) comincia da un piano:
+Un lavoro grosso (una spec in più fasi, o un pacchetto) ha anche un piano:
 le parti, l'ordine, come si prova ognuna. Scrivilo in un file fuori dal repo e
 consegnalo prima di toccare codice; a ogni parte chiusa aggiornalo e
 riconsegnalo:
