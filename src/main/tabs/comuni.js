@@ -133,13 +133,6 @@ function indirizzoCanonico(url) {
   try { return new URL(String(url)).href; } catch (_) { return String(url || ''); }
 }
 
-// L'ultima volta che la scheda ha suonato (#1397): se suona ancora è adesso, non quando è partita. Chi la chiude o salva
-// la sessione mentre suona la legge da qui, o perderebbe contro un video fermato dopo l'inizio della musica.
-function ultimoSuono(tab) {
-  if (!tab) return 0;
-  return tab.audible && tab._suonaOra ? Date.now() : (tab.audioAt || 0);
-}
-
 // Lettura e visione portate da prima (sessione, archivio, copia) valgono solo sulla pagina per cui la scheda è nata:
 // portata altrove senza un gesto nella pagina, quella nuova non risulta letta fin lì (#349.4). L'ancora non cambia pagina.
 function sullaPaginaNata(tab) {
