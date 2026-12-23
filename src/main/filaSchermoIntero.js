@@ -138,10 +138,13 @@ class FilaSchermoIntero {
 
   // Il tasto destro lo apre la shell, coi menu della linguetta e della fila: un solo posto per le voci (shell.js).
   _menu(dati, scheda) {
+    this._allaShell(scheda ? 'scheda' : dati && dati.cosa === 'nuova' ? 'nuova' : 'fila', scheda, dati);
+  }
+
+  _allaShell(cosa, scheda, dati) {
     const shell = this.win && this.win.webContents;
     if (!shell || shell.isDestroyed() || !this.mostrata()) return;
     const b = this.vista.getBounds();
-    const cosa = scheda ? 'scheda' : dati && dati.cosa === 'nuova' ? 'nuova' : 'fila';
     try { shell.send('shell:menu-da-fuori', { cosa, id: scheda ? scheda.id : '', x: b.x + coord(dati && dati.x), y: b.y + coord(dati && dati.y) }); } catch (_) {}
   }
 
