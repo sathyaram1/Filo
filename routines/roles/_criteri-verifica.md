@@ -59,3 +59,5 @@
    feedback lo chieda è un rilievo, e uno nuovo entra togliendone o
    accorciandone un altro.
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE). Una regola sul testo, una parola chiave o una soglia messe al posto del modello sono un rilievo, salvo le eccezioni scritte lì.
+
+<!-- includi: _controlli-pagina.md -->
