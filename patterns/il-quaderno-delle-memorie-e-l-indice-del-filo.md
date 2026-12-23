@@ -49,6 +49,20 @@ testo e tiene solo gli id del tratto.
 - **Le schede chiuse di prima del filo** entrano nel filo alla loro data, legate alla loro voce d'archivio, che tiene
   riassunto e vettore (`entranoSchedeChiuse` in `src/main/services/ilFilo.js`, una volta, e dopo ogni import).
 
+## Il diario delle conversazioni
+
+Le righe che la compattazione scrive guidano le risposte quanto la memoria, quindi stanno nel quaderno con gli stessi
+gesti (decisione dell'owner, D-277). Le tiene `src/main/services/compattazioneFilo.js`, in `livelli.json`.
+
+- **Il quaderno mostra le righe che il modello ha davanti** (`righeInVista`, la stessa funzione del CONTESTO): i giorni,
+  e le ore che nessun giorno riassume. Un'ora già dentro un giorno non si mostra.
+- **Un giorno non dice più quello che un'ora non dice.** Corretta o tolta un'ora, la riga del suo giorno esce subito e si
+  rifà dalle ore che restano; tolto un giorno, le sue ore vanno via con lui e con lui tornano.
+- **Una riga corretta dall'utente non si riscrive.** Se arrivano ore nuove di quel giorno, il riassunto parte dalle sue
+  parole. L'ora o il giorno in testa alla riga restano anche se la correzione li toglie: il modello la colloca da lì.
+- **Le nascoste del diario seguono il filo** come le altre righe: cancellata la conversazione, spariscono.
+- **A parole** `memoria(dimentica)` e `memoria(correggi)` guardano il diario solo se nella memoria non trovano la riga.
+
 ## Cosa non fare
 
 - Non ricomporre una riga dal suo testo dopo una correzione: la correzione tiene le fonti della riga che sostituisce.
