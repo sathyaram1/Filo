@@ -102,7 +102,7 @@ test('Linux: /proc, voci del menu, luminosità e salute da una radice finta', { 
     scrivi('proc/50/fdinfo/9', 'drm-client-id:\t7\ndrm-pdev:\t0000:00:02.0\ndrm-engine-render:\t2000000000 ns\n');
     scrivi('proc/50/fdinfo/10', 'drm-client-id:\t7\ndrm-pdev:\t0000:00:02.0\ndrm-engine-render:\t2000000000 ns\n');
     scrivi('opt/spotify/spotify', '');
-    symlinkSync(join(radice, 'opt/spotify/spotify'), join(radice, 'proc/50/exe'));
+    collegaFile(join(radice, 'opt/spotify/spotify'), join(radice, 'proc/50/exe'));
     scrivi('usr/share/applications/spotify.desktop', `[Desktop Entry]\nType=Application\nName=Spotify\nExec=env X=1 "${join(radice, 'opt/spotify/spotify')}" %U\n`);
     scrivi('usr/share/applications/nascosto.desktop', '[Desktop Entry]\nType=Application\nName=Nascosto\nNoDisplay=true\nExec=nascosto\n');
     scrivi('sys/class/backlight/intel/brightness', '300\n');
