@@ -492,6 +492,26 @@
       <input type="number" id="doppioCtrlSoglia" min="150" max="1500" step="50" style="width:120px;" />
     </section>
 
+    <!-- #3450 — gli argomenti e le parole imparate li disegna preferences-riflessione.js; pausa, batteria e spesa in Avanzate. -->
+    <section id="sec-riflessione">
+      <h2>Riflessione</h2>
+      <div class="sn-toggle-row">
+        <label title="Mentre non usi il computer un modello rilegge quello che hai fatto con Filo e prepara quello che può. La mattina una riga nella home dice cosa ha fatto, e ogni cosa si annulla.">
+          <input type="checkbox" id="riflessioneAccesa" />
+          <span>Una volta al giorno Filo rilegge la giornata</span>
+        </label>
+      </div>
+      <label for="riflessioneOra" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Alla prima pausa dopo le</label>
+      <input type="time" id="riflessioneOra" style="width:120px;" />
+      <p class="sn-muted" style="margin-top:12px;">Cosa guarda</p>
+      <div id="riflessioneArgomenti"></div>
+      <div id="paroleBarraBlocco" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Parole che la barra della home ha imparato</p>
+        <div id="paroleBarra" class="mem-box"></div>
+      </div>
+      <span id="riflessioneHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+    </section>
+
     <section id="sec-advanced" style="margin-top:32px;border-top:1px solid var(--sn-border);padding-top:8px;">
       <h2>Impostazioni avanzate</h2>
       <p class="sn-muted">Qui puoi modificare ogni aspetto estetico di Filo. Ricorda però che puoi sempre chiedere a Filo di fare le modifiche, se non ti va di cercare l'impostazione giusta.</p>
