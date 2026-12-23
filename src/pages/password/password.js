@@ -569,9 +569,11 @@
   }
 
   $('cerca').addEventListener('input', () => { filtro = semplice($('cerca').value).trim(); disegna(); });
-  chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.PASSWORD_CAMBIATE) carica(); });
-  // Un segreto non resta a schermo in una scheda che nessuno guarda.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && aperta) copri(aperta); });
+  chrome.runtime.onMessage.addListener((m) => {
+    if (m && m.type === MSG.PASSWORD_CAMBIATE) carica();
+    // Un segreto non resta a schermo in una scheda che nessuno guarda. Lo dice il main: qui `document.hidden` resta falso.
+    if (m && m.type === MSG.TAB_IN_VISTA && m.inVista === false && aperta) copri(aperta);
+  });
   window.addEventListener('hashchange', () => { if (dati) vaiAllAncora(); });
   carica().then(() => { if (dati) vaiAllAncora(); });
 })();
