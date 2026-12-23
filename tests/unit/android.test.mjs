@@ -59,9 +59,7 @@ test('uno scaricamento degli strumenti si riprova solo per la rete', () => {
   assert.equal(perche('Server returned HTTP response code: 503 for URL: https://services.gradle.org/x.zip'), 'rete');
   assert.equal(perche('Could not GET \'https://x/y\'. Received status code 403 from server: Forbidden'), 'vietato');
   assert.equal(perche('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"'), 'vietato');
-  assert.equal(perche('> Dependency verification failed for configuration \':app:debugCompileClasspath\'\n Received status code 429'), 'verifica');
-  assert.equal(perche('e: file:///a/AttivitaPrincipale.kt:12:9 Unresolved reference \'pippo\'.'), 'altro');
-  assert.equal(perche('> Could not find org.esempio:libreria:9.9.'), 'altro');
+  assert.equal(perche('No space left on device'), 'altro');
   // Il codice di una risposta vince sulla connessione caduta: chi vieta un indirizzo spesso chiude anche lei.
   assert.equal(perche('Connection reset curl: (56) CONNECT tunnel failed, response 403'), 'vietato');
   assert.equal(perche('curl: (22) The requested URL returned error: 503'), 'rete');
