@@ -23,7 +23,8 @@ export function canonicoVero(p) {
 export function sottoLaCartella(percorso, cartella) {
   const norm = (p) => { const v = canonicoVero(resolve(p)); return process.platform === 'win32' ? v.toLowerCase() : v; };
   const r = relative(norm(cartella), norm(percorso));
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r));
+  // `..chiavi` è una cartella dentro, non un'uscita.
+  return r === '' || (r !== '..' && !r.startsWith(`..${sep}`) && !isAbsolute(r));
 }
 
 /** Il repo git che contiene `percorso`: la cartella git comune alle sue copie di lavoro, e chi e come si chiama su GitHub. null se nessuno. */
