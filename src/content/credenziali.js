@@ -80,7 +80,7 @@
   function carta(l) {
     const di = (t) => { const x = l.find((y) => y.tipo === t && testo(y.el).trim()); return x ? x.el : null; };
     const num = di('carta.numero');
-    if (!num || !scritti.has(num) || !K.luhn(num.value)) return null;
+    if (!num || !scritti.has(num) || !K.cartaVera(num.value)) return null;
     let s = di('carta.scadenza') ? K.leggiScadenza(di('carta.scadenza').value) : null;
     if (!s && di('carta.mese') && di('carta.anno')) {
       const m = di('carta.mese'); const a = di('carta.anno');
