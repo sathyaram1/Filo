@@ -702,12 +702,9 @@
     // Lista EFFETTIVA (codice ⊕ override remoto): è quella che l'app applica, ed
     // è quella che il salvataggio riscrive per intero.
     renderExcluded(cfg.excludedProviders || [], cfg.excludedProviderReasons || []);
-    renderDelicate(cfg.sitiDelicati, cfg.sitiDelicatiDiSerie);
-    renderContesto(cfg.contestoFilo, cfg.contestoFiloDiSerie);
-    renderLunghezza(cfg.lunghezzaRisposte, cfg.lunghezzaRisposteDiSerie);
-    renderCorsia(cfg.corsiaVeloce, cfg.corsiaVeloceDiSerie);
+    campi.mostra(cfg);
     ensureProviderCatalog();
-    $('providerSort').value = normSort(cfg.providerSort) || 'auto';
+    window.SN_MANAGE_BOZZE.segna($('providerSort'), normSort(cfg.providerSort) || 'auto');
     // Combobox modelli: semina con gli id già nel registry (compaiono subito),
     // poi carica i cataloghi completi in background (non blocca il render).
     seedDatalistsFromRegistry(cfg.modelRegistry || {});
