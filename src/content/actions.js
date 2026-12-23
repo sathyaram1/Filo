@@ -1407,7 +1407,7 @@
 
   // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
   async function shareLink(linkEl) {
-    await condividiIndirizzo(indirizzoDelLink(linkEl));
+    await condividiIndirizzo(indirizzoDelLink(linkEl), nomeDelLink(linkEl));
   }
 
   // Un filmato si condivide da dove lo si guarda: il collegamento che lo apre, il suo file, o la pagina quando il file
