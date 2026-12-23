@@ -72,8 +72,8 @@ function finisci(g, root, primo) {
 /**
  * `porta-commit [<sha>…]`: porta quei commit sul ramo assegnato della cartella posizionata, da qualunque worktree dello
  * stesso deposito. Fuori dal ramo assegnato ci torna prima; senza sha porta quelli del ramo lasciato nati in questo
- * lavoro. Rilanciato dopo un conflitto risolto, finisce. `aMeta`: l'operazione di git in corso, '' se nessuna.
- * → { ok, righe }
+ * lavoro. Un commit che non è nato qui durante il lavoro (scaricato, o di prima) si rifiuta. Rilanciato dopo un conflitto
+ * risolto, finisce. `aMeta`: l'operazione di git in corso, '' se nessuna. → { ok, righe }
  */
 export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
   const g = gitCheCommitta(root);
