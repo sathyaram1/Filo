@@ -92,6 +92,20 @@
     return classi.find((c) => c === 'testo' || c === 'sito') || classi[0] || 'altro';
   };
 
+  // `wget -e nome=valore` è una riga di .wgetrc: vale l'opzione che nomina (`user_agent`), e un nome ignoto resta un testo
+  // che può uscire. wget non guarda maiuscole, `-` e `_`.
+  const senzaTrattini = (nome) => nome.replace(/[-_\s]/g, '').toLowerCase();
+  const RIGA_WGET = new Map([...WGET.lunghe].map(([nome, classe]) => [senzaTrattini(nome), { nome, classe }]));
+  for (const p of ['httpproxy', 'httpsproxy', 'ftpproxy']) RIGA_WGET.set(p, { nome: 'proxy', classe: 'sito' });
+  for (const p of ['robots', 'useproxy', 'checkcertificate', 'recursive', 'reclevel', 'quiet', 'verbose', 'continue', 'timestamping', 'noclobber', 'pagerequisites', 'convertlinks', 'noparent', 'spanhosts', 'contentdisposition']) {
+    RIGA_WGET.set(p, { nome: p, classe: 'altro' });
+  }
+  function rigaDiWget(o) {
+    const k = o.valore.indexOf('=');
+    const voce = k > 0 && RIGA_WGET.get(senzaTrattini(o.valore.slice(0, k)));
+    return voce && voce.nome !== 'execute' ? { ...o, ...voce, valore: o.valore.slice(k + 1).trim() } : o;
+  }
+
   // Gli argomenti di curl, wget o git come li divide il programma: { nome, classe, valore } per un'opzione (classe e valore
   // solo se ne prende uno, `i` = la parola dove sta il valore), { arg } per un indirizzo. null per gli altri programmi. Le
   // corte si attaccano (`-fsSLo f`, `-qO f`): quella che prende un valore chiude il gruppo.
