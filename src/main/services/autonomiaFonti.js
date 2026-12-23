@@ -484,6 +484,7 @@ module.exports = {
   classeLettaDelCompito,
   fileScaricato,
   decisioneAutonomia,
+  riquadroDomanda,
   decisioneAzionePagina,
   decisioneComandoAMano,
   fraseNo,
