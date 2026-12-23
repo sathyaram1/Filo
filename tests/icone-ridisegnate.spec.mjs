@@ -6,8 +6,13 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
 import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+globalThis.self = globalThis.self || globalThis;
+createRequire(import.meta.url)('../src/shared/icons.js');
+const ICONS = globalThis.SN_ICONS;
 
 const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '.shots');
 mkdirSync(SHOTS, { recursive: true });
