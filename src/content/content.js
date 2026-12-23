@@ -3077,6 +3077,9 @@
   function chiediAiuto(context) {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
     const riferimento = context && context.riferimento;
+    // La home è già la chat: il riferimento lo prende lei.
+    if (riferimento && location.protocol === 'filo:'
+      && !document.dispatchEvent(new CustomEvent('filo-riferimento', { cancelable: true, detail: riferimento }))) return;
     Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri', ...(riferimento ? { riferimento } : {}) })).catch(() => null)
       .then((r) => { if (!(r && r.ok)) Sidebar.open(context); });
   }
