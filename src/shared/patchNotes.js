@@ -12,6 +12,7 @@
       version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },
+        { testo: 'Se dai l\'OK a un\'azione di Filo e l\'azione non riesce, quando poi chiedi «fatto?» Filo sa che l\'OK gliel\'avevi dato e ti dice cosa non è andato.', segnalazione: 1783 },
       ],
     },
     {
