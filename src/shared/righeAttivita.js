@@ -358,9 +358,9 @@
       const val = a.valore ?? a.value ?? a.val ?? a.colore;
       const f = pezziCambi(a);
       if (typeof f[0] === 'string') f[0] = f[0].replace(/^aspetto, /, '');
-      if (f.length) return aPezzi('🎨', ['Aspetto · ', ...f]);
+      if (f.length) return aPezzi(['Aspetto · ', ...f]);
       // Senza evento il valore era già quello: si dice come per le preferenze, mai «token = valore» (#557).
-      return aPezzi('🎨', [`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
+      return aPezzi([`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
     },
     PROXY_TAB: (a) => aPezzi('🌍', ['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
     RIMUOVI_PROXY: () => ({ icon: '🌍', text: 'Scheda riportata in Italia' }),
