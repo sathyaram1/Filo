@@ -2372,6 +2372,7 @@
     $('avvisoCreditiAttivo').addEventListener('change', persist);
     $('spiegaAnticipata').addEventListener('change', persist);
     $('precaricoVisibili').addEventListener('change', persist);
+    $('schedePagineGiudizio').addEventListener('change', persist);
     $('feedbackRilettura').addEventListener('change', persist);
     $('aiutoCommenti').addEventListener('change', persist);
     $('rifiutoModello').addEventListener('change', persist);
