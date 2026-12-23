@@ -225,7 +225,8 @@ test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo 
   const scrivi = async (id, v) => { await pref.locator(id).fill(v); await pref.locator(id).press('Tab'); };
   const stima = pref.locator('#riflessioneStima');
   await expect(stima).toContainText('circa 1 minuto a riflessione');
-  await expect(stima).not.toContainText('non parte');
+  // Col listino di OpenRouter «può non bastare», senza «non parte»: dipende dalla rete della macchina.
+  await expect(stima).not.toContainText('tetto');
   await scrivi('#riflessioneOra', '20:30');
   await scrivi('#riflessionePausa', '25');
   await scrivi('#riflessioneBatteria', '55');
