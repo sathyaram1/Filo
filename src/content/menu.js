@@ -1691,6 +1691,7 @@
     }
     g.__snColonne = Number.isFinite(a.colonne) ? a.colonne : null;
     g.__snRiposo = String(it.oggetto || '');
+    g.__snConferma = a.chiusura === 'conferma';
     // «Solo al passaggio» (#3069.3): a riposo niente riga; sopra un'icona il riquadro cresce verso l'alto.
     g.__snAlPassaggio = a.nome === 'passaggio';
     if (g.__snAlPassaggio) g.classList.add('sn-menu-griglia-al-passaggio');
