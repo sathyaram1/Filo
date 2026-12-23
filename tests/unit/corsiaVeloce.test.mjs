@@ -161,6 +161,17 @@ test('durate e orari in inglese (#3178)', () => {
   assert.deepEqual(v(C.candidati.orari('sveglia alle 7 di sera')), ['19:00']);
 });
 
+// L'ora della riflessione detta in chat (#3450) si legge come quella di una sveglia.
+test('un’ora detta da sola, a cifre o a parole; più ore, o altro, non sono un’ora', () => {
+  for (const [v, a] of Object.entries({
+    22: '22:00', '22:30': '22:30', 'alle 21:30': '21:30', 'le 10 di sera': '22:00', 'alle 9 e mezza di sera': '21:30',
+    'alle dieci di sera': '22:00', 'dopo le 21': '21:00', mezzanotte: '00:00', '11 di notte': '23:00', 'le 2 di notte': '02:00', '12 di notte': '00:00',
+  })) assert.equal(C.oraSola(v), a, v);
+  for (const v of ['', null, '25', '22:75', 'tardi', '7 o 8', 'alle 22 il tema scuro']) assert.equal(C.oraSola(v), null, String(v));
+  assert.deepEqual(C.candidati.orari('sveglia alle 9 e mezza di sera').map((x) => x.valore), ['21:30']);
+  assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial('ora_riflessione', 'alle dieci di sera').partial, { riflessione: { ora: '22:00' } });
+});
+
 test('i pezzi: un candidato solo si prende, più candidati li sceglie il classificatore', () => {
   const uno = C.richiesta('timer 1 ora e 30 minuti');
   assert.ok(!Object.keys(uno.questions).some((k) => k.startsWith('p_timer_')), 'un frammento solo: niente domanda sul pezzo');
