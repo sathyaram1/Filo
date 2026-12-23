@@ -815,7 +815,7 @@ rispondere.
      qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7). Lo stesso quella
      del terzo no di fila del controllo automatico dei comandi (#3331).
      Un **«da fare»** che può fare un agente o una sessione locale (§ 3.1) si
-     chiude allo stesso modo, con la stessa operazione `guasto` (#3412): il
+     chiude allo stesso modo, con lo stesso comando `guasto` (#3412): il
      feedback aperto o riusato è quello che fa il passo, il lavoro fermo lo
      aspetta. Uno che non fermava niente si chiude senza attesa.
   2. **Un doppione** (#1928). Se una delle `vive` chiede all'owner la stessa
