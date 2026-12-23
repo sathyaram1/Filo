@@ -1471,7 +1471,7 @@
       // trova il main (`_righe`); nessuna, più d'una o una correzione che il tetto rifiuta → 1, il dispatch lo dice.
       costo: (a) => {
         const r = Array.isArray(a && a._righe) ? a._righe : [];
-        const l = lezione({ testo: a && a.nuovo });
+        const l = correzione(a);
         return r.length === 1 && l.testo && !l.rifiuto ? 2 : 1;
       },
       campo: null,
