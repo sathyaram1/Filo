@@ -438,13 +438,17 @@ async function misuraComponentiChiusi(webContents) {
 
 // Le due misure insieme. Senza risposta dal protocollo in tempo la foto parte coperta come prima: le pagine coi
 // componenti chiusi sono rare, una foto che non parte mai no.
-async function campiSegretiFuoriPagina(webContents) {
-  const vuoto = { campi: [], nonCoperti: false };
+async function campiSegretiFuoriPagina(webContents, { inVista = false } = {}) {
+  const vuoto = { campi: [], ripetuti: [], nonCoperti: false, misurati: false };
   const [riquadri, chiusi] = await Promise.all([
-    campiSegretiNeiRiquadri(webContents).catch(() => vuoto),
+    campiSegretiNeiRiquadri(webContents, { inVista }).catch(() => vuoto),
     entro(campiSegretiNeiComponentiChiusi(webContents), ATTESA_COMPONENTI_MS).then((r) => r || vuoto),
   ]);
-  return { campi: riquadri.campi.concat(chiusi.campi), nonCoperti: riquadri.nonCoperti || chiusi.nonCoperti };
+  return {
+    campi: riquadri.campi.concat(chiusi.campi), ripetuti: riquadri.ripetuti,
+    nonCoperti: riquadri.nonCoperti || chiusi.nonCoperti,
+    misurati: riquadri.misurati && chiusi.misurati !== false,
+  };
 }
 
 module.exports = {
