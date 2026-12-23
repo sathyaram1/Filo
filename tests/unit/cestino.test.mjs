@@ -104,8 +104,15 @@ test('svuotato il cestino, il file non torna e lo dice; quello di un altro con l
   const voce = await C.cestina(p, { trashItem });
   for (const d of ['files', 'info']) for (const n of readdirSync(join(cestino, d))) rmSync(join(cestino, d, n));
   avanti(3600);
-  await trashItem(scrivi(p, 'di dopo'));
-  assert.deepEqual(await C.rimetti([voce]), [{ ok: false, nome: 'nota.txt', perche: C.PERCHE.manca }]);
+  // L'orologio del disco va a scatti di qualche millisecondo: il file nuovo deve nascere dopo lo spostamento.
+  await new Promise((r) => setTimeout(r, 30));
+  scrivi(p, 'di dopo');
+  // Il disco ridà spesso al file nuovo il numero di quello cancellato: qui si forza, perché non sia un caso.
+  const conIlSuoNumero = { ...voce, ino: String(statSync(p, { bigint: true }).ino) };
+  const manca = [{ ok: false, nome: 'nota.txt', perche: C.PERCHE.manca }];
+  assert.deepEqual(await C.rimetti([conIlSuoNumero]), manca, 'il file nuovo al suo posto non è quello tolto');
+  await trashItem(p);
+  assert.deepEqual(await C.rimetti([conIlSuoNumero]), manca, 'nemmeno quando è nel cestino');
   assert.equal(existsSync(p), false);
 });
 
