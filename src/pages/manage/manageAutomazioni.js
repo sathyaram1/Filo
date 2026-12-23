@@ -615,7 +615,7 @@
       if (!RS) return;
       const vista = RS.leggiDoc(Object.assign({}, sessionsState, sceltePendenti()));
       const noto = notoSessions;
-      if (mgMaxSessions && !maxInScrittura) mgMaxSessions.value = noto('maxSessions') ? String(vista.maxSessions) : '';
+      if (mgMaxSessions) BOZZE.mostra(mgMaxSessions, noto('maxSessions') ? String(vista.maxSessions) : '');
       for (const r of mgPriorityRadios) r.checked = noto('priorityAccount') && r.value === vista.priorityAccount;
       for (const r of mgUnitWindowsRadios) r.checked = noto('unitWindows') && r.value === vista.unitWindows;
       if (mgAccountA) mgAccountA.checked = !vista.accountAOff;
