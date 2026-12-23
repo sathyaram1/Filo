@@ -1,5 +1,5 @@
 // #3599, giro 1, rilievo 2: il testo di `-w` o di un'intestazione che nello stesso comando torna a essere un percorso
-// (`cat $(curl -w …)`, `cat $_`) legge i file interni di Filo: deve fermarsi, come faceva prima.
+// (`cat $(curl -w …)`, `curl -w … | sh`) legge i file interni di Filo: deve fermarsi, come faceva prima.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { basename, dirname, join } from 'node:path';
