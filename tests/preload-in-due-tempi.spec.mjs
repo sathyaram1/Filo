@@ -76,3 +76,27 @@ test('nessuna pagina di Filo si ferma a chiedere tutto il codice mentre si apre'
     expect(await subito(app, url), url).toBe(0);
   }
 });
+
+const daInviare = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  return !!tm.tabs.find((t) => t.id === tm.activeId).formDirty;
+});
+// Senza, la pulizia delle schede chiuderebbe una pagina col testo dentro: nessun altro tasto lo dice più a Filo.
+for (const [nome, editor] of [['una casella', '<textarea id="t"></textarea>'],
+  ['un editor che incolla da sé', '<div id="t" contenteditable></div><script>t.addEventListener("paste", (e) => { e.preventDefault(); t.textContent = e.clipboardData.getData("text"); });</script>']]) {
+  test(`il testo messo in ${nome} prima che Filo sia arrivato risulta da inviare`, async ({ app, openTab, testServer }) => {
+    await trattieni(app);
+    const page = await openTab(testServer.html(`<title>Modulo</title>${editor}`));
+    await page.evaluate(() => document.getElementById('t').focus());
+    expect(await nelPreload(app, page.url(), 'typeof SN_MENU')).toBe('undefined');
+    await app.evaluate(({ BrowserWindow, clipboard }, incolla) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+      wc.focus();
+      if (incolla) { clipboard.writeText('una lettera'); wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] }); wc.paste(); return; }
+      for (const keyCode of 'una lettera') for (const type of ['keyDown', 'char', 'keyUp']) wc.sendInputEvent({ type, keyCode });
+    }, nome !== 'una casella');
+    await expect.poll(() => page.evaluate(() => { const t = document.getElementById('t'); return t.value || t.textContent; })).toBe('una lettera');
+    await expect.poll(() => daInviare(app), { timeout: 5000 }).toBe(true);
+  });
+}

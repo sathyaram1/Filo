@@ -126,6 +126,7 @@
 
   async function init() {
     chiediRiquadriPerTesto();
+    const presto = scrittoPresto();
     settings = await fetchSettings();
     applyTheme(settings.theme);
     applyThemeTokens(settings.themeTokens);
@@ -154,7 +155,7 @@
     }
     // Il testo da inviare invece si guarda in ogni frame: editor, commenti e
     // moduli di contatto stanno spesso in un riquadro (#824).
-    try { startFormTracker(); } catch (_) {}
+    try { startFormTracker(presto); } catch (_) {}
 
     // Lo si CHIEDE invece di aspettare l'annuncio, che parte solo al cambio: una pagina
     // arrivata dopo offrirebbe «Schermo intero» mentre ci si è già dentro (#514).
@@ -464,7 +465,24 @@
   // (#824). Conta il testo nato da un gesto (o scritto da Filo per lui), seguito per contenuto; il sito
   // l'ha ricevuto quando una richiesta riuscita lo porta (src/main/tabs.js). Contano anche le scelte di un questionario
   // (scelteModulo.js). Porte: tests/tab-auto-archive.spec.mjs e tests/pulizia-quanto-proteggere.spec.mjs.
-  function startFormTracker() {
+  // Chi scrive appena la pagina si vede lo fa mentre le impostazioni si leggono ancora: senza, quel testo non è di nessuno.
+  function scrittoPresto() {
+    const presi = [];
+    const TIPI = ['beforeinput', 'input', 'change', 'paste', 'drop'];
+    const prendi = (e) => {
+      const t = (e.composedPath && e.composedPath()[0]) || e.target;
+      const prima = /^(beforeinput|paste|drop)$/.test(e.type) && t ? (typeof t.value === 'string' ? t.value : t.textContent || '') : null;
+      presi.push({ type: e.type, isTrusted: e.isTrusted, inputType: e.inputType, target: t, prima });
+    };
+    for (const tipo of TIPI) window.addEventListener(tipo, prendi, { capture: true, passive: true });
+    return () => {
+      for (const tipo of TIPI) window.removeEventListener(tipo, prendi, true);
+      return presi.splice(0);
+    };
+  }
+
+  function startFormTracker(presto) {
+    const giaScritto = presto();
     if (/^filo:\/\/(options|preferences)\//i.test(location.href)) return;
     const PAGINA_DI_FILO = /^filo:/i.test(location.href);
     // Area in cui l'utente ha scritto → testo che mostrava prima che ci scrivesse.
@@ -827,7 +845,7 @@
       const campo = campoDa(e);
       if (!campo) { scrittoInOpaco(e); return; }
       const area = areaDi(campo);
-      if (!aree.has(area)) basi.set(area, testo(area));
+      if (!aree.has(area)) basi.set(area, typeof e.prima === 'string' ? e.prima : testo(area));
     }
     function onFormInput(e) {
       if (!gesto(e)) return;
@@ -848,7 +866,7 @@
       if (!campo) return;
       const area = areaDi(campo);
       scrittoIl.set(area, Date.now());
-      scritto(area, testo(area), campo);
+      scritto(area, typeof e.prima === 'string' ? e.prima : testo(area), campo);
       setTimeout(() => {
         if (aree.has(area) && !lunghe.has(area)) digitati.set(area, essenziale(testo(area)));
         aggiorna();
@@ -1057,6 +1075,11 @@
     if (aree.size) { aggiorna(); mandaImpronte(); }
 
     osserva(window);
+    for (const e of giaScritto) {
+      if (e.type === 'beforeinput') onPrima(e);
+      else if (e.type === 'paste' || e.type === 'drop') onIncolla(e);
+      else { onFormInput(e); if (e.type === 'change') onScelta(e); }
+    }
     // Pagina tornata dalla cache di navigazione: per il main è un documento nuovo.
     window.addEventListener('pageshow', (e) => {
       if (!e.persisted) return;
