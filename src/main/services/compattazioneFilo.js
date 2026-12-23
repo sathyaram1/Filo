@@ -646,6 +646,7 @@ function imposta(dip) { Object.assign(_dip, dip || {}); }
 
 module.exports = {
   _dip, imposta, carica, compattato, fonteScaduta, compatta, riassumiGiorni, sezione, dimenticaChat, dimenticaPagine, righe, tokenDelTratto,
+  diario, correggiRiga, togliRiga, rimettiRiga, cancellaRiga, suDiario,
   segnaBase, base, limiti, scriviMemoria, inAttesa, decidi, suCompattazione, programmaFermo, avvia, dimenticaIncognito, azzera,
 };
 globalThis.SN_COMPATTAZIONE = module.exports;
