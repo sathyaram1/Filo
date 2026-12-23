@@ -24,7 +24,15 @@ Niente saldo e niente dollari: percentuale e azzeramento l'app li legge da OpenR
   dalla lista). Ritira anche la chiave di un posto dato dalla lista.
 - Risposte: `{ status: "ok", key, pseudonym }` (la chiave in chiaro arriva solo qui);
   `{ status: "attesa", posizione, motivo, riapreIl? }`; `already_in`, `invalid_code` (anche i codici degli utenti
-  normali, che non valgono più), `code_used`, `provider_error`, `not_configured`, `internal`.
+  normali, che non valgono più), `code_used`, `provider_error`, `not_configured`, `internal`, `disabled` (#3460: anche
+  col codice, e uguale in `walletReissue`: nessuna chiave nuova).
+
+## La chiave di un posto fermo (#3460)
+
+Un posto liberato non ha una chiave viva: OpenRouter risponde 401. L'app allora chiede `walletState`: con `"no"` (o in
+lista) richiede il posto con `walletRedeem {}` e rifà la stessa chiamata con la chiave nuova, o dice la lista; con
+`disabled` dice che l'accesso è sospeso; con `"si"` e la chiave consegnata il rifiuto ha un'altra causa e risale com'è.
+Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consumare un altro uso.
 
 ## Profilo leggero (in più)
 
