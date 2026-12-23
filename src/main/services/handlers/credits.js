@@ -374,7 +374,13 @@ module.exports = function register(on, ctx) {
           // così alla prossima apertura non ricompare.
           await Credits.award({ kind: 'feedback_resolved', credits, ref: fid });
         }
-        rewards.push({ id: fid, num, name, explanation, status, credits });
+        // Chiusa senza modifiche: cambia stato in «Le tue segnalazioni», col motivo, e la home non ringrazia.
+        if (!risolta) continue;
+        rewards.push({
+          id: fid, num, name, explanation, credits,
+          daFilo: !!(voce && voce.daFilo),
+          prova: globalThis.SN_PATCH_NOTES?.apriDi?.(num) || '',
+        });
       }
       await MINE.segnaControllo(adesso, { visti: guardati, impara: imparati, scansione });
       const totalCredits = rewards.reduce((s, r) => s + r.credits, 0);
