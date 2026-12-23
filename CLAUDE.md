@@ -146,8 +146,8 @@ sospetto.
 
 ## Iniziativa: nel dubbio, completa
 
-I feedback arrivano spesso poco specificati. Il tuo lavoro è ricostruire
-**l'intento** e completare ciò che implica.
+I feedback arrivano spesso poco specificati: ricostruisci **l'intento** e
+completa ciò che implica.
 
 - **Invarianti UX ovvie**: si fanno, sempre. Se si può aggiungere X si deve
   poter rimuovere X; se l'app salva N cose l'utente deve poterle vedere tutte;
