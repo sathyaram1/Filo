@@ -304,6 +304,7 @@
     if (v.k === 'cambio') return rigaCambio(v);
     if (v.k === 'pagine') return rigaPagine(v);
     if (v.k === 'app') return d.righe.daCoda(v.vista);
+    if (v.k === 'riflessione') return global.SN_DASH_RIFLESSIONE.riga(v);
     return null;
   }
 
