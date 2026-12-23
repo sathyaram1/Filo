@@ -1107,6 +1107,27 @@ test('prima di ogni caricamento, su ogni piattaforma, la versione ha una pagina 
   }
 });
 
+// Uno strumento copiato senza un modulo che importa muore all'avvio: su Windows ferma la pubblicazione, altrove fa tacere l'avviso.
+test('ogni strumento copiato fuori dalla copia di lavoro ha accanto gli script che importa', () => {
+  const insieme = new Map();
+  const metti = (dove, file) => insieme.set(dove, (insieme.get(dove) || new Set()).add(file));
+  for (const nomeJob of ['release', ...LAVORI_PIATTAFORMA]) {
+    for (const p of passi(senzaCommenti(job(nomeJob)))) {
+      for (const m of p.corpo.matchAll(/^\s*cp ((?:scripts\/\S+\.mjs )+)"([^"]+)"/gm)) {
+        for (const f of m[1].trim().split(' ')) metti(`${nomeJob}, ${m[2]}`, f.replace('scripts/', ''));
+      }
+      for (const m of p.corpo.matchAll(/git show "\$\{GITHUB_SHA\}:scripts\/(\S+\.mjs)" > "\$\{RUNNER_TEMP\}\/\1"/g)) metti(`${nomeJob}, ${p.nome}`, m[1]);
+    }
+  }
+  assert.ok(insieme.size >= 6, 'le copie non si riconoscono più: la prova non guarda niente');
+  for (const [dove, file] of insieme) {
+    for (const f of file) {
+      const src = readFileSync(resolve(ROOT, 'scripts', f), 'utf8');
+      for (const [, altro] of src.matchAll(/(?:\bfrom |\bimport\()'\.\/([^']+)'/g)) assert.ok(file.has(altro), `${dove}: ${f} importa ${altro}, che lì non c'è`);
+    }
+  }
+});
+
 // ─── #785: la sezione «Verifica» con commit, corsa e SHA-256 di ogni file ───
 // Le regole della sezione stanno in tests/unit/releaseImpronte.test.mjs; qui il posto del passo nei tre lavori.
 describe('ogni metà scrive le impronte dei suoi file nella pagina della versione', () => {
