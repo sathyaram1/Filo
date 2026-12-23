@@ -1074,6 +1074,19 @@
     // valore arriva alla pagina, e solo quello di quel campo. `poi`: i tipi di campo dove portare il fuoco dopo.
     PROPOSTA_EMAIL_RIEMPI: 'proposta_email_riempi', // { campo, valori, poi }
 
+    // === Password, indirizzi e carte salvati (#1762, src/main/services/cassaforte.js) ===
+    // Aperti ai siti: la risposta non porta mai niente di salvato, solo se è andata, quante voci ci sono e se il sito è escluso.
+    CREDENZIALI_INVIATE: 'credenziali_inviate',   // { fase:'inviato', accessi, indirizzi, carte } | { fase:'esito', andati, pagina }
+    CREDENZIALI_STATO: 'credenziali_stato',       // { tipo } → { ok, genere, quante, escluso }
+    CREDENZIALI_SITO: 'credenziali_sito',         // { fai:'apri'|'aggiungi'|'mai'|'riammetti', tipo } → { ok }
+    // Main→pagina: c'è una proposta in attesa, il modulo è ancora lì? Risponde con CREDENZIALI_INVIATE fase 'esito'.
+    CREDENZIALI_ESITO: 'credenziali_esito',
+    // La risposta all'avviso della barra: solo dalla barra.
+    CREDENZIALI_PROPOSTA: 'credenziali_proposta', // { id, fai:'salva'|'mai' }
+    // Solo da filo://password/ (handlers/credenziali.js): l'unica porta da cui un segreto arriva a una pagina di Filo.
+    PASSWORD_PAGINA: 'password_pagina',           // { op, … } → { ok, … }
+    PASSWORD_CAMBIATE: 'password_cambiate',       // broadcast {} alle pagine di Filo: rileggete
+
     // === Il testo dei campi che non si perde (#2378, src/content/testoDeiCampi.js) ===
     // Aperto ai siti di proposito: lo manda il content script del frame, e la pagina la ricava il main dal frame che
     // parla, mai dal messaggio. `segui:false` = qui non si conserva niente. `valore` vuoto toglie il campo.
