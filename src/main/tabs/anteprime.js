@@ -1,7 +1,7 @@
 // Anteprime delle schede per la carta al passaggio sulla barra (#430): si fotografano PRIMA che servano,
 // così la carta non aspetta mai. Non decide cosa mostrare né dove: quello è di popup-anteprima.js e della shell.
 
-const { paginaPassword } = require('../services/handlers/origine');
+const { schedaPassword } = require('../services/handlers/origine');
 
 const LARGHEZZA = 720;
 const QUALITA = 78;
