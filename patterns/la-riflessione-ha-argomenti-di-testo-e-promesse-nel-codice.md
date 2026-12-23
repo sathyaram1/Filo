@@ -29,7 +29,9 @@ l'interfaccia promette lo tiene il codice, qualunque cosa il modello abbia letto
 - *cosa può fare*: prima l'elenco dell'argomento (`permessa`, sulle voci che il
   setter scrive davvero, mai sulla chiave detta dal modello), poi l'autonomia, con
   la giornata dichiarata come letta da fuori. Quello che di giorno chiederebbe una
-  conferma diventa una proposta, e l'azione resta nel main: la pagina ne sa l'id.
+  conferma diventa una proposta, e l'azione resta nel main: la pagina ne sa l'id. Al
+  «Fallo» l'elenco e la frase si ricontrollano, perché la proposta salvata può
+  arrivare da un filo importato.
 - *cosa vale il dato scritto*: un controllo per voce (`CONTROLLI` in
   `src/main/services/riflessione.js`). Una parola si impara solo se era davvero in
   una ricerca a vuoto, se adesso trova qualcosa e se l'utente non l'ha già tolta. Un
