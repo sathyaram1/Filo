@@ -169,7 +169,7 @@
   // Il modulo è ancora lì e l'utente lo corregge, o se ne va per un'altra strada: quell'invio non è andato.
   function ripensato(el) {
     if (!guardia || guardia.pagina) return;
-    const l = [...guardia.attesi].filter(([k, s]) => !s.manca && (!el || guardia.suoi[k].includes(el))).map(([k]) => k);
+    const l = [...guardia.attesi].filter(([k, s]) => !s.manca && (el ? guardia.suoi[k].includes(el) : !s.resta)).map(([k]) => k);
     tornati(l);
   }
 
