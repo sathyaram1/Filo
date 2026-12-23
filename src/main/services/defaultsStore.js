@@ -231,6 +231,7 @@ function get() {
     provider: C.DEFAULT_PROVIDER || 'openrouter',
     models: { ...buildModels().models },
     modelRegistry: { ...buildModels().registry },
+    ...(globalThis.SN_IMMAGINI_MODELLI ? globalThis.SN_IMMAGINI_MODELLI.conPartenza({ models: { ...buildModels().models }, modelRegistry: { ...buildModels().registry } }, remoteModels) : {}),
     // Politica sui fornitori: regola in constants.js (DEFAULT_EXCLUDED_PROVIDERS).
     // La lista remota SOSTITUISCE quella di build: l'owner deve poterla svuotare per intero.
     excludedProviders: [ ...(C.DEFAULT_EXCLUDED_PROVIDERS || []) ],
