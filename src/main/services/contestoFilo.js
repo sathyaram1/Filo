@@ -420,6 +420,15 @@ async function eventiDa(da, incognito, { pagine: conVisite = true } = {}) {
   return [...acc, ...cambi.filter((c) => c && c.id && !(Date.parse(c.agg || c.ts) <= t0)).map(dalCambio), ...pagine];
 }
 
+// Le cose successe in testa ai messaggi della lista da `dal` (ms) in poi: l'unica strada, per la chat e per la
+// compattazione. Da dove si contano lo dice SN_TRATTO_VIVO. `nonPrima` (ms): niente di più vecchio, nemmeno se il
+// messaggio l'aveva davanti quando è partito. Un millisecondo prima: gli accaduti si cercano dopo `da`, esclusa.
+async function inTestaAiMessaggi(lista, { dal, giorni, incognito, pagine = true, nonPrima = -Infinity }) {
+  const da = Math.max(nonPrima, TV().inizioEventi(lista, { dal, giorni }) - 1);
+  const eventi = await eventiDa(new Date(da).toISOString(), incognito, { pagine });
+  return { eventi, ...TV().eventiPerMessaggi(lista, eventi, { dal, giorni, chiave: FC().chiave }) };
+}
+
 // La domanda di adesso nella lista del filo (la chat si scrive prima di rispondere): l'ultimo messaggio della sua chat.
 function domandaNelFilo(lista, chatId, userMessage) {
   if (!chatId || userMessage == null) return null;
@@ -481,13 +490,13 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   };
   const pensieriPuliti = (messaggi) => !cancellati.length || !(messaggi || []).some((x) => x && nominaCancellati(x.reasoning_details));
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
-  const daEventi = new Date(FC().taglio(ora, tetti.giorni)).toISOString();
-  const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
+  // Una pagina più vecchia di adesso meno i giorni non si riscrive a Filo riaperto: lo promette l'interruttore (#1299).
+  const dal = FC().taglio(ora, tetti.giorni);
+  const { eventi, perMessaggio } = await inTestaAiMessaggi(conDomanda, { dal, giorni: tetti.giorni, incognito, pagine: visiteAlModello, nonPrima: dal });
   let tolte = 0;
   try { tolte = await F().cancellazioni({ incognito }); } catch (_) { tolte = 0; }
   let tolto = null;
   try { tolto = typeof F().tolto === 'function' ? await F().tolto({ incognito }) : null; } catch (_) { tolto = null; }
-  const perMessaggio = TV().eventiPerMessaggi(conDomanda, eventi, { da: daEventi, chiave: FC().chiave });
   const epoca = epocaDi(lato);
   // Le cose successe si scrivono quando il messaggio parte e restano quelle (#1562.2): non le ricalcolano un evento in
   // ritardo, un cambio rimesso com'era, il limite dei giorni che passa, una cancellazione d'altro. Ne esce solo quella
@@ -755,11 +764,11 @@ function preamboloPerCompattare(m) {
   const memo = preamboli.get(FC().chiave(m));
   return memo && memo.eventi ? memo.eventi.testo || '' : '';
 }
-// Le cose successe che il modello ha davanti in testa a ogni messaggio dell'utente, da `da`: quelle già scritte nel suo
-// preambolo più quelle che la regola di `componi` ci metterebbe adesso. → { perMessaggio: chiave → eventi, eventi }.
-async function eventiDavanti(da, incognito) {
-  const eventi = await eventiDa(da, incognito);
-  const calcolati = TV().eventiPerMessaggi(messaggiDi(await F().chats({ incognito })), eventi, { da, chiave: FC().chiave });
+// Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
+// preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.
+async function eventiDavanti({ dal, giorni, incognito }) {
+  const lista = messaggiDi(await F().chats({ incognito }));
+  const { eventi, perMessaggio: calcolati, saltati } = await inTestaAiMessaggi(lista, { dal, giorni, incognito });
   const perId = new Map(eventi.filter((ev) => ev && ev.id).map((ev) => [ev.id, ev]));
   const perMessaggio = new Map();
   for (const [k, suoi] of calcolati) {
@@ -767,7 +776,7 @@ async function eventiDavanti(da, incognito) {
     const scritti = memo && memo.eventi && Array.isArray(memo.eventi.ids) ? memo.eventi.ids.map((i) => perId.get(i)).filter(Boolean) : [];
     perMessaggio.set(k, [...new Set([...scritti, ...suoi])]);
   }
-  return { perMessaggio, eventi };
+  return { perMessaggio, eventi, saltati };
 }
 // Quanto pesa, in caratteri, tutto quello che il tratto scrive in testa al messaggio: i ricordi ripescati compresi, che
 // da soli valgono più di metà di un turno pesante e il peso del turno deve contarli.
