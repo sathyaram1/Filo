@@ -66,8 +66,16 @@ del prompt di sistema in cache (circa 20k token), che Haiku paga un ventesimo.
 Il listino di Haiku 5.5 sale di cinque volte sopra i 100.000 token di prompt
 (0,50 $ in ingresso e 2,50 $ in uscita per milione, contro 0,10 e 0,50): resta
 a un quarto di Sonnet. Nella misura nessuna esplorazione ha passato i 58k, e
-una lettura delegata che li passasse è già da spezzare. Per questo il
-`lettore` non ha una soglia di compattazione sua: vale quella di Claude Code.
+una lettura delegata che li passasse è già da spezzare. Se succede lo stesso, il
+`lettore` compatta a 100.000 token (`autoCompactWindow` nella definizione, da
+Claude Code 2.1.296; prima il campo si ignora senza errore): oltre, l'ingresso
+costa 0,50 $ per milione invece di 0,10 (listino di Anthropic, 21/12/2026).
+
+## Quando Haiku e quando no
+
+Haiku va dove verificare il risultato è immediato: se sbaglia si vede subito. Il
+resto va a Opus; il modello più forte solo dove serve gusto o una decisione, o per
+un compito particolarmente difficile (decisione dell'owner, #3487).
 
 ## Dove vive
 
