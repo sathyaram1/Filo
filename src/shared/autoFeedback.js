@@ -571,24 +571,11 @@
     const reply = String(textReply || '');
     if (reply.length < MIN_REPLY_LENGTH) return { kind: null };
     const user = String(userMessage || '');
-<<<<<<< ramo
     // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
     if (segnale === 'discusso' || !user.trim()) return { kind: null };
-    const informazione = chiedeInformazione(user);
-    const azione = chiedeAzione(user, capabilities) || (segnale === 'chiesto' && !informazione);
-    if (!azione && !informazione) return { kind: null };
-
-=======
-<<<<<<< main
-    const azione = chiedeAzione(user);
->>>>>>> main
     const replyNorm = normalize(reply);
     const guasto = guastoDettoDallUtente(user, reply, replyNorm, actions, capabilities);
     if (guasto) return guasto;
-=======
->>>>>>> ramo
-    // Niente richiesta, niente segnalazione: una discussione non ha una cosa mancata da riferire (#2348).
-    if (segnale === 'discusso' || !user.trim()) return { kind: null };
     const informazione = chiedeInformazione(user);
     const azione = chiedeAzione(user, capabilities) || (segnale === 'chiesto' && !informazione);
     if (!azione && !informazione) return { kind: null };
