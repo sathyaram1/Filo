@@ -254,10 +254,9 @@
     if (q.consumi && (n.attesa.isConnected || libera('righe', n.righe))) seCambia('righe', q.consumi.righe, disegnaRighe);
     n.titolo.title = AIUTO_CONSUMI + (q.consumi && q.consumi.parziale ? '.\nIl sistema non ha detto quanto lavorano gli altri programmi: qui ci sono Filo e lo schermo' : '');
     // Prima della misura modalità e salute non si sanno ancora, e i loro tasti aspettano spenti al loro posto.
-    if (libera('sotto', n.sotto)) {
-      seCambia('consiglio', q.consiglio, disegnaConsiglio);
-      seCambia('modalita', [q.modalita, misuraFatta], disegnaModalita);
-    }
+    if (libera('sotto', n.sotto)) seCambia('consiglio', q.consiglio, disegnaConsiglio);
+    // I tre tasti restano al loro posto: solo un cambio in corso li fa aspettare.
+    if (!n.modalita.querySelector('.dash-sis-occupato')) seCambia('modalita', [q.modalita, misuraFatta], disegnaModalita);
     seCambia('salute', [q.salute, misuraFatta], disegnaSalute);
   }
 
