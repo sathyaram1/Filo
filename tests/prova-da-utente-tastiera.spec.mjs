@@ -90,6 +90,21 @@ for (const [nome, apri] of [
   });
 }
 
+test('la barra dell\'indirizzo aperta con Ctrl+L dopo un clic sulla barra riceve il testo scritto subito dopo', async () => {
+  const { app, shell } = await sulModulo();
+  try {
+    const { map, voce } = await segno(app, shell, nellaBarra(/^Modulo$/));
+    let fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
+    fuoco = await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+L' }, map, fuoco);
+    const campo = (await paginaBarraIndirizzo(app)).locator('#indirizzo');
+    await expect(campo).toHaveValue(/\/modulo$/);
+    await eseguiMossa(app, shell, { azione: 'scrivi', testo: 'ciao' }, map, fuoco);
+    await expect(campo).toHaveValue('ciao');
+  } finally {
+    await d.closeFilo(app);
+  }
+});
+
 test('la scheda aperta da un collegamento riceve il testo scritto subito dopo', async () => {
   const { app, shell } = await sulModulo();
   try {
