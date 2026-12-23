@@ -28,7 +28,7 @@ for (const m of readFileSync(join(ROOT, 'src/main/services/loader.js'), 'utf8').
 const servizio = (n) => require(join(ROOT, 'src', 'main', 'services', `${n}.js`));
 process.env.NODE_ENV = 'test';
 servizio('ilFilo');
-for (const n of ['filoChats', 'modelGate']) servizio(n);
+for (const n of ['filoChats', 'modelGate', 'pagineDelicate']) servizio(n);
 const Registro = servizio('registroCambi');
 const Accaduti = servizio('accaduti');
 const S = globalThis.SN_STORAGE;
