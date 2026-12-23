@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { cartellaTemporanea, collegaCartella, togliCartella } from '../helpers/percorsi.mjs';
 import { cartellaSessioni, leggiArgomenti, leggiStato, main } from '../../scripts/pulisci-disco.mjs';
 import { nomeDiProva } from '../../scripts/lib/nomi-temporanee.mjs';
+import { chiaveRilievo } from '../../scripts/lib/domande-locali.mjs';
 
 const ORA = 60 * 60 * 1000;
 const ADESSO = Date.now() + 10 * 24 * ORA;
