@@ -1399,7 +1399,8 @@
     DIMENTICA: {
       // Le righe indicate a voce le risolve il main in `_righe` prima del gate, mai l'LLM. Toglierle le nasconde nel
       // quaderno, da dove si rimettono: costo 1 (decisione dell'owner, #872). Il «per sempre» butta il testo: costo 4.
-      costo: (a) => (a && a.per_sempre === true ? 4 : 1),
+      // `_larga`: dal diario se ne va più di quello che la frase nomina (un giorno che dice anche altro, più righe): si chiede.
+      costo: (a) => (a && a.per_sempre === true ? 4 : (a && a._larga ? 2 : 1)),
       campo: null,
       dove: (a) => (a && a.per_sempre === true ? 'Senza «per sempre» la riga si nasconde, e dal quaderno delle memorie (filo://quaderno/quaderno.html) si cancella per sempre a mano.' : ''),
       describe: (a) => {
