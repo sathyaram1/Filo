@@ -515,8 +515,9 @@
   // BLOCCHI (un estratto di pagina, il testo che l'utente sta scrivendo, una
   // lista di risultati) gli a capo sono contenuto vero e restano: a chiudere
   // la busta è la marcatura, non la fine della riga.
-  function neutralizza(testo, { unaRiga = false } = {}) {
-    let s = String(testo == null ? '' : testo)
+  function neutralizza(testo, { unaRiga = false, divisori = false } = {}) {
+    const grezzo = String(testo == null ? '' : testo);
+    let s = (divisori ? grezzo : spegniDivisori(grezzo))
       // Caratteri di controllo. L'intervallo lascia fuori tabulazione, a capo
       // e ritorno a capo di proposito: in modalità blocco sono contenuto vero,
       // e in modalità campo li toglie la riga qui sotto.
