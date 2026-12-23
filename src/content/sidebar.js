@@ -1906,14 +1906,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_COLLEGAMENTO, perCronologia: true }), kind: 'action' });
   }
   let fermataDetta = false;
-  function fermata(frase) {
+  function fermata(frase, catena = null) {
     logFermata(frase);
     if (fermataDetta) {
-      history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
+      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
       return;
     }
     fermataDetta = true;
     prossimoPasso({
+      catena,
       userAction: `${NOTA_FERMATA}. Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai`,
       preActionUrl: urlPrimaDelPasso(),
     }, 50, epoca);
