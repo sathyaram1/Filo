@@ -97,7 +97,7 @@ const virgolette = (s) => `"${s.replace(/[\\"]/g, '\\$&')}"`;
 /** Un curl, una connessione per indirizzo. → una risposta per file. */
 async function chiedi(lancia, temp, lotto) {
   const conf = lotto.map(({ url, qui }) => `url = ${virgolette(url)}\noutput = ${virgolette(qui)}\n`).join('');
-  const r = await lancia('curl', ['-sSL', '--parallel', '--parallel-max', '8', '--connect-timeout', '20', '--speed-limit', '1000', '--speed-time', '60',
+  const r = await lancia('curl', ['-sL','--parallel', '--parallel-max', '8', '--connect-timeout', '20', '--speed-limit', '1000', '--speed-time', '60',
     '-w', FORMATO, '-K', '-'], { cwd: temp, ingresso: conf });
   const risposte = lotto.map(() => ({ codice: 0, errore: r.uscita.trim().split('\n').pop() || 'curl non ha risposto' }));
   for (const riga of r.uscita.split(/\r?\n/)) {
