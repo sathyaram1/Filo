@@ -147,7 +147,7 @@ const RISPOSTE_DI_AVVIO = {
       if (top) {
         for (const w of BrowserWindow.getAllWindows()) {
           const tm = w._filoTabs;
-          if (tm && tm.tabs && tm.tabs.some((t) => t.view && t.view.webContents === wc)) {
+          if (tm && tm.tabs && [...tm.tabs, ...tm.inGiudizio].some((t) => t.view && t.view.webContents === wc)) {
             out = tm.takeCookieWipe(String(href || ''));
             // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
             const semina = tm.takeSemina(wc, String(href || ''));
