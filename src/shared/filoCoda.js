@@ -82,7 +82,7 @@
           annullata: suoi.length > 0 && suoi.every((c) => c.annullatoDa),
         };
       });
-      if (!voci.some((v) => v.k === 'fatta' || v.stato !== 'no') && !e.crediti) continue;
+      if (!voci.length && !e.crediti) continue;
       out.push({
         k: 'riflessione', key: `r:${e.giorno}`, giorno: e.giorno, ts: e.ts, fine: Number.isFinite(ms(e.agg)) ? e.agg : e.ts,
         titolo: String(e.titolo || ''), voci, ...(e.crediti ? { crediti: true } : {}),
