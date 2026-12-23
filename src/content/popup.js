@@ -128,7 +128,7 @@
   // Un OK che il main chiede si dà qui; `false` se l'utente dice di no.
   async function chiediOk(r) {
     const Ui = global.SN_CONFIRM_UI;
-    return Ui ? Ui.confirm({ title: 'Filo chiede conferma', text: String(r.conferma), parti: r.parti }) : false;
+    return Ui ? Ui.confirm({ text: String(r.conferma), parti: r.parti }) : false;
   }
 
   async function apriCollegamento(a, { sfondo = false } = {}) {
