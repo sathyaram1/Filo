@@ -304,3 +304,106 @@ test('(5) al 92% della settimana l’avviso della modalità leggera arriva una v
   const stato = await app.evaluate(() => globalThis.SN_LIMITE_MAIN.perLePagine());
   expect(stato).toMatchObject({ stato: 'leggera', testoPercentuale: '92%', leggera: { accesa: true, perche: 'soglia' } });
 });
+
+// Dentro da prima, con la prima chiave già letta: da qui ogni prova cambia cosa risponde OpenRouter a quella chiave.
+async function giaDentro(app, shell) {
+  await prepara(app);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const h = await home(app);
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 20_000 }).toBe('ok');
+  await expect.poll(() => app.evaluate(() => globalThis.SN_LIMITE_MAIN.stato().stato), { timeout: 15_000 }).toBe('normale');
+  return h;
+}
+// Il giro del server: posto fermo liberato, chiave spenta.
+function postoLiberato({ nuova = '' } = {}) { dentro = false; chiaveViva = nuova; }
+
+const RITORNO = 'Non usavi Filo da un po’ e il tuo posto si è liberato: sei in lista (posizione 3), ti avviso appena c\'è posto. Intanto puoi usare una tua chiave.';
+const SOSPESO = 'L’accesso di questa installazione è stato sospeso da chi gestisce Filo. Intanto puoi usare una tua chiave OpenRouter.';
+
+async function fotografa(pagina, nome) {
+  for (const tema of ['light', 'dark']) {
+    await pagina.evaluate((t) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
+    await pagina.waitForTimeout(600);
+    await pagina.screenshot({ path: `tests/.shots/3460-${nome}-${tema}.png` }).catch(() => {});
+  }
+}
+
+test('(6) chi torna dopo una pausa e trova posto: la stessa domanda risponde, con la chiave nuova', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const h = await giaDentro(app, shell);
+  postoLiberato({ nuova: NUOVA_KEY });
+  const t0 = Date.now();
+  const bolla = await chiedi(h, 'sono tornato');
+  await expect(bolla).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  console.log(`[misura] risposta al ritorno, col posto richiesto in mezzo: ${Date.now() - t0} ms`);
+  expect(seen.redeems, 'un posto solo, chiesto senza codice').toEqual(['', '']);
+  expect(seen.completions.map((c) => c.key)).toContain(PERSONAL_KEY);
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+  // La domanda dopo parte già con la chiave nuova.
+  seen.completions.length = 0;
+  await expect(await chiedi(h, 'e ancora?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.completions.every((c) => c.key === NUOVA_KEY)).toBe(true);
+});
+
+test('(7) chi torna e trova pieno: legge perché, in chat e nella pagina dell’uso, poi il posto arriva da solo', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  postoLibero = false;
+  postoLiberato();
+  await expect(await chiedi(h, 'sono tornato')).toContainText(RITORNO, { timeout: 30_000 });
+  const uso = await openTab('filo://credits/credits.html');
+  await expect(uso.locator('#stato')).toHaveText(RITORNO, { timeout: 15_000 });
+  await expect(uso.locator('#redeemForm')).toBeVisible();
+  await expect(uso.locator('#misura')).toBeHidden();
+  await fotografa(uso, 'uso-ritorno');
+
+  chiaveViva = NUOVA_KEY;
+  promosso = true;
+  await expect.poll(() => posto(app).then((p) => p.stato), { timeout: 30_000 }).toBe('ok');
+  await expect(uso.locator('#redeemForm')).toBeHidden({ timeout: 15_000 });
+  await expect(uso.locator('#misura')).toBeVisible();
+  await h.bringToFront();
+  if (await confirmText(h)) await clickConfirm(h, 'ok');
+  await expect(await chiedi(h, 'adesso?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+});
+
+test('(8) accesso sospeso: lo dice, non chiede una chiave nuova, e riacceso risponde di nuovo', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  sospeso = true;
+  chiaveViva = '';
+  await expect(await chiedi(h, 'ciao')).toContainText(SOSPESO, { timeout: 30_000 });
+  const uso = await openTab('filo://credits/credits.html');
+  await expect(uso.locator('#stato')).toHaveText(SOSPESO, { timeout: 15_000 });
+  await expect(uso.locator('#redeemForm')).toBeHidden();
+  await expect(uso.locator('#misura')).toBeHidden();
+  await fotografa(uso, 'uso-sospeso');
+  expect(seen.redeems).toEqual(['']);
+  expect(seen.reissues).toBe(0);
+
+  // L'owner riaccende la stessa chiave: riletta la settimana, la pagina e la chat tornano normali.
+  sospeso = false;
+  chiaveViva = PERSONAL_KEY;
+  await uso.reload();
+  await expect(uso.locator('#misura')).toBeVisible({ timeout: 15_000 });
+  await expect(uso.locator('#stato')).not.toContainText('sospeso');
+  await h.bringToFront();
+  await expect(await chiedi(h, 'e adesso?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+});
+
+test('(9) con una chiave propria il posto liberato non si richiede; quando la propria è rifiutata sì, e la risposta arriva', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  await app.evaluate(async (_, k) => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } });
+    await globalThis.SN_LIMITE_MAIN.chiavePropriaCambiata();
+  }, OWN_KEY);
+  postoLiberato({ nuova: NUOVA_KEY });
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  await expect(await chiedi(h, 'ciao')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.redeems, 'nessun posto preso per niente').toEqual(['']);
+  propriaBuona = false;
+  await expect(await chiedi(h, 'e adesso?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
+  expect(seen.redeems).toEqual(['', '']);
+  expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
+});
