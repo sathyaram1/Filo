@@ -30,7 +30,7 @@ exit ${uscita}
 }
 
 for (const [nome, uscita, codice, riga, causa] of [
-  ['il disco pieno', 23, '200', 'Failure writing output to destination', /spazio|disco|scriv|writing/i],
+  ['il disco pieno', 23, '200', 'Failure writing output to destination', /disco|scrivere|writing/i],
   ['un certificato che non si legge', 77, '000', 'error setting certificate file: /x/ca.crt', /certificat/i],
 ]) {
   test(`r1 ${nome} ferma al primo giro e si dice, non è la rete che rifiuta`, () => {
