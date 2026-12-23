@@ -67,7 +67,7 @@ test('un javascript: o un data: scritto nella barra non gira nella pagina sotto'
   }
 });
 
-test('la bozza della home dopo un indirizzo aperto dalla barra: tornando indietro si ritrova', async ({ app, shell, testServer }) => {
+test('con una bozza nella home l\'indirizzo della barra si apre accanto e la bozza resta', async ({ app, shell, testServer }) => {
   await shell.waitForLoadState('domcontentloaded');
   const altro = testServer.html('<title>ALTRO</title><h1>altro</h1>');
   let id = null;
