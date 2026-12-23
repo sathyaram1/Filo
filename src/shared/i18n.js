@@ -566,6 +566,7 @@
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',
+    options_action_page_tab_judge: 'Schede aperte dalle pagine: volute o pubblicità (una volta per coppia di siti)',
     // Elenco (di sola lettura) degli altri punti in cui Filo usa un modello:
     // quelli che girano sui server di Filo e quelli che un modello non lo usano.
     options_h_model_usage: 'Dove altro Filo usa un modello',
