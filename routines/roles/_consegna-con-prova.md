@@ -22,7 +22,9 @@ come la domanda. Canale e server la controllano con la stessa regola
 - **`criteri`**: una riga per ognuno dei criteri qui sopra, col loro
   numero. La prova è una cosa che un altro controlla senza rifare il lavoro:
   il nome di un test e del caso, il percorso di una schermata in
-  `tests/.shots/`, un elenco (strade provate, file, input insoliti). «L'ho
+  `tests/.shots/`, un elenco (strade provate, file, input insoliti), il comando
+  lanciato e cosa ha stampato. Se la prova con cui hai verificato non resta nel
+  repo (criterio 11), scrivi i passi fatti e cosa hai visto. «L'ho
   guardato» non vale. Un criterio che non si applica si dichiara col motivo,
   non si salta.
 - **`elementi`**: in un lavoro sull'interfaccia (il ramo tocca `src/pages/`,
