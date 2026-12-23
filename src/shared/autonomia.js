@@ -207,7 +207,8 @@
     return indice(a) > indice(livelloAttivo(da)) ? 'conferma' : 'si';
   }
   // Il riquadro che fa scrivere «passa a …» quando l'utente alza il livello: lo stesso in Preferenze, benvenuto e chat.
-  function confermaAlzata(id, da = LIVELLO_PREDEFINITO) {
+  // `dal`: da quando vale il livello di adesso (CAMBI_DA_QUANDO), se si sa.
+  function confermaAlzata(id, da = LIVELLO_PREDEFINITO, { dal = null } = {}) {
     if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
     return { riquadro: global.SN_RIQUADRO.livello({ da: livelloAttivo(da), a: livelloDa(id) }) };
   }
