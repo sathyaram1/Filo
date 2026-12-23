@@ -846,6 +846,7 @@
     const ic = document.createElement('span');
     ic.className = 'dash-activity-row-icon';
     ic.setAttribute('aria-hidden', 'true');
+    ic.dataset.icona = global.SN_ACTION_ICONS.nome(chiave);
     ic.innerHTML = global.SN_ACTION_ICONS.svg(chiave, 16);
     return ic;
   }
