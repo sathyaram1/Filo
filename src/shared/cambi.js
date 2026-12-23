@@ -260,6 +260,8 @@
       valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
       livello: 1,
     },
+    // #2557 — riaccenderla fa conservare anche ciò che si copia fuori da Filo.
+    cronologiaAppunti: { nome: 'cronologia degli appunti', valore: (v) => global.SN_CONST.APPUNTI_DETTI[global.SN_CONST.sceltaAppunti(v)], livello: 2 },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
     'creaImmagini.enabled': { nome: 'creazione di immagini in chat', valore: ATTIVA, livello: 1 },
     'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
