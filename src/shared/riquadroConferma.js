@@ -491,9 +491,10 @@
       const inFila = [primo, ...effetti.filter((e) => e !== primo)];
       const { frase, parole } = insieme(inFila);
       const unico = inFila.length === 1;
+      const pacchetti = [['Scarica e lancia', lista(lanciati)], ['Installa', lista(installati)]].flatMap(([v, l]) => (l.length ? righeCitate(v, l) : []));
       return fai({
         titolo: [...frase, unico && primo.tipo === 'cancella' ? ' con un comando?' : '?'],
-        fatti: [...inFila.flatMap((e) => e.fatti), tipo === 'admin' && unico && primo.tipo === 'admin' ? '' : sudo],
+        fatti: [...inFila.flatMap((e) => e.fatti), ...pacchetti,tipo === 'admin' && unico && primo.tipo === 'admin' ? '' : sudo],
         parole, ok: unico ? primo.ok : 'Esegui', annulla: primo.annulla, cosa: unico ? primo.cosa : undefined,
         chiaro: unico && primo.chiaro === true, aperto: inFila.some((e) => e.aperto), esceDetto: segreti.length === 1 && usciti.length < 2,
       });
