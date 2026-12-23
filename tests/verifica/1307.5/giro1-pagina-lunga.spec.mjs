@@ -12,8 +12,10 @@ async function sito(pagine) {
     viste.push({ url: req.url, conAccesso });
     const p = pagine[req.url.split('?')[0]];
     if (!p) { res.writeHead(404); res.end(); return; }
-    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'set-cookie': 'sessione=anna; Path=/' });
-    res.end(p({ conAccesso, prima: viste.filter((v) => v.url === req.url).length === 1 }));
+    const prima = viste.filter((v) => v.url === req.url).length === 1;
+    // A chi torna senza accesso il sito dà una sessione da ospite: se la copia la salvasse, l'utente uscirebbe dal sito.
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'set-cookie': `sessione=${prima || conAccesso ? 'anna' : 'ospite'}; Path=/` });
+    res.end(p({ conAccesso, prima }));
   });
   await new Promise((ok) => s.listen(0, '127.0.0.1', ok));
   return { base: `http://127.0.0.1:${s.address().port}`, viste, chiudi: () => new Promise((ok) => { s.closeAllConnections(); s.close(ok); }) };
