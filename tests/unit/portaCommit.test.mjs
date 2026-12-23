@@ -198,6 +198,66 @@ test('porta-commit: valgono come nati qui anche i commit corretti, ribasati e di
   assert.equal(git(work, 'log', '--reverse', '--format=%s', 'main..HEAD'), 'corretto\nb.txt\nc.txt');
 });
 
+/** Un commit di un altro scaricato in `work`, con la stessa identità di chi lavora, come fra due worker. */
+function scaricato(work) {
+  const altri = nasci(resolve(work, '..'), 'altri');
+  git(altri, 'fetch', '-q', work, 'main'); git(altri, 'reset', '-q', '--hard', 'FETCH_HEAD');
+  const sha = committa(altri, 'straniero.txt', 'x\n');
+  git(work, 'fetch', '-q', altri, 'main:refs/remotes/origin/worker/altri');
+  return sha;
+}
+
+test('porta-commit: il lavoro di un altro non diventa nato qui rifacendolo con rebase, cherry-pick o amend (#1736)', (t) => {
+  const { work, wt } = app(t);
+  const straniero = scaricato(work);
+  git(work, 'checkout', '-q', 'main'); committa(work, 'm.txt', 'm\n'); git(work, 'checkout', '-q', ASSEGNATO);
+  const punta = git(work, 'rev-parse', 'HEAD');
+  const rifai = {
+    rebase: () => { git(wt, 'checkout', '-q', '--detach', straniero); git(wt, 'rebase', '-q', 'main'); },
+    'cherry-pick': () => { git(wt, 'checkout', '-q', '--detach', 'main'); git(wt, 'cherry-pick', straniero); },
+    amend: () => { git(wt, 'checkout', '-q', '--detach', straniero); git(wt, 'commit', '-q', '--amend', '-m', 'mio'); },
+    'amend con autore nuovo': () => { git(wt, 'checkout', '-q', '--detach', straniero); git(wt, 'commit', '-q', '--amend', '--reset-author', '-m', 'mio'); },
+  };
+  for (const [come, fai] of Object.entries(rifai)) {
+    fai();
+    const copia = git(wt, 'rev-parse', 'HEAD');
+    assert.notEqual(copia, straniero);
+    const r = lancia(work, ['porta-commit', copia]);
+    assert.equal(r.code, 1, `${come}: ${r.testo}`);
+    assert.match(r.testo, /è rifatto qui .* da un commit che non è nato in questo lavoro/, come);
+    assert.equal(git(work, 'rev-parse', 'HEAD'), punta);
+  }
+  // Senza nomi: il mio arriva, la copia resta dov'è e lo strumento lo dice.
+  git(work, 'checkout', '-q', '--detach', straniero); git(work, 'rebase', '-q', 'main');
+  const copia = git(work, 'rev-parse', 'HEAD');
+  committa(work, 'sopra.txt', 'mio\n');
+  const r = lancia(work, ['porta-commit']);
+  assert.equal(r.code, 0, r.testo);
+  assert.match(r.testo, new RegExp(`Lasciati dove sono, .*: ${copia.slice(0, 12)}\\.`));
+  assert.ok(existsSync(join(work, 'sopra.txt')));
+  assert.equal(existsSync(join(work, 'straniero.txt')), false);
+});
+
+test('porta-commit: un commit mio resta mio dopo un amend che cambia autore e titolo, e uno del ramo del lavoro anche se scaricato', (t) => {
+  const { work, wt } = app(t);
+  // Il ramo del lavoro ripreso da origin: il suo commit è scaricato, e un rebase altrove lo rifà con un conflitto risolto.
+  const altri = nasci(resolve(work, '..'), 'altri');
+  git(altri, 'fetch', '-q', work, 'main'); git(altri, 'reset', '-q', '--hard', 'FETCH_HEAD');
+  committa(altri, 'f.txt', 'uno\ndue prima\ntre\n');
+  git(work, 'fetch', '-q', altri, 'main'); git(work, 'reset', '-q', '--hard', 'FETCH_HEAD');
+  git(wt, 'checkout', '-q', '--detach', ASSEGNATO);
+  git(work, 'checkout', '-q', 'main'); committa(work, 'f.txt', 'uno\ndue main\ntre\n'); git(work, 'checkout', '-q', ASSEGNATO);
+  assert.throws(() => git(wt, 'rebase', '-q', 'main'));
+  writeFileSync(join(wt, 'f.txt'), 'uno\ndue main e prima\ntre\n'); git(wt, 'add', '-A');
+  git(wt, '-c', 'core.editor=true', 'rebase', '--continue');
+  assert.deepEqual(checkDelivery(work, ASSEGNATO).altrove.commit, [git(wt, 'rev-parse', 'HEAD')], 'la consegna lo vede ancora');
+  committa(wt, 'a.txt', 'a\n');
+  git(wt, 'commit', '-q', '--amend', '--author=Altro <a@a>', '--date=2020-01-01T00:00:00Z', '-m', 'corretto');
+  const r = lancia(work, ['porta-commit', git(wt, 'rev-parse', 'HEAD')]);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(work, 'log', '-1', '--format=%s'), 'corretto');
+});
+
 /** Il clone del server sul ramo del lavoro, con le punte di due tentativi di prima e di un lavoro altrui fra i rami remoti. */
 function server(t) {
   const base = cartellaTemporanea('filo-porta-server-');
