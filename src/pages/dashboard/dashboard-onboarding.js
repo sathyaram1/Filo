@@ -186,7 +186,7 @@
         const r = L.regola(s || {});
         return L.alza(r, { livello: nuovo }) ? 'conferma' : 'si';
       },
-      conferma: (nuovo) => global.SN_LIVELLI_PRIVACY.confermaAlzata({ livello: nuovo }),
+      conferma: (nuovo, _attuale, s) => global.SN_LIVELLI_PRIVACY.confermaAlzata({ livello: nuovo }, s && s.security && s.security.privacy),
       scrivi: (nuovo) => ({ security: { privacy: { livello: nuovo } } }),
       tacche: (i, n) => n - i,
     },
