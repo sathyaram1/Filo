@@ -1008,6 +1008,15 @@ jobs:
           FILO_DEFAULT_SAFEBROWSING_KEY: ${{ secrets.FILO_DEFAULT_SAFEBROWSING_KEY }}
         run: node scripts/bake-default-config.mjs
 
+      # Stesso passo della meta' Mac, e per lo stesso motivo.
+      - name: Una pagina sola per questa versione
+        id: pagina
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-pagina.mjs" --pubblicata --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
+
       # EP_GH_IGNORE_TIME: la release esiste gia' (l'ha pubblicata la meta'
       # Windows) e lo strumento, per prudenza, si rifiuta di allegare file a una
       # release pubblicata da piu' di due ore. Qui il ritardo e' di minuti, ma
