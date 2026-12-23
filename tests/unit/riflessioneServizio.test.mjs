@@ -44,7 +44,6 @@ const parola = (valore, altro = {}) => tool({ azione: NOME.parameters.properties
 let eseguite = [];
 let chiamate = [];
 let copione = [];
-let prove = 0;
 // Come l'esecutore vero per una preferenza: passa dal setter e dal registro dei cambi.
 async function esegui(action, o) {
   eseguite.push({ action, o });
