@@ -30,10 +30,10 @@ function nomiDiPrimoLivello(sorgente) {
 
 test('ogni fetta è fra gli <script> della home, prima di dashboard.js che la usa', () => {
   assert.ok(fette.length >= 5, `mi aspetto le fette di dashboard.js, trovate ${fette.length}`);
-  const dash = html.indexOf('<script src="dashboard.js">');
+  const dash = html.indexOf('<script src="dashboard.js"');
   assert.ok(dash > 0, 'dashboard.html non carica più dashboard.js');
   for (const f of fette) {
-    const at = html.indexOf(`<script src="${f}">`);
+    const at = html.indexOf(`<script src="${f}"`);
     assert.ok(at > 0, `${f} sta nella cartella della home ma dashboard.html non lo carica: le sue funzioni non esisterebbero`);
     assert.ok(at < dash, `${f} è caricato dopo dashboard.js, che chiama le sue funzioni mentre si avvia`);
   }
