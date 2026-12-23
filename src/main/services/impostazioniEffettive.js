@@ -632,6 +632,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('./downloads').configureFromSettings(merged); } catch (_) {}
   try { require('./altreApp').seguiImpostazioni(merged); } catch (_) {}
   try { FiloParla.configura(merged); } catch (_) {}
+  try { require('./guardiaAppunti').seguiImpostazioni(merged); } catch (_) {}
   return merged;
 }
 
