@@ -130,10 +130,11 @@ combaciano, e lì il dubbio non va all'owner:
 - la sola ottimizzazione, per esempio la memoria contro i tempi (D-339): la
   definizione, e cosa resta all'owner quando una domanda mescola le due cose,
   sta in «Una domanda per l'owner si scrive per lui». Si sceglie l'opzione
-  consigliata.
+  consigliata. Prima rileggi la D-339 nel registro (se il payload non la porta,
+  `node scripts/domanda.mjs registro ottimizzazione`): se manca, è contestata o
+  dice altro, vai al passo 4.
 
-Se nel `registro` il principio citato manca, è contestato o dice altro, vai al
-passo 4. Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
+Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
 servizio a pagamento) e i passi che chiedono lui.
 
 ### 4. Decide l'owner: riscrivi la domanda per lui
