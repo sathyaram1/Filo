@@ -200,6 +200,90 @@
     return false;
   }
 
+  // Le opzioni di curl e wget il cui valore è un testo mandato al sito o stampato, mai un file: `%{http_code}` letto come un
+  // percorso è un jolly che prende ogni cartella, `*/*` pure (#3599). Un valore che nomina un file (`@x`, `%output{x}`) resta.
+  const TESTI_RETE = {
+    curl: { corte: 'AdeFHmuwX', lunghe: /^--(?:header|user-agent|referer|user|write-out|request|max-time|connect-timeout|retry|retry-delay|data(?:-raw|-binary|-ascii|-urlencode)?|json|form(?:-string)?)$/ },
+    wget: { corte: 'TtU', lunghe: /^--(?:header|user-agent|referer|user|password|method|tries|timeout|post-data|body-data)$/ },
+  };
+  const NOMINA_UN_FILE = /^\s*[@-]|=\s*[@<]|%output\{|[\uE0F0\uE0F1]/i;
+  const urlencodeDaFile = (nome, v) => nome === '--data-urlencode' && v.includes('@');
+  // Un nome ridefinito (`curl() { cat "$2"; }`) non è più quel programma.
+  const RIDEFINITO = /\b(?:function|doskey|alias|sal|nal|(?:new|set)-(?:alias|item))\b|\b(?:alias|function):|\b(?:curl|wget)(?:\.exe)?['"]?\s*\(\s*\)/i;
+
+  // La riga senza quei valori, al loro posto `0`. Toglie solo ciò che legge con certezza: al primo dubbio (una virgoletta
+  // spaiata o preceduta da un escape, una stringa che si espande) la riga o il valore restano com'erano.
+  function senzaTestiDiRete(riga, c) {
+    const fam = famigliaDi(c);
+    if (fam === 'tutte' || !/\b(?:curl|wget)\b/i.test(riga) || RIDEFINITO.test(riga)) return riga;
+    if (fam === 'posix' ? /\$['"]/.test(riga) : /\\"|`['"]|\^"|--%/.test(riga)) return riga;
+    const doppie = fam === 'posix' ? String.raw`"(?:[^"\\\r\n]|\\.)*"` : String.raw`"[^"\r\n]*"`;
+    const singole = fam === 'cmd' ? '' : String.raw`|'[^'\r\n]*'`;
+    const nuda = `${fam === 'posix' ? String.raw`\\.|` : ''}[^\\s"${fam === 'cmd' ? '' : "'"}${fam === 'posix' ? '\\\\' : ''}\`;|&<>(){}]`;
+    const continua = { posix: String.raw`\\\r?\n`, ps: String.raw`${'`'}\r?\n`, cmd: String.raw`\^\r?\n` }[fam];
+    const TOKEN = new RegExp(`(?<spazio>(?:${continua}|[^\\S\\r\\n])+)|(?<parola>(?:${doppie}${singole}|%\\{\\w+\\}|${nuda})+)|(?<segno>[\\s\\S])`, 'g');
+    const apre = fam === 'cmd' ? /[|&\r\n(]/ : /[;|&\r\n({]/;
+    let out = '';
+    let prog = null; // null: qui comincia un comando; '' un altro programma
+    let attesa = ''; // cosa sarà la prossima parola: 'testo', 'valore' di un'altra opzione, '' un operando o un'opzione
+    let nome = '';
+    let espone = false;
+    const testo = (parola, dequotata) => {
+      const chiusa = /^(?:"[^"]*"|'[^']*')$/.test(parola);
+      const espande = parola[0] !== '\'' && /[$`]/.test(parola);
+      const jolly = !chiusa && /[*?[\]~{}\\]/.test(parola.replace(/%\{\w+\}/g, ''));
+      return NOMINA_UN_FILE.test(dequotata) || urlencodeDaFile(nome, dequotata) || espande || jolly ? parola : '0';
+    };
+    for (const m of riga.matchAll(TOKEN)) {
+      const { spazio, parola, segno } = m.groups;
+      if (spazio) { out += spazio; continue; }
+      if (segno) {
+        if (segno === '"' || (segno === '\'' && fam !== 'cmd')) return riga;
+        // Dopo `>` e `<` il comando continua: la parola dopo è un file, non un programma.
+        espone = /[<>]/.test(segno) || (espone && segno === '&');
+        if (/[<>]/.test(segno)) prog = prog || '';
+        else if (!espone) { prog = apre.test(segno) ? null : ''; attesa = ''; }
+        out += segno;
+        continue;
+      }
+      if (espone) { espone = false; out += parola; continue; }
+      const d = parola.replace(fam === 'cmd' ? /"/g : /["']/g, '');
+      if (prog === null) {
+        // `$r = curl.exe …` di PowerShell: il programma viene dopo.
+        if (fam === 'ps' && (/^\$\w+$/.test(d) || d === '=')) { out += parola; continue; }
+        const p = (/^(curl|wget)(?:\.exe)?$/i.exec(d) || [])[1];
+        prog = p ? p.toLowerCase() : '';
+        out += parola;
+        continue;
+      }
+      if (!prog) { out += parola; continue; }
+      if (attesa) {
+        out += attesa === 'testo' ? testo(parola, d) : parola;
+        attesa = '';
+        continue;
+      }
+      const lunga = /^(--[A-Za-z][\w-]*)(=)?/.exec(parola);
+      if (lunga) {
+        nome = lunga[1];
+        const eTesto = TESTI_RETE[prog].lunghe.test(nome);
+        if (lunga[2]) out += eTesto ? `${nome}=${testo(parola.slice(lunga[0].length), d.slice(lunga[0].length))}` : parola;
+        else { out += parola; attesa = eTesto ? 'testo' : P.OPZIONI_CON_VALORE[prog].lunghe.test(nome) ? 'valore' : ''; }
+        continue;
+      }
+      nome = '';
+      const corte = /^-([A-Za-z0-9#]+)/.exec(parola);
+      const k = corte && !(prog === 'wget' && /^-n[a-zA-Z]$/.test(parola)) ? [...corte[1]].findIndex((x) => P.OPZIONI_CON_VALORE[prog].corte.includes(x)) : -1;
+      if (k < 0) { out += parola; continue; }
+      const eTesto = TESTI_RETE[prog].corte.includes(corte[1][k]);
+      const testa = parola.slice(0, k + 2);
+      if (parola.length > testa.length) out += eTesto ? testa + testo(parola.slice(testa.length), d.slice(testa.length)) : parola;
+      else { out += parola; attesa = eTesto ? 'testo' : 'valore'; }
+    }
+    return out;
+  }
+
+  // Come il comando tocca i dati: 'percorso' (li scrive, o una cartella che li contiene), 'dentro' (il terminale lavora lì
+  // dentro), 'sotto' (scende da una cartella di lavoro che li contiene); '' se non li tocca.
   function rigaTocca(riga, c0, dati, sonda, ripristina, parentesi) {
     let cands = [c0];
     for (const tubo of tubiDi(riga, c0, parentesi)) {
