@@ -47,10 +47,13 @@ test('la tabella decide da sola: l\'argomento che manca, il controllo locale, la
   const [err, out, corpi] = [[], [], []];
   t.mock.method(console, 'error', (x) => err.push(String(x)));
   t.mock.method(console, 'log', (x) => out.push(String(x)));
-  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+  // Assegnata e non con t.mock: quel finto si presenta come la fetch vera, e server-vero-in-prova.mjs lo ferma.
+  const vera = globalThis.fetch;
+  t.after(() => { globalThis.fetch = vera; });
+  globalThis.fetch = async (_url, init) => {
     corpi.push(JSON.parse(init.body));
-    return new Response(JSON.stringify({ ok: true, parallelismo: 4, parallelismoEffettivo: 3 }), { status: 200, headers: { 'content-type': 'application/json' } });
-  });
+    return new Response(JSON.stringify({ ok: true, parallelismo: 4, parallelismoEffettivo: 3 }), { status: 200 });
+  };
   for (const nome of Object.keys(M.COMANDI).filter((k) => M.COMANDI[k].vuoleArg)) {
     err.length = 0;
     assert.equal(await M.main([nome], { root, env: {} }), 1, nome);
