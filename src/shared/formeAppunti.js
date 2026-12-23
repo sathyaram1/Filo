@@ -183,7 +183,7 @@
       if (p.tag === 'br' && apre) chiudiRiga();
       else if (p.tag === 'a') {
         chiudiLink();
-        if (apre && eIndirizzo(p.attr.href)) link = { parole: '', href: String(p.attr.href).trim() };
+        if (apre && eIndirizzo(p.attr.href)) { link = { parole: '', href: String(p.attr.href).trim() }; apri(link); }
       } else if ((p.tag === 'td' || p.tag === 'th') && !apre) { senzaCoda(); riga += '\t'; }
       else if (BLOCCHI.has(p.tag) && riga.trim()) chiudiRiga();
     }
