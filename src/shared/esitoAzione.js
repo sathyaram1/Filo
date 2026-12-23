@@ -611,8 +611,11 @@
     if (siRisponde(v) && v.azione && v.conferma) {
       if (SENZA_ELENCO_NON_AGISCE[type] && !Array.isArray(v.azione[SENZA_ELENCO_NON_AGISCE[type]])) return null;
       return {
-        ...v.azione, type, _executed: false,
-        _confirm: { level: v.conferma.livello, text: v.conferma.testo, ...(v.conferma.parti ? { parti: v.conferma.parti } : {}) },
+        ...v.azione, type, _executed: false, ...rifiutata,
+        _confirm: {
+          level: v.conferma.livello, text: v.conferma.testo,
+          ...(v.conferma.id ? { id: v.conferma.id } : {}), ...(v.conferma.parti ? { parti: v.conferma.parti } : {}),
+        },
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
