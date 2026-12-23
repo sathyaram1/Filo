@@ -159,8 +159,7 @@ test('un comando sconosciuto imparato apre la pagina giusta, e in Preferenze si 
   await pref.locator('#riflessioneStima').scrollIntoViewIfNeeded();
   await expect(pref.locator('#riflessioneStima')).toContainText('a riflessione');
   await pref.screenshot({ path: `${SHOTS}/riflessione-avanzate.png` });
-  await pref.evaluate(() => self.SN_STORAGE.updateSettings({ theme: 'dark' }));
-  await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
+  await tema(pref, 'dark');
   await pref.locator('#sec-riflessione').scrollIntoViewIfNeeded();
   await pref.screenshot({ path: `${SHOTS}/riflessione-preferenze-scuro.png` });
   await pref.locator('#paroleBarra button').click();
