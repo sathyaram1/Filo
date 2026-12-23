@@ -448,6 +448,7 @@ html[data-schede-al-bordo] .tab-cima {
 /* Dietro la X non è in fila: il nome vive finché accanto all'icona ne sta un pezzo leggibile. */
 @container tab (width < 34px) {
   .tab:not(.active):not(:has(> .tab-alert)) > .title { display: none; }
+  .tab:not(.active):not(:has(> .tab-alert)) > :is(.favicon, .spinner) { margin: 0 auto; }
 }
 @container tab (width < 40px) {
   .tab.active:not(:has(> .tab-alert)) > :is(.favicon, .spinner) { display: none; }
