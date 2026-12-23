@@ -205,9 +205,9 @@
     VEDI_SCHERMO: (a) => {
       const o = a._output || {};
       if (Array.isArray(o.ambigue)) return aPezzi(['Più finestre per ', fra(o.richiesta)]);
-      if (Array.isArray(o.elenco) && !o.testo) return { icon: '🖥', text: 'Guardato quali finestre sono aperte' };
+      if (Array.isArray(o.elenco) && !o.testo) return { text: 'Guardato quali finestre sono aperte' };
       const nome = pulito(o.finestra);
-      return nome ? aPezzi(['Ho guardato ', fra(nome)]) : { icon: '🖥', text: 'Ho guardato lo schermo' };
+      return nome ? aPezzi(['Ho guardato ', fra(nome)]) : { text: 'Ho guardato lo schermo' };
     },
     // #781 — il gesto e dove; i nomi li ha scritti l'altra applicazione.
     USA_COMPUTER: (a) => {
@@ -477,11 +477,11 @@
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
     ORDINA_DESKTOP: (a) => {
       const o = a._output || {};
-      if (o.vuoto) return { icon: '🖥', text: 'Icone del desktop · nessuna da spostare' };
+      if (o.vuoto) return { text: 'Icone del desktop · nessuna da spostare' };
       const come = pulito(o.detto) || 'in ordine';
-      if (o.gia) return { icon: '🖥', text: `Icone del desktop · già ${come}` };
+      if (o.gia) return { text: `Icone del desktop · già ${come}` };
       const n = Number(o.spostate) || 0;
-      return { icon: '🖥', text: `Icone del desktop · ${come} · ${n === 1 ? '1 spostata' : `${n} spostate`}` };
+      return { text: `Icone del desktop · ${come} · ${n === 1 ? '1 spostata' : `${n} spostate`}` };
     },
     RIMEDIO_CREDITI: (a) => {
       const op = String(a.operazione || '').toLowerCase();
