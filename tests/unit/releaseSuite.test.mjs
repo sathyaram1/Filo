@@ -144,7 +144,7 @@ describe('suite.yml: la suite completa a ogni fusione su main', () => {
 
   // #3428: misure del 23/12/2026. Chi accorcia la suite rimisura e cambia questi due numeri insieme alla matrice.
   test('la suite ci sta per intero: ogni caso gira prima del tetto di Playwright, anche nella parte più lenta', () => {
-    const SOMMA_MIN = 730;
+    const SOMMA_MIN = 820;
     const PARTE_LENTA = 1.25; // le parti si dividono per numero di casi: la più lenta dura un quarto più della media
     const globale = Number((suitePasso.corpo.match(/--global-timeout=(\d+)/) || [])[1]) / 60_000;
     const lenta = (SOMMA_MIN / parti.length) * PARTE_LENTA;
