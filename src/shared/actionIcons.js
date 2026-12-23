@@ -138,6 +138,27 @@
     FATTO: 'check',
     AVVISO: 'warning',
     BLOCCATO: 'blocked',
+    CHIESTO: 'question',
+    FERMATA: 'blocked',
+    // Righe che non nascono da un'azione del modello: il ricordo ripescato da solo, la lezione scritta dopo il turno.
+    RICORDO_FILO: 'history',
+    LEZIONE_IMPARATA: 'memory',
+  };
+
+  // Gli strumenti della chat dei Mazzi (chatDeiMazziStrumenti.js): stesso blocco della home, azioni di un altro motore.
+  const MAZZI = {
+    CERCA_CARTE: 'search',
+    CARTE_DEI_MAZZI: 'decks',
+    IMPOSTA_COMMANDER: 'user',
+    IMPORTA_LISTA: 'clipboard',
+    AGGIUNGI_CARTE: 'plus',
+    IMPOSTA_BUDGET: 'credits',
+    CALCOLA_PROBABILITA: 'repeat',
+    TAGGA_CARTE: 'pin',
+    VALUTA_CARTE: 'checklist',
+    ORDINA_LISTA: 'list',
+    SVUOTA_CHAT: 'broom',
+    CARTE_MOSTRATE: 'history',
   };
 
   // Aprire un'app mostra l'icona di QUELL'app: la griglia resta per le app non censite qui.
