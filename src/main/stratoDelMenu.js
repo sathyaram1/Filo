@@ -392,9 +392,10 @@ class StratoDelMenu {
     if (!unClic) return;
     if (canale === 'strato:incolla') {
       let letti = null;
-      try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
+      // Alla pagina va una forma sola: quella del campo, o quella scelta in «Incolla come» (#2557).
+      try { letti = await require('./services/copiaUnica').perIncollare({ campo: m.campo, forma: d.forma }); } catch (_) { letti = null; }
       if (this.menu !== m) return;
-      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String((letti && letti.testo) || ''), immagine: String((letti && letti.immagine) || '') };
+      const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: '', html: '', immagine: '', ...letti };
       this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle, resta: d.resta === true });
       return;
     }
