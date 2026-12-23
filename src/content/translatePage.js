@@ -1137,7 +1137,7 @@
     }
     // Il giro in corso finisce qui: l'utente deve poter far ripartire una traduzione subito,
     // senza aspettare che le richieste già spedite tornino.
-    pageTranslating = false;
+    segnaTraduzione(false);
     const restoredAny = translatedUnits.length > 0 || translatedAttrs.length > 0 || !!translatedTitle;
     if (translatedTitle) {
       try {
