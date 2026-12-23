@@ -139,13 +139,19 @@ const tornaENonResta = async ({ app, shell, openTab }, { passo, fai, dopo = 'use
     await ripristina(app);
   }
 };
-// Titoli scritti per intero: la prova dei test nuovi li cerca così come sono.
-test('fermato il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FERMATO));
-test('fermato il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FERMATO, true));
-test('fallito il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FALLITO));
-test('fallito il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FALLITO, true));
-test('con «Rimetti nella casella» il seguito a scheda chiusa non resta nella conversazione', tornaENonResta(RIMESSO));
-test('con «Rimetti nella casella» il seguito con la foto a scheda chiusa non resta nella conversazione', tornaENonResta(RIMESSO, true));
+// Titoli e funzioni scritti per intero: scripts/lib/conta-prove.mjs riconosce solo così un caso.
+test('fermato il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FERMATO));
+test('fermato il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FERMATO, true));
+test('fallito il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FALLITO));
+test('fallito il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, FALLITO, true));
+test('con «Rimetti nella casella» il seguito a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, RIMESSO));
+test('con «Rimetti nella casella» il seguito con la foto a scheda chiusa non resta nella conversazione',
+  async ({ app, shell, openTab }) => tornaENonResta({ app, shell, openTab }, RIMESSO, true));
 
 test('un seguito tornato nella casella e rimandato sta nella conversazione una volta sola, anche a scheda chiusa', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
