@@ -14,7 +14,7 @@ module.exports = function register(on, ctx) {
   }));
 
   on(MSG.FILO_RIFLESSIONE, soloFilo(async (msg, sender) => {
-    if (msg.cosa === 'stato') return { ok: true, argomenti: Riflessione.leggiArgomenti().map((a) => ({ id: a.id, titolo: a.titolo })) };
+    if (msg.cosa === 'stato') return { ok: true, argomenti: Riflessione.leggiArgomenti().map((a) => ({ id: a.id, titolo: a.titolo })), ...(await Riflessione.ultimaVolta()) };
     if (require('../../shim/storage').inIncognito()) return { ok: false, error: 'in incognito la riflessione non c\'è' };
     if (msg.cosa !== 'fallo' && msg.cosa !== 'no') return { ok: false, error: 'richiesta sconosciuta' };
     return Riflessione.rispondi({ giorno: String(msg.giorno || ''), voce: String(msg.voce || ''), si: msg.cosa === 'fallo', confermato: msg.confermato === true }, sender);
