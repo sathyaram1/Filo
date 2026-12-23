@@ -294,6 +294,14 @@
     quandoMisura(d.w, d.h, disegna);
   });
 
+  // Aperto da una combinazione di tasti (#2556) sull'icona che apre una scelta: la scelta è già aperta.
+  function premiLIcona(verbo) {
+    const b = document.querySelector(`.sn-menu-griglia [data-sn-verbo="${CSS.escape(verbo)}"]`);
+    if (!b) return;
+    if (b.closest('.sn-menu-altro')?.hidden) document.querySelector('.sn-menu-griglia .sn-menu-row-overflow')?.click();
+    b.click();
+  }
+
   function quandoMisura(w, h, fn) {
     const giusta = () => !(w > 0 && h > 0) || (Math.abs(window.innerWidth - w) <= 1 && Math.abs(window.innerHeight - h) <= 1);
     if (giusta()) { fn(); return; }
