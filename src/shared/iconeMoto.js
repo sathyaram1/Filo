@@ -355,6 +355,17 @@
     if (!coperto(host)) applicaCorso(host);
   }
 
+  // Dove una rotella dice da sola che qualcosa va avanti: finché dura c'è l'icona della cosa, e la rotella torna se le
+  // icone non si muovono (theme.css, .sn-moto-segno).
+  function alPosto(rotella, chiave, px) {
+    const segno = document.createElement('span');
+    segno.className = 'sn-moto-segno';
+    segno.setAttribute('aria-hidden', 'true');
+    segno.innerHTML = global.SN_ICONS[chiave](px);
+    rotella.before(segno);
+    inCorso(rotella.parentNode, true);
+  }
+
   // ── Due stati ──
 
   const firma = (el) => {
