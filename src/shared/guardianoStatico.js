@@ -1172,8 +1172,10 @@
       if (/^data:image\//i.test(tok)) return tok;
       // Quanto del segreto porta: tutto (un segreto intero) o quante sue finestre.
       const quanto = (x) => {
-        const forme = decodifiche(x.replace(/\s+/g, '')).map(alnumMinuscolo);
-        if (chiavi.some((c) => forme.some((f) => f.includes(c.norm) || f.includes(c.rov) || c.nuclei.some((n) => f.includes(n))))) return Infinity;
+        const lette = decodifiche(x.replace(/\s+/g, ''));
+        const forme = lette.map(alnumMinuscolo);
+        if (chiavi.some((c) => (c.attaccata ? lette.some((f) => f.toLowerCase().includes(c.attaccata))
+          : forme.some((f) => c.piatte.some((n) => f.includes(n)))))) return Infinity;
         const viste = new Set();
         for (const f of forme) for (let i = 0; i + FINESTRA <= f.length; i++) if (finestre.has(f.slice(i, i + FINESTRA))) viste.add(f.slice(i, i + FINESTRA));
         return viste.size;
