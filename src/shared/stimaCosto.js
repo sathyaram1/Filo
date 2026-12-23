@@ -26,6 +26,8 @@
     mossa: { prompt: 8000, completion: 2500 },
     // Un pezzo da 60.000 caratteri di commenti; una raccolta da 1.700 commenti ne ha quattro o cinque.
     commenti: { prompt: 17000, completion: 1500 },
+    // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
+    riflessione: { prompt: 14000, completion: 3000 },
   });
 
   const U = (s, p) => ({ s, p });
