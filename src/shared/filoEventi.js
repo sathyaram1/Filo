@@ -241,9 +241,11 @@
   // di un periodo lo porta via, e con un sito porta via quello che ne nomina un indirizzo (`url`, parametri, testo
   // dell'avviso). Le ricerche sui siti stanno con la loro visita; quelle di Filo sul web non nominano un sito.
   const DALL_USO = new Set([TIPI.DOWNLOAD, TIPI.RICERCA, TIPI.AZIONE, TIPI.NOTIFICA, TIPI.BARRA, TIPI.RIFLESSIONE]);
-  // Una riflessione racconta tutto il tratto che ha letto: la porta via una cancellazione che ne tocca un pezzo.
+  // Una riflessione racconta tutto il tratto che ha letto: la porta via una cancellazione che ne tocca un pezzo. Una
+  // scritta dopo (`agg`) ha letto quello che restava, e resta anche lei.
   function tocca(c, ev) {
     if (ev.tipo !== TIPI.RIFLESSIONE) return nelPeriodo(ev.ts, c);
+    if (Date.parse(ev.agg || ev.ts) > Date.parse(c.fatta)) return false;
     return (c.da == null || Date.parse(ev.ts) >= Date.parse(c.da)) && (c.a == null || Date.parse(ev.da) <= Date.parse(c.a));
   }
   function copreAccaduto(c, ev) {
