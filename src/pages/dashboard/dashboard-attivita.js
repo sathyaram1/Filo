@@ -1862,8 +1862,8 @@
         }
         // #950 — i file rinominati: il bottone dice quanti, e accanto c'è la strada per rimetterli com'erano.
         if (type === 'RINOMINA_FILE') {
-          btn.textContent = (r && r.executed) ? `✓ ${testoRinominati(r.output)}` : `✗ ${motivoNessunaRinomina(r && r.output)}`;
-          if (r && r.executed) btn.after(bottoneRimettiNomi(a, c));
+          btn.textContent = (r && r.executed) ? `✓ ${testoRinominati(r.output)}` : `✗ ${global.SN_DASH_TASTI_FILE.motivoNessunaRinomina(r && r.output)}`;
+          if (r && r.executed) btn.after(tastiFile().rimettiNomi(a, c));
         }
         if (type === 'ELIMINA_FILE') {
           btn.textContent = (r && r.executed) ? `✓ ${testoEliminati(r.output)}` : `✗ ${motivoNessunaEliminazione(r && r.output)}`;
