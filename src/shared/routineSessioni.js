@@ -99,10 +99,10 @@
     return { ok: true, voci };
   }
 
-  // La routine riservati senza un tetto scritto ha solo quello comune, come il server (policy.tettoRiservatiOf).
-  function tettoDi(raw, max) {
+  // La routine riservati senza un tetto scritto ha il predefinito comune, come il server (policy.tettoRiservatiOf).
+  function tettoDi(raw, max, predefinito) {
     const n = Math.floor(Number(raw));
-    return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : max;
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, max) : predefinito;
   }
 
   /**
