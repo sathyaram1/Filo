@@ -78,7 +78,7 @@ prova('Gradle si installa solo con la sua impronta, una volta sola, e se sparisc
 
 prova('gli strumenti dell\'SDK: una caduta di rete si ripete, e si installano solo con la loro impronta', () => {
   const installati = (f) => existsSync(join(f.sdk, 'cmdline-tools', '20.0'));
-  const resti = (f) => readdirSync(f.sdk).filter((n) => n.startsWith('.filo-'));
+  const resti = (f) => readdirSync(f.sdk, { recursive: true }).filter((n) => n.includes('.filo-'));
   con({ strumenti: ['curl: (56) Recv failure: Connection reset by peer\n', 'curl: (22) The requested URL returned error: 503\n'] }, (f) => {
     const r = f.prepara();
     pronto(r);
