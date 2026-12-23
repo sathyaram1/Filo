@@ -1,0 +1,26 @@
+// Verifica #3577, giro 1, rilievo 3: chi mette la chiave a mano (senza GitHub CLI, o se GitHub la rifiuta) deve sapere anche
+// come far uscire la prima versione: da sé non parte, e col comando completo invece sì.
+import { test, expect } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { esegui } from '../../../scripts/android-chiave.mjs';
+
+const NIENTE = { manca: false, ok: true, uscita: '[]', errore: '' };
+const CASI = {
+  'senza GitHub CLI': () => ({ manca: true, ok: false, uscita: '', errore: '' }),
+  'GitHub rifiuta il segreto': (args) => (args[1] === 'set' ? { ...NIENTE, ok: false, errore: 'HTTP 403' } : NIENTE),
+};
+
+for (const [caso, gh] of Object.entries(CASI)) {
+  test(`r3 ${caso}: le istruzioni a mano dicono come far uscire la versione`, async () => {
+    const dove = mkdtempSync(join(tmpdir(), 'filo-3577-'));
+    const righe = [];
+    try {
+      await esegui([dove], { gh, pubblicata: async () => '', log: (r) => righe.push(r), bit: 2048 }).catch((e) => righe.push(e.message));
+      const detto = righe.join('\n');
+      expect(detto).toContain('Environment secrets');
+      expect(detto).toMatch(/actions\/workflows\/android\.yml|Run workflow/);
+    } finally { rmSync(dove, { recursive: true, force: true }); }
+  });
+}
