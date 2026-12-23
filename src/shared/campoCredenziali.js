@@ -47,7 +47,9 @@
   ];
 
   const testo = (v) => (typeof v === 'string' ? v : '').slice(0, 200);
-  const parole = (v) => testo(v).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
+  // Senza accenti: \b non vede una «à» come lettera, e «città» non chiuderebbe mai la parola.
+  const parole = (v) => testo(v).replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/\p{M}+/gu, '')
+    .toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
   const trova = (regole, t) => { const r = regole.find(([, re]) => re.test(t)); return r ? r[0] : ''; };
 
   /**
