@@ -29,7 +29,9 @@ module.exports = function register(on, ctx) {
     const id = String(msg?.id || '');
     const target = String(msg?.target || '');
     if (!D || !D.esiste(id) || !D.ammessa(id, target)) return { ok: false, error: 'icona o zona sconosciuta' };
-    const beforeId = msg?.beforeId && D.esiste(String(msg.beforeId)) ? String(msg.beforeId) : null;
+    const nota = (x) => (x && D.esiste(String(x)) ? String(x) : null);
+    const beforeId = nota(msg?.beforeId);
+    const scambiaCon = nota(msg?.scambiaCon);
     // Da dove viene, per i contatori (#1471): presa dalla barra, l'apertura della barra è servita a qualcosa.
     const origine = msg?.source === 'bar' ? 'icona_barra' : 'icona_menu';
     const layout = await Registro.con({ via: 'interfaccia', dove: 'tasto-destro' },
