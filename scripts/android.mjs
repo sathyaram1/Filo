@@ -171,7 +171,11 @@ const SCALDA = ['--continue', '-Dorg.gradle.internal.http.idleConnectionTimeout=
   '-Dorg.gradle.internal.repository.initial.backoff=50', 'scaldaCache'];
 
 async function scalda(qui, extra = []) {
-  const lanci = await finoARiuscire('Gradle', () => gradle(qui, [...SCALDA, ...extra]));
+  const lanci = await finoARiuscire('Gradle', async () => {
+    const r = await gradle(qui, [...SCALDA, ...extra]);
+    // Il descrittore di un plugin è la prima cosa che chiede, e un 429 lì si legge solo con --info.
+    return !r.ok && pluginNonTrovato(r.uscita) ? gradle(qui, ['--info', ...SCALDA, ...extra]) : r;
+  });
   const r = await gradle(qui, ['--offline', 'scaldaCache', ...extra]);
   if (!r.ok) throw new Fermo(`${coda(r.uscita)}\n\nCon la rete riesce e senza no: qualcosa si scarica fuori dalla cache di Gradle.`);
   return lanci;
