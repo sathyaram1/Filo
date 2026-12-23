@@ -1153,6 +1153,9 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
+    // #2556 — i tasti dati alle icone del tasto destro, per verbo o '@icona' della barra: 'Ctrl+J', o una sequenza 'G I';
+    // '' o assente, nessuno (SN_COMBINAZIONI).
+    combinazioni: {},
     // Suoneria di timer e sveglie, un id di SN_SOUNDS. Di serie una calda, che richiama un oggetto (#1267): chi
     // ne ha scelta una la tiene; la vecchia «Standard» scritta senza sceglierla la cambia src/main/services/suoneriaMigrazione.js.
     timerRingtone: 'bell',
