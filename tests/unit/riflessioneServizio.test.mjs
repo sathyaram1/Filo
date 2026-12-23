@@ -129,7 +129,7 @@ test('interrotta si ferma, e ripresa non rifà quello che aveva già scritto', a
   assert.equal((await riga()).voci.length, 1, 'il già fatto è salvato');
   copione = [[parola('luce = enel energia')]];
   assert.equal((await parti()).esito, 'finita');
-  assert.match(JSON.stringify(chiamate[2]), /da non rifare.*corrente = enel energia/s);
+  assert.match(JSON.stringify(chiamate[2]), /da non rifare.*la parola corrente trova anche enel energia/s);
   const r = await riga();
   assert.equal(r.voci.length, 2);
   assert.match(r.titolo, /2 parole/);
