@@ -148,6 +148,8 @@ const CAMPI_WEB = Object.freeze({
   traduzionePagina: true,
   // I tasti di Spiega e Aiuto scelti dall'utente (#842): il menu del tasto destro li scrive accanto alle voci.
   scorciatoie: true,
+  // Le combinazioni delle icone (#2556): senza nessuna, la pagina non segue né fuoco né puntatore.
+  combinazioni: true,
   tts: Object.freeze({ voice: true, rate: true, pitch: true }),
   // Quanto restano gli avvisi di Filo dentro la pagina: la durata delle Preferenze vale anche lì, con quelle proprie
   // delle conferme brevi e degli avvisi con un pulsante (#1289).
