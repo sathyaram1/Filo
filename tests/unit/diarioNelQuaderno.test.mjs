@@ -107,8 +107,31 @@ test('la testa di una riga corretta: l\'ora e il giorno restano, una nuova scrit
   assert.equal(L.conTesta('20:24 parlato di gatti', 'parlato di cani'), '20:24 parlato di cani');
   assert.equal(L.conTesta('20:24 parlato di gatti', '21:00 parlato di cani'), '21:00 parlato di cani');
   assert.equal(L.conTesta('9/10: tesi, ricette', 'solo la tesi'), '9/10: solo la tesi');
+  assert.equal(L.conTesta('9/10: tesi', '10/10: tesi'), '10/10: tesi');
+  assert.equal(L.conTesta('9/10: tesi', '9/10 tesi e film'), '9/10 tesi e film');
   assert.equal(L.conTesta('parlato di gatti', 'di cani'), 'di cani');
   assert.equal(L.conTesta('20:24 gatti', '  '), '');
+});
+
+test('un numero che somiglia a un\'ora o a una data non prende il posto di quella della riga', () => {
+  assert.equal(L.conTesta('9/10: tesi, volo', '10:30 mail al relatore'), '9/10: 10:30 mail al relatore');
+  assert.equal(L.conTesta('9/10: tesi, volo', '3/4 della tesi'), '9/10: 3/4 della tesi');
+  assert.equal(L.conTesta('00:00 Pepe', '12.50 euro spesi dal veterinario'), '00:00 12.50 euro spesi dal veterinario');
+  assert.equal(L.conTesta('20:24 Pepe', '9/10: Pepe'), '20:24 9/10: Pepe');
+});
+
+test('le parole dell\'utente le tiene il codice: il modello aggiunge in coda, qualunque cosa risponda', () => {
+  const sua = '9/10: la segreteria, non il relatore';
+  assert.equal(L.conAggiunta([sua], '9/10: visto un film'), `${sua}, visto un film`);
+  assert.equal(L.conAggiunta([sua], `${sua}\n- visto un film`), `${sua}, visto un film`, 'ricopiata, non compare due volte');
+  assert.equal(L.conAggiunta([sua], '-'), sua);
+  assert.equal(L.conAggiunta([sua], ''), '', 'senza risposta si riprova');
+  assert.equal(L.conAggiunta([sua, '9/10: cena'], 'film'), `${sua}, cena, film`);
+  const lunga = `9/10: ${'parola '.repeat(280)}fine`;
+  const unita = L.conAggiunta([lunga], 'x'.repeat(5000));
+  assert.ok(unita.startsWith(`${lunga}, x`) && unita.endsWith('…'), 'a cedere spazio è l\'aggiunta, e si vede');
+  assert.ok(unita.length <= L.RIGA_MAX + 210);
+  assert.equal(L.leggiGiorno('y'.repeat(1900)).length, 1900, 'la misura di una riga è una sola');
 });
 
 test('tolto un giorno, se ne va con le sue ore e non torna; rimesso, torna intero', async () => {
