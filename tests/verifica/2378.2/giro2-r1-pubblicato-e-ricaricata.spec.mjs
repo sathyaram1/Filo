@@ -1,4 +1,4 @@
-// #2378.2, giro 2, r4 — un commento pubblicato non ricompare quando è il sito a ricaricare la pagina per mostrarlo.
+// #2378.2, giro 2, r1 — un commento pubblicato non ricompare quando è il sito a ricaricare la pagina per mostrarlo.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { EDITOR, quanti, scrive, testo } from '../../helpers/editorDelSito.mjs';
 
