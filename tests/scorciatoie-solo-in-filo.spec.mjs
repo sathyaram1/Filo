@@ -91,10 +91,10 @@ test('Alt+H funziona anche su una pagina interna di Filo', async ({ app, openTab
   const page = await openTab('filo://options/options.html');
   await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8000 });
   await premi(app, 'H');
-  await expect(page.locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la spiegazione lì', async ({ app, openTab, testServer }) => {
+test('Alt+E sul testo selezionato dentro un riquadro di un altro sito apre la spiegazione di quel testo', async ({ app, openTab, testServer }) => {
   const innerUrl = testServer.html(INNER).replace('127.0.0.1', 'blocked.test');
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="margin:0;padding:12px">
     <iframe id="embed" src="${innerUrl}" width="600" height="300"></iframe></body></html>`);
