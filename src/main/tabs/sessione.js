@@ -85,7 +85,8 @@ class SessioneSchede {
     this.codaRiapertura.pota(this.tabs);
     // La shell è il primary webContents della BrowserWindow.
     try {
-      this.win.webContents.send('tabs:updated', this._snapshotPerBarra());
+      if (!this._iconeInviate) this._iconeInviate = new Map();
+      this.win.webContents.send('tabs:updated', this._snapshotPerFila(this._iconeInviate));
     } catch (_) { /* shell non ancora caricata */ }
     this.barra.aggiornaNav();
     if (this.filaSchermoIntero) this.filaSchermoIntero.aggiorna();
