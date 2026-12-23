@@ -30,7 +30,8 @@
     if (g(d) === oggi) return `oggi, ${ora}`;
     if (g(d) === oggi - 864e5) return `ieri, ${ora}`;
     const stessoAnno = d.getFullYear() === new Date().getFullYear();
-    return d.toLocaleDateString('it-IT', stessoAnno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    const giorno = d.toLocaleDateString('it-IT', stessoAnno ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+    return conOra ? `${giorno}, ${ora}` : giorno;
   }
 
   // ── Stato ────────────────────────────────────────────────────────────────
