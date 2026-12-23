@@ -48,7 +48,7 @@ function daPagina(sender, msg) {
     if (nodo === nodoDi(wc.mainFrame)) { s.fuoco.clear(); s.dentro = false; s.frame = null; }
     s.sentita = true;
   }
-  if (typeof msg.fuoco === 'string') s.fuoco.set(nodo, msg.fuoco);
+  if (typeof msg.fuoco === 'string') { s.fuoco.set(nodo, msg.fuoco); s.sentita = true; }
   if (msg.puntatore === true) { s.dentro = true; s.frame = sender.frame; }
   if (msg.puntatore === false && nodoDi(s.frame) === nodo) s.dentro = false;
   const a = Number.isInteger(msg.presa) ? attese.get(msg.presa) : null;
