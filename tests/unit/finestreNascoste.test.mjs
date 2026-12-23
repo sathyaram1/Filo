@@ -16,6 +16,7 @@ const rel = (p) => relative(ROOT, p).replace(/\\/g, '/');
 // Chi scrive `windowsHide: false` → quante volte e perché la finestra ci vuole.
 const FINESTRA_VOLUTA = {
   'scripts/admin-login.mjs': [1, 'apre il browser sulla pagina di accesso'],
+  'scripts/lancia-electron.mjs': [1, 'il comando apre una finestra di Electron da guardare'],
   'src/main/services/barraSiti.js': [1, 'apre un programma che la persona ha messo nella barra'],
   'src/main/updater.js': [1, 'l\'installatore, che riapre Filo'],
 };
