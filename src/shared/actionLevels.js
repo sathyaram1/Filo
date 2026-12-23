@@ -723,20 +723,23 @@
     SCARICA_FILE: {
       costo: (a) => costoIndirizzo(a, 1),
       campo: 'web',
+      fonte: fonteScaricamento,
       uscita: indirizzoCheEsce,
       describe: (a) => {
         const url = indirizzoDi(a);
+        // Un link della pagina che porta a un altro sito (`_link`, dal main): chi dice sì deve vedere dove (#1829).
+        const altrove = a && a._link ? ['\n\nIl file sta su un altro sito:\n', cit(a._link, true)] : [];
         if (a && a._nonCompare) {
-          return ['Scaricare un file da un indirizzo scritto a memoria da Filo:\n', cit(url, true), `\n\n${RISCHIO_INVENTATO}`];
+          return ['Scaricare un file da un indirizzo scritto a memoria da Filo:\n', cit(url, true), ...altrove, `\n\n${RISCHIO_INVENTATO}`];
         }
         if (a && a._exfil) {
           const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
-          return [`Scaricare un file da un link${why}:\n`, cit(url, true),
+          return [`Scaricare un file da un link${why}:\n`, cit(url, true), ...altrove,
             '\n\nPotrebbe inviare tuoi dati a un sito esterno. Scarica solo se l\'hai chiesto tu.'];
         }
         // La scritta vera del pulsante, letta nella pagina (`_pulsante`, dal main): quella del modello può esserne un pezzo.
         const pulsante = String((a && (a._pulsante || a.pulsante)) || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-        if (url && pulsante) return ['Premere ', cit(pulsante), ' per scaricare il file della pagina ', cit(url, true)];
+        if (url && pulsante) return ['Premere ', cit(pulsante), ' per scaricare il file della pagina ', cit(url, true), ...altrove];
         return url ? ['Scaricare il file ', cit(url, true)] : 'Scaricare un file';
       },
       describeDone: (a) => {
