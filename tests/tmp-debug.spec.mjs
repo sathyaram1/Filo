@@ -6,7 +6,9 @@ const dormi = (ms) => new Promise((r) => setTimeout(r, ms));
 const con = (nome, p) => Promise.race([p, dormi(8000).then(() => console.log('APPESO', nome))]);
 test('debug', async ({ app, openTab, testServer }) => {
   await openTab(testServer.html('<h1>x</h1>'));
-  await con('fuoco', tastieraAllaPagina(app));
+  if (process.env.ASPETTA) await dormi(1500);
+  await con('niente', app.evaluate(() => 1));
+  await con('fuoco',tastieraAllaPagina(app));
   await con('patch', app.evaluate(({ BrowserWindow }) => {
     const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.barraIndirizzo;
     globalThis.__k = [];
