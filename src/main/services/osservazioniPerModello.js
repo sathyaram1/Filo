@@ -1905,6 +1905,10 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'conversazione»: lo scambio resta nella home e il suo messaggio dopo ne comincia una nuova. Non promettergli che la '
       + 'home si svuota o si ricarica.';
   }
+  if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.gia) {
+    const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ ...action, type, _executed: true, _output: res.output });
+    return `${riga.text}: non è cambiato niente. Dillo in una riga, senza dire di averlo fatto tu.`;
+  }
   if (type === 'ONBOARDING' && res.executed && res.output && res.output.sceltaContatori) {
     return `Sotto la tua risposta l'utente vede Sì e No dei contatori anonimi (adesso sono ${res.output.attivi ? 'accesi' : 'spenti'}) `
       + `e sceglie lui con un clic: la scelta ti arriva come suo messaggio. Non dire di averli cambiati tu.${doveStaIlTesto(giro)}`;
