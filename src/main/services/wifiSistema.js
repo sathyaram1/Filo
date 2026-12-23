@@ -575,7 +575,7 @@ function interpretaWifiElenco(u, piattaforma) {
       const ssid = new Map(u.blocco('ssid').map((r) => campiNmcli(r, 2)).filter(([id, s]) => id && s));
       reti = reti.map((r) => ({ ...r, ...(ssid.get(r.id) ? { ssid: ssid.get(r.id) } : {}), inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome),
         ...(r.attiva && banda ? { banda } : {}) }));
-      scansione = viste.map(([s, segnale, sic, mhz]) => ({ ssid: s, segnale: intero(segnale), sicurezza: sicurezzaNmcli(sic), ...bandeDa([bandaDaMhz(mhz)]) }));
+      scansione = viste.map(([s, segnale, sic, mhz, uso]) => ({ ssid: s, segnale: intero(segnale), sicurezza: sicurezzaNmcli(sic), ...(uso === 'yes' ? { inUso: true } : {}), ...bandeDa([bandaDaMhz(mhz)]) }));
     }
   } else {
     reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
