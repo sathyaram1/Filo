@@ -110,6 +110,39 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   expect((await rifletti(app)).parte).toBe(false);
 });
 
+test('chi non trova lo chiede in chat e su Google: la parola si impara lo stesso, resta buona, e si dimentica dal tasto destro', async ({ app }) => {
+  test.setTimeout(90_000);
+  await prepara(app, [[impara('bollette = enel energia')]]);
+  await visita(app, 'Enel Energia, la tua fornitura');
+  const casa = await home(app);
+  const enel = casa.locator('#cercaRisultati .dash-cerca-voce', { hasText: 'Enel Energia' });
+  const scrivi = async (testo, risposta) => {
+    await modelloFinto(app, [{ text: risposta }]);
+    await casa.locator('#input').fill(testo);
+    await casa.locator('#input').press('Enter');
+    await expect(casa.locator('.dash-bubble', { hasText: risposta }).first()).toBeVisible();
+  };
+  await aVuoto(app, 'bollette');
+  await scrivi('dove sono le mie bollette?', 'Ci guardo.');
+  await visita(app, 'bollette - Cerca con Google', 'https://www.google.com/search?q=bollette');
+  expect((await rifletti(app)).esito).toBe('finita');
+  expect(await parole(app)).toEqual({ 'bollette = enel energia': 2 });
+
+  await scrivi('ricordami che le bollette scadono venerdì', 'Va bene.');
+  await (await campoRicerca(casa)).fill('bollette');
+  await expect(enel).toBeVisible();
+  await expect(casa.locator('#cercaRisultati .dash-cerca-voce', { hasText: 'scadono venerdì' })).toBeVisible();
+  const nota = casa.locator('.dash-cerca-imparata');
+  await expect(nota).toHaveCount(1);
+  await casa.screenshot({ path: `${SHOTS}/riflessione-ricerca-insieme.png` });
+
+  await nota.click({ button: 'right' });
+  await menuDi(casa).scegli('Dimentica questa parola');
+  await expect.poll(() => parole(app)).toEqual({});
+  await expect(nota).toHaveCount(0);
+  await expect(enel).toHaveCount(0);
+});
+
 test('tasto destro: «Annulla tutto», «Perché» e «Non farlo più», che si ritrova spento in Preferenze', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await prepara(app, [[impara('bollette = enel energia'), impara('/config = /preferenze')]]);
