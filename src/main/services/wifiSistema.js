@@ -163,9 +163,6 @@ namespace FiloWlan {
               e.Scansione.Add(v);
             }
           }
-          int c2;
-          string attuale = Attuale(h, id, out c2);
-          if (attuale != null) e.Attuale = attuale;
           // Una scansione nuova per la prossima lettura: Windows risponde subito e la fa da sé.
           Guid g = id;
           WlanScan(h, ref g, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
