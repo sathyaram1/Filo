@@ -94,8 +94,9 @@
     const ev = global.SN_GESTI && global.SN_GESTI.rilascio(e.dataTransfer, dove);
     if (ev) try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, ...ev })).catch(() => {}); } catch (_) {}
   }
+  // `azione`: { etichetta, fai } per un avviso che si può disfare (un collegamento eliminato #2711, un timer tolto #2556):
+  // resta il tempo di leggerlo e decidere.
   const ATTESA_RIMETTI_MS = 8000;
-  // `azione`: { etichetta, fai, durata } per un avviso che si può disfare (un collegamento eliminato, #2711).
   function avviso(testo, azione) {
     let n = document.getElementById('dashFlash');
     if (!n) {
