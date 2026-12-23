@@ -84,6 +84,33 @@ test('un timer nato prima della durata salvata la ricava da partenza e fine', as
   assert.equal(new Date(x.endsAt) - Date.now(), 4 * MIN - 1000);
 });
 
+// `senza`: un timer salvato prima che la durata si scrivesse accanto alla scadenza.
+for (const senza of [false, true]) {
+  test(`annullato un cambio di durata, Ripeti usa la durata di prima${senza ? ' (timer senza durata salvata)' : ''}`, async () => {
+    const CHIAVE = globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS;
+    const t = await M.addTimer({ label: 'Pasta', seconds: 600 });
+    if (senza) store[CHIAVE] = store[CHIAVE].map(({ durataMs, ...x }) => x);
+    const prima = await M.listTimers();
+    await M.updateTimersByRef({ ids: [t.id], seconds: 3600 });
+    const dopo = await M.listTimers();
+    assert.equal(M.durataTimer(dopo[0]), 60 * MIN, 'la durata è cambiata');
+    store[CHIAVE] = K.annulloTimer({ cambi: K.cambiTimer(prima, dopo) }, dopo).lista;
+    assert.equal(new Date((await M.listTimers())[0].endsAt) - Date.now(), 10 * MIN);
+    avanti(10 * MIN + 1000);
+    await suona(t.id);
+    await M.ripartiTimer(t.id, { ripeti: true });
+    assert.equal(new Date((await M.listTimers())[0].endsAt) - Date.now(), 10 * MIN);
+  });
+}
+
+test('il racconto di un timer nuovo dice la durata chiesta anche quando la fine si è spostata', async () => {
+  const t = await M.addTimer({ label: 'Pasta', seconds: 600 });
+  await M.pauseTimer(t.id);
+  avanti(15 * MIN);
+  await M.resumeTimer(t.id);
+  assert.equal(K.fraseCambio(K.cambiTimer([], await M.listTimers())[0]), 'nuovo timer «Pasta», 10 min');
+});
+
 test('una sveglia non si ripete con la durata; posposta, una che si ripete resta per la volta dopo', async () => {
   const s = await M.addAlarm({ label: 'Palestra', time: '10:05', repeat: 'ogni giorno' });
   assert.ok(s, 'sveglia creata');
