@@ -35,7 +35,8 @@
   function disegnaScorciatoie(settings) {
     const sc = $('shortcutsList');
     const T = window.SN_TASTI;
-    T.usaScorciatoieFilo(settings && settings.scorciatoie);
+    const combinazioni = (settings && settings.combinazioni) || {};
+    T.usaScorciatoieFilo(settings && settings.scorciatoie, combinazioni);
     sc.textContent = '';
     // Ctrl+Tab come l'ha scelto l'utente (#2376); l'ordine della barra resta su Ctrl+PagGiù e Ctrl+PagSu.
     const { modo } = window.SN_CONST.ctrlTab(settings && settings.ctrlTab);
