@@ -466,6 +466,8 @@
     const dentro = el.closest('svg[data-ic]');
     const tutte = dentro ? [dentro] : [...host.querySelectorAll('svg[data-ic]')];
     if (tutte.length !== 1) return;
+    // Solo qui: sul documento un clic dentro una radice chiusa si vede sull'ospite, e tocca a chi guarda quella radice.
+    eventiVisti.add(e);
     premuta = { svg: tutte[0], host, quando: Date.now() };
     alClic(tutte[0]);
   }
