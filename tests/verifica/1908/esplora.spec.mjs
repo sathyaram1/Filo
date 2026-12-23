@@ -34,7 +34,7 @@ test('foto', async ({ app }) => {
   const casi = [
     ['file', { type: 'ELIMINA_FILE', percorsi: [join(dir, nome)], per_sempre: true }, ['la pagina mtggoldfish.com', 'un\'immagine incollata']],
     ['cestino', { type: 'ELIMINA_FILE', percorsi: [join(dir, nome)] }, []],
-    ['tanti', { type: 'ELIMINA_FILE', percorsi: Array.from({ length: 20 }, (_, i) => join(dir, 'foto', `scatto numero ${i} <b>x</b>.jpg`)), per_sempre: true }, []],
+    ['tanti', { type: 'ELIMINA_FILE', percorsi: Array.from({ length: 20 }, (_, i) => join(dir, 'foto', `scatto numero ${i} <b>x.jpg`)), per_sempre: true }, []],
     ['jolly', { type: 'ESEGUI_COMANDO', comando: `rm "${dir}"/foto/*.jpg` }, []],
     ['tetto', { type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '800' }, []],
     ['livello', { type: 'IMPOSTA_PREFERENZA', chiave: 'autonomia', valore: 'yolo' }, []],
