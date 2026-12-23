@@ -503,6 +503,11 @@ module.exports = function register(on, ctx) {
     || (typeof via.modulo === 'string' && typeof via.riga === 'string'));
 
   // La correzione passa dagli stessi controlli di una lezione (tetto, caratteri che non si vedono): entra in ogni prompt.
+  function correzioneDa(testo, max) {
+    const l = globalThis.SN_PREF.lezioneDaAzione({ testo: testo.replace(/\s*[\r\n]+\s*/g, ' ') }, { cosa: 'la correzione', max });
+    return l.rifiuto ? { ok: false, error: `${l.rifiuto[0].toUpperCase()}${l.rifiuto.slice(1)}. Accorciala per salvarla.`, rifiuto: true } : { testo: l.testo };
+  }
+
   // Una riga corretta in niente è tolta, come col suo ×: resta fra le nascoste, e da lì si rimette.
   on(MSG.FILO_MEMORY_EDIT, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
