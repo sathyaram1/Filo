@@ -274,8 +274,8 @@ async function unArgomento(argomento, s, cfg, segnale) {
   for (let n = 0; n < R().GIRI; n++) {
     if (segnale.aborted) throw new Interrotta();
     let costo = null;
-    try { costo = await _dip.stima(globalThis.SN_FILO_CONTESTO.stimaToken(JSON.stringify(messages))); } catch (_) {}
-    if (!(costo > 0)) costo = COSTO_IGNOTO;
+    try { costo = await _dip.stima(globalThis.SN_FILO_CONTESTO.stimaToken(JSON.stringify({ messages, tools }))); } catch (_) {}
+    if (!(costo > 0)) costo = R().COSTO_IGNOTO;
     if (!R().entroIlTetto(cfg, s.speso, costo)) return 'tetto';
     // La spesa stimata si scrive prima: se Filo si chiude a metà chiamata, quella chiamata si è pagata lo stesso.
     if (!n) suo.tentativi += 1;
