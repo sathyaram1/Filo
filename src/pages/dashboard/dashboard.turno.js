@@ -492,6 +492,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     Att.renderActions(filoBubble, r.actions || [], { onAck: chiudiConversazione, autoConfirm: true, activity: pending, shown, chat: msg.chatId });
     offriRiprovaImmagine(filoBubble, r.actions || []);
     if (r.uscitaRifiuto) uscitaDelRifiuto(filoBubble, r.uscitaRifiuto);
+    if (r.inArrivo) aggiornamentoInArrivo(filoBubble, r.inArrivo);
     // L'ora della risposta nell'archivio: le righe nate dopo il turno la cercano, come nella chat riaperta (#1835.1).
     if (typeof r.ts === 'string' && r.ts) filoBubble.dataset.ts = r.ts;
     // Un turno di sole azioni raccontate nel blocco (un timer avviato, e
