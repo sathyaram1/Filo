@@ -20,6 +20,8 @@ require(join(shared, 'themeTokens.js'));
 require(join(shared, 'cmdClassify.js'));
 require(join(shared, 'actionLevels.js'));
 require(join(shared, 'actionIcons.js'));
+require(join(shared, 'esitoAzione.js'));
+require(join(shared, 'righeAttivita.js'));
 
 const AI = globalThis.SN_ACTION_ICONS;
 const ICONS = globalThis.SN_ICONS;
