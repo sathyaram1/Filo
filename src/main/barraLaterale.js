@@ -806,7 +806,7 @@ class BarraLaterale {
       if (!d || d.tipo !== 'pagina' || !this._inBarra().includes(id)) continue;
       const ammesse = ICONE_DELLA_PAGINA[id];
       const icona = ammesse && ammesse.has(testo(v.icona)) ? testo(v.icona) : d.icona;
-      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona };
+      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona, inCorso: v.inCorso === true };
     }
     this.etichettePagina = { tabId, url: t.url || '', voci: mappa };
     this._invia();
