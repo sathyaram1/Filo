@@ -930,6 +930,7 @@ module.exports = function register(on, ctx) {
     if (caps.outputs.includes('embedding')) return 'embedding';
     if (caps.outputs.includes('audio')) return 'tts';
     if (!caps.uncertain && caps.inputs.includes('audio') && !caps.inputs.includes('image')) return 'stt';
+    if ((caps.outputs.includes('image') && !caps.outputs.includes('text')) || SN_CONST.imageProducerRule(model)) return 'image';
     return 'text';
   }
 
