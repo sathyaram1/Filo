@@ -107,7 +107,8 @@
     const netto = (r) => ({ start: r.start, end: r.end });
     if (n && (!v || Math.abs(n.start - posto.start) < Math.abs(v.start - posto.start))) return { testo, posto: netto(n), scritta: true };
     if (v) return { testo, posto: netto(v), scritta: false };
-    return { testo, posto, scritta: !c.dopo && !testo.slice(posto.start, posto.end).trim() };
+    // Né l'uno né l'altro: si sta scrivendo proprio lì, una lettera per volta. Un pezzo tolto resta tolto.
+    return { testo, posto: largo, scritta: !c.dopo && (stato.scritta || !testo.slice(largo.start, largo.end).trim()) };
   }
 
   // In un editor a blocchi una correzione su più righe tocca più campi: si divide in una per riga, se le righe si
