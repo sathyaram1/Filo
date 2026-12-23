@@ -595,7 +595,7 @@
     // blocco. Le due parti finiscono nella stessa busta perché vengono dalla
     // stessa fonte: dividerle in due buste dello stesso tipo non aggiunge
     // nessuna difesa e raddoppia l'intestazione.
-    const testoCorpo = corpo ? neutralizza(corpo, { unaRiga: false }) : '';
+    const testoCorpo = corpo ? neutralizza(corpo, { unaRiga: false, divisori }) : '';
     if (!righe.length && !testoCorpo) return '';
     const dentro = righe.length && testoCorpo
       ? `${righe.join('\n')}\n\n${testoCorpo}`
