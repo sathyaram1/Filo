@@ -1553,6 +1553,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         ...(fonti.length ? { fonti } : {}),
         ...(immagini.length ? { immagini } : {}),
         ...(rifiuto.uscita ? { uscitaRifiuto: rifiuto.uscita } : {}),
+        ...(inArrivo ? { inArrivo: { versione: inArrivo.versione } } : {}),
       },
       { onboarding: onbActive },
     );
