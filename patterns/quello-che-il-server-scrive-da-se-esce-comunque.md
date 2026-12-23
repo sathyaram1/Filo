@@ -50,5 +50,4 @@ scrivi tu e quindi non compare nella lista dei campi che stai guardando.
 Dove vive: `src/main/services/pathsCollector.js` (la coda che ritarda),
 `SECURITY.md` §8 (il contratto: la data la scrive il server, arrotondata al
 giorno — chi manda non la sceglie), `tests/unit/pathsRitardo.test.mjs`
-(la sentinella sempre accesa), `tests/verifica/584/giro1-createtime-motore-vero.mjs`
-(la prova del difetto, con l'emulatore vero).
+(la sentinella sempre accesa).
