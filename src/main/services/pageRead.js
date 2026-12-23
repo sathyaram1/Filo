@@ -1,6 +1,6 @@
 // L'azione LEGGI_PAGINA: il testo visibile di una pagina web, dalla scheda di Filo se è già aperta, se no aperta in una
-// vista che nessuno vede (paginaResa.js, #757); scaricata solo quello che non si rende (PDF, file). Niente rete locale,
-// niente siti pericolosi. Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
+// vista che nessuno vede (paginaResa.js, #757); scaricata per quello che non si rende (PDF, file) e per il seguito di una
+// lettura fermata a metà (seguitoPagina.js). Niente rete locale, niente siti pericolosi. Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
 
 'use strict';
 
