@@ -49,6 +49,7 @@ test('sonda G: comando che copre un file, in chat', async ({ app }) => {
   const page = await home(app);
   await modelloFinto(app, [chiama('c1', 'ESEGUI_COMANDO', { comando: `cp "${join(dir, 'b.txt')}" "${join(dir, 'relazione.txt')}"`, spiegazione: 'Copio b sulla relazione' }), { text: 'Copiato.' }]);
   await chiedi(page, 'copia b sulla relazione');
+  await tasto(page, '▶').click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'tests/.shots/v-comando-conferma.png' });
   await clickConfirm(page, 'ok');
