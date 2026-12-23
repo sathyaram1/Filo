@@ -639,4 +639,4 @@ function impostazioni(merged) {
   }
 }
 
-module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, finestraConLaBarra, apriPassword, _test: { opzioni, pulisci, ARMA_MS } };
+module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, finestraConLaBarra, apriPassword, _test: { ammessa: (sender, s) => paginaWeb(sender) && emailAmmessa(opzioni(s), inIncognito(sender)), pulisci, ARMA_MS } };
