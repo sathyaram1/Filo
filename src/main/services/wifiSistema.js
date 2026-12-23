@@ -766,7 +766,8 @@ async function wifi(q, aiuti) {
     ({ elenco, nuove } = await W.decora({ reti: letto.reti, scansione: letto.scansione, acceso: letto.acceso }));
   } catch (e) { console.warn('[Filo] reti Wi-Fi senza ordine:', e && e.message ? e.message : e); }
   const parziale = letto.parziale ? { parziale: true } : {};
-  if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale, ...parziale };
+  if (q.elenca) return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale,
+    ...(letto.nonViste ? { nonViste: letto.nonViste } : {}), ...(letto.senzaNome ? { senzaNome: letto.senzaNome } : {}), ...parziale };
   const nomi = elenco.map((x) => x.mostrato || x.nome);
   const s = scegliRete(q.nome, elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo });
   const rete = s.d || null;
