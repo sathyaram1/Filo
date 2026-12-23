@@ -1008,19 +1008,11 @@ test('(U) il riquadro della traduzione e quello di modifica chiusi prima della r
   await expect.poll(() => conta(app, page, '.sn-editbox')).toBe(0);
   await expect.poll(avvisi, { timeout: 30_000 }).toContain(RIGA);
 
-  // «spiega» chiuso appena compare la risposta: la riga è stata a schermo un istante, non letta.
+  // La traduzione chiusa appena compare la risposta: la riga è stata a schermo un istante, non letta.
   await app.evaluate(async () => { await globalThis.SN_WALLET_MAIN.ownKeyChanged(); });
   avvisi = await osservaAvvisi(app);
   personalDelayMs = 0;
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
+  await traduciDaTastiera();
   await expect.poll(() => testoDi(app, page, '.sn-popup .sn-key-fallback'), { timeout: 30_000 }).toBe(RIGA);
   await clicca(app, page, '.sn-popup .sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
