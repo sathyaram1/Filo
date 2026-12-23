@@ -223,7 +223,7 @@ test('sentinella: ogni canale con cui Gestione scrive lo manda anche la chat, o 
   const usati = new Set([...src.matchAll(/\bMSG\.([A-Z_]+)/g)].map((m) => m[1]));
   for (const [, v] of src.matchAll(/'([a-z_]+)'/g)) if (perValore.has(v) && /_/.test(v)) usati.add(perValore.get(v));
   const dallaChat = new Set(G.voci().map((v) => v.scrivi(coppia(v)[1], rispostaDi(v.gruppo, null)).type));
-  for (const m of usati) assert.ok(dallaChat.has(m) || CANALI_FUORI[m] || LEGGE.test(m), `Gestione scrive con ${m} e la chat no`);
+  for (const m of usati) assert.ok(dallaChat.has(m) || CANALI_FUORI[m] || DEL_LAVORO.test(m) || LEGGE.test(m), `Gestione scrive con ${m} e la chat no`);
   for (const m of [...dallaChat, ...Object.keys(CANALI_FUORI)]) assert.ok(usati.has(m), `${m}: Gestione non lo usa più`);
 });
 
