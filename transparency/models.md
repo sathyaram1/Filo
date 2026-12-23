@@ -52,7 +52,7 @@ Non verranno quindi mai usati, attraverso i crediti di Filo, i **servizi** di **
 
 Questo documento decide una cosa sola: **dato che Filo usa LLM, quali usare**. Non decide se valga la pena usarli. Non so con certezza se la singolarità sarà positiva per l'umanità (anche se credo di sì) e capisco sia chi sostiene che accelerare sia la cosa giusta, sia chi sostiene il contrario.
 
-Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa, in modo che non vengano dati soldi a nessun produttore di modelli. Funziona anche con i crediti di Filo, con un click (per escludere Anthropic non serve una propria chiave, come serve invece per usare modelli che non supporto).
+Chi risponde diversamente da me non deve forkare: **un solo interruttore disattiva tutti i modelli proprietari** — Anthropic inclusa, in modo che non vengano dati soldi a nessun produttore di modelli linguistici. Funziona anche con i crediti di Filo, con un click (per escludere Anthropic non serve una propria chiave, come serve invece per usare modelli che non supporto).
 
 Anche questo però è un compromesso, non una soluzione: chi volesse ridurre a zero il proprio contributo all'ecosistema dovrebbe non usare nessun modello, e questo è inconciliabile con l'esistenza di Filo.
 
