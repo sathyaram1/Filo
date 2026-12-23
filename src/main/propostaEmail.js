@@ -132,8 +132,11 @@ class PropostaEmail {
     // Dopo Esc la ripropongono il rientro nel campo, un clic sul campo e lo scrivere dell'utente, come in Chrome.
     if ((d.motivo === 'focus' && !this._toccata()) || d.motivo === 'clic' || d.motivo === 'scrive') c.chiusa = false;
     // Chi scrive dopo aver evidenziato con la freccia vuole il suo testo: il prossimo Invio è della pagina.
-    if (d.motivo === 'input' || d.motivo === 'scrive') c.evidenziata = false;
-    Object.assign(c, { x: d.x, y: d.y, w: d.w, h: d.h, ancora: d.ancora, valore: d.valore, digitato: d.digitato, email, lasciato: false });
+    if (d.motivo === 'input' || d.motivo === 'scrive') { c.evidenziata = -1; c.catena = null; }
+    Object.assign(c, {
+      x: d.x, y: d.y, w: d.w, h: d.h, ancora: d.ancora, valore: d.valore, digitato: d.digitato, lasciato: false,
+      tipo: d.tipo, forma: d.forma, pieno: d.pieno, utente: d.utente,
+    });
     this.tema = tema;
     this.posa();
   }
