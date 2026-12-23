@@ -553,6 +553,7 @@ class StratoDelMenu {
     // Un menu ancora in arrivo (lo strato che carica) su una scheda che non è più davanti: chiuso dall'utente prima di
     // comparire (#1055.1).
     if (!this.aperto) {
+      if (this.saluto && davanti !== this.saluto.wc) this._spegni();
       if (this.menu && !this.menu.pronto && davanti !== this.menu.wc) this.nascondi();
       return;
     }
