@@ -309,18 +309,12 @@ test('#2085 nell\'Aiuto sopra un sito: la carta sta sotto il gettone, e il clic 
   await aiuto.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await aiuto.mouse.move(g.x + g.width / 2 + 1, g.y + g.height / 2);
   await expect.poll(() => cartaVisibile(app), { timeout: 5000 }).toBe(true);
-  // La carta appena sotto il gettone, nei px della barra: il conto passa dallo strato, non dalla scheda.
-  const sotto = await puntoNelloStrato(app, aiuto, '.sn-gettoni-fondo .sn-gettone');
-  const carta = await app.evaluate(({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x.isDestroyed() && !x._filoIncognito);
-    const c = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().includes('anteprima.html') && x.isVisible());
-    const cb = w.getContentBounds();
-    const b = c.getBounds();
-    return { x: b.x - cb.x, y: b.y - cb.y, zs: w.webContents.getZoomFactor() || 1 };
-  });
-  expect(Math.abs(carta.x / carta.zs - (sotto.x - Math.min(24, g.width / 2)))).toBeLessThan(40);
-  expect(carta.y / carta.zs).toBeGreaterThan(sotto.y - 4);
-  expect(carta.y / carta.zs).toBeLessThan(sotto.y + 60);
+  // La casella è in fondo al pannello: la carta sta appena sopra il gettone, intera nella finestra. Il conto passa
+  // dallo strato, non dalla scheda.
+  const m = await cartaEGettone(app, aiuto, '.sn-gettoni-fondo .sn-gettone', true);
+  dentroLaFinestra(m);
+  expect(m.giu - 14).toBeLessThanOrEqual(m.gSu);
+  expect(m.gSu - (m.giu - 14)).toBeLessThan(12);
 
   await aiuto.mouse.click(g.x + g.width / 2, g.y + g.height / 2);
   await expect.poll(() => davanti(shell), { timeout: 5000 }).toBe(sorgente);
