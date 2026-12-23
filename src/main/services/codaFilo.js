@@ -149,7 +149,7 @@ async function rispostaImparata(q, mappa, opts) {
 // Le conversazioni nascoste (#1295) non stanno fra i risultati: a parte, una riga per conversazione, per rimetterle.
 async function cerca(q, opts) {
   const fonti = await fontiDiRicerca(opts);
-  const r = await conParoleImparate(fonti, q, cercaIn(fonti, q));
+  const r = await conParoleImparate(fonti, q);
   let nascoste = [];
   try { nascoste = await F().chats({ ...(opts || {}), nascoste: 'solo' }); } catch (_) { nascoste = []; }
   if (!nascoste.length) return r;
