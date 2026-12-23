@@ -150,8 +150,13 @@ namespace FiloWlan {
             letti++;
             foreach (string nome in nomi) if (!e.Reti.Contains(nome)) e.Reti.Add(nome);
           } else if (c == 5) negati++;
+          int c2;
+          byte[] bssid = new byte[6];
+          string attuale = Attuale(h, id, bssid, out c2);
+          if (attuale != null) e.Attuale = attuale;
           List<Vista> viste = Vede(h, id);
           if (viste != null) {
+            Frequenze(h, id, viste, bssid, e);
             if (e.Vicine == null) { e.Vicine = new List<string>(); e.Scansione = new List<Vista>(); }
             foreach (Vista v in viste) {
               if (!string.IsNullOrEmpty(v.Profilo) && !e.Vicine.Contains(v.Profilo)) e.Vicine.Add(v.Profilo);
