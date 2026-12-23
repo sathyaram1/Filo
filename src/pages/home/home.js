@@ -304,12 +304,8 @@
   }
 
   async function copiaLink(page) {
-    try {
-      await navigator.clipboard.writeText(page.url);
-      avviso(I18n.t('home_link_copied'));
-    } catch (_) {
-      avviso(I18n.t('home_link_copy_failed'));
-    }
+    const copiato = await window.SN_ACTIONS.scriviIndirizzo(page.url, page.title);
+    avviso(I18n.t(copiato ? 'home_link_copied' : 'home_link_copy_failed'));
   }
 
   // L'«Annulla» resta più di un avviso semplice, si ferma col puntatore o col fuoco sopra e non lo sfratta un avviso
