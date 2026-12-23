@@ -191,7 +191,31 @@
         documenti = [];
         continue;
       }
-      if (/[|;&\n()]/.test(ch) || (!posix && ch === '\r')) { chiudi(); continue; }
+      // PowerShell apre un blocco anche attaccato alla parola prima (`%{curl x}`), e una parentesi dopo una parola è un suo
+      // argomento (`iwr("sito")`): il contenuto è un comando a sé, e al suo posto resta una variabile, o la stringa che è.
+      if (ps && ch === '{' && !/[$@]$/.test(cur)) {
+        const f = fineGruppo(s, i + 1, come, 0, '{}');
+        dentro(s.slice(i + 1, f));
+        cur += ' $_SOTTO ';
+        i = f;
+        continue;
+      }
+      if (ps && ch === '(' && (cur.trim() || /&\s*$/.test(s.slice(Math.max(0, i - 20), i)))) {
+        const f = fineGruppo(s, i + 1, come);
+        const interno = s.slice(i + 1, f);
+        const stringa = STRINGA_PS.test(interno);
+        if (!stringa) dentro(interno);
+        cur += stringa ? ` ${interno} ` : ' $_SOTTO ';
+        i = f;
+        continue;
+      }
+      if (/[|;&\n()]/.test(ch) || (!posix && ch === '\r')) {
+        const vuoto = !cur.trim() && prima === null;
+        chiudi();
+        if (ch === '|') tubo = dopo !== '|' && s[i - 1] !== '|';
+        else if (!vuoto) tubo = false;
+        continue;
+      }
       if (prima !== null && cur && /\s/.test(ch)) { senzaFile(); continue; }
       cur += ch;
     }
