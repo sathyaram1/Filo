@@ -55,17 +55,22 @@
   }
 
   // Schema, host e porta di un indirizzo web, '' per tutto il resto (le app di Android nel CSV di Chrome). «example.com»
-  // scritto a mano vale https.
+  // scritto a mano vale https; «facebook» e basta non è un sito, un computer di casa si scrive con http:// davanti.
   function origineDi(url) {
     const s = String(url || '').trim();
     if (!s || /\s/.test(s)) return '';
-    const pieno = /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`;
+    const intero = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
     try {
-      const u = new URL(pieno);
-      return /^https?:$/.test(u.protocol) && u.hostname ? u.origin : '';
+      const u = new URL(intero ? s : `https://${s}`);
+      if (!/^https?:$/.test(u.protocol) || !u.hostname) return '';
+      const nome = u.hostname.replace(/\.$/, '');
+      return intero || u.port || nome.includes('.') || nome === 'localhost' || nome.startsWith('[') ? u.origin : '';
     } catch (_) { return ''; }
   }
 
-  global.SN_CSV_PASSWORD = { leggi, origineDi };
+  // Un sito come lo legge l'utente, ovunque: il «www» e un «http://» restano, perché la voce vale solo per quell'indirizzo.
+  const nomeDelSito = (origine) => String(origine || '').replace(/^https:\/\//, '');
+
+  global.SN_CSV_PASSWORD = { leggi, origineDi, nomeDelSito };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_CSV_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
