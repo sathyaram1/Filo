@@ -47,7 +47,7 @@ const USO = [
   'Col biglietto del compito che gestisce una domanda appena nata (la domanda la dice il biglietto):',
   '  smista mostra                         rilegge la domanda, il feedback da cui viene e il registro',
   '  smista guasto --chiave "<strumento>: <prima riga del rifiuto>" --titolo "…" --testo "…" | - --resoconto "…"',
-  '                                        è un guasto: feedback del difetto aperto o riusato, il lavoro fermo lo aspetta',
+  '                                        è un guasto, o un «da fare» che può fare un agente: feedback aperto o riusato, il lavoro fermo lo aspetta',
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
