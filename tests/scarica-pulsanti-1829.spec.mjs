@@ -149,9 +149,8 @@ test('un link di esportazione verso un altro sito: la domanda dice dove, e un in
   const url = `${s.base}/link`;
   const contesto = DOPO_UNA_RICERCA;
   try {
-    await apri(app, openTab, url);
+    const scheda = await apri(app, openTab, url);
     await livelloAutonomia(app, 'conservativo');
-    const scheda = await openTab(url);
     const porta = (dove) => scheda.evaluate((h) => { document.getElementById('l').href = h; }, dove);
     await porta(`${altro.base}/file.csv`);
     const chiesto = await scarica(app, url, 'csv', contesto);
