@@ -146,6 +146,17 @@
       if (ch === '<' || ch === '>' || (ch === '&' && dopo === '>')) {
         if (dopo === '(') { chiudi(); i += 1; continue; }
         senzaFile();
+        // `sh <<< testo` è `echo testo | sh`.
+        if (posix && s.startsWith('<<<', i)) {
+          let da = i + 3;
+          while (/[ \t]/.test(s[da] || '')) da += 1;
+          const f = fineParola(s, da, come);
+          dentro(`echo ${s.slice(da, f)}`);
+          tubo = true;
+          cur += ' ';
+          i = f - 1;
+          continue;
+        }
         const m = posix && /^<<(-?)[ \t]*((?:\\[^\n]|'[^']*'|"[^"]*"|[^\s|;&()<>'"\\])+)/.exec(s.slice(i, i + 1000));
         if (m && s[i + 2] !== '<') {
           documenti.push({ fine: m[2].replace(/\\(.)|["']/g, '$1'), tab: !!m[1], espande: !/["'\\]/.test(m[2]) });
