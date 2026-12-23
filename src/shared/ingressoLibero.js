@@ -80,9 +80,10 @@
   const FRASE_POSTO = 'C’è posto: Filo è pronto.';
   const FRASE_BENVENUTO = 'L’invito ha funzionato: Filo è pronto.';
 
-  // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, o l'accesso non è ancora pronto.
+  // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, sospeso, o l'accesso non è ancora pronto.
   function fraseSenzaChiave(posto) {
-    if (posto && posto.stato === 'attesa') return fraseAttesa(posto.posizione);
+    if (posto && posto.stato === 'attesa') return fraseAttesa(posto.posizione, { ritorno: posto.ritorno === true });
+    if (posto && posto.stato === 'fermo') return FRASE_FERMO;
     return FRASE_PREPARA;
   }
 
