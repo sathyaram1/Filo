@@ -1,5 +1,7 @@
 # La fila delle schede è una sola, anche a schermo intero
 
+[← Tutti i pattern](../PATTERNS.md)
+
 A schermo intero la shell sta sotto la pagina, quindi la fila scesa dal bordo alto vive in una vista sua
 (`src/main/filaSchermoIntero.js`). La prima versione la ridisegnava da capo con un disegno proprio (#2097): una X
 premuta mentre un'altra scheda cambiava titolo non chiudeva, sei X di fila ne chiudevano una, la rotella non scorreva,
