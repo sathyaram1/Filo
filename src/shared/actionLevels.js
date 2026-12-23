@@ -2491,7 +2491,6 @@
     perSempre, contoCancellazione, periodoDetto, perCancellare, prefBuilt, fraseDelCambio, pulsante, frasiRipristino,
     riquadroAltraApp, dettaglioComando, cartellaInFrase, cancellaColComando, percheDellaRete, pezzoIgnoto, avvisoDelComando,
     nomeLeggibile, campiSegnalazione, lezione, indirizzoDi: (a) => indirizzoDi(a), righeScontrino, rischioLezione: RISCHIO_LEZIONE,
-    riallenta: (a) => !!REGISTRY.ANNULLA_CAMBIO.difesa(a),
     uscitaDi: (a) => { const e = voce(a); return e && typeof e.uscita === 'function' ? String(e.uscita(a) || '') : ''; },
   }) : SENZA_RIQUADRI;
 
