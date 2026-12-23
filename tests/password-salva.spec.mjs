@@ -24,7 +24,7 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
   await entra(page, { u: 'anna', p: SEGRETO });
   await expect(bottone(vista,'Salva')).toBeVisible({ timeout: 15000 });
   await expect(avviso(vista,'Salvo la password di anna')).toBeVisible();
-  await shell.screenshot({ path: 'tests/.shots/password-salva-avviso.png' });
+  await vista.screenshot({ path: 'tests/.shots/password-salva-avviso.png' });
   expect(JSON.stringify(await spia.tutti())).not.toContain(SEGRETO);
   expect((await salvate(app)).accessi, 'prima del sì non è scritto niente').toEqual([]);
   await bottone(vista,'Salva').click();
