@@ -865,8 +865,8 @@ class BarraLaterale {
     const daiTasti = via === 'scorciatoia';
     const dallaFila = via === 'fila' || daiTasti;
     if (!d || !this.layout) return false;
-    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id))) return false;
     if (d.soloOwner && !this._owner()) return false;
+    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id))) return false;
     if (dallaFila) {
       const it = this._descrivi(id, { nav: this._nav(), owner: this._owner() });
       if (!it || it.spenta) return false;
