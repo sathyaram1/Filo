@@ -250,7 +250,8 @@
       ? `Circa ${B().durataAParole(dd.minuti)}: Filo lo stima ${dd.base === 'solito' ? 'da come si è scaricata le altre volte' : 'dalla velocità delle ultime decine di minuti'}`
       : '';
     seCambia('curva', q.curva && [q.curva.a, q.curva.tratti, q.curva.vuoti], disegnaCurva);
-    if (q.consumi && libera('righe', n.righe)) seCambia('righe', q.consumi.righe, disegnaRighe);
+    // La prima misura prende il posto dell'attesa anche sotto il puntatore: lì sotto non c'era ancora niente da cliccare.
+    if (q.consumi && (n.attesa.isConnected || libera('righe', n.righe))) seCambia('righe', q.consumi.righe, disegnaRighe);
     n.titolo.title = AIUTO_CONSUMI + (q.consumi && q.consumi.parziale ? '.\nIl sistema non ha detto quanto lavorano gli altri programmi: qui ci sono Filo e lo schermo' : '');
     // Prima della misura modalità e salute non si sanno ancora, e i loro tasti aspettano spenti al loro posto.
     if (libera('sotto', n.sotto)) {
