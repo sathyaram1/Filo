@@ -110,7 +110,8 @@ nasceva rosso solo per l'owner, per settimane (undici spec così):
   scritto male (`125`, o una parola) ferma subito invece di girare al 100%. Chi apre Filo
   per conto suo passa la manopola a mano (`args: [...argomentiScala, '.']`, da
   `tests/helpers/scala.mjs` o dalla fixture); una sentinella guarda ogni
-  `electron.launch` sotto `tests/`.
+  `electron.launch` sotto `tests/`. Anche lo spessore di un bordo cambia: 3px si leggono
+  2.4px, e si confrontano con `TRE_PX` (`tests/helpers/bordi.mjs`), non con `'3px'` (#1326).
 - **L'utente si chiama «agenti AI»**, con lo spazio, e su Windows quel nome fa comparire
   anche la forma abbreviata `AGENTI~1` in `%TEMP%`, mentre l'app riporta sempre quella
   lunga. La cartella temporanea di un test si chiede a `cartellaTemporanea()`
