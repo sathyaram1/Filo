@@ -353,6 +353,8 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
     azioneFatta: [/accaduti'\)\.azioneFatta\(/, ['src/main/services/layoutIcone.js']],
     sistema: [/accaduti'\)\.sistema\(/, ['src/main/services/statoSistema.js']],
     schede: [/_nelFilo\('scheda(Aperta|Chiusa|Davanti)'/, ['src/main/tabs.js']],
+    barra: [/accaduti'\)\.barra\(/, ['src/main/services/handlers/riflessione.js']],
+    riflessione: [/accaduti'\)\.riflessione\(/, ['src/main/services/riflessione.js']],
   };
   for (const [nome, [re, attesi]] of Object.entries(PORTE)) assert.deepEqual(chi(re), attesi, `${nome} nasce da più punti`);
   // Il resto del codice non scrive accaduti da sé: passa dalle porte.
