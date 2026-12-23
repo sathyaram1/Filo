@@ -160,7 +160,7 @@ prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
     assert.match(r.uscita, perche);
     assert.equal(r.codice, 1);
     assert.equal(readFileSync(f.impronte, 'utf8'), vecchie);
-    assert.equal(existsSync(join(f.deposito, '..', 'deposito-nuovo')), false);
+    assert.equal(existsSync(join(f.deposito, '..', 'impronte')), false);
   });
   ferma({ sempre: 'e: errore del progetto' }, /si è fermato al lancio 1, e non per la rete/);
   ferma({ impronte: undefined, impronteRosse: true }, /Le impronte non si sono scritte/);
