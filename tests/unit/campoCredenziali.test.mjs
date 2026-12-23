@@ -89,7 +89,12 @@ test('il CSV di altri browser si riconosce dai nomi delle colonne; un altro file
 
 test('le origini: solo http e https, mai un indirizzo inventato', () => {
   assert.equal(CSV.origineDi('Esempio.IT/login'), 'https://esempio.it');
-  for (const u of ['javascript:alert(1)', 'file:///etc/passwd', 'filo://password/', 'due parole', '', 'https://']) assert.equal(CSV.origineDi(u), '', u);
+  for (const u of ['javascript:alert(1)', 'file:///etc/passwd', 'filo://password/', 'due parole', '', 'https://', 'facebook']) assert.equal(CSV.origineDi(u), '', u);
+  for (const [u, o] of [['http://nas', 'http://nas'], ['localhost', 'https://localhost'], ['nas:8080', 'https://nas:8080']]) assert.equal(CSV.origineDi(u), o, u);
+});
+
+test('il nome di un sito dice per quale indirizzo vale: il www e il http restano', () => {
+  assert.deepEqual(['https://facebook.com', 'https://www.facebook.com', 'http://esempio.it'].map(CSV.nomeDelSito), ['facebook.com', 'www.facebook.com', 'http://esempio.it']);
 });
 
 test('un numero di carta vero e il suo circuito, con la regola che copre le carte verso i modelli', () => {
