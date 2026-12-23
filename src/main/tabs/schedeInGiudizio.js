@@ -32,9 +32,6 @@ class SchedeInGiudizio {
     return this.tabs.find((t) => t.id === id) || this.inGiudizio.find((t) => t.id === id) || null;
   }
 
-  // Tutte le schede di questa finestra, anche quelle che l'utente non vede ancora: per chi risponde al preload.
-  tutteLeSchede() { return this.inGiudizio.length ? [...this.tabs, ...this.inGiudizio] : this.tabs; }
-
   // Cosa fare di un'apertura che oggi passerebbe: null (si apre), 'pubblicita' (già giudicata), o i dati per giudicarla.
   // `dichiarata`: l'indirizzo l'ha scelto l'utente (un collegamento, un modulo, il menu di Filo), da leggere prima di
   // Permessi.perUnaFinestra, che la spende. Col blocco dei popup spento l'utente li vuole tutti: niente giudizio.
