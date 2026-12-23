@@ -675,7 +675,7 @@ for (const [nome, url, pagine] of [
     await serviInCaricamento(app, pagine, { ospitate: true });
     try {
       await apriSenzaAspettare(app, shell, url);
-      const avviso = await vistaAvviso(app, 10_000);
+      const avviso = await vistaAvviso(app);
       await expect(avviso.getByText('Pagina pubblicata da un utente')).toBeVisible({ timeout: 10_000 });
       await expect.poll(async () => (await copertura(app)).coperta).toBe(true);
     } finally {
