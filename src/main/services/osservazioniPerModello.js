@@ -1710,7 +1710,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   if (type === 'PAUSA_AUDIO' && res.output && !res.needsConfirm) {
     const o = res.output;
-    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Dillo all\'utente in una riga.';
+    if (o.nessuna) return 'Niente messo in pausa: nessuna scheda sta suonando. Per un video senza audio serve il numero della sua scheda; se no dillo all\'utente in una riga.';
     if (o.error) return `Niente messo in pausa: ${o.error}.`;
     return conTitolo('Messa in pausa. Dillo in una riga; «rimettimi la musica» la fa ripartire con scheda(riprendi_audio).', o.titolo);
   }
