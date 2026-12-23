@@ -1014,6 +1014,12 @@
     }
     return global.SN_DOPPIO_CTRL || null;
   }
+  // La riflessione e le parole imparate (#3450): le voci stanno in un file loro.
+  function riflessione() {
+    if (!global.SN_PREFERENZE_RIFLESSIONE && typeof require === 'function') { try { require('./preferenzeRiflessione.js'); } catch (_) {} }
+    const P = global.SN_PREFERENZE_RIFLESSIONE;
+    return P ? P.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
+  }
 
   // Ogni durata detta in chat passa dalla lettura unica (#949.5): il numero nell'unità chiesta, null se non c'è una
   // quantità, o il rifiuto che fa riprovare il modello con un numero.
