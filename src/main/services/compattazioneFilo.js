@@ -436,19 +436,17 @@ async function eventiDopoCancellazione(s, incognito) {
   } catch (_) { return null; }
 }
 
-// Toglie dal diario, anche dal disco, le righe con una fonte che `vivo` non riconosce più.
+// Toglie dal diario, anche dal disco e dalle copie, le righe con una fonte che `vivo` non riconosce più.
 async function togli(s, incognito, vivo) {
-  const ore = L().senzaCancellate(s.ore, vivo);
-  const giorni = L().senzaCancellate(s.giorni, vivo);
-  const nascoste = L().senzaCancellate(s.nascoste, vivo);
-  const tolte = s.ore.length - ore.length + s.giorni.length - giorni.length + s.nascoste.length - nascoste.length;
-  if (!tolte) return 0;
-  s.ore = ore;
-  s.giorni = giorni;
-  s.nascoste = nascoste;
+  const tutte = [...s.ore, ...s.giorni, ...s.nascoste];
+  const restano = new Set(L().senzaCancellate(tutte, vivo));
+  const via = tutte.filter((r) => !restano.has(r));
+  if (!via.length) return 0;
+  for (const k of ['ore', 'giorni', 'nascoste']) s[k] = s[k].filter((r) => restano.has(r));
   try { await salva(incognito); } catch (e) { console.warn('[Filo] diario non salvato dopo una cancellazione:', e?.message || e); }
+  try { await globalThis.SN_FILO_CHATS?.dimenticaMemoria([], { diario: soli(via.flatMap(detti)) }); } catch (e) { console.warn('[Filo] copie del diario dopo una cancellazione:', e?.message || e); }
   diarioCambiato();
-  return tolte;
+  return via.length;
 }
 
 // Una pagina tolta dal filo (Cronologia, chat, «svuota») porta via subito le righe del diario nate da lei, anche dal
