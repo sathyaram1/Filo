@@ -115,7 +115,7 @@ test('in chat, due file scaricati uno dopo l\'altro arrivano tutti e due, e Filo
   const b = `${s.base}/export/mazzo.txt`;
   try {
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: a }) }] },
+      { toolCalls: [dichiaraWeb, { id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: a }) }] },
       { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url: b }) }] },
       { text: 'Ti ho scaricato tutti e due i file.' },
     ]);
