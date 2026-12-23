@@ -307,21 +307,25 @@ class AperturaSchede {
       _catDaSito: !!(origine && origine.daSito === true),
     };
 
+    if (inGiudizio) this._iniziaGiudizio(tab, inGiudizio, davanti);
     this._wireEvents(tab);
     this._applySecurity(tab);
     // Anche la riserva, che è già figlia della finestra: aggiungerla di nuovo la porta in cima, come una vista nuova.
     this.win.contentView.addChildView(view);
-    // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
-    const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
-    if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
-    else this.tabs.push(tab);
-    if (pronta) this._daRiserva(tab, pronta);
-    // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
-    if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    if (!inGiudizio) {
+      // `dopoDi`: nasce subito dopo quella scheda, già al suo posto alla prima trasmissione (#2975); sparita, in fondo.
+      const dopo = dopoDi ? this.tabs.findIndex((t) => t.id === dopoDi) : -1;
+      if (dopo >= 0) this.tabs.splice(dopo + 1, 0, tab);
+      else this.tabs.push(tab);
+      if (pronta) this._daRiserva(tab, pronta);
+      // Le schede rimesse alla riapertura di Filo non sono aperte adesso: erano già aperte (#1561).
+      if (!this._restoring) this._nelFilo('schedaAperta', tab, { davanti: !!activate });
+    }
 
     // setBounds PRIMA di loadURL: con dimensione 0x0 il compositor non alloca
     // un display surface valido e le capturePage successive falliscono.
-    if (activate) {
+    if (inGiudizio) this._nascondiInGiudizio(tab);
+    else if (activate) {
       this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
       this.activeId = id;
       // Davanti senza passare da activate(): la home già pronta non naviga, e chi c'era se ne va adesso (#1468).
