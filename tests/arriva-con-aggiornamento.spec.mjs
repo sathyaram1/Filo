@@ -72,8 +72,7 @@ test('«non si può»: la risposta nomina l\'aggiornamento, c\'è «Riavvia e ag
 test('l\'aveva già chiesto lui: la risposta dice quando, e il modello che prepara una segnalazione viene fermato', async ({ app, testServer }) => {
   await app.evaluate(async () => {
     const M = globalThis.SN_SEGNALAZIONI_MIE;
-    await M.registra({ id: 'mia1', titolo: 'Foto come sfondo', testo: 'Vorrei una foto mia come sfondo della home', creataIl: '2026-11-22T10:00:00.000Z' });
-    await M.inviata('mia1', { num: '#2649' });
+    await M.registra({ id: 'mia1', titolo: 'Foto come sfondo', testo: 'Vorrei una foto mia come sfondo della home', creataIl: '2026-11-22T10:00:00.000Z', stato: 'inviata', num: '#2649' });
   });
   await esceLa31(app, testServer.asset(allegato(), 'application/json'));
   await modelloFinto(app, [
