@@ -158,6 +158,12 @@ test('dopo una pagina con istruzioni nel titolo, un comando dal sito illeggibile
   expect(pulito._uscitaComando, 'la pagina visitata, senza altro testo, non è un\'uscita sospetta').toBeUndefined();
   expect(pulito._nonCompare).toBeUndefined();
   expect(pulito._confirm.motivo).toBe('scarica da internet');
+  // Su più righe lo legge solo chi sa già quale shell lo eseguirà.
+  if (process.platform !== 'win32') {
+    const righe = await lancia(`curl -s \\\n  --max-time 2 \\\n  ${VISITATA}`, 'righe');
+    expect(righe._uscitaComando, 'un curl su più righe si legge').toBeUndefined();
+    expect(righe._nonCompare).toBeUndefined();
+  }
 });
 
 test('il riquadro di un curl che manda altro testo alla pagina visitata dice perché chiede', async ({ app }) => {
