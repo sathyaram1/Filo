@@ -62,7 +62,7 @@
     const perche = motivo.length ? ['\n\nPerché te lo chiedo: ', ...motivo, ...(typeof motivo[motivo.length - 1] === 'string' ? ['.'] : [])] : [];
     // #1007 — il primo OK vale anche dopo: il riquadro lo dice, perché l'utente sappia cosa concede.
     const prima = x.primaVolta
-      ? ['\n\nCon OK Filo potrà usare questa applicazione anche le prossime volte; i gesti che cambiano qualcosa te li chiede '
+      ? ['\n\nDopo questa volta Filo potrà usare questa applicazione; i gesti che cambiano qualcosa te li chiede '
         + 'comunque. Lo cambi in Preferenze, alla voce Altre applicazioni.']
       : [];
     return [...g, ...(dove.length ? ['\n\n', ...dove] : []), ...perche, ...prima];
