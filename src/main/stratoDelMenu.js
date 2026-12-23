@@ -239,6 +239,21 @@ class StratoDelMenu {
     return esito;
   }
 
+  // Una combinazione di tasti appena premuta per quel riquadro (src/main/combinazioni.js). `punto`: il cursore nella
+  // scheda, null se non si sa.
+  segnaTasto(wc, frame, punto) {
+    this.tastoVisto = { wc, nodo: nodoDi(frame), punto: puntoNellArea(punto, this._area()), alle: Date.now() };
+  }
+
+  // Il punto detto dal documento principale, nei px della scheda; da un riquadro non si traduce, e vale il centro.
+  _puntoDellaPagina(wc, frame, origine) {
+    let zoom = 1;
+    try { zoom = Number(wc.getZoomFactor()) || 1; } catch (_) {}
+    if (origine && nodoDi(frame) === nodoDi(wc.mainFrame)) return { x: origine.x * zoom, y: origine.y * zoom };
+    const a = this._area();
+    return a ? { x: a.width / 2, y: a.height / 2 } : null;
+  }
+
   // Le voci che cambiano a menu aperto: solo per il menu che quel riquadro ha aperto.
   aggiornaDa(sender, d) {
     if (!d || !idValido(d.id) || pesa(d) > AGGIORNA_MAX_BYTE) return { ok: false };
