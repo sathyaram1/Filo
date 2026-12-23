@@ -436,9 +436,28 @@
     Menu.open({ x, y, alChiudere, items: [griglia, ...(spiegazione ? [{ type: 'inline', content: String(spiegazione) }] : [])] });
     return true;
   }
+  // Una combinazione di tasti (#2556) vuole le voci del menu che si aprirebbe, senza aprirlo: il prossimo `open` va a lei.
+  // `fn(null)` se non arriva entro `ms`; `cattura(null)` rinuncia.
+  let inCattura = null;
+  function cattura(fn, ms) {
+    const prima = inCattura;
+    inCattura = null;
+    if (prima) { clearTimeout(prima.timer); prima.fn(null); }
+    if (typeof fn !== 'function') return;
+    const c = { fn };
+    c.timer = setTimeout(() => { if (inCattura === c) cattura(null); }, ms);
+    inCattura = c;
+  }
   {
     const apriPrima = Menu.open;
-    Menu.open = (o) => apriPrima(o && Array.isArray(o.items) ? { ...o, items: aIcone(o.items) } : o);
+    Menu.open = (o) => {
+      const v = o && Array.isArray(o.items) ? { ...o, items: aIcone(o.items) } : o;
+      if (!inCattura) { apriPrima(v); return; }
+      const c = inCattura;
+      inCattura = null;
+      clearTimeout(c.timer);
+      c.fn(v);
+    };
   }
 
   // Lo stato delle icone della finestra è cambiato col menu aperto (lo schermo intero spento da un'altra strada, #514).
