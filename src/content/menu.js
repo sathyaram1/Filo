@@ -271,7 +271,7 @@
 
   function closeSubmenu() {
     if (!activeMenu?.subRoot) return;
-    nascondiBersaglio();
+    Anteprima?.via();
     staccaSub();
     activeMenu.subAnchor = null;
     activeMenu.subMode = null;
