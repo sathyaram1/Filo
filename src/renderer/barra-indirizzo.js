@@ -8,6 +8,7 @@
   const campo = document.getElementById('indirizzo');
   const scuroDiSistema = matchMedia('(prefers-color-scheme: dark)');
   let giro = 0;
+  let mostrato = '';
   let tema = { theme: 'system', tokens: {} };
 
   function applicaTema(t, vars) {
