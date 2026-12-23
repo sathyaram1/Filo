@@ -34,7 +34,7 @@ test('ogni azione in AZIONI esiste nel registro dei livelli (niente voci morte)'
 });
 
 test('ogni nome di icona citato esiste nella libreria', () => {
-  const tutti = { ...AI.AZIONI, ...AI.PREVISTE, ...AI.STATI, _ripiego: AI.RIPIEGO };
+  const tutti = { ...AI.AZIONI, ...AI.PREVISTE, ...AI.STATI, ...AI.MAZZI, _ripiego: AI.RIPIEGO };
   const mancanti = Object.entries(tutti)
     .filter(([, n]) => typeof ICONS[n] !== 'function')
     .map(([t, n]) => `${t}→${n}`);
