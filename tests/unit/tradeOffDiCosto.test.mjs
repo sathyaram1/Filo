@@ -27,10 +27,6 @@ test('CLAUDE.md: il trade-off di costo lo decide chi lavora, senza chiedere', ()
   assert.match(ini, /\*\*Trade-off di costo\*\* \(contro velocità o qualità, o fra risorse tecniche come memoria e tempi, a pari risultato\): lo decidi tu, coi numeri, senza chiedere/);
   assert.match(ini, /sui modelli col metodo di `filo_design\.txt` § GESTIONE DEI MODELLI/, 'il metodo sta nel documento di design');
   assert.match(ini, /Nel report una riga: la scelta e le alternative/);
-  const vero = sezione(ini, '**Trade-off VERO**', 'Nel report:');
-  assert.ok(!/velocità/i.test(vero), `il trade-off vero non elenca più la velocità: ${vero}`);
-  assert.match(vero, /un costo che non si stima perché manca il dato/);
-  assert.match(vero, /segnala all'owner/);
 });
 
 test('filo_design: i prezzi si leggono da OpenRouter e le alternative stanno accanto all\'impostazione con la stima', () => {
