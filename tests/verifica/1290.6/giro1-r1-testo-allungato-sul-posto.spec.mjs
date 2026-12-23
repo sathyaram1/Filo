@@ -1,6 +1,5 @@
 // #1290.6, giro 1, rilievo 1: «Leggi tutto» che allunga il testo nello stesso nodo, come fanno i siti in React.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { iconaTraduci } from '../../helpers/traduzione.mjs';
 import { pagina, tradotta } from './pagine.mjs';
 
 const LUNGO = 'ZZNEW the whole review, written by the site over the short one, at last.';
