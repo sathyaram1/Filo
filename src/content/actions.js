@@ -1737,18 +1737,23 @@
     apriInSchedaNuova(url);
   }
 
-  // Come copyToClipboard: prima il main, che non chiede il fuoco alla pagina; se dice no, la pagina. `blobPng()` → Blob.
-  async function immagineNegliAppunti(dataUrl, blobPng) {
+  // Come copyToClipboard: prima il main, che non chiede il fuoco alla pagina; se dice no, la pagina. `blobPng()` → Blob;
+  // `dati`: vedi datiDellImmagine.
+  async function immagineNegliAppunti(dataUrl, blobPng, dati = {}) {
     if (/^data:image\/png;base64,/.test(String(dataUrl || ''))) {
       try {
-        const r = await chrome.runtime.sendMessage({ type: MSG.COPY_IMAGE_TO_CLIPBOARD, dataUrl });
+        const r = await chrome.runtime.sendMessage({ type: MSG.COPY_IMAGE_TO_CLIPBOARD, dataUrl, ...dati });
         if (r && r.ok) return true;
       } catch (_) {}
     }
     try {
       const pngBlob = await blobPng();
       if (!pngBlob || !navigator.clipboard?.write) return false;
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      const html = Forme.diImmagine(dati.src, dati.alt, dati.dentro);
+      const scritta = (s, type) => new Blob([s], { type });
+      await navigator.clipboard.write([new ClipboardItem({
+        'image/png': pngBlob, ...(html ? { 'text/plain': scritta(dati.src, 'text/plain'), 'text/html': scritta(html, 'text/html') } : {}),
+      })]);
       return true;
     } catch (_) { return false; }
   }
