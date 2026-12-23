@@ -1,10 +1,14 @@
 // Verifica #3577, giro 1, rilievo 4: chi mette la chiave a mano (senza GitHub CLI, o se GitHub la rifiuta) deve sapere anche
 // come far uscire la prima versione: da sé non parte, e col comando completo invece sì.
 import { test, expect } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { esegui } from '../../../scripts/android-chiave.mjs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+// prova riparata: chiamava il comando col nome che aveva alla critica, e il rilievo 1 gliel'ha cambiato.
+const COMANDO = ['scripts/release-android-chiave.mjs', 'scripts/android-chiave.mjs'].map((f) => resolve(process.cwd(), f)).find((f) => existsSync(f));
+const { esegui } = await import(pathToFileURL(COMANDO).href);
 
 const NIENTE = { manca: false, ok: true, uscita: '[]', errore: '' };
 const CASI = {
