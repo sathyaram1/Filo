@@ -451,7 +451,7 @@ module.exports = function register(on, ctx) {
     try { if (!png.length || require('electron').nativeImage.createFromBuffer(png).isEmpty()) return { ok: false, error: 'image' }; } catch (_) { return { ok: false, error: 'image' }; }
     const stringa = (v) => (typeof v === 'string' ? v : '');
     const copia = CopiaUnica().immagine(png, { src: stringa(msg.src), alt: stringa(msg.alt).slice(0, NOME_MAX), dentro: stringa(msg.dentro) });
-    return (await CopiaUnica().scrivi(copia)) ? { ok: true, html: copia.html } : { ok: false, error: 'clipboard' };
+    return (await CopiaUnica().scrivi(copia)) ? { ok: true } : { ok: false, error: 'clipboard' };
   });
 
   on(MSG.UPDATE_CLIPBOARD_DESCRIPTION, async (msg) => {
