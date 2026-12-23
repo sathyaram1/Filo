@@ -340,14 +340,6 @@
       .finally(fineLetturaAutomazioni);
   }
 
-  // Cambiate dalla chat mentre la pagina è aperta: chi sta scrivendo in un campo finisce prima, o la rilettura glielo toglie.
-  function rileggiAutomazioni() {
-    const a = document.activeElement;
-    const scrive = a && a.closest('#panel-automation') && a.matches('textarea, input:not([type="checkbox"]):not([type="radio"])');
-    if (scrive) a.addEventListener('blur', () => { caricaImpostazioni(); }, { once: true });
-    else caricaImpostazioni();
-  }
-
   // Finché la prima lettura non risponde i controlli non mostrano un valore (regola nel CSS di manage.html).
   function fineLetturaAutomazioni() {
     const pan = document.getElementById('panel-automation');
