@@ -92,9 +92,9 @@ for (const tema of ['light', 'dark']) {
 }
 
 // #1682.1: il modello le immagini le legge, è quella foto che il servizio non apre.
-for (const [tema, rifiuto] of [['light', 'Cannot process image: decoding failed'], ['dark', 'Images are only supported in JPEG, PNG, GIF and WEBP formats']]) {
-  test(`una foto precisa rifiutata dal servizio: la chat parla di quella foto, non del modello (${tema})`, async ({ app, openTab }) => {
-    test.setTimeout(90_000);
+test('una foto precisa rifiutata dal servizio: la chat parla di quella foto, non del modello', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  for (const [tema, rifiuto] of [['light', 'Cannot process image: decoding failed'], ['dark', 'Images are only supported in JPEG, PNG, GIF and WEBP formats']]) {
     await preparaRouter(app, { tema });
     await app.evaluate((_e, r) => { globalThis.__rifiutoFoto = r; }, rifiuto);
     const home = await apriHome(openTab);
