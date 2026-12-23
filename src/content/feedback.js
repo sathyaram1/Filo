@@ -560,8 +560,6 @@
       aggiornaEvidenze();
     }
 
-    function humanSize(n) { return globalThis.SN_NUMERI.byte(n); }
-
     // Un allegato lasciato fuori si dice col suo nome e il perché, anche in mezzo ad altri entrati (#1681). Ritornano
     // null se l'allegato è entrato, sennò { name, reason }.
     const TIPO_NO = 'tipo non supportato';
