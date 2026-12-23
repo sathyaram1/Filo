@@ -130,7 +130,7 @@
     closeTab: 'Chiude questa scheda.',
     newTab: 'Apre una scheda nuova.',
     incognito: 'Apre una finestra che non lascia traccia di quello che visiti.',
-    openOptions: 'Apre la scelta dei modelli che Filo usa.',
+    openOptions: 'Apre la pagina delle opzioni di Filo.',
     home: 'Apre la home di Filo.',
     editorApp: 'Apre l\'Editor di Filo.',
     feedbackApp: 'Apre le segnalazioni.',
