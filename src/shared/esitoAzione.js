@@ -853,7 +853,8 @@
     return { resto, toccati };
   }
 
-  // La riga che la chat riaperta mostra per una voce: la stessa forma del diario in diretta. `fumetto`: titolo e testo di
+  // La riga che la chat riaperta mostra per una voce: la stessa forma del diario in diretta (`icona` è una chiave di
+  // SN_ACTION_ICONS). `fumetto`: titolo e testo di
   // una segnalazione, come la riga in diretta; una voce salvata senza titolo non ne riceve uno di ripiego, che non era partito.
   function rigaDellaVoce(v) {
     const r = rigaSenzaFumetto(v);
