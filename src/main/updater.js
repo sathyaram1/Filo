@@ -186,7 +186,7 @@ async function applicaRitirate(lista, { avvisa = true } = {}) {
   regola();
   const inUso = versioneInUso();
   if (lista.length) await togliCarte((n) => via(n.action.versione), { tipi: TIPI_AVVISO });
-  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { tipi: [TIPO_RITIRATA] });
+  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { acted: true, tipi: [TIPO_RITIRATA] });
   if (avvisa && via(inUso)) await avvisaRitirata(inUso);
 }
 
