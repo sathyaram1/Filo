@@ -1,5 +1,5 @@
 // Una scheda che la pagina apre col clic dell'utente nasce nascosta finché il modello dice se è pubblicità (#3254).
-// Metodi del TabManager (`this` è il gestore delle schede); il giudizio e la memoria: src/main/services/schedeGiudizio.js.
+// Metodi del TabManager nati da tabs.js (`this` è il gestore delle schede); il giudizio e la memoria: src/main/services/schedeGiudizio.js.
 // Finché è nascosta sta in `inGiudizio`, non in `tabs`: chi cerca una scheda anche lì passa da `_viva` o `_schedaPerId`.
 
 const Giudizio = require('../services/schedeGiudizio');
