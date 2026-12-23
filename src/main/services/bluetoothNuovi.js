@@ -320,7 +320,7 @@ function eseguiInterattivo(comando, p, { suVoce, suTesto, scadenzaMs }) {
     try {
       const programma = require('./programmaIntero').programmaIntero(file);
       if (!programma) throw new Error(`${file} non è nel PATH`);
-      figlio = spawn(programma, args, { env: terminale.ambienteComandi({ ...process.env, ...lingua, ...env }), windowsHide: true, shell: false });
+      figlio = spawn(programma, args, { env: terminale.ambienteDelModello({ ...process.env, ...lingua, ...env }), windowsHide: true, shell: false });
     } catch (e) {
       console.warn('[Filo] abbinamento Bluetooth non partito:', e && e.message ? e.message : e);
       resolve(C.leggiUscita('FILO:errore=sconosciuto'));
