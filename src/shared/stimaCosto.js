@@ -271,10 +271,19 @@
     } else {
       if (!c.listino) return nonNota('listino', 'Listino di OpenRouter non disponibile adesso: Filo non stima il costo senza.');
       const prezzo = prezzoDi(c.listino, model);
-      if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-      const token = tokenTipici(action, c.registro);
-      usd = costoUsd(prezzo, token);
-      fonte = token.fonte;
+      const IM = global.SN_IMMAGINI_MODELLI;
+      const C = global.SN_CONST;
+      if (funzione(action).tipo === 'generazione' && IM && ((prezzo && prezzo.immagini) || (C && C.imageProducerRule && C.imageProducerRule(model)))) {
+        // Si paga a immagine: il prezzo a token del catalogo è quello della variante più economica, e mentirebbe.
+        usd = IM.prezzoImmagine(prezzo && prezzo.immagini, IM.qualitaPer(model, entry.quality));
+        if (usd == null) return nonNota('modello', 'Il prezzo per immagine di questo modello non è arrivato da OpenRouter: Filo non stima il costo senza.');
+        fonte = 'immagine';
+      } else {
+        if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
+        const token = tokenTipici(action, c.registro);
+        usd = costoUsd(prezzo, token);
+        fonte = token.fonte;
+      }
     }
     const dollari = c.modo === 'dollari';
     const valore = dollari ? usd : usd * (Number(c.creditiPerDollaro) || 0);
