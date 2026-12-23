@@ -28,7 +28,7 @@ async function soloDisegni(righe) {
   return segni.map((s) => s.icona);
 }
 
-test('home: timer, sveglia, appunto e un timer rifiutato hanno le icone di Filo nei due temi', async ({ app }) => {
+test('home: timer, sveglia, appunto e una lettura fallita hanno le icone di Filo nei due temi', async ({ app }) => {
   test.setTimeout(60_000);
   await modelloFinto(app, [
     { toolCalls: [
