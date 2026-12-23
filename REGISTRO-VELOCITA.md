@@ -70,3 +70,29 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 9 | impostazioni | 294 | 251 |
 
 Peggiora la chiusura di una scheda, da 39 a 64 ms: quella accanto può essere a riposo e si ricarica. Resta sotto 0,1 s.
+
+## Misura totale del 23/12, main a8c465be82 contro velocita-unione a270167445 (corsa 51229967206, Windows, 20 schede)
+
+Risposta in ms, dal gesto al frame, mediana di 6-8 ripetizioni. «22/12» è il valore di partenza su fc22e9d: macchine e giorno diversi, quindi il confronto che vale è main contro ramo nella stessa corsa.
+
+| Area | 22/12 | main | ramo | traguardo |
+|---|---|---|---|---|
+| avvio (primo) | 3.650 | 2.170 | 1.498 | 1.000 |
+| avvio di ogni giorno | – | 1.357 | 758 | 1.000 |
+| scheda nuova | 800 | 326 | 149 | 100 (200 il primo) |
+| impostazioni | 730 | 274 | 200 | 200 |
+| chat, incollata e scritta | 600 | 336 e 343 | 155 e 137 | 200 |
+| download, prima e seconda volta | 570-600 | 449 e 343 | 218 e 175 | 200 |
+| cronologia | 490 | 392 | 285 | 200 |
+| download, impostazioni, cronologia dal menu | – | 368, 46, 466 | 37, 13, 31 | 200 |
+| tasto destro, pagina e scheda | 290 e 310 | 41 e 30 | 39 e 31 | 100 |
+| cambio scheda, puntatore fermo prima | 370 | 9 | 14 | 100 |
+| cambio scheda, clic al volo su una scheda ferma | 370 | 17 | 301 (anteprima a 33) | 100 |
+| suggerimenti di ricerca | 290 | 222 | 54 | 100 |
+| editor | – | 270 | 125 | – |
+| chiusura di una scheda | – | 45 | 68 | – |
+| memoria | circa 4.000 MB | 3.983 | 1.439 all'avvio, 1.435-1.828 negli altri scenari | 1.500 MB |
+
+Pari: scorrimento, scrittura in home, chat ed editor, barra laterale, ordinamento della Gestione, cambio durante la riapertura.
+Peggiorano oltre il rumore: cambio al volo su una scheda ferma, chiusura (+23 ms), cambio col puntatore fermo (+5 ms), controllo-collegamento (+10 ms, da rimisurare: nella corsa prima era pari).
+Gli avvii cambiano molto fra una corsa e l'altra: nella corsa 51221855806 il primo avvio era 1.566 → 1.094 e quello di ogni giorno 1.924 → 1.080.
