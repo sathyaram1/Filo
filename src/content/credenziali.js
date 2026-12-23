@@ -207,7 +207,7 @@
     try { b = e.composedPath().find((n) => n.matches && n.matches(PREMIBILI)); } catch (_) { b = null; }
     if (!b) return;
     if (manda(b, ultimo)) inviato(ultimo);
-    else if (collegamento(b)) ripensato(null);
+    else if (collegamento(b) || RECUPERA.test(scritta(b))) ripensato(null);
   }, true);
 
   // Il main ha una proposta in attesa e la pagina è cambiata: il modulo c'è ancora?
