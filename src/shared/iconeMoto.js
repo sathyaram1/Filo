@@ -216,6 +216,9 @@
     for (const f of v.pulisci.reverse()) f();
   }
 
+  // Chromium scrive l'attributo solo quando qualcuno lo legge: tolto senza leggerlo, sul disegno resta style="".
+  const viaLoStile = (el) => { if (el.hasAttribute('style')) el.removeAttribute('style'); };
+
   function prepara(el, x, pulisci) {
     const stile = el.getAttribute('style');
     const lungo = el.getAttribute('pathLength');
