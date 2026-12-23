@@ -373,8 +373,7 @@
     let ok = false;
     riempiendo = true;
     try { ok = M.scrivi(s.el, valori, come); } finally { riempiendo = false; }
-    const scritto = String(s.el.value || '');
-    s.dati.digitato = scritto;
+    s.dati.digitato = String(s.el.value || '');
     s.chiesta = false;
     if (!ok) { rifiutata(); return; }
     let toccato = false;
