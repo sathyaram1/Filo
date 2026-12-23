@@ -36,6 +36,19 @@ async function prepara(openTab, righe, via, nuovo) {
   return page;
 }
 
+test('r1 titolo centrato e svuotato: la riga dopo non si centra', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  await page.locator('#doc').click();
+  await page.evaluate(() => {
+    const d = document.getElementById('doc');
+    d.innerHTML = '<h2 style="text-align:center"><br></h2><p>testo</p>';
+    getSelection().collapse(d.firstChild, 0);
+  });
+  await page.keyboard.type('- latte');
+  expect(await html(page)).toBe('<ul><li>latte</li></ul><p>testo</p>');
+});
+
 for (const [da, segno] of [['titolo', '## '], ['citazione', '> '], ['riga normale', '']]) {
   for (const [seq, el] of [['- ', 'ul'], ['1. ', 'ol']]) {
     test(`r1 ${da} svuotato sopra un elenco, con «${seq}»: le voci scritte ci sono ancora dopo il salvataggio`, async ({ openTab }) => {
