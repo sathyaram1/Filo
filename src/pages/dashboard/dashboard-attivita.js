@@ -828,9 +828,9 @@
   // comando che la disfa: il tasto destro della riga li offre (src/pages/dashboard/dashboard-sistema.js).
   function segnaSistema(riga, a) {
     const tipo = a && String(a.type || '').toUpperCase();
-    if (!riga || !['VOLUME', 'BLUETOOTH', 'WIFI'].includes(tipo)) return;
+    if (!riga || !['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA'].includes(tipo)) return;
     const o = a._output || {};
-    const cosa = tipo === 'VOLUME' ? 'volume' : tipo === 'WIFI' ? 'wifi' : 'bluetooth';
+    const cosa = tipo.toLowerCase();
     let annulla = null;
     if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
       // #2396 — un abbinamento si disfa dimenticando il dispositivo.
