@@ -140,10 +140,10 @@ test('pagine salvate: una per indirizzo, dalla più recente, e quelle oltre il t
 });
 
 // #1256 — gli appunti del backup non stanno in fondo, dove la prima copia taglia: l'unione rispetta il tetto subito.
-test('appunti copiati: 50 di qui più 20 del backup ne tengono 50, i più recenti, e la conferma sa quanti escono', () => {
+test('appunti copiati: una lista piena più 20 del backup resta al tetto, coi più recenti, e la conferma sa quanti escono', () => {
   require(join(ROOT, 'src', 'shared', 'clipboardHistory.js'));
   const voce = (chi, i, ts) => ({ type: 'text', text: `${chi} ${i}`, ts });
-  const qui = Array.from({ length: 50 }, (_, i) => voce('qui', i, 2000 - i));
+  const qui = Array.from({ length: C.CLIPBOARD_HISTORY_MAX }, (_, i) => voce('qui', i, 2000 - i));
   const backup = [
     ...Array.from({ length: 20 }, (_, i) => voce('backup', i, 3000 - i)),
     { type: 'text', text: '  qui   0 ', ts: 5000 }, // gemella di una voce di qui: non entra due volte
