@@ -2097,7 +2097,7 @@
   let caricato = false;
 
   // ── Autonomia di Filo (#530) ─────────────────────────────────────────────
-  // Alzare il livello vuole «conferma», abbassarlo no: lo dice SN_AUTONOMIA, non questa pagina.
+  // Alzare il livello vuole le parole del riquadro, abbassarlo no: lo dice SN_AUTONOMIA, non questa pagina.
   // La scelta parte subito e da sola, fuori dai campi in sospeso: un livello mezzo confermato non esiste.
   const Autonomia = window.SN_AUTONOMIA;
   let livelloSalvato = Autonomia ? Autonomia.LIVELLO_PREDEFINITO : 'default';
