@@ -206,11 +206,10 @@ async function scarica(cartella, lista, sbloccati = () => []) {
   return { giri, assenti };
 }
 
-/** Ogni libreria prevista nel deposito: prima i .module, che dicono il nome vero degli altri. → quanti giri. */
+/** Ogni libreria prevista nel deposito. Un .module che arriva sblocca i file della sua libreria. → quanti giri. */
 async function riempiDeposito() {
-  let giri = 0;
-  for (let lista; (lista = mancanti(DEPOSITO, iPrevisti())).length;) giri += (await scarica(DEPOSITO, lista)).giri;
-  return giri;
+  const mancano = () => mancanti(DEPOSITO, iPrevisti());
+  return (await scarica(DEPOSITO, mancano(), mancano)).giri;
 }
 
 /** scaldaCache dal deposito `cartella`, senza rete: compila tutto, prove comprese, e dice se manca qualcosa. */
