@@ -228,7 +228,7 @@ async function genera(descrizione, { settings, gate, proporzioni = '' } = {}) {
   const immagini = ricorda(srcs.map((src) => ({ id: nuovoId('g'), src, titolo, generata: true })));
   return {
     ok: immagini.length > 0, immagini, costEur: Number(r && r.costEur) || 0,
-    ...(immagini.length ? {} : { reason: 'il modello non ha restituito immagini' }),
+    ...(immagini.length ? {} : { riprova: true, reason: `${NON_RIUSCITA}.` }),
     ...(r && r.text ? { testo: unaRiga(r.text, 600) } : {}),
   };
 }
