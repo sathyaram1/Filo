@@ -1,12 +1,14 @@
-// Le novità riscritte dal redattore (SPEC-MANUTENTORE § 8) al posto delle righe dei worker, in locale nell'albero che
-// si costruisce: niente commit, e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, con
-// l'avviso). Gira con la parola della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
+// I punti del giorno scelti dal redattore (SPEC-MANUTENTORE § 8), in locale nell'albero che si costruisce: niente commit,
+// e la pubblicazione non si ferma mai (senza risposta restano le righe dei worker, e parte l'allarme). Gira con la parola
+// della costruzione: patchNotes.js lo LEGGE come dato, mai eseguito. Prove: tests/unit/releaseNovita.test.mjs.
 //
 // USO   node scripts/release-novita.mjs <X.Y.Z | vX.Y.Z>   (nella cartella del progetto, con FILO_BUILD_PASSPHRASE)
+// Fuori dalla copia di lavoro vuole accanto build-alarm.mjs (release.yml li copia insieme).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parolaDellaCostruzione, spedisciAllarme } from './build-alarm.mjs';
 
 const BASE = process.env.FILO_ROUTINE_API || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 export const RELEASE_NOVITA_URL = `${BASE}/releaseNovita`;
