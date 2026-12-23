@@ -10,6 +10,7 @@
 // dispatch e lo schermo intero non si attiverebbe mai.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { serverLento } from './helpers/serverLento.mjs';
 
 // Esegue un'azione Filo nel main process, come farebbe la chat della home.
 const execAction = (app, action) =>
