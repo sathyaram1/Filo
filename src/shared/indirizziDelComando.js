@@ -345,7 +345,7 @@
         if (visti.has(chiave)) continue;
         visti.add(chiave);
         const da = esito.testi.length;
-        for (const { testo: t, aperta, dubbio } of pezzi) {
+        for (const { testo: t, aperta, tubo, dubbio } of pezzi) {
           // Una virgoletta che non si chiude, o un testo che non si divide: il programma di rete che c'è dentro può partire.
           if ((aperta || dubbio) && C.nominaRete(t)) illeggibile();
           if (dubbio) continue;
