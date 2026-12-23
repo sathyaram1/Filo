@@ -74,9 +74,10 @@ test.beforeAll(async () => {
         if (postoLibero || promosso) return consegna();
         return json(res, 200, { result: { status: 'attesa', posizione: 3, motivo: 'pieno' } });
       }
+      if (url === '/walletReissue') { seen.reissues += 1; return json(res, 200, { result: { status: sospeso ? 'disabled' : 'provider_error' } }); }
       if (url === '/api/v1/key') {
         seen.keyReads.push(bearer);
-        if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.' } });
+        if (!chiaveViva || bearer !== chiaveViva) return json(res, 401, { error: { message: 'User not found.' } });
         return json(res, 200, { data: { label: 'filo', limit: 11, limit_remaining: limite402 ? 0 : restoSettimana, limit_reset: 'weekly', usage: 3 } });
       }
       if (url === '/api/v1/chat/completions') {
