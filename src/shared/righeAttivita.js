@@ -222,7 +222,7 @@
     CERCA_SALVATE: (a) => aPezzi(pezziRicercaSalvate(a)),
     APRI_SALVATA: (a) => {
       const o = a._output || {};
-      return aPezzi('↗', ['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
+      return aPezzi(['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
     },
     TOGLI_SALVATA: (a) => {
       const o = a._output || {};
@@ -255,7 +255,7 @@
     },
     MOSTRA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('↗', ['Ti ho portato su ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      return aPezzi(['Ti ho portato su ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
     BLOCCA_SCHEDA: (a) => {
       const o = a._output || {};
