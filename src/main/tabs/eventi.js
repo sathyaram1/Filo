@@ -212,7 +212,7 @@ class EventiSchede {
       // #514 — si segna qui perché questo evento arriva PRIMA che il documento
       // veda il tasto, ed è dentro quel giro che la pagina chiede lo schermo.
       tab._ultimoInputEsc = String(input.key || '') === 'Escape' || String(input.code || '') === 'Escape';
-      Strade.misura('inputScheda', tab, input);
+      if (this.barraIndirizzo.rilascio(input)) { event.preventDefault(); return; }
       if (staRegistrandoTasti(wc)) return;
       if (this.strato.tasto(input)) {
         event.preventDefault();
