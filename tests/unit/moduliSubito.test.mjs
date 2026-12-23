@@ -86,7 +86,7 @@ test('ogni gruppo su richiesta parte dai nomi che i suoi moduli registrano', () 
 // Il menu del tasto destro, il correttore e i segnali della pagina devono esserci appena la pagina è pronta; l'aggancio
 // dell'apertura scelta nasce nel preload stesso, fuori da qualunque gruppo (#1461.1).
 test('tasto destro, correttore e segnali di pagina restano fra i moduli caricati subito', () => {
-  for (const f of ['src/content/menu.js', 'src/content/content.js', 'src/content/actions.js', 'src/content/spellcheck.js',
+  for (const f of ['src/content/menu.js', 'src/content/content.js', 'src/content/actions.js', 'src/content/incolla.js', 'src/content/spellcheck.js',
     'src/content/pageColor.js', 'src/content/safebrowse.js', 'src/content/translatePage.js']) {
     assert.ok(subito.includes(f), `${f} deve essere caricato subito`);
   }
