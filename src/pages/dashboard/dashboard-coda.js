@@ -265,18 +265,25 @@
     if (!riaperta || !riaperta.ok) d.send({ type: MSG.OPEN_URL, url: dove.url });
   }
 
+  // Tolta dal filo una pagina non torna: si chiede sempre, dal filo e dalla ricerca (#2556).
+  async function confermaTogliPagine(n) {
+    const C = global.SN_CONFIRM_UI;
+    if (!C) return false;
+    return (await C.confirm(n > 1 ? {
+      title: 'Togliere queste pagine dal filo?',
+      text: `${n} pagine spariscono dal filo e dal disco, e Filo non le ritrova più cercando.`,
+      okLabel: 'Togli',
+    } : {
+      title: 'Togliere la pagina dal filo?',
+      text: 'Sparisce dal filo e dal disco, e Filo non la ritrova più cercando.',
+      okLabel: 'Togli',
+    })) === true;
+  }
+
   async function togliPagine(r, ids) {
     const g = r._gruppo;
     if (!g || !ids.length) return;
-    if (ids.length > 1) {
-      const C = global.SN_CONFIRM_UI;
-      const ok = C ? await C.confirm({
-        title: 'Togliere queste pagine dal filo?',
-        text: `${ids.length} pagine spariscono dal filo e dal disco, e Filo non le ritrova più cercando.`,
-        okLabel: 'Togli',
-      }) : false;
-      if (!ok) return;
-    }
+    if (!(await confermaTogliPagine(ids.length))) return;
     const res = await d.send({ type: MSG.FILO_CODA_TOGLI_PAGINE, ids });
     if (!res || !res.ok) return;
     const via = new Set(ids);
