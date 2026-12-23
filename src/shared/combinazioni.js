@@ -32,7 +32,7 @@
       return omonimi(n, '') ? `${n} (barra laterale)` : n;
     }
     const v = verbi[azione];
-    return omonimi(v.nome, azione) ? `${v.nome} (${v.verbo})` : v.nome;
+    return omonimi(v.nome, azione) ? `${v.nome} (${DISTINTI[azione] || v.verbo})` : v.nome;
   }
   // L'azione detta a parole nella chat («Traduci», «traduzione» no): il nome, l'id o il verbo; '' se non è una sola.
   function risolvi(detta) {
