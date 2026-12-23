@@ -347,12 +347,13 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   let nascostiDellaChat = nascostiDi(filo);
   // I pezzi vecchi si cercano mentre si prepara il resto (memorie, stato, file): arrivano in coda, prima della domanda.
   // Quelli che il modello ha già davanti, ripescati da un turno prima o riletti per intero, non tornano (#868.1).
-  const ricordiP = filo && !internal && !onbActive && RicordiFilo
-    ? RicordiFilo.cerca(String(userMessage || ''), {
-      vecchi: filo.vecchi,
-      davanti: filo.visti,
-      esiti: [...filo.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
-    }).catch(() => [])
+  const cercaRicordi = (f) => RicordiFilo.cerca(String(userMessage || ''), {
+    vecchi: f.vecchi,
+    davanti: f.visti,
+    esiti: [...f.azioni, ...codaScheda.flatMap((m) => (m && Array.isArray(m.actions) ? m.actions : []))],
+  });
+  const ricordiP = filo && !internal && !onbActive && !ripresa && !comando.preso() && RicordiFilo
+    ? comando.cerca(() => cercaRicordi(filo)).catch(() => [])
     : Promise.resolve([]);
   // #592.2 — nell'intervista di benvenuto lo stile proposto si imposta senza riquadro finché nella conversazione non
   // è entrato testo di altri; quello letto dalle azioni lo guarda executeFiloAction.
