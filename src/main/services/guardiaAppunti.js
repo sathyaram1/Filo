@@ -139,7 +139,7 @@ async function fotoDiSistema() {
     tipi,
     testo: tipi.length ? String((await clipboard.readText()) || '') : '',
     html: async () => { const b = await leggi((t) => t === 'text/html'); return b ? b.toString('utf8') : ''; },
-    immagine: () => leggi((t) => t === 'image/png'),
+    immagine: async () => (await leggi((t) => t === 'image/png')) || leggi((t) => t.startsWith('image/')),
   };
 }
 
