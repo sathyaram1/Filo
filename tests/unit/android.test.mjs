@@ -155,11 +155,14 @@ test('le impronte prendono anche i descrittori che Gradle ha scaricato e non ha 
   assert.match(dopo, /<component group="a\.y" name="bom" version="2">\s*<artifact name="bom-2\.pom">\s*<sha256 value="dd"/);
 });
 
-test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git, i sorgenti no', () => {
+test('ciò che Gradle e Android Studio rifanno da sé resta fuori da git e si pulisce col disco, i sorgenti no', () => {
   const ignorato = (f) => { try { execFileSync('git', ['check-ignore', '-q', '--no-index', f], { cwd: ROOT }); return true; } catch (_) { return false; } };
-  for (const f of ['android/build/x', 'android/app/build/outputs/a.apk', 'android/.gradle/x', 'android/.kotlin/x', 'android/local.properties', 'android/.idea/x', 'android/app/app.iml']) assert.equal(ignorato(f), true, f);
+  // Due elenchi della stessa cosa: uno corretto da solo lascia sul disco le cartelle dei lavori già fusi.
+  const siRifa = (f) => RIGENERABILI.some((re) => re.test(f));
+  const rifatti = ['build/x', '.gradle/x', '.kotlin/x', '.idea/x', 'local.properties', 'filo.iml'].flatMap((f) => [`android/${f}`, `android/app/${f}`, `android/una/altra/${f}`]);
+  for (const f of [...rifatti, 'android/app/build/outputs/a.apk']) assert.deepEqual([ignorato(f), siRifa(f)], [true, true], f);
   for (const f of ['android/gradlew', 'android/app/build.gradle.kts', 'android/gradle/wrapper/gradle-wrapper.jar', 'android/gradle/verification-metadata.xml']) {
-    assert.equal(ignorato(f), false, f);
+    assert.deepEqual([ignorato(f), siRifa(f)], [false, false], f);
     assert.ok(existsSync(join(ROOT, f)), f);
   }
   assert.equal(ignorato('build/entitlements.mac.plist'), false, 'la build/ di Electron è un\'altra cosa');
