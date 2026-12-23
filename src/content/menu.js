@@ -1721,6 +1721,9 @@
     misura.className = 'sn-menu-nome-misura';
     misura.setAttribute('aria-hidden', 'true');
     g.appendChild(misura);
+    g.__snContesto = String(it.contesto || '');
+    g.__snChiedi = typeof it.chiedi === 'function' ? it.chiedi : null;
+    Anteprima?.imposta({ ms: a.anteprimaMs, sfondo: it.sfondo });
     riempiGriglia(g, it);
     if (it.dropTarget) Trascina?.zona(row, { target: it.dropTarget, onDrop: it.onDrop });
     if (it.altro && it.altro.dropTarget) Trascina?.zona(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
