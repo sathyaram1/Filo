@@ -8,7 +8,7 @@ import { CONFIRM_HOST, confirmState, clickConfirm } from '../../helpers/confirm.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-test('r2 otto file di due cartelle: nel riquadro si leggono tutti, con la cartella', async ({ app }) => {
+test('r3otto file di due cartelle: nel riquadro si leggono tutti, con la cartella', async ({ app }) => {
   test.setTimeout(90_000);
   const dir = cartellaInCasa('filo-v1908-r2-');
   for (const c of ['Fatture', 'Foto']) mkdirSync(join(dir, c));
