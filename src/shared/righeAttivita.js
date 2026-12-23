@@ -874,6 +874,15 @@
     return no ? [...quanti, ` · ${no} non riusciti`] : quanti;
   }
   const testoEliminati = (o) => piatto(pezziEliminati(o));
+  function pezziRimessi(o) {
+    const fatti = o && Array.isArray(o.rimessi) ? o.rimessi : [];
+    const no = o && Array.isArray(o.falliti) ? o.falliti.length : 0;
+    const uno = fatti.length === 1 ? fatti[0] : null;
+    const quanti = uno
+      ? ['Rimesso al suo posto ', fra(pulito(uno.cambiato || uno.nome)) || '«»', ...(uno.cambiato ? [' col nome ', fra(pulito(uno.nome))] : [])]
+      : [`Rimessi al loro posto ${fatti.length} elementi`];
+    return no ? [...quanti, ` · ${no} non riusciti`] : quanti;
+  }
 
   // Le azioni che in diretta sono solo il loro bottone: nella chat riaperta (#1294) una riga al passato con la cosa vera.
   const DOPO_IL_BOTTONE = {
