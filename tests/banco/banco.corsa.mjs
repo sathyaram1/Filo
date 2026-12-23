@@ -83,6 +83,12 @@ async function unaRipetizione(scenario, modello, radiceApp) {
   const tetto = setTimeout(async () => {
     const vivo = ctx.app && await Promise.race([ctx.app.evaluate(() => true).catch(() => false), pausa(5000).then(() => false)]);
     appesa = `appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti in «${fase}», il processo principale ${vivo ? 'risponde' : 'non risponde'}`;
+    const schede = vivo && await Promise.race([ctx.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).flatMap((w) => w._filoTabs.tabs.map((t) => {
+      const wc = t.view?.webContents;
+      return `${t.id === w._filoTabs.activeId ? '*' : ''}${t._riposa ? 'dorme' : 'sveglia'}${wc?.isLoading?.() ? ' carica' : ''} ${wc?.getOSProcessId?.() || 0} ${t.url}`;
+    }))).catch(String), pausa(5000).then(() => 'non detto')]);
+    // Si scrive subito: se nemmeno la chiusura libera l'attesa, il messaggio qui sotto non arriva.
+    console.log(`[banco] ${scenario.nome}: ${appesa}; schede: ${JSON.stringify(schede)}`);
     if (ctx.app) chiudiApp(ctx.app);
   }, TETTO_RIPETIZIONE_MS);
   try {
@@ -94,6 +100,8 @@ async function unaRipetizione(scenario, modello, radiceApp) {
     if (ctx.app) { if (!scenario.subito) { await schedeCaricate(ctx.app); ferma = await quiete(ctx.app); } s0 = await leggi(ctx.app); }
     fase = 'preparazione della risposta';
     const arma = await armaRisposta(ctx, scenario);
+    // La mira (puntatore fermo prima del clic) va qui: con le attese di sopra in mezzo Filo avrebbe tempo che l'utente non gli dà.
+    if (ctx.mira) await ctx.mira();
     const t0 = performance.now();
     for (const p of scenario.gesto) { fase = p.passo; await PASSI[p.passo](ctx, p); }
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
