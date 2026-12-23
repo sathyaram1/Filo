@@ -133,7 +133,7 @@ test('un\'applicazione mai vista chiede la prima volta anche per scorrere; dopo 
   await chiedi(page, 'scorri il blocco note');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 20_000 });
   const testo = await confirmText(page);
-  expect(testo).toContain('Con OK Filo potrà usare');
+  expect(testo).toContain('Col tuo sì Filo potrà usare');
   expect(testo).toContain('Blocco note');
   expect(D.atti(), 'prima dell\'OK niente').toEqual([]);
   await foto(page, 'prima-volta');
