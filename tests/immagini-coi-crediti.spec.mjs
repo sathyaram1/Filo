@@ -131,7 +131,7 @@ test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo
   const t0 = Date.now();
   await chiedi(h, 'disegnami un gatto');
   await expect(h.locator('.dash-activity').last()).toContainText('Disegno', { timeout: 20_000 });
-  await h.screenshot({ path: join(SHOTS, '3497-attesa.png') });
+  expect(await foto(h).count(), 'l’attesa si vede prima dell’immagine').toBe(0);
   await expect(foto(h)).toHaveCount(1, { timeout: 30_000 });
   await expect.poll(() => foto(h).evaluate((e) => e.complete && e.naturalWidth > 0), { timeout: 10_000 }).toBe(true);
   const ms = Date.now() - t0;
