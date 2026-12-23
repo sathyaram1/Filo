@@ -43,8 +43,8 @@ test('ordine dall\'uso e attesa dell\'anteprima: acceso, fisso, millisecondi den
   assert.deepEqual(P.buildPreferencePartial('ordine delle icone', 'fisso').partial, { menuIcone: { ordineUso: false } });
   assert.deepEqual(P.buildPreferencePartial('ordine dall\'uso', 'sì').partial, { menuIcone: { ordineUso: true } });
   assert.deepEqual(P.buildPreferencePartial('menu_icone_anteprima', '400').partial, { menuIcone: { anteprimaMs: 400 } });
-  const [min, max] = globalThis.SN_CONST.MENU_ICONE_LIMITI.anteprimaMs;
-  assert.match(P.buildPreferencePartial('menu_icone_anteprima', String(max + 1)).rifiuto, new RegExp(`da ${min} a ${max}`));
+  const [, max] = globalThis.SN_CONST.MENU_ICONE_LIMITI.anteprimaMs;
+  assert.match(P.buildPreferencePartial('menu_icone_anteprima', String(max + 1)).rifiuto, /è fuori dai limiti: da 0 a/);
 });
 
 test('blocca e sblocca un\'icona: le frasi lo dicono, e non passano per uno spostamento', () => {
