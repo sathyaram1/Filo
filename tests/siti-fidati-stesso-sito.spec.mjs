@@ -98,6 +98,7 @@ test('in Privacy massima un fidato scritto come sottodominio o come indirizzo ti
       }));
       await sec.reload();
       await expect(sec.locator('#cookie-wl-list li span')).toHaveText(['due.test', 'uno.test', 'tre.test'], { timeout: 10_000 });
+      expect(await fidatiSalvati(sec), 'la voce resta scritta com\'era').toEqual(['due.test', 'uno.test', 'posta.tre.test']);
 
       // Il cookie lo scrive la pagina già aperta: una scheda riaperta dopo il riavvio lo rilegge, non lo riscrive.
       for (const [url, v] of [[sito('posta.uno.test'), 'uno'], [posta, 'due'], [sito('posta.tre.test'), 'tre'],
