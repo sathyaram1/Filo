@@ -268,10 +268,10 @@
     OSSERVA_SCHEDA: (a) => {
       const o = a._output || {};
       const nome = fra(o.titolo || a._titolo) || '«la scheda»';
-      if (a.spegni === true || o.spenta) return aPezzi('👁', [o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
+      if (a.spegni === true || o.spenta) return aPezzi([o.gia ? 'Non osservavo ' : 'Ho smesso di osservare ', nome]);
       // #2984 — in un'app di messaggi anche quali chat.
       const quali = typeof o.chatOsservate === 'string' && o.chatOsservate ? `, ${o.chatOsservate}` : '';
-      return aPezzi('👁', [o.gia ? 'Osservavo già ' : 'Osservo ', nome, quali]);
+      return aPezzi([o.gia ? 'Osservavo già ' : 'Osservo ', nome, quali]);
     },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
