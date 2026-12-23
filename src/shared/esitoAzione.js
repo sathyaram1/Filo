@@ -842,7 +842,7 @@
         for (let i = messaggi.length - 1; i >= 0 && !dove; i--) {
           const m = messaggi[i];
           if (!m || m.role !== 'filo' || m.confermaDopo || !Array.isArray(m.esiti)) continue;
-          const j = m.esiti.findIndex((w) => aperta(w, v.type) && (!stessaRiga || w.riga === v.proposta));
+          const j = m.esiti.findIndex((w) => aperta(w, v.type) && prova(w));
           if (j >= 0) dove = { i, j };
         }
         if (dove) break;
