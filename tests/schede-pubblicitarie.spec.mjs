@@ -186,16 +186,11 @@ const spia = (app) => app.evaluate(({ shell, BrowserWindow, dialog, app: a }) =>
     setImmediate(() => { const wc = t.view.webContents; globalThis.__wcNascosto = wc; wc.on('audio-state-changed', (e) => { if (e.audible && !wc.isAudioMuted()) globalThis.__fuori.push('suono'); }); });
     return esito;
   };
-  a.on('web-contents-created', () => {});
-  return !!D;
 });
-const visita = (app, titolo) => app.evaluate(async (_e, t) => {
-  await globalThis.SN_IL_FILO.quandoFermo();
-  const h = await globalThis.SN_HISTORY.list?.().catch(() => null);
-  return JSON.stringify(h || []).includes(t);
-}, titolo);
+const visitata = (app, url) => app.evaluate((_e, u) => globalThis.__visite.includes(u), url);
+const scaricati = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())).items || []).length;
 
-test('nascosta non suona, non scarica, non apre altro e non lascia traccia', async ({ app, openTab, testServer, avvisi }) => {
+test('nascosta non suona, non scarica, non apre altro e non lascia traccia', async ({ app, shell, openTab, testServer, avvisi }) => {
   await modello(app, 'pubblicita', { ritardo: 1200 });
   await spia(app);
   const scarico = testServer.asset('contenuto', 'application/x-prova');
