@@ -481,7 +481,10 @@
     nomiDiLettura: () => ({ level1: [...LEVEL1], ps: [...PS_READ], git: [...GIT_READ] }),
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
-    cancellaPerSempre, PROGRAMMI_RETE,
+    cancellaPerSempre, bersagliCancellati: (cmd, ctx) => P.bersagliCancellati(cmd, ctx, (riga) => cancellaPerSempre(riga, ctx)), PROGRAMMI_RETE,
+    // Per il riquadro (#1908): a chi va quello che il comando manda, il comando senza i commenti, chi dà i permessi.
+    destinatarioDelComando: P.destinatarioDelComando, senzaCommenti: (cmd, ctx) => P.senzaCommenti(cmd, famigliaDi(contesto(ctx))),
+    daAmministratore: (prog) => P.ADMIN.has(String(prog || '').toLowerCase()),
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
     classify, classifyDetail: (cmd, ctx) => {
       const d = classifyDetail(cmd, ctx);
