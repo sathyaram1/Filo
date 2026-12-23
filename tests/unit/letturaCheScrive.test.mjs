@@ -216,6 +216,18 @@ test('sentinella: ogni lettura di git sta nella tabella delle forme che scrivono
   assert.match(d.motivo, /sovrascrive/);
 });
 
+test('su Windows i comandi partono con cmd che non cerca i programmi nella cartella corrente', () => {
+  const prima = Object.getOwnPropertyDescriptor(process, 'platform');
+  const comeWindows = (fn) => {
+    Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
+    try { return fn(); } finally { Object.defineProperty(process, 'platform', prima); }
+  };
+  const env = comeWindows(() => T.ambienteDelModello({ PATH: 'C:\\Windows\\System32', nodefaultcurrentdirectoryinexepath: '' }));
+  assert.equal(env.NoDefaultCurrentDirectoryInExePath, '1');
+  assert.equal(Object.keys(env).filter((k) => k.toLowerCase() === 'nodefaultcurrentdirectoryinexepath').length, 1);
+  if (process.platform !== 'win32') assert.equal('NoDefaultCurrentDirectoryInExePath' in T.ambienteDelModello({ PATH: '/bin' }), false);
+});
+
 test('quale where è lo decide un posto solo: livello e controllo della rete dicono lo stesso', () => {
   const RETE = { ...PS, cwd: '\\\\server\\condivisa' };
   for (const shell of ['powershell', 'cmd', 'bash', undefined]) {
