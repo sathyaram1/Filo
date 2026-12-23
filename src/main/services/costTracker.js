@@ -20,7 +20,7 @@
 
   function ensureMonth(state, month) {
     if (!state.months[month]) {
-      state.months[month] = { totalEur: 0, byAction: {}, byProvider: {} };
+      state.months[month] = { totalEur: 0, byAction: {}, byProvider: {}, fermate: 0 };
     }
     return state.months[month];
   }
