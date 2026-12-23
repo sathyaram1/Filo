@@ -213,7 +213,7 @@ async function leggiModalita(c) {
   if (modalita && Date.now() - modalita.alle < LIMITI.MODALITA_BUONA_MS) return modalita.v;
   let r = null;
   try { r = await c.modalita(); } catch (_) {}
-  if (r && r.ok) modalita = { alle: Date.now(), v: { attuale: r.attuale, disponibili: r.disponibili, comandabile: r.comandabile, ...(r.comandabile ? {} : { apri: pannello() }) } };
+  if (r && r.ok) modalita = { alle: Date.now(), v: { attuale: r.attuale, disponibili: r.disponibili, comandabile: r.comandabile, ...(r.comandabile ? {} : { apri: (finto && finto.pannello) || pannello() }) } };
   else modalita = { alle: Date.now(), v: null };
   return modalita.v;
 }
