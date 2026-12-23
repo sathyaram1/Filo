@@ -157,8 +157,13 @@ test('spenta dalle Preferenze, resta la descrizione; la voce si legge nei due te
     await pref.locator('#sec-schermo').scrollIntoViewIfNeeded();
     await pref.locator('#sec-schermo').screenshot({ path: `tests/.shots/foto-all-assistente-${tema}.png` });
   }
-  await casella.uncheck();
-  await expect.poll(async () => (await leggi()).fotoAllAssistente, { timeout: 10_000 }).toBe(false);
+  const casella = pref.locator('#schermoFotoAssistente');
+  await expect(casella).toBeChecked();
+  const leggi = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo);
+  for (const accesa of [false, true, false]) {
+    await casella.setChecked(accesa);
+    await expect.poll(leggi, { timeout: 10_000 }).toEqual({ guarda: false, fotoAllAssistente: accesa });
+  }
 
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
