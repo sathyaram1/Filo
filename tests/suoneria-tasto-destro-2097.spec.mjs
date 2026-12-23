@@ -117,9 +117,10 @@ test('a parole e dalla carta della home: posponi e ripeti fanno la stessa cosa d
   await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
   const menu = menuDi(home);
-  await expect(menu.voce('Posponi di 5 minuti')).toHaveCount(1);
-  await expect(menu.voce('Cambia suoneria')).toHaveCount(1);
-  await home.screenshot({ path: join(SHOTS, 'suoneria-carta-home-2097.png') });
+  for (const v of ['Posponi di 5 minuti', 'Posponi di 10 minuti', 'Ripeti con la stessa durata', 'Cambia suoneria']) {
+    await expect(menu.voce(v), v).toHaveCount(1);
+  }
+  await superficieDelMenu(home).screenshot({ path: join(SHOTS, 'suoneria-carta-home-2097.png') });
   await home.keyboard.press('Escape');
 
   const t1 = Date.now();
