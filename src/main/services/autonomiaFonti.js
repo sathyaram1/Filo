@@ -396,7 +396,7 @@ function dallaChat() {
 async function executeFiloAction(action, opzioni = {}) {
   const raccolti = [];
   // Chi è stato lo dice chi manda (#1561): un tasto della home che usa la porta dell'Aiuto resta un gesto dell'utente.
-  const via = opzioni.via === 'interfaccia' ? 'interfaccia' : (opzioni.assistente ? 'assistente' : 'chat');
+  const via = opzioni.via === 'interfaccia' || opzioni.via === 'riflessione' ? opzioni.via : (opzioni.assistente ? 'assistente' : 'chat');
   // `chat`: quello che l'azione fa nascere nel filo (una ricerca) se ne va con la sua chat.
   const chat = typeof opzioni.chatId === 'string' && opzioni.chatId ? opzioni.chatId : '';
   // `segnoAzione`: la porta di volume, Wi-Fi e Bluetooth scrive l'azione da sé, come per i tasti della home.
