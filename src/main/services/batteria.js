@@ -21,6 +21,8 @@ const LIMITI = Object.freeze({
   CONSIGLIO_MS: 5 * MINUTO,
   CONSIGLIO_GUASTO_MS: 10 * MINUTO,
   CONSIGLIO_ATTESA_MS: 15000,
+  // «Non adesso» vale più di un giro: la stessa mossa cinque minuti dopo sarebbe un'insistenza.
+  SCARTATA_MS: 120 * MINUTO,
   FRASE_MAX: 160,
   // Sotto questi minuti un consiglio costa più attenzione di quella che fa risparmiare.
   GUADAGNO_MIN: 5,
