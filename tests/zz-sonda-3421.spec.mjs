@@ -1,63 +1,66 @@
 import { test, expect } from './fixtures/electron.mjs';
-import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
-import { menuDi, menuAperto } from './helpers/menuContestuale.mjs';
 
-const PAG = `<!doctype html><html><body style="margin:0;height:900px"><p id="t">parola dentro una frase</p><button id="fs">pieno</button>
-<script>document.getElementById('fs').addEventListener('click', () => document.documentElement.requestFullscreen());</script></body></html>`;
-const stato = (app) => app.evaluate(({ BrowserWindow }) => {
-  const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-  return { cf: !!t.contentFullscreen, pf: !!t.pageFullscreen };
-});
-const esc = async (app, dove = 'scheda') => {
-  await app.evaluate(({ BrowserWindow, webContents }, d) => {
-    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
-    let wc = t.tabs.find((x) => x.id === t.activeId).view.webContents;
-    if (d === 'menu') wc = t.strato.vista.webContents;
-    if (d === 'riquadri') wc = t.riquadri.strati.get(wc).vista.webContents;
-    wc.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
-    wc.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
-  }, dove);
-  await new Promise((r) => setTimeout(r, 1200));
-};
-async function pieno(app, openTab, testServer) {
-  const page = await testServer.openReady(openTab, PAG);
-  await page.locator('#fs').click();
-  await expect.poll(async () => (await stato(app)).pf, { timeout: 8000 }).toBe(true);
-  await new Promise((r) => setTimeout(r, 500));
-  return page;
+async function prepara(app, shell) {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await expect.poll(() => app.windows().some((w) => w.url().startsWith('filo://newtab')), { timeout: 10_000 }).toBe(true);
+  const page = app.windows().find((w) => w.url().startsWith('filo://newtab'));
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8_000 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Runtime.enable');
+  const g = 'sonda';
+  const elenco = async (proto, f) => {
+    const p = (await cdp.send('Runtime.evaluate', { expression: proto, objectGroup: g })).result.objectId;
+    const { objects } = await cdp.send('Runtime.queryObjects', { prototypeObjectId: p, objectGroup: g });
+    const { result } = await cdp.send('Runtime.callFunctionOn', { objectId: objects.objectId, functionDeclaration: f, returnByValue: true, objectGroup: g });
+    return result.value;
+  };
+  const misura = async (gc = 2) => {
+    for (let i = 0; i < gc; i++) await cdp.send('HeapProfiler.collectGarbage');
+    const m = {
+      mq: await elenco('MediaQueryList.prototype', 'function () { return this.map((x) => x.media); }'),
+      tele: await elenco('HTMLCanvasElement.prototype', 'function () { return this.map((x) => x.className + (x.isConnected ? "+" : "-")); }'),
+    };
+    await cdp.send('Runtime.releaseObjectGroup', { objectGroup: g });
+    return JSON.stringify(m);
+  };
+  return { page, misura };
 }
-for (const dove of ['scheda', 'riquadri']) {
-  test(`riquadro nello strato, Esc a ${dove}`, async ({ app, openTab, testServer }) => {
-    const page = await pieno(app, openTab, testServer);
-    await nelMondoDiFilo(app, page, () => globalThis.SN_FEEDBACK_UI.open());
-    const s = await paginaDelloStrato(app, page);
-    await expect(s.locator('.sn-fb-modal')).toBeVisible({ timeout: 8000 });
-    await new Promise((r) => setTimeout(r, 500));
-    await esc(app, dove);
-    console.log('SONDA', dove, await s.locator('.sn-fb-modal').count(), JSON.stringify(await stato(app)));
-    expect(await s.locator('.sn-fb-modal').count()).toBe(0);
-    expect(await stato(app)).toEqual({ cf: true, pf: true });
-    await esc(app);
-    expect(await stato(app)).toEqual({ cf: false, pf: false });
-  });
-}
-test('menu, freccia e poi Esc allo strato', async ({ app, openTab, testServer }) => {
-  const page = await pieno(app, openTab, testServer);
-  await page.locator('#t').click({ button: 'right' });
-  await expect.poll(() => menuAperto(page)).toBe(true);
-  await new Promise((r) => setTimeout(r, 300));
-  await menuDi(page).locator('.sn-menu').first().press('ArrowDown');
-  await esc(app, 'menu');
-  expect(await menuAperto(page)).toBe(false);
-  expect(await stato(app)).toEqual({ cf: true, pf: true });
-  await esc(app);
-  expect(await stato(app)).toEqual({ cf: false, pf: false });
+
+test('red-team', async ({ app, shell }) => {
+  test.setTimeout(240_000);
+  const { page, misura } = await prepara(app, shell);
+  console.log('RT 0', await misura());
+  for (let i = 1; i <= 40; i++) {
+    await page.evaluate(() => window.SN_REDTEAM_ATTACK_UI.open());
+    await expect(page.locator('.sn-rt-modal')).toBeVisible();
+    await page.locator('.sn-rt-attack').fill(`tentativo ${i}`);
+    if (i % 2) await page.locator('.sn-rt-cancel').click();
+    else await page.locator('.sn-rt-attack').press('Escape');
+    await expect(page.locator('.sn-rt-modal')).toHaveCount(0);
+    if (i % 5 === 0) console.log('RT', i, await misura());
+  }
+  await page.waitForTimeout(3000);
+  console.log('RT fine', await misura(5));
 });
-test('subito dopo il menu, Esc senza attesa', async ({ app, openTab, testServer }) => {
-  const page = await pieno(app, openTab, testServer);
-  await page.locator('#t').click({ button: 'right' });
-  await expect.poll(() => menuAperto(page), { intervals: [10] }).toBe(true);
-  await esc(app);
-  expect(await menuAperto(page)).toBe(false);
-  expect(await stato(app)).toEqual({ cf: true, pf: true });
+
+test('feedback', async ({ app, shell }) => {
+  test.setTimeout(240_000);
+  const { page, misura } = await prepara(app, shell);
+  console.log('FB 0', await misura());
+  for (let i = 1; i <= 40; i++) {
+    await page.evaluate(() => window.SN_FEEDBACK_UI.open());
+    await expect(page.locator('.sn-fb-modal')).toBeVisible();
+    const box = await page.locator('.sn-fb-canvas').boundingBox();
+    await page.mouse.move(box.x + 40, box.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 140, box.y + 90);
+    await page.mouse.up();
+    if (i % 3 === 0) await page.locator('.sn-fb-cancel').click();
+    else if (i % 3 === 1) await page.keyboard.press('Escape');
+    else await page.evaluate(() => window.SN_FEEDBACK_UI.close());
+    await expect(page.locator('.sn-fb-modal')).toHaveCount(0);
+    if (i % 5 === 0) console.log('FB', i, await misura());
+  }
+  await page.waitForTimeout(3000);
+  console.log('FB fine', await misura(5));
 });
