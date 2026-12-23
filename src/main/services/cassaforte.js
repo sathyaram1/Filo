@@ -166,6 +166,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       if (i < 0) return { ok: false, code: 'assente', error: 'Questa voce non c’è più.' };
       const doppia = lista.find((x) => x.id !== id && UGUALI[tipo](x, nuova));
       if (doppia && tipo !== 'indirizzi') return { ok: false, code: 'doppia', error: tipo === 'accessi' ? 'Per questo sito c’è già lo stesso nome utente.' : 'Questa carta c’è già.' };
+      if (Object.entries(nuova).every(([k, v]) => lista[i][k] === v)) return { ok: true, id, esito: 'uguale', fermo: true };
+      cestinaIlSegreto(d, tipo, lista[i], nuova);
       lista[i] = { ...lista[i], ...nuova, modificato: ora() };
       return { ok: true, id, esito: 'aggiornata' };
     }
