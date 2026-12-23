@@ -321,33 +321,14 @@ test('Ctrl+Shift+T: la scheda data chiusa entro dieci secondi senza navigare con
   assert.deepEqual((await dellOra(b)).tasto_da_browser, { 'aspettativa_mancata:ctrl_shift_t': 1 });
 });
 
-test('Ctrl+L: la home lasciata entro dieci secondi senza scrivere conta, una volta; scritta o tenuta no', async () => {
+test('Ctrl+L: la barra dell\'indirizzo lasciata entro dieci secondi conta; tenuta di più, in incognito o un nome che non c\'è no', async () => {
   const b = banco();
-  const finestra = {};
-  const home = { url: 'filo://newtab/' };
-  const altra = { url: 'https://altra.example/' };
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.t += 2000;
-  b.m.inVista(finestra, altra, altra.url);
-  b.m.inVista(finestra, home, home.url);
-  b.m.inVista(finestra, altra, altra.url);
-  // Scritta: anche solo Invio o un incolla.
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.m.inputScheda(home, tasto('v', { control: true }));
-  b.m.inVista(finestra, altra, altra.url);
-  // Tenuta oltre i dieci secondi, poi chiusa.
-  b.m.inVista(finestra, home, home.url);
-  b.m.attesa(home, 'ctrl_l');
-  b.t += 12_000;
-  b.m.chiusa(finestra, home);
-  // Lasciata navigando altrove nella stessa scheda, senza scrivere.
-  const stessa = { url: 'filo://newtab/' };
-  b.m.inVista(finestra, stessa, stessa.url);
-  b.m.attesa(stessa, 'ctrl_l');
-  b.m.inputScheda(stessa, tasto('Control', { control: true }));
-  b.m.inVista(finestra, stessa, 'https://indietro.example/');
+  b.m.mancata('ctrl_l', 2000);
+  b.m.mancata('ctrl_l', 10_000);
+  b.m.mancata('ctrl_l', 12_000);
+  b.m.mancata('ctrl_l', undefined);
+  b.m.mancata('ctrl_t', 10);
+  b.m.mancata('ctrl_l', 10, { incognito: true });
   assert.deepEqual((await dellOra(b)).tasto_da_browser, { 'aspettativa_mancata:ctrl_l': 2 });
 });
 
