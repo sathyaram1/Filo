@@ -1,6 +1,6 @@
 // I passi di git che i ruoli non lanciano da sé: l'owner li ha affidati a uno strumento invece che a un permesso in più
-// (D-359, #1647). Ognuno prende solo roba di questo lavoro (commit nati qui, tentativi scritti da dispatch, il ramo del
-// lavoro), mai main, mai una spinta. Prove: tests/unit/portaCommit.test.mjs.
+// (D-359, #1647). Ognuno prende solo roba di questo lavoro, mai main, mai una spinta: limiti contro l'errore, non contro un
+// agente ostile (docs/ROUTINE-AUTH-SPEC.md, «Checkout e cherry-pick»). Prove: tests/unit/portaCommit.test.mjs.
 
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
