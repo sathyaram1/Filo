@@ -10,6 +10,7 @@ const require = createRequire(import.meta.url);
 const RADICE = fileURLToPath(new URL('../../', import.meta.url));
 const O = require('../../src/main/services/handlers/origine.js');
 const Foto = require('../../src/main/services/fotoDellaPagina.js');
+const { AnteprimeSchede } = require('../../src/main/tabs/anteprime.js');
 const { MSG } = (require('../../src/shared/messages.js'), globalThis.SN_MSG);
 const PAGINA = 'filo://password/password.html#voce=1';
 
