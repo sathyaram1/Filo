@@ -165,7 +165,7 @@ test('doppia estensione: aprire /fattura.pdf.exe, o scaricare fattura.pdf.exe co
   // Il nome lo sceglie chi serve il file: sta nel suo riquadro, non fra le parole di Filo (#592.25).
   const nome = avviso.locator('#corpo .altrui');
   await expect(nome).toHaveText('fattura.pdf.exe');
-  expect(await nome.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('3px');
+  expect(await nome.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toMatch(TRE_PX);
   await avviso.screenshot({ path: 'tests/.shots/safebrowse-nome-nel-riquadro.png' });
   // Il clic c'è stato: il file non è partito da solo.
   await expect(avviso.getByText(/da sola/)).toHaveCount(0);
