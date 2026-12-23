@@ -42,7 +42,7 @@ class BarraIndirizzo {
     this.pronta = false;
     this.tema = null;
     this.giro = 0;
-    // { scheda, url, scritta, usata, tasto, t0 } mentre è aperta.
+    // { scheda, url, scritta, usata, tasto, t0, giro } mentre è aperta; `giro`: il primo stato mandato per questa apertura.
     this.aperta = null;
     this.trattenuti = null;
     this.menu = false;
