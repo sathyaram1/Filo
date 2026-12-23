@@ -345,7 +345,7 @@ test('(6) chi torna dopo una pausa e trova posto: la stessa domanda risponde, co
   // La domanda dopo parte già con la chiave nuova.
   seen.completions.length = 0;
   await expect(await chiedi(h, 'e ancora?')).toContainText('RISPOSTA-OK', { timeout: 30_000 });
-  expect(seen.completions.every((c) => c.key === NUOVA_KEY)).toBe(true);
+  expect([...new Set(seen.completions.map((c) => c.key))]).toEqual([NUOVA_KEY]);
 });
 
 test('(7) chi torna e trova pieno: legge perché, in chat e nella pagina dell’uso, poi il posto arriva da solo', async ({ app, shell, openTab }) => {
