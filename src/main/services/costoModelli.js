@@ -162,6 +162,38 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
   };
 }
 
+// I produttori di immagini si pagano a immagine, e quel prezzo sta in un indirizzo per modello (#3497): si leggono solo
+// quelli dei registri in uso, e restano nel listino finché non si rilegge.
+const PREZZI_IMMAGINE = (id) => `https://openrouter.ai/api/v1/images/models/${id}/endpoints`;
+const ATTESA_PREZZI_MS = 8 * 1000;
+const senzaPrezzo = new Map(); // id → quando la lettura è andata male
+async function conPrezziPerImmagine(l, registri) {
+  if (!l) return;
+  const C = globalThis.SN_CONST;
+  const IM = globalThis.SN_IMMAGINI_MODELLI;
+  const ids = new Set(registri.flatMap((r) => Object.values(r || {})).map((v) => String((v && v.model) || '').trim())
+    .filter((id) => /^[\w.-]+\/[\w.:-]+$/.test(id) && C.imageProducerRule(id)));
+  await Promise.all([...ids].filter((id) => !(l[id] && l[id].immagini) && Date.now() - (senzaPrezzo.get(id) || 0) > RIPROVA_MS).map(async (id) => {
+    try {
+      const res = await globalThis.fetch(PREZZI_IMMAGINE(id), { signal: AbortSignal.timeout(ATTESA_PREZZI_MS) });
+      if (!res.ok) throw new Error(`prezzi ${res.status}`);
+      const data = await res.json();
+      const immagini = IM.prezziDaRighe(righeDiPrezzo(data));
+      if (!immagini) throw new Error('nessun prezzo per immagine');
+      l[id] = { ...(l[id] || { prompt: 0, completion: 0 }), immagini };
+    } catch (e) {
+      senzaPrezzo.set(id, Date.now());
+      console.warn(`[Filo] prezzo per immagine di ${id} non letto:`, (e && e.message) || e);
+    }
+  }));
+}
+// Un modello di immagini ha un host solo: con più d'uno vale il primo, quello che il router sceglierebbe.
+function righeDiPrezzo(data) {
+  const d = (data && data.data) || data || {};
+  const primo = (Array.isArray(d.endpoints) ? d.endpoints : [])[0];
+  return primo && primo.pricing;
+}
+
 // La stima di un uso di `action` col primo modello della catena che la funzione usa adesso (scelte dell'utente comprese):
 // la stessa cifra della pagina Modelli, per un'opzione che la mostra altrove. null se la funzione non ha un modello.
 async function stimaFunzione(action, { Defaults } = {}) {
