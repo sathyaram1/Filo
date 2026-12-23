@@ -577,9 +577,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
 
   // Col ragionamento o la risposta in diretta si usa lo streaming: la risposta finale è
   // identica, accumulata dai delta. I tempi del turno si contano dalla partenza.
-  const t0 = Date.now();
-  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
-  const mark = (k) => { if (timing[k] == null) timing[k] = Date.now() - t0; };
+  const { timing, mark, fine } = cronometro();
   // La chat pura mostra la risposta com'è: una che comincia con «{» non è il formato vecchio di Filo.
   const textStreamer = !onText ? null
     : action === ACTIONS.CHAT_PURA ? { push: (d) => onText({ delta: d }), flush() {}, reset() {} }
