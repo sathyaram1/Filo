@@ -105,6 +105,28 @@ Gestione).
   fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì. Il «+» aperto
   si chiama «Meno» (#3069.4, `labelAperto`).
 
+## Ordine, tasti e anteprima (#2556)
+
+- **L'ordine lo fa l'uso, piano.** I conti sono per (contesto, azione), solo sul computer, mai dall'incognito. Si
+  ricalcola al primo uso di un giorno nuovo, mai a menu aperto; due icone si scambiano solo con una differenza netta.
+  Griglia e «+» sono una fila sola col confine fermo. Soglie e funzioni: `src/shared/ordineIcone.js`; scrive solo il
+  main (`src/main/services/layoutIcone.js`).
+- **Ciò che una mano ha messo non si muove.** Lasciare un'icona su un'altra le scambia; sul «+» la mette fra le rare;
+  nel vuoto la inserisce. Trascinata, anche a parole dalla chat, resta bloccata (`bloccate` nella disposizione).
+- **Il menu dell'icona è l'ultimo livello**: varianti, spiegazione (`src/shared/spiegazioniAzioni.js`, una per verbo),
+  combinazione, blocca o sblocca, «Altro». Un verbo nuovo vuole la sua spiegazione: la sentinella la chiede.
+- **Una combinazione vale quanto un tasto destro lì e il clic sull'icona**: passa dalla stessa descrizione del menu, non
+  da una strada sua (`src/content/combinazioni.js`, `src/main/combinazioni.js`). Regole, rifiuti e nomi dei tasti in
+  `src/shared/combinazioni.js`, per Preferenze, menu dell'icona e chat. Sui siti vince Filo; una sequenza senza
+  Ctrl, Alt o Cmd vale solo fuori dai campi.
+- **L'anteprima disegna sopra, non tocca la pagina** (`src/content/anteprimaIcona.js`): l'effetto, se no il posto, se no
+  niente. Un verbo che leva qualcosa dalla vista entra in `SBIADISCONO`.
+- **Ciò che non si annulla chiede prima**, anche per una cosa sola (una pagina del filo, una voce della Cronologia AI,
+  «Togli per sempre»). Dove si può, meglio la via del ritorno: l'appunto tolto si rimette dalla stessa riga, il timer
+  dall'avviso.
+- Prove: `tests/unit/ordineIcone.test.mjs`, `tests/unit/combinazioni.test.mjs`, `tests/combinazioni.spec.mjs`,
+  `tests/menu-dell-icona.spec.mjs`.
+
 ## Dove sta
 
 - Elenco e disposizione: `src/shared/disposizioneIcone.js`. Chi costruisce la griglia: `src/content/menuIcons.js`
