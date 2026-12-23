@@ -247,12 +247,6 @@
     } catch (_) { return null; }
   }
 
-  // Descrizione provvisoria per un'immagine prima che arrivi quella generata
-  // dall'AI (o il perché non arriverà: vedi imagePlaceholderLabel).
-  async function describeImage(_blob) {
-    return imagePlaceholderLabel();
-  }
-
   // ------------------------------------------------------------
   // Incolla (da clipboard e da cronologia)
   // ------------------------------------------------------------
