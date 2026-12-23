@@ -1391,6 +1391,11 @@
     BARRA_SITI_MODIFICA: 'barra_siti_modifica',   // { mossa } → { ok, voci, voce? } | { ok:false, error, voci }
     BARRA_SITI_AVVIA: 'barra_siti_avvia',         // { id } → { ok } | { ok:false, error }
     BARRA_SITI_CAMBIATA: 'barra_siti_cambiata',   // broadcast { voci }
+    // La riflessione (#3450), solo pagine filo://. `cosa`: 'stato' → { ok, argomenti: [{ id, titolo }] }; 'fallo' e 'no',
+    // con { giorno, voce }, rispondono a una proposta → { ok } | { ok:false, error, digita? }.
+    FILO_RIFLESSIONE: 'filo_riflessione',
+    // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
+    FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati } → { ok }
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
     LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
