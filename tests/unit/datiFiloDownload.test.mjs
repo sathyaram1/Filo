@@ -127,10 +127,11 @@ test('scaricare buttando via il contenuto non chiede di cestinare il dispositivo
 });
 
 test('un comando lunghissimo si giudica in fretta', () => {
-  const inizio = Date.now();
+  let giro = 0;
   for (const x of ['-H "a" ', '-w %{a} ', '\'', '"a', '@{ a = \'b\'; ', 'try { ', 'if (', '\\"', '$h = ']) {
-    C.comeToccaDatiFilo(`curl.exe ${U} ${x.repeat(3000)}`, PS);
-    C.comeToccaDatiFilo(`curl ${U} ${x.repeat(3000)}`, BASH);
+    for (const ctx of [PS, BASH]) {
+      const c = costoInUnita(() => C.comeToccaDatiFilo(`curl ${U}?n=${giro++} ${x.repeat(3000)}`, ctx), { tetto: 30 });
+      assert.ok(c.entro, `${ctx.shell} «${x}»: ${c.come}`);
+    }
   }
-  assert.ok(Date.now() - inizio < 8000, `${Date.now() - inizio} ms`);
 });
