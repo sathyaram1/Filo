@@ -234,11 +234,13 @@
     el.append(corpo);
     const tasti = document.createElement('div');
     tasti.className = 'qd-tasti';
-    if (it.tipo === 'riga') {
+    if (siCorregge(it)) {
       tasti.append(tasto('pencil', 'Correggi', () => correggi(r)));
-      const via = tasto('close', 'Togli dalla memoria', () => togli(it), 'qd-via');
+      const via = tasto('close', nomeTogli(it), () => togli(it), 'qd-via');
       // Tolta non è cancellata (#872): il fumetto dice dove resta e cosa la toglie del tutto (#1541).
-      via.dataset.tip = 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
+      via.dataset.tip = it.tipo === 'diario'
+        ? 'Togli dal diario\nFilo non ne tiene più conto e resta fra le nascoste. La conversazione da cui viene non cambia.'
+        : 'Togli dalla memoria\nResta fra le nascoste, così Filo non la reimpara. Per toglierla del tutto: «Cancella per sempre».';
       tasti.append(via);
     } else if (it.tipo === 'proposta') {
       tasti.append(tasto('check', 'Tienila in memoria', () => decidi(it, true)));
