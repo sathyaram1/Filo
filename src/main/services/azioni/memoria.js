@@ -370,7 +370,7 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) vanno.push(r.testo);
     tolte.push(r.testo);
   }
-  await (delDiario.length ? FiloChats.dimenticaDiario(delDiario) : FiloChats.dimenticaMemoria(vanno))
+  await FiloChats.dimenticaMemoria(dellaMemoria, { diario: delDiario })
     .catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
   // Il testo cancellato per sempre non entra nell'esito: da lì tornerebbe al modello e in Cronologia AI (#1872).
   const restano = tolte.filter((t) => !vanno.includes(t));
