@@ -368,5 +368,13 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
+  // Cosa coprire in un riquadro lasciato in vista (#2116.3): i campi e il testo che ripete il loro valore o quello degli
+  // `altri` (valori di documenti della stessa origine). `qui`: un `crea` di questo documento. Autosufficiente.
+  function misuraConRipetuti(win, qui, ripetutiIn, altri = []) {
+    const valori = [...qui.valoriSegreti(), ...altri];
+    const ripetuti = valori.length ? ripetutiIn(win, valori) : [];
+    return { campi: qui.campiInVista(), ripetuti, compilate: qui.caselleCompilate() };
+  }
+
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
