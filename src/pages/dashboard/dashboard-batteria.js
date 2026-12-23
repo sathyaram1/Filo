@@ -474,9 +474,11 @@
       const sua = !!m && m.attuale === b.dataset.modalita;
       b.setAttribute('aria-checked', String(sua));
       b.disabled = !m || !(m.comandabile ? m.disponibili.includes(b.dataset.modalita) : sua || m.apri);
-      b.title = m && !m.comandabile && !sua ? 'Da qui non si cambia: si apre l\'impostazione del sistema' : SPIEGA[b.dataset.modalita];
+      b.title = !m || m.comandabile || sua ? SPIEGA[b.dataset.modalita]
+        : `Da qui non si cambia: ${m.apri ? 'un clic apre le impostazioni del sistema' : 'si fa dal menu del desktop'}`;
     }
   }
+  const apriImpostazioni = (chiave) => { d.send({ type: d.MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave }).catch(() => {}); };
 
   async function scegliModalita(id) {
     const m = quadro && quadro.modalita;
