@@ -81,8 +81,12 @@ test('una risposta che non arriva lo dice; spenta in Preferenze la riga non c\'Ã
     await modelloFinto(app, giri());
     await chiedi(page, 'lancia frobnicate');
     await apri(page);
-    await expect.poll(() => rigaSpiega(page), { timeout: 15_000 }).toBe('Non sono riuscito a spiegare questo comando.');
+    await expect.poll(() => rigaSpiega(page), { timeout: 15_000 }).toBe(`Non sono riuscito a spiegarlo. Il comando: ${COMANDO}Riprova`);
     await page.screenshot({ path: join(SHOTS, 'riquadro-spiega-scuro.png') });
+    // Un guasto di passaggio si rimedia dal riquadro, senza richiedere il comando.
+    await spiegazioneFinta(app);
+    await clickConfirm(page, 'riprova');
+    await expect.poll(() => rigaSpiega(page), { timeout: 15_000 }).toBe(RIGA);
     await clickConfirm(page, 'cancel');
     await ripristina(app);
 
