@@ -387,14 +387,25 @@ test('di una scheda troppo grande per leggerla tutta arriva anche la fine, dalla
   await reteDiProva(app, { vietata: true });
   await stubModello(app, [
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
-    { finale: { cerca: '(prima parte)', testo: 'RISPOSTA: letta la $1.' } },
+    { finale: { cerca: 'ULTIMA_RIGA consegnata il ([^\\n]+)', testo: 'RISPOSTA: consegnata il $1.' } },
   ]);
+  // Il primo pezzo può non aspettare una copia lenta: qui conta che arrivi, non in quanto.
+  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.attesaSeguito = 60_000; });
   await chiedi(page, 'quando è stata consegnata l\'ultima spedizione del registro che ho aperto?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: letta la prima parte.' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: consegnata il 27 settembre' })).toBeVisible({ timeout: 90_000 });
   const giri = await chiamate(app);
   const letto = esitiDi(giri[1]).join('\n');
   expect(letto).toContain('letta dalla scheda aperta');
-  expect(letto).toContain('Filo ha solo la prima parte');
+  const confine = letto.indexOf('Da qui il testo viene da una copia della pagina scaricata a parte');
+  expect(confine).toBeGreaterThan(letto.indexOf('Spedizioni del mese.'));
+  expect(letto.indexOf('ULTIMA_RIGA')).toBeGreaterThan(confine);
+  expect(letto).not.toContain('Filo ha solo la prima parte');
+  // Le due parti stanno ognuna nella sua busta, e la riga di Filo che le divide sta fuori da tutte e due.
+  const m = await app.evaluate(() => globalThis.SN_ESTERNO.marcature('PAGINA_WEB'));
+  expect(letto.split(m.fine).length - 1).toBe(2);
+  expect(letto.indexOf(m.fine)).toBeLessThan(confine);
+  expect(letto.indexOf(m.inizio, confine)).toBeLessThan(letto.indexOf('ULTIMA_RIGA'));
+  expect(await app.evaluate(() => globalThis.__scaricati.length), 'la copia passa dalla rete della scheda').toBe(0);
 });
 
 // #1574: su una macchina lenta la lettura di una scheda enorme scadeva e al modello non arrivava niente. Qui la scadenza
