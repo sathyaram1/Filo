@@ -17,6 +17,13 @@ async function apri(page, lista, tab) {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
+// Quali pallini si vedono: un bordo o un riempimento con un colore.
+const pallini = (priorita) => priorita.locator('.mg-dot').evaluateAll((els) => els.map((el) => {
+  const c = getComputedStyle(el);
+  const trasparente = (v) => v === 'transparent' || /,\s*0\)$/.test(v);
+  return c.opacity !== '0' && !(trasparente(c.borderTopColor) && trasparente(c.backgroundColor));
+}));
+
 test('una priorità mai assegnata è un trattino; lo 0 scelto restano i pallini; dal trattino la si assegna', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.evaluate(() => {
@@ -39,11 +46,16 @@ test('una priorità mai assegnata è un trattino; lo 0 scelto restano i pallini;
   // Il trattino occupa lo spazio dei pallini: la riga non si sposta quando tornano.
   const [lm, lz] = await Promise.all([mai.boundingBox(), zero.boundingBox()]);
   expect(Math.abs(lm.width - lz.width)).toBeLessThan(1);
-  expect(await mai.locator('.mg-dot').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+  expect(Math.abs(lm.height - lz.height)).toBeLessThan(1);
+  await expect.poll(() => pallini(mai)).toEqual([false, false, false]);
+  // Uno strato per pallino, su migliaia di righe, costava 17 ms a ogni movimento del puntatore (#3182).
+  expect(await page.locator('.mg-item[data-id="mai"]').evaluate((riga) => Array.from(riga.querySelectorAll('*'))
+    .filter((el) => { const c = getComputedStyle(el); return c.position !== 'static' || c.opacity !== '1' || c.transform !== 'none'; })
+    .map((el) => el.className))).toEqual([]);
   await page.locator('.mg-list, #mgList').first().screenshot({ path: 'tests/.shots/manage-priorita-mai-2970.png' });
 
   await mai.hover();
-  await expect.poll(() => mai.locator('.mg-dot').first().evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+  await expect.poll(() => pallini(mai)).toEqual([true, true, true]);
   await page.locator('.mg-item[data-id="mai"] .mg-dot[data-prio-n="2"]').click();
   await expect.poll(() => page.evaluate(() => window.__invii.length)).toBe(1);
   expect(await page.evaluate(() => window.__invii[0])).toMatchObject({ type: 'feedback_update', id: 'mai', priority: 2, priorityManual: true });
