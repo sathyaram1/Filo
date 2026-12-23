@@ -47,6 +47,14 @@ Quello che la **shell** deve mostrare nell'area della pagina e che deve restarci
   entra nella finestra alla prima posa; e se un clic le dà la tastiera la
   restituisce subito alla scheda, al giro dopo l'evento `focus` (durante l'evento
   il fuoco risulta ancora a chi l'aveva, e restituirlo non farebbe niente).
+- **L'eccezione è una vista in cui si scrive**, come la barra dell'indirizzo di
+  Ctrl/Cmd+L (`src/main/barraIndirizzo.js`, #1476.1). Lì la tastiera è sua da
+  subito: i tasti battuti prima che il campo sia pronto si tengono e gli
+  arrivano dopo, nell'ordine, se no finiscono nella pagina. Una scheda che carica
+  e si prende il fuoco glielo ridà; un clic nella pagina la chiude; un'altra
+  applicazione davanti no, perché l'utente ci va a copiare. Chiudendosi restituisce la
+  tastiera alla scheda, e il rilascio del tasto che l'ha chiusa non arriva al
+  sito. `tests/barra-indirizzo.spec.mjs`.
 - **L'angolo si divide.** Quello che Filo ancora in basso a destra dentro la
   pagina (le pile di avvisi del content script e dell'editor, il riquadro Aiuto,
   anche spostato a mano finché resta nell'angolo) sta nello stesso angolo: la vista scrive la sua altezza
