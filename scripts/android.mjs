@@ -58,7 +58,7 @@ function trovaJava() {
 /** Lancia e tiene l'uscita; con `mostra` la stampa anche mentre arriva. */
 function lancia(cmd, args, { env = process.env, cwd = PROGETTO, ingresso = '', mostra = false } = {}) {
   return new Promise((fatto) => {
-    const p = spawn(cmd, args, { cwd, env, windowsHide: true });
+    const p = spawn(cmd, args, { cwd, env, windowsHide: true, ...(MINUTI < Infinity ? { timeout: Math.max(1, FINE - Date.now()) } : {}) });
     let uscita = '';
     for (const [flusso, qui] of [[p.stdout, process.stdout], [p.stderr, process.stderr]]) {
       flusso.setEncoding('utf8');
