@@ -61,7 +61,8 @@ function carica() {
       try {
         const j = JSON.parse(await fsp.readFile(path.join(_dip.cartella(), FILE), 'utf8'));
         if (j && typeof j === 'object') {
-          s = { ...s, ...j, ore: Array.isArray(j.ore) ? j.ore : [], giorni: Array.isArray(j.giorni) ? j.giorni : [], inAttesa: Array.isArray(j.inAttesa) ? j.inAttesa : [] };
+          s = { ...s, ...j };
+          for (const k of ['ore', 'giorni', 'inAttesa', 'nascoste']) if (!Array.isArray(s[k])) s[k] = [];
         }
       } catch (e) {
         if (e && e.code !== 'ENOENT') console.warn('[Filo] livelli del filo non letti, riparto senza:', e?.message || e);
