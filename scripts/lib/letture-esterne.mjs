@@ -246,20 +246,6 @@ export function radiceLettura(input, ctx = {}) {
   return '';
 }
 
-// Il percorso vero, collegamenti e nomi corti di Windows risolti, anche di un file che non c'è più: vale la cartella
-// esistente più vicina.
-function canonicoVero(p) {
-  const coda = [];
-  let d = p;
-  for (;;) {
-    try { return path.join(realpathSync.native(d), ...coda); } catch (_) { /* si sale */ }
-    const su = path.dirname(d);
-    if (su === d) return p;
-    coda.unshift(path.basename(d));
-    d = su;
-  }
-}
-
 /**
  * Le cartelle temporanee di Claude Code per i progetti `radici` (`<tmp>/claude[-uid]/<progetto>`): ci tiene le uscite
  * dei comandi in sottofondo e gli appunti, e leggerle è leggere la shell, che non sporca. Gli appunti dell'app del PC
