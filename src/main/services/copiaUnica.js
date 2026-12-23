@@ -1,5 +1,5 @@
-// Chi scrive negli appunti per una voce di Filo passa da qui (#2557): tutte le forme insieme, e la guardia sa che la
-// copia è nostra. Le forme e la loro regola stanno in src/shared/formeAppunti.js. Prove: tests/unit/copiaUnica.test.mjs.
+// Gli appunti di sistema per le voci di Filo (#2557): chi copia scrive tutte le forme insieme, e la guardia sa che la
+// copia è nostra; chi incolla ne riceve una sola. Le forme e la loro regola stanno in src/shared/formeAppunti.js. Prove: tests/unit/copiaUnica.test.mjs.
 'use strict';
 
 require('../../shared/formeAppunti.js');
