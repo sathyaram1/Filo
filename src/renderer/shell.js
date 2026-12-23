@@ -836,7 +836,7 @@
     if (d.fuori) {
       tabsEl.classList.remove('riordino');
       for (const p of d.posti) p.el.style.transform = '';
-      if (ridisegnoRimandato) render();
+      FILA.riprendi();
       try {
         Promise.resolve(api.message({ type: 'contatori_evento', misura: 'gesto', gesto: 'trascinamento', da: 'scheda',
           a: 'fuori_barra', esito: 'posato' })).catch(() => {});
