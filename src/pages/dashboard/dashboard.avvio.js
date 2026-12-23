@@ -151,7 +151,7 @@ function renderUpdateRecap({ lastSeen, current, punti, mese }) {
   header.className = 'dash-recap-header';
   const title = document.createElement('div');
   title.className = 'dash-recap-title';
-  title.textContent = 'Filo si è aggiornato';
+  title.textContent = mese ? `Le novità di ${mese}` : 'Filo si è aggiornato';
   const ver = document.createElement('div');
   ver.className = 'dash-recap-ver';
   ver.id = 'recapVer';
