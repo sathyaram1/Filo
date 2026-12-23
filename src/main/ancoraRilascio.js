@@ -50,4 +50,4 @@ async function leggiAncora(tag, richiesta = richiestaRete) {
   return { letta: true, impronte: null, altre: Array.isArray(docs) && docs.length > 0 };
 }
 
-module.exports = { leggiAncora };
+module.exports = { leggiAncora, richiestaRete };
