@@ -363,7 +363,7 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
       continue;
     }
     if (r.via && typeof r.via.sempreAperta === 'string') {
-      if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); vanno.push(r.testo); }
+      if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); perSempre(r.testo); }
       continue;
     }
     const com = await FiloMem.descriviRiga(r.via);
