@@ -248,10 +248,11 @@
   function azioneIn(text, titoli) {
     const norm = normalizzaDomanda(text);
     if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
-<<<<<<< ramo
-=======
-<<<<<<< main
-    return frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
+    const frasi = frasiDi(senzaCortesia(norm));
+    if (frasi.some((f) => COMANDO_RE.test(f))) return true;
+    if (frasi.some((f) => vogliaUnaFunzione(f, titoli))) return true;
+    const sole = frasi.filter((f) => !SOLO_CORTESIA_RE.test(f));
+    return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
   }
 
   // Chi dice che una cosa non gli va vuole che si sistemi: vale una richiesta, salvo che chieda un parere o una spiegazione.
