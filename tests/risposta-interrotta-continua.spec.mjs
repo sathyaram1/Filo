@@ -39,6 +39,8 @@ async function prepara(app) {
       }
       // La chat dei Mazzi lavora con gli strumenti (#976): risponde in testo, e il tetto lo taglia a metà frase.
       if (sistema.includes('deck builder per Magic')) {
+        if (globalThis.__guasto) throw new Error('guasto di prova');
+        (globalThis.__mazzi ||= []).push(messages.map((m) => ({ role: m.role, content: m.content })));
         return seguito ? fatto('e qualche rampa in più.')
           : fatto('Per questo mazzo servono più pescate', 'length');
       }
@@ -71,6 +73,57 @@ test('Mazzi: la risposta interrotta lo dice da nota, e «Continua» chiede il se
   await bolla.locator('[data-continua]').click();
   await expect(mazzi.locator('.dk-msg-bot').last()).toContainText('e qualche rampa in più.', { timeout: 15_000 });
   await expect(mazzi.locator('[data-continua]')).toHaveCount(0);
+  // #1302.1: la richiesta del seguito non è una bolla dell'utente, né adesso né riaprendo il mazzo.
+  const soloLaDomanda = async () => {
+    await expect(mazzi.locator('.dk-msg-bot').last()).toContainText('e qualche rampa in più.', { timeout: 15_000 });
+    await expect(mazzi.locator('.dk-msg-user')).toHaveText(['che ne pensi del mazzo?']);
+    await expect(mazzi.locator('.dk-msg-bot')).toHaveCount(2);
+    await expect(mazzi.locator('#chatLog')).not.toContainText('Continua da dove');
+  };
+  await soloLaDomanda();
+  await mazzi.locator('#chatLog').screenshot({ path: `${SHOTS}/1302.1-mazzi-dopo-continua.png` });
+  await mazzi.reload();
+  await soloLaDomanda();
+  await mazzi.locator('#chatLog').screenshot({ path: `${SHOTS}/1302.1-mazzi-riaperto.png` });
+  // Un messaggio dopo: le bolle restano in ordine, e il modello riceve ancora la richiesta fra i turni passati.
+  await mazzi.fill('#chatInput', 'e le terre?');
+  await mazzi.press('#chatInput', 'Enter');
+  await expect(mazzi.locator('.dk-msg-bot')).toHaveCount(3);
+  await expect(mazzi.locator('.dk-msg-bot').last()).toContainText('servono più pescate', { timeout: 15_000 });
+  await expect(mazzi.locator('.dk-msg-user')).toHaveText(['che ne pensi del mazzo?', 'e le terre?']);
+  const inviati = await app.evaluate(() => globalThis.__mazzi.at(-1));
+  expect(inviati.filter((m) => m.role === 'user').map((m) => m.content)).toEqual([
+    'che ne pensi del mazzo?', expect.stringContaining('Continua da dove ti sei interrotto'), 'e le terre?',
+  ]);
+  // La riga della conversazione nella home mostra le stesse domande.
+  const nelFilo = await app.evaluate(async () => {
+    const c = (await globalThis.SN_IL_FILO.chats()).find((x) => x.app === 'mazzi');
+    return JSON.stringify(c);
+  });
+  expect(nelFilo).toContain('e le terre?');
+  expect(nelFilo).not.toContain('Continua da dove');
+});
+
+test('Mazzi: il seguito che fallisce si riprova senza diventare una bolla', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await prepara(app);
+  await home(app);
+  const mazzi = await openTab('filo://decks/decks.html');
+  await mazzi.waitForLoadState('domcontentloaded');
+  await mazzi.click('#newDeck');
+  await mazzi.fill('#chatInput', 'che ne pensi del mazzo?');
+  await mazzi.press('#chatInput', 'Enter');
+  const continua = mazzi.locator('[data-continua]');
+  await expect(continua).toBeVisible({ timeout: 15_000 });
+  await app.evaluate(() => { globalThis.__guasto = true; });
+  await continua.click();
+  await expect(mazzi.locator('.dk-msg-error')).toBeVisible({ timeout: 15_000 });
+  await expect(mazzi.locator('.dk-msg-user')).toHaveText(['che ne pensi del mazzo?']);
+  await app.evaluate(() => { globalThis.__guasto = false; });
+  await mazzi.locator('[data-retry]').click();
+  await expect(mazzi.locator('.dk-msg-bot').last()).toContainText('e qualche rampa in più.', { timeout: 15_000 });
+  await expect(mazzi.locator('.dk-msg-user')).toHaveText(['che ne pensi del mazzo?']);
+  await expect(mazzi.locator('.dk-msg-bot')).toHaveCount(2);
 });
 
 test('Aiuto: la risposta interrotta offre «Continua», che chiede il seguito', async ({ app, shell, openTab, testServer }) => {
