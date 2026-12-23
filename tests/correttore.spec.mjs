@@ -558,11 +558,10 @@ test('una parola sbagliata col punto attaccato alla parola dopo ha il segno subi
     await expect(errore(page, 'perchè')).toHaveCount(1, { timeout: 4000 });
     expect(await segniDi(page, '.sn-spell-overlay .sn-errore').allTextContents()).toEqual(['stnaco', 'fnito', 'perchè']);
     if (campo === '#ta') await page.screenshot({ path: 'tests/.shots/punto-attaccato.png' });
+    const menu = await tastoDestroSu(page, errore(page, 'stnaco'));
+    await menu.locator('.sn-menu-correction-main', { hasText: 'stanco' }).first().click();
+    await expect.poll(() => page.locator(campo).evaluate((el) => el.value ?? el.textContent)).toContain('sono stanco.no grazie, preso su amazon.it');
   }
-  await page.locator('#ta').click();
-  const menu = await tastoDestroSu(page, errore(page, 'stnaco'));
-  await menu.locator('.sn-menu-correction-main', { hasText: 'stanco' }).first().click();
-  await expect(page.locator('#ta')).toHaveValue(/^sono stanco\.no grazie, preso su amazon\.it/);
 });
 
 test('col modello acceso la parola attaccata dal punto parte fra i candidati del controllo rapido', async ({ app, openTab, testServer }) => {
