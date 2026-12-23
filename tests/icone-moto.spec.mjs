@@ -225,6 +225,7 @@ test('Preferenze → Avanzate: la voce spegne il movimento e i tempi si regolano
   await expect.poll(() => salvato('icone.clic.durata')).toBe('2');
   await expect.poll(() => pref.evaluate(() => window.SN_MOTO.fattore('clic'))).toBe(2);
   await durata.fill('99');
+  await durata.blur();
   await expect(riga('icone.clic.durata').locator('[role="alert"]')).toHaveText(/\S/);
   expect(await salvato('icone.clic.durata')).toBe('2');
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
