@@ -96,7 +96,7 @@ const scheda = (app, titolo) => app.evaluate(({ BrowserWindow }, t) => {
   return { lettori: Number(tab._mediaInCorso) || 0, ultimoSuono: globalThis.SN_AUDIO_STATE.ultimoSuono(tab) };
 }, titolo);
 
-// Titoli scritti per intero, non composti: chi conta e ritrova i casi legge il sorgente.
+// I casi hanno titolo intero e funzione propria, non composti: la prova dei test nuovi li ritrova dal sorgente.
 function avvisoDopoLaMusica(dove) {
   return async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
