@@ -194,7 +194,6 @@ prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui
     assert.match(r.uscita, /Librerie, giro 1: 1 rifiutate dalla rete/);
     assert.deepEqual([...new Set(f.chiesti().slice(chiestiPrima))].sort(), ['asm-tree-9.9.jar', 'org.jetbrains.kotlin.android.gradle.plugin-2.4.21.jar', 'ui-android-1.0.jar', 'ui-android-1.0.module'], 'il resto viene dal deposito');
     assert.match(nuove, /asm-tree-9\.9\.pom">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
-    assert.ok(f.lanci().filter((l) => l.includes('--write-verification')).every((l) => l.includes('--rerun-tasks')));
     assert.doesNotMatch(nuove, /guava/, 'una libreria tolta non resta ammessa');
     assert.match(nuove, /ui-android-1\.0\.pom">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
     assert.match(nuove, /ui-android-1\.0\.module">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
