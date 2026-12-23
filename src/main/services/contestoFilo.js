@@ -674,7 +674,9 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     });
   }
   function tardiva(m, azioni) {
-    const o = String(osserva(azioni) || '').trim();
+    // Un OK finito male si dice solo qui, dove il giro lo dà ancora in attesa: in una risposta senza giro lo dicono le
+    // voci salvate, che un testo in più fra le osservazioni nasconderebbe (SN_ESITO.daRaccontare).
+    const o = [osserva(azioni), globalThis.SN_AZIONI_PER_MODELLO.fallite(azioni)].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
     return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
   }
   function rendiTardive(lista) {
