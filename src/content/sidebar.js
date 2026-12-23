@@ -2460,9 +2460,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
       // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
-      history.push({
-        role: 'user', kind: 'real',
-        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
+      catena.domanda = {
+        role: 'user', kind: 'real', aspetta: true,
+        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage, blocchi: catena.valutazione.blocchi }),
         ...(daScelta ? { daScelta: true } : {}),
         ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
         // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
