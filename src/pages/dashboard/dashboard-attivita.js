@@ -2393,7 +2393,7 @@
     }
     // Chiesto come assistente (#825.3) torna dal popup generico, che dice `needsConfirm` invece di `domanda`.
     const domanda = r.domanda || (r.needsConfirm === 3 ? 'conferma' : 'chiede');
-    if (!(await chiediSecondoRegola(domanda, { title: 'Riordino delle schede', text: TESTO_RIORDINO, okLabel: 'Procedi' }, r.perche, 'PULISCI_TAB'))) return { annullato: true };
+    if (!(await chiediRiordino(domanda, r))) return { annullato: true };
     return esitoRiordino(await send({ type: MSG.RUN_TAB_TRIAGE }));
   }
 
