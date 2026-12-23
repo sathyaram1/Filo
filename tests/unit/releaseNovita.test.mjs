@@ -99,6 +99,24 @@ describe('applicaNovita sul registro vero', () => {
     }
   });
 
+  test('i punti scelti si aggiungono al blocco e le righe dei worker restano com’erano; più di cinque non entrano', () => {
+    createRequire(import.meta.url)(FILE);
+    assert.equal(PUNTI_MAX, globalThis.SN_PATCH_NOTES.PUNTI_MAX, 'il tetto della pubblicazione è quello del registro');
+    const conApri = SORGENTE.replace("segnalazione: 1956 }],\n      fixes: ['Una correzione", "segnalazione: 1956, apri: 'filo://board/board.html' }],\n      fixes: ['Una correzione");
+    assert.notEqual(conApri, SORGENTE);
+    const punti = [{ testo: 'La più grossa.', segnalazione: 1956 }, 'Un’altra.'];
+    const r = applicaNovita(conApri, [{ versione: TOP.version, features: [], fixes: [], punti, originali: righeDi(TOP).map(impronta) }]);
+    assert.equal(r.ok, true, r.reason);
+    const dopo = note(r.testo);
+    assert.deepEqual(dopo[0], { ...note(conApri)[0], punti });
+    assert.equal(dopo[0].features[1].apri, 'filo://board/board.html');
+    assert.deepEqual(dopo.slice(1), NOTE.slice(1));
+    assert.deepEqual(note(applicaNovita(SORGENTE, [{ versione: TOP.version, punti: [] }]).testo)[0].punti, [], 'giornata senza niente da usare');
+    const sei = applicaNovita(SORGENTE, [{ versione: TOP.version, punti: ['1', '2', '3', '4', '5', '6'] }]);
+    assert.deepEqual(sei.applicate, []);
+    assert.equal(sei.testo, SORGENTE);
+  });
+
   test('le versioni vecchie tornano riscritte a ogni costruzione; senza impronte la riscrittura copre il blocco', () => {
     const r = applicaNovita(SORGENTE, [{ versione: VECCHIO.version, features: ['Vecchia, riscritta.'], fixes: [] }]);
     assert.equal(r.ok, true, r.reason);
