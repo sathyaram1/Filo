@@ -815,6 +815,7 @@ chrome.runtime.onMessage.addListener((msg) => {
       }
     }
   } else if (msg?.type === MSG.FILO_CHATS_UPDATED && msg.cancellata) {
+    cancellate.add(msg.cancellata);
     Coda.cancellata(msg.cancellata);
     // #525 — qualcuno ha tolto dal filo (un'altra scheda, la chat) la conversazione che
     // sta ancora qui a schermo. Continuare a scriverci dentro la farebbe
