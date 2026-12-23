@@ -520,6 +520,39 @@ dall'owner e dal server. Campi:
   se il lavoro si ferma lo decidono livello e segno (`decisioneFerma`), e
   `--record-verifier` la rifiuta (#1202.2). `legata`, `provvisoria` e `nataSuChiuso` le scrive il
   server.
+- **L'elenco chiuso** (#3412, decisione dell'owner del 18/12/2026). Sta solo
+  qui: ruoli e CLAUDE.md rimandano a questa voce, non la copiano. All'owner
+  arriva solo una domanda che tocca:
+  - soldi (una spesa sua: un abbonamento, un servizio a pagamento, i crediti
+    degli utenti);
+  - dati degli utenti e privacy;
+  - sicurezza, segreti e permessi;
+  - terzi e account: siti, servizi esterni, licenze, credenziali;
+  - un modello o un fornitore fuori dalla politica sui modelli: un modello
+    stretto non elencato, un fornitore nuovo;
+  - la direzione del prodotto: cosa fare o non fare, non come farlo;
+  - un fatto che sa solo l'owner.
+
+  «Tocca» ha il criterio di `blocca`: scegliere male lascia un danno che un
+  altro giro non rimedia. Un riquadro che mostra dei prezzi non tocca i soldi.
+  Una domanda che mescola le due cose tocca l'elenco: meno chiamate al
+  modello, ma un testo cancellato che il modello vede ancora (D-427), resta
+  dell'owner. Nel dubbio su sicurezza, soldi e dati decide l'owner, e lo stesso
+  in ogni dubbio su una domanda non fidata; negli altri dubbi decide l'agente.
+
+  Tutto il resto lo decide l'agente col consiglio, senza chiedere:
+  l'interfaccia; la sola ottimizzazione, un compromesso fra risorse tecniche in
+  cui ogni opzione dà lo stesso risultato all'utente (memoria contro tempo,
+  durata delle prove, spazio su disco, banda, numero di chiamate, quota degli
+  agenti; D-339); le scelte tecniche; un modello dentro la politica; il
+  processo. Chi lavora scrive la scelta in una riga nel report; una domanda
+  nata lo stesso la chiude lo smistamento (§ 3.5, passo 4).
+
+  Un «da fare» arriva all'owner solo se chiede le sue mani: un segreto,
+  un'impostazione di GitHub o di Firebase, una prova dal suo PC, un gesto di
+  fiducia o di approvazione. Un passo che può fare un agente o una sessione
+  locale, come impostare un modello predefinito, è un lavoro: lo smistamento lo
+  passa a un feedback (§ 3.5, passo 1).
 - `destinatario`: l'owner. Le domande di guasto non arrivano a nessuno: le
   smista il compito «Gestisci la domanda» (§ 3.5).
 - `soloOwner`: sulle domande dell'addetto comunicazioni (§ 4.1), che nessun
