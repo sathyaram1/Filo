@@ -212,9 +212,75 @@ function server(t) {
   git(clone, 'checkout', '-q', '-b', 'vecchio');
   committa(clone, 'lavoro.txt', 'prima\n'); committa(clone, 'f.txt', 'vecchio\n');
   git(clone, 'update-ref', 'refs/remotes/origin/worker/V-1', 'HEAD');
+  git(clone, 'checkout', '-q', '-b', 'secondo', 'main');
+  committa(clone, 'altro.txt', 'secondo\n');
+  git(clone, 'update-ref', 'refs/remotes/origin/worker/V-2', 'HEAD');
+  git(clone, 'update-ref', 'refs/remotes/origin/worker/ALTRUI-1', 'HEAD');
   git(clone, 'checkout', '-q', '-b', 'worker/N-2', 'main');
+  writeExpectation(root, { branch: 'worker/N-2', id: 'fid', tentativi: ['worker/V-1', 'worker/V-2', 'worker/mai'] });
   return { root, clone };
 }
+
+test('porta-ramo porta solo i tentativi scritti da dispatch, e solo sul ramo di questo lavoro', (t) => {
+  const { root, clone } = server(t);
+  const punta = git(clone, 'rev-parse', 'HEAD');
+  const no = (args, perche) => {
+    const r = lancia(root, args);
+    assert.equal(r.code, 1, r.testo);
+    assert.match(r.testo, perche);
+    assert.equal(git(clone, 'rev-parse', 'HEAD'), punta);
+    assert.equal(git(clone, 'status', '--porcelain'), '');
+  };
+  no(['porta-ramo', clone, 'worker/ALTRUI-1'], /non è un tentativo di prima di questo lavoro: si portano solo worker\/V-1, worker\/V-2/);
+  writeExpectation(root, { branch: 'worker/N-2', id: 'fid' });
+  no(['porta-ramo', clone, 'worker/V-1'], /questa consegna non ne ha/);
+  writeExpectation(root, { branch: 'worker/N-3', id: 'fid', tentativi: ['worker/V-1'] });
+  for (const args of [['porta-ramo', clone, 'worker/V-1'], ['punta-nuova', clone]]) no(args, /il ramo di questo lavoro è "worker\/N-3"/);
+  clearExpectation(root);
+  for (const args of [['porta-ramo', clone, 'worker/V-1'], ['punta-nuova', clone]]) no(args, /non so qual è il ramo di questo lavoro/);
+});
+
+test('porta-ramo: un conflitto risolto tenendo tutta la versione di qui chiude pulito, coi file pronti o no', (t) => {
+  for (const pronti of [false, true]) {
+    const { root, clone } = server(t);
+    // Il tentativo di prima cambia solo f.txt: senza lavoro.txt non resta altro da portare.
+    git(clone, 'checkout', '-q', '-b', 'solo', 'main'); committa(clone, 'f.txt', 'vecchio\n');
+    git(clone, 'update-ref', 'refs/remotes/origin/worker/V-1', 'HEAD');
+    git(clone, 'checkout', '-q', 'worker/N-2');
+    const punta = committa(clone, 'f.txt', 'nuovo\n');
+    assert.equal(lancia(root, ['porta-ramo', clone, 'worker/V-1']).code, 1);
+    assert.match(lancia(root, ['porta-ramo', clone, 'worker/V-2']).testo, /worker\/V-1 è a metà nel clone/);
+    writeFileSync(join(clone, 'f.txt'), 'nuovo\n');
+    if (pronti) git(clone, 'add', '-A');
+    const fine = lancia(root, ['porta-ramo', clone, 'worker/V-1']);
+    assert.equal(fine.code, 0, fine.testo);
+    assert.match(fine.testo, /Niente da portare/);
+    assert.equal(git(clone, 'rev-parse', 'HEAD'), punta);
+    assert.equal(git(clone, 'status', '--porcelain'), '');
+    assert.equal(lancia(root, ['porta-ramo', clone, 'worker/V-2']).code, 0, 'e il tentativo dopo passa');
+    assert.equal(git(clone, 'log', '-1', '--format=%s'), 'worker/V-2 portato sul ramo nuovo');
+  }
+});
+
+test('porta-ramo: dopo un «Niente da portare» le modifiche aperte fermano il tentativo dopo, e un conflitto annullato si rifà', (t) => {
+  const { root, clone } = server(t);
+  assert.equal(lancia(root, ['porta-ramo', clone, 'worker/V-1']).code, 0);
+  assert.match(lancia(root, ['porta-ramo', clone, 'worker/V-1']).testo, /Niente da portare/);
+  const punta = git(clone, 'rev-parse', 'HEAD');
+  for (const pronte of [false, true]) {
+    writeFileSync(join(clone, 'f.txt'), 'aperta\n');
+    if (pronte) git(clone, 'add', '-A');
+    const r = lancia(root, ['porta-ramo', clone, 'worker/V-2']);
+    assert.equal(r.code, 1, r.testo);
+    assert.match(r.testo, /modifiche fuori dai commit/);
+    assert.equal(git(clone, 'rev-parse', 'HEAD'), punta);
+  }
+  git(clone, 'reset', '-q', '--hard', 'main');
+  committa(clone, 'f.txt', 'nuovo\n');
+  assert.equal(lancia(root, ['porta-ramo', clone, 'worker/V-1']).code, 1);
+  git(clone, 'reset', '-q', '--hard');
+  assert.match(lancia(root, ['porta-ramo', clone, 'worker/V-1']).testo, /conflitto in f\.txt/, 'si riparte da capo, non «niente da portare»');
+});
 
 test('porta-ramo: il tentativo di prima diventa un commit solo sul ramo del clone, anche dopo un conflitto', (t) => {
   const { root, clone } = server(t);
