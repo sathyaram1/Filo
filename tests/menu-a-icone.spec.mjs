@@ -48,7 +48,7 @@ async function variantiDi(page, menu, verbo) {
   await menu.locator(`.sn-menu-griglia [data-sn-verbo="${verbo}"]`).click({ button: 'right' });
   const sub = menu.locator('.sn-menu-sub');
   await expect(sub).toBeVisible();
-  return sub.locator('.sn-menu-item').allTextContents();
+  return sub.locator('.sn-menu-item:not([data-sn-comune])').allTextContents();
 }
 
 test('ogni menu di una pagina è a icone, senza azioni doppie, e niente di quello che c\'era si perde', async ({ openTab, testServer }) => {
