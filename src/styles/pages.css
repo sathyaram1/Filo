@@ -176,6 +176,10 @@ html, body {
   column-gap: 8px;
   padding: 3px 0;
 }
+/* Le righe del movimento delle icone: stesse righe dei token, coi nomi a parole nel carattere della pagina. */
+.sn-page .sn-token-voci .sn-token-row { grid-template-columns: minmax(0, 420px) 150px 28px; padding: 5px 0; }
+.sn-page .sn-token-voci label.sn-token-name { white-space: normal; }
+.sn-page .sn-token-voci .sn-token-error { grid-column: 1 / -1; }
 .sn-page .sn-token-swatch {
   width: 13px;
   height: 13px;
