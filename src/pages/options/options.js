@@ -756,10 +756,12 @@
   function configurazioneRiga(row) {
     const campo = row.querySelector('.sn-model-id');
     const e = row._entry || {};
+    const model = campo ? campo.value.trim() : (e.model || '');
     return {
-      model: campo ? campo.value.trim() : (e.model || ''),
+      model,
       reasoning: e.reasoning,
       sort: sortDellaRiga(row, e.sort),
+      quality: window.SN_CONST.dichiarazioniPerModello(e, model).quality,
     };
   }
 
