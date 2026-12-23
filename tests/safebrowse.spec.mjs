@@ -1062,7 +1062,7 @@ test('una finestrella di accesso che apre un sito in lista torna in una scheda, 
     });
   }, h);
   await (await apriSenzaAspettare(app, shell, 'https://pagina-con-accesso.it/')).click('#accedi');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
@@ -1136,7 +1136,7 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
   await (await diag(app, 'scheda', () => apriSenzaAspettare(app, shell, `https://${h}/login`))).click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringMatching(/oauth\/authorize.*&t=\d/)]);
   await verdetto.arriva();
-  const avviso = await diag(app, 'avviso', () => vistaAvviso(app, 12_000));
+  const avviso = await diag(app, 'avviso', () => vistaAvviso(app));
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([]);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
@@ -1151,7 +1151,7 @@ test('parola comune vicina a un marchio: avviso richiudibile, non il blocco a pa
   // team.com dista una lettera da "steam": prima l'utente trovava il blocco che si toglie solo scrivendo "confermo".
   await servi(app, { 'team.com': '<title>SB_PAROLA_COMUNE</title><h1>Team</h1><p>contenuto della pagina</p>' });
   const page = await openTab('https://team.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await expect(avviso.getByRole('button', { name: 'Procedi comunque' })).toHaveCount(0);
@@ -1171,7 +1171,7 @@ async function serviSenzaRete(app, pagine) {
 }
 
 async function bloccoMostrato(app) {
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByPlaceholder('confermo')).toBeVisible({ timeout: 10_000 });
   // La tastiera non si guarda: openTab non porta la finestra in primo piano.
   await expect.poll(async () => { const c = await copertura(app); return c.coperta && c.sopra; }).toBe(true);
@@ -1184,7 +1184,7 @@ test('sosia di un marchio corto: il modulo d\'accesso montato dopo l\'apertura p
       + `setTimeout(() => { document.getElementById('app').innerHTML = ${JSON.stringify(ACCESSO)}; }, 2500);</script>`,
   });
   await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeVisible({ timeout: 12_000 });
   await bloccoMostrato(app);
   await expect(avviso.getByText(/ti sta chiedendo la password/)).toBeVisible();
@@ -1197,7 +1197,7 @@ test('sosia di un marchio corto: la password chiesta dopo l\'email, senza ricari
       + '\'<input type=password placeholder=Password><button>Accedi</button>\'">Avanti</button></div>',
   });
   const page = await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await continua.click();
@@ -1236,7 +1236,7 @@ test('parola comune vicina a un marchio col modulo d\'accesso nascosto: popup, n
       + `<div id="m" hidden>${ACCESSO}</div>`,
   });
   await openTab('https://email.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeVisible({ timeout: 12_000 });
   // Più di un giro sui campi della pagina.
   await new Promise((r) => setTimeout(r, 4000));
@@ -1249,7 +1249,7 @@ test('sosia di un marchio corto: il modulo nascosto che si apre dopo «Continua�
       + `<div id="m" hidden>${ACCESSO}</div>`,
   });
   const page = await openTab('https://paypak.com/');
-  const avviso = await vistaAvviso(app, 12_000);
+  const avviso = await vistaAvviso(app);
   const continua = avviso.getByRole('button', { name: 'Continua' });
   await expect(continua).toBeVisible({ timeout: 12_000 });
   await continua.click();
