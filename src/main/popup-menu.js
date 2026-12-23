@@ -453,6 +453,17 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
   apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
 }
 
+// Le icone e il loro motore entrano nella finestra del menu solo con «resta un attimo» acceso: è l'unico momento in cui
+// lì qualcosa si muove. Il clic arrivato prima chiude subito, come nell'altra forma.
+let sorgenteMoto = null;
+function caricaMoto(s) {
+  const win = s.win;
+  if (s.conMoto === win) return;
+  s.conMoto = win;
+  sorgenteMoto = sorgenteMoto || ['icons', 'iconeMoto'].map((f) => fs.readFileSync(path.join(__dirname, '..', 'shared', `${f}.js`), 'utf8')).join('\n;\n') + '\n;0';
+  win.webContents.executeJavaScript(sorgenteMoto).catch((e) => console.error('[Filo] menu della finestra, icone ferme:', e && e.message));
+}
+
 function apri(parentWin, r) {
   if (inVista && inVista.parent !== parentWin) chiudi(inVista);
   const s = finestraDi(parentWin);
