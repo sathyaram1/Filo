@@ -1,10 +1,9 @@
-// UN LAVORO FIDATO DALL'OWNER FERMO SUL MANUTENTORE NON ASPETTA L'OWNER (#3139).
+// LE APPROVAZIONI RESTANO ALL'OWNER, ANCHE COL SEGNO DEL MANUTENTORE (#3160, supera #3139).
 //
 // COSA DEVE ESSERE VERO
-//   1. Un controllo bocciato (L4) o una fusione ferma (L5) che il server ha dato al manutentore (`attesaManutentore`)
-//      non sta nei Ricevuti né in «Aspettano» (fermi sull'owner): sta nella Fila con «aspetta il manutentore da …»,
-//      senza la tinta rossa della fusione.
-//   2. Lo stesso lavoro senza il segno, o col segno ma senza più la decisione, resta dove stava.
+//   1. Un controllo bocciato (L4) o una fusione ferma (L5) col segno `attesaManutentore` di un server di prima sta in
+//      «Aspettano» come gli altri, col rosso di chi aspetta l'owner; niente «aspetta il manutentore».
+//   2. Dalla scheda del bocciato l'owner ha i suoi gesti: salta, o rimanda in correzione.
 //   3. Un fidato aperto dal manutentore offre «Segna fidato», e il clic manda al server il sì dell'owner.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -20,13 +19,11 @@ function fb(over = {}) {
     clientId: 'owner:me', senderProof: 'admin', fiducia: 'fidato', fidatoDallOwner: true, createdAt: '2026-12-10T08:00:00Z', images: [],
   }, over);
 }
-const L4 = fb({ seq: 951, name: 'Bocciato, lo decide il manutentore', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ORA - 3 * ORE } });
-const L5 = fb({ seq: 952, name: 'Fusione ferma, lo decide il manutentore', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5', dalMs: ORA - 20 * 60 * 1000 } });
-const L4_OWNER = fb({ seq: 953, name: 'Bocciato, lo decidi tu', status: 'design', statusReason: 'secaudit' });
-// Il segno rimasto dopo la decisione: la fusione non c'è più, quindi non vale.
-const VECCHIO = fb({ seq: 954, name: 'Segno vecchio', status: 'todo', attesaManutentore: { livello: 'L5', dalMs: ORA - 5 * ORE } });
+const L4 = fb({ seq: 951, name: 'Bocciato, col segno', status: 'design', statusReason: 'secaudit', attesaManutentore: { livello: 'L4', dalMs: ORA - 3 * ORE } });
+const L5 = fb({ seq: 952, name: 'Fusione ferma, col segno', status: 'design', statusReason: 'l5', attesaManutentore: { livello: 'L5', dalMs: ORA - 20 * 60 * 1000 } });
+const L4_OWNER = fb({ seq: 953, name: 'Bocciato, senza segno', status: 'design', statusReason: 'secaudit' });
 const DEL_MANUTENTORE = fb({ seq: 955, name: 'Aperto dal manutentore', clientId: 'routine:manutentore', senderProof: 'server', fidatoDallOwner: false, fiduciaDa: { by: 'server', at: ORA } });
-const TUTTE = [L4, L5, L4_OWNER, VECCHIO, DEL_MANUTENTORE];
+const TUTTE = [L4, L5, L4_OWNER, DEL_MANUTENTORE];
 
 function richiesta(f, over = {}) {
   return Object.assign({
@@ -57,40 +54,26 @@ async function apri(page) {
 
 const riga = (page, f) => page.locator(`#mgList .mg-item[data-id="${f._id}"]`);
 
-test('L4 e L5 del manutentore stanno nella Fila con da quanto, non fra quelli che aspettano l’owner', async ({ openTab }) => {
+test('controllo bocciato e fusione ferma stanno in «Aspettano» anche col segno del manutentore', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await apriScheda(page, 'inbox');
-  await expect(riga(page, L4)).toHaveCount(0);
-  await expect(riga(page, L5)).toHaveCount(0);
-  // «Aspettano» sono i lavori fermi sull'owner (#3114): il bocciato che decide lui sì, quelli del manutentore no.
-  await apriScheda(page, 'waiting');
-  await expect(riga(page, L4_OWNER)).toBeVisible();
-  await expect(riga(page, L4)).toHaveCount(0);
-  await expect(riga(page, L5)).toHaveCount(0);
-
   await apriScheda(page, 'queue');
-  await expect(riga(page, L4)).toBeVisible();
-  await expect(riga(page, L5)).toBeVisible();
-  const b4 = riga(page, L4).locator('.mg-fusione-badge[data-stato="manutentore"]');
-  const b5 = riga(page, L5).locator('.mg-fusione-badge[data-stato="manutentore"]');
-  await expect(b4).toHaveText('aspetta il manutentore da 3 h');
-  await expect(b5).toHaveText(/^aspetta il manutentore da (20|21) min$/);
-  await expect(b4).toHaveAttribute('title', /decide il manutentore, perché il lavoro è fidato da te/);
-  await expect(b5).toHaveAttribute('title', /il sì lo dà il manutentore/);
-  // Non è una decisione dell'owner: niente tinta della fusione ferma, e un solo segno sulla riga.
-  await expect(riga(page, L5)).not.toHaveClass(/mg-item--fusione/);
-  await expect(riga(page, L5).locator('.mg-fusione-badge')).toHaveCount(1);
-  // Né il bordo rosso del blocco: quello resta a chi aspetta l'owner.
-  const bordo = (f) => riga(page, f).evaluate((el) => el.style.borderLeftColor);
-  expect(await bordo(L4)).toBe('transparent');
-  // Il segno di una fusione già decisa non dice niente: resta nella Fila senza segno.
-  await expect(riga(page, VECCHIO)).toBeVisible();
-  await expect(riga(page, VECCHIO).locator('.mg-fusione-badge[data-stato="manutentore"]')).toHaveCount(0);
-  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-fila.png' });
+  await expect(riga(page, DEL_MANUTENTORE)).toBeVisible();
+  await expect(riga(page, L4)).toHaveCount(0);
+  await expect(riga(page, L5)).toHaveCount(0);
 
   await apriScheda(page, 'waiting');
-  expect(await bordo(L4_OWNER)).not.toBe('transparent');
+  for (const f of [L4, L5, L4_OWNER]) await expect(riga(page, f)).toBeVisible();
+  await expect(page.locator('#mgList')).not.toContainText('aspetta il manutentore');
+  const bordo = (f) => riga(page, f).evaluate((el) => el.style.borderLeftColor);
+  expect(await bordo(L4)).toBe(await bordo(L4_OWNER));
+  expect(await bordo(L4)).not.toBe('transparent');
+  await expect(riga(page, L5)).toHaveClass(/mg-item--fusione/);
+  await expect(riga(page, L5).locator('.mg-fusione-badge')).toHaveCount(1);
+  await page.screenshot({ path: 'tests/.shots/manage-attesa-manutentore-aspettano.png' });
+
+  await riga(page, L4).click();
+  await expect(page.locator('#mgSaltaL4Btn')).toBeVisible();
 });
 
 test('un fidato aperto dal manutentore offre «Segna fidato», e il clic chiede il sì al server', async ({ openTab }) => {
