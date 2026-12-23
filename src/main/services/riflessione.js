@@ -385,6 +385,12 @@ async function controlla() {
   try { return { ...d, ...(await rifletti(d.giorno, stop.signal)) }; } finally { clearInterval(veglia); }
 }
 
+// Quello che Preferenze dice accanto al costo: quanto è durata l'ultima, e se l'ha fermata il tetto.
+async function ultimaVolta() {
+  const s = await leggiStato();
+  return { durataMs: s.durataMs || null, alTetto: Object.values(s.argomenti || {}).some((v) => v && v.esito === 'tetto') };
+}
+
 let timer = null;
 function avvia() {
   leggiArgomenti();
