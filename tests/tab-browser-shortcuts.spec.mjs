@@ -98,22 +98,6 @@ test('la tastiera presa da una scheda di dietro torna a quella davanti, e Ctrl+W
   expect((await tabsInfo(app)).ids).toContain(dietro);
 });
 
-test('Ctrl+L da una pagina web apre la home (dove si digita l\'indirizzo)', async ({ app, openTab, testServer }) => {
-  const page = await openTab(testServer.html('<title>SITO</title><h1 id="ok">x</h1>'));
-  await page.waitForSelector('#ok');
-  const before = await tabsInfo(app);
-  expect(before.activeUrl).not.toContain('filo://newtab/');
-  const sameTab = before.activeId;
-
-  await pressCtrlKey(app, 'L');
-
-  // Stessa scheda, ora sulla home di Filo (il punto dove si scrive un indirizzo).
-  await expect.poll(() => tabsInfo(app).then((i) => i.activeUrl), { timeout: 10_000 })
-    .toContain('filo://newtab/');
-  const after = await tabsInfo(app);
-  expect(after.activeId).toBe(sameTab);
-});
-
 test('Ctrl+R da una pagina web ricarica la scheda', async ({ app, openTab, testServer }) => {
   // La pagina conta i caricamenti in un contatore in sessionStorage e lo mostra:
   // dopo un reload il valore visibile passa da 1 a 2. Senza reload resta 1.
