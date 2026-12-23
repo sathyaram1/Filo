@@ -46,13 +46,13 @@ test('r1 nell\'app, dalla cartella che contiene i dati di Filo, le forme comuni 
   const url = testServer.asset('{"SPY":512.4}', 'application/json');
   const fermi = [];
   for (const comando of [
-    `LC_ALL=C curl -s -o /dev/null -w "%{http_code}" "${url}"`,
-    `bash -c 'curl -s -o /dev/null -w "%{http_code}" "${url}"'`,
-    `curl -s -o /dev/null -w $'%{http_code}\\n' "${url}"`,
-    `{ curl -s -o /dev/null -w "%{http_code}" "${url}"; echo; }`,
+    `LC_ALL=C curl -s --noproxy "*" -o /dev/null -H "Accept: */*" -w "%{http_code}" "${url}"`,
+    `bash -c 'curl -s --noproxy "127.0.0.1" -o /dev/null -H "Accept: */*" -w "%{http_code}" "${url}"'`,
+    `curl -s --noproxy "127.0.0.1" -o /dev/null -H "Accept: */*" -w $'%{http_code}\\n' "${url}"`,
+    `{ curl -s --noproxy "127.0.0.1" -o /dev/null -H "Accept: */*" -w "%{http_code}" "${url}"; echo; }`,
     `python3 -c "import urllib.request as u; r=u.Request('${url}', headers={'Accept':'*/*'}); print(len(u.urlopen(r).read()))"`,
   ]) {
-    const r = await esegui(app, { type: 'ESEGUI_COMANDO', comando });
+    const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
     if (r.output && r.output.datiFilo) fermi.push(comando);
   }
   expect(fermi).toEqual([]);
