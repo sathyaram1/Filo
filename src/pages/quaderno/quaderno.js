@@ -210,7 +210,7 @@
       if (fonti.length > 1) {
         const n = document.createElement('span');
         n.textContent = `${fonti.length} punti del filo`;
-        n.title = 'Il tasto destro sulla riga li elenca tutti';
+        n.title = fonti.length > FONTI_IN_MENU ? 'Il tasto destro sulla riga elenca le conversazioni da cui viene' : 'Il tasto destro sulla riga li elenca tutti';
         meta.append(n);
       }
     } else if (it.nata && it.tipo !== 'sito') {
