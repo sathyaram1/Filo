@@ -17,11 +17,11 @@ const bottone = (vista, nome) => vista.getByRole('button', { name: nome, exact: 
 
 test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è; la volta dopo non chiede, con una nuova propone di aggiornarla', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
-  const vista = await avvisi();
   const spia = await spiaAvvisiDellaBarra(app);
   const poi = testServer.html(dentro);
   const page = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
   await entra(page, { u: 'anna', p: SEGRETO });
+  const vista = await avvisi();
   await expect(bottone(vista,'Salva')).toBeVisible({ timeout: 15000 });
   await expect(avviso(vista,'Salvo la password di anna')).toBeVisible();
   await vista.screenshot({ path: 'tests/.shots/password-salva-avviso.png' });
