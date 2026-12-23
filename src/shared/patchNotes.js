@@ -12,6 +12,7 @@
       version: '0.3.36', date: '2026-12-23',
       fixes: [
         { testo: 'Una riga della memoria cancellata per sempre sparisce anche da quello che Filo aveva appena riletto o usato in chat: dal messaggio dopo non la vede più. I messaggi in cui gliel\'avevi detta tu restano nella chat.', segnalazione: 3267 },
+        { testo: 'In chat «timer 10 minuti» parte subito, senza ripescare conversazioni che non c\'entrano. Timer, sveglie e tema che chiedi tu partono senza conferma anche se poco prima Filo aveva letto una pagina web.', segnalazione: 3269 },
       ],
     },
     {
