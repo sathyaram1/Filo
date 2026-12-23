@@ -57,6 +57,11 @@
     return !!t && t.type === 'color';
   }
 
+  // I token del movimento delle icone hanno una sezione loro, coi nomi a parole.
+  function diIcona(name) {
+    return name.startsWith('icone.');
+  }
+
   function tokenErrorMsg(name) {
     return Tokens ? Tokens.errorMessage(name) : 'Valore non valido.';
   }
