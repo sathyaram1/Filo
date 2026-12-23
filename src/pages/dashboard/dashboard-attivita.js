@@ -1791,6 +1791,8 @@
         const ok = Ui
           ? await (a._confirm.level >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts))
           : window.confirm(opts.text); // fallback se il modulo non è caricato
+        // Col popup aperto qui, la risposta è arrivata da un'altra home.
+        if (btn.disabled) return;
         if (!ok) {
           // Il no non fa partire niente e non richiama il modello (come negli harness di Anthropic): lo leggerà al
           // messaggio dopo, per non riproporla (#1373). I contatori lo contano (#1461).
