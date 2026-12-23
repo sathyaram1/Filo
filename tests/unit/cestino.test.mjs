@@ -71,7 +71,7 @@ test('una cartella torna intera, anche se quella che la conteneva non c\'è più
   scrivi(join(dir, 'sotto', 'a.jpg'), 'a');
   const voce = await C.cestina(dir, { trashItem });
   assert.equal(voce.cartella, true);
-  rmSync(join(casa, 'foto'), { recursive: true });
+  assert.ok(togliCartella(join(casa, 'foto')));
   assert.equal((await C.rimetti([voce]))[0].percorso, dir);
   assert.equal(readFileSync(join(dir, 'sotto', 'a.jpg'), 'utf8'), 'a');
 
