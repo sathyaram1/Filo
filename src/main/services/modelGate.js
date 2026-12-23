@@ -291,7 +291,7 @@
       const chain = conSpazioPerIlSeguito(attempts || buildChain(s, modelFor(s, action), action), messages);
       await ensureUnderLimit(s);
       contaServizio('catena', action, chain);
-      return { s, chain };
+      return { s, chain: chain.map((a) => ordinaHost(a, action)) };
     }
 
     // Un «Continua» riparte con un tetto più largo (#1302): copie, perché la catena che arriva da fuori torna a ogni giro.
