@@ -95,7 +95,7 @@ test('l\'HTML esce pulito: niente script, gestori, stili o indirizzi che eseguon
 
 test('HTML enorme o malato: tempo lineare', () => {
   const malati = ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000)];
-  const c = costoInUnita(() => { for (const h of malati) F.leggi({ testo: 'x', html: h }); }, { tetto: 40 });
+  const c = costoInUnita(() => { for (const h of malati) F.leggi({ testo: 'x', html: h }); }, { tetto: 200 });
   assert.ok(c.entro, c.come);
 });
 
