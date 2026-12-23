@@ -404,7 +404,7 @@ function daDisco(raw) {
     rec._quarantena = true;
     rimuoviQuarantena(rec);
     rec.state = 'cancelled'; rec.savePath = ''; rec.paused = false; rec.canResume = false;
-  } else if (NON_TERMINAL.has(rec.state)) {
+  } else if (nonFinito(rec)) {
     // Un download che risultava "in corso" alla chiusura non può più
     // proseguire: il suo DownloadItem è morto. Lo marchiamo interrotto.
     rec.state = 'interrupted'; rec.paused = false; rec.canResume = false; rec.nota = '';
