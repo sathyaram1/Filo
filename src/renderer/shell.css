@@ -334,7 +334,7 @@ html[data-schede-al-bordo] .tab-cima {
    toglie larghezza e gap: finisce dove finisce lui, qualunque segno gli stia dopo, senza contarli (#1688.1). */
 .tab:not(.active):not(.misura) > .close {
   position: relative;
-  margin-left: -24px;
+  margin-left: calc(-1 * (var(--croce) + var(--distacco)));
 }
 .tab:not(.active):not(.misura) > :is(.tab-permessi, .tab-alert) { order: 1; }
 .tab:not(.active):not(.misura):has(> .title.senza-croce) > .close { display: none; }
