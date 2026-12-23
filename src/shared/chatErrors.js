@@ -265,6 +265,15 @@
     return RIMEDIO[String(x || '')] || '';
   }
 
+  // La stessa richiesta può andare al secondo tentativo? No, se rimedia una pagina; sì per ciò che passa da sé, come il
+  // limite della settimana o un produttore che adesso non risponde.
+  function riprovareServe(e) {
+    if (!e || e.code === 'LIMIT_REACHED' || (e.code === 'NO_ALLOWED_HOST' && e.reason === 'produttore')) return true;
+    const W = globalThis.SN_WALLET;
+    if (W && W.isOutOfCredits(e)) return true;
+    return !(rimedio(e) || (W && W.keyRefusalOf(e)));
+  }
+
   // La pagina che toglie l'ostacolo, già pronta da mostrare. Sta qui e non in
   // ogni superficie perché una frase che nomina una pagina e non ci porta è
   // muta per chi la legge da un sito qualunque (#663).
