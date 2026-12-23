@@ -40,6 +40,12 @@ module.exports = function register(on, ctx) {
     return layout ? { ok: true, layout } : { ok: false, error: 'icona o zona sconosciuta' };
   });
 
+  // L'ordine dall'uso (#2556): lo strato conta i clic sulle icone, la pagina le combinazioni di tasti.
+  on(MSG.ICONA_USATA, async (msg, sender) => ({
+    ok: await Layout.usata(msg?.contesto, msg?.id, { incognito: incognitoDi(sender) }),
+  }));
+  on(MSG.USI_ICONE_AZZERA, soloFilo(async (msg) => ({ ok: true, prima: await Layout.azzeraUsi(msg?.rimetti || null) })));
+
   // Dal menu della scheda davanti verso la barra: la scheda ha il puntatore per tutto il gesto.
   on(MSG.BARRA_TRASCINA, async (msg, sender) => {
     const barra = barraDellaSchedaDavanti(sender);
