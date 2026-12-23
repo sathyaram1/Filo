@@ -315,7 +315,7 @@
         for (const t of testi.slice(1)) if (/\s/.test(t)) lanciato(t, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof);
         i = nomi.findIndex((n, k) => k > 0 && rete(n));
         const scritto = testi.slice(0, i < 0 ? undefined : i).filter((t, k) => !k || !/\s/.test(t)).join(' ');
-        if (!nelTesto(scritto, true) && nomina(scritto)) nominato = true;
+        nelTesto(scritto, true);
         if (/^(?:alias|set-alias|new-alias|sal|nal|doskey)$/.test(nomi[0]) && nomina(testi.slice(1).join(' '))) { illeggibile(); return; }
         if (i < 0) return;
         if (i === parole.length - 1 && !PAROLE_COMUNI.test(nomi[i])) nominato = true;
