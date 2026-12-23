@@ -23,8 +23,6 @@ const VEGLIA_MS = 1000;
 const TORNATO_S = 5;
 const MAX_GIORNATA = 90000;
 const MINUTO = 60 * 1000;
-// Senza listino il costo di una chiamata è ignoto: vale quello di un modello forte.
-const COSTO_IGNOTO = 0.15;
 // Quanto si aspetta prima di riprovare, per tipo di errore.
 const ATTESE = { crediti: 180 * MINUTO, config: 60 * MINUTO, errore: 15 * MINUTO };
 const CONFIG = new Set(['NO_API_KEY', 'NO_MODEL_FOR_ACTION', 'SPENTA_IN_LEGGERA', 'LIMIT_REACHED', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST']);
