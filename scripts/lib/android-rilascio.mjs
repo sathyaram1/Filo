@@ -191,7 +191,11 @@ export async function provaAggiornamento({ adb, base, nuova, altraFirma, pacchet
   };
   const apri = async (quale) => {
     adb(['logcat', '-b', 'crash', '-c']);
-    shell(`am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p ${pacchetto}`, `${quale}: non si apre`);
+    // `am start` col solo pacchetto non trova una schermata senza la categoria DEFAULT, che all'icona non serve: la si chiede.
+    const schermata = shell(`cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER ${pacchetto}`).trim().split(/\s+/).at(-1);
+    if (!schermata.startsWith(`${pacchetto}/`)) throw new Error(`${quale}: non ha un'icona da aprire`);
+    const aperta = shell(`am start -W -n ${schermata}`, `${quale}: non si apre`);
+    if (!/^Status: ok/m.test(aperta)) throw new Error(`${quale}: non si apre: ${aperta.trim()}`);
     await attendi(5000);
     if (!adb(['shell', `pidof ${pacchetto}`]).uscita.trim()) throw new Error(`${quale}: si apre e si chiude.\n${adb(['logcat', '-b', 'crash', '-d']).uscita}`);
   };
