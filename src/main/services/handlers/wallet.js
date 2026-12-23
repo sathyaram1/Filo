@@ -441,6 +441,7 @@ module.exports = function register(on, ctx) {
     chiavePropria: ownKeySet,
     inAttesa: () => Ingresso.posto().stato === 'attesa',
     rileggiServer: () => readState(),
+    chiaveRifiutata: Ingresso.chiaveRifiutata, chiaveAccettata: Ingresso.chiaveAccettata,
   });
   globalThis.SN_LIMITE_MAIN = Limite;
   // `forza`: la pagina dell'uso appena aperta vuole il numero di adesso, non quello di mezzo minuto fa.
