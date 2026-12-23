@@ -733,6 +733,8 @@
       const { box, done, troppoPresto, fuoco } = buildOverlay(resolve, ospite, opts);
       const { comando, spiega } = global.SN_RIQUADRO.disegna(box, r);
       global.SN_RIQUADRO.riempiSpiega(spiega, r.comando);
+      // Quello che parte si vede anche quando il riquadro protegge un segreto (#1908).
+      const allegati = allegatiIn(box, opts || {}, () => { allegati.aggiornaNota(); aggiorna(); });
       let input = null;
       if (r.forte) {
         const et = doc.createElement('label');
