@@ -63,6 +63,7 @@
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
       [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
+      [A.SCHEDA_PAGINA, 'options_action_page_tab_judge'],
     ];
   }
 
