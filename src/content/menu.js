@@ -1360,6 +1360,13 @@
     return true;
   }
 
+  // I conti che danno l'ordine alle icone (#2556): una coppia (tipo di menu, icona).
+  let ponteUso = null;
+  function usata(contesto, id) {
+    if (!contesto || !id || !ponteUso) return;
+    try { ponteUso(String(contesto), String(id)); } catch (_) {}
+  }
+
   // Il suggerimento di un'icona nomina anche il suo tasto, se ne ha uno (`tasto`, chiesto a SN_TASTI).
   function conTasto(it) { return it.tasto ? `${it.label} (${it.tasto})` : it.label; }
 
