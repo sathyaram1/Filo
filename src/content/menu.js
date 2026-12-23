@@ -957,6 +957,7 @@
   function openSubmenu(anchorEl, entries, handlers) {
     const onPick = typeof handlers === 'function' ? handlers : (handlers && handlers.onPick);
     const onRemove = handlers && typeof handlers === 'object' ? handlers.onRemove : null;
+    const onRestore = handlers && typeof handlers === 'object' ? handlers.onRestore : null;
     const onClear = handlers && typeof handlers === 'object' ? handlers.onClear : null;
     if (!activeMenu) return;
     if (activeMenu.subRoot) staccaSub();
