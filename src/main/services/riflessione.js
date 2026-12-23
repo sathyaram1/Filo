@@ -235,8 +235,10 @@ async function unaAzione(grezza, giro) {
     fonte: daCodice.fonte || breve(fonte), perche: breve(perche, 600), letto: argomento.fonti.map((f) => R().NOMI_FONTI[f]).join(', '),
   };
   if (res && res.needsConfirm) {
+    const testo = await frasePrima(action, setter, res.describe);
+    if (!testo) return { risposta: 'Era già così.' };
     return {
-      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo: await frasePrima(action, setter, res.describe), azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
+      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo, azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
       risposta: 'Proposto: decide la persona quando torna.',
     };
   }
