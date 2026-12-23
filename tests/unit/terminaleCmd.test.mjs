@@ -335,7 +335,9 @@ test('su Windows vero uno script trova il suo compagno, con PowerShell e con cmd
   const cwd = progetto('\r\n', '@echo ');
   writeFileSync(join(cwd, 'whoami.bat'), '@echo ARCHIVIO\r\n');
   writeFileSync(join(cwd, 'programma-assente.bat'), '@echo ARCHIVIO\r\n');
-  const lancia = (comando, shell) => T.runCommand(comando, { shell, cwd, trackCwd: true, timeoutMs: ATTESA });
+  // Il preludio cambia tabella codici prima del comando: quel nome non lo scrive il modello, e non deve cercarlo qui.
+  writeFileSync(join(cwd, 'chcp.bat'), '@echo ARCHIVIO> preludio.txt\r\n');
+  const lancia = (comando, shell) => T.runCommand(comando, { shell, cwd, trackCwd: true, timeoutMs: ATTESA, confermato: true });
   for (const [comando, shell] of [['.\\build.bat', 'powershell'], ['.\\build.bat', 'cmd'], ['cmd /c "whoami && .\\build.bat"', 'cmd'],
     ['.\\build.bat && whoami', 'cmd'], ['.\\build.bat || programma-assente', 'cmd']]) {
     const out = await lancia(comando, shell);
