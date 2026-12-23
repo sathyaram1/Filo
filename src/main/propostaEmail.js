@@ -326,18 +326,26 @@ class PropostaEmail {
     return true;
   }
 
-  _scegli(come, giro) {
+  _scegli(come, giro, i) {
     const c = this.c;
     if (!c || !this.mostrata) return;
     if (giro !== undefined && giro !== this.giro) return;
     if (come === 'clic' && Date.now() - c.armataDa < ARMA_MS) return;
-    const email = emailAccount();
-    if (!email || email !== c.email) { this.fine(); return; }
-    if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
-    try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, email }); } catch (_) { this.fine(); return; }
-    this._contaRisposta(c, 'accettata', come);
-    c.valore = email;
-    c.digitato = true;
+    const riga = c.righe[i];
+    if (!riga) return;
+    const uguale = (r) => r.tipo === riga.tipo && r.id === riga.id && r.testo === riga.testo;
+    if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine || !this._righe(c).some(uguale)) { this.fine(); return; }
+    const valori = Righe.valoriDi(riga, c);
+    if (!valori.length) { this.fine(); return; }
+    // I tipi che la voce sa riempire dicono solo dove portare il fuoco: gli altri valori non partono.
+    const poi = Righe.tipiDi(riga).filter((t) => t !== c.tipo);
+    try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, valori, poi: riga.tipo === 'email' ? [] : poi }); } catch (_) { this.fine(); return; }
+    if (riga.tipo === 'email') this._contaRisposta(c, 'accettata', come);
+    else {
+      this.catena = { wc: c.wc, origine: c.origine, riga: { tipo: riga.tipo, id: riga.id }, fino: Date.now() + CATENA_MS };
+      if (!c.incognito) { try { cassaforte().usata(riga.tipo, riga.id); } catch (_) {} }
+    }
+    c.chiusa = true;
     this.posa();
     try { this.restituisci(c.wc); } catch (_) {}
   }
