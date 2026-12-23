@@ -340,6 +340,8 @@ class AnteprimeSchede {
   _salva(tab, dato) {
     if (!dato || this.spento) return false;
     if (!this.m.tabs.some((t) => t.id === tab.id)) return false;
+    // Una password scoperta non resta in una carta: di quella pagina non c'è foto, nemmeno quella di dov'era prima (#1762).
+    if (vivo(tab) && paginaPassword(tab.view.webContents.getURL())) { this.foto.delete(tab.id); return false; }
     this.foto.set(tab.id, dato);
     try { this.suNuova(tab.id, dato); } catch (_) {}
     return true;
