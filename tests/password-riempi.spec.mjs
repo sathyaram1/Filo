@@ -13,7 +13,6 @@ const accesso = `<!doctype html><title>Accedi</title><body style="margin:0;paddi
   <script>window.eventi=[];for(const id of ['u','p'])document.getElementById(id).addEventListener('input',(e)=>window.eventi.push([id,e.isTrusted]));</script>`;
 
 const valori = (page, ids) => page.evaluate((l) => Object.fromEntries(l.map((i) => [i, document.getElementById(i).value])), ids);
-const origine = (testServer) => testServer.url('<p>x').then((u) => new URL(u).origin);
 
 test('la scelta scrive il nome utente nel suo campo, poi Invio conferma la password già evidenziata, e un altro Invio entra', async ({ app, openTab, testServer }) => {
   const o = await origine(testServer);
