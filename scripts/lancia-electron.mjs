@@ -24,5 +24,5 @@ if (l.nota) console.error(l.nota);
 // Su Windows serve la shell per trovare npx.cmd, e la shell spezza agli spazi: «C:\Program Files\…» va fra virgolette.
 const win = process.platform === 'win32';
 const cita = (s) => (win && /[\s"]/.test(s) ? `"${String(s).replace(/"/g, '\\"')}"` : s);
-const r = spawnSync(cita(l.cmd), l.args.map(cita), { stdio: 'inherit', env: l.env || process.env, shell: win });
+const r = spawnSync(cita(l.cmd), l.args.map(cita), { stdio: 'inherit', env: l.env || process.env, shell: win, windowsHide: false });
 process.exit(r.status === null ? 1 : r.status);
