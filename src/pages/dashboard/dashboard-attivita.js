@@ -1181,6 +1181,7 @@
       }
       if (RA.nienteDaCliccare(a)) continue;
       const btn = renderActionButton(a, { onAck, activity, chat, gruppo });
+      Conferme()?.mostrato(a, btn, { activity, chat, gruppo });
       if (btn) wrap.appendChild(btn);
       if (String(a.type || '').toUpperCase() === 'SALVA_APPUNTO') hasAck = true;
     }
