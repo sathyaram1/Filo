@@ -2,7 +2,7 @@
 // Non è una pagina pronta (quella è riservaNuovaScheda.js): niente contenuto, niente annunci, niente scheda finché non serve.
 // Prova: tests/processo-pronto.spec.mjs
 
-const VUOTA = 'about:blank';
+const VUOTA = 'filo://shell/pronta.html';
 const DOPO_AVVIO_MS = 2_000;
 const DOPO_USO_MS = 1_000;
 const DOPO_CROLLO_MS = 5_000;
