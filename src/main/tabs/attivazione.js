@@ -285,10 +285,10 @@ class AttivazioneSchede {
   }
   // Ogni documento di un sito si apre al livello che Filo ricorda per lui, anche in una scheda nuova (#2767): lo zoom
   // del webFrame vale per la sola scheda, e la memoria per sito di Chromium non si accende. Ritorna il livello di adesso.
-  _zoomDelSito(wc, ospite) {
+  _zoomDelSito(wc, ospite, { seIgnoto = null } = {}) {
     let ora = 0;
     try { ora = wc.getZoomLevel() || 0; } catch (_) { ora = 0; }
-    const ricordato = ospite ? this._zoomPerSito.livello(ospite) : null;
+    const ricordato = (ospite ? this._zoomPerSito.livello(ospite) : null) ?? seIgnoto;
     if (ricordato == null || Math.abs(ricordato - ora) < 1e-6) return ora;
     try { wc.send('filo:zoom-ricordato', ricordato); } catch (_) {}
     return ricordato;
