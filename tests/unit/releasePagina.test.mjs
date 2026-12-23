@@ -27,8 +27,32 @@ function githubFinto(pagine = [], { ritardo = 0, erroriLettura = 0, creazioneMut
     stato.pagine.unshift(p);
     return p;
   };
-  const gh = (args) => {
+  const non = (stderr) => Object.assign(new Error('Command failed'), { stderr });
+  const gh = (args, { su } = {}) => {
     const metodo = args.includes('--method') ? args[args.indexOf('--method') + 1] : 'GET';
+    const via = args.find((a) => /^(https:|repos\/)/.test(a)) || '';
+    const allegati = stato.pagine.flatMap((p) => p.assets);
+    const unaPagina = via.match(/\/releases\/(\d+)$/);
+    if (metodo === 'GET' && unaPagina) {
+      const nome = args[args.indexOf('--jq') + 1].match(/\.name == "([^"]+)"/)[1];
+      const p = stato.pagine.find((x) => x.id === Number(unaPagina[1]));
+      if (!p) throw non('gh: Not Found (HTTP 404)');
+      return `${p.assets.filter((a) => a.name === nome).map((a) => a.id).join('\n')}\n`;
+    }
+    if (metodo === 'GET' && via.includes('/releases/assets/')) {
+      const a = allegati.find((x) => String(x.id) === via.split('/').pop());
+      if (!a) throw non('gh: Not Found (HTTP 404)');
+      assert.ok(args.includes('Accept: application/octet-stream'), 'senza, GitHub manda la scheda del file e non il file');
+      writeFileSync(su, a.dati);
+      return null;
+    }
+    if (metodo === 'POST' && via.startsWith('https://uploads.github.com/')) {
+      const [, id, name] = via.match(/\/releases\/(\d+)\/assets\?name=(.+)$/);
+      const p = stato.pagine.find((x) => x.id === Number(id));
+      if (p.assets.some((a) => a.name === name)) throw non('gh: Validation Failed (HTTP 422)');
+      p.assets.push({ id: 900 + p.assets.length, name, dati: readFileSync(args[args.indexOf('--input') + 1]) });
+      return '900\n';
+    }
     if (metodo === 'GET') {
       stato.letture += 1;
       if (stato.letture <= erroriLettura) throw Object.assign(new Error('Command failed'), { stderr: 'HTTP 502' });
