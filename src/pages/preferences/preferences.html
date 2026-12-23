@@ -790,6 +790,17 @@
         <input type="number" id="ricercaFiloPausa" min="0" max="3000" step="100" style="width:120px;" />
       </section>
 
+      <section id="sec-riflessione-avanzate">
+        <h2>Riflessione</h2>
+        <label for="riflessioneSpesa" class="sn-muted" style="display:block;margin-bottom:4px;">Quanto può spendere al massimo una riflessione (dollari, da 0,01 a 20)</label>
+        <input type="number" id="riflessioneSpesa" min="0.01" max="20" step="0.01" style="width:120px;" />
+        <p id="riflessioneStima" class="sn-muted" style="margin:4px 0 0;"></p>
+        <label for="riflessionePausa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Da quanto il computer è fermo quando comincia (minuti, da 2 a 240)</label>
+        <input type="number" id="riflessionePausa" min="2" max="240" step="1" style="width:120px;" />
+        <label for="riflessioneBatteria" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Senza corrente aspetta se la batteria è sotto (percentuale, da 0 a 100)</label>
+        <input type="number" id="riflessioneBatteria" min="0" max="100" step="5" style="width:120px;" />
+      </section>
+
       <!-- #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto: le righe le scrive preferences.js. -->
       <section id="sec-scorciatoie">
         <h2>Scorciatoie da tastiera</h2>
