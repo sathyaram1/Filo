@@ -18,7 +18,5 @@ test('r1 il testo accorciato, col bottone nello stesso paragrafo, si allunga e s
     `const nodo = document.getElementById("t").firstChild; document.getElementById("b").onclick = () => { nodo.nodeValue = ${JSON.stringify(LUNGO)}; };`));
   await expect(page.locator('#t')).toHaveText(/IT ZZSHORT/);
   await page.locator('#b').click();
-  await page.waitForTimeout(4000);
-  console.log('DOPO', await page.locator('#t').textContent(), '| icona:', await (await iconaTraduci(app)).getAttribute('aria-label'));
-  await expect(page.locator('#t')).toHaveText(/IT ZZNEW/, { timeout: 1000 });
+  await expect(page.locator('#t')).toHaveText(/IT ZZNEW/, { timeout: 5000 });
 });
