@@ -121,6 +121,77 @@ test('«cancella tutti i dati» svuota anche il file degli appunti', async () =>
   assert.equal(existsSync(A.file()) && readFileSync(A.file(), 'utf8').includes('da cancellare'), false);
 });
 
+// ── Cosa entra (#2557) ──
+
+const { CLIPBOARD_VOCE_MAX_BYTE, CLIPBOARD_HISTORY_MAX_BYTE } = globalThis.SN_CONST;
+const avvisi = [];
+const avvisoFinestra = require(join(ROOT, 'src', 'main', 'services', 'avvisoFinestra.js'));
+avvisoFinestra.avvisoNellaFinestra = (t) => { avvisi.push(t); return true; };
+require(join(ROOT, 'src', 'shared', 'numeri.js'));
+require(join(ROOT, 'src', 'shared', 'i18n.js'));
+const impostazione = (cronologiaAppunti) => chrome.storage.local.set({ settings: { cronologiaAppunti } });
+const copiato = (text, opzioni) => A.aggiungi({ type: 'text', text }, opzioni);
+const testi = async () => (await A.leggi()).map((v) => v.text);
+
+test('la lista tiene duecento voci: con una in più esce la più vecchia', async () => {
+  assert.equal(CLIPBOARD_HISTORY_MAX, 200);
+  await A.importa(Array.from({ length: CLIPBOARD_HISTORY_MAX }, (_, i) => testo(`voce ${i}`, 9000 - i)));
+  await copiato('nuova', { via: 'guardia', da: 'programma' });
+  const t = await testi();
+  assert.deepEqual([t.length, t[0], t[199]], [200, 'nuova', 'voce 198']);
+});
+
+test('oltre il peso totale escono le più vecchie, e la copia appena fatta resta', async () => {
+  const grande = (n) => testo(String(n).repeat(CLIPBOARD_VOCE_MAX_BYTE - 10), n);
+  const quante = Math.ceil(CLIPBOARD_HISTORY_MAX_BYTE / CLIPBOARD_VOCE_MAX_BYTE) + 1;
+  for (let i = 1; i <= quante; i++) await copiato(grande(i).text);
+  const v = await A.leggi();
+  assert.ok(v.length < quante && v.reduce((n, x) => n + x.text.length, 0) <= CLIPBOARD_HISTORY_MAX_BYTE);
+  assert.equal(v[0].text[0], String(quante));
+});
+
+test('una copia sopra il massimo non entra, intera o tagliata, e Filo lo dice col suo peso', async () => {
+  avvisi.length = 0;
+  const r = await copiato('a'.repeat(CLIPBOARD_VOCE_MAX_BYTE + 1), { via: 'guardia', da: 'programma' });
+  assert.deepEqual([r.tenuta, await testi()], [false, []]);
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0], /troppo grande.*MB/);
+  assert.doesNotMatch(avvisi[0], /%[sm]/);
+});
+
+test('la stessa copia di seguito conta una volta; rifatta più tardi risale invece di raddoppiare', async () => {
+  for (const t of ['uno', 'uno', 'due', 'uno']) await copiato(t, { via: 'guardia', da: 'programma' });
+  assert.deepEqual(await testi(), ['uno', 'due']);
+});
+
+test('ogni voce dice da dove viene, e rimetterla in uso non le cambia origine', async () => {
+  await copiato('dal sito', { da: 'sito:esempio.it' });
+  await copiato('da fuori', { via: 'guardia', da: 'programma' });
+  await copiato('mai vista copiare', { via: 'paste' });
+  await copiato('dal sito', { via: 'paste' });
+  const { origine } = globalThis.SN_CLIPBOARD;
+  assert.deepEqual((await A.leggi()).map((v) => [v.text, origine(v)]), [
+    ['dal sito', 'esempio.it'], ['mai vista copiare', 'un altro programma'], ['da fuori', 'un altro programma']]);
+});
+
+test('l\'interruttore: spenta non entra niente e le voci di prima restano; solo da Filo non tiene un incolla mai visto', async () => {
+  await copiato('di prima');
+  await impostazione('spenta');
+  for (const via of ['', 'guardia', 'paste']) assert.equal((await copiato('dopo', { via })).tenuta, false);
+  assert.deepEqual(await testi(), ['di prima']);
+  await impostazione('filo');
+  assert.equal((await copiato('da fuori', { via: 'paste' })).tenuta, false);
+  await copiato('copiata in Filo', { da: 'filo' });
+  assert.deepEqual(await testi(), ['copiata in Filo', 'di prima']);
+  await impostazione('tutti');
+});
+
+test('la formattazione di una voce entra pulita, e solo se dice più del testo', async () => {
+  await A.aggiungi({ type: 'text', text: 'ciao', html: '<p>ciao</p>' });
+  await A.aggiungi({ type: 'text', text: 'qui', html: '<a href="https://a.it" onclick="x()">qui</a><script>1</script>' });
+  assert.deepEqual((await A.leggi()).map((v) => v.html), ['<a href="https://a.it">qui</a>', undefined]);
+});
+
 test('alla chiusura l\'ultimo cambio arriva sul disco anche senza aspettare', async () => {
   await A.cambia(() => [testo('ultima copia', 1)]);
   A.scriviSubito();
