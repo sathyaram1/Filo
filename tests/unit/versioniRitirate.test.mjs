@@ -199,7 +199,7 @@ test('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quella in uso'
   await u.giro();
   await calma();
   assert.deepEqual(u.scaricate, ['0.3.11', '0.3.13']);
-});
+}));
 
 test('la sostituta passa gli stessi controlli: senza àncora o tolta da GitHub non si installa', async () => {
   const senzaAncora = await avvia({ ritirate: ['0.3.12'], ancorate: ['0.3.12'] });
