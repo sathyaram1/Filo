@@ -398,7 +398,7 @@ describe('il feedback che si apre', () => {
     const base = cartellaTemporanea('filo-allarme-');
     const vero = join(base, 'vero', 'scripts');
     mkdirSync(vero, { recursive: true });
-    for (const f of ['release-platform-alarm.mjs', 'build-alarm.mjs']) {
+    for (const f of ['release-platform-alarm.mjs', 'build-alarm.mjs', 'release-pagina.mjs']) {
       copyFileSync(join(ROOT, 'scripts', f), join(vero, f));
     }
     collegaCartella(join(base, 'vero'), join(base, 'link'));
