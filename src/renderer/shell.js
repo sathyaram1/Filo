@@ -892,140 +892,53 @@
     window.addEventListener('mouseup', onTabPointerUp);
   }
 
-  // ── Larghezze ferme dopo una chiusura (#428) ──────────────────────────────
-  // Chiusa una scheda col puntatore sulla fila in alto, le altre tengono la
-  // larghezza che avevano finché il puntatore non lascia la fila: fra schede
-  // larghe uguali la X di quella che scorre al posto della chiusa resta sotto il puntatore.
-  const tabRowEl = tabsEl.closest('.tab-row') || tabsEl;
-  let larghezzeFerme = null; // Map id → px
-  let strisciaFerma = 0; // px della striscia, solo se se n'è andata l'ultima scheda
-  let puntatoreSullaFila = false;
-  let sondaFila = null;
-  let giroSonda = 0;
-  // Anche la parte di ogni scheda non cambia sotto il puntatore: un titolo che cambia mentre il puntatore sta
-  // sulla fila (una scheda dietro che finisce di caricare) aspetta che la lasci, o la scheda gli scappa (#429).
-  let passoTrattenuto = false;
-  const fermo = () => Boolean(larghezzeFerme) || passoTrattenuto;
+  // Nomi, icone, larghezze e gesti della fila: gli stessi della fila che scende a schermo intero (fila-schede.js).
+  const FILA = window.SN_FILA_SCHEDE.crea({
+    striscia: tabsEl,
+    azioni: {
+      attiva: (id) => {
+        const zitto = clicZittito && clicZittito.gesto === FILA.gesto() ? clicZittito : null;
+        clicZittito = null;
+        if (zitto && zitto.id === id) return;
+        api.tabs.activate(id);
+      },
+      chiudi: (id, via) => api.tabs.close(id, via),
+      sblocca: (id) => api.tabs.blocca(id, false),
+      muta: (id) => api.tabs.setMuted(id),
+      osserva: (id) => osserva(id),
+    },
+    token: () => tokenShell,
+    parametriColore: () => tabColorParams,
+    anteprima: () => anteprimaSchede.enabled,
+    puntatore: () => (typeof api.puntatore === 'function' ? api.puntatore() : null),
+    occupata: () => !!drag,
+    premuta: startTabDrag,
+    ridisegnata: () => { try { ANTEPRIMA.ridisegnata(); } catch (_) {} },
+    dopo: () => {
+      // Non c'è un campo URL: l'indirizzo si scrive dalla home.
+      const a = activeTab();
+      backBtn.disabled = !(a && a.canBack);
+      fwdBtn.disabled = !(a && a.canFwd);
+      reloadBtn.disabled = !a;
 
-  function sullaFila(x, y) {
-    const r = tabRowEl.getBoundingClientRect();
-    return x >= r.left && x < r.right && y >= r.top && y < r.bottom;
-  }
-
-  function fermaSonda() {
-    giroSonda++;
-    if (sondaFila) { clearTimeout(sondaFila); sondaFila = null; }
-  }
-
-  function sciogliLarghezze() {
-    fermaSonda();
-    if (!larghezzeFerme) { if (passoTrattenuto) misuraLarghezzeChieste(); return; }
-    larghezzeFerme = null;
-    strisciaFerma = 0;
-    tabsEl.style.flex = '';
-    for (const el of tabsEl.querySelectorAll('.tab')) {
-      el.style.flex = '';
-      el.style.minWidth = '';
-      el.style.maxWidth = '';
-      el._firma = ''; // la larghezza ferma non c'è più: la prossima volta la scheda si ridisegna da capo
-    }
-    // Da ferme le schede hanno misurato la larghezza fermata: senza rimisurarle restano strette fino al prossimo ridisegno.
-    misuraLarghezzeChieste();
-  }
-
-  // Sulla pagina, e su Windows sulle zone di trascinamento della finestra, la
-  // barra non riceve eventi del mouse: chiede al main dove sta il puntatore.
-  function sondaPuntatore() {
-    fermaSonda();
-    if (!fermo()) return;
-    const giro = giroSonda;
-    Promise.resolve(typeof api.puntatore === 'function' ? api.puntatore() : null).then((p) => {
-      if (giro !== giroSonda || !fermo() || puntatoreSullaFila) return;
-      if (p && sullaFila(p.x, p.y)) sondaFila = setTimeout(sondaPuntatore, 150);
-      else sciogliLarghezze();
-    }, () => { if (giro === giroSonda) sciogliLarghezze(); });
-  }
-
-  // Le schede sparite si leggono dal confronto fra due fotografie: così vale
-  // per ogni strada di chiusura (X, clic centrale, Ctrl+W, menu, la pagina stessa).
-  function fermaLarghezzeSeChiusa(snap) {
-    const primaIds = (state.tabs || []).map((t) => String(t.id));
-    const prima = new Set(primaIds);
-    const dopo = new Set(((snap && snap.tabs) || []).map((t) => String(t.id)));
-    if ([...dopo].some((id) => !prima.has(id))) { sciogliLarghezze(); return; }
-    if (!puntatoreSullaFila || dopo.size >= prima.size) return;
-    const m = new Map();
-    for (const el of tabsEl.querySelectorAll('.tab')) {
-      const w = el.getBoundingClientRect().width;
-      if (w > 0) m.set(el.dataset.id, w);
-    }
-    if (!m.size) return;
-    // Con le schede larghe quanto il nome, la X della scheda che scivola al posto della chiusa cade sotto il
-    // puntatore solo se le si dà la larghezza della chiusa: così si chiudono più schede di fila (#428, #429).
-    const chiuse = primaIds.filter((id) => !dopo.has(id));
-    if (chiuse.length === 1) {
-      const i = primaIds.indexOf(chiuse[0]);
-      const subentra = primaIds.slice(i + 1).find((id) => dopo.has(id));
-      if (subentra && m.has(chiuse[0]) && m.has(subentra)) m.set(subentra, m.get(chiuse[0]));
-    }
-    larghezzeFerme = m;
-    // Se se ne va l'ultima, il + scivolerebbe sotto il puntatore e il clic
-    // dopo aprirebbe una scheda: la striscia tiene la sua larghezza.
-    strisciaFerma = dopo.has(primaIds[primaIds.length - 1]) ? 0 : tabsEl.getBoundingClientRect().width;
-  }
-
-  document.addEventListener('mousemove', (e) => {
-    puntatoreSullaFila = sullaFila(e.clientX, e.clientY);
-    if (puntatoreSullaFila) fermaSonda();
-    else sciogliLarghezze();
-  }, true);
-  document.addEventListener('mouseout', (e) => {
-    if (e.relatedTarget) return;
-    puntatoreSullaFila = false;
-    sondaPuntatore();
-  }, true);
-  window.addEventListener('resize', sciogliLarghezze);
-  // Le larghezze dipendono dal posto della fila: si rifanno quando cambia la finestra o compare un indicatore.
-  window.addEventListener('resize', () => { if (!larghezzeFerme) misuraLarghezzeChieste(); });
-  try {
-    new MutationObserver(() => { if (!larghezzeFerme) misuraLarghezzeChieste(); })
-      .observe(tabRowEl, { attributes: true, attributeFilter: ['hidden'], subtree: true });
-  } catch (_) {}
+      applyChrome(isHomeUrl(a ? a.url : null));
+      // #2390 — nella home e fuori gli avvisi dell'angolo hanno tempi diversi. Al primo disegno NOTIFS può non esserci ancora.
+      try { NOTIFS.cambiaLuogo(); } catch (_) {}
+    },
+  });
+  function render(come) { FILA.render(come); }
+  tabsEl.addEventListener('contextmenu', (e) => {
+    const s = FILA.schedaDellEvento(e);
+    if (!s) return;
+    e.preventDefault();
+    openTabContextMenu(s.t, e.clientX, e.clientY);
+  });
+  tabsEl.addEventListener('pointerdown', (e) => { ultimoPointerId = e.pointerId; });
 
   // ── Menu contestuale (tasto destro) su una tab ────────────────────────────
   // Riusa il popup-menu nativo della shell (sopra le WebContentsView). Le voci
   // portano `action` custom prefissate `tab-`; la scelta torna via onMenuAction
   // e si applica alla tab su cui si era aperto il menu (ctxTabId).
-  const MUTE_IND_SVG =
-    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l4 6"/><path d="M21 9l-4 6"/></svg>';
-
-  // Le schede che suonano si riconoscono a colpo d'occhio anche in secondo
-  // piano, e l'icona muta al clic: stessa cosa della voce "Muta" nel menu.
-  const AUDIO_IND_SVG =
-    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>' +
-    '<path d="M18.5 6a9 9 0 0 1 0 12"/></svg>';
-
-  // Globo e codice paese: il tono è viaggio, non un lucchetto da antivirus.
-  const PROXY_IND_SVG =
-    '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>' +
-    '<path d="M12 3a13.5 13.5 0 0 1 0 18"/><path d="M12 3a13.5 13.5 0 0 0 0 18"/></svg>';
-
-  // Per il bagliore audio una cima bianca/nera/grigia non è il sito e si ripiega sul suo colore
-  // (la scheda attiva invece resta della cima, D63). Soglia allineata a SN_TAB_COLOR.hasIdentity.
-  function hasColorIdentity(rgbStr) {
-    const m = /rgba?\(([^)]+)\)/.exec(rgbStr || '');
-    if (!m) return false;
-    const p = m[1].split(',').map((s) => parseFloat(s.trim()));
-    if (p.length < 3 || p.some((n) => Number.isNaN(n))) return false;
-    return Math.max(p[0], p[1], p[2]) - Math.min(p[0], p[1], p[2]) >= 24;
-  }
-
   let ctxTabId = null;
   let ctxMenuPos = { x: 0, y: 0 };
   // Richiesto a ogni apertura: la configurazione può cambiare a Filo acceso.
