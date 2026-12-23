@@ -220,7 +220,7 @@ test('ritirata senza una buona in mezzo: niente scaricamento, niente carta, e ma
     assert.equal(await U.installaAllAvvioSeServe({}, { forza: true }), false);
     assert.deepEqual([u.installate, registro.lanciati], [[], []]);
   }
-});
+}));
 
 test('se l\'elenco delle ritirate non si legge non si scarica niente, e «aggiornati» dice di riprovare', async () => {
   const { u, mondo } = await avvia({ ritirate: null });
