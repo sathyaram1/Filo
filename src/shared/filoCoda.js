@@ -135,8 +135,11 @@
         altri.push({ ...v, _n: n++ });
       });
     }
+    const cambiPerId = perIdDi(cambi);
     for (const e of Array.isArray(cambi) ? cambi : []) {
       if (!e || !e.id || VIE_COL_SEGNO.has(e.via) || !Number.isFinite(ms(e.ts))) continue;
+      // Annullare una voce della riflessione si vede già sulla voce.
+      if (e.annulla && radice(e, cambiPerId).via === 'riflessione') continue;
       // Un cambio ritoccato dopo (cambi.js, fondi) resta all'ora del primo ritocco: `fine` lo fa tornare a chi allinea.
       const fine = Number.isFinite(ms(e.agg)) && ms(e.agg) > ms(e.ts) ? { fine: e.agg } : {};
       altri.push({
