@@ -320,12 +320,6 @@
     });
   }
 
-  function forma(el, tipo) {
-    if (tipo !== 'carta.scadenza' && tipo !== 'carta.anno') return '';
-    if (tipo === 'carta.anno') return el.maxLength === 2 || /(^|[^ya])(yy|aa)([^ya]|$)/i.test(el.placeholder || '') ? 'corto' : 'lungo';
-    return K.formaScadenza({ placeholder: `${el.placeholder || ''} ${el.getAttribute('aria-label') || ''}`, maxLength: el.maxLength, type: el.type });
-  }
-
   let riempiendo = false;
   function suInput(e) {
     const c = corrente;
