@@ -90,7 +90,7 @@ Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore,
 
 ### 6a. Gli arenati
 
-Senza permesso vivo e col ramo fermo da un'ora, il lavoro torna in coda. Alla terza volta va in `design`: un guasto ripetuto brucerebbe crediti. Il battito prova che la sessione è viva, non che lavora: quaranta minuti misurati senza segni di lavoro valgono come arenato. Se GitHub non risponde non si tocca niente. Lo stesso recupero (`functions/src/routine/stall.js`) riprende le fusioni mai partite.
+Senza permesso vivo e col ramo fermo da un'ora, il lavoro torna in coda. Alla terza volta va in `design`: un guasto ripetuto brucerebbe crediti. Il battito prova che la sessione è viva, non che lavora: quaranta minuti misurati senza segni di lavoro valgono come arenato. Se GitHub non risponde non si tocca niente. Lo stesso recupero (`functions/src/routine/stall.js`) riprende le fusioni mai partite e sblocca chi aspettava una fusione del server dal PC (#3476): chiuso se è già tutto su main, al cancello se è approvato, se no di nuovo in verifica.
 
 ## 7. Dove si implementa
 
