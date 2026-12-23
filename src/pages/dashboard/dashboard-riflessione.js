@@ -1,0 +1,176 @@
+// La riga della riflessione nel filo della home (#3450): cosa Filo ha fatto e preparato mentre l'utente non c'era. Il testo
+// e lo stato delle voci li dà il main (src/shared/filoCoda.js); qui il disegno e le risposte. Non tocca il DOM al caricamento.
+// Regole: patterns/la-riflessione-ha-argomenti-di-testo-e-promesse-nel-codice.md.
+(function (global) {
+  'use strict';
+
+  const { MSG } = global.SN_MSG;
+  const URL_CREDITI = 'filo://credits/credits.html';
+  let d = { send: async () => null, impostazioni: () => null };
+
+  const icona = (nome, size = 13) => { const I = global.SN_ICONS; return I && typeof I[nome] === 'function' ? I[nome](size) : ''; };
+  function el(tag, cls, testo) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (testo != null) n.textContent = testo;
+    return n;
+  }
+  const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  const soloCrediti = (v) => !v.voci.length;
+  const inAttesa = (x) => x.k === 'proposta' && x.stato === 'attesa';
+
+  function bottone(testo, titolo, fai) {
+    const b = el('button', 'dash-riflessione-btn', testo);
+    b.type = 'button';
+    b.title = titolo;
+    b.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const altri = [...b.parentElement.querySelectorAll('button')];
+      for (const x of altri) x.disabled = true;
+      const r = await fai().catch(() => null);
+      for (const x of altri) x.disabled = false;
+      if (r && (r.ok || r.rinuncia)) return;
+      b.textContent = 'non riuscito';
+      b.title = r && r.error ? `Non riuscito: ${r.error}` : 'Non riuscito';
+    });
+    return b;
+  }
+
+  async function tutti(ids) {
+    let r = { ok: true };
+    for (const id of ids) {
+      r = await global.SN_DASH_CAMBI.annulla(id);
+      if (!r || !r.ok) break;
+    }
+    return r;
+  }
+  const annulla = (x) => tutti(x.daAnnullare);
+  // Dall'ultimo: si rifà nell'ordine in cui era stato fatto.
+  const rifai = (x) => tutti(x.daRifare);
+
+  async function rispondi(giorno, x, cosa) {
+    const msg = { type: MSG.FILO_RIFLESSIONE, cosa, giorno, voce: x.id };
+    let r = await d.send(msg);
+    if (r && r.error === 'conferma' && r.digita) {
+      const C = global.SN_CONFIRM_UI;
+      const si = C ? await C.confirmTyped({ title: 'Lo faccio adesso?', text: r.digita.testo, avviso: r.digita.avviso }).catch(() => false) : false;
+      if (!si) return { ok: false, rinuncia: true };
+      r = await d.send({ ...msg, confermato: true });
+    }
+    return r;
+  }
+
+  function nuovaVoce(giorno, x) {
+    const n = el('div', 'dash-riflessione-voce');
+    n.dataset.voce = x.id;
+    n._firma = JSON.stringify(x);
+    n._voce = x;
+    if (x.fonte) n.title = x.fonte;
+    const testo = el('span', 'dash-riflessione-testo');
+    const parti = global.SN_ESITO.partiDellaRiga(x.parti, x.testo);
+    if (parti) global.SN_FILO_ATTESA.scriviAPezzi(testo, parti); else testo.textContent = x.testo;
+    n.append(testo);
+    if (inAttesa(x)) {
+      n.append(bottone('Fallo', 'Fallo adesso', () => rispondi(giorno, x, 'fallo')), bottone('No', 'Lascia stare', () => rispondi(giorno, x, 'no')));
+    } else if (x.stato === 'no') {
+      n.classList.add('dash-cambi-annullato');
+      n.append(el('span', 'dash-riflessione-stato', 'lasciato stare'));
+    } else if (x.daRifare.length) {
+      n.classList.add('dash-cambi-annullato');
+      n.append(bottone('Rifai', 'Rimetti questo cambio', () => rifai(x)));
+    } else if (x.daAnnullare.length) {
+      n.append(bottone('Annulla', 'Rimetti com’era prima', () => annulla(x)));
+    }
+    return n;
+  }
+
+  // Una voce che non è cambiata resta lo stesso nodo: un aggiornamento non toglie il fuoco né il passaggio del mouse.
+  function disegna(r, v) {
+    r._vista = v;
+    r.toggleAttribute('data-crediti', !!v.crediti);
+    r.classList.toggle('dash-riflessione-attesa', v.voci.some(inAttesa));
+    r.querySelector('.dash-pagine-ora').textContent = ora(v.ts);
+    r.querySelector('.dash-pagine-testo').textContent = v.titolo;
+    const elenco = r.querySelector('.dash-riflessione-elenco');
+    const vecchie = new Map([...elenco.children].map((n) => [n.dataset.voce, n]));
+    v.voci.forEach((x, i) => {
+      const c = vecchie.get(x.id);
+      const n = c && c._firma === JSON.stringify(x) ? c : nuovaVoce(v.giorno, x);
+      if (c && c !== n) c.replaceWith(n);
+      else if (elenco.children[i] !== n) elenco.insertBefore(n, elenco.children[i] || null);
+      vecchie.delete(x.id);
+    });
+    for (const n of vecchie.values()) n.remove();
+    apri(r, r.classList.contains('dash-pagine-aperte') && !soloCrediti(v));
+  }
+  function apri(r, aperta) {
+    const testa = r.querySelector('.dash-pagine-testa');
+    r.classList.toggle('dash-pagine-aperte', aperta);
+    r.querySelector('.dash-riflessione-elenco').hidden = !aperta;
+    if (soloCrediti(r._vista)) { testa.removeAttribute('aria-expanded'); testa.title = 'Apri Uso di Filo'; return; }
+    testa.setAttribute('aria-expanded', aperta ? 'true' : 'false');
+    testa.title = aperta ? 'Chiudi' : 'Mostra cosa ha fatto';
+  }
+
+  function riga(v) {
+    const r = el('div', 'dash-riflessione');
+    const testa = el('button', 'dash-pagine-testa');
+    testa.type = 'button';
+    const ic = el('span', 'dash-pagine-ico');
+    ic.innerHTML = icona('reasoning');
+    testa.append(el('span', 'dash-pagine-ora'), ic, el('span', 'dash-pagine-testo'));
+    const elenco = el('div', 'dash-riflessione-elenco');
+    elenco.hidden = true;
+    r.append(testa, elenco);
+    testa.addEventListener('click', () => {
+      if (soloCrediti(r._vista)) d.send({ type: MSG.OPEN_URL, url: URL_CREDITI });
+      else apri(r, !r.classList.contains('dash-pagine-aperte'));
+    });
+    disegna(r, v);
+    return r;
+  }
+
+  // ── Tasto destro ──────────────────────────────────────────────────────────
+  function perche(voci) {
+    const testo = voci.length
+      ? voci.map((x) => [x.testo, x.fonte && `Da dove: ${x.fonte}.`, x.perche && `Come ha deciso: ${x.perche}`, x.letto && `Ha letto: ${x.letto}.`].filter(Boolean).join('\n')).join('\n\n')
+      : 'La riflessione usa i tuoi crediti, e sono finiti. Quando tornano riparte da sola, senza un altro avviso.';
+    global.SN_CONFIRM_UI.notify({ title: 'Perché', text: testo, okLabel: 'Chiudi' }).catch(() => {});
+  }
+  const cfg = () => global.SN_RIFLESSIONE.normalizza((d.impostazioni() || {}).riflessione);
+  const spegni = (riflessione) => d.send({ type: MSG.UPDATE_SETTINGS, settings: { riflessione } });
+
+  // «Non farlo più» spegne l'argomento, uno per voce se la riga ne porta più d'uno; già spento, non compare.
+  function vociSpegni(voci) {
+    const c = cfg();
+    const fatta = (label, cosa) => ({ type: 'item', icon: icona('stop', 16), label, onClick: () => { spegni(cosa).catch(() => {}); } });
+    if (!c.acceso) return [];
+    if (!voci.length) return [fatta('Non farlo più', { acceso: false })];
+    const argomenti = new Map(voci.map((x) => [x.argomento, x.titolo]));
+    return [...argomenti].filter(([id]) => global.SN_RIFLESSIONE.argomentoAcceso(c, id))
+      .map(([id, titolo]) => fatta(argomenti.size > 1 ? `Non farlo più · ${titolo}` : 'Non farlo più', { argomenti: { [id]: false } }));
+  }
+  function vociMenu(target) {
+    const r = target && target.closest ? target.closest('.dash-riflessione') : null;
+    if (!r || !r._vista) return null;
+    const v = r._vista;
+    const n = target.closest('.dash-riflessione-voce');
+    const x = n && n._voce;
+    const out = [];
+    const voce = (ic, label, onClick) => out.push({ type: 'item', icon: icona(ic, 16), label, onClick });
+    if (x) {
+      if (inAttesa(x)) {
+        voce('check', 'Fallo', () => { n.querySelectorAll('button')[0].click(); });
+        voce('close', 'No', () => { n.querySelectorAll('button')[1].click(); });
+      } else if (x.daRifare.length) voce('redo', 'Rifai', () => { n.querySelector('button').click(); });
+      else if (x.daAnnullare.length) voce('undo', 'Annulla', () => { n.querySelector('button').click(); });
+    } else {
+      const da = v.voci.flatMap((y) => y.daAnnullare).reverse();
+      if (da.length) voce('undo', 'Annulla tutto', () => { tutti(da).catch(() => {}); });
+    }
+    voce('question', 'Perché', () => perche(x ? [x] : v.voci));
+    return [...out, ...vociSpegni(x ? [x] : v.voci)];
+  }
+
+  global.SN_DASH_RIFLESSIONE = { init: (deps) => { d = { ...d, ...deps }; }, riga, aggiorna: disegna, vociMenu };
+})(typeof globalThis !== 'undefined' ? globalThis : window);
