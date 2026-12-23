@@ -337,6 +337,8 @@ export function contoSessioni(rapporti) {
   const out = {
     biglietti: 0, conRapporto: 0, nonFidati: 0, usd: 0,
     perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
+    // #3502: i worker girati su un Opus più vecchio dell'ultimo a listino (l'alias «opus» segue il Claude Code installato).
+    opusVecchi: { ultima: ultimaVersione('opus'), biglietti: 0, perVersione: {} },
     falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
     lente: [], attese: 0, contestoIniziale: [],
     // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
