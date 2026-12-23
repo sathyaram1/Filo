@@ -699,6 +699,14 @@
         return state;
       },
       render,
+      // La fila ricompare: il puntatore di prima non conta più, e la scheda davanti torna in vista.
+      ricomincia() {
+        puntatoreSullaFila = false;
+        premutoSullaStriscia = false;
+        attivaInVista = null;
+        larghezzeInVigore = null;
+        sciogliLarghezze();
+      },
       schedaDellEvento,
       gesto: () => gestoStriscia,
       // Il ridisegno rimasto indietro durante un trascinamento: farlo adesso, o lasciarlo al prossimo aggiornamento.
