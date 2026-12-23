@@ -89,7 +89,7 @@ test('una password salvata senza nome utente prende il nome quando si sa; due no
 });
 
 test('una pagina che chiede solo la password già salvata non fa nascere una voce senza nome', () => {
-  const { c } = apri();
+  const { c } = nuova();
   c.salva('accessi', MARIO);
   assert.equal(c.confronta('accessi', { ...MARIO, utente: '' }), 'uguale');
   assert.equal(c.confronta('accessi', { ...MARIO, utente: '', password: 'Altra!2026' }), 'nuova');
