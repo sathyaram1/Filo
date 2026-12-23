@@ -230,6 +230,14 @@ class RiposoSchede {
   sveglia(tab) {
     if (!tab || !tab._riposa) return Promise.resolve(false);
     const wc = tab.view.webContents;
+    // Aperta mentre il processo sta ancora morendo: ricaricata adesso cadrebbe con lui, e una domanda fatta adesso non
+    // avrebbe mai risposta. Chi chiede intanto aspetta questo risveglio.
+    if (wc._filoSpento) {
+      tab._attesaRisveglio ||= new Promise((r) => {
+        for (const ev of ['render-process-gone', 'destroyed']) wc.once(ev, () => setImmediate(r));
+      }).then(() => { tab._attesaRisveglio = null; return wc.isDestroyed() ? false : this.sveglia(tab); });
+      return tab._attesaRisveglio;
+    }
     this._sveglio(tab, wc);
     if (this._maybeBlockNavigation(tab, tab.url)) return Promise.resolve(false);
     tab._gestoFiloAt = Date.now();
@@ -241,10 +249,8 @@ class RiposoSchede {
       const video = tab._videoAMeta;
       tab._videoAMeta = null;
       wc.once('did-navigate', () => { wc.mainFrame.executeJavaScript(Domande.risveglioJs(video)).catch(() => {}); });
-      const ricarica = () => { Permessi.navigazioneDiFilo(wc); wc.reload(); };
-      // Aperta mentre il processo sta ancora morendo: ricaricata adesso, cadrebbe con lui.
-      if (wc._filoSpento) wc.once('render-process-gone', () => setImmediate(() => { if (!wc.isDestroyed()) ricarica(); }));
-      else ricarica();
+      Permessi.navigazioneDiFilo(wc);
+      wc.reload();
     });
   }
 }
