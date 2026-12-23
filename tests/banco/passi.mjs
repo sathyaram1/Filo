@@ -202,6 +202,17 @@ export const PASSI = {
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
   },
 
+  /** Il puntatore sulla linguetta `indice`, a schede tutte tornate. Il tempo di chi mira e clicca parte alla fine. */
+  async sopraScheda(ctx, { indice = 1 }) {
+    await schedeCaricate(ctx.app);
+    await quiete(ctx.app);
+    ctx.mira = async () => {
+      const id = (await schedePronte(ctx.app)).ids[indice];
+      await ctx.shell.locator(`.tab[data-id="${id}"]`).hover({ timeout: TETTO });
+      await pausa(300);
+    };
+  },
+
   /** Clic sulla linguetta `indice`, finché la sua pagina è caricata. */
   async cambiaScheda(ctx, { indice = 1 } = {}) {
     const s = await schedePronte(ctx.app);

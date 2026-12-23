@@ -69,7 +69,14 @@ function deltaPagine(prima, dopo, chiave) {
 
 const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
 
-async function ripetizione(scenario, modello, radiceApp) {
+// La chiusura forzata libera quasi ogni attesa; una nascita di Filo che non finisce no, e la corsa passa oltre lo stesso.
+function ripetizione(...a) {
+  let scaduto;
+  const oltre = new Promise((_, no) => { scaduto = setTimeout(() => no(new Error(`appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti, e chiudere Filo non l'ha liberata`)), TETTO_RIPETIZIONE_MS + 60_000); });
+  return Promise.race([unaRipetizione(...a), oltre]).finally(() => clearTimeout(scaduto));
+}
+
+async function unaRipetizione(scenario, modello, radiceApp) {
   const ctx = { modello, radiceApp, ambiente: scenario.ambiente };
   let appesa = false;
   let fase = 'nascita';
@@ -79,6 +86,7 @@ async function ripetizione(scenario, modello, radiceApp) {
     if (ctx.app) chiudiApp(ctx.app);
   }, TETTO_RIPETIZIONE_MS);
   try {
+    if (process.env.CI) console.log(`[banco] nasce ${scenario.nome}`);
     let s0 = null;
     for (const p of scenario.prima || []) { fase = p.passo; await PASSI[p.passo](ctx, p); }
     fase = 'quiete prima';
@@ -136,6 +144,8 @@ async function ripetizione(scenario, modello, radiceApp) {
   } finally {
     clearTimeout(tetto);
     if (ctx.app) await chiudiApp(ctx.app);
+    // Fuori da qui la corsa può fermarsi anche in un lavoro sincrono sul disco, che nessun tetto interrompe: si vede dove.
+    if (process.env.CI) console.log(`[banco] chiusa, si pulisce (ultima fase: ${fase})`);
     if (ctx.userData) try { rmSync(ctx.userData, { recursive: true, force: true }); } catch (_) {}
   }
 }
