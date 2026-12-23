@@ -19,6 +19,15 @@
       set: (value) => { Object.defineProperty(pavimento, nome, { value, writable: true, configurable: true, enumerable: true }); },
     });
   }
+  // I moduli di cui è fatto arrivano invece subito: chi carica il pavimento conta di trovarli.
+  if (typeof require === 'function') {
+    if (!global.SN_GUARDIANO_STATICO) require('./guardianoStatico.js');
+    if (!global.SN_SPIEGA_PASSWORD) require('./spiegaPassword.js');
+    if (!global.SN_NOMI_DEI_SEGRETI) require('./nomiDeiSegreti.js');
+    if (!global.SN_URL_EXFIL) require('./urlExfil.js');
+    if (!global.SN_CAMPI_SEGRETI) require('./campiSegreti.js');
+    if (!global.SN_NOMI_DI_CHIAVE) require('./nomiDiChiave.js');
+  }
   // Fuori dall'elenco: chi le vuole già pronte (main.js, ad avvio finito) non deve scegliere un nome a caso.
   Object.defineProperty(pavimento, 'prepara', { value: () => { leggi(); } });
   global.SN_PAVIMENTO = pavimento;

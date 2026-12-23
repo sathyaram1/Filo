@@ -17,7 +17,7 @@ test('i campi di una pagina hanno tutti i nomi, e il pavimento (40-70 ms a pagin
 });
 
 test('il pavimento si costruisce alla prima lettura, con dentro tutto quello che promette', () => {
-  const r = inUnProcesso(`require('./src/shared/guardianoStatico.js');
+  const r = inUnProcesso(`for (const m of ['guardianoStatico', 'spiegaPassword', 'nomiDeiSegreti', 'urlExfil', 'campiSegreti', 'nomiDiChiave']) require('./src/shared/' + m + '.js');
     const O = RegExp; let quante = 0; globalThis.RegExp = new Proxy(O, { construct(t, a) { quante++; return Reflect.construct(t, a); } });
     const P = require('./src/shared/pavimento.js'); const caricato = quante;
     const vuoti = Object.keys(P).filter((k) => P[k] == null);
