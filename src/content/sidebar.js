@@ -2649,7 +2649,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           // Rifiutata dalla persona: l'ha fermato lei prima che finisse; non riuscita: un errore.
           if (session) session.esito = r && r.annullata ? 'chiusa_prima' : 'errore';
           if (r && r.annullata) {
-            history.push({
+            ricorda({
               role: 'user',
               kind: 'action',
               content: PROMPTS.turnoAutomaticoAiuto({ nota: 'l\'utente non ha dato l\'OK alla ricerca fra i suoi documenti: non riproporla se non te la richiede lui', perCronologia: true }),
