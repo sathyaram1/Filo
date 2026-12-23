@@ -8,7 +8,7 @@
 //   1 — sola lettura, in whitelist esplicita: esegue subito senza chiedere.
 //   2 — modifica lo stato in modo recuperabile (popup di conferma).
 //   3 — cancellazioni, comandi pericolosi e QUALSIASI comando non riconosciuto
-//       (l'utente deve digitare "conferma").
+//       (l'utente legge il riquadro del suo costo, mappa in cmdCosto.js).
 //
 // Principio della spec: "dato che è impossibile assegnare un livello ad ogni
 // comando, i comandi non standard hanno livello 3 di default". Quindi la
