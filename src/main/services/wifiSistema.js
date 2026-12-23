@@ -516,7 +516,8 @@ function scansioneMac(righe) {
     const c = i && i.spairport_current_network_information;
     if (c && !nascosto(c._name)) {
       attuale = c._name;
-      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode) });
+      bandaAttuale = banda(c.spairport_network_channel);
+      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode), ...bandeDa([bandaAttuale]) });
     }
     for (const r of Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : []) {
       if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode) });
