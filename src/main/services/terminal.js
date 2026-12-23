@@ -487,9 +487,9 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
     }
     if (viaSessione(usedShell)) {
       // cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` del
-      // modello avvierebbe quello dell'archivio (#2312). PowerShell la cartella non la guarda.
-      const perCmd = require('./programmiCmd').perCmd(cmd, env);
-      eseguiInSessione(perCmd.comando, { shell: usedShell, cwd: cartella, env: perCmd.env, timeoutMs, trackCwd }).then((r) => resolve({
+      // modello avvierebbe quello dell'archivio (#2312), anche confermato. PowerShell la cartella non la guarda.
+      const parte = confermato === true ? require('./programmiCmd').perCmd(cmd, env) : { comando: cmd, env };
+      eseguiInSessione(parte.comando, { shell: usedShell, cwd: cartella, env: parte.env, timeoutMs, trackCwd }).then((r) => resolve({
         command: cmd, ...r, cwdPersa: cartellaPersa || undefined, durationMs: Date.now() - startedAt,
       }));
       return;
