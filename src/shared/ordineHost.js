@@ -151,7 +151,7 @@
       if (!si) { if (el) el.hidden = true; return; }
       if (!el) {
         el = row.ownerDocument.createElement('div');
-        el.className = 'sn-model-row-nota sn-model-row-host';
+        el.className = 'sn-model-row-host';
         row.appendChild(el);
       }
       el.hidden = false;
