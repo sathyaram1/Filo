@@ -164,7 +164,10 @@
       attivo: (v) => global.SN_AUTONOMIA.livelloAttivo(v),
       salvato: (s) => (s && s.autonomia && s.autonomia.livello) || '',
       serve: (s, attuale, nuovo) => global.SN_AUTONOMIA.richiestaCambioLivello(attuale, nuovo),
-      conferma: (nuovo, attuale) => global.SN_AUTONOMIA.confermaAlzata(nuovo, attuale),
+      conferma: async (nuovo, attuale) => {
+        const da = await send({ type: MSG.CAMBI_DA_QUANDO, percorso: 'autonomia.livello' }).catch(() => null);
+        return global.SN_AUTONOMIA.confermaAlzata(nuovo, attuale, { dal: da && da.ts });
+      },
       scrivi: (nuovo) => ({ autonomia: { livello: nuovo } }),
       tacche: (i) => i + 1,
     },
