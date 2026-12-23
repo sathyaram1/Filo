@@ -46,7 +46,7 @@ test('una combinazione già presa è rifiutata dicendo da chi', () => {
 test('su Mac una combinazione della barra dei menu si rifiuta', () => {
   const r = C.rifiuto('copy', 'Ctrl+Q', {}, MAC);
   assert.ok(r, 'Cmd+Q chiude il programma prima che la pagina la veda');
-  assert.match(C.testoRifiuto(r, MAC), /⌘/);
+  assert.match(C.testoRifiuto(r, MAC), /Cmd\+Q è già in uso \(chiude Filo\)/);
 });
 
 test('due azioni si scambiano le combinazioni in una richiesta sola, e una rifiutata tiene la sua', () => {
