@@ -992,6 +992,12 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
   return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.getURL();
 });
+// La mossa della pagina parte quando lo dice la prova: a tempo fisso, su un Windows lento l'indirizzo cambiava prima che
+// la prova trovasse la scheda (#1326). Senza gesto, perché `evaluate` di Playwright vale come un clic.
+const muoviLaPagina = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+  return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScript('void setTimeout(window.muovi, 0)', false);
+});
 
 for (const [dove, js] of [['nella stessa scheda', 'location.href=u'], ['in una scheda nuova', 'window.open(u)']]) {
   test(`la pagina in lista si riscrive in una sua copia blob (${dove}): l'avviso resta e i tasti non le arrivano`, async ({ app, shell }) => {
