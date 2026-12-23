@@ -233,7 +233,7 @@ async function riempiDaZero(qui, cartella, extra = []) {
       const stesso = (a, b) => nomeDi(a).replace(/\.\w+\)$/, '') === nomeDi(b).replace(/\.\w+\)$/, '');
       const senza = assenti.filter((f) => indispensabili.some((g) => nomeDi(g) === nomeDi(f)) && !lista.some((g) => stesso(f, g) && existsSync(nelDeposito(cartella, g))));
       if (senza.length) throw new Fermo(`Nessuno dei due depositi ha ${senza.map(nomeDi).join(', ')}: la versione è giusta? Mi fermo al lancio ${n}, e non per la rete.`);
-      lista = lista.filter((f) => f.file.endsWith('.pom') && haIlModulo(readFileSync(nelDeposito(cartella, f), 'utf8')))
+      lista = lista.filter((f) => f.file.endsWith('.pom') && !assenti.includes(f) && haIlModulo(readFileSync(nelDeposito(cartella, f), 'utf8')))
         .map((f) => ({ ...f, altro: false, file: f.file.replace(/pom$/, 'module') }));
     }
   }
