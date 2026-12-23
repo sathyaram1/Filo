@@ -144,7 +144,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          node scripts/suite-verdict.mjs suite-risultati.json --out rossi-nuovi.txt --chiavi chiavi-allarme.txt --parti 4 --esiti blob-report --errori rossi-errori.txt 2>&1 | tee verdetto.log
+          node scripts/suite-verdict.mjs suite-risultati.json --out rossi-nuovi.txt --chiavi chiavi-allarme.txt --parti 6 --esiti blob-report --errori rossi-errori.txt 2>&1 | tee verdetto.log
 
       # Dalla cloud registro e allegati non si scaricano: l'elenco si legge dalle annotazioni, con l'API.
       - name: Rossi nuovi come annotazioni
