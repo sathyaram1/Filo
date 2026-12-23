@@ -143,7 +143,9 @@ const Comandi = self.SN_DASH_COMANDI;
 const Term = self.SN_DASH_TERMINALE;
 const Carte = self.SN_DASH_CARTE;
 const Sistema = self.SN_DASH_SISTEMA;
+const Conferme = self.SN_DASH_CONFERME;
 
+Conferme.init(Att.perLeConferme);
 Att.init({
   send,
   iconaDelSito: (url) => iconaDelSito(url),
