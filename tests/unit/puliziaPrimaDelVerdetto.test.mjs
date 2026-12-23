@@ -165,7 +165,7 @@ function ramoConProve(prove) {
   mkdirSync(resolve(casa, 'stato'), { recursive: true });
   mkdirSync(resolve(casa, 'stato', 'fuori'), { recursive: true });
   writeFileSync(resolve(casa, 'stato', 'fid-901.json'), JSON.stringify({
-    id: 'fid-901', branch: 'worker/901', verifierVerdict: null, checkpoints: [{ sha: avvio, by: 'checkout' }],
+    id: 'fid-901', num: '901', branch: 'worker/901', verifierVerdict: null, checkpoints: [{ sha: avvio, by: 'checkout' }],
   }), 'utf8');
   return { casa, avvio, g };
 }
