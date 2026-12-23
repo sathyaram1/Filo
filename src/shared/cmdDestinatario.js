@@ -84,6 +84,24 @@
     return { siti, dubbio };
   }
 
+  // git: chi riceve si sa solo dall'indirizzo scritto nel comando; «origin» sta nella cartella, e un'opzione può rimandarlo altrove.
+  const GIT_MANDA = new Set(['clone', 'push', 'fetch', 'pull', 'ls-remote']);
+  const GIT_VALORE = new Set(['-b', '--branch', '--depth', '-o', '--origin']);
+  const GIT_NUDE = /^(?:-[qvf]+|--(?:quiet|verbose|force|bare|mirror|single-branch|tags|no-tags|all|prune|progress|heads|(?:branch|depth|origin)=.*))$/;
+  function diGit(tok) {
+    const testi = tok.map((t) => t.testo);
+    if (!GIT_MANDA.has(testi[0])) return { siti: [], dubbio: true };
+    for (let i = 1; i < tok.length; i++) {
+      if (GIT_VALORE.has(testi[i])) { i += 1; continue; }
+      if (testi[i].startsWith('-')) { if (GIT_NUDE.test(testi[i])) continue; return { siti: [], dubbio: true }; }
+      const sito = tok[i].variabile ? null : /^(?:https?|ssh|git):\/\//i.test(testi[i]) ? sitoDi(testi[i]) : remotoDi(testi[i]);
+      // Le opzioni valgono anche dopo l'indirizzo: una sconosciuta lì pesa come prima.
+      const dopo = testi.slice(i + 1).some((t) => t.startsWith('-') && !GIT_NUDE.test(t) && !GIT_VALORE.has(t));
+      return { siti: [sito || null], dubbio: dopo };
+    }
+    return { siti: [], dubbio: true };
+  }
+
   function diUnProgramma(p, tok) {
     const operandi = [];
     const nominati = [];
