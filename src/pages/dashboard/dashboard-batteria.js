@@ -327,9 +327,9 @@
     return { scheda: icona('globe', 16), schermo: icona('windowFrame', 16), filo: icona('filoLogo', 16) }[v.tipo] || (v.tipo === 'programma' ? icona('apps', 16) : '');
   }
 
-  function daQuanto(v) {
-    if (v.tipo === 'scheda' && v.fermaDaMin >= FERMA_MIN) return `non la tocchi da ${B().durataAParole(v.fermaDaMin)}`;
-    if (v.tipo === 'programma' && v.apertoDaMin >= APERTO_MIN) return `aperto da ${B().durataAParole(v.apertoDaMin)}`;
+  function daQuanto(v, come) {
+    if (v.tipo === 'scheda' && v.fermaDaMin >= FERMA_MIN) return `non la tocchi da ${B().durataAParole(v.fermaDaMin, come)}`;
+    if (v.tipo === 'programma' && v.apertoDaMin >= APERTO_MIN) return `aperto da ${B().durataAParole(v.apertoDaMin, come)}`;
     return '';
   }
   function dettagli(v) {
