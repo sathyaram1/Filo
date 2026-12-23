@@ -2212,6 +2212,7 @@
 
   // Un no o un guasto dopo la domanda: nel diario la riga che la chat riaperta dà alla stessa voce (#2789).
   function rigaDellaRisposta(activity, a, voce) {
+    if (!activity) { Conferme()?.rigaAccanto(a, voce); return; }
     let r = null;
     try { r = activity && voce ? global.SN_ESITO.rigaDellaVoce(voce) : null; } catch (_) { r = null; }
     if (r) activity.addRow(a.type, r.icona, r.testo, true, null, a, r.title || r.fumetto || '', r.parti || null);
