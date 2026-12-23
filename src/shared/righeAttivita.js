@@ -136,7 +136,7 @@
     ANNULLA_CAMBIO: (a) => {
       const o = a._output || {};
       const f = pezziCambi({ _cambi: [{ frase: o.frase, parti: o.fraseParti }] });
-      return aPezzi('↩', ['Rimesso com’era', ...(f.length ? [' · prima di: ', ...f] : [])]);
+      return aPezzi(['Rimesso com’era', ...(f.length ? [' · prima di: ', ...f] : [])]);
     },
     // Passi intermedi (#368/#376): la ricerca è già partita nel main e i
     // risultati rientrano nel turno successivo, dove compare la risposta.
