@@ -48,7 +48,7 @@ const electron = {
   BrowserWindow,
   session: {},
   screen: { getPrimaryDisplay: () => ({ scaleFactor: 1 }) },
-  app: { on: (ev, cb) => { if (ev === 'before-quit') allUscita.push(cb); } },
+  app: { commandLine: { hasSwitch: () => false, appendSwitch() {}, removeSwitch() {} }, on: (ev, cb) => { if (ev === 'before-quit') allUscita.push(cb); } },
 };
 
 // Le schede finte contano le riaperture: è quello che deve aspettare gli init dell'avvio.

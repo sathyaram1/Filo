@@ -1,5 +1,7 @@
 // Quello che solo la pagina sa, prima di spegnerla e dopo averla ricaricata (tabs/riposo.js).
 
+const { riquadroArrivato } = require('../services/riquadroArrivato');
+
 // Qualcosa che suona anche muto, un riquadro fuori dalla finestra, un campo scritto, il video lasciato a metà.
 const STATO_JS = `(()=>{try{
   const d=document;const media=[...d.querySelectorAll('video,audio')];const suona=media.some((m)=>!m.paused&&!m.ended);
@@ -43,7 +45,7 @@ const conTetto = (p, ms) => Promise.race([
 async function statoDi(wc, ms) {
   const principale = conTetto(wc.executeJavaScript(STATO_JS, false), ms);
   let altri = [];
-  try { altri = wc.mainFrame.framesInSubtree.filter((f) => f !== wc.mainFrame && /^(https?|blob|about):/i.test(f.url || '')); } catch (_) {}
+  try { altri = wc.mainFrame.framesInSubtree.filter((f) => f !== wc.mainFrame && riquadroArrivato(f) && /^(https?|blob|about):/i.test(f.url || '')); } catch (_) {}
   const [stato, ...riquadri] = await Promise.all([principale, ...altri.map((f) => { try { return conTetto(f.executeJavaScript(STATO_JS, false), ms); } catch (_) { return null; } })]);
   if (!stato) return null;
   for (const r of riquadri) if (r && (r.suona || r.fuori || r.scritto || r.video)) return { ...stato, fuori: true };
