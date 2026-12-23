@@ -170,7 +170,7 @@ const INVADENTE = (scarico, altra) => `<title>INVADENTE</title><script>
   setTimeout(function(){location.href='mailto:a@b.it'},300);
   setTimeout(function(){alert('guardami')},400);</script>`;
 
-const spia = (app) => app.evaluate(({ shell, BrowserWindow, dialog, app: a }) => {
+const spia = (app) => app.evaluate(({ shell, BrowserWindow, dialog }) => {
   globalThis.__fuori = [];
   shell.openExternal = async (u) => { globalThis.__fuori.push(`app ${u}`); };
   for (const m of ['showMessageBox', 'showMessageBoxSync']) dialog[m] = (...x) => { globalThis.__fuori.push(`dialogo ${m}`); return m.endsWith('Sync') ? 0 : Promise.resolve({ response: 0 }); };
