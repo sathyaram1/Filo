@@ -3,7 +3,7 @@
 // Regole: patterns/android-si-costruisce-senza-rete.md; sentinella: tests/unit/androidDeposito.test.mjs.
 
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileSotto } from './android.mjs';
 
