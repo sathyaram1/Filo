@@ -90,6 +90,9 @@ test('in Privacy massima un fidato scritto come sottodominio o come indirizzo ti
       await sec.locator('#cookie-wl-input').fill('');
 
       // Una voce salvata come sottodominio prima della correzione vale senza riscriverla, e la lista la mostra al suo sito.
+      // Una pagina appena usata salva ancora mentre si chiude, e riscriverebbe la voce: si parte da una pagina intatta.
+      await sec.reload();
+      await expect(sec.locator('#cookie-wl-list li span')).toHaveText(['due.test', 'uno.test'], { timeout: 10_000 });
       await sec.evaluate(() => chrome.runtime.sendMessage({
         type: 'update_settings', settings: { security: { cookies: { trustedSites: ['due.test', 'uno.test', 'posta.tre.test'] } } },
       }));
