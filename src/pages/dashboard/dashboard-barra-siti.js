@@ -6,7 +6,6 @@
   'use strict';
 
   const { MSG } = global.SN_MSG;
-  const ATTESA_RIMETTI_MS = 8000;
 
   let d = null;
   let voci = [];
