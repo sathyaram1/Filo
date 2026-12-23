@@ -3,6 +3,7 @@
 // qualunque sia la lunghezza del testo (#987.2). Finti: l'accesso Google e la scrittura del voto.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { portafoglioFinto } from './helpers/portafoglioFinto.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
