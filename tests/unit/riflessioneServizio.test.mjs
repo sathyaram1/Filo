@@ -61,7 +61,7 @@ beforeEach(async () => {
   eseguite = []; chiamate = []; copione = [];
   await S.setRaw('filo_riflessione', null);
   await S.updateSettings({ paroleBarra: {}, riflessione: { acceso: true, spesaMax: 0.5, argomenti: { barra: true } } });
-  await Registro.quandoFermo?.();
+  await Registro.attesa();
   await globalThis.SN_IL_FILO.ricomincia('');
   Main.imposta({
     esegui, annuncia: () => {}, adesso: () => Date.now(), stima: async () => 0.1,
