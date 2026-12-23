@@ -290,23 +290,24 @@
     // Dal tasto destro su una riga in correzione: quello che c'era nel campo non si salva, si toglie la riga.
     const aperta = inModifica === chiave(it) ? nodi.get(inModifica) : null;
     if (aperta && aperta.chiudi) await aperta.chiudi(false);
-    const r = await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
-    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '');
+    const r = it.tipo === 'diario' ? await alDiario(it.id, 'togli')
+      : await send(it.tipo === 'sito' ? { type: MSG.FILO_MEMORY_FORGET, sempreAperta: it.host } : { type: MSG.FILO_MEMORY_FORGET, ...it.via });
+    tolta(r, it.tipo === 'sito' ? `${it.host} non resta più aperto` : '', it.tipo === 'diario');
     await carica();
   }
 
-  function tolta(r, testo = '') {
+  function tolta(r, testo = '', diario = false) {
     if (r && r.ok && r.tolta) {
       ultimaNascosta = r.id || null;
-      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null });
+      esito(testo || 'Tolta: non entra più nelle conversazioni', { rimetti: r.id || null, diario });
     } else {
-      esito('Non c\'era più: ecco com\'è adesso');
+      esito(mancata(r));
     }
   }
 
   async function rimetti(it) {
-    const r = await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
-    esito(r && r.ok && r.rimessa ? 'Rimessa in memoria' : 'Non c\'era più: ecco com\'è adesso');
+    const r = it.diario ? await alDiario(it.id, 'rimetti') : await send({ type: MSG.FILO_MEMORY_RESTORE, id: it.id });
+    esito(r && r.ok && r.rimessa ? (it.diario ? 'Rimessa nel diario' : 'Rimessa in memoria') : mancata(r));
     if (ultimaNascosta === it.id) ultimaNascosta = null;
     await carica();
   }
