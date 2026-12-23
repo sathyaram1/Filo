@@ -67,7 +67,7 @@ test('COMANDO_FINESTRA con comando non ammesso non esegue nulla', async ({ app, 
 // #2097 — le voci del tasto destro sui pulsanti della finestra, sull'incognito e sugli scaricamenti, dette a parole.
 const comanda = (app, comando, { confirmed = false, incognito = false, ...altro } = {}) => app.evaluate(({ BrowserWindow }, { action, confirmed, incognito }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !!w._filoIncognito === incognito);
-  return globalThis.SN_EXECUTE_FILO_ACTION(action, { confirmed, sender: { win } });
+  return globalThis.SN_EXECUTE_FILO_ACTION(action, { confirmed, sender: { win, wc: win.webContents, url: 'filo://newtab/' } });
 }, { action: { type: 'COMANDO_FINESTRA', comando, ...altro }, confirmed, incognito });
 const finestre = (app, incognito) => app.evaluate(({ BrowserWindow }, incognito) => BrowserWindow.getAllWindows()
   .filter((w) => !w.isDestroyed() && w._filoTabs && !!w._filoIncognito === incognito).length, incognito);
