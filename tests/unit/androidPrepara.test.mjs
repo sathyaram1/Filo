@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileSotto } from '../../scripts/lib/android.mjs';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { PLUGIN, PLUGIN_429, PLUGIN_INESISTENTE, USCITA_429, androidFinto, sdkPacchetto, sdkSenzaElenco } from '../helpers/androidFinto.mjs';
 
