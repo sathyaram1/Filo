@@ -15,8 +15,9 @@
   const PROGRAMMI_RETE = new RegExp(`\\b(?:${[...NOMI_RETE].join('|')}|git\\s+(?:${[...GIT_RETE].join('|')}))\\b`, 'i');
 
   // Le opzioni che prendono un valore, per quello che il valore è: `file` del computer, `sito` contattato, `testo` che il
-  // server riceve, `altro` (numeri, formati, scelte). Un'opzione che qui manca non si prende la parola dopo: quella si
-  // legge come un indirizzo, e nel dubbio si chiede.
+  // server riceve, `nome` che il programma cerca in rete se è di un computer (o una scheda di rete, o un IP di qui), `altro`
+  // (numeri, formati, scelte: né cercati né spediti). Un'opzione che qui manca non si prende la parola dopo: quella si legge
+  // come un indirizzo, e nel dubbio si chiede.
   const per = (classe, nomi) => nomi.split(' ').map((n) => [n, classe]);
   const CURL = {
     lunghe: new Map([
