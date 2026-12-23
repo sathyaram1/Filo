@@ -685,6 +685,8 @@ export function serverCtx(bucket, fromServer, diff = '') {
       // SPEC-RIDISEGNO-LAVORO.md: il piano di chi c'era prima, le fusioni su main che il server ha trovato, e per chi
       // riallinea lo sha che aveva passato la verifica (la base del confronto alla consegna).
       ...(role !== 'verifier' && typeof (payload && payload.piano) === 'string' ? { piano: payload.piano } : {}),
+      ...(typeof (payload && payload.pagina) === 'string' ? { pagina: payload.pagina } : {}),
+      ...(role === 'verifier' && Array.isArray(payload && payload.scostamenti) ? { scostamenti: payload.scostamenti } : {}),
       ...(role === 'new-work' && Array.isArray(payload && payload.suMain) ? { suMain: payload.suMain } : {}),
       ...(role === 'new-work' ? conCommitProvato(payload) : {}),
       ...(role === 'fixer' && /^[0-9a-f]{40}$/i.test(String((payload && payload.shaVerificato) || '')) ? { shaVerificato: payload.shaVerificato } : {}),
