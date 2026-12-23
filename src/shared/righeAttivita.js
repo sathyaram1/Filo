@@ -140,7 +140,7 @@
     },
     // Passi intermedi (#368/#376): la ricerca è già partita nel main e i
     // risultati rientrano nel turno successivo, dove compare la risposta.
-    CERCA_WEB: (a) => aPezzi('🔎', ['Cerco sul web: ', suo(a.query)]),
+    CERCA_WEB: (a) => aPezzi(['Cerco sul web: ', suo(a.query)]),
     // Il testo cercato dalla stessa regola di chi cerca (#2272.2); senza actionLevels (i Mazzi) la ricerca non c'è.
     IMMAGINI_WEB: (a) => aPezzi('🖼', ['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
     GENERA_IMMAGINE: () => ({ icon: '🖌', text: 'Disegno un’immagine' }),
@@ -218,7 +218,7 @@
       const nome = pulito(o.nome || o.finestra);
       return nome ? aPezzi('🖱', [verbo, fra(nome)]) : { icon: '🖱', text: `${verbo.trim()} un'altra applicazione` };
     },
-    CERCA_DOCUMENTI: (a) => aPezzi('🔎', pezziRicercaDocumenti(a)),
+    CERCA_DOCUMENTI: (a) => aPezzi(pezziRicercaDocumenti(a)),
     CERCA_SALVATE: (a) => aPezzi('🔖', pezziRicercaSalvate(a)),
     APRI_SALVATA: (a) => {
       const o = a._output || {};
