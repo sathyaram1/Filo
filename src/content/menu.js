@@ -1735,7 +1735,7 @@
     populateRow(altro, rare, { dropTarget: it.altro && it.altro.dropTarget });
     // Il «+» c'è se ha qualcosa dietro, o durante un trascinamento (posa un'icona fra le rare).
     const piu = row.querySelector('.sn-menu-row-overflow');
-    if (piu && !rare.length && !esterno) piu.hidden = true;
+    if (piu && !rare.length && !Trascina?.daFuori()) piu.hidden = true;
     const n = Math.max(1, [...row.children].filter((b) => !b.hidden).length);
     g.style.setProperty('--sn-colonne', String(Forma().colonneDelMenu(n, Number(g.__snColonne) || n)));
     misuraDeiNomi(g, [...(it.items || []), ...rare]);
