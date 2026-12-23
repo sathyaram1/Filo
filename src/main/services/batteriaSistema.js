@@ -151,7 +151,7 @@ if ($resta -eq 0) { Dice 'chiuso' '1' } else { Dice 'chiuso' '0' }
       'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
 dice blocco processi
 ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
-dice schermo 1
+dice blocco schermo
 { ioreg -r -c AppleARMBacklight -d 1; ioreg -r -c AppleBacklightDisplay -d 1; } 2>/dev/null | grep '"brightness"' | grezzo
 `,
       // Cambiarla vuole un amministratore (pmset da root): qui si legge soltanto.
