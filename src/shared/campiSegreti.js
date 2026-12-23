@@ -156,6 +156,13 @@
       } catch (_) {}
     }
 
+    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa solo il content script
+    // che ci ha scritto (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo si chiede con un
+    // evento, che lui ferma prima della pagina. L'evento è lo stesso di RIEMPITO, qui sotto.
+    function riempitoDaFilo(el) {
+      try { return el.dispatchEvent(new win.Event('filo:riempito', { cancelable: true, composed: true })) === false; } catch (_) { return false; }
+    }
+
     // Un numero con la forma di una carta anche se sbagliato: l'utente chiede aiuto proprio quando il sito lo rifiuta.
     // Dalle 14 cifre in su e con la prima di un circuito, per lasciare fuori telefoni e codici a barre.
     function formaDiCarta(valore) {
