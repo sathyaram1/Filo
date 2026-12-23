@@ -66,7 +66,9 @@ test.beforeAll(async () => {
         stato.chiavi.push(chiave);
         if (stato.esito === 'finiti') return json(403, { error: { code: 403, message: 'Key limit exceeded', metadata: { error_type: 'openrouter_key_limit' } } });
         if (stato.esito === 'rotto') return json(502, { error: { code: 502, message: 'Provider returned error' } });
-        return setTimeout(() => {
+        const mio = stato;
+        return setTimeout(async () => {
+          await mio.fermo;
           stato.speso += COSTO;
           json(200, { created: 1, data: [{ b64_json: FOTO, media_type: 'image/jpeg' }], usage: { cost: COSTO } }, { 'X-Provider-Name': 'Black Forest Labs' });
         }, RITARDO_MS);
