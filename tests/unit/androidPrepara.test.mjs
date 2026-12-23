@@ -1,61 +1,140 @@
-// Cosa fa android:prepara quando la rete rifiuta, quando riprovare non serve, al tetto dei tentativi, alla seconda corsa e
-// quando riscrive le impronte (#3121). Il comando è quello vero; il Java finto sta in tests/helpers/androidFinto.mjs.
+// Cosa fa android:prepara quando la rete rifiuta, quando riprovare non serve, al tetto dei tentativi e del tempo, alla
+// seconda corsa e quando riscrive le impronte (#3121). Il comando è quello vero; il resto è in tests/helpers/androidFinto.mjs.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileSotto } from '../../scripts/lib/android.mjs';
 import { togliCartella } from '../helpers/percorsi.mjs';
-import { PLUGIN, PLUGIN_429, PLUGIN_INESISTENTE, USCITA_429, androidFinto, sdkPacchetto, sdkSenzaElenco } from '../helpers/androidFinto.mjs';
+import { PLUGIN, androidFinto, sdkPacchetto, sdkSenzaElenco } from '../helpers/androidFinto.mjs';
 
-const prova = (nome, fai) => test(nome, { skip: process.platform === 'win32' && 'il Java finto è uno script di sh' }, fai);
+const prova = (nome, fai) => test(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
 const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } finally { togliCartella(f.casa); } };
-const diGradle = (lanci) => lanci.filter((l) => !l.includes('SdkManagerCli'));
 const pronto = ({ codice, uscita }) => { assert.match(uscita, /✓ Android è pronto/); assert.equal(codice, 0, uscita); };
+const VIETATO = 'Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"';
 
-prova('la rete che rifiuta fa rilanciare, anche quando lo strumento non lo scrive', () => {
-  // Il descrittore di un plugin: la causa si legge solo rilanciando con --info, e se quello riesce è già fatta.
-  con({ gradle: [PLUGIN, PLUGIN_429] }, (f) => {
+prova('un file previsto che il deposito rifiuta, anche dicendo di non averlo, si richiede finché arriva', () => {
+  const rete = {
+    'asm-tree-9.9.pom': ['404 finto'],
+    'asm-tree-9.9.jar': ['429', '404 finto'],
+    'org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom': ['404 finto', 'cade'],
+    // Senza questo Gradle ripiegherebbe sul .pom e su un altro jar.
+    'ui-android-1.0.module': ['404 finto'],
+    'guava-33-android.jar': ['404 finto'],
+    // Un 404 vero su un file che sta fra le impronte: non è quel file a mancare, è il deposito a sbagliarsi.
+    'guava-33-jre.pom': ['404'],
+  };
+  con({ rete }, (f) => {
     const r = f.prepara();
     pronto(r);
-    assert.match(r.uscita, /Gradle, lancio 1: la rete ha rifiutato/);
-    assert.deepEqual(diGradle(f.lanci()).slice(0, 3).map((l) => l.includes('--info')), [false, true, false]);
+    assert.match(r.uscita, /Librerie, giro 1: \d+ rifiutate dalla rete su \d+ [^\n]*riprovo fra/);
+    for (const l of f.lib.filter((x) => !/windows|osx|linux/.test(x.nome))) assert.equal(readFileSync(join(f.deposito, l.via), 'utf8'), l.contenuto, l.via);
+    assert.deepEqual(readdirSync(f.deposito).filter((n) => n.startsWith('.')), [], 'niente resta a metà');
+    assert.equal(f.chiesti().filter((n) => n === 'ui-android-1.0.aar').length, 1, 'ciò che è arrivato non si richiede');
+    // Gradle parte una volta, a deposito pieno e senza rete: quello che direbbe della rete non decide più niente.
+    assert.equal(f.diGradle().filter((l) => l.includes('scaldaCache')).length, 1);
   });
-  con({ gradle: [PLUGIN] }, (f) => pronto(f.prepara()));
-  con({ gradle: [USCITA_429] }, (f) => pronto(f.prepara()));
+});
+
+prova('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche quando lo strumento non lo scrive', () => {
   // L'elenco dei pacchetti dell'SDK che non arriva, un archivio troncato, e un sdkmanager che non dice niente.
   for (const caduta of [sdkSenzaElenco(), sdkSenzaElenco('java.net.ConnectException: Connection refused'),
     sdkSenzaElenco('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 429 Too Many Requests"'),
     sdkPacchetto('Archive is not a ZIP archive'), 'Loading package information...\n']) {
     con({ sdk: [caduta] }, (f) => { const r = f.prepara(); pronto(r); assert.match(r.uscita, /sdkmanager, lancio 2: riuscito/, caduta); });
   }
+  con({ wrapper: ['Server returned HTTP response code: 503 for URL: https://services.gradle.org/x.zip'] }, (f) => {
+    const r = f.prepara();
+    pronto(r);
+    assert.match(r.uscita, /Gradle, lancio 2: riuscito/);
+  });
+});
+
+prova('gli strumenti dell\'SDK: una caduta di rete si ripete, e si installano solo con la loro impronta', () => {
+  const installati = (f) => existsSync(join(f.sdk, 'cmdline-tools', '20.0'));
+  const resti = (f) => readdirSync(f.sdk).filter((n) => n.startsWith('.filo-'));
+  con({ strumenti: ['curl: (56) Recv failure: Connection reset by peer\n', 'curl: (22) The requested URL returned error: 503\n'] }, (f) => {
+    const r = f.prepara();
+    pronto(r);
+    assert.match(r.uscita, /Strumenti dell'SDK, lancio 3: riuscito/);
+    assert.ok(existsSync(join(f.sdk, 'cmdline-tools', '20.0', 'lib', 'sdkmanager-classpath.jar')));
+    assert.deepEqual(resti(f), []);
+  });
+  con({ strumenti: [], zipSbagliato: true }, (f) => {
+    const r = f.prepara();
+    assert.equal(r.codice, 1, r.uscita);
+    assert.match(r.uscita, /non è quello previsto \(sha256 [0-9a-f]{64}, atteso [0-9a-f]{64}\): non lo installo/);
+    assert.equal(installati(f), false);
+    assert.deepEqual(resti(f), []);
+    assert.deepEqual(f.lanci().filter((l) => /^(?:jar|sdkmanager)/.test(l)), [], 'né aperto né lanciato');
+  });
+  for (const [caduta, perche] of [['curl: (22) The requested URL returned error: 404\n', /si è fermato al lancio 1, e non per la rete/], ['curl: (56) CONNECT tunnel failed, response 403\n', /un indirizzo è vietato da qui/]]) {
+    con({ strumenti: [caduta] }, (f) => {
+      const r = f.prepara();
+      assert.equal(r.codice, 1, r.uscita);
+      assert.match(r.uscita, perche);
+      assert.equal(installati(f), false);
+    });
+  }
 });
 
 prova('dove riprovare non serve si ferma al primo lancio, e dice perché', () => {
-  const vietato = 'Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"';
   for (const [scena, perche] of [
-    [{ sempre: PLUGIN_INESISTENTE }, /Gradle: si è fermato al lancio 1, e non per la rete/],
-    [{ sdk: [sdkSenzaElenco(`java.io.IOException: ${vietato}`)] }, /Un indirizzo è vietato da qui/],
-    [{ sdk: [sdkPacchetto(vietato)] }, /Un indirizzo è vietato da qui/],
+    [{ rete: { 'asm-tree-9.9.jar': ['vietato'] } }, /repo\.maven\.apache\.org: un indirizzo è vietato da qui/],
+    [{ rete: { 'ui-android-1.0.pom': ['vietato'] } }, /dl\.google\.com: un indirizzo è vietato da qui/],
+    [{ rete: { 'asm-tree-9.9.jar': ['altro file'] } }, /impronta diversa: org\.ow2\.asm:asm-tree:9\.9 \(asm-tree-9\.9\.jar\)[\s\S]*non è fra quelle previste, o non è più lei/],
+    [{ sdk: [sdkSenzaElenco(`java.io.IOException: ${VIETATO}`)] }, /un indirizzo è vietato da qui/],
+    [{ sdk: [sdkPacchetto(VIETATO)] }, /un indirizzo è vietato da qui/],
     [{ sdk: [sdkPacchetto('No space left on device')] }, /sdkmanager: si è fermato al lancio 1, e non per la rete/],
+    [{ curl: '7.81.0' }, /Serve curl 7\.84 o più nuovo, e qui c'è il 7\.81/],
   ]) {
     con(scena, (f) => {
       const r = f.prepara();
       assert.match(r.uscita, perche);
       assert.doesNotMatch(r.uscita, /riprovo fra/);
       assert.equal(r.codice, 1);
+      assert.equal(existsSync(join(f.deposito, 'org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')), false, 'un file sbagliato nel deposito non entra');
     });
   }
 });
 
-prova('al tetto dei tentativi fallisce dicendo quanti ne ha fatti e cosa manca', () => {
-  con({ sempre: USCITA_429, tetto: 3 }, (f) => {
+prova('pronto lo dice solo dopo la prova senza rete, e se quella cade la seconda corsa la rifà', () => {
+  // Una libreria aggiunta senza riscrivere le impronte, un plugin nella stessa situazione, un errore del progetto.
+  const nuova = 'org/esempio/libreria/9.9/libreria-9.9.pom';
+  for (const [scena, perche] of [
+    [{ chiede: [[nuova]] }, /Gradle chiede org\.esempio:libreria:9\.9 \(libreria-9\.9\.pom\)\.[\s\S]*non è fra quelle previste/],
+    [{ sempre: PLUGIN }, /Gradle chiede org\.jetbrains\.kotlin\.android:[\s\S]*non è fra quelle previste/],
+    [{ sempre: 'e: errore del progetto' }, /errore del progetto\s+Gradle: si è fermato al lancio 1, e non per la rete/],
+  ]) {
+    con(scena, (f) => {
+      for (const n of [1, 2]) {
+        const r = f.prepara();
+        assert.match(r.uscita, perche);
+        assert.equal(r.codice, 1);
+        assert.equal(f.diGradle().filter((l) => l.includes('--offline') && l.includes('scaldaCache')).length, n);
+      }
+    });
+  }
+});
+
+prova('al tetto dei tentativi fallisce dicendo quanti ne ha fatti e cosa manca, e ciò che è arrivato resta', () => {
+  con({ rete: { 'asm-tree-9.9.jar': ['404 finto', '404 finto', '429', 'ok'] }, tetto: 3 }, (f) => {
     const r = f.prepara();
     assert.equal(r.codice, 1);
-    assert.match(r.uscita, /Gradle: 3 tentativi, e la rete rifiuta ancora\. Mancano: org\.jetbrains:annotations:23\.0\.0\./);
-    assert.equal(diGradle(f.lanci()).length, 3);
+    assert.match(r.uscita, /Librerie: 3 tentativi, e la rete rifiuta ancora\. Mancano 1: org\.ow2\.asm:asm-tree:9\.9 \(asm-tree-9\.9\.jar\)\./);
+    const prima = f.chiesti().length;
+    pronto(f.prepara());
+    assert.deepEqual(f.chiesti().slice(prima), ['asm-tree-9.9.jar'], 'il rilancio chiede solo quello');
+  });
+});
+
+prova('col limite di tempo dei controlli di chiusura si ferma lì, e lo dice', () => {
+  con({ rete: { 'asm-tree-9.9.jar': new Array(5000).fill('404 finto') }, tetto: 5000, minuti: 0.05 }, (f) => {
+    const r = f.prepara();
+    assert.equal(r.codice, 1);
+    assert.match(r.uscita, /la rete rifiuta ancora \(fermo dopo 0\.05 minuti\)\. Mancano/);
+    assert.match(r.uscita, /rilancia npm run android:prepara/);
   });
 });
 
@@ -65,30 +144,44 @@ prova('la seconda corsa esce subito, ma solo se i file scaricati ci sono ancora 
     const prima = f.lanci().length;
     assert.match(f.prepara().uscita, /✓ Android è già pronto/);
     assert.equal(f.lanci().length, prima, 'niente parte');
-    rmSync(join(f.moduli, fileSotto(f.moduli)[0]));
+    // Il file che il .module chiama in un altro modo: cercato col nome delle impronte mancherebbe sempre, o mai.
+    rmSync(join(f.deposito, 'androidx/compose/ui/ui-android/1.0/ui-android-1.0.aar'));
     pronto(f.prepara());
-    assert.ok(f.lanci().length > prima, 'un file sparito fa riscaldare la cache');
+    assert.deepEqual(f.lanci().slice(prima).filter((l) => l.startsWith('curl')).length, 1);
+    assert.equal(f.chiesti().at(-1), 'ui-android-1.0.aar');
   });
 });
 
 prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
-  // Ferma prima di scriverle, e ferma dopo averle scritte a metà.
-  con({ sempre: 'e: errore del progetto' }, (f) => {
+  const ferma = (scena, perche) => con(scena, (f) => {
     const vecchie = readFileSync(f.impronte, 'utf8');
-    assert.equal(f.prepara('--aggiorna-verifica').codice, 1);
-    assert.equal(readFileSync(f.impronte, 'utf8'), vecchie);
-  });
-  con({}, (f) => {
-    const vecchie = readFileSync(f.impronte, 'utf8');
-    f.scriviImpronte('a metà', false);
     const r = f.prepara('--aggiorna-verifica');
-    assert.match(r.uscita, /Le impronte non si sono scritte/);
+    assert.match(r.uscita, perche);
     assert.equal(r.codice, 1);
     assert.equal(readFileSync(f.impronte, 'utf8'), vecchie);
+    assert.equal(existsSync(join(f.deposito, '..', 'deposito-nuovo')), false);
   });
-  con({}, (f) => {
-    f.scriviImpronte('<components>\n</components>\n', true);
-    pronto(f.prepara('--aggiorna-verifica'));
-    assert.equal(readFileSync(f.impronte, 'utf8'), '<components>\n   </components>\n', 'e se riesce tiene le nuove');
+  ferma({ sempre: 'e: errore del progetto' }, /si è fermato al lancio 1, e non per la rete/);
+  ferma({ impronte: undefined, impronteRosse: true }, /Le impronte non si sono scritte/);
+  // Una versione che non esiste: tutti e due i depositi dicono di non averla, e non è un rifiuto.
+  ferma({ chiede: [['org/esempio/libreria/9.9/libreria-9.9.pom']] }, /Nessuno dei due depositi ha org\.esempio:libreria:9\.9 [^\n]*al lancio 1/);
+});
+
+prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui rifiuti e non si perde i .module', () => {
+  con({ rete: { 'asm-tree-9.9.jar': ['404 finto'], 'ui-android-1.0.module': ['404 finto', '429'] } }, (f) => {
+    const vecchie = readFileSync(f.impronte, 'utf8');
+    const via = (re) => f.lib.filter((l) => re.test(l.via)).map((l) => l.via);
+    // guava non serve più. Il .module Gradle non lo chiede: trova il .pom e ripiega in silenzio.
+    f.cambia({
+      chiede: [via(/\.pom$/).filter((v) => !v.includes('guava')), via(/asm-tree.*jar$|\.aar$/)],
+      impronte: vecchie.replace(/ *<component group="com\.google\.guava"[\s\S]*?<\/component>\n/, '').replace(/ *<artifact name="ui-android-1\.0\.(?:pom|module)">[\s\S]*?<\/artifact>\n/g, ''),
+    });
+    const r = f.prepara('--aggiorna-verifica');
+    pronto(r);
+    const nuove = readFileSync(f.impronte, 'utf8');
+    assert.doesNotMatch(nuove, /guava/, 'una libreria tolta non resta ammessa');
+    assert.match(nuove, /ui-android-1\.0\.pom">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
+    assert.match(nuove, /ui-android-1\.0\.module">\s*<sha256 value="[0-9a-f]{64}" origin="Letto dal deposito"/);
+    assert.ok(existsSync(join(f.deposito, 'androidx/compose/ui/ui-android/1.0/ui-android-1.0.module')), 'e passa nel deposito di tutti');
   });
 });
