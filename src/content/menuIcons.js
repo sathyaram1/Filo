@@ -124,7 +124,7 @@
     const reg = registro();
     return (Array.isArray(ids) ? ids : []).map(String)
       .filter((id) => Disp.noto(id) && Disp.ICONE[id].tipo === 'pagina' && reg[id])
-      .map((id) => ({ id, etichetta: String(reg[id].label || ''), icona: reg[id].iconName || Disp.ICONE[id].icona }));
+      .map((id) => ({ id, etichetta: String(reg[id].label || ''), icona: reg[id].iconName || Disp.ICONE[id].icona, inCorso: reg[id].inCorso === true }));
   }
 
   // ── la disposizione: la scrive il main, uno solo (#871) ───────────────────
