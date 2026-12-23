@@ -88,6 +88,7 @@
     r._vista = v;
     r.toggleAttribute('data-crediti', !!v.crediti);
     r.classList.toggle('dash-riflessione-attesa', v.voci.some(inAttesa));
+    r.classList.toggle('dash-cambi-annullato', v.voci.some(annullata) && v.voci.every((x) => annullata(x) || x.stato === 'no'));
     r.querySelector('.dash-pagine-ora').textContent = ora(v.ts);
     r.querySelector('.dash-pagine-testo').textContent = v.titolo;
     const elenco = r.querySelector('.dash-riflessione-elenco');
