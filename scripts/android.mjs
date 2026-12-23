@@ -173,17 +173,22 @@ function controllaCurl() {
   if (!(a > 7 || (a === '7' && b >= 84))) throw new Fermo(`Serve curl 7.84 o più nuovo${a ? `, e qui c'è il ${a}.${b}` : ', e qui non ne trovo'}.`);
 }
 
-/** Porta nel deposito `cartella` i file di `lista`, un giro dopo l'altro. → { giri, assenti } (assenti: solo file non previsti). */
-async function scarica(cartella, lista) {
+/**
+ * Porta nel deposito `cartella` i file di `lista`, un giro dopo l'altro. `sbloccati()`: quelli che si possono chiedere solo
+ * adesso, dopo ciò che è arrivato. → { giri, assenti } (assenti: solo file non previsti).
+ */
+async function scarica(cartella, lista, sbloccati = () => []) {
   const assenti = [];
+  const chiesti = new Set();
   let giri = 0;
   for (let restano = lista; restano.length;) {
     const inizio = Date.now();
     giri += 1;
-    let esito = { altrove: restano, rifiutati: [] };
     const rifiutati = [];
-    while (esito.altrove.length) {
-      esito = await giroDiScarico({ cartella, lista: esito.altrove, lancia });
+    const delGiro = new Set();
+    for (let adesso = restano, esito; adesso.length; adesso = [...esito.altrove, ...sbloccati().filter((f) => !chiesti.has(nomeDi(f)))]) {
+      for (const f of adesso) { chiesti.add(nomeDi(f)); delGiro.add(nomeDi(f)); }
+      esito = await giroDiScarico({ cartella, lista: adesso, lancia });
       if (esito.vietati.length) throw new Fermo(`${[...new Set(esito.vietati)].join(', ')}: ${VIETATO}`);
       if (esito.diversi.length) throw new Fermo(`Arrivate con un'impronta diversa: ${esito.diversi.map(nomeDi).join(', ')}.\n\n${NON_PREVISTA}`);
       rifiutati.push(...esito.rifiutati);
