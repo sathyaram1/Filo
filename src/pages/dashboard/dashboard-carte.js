@@ -154,7 +154,11 @@
     const nome = t.label || (sveglia ? 'Sveglia' : 'Timer');
     const rep = ricorrenza(t);
     // Una sveglia che si ripete: «Ferma» la zittisce per oggi, togliere la carta la toglie del tutto.
-    const togli = timerMsg(rep || !t.ringing ? MSG.FILO_DELETE_TIMER : MSG.FILO_STOP_TIMER_ALARM, t.id);
+    const togli = rep || !t.ringing
+      ? () => timerMsg(MSG.FILO_DELETE_TIMER, t.id)().then(() => avviso(`«${nome}» ${sveglia ? 'tolta' : 'tolto'}`, {
+        etichetta: 'Rimetti', durata: ATTESA_RIMETTI_MS, fai: timerMsg(MSG.FILO_RESTORE_TIMER, t.id),
+      }))
+      : timerMsg(MSG.FILO_STOP_TIMER_ALARM, t.id);
     const base = {
       chiave: C.chiaveTimer(t.id), tipo: sveglia ? 'sveglia' : 'timer', icona: sveglia ? 'alarm' : 'timer',
       titolo: nome, togli, chat: t.chat || null, suona: !!t.ringing,
