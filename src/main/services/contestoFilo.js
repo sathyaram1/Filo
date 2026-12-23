@@ -10,6 +10,10 @@ const TV = () => {
   if (!globalThis.SN_TRATTO_VIVO) require('../../shared/filoTrattoVivo.js');
   return globalThis.SN_TRATTO_VIVO;
 };
+const AM = () => {
+  if (!globalThis.SN_AZIONI_PER_MODELLO) require('../../shared/azioniPerModello.js');
+  return globalThis.SN_AZIONI_PER_MODELLO;
+};
 
 // Gli esiti delle azioni (pagine e documenti letti, comandi, ricerche) restano in memoria, mai su disco: quanto
 // entrano nel contesto lo decide la finestra (src/shared/filoContesto.js, #553.2, #587). Le copie se ne vanno quando il
