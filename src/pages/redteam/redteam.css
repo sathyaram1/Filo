@@ -131,9 +131,6 @@
   50% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rt-cell--justunlocked { animation: none; }
-}
 
 .rt-badges {
   display: grid;
