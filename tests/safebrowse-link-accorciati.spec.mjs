@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { vistaAvviso } from './helpers/avvisoSito.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 
