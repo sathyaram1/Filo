@@ -417,8 +417,11 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
     expect(esito.content).toMatch(/^In attesa della conferma/);
     expect(esito.content).toMatch(nota);
   }
-  // Al turno dopo, nel riepilogo della conferma arrivata a risposta già scritta.
-  const riepilogo = calls[calls.length - 1].filter((m) => m.role === 'assistant').map((m) => String(m.content || '')).join('\n');
+  // La conferma arrivata a risposta già scritta sta in testa alla domanda dopo: il turno già mandato non cambia (#1562.1).
+  const domanda = calls[calls.length - 1].filter((m) => m.role === 'user').at(-1);
+  const riepilogo = typeof domanda.content === 'string' ? domanda.content
+    : domanda.content.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('\n');
+  expect(riepilogo).toContain(DOMANDA_DOPO);
   expect(riepilogo).toContain('ha CONFERMATO');
   expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
   expect(riepilogo).toMatch(nota);
