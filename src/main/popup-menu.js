@@ -596,7 +596,7 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-v]');
-    if (b && api) api.select(b.dataset.v, giro);
+    if (b && api) api.select(b.dataset.v, giro, resta && b.matches('.cella') && !!window.SN_MOTO && window.SN_MOTO.conferma(b));
   });
   // Il bordo trasparente dell'ombra non è del menu: il clic lì è per quello che si vede sotto (#2382).
   document.addEventListener('mousedown', (e) => {
