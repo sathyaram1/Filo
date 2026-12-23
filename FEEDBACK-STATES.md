@@ -350,7 +350,7 @@ all'owner, il freno.
 
 ### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
 
-- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita. Spento non cambia niente: vale l'ordine del
+- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita; `filaAccesaMs` è l'ora dell'ultima accensione. Spento non cambia niente: vale l'ordine del
   manutentore (§3b). Acceso, l'ordine lo dà la fila e quello scritto a mano non si legge; con la fila vuota o senza
   lavori pronti parte solo una 3, mai la coda intera.
 - **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
