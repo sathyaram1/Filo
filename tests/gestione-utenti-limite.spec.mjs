@@ -101,7 +101,7 @@ test.beforeAll(async () => {
       if (url === '/walletOverview') {
         return json(res, 200, { result: {
           config: configDoc, limiteProposto: proposto(configDoc), budgetSettimanaUsd: budget(configDoc),
-          posti: { attivi: 1, totali: 2, massimi: configDoc.postiMassimi, inAttesa: 4 },
+          posti: { attivi: 1, totali: 2, massimi: configDoc.postiMassimi, inAttesa: 4 }, limiti,
           giro: { at: '2026-12-15T09:00:00.000Z', errori: ['limite 0123456789abcdef: openrouter 503'] },
           credito: { totaleUsd: 400, rimastoUsd: 230, prossimoRinnovo: '2026-12-20T00:00:00.000Z', chiavi: [
             { importoUsd: 200, rinnovo: '2026-12-13', prossimo: '2027-01-13', spesoUsd: 20, rimastoUsd: 180 },
