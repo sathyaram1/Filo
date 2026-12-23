@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r2: cancellando per sempre più di cinque file (o più di sei righe di memoria) il riquadro nomina
+// Verifica #1908 giro 1, r3: cancellando per sempre più di cinque file (o più di sei righe di memoria) il riquadro nomina
 // solo i primi e «altri N», senza un modo di leggere gli altri e senza dire in quali cartelle stanno.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
