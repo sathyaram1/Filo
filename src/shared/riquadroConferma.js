@@ -239,7 +239,7 @@
     }
     return riquadro({
       titolo: ['Cancellare per sempre ', { dato: `${l.length} righe` }, ' della memoria?'],
-      fatti: l.slice(0, 6).map((r) => `«${r}»`).concat(l.length > 6 ? [`e altre ${l.length - 6}`] : []),
+      fatti: l.map((r) => `«${r}»`),
       parole: 'elimina memorie',
       ok: 'Cancella per sempre',
       cosa: 'questa cancellazione',
