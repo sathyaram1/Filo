@@ -168,19 +168,11 @@ async function preparaSdk(qui, versioni) {
 const DEPOSITO = join(cartellaGradle(), 'filo-android', 'deposito');
 const iPrevisti = () => (existsSync(VERIFICA) ? previsti(readFileSync(VERIFICA, 'utf8')) : []);
 const fileDelSegno = () => join(cartellaGradle(), 'filo-android', `${improntaDelProgetto(PROGETTO)}.json`);
-const nomeDiGradle = () => readFileSync(join(PROGETTO, 'gradle', 'wrapper', 'gradle-wrapper.properties'), 'utf8').match(/^distributionUrl=.*\/(.+)\.zip\s*$/m)[1];
 
 /** Pronta: la prova senza rete è riuscita con questo progetto (il segno), e Gradle e ogni libreria prevista ci sono ancora. */
 function cachePronta() {
-  let segno;
-  try { segno = JSON.parse(readFileSync(fileDelSegno(), 'utf8')); } catch (_) { return false; }
   const lista = iPrevisti();
-  return existsSync(segno.gradle) && lista.length > 0 && !mancanti(DEPOSITO, lista).length;
-}
-
-function segnaPronta() {
-  const base = join(cartellaGradle(), 'wrapper', 'dists', nomeDiGradle());
-  writeFileSync(fileDelSegno(), JSON.stringify({ gradle: join(base, readdirSync(base)[0]) }));
+  return existsSync(fileDelSegno()) && existsSync(lanciatore()) && lista.length > 0 && !mancanti(DEPOSITO, lista).length;
 }
 
 const peso = (dir) => `${(fileSotto(dir).reduce((s, f) => s + (statSync(join(dir, f), { throwIfNoEntry: false })?.size || 0), 0) / 1e9).toFixed(1).replace('.', ',')} GB`;
