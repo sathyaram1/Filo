@@ -33,7 +33,57 @@ function readLastSeen(app) {
     globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, null));
 }
 
-test('il recap mostra le novità in alto e le correzioni in basso', async ({ app, openTab }) => {
+const punti = (page) => page.locator('#recapOverlay .dash-recap-list li');
+
+// Il blocco della versione in uso com'è scritto, e la home riaperta da chi arriva dalla 0.0.1.
+async function conBlocco(app, page, blocco, versione) {
+  await app.evaluate(async ({ app }, { blocco, versione }) => {
+    if (versione) app.getVersion = () => versione;
+    const PN = globalThis.SN_PATCH_NOTES;
+    PN.NOTES.length = 0;
+    PN.NOTES.push({ version: app.getVersion(), date: '2026-12-22', features: [], fixes: [], ...blocco });
+    const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
+    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_NOTES, null);
+    await globalThis.SN_STORAGE.setRaw(KEYS.LAST_SEEN_VERSION, '0.0.1');
+  }, { blocco, versione });
+  await page.reload();
+  await page.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
+}
+const righe = (n) => Array.from({ length: n }, (_, i) => `Riga ${i + 1} di chi ci ha lavorato`);
+
+test('sei righe di chi ha lavorato: al massimo cinque punti, e tutte le altre a un clic', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conBlocco(app, page, { features: righe(6) });
+  await expect(punti(page)).toHaveText(righe(5));
+  await page.waitForTimeout(400); // fine della comparsa, per lo scatto
+  await page.screenshot({ path: 'tests/.shots/novita-cinque-punti.png' }).catch(() => {});
+  await page.locator('#recapTutte').click();
+  const novita = await aspettaFinestra(app, (w) => w.url().startsWith('filo://novita/'), 'la pagina Novità non si è aperta');
+  await expect(novita.locator('body')).toContainText('Riga 6 di chi ci ha lavorato');
+});
+
+test('i punti scelti prendono il posto delle righe', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conBlocco(app, page, { features: righe(6), punti: ['Chiedi a Filo di leggerti una pagina ad alta voce.'] });
+  await expect(punti(page)).toHaveText(['Chiedi a Filo di leggerti una pagina ad alta voce.']);
+});
+
+test('una giornata senza niente da usare: nessun riquadro, e la versione passa per vista', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conBlocco(app, page, { fixes: righe(2), punti: [] });
+  const current = await app.evaluate(({ app }) => app.getVersion());
+  await expect.poll(() => readLastSeen(app)).toBe(current);
+  await expect(page.locator('#recapOverlay')).toHaveCount(0);
+});
+
+test('la minor del primo del mese racconta il mese appena finito', async ({ app, openTab }) => {
+  const page = await openTab('filo://newtab/');
+  await conBlocco(app, page, { date: '2027-01-01', punti: ['Il punto più grosso di dicembre.'] }, '0.4.0');
+  await expect(page.locator('#recapOverlay .dash-recap-title')).toHaveText('Le novità di dicembre');
+  await expect(punti(page)).toHaveText(['Il punto più grosso di dicembre.']);
+});
+
+test('il riquadro elenca le cose nuove, dalla versione vecchia alla nuova', async ({ app, openTab }) => {
   const page = await openTab('filo://newtab/');
   await page.waitForLoadState('domcontentloaded');
   // Seed DOPO il boot (il newtab d'avvio ha già fatto girare il suo init), poi
