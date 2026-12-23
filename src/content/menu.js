@@ -1593,12 +1593,11 @@
     const nomeDelPiu = () => (b.getAttribute('aria-expanded') === 'true' ? sub.labelAperto || sub.label : sub.label);
     const mostra = () => {
       dettoNelNome(griglia(), sub.kind === 'overflow' ? { nome: nomeDelPiu(), tasto: '' } : sub);
-      if (sub.bersaglio) mostraBersaglio(sub.bersaglio);
-      else nascondiBersaglio();
+      Anteprima?.passa(sub.kind === 'overflow' ? null : sub);
       clearTimeout(letto);
       if (sub.id) letto = setTimeout(() => lettura.mostrato(sub.id, 'menu'), 600);
     };
-    const via = () => { clearTimeout(letto); lettura.via(); dettoNelNome(griglia(), null); nascondiBersaglio(); };
+    const via = () => { clearTimeout(letto); lettura.via(); dettoNelNome(griglia(), null); Anteprima?.via(); };
     b.addEventListener('mouseenter', mostra);
     b.addEventListener('focus', mostra);
     b.addEventListener('mouseleave', () => { if (document.activeElement !== b) via(); });
