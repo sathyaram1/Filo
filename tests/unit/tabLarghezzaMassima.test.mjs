@@ -1,5 +1,5 @@
 // Sentinella di #1493: il minimo accettato per la larghezza massima delle schede è la larghezza minima della scheda
-// attiva, in shell.js (MIN_ATTIVA) e in shell.css (.tab.active): sotto, l'attiva sfonderebbe il massimo scelto.
+// attiva, in fila-schede.js (MIN_ATTIVA) e in shell.css (.tab.active): sotto, l'attiva sfonderebbe il massimo scelto.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
