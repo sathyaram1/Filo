@@ -9,9 +9,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as pausa } from 'node:timers/promises';
 import {
-  CARTELLA, cartellaGradle, cartellaSdk, completaImpronte, cosaManca, descrittori, fileSotto, improntaDelProgetto, installato, leggiTelefoni, leggiVersioni,
-  pacchettiSdk, pausaDopo, perche, pluginNonTrovato, senzaTelefono,
+  CARTELLA, PAUSA_MASSIMA_S, cartellaGradle, cartellaSdk, completaImpronte, fileSotto, improntaDelProgetto, installato, leggiTelefoni, leggiVersioni,
+  pacchettiSdk, pausaDopo, perche, senzaTelefono,
 } from './lib/android.mjs';
+import {
+  cercati, copiaDa, descrittori, giroDiScarico, haIlModulo, mancanti, nelDeposito, nomeDi, previsti, versa,
+} from './lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
