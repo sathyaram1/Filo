@@ -1989,29 +1989,34 @@ for (const larghezza of [1280, 1000, 800]) {
       const m = await page.evaluate(() => {
         const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
         const riga = document.querySelector('#mgOwnerBar .mg-owner-row').getBoundingClientRect();
-        const scatola = document.querySelector('#mgOwnerBar .mg-owner-tasti');
         const tasti = [...document.querySelectorAll('#mgOwnerBar .mg-owner-row button')].filter(vis).map((b) => {
           const r = b.getBoundingClientRect();
-          // Raggiungibile = portato in vista (la riga stretta scorre), sta dentro la colonna.
-          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-          const v = b.getBoundingClientRect();
-          return { id: b.id || b.dataset.actionKey, centro: r.top + r.height / 2, destra: v.right, sinistra: v.left, largo: r.width };
+          // Sotto gli angoli c'è il tasto stesso: né tagliato né coperto da un altro.
+          const inVista = [[r.left + 6, r.top + 6], [r.right - 6, r.bottom - 6]]
+            .every(([x, y]) => b.contains(document.elementFromPoint(x, y)));
+          return { id: b.id || b.dataset.actionKey, inVista, alto: r.height, su: r.top, sinistra: r.left, destra: r.right };
         });
-        return { sinistraRiga: riga.left, destraRiga: riga.right, destraScatola: scatola.getBoundingClientRect().right, tasti };
+        return { sinistraRiga: riga.left, destraRiga: riga.right, tasti };
       });
       expect(m.tasti.length).toBeGreaterThanOrEqual(minimo);
-      expect(m.destraScatola).toBeLessThanOrEqual(m.destraRiga + 1);
+      const righe = [];
       for (const t of m.tasti) {
-        expect(Math.abs(t.centro - m.tasti[0].centro), t.id).toBeLessThan(6);
-        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 2);
-        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 2);
-        expect(t.largo, t.id).toBeGreaterThan(24);
+        expect(t.inVista, t.id).toBe(true);
+        expect(t.destra, t.id).toBeLessThanOrEqual(m.destraRiga + 1);
+        expect(t.sinistra, t.id).toBeGreaterThanOrEqual(m.sinistraRiga - 1);
+        expect(t.alto, t.id).toBeLessThan(45);
+        const r = righe.at(-1);
+        if (r && t.su < r.fondo) { r.destra = t.destra; } else {
+          // Va a capo solo chi non entra: un gruppo intero spostato lascerebbe un buco nella riga prima.
+          if (r) expect(r.destra + (t.destra - t.sinistra), `${t.id} a capo`).toBeGreaterThan(m.destraRiga - 12);
+          righe.push({ fondo: t.su + t.alto, destra: t.destra });
+        }
       }
     });
   }
 }
 
-test('#1034 — riga stretta: la rotella la fa scorrere fino all’ultimo tasto', async ({ openTab, app }) => {
+test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore', async ({ openTab, app }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
