@@ -73,7 +73,7 @@ test('i nomi nell\'elenco di Preferenze sono tutti diversi', () => {
   assert.deepEqual(nomi.filter((n, i) => nomi.indexOf(n) !== i), []);
 });
 
-test('detta in parole: «Ctrl J», «G poi I», «ctrl alt k, c»', () => {
+test('detta in parole: «alt j», «G poi I», «Alt+K, c»', () => {
   assert.equal(C.daScritta('alt j', PC).valore, 'Alt+J');
   assert.equal(C.daScritta('G poi I', PC).valore, 'G I');
   assert.equal(C.daScritta('Alt+K, c', PC).valore, 'Alt+K C');
