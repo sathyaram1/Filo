@@ -155,7 +155,7 @@ test('un seguito tornato nella casella e rimandato sta nella conversazione una v
     await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
     const page = await openTab('filo://newtab/');
     await seguitoMentreLavora(page, 'seguito ripensato', { foto: true });
-    await TORNA['fermato il turno'].fai(page);
+    await FERMATO.fai(page);
     await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
     await page.locator('#input').press('Enter');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
