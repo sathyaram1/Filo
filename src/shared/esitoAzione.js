@@ -479,6 +479,8 @@
     try { json = JSON.stringify(out); } catch (_) { return null; }
     return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
   }
+  // Il nome di una conferma, dato dal main quando chiede: lo stesso in ogni home che ne mostra il bottone (#1685.2).
+  const idConferma = (s) => (typeof s === 'string' && /^[\w-]{1,64}$/.test(s) ? s : '');
   // `domanda`: come chiede il pannello del riordino (#530), che il bottone ridisegnato deve chiedere uguale.
   function confermaDi(c, domanda) {
     const livello = c && Number(c.level ?? c.livello);
