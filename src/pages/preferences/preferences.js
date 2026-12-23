@@ -1869,8 +1869,8 @@
   // Le combinazioni delle icone del tasto destro (#2556) stanno nello stesso elenco, sotto le quattro.
   const Combinazioni = window.SN_PREF_COMBINAZIONI;
   function disegnaCombinazioni(settings) {
+    disegnaScorciatoie(settings.scorciatoie, settings.combinazioni);
     Combinazioni.disegna(settings.combinazioni);
-    disegnaScorciatoie(settings.scorciatoie);
   }
 
   function rigaScorciatoia(id) {
