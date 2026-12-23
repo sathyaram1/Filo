@@ -1,41 +1,55 @@
-// Sentinella: un programma lanciato staccato su Windows nasce senza console, e ogni programma che lancia a sua volta
-// senza `windowsHide: true` apre una finestra di terminale sullo schermo di chi lavora (#3455). Guarda i moduli che
-// girano dentro i programmi staccati di scripts/; la regola per tutti gli altri lanci è il lavoro di #3455.
+// Sentinella: su Windows un programma lanciato senza `windowsHide: true` da un processo senza console (Filo, uno
+// strumento staccato) apre una finestra di terminale sullo schermo di chi lavora (#3455). Vale per scripts/ e src/:
+// scripts/ lancia da lib/lanci-nascosti.cjs, che l'opzione la mette da sé; chi usa child_process la scrive a ogni lancio.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import cp from 'node:child_process';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const rel = (p) => relative(ROOT, p).replace(/\\/g, '/');
 
-// Chi lancia staccato → il programma che parte. `null` col motivo: il lancio non arriva mai su Windows.
-const CHI_STACCA = {
-  'scripts/dichiara-spinte.mjs': 'scripts/dichiara-spinte.mjs',
-  'scripts/statusline.mjs': 'scripts/statusline.mjs',
-  'scripts/lib/biglietto-locale.mjs': 'scripts/biglietto.mjs',
-  'scripts/lib/letture-esterne.mjs': 'scripts/biglietto.mjs',
-  'scripts/lib/routine-beat.mjs': null, // il battito delle routine: gira nel contenitore Linux
-  'scripts/lib/schermo-virtuale.mjs': null, // xvfb-run: solo Linux senza schermo
+// Chi scrive `windowsHide: false` → quante volte e perché la finestra ci vuole.
+const FINESTRA_VOLUTA = {
+  'scripts/admin-login.mjs': [1, 'apre il browser sulla pagina di accesso'],
+  'src/main/services/barraSiti.js': [1, 'apre un programma che la persona ha messo nella barra'],
+  'src/main/updater.js': [1, 'l\'installatore, che riapre Filo'],
+};
+
+// Chi prende child_process intero: non lancia niente di suo.
+const NON_LANCIA = {
+  'scripts/lib/lanci-nascosti.cjs': 'è chi aggiunge l\'opzione',
+  'scripts/lib/motore-nelle-prove.mjs': 'sostituisce le funzioni e passa avanti le opzioni di chi chiama',
 };
 
 const LANCI = ['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork'];
+const MODULO = "['\"](?:node:)?child_process['\"]";
 
 /** I nomi con cui `testo` chiama child_process (alias compresi); `null` se lo importa in un modo che qui non si legge. */
 function nomiDeiLanci(testo) {
   const nomi = new Set();
-  let visto = false;
-  const RE = /(?:import\s*\{([^}]*)\}\s*from\s*|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*)['"](?:node:)?child_process['"]/g;
-  for (const m of testo.matchAll(RE)) {
-    visto = true;
+  let letti = 0;
+  const PER_NOME = new RegExp(`(?:import\\s*\\{([^}]*)\\}\\s*from\\s*|(?:const|let|var)\\s*\\{([^}]*)\\}\\s*=\\s*(?:require|await\\s+import)\\(\\s*)${MODULO}`, 'g');
+  for (const m of testo.matchAll(PER_NOME)) {
+    letti += 1;
     for (const pezzo of (m[1] || m[2]).split(',')) {
       const [vero, alias] = pezzo.trim().split(/\s+as\s+|\s*:\s*/);
       if (LANCI.includes(vero)) nomi.add((alias || vero).trim());
     }
   }
-  if (!visto && /['"](?:node:)?child_process['"]/.test(testo)) return null;
+  for (const m of testo.matchAll(new RegExp(`require\\(\\s*${MODULO}\\s*\\)\\.(\\w+)`, 'g'))) {
+    letti += 1;
+    if (LANCI.includes(m[1])) nomi.add(m[1]);
+  }
+  if (letti < [...testo.matchAll(new RegExp(MODULO, 'g'))].length) return null;
+  // `exec = execFileSync`, `const avvia = dip.spawn || require(…).spawn`: il lancio passa sotto un altro nome.
+  for (const nome of nomi) {
+    for (const m of testo.matchAll(new RegExp(`([\\w$]+)\\s*=(?![=>])[^;,\\n]*?\\b${nome}\\b(?!\\s*[(:=])`, 'g'))) nomi.add(m[1]);
+  }
   return nomi;
 }
 
@@ -54,20 +68,19 @@ function fineChiamata(testo, da) {
   return testo.length;
 }
 
-/** Le righe (da 1) dei lanci di programmi di `testo` che non chiedono `windowsHide: true`; `[0]` se l'import non si legge. */
+/** Le righe (da 1) dei lanci di `testo` che non dicono niente della finestra; `[0]` se l'import non si legge. */
 function lanciConLaFinestra(testo) {
   const nomi = nomiDeiLanci(testo);
   if (nomi === null) return [0];
   const righe = [];
-  for (const nome of nomi) {
-    const RE = new RegExp(`(^|[^.\\w$])${nome.replace(/\$/g, '\\$')}\\(`, 'g');
-    for (const m of testo.matchAll(RE)) {
-      const apre = m.index + m[0].length - 1;
-      const inizioRiga = testo.lastIndexOf('\n', apre) + 1;
-      if (/^\s*(\/\/|\*|\/\*)/.test(testo.slice(inizioRiga, apre))) continue;
-      const chiamata = testo.slice(apre, fineChiamata(testo, apre) + 1);
-      if (!/windowsHide:\s*true/.test(chiamata)) righe.push(testo.slice(0, apre).split('\n').length);
-    }
+  const forme = [...nomi].map((n) => `(?<![.\\w$])(?<!function )${n.replace(/\$/g, '\\$')}\\(`);
+  forme.push(`require\\(\\s*${MODULO}\\s*\\)\\.(?:${LANCI.join('|')})\\(`);
+  for (const m of testo.matchAll(new RegExp(forme.join('|'), 'g'))) {
+    const apre = m.index + m[0].length - 1;
+    const inizioRiga = testo.lastIndexOf('\n', apre) + 1;
+    if (/^\s*(\/\/|\*|\/\*)/.test(testo.slice(inizioRiga, apre))) continue;
+    const chiamata = testo.slice(apre, fineChiamata(testo, apre) + 1);
+    if (!/windowsHide:\s*(true|false)/.test(chiamata)) righe.push(testo.slice(0, apre).split('\n').length);
   }
   return righe.sort((a, b) => a - b);
 }
@@ -81,42 +94,67 @@ function fileDi(dir, acc = []) {
   return acc;
 }
 
-/** I file che `ingresso` carica, lui compreso: import statici, dinamici e require con un percorso relativo scritto. */
-function caricati(ingresso) {
-  const visti = new Set();
-  const coda = [resolve(ROOT, ingresso)];
-  const RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\(\s*)['"](\.{1,2}\/[^'"]+)['"]/g;
-  while (coda.length) {
-    const f = coda.pop();
-    if (visti.has(f) || !existsSync(f)) continue;
-    visti.add(f);
-    for (const m of readFileSync(f, 'utf8').matchAll(RE)) coda.push(resolve(dirname(f), m[1]));
-  }
-  return [...visti];
-}
+const SORGENTI = ['scripts', 'src'].flatMap((d) => fileDi(join(ROOT, d))).map((p) => ({ nome: rel(p), testo: readFileSync(p, 'utf8') }));
 
-test('la misura vede un lancio senza windowsHide, anche con un alias, e lascia passare quello che lo chiede', () => {
+test('la misura vede un lancio senza windowsHide, anche sotto un altro nome, e lascia passare quello che lo chiede', () => {
   const testa = "import { execFileSync, spawn as avvia } from 'node:child_process';\n";
   assert.deepEqual(lanciConLaFinestra(`${testa}execFileSync('git', ['status'], { cwd });\n`), [2]);
   assert.deepEqual(lanciConLaFinestra(`${testa}const f = avvia(node, [script], {\n  detached: true,\n});\n`), [2]);
+  assert.deepEqual(lanciConLaFinestra(`${testa}function g({ exec = execFileSync } = {}) {\n  exec('git', []);\n}\n`), [3]);
+  assert.deepEqual(lanciConLaFinestra("const { spawnSync } = await import('node:child_process');\nspawnSync('git');\n"), [2]);
+  assert.deepEqual(lanciConLaFinestra("const parti = dip.spawn || require('child_process').spawn;\nparti('git', []);\n"), [2]);
+  assert.deepEqual(lanciConLaFinestra("require('node:child_process').execFile('net', ['use'], {});\n"), [1]);
   assert.deepEqual(lanciConLaFinestra(`${testa}execFileSync('git', [a(')')], {\n  cwd, windowsHide: true,\n});\n`), []);
   assert.deepEqual(lanciConLaFinestra(`${testa}// execFileSync('git', ['status'])\nre.exec(riga);\n`), []);
   assert.deepEqual(lanciConLaFinestra("import * as cp from 'node:child_process';\ncp.spawn('git');\n"), [0]);
 });
 
-test('ogni lancio staccato di scripts/ è in elenco, col programma che fa partire', () => {
-  const trovati = fileDi(join(ROOT, 'scripts')).filter((p) => /detached:\s*true/.test(readFileSync(p, 'utf8'))).map(rel).sort();
-  assert.deepEqual(trovati, Object.keys(CHI_STACCA).sort(),
-    'un lancio staccato nuovo si aggiunge a CHI_STACCA col programma che fa partire: i moduli che quel programma carica vanno guardati');
+test('nessun lancio di scripts/ e src/ apre una finestra senza volerlo', () => {
+  const fuori = [];
+  for (const { nome, testo } of SORGENTI) {
+    if (nome in NON_LANCIA) continue;
+    for (const riga of lanciConLaFinestra(testo)) fuori.push(riga ? `${nome}:${riga}` : `${nome}: child_process va importato per nome`);
+  }
+  assert.deepEqual(fuori.sort(), [], 'questi lanci su Windows aprono una finestra di terminale: in scripts/ si importa '
+    + 'da lib/lanci-nascosti.cjs, altrove si scrive `windowsHide: true` nella chiamata');
 });
 
-test('dentro un programma staccato nessun lancio apre una finestra', () => {
-  const ingressi = [...new Set(Object.values(CHI_STACCA).filter(Boolean))];
-  const fuori = [];
-  for (const f of new Set(ingressi.flatMap(caricati))) {
-    for (const riga of lanciConLaFinestra(readFileSync(f, 'utf8'))) {
-      fuori.push(riga ? `${rel(f)}:${riga}` : `${rel(f)}: child_process va importato per nome`);
-    }
+test('chi la finestra la vuole è in elenco, col motivo', () => {
+  const trovati = {};
+  for (const { nome, testo } of SORGENTI) {
+    const n = [...testo.matchAll(/windowsHide:\s*false/g)].length;
+    if (n) trovati[nome] = n;
   }
-  assert.deepEqual(fuori.sort(), [], 'a questi lanci manca `windowsHide: true`: su Windows aprono una finestra di terminale');
+  assert.deepEqual(trovati, Object.fromEntries(Object.entries(FINESTRA_VOLUTA).map(([f, [n]]) => [f, n])));
+});
+
+test('lanci-nascosti aggiunge windowsHide in ogni forma di chiamata, e chi passa false lo tiene', (t) => {
+  const L = createRequire(import.meta.url)(join(ROOT, 'scripts', 'lib', 'lanci-nascosti.cjs'));
+  const visti = [];
+  for (const nome of Object.keys(L)) t.mock.method(cp, nome, (...a) => { visti.push(a); return nome; });
+  const cb = () => {};
+  assert.equal(L.spawn('git', ['status']), 'spawn');
+  L.spawnSync('git', ['status'], { cwd: '/x' });
+  L.exec('git status', cb);
+  L.execSync('git status', { encoding: 'utf8' });
+  L.execFile('git', ['status'], { timeout: 1 }, cb);
+  L.execFile('git', undefined, undefined, cb);
+  L.execFileSync('git');
+  L.spawn('programma', [], { windowsHide: false });
+  assert.deepEqual(visti, [
+    ['git', ['status'], { windowsHide: true }],
+    ['git', ['status'], { windowsHide: true, cwd: '/x' }],
+    ['git status', { windowsHide: true }, cb],
+    ['git status', { windowsHide: true, encoding: 'utf8' }],
+    ['git', ['status'], { windowsHide: true, timeout: 1 }, cb],
+    ['git', { windowsHide: true }, cb],
+    ['git', { windowsHide: true }],
+    ['programma', [], { windowsHide: false }],
+  ]);
+});
+
+test('lanci-nascosti lancia davvero, con argomenti, uscita e codice', () => {
+  const L = createRequire(import.meta.url)(join(ROOT, 'scripts', 'lib', 'lanci-nascosti.cjs'));
+  assert.equal(L.execFileSync(process.execPath, ['-p', '6*7'], { encoding: 'utf8' }).trim(), '42');
+  assert.equal(L.spawnSync(process.execPath, ['-e', 'process.exit(3)']).status, 3);
 });
