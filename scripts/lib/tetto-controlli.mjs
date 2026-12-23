@@ -8,7 +8,8 @@ import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
 export const SECONDI_PER_SPEC = [20, 30];
 export const MINUTI_UNIT = [4, 8];
 // Quanto android:prepara può restare dentro i controlli: da solo insiste fin quando serve, qui la durata è annunciata.
-export const MINUTI_PREPARA_ANDROID = 15;
+// Due corse da cartelle vuote hanno chiesto 8 e 13 minuti, quasi tutti per un file solo: oltre il doppio della peggiore.
+export const MINUTI_PREPARA_ANDROID = 30;
 // android:prepara e android:test insieme: con SDK e librerie già lì, e scaricandoli (patterns/android-si-costruisce-senza-rete.md).
 export const MINUTI_ANDROID = [1, MINUTI_PREPARA_ANDROID + 2];
 
