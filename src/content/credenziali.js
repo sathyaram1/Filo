@@ -93,36 +93,59 @@
   }
 
   let radici = [];
-  let timer = null;
+  const DICE = { accessi: /password$/, indirizzi: /^indirizzo\.via$/, carte: /^carta\.numero$/ };
+  const GENERI = Object.keys(DICE);
 
-  // Cosa c'è ancora a schermo da compilare: un modulo rimasto lì dopo l'invio vuol dire che non è andato.
-  function restano() {
+  // Cosa c'è ancora a schermo da compilare: un modulo rimasto lì dopo l'invio vuol dire che non è andato. `suoi`: i campi
+  // appena inviati, che contano anche spenti (un sito li spegne mentre controlla).
+  function restano(suoi) {
     const campi = [];
     for (const r of new Set([document, ...radici.filter((x) => x.host && x.host.isConnected)])) {
-      try { campi.push(...r.querySelectorAll('input')); } catch (_) {}
+      try { campi.push(...r.querySelectorAll('input,textarea')); } catch (_) {}
     }
     const visibili = campi.slice(0, 600).filter((el) => M.siVede(el));
-    const tipo = (el) => (el.type === 'password' ? '' : M.tipo(el));
-    const tipi = new Set(visibili.map(tipo));
-    return { accessi: visibili.some((el) => el.type === 'password' && /password/.test(M.tipo(el))), indirizzi: tipi.has('indirizzo.via'), carte: tipi.has('carta.numero') };
+    const tipi = M.tipi(visibili);
+    const ci = (el) => { try { return el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible'; } catch (_) { return false; } };
+    return Object.fromEntries(GENERI.map((g) => [g, visibili.some((el) => DICE[g].test(tipi.get(el) || '')) || (suoi[g] || []).some(ci)]));
   }
 
   const send = (m) => { try { chrome.runtime.sendMessage({ type: T, ...m }, () => {}); } catch (_) {} };
 
-  // Un sito che non cambia pagina: il modulo che sparisce, per due passi di fila (un caricamento lo nasconde un attimo).
-  function sorveglia() {
-    const fino = performance.now() + ATTESA_MS;
-    let prima = null;
-    clearInterval(timer);
-    timer = setInterval(() => {
-      const r = restano();
-      const via = Object.keys(r).filter((k) => !r[k]);
-      const andati = via.filter((k) => prima && !prima[k]);
-      prima = r;
-      if (andati.length) send({ fase: 'esito', andati });
-      if (via.length === 3 && andati.length === 3 || performance.now() > fino) clearInterval(timer);
-    }, PASSO_MS);
+  let guardia = null;
+  const lascia = () => { if (guardia) clearInterval(guardia.timer); guardia = null; };
+  function tornati(l) {
+    if (!guardia || !l.length) return;
+    for (const g of l) guardia.attesi.delete(g);
+    send({ fase: 'esito', tornati: l });
+    if (!guardia.attesi.size) lascia();
   }
+
+  // Dopo un invio, qui (`suoi`: i campi mandati) o nella pagina che l'ha seguito: andato se il modulo manca da un po',
+  // tornato se è ancora lì o ricompare, anche a domanda già fatta. Quello che ricompare dopo un gesto l'ha chiesto l'utente.
+  function guarda(quali, { pagina = false, suoi = {} } = {}) {
+    lascia();
+    const da = performance.now();
+    const g = { attesi: new Map(quali.map((k) => [k, { manca: 0, detto: false }])), pagina, suoi, timer: null };
+    guardia = g;
+    const passo = () => {
+      const ora = performance.now();
+      const r = restano(suoi);
+      const via = []; const qui = [];
+      for (const [k, s] of g.attesi) {
+        if (!r[k]) { if (!s.manca) s.manca = ora; if (!s.detto && ora - s.manca >= QUIETE_MS) { s.detto = true; via.push(k); } continue; }
+        if (s.manca || pagina || ora - da > FERMO_MS) qui.push(k);
+      }
+      if (via.length) send({ fase: 'esito', andati: via });
+      tornati(qui);
+      if (guardia === g && ora - da > ATTESA_MS) lascia();
+    };
+    g.timer = setInterval(passo, PASSO_MS);
+  }
+  const mosso = (e) => {
+    if (e.isTrusted && guardia && [...guardia.attesi.values()].every((s) => s.detto)) lascia();
+  };
+  window.addEventListener('pointerdown', mosso, true);
+  window.addEventListener('keydown', mosso, true);
 
   function inviato(el) {
     if (!el || !el.isConnected) return;
@@ -132,10 +155,42 @@
     const r = el.getRootNode();
     if (r !== document && !radici.includes(r)) radici = [...radici.slice(-4), r];
     send({ fase: 'inviato', ...m });
-    sorveglia();
+    const quali = GENERI.filter((g) => (g === 'accessi' ? m.accessi && m.accessi.password : m[g]));
+    if (quali.length) guarda(quali, { suoi: Object.fromEntries(quali.map((g) => [g, l.filter((x) => DICE[g].test(x.tipo)).map((x) => x.el)])) });
   }
 
-  document.addEventListener('input', (e) => { const el = bersaglio(e); if (e.isTrusted && el && 'value' in el) segna(el); }, true);
+  // Il modulo è ancora lì e l'utente lo corregge, o se ne va per un'altra strada: quell'invio non è andato.
+  function ripensato(el) {
+    if (!guardia || guardia.pagina) return;
+    const l = [...guardia.attesi].filter(([k, s]) => !s.manca && (!el || guardia.suoi[k].includes(el))).map(([k]) => k);
+    tornati(l);
+  }
+
+  const semplice = (v) => String(v || '').replace(/([a-z])([A-Z])/g, '$1 $2').normalize('NFD').replace(/\p{M}+/gu, '')
+    .toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
+  const PREMIBILI = 'button,[role="button"],a,input[type="submit"],input[type="button"],input[type="image"]';
+  function scritta(b) {
+    const img = b.querySelector && b.querySelector('img[alt]');
+    return semplice([b.textContent, b.tagName === 'INPUT' ? b.value || b.alt : '', b.getAttribute('aria-label'), b.title, img && img.alt].join(' ').slice(0, 300));
+  }
+  const collegamento = (b) => b.tagName === 'A' && /^(https?|mailto|tel):/i.test(b.href || '') && !/^#/.test(b.getAttribute('href') || '');
+
+  // Il clic su `b` manda il modulo di `el`? L'invio di un <form> lo dice già il suo evento: questo serve ai siti che
+  // fanno da sé, e nel dubbio è no.
+  function manda(b, el) {
+    const detto = scritta(b);
+    if (!detto || collegamento(b) || NON_INVIA.test(`${detto} ${semplice(b.id)} ${semplice(b.name)}`)) return false;
+    if (b.form && b.form !== el.form) return false;
+    let casa = el.form;
+    for (let n = el.parentElement, i = 0; !casa && n && i < 8; n = n.parentElement, i++) if (n.contains(b)) casa = n;
+    if (!casa || !(casa.contains(b) || b.form === casa)) return INVIA.test(detto) && !REGISTRA.test(detto);
+    const altri = Array.from(casa.querySelectorAll(PREMIBILI)).filter((x) => x !== b && !b.contains(x) && !x.contains(b));
+    const dAccesso = altri.some((x) => { const t = scritta(x); return INVIA.test(t) && !NON_INVIA.test(t) && !REGISTRA.test(t); });
+    if (REGISTRA.test(detto)) return !dAccesso;
+    return INVIA.test(detto) || !dAccesso;
+  }
+
+  document.addEventListener('input', (e) => { const el = bersaglio(e); if (e.isTrusted && el && 'value' in el) { segna(el); ripensato(el); } }, true);
   document.addEventListener('change', (e) => { const el = bersaglio(e); if (e.isTrusted && el && el.tagName === 'SELECT') scritti.add(el); }, true);
   document.addEventListener('submit', (e) => {
     const f = bersaglio(e);
