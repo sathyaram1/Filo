@@ -10,7 +10,7 @@ const COMANDI = Object.freeze({
 });
 
 function valePer(r, id) {
-  return globalThis.SN_AZIONI_SCARICAMENTO.tasto(r).some((v) => v.id === id);
+  return Azioni.tasto(r).some((v) => v.id === id);
 }
 
 // Fra le righe, dalla più recente, quelle su cui il comando vale; per il collegamento vince uno scaricamento in corso.
