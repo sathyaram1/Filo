@@ -825,7 +825,6 @@ async function riordinaMemoria({ forza = false } = {}) {
     return fatto;
   } catch (e) {
     console.warn('[Filo] riordino della memoria non riuscito:', e?.message || e);
-    if (rilancia) throw e;
     return null;
   }
 }
