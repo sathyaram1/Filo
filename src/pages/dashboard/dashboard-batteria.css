@@ -55,7 +55,7 @@
 
 .dash-bat-tasto {
   flex: none;
-  padding: 3px 9px;
+  padding: 3px 7px;
   border: 1px solid var(--sn-border);
   border-radius: 8px;
   background: transparent;
