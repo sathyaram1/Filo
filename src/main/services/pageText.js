@@ -767,8 +767,73 @@ function estrai(html, { url = '' } = {}) {
     lingua: m.lingua,
     rating: m.rating,
     testo,
+    // Dove finisce il contenuto e comincia il contorno: il seguito di una lettura fermata a metà riparte da lì.
+    finePrincipale: p.principale.length,
     soloJavaScript: pareSoloJavaScript(radice, p.principale + p.coda),
   };
 }
 
-module.exports = { estrai, decodificaEntita, nomeDiContorno };
+// Il confronto fra la scheda e la copia guarda solo lettere e cifre: spazi, segni e indirizzi dei link cambiano fra le due.
+const DESTINAZIONE = /\]\([^()\s]*\)/g;
+const SEGNI = /\]\([^()\s]*\)|[\p{L}\p{N}]+/gu;
+const ANCORA = 60;
+const PASSO_ANCORA = 30;
+// Quanto indietro si cerca un punto in comune: la coda della scheda può avere pezzi che la copia non ha.
+const INDIETRO_MAX = 4000;
+const CONTESTO_MAX = 300;
+
+function soloSegni(testo) {
+  const pezzi = [];
+  const inizi = [];
+  const posti = [];
+  let n = 0;
+  for (const m of testo.matchAll(SEGNI)) {
+    if (m[0][0] === ']') continue;
+    pezzi.push(m[0]);
+    inizi.push(n);
+    posti.push(m.index);
+    n += m[0].length;
+  }
+  return { s: pezzi.join(''), inizi, posti };
+}
+
+// Da dove ricomincia la copia dopo il segno `n`: la riga dopo, o la parola dopo se la riga continua.
+function ripresa(copia, segni, n) {
+  if (n >= segni.s.length) return copia.length;
+  let a = 0;
+  let b = segni.inizi.length - 1;
+  while (a < b) { const m = (a + b + 1) >> 1; if (segni.inizi[m] <= n) a = m; else b = m - 1; }
+  const parola = segni.posti[a];
+  if (segni.inizi[a] < n || a === 0) return parola;
+  const fine = segni.posti[a - 1] + segni.inizi[a] - segni.inizi[a - 1];
+  const vuoto = copia.slice(fine, parola).replace(DESTINAZIONE, (x) => ' '.repeat(x.length));
+  const riga = vuoto.lastIndexOf('\n');
+  return riga >= 0 ? fine + riga + 1 : fine + vuoto.length - /\S*$/.exec(vuoto)[0].length;
+}
+
+/**
+ * Quello che nella `copia` di una pagina viene dopo `prima`, la parte già letta. null se le due non hanno un punto in
+ * comune (la copia è un'altra pagina: un accesso, un avviso); '' se la copia non ha altro.
+ */
+function seguito(prima, copia) {
+  const testo = String(copia || '');
+  const a = soloSegni(String(prima || ''));
+  if (!a.s) return testo.trim();
+  const b = soloSegni(testo);
+  const n = Math.min(ANCORA, a.s.length);
+  for (let fine = a.s.length; fine >= n && a.s.length - fine <= INDIETRO_MAX; fine -= PASSO_ANCORA) {
+    const ancora = a.s.slice(fine - n, fine);
+    let posto = -1;
+    let lungo = -1;
+    // Righe che si ripetono: vale quella con più testo uguale prima, a pari merito la più vicina a dove si era arrivati.
+    for (let i = b.s.indexOf(ancora); i >= 0; i = b.s.indexOf(ancora, i + 1)) {
+      let k = 0;
+      while (k < CONTESTO_MAX && fine - n - k > 0 && i - k > 0 && a.s[fine - n - k - 1] === b.s[i - k - 1]) k++;
+      if (k > lungo || (k === lungo && Math.abs(i + n - fine) < Math.abs(posto + n - fine))) { posto = i; lungo = k; }
+    }
+    if (posto >= 0) return testo.slice(ripresa(testo, b, posto + n)).trimEnd();
+  }
+  return null;
+}
+
+module.exports = { estrai, seguito, decodificaEntita, nomeDiContorno };
