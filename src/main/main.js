@@ -507,6 +507,11 @@ app.on('before-quit', (e) => {
   } catch (_) {}
   // Le pagine ancora in caricamento sono già visite, e il filo esce solo dopo averle scritte (#866.2).
   try { attese.push(filoSulDisco()); } catch (_) {}
+  // Una versione ritirata non si installa alla chiusura (#2120): l'elenco si rilegge qui, col suo tetto.
+  try {
+    const ritirate = require('./updater').primaDellaChiusura();
+    if (ritirate) attese.push(ritirate);
+  } catch (_) {}
   if (!attese.length) return;
   e.preventDefault();
   const esci = () => { try { app.quit(); } catch (_) {} };
