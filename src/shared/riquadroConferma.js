@@ -345,7 +345,11 @@
     }
     return out;
   }
-  const elencoCitato = (nomi, max = 20) => nomi.slice(0, max).map((n) => `«${t(n, TETTO_NOME)}»`).join(', ') + (nomi.length > max ? ` e altri ${nomi.length - max}` : '');
+  // Pochi stanno nella frase, molti uno per riga: tutti in ogni caso.
+  const righeCitate = (prima, nomi) => {
+    const l = nomi.map((n) => `«${t(n)}»`);
+    return l.length > 3 ? [prima ? `${prima}:` : '', ...l] : [`${prima ? `${prima}: ` : ''}${l.join(', ')}`];
+  };
 
   // Quello che un comando di costo 4 fa, quando il titolo e le parole non dipendono da un nome suo.
   const TIPI_FISSI = Object.freeze({
