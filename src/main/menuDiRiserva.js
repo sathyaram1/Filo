@@ -79,9 +79,14 @@ function esegui(azione, params, wc, schede, tab, { win = null, frame = '', incog
     return;
   }
   if (['cut', 'copy', 'paste', 'selectAll'].includes(azione)) { wc[azione](); return; }
-  if (azione === 'link-copia') { clipboard.writeText(params.linkURL); return; }
-  if (azione === 'immagine-copia') { wc.copyImageAt(params.x, params.y); return; }
-  if (azione === 'immagine-url') { clipboard.writeText(params.srcURL); return; }
+  // Come le stesse voci nel menu di Filo: tutte le forme insieme, e in cronologia (#2557).
+  const C = require('./services/copiaUnica');
+  if (azione === 'link-copia') { C.copia(C.link(params.linkURL, params.linkText), win).catch(() => {}); return; }
+  if (azione === 'immagine-copia') {
+    C.completaImmagine(() => wc.copyImageAt(params.x, params.y), { src: params.srcURL, alt: params.altText, dentro: params.linkURL }, win).catch(() => {});
+    return;
+  }
+  if (azione === 'immagine-url') { C.copia(C.link(params.srcURL), win).catch(() => {}); return; }
   if (azione === 'link-apri') {
     let da = '';
     try { da = wc.getURL(); } catch (_) {}
