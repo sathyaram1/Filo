@@ -93,6 +93,10 @@ test.afterEach(async ({ app }) => {
     // Il modello dei nomi delle reti resta spento fino alla fine del file: ridato fra due prove, un giro rimasto in
     // volo dalla prima prendeva le risposte finte della seconda. Lo ridà home-app-wifi.spec.mjs, che lo usa.
   }).catch(() => {});
+  await app.evaluate(() => {
+    if (globalThis.__cercaVera) globalThis.SN_WEB_SEARCH.search = globalThis.__cercaVera;
+    delete globalThis.__cercaVera;
+  }).catch(() => {});
   await ripristina(app).catch(() => {});
 });
 
