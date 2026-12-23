@@ -298,5 +298,12 @@
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
+  const LETTURE_DETTE = Object.freeze({
+    wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
+    bluetooth: 'Letti i dispositivi Bluetooth abbinati',
+    cerca: 'Cercati i dispositivi Bluetooth nuovi',
+  });
+
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, LETTURE_DETTE };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
