@@ -50,6 +50,7 @@ const timer = (app) => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY
 const chiamate = (app) => app.evaluate(() => globalThis.__chat.length);
 async function inMezzo(app) {
   const page = await home(app);
+  await semina(app);
   await prepara(app);
   await chiedi(page, DOMANDA);
   await expect.poll(() => timer(app), { timeout: 15_000 }).toBe(1);
