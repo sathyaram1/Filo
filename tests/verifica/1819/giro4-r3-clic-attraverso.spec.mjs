@@ -1,4 +1,4 @@
-// Verifica #1819, giro 4 (r2): la pagina disegna un suo pulsante al posto del campo e il clic ci passa attraverso: per
+// Verifica #1819, giro 4 (r3): la pagina disegna un suo pulsante al posto del campo e il clic ci passa attraverso: per
 // Filo l'utente ha cliccato il campo, e la proposta compare sopra il pulsante dopo.
 import { test, expect, aspettaFinestra } from '../../fixtures/electron.mjs';
 
