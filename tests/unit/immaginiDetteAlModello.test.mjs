@@ -34,8 +34,10 @@ test('un errore che può passare: al modello va il motivo, e il bottone lo mette
 
 test('lo strumento chiede le parole dell\'utente e offre le proporzioni che Filo sa mandare (#3497)', () => {
   const testo = JSON.stringify(globalThis.SN_ACTION_TOOLS.TOOLS.GENERA_IMMAGINE);
-  for (const p of globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI) assert.ok(testo.includes(`"${p}"`), p);
-  assert.match(testo, /le parole dell'utente, nella sua lingua/);
+  const esempi = testo.match(/\b\d+:\d+\b/g) || [];
+  assert.ok(esempi.length >= 2);
+  for (const p of esempi) assert.ok(globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI.includes(p), p);
+  assert.match(testo, /con le sue parole, nella sua lingua/);
 });
 
 test('con i modelli scelti da sé il modello manda alla voce, senza parlare dei predefiniti', () => {
