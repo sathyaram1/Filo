@@ -157,7 +157,7 @@ namespace FiloWlan {
           byte[] bssid = new byte[6];
           string attuale = Attuale(h, id, bssid, out c2);
           if (attuale != null) e.Attuale = attuale;
-          List<Vista> viste = Vede(h, id);
+          List<Vista> viste = Vede(h, id, e);
           if (viste != null) {
             Frequenze(h, id, viste, bssid, e);
             if (e.Vicine == null) { e.Vicine = new List<string>(); e.Scansione = new List<Vista>(); }
