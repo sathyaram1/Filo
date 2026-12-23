@@ -140,7 +140,7 @@ function crea({ file, pixel, appunti }) {
       if (!sospesa) return true;
       const mat = materiale(voce);
       const uguale = Boolean(mat) && (await impronta(mat)) === sospesa;
-      if (via === 'paste') {
+      if (via === 'paste' || via === 'guardia') {
         if (uguale) return false;
         await libera(tipo);
         return true;
