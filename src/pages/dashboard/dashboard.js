@@ -828,6 +828,7 @@ chrome.runtime.onMessage.addListener((msg) => {
       if (body.dataset.state === 'thread') {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
+        nota.dataset.turno = ''; // resta quando se ne va il turno ancora in corso
         nota.textContent = 'Questa conversazione è stata tolta dal filo. Quello che scrivi da adesso apre una chat nuova.';
         bubblesEl.appendChild(nota);
         bubblesEl.scrollTop = bubblesEl.scrollHeight;
