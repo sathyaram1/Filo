@@ -426,7 +426,11 @@ export const PASSI = {
         const tm = w._filoTabs;
         if (!tm) continue;
         const dietro = tm.tabs.filter((t) => t.id !== tm.activeId).sort((a, b) => (b.lastActiveAt || 0) - (a.lastActiveAt || 0));
-        dietro.forEach((t, i) => { t.lastActiveAt = Date.now() - (i + 1) * ogni * 60_000; t.lastInteractionAt = t.lastActiveAt; });
+        dietro.forEach((t, i) => {
+          t.lastActiveAt = Date.now() - (i + 1) * ogni * 60_000;
+          t.lastInteractionAt = t.lastActiveAt;
+          if (t._lasciataAlle) t._lasciataAlle = t.lastActiveAt;
+        });
       }
     }, minuti);
     // Il giro che guarda le schede ferme passa ogni mezzo minuto.
