@@ -1024,10 +1024,11 @@ function pageReadsForPrompt(actions) {
     const totale = Number(out.totale) || 0;
     const da = Number(out.da) || 0;
     const fino = Number(out.fino) || 0;
+    const conSeguito = Number.isFinite(out.seguitoDa);
     if (!out.testo) {
       const inParte = out.lettaInParte || out.scaricataInParte;
       if (totale > 0 && da >= totale) {
-        blocks.push(inParte
+        blocks.push(conSeguito ? avvisoSeguito(out, { indirizzo, dove: 'oltre' }) : inParte
           ? avvisoLettaInParte(out, { indirizzo, oltre: true })
           : `[La pagina "${indirizzo}" finisce al carattere ${totale}: non c'è altro da leggere.]`);
       } else if (inParte) {
