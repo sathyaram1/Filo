@@ -89,7 +89,7 @@ test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Ap
     await page.mouse.click(40, 30);
     await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
     await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
-    await aspettaGriglia(app, ['Apri solo questa volta', 'Non aprire']);
+    await aspettaMenu(app, (v) => ['Apri solo questa volta', 'Non aprire'].every((n) => v.some((x) => x.testo === n)));
   };
   // «Apri sempre» ha lo stesso disegno di «Apri solo questa volta»: sta fra le sue varianti, col tasto destro sull'icona.
   const sempre = async () => {
