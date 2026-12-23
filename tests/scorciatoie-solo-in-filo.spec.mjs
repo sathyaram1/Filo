@@ -334,7 +334,7 @@ testPdf('dal visore di un PDF Alt+S salva il documento e chiude la scheda una vo
 testPdf('dal visore di un PDF Alt+H apre l\'Aiuto sopra il documento', async ({ app, shell, openTab, testServer, pdfUrl }) => {
   await pdfColTastieraNelVisore(app, shell, openTab, testServer, pdfUrl);
   await premiNelVisore(app, 'H', ['alt']);
-  await expect.poll(() => aiutoSullaAttiva(app), { timeout: 10_000 }).toBe(true);
+  await expect.poll(() => accantoAperta(app), { timeout: 10_000 }).toBe(true);
 });
 
 testPdf('dal visore di un PDF valgono anche Ctrl+T, Alt+cifra e Ctrl+W, ciascuno una volta', async ({ app, shell, openTab, testServer, pdfUrl }) => {
