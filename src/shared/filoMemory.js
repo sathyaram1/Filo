@@ -996,23 +996,30 @@
     return result;
   }
 
+  // Una sveglia che si ripete, zitta e pronta per la volta dopo: null se non si ripete o la volta dopo non si calcola.
+  // Mentre suona `endsAt` è già sulla volta dopo; `salta` è per chi consuma quella che deve ancora suonare.
+  function allaVoltaDopo(t, now, { salta = false } = {}) {
+    if (!isRecurring(t)) return null;
+    const fine = new Date(t.endsAt).getTime();
+    const next = !(fine > now) ? nextAlarmOccurrence(t, now) : salta && !t.ringing ? nextAlarmOccurrence(t, fine + 1000) : fine;
+    if (!next) return null;
+    const e = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
+    delete e.suonaDa;
+    return e;
+  }
+
   // ECCEZIONE: una sveglia RICORRENTE non si cancella con «Ferma» — fermare quella di
   // stamattina non disdice quella di mercoledì. Per toglierla davvero c'è la ×.
   async function stopTimerAlarm(id) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
-    if (idx >= 0 && isRecurring(list[idx])) {
-      const t = list[idx];
-      const now = Date.now();
-      const next = new Date(t.endsAt).getTime() > now ? new Date(t.endsAt).getTime() : nextAlarmOccurrence(t, now);
-      if (next) {
-        const kept = list.slice();
-        kept[idx] = { ...t, ringing: false, endsAt: new Date(next).toISOString() };
-        delete kept[idx].suonaDa;
-        await setRaw(KEYS.FILO_TIMERS, kept);
-        await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-        return kept;
-      }
+    const resta = idx >= 0 ? allaVoltaDopo(list[idx], Date.now()) : null;
+    if (resta) {
+      const kept = list.slice();
+      kept[idx] = resta;
+      await setRaw(KEYS.FILO_TIMERS, kept);
+      await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
+      return kept;
     }
     const filtered = list.filter((t) => t.id !== id);
     await setRaw(KEYS.FILO_TIMERS, filtered);
