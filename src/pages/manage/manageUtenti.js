@@ -302,7 +302,8 @@
     const massimi = Number(p.massimi);
     lista.appendChild(riquadroAttivi(p, massimi));
     lista.appendChild(riquadro(numero(p.totali), Number(p.totali) === 1 ? 'installazione con un posto' : 'installazioni con un posto',
-      'Chi ha un posto, attivo o fermo. I fermi non contano nei posti massimi.'));
+      `Chi ha un posto. Uno fermo oltre i giorni della manopola si libera e la sua chiave si spegne; resta in elenco solo chi ha la chiave spenta da te.${abbassati(o.limiti)}`,
+      { nota: fattoreLimiti(o.limiti) < 1 ? `limiti abbassati al ${Math.floor(fattoreLimiti(o.limiti) * 100)}%` : '' }));
     lista.appendChild(riquadro(numero(p.inAttesa), 'in lista d’attesa',
       'Installazioni che aspettano un posto. Entrano da sole, in ordine di arrivo, quando un posto si libera.'));
     const f = o.freno;
