@@ -122,7 +122,7 @@ test('senza chiave, l’Aiuto su una pagina web dice cosa manca e porta ai Credi
   await expect(bolla).toBeVisible({ timeout: 30_000 });
   await expect(bolla).toContainText(/il tuo accesso|in lista/i, { timeout: 15_000 });
 
-  const via = aiuto.locator('.sn-sidebar-choice').filter({ hasText: /crediti/i });
+  const via = aiuto.locator('.sn-sidebar-choice').filter({ hasText: /uso di filo/i });
   await expect(via.first()).toBeVisible({ timeout: 10_000 });
   await via.first().click();
   await expect.poll(
