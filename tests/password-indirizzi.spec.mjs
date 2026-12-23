@@ -53,7 +53,8 @@ test('ogni pezzo va nel suo campo, civico e provincia per nome compresi', async 
 test('una tendina senza la voce giusta e un campo che cambia la password lo dicono', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app, { indirizzi: [ANNA], accessi: [{ origine: testServer.origin, utente: 'anna', password: 'Gatto-Blu-47!' }] });
   const cassa = await testServer.openReady(openTab, pag(NOMI + VIA + LUOGO + PROVINCIA('<option value="12">Milano</option><option value="14">Torino</option>')));
-  await scegli(app, cassa, 'r');
+  await scegli(app, cassa, 'c');
+  await avanti(app, cassa, ['r']);
   await expect((await avvisi()).getByText('In questo elenco non trovo la voce giusta.')).toBeVisible({ timeout: 8000 });
   expect(await valori(cassa, ['r'])).toEqual({ r: '' });
 
