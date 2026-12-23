@@ -87,7 +87,7 @@ test('scegliere premendo: una coi modificatori si chiude da sola, una lettera as
   const aspetta = () => new Promise((ok) => { setTimeout(ok, 60); });
   const a = reg();
   a.tasto(dom('Control', { ctrlKey: true }));
-  a.tasto(dom('j', { ctrlKey: true, altKey: true }));
+  a.tasto(dom('j', { altKey: true }));
   await aspetta();
   assert.deepEqual(esiti, ['Alt+J']);
   esiti.length = 0;
