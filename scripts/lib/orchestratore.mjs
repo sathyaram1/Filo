@@ -231,11 +231,16 @@ export function toccaRegole(fileApp, firebaseJson = null) {
   return R.toccaIPubblicati(fileApp || [], R.vociPubblicate(fj));
 }
 
-const chiaveRilievo = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
-// Una chiave registrata con la scala a quattro livelli («2e:», «1v:», «0i:») si rilegge con la regola condivisa.
-const chiaveDiOggi = (k) => {
+// Le pratiche di prima di #1202.4 hanno chiavi «2i:» coi primi 80 caratteri, anche con la scala a quattro livelli («2e:»,
+// «1v:», «0i:»): si rileggono con la regola condivisa, e valgono solo per un rilievo senza domanda, che allora non c'era.
+const chiaveDiPrima = (f) => `${ROUND.livelloMostrato(f) ?? ''}${ROUND.sedeDi(f.sede)}:${String(f.text).slice(0, 80)}`;
+const rilettaDiPrima = (k) => {
   const m = /^(\d*)([iev]):([\s\S]*)$/.exec(String(k));
-  return m ? chiaveRilievo({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+  return m ? chiaveDiPrima({ level: m[1] === '' ? null : Number(m[1]), sede: m[2], text: m[3] }) : String(k);
+};
+const giaAperto = (p) => {
+  const fatti = new Set((p.derivatiAperti || []).flatMap((d) => (Array.isArray(d.chiavi) ? d.chiavi : String(d.chiave || '').split('|'))).map(rilettaDiPrima));
+  return (f) => fatti.has(chiaveRilievo(f)) || (!f.domanda && fatti.has(chiaveDiPrima(f)));
 };
 
 /** Come togli apre i rilievi rimasti: come li apriva l'avvia che ha guidato il lavoro. PURA. */
