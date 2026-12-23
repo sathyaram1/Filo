@@ -390,5 +390,5 @@
     return r;
   }
 
-  Object.assign(P, { toccaDatiFilo, percorsoEDatiFilo });
+  Object.assign(P, { toccaDatiFilo, comeToccaDatiFilo, percorsoEDatiFilo });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
