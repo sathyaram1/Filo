@@ -9,7 +9,6 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const NEWTAB = 'filo://newtab/';
-const esegui = (app, action) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a, {}), action);
 const conferma = (page, action) => page.evaluate((a) => chrome.runtime.sendMessage({ type: 'filo_confirm_action', action: a, parole: '' }), action);
 
 test('r1 su Windows, dalla cartella personale, le forme comuni di un download in PowerShell non si fermano', () => {
