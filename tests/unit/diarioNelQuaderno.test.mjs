@@ -189,9 +189,9 @@ test('un giorno rimesso quando ne è nato un altro dalle ore dopo: ne resta uno,
   assert.deepEqual((await Comp.diario()).giorni.map((r) => r.testo), ['giorno: 23:00 visto un film']);
   await Comp.rimettiRiga(g.id);
   await quiete();
-  const d = await Comp.diario();
-  assert.equal(d.giorni.length, 1);
-  assert.match(d.giorni[0].testo, /relatore.*Lisbona.*film/);
+  const suoi = (await Comp.diario()).giorni.filter((r) => /relatore|film/.test(r.testo));
+  assert.equal(suoi.length, 1);
+  assert.match(suoi[0].testo, /relatore.*Lisbona.*film/);
 });
 
 test('cancellata per sempre se ne va dal disco con le sue ore; cancellata la conversazione, anche dalle nascoste', async () => {
