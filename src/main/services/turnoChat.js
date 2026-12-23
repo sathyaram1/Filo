@@ -1060,7 +1060,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       const conRipiego = (o) => (KW && KW.conRipiegoDetto ? KW.conRipiegoDetto(() => giro(o)) : giro(o));
       scrittoNelGiro = '';
       try {
-        r = await (round === 1 && corsia && !turno.seguiti.length
+        r = await (round === 1 && corsia && (comando.preso() || !turno.seguiti.length)
           ? Corsia.gareggia(corsia, conRipiego, { onReasoning, onText, onToolCall, signal: turno.ctrl.signal })
           : conRipiego());
         // Finito il giro, il suo testo è risposta o nota di lavoro: lo tiene `risposta` o `notes`.
