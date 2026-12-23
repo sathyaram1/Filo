@@ -91,12 +91,6 @@
     return percorso.some((n) => n === el || labels.includes(n));
   }
 
-  // La proposta compare solo nel campo che l'utente ha cliccato (D-366): il fuoco dato dalla pagina, anche cliccando
-  // un'etichetta che la pagina disegna dove vuole, non sceglie il momento.
-  function dalUtente(el) {
-    return recente(gesto, el) ? 'clic' : false;
-  }
-
   // Opacità vista dall'utente: quella di tutti gli antenati, anche attraverso gli shadow root, filtri compresi.
   function opacita(el) {
     let o = 1;
