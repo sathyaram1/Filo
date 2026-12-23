@@ -375,7 +375,18 @@ const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MED
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1); uno
 // scaricato lo contatta come aprirlo (#426).
 const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'SCARICA_FILE';
-async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
+async function giudicaUscita(action, opzioni = {}) {
+  const v = await giudicaAzione(action, opzioni);
+  // La destinazione di un link su un altro sito, scelta dalla pagina (`_link`, dal main: #1829). Che il modello non l'abbia
+  // letta prima non conta, sta nella pagina: contano il segreto e i dati dell'utente che porterebbe là.
+  const link = action && String(action.type || '').toUpperCase() === 'SCARICA_FILE' ? action._link : '';
+  if (!link || v.blocca) return v;
+  const d = await giudicaAzione({ type: action.type, url: link }, opzioni);
+  if (d.blocca) return d;
+  if (!d.exfil || v.exfil) return v;
+  return v.nonCompare ? { ...v, datiReason: v.datiReason || d.reason } : d;
+}
+async function giudicaAzione(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
