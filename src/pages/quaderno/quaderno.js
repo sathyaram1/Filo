@@ -465,10 +465,9 @@
       voci.push({ type: 'item', icon: icona('trash', 16), label: 'Cancella per sempre', onClick: () => { perSempre(it).catch(() => {}); } });
     }
     const fonti = Array.isArray(it.fonti) ? it.fonti : [];
-    if (fonti.length === 1) voci.push({ type: 'item', icon: icona('filoLogo', 16), label: 'Vai al punto del filo', onClick: () => vai(fonti[0]) });
-    // Tante fonti: le prime dove la riga è nata, l'ultima dove è stata ripresa; le altre stanno nel filo fra le due.
-    const elenco = fonti.length > 8 ? [...fonti.slice(0, 7), fonti[fonti.length - 1]] : (fonti.length > 1 ? fonti : []);
-    for (const f of elenco) voci.push({ type: 'item', icon: icona('filoLogo', 16), label: nomeFonte(f), onClick: () => vai(f) });
+    for (const f of fontiDaElencare(fonti)) {
+      voci.push({ type: 'item', icon: icona('filoLogo', 16), label: fonti.length === 1 ? 'Vai al punto del filo' : nomeFonte(f), onClick: () => vai(f) });
+    }
     voci.push({ type: 'item', icon: icona('copy', 16), label: 'Copia il testo', onClick: () => { navigator.clipboard.writeText(it.testo).catch(() => {}); } });
     return voci;
   }
