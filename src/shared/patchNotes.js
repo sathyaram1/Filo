@@ -15,6 +15,7 @@
         { testo: 'Nella chat dei Mazzi puoi parlare col microfono. Le carte trovate arrivano man mano, vedi quante ne sono state scartate e puoi aprirle, e Filo sa dirti e aprirti su Scryfall la ricerca che ha usato.', segnalazione: [1863, 948, 1269] },
         { testo: 'In Opzioni, «Host dei modelli» su «Più veloce» segue i tempi misurati sul tuo computer: Filo chiede prima l\'host che finisce prima la risposta, e sotto ogni modello leggi l\'ordine e i secondi.', segnalazione: 1371 },
         { testo: 'Quando porti una scheda fuori dalla fila, una piccola copia con icona e titolo segue il puntatore finché non la lasci: vedi sempre cosa stai portando.', segnalazione: 2091 },
+        { testo: 'Nel tasto destro le icone che usi di più si avvicinano al clic, e quelle che trascini restano dove le metti. Col tasto destro su un\'icona leggi cosa fa e le dai una combinazione di tasti, che vale sulla cosa sotto il puntatore. Passandoci sopra vedi prima cosa farebbe.', segnalazione: 2556 },
       ],
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
@@ -25,6 +26,7 @@
         { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
         { testo: 'La nuova scheda, le Impostazioni, i Download e la Cronologia si aprono più in fretta, e ogni sito aperto occupa circa 8 MB di memoria in meno.', segnalazione: 3183 },
         { testo: 'Nell\'Editor scrivere «# », «- » o «1. » davanti a un\'immagine non la cancella più. E se sotto un elenco cambi idea fra punti e numeri, il testo nuovo resta nella sua voce invece di attaccarsi a quella di sopra.', segnalazione: 2604 },
+        { testo: 'Togliere una pagina dal filo o una voce dalla Cronologia AI ora chiede conferma. Un testo tolto dagli appunti si rimette dalla stessa riga, e un timer tolto dall\'avviso che compare.', segnalazione: 2556 },
       ],
     },
     {
