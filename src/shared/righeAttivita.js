@@ -544,7 +544,7 @@
       // risposta), e `failed` tiene fuori dal riassunto un comando che non ha agito.
       if (cmd === 'home' && a._output && a._output.already) return { text: 'Sei già nella home', failed: true };
       if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { text: GIA_FINESTRA[cmd], failed: true };
-      return { icon: '🪟', text: labels[cmd] || 'Comando della finestra' };
+      return { text: labels[cmd] || 'Comando della finestra' };
     },
     ACCOUNT: (a) => {
       const o = a._output || {};
