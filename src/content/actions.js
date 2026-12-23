@@ -174,7 +174,7 @@
         return true;
       }
     } catch (_) {}
-    return copiaIndirizzo(href);
+    return copiaIndirizzo(href, nome);
   }
 
   // Il testo esatto selezionato nel campo dove si scrive. Una casella per l'email o per un numero non espone
