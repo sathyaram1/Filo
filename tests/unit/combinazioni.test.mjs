@@ -24,7 +24,7 @@ const dom = (key, mods = {}) => ({
 const main = (key, mods = {}) => ({ type: 'keyDown', ...dom(key), control: false, alt: false, meta: false, shift: false, ...mods });
 
 test('un valore si legge in passi: tasti insieme, sequenze, e niente lettera da sola', () => {
-  assert.deepEqual(C.passi('Ctrl+Alt+J'), ['Ctrl+Alt+J']);
+  assert.deepEqual(C.passi('Alt+J'), ['Alt+J']);
   assert.deepEqual(C.passi('G I'), ['G', 'I']);
   assert.deepEqual(C.passi('Ctrl+Alt+K C'), ['Ctrl+Alt+K', 'C']);
   for (const no of ['', 'G', 'A B C D', 'Shift+A', 'boh', null]) assert.equal(C.passi(no), null, String(no));
@@ -35,11 +35,11 @@ test('una combinazione già presa è rifiutata dicendo da chi', () => {
   assert.match(dice('copy', 'Alt+T'), /Alt\+T/);
   assert.match(dice('copy', 'Alt+T'), /[Tt]rad/, 'di Filo: nomina la funzione che la usa');
   assert.match(dice('copy', 'Ctrl+C'), /Ctrl\+C/);
-  assert.match(dice('copy', 'Ctrl+Alt+J', { search: 'Ctrl+Alt+J' }), /«Cerca»/);
+  assert.match(dice('copy', 'Alt+J', { search: 'Alt+J' }), /«Cerca»/);
   assert.match(dice('copy', 'G', {}), /da sola partirebbe per sbaglio/);
   assert.match(dice('copy', 'G I', { search: 'G I C' }), /si confonde con G poi I poi C, la combinazione di «Cerca»/);
-  assert.equal(C.rifiuto('search', 'Ctrl+Alt+J', { search: 'Ctrl+Alt+J' }, PC), null, 'la sua non la urta');
-  assert.equal(C.rifiuto('copy', 'Ctrl+Alt+J', {}, PC), null);
+  assert.equal(C.rifiuto('search', 'Alt+J', { search: 'Alt+J' }, PC), null, 'la sua non la urta');
+  assert.equal(C.rifiuto('copy', 'Alt+J', {}, PC), null);
   assert.equal(C.rifiuto('copy', 'G I', {}, PC), null);
 });
 
@@ -50,9 +50,9 @@ test('su Mac una combinazione della barra dei menu si rifiuta', () => {
 });
 
 test('due azioni si scambiano le combinazioni in una richiesta sola, e una rifiutata tiene la sua', () => {
-  const ora = { copy: 'Ctrl+Alt+J', search: 'Ctrl+Alt+K' };
-  assert.deepEqual(C.daScrivere({ copy: 'Ctrl+Alt+K', search: 'Ctrl+Alt+J' }, ora, PC),
-    { valori: { copy: 'Ctrl+Alt+K', search: 'Ctrl+Alt+J' }, rifiutate: [] });
+  const ora = { copy: 'Alt+J', search: 'Ctrl+Alt+K' };
+  assert.deepEqual(C.daScrivere({ copy: 'Ctrl+Alt+K', search: 'Alt+J' }, ora, PC),
+    { valori: { copy: 'Ctrl+Alt+K', search: 'Alt+J' }, rifiutate: [] });
   const r = C.daScrivere({ copy: 'Ctrl+Alt+K' }, ora, PC);
   assert.deepEqual(r.valori, {});
   assert.equal(r.rifiutate[0][1].azione, 'Cerca');
@@ -74,7 +74,7 @@ test('i nomi nell\'elenco di Preferenze sono tutti diversi', () => {
 });
 
 test('detta in parole: «Ctrl J», «G poi I», «ctrl alt k, c»', () => {
-  assert.equal(C.daScritta('ctrl alt j', PC).valore, 'Ctrl+Alt+J');
+  assert.equal(C.daScritta('ctrl alt j', PC).valore, 'Alt+J');
   assert.equal(C.daScritta('G poi I', PC).valore, 'G I');
   assert.equal(C.daScritta('Ctrl+Alt+K, c', PC).valore, 'Ctrl+Alt+K C');
   assert.ok(C.daScritta('pippo', PC).rifiuto);
@@ -89,7 +89,7 @@ test('scegliere premendo: una coi modificatori si chiude da sola, una lettera as
   a.tasto(dom('Control', { ctrlKey: true }));
   a.tasto(dom('j', { ctrlKey: true, altKey: true }));
   await aspetta();
-  assert.deepEqual(esiti, ['Ctrl+Alt+J']);
+  assert.deepEqual(esiti, ['Alt+J']);
   esiti.length = 0;
   const b = reg();
   b.tasto(dom('g'));
@@ -110,7 +110,7 @@ const voci = (m) => C.lista(m, PC);
 
 test('usare: i tasti insieme partono subito, anche in un campo, e la pagina non li riceve', () => {
   const a = C.ascolto({ esplicita: PC });
-  const v = voci({ copy: 'Ctrl+Alt+J' });
+  const v = voci({ copy: 'Alt+J' });
   assert.deepEqual(a.tasto(main('j', { control: true, alt: true }), { voci: v, nelCampo: true }), { prendi: true, azione: 'copy' });
   assert.equal(a.tasto(main('j'), { voci: v, nelCampo: false }).prendi, PC);
 });
@@ -138,17 +138,17 @@ test('usare: una sequenza mai finita torna alla pagina, nell\'ordine premuto', (
 
 test('usare: un tasto tenuto premuto non riparte e non arriva alla pagina', () => {
   const a = C.ascolto({ esplicita: PC });
-  const v = voci({ copy: 'Ctrl+Alt+J' });
+  const v = voci({ copy: 'Alt+J' });
   assert.deepEqual(a.tasto({ ...main('j', { control: true, alt: true }), isAutoRepeat: true }, { voci: v, nelCampo: false }), { prendi: true });
 });
 
 test('una scorciatoia di Filo non si mette su una combinazione già data', () => {
-  assert.deepEqual(C.presi({ copy: 'Ctrl+Alt+J', search: 'G I' }).map((x) => x[0]), ['Ctrl+Alt+J']);
+  assert.deepEqual(C.presi({ copy: 'Alt+J', search: 'G I' }).map((x) => x[0]), ['Alt+J']);
   const T = globalThis.SN_TASTI;
   try {
-    T.usaScorciatoieFilo({}, { copy: 'Ctrl+Alt+J' });
+    T.usaScorciatoieFilo({}, { copy: 'Alt+J' });
     const id = T.AZIONI_FILO[0].id;
-    const r = T.rifiutoScorciatoiaFilo(id, 'Ctrl+Alt+J', PC);
+    const r = T.rifiutoScorciatoiaFilo(id, 'Alt+J', PC);
     assert.ok(r);
     assert.match(T.testoRifiutoFilo(r, PC), /«Copia»/);
   } finally { T.usaScorciatoieFilo({}, {}); }
