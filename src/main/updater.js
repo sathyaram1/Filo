@@ -1160,7 +1160,7 @@ const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.
 async function scriviAvviso(caso, versione) {
   try {
     const FiloMem = globalThis.SN_FILO_MEMORY;
-    if (!FiloMem?.addNotification) return;
+    if (!FiloMem?.addNotification) return false;
     const gia = await FiloMem.listNotifications({ includeDismissed: true });
     if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione)) return false;
     await FiloMem.addNotification({ kind: caso.kind || 'alert', action: { tipo: caso.tipo, versione }, text: caso.testo(versione) });
