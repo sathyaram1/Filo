@@ -189,6 +189,9 @@ export function righeInterventi(r) {
   const gesti = Array.isArray(x.gesti) ? x.gesti : [];
   const giorno = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString().slice(0, 10) : TRATTINO);
   const righe = [`Interventi dell'owner negli ultimi ${x.giorni ?? TRATTINO} giorni: ${risposte.length} risposte, ${appr.length} approvazioni di fusione, ${gesti.length} gesti sulle schede, ${fb.length} feedback suoi.`];
+  // #3412: il dato che dice se l'elenco chiuso di SPEC-DOMANDE § 3.1 è giusto; un server vecchio non lo manda.
+  const conta = (v) => (Number.isInteger(v) && v >= 0 ? v : TRATTINO);
+  righe.push(`Risposte automatiche fuori dall'elenco chiuso: ${conta(x.fuoriElenco?.date)}, riaperte da lui: ${conta(x.fuoriElenco?.riaperte)}.`);
   if (gesti.length) {
     righe.push('Gesti sulla scheda di un lavoro (rimanda in correzione, in coda, archivia, fiducia): potevo farlo io?');
     for (const g of gesti) {
