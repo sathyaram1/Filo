@@ -40,6 +40,7 @@ export const PASSI = {
   versione: 'il controllo che il codice qui sia davvero quello di questa versione',
   novita: 'le novità riscritte dal redattore al posto delle righe dei worker (non ferma mai: senza, escono le righe dei worker)',
   bake: "l'incastonatura delle chiavi di default nel pacchetto",
+  pagina: 'il controllo che la versione abbia una pagina sola, senza bozze doppie dove i file finirebbero nascosti',
   build: 'la costruzione del pacchetto e il suo caricamento sulla release',
   fusibili: "la rilettura delle protezioni dell'eseguibile (fusibili di Electron e impronta dell'archivio) sul pacchetto finito",
   istruzioni: 'il caricamento del foglietto del primo avvio',
