@@ -2560,13 +2560,14 @@
       const serve = [...new Set((Array.isArray(d.parti) ? d.parti : []).map((p) => (N ? N.aCosaServe(p, { cartella }) : '')).filter(Boolean))];
       const voci = [{ type: 'griglia', oggetto: 'domandaPermesso' }];
       // Le stesse risposte dei pulsanti della riga (#2097); un sì scelto mentre i pulsanti sono spenti non vale (armata).
+      // I due sì restano scritti (`dato`): a icone avrebbero lo stesso disegno, e il secondo non si vedrebbe.
       if (d.tipo !== 'schermo') {
         voci.push(d.tipo === 'app'
-          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta' }
-          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta' });
+          ? { label: 'Apri solo questa volta', verbo: 'openTab', action: 'permesso-una-volta', dato: true }
+          : { label: 'Consenti solo questa volta', verbo: 'allow', action: 'permesso-una-volta', dato: true });
         voci.push(d.tipo === 'app'
-          ? { label: 'Apri sempre', verbo: 'openTab', action: 'permesso-sempre' }
-          : { label: 'Consenti sempre', verbo: 'allow', action: 'permesso-sempre' });
+          ? { label: 'Apri sempre', verbo: 'openTab', action: 'permesso-sempre', dato: true }
+          : { label: 'Consenti sempre', verbo: 'allow', action: 'permesso-sempre', dato: true });
       }
       voci.push({ label: d.tipo === 'app' ? 'Non aprire' : 'Non consentire', verbo: 'ignore', action: 'permesso-no' });
       if (d.origine) voci.push({ label: 'Gestisci i permessi di questo sito', verbo: 'settings', action: 'permesso-gestisci' });
