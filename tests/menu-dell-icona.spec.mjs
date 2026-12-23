@@ -157,12 +157,14 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   await expect.poll(apri).toEqual(prima);
   await pref.locator('#menuIconeOrdineUso').check();
   await expect.poll(async () => (await apri())[0]).toBe(ultima);
-  await pref.locator('#menuIconeAnteprima').fill('700');
+  await pref.locator('#menuIconeAnteprima').fill('2000');
   await pref.locator('#menuIconeAnteprima').blur();
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuIcone.anteprimaMs)).toBe(700);
-  await page.locator('#riquadro').click({ button: 'right' });
-  const nasconde = menu.icona('hide');
-  await expect(nasconde).toBeAttached();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuIcone.anteprimaMs)).toBe(2000);
+  await page.locator('#vai').click({ button: 'right' });
+  await menu.icona('openTab').hover();
+  await page.waitForTimeout(700);
+  await expect(shell.locator('.link-posto')).toBeHidden();
+  await expect(shell.locator('.link-posto')).toBeVisible();
 });
 
 test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ shell, openTab, testServer }) => {
