@@ -933,6 +933,9 @@ let codaPopup = Promise.resolve();
 // gli spec la aspettano invece di un tempo fisso (#1212).
 let fineRicompenseAvvio = () => {};
 const ricompenseAvvio = new Promise((ok) => { fineRicompenseAvvio = ok; });
+// Si scioglie quando ringraziamento e novità dell'avvio sono comparsi e chiusi, o non c'erano.
+let fineFilaAvvio = () => {};
+const filaAvvio = new Promise((ok) => { fineFilaAvvio = ok; });
 
 // #525 — la scheda sta per sparire (chiusura della scheda o dell'app): è una
 // chiusura di chat come le altre. Best-effort, perché a pagina che muore un
