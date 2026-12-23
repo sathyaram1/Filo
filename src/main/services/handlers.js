@@ -170,13 +170,17 @@ async function eseguiAzioneFilo(action, {
     // Il riquadro per tipo (#1908): modelli fissi coi fatti del main, e i nomi di ciò che il compito ha letto.
     const spiega = !(impostazioni && impostazioni.terminal && impostazioni.terminal.spiega === false);
     const r = Levels.riquadroFor(action, { impostazioni, segreto: ing.segreto, digita: !!decisione.digita, spiega });
-    const riquadro = r ? { ...r, letture: decisione.letture || [] } : null;
-    if (riquadro && riquadro.spiega) riquadro.spiega = require('./spiegaComando').prepara(riquadro.comando, action._perimetro && action._perimetro.shell);
+    const riquadro = riquadroDomanda(r, { parti, decisione, segreto: ing.segreto });
+    // Senza nessuno che lo spieghi a parole, il comando si legge da sé.
+    if (riquadro.spiega && !require('./spiegaComando').prepara(riquadro.comando, action._perimetro && action._perimetro.shell)) {
+      delete riquadro.spiega;
+      riquadro.comandoAperto = true;
+    }
     return {
       executed: false,
       kept: true,
       needsConfirm: decisione.digita ? 3 : 2,
-      ...(riquadro ? { riquadro } : {}),
+      riquadro,
       ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
