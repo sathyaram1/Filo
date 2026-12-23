@@ -133,8 +133,8 @@
 //       → dopo il push su filo-security: il server legge la punta e la registra (registro dei rami). Exit come sporca.
 //
 //   node scripts/routine-channel.mjs porta-commit [<sha>…] | porta-ramo <cartella-del-clone> <ramo> | punta-nuova <cartella-del-clone>
-//       → i passi di git che in cloud il controllo dei permessi ferma a chi li scrive a mano (#1647, lib/porta-commit.mjs):
-//         commit portati sul ramo assegnato, un ramo del server portato come un commit solo, un commit vuoto nel clone.
+//       → i passi di git affidati a uno strumento invece che a un permesso (D-359, lib/porta-commit.mjs): i commit di
+//         questo lavoro sul ramo assegnato, un tentativo di prima nel clone come un commit solo, un commit vuoto nel clone.
 //         Il server non si chiama. Exit 0 = fatto, 1 = niente di fatto o conflitto, col rimedio.
 //
 //   node scripts/routine-channel.mjs compare <biglietto> <ruolo> <numero>
