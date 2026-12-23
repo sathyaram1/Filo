@@ -703,7 +703,7 @@
   const MARGINE_FUORI = 10;
 
   function fuoriDallaFila(x, y) {
-    const r = tabRowEl.getBoundingClientRect();
+    const r = (tabsEl.closest('.tab-row') || tabsEl).getBoundingClientRect();
     if (y < r.top - MARGINE_FUORI || y > r.bottom + MARGINE_FUORI) return true;
     return x < 0 || x > window.innerWidth;
   }
