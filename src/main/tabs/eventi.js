@@ -16,6 +16,7 @@ const FileDelComputer = require('../services/fileDelComputer');
 const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
+const { contaLeDomande } = require('./riposo');
 const AzioniContate = require('../services/azioniContate');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
@@ -118,6 +119,7 @@ class EventiSchede {
     installZoom(wc);
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
+    contaLeDomande(wc);
     this._seguiPercorso(tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
