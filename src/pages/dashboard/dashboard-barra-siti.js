@@ -150,7 +150,7 @@
   function vociMenu(v, ancora, rimesso) {
     const lista = [{ etichetta: v.tipo === 'app' ? `Avvia ${v.nome}` : `Apri ${v.nome}`, fai: () => apri(v) }];
     lista.push({ etichetta: 'Rinomina…', fai: () => rinomina(v, ancora) });
-    if (v.tipo === 'sito') lista.push({ etichetta: 'Copia l\'indirizzo', fai: () => copia(v.url) });
+    if (v.tipo === 'sito') lista.push({ etichetta: 'Copia l\'indirizzo', fai: () => copia(v) });
     return { prima: lista, ultima: { etichetta: 'Elimina', fai: () => elimina(v, rimesso) } };
   }
 
