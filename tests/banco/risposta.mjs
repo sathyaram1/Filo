@@ -9,6 +9,7 @@ import { MENU_NELLO_STRATO } from '../helpers/menuContestuale.mjs';
 const EFFETTI = {
   apri: (a) => ({ nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
   schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
+  scegliVoce: (a) => ({ attiva: true, nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
   cambiaScheda: () => ({ attiva: true }),
   chiudiScheda: () => ({ attiva: true }),
   menuPagina: () => MENU_NELLO_STRATO,
@@ -61,30 +62,54 @@ export async function armaRisposta(ctx, scenario) {
     // Sul contesto vale per le pagine che nasceranno; una scheda a riposo lo fa fallire prima di averle passate tutte,
     // e la vista già nata che diventerà la pagina del gesto resterebbe senza.
     const aRiposo = (err) => { if (!/crashed|closed/i.test(String(err?.message))) throw err; };
-    await ctx.app.context().addInitScript(guardia, che).catch(aRiposo);
-    await Promise.all(ctx.app.windows().map((w) => w.addInitScript(guardia, che).catch(aRiposo)));
+    // Una scheda che si spegne mentre le si parla non risponde mai, nemmeno con un errore: si passa oltre.
+    const oppure = (p) => { let t; return Promise.race([p.catch(aRiposo), new Promise((r) => { t = setTimeout(r, 3000); })]).finally(() => clearTimeout(t)); };
+    await oppure(ctx.app.context().addInitScript(guardia, che));
+    await Promise.all(ctx.app.windows().map((w) => oppure(w.addInitScript(guardia, che))));
   }
   const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
-  // La scheda già pronta nasce prima del gesto: la guarda il suo documento, che disegna solo quando si vede.
-  const pronte = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
+  // Una pagina preparata nasce prima del gesto. Ancora a metà la guarda il suo documento; già disegnata, dietro, darebbe un
+  // effetto prima del gesto (la riserva della scheda nuova segnava -58 ms): lì conta il primo frame dopo che va davanti.
+  const nateDietro = e.nuova && e.attiva ? ctx.app.windows().filter((w) => w !== ctx.pagina && w.url().startsWith(e.nuova)) : [];
+  const pronte = [];
+  for (const p of nateDietro) if (!await p.evaluate((s) => document.readyState === 'complete' && !!document.querySelector(s), e.selettore)) pronte.push(p);
   const guardate = [...[dove || []].flat(), ...pronte];
   for (const p of guardate) await p.evaluate(guardia, { selettore: e.selettore });
   if (e.attiva) {
     await ctx.app.evaluate(({ BrowserWindow }, { nuova }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
       const vera = tm.activate;
-      const frame = (wc) => wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
+      // Chiesto alla cornice e non alla pagina: `webContents.executeJavaScript` aspetta la fine del caricamento, cioè dopo
+      // che il contenuto si vede. Un documento ancora vuoto o a metà risponde null.
+      const frame = (wc) => wc.mainFrame.executeJavaScript('document.readyState === "loading" || location.href === "about:blank" ? null : new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
+      // Una scheda che si ricarica (era a riposo) risponde quando il suo contenuto è tornato, e può esserlo già al clic:
+      // si chiede subito e a ogni documento pronto. Un processo spento non risponde mai, quindi c'è un tetto.
+      const primoFrame = (wc) => new Promise((ok) => {
+        const prova = () => frame(wc).then((t) => { if (t) ok(t); });
+        wc.on('dom-ready', prova);
+        prova();
+        setTimeout(ok, 30_000, null);
+      });
       globalThis.__bancoAttivata = null;
       tm.activate = function attiva(id, ...resto) {
         const r = vera.call(this, id, ...resto);
         const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
         if (!wc || globalThis.__bancoAttivata != null) return r;
-        if (!wc.isLoading()) globalThis.__bancoAttivata = frame(wc);
-        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento; una scheda che si ricarica
-        // (era a riposo) risponde quando il suo contenuto è tornato.
-        else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
+        if (!nuova || !wc.isLoading()) globalThis.__bancoAttivata = primoFrame(wc);
         return r;
       };
+      // Una pagina già disegnata dietro non passa da `activate`: va davanti quando la sua vista si mostra.
+      const segui = (vista) => {
+        const mostra = vista.setVisible.bind(vista);
+        vista.setVisible = (v) => { mostra(v); if (v && globalThis.__bancoAttivata == null) globalThis.__bancoAttivata = primoFrame(vista.webContents); };
+        return vista;
+      };
+      if (nuova) {
+        for (const vista of [tm.riserva?.vista, tm.preparata?.vista, tm.processoPronto?.vista]) if (vista) segui(vista);
+        const crea = tm._makeView.bind(tm);
+        tm._makeView = (...a) => segui(crea(...a));
+      }
     }, { nuova: !!e.nuova });
   }
   return { e, sorgenti: [ctx.shell, ctx.pagina], dove: guardate };
@@ -95,7 +120,8 @@ export async function leggiRisposta(ctx, arma) {
   if (!arma) return {};
   const numeri = async (pagine, chiave) => (await Promise.all(pagine.map((p) => p.evaluate((k) => { try { return window[k] ?? (Number(sessionStorage.getItem(k)) || null); } catch (_) { return window[k] ?? null; } }, chiave).catch(() => null)))).filter(Number.isFinite);
   const inizi = [...await numeri(arma.sorgenti, '__bancoInizio'), ...(Number.isFinite(ctx.inizioDelGesto) ? [ctx.inizioDelGesto] : [])];
-  const fini = await numeri([...arma.dove, ctx.pagina], '__bancoFine');
+  // Disegnata dietro prima del gesto, una pagina preparata non ne è l'effetto: conta quando va davanti.
+  const fini = (await numeri([...arma.dove, ctx.pagina], '__bancoFine')).filter((t) => !arma.e.attiva || !inizi.length || t >= Math.min(...inizi));
   if (!fini.length && arma.e.attiva) { const t = await ctx.app.evaluate(() => globalThis.__bancoAttivata); if (Number.isFinite(t)) fini.push(t); }
   if (!inizi.length || !fini.length) throw new Error(`banco: la risposta del gesto non si misura (inizi ${inizi.length}, effetti ${fini.length})`);
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };

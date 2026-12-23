@@ -8,6 +8,7 @@ import { paginaDellaScheda } from '../helpers/schede.mjs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
 import { stratoAperto, menuAperto } from '../helpers/menuContestuale.mjs';
+import { menuAperto as menuDellaBarra } from '../helpers/barra.mjs';
 import { copiaDelModello } from './profilo.mjs';
 
 const TETTO = 60_000;
@@ -202,14 +203,36 @@ export const PASSI = {
     await ctx.pagina.locator('#input').waitFor({ state: 'visible', timeout: TETTO });
   },
 
-  /** Il puntatore sulla linguetta `indice`, a schede tutte tornate. Il tempo di chi mira e clicca parte alla fine. */
-  async sopraScheda(ctx, { indice = 1 }) {
-    await schedeCaricate(ctx.app);
-    await quiete(ctx.app);
+  /** Il menu App della barra aperto, col puntatore fermo su `voce` per `sosta` ms: il tempo di chi mira e clicca. */
+  async sopraVoce(ctx, { voce, sosta = 300 }) {
+    await ctx.shell.evaluate(() => document.getElementById('nav-apps').click());
+    await finche(async () => { ctx.menu = await menuDellaBarra(ctx.app); return ctx.menu; }, 'il menu App non si è aperto');
+    ctx.mira = async () => {
+      const { x, y, width, height } = await ctx.menu.locator('button.item', { hasText: voce }).boundingBox();
+      await ctx.menu.mouse.move(x + width / 2, y + height / 2, { steps: 3 });
+      await pausa(sosta);
+    };
+  },
+
+  /** Clic sulla voce del menu aperto, finché la sua pagina è davanti e piena. */
+  async scegliVoce(ctx, { voce, indirizzo, pronta }) {
+    await ctx.menu.evaluate(() => { window.addEventListener('pointerdown', (e) => { window.__bancoGiu = performance.timeOrigin + e.timeStamp; }, { capture: true }); });
+    const { x, y, width, height } = await ctx.menu.locator('button.item', { hasText: voce }).boundingBox();
+    await ctx.menu.mouse.move(x + width / 2, y + height / 2);
+    await ctx.menu.mouse.down();
+    await ctx.menu.mouse.up();
+    ctx.inizioDelGesto = await ctx.menu.evaluate(() => window.__bancoGiu);
+    const id = await finche(async () => { const s = await schedeNelMain(ctx.app); return s && await ctx.app.evaluate(({ BrowserWindow }, u) => { const T = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs; const t = T.tabs.find((q) => q.id === T.activeId); return t && t.url.startsWith(u) ? t.id : null; }, indirizzo); }, 'la voce non ha aperto la sua pagina');
+    ctx.pagina = await paginaDi(ctx, id, indirizzo);
+    await ctx.pagina.locator(pronta).first().waitFor({ state: 'visible', timeout: TETTO });
+  },
+
+  /** Il puntatore che si ferma sulla linguetta `indice` per `sosta` ms, subito prima del gesto. */
+  async sopraScheda(ctx, { indice = 1, sosta = 300 }) {
     ctx.mira = async () => {
       const id = (await schedePronte(ctx.app)).ids[indice];
       await ctx.shell.locator(`.tab[data-id="${id}"]`).hover({ timeout: TETTO });
-      await pausa(300);
+      await pausa(sosta);
     };
   },
 
