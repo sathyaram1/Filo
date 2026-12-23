@@ -513,6 +513,8 @@
         const nome = String(o.percorso || '').split(/[\\/]/).pop();
         return { icon: '📦', text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
       }
+      if (p === 'azzera_usi_icone') return { icon: '↺', text: 'Conti d\'uso delle icone azzerati' };
+      if (p === 'rimetti_usi_icone') return { icon: '↺', text: 'Conti d\'uso delle icone rimessi' };
       if (p === 'importa_dati') return { icon: '📦', text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
