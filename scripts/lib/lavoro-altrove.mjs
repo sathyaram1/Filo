@@ -96,7 +96,7 @@ export function lavoroInUnAltroWorktree(root, { dal = '' } = {}) {
   const radice = percorsoVero(top.out);
   for (const { cartella, testa, ramo } of worktree(g)) {
     if (percorsoVero(cartella) === radice) continue;
-    const commit = commitFuoriDa(root, 'HEAD', testa, { dal });
+    const commit = commitFuoriDa(root, 'HEAD', testa, { dal, nati });
     if (commit && commit.length) return { cartella: percorsoVero(cartella), ramo, radice, commit };
   }
   return null;
