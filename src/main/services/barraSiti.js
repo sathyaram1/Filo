@@ -143,7 +143,7 @@ function lancia(percorso, piattaforma = process.platform, dip = {}) {
   // Linux: un lanciatore .desktop lo avvia gio, che legge Exec come il desktop; un eseguibile parte da sé.
   if (Barra().estensione(percorso) === 'desktop') {
     return new Promise((resolve) => {
-      execFile('gio', ['launch', percorso], { timeout: 15000 }, (err) => {
+      execFile('gio', ['launch', percorso], { timeout: 15000, windowsHide: true }, (err) => {
         if (!err) return resolve('');
         resolve(err.code === 'ENOENT' ? 'manca «gio» per avviare i lanciatori .desktop' : (err.message || 'non partito'));
       });
