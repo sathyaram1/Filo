@@ -153,7 +153,7 @@
 
   // ── Le scelte a livelli: autonomia (#1188) e privacy (#1589) ──────────────
   // Filo la mostra sotto la sua domanda, il livello lo sceglie l'utente con le regole delle Impostazioni (alzarlo vuole
-  // «conferma»). Finché la domanda è in sospeso il clic è anche la risposta, e la conversazione va avanti.
+  // le parole del riquadro). Finché la domanda è in sospeso il clic è anche la risposta, e la conversazione va avanti.
   // `tacche(i, n)`: quante piene ha il livello i, così la riga dice da sé il verso (più autonomia, più cose che escono).
   const SCELTE = {
     autonomia: {
