@@ -706,8 +706,8 @@ export async function esegui(argv, io = {}) {
     registroCanale = consegnaRegistro, biglietto = bigliettoDelGiro,
     bigliettoLocale = segretoLocale, bigliettoLettura = segretoLettura, sporca = sporcaSessione,
     credenziale = credenzialeDelloAmbiente, chiamaChiave = chiamaConChiave, registroChiave = registroConChiave,
-    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin,
-    scrivi = (s) => console.log(s), errore = (s) => console.error(s),
+    leggiFile = (p) => readFileSync(p, 'utf8'), stdin = leggiStdin, caricaBozza,
+    scrivi =(s) => console.log(s), errore = (s) => console.error(s),
   } = io;
   if (argv.some((x) => x === '--help' || x === '-h')) { scrivi(USO); return 0; }
   const a = leggiArgomenti(argv);
