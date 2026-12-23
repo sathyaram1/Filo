@@ -2,6 +2,7 @@
 // clone dello stesso origin come quelli dei worker (#1157). Le prove stanno in più file perché girino in parallelo,
 // lontane dal tetto di tempo per file (#1063); il repo di partenza si costruisce una volta per processo e si copia.
 
+import './senzaSessione.mjs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
