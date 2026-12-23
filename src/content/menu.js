@@ -1265,6 +1265,13 @@
 
       setTimeout(() => { try { input.focus({ preventScroll: true }); } catch (_) {} }, 0);
     }
+    // `coda`: le voci dell'icona Incolla che non sono da incollare (combinazione, blocca, spiegazione), anche a cronologia vuota.
+    if (handlers && Array.isArray(handlers.coda) && handlers.coda.length) {
+      const coda = document.createElement('div');
+      coda.className = 'sn-menu-coda';
+      coda.append(...handlers.coda);
+      sub.appendChild(coda);
+    }
 
     monta(sub);
     // Compensazione zoom anche per il sub-menu
