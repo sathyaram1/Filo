@@ -268,7 +268,10 @@
     await fuocoPronto();
     try {
       if (msg.voce && typeof msg.voce === 'object') await A.pasteHistoryEntry(msg.voce, { giaInCima: true });
-      else await A.pasteFromClipboard({ testo: String(msg.testo || ''), immagine: String(msg.immagine || '') });
+      else {
+        const testo = (k) => String(msg[k] || '');
+        await A.pasteFromClipboard({ testo: testo('testo'), html: testo('html'), immagine: testo('immagine'), descrivi: msg.descrivi === true });
+      }
     } catch (e) { console.error(e); }
   }
 
