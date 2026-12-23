@@ -17,7 +17,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PROGETTO = join(ROOT, CARTELLA);
 const VERIFICA = join(PROGETTO, 'gradle', 'verification-metadata.xml');
 const JAVA_MINIMO = 21; // Lo chiede Robolectric per l'API 37; ad AGP basterebbe il 17.
-const TETTO_LANCI = 60;
+// Si cambiano dall'ambiente: le prove del comando non possono aspettare mezz'ora di pause.
+const TETTO_LANCI = Number(process.env.FILO_ANDROID_TETTO_LANCI) || 60;
+const PAUSA_MASSIMA = Number(process.env.FILO_ANDROID_PAUSA_MASSIMA) || 30;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
      npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
