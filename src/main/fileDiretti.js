@@ -96,7 +96,7 @@ function riscrivi(html, pagina, visto = () => {}) {
 
 // Quello che serve per il primo disegno viaggia dentro la pagina: chiesto a parte, si metteva in fila con cento script
 // che non servono subito. Lo dice `data-dentro` nell'HTML. L'impronta apre la CSP a quel testo esatto, e a nient'altro.
-const DENTRO = /<link rel="stylesheet" data-dentro href="([^"]+)" \/>|<script data-dentro src="([^"]+)"><\/script>/g;
+const DENTRO = /<link rel="stylesheet" href="([^"]+)" data-dentro \/>|<script src="([^"]+)"((?: data-[\w-]+="[^"]*")*) data-dentro><\/script>/g;
 
 const letti = new Map();
 /** Testo e impronta di un file, riletti se cambia; null se chiuderebbe il suo tag prima della fine. */
@@ -117,7 +117,7 @@ function letto(file) {
 /** Dopo `riscrivi`. { html, impronte }: la pagina coi file segnati già dentro, e le impronte degli script per la sua CSP. */
 function incorpora(html, pagina) {
   const impronte = [];
-  const nuovo = html.replace(DENTRO, (tag, stile, script) => {
+  const nuovo = html.replace(DENTRO, (tag, stile, script, altro) => {
     try {
       const url = new URL(new URL(stile || script, pagina).href.replace(`${SCHEMA}:`, 'filo:'));
       const file = fileDi(url);
@@ -125,7 +125,7 @@ function incorpora(html, pagina) {
       if (!v || !v.intero) return tag;
       if (stile) return `<style data-dentro="${url.href}">${v.testo}</style>`;
       impronte.push(v.impronta);
-      return `<script data-dentro="${url.href}">${v.testo}</script>`;
+      return `<script data-dentro="${url.href}"${altro}>${v.testo}</script>`;
     } catch (_) { return tag; }
   });
   return { html: nuovo, impronte };

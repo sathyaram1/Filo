@@ -64,14 +64,14 @@ test('ogni file segnato `data-dentro` viaggia davvero nella pagina, con l\'impro
     const quanti = (sorgente.match(/ data-dentro[ >]/g) || []).length;
     const { html, impronte } = Diretti.incorpora(Diretti.riscrivi(sorgente, url), url);
     segnati += quanti;
-    assert.equal((html.match(/<(?:style|script) data-dentro="filo:\/\/[^"]+">/g) || []).length, quanti, `${relative(SRC, file)}: un file segnato resta fuori`);
-    const testi = [...html.matchAll(/<script data-dentro="[^"]+">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    assert.equal((html.match(/<(?:style|script) data-dentro="filo:\/\/[^"]+"/g) || []).length, quanti, `${relative(SRC, file)}: un file segnato resta fuori`);
+    const testi = [...html.matchAll(/<script data-dentro="[^"]+"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
     assert.deepEqual(impronte, testi.map((t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`), relative(SRC, file));
   }
   assert.ok(segnati >= 13, `file segnati: ${segnati}`);
 });
 
 test('dentro la pagina va solo un file di Filo segnato: un indirizzo altrui o una cartella in pausa restano com\'erano', () => {
-  const html = '<script data-dentro src="https://a.it/x.js"></script><script data-dentro src="filo://redteam/redteam.js"></script><script src="filo://shared/i18n.js"></script>';
+  const html = '<script src="https://a.it/x.js" data-dentro></script><script src="filo://redteam/redteam.js" data-dentro></script><script src="filo://shared/i18n.js"></script>';
   assert.deepEqual(Diretti.incorpora(html, 'filo://newtab/'), { html, impronte: [] });
 });
