@@ -6,7 +6,6 @@ const {
   titoloInAttesa, urlDellaPagina
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
-const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const Cookies = require('../services/cookies');
 const { installSafebrowse, avviataDa } = require('./tabSafebrowse');
