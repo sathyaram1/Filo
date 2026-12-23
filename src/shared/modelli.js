@@ -815,6 +815,12 @@
     return REASONING_LEVELS.includes(s) ? s : null;
   }
 
+  // La qualità di una voce che disegna (#3497): null = la decide il produttore. PURA.
+  function normalizeQuality(v) {
+    const s = String(v == null ? '' : v).toLowerCase().trim();
+    return s && s !== 'auto' && QUALITA_IMMAGINI.includes(s) ? s : null;
+  }
+
   // Ordinamento degli host scelto per una voce del registry. 'auto' (o assente, o
   // un valore ignoto) = nessuna scelta propria: vale quello globale della config.
   const PROVIDER_SORTS = POLITICA.ORDINI_FORNITORI;
