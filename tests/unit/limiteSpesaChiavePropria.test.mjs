@@ -80,6 +80,11 @@ test('la stessa spesa fatta con la chiave propria: il limite scatta e la chiamat
   await spendi(12, 'own');
   await assert.rejects(chatta(), { code: 'LIMIT_REACHED' });
   assert.equal(chiamate.length, 0);
+  // Il riquadro che alza il tetto dice quante volte ha fermato Filo (#1908); un mese cominciato senza questo conto non lo sa.
+  assert.equal((await Costs.getMonthly()).fermate, 1);
+  delete memoria[STORAGE_KEYS.COSTS].months[Costs.monthKey()].fermate;
+  await assert.rejects(chatta(), { code: 'LIMIT_REACHED' });
+  assert.equal((await Costs.getMonthly()).fermate, undefined);
 });
 
 test('la chiamata servita con la chiave propria entra nel conto del limite; quella coi crediti solo nel totale', async () => {
