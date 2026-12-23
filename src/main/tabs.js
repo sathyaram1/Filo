@@ -234,7 +234,7 @@ class TabManager {
       });
     }
     this.avvisi = new AvvisiSopraPagina(window, {
-      dopoInCima: () => { if (this.propostaEmail) this.propostaEmail.inCima(); this.conferme.inCima(); if (this.strato) this.strato.inCima(); },
+      dopoInCima: () => { if (this.propostaEmail) this.propostaEmail.inCima(); this.conferme.inCima(); this.barraIndirizzo.inCima(); if (this.strato) this.strato.inCima(); },
       alto: () => this._altezzaCornice(),
       restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
       schedaAttiva: () => {
