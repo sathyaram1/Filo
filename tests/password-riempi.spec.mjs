@@ -53,8 +53,8 @@ test('una password salvata su un\'altra porta o in un riquadro di un altro sito 
   expect(await mostrata(app)).toBe(false);
 
   // Il sito giusto, ma dentro la pagina di un altro.
-  const dentro = await testServer.url(accesso);
-  const fuori = (await testServer.url(`<!doctype html><title>Fuori</title><iframe id="r" src="${dentro}" style="width:600px;height:300px"></iframe>`)).replace('127.0.0.1', 'localhost');
+  const dentro = testServer.html(accesso);
+  const fuori = testServer.html(`<!doctype html><title>Fuori</title><iframe id="r" src="${dentro}" style="width:600px;height:300px"></iframe>`).replace('127.0.0.1', 'localhost');
   const page = await openTab(fuori);
   await page.frameLocator('#r').locator('#p').click();
   await page.waitForTimeout(2000);
