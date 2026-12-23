@@ -22,8 +22,8 @@ def muovi(x, y):
     X.XFlush(d)
 
 
-def tasto(giu):
-    T.XTestFakeButtonEvent(d, 1, 1 if giu else 0, 0)
+def tasto(giu, quale=1):
+    T.XTestFakeButtonEvent(d, quale, 1 if giu else 0, 0)
     X.XFlush(d)
 
 
