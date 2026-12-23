@@ -234,6 +234,11 @@
     if (r.sort === 'latency' || r.sort === 'throughput' || r.sort === 'price') {
       p.sort = r.sort;
     }
+    const order = ordineAmmesso(r, model, ignore);
+    if (order.length) {
+      p.order = order;
+      delete p.sort;
+    }
     if (r.allowFallbacks === false) p.allow_fallbacks = false;
     // Strumenti in richiesta → solo host che li supportano davvero (#700): un host che li ignora o
     // ne rompe il JSON fa fallire il turno senza che si capisca perché. Vale per OGNI chiamata con strumenti.
