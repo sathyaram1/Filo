@@ -18,6 +18,21 @@ La forma, che la validazione comune controlla e rifiuta dicendo il campo:
 - un resoconto senza niente da decidere non è una domanda: va nel report o
   nelle note del feedback.
 
+**Una scelta visiva si fa guardando** (aspetto, disposizione, movimento: ciò
+che cambia sullo schermo). Ogni opzione porta la schermata della sua bozza, in
+`"bozza": "<percorso .png>"`:
+
+- fai la bozza nel codice, fotografala con `npm run test:shoot -- "<scenario>"
+  --out <cartella fuori dal repo>` e passa alla prossima. Stessa finestra e
+  stesso stato in tutte: deve cambiare solo la cosa da scegliere;
+- «lasciare com'è» porta la schermata di adesso. Resta senza bozza solo
+  un'opzione che non ha un aspetto (archiviare il lavoro);
+- le bozze non restano nel ramo; in `notePerAgenti` scrivi come rifare ognuna,
+  per chi riprende con la scelta;
+- la schermata la carica lo strumento, cifrata, e l'owner la vede nell'opzione.
+
+Le altre domande non portano bozze.
+
 **Un passo che solo l'owner può fare è un «da fare»** (un segreto,
 un'impostazione di GitHub o di Firebase, una prova dal suo PC), non una frase
 nel testo o nelle note né una domanda con una scelta finta. Chi lo scopre lo
