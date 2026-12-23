@@ -167,6 +167,7 @@
       b.dataset.icona = it.icona;
       b.innerHTML = svg(it.icona, 18);
     }
+    SN_MOTO.inCorso(b, it.inCorso === true);
   }
 
   function bottoneIcona(it, animaNuove, prima) {
