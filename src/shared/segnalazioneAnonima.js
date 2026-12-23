@@ -167,7 +167,7 @@
           const al = PREPOSIZIONI[prep.toLowerCase()];
           return /^\p{Lu}/u.test(prep) ? maiuscola(al) : al;
         }
-        return inizioFrase(tutto.slice(0, da)) ? maiuscola(UTENTE) : UTENTE;
+        return inizioFrase(primaDi(tutto, da)) ? maiuscola(UTENTE) : UTENTE;
       });
     };
     const parola = (corpo) => `(?<![\\p{L}\\p{N}'’])(?:${corpo})(?![\\p{L}\\p{N}])`;
