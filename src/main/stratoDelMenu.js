@@ -391,7 +391,7 @@ class StratoDelMenu {
       try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
       if (this.menu !== m) return;
       const incolla = { type: M.STRATO_MENU_INCOLLA, id: m.id, testo: String((letti && letti.testo) || ''), immagine: String((letti && letti.immagine) || '') };
-      this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle });
+      this.nascondi({ dopo: () => this._alContent(m, incolla), gesto: this.clicAlle, resta: d.resta === true });
       return;
     }
     const vista = this.vista && this.vista.webContents;
