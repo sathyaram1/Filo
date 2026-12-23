@@ -45,6 +45,7 @@ require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
 require(path.join(SHARED, 'suoneriaTempi.js')); // #1267 — fasi della suoneria che si calma: per il guardiano delle sveglie e le preferenze
 require(path.join(SHARED, 'modelCaps.js'));
+require(path.join(SHARED, 'ordineHost.js')); // #1371 — il tempo atteso per modello e host, e l'ordine che ne esce (logica pura)
 // Va PRIMA dell'editor delle catene, che da qui prende l'elenco delle funzioni impostabili.
 require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
