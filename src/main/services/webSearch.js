@@ -73,7 +73,10 @@
     const s = await impostazioniDelConto();
     const C = global.SN_COSTS;
     const propria = chiaveTavilyPropria(s, apiKey);
-    if (C && typeof C.isOverLimit === 'function' && await C.isOverLimit(s.monthlyLimitEur, { chiavePropria: propria })) throw limiteRaggiunto();
+    if (C && typeof C.isOverLimit === 'function' && await C.isOverLimit(s.monthlyLimitEur, { chiavePropria: propria })) {
+      if (typeof C.segnaFermata === 'function') await C.segnaFermata();
+      throw limiteRaggiunto();
+    }
     const r = await fetch(TAVILY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
