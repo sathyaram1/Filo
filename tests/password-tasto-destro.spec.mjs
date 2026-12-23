@@ -109,7 +109,10 @@ test('la pagina Password senza portachiavi dice perché e non offre di salvare; 
   await campo.evaluate((el) => { el.focus(); el.select(); document.execCommand('copy'); });
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(SEGRETO);
   await scura.waitForTimeout(1500);
-  expect(JSON.stringify(await app.evaluate(async () => globalThis.SN_STORAGE.getClipboardHistory?.() ?? null))).not.toContain(SEGRETO);
+  expect(JSON.stringify(await app.evaluate(async () => {
+    const { STORAGE_KEYS } = globalThis.SN_CONST;
+    return globalThis.SN_STORAGE.get(STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+  }))).not.toContain(SEGRETO);
   // Le strade verso un modello, chieste da quella pagina, sono chiuse nel main.
   for (const type of ['ai_request', 'chat_accanto', 'capture_visible_tab']) {
     expect(await scura.evaluate((t) => chrome.runtime.sendMessage({ type: t, text: 'x' }), type)).toMatchObject({ ok: false, code: 'forbidden' });
