@@ -13,8 +13,9 @@
   const FUSIONE_MS = 30 * 60 * 1000;
   // Il saluto della giornata non arriva prima di quest'ora: a notte fonda l'apertura di una scheda non è un inizio.
   const ORA_GIORNATA = 5;
-  // Le azioni chieste in chat hanno il loro segno sulla bolla: nel filo una riga loro la meritano le altre.
-  const VIE_COL_SEGNO = new Set(['chat', 'assistente']);
+  // Le azioni chieste in chat hanno il loro segno sulla bolla, quelle della riflessione la loro voce nella sua riga: nel
+  // filo una riga loro la meritano le altre.
+  const VIE_COL_SEGNO = new Set(['chat', 'assistente', 'riflessione']);
 
   const ms = (iso) => { const t = Date.parse(iso); return Number.isFinite(t) ? t : NaN; };
   const giornoDi = (t) => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
