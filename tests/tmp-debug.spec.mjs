@@ -15,7 +15,7 @@ test('debug', async ({ app, openTab, testServer }) => {
     const o = b._tasto;
     b._tasto = function (e, i) { globalThis.__k.push([i.type, i.key, i.code, !!b.trattenuti]); return o.call(b, e, i); };
     const v = b._vai;
-    b._vai = function (t) { globalThis.__k.push(['VAI', t]); return v.call(b, t); };
+    b._vai = function (t) { globalThis.__k.push(['VAI', t]); console.error('KK', JSON.stringify(globalThis.__k)); const r = v.call(b, t); console.error('KK dopo'); setTimeout(() => console.error('KK vivo'), 300); return r; };
   }));
   await con('batti', batti(app, [CTRL_L, ...'127.0.0.1:80/1', 'Return']));
   await dormi(2500);
