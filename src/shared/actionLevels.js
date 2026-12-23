@@ -5,11 +5,13 @@
 (function (global) {
   'use strict';
 
-  function lezione(a) {
+  function lezione(a, opzioni) {
     const P = global.SN_PREF;
-    if (P && P.lezioneDaAzione) return P.lezioneDaAzione(a);
+    if (P && P.lezioneDaAzione) return P.lezioneDaAzione(a, opzioni);
     return { testo: String((a && (a.testo ?? a.text ?? a.lezione)) ?? '').trim() };
   }
+  // `_max` lo scrive il main quando la riga da correggere è del diario, che ne ammette di più lunghe.
+  const correzione = (a) => lezione({ testo: a && a.nuovo }, { cosa: 'la correzione', ...(a && Number.isFinite(a._max) ? { max: a._max } : {}) });
   // Un testo che non è di Filo (scritto dal modello, o salvato e ripetuto) va in
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
