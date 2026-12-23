@@ -800,6 +800,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         : { ...d, content: [{ type: 'text', text: testa }, ...d.content] };
     }
   }
+  if (ripresa) threadMessages.push(...ripresa.messaggi);
   // #868.7 — la finestra del modello che risponde: quella detta da un rifiuto, o quella del listino di OpenRouter (il
   // modello che ha servito il giro, poi il primo della catena). Null se non si sa: vale il tetto in token.
   const finestraNota = async () => {
