@@ -1612,13 +1612,12 @@ export async function ultimoVerde({ root = ROOT, env = process.env, fetchImpl = 
   }
 }
 
-/** Il blocco in cima alle novità al commit `sha`, letto senza eseguirlo: null se non si legge. */
-export function bloccoAlCommit(root, sha) {
+/** I blocchi delle novità al commit `sha`, letti senza eseguirli: [] se non si leggono. */
+export function noteAlCommit(root, sha) {
   try {
     const testo = execFileSync('git', ['-C', root, 'show', `${sha}:src/shared/patchNotes.js`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
-    const l = leggiNote(testo);
-    return (l && l.note && l.note[0]) || null;
-  } catch (_) { return null; }
+    return (leggiNote(testo) || {}).note || [];
+  } catch (_) { return []; }
 }
 
 /** Il blocco da riscrivere: quello del commit dato o dell'ultimo verde; senza, quello della cartella col motivo. */
