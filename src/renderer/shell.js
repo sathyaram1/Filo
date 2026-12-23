@@ -165,7 +165,7 @@
   const MSG_FILO = (window.SN_MSG && window.SN_MSG.MSG) || {};
   // La home davanti: quella già aperta, o una nuova (dove stanno le carte di timer e sveglie).
   function apriHome() {
-    const home = (state.tabs || []).find((t) => /^filo:\/\/newtab\//.test(String(t.url || '')));
+    const home = state.tabs.find((t) => t.url && isHomeUrl(t.url));
     if (home) api.tabs.activate(home.id);
     else api.tabs.open('filo://newtab/');
   }
