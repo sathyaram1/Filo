@@ -794,6 +794,8 @@
     aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
+    // #1762 — cosa Filo propone nei campi dei siti fra ciò che è salvato, e `salva`: se chiede di salvare dopo un invio.
+    compilazione: { password: true, indirizzi: true, carte: true, salva: true },
     // #2378 — il testo scritto nei campi dei siti torna dopo una ricarica, una scheda riaperta o un riavvio; `giorni` fra
     // quelli di src/shared/testoDeiCampi.js.
     testoDeiCampi: { attivo: true, giorni: 7 },
