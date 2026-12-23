@@ -207,7 +207,7 @@ const chiusura = (app, v) => app.evaluate((_e, x) => globalThis.__filoHandlers.a
 
 test('in prova: il menu resta un attimo per la conferma, e l\'azione non lo aspetta', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p id="p" style="margin:120px 80px;font:20px sans-serif">parola</p><input id="i">');
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p style="margin:120px 80px;font:20px sans-serif"><span id="p">parola</span></p><input id="i">');
   const menu = menuDi(page);
   // Dal processo principale: quando l'azione parte per la pagina e quando il menu sparisce davvero.
   await app.evaluate(({ BrowserWindow }) => {
