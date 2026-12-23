@@ -102,7 +102,8 @@ async function cerca(q, opts) {
   const { dati } = await tutte(opts);
   let schede = [];
   try { schede = await globalThis.SN_ARCHIVED_TABS.list(); } catch (_) { schede = []; }
-  const r = cercaIn({ chats: dati.chats, pagine: dati.pagine, schede }, q);
+  const fonti = { chats: dati.chats, pagine: dati.pagine, schede };
+  const r = await conParoleImparate(fonti, q, cercaIn(fonti, q));
   let nascoste = [];
   try { nascoste = await F().chats({ ...(opts || {}), nascoste: 'solo' }); } catch (_) { nascoste = []; }
   if (!nascoste.length) return r;
