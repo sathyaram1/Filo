@@ -283,21 +283,31 @@ test('il gesto si racconta per quello che era', async ({ app, openTab, testServe
   }
 });
 
-for (const [quando, prepara] of Object.entries({
-  'con l\'interruttore spento': async (app) => { await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ schedePagine: { giudizio: false } })); },
-  'dove la privacy chiede prima': async (app) => { await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { livello: 'sempre' } } })); },
-  'senza un modello': async (app) => { await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO._perProve.usaModelloFinto(async () => { throw Object.assign(new Error('niente'), { code: 'NO_MODEL_FOR_ACTION' }); })); },
-})) {
-  test(`${quando} la scheda si apre subito e al modello non va niente`, async ({ app, openTab, testServer }) => {
-    await modello(app, 'pubblicita');
-    await prepara(app);
-    const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
-    const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
-    await page.click('#b');
-    await expect.poll(() => stato(app), { timeout: 3000 }).toMatchObject({ davanti: meta, nascoste: 0 });
-    expect(await domande(app)).toEqual([]);
-  });
+async function siApreSenzaChiedere({ app, openTab, testServer }) {
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(() => stato(app), { timeout: 3000 }).toMatchObject({ davanti: meta, nascoste: 0 });
+  expect(await domande(app)).toEqual([]);
 }
+
+test('con l\'interruttore spento la scheda si apre e al modello non va niente', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ schedePagine: { giudizio: false } }));
+  await siApreSenzaChiedere({ app, openTab, testServer });
+});
+
+test('dove la privacy chiede prima la scheda si apre e al modello non va niente', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { livello: 'sempre' } } }));
+  await siApreSenzaChiedere({ app, openTab, testServer });
+});
+
+test('senza un modello la scheda si apre', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO._perProve.usaModelloFinto(async () => { throw Object.assign(new Error('niente'), { code: 'NO_MODEL_FOR_ACTION' }); }));
+  await siApreSenzaChiedere({ app, openTab, testServer });
+});
 
 test('in incognito, al livello di serie, la scheda si apre e al modello non va niente', async ({ app, shell, testServer }) => {
   await modello(app, 'pubblicita');
