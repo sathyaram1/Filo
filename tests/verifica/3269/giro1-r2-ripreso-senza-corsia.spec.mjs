@@ -17,7 +17,7 @@ for (const conCorsia of [true, false]) {
     await chiedi(page, `riassumimi ${url} e poi metti un timer di 5 minuti`);
     await expect.poll(async () => (await visto(app)).chat.length, { timeout: 20_000 }).toBe(2);
     await page.locator('#stopBtn').click();
-    await expect(page.locator('#sendBtn')).toHaveAttribute('title', /Riprendi/, { timeout: 20_000 });
+    await expect(page.locator('#sendBtn')).toHaveAttribute('data-modo', 'riprendi',{ timeout: 20_000 });
     await page.locator('#sendBtn').click();
     await expect.poll(async () => ((await conferma(page).count()) ? 'chiede conferma' : (await timer(app)) ? 'partito' : 'aspetto'), { timeout: 20_000 }).not.toBe('aspetto');
     await expect(conferma(page)).toHaveCount(0);
