@@ -1,5 +1,5 @@
-// Sentinella della regola sui trade-off di costo (#1920): costo contro velocità o qualità lo decide chi lavora, con la
-// stima dai prezzi del momento e le alternative come impostazione; all'owner si chiede solo ciò che non si misura.
+// Sentinella della regola sui trade-off di costo (#1920, #3291): costo contro velocità o qualità, e memoria contro tempi,
+// li decide chi lavora coi numeri; all'owner si chiede solo ciò che non si misura.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
