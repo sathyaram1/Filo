@@ -1548,7 +1548,7 @@
     syncPrivacy();
     save();
   }
-  // L'uscita dalla casella dei siti in anticipo: un sito in più vuole «conferma»; detto no, la casella torna com'era.
+  // L'uscita dalla casella dei siti in anticipo: un sito in più vuole le parole del riquadro; detto no, la casella torna com'era.
   async function cambiaSitiAnticipo() {
     const prima = (mostrata && mostrata.privacy) || {};
     const siti = parseBlacklist($('privacy-siti-anticipo').value).valid;
