@@ -936,7 +936,7 @@
           const b = c.getBoundingClientRect();
           return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
         }),
-        fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
+        fuori: [...senzaCorte, ...pezzi.filter((n) => !(n.nodeType === 1 && /\bsn-confirm-(quote|testo|fatti|comando)(?=\s|$)/.test(n.className))).map((n) => n.textContent)].join('\n'),
         riquadro: primo ? {
           bg: primo.backgroundColor,
           bordo: primo.borderLeftColor,
