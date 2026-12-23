@@ -288,7 +288,7 @@ test('#2085 il clic su un gettone di una scheda aperta la porta davanti, dal cam
   } finally { await ripristina(app); }
 });
 
-test('#2085 nell\'Aiuto sopra un sito: la carta sta sotto il gettone, e il clic porta davanti la scheda', async ({ app, shell, openTab, testServer }) => {
+test('#2085 nell\'Aiuto sopra un sito: la carta sta accanto al gettone, dentro la finestra, e il clic porta davanti la scheda', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html('<title>Articolo sulla Tesla</title><p>Falcon Heavy</p>');
   await openTab(url);
