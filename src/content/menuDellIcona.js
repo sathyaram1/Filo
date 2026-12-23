@@ -105,7 +105,7 @@
     function blocco(it) {
       let ferma = !!it.bloccata;
       // Dice cosa farà il clic, come ogni voce che mette e toglie.
-      const detto = () => (ferma ? 'Sblocca: l\'ordine torna a seguire l\'uso' : 'Blocca qui');
+      const detto = () => (ferma ? 'Sblocca' : 'Blocca qui');
       const v = voce(detto(), async () => {
         const si = !ferma;
         const r = await ponte.blocca(it.id, si);
