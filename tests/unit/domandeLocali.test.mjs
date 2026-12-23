@@ -34,6 +34,9 @@ const domanda = (titolo, feedbackId = 'LAVORO') => ({
 const DOMANDE = [domanda('Bordo caldo o freddo?'), domanda('Indice per il menu?')];
 const CRITICA = 'Provato tutto con calma, dal menu e dalla tastiera, con il tema chiaro e con quello scuro.\n[2i?] Il bordo è grigio: caldo? Consiglio caldo.\n[1i?] Il menu è lento: un indice?';
 
+/** Il codice del rilievo che ha la domanda con quel titolo, come lo stampa la critica. */
+const codice = (entry, titolo) => L.chiaveRilievo(entry.derived.find((f) => f.domanda && f.domanda.titolo === titolo));
+
 function fileCon(contenuto) {
   const f = join(cartellaTemporanea('domande-locali-'), 'domande.json');
   writeFileSync(f, JSON.stringify(contenuto));
