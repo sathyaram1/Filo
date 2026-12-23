@@ -38,7 +38,12 @@ Warning: IO exception while downloading manifest
 Warning: Still waiting for package manifests to be fetched remotely.
 Warning: Failed to find package 'platform-tools'`;
 
-function prepara({ sdkCade = false, gradleCade = false }) {
+// sdkmanager 20.0 con l'elenco già in cache e l'indirizzo chiuso: riprovare non serve.
+const SDK_VIETATO = `Loading package information...
+Loading local repository...
+Warning: An error occurred while preparing SDK package Android SDK Build-Tools 37: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden".`;
+
+function prepara({ sdkCade = false, gradleCade = false, uscitaSdk = SDK_SENZA_ELENCO, tempo = 100000 }) {
   const base = cartellaTemporanea('android-rete-');
   try {
     const [java, sdk, casa] = ['java', 'sdk', 'gradle'].map((d) => join(base, d));
