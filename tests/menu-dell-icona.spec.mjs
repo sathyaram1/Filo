@@ -78,7 +78,7 @@ test('trascinata su un\'altra le due si scambiano e la trascinata resta bloccata
   await expect(menu.piu).toBeVisible();
   const prima = await inVista(menu);
   expect(prima.length).toBeGreaterThan(2);
-  const di = (id) => menu.locator(`.sn-menu-griglia > [data-sn-icon-id="${id}"]`);
+  const di = (id) => menu.locator(`.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id="${id}"]`);
   await trascina(menu, di(prima[0]), di(prima[2]));
   const voluto = [prima[2], prima[1], prima[0], ...prima.slice(3)];
   await expect.poll(() => inVista(menu)).toEqual(voluto);
