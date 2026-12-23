@@ -34,7 +34,8 @@ for (const [nome, argomenti] of [
       const r = spawnSync('npm', ['run', 'android:chiave', ...argomenti, copia], {
         cwd: ROOT, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, NODE_OPTIONS: `--import ${pathToFileURL(finto)}` },
       });
-      expect(existsSync(segreto) ? readFileSync(segreto, 'utf8') : '', `la chiave non è tornata su GitHub:\n${r.stdout}${r.stderr}`).toBe(chiave);
+      // Un confronto secco: un testo diverso stamperebbe la chiave nel registro.
+      expect(existsSync(segreto) && readFileSync(segreto, 'utf8') === chiave, `la chiave non è tornata su GitHub:\n${r.stdout}${r.stderr}`).toBe(true);
     } finally { rmSync(casa, { recursive: true, force: true }); }
   });
 }
