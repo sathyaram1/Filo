@@ -648,8 +648,11 @@
   }
   // `perche` = la frase di Filo su cosa fa chiedere stavolta (il perimetro, un indirizzo che nessuno ha scritto).
   function daParti(parti, { perche = '', cosa = 'questa azione' } = {}) {
-    const { righe, testo } = righeDaParti(parti);
-    const prima = String(righe[0] || '').replace(/^Filo (?:vuole|sta per)\s+/i, '');
+    const { righe, testi } = righeDaParti(parti);
+    // «impostare: Tema → Scuro» si dice «Impostare tema su Scuro?»: coi due punti il titolo resterebbe «Impostare?».
+    const prima = String(righe[0] || '').replace(/^Filo (?:vuole|sta per)\s+/i, '')
+      .replace(/^impostare: (.)(\S*)/i, (_, a, b) => `Impostare ${/^\p{Lu}/u.test(b) ? a : a.toLowerCase()}${b}`)
+      .replace(/^(Impostare .*?)\s*→\s*/, (_, a) => `${a} su `).replace(/ su $/, '');
     const fine = fineFrase(prima);
     const frase = maiuscola(prima.slice(0, fine).trim());
     const verbo = imperativo((frase.match(/^\p{L}+/u) || [''])[0]);
