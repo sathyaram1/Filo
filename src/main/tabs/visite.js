@@ -193,6 +193,8 @@ class VisiteSchede {
   }
 
   caricata(wc) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) { sospesa.caricata = true; return; }
     const v = this.inAttesa.get(wc);
     if (v && !v.inPagina) this.scrivi(wc);
   }
