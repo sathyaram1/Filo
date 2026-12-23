@@ -573,7 +573,7 @@
   }
 
   global.SN_MOTO = {
-    TETTO_MS, CORSO, CLIC, STATO, ERRORE, durataTotale, guarda, inCorso, alPosto, passa, errore, aggiorna, fattore,
+    TETTO_MS, CORSO, CLIC, STATO, ERRORE, durataTotale, guarda, conferma, inCorso, alPosto, passa, errore, aggiorna, fattore,
   };
 
   if (conDocumento) {
