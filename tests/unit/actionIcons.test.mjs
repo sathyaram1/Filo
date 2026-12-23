@@ -108,7 +108,7 @@ test('svg() restituisce un SVG della taglia chiesta (14 di default)', () => {
 });
 
 test('le icone delle azioni rispettano la famiglia (24×24, outline, 1.75, dentro il margine)', () => {
-  const nomi = new Set([...Object.values(AI.AZIONI), ...Object.values(AI.PREVISTE), ...Object.values(AI.STATI)]);
+  const nomi = new Set([...Object.values(AI.AZIONI), ...Object.values(AI.PREVISTE), ...Object.values(AI.STATI), ...Object.values(AI.MAZZI)]);
   // `translate` è un'icona storica (glifi 文/A disegnati come path) e sfora
   // il margine di 1px: la regola vale per quelle disegnate per le azioni.
   const storiche = new Set(['translate']);
