@@ -1569,8 +1569,8 @@
     save({ anticipoConfermato: true });
   }
 
-  // Un sito tolto da quelli dove Filo chiede sempre alza quanto esce: «conferma» all'uscita dalla casella, come dalla
-  // chat. Detto no, i siti tolti tornano nella casella; quelli aggiunti restano.
+  // Un sito tolto da quelli dove Filo chiede sempre alza quanto esce: il riquadro all'uscita dalla casella, lo stesso
+  // della chat. Detto no, i siti tolti tornano nella casella; quelli aggiunti restano.
   // Se alza lo decide il calcolo condiviso (lo stesso della chat e degli annulli): qui solo quali siti nominare.
   const sitiTolti = (prima, dopo) => {
     const come = (siti) => ({ security: { pagineDelicate: { siti } } });
