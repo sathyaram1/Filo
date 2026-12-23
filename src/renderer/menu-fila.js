@@ -88,5 +88,5 @@
     return { apri };
   }
 
-  g.SN_MENU_FILA = { vocePerRiaprire, vociFila, vociIncognito, vociFinestra, menuPer, collega };
+  g.SN_MENU_FILA = { MENU, vocePerRiaprire, vociFila, vociIncognito, vociFinestra, menuPer, collega };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
