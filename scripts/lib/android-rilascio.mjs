@@ -10,7 +10,6 @@ export const SCHEDA = 'filo-android.json';
 // Il nome con cui la scheda nuova arriva: prende quello vero con un cambio di nome, così l'app non la legge mai a metà.
 const SCHEDA_IN_ARRIVO = 'filo-android.nuova.json';
 export const NOVITA = 'android/novita.txt';
-export const indirizzoScheda = (repo) => `https://github.com/${repo}/releases/download/${TAG}/${SCHEDA}`;
 export const nomeApk = (versione) => `Filo-${versione}.apk`;
 export const nomeVersione = (versione) => `0.0.${versione}`;
 const APK = /^Filo-(\d+)\.apk$/;
