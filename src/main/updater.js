@@ -195,7 +195,15 @@ function avvisaRitirata(versione) {
     versione, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici,
   });
   return inFila(async () => {
-    if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+    if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) {
+      dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+      return;
+    }
+    // La carta già scritta segue la scelta di adesso su chi installa.
+    const FiloMem = globalThis.SN_FILO_MEMORY;
+    for (const n of (await FiloMem?.listNotifications?.()) || []) {
+      if (n.action?.tipo === TIPO_RITIRATA && n.action.versione === versione && await FiloMem.setNotificationText?.(n.id, testo)) annunciaHome();
+    }
   });
 }
 
