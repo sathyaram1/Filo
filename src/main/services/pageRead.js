@@ -563,6 +563,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
         inCache(url, esito);
       }
     }
+    esito = await conSeguito(esito, da, { pericolo });
     if (esito.ok && esito.fonte) fonte = esito.fonte;
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
