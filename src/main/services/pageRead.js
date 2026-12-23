@@ -567,10 +567,8 @@ async function leggiLaScheda(wc, chiave, url, da, completa = async (x) => x) {
   const r = await leggiDallaScheda(wc);
   if (!r) return null;
   const e = await estraiInDisparte(r.html, r.url || url);
-  const letto = {
-    ok: true, url: r.url || url, titolo: e.titolo, testo: e.testo, soloJavaScript: false, lettaInParte: !!r.tagliata,
-    finePrincipale: e.finePrincipale,
-  };
+  const { titolo, testo, finePrincipale } = e;
+  const letto = { ok: true, url: r.url || url, titolo, testo, finePrincipale, soloJavaScript: false, lettaInParte: !!r.tagliata };
   if (!e.testo.trim()) return { vuota: letto };
   return { esito: ricordaLaScheda(chiave, await completa(letto)) };
 }
