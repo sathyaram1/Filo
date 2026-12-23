@@ -750,9 +750,9 @@ class EventiSchede {
     // §2.1 — una scheda che suona NON si archivia mai. La forma dell'evento cambia da una
     // versione di Electron all'altra: audibleFromEvent le normalizza tutte.
     wc.on('audio-state-changed', (e, arg) => {
-      const audible = audibleFromEvent(e, arg);
+      const audible = Audio.audibleFromEvent(e, arg);
       // Quando ha suonato un lettore della pagina: «rimettimi la musica» riprende questa, anche chiusa o dopo un riavvio
-      // (#1397). Un suono di notifica o un video muto non contano: serve un lettore in corsa che si sente.
+      // (#1397).
       const cambia = tab.audible !== audible;
       tab.audible = audible;
       aggiornaSuono(tab);
