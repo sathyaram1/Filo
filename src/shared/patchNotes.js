@@ -14,6 +14,9 @@
         { testo: 'A schermo intero le schede scendono sopra la pagina senza spostarla. Quando un timer suona, il tasto destro sul suo avviso lo pospone di 5 o 10 minuti o lo fa ripartire con la stessa durata, e il tasto destro funziona anche sul resto della fila delle schede. A Filo puoi chiedere anche di ingrandire o chiudere la finestra, di uscire, e di fermare uno scaricamento o copiarne il link.', segnalazione: 2097 },
         { testo: 'Nella chat dei Mazzi puoi parlare col microfono. Le carte trovate arrivano man mano, vedi quante ne sono state scartate e puoi aprirle, e Filo sa dirti e aprirti su Scryfall la ricerca che ha usato.', segnalazione: [1863, 948, 1269] },
         { testo: 'In Opzioni, «Host dei modelli» su «Più veloce» segue i tempi misurati sul tuo computer: Filo chiede prima l\'host che finisce prima la risposta, e sotto ogni modello leggi l\'ordine e i secondi.', segnalazione: 1371 },
+        { testo: 'Se chiedi a Filo una cosa che c\'è già in una versione più nuova, te lo dice («Arriva con l\'aggiornamento») e ti dà il pulsante per aggiornare, invece di preparare una segnalazione.', segnalazione: 3487 },
+        { testo: 'Quando una tua segnalazione è risolta, il riquadro all\'avvio ti dice cosa puoi fare adesso, con «Provalo» e «Non mi convince» per rispondere subito.', segnalazione: 3487 },
+        { testo: 'Il riquadro delle novità dice al massimo cinque cose, quelle che puoi usare subito. Tutte le altre restano nella pagina Novità.', segnalazione: 3487 },
       ],
       fixes: [
         { testo: 'Nell\'Editor, se il titolo, il riassunto o una risposta sul documento non riescono, leggi il motivo vero e il tasto per rimediare; un documento troppo lungo per il modello scelto si rilegge più corto e la risposta arriva.', segnalazione: 3420 },
@@ -22,6 +25,7 @@
         { testo: 'Nell\'app Bluetooth della home, a Bluetooth spento «Cerca altri dispositivi» non compare più a vuoto: quando lo riaccendi, la ricerca dei nuovi parte da sola.', segnalazione: [2395, 2396] },
         { testo: 'Se chiedi a Filo di estrarre un archivio direttamente nella tua cartella personale, ora ti chiede di scrivere «conferma» prima di farlo.', segnalazione: 3461 },
         { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
+        { testo: 'Se chiedi a Filo che versione è, risponde con quella che stai usando.', segnalazione: 3487 },
       ],
     },
     {
