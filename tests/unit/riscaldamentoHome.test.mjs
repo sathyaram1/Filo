@@ -45,6 +45,7 @@ function homeConBozza() {
   vm.createContext(ctx);
   vm.runInContext(leggi('src', 'shared', 'messages.js'), ctx);
   vm.runInContext(leggi('src', 'shared', 'sistema.js'), ctx);
+  vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema.js'), ctx);
   const MSG = ctx.SN_MSG.MSG;
   ctx.SN_DASH_SISTEMA.init({ send: (m) => { mandati.push(m); return Promise.resolve({ ok: true }); }, MSG, ICONS: {}, bozza: () => 'una bozza' });
