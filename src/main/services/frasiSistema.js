@@ -200,6 +200,30 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
   return fuori;
 }
 
+// #3234 — quello che di un elenco non si è potuto leggere, e perché: senza, Filo risponde che una rete a 5 GHz non c'è.
+function nonLetto(o) {
+  const wifi = o.cosa === 'wifi';
+  const righe = [];
+  const s = o.senzaNome;
+  if (s) {
+    const come = [s.banda ? `a ${s.banda} GHz` : '', s.segnale != null ? `segnale ${s.segnale}%` : ''].filter(Boolean).join(', ');
+    righe.push(`Il computer è collegato a una rete di cui il sistema nasconde il nome${come ? `: adesso ${come}` : ''}.`);
+  }
+  const PERCHE = {
+    posizione: `Windows non le dà senza il permesso della posizione. ${spiega('posizione', { cosa: 'wifi' }).dove}`,
+    'posizione-mac': 'macOS nasconde i nomi delle reti in vista alle app senza il permesso della posizione.',
+    'radio-spenta': 'il Wi-Fi è spento.',
+    'non-date': 'il sistema non le ha date. Riprovando fra qualche secondo possono arrivare.',
+  };
+  if (o.nonViste) {
+    righe.push(`Le reti in vista adesso, col loro segnale e la loro banda, non si sono potute leggere: ${PERCHE[o.nonViste] || PERCHE['non-date']} Se ce n'è una a 5 GHz non si sa: dillo, non dire che non c'è.`);
+  } else if ([...o.elenco, ...(Array.isArray(o.nuove) ? o.nuove : [])].some((x) => x.segnale != null && !x.bande)) {
+    righe.push('Dove la banda manca, il sistema non l\'ha detta: non si sa quale sia.');
+  }
+  if (o.parziale) righe.push(`La lettura si è fermata prima della fine: ne può mancare qualcun${wifi ? 'a' : 'o'}.`);
+  return righe.map((r) => `\n${r}`).join('');
+}
+
 // L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
 // busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
 function perModello(o) {
