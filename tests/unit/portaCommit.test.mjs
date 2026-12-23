@@ -139,6 +139,8 @@ test('porta-commit si ferma senza toccare niente: modifiche aperte, commit inven
   git(wt, 'checkout', '-q', '-b', 'ramo2', 'HEAD~1'); committa(wt, 'c.txt', 'c\n');
   git(wt, 'merge', '-q', '--no-edit', 'claude/altro');
   no([git(wt, 'rev-parse', 'HEAD')], /è una fusione/);
+  writeFileSync(join(work, '.git', 'MERGE_HEAD'), `${a}\n`);
+  no([a], /una fusione è a metà/);
 });
 
 test('porta-commit senza sapere qual è il ramo assegnato lavora sul ramo in cui sta, mai sulla linea principale', (t) => {
