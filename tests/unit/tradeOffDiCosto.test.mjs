@@ -76,7 +76,7 @@ test('chi verifica: un trade-off di costo con stima e opzioni non è un rilievo,
 });
 
 // #3291: memoria contro tempi non era «costo» alla lettera, e chi lavorava la chiedeva all'owner (D-456).
-test('la sola ottimizzazione: ogni ruolo che può chiedere ha la definizione, scritta una volta sola', () => {
+test('la sola ottimizzazione: ogni ruolo che può chiedere sa che non si chiede, e la definizione sta solo nella spec', () => {
   const TITOLO = '## Una domanda per l\'owner si scrive per lui';
   const ruoli = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'ripresa' }], ['fixer', { caso: 'riallineamento' }],
     ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'corto' }], ['verifier', { scope: 'chiusura' }],
