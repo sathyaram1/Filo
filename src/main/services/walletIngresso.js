@@ -322,7 +322,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (!attivo()) return 'spento';
     if (walletStore.personalKey()) {
       fermaRicontrollo();
-      if (!posto || posto.stato !== 'ok') await salvaPosto({ stato: 'ok' });
+      if (!posto || !['ok', 'fermo'].includes(posto.stato)) await salvaPosto({ stato: 'ok' });
       return 'ok';
     }
     let d = { azione: 'riscatta' };
