@@ -45,6 +45,19 @@ test('un file dice dove, quanto pesa e dove ne resta una copia uguale; una dello
   assert.deepEqual(v.copie, [join(d, 'copia.txt')]);
 });
 
+test('le copie si cercano anche nelle cartelle dell\'utente, che di serie sono Scrivania, Documenti e Download', async (t) => {
+  const d = casa(t);
+  const cartelle = ['Scrivania', 'Documenti', 'Download'].map((n) => join(d, n));
+  for (const c of [join(d, 'lavoro'), ...cartelle]) mkdirSync(c);
+  writeFileSync(join(d, 'lavoro', 'a.txt'), 'uguale');
+  for (const c of cartelle) writeFileSync(join(c, 'altro nome.txt'), 'uguale');
+  const f = join(d, 'lavoro', 'a.txt');
+  const [v] = await F.completa([F.vocedi(f, await F.stato(f))], { dellUtente: cartelle });
+  assert.deepEqual(v.copie, cartelle.map((c) => join(c, 'altro nome.txt')));
+  const fonte = readFileSync(join(ROOT, 'src', 'main', 'services', 'fattiDelDisco.js'), 'utf8');
+  for (const c of ['desktop', 'documents', 'downloads']) assert.match(fonte, new RegExp(`'${c}'`), c);
+});
+
 test('un comando che cancella porta i fatti dei suoi file; quello che non c\'è resta col solo nome', async (t) => {
   const d = casa(t);
   writeFileSync(join(d, 'a b.txt'), 'ciao');
