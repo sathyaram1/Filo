@@ -322,7 +322,7 @@ finché l'owner non la copre).
 
 **Il no del controllo automatico dei comandi** (#3331). Quello della modalità
 automatica delle sessioni cloud va nei Ricevuti dell'owner, e `sblocca` non lo
-tocca. Fa eccezione, e ferma il lavoro come un guasto, il no col motivo in un
+tocca: i no per sicurezza li guarda lui (D-511). Fa eccezione, e ferma il lavoro come un guasto, il no col motivo in un
 elenco chiuso sul server (cancellazioni che restano nel contenitore) o senza un
 giudizio (servizio giù, azione non valutata). Un motivo assente o sconosciuto, o
 una regola nominata accanto, vanno all'owner. Ognuno che passa di qui lascia una
