@@ -405,7 +405,7 @@ class NavigazioneSchede {
       if (k === 't' && input.shift) return input.isAutoRepeat || conta('reopen-closed-tab', () => this.riapriChiusa({ tasto: 'ctrl_shift_t' }).catch(() => {}));
       if (k === 't') { strada('newTab'); return conta('new-tab', () => this.openTab('filo://newtab/')); }
       if (k === 'w') return conta('close-tab', () => this.closeTab(tab.id, { via: 'ctrl_w' }));
-      if (k === 'l') return conta('address-bar', () => this.vaiAScrivereUnIndirizzo(tab.id, { tasto: 'ctrl_l' }).catch(() => {}));
+      if (k === 'l') return conta('address-bar', () => this.vaiAScrivereUnIndirizzo({ tasto: 'ctrl_l' }));
       if (k === 'r') { strada('reload'); return conta('reload', () => this.reload(tab.id)); }
     }
     return false;
