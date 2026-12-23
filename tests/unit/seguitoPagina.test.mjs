@@ -78,6 +78,27 @@ test('una scheda letta tutta non scarica niente', async () => {
   });
 });
 
+test('una pagina aperta nella vista nascosta e letta a metà prende il seguito anche lei, e l\'avviso non parla di schede', async () => {
+  const salvata = { scarica: PR._dip.scarica, rendi: PR._dip.rendi };
+  const chieste = [];
+  PR._cache.clear();
+  PR._dip.rendi = async (u) => ({ ok: true, url: u, html: pagina(righe(1, 100)), tagliata: true, coperture: null });
+  PR._dip.scarica = async (u) => { chieste.push(u); return new Response(INTERA, { headers: { 'content-type': 'text/html' } }); };
+  try {
+    const url = 'https://registro.example/nascosta';
+    const r = await PR.leggiPagina(url);
+    assert.equal(r.fonte, 'resa');
+    assert.ok(r.testo.slice(r.seguitoDa).startsWith('Spedizione 101 '), r.testo.slice(r.seguitoDa, r.seguitoDa + 80));
+    const resto = await PR.leggiPagina(url, { da: r.fino });
+    assert.ok((r.testo + resto.testo).includes('ULTIMA_RIGA'));
+    assert.deepEqual(chieste, [url]);
+    assert.ok(!avvisoSeguito(r, { dove: 'qui' }).includes('scheda'));
+  } finally {
+    PR._dip.scarica = salvata.scarica;
+    PR._dip.rendi = salvata.rendi;
+  }
+});
+
 test('il contorno della scheda, che sta in fondo al testo, non sposta il punto in cui riparte la copia', async () => {
   const menu = '<div class="sidebar"><p>OFFERTA_DEL_GIORNO: pacchi a metà prezzo fino a domenica sera, in tutte le filiali d\'Italia.</p></div>';
   await conScheda({ letto: pagina(righe(1, 100), menu), copia: pagina(righe(1, 130)) }, async ({ leggi }) => {
