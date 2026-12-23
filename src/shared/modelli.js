@@ -82,6 +82,7 @@
     [ACTIONS.FILE_NAME]: 'Nomi dei file',
     [ACTIONS.BT_DISPOSITIVO]: 'Dispositivi Bluetooth',
     [ACTIONS.WIFI_RETE]: 'Reti Wi-Fi',
+    [ACTIONS.RIFLESSIONE]: 'Riflessione',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati',
     [ACTIONS.IMAGE_GEN]: 'Chat con Filo',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic',
