@@ -128,7 +128,7 @@ export function perche(uscita) {
   const codici = [...t.matchAll(CODICE)].map((m) => Number(m[1]));
   // Prima della rete: chi rifiuta un indirizzo spesso chiude anche la connessione, e quel no resta.
   if (codici.some((c) => [401, 403, 407].includes(c))) return 'vietato';
-  if (codici.some((c) => c === 408 || c === 429 || c >= 500) || RETE.test(t) || depositoMuto(t)) return 'rete';
+  if (codici.some((c) => c === 408 || c === 429 || c >= 500) || RETE.test(t) || senzaPlugin) return 'rete';
   return 'altro';
 }
 
