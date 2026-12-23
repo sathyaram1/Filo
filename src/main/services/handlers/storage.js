@@ -377,6 +377,8 @@ module.exports = function register(on, ctx) {
   // La lista ha un file suo, non storage.json (#1258): services/cronologiaAppunti.js.
   const Appunti = () => require('../cronologiaAppunti');
   const chiaveAppunto = (x) => globalThis.SN_CLIPBOARD.chiave(x);
+  // Le parole di un collegamento o la descrizione di un'immagine: oltre non è più un nome.
+  const NOME_MAX = 2000;
   on(MSG.GET_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!(await AppuntiDaiSiti.elencoLeggibile(sender, origin))) return vietato;
     // `campo`: il menu che apre «Incolla» su un campo vuole anche le altre forme degli appunti di adesso (#2557).
