@@ -43,6 +43,7 @@ const PAGINE = {
 
 async function server() {
   const ricevuti = [];
+  const chiesti = [];
   const srv = http.createServer((req, res) => {
     let corpo = '';
     req.on('data', (c) => { corpo += c; });
