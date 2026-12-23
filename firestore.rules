@@ -407,6 +407,15 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // config/versioniRitirate (#2120) → `versioni`: le versioni di Filo da non installare, scritte dall'owner in
+    // Gestione. Lettura pubblica: ogni Filo installato lo legge senza accesso prima di aggiornarsi, e se non lo legge
+    // rimanda. A parte da ancoreRilascio, che non si riscrive.
+    match /config/versioniRitirate {
+      allow read: if true;
+      allow create, update: if isAdmin() && versioniRitirateValide(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     // config/supportModels → modelli per gli slot di supporto (sanitizer,
     // judge1, judge2, judge3, judgeDynamic, judgeRedTeam, judgePriority). Ogni
     // campo è una stringa catena di nickname ("flash, flash-or"), stesso
