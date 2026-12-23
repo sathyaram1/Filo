@@ -301,7 +301,7 @@ module.exports = function register(on, ctx) {
       // Le impostazioni passano da applySettingsUpdate, così il backup è attivo subito senza
       // riavviare. Si riscrivono solo le chiavi che cambiano: gli altri listener non si svegliano.
       const settings = merged[SETTINGS_KEY];
-      // Un backup non alza l'autonomia di Filo: alzarla vuole «conferma» (#530).
+      // Un backup non alza l'autonomia di Filo: alzarla vuole le parole del riquadro (#530).
       const A = globalThis.SN_AUTONOMIA;
       if (A && settings && typeof settings === 'object') {
         settings.autonomia = A.unisciPiuStretta((current[SETTINGS_KEY] || {}).autonomia, ((pending.data || {})[SETTINGS_KEY] || {}).autonomia);
