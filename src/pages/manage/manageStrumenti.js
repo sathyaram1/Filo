@@ -465,7 +465,7 @@
   });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => {
-      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'automation' && owner) caricaOrdine();
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'automation' && owner) { caricaOrdine(); caricaChiusura(); }
       if (!m ||m.type !== (MSG.AUTH_CHANGED || 'auth_changed')) return;
       if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) apriAutomazioni();
       else soloOwner();
