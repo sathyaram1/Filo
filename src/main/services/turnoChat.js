@@ -1433,6 +1433,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
+      await fotoTurno.registra(threadMessages.length - 1);
     }
   } catch (e) {
     // Turno fallito: la prenotazione della ripresa si rilascia subito, o nessuna scheda potrà
