@@ -429,7 +429,10 @@
     // sbaglio: senza un'etichetta diventa una riga vuota che non si capisce.
     clipboard_only_spaces: 'Spazi vuoti (%d caratteri)',
     clipboard_empty_entry: 'Voce vuota',
-    clipboard_image_no_model: 'Immagine (nessun modello per la descrizione)',
+    // #2557 — da dove viene una voce, e la copia che non ci sta.
+    clipboard_da_programma: 'un altro programma',
+    clipboard_troppo_grande: 'Questa copia è troppo grande per la cronologia degli appunti (%s: il massimo è %m). Negli appunti c\'è, intera.',
+    clipboard_image_no_model:'Immagine (nessun modello per la descrizione)',
     clipboard_image_delicata: 'Immagine da una pagina delicata',
     clipboard_image_senza_descrizione: 'Immagine',
     clipboard_image_non_descritta: 'Immagine (descrizione non arrivata)',
