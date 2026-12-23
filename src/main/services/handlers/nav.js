@@ -78,12 +78,6 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  on(MSG.OPEN_HISTORY, async (msg, sender) => {
-    const win = winOf(sender);
-    if (win?._filoTabs) contata('history', () => win._filoTabs.openTab('filo://history/history.html'));
-    return { ok: true };
-  });
-
   on(MSG.OPEN_OPTIONS, async (msg, sender, origin) => {
     const win = winOf(sender);
     if (win?._filoTabs && isFilo(origin)) contaPagina('filo://options/options.html', msg && msg.via, win);
