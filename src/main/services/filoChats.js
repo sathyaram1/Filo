@@ -292,6 +292,6 @@
 
   global.SN_FILO_CHATS = {
     list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear, segnaFonti, nascondi, dimenticaMemoria, dimenticaDiario, copieDimenticate: () => copieInCorso,
+    remove, clear, segnaFonti, nascondi, dimenticaMemoria, copieDimenticate: () => copieInCorso,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
