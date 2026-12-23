@@ -61,8 +61,8 @@ test('archiviare una 3 dentro un lavoro che continua a 3 la sposta, non la togli
 });
 
 test('il manutentore non tiene una copia sua della regola', () => {
-  const src = readFileSync(join(ROOT, 'scripts', 'manutentore.mjs'), 'utf8');
-  assert.match(src, /import '\.\.\/src\/shared\/prioritaTre\.js'/);
+  const src = sorgenteManutentore(ROOT);
+  assert.match(src, /import '(?:\.\.\/)+src\/shared\/prioritaTre\.js'/);
   assert.match(src, /PRIORITA_TRE\.scrittura\(/);
   assert.match(src, /PRIORITA_TRE\.archiviazione\(/);
   assert.doesNotMatch(src, /Number\(attuale\) === 3/);
