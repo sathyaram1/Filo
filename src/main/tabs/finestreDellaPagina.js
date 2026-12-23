@@ -354,8 +354,8 @@ class FinestreDellaPagina {
   // Notifica la shell che un popup è stato bloccato sul tab `tabId`. La shell
   // mostra l'avviso "Bloccato popup da <host>" con «Apri» per aprirlo.
   // `pagina`: l'avviso chiuso dall'utente tace finché la scheda resta su quella pagina. `chiesta`: la pagina che l'aveva
-  // aperta, se intanto può essere cambiata.
-  _notifyPopupBlocked(tabId, url, wc = null, chiesta = '') {
+  // aperta, se intanto può essere cambiata. `delClic`: l'ha fermata il giudizio su un clic vero, e l'avviso non tace mai.
+  _notifyPopupBlocked(tabId, url, wc = null, { chiesta = '', delClic = false } = {}) {
     try {
       let pagina = String(chiesta || '').split('#')[0];
       try { if (!pagina && wc) pagina = String(wc.getURL() || '').split('#')[0]; } catch (_) {}
