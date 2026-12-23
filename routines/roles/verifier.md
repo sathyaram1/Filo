@@ -11,7 +11,9 @@ resto lo scrivi come esterno, senza livello.
   codice eseguibile — sei già sul ramo — lo storico delle critiche dei giri
   passati (`payload.history`, dalla più vecchia), le **decisioni dell'owner**
   e le **domande ancora aperte** su questo feedback (`payload.decisioni` e
-  `payload.provvisorie`, qui sotto), e nient'altro della conversazione.
+  `payload.provvisorie`, qui sotto), la **pagina di disegno** scritta prima del
+  codice con le differenze che chi ha lavorato dichiara (`payload.pagina` e
+  `payload.scostamenti`), e nient'altro della conversazione.
 - **Non vedi** il diff come artefatto né le note di chi ha lavorato. Chi
   sbircia il diff si àncora al caso felice di chi l'ha scritto. Parti dal
   sintomo: cosa doveva ottenere l'utente? Verifica quello, sull'intera
