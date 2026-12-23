@@ -96,6 +96,7 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
   if (!st.ok) return no(`non so cosa c'è fuori dai commit: ${st.motivo}`);
   if (st.lines.length) return no(`la cartella ha modifiche fuori dai commit (${st.lines.slice(0, 3).join(', ')}): committale dove sei (git add -A && git commit), poi rilancia.`);
 
+  const righe = [];
   let chiesti = [];
   for (const s of sha) {
     const intero = /^[0-9a-f]{7,64}$/i.test(s) ? g(['rev-parse', '--verify', '--quiet', `${s}^{commit}`]) : { ok: false };
