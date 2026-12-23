@@ -82,8 +82,9 @@
     let prima = null; // il pezzo prima di una redirezione, mentre si legge il nome del file
     let crudo = false; // dopo `--%`
     let documenti = []; // i `<<FINE` di cui si aspetta il testo
+    let tubo = false;
     const senzaFile = () => { if (prima !== null) { cur = `${prima} `; prima = null; } };
-    const chiudi = (aperta = false) => { senzaFile(); if (cur.trim()) pezzi.push({ testo: cur, aperta }); cur = ''; };
+    const chiudi = (aperta = false) => { senzaFile(); if (cur.trim()) { pezzi.push({ testo: cur, aperta, tubo }); tubo = false; } cur = ''; };
     // Lo stesso testo si divide una volta: un documento dentro l'altro ci arriva da due strade, e raddoppierebbe a ogni livello.
     const dentro = (testo) => { if (come.visti.has(testo)) return; come.visti.add(testo); if (prof < PROF_MAX) for (const p of dividi(testo, come, prof + 1)) pezzi.push(p); else pezzi.push({ testo, dubbio: true }); };
     // Nel testo di un documento le virgolette non proteggono niente: un sotto-comando parte lo stesso.
