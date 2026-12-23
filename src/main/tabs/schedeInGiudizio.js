@@ -6,6 +6,7 @@ const Giudizio = require('../services/schedeGiudizio');
 const Permessi = require('../services/permessiPagine');
 const ProxyTab = require('../services/proxyTab');
 const FileDelComputer = require('../services/fileDelComputer');
+const { riquadroArrivato } = require('../services/riquadroArrivato');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
 require('../../shared/authPopup');
 require('../../shared/stessoSito');
