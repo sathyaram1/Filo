@@ -223,7 +223,7 @@ rilascio come domanda al manutentore, non all'owner: il server lo sveglia, lui
 risponde nel feedback con una nota, il lavoro riparte. Su un lavoro già
 verificato, o in attesa di riallineamento, la nota la riceve il correttore, che
 può applicarla: controllo, cancello e riallineamento per ruolo non la
-applicherebbero (#2704). All'owner arrivano solo le scelte vere (SPEC-DOMANDE § 3).
+applicherebbero (#2704). All'owner arriva solo ciò che tocca l'elenco chiuso (SPEC-DOMANDE § 3.1).
 Fa eccezione la domanda scritta da un biglietto non fidato su un lavoro fidato:
 il manutentore non la legge, e il server porta all'owner un «da fare» col
 perché, uno per lavoro, il cui «Fatto» dichiara fidati ramo e note e lo
