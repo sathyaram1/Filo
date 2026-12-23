@@ -81,7 +81,8 @@ che non hai potuto provare si dichiara, non si tace.
 ## La lettura del diff, dopo il tuo verdetto
 
 Usando Filo non si vedono due cose: lo stesso conto scritto in due posti, e
-prove che non bastano per quello che il lavoro cambia. Le guarda una lettura
+prove che non bastano per quello che il lavoro cambia, o che sono di troppo
+(le prove nuove del criterio 11). Le guarda una lettura
 del diff con la richiesta davanti. Quando la critica è scritta e le prove del
 giro sono nel ramo, prima di registrarla, lancia UN sotto-agente in primo
 piano (`subagent_type: routine-lettura`, `run_in_background: false`; se il tipo
