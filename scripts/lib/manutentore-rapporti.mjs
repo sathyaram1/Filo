@@ -389,7 +389,12 @@ export function contoSessioni(rapporti) {
       // Spesa per modello e contesto iniziale viaggiano nelle note (il server rifiuta i campi che non conosce).
       const note = Array.isArray(rep.notes) ? rep.notes.map(String) : [];
       const daNota = (leggi, prefisso) => { for (const n of note) if (n.startsWith(prefisso)) { const v = leggi(n); if (v) return v; } return null; };
-      dividi({ ...rep, perModello: rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`) }, Number(rep.costUsd) || 0, ticket);
+      const perModello = rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`);
+      dividi({ ...rep, perModello }, Number(rep.costUsd) || 0, ticket);
+      const vecchi = new Set([...(Array.isArray(rep.models) ? rep.models : []), ...Object.keys(perModello || {})].map(famigliaPrezzo)
+        .filter((f) => f.famiglia === 'opus' && f.versione && confrontaVersioni(f.versione, out.opusVecchi.ultima) < 0).map((f) => f.versione));
+      if (vecchi.size) out.opusVecchi.biglietti += 1;
+      for (const v of vecchi) out.opusVecchi.perVersione[v] = (out.opusVecchi.perVersione[v] || 0) + 1;
       if (rep.orchestrator && typeof rep.orchestrator === 'object') {
         dividi({ ...rep.orchestrator, perModello: rep.orchestrator.perModello || daNota(leggiNotaModelli, `orchestratore: ${NOTA_MODELLI}:`) }, Number(rep.orchestrator.costUsd) || 0, ticket);
       }
