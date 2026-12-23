@@ -647,7 +647,8 @@ server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e ne
 lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
 rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
-guasto (GitHub giù, sha sconosciuto, main cambiato in troppi file) vale `pieno`. Un
+guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
+GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
 lavoro che tocca anche il server confronta allo stesso modo la sua parte del server,
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
