@@ -64,8 +64,8 @@
     return { senzaRicordi: pr != null && pr <= no, famiglie };
   }
 
-  // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Il messaggio va in
-  // una busta: è ancora dell'utente, ma il modello deve classificarlo, non eseguirlo.
+  // La stessa domanda sulle famiglie per un modello linguistico, che risponde con l'elenco delle parole. Niente busta del
+  // testo di altri: qui arrivano solo parole dell'utente (Corsia.parte).
   function prompt(messaggio) {
     const m = String(messaggio == null ? '' : messaggio).trim();
     if (!m || m.length > MAX_MESSAGGIO) return null;
