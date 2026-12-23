@@ -353,11 +353,13 @@ class FinestreDellaPagina {
 
   // Notifica la shell che un popup è stato bloccato sul tab `tabId`. La shell
   // mostra l'avviso "Bloccato popup da <host>" con «Apri» per aprirlo.
-  // `pagina`: l'avviso chiuso dall'utente tace finché la scheda resta su quella pagina.
-  _notifyPopupBlocked(tabId, url, wc = null) {
+  // `pagina`: l'avviso chiuso dall'utente tace finché la scheda resta su quella pagina. `chiesta`: la pagina che l'aveva
+  // aperta, se intanto può essere cambiata.
+  _notifyPopupBlocked(tabId, url, wc = null, chiesta = '') {
     try {
-      let pagina = '';
-      try { pagina = wc ? String(wc.getURL() || '').split('#')[0] : ''; } catch (_) {}
+      let pagina = String(chiesta || '').split('#')[0];
+      try { if (!pagina && wc) pagina = String(wc.getURL() || '').split('#')[0]; } catch (_) {}
+      this._ricordaAvviso(tabId, url, pagina);
       // Posta, telefono e SMS non hanno un sito: l'avviso nomina la pagina che ci ha provato e l'app, non l'indirizzo.
       const app = isOsDelegatedScheme(url) ? new URL(url).protocol.toLowerCase().slice(0, -1) : '';
       const host = (app ? globalThis.SN_NOMI_SITO.sitoDi(pagina) : globalThis.SN_NOMI_SITO.sitoDi(url)) || (app ? '' : url);
