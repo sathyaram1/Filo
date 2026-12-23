@@ -286,7 +286,10 @@
     const rule = producerOnlyRule(id);
     if (!Array.isArray(hosts)) return no('catalogo');
     const lista = Array.isArray(excluded) ? excluded : DEFAULT_EXCLUDED_PROVIDERS;
-    if (rule) return hosts.some((h) => !hostPolicyViolation(h, id, lista)) ? { ok: true } : no('produttore');
+    if (rule) {
+      if (!hosts.some((h) => !hostPolicyViolation(h, id, lista))) return no('produttore');
+      return imageProducerRule(id) && isOpenWeightsModelId(id) ? { ok: true, weights: 'open' } : { ok: true };
+    }
     const stretto = NARROW_MODEL_PRODUCERS.some((r) => id.startsWith(r.prefix));
     let weights;
     if (!stretto) {
