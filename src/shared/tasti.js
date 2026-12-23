@@ -772,9 +772,13 @@
   }
 
   let sceltaFilo = {};
+  // Le combinazioni date alle azioni del tasto destro (#2556), coi tasti da cui partono: [[accel, chi la usa]].
+  let combinazioniPrese = [];
 
-  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie.
-  function usaScorciatoieFilo(mappa) {
+  // La scelta salvata (settings.scorciatoie): una voce vuota o illeggibile vale il tasto di serie. `combinazioni`:
+  // settings.combinazioni, che chi sceglie un altro tasto deve trovare già prese.
+  function usaScorciatoieFilo(mappa, combinazioni) {
+    if (combinazioni !== undefined) combinazioniPrese = (global.SN_COMBINAZIONI && global.SN_COMBINAZIONI.presi(combinazioni)) || [];
     const nuova = {};
     for (const a of AZIONI_FILO) {
       const v = mappa && typeof mappa === 'object' ? mappa[a.id] : null;
