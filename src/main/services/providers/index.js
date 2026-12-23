@@ -117,6 +117,7 @@
         const r = await withNetworkRetry(() => getProvider(a.provider).complete({
           apiKey: a.apiKey, model: aModel, reasoning: a.reasoning, maxTokens: a.maxTokens,
           providerRouting: a.providerRouting, messages, cache, tools, toolChoice, signal, modalities,
+          ...(a.quality ? { quality: a.quality } : {}), ...(proporzioni ? { proporzioni } : {}),
         }), null, signal);
         // `...r` porta con sé `servedBy` (chi ha davvero servito, se il provider
         // lo riporta): il chiamante lo usa per registrare e verificare la politica.
