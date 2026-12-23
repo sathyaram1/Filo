@@ -99,16 +99,6 @@ async function cliccaEMisura(app, page, sel, opzioni = {}) {
   return app.evaluate(() => { clearInterval(globalThis.__guarda966); return globalThis.__avviso966; });
 }
 
-async function vistaAvviso(app, ms = 8000) {
-  const fine = Date.now() + ms;
-  while (Date.now() < fine) {
-    const p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avviso-sito.html'); } catch (_) { return false; } });
-    if (p) return p;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('la vista dell\'avviso non è nata');
-}
-
 test('puntatore fermo su un link accorciato verso una pagina in lista nera: al clic l\'avviso è già pronto', async ({ app, openTab }) => {
   const t = {};
   const s = await siti(t);
