@@ -74,7 +74,7 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   funzioni. Ogni rilievo **per esteso e autonomo** (cosa manca, dove, perché
   contava): ogni esterno diventa, con queste parole, un feedback a parte, col
   titolo preso dalla prima frase.
-- **Le prove restano nel ramo**, in
+- **Le prove del giro stanno nel ramo finché il lavoro non passa**, in
   `tests/verifica/<numero>/giro<k>-r<n>-<cosa>.spec.mjs` (con `FILO_TEST_SCALE` e le
   fixture del repo, come ogni spec), e si committano rosse: il segno di rosso
   atteso (`test.fail`) va solo su quella di un rilievo messo da parte che resta
