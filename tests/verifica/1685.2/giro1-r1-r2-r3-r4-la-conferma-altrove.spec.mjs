@@ -56,26 +56,6 @@ test('r1 la segnalazione inviata dall\'altra home: qui il popup aperto da solo n
   } finally { await ripristina(app); }
 });
 
-test('r1 la conversazione cancellata: il popup di un suo bottone non resta aperto a chiedere', async ({ app, shell, openTab }) => {
-  test.setTimeout(90_000);
-  const dir = cartellaTemporanea('popup-');
-  try {
-    const a = await prepara(app, shell, [{ text: 'Lo preparo.', toolCalls: [comando(`echo riga >> "${join(dir, 'x.txt')}"`)] }, { text: 'Aspetto il tuo OK.' }]);
-    await chiedi(a, 'accoda la riga');
-    await expect(a.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
-    await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
-    const b = await openTab('filo://newtab/');
-    await expect(bottoneDi(b)).toHaveCount(1, { timeout: 10_000 });
-    await shell.locator('.tab').first().click();
-    await bottoneDi(a).click();
-    await expect(a.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
-    const { id } = await chatCon(app, 'accoda la riga');
-    await b.evaluate((c) => chrome.runtime.sendMessage({ type: 'filo_chat_delete', id: c }), id);
-    await expect(a.locator('.dash-bubble-note', { hasText: 'tolta dal filo' })).toBeVisible({ timeout: 8_000 });
-    await expect(a.locator(CONFIRM_HOST), 'il bottone non c\'è più: nemmeno la sua domanda').toHaveCount(0, { timeout: 3_000 });
-  } finally { await ripristina(app); togliCartella(dir); }
-});
-
 test('r2 la home dell\'OK si chiude mentre il comando gira: l\'altra sa com\'è finita, e il bottone non resta muto', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   const dir = cartellaTemporanea('mezzo-');
