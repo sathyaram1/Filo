@@ -177,7 +177,14 @@
     await global.SN_COMPATTAZIONE?.dimenticaChat(chat.id).catch((e) => console.warn('[Filo] diario della chat cancellata:', e?.message || e));
     // Le immagini delle sue risposte (#2272): la copia che nessun'altra chat nomina sparisce dal disco.
     try { require('./copieIcone').togliSeOrfane(global.SN_IMMAGINI_RISPOSTA.copieDi(chat.messages)); } catch (_) {}
-    const forme = CA().formeDaDimenticare((chat.messages || []).map((m) => m && m.text));
+    await ripulisciCopie((chat.messages || []).map((m) => m && m.text), inizioDi(chat));
+  }
+
+  // Le righe del diario cancellate per sempre (#1563.2) se ne vanno dalle copie come i messaggi di una chat cancellata.
+  async function dimenticaDiario(testi) { await ripulisciCopie(testi, null); }
+
+  async function ripulisciCopie(testi, inizio) {
+    const forme = CA().formeDaDimenticare(testi);
     if (!forme.length) return;
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
