@@ -317,19 +317,19 @@
       const dove = suo(a.contesto || a.context || a.argomento);
       return aPezzi(['Appunto salvato', ...(dove ? [' · ', dove] : [])]);
     },
-    SALVA_LEZIONE: (a) => aPezzi('🧠', ['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
+    SALVA_LEZIONE: (a) => aPezzi(['Memorizzato · ', suo(corto(a.testo || a.text || a.lezione, 60))]),
     DIMENTICA: (a) => {
       const tolte = (a._output && Array.isArray(a._output.dimenticate)) ? a._output.dimenticate : [];
       const via = (a._output && Number(a._output.cancellate)) || 0;
       // Il testo cancellato per sempre non c'è più nemmeno qui (#1872): resta il conto.
-      if (via && !tolte.length) return aPezzi('🧠', [`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
-      return aPezzi('🧠', ['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
+      if (via && !tolte.length) return aPezzi([`Cancellato per sempre · ${via === 1 ? 'una riga' : `${via} righe`} della memoria`]);
+      return aPezzi(['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
     },
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
     TOGLI_CHAT: (a) => aPezzi([`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
     RIMETTI_CHAT: (a) => aPezzi(['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     VAI_ALLA_CHAT: (a) => aPezzi(['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
-    CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
+    CORREGGI_MEMORIA: (a) => aPezzi(['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
     // nessuna parte: proprio quelle che non si disfano più.
     CANCELLA_MEMORIA: () => ({ icon: '🧠', text: 'Memoria cancellata' }),
@@ -927,7 +927,7 @@
     const o = a._output;
     // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
     const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
-    return aPezzi('🧠', [prima, suo(o.imparato.text)]);
+    return aPezzi([prima, suo(o.imparato.text)]);
   }
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
