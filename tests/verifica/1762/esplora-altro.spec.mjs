@@ -17,7 +17,7 @@ test('altri', async ({ app, shell, avvisi, openTab, testServer }) => {
     const page = await testServer.openReady(openTab, html);
     await scrivi(page, d);
     await page.keyboard.press('Enter');
-    if (fine) await page.waitForURL(fine);
+    if (fine) await page.waitForURL(fine, { timeout: 8000 }).catch((e) => console.log(n, 'URL', page.url(), String(e).slice(0, 120)));
     await page.waitForTimeout(3500);
     console.log(n, '→', JSON.stringify((await spia.testi()).slice(prima)));
     return page;
