@@ -565,6 +565,8 @@
       // Un'icona che Filo non conosce ha il nome che le ha dato il modello.
       const nome = D && D.esiste && D.esiste(id) ? D.nome(id) : suo(id);
       const zona = D && D.zonaDellAzione ? D.zonaDellAzione(a) : '';
+      const blocco = D && D.bloccoDellAzione ? D.bloccoDellAzione(a) : null;
+      if (blocco !== null) return aPezzi('📌', [blocco ? 'Icona bloccata · ' : 'Icona sbloccata · ', nome]);
       const dove = zona ? `${D.nomeZona(zona).in} ${D.nomeZona(zona).nome}` : '';
       return aPezzi('📌', ['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
     },
