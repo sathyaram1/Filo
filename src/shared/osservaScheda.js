@@ -138,8 +138,8 @@
       + ' riga breve: cosa hai fatto, o perché non hai fatto niente. Per musica o video riusa la scheda che hai aperto per'
       + ` la richiesta prima, se c'è.${tu}]`,
       '',
-      ...(dove ? [String(dove)] : []),
-      String(testo || ''),
+      ...(dove ? [pulito(dove)] : []),
+      pulito(testo),
     ].join('\n');
   }
 
