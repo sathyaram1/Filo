@@ -826,7 +826,7 @@ class StratoDelMenu {
         } catch (_) {}
         return;
       }
-      if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia|uso|posto)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
+      if (/^strato:(esegui|incolla|scegli|togli|rimetti|svuota|tastiera|rotella|copia|uso|posto)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
     try { wc.ipc.handle('strato:icona', (_e, dati) => this._dellIcona(dati)); } catch (_) {}
