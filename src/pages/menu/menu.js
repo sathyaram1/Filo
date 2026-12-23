@@ -187,6 +187,7 @@
         history: cronologia,
         onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
         onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
+        onRestore: (e, posto) => chiedi('rimetti', { chiave: chiave(e), posto }),
         onClear: () => chiedi('svuota'),
       };
     }
