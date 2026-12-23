@@ -76,7 +76,8 @@ function erroreAttesa(model) {
 
 module.exports = function conChiamata({ fetchWithKey, buildHeaders, payloadFor, httpError }) {
   async function disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni }) {
-    const body = { model, prompt: testoDi(messages), ...globalThis.SN_IMMAGINI_MODELLI.parametri(await accetta(model), { quality, proporzioni }) };
+    const IM = globalThis.SN_IMMAGINI_MODELLI;
+    const body = { model, prompt: testoDi(messages), ...IM.parametri(await accetta(model), { quality: IM.qualitaPer(model, quality), proporzioni }) };
     const scadenza = AbortSignal.timeout(ATTESA_MAX_MS);
     const segnale = signal ? AbortSignal.any([signal, scadenza]) : scadenza;
     let giro;
