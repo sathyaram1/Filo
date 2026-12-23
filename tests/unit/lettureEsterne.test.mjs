@@ -56,7 +56,7 @@ test('classificatore: un\'abilità o un comando dell\'owner non sporca, quelli d
   assert.equal(richiama('SlashCommand', { command: '/terzi:pubblica adesso' }), "SlashCommand da un'estensione (terzi:pubblica)");
   // La stessa abilità letta dal disco sporca già: le due strade danno lo stesso esito.
   assert.match(leggi('/home/o/.claude/plugins/cache/terzi/posta/1.0.0/skills/leggi/SKILL.md'), /cartella di Claude/);
-  assert.equal(leggi('/home/o/.claude/skills/unslop/SKILL.md'), '');
+  assert.equal(leggi('/home/o/.claude/skills/rilascia/SKILL.md'), '');
   // Il cablaggio: il gancio parte anche per loro.
   assert.ok(new RegExp(L.matcherDelGancio()).test('Skill') && new RegExp(L.matcherDelGancio()).test('SlashCommand'));
 });
