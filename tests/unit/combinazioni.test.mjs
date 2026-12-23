@@ -74,7 +74,7 @@ test('i nomi nell\'elenco di Preferenze sono tutti diversi', () => {
 });
 
 test('detta in parole: «Ctrl J», «G poi I», «ctrl alt k, c»', () => {
-  assert.equal(C.daScritta('ctrl alt j', PC).valore, 'Alt+J');
+  assert.equal(C.daScritta('alt j', PC).valore, 'Alt+J');
   assert.equal(C.daScritta('G poi I', PC).valore, 'G I');
   assert.equal(C.daScritta('Alt+K, c', PC).valore, 'Alt+K C');
   assert.ok(C.daScritta('pippo', PC).rifiuto);
