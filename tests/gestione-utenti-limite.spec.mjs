@@ -23,6 +23,7 @@ const patch = [];
 let applicate = 0;
 const limitiChiesti = [];
 let limitePersonale = null;
+let limiti = null; // il tetto della somma dei limiti (#3460); fattore < 1 = abbassati
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
 function jwt(uid, extra = {}) {
