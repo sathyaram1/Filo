@@ -16,7 +16,7 @@ function fermaAlbero(figlio, { subito = false, gruppo = false, segnale = 'SIGTER
     const a = ['/pid', String(figlio.pid), '/T', '/F'];
     try {
       if (subito) {
-        const r = spawnSync('taskkill', a, opzioni);
+        const r = spawnSync('taskkill', a, { windowsHide: true, stdio: 'ignore' });
         if (r.error || r.status !== 0) ripiego();
       } else {
         const t = spawn('taskkill', a, opzioni);
