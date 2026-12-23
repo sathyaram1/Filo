@@ -78,4 +78,57 @@ function rispondiAllaChat(voce, item, dati) {
   item.once('done', fine);
 }
 
-module.exports = { scaricaPerLaChat, chiestoPer, rispondiAllaChat };
+/** Cosa sente il modello di uno scaricamento. Nomi di file e scritte dei pulsanti li sceglie il sito: tornano recintati. */
+function esitoPerModello(o) {
+  const E = globalThis.SN_ESTERNO;
+  const recinta = (righe) => `\n${E.imbusta({ tipo: 'DATI_PAGINA', testo: righe.join('\n') })}`;
+  const pulita = (t) => E.neutralizza(t || '', { unaRiga: true });
+  if (o.avviato) {
+    const busta = recinta([pulita(o.nome), ...(o.pulsante ? [`dal pulsante: ${pulita(o.pulsante)}`] : []), o.url || '']);
+    if (o.domanda === 'programma') return `È un programma: il file aspetta la risposta dell'utente alla domanda «scaricarlo?» e non è ancora nei Download. Diglielo in una riga.${busta}`;
+    if (o.domanda) return `Il file aspetta la risposta dell'utente alla domanda sul sito che scarica più file. Diglielo in una riga.${busta}`;
+    return `Scaricamento partito: l'utente lo vede fra gli scaricamenti, con l'avanzamento e l'avviso alla fine. Non ripetere l'azione.${busta}`;
+  }
+  if (o.pagina) {
+    return 'NON scaricato: l\'indirizzo porta a una pagina web, non a un file. Cerca nella pagina (web leggi) il link di '
+      + 'esportazione o di download e scarica quello; se il file lo crea un pulsante (Esporta, Download…), richiama web(scarica) '
+      + 'con l\'url della pagina e pulsante con la sua scritta. Se la pagina non offre né l\'uno né l\'altro, di\' all\'utente '
+      + 'che il sito non offre un file da scaricare e proponi un\'alternativa (per esempio copiare il testo che serve).';
+  }
+  const simili = Array.isArray(o.simili) ? o.simili : [];
+  // Comprano, mandano un modulo, eliminano: da qui non si premono mai, il clic normale ha già la domanda e lo scontrino.
+  const colSi = Array.isArray(o.colSi) ? o.colSi : [];
+  const colSiDetti = colSi.length
+    ? `\nQuesti comprano, inviano dati, accedono o cambiano qualcosa sul sito: web(scarica) non li preme. Se l'utente vuole proprio questo, scheda(clicca) con lo stesso url ed elemento [n]: la conferma la dà lui.${recinta(colSi.map((x) => `- [${x.rif}] ${pulita(x.testo)}`))}`
+    : '';
+  if (o.causa === 'pulsante') {
+    if (colSi.length && !simili.length) return `NON scaricato, nessun pulsante premuto.${colSiDetti}`;
+    return `NON scaricato: nella pagina non c'è un pulsante con quella scritta.${simili.length ? ` Quelli che somigliano a un'esportazione, da riprovare con la scritta esatta:${recinta(simili.map((t) => `- ${pulita(t)}`))}` : ' Leggi la pagina (web leggi) per trovarne la scritta, o di\' all\'utente che non lo trovi.'}${colSiDetti}`;
+  }
+  if (o.causa === 'nessuna_scheda') {
+    return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (scheda apri) e richiama web(scarica) con lo stesso url e pulsante.';
+  }
+  if (o.causa === 'cambiata') {
+    return 'NON scaricato: la pagina è cambiata dopo la conferma, e il pulsante non è più quello mostrato all\'utente. Richiama web(scarica) con lo stesso url e pulsante.';
+  }
+  if (o.causa === 'nessuna_risposta' && o.premuto) {
+    return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
+      + `Se fra quelli che ci sono adesso c'è il passo dopo, richiama web(scarica) con la sua scritta; se il file arriva, compare fra gli scaricamenti.${recinta([`premuto: ${pulita(o.premuto === true ? '' : o.premuto)}`, ...simili.map((t) => `- ${pulita(t)}`)])}${colSiDetti}`;
+  }
+  if (o.causa === 'rifiutato') {
+    return 'NON scaricato: il sito non ha dato il file (non trovato, link scaduto, accesso negato) o la connessione è caduta. '
+      + 'Se l\'indirizzo non viene da una pagina letta adesso, leggi la pagina (web leggi) e scarica il link che c\'è lì; '
+      + 'altrimenti dillo all\'utente: la voce interrotta fra gli scaricamenti ha «Riprova».';
+  }
+  const perche = {
+    annullato: 'lo scaricamento è stato annullato',
+    indirizzo: 'si scaricano solo indirizzi web (http o https)',
+    nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
+    pagina_muta: 'la pagina non si lascia leggere, quindi non ho premuto niente',
+    nessuna_risposta: `il sito non ha risposto${o.secondi > 0 ? ` entro ${o.secondi} secondi` : ' in tempo'}; se il file arriva, compare fra gli scaricamenti`,
+    ripetuto: 'lo stesso indirizzo è stato chiesto di nuovo mentre questo aspettava',
+  }[o.causa] || 'lo scaricamento non è partito';
+  return `NON scaricato: ${perche}. Dillo all'utente in una riga; non ripetere l'azione uguale.`;
+}
+
+module.exports = { scaricaPerLaChat, nonPremuto, chiestoPer, rispondiAllaChat, esitoPerModello };
