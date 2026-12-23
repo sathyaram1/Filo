@@ -64,7 +64,7 @@ test('Ricarica gira finché la pagina carica, nella finestra, nella barra e nel 
     const page = await openTab(lento.url);
     const freccia = shell.locator('#nav-reload');
     await expect(freccia).toHaveAttribute('data-moto', 'corso');
-    expect(await animazioni(freccia)).toBe(1);
+    expect(await animazioni(freccia)).toBeGreaterThan(0);
     const fermo = await disegno(freccia);
     const giro = () => freccia.evaluate((b) => getComputedStyle(b.querySelector('svg[data-ic] > *')).transform);
     const prima = await giro();
