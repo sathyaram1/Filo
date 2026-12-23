@@ -667,8 +667,9 @@
         setSessionsMsg(msgEl, esito.testo, 'err');
         return Promise.resolve(false);
       }
-      if ('maxSessions' in esito.valori) maxInScrittura = false;
-      if ('riservatiTetto' in esito.valori) tettoInScrittura = false;
+      // Partito, il numero non è più una bozza: un salvataggio fallito rimette quello del server.
+      if ('maxSessions' in esito.valori && mgMaxSessions) BOZZE.segna(mgMaxSessions, String(esito.valori.maxSessions));
+      if ('riservatiTetto' in esito.valori && mgRiservatiTetto) BOZZE.segna(mgRiservatiTetto, String(esito.valori.riservatiTetto));
       const scelta = { valori: esito.valori, msgEl };
       sessionsInAttesa.push(scelta);
       // In coda dietro un'altra richiesta può aspettare: si vede che è partita.
