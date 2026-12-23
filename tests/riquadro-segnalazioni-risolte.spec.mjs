@@ -2,6 +2,7 @@
 // con «Provalo» e «Non mi convince». Schede pubbliche, registro delle novità e server sono finti, nel main.
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const CLIENT_ID = 'test-client-3487';
 
