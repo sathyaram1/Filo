@@ -2633,7 +2633,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           appendChatMessage('assistant', parsed.display, { catena });
           ricorda({ role: 'assistant', content: parsed.display });
         }
-        history.push({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
+        ricorda({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
         if (session && session.documentiCount >= MAX_DOCUMENTI_PER_SESSIONE) {
           appendActionLog('ricerca fra i documenti: limite raggiunto, ignorata');
           passo({
