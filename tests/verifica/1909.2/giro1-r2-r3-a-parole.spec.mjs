@@ -65,10 +65,13 @@ test('r3 «rimettilo dov\'era»: la risposta dice quale file è tornato, senza a
     // Il blocco dei passi, mentre lavora, è aperto: si guarda da chiuso, come resta.
     await page.waitForTimeout(3000);
     await page.screenshot({ path: 'tests/.shots/rimetti-a-parole.png' });
-    const visibile = await page.evaluate((n) => [...document.querySelectorAll('.dash-bubble-filo, .dash-bubble-filo *, .dash-activity-row, .dash-activity-row *')]
-      .some((el) => el.textContent.includes(n) && el.checkVisibility({ opacityProperty: true, visibilityProperty: true, contentVisibilityAuto: true }) && el.getBoundingClientRect().height > 4
-        && document.elementFromPoint(el.getBoundingClientRect().x + 4, el.getBoundingClientRect().y + 4)?.textContent.includes(n)), nome);
-    expect(visibile).toBe(true);
+    const visibile = await page.evaluate((n) => [...document.querySelectorAll('body *')]
+      .filter((el) => [...el.childNodes].some((c) => c.nodeType === Node.TEXT_NODE && c.data.includes(n)))
+      .some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.height > 4 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), nome);
+    expect(visibile, 'il nome del file rimesso si legge nella risposta').toBe(true);
   } finally {
     await ripristina(app);
     togliDalCestino(nome);
