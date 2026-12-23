@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
 
 const lettura = { id: 'c0', name: 'CAPACITA_DETTAGLIO', arguments: '{"ids":["save-for-later"]}' };
-const EVENTO = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ titolo: 'TARI', inizio: '2027-03-05T21:00', fine: '2027-03-05T23:00' }) };
+const EVENTO = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ titolo: 'TARI', data: '2027-03-05', ora: '21:00' }) };
 const timer = { id: 't1', name: 'TIMER', arguments: JSON.stringify({ secondi: 300, etichetta: 'privacy' }) };
 const volte = (t, x) => t.split(x).length - 1;
 const TARI = 'Hai pagato 305,40 € di TARI, in due rate:\n\n- 152,70 € a giugno\n- 152,70 € a dicembre';
