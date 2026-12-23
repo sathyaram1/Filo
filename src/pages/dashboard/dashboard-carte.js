@@ -835,6 +835,7 @@
 
     const testa = el('div', 'dash-carta-testa');
     testa.appendChild(icona(c.icona));
+    global.SN_MOTO.inCorso(testa, !!c.inCorso);
     const tit = el('span', 'dash-carta-tit', c.titolo);
     tit.title = c.titolo;
     testa.appendChild(tit);
