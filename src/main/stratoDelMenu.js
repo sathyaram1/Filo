@@ -125,6 +125,7 @@ class StratoDelMenu {
     this.scheda = scheda;
     this.barra = barra;
     this.zoneCambiate = zoneCambiate;
+    this.copre = copre;
     this.vista = null;
     this.pronta = false;
     this.aperto = null; // { wc, punto, area, seq, pannelli }
