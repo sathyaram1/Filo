@@ -943,6 +943,13 @@ async function riavvia() {
   if (!p) return { ok: false, frase: 'Non c\'è un aggiornamento pronto da installare.' };
   const sis = dip.piattaforma();
   if (!puoInstallare()) return { ok: false, frase: fraseSoloAMano(sis, p.versione) };
+  const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS);
+  if (!ritirate) {
+    return { ok: false, frase: `Prima di installare la ${p.versione} controllo che non sia stata ritirata, e adesso non ci riesco: forse manca la rete. Riprova fra poco.` };
+  }
+  if (R.eRitirata(p.versione, ritirate)) {
+    return { ok: false, frase: `La ${p.versione} è stata ritirata perché ha un problema: non la installo.` };
+  }
   if (sis === 'win32') {
     const conto = R.contaTentativo(p);
     if (!scriviRicordo(conto)) return { ok: false, frase: FRASE_NON_RIUSCITO };
