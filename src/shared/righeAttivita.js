@@ -86,20 +86,20 @@
     SVEGLIA: (a) => {
       const when = pulito(a.time || a.orario);
       const name = pulito(a.label || a.etichetta);
-      return aPezzi('⏰', ['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
+      return aPezzi(['Sveglia impostata', ...(when ? [' · ', suo(when)] : []), ...(name ? [' · ', suo(name)] : [])]);
     },
     // Il main descrive cosa ha tolto o spostato («Sveglia “lezione” 07:55»):
     // se si può aggiungere una sveglia dalla chat, si deve vedere anche
     // quando la si toglie.
     CANCELLA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.removed)) ? a._output.removed : [];
-      return aPezzi('⏰', ['Cancellata · ', ...nomiSveglie(list, a)]);
+      return aPezzi(['Cancellata · ', ...nomiSveglie(list, a)]);
     },
     MODIFICA_SVEGLIA: (a) => {
       const list = (a._output && Array.isArray(a._output.updated)) ? a._output.updated : [];
       const r = esito().ripartenza(a);
       const come = !r ? 'Spostata · ' : r.ripeti ? 'Ripartita · ' : 'Posposta · ';
-      return aPezzi('⏰', [come, ...nomiSveglie(list, a)]);
+      return aPezzi([come, ...nomiSveglie(list, a)]);
     },
     // Nel calendario l'evento ci entra col bottone: qui si racconta la
     // proposta, e chiamarla «creata» era una promessa che nessuno manteneva.
