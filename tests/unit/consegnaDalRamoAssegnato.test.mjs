@@ -371,7 +371,7 @@ test('il testo del rifiuto: con l\'assegnato dice il comando giusto, senza non n
   // Il rebase di un ALTRO ramo è una deriva: prima si chiude quello, poi si torna.
   const altro = testoConsegnaFuoriRamo('consegna non registrata', { motivo: 'staccata', current: '', assigned: 'worker/y', rebaseDi: 'worker/altro', count: 2 });
   assert.match(altro, /a metà del rebase di "worker\/altro", ma il ramo assegnato/);
-  assert.match(altro, /Chiudi quel rebase .* `git checkout worker\/y`/);
+  assert.match(altro, /Chiudi quel rebase .*, poi lancia `node scripts\/routine-channel\.mjs porta-commit`/);
   assert.match(altro, /Rifiuto 2 di 3/);
 });
 
