@@ -75,6 +75,19 @@
     const T = tastiDiFilo();
     return v ? (T ? T.etichettaFilo(v) : String(v)) : 'quella di serie';
   }
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') require('./combinazioni.js');
+    return global.SN_COMBINAZIONI;
+  }
+  function nomeAzioneIcona(k) {
+    const C = combinazioniDiFilo();
+    return (C && C.nome(k)) || 'un\'azione del tasto destro';
+  }
+  function combinazioneLeggibile(v) {
+    const C = combinazioniDiFilo();
+    return v ? (C ? C.etichetta(v) : String(v)) : 'nessuna';
+  }
 
   // Un numero di token che può tornare ai predefiniti: tetti del contesto e lunghezze delle risposte lo dicono uguale.
   const tokenOPredefiniti = (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v)).toLocaleString('it-IT', { useGrouping: true })} token`);
