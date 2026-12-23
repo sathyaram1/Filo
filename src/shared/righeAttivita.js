@@ -928,7 +928,7 @@
     const o = a._output;
     // 'tardi': unita ad altro da un riordino che non ne teneva il testo; si toglie dal quaderno, che la riga apre.
     const prima = o.tolta === 'si' ? 'Non lo ricordo più: ' : o.tolta === 'tardi' ? `${LEZIONE_UNITA}: ` : 'Ho imparato: ';
-    return aPezzi([prima, suo(o.imparato.text)]);
+    return aPezzi([prima, suo(o.imparato.text)], { icona: 'LEZIONE_IMPARATA' });
   }
   // Vale anche per «Mi ricorderò» del benvenuto: la riga può stare nel profilo o nelle preferenze, e non si nomina.
   const LEZIONE_UNITA = 'L\'ho già unito ad altro che so di te, si toglie dal quaderno delle memorie';
