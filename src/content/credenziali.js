@@ -57,6 +57,7 @@
     return {
       utente: M.utenteDi(scelta.el) || M.utenteDi(el), password: scelta.el.value,
       attuale: scelta !== attuale && attuale ? attuale.el.value : '',
+      nuova: scelta !== attuale,
     };
   }
 
