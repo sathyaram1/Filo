@@ -191,8 +191,10 @@ class BarraIndirizzo {
     let vars = {};
     try { vars = require('./movimento').variabili(); } catch (_) {}
     this.giro++;
-    this._manda('barra-indirizzo:stato', { giro: this.giro, url: this.aperta.url, apertura: !!this.aperta.daAprire, tema: this.tema, vars });
-    this.aperta.daAprire = false;
+    const a = this.aperta;
+    if (a.daAprire) a.giro = this.giro;
+    this._manda('barra-indirizzo:stato', { giro: this.giro, url: a.url, apertura: !!a.daAprire, tema: this.tema, vars });
+    a.daAprire = false;
   }
 
   _temaNuovo(tema) {
