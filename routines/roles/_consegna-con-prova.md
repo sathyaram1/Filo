@@ -31,6 +31,11 @@ come la domanda. Canale e server la controllano con la stessa regola
   per cui non si può togliere e con cosa fanno clic, tasto destro,
   trascinamento e hover, o perché non servono. Se non ne aggiunge nessuno:
   `"elementi": []` e `"nessunElemento": "<perché>"`.
+- **`scostamenti`**, solo se il lavoro finito non è quello della pagina di
+  disegno: `[{ "cosa": "il «+» sta in alto, non in basso", "perche": "…" }]`,
+  una voce per ogni oggetto, gesto o proposta diversa, tolta o aggiunta. Chi
+  verifica legge questo, non il report: una differenza taciuta qui gli risulta
+  un difetto.
 - **`classe`**: la conseguenza peggiore di un difetto nel lavoro finito, non il
   file dove sta il codice, con una riga di motivo. Nel dubbio la più bassa.
   - `visibile`: lo nota il primo che usa la cosa, e la versione dopo lo
