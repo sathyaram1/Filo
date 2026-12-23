@@ -21,7 +21,7 @@
 //   punta subito dopo: il pentagono in dashboard dice «controllato» di un
 //   contenuto che nessuno ha guardato.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 
 /**
  * Le righe di `git status --porcelain` (modificati, aggiunti, tolti, non
