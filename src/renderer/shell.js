@@ -1389,10 +1389,11 @@
   const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
     for (const v of voci) {
       const largo = v.contentRect.width;
-      const em = parseFloat(getComputedStyle(v.target).fontSize) || 13;
+      const cs = getComputedStyle(v.target);
+      const em = parseFloat(cs.fontSize) || 13;
       v.target.classList.toggle('illeggibile', largo > 0 && largo < 2 * em);
       // Dietro la X sta sopra la fine del nome: dove il nome è più stretto di lei coprirebbe chi le sta accanto (#1688.1).
-      v.target.classList.toggle('senza-croce', largo < LARGA_CROCE - 0.5);
+      v.target.classList.toggle('senza-croce', largo < parseFloat(cs.getPropertyValue('--croce')) - 0.5);
     }
   }) : null;
   // Colori veri del tema: leggerli forza un ricalcolo degli stili, quindi si rileggono solo al cambio di tema.
