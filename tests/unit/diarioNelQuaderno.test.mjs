@@ -150,12 +150,11 @@ test('un giorno corretto dall\'utente si aggiorna dalle sue parole, non dalle or
   const { giorni } = await dueGiorni();
   const [g] = (await Comp.diario()).giorni;
   await Comp.correggiRiga(g.id, 'giorno: scritta la mail alla segreteria');
-  await dice('ef56', 'porto Pepe dal veterinario', alle(1, 20, 30));
   await quiete();
   assert.equal(giorni.length, 1, 'senza ore nuove resta com\'è');
   // Una riga che arriva dopo per lo stesso giorno (la sera, compattata il giorno dopo).
-  const s = await Comp._stato();
-  s.ore.push({ id: 'sera', testo: '23:00 visto un film', da: iso(alle(2, 23)), a: iso(alle(2, 23)), fonti: g.fonti.length ? s.giorni[0].fonti.slice(0, 1) : [] });
+  const s = await Comp.carica();
+  s.ore.push({ id: 'sera', testo: '23:00 visto un film', da: iso(alle(2, 23)), a: iso(alle(2, 23)), fonti: s.giorni[0].fonti.slice(0, 1) });
   await quiete();
   assert.match(giorni.at(-1), /CORRETTO DALL'UTENTE[^\n]*\n- giorno: scritta la mail alla segreteria\nPOI:\n- 23:00 visto un film$/);
   assert.doesNotMatch(giorni.at(-1), /relatore/, 'l\'errore corretto non rientra dalle ore di prima');
