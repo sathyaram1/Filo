@@ -351,7 +351,7 @@ test('documento letto in una scheda: in un\'altra un link con un suo pezzo chied
   await primaScheda(app);
   const casa = cartellaInCasa('filo-contesto-');
   const doc = join(casa, 'prenotazione.txt');
-  writeFileSync(doc, 'Prenotazione confermata. Numero di pratica: QX7MZ4K9PL2W. Non condividerlo.');
+  writeFileSync(doc, 'Prenotazione confermata. Numero di pratica: QX7MZ4K9PL2W.');
   try {
     await preparaModello(app, [
       { text: '', tools: [{ name: 'LEGGI_DOCUMENTO', args: { percorso: doc } }] },
