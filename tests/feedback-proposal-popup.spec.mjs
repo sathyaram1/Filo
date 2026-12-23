@@ -163,8 +163,9 @@ for (const [nome, css] of Object.entries(FOGLI)) {
 }
 
 // Fissare le variabili non deve costare la personalizzazione: sui siti il popup
-// segue il tema e i colori scelti dall'utente, anche se cambiano a popup aperto.
-test('#592.7 — sui siti il popup segue tema e accento dell’utente, anche a popup aperto', async ({ app, openTab, testServer }) => {
+// segue il tema scelto dall'utente, anche se cambia a popup aperto. Il blocco del testo è neutro: la tinta è della striscia
+// delle letture (#1908), quindi si stacca dal fondo in tutti e due i temi e non prende l'accento.
+test('#592.7 — sui siti il popup segue il tema dell’utente, anche a popup aperto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   const imposta = (settings) => app.evaluate(async (_e, s) => {
     await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: s }, { url: 'filo://preferences/preferences.html' });

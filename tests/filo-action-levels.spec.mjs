@@ -100,7 +100,7 @@ test('il bottone in chat apre il popup di conferma: Annulla non applica, OK appl
   await btn.click();
   const host = page.locator(CONFIRM_HOST);
   await expect(host).toBeVisible();
-  await expect.poll(() => confirmText(page)).toContain('Modalità terminale');
+  await expect.poll(() => confirmText(page)).toContain('modalità terminale');
   await clickConfirm(page, 'cancel');
   await expect(host).toHaveCount(0);
   expect((await getSettings(page)).terminal?.enabled || false).toBe(false);
@@ -149,12 +149,12 @@ test('#183: più impostazioni di livello 2 in una risposta → i popup si aprono
 
   // Il PRIMO popup si apre DA SOLO (nessun click manuale) e spiega cosa fa + il rischio.
   await expect(host).toBeVisible();
-  await expect.poll(() => confirmText(page)).toContain('Modalità terminale');
+  await expect.poll(() => confirmText(page)).toContain('modalità terminale');
   expect(await confirmText(page)).toContain('shell');
   await clickConfirm(page, 'ok');
 
   // Chiuso il primo, si apre DA SOLO il SECONDO (sequenziale: niente stacking).
-  await expect.poll(() => confirmText(page)).toContain('Gestione cookie');
+  await expect.poll(() => confirmText(page)).toContain('gestione cookie');
   await clickConfirm(page, 'ok');
   await expect(host).toHaveCount(0);
 
