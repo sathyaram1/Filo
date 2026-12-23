@@ -67,7 +67,19 @@ test('al modello: titolo, quando, perché e riassunto; di una pagina delicata so
   assert.ok(lungo.riassunto.endsWith('…'));
 });
 
-test('#1397 — la pila ridà la scheda chiusa che ha suonato per ultima, e una volta riaperta non più', () => {
+test('#1686.2 — la ricerca nel filo dà la stessa voce: stesso taglio, stesso titolo, stessa cautela', () => {
+  const v = voce('x', '2026-10-28T09:00:00', { title: 't'.repeat(300), summary: `uno\n\n due ${'a'.repeat(1000)}` });
+  const p = C.perModello(v);
+  assert.deepEqual(C.perIlFilo(v), { id: 'x', url: p.url, title: p.titolo, date: p.chiusa, chiusa: true, riassunto: p.riassunto });
+  assert.ok(p.riassunto.startsWith('uno due a') && p.riassunto.endsWith('…'));
+  assert.deepEqual(C.perIlFilo(voce('banca', '2026-10-28T09:00:00'), { delicata: true }),
+    { id: 'banca', url: 'https://banca.example/', title: 'banca.example', date: '2026-10-28T09:00:00', chiusa: true, delicata: true });
+  const t = C.perIlFilo(voce('lungo', '2026-10-28T09:00:00', { urlTagliato: true }));
+  assert.equal(t.tagliata, true);
+  assert.equal(t.url, 'https://lungo.example/');
+});
+
+test('#1397 — la pila ridà la scheda chiusa che ha suonato per ultima,e una volta riaperta non più', () => {
   const pila = SchedeChiuse.crea();
   pila.ricorda({ url: 'https://musica.example/a', audioAt: 1000, titolo: 'Album A' });
   pila.ricorda({ url: 'https://news.example/' });
