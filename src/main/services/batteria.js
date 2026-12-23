@@ -302,7 +302,8 @@ async function acceso() {
 const consiglioFresco = () => !!consiglio && adesso() - consiglio.alle < LIMITI.CONSIGLIO_MS;
 // Il consiglio di prima, se quello che propone è ancora da fare.
 function consiglioPubblico() {
-  if (!consiglioFresco() || !consiglio.v) return null;
+  // Il doppio del giro: finché arriva quello nuovo resta il vecchio, invece di sparire e ricomparire.
+  if (!consiglio || !consiglio.v || adesso() - consiglio.alle > LIMITI.CONSIGLIO_MS * 2) return null;
   const b = batteriaOra();
   if (b && (b.collegata || b.inCarica)) return null;
   const v = consiglio.v;
