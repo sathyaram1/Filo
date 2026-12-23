@@ -1,6 +1,6 @@
 # L'app Android esce da qui: a ogni fusione su main che cambia android/ si prova, si costruisce, si aggiorna su un telefono
 # finto e va nella sua release (tag `android`), separata da quelle del PC. La chiave la legge solo il lavoro `pubblica`.
-# Regole: patterns/android-esce-in-una-release-sua.md; garanzie: tests/unit/androidRilascio.test.mjs, catenaPubblicazione.test.mjs.
+# Regole: patterns/android-esce-in-una-release-sua.md; garanzie: tests/unit/androidRilascio.test.mjs, androidPassi.test.mjs, catenaPubblicazione.test.mjs.
 
 name: Filo per Android
 
