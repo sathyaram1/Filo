@@ -171,6 +171,8 @@
     'qwq', 'devstral', 'magistral', 'pixtral', 'ministral', 'voxtral', 'hermes', 'deephermes', 'ernie', 'hunyuan',
     'seed-oss', 'longcat', 'jamba', 'lfm2', 'lfm-2', 'intellect', 'ling', 'ring', 'command-a', 'aya', 'trinity',
     'dolphin', 'apriel', 'cogito', 'mimo', 'tongyi', 'ui-tars',
+    // Il catalogo del router non porta l'indirizzo dei suoi pesi: senza il nome qui risulterebbe chiuso (#3497).
+    'flux-3-image-klein',
     // Ripiego quando il catalogo del router non si legge (la regola vera è lì, registraCatalogoPesi).
     'wizardlm', 'mythomax', 'l3', 'magnum', 'cydonia', 'rocinante', 'mai-ds', 'tng-r1t', 'deepcoder', 'goliath',
   ];
