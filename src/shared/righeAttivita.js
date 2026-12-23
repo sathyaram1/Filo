@@ -519,13 +519,13 @@
     },
     INSTALLA_AGGIORNAMENTO: (a) => {
       const o = a._output || {};
-      if (o.aggiornamento === 'annullato') return { icon: '⬇', text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
-      if (o.aggiornamento === 'aggiornato') return { icon: '⬇', text: 'Filo è già aggiornato' };
-      if (o.aggiornamento === 'pronta') return { icon: '⬇', text: `Versione ${o.versione} pronta` };
-      if (o.aggiornamento === 'scarica') return { icon: '⬇', text: `Scarico la versione ${o.versione}` };
-      if (o.aggiornamento === 'riavvio') return { icon: '⬇', text: `Riavvio per installare la versione ${o.versione}` };
-      if (o.aggiornamento === 'a-mano' && o.versione) return { icon: '⬇', text: `Versione ${o.versione} da scaricare a mano` };
-      return { icon: '⬇', text: 'Aggiornamento' };
+      if (o.aggiornamento === 'annullato') return { text: o.versione ? `Versione ${o.versione} non installata` : 'Aggiornamento annullato' };
+      if (o.aggiornamento === 'aggiornato') return { text: 'Filo è già aggiornato' };
+      if (o.aggiornamento === 'pronta') return { text: `Versione ${o.versione} pronta` };
+      if (o.aggiornamento === 'scarica') return { text: `Scarico la versione ${o.versione}` };
+      if (o.aggiornamento === 'riavvio') return { text: `Riavvio per installare la versione ${o.versione}` };
+      if (o.aggiornamento === 'a-mano' && o.versione) return { text: `Versione ${o.versione} da scaricare a mano` };
+      return { text: 'Aggiornamento' };
     },
     COMANDO_FINESTRA: (a) => {
       const labels = {
