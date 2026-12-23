@@ -661,7 +661,7 @@
     const fatti = [resto.startsWith('«') ? resto : maiuscola(resto), ...righe.slice(1), t(perche) ? maiuscola(t(perche)) : ''];
     if (!frase || !(verbo || domanda)) return riquadro({ titolo: ['Procedere?'], fatti, testi, parole: 'procedi', ok: 'Procedi', cosa });
     const p = parolaDistintiva(frase.replace(/^\p{L}+\s*/u, ''));
-    return riquadro({ titolo: cuci(conDato('', frase, '?', p)), fatti, testo, parole: `${verbo || 'procedi:'} ${p}`, ok: maiuscola(verbo) || 'Procedi', cosa });
+    return riquadro({ titolo: cuci(conDato('', frase, '?', p)), fatti, testi, parole: `${verbo || 'procedi:'} ${p}`, ok: maiuscola(verbo) || 'Procedi', cosa });
   }
 
   // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, niente markup, tagli dichiarati.
