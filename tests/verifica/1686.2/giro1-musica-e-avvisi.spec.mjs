@@ -1,8 +1,8 @@
 // #1686.2, giro 1 — la musica messa in pausa a mano nella pagina torna con «rimettimi la musica», qualunque avviso sia
 // suonato dopo.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { home, chiamateAlModello, ripristina } from '../../helpers/chatFinta.mjs';
-import { ascoltaEFerma, evento, pagina, rimettila, stato, STACCATA, tornaLaMusica } from './aiuti.mjs';
+import { home } from '../../helpers/chatFinta.mjs';
+import { ascoltaEFerma, evento, pagina, stato, STACCATA, tornaLaMusica } from './aiuti.mjs';
 
 test('musica fuori dal documento fermata a mano, poi tre avvisi di fila da un riquadro di un altro sito', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
