@@ -58,9 +58,15 @@ name: Release Filo (Windows + Mac + Linux)
 
 on:
   schedule:
-    - cron: '0 */6 * * *'   # ogni 6 ore (UTC); modificabile
+    # UTC: le 2 o le 3 di notte in Italia. Fuori dai minuti tondi, dove GitHub ritarda o salta le corse.
+    - cron: '7 1 * * *'
+    - cron: '7 5 * * *'      # la riserva: ultima-suite-verde.mjs la chiude subito se stanotte e' gia' uscita
   workflow_dispatch:         # pulsante "Run workflow" manuale
     inputs:
+      solo_urgenti:
+        description: "Pubblica solo se c'e' una priorita' 3 non ancora uscita (lo usa rilascio-subito.yml)"
+        type: boolean
+        default: false
       # RIMETTERE I FILE DI UNA PIATTAFORMA SU UNA VERSIONE GIA' USCITA
       #   Se la meta' Mac o Linux fallisce, la release esce senza i suoi file e
       #   il collegamento del sito risponde 404. Rilanciare la pubblicazione non
