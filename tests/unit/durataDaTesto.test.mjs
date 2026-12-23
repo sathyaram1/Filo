@@ -111,6 +111,7 @@ const DURATE = {
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],
   'avvisoCrediti.giorni': ['una settimana e mezza', (p) => p.avvisoCrediti.giorni, 10.5],
   'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
+  'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };
