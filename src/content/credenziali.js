@@ -124,10 +124,11 @@
 
   // Dopo un invio, qui (`suoi`: i campi mandati) o nella pagina che l'ha seguito: andato se il modulo manca da un po',
   // tornato se è ancora lì o ricompare, anche a domanda già fatta. Quello che ricompare dopo un gesto l'ha chiesto l'utente.
-  function guarda(quali, { pagina = false, suoi = {} } = {}) {
+  // `resta`: un modulo che può restare a schermo anche a cosa fatta, come il cambio di password.
+  function guarda(quali, { pagina = false, suoi = {}, resta = [] } = {}) {
     lascia();
     const da = performance.now();
-    const g = { attesi: new Map(quali.map((k) => [k, { manca: 0, detto: false }])), pagina, suoi, timer: null };
+    const g = { attesi: new Map(quali.map((k) => [k, { manca: 0, detto: false, resta: resta.includes(k) }])), pagina, suoi, timer: null };
     guardia = g;
     const passo = () => {
       const ora = performance.now();
