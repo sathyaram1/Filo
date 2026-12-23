@@ -85,19 +85,20 @@ async function serveGiornata(opts) {
 // con le parole che distinguono, come faceva la Cronologia, e la risposta lo dice (`allargata`).
 // Le parole e l'ordine sono quelli della ricerca a parole (filoCoda.cerca, #1295.1). Se le parole che distinguono sono
 // già tutte quelle della ricerca stretta, allargare non trova niente di nuovo.
-function cercaIn(fonti, q) {
-  const r = C().cerca(fonti, q);
+const MAX = 40;
+const trovato = (r) => r.messaggi.length > 0 || r.pagine.length > 0;
+function cercaIn(fonti, q, { max = MAX } = {}) {
+  const r = C().cerca(fonti, q, { max });
   if (trovato(r)) return r;
-  const largo = C().cerca(fonti, q, { largo: true });
+  const largo = C().cerca(fonti, q, { max, largo: true });
   const forti = largo.termini;
   if (!forti.length || (forti.length >= r.termini.length && forti.every((w) => r.termini.includes(w)))) return r;
-  if (largo.messaggi.length || largo.pagine.length) return { ...largo, allargata: true };
+  if (trovato(largo)) return { ...largo, allargata: true };
   // Ultimo passo: almeno una parola che distingue, prima chi ne parla di più.
-  const una = C().cerca(fonti, q, { largo: true, una: true });
-  return una.messaggi.length || una.pagine.length ? { ...una, allargata: true } : r;
+  const una = C().cerca(fonti, q, { max, largo: true, una: true });
+  return trovato(una) ? { ...una, allargata: true } : r;
 }
 
-const trovato = (r) => r.messaggi.length > 0 || r.pagine.length > 0;
 // Cosa trova una parola imparata: la ricerca con la parola cambiata, o la parola da sola («bollette di casa» trova la
 // pagina di «enel energia» anche se lì «casa» non c'è). Sempre con tutte le sue parole: allargata aggiungerebbe rumore.
 function conAltra(fonti, alt) {
