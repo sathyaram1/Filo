@@ -57,7 +57,7 @@
   // «togli bollette = enel energia», «togli bollette» (tutte le sue). → { mappa, label } o { rifiuto }; null se non è una forma nota.
   function daTesto(testo, attuale) {
     const t = String(testo == null ? '' : testo).trim();
-    const ora = attuale && typeof attuale === 'object' && !Array.isArray(attuale) ? attuale : {};
+    const ora = mappaDi(attuale);
     const via = /^(?:togli|dimentica|rimuovi|cancella)\s+(.+)$/i.exec(t);
     if (via) {
       const [p, a] = via[1].split('=').map(pulisci);
