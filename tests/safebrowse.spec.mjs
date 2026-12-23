@@ -1011,10 +1011,11 @@ for (const [dove, js] of [['nella stessa scheda', 'location.href=u'], ['in una s
     }
     await serviInCaricamento(app, { [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>var F='
       + JSON.stringify(BLOB_MODULO).replace(/<\//g, '<\\/')
-      + ';setTimeout(function(){var u=URL.createObjectURL(new Blob([F],{type:"text/html"}));' + js + '},2500)</script>' }, { gsbListed: true });
+      + ';window.muovi=function(){var u=URL.createObjectURL(new Blob([F],{type:"text/html"}));' + js + '}</script>' }, { gsbListed: true });
     await apriSenzaAspettare(app, shell, `https://${h}/login`);
     const avviso = await vistaAvviso(app);
     await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+    await muoviLaPagina(app);
     await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^blob:/);
     await expect(avviso.getByText(SEGNALATO)).toBeVisible();
     await expect.poll(() => copertura(app)).toEqual(COPERTA);
