@@ -385,6 +385,8 @@
       ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
       // Lo status di un rifiuto del servizio: la frase e il contatore distinguono i 4xx (#3444).
       ...(err.provider && Number(err.status) > 0 ? { status: Number(err.status), provider: String(err.provider) } : {}),
+      // Il messaggio viaggia accorciato: il tipo letto dal testo intero va con lui.
+      ...(err.ingresso ? { ingresso: String(err.ingresso) } : {}),
       ...(err.modelloScelto ? { modelloScelto: true } : {}),
     };
   }
