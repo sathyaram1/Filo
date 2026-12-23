@@ -51,7 +51,7 @@
 .dash-bat-resto { color: var(--sn-muted); cursor: default; }
 .dash-bat-resto::after { background: var(--dash-ink-mute); }
 .dash-bat-riga .dash-sis-disp-testo { flex: 1; }
-.dash-bat-numero { flex: none; min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.dash-bat-numero { flex: none; min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
 
 .dash-bat-tasto {
   flex: none;
