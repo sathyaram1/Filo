@@ -3046,9 +3046,10 @@
     const rifai = () => azioniDelContesto(contesto, { selInfo, target, clipboardHistory, sito });
     const Riposo = self.SN_RIGA_A_RIPOSO;
     const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
+    const { selezioneImprecisa, ...bersagli } = bersagliDel(contesto, selInfo, target);
     return MenuIcons.fila(nome, rifai(), {
-      bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      sfondo: coloreSotto(target),
+      bersagli, oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      sfondo: selezioneImprecisa ? '' : coloreSotto(target, !!selInfo),
       oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
