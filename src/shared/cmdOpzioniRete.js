@@ -72,8 +72,9 @@
     lunghe: new Map([
       ...per('file', 'output template separate-git-dir reference reference-if-able'),
       ...per('sito', 'remote repo'),
-      ...per('testo', 'push-option server-option upload-pack receive-pack exec config branch bundle-uri'),
-      ...per('altro', 'depth deepen jobs origin refmap shallow-since shallow-exclude negotiation-tip filter format prefix '
+      ...per('testo', 'push-option server-option upload-pack receive-pack exec config branch bundle-uri shallow-since shallow-exclude filter '
+        + 'format prefix'),
+      ...per('altro', 'depth deepen jobs origin refmap negotiation-tip '
         + 'strategy strategy-option name'),
     ]),
     corte: { o: 'push-option', b: 'branch', j: 'jobs', s: 'strategy', X: 'strategy-option' },
