@@ -286,13 +286,13 @@
   }
 
   // Il campo in px CSS della scheda (o del suo riquadro di un'altra origine, `ancora`); { w: 0 } se non si vede.
-  // Coperto da un nodo che prende i clic conta solo senza clic dell'utente: un clic vero arrivato al campo dice che lo
-  // vede. Un velo che lascia passare i clic conta sempre: il clic l'ha attraversato.
-  function rettangolo(el, { utente = false } = {}) {
+  // Si misura solo un campo che l'utente ha cliccato: un nodo sopra che prende i clic non serve cercarlo, un velo che li
+  // lascia passare sì, perché il clic l'ha attraversato.
+  function rettangolo(el) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
-    if (tenue(el, r) || spoglio(el) || (!utente && !scoperto(el, r, window, ...PUNTI_CAMPO))
-      || velato(el, r, window, ...PUNTI_CAMPO, { dubbio: !utente })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    if (tenue(el, r) || spoglio(el)
+      || velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
     const p = risali(r, window);
     if (!p) return null;
     if (p.fuori) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
