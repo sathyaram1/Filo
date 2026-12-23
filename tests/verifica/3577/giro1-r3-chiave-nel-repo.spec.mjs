@@ -2,9 +2,9 @@
 // parte da una copia di lavoro (worktree) o la cartella scelta è un collegamento.
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(process.cwd());
