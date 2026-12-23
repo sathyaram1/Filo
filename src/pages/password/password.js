@@ -7,6 +7,7 @@
 
   const { MSG } = window.SN_MSG;
   const K = window.SN_CAMPO_CREDENZIALI;
+  const CSV = window.SN_CSV_PASSWORD;
   const ICONS = window.SN_ICONS || {};
   const $ = (id) => document.getElementById(id);
   const icona = (nome, size) => (typeof ICONS[nome] === 'function' ? ICONS[nome](size) : '');
