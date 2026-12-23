@@ -1,0 +1,17 @@
+// Il numero e il nome della versione da pubblicare, passati a Gradle con `-I`: il progetto resta col suo 1, e chi lo apre
+// o lo prova non deve sapere niente delle release. Lo usa .github/workflows/android.yml.
+def numero = gradle.startParameter.projectProperties['filoVersione']
+def nome = gradle.startParameter.projectProperties['filoNome']
+if (!numero || !nome) throw new GradleException('servono -PfiloVersione e -PfiloNome')
+
+gradle.beforeProject { progetto ->
+    progetto.plugins.withId('com.android.application') {
+        def componenti = progetto.extensions.getByName('androidComponents')
+        componenti.onVariants(componenti.selector().all()) { variante ->
+            variante.outputs.each {
+                it.versionCode.set(numero as Integer)
+                it.versionName.set(nome)
+            }
+        }
+    }
+}
