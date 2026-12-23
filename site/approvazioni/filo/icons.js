@@ -1,4 +1,3 @@
-/* Copia di src/shared/icons.js, scritta da scripts/build-approvazioni.mjs: si cambia la sorgente, non questa. */
 // Libreria di icone SVG (guida: src/styles/ICONS.md): viewBox 24×24, disegno entro ~20×20,
 // tratto 1.75 round, outline puro su `currentColor`. Ritorna una stringa <svg> che i
 // consumer iniettano via innerHTML: non contiene input utente, quindi è sicuro.
@@ -932,6 +931,11 @@
   const key =
     `<circle cx="8" cy="15" r="4"/>` +
     `<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>`;
+  // Un campo coi puntini e la freccia che ci scende dentro: scrivere qui una voce salvata (#1762).
+  const fillField =
+    `<rect x="3" y="11" width="18" height="9" rx="2"/>` +
+    `<path d="M7 15.5h.01"/><path d="M10.5 15.5h.01"/><path d="M14 15.5h.01"/>` +
+    `<path d="M12 2.5v5.5"/><path d="M9.5 5.8L12 8.3l2.5-2.5"/>`;
   const resume =
     `<path d="M6 5.5v13"/>` +
     `<path d="M10 5.5v13l9-6.5z"/>`;
@@ -1021,7 +1025,7 @@
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
-      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter,
+      blocked, rename, quote, sliders, power, remove, cookie, gift, run, cancel, reopen, resume, discuss, ticket, closeAll, filter, fillField,
       // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
       // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
       editor: note,
