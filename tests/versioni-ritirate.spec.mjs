@@ -86,6 +86,8 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
   expect(await entra(app, 'owner')).toBe(true);
   const mg = await openTab('filo://manage/manage.html');
   await apriScheda(mg, 'stats');
+  // Prima di ogni attesa sul blocco: su main è la foto di com'era la scheda.
+  await mg.locator('#panel-stats').screenshot({ path: `${SHOTS}/2120-gestione-apertura.png` });
   const blocco = mg.locator('#mgVrBlocco');
   const campo = mg.locator('#mgVrNumero');
   const msg = mg.locator('#mgVrMsg');
