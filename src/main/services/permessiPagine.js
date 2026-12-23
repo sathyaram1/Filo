@@ -686,8 +686,6 @@ function perUnaFinestra(wc, url, referrer) {
 // L'apertura che l'utente ha scelto dall'interfaccia di Filo sulla pagina (il tasto destro «Apri in nuova tab»), col suo
 // clic vero: per il rilevatore dei siti pericolosi vale come il clic sul link (#814).
 function sceltaDallUtente(wc, url) {
-  const u = indirizzoPieno(url);
-  const ora = Date.now();
   return aperturaDichiarata(wc, url) && gestoDellUtente(wc);
 }
 
