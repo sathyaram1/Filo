@@ -76,9 +76,9 @@ test('ogni voce ha messaggi che esistono, una chiave sola e valori ai limiti acc
     if (l.guardia) assert.ok(MSG[l.guardia], `${v.chiave}: guardia`);
     assert.ok(G.SEZIONI[v.sezione], `${v.chiave}: scheda`);
     assert.equal(G.trova(v.chiave).voce, v, `${v.chiave}: si trova con la chiave`);
-    const prova = { bool: true, testo: 'x', elenco: v.chiave === 'ordineManutentore' ? '812, 815' : 'a.js, b/', data: '2026-12-22 19:00', chiavi: '5: 100', scelta: v.opzioni && v.opzioni[0][1] }[v.tipo];
+    const prova = { bool: true, testo: 'x', elenco: v.chiave === 'ordineManutentore' ? '812, 815' : 'a.js, b/', data: '2026-12-22 19:00', chiavi: '5: 100', scelta: v.opzioni && v.opzioni[0][1], modelli: 'autore/modello' }[v.tipo];
     for (const x of v.tipo === 'num' ? (v.regole ? [] : [v.min, v.max]) : [prova]) {
-      const r = G.normalizza(v, x, { attuale: [] });
+      const r = G.normalizza(v, x, { attuale: [], risposta: {} });
       assert.ok(r.ok, `${v.chiave} ← ${x}: ${r.testo}`);
       assert.ok(MSG[v.scrivi(r.valore).type], `${v.chiave}: scrittura`);
     }
