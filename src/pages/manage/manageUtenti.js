@@ -808,9 +808,11 @@
 
   function vociPersona(u) {
     const pct = ML.percentualeSettimana(u);
+    const abbassato = u.limitePersonaleUsd != null && Number(u.limiteUsd) < Number(u.limitePersonaleUsd);
     return [
       ['Questa settimana', pct == null ? '—' : `${pct}% (${soldi(u.usoSettimanaUsd)} di ${soldi(u.limiteUsd)})`],
-      ['Limite', u.limitePersonaleUsd != null ? `${soldi(u.limiteUsd)}, personale` : `${soldi(u.limiteUsd)}, quello di tutti`],
+      ['Limite', u.limitePersonaleUsd == null ? `${soldi(u.limiteUsd)}, quello di tutti`
+        : `${soldi(u.limiteUsd)}, personale${abbassato ? ` (abbassato da ${soldi(u.limitePersonaleUsd)})` : ''}`],
       ['Posto', `${u.attivo ? 'attivo' : 'fermo'}${u.disabled ? ', chiave spenta' : ''}${u.chiaveDaRitirare ? ', chiave da ritirare' : ''}`],
       ['Entrata', ML.entrataDi(u)],
       ['Con un posto dal', formatDate(u.createdAt) || '—'],
