@@ -643,6 +643,18 @@
   max-width: 280px;
 }
 
+/* Le voci comuni del menu di un'icona (#2556): la combinazione di tasti, il blocco, che cosa fa. */
+.sn-menu-item[hidden], .sn-menu-info[hidden] { display: none; }
+/* In ascolto: il tratto dice che i prossimi tasti vanno qui. */
+.sn-menu-item.sn-menu-combinazione-ascolta {
+  background: rgba(var(--sn-accent-rgb), 0.18);
+  box-shadow: inset 3px 0 0 var(--sn-accent);
+}
+.sn-menu-info.sn-menu-combinazione-no { padding-top: 2px; color: var(--sn-error); }
+.sn-menu-coda { flex: 0 0 auto; border-top: 1px solid var(--sn-border); }
+/* La cronologia tiene la sua altezza anche con le voci dell'icona sotto. */
+.sn-menu-history-sub:has(> .sn-menu-coda) { max-height: 520px; }
+
 .sn-menu-link-warn {
   color: var(--sn-error, #b94a48);
   font-weight: 600;
