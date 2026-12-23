@@ -372,6 +372,8 @@
       }
     }
     comandoIntero(comando, contesto, 0);
+    if (nominato && chiamato) illeggibile();
+    if (lancia) for (const t of inerti) nelTesto(t, leggeIngresso);
     // Un proxy scritto in una variabile (`https_proxy=sito curl …`, `set`, `export`, `$env:`) riceve tutto quello che passa.
     if (esito.rete) for (const m of comando.replace(/[\\^`"']/g, '').matchAll(/(?:https?|all|ftp)[_.]proxy\s*=\s*([^\s;&|)]+)/gi)) certo({ testo: m[1] }, metti);
     return esito;
