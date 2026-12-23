@@ -245,9 +245,8 @@ perOgniSistema('ritirata dopo lo scaricamento: carta e ricordo spariscono, e non
 });
 
 test('ritirata mentre si scarica: non diventa pronta', async () => {
-  const mondo = { ritirate: [] };
-  const { u } = await avvia({ duranteLoScarico: async () => { u0.mondo.ritirate = ['0.3.12']; await U.aggiornaRitirate(); }, get ritirate() { return mondo.ritirate; }, automatici: false });
-  const u0 = u;
+  const { u, mondo } = await avvia({ automatici: false });
+  mondo.duranteLoScarico = async () => { mondo.ritirate = ['0.3.12']; await U.aggiornaRitirate(); };
   await U.installaAggiornamento();
   await calma();
   assert.deepEqual(u.scaricate, ['0.3.12']);
