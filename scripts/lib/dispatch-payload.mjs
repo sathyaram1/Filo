@@ -223,7 +223,7 @@ const LAVORO_SERVER_FILE = '_lavoro-server.md';
 // Il primo lavoro di un fidato non segnato (#2500, busta `lavoroServer.seServe`): il server solo se il lavoro lo tocca.
 const LAVORO_SERVER_SE_SERVE_FILE = '_lavoro-server-se-serve.md';
 
-export { cloneDentroIlRepo, cartellaCloneServer };
+export { cartellaCloneServer };
 
 /**
  * Una routine con più repository parte dalla cartella sopra i cloni (#1761): lì i passi dell'orchestratore senza
