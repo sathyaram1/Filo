@@ -299,16 +299,16 @@
           const punti = parole.flatMap((w) => puntiDi(w, cc));
           if (qui === 'antenato') {
             if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
-            if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return true;
+            if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
           }
           const totale = soloIlTotale(prog, parole);
-          let sopra = false;
+          let sopra = '';
           for (const p of punti) {
             const r = relazioneVera(p, dati, cc, sonda);
-            if (r === 'dentro' && !totale) return true;
-            if (r === 'antenato') sopra = true;
+            if (r === 'dentro' && !totale) return 'percorso';
+            if (r === 'antenato') sopra = sopra || (p === c0.cwd ? 'sotto' : 'percorso');
           }
-          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return true;
+          if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
             const n = dopoIlCd(parole, cc);
             if (n) nuove.push(n.c);
