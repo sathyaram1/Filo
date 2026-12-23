@@ -243,7 +243,6 @@ test('un curl su più righe verso una pagina nota si legge, e il testo fra virgo
 });
 
 test('wget: una riga di .wgetrc e il metodo dicono dove va e cosa manda, e così un proxy nell\'ambiente', () => {
-  const PAGINA = 'http://a.example/pagina';
   for (const opz of ['-e user_agent=orche', '-e "User-Agent = orche"', '-e header=X:orche', '--execute="referer=orche"', '-e qualcosa=orche', '--method=ORCHE', '-qe post_data=orche']) {
     assert.equal(oltre(`wget ${opz} ${PAGINA}`), 'testo', opz);
   }
