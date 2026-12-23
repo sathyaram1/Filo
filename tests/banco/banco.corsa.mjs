@@ -83,6 +83,12 @@ async function unaRipetizione(scenario, modello, radiceApp) {
   const tetto = setTimeout(async () => {
     const vivo = ctx.app && await Promise.race([ctx.app.evaluate(() => true).catch(() => false), pausa(5000).then(() => false)]);
     appesa = `appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti in «${fase}», il processo principale ${vivo ? 'risponde' : 'non risponde'}`;
+    const schede = vivo && await Promise.race([ctx.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs).flatMap((w) => w._filoTabs.tabs.map((t) => {
+      const wc = t.view?.webContents;
+      return `${t.id === w._filoTabs.activeId ? '*' : ''}${t._riposa ? 'dorme' : 'sveglia'}${wc?.isLoading?.() ? ' carica' : ''} ${wc?.getOSProcessId?.() || 0} ${t.url}`;
+    }))).catch(String), pausa(5000).then(() => 'non detto')]);
+    // Si scrive subito: se nemmeno la chiusura libera l'attesa, il messaggio qui sotto non arriva.
+    console.log(`[banco] ${scenario.nome}: ${appesa}; schede: ${JSON.stringify(schede)}`);
     if (ctx.app) chiudiApp(ctx.app);
   }, TETTO_RIPETIZIONE_MS);
   try {
