@@ -19,7 +19,7 @@ const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs'];
 export function proveAndroid({ cambiati = [], lontane = false }) {
   if (!cambiati.some((f) => f.startsWith(`${CARTELLA}/`) || STRUMENTI.includes(f))) return { corre: false, nota: '' };
   if (lontane) return { corre: false, nota: '▸ Il ramo tocca android/: sul tuo PC le prove Android non le giro, si fanno in cloud (npm run android:prepara, poi npm run android:test).' };
-  return { corre: true, nota: '▸ Il ramo tocca android/: giro anche le prove Android (la prima volta scaricano SDK e librerie, minuti in più).' };
+  return { corre: true, nota: '▸ Il ramo tocca android/: giro anche le prove Android (la prima volta scaricano SDK e librerie).' };
 }
 
 /** Le versioni di android/gradle/libs.versions.toml, l'unico posto dove si scrivono. PURA. */
