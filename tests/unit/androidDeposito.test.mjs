@@ -19,7 +19,7 @@ test('i file previsti vengono dalle impronte, con un aapt2 solo: quello di quest
   assert.equal(tutti.length, [...xml.matchAll(/<artifact /g)].length - 2);
   for (const f of tutti) assert.match(f.sha[0] || '', /^[0-9a-f]{64}$/, nomeDi(f));
   for (const [sistema, nome] of [['linux', 'linux'], ['win32', 'windows'], ['darwin', 'osx']]) {
-    assert.deepEqual(previsti(xml, sistema).map((f) => f.file.match(/^aapt2-.*-(\w+)\.jar$/)?.[1]).filter(Boolean), [nome]);
+    assert.deepEqual(previsti(xml, sistema).map((f) => f.file.match(/^aapt2-.*-(linux|windows|osx)\.jar$/)?.[1]).filter(Boolean), [nome]);
   }
   assert.deepEqual(previsti(''), []);
 });
