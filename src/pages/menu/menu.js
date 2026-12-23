@@ -185,6 +185,8 @@
       x.onClick = () => chiedi('incolla');
       x.cronologia = {
         history: cronologia,
+        forme: (m && m.forme) || [],
+        onForma: (forma) => chiedi('incolla', { forma: String(forma || '') }),
         onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
         onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
         onClear: () => chiedi('svuota'),
