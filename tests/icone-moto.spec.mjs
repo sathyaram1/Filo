@@ -154,7 +154,7 @@ test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si
     await premi('lockOpen');
     expect(await visti(barra)).toEqual([]);
     await estetica(app, 'icone.movimento', 'predefinito');
-    await expect(shell.locator('#nav-reload')).toHaveAttribute('data-moto', 'corso');
+    await expect(ricarica).toHaveAttribute('data-moto', 'corso');
     await premi('lock');
     await expect.poll(async () => (await visti(barra)).length).toBeGreaterThan(0);
   } finally { await lento.chiudi(); }
