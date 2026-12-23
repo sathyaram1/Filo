@@ -151,6 +151,15 @@ test('un programma di rete in un testo che non si sa dividere fa chiedere', () =
   assert.equal(oltre('echo "a', { ctx: DASH }), '', 'senza un programma di rete no');
 });
 
+test('un comando fatto apposta per essere lungo da dividere non blocca Filo', () => {
+  const documenti = Array.from({ length: 24 }, (_, i) => `cat <<E${i}\n$(`).join('') + Array.from({ length: 24 }, (_, i) => `)\nE${23 - i}\n`).join('');
+  for (const comando of [documenti, '"$('.repeat(4000), 'a "'.repeat(20000), 'curl a.b.com '.repeat(3000)]) {
+    const da = performance.now();
+    leggi(comando, null);
+    assert.ok(performance.now() - da < 3000, comando.slice(0, 20));
+  }
+});
+
 test('un curl su più righe verso una pagina nota si legge, e il testo fra virgolette resta testo', () => {
   for (const [ctx, a] of [[DASH, '\\'], [SH, '\\'], [SHELL.powershell, '`'], [SHELL.cmd, '^']]) {
     const l = leggi(`curl -s ${a}\n  -m 2 ${a}\n  https://a.example/pagina`, ctx);
