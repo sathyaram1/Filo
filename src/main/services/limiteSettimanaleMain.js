@@ -56,7 +56,8 @@ function crea(deps) {
 
   // Lo stato per le pagine: quello del modulo puro più quando è stato letto e se l'ultima lettura è caduta.
   function perLePagine() {
-    return { ...stato(), lettoIl: lettaIl, errore, personale: Boolean(walletStore.personalKey()) };
+    const key = walletStore.personalKey();
+    return { ...stato(), lettoIl: lettaIl, errore, personale: Boolean(key), rifiutata: Boolean(key) && rifiutata === key };
   }
 
   // Accesa adesso: si ricalcola sull'ora, così all'azzeramento si spegne anche senza una lettura nuova.
