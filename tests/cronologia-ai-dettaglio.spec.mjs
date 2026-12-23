@@ -214,6 +214,13 @@ test('tasto destro: Apri sulla voce, Copia sulla riga in cima porta tutta la con
 
   await d.locator('.sn-history-turno').first().click({ button: 'right' });
   await menuDi(page).scegli('Rimuovi');
+  // #2556 — col no il turno resta dov'è.
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(d.locator('.sn-history-turno')).toHaveCount(2);
+  await d.locator('.sn-history-turno').first().click({ button: 'right' });
+  await menuDi(page).scegli('Rimuovi');
+  await clickConfirm(page);
   await expect(d.locator('.sn-history-turno')).toHaveCount(1);
   await expect(d.locator('.sn-history-output')).toHaveText('Seconda risposta con un esempio.');
   await page.keyboard.press('Escape');
