@@ -40,6 +40,13 @@
   const EMPTY_ANSWER = { emptyAnswer: true };
 
   let pageTranslating = false;
+  // Chi mostra l'icona Traduci lo sa quando il giro comincia e quando finisce; nel microtask, a stato tutto aggiornato.
+  let allaTraduzione = null;
+  function segnaTraduzione(si) {
+    if (pageTranslating === si) return;
+    pageTranslating = si;
+    queueMicrotask(() => { try { allaTraduzione?.(); } catch (_) {} });
+  }
   let pageHasTranslation = false;
   // Distinguere «completa» da «a metà» è ciò che permette al menu di offrire «Riprendi»
   // invece di far ricominciare da capo (#408). Vale solo se pageHasTranslation.
