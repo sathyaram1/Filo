@@ -289,6 +289,7 @@
   function nomiDiSistema(a, out, cosa) {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     if (!global.SN_SISTEMA.nomiLetti(out).length && !(a && a._nomeTrovato === true)) return null;
+    if (cosa === 'batteria') return { classe: 3, campo: null, chiave: 'sistema:batteria', motivo: 'ho letto i nomi dei programmi aperti e delle schede, che non hai scritto tu' };
     return { ...(cosa === 'wifi' ? NOMI_WIFI : NOMI_BLUETOOTH) };
   }
   const NOMI_WIFI = Object.freeze({ classe: 3, campo: null, chiave: 'sistema:wifi', motivo: 'ho letto i nomi delle reti Wi-Fi, che non hai scritto tu' });
