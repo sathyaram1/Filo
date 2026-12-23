@@ -298,7 +298,7 @@
     },
     SCRIVI_NELLA_PAGINA: (a) => {
       const b = a._bersaglio || {};
-      return b.etichetta ? aPezzi(['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
+      return b.etichetta ? aPezzi(['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { text: 'Scritto in un campo' };
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
