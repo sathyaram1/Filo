@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const SHOTS = resolve(dirname(fileURLToPath(import.meta.url)), '.shots');
 mkdirSync(SHOTS, { recursive: true });
+const LAYOUT = fileURLToPath(new URL('../src/main/services/layoutIcone.js', import.meta.url));
 
 const SITO = `<!doctype html><html><head><title>Icona</title></head>
   <body style="margin:0;padding:40px;font:16px sans-serif;height:1400px;background:#fdf6e3">
