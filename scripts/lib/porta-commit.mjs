@@ -8,7 +8,7 @@ import { currentBranch, gitIn, isProtectedBranch, readExpectation, rigaDiErrore 
 import { cloneDentroIlRepo, originDelServer, ramoAccettabile, urlSenzaSegreti } from './git-server.mjs';
 import { statoDirectory } from './dirty-tree.mjs';
 import { commitFuoriDa, fattiQui, giaPortati } from './lavoro-altrove.mjs';
-import { idNelRamo, leggiTentativo } from './tentativi.mjs';
+import { leggiTentativo } from './tentativi.mjs';
 
 const EDITOR_MUTO = ['-c', 'core.editor=true'];
 const corti = (lista) => lista.map((c) => c.slice(0, 12)).join(' ');
