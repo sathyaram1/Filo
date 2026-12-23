@@ -256,8 +256,9 @@ function truncate(text, max = MAX_OUTPUT_CHARS) {
 // perché va anteposto sia a una riga di comando sia a uno stdin.
 const PRELUDI_CODIFICA = {
   // 65001 = UTF-8. `>nul` perché `chcp` stampa una riga ("Tabella codici
-  // attiva: 65001") che finirebbe in testa all'output del comando.
-  cmd: 'chcp 65001>nul\r\n',
+  // attiva: 65001") che finirebbe in testa all'output del comando. Il percorso
+  // intero perché un `chcp.bat` nella cartella di lavoro partirebbe lui (#2312.1).
+  cmd: '%SystemRoot%\\System32\\chcp.com 65001>nul\r\n',
   // `chcp` PRIMA delle due righe .NET, e per due motivi distinti:
   //   • cambia la tabella della CONSOLE, quella che i programmi esterni usano
   //     sia per scrivere sia per LEGGERE. Senza, dire a PowerShell «i programmi
