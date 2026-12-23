@@ -557,7 +557,9 @@ function interpretaWifiElenco(u, piattaforma) {
     // #2395 — in vista: la rete collegata, o una il cui SSID l'ultima scansione vede. Senza scansione, o con la radio
     // spenta, non si sa: nessuna è lontana.
     if (acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'vicine')) {
-      const viste = u.blocco('vicine').map((r) => campiNmcli(r, 3)).filter(([s]) => s);
+      const viste = u.blocco('vicine').map((r) => campiNmcli(r, 5)).filter(([s]) => s);
+      const inUso = viste.find((v) => v[4] === 'yes');
+      const banda = inUso ? bandaDaMhz(inUso[3]) : null;
       const vicine = new Set(viste.map(([s]) => s));
       const ssid = new Map(u.blocco('ssid').map((r) => campiNmcli(r, 2)).filter(([id, s]) => id && s));
       reti = reti.map((r) => ({ ...r, ...(ssid.get(r.id) ? { ssid: ssid.get(r.id) } : {}), inVista: r.attiva || vicine.has(ssid.get(r.id) || r.nome) }));
