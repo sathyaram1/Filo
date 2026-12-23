@@ -1314,7 +1314,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     cambiato();
   }
 
-  function appendChatMessage(role, text, { nelFilo = true } = {}) {
+  // In fondo alla conversazione, o sotto la domanda di `catena` se intanto ne è arrivata un'altra (#1449.1).
+  function mettiInConv(conv, el, catena) {
+    let dopo = catena && catena.bolla && catena.bolla.isConnected ? catena.bolla.nextElementSibling : null;
+    while (dopo && !dopo.classList.contains('sn-sidebar-msg-user')) dopo = dopo.nextElementSibling;
+    conv.insertBefore(el, dopo);
+    conv.scrollTop = conv.scrollHeight;
+  }
+
+  function appendChatMessage(role, text, { nelFilo = true, catena = null } = {}) {
     if (nelFilo) nelFiloAiuto(role, text);
     const conv = convEl();
     if (!conv) return null;
