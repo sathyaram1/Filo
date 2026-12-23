@@ -100,9 +100,11 @@ test('più correzioni annullate una dopo l’altra con Ctrl+Z perdono la spunta 
     for (let i = 0; i < 3; i++) { await c.nth(i).click(); await expect(c.nth(i)).toHaveClass(FATTA); }
     await expect(page.locator('#t')).toHaveValue(T3);
     await page.locator('#t').click();
-    for (let i = 0; i < 12 && (await page.locator('#t').inputValue()) !== T0; i++) await page.keyboard.press('ControlOrMeta+z');
+    for (let i = 2; i >= 0; i--) {
+      await page.keyboard.press('ControlOrMeta+z');
+      await expect(c.nth(i), 'annullata, perde la spunta').not.toHaveClass(FATTA);
+    }
     await expect(page.locator('#t')).toHaveValue(T0);
-    for (let i = 0; i < 3; i++) await expect(c.nth(i)).not.toHaveClass(FATTA);
   }
   await page.locator('#t').fill(T3);
   for (let i = 0; i < 3; i++) await expect(c.nth(i), 'corrette a mano').toHaveClass(FATTA);
