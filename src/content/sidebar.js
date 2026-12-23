@@ -2799,7 +2799,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       ricorda({ role: 'assistant', content: conCorrezioni ?res.text : (parsed.display || res.text || interrotta) });
 
       if (parsed.choices && parsed.choices.length) {
-        renderChoices(assistantEl, parsed.choices);
+        renderChoices(assistantEl, parsed.choices, catena.valutazione);
       }
       // Dopo le scelte: inserito subito sotto il messaggio, il documento resta sopra di loro.
       mostraFile(assistantEl, daMostrare);
