@@ -47,6 +47,11 @@ const {
   archiviaCongedoAccoglienza, closeAndTriageChat,
 } = require('./archivioChat');
 const { saveOnboarding, contaScelteIntervista, finishOnboarding } = require('./intervista');
+const {
+  registraTurno, togliTurno, fermaFiloChat, seguitoFiloChat, seguitoPreso, idScheda, turnoDellaScheda,
+} = require('./turniInCorso');
+const FamiglieChieste = require('./famiglieChieste');
+const ComandoSubito = require('./comandoSubito');
 
 // Un turno rimasto a metà riparte da solo, ma con due schede nuove ripartirebbe due volte:
 // chi arriva primo prende la ripresa. In memoria: se il processo muore, muore con lui.
