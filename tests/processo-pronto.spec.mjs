@@ -43,7 +43,7 @@ test('spento nelle Preferenze la pagina vuota se ne va subito, e riacceso torna'
 
 test('se il processo pronto muore, la pagina si apre lo stesso', async ({ app }) => {
   await aspetta(app);
-  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.processoPronto.vista.webContents.forcefullyCrashRenderer(); });
+  await app.evaluate(({ BrowserWindow }) => { const wc = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.processoPronto.vista.webContents; process.kill(wc.getOSProcessId(), 'SIGKILL'); });
   await expect.poll(() => pronto(app)).toBe(null);
   expect(await apri(app, 'filo://downloads/downloads.html')).toMatchObject({ url: 'filo://downloads/downloads.html', indietro: false });
 });
