@@ -257,7 +257,12 @@ async function main() {
   const oreDallUltima = pubblicataIl ? (Date.now() - Date.parse(pubblicataIl)) / 3.6e6 : NaN;
   const commitDopoTag = tag ? soloCodice(tag, 'HEAD') : 0;
   const verdeDopoTag = verdePiuNuovoDelTag(verde, tagSha, eAntenato);
-  const sha = verdeDopoTag ? verde : '';
+  const soloUrgenti = process.env.SOLO_URGENTI === 'true';
+  const salta = verdeDopoTag ? perchePassaLaMano({
+    evento: process.env.GITHUB_EVENT_NAME, soloUrgenti, pubblicataIl,
+    urgenti: soloUrgenti ? fusioniUrgenti({ da: tag, a: verde }).length : 0,
+  }) : '';
+  const sha = verdeDopoTag && !salta ? verde : '';
   const corsaVerde = verde ? corseVerdi(runs).get(verde) : null;
   const soloPlaywright = scegliUltimoVerde(runs, primoGenitore);
   const corsaSoloPlaywright = soloPlaywright ? corseVerdi(runs).get(soloPlaywright) : null;
