@@ -117,7 +117,7 @@ function tasto(wc, event, input, finestra) {
   if (r.prendi) event.preventDefault();
   if (r.rimetti && r.rimetti.length) rimetti(wc, st, r.rimetti);
   if (r.attesa) st.timer = setTimeout(() => rimetti(wc, st, st.ascolto.scaduta()), C.ATTESA_USO_MS);
-  if (r.azione) esegui(win, r.azione);
+  if (r.azione) esegui(win, r.azione).catch((e) => console.warn('[Filo] combinazione di tasti', e && e.message ? e.message : e));
   return !!r.prendi;
 }
 
