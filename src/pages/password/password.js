@@ -182,7 +182,7 @@
     for (const c of m.campi.values()) {
       if (!c.come || c.coperto) continue;
       // Una modifica a metà resta scritta, coperta: si salva quando l'utente esce dal campo.
-      if (c.come === 'segreto') { c.el.type = 'password'; c.occhio.innerHTML = icona('eye', 16); c.occhio.title = 'Mostra'; c.occhio.setAttribute('aria-label', 'Mostra'); }
+      inChiaro(c, false);
       if (c.el.value !== c.prima) continue;
       c.coperto = true;
       c.el.value = c.prima = '';
