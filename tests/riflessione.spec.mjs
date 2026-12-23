@@ -101,7 +101,7 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   await expect(casa.locator('.dash-cambio'), 'annullare non aggiunge una riga').toHaveCount(cambiPoi);
   await (await campoRicerca(casa)).fill('bollette ');
   await expect(niente(casa)).toBeVisible();
-  await expect(casa.locator('#cercaRisultati .dash-cerca-voce')).toHaveCount(0);
+  await expect(casa.locator('#cercaRisultati .dash-cerca-pagina')).toHaveCount(0);
   await (await campoRicerca(casa)).press('Escape');
 
   await voce.getByRole('button', { name: 'Rifai' }).click();
