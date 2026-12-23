@@ -1,6 +1,7 @@
 // L'email dell'account proposta sotto i campi di accesso dei siti (#1124): compare entrando nel campo, la scelta
 // (clic o freccia giù e Invio) lo riempie con un `input` vero, e prima della scelta la pagina non la trova da nessuna parte.
 // Niente campo password nelle pagine: su http l'avviso del sito sospetto coprirebbe la scheda, e la proposta con lei.
+import http from 'node:http';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { menuAperto, vociDelMenu, scegliNelMenu } from './helpers/barra.mjs';
 import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
