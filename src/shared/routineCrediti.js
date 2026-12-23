@@ -88,13 +88,19 @@
     return { ok: true, valori };
   }
 
-  const FMT_RINNOVO = (() => {
-    try { return new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { return null; }
-  })();
+  // Si crea alla prima data da scrivere: al caricamento costava decine di ms a ogni apertura della Gestione.
+  let fmtRinnovo;
+  function formatoRinnovo() {
+    if (fmtRinnovo === undefined) {
+      try { fmtRinnovo = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (_) { fmtRinnovo = null; }
+    }
+    return fmtRinnovo;
+  }
   function quando(ms) {
     const n = numero(ms);
     if (n === null) return '–';
-    return FMT_RINNOVO ? FMT_RINNOVO.format(new Date(n)) : new Date(n).toISOString();
+    const f = formatoRinnovo();
+    return f ? f.format(new Date(n)) : new Date(n).toISOString();
   }
   const pct = (v) => (numero(v) === null ? '–' : `${cifra(numero(v))}%`);
 
