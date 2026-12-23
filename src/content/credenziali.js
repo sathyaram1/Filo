@@ -115,10 +115,11 @@
 
   let guardia = null;
   const lascia = () => { if (guardia) clearInterval(guardia.timer); guardia = null; };
-  function tornati(l) {
+  // `fermo`: mai sparito. Se la pagina dopo sta ancora arrivando, il main aspetta lei.
+  function tornati(l, fermo = false) {
     if (!guardia || !l.length) return;
     for (const g of l) guardia.attesi.delete(g);
-    send({ fase: 'esito', tornati: l });
+    send({ fase: 'esito', tornati: l, fermo });
     if (!guardia.attesi.size) lascia();
   }
 
