@@ -66,7 +66,7 @@ test('le sessioni fuori intervallo si rifiutano dicendo l\'intervallo, senza cor
   for (const storto of [0, -3, 41, 100,1.5, '', '   ', 'tre', '1e400', NaN, true]) {
     const esito = RS.valida({ maxSessions: storto });
     assert.equal(esito.ok, false, `${String(storto)} non deve passare`);
-    assert.match(esito.testo, /da 1 a 20/, 'il rifiuto dice qual è l\'intervallo');
+    assert.match(esito.testo, /da 1 a 40\./, 'il rifiuto dice qual è l\'intervallo');
     assert.equal(esito.valori, undefined, 'niente valore = niente scrittura');
   }
   // Gli estremi sono validi, e la virgola all'italiana si legge.
