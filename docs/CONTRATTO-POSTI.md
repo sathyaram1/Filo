@@ -14,7 +14,7 @@ con le aggiunte segnate «in più». Il pacchetto dell'app lo legge da qui; le r
 - `frenoComune`: `{ acceso, fino }`, `fino` ISO o null.
 - `hasWallet`: la chiave è stata consegnata a questa installazione.
 - `chiaveDaRitirare` (in più): posto dato dalla lista d'attesa, chiave ancora da ritirare con `walletRedeem`.
-- `pseudonym`, `disabled`, `configured`.
+- `pseudonym`, `configured`, `disabled` (chiave spenta dall'owner: resta spenta finché non la riaccende lui).
 
 Niente saldo e niente dollari: percentuale e azzeramento l'app li legge da OpenRouter (`GET /api/v1/key`).
 
