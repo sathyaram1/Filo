@@ -54,6 +54,7 @@ test('i ruoli che chiedono o verificano ricevono la regola, e nessuno manda a ch
     if (/## Un trade-off/.test(t)) {
       const chiedi = sezione(t, '## Un trade-off che non si misura non lo decidi tu: lo chiedi', 'Scrivi la domanda');
       assert.match(chiedi, /Un trade-off di costo \(contro velocità o qualità\) lo decidi tu, coi numeri/, chi);
+      assert.match(chiedi, /Nemmeno una scelta di sola ottimizzazione, come la memoria contro i tempi/, chi);
       assert.match(chiedi, /i dati dell'utente; - il gusto; - la direzione di prodotto/, `${chi}: l'elenco di cosa si chiede`);
       assert.match(chiedi, /un costo che non si stima perché manca il dato/, chi);
     }
