@@ -113,7 +113,10 @@
   }
 
   window.SN_PREF_RIFLESSIONE = {
-    init(deps) { ({ $, MSG, righeConCrocetta, flashSaved } = deps); },
+    init(deps) {
+      ({ $, MSG, righeConCrocetta, flashSaved } = deps);
+      $('riflessioneSpesa').addEventListener('input', scriviStima);
+    },
     disegna(settings) {
       scelte = { ...mappa(settings.riflessione && settings.riflessione.argomenti) };
       parole = { ...mappa(settings.paroleBarra) };
