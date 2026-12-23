@@ -1102,15 +1102,20 @@ test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in
   await serviInCaricamento(app, {
     [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>var F=' + JSON.stringify(BLOB_MODULO).replace(/<\//g, '<\\/')
       + ';function accedi(){var p=window.open("https://' + idp + '/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600");'
-      + 'setTimeout(function(){p.location="about:blank";setTimeout(function(){p.document.open();p.document.write(F);p.document.close()},700)},3000)}</script>'
+      + 'window.riscrivi=function(){p.location="about:blank";var i=setInterval(function(){try{if(p.location.href!=="about:blank")return}catch(e){return}'
+      + 'clearInterval(i);p.document.open();p.document.write(F);p.document.close()},100)}}</script>'
       + BOTTONE_ACCESSO('accedi()'),
     [idp + '/oauth/authorize']: '<title>Accedi con</title><p>Accesso</p>',
   });
-  await gsbInRitardo(app, h, 2500);
-  await (await apriSenzaAspettare(app, shell, `https://${h}/login`)).click('#accedi');
+  const verdetto = await gsbInAttesa(app, h);
+  const pagina = await diag(app, 'scheda', () => apriSenzaAspettare(app, shell, `https://${h}/login`));
+  await pagina.click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringContaining(idp)]);
-  const avviso = await vistaAvviso(app);
+  await verdetto.arriva();
+  const avviso = await diag(app, 'avviso', () => vistaAvviso(app));
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  expect(await finestreFuoriDaFilo(app), 'il sito d\'accesso non è in lista: la finestrella resta').toEqual([expect.stringContaining(idp)]);
+  await pagina.evaluate(() => window.riscrivi());
   await expect.poll(async () => (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .filter((w) => !w._filoTabs && !w.isDestroyed() && w.isVisible() && w.webContents.getType() === 'window').length)), { timeout: 8_000 }).toBe(0);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/login`);
