@@ -49,7 +49,8 @@ In `config/credits`, scritte dall'admin come oggi: `limiteSettimanaleUsd` (11), 
 conta come finito). Il giro a orario porta il limite alle chiavi; `walletApplicaManopole` (solo owner) lo fa subito.
 
 Solo owner, in più: `walletLimitePersonale { pseudonym, usd | null }`; `walletOverview` dà `config`,
-`limiteProposto`, `budgetSettimanaUsd`, `posti { attivi, totali, massimi, inAttesa }`, `credito`, `freno`,
+`limiteProposto`, `budgetSettimanaUsd`, `posti { attivi, totali, massimi, inAttesa }`, `limiti { sommaUsd, tettoUsd,
+fattore }` (sotto 1 i limiti delle chiavi, personali compresi, sono abbassati di tanto), `credito`, `freno`,
 `guardrail`, `users[]` (`pseudonym`, `entrata`, `limiteUsd`, `limitePersonaleUsd`, `usoSettimanaUsd`, `ultimoUsoAt`,
 `attivo`, `chiaveDaRitirare`, `disabled`) e `ownerInvites`. `walletUserDetail` dà la riga di una persona.
 
