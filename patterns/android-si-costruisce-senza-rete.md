@@ -47,9 +47,14 @@ una libreria non prevista ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
    capo, con aapt2 per tutti e tre i sistemi. Parte da un deposito vuoto: Gradle
-   dice cosa cerca, uno strato di dipendenze per lancio (sono una trentina), e il
-   comando glielo porta, dal deposito di prima se ce l'ha. Dura otto minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
-   metà dei `.pom`, e un altro contenitore si ferma su quelli;
+   dice cosa cerca, uno strato di dipendenze per lancio (sono una quarantina), e
+   il comando glielo porta, dal deposito di prima se ce l'ha. Dura circa undici
+   minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
+   metà dei `.pom`, e un altro contenitore si ferma su quelli. E «riesce» non vuol
+   dire «ha tutto»: il `.pom` di una versione che perde contro una più nuova, se
+   manca, Gradle non lo nomina, ma dove c'è lo legge e lo vuole fra le impronte.
+   Lo dice solo `--debug`, riga `Loading file:`, ed è da lì che il comando sa cosa
+   portare;
 2. il diff si guarda: entrano solo le librerie che ti aspetti;
 3. con una versione nuova di Robolectric o dell'SDK cambia anche
    `robolectricAndroid`, l'archivio di Android che Robolectric chiede;
