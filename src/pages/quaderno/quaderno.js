@@ -20,7 +20,7 @@
 
   const send = (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => null);
 
-  function quando(iso, { lunga = false } = {}) {
+  function quando(iso, { lunga = false, conOra = false } = {}) {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
     if (lunga) return d.toLocaleString('it-IT', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
