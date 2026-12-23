@@ -71,7 +71,7 @@ function righePer(c, { email = '', opzioni: o, cassa = cassaforte() }) {
     } else if (genere === 'indirizzi') {
       const visti = new Set();
       for (const x of cassa.lista('indirizzi')) {
-        const r = rigaIndirizzo(x, c.tipo);
+        const r = rigaIndirizzo(x, c.tipo, c.forma);
         // Due indirizzi con lo stesso nome sono due scelte diverse solo se la riga lo dice.
         const chiave = `${r.testo}\u0000${r.dettaglio}`.toLowerCase();
         if (!r.testo || visti.has(chiave) || !passa(r.testo)) continue;
