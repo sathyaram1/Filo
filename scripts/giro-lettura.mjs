@@ -310,8 +310,7 @@ export async function giro(argv, { chiama = null, materiale = null, lancio = nul
   const fileDoppioni = opzione(argv, '--doppioni');
   if (!chiama) { console.error(`RIFIUTATO: il giro si fa da un compito col biglietto suo (ambito ${AMBITO}): lancialo con \`npm run manutentore -- giro lancia\`.`); return 1; }
   const cartella = resolve(opzione(argv, '--cartella') || mkdtempSync(join(tmpdir(), 'filo-giro-')));
-  const dentro = relative(ROOT, cartella);
-  if (!dentro || (!dentro.startsWith('..') && !isAbsolute(dentro))) {
+  if (dentroIlRepo(cartella, ROOT)) {
     console.error('RIFIUTATO: testi, schede e domande dei feedback dentro il repo pubblico non li scrivo. Scegli una --cartella fuori.');
     return 1;
   }
