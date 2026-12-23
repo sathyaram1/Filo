@@ -99,7 +99,7 @@ test('le righe dei blocchi davanti ai messaggi: dispositivi, reti, timer, avvisi
   ], { rif: ts }).daFuori, []);
 });
 
-test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
+test('gli esiti di BLUETOOTH, WIFI e BATTERIA che elencano nomi scelti da altri: testo di sconosciuti, e la stessa regola per l\'autonomia', () => {
   const AL = globalThis.SN_ACTION_LEVELS;
   const casi = [
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
