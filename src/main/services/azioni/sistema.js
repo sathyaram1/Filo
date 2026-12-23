@@ -354,6 +354,7 @@ const PREPARA = {
   VOLUME: preparaComandoDiSistema,
   BLUETOOTH: preparaComandoDiSistema,
   WIFI: preparaComandoDiSistema,
+  BATTERIA: preparaBatteria,
   INSTALLA_AGGIORNAMENTO: preparaInstallaAggiornamento,
 };
 
