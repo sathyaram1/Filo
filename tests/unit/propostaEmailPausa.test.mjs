@@ -89,7 +89,7 @@ async function scena() {
   };
   aperte.push(p);
   await metti(40, 40);
-  return { p, scheda, inviati, metti, tasto, campo };
+  return { p, win, scheda, inviati, metti, tasto, campo };
 }
 
 const riempimenti = (inviati) => inviati.filter((m) => m.email === EMAIL);
