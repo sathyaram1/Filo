@@ -2904,6 +2904,8 @@
     const daSel = (verbo, k, spec = {}) => { if (sel[k]) suOggetto(azioni, verbo, 'selezione', { onClick: sel[k], ...spec }); };
     const scrittura = nome === 'scrivibile' || nome === 'campo' || nome === 'cursore';
     if (scrittura) {
+      const { verbo, ...salvata } = self.SN_CREDENZIALI?.azioneDelCampo() || {};
+      if (verbo) azioni[verbo] = { ...salvata, azione: 'gestore-password' };
       if (nome !== 'cursore') {
         daSel('cut', 'cut', { label: I18n.t('menu_cut'), azione: 'copy-cut' });
         daSel('copy', 'copy', { label: I18n.t('menu_copy'), azione: 'copy-cut' });
