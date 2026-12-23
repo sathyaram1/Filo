@@ -57,7 +57,8 @@
     "radici:migra": "node scripts/radici-migra.mjs",
     "domande:migra": "node scripts/domande-migra.mjs",
     "mittenti:migra": "node scripts/mittenti-migra.mjs",
-    "db:conta": "node scripts/conta-documenti.mjs"
+    "db:conta": "node scripts/conta-documenti.mjs",
+    "db:date": "node scripts/scrivi-date-creazione.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",
