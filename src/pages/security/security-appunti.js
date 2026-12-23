@@ -24,8 +24,9 @@
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { cronologiaAppunti: voluta } });
       if (r && r.ok === false) throw new Error('rifiutata');
-      avviso();
+      avviso('options_saved', 1500);
     } catch (_) {
+      avviso('toast_save_failed', 4000);
       mostra(await window.SN_STORAGE.getSettings());
     }
   }
