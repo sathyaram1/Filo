@@ -582,6 +582,8 @@ function interpretaWifiElenco(u, piattaforma) {
     const mac = acceso !== false && u.voci.some((v) => v.k === 'blocco' && v.v === 'scansione') ? scansioneMac(u.blocco('scansione')) : null;
     if (mac) {
       if (mac.viste) scansione = mac.viste;
+      else nonViste = 'posizione-mac';
+      if (mac.senzaNome) senzaNome = mac.senzaNome;
       if (mac.attuale) reti = reti.map((r) => (r.nome === mac.attuale ? { ...r, attiva: true, ...(mac.banda ? { banda: mac.banda } : {}) } : r));
     }
   }
