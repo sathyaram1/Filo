@@ -23,7 +23,7 @@ esempio: trascinando il titolo di una sezione/modulo in una chat voglio che veng
 trascinado un icona/modulo su un'altra icona/modulo analoghi devo spostarli. 
 
 hover:
-metti un hover con una o due parole su ogni icona cliccabile. usa hover anche più corposi dove serve. evita di usare hover su componenti grosse e usate frequentemente. in una pagina visitata di rado (es un menu) un hover è quasi sempre una buona idea se serve comunicare altre informazioni; in una visitata spesso o di uso (editor di testo) può dare fastidio e va usato solo se il contenuto è dinamico, o se elemento e hover sono piccoli (es una parola su un'icona).
+metti un hover con una o due parole su ogni icona cliccabile. usa hover più corposi dove serve, evitali su componenti grosse e usate spesso. in una pagina visitata di rado (es un menu) un hover è quasi sempre una buona idea se serve comunicare altre informazioni; in una visitata spesso o di uso (editor di testo) può dare fastidio e va usato solo se il contenuto è dinamico, o se elemento e hover sono piccoli (es una parola su un'icona).
 un'icona isolata ha il nome vicino al puntatore; un gruppo di icone dentro un riquadro (il menu del tasto destro) ha il nome in una riga fissa del riquadro, che compare senza ritardo: un'etichetta vicino al puntatore coprirebbe le icone accanto.
 l'hover su un comando suggerisce cosa fa: lo mostra se è sensato, altrimenti dice dove. non cambia dati.
 corsivo con spiegazione: una parola che merita una spiegazione si scrive in corsivo, e passandoci sopra compare un riquadro che la dà. vale nelle risposte di filo, nelle impostazioni (si spiega ogni voce senza fare del menu un saggio) e negli errori.
