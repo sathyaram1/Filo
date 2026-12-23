@@ -92,7 +92,6 @@
       return r2;
     };
     let res = await invia(apiKey, startSource === 'own');
-    let keyUsed = apiKey;
     let keyFallback = null;
     const W = global.SN_WALLET;
     const K = global.SN_WALLET_MAIN;
