@@ -85,7 +85,7 @@ module.exports = function register(on, ctx) {
     if (file.length) {
       try {
         require('../accaduti').azioneDalPunto('RIMETTI_FILE', { percorsi: file.map((f) => f.nome) },
-          rimessi.length ? { eseguita: true, fatto: `Rimessi al loro posto ${rimessi.length} elementi su ${file.length}` } : { eseguita: false, errore: no.perche }, dallaRisposta(msg));
+          rimessi.length ? { eseguita: true, fatto: `Rimessi dal cestino ${rimessi.length} su ${file.length}` } : { eseguita: false, errore: no.perche }, dallaRisposta(msg));
       } catch (_) {}
     }
     return { ok: !!esiti.length && !no, esiti };
