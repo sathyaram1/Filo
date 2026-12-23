@@ -540,8 +540,15 @@
     throw await httpError(second.res, { ...opts, maxTokens: b2.max_tokens, tettoProvato: tettoChiesto });
   }
 
+  // I modelli che fanno solo immagini rispondono a un indirizzo loro (#3497).
+  const Immagini = require('./openrouterImmagini')({ fetchWithKey, buildHeaders, payloadFor, httpError });
+
   // `modalities`: ['image', 'text'] per un modello che disegna (#2272); le immagini tornano in `images` come data: URL.
-  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities }) {
+  // `quality` e `proporzioni` valgono solo per chi fa solo immagini.
+  async function complete({ apiKey, model, messages, cache, reasoning, maxTokens, providerRouting, tools, toolChoice, signal, modalities, quality, proporzioni }) {
+    if (Array.isArray(modalities) && modalities.includes('image') && await Immagini.soloImmagini(model)) {
+      return Immagini.disegna({ apiKey, model, messages, providerRouting, signal, quality, proporzioni });
+    }
     // usage.include: OpenRouter aggiunge alla risposta il costo in dollari
     // della chiamata (`usage.cost`), quello che conta sul tetto della chiave
     // personale (#598). Senza, il costo si stima dal listino.
