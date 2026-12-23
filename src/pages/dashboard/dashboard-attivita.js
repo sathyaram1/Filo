@@ -841,7 +841,16 @@
     riga._sistema = { voce: cosa === 'wifi' ? 'rete' : cosa, annulla };
   }
 
-  function makeActivityRow(rowIcon, text, cambi = null, title = '') {
+  // Il segno di una riga: `chiave` è un tipo d'azione o uno stato di SN_ACTION_ICONS, mai un disegno.
+  function segnoRiga(chiave) {
+    const ic = document.createElement('span');
+    ic.className = 'dash-activity-row-icon';
+    ic.setAttribute('aria-hidden', 'true');
+    ic.innerHTML = global.SN_ACTION_ICONS.svg(chiave, 16);
+    return ic;
+  }
+
+  function makeActivityRow(chiave, text, cambi = null, title = '') {
     const el = document.createElement('div');
     el.className = 'dash-action-step dash-activity-row';
     const ids = Array.isArray(cambi) ? cambi.filter(Boolean) : [];
