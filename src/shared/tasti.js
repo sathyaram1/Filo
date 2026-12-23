@@ -1196,6 +1196,7 @@
     tastiRiservati, riservato,
     tastoRiconosciuto, tipoModificatore, pezzoSconosciuto, soloModificatori, combacia, pressioneScritta, letturaScritta, codiceDelNome, delSistema,
     modificatoreCheCambiaSimbolo, chiLaPrende, rifiutoScritta,
+    canonica: (accel) => daForma(forma(accel)), tastoDaPressione,
     AZIONI_FILO, usaScorciatoieFilo, usaScorciatoiePannelli, scorciatoiaFilo, scorciatoieFilo, etichettaFilo, valoreDaSalvare,
     scorciatoiaDaEvento, scorciatoiaDaScritta, rifiutoScorciatoiaFilo, applicaScorciatoieFilo, testoRifiutoFilo, combaciaFilo, azioneFiloDaTasto,
     tastoFunzione,
