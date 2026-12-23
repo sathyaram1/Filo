@@ -309,8 +309,8 @@
       return { icon: '✂', text: n === 1 ? 'Salvata una clip nei Download' : `Salvate ${n} clip nei Download` };
     },
     RINOMINA_FILE: (a) => ({ icon: '✎', text: testoRinominati(a._output) }),
-    ELIMINA_FILE: (a) => aPezzi('🗑', pezziEliminati(a._output)),
-    RIMETTI_FILE: (a) => aPezzi('↺', pezziRimessi(a._output)),
+    ELIMINA_FILE: (a) => aPezzi(pezziEliminati(a._output)),
+    RIMETTI_FILE: (a) => aPezzi(pezziRimessi(a._output)),
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
     // del tutto, e l'utente non sapeva dove fosse finito il suo appunto.
     SALVA_APPUNTO: (a) => {
