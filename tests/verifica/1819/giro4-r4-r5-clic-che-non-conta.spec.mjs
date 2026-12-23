@@ -14,7 +14,7 @@ async function accountFinto(app) {
 }
 const mostrata = (app) => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.propostaEmail.mostrata);
 
-test('r3 clic nel campo mentre la pagina carica: a pagina pronta la proposta c\'è', async ({ app, openTab }) => {
+test('r4 clic nel campo mentre la pagina carica: a pagina pronta la proposta c\'è', async ({ app, openTab }) => {
   await accountFinto(app);
   const srv = http.createServer((q, r) => {
     if (q.url.startsWith('/lento')) { setTimeout(() => { r.setHeader('content-type', 'text/javascript'); r.end(''); }, 4000); return; }
