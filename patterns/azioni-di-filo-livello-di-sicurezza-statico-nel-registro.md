@@ -7,8 +7,8 @@ Ogni azione che Filo (l'AI) può intraprendere dichiara nel **registro**
 1 si disfa, 2 dura o si vede fuori ma si rimedia, 3 irreversibile o costoso,
 4 toglie un freno messo dall'utente o non torna più) e
 il suo **campo** (posta, messaggistica, file, terminale, web, o nessuno). Se
-l'azione parte da sola, chiede un OK, vuole «conferma» digitato o non parte lo
-decide **una funzione sola**, `decideDettaglio` in `src/shared/autonomia.js`
+l'azione parte da sola, chiede un OK, vuole le parole del riquadro («elimina
+bolletta») o non parte lo decide **una funzione sola**, `decideDettaglio` in `src/shared/autonomia.js`
 (#530), con cinque ingressi che il motore conosce senza chiederli al modello:
 il livello di autonomia scelto dall'utente, lo stato del compito (pulito o
 contaminato, dalla classe peggiore fra le fonti lette: le letture lo dichiarano
