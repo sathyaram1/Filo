@@ -55,6 +55,12 @@ function idInUso(id) {
   return false;
 }
 
+// Le pagine che si possono caricare senza che nessuno le guardi: non segnano niente come visto e non aprono documenti.
+const SENZA_EFFETTI = new Set([
+  'filo://downloads/downloads.html', 'filo://preferences/preferences.html', 'filo://options/options.html',
+  'filo://options/altro.html', 'filo://security/security.html', 'filo://transparency/transparency.html',
+]);
+
 class AperturaSchede {
 
   // In privacy ogni sito ha la sua sessione, isolata dagli altri. Le pagine filo:// restano
@@ -396,10 +402,26 @@ class AperturaSchede {
     const candidati = pagine.map((e) => canonicalizeFiloUrl(e.url));
     const i = pagine.findIndex((e) => e.predefinita === true);
     const url = VociMenuUsate.servizio().piuUsata(menu, candidati, i >= 0 ? candidati[i] : '');
-    if (!url || !filoSingletonKey(url) || this.tabs.some((t) => filoSingletonKey(t.url) === filoSingletonKey(url))) {
+    if (!url || !this._daPreparare(url)) {
       this.preparata.scarta(this.preparata.url);
       return false;
     }
+    return this._preparaFinoAllaChiusura(url);
+  }
+
+  // Chi si ferma su una voce sta per sceglierla: la sua pagina comincia da lì, al posto di quella preparata prima.
+  preparaSottoIlPuntatore(valore) {
+    if (this.preparata.spenta || this.processoPronto?.voluto === false || !this.win || this.win.isDestroyed() || typeof valore !== 'string') return false;
+    const url = canonicalizeFiloUrl(valore);
+    return SENZA_EFFETTI.has(url) && this._daPreparare(url) && this._preparaFinoAllaChiusura(url);
+  }
+
+  _daPreparare(url) {
+    const chiave = filoSingletonKey(url);
+    return !!chiave && !this.tabs.some((t) => filoSingletonKey(t.url) === chiave);
+  }
+
+  _preparaFinoAllaChiusura(url) {
     if (!this.preparata.preparaSubito(url)) return false;
     // Chi sceglie la voce la prende subito dopo la chiusura, nello stesso giro: la si butta al giro dopo, e solo se
     // nessun'altra apertura del menu l'ha fatta sua intanto.

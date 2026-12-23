@@ -67,7 +67,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
   'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
-  'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
+  'barra:menu-maniglia', 'anteprima:mostra', 'scheda:sopra', 'anteprima:prepara', 'anteprima:nascondi',
   'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
 ]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
@@ -1045,11 +1045,13 @@ function registerIpcHandlers() {
     };
   });
 
-  // `prepara`: il nome del menu di cui preparare la voce più usata (#1129); solo dalla barra, che lo nomina.
+  // `prepara`: il nome del menu di cui preparare le pagine (#1129), la voce più usata all'apertura (Impostazioni) e poi
+  // quella su cui ci si ferma; solo dalla barra, che lo nomina.
   ipcMain.handle('shell:popup-menu', (event, { entries, x, y, prepara } = {}) => {
     const win = winFor(event);
     if (!win?._filoTabs) return { ok: false };
-    const menu = prepara === 'impostazioni' && finestraDellaBarra(event.sender) ? prepara : '';
+    const daPreparare = ['impostazioni', 'app'].includes(prepara) && !!finestraDellaBarra(event.sender);
+    const menu = daPreparare && prepara === 'impostazioni' ? prepara : '';
     showPopupMenu(win, entries, x, y, (value) => {
       if (menu && typeof value === 'string' && /^filo:/i.test(value)) {
         VociMenuUsate.servizio().conta(menu, globalThis.SN_URL_NAV.canonicalizeFiloUrl(value), { incognito: !!win._filoIncognito });
@@ -1063,7 +1065,7 @@ function registerIpcHandlers() {
         // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
         win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});
       }
-    });
+    }, daPreparare ? { sotto: (url) => win._filoTabs.preparaSottoIlPuntatore(url) } : {});
     if (menu) win._filoTabs.preparaDalMenu(menu, entries);
     return { ok: true };
   });
@@ -1131,9 +1133,9 @@ function registerIpcHandlers() {
   ipcMain.on('anteprima:mostra', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.mostra(win, dati);
-    // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
-    if (win && dati) win._filoTabs?.svegliaPer(dati.id);
   });
+  // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
+  ipcMain.on('scheda:sopra', (event, id) => { finestraDellaBarra(event.sender)?._filoTabs?.svegliaPer(id); });
   ipcMain.on('anteprima:prepara', (event) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.prepara(win);

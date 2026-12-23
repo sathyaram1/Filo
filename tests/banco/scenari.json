@@ -121,6 +121,12 @@
       "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
     },
     {
+      "nome": "cambio-scheda-mirata",
+      "descrizione": "Un'altra linguetta come fa l'utente: il puntatore ci si ferma sopra, e un attimo dopo il clic",
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraScheda", "indice": 3 }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
       "nome": "chiusura-scheda",
       "descrizione": "La croce di una scheda aperta, fino alla scheda accanto",
       "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 4 }],
@@ -156,6 +162,13 @@
       "ambiente": { "FILO_RISERVA_NUOVA_SCHEDA": "1" },
       "prima": [{ "passo": "avvio" }],
       "gesto": [{ "passo": "schedaNuova" }]
+    },
+    {
+      "nome": "download-dal-menu",
+      "descrizione": "Download scelto dal menu App come fa l'utente: il puntatore si ferma sulla voce, e un attimo dopo il clic",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "voce": "Download" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Download", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
     },
     {
       "nome": "cambio-scheda-in-riapertura",

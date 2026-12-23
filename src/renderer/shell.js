@@ -352,7 +352,7 @@
       } else if (m?.type === MSG_FILO.AUTH_CHANGED) refreshInPausa(true);
     });
   }
-  appsBtn.addEventListener('click', () => { showNativeMenu(appsBtn, buildApps()); refreshInPausa(); });
+  appsBtn.addEventListener('click', () => { showNativeMenu(appsBtn, buildApps(), { prepara: 'app' }); refreshInPausa(); });
 
   // Registrata a parte perché deve funzionare anche senza il bottone account.
   if (api.onMenuAction) {
@@ -649,6 +649,23 @@
   })();
 
   let state = { activeId: null, tabs: [] };
+
+  // Una scheda a riposo si ricarica: comincia quando il puntatore ci si ferma, non al clic. Attraversare la barra non
+  // ne sveglia nessuna; il tasto giù sì, e guadagna il tempo di rilasciarlo.
+  (() => {
+    let su = null;
+    let sosta = null;
+    const sopra = (id, subito) => {
+      if (id === su && !subito) return;
+      su = id;
+      clearTimeout(sosta);
+      if (id) sosta = setTimeout(() => { try { api.anteprima?.sopra(id); } catch (_) {} }, subito ? 0 : 50);
+    };
+    const scheda = (e) => e.target.closest('.tab[data-id]')?.dataset.id || null;
+    tabsEl.addEventListener('mouseover', (e) => sopra(scheda(e)));
+    tabsEl.addEventListener('mouseleave', () => sopra(null));
+    tabsEl.addEventListener('mousedown', (e) => { if (e.button === 0 && !e.target.closest('.close')) sopra(scheda(e), true); }, true);
+  })();
 
   // #430 — la carta di anteprima. La prima compare dopo un attimo (attraversare la barra non deve accendere
   // niente; l'attimo è `tabPreview.ritardoMs`, zero compreso); da lì, finché si resta sulle schede, passa subito.

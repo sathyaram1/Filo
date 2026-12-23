@@ -147,6 +147,7 @@ contextBridge.exposeInMainWorld('filoShell', {
   anteprima: {
     prepara: () => ipcRenderer.send('anteprima:prepara'),
     mostra: (dati) => ipcRenderer.send('anteprima:mostra', dati),
+    sopra: (id) => ipcRenderer.send('scheda:sopra', id),
     nascondi: (dati) => ipcRenderer.send('anteprima:nascondi', { clic: !!(dati && dati.clic === true) }),
   },
   // §2.3 — toast informativo (es. dopo il riordino automatico delle schede).

@@ -312,6 +312,8 @@ function dalMenu(s, canale, a, b) {
     // Prima si chiude: chi sceglie può riaprire subito il menu (il secondo livello di una voce a due zone).
     chiudi(s);
     if (scelta) { try { scelta(typeof a === 'string' ? a : ''); } catch (_) {} }
+  } else if (canale === 'popup-menu:sotto') {
+    if (s.aperto && b === s.giro && s.sotto) try { s.sotto(typeof a === 'string' ? a : ''); } catch (_) {}
   } else if (canale === 'popup-menu:close') {
     if (s.aperto && a === s.giro) chiudi(s);
   } else if (canale === 'popup-menu:fuori') {
@@ -369,6 +371,7 @@ function chiudi(s) {
   if (!s.aperto) return;
   s.aperto = false;
   s.scelta = null;
+  s.sotto = null;
   const ric = s.ricerca;
   s.ricerca = null;
   if (ric && !ric.fatta) contaRicerca(s, 'vuota');
@@ -420,7 +423,8 @@ function postiDelleVoci(entries) {
 }
 
 // ── Mostra il menu ────────────────────────────────────────────────────────
-function showPopupMenu(parentWin, entries, x, y, onSelect) {
+// `sotto`: riceve il valore della voce su cui ci si ferma, prima della scelta.
+function showPopupMenu(parentWin, entries, x, y, onSelect, { sotto = null } = {}) {
   if (!parentWin || parentWin.isDestroyed()) return;
   const voci = (Array.isArray(entries) ? entries : []).filter((e) => e && typeof e === 'object');
   // Senza voci non c'è niente da mostrare: la pagina risponderebbe col vuoto e il menu resterebbe «aperto» senza comparire.
@@ -433,7 +437,7 @@ function showPopupMenu(parentWin, entries, x, y, onSelect) {
     if (gruppi[k]) showPopupMenu(parentWin, gruppi[k], x, y, onSelect);
     else scelta(a);
   } : scelta;
-  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, ripresa: false });
+  apri(parentWin, { voci: unite, x: Number(x) || 0, y: Number(y) || 0, scelta: sceglie, sotto, ripresa: false });
 }
 
 function apri(parentWin, r) {
@@ -447,6 +451,7 @@ function apri(parentWin, r) {
   s.giro++;
   s.aperto = true;
   s.scelta = r.scelta;
+  s.sotto = r.sotto || null;
   s.mostratoAlle = Date.now();
   inVista = s;
   if (r.ripresa && r.ricerca) s.ricerca = r.ricerca;
@@ -531,12 +536,19 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   };
   // La voce scelta dal puntatore (colMouse) se ne va con lui; quella scelta da tastiera resta.
   let colMouse = false;
+  // Passare sopra una voce non è fermarcisi: scorrendo il menu si farebbero nascere tutte le sue pagine.
+  let sosta = null;
+  const fermo = (b) => {
+    clearTimeout(sosta);
+    if (b && api && api.sotto && /^filo:/i.test(b.dataset.v || '')) sosta = setTimeout(() => api.sotto(b.dataset.v, giro), 60);
+  };
   const segna = (n, daMouse = false) => {
     const v = voci();
     if (!v.length) return;
     i = n < 0 ? -1 : n % v.length;
     colMouse = daMouse && i >= 0;
     v.forEach((b, k) => b.classList.toggle('attiva', k === i));
+    fermo(i >= 0 ? v[i] : null);
     if (i >= 0) { v[i].focus(); nome(v[i]); }
     else if (document.activeElement) document.activeElement.blur();
   };
