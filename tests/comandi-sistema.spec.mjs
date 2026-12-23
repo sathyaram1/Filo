@@ -112,6 +112,35 @@ test('«alza il volume al 40%» in chat: il volume del computer è al 40% e la v
   expect((await chiamate(app)).filter((c) => !/Elenco$/.test(c[0]))).toEqual([['volume', { livello: 40 }]]);
 });
 
+// #3234 — dopo l'OK al modello arrivava solo «Wi-Fi cambiato», e l'utente aveva detto sì per niente.
+test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma parte con le reti, il segnale e la banda, e così il messaggio dopo', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo');
+  await computerFinto(app, { reti: ['Casa'], scansione: [
+    { ssid: 'Casa', segnale: 35, sicurezza: 'personale', bande: ['2,4'] },
+    { ssid: 'Casa', segnale: 20, sicurezza: 'personale', bande: ['5'] },
+    { ssid: 'Vicino', segnale: 60, sicurezza: 'personale', bande: ['5'] },
+  ] });
+  const page = await home(app);
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ elenca: true }) }] },
+    { text: 'Ti chiedo conferma.' },
+    { text: 'La rete Casa trasmette anche a 5 GHz.' },
+  ]);
+  await chiedi(page, 'il Wi-Fi va a scatti, controlla se ho una rete a 5 GHz');
+  await expect.poll(() => confirmText(page)).toContain('Leggere le reti Wi-Fi conosciute');
+  const prima = (await chiamateAlModello(app)).length;
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('.dash-bubble', { hasText: 'trasmette anche a 5 GHz' }).first()).toBeVisible({ timeout: 15_000 });
+  const letteDa = async (n) => JSON.stringify((await chiamateAlModello(app))[n]);
+  const ripresa = await letteDa(prima);
+  expect(ripresa).toContain('Casa (collegato) (segnale 35%, trasmette a 2,4 e 5 GHz)');
+  expect(ripresa).toContain('Vicino (segnale 60%, trasmette a 5 GHz)');
+  expect(ripresa).not.toContain('Wi-Fi cambiato');
+  await chiedi(page, 'e quella del vicino?');
+  await expect.poll(async () => (await chiamateAlModello(app)).length).toBeGreaterThan(prima + 1);
+  expect(await letteDa(prima + 1)).toContain('Vicino (segnale 60%, trasmette a 5 GHz)');
+});
+
 test('«spegni il Bluetooth» in chat e il tasto nel riquadro della home fanno la stessa cosa allo stesso computer', async ({ app }) => {
   await livelloAutonomia(app, 'conservativo'); // il popup di un costo 2 si prova a Conservativo (#530)
   await computerFinto(app);
