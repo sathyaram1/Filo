@@ -240,7 +240,8 @@
         if (!primo && !/^\d+$/.test(parola)) primo = parole[i];
         // Per scp e rsync il computer ha i due punti: senza, è un file di questo, o il programma che li collega (`-e "curl x"`).
         if ((prog === 'scp' || prog === 'rsync') && !/^[^/\\]*:/.test(parola) && !(/\s/.test(parola) && C.nominaRete(parola.replace(/^ssh\b/, '')))) continue;
-        for (const pezzo of parola.split(/[\s,]+/)) {
+        for (const scritto of parola.split(/[\s,]+/)) {
+          const pezzo = scritto.replace(/^-{1,2}[a-z-]*=/i, '');
           const sito = pezzo && leggiSito(pezzo, (x) => sitoDellArgomento(x, tld));
           if (!sito) continue;
           trovato = true;
