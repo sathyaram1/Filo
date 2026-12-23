@@ -24,8 +24,10 @@ pubblico.
   dell'app; quelle che escono con la critica si spingono e registrano prima di registrarla. Dopo un pass, o una
   correzione che va dritta al controllo di sicurezza, le togli tutte tu, in un commit di sola rimozione.
 - Un tentativo di prima con una parte server lo nomina il blocco in fondo, anche senza `payload.ripartenza`: il lavoro non
-  si rifà da zero. Guarda cosa serve ancora e portalo come un commit tuo, dal primo nominato (il più recente):
-  `git -C "<CLONE>" merge --squash origin/<tentativo>`, poi commit.
+  si rifà da zero. Guarda cosa serve ancora e portalo come un commit tuo, dal primo nominato (il più recente), con
+  `node "<CANALE>" porta-ramo "<CLONE>" <tentativo>`: porta solo quei rami, e in conflitto si ferma e dice come finire.
+- Nel clone `checkout` e `cherry-pick` non li lanci (D-359): il ramo è già aperto. Se la suite di GitHub del server vuole
+  una punta nuova senza niente da cambiare, `node "<CANALE>" punta-nuova "<CLONE>"`, poi spinta e riga `ramo-server`.
 - Chi riallinea porta ogni volta tutti e due i rami sopra il loro main e risolve i conflitti che trova, anche se la critica
   ne nomina uno solo (si ferma al primo): quello di Filo col rebase, quello del server con
   `git -C "<CLONE>" merge origin/main`. Se il ramo del server contiene già il suo main, lì non c'è niente da fare.
