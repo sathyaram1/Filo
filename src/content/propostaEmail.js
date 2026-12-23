@@ -375,6 +375,7 @@
     riempiendo = true;
     try { M.scrivi(s.el, valori, { esatto: s.tipo === 'password' }); } finally { riempiendo = false; }
     s.dati.digitato = String(s.el.value || '');
+    s.chiesta = false;
     try { global.SN_CREDENZIALI && global.SN_CREDENZIALI.riempito(s.el); } catch (_) {}
     const dopo = poi.length ? M.prossimo(s.el, poi) : null;
     if (!dopo) return;
