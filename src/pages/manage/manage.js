@@ -3288,16 +3288,6 @@
     });
   }
 
-  // La riga dei tasti, quando non entra, scorre di lato (#1034): la rotella normale deve bastare a raggiungerli.
-  const mgOwnerTasti = mgOwnerBar && mgOwnerBar.querySelector('.mg-owner-tasti');
-  if (mgOwnerTasti) {
-    mgOwnerTasti.addEventListener('wheel', (e) => {
-      if (mgOwnerTasti.scrollWidth <= mgOwnerTasti.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      mgOwnerTasti.scrollLeft += e.deltaY;
-    }, { passive: false });
-  }
-
   // L'etichetta di stato non si scrive nel dettaglio (scelta dell'owner): lo dicono il colore
   // della scheda e le forme, e la decisione presa si legge nel pannello del triangolo.
 
