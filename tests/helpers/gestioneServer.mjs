@@ -71,13 +71,11 @@ export async function serverDiGestione() {
       if (op === 'imposta') for (const k of ['perUserDay', 'globalDay']) if (x[k] != null) s.limiti[k] = x[k];
       return { ...s.limiti, regole: { perUserDay: { min: 1, max: 1000 }, globalDay: { min: 1, max: 100000 } } };
     },
-    routineClosingAdmin({ op, slot, testo, text }) {
+    routineClosingAdmin({ op, slot, text }) {
       if (op === 'answers') return { ok: true, answers: [] };
-      if (op !== 'get') {
-        s.slots = s.slots.filter((x) => x.slot !== slot);
-        if (testo || text) s.slots.push({ slot, testo: testo || text });
-      }
-      return { ok: true, slots: s.slots.map((x) => ({ slot: x.slot, text: x.testo })) };
+      if (op === 'set') s.slots[slot] = { text };
+      if (op === 'clear') delete s.slots[slot];
+      return { ok: true, slots: s.slots };
     },
   };
   const DI_LETTURA = new Set([undefined, 'stato', 'leggi', 'recap', 'get', 'answers']);
