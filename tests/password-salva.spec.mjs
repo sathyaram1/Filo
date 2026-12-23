@@ -81,7 +81,6 @@ test('nome utente e password in due pagine: la proposta li mette insieme', async
 
 test('un indirizzo e una carta usati in una cassa si propongono; il codice di sicurezza non si conserva', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
-  const vista = await avvisi();
   const poi = testServer.html(dentro);
   const page = await testServer.openReady(openTab, modulo(`location.href='${poi}'`, `<input id="n" autocomplete="name"><input id="v" autocomplete="street-address"><input id="c" autocomplete="address-level2"><input id="z" autocomplete="postal-code">
     <input id="k" autocomplete="cc-number"><input id="e" autocomplete="cc-exp" placeholder="MM/AA"><input id="s" autocomplete="cc-csc" name="cvc">`));
