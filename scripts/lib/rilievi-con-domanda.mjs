@@ -6,8 +6,11 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-createRequire(import.meta.url)('../../src/shared/verifierRound.js');
-const ROUND = globalThis.SN_VERIFIER_ROUND;
+// Solo all'uso: dispatch parte anche da una copia senza le regole del giro, e lì passa le sue di scorta.
+const regoleDelGiro = () => {
+  createRequire(import.meta.url)('../../src/shared/verifierRound.js');
+  return globalThis.SN_VERIFIER_ROUND;
+};
 
 /**
  * Le domande di `--domanda <file.json>`: una, o un elenco (chi verifica ne scrive una per rilievo col `?`), ognuna
