@@ -46,6 +46,8 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.USI_ICONE_AZZERA, soloFilo(async (msg) => ({ ok: true, prima: await Layout.azzeraUsi(msg?.rimetti || null) })));
 
+  on(MSG.COMBINAZIONI_STATO, async (msg, sender) => ({ ok: require('../../combinazioni').daPagina(sender, msg) }));
+
   // Dal menu della scheda davanti verso la barra: la scheda ha il puntatore per tutto il gesto.
   on(MSG.BARRA_TRASCINA, async (msg, sender) => {
     const barra = barraDellaSchedaDavanti(sender);
