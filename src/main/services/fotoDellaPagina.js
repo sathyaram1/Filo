@@ -168,10 +168,11 @@ function frameDiAltreOrigini(principale) {
   return n;
 }
 
-/** Il motivo per cui una misura non basta a coprire la foto (chiave di PERCHE), o null. PURA. */
-function rifiutoDellaMisura(m) {
+/** Il motivo per cui una misura non basta a coprire la foto (chiave di PERCHE), o null. `inVista`: i riquadri restano
+ *  scoperti, e uno che la misura non ha trovato non ferma la foto. PURA. */
+function rifiutoDellaMisura(m, { inVista = false } = {}) {
   if (!m || !m.vista || !(m.vista.w > 0) || !(m.vista.h > 0)) return 'misura';
-  if (!(Number(m.conFrame) >= Number(m.attesi))) return 'riquadri';
+  if (!inVista && !(Number(m.conFrame) >= Number(m.attesi))) return 'riquadri';
   return null;
 }
 
