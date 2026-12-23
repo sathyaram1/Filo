@@ -51,6 +51,14 @@ async function misuratore(page) {
   };
 }
 
+// Gli ascoltatori tornano quelli di prima; di vivo può restare l'ultimo riquadro (una tela, due media query), che il
+// motore tiene per sé. Una perdita ne lascerebbe altrettanti a ogni giro.
+function comePrima({ tele, mediaQuery, ...ascolto }, { tele: telePrima, mediaQuery: mediaPrima, ...ascoltoPrima }) {
+  expect(ascolto, 'altri giri non lasciano ascoltatori').toEqual(ascoltoPrima);
+  expect(tele - telePrima, 'le tele non crescono coi giri').toBeLessThanOrEqual(1);
+  expect(mediaQuery - mediaPrima, 'le media query non crescono coi giri').toBeLessThanOrEqual(2);
+}
+
 test('cinque aperture e chiusure del riquadro «Invia feedback» lasciano la memoria com’era', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
