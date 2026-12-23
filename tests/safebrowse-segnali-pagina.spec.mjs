@@ -73,16 +73,6 @@ async function avvisoDi(app, host, { ms = 9000, livello = null } = {}) {
   }
 }
 
-async function vistaAvviso(app, ms = 8000) {
-  const fine = Date.now() + ms;
-  while (Date.now() < fine) {
-    const p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avviso-sito.html'); } catch (_) { return false; } });
-    if (p) return p;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('la vista dell\'avviso non è nata');
-}
-
 const scaricamenti = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 const statoDi = async (shell, nome) => ((await scaricamenti(shell)).find((it) => it.filename === nome) || {}).state ?? null;
 
