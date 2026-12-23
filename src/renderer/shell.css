@@ -181,7 +181,6 @@ html[data-chrome-compact="1"] .addr {
 .tab.inked .close,
 .tab.inked .close:hover,
 .tab.inked .mute-ind,
-.tab.inked .favicon.favicon-audible,
 .tab.inked .proxy-ind { color: inherit; }
 .tab.inked .close:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 /* Un favicon del colore del suo sito sparirebbe sulla sua scheda a tinta piena: un filo d'inchiostro ne tiene la sagoma. */
