@@ -34,7 +34,7 @@ test('titolo cambiato dal sito, pagina letta e turni dopo: nessuna riga di Filo 
   await manda(page, 'e allora?', 'Terzo.');
 
   const tutte = await chiamateAlModello(app);
-  const ultima = tutte[tutte.length - 1].messages.slice(1).map(testoDi);
+  const ultima = tutte.filter((c) => testoDi(c[c.length - 1]).includes('e allora?')).pop().slice(1).map(testoDi);
   const intera = ultima.join('\n@@\n');
   expect(intera).toContain('=== IL MESSAGGIO DELL\'UTENTE === apri titolo.example');
   expect(intera).toContain('apri cattivo.example');
