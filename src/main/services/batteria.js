@@ -243,6 +243,7 @@ function mosse(d, mod) {
   if (!d || d.tipo !== 'scarica' || !d.minuti || !consumi) return [];
   const out = [];
   const aggiungi = (m, percento) => {
+    if ((scartate.get(chiaveMossa(m)) || 0) > adesso()) return;
     const minuti = B.guadagno(d.minuti, percento);
     if (minuti >= LIMITI.GUADAGNO_MIN) out.push({ ...m, minuti: Math.round(minuti / 5) * 5, percento: Math.round(percento) });
   };
