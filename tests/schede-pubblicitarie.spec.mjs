@@ -103,6 +103,7 @@ test('la scheda voluta compare davanti e la pagina tiene il legame con la sua fi
   await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: paga, nascoste: 0, maiNascoste: 1 });
   expect((await domande(app))[0]).toContain('un clic su un pulsante: «Paga ora»');
   await expect.poll(() => page.evaluate(() => [window.__msg, window.__w && window.__w.closed]), { timeout: 5000 }).toEqual([['pagato'], false]);
+  expect(await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u).isAudioMuted(), paga), 'comparsa, si sente').toBe(false);
   await page.evaluate(() => window.__w.close());
   await expect.poll(() => aperte(app, paga), { timeout: 5000 }).toBe(0);
 });
