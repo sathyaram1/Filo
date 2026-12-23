@@ -985,6 +985,7 @@
     identita: "l'identità di questa copia di Filo",
     portafoglio: 'la chiave del tuo portafoglio',
     feedback: 'la chiave che apre i feedback cifrati',
+    cassaforte: 'una password o una carta che hai salvato',
   });
   const LETTI = Object.freeze({
     codice: 'un codice letto',
