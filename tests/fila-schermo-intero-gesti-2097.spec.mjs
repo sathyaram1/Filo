@@ -267,7 +267,7 @@ test('il nome del tasto in fondo a destra si legge intero, a schermo intero e ne
   await fila.locator('#esci').hover();
   await expect.poll(() => nomeInVista(app), { timeout: 5000 })
     .toEqual({ testo: 'Esci da schermo intero', vede: true, destra: 0, sinistra: 0 });
-  await fila.locator('.tab-new').hover();
+  await fila.locator('#nuova').hover();
   await expect.poll(async () => (await nomeInVista(app))?.testo, { timeout: 5000 }).toMatch(/^Nuova scheda/);
   await page.mouse.move(400, 300);
   await expect.poll(async () => (await nomeInVista(app))?.vede ?? false, { timeout: 6000, message: 'il nome resta appeso sulla pagina' }).toBe(false);
