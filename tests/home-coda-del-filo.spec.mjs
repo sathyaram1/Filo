@@ -549,6 +549,13 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await (await campoRicerca(page)).fill('orche');
   const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
   await expect(voce).toHaveCount(1);
+  // #2556 — una pagina sola chiede come un gruppo: col no resta, nella ricerca e nel filo.
+  await voce.click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(voce).toHaveCount(1);
+  expect(await app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(2);
   await voce.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   await clickConfirm(page);
