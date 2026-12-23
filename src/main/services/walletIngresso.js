@@ -17,7 +17,8 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
   // Nelle prove l'app non chiede posti al server vero: solo chi finge il server accende l'ingresso libero.
   const attivo = () => process.env.NODE_ENV !== 'test' || process.env.FILO_TEST_INGRESSO_LIBERO === '1';
 
-  // ── Il posto: { stato: 'ok'|'attesa'|'prepara', posizione?, motivo?, riapreIl?, detta?, errore? } ──
+  // ── Il posto: { stato: 'ok'|'attesa'|'prepara'|'fermo', posizione?, motivo?, riapreIl?, detta?, ritorno?, errore? } ──
+  // 'fermo' (la chiave l'ha spenta chi gestisce Filo) convive con la chiave: riaccesa, la stessa chiave risponde.
   const POSTO_KEY = 'walletPosto';
   let posto = null;
   const caricamento = getRaw(POSTO_KEY, null).then((p) => { if (!posto && p && p.stato) posto = p; });
