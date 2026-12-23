@@ -72,7 +72,7 @@ beforeEach(() => {
 });
 afterEach(() => { delete globalThis.SN_WALLET_MAIN; global.fetch = realFetch; });
 
-test('le tre categorie: Anthropic, pesi aperti (gpt-oss compreso), modelli stretti per nome; il resto no', () => {
+test('le categorie di testo e voce: Anthropic, pesi aperti (gpt-oss compreso), modelli stretti per nome; il resto no', () => {
   for (const m of [APERTO, CLAUDE, '~anthropic/claude-sonnet-latest', JEV, 'openai/gpt-oss-120b', 'hexgrad/kokoro-82m', 'openai/whisper-large-v3-turbo', 'moonshotai/kimi-k3']) {
     assert.equal(C.creditsAllowModel(m), true, m);
   }
