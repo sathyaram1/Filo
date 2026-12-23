@@ -230,9 +230,11 @@ test('#2407 la modalità si cambia dai suoi tasti e dal tasto destro; dove il si
   await expect(modo(page, 'risparmio')).toHaveAttribute('aria-checked', 'true');
   await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'false');
   await appBat(page).locator('.dash-bat-modalita').click({ button: 'right', position: { x: 4, y: 6 } });
-  await page.waitForTimeout(800);
+  // Una voce per ogni modalità che non c'è già, ognuna in vista.
+  await expect(menuDi(page).voce('Metti bilanciata').first()).toBeVisible();
+  await expect(menuDi(page).voce('Metti risparmio')).toHaveCount(0);
   await superficieDelMenu(page).screenshot({ path: join(SHOTS, '2407-menu-modalita.png') });
-  await menuDi(page).scegli('Metti prestazioni');
+  await menuDi(page).voce('Metti prestazioni').first().click();
   await expect(modo(page, 'prestazioni')).toHaveAttribute('aria-checked', 'true');
   expect((await fatti(app)).modalita).toEqual(['risparmio', 'prestazioni']);
   await page.keyboard.press('Escape');
