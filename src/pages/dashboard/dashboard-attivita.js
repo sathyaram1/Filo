@@ -2303,7 +2303,8 @@
       }
       btn.disabled = true;
       btn.textContent = '🧹 Riordino in corso…';
-      const r = await send({ type: MSG.RUN_TAB_TRIAGE, da: 'chat' });
+      const r = await send({ type: MSG.RUN_TAB_TRIAGE, da: 'chat', alla: Conferme()?.nome(a) || '', pagina: paginaMia() });
+      if (r && r.giaRisposta) return;
       const e = esitoRiordino(r);
       let nota = btn.nextElementSibling && btn.nextElementSibling.classList.contains('dash-riordino-motivo') ? btn.nextElementSibling : null;
       if (!e.ok) {
