@@ -190,8 +190,7 @@ traduce la pagina; uno disegnato da una pagina di Filo non deve nemmeno quello,
 gli basta chiudersi. Un riquadro aperto dentro un altro riquadro nostro non
 deve marcarsi: basta che sparisca. Le prove stanno in
 `tests/esc-riquadri-schermo-intero.spec.mjs` (cinque famiglie di riquadri sopra
-i siti) e in `tests/verifica/514/verify-514-g5.spec.mjs` (quattro riquadri delle pagine di
-Filo, più il sito che si traveste da riquadro nostro).
+i siti).
 
 **Chi disegna la UI di Filo sono TUTTI i frame, quindi l'annuncio va a tutti.**
 Dentro i riquadri incorporati di un sito (un video, una mappa, un blocco
