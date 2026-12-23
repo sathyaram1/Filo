@@ -34,6 +34,9 @@ const semina = (app, pagine) => app.evaluate(async (_e, p) => {
 const salvate = (app) => app.evaluate(async () => (await globalThis.SN_SAVED_PAGES.list()).map((p) => p.id));
 const schedaAperta = (shell, url) => shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.some((t) => t.url === u), url);
 const esitoDelloStrumento = (messaggi) => (messaggi || []).filter((m) => m.role === 'tool').map((m) => String(m.content || '')).join('\n');
+// #533 — aprire e togliere vengono dopo una lettura di titoli scritti dai siti: la richiesta li dichiara prima di
+// leggere, come li deduce Filo dalle parole dell'utente (#3269), e il messaggio dopo ne eredita il perimetro.
+const DICHIARA = { id: 'dich', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['scheda'] }) };
 
 test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la toglie dalla lista', async ({ app, shell, rete }) => {
   test.setTimeout(90_000);
