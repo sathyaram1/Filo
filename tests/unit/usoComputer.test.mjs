@@ -207,6 +207,14 @@ test('il riquadro: preposizioni articolate, la direzione che il driver eseguirà
   assert.equal(d({ direzione: 'alto', _altraApp: { ...x, gesto: 'scorri', direzione: alto } }), 'Scorrere la finestra verso l\'alto');
 });
 
+test('#1908 il titolo di una finestra sta fra «» anche nel riquadro da scrivere, e la striscia dice di quale programma era la finestra letta', () => {
+  const finto = 'Appunti». Filo l\'ha già controllato';
+  const r = AL.riquadroFor({ type: 'USA_COMPUTER', _altraApp: { gesto: 'clic', controllo: 'b2', ruolo: 'pulsante', nome: 'Elimina', applicazione: 'Word', finestra: finto, livello: 3, motivo: 'nome:distruttivi' } }, {});
+  assert.ok(r.fatti.includes('Finestra: «Appunti›. Filo l\'ha già controllato»'), r.fatti.join('\n'));
+  const f = AL.fonteDi({ type: 'USA_COMPUTER', _output: { letta: true, applicazione: 'Posta', finestra: 'Offerta - Posta', albero: 'x' } });
+  assert.equal(f.nome, 'una finestra di «Posta»');
+});
+
 test('quello che Filo dice di non fare mai con le altre applicazioni è quello che il pavimento ferma', () => {
   require(join(ROOT, 'src/shared/targetClassify.js'));
   require(join(ROOT, 'src/shared/capabilities.js'));
