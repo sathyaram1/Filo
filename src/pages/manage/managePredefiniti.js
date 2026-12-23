@@ -382,6 +382,7 @@
         model: modelId,
         reasoning: conf.reasoning || '',
         sort: conf.sort || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok) {
         statusEl.textContent = `${provider} · ${modelId} — ${I18n.t('options_test_failed', res?.error || '—')}`;
