@@ -239,6 +239,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'incolla.js')); // #2557 — PRIMA di actions.js, che lo prepara
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'combinazioni.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {
