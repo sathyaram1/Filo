@@ -255,6 +255,7 @@ test('le pagine visitate entrano ripiegate: si aprono, riaprono la pagina scelta
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('4 pagine, fra cui balene');
   await riga.locator(`.dash-pagina[data-id="${visita}"]`).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   // Via quella visita; la riga si rifà sul filo, dove c'è anche la visita nuova che il clic ha aperto.
   await expect(riga.locator(`.dash-pagina[data-id="${visita}"]`)).toHaveCount(0);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
@@ -286,6 +287,7 @@ test('una pagina che finisce di caricarsi con la home davanti entra nel suo grup
   const restano = () => riga.evaluate((r) => [...r.querySelectorAll('.dash-pagina')].filter((a) => a._segnata === 'resta').length);
   await riga.locator('.dash-pagina', { hasText: 'balene' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('2 pagine, fra cui delfini');
   expect(await restano()).toBe(2);
   const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/1', titolo: 'Caricamento…' })).id);
@@ -454,6 +456,7 @@ test('una pagina tolta dal filo, o cancellata dalla Sicurezza, non torna dalla r
   const orche = riga.locator('.dash-pagina', { hasText: 'YouTube: orche' });
   await orche.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(orche).toHaveCount(0);
   const cerca = (await campoRicerca(page));
   await cerca.fill('orche');
@@ -512,6 +515,7 @@ test('una pagina tolta dal filo mentre la sua scheda è aperta non torna nella r
   const orche = riga.locator('.dash-pagina', { hasText: 'orche marine' });
   await orche.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(orche).toHaveCount(0);
   await shell.evaluate(async (u) => {
     const s = await window.filoShell.tabs.snapshot();
@@ -547,6 +551,7 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await expect(voce).toHaveCount(1);
   await voce.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_IL_FILO.pagine()).length)).toBe(0);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_ARCHIVED_TABS.list()).length)).toBe(0);
   await expect(page.locator('.dash-pagine')).toHaveCount(0);
@@ -630,6 +635,7 @@ test('tolta la prima pagina del gruppo in corso, la riga resta una sola, aperta,
   const alfa = riga.locator('.dash-pagina', { hasText: 'alfa orche' });
   await alfa.click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(righePagine(page)).toHaveText(['2 pagine, fra cui gamma']);
   await expect(page.locator('.dash-pagine')).toHaveClass(/dash-pagine-aperte/);
   await visita(openTab, testServer, 'delta');
@@ -639,6 +645,7 @@ test('tolta la prima pagina del gruppo in corso, la riga resta una sola, aperta,
   await (await campoRicerca(page)).fill('beta');
   await page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'beta' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
+  await clickConfirm(page);
   await expect(righePagine(page)).toHaveText(['2 pagine, fra cui delta']);
   await visita(openTab, testServer, 'epsilon');
   await tornaAllaHome(shell, page);
