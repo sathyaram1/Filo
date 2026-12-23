@@ -239,6 +239,7 @@ test('tolta dalla ricerca del filo, una scheda chiusa non si trova più in nessu
     const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Togli dal filo');
     v.onClick();
   });
+  await clickConfirm(home);
   await expect(voce).toHaveCount(0, { timeout: 8_000 });
   await expect(home.locator('.dash-cerca-pagina', { hasText: 'Rimane' })).toBeVisible();
 
