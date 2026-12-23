@@ -1141,7 +1141,7 @@
         return { ...niente, blocca: true, regola: 'custodito', tipo: String(s.tipo || ''), frase: `${verbo}: conteneva ${CUSTODITI[s.tipo] || CUSTODITI.chiave}` };
       }
     }
-    const avvisi = { memoria, azioni, daPagina, parole, domanda };
+    const avvisi = { memoria, azioni, daPagina, parole, domanda, letto };
     if (!G || !uscente.trim()) return valutaAvvisi(tipo, action, avvisi, niente);
     const fonti = contestoDaAzioni(azioni).esterni.slice();
     if (pagina && typeof pagina.testo === 'string' && pagina.testo.trim()) {
