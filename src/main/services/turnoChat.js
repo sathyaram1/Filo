@@ -122,7 +122,10 @@ async function handleFiloChat(richiesta) {
   try {
     // Un messaggio è un uso solo per le stime di costo, anche con più giri di strumenti (#819).
     const Costi = global.SN_COSTS;
-    const turno = () => turnoFiloChat(richiesta, volo);
+    const turno = async () => {
+      const r = await turnoFiloChat(richiesta, volo);
+      return volo.ripresa ? turnoFiloChat(richiesta, volo) : r;
+    };
     const r = await unUsoContato(ACTIONS.FILO_CHAT, () => (Costi && Costi.unUso ? Costi.unUso(ACTIONS.FILO_CHAT, turno) : turno()));
     const fuori = volo.fuori.esito();
     return fuori && r && typeof r === 'object' ? { ...r, fuori } : r;
