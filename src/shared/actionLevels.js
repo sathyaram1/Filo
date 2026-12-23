@@ -1481,7 +1481,7 @@
         if (r.length !== 1 || !l.testo || l.rifiuto) return 'Correggere una cosa che Filo ricorda';
         return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${RISCHIO_LEZIONE}`];
       },
-      describeDone: (a) => `Corretto: «${lezione({ testo: a && a.nuovo }).testo}»`,
+      describeDone: (a) => `Corretto: «${correzione(a).testo}»`,
     },
     IMPOSTA_PREFERENZA: {
       // Costo e freno tolto li dichiara il setter in preferences.js, coi valori di adesso. Preferenza sconosciuta,
