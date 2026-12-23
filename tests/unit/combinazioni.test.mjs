@@ -81,7 +81,7 @@ test('detta in parole: «Ctrl J», «G poi I», «ctrl alt k, c»', () => {
 
 test('scegliere premendo: una coi modificatori si chiude da sola, una lettera aspetta la seconda', async () => {
   const esiti = [];
-  const reg = () => C.registratore({ cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: false, attesaMs: 20 });
+  const reg = () => C.registratore({ cambia: () => {}, fine: (v) => esiti.push(v), rifiuta: (r) => esiti.push(r.tipo), esplicita: PC, attesaMs: 20 });
   const aspetta = () => new Promise((ok) => { setTimeout(ok, 60); });
   const a = reg();
   a.tasto(dom('Control', { ctrlKey: true }));
@@ -107,7 +107,7 @@ test('scegliere premendo: una coi modificatori si chiude da sola, una lettera as
 const voci = (m) => C.lista(m, PC);
 
 test('usare: i tasti insieme partono subito, anche in un campo, e la pagina non li riceve', () => {
-  const a = C.ascolto({ esplicita: false });
+  const a = C.ascolto({ esplicita: PC });
   const v = voci({ copy: 'Ctrl+Alt+J' });
   assert.deepEqual(a.tasto(main('j', { control: true, alt: true }), { voci: v, nelCampo: true }), { prendi: true, azione: 'copy' });
   assert.equal(a.tasto(main('j'), { voci: v, nelCampo: false }).prendi, PC);
@@ -115,17 +115,17 @@ test('usare: i tasti insieme partono subito, anche in un campo, e la pagina non 
 
 test('usare: una sequenza di lettere scatta fuori dai campi, e in un campo non tocca niente', () => {
   const v = voci({ search: 'G I' });
-  const dentro = C.ascolto({ esplicita: false });
+  const dentro = C.ascolto({ esplicita: PC });
   assert.deepEqual(dentro.tasto(main('g'), { voci: v, nelCampo: true }), { prendi: false });
   assert.deepEqual(dentro.tasto(main('i'), { voci: v, nelCampo: true }), { prendi: false });
-  const fuori = C.ascolto({ esplicita: false });
+  const fuori = C.ascolto({ esplicita: PC });
   assert.deepEqual(fuori.tasto(main('g'), { voci: v, nelCampo: false }), { prendi: true, attesa: true });
   assert.deepEqual(fuori.tasto(main('i'), { voci: v, nelCampo: false }), { prendi: true, azione: 'search' });
 });
 
 test('usare: una sequenza mai finita torna alla pagina, nell\'ordine premuto', () => {
   const v = voci({ search: 'G I' });
-  const a = C.ascolto({ esplicita: false });
+  const a = C.ascolto({ esplicita: PC });
   a.tasto(main('g'), { voci: v, nelCampo: false });
   const r = a.tasto(main('x'), { voci: v, nelCampo: false });
   assert.deepEqual([r.prendi, r.rimetti.map((e) => e.key)], [true, ['g', 'x']]);
@@ -135,7 +135,7 @@ test('usare: una sequenza mai finita torna alla pagina, nell\'ordine premuto', (
 });
 
 test('usare: un tasto tenuto premuto non riparte e non arriva alla pagina', () => {
-  const a = C.ascolto({ esplicita: false });
+  const a = C.ascolto({ esplicita: PC });
   const v = voci({ copy: 'Ctrl+Alt+J' });
   assert.deepEqual(a.tasto({ ...main('j', { control: true, alt: true }), isAutoRepeat: true }, { voci: v, nelCampo: false }), { prendi: true });
 });
