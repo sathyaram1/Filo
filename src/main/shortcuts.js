@@ -77,6 +77,7 @@ function collegaScorciatoie(wc, finestra) {
   if (!wc || typeof wc.on !== 'function') return;
   // Il doppio Ctrl (#2377) vede ogni tasto e ogni clic: i tocchi valgono da qualunque vista abbia il fuoco.
   const Lettere = require('./lettereDiFilo');
+  const Combinazioni = require('./combinazioni');
   wc.on('input-event', (_e, input) => { try { Lettere.mouse(wc, input); } catch (_) {} });
   wc.on('before-input-event', (event, input) => {
     if (staRegistrandoTasti(wc)) return;
