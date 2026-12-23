@@ -119,7 +119,7 @@ for (const caso of SEGRETI) {
 
 // #1403.19: la pagina di un router mostra la chiave del wifi in chiaro, con l'etichetta nella lingua del sito. Nel
 // testo un campo con un nome non porta il valore: lo portava l'immagine, dove il campo arrivava scoperto.
-for (const alto of ['font-family:DejaVu Sans', 'font-family:Liberation Sans', 'font-family:Noto Sans', 'height:20px', 'height:18px']) for (const giu of [0, 2, 4, 6]) for (const stacco of [0, 32]) test(`SONDA ${alto} ${giu} ${stacco}la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine`, async ({ app, shell, openTab, testServer }) => {
+for (const alto of ['color:#c00']) for (const giu of [0, 2, 4, 6, 8, 10, 12, 14]) for (const stacco of [0, 32]) test(`SONDA ${alto} ${giu} ${stacco}la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine`, async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const etichette = ['Пароль Wi-Fi', 'Ключ сети', 'Hasło', 'Potwierdzenie hasła', 'Wachtwoord', 'Netwerksleutel', '无线密码', '无线网络密钥',
     'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
