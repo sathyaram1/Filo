@@ -2917,7 +2917,7 @@
       const incolla = Actions.buildPasteItem(clipboardHistory);
       azioni.paste = {
         label: incolla.label, onClick: incolla.onClick, azione: incolla.azione, tasti: incolla.shortcut || '',
-        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onClear: incolla.onClearHistory },
+        cronologia: { history: incolla.history, onPick: incolla.onPickHistory, onRemove: incolla.onRemoveHistory, onRestore: incolla.onRestoreHistory, onClear: incolla.onClearHistory },
       };
       // Il modello della dettatura si sceglie dal menu dell'icona: i modelli sono le sue varianti.
       const detta = TTS.buildDictateItem(target);
