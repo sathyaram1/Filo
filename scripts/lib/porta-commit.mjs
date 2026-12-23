@@ -199,7 +199,7 @@ export function puntaNuovaServer({ clone, root = '', aMeta = '' } = {}) {
   if (!String(clone || '').trim()) return no('punta-nuova vuole la cartella del clone del server.');
   const dir = resolve(String(clone));
   const g = gitCheCommitta(dir);
-  const inutile = cloneInservibile(g, dir, root);
+  const inutile = cloneInservibile(g, dir, root, String((readExpectation(root) || {}).branch || ''));
   if (inutile) return no(inutile);
   if (aMeta) return no(`${aMeta} è a metà nel clone: chiudi o annulla quello, poi rilancia.`);
   if (!g(['diff', '--cached', '--quiet']).ok) return no('il clone ha modifiche pronte e non committate: finirebbero nel commit vuoto. Committale, poi rilancia.');
