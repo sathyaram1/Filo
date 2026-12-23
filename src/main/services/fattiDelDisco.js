@@ -122,14 +122,25 @@ async function fattiDelComando(action) {
   delete action._ingressi;
   try {
     if (C.cancellaPerSempre(cmd, action._perimetro)) {
-      const { bersagli, completo } = C.bersagliCancellati(cmd, action._perimetro);
+      const detti = C.bersagliCancellati(cmd, action._perimetro);
+      const bersagli = [];
+      const visti = new Set();
+      for (const b of detti.bersagli) {
+        // Un jolly che non prende niente, o in una cartella che non si legge, resta col suo nome e la cartella.
+        const presi = b.jolly ? await delJolly(b.jolly) : null;
+        for (const x of presi && presi.length ? presi : [b]) {
+          if (x.percorso && visti.has(x.percorso)) continue;
+          visti.add(x.percorso);
+          bersagli.push(x);
+        }
+      }
       const voci = [];
       for (const b of bersagli.slice(0, VOCI_MAX)) {
         const st = b.percorso ? await stato(b.percorso) : null;
-        voci.push(st ? { ...vocedi(b.percorso, st), nome: b.nome } : { nome: b.nome });
+        voci.push(st ? { ...vocedi(b.percorso, st), nome: b.nome } : { nome: b.nome, ...(b.jolly ? { cartella: b.jolly.cartella, jolly: true } : {}) });
       }
       await completa(voci.filter((v) => v.percorso));
-      action._cancella = { voci, altri: Math.max(0, bersagli.length - VOCI_MAX), completo };
+      action._cancella = { voci, altri: Math.max(0, bersagli.length - VOCI_MAX), completo: detti.completo };
       return;
     }
     const { ingressi } = C.costoDettaglio(cmd, action._perimetro);
