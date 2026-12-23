@@ -572,7 +572,7 @@
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
-    Scorciatoie.disegna(settings);
+    disegnaCombinazioni(settings);
 
     Bootstrap.applyTheme(settings.theme);
     Bootstrap.applyTextScale(settings.textScale);
