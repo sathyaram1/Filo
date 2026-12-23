@@ -506,8 +506,8 @@
   // Il pannello dell'eliminazione dall'archivio cerca appena è disegnato: riaperta la chat resta la riga, non si paga
   // un giudizio a ogni riapertura.
   const SENZA_BOTTONE_RIAPERTA = ['CANCELLA_ARCHIVIO'];
-  function bottoneDi(esito, type, azione, conferma, domanda) {
-    if (esito !== CHIESTO || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
+  function bottoneDi(voce, type, azione, conferma, domanda) {
+    if (!siRisponde(voce) || SENZA_BOTTONE_RIAPERTA.includes(type)) return {};
     const a = azioneDi(azione, { mostrati: true });
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
