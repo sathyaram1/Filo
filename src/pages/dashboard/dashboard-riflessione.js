@@ -44,8 +44,7 @@
     }
     return r;
   }
-  const annulla = (x) => tutti(x.daAnnullare);
-  // Dall'ultimo: si rifà nell'ordine in cui era stato fatto.
+  const annulla = (x) => tutti([...x.daAnnullare].reverse());
   const rifai = (x) => tutti(x.daRifare);
 
   async function rispondi(giorno, x, cosa) {
