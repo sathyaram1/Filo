@@ -100,6 +100,27 @@ test('r2 la home dell\'OK si chiude mentre il comando gira: l\'altra sa com\'è 
   } finally { await ripristina(app); togliCartella(dir); }
 });
 
+test('r4 un sì, la chat riaperta, un no: Filo riprende con l\'esito del sì, come in diretta', async ({ app, shell }) => {
+  test.setTimeout(90_000);
+  const dir = cartellaTemporanea('fra-');
+  const file = join(dir, 'x.txt');
+  const accoda = (id, cosa) => ({ id, name: 'ESEGUI_COMANDO', arguments: JSON.stringify({ comando: `echo riga >> "${file}"`, spiegazione: `Accodo ${cosa}` }) });
+  try {
+    const a = await prepara(app, shell, [{ text: 'Li preparo.', toolCalls: [accoda('c1', 'la prima'), accoda('c2', 'la seconda')] }, { text: 'Aspetto il tuo OK.' }, { text: 'Prima accodata.' }]);
+    await chiedi(a, 'accoda due righe');
+    await expect(a.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
+    await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+    await a.locator('.dash-action-btn', { hasText: 'Accodo la prima' }).click();
+    await si(a);
+    await expect.poll(async () => (await chatCon(app, 'accoda due righe')).messages.flatMap((m) => m.esiti || []).map((v) => v.esito), { timeout: 8_000 }).toEqual(['fatto', 'chiesto']);
+    await a.reload();
+    await a.locator('.dash-action-btn', { hasText: 'Accodo la seconda' }).click();
+    await expect(a.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
+    await clickConfirm(a, 'cancel');
+    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 6_000, message: 'tutte le conferme hanno avuto risposta, una è un sì: il lavoro riprende' }).toBe(3);
+  } finally { await ripristina(app); togliCartella(dir); }
+});
+
 test('r3 il riordino fallito qui e riuscito dall\'altra home: sotto la ricevuta non resta la nota del guasto', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   const a = await prepara(app, shell, [{ text: 'Ci penso.', toolCalls: [{ id: 'i1', name: 'PULISCI_TAB', arguments: '{}' }] }, { text: 'Valuto le schede.' }, { text: 'Non riuscito.' }, { text: 'Riuscito.' }]);
