@@ -905,6 +905,8 @@ function installa(ses, { schedaDi, prima, esterno, aggiorna, app } = {}) {
       // securityOrigin lo porta solo l'elenco dei dispositivi, ed è il frame che lo legge: requestingUrl lì è la pagina.
       const chi = origineDi(wc, d.securityOrigin || d.requestingUrl || requestingOrigin);
       if (chi.filo) return true;
+      // Una notifica a un sito già consentito partirebbe da una scheda che nessuno vede.
+      if (permission === 'notifications' && wc && wc._filoInGiudizio) return false;
       if (SOLO_COL_GESTO.has(permission) && attivazioneDiFilo(wc)) return false;
       if (SOLO_DALLA_PAGINA.has(permission) && riquadroDiAltri(wc, details, requestingOrigin)) return false;
       // #2406 — mentre Filo porta l'audio di una scheda su un'uscita, e solo allora, i nomi delle uscite: mai i microfoni,
