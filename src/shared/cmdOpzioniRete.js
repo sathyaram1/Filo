@@ -55,8 +55,8 @@
       ...per('comando', 'use-askpass'),
       ...per('testo', 'header user-agent referer user password http-user http-password ftp-user ftp-password proxy-user proxy-password '
         + 'post-data post-file body-data body-file method execute'),
-      ...per('altro', 'tries timeout dns-timeout connect-timeout read-timeout wait waitretry quota bind-address limit-rate '
-        + 'restrict-file-names prefer-family use-askpass local-encoding remote-encoding cut-dirs default-page compression '
+      ...per('altro', 'tries timeout dns-timeout connect-timeout read-timeout wait waitretry quota limit-rate '
+        + 'restrict-file-names prefer-family local-encoding remote-encoding cut-dirs default-page compression '
         + 'secure-protocol certificate-type private-key-type pinnedpubkey ciphers warc-header warc-max-size level accept reject '
         + 'accept-regex reject-regex regex-type domains exclude-domains follow-tags ignore-tags include-directories '
         + 'exclude-directories report-speed retry-on-http-error start-pos progress'),
