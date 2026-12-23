@@ -577,6 +577,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../popup-menu').segui(merged); } catch (_) {}
   try { require('../tastieraSchermo').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
+  if (partial && partial.menuIcone) require('./layoutIcone').seguiImpostazioni(merged).catch((e) => console.warn('[Filo] ordine delle icone:', e?.message || e));
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
