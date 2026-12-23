@@ -219,7 +219,7 @@ export function regolaDelPasso(righe) {
 const FRASI_DEL_PASSO = Object.freeze({
   'senza-compromessi': 'Passo senza compromessi: nessun numero peggiora oltre il rumore e almeno uno migliora.',
   peggiora: 'Il passo peggiora: dei numeri escono dalla fascia di rumore in peggio, e nessuno migliora.',
-  compromesso: 'Non è un passo senza compromessi: qualcosa migliora e qualcosa peggiora. Diventa un\'impostazione con la stima accanto, o una domanda all\'owner.',
+  compromesso: 'Non è un passo senza compromessi: qualcosa migliora e qualcosa peggiora. Decidi tu, con questi numeri, e scrivi la scelta nel report: non è una domanda per l\'owner.',
   invariato: 'Niente cambia oltre il rumore: il passo non migliora nessun numero.',
 });
 
