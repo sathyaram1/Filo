@@ -18,11 +18,13 @@
     if (t.length >= PASSWORD_MIN && PASSWORD_NOTE.size < 1000) PASSWORD_NOTE.add(t);
   }
 
-  // Un segreto è una stringa o { valore, password }.
+  // Un segreto è una stringa o { valore, password }. `attaccata`: una password corta può essere una parola comune, e si
+  // cerca solo tutta di seguito, mai spezzata né al contrario: «sun shine» e «admin 123» sono testo normale (#2134.1).
   function segretoDi(x) {
     const oggetto = !!x && typeof x === 'object';
     const v = testo(oggetto ? x.valore : x).trim();
-    return { v, min: (oggetto && x.password) || PASSWORD_NOTE.has(v) ? PASSWORD_MIN : SEGRETO_MIN };
+    const password = (oggetto && !!x.password) || PASSWORD_NOTE.has(v);
+    return { v, min: password ? PASSWORD_MIN : SEGRETO_MIN, attaccata: password && alnumMinuscolo(v).length < SEGRETO_MIN };
   }
 
   // Qui NON si indovina se un codice è una credenziale: si riconoscono solo le
