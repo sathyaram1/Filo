@@ -618,7 +618,7 @@
       "id": "privacy-completa",
       "title": "Privacy, tutti i dettagli",
       "subtitle": "Ogni funzione, cosa manda, quando e a chi.",
-      "updated": "2026-12-22",
+      "updated": "2026-12-23",
       "sections": [
         {
           "id": "due-regole",
@@ -783,7 +783,7 @@
         "<li><strong>Gli allegati dei feedback</strong> stanno negli Stati Uniti, in Carolina del Sud, nella regione us-east1 di Google. Sono gli screenshot e i file che alleghi, e partono già cifrati. Li tiene un contenitore di file separato dal database.</li>\n",
         "<li><strong>Le identità</strong> stanno negli Stati Uniti, e ci restano anche dopo il database. Sono l&#39;identità anonima di ogni installazione e, se fai il login con Google, la tua email e il tuo nome. Le tiene il servizio di accesso di Firebase, che gira solo lì e non si può spostare.</li>\n",
         "</ul>\n",
-        "<p>All&#39;avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c&#39;è un invito che lo aspetta. Prima di scaricare una versione nuova legge l&#39;impronta dei suoi file che il server ha registrato quando è uscita. Queste richieste non contengono niente di tuo, oltre all&#39;indirizzo IP che ogni richiesta in rete porta con sé.</p>\n",
+        "<p>All&#39;avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c&#39;è un invito che lo aspetta. Prima di scaricare una versione nuova legge l&#39;impronta dei suoi file che il server ha registrato quando è uscita. A ogni controllo degli aggiornamenti, e prima di installarne uno, legge l&#39;elenco delle versioni ritirate. Queste richieste non contengono niente di tuo, oltre all&#39;indirizzo IP che ogni richiesta in rete porta con sé.</p>\n",
         "<h2 id=\"i-feedback\">I feedback</h2>\n",
         "<p>Quando mandi un feedback dall&#39;app parte un documento con il testo, l&#39;indirizzo e il titolo della pagina da cui l&#39;hai mandato, browser e sistema operativo, un codice casuale dell&#39;installazione, gli screenshot e i file che hai allegato, e un titolo breve scritto da un modello. Se hai i crediti c&#39;è anche il tuo pseudonimo, che serve a darti il premio per la segnalazione. Lo screenshot, se lo alleghi, prende la pagina e la barra in alto di Filo, compresi i titoli delle schede, com&#39;è quando premi Invia. I campi password e di carta escono coperti, e i riquadri di altri siti incorporati nella pagina escono grigi; se uno non si riesce a coprire, la pagina resta fuori dallo screenshot e il riquadro del feedback te lo dice.</p>\n",
         "<p>Un feedback che accetti in chat porta meno cose: il testo e il titolo scritti da Filo e, se hai i crediti, il tuo pseudonimo. Niente indirizzo o titolo della pagina, e degli allegati solo quelli che vedi in miniatura nella conferma e tieni. Filo lo scrive parlando dell&#39;«utente», senza il tuo nome né altri tuoi dati. Se il nome o l&#39;email del tuo account, o il nome che Filo ricorda di te, ci finiscono lo stesso, li toglie prima di mostrarti l&#39;anteprima.</p>\n",
@@ -1025,7 +1025,7 @@
         "- Gli allegati dei feedback stanno negli Stati Uniti, in Carolina del Sud, nella regione us-east1 di Google. Sono gli screenshot e i file che alleghi, e partono già cifrati. Li tiene un contenitore di file separato dal database.\n",
         "- Le identità stanno negli Stati Uniti, e ci restano anche dopo il database. Sono l'identità anonima di ogni installazione e, se fai il login con Google, la tua email e il tuo nome. Le tiene il servizio di accesso di Firebase, che gira solo lì e non si può spostare.\n",
         "\n",
-        "All'avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c'è un invito che lo aspetta. Prima di scaricare una versione nuova legge l'impronta dei suoi file che il server ha registrato quando è uscita. Queste richieste non contengono niente di tuo, oltre all'indirizzo IP che ogni richiesta in rete porta con sé.\n",
+        "All'avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c'è un invito che lo aspetta. Prima di scaricare una versione nuova legge l'impronta dei suoi file che il server ha registrato quando è uscita. A ogni controllo degli aggiornamenti, e prima di installarne uno, legge l'elenco delle versioni ritirate. Queste richieste non contengono niente di tuo, oltre all'indirizzo IP che ogni richiesta in rete porta con sé.\n",
         "\n",
         "I feedback\n",
         "\n",
