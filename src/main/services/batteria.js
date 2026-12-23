@@ -445,7 +445,8 @@ async function quadro(c, { conMisura = false, conConsiglio = false } = {}) {
   const b = batteriaOra();
   if (!b) return no('nessuna-batteria');
   if (conMisura) await misura(c);
-  const [mod, sal] = await Promise.all([leggiModalita(c), leggiSalute(c)]);
+  // Senza misura si risponde subito con quello che si sa: l'app si apre piena, e il resto arriva con la misura.
+  const [mod, sal] = conMisura ? await Promise.all([leggiModalita(c), leggiSalute(c)]) : [modalita && modalita.v, B.salute(archivio.salute)];
   if (conConsiglio) await consiglia(c);
   const ora = adesso();
   const storia = B.aggiungi(archivio.storia, b, ora);
