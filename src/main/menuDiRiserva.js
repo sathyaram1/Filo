@@ -1,7 +1,7 @@
 // Il menu del tasto destro quando quello di Filo nella pagina non parte (guasto, caricamento, Filo spento, Shift: #1122):
 // l'utente ha sempre almeno le azioni del browser. Lo chiede il page-preload; voci e posizione dal `context-menu`.
 
-const { BrowserWindow, clipboard } = require('electron');
+const { BrowserWindow } = require('electron');
 const { showPopupMenu } = require('./popup-menu');
 
 const ULTIMI = new WeakMap(); // webContents → { params, alle }
