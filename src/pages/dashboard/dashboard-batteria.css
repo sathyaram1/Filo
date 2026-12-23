@@ -1,0 +1,108 @@
+/* L'app Batteria della colonna destra (#2407): righe, titoli ed errori sono quelli del riquadro di sistema (dashboard.css,
+   .dash-sis-*) e dell'app Bluetooth; qui il numero grande, la curva, le parti del consumo e la modalità. */
+.dash-bat {
+  /* Il tratto in carica: distinguibile dalla terracotta anche per chi confonde rosso e verde. */
+  --dash-bat-carica: #2a6d9e;
+}
+[data-sn-theme="dark"] .dash-bat { --dash-bat-carica: #4f96c8; }
+.dash-bat-testa { padding: 6px 40px 4px 12px; }
+.dash-bat-livello {
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+/* Due righe tenute da subito: la stima arriva, o si allunga, senza spingere giù il resto. */
+.dash-bat-frase { min-height: 2.7em; margin-top: 2px; line-height: 1.35; color: var(--dash-ink-soft); }
+
+.dash-bat-curva { min-height: 78px; padding: 0 12px; }
+.dash-bat-disegno { position: relative; height: 56px; }
+.dash-bat-disegno > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.dash-bat-disegno path { fill: none; vector-effect: non-scaling-stroke; }
+.dash-bat-base { stroke: var(--dash-line-strong); stroke-width: 1; }
+.dash-bat-linea { stroke: var(--dash-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dash-bat-linea.dash-bat-in-carica { stroke: var(--dash-bat-carica); }
+.dash-bat-disegno path.dash-bat-area { fill: var(--dash-accent); opacity: 0.12; }
+.dash-bat-disegno path.dash-bat-area.dash-bat-in-carica { fill: var(--dash-bat-carica); }
+.dash-bat-fulmine { position: absolute; bottom: 3px; transform: translateX(-50%); color: var(--dash-bat-carica); pointer-events: none; }
+.dash-bat-fulmine svg { display: block; }
+.dash-bat-mirino { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--dash-ink-mute); pointer-events: none; }
+.dash-bat-mirino[hidden] { display: none; }
+.dash-bat-asse { display: flex; justify-content: space-between; gap: 6px; padding-top: 3px; font-size: 11px; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.dash-bat-letto { flex: 1; text-align: center; color: var(--dash-ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Le righe: la parte di ognuna è anche la lunghezza della barra sotto il nome. Il posto è tenuto mentre si misura. */
+.dash-bat-righe { min-height: 150px; }
+.dash-sis-box.dash-bat-vista .dash-bat-riga {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 5px 12px 8px;
+}
+.dash-bat-riga::before,
+.dash-bat-riga::after { content: ''; position: absolute; left: 38px; bottom: 3px; height: 3px; border-radius: 2px; }
+.dash-bat-riga::before { right: 12px; background: var(--dash-line); }
+.dash-bat-riga::after { width: calc((100% - 50px) * var(--parte-n, 0)); width: calc(var(--parte) * (1 - 0.0001) - 50px * 0); max-width: calc(100% - 50px); background: var(--dash-accent); opacity: 0.75; }
+.dash-bat-resto { color: var(--sn-muted); cursor: default; }
+.dash-bat-resto::after { background: var(--dash-ink-mute); }
+.dash-bat-riga .dash-sis-disp-testo { flex: 1; }
+.dash-bat-numero { flex: none; min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }
+
+.dash-bat-tasto {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--sn-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1)), border-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-bat-tasto:hover,
+.dash-bat-tasto:focus-visible { background: rgba(var(--sn-accent-rgb), 0.18); outline: none; }
+.dash-bat-tasto.dash-bat-sicuro { border-color: var(--dash-accent); color: var(--dash-accent); }
+.dash-bat-tasto.dash-sis-occupato { color: var(--sn-muted); cursor: progress; }
+
+.dash-bat-consiglio {
+  margin: 8px 6px 4px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid rgba(var(--sn-accent-rgb), 0.45);
+  border-radius: 12px;
+  background: rgba(var(--sn-accent-rgb), 0.07);
+}
+.dash-bat-consiglio[hidden] { display: none; }
+.dash-bat-consiglio-frase { line-height: 1.4; overflow-wrap: anywhere; }
+.dash-bat-consiglio-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
+.dash-bat-guadagno { font-size: 12px; color: var(--dash-ink-soft); }
+
+.dash-bat-modalita { display: flex; gap: 2px; margin: 10px 6px 4px; padding: 2px; border: 1px solid var(--sn-border); border-radius: 10px; }
+.dash-bat-modalita[hidden] { display: none; }
+.dash-bat-modo {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 2px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dash-ink-soft);
+  font: inherit;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-bat-modo:hover:not(:disabled),
+.dash-bat-modo:focus-visible { background: rgba(var(--sn-accent-rgb), 0.10); outline: none; }
+.dash-bat-modo[aria-checked="true"] { background: rgba(var(--sn-accent-rgb), 0.22); color: var(--sn-fg); font-weight: 600; }
+.dash-bat-modo:disabled { cursor: default; opacity: 0.55; }
+.dash-bat-modo[aria-checked="true"]:disabled { opacity: 1; }
+/* La rotellina non allarga il tasto. */
+.dash-bat-modo .dash-sis-rotella { width: 7px; height: 7px; margin-right: 4px; }
+
+.dash-bat-salute { display: flex; justify-content: space-between; padding: 8px 12px; color: var(--dash-ink-soft); cursor: default; }
