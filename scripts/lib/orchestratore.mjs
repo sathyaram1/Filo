@@ -404,10 +404,11 @@ const avvisaUnaVolta = (p, a) => { p.avvisi = p.avvisi || []; if (!p.avvisi.incl
 
 const registroDi = (dep, p) => (dep.verifica(dep.percorsi.wt(p.slug)) || {}).entry || {};
 
-async function lanciaDomande(dep, p, args) {
-  const r = await dep.esegui('node', ['scripts/verify-local.mjs', 'domande', ...args], { cwd: dep.percorsi.wt(p.slug) });
+/** `f` e `num`: la domanda di un rilievo sul suo feedback; senza, quelle dei corretti sul lavoro. */
+async function lanciaDomande(dep, p, f = null, num = '') {
+  const r = await dep.esegui('node', ['scripts/verify-local.mjs', 'domande', ...(f ? [String(num), chiaveRilievo(f)] : [])], { cwd: dep.percorsi.wt(p.slug) });
   if (r.code === 0) return true;
-  avvisaUnaVolta(p, `domanda per l’owner non aperta${args[1] ? ` («${args[1]}», #${args[0]})` : ''}: ${coda(r.out, 2)}; da ${dep.percorsi.wt(p.slug)}: ${COMANDO_DOMANDE}${args[1] ? ` ${args[0]} "${args[1]}"` : ''}`);
+  avvisaUnaVolta(p, `domanda per l’owner non aperta${f ? ` («${f.domanda.titolo}», #${num})` : ''}: ${coda(r.out, 2)}; da ${dep.percorsi.wt(p.slug)}: ${f ? comandoAParte(f, num) : COMANDO_DOMANDE}`);
   return false;
 }
 
