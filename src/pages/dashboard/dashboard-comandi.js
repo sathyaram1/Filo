@@ -761,6 +761,8 @@
   global.SN_DASH_COMANDI = {
     init,
     setOwner: (v) => { isOwner = !!v; },
+    impara: (mappa) => { parole = mappa || null; },
+    segnaNelFilo,
     classifyInput,
     updateInputClass,
     handleSlashCommand,
