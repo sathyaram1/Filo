@@ -2195,6 +2195,7 @@
     disegnaLettere(settings.doppioTocco);
     disegnaFidati();
     Dispositivi.disegna(settings);
+    Riflessione.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     disegnaScorciatoie(settings.scorciatoie);
 
