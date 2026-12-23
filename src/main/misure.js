@@ -59,16 +59,31 @@ function agganciaDebugger(wc) {
   } catch (e) { errori.push(`debugger: ${e?.message || e}`); }
 }
 
+// A un processo che muore a domanda in volo il debugger non risponde mai, nemmeno con un rifiuto: il banco restava appeso.
+async function chiedi(wc, comando, parametri) {
+  let caduta;
+  const morta = new Promise((_, no) => { caduta = () => no(new Error('pagina spenta')); });
+  wc.once('render-process-gone', caduta);
+  wc.once('destroyed', caduta);
+  try {
+    if (wc.isCrashed()) throw new Error('pagina spenta');
+    return await Promise.race([wc.debugger.sendCommand(comando, parametri), morta]);
+  } finally {
+    wc.removeListener('render-process-gone', caduta);
+    wc.removeListener('destroyed', caduta);
+  }
+}
+
 async function metricheDi(wc) {
   try {
     if (wc.isDestroyed() || !wc.debugger.isAttached()) return null;
-    const { metrics } = await wc.debugger.sendCommand('Performance.getMetrics');
+    const { metrics } = await chiedi(wc, 'Performance.getMetrics');
     const m = Object.fromEntries(metrics.map((x) => [x.name, x.value]));
     // Gli elementi del documento, non i nodi del motore: quelli contano anche gli staccati che la raccolta non ha preso.
     let lunghe = 0;
     let elementi = 0;
     try {
-      const r = await wc.debugger.sendCommand('Runtime.evaluate', { expression: LEGGI_PAGINA, returnByValue: true, awaitPromise: true });
+      const r = await chiedi(wc, 'Runtime.evaluate', { expression: LEGGI_PAGINA, returnByValue: true, awaitPromise: true });
       [lunghe, elementi] = (r?.result?.value || []).map((x) => Number(x) || 0);
     } catch (e) { errori.push(`Runtime.evaluate: ${e?.message || e}`); }
     return {
@@ -127,7 +142,7 @@ function installa(electron) {
     // La memoria a riposo si legge dopo la raccolta, nel main e in ogni pagina.
     async raccogli() {
       for (const wc of webContents.getAllWebContents()) {
-        try { if (!wc.isDestroyed() && wc.debugger.isAttached()) await wc.debugger.sendCommand('HeapProfiler.collectGarbage'); } catch (_) {}
+        try { if (!wc.isDestroyed() && wc.debugger.isAttached()) await chiedi(wc, 'HeapProfiler.collectGarbage'); } catch (_) {}
       }
       try {
         require('node:v8').setFlagsFromString('--expose-gc');
