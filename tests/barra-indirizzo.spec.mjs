@@ -132,7 +132,6 @@ test('sulla home la barra è vuota e quello che c\'era scritto nella home resta'
   await batti(app, ['Escape']);
   await chiusa(app);
   expect(await home.locator('#input').inputValue()).toBe('bozza da tenere');
-  info.annotations.push({ type: 'nota', description: 'home provata con una bozza' });
 });
 
 test('una pagina di Filo mostra il suo indirizzo, e quella che non risponde il sito chiesto', async ({ app, openTab }) => {
