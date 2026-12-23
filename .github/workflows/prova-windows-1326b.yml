@@ -1,0 +1,57 @@
+# TEMPORANEO (#1326): il main di allora su Windows, e gli unit dei ganci con la bash di WSL. Si toglie prima della consegna.
+name: Prova Windows 1326 b
+on:
+  push:
+    paths: ['.github/workflows/prova-windows-1326b.yml']
+permissions:
+  contents: read
+concurrency:
+  group: prova-windows-1326b-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  allora:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { commit: 792b9f6a4162, spec: tests/safebrowse.spec.mjs, grep: 'riquadro|Hugging|prima del verdetto|resta in caricamento' }
+          - { commit: 749c0ebc48, spec: tests/safebrowse.spec.mjs, grep: 'riquadro|Hugging|prima del verdetto|resta in caricamento' }
+          - { commit: 749c0ebc48, spec: tests/feedback-resolved-reward.spec.mjs tests/manage-frase-non-si-perde.spec.mjs, grep: '.' }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: git checkout -q ${{ matrix.commit }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci || npm ci
+      - run: node node_modules/electron/install.js
+      - name: Prove
+        env:
+          FILO_TEST_SCALE: '1.25'
+        run: npx playwright test ${{ matrix.spec }} -g "${{ matrix.grep }}" --retries=0 --repeat-each=3 --reporter=list
+  bash-wsl:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - name: Le bash della macchina, e come risponde quella di WSL
+        shell: pwsh
+        timeout-minutes: 4
+        run: |
+          where.exe bash
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'Git\\(bin|usr|mingw64)' }) -join ';'
+          where.exe bash
+          node -e "const t=Date.now();const r=require('child_process').spawnSync('bash',['-c','echo ciao'],{encoding:'buffer',input:'',timeout:150000});console.log(Date.now()-t,'ms',r.status,r.signal,String(r.error||''),r.stdout.toString('utf16le').slice(0,600),r.stderr.toString('utf16le').slice(0,600))"
+          exit 0
+      - name: Un file dei ganci con quella bash
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'Git\\(bin|usr|mingw64)' }) -join ';'
+          node --test --test-timeout=600000 --test-reporter=tap tests/unit/autoCommitGate.test.mjs
