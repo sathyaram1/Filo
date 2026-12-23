@@ -188,7 +188,7 @@ let diFilo = null;
 function perFilo() {
   if (!diFilo) {
     diFilo = crea({
-      foto: fotoDiSistema, riservati, dove: doveSiamo, registra: registraDaFuori, adesso: () => performance.now(),
+      foto: fotoDiSistema, riservati, dove: doveSiamo, registra: (voce, dove) => registraIn(voce, dove, 'guardia'), adesso: () => performance.now(),
       fra: (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return () => clearTimeout(t); },
     });
   }
