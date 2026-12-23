@@ -176,7 +176,7 @@ test('le versioni pubblicate si leggono tutte, pagina per pagina, o niente', asy
 
 // ── Una versione ritirata non arriva ──
 
-perOgniSistema('senza ritiri l\'ultima si scarica e si installa come sempre', async (s) => {
+test('senza ritiri l\'ultima si scarica e si installa come sempre', perOgniSistema(async (s) => {
   const { u, registro } = await avvia(s);
   assert.deepEqual(u.scaricate, ['0.3.12']);
   if (s.piattaforma === 'linux' || s.modo) {
