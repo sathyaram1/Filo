@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as pausa } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { AMBIENTE, SEGRETO, creaFirma, leggiFirma } from './lib/android-firma.mjs';
-import { clienteGitHub, statoPubblicato } from './lib/android-rilascio.mjs';
+import { TAG, clienteGitHub, statoPubblicato } from './lib/android-rilascio.mjs';
 import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
