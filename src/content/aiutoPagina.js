@@ -293,8 +293,10 @@
         else if (imgEl) detail = imgEl.currentSrc || imgEl.src || '';
         else if (linkEl) detail = Actions.indirizzoDelLink(linkEl);
         const perche = d && d.perche ? `\n\n${d.perche}` : '';
-        const parti = [...(detail ? [`${label}:`, { citazione: detail, nuda: spec.target !== 'text' }] : [label]), ...(perche ? [perche] : [])];
-        const opts = { title: 'Filo chiede conferma', text: `${label}${detail ? `:\n“${detail}”` : ''}${perche}`, parti };
+        // «copia testo» → «Copiare testo?»: la domanda dice l'azione, come le altre conferme.
+        const domanda = `${label.replace(/^\p{L}+/u, (v) => INFINITI[v] || `${v[0].toUpperCase()}${v.slice(1)}re`)}?`;
+        const parti = [domanda, ...(detail ? ['\n', { citazione: detail, nuda: spec.target !== 'text' }] : []), ...(perche ? [perche] : [])];
+        const opts = { text: `${domanda}${detail ? `\n“${detail}”` : ''}${perche}`, parti };
         let ok = false;
         try {
           ok = Ui ? await (d && d.digita ? Ui.confirmTyped(opts) : Ui.confirm(opts)) : global.confirm(opts.text);
