@@ -1,5 +1,5 @@
-// Velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello, pagina Download,
-// carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
+// Peso, percentuale, stato, velocità e tempo che resta di uno scaricamento (#1287): il main misura, le superfici (pannello,
+// pagina Download, carte della home) scrivono le stesse parole. Logica pura, niente DOM. Regole: tests/unit/scaricamentiAvanzamento.test.mjs.
 
 (function (global) {
   'use strict';
