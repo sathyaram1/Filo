@@ -77,64 +77,6 @@
     return ripiego;
   }
 
-  // Il comando diviso nei pezzi che la shell lancia uno per uno. Un separatore fra virgolette o dopo un escape è testo, una
-  // redirezione se ne va col suo file, un sotto-comando (`$(…)`) diventa un pezzo a sé e lascia al suo posto una variabile.
-  // `aperta`: una virgoletta non si chiude, e le parole del pezzo non sono certe.
-  function dividi(s, come, prof = 0) {
-    const { posix, cmd, ps, ignota } = come;
-    const pezzi = [];
-    let cur = '';
-    let q = '';
-    const chiudi = (aperta = false) => { if (cur.trim()) pezzi.push({ testo: cur, aperta }); cur = ''; };
-    // Oltre una certa profondità il pezzo non si legge più, ma la variabile al suo posto resta: chi lo usa fa chiedere.
-    const sotto = (da, fine) => { if (prof < 20) for (const p of dividi(s.slice(da, fine), come, prof + 1)) pezzi.push(p); cur += '$_SOTTO'; };
-    const fineGruppo = (i) => {
-      let n = 1;
-      for (let k = i; k < s.length; k++) if (s[k] === '(') n += 1; else if (s[k] === ')' && !--n) return k;
-      return s.length;
-    };
-    const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
-    for (let i = 0; i < s.length; i++) {
-      const ch = s[i];
-      const dopo = s[i + 1];
-      const espande = !q || q === '"';
-      if (posix && espande && ch === '\\' && dopo !== undefined) { if (dopo !== '\n') cur += ch + dopo; i += 1; continue; }
-      if (posix && !q && ch === '$' && dopo === '\'') {
-        let k = i + 2;
-        while (k < s.length && s[k] !== '\'') k += s[k] === '\\' ? 2 : 1;
-        cur += s.slice(i, k + 1);
-        i = k;
-        continue;
-      }
-      if (!cmd && espande && ch === '$' && dopo === '(') { const f = fineGruppo(i + 2); sotto(i + 2, f); i = f; continue; }
-      if (posix && espande && ch === '`') { const f = s.indexOf('`', i + 1); sotto(i + 1, f < 0 ? s.length : f); i = f < 0 ? s.length : f; continue; }
-      if ((ps || ignota) && espande && ch === '`') {
-        if (dopo !== undefined && dopo !== '\n') cur += !q ? letterale(dopo) : dopo === '"' ? '"\'"\'"' : dopo;
-        i += 1;
-        continue;
-      }
-      if (q) { cur += ch; if (ch === q) q = ''; continue; }
-      if ((cmd || ignota) && ch === '^') { if (dopo !== undefined && dopo !== '\n') cur += letterale(dopo); i += 1; continue; }
-      if (ch === '"' || (ch === '\'' && !cmd)) { q = ch; cur += ch; continue; }
-      if (ch === '#' && (posix || ps) && /(?:^|\s)$/.test(cur)) { while (i + 1 < s.length && s[i + 1] !== '\n') i += 1; continue; }
-      if (ch === '<' || ch === '>' || (ch === '&' && dopo === '>')) {
-        if (dopo === '(') { chiudi(); i += 1; continue; }
-        cur = `${cur.replace(/(^|\s)[\d*]$/, '$1')} `;
-        while (/[<>&|]/.test(s[i + 1] || '')) i += 1;
-        while (/[ \t]/.test(s[i + 1] || '')) i += 1;
-        for (let v = ''; i + 1 < s.length && (v || !/[\s|;&()<>]/.test(s[i + 1])); i += 1) {
-          const x = s[i + 1];
-          if (v) { if (x === v) v = ''; } else if (x === '"' || x === '\'') v = x;
-        }
-        continue;
-      }
-      if (/[|;&\r\n()]/.test(ch)) { chiudi(); continue; }
-      cur += ch;
-    }
-    chiudi(!!q);
-    return pezzi;
-  }
-
   // Un file del computer scritto come indirizzo. `file://altro-computer/…` invece su Windows ne contatta uno.
   const FILE_LOCALE = /^file:(?:\/\/(?:localhost|127\.0\.0\.1)?)?\/(?![\\/])|^file:\/\/[a-z][:|]/i;
   const SOLO_CON_SCHEMA = new Set(['certutil', 'bitsadmin', 'start-bitstransfer']);
