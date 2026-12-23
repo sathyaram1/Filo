@@ -204,6 +204,22 @@ test('«suona» è una regola sola: un video muto e un suono senza lettore non s
   expect(prompt).toContain('[SUONA] Musica');
   expect(prompt).not.toMatch(/\[(SUONA|AUDIO FERMO)\] (Gioco|Anteprima)/);
   await ripristina(app);
+
+  // Ctrl, Ctrl, P: col video muto ancora in corsa niente suona, quindi rimette la musica.
+  await suona(app, 'Musica', false);
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    for (let i = 0; i < 2; i += 1) {
+      wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control', modifiers: ['control'] });
+      await new Promise((r) => setTimeout(r, 40));
+      wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' });
+    }
+    wc.sendInputEvent({ type: 'keyDown', keyCode: 'p' });
+    wc.sendInputEvent({ type: 'keyUp', keyCode: 'p' });
+  });
+  await expect.poll(() => inPausa(app, url), { timeout: 15_000 }).toBe(false);
+  expect(await muto.evaluate(() => a.paused)).toBe(false);
 });
 
 test('la scheda in pausa riparte, dietro, senza aprirne una nuova; il modello la vede segnata', async ({ app, shell, openTab, testServer }) => {
