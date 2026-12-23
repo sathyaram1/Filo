@@ -12,6 +12,8 @@
   // Quante volte si riprova un argomento interrotto o fallito: ogni tentativo può essersi già pagato.
   const TENTATIVI = 5;
   const GIRI = 8;
+  // Dollari a chiamata quando il listino non c'è: quella di un modello forte.
+  const COSTO_IGNOTO = 0.15;
   const FONTI = Object.freeze(['giornata', 'barra', 'correzioni', 'impostazioni']);
 
   const oggetto = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
