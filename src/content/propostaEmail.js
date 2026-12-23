@@ -314,7 +314,7 @@
     if (r.ancora) segnaAncora(r.ancora, c.ancora);
     send({
       type: T, fase: 'campo', campo: c.dati.campo, motivo, x: r.x, y: r.y, w: r.w, h: r.h, valore, digitato, pieno,
-      tipo: c.tipo, forma: forma(c.el, c.tipo), utente: password ? M.utenteDi(c.el) : '', ancora: r.ancora ? c.ancora : '',
+      tipo: c.tipo, forma: M.forma(c.el, c.tipo), utente: password ? M.utenteDi(c.el) : '', ancora: r.ancora ? c.ancora : '',
     }, (res) => {
       if (res && res.segui === false && corrente === c) c.muto = true;
     });
