@@ -80,7 +80,10 @@ if (IS_FILO_ORIGIN) {
 
 // #2444 — il menu di Filo qui lo monta content.js a fine init, dopo le impostazioni: l'ultimo tasto destro dato prima
 // si tiene, e content.js lo passa appena ascolta dalla stessa porta dei tasti destri dati dopo.
-if (IS_FILO_ORIGIN) {
+// #1762 — la pagina delle password non ha i content script: selezione, Aiuto, correttore e lettura ad alta voce portano a
+// un modello quello che c'è scritto. Il tasto destro se lo disegna lei. Sentinella: tests/unit/cassaforteConfine.test.mjs.
+const shouldInjectContentScripts = () => location.hostname !== 'password';
+if (IS_FILO_ORIGIN && shouldInjectContentScripts()) {
   try {
     const attesa = require('./menu-del-sito.js').tastoDestroInAttesa(window);
     let menuInAscolto = false;
