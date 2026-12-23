@@ -66,6 +66,37 @@ test('ingrandisci e rimpicciolisci: fanno, dicono quando era già così, e il qu
   assert.deepEqual(Finestra.esegui(w, 'inventato'), { ok: false });
 });
 
+test('chiesto quando è già così: la riga in chat e il testo per il modello lo dicono, e il turno non si chiude muto', () => {
+  const RA = globalThis.SN_RIGHE_ATTIVITA;
+  const E = globalThis.SN_ESITO;
+  const comandi = ['maximize', 'restore', ...Object.keys(COMANDI_CHAT), 'tastiera', 'tastiera_chiudi'];
+  for (const c of comandi) {
+    const res = { executed: true, kept: false, output: { window: c, gia: true } };
+    const fatta = { ...azione(c, res.output), _executed: true };
+    const detta = RA.riga(fatta).text;
+    assert.match(detta, /era già|non era/, c);
+    assert.notEqual(detta, RA.riga({ ...fatta, _output: { window: c } }).text, c);
+    assert.equal(E.esitoAzione(fatta), E.FALLITO, `«${c}» non si racconta come fatta`);
+    assert.equal(AL.TERMINALI.COMANDO_FINESTRA(res), false, c);
+    const modello = O.toolResultText({ action: azione(c), res, rendered: null });
+    assert.ok(modello.includes(detta), `${c}: ${modello}`);
+    assert.match(modello, /non è cambiato niente/, c);
+    // Cambiato davvero: la frase di sempre, e il turno si chiude.
+    const vero = { ...res, output: { window: c } };
+    assert.equal(AL.TERMINALI.COMANDO_FINESTRA(vero), true, c);
+    assert.doesNotMatch(O.toolResultText({ action: azione(c), res: vero, rendered: null }), /non è cambiato niente/, c);
+  }
+});
+
+test('la barra bloccata ma chiusa col tasto, chiesta bloccata, si riapre: non è «era già così»', async () => {
+  const barra = (aperta) => ({
+    aperta, opzioni: { bloccata: true }, _tiene: () => true, async blocca() {}, apri() { this.aperta = true; },
+  });
+  const chiedi = (b) => BarraLaterale.prototype.comandoChat.call(b, 'sidebar_lock');
+  assert.equal((await chiedi(barra(true))).gia, true);
+  assert.equal((await chiedi(barra(false))).gia, false);
+});
+
 const riga = (id, state, altro = {}) => ({ id, state, filename: `${id}.pdf`, url: `https://esempio.test/${id}.pdf`, ...altro });
 const ids = (righe, cmd, cerca) => Scaricamenti.scelti(righe, cmd, cerca).map((r) => r.id);
 
