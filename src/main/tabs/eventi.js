@@ -384,7 +384,7 @@ class EventiSchede {
         // torna la pagina di prima, com'è quando la vista resta la stessa.
         const prima = tab._vistaNuova.prima;
         setImmediate(() => {
-          if (!this.tabs.includes(tab) || tab.view.webContents !== wc) return;
+          if (!this._viva(tab) || tab.view.webContents !== wc) return;
           if (prima) this._recreateView(tab, prima, { ritorno: true });
           else this._mostraPaginaBloccata(tab, url, fermata);
         });
