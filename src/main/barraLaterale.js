@@ -770,7 +770,7 @@ class BarraLaterale {
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
-      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
+      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, inCorso: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
     };
   }
 
