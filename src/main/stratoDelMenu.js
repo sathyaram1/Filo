@@ -127,6 +127,7 @@ class StratoDelMenu {
     this.vista = null;
     this.pronta = false;
     this.aperto = null; // { wc, punto, area, seq, pannelli }
+    this.saluto = null; // il menu già chiuso di cui resta l'immagine: { wc, area, seq, tempo }
     this.seq = 0;
     this.seguite = new WeakSet();
     this.clic = null; // l'ultimo tasto destro: { wc, punto, nodo, alle }
