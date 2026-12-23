@@ -49,7 +49,6 @@ function worktree(g) {
     const righe = blocco.split(/\r?\n/);
     const campo = (nome) => (righe.find((r) => r.startsWith(`${nome} `)) || '').slice(nome.length + 1).trim();
     return { cartella: campo('worktree'), testa: campo('HEAD'), ramo: campo('branch').replace(/^refs\/heads\//, ''), nudo: righe.includes('bare') };
-  // Una cartella sparita (worktree da potare) non è dove si lavora adesso.
   }).filter((w) => w.cartella && /^[0-9a-f]{7,64}$/i.test(w.testa) && !w.nudo && existsSync(w.cartella));
 }
 
