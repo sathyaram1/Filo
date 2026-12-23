@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ramoAccettabile } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
-import { baseDopoIlDaCapo, idNelRamo, leggiTentativo, tentativiSuperati, viviInCima } from './tentativi.mjs';
+import { baseDopoIlDaCapo, idNelRamo, leggiTentativo, ramiDellaRipartenza, tentativiSuperati, viviInCima } from './tentativi.mjs';
 
 const RIGHE_DEL_GUASTO = 8;
 export const RUOLI_COL_CLONE = Object.freeze(['new-work', 'fixer', 'verifier']);
@@ -112,8 +112,7 @@ export function serverPerIlRuolo(bucket, payload, { clone, rete, git } = {}) {
   const ls = payload && payload.lavoroServer;
   // Gli stessi ruoli a cui serverCtx passa le istruzioni del server: il controllo di sicurezza ha il diff dal server.
   if (!ls || typeof ls !== 'object' || !RUOLI_COL_CLONE.includes(bucket && bucket.role)) return null;
-  const rip = bucket && bucket.ripartenza;
-  const ripartenze = rip ? [rip.ramo, ...(Array.isArray(rip.altri) ? rip.altri.map((a) => a && a.ramo) : [])].filter(Boolean) : [];
+  const ripartenze = ramiDellaRipartenza(bucket && bucket.ripartenza);
   const precedenti = bucket.role === 'new-work' && bucket.id ? { id: bucket.id, legato: bucket.ramoLegato, daCapoMs: bucket.daCapoMs } : null;
   const esito = preparaServer({ clone, ramo: String((bucket && bucket.branch) || ''), ruolo: bucket && bucket.role, ripartenze, precedenti, rete, ...(git ? { git } : {}) });
   if (esito.ok || ls.seServe === true || esito.uscita === 4) return { esito };
