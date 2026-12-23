@@ -128,8 +128,8 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
   return si(...righe, `Portati su "${ramo}": ${corti(daPortare)}. Punta ${g(['rev-parse', '--short=12', 'HEAD']).out}.`);
 }
 
-/** Il clone del server in cui si può committare: fuori da Filo, con l'origin giusto e su un ramo di lavoro. '' o il perché no. */
-function cloneInservibile(g, dir, root) {
+/** Il clone del server in cui si può committare: fuori da Filo, con l'origin giusto e sul ramo di questo lavoro. '' o il perché no. */
+function cloneInservibile(g, dir, root, assegnato) {
   if (!existsSync(resolve(dir, '.git'))) return `in ${dir} non c'è un clone.`;
   if (root && cloneDentroIlRepo(dir, root)) return `${dir} sta dentro il checkout di Filo, non è il clone del server.`;
   const origin = g(['remote', 'get-url', 'origin']);
