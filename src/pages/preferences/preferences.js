@@ -84,8 +84,11 @@
     const box = $('tokenCode');
     if (!box || !Tokens) return;
     box.textContent = '';
+    const icone = $('iconeMovimento');
+    if (icone) icone.textContent = '';
     for (const name of Tokens.names()) {
       const t = Tokens.get(name);
+      const inVoci = !!icone && diIcona(name);
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
