@@ -32,6 +32,9 @@
   let sceltaAutonomiaEl = () => null;
   let sceltaContatoriEl = () => null;
   let prosegui = () => {};
+  let paginaMia = () => '';
+  // I bottoni a schermo e le risposte date in un'altra home (dashboard-conferme.js); i mazzi usano questo modulo senza.
+  const Conferme = () => global.SN_DASH_CONFERME;
   // #778 — mentre i popup di una risposta si aprono in fila, la ripresa aspetta l'ultimo: un turno partito a metà
   // fila troverebbe le altre richieste ancora senza risposta, e le rifarebbe.
   // `chat`: la conversazione in cui è nato il bottone; la pagina riprende solo se è ancora quella a schermo (#1373).
