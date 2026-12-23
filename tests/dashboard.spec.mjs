@@ -225,7 +225,7 @@ test.describe('dashboard-pulisci-command', () => {
     // All'invio compare il popup di conferma Filo del riordino.
     await submit(page, '/pulisci');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
-    await expect.poll(async () => (await confirmState(page)).title).toBe('Riordino delle schede');
+    await expect.poll(async () => (await confirmState(page)).title).toBe('Riordinare le schede aperte?');
   });
 
   test('"/pulizia" è un alias dello stesso comando', async ({ app, openTab }) => {
@@ -245,7 +245,7 @@ test.describe('dashboard-pulisci-command', () => {
     const page = await home(app);
     await submit(page, '/pulisci');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8_000 });
-    await expect.poll(async () => (await confirmState(page)).title).toBe('Riordino delle schede');
+    await expect.poll(async () => (await confirmState(page)).title).toBe('Riordinare le schede aperte?');
     await scrollConfirmToEnd(page);
     await clickConfirm(page, 'ok');
     await expect(page.locator('body')).toContainText(/✓ (Archiviate \d+|Nessuna scheda da archiviare)/, { timeout: 15_000 });
