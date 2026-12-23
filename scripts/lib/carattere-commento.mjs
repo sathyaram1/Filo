@@ -2,7 +2,7 @@
 // commit che passa dall'editor (rebase/merge/cherry-pick --continue, amend) li toglierebbe come commenti. Si imposta
 // dove nasce la copia di lavoro, mai ricetta per ricetta. Regole: tests/unit/carattereCommento.test.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 
 export const CARATTERE_COMMENTO = ';';
 
