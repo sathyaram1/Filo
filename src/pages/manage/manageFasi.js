@@ -7,6 +7,7 @@
 
   function init(pagina) {
     const { sendToMain } = pagina;
+    const BOZZE = window.SN_MANAGE_BOZZE;
     // I campi e le file dei salvataggi sono quelli delle automazioni: un'impostazione, una fila.
     const {
       mgFixInstructions, mgFixInstructionsSave, classiCampi, roleSelects, mgJudgeTimeout, mgJudgeTimeoutSave,
