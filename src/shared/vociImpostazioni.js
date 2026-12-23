@@ -150,6 +150,8 @@
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
         doppioToccoLettere: 'doppioTocco.lettere',
+        riflessioneArgomenti: 'riflessione.argomenti.*',
+        paroleBarra: 'paroleBarra.*',
         autonomia: 'autonomia.livello',
         altreAppElenco: 'altreApp.applicazioni',
       },
