@@ -44,7 +44,7 @@
     const pw = l.filter((x) => /password$/.test(x.tipo) && x.el.value);
     if (!pw.some((x) => scritti.has(x.el))) {
       // Il primo dei due passi: il nome utente adesso, la password nella pagina dopo.
-      const u = l.find((x) => (x.tipo === 'utente' || x.tipo === 'email') && scritti.has(x.el) && x.el.value.trim());
+      const u = l.find((x) => K.CHI_E.has(x.tipo) && scritti.has(x.el) && x.el.value.trim());
       return u && !pw.length ? { utente: u.el.value.trim() } : null;
     }
     const nuova = pw.find((x) => x.tipo === 'nuova-password');
