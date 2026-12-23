@@ -6,6 +6,10 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 .riquadro {
   box-sizing: border-box;
   width: 100%;
+  /* Otto righe, poi si scorre: di più coprirebbe il resto del modulo. */
+  max-height: 290px;
+  overflow-y: auto;
+  scrollbar-width: thin;
   font-family: var(--sn-font);
   font-size: 13px;
   color: var(--sn-fg);
