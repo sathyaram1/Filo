@@ -262,7 +262,8 @@
       });
       if (giro) {
         if (v.t0 == null) v.t0 = document.timeline.currentTime;
-        a.startTime = v.t0;
+        // Una pagina che non ha ancora disegnato non ha un tempo: con `null` l'icona resterebbe ferma.
+        if (v.t0 != null) a.startTime = v.t0;
       }
       v.animazioni.push(a);
     }
