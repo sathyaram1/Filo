@@ -248,8 +248,9 @@ function perModello(o) {
     const nuove = Array.isArray(o.nuove) && o.nuove.length
       ? `\nReti nuove in vista, mai usate (ci si collega col loro nome; la password, se serve, l'utente la scrive nell'app Wi-Fi della home):\n${busta(o.nuove.map(riga))}`
       : '';
-    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove;
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}`;
+    const manca = nonLetto(o);
+    if (!o.elenco.length) return (o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`) + nuove + manca;
+    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(o.elenco.map(riga))}${nuove}${manca}`;
   }
   if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
   const nome = o.dispositivo || o.rete;
