@@ -252,6 +252,8 @@
     else if (b.inCarica) righe.push(`Batteria: ${b.livello}%, in carica.`);
     else if (b.collegata) righe.push(`Batteria: ${b.livello}%, collegata alla corrente (non in carica).`);
     else righe.push(`Batteria: ${b.livello}%, non collegata alla corrente.`);
+    // #2407 — quanto dura, stimato dal main: «quanto mi dura?» si risponde da qui, senza un'azione.
+    if (b && stato && typeof stato.batteriaDurata === 'string' && stato.batteriaDurata) righe.push(`Durata: ${stato.batteriaDurata}.`);
     const r = s.rete;
     if (!r) righe.push('Rete: il sistema non lo dice.');
     else if (!r.online) righe.push('Rete: OFFLINE, il computer non è collegato a nessuna rete.');
