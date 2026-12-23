@@ -22,8 +22,9 @@ test('esperimento', async ({ app, openTab, testServer }) => {
     await page.waitForTimeout(2500);
     for (const m of ['fotoPerModello', 'fotoPerSegnalazione', 'fotoPerSegnalazione']) {
       const r = await app.evaluate(async ({ webContents }, { t, m }) => {
-        const Foto = process.mainModule.require('./services/fotoDellaPagina.js');
-        const C = process.mainModule.require('./services/campiNeiRiquadri.js');
+        const R = process.mainModule.require;
+        const Foto = R('/tmp/filo-lavori/1/src/main/services/fotoDellaPagina.js');
+        const C = R('/tmp/filo-lavori/1/src/main/services/campiNeiRiquadri.js');
         const wc = webContents.getAllWebContents().find((w) => w.getTitle() === t);
         const t0 = Date.now();
         const x = await Foto[m](wc);
