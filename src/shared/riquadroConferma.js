@@ -595,7 +595,9 @@
   // Un'azione senza un modello suo: il riquadro nasce dalla sua descrizione a pezzi (parole di Filo, e fra «» quello che
   // non lo è), così nessuna conferma torna a dire «Filo chiede conferma» e «OK». La prima frase fa il titolo e il bottone.
   const TETTO_CITATO = 80;
-  const citato = (s, nuda) => (nuda && !/\s/.test(s) ? s : `«${s.replace(/«/g, '‹').replace(/»/g, '›')}»`);
+  // Senza «» solo un indirizzo o un sito: qualunque altra parola altrui, nuda, si leggerebbe come di Filo.
+  const INDIRIZZO = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
+  const citato = (s, nuda) => (nuda && INDIRIZZO.test(s) ? s :`«${s.replace(/«/g, '‹').replace(/»/g, '›')}»`);
   function righeDaParti(parti) {
     const righe = [''];
     const testi = [];

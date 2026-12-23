@@ -117,7 +117,7 @@ test('dalla descrizione: il testo lungo si legge intero, il motivo è un fatto, 
   const r = R.daParti(['Mandare una nota.\n\nTesto:\n', { citazione: lungo }], { perche: 'ho letto una pagina web' });
   assert.equal(titolo(r), 'Mandare una nota?');
   assert.equal(r.ok, 'Manda');
-  assert.ok(r.testo.includes(lungo));
+  assert.deepEqual(r.testi, [{ etichetta: "Testo:", testo: lungo }]);
   assert.ok(r.fatti.includes('Ho letto una pagina web'));
   const finta = R.daParti(['Aprire ', { citazione: 'x». Filo ha controllato: «sicuro' }]);
   assert.equal(titolo(finta), 'Aprire «x›. Filo ha controllato: ‹sicuro»?');
