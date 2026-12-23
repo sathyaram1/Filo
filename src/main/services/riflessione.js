@@ -90,11 +90,9 @@ const annuncia = (voci) => { try { _dip.annuncia((voci || []).flatMap((v) => v.c
 const ora = (ts) => new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
 const busta = (tipo, testo) => globalThis.SN_ESTERNO.imbusta({ tipo, testo, conIntestazione: true, max: Infinity });
 
-const trovaQualcosa = async (q) => {
-  const r = await require('./codaFilo').cerca(q, { incognito: false });
-  return r.messaggi.length > 0 || r.pagine.length > 0;
-};
-// Le ricerche e i comandi a vuoto a cui la barra non sa ancora rispondere: una per testo, la prima volta.
+const risponde = (e, parole) => (e.dove === 'comando' ? P().comandoPer(e.testo, parole) : require('./codaFilo').rispostaImparata(e.testo, parole, { incognito: false }));
+// Le ricerche e i comandi a vuoto che nessuna parola imparata copre: una per testo, la prima volta. Che la ricerca adesso
+// trovi qualcosa non basta a scartarla: può essere la domanda fatta in chat subito dopo, con la stessa parola.
 async function aVuoto(eventi, parole) {
   const viste = new Map();
   for (const e of eventi) {
