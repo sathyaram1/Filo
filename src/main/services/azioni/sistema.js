@@ -167,7 +167,7 @@ async function azioneComandoFinestra(action, { sender }) {
   }
   if (Scaricamenti.COMANDI[cmd]) {
     const r = Scaricamenti.esegui(win, cmd, action.cerca);
-    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? { fra: r.fra } : { error: r.error }) } };
+    return { executed: r.ok, kept: false, output: { window: cmd, ...(r.ok ? {} : { error: r.error }), ...(r.fra > 1 ? { fra: r.fra } : {}) } };
   }
   // Da quale strada (#1468): l'Aiuto lo conta chi lo apre.
   const Strade = require('../contatoriStrade');
