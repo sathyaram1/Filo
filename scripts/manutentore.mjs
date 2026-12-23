@@ -19,7 +19,7 @@ import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidat
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
-import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
+import { righeCorseFerme, pezzoAnnullo, rigaRichiesteGithub } from './lib/corse-ferme.mjs';
 import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii } from './lib/stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
@@ -1197,6 +1197,7 @@ export function righeStato(st) {
     ...righeAvvii(s.avvii),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
+    ...rigaRichiesteGithub(s.github),
     ...righeCorseFerme(s.corseFerme),
   ];
 }

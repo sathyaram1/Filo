@@ -96,6 +96,13 @@ test('riaperta: alla pagina arrivano l’esito col suo nome e il numero della ri
   assert.equal(chiamate[0].auth, 'Bearer token-di-prova');
 });
 
+test('#3536 col limite di GitHub la pagina riceve la frase con l’ora di qui, non quella tecnica del server', async () => {
+  require(join(ROOT, 'src', 'shared', 'mergeApprovals.js'));
+  const riparte = new Date(2026, 11, 22, 17, 20);
+  risposta = { ok: false, reason: 'github_limite', detail: `ripartono alle ${riparte.toISOString()}`, riparteAlle: riparte.toISOString() };
+  assert.deepEqual(await riapri(), { ok: false, error: 'GitHub ha finito le richieste concesse al server: riprova dopo le 17:20.' });
+});
+
 test('ogni esito del server arriva alla pagina col nome che lei conosce', async () => {
   const pagina = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manageLivelli.js'), 'utf8');
   const blocco = (pagina.match(/const RIAPRI_ESITI = \{([\s\S]*?)\n {4}\};/) || [])[1] || '';

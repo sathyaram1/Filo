@@ -1,5 +1,5 @@
-// Le corse di Actions in coda senza lavori nel quadro del manutentore (#2417), e il loro annullamento automatico
-// (#3023, #3081), come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
+// GitHub nel quadro del manutentore: le corse di Actions in coda senza lavori (#2417), il loro annullamento automatico
+// (#3023, #3081) e le richieste che restano, come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
 
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const MOTIVO_MAX = 400;
@@ -16,6 +16,14 @@ export function righeCorseFerme(cf) {
       + (c.feedback || c.pc ? '' : pezzoAnnullo(c.annullo))),
     ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
   ];
+}
+
+/** Quante richieste a GitHub restano al server nell'ora, e quando ripartono (#3536). Un server di prima: nessuna riga. PURA. */
+export function rigaRichiesteGithub(g) {
+  if (!g || typeof g !== 'object') return [];
+  const alle = Date.parse(String(g.riparteAlle || ''));
+  if (g.nonLette || !Number.isFinite(Number(g.restano)) || !Number.isFinite(alle)) return ['Richieste a GitHub del server: non lette.'];
+  return [`Richieste a GitHub del server: ne restano ${Number(g.restano)} su ${Number(g.su) || '?'}, il conto riparte alle ${new Date(alle).toISOString().slice(11, 16)} UTC.`];
 }
 
 /** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */
