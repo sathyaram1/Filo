@@ -92,7 +92,7 @@ const tmpZip = join(os.tmpdir(), ZIP_NAME);
 function curlTo(url, dest, label) {
   log(`scarico Electron v${version} da ${label} con curl…`);
   try {
-    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'] });
+    execFileSync('curl', ['-sSL', '--fail', '--max-time', '300', '-o', dest, url], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
     return dest;
   } catch (e) {
     log(`  download da ${label} fallito: ${e && e.message ? e.message : e}`);
