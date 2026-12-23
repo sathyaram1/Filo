@@ -159,22 +159,21 @@ const nellaCasella = async (page) => {
   expect(await page.evaluate(() => Gettoni.schede().map((s) => s.url))).toEqual([SCHEDA.url]);
 };
 
-for (const [come, torna] of [
-  ['ricaricata la pagina', (page) => ricarica(page)],
-  ['con «Rimetti nella casella»', (page) => page.evaluate(() => { vociSeguito(document.querySelector('.dash-bubble-attesa'))[0].onClick(); })],
-]) {
-  test(`${come}, un seguito in attesa torna con la scheda e il riferimento che portava`, async ({ app, shell }) => {
-    test.setTimeout(60_000);
-    try {
-      const page = await pronta(app, shell, [PENSA]);
-      await chiedi(page);
-      await conSchedaERiferimento(page);
-      await torna(page);
-      await nellaCasella(page);
-      await page.screenshot({ path: 'tests/.shots/chat-ricarica-scheda.png' });
-      await lascia(app, 'pensa');
-    } finally {
-      await ripristina(app);
-    }
-  });
-}
+const tornaIntero = (torna) => async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  try {
+    const page = await pronta(app, shell, [PENSA]);
+    await chiedi(page);
+    await conSchedaERiferimento(page);
+    await torna(page);
+    await nellaCasella(page);
+    await page.screenshot({ path: 'tests/.shots/chat-ricarica-scheda.png' });
+    await lascia(app, 'pensa');
+  } finally {
+    await ripristina(app);
+  }
+};
+test('ricaricata la pagina, un seguito in attesa torna con la scheda e il riferimento che portava', tornaIntero(ricarica));
+test('con «Rimetti nella casella» un seguito in attesa torna con la scheda e il riferimento che portava', tornaIntero(
+  (page) => page.evaluate(() => { vociSeguito(document.querySelector('.dash-bubble-attesa'))[0].onClick(); }),
+));
