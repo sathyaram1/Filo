@@ -457,7 +457,7 @@
     n.consiglio.title = nome && c.tipo !== 'modalita' && !c.frase.includes(nome) ? nome : '';
   }
   function togliConsiglio() {
-    n.consiglio.hidden = true;
+    colFuoco(() => { n.consiglio.hidden = true; });
     n.consiglio._bat = null;
     firme.consiglio = 'null';
     if (quadro) quadro.consiglio = null;
