@@ -12,7 +12,7 @@
     { chiave: 'postiMassimi', etichetta: 'Posti massimi', unita: '', min: 0, max: 100000, intero: true,
       aiuto: 'Quanti posti attivi può avere Filo insieme. Pieni, chi arriva entra in lista d’attesa. Entra anche nella formula del limite.' },
     { chiave: 'giorniPostoAttivo', etichetta: 'Giorni per un posto attivo', unita: 'giorni', min: 1, max: 365, intero: true,
-      aiuto: 'Un posto conta come attivo se ha usato i modelli in questi ultimi giorni. Uno fermo da più tempo lascia il posto al primo della lista.' },
+      aiuto: 'Un posto conta come attivo se ha usato i modelli in questi ultimi giorni. Uno fermo da più tempo si libera: la sua chiave si spegne, e chi torna ne riceve un’altra se c’è posto, o entra in lista. Abbassato, vale subito.' },
     { chiave: 'postiNuoviPerRete', etichetta: 'Posti nuovi per rete a settimana', unita: '', min: 0, max: 10000, intero: true,
       aiuto: 'Quanti posti nuovi può prendere la stessa connessione in una settimana: una famiglia entra, una persona sola che apre installazioni a catena aspetta in lista. A zero nessun limite.' },
     { chiave: 'sogliaFrenoComunePct', etichetta: 'Freno comune sotto il', unita: '%', min: 0, max: 100, intero: false,
