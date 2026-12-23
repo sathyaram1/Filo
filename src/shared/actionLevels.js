@@ -824,10 +824,10 @@
       describe: (a) => {
         const list = targetList(a);
         // #2097 — Posponi e Ripeti: un numero e un sì, mai testo del modello.
-        const min = Math.round(Number(a.posponi) || 0);
-        const ripartire = a.riparti === true ? ' con la stessa durata' : min > 0 ? ` di ${min} minuti` : '';
-        if (ripartire) {
-          const verbo = a.riparti === true ? 'far ripartire' : 'posporre';
+        const rip2 = global.SN_ESITO.ripartenza(a);
+        if (rip2) {
+          const ripartire = rip2.ripeti ? ' con la stessa durata' : rip2.minuti === 1 ? ' di un minuto' : ` di ${rip2.minuti} minuti`;
+          const verbo = rip2.ripeti ? 'far ripartire' : 'posporre';
           return list.length > 1
             ? [`Filo sta per ${verbo}${ripartire} queste ${list.length} voci:\n`, elenco(list)]
             : [verbo.charAt(0).toUpperCase() + verbo.slice(1), ' ', unaVoce(list) || timerRefLabel(a), ripartire];
