@@ -295,16 +295,6 @@
     },
   ];
 
-  // Frasi di rifiuto (fallback testuale, multilingua) — usate SOLO dentro
-  // contenitori che sembrano un banner cookie, per non premere pulsanti a caso.
-  const REJECT_PHRASES = [
-    'reject all', 'reject', 'decline all', 'decline', 'refuse all', 'refuse',
-    'deny', 'rifiuta tutto', 'rifiuta', 'rifiuto', 'non accetto', 'continua senza accettare',
-    'continue without accepting', 'tout refuser', 'refuser', 'ablehnen', 'alle ablehnen',
-    'rechazar', 'rechazar todo', 'reject non-essential', 'only necessary', 'solo necessari',
-    'non acconsento', 'do not consent',
-  ];
-
   const HAND_HIDE = CMPS.flatMap((c) => c.hide || []);
   // Un CMP scritto a mano che monta il suo banner. Non «Impostazioni cookie» né l'involucro: restano in pagina dopo la risposta.
   const HAND_SIGN = CMPS.flatMap((c) => [
