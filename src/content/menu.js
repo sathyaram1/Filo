@@ -1165,9 +1165,26 @@
           rm.textContent = '×';
           rm.title = I18n.t('menu_paste_remove');
           rm.setAttribute('aria-label', I18n.t('menu_paste_remove'));
+          // Tolta, la × diventa «Rimetti» finché il menu è aperto (#2556): il secondo clic di un doppio clic non conta.
+          let toltaAlle = 0;
+          const rimetti = () => {
+            if (!onRestore || Date.now() - toltaAlle < 500) return;
+            const righe = [...list.querySelectorAll('.sn-menu-history-item')];
+            const posto = righe.slice(0, righe.indexOf(row)).filter((r) => !r.classList.contains('sn-menu-history-gone')).length;
+            try { onRestore(entry, posto); } catch (e) { console.error(e); return; }
+            if (Array.isArray(entries)) entries.splice(posto, 0, entry);
+            row.classList.remove('sn-menu-history-gone');
+            b.disabled = false;
+            rm.textContent = '×';
+            rm.title = I18n.t('menu_paste_remove');
+            rm.setAttribute('aria-label', I18n.t('menu_paste_remove'));
+            applyFilter();
+            refreshEmptyState();
+          };
           rm.addEventListener('click', (ev) => {
             ev.stopPropagation();
-            if (row.classList.contains('sn-menu-history-gone')) return;
+            if (row.classList.contains('sn-menu-history-gone')) { rimetti(); return; }
+            toltaAlle = Date.now();
             try { onRemove(entry); } catch (e) { console.error(e); }
             forgetEntry(entry);
             // La riga NON sparisce: resta al suo posto barrata finché il
