@@ -858,12 +858,7 @@ async function osservaAvvisi(app, { davanti = true } = {}) {
 test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la risposta, e nessun avviso che la ripete', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   ownKeyStatus = 402;
-  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await newtabPage(app);
-  await expect(home.locator('#input')).toBeVisible();
-  await redeemWallet(openTab);
-  await prepare(app);
-  await home.bringToFront().catch(() => {});
+  const { home } = await homeDavanti(app, shell, openTab);
   const avvisi = await osservaAvvisi(app);
   await home.locator('#input').fill('ciao ripiego');
   await home.locator('#sendBtn').click();
