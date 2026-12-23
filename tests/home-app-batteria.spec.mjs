@@ -169,7 +169,7 @@ test('#2407 «Chiudi» su un programma chiede un secondo clic nello stesso punto
   const tasto = riga(page, 'Microsoft Teams').locator('.dash-bat-tasto');
   const prima = await tasto.boundingBox();
   await tasto.click();
-  await expect(tasto).toHaveText('Sicuro?');
+  await expect(tasto).toHaveText('Confermi?');
   const dopo = await tasto.boundingBox();
   // Il secondo clic cade nel punto del primo.
   const cx = prima.x + prima.width / 2;
@@ -281,7 +281,7 @@ test('#2407 il suggerimento lo sceglie il modello, col guadagno e il suo tasto; 
   await apri(page);
   await expect(c).toBeVisible({ timeout: 10_000 });
   await c.locator('.dash-bat-tasto').click();
-  await c.locator('.dash-bat-tasto', { hasText: 'Sicuro?' }).click();
+  await c.locator('.dash-bat-tasto', { hasText: 'Confermi?' }).click();
   await expect(c).toBeHidden();
   await expect(riga(page, 'Microsoft Teams')).toHaveCount(0);
   expect((await fatti(app)).chiusi).toHaveLength(1);
