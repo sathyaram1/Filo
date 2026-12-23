@@ -270,8 +270,8 @@ async function annullaOra(id, prov = {}) {
   if (K().annullati(lista).has(trovato.id)) return { ok: false, motivo: 'già annullato', id: trovato.id };
   const e = daRimettere(trovato, lista);
   if (!K().annullabile(e)) return { ok: false, motivo: 'il valore di prima non è conservato (è un segreto)', id: e.id };
-  // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole «conferma» (#1589). La
-  // chat ci arriva dopo il suo riquadro con la parola scritta, le pagine la chiedono e ritornano con `confermato`.
+  // Rimettere com'era un cambio che stringeva quanto esce verso i modelli lo riallarga: vuole le parole del riquadro (#1589).
+  // La chat ci arriva dopo averle fatte scrivere, le pagine la chiedono e ritornano con `confermato`.
   if (e.tipo === 'impostazioni' && prov.confermato !== true) {
     const LP = globalThis.SN_LIVELLI_PRIVACY;
     const correnti = await globalThis.SN_STORAGE.getSettings();
