@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 export const CARTELLA = 'android';
 // Anche lo strumento che le lancia: un suo errore si vedrebbe solo al prossimo lavoro su android/.
-const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs'];
+const STRUMENTI = ['scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs'];
 
 /**
  * Le prove Android nei controlli di chiusura: partono se il ramo tocca android/, e sul PC dell'owner si saltano con la
