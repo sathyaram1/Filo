@@ -243,6 +243,9 @@
     return !C.creditsAllowModel(entry.model, C.pesiConfermati(entry, c.pesiCondivisi));
   }
 
+  // Una al giorno: nessuno le ha ancora contate, e il conto al mese serve a confrontare due modelli.
+  const IMMAGINI_AL_MESE = 30;
+
   // ── La stima ─────────────────────────────────────────────────────────────
   // ctx: { modo: 'crediti'|'dollari', creditiPerDollaro, listino: {id: prezzo}|null, registro }
   // entry: la voce del registro dei modelli ({ provider, model }).
