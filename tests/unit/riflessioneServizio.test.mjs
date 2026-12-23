@@ -27,7 +27,7 @@ for (const m of readFileSync(join(ROOT, 'src/main/services/loader.js'), 'utf8').
 }
 const servizio = (n) => require(join(ROOT, 'src', 'main', 'services', `${n}.js`));
 globalThis.SN_IL_FILO = servizio('ilFilo').creaFilo({ cartella: join(userData, 'filo') });
-servizio('filoChats');
+for (const n of ['filoChats', 'modelGate']) servizio(n);
 const Registro = servizio('registroCambi');
 const Accaduti = servizio('accaduti');
 const S = globalThis.SN_STORAGE;
