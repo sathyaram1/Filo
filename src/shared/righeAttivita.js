@@ -573,7 +573,7 @@
         blocca: 'Pannello degli strumenti tenuto aperto', sblocca: 'Pannello degli strumenti sbloccato',
         aggiungi: `Nel pannello degli strumenti · ${nome}`, togli: `Tolto dal pannello degli strumenti · ${nome}`,
       }[op] || 'Pannello degli strumenti';
-      return { icon: '🧰', text: testo };
+      return { text: testo };
     },
   };
   // #2887.1 — l'app che la mossa ha mandato nel «+» a griglia piena: la riga lo dice con la frase dell'avviso della home,
