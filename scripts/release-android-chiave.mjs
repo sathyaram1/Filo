@@ -25,12 +25,14 @@ export function repoPubblico(radice = ROOT) {
   return `${owner}/${repo}`;
 }
 
-/** La firma dell'app già pubblicata: '' se non ne è mai uscita una. Lancia se non si riesce a sapere. */
-export async function firmaPubblicata(repo, fetchImpl = fetch) {
-  const r = await fetchImpl(indirizzoScheda(repo), { signal: AbortSignal.timeout(20_000) });
-  if (r.status === 404) return '';
-  if (!r.ok) throw new Error(`GitHub ha risposto ${r.status}`);
-  return leggiScheda(await r.text()).firma;
+/**
+ * La firma dell'app già pubblicata: '' se non ne è mai uscita una. Lancia se non si riesce a sapere. La lettura è quella
+ * di chi pubblica: due risposte diverse a «cosa è uscito» lascerebbero passare la chiave sbagliata.
+ */
+export async function firmaPubblicata(repo, fetchImpl = fetch, attendi = () => pausa(500)) {
+  const breve = (dove, opzioni) => fetchImpl(dove, { ...opzioni, signal: AbortSignal.timeout(20_000) });
+  const { scheda } = await statoPubblicato(clienteGitHub({ repo, fetchImpl: breve, attendi }));
+  return scheda?.firma || '';
 }
 
 const ghVero = (args, ingresso = '') => {
