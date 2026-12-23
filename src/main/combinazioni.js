@@ -52,7 +52,11 @@ function daPagina(sender, msg) {
   if (msg.puntatore === true) { s.dentro = true; s.frame = sender.frame; }
   if (msg.puntatore === false && nodoDi(s.frame) === nodo) s.dentro = false;
   const a = Number.isInteger(msg.presa) ? attese.get(msg.presa) : null;
-  if (a && a.wc === wc) { clearTimeout(a.timer); attese.delete(msg.presa); }
+  if (a && a.wc === wc) {
+    clearTimeout(a.timer);
+    attese.delete(msg.presa);
+    if (msg.manca === true) nonQui(a.win, a.azione);
+  }
   return true;
 }
 
