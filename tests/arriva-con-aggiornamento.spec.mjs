@@ -13,8 +13,11 @@ const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'test
 const RIGA = 'Ora la home può avere una tua foto come sfondo: incollala in chat e chiedilo a Filo.';
 const CHIEDE = 'metti questa foto come sfondo della home';
 const NON_SI_PUO = 'Mi dispiace, non posso ancora mettere una foto come sfondo della home: questa funzione non esiste in Filo.';
+// Una cosa che nessuna voce del manifesto somiglia: senza un aggiornamento Filo propone la segnalazione.
+const CALENDARIO = 'esporta il calendario in un foglio di calcolo';
+const SENZA_CALENDARIO = 'Mi dispiace, non posso ancora esportare il calendario in un foglio: questa funzione non esiste in Filo.';
 
-const allegato = (extra = {}) => JSON.stringify({
+const allegato =(extra = {}) => JSON.stringify({
   formato: 1, versione: '0.3.31',
   note: [{ versione: '0.3.31', righe: [{ testo: RIGA, segnalazione: [2649] }] }, { versione: '0.3.30', righe: [{ testo: 'Una cosa di prima.' }] }],
   capacita: [], ...extra,
