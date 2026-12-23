@@ -149,7 +149,8 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
-  await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry]);
+  const idInCatena = globalThis.SN_CONST.parseModelRefs(((eff && eff.models) || {})[globalThis.SN_IMMAGINI_MODELLI.FUNZIONE] || '').map((model) => ({ model }));
+  await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry, idInCatena]);
   return {
     ...m,
     soglia: S.soglia(settings),
