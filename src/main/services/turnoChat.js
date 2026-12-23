@@ -1419,6 +1419,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
         threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        await fotoTurno.registra(threadMessages.length - 1);
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
