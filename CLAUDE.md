@@ -185,11 +185,11 @@ uno. Il resto della regola si legge prima di scriverne una:
 
 **Eseguire non vuol dire lasciare una prova.** Resta nel repo solo quella che
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
-sicurezza, dati o soldi suoi, passerebbe inosservato senza?». Le altre si
-tolgono prima di consegnare. Prima si allarga un caso che c'è, poi se ne
-aggiunge uno; del macchinario interno si provano solo permessi, scritture e
-soldi; si controlla l'effetto, mai una frase intera o uno stile; una sentinella
-sul sorgente solo per una guardia di sicurezza. Prima di scriverne una:
+sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
+**successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
+si tolgono prima di consegnare. Un caso che c'è si allarga, prima di
+aggiungerne uno. Cosa non si prova mai (frasi, stile, sorgente letto come
+testo…), da leggere prima di scriverne una:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
