@@ -481,7 +481,7 @@
     vociDi.set(r.riga, () => [['Rimetti', () => rimetti(r.x)], ['Elimina per sempre', () => eliminaPerSempre(r.x)]]);
     r.segna = (x) => {
       if (!r.segno.firstChild) r.segno.innerHTML = icona(PARTI[x.tipo].icona, 18);
-      const giorni = Math.max(1, Math.ceil((x.tolto + 30 * 86400000 - Date.now()) / 86400000));
+      const giorni = Math.max(1, Math.ceil((x.scade - Date.now()) / 86400000));
       r.segnaTesti(PARTI[x.tipo].nome(x), [PARTI[x.tipo].dettaglio(x), giorni === 1 ? 'ancora un giorno' : `ancora ${giorni} giorni`].filter(Boolean).join(', '));
     };
     return r;
