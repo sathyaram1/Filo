@@ -285,24 +285,3 @@ require(path.join(SVC, 'pagineDelicate.js')); // #1004 — i siti che hanno most
 require(path.join(SVC, 'geoBlock.js'));
 require(path.join(SVC, 'geoBlockClassifier.js'));
 require(path.join(SVC, 'geoBlockRules.js'));
-
-module.exports = {
-  // Per chi vuole un riferimento diretto invece di pescare da globalThis.
-  get SN_CONST() { return globalThis.SN_CONST; },
-  get SN_MSG() { return globalThis.SN_MSG; },
-  get SN_STORAGE() { return globalThis.SN_STORAGE; },
-  get SN_COSTS() { return globalThis.SN_COSTS; },
-  get SN_CREDITS() { return globalThis.SN_CREDITS; },
-  get SN_SAVED_PAGES() { return globalThis.SN_SAVED_PAGES; },
-  get SN_HISTORY() { return globalThis.SN_HISTORY; },
-  get SN_I18N() { return globalThis.SN_I18N; },
-  get SN_AI_CACHE() { return globalThis.SN_AI_CACHE; },
-  get SN_FX() { return globalThis.SN_FX; },
-  get SN_PATHS_COLLECTOR() { return globalThis.SN_PATHS_COLLECTOR; },
-  get SN_PATHS() { return globalThis.SN_PATHS; },
-  get SN_LLMS_TXT() { return globalThis.SN_LLMS_TXT; },
-  get SN_WEB_SEARCH() { return globalThis.SN_WEB_SEARCH; },
-  get SN_FILO_MEMORY() { return globalThis.SN_FILO_MEMORY; },
-  get SN_FILO_STATE() { return globalThis.SN_FILO_STATE; },
-  get SN_MANAGE_REVIEW() { return globalThis.SN_MANAGE_REVIEW; },
-};
