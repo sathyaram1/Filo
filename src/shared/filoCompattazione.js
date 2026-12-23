@@ -393,7 +393,7 @@
     if (!stringa(risposta) || !corrette.length) return '';
     const [prima, ...altre] = corrette;
     const sua = altre.reduce((a, b) => inCoda(a, senzaTesta(b)), prima);
-    let nuovo = leggiGiorno(risposta);
+    let nuovo = risposta.split('\n').map((x) => x.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean).join(', ');
     // Un modello che la ricopia comunque non la fa comparire due volte.
     for (const c of corrette) { const i = nuovo.indexOf(c); if (i >= 0) nuovo = nuovo.slice(i + c.length); }
     if (testaDi(nuovo).includes('/')) nuovo = senzaTesta(nuovo);
