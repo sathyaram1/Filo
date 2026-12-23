@@ -49,7 +49,7 @@ ruolo che ti viene consegnato.
 - **Attese.** Un comando che può superare i due minuti si lancia in sottofondo,
   e la sua fine la annuncia l'harness: niente attese scritte nella shell
   (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
-  Il timeout si dimensiona sulla durata vera del comando, mai sotto.
+  Il timeout si dimensiona sulla durata vera, mai sotto.
 - **A un cambio di argomento si riparte** con una sessione nuova.
 - **Questo file e i suoi import hanno un tetto**
   (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno
