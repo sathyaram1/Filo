@@ -182,7 +182,7 @@ selezione).
   in un campo che aveva già cliccato.
 
 Dove vive: `src/main/propostaEmail.js` (vista, tasti, scelta), `src/content/propostaEmail.js` (il campo e il gesto),
-`src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
+`src/content/campoCoperto.js` (se il campo si vede), `src/shared/campoAccesso.js` (quali campi, quando proporre), `src/renderer/proposta-email.*`. Prove:
 `tests/proposta-email.spec.mjs` (prima della scelta la pagina non trova l'email, dopo la riceve con un `input` vero),
 `tests/unit/campoAccesso.test.mjs`, `tests/unit/propostaEmailPausa.test.mjs`.
 
