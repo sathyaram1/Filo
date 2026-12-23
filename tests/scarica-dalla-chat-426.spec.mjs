@@ -107,6 +107,9 @@ test('in chat «scaricami l\'esportazione del mazzo»: il file arriva nei Downlo
   }
 });
 
+// L'esito di uno scaricamento porta testo del sito: quelli dopo stanno nella richiesta se è dichiarata prima (#533).
+const dichiaraWeb = { id: 'p1', name: 'filo_su_di_se', arguments: JSON.stringify({ azione: 'dichiara', uscite: ['web'] }) };
+
 // #1829 — il secondo file lo trova il modello dopo il primo: lo scaricamento riuscito non chiude il turno.
 test('in chat, due file scaricati uno dopo l\'altro arrivano tutti e due, e Filo risponde', async ({ app, shell }) => {
   test.setTimeout(120_000);
