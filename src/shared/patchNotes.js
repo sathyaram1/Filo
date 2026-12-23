@@ -12,6 +12,7 @@
       version: '0.3.44', date: '2026-12-25',
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },
+        { testo: '«Valuta», nel tasto destro di un campo, negli editor a blocchi come WordPress e Notion legge tutto il testo e non solo il paragrafo sotto il mouse. Se lo chiedi su due campi di seguito, ogni correzione va nel suo. La spunta di una correzione segue il testo: se la annulli con la tastiera o correggi a mano si aggiorna, e puoi riapplicarla.', segnalazione: 1449 },
       ],
     },
     {
