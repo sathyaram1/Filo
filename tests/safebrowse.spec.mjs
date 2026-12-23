@@ -1100,7 +1100,7 @@ test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in
   await pagina.click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringContaining(idp)]);
   await verdetto.arriva();
-  const avviso = await diag(app, 'avviso', () => vistaAvviso(app));
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   expect(await finestreFuoriDaFilo(app), 'il sito d\'accesso non è in lista: la finestrella resta').toEqual([expect.stringContaining(idp)]);
   await pagina.evaluate(() => window.riscrivi());
@@ -1124,7 +1124,7 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
   await (await diag(app, 'scheda', () => apriSenzaAspettare(app, shell, `https://${h}/login`))).click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringMatching(/oauth\/authorize.*&t=\d/)]);
   await verdetto.arriva();
-  const avviso = await diag(app, 'avviso', () => vistaAvviso(app));
+  const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([]);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
