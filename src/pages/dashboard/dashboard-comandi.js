@@ -396,7 +396,7 @@
       // Senza programma va a Filo: rosso, salvo mentre si sta ancora aprendo la riga («/», «/(»).
       if (!cmd) return /^\/[\s({!&]*$/.test(t) ? 'none' : 'unknown';
       const chiave = chiaveShell(cmd);
-      if (shellCmdCache.has(chiave)) return shellCmdCache.get(chiave) ? 'shell' : 'unknown';
+      if (shellCmdCache.has(chiave)) return shellCmdCache.get(chiave) ? 'shell' : (imparato(t) ? 'filo' : 'unknown');
       if (Date.now() - (shellCmdIncerti.get(chiave) ?? -Infinity) < RIPROVA_INCERTO_MS) return 'incerto';
       return 'pending'; // verifica in corso (vedi scheduleShellWhich)
     }
