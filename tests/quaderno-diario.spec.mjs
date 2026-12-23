@@ -57,6 +57,8 @@ test('il diario si legge nel quaderno; corretto e tolto, dal messaggio dopo Filo
   const d = gruppo(page);
   await expect(d.locator('h2')).toContainText('Diario');
   await expect(d.locator('.qd-testo')).toHaveText([/^00:00 portato Pepe dal veterinario$/, /^\d+\/\d+: scritta la mail al relatore, prenotato il volo per Lisbona$/]);
+  const [a, b] = [await d.locator('.qd-riga').first().boundingBox(), await d.locator('.qd-riga').last().boundingBox()];
+  expect(b.x, 'un diario corto sta in una colonna, sotto il suo titolo').toBe(a.x);
   await expect(d.locator('.qd-salto').first()).toHaveAttribute('title', /Vai alla conversazione/);
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
