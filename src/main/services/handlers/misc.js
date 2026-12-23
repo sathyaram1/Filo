@@ -857,7 +857,7 @@ module.exports = function register(on, ctx) {
     const PN = globalThis.SN_PATCH_NOTES;
     const KEYS = globalThis.SN_CONST.STORAGE_KEYS;
     const current = appVersion();
-    if (!PN || !globalThis.SN_STORAGE) return { ok: true, current, lastSeen: current, notes: [] };
+    if (!PN || !globalThis.SN_STORAGE) return { ok: true, current, lastSeen: current, punti: [] };
     const lastSeen = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_VERSION, null);
     // Primo avvio: niente recap a sorpresa, ma la versione corrente si marca come vista, così il
     // prossimo aggiornamento parte pulito.
