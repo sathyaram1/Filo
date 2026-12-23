@@ -26,6 +26,20 @@ const impronta = (parti) => {
   return h.digest('hex');
 };
 
+const tipoImmagine = (tipi) => tipi.find((t) => t === 'image/png') || tipi.find((t) => t.startsWith('image/')) || '';
+
+/** La voce di cronologia di ciò che c'è negli appunti; `byte` quelli dell'immagine, se chi chiama li ha già letti. */
+async function voceDi(f, byte = null) {
+  const tipo = tipoImmagine(f.tipi);
+  const html = f.tipi.includes('text/html') ? await f.html() : '';
+  const d = globalThis.SN_FORME.leggi({ testo: f.testo, html, immagine: !!tipo });
+  if (tipo && d.cosa === 'immagine') {
+    const b = byte || await f.immagine();
+    if (b && b.length) return { type: 'image', dataUrl: `data:${tipo};base64,${b.toString('base64')}`, description: '', html: d.html };
+  }
+  return f.testo ? { type: 'text', text: f.testo, html: d.html } : null;
+}
+
 /**
  * `amb`: { foto() → { tipi, testo, html(), immagine() }, riservati(), dove(win) → { da, incognito, filo }, registra(voce,
  * dove), adesso(), fra(fn, ms) → annulla }.
