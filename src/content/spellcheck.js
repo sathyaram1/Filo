@@ -4207,6 +4207,7 @@
     contestoDelCampo,
     getWordAt,
     getInputWordAt,
+    righeNellaCasella,
     applyFix,
     propostaMostrata,
     esitoProposta,
