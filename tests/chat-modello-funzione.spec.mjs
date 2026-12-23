@@ -319,6 +319,7 @@ test('un modello ritirato: la lettura e la conferma dicono lo stesso modello di 
   await modelloFinto(app, [{ toolCalls: [leggi('modello del correttore'), cambia('correttore: deepseek-flash')] }, { text: 'Ti chiedo conferma.' }, { text: 'Fatto.' }]);
   await scrivi(chat, 'metti deepseek-flash sul correttore');
   const { testo } = await conferma(chat);
-PLACEHOLDER\(nella tua configurazione\)/);
+  expect(testo).toMatch(/Adesso:\s*anthropic\/claude-haiku-5\.5 \(nella tua configurazione\)/);
+  await expect.poll(() => visto(app), { timeout: 10_000 }).toMatch(/: anthropic\/claude-haiku-5\.5\(nella tua configurazione\)/);
   expect(await visto(app)).not.toMatch(/: anthropic\/claude-3\.5-haiku/);
 });
