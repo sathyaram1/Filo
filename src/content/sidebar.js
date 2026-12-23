@@ -2467,7 +2467,9 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
         // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
         ...(schede.length && testoCampo === null ? { schede } : {}),
-      });
+      };
+      history.push(catena.domanda);
+      if (testoCampo !== null) catena.valutazione.domanda = catena.domanda;
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
