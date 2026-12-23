@@ -7,7 +7,7 @@ import { CONFIRM_HOST } from '../../helpers/confirm.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-test('r3 quaranta file da cancellare dopo una lettura: «Annulla» e «Cancella per sempre» stanno nella finestra', async ({ app }) => {
+test('r3 quaranta file da cancellare dopo una lettura: il riquadro sta tutto nella finestra', async ({ app }) => {
   const dir = cartellaInCasa('filo-ver1908-tanti-');
   const percorsi = Array.from({ length: 40 }, (_, i) => join(dir, `foto ${i}.jpg`));
   for (const p of percorsi) writeFileSync(p, 'x');
