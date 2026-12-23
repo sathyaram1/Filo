@@ -50,7 +50,7 @@ test('chi usa già quel modello lo tiene col ragionamento più basso', () => {
 
 test('il select della pagina e il dato si traducono avanti e indietro', () => {
   const p = P.profiloDa(undefined);
-  assert.equal(P.sceltaDi(p, A.FILO_CHAT), 'anthropic/claude-haiku-4.5');
+  assert.equal(P.sceltaDi(p, A.FILO_CHAT), P.HAIKU);
   assert.equal(P.sceltaDi(p, A.SPELLCHECK_CONTEXT), 'meno');
   assert.equal(P.sceltaDi(p, A.FILO_TAB_TRIAGE), 'spenta');
   assert.equal(P.sceltaDi(p, A.FEEDBACK_L0), '');
