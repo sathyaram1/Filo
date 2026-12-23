@@ -114,6 +114,9 @@ class FilaSchermoIntero {
       if (scheda) require('./tabs/gestiFila').chiudi(tm, scheda.id, dati && dati.via === 'clic_centrale' ? 'clic_centrale' : 'pulsante_x');
       return;
     }
+    if (canale === 'fila-schermo-intero:sblocca') { if (scheda) tm.bloccaScheda(scheda.id, false); return; }
+    if (canale === 'fila-schermo-intero:muta') { if (scheda) tm.toggleMute(scheda.id); return; }
+    if (canale === 'fila-schermo-intero:osserva') { if (scheda) this._allaShell('osserva', scheda); return; }
     if (canale === 'fila-schermo-intero:nuova') { require('./tabs/gestiFila').apri(tm, 'filo://newtab/', 'pulsante_scheda'); return; }
     if (canale === 'fila-schermo-intero:esci') { tm.setContentFullscreen(false); return; }
     if (canale === 'fila-schermo-intero:menu') { this._menu(dati, scheda); return; }
