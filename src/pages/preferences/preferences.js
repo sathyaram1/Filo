@@ -935,6 +935,10 @@
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
       case 'propostaEmail.attiva': return $('propostaEmailAttiva').checked;
       case 'propostaEmail.incognito': return $('propostaEmailIncognito').checked;
+      case 'compilazione.password': return $('compilaPassword').checked;
+      case 'compilazione.indirizzi': return $('compilaIndirizzi').checked;
+      case 'compilazione.carte': return $('compilaCarte').checked;
+      case 'compilazione.salva': return $('compilaSalva').checked;
       case 'testoDeiCampi.attivo': return $('testoCampiAttivo').checked;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni({ testoDeiCampi: { giorni: Number($('testoCampiGiorni').value) } }).giorni;
       case 'terminal.shell': return $('terminalShell').value;
