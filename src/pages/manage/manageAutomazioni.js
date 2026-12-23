@@ -622,7 +622,7 @@
       if (mgAccountB) mgAccountB.checked = !vista.accountBOff;
       if (mgManutentoreAcceso) mgManutentoreAcceso.checked = noto('manutentoreAcceso') && vista.manutentoreAcceso;
       if (mgRiservati) mgRiservati.checked = !vista.riservatiOff;
-      if (mgRiservatiTetto && !tettoInScrittura) mgRiservatiTetto.value = noto('riservatiTetto') ? String(vista.riservatiTetto) : '';
+      if (mgRiservatiTetto) BOZZE.mostra(mgRiservatiTetto, noto('riservatiTetto') ? String(vista.riservatiTetto) : '');
       // Esclusi tutti e due non parte niente; escluso il solo prioritario si
       // lavora sull'altro. Due stati che a guardare gli interruttori non si
       // capiscono, quindi si scrivono.
