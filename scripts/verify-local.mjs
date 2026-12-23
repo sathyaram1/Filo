@@ -740,7 +740,17 @@ export function bilanciResiduiText(budgets) {
   return CAP_KEYS.map((k) => (budgets[k] ? `${k}: ${budgets[k].left} giri residui su ${budgets[k].cap}` : null)).filter(Boolean).join(' · ');
 }
 
-export const dueDaParteText = (list) => ROUND.dueDaParteRiga(list);
+/** I rilievi di un lavoro fermo come li stampano critica e corretto: chi ha fermato, gli altri interni, le scelte. PURA. */
+function testoDelFermo(blocking, sospesi) {
+  const altri = Array.isArray(sospesi) ? sospesi : [];
+  return [
+    ROUND.formatFindings(blocking),
+    altri.length ? `Altri rilievi interni della stessa critica, che restano davanti a chi riprende dopo la risposta dell'owner:\n${ROUND.formatFindings(altri)}` : '',
+    scelteText(blocking.concat(altri)),
+  ].filter(Boolean).join('\n');
+}
+
+export const dueDaParteText =(list) => ROUND.dueDaParteRiga(list);
 
 /** La coda della risposta, in locale: stampata SOLO dopo la critica. PURA. */
 export function codaText({ findings, derived, external, budgets, branch, instructions }) {
