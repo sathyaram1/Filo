@@ -103,7 +103,11 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
     if (g(['rev-parse', '--verify', '--quiet', `${intero.out}^2`]).ok) return no(`${s} è una fusione: porta i commit che contiene.`);
     chiesti.push(intero.out);
   }
-  if (!chiesti.length) {
+  if (chiesti.length) {
+    const nati = natiQui(root, { dal: attesa.since });
+    const estranei = chiesti.filter((c) => !nati.has(c));
+    if (estranei.length) return no(`${corti(estranei)}: non ${estranei.length === 1 ? 'è nato' : 'sono nati'} qui durante questo lavoro. Porto solo i commit fatti in questo deposito${attesa.since ? ` dal ${attesa.since}` : ''}; il lavoro di altri non si porta, e se ti serve lo dici nel report.`);
+  } else {
     if (qui === ramo) return no(`la cartella è già su "${ramo}": di' quali commit portarci (porta-commit <sha>…, dal più vecchio).`);
     const trovati = commitFuoriDa(root, `refs/heads/${ramo}`, 'HEAD', { dal: attesa.since, escludi: qui });
     if (!trovati) return no(`non so quando è iniziato il lavoro: di' quali commit portare su "${ramo}" (porta-commit <sha>…, dal più vecchio).`);
