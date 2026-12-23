@@ -207,7 +207,11 @@ export function applicaNovita(sorgente, tutte) {
     const qui = new Set([...(attese[i].features || []), ...(attese[i].fixes || [])].map(impronta));
     const mancanti = (Array.isArray(t.originali) ? t.originali : []).filter((h) => !qui.has(h));
     if (mancanti.length) { saltate.push({ versione, perche: `copre ${mancanti.length} righe che questo albero non ha`, copreAltro: true }); continue; }
-    attese[i] = { ...attese[i], ...righeDopo(attese[i], { features, fixes, originali: t.originali }) };
+    attese[i] = {
+      ...attese[i],
+      ...(features.length + fixes.length ? righeDopo(attese[i], { features, fixes, originali: t.originali }) : {}),
+      ...(punti ? { punti } : {}),
+    };
     cambi.push({ i, versione });
   }
   if (!cambi.length) return { ok: true, testo: s, applicate: [], saltate };
