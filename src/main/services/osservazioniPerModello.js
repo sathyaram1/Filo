@@ -1523,6 +1523,7 @@ function dopoPulsante(o) {
     return ' Di\' in una frase che colori, caratteri e misure dell\'aspetto sono tornati di serie e che si rimettono com\'era '
       + 'con «annulla» sul segno accanto al messaggio dell\'utente, o chiedendolo a te.';
   }
+  if (o.usiAzzerati) return ' Di\' in una frase che le icone sono tornate nell\'ordine di partenza e che i conti si rimettono chiedendolo a te (rimetti_usi_icone).';
   if (o.aperta) return ' L\'intervista è in una home nuova, già davanti all\'utente; questa conversazione resta qui.';
   // #1268 — l'esportazione e l'importazione chieste a parole.
   if (o.percorso) return ` Il file è in ${o.percorso}: dillo all'utente. Le chiavi API sono rimaste fuori.`;
