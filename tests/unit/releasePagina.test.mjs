@@ -196,6 +196,112 @@ describe('--pubblicata: prima delle costruzioni per Mac e Linux', () => {
     };
     await assert.rejects(lancia('pubblicata', senzaPermesso), /bozze doppie/);
   });
+
+  describe('la mappa dell\'installer Windows che sta solo nella bozza', () => {
+    const MAPPA = 'Filo-Setup.exe.blockmap';
+    // Byte che non sono testo: letti come utf8 si rovinerebbero.
+    const DATI = Buffer.from([0x1f, 0x8b, 0x08, 0x00, 0xff, 0xfe, 0x80, 0x0a]);
+    const conMappa = () => githubFinto([
+      { tag_name: V, draft: true, assets: [{ id: 51, name: 'Filo-Mac.dmg', dati: DATI }, { id: 52, name: MAPPA, dati: DATI }] },
+      { tag_name: V, assets: [{ id: 61, name: 'Filo-Setup.exe', dati: DATI }] },
+    ]);
+    const mappaPubblica = (finto) => finto.stato.pagine.find((p) => p.id === 2).assets.filter((a) => a.name === MAPPA);
+
+    test('passa intera sulla pagina pubblicata, e solo dopo la bozza si toglie', async () => {
+      const finto = conMappa();
+      const gh = (args, opzioni) => {
+        if (args.includes('DELETE')) assert.equal(mappaPubblica(finto).length, 1, 'tolta la bozza, la mappa sarebbe persa');
+        return finto.gh(args, opzioni);
+      };
+      assert.equal(await lancia('pubblicata', gh), 2);
+      assert.deepEqual(finto.stato.tolte, [1]);
+      assert.deepEqual(mappaPubblica(finto).map((a) => a.dati), [DATI]);
+      assert.deepEqual(finto.stato.pagine[0].assets.map((a) => a.name), ['Filo-Setup.exe', MAPPA], 'i file di Mac e Linux li rifà la loro costruzione');
+    });
+
+    test('portata nel frattempo dall\'altro lavoro: si prosegue, senza doppioni', async () => {
+      const finto = conMappa();
+      let primo = true;
+      const gh = (args, opzioni) => {
+        if (args.includes('POST') && primo) { primo = false; finto.gh(args, opzioni); }
+        return finto.gh(args, opzioni);
+      };
+      assert.equal(await lancia('pubblicata', gh), 2);
+      assert.equal(mappaPubblica(finto).length, 1);
+    });
+
+    test('se non si riesce a portarla, la bozza resta e il lavoro si ferma', async () => {
+      const finto = conMappa();
+      const gh = (args, opzioni) => {
+        if (args.includes('POST')) throw Object.assign(new Error('x'), { stderr: 'HTTP 502' });
+        return finto.gh(args, opzioni);
+      };
+      await assert.rejects(lancia('pubblicata', gh), /sta solo nella bozza doppia 1 .*\(HTTP 502\)/);
+      assert.deepEqual(finto.stato.tolte, []);
+    });
+  });
+});
+
+test('lo strumento e l\'avviso scelgono la stessa pagina, con o senza la «v», e la pubblicata prima della bozza', () => {
+  for (const tag of [V, V.slice(1)]) {
+    const release = [
+      { tag, bozza: true, allegati: ['nascosto'] }, { tag: 'v0.3.3', bozza: false, allegati: ['altra'] }, { tag, bozza: false, allegati: ['pubblico'] },
+    ];
+    assert.deepEqual(pagineDellaVersione(release, V), { pubbliche: [release[2]], bozze: [release[0]] });
+    assert.deepEqual(paginaDellaVersione(release, V), { esiste: true, allegati: ['pubblico'] });
+  }
+  assert.deepEqual(pagineDellaVersione([{ tag: '', bozza: false }], ''), { pubbliche: [], bozze: [] });
+});
+
+// Il workflow lancia una COPIA, da sola, fuori dalla copia di lavoro e dietro un collegamento: deve lavorare lo stesso, e un
+// guasto deve uscire rosso, o la costruzione dopo parte e i file finiscono sulla bozza nascosta.
+describe('la copia dello strumento, da sola e dietro un collegamento', { skip: process.platform === 'win32' && 'il gh finto è uno script POSIX' }, () => {
+  const conGhFinto = (corpo, fai) => {
+    const base = cartellaTemporanea('filo-pagina-cli-');
+    try {
+      const vero = join(base, 'vero');
+      const bin = join(base, 'bin');
+      mkdirSync(vero);
+      mkdirSync(bin);
+      copyFileSync(join(ROOT, 'scripts', 'release-pagina.mjs'), join(vero, 'release-pagina.mjs'));
+      collegaCartella(vero, join(base, 'link'));
+      writeFileSync(join(bin, 'gh'), `#!/usr/bin/env node\n${corpo}\n`);
+      chmodSync(join(bin, 'gh'), 0o755);
+      return fai({ base, PATH: bin + delimiter + process.env.PATH });
+    } finally {
+      togliCartella(base);
+    }
+  };
+  const lanciaCopia = ({ base, PATH }, modo) => spawnSync(process.execPath,
+    [join(base, 'link', 'release-pagina.mjs'), `--${modo}`, '--versione', V, '--repo', REPO], { encoding: 'utf8', env: { ...process.env, PATH } });
+  const unaPubblicata = `console.log(JSON.stringify({ id: 7, tag: '${V}', bozza: false, file: ['Filo-Setup.exe'] }))`;
+
+  test('legge GitHub e dice la pagina; dove non può andare avanti esce rosso', () => {
+    conGhFinto(unaPubblicata, (dove) => {
+      const bene = lanciaCopia(dove, 'pubblicata');
+      assert.equal(bene.status, 0, bene.stdout + bene.stderr);
+      assert.match(bene.stdout, /la pagina è una sola \(7\)/, 'è uscito 0 senza guardare niente');
+      const male = lanciaCopia(dove, 'bozza');
+      assert.equal(male.status, 1, 'un guasto che esce 0 lascia partire la costruzione');
+      assert.match(male.stderr, /::error::.*già pubblicata/);
+    });
+  });
+
+  test('un allegato binario arriva nel file com\'è, e un gh che fallisce lo dice', () => {
+    const byte = [0x1f, 0x8b, 0x00, 0xff, 0xfe, 0x80, 0x0a];
+    conGhFinto(`if (process.argv[2] === 'no') { console.error('HTTP 404'); process.exit(1); }\nprocess.stdout.write(Buffer.from(${JSON.stringify(byte)}))`, ({ base, PATH }) => {
+      const prima = process.env.PATH;
+      process.env.PATH = PATH;
+      try {
+        const file = join(base, 'allegato');
+        ghVero(['api'], { su: file });
+        assert.deepEqual([...readFileSync(file)], byte);
+        assert.throws(() => ghVero(['no'], { su: file }), (e) => /HTTP 404/.test(e.stderr));
+      } finally {
+        process.env.PATH = prima;
+      }
+    });
+  });
 });
 
 test('un argomento sbagliato ferma prima di toccare GitHub', () => {
