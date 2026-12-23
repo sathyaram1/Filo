@@ -4008,7 +4008,6 @@
     let spazio = false;
     for (let i = 0; i < s.length; i++) {
       const c = s[i];
-      if (/[­​-‏⁠﻿]/.test(c)) continue;
       if (/\s/.test(c)) {
         if (!spazio) { out += ' '; da.push(i); }
         spazio = true;
