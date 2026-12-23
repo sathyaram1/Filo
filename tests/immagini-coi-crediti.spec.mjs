@@ -14,8 +14,7 @@ const FLUX = 'black-forest-labs/flux-3-1-image';
 const KLEIN = 'black-forest-labs/flux-3-image-klein';
 const COSTO = 0.01125;
 const LIMITE = 0.1;
-// Abbastanza lungo da fotografare l'attesa: la schermata, sullo schermo virtuale, ne prende più di uno.
-const RITARDO_MS = 4000;
+const RITARDO_MS = 1500;
 const FOTO = readFileSync(join(process.cwd(), 'giochi', 'scacchissimi', 'tutorial', 'insetti.jpg')).toString('base64');
 
 let server;
