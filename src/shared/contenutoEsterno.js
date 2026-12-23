@@ -567,7 +567,7 @@
   function imbusta({ tipo, testo, conIntestazione = false, unaRiga = false, max } = {}) {
     const { inizio, fine } = marcature(tipo);
     const tetto = max === undefined && TIPI[tipo].senzaTetto ? Infinity : max;
-    const corpo = tagliaDichiarando(neutralizza(testo, { unaRiga }), tetto);
+    const corpo = tagliaDichiarando(neutralizza(testo, { unaRiga, divisori: !!TIPI[tipo].comeScritto }), tetto);
     const busta = `${inizio}\n${corpo}\n${fine}`;
     if (!conIntestazione) return busta;
     const testa = TIPI[tipo].intestazione;
