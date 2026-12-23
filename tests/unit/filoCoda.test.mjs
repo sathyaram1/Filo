@@ -447,3 +447,29 @@ test('il filo dice dove sta una conversazione per id, e un evento resta un event
   assert.equal(await F.dove('non-esiste'), null);
   assert.equal(await F.dove(''), null);
 });
+
+test('la riflessione è una riga per giornata, coi suoi cambi dentro e senza dire alla pagina l’azione che aspetta un sì (#3450)', () => {
+  const cambio = (o) => ({ via: 'riflessione', annullabile: true, frase: `cambio ${o.id}`, ...o });
+  const ev = (o) => ({ giorno: '2026-12-22', da: fa(600), ts: fa(60), ...o });
+  const voci = [
+    { id: 'v1', k: 'fatta', testo: 'cambio c1', cambi: ['c1'] },
+    { id: 'v2', k: 'proposta', stato: 'attesa', testo: 'una proposta', azione: { type: 'IMPOSTA_PREFERENZA', valore: 'segreto' }, firma: 'segreto' },
+  ];
+  const el = (cambi, riflessioni) => C.elementi({ cambi, riflessioni });
+  const dueVersioni = [ev({ titolo: 'prima', voci: [voci[0]] }), ev({ titolo: 'dopo', voci })];
+
+  let r = el([cambio({ id: 'c1', ts: fa(60) })], dueVersioni);
+  assert.equal(r.length, 1, 'il cambio sta nella riga, non per conto suo, e la giornata non si ripete');
+  assert.equal(r[0].titolo, 'dopo');
+  assert.deepEqual(r[0].voci[0].daAnnullare, ['c1']);
+  assert.ok(!JSON.stringify(r).includes('segreto'));
+
+  const annullo = cambio({ id: 'c2', annulla: 'c1', via: 'interfaccia', ts: fa(5) });
+  r = el([cambio({ id: 'c1', ts: fa(60), annullatoDa: 'c2' }), annullo], dueVersioni);
+  assert.equal(r.length, 1, 'annullare non aggiunge una riga');
+  assert.deepEqual([r[0].voci[0].daAnnullare, r[0].voci[0].daRifare], [[], ['c2']]);
+  assert.equal(r[0].fine, annullo.ts, 'chi chiede le novità la riceve di nuovo');
+
+  assert.deepEqual(el([], [ev({ titolo: '', voci: [] })]), [], 'niente fatto, nessuna riga');
+  assert.equal(el([], [ev({ titolo: 'i crediti sono finiti', voci: [], crediti: true })])[0].crediti, true);
+});
