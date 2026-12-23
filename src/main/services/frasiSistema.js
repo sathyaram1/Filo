@@ -237,8 +237,12 @@ function perModello(o) {
   if (Array.isArray(o.elenco)) {
     const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
     // Il nome mostrato nella home è quello con cui l'utente ne parla; il vero lo aiuta a riconoscerlo (#2395).
+    // #3234 — segnale e banda: senza, a «il Wi-Fi è lento» o «ho una rete a 5 GHz?» Filo non sa rispondere.
+    const bande = (x) => (Array.isArray(x.bande) && x.bande.length ? `trasmette a ${x.bande.join(' e ')} GHz` : '');
+    const radioDi = (x) => [x.segnale != null ? `segnale ${x.segnale}%` : '', bande(x)].filter(Boolean).join(', ');
     const riga = (x) => `${x.mostrato || x.nome}${x.mostrato && x.mostrato !== x.nome ? ` (nome vero: ${x.nome})` : ''}`
-      + `${x.collegato === true || x.attiva ? ' (collegato)' : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${x.collegato === true || x.attiva ? ` (collegato${x.banda ? `, adesso a ${x.banda} GHz` : ''})` : ''}${x.gruppo === 'lontani' ? ' (non in vista)' : ''}`
+      + `${radioDi(x) ? ` (${radioDi(x)})` : ''}`
       + `${x.nuova ? (x.protetta ? ' (con password)' : x.sicurezza === 'aperta' ? ' (aperta)' : '') : ''}`;
     // #2400 — le reti nuove in vista: ci si collega col loro nome; quelle con la password la chiedono nell'app Wi-Fi.
     const nuove = Array.isArray(o.nuove) && o.nuove.length
