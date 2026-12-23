@@ -16,7 +16,10 @@ export class GitHubFinto {
 
   #allega(r, name, dati) {
     const id = ++this.id;
-    const a = { id, name, state: 'uploaded', dati, url: `https://api.github.com/repos/${REPO}/releases/assets/${id}` };
+    const a = {
+      id, name, state: 'uploaded', dati, url: `https://api.github.com/repos/${REPO}/releases/assets/${id}`,
+      get browser_download_url() { return `https://github.com/${REPO}/releases/download/${r.tag_name}/${this.name}`; },
+    };
     r.assets.push(a);
     return a;
   }
