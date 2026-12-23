@@ -65,6 +65,12 @@ class VisiteSchede {
   // scheda o l'ultima navigazione chiesta a Filo (barra, indietro, preferiti), in ms. `chiave`: l'oggetto della scheda,
   // che resta quando la sua vista si ricrea (privacy fra siti): il freno vale per la scheda, non per la vista.
   navigata(wc, scheda, url, { inPagina = false, gesto = 0, chiave = null } = {}) {
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) {
+      // Un cambio dentro la pagina non ricomincia il caricamento.
+      Object.assign(sospesa, { pagina: [scheda, url, { gesto, chiave }] }, inPagina ? {} : { titolo: '', caricata: false });
+      return;
+    }
     const voce = voceAttiva(wc);
     const vocePrima = this.voci.get(wc);
     if (voce) this.voci.set(wc, voce); else this.voci.delete(wc);
