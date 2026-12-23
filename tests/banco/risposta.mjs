@@ -11,6 +11,7 @@ const EFFETTI = {
   schedaNuova: () => ({ attiva: true, nuova: 'filo://newtab', selettore: '#input' }),
   scegliVoce: (a) => ({ attiva: true, nuova: a.indirizzo.split('/').slice(0, 3).join('/'), selettore: a.pronta }),
   cambiaScheda: () => ({ attiva: true }),
+  tornaAllaFoto: () => ({ in: 'filo://shell/shell.html', selettore: '#foto-scheda' }),
   chiudiScheda: () => ({ attiva: true }),
   menuPagina: () => MENU_NELLO_STRATO,
   menuScheda: () => ({ in: 'data:text/html', selettore: '.menu' }),

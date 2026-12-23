@@ -121,6 +121,12 @@
       "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
     },
     {
+      "nome": "cambio-scheda-foto",
+      "descrizione": "Clic al volo su una scheda ferma, finché se ne vede l'immagine",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "tornaAllaFoto", "indice": 3 }]
+    },
+    {
       "nome": "cambio-scheda-mirata",
       "descrizione": "Un'altra linguetta come fa l'utente: il puntatore ci si ferma sopra, e un attimo dopo il clic",
       "prima": [{ "passo": "avvio" }, { "passo": "sopraScheda", "indice": 3 }],

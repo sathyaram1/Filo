@@ -257,6 +257,13 @@ export const PASSI = {
     await ctx.pagina.waitForLoadState('load', { timeout: TETTO });
   },
 
+  /** Come cambiaScheda, finché si vede la foto della scheda che si ricarica. */
+  async tornaAllaFoto(ctx, { indice = 1 } = {}) {
+    const id = (await schedePronte(ctx.app)).ids[indice];
+    await ctx.shell.locator(`.tab[data-id="${id}"]`).click({ timeout: TETTO });
+    await ctx.shell.waitForFunction(() => window.__bancoFine != null, null, { timeout: TETTO });
+  },
+
   /** La croce della linguetta `indice` (di serie l'attiva), finché la scheda non c'è più. */
   async chiudiScheda(ctx, { indice } = {}) {
     const s = await schedePronte(ctx.app);
