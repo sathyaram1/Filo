@@ -15,6 +15,11 @@ export function leggiTentativo(ramo) {
   return m ? { id: m[1], stampo: m[2] } : null;
 }
 
+/** I rami di una `payload.ripartenza` ({ ramo, altri: [{ ramo }] }), il primo è quello da cui si riparte. */
+export function ramiDellaRipartenza(rip) {
+  return rip ? [rip.ramo, ...(Array.isArray(rip.altri) ? rip.altri.map((a) => a && a.ramo) : [])].filter(Boolean) : [];
+}
+
 /** Il momento `ms` scritto come lo stampo di un tentativo (`20261105T142931Z`); '' se non è una data. */
 export function stampoDi(ms) {
   return Number.isFinite(ms) ? new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z') : '';
