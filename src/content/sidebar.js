@@ -2630,8 +2630,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'documenti') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         history.push({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
         if (session && session.documentiCount >= MAX_DOCUMENTI_PER_SESSIONE) {
@@ -2695,8 +2695,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           session.executedSteps.push({ selector: `shell:${parsed.command}`, action: 'shell', retracted: false });
         }
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         // Le azioni shell non cambiano il DOM che l'agente vede, o sostituiscono la pagina: si
         // prosegue solo su status «continue» e solo se la pagina non è cambiata.
@@ -2713,8 +2713,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'filo_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         await runFiloAction(parsed.filoAction);
         expand({ ai: true });
@@ -2725,8 +2725,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'page_action') {
         attesa?.fine();
         if (parsed.display) {
-          appendChatMessage('assistant', parsed.display);
-          history.push({ role: 'assistant', content: parsed.display });
+          appendChatMessage('assistant', parsed.display, { catena });
+          ricorda({ role: 'assistant', content: parsed.display });
         }
         const ok = await runPageAction(parsed.page);
         // Se l'agente vuole concatenare passi (status:"continue") e l'azione è
