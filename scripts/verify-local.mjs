@@ -1613,7 +1613,7 @@ if (isMain) {
     writeState(r.state);
     const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
     if (r.outcome === 'stop') {
-      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${ROUND.formatFindings(r.blocking)}`);
+      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${testoDelFermo(r.blocking, r.sospesi)}`);
       process.exit(0);
     }
     if (r.outcome === 'pass') {
