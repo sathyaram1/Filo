@@ -242,11 +242,16 @@ function immaginiForPrompt(actions) {
     if (lista.length) {
       blocks.push(`[Immagine creata (${lista.map((i) => i.id).join(', ')}): mettila nella risposta col marcatore [[immagini: ${lista.map((i) => i.id).join(', ')}]] su una riga sua. Non descriverla come se l'avessi vista: di' in una riga cosa hai chiesto di disegnare.]`);
     } else if (out.senzaModello) {
-      // Coi modelli predefiniti (i crediti) la voce non si vede e nessun modello che disegna è ammesso (#2272.2).
+      // Coi predefiniti il modello lo sceglie sopra i loro: la voce è fra «Cambia il modello di una funzione» (#1346).
       const dove = out.dove === 'predefiniti'
-        ? 'coi modelli predefiniti di Filo (quelli dei crediti) non ce n\'è uno; serve una sua chiave: in Opzioni toglie «Usa modelli predefiniti» e sceglie un modello che disegna in Modelli, alla voce «Immagini create in chat»'
+        ? 'fra i modelli predefiniti di Filo adesso non ce n\'è uno; può sceglierlo lui in Opzioni, Modelli, aggiungendo la voce «Immagini create in chat»'
         : 'si sceglie in Impostazioni, Modelli, alla voce «Immagini create in chat»';
       blocks.push(`[Immagine NON creata: non c'è un modello che disegna fra quelli che Filo può usare. Dillo all'utente in una riga: ${dove}. Non proporre un'immagine trovata sul web al suo posto, se non te lo chiede.]`);
+    } else if (out.spenta) {
+      blocks.push('[Immagine NON creata: l\'utente ha spento la creazione di immagini. Diglielo in una riga: si riaccende da Preferenze, «Crea immagini in chat», o chiedendolo a te. Non riaccenderla se non lo chiede.]');
+    } else if (out.riprova) {
+      // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
+      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
     } else {
       blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto')}. Dillo all'utente in una riga; non riprovare uguale.]`);
     }
