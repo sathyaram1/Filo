@@ -14,14 +14,17 @@
   const nomeDi = (t) => String(t.label || (t.kind === 'alarm' ? 'Sveglia' : 'Timer'));
 
   // Le voci del tasto destro sull'avviso, per le scadenze che suonano adesso. `azione(i)`: il codice della voce.
+  // Il menu fa un'icona sola delle voci con lo stesso disegno, e nasconde le altre: qui ognuna ha il suo, o resta scritta.
   function vociDelMenu(list) {
     const voci = [{ type: 'griglia', oggetto: 'suoneria', di: testoSuoneria(list) }];
-    list.forEach((t, i) => voci.push({ label: list.length > 1 ? `Ferma «${nomeDi(t)}»` : 'Ferma', verbo: 'stop', action: `suoneria:ferma:${i}` }));
-    const voce = (c) => ({ label: c.label, verbo: c.verbo, action: `suoneria:${c.cosa}${c.minuti ? `:${c.minuti}` : ''}` });
+    const molte = list.length > 1;
+    list.forEach((t, i) => voci.push({ label: molte ? `Ferma «${nomeDi(t)}»` : 'Ferma', verbo: 'stop', action: `suoneria:ferma:${i}`, ...(molte ? { dato: true } : {}) }));
+    const voce = (c) => ({ label: c.label, verbo: c.verbo, ...(c.icona ? { icon: c.icona } : {}), action: `suoneria:${c.cosa}${c.minuti ? `:${c.minuti}` : ''}` });
     const sc = g.SN_SUONERIA_TEMPI.scelte({ timer: list.some((t) => t.kind !== 'alarm') });
     voci.push(...sc.filter((c) => c.cosa !== 'preferenze').map(voce));
+    const sveglie = list.every((t) => t.kind === 'alarm');
     if (list.some((t) => t.chat)) voci.push({ label: 'Apri nel filo', verbo: 'openTab', action: 'suoneria:filo' });
-    voci.push({ label: list.every((t) => t.kind === 'alarm') ? 'Apri le sveglie' : 'Apri i timer', verbo: 'openTab', action: 'suoneria:home' });
+    voci.push({ label: sveglie ? 'Apri le sveglie' : 'Apri i timer', verbo: 'openTab', icon: sveglie ? 'alarm' : 'timer', action: 'suoneria:home' });
     voci.push(...sc.filter((c) => c.cosa === 'preferenze').map(voce));
     return voci;
   }
