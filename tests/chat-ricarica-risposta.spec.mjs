@@ -159,7 +159,7 @@ const nellaCasella = async (page) => {
   expect(await page.evaluate(() => Gettoni.schede().map((s) => s.url))).toEqual([SCHEDA.url]);
 };
 
-const tornaIntero = (torna) => async ({ app, shell }) => {
+const tornaIntero = async (app, shell, torna) => {
   test.setTimeout(60_000);
   try {
     const page = await pronta(app, shell, [PENSA]);
