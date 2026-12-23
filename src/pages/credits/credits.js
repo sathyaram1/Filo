@@ -79,7 +79,7 @@
   function fraseStato() {
     const propria = Boolean((wallet && wallet.usingOwnKey) || (limite && limite.chiavePropria));
     const p = posto && posto.stato;
-    if (p === 'attesa') return senzaPosto(I.fraseAttesa(posto.posizione), propria);
+    if (p === 'attesa' || p === 'fermo') return senzaPosto(I.fraseSenzaChiave(posto), propria);
     if (!limite) return 'Non riesco a leggere l’uso della settimana adesso.';
     if (!conChiavePersonale()) return senzaPosto(I.FRASE_PREPARA, propria);
     const giorno = L.quando(limite.azzeraIl, Date.now());
