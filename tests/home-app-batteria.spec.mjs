@@ -89,7 +89,7 @@ test('#2407 il clic sulla voce Batteria dà la colonna all\'app: livello, fino a
   // L'attesa si misura: la stima è locale e si vede subito, i consumi dopo le due letture dei processi.
   const t0 = Date.now();
   await voce(page).click();
-  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Fino alle \d{2}:\d{2}.*, se continui così$/);
+  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Fino a(lle| domani alle) \d{2}:\d{2}, se continui così$/);
   const ms = Date.now() - t0;
   await misurata(page);
   test.info().annotations.push({ type: 'apertura dell\'app Batteria', description: `stima ${ms} ms, consumi ${Date.now() - t0} ms` });
