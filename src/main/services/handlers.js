@@ -354,7 +354,6 @@ const handlerCtx = {
   chatAiutoDi,
   fileScaricato,
   nuovaConversazioneAiuto,
-  riordinaMemoria,
   // Archivio delle chat (#525)
   closeAndTriageChat,
   sweepPendingChats,
