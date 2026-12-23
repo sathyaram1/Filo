@@ -937,6 +937,7 @@
 
   global.SN_AUTO_FEEDBACK = {
     analyzeReply,
+    ammetteMancanza,
     compose,
     composeProposal,
     calcAutoFeedbackBonus,
