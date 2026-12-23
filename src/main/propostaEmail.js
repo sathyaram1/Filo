@@ -259,7 +259,10 @@ class PropostaEmail {
 
   _stato() {
     const c = this.c;
-    return { email: c.email, evidenziata: !!c.evidenziata, tema: this.tema || { theme: 'system', tokens: {} } };
+    return {
+      righe: c.righe.map(({ tipo, icona, testo: t, dettaglio }) => ({ tipo, icona, testo: t, dettaglio })),
+      evidenziata: c.evidenziata, tema: this.tema || { theme: 'system', tokens: {} },
+    };
   }
 
   _mostra(b) {
