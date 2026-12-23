@@ -157,6 +157,7 @@ Att.init({
   allegaFile: (percorso) => { addPendingFile(percorso); inputEl.focus(); },
   // L'azione confermata dopo il turno entra nel filo con la sua chat, e se ne va con lei (#1561).
   chatAttuale: () => chatId || '',
+  pagina: () => PAGINA,
   // `chat`: la conversazione dove è nato il bottone (#1294); `voce`: com'è andata, per la chat riaperta.
   archiviaAzione: (type, cambi, a, { chat = '', voce = null } = {}) => {
     const id = chat || chatDellaRiga();
