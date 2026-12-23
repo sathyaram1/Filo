@@ -74,7 +74,11 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   await pref.screenshot({ path: resolve(SHOTS, 'combinazioni-preferenze.png') });
   await riga.locator('[data-togli]').click();
   await expect(riga).toHaveCount(0);
-  await expect.poll(async () => (await impostazioni(app)).combinazioni).toEqual({});
+  await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('');
+  await page.evaluate(() => window.tasti.splice(0));
+  await app.evaluate(({ clipboard }) => clipboard.writeText('tolta'));
+  await page.bringToFront();
+  await page.locator('#altro').hover();
 });
 
 test('dove l\'azione non esiste un cenno e nient\'altro; tolta, il tasto torna alla pagina', async ({ app, shell, openTab, testServer }) => {
