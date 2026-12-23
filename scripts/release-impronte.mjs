@@ -203,9 +203,6 @@ export const GH_TETTO_MS = 20_000;
 export const ATTESE_RIPROVA_S = [15, 30];
 export const GIRI = 4;
 
-// Di un gh fallito conta quello che ha detto lui, non la riga «Command failed» che Node gli mette davanti.
-const primaRiga = (e) => String(e?.stderr || '').trim().split('\n')[0] || String(e?.message ?? e).split('\n')[0];
-
 async function conRiprova(fare, { attendi, log, cosa }) {
   for (let t = 0; ; t++) {
     try {
