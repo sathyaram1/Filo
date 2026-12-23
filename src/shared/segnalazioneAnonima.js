@@ -157,7 +157,7 @@
     t = t.replace(EMAIL, (m) => (proprie.has(m.toLowerCase()) ? m : EMAIL_ALTRUI));
     // `come` dice cosa mettere: 'utente' dentro un percorso o un nome di file, 'frase' nel testo, '' se non è il nome.
     const togli = (corpo, come) => {
-      const re = new RegExp(`(?:(?<![\\p{L}\\p{N}'’])(ad?|d[ai]|i[nl]|su|l[ao])\\s+)?(${corpo})`, 'giu');
+      const re = new RegExp(`(?:(?<![\\p{L}\\p{N}'’\\\\/_-])(ad?|d[ai]|i[nl]|su|l[ao])\\s+)?(${corpo})`, 'giu');
       t = t.replace(re, (intero, prep, nome, da, tutto) => {
         const pos = da + intero.length - nome.length;
         const fine = da + intero.length;
