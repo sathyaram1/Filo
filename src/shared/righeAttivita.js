@@ -287,7 +287,7 @@
     ELEMENTI_PAGINA: (a) => {
       const o = a._output || {};
       const verbo = o.cercato ? (o.trovato ? 'Aspettato e trovato in ' : 'Aspettato invano in ') : a.verso ? 'Scorsa ' : 'Guardata ';
-      return o.titolo ? aPezzi([verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+      return o.titolo ? aPezzi([verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { text: 'Guardata la pagina' };
     },
     CLICCA: (a) => {
       const b = a._bersaglio || {};
@@ -461,7 +461,7 @@
       };
       const partita = o.come === 'ripresa' ? 'Traduzione della pagina ripresa'
         : o.come === 'nuovo' ? 'Traduzione del testo nuovo avviata' : 'Traduzione della pagina avviata';
-      return { icon: '🌐', text: frasi[o.traduzione] || partita };
+      return { text: frasi[o.traduzione] || partita };
     },
     // #874 — il numero e i nomi veri, quelli che il sistema ha confermato.
     VOLUME: (a) => {
@@ -902,7 +902,7 @@
   const DOPO_IL_BOTTONE = {
     NAVIGA: (a) => {
       const u = suo(a.url || a.href || a.link || a.indirizzo);
-      return u ? aPezzi(['Aperta · ', u]) : { icon: '🌐', text: 'Pagina aperta' };
+      return u ? aPezzi(['Aperta · ', u]) : { text: 'Pagina aperta' };
     },
     APRI_FILE: (a) => {
       const f = suo(pulito(a.percorso || a.path).split(/[\\/]/).pop());
