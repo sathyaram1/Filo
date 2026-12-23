@@ -152,7 +152,11 @@ module.exports = function register(on, ctx) {
     const fai = msg && msg.fai;
     if (fai === 'mai' || fai === 'riammetti') {
       if (Email.inIncognito(sender)) return { ok: false, error: IN_INCOGNITO };
-      return fai === 'mai' ? cassaforte().escludi(origine) : cassaforte().riammetti(origine);
+      const r = fai === 'mai' ? cassaforte().escludi(origine) : cassaforte().riammetti(origine);
+      const win = winOf(sender);
+      const text = !r.ok ? r.error : fai === 'mai' ? `Su ${nomeDi(origine)} non te lo chiedo più.` : `Su ${nomeDi(origine)} ti chiedo di nuovo se salvare.`;
+      try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', key: 'credenziali-sito' } }); } catch (_) {}
+      return r;
     }
     if (fai !== 'apri' && fai !== 'aggiungi') return VIETATO;
     const genere = K.genereDi(String((msg && msg.tipo) || ''));
