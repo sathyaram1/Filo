@@ -86,6 +86,9 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
       await scrollConfirmToEnd(page);
       await clickConfirm(page, 'ok');
     }
+    await page.waitForTimeout(6000);
+    console.log('BOLLA', await page.locator('.dash-bubble-filo').allInnerTexts(), await confirmText(page), (await chiamate(app)).length);
+    await page.screenshot({ path: 'tests/.shots/due.png' });
     await expect.poll(async () => (await chiamate(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
     const uno = await manda(app, page, 'fatto?');
     const d = domandaDi(uno);
