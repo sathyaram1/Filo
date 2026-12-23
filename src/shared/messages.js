@@ -1400,7 +1400,7 @@
     EDITOR_VELO_PRONTO: 'editor_velo_pronto',     // home → { id }: il velo è arrivato, l'editor può venire davanti
     EDITOR_BOZZA_RESA: 'editor_bozza_resa',       // main → home { id, testo }: l'editor non l'ha presa, torna nel campo
     EDITOR_RIENTRO: 'editor_rientro',             // main → home { daEditor }: la home torna davanti
-    // L'utente ha confermato (popup livello 2 / digitato "conferma" livello 3)
+    // L'utente ha confermato (un clic, o le parole del riquadro)
     // un'azione di Filo rimasta in sospeso: ora va eseguita davvero. { action }
     FILO_CONFIRM_ACTION: 'filo_confirm_action',
     // L'utente ha detto no alla stessa conferma: non parte niente, lo contano solo i contatori (#1461). { action }
