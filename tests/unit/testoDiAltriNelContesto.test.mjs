@@ -108,6 +108,7 @@ test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di 
     { type: 'BATTERIA', _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'scheda', nome: `Posta ${CODICE}`, percento: 20 }] } } },
   ];
   for (const a of casi) {
+    const fonte = a.type === 'BATTERIA' ? 'dai nomi di programmi e schede' : 'dai nomi di reti e dispositivi';
     const ctx = X.contestoDaAzioni([a]);
     assert.equal(ctx.nonFidato, true, a.type);
     assert.ok(ctx.esterni.some((e) => e.fonte === fonte && e.testo.includes('482913')), a.type);
