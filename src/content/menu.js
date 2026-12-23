@@ -1178,6 +1178,8 @@
           testoNascosto(lbl, b, mostrato.length > 40 ? mostrato.slice(0, 40) + '…' : mostrato);
           b.appendChild(lbl);
         }
+        const da = Clip.origine(entry);
+        if (da) b.title = I18n.t('security_clipboard_da').replace('%s', () => da);
         b.addEventListener('click', () => {
           sceltaFatta(row);
           close();
