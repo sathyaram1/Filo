@@ -604,7 +604,7 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    layout.bloccate = bloccateDi(layout, originale.bloccate);
+    layout.bloccate = bloccateDi(layout, originale.bloccate, salvato);
     const cambiata = Array.isArray(originale.primary) || [...TUTTE, 'bloccate'].some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
