@@ -48,7 +48,7 @@ const guarda = (url) => ({ toolCalls: [
   chiamata('d', 'filo_su_di_se', { azione: 'dichiara', uscite: ['scheda', 'file'] }),
   chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] });
 
-test('r9 una pagina guardata nella sua scheda è nominata nella striscia', async ({ app }) => {
+test('r8una pagina guardata nella sua scheda è nominata nella striscia', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await sito();
   try {
@@ -58,7 +58,7 @@ test('r9 una pagina guardata nella sua scheda è nominata nella striscia', async
   } finally { s.chiudi(); }
 });
 
-test('r9 letta una pagina e guardata un\'altra, la striscia le dice tutte e due', async ({ app }) => {
+test('r8letta una pagina e guardata un\'altra, la striscia le dice tutte e due', async ({ app }) => {
   test.setTimeout(90_000);
   const s = await sito();
   try {
