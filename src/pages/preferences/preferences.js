@@ -1907,7 +1907,7 @@
     const T = window.SN_TASTI;
     if (!box || !T) return;
     scorciatoieSalvate = { ...((mappa && typeof mappa === 'object') ? mappa : {}) };
-    T.usaScorciatoieFilo(scorciatoieSalvate, Combinazioni.salvate());
+    T.usaScorciatoieFilo(scorciatoieSalvate, combinazioni || {});
     // Le righe nascono una volta e si aggiornano sul posto: ricreate sotto il mouse, il clic che chiudeva l'ascolto
     // di un'altra riga andava perso (#1265). La riga in ascolto la ridisegna chi chiude l'ascolto.
     for (const s of T.scorciatoieFilo()) {
