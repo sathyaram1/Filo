@@ -602,6 +602,7 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
   delete action._costoModello;
   delete action._modelloAttuale;
   delete action._cateneModello;
+  delete action._storia;
   // Mai dal modello né da una conferma: lo scrive solo un turno dell'intervista di benvenuto (#592.2).
   delete action._accoglienza;
   try {
