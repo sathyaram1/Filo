@@ -752,6 +752,7 @@ class StratoDelMenu {
       if (/^strato:(esegui|incolla|scegli|togli|svuota|tastiera|rotella|copia)$/.test(canale)) this._dalloStrato(canale, dati).catch(() => {});
     });
     try { wc.ipc.handle('strato:barra', (_e, dati) => this._versoLaBarra(dati)); } catch (_) {}
+    try { wc.ipc.handle('strato:icona', (_e, dati) => this._dellIcona(dati)); } catch (_) {}
     wc.once('did-finish-load', () => {
       // I px dello strato devono essere quelli del punto: uno zoom rimasto sull'host «menu» li sposterebbe.
       try { wc.setZoomFactor(1); } catch (_) {}
