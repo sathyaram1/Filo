@@ -12,8 +12,8 @@ async function entra(page, dati) {
   for (const [id, v] of Object.entries(dati)) { await page.click(`#${id}`); await page.keyboard.press('ControlOrMeta+a'); await page.keyboard.type(v); }
   await page.keyboard.press('Enter');
 }
-const avviso = (shell, testo) => shell.locator('.filo-notif, .sn-notif, [class*="notif"]').filter({ hasText: testo }).last();
-const bottone = (shell, nome) => shell.getByRole('button', { name: nome, exact: true });
+const avviso = (vista, testo) => vista.locator('.shell-notif-msg', { hasText: testo }).last();
+const bottone = (vista, nome) => vista.getByRole('button', { name: nome, exact: true });
 
 test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è; la volta dopo non chiede, con una nuova propone di aggiornarla', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
