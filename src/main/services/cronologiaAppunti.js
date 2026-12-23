@@ -228,7 +228,7 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
     const resto = qui.filter((x) => { const k = chiaveDi(x); if (x === prima || viste.has(k)) return false; viste.add(k); return true; });
     return [{
       ...(rimessa ? prima : {}), ...voce,
-      ...(voce.type === 'image' && !voce.description && prima && prima.description ? { description: prima.description } : {}),
+      ...(voce.type === 'image' && !descrizioneVera(voce) && descritta ? { description: prima.description } : {}),
       da: (rimessa && prima.da) || da || (via === 'paste' ? 'programma' : ''), ts: Date.now(),
     }, ...resto];
   });
