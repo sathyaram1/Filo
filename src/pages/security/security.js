@@ -1645,7 +1645,7 @@
       btn.textContent = I18n.t(it.tolto ? 'options_security_delicate_campi_rimetti' : 'options_security_delicate_campi_togli');
       btn.addEventListener('click', async () => {
         btn.disabled = true;
-        // Toglierlo dai segnati alza quanto esce: vuole «conferma», come dalla chat.
+        // Toglierlo dai segnati alza quanto esce: vuole le parole del riquadro, come dalla chat.
         if (!it.tolto) {
           let ok = false;
           try {
