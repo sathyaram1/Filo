@@ -245,11 +245,15 @@
     return azioneIn(text, titoliDi(capabilities));
   }
 
+  function comanda(norm) {
+    return RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)
+      || frasiDi(senzaCortesia(norm)).some((f) => COMANDO_RE.test(f));
+  }
+
   function azioneIn(text, titoli) {
     const norm = normalizzaDomanda(text);
-    if (RICHIESTA_CORTESE_RE.test(norm) || RICHIESTA_CHE_RE.test(norm)) return true;
+    if (comanda(norm)) return true;
     const frasi = frasiDi(senzaCortesia(norm));
-    if (frasi.some((f) => COMANDO_RE.test(f))) return true;
     if (frasi.some((f) => vogliaUnaFunzione(f, titoli))) return true;
     const sole = frasi.filter((f) => !SOLO_CORTESIA_RE.test(f));
     return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
