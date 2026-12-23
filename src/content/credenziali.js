@@ -27,7 +27,8 @@
     'dimenticat\\w*|forgot|forgotten|recupera\\w*|recover|reset|ripristina|pers[ao]|smarrit\\w*|lost|oublie\\w*|olvid\\w*|esquec\\w*|vergessen',
     'aiuto|help|privacy|cookie|cookies|termini|condizioni|terms|lingua|language|scopri|info|contatti|hilfe|aide|ayuda|ajuda',
     'google|facebook|apple|microsoft|github|linkedin|amazon|spid|cie|passkey|qr'].join('|')})\\b`);
-  const INVIA = /\b(entra|accedi|accesso|login|log in|log on|sign in|signin|continua|avanti|prosegui|procedi|invia|conferma|salva|paga|acquista|ordina|cambia|aggiorna|submit|continue|next|confirm|save|pay|send|change|update|anmelden|einloggen|weiter|absenden|speichern|bezahlen|connexion|se connecter|suivant|valider|envoyer|enregistrer|payer|entrar|iniciar sesion|siguiente|enviar|guardar|pagar|acceder|acessar)\b/;
+  const RECUPERA = /\b(dimenticat|forgot|recuper|recover|reset|ripristina|pers[ao]\b|lost|oublie|olvid|esquec|vergessen)/;
+  const INVIA = /\b(entra|accedi|login|log in|log on|sign in|signin|continua|avanti|prosegui|procedi|invia|conferma|salva|paga|acquista|ordina|cambia|aggiorna|submit|continue|next|confirm|save|pay|send|change|update|anmelden|einloggen|weiter|absenden|speichern|bezahlen|connexion|se connecter|suivant|valider|envoyer|enregistrer|payer|entrar|iniciar sesion|siguiente|enviar|guardar|pagar|acceder|acessar)\b/;
   // Accanto a un pulsante d'accesso portano altrove; da soli, mandano la registrazione.
   const REGISTRA = /\b(registrati|registra\w*|iscriviti|sign up|signup|register|crea (un |il tuo )?account|create (an |your )?account|registrieren|s inscrire|inscription|registrarse|crear cuenta|cadastr\w*)\b/;
 
