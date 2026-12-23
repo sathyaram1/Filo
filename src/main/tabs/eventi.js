@@ -393,9 +393,7 @@ class EventiSchede {
     // #327 — senza questo una navigazione fallita lascia la scheda bianca su chrome-error://:
     // si carica la pagina d'errore interna. -3 (ERR_ABORTED) si ignora, è uno stop voluto.
     wc.on('did-fail-load', (_e, code, desc, failedUrl, isMainFrame, pid, rid) => {
-      if (process.env.NODE_ENV !== 'production') {
-        console.error(`[tab:${tab.id.slice(0, 6)}] did-fail-load`, code, desc, failedUrl);
-      }
+      console.error(`[tab:${tab.id.slice(0, 6)}] did-fail-load`, code, desc, failedUrl);
       // Fallito l'invio di un modulo, non un collegamento seguito dopo dalla pagina che gli ha risposto.
       if (isMainFrame && code !== -3 && (tab._invioPagina || (tab._invioRespinto && !tab._invioRespinto.caricata))) tab._invioFallito = true;
       if (!isMainFrame && code !== -3 && (tab._inviiRiquadri || tab._respintiRiquadri)) this._rispostaDelRiquadro(tab, nodoDi(pid, rid), failedUrl, 0, true);
