@@ -1386,7 +1386,6 @@
   let attivaInVista = null;
   // Nel posto del titolo ci sta almeno una lettera coi puntini (2em), o il titolo non si mostra, puntini compresi: mai un
   // tratto di lettera, qualunque cosa gli stia accanto (#1293). Il posto resta, così chi gli sta dopo non si sposta.
-  const LARGA_CROCE = 18; // la larghezza di `.tab .close` in shell.css
   const titoliStretti = typeof ResizeObserver === 'function' ? new ResizeObserver((voci) => {
     for (const v of voci) {
       const largo = v.contentRect.width;
