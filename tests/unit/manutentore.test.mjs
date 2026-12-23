@@ -1341,6 +1341,16 @@ test('lo stato elenca le corse in coda senza lavori: repository, workflow, sha, 
   assert.match(M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, corseFerme }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '', /la aspetta #2258/);
 });
 
+test('lo stato dice quante richieste a GitHub restano al server, su quante e quando ripartono (#3536)', () => {
+  const github = { restano: 1200, su: 5000, riparteAlle: '2026-12-22T16:07:31.000Z' };
+  const riga = 'Richieste a GitHub del server: ne restano 1200 su 5000, il conto riparte alle 16:07 UTC.';
+  assert.ok(M.righeStato({ ...STATO, github }).includes(riga));
+  assert.ok(M.righeStato({ ...STATO, github: { ...github, restano: 0 } }).some((r) => /ne restano 0 su 5000/.test(r)), 'finite: è il caso che conta');
+  assert.ok(M.righeStato({ ...STATO, github: { nonLette: true } }).includes('Richieste a GitHub del server: non lette.'));
+  assert.ok(!M.righeStato(STATO).some((r) => /Richieste a GitHub/.test(r)), 'un server di prima non le manda');
+  assert.ok((M.testoPiccolo({ ruolo: RUOLO, stato: { ...STATO, github }, taccuino: { testo: '', versione: 0 }, schede: [] }).testo || '').includes(riga));
+});
+
 // #2340, decisione dell'owner dell'08/11: lavori server in parallelo, battito a 2 ore, contesto e taccuino a pezzi.
 // Dal #3043 i file in comune li guarda il server a ogni giro della fila (SPEC-FILA § 2.5), app e server insieme.
 test('i lavori server non vanno uno alla volta: chi parte lo decide la fila coi file dei lavori in corso (#2340, #3043)', () => {

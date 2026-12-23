@@ -2194,7 +2194,7 @@ module.exports = function register(on, ctx) {
       if (e?.name === 'TypeError') return { ok: false, error: 'Il server non risponde: controlla la connessione e riprova.' };
       return { ok: false, error: e?.detail || e?.message || 'Il server non ha riaperto la richiesta.' };
     }
-    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason)) || 'Il server non ha riaperto la richiesta.' };
+    if (!r || r.ok === false) return { ok: false, error: globalThis.SN_MERGE_APPROVALS?.fraseDelLimite(r) || (r && (r.detail || r.reason)) || 'Il server non ha riaperto la richiesta.' };
     // Un esito sconosciuto passa com'è: la pagina lo scrive invece di inventarsi un successo.
     const out = { ok: true, esito: String(r.esito || r.result || '') };
     if (r.requestId) out.requestId = String(r.requestId);

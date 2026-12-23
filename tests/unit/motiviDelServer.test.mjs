@@ -6,24 +6,36 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { githubNonRisponde } from '../../scripts/lib/motivi-del-server.mjs';
+import { githubNonRisponde, pausaDelLimite, testoDelLimite } from '../../scripts/lib/motivi-del-server.mjs';
 import { esitoDaAspettare } from '../../scripts/routine-channel.mjs';
 import { classifyOwnerMerge, classifyServerMerge } from '../../scripts/lib/owner-merge.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-test('irraggiungibile o in 5xx sì; un no di GitHub (403, 404, 422) o un altro motivo no', () => {
-  for (const r of ['github_unreachable', 'github_500', 'github_502', 'github_503']) assert.equal(githubNonRisponde(r), true, r);
+test('irraggiungibile, in 5xx o a richieste finite sì; un no di GitHub (403 per permessi, 404, 422) o un altro motivo no', () => {
+  for (const r of ['github_unreachable', 'github_500', 'github_502', 'github_503', 'github_limite']) assert.equal(githubNonRisponde(r), true, r);
   for (const r of ['github_403', 'github_404', 'github_422', 'github_no_token', 'network', '', undefined]) assert.equal(githubNonRisponde(r), false, String(r));
 });
 
 test('consegna e fusione la leggono uguale', () => {
-  for (const r of ['github_unreachable', 'github_504', 'github_404']) {
+  for (const r of ['github_unreachable', 'github_504', 'github_limite', 'github_404']) {
     const giu = githubNonRisponde(r);
     assert.equal(esitoDaAspettare(503, { ok: false, reason: r }) === 'github', giu, `consegna ${r}`);
     assert.equal(classifyServerMerge(200, { result: { ok: false, reason: r } }).outcome === 'unreachable', giu, `fusione del server ${r}`);
     assert.equal(classifyOwnerMerge(200, { result: { ok: false, reason: r } }).outcome === 'unreachable', giu, `fusione dell'owner ${r}`);
   }
+});
+
+test('il limite si aspetta fino all\'ora che porta, se sta nel tempo dato; gli altri motivi non hanno un\'ora', () => {
+  const ora = Date.parse('2026-12-22T15:40:00Z');
+  const limite = (riparteAlle) => ({ ok: false, reason: 'github_limite', riparteAlle });
+  const min = 60000;
+  assert.equal(pausaDelLimite(limite('2026-12-22T15:48:00Z'), 15 * min, ora), 8 * min);
+  assert.equal(pausaDelLimite(limite('2026-12-22T16:07:00Z'), 15 * min, ora), -1, 'lontana: decide chi lavora');
+  assert.equal(pausaDelLimite(limite('2026-12-22T15:39:00Z'), 15 * min, ora), 5000, 'già passata, per l\'orologio di qui');
+  assert.equal(pausaDelLimite(limite(''), 15 * min, ora), min, 'senza ora: un minuto');
+  for (const reason of ['github_unreachable', 'github_403', '']) assert.equal(pausaDelLimite({ reason, riparteAlle: '2026-12-22T15:41:00Z' }, 15 * min, ora), -1, reason);
+  assert.equal(testoDelLimite({ reason: 'github_unreachable' }), '');
 });
 
 test('sentinella: negli strumenti nessuna copia della regola fuori dal suo modulo', () => {
