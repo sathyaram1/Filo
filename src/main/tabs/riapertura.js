@@ -28,42 +28,6 @@ function pilaNormale() {
   return PILA_CHIUSE;
 }
 
-// Una pulizia senza giudizio che Filo sa spiegare da sé: la frase va all'utente così com'è, il codice dice dove si rimedia.
-// Preme play nella pagina (#1397). Il clic finto sulla finestra libera il blocco dell'autoplay delle schede riaperte
-// (#145, page-preload.js): lì play() verrebbe rimesso in pausa subito.
-const PREMI_PLAY_JS = `(async () => {
-  try { window.dispatchEvent(new Event('pointerdown')); } catch (_) {}
-  const media = Array.from(document.querySelectorAll('video, audio')).filter((m) => m.currentSrc || m.src);
-  if (!media.length) return 'nessuno';
-  if (media.some((m) => !m.paused && !m.ended)) return 'suona';
-  const m = media.find((x) => x.currentTime > 0 && !x.ended) || media[0];
-  try { await m.play(); return m.paused ? 'bloccato' : 'suona'; } catch (_) { return 'bloccato'; }
-})()`;
-
-const PREMI_PAUSA_JS = `(() => {
-  let n = 0;
-  for (const m of document.querySelectorAll('video, audio')) {
-    if (!m.paused && !m.ended) { try { m.pause(); n += 1; } catch (_) {} }
-  }
-  return n;
-})()`;
-
-// Senza il gesto dell'utente (#737.1): play() non ne ha bisogno, l'autoplay delle schede è libero.
-async function premiPlay(wc) {
-  if (!wc || wc.isDestroyed()) return 'nessuno';
-  let riquadri = [];
-  try { riquadri = wc.mainFrame ? wc.mainFrame.framesInSubtree : []; } catch (_) {}
-  let esito = 'nessuno';
-  for (const f of riquadri) {
-    if (!riquadroArrivato(f)) continue;
-    let r = 'nessuno';
-    try { r = await f.executeJavaScript(PREMI_PLAY_JS, false); } catch (_) {}
-    if (r === 'suona') return r;
-    if (r === 'bloccato') esito = r;
-  }
-  return esito;
-}
-
 class RiaperturaSchede {
 
   // §3.1 — non bloccante: la chiusura non aspetta l'archivio. NON archivia
