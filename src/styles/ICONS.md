@@ -180,6 +180,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `alarm` | Sveglia con due campanelle e piedini |
 | `alarmOff` | La stessa sveglia con una X al posto delle lancette (tolta) |
 | `alarmShift` | Orologio con freccia ad arco sopra (spostata) |
+| `posponi5`, `posponi10` | Giro in avanti coi minuti dentro: posponi di 5, di 10 minuti |
 | `pin` | Puntina da disegno: una lezione fissata nella memoria |
 | `searchWeb` | Lente con un globo dentro: cerca sul web |
 | `checklist` | Tre righe con spunte: l'intervista di benvenuto |
