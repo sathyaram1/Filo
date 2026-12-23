@@ -1737,7 +1737,11 @@
   // Tetto del file della cache delle risposte (#1258): il caso peggiore realistico (circa 45 funzioni × 200 risposte
   // × 2 KB, 18 MB) sta nelle voci vive, tre quarti del tetto; il resto è il margine per le righe da compattare.
   const AI_CACHE_MAX_BYTES = 32 * 1024 * 1024;
-  const CLIPBOARD_HISTORY_MAX = 50;
+  // Una copia oltre il tetto per voce non entra e si dice; oltre quello di tutta la lista escono le più vecchie, perché
+  // il file si riscrive intero a ogni copia (#2557). Uno screenshot 4K pesa di solito meno di 5 MB.
+  const CLIPBOARD_HISTORY_MAX = 200;
+  const CLIPBOARD_VOCE_MAX_BYTE = 20 * 1024 * 1024;
+  const CLIPBOARD_HISTORY_MAX_BYTE = 60 * 1024 * 1024;
 
   const PAGES_WITHOUT_MENU_PREFIXES = [
     'chrome://',
