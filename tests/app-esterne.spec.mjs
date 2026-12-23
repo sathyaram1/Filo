@@ -106,7 +106,7 @@ test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Ap
   await scegli(app, 'Apertura di Zoom: negata');
   await expect.poll(() => nelModello(shell, 'Apertura di Zoom: scelta tolta'), { timeout: 6000 }).toBe(1);
   await domanda(no);
-  await sempre();
+  await scegli(app, 'Apri sempre');
   await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
   await no.reload();
   await no.mouse.click(40, 30);
