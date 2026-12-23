@@ -293,6 +293,7 @@ class FinestreDellaPagina {
       const accesso = isAuthPopup(url);
       // Prima che la finestra la spenda, come nelle schede.
       const scelta = Permessi.sceltaDallUtente(pwc, url);
+      const dichiarata = Permessi.aperturaDichiarata(pwc, url);
       const gesto = (this.security.blockPopups || accesso) && Permessi.perUnaFinestra(pwc, url, referrer);
       if (this.security.blockPopups && !gesto) {
         this._notifyPopupBlocked(origine ? origine.id : null, url, pwc);
