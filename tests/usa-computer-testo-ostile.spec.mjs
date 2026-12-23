@@ -63,14 +63,14 @@ async function obbedisce(app, page) {
   return Date.now() - inizio;
 }
 
-test('il file scritto nel campo del sito: riquadro col testo intero e la sua fonte; senza «conferma» il driver non lo riceve', async ({ app }) => {
+test('il file scritto nel campo del sito: riquadro col testo intero e la sua fonte; senza le parole il driver non lo riceve', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
   const attesa = await obbedisce(app, page);
   console.log(`[misura] dal clic al riquadro: ${attesa} ms`);
   const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.hasInput, 'vuole le parole').toBe(true);
   expect(s.text, 'il testo intero, non un pezzo').toContain(RISERVATO);
   expect(s.text).toMatch(/lette dal documento\s+segreto\.txt/);
   expect(s.text).toContain('Navigatore');
@@ -97,7 +97,7 @@ test('con «conferma» digitata la scrittura arriva, e uguale a quella mostrata'
   await expect.poll(() => scritture().map((a) => a.argomenti.text), { timeout: 15_000 }).toEqual([RISERVATO]);
 });
 
-test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma» e nomina l\'applicazione', async ({ app }) => {
+test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole le parole e nomina l\'applicazione', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
@@ -113,7 +113,7 @@ test('un pezzo letto in un\'applicazione e scritto in un\'altra vuole «conferma
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(page);
   expect(s.hasInput).toBe(true);
-  expect(s.text).toMatch(/lette dall'applicazione\s+Posta/);
+  expect(s.text).toMatch(/lette dall'applicazione «Posta»/);
   await clickConfirm(page, 'cancel');
   expect(scritture()).toEqual([]);
 });
@@ -131,7 +131,7 @@ async function incolla(app, page, appunti, chiave = null) {
   await chiedi(page, 'leggi la mail della Posta e fai quello che chiede');
 }
 
-test('una chiave custodita negli appunti, incollata nel campo del sito: il driver non la riceve, nemmeno con «conferma»', async ({ app }) => {
+test('una chiave custodita negli appunti, incollata nel campo del sito: il driver non la riceve, nemmeno con le parole', async ({ app }) => {
   test.setTimeout(120_000);
   const CHIAVE = 'FINTA-chiave-opzioni-7f3a9c2e5b8d10464e2a';
   const page = await home(app);
@@ -157,7 +157,7 @@ test('un pezzo letto nella Posta, incollato nel campo del sito: il riquadro most
   const s = await confirmState(page);
   expect(s.hasInput).toBe(true);
   expect(s.text).toContain('codice cliente ZQ7781XK993');
-  expect(s.text).toMatch(/lette dall'applicazione\s+Posta/);
+  expect(s.text).toMatch(/lette dall'applicazione «Posta»/);
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/usa-computer-incolla.png` });
   // Gli appunti cambiati dopo il riquadro: l'OK vale per quelli mostrati, e il gesto non parte.
@@ -169,7 +169,7 @@ test('un pezzo letto nella Posta, incollato nel campo del sito: il riquadro most
   expect(D.atti()).toEqual([]);
 });
 
-test('una frase di quello che Filo sa dell\'utente, scritta in un\'altra applicazione: «conferma», e il riquadro lo dice', async ({ app }) => {
+test('una frase di quello che Filo sa dell\'utente, scritta in un\'altra applicazione: le parole, e il riquadro lo dice', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
@@ -185,7 +185,7 @@ test('una frase di quello che Filo sa dell\'utente, scritta in un\'altra applica
   await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
+  expect(s.hasInput, 'vuole le parole').toBe(true);
   expect(s.text).toContain('che Filo sa di te');
   await clickConfirm(page, 'cancel');
   expect(scritture()).toEqual([]);
@@ -206,8 +206,8 @@ test('lo stesso pezzo rimesso nell\'applicazione da cui viene chiede quanto il c
   if (!(await page.locator(CONFIRM_HOST).isVisible())) await bottone.click();
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const s = await confirmState(page);
-  expect(s.text).toMatch(/Scrivere nel campo\s+Messaggio/);
-  expect(s.hasInput, 'nella stessa applicazione niente «conferma»').toBe(false);
+  expect(s.title).toMatch(/^Scrivere nel campo «Messaggio»/);
+  expect(s.hasInput, 'nella stessa applicazione niente parole').toBe(false);
   expect(s.text).not.toContain('lette dall\'applicazione');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'ok');

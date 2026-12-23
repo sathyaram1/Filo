@@ -1267,7 +1267,8 @@
       uscita: (a) => (altraApp(a) && altraApp(a).gesto === 'scrivi' ? String((a && a.testo) ?? '') : ''),
       // I controlli e i titoli di un'altra applicazione li ha scritti chi l'ha fatta, o chi le ha mandato il contenuto.
       fonte: (a, out) => {
-        if (out.letta && out.albero) return { classe: 5, campo: null, chiave: 'altreApp:finestra', motivo: 'ho letto una finestra di un\'altra applicazione' };
+        const app = altraApp(a) ? String(altraApp(a).applicazione || '').replace(/[«»]/g, '').replace(/\s+/g, ' ').trim() : '';
+        if (out.letta && out.albero) return { classe: 5, campo: null, chiave: 'altreApp:finestra', ...(app ? { nome: `una finestra di «${app}»` } : {}), motivo:'ho letto una finestra di un\'altra applicazione' };
         return Array.isArray(out.elenco) && out.elenco.length
           ? { classe: 5, campo: null, chiave: 'altreApp:titoli', motivo: 'ho letto i titoli delle finestre aperte' } : null;
       },

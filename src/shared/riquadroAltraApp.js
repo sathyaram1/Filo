@@ -110,8 +110,8 @@
     const incolla = x.gesto === 'tasto' && typeof x.appunti === 'string' && !!x.appunti;
     const perche = R.inRiga([].concat(percheDi(x))).replace(/\s+/g, ' ').trim();
     const fatti = [
-      x.finestra ? `Finestra: ${x.finestra}` : '',
-      x.gesto === 'tasto' && !incolla && (nome || x.controllo || x.fuoco) ?`Il tasto va ${con('su', [ruolo])[0]}${nome ? ` «${nome}»` : ''}` : '',
+      x.finestra ? R.inRiga(['Finestra: ', { citazione: String(x.finestra) }]) : '',
+      x.gesto === 'tasto' && !incolla && (nome || x.controllo || x.fuoco) ? R.inRiga([`Il tasto va ${con('su', [ruolo])[0]}`, ...(nome ? [' ', { citazione: nome }] : [])]) : '',
       `Perché te lo chiedo: ${perche}`,
       x.primaVolta ? 'Col tuo sì Filo potrà usare questa applicazione anche le prossime volte; lo cambi in Preferenze, alla voce Altre applicazioni' : '',
     ];
