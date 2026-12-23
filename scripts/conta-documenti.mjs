@@ -58,11 +58,17 @@ export function leggiArgomenti(argv, { progetto = PROGETTO_FILO } = {}) {
     else if (x === '--aiuto' || x === '--help' || x === '-h') o.aiuto = true;
     else return { errore: `"${x}" non vale qui.\n${USO}` };
   }
-  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(o.progetto)) return { errore: `"${o.progetto}" non è l'id di un progetto Google Cloud (minuscole, cifre e trattini, da 6 a 30).` };
-  if (o.database !== '(default)' && !/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(o.database)) {
-    return { errore: `"${o.database}" non è l'id di un database Firestore: "(default)" o minuscole, cifre e trattini.` };
+  const errore = bersaglioSbagliato(o);
+  return errore ? { errore } : o;
+}
+
+/** Perché `progetto` e `database` non sono id validi; '' se lo sono. PURA. */
+export function bersaglioSbagliato({ progetto, database }) {
+  if (!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(progetto)) return `"${progetto}" non è l'id di un progetto Google Cloud (minuscole, cifre e trattini, da 6 a 30).`;
+  if (database !== '(default)' && !/^[a-z][a-z0-9-]{2,61}[a-z0-9]$/.test(database)) {
+    return `"${database}" non è l'id di un database Firestore: "(default)" o minuscole, cifre e trattini.`;
   }
-  return o;
+  return '';
 }
 
 /** Come si chiede il token a gcloud su questo sistema. PURA. */
