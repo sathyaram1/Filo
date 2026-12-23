@@ -42,11 +42,12 @@ export function parole(codice) {
     const dopo = codice.slice(m.index + m[0].length, m.index + m[0].length + 2);
     if (m[0].endsWith('-') && (dopo === '${' || /^['"`]/.test(dopo))) prefissi.add(m[0]);
   }
-  return { intere, prefissi };
+  return { intere, prefissi, code };
 }
 
-export function orfane(classi, { intere, prefissi }) {
-  return [...classi].filter((c) => !intere.has(c) && ![...prefissi].some((p) => c.startsWith(p)));
+export function orfane(classi, { intere, prefissi, code }) {
+  return [...classi].filter((c) => !intere.has(c) && ![...prefissi].some((p) => c.startsWith(p))
+    && ![...code].some((k) => c.endsWith(k) && intere.has(c.slice(0, -k.length))));
 }
 
 test('ogni classe dei fogli di stile la mette qualcuno', () => {
