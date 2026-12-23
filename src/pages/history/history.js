@@ -311,6 +311,7 @@
     if (i >= 0) { shown = shown.filter((x) => x.id !== it.id); if (i < drawn) drawn--; }
     if (nodo) nodo.remove();
     if (!shown.length && !aperta) showEmpty();
+    return true;
   }
 
   // ── Il dettaglio di una voce (#847) ─────────────────────────────────────
