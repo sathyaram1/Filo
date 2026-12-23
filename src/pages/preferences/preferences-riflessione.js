@@ -109,6 +109,7 @@
     if (JSON.stringify(nuove) !== JSON.stringify(scelte)) { scelte = { ...nuove }; disegnaArgomenti(); }
     const note = mappa(settings.paroleBarra);
     if (JSON.stringify(note) !== JSON.stringify(parole)) { parole = { ...note }; disegnaParole(); }
+    scriviStima();
   }
 
   window.SN_PREF_RIFLESSIONE = {
