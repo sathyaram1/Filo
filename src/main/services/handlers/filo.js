@@ -682,6 +682,9 @@ module.exports = function register(on, ctx) {
       ...(guardate.length ? { guardate } : {}), ...(role === 'filo' && msg.tardiva === true ? { tardiva: true } : {}),
       ...(role === 'filo' ? { senzaVerdetto: true } : {}),
     });
+    // Le altre home che mostrano lo stesso bottone (#1685.2): scritta la risposta, così chi rilegge la trova.
+    const risposte = role === 'filo' && isFilo(origin) ? esiti.filter((v) => v.alla) : [];
+    if (risposte.length) require('../confermeDate').annuncia(sender, { chat: id, pagina: msg.pagina, voci: risposte });
     return { ok: true };
   });
 
