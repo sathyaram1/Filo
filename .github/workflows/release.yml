@@ -137,6 +137,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          SOLO_URGENTI: ${{ inputs.solo_urgenti }}
         run: node scripts/ultima-suite-verde.mjs
 
   release:
