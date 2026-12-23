@@ -150,7 +150,7 @@ test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azi
 test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', () => {
   const sorgenti = ['src/main/shortcuts.js', ...percorsiDelleSchede(), 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
     'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
-    'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/content/content.js', 'src/content/actions.js',
+    'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/renderer/fila-schede.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
     'src/pages/dashboard/dashboard-attivita.js', ...fileDellaHome()].map(leggi).join('\n');
   // La riga di icone del tasto destro non c'è più (#1246): resta nell'elenco e nelle regole, e nessuno la conta.
