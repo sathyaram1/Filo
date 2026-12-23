@@ -249,7 +249,7 @@ test('(A) chiave propria rifiutata: la risposta arriva coi crediti di Filo, la c
   // La riga discreta sotto la risposta.
   const note = home.locator('.dash-bubble-note[data-key-fallback="401"]');
   await expect(note).toBeVisible();
-  await expect(note).toContainText('crediti di Filo');
+  await expect(note).toContainText('ho risposto con la chiave di Filo');
   // Nessuna bolla d'errore.
   await expect(home.locator('.dash-bubble-actions button', { hasText: 'Riprova' })).toHaveCount(0);
   // Una foto della riga, chiara e scura, da guardare (tests/agent/.out/629/,
