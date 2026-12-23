@@ -303,9 +303,9 @@ class PropostaEmail {
     vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
   }
 
-  _evidenzia(on) {
-    if (!this.c || this.c.evidenziata === on) return;
-    this.c.evidenziata = on;
+  _evidenzia(i) {
+    if (!this.c || this.c.evidenziata === i) return;
+    this.c.evidenziata = i;
     this.posa();
   }
 
