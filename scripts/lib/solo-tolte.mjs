@@ -1,5 +1,5 @@
-// Cosa è cambiato nelle prove dei giri fra due commit, e se lì si è solo TOLTO (#661).
-// Condiviso da verify-local (verdetto che non decade) e lib/prove-tolte (pulizia): senza I/O oltre a git.
+// Cosa è cambiato nelle prove dei giri fra due commit, se lì si è solo TOLTO (#661), e la loro uscita al pass (#3419).
+// Condiviso da dispatch, verify-local e lib/prove-tolte: senza I/O oltre a git.
 // Regola: patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md.
 
 import { execFileSync } from './lanci-nascosti.cjs';
