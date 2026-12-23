@@ -477,5 +477,5 @@
   } catch (_) {}
 
   // `segno`: il page-preload ci passa quello arrivato prima che Filo fosse montato in questo riquadro.
-  global.SN_PROPOSTA_EMAIL = { segno: riceviSegno, _test: { idoneo, rettangolo, corrente: () => (corrente ? corrente.dati.campo : null) } };
+  global.SN_PROPOSTA_EMAIL = { segno: riceviSegno, apri, tipoDi, _test: { rettangolo, corrente: () => (corrente ? corrente.dati.campo : null) } };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
