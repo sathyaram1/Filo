@@ -616,9 +616,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     throw e;
   }
   AnticipiSospesi.riuscita();
-  timing.totalMs = Date.now() - t0;
-  // I tentativi andati a vuoto prima di quello che ha risposto: chi misura gli host li toglie.
-  if (result.ritentativiMs) timing.ritentativiMs = result.ritentativiMs;
+  fine(result);
   // Quanto il turno ha aspettato prima di chiamare il modello (stato del computer, saldo, contesto): `preparazioneMs`.
   if (tempiPrima && typeof tempiPrima === 'object') Object.assign(timing, tempiPrima);
   const toolCalls = Array.isArray(result.toolCalls) ? result.toolCalls : [];
