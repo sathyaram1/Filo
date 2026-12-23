@@ -72,11 +72,9 @@ export function fattiQui(root, { dal = '', ref = '' } = {}) {
   for (const r of [leggi(root, '--branches'), ...worktree(g).map((w) => leggi(w.cartella, 'HEAD'))]) {
     const ultima = new Map();
     for (const riga of r.ok ? r.out.split(/\r?\n/) : []) {
-      // Il titolo può avere un tab dentro, l'azione anche: la forma dell'azione dice dove comincia.
-      const [sha, quando = '', ...resto] = riga.split('\t');
-      const i = resto.findIndex((_, n) => n > 0 && HA_FATTO_UN_COMMIT.test(resto.slice(n).join('\t')));
+      const [sha, quando = '', azione = '', ...firma] = riga.split('\u0000');
       const [, punta = '', ora = ''] = /^(.*)@\{(\d+)\}$/.exec(quando) || [];
-      const voce = { sha, ora: Number(ora), azione: i > 0 ? resto.slice(i).join('\t') : '', firma: resto.slice(0, i > 0 ? i : 1).join('\t'), prima: '' };
+      const voce = { sha, ora: Number(ora), azione, firma: firma.join('\u0000'), prima: '' };
       // Il reflog va dalla voce più nuova: quella dopo, sulla stessa punta, è il commit che un amend ha corretto.
       if (ultima.has(punta)) ultima.get(punta).prima = sha;
       ultima.set(punta, voce);
