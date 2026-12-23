@@ -189,6 +189,7 @@
         onForma: (forma) => chiedi('incolla', { forma: String(forma || '') }),
         onPick: (e) => chiedi('scegli', { chiave: chiave(e) }),
         onRemove: (e) => chiedi('togli', { chiave: chiave(e) }),
+        onRestore: (e, posto) => chiedi('rimetti', { chiave: chiave(e), posto }),
         onClear: () => chiedi('svuota'),
       };
     }
