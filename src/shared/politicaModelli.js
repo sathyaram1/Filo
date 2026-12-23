@@ -64,11 +64,22 @@
     { prefix: 'anthropic/', nome: 'Anthropic', only: ['anthropic', 'claude-on-aws'], hosts: ['Anthropic', 'Claude Platform on AWS'] },
   ];
 
-  function producerOnlyRule(modelId) {
+  // Quarta categoria (#3497): chi fa solo modelli di immagini, video e design, ammesso anche a pesi chiusi e comprato da
+  // lui. Un nome entra o esce qui e nel documento (transparency/models.md; sentinella in produttoriImmagini.test.mjs).
+  // Fuori: chi fa anche modelli linguistici (decide l'owner) e Riverflow di Sourceful, che dentro usa modelli di terzi.
+  const IMAGE_MODEL_PRODUCERS = [
+    { prefix: 'black-forest-labs/', nome: 'Black Forest Labs', only: ['black-forest-labs'], hosts: ['Black Forest Labs'] },
+    { prefix: 'recraft/', nome: 'Recraft', only: ['recraft'], hosts: ['Recraft'] },
+    { prefix: 'krea/', nome: 'Krea', only: ['krea'], hosts: ['Krea'] },
+  ];
+
+  const conPrefisso = (lista, modelId) => {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
-    if (!id) return null;
-    return PRODUCER_ONLY_MODELS.find((r) => id.startsWith(r.prefix)) || null;
-  }
+    return (id && lista.find((r) => id.startsWith(r.prefix))) || null;
+  };
+  function imageProducerRule(modelId) { return conPrefisso(IMAGE_MODEL_PRODUCERS, modelId); }
+  // Il modello si compra solo da chi lo fa: Anthropic e i produttori di immagini.
+  function producerOnlyRule(modelId) { return conPrefisso(PRODUCER_ONLY_MODELS, modelId) || imageProducerRule(modelId); }
 
   // Perché chi ha servito viola la politica: 'excluded' (è nella lista di
   // esclusione), 'not-producer' (il modello si compra solo dal produttore e
