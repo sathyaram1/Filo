@@ -689,8 +689,8 @@ test('dal sito: campo solo col testo dell\'Aiuto, premio fisso senza saldo, paes
   }, { origine: 'filo://home/home.html' });
   expect(esito.campoScelto, 'un testo scelto dal sito non si giudica').toEqual({ ok: true, blocca: true, frase: 'non ho scritto nel campo' });
   expect(esito.campoDellAiuto, 'il testo di una risposta dell\'Aiuto sì').toEqual({ ok: true, blocca: false, frase: '' });
-  expect(esito.premio, 'il premio è quello di Filo, e il saldo non torna al sito').toEqual({ ok: true, credits: 5 });
-  expect(esito.crescita).toBe(5);
+  expect(esito.premio, 'un sito non chiede premi (#3148)').toMatchObject({ ok: false, error: 'forbidden' });
+  expect(esito.crescita).toBe(0);
   expect(esito.altroPaese).toMatchObject({ ok: false, error: 'forbidden' });
   expect(esito.paese, 'la proposta mostrata si accetta').toEqual({ ok: true, finto: true });
   expect(esito.paeseDiNuovo, 'una volta sola').toMatchObject({ ok: false, error: 'forbidden' });
