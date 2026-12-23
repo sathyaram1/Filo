@@ -695,6 +695,14 @@
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #3450 — la chiave è già «parola = a cosa risponde»: si legge da sola.
+    if (k.startsWith('paroleBarra.')) {
+      const [parola, a] = k.slice('paroleBarra.'.length).split(' = ');
+      const comando = String(a || '').startsWith('/');
+      const chi = [comando ? 'il comando ' : 'la parola ', suo(breve(comando ? `/${parola}` : parola, 40))];
+      if (!c.dopo) return [...chi, ' non trova più ', suo(breve(a, 60))];
+      return [...chi, comando ? ' vale ' : ' trova anche ', suo(breve(a, 60))];
+    }
     // #2398 — cosa fa Filo quando quel dispositivo si accende.
     if (k.startsWith('bluetoothAccesiPer.')) {
       const V = global.SN_DISPOSITIVI_VICINI;
