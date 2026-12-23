@@ -94,6 +94,7 @@
         '/newtab — apri una nuova scheda',
         '/models, /modelli — impostazioni modelli',
         '/sicurezza — impostazioni sicurezza',
+        '/password — password, indirizzi e carte salvati',
         '/preferenze — preferenze',
         '/editor — apri l\'editor',
         '/incognito — apri una finestra in incognito',
