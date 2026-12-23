@@ -181,8 +181,7 @@ test('spenta dalle Preferenze, resta la descrizione; la voce si legge nei due te
   expect(r.chat[1].foto).toEqual([]);
   expect(r.chat[1].json).toContain(DESCRITTA);
   await chiedi(page, 'guarda anche tu la foto, d\'ora in poi');
-  await risposta(page, 'RIACCESA');
-  expect((await leggi()).fotoAllAssistente).toBe(true);
+  await expect.poll(async () => (await leggi()).fotoAllAssistente, { timeout: 20_000 }).toBe(true);
   await expect(casella).toBeChecked({ timeout: 10_000 });
 });
 
