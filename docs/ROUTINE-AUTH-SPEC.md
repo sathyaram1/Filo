@@ -1007,10 +1007,10 @@ ma a scriverlo è il server.
   potere in più. Il server, in ordine e fail-closed:
   1. riconosce la parola d'ordine (scopo `build`, non il nome della chiave);
   2. **freno anti-raffica** prima di toccare GitHub: al massimo un aumento ogni
-     20 minuti e 12 al giorno, con lo stato su Firestore
+     20 minuti e 8 al giorno, con lo stato su Firestore
      (`routine-state/release`) e non in memoria — le istanze muoiono e si
-     moltiplicano, e un freno che si azzera a ogni riavvio non frena. Il cron
-     pubblica ogni sei ore: nessuno dei due tetti intralcia l'uso onesto;
+     moltiplicano, e un freno che si azzera a ogni riavvio non frena. Esce una
+     versione a notte, più una per ogni priorità 3 fusa (#3487): nessuno dei due tetti intralcia l'uso onesto;
   3. legge `package.json` e `package-lock.json` **da `main`, via API**, col
      commit da cui li ha letti;
   4. **calcola lui** il numero successivo: l'aumento della patch, o il campo
