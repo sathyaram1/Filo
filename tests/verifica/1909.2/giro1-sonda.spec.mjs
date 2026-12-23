@@ -13,7 +13,7 @@ async function cancella(app, page, frase, percorsi, quanti = 1) {
   const fine = `Fatto ${frase}.`;
   await modelloFinto(app, [chiama('e1', 'ELIMINA_FILE', { percorsi }), { text: fine }]);
   await chiedi(page, frase);
-  await expect(page.locator('.dash-bubble-filo', { hasText: fine })).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThan(1);
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
   await clickConfirm(page, 'ok');
   await expect(tasto(page, /^↺ Rimetti$/)).toHaveCount(quanti, { timeout: 10_000 });
