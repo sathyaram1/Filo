@@ -80,7 +80,7 @@ test('crediti finiti: il riquadro della spiegazione lo dice, non mostra la riga 
   const page = await testServer.openReady(openTab, PAGINA);
   await chiediSpiegazione(app, page);
 
-  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/crediti/i);
+  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/non ha più credito/i);
   expect(await testoBolla(app, page)).not.toContain('402');
   expect(await testoBolla(app, page)).not.toMatch(/insufficient/i);
   // La frase nomina la pagina Crediti: da un sito qualunque ci si deve poter
