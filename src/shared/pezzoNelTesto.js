@@ -71,11 +71,9 @@
     const indietro = vecchia === k ? () => ora[k - 1] === ora[nuova - 1] : nuova === k ? () => prima[k - 1] === prima[vecchia - 1] : () => false;
     while (k > start && indietro()) { k--; vecchia--; nuova--; }
     const d = nuova - vecchia;
-    return {
-      start: start <= k ? start : start >= vecchia ? start + d : k,
-      end: end <= k ? end : end >= vecchia ? end + d : nuova,
-      toccato: k <= end && vecchia >= start,
-    };
+    const s = start <= k ? start : start >= vecchia ? start + d : k;
+    const e = end <= k ? end : end >= vecchia ? end + d : nuova;
+    return { start: s, end: e, toccato: k <= end && vecchia >= start, largo: { start: Math.min(s, k), end: Math.max(e, nuova) } };
   }
 
   // Lo stato di una correzione { prima, dopo } si legge dal testo, mai da un ricordo del clic: Ctrl+Z, una mano sul
