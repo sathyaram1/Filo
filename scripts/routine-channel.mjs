@@ -2839,6 +2839,17 @@ if (isMain) {
     const [azione, cartella, ramo, ...troppi] = args;
     if (troppi.length) { console.error(`git-server prende azione, cartella e al più un ramo: «${troppi.join(' ')}» è di troppo. Il server non è stato chiamato.`); process.exit(1); }
     process.exit(await eseguiGitServer({ azione, cartella, ramo, biglietto: mano.ticket || readTicket(ROOT) }));
+  } else if (cmd === 'porta-commit' || cmd === 'porta-ramo' || cmd === 'punta-nuova') {
+    const { portaCommit, portaRamoServer, puntaNuovaServer } = await import('./lib/porta-commit.mjs');
+    const massimo = { 'porta-ramo': 2, 'punta-nuova': 1 }[cmd] ?? Infinity;
+    if (args.length > massimo) { console.error(`${cmd}: «${args.slice(massimo).join(' ')}» è di troppo. Non ho fatto niente.`); process.exit(1); }
+    const [clone, ramo] = args;
+    const nelClone = () => operazioneGitInCorso(resolve(String(clone || '')));
+    const r = cmd === 'porta-commit' ? portaCommit({ root: ROOT, sha: args, aMeta: operazioneGitInCorso(ROOT) })
+      : cmd === 'porta-ramo' ? portaRamoServer({ clone, ramo, root: ROOT, aMeta: nelClone() })
+        : puntaNuovaServer({ clone, root: ROOT, aMeta: nelClone() });
+    for (const riga of r.righe) (r.ok ? console.log : console.error)(`${cmd}: ${riga}`);
+    process.exit(r.ok ? 0 : 1);
   } else if (cmd === 'ramo-server') {
     const ramo = String(args[0] || '').trim();
     const sha = String(args[1] || data.sha || '').trim();
