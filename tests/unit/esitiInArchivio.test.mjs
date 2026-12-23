@@ -150,7 +150,7 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
     [{ type: 'BARRA_SITI', operazione: 'aggiungi', indirizzo: 'youtube.com', _executed: true, _output: { gia: true, invariata: true, voce: 'YouTube' } },'È già fra le app della home · YouTube'],
     [{ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', _executed: true, _output: { invariata: true, voce: 'YouTube' } },'È già a quel posto fra le app della home · YouTube'],
     [{ type: 'ACCOUNT', voce: 'accedi', _executed: true, _output: { gia: 'dentro' } },'Eri già dentro Filo'],
-    [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } }, '✕', 'Nessuna scheda chiusa'],
+    [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } },'Nessuna scheda chiusa'],
   ];
   for (const [a, icona, testo] of casi) {
     const dalVivo = RA.riga(a);
