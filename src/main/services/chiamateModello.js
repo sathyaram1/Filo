@@ -288,10 +288,9 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
       // Senza filo la domanda non ha l'ora in testa: il turno la dice in fondo al system, con l'intervista.
       return [
         { role: 'system', content: `${sistema}\n\n${PROMPTS.filoChatContext({ ...payload, adesso: FC.quando(Date.now()) })}` },
-        ...(payload.threadMessages || []),
+        ...giro,
       ];
     }
-    const giro = payload.threadMessages || [];
     const i = Math.max(0, Math.min(giro.length, Number(payload.indiceDomanda) || 0));
     return FC.richiesta({ sistema, tratto: payload.filoTratto, scheda: giro.slice(0, i), domanda: giro[i] || null, giro: giro.slice(i + 1) });
   }
