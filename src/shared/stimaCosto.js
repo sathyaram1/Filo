@@ -356,7 +356,7 @@
     const voceN = nuovo ? voceDi(nuovo.ref, nuovo.registry) : null;
     const voceA = adesso ? voceDi(adesso.ref, adesso.registry) : null;
     if (!voceA) return 'Adesso questa funzione non ha un modello: non c\'è un costo con cui confrontarlo.';
-    if (voceN && voceN.model === voceA.model) return '';
+    if (voceN && voceN.model === voceA.model && (voceN.quality || '') === (voceA.quality || '')) return '';
     const sN = voceN ? stima(action, voceN, ctx) : null;
     const sA = stima(action, voceA, ctx);
     const chi = `quello che usa adesso («${String(adesso.ref).trim()}»)`;
