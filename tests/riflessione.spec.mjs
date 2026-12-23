@@ -3,8 +3,10 @@
 // proposte, i crediti finiti e Preferenze. Regole: patterns/la-riflessione-ha-argomenti-di-testo-e-promesse-nel-codice.md.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { mkdirSync } from 'node:fs';
-import { home } from './helpers/chatFinta.mjs';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { home, modelloFinto } from './helpers/chatFinta.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { homeIntera, campoRicerca } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { confirmText, clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
