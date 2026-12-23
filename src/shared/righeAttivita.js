@@ -227,7 +227,7 @@
     TOGLI_SALVATA: (a) => {
       const o = a._output || {};
       const quale = fra(o.titolo || a._titolo) || '«la pagina»';
-      if (o.rimessa) return aPezzi('↺', [o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
+      if (o.rimessa) return aPezzi([o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
       return aPezzi(['Tolta da «Aperti per dopo» ', quale]);
     },
     SCHEDE_CHIUSE: (a) => {
@@ -240,7 +240,7 @@
     RIAPRI_SCHEDA: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo || a._titolo) || '«la scheda»';
-      return aPezzi('↺', o.nonRaggiungibile ? [t, ' non risponde più · sotto c\'è il riassunto'] : ['Riaperta ', t]);
+      return aPezzi(o.nonRaggiungibile ? [t, ' non risponde più · sotto c\'è il riassunto'] : ['Riaperta ', t]);
     },
     RIPRENDI_AUDIO: (a) => {
       const o = a._output || {};
