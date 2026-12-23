@@ -24,7 +24,7 @@ test('le prove Android partono solo se il ramo tocca android/ o il suo strumento
   for (const f of ['android/app/build.gradle.kts', 'scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs']) {
     assert.equal(proveAndroid({ cambiati: ['a.txt', f] }).corre, true, f);
   }
-  const pc = proveAndroid({ cambiati: ['android/gradlew'], lontane: true });
+  const pc = proveAndroid({ cambiati: ['android/build.gradle.kts'], lontane: true });
   assert.equal(pc.corre, false);
   assert.match(pc.nota, /sul tuo PC le prove Android non le giro/);
   assert.equal(proveAndroid({ cambiati: ['a.txt'], lontane: true }).nota, '', 'un ramo che non tocca android/ non ne parla');
