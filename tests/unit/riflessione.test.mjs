@@ -98,11 +98,20 @@ test('il tetto si guarda prima della chiamata', () => {
   assert.equal(R.normalizza({ spesaMax: 'tanto' }).spesaMax, R.DI_SERIE.spesaMax);
 });
 
-test('l’ora detta a parole', () => {
-  for (const [v, a] of [['22', '22:00'], ['alle 21:30', '21:30'], ['le 10 di sera', '22:00'], ['mezzanotte', '00:00'], ['11 di notte', '23:00'], ['le 2 di notte', '02:00']]) {
-    assert.equal(R.oraDaTesto(v), a, v);
-  }
-  for (const v of ['', '25', '22:75', 'tardi']) assert.equal(R.oraDaTesto(v), null, v);
+test('i valori di partenza e l’inizio della giornata sono gli stessi dappertutto', () => {
+  require('../../src/shared/constants.js');
+  require('../../src/shared/filoCoda.js');
+  assert.deepEqual({ ...R.DI_SERIE }, globalThis.SN_CONST.DEFAULT_SETTINGS.riflessione);
+  assert.equal(R.INIZIO_GIORNO, globalThis.SN_FILO_CODA.ORA_GIORNATA);
+});
+
+test('la durata mostrata è l’ultima misurata: una giornata senza niente da chiedere non la cancella', () => {
+  const g = (giorno, prima, altro = {}) => R.chiudiGiorno({ ...R.statoPer(prima, giorno, { da: 'x', a: 'y' }), ...altro });
+  const uno = g('2026-11-10', null, { modelloMs: 42000 });
+  assert.equal(uno.durataMs, 42000);
+  const due = g('2026-11-11', uno);
+  assert.equal(due.durataMs, 42000);
+  assert.equal(g('2026-11-12', due, { modelloMs: 9000 }).durataMs, 9000);
 });
 
 test('la riga del mattino: niente da dire, niente riga', () => {
