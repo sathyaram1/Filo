@@ -612,11 +612,14 @@
   // ── Le icone messe a mano (#2556) ───────────────────────────────────────────────────────────────────────────────────
   // `bloccate`: quelle che l'uso non sposta. Solo nel tasto destro: la barra non si riordina da sé. Un salvato nato
   // prima dei blocchi li ricava: ciò che non sta al posto di partenza ce l'ha messo una persona.
-  function bloccateDi(layout, salvate) {
+  function bloccateDi(layout, salvate, originale = null) {
     if (Array.isArray(salvate)) return [...new Set(salvate)].filter((id) => ZONE_FILA.some((z) => layout[z].includes(id)));
+    // Solo le icone che il salvato aveva: una nata dopo l'ha aggiunta Filo.
+    const messe = (z) => (Array.isArray(originale && originale[z]) ? layout[z].filter((id) => originale[z].includes(id)) : []);
     return ZONE_FILA.flatMap((z) => {
-      const ferme = sottosequenza(DEFAULT[z].filter((id) => layout[z].includes(id)), layout[z]);
-      return layout[z].filter((id) => !ferme.has(id));
+      const qui = messe(z);
+      const ferme = sottosequenza(DEFAULT[z].filter((id) => qui.includes(id)), qui);
+      return qui.filter((id) => !ferme.has(id));
     });
   }
   const bloccata = (layout, id) => !!layout && Array.isArray(layout.bloccate) && layout.bloccate.includes(id);
