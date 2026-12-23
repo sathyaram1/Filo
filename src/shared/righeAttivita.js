@@ -251,7 +251,7 @@
     PAUSA_AUDIO: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo || a._titolo);
-      return t ? aPezzi('⏸', ['In pausa ', t]) : { icon: '⏸', text: 'Musica in pausa' };
+      return t ? aPezzi(['In pausa ', t]) : { icon: '⏸', text: 'Musica in pausa' };
     },
     MOSTRA_SCHEDA: (a) => {
       const o = a._output || {};
