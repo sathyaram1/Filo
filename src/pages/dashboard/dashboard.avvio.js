@@ -451,6 +451,7 @@ function voceRisolta(r, { sola, cambiata, finita }) {
       cambiata();
     }
   }
+  campo.addEventListener('input', () => { errore.textContent = ''; });
   campo.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
