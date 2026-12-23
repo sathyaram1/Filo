@@ -73,6 +73,9 @@ test('lo screenshot del feedback si scatta a Invia con password e carta coperte,
   legame(!allInvio, privacy, 'controlla l\'anteprima', 'anteprima della foto nel riquadro');
   const coperti = /if \(r\?\.code === 'coperture'\) return \{ segreti: true/.test(ui);
   legame(coperti, privacy, 'I campi password e di carta escono coperti', 'password e carta coperte nella foto');
+  const inVista = /perSegnalazione: true/.test(ui);
+  legame(inVista, privacy, 'Il resto di quei contenuti si vede', 'riquadri di altri siti in vista nella foto del feedback');
+  legame(!inVista, privacy, 'i riquadri di altri siti incorporati nella pagina escono grigi', 'riquadri di altri siti grigi nella foto del feedback');
 });
 
 test('l\'installer non è firmato con un certificato, e il documento sulla sicurezza lo dice', () => {
