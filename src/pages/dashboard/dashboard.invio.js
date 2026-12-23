@@ -142,6 +142,12 @@ async function runTurnAndContinue(args) {
   // Un blocco di attività per tutta la sequenza (#521): i turni automatici
   // sono passi dello stesso lavoro, non risposte diverse.
   const activity = Att.create(bubblesEl);
+  const chat = ensureChatId();
+  // La bolla della domanda, se c'è: in una ripresa il turno comincia dal suo blocco, che senza niente da dire sparisce.
+  const prima = activity.el.previousElementSibling;
+  const domanda = prima && prima.classList.contains('dash-bubble-user') ? prima : null;
+  const segna = () => segnaIlTurno(chat, domanda || (activity.el.isConnected ? activity.el : prima && prima.nextElementSibling));
+  segna();
   // Un turno solo: la sequenza «azione → esito → modello» la guida il main,
   // e la scheda la racconta in diretta dentro il blocco (runFiloTurn).
   const r = await runFiloTurn({ ...args, activity });
