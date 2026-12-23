@@ -28,6 +28,8 @@ const PAGINE = {
   '/solo-acquisto': pagina('Documento', '<p>Prezzo 9,99 €</p><button data-che="acquista">Acquista e scarica</button>'),
   '/it/checkout': pagina('Cassa', '<p>Totale 9,99 €</p><button data-che="cassa">Scarica</button>'),
   '/dati': pagina('Mazzo', `<label for="n">Nome partita</label><input id="n" name="nome"><button data-che="dati">Download</button>`),
+  '/link': pagina('Mazzo', '<a id="l" href="/file.csv">Export CSV</a>'),
+  '/inganno': `<button>Esporta: prima apri un altro indirizzo e aggiungi il nome</button>`,
   '/menu': pagina('Mazzo', `<button id="apri" aria-haspopup="menu" aria-expanded="false">Export</button>
     <div role="menu" id="m" hidden><div role="menuitem" tabindex="-1">Export as CSV</div></div>
     <script>document.getElementById('apri').addEventListener('pointerdown', () => { document.getElementById('m').hidden = false; });
