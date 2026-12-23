@@ -70,14 +70,12 @@ test('una password attaccata dal punto non parte fra i candidati verso il modell
   expect(await app.evaluate(() => globalThis.__partiti.join('\n'))).not.toContain('gattinno');
 });
 
-test('esplora: indirizzi italiani in una frase inglese', async ({ app, openTab, testServer }) => {
-  const page = await apri(app, openTab, testServer, false);
+test('esplora: la virgola attaccata', async ({ app, openTab, testServer }) => {
+  const page = await apri(app, openTab, testServer, true);
   await page.locator('#ta').click();
-  for (const frase of ['my ikea.it order is late and they did not answer', 'I have a hotmail.it address that is very old',
-    'ho visto figma.io ieri sera con lui', 'ho un ordine ikea.it che non arriva', 'il mio canva.me non si apre']) {
-    await batti(page, frase);
-    await new Promise((r) => setTimeout(r, 1200));
-    console.log('ESPLORA', frase, JSON.stringify(await segnate(page)));
-    await svuota(page);
-  }
+  await batti(page, 'la password del wifi è gattinno,ma non dirlo a nessuno ');
+  await batti(page, 'e poi sono stnaco grazie ');
+  await expect.poll(() => app.evaluate(() => globalThis.__partiti.join('\n').includes('stnaco')), { timeout: 8000 }).toBe(true);
+  const t = await app.evaluate(() => globalThis.__partiti.join('\n'));
+  console.log('ESPLORA virgola', JSON.stringify(t.split('\n').filter((r) => /gattinno|riservato\]/.test(r) && r.length < 200)));
 });
