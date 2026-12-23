@@ -279,7 +279,7 @@ export async function esegui({ argv, gh, attendi, riassunto = () => {}, log = ()
 }
 
 const ghVero = (args) => execFileSync('gh', args, {
-  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GH_TETTO_MS, maxBuffer: 16 * 1024 * 1024,
+  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: GH_TETTO_MS, maxBuffer: 16 * 1024 * 1024, windowsHide: true,
 });
 
 async function main() {
