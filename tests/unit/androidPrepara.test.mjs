@@ -2,7 +2,7 @@
 // seconda corsa e quando riscrive le impronte (#3121). Il comando è quello vero; il resto è in tests/helpers/androidFinto.mjs.
 
 import '../helpers/senzaSessione.mjs';
-import { test } from 'node:test';
+import { test as diNode } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
