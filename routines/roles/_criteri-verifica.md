@@ -55,8 +55,8 @@
    prima di scriverne o giudicarne una: una prova nuova che ne viola un punto
    è un rilievo interno, e lo è un comportamento cambiato di proposito con la
    prova vecchia lasciata rossa.
-   `npm run test:importanti` è verde e sotto il suo tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo
-   l'owner e il manutentore: un ramo che ci aggiunge un cammino senza che il
+   `npm run test:importanti` è verde e sotto il suo tetto. L'elenco dei
+   cammini (`tests/importanti.spec.mjs`) lo cambiano solo l'owner e il manutentore: un ramo che ci aggiunge un cammino senza che il
    feedback lo chieda è un rilievo, e uno nuovo entra togliendone o
    accorciandone un altro.
 12. **Chi decide.** Una scelta che il modello può fare col contesto non la fa il codice (`filo_design.txt` § CHI DECIDE). Una regola sul testo, una parola chiave o una soglia messe al posto del modello sono un rilievo, salvo le eccezioni scritte lì.
