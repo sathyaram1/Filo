@@ -45,7 +45,11 @@
   // I campi del compito che smista (§3.5), per lo strumento e per il server. Il `testo` del guasto apre un feedback,
   // quello delle altre operazioni sta nel turno della domanda.
   const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
-  function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
+  // Il perché di `consiglio` (una risposta fuori dall'elenco del § 3.1, #3412) è la riga sola che legge l'owner.
+  function tettoTestoSmistamento(op) {
+    if (op === 'consiglio') return FORMA_OWNER.caratteriRiga;
+    return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno;
+  }
 
   // Cosa resta all'owner anche con un principio già scritto o su un rilievo (#3478, D-339): il resto passa dal
   // manutentore. Lo dichiara chi smista, e il valore è da elenco perché lo legge anche il manutentore.
