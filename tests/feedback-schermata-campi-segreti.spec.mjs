@@ -333,6 +333,32 @@ test('#2116.3: dentro un contenuto di un altro sito restano coperti la password 
   expect(await quota(page, foto[0], { left: f.x + 150, top: f.y + 3, width: 180, height: 22 }, ROSA), 'il resto del riquadro si deve vedere').toBeGreaterThan(0.9);
 });
 
+// Dove il segreto si sa che c'è ma non in che punto (riquadro ruotato, o che coi suoi script vietati non si fa
+// ritrovare) esce coperto tutto il riquadro; ruotato e senza niente di riservato resta in vista.
+test('#2116.3: un contenuto ruotato si vede finché non ripete la carta, e uno coi suoi script vietati che la mostra esce grigio', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const girato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}"><b id="a">Anteprima</b></body>`);
+  const vietato = testServer.html(`<!doctype html><body style="margin:0;background:${tinta(ROSA)}"><input autocomplete="cc-number" value="4111 1111 1111 1111"></body>`, { pubblico: true });
+  const page = await testServer.openReady(openTab, `<!doctype html><html><head><meta charset="utf-8"><title>Cassa</title></head><body>
+    <iframe id="girato" src="${girato}" style="width:300px;height:100px;border:0;margin:60px;transform:rotate(10deg)"></iframe>
+    <iframe id="vietato" sandbox src="${vietato}" style="width:300px;height:100px;border:0"></iframe>
+    <p><label for="c">Numero della carta</label> <input id="c" autocomplete="cc-number"></p></body></html>`);
+  await superaAvviso(app, { obbligatorio: false });
+  await reteFinta(app);
+  const g = await page.locator('#girato').boundingBox();
+  const centro = { left: g.x + g.width / 2 - 60, top: g.y + g.height / 2 - 15, width: 120, height: 30 };
+  // Con un riquadro che non si riesce a coprire nel punto giusto tornano grigi tutti: quello ruotato si guarda da solo.
+  let foto = await schermataDi(app, page, 'La cassa non va (1)');
+  expect(await quota(page, foto, dentro(await page.locator('#vietato').boundingBox()), GRIGIO), 'la carta nel riquadro coi suoi script vietati è scoperta').toBe(1);
+  await page.locator('#vietato').evaluate((el) => el.remove());
+  foto = await schermataDi(app, page, 'La cassa non va (2)');
+  expect(await quota(page, foto, centro, ROSA), 'il contenuto ruotato non si vede').toBeGreaterThan(0.9);
+  await page.fill('#c', '5500 0000 0000 0004');
+  await page.frameLocator('#girato').locator('#a').evaluate((el) => { el.textContent = '5500 0000 0000 0004'; });
+  foto = await schermataDi(app, page, 'La cassa non va (3)');
+  expect(await quota(page, foto, centro, GRIGIO), 'il numero ripetuto nel contenuto ruotato è scoperto').toBe(1);
+});
+
 // Un riquadro piantato non dice se dentro c'è una password: resta grigio, e la foto parte lo stesso.
 test('#2116.3: un contenuto di un altro sito che non risponde esce grigio e lo screenshot parte', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
