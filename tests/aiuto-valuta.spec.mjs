@@ -264,8 +264,7 @@ const parere = (text, ...correzioni) => JSON.stringify({ text, correzioni: corre
 const FATTA = /sn-sidebar-correzione-fatta/;
 
 // #1449.1
-function dueCampi(ordine) {
-  return async ({ app, openTab, testServer }) => {
+async function dueCampi({ app, openTab, testServer }, ordine) {
     test.setTimeout(90_000);
     await prepara(app, { risposte: [
       ['Al lago', parere('Parere sul lago.', ['mei amici', 'miei amici']), 'uno'],
