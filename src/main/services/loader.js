@@ -34,6 +34,7 @@ require(path.join(SHARED, 'tasti.js'));
 // Dove sta ogni icona globale (riga, «Altro…», barra laterale): la legge la barra, la scrive il main.
 require(path.join(SHARED, 'disposizioneIcone.js'));
 require(path.join(SHARED, 'ordineIcone.js')); // #2556 — l'ordine dall'uso del tasto destro
+require(path.join(SHARED, 'combinazioni.js')); // #2556 — i tasti dati alle icone: DOPO tasti e disposizioneIcone
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
 require(path.join(SHARED, 'pannelliApp.js')); // #1433 — il pannello di destra delle app: cataloghi e mosse (logica pura)
 require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file di codice: vista codice e associazioni
