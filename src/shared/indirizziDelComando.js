@@ -220,8 +220,12 @@
       let i = 0;
       if (!rete(nomi[0])) {
         if (C.nonLanciaAltro(parole.map((p) => p.testo.toLowerCase()), parole.map((p) => p.testo))) return;
-        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z|da|k)?sh$/.test(nomi[0]) ? 'bash' : '';
-        if (prof < 4) for (const p of parole.slice(1)) if (/\s/.test(p.testo)) comandoIntero(p.testo, dentro ? { ...c, shell: dentro } : c, prof + 1);
+        const dentro = /^(?:pwsh|powershell)$/.test(nomi[0]) ? 'powershell' : nomi[0] === 'cmd' ? 'cmd' : /^(?:ba|z)sh$/.test(nomi[0]) ? 'bash' : /^(?:da|k)?sh$/.test(nomi[0]) ? 'sh' : '';
+        for (const p of parole.slice(1)) {
+          if (!/\s/.test(p.testo)) continue;
+          if (prof < 4) comandoIntero(p.testo, dentro ? { ...c, senzaAnsi: false, shell: dentro } : c, prof + 1);
+          else if (C.nominaRete(p.testo)) illeggibile();
+        }
         i = nomi.findIndex((n, k) => k > 0 && rete(n));
         if (i < 0) return;
       }
