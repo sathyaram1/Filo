@@ -341,7 +341,8 @@
 
   // `data-moto` sull'ospite dice che l'icona si sta muovendo davvero: la rotella di prima si nasconde solo allora.
   function applicaCorso(host) {
-    const svg = iconaIn(host);
+    // Una riga può avere più icone (la rete e il suo segnale): si muove quella che ha un «in corso».
+    const svg = eIcona(host) ? host : [...host.querySelectorAll('svg[data-ic]')].find((s) => motoDi(s)?.corso);
     const mosso = host.hasAttribute('data-in-corso') && !!svg && avviaGiro(svg);
     if (mosso) { if (host.getAttribute('data-moto') !== 'corso') host.setAttribute('data-moto', 'corso'); return; }
     if (host.hasAttribute('data-moto')) host.removeAttribute('data-moto');
