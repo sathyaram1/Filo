@@ -42,7 +42,7 @@ const {
   compitoSenzaTestoDiAltri, ricordaSegnalazione, nuovaConversazioneAiuto, segnaLetturaAiuto, segnaTestoNellAiuto,
   segnaPaginaDiFiloNellAiuto, fileScaricato, decisioneAutonomia, decisioneAzionePagina, decisioneComandoAMano, fraseNo,
   executeFiloAction, azioneNelFilo, azioneDellAiuto, segnaChatAiuto, chatAiutoDi,
-  ingressiContati, segnalazioneSenzaPersona,
+  ingressiContati, riquadroDomanda, segnalazioneSenzaPersona,
 } = require('./autonomiaFonti');
 const { apriPaginaSalvata } = require('./osservazioniPerModello');
 const ConsiglioAutonomia = require('./consiglioAutonomia');
