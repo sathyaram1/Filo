@@ -244,8 +244,17 @@
     return Number.isFinite(n) && n >= 0 ? Math.min(TETTO_MAX, n) : null;
   }
 
+  // Quello che uno scaricamento chiesto in chat fa leggere al modello e che ha scritto il sito: il nome del file e le scritte
+  // dei pulsanti, anche mentre aspetta il sì (la domanda nomina `_pulsante`). Una regola per le uscite e per l'autonomia (#1829).
+  function testiDelloScaricamento(a) {
+    const o = a && a._output && typeof a._output === 'object' ? a._output : {};
+    const lista = (l) => (Array.isArray(l) ? l : []);
+    return [a && a._pulsante, ...(o.avviato ? [o.nome, o.pulsante] : []), o.premuto, ...lista(o.simili), ...lista(o.colSi).map((x) => x && x.testo)]
+      .filter((t) => typeof t === 'string' && t.trim());
+  }
+
   global.SN_AGIRE_PAGINA = {
-    COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
+    testiDelloScaricamento, COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
     TETTO_MAX, tettoValido, ESPORTA_FILE,
   };
