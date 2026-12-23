@@ -247,7 +247,7 @@ class ChiusuraSchede {
   // download, redirect bloccato): senza archiviarla, a differenza di closeTab.
   _dropTab(tab) {
     const idx = this.tabs.findIndex((t) => t.id === tab.id);
-    if (idx < 0) return false;
+    if (idx < 0) return this._buttaInGiudizio(tab);
     Strade.misura('chiusa', this, tab);
     this._avvisaSorvegliante(tab, 'chiusa');
     ContatoriHomePagina.misura('proposteVia', tab._proposte);
