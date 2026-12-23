@@ -96,6 +96,8 @@ if (process.argv.includes('--filo-suppress-autoplay')) {
 // Va registrato prima degli script di pagina: certi siti fermano il contextmenu in capture,
 // e a parità di fase vince chi si è registrato prima.
 let contextMenuHandler = null;
+// Fra la pagina letta e i content script pronti (frame principale): quello che arriva intanto si tiene per loro.
+let filoInArrivo = false;
 // I siti col menu proprio (#975): la sonda va nel mondo della pagina prima dei suoi script. content.js dice, coi siti
 // scelti nelle impostazioni, se qui il tasto destro va prima alla pagina; Shift allora porta al menu di Filo.
 let MenuDelSito = null;
@@ -154,7 +156,8 @@ try {
       try { e.stopImmediatePropagation(); } catch (_) {}
       return;
     }
-    if (!IS_SUBFRAME) { riservaSeLaPaginaTace(e, clic); return; }
+    // Pagina ancora in lettura: Filo può tardare quanto lei. Dal suo primo disegno in poi arriva subito, e il clic si tiene.
+    if (!IS_SUBFRAME && !filoInArrivo) { riservaSeLaPaginaTace(e, clic); return; }
     // #405 — primo tasto destro dentro un riquadro: i content script non sono
     // ancora montati (li montiamo solo all'uso). Montali ORA e rigioca questo
     // stesso clic appena l'handler è pronto, così il primo tentativo apre il
@@ -212,9 +215,7 @@ ipcRenderer.on('filo:esc-dal-main', (_event, giro, mod) => {
 // Il clic destro si rigioca, in copia, quando l'handler vero è pronto; un gesto dato intanto lo scarta senza menu.
 // L'ascolto dei gesti nasce qui, prima degli script del sito, che in cattura potrebbero fermarli.
 let tastoDestroInAttesa = null;
-if (IS_SUBFRAME) {
-  try { tastoDestroInAttesa = require('./menu-del-sito.js').tastoDestroInAttesa(window); } catch (e) { console.error('[Filo CS] tasto destro in attesa', e); }
-}
+try { tastoDestroInAttesa = require('./menu-del-sito.js').tastoDestroInAttesa(window); } catch (e) { console.error('[Filo CS] tasto destro in attesa', e); }
 function replayContextMenu(e, clic) {
   const { RIGIOCO_MS } = require('./menu-del-sito.js');
   const attesa = tastoDestroInAttesa;
@@ -560,8 +561,21 @@ ipcRenderer.on('filo:broadcast', (_event, msg) => {
   consegnaBroadcast(msg);
 });
 
+// I messaggi arrivati mentre i content script partivano, con chi li ha già avuti: gli altri li ricevono appena ascoltano.
+const messaggiPresto = [];
+function finisceArrivo() {
+  filoInArrivo = false;
+  for (const { msg, avuto } of messaggiPresto.splice(0)) {
+    for (const fn of broadcastListeners) {
+      if (avuto.has(fn)) continue;
+      try { fn(msg, { id: 'filo-desktop' }, () => {}); } catch (e) { console.warn('[Filo CS] listener err', e); }
+    }
+  }
+}
+
 function consegnaBroadcast(msg) {
   const deliver = () => {
+    if (filoInArrivo) messaggiPresto.push({ msg, avuto: new Set(broadcastListeners) });
     for (const fn of broadcastListeners) {
       try { fn(msg, { id: 'filo-desktop' }, () => {}); } catch (e) { console.warn('[Filo CS] listener err', e); }
     }
@@ -1183,7 +1197,7 @@ function loadScripts() {
 }
 
 function start() {
-  injectStyles();
+  if (!stiliMessi) injectStyles();
   loadScripts();
   try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
@@ -1214,6 +1228,17 @@ function startCookiesInFrame() {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go, { once: true });
   else go();
+}
+
+// Il rifiuto dei cookie non aspetta il disegno: il banner resterebbe sotto le dita dell'utente. loadScripts() ritrova
+// questi moduli già caricati.
+function startCookies() {
+  if (!/^https?:/i.test(window.location.href || '')) return;
+  try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules', e); }
+  try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
+  try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
+  try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
+  try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
 }
 
 // #405 — montaggio dei content script in un riquadro incorporato: una volta
@@ -1302,10 +1327,17 @@ if (!IS_SUBFRAME) {
   contentScriptsStarted = true;
   startSafebrowse();
   startColoreSito();
+  const quandoSiVede = () => {
+    filoInArrivo = true;
+    injectStyles();
+    startCookies();
+    const parti = () => { try { start(); } finally { waitForContentScripts(finisceArrivo); } };
+    require('./appena-disegnata.js')(window, { prepara: require.preparaResto, fai: parti });
+  };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
+    document.addEventListener('DOMContentLoaded', quandoSiVede, { once: true });
   } else {
-    start();
+    quandoSiVede();
   }
 } else {
   startCookiesInFrame();

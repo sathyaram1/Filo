@@ -4,7 +4,6 @@
 
 'use strict';
 
-const fs = require('node:fs');
 const { CANALI, CON_PRELOAD } = require('../../preload/riquadri-ospitati.js');
 
 // "processo:routing" del riquadro → il frame che lo ospita.
@@ -108,8 +107,8 @@ function eventoDel(e, f, alValore) {
 
 function leggiSorgente() {
   if (sorgente === null) {
-    const { percorsoDelPreload } = require('../preloadPacchetto');
-    sorgente = fs.readFileSync(percorsoDelPreload(), 'utf8');
+    // Intero: qui dentro non c'è un webFrame del riquadro che esegua il resto quando arriva.
+    sorgente = require('../preloadPacchetto').tuttoInsieme();
   }
   return sorgente;
 }

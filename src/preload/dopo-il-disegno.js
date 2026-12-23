@@ -10,7 +10,8 @@ const PEZZO_MS = 6;
 // Una pagina nascosta può non disegnare mai.
 const SENZA_DISEGNO_MS = 250;
 
-module.exports = function dopoIlDisegno(finestra, { ora = () => performance.now() } = {}) {
+// `prepara`: fa arrivare il codice dei pezzi (preloadPacchetto.js) senza fermare la pagina.
+module.exports = function dopoIlDisegno(finestra, { ora = () => performance.now(), prepara = null } = {}) {
   const coda = [];
   const chiusi = new Set();
   let inCorso = false;
@@ -48,7 +49,10 @@ module.exports = function dopoIlDisegno(finestra, { ora = () => performance.now(
     if (finestra.scheduler && typeof finestra.scheduler.postTask === 'function') finestra.scheduler.postTask(r, { priority: 'background' });
     else setTimeout(r, 0);
   });
-  const aPezzi = async () => { while (coda.length) { await cede(); esegui(ora() + PEZZO_MS); } };
+  const aPezzi = async () => {
+    if (prepara) { try { await prepara(); } catch (_) {} }
+    while (coda.length) { await cede(); esegui(ora() + PEZZO_MS); }
+  };
 
   return {
     // `nome`: il globale che il passo registra, promesso da subito.

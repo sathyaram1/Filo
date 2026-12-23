@@ -6,7 +6,6 @@ const {
   titoloInAttesa, urlDellaPagina
 } = require('./comuni');
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
-const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const Cookies = require('../services/cookies');
 const { installSafebrowse, avviataDa } = require('./tabSafebrowse');
@@ -46,7 +45,7 @@ function filoSingletonKey(url) {
   if (u.hostname === 'newtab') return null;
   return u.hostname + u.pathname;
 }
-const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-preload.js');
+const PRELOAD_INTERNO = 'src/preload/internal-preload.js';
 function idInUso(id) {
   for (const w of BrowserWindow.getAllWindows()) {
     const tm = w && !w.isDestroyed?.() && w._filoTabs;
@@ -104,7 +103,7 @@ class AperturaSchede {
     const view = new WebContentsView(opts.webContents ? { webContents: opts.webContents, webPreferences } : { webPreferences });
     // Una vista che si chiude è già fuori dalla lista delle schede mentre spedisce le ultime caselle (#1775): il segno
     // la tiene di Filo fino all'ultimo messaggio (origine.js, vistaInterna).
-    view.webContents._filoVistaInterna = webPreferences.preload === INTERNAL_PRELOAD;
+    view.webContents._filoVistaInterna = webPreferences.preload === percorsoDelPreload(PRELOAD_INTERNO);
     // Qui e nella finestrella di accesso (finestreDellaPagina.js) una vista diventa una pagina dei siti: gli strumenti per
     // sviluppatori si aprono solo su queste (#981).
     view.webContents._filoPaginaWeb = !view.webContents._filoVistaInterna;
@@ -128,15 +127,15 @@ class AperturaSchede {
   _preferenzeWeb(url, partition, opts = {}) {
     const isInternal = url.startsWith('filo://');
     const webPreferences = {
-      preload: isInternal ? INTERNAL_PRELOAD : percorsoDelPreload(),
+      preload: isInternal ? percorsoDelPreload(PRELOAD_INTERNO) : percorsoDelPreload(),
       // Per le pagine interne (filo://) usiamo contextIsolation:false così
       // possiamo overwritare window.chrome direttamente — i file portati
       // dall'estensione si aspettano chrome.* in scope globale. Le pagine
       // web esterne mantengono l'isolation (codice non fidato).
       contextIsolation: !isInternal,
-      // Un buco nell'isolamento di una pagina web troverebbe un processo chiuso, non Node (#834). Le pagine interne
-      // si decidono a parte: il loro preload richiede ancora i moduli da disco.
-      sandbox: !isInternal,
+      // Un buco nell'isolamento di una pagina web troverebbe un processo chiuso, non Node (#834). Vale anche per le
+      // pagine interne: lì Node si pagava 15-20 ms a ogni apertura.
+      sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
       // #405 — i riquadri incorporati (video, mappe, commenti, moduli) sono

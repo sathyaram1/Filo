@@ -80,10 +80,10 @@ function avvia({ app, BrowserWindow, finestra }) {
         const captureWin = new BrowserWindow({
           width: 1280, height: 800, show: true,
           webPreferences: {
-            // Come le schede: la pagina web col preload impacchettato, in sandbox; quella interna col suo.
-            preload: preloadName === 'page-preload.js' ? require('./preloadPacchetto').percorsoDelPreload() : path.join(__dirname, '..', 'preload', preloadName),
+            // Come le schede: il preload impacchettato, in sandbox.
+            preload: require('./preloadPacchetto').percorsoDelPreload(`src/preload/${preloadName}`),
             contextIsolation: preloadName !== 'internal-preload.js',
-            sandbox: preloadName !== 'internal-preload.js', nodeIntegration: false,
+            sandbox: true, nodeIntegration: false,
           },
         });
         // Non è una scheda: senza il segno la pagina interna parlerebbe ai servizi come un sito (#1506).

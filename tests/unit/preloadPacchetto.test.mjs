@@ -15,7 +15,7 @@ import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
-const { componi, scrivi, runtime, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
+const { componi, scrivi, runtime, guastiNelPacchetto, POSTO_DEL_RESTO, PACCHETTI, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
 // I moduli di Node chiesti da qualcuno nel pacchetto che la sandbox non ha, col perché va bene così.
@@ -82,8 +82,75 @@ test('i fogli che i pannelli chiusi dei content script leggono viaggiano nel pac
     for (const n of fogli) assert.ok(pacchetto.testi.includes(`src/styles/${n}`), `${f} legge ${n}, che non è nel pacchetto`);
   }
   // Il testo dentro è quello del file, intero.
-  const r = runtime({}, eval(`(${pacchetto.codice.match(/const TESTI = (\{[\s\S]*?\n\});/)[1]})`), () => { throw new Error('no'); });
+  const r = aPezzi(pacchetto).richiedi;
   assert.equal(r('node:fs').readFileSync('/src/content/../styles/menu.css', 'utf8'), leggi('src', 'styles', 'menu.css'));
+});
+
+// Il pacchetto vero coi suoi moduli finti spenti: il resto arriva dal main come nell'app, e si conta quante volte.
+function aPezzi(p, { ingresso = 'src/preload/page-preload.js' } = {}) {
+  const pezzi = p.resto.split('\n//--- pezzo ---\n');
+  const giri = { subito: 0, aPezzi: 0 };
+  const electron = {
+    webFrame: { executeJavaScript: (c) => { (0, eval)(c); return Promise.resolve(0); } },
+    ipcRenderer: {
+      sendSync: (canale, i, da) => { assert.equal(canale, 'filo:resto-del-preload'); assert.equal(i, ingresso); giri.subito += 1; return { quanti: pezzi.length, pezzi: pezzi.slice(da) }; },
+      invoke: async (canale, i, n) => { giri.aPezzi += 1; return { quanti: pezzi.length, pezzo: pezzi[n] }; },
+    },
+  };
+  const RESTO = JSON.parse(p.codice.match(/^const RESTO = (.*);$/m)[1]);
+  const mod = {};
+  const richiedi = runtime({ '/a.js': new Function('exports', 'require', 'module', 'module.exports = require;') }, {}, () => electron, RESTO);
+  mod.richiedi = richiedi;
+  mod.prepara = richiedi('/a.js').preparaResto;
+  return { ...mod, giri, pezzi };
+}
+
+test('il nucleo resta piccolo: quello che serve prima del disegno, e niente di quello che carica loadScripts', () => {
+  for (const [ingresso, tetto] of [['src/preload/page-preload.js', 1_100_000], ['src/preload/internal-preload.js', 260_000]]) {
+    const p = componi({ ingresso });
+    assert.ok(p.codice.length < tetto, `${ingresso}: ${p.codice.length} caratteri letti da ogni pagina prima di cominciare`);
+    for (const f of ['src/content/content.js', 'src/content/sidebar.js', 'src/shared/prompts.js']) {
+      assert.ok(p.moduli.includes(f) && !p.nucleo.includes(f), `${f} è tornato nel nucleo`);
+    }
+    // Un carattere solo fuori da ASCII raddoppia la memoria di tutto il testo in ogni pagina.
+    assert.doesNotMatch(p.codice + p.resto, /[^\x00-\x7f]/);
+  }
+});
+
+test('il resto arriva una volta sola: a pezzi quando la pagina è ferma, tutto insieme se qualcuno lo chiede prima', async () => {
+  const piano = aPezzi(pacchetto);
+  await piano.prepara();
+  assert.equal(piano.giri.aPezzi, piano.pezzi.length);
+  piano.richiedi('/src/shared/qr.js');
+  assert.equal(piano.giri.subito, 0, 'già arrivato: nessuna attesa');
+
+  const fretta = aPezzi(pacchetto);
+  const inCorso = fretta.prepara();
+  fretta.richiedi('/src/shared/qr.js');
+  assert.equal(fretta.giri.subito, 1);
+  await inCorso;
+  fretta.richiedi('/src/shared/trascrizioneRighe.js');
+  assert.equal(fretta.giri.subito, 1);
+  assert.ok(fretta.giri.aPezzi <= 1, 'dopo la fretta non si richiede niente');
+});
+
+test('un carattere fuori da ASCII vale lo stesso dopo il pacchetto: stringhe, espressioni, barre', () => {
+  const dir = cartellaTemporanea('filo-pacchetto-');
+  try {
+    mkdirSync(join(dir, 'src', 'preload'), { recursive: true });
+    const src = "module.exports = ['è 😀 …', /[à-ù’]\\é/.source.length, /^[😀-😂]$/u.test('😁'), '\\\\è', `“${1}”`, new RegExp(String.raw`[•«]`).test('«')];";
+    writeFileSync(join(dir, 'src', 'preload', 'page-preload.js'), src);
+    const { codice } = componi({ radice: dir });
+    assert.doesNotMatch(codice, /[^\x00-\x7f]/);
+    const m = { exports: {} };
+    new Function('module', src)(m);
+    const corpo = codice.match(/"\/src\/preload\/page-preload\.js": function \([^)]*\) \{\n([\s\S]*?)\n\},/)[1];
+    const n = { exports: {} };
+    new Function('module', corpo)(n);
+    // La lunghezza del sorgente di un'espressione cambia; quello che riconosce no.
+    m.exports[1] = n.exports[1] = 0;
+    assert.deepEqual(n.exports, m.exports);
+  } finally { togliCartella(dir); }
 });
 
 // Un preload finto: moduli scritti qui, con la stessa `require` del pacchetto.
@@ -165,7 +232,7 @@ test('scrivi() mette il file intero e non lo riscrive se non cambia', () => {
     const prima = statSync(dest).mtimeMs;
     scrivi(dest);
     assert.equal(statSync(dest).mtimeMs, prima);
-    assert.deepEqual(readdirSync(dirname(dest)), ['page-preload.js'], 'nessun file provvisorio lasciato indietro');
+    assert.deepEqual(readdirSync(dirname(dest)), ['page-preload.js', 'page-preload.resto.js'], 'nessun file provvisorio lasciato indietro');
   } finally { togliCartella(dir); }
 });
 
@@ -183,9 +250,46 @@ test('il pacchetto di Filo porta il preload impacchettato, scritto prima dell\'a
 test('i pacchetti per Windows, Mac e Linux si guardano dentro prima di uscire', () => {
   for (const f of ['release.yml', 'verifica-mac.yml', 'verifica-linux.yml']) {
     const w = leggi('.github', 'workflows', f);
-    assert.match(w, /extractFile\(process\.argv\[1\], 'generato\/page-preload\.js'\)/, `${f}: nessuno controlla il preload nell'asar`);
-    assert.match(w, /componi\(\)\.codice/, `${f}: il preload nel pacchetto non si confronta coi sorgenti`);
+    assert.match(w, /guastiNelPacchetto\(\(f\) => asar\.extractFile\(process\.argv\[1\], f\)/, `${f}: nessuno confronta i preload nell'asar coi sorgenti`);
   }
+});
+
+test('un preload che manca nel pacchetto, o che non è quello dei sorgenti, si vede; i modelli finti delle prove non ci entrano', () => {
+  const file = new Map();
+  for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
+    const p = componi({ ingresso, perIlPacchetto: true });
+    assert.ok(!p.moduli.some((m) => m.startsWith('tests/')), `${ingresso}: una prova dentro il pacchetto di Filo`);
+    const nome = relative(ROOT, dest).split('\\').join('/');
+    file.set(nome, p.codice).set(nome.replace(/\.js$/, '.resto.js'), p.resto);
+  }
+  const estrai = (f) => { if (!file.has(f)) throw new Error('non c\'è'); return file.get(f); };
+  assert.deepEqual(guastiNelPacchetto(estrai), []);
+  file.delete('generato/internal-preload.js');
+  file.set('generato/page-preload.resto.js', 'altro');
+  assert.equal(guastiNelPacchetto(estrai).length, 2);
+});
+
+test('il motore dell\'antiphishing coi suoi elenchi resta nel main: linkSospetto lo chiede solo fuori dalle pagine', () => {
+  for (const ingresso of Object.keys(PACCHETTI)) {
+    const m = componi({ ingresso }).moduli;
+    assert.ok(!m.some((k) => k.includes('safebrowse/engine') || k.includes('siti-piu-visitati')), `${ingresso} porta gli elenchi dell'antiphishing`);
+  }
+  assert.match(leggi('src', 'shared', 'linkSospetto.js'), /process\.type === 'renderer'\)\) \{\s*\(\{ imitazione/);
+});
+
+test('i pezzi arrivati dopo vedono process e Buffer del preload, e un elemento della pagina col nome del loro posto non li ferma', () => {
+  const p = componi();
+  const riga = (n) => p.codice.split('\n').some((l) => l.includes(n));
+  assert.ok(riga("Object.defineProperty(globalThis, '__filoResto'"), 'il posto dei pezzi si leggerebbe da un elemento della pagina');
+  const mondo = vm.createContext({});
+  vm.runInContext(POSTO_DEL_RESTO, mondo);
+  for (const pezzo of p.resto.split('\n//--- pezzo ---\n')) vm.runInContext(pezzo, mondo);
+  const posto = vm.runInContext('globalThis.__filoResto', mondo);
+  assert.ok(posto.length > 1);
+  const chiave = '/src/shared/tasti.js';
+  const pieno = posto.map((f) => f({ type: 'renderer', platform: 'darwin' })).find((x) => x.MODULI[chiave]);
+  pieno.MODULI[chiave]({}, () => ({}), { exports: {} }, chiave, '/src/shared');
+  assert.equal(vm.runInContext('SN_TASTI.suMac()', mondo), true, 'un modulo del resto non legge il process del preload');
 });
 
 test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornano fuori dalla sandbox', () => {
@@ -202,6 +306,6 @@ test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornan
     assert.doesNotMatch(src, /contextIsolation:\s*false/, `${f}: senza isolamento`);
   }
   const tabs = sorgenteSchede();
-  assert.match(tabs, /sandbox: !isInternal,/, 'le schede web nascono in sandbox; solo le interne, decise a parte, no');
+  assert.match(tabs, /sandbox: true,/, 'le schede nascono in sandbox, quelle di Filo comprese');
   assert.doesNotMatch(tabs, /page-preload\.js'\)/, 'le schede web usano il preload impacchettato, non quello da disco');
 });
