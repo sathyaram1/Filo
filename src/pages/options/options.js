@@ -919,6 +919,7 @@
   let chiaveDelleStime = null;
   async function caricaStime(opts) {
     const mio = ++stimaGiro;
+    hostMisurati.rileggi();
     if (!stimaCtx && modelChains) ModelChain.aggiornaCosti(modelChains);
     let ctx = null;
     try {
