@@ -214,6 +214,7 @@ Rispondi.init({
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();
+const cancellate = new Set();
 Coda.init({
   send,
   bubblesEl,
