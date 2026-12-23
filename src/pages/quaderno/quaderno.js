@@ -260,14 +260,18 @@
 
   // ── Azioni ───────────────────────────────────────────────────────────────
 
-  function esito(testo, { rimetti: id = null } = {}) {
+  const alDiario = (id, cosa, altro) => send({ type: MSG.FILO_DIARIO_RIGA, id, cosa, ...altro });
+  // Un gesto non riuscito non è una riga sparita: la riga c'è ancora, e si riprova.
+  const mancata = (r) => (r && r.ok ? 'Non c\'era più: ecco com\'è adesso' : 'Non ci sono riuscito: riprova.');
+
+  function esito(testo, { rimetti: id = null, diario = false } = {}) {
     const e = $('esito');
     e.textContent = testo;
     if (id) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Rimetti';
-      b.addEventListener('click', () => rimetti({ id }));
+      b.addEventListener('click', () => rimetti({ id, diario }));
       e.append(' · ', b);
     }
     e.hidden = false;
