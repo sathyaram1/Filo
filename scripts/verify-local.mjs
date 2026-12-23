@@ -1497,10 +1497,7 @@ if (isMain) {
       if (r.replayed) console.log('(critica già registrata su questo giro: ristampo la fase 2, il giro non si ripaga)');
       console.log(codaText({ findings: r.decision.fix, derived: r.decision.derived, external: r.decision.external, budgets: r.decision.budgets, branch, instructions: codaDalServer(caps.fixInstructions) || leggiCoda() }));
     } else if (r.outcome === 'stop') {
-      const sospesi = Array.isArray(r.decision.sospesi) && r.decision.sospesi.length
-        ? `\nAltri rilievi interni della stessa critica, che restano davanti a chi riprende dopo la risposta dell'owner:\n${ROUND.formatFindings(r.decision.sospesi)}`
-        : '';
-      console.log(`══ ESITO: il lavoro si ferma ══\n${ROUND.RILIEVI_CHE_FERMANO}\n${ROUND.formatFindings(r.decision.blocking)}${sospesi}`);
+      console.log(`══ ESITO: il lavoro si ferma ══\n${ROUND.RILIEVI_CHE_FERMANO}\n${testoDelFermo(r.decision.blocking, r.decision.sospesi)}`);
       if (r.decision.external && r.decision.external.length) {
         console.log(`Rilievi esterni (non toccano a questo lavoro): ciascuno diventa un feedback suo, lo apre chi guida dal report.\n${derivatiText(r.decision.external)}`);
       }
