@@ -167,8 +167,8 @@ function contaDisposizione(layout, incognito) {
 }
 
 // Alle schede e alle barre delle finestre dello stesso tipo: un menu o una barra con la disposizione vecchia, al primo
-// trascinamento, la riscriverebbe.
-function annuncia(layout, { incognito = false } = {}) {
+// trascinamento, la riscriverebbe. `ordine`: cambiata dall'uso, un menu aperto la tiene per la prossima volta.
+function annuncia(layout, { incognito = false, ordine = false } = {}) {
   contaDisposizione(layout, incognito);
   const tipo = globalThis.SN_MSG?.MSG?.ICON_LAYOUT_CHANGED || 'icon_layout_changed';
   for (const win of BrowserWindow.getAllWindows()) {
