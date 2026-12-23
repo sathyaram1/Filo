@@ -165,8 +165,12 @@ function pausaERipresa(dove) {
     await ripristina(app);
   };
 }
-test('il lettore fuori dal documento si mette in pausa e riparte da dov\'era', pausaERipresa('fuori dal documento'));
-test('il lettore in un componente chiuso si mette in pausa e riparte da dov\'era', pausaERipresa('in un componente chiuso'));
+test('il lettore fuori dal documento si mette in pausa e riparte da dov\'era', async ({ app, shell, openTab, testServer }) => {
+  await pausaERipresa('fuori dal documento')({ app, shell, openTab, testServer });
+});
+test('il lettore in un componente chiuso si mette in pausa e riparte da dov\'era', async ({ app, shell, openTab, testServer }) => {
+  await pausaERipresa('in un componente chiuso')({ app, shell, openTab, testServer });
+});
 
 test('un avviso accanto alla musica che suona non la fa credere ferma', async ({ app, openTab, testServer }) => {
   await home(app);
