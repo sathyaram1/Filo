@@ -79,10 +79,10 @@ test('un comando che arriva alla cartella dati per un collegamento si ferma con 
   // giunzione non si segue.
   const win = process.platform === 'win32';
   const perimetro = { cwd: CASA, home: CASA, win, maiuscole: win || process.platform === 'darwin', shell: win ? 'powershell' : 'bash', esiste: () => 'ignoto' };
-  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('scorciatoia', 'storage.json')}`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`base64 .${sep}${join('scorciatoia', 'storage.json')}`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`cat '${join(DATI, 'storage.json')}'`, perimetro), true);
-  assert.equal(DatiFilo.comandoLaTocca(`cat ${join('Documenti', 'storage.json')}`, perimetro), false);
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat ${join('scorciatoia', 'storage.json')}`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`base64 .${sep}${join('scorciatoia', 'storage.json')}`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat '${join(DATI, 'storage.json')}'`, perimetro), 'percorso');
+  assert.equal(DatiFilo.comeComandoLaTocca(`cat ${join('Documenti', 'storage.json')}`, perimetro), '');
   assert.equal(DatiFilo.dentro(join(CASA, 'scorciatoia', 'x.json')), true);
   assert.equal(DatiFilo.dentro(join(CASA, 'Documenti', 'storage.json')), false);
   // Senza la regola il comando non parte.
