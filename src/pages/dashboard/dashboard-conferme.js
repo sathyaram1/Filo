@@ -24,6 +24,13 @@
     if (!a._confermaId && a._confirm && a._confirm.id) a._confermaId = a._confirm.id;
     return a._confermaId || '';
   }
+  // Il nome della conferma a cui si risponde qui: finché il main non annuncia la risposta, il gruppo la aspetta.
+  function rispondo(a) {
+    const id = nome(a);
+    const e = dellAzione.get(a);
+    if (id && e && e.gruppo) e.gruppo.daSentire.add(a);
+    return id;
+  }
   function conNome(id) {
     const vive = viste.map((w) => w.deref()).filter(Boolean);
     if (vive.length !== viste.length) viste = vive.map((b) => new WeakRef(b));
