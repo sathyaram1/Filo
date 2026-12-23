@@ -173,7 +173,8 @@ const tornaIntero = async (app, shell, torna) => {
     await ripristina(app);
   }
 };
-test('ricaricata la pagina, un seguito in attesa torna con la scheda e il riferimento che portava', tornaIntero(ricarica));
-test('con «Rimetti nella casella» un seguito in attesa torna con la scheda e il riferimento che portava', tornaIntero(
-  (page) => page.evaluate(() => { vociSeguito(document.querySelector('.dash-bubble-attesa'))[0].onClick(); }),
-));
+test('ricaricata la pagina, un seguito in attesa torna con la scheda e il riferimento che portava',
+  async ({ app, shell }) => tornaIntero(app, shell, ricarica));
+test('con «Rimetti nella casella» un seguito in attesa torna con la scheda e il riferimento che portava',
+  async ({ app, shell }) => tornaIntero(app, shell,
+    (page) => page.evaluate(() => { vociSeguito(document.querySelector('.dash-bubble-attesa'))[0].onClick(); })));
