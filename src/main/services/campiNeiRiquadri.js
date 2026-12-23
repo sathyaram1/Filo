@@ -364,7 +364,7 @@ function campiSegretiNeiComponentiChiusi(webContents) {
 async function misuraComponentiChiusi(webContents) {
   const dbg = webContents.debugger;
   const nostro = !dbg.isAttached();
-  if (nostro) { try { dbg.attach('1.3'); } catch (_) { return { campi: [], nonCoperti: false }; } }
+  if (nostro) { try { dbg.attach('1.3'); } catch (_) { return { campi: [], nonCoperti: false, misurati: false }; } }
   const cmd = (metodo, parametri = {}, sid = '') => (sid ? dbg.sendCommand(metodo, parametri, sid) : dbg.sendCommand(metodo, parametri));
   const sessioni = [{ sid: '', frameId: null }];
   const attese = [];
