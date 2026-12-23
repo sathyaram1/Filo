@@ -124,6 +124,14 @@ nasceva rosso solo per l'owner, per settimane (undici spec così):
   lanciatori, ma anche un file di prova lanciato da solo), i figli la ereditano e se ne va
   con lui.
 
+Una terza (#1326): **`bash` può non essere quella di Git.** L'installazione di serie di Git per
+Windows mette nel PATH solo la sua cartella `cmd`, e lì `spawn('bash')` trova quella di WSL:
+senza una distribuzione dentro esce con 1 e non fa niente, e le prove dei ganci, che Claude
+Code lancia con la bash di Git, erano rosse. Sul runner di GitHub quella di Git è nel PATH e
+il rosso non si vede. La mette davanti `conBashDiGit` (`scripts/lib/git-senza-firma.cjs`),
+che chiede a git dove sta: la usano il lanciatore, la prova dei test nuovi e
+`senzaSessione.mjs`. Sentinella: `tests/unit/bashDiGit.test.mjs`.
+
 Gli ultimi quattro rossi di quella macchina (#650) presumevano altro:
 
 - **L'uscita di un comando ha la forma della sua shell.** `pwd` in PowerShell è una
