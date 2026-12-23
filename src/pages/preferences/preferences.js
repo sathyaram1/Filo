@@ -148,7 +148,7 @@
       err.setAttribute('role', 'alert');
       row.appendChild(err);
 
-      box.appendChild(row);
+      (inVoci ? icone : box).appendChild(row);
       renderTokenRow(name);
     }
   }
