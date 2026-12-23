@@ -290,10 +290,12 @@
         fonte = 'immagine';
       } else {
         if (!prezzo) return nonNota('modello', 'OpenRouter non elenca un prezzo per questo modello: Filo non stima il costo senza.');
-        const token = tokenTipici(action, c.registro, c.parteFissaChat);
-        if (!token) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
-        usd = costoUsd(prezzo, token);
-        fonte = token.fonte;
+        const tipici = tokenTipici(action, c.registro, c.parteFissaChat);
+        if (!tipici) return nonNota('consumo', 'Filo non sa ancora quanti token usa questa funzione: non stima il costo senza.');
+        // La richiesta vera, quando si sa: sue la grandezza e lo scaglione del listino; la risposta resta quella tipica.
+        const token = c.prompt > 0 ? { ...tipici, prompt: c.prompt } : tipici;
+        usd = costoUsd(c.prompt > 0 ? prezzoPer(prezzo, c.prompt) : prezzo, token);
+        fonte = tipici.fonte;
       }
     }
     const dollari = c.modo === 'dollari';
