@@ -247,7 +247,7 @@
     }
     try { global.SN_POPUP?.sottoIlMenu?.(false); } catch (_) {}
     // Le zone dove posare un'icona si registrano di nuovo alla prossima apertura.
-    dropZones.length = 0;
+    Trascina?.viaLeZone();
   }
 
   // Lo strato sopra la scheda (#1054) sa così che il menu si è chiuso da sé: una voce, un clic fuori, Esc.
