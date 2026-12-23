@@ -137,7 +137,8 @@ test('la prova sulla fusione e la sentinella danno la stessa risposta: una riga 
 });
 
 test('una riga che si sposta è solo un dato: stringa su una riga, o { testo, segnalazione } col numero o l\'elenco di un pacchetto', () => {
-  const buone = ["'x'", '"x \\" y"', "'l\\'altra'", "{ testo: 'x', segnalazione: 12 }", "{ testo: \"x\" }", "{ testo: 'x', segnalazione: [1715, 858, 859] }", "{ testo: 'x', segnalazione: [12] }"];
+  const buone = ["'x'", '"x \\" y"', "'l\\'altra'", "{ testo: 'x', segnalazione: 12 }", "{ testo: \"x\" }", "{ testo: 'x', segnalazione: [1715, 858, 859] }", "{ testo: 'x', segnalazione: [12] }",
+    "{ testo: 'x', segnalazione: 12, apri: 'filo://board/board.html' }", "{ testo: 'x', segnalazione: [1, 2], apri: \"filo://options/options.html#voce\" }"];
   for (const ok of buone) assert.equal(rigaDiDati(ok), true, ok);
   const cattive = ['`x${a}`', "'a' + b", "{ testo: 'x', segnalazione: f() }", "{ testo: 'x', altro: 1 }", "x()", "'a'\n'b'",
     "{ testo: 'x', segnalazione: [1, f()] }", "{ testo: 'x', segnalazione: [a] }", "{ testo: 'x', segnalazione: [[1]] }", "{ testo: 'x', segnalazione: [...a] }"];
