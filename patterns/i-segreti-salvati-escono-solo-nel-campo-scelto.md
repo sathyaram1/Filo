@@ -1,0 +1,31 @@
+# I segreti salvati escono solo nel campo scelto
+
+[← Tutti i pattern](../PATTERNS.md)
+
+**La regola.** Password, indirizzi e carte salvate (#1762) stanno in `src/main/services/cassaforte.js`, cifrate col
+portachiavi, e ne escono da due porte sole: il campo che l'utente ha scelto con un gesto, e la pagina `filo://password`
+una voce alla volta quando preme «Mostra» o «Copia». Un modello non ha una porta: non perché glielo si chiede nel
+prompt, ma perché nessun messaggio e nessuno strumento gliela apre.
+
+**Verso un sito.**
+- L'origine la legge il main dal frame, mai dal messaggio: schema, host e porta esatti, e tutti i frame che lo
+  contengono della stessa origine (`origineAmmessa` in `src/main/proposteCredenziali.js`).
+- La pagina non sa cosa c'è: la proposta è una vista di Filo sopra la pagina, e al content script arriva solo il valore
+  scelto. Clic e Invio valgono solo se vengono da tastiera e mouse veri, dentro la vista.
+- Si riempie un campo per scelta. Il fuoco passa al campo dopo con la stessa voce evidenziata: Invio la conferma.
+  Riempirli tutti insieme metterebbe la password dove l'utente non ha guardato.
+- Una carta solo su https, e il codice di sicurezza non si salva.
+
+**Verso un modello.**
+- `filo://password` non carica content script, non si fotografa (`fotoDellaPagina.js`, anteprime delle schede,
+  miniature) e al main può mandare solo le sue domande (`vietatoAllaPassword` in `handlers/origine.js`).
+- Il valore già scritto in un sito è della pagina: lì valgono le coperture della foto e l'oscuramento dei messaggi
+  (`segretiCustoditi.js`). Una password corta o di una parola sola non si oscura: toglierebbe parole comuni ovunque.
+
+**Quando si salva.** Mai da soli: la domanda arriva se il modulo è sparito dopo l'invio, e si scrive al «Salva». Mai in
+incognito, mai senza portachiavi (lo si dice). Una voce coperta da una nuova o cancellata resta 30 giorni fra le
+cancellate.
+
+**Chi aggiunge una strada** (esportare, generare, sincronizzare) la mette fra gli handler di
+`handlers/credenziali.js`, non in un'azione della chat. Le sentinelle stanno in
+`tests/unit/cassaforteConfine.test.mjs`: elenco chiuso di chi apre la cassaforte, dei messaggi ammessi, niente foto.
