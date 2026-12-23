@@ -274,6 +274,16 @@
         }),
       });
     }
+    // Aperta dal menu di un'icona (#2556): la domanda che arriva è su quell'azione.
+    if (context && context.riferimento && context.riferimento.testo) {
+      history.push({
+        role: 'user', kind: 'action',
+        content: PROMPTS.turnoAutomaticoAiuto({
+          nota: `l'utente chiede di un'azione del menu del tasto destro. ${String(context.riferimento.testo).slice(0, 600)} Aspetta la sua domanda`,
+          perCronologia: true,
+        }),
+      });
+    }
     root = document.createElement('div');
     root.className = 'sn-sidebar';
     global.SN_FILO_UI?.mark(root);
