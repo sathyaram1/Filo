@@ -304,7 +304,7 @@
     // Un tipo d'azione può essere scomparso del tutto: riallinea il filtro.
     const prima = $('filter').value;
     buildFilterOptions();
-    if ($('filter').value !== prima) { render(); return; }
+    if ($('filter').value !== prima) { render(); return true; }
     // Ridisegnare da capo riporterebbe in cima chi ha scorso fino a questa voce: si toglie solo lei.
     const i = shown.findIndex((x) => x.id === it.id);
     const nodo = i >= 0 ? nodi.get(shown[i]) : null;
