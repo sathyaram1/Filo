@@ -391,7 +391,7 @@
     },
     CANCELLA_ARCHIVIO: (a) => {
       const n = Number(a._output && a._output.eliminate) || 0;
-      return { icon: '🗑', text: `Eliminate dall’archivio · ${n} ${n === 1 ? 'scheda' : 'schede'}` };
+      return { text: `Eliminate dall’archivio · ${n} ${n === 1 ? 'scheda' : 'schede'}` };
     },
     // Il nome è quello della carta toccata davvero (#870): a sinistra lo dice l'esito, a destra lo si risolve come il
     // main. Le parole del modello da sole ingannano: «l'avviso del documento» contiene un nome dell'Editor.
@@ -444,7 +444,7 @@
     CANCELLA_PAGINE: (a) => {
       const o = a._output || {};
       const fatto = contoCancellazione(o.cancellate, o.schede, { fatto: true });
-      return { icon: '🗑', text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
+      return { text: fatto ? `Cancellate ${fatto}` : 'Nessuna pagina visitata da cancellare' };
     },
     SVUOTA_CACHE: () => ({ text: 'Cache di navigazione svuotata' }),
     ZOOM_PAGINA: (a) => {
