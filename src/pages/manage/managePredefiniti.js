@@ -117,7 +117,7 @@
     $('contestoCacheDiSerie').textContent = I18n.t('admin_defaults_contesto_cache_codice');
     $('h-lunghezza').textContent = I18n.t('admin_defaults_lunghezza');
     $('lunghezza-desc').textContent = I18n.t('admin_defaults_lunghezza_desc');
-    for (const [f] of CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
+    for (const [f] of window.SN_PREDEF_CAMPI.CAMPI_LUNGHEZZA) $(`l-lunghezza-${f}`).textContent = I18n.t(`admin_defaults_lunghezza_${f}`);
     $('h-corsia').textContent = I18n.t('admin_defaults_corsia');
     $('l-corsia-soglia').textContent = I18n.t('admin_defaults_corsia_soglia');
     $('l-corsia-soglia').title = I18n.t('admin_defaults_corsia_soglia_hint');
