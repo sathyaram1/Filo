@@ -1435,7 +1435,7 @@
     const openedAt = Date.now();
     const punto = leggiIlPunto(e);
     const { selInfo, target } = punto;
-    const clipboardHistory = await primaDelMenu(sito);
+    const clipboardHistory = await primaDelMenu(sito, target);
     contaContesto(bandiereDelContesto(punto));
     const items = buildMenuItems({ ...punto, clipboardHistory, sito });
 
