@@ -626,7 +626,7 @@ const cancellaRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
   const n = conId(s.nascoste, idRiga);
   if (!n) return null;
   s.nascoste = senza(s.nascoste, n);
-  return { esito: [n.testo, ...n.ore.map((r) => r.testo)].filter(Boolean) };
+  return { esito: soli(detti(n)) };
 });
 
 // ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
