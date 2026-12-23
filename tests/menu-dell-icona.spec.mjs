@@ -99,7 +99,7 @@ test('un\'azione usata molto si avvicina al clic il giorno dopo, mai a menu aper
   const ultima = prima.at(-1);
   await page.keyboard.press('Escape');
   const usa = async (n) => {
-    for (let i = 0; i < n; i++) await app.evaluate((_e, id) => process.mainModule.require('./src/main/services/layoutIcone').usata('link', id), ultima);
+    for (let i = 0; i < n; i++) await app.evaluate((_e, [file, id]) => process.mainModule.require(file).usata('link', id), [LAYOUT, ultima]);
   };
   await usa(12);
   await page.locator('#vai').click({ button: 'right' });
