@@ -605,7 +605,7 @@ function elencoWifiWindows(o) {
   const nomi = (elencoPs(o.reti) || []).filter((n) => typeof n === 'string' && n);
   // #2395 — le reti salvate che Windows vede adesso; senza il dato (vecchio lettore, Windows che non lo dice) nessuna è lontana.
   const vicine = o.vicine == null ? null : new Set((typeof o.vicine === 'string' ? [o.vicine] : elencoPs(o.vicine) || []).filter((n) => typeof n === 'string'));
-  const scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
+  let scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
   // Il profilo di Windows ha di solito il nome della rete; quando no, l'SSID è quello che la scansione gli lega.
   const ssidDi = new Map((scansione || []).filter((s) => s.profilo && s.ssid).map((s) => [s.profilo, s.ssid]));
   const banda = bandaDaMhz(o.mhz);
