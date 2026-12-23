@@ -250,12 +250,21 @@ test('orchestratore: una domanda non aperta conta fra le mancanti e si riprova, 
   let rete = false;
   const x = orchestratore((await critica()).state.r, () => rete);
   assert.equal(await apriDerivatiDi(x.dep, x.p), 1);
-  assert.equal(await apriDomandeDi(x.dep, x.p), 2);
+  assert.equal(await apriTuttoDi(x.dep, x.p), 2);
   assert.match(x.p.avvisi.join('\n'), /domanda per l’owner non aperta \(«Indice per il menu\?», #1001\): fetch failed/);
   rete = true;
   assert.equal(await apriDerivatiDi(x.dep, x.p), 0);
-  assert.equal(await apriDomandeDi(x.dep, x.p), 0);
+  assert.equal(await apriTuttoDi(x.dep, x.p), 0);
   assert.equal(x.comandi.filter((a) => /claude-feedback/.test(a[0])).length, 1);
+});
+
+test('orchestratore: un «?» il cui feedback non ha detto il suo numero conta fra i mancanti, non si perde in silenzio', async () => {
+  const x = orchestratore((await critica()).state.r);
+  const vera = x.dep.esegui;
+  x.dep.esegui = async (cmd, args) => { const r = await vera(cmd, args); return /claude-feedback/.test(args[0]) ? { code: 0, out: 'Aperto.' } : r; };
+  assert.equal(await apriTuttoDi(x.dep, x.p), 1);
+  assert.match(x.p.avvisi.join('\n'), new RegExp(`domande <numero del feedback> ${codice(x.entry, 'Indice per il menu?')}`));
+  assert.equal(await apriTuttoDi(x.dep, x.p, { derivati: 'nessuno' }), 0, 'chi non vuole i feedback non resta bloccato');
 });
 
 test('riga di comando: critica --domanda registra, e domande prima della fusione rifiuta', () => {
