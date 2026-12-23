@@ -31,7 +31,9 @@ const TETTO_PARTE_FISSA = 8860;
 // +60 per posporre e far ripartire dalla chat chi suona (#2097): due parametri e quattro parole; il «senza nome vale per chi suona» sta nel CONTESTO, solo mentre suona.
 // +30 per portare la home a una conversazione (#3031): un valore e otto parole, nella parte in cache.
 // +70 per portare l'utente alla scelta di Filo come programma delle pagine HTML (#2871): una riga, nella parte in cache.
-const TETTO_STRUMENTI = 10160;
+// +100 per le voci del tasto destro su finestra e scaricamenti dette a parole (#2097): nove valori di un parametro che
+// c'era già e sei parole, nella parte in cache.
+const TETTO_STRUMENTI = 10260;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
