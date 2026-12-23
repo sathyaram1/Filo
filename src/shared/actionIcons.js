@@ -184,7 +184,7 @@
       const app = String(azione.app ?? azione.id ?? azione.nome ?? azione.name ?? '').trim().toLowerCase();
       if (Object.prototype.hasOwnProperty.call(APP, app)) return APP[app];
     }
-    return AZIONI[k] || PREVISTE[k] || STATI[k] || RIPIEGO;
+    return AZIONI[k] || PREVISTE[k] || STATI[k] || MAZZI[k] || RIPIEGO;
   }
 
   // Stringa SVG pronta per innerHTML: mai input utente, quindi sicura.
