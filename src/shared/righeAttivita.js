@@ -471,7 +471,7 @@
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
-    BLOCCA_PC: () => ({ icon: '🔒', text: 'Computer bloccato' }),
+    BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
     PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { icon: '⏹', text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
@@ -787,7 +787,7 @@
     const type = String(a.type || '').toUpperCase();
     // Un segreto che sarebbe uscito (#810): cosa è stato fermato e da dove veniva, frase del main.
     const fermata = a._output && a._output.blocked === 'segreto' ? String(a._output.frase || '').trim() : '';
-    if (fermata) return { icon: '🔒', text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
+    if (fermata) return { text: fermata.charAt(0).toUpperCase() + fermata.slice(1), tipo: 'FERMATA' };
     // Il pannello chiede con la domanda che la voce d'archivio salva: riaperta, la stessa riga (#1685.8).
     if (a._domanda) {
       const d = esito().domandaDi(a);
