@@ -87,10 +87,11 @@ const campoValido = (v) => elenco(forme().CAMPO, v) || forme().CAMPO.SEMPLICE;
 const formaValida = (v) => elenco(forme().FORMA, v);
 
 async function negliAppunti() {
-  const f = await require('./guardiaAppunti').fotoDiSistema();
-  const immagine = f.tipi.find((t) => t === 'image/png') || f.tipi.find((t) => t.startsWith('image/')) || '';
-  const d = forme().leggi({ testo: f.testo, html: await f.html(), immagine: !!immagine });
-  return { f, d, tipo: immagine };
+  const G = require('./guardiaAppunti');
+  const f = await G.fotoDiSistema();
+  const tipo = G.tipoImmagine(f.tipi);
+  const d = forme().leggi({ testo: f.testo, html: await f.html(), immagine: !!tipo });
+  return { f, d, tipo };
 }
 
 /** «Incolla come» per quel campo: solo le forme che gli appunti hanno adesso. Dell'immagine non legge i pixel. */
