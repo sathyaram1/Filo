@@ -507,6 +507,12 @@
     return zonaDaDove(a && a.dove, ctx);
   }
 
+  // «Blocca» e «sblocca» stanno al posto della zona (#2556): true, false, o null se l'azione sposta davvero.
+  function bloccoDellAzione(a) {
+    const d = parolaDove(a && a.dove);
+    return d === 'blocca' ? true : d === 'sblocca' ? false : null;
+  }
+
   // Il verso opposto: la zona come la scrive il filo, `{ dove, contesto? }`.
   function doveDaZona(z) {
     if (z === 'bar') return { dove: 'barra' };
