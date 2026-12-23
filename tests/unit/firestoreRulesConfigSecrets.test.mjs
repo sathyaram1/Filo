@@ -44,6 +44,7 @@ const PUBBLICI_DICHIARATI = {
   redteam: 'il solo interruttore «Red Team aperto a tutti» (#896)',
   bacheca: 'il solo interruttore «Bacheca aperta a tutti» (#1592)',
   mazzi: 'il solo interruttore «Deck builder aperto a tutti» (#1592)',
+  versioniRitirate: 'solo numeri di versione: ogni Filo installato li legge prima di aggiornarsi (#2120)',
 };
 
 // Estrae i blocchi `match /config/<doc> { … }` con le condizioni di lettura.
