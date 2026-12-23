@@ -14,6 +14,8 @@ import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
 
+export { leggiDomandeDaFile, rilieviConDomanda } from './rilievi-con-domanda.mjs';
+
 // ─── Logica pura (esportata, testata in tests/unit/dispatch.test.mjs) ─────────
 
 /** Stato di default per un branch in `review` senza file di stato. */
