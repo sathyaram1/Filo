@@ -1270,7 +1270,7 @@
             );
             ok = Ui
               ? await Ui.confirm({ title: I18n.t('menu_paste_clear'), text: testo })
-              : true;
+              : false;
           } catch (_) { ok = false; }
           if (menu) menu.inConferma = false;
           if (activeMenu) activeMenu.subLocked = false;
