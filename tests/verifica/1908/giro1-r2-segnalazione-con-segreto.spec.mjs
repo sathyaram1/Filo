@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r10: una segnalazione chiesta in chat che contiene una password. Il riquadro con le parole non
+// Verifica #1908 giro 1, r2: una segnalazione chiesta in chat che contiene una password. Il riquadro con le parole non
 // mostra né il testo che parte né le immagini allegate, e le immagini si perdono senza dirlo.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, ripristina } from '../../helpers/chatFinta.mjs';
