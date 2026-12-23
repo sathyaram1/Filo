@@ -222,6 +222,8 @@ test('se era voluta, quello che aspettava parte quando compare', async ({ app, s
   await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
   await page.waitForTimeout(400);
   expect(await scaricati(shell)).toBe(0);
+  await page.waitForTimeout(2000);
+  console.log('STATO', JSON.stringify(await stato(app)), meta, await scaricati(shell), JSON.stringify(await app.evaluate(() => [globalThis.__fuori, globalThis.__wcNascosto.isDestroyed(), globalThis.__diario])));
   await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: meta, nascoste: 0 });
   await expect.poll(() => scaricati(shell), { timeout: 8000 }).toBe(1);
   expect(await app.evaluate(() => globalThis.__wcNascosto.isAudioMuted())).toBe(false);
