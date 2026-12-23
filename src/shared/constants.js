@@ -1013,8 +1013,10 @@
     },
     // Filo guarda una finestra o lo schermo quando glielo chiedi in chat (#778). Spenta all'installazione: guardare
     // fuori da Filo si accende per scelta, e anche accesa la prima occhiata a ogni finestra di un'altra app chiede.
+    // `fotoAllAssistente`: la foto di una pagina di Filo va anche al modello della chat, non solo la descrizione (#2363.1).
     schermo: {
       guarda: false,
+      fotoAllAssistente: true,
     },
     // #779 — Filo può usare le altre applicazioni: accesa scarica il driver esterno (src/main/services/altreApp), spenta
     // lo toglie. Spenta di serie: chi non la accende non scarica niente. `applicazioni` (#1007): { nome: usa|guarda|mai|chiede },

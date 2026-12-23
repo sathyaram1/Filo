@@ -6,6 +6,7 @@ const PageRead = require('./pageRead');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
+const FotoPerAssistente = require('./fotoPerAssistente');
 const Corsia = require('./corsiaVeloce');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
@@ -772,6 +773,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     memoriaNascosta,
     ...(filo ? { filoTratto: filo.messaggi, indiceDomanda, chatCorrente: chatId, chatNuova: filo.nuova } : {}),
   };
+  // Le pagine di Filo guardate in questo turno, per gli occhi dell'assistente (#2363.1).
+  const fotoTurno = FotoPerAssistente.perIlTurno({
+    payload: payloadBase,
+    ammessa: async () => {
+      if (!FotoPerAssistente.accesa(settingsChat) || modelliSenzaFoto.has(modelloChat)) return false;
+      try {
+        const primo = buildAttemptChain(settingsChat || await getEffectiveSettings(), modelloChat, ACTIONS.FILO_CHAT)[0];
+        await entroIl(require('./costoModelli').listino(), ATTESA_LISTINO_MS, null);
+        return FotoPerAssistente.leggeImmagini(primo, (settingsChat || {}).modelRegistry);
+      } catch (_) { return false; }
+    },
+  });
   // SPEC-CONTESTO § La compattazione: prima di ogni richiesta, anche a metà di un giro di strumenti. Oltre la soglia (o
   // fermo oltre la durata della cache, a tratto grande) il pezzo più vecchio del tratto diventa righe delle ore e la parte
   // dell'utente si rifotografa; oltre il listino, dopo, escono gli esiti dei turni passati; se non basta la richiesta parte
@@ -1111,15 +1124,22 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       if (parte === 'riletture' && conRiletture && await stringiRiletture(rifiuto, caratteri)) { stretteRiletture++; return true; }
       if (parte === 'tratto' && conTratto && await stringiTratto(rifiuto, caratteri, caratteriTratto)) return true;
     }
-    return accorciaPagine();
+    return accorciaPagine() || fotoTurno.lascia();
   };
   // Un modello che non prende immagini (o non tante) rifiutava anche le domande senza: quelle dei turni passati
   // lasciano il posto alla nota e lo stesso giro riparte. Vale per i turni dopo con quel modello (#1166).
   const senzaFotoDopoRifiuto = async (e) => {
     const FC = globalThis.SN_FILO_CONTESTO;
-    if (!filo || !fotoNelTratto || !FC.rifiutaImmagini(e)) return false;
-    const conFoto = (payloadBase.filoTratto || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
-    if (!conFoto) return false;
+    if (!FC.rifiutaImmagini(e)) return false;
+    const conImmagini = (messaggi) => (messaggi || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
+    const conFoto = conImmagini(payloadBase.filoTratto);
+    // Prima le pagine guardate, che hanno la descrizione. Il modello si segna solo se il rifiuto è suo (non di un ripiego)
+    // e non c'erano altre immagini che potesse rifiutare.
+    if (fotoTurno.lascia()) {
+      if (!conFoto && !conImmagini(threadMessages) && (!e.model || e.model === nomeModello)) modelliSenzaFoto.add(modelloChat);
+      return true;
+    }
+    if (!filo || !fotoNelTratto || !conFoto) return false;
     fotoNelTratto = false;
     modelliSenzaFoto.add(modelloChat);
     try { filo = await componiFilo(tettiChat); } catch (_) { return false; }
@@ -1277,7 +1297,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
             ...(dettaglio ? { dettaglio: String(dettaglio) } : {}),
           }) : null,
-          segnale: turno.ctrl.signal,
+          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
         }));
       // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
       // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
@@ -1399,6 +1419,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const esiti = soloPerSeguito ? results.map((x) => testoDellEsito(x, { risposta: diRisposta })).join('\n\n') : esitiNelTetto(roundRendered);
         threadMessages.push({ role: 'assistant', content: r.text });
         threadMessages.push({ role: 'user', content: `${esiti}\n\n${LEGACY_CONTINUE_NUDGE}${fraLeNote ? `\n\n${RISPOSTA_FRA_LE_NOTE}` : ''}` });
+        await fotoTurno.registra(threadMessages.length - 1);
         continue;
       }
       threadMessages.push(Tools.assistantMessage({ text, toolCalls, reasoningDetails: r.reasoningDetails }));
@@ -1412,6 +1433,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
+      await fotoTurno.registra(threadMessages.length - 1);
     }
   } catch (e) {
     // Turno fallito: la prenotazione della ripresa si rilascia subito, o nessuna scheda potrà
