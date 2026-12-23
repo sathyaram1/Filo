@@ -192,7 +192,7 @@ test('una proposta rifiutata non si ripropone, nemmeno rileggendo un’altra gio
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
   Main.imposta({ esegui: async () => ({ needsConfirm: 2, describe: 'Imparo «corrente»' }) });
   const ieri = R.giornoDi(R.inizioDi(GIORNO) - 3600e3);
-  await Accaduti.riflessione({ giorno: ieri, ts: new Date(R.inizioDi(GIORNO) - 3600e3).toISOString(), titolo: 'x', voci: [] });
+  const da = new Date(R.inizioDi(GIORNO) - 3600e3).toISOString();
   copione = [[parola('corrente = enel energia')]];
   await parti();
   const v = (await riga()).voci[0];
