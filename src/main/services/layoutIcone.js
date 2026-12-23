@@ -131,7 +131,17 @@ async function azzeraUsi(rimetti = null) {
     return { prima: O().statoDi(salvati), layout: await riscriviOrdine((l) => (salvati.spento ? l : rimetti ? O().riordina(l, nuovi) : O().diPartenza(l))) };
   }));
   if (layout) annuncia(layout, { ordine: true });
+  if (rimetti) contiDiPrima = null;
+  else if (Object.keys(prima.conti).length) contiDiPrima = prima;
   return prima;
+}
+
+// A chiederlo a Filo i conti di prima non viaggiano: li tiene il main, finché resta aperto.
+let contiDiPrima = null;
+async function rimettiUsi() {
+  if (!contiDiPrima) return false;
+  await azzeraUsi(contiDiPrima);
+  return true;
 }
 
 // Dal menu di un'icona: ferma dov'è, o di nuovo dell'uso. Con l'ordine spento, sbloccarla la rimanda al suo posto.
