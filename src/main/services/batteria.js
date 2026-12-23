@@ -151,12 +151,21 @@ function misura(c) {
   if (!misuraInVolo) misuraInVolo = misuraOra(c).finally(() => { misuraInVolo = null; });
   return misuraInVolo;
 }
+const letturaBuona = () => !!ultima && Date.now() - ultima.filo.ora < LIMITI.LETTURA_BUONA_MS;
+
+// Passando sulla voce: la prima lettura si fa intanto, e al clic basta la seconda.
+function precarica(c) {
+  if (!precaricaInVolo && !misuraInVolo && !letturaBuona() && batteriaOra()) {
+    precaricaInVolo = leggiTutto(c).then((l) => { ultima = l; }).finally(() => { precaricaInVolo = null; });
+  }
+  return precaricaInVolo;
+}
 async function misuraOra(c) {
-  let prima = ultima && Date.now() - ultima.filo.ora < LIMITI.LETTURA_BUONA_MS ? ultima : null;
-  if (!prima) {
-    prima = await leggiTutto(c);
-    await pausa(finto ? 0 : LIMITI.FRA_LETTURE_MS);
-  } else if (!finto && Date.now() - prima.filo.ora < LIMITI.FRA_LETTURE_MS) return consumi;
+  if (precaricaInVolo) await precaricaInVolo.catch(() => {});
+  if (!letturaBuona()) ultima = await leggiTutto(c);
+  const prima = ultima;
+  const manca = LIMITI.FRA_LETTURE_MS - (Date.now() - prima.filo.ora);
+  if (!finto && manca > 0) await pausa(manca);
   const dopo = await leggiTutto(c);
   ultima = dopo;
   const n = nuclei();
