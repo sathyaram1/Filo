@@ -42,7 +42,10 @@ test('ext1 la risposta scritta in B dopo un OK compare in A quando ci si torna',
     await expect(b.locator('.dash-bubble-filo', { hasText: 'Riga accodata.' })).toBeVisible({ timeout: 10_000 });
     await b.waitForTimeout(1500);
     await shell.locator('.tab').first().click();
+    await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(a.locator('.dash-bubble-filo', { hasText: 'Riga accodata.' })).toBeVisible({ timeout: 8_000 });
+    await a.waitForTimeout(1000);
+    await expect(a.locator('.dash-bubble')).toHaveCount(3);
   } finally { await ripristina(app); togliCartella(dir); }
 });
 
