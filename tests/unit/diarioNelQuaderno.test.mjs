@@ -87,7 +87,7 @@ test('il quaderno mostra le stesse righe che il modello ha davanti, col messaggi
   assert.equal(d.ore[0].fonti[0].chat, 'cd34');
   assert.equal(d.ore[0].fonti[0].role, 'user');
   assert.equal((await globalThis.SN_IL_FILO.dove(d.ore[0].fonti[0].id)).chat, 'cd34', 'il salto porta a quel messaggio');
-  assert.equal(d.giorni[0].fonti[0].ts, iso(alle(2, 10)), 'un giorno porta al suo primo messaggio');
+  assert.deepEqual(d.giorni[0].fonti.map((f) => f.ts), [iso(alle(2, 10)), iso(alle(2, 15))], 'un giorno porta a tutti i suoi punti, dal primo');
 });
 
 test('una riga corretta vale dal messaggio dopo, tiene la sua ora e resta sul disco', async () => {
