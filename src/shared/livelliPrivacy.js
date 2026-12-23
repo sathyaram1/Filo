@@ -156,7 +156,7 @@
       const restano = regola({ security: { privacy: dopo } }).chiedi;
       const tolte = regola({ security: { privacy: prima } }).chiedi.filter((c) => !restano.includes(c));
       const nomi = tolte.map(nomeCategoria);
-      const dato = nomi.length === 1 ? nomi[0] : `${nomi.length} categorie`;
+      const dato = nomi.length === 1 ? nomi[0] : nomi.length ? `${nomi.length} categorie` : 'alcune categorie';
       return {
         riquadro: riq().generico({
           titolo: 'Smettere di chiedere prima su ', dato,
