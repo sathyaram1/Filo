@@ -141,7 +141,11 @@ const FONTI = {
     };
   },
   async correzioni({ da, a }) {
-    const righe = (await globalThis.SN_REGISTRO_CAMBI.tutti()).filter((e) => e.annulla && e.ts >= da && e.ts < a).map((e) => `- ${ora(e.ts)} annullato: ${e.frase} (${e.provenienza})`);
+    const tutti = await globalThis.SN_REGISTRO_CAMBI.tutti();
+    const quando = new Map(tutti.map((e) => [e.id, e.ts]));
+    // Dal cambio, non dal suo annullo: uno rimesso con «Rifai» non è più annullato, e l'annullo da solo non lo direbbe.
+    const righe = tutti.map((e) => ({ e, ts: !e.annulla && VIE_DI_FILO.has(e.via) && e.annullatoDa ? quando.get(e.annullatoDa) : null }))
+      .filter(({ ts }) => ts && ts >= da && ts < a).map(({ e, ts }) => `- ${ora(ts)} annullato: ${e.frase} (${e.provenienza})`);
     return { cose: righe.length, testo: righe.length ? busta('TESTO_SALVATO', righe.join('\n')) : 'Nessuna.' };
   },
   async impostazioni() {
