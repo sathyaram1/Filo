@@ -9,7 +9,6 @@ import { join, resolve } from 'node:path';
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 
 const ROOT = resolve(process.cwd());
-// prova riparata: lanciava il comando col nome che aveva alla critica, e il rilievo 1 gliel'ha cambiato.
 const COMANDO = ['scripts/release-android.mjs', 'scripts/android-rilascio.mjs'].find((f) => existsSync(join(ROOT, f)));
 const REPO = 'prova/filo';
 
