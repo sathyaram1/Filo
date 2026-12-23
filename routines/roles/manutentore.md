@@ -560,19 +560,15 @@ taccuino. Le chiamate di Filo stesso hanno la stessa domanda, e lì il TTL lo sc
 
 ## Le novità
 
-Prima di ogni rilascio (ogni sei ore, se le prove importanti sono verdi) passa un **redattore**: un tuo sotto-agente, col contesto
-apposito di `npm run manutentore -- novita` e non col tuo. Riceve le righe dei worker dall'ultimo rilascio, il
-manifesto delle capacità, i titoli dei lavori nell'ordine e delle priorità 3 in corso. Riordina per argomento, dà
-spazio a ciò che conta, condensa. Ogni riga riscritta dice da quali righe dei worker nasce (`da`, coi numeri del
-contesto): una riga che non nasce da nessuna è una promessa («il supporto per altri formati è in arrivo»), solo su un
-lavoro già nell'ordine o a priorità 3, dichiarata col numero nella consegna, e non ogni rilascio ne ha una. Nessun link
-che non stesse nelle righe originali; una riga nata da righe con la segnalazione ne tiene il numero. Consegna con
-`novita consegna <file>`: lo strumento rifiuta prima del server una riga senza fonte che non sia una promessa
-dichiarata, o una promessa fuori dall'ordine, il server un link o una segnalazione nuovi. Le righe del contesto sono quelle dell'ultimo commit di main con le prove importanti verdi, che la pubblicazione costruisce
-o supera, e la consegna porta il suo `commit`: la pubblicazione mette la riscrittura al posto delle righe lette (una
-riga fusa dopo resta accanto). Se il contesto dice che quel commit non si è trovato, le righe sono quelle della
-cartella: una pubblicazione che non le ha tutte fa uscire quelle dei worker. Dalla prima lettura della pubblicazione, o uscita la versione, la riscrittura non si
-cambia più. Se non arriva in tempo, restano le righe dei worker.
+Filo esce una volta al giorno, di notte (la prima corsa parte all'1:07 UTC), e la home mostra a chi aggiorna al massimo
+cinque punti. Li sceglie un **redattore**: un tuo sotto-agente col contesto apposito di `npm run manutentore -- novita`,
+non col tuo. Lancialo appena arriva il segnale `novita`, circa un'ora prima: porta la versione e se i punti `mancano` o
+sono `vecchi` (dopo la scelta sono arrivate altre righe). Riceve le righe dei worker e l'indice del manifesto; le voci
+intere le legge con `novita capacita <id>`. Le regole dei punti stanno nel suo contesto, e `novita consegna <file>` le
+controlla prima del server. Una giornata senza niente da usare si consegna con zero punti: il riquadro non compare. Il
+primo del mese la versione è una minor e il contesto porta i punti dei giorni, da cui sceglie il riassunto del mese.
+Le righe dei worker restano tutte nella pagina Novità. Dalla prima lettura della pubblicazione, o uscita la versione,
+i punti non si cambiano più; se non arrivano in tempo escono le prime righe dei worker e si apre un allarme.
 
 ## Il recap del mattino
 
