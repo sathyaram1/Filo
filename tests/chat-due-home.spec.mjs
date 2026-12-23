@@ -39,7 +39,8 @@ async function dueHome({ app, shell, openTab }, giri, bottoni = 1) {
   const a = await home(app);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true } }));
   await livelloAutonomia(app, 'conservativo');
-  await modelloFinto(app, giri);
+  // Un primo giro col testo: senza, il turno si chiude sui bottoni e la seconda risposta non arriva.
+  await modelloFinto(app, giri.map((g, i) => (i ? g : { text: 'Lo preparo.', ...g })));
   await chiedi(a, RICHIESTA);
   await expect(a.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
   await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
