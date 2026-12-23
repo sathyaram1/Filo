@@ -9,7 +9,7 @@ Guarda le ricerche e i comandi della barra della home che non hanno trovato nien
 Per ognuna, se nella giornata c'è la cosa che cercava, insegna la parola con la chiave parole_barra:
 - una ricerca nel filo: «bollette = enel energia». A destra vanno parole che stanno davvero nel titolo di una pagina o in un messaggio, il meno possibile e le più riconoscibili.
 - un comando sconosciuto: «/config = /preferenze». A destra va uno dei comandi ammessi.
-- aggiungi «, peso 3» se sei sicuro, «, peso 1» se è solo probabile. Senza, vale 2.
+- aggiungi «, peso 3» se non hai dubbi, «, peso 1» se è solo probabile. Senza, vale 2.
 
 Se la persona subito dopo ha cercato o aperto la cosa giusta con altre parole, quello è l'indizio migliore.
 Un errore di battitura, una parola a caso, una cosa che nel filo non c'è: lascia stare.
