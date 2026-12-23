@@ -21,6 +21,8 @@
   // Dopo un guasto del modello che compatta non si riprova a ogni messaggio: ogni tentativo è una chiamata pagata.
   const PAUSA_DOPO_GUASTO_MS = 10 * 60 * 1000;
   const MAX_MEMORIE = 20;
+  // Quanto è lunga al più una riga del diario, scritta da chi compatta o corretta dall'utente.
+  const RIGA_MAX = 2000;
   // Quanto tratto va al modello in una compattazione sola: il primo giro su giorni mai compattati si fa a pezzi.
   const MAX_INGRESSO = 80000;
   // Un messaggio solo (una tesi incollata) non porta chi compatta oltre il listino: oltre questo ne vede testa e coda,
