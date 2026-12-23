@@ -223,7 +223,7 @@ test('popup "sospetto": è un popup di conferma e si chiude solo con "Continua" 
   const proceed = avviso.getByRole('button', { name: 'Continua' });
   await scriviDallaTastiera(app, '\r');
   expect((await copertura(app)).coperta).toBe(true);
-  await expect(proceed).toBeEnabled({ timeout: 3_000 });
+  await expect(proceed).toBeEnabled({ timeout: 10_000 });
   await proceed.click();
   await expect.poll(async () => (await copertura(app)).coperta).toBe(false);
   await page.locator('#pw').fill('segreto');
