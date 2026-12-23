@@ -33,6 +33,7 @@ async function preparaRouter(app, { tema = 'light' } = {}) {
       const foto = (body.messages || []).some((m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url'));
       if (foto) {
         globalThis.__conImmagini++;
+        if (globalThis.__rifiutoFoto) return json({ error: { code: 400, message: globalThis.__rifiutoFoto } }, 400);
         return json({ error: { code: 404, message: 'No endpoints found that support image input' } }, 404);
       }
       if (body.model === NEGATO) return json({ error: { code: 404, message: 'No allowed providers are available for the selected model.' } }, 404);
