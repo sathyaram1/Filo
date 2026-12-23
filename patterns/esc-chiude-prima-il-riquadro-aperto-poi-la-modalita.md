@@ -234,9 +234,7 @@ c'è ordine di intercettazione che tenga, si chiede.
 La stessa famiglia porta con sé il nome della voce: quello guarda anche lo
 schermo pieno della PAGINA, quindi si ridisegna anche sul `fullscreenchange`
 del documento e non solo sull'annuncio del main, che arriva mentre il documento
-sta ancora uscendo. Le prove stanno in `tests/verifica/514/verify-514-g10.spec.mjs`, con le
-controprove della stessa pagina senza niente aperto sopra e della modalità di
-Filo.
+sta ancora uscendo.
 
 **Aspettare di vedere chi ha usato il tasto vale solo se i nostri lo vedono
 per primi.** La regola guarda il tasto a giro finito, e
