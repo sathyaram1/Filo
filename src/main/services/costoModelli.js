@@ -149,6 +149,7 @@ async function contesto({ Defaults, forzaListino = false, perPredefiniti = false
     listino({ forza: forzaListino }),
     globalThis.SN_COSTS && globalThis.SN_COSTS.registroToken ? globalThis.SN_COSTS.registroToken().catch(() => ({})) : {},
   ]);
+  await conPrezziPerImmagine(l, [d.modelRegistry, eff && eff.modelRegistry, settings.modelRegistry]);
   return {
     ...m,
     soglia: S.soglia(settings),
