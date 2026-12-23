@@ -204,11 +204,13 @@
   let copieInCorso = Promise.resolve();
 
   // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
-  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache. I messaggi delle chat restano.
-  async function dimenticaMemoria(righe) {
+  // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache, e dalle copie dei turni passati che
+  // tornano al modello (#3267). I messaggi delle chat restano. `cerano`: con `null`, le righe che la memoria aveva.
+  async function dimenticaMemoria(righe, { cerano = [] } = {}) {
     const tutta = righe == null;
     const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
     if (!tutta && !testi.length) return;
+    try { global.SN_CONTESTO_FILO?.dimenticaRicordi(tutta ? cerano : testi); } catch (e) { console.warn('[Filo] memoria nei turni passati:', e?.message || e); }
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
     const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);

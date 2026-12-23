@@ -534,7 +534,7 @@
     options_action_filo_dashboard: 'Home — generazione della dashboard',
     options_action_filo_chat: 'Home — chat con Filo',
     options_action_filo_compattazione: 'Home — compattazione della chat',
-    options_action_filo_chat_triage: 'Home — titolo e tipo di una chat finita',
+    options_action_filo_chat_triage: 'Home — titolo e tipo di una chat finita, azioni chieste in un messaggio',
     options_action_filo_chat_corsia: 'Home — corsia veloce della chat (classificatore)',
     options_action_decks_chat: 'Mazzi — chat di ricerca carte',
     options_action_chat_pura: 'Chat pura — modello di una conversazione nuova',
@@ -730,7 +730,7 @@
     options_security_adskip: 'Salta le pubblicità dei video',
     options_security_adskip_desc:
       'Quando un video, per esempio su YouTube, mostra una pubblicità col pulsante «Salta», ' +
-      'Filo lo preme appena compare. Quelle che non si possono saltare restano come sono.',
+      'Filo lo preme appena compare. Su YouTube quelle senza «Salta» passano in pochi secondi, senza audio.',
     options_security_siteblock: 'Blocca l’apertura dei siti in blacklist',
     options_security_siteblock_desc:
       'Impedisce di APRIRE i siti in blacklist (non solo le loro pubblicità), anche dai ' +

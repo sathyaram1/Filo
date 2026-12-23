@@ -104,6 +104,7 @@
     'suoneriaDurata.bipMinuti': { nome: 'minuti di bip dopo la suoneria', valore: (v) => (Number(v) ? `${numero(v)} min` : 'niente bip'), livello: 1 },
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
+    'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
     'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
     'altreApp.applicazioni.*': {

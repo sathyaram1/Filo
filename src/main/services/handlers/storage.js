@@ -334,6 +334,10 @@ module.exports = function register(on, ctx) {
         await ArchivedTabs.importa(merged[ARCHIVE_KEY]);
         // Le schede chiuse di un backup entrano anche nel filo, alla loro data (#872): la Cronologia non c'è più.
         try { await globalThis.SN_SCHEDE_NEL_FILO?.({ unaVolta: false }); } catch (e) { console.warn('[Filo] schede del backup nel filo:', e?.message || e); }
+        // Dopo le pagine e le schede del backup: lo zoom di un sito entra solo con la sua cronologia (#2815.1).
+        if (scritte.has(SN_CONST.STORAGE_KEYS.ZOOM_SITI)) {
+          try { await require('../../tabs/zoomPerSito').rileggi((await IlFilo.pagine()).map((p) => p.url)); } catch (e) { console.warn('[Filo import] zoom dei siti:', e?.message || e); }
+        }
         await History.importa(merged[HISTORY_KEY]);
         // L'elenco dei download vive nella memoria del suo modulo, che lo salva da lì: entra da lui (#1256).
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
@@ -419,7 +423,7 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
-  // Condividi dalle pagine e dai loro menu: la regola è quella dell'avviso del sito, in services/condividi.js.
+  // Condividi dalle pagine e dai loro menu: la regola sta in services/condividi.js.
   on(MSG.SHARE_ADDRESS, async (msg, sender, origin) => {
     const url = typeof msg.url === 'string' ? msg.url.trim() : '';
     try { new URL(url); } catch (_) { return { ok: false, error: 'not_an_address' }; }

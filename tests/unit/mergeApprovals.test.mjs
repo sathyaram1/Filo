@@ -428,6 +428,29 @@ describe('il riallineamento fatto dal server', () => {
     assert.match(UI.realignFailureText('x_y'), /^Il server ha provato a riallineare da sé, senza riuscirci: x_y\.$/);
   });
 
+  test('#3536 il limite di GitHub è una frase con l’ora di qui, e dice che la richiesta resta aperta', () => {
+    const riparte = new Date(2026, 11, 22, 17, 19, 30);
+    const detail = `GitHub ha finito le richieste concesse al server, il lavoro non c’entra: ripartono alle ${riparte.toISOString()}`;
+    const no = { ok: false, reason: 'github_limite', detail, riparteAlle: riparte.toISOString() };
+    const tecnico = /github_|\d{4}-\d\d-\d\dT|UTC/;
+    // La stessa frase con la risposta del server com'è e dopo il passaggio dal processo principale.
+    for (const r of [no, UI.rispostaPerCard(no, 'Fusione non riuscita.')]) {
+      const m = UI.outcomeMessage(r, { origin: 'routine' });
+      assert.deepEqual(m, { kind: 'warn', text: 'Nessuna fusione è avvenuta e la richiesta resta aperta. GitHub ha finito le richieste concesse al server: riprova dopo le 17:20.' });
+      assert.equal(UI.richiestaChiusa(m), false, 'il tasto resta');
+    }
+    const senzaOra = UI.outcomeMessage({ ok: false, reason: 'github_limite', detail }, {}).text;
+    assert.match(senzaOra, /riprova fra qualche minuto\.$/);
+    assert.doesNotMatch(senzaOra, tecnico);
+    // Col ramo già riallineato il lavoro torna alla routine: la frase dice la causa, senza l'ora in formato tecnico.
+    for (const motivo of [`riallineamento automatico non riuscito: github_limite (${detail})`, 'fusione dopo il riallineamento non riuscita: github_limite']) {
+      const c = UI.outcomeMessage({ ok: true, result: 'conflict', realignReason: motivo }, { origin: 'routine', feedbackId: 'f1' }).text;
+      assert.match(c, /GitHub aveva finito le richieste concesse al server\./);
+      assert.doesNotMatch(c, tecnico);
+    }
+    assert.equal(UI.fraseDelLimite({ ok: false, reason: 'github_unreachable' }), '');
+  });
+
   test('«Decise di recente»: una stale consumata NON è «approvata»', () => {
     // Il caso che ha fatto nascere il test: used:true + outcome:stale cadeva
     // nel ramo "approvata" e mostrava come approvata una richiesta che non ha

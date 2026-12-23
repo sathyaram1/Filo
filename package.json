@@ -1,6 +1,6 @@
 {
   "name": "filo",
-  "version": "0.3.33",
+  "version": "0.3.36",
   "private": true,
   "license": "Apache-2.0",
   "author": {
@@ -62,7 +62,7 @@
     "@electron/fuses": "2.1.3",
     "@playwright/test": "^1.49.0",
     "electron": "^44.10.2",
-    "electron-builder": "^25.1.8",
+    "electron-builder": "^26.18.1",
     "typescript": "^5.9.3"
   },
   "build": {
@@ -185,7 +185,9 @@
       "category": "Network",
       "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
-        "StartupWMClass": "Filo"
+        "entry": {
+          "StartupWMClass": "Filo"
+        }
       },
       "publish": [
         {
@@ -209,10 +211,17 @@
   "dependencies": {
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
-    "electron-updater": "^6.8.3",
+    "electron-updater": "^6.8.12",
     "hash-wasm": "4.12.0",
     "hunspell-wasm": "0.3.0",
     "jpeg-js": "^0.4.4",
     "unpdf": "^1.8.1"
+  },
+  "overrides": {
+    "semver@~7.7.3": "^7.8.6",
+    "tar@^7.5.7": "^8.0.2",
+    "plist@^3.0.0": "^5.0.1",
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8"
   }
 }

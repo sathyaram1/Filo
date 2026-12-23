@@ -13,6 +13,7 @@ const NOMI_TIPO = Object.freeze({ domanda: 'domanda', sicurezza: 'controllo di s
 const NOMI_SOTTO = Object.freeze({
   da_fare: 'da fare', fiducia: 'da rendere fidato', conflitto: 'fusione approvata e non riuscita',
   senza_richiesta: 'fermo dal cancello senza richiesta viva', permesso: 'chiede un permesso', origine_bloccata: 'aspetta un\'origine bloccata',
+  processo_non_fidato: 'fermo di processo con note non fidate',
 });
 const NOMI_GESTO = Object.freeze({ stato: 'cambio di stato', archivia: 'archiviato', ripristina: 'ripristinato', fiducia: 'reso fidato' });
 // Cosa dice ogni motivo di un numero mancante: il motivo vero, e cosa serve.

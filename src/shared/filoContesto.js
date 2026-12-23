@@ -688,11 +688,36 @@
     return scegliRicordi(validi, { soglia: Math.max(SOGLIA_RICORDO, fondo + MARGINE_RICORDO) });
   }
 
+  // Quanto, non di che cosa (#3269): «timer 10 minuti» ripescava la bottarga perché «la pasta cuoce 10 minuti».
+  const PAROLE_DI_MISURA = new Set([
+    'secondo', 'secondi', 'minuto', 'minuti', 'min', 'ore', 'giorno', 'giorni', 'settimane', 'mese', 'mesi', 'anno', 'anni',
+    'mezzo', 'mezza', 'mezzora', 'quarto', 'quarti', 'grammo', 'grammi', 'gr', 'kg', 'chilo', 'chili', 'etto', 'etti', 'mg', 'ml', 'cl',
+    'litro', 'litri', 'mm', 'cm', 'km', 'metri', 'centimetri', 'millimetri', 'chilometri', 'gradi', 'percento', 'cento',
+    'second', 'seconds', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
+  ]);
+  const quantita = (p) => {
+    const C = global.SN_CORSIA_VELOCE;
+    return PAROLE_DI_MISURA.has(p) || /^\d+\p{L}{0,3}$/u.test(p) || !!(C && C.numeroDetto && !Number.isNaN(C.numeroDetto(p)));
+  };
+  // Le parole di un comando che si esegue da solo. Contano come argomento se la frase domanda o rimanda a qualcosa di già
+  // detto («cosa mi avevi detto del timer?»); il tema no, perché «il tema chiaro» può essere di un vecchio discorso.
+  const PAROLE_DI_COMANDO = new Set([
+    'timer', 'sveglia', 'sveglie', 'svegliami', 'volume', 'zoom', 'audio', 'muto', 'conto', 'rovescia', 'metti', 'mettimi',
+    'imposta', 'impostami', 'avvia', 'avviami', 'partire', 'punta', 'alza', 'abbassa', 'ingrandisci', 'rimpicciolisci',
+    'domani', 'domattina', 'stamattina', 'mattina', 'mattino', 'pomeriggio', 'sera', 'stasera', 'notte', 'stanotte',
+    'favore', 'subito', 'adesso', 'set', 'start', 'alarm', 'please', 'tomorrow', 'morning', 'tonight',
+  ]);
+  const RIMANDA_A_PRIMA = /\?|(?:^|[^\p{L}])(?:avev|dett|dicev|ricord|parl|ieri|scors|solit|altra volta|l'altr)/iu;
+
   // «ciao», «ok grazie»: senza un argomento non c'è niente da ripescare, e i vettori avvicinerebbero l'ultimo saluto.
+  // Un comando secco («timer 10 minuti») nemmeno; un numero lungo da solo sì: «il 730», «il 2019».
   function domandaConArgomento(domanda) {
     const CA = global.SN_CHAT_ARCHIVE;
     if (!CA) return true;
-    return CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).some((p) => !diCortesia(p));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const comando = parole.some((p) => PAROLE_DI_COMANDO.has(p)) && !RIMANDA_A_PRIMA.test(String(domanda || ''));
+    if (parole.some((p) => !quantita(p) && !(comando && PAROLE_DI_COMANDO.has(p)))) return true;
+    return !comando && !parole.some((p) => PAROLE_DI_MISURA.has(p)) && parole.some((p) => /^\d{3,}$/.test(p));
   }
 
   // Senza vettori il ricordo va per parole, che è una prova debole: servono almeno due parole della domanda nello stesso
@@ -718,7 +743,7 @@
     const lista = Array.isArray(tratti) ? tratti : [];
     if (!CA || !lista.length) return [];
     const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
-    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p) && !quantita(p));
     const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
     if (pesi.size < MIN_PAROLE_RICORDO) return [];
     const presenti = [...pesi.keys()];
@@ -822,10 +847,13 @@
 
   // Ciò che l'utente ha cancellato non torna al modello dalle copie che ricerche e ricordi avevano messo nelle risposte
   // di altre conversazioni (#868.1): `chat(id)` e `pagina(p)` dicono se esiste ancora. Il resto dell'azione resta.
-  function senzaCancellati(azioni, { chat = null, pagina = null } = {}) {
+  // `ricordi(a)`: l'azione senza le righe di memoria cancellate per sempre, o la stessa se non ne porta (#3267).
+  function senzaCancellati(azioni, { chat = null, pagina = null, ricordi = null } = {}) {
     if (!Array.isArray(azioni)) return azioni;
     let cambiate = 0;
     const out = azioni.map((a) => {
+      const pulita = typeof ricordi === 'function' ? ricordi(a) : a;
+      if (pulita !== a) { cambiate++; return pulita; }
       const o = a && String(a.type || '').toUpperCase() === 'CERCA_CHAT' ? a._output : null;
       if (!o || typeof o !== 'object') return a;
       if ('chatRead' in o) {

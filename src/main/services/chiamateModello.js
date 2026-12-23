@@ -7,6 +7,7 @@ const ContatoriServizio = require('./contatoriServizio');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
 const Foto = require('./fotoDellaPagina');
+const { conLeFoto } = require('./fotoPerAssistente');
 const Trascrizione = require('./trascrizioneYoutube');
 const { SN_CONST } = globalThis;
 const { ACTIONS, PROMPTS } = SN_CONST;
@@ -282,14 +283,15 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     // fotografato (src/main/services/contestoFilo.js), poi il tratto vivo che finisce con la domanda, poi il giro.
     const FC = globalThis.SN_FILO_CONTESTO;
     const sistema = `${PROMPTS.filoChatStatic()}${payload.parteUtente || ''}`;
+    // Le foto stanno sempre dopo la domanda: `indiceDomanda` resta giusto.
+    const giro = conLeFoto(payload.threadMessages, payload.fotoGuardate);
     if (!Array.isArray(payload.filoTratto)) {
       // Senza filo la domanda non ha l'ora in testa: il turno la dice in fondo al system, con l'intervista.
       return [
         { role: 'system', content: `${sistema}\n\n${PROMPTS.filoChatContext({ ...payload, adesso: FC.quando(Date.now()) })}` },
-        ...(payload.threadMessages || []),
+        ...giro,
       ];
     }
-    const giro = payload.threadMessages || [];
     const i = Math.max(0, Math.min(giro.length, Number(payload.indiceDomanda) || 0));
     return FC.richiesta({ sistema, tratto: payload.filoTratto, scheda: giro.slice(0, i), domanda: giro[i] || null, giro: giro.slice(i + 1) });
   }

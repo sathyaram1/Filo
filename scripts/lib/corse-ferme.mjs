@@ -1,5 +1,5 @@
-// Le corse di Actions in coda senza lavori nel quadro del manutentore (#2417), e il loro annullamento automatico
-// (#3023, #3081), come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
+// GitHub nel quadro del manutentore: le corse di Actions in coda senza lavori (#2417), il loro annullamento automatico
+// (#3023, #3081) e le richieste che restano, come le manda il server. Solo testo: niente chiamate. Prove in tests/unit/manutentore.test.mjs.
 
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
 const MOTIVO_MAX = 400;
@@ -16,6 +16,38 @@ export function righeCorseFerme(cf) {
       + (c.feedback || c.pc ? '' : pezzoAnnullo(c.annullo))),
     ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
   ];
+}
+
+/**
+ * Le richieste a GitHub del server (#3536, #3620): quante ne restano, il conto e i limiti presi di ogni identità, le
+ * chiamate vere dell'ultima ora per operazione. Un server di prima manda meno, e quelle righe non ci sono. PURA.
+ */
+export function rigaRichiesteGithub(g) {
+  if (!g || typeof g !== 'object') return [];
+  const alle = Date.parse(String(g.riparteAlle || ''));
+  const prima = g.nonLette || !Number.isFinite(Number(g.restano)) || !Number.isFinite(alle) ? 'Richieste a GitHub del server: non lette.'
+    : `Richieste a GitHub del server: ne restano ${Number(g.restano)} su ${Number(g.su) || '?'}, il conto riparte alle ${oraUtc(alle)} UTC.`;
+  if (g.registroNonLetto) return [prima, '- limiti presi e chiamate dell\'ultima ora: il registro del server non si legge.'];
+  return [prima, ...(Array.isArray(g.identita) ? g.identita : []).map(rigaIdentita), ...rigaDellOra(g.ora)];
+}
+
+const oraUtc = (v) => { const ms = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(ms) ? new Date(ms).toISOString().slice(11, 16) : '?'; };
+// Il conto dice se abbassare i lavori insieme; il secondario è il ritmo; la rimandata non è un no di GitHub.
+const TIPI = { conto: 'conto finito', secondario: 'limite secondario (richieste ravvicinate, il conto non c\'entra)', rimandata: 'letture rimandate da noi (conto sotto un quarto)' };
+const VOCI_DELL_ORA = 8;
+
+function rigaIdentita(x) {
+  const conto = x && Number.isInteger(x.restano) && Number.isInteger(x.su) ? `ne restano ${x.restano} su ${x.su}${x.riparteAlle ? `, riparte alle ${oraUtc(x.riparteAlle)}` : ''}` : 'conto mai letto (—)';
+  const limiti = (x && Array.isArray(x.limiti) ? x.limiti : []).map((l) => `${TIPI[l && l.tipo] || 'limite di tipo ignoto'} preso il ${unaRiga(l && l.presoAlle).slice(0, 10)} alle ${oraUtc(l && l.presoAlle)}, fino alle ${oraUtc(l && l.finoAlle)}`);
+  return `- identità «${unaRiga(x && x.chi).slice(0, 40)}»: ${conto}; ${limiti.length ? `ultimi limiti: ${limiti.join('; ')}` : 'nessun limite preso'}.`;
+}
+
+function rigaDellOra(o) {
+  if (!o || !Array.isArray(o.voci)) return [];
+  const mostrate = o.voci.slice(0, VOCI_DELL_ORA).map((v) => `${unaRiga(v && v.operazione).slice(0, 80)} (${unaRiga(v && v.chi).slice(0, 40)}) ${Number(v && v.chiamate) || 0}`);
+  const altre = o.voci.slice(VOCI_DELL_ORA);
+  const resto = altre.length ? `; altre ${altre.length} voci ${altre.reduce((n, v) => n + (Number(v && v.chiamate) || 0), 0)}` : '';
+  return [`- chiamate vere dalle ${oraUtc(o.daAlle)} UTC: ${Number(o.chiamate) || 0}${mostrate.length ? `. Per operazione: ${mostrate.join(', ')}${resto}` : ''}.`];
 }
 
 /** Dove sta l'annullamento automatico di una corsa che nessuno aspetta (#3023): mai elencata in silenzio. PURA. */

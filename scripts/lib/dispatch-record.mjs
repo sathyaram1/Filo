@@ -9,10 +9,12 @@ import { baseDelConfronto, controllaCasiDellaPulizia, controllaProveTolte, contr
 import { registraContestazioni, testoContestate, USO_CONTESTA } from './dichiarazioni-del-giro.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { readTicket as readRoutineTicket } from './routine-ticket.mjs';
+import { limiteDiGithub } from './motivi-del-server.mjs';
 import { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText } from './dirty-tree.mjs';
 import { codiceCambiatoDallAvvio, testoCodiceCambiato } from './codice-fermo.mjs';
 import { criticaTroppoLunga } from './tetto-critica.mjs';
 import { leggiRicevuta, leggiRichiesta, letturaMancante, letturaPerIlServer, ramoCorrente } from './lettura-diff.mjs';
+import { UNIT_IN_CORSO, unitRossiPerIlVerdetto } from './unit-del-ramo.mjs';
 import { ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { applyFixed, applyPulizia, applySecaudit, applyVerifierVerdict, avvioDellaCritica, clearState, defaultState, esitoRiallineamento, fixedPayload, puntaDellaCartella, rilieviConDomanda, secauditPayload, secauditSenzaNota, VERIFIER_OUTCOMES, writeState } from './dispatch-stato.mjs';
 import { HALT_RAMO_PERSO } from './dispatch-payload.mjs';
@@ -127,7 +129,7 @@ export async function deliverToChannel(intent, data, { rifiutoAtteso = null } = 
 /** La riga d'esito di una consegna di dispatch rimasta senza esito o fermata da GitHub. PURA. */
 export function rigaConsegnaSospesa(r) {
   return r && r.guastoGithub
-    ? `GitHub non risponde al server (${motivoRifiuto(r)}): la decisione NON è stata registrata`
+    ? `${limiteDiGithub(r.reason) ? 'GitHub ha finito le richieste del server' : 'GitHub non risponde al server'} (${motivoRifiuto(r)}): la decisione NON è stata registrata`
     : `esito ignoto (${motivoRifiuto(r) || 'nessuna risposta'}): la decisione può essere registrata o no`;
 }
 
@@ -295,6 +297,9 @@ export async function recordVerifier(id, testoScritto, domande = []) {
   // locale accanto all'esito. Uno solo, letto una volta: leggerlo due volte
   // vorrebbe dire poter mandare al server uno sha e scriverne un altro qui.
   const shaProvato = headSha(ROOT) || '';
+  // #3357: gli unit rossi del ramo che finish:check ha visto su questo commit; il server non li lascia passare.
+  const unitRossi = unitRossiPerIlVerdetto(ROOT, shaProvato);
+  if (unitRossi && unitRossi.inCorso) return { rejected: true, formatRejected: true, message: UNIT_IN_CORSO };
   const sent = await deliverToChannel('verdict', {
     // Ogni rilievo col «?» porta la sua domanda (#1790): il server la adotta com'è, e non ne compone.
     findings: conDomande.findings,
@@ -307,6 +312,7 @@ export async function recordVerifier(id, testoScritto, domande = []) {
     branch: base.branch || '',
     sha: shaProvato,
     ...(lettura ? { lettura } : {}),
+    ...(unitRossi ? { unitRossi } : {}),
   });
   if (sent.outcome === 'refused') {
     return { rejected: true, fromChannel: true, message: `critica non accettata (${motivoRifiuto(sent)})` };

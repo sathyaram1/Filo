@@ -267,7 +267,7 @@
       occasione: 'quando salvi, copi, fai descrivere o controlli l’origine di un’immagine o di un video della pagina',
       riceve: 'la richiesta del file, con i soli cookie che quel sito concederebbe alla pagina e al massimo l’indirizzo del sito della pagina, dalla rete della scheda',
       frase: 'Filo lo chiede al sito che lo ospita',
-      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies'],
+      dove: ['src/main/services/handlers/misc.js', 'src/content/actions.js', 'src/content/trascriviMediaPagina.js', 'src/main/services/perContoDellaScheda.js', 'src/main/services/riprovaConPagina.js'], prova: ["credenziali: 'include'", 'fetch(src)', 'useSessionCookies', 'opzioniPerByte('],
     },
     {
       id: 'colore-del-sito', nome: 'Il sito che stai visitando, per il suo colore',
@@ -457,10 +457,10 @@
       id: 'proxy-altro-paese', nome: 'Il proxy che imposti tu',
       base: [], indirizzo: 'il fornitore di proxy scritto nelle impostazioni',
       quando: 'funzione',
-      occasione: 'solo se ne hai impostato uno, nelle schede che apri da un altro paese',
-      riceve: 'tutto il traffico di quelle schede; se l’indirizzo non dice se è http o socks5, la prima volta una domanda di pochi byte per saperlo',
+      occasione: 'solo se ne hai impostato uno, nelle schede che apri da un altro paese e quando riprovi o riscarichi un file partito da lì, anche a scheda chiusa',
+      riceve: 'tutto il traffico di quelle schede e di quei file; se vuole una password, prima di rifare un file la riceve con una richiesta a un indirizzo che non esiste; se l’indirizzo del proxy non dice se è http o socks5, la prima volta una domanda di pochi byte per saperlo',
       frase: 'Il proxy che imposti tu.',
-      dove: ['src/main/tabs/proxy.js', 'src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
+      dove: ['src/main/services/proxyTab.js'], prova: ['setProxy(', "require('net').connect("],
     },
   ];
 

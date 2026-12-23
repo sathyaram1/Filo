@@ -19,8 +19,8 @@ import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidat
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
-import { righeCorseFerme, pezzoAnnullo } from './lib/corse-ferme.mjs';
-import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale } from './lib/stato-pause.mjs';
+import { righeCorseFerme, pezzoAnnullo, rigaRichiesteGithub } from './lib/corse-ferme.mjs';
+import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii } from './lib/stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
 import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
 import { righePosti } from './lib/manutentore-posti.mjs';
@@ -441,7 +441,7 @@ function opzione(argv, nome) {
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 const OPZIONI_DI = Object.freeze({
   feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
-  interventi: ['--giorni', '--ticket'],
+  interventi: ['--giorni', '--ticket'], leggi: ['--breve', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
 /** Le opzioni di `cmd` che npm si è preso (`npm_config_*`), come le riprende lo strumento della sessione locale. */
@@ -449,7 +449,7 @@ export async function opzioniDaNpm(cmd, env = {}) {
   const opzioni = OPZIONI_DI[cmd];
   if (!opzioni) return { args: [], nota: null };
   const { argomentiDaNpm } = await import('./lib/argomenti.mjs');
-  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => !OPZIONI_SERVER.includes(o)) });
+  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => CON_VALORE.includes(o)) });
   return { args: r.args || [], nota: r.nota || null, ...(r.errore ? { errore: r.errore } : {}) };
 }
 // senzaOpzioni toglie ogni `--x`: un `--sever` sparirebbe dal titolo e il feedback nascerebbe senza segno. Il segno
@@ -1194,13 +1194,15 @@ export function righeStato(st) {
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
+    ...righeAvvii(s.avvii),
     `Segnali non letti (${segnali.length}):`,
     ...segnali.flatMap(righeSegnale),
+    ...rigaRichiesteGithub(s.github),
     ...righeCorseFerme(s.corseFerme),
   ];
 }
 
-export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAttese, righeCompitiAttese };
+export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeAttese, righeCompitiAttese };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
   ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
@@ -1731,7 +1733,7 @@ export function righeL4(x) {
 }
 
 const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
-  contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N>   (stato --fila: la fila anche spenta, perché non parte ciascuno)
+  contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N> [--breve]   (stato --fila: la fila anche spenta, perché non parte ciascuno; leggi --breve: scheda, giro coi rilievi, intestazione e prima riga delle ultime 5 note, niente testo)
   quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
   giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
   fila migrazione [stato | secco | applica | ritorno | accendi]   (SPEC-FILA § 4: a secco i conteggi; il resto a lotti, dopo il sì dell'owner)
@@ -1938,7 +1940,15 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       const r = await tutteLeSchede(cred, { deposito });
       return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || (deposito ? 'Nessuna scheda aperta.' : 'Nessuna scheda in programma (--deposito per tutte le aperte).'));
     }
-    case 'leggi': { const r = await chiama(cred, 'leggi', { numero: numeroDi(arg) }); if (r.ok === false) return esito(r); stampaJson(r); return 0; }
+    case 'leggi': {
+      const breve = argv.includes('--breve');
+      const r = await chiama(cred, 'leggi', { numero: numeroDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
+      if (r.ok === false) return esito(r);
+      // Un server di prima di #3347 ignora la richiesta e dà tutto: lo si dice, non si spaccia per breve.
+      if (breve && !r.breve) console.error('AVVISO: il server non conosce ancora la lettura breve: questa è la lettura intera.');
+      stampaJson(r);
+      return 0;
+    }
     case 'rapporti': {
       const q = richiestaRapporti(argv);
       const r = q.tutte ? await tutteLePagine((d) => chiama(cred, 'rapporti', d), q.dati) : await chiama(cred, 'rapporti', q.dati);
@@ -2245,7 +2255,8 @@ export function controlliLocali(cmd, argv) {
     return x.length ? `${c} non conosce ${x.map((o) => o.slice(0, 30)).join(', ')} (conosce ${OPZIONI_DI[c].join(', ')})${senzaValore}` : '';
   };
   switch (cmd) {
-    case 'leggi': case 'nota': return num(a, cmd);
+    case 'leggi': return ignote(cmd) || num(senzaOpzioni(argv.slice(1))[0], cmd);
+    case 'nota': return num(a, cmd);
     case 'quanto': return a === undefined ? '' : num(a, cmd);
     case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }

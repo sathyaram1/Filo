@@ -53,6 +53,7 @@
         notifPulsanteSec: 'notifications.pulsanteSec',
         terminalEnabled: 'terminal.enabled',
         schermoGuarda: 'schermo.guarda',
+        schermoFotoAssistente: 'schermo.fotoAllAssistente',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
         altreAppEnabled: 'altreApp.enabled',

@@ -149,8 +149,8 @@
     return copyUrlToClipboard(s);
   }
 
-  // Condividi (#3069.5): prendere l'indirizzo di qualcosa. Cosa fare lo decide il main (services/condividi.js), lo
-  // stesso dell'avviso del sito; se non risponde o non ce la fa, la copia da qui, detta uguale.
+  // Solo per le voci che si chiamano Condividi: una che dice «Copia» usa copyUrlToClipboard (#3069.2). Cosa fare lo
+  // decide il main (services/condividi.js); se non risponde o non ce la fa, la copia da qui, detta uguale.
   async function condividiIndirizzo(url) {
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
@@ -441,20 +441,7 @@
       }
       // Gli editor controllati tengono la loro selezione anche dopo il blur e inseriscono nel
       // punto giusto; execCommand lì finiva in coda.
-      let handled = false;
-      try {
-        const dt = new DataTransfer();
-        dt.setData('text/plain', text);
-        const evt = new ClipboardEvent('paste', {
-          clipboardData: dt,
-          bubbles: true,
-          cancelable: true,
-        });
-        handled = !el.dispatchEvent(evt);
-      } catch (_) {}
-      if (!handled) {
-        try { document.execCommand('insertText', false, text); } catch (_) {}
-      }
+      global.SN_EDITOR_SITO.scrivi(el, text);
     }
   }
 
@@ -2573,7 +2560,6 @@
     shareCurrentPage,
     shareLink,
     shareMedia,
-    condividiIndirizzo,
     searchTextOnWeb,
     apriInSchedaNuova,
     searchUrlFor,

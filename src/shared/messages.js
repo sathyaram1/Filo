@@ -810,13 +810,13 @@
     AUTOMATION_CLASSI_SET: 'automation_classi_set', // { classe, campo, valore }
     // Come partono le sessioni delle routine (doc config/routines):
     //   maxSessions      il freno d'emergenza: il massimo di sessioni insieme
-    //                    (intero 1–20; campo assente = 20), sopra la N del manutentore;
+    //                    (intero 1–40; campo assente = 20), sopra la N del manutentore;
     //   priorityAccount  da quale account si parte sempre finché regge:
     //                    'A', 'B', oppure '' = si alternano (campo assente);
     //   accountAOff / accountBOff  account escluso: da lì non parte nessuna
     //                    sessione nuova (campo assente = in uso);
     //   riservatiOff / riservatiTetto  la routine riservati di ogni account (#2069):
-    //                    spenta, e quante sessioni sue insieme (1–20; assente = 20).
+    //                    spenta, e quante sessioni sue insieme (1–40; assente = 20).
     // Le legge il SERVER quando accende le sessioni. Owner-only.
     //   manutentoreAcceso il pacemaker accende il manutentore (campo assente = spento).
     AUTOMATION_SESSIONS_GET: 'automation_sessions_get', // → { ok, maxSessions, priorityAccount, accountAOff, accountBOff, manutentoreAcceso, riservatiOff, riservatiTetto, unitWindows } | { ok:false, error }
@@ -1044,7 +1044,8 @@
     // Aperti alle pagine web di proposito: li chiede il content script di ogni frame, e non portano dati dell'utente.
     // `clicVero` dice se questo frame può chiedere il clic vero: il frame principale di una scheda su YouTube, o il
     // lettore di YouTube incorporato (lì il clic parte quando ogni frame sopra di lui ha confermato il punto).
-    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero }
+    // `veloce` è il selettore del lettore in pubblicità, da mandare avanti veloce: solo su YouTube, altrove vuoto.
+    AD_SKIP_CONFIG: 'ad_skip_config',               // {} → { ok, enabled, clicVero, veloce }
     // Il «Salta» premuto dal main con un clic vero nel punto dato (px CSS del frame); il main ricontrolla
     // interruttore, frame e sito, e ne dà uno ogni 800 ms per scheda. Dal lettore incorporato porta anche il suo tag.
     AD_SKIP_CLICK: 'ad_skip_click',                 // { x, y, tag? } → { ok, code? }

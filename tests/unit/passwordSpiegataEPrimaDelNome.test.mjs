@@ -137,5 +137,7 @@ test('il dizionario si chiede solo se il testo nomina una password, e una rispos
   assert.equal(await R.lessicoPer({ nuovo: 'la password è complessa' }, { sbagliate: lenta, attesaMaxMs: 20 }), null);
   const l = await R.lessicoPer({ nuovo: 'la password è complessa' }, { sbagliate });
   assert.ok(l.descrive('complessa'));
-  assert.equal(await alCorrettore('la password è complessa', { dizionario: false }), `la password è ${S}`);
+  // Una parola che solo il dizionario conosce: «complessa» sta nell'elenco del pavimento e arriva intera anche senza.
+  assert.equal(await alCorrettore('la password è noiosa'), 'la password è noiosa');
+  assert.equal(await alCorrettore('la password è noiosa', {dizionario: false }), `la password è ${S}`);
 });

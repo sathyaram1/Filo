@@ -1,5 +1,5 @@
 {
   "nota": "Quanto è grande la suite completa (`npm test`): file di prove raccolti e casi. È l'unico posto dove si scrive; CLAUDE.md e README.md rimandano qui. Lo confronta col conto vero tests/unit/suiteNumeri.test.mjs, che dice anche come correggerlo. Il totale vero dei casi è l'ultima riga di `npx playwright test --list`.",
-  "spec": 950,
-  "casi": 7200
+  "spec": 1000,
+  "casi": 7460
 }

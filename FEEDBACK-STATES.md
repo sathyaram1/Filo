@@ -317,7 +317,7 @@ all'owner, il freno.
   `prioritaOwner` nelle schede). Le 2 di prima scendono a 1 con l'operazione una tantum `transizione` di
   `ownerManutentore`.
 - **Quante insieme.** Niente tetti per priorità: le 3 partono oltre N (dall'ordine, o da sole dopo l'attesa), il resto fino al parallelismo **N** del
-  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–20, predefinito 20,
+  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–40, predefinito 20,
   Gestione → Automazioni). Senza N vale il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
   `sblocca` del manutentore o dell'owner, una loro nota o un'attesa sulla correzione non lo sbloccano; gli altri
@@ -371,11 +371,15 @@ all'owner, il freno.
   rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
-  Prenotati: i file di ogni 3 non partita che non aspetta un altro lavoro (chi aspetta non prenota, o l'aspettato si
-  fermerebbe sui suoi file per sempre), e del **primo** lavoro della fila fermo solo per i file. I file di un lavoro:
-  la stima (testo, perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file
-  esclusi dal confronto stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di
-  #2680) e prenotano finché non partono.
+  Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
+  perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file esclusi dal confronto
+  stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di #2680).
+- **Chi tiene i file** (#3529). Un lavoro partito li occupa solo se può andare avanti da sé: un agente al lavoro, la
+  verifica, il controllo o la fusione in coda, un posto al prossimo giro. Non li occupa, e non prenota nemmeno se è una
+  3, chi è fermo per guasto, processo o permesso, in design, con una domanda bloccante aperta, in attesa di un lavoro
+  non fuso, o lavoro server che resta locale: la regola è `percheNonAvanza` di `select.js` del server, la stessa che
+  dice all'ordine chi si muove. Sbloccato, riprende dal suo ramo al suo posto (`filaDal`) e li rioccupa, anche se un
+  altro intanto li usa: si riallinea chi fonde per secondo.
 - **Tetto.** Con la fila accesa nessuno tranne l'owner porta un lavoro a 2 (né il manutentore ne apre uno a 2) se la
   fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
   per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
@@ -394,12 +398,13 @@ all'owner, il freno.
   pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
   un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
   compreso) quando il manutentore lo sblocca. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
-  3 resta 3 e, ferma su una decisione, non tiene né prenota file.
+  3 resta 3.
 - **Fila corta, unioni, quanto manca, incagliati** (§ 2.8-2.11). Lo stato dice la fila corta (posti liberi e nessuno
   che parte) coi feedback a 1 da giudicare, i fermi della fila con l'età, e per ogni lavoro quanti ne ha davanti e i
   giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
   pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
-  fermi sui suoi file è segnalato come incagliato, niente si ferma. Per un «da giudicare», quanti verranno letti prima
+  fermi sui suoi file è segnalato come incagliato, niente si ferma; chi non tiene più i file non c'è, e lo stato dice
+  perché è fermo. Per un «da giudicare», quanti verranno letti prima
   (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (il posto sulle righe e
   Automazioni → Fila, #3114: `quanto` e `stato` di `ownerManutentore`) leggono la stessa stima. Le voci di `quanto`
   possono portare `rimandi` (quante volte il giro di lettura l'ha rimandato, § 3.5): Gestione lo scrive quando c'è.

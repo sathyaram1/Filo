@@ -219,12 +219,17 @@ async function azioneCancellaMemoria(action) {
   // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
   // Irreversibile.
   try {
+    // Lette prima di svuotare: servono a toglierle dalle copie dei turni passati (#3267).
+    const cerano = [
+      ...Object.values(await FiloMem.getMemory()).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/)),
+      ...(await FiloMem.getFonti()).nascoste.map((n) => n.testo),
+    ];
     await FiloMem.setMemory({ PROFILO: '', PREFERENZE: '' });
     // Anche le righe nascoste del quaderno: «tutto» comprende quello che l'utente aveva solo tolto (#872).
     await FiloMem.svuotaQuaderno();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
     if (Onboarding) await saveOnboarding(Onboarding.dimentica(await FiloMem.getOnboarding()));
-    await FiloChats.dimenticaMemoria(null).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
+    await FiloChats.dimenticaMemoria(null, { cerano }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'svuota', null); } catch (_) {}
     broadcastLiveUpdate();
     return { executed: true, kept: false };

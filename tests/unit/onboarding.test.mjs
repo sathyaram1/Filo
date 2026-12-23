@@ -639,6 +639,9 @@ test('#2536.1 — memoria nascosta nell’intervista: c’è, si legge se la chi
   assert.match(nascosta, /memoria\(dimentica\) e memoria\(correggi\) funzionano come sempre: leggila prima con memoria\(leggi\)/,
     'senza la riga davanti il modello indovinava le parole («gatto pepe») e non trovava niente');
   assert.match(C.PROMPTS.filoChatContext({ ...base, memoriaNascosta: true }), /memoria\(leggi\)/, 'anche dal ripiego senza filo');
+  // #2536.2 — fuori anche le conversazioni di prima: ci sono, e si cercano se le chiede lui.
+  assert.match(nascosta, /Nemmeno le vostre conversazioni di prima sono qui[^\n]*cercala con filo\(cerca\)/);
+  assert.doesNotMatch(nascosta, /conversazioni passate qui intorno/, 'non gli si dice che le ha davanti');
   // La frase segue la decisione che toglie la memoria, non il fatto che l'intervista sia rifatta.
   const davanti = C.PROMPTS.filoChatOnboarding(base);
   assert.match(davanti, /Non è il primo avvio/);
@@ -652,7 +655,7 @@ test('#2536.1 — turnoChat: la frase sulla memoria nascosta viene dalla stessa 
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
   const decisioni = [...src.matchAll(/const memoriaNascosta = /g)];
   assert.equal(decisioni.length, 1, 'una decisione sola');
-  assert.match(src, /memoriaNascosta \? \{\} : await memoriaPerModello\(\)/, 'la decisione toglie la memoria');
+  assert.match(src, /memoriaNascosta \? \{\} : await comando\.passo\(\(\) => memoriaPerModello\(\), \{\}\)/, 'la decisione toglie la memoria');
   assert.match(src, /^\s+memoriaNascosta,$/m, 'e passa così com’è al payload della chat');
   const chiamate = [...src.matchAll(/PROMPTS\.filoChatOnboarding\(\{[^)]*\}\)/g)].map((m) => m[0]);
   assert.ok(chiamate.length >= 1);

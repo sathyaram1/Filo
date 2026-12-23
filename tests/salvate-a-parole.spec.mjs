@@ -7,6 +7,7 @@ import { test, expect } from './helpers/reteFinta.mjs';
 import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 
 // Le tre pagine salvate stanno sulla rete finta: aprirle carica una pagina vera, non una d'errore.
 function pagineDi(rete) {
@@ -59,12 +60,14 @@ test('dalla chat: la ricetta salvata torna col suo bottone, che la apre e la tog
     expect(esito).toContain('(2 su 3)');
     await page.screenshot({ path: 'tests/.shots/salvate-chat-bottone.png' });
 
-    // «Copia link» passa da Condividi (#3069.1): l'indirizzo negli appunti, detto.
+    // «Copia link» copia e lo dice anche su Mac, senza il riquadro di condivisione (#3069.2).
+    const riquadri = await condividiComeSuMac(app);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
     await bottone.click({ button: 'right' });
     await menuDi(page).scegli('Copia link');
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(RICETTA);
     await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+    expect(await riquadri()).toEqual([]);
 
     // Tasto destro: si apre tenendola in lista, come dal menu di «Aperti per dopo».
     await bottone.click({ button: 'right' });

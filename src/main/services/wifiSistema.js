@@ -281,7 +281,8 @@ const CS_WLAN_CODA = `  }
 }
 `;
 const CS_WLAN = CS_WLAN_TESTA + CS_WLAN_COMANDI + CS_WLAN_CODA;
-const CS_WLAN_ELENCO = CS_WLAN_TESTA + CS_WLAN_CODA;
+// Un nome suo: nello stesso PowerShell può esserci anche la classe intera, e chi collega troverebbe questa.
+const CS_WLAN_ELENCO = CS_WLAN_TESTA.replace('namespace FiloWlan ', 'namespace FiloWlanElenco ') + CS_WLAN_CODA;
 
 // ── Gli script, per piattaforma ──
 // Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette. La password

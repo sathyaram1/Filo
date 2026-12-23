@@ -9,14 +9,16 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const FILE = Buffer.from('%PDF-1.4\n% bolletta di prova\n' + 'b'.repeat(3000));
 
-async function scarica(nome, { shell, openTab, testServer }) {
+// `host`: un nome da internet (sito-pubblico.test va al loopback) per le prove che cancellano le pagine di un sito.
+async function scarica(nome, { shell, openTab, testServer }, { host = '127.0.0.1' } = {}) {
   const srv = createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': FILE.length, 'Content-Disposition': `attachment; filename="${nome}"` });
     res.end(FILE);
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  const url = `http://127.0.0.1:${srv.address().port}/${nome}`;
-  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`);
+  const url = `http://${host}:${srv.address().port}/${nome}`;
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="dl" href="${url}">Scarica</a></body></html>`,
+    host === '127.0.0.1' ? undefined : { pubblico: true });
   await page.locator('#dl').click();
   let rec = null;
   await expect.poll(async () => {
@@ -92,5 +94,47 @@ test('stesso nome ma un altro file (dimensione diversa): non lo prende, e la voc
     const res = await shell.evaluate((id) => window.filoShell.downloads.openFile(id), rec.id);
     expect(res).toMatchObject({ ok: false, missing: true });
     expect(res.error).toMatch(/non c[’']è più/);
+  } finally { await close(); }
+});
+
+// #1886.1 — l'avviso «Trovato in …» nomina il file: se ne va con le pagine del sito da cui viene, come gli altri.
+test('file ritrovato: cancellate le pagine del sito da cui viene, nel filo non resta «Trovato in …» col suo nome', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const doc = await documentiFinti(app);
+  const nome = `referto-clinica-${String(Date.now()).slice(-5)}.pdf`;
+  const { rec, close } = await scarica(nome, { shell, openTab, testServer }, { host: 'sito-pubblico.test' });
+  const avvisiCol = async (parola) => (await app.evaluate(async () => {
+    await globalThis.SN_IL_FILO.quandoFermo();
+    return globalThis.SN_IL_FILO.accaduti({ tipi: ['notifica'] });
+  })).filter((e) => String(e.testo || '').includes(parola)).map((e) => e.testo);
+  try {
+    renameSync(rec.savePath, join(doc, 'Bollette', nome));
+    await shell.evaluate((id) => window.filoShell.downloads.openFile(id), rec.id);
+    await expect.poll(() => avvisiCol('Trovato in'), { timeout: 15000 }).toEqual([`Trovato in Documenti/Bollette: ${nome}`]);
+    await app.evaluate(() => globalThis.SN_IL_FILO.cancellaPagine({ da: null, a: null, sito: 'sito-pubblico.test' }));
+    await expect.poll(() => avvisiCol(nome.replace(/\.pdf$/, '')), { timeout: 10000 }).toEqual([]);
+  } finally { await close(); }
+});
+
+// #1886.1 — una ricerca che passa il tetto di tempo non dice «non c'è più»: dice che non l'ha trovato nelle cartelle
+// solite, a chi apre la voce e a chi ne chiede la cartella. Il tetto si porta a zero sostituendo la ricerca nel main.
+test('ricerca oltre il tetto: aprendo la voce o la sua cartella la pagina dice che non l’ha trovato nelle cartelle solite', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await documentiFinti(app);
+  const { rec, close } = await scarica('estratto-conto.pdf', { shell, openTab, testServer });
+  try {
+    await app.evaluate((_e, file) => {
+      const R = process.mainModule.require(file);
+      const vera = R.cerca;
+      R.cerca = (nome, peso, radici, o = {}) => vera(nome, peso, radici, { ...o, tettoMs: 0 });
+    }, join(process.cwd(), 'src', 'main', 'services', 'ritrovaFile.js'));
+    renameSync(rec.savePath, join(cartellaTemporanea('lontano-'), 'estratto-conto.pdf'));
+    const dl = await openTab('filo://downloads/downloads.html');
+    const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'estratto-conto.pdf' }) });
+    await riga.click();
+    await expect(dl.locator('#dl-flash')).toHaveText('Il file non è più dov’era, e non l’ho trovato nelle cartelle solite', { timeout: 15000 });
+    await expect(riga).toHaveAttribute('data-missing', '1', { timeout: 10000 });
+    const cartella = await shell.evaluate((id) => window.filoShell.downloads.openFolder(id), rec.id);
+    expect(cartella.avviso || cartella.error).toMatch(/^Il file non è più dov’era, e non l’ho trovato nelle cartelle solite/);
   } finally { await close(); }
 });

@@ -60,6 +60,30 @@ nella home (`dopoComando`), poi la lettura vera lo conferma. Leggere un elenco
 il gesto dopo, e due letture uguali in volo sono una sola, finché non finisce un
 comando che può aver cambiato l'elenco.
 
+## Su Windows il comando lo esegue il PowerShell già acceso (#2394.2)
+
+Un PowerShell nuovo sul PC dell'owner ha preso da solo da 16 a 45 secondi, a ogni
+clic, e un tetto di 30 secondi poteva scadere prima di aver provato. Radio,
+collegamenti e volume passano dal PowerShell del lettore della home, come gli
+elenchi. Le regole, in `comandiNelLettore.js`:
+
+- **Lo script è lo stesso delle due strade.** Arriva su stdin con i parametri a
+  parte, che stanno nell'ambiente solo finché gira. Non è incorporato nel lettore:
+  la riga di comando di Windows ha un tetto. Il testo lo scrive solo il main.
+- **Gira in un runspace suo**: il lettore intanto continua a leggere. Una classe C#
+  si compila una volta sola, quindi due sorgenti diversi vogliono due nomi.
+- **Mai due volte.** Il lettore scrive «parte» prima di eseguire. Un comando
+  partito e rimasto senza esito è «non ha finito in tempo», non si ripete altrove
+  («alza il volume» varrebbe doppio). Uno mai partito va a un PowerShell a parte,
+  e solo dopo la scadenza oltre la quale il lettore lo rifiuta.
+- **Il tempo del comando comincia da «parte»**, non dal clic. Al PowerShell a parte
+  si aggiunge il tempo del suo avvio.
+- **Il lettore non si spegne sotto un comando** (utente lontano, schermo
+  bloccato): si ferma quando ha finito.
+
+Restano in un PowerShell a parte la ricerca dei dispositivi nuovi (fino a un minuto,
+terrebbe fermi gli altri comandi) e l'abbinamento (parla mentre gira).
+
 ## I permessi: una frase e il posto dove si concede
 
 Un comando che il sistema rifiuta non fallisce in silenzio: `spiega()` dà la
@@ -130,6 +154,9 @@ regola degli altri comandi, con qualche punto in più:
 
 - `src/main/services/comandiSistema.js`: script, costruttori, letture delle uscite,
   frasi, la coda.
+- `src/main/services/comandiNelLettore.js`: i comandi dentro il lettore di Windows
+  (prove in `tests/unit/comandiNelLettore.test.mjs`; l'ultima usa il PowerShell
+  vero, dove c'è).
 - `src/main/services/iconeDesktop.js`: le icone del desktop (prove in
   `tests/unit/iconeDesktop.test.mjs` e `tests/icone-desktop.spec.mjs`).
 - `src/main/services/statoSistema.js`: legge anche volume e radio del Wi-Fi.

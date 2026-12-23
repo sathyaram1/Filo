@@ -129,6 +129,34 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
+// Le righe di memoria cancellate per sempre (#3267), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
+// turno in corso o la storia di una scheda possono riportarle dopo la cancellazione. `componi` le toglie a ogni richiesta.
+const righeCancellate = new Set();
+const rigaPulita = (r) => String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
+function dimenticaRicordi(righe) {
+  const testi = (Array.isArray(righe) ? righe : []).map(rigaPulita).filter(Boolean);
+  if (!testi.length) return;
+  for (const t of testi) righeCancellate.add(t);
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
+  for (const f of Object.values(fotografie)) if (f) f.testo = CA.redigiMemoria(f.testo, testi);
+  for (const [k, memo] of preamboli) {
+    if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
+    const e = memo.eventi;
+    if (!e || !Array.isArray(e.lista)) continue;
+    const lista = e.lista.map((ev) => CA.senzaRicordi(ev, testi));
+    if (lista.some((ev, i) => ev !== e.lista[i])) memo.eventi = { ...e, ...TV().rendiEventi(lista, { rif: k.slice(k.indexOf('|') + 1) }), lista };
+  }
+}
+// Una riga che l'utente ha fatto ricordare di nuovo è memoria viva: non si toglie più.
+async function ricordiCancellati() {
+  if (!righeCancellate.size) return [];
+  let mem = {};
+  try { mem = (await globalThis.SN_FILO_MEMORY.getMemory()) || {}; } catch (_) {}
+  const vive = new Set(Object.values(mem).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/).map(rigaPulita)));
+  return [...righeCancellate].filter((r) => !vive.has(r));
+}
+
 // Quello che la coda della scheda ha mandato dopo un messaggio del tratto (una risposta interrotta o fermata): torna dopo
 // di lui finché lui è nel tratto, o il messaggio dopo lo toglierebbe e la richiesta si riscriverebbe da lì (#1562.1).
 const code = new Map();
@@ -136,7 +164,13 @@ const firmaInCoda = (m) => `${m.role}|${m.ts || ''}|${String(m.text == null ? ''
 
 // La fotografia del CONTESTO dell'utente, una per lato: si rifà quando il tratto riparte (un taglio nuovo), quando la cache
 // è comunque fredda (fermo da più della sua durata), o quando un cambio non si può dire con un'aggiunta.
-const fotografie = { normale: null, incognito: null };
+// L'intervista rifatta (`soloQuesta`) ha le sue, fotografia e ancora: su quelle di tutte le chat farebbe ripartire il
+// loro tratto dal suo primo messaggio.
+const fotografie = { normale: null, incognito: null, intervista: null };
+const latoDi = (incognito, soloQuesta) => (incognito ? 'incognito' : soloQuesta ? 'intervista' : 'normale');
+// Un numero solo per tutti i lati: le note di un messaggio dicono per quale fotografia valgono, e un messaggio si rende
+// da più lati.
+let ultimaEpoca = 0;
 const DURATE_MS = { '5m': 5 * 60 * 1000, '1h': 60 * 60 * 1000 };
 // Quanto vive la cache: la fotografia fresca e la compattazione da fermo la leggono qui.
 const durataMs = (durata) => DURATE_MS[durata] || DURATE_MS['1h'];
@@ -149,8 +183,8 @@ const stessaAncora = (prima, ora) => !prima || (!!ora && prima.ts === ora.ts && 
 
 // `segna: false`: la richiesta non ha un messaggio dell'utente che porti i cambi ai turni dopo (un «Continua», un turno
 // interno): restano da dire al prossimo messaggio, o si perderebbero (#1562).
-function fotografa({ incognito = false, sezioni, ancora = null, durata = '1h', ora = Date.now(), segna = true } = {}) {
-  const lato = incognito ? 'incognito' : 'normale';
+function fotografa({ incognito = false, soloQuesta = false, sezioni, ancora = null, durata = '1h', ora = Date.now(), segna = true } = {}) {
+  const lato = latoDi(incognito, soloQuesta);
   const f = fotografie[lato];
   const fresca = f && ora - f.usata <= durataMs(durata) && stessaAncora(f.ancora, ancora);
   if (fresca) {
@@ -163,7 +197,7 @@ function fotografa({ incognito = false, sezioni, ancora = null, durata = '1h', o
     }
   }
   const nuova = {
-    epoca: (f ? f.epoca : 0) + 1,
+    epoca: ++ultimaEpoca,
     testo: TV().parteUtente(sezioni, { ts: new Date(ora).toISOString() }),
     viste: TV().confronta(new Map(), sezioni).viste,
     ancora,
@@ -197,8 +231,7 @@ function dimentica(chat) {
     preamboli.clear();
     giri.clear();
     code.clear();
-    fotografie.normale = null;
-    fotografie.incognito = null;
+    for (const l of Object.keys(fotografie)) fotografie[l] = null;
     return;
   }
   for (const mappa of [esiti, preamboli, giri, code]) for (const k of [...mappa.keys()]) if (k.startsWith(`${chat}|`)) mappa.delete(k);
@@ -339,7 +372,7 @@ async function pagineCheCiSono(incognito) {
   return (p) => (p && p.delicata ? siti.has(sito(p.url)) : urls.has(chiave(p && p.url)));
 }
 
-const ancore = { normale: null, incognito: null };
+const ancore = { normale: null, incognito: null, intervista: null };
 
 // Le pagine visitate come le vede il modello (D-202): di una delicata il sito, di una della rete di casa niente (#591,
 // #1004). Si decide qui, così titolo e ricerca di quelle non arrivano nemmeno a chi scrive il blocco.
@@ -403,14 +436,17 @@ function domandaNelFilo(lista, chatId, userMessage) {
 // `domanda(...)`: la domanda di adesso resa come la renderà il tratto dei turni dopo, con le note di questo turno.
 // `senzaEsiti`: oltre il listino, anche dopo la compattazione, gli esiti dei turni passati escono (SPEC-CONTESTO).
 // `impostazioni`: quelle della chat, per l'interruttore delle pagine visitate (SN_FILO_CONTESTO.pagineAlModello).
-async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null } = {}) {
+// `soloQuesta`: l'intervista rifatta (#2536.2) ha davanti solo la sua conversazione, tutta, anche il pezzo già compattato
+// (il diario che lo direbbe resta fuori con le altre chat); niente ricordi, né cose successe prima di lei o in altre chat.
+async function componi({ chatId = null, inVista = null, userMessage = '', storia = [], incognito = null, tetti, osserva, ora = Date.now(), immagini = true, senzaEsiti = false, impostazioni = null, soloQuesta = false } = {}) {
   // Deciso alla richiesta, come fa il filo: dall'incognito si legge il filo in memoria, mai quello sul disco.
   if (incognito == null) incognito = require('../shim/storage').inIncognito();
   const visiteAlModello = FC().pagineAlModello(impostazioni, { incognito });
-  const lato = incognito ? 'incognito' : 'normale';
+  const lato = latoDi(incognito, soloQuesta);
   const chats = await F().chats({ incognito });
   const conDomanda = messaggiDi(chats);
-  const tutti = senzaDomanda(conDomanda, chatId, userMessage);
+  const senzaLaDomanda = senzaDomanda(conDomanda, chatId, userMessage);
+  const tutti = soloQuesta ? senzaLaDomanda.filter((m) => m.chat === chatId) : senzaLaDomanda;
   const laDomanda = domandaNelFilo(conDomanda, chatId, userMessage);
   const chatMsgs = chatId ? tutti.filter((m) => m.chat === chatId) : [];
   const dallaScheda = esitiDellaScheda(storia, chatMsgs);
@@ -426,8 +462,24 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   if (conPagine(candidati)) {
     try { pagina = await pagineCheCiSono(incognito); } catch (_) { pagina = () => false; }
   }
-  const vivi = { chat: (id) => ci.has(id), pagina };
+  const cancellati = await ricordiCancellati();
+  const CA = globalThis.SN_CHAT_ARCHIVE;
+  // Le stesse azioni si guardano più volte per richiesta: una memoria riletta è lunga, e si ripulisce una volta sola.
+  const ripulite = new Map();
+  const ricordi = !cancellati.length ? null : (a) => {
+    if (!ripulite.has(a)) ripulite.set(a, CA.senzaRicordi(a, cancellati));
+    return ripulite.get(a);
+  };
+  const vivi = { chat: (id) => ci.has(id), pagina, ricordi };
   const senzaTolti = (azioni) => FC().senzaCancellati(azioni, vivi);
+  // Il ragionamento non si riscrive (i fornitori lo firmano): se nomina una riga cancellata esce intero.
+  const nominati = new Map();
+  const nominaCancellati = (rd) => {
+    if (!cancellati.length || !Array.isArray(rd) || !rd.length) return false;
+    if (!nominati.has(rd)) nominati.set(rd, CA.nominaMemoria(rd, cancellati));
+    return nominati.get(rd);
+  };
+  const pensieriPuliti = (messaggi) => !cancellati.length || !(messaggi || []).some((x) => x && nominaCancellati(x.reasoning_details));
   // Dal taglio dei giorni, non dall'inizio scelto del tratto: le cose successe prima del suo primo messaggio sono sue.
   const daEventi = new Date(FC().taglio(ora, tetti.giorni)).toISOString();
   const eventi = await eventiDa(daEventi, incognito, { pagine: visiteAlModello });
@@ -444,6 +496,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const riservata = (ev) => !!ev && (!!ev.casa || !!ev.delicata);
   const pagineOra = new Map(eventi.filter((ev) => ev && ev.tipo === 'navigazione' && ev.id).map((ev) => [ev.id, ev]));
   const aggiornata = (ev) => {
+    if (ricordi && ev && ev.tipo === 'azione') return ricordi(ev);
     const ora = ev && ev.tipo === 'navigazione' ? pagineOra.get(ev.id) : null;
     return ora && riservata(ora) && (!!ora.casa !== !!ev.casa || !!ora.delicata !== !!ev.delicata) ? ora : ev;
   };
@@ -452,7 +505,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const memo = memoDi(k);
     const e = memo.eventi;
     if (!e || !Array.isArray(e.lista) || e.visite !== visiteAlModello || (!tolto && e.tolte !== tolte)) {
-      const suoi = perMessaggio.get(k) || [];
+      const suoi = (perMessaggio.get(k) || []).map(aggiornata);
       memo.eventi = { ...TV().rendiEventi(suoi, { rif: m.ts }), lista: suoi, tolte, visite: visiteAlModello };
       return memo;
     }
@@ -462,21 +515,34 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     } else e.tolte = tolte;
     return memo;
   };
+  // `soloQuesta` guarda le stesse cose scritte senza toccarle: le altre chat le rimandano com'erano.
+  const primoSuo = soloQuesta ? conDomanda.find((m) => m.chat === chatId) : null;
+  const eventiVisti = (m) => {
+    const e = eventiDi(m).eventi;
+    if (!soloQuesta) return e;
+    const da = Date.parse(primoSuo && primoSuo.ts);
+    return TV().rendiEventi(e.lista.filter((ev) => Date.parse(ev.ts) >= da && (!ev.chat || ev.chat === chatId)), { rif: m.ts });
+  };
   // I ricordi ripescati per un turno restano nella sua domanda, tranne le conversazioni cancellate dopo (#868.1).
   // L'intervista solo nel suo turno: rimandata, le sue istruzioni dirigerebbero ogni chat dopo (#1297).
   const turnoDi = (memo, intervista = '') => [
     intervista,
-    memo.tardive,
-    Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi.filter((r) => r && r.tratto && vivi.chat(r.tratto.chat))) : '',
+    ...(memo.tardive || []).map((x) => {
+      const azioni = senzaTolti(x.azioni);
+      if (azioni !== x.azioni) Object.assign(x, tardiva(x.m, azioni));
+      return x.testo;
+    }),
+    !soloQuesta && Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi.filter((r) => r && r.tratto && vivi.chat(r.tratto.chat))) : '',
   ].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
   // Il testo di altri di ogni preambolo scritto, per messaggio: conta quello dei messaggi rimasti davanti (#2293).
   const fuoriDelPreambolo = new Map();
   const preambolo = (m) => {
     if (m.riga || m.seguito) return '';
-    const memo = eventiDi(m);
-    fuoriDelPreambolo.set(FC().chiave(m), memo.eventi.daFuori || []);
+    const visti = eventiVisti(m);
+    const memo = memoDi(FC().chiave(m));
+    fuoriDelPreambolo.set(FC().chiave(m), visti.daFuori || []);
     return TV().preambolo({
-      eventi: memo.eventi.testo,
+      eventi: visti.testo,
       stato: memo.stato && memo.stato.epoca === epoca ? memo.stato.testo : '',
       turno: turnoDi(memo),
     });
@@ -487,7 +553,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   };
   // Un turno con dentro qualcosa che non c'è più torna come risposta sola, dove gli esiti si ripuliscono. Un esito che la
   // scheda ha visto cambiare dopo il turno non lo riscrive: arriva in coda (`tardive`, #1562.1).
-  const valido = (g) => !!g && senzaTolti(g.azioni) === g.azioni;
+  const valido = (g) => !!g && senzaTolti(g.azioni) === g.azioni && !nominaCancellati(g.reasoningDetails) && pensieriPuliti(g.messaggi);
   const giroDi = (m) => {
     const g = giri.get(FC().chiave(m));
     return valido(g) ? g : null;
@@ -500,8 +566,12 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     const k = FC().chiave(m);
     const s = dallaScheda.get(k);
     const e = esiti.get(k) || null;
-    if (!s) return e && { ...e, azioni: senzaTolti(e.azioni) };
-    return { azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])), reasoningDetails: (e && e.reasoningDetails) || s.reasoningDetails };
+    const senzaNominarli = (rd) => (nominaCancellati(rd) ? undefined : rd);
+    if (!s) return e && { ...e, azioni: senzaTolti(e.azioni), reasoningDetails: senzaNominarli(e.reasoningDetails) };
+    return {
+      azioni: senzaTolti(s.azioni.length ? s.azioni : ((e && e.azioni) || [])),
+      reasoningDetails: senzaNominarli((e && e.reasoningDetails) || s.reasoningDetails),
+    };
   };
   // La resa di una risposta già mandata non cambia più (#1562.1): né per la scheda da cui si scrive, né per un sì dato
   // dopo, né perché la scheda l'ha dimenticata. La rifà una cancellazione che la tocca (#868.1); con un altro messaggio
@@ -513,7 +583,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     if (!memo.rese) memo.rese = new Map();
     const davanti = prima ? FC().chiave(prima) : '';
     let r = memo.rese.get(davanti);
-    if (!r || (r.giro && !valido(r.giro)) || senzaTolti(r.azioni) !== r.azioni) {
+    if (!r || (r.giro && !valido(r.giro)) || senzaTolti(r.azioni) !== r.azioni || !pensieriPuliti(r.messaggi)) {
       const e = esitoDi(m);
       const fatto = fai();
       r = { messaggi: fatto.messaggi, giro: fatto.giro, azioni: e && Array.isArray(e.azioni) ? e.azioni : [] };
@@ -525,12 +595,15 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // La coda già mandata dopo un messaggio del tratto, senza le voci che una cancellazione ha toccato.
   const codaDopo = (m) => {
     const c = code.get(FC().chiave(m));
-    return c ? c.voci.filter((v) => vivi.chat(v.chat) && senzaTolti(v.azioni) === v.azioni) : [];
+    return c ? c.voci.filter((v) => vivi.chat(v.chat) && (!soloQuesta || v.chat === chatId) && senzaTolti(v.azioni) === v.azioni) : [];
   };
   // La riga di una conversazione di un'altra app sta all'ora d'inizio e cambia mentre l'app continua (messaggi, nome del
   // documento): resta com'era fino alla prossima fotografia, o riscriverebbe il tratto da lì.
   const nelTratto = tutti.map((m) => {
-    if (!m.riga) return m;
+    if (!m.riga) {
+      const voci = ricordi && Array.isArray(m.esiti) ? m.esiti.map(ricordi) : null;
+      return voci && voci.some((v, i) => v !== m.esiti[i]) ? { ...m, esiti: voci } : m;
+    }
     const memo = memoDi(FC().chiave(m));
     if (!memo.riga || memo.riga.epoca !== epoca) memo.riga = { epoca, testo: m.text };
     return memo.riga.testo === m.text ? m : { ...m, text: memo.riga.testo };
@@ -539,7 +612,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   if (Comp) { try { await Comp.carica(); } catch (_) {} }
   const f = FC().finestra(nelTratto, {
     ora,
-    dopo: Comp ? Comp.compattato(incognito) : null,
+    dopo: Comp && !soloQuesta ? Comp.compattato(incognito) : null,
     senzaEsiti,
     giorni: tetti.giorni,
     token: tetti.token,
@@ -566,7 +639,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // Il testo di altri che i preamboli davanti al modello portano, compreso quello della domanda (#2293).
   const daFuori = TV().unisciDaFuori(
     ...f.visti.map((m) => fuoriDelPreambolo.get(FC().chiave(m)) || []),
-    (laDomanda && eventiDi(laDomanda).eventi.daFuori) || [],
+    (laDomanda && eventiVisti(laDomanda).daFuori) || [],
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
@@ -590,14 +663,15 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
       tardive.push({ m, memo, detta, azione: a });
     });
   }
-  function testoTardive(lista) {
-    if (!lista.length || typeof osserva !== 'function') return '';
+  function tardiva(m, azioni) {
+    const o = String(osserva(azioni) || '').trim();
+    return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
+  }
+  function rendiTardive(lista) {
+    if (!lista.length || typeof osserva !== 'function') return [];
     const perRisposta = new Map();
     for (const t of lista) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t.azione]);
-    return [...perRisposta].map(([m, azioni]) => {
-      const o = String(osserva(azioni) || '').trim();
-      return o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '';
-    }).filter(Boolean).join('\n\n');
+    return [...perRisposta].map(([m, azioni]) => tardiva(m, senzaTolti(azioni))).filter((x) => x.testo);
   }
   // La coda della scheda che il tratto rimanda già non si ripete.
   const giaInCoda = new Set(f.visti.flatMap((m) => codaDopo(m).map((v) => v.firma)));
@@ -606,7 +680,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   // quelle dopo il testo si fissano qui. Senza la domanda nel filo (un turno interno, una chat senza id) resta null.
   const domanda = ({ stato = '', epoca: ep = epoca, onboarding = '', ricordi = null, dopo = null, immagini: urls = null } = {}) => {
     if (!laDomanda) return null;
-    const memo = eventiDi(laDomanda);
+    const visti = eventiVisti(laDomanda);
+    const memo = memoDi(FC().chiave(laDomanda));
     // Rimandata con «Riprova», la domanda tiene i cambi del primo invio: il CONTESTO li dà già per detti (#1562).
     const prima = memo.stato && memo.stato.epoca === ep ? memo.stato.testo : '';
     memo.stato = prima || stato ? { epoca: ep, testo: [prima, stato].filter(Boolean).join('\n\n') } : null;
@@ -615,10 +690,10 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     memo.dopo = Array.isArray(dopo) ? dopo.filter(Boolean) : null;
     memo.intero = ep;
     const nuove = tardive.filter((t) => !(t.memo.dette && t.memo.dette.has(t.detta)));
-    const testo = testoTardive(nuove);
-    if (testo) memo.tardive = [memo.tardive, testo].filter(Boolean).join('\n\n');
+    const rese = rendiTardive(nuove);
+    if (rese.length) memo.tardive = [...(memo.tardive || []), ...rese];
     for (const t of nuove) (t.memo.dette = t.memo.dette || new Set()).add(t.detta);
-    const pre = TV().preambolo({ eventi: memo.eventi.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
+    const pre = TV().preambolo({ eventi: visti.testo, stato: stato || '', turno: turnoDi(memo, onboarding) });
     // Oltre il tetto delle foto la domanda parte già come la rimanderà il tratto: le prime, e la nota sulle altre (#1562.2).
     const tutte = foto.get(FC().chiave(laDomanda)) || (Array.isArray(urls) && urls.length ? urls : null);
     const fotoQui = tutte ? FC().fotoNeiTetti(tutte) : [];
@@ -649,7 +724,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     }),
     fissaCoda,
     // Per un turno senza domanda nel filo (la ripresa dopo l'OK): le legge senza consumarle, la domanda dopo le fissa.
-    tardive: testoTardive(tardive),
+    tardive: rendiTardive(tardive).map((x) => x.testo).join('\n\n'),
     nuova: !chatMsgs.length,
     tutti,
     token: f.token,
@@ -661,10 +736,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
 }
 
 function azzeraAncore() {
-  ancore.normale = null;
-  ancore.incognito = null;
-  fotografie.normale = null;
-  fotografie.incognito = null;
+  for (const l of Object.keys(ancore)) ancore[l] = null;
+  for (const l of Object.keys(fotografie)) fotografie[l] = null;
 }
 
 // ── Per la compattazione (src/main/services/compattazioneFilo.js) ──────────
@@ -705,7 +778,7 @@ function caratteriPreambolo(m) {
   return TV().preambolo({
     eventi: memo.eventi ? memo.eventi.testo : '',
     stato: memo.stato ? memo.stato.testo : '',
-    turno: [memo.tardive, Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi) : ''].filter(Boolean).join('\n\n'),
+    turno: [...(memo.tardive || []).map((x) => x.testo), Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi) : ''].filter(Boolean).join('\n\n'),
   }).length;
 }
 const diIncognito = (chatId) => chatIncognito.has(chatId);
@@ -721,7 +794,7 @@ function riparti(incognito = false) {
 }
 
 module.exports = {
-  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
+  ricordaEsiti, ricordaImmagini, ricordaSchermata, schermataDi, ricordaGiro, fotografa, conFotoInMemoria, dimentica, dimenticaRicordi, dimenticaIncognito, messaggiDelFilo, messaggiDi, componi,
   senzaDomanda, codaDellaScheda, esitiDellaScheda, azzeraAncore, esitiPerCompattare, preamboloPerCompattare, caratteriPreambolo, ultimaFotografia, riparti, eventiDa, eventiDavanti, diIncognito, durataMs,
 };
 globalThis.SN_CONTESTO_FILO = module.exports;

@@ -155,6 +155,18 @@ export function testoFermoDopoIlVerde({ tag, oreDallUltima, commitDopoTag, verde
   return { titolo: `Pubblicazione ferma${tag ? ` alla ${tag}` : ''} da ${giorni} giorni: c'è un commit verde ma la versione non esce`, testo: righe.join('\n') };
 }
 
+/** Quanti commit sospetti entrano in un avviso: il testo di un feedback ha un tetto, e il taglio si dice. */
+export const TETTO_COMMIT = 40;
+
+/** I commit entrati dopo l'ultimo verde, per il feedback di un rosso su main: `righe` i più nuovi, `totale` quanti sono. PURA. */
+export function testoDopoIlVerde({ verde = '', righe = [], totale = 0 } = {}) {
+  if (!verde) return 'Nessun commit verde su main fra le ultime cento corse riuscite: da quale commit parta il guasto non si sa da qui.';
+  const out = [`Commit entrati su main dopo l ultimo verde (${verde}), ${totale}:`, ...righe];
+  const fuori = totale - righe.length;
+  if (fuori > 0) out.push(`… elenco tagliato: altri ${fuori} commit, git log --first-parent ${verde}..HEAD`);
+  return out.join('\n');
+}
+
 /** Il tetto di una risposta di `gh api`: quello di Node (1 MB) le cento corse intere l'hanno superato, ENOBUFS (#1989). */
 const GH_TETTO_BYTE = 64 * 1024 * 1024;
 /** I soli campi di corse e lavori che la scelta e i testi leggono: la risposta non cresce coi campi che GitHub aggiunge. */
@@ -207,10 +219,15 @@ async function main() {
   // Un verde trovato basta; senza, un errore nel leggere i lavori può essere il motivo, e si dice.
   if (!verde && erroreLavori && !erroreApi) erroreApi = erroreLavori;
 
-  // L'avviso di importanti.yml vuole solo lo sha: da lì conta i commit entrati dopo.
-  if (process.argv.includes('--stampa')) {
+  // I due avvisi di importanti.yml: i commit sospetti del rosso, da mettere nel feedback.
+  if (process.argv.includes('--commit-dopo')) {
     if (erroreApi) console.error(`[verde] corse non lette: ${erroreApi}`);
-    if (verde) console.log(verde);
+    const dopo = `${verde}..HEAD`;
+    console.log(testoDopoIlVerde({
+      verde,
+      righe: verde ? gitForse('log', '--first-parent', `--max-count=${TETTO_COMMIT}`, '--format=%h %s', dopo).split('\n').filter(Boolean) : [],
+      totale: verde ? Number(gitForse('rev-list', '--count', '--first-parent', dopo) || 0) : 0,
+    }));
     return;
   }
 
