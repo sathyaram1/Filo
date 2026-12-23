@@ -80,10 +80,9 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   await expect(voce).toContainText('la parola bollette trova anche enel energia');
   await expect(voce).toHaveAttribute('title', /hai cercato «bollette» e non c'era niente/);
   await casa.screenshot({ path: `${SHOTS}/riflessione-aperta.png` });
-  await casa.evaluate(() => self.SN_STORAGE.updateSettings({ theme: 'dark' }));
-  await expect.poll(() => casa.evaluate(() => getComputedStyle(document.body).colorScheme + document.documentElement.outerHTML.slice(0, 300))).toMatch(/dark/);
+  await tema(casa, 'dark');
   await casa.screenshot({ path: `${SHOTS}/riflessione-aperta-scuro.png` });
-  await casa.evaluate(() => self.SN_STORAGE.updateSettings({ theme: 'light' }));
+  await tema(casa, 'light');
 
   await (await campoRicerca(casa)).fill('bollette');
   await expect(casa.locator('#cercaRisultati .dash-cerca-voce', { hasText: 'Enel Energia' })).toBeVisible();
