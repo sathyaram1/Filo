@@ -161,7 +161,7 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
     assert.equal(v.esito, 'fallito', a.type);
     assert.equal(v.senzaEffetto, true, a.type);
     const riga = E.rigaDellaVoce(v);
-    assert.equal(riga.icona, icona, `${a.type}: la stessa icona riaperta`);
+    assert.equal(riga.icona, dalVivo.icona,`${a.type}: la stessa icona riaperta`);
     assert.equal(E.piatto(riga.parti || [riga.testo]), testo, `${a.type}: la stessa frase riaperta`);
     assert.equal(E.piatto(riga.parti || [riga.testo]), E.piatto(dalVivo.parti || [dalVivo.text]), `${a.type}: come in diretta`);
     assert.equal(riga.fallita, true, `${a.type}: fuori dal riassunto delle fatte`);
