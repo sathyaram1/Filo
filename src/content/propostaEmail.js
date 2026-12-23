@@ -204,7 +204,7 @@
   function suInput(e) {
     const c = corrente;
     if (!c || bersaglio(e) !== c.el) return;
-    const suo = e.isTrusted && recente(battuta, c.el);
+    const suo = e.isTrusted && recente(battuta) && battuta.p.includes(c.el);
     if (suo) c.dati.digitato = String(c.el.value || '');
     invia(suo ? 'scrive' : 'input');
   }
