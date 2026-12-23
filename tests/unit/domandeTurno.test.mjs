@@ -79,15 +79,15 @@ test('un comando secco, un numero o una durata non sono un argomento; una domand
 });
 
 test('la strada per parole non aggancia uno scambio per i numeri e i minuti', () => {
-  const ts = (g) => new Date(Date.UTC(2026, 10, g)).toISOString();
-  const vecchi = [
-    { chat: 'bottarga', role: 'user', text: 'cos\'è la bottarga e come si usa?', ts: ts(1) },
-    { chat: 'bottarga', role: 'filo', text: 'Uova di pesce salate: la pasta cuoce 10 minuti, poi si grattugia sopra.', ts: ts(1).replace('00.000', '05.000') },
-    { chat: 'gatto', role: 'user', text: 'come si chiama il gatto?', ts: ts(2) },
-    { chat: 'gatto', role: 'filo', text: 'Briciola.', ts: ts(2).replace('00.000', '05.000') },
+  const scambio = (chat, g, domanda, risposta) => [
+    { chat, role: 'user', text: domanda, ts: new Date(Date.UTC(2026, 10, g)).toISOString() },
+    { chat, role: 'filo', text: risposta, ts: new Date(Date.UTC(2026, 10, g, 0, 0, 5)).toISOString() },
   ];
-  const tratti = FC.tratti(vecchi);
-  assert.equal(tratti.length, 2);
+  const tratti = FC.tratti([
+    ...scambio('bottarga', 1, 'cos\'è la bottarga e come si usa?', 'Uova di pesce salate: la pasta cuoce 10 minuti, poi si grattugia sopra.'),
+    ...['il gatto Briciola', 'la bolletta', 'il treno per Torino', 'la palestra', 'il corso di chitarra'].flatMap((s, i) => scambio(`c${i}`, i + 2, `parliamo di ${s}`, 'Certo.')),
+  ]);
+  assert.equal(tratti.length, 6);
   for (const q of ['timer 10 minuti', '10 minuti', 'aspetta dieci minuti']) assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
   assert.deepEqual(FC.ricordiPerParole('cosa mi avevi detto della bottarga?', tratti).map((r) => r.tratto.chat), ['bottarga']);
 });
