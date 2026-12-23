@@ -597,7 +597,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       sistema: process.platform, capacita, stile: (settingsChat && settingsChat.agentStyle) || '', modelName: nomeModello,
       profilo, preferenze, espansioni, cambi,
       statoSezioni: memoriaNascosta ? sezioniDelTurno.filter((s) => s.chiave !== 'SUGGERIMENTI DELLA HOME') : sezioniDelTurno, files: fileSummaries, filesList: fileList, filo: diario,
-      terminale,
+      terminale, versione: await NovitaInArrivo.perIlContesto(),
     });
   };
   let sezioniUtente = await comando.passo(sezioniCon, []);
