@@ -28,37 +28,44 @@ async function cancella(page, frase, file) {
   await expect(tasto(page, 'Nel cestino').last()).toBeVisible({ timeout: 10_000 });
 }
 
-for (const tema of ['light', 'dark']) {
-  test(`accanto a «Nel cestino» c'è «Rimetti», e un clic riporta il file dov'era (${tema})`, async ({ app }) => {
-    test.setTimeout(90_000);
-    await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
-    const dir = cartellaInCasa('filo-rimetti-');
-    const nome = `bolletta luce ${Date.now()}.pdf`;
-    const file = join(dir, nome);
-    writeFileSync(file, '%PDF-1.4 bolletta');
-    const page = await home(app);
-    try {
-      await modelloFinto(app, [chiama('e1', 'ELIMINA_FILE', { percorsi: [file] }), { text: '' }]);
-      await cancella(page, 'cancella la bolletta', file);
-      const rimetti = tasto(page, /^↺ Rimetti$/);
-      await expect(rimetti).toHaveCount(1);
-      await expect(rimetti).toHaveAttribute('title', `Rimetti «${nome}» in ${dir}`);
-      mkdirSync(SHOTS, { recursive: true });
-      await page.screenshot({ path: join(SHOTS, `rimetti-file-${tema}.png`) });
-      const inizio = Date.now();
-      await rimetti.click();
-      await expect(tasto(page, '↺ Rimesso al suo posto')).toBeDisabled({ timeout: 10_000 });
-      console.log(`[rimetti-file] dal clic alla ricevuta: ${Date.now() - inizio} ms`);
-      expect(readFileSync(file, 'utf8')).toBe('%PDF-1.4 bolletta');
-      expect(readdirSync(join(cestino, 'info')), 'nel cestino non resta una voce morta').not.toContain(`${nome}.trashinfo`);
-      await page.screenshot({ path: join(SHOTS, `rimetti-file-fatto-${tema}.png`) });
-    } finally {
-      await ripristina(app);
-      togliDalCestino(nome);
-      togliCartella(dir);
-    }
-  });
+async function unClicRimette(app, tema) {
+  await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
+  const dir = cartellaInCasa('filo-rimetti-');
+  const nome = `bolletta luce ${Date.now()}.pdf`;
+  const file = join(dir, nome);
+  writeFileSync(file, '%PDF-1.4 bolletta');
+  const page = await home(app);
+  try {
+    await modelloFinto(app, [chiama('e1', 'ELIMINA_FILE', { percorsi: [file] }), { text: '' }]);
+    await cancella(page, 'cancella la bolletta', file);
+    const rimetti = tasto(page, /^↺ Rimetti$/);
+    await expect(rimetti).toHaveCount(1);
+    await expect(rimetti).toHaveAttribute('title', `Rimetti «${nome}» in ${dir}`);
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: join(SHOTS, `rimetti-file-${tema}.png`) });
+    const inizio = Date.now();
+    await rimetti.click();
+    await expect(tasto(page, '↺ Rimesso al suo posto')).toBeDisabled({ timeout: 10_000 });
+    console.log(`[rimetti-file] dal clic alla ricevuta: ${Date.now() - inizio} ms`);
+    expect(readFileSync(file, 'utf8')).toBe('%PDF-1.4 bolletta');
+    expect(readdirSync(join(cestino, 'info')), 'nel cestino non resta una voce morta').not.toContain(`${nome}.trashinfo`);
+    await page.screenshot({ path: join(SHOTS, `rimetti-file-fatto-${tema}.png`) });
+  } finally {
+    await ripristina(app);
+    togliDalCestino(nome);
+    togliCartella(dir);
+  }
 }
+
+test('accanto a «Nel cestino» c\'è «Rimetti», e un clic riporta il file dov\'era', async ({ app }) => {
+  test.setTimeout(90_000);
+  await unClicRimette(app, 'light');
+});
+
+test('lo stesso col tema scuro', async ({ app }) => {
+  test.setTimeout(90_000);
+  await unClicRimette(app, 'dark');
+});
 
 test('se il nome intanto è di un altro file, quello resta e il tasto dice come si chiama il file rimesso', async ({ app }) => {
   test.setTimeout(90_000);
