@@ -272,7 +272,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
   return {
     file: 'powershell.exe',
     args: ['-NoLogo', '-NoProfile', '-Command', '-'],
-    options: { cwd: startCwd || undefined, windowsHide: true, ...ambiente },
+    options: { cwd: startCwd || undefined, ...ambiente },
     ready: `${PREPARA_STDIN_POWERSHELL}${PRELUDI_CODIFICA.powershell}"FILO_RDY_${sid}"\n`,
     wrap: (command) => righePowerShell(command, `FILO_META_${sid}`, comandoPerPowerShell),
   };
