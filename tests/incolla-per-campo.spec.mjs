@@ -163,9 +163,9 @@ test('nel documento dell\'editor entrano il testo coi suoi collegamenti e l\'imm
   // Il foglio resta pulito: della sorgente entrano i collegamenti, non lo stile.
   await expect(editor.locator('#doc b, #doc strong')).toHaveCount(0);
 
-  await page.bringToFront();
+  await davanti(app, page);
   await copiaImmagine(app, page);
-  await editor.bringToFront();
+  await davanti(app, editor);
   await ctrlV(app, editor, '#doc');
   await expect(editor.locator('#doc img')).toHaveAttribute('src', /^data:image\/png/);
   await editor.keyboard.press('Control+s');
