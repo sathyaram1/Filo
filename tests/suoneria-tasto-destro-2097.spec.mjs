@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
-import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
+import { aspettaGriglia, aspettaMenu, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
