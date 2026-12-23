@@ -121,9 +121,12 @@ Provato: incolla immagine, trascinamento, 10.000 caratteri, tema scuro. Funziona
   a cui hai tolto un caso si rilancia: quello che resta, se è rosso, la ferma.
   Una che la pulizia ha dimenticato esce con un'altra: un commit a parte che
   toglie solo lei, registrato finché è l'ultimo.
-  Se la risposta dice che il lavoro passa, togli solo le prove che lei elenca
-  (i rilievi che il server ha messo da parte); se non ne elenca, dopo il
-  verdetto il ramo non si tocca più.
+- **Quando il lavoro passa la cartella del giro esce tutta**, e la toglie la
+  registrazione, in un commit suo: dopo il verdetto il ramo non si tocca più.
+  Quindi prima di registrare guarda se una prova dei giri ferma un guasto che
+  conta (la domanda del criterio 11) e nessuna prova del repo lo tiene. Se c'è,
+  è un rilievo interno di livello 1: chi corregge la porta nello spec
+  dell'area, tu fuori da questa cartella non scrivi.
 - **Le prove contestate le decidi tu.** Chi ha corretto può consegnare con una
   prova del giro rossa che dichiara sbagliata (controlla la cosa sbagliata, non
   la porta del rilievo): resta com'era, e le istruzioni te la elencano in fondo
