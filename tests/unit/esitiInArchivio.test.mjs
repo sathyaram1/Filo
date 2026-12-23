@@ -137,7 +137,7 @@ test('una mossa senza effetto non sta fra le successe: riaperta, si legge come i
   assert.equal(E.voci(m.actions).some((v) => v.type === 'COMANDO_FINESTRA'), false, 'chi legge solo i nomi non la conta');
   const [v] = m.esiti;
   assert.equal(v.esito, 'fallito');
-  assert.deepEqual(E.rigaDellaVoce(v), { icona: '🏠', testo: 'Sei già nella home', fallita: true }, 'la riga del diario in diretta');
+  assert.deepEqual(E.rigaDellaVoce(v), { icona: 'COMANDO_FINESTRA', testo: 'Sei già nella home', fallita: true }, 'la riga del diario in diretta');
   assert.match(E.perModello(m.esiti), /- NON fatta, non ha cambiato niente: Sei già nella home/);
   assert.doesNotMatch(E.perModello(m.esiti), /- fatta|NON riuscita/);
 });
