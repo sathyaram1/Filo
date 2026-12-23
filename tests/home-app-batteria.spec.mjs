@@ -35,6 +35,8 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
         giro += 1;
         globalThis.__bat.misure += 1;
         if (a.misuraMs) await new Promise((r) => setTimeout(r, a.misuraMs));
+        // Un sistema che non risponde, non un computer senza programmi.
+        if (a.parziale) return null;
         const p = (pid, nome, cpuS, titolo) => ({ pid, padre: 0, nome, cpuS, gpuS: 0, memoriaMB: 420, nato: ora - 200 * MIN, app: titolo ? { chiave: nome, nome: titolo, chiudi: nome } : null });
         const tutti = [p(1, 'ms-teams', giro * 9, 'Microsoft Teams'), p(2, 'spotify', giro * 2.2, 'Spotify'), p(3, 'filo', 0, null), p(4, 'scheda', giro * 7, null), p(6, 'indicizza', giro * 1.5, null)];
         return { ora: 1000 + giro * 10_000, gpu: false, luminosita: 70, processi: a.parziale ? [] : tutti.filter((x) => !x.app || vivi.has(x.nome)) };
