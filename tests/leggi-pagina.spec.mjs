@@ -6,6 +6,17 @@ import { test, expect } from './fixtures/electron.mjs';
 
 const NEWTAB = 'filo://newtab/';
 
+// La lettura apre prima la pagina in una vista nascosta (#757, provata in leggi-pagina-resa.spec.mjs). Qui passa tutta
+// dallo scaricatore finto: la vista andrebbe in rete davvero, e una richiesta fatta da lei non si conterebbe.
+test.beforeEach(async ({ app, shell }) => {
+  void shell;
+  await expect.poll(() => app.evaluate(() => {
+    if (!globalThis.SN_LETTURA_PAGINE) return false;
+    globalThis.SN_LETTURA_PAGINE._dip.rendi = async () => ({ nonResa: true });
+    return true;
+  }), { timeout: 15_000 }).toBe(true);
+});
+
 // `piani`: uno per chiamata al modello. `strumenti` chiama azioni (con `urlDa`, l'indirizzo lo prende dagli esiti
 // già tornati, come farebbe il modello); `finale` risponde con quello che la regex `cerca` trova negli esiti.
 async function stubModello(app, piani) {
