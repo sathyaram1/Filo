@@ -510,7 +510,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     if (Array.isArray(r.linkDaConfermare) && r.linkDaConfermare.length) entry.linkDaConfermare = r.linkDaConfermare;
     if (Array.isArray(r.fonti) && r.fonti.length) entry.fonti = r.fonti;
     if (Array.isArray(r.immagini) && r.immagini.length) entry.immagini = r.immagini;
-    threadHistory.push(entry);
+    // Cancellata mentre Filo rispondeva: la risposta non entra nella conversazione che comincia dopo (#1685.2).
+    if (!cancellate.has(msg.chatId)) threadHistory.push(entry);
     Term.applyCommandCwd(r.actions);
     // Chi guida la sequenza deve poter assorbire questa bolla nel blocco se
     // il turno non era l'ultimo.
