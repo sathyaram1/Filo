@@ -1402,7 +1402,7 @@
   }
 
   async function shareCurrentPage() {
-    await condividiIndirizzo(indirizzoDellaPagina());
+    await condividiIndirizzo(indirizzoDellaPagina(), document.title);
   }
 
   // L'indirizzo deve essere apribile: vale il discorso di «Copia URL» (#437).
