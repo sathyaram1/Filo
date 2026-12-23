@@ -105,6 +105,7 @@
   function aggiornato(nuovo) {
     stato = nuovo && typeof nuovo === 'object' ? nuovo : null;
     disegna();
+    if (global.SN_DASH_BATTERIA) global.SN_DASH_BATTERIA.batteriaCambiata(stato && stato.batteria);
   }
 
   // Una voce del computer che ricompare si legge subito; l'ultima che sparisce lascia dormire il lettore.
