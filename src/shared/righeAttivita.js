@@ -367,10 +367,10 @@
     RIMUOVI_PROXY_TUTTE: () => ({ icon: '🌍', text: 'Tutte le schede riportate in Italia' }),
     REGOLA_PROXY_DOMINIO: (a) => aPezzi(['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
     RIMUOVI_REGOLA_PROXY: (a) => aPezzi(['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
-    TIENI_APERTA: (a) => aPezzi('📌', ['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
+    TIENI_APERTA: (a) => aPezzi(['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
     NON_TENERE_APERTA: (a) => {
       const siti = a._output && Array.isArray(a._output.siti) ? a._output.siti.join(', ') : '';
-      return aPezzi('📌', ['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
+      return aPezzi(['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
     },
     STILE_PAGINA: (a) => aPezzi('🖌', ['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
     RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
@@ -416,7 +416,7 @@
       // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
       if (o.collegamento && !o.error) {
         const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
-        return aPezzi('📌', [fatto, ' · ', suo(corto(o.collegamento))]);
+        return aPezzi([fatto, ' · ', suo(corto(o.collegamento))]);
       }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
       const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
@@ -437,9 +437,9 @@
       // Una mossa che ha lasciato le app com'erano non si racconta come fatta: come «Sei già nella home», non conta.
       const gia = global.SN_BARRA_SITI ? global.SN_BARRA_SITI.giaCosi(op, o) : '';
       // A griglia piena il nuovo va nel «+»: la riga dice dove, come l'avviso della home.
-      if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi('📌', ['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
+      if (op === 'aggiungi' && o.nelPiu && !gia) return aPezzi(['Messo nel «+» delle app della home', ...(nome ? [' · ', suo(nome)] : [])]);
       const cosa = gia || { aggiungi: 'Messo fra le app della home', togli: 'Tolto dalle app della home', rinomina: 'Rinominato fra le app della home', sposta: 'Spostato fra le app della home' }[op];
-      return aPezzi('📌', [cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
+      return aPezzi([cosa || 'App della home', ...(nome ? [' · ', suo(nome)] : [])], gia ? { failed: true } : {});
     },
     CANCELLA_PAGINE: (a) => {
       const o = a._output || {};
@@ -561,7 +561,7 @@
       const nome = D && D.esiste && D.esiste(id) ? D.nome(id) : suo(id);
       const zona = D && D.zonaDellAzione ? D.zonaDellAzione(a) : '';
       const dove = zona ? `${D.nomeZona(zona).in} ${D.nomeZona(zona).nome}` : '';
-      return aPezzi('📌', ['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
+      return aPezzi(['Icona spostata · ', nome, dove ? ` ${dove}` : '']);
     },
     PANNELLO_APP: (a) => {
       const P = global.SN_PANNELLI_APP;
