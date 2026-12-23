@@ -15,11 +15,15 @@ const FILE = 'livelli.json';
 // Le prove lo accorciano per vedere che l'app fa partire davvero il giro dei giorni (tests/compattazione.spec.mjs).
 const GIRO_GIORNI_MS = Number(process.env.FILO_TEST_GIRO_GIORNI_MS) > 0 ? Number(process.env.FILO_TEST_GIRO_GIORNI_MS) : 60 * 60 * 1000;
 
-const vuoto = () => ({ da: null, a: null, ore: [], giorni: [], inAttesa: [], guasto: 0 });
+// `nascoste`: le righe del diario tolte dall'utente, { id, testo, tolta, fonti, giorno | null, ora | null, ore }.
+const vuoto = () => ({ da: null, a: null, ore: [], giorni: [], inAttesa: [], nascoste: [], guasto: 0 });
 const stati = { normale: null, incognito: vuoto() };
 let caricando = null;
 const inCorso = { normale: null, incognito: null };
+const giroGiorni = { normale: null, incognito: null };
+let scrittura = Promise.resolve();
 const ascoltatori = new Set();
+const ascoltatoriDiario = new Set();
 const timerFermo = { normale: null, incognito: null };
 // Quanto pesa la richiesta della chat fuori dal tratto (strumenti, parte fissa, CONTESTO), misurata all'ultimo turno: dice
 // quanto grezzo può restare dopo una compattazione.
