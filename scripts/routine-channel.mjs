@@ -1815,7 +1815,7 @@ export function testoConsegnaRiuscita(r, data = {}, intento = '') {
   return r && r.num ? ok : 'OK: consegnato.';
 }
 
-export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'perizia'];
+export const INTENTI_CONSEGNA = ['verdict', 'fixed', 'secaudit', 'status', 'note', 'feedback', 'domanda', 'piano', 'pagina', 'perizia'];
 
 export const CAMPI_PERIZIA = Object.freeze(['classe', 'area', 'unioni', 'file']);
 
