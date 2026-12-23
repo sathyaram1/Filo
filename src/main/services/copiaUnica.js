@@ -105,7 +105,11 @@ async function altreForme(campo) {
  * `descrivi: true` se l'immagine c'è rimasta senza descrizione, e la chiede chi la incolla.
  */
 async function perIncollare({ campo, forma = '' } = {}, win = null) {
+  const G = require('./guardiaAppunti');
+  // Il segno del gestore di password si legge con la copia: quando si scrive la cronologia gli appunti possono essere già altri.
+  const prima = await G.riservati();
   const { f, d, tipo } = await negliAppunti();
+  const riservata = prima || await G.riservati(f);
   const c = forme().daIncollare(campoValido(campo), d, formaValida(forma));
   const byte = c.immagine ? await f.immagine() : null;
   const immagine = byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '';
