@@ -19,8 +19,8 @@ e sbagliando tornava alla pagina di partenza.
   gli appunti li scrive chiunque.
 
 **Dove sta.** Le forme e la scelta per campo in `src/shared/formeAppunti.js`; la scrittura in
-`src/main/services/copiaUnica.js`, che è l'unica porta (chi scrive negli appunti per conto suo finisce due volte in
-cronologia, perché la guardia lo prende per un altro programma); l'incolla in `src/content/incolla.js`.
+`src/main/services/copiaUnica.js`, e nelle pagine ci si arriva da `SN_ACTIONS` (`copyToClipboard`, `copyUrlToClipboard`,
+`scriviIndirizzo`): un `navigator.clipboard.writeText` di un indirizzo ne porta una forma sola; l'incolla in `src/content/incolla.js`.
 
 **Alla pagina arriva una forma sola.** Il main legge gli appunti e dà alla pagina solo ciò che si incolla: le altre forme,
 e la cronologia, un sito non le vede.
