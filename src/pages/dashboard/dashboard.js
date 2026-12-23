@@ -34,8 +34,6 @@ const CONTINUA = '[L\'utente ti ha chiesto di continuare il lavoro che si era fe
   + 'sono qui sopra: non rifarli, fai solo quelli che mancano e arriva alla risposta.]';
 // Una risposta fermata dal tetto di lunghezza (#1097.3) riprende dalla parola dove si è interrotta.
 const CONTINUA_RISPOSTA = globalThis.SN_CHAT_ERRORS.CHIEDI_SEGUITO_HOME;
-// «Riprova» sotto un'immagine non riuscita (#3497): la risposta c'è già, si rifà solo il disegno.
-const RIPROVA_IMMAGINE = '[L\'utente ha premuto «Riprova» sull\'immagine non riuscita: creala di nuovo con la stessa descrizione e le stesse proporzioni.]';
 const dashDir = $('dashDir');
 
 // Stato locale
