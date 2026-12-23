@@ -331,24 +331,55 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
 // Chi tiene copie di quello che il tratto ha letto (le fonti delle chat) le pota quando il tratto si chiude.
 function suCompattazione(fn) { if (typeof fn === 'function') ascoltatori.add(fn); return () => ascoltatori.delete(fn); }
 
+// Chi mostra il diario lo rilegge quando cambia: una compattazione, un giorno riassunto, una riga corretta o tolta.
+function suDiario(fn) { if (typeof fn === 'function') ascoltatoriDiario.add(fn); return () => ascoltatoriDiario.delete(fn); }
+function diarioCambiato() { for (const fn of ascoltatoriDiario) { try { fn(); } catch (_) {} } }
+
 // Il livello «giorni»: una riga per ogni giorno passato, rifatta con tutte le sue ore se ne arrivano di nuove dopo.
-async function riassumiGiorni({ incognito = false, ora = Date.now() } = {}) {
+// Un giro per volta: due insieme pagherebbero due volte lo stesso giorno.
+function riassumiGiorni({ incognito = false, ora = Date.now() } = {}) {
+  const k = lato(incognito);
+  const prima = giroGiorni[k] || Promise.resolve();
+  const p = prima.catch(() => {}).then(() => riassumiOra(incognito, ora));
+  giroGiorni[k] = p;
+  return p;
+}
+async function riassumiOra(incognito, ora) {
   const s = await stato(incognito);
   if (typeof _dip.chiama !== 'function') return 0;
   let fatti = 0;
   for (const giorno of L().giorniDaRiassumere(s.ore, s.giorni, ora)) {
-    const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno);
+    // Quello che l'utente ha corretto vale al posto delle ore da cui era nato: rifatto da quelle, l'errore tornerebbe.
+    const leggi = () => {
+      const corrette = s.giorni.filter((g) => g && g.giorno === giorno && g.corretta);
+      const dette = L().coperte(s.ore, corrette);
+      const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno);
+      return { corrette, ore, nuove: ore.filter((r) => !dette(r)) };
+    };
+    const { corrette, ore, nuove } = leggi();
+    const firma = JSON.stringify([corrette, ore]);
     let riga = '';
-    try { riga = L().leggiGiorno(await _dip.chiama({ messages: L().richiestaGiorno(giorno, ore), motivo: 'giorni', incognito })); } catch (e) {
+    try { riga = L().leggiGiorno(await _dip.chiama({ messages: L().richiestaGiorno(giorno, nuove, corrette), motivo: 'giorni', incognito })); } catch (e) {
       console.warn('[Filo] riassunto del giorno non riuscito, riprovo al prossimo giro:', e?.message || e);
       break;
     }
-    if (!riga) continue;
+    // Una riga corretta, tolta o cancellata mentre il modello scriveva: il riassunto la direbbe ancora com'era.
+    const adesso = leggi();
+    if (!riga || JSON.stringify([adesso.corrette, adesso.ore]) !== firma) continue;
+    // L'id resta: chi sta correggendo la riga nel quaderno la ritrova.
+    const vecchia = s.giorni.find((g) => g && g.giorno === giorno);
     s.giorni = s.giorni.filter((g) => !g || g.giorno !== giorno);
-    s.giorni.push({ id: id(), giorno, testo: riga, ore: ore.map((r) => r.id), fonti: [...new Set(ore.flatMap((r) => r.fonti || []))] });
+    s.giorni.push({
+      id: vecchia ? vecchia.id : id(), giorno, testo: riga, ore: ore.map((r) => r.id),
+      fonti: [...new Set([...corrette, ...ore].flatMap((r) => r.fonti || []))],
+      ...(corrette.length ? { corretta: corrette[corrette.length - 1].corretta } : {}),
+    });
     fatti++;
   }
-  if (fatti) { try { await salva(incognito); } catch (e) { console.warn('[Filo] livelli del filo non salvati:', e?.message || e); } }
+  if (fatti) {
+    try { await salva(incognito); } catch (e) { console.warn('[Filo] livelli del filo non salvati:', e?.message || e); }
+    diarioCambiato();
+  }
   return fatti;
 }
 
