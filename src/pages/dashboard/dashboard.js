@@ -997,10 +997,7 @@ if (ACCANTO) avviaAccanto();
   if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));
   riprendiSeguitiOrfani().catch((e) => console.warn('[Filo] seguiti della pagina di prima', e));
-  // Popup all'avvio, in sequenza per non sovrapporsi: prima il recap
-  // aggiornamento (solo se c'è una versione precedente vista e note nuove),
-  // POI il ringraziamento per i feedback risolti (C5). Se il recap non compare,
-  // il ringraziamento parte subito. Passano dalla stessa coda del benvenuto
+  // Popup all'avvio, in fila (`raccontaAvvio`), dalla stessa coda del benvenuto
   // di un invito (#651), che arriva quando arriva. Con l'intervista di
   // benvenuto a schermo (#524) non parte niente: un popup sopra l'accoglienza
   // è la prima cosa che l'utente vedrebbe di Filo.
