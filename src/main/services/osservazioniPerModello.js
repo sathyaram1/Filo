@@ -367,16 +367,10 @@ async function paginePerChat(query) {
   }
   const out = [];
   for (const p of [...trovate.values()].sort((a, b) => Date.parse(b.date || 0) - Date.parse(a.date || 0))) {
-    const delicata = p.chiusa ? chiusaDelicata(p._voce || {}, fuori) : fuori(p.url);
-    // Delicata, o tagliata alla misura (#1525) che porterebbe altrove: esce solo il sito, come da SCHEDE_CHIUSE.
-    const tagliata = !!(p._voce && p._voce.urlTagliato);
-    const solo = CercaChiuse.soloSito(p.url);
     // Una scheda chiusa porta il suo id d'archivio: RIAPRI_SCHEDA la riapre com'era (#884).
-    const idChiusa = p.chiusa && p._voce && typeof p._voce.id === 'string' ? { id: p._voce.id } : {};
-    out.push(delicata
-      ? { url: solo.url, title: solo.sito, date: p.date, chiusa: !!p.chiusa, delicata: true, ...idChiusa }
-      : { url: tagliata ? solo.url : p.url, title: p.title, date: p.date, chiusa: !!p.chiusa, ...idChiusa,
-        ...(tagliata ? { tagliata: true } : {}), ...(p.riassunto ? { riassunto: String(p.riassunto).slice(0, 400) } : {}) });
+    if (p.chiusa) { out.push(CercaChiuse.perIlFilo(p._voce, { delicata: chiusaDelicata(p._voce, fuori) })); continue; }
+    const solo = fuori(p.url) ? CercaChiuse.soloSito(p.url) : null;
+    out.push(solo ? { url: solo.url, title: solo.sito, date: p.date, chiusa: false, delicata: true } : { url: p.url, title: p.title, date: p.date, chiusa: false });
   }
   return out.filter((p) => p.url);
 }
