@@ -23,10 +23,6 @@ function voceDa(input, { daScheda = false } = {}) {
   return sotto && sotto.registrable === `a.${host}` ? '' : host;
 }
 
-function conPorta(input) {
-  return /^(?:[a-z][a-z0-9+.-]*:\/\/)?[^\s/?#:@]+:\d{1,5}(?:[/?#]|$)/i.test(String(input == null ? '' : input).trim());
-}
-
 async function voci() {
   return Object.keys(await FM().listKeepOpen());
 }
