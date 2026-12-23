@@ -29,6 +29,8 @@ const {
   vociNameStatus,
 } = await import('../../scripts/verify-local.mjs');
 
+const { togliProveDelGiro } = await import('../../scripts/lib/solo-tolte.mjs');
+
 const SHA = 'a'.repeat(40);
 const ALTRO_SHA = 'b'.repeat(40);
 
