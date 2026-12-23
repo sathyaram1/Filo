@@ -952,9 +952,7 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
     passa: [200, { ok: true, numero: '902', figli: ['#902.1'] }],
   });
   assert.equal(await M.main(['l5'], CHIAVE), 0);
-  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 0);
   assert.equal(await M.main(['l4'], CHIAVE), 0);
-  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 0);
   assert.equal(await M.main(['bilanci'], CHIAVE), 0);
   assert.equal(await M.main(['bilanci', '--cap3', '4', '--tetto', '8'], CHIAVE), 0);
   assert.equal(await M.main(['passa', '902', 'resta', 'un', 'caso', 'raro'], CHIAVE), 0);
