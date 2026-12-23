@@ -1297,7 +1297,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
             kind: 'progress', type: String(a.type || '').toUpperCase(), callId: a._callId || '', fatti, totali,
             ...(dettaglio ? { dettaglio: String(dettaglio) } : {}),
           }) : null,
-          segnale: turno.ctrl.signal,
+          segnale: turno.ctrl.signal, mostraFoto: fotoTurno.arriva,
         }));
       // Una copia di una proposta in attesa (#2796.1): al modello torna che aspetta già l'OK; in chat e nel diario resta
       // la prima, il nodo aperto in diretta non l'aspetta più, e i contatori l'hanno contata una volta, con la prima.
