@@ -413,7 +413,7 @@
         const ms = r && r.ok !== false && r.models ? r.models.judgeTimeoutMs : null;
         if (ms != null && Number.isFinite(Number(ms))) seconds = clampJudgeTimeoutS(Number(ms) / 1000);
       } catch (_) { /* offline → resta il default */ }
-      mgJudgeTimeout.value = String(seconds);
+      BOZZE.mostra(mgJudgeTimeout, String(seconds));
     }
     async function saveJudgeTimeout() {
       if (!mgJudgeTimeout) return;
