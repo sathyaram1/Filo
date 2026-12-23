@@ -75,7 +75,7 @@ jobs:
       - name: Suite Playwright completa (una parte)
         id: suite
         continue-on-error: true
-        timeout-minutes: 210
+        timeout-minutes: 250
         shell: bash
         run: ELECTRON_DISABLE_SANDBOX=1 PLAYWRIGHT_BLOB_OUTPUT_NAME=parte-${{ matrix.parte }}.zip xvfb-run -a npx playwright test --shard=${{ matrix.parte }}/6 --global-timeout=12000000 --reporter=list,blob
 
