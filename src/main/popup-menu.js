@@ -3,6 +3,7 @@
 // Regole: patterns/una-finestra-a-comparsa-nasce-una-volta-e-si-riusa.md
 
 const { BrowserWindow, nativeTheme } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { hideForTests } = require('./test-window-mode');
 const { collegaScorciatoie } = require('./shortcuts');
