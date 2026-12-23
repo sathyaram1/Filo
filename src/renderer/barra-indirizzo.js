@@ -28,7 +28,10 @@
     if (!s || typeof s !== 'object') return;
     giro = Number(s.giro) || 0;
     applicaTema(s.tema, s.vars);
-    campo.value = typeof s.url === 'string' ? s.url : '';
+    // L'indirizzo nuovo della pagina può incrociare la prima lettera battuta: vince la lettera.
+    if (!s.apertura && campo.value !== mostrato) return;
+    mostrato = typeof s.url === 'string' ? s.url : '';
+    campo.value = mostrato;
     seleziona();
     if (s.apertura) {
       campo.classList.remove('entra');
