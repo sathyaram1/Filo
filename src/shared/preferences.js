@@ -3302,6 +3302,18 @@
         return { partial: { aiutoCommenti: { enabled: b } }, label: `L'Aiuto legge i commenti della pagina → ${b ? 'sì' : 'no'}` };
       },
     },
+    {
+      scrive: ['batteriaSuggerimenti'],
+      aiuto: 'true | false (nell\'app Batteria della home un modello guarda cosa consuma, l\'ora e il livello, e quando vale la pena propone come far durare di più la batteria: circa 0,01 $ al mese; spenta, durata e consumi restano e il suggerimento no)',
+      costo: 1,
+      keys: ['suggerimenti_batteria', 'suggerimenti della batteria', 'suggerimento della batteria', 'consigli della batteria',
+        'consigli sulla batteria', 'batteriasuggerimenti'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { batteriaSuggerimenti: b }, label: `Suggerimenti dell'app Batteria → ${b ? 'attivi' : 'spenti'}` };
+      },
+    },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:
     // per questo nessuna chiave nomina una delle due scelte, che rovescerebbe il senso del sì.
     {
