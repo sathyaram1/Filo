@@ -101,7 +101,7 @@ test('ricaricata dopo che Filo ha già messo un timer, il timer resta uno e la r
   try {
     const page = await pronta(app, shell, [{ strumenti: TIMER, testo: '' }, PENSA]);
     await manda(page, 'timer e poi racconta');
-    await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 10_000 });
+    await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
     expect(await timers(app)).toEqual(['Pasta']);
     await ricarica(app, page);
     await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 10_000 });
