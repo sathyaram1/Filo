@@ -70,7 +70,7 @@ jobs:
           }
           if [ -n "$PRIMA" ]; then costruisci "$PRIMA" "$NOME_PRIMA" prima; fi
           costruisci "$VERSIONE" "$NOME" nuova
-          node scripts/android-rilascio.mjs controlla dist/android
+          node scripts/release-android.mjs controlla dist/android
 
       # Un'immagine senza Play Store: la prova deve poter leggere i dati dell'app. Senza KVM l'emulatore non parte in tempo.
       - name: Telefono finto
