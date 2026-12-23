@@ -56,6 +56,7 @@ const { EventiSchede } = require('./tabs/eventi');
 const { FinestreDellaPagina } = require('./tabs/finestreDellaPagina');
 const { GuardieSchede } = require('./tabs/guardie');
 const { SessioneSchede } = require('./tabs/sessione');
+const { SchedeInGiudizio } = require('./tabs/schedeInGiudizio');
 
 // #514 — la sessione è condivisa fra finestre e schede, ma "l'ultimo tasto era
 // l'Esc" è della singola scheda: il gestore dei permessi deve poter risalire.
