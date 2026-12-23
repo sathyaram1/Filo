@@ -9,7 +9,5 @@ test('r3 il testo scritto al clic dentro un riquadro si traduce da solo', async 
   const r = page.frameLocator('#emb');
   await expect(r.locator('#p1')).toHaveText(/^IT /, { timeout: 15000 });
   await r.locator('#b').click();
-  await page.waitForTimeout(4000);
-  console.log('ICONA', await (await iconaTraduci(app)).getAttribute('aria-label'));
-  await expect(r.locator('#t')).toHaveText(TRADOTTO, { timeout: 1000 });
+  await expect(r.locator('#t')).toHaveText(TRADOTTO, { timeout: 5000 });
 });
