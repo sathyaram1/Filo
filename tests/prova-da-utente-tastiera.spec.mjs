@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import * as d from './agent/driver.mjs';
 import { apriFiloPerLaProva } from './agent/provaPreparazione.mjs';
 import { eseguiMossa } from './agent/provaMosse.mjs';
+import { paginaBarraIndirizzo } from './helpers/barraIndirizzo.mjs';
 
 test.setTimeout(120_000);
 
