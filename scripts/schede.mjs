@@ -880,8 +880,7 @@ export async function lanciaAgenti(voci, {
 export async function main(argv) {
   const [cmd] = argv;
   const cartella = resolve(opzione(argv, '--cartella') || CARTELLA_PREDEFINITA);
-  const dentro = relative(ROOT, cartella);
-  if (!dentro || (!dentro.startsWith('..') && !isAbsolute(dentro))) {
+  if (dentroIlRepo(cartella, ROOT)) {
     console.error('Le schede contengono il testo dei feedback: dentro il repo pubblico non le scrivo. Scegli una --cartella fuori.');
     return 1;
   }
