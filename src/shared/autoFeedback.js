@@ -276,12 +276,14 @@
   const DA_SOLO_RE = /\bda sol[oaie]\b|\bin automatico\b|\bautomaticamente\b|\ball'avvio\b/;
   const IPOTESI_RE = /(?<!\bda )\b(?:se|quando|qualora)\b/;
   const DICE_DI_SI_RE = /^[\s*_]*(?:sì(?![a-zà-ÿ])|si\s*[,:.!]|certo|certamente|esatto|puoi(?! provare)|volendo|basta)/;
+  // «Mi sembra che lo zoom non funzioni» è un parere solo dove si cerca una richiesta: qui dice il guasto.
+  const DETTO_PIANO_RE = /\b(?:mi (?:chiedo|domando|sembra|pare)|hai (?:presente|notato))(?![a-z])/g;
   // Torna ciò che non va nelle parole dell'utente («lo zoom della pagina»), o null se non è una lamentela.
   function cosaNonVa(text, reply) {
     const diSi = DICE_DI_SI_RE.test(normalize(reply));
-    const azione = chiedeAzione(text);
+    const azione = comanda(normalizzaDomanda(text));
     for (const f of normalizzaDomanda(text).split(/[.!?;\n]+/)) {
-      if (diParere(f)) continue;
+      if (diParere(f.replace(DETTO_PIANO_RE, 'x'))) continue;
       const mai = MAI_RE.test(f);
       const possibile = /\bpossibile\s{1,9}che\b/.exec(f);
       let re = null;
