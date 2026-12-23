@@ -14,6 +14,12 @@ test('debug', async ({ app, openTab, testServer }) => {
     globalThis.__k = [];
     const o = b._tasto;
     b._tasto = function (e, i) { globalThis.__k.push([i.type, i.key, i.code, !!b.trattenuti]); return o.call(b, e, i); };
+    let n = 0;
+    setInterval(() => { if (n++ < 40) console.error('KK battito', n, !!b.aperta, b.pronta, !!b.tema, b.trattenuti && b.trattenuti.length); }, 50);
+    for (const m of ['_rilascia', '_fuoco', '_perso', 'apri', 'chiudi', '_invia', 'posa', 'aggiorna']) {
+      const f = b[m]; let c = 0;
+      b[m] = function (...a) { if (c++ < 30) console.error('KK >', m); const r = f.apply(b, a); if (c < 30) console.error('KK <', m); return r; };
+    }
     const v = b._vai;
     b._vai = function (t) { globalThis.__k.push(['VAI', t]); console.error('KK', JSON.stringify(globalThis.__k)); const r = v.call(b, t); console.error('KK dopo'); setTimeout(() => console.error('KK vivo'), 300); return r; };
   }));
