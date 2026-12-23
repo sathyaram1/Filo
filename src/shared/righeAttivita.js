@@ -694,7 +694,6 @@
   };
   function rigaRadio(a, radio) {
     const o = a._output || {};
-    const icon = radio === 'Wi-Fi' ? '📶' : '🎧';
     const detta = (quale) => globalThis.SN_SISTEMA.FRASI_LETTO[quale];
     if (Array.isArray(o.elenco)) return { icon, text: detta(radio === 'Wi-Fi' ? 'wifi' : 'bluetooth') };
     if (Array.isArray(o.nuovi)) {
