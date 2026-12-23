@@ -84,6 +84,15 @@ test('la fila a schermo intero apre e chiude dalla stessa strada della fila dell
     assert.match(testo, /GestiFila\.chiudi\(|gestiFila'\)\.chiudi\(/, `${nome}: chiude dalla strada comune`);
   }
   assert.doesNotMatch(fila, /azioniContate|contatoriStrade/, 'nessun conteggio copiato nella fila a schermo intero');
-  assert.match(readFileSync(join(root, 'src', 'renderer', 'fila-schermo-intero.js'), 'utf8'), /chiudi\([^)]*'clic_centrale'\)/,
-    'il clic centrale si chiama come nella fila della shell');
+});
+
+// Nomi, icone, lucchetto, larghezze e gesti stanno in un modulo solo: una seconda copia resta indietro alla prima modifica.
+test('le due file si disegnano dallo stesso pezzo', () => {
+  const r = (f) => readFileSync(join(root, 'src', 'renderer', f), 'utf8');
+  for (const f of ['shell', 'fila-schermo-intero']) {
+    assert.match(r(`${f}.html`), /shell\/fila-schede\.js/, `${f}.html carica il pezzo comune`);
+    assert.match(r(`${f}.html`), /shell\/shell\.css/, `${f}.html usa lo stesso stile`);
+    assert.match(r(`${f}.js`), /SN_FILA_SCHEDE\.crea\(/, `${f}.js disegna col pezzo comune`);
+    assert.doesNotMatch(r(`${f}.js`), /'Home'|'clic_centrale'|className = 'close'|tabs-tip-close/, `${f}.js: niente copie della fila`);
+  }
 });
