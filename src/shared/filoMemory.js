@@ -915,7 +915,7 @@
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     const list = await listTimers();
     const targets = resolveTimerRefs(list, ref);
-    if (!targets.length) return { updated: [], list };
+    if (!targets.length) return { updated: [], trovati: [], list };
     const ids = new Set(targets.map((t) => t.id));
     const updated = [];
     const next = list.map((t) => {
