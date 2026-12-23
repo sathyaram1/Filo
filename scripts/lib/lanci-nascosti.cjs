@@ -15,11 +15,12 @@ const nascosto = (nome) => (...argomenti) => {
   return cp[nome](...argomenti, opzioni, ...richiamo);
 };
 
-module.exports = {
-  spawn: nascosto('spawn'),
-  spawnSync: nascosto('spawnSync'),
-  exec: nascosto('exec'),
-  execSync: nascosto('execSync'),
-  execFile: nascosto('execFile'),
-  execFileSync: nascosto('execFileSync'),
-};
+const spawn = nascosto('spawn');
+const spawnSync = nascosto('spawnSync');
+const exec = nascosto('exec');
+const execSync = nascosto('execSync');
+const execFile = nascosto('execFile');
+const execFileSync = nascosto('execFileSync');
+
+// Solo nomi: con un valore scritto qui dentro Node non riconosce più gli export, e gli `import { … }` non partono.
+module.exports = { spawn, spawnSync, exec, execSync, execFile, execFileSync };
