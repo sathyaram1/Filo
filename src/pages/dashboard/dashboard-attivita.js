@@ -2604,8 +2604,10 @@
       const fumetto = riga ? riga.fumetto || riga.title || '' : '';
       if (btn) {
         // Riga e bottone come nel diario, tranne la domanda ancora aperta: il bottone la dice già.
-        if (riga && v.esito !== E.CHIESTO && RA.rigaEBottoneInsieme(a)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
+        const sopra = riga && v.esito !== E.CHIESTO && RA.rigaEBottoneInsieme(a) ? makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto) : null;
+        if (sopra) wrap.appendChild(sopra);
         wrap.appendChild(btn);
+        Conferme()?.mostrato(a, btn, { chat, gruppo, riga: sopra });
         continue;
       }
       if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
