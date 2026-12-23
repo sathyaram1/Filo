@@ -37,7 +37,7 @@ test('il menu dell\'icona dice cosa fa, blocca e sblocca, e una combinazione giÃ
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
   await page.locator('#vai').click({ button: 'right' });
-  const icona = menu.locator('.sn-menu-griglia > [data-sn-verbo][data-sn-icon-id]').first();
+  const icona = menu.locator(ICONE).first();
   await expect(icona).toBeVisible();
   const id = await icona.getAttribute('data-sn-icon-id');
   await icona.click({ button: 'right' });
