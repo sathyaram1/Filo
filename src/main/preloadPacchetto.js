@@ -116,7 +116,7 @@ function corpoDi(src, nome) {
  * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
  * require() che non si leggono da ferme; `rotti` i file con un errore di sintassi. PURA a parte la lettura dei sorgenti.
  */
-function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
+function componi({ radice = RADICE, ingresso = INGRESSO, perIlPacchetto = false } = {}) {
   const moduli = new Map();
   const testi = new Set();
   const figli = new Map();
@@ -149,6 +149,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       if (spec == null) { dinamici.push(`${chiave.slice(1)}:${riga(src, m.index)} require(${arg})`); continue; }
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const voluto = spec.startsWith('/') ? posix.normalize(spec) : posix.join(cartella, spec);
+        // I modelli finti delle prove: nel pacchetto di Filo non entrano, e lì nessuno li chiede.
+        if (perIlPacchetto && voluto.startsWith('/tests/')) continue;
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
@@ -449,14 +451,14 @@ function scriviTesto(dest, codice) {
 }
 
 // Dai sorgenti: se nessuno dei file dentro è cambiato vale quello dell'avvio prima, come nel pacchetto.
-function daiSorgenti(dest, ingresso) {
+function daiSorgenti(dest, ingresso, perIlPacchetto) {
   const firma = dest.replace(/\.js$/, '.firma.json');
   const segno = (f) => { const s = fs.statSync(path.join(RADICE, f)); return `${s.mtimeMs}:${s.size}`; };
   try {
     const f = JSON.parse(fs.readFileSync(firma, 'utf8'));
     if (f.radice === RADICE && Object.entries(f.file).every(([k, v]) => segno(k) === v) && fs.existsSync(dest) && fs.existsSync(fileDelResto(dest))) return dest;
   } catch (_) {}
-  const { moduli, testi } = scrivi(dest, { ingresso });
+  const { moduli, testi } = scrivi(dest, { ingresso, perIlPacchetto });
   const file = Object.fromEntries([...moduli, ...testi, 'src/main/preloadPacchetto.js'].map((k) => [k, segno(k)]));
   scriviTesto(firma, JSON.stringify({ radice: RADICE, file }));
   return dest;
@@ -473,7 +475,7 @@ function percorsoDelPreload(ingresso = INGRESSO) {
   if (app.isPackaged && fs.existsSync(nelPacchetto)) scelto = nelPacchetto;
   else {
     if (app.isPackaged) console.error('[preload impacchettato] manca nel pacchetto:', nelPacchetto, '— lo compongo adesso');
-    scelto = daiSorgenti(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), ingresso);
+    scelto = daiSorgenti(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), ingresso, app.isPackaged);
   }
   scelti.set(ingresso, scelto);
   return scelto;
@@ -491,10 +493,26 @@ function pezziDelResto(ingresso) {
 // uguale a sé stesso (il Mac universale impacchetta due copie che devono coincidere).
 async function beforePack() {
   for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
-    scrivi(dest, { ingresso });
+    scrivi(dest, { ingresso, perIlPacchetto: true });
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
   console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
 }
 
-module.exports = { componi, scrivi, fileDelResto, pezziDelResto, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };
+/** Cosa non torna nei preload di un pacchetto già fatto; `estrai(percorso)` ne legge un file. Lo chiedono i workflow. */
+function guastiNelPacchetto(estrai) {
+  const guasti = [];
+  for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
+    const voluto = componi({ ingresso, perIlPacchetto: true });
+    for (const [file, testo] of [[dest, voluto.codice], [fileDelResto(dest), voluto.resto]]) {
+      const nome = path.relative(RADICE, file).split(path.sep).join('/');
+      let dentro = null;
+      try { dentro = estrai(nome); } catch (_) {}
+      if (dentro === null) guasti.push(`nel pacchetto manca ${nome}: quelle pagine resterebbero senza Filo`);
+      else if (dentro !== testo) guasti.push(`${nome} nel pacchetto non è quello dei sorgenti`);
+    }
+  }
+  return guasti;
+}
+
+module.exports = { componi, scrivi, guastiNelPacchetto, fileDelResto, pezziDelResto, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

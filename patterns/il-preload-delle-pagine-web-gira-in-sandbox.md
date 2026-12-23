@@ -3,7 +3,7 @@
 [← Tutti i pattern](../PATTERNS.md)
 
 **La regola.** Le schede web, la finestrella di accesso, la shell e i fumetti
-nascono con `sandbox: true`: se un giorno un bug rompesse l'isolamento fra la
+nascono con `sandbox: true`, e così le pagine di Filo: se un giorno un bug rompesse l'isolamento fra la
 pagina e il preload, chi ci arriva trova un processo chiuso, non Node. Nella
 sandbox `require` conosce solo `electron`, `events`, `timers` e `url`, quindi
 `src/preload/page-preload.js` non gira dai sorgenti: `src/main/preloadPacchetto.js`
@@ -22,13 +22,26 @@ Chi scrive codice che finisce lì dentro (preload, `src/content/`, i moduli di
   `path` sui suoi percorsi, `fs.readFileSync` in sola lettura sui file che un
   modulo nomina in una stringa e legge da quella cartella, e completa `url` con
   `domainToASCII`/`domainToUnicode`;
-- **ogni frame paga il pacchetto intero** (circa 2 MB, anche i riquadri
-  pubblicitari): misurato su trenta riquadri costa meno di prima, quando ognuno
-  si accendeva un Node suo, ma un modulo grosso aggiunto qui si paga in ogni frame.
+- **ogni frame paga il nucleo, non il pacchetto intero**: vedi sotto.
+
+**Nucleo e resto.** Il pacchetto intero sono più di 5 MB, e ogni pagina e ogni
+riquadro li leggeva prima di cominciare: su una pagina appena nata, da 40 a 300 ms
+in cui non si vedeva niente. Ora il file che parte col documento è il nucleo (le
+guardie, l'avviso del sito pericoloso, il colore della scheda, circa 1 MB; 0,2 per
+le pagine di Filo). Quello che chiede solo `loadScripts()` (o `loadContentScripts()`
+nelle pagine di Filo) è il resto: arriva a pezzi da 400 KB col canale
+`filo:resto-del-preload`, dopo il primo disegno (`src/preload/appena-disegnata.js`,
+`dopo-il-disegno.js`). Chi scrive qui dentro non deve saperlo: una `require` che
+tocca un modulo non ancora arrivato lo prende subito, in modo sincrono, e un gesto
+dell'utente fa partire tutto senza aspettare il disegno. In un riquadro il resto non
+arriva finché l'utente non ci tocca. Un modulo grosso che serve solo ogni tanto e che
+il nucleo sa chiedere va in `MAI_NEL_NUCLEO`: la prova misura il peso del nucleo.
+Il pacchetto è tutto in ASCII: un carattere solo fuori da lì raddoppia la memoria
+del testo in ogni pagina.
 
 Dove nasce il file: fuori dal pacchetto (`npm start`, i test) Filo lo compone
 all'avvio nella cartella dei dati, `preload-pacchetto/`; nel pacchetto lo scrive
-`build.beforePack` (il `default` dello stesso modulo) in `generato/`, fuori da
+`build.beforePack` (il `default` dello stesso modulo) in `generato/`, il nucleo e accanto il suo `.resto.js`, fuori da
 `src/` perché sentinelle e mappe non leggano tutto due volte. Il file è sempre
 uguale a parità di sorgenti: il Mac universale fonde due copie che devono
 coincidere. Prima che un pacchetto esca qualcuno ci guarda dentro: «Verifica build
@@ -42,8 +55,10 @@ nasceva con `sandbox: false`, e con `nodeIntegrationInSubFrames` il preload con
 Node girava anche negli iframe di terze parti. Reggeva solo l'isolamento dei
 contesti.
 
-**Cosa resta fuori.** Le pagine interne `filo://` (`internal-preload.js` richiede
-ancora i moduli da disco, con `contextIsolation: false`): si decidono a parte.
+**Le pagine di Filo.** `internal-preload.js` gira nella stessa sandbox, con
+`contextIsolation: false`: l'ambiente Node che si accendeva a ogni apertura costava
+15-20 ms. La prova del menu dei modelli (`tests/fixtures/testModels.js`) entra nel
+file solo fuori dal pacchetto di Filo.
 
 **Le prove.** `tests/unit/preloadPacchetto.test.mjs` (cosa porta il pacchetto, la
 sua `require`, nessuna vista che torni senza sandbox) e

@@ -15,7 +15,7 @@ import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
-const { componi, scrivi, runtime, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
+const { componi, scrivi, runtime, guastiNelPacchetto, PACCHETTI, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
 // I moduli di Node chiesti da qualcuno nel pacchetto che la sandbox non ha, col perché va bene così.
@@ -250,9 +250,23 @@ test('il pacchetto di Filo porta il preload impacchettato, scritto prima dell\'a
 test('i pacchetti per Windows, Mac e Linux si guardano dentro prima di uscire', () => {
   for (const f of ['release.yml', 'verifica-mac.yml', 'verifica-linux.yml']) {
     const w = leggi('.github', 'workflows', f);
-    assert.match(w, /extractFile\(process\.argv\[1\], 'generato\/page-preload\.js'\)/, `${f}: nessuno controlla il preload nell'asar`);
-    assert.match(w, /componi\(\)\.codice/, `${f}: il preload nel pacchetto non si confronta coi sorgenti`);
+    assert.match(w, /guastiNelPacchetto\(\(f\) => asar\.extractFile\(process\.argv\[1\], f\)/, `${f}: nessuno confronta i preload nell'asar coi sorgenti`);
   }
+});
+
+test('un preload che manca nel pacchetto, o che non è quello dei sorgenti, si vede; i modelli finti delle prove non ci entrano', () => {
+  const file = new Map();
+  for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
+    const p = componi({ ingresso, perIlPacchetto: true });
+    assert.ok(!p.moduli.some((m) => m.startsWith('tests/')), `${ingresso}: una prova dentro il pacchetto di Filo`);
+    const nome = relative(ROOT, dest).split('\\').join('/');
+    file.set(nome, p.codice).set(nome.replace(/\.js$/, '.resto.js'), p.resto);
+  }
+  const estrai = (f) => { if (!file.has(f)) throw new Error('non c\'è'); return file.get(f); };
+  assert.deepEqual(guastiNelPacchetto(estrai), []);
+  file.delete('generato/internal-preload.js');
+  file.set('generato/page-preload.resto.js', 'altro');
+  assert.equal(guastiNelPacchetto(estrai).length, 2);
 });
 
 test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornano fuori dalla sandbox', () => {
