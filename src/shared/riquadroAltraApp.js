@@ -94,6 +94,46 @@
     if (x.livello === 3) return 'Filo non riesce a capire con certezza cosa tocca';
     return 'cambia qualcosa in un\'altra applicazione, e da Filo non si disfa';
   }
+  // Il gesto più pericoloso vuole le parole (#1908): il dato è il nome del controllo o il tasto. `R` = SN_RIQUADRO; null
+  // quando basta un clic, e lì resta la domanda a pezzi di `descrivi`.
+  const VERBI = {
+    clic: ['Cliccare ', '', 'clicca', 'Clicca'], doppio_clic: ['Fare doppio clic ', 'su', 'clicca', 'Clicca'],
+    clic_destro: ['Aprire il menu del tasto destro ', 'su', 'apri', 'Apri il menu'], scrivi: ['Scrivere ', 'in', 'scrivi', 'Scrivi'],
+    incolla: ['Incollare ', 'in', 'incolla', 'Incolla'], scorri: ['Scorrere ', '', 'scorri', 'Scorri'], altro: ['Fare un gesto ', 'su', 'tocca', 'Fai'],
+  };
+  function riquadro(a, R) {
+    const x = altraApp(a);
+    if (!x || x.elenco || costo(a) !== 3) return null;
+    const { piatto } = global.SN_ACTION_LEVELS;
+    const ruolo = x.controllo || x.fuoco || x.nome ? NOMI_RUOLO[x.ruolo] || 'il controllo' : 'la finestra';
+    const nome = String(x.nome || '').trim();
+    const dove = x.applicazione ? ` in ${String(x.applicazione).trim()}` : '';
+    const incolla = x.gesto === 'tasto' && typeof x.appunti === 'string' && !!x.appunti;
+    const perche = piatto([].concat(percheDi(x))).replace(/\s+/g, ' ').trim();
+    const fatti = [
+      x.finestra ? `Finestra: ${x.finestra}` : '',
+      x.gesto === 'tasto' && !incolla && (nome || x.controllo || x.fuoco) ?`Il tasto va ${con('su', [ruolo])[0]}${nome ? ` «${nome}»` : ''}` : '',
+      `Perché te lo chiedo: ${perche}`,
+      x.primaVolta ? 'Col tuo sì Filo potrà usare questa applicazione anche le prossime volte; lo cambi in Preferenze, alla voce Altre applicazioni' : '',
+    ];
+    const base = { fatti, cosa: 'questo gesto' };
+    if (x.gesto === 'tasto' && !incolla) {
+      const tasto = [...(Array.isArray(a.modificatori) ? a.modificatori.map(String) : []), String(a.tasto ?? '')].filter(Boolean).join('+') || 'il tasto';
+      return R.generico({ ...base, titolo: 'Premere ', dato: tasto, dopo: `${dove}?`, parole: `premi ${tasto}`, ok: 'Premi' });
+    }
+    const [Verbo, prep, verbo, ok] = VERBI[incolla ? 'incolla' : x.gesto] || VERBI.altro;
+    const davanti = `${Verbo}${prep ? con(prep, [ruolo])[0] : ruolo}`;
+    const testo = incolla ? x.appunti : x.gesto === 'scrivi' ? String(a.testo ?? '') : '';
+    if (!nome) {
+      const p = ruolo.replace(/^(?:il|lo|la|l')\s*/, '');
+      const i = davanti.lastIndexOf(p);
+      return R.generico({ ...base, testo, titolo: davanti.slice(0, i), dato: p, dopo: `${davanti.slice(i + p.length)}${dove}?`, parole: `${verbo} ${p}`, ok });
+    }
+    const p = R.parolaDistintiva(nome);
+    const [prima, dato, dopo] = pezziDelTitolo(R.conDato(`${davanti} «`, nome, `»${dove}?`, p));
+    return R.generico({ ...base, testo, titolo: prima, dato, dopo, parole: `${verbo} ${p}`, ok });
+  }
+  const pezziDelTitolo = ([prima, x, dopo]) => [prima, x.dato, dopo];
   function descriviFatto(a) {
     const o = (a && a._output) || {};
     const x = altraApp(a) || {};
