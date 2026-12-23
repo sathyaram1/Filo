@@ -229,8 +229,9 @@
     r.testo.hidden = !r.testo.textContent;
     r.allegati.textContent = n ? `Allegati: ${v.allegati.join(', ')}` : '';
     r.allegati.hidden = !n;
-    r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : '';
-    r.risposta.hidden = !v.risposta;
+    // Chiusa senza una frase: il motivo sta qui, perché la home non la annuncia (#3487).
+    r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : (v.stato === 'chiusa' ? `${STATI.chiusa.hover}.` : '');
+    r.risposta.hidden = !r.risposta.textContent;
   }
 
   function ordinate() {
