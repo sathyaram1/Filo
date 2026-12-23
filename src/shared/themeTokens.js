@@ -488,6 +488,7 @@
       case 'time': return 'Durata non valida: millisecondi o secondi fino a 10 s, es. 450ms o 0.8s.';
       case 'font': return 'Font non valido: solo nomi di famiglie separati da virgola.';
       case 'linea': return 'Stile non valido: dotted, dashed, wavy, solid o double.';
+      case 'scelta': return `Valore non valido: ${t.scelte.map((s) => s.valore).join(', ')}.`;
       case 'factor': return `Valore non valido: un numero fra 0 e ${FACTOR_MAX}, es. 0 (nessuna animazione), 1 (normale) o 1,5.`;
       case 'pixel': return `Misura non valida: pixel interi fra ${t.min} e ${t.max}, es. ${t.default}.`;
       case 'immagine': return 'Immagine non valida: sceglila nelle Preferenze, alla voce «Sfondo della home», o allegala in chat.';
