@@ -353,7 +353,8 @@
   }
   ordForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const testo = ordNumeri.value.trim();
+    const scritto = ordNumeri.value;
+    const testo = scritto.trim();
     let numeri = [];
     if (testo) {
       const v = OR.leggiOrdine(testo);
