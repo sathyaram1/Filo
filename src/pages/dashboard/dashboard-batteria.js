@@ -483,6 +483,7 @@
   async function scegliModalita(id) {
     const m = quadro && quadro.modalita;
     if (!m || m.attuale === id) return;
+    if (!m.comandabile && m.apri) { apriImpostazioni(m.apri); return; }
     const questo = giro;
     const b = [...n.modalita.children].find((x) => x.dataset.modalita === id);
     if (b.classList.contains('dash-sis-occupato')) return;
