@@ -34,6 +34,18 @@ test('foto', async ({ app, shell, openTab, testServer }) => {
   await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toHaveCount(1);
   await passa(page);
   foto('home');
+  const c = await app.evaluate(async ({ BrowserWindow }) => {
+    const tutte = BrowserWindow.getAllWindows();
+    const k = tutte.find((x) => x.webContents.getURL().includes('anteprima.html'));
+    const img = await k.webContents.capturePage();
+    return { b: k.getBounds(), cb: tutte.find((x) => x._filoTabs).getContentBounds(), v: k.isVisible(), png: img.toPNG().toString('base64') };
+  });
+  fs.writeFileSync('tests/.shots/carta-sola.png', Buffer.from(c.png, 'base64'));
+  fs.writeFileSync('tests/.shots/carta-dove.png', JSON.stringify({ b: c.b, cb: c.cb, v: c.v }));
+  execFileSync('python3', ['-I', '-c', `from PIL import Image
+a=Image.open('tests/.shots/carta-home.png').convert('RGBA');b=Image.open('tests/.shots/carta-sola.png').convert('RGBA')
+a.alpha_composite(b,(${c.b.x},${c.b.y}));a.crop((0,0,1280,760)).save('tests/.shots/carta-composta.png')`]);
+  if (c) return;
   await page.mouse.move(5, 5);
   const id = (await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs)).find((t) => t.url === sito.url()).id;
   await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
