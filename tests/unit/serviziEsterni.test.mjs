@@ -117,7 +117,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/dashboard/dashboard-attivita.js', funzione: 'iconaSitoEl', testo: 'img.src = dato', perche: 'l’icona del sito che il main consegna come data: (voce «icone-dei-siti»)' },
   { file: 'src/pages/dashboard/dashboard-barra-siti.js', funzione: 'metti', testo: 'img.src = src;', perche: 'l’icona di un collegamento fra le app della home: un data: salvato dal main (SN_BARRA_SITI.normalizza non lascia passare altro) o consegnato dalla voce «icone-dei-siti»' },
   { file: 'src/pages/dashboard/dashboard-attivita.js', funzione: 'iconaDellaScheda', testo: 'img.src = dato', perche: 'l’icona appena trovata da una scheda, un data: che il main annuncia e la funzione ricontrolla' },
-  { file: 'src/renderer/shell.js', funzione: 'applicaScheda', testo: 'url("${nota.dato}")', perche: 'l’icona della scheda, un data: scaricato dal main con la sessione della scheda' },
+  { file: 'src/renderer/fila-schede.js', funzione: 'applicaScheda',testo: 'url("${nota.dato}")', perche: 'l’icona della scheda, un data: scaricato dal main con la sessione della scheda' },
   { file: 'src/renderer/shell.js', funzione: 'fontiDelloSchermo', testo: 'img.src = f.anteprima;', perche: 'l’anteprima della fonte, un data: controllato sopra' },
   { file: 'src/renderer/anteprima.js', testo: 'img.src = d.src;', perche: 'un data: controllato sopra' },
   { file: 'src/renderer/recenti.js', funzione: 'icona', testo: 'img.src = v.icona;', perche: 'l’icona della scheda nell’elenco di Ctrl+Tab, un data: controllato sopra (e già dal main)' },
