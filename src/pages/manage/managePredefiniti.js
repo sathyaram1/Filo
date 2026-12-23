@@ -189,6 +189,7 @@
   function mostraMisura(row) {
     const statusEl = row.querySelector('.sn-model-row-status');
     if (!statusEl) return;
+    hostMisurati.riga(row);
     const misura = row._misura;
     if (!window.SN_CONST.misuraValePer(misura, configurazioneRiga(row))) {
       statusEl.textContent = I18n.t('options_model_untested');
