@@ -504,9 +504,8 @@ async function sitoCheDisegnaTardi(dopo) {
   return sito;
 }
 
-// Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): appena arrivato il
-// documento nuovo, o quando la pagina d'arrivo ha disegnato. Mai a un tempo fisso dal primo: Chromium smette dopo poco di
-// tenere la pagina di prima, e allora il clic arriva davvero alla nuova.
+// Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): mezzo secondo dopo il
+// primo, come un doppio clic lento, appena arrivato il documento nuovo, o quando la pagina d'arrivo ha disegnato.
 function dueClic(app, quando) {
   return app.evaluate(async ({ BrowserWindow }, q) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
