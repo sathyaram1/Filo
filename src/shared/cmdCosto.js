@@ -533,7 +533,9 @@
       const percorso = p ? p.assoluto : f;
       if (c.note) c.note.esce.add(percorso);
       const segreto = p && typeof c.segretoIn === 'function' && c.segretoIn(p.assoluto);
-      d = (p && p.delicato) || segreto || !p ? almeno(d, 4, M.spedisceDelicato) : almeno(d, 3, M.spedisce);
+      const delicato = (p && p.delicato) || segreto || !p;
+      if (delicato && c.note) c.note.delicati.add(percorso);
+      d = delicato ? almeno(d, 4, M.spedisceDelicato) : almeno(d, 3, M.spedisce);
     }
 
     // Codice lanciato dritto da un indirizzo (`deno run https://…`, `go run modulo@versione`): come installarlo da lì.
