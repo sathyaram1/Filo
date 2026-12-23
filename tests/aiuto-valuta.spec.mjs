@@ -353,7 +353,8 @@ test('la spunta segue il testo del campo: Ctrl+Z la toglie e si riapplica, una c
   await page.keyboard.type('i');
   await expect(page.locator('#ta')).toHaveValue(giusto);
   await expect(b, 'corretta a mano vale come scritta').toHaveClass(FATTA);
-  // Una casella riscritta dal sito non avvisa nessuno: il clic guarda il testo di adesso e fa quello che il bottone mostra.
+  // Una casella riscritta dal sito non avvisa nessuno: la spunta si rilegge quando il puntatore ci torna.
+  await A.locator('.sn-sidebar-input textarea').hover();
   await page.locator('#ta').evaluate((el, t) => { el.value = t; }, TESTO);
   await b.hover();
   await expect(b).not.toHaveClass(FATTA);
