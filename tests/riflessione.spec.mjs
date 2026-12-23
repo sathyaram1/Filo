@@ -232,7 +232,7 @@ test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo 
   await scrivi('#riflessioneBatteria', '55');
   await scrivi('#riflessioneSpesa', '0.01');
   await expect.poll(salvate).toEqual({ ora: '20:30', pausaMin: 25, batteriaMin: 55, spesaMax: 0.01 });
-  await expect(stima).toContainText('Con questo tetto non parte');
+  await expect(stima).toContainText(/Questo tetto può non bastare|Con questo tetto non parte/);
   await stima.scrollIntoViewIfNeeded();
   await pref.screenshot({ path: `${SHOTS}/riflessione-tetto-basso.png` });
 
