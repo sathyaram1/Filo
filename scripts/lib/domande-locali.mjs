@@ -18,7 +18,28 @@ export const COMANDO_DOMANDE = 'node scripts/verify-local.mjs domande';
 // mette chi apre la domanda.
 export const LAVORO = 'LAVORO';
 
-const chiave = (f) => ROUND.formatFinding(f);
+/**
+ * Il codice che dice se due rilievi sono lo stesso (livello, sede, «?» e testo intero): la regola unica per i feedback e
+ * per le domande. Corto e senza segni, perché finisce in comandi incollati nella shell, dove un titolo si romperebbe. PURA.
+ */
+export const chiaveRilievo = (f) => createHash('sha256').update(ROUND.formatFinding(f)).digest('hex').slice(0, 10);
+
+/** I messi da parte di tutti i giri, uno per rilievo: conta com'è andato l'ultima volta. PURA. */
+export function unici(derived) {
+  const per = new Map();
+  for (const f of Array.isArray(derived) ? derived : []) if (f && typeof f === 'object') per.set(chiaveRilievo(f), f);
+  return [...per.values()];
+}
+
+/** I messi da parte senza i corretti con la consigliata che poi nessuno ha corretto (`pendenti`). PURA. */
+export function senzaNonCorretti(derived, pendenti) {
+  const no = new Set((Array.isArray(pendenti) ? pendenti : []).map(chiaveRilievo));
+  return (Array.isArray(derived) ? derived : []).filter((f) => !(f && f.inCorrezione === true && no.has(chiaveRilievo(f))));
+}
+
+/** Quello che l'owner legge quando il lavoro si ferma: i rilievi con le loro scelte, da ogni strada che ferma. PURA. */
+export const criticaDelFermo = (findings) => [ROUND.formatFindings(findings), scelteText(findings)].filter(Boolean).join('\n\n');
+
 /** Il rilievo è già corretto con la consigliata, e la sua domanda va sul lavoro: niente feedback suo. PURA. */
 export const sulLavoro = (f) => !!f && f.inCorrezione === true && !!f.domanda;
 
