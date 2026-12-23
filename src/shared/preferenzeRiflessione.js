@@ -6,6 +6,7 @@
 
   if (!global.SN_RIFLESSIONE && typeof require === 'function') require('./riflessione.js');
   if (!global.SN_PAROLE_BARRA && typeof require === 'function') require('./paroleBarra.js');
+  if (!global.SN_CORSIA_VELOCE && typeof require === 'function') require('./corsiaVeloce.js');
   const R = () => global.SN_RIFLESSIONE;
 
   function setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) {
