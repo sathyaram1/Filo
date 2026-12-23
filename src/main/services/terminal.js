@@ -24,6 +24,13 @@ function ambienteComandi(base = process.env) {
   return out;
 }
 
+// La cartella di lavoro fuori dalla ricerca dei programmi, per tutto l'albero dei processi (#2312): fuori da Windows
+// non c'è già. È il caso di partenza; la rimette solo un comando che l'utente ha confermato (runCommand).
+function ambienteDelModello(base) {
+  const env = ambienteComandi(base || undefined);
+  return process.platform === 'win32' ? require('./programmiCmd').senzaCartella(env) : env;
+}
+
 // Oltre questi sottomoduli la sonda non li guarda uno per uno: risponde 'ignoto', e il comando chiede.
 const GIT_SOTTOMODULI_MAX = 200;
 
