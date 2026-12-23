@@ -114,10 +114,12 @@ test('sul lavoro fuso la domanda non ferma e ogni scelta riprende; sul feedback 
 
 test('npm run finish: fuso tutto apre la domanda sul lavoro, una volta sola; prima dice soltanto come aprirla', async () => {
   const x = registro((await critica()).state);
-  assert.equal(L.dopoIlFinish({ ...x.con, fuso: false, rif: 'fid7' }), 1);
-  assert.equal(x.mandate.length, 0, 'prima della fusione una scelta diversa si perderebbe');
+  const fuso = { code: 0, reply: { outcome: 'merged' }, rif: 'fid7' };
+  assert.equal(L.dopoIlFinish({ ...x.con, code: 10, reply: { outcome: 'pending' }, rif: 'fid7' }), 1);
+  assert.equal(L.dopoIlFinish({ ...x.con, code: 0, reply: { outcome: 'merged', pending: [{ part: 'server', branch: 'r' }] }, rif: 'fid7' }), 1);
+  assert.equal(x.mandate.length, 0, 'prima della fusione, server compreso, una scelta diversa si perderebbe');
   assert.match(x.righe.join('\n'), /node scripts\/verify-local\.mjs domande/);
-  assert.equal(L.dopoIlFinish({ ...x.con, fuso: true, rif: 'fid7' }), 0);
+  assert.equal(L.dopoIlFinish({ ...x.con, ...fuso }), 0);
   assert.deepEqual(x.mandate.map((d) => [d.titolo, d.blocca, d.opzioni[0].azione.feedbackId]), [['Bordo caldo o freddo?', false, 'fid7']]);
   assert.equal(L.dopoIlFinish({ ...x.con, fuso: true, rif: 'fid7' }), 0);
   assert.equal(x.mandate.length, 1);
