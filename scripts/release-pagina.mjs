@@ -144,7 +144,7 @@ export async function esegui({ argv, gh, attendi, log = () => {} }) {
 }
 
 /** `su` = il file in cui va l'uscita: un allegato è binario, e letto come testo si rovinerebbe. */
-const ghVero = (args, { su } = {}) => {
+export const ghVero = (args, { su } = {}) => {
   const uscita = su ? openSync(su, 'w') : 'pipe';
   try {
     return execFileSync('gh', args, {
