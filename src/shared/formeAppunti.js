@@ -167,6 +167,7 @@
     };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') {
+        if (segna) p.v = p.v.replace(SEGNI, '');
         if (link) link.parole += p.v;
         if (pre) {
           const parti = p.v.split('\n');
