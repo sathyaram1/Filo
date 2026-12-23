@@ -143,9 +143,17 @@ export async function esegui({ argv, gh, attendi, log = () => {} }) {
   throw new Error(ultimo);
 }
 
-const ghVero = (args) => execFileSync('gh', args, {
-  encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000, maxBuffer: 64 * 1024 * 1024,
-});
+/** `su` = il file in cui va l'uscita: un allegato è binario, e letto come testo si rovinerebbe. */
+const ghVero = (args, { su } = {}) => {
+  const uscita = su ? openSync(su, 'w') : 'pipe';
+  try {
+    return execFileSync('gh', args, {
+      encoding: 'utf8', stdio: ['ignore', uscita, 'pipe'], timeout: 60_000, maxBuffer: 64 * 1024 * 1024,
+    });
+  } finally {
+    if (su) closeSync(uscita);
+  }
+};
 
 // Il workflow lancia una COPIA fuori dalla copia di lavoro: dietro un collegamento argv[1] e import.meta.url non
 // combaciano, e senza realpath lo script uscirebbe 0 senza fare niente.
