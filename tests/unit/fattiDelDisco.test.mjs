@@ -94,9 +94,11 @@ test('i bersagli di un comando: virgolette, opzioni, sudo, la cartella spostata,
 });
 
 test('quello che il comando non nomina si dichiara', () => {
-  for (const c of ['rm -rf "$CARTELLA"', 'rm a.txt $ALTRO', 'find . -delete', 'rm *', 'rm a.txt; find . -delete']) {
+  for (const c of ['rm -rf "$CARTELLA"', 'rm a.txt $ALTRO', 'find . -delete', 'rm a.txt; find . -delete']) {
     assert.equal(C.bersagliCancellati(c, LINUX).completo, false, c);
   }
+  // Un jolly dice la sua cartella, e i file che prende adesso li legge il main dal disco.
+  assert.deepEqual([C.bersagliCancellati('rm *', LINUX).completo, C.bersagliCancellati('rm *', LINUX).bersagli[0].cartella], [true, '/home/u']);
   assert.equal(C.bersagliCancellati('rm a.txt', LINUX).completo, true);
 });
 
