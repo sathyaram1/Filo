@@ -2165,14 +2165,10 @@
     let block = bloccoAlCursore();
     // In una voce dello stesso elenco il comando la butterebbe fuori: è già quello che si è chiesto.
     if (block && block.tagName === 'LI' && block.parentNode.tagName === tag.toUpperCase()) return;
-    // Solo un <p> si lascia sostituire intero: negli altri blocchi l'elenco incollato resterebbe dentro.
+    // Solo un <p> si lascia sostituire: negli altri blocchi l'elenco incollato resterebbe dentro.
     if (block && block.parentNode === docEl && block.tagName !== 'P') { document.execCommand('formatBlock', false, 'P'); block = bloccoAlCursore(); }
     if (!block || block.parentNode !== docEl) { exec(cmd); return; }
-    const sel = window.getSelection();
-    const r = document.createRange();
-    r.selectNode(block);
-    sel.removeAllRanges();
-    sel.addRange(r);
+    // Al solo cursore: selezionato il blocco, Chromium fonde quello dopo (un elenco si mangiava il nuovo al salvataggio).
     exec('insertHTML', `<${tag}><li><br></li></${tag}>`);
   }
 
