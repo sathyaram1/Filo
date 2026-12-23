@@ -47,7 +47,7 @@ async function modelli(app, giri, { chat = 'gemma', rifiuta = false } = {}) {
         finishReason: calls.length ? 'tool_calls' : 'stop',
       };
     };
-  }, { giri, chat, rifiuta, spenta, descritta: DESCRITTA });
+  }, { giri, chat, rifiuta, descritta: DESCRITTA });
 }
 
 const visto = (app) => app.evaluate(() => globalThis.__fa);
