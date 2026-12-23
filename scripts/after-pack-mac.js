@@ -17,7 +17,7 @@
 //   la firma+registrazione ufficiale.
 
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync } = require('./lib/lanci-nascosti.cjs');
 
 // Il pacchetto per Mac è UNO solo e vale su entrambi i processori: viene
 // costruito due volte (una copia Intel, una Apple Silicon) e poi le due copie
