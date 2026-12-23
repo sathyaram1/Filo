@@ -2293,6 +2293,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const vivi = [...turniVivi.values()];
     turniVivi.clear();
     for (const v of vivi) {
+      nonAspetta(v);
       if (v.turno) { try { chrome.runtime.sendMessage({ type: MSG.AIUTO_FERMA, turno: v.turno }).catch(() => {}); } catch (_) {} }
       try { v.attesa?.ferma(); } catch (_) {}
     }
