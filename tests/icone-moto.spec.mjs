@@ -211,7 +211,8 @@ test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e
   expect(con.mediana).toBeLessThan(50);
 });
 
-test('un\'azione che non riesce scuote l\'icona premuta, della barra e della pagina', async ({ app, shell }) => {
+test('un\'azione che non riesce scuote l\'icona premuta', async ({ app, shell, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>sito</p>');
   const barra = await barraAperta(app);
   await spia(barra);
   await app.evaluate(({ BrowserWindow }) => {
