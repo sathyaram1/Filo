@@ -861,7 +861,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     // che lo aspettava parte qui, non alla prossima scheda.
     Accoglienza.maybeOpenOnboardingLater().catch(() => {});
   } else if (msg?.type === MSG.SETTINGS_UPDATED) {
-    if (msg.settings) impostazioniHome = msg.settings;
+    if (msg.settings) { impostazioniHome = msg.settings; Comandi.impara(msg.settings.paroleBarra); }
     applySavedTheme().catch(() => {});
     if (msg.settings) Sistema.applicaImpostazioni(msg.settings);
     if (msg.settings && msg.settings.terminal) Term.applySettings(msg.settings.terminal);
