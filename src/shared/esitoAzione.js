@@ -512,6 +512,12 @@
     const c = confermaDi(conferma, domanda);
     return a && c ? { azione: a, conferma: c } : {};
   }
+  // La voce di un no o di un guasto da riprovare, col bottone che in diretta è rimasto da premere (#1685.2).
+  function conBottone(voce, x) {
+    if (!voce || SENZA_TITOLO[voce.type]) return voce;
+    if (!x._confirm) return conRidisegno(voce, x);
+    return { ...voce, ...bottoneDi(voce, voce.type, x, x._confirm, x._domanda) };
+  }
 
   // ── Il bottone della chat riaperta (#1685.5) ───────────────────────────────
   // Di un'azione che lasciava qualcosa da cliccare la voce tiene quanto basta a ricomporla: argomenti, esito, output e
