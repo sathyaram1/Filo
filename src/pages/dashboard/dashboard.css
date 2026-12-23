@@ -1084,6 +1084,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-rifiuto-riga { font-size: 12px; color: var(--dash-ink-mute); }
 .dash-rifiuto .dash-bubble-actions { margin-top: 6px; }
 .dash-rifiuto-btn { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+/* #3487 — cosa succede dopo il clic su «Riavvia e aggiorna»: sotto il tasto, nella stessa voce piana. */
+.dash-aggiorna-esito { flex-basis: 100%; font-size: 12px; color: var(--dash-ink-mute); }
+.dash-aggiorna-esito:empty { display: none; }
 .dash-action-btn {
   display: inline-flex;
   align-items: center;
