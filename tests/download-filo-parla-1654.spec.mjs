@@ -40,6 +40,8 @@ async function apriServer() {
 // Un modello finto per la home: dice quale file gli hanno chiesto di raccontare, e tiene il prompt.
 async function modelloHome(app) {
   await app.evaluate(async () => {
+    // Il saluto di inizio giornata non c'entra, e parte quando la home legge la conversazione: a volte col modello già qui.
+    globalThis.SN_FILO_PARLA.forseGiornata = async () => {};
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
