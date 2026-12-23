@@ -1044,6 +1044,7 @@ test('la pagina in lista apre da sola una finestrella di accesso del suo sito: d
   await apriSenzaAspettare(app, shell, `https://${h}/login`);
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
+  await muoviLaPagina(app);
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toContain(`${h}/oauth/authorize`);
   expect(await finestreFuoriDaFilo(app)).toEqual([]);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
