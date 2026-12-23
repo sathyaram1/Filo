@@ -128,6 +128,6 @@ function fermo(tipo, extra = {}, come = '') {
 }
 
 module.exports = {
-  FRASE, cartella, cartelle, variabili, perIlPerimetro, relazione, dentro, comandoLaTocca, comeComandoLaTocca, fermo,
+  FRASE, cartella, cartelle, variabili, perIlPerimetro, relazione, dentro, comeComandoLaTocca, fermo,
   _perLeProve: { cartella: (c) => { cartellaDiProva = c || null; } },
 };
