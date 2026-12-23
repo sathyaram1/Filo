@@ -68,7 +68,12 @@ export async function accendi() {
       }
       if (url === '/api/v1/images') {
         stato.immagini.push(body);
-        if (stato.esito === 'rotto') return json(502, { error: { code: 502, message: 'Provider returned error' } });
+        const esclusi = (body.provider && body.provider.ignore) || [];
+        const chi = HOST[String(body.model).split('/')[0]] || [];
+        if (chi.length && chi.every((n) => esclusi.some((x) => n.toLowerCase().startsWith(String(x).toLowerCase())))) {
+          return json(404, { error: { code: 404, message: 'No allowed providers are available for the selected model.' } });
+        }
+        if (stato.esito === 'rotto' || (stato.rotte || []).includes(body.prompt)) return json(502, { error: { code: 502, message: 'Provider returned error' } });
         req.socket.on('close', () => { if (!res.writableEnded) stato.chiuse += 1; });
         return setTimeout(() => {
           stato.speso += 0.01;
