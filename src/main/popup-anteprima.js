@@ -229,7 +229,7 @@ function mostra(parent, dati) {
 function mostraChiusa(parent, s, id, dati, chiusa) {
   if (s.misura) contaUscita(parent, s, 'via');
   const n = ++s.giri;
-  s.voluta = { n, id: `chiusa:${id}`, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
+  s.voluta = { n, id: `chiusa:${id}`, ...posto(dati) };
   const foto = id ? parent._filoTabs.anteprime.chiusa(id) : null;
   if (foto) invia(s, 'anteprima:immagine', { id: s.voluta.id, src: foto.src, w: foto.w, h: foto.h });
   invia(s, 'anteprima:mostra', {
