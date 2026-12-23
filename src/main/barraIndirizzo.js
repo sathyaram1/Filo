@@ -211,8 +211,10 @@ class BarraIndirizzo {
     for (const t of tasti) {
       const comando = modifica(t);
       if (comando) { try { wc[comando](); } catch (_) {} continue; }
-      if (t.control !== t.alt || t.meta) continue;
-      for (const ev of eventiDi(t)) { try { wc.sendInputEvent(ev); } catch (_) {} }
+      if (t.meta || (t.control && !t.alt)) continue;
+      // AltGr (Ctrl+Alt) e Opzione scrivono un simbolo: al campo arriva quello.
+      const scritto = String(t.key || '').length === 1 ? { ...t, control: false, alt: false } : t;
+      for (const ev of eventiDi(scritto)) { try { wc.sendInputEvent(ev); } catch (_) {} }
     }
   }
 
