@@ -323,6 +323,7 @@
         if (nomi.slice(0, i).some((n) => n === 'xargs' || n === 'parallel')) esito.illeggibile = nomi[i] !== 'git' || esito.illeggibile;
       }
       const args = parole.slice(i + 1);
+      if (!args.length && !PAROLE_COMUNI.test(nomi[i])) nominato = true;
       if (nomi[i] === 'git') {
         const testi = args.map((p) => p.testo);
         const k = C.indiceGit(testi);
