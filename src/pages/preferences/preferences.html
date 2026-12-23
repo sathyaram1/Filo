@@ -684,6 +684,11 @@
           <option value="sempre">Sempre</option>
           <option value="passaggio">Solo al passaggio su un'icona</option>
         </select>
+        <label for="menuIconeChiusura" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="«Dopo la conferma»: l'azione parte subito e il menu resta circa 200 ms, per far vedere l'icona che si muove. Le icone senza una conferma da mostrare chiudono subito comunque.">Dopo il clic su un'icona, il menu si chiude</label>
+        <select id="menuIconeChiusura">
+          <option value="subito">Subito</option>
+          <option value="conferma">Dopo la conferma</option>
+        </select>
         <div id="menuRigheSelezioneRiga">
           <label for="menuRigheSelezione" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="Col tasto destro su un testo selezionato il menu si apre sotto la selezione, o sopra se sotto non c'è posto, per non coprirla. Se il bordo della selezione è più lontano di queste righe dal puntatore, il menu si apre al puntatore. Con 0 si apre sempre al puntatore.">Su un testo selezionato, distanza massima dal puntatore (righe, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
           <input type="number" id="menuRigheSelezione" step="1" style="width:120px;" />
