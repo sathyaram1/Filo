@@ -244,6 +244,7 @@
       const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
       return {
         ...base,
+        inCorso: !fermo,
         stato: fermo ? `in pausa · ${quanto}` : quanto,
         avanza: pct == null ? -1 : pct,
         principale: pausa || annulla,
