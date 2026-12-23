@@ -32,6 +32,23 @@ test('la domanda nomina la scritta vera del pulsante, non il pezzo scritto dal m
   assert.match(JSON.stringify(def), /Esporta CSV/);
 });
 
+test('la domanda dice dove sta il file quando il link porta a un altro sito', () => {
+  createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'actionLevels.js'));
+  const L = globalThis.SN_ACTION_LEVELS;
+  const a = { type: 'SCARICA_FILE', url: 'https://mazzi.example/1', pulsante: 'csv', _pulsante: 'Esporta CSV', _link: 'https://altrove.example/f.csv' };
+  for (const extra of [{}, { _exfil: true, _exfilReason: 'contiene un tuo dato' }, { _nonCompare: true }]) {
+    const d = L.describe({ ...a, ...extra });
+    assert.ok(d.includes('un altro sito') && d.includes('https://altrove.example/f.csv'), JSON.stringify(extra));
+  }
+  assert.doesNotMatch(L.describe({ ...a, _link: undefined }), /altro sito/);
+});
+
+test('ogni ricerca del pulsante registra prima ciò che l\'utente ha appena scritto nella pagina', () => {
+  const naviga = leggi('src/main/services/azioni/naviga.js');
+  assert.equal(naviga.split('Motore.esporta(').length - 1, 1, 'il motore si chiama solo da cercaEsportazione');
+  assert.match(naviga, /async function cercaEsportazione\(wc, opzioni\) \{\n {2}try \{ require\('\.\.\/segretiLetti'\)\.primaDiLeggere\(wc\); \} catch \(_\) \{\}\n {2}return Motore\.esporta\(/);
+});
+
 test('uno scaricamento riuscito non chiude il turno: dopo, il modello può chiedere il file seguente', () => {
   createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   const L = globalThis.SN_ACTION_LEVELS;
