@@ -566,6 +566,13 @@
     return row;
   }
 
+  // L'ordine degli host di «Più veloce» accanto a ogni modello (#1371).
+  const hostMisurati = window.SN_ORDINE_HOST.collega({
+    righe: () => document.querySelectorAll('.sn-model-row:not(.sn-model-row-head)'),
+    conf: configurazioneRiga,
+    chiedi: () => chrome.runtime.sendMessage({ type: MSG.HOST_VELOCITA }),
+  });
+
   // I modelli che hanno rifiutato il ragionamento spento (#3445): li dice il main insieme alle stime.
   let ragionaSempre = [];
   function notaVuota() {
