@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import Module from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { basename, dirname, join, sep } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath as toPath } from 'node:url';
 
@@ -207,4 +208,10 @@ test('le cartelle in pausa, i giochi e le pagine non si servono dagli indirizzi 
   const html = '<script src="redteam.js"></script><link rel="icon" href="filo://asset/x.png" /><script src="https://a.it/x.js"></script>';
   assert.equal(Diretti.riscrivi(html, 'filo://redteam/'), html);
   assert.match(Diretti.INTESTAZIONI['Content-Security-Policy'], /default-src 'none'.*frame-ancestors 'none'.*sandbox/);
+});
+
+test('le pagine di Filo: `Response` si carica prima di tutto il resto, o un avvio ogni tanto le dà tutte in errore', () => {
+  const sorgente = readFileSync(new URL('../../src/main/main.js', import.meta.url), 'utf8');
+  const carica = sorgente.indexOf("void new Response('')");
+  assert.ok(carica > 0 && carica < sorgente.indexOf('require('), 'main.js deve usare `Response` prima della prima require');
 });

@@ -518,7 +518,7 @@ class AvvisiSopraPagina {
     wc.on('render-process-gone', () => this._butta());
     // Carica FUORI dalla finestra (ci entra alla prima posa): dentro si prenderebbe la tastiera di chi scrive.
     // Da filo://shell come la shell: un file:// farebbe scattare chi controlla che nessuna vista apra file locali.
-    wc.loadURL('filo://shell/avvisi.html');
+    require('./processoDellaBarra').dopoLaBarra(this.win, wc, 'filo://shell/avvisi.html');
     return vista;
   }
 
