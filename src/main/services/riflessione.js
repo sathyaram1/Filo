@@ -289,6 +289,7 @@ async function unArgomento(argomento, s, cfg, segnale) {
       throw e;
     }
     if (r.usd > 0) s.speso += r.usd - costo;
+    s.modelloMs = (s.modelloMs || 0) + Date.now() - partita;
     s.creditiDetti = false;
     await salvaStato(s);
     const toolCalls = (r.toolCalls || []).map((c, i) => ({ ...c, id: c.id || `r${n}_${i}` }));
