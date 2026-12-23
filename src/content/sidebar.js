@@ -2452,6 +2452,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const seguito = daScelta && scritto === globalThis.SN_CHAT_ERRORS?.CHIEDI_SEGUITO;
       if (!seguito) {
         const elBolla = appendChatMessage('user', bolla, { nelFilo: false });
+        catena.bolla = elBolla;
         if (elBolla && schede.length && !valuta) global.SN_SCHEDE_IN_CHAT?.nellaBolla(elBolla, bolla, schede, global.SN_SCHEDE_IN_CHAT.azioni());
         immaginiNellaBolla(elBolla, immagini, riferimenti);
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
