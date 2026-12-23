@@ -297,6 +297,7 @@ describe('release.yml', () => {
       assert.match(corpo, /FILO_BUILD_PASSPHRASE: \$\{\{ secrets\.FILO_BUILD_PASSPHRASE \}\}/);
       assert.ok(corpo.includes(`VERSIONE: \${{ ${numero} }}`), 'il numero entra come variabile');
       assert.doesNotMatch(corpo.slice(corpo.indexOf('run:')).replaceAll('${{ runner.temp }}', ''), /\$\{\{/, 'nello script non si incolla niente: un numero scritto a mano diventerebbe un comando, accanto alla parola');
+      if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*scripts\/build-alarm\.mjs[^\n]*strumenti\/"/, 'senza build-alarm.mjs accanto lo strumento non parte');
       if (nome !== 'release') assert.match(l, /cp [^\n]*scripts\/release-novita\.mjs[^\n]*"\$\{\{ runner\.temp \}\}\/strumenti\/"/);
     });
   }
