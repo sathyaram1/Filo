@@ -294,7 +294,7 @@
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
     const resto = [
       ...lavoriAltrove(lavori, chat, ora).map((l) => voce(`lavoro:${l.id}`, 'lavoro', l.testo || 'lavoro in corso', l)),
-      ...vis.filter((r) => DOWNLOAD_ATTIVI.includes(r.state)).map(vD),
+      ...vis.filter(nonFinito).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
       ...lista(notifiche).filter((n) => n && n.id).map((n) => voce(`avviso:${n.id}`, 'avviso', String(n.text || ''), n)),
       ...vis.filter((r) => !DOWNLOAD_ATTIVI.includes(r.state)).map(vD),
