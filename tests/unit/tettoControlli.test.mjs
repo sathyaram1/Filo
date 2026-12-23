@@ -130,6 +130,15 @@ test('le prove Android entrano nella durata prevista e nei lanci promessi, se gi
   assert.ok(diversi > 0, 'su qualche ramo largo i minuti di Android chiedono un lancio in più');
 });
 
+test('la preparazione di Android dura al più quanto è annunciato, e mai oltre il tetto del lancio', () => {
+  assert.ok(MINUTI_PREPARA_ANDROID < MINUTI_ANDROID[1], 'nei minuti annunciati stanno anche le prove');
+  const dopo = (minuti, tetto = TETTO_LANCIO_MIN) => minutiPreparaAndroid(apriTetto(tetto, { inizio: 0, ora: () => minuti * 60_000 }));
+  assert.equal(minutiPreparaAndroid(null), MINUTI_PREPARA_ANDROID, 'in un terminale, senza tetto');
+  assert.equal(dopo(5), MINUTI_PREPARA_ANDROID);
+  assert.equal(dopo(5, 20), 20 - 5 - MINUTI_DOPO_GLI_SPEC);
+  assert.equal(dopo(30, 20), 1);
+});
+
 test('la stima conta aree toccate e rossi noti come gruppi, come li lancia finish:check', () => {
   const sbagliati = [];
   for (let a = 0; a <= 400; a += 7) {
