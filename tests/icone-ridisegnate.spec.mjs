@@ -97,14 +97,15 @@ test('nel menu Impostazioni Preferenze ha l\'ingranaggio, Altro i cursori, e nes
   const icone = await popup.evaluate(() => [...document.querySelectorAll('.item')]
     .map((b) => [b.textContent.trim(), (b.querySelector('svg') || {}).innerHTML || '']));
   const di = (nome) => (icone.find(([k]) => k.startsWith(nome)) || [])[1];
-  // I disegni della libreria, passati dallo stesso DOM perché il confronto sia sul testo.
-  const libreria = await popup.evaluate((svg) => svg.map((s) => {
+  // Il disegno della libreria, passato dallo stesso DOM perché il confronto sia sul testo.
+  const cursori = await popup.evaluate((s) => {
     const t = document.createElement('div');
     t.innerHTML = s;
     return t.querySelector('svg').innerHTML;
-  }), [ICONS.options(16), ICONS.sliders(16)]);
-  expect(di('Preferenze'), 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toBe(libreria[0]);
-  expect(di('Altro'), 'Altro ha i cursori, non lo stesso ingranaggio (#3131.1)').toBe(libreria[1]);
+  }, ICONS.sliders(16));
+  // Il mozzo al centro: c'è in tutte e due le forme dell'ingranaggio, la copia del popup e la libreria.
+  expect(di('Preferenze'), 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toContain('<circle cx="12" cy="12"');
+  expect(di('Altro'), 'Altro ha i cursori, non lo stesso ingranaggio (#3131.1)').toBe(cursori);
   const disegni = icone.map(([, d]) => d);
   expect(disegni.every(Boolean), 'ogni voce ha la sua icona').toBe(true);
   expect(new Set(disegni).size, 'due voci dello stesso menu non hanno la stessa icona').toBe(disegni.length);
