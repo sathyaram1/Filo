@@ -336,7 +336,7 @@
     INVIA_FEEDBACK: (a) => {
       const S = segnalazione();
       const t = suo(S ? S.campi(a).titolo : '');
-      return aPezzi('📨', ['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
+      return aPezzi(['Segnalazione inviata', ...(t ? [' · ', t] : [])]);
     },
     ONBOARDING: (a) => {
       if (sceltaAutonomia(a)) {
