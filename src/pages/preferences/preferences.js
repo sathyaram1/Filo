@@ -2191,7 +2191,7 @@
     disegnaFidati();
     Dispositivi.disegna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
-    disegnaScorciatoie(settings.scorciatoie);
+    disegnaCombinazioni(settings);
 
     Bootstrap.applyTheme(settings.theme);
     Bootstrap.applyTextScale(settings.textScale);
