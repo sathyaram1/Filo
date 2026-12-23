@@ -168,7 +168,7 @@
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
     try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href });
+      const r = await chrome.runtime.sendMessage({ type: MSG.SHARE_ADDRESS, url: href, nome });
       if (r && r.ok && r.esito !== 'fallito') {
         if (r.avviso) Popup.showToast(I18n.t(r.avviso));
         return true;
