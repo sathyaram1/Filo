@@ -273,7 +273,7 @@ function finestraDi(parent) {
     s.attesa = null;
     if (d) invia(s, d);
   });
-  wc.on('ipc-message', (_e, canale, a, b) => { if (s.win === win) dalMenu(s, canale, a, b); });
+  wc.on('ipc-message', (_e, canale, a, b, c) => { if (s.win === win) dalMenu(s, canale, a, b, c); });
   // Un processo morto non risponde più: tenuta, la finestra lascerebbe la finestra madre senza menu fino al riavvio.
   // Si butta; il prossimo clic ne fa una nuova, e il menu che stava per comparire si riapre una volta sola.
   wc.on('render-process-gone', () => {
