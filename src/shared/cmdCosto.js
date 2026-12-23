@@ -481,6 +481,7 @@
       if (!p) continue;
       if (c.note) c.note.esce.add(p.assoluto);
       const segreto = typeof c.segretoIn === 'function' && c.segretoIn(p.assoluto);
+      if (c.note && (p.delicato || segreto)) c.note.delicati.add(p.assoluto);
       const [k, m] = p.delicato || segreto ? [4, M.spedisceDelicato] : [3, M.spedisce];
       if (k > costo) { costo = k; motivo = m; }
     }
