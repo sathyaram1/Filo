@@ -113,7 +113,7 @@ test('una sessione dell’Aiuto finita con un passo eseguito non chiede «Ha fun
   await preparaMain(app);
   await spiaRaccolta(app);
   const { page } = await apriSito(openTab, testServer);
-  await apriAiuto(app);
+  await apriGuidaDallaChat(app);
   const aiuto = await paginaDelloStrato(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
   await aiuto.fill('.sn-sidebar-input textarea', DOMANDA);
