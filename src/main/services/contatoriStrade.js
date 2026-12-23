@@ -144,7 +144,9 @@ function crea(dip = {}) {
       lasciata(v);
     }
     const a = scheda ? attese.get(scheda) : null;
-    if (a) fineAttesa(scheda, a.tasto === 'ctrl_shift_t' || !a.scritto);
+    if (!a) return;
+    attese.delete(scheda);
+    mancata(a.tasto, adesso() - a.t0, { incognito: a.incognito });
   }
 
   return {
