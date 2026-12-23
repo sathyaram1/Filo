@@ -265,46 +265,45 @@ const FATTA = /sn-sidebar-correzione-fatta/;
 
 // #1449.1
 async function dueCampi({ app, openTab, testServer }, ordine) {
-    test.setTimeout(90_000);
-    await prepara(app, { risposte: [
-      ['Al lago', parere('Parere sul lago.', ['mei amici', 'miei amici']), 'uno'],
-      ['In montagna', parere('Parere sulla montagna.', ['mei amici', 'miei amici']), 'due'],
-      ['Più formale', parere('Parere formale.', ['Al lago', 'Presso il lago'])],
-    ] });
-    const page = await testServer.openReady(openTab, PAGINA);
-    await page.fill('#ta', 'Al lago con i mei amici.');
-    await page.fill('#vuoto', 'In montagna con i mei amici.');
-    await valutaSu(page, '#ta');
-    const A = await paginaDellAiuto(app, page);
-    await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(1, { timeout: 8000 });
-    await valutaSu(page, '#vuoto');
-    await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(2, { timeout: 8000 });
-    for (const [i, nome] of ordine.entries()) {
-      await arriva(app, nome);
-      await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(i + 1, { timeout: 20_000 });
-    }
+  test.setTimeout(90_000);
+  await prepara(app, { risposte: [
+    ['Al lago', parere('Parere sul lago.', ['mei amici', 'miei amici']), 'uno'],
+    ['In montagna', parere('Parere sulla montagna.', ['mei amici', 'miei amici']), 'due'],
+  ] });
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.fill('#ta', 'Al lago con i mei amici.');
+  await page.fill('#vuoto', 'In montagna con i mei amici.');
+  await valutaSu(page, '#ta');
+  const A = await paginaDellAiuto(app, page);
+  await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(1, { timeout: 8000 });
+  await valutaSu(page, '#vuoto');
+  await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(2, { timeout: 8000 });
+  for (const [i, nome] of ordine.entries()) {
+    await arriva(app, nome);
+    await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(i + 1, { timeout: 20_000 });
+  }
 
-    const [uno, due] = await chiamate(app);
-    expect(turnoDellUtente(uno)).toContain('Al lago');
-    expect(turnoDellUtente(due)).toContain('In montagna');
-    const storia = (c) => c.messages.slice(1, -1).map(testoDi).join('\n');
-    expect(storia(uno), 'la richiesta sul primo campo non porta il secondo').not.toContain('In montagna');
-    expect(storia(due), 'e quella sul secondo non porta il primo, ancora senza parere').not.toContain('Al lago');
+  const [uno, due] = await chiamate(app);
+  expect(turnoDellUtente(uno)).toContain('Al lago');
+  expect(turnoDellUtente(due)).toContain('In montagna');
+  const storia = (c) => c.messages.slice(1, -1).map(testoDi).join('\n');
+  expect(storia(uno), 'la richiesta sul primo campo non porta il secondo').not.toContain('In montagna');
+  expect(storia(due), 'e quella sul secondo non porta il primo, ancora senza parere').not.toContain('Al lago');
 
-    const righe = await A.locator('.sn-sidebar-msg, .sn-sidebar-correzione').evaluateAll((l) => l.map((x) => (x.matches('.sn-sidebar-correzione') ? 'correzione' : x._scritto || x.textContent)));
-    expect(righe.map((r) => (/lago/.test(r) ? 'lago' : /montagna/.test(r) ? 'montagna' : r))).toEqual(['lago', 'lago', 'correzione', 'montagna', 'montagna', 'correzione']);
-    await A.screenshot({ path: `tests/.shots/1449.1-due-campi-${ordine[0]}.png` }).catch(() => {});
+  const righe = await A.locator('.sn-sidebar-msg, .sn-sidebar-correzione').evaluateAll((l) => l.map((x) => (x.matches('.sn-sidebar-correzione') ? 'correzione' : x._scritto || x.textContent)));
+  expect(righe.map((r) => (/lago/.test(r) ? 'lago' : /montagna/.test(r) ? 'montagna' : r))).toEqual(['lago', 'lago', 'correzione', 'montagna', 'montagna', 'correzione']);
+  await A.screenshot({ path: `tests/.shots/1449.1-due-campi-${ordine[0]}.png` }).catch(() => {});
 
-    const [prima, seconda] = [A.locator('.sn-sidebar-correzione').first(), A.locator('.sn-sidebar-correzione').last()];
-    await prima.click();
-    await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
-    await expect(page.locator('#vuoto')).toHaveValue('In montagna con i mei amici.');
-    await expect(prima).toHaveClass(FATTA);
-    await expect(seconda).not.toHaveClass(FATTA);
-    await seconda.click();
-    await expect(page.locator('#vuoto')).toHaveValue('In montagna con i miei amici.');
-    await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
-    await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
+  const [prima, seconda] = [A.locator('.sn-sidebar-correzione').first(), A.locator('.sn-sidebar-correzione').last()];
+  await prima.click();
+  await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
+  await expect(page.locator('#vuoto')).toHaveValue('In montagna con i mei amici.');
+  await expect(prima).toHaveClass(FATTA);
+  await expect(seconda).not.toHaveClass(FATTA);
+  await seconda.click();
+  await expect(page.locator('#vuoto')).toHaveValue('In montagna con i miei amici.');
+  await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
+  await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
 }
 test('«Valuta» su due campi: ogni parere sta sotto la sua richiesta e corregge il suo campo', async ({ app, openTab, testServer }) => {
   await dueCampi({ app, openTab, testServer }, ['uno', 'due']);
