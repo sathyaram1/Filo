@@ -55,6 +55,32 @@ test('r1 anche se è il descrittore di un plugin, alla versione che il progetto 
   riesce({ gradle: [PLUGIN, PLUGIN_INESISTENTE] });
 });
 
+const fuoriDalleImpronte = (jar, nome) => `FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring root project 'filo-android'.
+> Dependency verification failed for configuration 'classpath'
+  One artifact failed verification: ${jar} (${nome}) from repository MavenRepo
+  If the artifacts are trustworthy, you will need to update the gradle/verification-metadata.xml file.
+
+BUILD FAILED in 8s
+`;
+
+test('r1 il 404 sul .module fa prendere a Gradle un jar che il progetto non prevede: è ancora la rete', () => {
+  // Fra le impronte di kotlin-gradle-plugin 2.4.21 ci sono il .module e il jar «-gradle96»; senza .module Gradle ripiega
+  // sul .pom e chiede il jar semplice, che lì non c'è. In cache il .module manca: è così che si riconosce.
+  riesce({ gradle: [fuoriDalleImpronte('kotlin-gradle-plugin-2.4.21.jar', 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21')] });
+});
+
+test('un jar previsto con un\'impronta diversa continua a fermare al primo lancio', () => {
+  con({ sempre: fuoriDalleImpronte('asm-tree-9.9.jar', 'org.ow2.asm:asm-tree:9.9'), tetto: 3 }, (f) => {
+    const r = f.prepara();
+    expect(r.codice).toBe(1);
+    expect(r.uscita).toContain('non è fra quelle previste');
+    expect(r.uscita).not.toContain('riprovo fra');
+  });
+});
+
 test('una versione che non esiste continua a fermarsi al primo lancio', () => {
   con({ sempre: uscita(nonTrovata('org.esempio', 'libreria', '9.9')), tetto: 3 }, (f) => {
     const r = f.prepara();
