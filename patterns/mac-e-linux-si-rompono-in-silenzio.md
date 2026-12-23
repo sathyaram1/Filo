@@ -206,7 +206,7 @@ verifica). Senza release lette, o senza quello strumento, la chiave è della ver
 feedback vive nel repo, e la copia di lavoro del lavoro di piattaforma diventa quella del
 tag a cui ci si attacca: un tag vecchio non ce l'ha, e se il prelievo fallisce non c'è
 niente. Quindi il primo passo preleva il codice di QUESTA corsa e il secondo ne copia
-`release-platform-alarm.mjs` e `build-alarm.mjs` sotto `runner.temp`; da lì in poi
+`release-platform-alarm.mjs` con gli script che importa sotto `runner.temp`; da lì in poi
 l'allarme e il controllo finale usano quella copia, non `scripts/`.
 
 **E se l'allarme non parte, la corsa non resta verde.** Il passo riprova tre volte, poi
