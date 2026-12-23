@@ -37,6 +37,51 @@ test('la media dei token dell\'utente non sostituisce la stima di un\'immagine c
   assert.equal(S.tokenTipici(A.FILO_CHAT, { [A.FILO_CHAT]: { n: 500, prompt: 30, completion: 20, cached: 0 } }).fonte, 'registro');
 });
 
+const FLUX = 'black-forest-labs/flux-3-1-image';
+const REGISTRO = globalThis.SN_IMMAGINI_MODELLI.REGISTRO;
+// Il catalogo dà ai produttori di immagini un prezzo a token che vale la variante più economica: non deve vincere lui.
+const conPrezzi = () => ({ [FLUX]: { prompt: 0, completion: 0, immagineUscita: 0.0000027, immagini: { low_1k: 0.01125, low_2k: 0.03, high_1k: 0.0225 } } });
+
+test('un modello che si paga a immagine: costo della sua qualità a 1K, attesa e conto al mese accanto all\'opzione (#3497)', () => {
+  const ctx = { modo: 'dollari', listino: conPrezzi() };
+  const veloce = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, ctx);
+  assert.equal(veloce.usd, 0.01125);
+  assert.equal(veloce.breve, '≈ 0,011 $ · 5-8 s');
+  assert.match(veloce.testo, /Con 30 immagini, circa 0,34 \$ al mese\. Ognuna arriva in 5-8 s\./);
+  assert.equal(S.valuta(A.IMAGE_GEN, 'flux-alta', REGISTRO, ctx).usd, 0.0225);
+  assert.match(S.confronto(A.IMAGE_GEN, { ref: 'flux-alta', registry: REGISTRO }, { ref: 'flux-veloce', registry: REGISTRO }, ctx), /^Costa di più .*circa 2 volte/);
+});
+
+test('coi crediti la stessa stima è in crediti; senza il prezzo per immagine Filo lo dice, non usa quello a token (#3497)', () => {
+  const s = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { modo: 'crediti', creditiPerDollaro: 1000, listino: conPrezzi() });
+  assert.equal(s.breve, '≈ 11 crediti · 5-8 s');
+  const l = conPrezzi(); delete l[FLUX].immagini;
+  const senza = S.valuta(A.IMAGE_GEN, 'flux-veloce', REGISTRO, { modo: 'dollari', listino: l });
+  assert.equal(senza.ok, false);
+  assert.match(senza.testo, /prezzo per immagine/);
+});
+
+test('il prezzo per immagine si legge dal router per i soli modelli dei registri, una volta per listino (#3497)', async () => {
+  const CM = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const chieste = [];
+  const orig = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    chieste.push(String(url));
+    const dati = /\/images\/models\//.test(String(url))
+      ? { endpoints: [{ pricing: [{ billable: 'output_image', unit: 'image', cost_usd: 0.011, variant: 'low_1k' }] }] } : { data: [PITTORE] };
+    return { ok: true, status: 200, json: async () => dati };
+  };
+  try {
+    const l = await CM.listino({ forza: true });
+    await CM.conPrezziPerImmagine(l, [REGISTRO, { x: { provider: 'openrouter', model: 'altro/modello' } }, null]);
+    await CM.conPrezziPerImmagine(l, [REGISTRO]);
+    assert.equal(l[FLUX].immagini.low_1k, 0.011);
+    const prezzi = chieste.filter((u) => /\/images\/models\//.test(u));
+    assert.equal(prezzi.length, 2, prezzi.join('\n'));
+    assert.ok(prezzi.includes(`https://openrouter.ai/api/v1/images/models/${FLUX}/endpoints`));
+  } finally { globalThis.fetch = orig; }
+});
+
 test('senza un prezzo per le immagini i loro token valgono come l\'uscita di testo', () => {
   const l = S.listinoDaCatalogo([{ id: 'prova/vecchio', pricing: { prompt: '0.0000003', completion: '0.0000025' } }]);
   const usd = S.costoUsd(l['prova/vecchio'], S.tokenTipici(A.IMAGE_GEN, {}));
