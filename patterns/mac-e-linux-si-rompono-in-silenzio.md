@@ -176,7 +176,10 @@ attaccato i loro file, perché electron-builder prende la prima pagina col numer
 bozze comprese (#3623). `scripts/release-pagina.mjs` apre la bozza prima della costruzione
 per Windows (`--bozza`) e, prima di quelle per Mac e Linux, toglie le bozze doppie di una
 versione già pubblicata (`--pubblicata`): così anche l'avvio a mano ripara una versione
-nata doppia. L'avviso, fra una bozza e una pagina pubblicata, legge quella pubblicata.
+nata doppia. Se la mappa dell'installer per Windows sta solo nella bozza, prima la porta
+sulla pagina pubblicata: Mac e Linux non la rifanno, e senza ogni aggiornamento da quella
+versione scarica tutto. Qual è la pagina di una versione lo dice `pagineDellaVersione()`,
+sempre lì: la usa anche l'avviso, che fra una bozza e una pagina pubblicata legge la seconda.
 
 Un guasto lo si racconta **per quello che è**, e lo dice solo la pagina della versione:
 l'avviso la legge da sé (`GH_TOKEN` nel suo passo), e vale anche l'elenco del controllo
