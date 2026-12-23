@@ -121,7 +121,8 @@
   }
   const paginaDErrore = () => indirizzoDellaPagina() !== String(location.href || '');
 
-  const copiaIndirizzo = (url) => copyToClipboard(url);
+  // Un indirizzo copiato puntandolo porta anche il collegamento con le sue parole, per chi incolla dove ci sta (#2557).
+  const copiaIndirizzo = (url, nome = '') => copyToClipboard(url, Forme.diLink(url, nome));
 
   // Un'immagine scritta nella pagina (data:image/…) non ha un indirizzo, ma la sua stringa la ricrea ovunque: si copia
   // intera e l'avviso dice cos'è e quanto è lunga (#456). Gli altri data: restano «non è un indirizzo».
