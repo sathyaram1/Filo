@@ -178,10 +178,9 @@ async function cerca(query, { tavilyKey = '' } = {}) {
 // Molto oltre qualsiasi descrizione vera: chi la supera ha incollato un documento, e lo si dice invece di tagliarlo.
 const DESCRIZIONE_MAX = 20000;
 const NON_RIUSCITA = 'non sono riuscito a disegnarla';
-// Rifiuti che riprovando tornano uguali: la frase che dice dove si rimedia ce l'ha già la chat.
-const DA_RIMEDIARE = ['DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'CREDITO_FORNITORE'];
 
-// Il perché di un disegno mancato, come lo legge l'utente: i codici e il testo del servizio restano nei log.
+// Il perché di un disegno mancato, come lo legge l'utente: i codici e il testo del servizio restano nei log. Dove l'utente
+// può rimediare la frase è quella della chat (SN_CHAT_ERRORS), che dice il motivo e la pagina.
 function fraseErrore(e) {
   const W = globalThis.SN_WALLET;
   const CE = globalThis.SN_CHAT_ERRORS;
