@@ -162,7 +162,7 @@ async function controllaParola(action, { fonti, parole }) {
   const r = P().daTesto(action.valore, parole);
   if (!r || r.rifiuto) return {};
   if (!r.parola) return { errore: 'qui si aggiungono parole, non si tolgono' };
-  const chiave = `${r.parola}${P().FRECCIA}${r.a}`;
+  const chiave = P().chiaveDi(r.parola, r.a);
   if (parole[chiave]) return { errore: 'questa parola è già imparata' };
   const cambi = await Filo().cambi({ incognito: false });
   if (cambi.some((c) => (c.cambi || []).some((x) => x.chiave === `paroleBarra.${chiave}` && !x.dopo))) return { errore: 'la persona questa parola l\'ha già tolta: non si rimette' };
