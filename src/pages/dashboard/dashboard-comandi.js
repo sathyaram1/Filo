@@ -45,7 +45,7 @@
   }
   // Le parole che la barra ha imparato (impostazione `paroleBarra`): vengono dopo i comandi, i siti e la shell.
   let parole = null;
-  const imparato = (testo) => global.SN_PAROLE_BARRA.comandoPer(testo, parole);
+  const imparato = (testo) => (parole ? global.SN_PAROLE_BARRA.comandoPer(testo, parole) : null);
 
   // Vero se l'account loggato è l'owner (admin): mostra /users in /help. Il gate forte resta nel main e sul server.
   let isOwner = false;
