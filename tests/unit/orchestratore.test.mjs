@@ -15,6 +15,7 @@ import {
 import {
   IMPOSTAZIONI_NPM_VICINE, OPZIONI_DI, accessoDaStatus, aggiungiInCoda, argomentiClaude, envFiglio, frontmatter, leggiArgomenti, leggiUscitaClaude, modelloDelRuolo, opzioniDa, opzioniTenuteDaNpm, richiestaDaLettura, trovaClaude,
 } from '../../scripts/orchestratore-locale.mjs';
+import { chiaveRilievo } from '../../scripts/lib/domande-locali.mjs';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { pidMorto } from '../helpers/processi.mjs';
