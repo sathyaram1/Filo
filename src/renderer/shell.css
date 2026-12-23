@@ -420,7 +420,6 @@ html[data-schede-al-bordo] .tab-cima {
   .tab:not(.active):has(> .tab-alert) > .proxy-ind { display: none; }
 }
 @container tab (width < 68px) {
-  .tab:not(.active):has(> .tab-alert) > .close { display: none; }
   .tab:has(> .tab-alert) > .title { display: none; }
   /* Senza titolo l'avviso resta dove lo si trova sulla scheda larga: in fondo, prima della X. */
   .tab > .tab-alert { margin-left: auto; }
