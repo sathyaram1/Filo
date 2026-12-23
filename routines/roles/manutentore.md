@@ -134,8 +134,8 @@ passare da solo un lavoro bocciato dalla sicurezza o fermo sui file delicati. No
 e non li chiedi con una domanda: stanno già fra le cose che aspettano lui. Scadono in una settimana: quelli fermi da più
 di un giorno li ricordi nel recap, col numero.
 
-A te restano la lettura e la correzione. Il segnale `approvazione` (livello L5 o L4, numero) ti dice che se n'è aperta
-una. `l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
+A te restano la lettura e la correzione. Il segnale `approvazione` (livello L4, numero) ti dice che un controllo di
+sicurezza ha bocciato un lavoro fidato: è l'unico caso in cui puoi fare qualcosa. `l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
 sicurezza bocciati, col perché. Leggi la richiesta, il feedback (`leggi <N>`) e il perché. Se il
 rilievo del controllo regge, `l4 rimanda <N> <sha> -` fa quello che fa il «Rimanda in correzione» dell'owner: il lavoro
 torna a un correttore sul ramo, col tuo testo da stdin (cosa correggere) e il perché del controllo; una `nota` lo
