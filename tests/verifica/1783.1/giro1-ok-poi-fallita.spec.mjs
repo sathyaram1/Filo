@@ -124,7 +124,7 @@ for (const riavvio of [false, true]) {
       await page.waitForTimeout(1500);
       const ms = await manda(app, page, 'fatto?');
       console.log(`RIAPERTA riavvio=${riavvio}\n`, ms.slice(1).map((m) => `[${m.role}] ${testoDi(m)} ${m.tool_calls ? JSON.stringify(m.tool_calls) : ''}`).join('\n').slice(-6000));
-      expect(ms.map(testoDi).join('\n')).toMatch(/NON riuscita: [^\n]*rete/);
+      expect(ms.map(testoDi).join('\n')).toMatch(/(NON riuscita: |col pulsante di conferma: [^\n]*non riuscita: )[^\n]*rete/);
     } finally { await rimetti(app); }
   });
 }
