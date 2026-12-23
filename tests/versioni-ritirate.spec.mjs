@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 const OWNER_EMAIL = 'owner@prova.test';
