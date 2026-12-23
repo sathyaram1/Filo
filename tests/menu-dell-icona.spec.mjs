@@ -142,9 +142,8 @@ test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il c
   // «Apri in una scheda nuova» segna il posto nella fila delle schede.
   await page.locator('#vai').click({ button: 'right' });
   await menu.icona('openTab').hover();
-  const fila = app.windows().find((w) => /index\.html/.test(w.url()));
-  await expect(fila.locator('.link-posto')).toBeVisible();
-  await fila.screenshot({ path: resolve(SHOTS, 'anteprima-scheda.png') });
+  await expect(shell.locator('.link-posto')).toBeVisible();
+  await shell.screenshot({ path: resolve(SHOTS, 'anteprima-scheda.png') });
   await menu.icona('share').hover();
   await expect(fila.locator('.link-posto')).toBeHidden();
 });
