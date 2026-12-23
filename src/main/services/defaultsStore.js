@@ -796,6 +796,11 @@ async function setRoutineSessions(patch, idToken) {
     fields[k] = toFsValue(v);
     mask.push(k);
   }
+  // L'ora dell'accensione sta accanto all'interruttore: `fila migrazione` del manutentore la legge da qui (#3394).
+  if (esito.valori.filaAccesa === true) {
+    fields.filaAccesaMs = toFsValue(Date.now());
+    mask.push('filaAccesaMs');
+  }
   if (mask.length) await patchDoc(ROUTINES_DOC, fields, mask, idToken);
   // La scrittura è andata: se la rilettura che la segue non riesce, dirlo è
   // l'unica risposta vera. Fingere un fallimento cancellerebbe una scrittura
