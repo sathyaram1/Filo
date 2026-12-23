@@ -8,6 +8,7 @@ import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as B from './biglietto-locale.mjs';
+import { canonicoVero } from './dentro-il-repo.mjs';
 import { URL_SERVER } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 
