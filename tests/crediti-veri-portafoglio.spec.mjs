@@ -1,5 +1,5 @@
-// Con un portafoglio la chat dice il saldo del server (#816); l'invio di una segnalazione e il riquadro della
-// risoluzione non hanno cifre (#3148), e il vecchio conteggio locale non riceve premi.
+// Con un portafoglio l'invio di una segnalazione e il riquadro della risoluzione non hanno cifre (#3148), e il vecchio
+// conteggio locale non riceve premi.
 //
 // Server dei crediti e identità sono un HTTP locale (come wallet-credits.spec):
 // le variabili vanno nell'ambiente prima che la fixture lanci Electron.
