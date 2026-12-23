@@ -88,7 +88,7 @@
     return v ? v.a : '';
   }
 
-  // Le ricerche da provare al posto di `q` quando `q` da sola non trova: la parola imparata cambiata con ciò che vale.
+  // Le ricerche da aggiungere a `q`: la parola imparata cambiata con ciò che vale.
   function alternative(q, mappa, max = 6) {
     const frase = ` ${pulisci(q)} `;
     const out = [];
