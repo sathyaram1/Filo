@@ -32,8 +32,7 @@ async function configModelli(app, chiave) {
   }, chiave);
 }
 
-// Il fornitore risponde 402: i crediti del giorno sono finiti, che capita a
-// chiunque usi Filo coi crediti di Filo.
+// Il fornitore risponde 402: il credito della chiave propria è finito.
 async function creditiFiniti(app) {
   await app.evaluate(async () => {
     const P = globalThis.SN_PROVIDER_OPENROUTER;
