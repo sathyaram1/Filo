@@ -171,8 +171,8 @@ function segnaFonteAiuto(sender, f) {
     try { wc.on('did-navigate', () => fontiPerAiuto.delete(wc)); } catch (_) {}
   }
   const fonti = fontiPerAiuto.get(wc) || [];
-  const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || '') };
-  if (!fonti.some((x) => x.chiave === voce.chiave && x.classe === voce.classe)) fonti.push(voce);
+  const voce = voceDiFonte(f);
+  if (!fonti.some((x) => stessaFonte(x, voce))) fonti.push(voce);
   fontiPerAiuto.set(wc, fonti);
 }
 
