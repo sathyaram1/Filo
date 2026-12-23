@@ -32,6 +32,7 @@ const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo }
 const { collegaScorciatoie, staRegistrandoTasti } = require('../shortcuts');
 const RisposteInAttesa = require('../risposteInAttesa');
 const { recuperaScheda } = require('./recuperoCrash');
+const LogPagine = require('./logPagine');
 const EscAiPezziDiFilo = require('../escAiPezziDiFilo');
 const ZoomPerSito = require('./zoomPerSito');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
