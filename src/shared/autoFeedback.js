@@ -291,17 +291,6 @@
       return prima || corpo.slice(m.index + m[0].length).split(/[,:]/)[0].trim();
     }
     return null;
-=======
->>>>>>> main
-    const frasi = frasiDi(text);
-    if (frasi.some((f) => COMANDO_RE.test(f))) return true;
-    if (frasi.some((f) => vogliaUnaFunzione(f, titoli))) return true;
-    const sole = frasi.filter((f) => !CORTESIA_RE.test(f));
-    return !/\?/.test(norm) && sole.length === 1 && nominaSolo(sole[0], titoli);
-<<<<<<< ramo
-=======
->>>>>>> ramo
->>>>>>> main
   }
 
   // Una domanda di parere («non trovi strano…?», «secondo te…?», «…, no?») o un'ipotesi («immagina…») è discussione, non
