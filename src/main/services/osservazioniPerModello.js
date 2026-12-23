@@ -1064,14 +1064,10 @@ function pageReadsForPrompt(actions) {
     const meta = [(letti > 0 && { scheda: 'letta dalla scheda aperta', resa: 'aperta a parte, il testo che si vede' }[out.fonte]) || 'scaricata'];
     if (out.tipo === 'application/pdf') meta.push(out.pagine ? `un PDF di ${out.pagine} ${out.pagine === 1 ? 'pagina' : 'pagine'}` : 'un PDF');
     if (da > 0 || out.troncata || parziale) meta.push(`caratteri da ${da} a ${finoQui} su ${totale}`);
-    let blocco = `[Pagina web (${meta.join(', ')})]\n`
-      + E.imbustaCampi({
-        tipo: 'PAGINA_WEB',
-        campi,
-        corpo: testo,
-        conIntestazione: true,
-        max: PageRead.MAX_TEXT_CHARS + 4000,
-      });
+    const busta = (corpo) => E.imbustaCampi({ tipo: 'PAGINA_WEB', campi, corpo, conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 });
+    let blocco = `[Pagina web (${meta.join(', ')})]`;
+    if (letti > 0) blocco += `\n${busta(testo.slice(0, letti))}`;
+    if (letti < testo.length) blocco += `\n${avvisoSeguito(out, { dove: 'qui' })}\n${busta(testo.slice(letti))}`;
     if (parziale) {
       blocco += `\n${ripartizione({ fino: finoQui })}`;
     } else if (out.troncata) {
