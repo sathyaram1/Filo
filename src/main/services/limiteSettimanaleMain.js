@@ -126,12 +126,15 @@ function crea(deps) {
         const res = await globalThis.fetch(KEY_ENDPOINT, {
           headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(TEMPO_LETTURA_MS),
         });
+        rifiutata = res.status === 401 ? key : '';
         if (!res.ok) throw new Error(`OpenRouter ${res.status}`);
         const j = await res.json();
         if (walletStore.personalKey() !== key) return;
         chiave = j && typeof j === 'object' ? j : null;
         lettaIl = ora();
         errore = '';
+        // Una chiave spenta sul pannello risponde ancora qui, ma lo dice.
+        if (deps.chiaveAccettata && !(j && j.data && j.data.disabled === true)) await deps.chiaveAccettata();
       } catch (e) {
         errore = String((e && e.message) || e).slice(0, 200);
         console.info('[limite] lettura della settimana non riuscita:', errore);
