@@ -167,8 +167,8 @@ test('lanci-nascosti aggiunge windowsHide in ogni forma di chiamata, e chi passa
   ]);
 });
 
-test('lanci-nascosti lancia davvero, con argomenti, uscita e codice', () => {
-  const L = createRequire(import.meta.url)(join(ROOT, 'scripts', 'lib', 'lanci-nascosti.cjs'));
-  assert.equal(L.execFileSync(process.execPath, ['-p', '6*7'], { encoding: 'utf8' }).trim(), '42');
-  assert.equal(L.spawnSync(process.execPath, ['-e', 'process.exit(3)']).status, 3);
+test('lanci-nascosti si importa per nome e lancia davvero, con argomenti, uscita e codice', async () => {
+  const { execFileSync, spawnSync } = await import('../../scripts/lib/lanci-nascosti.cjs');
+  assert.equal(execFileSync(process.execPath, ['-p', '6*7'], { encoding: 'utf8' }).trim(), '42');
+  assert.equal(spawnSync(process.execPath, ['-e', 'process.exit(3)']).status, 3);
 });
