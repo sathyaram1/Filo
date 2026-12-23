@@ -104,8 +104,7 @@ test('le azioni sono le icone della barra (tranne l’incognito), le quattro di 
 });
 
 test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fasce sono quelle di oggi', () => {
-  const shell = leggi('src/renderer/shell.js');
-  const etichette = /const FILO_TAB_LABELS = \{([\s\S]*?)\n {2}\};/.exec(shell)[1];
+  const etichette = /const FILO_TAB_LABELS = \{([\s\S]*?)\n {2}\};/.exec(leggi('src/renderer/fila-schede.js'))[1];
   assert.deepEqual([...etichette.matchAll(/^ {4}'([^']+)':/gm)].map((m) => m[1]),
     S.ETICHETTE.filter((k) => k !== 'feedback/feedback.html'), 'la pagina tolta (#1051) resta solo per le regole');
   for (const p of S.IN_PIU) assert.ok(existsSync(join(ROOT, 'src', 'pages', p)), `manca la pagina ${p}`);
