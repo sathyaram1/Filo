@@ -49,7 +49,7 @@
   const mgSideTitle  = document.getElementById('mgSideTitle');
   const mgSideBody   = document.getElementById('mgSideBody');
 
-  // La barra dell'owner: tutti i tasti su una riga sola e, sotto, i moduli che aprono.
+  // La barra dell'owner: tutti i tasti in una fila e, sotto, i moduli che aprono.
   const mgOwnerBar      = document.getElementById('mgOwnerBar');
 
   // I pulsanti li genera renderActions() da MR.ownerActions, la tabella della gemella.
