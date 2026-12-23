@@ -14,7 +14,6 @@ const Azioni = service('azioni/gestione.js');
 service('registroCambi.js').avvia();
 const G = globalThis.SN_IMPOSTAZIONI_GESTIONE;
 const { MSG } = globalThis.SN_MSG;
-const { t } = globalThis.SN_I18N;
 const voce = (k) => { const v = G.voci().find((x) => x.chiave === k); assert.ok(v, k); return v; };
 const chiaviDi = (vv) => vv.map((v) => v.chiave);
 
