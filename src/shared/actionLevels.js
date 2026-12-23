@@ -1412,7 +1412,7 @@
           : (una ? '. La ritrovi nascosta nel quaderno delle memorie, se vuoi rimetterla.'
             : '. Le ritrovi nascoste nel quaderno delle memorie, se vuoi rimetterle.');
         return [`Filo sta per ${per ? 'cancellare per sempre' : 'dimenticare'} ${una ? 'questa riga' : `queste ${righe.length} righe`} della sua memoria:\n`,
-          elenco(righe), `\n\n${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
+          elenco(righe), `\n\n${a._larga === 'altro' ? `${una ? 'Dice' : 'Dicono'} anche altro, che se ne va insieme. ` : ''}${una ? 'Non entrerà' : 'Non entreranno'} più nelle conversazioni${dove}`];
       },
       // Il testo cancellato per sempre non entra nel resoconto: da lì tornerebbe al modello e in Cronologia AI (#1872).
       describeDone: (a) => {
