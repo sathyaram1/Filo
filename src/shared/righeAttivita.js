@@ -372,7 +372,7 @@
       const siti = a._output && Array.isArray(a._output.siti) ? a._output.siti.join(', ') : '';
       return aPezzi(['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
     },
-    STILE_PAGINA: (a) => aPezzi('🖌', ['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
+    STILE_PAGINA: (a) => aPezzi(['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
     RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
     DIMENTICA_SITO: (a) => aPezzi('🍪', ['Sito dimenticato · ', suo(a._output && a._output.sito) || 'quello della scheda']),
     PULISCI_TAB: (a) => {
