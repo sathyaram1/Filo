@@ -740,6 +740,38 @@
     window.SN_PREDEFINITI_CAMBI?.carica();
   }
 
+  // Un valore cambiato dalla chat a pagina aperta (#2249): entra solo dove non c'è una modifica da salvare, e solo se è
+  // cambiato davvero, così niente si ridisegna per niente.
+  const scritteNella = (chain) => [...chain.el.querySelectorAll('.sn-chain-input')].map((x) => x.value.trim()).filter(Boolean).join(', ');
+  const catenaDi = (v) => String(v || '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+  async function rileggi() {
+    if (!letta || $('editor').hidden || save._inCorso) return;
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.DEFAULTS_GET }); } catch (_) { /* resta quello che c'è */ }
+    if (!r || !r.ok || !r.config || !mostrati || save._inCorso) return;
+    const cfg = r.config;
+    const segna = window.SN_PREDEFINITI_LETTI.segna;
+    for (const [action, valore] of Object.entries(cfg.models || {})) {
+      const chain = modelChains[action];
+      const prima = catenaDi(mostrati.models[action]);
+      if (catenaDi(valore) === prima) continue;
+      if (!chain) hiddenModels[action] = valore;
+      else if (scritteNella(chain) === prima) chain.imposta(valore);
+      else continue;
+      segna(`models.${action}`);
+    }
+    const bozze = window.SN_PREDEFINITI_LEGGERO?.rileggi(cfg.profiloLeggero) || [];
+    for (const a of new Set([...Object.keys(mostrati.profiloLeggero), ...Object.keys(cfg.profiloLeggero || {})])) {
+      if (!bozze.includes(a)) segna(`profiloLeggero.${a}`);
+    }
+    window.SN_PREDEFINITI_LEGGERO?.aggiornaStime();
+    rileggiEsclusi(cfg.excludedProviders, cfg.excludedProviderReasons);
+    campi.rileggi(cfg);
+    window.SN_MANAGE_BOZZE.mostra($('providerSort'), normSort(cfg.providerSort) || 'auto');
+    renderOpenWeightsImpact();
+    rinfrescaMisure();
+  }
+
   // La conferma parla dell'ULTIMO salvataggio: appena qualcosa sullo schermo non
   // è più ciò che è partito agli utenti, lo dice invece di lasciar credere di sì.
   function segnalaModifica() {
