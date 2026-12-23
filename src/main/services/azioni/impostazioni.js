@@ -665,6 +665,13 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
       }
     }
   } catch (_) {}
+  if (!confirmed) {
+    try {
+      const chiave = action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza;
+      const storia = await storiaDelFreno(global.SN_PREF.setterDellaChiave(chiave), chiave, action.valore ?? action.value ?? action.valoreNuovo ?? action.val);
+      if (storia) action._storia = storia;
+    } catch (_) {}
+  }
   return null;
 }
 
