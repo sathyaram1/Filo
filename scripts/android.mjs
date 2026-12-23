@@ -281,6 +281,7 @@ async function prepara(qui, versioni, args) {
   console.log(`  librerie pronte in ${secondi(inizioLibrerie)}, con ${giri} ${giri === 1 ? 'giro' : 'giri'} di scaricamento`);
   const inizioProva = Date.now();
   const r = await scalda(qui, DEPOSITO);
+  if (!r.ok && tempoFinito()) throw new Fermo(`Le librerie ci sono, ma la prova senza rete non è finita in ${MINUTI} minuti.\n${RESTA}`);
   if (!r.ok) {
     const chiesti = cercati(r.uscita, DEPOSITO);
     const perche = chiesti.length || /Dependency verification failed/i.test(r.uscita) ? `\n\n${chiesti.length ? `Gradle chiede ${chiesti.map(nomeDi).join(', ')}.\n` : ''}${NON_PREVISTA}` : '';
