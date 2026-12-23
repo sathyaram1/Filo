@@ -83,6 +83,8 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
       globalThis.__turno.chat.push(messages.map(testoDi).join('\n'));
       const giro = giri[Math.min(n, giri.length - 1)] || { text: 'ok' };
       n += 1;
+      // Con la corsia un modello finto istantaneo le arriva davanti, e non è il caso di nessuno.
+      if (corsia) await attesa(1500);
       if (giro.text) { try { onDelta && onDelta(giro.text); } catch (_) {} }
       const toolCalls = giro.toolCalls || [];
       return { ...base(attempts), text: giro.text || '', toolCalls, finishReason: toolCalls.length ? 'tool_calls' : 'stop' };
