@@ -4,6 +4,7 @@
 'use strict';
 
 const Foto = require('./fotoDellaPagina');
+const { paginaDiFilo } = require('./fotoPerAssistente');
 const { interseca } = require('./campiNeiRiquadri');
 const Fonti = require('./fontiSchermo');
 
