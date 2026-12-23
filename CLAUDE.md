@@ -175,7 +175,7 @@ I testi di una consegna sono TRE:
    funzionali diverse dal chiesto col perché; scelte tecniche non ovvie che ricadono
    su di lui. MAI nomi di file o funzioni, né comportamenti attesi vantati.
 2. **Testo per chi ha segnalato** (in chiaro, lo può leggere chiunque), da 2 a 4
-   righe: un ringraziamento, cosa può fare adesso e come provarlo, le scelte diverse
+   righe e al massimo 500 caratteri: un ringraziamento, cosa può fare adesso e come provarlo, le scelte diverse
    da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza: quelli stanno
    solo nel report. Se non cambia niente di visibile, non si scrive.
 3. **Riga di changelog** in `src/shared/patchNotes.js`: solo se un utente qualunque
