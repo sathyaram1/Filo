@@ -128,7 +128,7 @@ test('in incognito, con l\'interruttore spento o senza portachiavi non si salva;
   await privata.waitForSelector('#p');
   await entra(privata, { u: 'anna', p: SEGRETO });
   await privata.waitForURL(poi);
-  await privata.waitForTimeout(2500);
+  await privata.waitForTimeout(NIENTE_MS);
   expect(await spia2.testi()).toEqual([]);
   expect((await salvate(app)).accessi).toEqual([]);
 });
