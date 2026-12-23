@@ -189,8 +189,12 @@ export function giudica(v, { repo, qui, aperti, claude, adesso, giorni }) {
   const fuori = s.ignorati.filter((p) => !rigenerabile(p) && p !== VERIFICA_LOCALE);
   if (fuori.length) return { togli: false, motivo: `file fuori da git che non si rifanno da soli: ${elenca(fuori)}` };
   if (s.ignorati.includes(VERIFICA_LOCALE)) {
-    const aperti = ramiNonFusi(repo, Object.keys(leggiJson(join(v.dir, VERIFICA_LOCALE)) || {}));
+    const registro = leggiJson(join(v.dir, VERIFICA_LOCALE)) || {};
+    const aperti = ramiNonFusi(repo, Object.keys(registro));
     if (aperti.length) return { togli: false, motivo: `la verifica locale ricorda rami non ancora su main: ${elenca(aperti)}` };
+    // Una domanda per l'owner non ancora partita sta solo in questo registro.
+    const conDomande = ramiConDomande(registro).filter((ramo) => esisteRamo(repo, ramo));
+    if (conDomande.length) return { togli: false, motivo: `ha domande per l'owner non ancora aperte (${elenca(conDomande)}): da lì, ${COMANDO_DOMANDE}` };
   }
   const m = misura(v.dir);
   const ultima = Math.max(m.ultima, ultimaGit, ultimaSessione(v.dir, claude));
