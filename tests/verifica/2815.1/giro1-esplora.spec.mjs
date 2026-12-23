@@ -50,7 +50,11 @@ async function zoom(app, url, p) {
 }
 const mem = (app) => app.evaluate(() => { const n = globalThis.SN_ZOOM_PER_SITO.normale; return Object.fromEntries(n.ospiti().map((o) => [o, n.livello(o)])); });
 const disco = (d) => JSON.parse(readFileSync(join(d, 'storage.json'), 'utf8')).filo_zoom_siti;
-const cancellaSito = (app, sito, conf = true) => app.evaluate((_e, [s, c]) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: s }, { confirmed: c, richiesta: `cancella le pagine di ${s}` }), [sito, conf]);
+const cancellaSito = (app, sito, conf = true) => app.evaluate(async (_e, [s, c]) => {
+  const fai = (o) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CANCELLA_PAGINE', sito: s }, { ...o, richiesta: `cancella le pagine di ${s}` });
+  const prima = await fai({});
+  return c ? fai({ confirmed: true }) : prima;
+}, [sito, conf]);
 const log = (...a) => console.log('ESPLORA', ...a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
 
 test('esplora', async () => {
