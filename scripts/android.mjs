@@ -114,7 +114,7 @@ async function strumentiSdk({ jar, sdk }) {
     await finoARiuscire('Strumenti dell\'SDK', async () => {
       const r = await lancia('curl', ['-sSfL', '--retry', '3', '-o', zip, `https://dl.google.com/android/repository/${file}`], { cwd: temp });
       return r.ok ? r : { ok: false, uscita: r.uscita.replace(/^curl: \((?:6|7|18|28|35|52|55|56|92)\)/m, 'Connection reset $&') };
-    });
+    }, () => [file]);
     const letto = createHash('sha256').update(readFileSync(zip)).digest('hex');
     if (letto !== sha) throw new Fermo(`${file} non è quello previsto (sha256 ${letto}, atteso ${sha}): non lo installo.`);
     const r = await lancia(jar, ['xf', zip], { cwd: temp });
