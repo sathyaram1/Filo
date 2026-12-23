@@ -686,7 +686,8 @@
     // Invio: quello che il comando dirà fra dieci secondi appartiene a questa
     // chat anche se intanto l'utente è tornato alla home.
     const esegui = (chiave, riga) => {
-      if (chiave !== '/incognito') { contaComando(chiave); segnaNelFilo(chiave, 1); }
+      if (chiave !== '/incognito') contaComando(chiave);
+      if (chiave !== '/incognito') segnaNelFilo(chiave, 1);
       SLASH_COMMANDS[chiave](riga, chatDellaRiga());
       inputEl.value = ''; autoGrowInput(); updateInputClass(); return true;
     };
