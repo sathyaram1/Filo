@@ -63,15 +63,17 @@
     // Fra quei segni le virgolette ad angolo che aprono il valore («password: 「Mela!Verde77」»): chi taglia il valore le
     // stacca prima, o il valore resta vuoto. Corpo di una classe di caratteri.
     const APRE_VALORE = '「『';
-    // In più, le forme dei nomi di campo: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque.
-    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), 'pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code',
-      'passwort', 'kennwort', 'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine',
-      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', ETICHETTE_NON_LATINE, CODICI_ACCESSO,
+    // Come i siti chiamano un campo password: «pass word», «pass_code», «parola d'ordine» con un apostrofo qualunque. Lo
+    // legge anche chi salva e propone le password (campoCredenziali.js): un nome nuovo si aggiunge solo qui.
+    const NOMI_PASSWORD = ['pass ?word', 'passwd', 'pwd', 'passcode', 'pass_code', 'passphrase', 'passwort', 'kennwort',
+      'contrase[ñn]a', 'mot de passe', '\\bsenha\\b', 'parola d.ordine', '(?:^|[^a-z])pass(?:[^a-z]|$)', ETICHETTE_NON_LATINE].join('|');
+    const PAROLE_SEGRETE = new RegExp([...(etichette ? [etichette] : []), NOMI_PASSWORD,
+      '(^|[^a-z])(pin|otp|cvv2?|cvc2?|csc)([^a-z]|$)', CODICI_ACCESSO,
       '(^|[^a-z])cc[-_ ]?(num|number|no|csc|cvv|cvc)', 'codice (di )?(sicurezza|verifica)', 'security code',
       'verification code', 'carta di (credito|debito)', 'numero (della |di )?carta', 'credit ?card', 'debit ?card',
       'card ?number', 'card_number', 'cardnumber', 'n[uú]mero de (la )?tarjeta', 'tarjeta de (cr[eé]dito|d[eé]bito)',
       'num[eé]ro de (la )?carte', 'carte (bancaire|de cr[eé]dit)', 'kartennummer', 'kreditkarte',
-      '(^|[^a-z])pass([^a-z]|$)', '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
+      '(^|[^a-z])iban([^a-z]|$)', 'expir', 'scadenza (della )?carta'].join('|'), 'i');
 
     // Il testo di un'etichetta senza i campi che contiene: un <select> dentro la <label> porterebbe tutte le voci, un
     // riquadro in cui si scrive quello che l'utente ci ha scritto.
@@ -158,9 +160,8 @@
       } catch (_) {}
     }
 
-    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa solo il content script
-    // che ci ha scritto (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo si chiede con un
-    // evento, che lui ferma prima della pagina. L'evento è lo stesso di RIEMPITO, qui sotto.
+    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa chi ci ha scritto
+    // (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo chiede l'evento RIEMPITO.
     function riempitoDaFilo(el) {
       try { return el.dispatchEvent(new win.Event('filo:riempito', { cancelable: true, composed: true })) === false; } catch (_) { return false; }
     }
@@ -276,9 +277,12 @@
       return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
     }
 
-    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
-      CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
+    return { campoSegreto, segretoDiSuo, riempitoDaFilo, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+      NOMI_PASSWORD, CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
+
+  // Ripetuto dentro `crea`, che non vede niente di qui (sentinella in tests/unit/campiSegreti.test.mjs).
+  const RIEMPITO = 'filo:riempito';
 
   // Il testo delle regole delle etichette e dei nomi del CVV, da passare a `crea`: una lista sola per campi e testo. Mai
   // dal pavimento intero: ogni pagina la chiede all'apertura, e il pavimento ferma la pagina mentre si carica (#3183).
@@ -388,5 +392,5 @@
     return { campi: qui.campiInVista(), ripetuti, compilate: qui.caselleCompilate() };
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette };
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, misuraConRipetuti, etichette, RIEMPITO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
