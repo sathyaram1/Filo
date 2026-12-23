@@ -499,8 +499,16 @@
     'gi',
   );
 
+  // LE RIGHE CHE DIVIDONO LA RICHIESTA (#1562.5): «═══ IL MESSAGGIO DELL'UTENTE ═══» e le altre (constants.js,
+  // prompts.js) sono fatte di questo carattere, che nel testo esterno non arriva mai: diventa un uguale. Si spegne il
+  // carattere e non la riga intera, così non c'è una variante della riga da inseguire.
+  const DIVISORIO_RE = /\u2550/g;
+  const spegniDivisori = (s) => s.replace(DIVISORIO_RE, '=');
+
   // Ripulisce un testo esterno di tutto ciò che, dentro un prompt, servirebbe
   // solo a fingersi la struttura del prompt.
+  //
+  // `divisori: true` li lascia: solo per i tipi `comeScritto`.
   //
   // `unaRiga` è per i CAMPI (un'etichetta, un selettore, un indirizzo): lì un
   // a capo è già una forgia, perché ogni campo occupa una riga e basta. Per i
