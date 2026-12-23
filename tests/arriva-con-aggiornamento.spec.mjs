@@ -114,13 +114,23 @@ test('allegato che non risponde: la chat risponde come prima e non promette nien
   }
 });
 
-test('una richiesta che la versione nuova non porta resta com\'era: si propone la segnalazione', async ({ app, testServer }) => {
+test('la stessa richiesta: se la versione nuova non la porta si propone la segnalazione, se la porta no', async ({ app, testServer }) => {
   await esceLa31(app, testServer.asset(allegato(), 'application/json'));
-  await modelloFinto(app, [{ text: 'Mi dispiace, non posso ancora esportare il calendario in un foglio: questa funzione non esiste in Filo.' }]);
+  await modelloFinto(app, [{ text: SENZA_CALENDARIO }]);
   const page = await home(app);
-  await chiedi(page, 'esporta il calendario in un foglio di calcolo');
+  await chiedi(page, CALENDARIO);
   await expect(riquadri(page).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.dash-aggiorna')).toHaveCount(0);
+  await clickConfirm(page, 'cancel');
+
+  const note = [{ versione: '0.3.31', righe: [{ testo: 'Il calendario si esporta in un foglio di calcolo: chiedilo a Filo.' }] }];
+  await esceLa31(app, testServer.asset(allegato({ note }), 'application/json'));
+  // Una conversazione nuova: la proposta esce una volta per conversazione, e qui non deve mancare per quello.
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.create('filo://newtab/', { active: true }); });
+  const nuova = await home(app);
+  await chiedi(nuova, CALENDARIO);
+  await expect(tasto(nuova)).toBeVisible({ timeout: 15_000 });
+  await expect(riquadri(nuova)).toHaveCount(0);
 });
 
 test('su Mac, dove Filo non si aggiorna da sé, il tasto porta alla pagina da cui si scarica', async ({ app, testServer }) => {
