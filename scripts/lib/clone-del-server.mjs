@@ -5,7 +5,8 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { URL_SERVER, cartellaCloneServer, chiHaRespinto, cloneDentroIlRepo } from './git-server.mjs';
+import { dentroIlRepo } from './dentro-il-repo.mjs';
+import { URL_SERVER, cartellaCloneServer, chiHaRespinto } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 import { marcatoreWorker } from './dati-worker.mjs';
 import { sessioneCloud } from './sessione-cloud.mjs';
