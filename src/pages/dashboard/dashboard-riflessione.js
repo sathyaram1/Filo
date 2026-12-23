@@ -18,6 +18,7 @@
   const ora = (iso) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const soloCrediti = (v) => !v.voci.length;
   const inAttesa = (x) => x.k === 'proposta' && x.stato === 'attesa';
+  const annullata = (x) => x.daRifare.length > 0 && !x.daAnnullare.length;
 
   function bottone(testo, titolo, fai) {
     const b = el('button', 'dash-riflessione-btn', testo);
