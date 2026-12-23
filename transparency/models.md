@@ -2,7 +2,7 @@
 id: models
 title: Politica sui modelli
 subtitle: Le motivazioni etiche che governano la scelta dei modelli.
-updated: 2026-12-08
+updated: 2026-12-23
 order: 1
 ---
 
