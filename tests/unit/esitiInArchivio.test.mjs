@@ -177,11 +177,14 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
   assert.equal(E.rigaDellaVoce(no).icona, 'AVVISO', 'un guasto vero resta un avviso');
 });
 
-test('una voce salvata non porta un\'icona che non sia un simbolo', () => {
-  const v = E.voceArchivio({ type: 'COMANDO_FINESTRA', esito: 'fallito', riga: 'Sei già nella home', senzaEffetto: true, icona: '<b>x</b>' });
-  assert.equal(v.icona, undefined);
-  assert.equal(E.rigaDellaVoce(v).icona, '•');
-  assert.equal(E.voceArchivio({ type: 'TIMER', esito: 'fatto', riga: 'Timer', senzaEffetto: true, icona: '🏠' }).senzaEffetto, undefined, 'solo su una non fatta');
+// #1103 — le chat salvate fino alla 0.3.37 portano l'emoji della riga: riaperte, il segno è quello dell'azione.
+test('l\'icona salvata con una voce non conta: il segno lo dà il tipo dell\'azione', () => {
+  for (const icona of ['🏠', '<b>x</b>']) {
+    const v = E.voceArchivio({ type: 'COMANDO_FINESTRA', esito: 'fallito', riga: 'Sei già nella home', senzaEffetto: true, icona });
+    assert.equal(v.icona, undefined);
+    assert.equal(E.rigaDellaVoce(v).icona, 'COMANDO_FINESTRA');
+  }
+  assert.equal(E.voceArchivio({ type: 'TIMER', esito: 'fatto', riga: 'Timer', senzaEffetto: true }).senzaEffetto, undefined, 'solo su una non fatta');
 });
 
 // #553.16 — la 0.2.302 e la 0.2.303 salvavano la mossa senza effetto come non riuscita, col perché che ripete la frase
