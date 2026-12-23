@@ -40,6 +40,10 @@ const UA_RIPIEGO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 // `pubblico` è il controllo della rete locale di chi rende la pagina; `rendi` la vista nascosta, assente fuori da Electron.
 const dip = {
   scarica: safeFetch,
+  // Dalla rete della scheda (il suo paese, il suo incognito) e senza cookie: il sito non deve vedere l'utente da un'altra parte.
+  scaricaPerScheda: (wc, url, { signal, headers } = {}) => require('./perContoDellaScheda').perContoDellaScheda(
+    { wc, url: wc.getURL() }, url, { signal, accetta: headers && headers.Accept, lanSeLaPaginaCiSta: true },
+  ),
   pubblico: assertPublicHost,
   rendi: (url, opz) => require('./paginaResa').rendi(url, opz),
 };
