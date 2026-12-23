@@ -473,7 +473,7 @@
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
     BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
     PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
-    REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { icon: '⏹', text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
+    REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
     ORDINA_DESKTOP: (a) => {
       const o = a._output || {};
