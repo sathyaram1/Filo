@@ -33,7 +33,6 @@ class SospensioneSchede {
     tab._letturaSalvata = lettura;
     tab.restoreScrollPct = lettura;
     tab._scrollIgnoto = true;
-    tab._paeseInAttesa = paese;
     return { ok: true, titolo: tab.title, url: tab.url };
   }
 }
