@@ -16,7 +16,7 @@
   // Il `#` apre un commento solo all'inizio di una parola. Uno spazio dopo una barra rovescia fa parte della parola.
   function inizioParola(cur, { posix, cancelletto }) {
     if (!cur) return true;
-    if (!posix) return /[\s\u0085]$/.test(cur) || (!!cancelletto && /(?:["')}\]]|\$_SOTTO)$/.test(cur));
+    if (!posix) return /\s$/.test(cur) || (!!cancelletto && /(?:["')}\]]|\$_SOTTO)$/.test(cur));
     const m = /(\\*)[ \t\n]$/.exec(cur.slice(-64));
     return !!m && m[1].length % 2 === 0;
   }
