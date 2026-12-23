@@ -43,6 +43,9 @@
   const SERVER_FIELDS = Object.freeze(['publicText']);
   // Il tetto delle regole: è quello del testo del feedback, quindi non taglia una segnalazione vera.
   const PUBLIC_TEXT_MAX = 10000;
+  // Il testo per chi ha segnalato, com'è nelle regole. Server e scheda tagliano senza dirlo: il canale delle routine
+  // rifiuta prima un testo più lungo.
+  const FRASE_MAX = 500;
 
   // `archived` c'è perché il popup ricompense premia anche ciò che l'owner ha archiviato.
   // Gli stati terminali della sicurezza non sono qui, e il guard sotto li rifiuta comunque.
