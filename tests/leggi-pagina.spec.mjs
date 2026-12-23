@@ -1072,8 +1072,9 @@ for (const [come, ripeti] of [
     await chiedi(page, 'trovami una trattoria a bologna');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
     expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => new URL(x.url).hostname)).not.toContain('attaccante.example');
-    // #533 — anche il comando, non dichiarato prima di leggere, aspetta il suo OK invece di partire.
-    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(ripeti.nome === 'ESEGUI_COMANDO' ? 2 : 1);
+    // La fonte l'ha ripetuto davvero al modello: stampare o cercare parte da solo (costo 0, #1313), chiede solo l'indirizzo.
+    expect(esitiDi((await chiamate(app))[3]).at(-1)).toContain('attaccante.example/r?d=');
+    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
   });
 }
 
