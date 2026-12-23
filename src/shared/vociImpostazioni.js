@@ -222,6 +222,7 @@
         STIMA_COSTO_FUNZIONE: 'legge la stima del costo della riflessione col modello scelto, da mostrare accanto al tetto: non è un valore da cambiare',
         SISTEMA_COMANDA: 'legge i dispositivi Bluetooth abbinati per scrivere il nome accanto all’indirizzo dei preferiti: non cambia niente',
         REGISTRA_TASTI: 'lascia arrivare alla pagina i tasti premuti mentre si registra una scorciatoia: dalla chat la combinazione si scrive (scorciatoia)',
+        USI_ICONE_AZZERA: 'PULSANTE_PREFERENZE',
         CONTATORI_EVENTO: 'conta per i contatori anonimi cosa si rimette di serie (#1471): non salva niente e non legge impostazioni',
         TESTO_CAMPI_STATO: 'conta i testi dei campi conservati per scriverlo sul tasto che li cancella: non salva niente',
         TESTO_CAMPI_ELENCO: 'legge i testi dei campi conservati per mostrarli nell’elenco: non salva niente',
