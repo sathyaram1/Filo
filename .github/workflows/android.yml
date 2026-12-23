@@ -33,11 +33,6 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: PROVA TEMPORANEA - l'app dal ramo di #3121
-        run: |
-          git fetch origin worker/oLGbODZjUjq977coBKPsPl6q-20261222T195704Z
-          git checkout FETCH_HEAD -- android package.json scripts/android.mjs scripts/lib/android.mjs scripts/lib/android-deposito.mjs
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
