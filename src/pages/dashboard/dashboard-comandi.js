@@ -400,6 +400,7 @@
       if (Date.now() - (shellCmdIncerti.get(chiave) ?? -Infinity) < RIPROVA_INCERTO_MS) return 'incerto';
       return 'pending'; // verifica in corso (vedi scheduleShellWhich)
     }
+    if (imparato(t)) return 'filo';
     // Modalità normale: un "/comando" che non è interno né un sito non verrà
     // riconosciuto (finirebbe all'LLM come testo). Lo segnaliamo in rosso —
     // MA non mentre l'utente sta ancora digitando un prefisso che potrebbe
