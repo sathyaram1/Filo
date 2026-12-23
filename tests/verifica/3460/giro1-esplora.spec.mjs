@@ -59,6 +59,7 @@ test.beforeAll(async () => {
       if (url === '/walletPendingInvite') return json(res, 200, { result: { status: 'none' } });
       if (url === '/walletState') {
         seen.states += 1;
+        if (guastoState) return json(res, 500, { error: { message: 'giu' } });
         if (sospeso) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: true, disabled: true, pseudonym: PSEUDONYM } });
         if (dentro) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: true, pseudonym: PSEUDONYM } });
         if (promosso) return json(res, 200, { result: { ...base0, posto: 'si', hasWallet: false, chiaveDaRitirare: true } });
