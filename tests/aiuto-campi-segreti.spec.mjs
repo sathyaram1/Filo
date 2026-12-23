@@ -160,7 +160,7 @@ test('il CVV chiamato in francese, spagnolo, portoghese, tedesco, olandese o pol
   const etichette = ['Cryptogramme visuel', 'Code de sécurité', 'Código de seguridad', 'Código de segurança', 'Kartenprüfnummer',
     'Sicherheitscode', 'Beveiligingscode', 'Kod bezpieczeństwa', 'Code postal'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
-  const righe = etichette.map((e, i) => `<div><label for="v${i}">${e}</label> <input id="v${i}" inputmode="numeric" style="${stile}"></div>`);
+  const righe = etichette.map((e, i) => `<div${staccoDelCampoQualunque(i, etichette)}><label for="v${i}">${e}</label> <input id="v${i}" inputmode="numeric" style="${stile}"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
   await preparaModelli(app);
