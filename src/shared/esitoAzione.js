@@ -847,7 +847,7 @@
         }
         if (dove) break;
       }
-      const { proposta: _p, ...voce } = v;
+      const { proposta: _p, alla: _a, ...voce } = v;
       if (!dove) { resto.push(voce); continue; }
       const m = messaggi[dove.i];
       // La pagina non sa sempre dire la domanda (un pannello): resta quella della risposta che l'aveva fatta.
