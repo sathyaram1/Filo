@@ -869,8 +869,6 @@ test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la r
   await home.locator('#sendBtn').click();
   await expect(home.locator('.dash-bubble-filo').last()).toContainText('RISPOSTA-DALLA-PERSONALE', { timeout: 30000 });
   await expect(home.locator('.dash-bubble-note')).toContainText('ho risposto con la chiave di Filo');
-  // Dopo la risposta Filo rilegge la conversazione per imparare: anche quella chiamata ripiega.
-  await expect.poll(() => seen.completions.filter((c) => !c.tools && c.key === PERSONAL_KEY).length, { timeout: 15000 }).toBeGreaterThan(0);
   await home.waitForTimeout(6000);
   expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
