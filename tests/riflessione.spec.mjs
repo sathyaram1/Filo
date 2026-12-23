@@ -119,7 +119,7 @@ test('tasto destro: «Annulla tutto», «Perché» e «Non farlo più», che si 
 
   await testa.click({ button: 'right' });
   await expect.poll(() => menuDi(casa).scritte()).toEqual(expect.arrayContaining(['Annulla tutto', 'Perché', 'Non farlo più']));
-  await casa.screenshot({ path: `${SHOTS}/riflessione-menu.png` });
+  await menuDi(casa).superficie.screenshot({ path: `${SHOTS}/riflessione-menu.png` });
   await menuDi(casa).scegli('Perché');
   await expect.poll(() => confirmText(casa)).toMatch(/hai cercato «bollette».*La pagina che hai aperto dopo parla di quello.*Ha letto: le ricerche/s);
   await clickConfirm(casa, 'ok');
