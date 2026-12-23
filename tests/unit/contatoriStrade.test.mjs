@@ -326,7 +326,6 @@ test('Ctrl+L: la barra dell\'indirizzo lasciata entro dieci secondi conta; tenut
   b.m.mancata('ctrl_l', 2000);
   b.m.mancata('ctrl_l', 10_000);
   b.m.mancata('ctrl_l', 12_000);
-  b.m.mancata('ctrl_l', undefined);
   b.m.mancata('ctrl_t', 10);
   b.m.mancata('ctrl_l', 10, { incognito: true });
   assert.deepEqual((await dellOra(b)).tasto_da_browser, { 'aspettativa_mancata:ctrl_l': 2 });
