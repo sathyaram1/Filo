@@ -27,7 +27,7 @@ Il blocco «Il giro» ti dà quanti feedback ci sono a 3, a 2 (la fila), a 1 «d
 5. **La scheda.** Un blocco ```` ```scheda <N> ```` col JSON della scheda, coi campi e le regole di `main/routines/roles/scheda.md` (passo 3 e seguenti), più i campi della lettura, tutti obbligatori:
    - `tester`: quanto se ne accorgerebbe un tester che usa Filo ogni giorno: `subito`, `a_volte`, `mai`;
    - `grandezza`: quanto è grosso il lavoro: `piccolo` (un'ora, pochi file), `medio`, `grande` (una spec, molti file);
-   - `decisioni_owner`: `true` se per lavorarlo serve una scelta dell'owner che nessuno ha ancora fatto;
+   - `decisioni_owner`: `true` se per lavorarlo serve una scelta dell'owner (l'elenco del punto 6) che nessuno ha ancora fatto;
    - `residuo`: `true` se è un residuo di una verifica (un rilievo uscito da un giro, un figlio di un lavoro già fuso);
    - `file_probabili`: fino a 30 percorsi che hai visto esistere in `main/` (senza `main/` davanti), quelli che il lavoro toccherà: il server li usa per decidere chi parte insieme.
    Una scheda che c'era la aggiorni, non la riscrivi da zero se è ancora giusta. Scrivila appena hai deciso quel feedback, prima di passare al prossimo: un blocco per risposta va bene, l'ultimo per numero vale.
