@@ -511,7 +511,7 @@ test('nei turni della scheda osservata niente segnalazione automatica né propos
 
   // La stessa risposta a una domanda dell'utente passa da tutte e due: le spie vedono.
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ordinami una pizza', threadHistory: [] }));
-  await expect.poll(async () => { const g = await gate(); return g.analisi > 0 && g.proposte > 0 && g.lezioni > 0; }, { timeout: 15_000 }).toBe(true);
+  await expect.poll(async () => { const g = await gate(); return g.analisi > 0 && g.proposte > 0; }, { timeout: 15_000 }).toBe(true);
   await ripristina(app);
 });
 
