@@ -167,6 +167,7 @@ module.exports = function register(on, ctx) {
     const op = String((msg && msg.op) || '');
     if (!Object.hasOwn(OPERAZIONI, op)) return VIETATO;
     if (SCRIVONO.has(op) && Email.inIncognito(sender)) return { ok: false, code: 'incognito', error: IN_INCOGNITO };
-    return OPERAZIONI[op](msg, winOf(sender));
+    const r = await OPERAZIONI[op](msg, winOf(sender));
+    return op === 'elenco' ? { ...r, incognito: Email.inIncognito(sender) } : r;
   });
 };
