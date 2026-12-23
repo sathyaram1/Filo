@@ -1070,13 +1070,30 @@ test('una finestrella di accesso che apre un sito in lista torna in una scheda, 
 });
 
 // La finestrella aperta prima del verdetto segue la scheda che l'ha aperta, anche se poi il sito la riscrive.
-async function gsbInRitardo(app, host, ms) {
-  await app.evaluate((_e, { host, ms }) => {
+// Il verdetto arriva quando lo dice la prova (`arriva()`): dopo un tempo fisso, su Windows arrivava anche prima del clic
+// (#1326), e la finestrella nasceva già scheda.
+async function gsbInAttesa(app, host) {
+  await app.evaluate((_e, h) => {
+    const via = new Promise((r) => { globalThis.__sbVerdetto = r; });
     globalThis.SN_SAFEBROWSE.setProviders({
-      gsb: async (url, norm) => { await new Promise((r) => setTimeout(r, ms)); return norm.host === host ? { listed: true, category: 'phishing' } : null; },
+      gsb: async (url, norm) => { await via; return norm.host === h ? { listed: true, category: 'phishing' } : null; },
       rdap: null, ct: null, sandbox: null, llm: async () => ({ suspicious: false, reason: null }),
     });
-  }, { host, ms });
+  }, host);
+  return { arriva: () => app.evaluate(() => globalThis.__sbVerdetto()) };
+}
+// TEMPORANEO #1326: diagnosi
+async function diag(app, dove, fa) {
+  const da = Date.now();
+  try { const r = await fa(); console.log(`DIAG ok ${dove} ${Date.now() - da}ms`); return r; } catch (e) {
+    const s = await app.evaluate(({ BrowserWindow, webContents }) => ({
+      tabs: BrowserWindow.getAllWindows().filter((w) => w._filoTabs).flatMap((w) => w._filoTabs.tabs.map((t) => ({ id: t.id, att: w._filoTabs.activeId === t.id, u: t.view.webContents.getURL(), n: t._urlNavigato, l: t.view.webContents.isLoading(), liv: t.sbLevel, av: !!t.sbAvviso }))),
+      wcs: webContents.getAllWebContents().map((w) => `${w.id} ${w.isLoading()} ${w.getURL().slice(0, 100)}`),
+      attivi: globalThis.SN_SAFEBROWSE.activeProviders(),
+    })).catch((x) => String(x));
+    console.log(`DIAG niente ${dove} ${Date.now() - da}ms ${JSON.stringify(s)} PW ${JSON.stringify(app.windows().map((w) => w.url().slice(0, 100)))}`);
+    throw e;
+  }
 }
 
 test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in una pagina vuota: torna in una scheda, sotto l\'avviso', async ({ app, shell }) => {
