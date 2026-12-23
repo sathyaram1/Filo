@@ -43,6 +43,12 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 32 | Download e Cronologia | L'elenco disegna prima le righe in vista, poi le altre (corsa 51227171025, 24 ripetizioni) | risposta: download 298 e 302, cronologia 340 | 207 e 217, 333 (nel rumore) | download: migliora, sul ramo `claude/velocita-download` finché le sue prove non sono complete (40 verdi su 91, il resto non lanciato). Cronologia: scartata |
 | 31b | Chat | Riallineato a main f3df06bff0. Il contesto preparato in anticipo (16 e 20) avrebbe riportato al modello una riga di memoria cancellata per sempre (#3267, arrivata su main nel frattempo): ora non si manda | prova nuova rossa | verde | corretto |
 | 31c | Avvio | Con l'avvio più rapido capitava spesso una corsa che c'era già su main: una lettura della configurazione partita prima dell'accesso dell'owner cancellava le sue chiavi, e i siti non passavano da Safe Browsing | prova rossa sul ramo, a volte su main | verde 3 su 3 | corretto |
+| 33 | Pagine di Filo | Leggere le impostazioni toccava un nome che faceva caricare di colpo tutti gli script del tasto destro, prima del disegno, su più di 12 pagine (corsa 51334157012, con 34 e 35) | Linux: circa 150 ms di lavoro in più in apertura | 0 | in misura |
+| 34 | Pagine di Filo | I nomi dei campi segreti in un modulo piccolo: le pagine non costruiscono più tutte le regole della privacy | Linux: 62 ms | 11 | in misura |
+| 35 | Avvio | Le regole della privacy si costruiscono alla prima lettura, o 2,5 s dopo l'avvio | Linux: 38 ms all'avvio | 0 | in misura |
+| 36 | Scheda nuova | La home si disegna prima dei suoi script; un Invio dato in quell'attimo si tiene e parte dopo (corsa 51334161621, ramo `claude/velocita-home`) | Linux: nel rumore | | in misura |
+| 37 | Scheda nuova | L'elenco dei suffissi dei siti si costruisce alla prima domanda | Linux: 14-21 ms a ogni scheda | 0 | da misurare su Windows |
+| 38 | Pagine di Filo | Senza Node nelle pagine di Filo: preload impacchettato, nella sandbox (ramo `claude/velocita-sandbox`) | Linux, prova isolata: 27 e 32 ms | 11 e 12 | in misura |
 
 ## Errori della misura trovati e corretti
 
@@ -121,3 +127,26 @@ Risposta in ms, mediana di 10 ripetizioni (4 per «aperto da ore»). Senza il te
 | memoria con 20 schede | 3.984 MB all'avvio | 1.441 all'avvio, 1.436-1.819 negli altri scenari |
 | aperto da ore, 40 schede: memoria | 5.816 MB, 50 processi | 1.811 MB, 14 processi |
 | aperto da ore: cambio verso una ferma | 10 | 237 |
+
+## Spiega: costo, tempi e qualità per modello (23/12, Linux, 6 pagine e 14 parole)
+
+Domande vere di Filo, ragionamento spento, solo host a ritenzione zero. «Pagina» sono le spiegazioni preparate, «parola» è Spiega sulla selezione.
+
+| Modello | pagina, mediana (p90) | $ a pagina | parola | $ a parola | qualità |
+|---|---|---|---|---|---|
+| DeepSeek V4.1 Flash, host veloci | 1,4-1,5 s (1,9-2,1) | 0,0030 | 0,29-0,35 s | 0,0010 | pari a Haiku sulla pagina, la migliore sulle parole |
+| lo stesso, host economici | 5,7 s (6,7) | 0,00012 | 0,68 s | 0,00004 | uguale |
+| Claude Haiku 5.5 | 5,9-6,3 s (6,3-7,1) | circa 0,0008 | 0,8-1,1 s | circa 0,0003 | ottima sulla pagina; sulla parola metà delle volte parte con un preambolo |
+| Gemma 4 31B | 2,6-3,6 s | 0,0005-0,0006 | 0,39-0,62 s | 0,0003 | buona, sbaglia i modi di dire francesi |
+| Qwen4 35B | 3,9-4,4 s | 0,0004 | 0,41-0,58 s | 0,0001 | parole inglesi o inventate |
+| Hy4 Flash | 6,2-6,7 s | 0,00025 | 0,7 s | 0,00009 | refusi, a volte caratteri cinesi |
+| Nemotron 3 Super | 2,8-5,4 s | 0,0003-0,0006 | 0,5 s | 0,00015-0,0002 | povera, un timeout |
+| MiMo v2.6 Flash | 5,6 s | 0,0003 | 0,54 s | 0,0001 | errori di significato |
+| MiniMax M3.1 Flash | 9 s | 0,0013 | 1,2 s | 0,0003 | ragiona comunque |
+| Inkling 2 Small | 13,7 s | 0,0067 | 1,2 s | 0,0007 | lento |
+| GLM 5.3 Flash | 25,7 s | 0,018 | 1,7 s | 0,0017 | lento e caro |
+| Granite 4.2 8B | 16 s | 0,0002 | 0,4 s | 0,00007 | non spiega quasi niente |
+| Intellect 4 | 57 s | 0,0046 | 23 s | 0,002 | 8 errori su 40 |
+
+Provato e tolto: due riscritture della domanda per togliere il preambolo a Haiku, senza effetto.
+Consiglio: DeepSeek V4.1 Flash per tutte e due. Qualche suo host non dichiara la ritenzione zero, quindi il cambio automatico lo rifiuta e va scelto a mano; le chiamate di Filo vanno solo agli host che la dichiarano.
