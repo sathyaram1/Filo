@@ -82,6 +82,10 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       if (testo.trim()) return testo;
       const img = el.querySelector && el.querySelector('img[alt]');
       if (img && img.alt) return img.alt;
+      // Un pulsante dentro un componente prende la scritta da fuori, con uno slot: senza, «Acquista» non si legge.
+      const infilato = Array.from((el.querySelectorAll && el.querySelectorAll('slot')) || [])
+        .flatMap((s) => s.assignedNodes({ flatten: true })).map((n) => n.textContent || '').join(' ');
+      if (infilato.trim()) return infilato;
     }
     return el.getAttribute('title') || el.getAttribute('placeholder') || el.getAttribute('name') || el.getAttribute('alt') || '';
   };
