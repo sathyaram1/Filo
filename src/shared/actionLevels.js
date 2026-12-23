@@ -716,7 +716,21 @@
         const o = (a && a._output) || {};
         const n = Array.isArray(o.eliminati) ? o.eliminati.length : 0;
         if (o.perSempre) return n === 1 ? 'Cancellato per sempre un elemento, senza cestino' : `Cancellati per sempre ${n} elementi, senza cestino`;
-        return n === 1 ? 'Spostato nel cestino un elemento (si rimette da lì)' : `Spostati nel cestino ${n} elementi (si rimettono da lì)`;
+        return n === 1 ? 'Spostato nel cestino un elemento (torna al suo posto con «Rimetti»)' : `Spostati nel cestino ${n} elementi (tornano al loro posto con «Rimetti»)`;
+      },
+    },
+    // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
+    RIMETTI_FILE: {
+      costo: 1,
+      campo: 'file',
+      describe: (a) => {
+        const nomi = [].concat((a && (a.percorsi ?? a.percorso ?? a.path ?? a.file ?? a.files)) ?? []).filter((x) => typeof x === 'string' && x.trim());
+        if (!nomi.length) return 'Rimettere al suo posto l\'ultima cosa spostata nel cestino';
+        return ['Rimettere al suo posto dal cestino:\n', nomi.length === 1 ? cit(nomi[0], true) : elenco(nomi)];
+      },
+      describeDone: (a) => {
+        const n = a && a._output && Array.isArray(a._output.rimessi) ? a._output.rimessi.length : 0;
+        return n === 1 ? 'Rimesso dal cestino un elemento' : `Rimessi dal cestino ${n} elementi`;
       },
     },
     SVEGLIA: {
