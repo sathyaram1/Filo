@@ -201,6 +201,21 @@ async function ultimi({ max = 40 } = {}) {
   return { eventi: lista, ...K().righePerModello(lista, { max }) };
 }
 
+// Da quando, e per mano di chi, un'impostazione vale quello che vale: l'ultimo cambio che l'ha toccata, annulli compresi
+// (#1908). null se il registro non lo sa: mai toccata, o cambiata prima che ci fosse.
+async function daQuando(percorso) {
+  const p = String(percorso || '').replace(/\.\*$/, '');
+  if (!p) return null;
+  let ultimo = null;
+  for (const e of await lista()) {
+    if (e.tipo !== 'impostazioni') continue;
+    if (!(e.cambi || []).some((c) => c && (c.chiave === p || String(c.chiave).startsWith(`${p}.`)))) continue;
+    const ts = Date.parse(e.agg || e.ts);
+    if (ts && (!ultimo || ts >= ultimo.ts)) ultimo = { ts, via: e.via || 'filo' };
+  }
+  return ultimo;
+}
+
 async function livelloDi(id) {
   await attesa();
   const lista = await leggiLista();
