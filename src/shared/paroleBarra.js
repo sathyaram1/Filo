@@ -73,7 +73,7 @@
     if (parola.length > MAX_TESTO || a.length > MAX_TESTO) return { rifiuto: `una parola imparata ha al più ${MAX_TESTO} caratteri` };
     if (a.startsWith('/') && !Object.hasOwn(COMANDI, a)) return { rifiuto: `«${a}» non è fra i comandi a cui una parola può rispondere: ${Object.keys(COMANDI).join(', ')}` };
     if (parola === a) return { rifiuto: 'le due parti sono uguali: non cambierebbe niente' };
-    const chiave = `${parola}${FRECCIA}${a}`;
+    const chiave = chiaveDi(parola, a);
     if (!ora[chiave] && Object.keys(ora).length >= MAX_VOCI) return { rifiuto: `le parole imparate sono già ${MAX_VOCI}: prima ne va tolta qualcuna` };
     return { mappa: { ...ora, [chiave]: peso(m[3] || ora[chiave]) }, label: `Parola imparata → ${chiave}`, parola, a };
   }
