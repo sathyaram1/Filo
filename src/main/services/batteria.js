@@ -478,12 +478,14 @@ async function comanda(richiesta, { computer: vero, nelFilo = (_q, r) => r } = {
   const c = finto || vero;
   try {
     if (q.leggi) {
-      // Passando sulla voce: la prima lettura dei processi si fa intanto, e al clic basta la seconda.
       if (q.precarica) {
-        if (batteriaOra() && !(ultima && Date.now() - ultima.filo.ora < LIMITI.LETTURA_BUONA_MS) && !misuraInVolo) ultima = await leggiTutto(c);
+        await precarica(c);
         return { ok: true, cosa: 'batteria', precaricata: true };
       }
-      if (q.scarta && consiglio) consiglio = { alle: adesso(), v: null };
+      if (q.scarta && consiglio && consiglio.v) {
+        scartate.set(chiaveMossa(consiglio.v), adesso() + LIMITI.SCARTATA_MS);
+        consiglio = { alle: adesso(), v: null };
+      }
       return await quadro(c, { conMisura: q.misura, conConsiglio: q.consiglio });
     }
     const fai = () => (q.modalita ? cambiaModalita(c, q.modalita) : q.chiudi ? chiudi(c, q) : sospendi(c, q));
