@@ -161,14 +161,14 @@ della chat (riordino delle schede, svuota archivio), che chiedono come dice la
   il comando), e va abbreviato per la lettura (`~/.ssh`, non
   `/home/mario/.ssh`), che tiene anche il nome utente fuori da un popup disegnato
   dentro una pagina web qualsiasi.
-- **Un comando si presenta a parole, scritte dal modello, sopra il comando vero
-  (#892).** Chi non sa cos'è un terminale legge `spiegazione` per prima, su
-  bottone e popup. È l'unico testo del modello che apre un popup, quindi: si
-  ripulisce in un posto solo (`spiegazioneComando`, chiamata dal main prima del
-  gate e idempotente, così la firma RUN/CONFIRM regge), si mostra come testo e
-  non entra MAI nel livello. Quello che il sistema sa da sé (cartella, «perché
-  te lo chiedo», «non è reversibile») resta sotto e non lo scrive il modello.
-  Sentinella: `tests/unit/terminaleAccesoDiSerie.test.mjs`.
+- **Un comando si presenta a parole, e nel riquadro non le scrive chi l'ha
+  proposto (#892, #1908).** La `spiegazione` del modello resta sul bottone in
+  chat, ripulita in un posto solo (`spiegazioneComando`, idempotente, così la
+  firma RUN/CONFIRM regge), e non entra MAI nel livello. Nel riquadro la riga
+  «Cosa fa» la scrive un modello che vede solo il comando
+  (`src/main/services/spiegaComando.js`); il comando sta dietro «mostra il
+  comando», e in vista solo dove nessuno lo dice a parole.
+  Sentinelle: `tests/unit/terminaleAccesoDiSerie.test.mjs`, `spiegaComando.test.mjs`.
 - **Leggere fuori da Filo chiede alla prima occhiata, non a ogni occhiata (#778).** `VEDI_SCHERMO` costa 0, ma la
   prima lettura di ogni finestra di un'altra app in una richiesta sta fuori dal `perimetro` e chiede a ogni livello;
   le finestre approvate le ricorda il main per la scheda finché l'utente non scrive di nuovo, e `_approvata` la scrive
