@@ -72,6 +72,7 @@ una lettura delegata che li passasse è già da spezzare. Per questo il
 ## Dove vive
 
 - La definizione: `.claude/agents/lettore.md`.
-- La regola per tutti: CLAUDE.md § Il contesto si paga a ogni turno.
+- La regola per tutti, col brief da dare a ogni lettura: CLAUDE.md § Il
+  contesto si paga a ogni turno. I ruoli ci rimandano e non lo copiano (#2124).
 - Per i worker: `routines/roles/_contratto-worker.md` § Sotto-agenti.
 - La sentinella: `tests/unit/lettoreHaiku.test.mjs`.
