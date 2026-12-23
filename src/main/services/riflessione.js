@@ -311,7 +311,7 @@ async function ultimoUso(oggi) {
   const eventi = await require('./contestoFilo').eventiDa(da, false);
   const messaggi = (await globalThis.SN_FILO_CHATS.list()).flatMap((c) => (c.messages || []).filter((m) => m.role === 'user').map((m) => m.ts));
   const ts = [...eventi.filter((e) => !NON_USO().has(e.tipo) && e.via !== 'riflessione' && e.autore !== 'automazione').map((e) => e.ts), ...messaggi];
-  const ultimo = Math.max(0, ...[0], ...ts.map((t) => Date.parse(t)).filter((t) => t >= Date.parse(da) && t < inizio));
+  const ultimo = Math.max(0, ...ts.map((t) => Date.parse(t)).filter((t) => t >= Date.parse(da) && t < inizio));
   usoDi = { oggi, giorno: ultimo ? R().giornoDi(ultimo) : null };
   return usoDi.giorno;
 }
