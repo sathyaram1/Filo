@@ -203,9 +203,7 @@ async function eLui(p, f) {
 async function trovaVoce(voci, f) {
   const candidate = voci.filter((v) => (v.originale ? stessoPercorso(v.originale, f.percorso)
     : path.basename(v.file).startsWith(path.parse(f.nome).name)));
-  if (f.ino) {
-    for (const v of candidate) if (await numeroDelFile(v.file) === f.ino) return v;
-  }
+  for (const v of candidate) if (await eLui(v.file, f)) return v;
   const conPosto = candidate.filter((v) => v.originale).sort((a, b) => b.quando - a.quando);
   if (!f.quando) return conPosto[0] || null;
   return conPosto.find((v) => Math.abs(v.quando - f.quando) <= TOLLERANZA_MS) || null;
