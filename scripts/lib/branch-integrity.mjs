@@ -359,11 +359,12 @@ export function expectationFile(root) {
   return resolve(root, '.claude', 'branch-expect.json');
 }
 
-export function writeExpectation(root, { branch, id = '' } = {}) {
+/** `tentativi`: i soli rami che porta-ramo può portare nel clone del server (lib/porta-commit.mjs). */
+export function writeExpectation(root, { branch, id = '', tentativi = [] } = {}) {
   if (!branch) return null;
   const f = expectationFile(root);
   mkdirSync(resolve(root, '.claude'), { recursive: true });
-  const exp = { branch, id, root, since: new Date().toISOString() };
+  const exp = { branch, id, root, since: new Date().toISOString(), tentativi };
   writeFileSync(f, JSON.stringify(exp, null, 2) + '\n', 'utf8');
   return exp;
 }
