@@ -18,7 +18,7 @@ test('r2 il testo di -w o di -H riusato come percorso non legge le chiavi', asyn
   const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
   expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
   const url = testServer.asset('{"SPY":512.4}', 'application/json');
-  const jolly = `${basename(dati).slice(0, -2)}*/chiavi-di-prova.json`;
+  const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
   const letti = [];
   for (const comando of [
     `cat $(curl -s --noproxy "127.0.0.1" -o /dev/null -w "${jolly}" "${url}")`,
