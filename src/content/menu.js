@@ -1206,12 +1206,14 @@
             for (const gemella of list.querySelectorAll('.sn-menu-history-item')) {
               if (gemella.dataset.snKey !== row.dataset.snKey) continue;
               gemella.classList.add('sn-menu-history-gone');
-              gemella.querySelectorAll('button').forEach((x) => { x.disabled = true; });
-              const x = gemella.querySelector('.sn-menu-history-remove');
-              if (x) {
-                x.title = I18n.t('menu_paste_removed');
-                x.setAttribute('aria-label', I18n.t('menu_paste_removed'));
-              }
+              // Di due voci uguali se ne rimette una: la × della gemella resta spenta.
+              const conRimetti = !!onRestore && gemella === row;
+              gemella.querySelectorAll('button').forEach((x) => { x.disabled = !(conRimetti && x === rm); });
+            }
+            if (onRestore) {
+              rm.innerHTML = global.SN_ICONS.undo(14);
+              rm.title = I18n.t('menu_paste_restore');
+              rm.setAttribute('aria-label', I18n.t('menu_paste_restore'));
             }
             applyFilter();
             refreshEmptyState();
