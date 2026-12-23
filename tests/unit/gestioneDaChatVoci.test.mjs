@@ -318,5 +318,5 @@ test('cambiare il modello di una funzione rilegge la griglia prima di scrivere: 
   const letto = (await Azioni.LEGGI_GESTIONE({ cerca: 'modello predefinito della chat' })).output.righe.join('\n');
   assert.match(letto, /\[modello\.filo_chat\][^\n]*: deepseek\/deepseek-v3\./);
   assert.match(letto, /Soprannomi nei Modelli predefiniti: rapido, voce\./);
-  assert.match(letto, new RegExp(t('admin_defaults_contesto') || 'x').source ? /manage\.html#predefiniti/ : /./);
+  assert.match(letto, /manage\.html#predefiniti/);
 });
