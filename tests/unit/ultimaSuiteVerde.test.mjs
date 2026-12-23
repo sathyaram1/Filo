@@ -337,7 +337,7 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       }));
       const env = {
         ...process.env, PATH: `${bin}${delimiter}${process.env.PATH}`, FAKE_GH_STATO: join(tmp, 'stato.json'),
-        FAKE_GH_ARGV: join(tmp, 'argv.log'),
+        FAKE_GH_ARGV: join(tmp, 'argv.log'), GITHUB_EVENT_NAME: 'workflow_dispatch', SOLO_URGENTI: '', ...ambiente,
         GITHUB_REPOSITORY: 'o/r', GITHUB_OUTPUT: join(tmp, 'output.txt'), GITHUB_STEP_SUMMARY: join(tmp, 'riassunto.md'),
         FILO_BUILD_PASSPHRASE: 'prova', FILO_ROUTINE_API: `http://127.0.0.1:${srv.address().port}`,
         NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost',
