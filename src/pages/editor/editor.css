@@ -86,8 +86,6 @@ html, body {
 /* Una foto si sceglie con un clic e porta i suoi strumenti nel pannello di destra (#2347): l'hover lo annuncia. */
 .ed-doc img:hover { outline-color: rgba(var(--sn-accent-rgb), 0.35); }
 .ed-doc img.ed-foto-scelta { outline-color: var(--sn-accent); cursor: default; }
-.ed-doc :is(h1,h2,h3).collapsed-heading { opacity: 0.7; }
-.ed-doc [data-collapsed="true"] { /* il contenuto nascosto è gestito via classe sui fratelli */ }
 .ed-hidden-by-collapse { display: none !important; }
 .ed-doc mark.ed-find-hit { background: rgba(var(--sn-accent-rgb), 0.32); border-radius: 2px; }
 .ed-doc mark.ed-find-hit.current { background: rgba(var(--sn-accent-rgb), 0.7); color: #fff; }
