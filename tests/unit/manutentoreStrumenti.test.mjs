@@ -10,6 +10,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as M from '../../scripts/manutentore.mjs';
+import { contestoRedattore } from '../../scripts/lib/manutentore-novita.mjs';
 import { rigaErrore, dentroBudget } from '../../scripts/session-report.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
