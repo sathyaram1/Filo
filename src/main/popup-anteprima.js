@@ -179,7 +179,13 @@ function statoFoto(tabs, tab) {
   return tabs.anteprime.tieneSveglia(tab) ? 'vecchia' : 'pronta';
 }
 
-// dati: { id, titolo, x, y, misura, tema } con x/y nella shell (bordo sinistro e fondo della scheda).
+// Dove va la carta: x/y sono il bordo sinistro e il fondo di chi la chiede, `sopra` (se c'è) il suo bordo alto.
+function posto(dati) {
+  const sopra = typeof dati.sopra === 'number' ? Math.round(dati.sopra) : NaN;
+  return { x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), sopra, dati };
+}
+
+// dati: { id, titolo, x, y, sopra, misura, tema }, i punti in px della finestra.
 function mostra(parent, dati) {
   const tabs = parent && parent._filoTabs;
   if (!tabs || !dati) return false;
