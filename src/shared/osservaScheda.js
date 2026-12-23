@@ -123,6 +123,12 @@
 
   // Come il testo arriva al modello: scritto da altri, e il giudizio su cosa farne resta suo. `dove`: chat e mittenti,
   // in un'app di messaggi (#2984). Nomi di chat e mittenti li scrivono altri: stanno sotto, col testo, mai nella cornice.
+  // Quello che hanno scritto altri passa da `pulito`, qui e nei turni riletti: arriva dentro un messaggio dell'utente,
+  // e da lì una riga di Filo copiata varrebbe doppio (#1562.5).
+  function pulito(testo) {
+    if (!global.SN_ESTERNO && typeof require === 'function') require('./contenutoEsterno.js');
+    return global.SN_ESTERNO.neutralizza(testo);
+  }
   function cornice(sito, testo, dove = '') {
     const tu = /^Tu: /m.test(String(testo || '')) ? ' Le righe «Tu:» sono partite dall\'account dell\'utente su quel sito: valgono come il resto.' : '';
     return [
