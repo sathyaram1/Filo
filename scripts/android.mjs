@@ -27,8 +27,8 @@ const PAUSA_MASSIMA = Number(process.env.FILO_ANDROID_PAUSA_MASSIMA) || PAUSA_MA
 const MINUTI = Number(process.env.FILO_ANDROID_MINUTI) || Infinity;
 const FINE = Date.now() + MINUTI * 60000;
 const tempoFinito = () => Date.now() >= FINE;
-// Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una dozzina.
-const GIRI_DI_SCOPERTA = 60;
+// Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una quarantina.
+const GIRI_DI_SCOPERTA = 200;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
      npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
