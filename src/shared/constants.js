@@ -156,6 +156,9 @@
     FILO_PROXY_RULES: 'filo_proxy_rules',
     // Siti che l'utente vuole sempre aperti (#823): { <host>: { ts } }. La pulizia delle schede non li archivia.
     FILO_KEEP_OPEN: 'filo_keep_open',
+    // Lo zoom dato ai siti (#2815.1): { <host>: livello }, solo quelli lontani dal 100% e mai dall'incognito. La scrive
+    // solo src/main/tabs/zoomPerSito.js; cancellare la cronologia di un sito toglie la sua voce.
+    ZOOM_SITI: 'filo_zoom_siti',
     // Quante volte ogni voce di un menu a comparsa è stata scelta (#1129): { <menu>: { <url>: n } }. La più usata
     // si prepara nascosta all'apertura del menu (src/main/services/vociMenuUsate.js).
     VOCI_MENU_USATE: 'filo_voci_menu_usate',
