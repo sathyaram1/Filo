@@ -412,6 +412,8 @@
     if (e && e.closest && e.closest('.dash-cerca-campo')) {
       return [{ type: 'item', icon: icona('eyeOff', 16), label: 'Mostra le conversazioni nascoste', azione: 'chat-archive', onClick: () => { mostraNascoste().catch(() => {}); } }];
     }
+    const nota = e && e.closest ? e.closest('.dash-cerca-imparata') : null;
+    if (nota) return [{ type: 'item', icon: icona('trash', 16), label: 'Dimentica questa parola', onClick: () => { dimentica(nota._imparata).catch(() => {}); } }];
     const b = e && e.closest ? e.closest('.dash-cerca-voce') : null;
     if (!b || !b._risultato) return [];
     const r = b._risultato;
