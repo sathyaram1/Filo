@@ -2,7 +2,9 @@
 // del pannello e della pagina Scaricamenti. Il nome del file l'ha scelto il sito: al modello non torna mai, torna quanti
 // ce n'erano. Quali azioni valgono per una riga lo dice SN_AZIONI_SCARICAMENTO.
 
-const COMANDI = Object.freeze({
+const Azioni = require('../../shared/azioniScaricamento');
+
+const COMANDI =Object.freeze({
   download_pause: { id: 'pausa', niente: 'nessuno scaricamento in corso si può mettere in pausa' },
   download_resume: { id: 'riprendi', niente: 'nessuno scaricamento è in pausa' },
   download_cancel: { id: 'annulla', niente: 'nessuno scaricamento è in corso' },
