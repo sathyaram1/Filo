@@ -50,7 +50,7 @@
     'riordino_schede', 'riassunto_schede']);
 
   // I tipi dei segreti custoditi (src/main/services/segretiCustoditi.js); un tipo nuovo che qui manca esce «altro».
-  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', ALTRO]);
+  const TIPI_SEGRETO = Object.freeze(['portafoglio', 'accesso', 'identita', 'feedback', 'chiave', 'cassaforte', ALTRO]);
   // Le regole di valutaUscita (src/shared/urlExfil.js) e il guasto della porta (verdettiUscite.js).
   const REGOLE_LETTE = Object.freeze(['codice', 'password', 'chiave', 'iban', 'carta']);
   const CUSTODITO = 'custodito';
