@@ -2380,6 +2380,7 @@
 
   const TESTO_RIORDINO = 'Filo valuterà tutte le schede aperte e archivierà quelle non più utili. '
     + 'Le schede archiviate restano nel filo della home, e le ritrovi cercandole lì.';
+  const chiediRiordino = (domanda, confirm) => chiediSecondoRegola(domanda, { text: TESTO_RIORDINO, riquadro: global.SN_RIQUADRO.riordino() }, confirm, 'PULISCI_TAB');
   // Il riordino chiesto fuori dalla chat (/pulisci, il suggerimento della home) passa dalla stessa regola della
   // chat: parte nel main, o torna la domanda da fare. `{ annullato }`, o l'esito come lo legge l'utente (`esitoRiordino`).
   async function riordinaSchede() {
