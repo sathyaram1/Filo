@@ -810,7 +810,7 @@
     AUTOMATION_CLASSI_SET: 'automation_classi_set', // { classe, campo, valore }
     // Come partono le sessioni delle routine (doc config/routines):
     //   maxSessions      il freno d'emergenza: il massimo di sessioni insieme
-    //                    (intero 1–20; campo assente = 20), sopra la N del manutentore;
+    //                    (intero 1–40; campo assente = 20), sopra la N del manutentore;
     //   priorityAccount  da quale account si parte sempre finché regge:
     //                    'A', 'B', oppure '' = si alternano (campo assente);
     //   accountAOff / accountBOff  account escluso: da lì non parte nessuna
