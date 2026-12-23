@@ -95,7 +95,10 @@ class PropostaEmail {
     // Per segno: dove sta, nel documento sopra, il riquadro di un'altra origine che contiene il campo.
     this.ancore = new Map();
     istanze.add(this);
-    if (win && typeof win.once === 'function') win.once('closed', () => { istanze.delete(this); this._butta(); });
+    if (win && typeof win.once === 'function') {
+      win.once('closed', () => { istanze.delete(this); this._butta(); });
+      win.on('move', () => this._finestraSpostata());
+    }
   }
 
   _vecchio(d) {
