@@ -17,8 +17,7 @@ function json(res, status, body) {
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
-    let raw = '';
-    req.on('data', (c) => { raw += c; });
+    req.resume();
     req.on('end', () => {
       const url = req.url.split('?')[0];
       if (url === '/accounts:signUp') {
