@@ -162,7 +162,7 @@ test('dal menu si proxa col default, l\'indicatore appare, "Torna in Italia" lo 
   test.setTimeout(120_000);
   const socks = await startSocks5();
   try {
-    const url = testServer.html('<title>MENU_PROXY</title><h1 id="ok">pagina</h1>');
+    const url = testServer.html('<title>MENU_PAESE</title><h1 id="ok">pagina</h1>');
     const page = await openTab(url);
     await page.waitForSelector('#ok');
     await configureProvider(app, socks.port);
