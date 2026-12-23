@@ -197,7 +197,9 @@
   // i file che escono, quelli che vanno nel cestino prima di partire, gli autori di cui fidarsi, cosa arriva da fuori.
   // Il livello resta quello di `classify`, per perimetro e uscita. Mai il modello: tutto dal testo e dalle sonde del main.
   // Una riga data intera a un'altra shell (`sh -c "…"`, `cmd /c "…"`, `pwsh -Command "…"`): si misura anche quella.
-  const DENTRO_UNA_SHELL = /^\s*(?:sudo\s+)?(?:(?:\/\S*\/)?(?:sh|bash|zsh|dash|ksh)\s+(?:-[a-z]*\s+)*-[a-z]*c[a-z]*|cmd(?:\.exe)?\s+\/[ck]|(?:pwsh|powershell)(?:\.exe)?\s+(?:-\w+\s+)*-c(?:ommand)?)\s+(["'])([\s\S]*)\1\s*$/i;
+  const DA_ADMIN = `^\\s*(?:(?:${P.ADMIN_DAVANTI})\\s+)?`;
+  const DENTRO_UNA_SHELL = new RegExp(`${DA_ADMIN}(?:(?:\\/\\S*\\/)?(?:sh|bash|zsh|dash|ksh)\\s+(?:-[a-z]*\\s+)*-[a-z]*c[a-z]*|cmd(?:\\.exe)?\\s+\\/[ck]|(?:pwsh|powershell)(?:\\.exe)?\\s+(?:-\\w+\\s+)*-c(?:ommand)?)\\s+(["'])([\\s\\S]*)\\1\\s*$`, 'i');
+  const DENTRO_POWERSHELL = new RegExp(`${DA_ADMIN}(?:pwsh|powershell)`, 'i');
   function costoDettaglio(cmd, ctx, profondita = 0) {
     const note = P.noteVuote();
     // `${HOME}` è `$HOME` per la shell: scritto così si legge dove porta.
