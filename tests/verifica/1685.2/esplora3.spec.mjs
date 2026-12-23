@@ -57,6 +57,7 @@ test('ext2 un messaggio scritto in B compare in A quando ci si torna', async ({ 
   await expect(b.locator('.dash-bubble-filo', { hasText: 'Due.' })).toBeVisible({ timeout: 10_000 });
   await b.waitForTimeout(1500);
   await shell.locator('.tab').first().click();
+  await a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await expect(a.locator('.dash-bubble-filo', { hasText: 'Due.' })).toBeVisible({ timeout: 8_000 });
   await ripristina(app);
 });
