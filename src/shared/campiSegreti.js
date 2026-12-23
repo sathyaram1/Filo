@@ -375,5 +375,5 @@
     return out;
   }
 
-  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette };
+  global.SN_CAMPI_SEGRETI = { crea, rettangoliRipetuti, etichette, RIEMPITO };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
