@@ -71,7 +71,7 @@ export function cercati(uscita, cartella) {
   for (const [, url] of String(uscita).matchAll(/^\s+(?:- )?file:(\S.*?)\s*$/gm)) {
     let dove = url;
     try { dove = decodeURI(url); } catch (_) { /* un nome con un % suo resta com'è */ }
-    dove = dove.replace(/^\/*/, '/');
+    dove = posix.normalize(dove.replace(/^\/*/, '/'));
     if (dove.startsWith(`${base}/`)) segna(dove.slice(base.length + 1).split('/'));
   }
   // Di un plugin dice solo le coordinate.
