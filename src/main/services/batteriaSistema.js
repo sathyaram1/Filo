@@ -1,0 +1,543 @@
+// Cosa il sistema sa della batteria oltre al livello (#2407): chi usa processore e grafica, luminosità, modalità di
+// alimentazione, salute, chiudere un programma. Script fissi montati da comandiSistema.js; su Linux si legge da qui.
+// Regole: patterns/il-computer-si-comanda-con-script-fissi.md; prove: tests/unit/batteriaSistema.test.mjs.
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { execFile } = require('node:child_process');
+const { intero, elencoPs, jsonDi } = require('./uscitaScript');
+
+const MODALITA = ['risparmio', 'bilanciata', 'prestazioni'];
+
+// Windows: la modalità di alimentazione è uno strato sopra il piano Bilanciato, si cambia senza amministratore, e con un
+// altro piano attivo non vale niente. I piani di serie «Risparmio» e «Prestazioni elevate» dicono la stessa scelta.
+const CS_ENERGIA = String.raw`using System;
+using System.Runtime.InteropServices;
+namespace FiloEnergia {
+  public static class Energia {
+    [DllImport("powrprof.dll")] static extern uint PowerGetEffectiveOverlayScheme(out Guid schema);
+    [DllImport("powrprof.dll")] static extern uint PowerSetActiveOverlayScheme(Guid schema);
+    [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr radice, out IntPtr schema);
+    [DllImport("powrprof.dll")] static extern uint PowerSetActiveScheme(IntPtr radice, ref Guid schema);
+    [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr p);
+    static readonly Guid Risparmio = new Guid("961cc777-2547-4f9d-8174-7d86181b8a7a");
+    static readonly Guid Prestazioni = new Guid("ded574b5-45a0-4f42-8737-46345c09c238");
+    static readonly Guid PianoBilanciato = new Guid("381b4222-f694-41f0-9685-ff5bb260df2e");
+    static readonly Guid PianoRisparmio = new Guid("a1841308-3541-4fab-bc81-f71556f20b4a");
+    static readonly Guid PianoPrestazioni = new Guid("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
+    static Guid Piano() {
+      IntPtr p;
+      if (PowerGetActiveScheme(IntPtr.Zero, out p) != 0 || p == IntPtr.Zero) return Guid.Empty;
+      Guid g = (Guid)Marshal.PtrToStructure(p, typeof(Guid));
+      LocalFree(p);
+      return g;
+    }
+    public static string Leggi() {
+      Guid piano = Piano();
+      if (piano == PianoRisparmio) return "risparmio";
+      if (piano == PianoPrestazioni) return "prestazioni";
+      Guid o;
+      if (PowerGetEffectiveOverlayScheme(out o) != 0) return "";
+      return o == Risparmio ? "risparmio" : o == Prestazioni ? "prestazioni" : "bilanciata";
+    }
+    public static string Metti(string quale) {
+      Guid piano = Piano();
+      if (piano == PianoRisparmio || piano == PianoPrestazioni) {
+        Guid b = PianoBilanciato;
+        PowerSetActiveScheme(IntPtr.Zero, ref b);
+      }
+      PowerSetActiveOverlayScheme(quale == "risparmio" ? Risparmio : quale == "prestazioni" ? Prestazioni : Guid.Empty);
+      return Leggi();
+    }
+  }
+}
+`;
+
+function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
+  return {
+    win32: {
+      // Tempi di processore e di grafica cumulati dall'avvio di ogni processo: la velocità la fa la differenza fra due
+      // letture, senza aspettare qui dentro.
+      'bat-misura': PS_INIZIO + String.raw`$gpu = @{}
+$conGpu = '0'
+try {
+  foreach ($g in @(Get-CimInstance -ClassName Win32_PerfRawData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)) {
+    if ([string]$g.Name -match '^pid_(\d+)_') {
+      $chi = [int]$Matches[1]
+      $conGpu = '1'
+      $gpu[$chi] = [double]$gpu[$chi] + [double]$g.UtilizationPercentage / 10000000
+    }
+  }
+} catch {}
+$finestre = @{}
+foreach ($p in @(Get-Process)) {
+  try { if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $finestre[[int]$p.Id] = [string]$p.Description } } catch {}
+}
+$voci = New-Object System.Collections.ArrayList
+$ora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+foreach ($w in @(Get-CimInstance -ClassName Win32_Process -Property ProcessId,ParentProcessId,Name,KernelModeTime,UserModeTime,WorkingSetSize,CreationDate)) {
+  $chi = [int]$w.ProcessId
+  if ($chi -eq 0) { continue }
+  $nato = 0
+  if ($null -ne $w.CreationDate) { $nato = ([DateTimeOffset]$w.CreationDate).ToUnixTimeMilliseconds() }
+  $v = [ordered]@{ p = $chi; g = [int]$w.ParentProcessId; n = [string]$w.Name; c = [math]::Round(([double]$w.KernelModeTime + [double]$w.UserModeTime) / 10000000, 2); m = [math]::Round([double]$w.WorkingSetSize / 1048576); a = $nato }
+  if ($gpu.ContainsKey($chi)) { $v.x = [math]::Round([double]$gpu[$chi], 3) }
+  if ($finestre.ContainsKey($chi)) { $v.f = 1; $v.d = $finestre[$chi] }
+  $null = $voci.Add($v)
+}
+Dice 'ora' ([string]$ora)
+Dice 'gpu' $conGpu
+try {
+  $l = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Where-Object { $_.Active })
+  if ($l.Count -gt 0) { Dice 'luminosita' ([string]$l[0].CurrentBrightness) }
+} catch {}
+Dice 'processi' (ConvertTo-Json -Compress -Depth 3 -InputObject $voci.ToArray())
+`,
+      'bat-modalita': PS_INIZIO + psCompila(CS_ENERGIA) + String.raw`$quale = [string]$env:FILO_SIS_MODALITA
+try {
+  if ($quale -eq '') { $r = [FiloEnergia.Energia]::Leggi() }
+  elseif (@('risparmio', 'bilanciata', 'prestazioni') -contains $quale) { $r = [FiloEnergia.Energia]::Metti($quale) }
+  else { Dice 'errore' 'modalita-ignota'; exit 0 }
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }
+if ($r -eq '') { Dice 'errore' 'non-supportato'; exit 0 }
+Dice 'modalita' $r
+`,
+      // La capacità di progetto non sta in tutte le macchine nelle classi WMI (o vuole l'amministratore): il rapporto di
+      // powercfg ce l'ha sempre, e si legge e si butta.
+      'bat-salute': PS_INIZIO + String.raw`$piena = 0; $progetto = 0; $cicli = 0
+try {
+  foreach ($b in @(Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity -ErrorAction Stop)) { $piena += [double]$b.FullChargedCapacity }
+  foreach ($b in @(Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData -ErrorAction Stop)) { $progetto += [double]$b.DesignedCapacity }
+} catch {}
+try { foreach ($b in @(Get-CimInstance -Namespace root/wmi -ClassName BatteryCycleCount -ErrorAction Stop)) { $cicli = [math]::Max($cicli, [double]$b.CycleCount) } } catch {}
+if ($piena -le 0 -or $progetto -le 0) {
+  $f = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), 'filo-batteria-' + [guid]::NewGuid().ToString('N') + '.xml')
+  try {
+    $null = & powercfg.exe /batteryreport /xml /output $f 2>$null
+    $x = New-Object System.Xml.XmlDocument
+    $x.Load($f)
+    $piena = 0; $progetto = 0
+    foreach ($b in @($x.GetElementsByTagName('Battery'))) {
+      $piena += [double]$b.FullChargeCapacity
+      $progetto += [double]$b.DesignCapacity
+      if ($b.CycleCount) { $cicli = [math]::Max($cicli, [double]$b.CycleCount) }
+    }
+  } catch { Dice 'dettaglio' $_.Exception.Message } finally { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+}
+Dice 'piena' ([string][int64]$piena)
+Dice 'progetto' ([string][int64]$progetto)
+Dice 'cicli' ([string][int64]$cicli)
+`,
+      // CloseMainWindow è la X della finestra: il programma chiede di salvare da sé. Mai Stop-Process.
+      'bat-chiudi': PS_INIZIO + String.raw`$nome = [string]$env:FILO_SIS_NOME
+if ($nome -eq '') { Dice 'errore' 'nessun-programma'; exit 0 }
+function ConFinestra { @(Get-Process | Where-Object { $_.ProcessName -eq $nome -and $_.MainWindowHandle -ne [IntPtr]::Zero }) }
+$aperti = @(ConFinestra)
+if ($aperti.Count -eq 0) { Dice 'errore' 'nessun-programma'; exit 0 }
+foreach ($p in $aperti) { try { $null = $p.CloseMainWindow() } catch {} }
+$fine = (Get-Date).AddSeconds(8)
+$resta = 1
+while ($true) {
+  Start-Sleep -Milliseconds 400
+  $resta = @(ConFinestra).Count
+  if ($resta -eq 0 -or (Get-Date) -gt $fine) { break }
+}
+if ($resta -eq 0) { Dice 'chiuso' '1' } else { Dice 'chiuso' '0' }
+`,
+    },
+    darwin: {
+      'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
+dice processi 1
+ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
+dice schermo 1
+{ ioreg -r -c AppleARMBacklight -d 1; ioreg -r -c AppleBacklightDisplay -d 1; } 2>/dev/null | grep '"brightness"' | grezzo
+`,
+      // Cambiarla vuole un amministratore (pmset da root): qui si legge soltanto.
+      'bat-modalita': SH_INIZIO + String.raw`dice pmset 1
+pmset -g 2>/dev/null | grep -i 'powermode' | grezzo
+`,
+      'bat-salute': SH_INIZIO + String.raw`dice batteria 1
+ioreg -r -c AppleSmartBattery -d 1 2>/dev/null | grep -E '"(DesignCapacity|AppleRawMaxCapacity|NominalChargeCapacity|MaxCapacity|CycleCount)" =' | grezzo
+`,
+      'bat-chiudi': SH_INIZIO + String.raw`A="$FILO_SIS_APP"
+case "$A" in /*.app) ;; *) dice errore nessun-programma; exit 0 ;; esac
+[ -d "$A" ] || { dice errore nessun-programma; exit 0; }
+aperto() { ps -Ao comm= 2>/dev/null | grep -qF "$A/Contents/MacOS/"; }
+aperto || { dice errore nessun-programma; exit 0; }
+osascript - "$A" <<'APPLESCRIPT' 2>&1 | grezzo
+on run argv
+  ignoring application responses
+    tell application (item 1 of argv) to quit
+  end ignoring
+end run
+APPLESCRIPT
+n=0
+while [ $n -lt 20 ]; do
+  aperto || break
+  n=$((n + 1)); sleep 0.4
+done
+if aperto; then dice chiuso 0; else dice chiuso 1; fi
+`,
+    },
+    linux: {},
+  };
+}
+
+const AMBIENTE = { 'bat-misura': [], 'bat-modalita': ['MODALITA'], 'bat-salute': [], 'bat-chiudi': ['NOME', 'APP'] };
+const TEMPI_MS = { 'bat-misura': 30000, 'bat-modalita': 20000, 'bat-salute': 40000, 'bat-chiudi': 25000 };
+
+function parametri(comando, q, piattaforma, nomeValido) {
+  if (comando === 'bat-modalita') {
+    if (q.modalita == null) return {};
+    if (!MODALITA.includes(q.modalita)) throw new Error('modalità di alimentazione sconosciuta');
+    return { MODALITA: q.modalita };
+  }
+  if (comando !== 'bat-chiudi') return {};
+  const errore = nomeValido(q.nome);
+  if (errore) throw new Error(`nome del programma ${errore}`);
+  if (piattaforma === 'darwin' && !/^\/.+\.app$/.test(q.nome)) throw new Error('programma non valido');
+  return piattaforma === 'darwin' ? { APP: q.nome } : { NOME: q.nome };
+}
+
+// ── Le letture, in una forma sola: { ora, gpu, luminosita, processi: [{ pid, padre, nome, cpuS, gpuS, memoriaMB,
+// nato, app: { chiave, nome, chiudi } | null }] } ──
+
+function daWindows(u) {
+  if (u.primo('errore')) return null;
+  const lista = elencoPs(jsonDi(u.primo('processi')));
+  const ora = Number(u.primo('ora'));
+  if (!lista || !lista.length || !(ora > 0)) return null;
+  const luce = intero(u.primo('luminosita'));
+  return {
+    ora,
+    gpu: u.primo('gpu') === '1',
+    luminosita: luce != null && luce >= 0 && luce <= 100 ? luce : null,
+    processi: lista.filter((v) => v && Number.isInteger(v.p)).map((v) => {
+      const nome = String(v.n || '').replace(/\.exe$/i, '');
+      const conFinestra = v.f === 1 && !/^(explorer|applicationframehost|textinputhost|systemsettings|shellexperiencehost|startmenuexperiencehost)$/i.test(nome);
+      return {
+        pid: v.p, padre: v.g, nome, cpuS: Number(v.c) || 0, gpuS: Number(v.x) || 0, memoriaMB: Number(v.m) || 0, nato: Number(v.a) || 0,
+        app: conFinestra ? { chiave: nome.toLowerCase(), nome: String(v.d || '').trim() || nome, chiudi: nome } : null,
+      };
+    }),
+  };
+}
+
+// «[[GG-]HH:]MM:SS[.cc]» di ps, in secondi.
+function secondiDaPs(t) {
+  const m = /^(?:(\d+)-)?(?:(\d+):)?(\d+):(\d+(?:[.,]\d+)?)$/.exec(String(t || '').trim());
+  return m ? Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3]) * 60 + Number(m[4].replace(',', '.')) : 0;
+}
+
+function daMac(u, ora) {
+  const processi = [];
+  for (const r of u.blocco('processi')) {
+    const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+)$/.exec(r);
+    if (!m) continue;
+    const dove = m[6].trim();
+    const a = /^((?:\/System)?\/Applications\/.*?\.app|\/Users\/[^/]+\/Applications\/.*?\.app)\//.exec(dove);
+    processi.push({
+      pid: Number(m[1]), padre: Number(m[2]), nome: path.posix.basename(dove), memoriaMB: Number(m[3]) / 1024,
+      nato: ora - secondiDaPs(m[4]) * 1000, cpuS: secondiDaPs(m[5]), gpuS: 0,
+      app: a ? { chiave: a[1], nome: path.posix.basename(a[1], '.app'), chiudi: a[1] } : null,
+    });
+  }
+  if (!processi.length) return null;
+  const luce = /"brightness"=\{([^}]*)\}/.exec(u.blocco('schermo').join('\n'));
+  const campo = (n) => { const m = luce && new RegExp(`"${n}"=(\\d+)`).exec(luce[1]); return m ? Number(m[1]) : NaN; };
+  const max = campo('max');
+  const valore = campo('value');
+  return { ora, gpu: false, luminosita: max > 0 && valore >= 0 ? Math.round((valore / max) * 100) : null, processi };
+}
+
+// ── Linux: /proc e /sys ──
+
+const leggiFile = (...p) => { try { return fs.readFileSync(path.join(...p), 'utf8'); } catch (_) { return null; } };
+const elenca = (...p) => { try { return fs.readdirSync(path.join(...p)); } catch (_) { return []; } };
+// Il conto dei tempi in /proc è in centesimi di secondo su ogni architettura che Electron conosce.
+const TACCHE = 100;
+const BIN_COMUNI = new Set(['/bin', '/usr/bin', '/usr/local/bin', '/usr/games', '/sbin', '/usr/sbin', '/snap/bin']);
+
+// Le voci del menu del desktop: quelle dicono che un processo è un programma dell'utente, e come si chiama.
+function vociDesktop(radice = '/', casa = os.homedir()) {
+  const perNome = new Map();
+  const perCartella = new Map();
+  const dove = ['usr/share/applications', 'usr/local/share/applications', 'var/lib/flatpak/exports/share/applications', 'var/lib/snapd/desktop/applications']
+    .map((d) => path.join(radice, d));
+  dove.push(path.join(casa, '.local', 'share', 'applications'));
+  for (const d of dove) {
+    for (const f of elenca(d).filter((x) => x.endsWith('.desktop'))) {
+      const testo = (leggiFile(d, f) || '').split(/^\[(?!Desktop Entry\])/m)[0];
+      const campo = (k) => { const m = new RegExp(`^${k}=(.+)$`, 'm').exec(testo); return m ? m[1].trim() : ''; };
+      if (/^true$/i.test(campo('NoDisplay')) || /^true$/i.test(campo('Hidden')) || campo('Type') !== 'Application') continue;
+      const nome = campo('Name\\[it\\]') || campo('Name');
+      const parole = campo('Exec').match(/"[^"]*"|\S+/g) || [];
+      const comando = (parole.map((p) => p.replace(/^"|"$/g, '')).find((p) => p !== 'env' && !/^[A-Z_]+=/.test(p)) || '');
+      if (!nome || !comando || /^(flatpak|sh|bash)$/.test(path.basename(comando))) {
+        const m = nome && /--command=(\S+)/.exec(campo('Exec'));
+        if (m) perNome.set(m[1].toLowerCase(), nome);
+        continue;
+      }
+      perNome.set(path.basename(comando).toLowerCase(), nome);
+      try {
+        const vero = fs.realpathSync(comando.startsWith('/') ? comando : path.join(radice, 'usr/bin', comando));
+        if (!perNome.has(path.basename(vero).toLowerCase())) perNome.set(path.basename(vero).toLowerCase(), nome);
+        if (!BIN_COMUNI.has(path.dirname(vero))) perCartella.set(path.dirname(vero), nome);
+      } catch (_) {}
+    }
+  }
+  return { perNome, perCartella };
+}
+
+let desktopLetto = null;
+function desktop() {
+  if (!desktopLetto || Date.now() - desktopLetto.quando > 10 * 60 * 1000) desktopLetto = { quando: Date.now(), voci: vociDesktop() };
+  return desktopLetto.voci;
+}
+
+function gpuDaFdinfo(radice, pid) {
+  let ns = 0;
+  let trovata = false;
+  const visti = new Set();
+  for (const f of elenca(radice, 'proc', pid, 'fdinfo')) {
+    const t = leggiFile(radice, 'proc', pid, 'fdinfo', f);
+    if (!t || !t.includes('drm-engine-')) continue;
+    // Lo stesso cliente della scheda grafica compare in più descrittori: si conta una volta.
+    const id = `${(/^drm-pdev:\s*(\S+)/m.exec(t) || [])[1]}|${(/^drm-client-id:\s*(\S+)/m.exec(t) || [])[1]}`;
+    if (visti.has(id)) continue;
+    visti.add(id);
+    trovata = true;
+    for (const m of t.matchAll(/^drm-engine-(?!capacity)[^:]+:\s*(\d+) ns/gm)) ns += Number(m[1]);
+  }
+  return trovata ? ns / 1e9 : null;
+}
+
+function luminositaLinux(radice = '/') {
+  for (const d of elenca(radice, 'sys/class/backlight')) {
+    const v = Number(leggiFile(radice, 'sys/class/backlight', d, 'brightness') ?? NaN);
+    const max = Number(leggiFile(radice, 'sys/class/backlight', d, 'max_brightness') ?? NaN);
+    if (max > 0 && v >= 0) return Math.min(100, Math.round((v / max) * 100));
+  }
+  return null;
+}
+
+function daLinux({ radice = '/', voci = desktop(), uid = process.getuid ? process.getuid() : -1 } = {}) {
+  const ora = Date.now();
+  const acceso = Number(String(leggiFile(radice, 'proc/uptime') || '').split(' ')[0]) || 0;
+  const processi = [];
+  let gpu = false;
+  for (const pid of elenca(radice, 'proc').filter((x) => /^\d+$/.test(x))) {
+    const stat = leggiFile(radice, 'proc', pid, 'stat');
+    // Il nome sta fra parentesi e può contenere spazi e parentesi: i campi si contano dall'ultima chiusa.
+    const k = stat ? stat.lastIndexOf(')') : -1;
+    if (k < 0) continue;
+    const c = stat.slice(k + 2).split(' ');
+    const comm = stat.slice(stat.indexOf('(') + 1, k);
+    const cpuS = (Number(c[11]) + Number(c[12])) / TACCHE;
+    let exe = '';
+    let mio = false;
+    try { exe = fs.readlinkSync(path.join(radice, 'proc', pid, 'exe')).replace(/ \(deleted\)$/, ''); } catch (_) {}
+    try { mio = fs.statSync(path.join(radice, 'proc', pid)).uid === uid; } catch (_) { continue; }
+    const nome = exe ? path.basename(exe) : comm;
+    const suo = mio ? voci.perNome.get(nome.toLowerCase()) || voci.perCartella.get(path.dirname(exe)) || voci.perNome.get(comm.toLowerCase()) : null;
+    // Leggere i descrittori di ogni processo costa più di quello che dice: solo chi ha lavorato.
+    const g = mio && cpuS >= 1 ? gpuDaFdinfo(radice, pid) : null;
+    if (g !== null) gpu = true;
+    processi.push({
+      pid: Number(pid), padre: Number(c[1]), nome, cpuS, gpuS: g || 0, memoriaMB: (Number(c[21]) * 4096) / 1048576,
+      nato: acceso ? ora - (acceso - Number(c[19]) / TACCHE) * 1000 : 0,
+      app: suo ? { chiave: `app:${suo.toLowerCase()}`, nome: suo, chiudi: suo } : null,
+    });
+  }
+  return processi.length ? { ora, gpu, luminosita: luminositaLinux(radice), processi } : null;
+}
+
+// ── Dai processi ai programmi ──
+
+const NOMI_SISTEMA = {
+  msmpeng: 'Antivirus di Windows', dwm: 'Finestre di Windows', searchindexer: 'Ricerca di Windows', explorer: 'Esplora file',
+  svchost: 'Servizi di Windows', system: 'Windows', tiworker: 'Aggiornamenti di Windows', trustedinstaller: 'Aggiornamenti di Windows',
+  windowserver: 'Finestre di macOS', kernel_task: 'macOS', mds_stores: 'Spotlight', mds: 'Spotlight', mdworker_shared: 'Spotlight',
+  xorg: 'Desktop', xwayland: 'Desktop', 'gnome-shell': 'Desktop', kwin_wayland: 'Desktop', kwin_x11: 'Desktop', plasmashell: 'Desktop',
+};
+
+// Un figlio senza programma suo (il motore web di Teams, un aiutante) è del programma che l'ha aperto. Un padre nato dopo
+// il figlio è un altro processo che ha ripreso quel numero.
+function programmaDi(p, perPid) {
+  let x = p;
+  for (let i = 0; x && i < 12; i += 1) {
+    if (x.app) return x.app;
+    const su = perPid.get(x.padre);
+    if (!su || su === x || (su.nato && x.nato && su.nato > x.nato + 1000)) break;
+    x = su;
+  }
+  return null;
+}
+
+// Da due letture: quanto lavora ogni programma, in centesimi di tutta la macchina. `escludi`: i processi di Filo, che si
+// misurano da sé; la loro grafica torna in `gpuEsclusi`.
+function programmi(prima, dopo, { nuclei = os.cpus().length || 1, escludi = new Set() } = {}) {
+  const sec = (dopo.ora - prima.ora) / 1000;
+  if (!(sec > 0.2)) return null;
+  const vecchi = new Map(prima.processi.map((p) => [p.pid, p]));
+  const perPid = new Map(dopo.processi.map((p) => [p.pid, p]));
+  const out = new Map();
+  let gpuEsclusi = 0;
+  const parte = (a, b) => Math.max(0, a - b);
+  for (const p of dopo.processi) {
+    const v = vecchi.get(p.pid);
+    const stesso = v && v.nome === p.nome && Math.abs((v.nato || 0) - (p.nato || 0)) < 3000;
+    // Nato fra le due letture: tutto il suo tempo è di adesso. Uno vecchio mai visto prima non si sa.
+    const base = stesso ? v : p.nato >= prima.ora - 1000 ? { cpuS: 0, gpuS: 0 } : p;
+    const cpu = (parte(p.cpuS, base.cpuS) / sec / nuclei) * 100;
+    const gpu = Math.min(100, (parte(p.gpuS, base.gpuS) / sec) * 100);
+    if (escludi.has(p.pid)) { gpuEsclusi += gpu; continue; }
+    const app = programmaDi(p, perPid);
+    const chiave = app ? app.chiave : `sistema:${p.nome.toLowerCase()}`;
+    let r = out.get(chiave);
+    if (!r) {
+      const amico = NOMI_SISTEMA[p.nome.toLowerCase()];
+      r = { chiave, nome: app ? app.nome : amico || p.nome, cpu: 0, gpu: 0, memoriaMB: 0, processi: 0, chiudi: app ? app.chiudi : null, nato: null };
+      out.set(chiave, r);
+    }
+    r.cpu = Math.min(100, r.cpu + cpu);
+    r.gpu = Math.min(100, r.gpu + gpu);
+    r.memoriaMB += p.memoriaMB;
+    r.processi += 1;
+    if (p.nato && (!r.nato || p.nato < r.nato)) r.nato = p.nato;
+  }
+  return { programmi: [...out.values()], gpuEsclusi: Math.min(100, gpuEsclusi) };
+}
+
+// ── Modalità e salute ──
+
+function comando(file, args, ms = 8000) {
+  return new Promise((risolvi) => {
+    execFile(file, args, { timeout: ms, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C.UTF-8' } }, (e, out, err) => {
+      risolvi({ ok: !e, manca: !!(e && e.code === 'ENOENT'), uscita: String(out || ''), errore: String(err || '') });
+    });
+  });
+}
+
+const DA_LINUX = { 'power-saver': 'risparmio', 'low-power': 'risparmio', quiet: 'risparmio', cool: 'risparmio', balanced: 'bilanciata', 'balanced-performance': 'bilanciata', performance: 'prestazioni' };
+const A_LINUX = { risparmio: 'power-saver', bilanciata: 'balanced', prestazioni: 'performance' };
+
+async function modalitaLinux(voluta = null, { esegui = comando, radice = '/' } = {}) {
+  if (voluta) {
+    const r = await esegui('powerprofilesctl', ['set', A_LINUX[voluta]]);
+    if (r.manca) return { ok: false, errore: 'manca-powerprofilesctl' };
+    if (!r.ok) return { ok: false, errore: 'non-cambiata' };
+  }
+  const [adesso, tutte] = await Promise.all([esegui('powerprofilesctl', ['get']), esegui('powerprofilesctl', ['list'])]);
+  const attuale = adesso.ok ? DA_LINUX[adesso.uscita.trim()] : null;
+  if (attuale) {
+    if (voluta && attuale !== voluta) return { ok: false, errore: 'non-cambiata' };
+    const disponibili = MODALITA.filter((m) => new RegExp(`^[* ]*${A_LINUX[m]}:`, 'm').test(tutte.uscita));
+    return { ok: true, attuale, disponibili: disponibili.length ? disponibili : [...MODALITA], comandabile: true };
+  }
+  const file = DA_LINUX[String(leggiFile(radice, 'sys/firmware/acpi/platform_profile') || '').trim()];
+  return file ? { ok: true, attuale: file, disponibili: [file], comandabile: false } : { ok: false, errore: 'manca-powerprofilesctl' };
+}
+
+function modalitaWindows(u, voluta) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  const attuale = u.primo('modalita');
+  if (!MODALITA.includes(attuale)) return { ok: false, errore: 'sconosciuto' };
+  if (voluta && attuale !== voluta) return { ok: false, errore: 'non-cambiata' };
+  return { ok: true, attuale, disponibili: [...MODALITA], comandabile: true };
+}
+
+// powermode: 0 automatica, 1 basso consumo, 2 potenza elevata; lowpowermode è lo stesso sui Mac senza la terza.
+function modalitaMac(u) {
+  const testo = u.blocco('pmset').join('\n');
+  const m = /\b(?:low)?powermode\s+(\d)/.exec(testo);
+  if (!m) return { ok: false, errore: 'non-supportato' };
+  const attuale = ['bilanciata', 'risparmio', 'prestazioni'][Number(m[1])] || 'bilanciata';
+  return { ok: true, attuale, disponibili: [attuale], comandabile: false };
+}
+
+function saluteLinux(radice = '/') {
+  const s = { piena: 0, progetto: 0, cicli: 0 };
+  const base = path.join(radice, 'sys/class/power_supply');
+  for (const d of elenca(base)) {
+    const v = (f) => { const t = leggiFile(base, d, f); return t == null ? null : t.trim(); };
+    if (v('type') !== 'Battery' || v('scope') === 'Device' || v('present') === '0') continue;
+    const piena = Number(v('energy_full') ?? v('charge_full'));
+    const progetto = Number(v('energy_full_design') ?? v('charge_full_design'));
+    if (!(piena > 0) || !(progetto > 0)) continue;
+    s.piena += piena;
+    s.progetto += progetto;
+    s.cicli = Math.max(s.cicli, Number(v('cycle_count')) || 0);
+  }
+  return s;
+}
+const saluteWindows = (u) => ({ piena: Number(u.primo('piena')), progetto: Number(u.primo('progetto')), cicli: Number(u.primo('cicli')) });
+// Sui Mac con Apple Silicon «MaxCapacity» è una percentuale: la capacità vera sta in AppleRawMaxCapacity.
+function saluteMac(u) {
+  const t = u.blocco('batteria').join('\n');
+  const n = (k) => { const m = new RegExp(`"${k}" = (\\d+)`).exec(t); return m ? Number(m[1]) : 0; };
+  const max = n('MaxCapacity');
+  return { piena: n('AppleRawMaxCapacity') || n('NominalChargeCapacity') || (max > 100 ? max : 0), progetto: n('DesignCapacity'), cicli: n('CycleCount') };
+}
+
+// Linux: SIGTERM ai processi di quel programma che sono ancora quelli letti; mai SIGKILL.
+async function chiudiLinux(nome, { leggi = daLinux, uccidi = (pid) => process.kill(pid, 'SIGTERM'), attesaMs = 8000, passoMs = 400 } = {}) {
+  const suoi = () => {
+    const l = leggi();
+    if (!l) return [];
+    const perPid = new Map(l.processi.map((p) => [p.pid, p]));
+    return l.processi.filter((p) => p.app && p.app.chiudi === nome && p.pid !== process.pid && !(perPid.get(p.padre) && (perPid.get(p.padre).app || {}).chiudi === nome));
+  };
+  const primi = suoi();
+  if (!primi.length) return { ok: false, errore: 'nessun-programma' };
+  for (const p of primi) { try { uccidi(p.pid); } catch (_) {} }
+  const fine = Date.now() + attesaMs;
+  while (Date.now() < fine) {
+    await new Promise((r) => { setTimeout(r, passoMs); });
+    if (!suoi().length) return { ok: true, chiuso: true };
+  }
+  return { ok: true, chiuso: false };
+}
+function interpretaChiudi(u) {
+  const errore = u.primo('errore');
+  if (errore) return { ok: false, errore };
+  const c = u.primo('chiuso');
+  if (c !== '0' && c !== '1') return { ok: false, errore: 'sconosciuto' };
+  if (c === '0' && /-1743|not authori[sz]ed|non autorizzat/i.test(u.grezze.join('\n'))) return { ok: false, errore: 'permesso-automazione' };
+  return { ok: true, chiuso: c === '1' };
+}
+
+// Il computer vero, su ogni piattaforma nella stessa forma. `esegui(comando, parametri)` è eseguiScript di comandiSistema.
+function computer(esegui, piattaforma = process.platform) {
+  if (piattaforma === 'win32') {
+    return {
+      misura: async () => daWindows(await esegui('bat-misura', {})),
+      modalita: async (m = null) => modalitaWindows(await esegui('bat-modalita', { modalita: m }), m),
+      salute: async () => saluteWindows(await esegui('bat-salute', {})),
+      chiudi: async (nome) => interpretaChiudi(await esegui('bat-chiudi', { nome })),
+    };
+  }
+  if (piattaforma === 'darwin') {
+    return {
+      misura: async () => { const u = await esegui('bat-misura', {}); return daMac(u, Date.now()); },
+      modalita: async (m = null) => (m ? { ok: false, errore: 'admin-modalita' } : modalitaMac(await esegui('bat-modalita', {}))),
+      salute: async () => saluteMac(await esegui('bat-salute', {})),
+      chiudi: async (nome) => interpretaChiudi(await esegui('bat-chiudi', { nome })),
+    };
+  }
+  return {
+    misura: async () => daLinux(),
+    modalita: (m = null) => modalitaLinux(m),
+    salute: async () => saluteLinux(),
+    chiudi: (nome) => chiudiLinux(nome),
+  };
+}
+
+module.exports = {
+  script, AMBIENTE, TEMPI_MS, parametri, computer, CS_ENERGIA, MODALITA,
+  daWindows, daMac, daLinux, vociDesktop, luminositaLinux, secondiDaPs, programmi, modalitaLinux, modalitaWindows, modalitaMac,
+  saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi,
+};
