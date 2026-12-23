@@ -2336,6 +2336,7 @@
     if (no) { scriviIlNo(a, chat, { gruppo, activity }); return; }
     const E = global.SN_ESITO;
     delete a._rifiutata;
+    a._rispostaDopo = true;
     // La domanda è quella del popup che il main ha preparato (`_confirm`): la pagina non ha le parole delle azioni, e
     // senza la ripresa diceva il nome interno invece della domanda della conversazione salvata (#2794.1).
     let d = { riga: '', parti: null };
