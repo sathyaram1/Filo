@@ -58,12 +58,12 @@ async function vociDelMenu(app, id, marca) {
   }, id);
 }
 
-// Lo stato delle finestre con schede: Aiuto aperto sulla scheda davanti, barra laterale aperta.
+// Lo stato delle finestre con schede: Aiuto (la chat accanto alla pagina, #2259) a vista, barra laterale aperta.
 const finestre = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
   .filter((w) => w._filoTabs && !w.isDestroyed())
   .map((w) => {
-    const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-    return { incognito: !!w._filoIncognito, visibile: w.isVisible(), aiuto: (t && t.aiuto && t.aiuto.pannello) || 'chiuso', barra: !!(w._filoTabs.barra && w._filoTabs.barra.aperta) };
+    const c = w._filoTabs.chatAccanto;
+    return { incognito: !!w._filoIncognito, visibile: w.isVisible(), aiuto: c.aperta && c.vista?.getVisible() ? 'aperto' : 'chiuso', barra: !!(w._filoTabs.barra && w._filoTabs.barra.aperta) };
   }));
 
 test('Alt+H col cursore nel campo della finestrella apre l\'Aiuto nella finestra da cui è nata, e il sito non riceve il tasto', async ({ app, openTab, testServer }) => {
