@@ -1040,16 +1040,17 @@
 
   // #2097 — «Posponi» (di `ms`) e «Ripeti con la stessa durata» (`ripeti`): la scadenza riparte al suo posto e smette di
   // suonare. Chi suona risuona fra `ms`; chi conta ancora si sposta più avanti di `ms`, mai più vicino. Una sveglia che si
-  // ripete resta per la volta dopo, e la posposta nasce a parte, una volta.
+  // ripete resta per la volta dopo (`resta`), e la posposta nasce a parte, una volta. Senza `timer`, `motivo` dice perché.
   async function ripartiTimer(id, { ms = 0, ripeti = false } = {}) {
     const list = await listTimers();
     const idx = list.findIndex((t) => t.id === id);
-    if (idx < 0) return { timer: null, list };
+    if (idx < 0) return { timer: null, motivo: 'assente', list };
     const t = list[idx];
-    if (ripeti && t.kind === 'alarm') return { timer: null, list };
+    if (ripeti && t.kind === 'alarm') return { timer: null, motivo: 'orario', list };
     const dur = ripeti ? durataTimer(t) : Math.round(Number(ms) || 0);
+    if (!(dur > 0)) return { timer: null, motivo: ripeti ? 'durata' : 'minuti', list };
     // Oltre una settimana «posponi» non è più una pausa della suoneria: è una sveglia nuova, da chiedere come tale.
-    if (!(dur > 0) || (!ripeti && dur > POSPONI_MAX_MS)) return { timer: null, list };
+    if (!ripeti && dur > POSPONI_MAX_MS) return { timer: null, motivo: 'settimana', list };
     const now = Date.now();
     const fine = new Date(t.endsAt).getTime();
     const next = list.slice();
