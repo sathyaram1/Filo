@@ -15,6 +15,8 @@ const stato = (app) => app.evaluate(({ BrowserWindow }) => {
   return { giu: !!(f && f.mostrata()), ids: tm.tabs.map((x) => x.id), carica: tm.tabs.some((t) => t.loading) };
 });
 const quante = async (app) => (await stato(app)).ids.length;
+const titoli = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+  .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.tabs.map((t) => t.title));
 const altre = (app, url, n) => app.evaluate(({ BrowserWindow }, { url, n }) => {
   const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
   const a = tm.activeId;
