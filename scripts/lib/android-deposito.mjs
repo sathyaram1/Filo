@@ -45,7 +45,8 @@ export function colNomeVero(cartella, f) {
   let modulo;
   try { modulo = JSON.parse(readFileSync(nelDeposito(cartella, { ...f, file: `${f.nome}-${f.versione}.module` }), 'utf8')); } catch (_) { return f; }
   const url = (modulo.variants || []).flatMap((v) => v.files || []).find((x) => x.name === f.file)?.url;
-  return url && /^[^/\\]+$/.test(url) ? { ...f, file: url } : f;
+  // Mai fuori dalla cartella della libreria: il .module lo scrive chi la pubblica.
+  return url && /^(?:\.\.\/[\w.+-]+\/)?[\w.+-]+$/.test(url) && !/^\.\.\/\.\.?\//.test(url) ? { ...f, file: url } : f;
 }
 
 /** I previsti che nel deposito non ci sono. Prima i .module: senza, il nome vero degli altri non si sa. */
