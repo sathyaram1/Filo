@@ -728,6 +728,8 @@
       else contaComando('shell');
       return true;
     }
+    const comando = imparato(text);
+    if (comando) return esegui(comando, comando);
     // 4) Modalità normale, comando `/` sconosciuto: lascialo all'LLM (storico).
     return false;
   }
