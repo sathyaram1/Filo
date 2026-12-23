@@ -56,7 +56,7 @@ Dispatch ha già aggiornato tutti i rami del server nel clone e ti ha messo cos�
   riallineamenti che il cancello ci ha scritto, lo renderebbero non fidato, e il ramo del server non si riscrive. Il
   lavoro di prima lo porti come un commit tuo, per `ripartenza.ramo` e per ogni ramo di `ripartenza.altri` che ti
   serve. Il blocco in fondo dice quali tentativi hanno una parte server (`origin/<ripartenza.ramo>` c'è già nel
-  clone); gli altri non ne avevano. In conflitto lo strumento si ferma e dice come finire:
+  clone); gli altri non ne avevano. Lo strumento porta solo quei rami, e in conflitto si ferma e dice come finire:
 
 ```bash
 node "<CANALE>" porta-ramo "<CLONE>" <ripartenza.ramo>
