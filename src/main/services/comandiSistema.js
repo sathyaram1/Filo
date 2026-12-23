@@ -1344,7 +1344,15 @@ async function precaricabile(cosa, piattaforma = process.platform) {
   return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
 }
 
+// #2407 — la batteria ha la sua porta (batteria.js): qui solo la fila, che su Windows è quella del lettore.
+const COMPUTER_BATTERIA = BatteriaSistema.computer(eseguiScript);
+const batteriaInFila = Object.fromEntries(Object.entries(COMPUTER_BATTERIA)
+  .map(([k, fn]) => [k, (...a) => (process.platform === 'win32' ? inFila(() => fn(...a)) : fn(...a))]));
+
 function comanda(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') {
+    return require('./batteria').comanda(richiesta, { computer: batteriaInFila, nelFilo });
+  }
   const q = normalizzaRichiesta(richiesta);
   if (q.errore) {
     const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
