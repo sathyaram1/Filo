@@ -11,8 +11,8 @@ const URL = 'filo://manage/manage.html';
 const N = 1500;
 const TEMPI = { pollMs: 400, rientroMs: 200, clockMs: 100 };
 
-function documenti(cifra) {
-  return Array.from({ length: N }, (_, i) => ({
+function documenti(cifra, da = 0, quanti = N) {
+  return Array.from({ length: quanti }, (_, k) => da + k).map((i) => ({
     _id: `f${i}`, _updateTime: 't1', updatedAt: '2026-09-01T10:00:00.000Z', seq: 100 + i, subSeq: 0,
     createdAt: new Date(Date.UTC(2026, 8, 1) + i * 60_000).toISOString(),
     name: cifra(`Feedback ${i}`), text: cifra(`Testo del feedback ${i}`), status: cifra('pending  '),
@@ -52,11 +52,11 @@ async function fingi(app, docs, priv) {
 
 const aperte = (app) => app.evaluate(() => globalThis.__filoChiaroGestione.aperteInTutto());
 
-async function pronta(page) {
+async function pronta(page, quanti = N) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate((t) => { window.__mgTest.setAdmin(true); window.__mgTest.setLiveTiming(t); window.__mgTest.setTab('inbox'); }, TEMPI);
-  await expect.poll(() => page.evaluate(() => window.__mgTest.currentOrder().length), { timeout: 60000 }).toBe(N);
+  await expect.poll(() => page.evaluate(() => window.__mgTest.currentOrder().length), { timeout: 60000 }).toBe(quanti);
   return page;
 }
 
@@ -87,7 +87,8 @@ function misura(page) {
 test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il progresso e il main risponde', async ({ app, openTab }) => {
   test.setTimeout(240_000);
   const { pub, priv } = chiavi();
-  const docs = documenti(sigillatore(pub));
+  const cifra = sigillatore(pub);
+  const docs = documenti(cifra);
   await fingi(app, docs, priv);
   const userData = await app.evaluate(({ app: a }) => a.getPath('userData'));
   const file = join(userData, 'gestione-chiaro.json');
@@ -121,8 +122,11 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
   console.log(`[misura #3129] ${N} righe, ${N * 4} buste: prima apertura ${Math.round(prima.ms)} ms (main al più ${Math.round(prima.rttMax)} ms), seconda ${Math.round(seconda.ms)} ms`);
   test.info().annotations.push({ type: 'misura', description: `${N} righe, ${N * 4} buste: prima apertura ${Math.round(prima.ms)} ms (main al più ${Math.round(prima.rttMax)} ms), seconda ${Math.round(seconda.ms)} ms` });
 
-  // Il progresso vero nella pagina che carica: si ricarica senza copia e si legge il riquadro mentre il main lavora.
-  await app.evaluate(({ webContents }) => {
+  // Il progresso vero nella pagina che carica: si ricarica senza copia e si legge il riquadro mentre il main lavora. Con
+  // più righe: la lista parte con la navigazione, e N righe a volte sono pronte prima che la pagina sappia mostrarlo.
+  const TANTE = N * 5;
+  await app.evaluate(({ webContents }, altri) => {
+    globalThis.__docs = globalThis.__docs.concat(altri);
     globalThis.__avanzamenti = [];
     for (const wc of webContents.getAllWebContents()) {
       if (!String(wc.getURL()).startsWith('filo://manage') || wc.__spiato) continue;
@@ -131,15 +135,15 @@ test('riaperta, la Gestione non riapre le buste; la prima apertura mostra il pro
       wc.send = (canale, m) => { if (m && m.type === 'feedback_lista_avanzamento') globalThis.__avanzamenti.push(m); return send(canale, m); };
     }
     globalThis.__filoChiaroGestione.dimentica();
-  });
+  }, documenti(cifra, N, TANTE - N));
   await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#mgListLoading')).toHaveText(/^Caricamento… [\d.]+ di 1\.500$/, { timeout: 30000 });
+  await expect(page.locator('#mgListLoading')).toHaveText(/^Caricamento… [\d.]+ di 7\.500$/, { timeout: 30000 });
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/manage-chiaro-avanzamento.png' });
-  await pronta(page);
+  await pronta(page, TANTE);
   const avanzamenti = await app.evaluate(() => globalThis.__avanzamenti);
   expect(avanzamenti.length).toBeGreaterThan(2);
-  expect(avanzamenti.at(-1)).toMatchObject({ fatte: N, di: N });
+  expect(avanzamenti.at(-1)).toMatchObject({ fatte: TANTE, di: TANTE });
   await page.screenshot({ path: 'tests/.shots/manage-chiaro-lista.png' });
 });
 
