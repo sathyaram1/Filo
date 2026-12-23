@@ -1045,9 +1045,8 @@ async function main() {
     }
     // 1b. Le prove Android, se il ramo tocca android/ (#3121). Come gli unit girano anche dopo una verifica superata, e il
     // loro rosso con --check non salta gli spec.
-    const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     if (android.nota) console.log(`\n${android.nota}`);
-    if (android.corre && existsSync(strumentoAndroid)) {
+    if (provaAndroid) {
       corsa.fase('prove Android');
       const comando = (nome, label) => run(process.execPath, [strumentoAndroid, nome], label, undefined, albero.dir);
       androidRosso = !(comando('prepara', 'Android: SDK e librerie') && comando('test', 'Prove Android'));
