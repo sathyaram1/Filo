@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { apriScheda } from '../../helpers/gestione.mjs';
 
-test('40 si salva dalle due strade, 41 no, freccia ferma al massimo', async ({ openTab, electronApp }) => {
+test('40 si salva dalle due strade, 41 no, freccia ferma al massimo', async ({ openTab }) => {
   const page = await openTab('filo://manage/manage.html');
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo && window.SN_ROUTINE_SESSIONI);
