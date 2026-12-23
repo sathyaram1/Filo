@@ -32,7 +32,7 @@
   // Nella griglia a icone (#2555) Incolla e la sua cronologia li fa il main con lo strato: l'icona arriva senza le
   // funzioni della pagina, col segno che lo strato riconosce.
   const perLoStrato = (lista) => (Array.isArray(lista) ? lista : []).map((x) => (x && x.cronologia
-    ? { ...x, onClick: null, cronologia: null, $incolla: true } : x));
+    ? { ...x, onClick: null, cronologia: null, $incolla: true, $campo: x.cronologia.campo || '' } : x));
 
   function nuovoId() {
     contatore += 1;
