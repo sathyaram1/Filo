@@ -935,6 +935,30 @@ Compattazione.imposta({
   riordina: () => riordinaMemoria(),
 });
 
+// La riflessione (#3450): il modello scelto per lei, o quello della chat. Non entra in Cronologia: la richiesta è una copia
+// della giornata, e resterebbe lì dopo che l'utente ha cancellato le pagine. Il costo lo registra il cancello.
+const RIFLETTE = ACTIONS.RIFLESSIONE;
+async function modelloCheRiflette() {
+  const settings = await settingsForOwnerAction(await getEffectiveSettings(), RIFLETTE);
+  const di = SN_CONST.funzioneDelModello(settings, RIFLETTE);
+  return { settings, attempts: buildAttemptChain(settings, modelForAction(settings, di), di) };
+}
+require('./riflessione').imposta({
+  chiama: async ({ messages, tools, signal }) => {
+    let m;
+    try { m = await modelloCheRiflette(); } catch (e) { ContatoriServizio.misura('maiPartita', RIFLETTE, e); throw e; }
+    const r = await Gate.complete({ action: RIFLETTE, ...m, messages, tools, signal });
+    return { text: r.text || '', toolCalls: r.toolCalls || [], reasoningDetails: r.reasoningDetails || [], usd: Number(r.usage && r.usage.costUsd) || 0 };
+  },
+  // Il costo di una richiesta grande `token`, coi prezzi di adesso; null senza listino.
+  stima: async (token) => {
+    const S = globalThis.SN_STIMA_COSTO;
+    const { settings, attempts } = await modelloCheRiflette();
+    const s = S.stima(RIFLETTE, { provider: attempts[0].provider, model: attempts[0].model }, await require('./costoModelli').contesto({ Defaults, settings }));
+    return s && s.ok && s.usd > 0 ? s.usd * Math.max(1, token / S.USO_TIPICO.riflessione.prompt) : null;
+  },
+});
+
 module.exports = {
   noteProvenienzaImmagini,
   ricordaOrigineInChat,
