@@ -59,27 +59,41 @@ export function mancanti(cartella, lista) {
 /** Un `.pom` che dice di avere accanto un `.module`: Gradle senza ripiegherebbe in silenzio su un altro jar. PURA. */
 export const haIlModulo = (pom) => String(pom).includes('published-with-gradle-metadata');
 
-/** I file che Gradle ha cercato nel deposito e non ha trovato, dalla sua uscita. PURA. */
-export function cercati(uscita, cartella) {
+const daPezzi = (pezzi) => (pezzi.length < 4 ? null : { gruppo: pezzi.slice(0, -3).join('.'), nome: pezzi.at(-3), versione: pezzi.at(-2), file: pezzi.at(-1) });
+
+/** Un file del deposito dall'indirizzo `file:` con cui lo nomina Gradle. → null se sta altrove. */
+function daIndirizzo(url, cartella) {
   const base = cartella.split(sep).join('/').replace(/^\/?/, '/');
-  const trovati = new Map();
-  const segna = (pezzi) => {
-    if (pezzi.length < 4) return;
-    const f = { gruppo: pezzi.slice(0, -3).join('.'), nome: pezzi.at(-3), versione: pezzi.at(-2), file: pezzi.at(-1) };
-    trovati.set(via(f), f);
-  };
-  for (const [, url] of String(uscita).matchAll(/^\s+(?:- )?file:(\S.*?)\s*$/gm)) {
-    let dove = url;
-    try { dove = decodeURI(url); } catch (_) { /* un nome con un % suo resta com'è */ }
-    dove = posix.normalize(dove.replace(/^\/*/, '/'));
-    if (dove.startsWith(`${base}/`)) segna(dove.slice(base.length + 1).split('/'));
-  }
-  // Di un plugin, e a volte anche di una libreria, dice solo le coordinate.
-  for (const [, gruppo, nome, versione] of String(uscita).matchAll(/(?:could not resolve plugin artifact '|Could not find )([^:'\s]+):([^:'\s]+):([^:'\s]+?)(?:'|\.$)/gm)) {
-    segna([...gruppo.split('.'), nome, versione, `${nome}-${versione}.pom`]);
-  }
-  return [...trovati.values()];
+  let dove = url;
+  try { dove = decodeURI(url); } catch (_) { /* un nome con un % suo resta com'è */ }
+  dove = posix.normalize(dove.replace(/^\/*/, '/'));
+  return dove.startsWith(`${base}/`) ? daPezzi(dove.slice(base.length + 1).split('/')) : null;
 }
+
+/** Ognuno una volta sola. */
+export const senzaDoppi = (lista) => [...new Map(lista.filter(Boolean).map((f) => [via(f), f])).values()];
+
+/** I file di cui Gradle si lamenta: li ha cercati nel deposito, non ci sono, e senza si ferma. PURA. */
+export function cercati(uscita, cartella) {
+  const testo = String(uscita);
+  return senzaDoppi([
+    ...[...testo.matchAll(/^\s+(?:- )?file:(\S.*?)\s*$/gm)].map(([, url]) => daIndirizzo(url, cartella)),
+    // Di un plugin, e a volte anche di una libreria, dice solo le coordinate.
+    ...[...testo.matchAll(/(?:could not resolve plugin artifact '|Could not find )([^:'\s]+):([^:'\s]+):([^:'\s]+?)(?:'|\.$)/gm)]
+      .map(([, gruppo, nome, versione]) => daPezzi([...gruppo.split('.'), nome, versione, `${nome}-${versione}.pom`])),
+  ]);
+}
+
+/**
+ * Tutti i file che Gradle con `--debug` apre o vorrebbe aprire nel deposito. Quelli di una versione che perde contro una più
+ * nuova, se mancano, non li nomina altrove e riesce lo stesso: dove ci sono invece li legge, e li vuole fra le impronte. PURA.
+ */
+export const aperti = (uscita, cartella) => senzaDoppi([...String(uscita).matchAll(/ Loading file:(\S.*?)\s*$/gm)].map(([, url]) => daIndirizzo(url, cartella)));
+
+/** L'uscita di un lancio con `--debug` come sarebbe senza. PURA. */
+export const senzaDebug = (uscita) => String(uscita).split(/\r?\n/)
+  .map((riga) => riga.match(/^\d{4}-\d\d-\d\dT\S+ \[([A-Z]+)\] \[[^\]]*\] ?(.*)$/) || [riga, '', riga])
+  .filter(([, livello]) => !['DEBUG', 'INFO'].includes(livello)).map(([, , testo]) => testo).join('\n');
 
 /**
  * Cosa vuol dire una risposta. Maven Central rifiuta con 429 e anche con 404 su file che ha: il rifiuto porta un
