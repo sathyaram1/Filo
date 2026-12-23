@@ -102,6 +102,16 @@ async function righeDi(percorso, st) {
   } catch (_) { return null; }
 }
 
+// I file che un jolly prende adesso (`rm foto/*.jpg`), come li prende la shell; null se la cartella non si legge.
+async function delJolly({ cartella, modello, cosa, maiuscole, nascosti }) {
+  let voci = [];
+  try { voci = await fsp.readdir(cartella, { withFileTypes: true }); } catch (_) { return null; }
+  const m = nascosti && modello === '*.*' ? '*' : modello;
+  const re = new RegExp(`^${m.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '[\\s\\S]*').replace(/\?/g, '[\\s\\S]')}$`, maiuscole ? 'i' : '');
+  return voci.filter((v) => re.test(v.name) && (nascosti || modello.startsWith('.') || !v.name.startsWith('.')) && (cosa === 'tutto' || !v.isDirectory()))
+    .map((v) => ({ nome: v.name, percorso: nodePath.join(cartella, v.name) })).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+}
+
 // Un comando che cancella per sempre ha gli stessi fatti di una cancellazione chiesta in chat; uno che scrive dove si
 // decide chi entra dice cosa c'è adesso. I bersagli li trova il classificatore, che scarta già gli altri computer.
 async function fattiDelComando(action) {
