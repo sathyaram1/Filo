@@ -4,11 +4,14 @@
 import { after, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { X509Certificate } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AMBIENTE, SEGRETO, creaFirma, leggiFirma } from '../../scripts/lib/android-firma.mjs';
-import { esegui, firmaPubblicata } from '../../scripts/android-chiave.mjs';
+import { SCHEDA, SCHEDA_IN_ARRIVO, TAG } from '../../scripts/lib/android-rilascio.mjs';
+import { esegui, firmaPubblicata } from '../../scripts/release-android-chiave.mjs';
+import { GitHubFinto, REPO } from '../helpers/githubRelease.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
