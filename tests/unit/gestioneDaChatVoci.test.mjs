@@ -209,7 +209,6 @@ test('sentinella: i modelli dei giudici e i valori di partenza dei crediti sono 
 // I canali con cui le pagine di Gestione scrivono. Quelli che la chat non manda dicono perché.
 const CANALI_FUORI = {
   PAROLA_OWNER_SALVA: SEGRETO, PAROLA_OWNER_TOGLI: SEGRETO, ROUTINE_CHIAVE_IMPOSTA: SEGRETO, ROUTINE_CHIAVE_CREA: OGGETTO, ROUTINE_CHIAVE_REVOCA: OGGETTO, WALLET_OWNER_INVITES: OGGETTO,
-  COMPITO_CREA: OGGETTO, COMPITO_ANNULLA: OGGETTO, RICORRENTE_SALVA: OGGETTO, RICORRENTE_TOGLI: OGGETTO, RICORRENTE_AVVIA: OGGETTO,
   WALLET_OWNER_LIMITE_PERSONALE: 'il limite di una persona sola, scelta nell\'elenco', WALLET_OWNER_APPLICA_MANOPOLE: 'riprova quello che il salvataggio non è riuscito ad applicare',
   ROUTINE_CREDITI_RESET: 'segna un azzeramento appena fatto su claude.ai, non un valore', MODELLI_CAMBI_ANNULLA: 'l\'annullo del registro della pagina: la chat ha il suo',
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
