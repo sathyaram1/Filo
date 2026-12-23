@@ -403,6 +403,20 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"   # app non firmata: salta la ricerca certificati
         run: npm run release
 
+      # Cosa porta questa versione, letto dalle copie più vecchie: a chi chiede una cosa che c'è già, Filo risponde «Arriva
+      # con l'aggiornamento» (#3487). Se manca, la chat risponde come prima: non ferma la pubblicazione.
+      - name: Le novità allegate per le copie più vecchie
+        if: steps.check.outputs.should_release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bump.outputs.version }}
+        run: |
+          if [ ! -f scripts/release-allegato-novita.mjs ]; then echo "versione senza l'allegato delle novità"; exit 0; fi
+          { node scripts/release-allegato-novita.mjs "$VERSIONE" "${RUNNER_TEMP}/novita.json" \
+            && gh release upload "$VERSIONE" "${RUNNER_TEMP}/novita.json" --clobber --repo "${{ github.repository }}"; } \
+            || echo "::warning::novita.json non allegato a $VERSIONE: le copie più vecchie non sapranno cosa porta"
+
       # Le pagine web girano in sandbox col preload impacchettato (src/main/preloadPacchetto.js, scritto da
       # build.beforePack): senza quel file nell'asar, o con uno vecchio, ogni sito resterebbe senza Filo. La bozza
       # allora non si pubblica. Un commit di prima della sandbox non ha il file da confrontare, e passa.
