@@ -91,9 +91,19 @@ for (const [nome, apri] of [
   });
 }
 
-test('la barra dell\'indirizzo aperta con Ctrl+L dopo un clic sulla barra riceve il testo scritto subito dopo', async () => {
+test('la barra dell\'indirizzo aperta con Ctrl+L riceve i tasti dopo, col clic sulla barra o senza nessun clic', async () => {
   const { app, shell } = await sulModulo();
   try {
+    // Senza un clic prima: copia l'indirizzo, ed Esc la chiude.
+    const tasto = (t) => eseguiMossa(app, shell, { azione: 'tasto', tasto: t }, [], null);
+    await app.evaluate(({ clipboard }) => clipboard.writeText('roba di prima'));
+    await tasto('Ctrl+L');
+    await expect((await paginaBarraIndirizzo(app)).locator('#indirizzo')).toHaveValue(/\/modulo$/);
+    await tasto('Ctrl+C');
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(`${base}/modulo`);
+    await tasto('Escape');
+    expect(await app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.barraIndirizzo.aperta)).toBe(false);
+
     const { map, voce } = await segno(app, shell, nellaBarra(/^Modulo$/));
     let fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
     fuoco = await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+L' }, map, fuoco);
