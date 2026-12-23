@@ -119,13 +119,13 @@ test('r4 esportazione in un modulo: dopo il sì Filo sa presto che il file è ar
       return scaricati(shell);
     }, { timeout: 30_000 }).toContain('modulo.csv');
     const arrivato = Date.now();
-    const prima = (await chiamateAlModello(app)).length;
-    await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 30_000 }).toBeGreaterThan(prima).catch(() => console.log('nessuna ripresa', prima));
+    // Dopo il sì il modello riprende con un messaggio che dice com'è andata: è lì che deve sapere del file.
+    let ultima = '';
+    await expect.poll(async () => {
+      ultima = JSON.stringify((await chiamateAlModello(app)).at(-1).at(-1));
+      return ultima;
+    }, { timeout: 30_000 }).toContain('CONFERMATO');
     const ms = Date.now() - arrivato;
-    const chiamate = await chiamateAlModello(app);
-    const ultima = chiamate[chiamate.length - 1].slice(-3).map((m) => JSON.stringify(m)).join('\n');
-    console.log('ms dal file alla risposta', ms, '\n', ultima.slice(0, 2500));
-    console.log('PAGINA', (await page.locator('body').innerText()).slice(0, 1500));
     expect.soft(ms, 'attesa dopo che il file è già arrivato').toBeLessThan(6000);
     expect(ultima, 'il modello sa del file').toMatch(/scaricat|scaricament|modulo\.csv/i);
   } finally { await ripristina(app); await s.chiudi(); }
