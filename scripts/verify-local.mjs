@@ -1478,8 +1478,8 @@ if (isMain) {
         console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(e.derived)}`);
         const due = dueDaParteText(r.decision.derived);
         if (due) console.log(due);
-        console.log(testoProveDaCancellare(branch, e.derived));
       }
+      console.log(chiudiProveDelGiro(branch));
       console.log(`Bilanci: ${bilanciResiduiText(r.decision.budgets)}`);
       // «Si può pubblicare» solo se è vero adesso: il pass vale per l'ultimo
       // salvataggio, e con modifiche non salvate `status` (e la chiusura)
