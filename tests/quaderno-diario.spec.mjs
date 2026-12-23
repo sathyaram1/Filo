@@ -3,7 +3,7 @@
 // Senza il lavoro ogni prova è rossa: il diario non si vedeva da nessuna parte.
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { clickConfirm, confirmText, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const QUADERNO = 'filo://quaderno/quaderno.html';
