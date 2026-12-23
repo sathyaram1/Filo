@@ -185,7 +185,7 @@ function renderUpdateRecap({ lastSeen, current, punti, mese }) {
   shareBtn.id = 'recapShare';
   const shareIcon = self.SN_ICONS?.share?.(15) || '';
   shareBtn.innerHTML = `${shareIcon}<span>Condividi</span>`;
-  shareBtn.addEventListener('click', () => shareRecap(shareBtn, { lastSeen, current, features, fixes }));
+  shareBtn.addEventListener('click', () => shareRecap(shareBtn, { lastSeen, current, punti }));
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
   doneBtn.className = 'dash-recap-btn dash-recap-done';
