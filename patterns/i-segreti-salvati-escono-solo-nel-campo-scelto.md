@@ -24,9 +24,16 @@ prompt, ma perché nessun messaggio e nessuno strumento gliela apre.
 - Il valore scritto dall'utente in un sito è della pagina: lì valgono le coperture della foto e l'oscuramento dei messaggi
   (`segretiCustoditi.js`). Una password corta o di una parola sola non si oscura: toglierebbe parole comuni ovunque.
 
-**Quando si salva.** Mai da soli: la domanda arriva se il modulo è sparito dopo l'invio, e si scrive al «Salva». Mai in
-incognito, mai senza portachiavi (lo si dice). Una voce coperta da una nuova o cancellata resta 30 giorni fra le
-cancellate.
+**Quando si salva.** Mai da soli: la domanda arriva se il modulo manca da quattro secondi dopo l'invio (una rotella lo
+nasconde anche quando la password è sbagliata), si ritira se il modulo torna, e si scrive al «Salva». Un clic che non
+manda il modulo non è un accesso: nel dubbio non si chiede. Mai in incognito, mai senza portachiavi (lo si dice). Una
+voce coperta da una nuova o cancellata resta 30 giorni fra le cancellate.
+
+**Di chi è, e di quale sito.** Il campo di testo appena prima della password è il nome utente anche quando il suo nome
+non dice niente. `www.esempio.it` ed `esempio.it` sono due siti: le frasi e l'elenco lo mostrano (`nomeDelSito`), e chi
+scrive il sito a mano legge per quale vale.
+
+**Se il sito non tiene il valore** (una tendina senza quella voce, un campo che taglia) Filo lo dice e si ferma lì.
 
 **Chi aggiunge una strada** (esportare, generare, sincronizzare) la mette fra gli handler di
 `handlers/credenziali.js`, non in un'azione della chat. Le sentinelle stanno in
