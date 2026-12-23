@@ -164,8 +164,9 @@
       try {
         // Ritentativo sui guasti di rete passeggeri: se lo stream era partito il buffer va azzerato
         // prima di ricominciare. Se il chiamante non sa farlo, non si ritenta.
+        const parte = () => { ritentativiMs = partenze++ ? Date.now() - inizio : 0; };
         const r = await withNetworkRetry(
-          () => Promise.resolve(getProvider(a.provider).streamComplete({
+          () => Promise.resolve(parte()).then(() => getProvider(a.provider).streamComplete({
             apiKey: a.apiKey, model: aModel, reasoning: a.reasoning, maxTokens: a.maxTokens,
             providerRouting: a.providerRouting, messages, cache, tools, toolChoice, signal,
             onDelta: onDelta ? (d) => { emitted = true; onDelta(d); } : onDelta,
