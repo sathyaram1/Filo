@@ -667,6 +667,7 @@ function richiestaDaEseguire(type, action) {
   const r = richiestaDiSistema(type, action);
   const nome = action && action._nomeSistema;
   if (nome && type === 'WIFI') return { ...r, rete: nome };
+  if (nome && type === 'BATTERIA') return { cosa: r.cosa, [(action._richiestaSistema || {}).chiudi ? 'chiudi' : 'sospendi']: nome };
   if (nome && type === 'BLUETOOTH') {
     const ind = action._indirizzoSistema;
     return { ...r, dispositivo: nome, ...(typeof ind === 'string' && ind ? { indirizzo: ind } : {}) };
