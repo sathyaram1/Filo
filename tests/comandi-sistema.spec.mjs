@@ -71,7 +71,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
     // #2400 — i nomi delle reti li dà un modello: qui niente, così le risposte finte restano tutte alla chat.
     globalThis.SN_RETI_WIFI._perProve.usaModelloFinto(null);
-  }, { stato, dispositivi, reti, negato, lettureFerme });
+  }, { stato, dispositivi, reti, scansione, negato, lettureFerme });
 }
 
 const liberaLetture = (app) => app.evaluate(() => { for (const libera of globalThis.__pcLetture.splice(0)) libera(); });
