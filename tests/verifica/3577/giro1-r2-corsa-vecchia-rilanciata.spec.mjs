@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(process.cwd());
 const REPO = 'prova/filo';
 
-test('r1 la corsa di un commit più vecchio di quello uscito non prepara una versione nuova', async () => {
+test('r2 la corsa di un commit più vecchio di quello uscito non prepara una versione nuova', async () => {
   const casa = mkdtempSync(join(tmpdir(), 'filo-3577-'));
   const git = (...a) => execFileSync('git', ['-c', 'user.name=p', '-c', 'user.email=p@p', ...a], { cwd: casa, encoding: 'utf8' }).trim();
   mkdirSync(join(casa, 'scripts', 'lib'), { recursive: true });
