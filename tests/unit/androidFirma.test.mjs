@@ -102,18 +102,45 @@ describe('npm run android:chiave', () => {
     await assert.rejects(esegui(['--da', `${file}.no`], con(g).opzioni), /Non trovo/);
   });
 
-  test('senza GitHub CLI, o se GitHub la rifiuta, la copia c\'è e si dice come metterla a mano', async () => {
+  test('senza GitHub CLI, o se GitHub la rifiuta, la copia c\'è e si dice come metterla a mano e far uscire la versione', async () => {
+    // Mettendola il comando la versione parte; a mano no, e chi non lo sa aspetta la prossima modifica dell'app.
+    const passi = (file) => [SEGRETO, AMBIENTE, file, 'Environment secrets', 'actions/workflows/android.yml', '«Run workflow»', `releases/tag/${TAG}`];
     const senza = con(ghFinta({ manca: true }));
     const { file, suGitHub } = await esegui([posto()], senza.opzioni);
     assert.equal(suGitHub, false);
     leggiFirma(readFileSync(file, 'utf8'));
-    for (const pezzo of [SEGRETO, AMBIENTE, file]) assert.ok(senza.righe.join('\n').includes(pezzo), pezzo);
+    for (const pezzo of passi(file)) assert.ok(senza.righe.join('\n').includes(pezzo), pezzo);
     const dove = posto();
-    await assert.rejects(esegui([dove], con(ghFinta({ rifiuta: 'secret set' })).opzioni), /non ha preso la chiave[\s\S]*Environment secrets/);
+    const no = await esegui([dove], con(ghFinta({ rifiuta: 'secret set' })).opzioni).then(() => assert.fail('GitHub ha rifiutato la chiave'), (e) => e.message);
+    assert.match(no, /non ha preso la chiave/);
     assert.equal(readdirSync(dove).length, 1);
+    for (const pezzo of passi(join(dove, readdirSync(dove)[0]))) assert.ok(no.includes(pezzo), pezzo);
   });
 
-  test('mai nella cartella di Filo, e un argomento sbagliato spiega l\'uso', async () => {
+  test('mai nella cartella di Filo, da qualunque copia parta il comando e con qualunque nome ci si arrivi', async () => {
+    const filo = posto();
+    const git = (...a) => execFileSync('git', ['-c', 'user.name=p', '-c', 'user.email=p@p', ...a], { cwd: filo, stdio: 'pipe' });
+    const docs = join(filo, 'docs');
+    mkdirSync(docs);
+    copyFileSync(join(ROOT, 'package.json'), join(filo, 'package.json'));
+    git('init', '-q');
+    git('add', '-A');
+    git('commit', '-qm', 'uno');
+    const copia = join(posto(), 'copia');
+    git('worktree', 'add', '-q', copia, '-b', 'claude/a');
+    const link = join(posto(), 'chiavi');
+    symlinkSync(docs, link, 'junction');
+    for (const [dove, radice] of [[docs, filo], [docs, copia], [copia, filo], [link, filo], [link, copia]]) {
+      await assert.rejects(esegui([dove], con(ghFinta(), { radice }).opzioni), /mai nella cartella di Filo/, `${dove} da ${radice}`);
+    }
+    assert.deepEqual([readdirSync(docs), readdirSync(copia).filter((f) => f.endsWith('.pem'))], [[], []]);
+    const g = ghFinta();
+    writeFileSync(join(docs, 'copia.pem'), creaFirma({ bit: BIT }));
+    await assert.rejects(esegui(['--da', join(link, 'copia.pem')], con(g, { radice: copia }).opzioni), /mai nella cartella di Filo/);
+    assert.deepEqual(g.segreti, {});
+  });
+
+  test('un argomento sbagliato spiega l\'uso', async () => {
     for (const dove of [ROOT, join(ROOT, 'docs')]) await assert.rejects(esegui([dove], con(ghFinta()).opzioni), /mai nella cartella di Filo/);
     await assert.rejects(esegui([join(casa, 'non c\'è')], con(ghFinta()).opzioni), /creala/);
     for (const argv of [[], ['--da'], ['--boh'], ['a', 'b']]) await assert.rejects(esegui(argv, con(ghFinta()).opzioni), /^Error: Uso:/);
