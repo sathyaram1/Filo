@@ -327,13 +327,13 @@ test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', a
 
 test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lì', async ({ app, openTab }) => {
   const page = await openTab('filo://preferences/preferences.html');
+  await expect(page.locator('#precaricoVisibili')).toBeChecked({ timeout: 8000 });
+  await page.locator('#precaricoVisibili').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await page.screenshot({ path: 'tests/.shots/schede-pubblicitarie-preferenze.png' });
   const casella = page.locator('#schedePagineGiudizio');
   await expect(casella).toBeChecked({ timeout: 8000 });
-  await page.evaluate(() => { for (let n = document.getElementById('schedePagineGiudizio'); n; n = n.parentElement) if (n.localName === 'details') n.open = true; });
   const riga = page.locator('.sn-toggle-row', { has: casella });
-  await riga.scrollIntoViewIfNeeded();
   await expect(riga).toContainText('circa 0,03 $ al mese');
-  await page.screenshot({ path: 'tests/.shots/schede-pubblicitarie-preferenze.png' });
   await casella.click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schedePagine.giudizio), { timeout: 5000 }).toBe(false);
   expect(await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO.attivo())).toBe(false);
