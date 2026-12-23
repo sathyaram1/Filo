@@ -472,7 +472,7 @@ function registerIpcHandlers() {
     try {
       if (!event.senderFrame || event.senderFrame.parent) return;
       const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && [...w._filoTabs.tabs, ...w._filoTabs.inGiudizio].some((t) => t.view.webContents === wc));
       if (win) { win._filoTabs.chiusaDallaPagina(wc); return; }
       const propria = BrowserWindow.fromWebContents(wc);
       // Chi segue la finestrella deve sapere che l'ha chiusa la pagina, non l'utente (tabs/tabRestaConnesso.js).
