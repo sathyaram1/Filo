@@ -118,8 +118,9 @@ namespace FiloWlan {
       return viste;
     }
 
-    // Il profilo a cui l'interfaccia è collegata adesso; null se non lo è. Codice 5: Windows non lo dice (posizione).
-    static string Attuale(IntPtr h, Guid id, out int codice) {
+    // Il profilo a cui l'interfaccia è collegata adesso, e in bssid il punto d'accesso; null se non lo è. Codice 5:
+    // Windows non lo dice (posizione).
+    static string Attuale(IntPtr h, Guid id, byte[] bssid, out int codice) {
       int dimensione;
       IntPtr dati;
       codice = WlanQueryInterface(h, ref id, 7, IntPtr.Zero, out dimensione, out dati, IntPtr.Zero);
