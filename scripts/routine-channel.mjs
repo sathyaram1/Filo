@@ -1749,7 +1749,7 @@ export function testoConsegnaFuoriRamo(quale, g, sospesa = null) {
     const sul = x.assigned ? `, sul ramo assegnato "${x.assigned}"` : '';
     const testa = `${quale}: la consegna parte dalla cartella "${x.cartella}"${ramo}, ma il lavoro si consegna dalla cartella in cui è stato posizionato, "${x.radice}"${sul}. ${nulla}\n`;
     if (x.escalated) return sospeso(testa);
-    return `${testa}Porta lì i commit del lavoro (\`git -C "${x.radice}" cherry-pick <i tuoi commit>\`), poi rilancia lo stesso comando da "${x.radice}".${conta()}`;
+    return `${testa}Porta lì i commit del lavoro (\`${PORTA_COMMIT} <i tuoi commit>\`), poi rilancia lo stesso comando da "${x.radice}".${conta()}`;
   }
   if (x.motivo === 'altrove') {
     const a = x.altrove || {};
