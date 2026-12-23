@@ -2270,6 +2270,7 @@
       });
     } catch (_) {}
     load();
+    stimaImmagini();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
     $('documentiAggiungi').addEventListener('click', aggiungiCartella);
