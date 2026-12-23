@@ -107,13 +107,13 @@ const VERIFICA = /Dependency verification failed/i;
 /** Gradle non ha trovato un plugin. Lo dice uguale se il plugin non c'è e se il deposito non ha risposto: decide `--info`. */
 export const pluginNonTrovato = (uscita) => /^Plugin \[.*\] was not found in any of the following sources:/m.test(String(uscita || ''));
 
-/** In un lancio con `--info`, un deposito cercato non ha detto «non ce l'ho»: a rete giù Gradle lo tace. PURA. */
-function depositoMuto(t) {
+/** In un lancio con `--info`, ogni deposito cercato ha detto «non ce l'ho». Quello che la rete ha fermato può anche tacere. PURA. */
+function nessunoHaIlPlugin(t) {
   const m = t.match(/could not resolve plugin artifact '([^:']+):([^:']+):([^']+)'\)\s*\n\s*Searched in the following repositories:\n((?:[ \t]+\S.*\n?)+)/);
-  if (!m) return false;
+  if (!m) return true;
   const via = `/${m[1].replaceAll('.', '/')}/${m[2]}/${m[3]}/`;
   const senza = [...t.matchAll(/Resource missing\. \[HTTP \w+: ([^\]\s]+)\]/g)].filter((r) => r[1].includes(via)).map((r) => r[1].split(via)[0]);
-  return new Set(senza).size < m[4].trim().split('\n').length;
+  return new Set(senza).size >= m[4].trim().split('\n').length;
 }
 
 /**
