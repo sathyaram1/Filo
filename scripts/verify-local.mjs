@@ -766,7 +766,7 @@ export function codaText({ findings, derived, external, budgets, branch, instruc
       'resta rosso (la registrazione la rilancia, e anche quelle che usano un aiuto a cui hai tolto righe).',
     ] : []),
     'Chi corregge toglie da quella cartella solo le prove dei rilievi corretti, verdi, nel commit della prova durevole che',
-    'li tiene chiusi (se non ne scrive una, la prova del giro resta). Una prova del giro ancora rossa non si toglie e non si',
+    'li tiene chiusi (se non ne scrive una, la prova del giro resta finché il lavoro passa, poi esce da sé). Una prova del giro ancora rossa non si toglie e non si',
     'cambia mai: la consegna la rilancia com\'era e si ferma. Restano anche le prove dei rilievi che fermano il lavoro: le',
     'tratta chi riprende.',
     ROSSO_ATTESO_CHIUSO,
