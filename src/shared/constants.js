@@ -1084,6 +1084,8 @@
     // #1274 — la descrizione che un modello scrive da sé per ogni screenshot e immagine copiata: dà il nome del file e la
     // riga della cronologia appunti. Spenta, l'immagine resta qui e il file prende data e ora.
     descriviImmagini: { enabled: true },
+    // #3497 — disegnare un'immagine chiesta in chat. Spenta, la descrizione non parte e Filo dice dove si riaccende.
+    creaImmagini: { enabled: true },
     // #2923 — sotto un rifiuto del modello, la riga che lo attribuisce al modello e il bottone per cercare o aprire da sé.
     rifiutoModello: { enabled: true },
     // #969 — i contatori giornalieri anonimi (decisione dell'owner D52: accesi di serie). Spenti, non si conta niente
