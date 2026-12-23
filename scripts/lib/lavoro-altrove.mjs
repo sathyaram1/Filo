@@ -67,7 +67,7 @@ const FIRMA = '%an%x00%ae%x00%at%x00%s';
 export function fattiQui(root, { dal = '', ref = '' } = {}) {
   const inizio = Math.floor(Date.parse(String(dal || '')) / 1000);
   const g = gitIn(root);
-  const leggi = (dove, cosa) => gitIn(dove)(['log', '-g', '--date=unix', `--format=%H%x09%gd%x09${FIRMA}%x09%gs`, cosa, '--']);
+  const leggi = (dove, cosa) => gitIn(dove)(['log', '-g', '--date=unix', `--format=%H%x00%gd%x00%gs%x00${FIRMA}`, cosa, '--']);
   const voci = [];
   for (const r of [leggi(root, '--branches'), ...worktree(g).map((w) => leggi(w.cartella, 'HEAD'))]) {
     const ultima = new Map();
