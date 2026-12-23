@@ -1522,7 +1522,7 @@
   // Quello che il menu chiede al main prima di aprirsi, insieme: la cronologia degli appunti (solo nello strato dei
   // riquadri, getClipboardHistory) e lo stato delle icone della finestra portate nella fila (Indietro spento senza dove
   // tornare).
-  async function primaDelMenu(sito = null) {
+  async function primaDelMenu(sito = null, target = null) {
     const [cronologia] = await Promise.all([
       Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
       chiediEccezioniDelSito(),
