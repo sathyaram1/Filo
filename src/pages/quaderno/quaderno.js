@@ -65,8 +65,16 @@
     if (d.sempreAperte && d.sempreAperte.length) {
       out.push({ id: 'siti', titolo: 'Siti sempre aperti', righe: d.sempreAperte.map((s) => ({ tipo: 'sito', host: s.host, testo: `Tieni sempre aperto ${s.host}`, nata: s.ts, fonti: [] })) });
     }
-    if (d.nascoste && d.nascoste.length) {
-      out.push({ id: 'nascoste', titolo: 'Nascoste', nascoste: true, righe: d.nascoste.map((n) => ({ ...n, tipo: 'nascosta' })) });
+    // Il diario delle conversazioni (#1563.2): dalla riga più recente, le ore e poi i giorni.
+    const D = d.diario || {};
+    const giorni = [...(D.giorni || [])].reverse();
+    const righe = (l) => l.map((r) => ({ ...r, tipo: 'diario' }));
+    const recenti = [...(D.ore || [])].reverse().concat(giorni.slice(0, GIORNI_APERTI));
+    if (recenti.length) out.push({ id: 'diario', titolo: 'Diario', lungo: true, righe: righe(recenti) });
+    if (giorni.length > GIORNI_APERTI) out.push({ id: 'diario-prima', titolo: 'Giorni più vecchi', lungo: true, chiuso: true, righe: righe(giorni.slice(GIORNI_APERTI)) });
+    const nascoste = [...(d.nascoste || []), ...(D.nascoste || []).map((n) => ({ ...n, diario: true }))];
+    if (nascoste.length) {
+      out.push({ id: 'nascoste', titolo: 'Nascoste', chiuso: true, righe: nascoste.map((n) => ({ ...n, tipo: 'nascosta' })) });
     }
     return out;
   }
