@@ -111,12 +111,15 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
     if (estranei.length) return no(`${corti(estranei)}: non ${estranei.length === 1 ? 'è nato' : 'sono nati'} qui durante questo lavoro. Porto solo i commit fatti in questo deposito${attesa.since ? ` dal ${attesa.since}` : ''}; il lavoro di altri non si porta, e se ti serve lo dici nel report.`);
   } else {
     if (qui === ramo) return no(`la cartella è già su "${ramo}": di' quali commit portarci (porta-commit <sha>…, dal più vecchio).`);
-    const trovati = commitFuoriDa(root, `refs/heads/${ramo}`, 'HEAD', { dal: attesa.since, escludi: qui });
+    const dove = `refs/heads/${ramo}`;
+    const { nati, copie } = fattiQui(root, { dal: attesa.since, ref: dove });
+    const fuori = (quali) => commitFuoriDa(root, dove, 'HEAD', { dal: attesa.since, escludi: qui, nati: () => quali });
+    const trovati = fuori(nati);
     if (!trovati) return no(`non so quando è iniziato il lavoro: di' quali commit portare su "${ramo}" (porta-commit <sha>…, dal più vecchio).`);
     chiesti = trovati;
+    const lasciati = fuori(copie);
+    if (lasciati.length) righe.push(`Lasciati dove sono, perché rifatti da commit non nati in questo lavoro: ${corti(lasciati)}.`);
   }
-
-  const righe = [];
   if (qui !== ramo) {
     const c = g(['checkout', '-q', ramo, '--']);
     if (!c.ok) return no(`la cartella non torna su "${ramo}": ${rigaDiErrore(c.out)}`);
