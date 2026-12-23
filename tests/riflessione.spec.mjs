@@ -248,6 +248,7 @@ test('quello che al livello di autonomia vuole un sì aspetta nella riga: «Fall
   await riga(casa).locator('.dash-pagine-testa').click();
   const voci = riga(casa).locator('.dash-riflessione-voce');
   await expect(voci).toHaveCount(2);
+  await expect(voci.nth(0)).toContainText('la parola bollette trova anche enel energia');
   await casa.screenshot({ path: `${SHOTS}/riflessione-proposte.png` });
   await voci.nth(1).getByRole('button', { name: 'No' }).click();
   await expect(voci.nth(1)).toContainText('lasciato stare');
