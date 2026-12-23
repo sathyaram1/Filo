@@ -51,5 +51,6 @@ export function cloneDelServer() {
   committa(clone, 'altro.txt', 'secondo\n');
   git(clone, 'update-ref', 'refs/remotes/origin/worker/secondo', 'HEAD');
   git(clone, 'checkout', '-q', '-b', 'worker/nuovo', 'main');
+  writeExpectation(app, { branch: 'worker/nuovo', id: 'fid', tentativi: ['worker/primo', 'worker/secondo'] });
   return { app, clone };
 }
