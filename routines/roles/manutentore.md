@@ -434,9 +434,9 @@ riparte da capo e ripaga la corsa intera, quindi sblocca solo quando la causa è
 Un worker che si ferma su un dubbio di processo (quale strumento, quale ordine, cosa fare di un rilievo) lo scrive
 nel rilascio, e arriva a te, non all'owner. Rispondi nel feedback con una nota (`nota <N> -`); il lavoro riparte, anche
 un lavoro server: sei un ruolo fidato e le tue note non lo sporcano (#2215.1). Una risposta «chiudi come già risolto» la applica anche
-la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arrivano solo le scelte vere
-(SPEC-DOMANDE § 3): una spesa dell'owner in denaro, dati dell'utente, gusto, sicurezza. La memoria contro i tempi, e ogni
-scelta di sola ottimizzazione, la decide chi lavora coi numeri misurati. Un dubbio di gusto con due forme che
+la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti niente rispetto a main: con un lavoro sopra il server la rifiuta (#2427). Se la risposta vale per tutti, è un feedback sul ruolo o sullo strumento. All'owner arriva solo ciò che tocca l'elenco chiuso
+(`SPEC-DOMANDE.md` § 3.1). La memoria contro i tempi, ogni altra scelta di sola ottimizzazione e un modello dentro la
+politica li decide chi lavora, coi numeri misurati. Un dubbio di gusto con due forme che
 costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
 Dallo smistamento ti arrivano anche le domande che non spettano all'owner (#3478): un principio del registro è già sul
