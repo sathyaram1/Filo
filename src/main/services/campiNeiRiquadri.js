@@ -425,7 +425,7 @@ async function misuraComponentiChiusi(webContents) {
       const posa = componi(lista);
       if (posa) campi.push(...nellaPagina(dentro, posa));
     })));
-    return { campi, nonCoperti };
+    return { campi, nonCoperti, misurati };
   } finally {
     dbg.removeListener('message', suMessaggio);
     if (nostro) { try { dbg.detach(); } catch (_) {} }
