@@ -1062,7 +1062,7 @@ module.exports = function register(on, ctx) {
         ? providerRouting({ ...eff, providerSort: '' }, explicitModel ? tuning.sort : sortDelClic, pesi)
         : providerRouting(eff, SN_CONST.ordinamentoPerUtente(eff.ordineHost, tuning.sort, ''), pesi);
       if (kind !== 'text') {
-        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname });
+        return await probeNonText({ settings: eff, kind, provider, apiKey, model, routing, nickname, quality: regEntry ? regEntry.quality : msg.quality });
       }
       const messages = [{ role: 'user', content: 'Conta da 1 a 20 separando con virgole, senza testo extra.' }];
       const startMs = performance.now();
