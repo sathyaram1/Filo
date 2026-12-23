@@ -213,6 +213,6 @@
 
   global.SN_RIFLESSIONE = {
     DI_SERIE, LIMITI, FONTI, TENTATIVI, GIRI, normalizza, argomentoAcceso, oraDaTesto, minutiDi, giornoDi, inizioDi, fineDi, apre,
-    decidi, scarica, finestra, leggiArgomento, permessa, entroIlTetto, statoPer, daFare, chiudiGiorno, titoloRiga, quando,
+    decidi, scarica, finestra, leggiArgomento, conosci, conosciuti, trova, permessa,entroIlTetto, statoPer, daFare, chiudiGiorno, titoloRiga, quando,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
