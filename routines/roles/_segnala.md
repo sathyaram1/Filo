@@ -9,6 +9,7 @@ misura:
 - i dati dell'utente;
 - il gusto;
 - la direzione di prodotto (semplicità contro potenza, per esempio);
+- la sicurezza, una spesa sua in denaro, una scelta difficile da disfare;
 - un costo che non si stima perché manca il dato (uso previsto ignoto, prezzo
   non disponibile).
 
