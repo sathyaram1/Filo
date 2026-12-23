@@ -10,7 +10,7 @@
   const FUNZIONE = 'image_gen';
 
   const REGISTRO = Object.freeze({
-    // «Alta» costa il doppio senza differenze visibili: la prova alla cieca dell'owner sta nel feedback.
+    // «Alta» costa di più senza differenze visibili nella prova alla cieca dell'owner: si può scegliere, non parte da sola.
     'flux-veloce': Object.freeze({ provider: 'openrouter', model: FLUX, label: 'FLUX 3.1 veloce', quality: 'low', inputs: ['text'], outputs: ['image'] }),
     'flux-alta': Object.freeze({ provider: 'openrouter', model: FLUX, label: 'FLUX 3.1 alta', quality: 'high', inputs: ['text'], outputs: ['image'] }),
     'flux-klein': Object.freeze({ provider: 'openrouter', model: KLEIN, label: 'FLUX 3 Klein, pesi aperti', weights: 'open', inputs: ['text'], outputs: ['image'] }),
