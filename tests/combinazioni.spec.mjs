@@ -83,6 +83,8 @@ test('in Preferenze una combinazione si cambia premendo i tasti, e una presa dic
   const riga = (id) => pref.locator(`#scorciatoieFilo [data-combinazione="${id}"]`);
   await expect(pref.locator('#scorciatoieFilo [data-combinazione]')).toHaveCount(3);
   await expect(riga('translate')).toContainText('Traduci (tasto destro)');
+  expect(await pref.locator('#scorciatoieFilo .sc-riga').evaluateAll((els) => els.slice(4).map((r) => r.dataset.combinazione)),
+    'sotto le quattro di Filo').toEqual(['search', 'share', 'translate']);
   await riga('share').locator('.sc-tasti').click();
   await pref.keyboard.press('Alt+K');
   await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»');
