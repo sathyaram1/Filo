@@ -181,9 +181,11 @@ prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui
     const chiestiPrima = f.chiesti().length;
     const via = (re) => f.lib.filter((l) => re.test(l.via)).map((l) => l.via);
     // guava non serve più. Il .module Gradle non lo chiede: trova il .pom e ripiega in silenzio.
+    // Il .pom di asm è di una versione che perde: Gradle riesce anche senza, ma dove c'è lo vuole fra le impronte.
     f.cambia({
+      tollera: [...via(/asm-tree.*pom$/), ...via(/plugin-2\.4\.21\.pom$/).map((v) => v.replace(/pom$/, 'jar'))],
       // Di un .aar cerca anche il .jar, che non esiste: non è una versione sbagliata.
-      chiede: [via(/\.pom$/).filter((v) => !v.includes('guava')), [...via(/asm-tree.*jar$/), ...via(/\.aar$/).map((v) => `${v}|${v.replace(/aar$/, 'jar')}`)]],
+      chiede: [via(/\.pom$/).filter((v) => !/guava|asm/.test(v)), [...via(/asm-tree.*jar$/), ...via(/\.aar$/).map((v) => `${v}|${v.replace(/aar$/, 'jar')}`)]],
       impronte: vecchie.replace(/ *<component group="com\.google\.guava"[\s\S]*?<\/component>\n/, '').replace(/ *<artifact name="ui-android-1\.0\.(?:pom|module)">[\s\S]*?<\/artifact>\n/g, ''),
     });
     const r = f.prepara('--aggiorna-verifica');
