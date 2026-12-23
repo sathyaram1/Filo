@@ -884,6 +884,16 @@ e la prova la dichiarava lui al server. Adesso:
   sicurezza, non in fondo; ma chi ha già il verde sul main di adesso si fonde
   prima che lui accenda la sua prova, salvo un lavoro server che tiene il posto
   (#3836);
+- **L5 prima della fila** (#3619, `src/routine/l5PrimaDellaFila.js`): L5
+  dipende dal diff, non dagli unit, quindi il giro lo guarda appena il
+  controllo di sicurezza passa. Chi si ferma va all'owner o al manutentore
+  senza chiedere una corsa e senza entrare in fila: da dentro, uscendo,
+  faceva ripartire tutti quelli dietro. Col sì il lavoro entra in fila col
+  posto del suo verdetto e prova gli unit; il sì resta legato alle modifiche
+  approvate. Chi la regola del server o la fiducia fa passare resta in fila, e
+  si registra alla fusione. L'esame non sostituisce niente: la fusione riguarda
+  L5 sul diff vero, e un blocco nuovo ferma come prima. Se GitHub non risponde
+  si riprova al giro dopo; al terzo guasto L5 lo guarda solo la fusione;
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
   sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
