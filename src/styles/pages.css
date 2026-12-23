@@ -873,8 +873,6 @@ em, i, cite, dfn, var, address { font-style: normal; }
 }
 .sn-page .sn-clip-remove:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Ricerca fra le voci copiate: la cronologia arriva a cinquanta voci e nel
-   riquadro se ne vedono sette per volta. */
 .sn-page .sn-clip-search { margin: 8px 0; }
 .sn-page .sn-clip-search input {
   width: 100%;
