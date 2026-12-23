@@ -370,9 +370,19 @@ function dipintaSu(img, lista, scala) {
 
 /** La foto di `wc` per un modello: `{ ok: true, img, piena }` coperta, o `{ ok: false, code, piena? }` quando qualcosa
  *  non si può coprire (`code` fra le chiavi di PERCHE) o la foto è vuota (`vuota`). `piena` è per chi la tiene lui. */
-async function fotoPerModello(wc) {
+function fotoPerModello(wc) {
+  return fotoCoperta(wc);
+}
+
+/** La foto per il feedback, con le stesse risposte: password e carta coperte anche dentro i riquadri di altri siti, che
+ *  restano in vista perché lì spesso sta il difetto segnalato (#2116.3). Mai alla chat né all'Aiuto. */
+function fotoPerSegnalazione(wc) {
+  return fotoCoperta(wc, { riquadriInVista: true });
+}
+
+async function fotoCoperta(wc, opzioni) {
   if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) return { ok: false, code: 'vuota' };
-  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc));
+  const { img, pagine: [p] } = await copertureIntorno([wc], () => fotoDellaScheda(wc), opzioni);
   if (!img || img.isEmpty()) return { ok: false, code: 'vuota' };
   if (p.no) return { ok: false, code: p.no, piena: img };
   if (!p.lista.length) return { ok: true, img, piena: img };
