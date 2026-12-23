@@ -47,6 +47,9 @@
     return `m:${it.via.modulo}|${it.via.riga}`;
   };
 
+  // Il diario cresce di una riga al giorno: i giorni oltre questi stanno chiusi, e il quaderno resta corto.
+  const GIORNI_APERTI = 14;
+
   function gruppi(d) {
     const out = [];
     // Le memorie che la compattazione ha proposto da una conversazione che aveva letto testo di fuori: entrano solo col
