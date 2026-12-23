@@ -122,7 +122,7 @@ test('dal freddo «Più veloce» arriva da solo all\'host che finisce prima, in 
   expect(ultima.order).toBeUndefined();
   expect(ultima.sort).toBe('throughput');
 
-  // Il canale nuovo non risponde a un sito.
+  // Il canale nuovo dà tempi e nomi di host, mai un testo della cronologia.
   const canale = await opzioni.evaluate(() => chrome.runtime.sendMessage({ type: 'host_velocita' }));
   expect(canale.ok).toBe(true);
   expect(JSON.stringify(canale)).not.toContain('domanda numero');
