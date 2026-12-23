@@ -89,8 +89,36 @@ test('senza un telefono pronto la prova dice cosa fare', () => {
 });
 
 test('la cache scaldata vale finché non cambia ciò che Gradle scarica', () => {
-  assert.equal(improntaDelProgetto(join(ROOT, 'android')), improntaDelProgetto(join(ROOT, 'android')));
-  assert.notEqual(improntaDelProgetto(join(ROOT, 'android')), improntaDelProgetto(join(ROOT, 'tests')));
+  const decidono = ['settings.gradle.kts', 'build.gradle.kts', 'app/build.gradle.kts', 'gradle.properties',
+    'gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'gradle/wrapper/gradle-wrapper.properties'];
+  const copia = cartellaTemporanea('android-impronta-');
+  try {
+    const riporta = (f) => { mkdirSync(dirname(join(copia, f)), { recursive: true }); copyFileSync(join(ROOT, 'android', f), join(copia, f)); };
+    decidono.forEach(riporta);
+    const prima = improntaDelProgetto(copia);
+    assert.equal(prima, improntaDelProgetto(join(ROOT, 'android')), 'la stessa per gli stessi file, dovunque stiano');
+    for (const f of decidono) {
+      appendFileSync(join(copia, f), '\n');
+      assert.notEqual(improntaDelProgetto(copia), prima, `${f} cambiato`);
+      rmSync(join(copia, f));
+      assert.notEqual(improntaDelProgetto(copia), prima, `${f} tolto`);
+      riporta(f);
+    }
+    assert.equal(improntaDelProgetto(copia), prima);
+  } finally {
+    togliCartella(copia);
+  }
+});
+
+test('i colori dell\'app sono quelli della finestra di Filo, col tema chiaro e con lo scuro', () => {
+  const css = leggi('src/renderer/shell.css');
+  const scuro = css.slice(css.indexOf('@media (prefers-color-scheme: dark)'));
+  const nelCss = (testo, nome) => testo.match(new RegExp(`--${nome}: (#[0-9a-f]{6});`, 'i'))[1].toUpperCase();
+  const nellApp = (cartella, nome) => leggi(`android/app/src/main/res/${cartella}/colors.xml`).match(new RegExp(`name="${nome}">(#[0-9A-F]{6})<`, 'i'))[1].toUpperCase();
+  for (const [cartella, testo] of [['values', css], ['values-night', scuro]]) {
+    assert.equal(nellApp(cartella, 'sfondo'), nelCss(testo, 'bg'), `${cartella}: sfondo`);
+    assert.equal(nellApp(cartella, 'testo'), nelCss(testo, 'fg'), `${cartella}: testo`);
+  }
 });
 
 test('il progetto: identificatore, versione propria e niente backup di Google', () => {
