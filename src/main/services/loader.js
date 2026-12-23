@@ -262,6 +262,7 @@ require(path.join(SVC, 'creditStore.js'));
 require(path.join(SVC, 'costTracker.js'));
 require(path.join(SVC, 'savedPages.js'));
 require(path.join(SVC, 'historyStore.js'));
+require(path.join(SVC, 'velocitaHost.js')); // #1371 — «Più veloce» coi tempi della cronologia, chiesto da modelGate a ogni chiamata
 require(path.join(SVC, 'cacheSiti.js'));  // #825.1 — la cache dei siti cancellati, per archivio e filo
 require(path.join(SVC, 'archivedTabs.js'));
 require(path.join(SVC, 'segnalazioniMie.js')); // #986 — la copia locale delle segnalazioni mandate da qui
