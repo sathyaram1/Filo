@@ -3155,7 +3155,7 @@
     }
     // #871, #1434 — la disposizione delle icone è cambiata altrove, o un'icona arriva dalla barra laterale.
     if (msg?.type === MSG.ICON_LAYOUT_CHANGED) {
-      try { MenuIcons.layoutCambiato?.(msg.layout); } catch (_) {}
+      try { MenuIcons.layoutCambiato?.(msg.layout, { ordine: msg.ordine === true }); } catch (_) {}
       return;
     }
     if (msg?.type === MSG.BARRA_FUORI) {
