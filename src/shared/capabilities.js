@@ -187,7 +187,7 @@
     },
     {
       id: 'schede-ferme', title: 'Le schede ferme liberano la memoria', category: 'navigation',
-      desc: 'Una scheda che non guardi da un po’ libera la memoria del computer: resta fra le altre con titolo e icona, e quando la apri si ricarica tornando al punto in cui eri, anche in un video in pausa, con Indietro e Avanti. Le schede riaperte con Filo e mai guardate lo fanno appena finito di caricarsi. Fermandoti col mouse su una scheda comincia già a ricaricarsi, senza far partire audio o video.',
+      desc: 'Una scheda che non guardi da un po’ libera la memoria del computer: resta fra le altre con titolo e icona, e quando la apri ne vedi subito l’immagine e intanto si ricarica, tornando al punto in cui eri, anche in un video in pausa, con Indietro e Avanti. Le schede riaperte con Filo e mai guardate lo fanno appena finito di caricarsi. Fermandoti col mouse su una scheda comincia già a ricaricarsi, senza far partire audio o video.',
       invoke: 'Automatico, dopo 30 minuti senza guardarla. Si spegne o si cambia il tempo in Preferenze → avanzate → Schede ferme, o chiedendolo a Filo.',
       doesNot: 'Non tocca le ultime tre schede usate, quelle bloccate o tenute sempre aperte, quelle che suonano, che ti mandano notifiche o cambiano titolo da sole (la posta, le chat), quelle con del testo scritto e non inviato, quelle che stanno caricando un file o hanno modifiche non salvate, la pagina che risponde a un modulo appena inviato, quelle con un riquadro di Filo aperto sopra, quelle che usano microfono, fotocamera, posizione o schermo, e le pagine di Filo. Non chiude nessuna scheda: quello lo fa l’archiviazione.',
     },
