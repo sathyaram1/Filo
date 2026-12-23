@@ -170,5 +170,4 @@ module.exports = {
   MODIFICA_SVEGLIA: azioneModificaSveglia,
   EVENTO_CALENDARIO: azioneEventoCalendario,
   prepara: PREPARA,
-  esitoPerModello,
 };
