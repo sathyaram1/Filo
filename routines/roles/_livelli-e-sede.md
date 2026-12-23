@@ -71,11 +71,12 @@ rilievo una riga scritta sotto una versione già uscita quando il ramo è
 partito: lì è rossa la sentinella del ramo stesso.
 
 **Il segno `?`** dopo la lettera (`[2i?]`, `[1i?]`, `[e?]`) dice che il
-rilievo chiede una decisione dell'owner, su un trade-off che non si misura
-(prodotto, gusto, dati dell'utente, un costo senza il dato per stimarlo:
-CLAUDE.md § Iniziativa), e porta la sua domanda (più sotto). Un dubbio di
-gusto con due forme che costano poco non lo porta: si chiede di metterlo in
-prova, come lì dice «Gusto che si prova». Non copre un
+rilievo chiede una decisione dell'owner, cioè tocca l'elenco chiuso di
+`SPEC-DOMANDE.md` § 3.1, e porta la sua domanda (più sotto). Fuori dall'elenco
+il rilievo non lo porta: dici l'opzione che consigli, e chi corregge la
+applica. Un dubbio di
+gusto con due forme che costano poco si chiede di metterlo in
+prova (CLAUDE.md § Iniziativa, «Gusto che si prova»). Non copre un
 trade-off di costo: deciso con la stima e le opzioni esposte, o coi numeri
 misurati se è di sola ottimizzazione (memoria contro tempi), non è un rilievo,
 altrimenti è un rilievo senza `?` (criteri di verifica, punto 8). Un difetto
