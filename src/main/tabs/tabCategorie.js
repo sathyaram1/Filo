@@ -151,7 +151,7 @@ const metodi = {
     // L'utente è andato altrove mentre aspettava (_catSeguiNavigazione toglie il segno): la copertura non è più sua.
     if (tab._catCopertura !== copertura) return;
     tab._catCopertura = null;
-    if (!this.tabs.includes(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
+    if (!this._viva(tab) || tab.view.webContents !== wc || wc.isDestroyed()) return;
     const d = this._decisioneBlocco(tab, url);
     if (d) {
       this._esitoApertura(tab, d);
