@@ -79,8 +79,8 @@ export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '', nati =
   const r = g(['log', '--no-merges', '--right-only', '--cherry-pick', '--format=%H', `${ref}...${testa}`, ...fuori.map((x) => `^${x}`)]);
   if (!r.ok || !r.out) return [];
   const portati = giaPortati(g, ref, fuori);
-  const nati = natiQui(root, { dal });
-  return r.out.split(/\r?\n/).map((l) => l.trim()).filter((sha) => nati.has(sha) && !portati.has(sha)).reverse();
+  const miei = nati();
+  return r.out.split(/\r?\n/).map((l) => l.trim()).filter((sha) => miei.has(sha) && !portati.has(sha)).reverse();
 }
 
 /**
