@@ -82,7 +82,7 @@
     if (correnti && correnti.autonomia && typeof correnti.autonomia === 'object') {
       out.autonomia = JSON.parse(JSON.stringify(correnti.autonomia));
     }
-    // Né manda di più ai modelli (#1589): alzarlo vuole «conferma».
+    // Né manda di più ai modelli (#1589): alzarlo vuole le parole del riquadro.
     const LP = global.SN_LIVELLI_PRIVACY;
     if (LP && correnti && correnti.security && out.security) {
       out.security.privacy = LP.piuStretta(correnti.security.privacy, out.security.privacy);
