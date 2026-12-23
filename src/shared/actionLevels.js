@@ -37,7 +37,8 @@
   }
   // Una voce è un testo altrui intero, o un array di pezzi quando porta anche parole di Filo.
   const elenco = (voci) => {
-    const testo = (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'string' ? x : `«${x.citazione}»`)).join('') : String(v));
+    const pezzo = (x) => (typeof x === 'string' ? x : `«${x.citazione.replace(/«/g, '‹').replace(/»/g, '›')}»`);
+    const testo = (v) => (Array.isArray(v) ? v.map(pezzo).join('') : String(v));
     return { elenco: voci.map(testo), ...(voci.some(Array.isArray) ? { pezzi: voci } : {}) };
   };
   const saltato = (x) => [cit(nomeLeggibile(x && x.nome)), `: ${nomeLeggibile(x && x.perche)}`];
