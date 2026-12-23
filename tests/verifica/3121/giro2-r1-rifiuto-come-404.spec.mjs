@@ -42,6 +42,15 @@ test('r1 una libreria prevista che il deposito dice di non avere fa rilanciare',
   });
 });
 
+test('r1 anche se è il descrittore di un plugin, alla versione che il progetto usa e ha fra le impronte', () => {
+  // Nel testo della scena tutti e due i depositi dicono «Resource missing» per kotlin.android 2.4.21, che esiste.
+  con({ gradle: [PLUGIN, PLUGIN_INESISTENTE] }, (f) => {
+    const r = f.prepara();
+    expect(r.uscita).toContain('✓ Android è pronto');
+    expect(r.codice).toBe(0);
+  });
+});
+
 test('una versione che non esiste continua a fermarsi al primo lancio', () => {
   con({ sempre: uscita(nonTrovata('org.esempio', 'libreria', '9.9')), tetto: 3 }, (f) => {
     const r = f.prepara();
