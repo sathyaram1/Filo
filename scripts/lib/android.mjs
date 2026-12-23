@@ -69,15 +69,9 @@ export function fileSotto(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(dir, join(e.parentPath, e.name)));
 }
 
-/** I .pom e .module nella cache di Gradle (gruppo/nome/versione/sha1/file), con la loro impronta. */
-export const descrittori = (moduli) => fileSotto(moduli).filter((f) => /\.(?:pom|module)$/.test(f)).map((f) => {
-  const [gruppo, nome, versione, , file] = f.split(sep);
-  return { gruppo, nome, versione, file, sha256: createHash('sha256').update(readFileSync(join(moduli, f))).digest('hex') };
-});
-
 /**
- * Le impronte scritte da Gradle, più i descrittori che ha scaricato e non ha segnato: quelli che aveva già letto in un
- * lancio prima (genitori dei .pom, bom) li salta, e in un contenitore pulito la costruzione si fermerebbe su di loro. PURA.
+ * Le impronte scritte da Gradle, più i descrittori che ha letto e non ha segnato (genitori dei .pom, bom): senza, nel
+ * deposito non arriverebbero e la costruzione si fermerebbe su di loro. PURA.
  */
 export function completaImpronte(xml, file) {
   const componenti = new Map();
