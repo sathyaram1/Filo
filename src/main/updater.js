@@ -4,9 +4,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
 const R = require('./aggiornamentoRegole');
+const { installatoreValido, avviaProcesso } = require('./aggiornamentoDisco');
+const { cercaSostituta, senzaSostituta } = require('./sostitutaRilascio');
 
 const PAGINA_DOWNLOAD = 'https://filo.red';
 const FILE_RICORDO = 'aggiornamento-pronto.json';
