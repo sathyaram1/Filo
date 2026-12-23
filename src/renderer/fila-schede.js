@@ -268,7 +268,9 @@
     window.addEventListener('resize', sciogliLarghezze);
     // Le larghezze dipendono dal posto della fila: si rifanno quando cambia la finestra o compare un indicatore.
     const rimisura = () => { if (!larghezzeFerme) misuraLarghezzeChieste(); };
-    window.addEventListener('resize', rimisura);
+    // Un posto nuovo non tiene le larghezze di prima nemmeno col puntatore sulla fila: a schermo intero la vista scende
+    // da zero proprio sotto di lui, e quelle misurate da chiusa resterebbero.
+    window.addEventListener('resize', () => { larghezzeInVigore = null; rimisura(); });
     try {
       new MutationObserver(rimisura).observe(filaEl, { attributes: true, attributeFilter: ['hidden'], subtree: true });
     } catch (_) {}
