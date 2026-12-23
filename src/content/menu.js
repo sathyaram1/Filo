@@ -1366,6 +1366,8 @@
   // `tieneAperto`: l'icona apre qualcosa nel menu (il campo del collegamento) e riceve il bottone come ancora.
   function premi(b, it, chiudi = true) {
     if (it.id) lettura.clic(it.id);
+    // Prima di chiudere: dopo, la griglia che dice il tipo di menu non c'è più.
+    usata(b.closest('.sn-menu-griglia')?.__snContesto, it.id);
     if (it.tieneAperto) {
       try { it.onClick && it.onClick(b); } catch (er) { console.error(er); }
       return;
