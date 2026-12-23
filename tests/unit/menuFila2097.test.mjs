@@ -10,6 +10,8 @@ import { readFileSync } from 'node:fs';
 
 const require = createRequire(import.meta.url);
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+globalThis.self = globalThis;
+require(join(root, 'src', 'shared', 'icons.js'));
 require(join(root, 'src', 'shared', 'disposizioneIcone.js'));
 require(join(root, 'src', 'renderer', 'menu-fila.js'));
 require(join(root, 'src', 'shared', 'suoneriaTempi.js'));
