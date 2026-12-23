@@ -85,7 +85,8 @@
   // in un elenco, dopo `@`, come `file://`, `\\?\C:\`, condivisione amministrativa `\\host\C$\`, `/c/` di Git Bash.
   function formeDi(parola, c) {
     const forme = new Set([parola]);
-    const valore = /^[^=]*=(.+)$/.exec(parola) || /^-{1,2}[A-Za-z][\w-]*:(.+)$/.exec(parola) || /^-[A-Za-z]([~\\/.].+)$/.exec(parola);
+    // Il `=` di un indirizzo web (`…/dati.json?path=/`) è un parametro del sito, non un'opzione con un percorso.
+    const valore = /^https?:\/\/\S+$/i.test(parola) ? null : /^[^=]*=(.+)$/.exec(parola) || /^-{1,2}[A-Za-z][\w-]*:(.+)$/.exec(parola) || /^-[A-Za-z]([~\\/.].+)$/.exec(parola);
     if (valore) forme.add(valore[1]);
     for (const f of [...forme]) for (const x of f.split(/[,;]/)) forme.add(x);
     for (const f of [...forme]) if (/\s/.test(f)) for (const x of f.split(/\s+/)) forme.add(x);
