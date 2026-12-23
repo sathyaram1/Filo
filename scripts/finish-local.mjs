@@ -380,6 +380,8 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdCosto.js', PROVE_COMANDI],
   ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdOpzioniRete.js', PROVE_COMANDI],
+  ['src/shared/cmdRigaDiRete.js', PROVE_COMANDI],
   ['src/shared/cmdTestiRete.js', PROVE_COMANDI],
   ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
