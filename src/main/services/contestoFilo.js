@@ -129,7 +129,7 @@ function ricordaGiro(chat, ts, { messaggi, testo, reasoningDetails, azioni, segu
   while (giri.size > MAX_ESITI) giri.delete(giri.keys().next().value);
 }
 
-// Le righe di memoria cancellate per sempre (#3267), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
+// Le righe di memoria e del diario cancellate per sempre (#3267, #1563.2), solo in memoria: le copie da ripulire vivono quanto Filo aperto, e il
 // turno in corso o la storia di una scheda possono riportarle dopo la cancellazione. `componi` le toglie a ogni richiesta.
 const righeCancellate = new Set();
 const rigaPulita = (r) => String(r == null ? '' : r).replace(/^\s*[-•*]\s+/, '').trim();
