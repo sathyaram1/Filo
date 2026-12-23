@@ -148,7 +148,7 @@
       default: 'sistema',
     },
     'icone.corso.durata': {
-      label: 'Durata del movimento mentre una cosa è in corso (da 0 a 3)',
+      label: 'Durata del movimento delle icone mentre una cosa è in corso',
       aiuto: 'Quanto dura un giro dell\'icona mentre una cosa è in corso: 1 è la durata di serie, 2 il doppio, con 0 resta ferma.',
       type: 'factor',
       css: '--sn-icone-corso',
