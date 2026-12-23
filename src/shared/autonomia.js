@@ -210,7 +210,7 @@
   // `dal`: da quando vale il livello di adesso (CAMBI_DA_QUANDO), se si sa.
   function confermaAlzata(id, da = LIVELLO_PREDEFINITO, { dal = null } = {}) {
     if (!global.SN_RIQUADRO && typeof require === 'function') { try { require('./riquadroConferma.js'); } catch (_) {} }
-    return { riquadro: global.SN_RIQUADRO.livello({ da: livelloAttivo(da), a: livelloDa(id) }) };
+    return { riquadro: global.SN_RIQUADRO.livello({ da: livelloAttivo(da), a: livelloDa(id), dal }) };
   }
   function richiestaSpostamentoFonte(da, a) {
     if (!classeValida(a)) return 'no';
