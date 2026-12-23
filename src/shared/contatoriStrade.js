@@ -31,7 +31,7 @@
   // I tasti di chi arriva da un altro browser, per nome: mai il tasto premuto.
   const TASTI = Object.freeze(['ctrl_t', 'ctrl_shift_t', 'ctrl_w', 'ctrl_l', 'ctrl_r', 'salto_scheda', 'alt_freccia',
     'ctrl_tab', 'ctrl_shift_tab', 'ctrl_h', 'ctrl_j', 'ctrl_d', 'ctrl_f', 'f5', 'f6', 'f11']);
-  // Ctrl/Cmd+Shift+T che dà una scheda chiusa subito senza navigare, Ctrl/Cmd+L che porta alla home lasciata senza scrivere.
+  // Ctrl/Cmd+Shift+T che dà una scheda chiusa subito senza navigare, Ctrl/Cmd+L con la barra dell'indirizzo chiusa senza copiare né scrivere.
   const MANCATA = 'aspettativa_mancata';
   const MANCATE = Object.freeze(['ctrl_shift_t', 'ctrl_l']);
   const MANCATA_MS = 10 * 1000;
