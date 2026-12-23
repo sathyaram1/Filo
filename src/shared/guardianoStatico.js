@@ -1207,6 +1207,9 @@
     return haFinestra(piatto, finestre) ? togliFinestre(t, finestre, segno) : t;
   }
 
+  // Tutta di seguito vale anche come la scrivono un indirizzo (lo spazio «+») e un JSON (virgolette e barre con «\»).
+  const comeDigitata = (v) => new RegExp([...v].map((c) => (/\s/.test(c) ? '[\\s+]' : `${/["\\]/.test(c) ? '\\\\?' : ''}${escRe(c)}`)).join(''), 'gi');
+
   function chiaviDi(segreti) {
     const chiavi = [];
     const finestre = new Set();
