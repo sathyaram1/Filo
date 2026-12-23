@@ -171,15 +171,16 @@ function wireWindowCommon(win, tabs) {
   // Spiega, Traduci, Salva per dopo e Aiuto anche col fuoco sulla barra.
   collegaScorciatoie(win.webContents, win);
 
-  // Il menu a comparsa nasce con la barra pronta: il primo clic lo trova carico (#1090). Il setTimeout fa partire prima il ripristino delle schede.
+  // Il menu a comparsa nasce subito dopo la prima scheda: il primo clic lo trova carico (#1090).
   win.webContents.once('did-finish-load', () => {
     // I valori di Chromium per gli hint dettagliati (#1616.3), prima che una pagina di accesso li chieda.
     try { require('./services/clientHints').leggiValoriNativi(win.webContents); } catch (_) {}
-    setTimeout(() => {
+    require('./tabs/primaScheda').dopoLaPrimaScheda(win).then(() => {
+      if (win.isDestroyed()) return;
       try { require('./popup-menu').preparaMenu(win); } catch (_) {}
       // Il fumetto, uno per l'app, nasce con la prima barra pronta: il primo suggerimento è come i successivi (#871.4).
       try { require('./popup-tooltip').preparaSuggerimento(win); } catch (_) {}
-    }, 0);
+    });
   });
 
   // Indietro e avanti senza tastiera (#685). Le due strade non si sovrappongono

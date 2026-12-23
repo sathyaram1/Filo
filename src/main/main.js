@@ -34,6 +34,8 @@ if (!app.requestSingleInstanceLock()) {
 // Dopo userData, prima di ogni altro require: un modulo caricato prima non passa dalla cache (#2118).
 const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
+const codiceInsieme = require('./codiceInsieme');
+codiceInsieme.accendi(app);
 // I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
 require('./misure').installa(require('electron'));
 
@@ -380,14 +382,14 @@ app.whenReady().then(async () => {
   mainWindow = createMainWindow();
   // Nelle prove, quando è nata la finestra e quando la prima scheda ha potuto partire (tests/seconda-apertura.spec.mjs).
   if (process.env.NODE_ENV === 'test') {
-    globalThis.__filoAvvio = { finestra: Date.now(), pronti: null, msModuli, cacheCodice: cacheCodice.accesa() };
+    globalThis.__filoAvvio = { finestra: Date.now(), pronti: null, msModuli, cacheCodice: cacheCodice.accesa(), codiceInsieme: codiceInsieme.stato() };
     pronti.then(() => { globalThis.__filoAvvio.pronti = Date.now(); });
   }
 
   // Dopo la prima scheda: niente di questo cambia come si apre.
   pronti.then(() => {
     // Qualche secondo dopo, per prendere anche i moduli che l'avvio carica in ritardo.
-    setTimeout(() => cacheCodice.scrivi(), 5000).unref?.();
+    setTimeout(() => { cacheCodice.scrivi(); codiceInsieme.scrivi(); }, 5000).unref?.();
     // I cookie dei tracker rimasti da una chiusura brusca (quella normale li toglie uscendo).
     try { require('./services/cookies').wipeTrackerCookies(s).catch(() => {}); } catch (_) {}
     // #711 — l'elenco ufficiale dei firmatari C2PA: rilegge la copia su disco e la rinfresca quando è vecchia.
