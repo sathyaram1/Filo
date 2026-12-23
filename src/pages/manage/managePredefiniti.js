@@ -865,7 +865,10 @@
   const mostrata = () => !!document.querySelector('.mg-tab[data-tab="predefiniti"].mg-tab--active');
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'predefiniti') aMostra(); });
   if (window.filo && window.filo.onBroadcast) {
-    window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra(); });
+    window.filo.onBroadcast((m) => {
+      if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra();
+      if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'predefiniti') rileggi();
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
