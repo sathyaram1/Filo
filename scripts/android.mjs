@@ -237,16 +237,21 @@ async function riempiDaZero(qui, cartella, extra = []) {
 
 /**
  * Riscrive le impronte da capo, così quelle delle librerie tolte non restano ammesse. Se si ferma rimette le vecchie.
- * In un deposito suo e vuoto: in quello di tutti ci sono file di altri rami, che non vanno ammessi.
+ * In un deposito suo e vuoto: in quello di tutti ci sono file di altri rami, che non vanno ammessi. E con una cartella di
+ * Gradle vuota, senza i resti della costruzione: ciò che ricorda già non lo chiede, e a un altro contenitore mancherebbe.
  */
-async function aggiornaVerifica(qui, versioni) {
+async function aggiornaVerifica(chi, versioni) {
   const prima = existsSync(VERIFICA) ? readFileSync(VERIFICA) : null;
-  const nuovo = join(cartellaGradle(), 'filo-android', 'deposito-nuovo');
-  const via = () => rmSync(nuovo, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  const casa = join(cartellaGradle(), 'filo-android', 'impronte');
+  const qui = { ...chi, casa };
+  const nuovo = join(casa, 'deposito');
+  const via = () => rmSync(casa, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   console.log('▸ Cerco da capo ogni libreria per calcolare le impronte');
   try {
     via();
     mkdirSync(nuovo, { recursive: true });
+    symlinkSync(join(cartellaGradle(), 'wrapper'), join(casa, 'wrapper'), 'junction');
+    for (const resti of ['.gradle', 'build', join('app', 'build')]) rmSync(join(PROGETTO, resti), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
     const senzaControllo = ['--dependency-verification', 'off'];
     await riempiDaZero(qui, nuovo, senzaControllo);
