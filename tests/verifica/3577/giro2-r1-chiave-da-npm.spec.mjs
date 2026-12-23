@@ -2,10 +2,10 @@
 // file. La chiave che si voleva rimettere non torna su GitHub. Si lancia npm come arriva da lì; GitHub e gh sono finti.
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { creaFirma, leggiFirma } from '../../../scripts/lib/android-firma.mjs';
 
 const ROOT = resolve(process.cwd());
