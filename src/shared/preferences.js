@@ -1465,7 +1465,7 @@
         const t = String(v == null ? '' : v).trim().toLowerCase();
         // «il menu resta aperto dopo il clic: no» vale subito, «sì» la conferma.
         const si = parsePrefBool(v);
-        const chiusura = /conferm|resta|attimo/.test(t) ? 'conferma' : /subito|immediat/.test(t) ? 'subito'
+        const chiusura = /\b(?:non|senza)\b|subito|immediat/.test(t) ? 'subito' : /conferm|resta|attimo/.test(t) ? 'conferma'
           : si === null ? '' : si ? 'conferma' : 'subito';
         if (!chiusura) return null;
         return { partial: { menuIcone: { chiusura } }, label: `Il menu del tasto destro dopo il clic → ${chiusura === 'subito' ? 'si chiude subito' : 'resta un attimo per la conferma'}` };
