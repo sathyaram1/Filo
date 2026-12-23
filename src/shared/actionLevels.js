@@ -2163,6 +2163,32 @@
         return r.acceso === false ? 'Wi-Fi spento' : r.acceso === true ? 'Wi-Fi acceso' : 'Wi-Fi cambiato';
       },
     },
+    // #2407 — la modalità si rimette e una scheda sospesa si ricarica (con del testo scritto dentro non si sospende): 1.
+    // Chiudere un programma è 2: il lavoro dentro non è di Filo, e non tutti chiedono se salvarlo.
+    BATTERIA: {
+      campo: null,
+      costo: (a) => {
+        const r = a && a._richiestaSistema;
+        return !r || r.errore || r.chiudi ? 2 : 1;
+      },
+      fonte: (a, out) => nomiDiSistema(a, out, 'batteria'),
+      describe: (a) => {
+        const r = (a && a._richiestaSistema) || {};
+        const nome = (a && a._nomeSistema) || r.nome || '';
+        if (r.modalita) return `Mettere la batteria in modalità ${global.SN_BATTERIA.nomeModalita(r.modalita).toLowerCase()}`;
+        if (r.chiudi) return ['Chiudere il programma ', cit(nome), '\n\nÈ come premere la X delle sue finestre: se hai qualcosa di non salvato, di solito te lo chiede lui.'];
+        if (r.sospendi) return ['Sospendere la scheda ', cit(nome)];
+        return 'Leggere quanto dura la batteria e cosa la consuma';
+      },
+      describeDone: (a) => {
+        const r = (a && a._richiestaSistema) || {};
+        const nome = (a && a._nomeSistema) || r.nome || '';
+        if (r.modalita) return `Batteria in modalità ${global.SN_BATTERIA.nomeModalita(r.modalita).toLowerCase()}`;
+        if (r.chiudi) return a && a._output && a._output.chiuso === false ? `Chiesto a «${nome}» di chiudersi` : `Chiuso «${nome}»`;
+        if (r.sospendi) return `Sospesa la scheda «${nome}»`;
+        return 'Letti durata e consumi della batteria';
+      },
+    },
     // Costo 1 (#2377): subito, senza domanda; un blocco non voluto costa solo la password.
     BLOCCA_PC: {
       costo: 1,
