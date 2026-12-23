@@ -1932,6 +1932,8 @@
         const id = String((a && (a.icona ?? a.id)) || '').trim();
         // Un nome che Filo non conosce l'ha scritto il modello: nel riquadro.
         const nome = D && D.esiste(id) ? `«${D.nome(id)}»` : (id ? cit(id) : 'un\'icona');
+        const b = D ? D.bloccoDellAzione(a) : null;
+        if (b !== null) return [b ? 'Bloccare ' : 'Sbloccare ', nome, ' nel tasto destro'];
         const d = doveDellIcona(a);
         return ['Spostare ', nome, d ? ` ${d}` : ''];
       },
