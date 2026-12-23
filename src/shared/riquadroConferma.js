@@ -76,7 +76,7 @@
     if (Object.prototype.hasOwnProperty.call(NOMI_FONTI, chiave)) return NOMI_FONTI[chiave];
     if (chiave.startsWith('sito:') && chiave.length > 5) return `la pagina ${t(chiave.slice(5), 100)}`;
     const motivo = t(f.motivo, 160);
-    const m = /^(?:in questo compito )?ho letto (.+)$/i.exec(motivo);
+    const m = /^(?:in questo compito )?ho (?:ri)?letto (.+)$/i.exec(motivo);
     if (m) return m[1];
     const g = /^(?:in questo compito )?ho guardato dentro (.+)$/i.exec(motivo);
     return g ? `il contenuto di ${g[1]}` : 'un testo scritto da altri';
