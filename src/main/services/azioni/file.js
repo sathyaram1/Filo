@@ -92,6 +92,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       ok: !!r.ok,
       scaricato: fileScaricato(r.path),
       chiaveFile: chiaveDelFileLetto(r.path),
+      nellaCartellaPersonale: !!(r.path && C && !C.fuoriPerimetro(r.path, action._perimetro)),
       // Il percorso chiesto, quando NON è quello aperto davvero: il nome
       // era quasi giusto (accenti, trattino lungo) e il file è stato
       // ritrovato lo stesso. Va detto, non taciuto (#551).
