@@ -2929,7 +2929,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const errText = /context invalidated/i.test(raw)
         ? 'L\'estensione è stata ricaricata. Aggiorna la pagina (F5) per ricollegare la sidebar.'
         : (CE ? CE.sentence(err) : raw);
-      assistantEl = appendChatMessage('assistant', errText, { nelFilo: false });
+      assistantEl = appendChatMessage('assistant', errText, { nelFilo: false, catena });
       assistantEl.classList.add('sn-sidebar-msg-error');
       // La bolla d'errore la legge chi ha chiesto: si conta il tipo, mai la frase (#1461).
       try { global.SN_POPUP?.conta?.({ misura: 'errore-modello', code: String((err && (err.code || err.errorCode)) || ''), status: Number(err && err.status) || 0 }); } catch (_) {}
