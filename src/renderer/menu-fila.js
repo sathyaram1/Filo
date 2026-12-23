@@ -74,8 +74,8 @@
     if (api.onMenuAction) {
       api.onMenuAction((action) => {
         const a = String(action || '');
-        if (a === 'fila:nuova') api.tabs.open('filo://newtab/', 'tasto_destro_fila');
-        else if (a === 'fila:barra') api.barra?.commuta();
+        if (a === 'fila:nuova') api.tabs.open('filo://newtab/', 'tasto_destro_altro');
+        else if (a === 'fila:barra') api.barra?.commuta('tasto_destro_altro');
         else if (a === 'fila:chiudi-finestra') api.window.close();
         else if (a === 'fila:finestra-normale') api.window.apriNormale();
         else if (a === 'fila:riduci') api.window.minimize();
