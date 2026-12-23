@@ -329,9 +329,8 @@ html[data-schede-al-bordo] .tab-cima {
 .tab .close.bloccata > .aperto,
 .tab .close.bloccata:hover > .chiuso { display: none; }
 .tab .close.bloccata:hover > .aperto { display: contents; }
-/* Dietro la X non tiene posto: compare al passaggio sopra la fine del nome, che sfuma sotto di lei. Il suo posto vuoto
-   toglieva il nome alla scheda che comincia a suonare (#429, #1688). In fila viene subito dopo il nome e il margine le
-   toglie larghezza e gap: finisce dove finisce lui, qualunque segno gli stia dopo, senza contarli (#1688.1). */
+/* Dietro la X non toglie posto al nome (#429, #1688): lo segue in fila e il margine negativo la porta sopra la sua fine,
+   che sfuma, qualunque segno venga dopo. Una distanza fissa dal bordo la metteva sopra i segni (#1688.1). */
 .tab:not(.active):not(.misura) > .close {
   position: relative;
   margin-left: calc(-1 * (var(--croce) + var(--distacco)));
