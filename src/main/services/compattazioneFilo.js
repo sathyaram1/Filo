@@ -353,7 +353,8 @@ async function riassumiOra(incognito, ora) {
     const leggi = () => {
       const corrette = s.giorni.filter((g) => g && g.giorno === giorno && g.corretta);
       const dette = L().coperte(s.ore, corrette);
-      const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno);
+      // In ordine di tempo: una rimessa dall'utente è in fondo alla lista.
+      const ore = s.ore.filter((r) => L().giornoDi(r.a) === giorno).sort((x, y) => Date.parse(x.da) - Date.parse(y.da));
       return { corrette, ore, nuove: ore.filter((r) => !dette(r)) };
     };
     const { corrette, ore, nuove } = leggi();
