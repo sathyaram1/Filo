@@ -121,28 +121,6 @@ function scriviRicordo(r, file = percorsoRicordo()) {
   }
 }
 
-function sha512(file) {
-  return new Promise((resolve) => {
-    const h = crypto.createHash('sha512');
-    fs.createReadStream(file, { highWaterMark: 1024 * 1024 })
-      .on('error', () => resolve(null))
-      .on('data', (d) => h.update(d))
-      .on('end', () => resolve(h.digest('base64')));
-  });
-}
-
-// L'installatore è quello che electron-updater ha verificato: stesso nome e stessa impronta nella sua cache.
-async function installatoreValido(p) {
-  try {
-    if (!p || !p.file || !fs.statSync(p.file).isFile()) return false;
-    const info = JSON.parse(fs.readFileSync(path.join(path.dirname(p.file), 'update-info.json'), 'utf8'));
-    if (!info || info.fileName !== path.basename(p.file) || info.sha512 !== p.sha512) return false;
-    return (await sha512(p.file)) === p.sha512;
-  } catch (_) {
-    return false;
-  }
-}
-
 // ── L'installatore sparito (#1039.1): electron-updater toglie quello vecchio prima di scaricare una versione più nuova ──
 
 // Il file della versione `v`, se si sa dov'era: questa sessione o il ricordo su disco. null: non si sa, non si giudica.
