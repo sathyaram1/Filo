@@ -1529,7 +1529,7 @@ function riprova(id, scope = '') {
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
   // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
-  if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
+  if ((rec.via === 'streaming' || rec.via === 'clip') && !nonFinito(rec)) {
     const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
     if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
