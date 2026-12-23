@@ -3,7 +3,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
-const CANALI = new Set(['esegui', 'incolla', 'scegli', 'togli', 'svuota', 'tastiera', 'rotella', 'conta', 'copia', 'spiegazione', 'uso', 'posto']);
+const CANALI = new Set(['esegui', 'incolla', 'scegli', 'togli', 'rimetti', 'svuota','tastiera', 'rotella', 'conta', 'copia', 'spiegazione', 'uso', 'posto']);
 
 contextBridge.exposeInMainWorld('strato', {
   onMostra: (fn) => {
