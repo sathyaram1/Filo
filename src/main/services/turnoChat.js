@@ -598,7 +598,11 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       terminale,
     });
   };
-  let sezioniUtente = await sezioniCon();
+  let sezioniUtente = await comando.passo(sezioniCon, []);
+  // L'ultima attesa della preparazione, prima della fotografia: da lì in poi il turno va avanti intero o è un comando.
+  const ricordi = await comando.passo(() => comando.ricordi(ricordiP, ATTESA_RICORDI_MS), []);
+  // Un comando non porta il filo al modello: fotografarlo o consumarne la coda lo darebbe per mandato.
+  if (comando.preso()) filo = null;
   // Quando la parte dell'utente è partita l'ultima volta: oltre la durata della cache, a tratto grande, si compatta.
   const fotoPrima = ContestoFilo.ultimaFotografia(incognitoTurno);
   let fotografia = null;
