@@ -242,8 +242,9 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         const nota = document.createElement('div');
         nota.className = 'dash-bubble-note';
         nota.dataset.replay = '1';
-        if (riga.parti) Att.conRiquadri(nota, [`${riga.icona} `, ...riga.parti]);
-        else nota.textContent = `${riga.icona} ${riga.testo}`;
+        const testo = document.createElement('span');
+        Att.conRiquadri(testo, riga.parti || [riga.testo]);
+        nota.append(Att.segnoRiga(riga.icona), testo);
         if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
         metti(nota);
       }
