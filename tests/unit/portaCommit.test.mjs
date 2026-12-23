@@ -161,7 +161,6 @@ test('porta-commit prende solo i commit nati qui durante il lavoro: quelli scari
   git(altri, 'fetch', '-q', work, 'main'); git(altri, 'reset', '-q', '--hard', 'FETCH_HEAD');
   const straniero = committa(altri, 'straniero.txt', 'x\n');
   git(work, 'fetch', '-q', altri, 'main:refs/remotes/origin/worker/altri');
-  const vecchio = git(work, 'rev-parse', 'main');
   const punta = git(work, 'rev-parse', 'HEAD');
   const mio = committa(wt, 'mio.txt', 'mio\n');
   for (const lista of [[straniero], [mio, straniero], [vecchio]]) {
