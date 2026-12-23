@@ -69,7 +69,8 @@
   // Un carattere che un escape rende testo: fra virgolette, così chi legge le parole dopo non lo prende per un segno.
   const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
 
-  // I pezzi: { testo, aperta (una virgoletta non si chiude, e le parole non sono certe), dubbio (non si divide più) }. Un
+  // I pezzi: { testo, aperta (una virgoletta non si chiude, e le parole non sono certe), tubo (legge quello che stampa il
+  // pezzo prima), dubbio (non si divide più) }. Un
   // separatore fra virgolette o dopo un escape è testo, una redirezione se ne va col suo file, un sotto-comando (`$(…)`)
   // diventa un pezzo a sé e lascia al suo posto una variabile.
   function dividi(s, come, prof = 0) {
