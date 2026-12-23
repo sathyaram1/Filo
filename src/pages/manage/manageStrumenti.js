@@ -348,7 +348,7 @@
     const r = await chiedi({ type: T.recap });
     const o = r.ok && r.stato && Array.isArray(r.stato.ordine) ? r.stato.ordine : null;
     // Un ordine che il server non manda non si inventa: il campo resta com'è, vuoto è «per priorità» solo se letto.
-    if (o && document.activeElement !== ordNumeri) ordNumeri.value = o.join(', ');
+    if (o) BOZZE.mostra(ordNumeri, o.join(', '));
     ordNumeri.placeholder = o && !o.length ? 'nessun ordine: per priorità' : '812, 815, 815.2';
   }
   ordForm.addEventListener('submit', async (e) => {
