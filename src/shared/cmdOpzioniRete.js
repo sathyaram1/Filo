@@ -86,7 +86,7 @@
     rsync: /^(?:-[fT]|--(?:exclude-from|include-from|files-from|log-file|password-file|temp-dir|partial-dir|backup-dir|filter))$/,
     http: /^(?:-o|--output|--session|--cert|--cert-key)$/, https: /^(?:-o|--output|--session|--cert|--cert-key)$/,
     xh: /^(?:-o|--output|--session|--cert|--cert-key)$/, dig: /^-[kf]$/, socat: /^-lf$/, smbclient: /^-[AlT]$/,
-    iwr: /^-(?:outfile|infile)$/i,
+    iwr: /^-(?:outfile|infile)$/i, 'start-bitstransfer': /^-(?:destination|displayname|description)$/i,
   };
   for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
   const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
