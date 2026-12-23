@@ -883,7 +883,7 @@
       return R ? comeNelDiario(R.rigaNonRiuscita(v.type, { no, partita: v.partita === true, perche: pezziPerche || perche })) : null;
     }
     if (!riga) return null;
-    return { icona: '✓', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
+    return { icona: 'FATTO', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
   }
 
   // Il testo di una segnalazione partita o proposta a nome dell'utente, come lo legge il modello (#2371): intero fino a un
