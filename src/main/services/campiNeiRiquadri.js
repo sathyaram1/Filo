@@ -122,30 +122,91 @@ function nellaPagina(campi, posa) {
 // Un riquadro ruotato o capovolto nella catena: i campi di dentro non si sanno mettere al posto giusto.
 const storta = (scatole) => scatole.some((b) => b && b.storto);
 
-// `{ campi, nonCoperti }`: `nonCoperti` quando un riquadro ha campi segreti ma non si è riusciti a ritrovarlo nella
-// pagina, e l'immagine non deve partire.
-async function campiSegretiNeiRiquadri(webContents) {
+// ─── I riquadri lasciati in vista (lo screenshot del feedback, #2116.3) ─────────────────────────────────────────────
+// Nella foto per un modello un riquadro di un altro sito è grigio, e una misura mancata non scopre niente. Qui sì:
+// ognuno deve rispondere, col testo che ripete i valori e coi campi che erano una password prima di mostrarsi.
+
+const ATTESA_IN_VISTA_MS = 2500;
+
+// Nel mondo della pagina, come codiceMisura. I valori di un altro documento si leggono solo se è della stessa origine
+// (il numero in un riquadro, l'anteprima in quello accanto); quella della pagina principale la misura già lei.
+function codiceMisuraInVista() {
+  const S = globalThis.SN_CAMPI_SEGRETI;
+  return `(function () { ${preambolo()}
+    const crea = ${S.crea}; const rettangoliRipetuti = ${S.rettangoliRipetuti};
+    const vicini = [];
+    let dellaPagina = false;
+    try { dellaPagina = !!window.top.document; } catch (_) {}
+    (function giu(w) {
+      if (dellaPagina) return;
+      for (let i = 0; i < w.length; i++) {
+        try { if (w[i] !== window && w[i].document) vicini.push(w[i]); } catch (_) {}
+        giu(w[i]);
+      }
+    })(window.top);
+    const altri = [];
+    for (const w of vicini) { try { altri.push(...crea(w, cartaValida, { etichette }).valoriSegreti()); } catch (_) {} }
+    return (${S.misuraConRipetuti})(window, crea(window, cartaValida, { etichette }), rettangoliRipetuti, altri);
+  })()`;
+}
+
+const LATI = ['left', 'top', 'width', 'height'];
+const rettangoli = (l) => l.every((r) => r && LATI.every((k) => Number.isFinite(r[k])));
+const misuraBuona = (r) => !!r && Array.isArray(r.campi) && Array.isArray(r.ripetuti) && rettangoli(r.campi) && rettangoli(r.ripetuti);
+
+// `{ campi, ripetuti, soloFilo? }` di un riquadro, o null se non si sa cosa c'è dentro. Filo ricorda le password rese
+// visibili, e vede anche dove gli script della pagina sono vietati (`soloFilo`); lo si sveglia solo quando serve.
+async function misuraInVista(webContents, f, codice) {
+  let rifiutata = false;
+  const r = await entro(f.executeJavaScript(codice).catch(() => { rifiutata = true; return null; }), ATTESA_IN_VISTA_MS);
+  const dalSito = misuraBuona(r);
+  if (!dalSito && !rifiutata) return null;
+  if (dalSito && (!r.compilate || !RE_CON_PRELOAD.test(String(f.url || '')))) return r;
+  const m = await chiediAlFrame(webContents, f, { type: globalThis.SN_MSG.MSG.RIQUADRO_SEGRETI }, ATTESA_IN_VISTA_MS);
+  if (!misuraBuona(m)) return null;
+  return dalSito ? { campi: r.campi.concat(m.campi), ripetuti: r.ripetuti.concat(m.ripetuti) }
+    : { campi: m.campi, ripetuti: m.ripetuti, soloFilo: true };
+}
+
+// `{ campi, ripetuti, nonCoperti, misurati }`: `nonCoperti` quando un riquadro ha campi segreti ma non si è riusciti a
+// ritrovarlo nella pagina, e l'immagine non deve partire. Con `inVista` i riquadri resteranno scoperti: `misurati` dice
+// se di ognuno si sa cosa c'è dentro.
+async function campiSegretiNeiRiquadri(webContents, { inVista = false } = {}) {
   let riquadri = [];
+  let misurati = true;
   // Un riquadro in arrivo non ha ancora campi da coprire.
-  try { riquadri = webContents.mainFrame.framesInSubtree.filter((f) => f !== webContents.mainFrame && riquadroArrivato(f)); } catch (_) {}
-  if (!riquadri.length) return { campi: [], nonCoperti: false };
-  const codice = codiceMisura();
-  const campi = [];
+  try { riquadri = webContents.mainFrame.framesInSubtree.filter((f) => f !== webContents.mainFrame && riquadroArrivato(f)); }
+  catch (_) { misurati = false; }
+  const campi = [], ripetuti = [];
+  if (!riquadri.length) return { campi, ripetuti, nonCoperti: false, misurati };
+  const codice = inVista ? codiceMisuraInVista() : codiceMisura();
   let nonCoperti = false;
   await Promise.all(riquadri.map(async (f) => {
-    const dentro = await entro(f.executeJavaScript(codice), ATTESA_MS);
-    if (!Array.isArray(dentro) || !dentro.length) return;
+    let dentro;
+    if (inVista) dentro = await misuraInVista(webContents, f, codice);
+    else {
+      const lista = await entro(f.executeJavaScript(codice), ATTESA_MS);
+      dentro = Array.isArray(lista) ? { campi: lista, ripetuti: [] } : null;
+    }
+    if (!dentro) { misurati = false; return; }
+    if (!dentro.campi.length && !dentro.ripetuti.length) return;
     const scatole = [];
     for (let cur = f; cur.parent; cur = cur.parent) {
       const box = await boxNelGenitore(cur);
-      if (!box) { nonCoperti = true; return; }
+      if (!box) {
+        // Coi suoi script vietati il riquadro non può farsi ritrovare: torna grigio, e la foto parte.
+        if (dentro.soloFilo) misurati = false; else nonCoperti = true;
+        return;
+      }
       scatole.push(box);
     }
     if (storta(scatole)) { nonCoperti = true; return; }
     const posa = componi(scatole);
-    if (posa) campi.push(...nellaPagina(dentro, posa));
+    if (!posa) return;
+    campi.push(...nellaPagina(dentro.campi, posa));
+    ripetuti.push(...nellaPagina(dentro.ripetuti, posa));
   }));
-  return { campi, nonCoperti };
+  return { campi, ripetuti, nonCoperti, misurati };
 }
 
 // Le radici dei componenti chiusi in un albero di DOM.getDocument(pierce), con la catena dei riquadri dello stesso
