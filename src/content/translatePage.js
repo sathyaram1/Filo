@@ -169,7 +169,7 @@
       if (quiet) riferisci({ phase: 'end', applied: 0, left: 0 });
       return;
     }
-    pageTranslating = true;
+    segnaTraduzione(true);
     clearTimeout(aperturaTimer);
     // Ripresa o nuovo giro: chi continua non è tornato all'originale.
     if (!quiet && !daSola) { contaFinale(false); avanzamento = { applied: 0, total: 0 }; }
