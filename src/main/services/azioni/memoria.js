@@ -370,7 +370,7 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     const id = await FiloMem.hideLine(r.via);
     if (!id) continue;
     try { globalThis.SN_CONTATORI_MAIN?.memoriaCorretta('chat', 'togli', com); } catch (_) {}
-    if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) vanno.push(r.testo);
+    if (action.per_sempre === true && await FiloMem.forgetHiddenForever(id)) perSempre(r.testo);
     tolte.push(r.testo);
   }
   await FiloChats.dimenticaMemoria(dellaMemoria, { diario: delDiario })
