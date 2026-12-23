@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
 
 // #481: più codici interni portano lo stesso nome («Aiuto» ne ha tre). Il menu
 // "filtra per tipo" deve avere una voce per NOME, e quella voce deve tenere
