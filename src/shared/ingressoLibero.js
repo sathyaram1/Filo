@@ -35,6 +35,7 @@
     if (status === 'ok' && r.key) return { azione: 'salva' };
     if (status === 'attesa') return attesaDa(r, ora);
     if (status === 'already_in') return { azione: 'ritira' };
+    if (status === 'disabled') return { azione: 'fermo' };
     return { azione: 'ritenta', ricontrollaTra: ritentaTra(tentativi), errore: String(status || 'internal') };
   }
 
