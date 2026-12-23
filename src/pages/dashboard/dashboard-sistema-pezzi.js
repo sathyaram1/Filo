@@ -35,6 +35,7 @@
       const r = opt.querySelector('.dash-sis-rotella');
       if (r) r.remove();
     }
+    global.SN_MOTO.inCorso(opt, si);
   }
 
   function rigaAttesa(testo) {
