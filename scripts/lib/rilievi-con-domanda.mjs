@@ -43,7 +43,7 @@ export async function leggiDomandeDaFile(file, { elenco = false } = {}) {
  * senza domanda, o una domanda senza rilievo, ferma prima del server col numero del rilievo. PURA.
  * → { ok, findings } | { ok:false, errore }
  */
-export function rilieviConDomanda(findings, domande) {
+export function rilieviConDomanda(findings, domande, ROUND = regoleDelGiro()) {
   const lista = Array.isArray(findings) ? findings.map((f) => ({ ...f })) : [];
   const conSegno = lista.map((f, i) => ({ f, n: i + 1 })).filter((x) => x.f.decision);
   const d = Array.isArray(domande) ? domande : [];
