@@ -1130,6 +1130,8 @@
       case 'doppioCtrl.acceso': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).acceso;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).sogliaMs;
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
+      case 'riflessione.acceso': case 'riflessione.ora': case 'riflessione.pausaMin': case 'riflessione.batteriaMin': case 'riflessione.spesaMax':
+        return window.SN_RIFLESSIONE.normalizza(s.riflessione)[k.slice('riflessione.'.length)];
       case 'notifications.soundVolume': return volumeSalvato(notif.soundVolume);
       case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
       case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
