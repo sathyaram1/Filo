@@ -781,10 +781,11 @@ e la prova la dichiarava lui al server. Adesso:
   e il lavoro di cui legge il registro è solo `unit`). Ognuno passa il suo esito come uscita del
   lavoro, e la riga `FILO-UNIT-FUSIONE` la scrive solo il terzo lavoro, `unit`,
   che li unisce: conflitto, poi rossi sulla fusione (quelli di Windows portano
-  `[Windows]` in coda), poi una parte caduta (`non_provata`), poi l'esito che
+  `[Windows]` in coda solo se la parte Linux della stessa corsa li ha provati e
+  li ha verdi, #2684), poi una parte caduta (`non_provata`), poi l'esito che
   fonde. Con la parte Windows accesa un ramo che contiene già main non si
   fonde senza la corsa (verifica e sicurezza l'hanno provato solo su Linux):
-  `linux` risponde «main contenuto», `windows` prova il ramo stesso. Un rosso
+  tutti e due provano il ramo stesso, con gli unit scelti per Windows. Un rosso
   `[Windows]` va corretto anche nel riallineamento: la verifica che segue gira
   su Linux e non lo vedrebbe. Al codice del ramo non arrivano i file dei comandi di Actions,
   in nessun passo: prove, installazione, binario di Electron, checkout e fusioni di prova
