@@ -134,10 +134,99 @@ async function cambia(fn) {
   if (!incognito) await apri();
   const dopo = fn((incognito ? dellIncognito : voci).map(copia));
   if (!Array.isArray(dopo)) return null;
-  const nuove = lista(dopo).slice(0, costanti().CLIPBOARD_HISTORY_MAX);
+  const C = costanti();
+  const nuove = regole().entroITetti(lista(dopo), { max: C.CLIPBOARD_HISTORY_MAX, byte: C.CLIPBOARD_HISTORY_MAX_BYTE });
   if (incognito) dellIncognito = nuove;
   else { voci = nuove; programma(); }
   return nuove.map(copia);
+}
+
+const regole = () => { if (!globalThis.SN_CLIPBOARD) require('../../shared/clipboardHistory.js'); return globalThis.SN_CLIPBOARD; };
+
+// Una voce porta solo i campi che la lista conosce, e la formattazione solo se dice più del testo: chi la manda può
+// essere la pagina di un sito.
+function normale(e) {
+  if (!e || (e.type !== 'text' && e.type !== 'image')) return null;
+  if (!globalThis.SN_FORME) require('../../shared/formeAppunti.js');
+  const pulito = typeof e.html === 'string' && e.html ? globalThis.SN_FORME.pulisci(e.html) : '';
+  const html = /<(?!\/?(?:div|p|br)\b)/.test(pulito) ? { html: pulito } : {};
+  if (e.type === 'text') return typeof e.text === 'string' && e.text ? { type: 'text', text: e.text, ...html } : null;
+  if (typeof e.dataUrl !== 'string' || !/^data:image\//i.test(e.dataUrl)) return null;
+  return { type: 'image', dataUrl: e.dataUrl, description: typeof e.description === 'string' ? e.description : '', ...html };
+}
+
+// La stessa immagine passata dagli appunti torna in un PNG diverso: si guardano i pixel, e solo se le misure scritte
+// nei primi byte coincidono, perché decodificare un'immagine 4K costa decine di millisecondi.
+function stessaImmagine(a, b) {
+  if (!a || !b || a.type !== 'image' || b.type !== 'image') return false;
+  if (a.dataUrl === b.dataUrl) return true;
+  if (a.dataUrl.slice(0, 54) !== b.dataUrl.slice(0, 54)) return false;
+  const { impronta } = require('./improntaPixel');
+  try { const i = impronta(a.dataUrl); return !!i && i === impronta(b.dataUrl); } catch (_) { return false; }
+}
+
+async function scelta() {
+  const K = costanti().STORAGE_KEYS.SETTINGS;
+  const s = (await Storage.get(K))[K];
+  return costanti().sceltaAppunti(s && s.cronologiaAppunti);
+}
+
+function avvisaTroppoGrande(byte) {
+  const N = globalThis.SN_NUMERI;
+  const I18n = globalThis.SN_I18N;
+  if (!N || !I18n) return;
+  const testo = I18n.t('clipboard_troppo_grande').replace('%s', N.byte(byte, { perEccesso: true })).replace('%m', N.byte(costanti().CLIPBOARD_VOCE_MAX_BYTE));
+  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'appunti-troppo-grande', durataSec: 12, tipo: 'appunti_troppo_grande', incognito: Storage.inIncognito() });
+}
+
+const annuncia = () => {
+  try {
+    if (!globalThis.SN_MSG) return;
+    require('./broadcast').broadcastToFiloPages({ type: globalThis.SN_MSG.MSG.CLIPBOARD_HISTORY_UPDATED });
+  } catch (_) {}
+};
+
+/**
+ * Una copia entra nella cronologia: l'unica porta. `via`: '' una copia fatta in Filo, 'paste' un incolla (può portare
+ * qualcosa che l'utente ha appena tolto), 'cronologia' una voce rimessa in uso, 'guardia' una copia vista negli appunti.
+ * `da`: vedi SN_CLIPBOARD.origine. `tenuta: false` se non è entrata.
+ */
+async function aggiungi(e, { via = '', da = '' } = {}) {
+  const voce = normale(e);
+  if (!voce) return { ok: true, tenuta: false };
+  const quale = await scelta();
+  const { APPUNTI_DA, CLIPBOARD_VOCE_MAX_BYTE } = costanti();
+  if (quale === APPUNTI_DA.SPENTA) return { ok: true, tenuta: false };
+  const byte = regole().peso(voce);
+  if (byte > CLIPBOARD_VOCE_MAX_BYTE) {
+    if (via !== 'paste') avvisaTroppoGrande(byte);
+    return { ok: true, tenuta: false, troppoGrande: true };
+  }
+  if (via === 'paste' && (await require('./guardiaAppunti').riservati().catch(() => false))) return { ok: true, tenuta: false };
+  if (!(await require('./appuntiTolti').perFilo().daTenere(voce, via))) return { ok: true, tenuta: false };
+  const chiaveDi = regole().chiave;
+  const nuova = chiaveDi(voce);
+  let entrata = true;
+  let descritta = false;
+  const scritta = await cambia((qui) => {
+    const cima = qui[0];
+    const inCima = !!cima && (chiaveDi(cima) === nuova || stessaImmagine(cima, voce));
+    if (via === 'guardia' && inCima) return null;
+    const prima = inCima ? cima : qui.find((x) => chiaveDi(x) === nuova);
+    // Incollata senza che nessuno l'abbia vista copiare: viene da un altro programma, e chi vuole solo Filo non la tiene.
+    if (via === 'paste' && !prima && quale === APPUNTI_DA.FILO) { entrata = false; return null; }
+    const rimessa = prima && (via === 'paste' || via === 'cronologia' || da === 'filo');
+    descritta = !!(prima && prima.description);
+    const viste = new Set([nuova]);
+    const resto = qui.filter((x) => { const k = chiaveDi(x); if (x === prima || viste.has(k)) return false; viste.add(k); return true; });
+    return [{
+      ...(rimessa ? prima : {}), ...voce,
+      ...(voce.type === 'image' && !voce.description && prima && prima.description ? { description: prima.description } : {}),
+      da: (rimessa && prima.da) || da || (via === 'paste' ? 'programma' : ''), ts: Date.now(),
+    }, ...resto];
+  });
+  if (scritta) annuncia();
+  return { ok: true, ...(entrata ? {} : { tenuta: false }), ...(descritta ? { descritta: true } : {}) };
 }
 
 // Il backup e «svuota tutto» rimettono la lista intera: la fusione col backup l'ha già fatta chi importa.
