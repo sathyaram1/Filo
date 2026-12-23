@@ -185,7 +185,7 @@ jobs:
         env:
           FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
           COMMIT: ${{ github.sha }}
-          DOVE: ${{ needs.costruisci.result == 'failure' && 'costruisci' || 'pubblica' }}
+          DOVE: ${{ needs.costruisci.result != 'success' && 'costruisci' || 'pubblica' }}
           CORSA: ${{ github.run_id }}
           REPO: ${{ github.repository }}
         run: |
