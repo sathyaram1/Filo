@@ -61,7 +61,18 @@ test('accesso dell\'admin: la sua chiave arriva alle verifiche senza cambiare pr
   await app.evaluate(() => globalThis.__filoHandlers.wireSafebrowse());
   expect(await chiaveDellaVerifica(app, 'prova-679-fuori.com')).not.toBe('gsb-owner');
 
-  // Come fa l'accesso: la sessione c'è, la config condivisa si rilegge.
-  await app.evaluate(async () => { globalThis.__sb679.admin = true; await globalThis.__filoDefaults.refresh(); });
+  // Come fa l'accesso: la sessione c'è, la config condivisa si rilegge. Una lettura partita prima
+  // (quella dell'avvio) finisce dopo, e non deve portarsi via la chiave.
+  await app.evaluate(async () => {
+    const stato = globalThis.__sb679;
+    let libera;
+    stato.modelliFermi = new Promise((r) => { libera = r; });
+    const vecchia = globalThis.__filoDefaults.refresh();
+    stato.modelliFermi = null;
+    stato.admin = true;
+    await globalThis.__filoDefaults.refresh();
+    libera();
+    await vecchia;
+  });
   expect(await chiaveDellaVerifica(app, 'prova-679-dentro.com')).toBe('gsb-owner');
 });
