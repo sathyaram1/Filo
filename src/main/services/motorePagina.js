@@ -445,6 +445,64 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     }
     return { ok: true, url: location.href, strati: datiStrati, candidati };
   }
+  // Come un clic vero, senza il gesto: certi menu si aprono alla pressione del mouse, non al clic.
+  const premi = (x) => {
+    try { x.scrollIntoView({ block: 'center' }); } catch (_) {}
+    try { x.focus({ preventScroll: true }); } catch (_) {}
+    const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
+    for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+      try { x.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
+    }
+    x.click();
+  };
+  // #1829 — il pulsante di esportazione, per scritta. Si preme solo se per le regole fisse è un clic libero, e il giudizio
+  // sta nello stesso passo del clic; gli altri tornano in `colSi`, per il clic che chiede il sì. `cmd.premi` falso: cerca e basta.
+  if (op === 'esporta') {
+    const trovati = [];
+    const visita = (nodo, prof) => {
+      if (!nodo || nodo.nodeType !== 1 || prof > 300 || trovati.length >= 300) return;
+      const t = tag(nodo);
+      const cs = stile(nodo);
+      if (cs && V.spento(cs)) return;
+      if (t === 'iframe' || t === 'frame') {
+        try { if (nodo.contentDocument) visita(nodo.contentDocument.body, prof + 1); } catch (_) {}
+        return;
+      }
+      // Prima i figli: di due elementi annidati con la stessa scritta si preme quello più dentro.
+      for (const c of [...(nodo.shadowRoot ? nodo.shadowRoot.children : []), ...nodo.children]) visita(c, prof + 1);
+      if (!interattivo(nodo) || campo(nodo) || /^(video|audio)$/.test(t) || (t === 'input' && !/^(submit|button|image)$/.test(tipoDi(nodo)))) return;
+      const r = nodo.getBoundingClientRect();
+      if (!cs || cs.visibility !== 'visible' || !(r.width > 0 && r.height > 0)) return;
+      const etichetta = corto(etichettaDi(nodo), 201);
+      const vista = corto(nodo.innerText, 201) || etichetta;
+      const scritte = [vista, etichetta].filter((s) => s && s.length <= 200 && R.ESPORTA_FILE.test(R.norma(s)));
+      if (scritte.length) trovati.push({ el: nodo, testo: scritte[0], vista, chiavi: scritte.map(R.norma) });
+    };
+    visita(document.body, 0);
+    // La scritta che si vede e quella per chi non vede possono dire cose diverse: vale il giudizio più caro.
+    const giudica = (x) => {
+      const tr = tratti(x.el);
+      return [R.classifica(tr), R.classifica({ ...tr, testo: x.vista })].sort((a, b) => b.costo - a.costo)[0];
+    };
+    const conSi = (x) => ({ rif: rifDi(x.el), testo: x.testo });
+    const voluto = R.norma(cmd.voluto || '');
+    const esatti = voluto ? trovati.filter((x) => x.chiavi.includes(voluto)) : [];
+    const gruppo = esatti.length || !voluto || cmd.esatto ? esatti
+      : trovati.filter((x) => x.chiavi.some((k) => k.includes(voluto))).sort((a, b) => a.testo.length - b.testo.length);
+    const provati = gruppo.slice(0, 12);
+    const scelto = provati.find((x) => giudica(x).genere === 'naviga');
+    if (!scelto && provati.length) return { ok: true, premuto: false, colSi: [conSi(provati[0])] };
+    if (!scelto) {
+      const unici = trovati.filter((x, i) => trovati.findIndex((y) => y.testo === x.testo) === i).slice(0, 12).map((x) => ({ x, libero: giudica(x).genere === 'naviga' }));
+      return { ok: true, premuto: false, simili: unici.filter((u) => u.libero).map((u) => u.x.testo), colSi: unici.filter((u) => !u.libero).map((u) => conSi(u.x)) };
+    }
+    const senzaAncora = (u) => u.replace(/#.*$/, '');
+    const href = tag(scelto.el) === 'a' && !scelto.el.hasAttribute('download') ? String(scelto.el.href || '') : '';
+    if (/^https?:/i.test(href) && senzaAncora(href) !== senzaAncora(location.href)) return { ok: true, premuto: false, trovato: true, link: href, testo: scelto.testo };
+    if (!cmd.premi) return { ok: true, premuto: false, trovato: true, testo: scelto.testo };
+    premi(scelto.el);
+    return { ok: true, premuto: true, trovato: true, testo: scelto.testo };
+  }
   const el = elemento(cmd.rif);
   if (!el) return { ok: false, errore: 'rif' };
   const tr = tratti(el);
