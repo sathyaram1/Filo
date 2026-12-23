@@ -505,6 +505,8 @@
   // ── Il tasto destro ──
 
   const voce = (icon, label, onClick) => ({ type: 'item', icon: icona(icon, 16), label, onClick });
+  // Senza un disegno ciascuna, le voci «Metti …» sarebbero una sola icona nel menu.
+  const ICONA_MODALITA = { risparmio: 'battery', bilanciata: 'sliders', prestazioni: 'run' };
   const domanda = (testo) => () => { d.chiedi(testo); };
 
   // Alla chat va il sito e non il titolo della scheda: il titolo lo scrive chi fa la pagina, e qui sembrerebbe detto dall'utente.
