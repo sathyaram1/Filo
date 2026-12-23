@@ -124,11 +124,13 @@ function avvisoDopoLaMusica(dove) {
     expect(prompt).toContain('[AUDIO FERMO] Musica');
     expect(prompt).not.toContain('[AUDIO FERMO] Posta');
     await ripristina(app);
-  });
+  };
 }
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore fuori dal documento, non prende il posto della musica in pausa', avvisoDopoLaMusica('fuori dal documento'));
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore nel documento, non prende il posto della musica in pausa', avvisoDopoLaMusica('nel documento'));
 
-for (const dove of ['fuori dal documento', 'in un componente chiuso']) {
-  test(`il lettore ${dove} si mette in pausa e riparte da dov'era`, async ({ app, shell, openTab, testServer }) => {
+function pausaERipresa(dove) {
+  return async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
     const chat = await home(app);
     const musica = await testServer.openReady(openTab, conLettore(dove));
