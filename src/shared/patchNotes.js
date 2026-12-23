@@ -15,7 +15,9 @@
       ],
       fixes: [
         'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.',
+        'Dai menu della barra laterale Download, Cronologia e Preferenze si aprono subito.',
         'In chat la risposta parte prima, soprattutto al primo messaggio.',
+        'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
       ],
     },
