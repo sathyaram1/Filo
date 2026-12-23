@@ -508,59 +508,14 @@
     });
   }
 
-  // Tooltip custom: legge `data-tip` su qualunque elemento della shell e chiede
-  // al main di mostrare un mini-BrowserWindow stile Filo (vedi popup-tooltip.js),
-  // invece del title nativo bianco squadrato. Serve una BrowserWindow secondaria
-  // perché la shell è alta solo 88px e gli elementi DOM non possono apparire
-  // sopra le WebContentsView delle tab. Delega globale così funziona anche per le
-  // schede nate dopo.
-  // Anche la carta di una scheda lo usa: cede al suggerimento di un controllo nell'istante in cui lui compare.
-  // L'attesa è il token `fumetto.ritardo`, la stessa del fumetto nelle pagine (src/shared/suggerimento.js).
-  function ritardoSuggerimento() {
-    const ms = ThemeTokens && ThemeTokens.durataMs ? ThemeTokens.durataMs(ThemeTokens.effectiveValue('fumetto.ritardo', tokenShell)) : NaN;
-    return Number.isFinite(ms) ? ms : 350;
-  }
-  (() => {
-    let showTimer = null;
-    let currentTarget = null;
-
-    function hide() {
-      if (showTimer) { clearTimeout(showTimer); showTimer = null; }
-      if (currentTarget) api.tooltipHide();
-      currentTarget = null;
-    }
-    // Anche `pointerover`: su un tasto disabilitato arrivano gli eventi del puntatore, non sempre quelli del mouse.
-    const sopra = (e) => {
-      const t = e.target.closest('[data-tip]');
-      if (t === currentTarget) return;
-      // Un elemento tolto dal ridisegno non riceve mouseout: il suo suggerimento resterebbe sopra la carta.
-      if (!t) { if (currentTarget && !currentTarget.isConnected) hide(); return; }
-      hide();
-      currentTarget = t;
-      const text = t.dataset.tip;
-      if (!text) return;
-      showTimer = setTimeout(() => {
-        const r = t.getBoundingClientRect();
-        // Ancora provvisoria: il main la rifinisce dopo aver misurato il testo.
-        const x = Math.round(r.left + r.width / 2 - 60);
-        const y = Math.round(r.bottom + 6);
-        // La carta se ne va adesso, prima della richiesta: due attese uguali non decidono chi arriva prima (#2310).
-        if (ANTEPRIMA.aperta()) ANTEPRIMA.nascondi();
-        api.tooltipShow(text, x, y);
-      }, ritardoSuggerimento());
-    };
-    const fuori = (e) => {
-      const t = e.target.closest('[data-tip]');
-      if (!t) return;
-      if (t === currentTarget && (!e.relatedTarget || !t.contains(e.relatedTarget))) hide();
-    };
-    document.addEventListener('mouseover', sopra);
-    document.addEventListener('pointerover', sopra);
-    document.addEventListener('mouseout', fuori);
-    document.addEventListener('pointerout', fuori);
-    document.addEventListener('mousedown', hide, true);
-    window.addEventListener('blur', hide);
-  })();
+  // Il nome di un tasto al passaggio del puntatore, lo stesso pezzo della fila a schermo intero. La carta di una scheda
+  // cede al nome di un controllo nell'istante in cui compare: due attese uguali non decidono chi arriva prima (#2310).
+  const NOMI_TASTI = window.SN_NOMI_TASTI.collega(document, {
+    mostra: api.tooltipShow,
+    nascondi: api.tooltipHide,
+    token: () => tokenShell,
+    prima: () => { if (ANTEPRIMA.aperta()) ANTEPRIMA.nascondi(); },
+  });
 
   let state = { activeId: null, tabs: [] };
 
