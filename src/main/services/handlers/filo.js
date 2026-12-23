@@ -459,6 +459,32 @@ module.exports = function register(on, ctx) {
     return r;
   });
 
+  // Una riga del diario delle conversazioni (#1563.2): gli stessi gesti di una riga di memoria, con le stesse risposte.
+  on(MSG.FILO_DIARIO_RIGA, async (msg, sender, origin) => {
+    if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    if (!msg || typeof msg.id !== 'string' || !msg.id) return { ok: false, error: 'bad_request' };
+    const D = require('../compattazioneFilo');
+    const togli = async () => { const id = await D.togliRiga(msg.id); return { ok: true, tolta: !!id, id }; };
+    try {
+      if (msg.cosa === 'togli') return await togli();
+      if (msg.cosa === 'rimetti') return { ok: true, rimessa: !!await D.rimettiRiga(msg.id) };
+      if (msg.cosa === 'per_sempre') {
+        const testi = await D.cancellaRiga(msg.id);
+        if (testi) await FiloChats.dimenticaDiario(testi).catch((e) => console.warn('[Filo] copie del diario cancellato:', e?.message || e));
+        return { ok: true, cancellata: !!testi };
+      }
+      if (msg.cosa !== 'correggi' || typeof msg.testo !== 'string') return { ok: false, error: 'bad_request' };
+      const l = correzioneDa(msg.testo, globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX);
+      if (l.error) return l;
+      if (!l.testo) return await togli();
+      const testo = await D.correggiRiga(msg.id, l.testo);
+      return { ok: true, corretta: !!testo, testo };
+    } catch (e) {
+      console.warn('[Filo] riga del diario:', e?.message || e);
+      return { ok: false, error: e?.message || String(e) };
+    }
+  });
+
   on(MSG.FILO_STIMA_SOGLIA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     // Con `budget` la frase accanto al budget del turno e al tetto di un esito, con `memoria` quella accanto ai tetti
