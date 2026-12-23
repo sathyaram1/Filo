@@ -319,10 +319,8 @@ function finoAChiusura(id) {
 }
 async function chiediAllarmeOwner() {
   await quandoVisibile();
-  // Recap e ringraziamento non tengono la coda fino alla chiusura: si aspetta che se ne vadano, mai sopra di loro.
-  await ricompenseAvvio;
-  await finoAChiusura('recapOverlay');
-  await finoAChiusura('thanksOverlay');
+  // Ringraziamento e novità non tengono la coda fino alla chiusura: si aspetta che se ne vadano, mai sopra di loro.
+  await filaAvvio;
   let r = null;
   try { r = await send({ type: MSG.WALLET_OWNER_ALARM_PENDING }); } catch (_) { r = null; }
   fineAllarmeOwner();
