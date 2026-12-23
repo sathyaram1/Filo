@@ -4,7 +4,7 @@
 
 const path = require('node:path');
 const { webContents: WebContents } = require('electron');
-const { collegaScorciatoie } = require('./shortcuts');
+const { collegaScorciatoie, registraTasti, staRegistrandoTasti } = require('./shortcuts');
 const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://menu/';
