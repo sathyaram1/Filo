@@ -98,9 +98,23 @@ export function completaImpronte(xml, file) {
   return xml.replace(/<components>[\s\S]*<\/components>/, () => `<components>\n${testo}   </components>`);
 }
 
-const RETE = /status code (?:408|429|5\d\d)|Too Many Requests|timed out|Connection (?:reset|refused|closed)|Remote host terminated|UnknownHostException|SocketException|SSLHandshakeException|Premature end of|unexpected end of|Unexpected EOF|response code:? (?:408|429|5\d\d)|No route to host|Network is unreachable/i;
-const VIETATO = /status code (?:401|403|407)|(?:Unable to tunnel through proxy|response code:?)[^\n]*\b(?:401|403|407)\b/i;
+// Le ultime tre sono di sdkmanager: l'elenco dei pacchetti non è arrivato, o un archivio è arrivato a metà.
+const RETE = /Too Many Requests|timed out|Connection (?:reset|refused|closed)|Remote host terminated|UnknownHostException|SocketException|SSLHandshakeException|Premature end of|unexpected end of|Unexpected EOF|No route to host|Network is unreachable|Failed to download any source lists|IO exception while downloading manifest|not a ZIP archive/i;
+// Come scrivono il codice di una risposta Gradle, Java, curl e un proxy che rifiuta la connessione.
+const CODICE = /(?:status code|response code:?|returned error:|tunnel failed, response|\bHTTP(?:\/\d(?:\.\d)?)?|HTTP code)\s+(\d{3})\b/gi;
 const VERIFICA = /Dependency verification failed/i;
+
+/** Gradle non ha trovato un plugin. Lo dice uguale se il plugin non c'è e se il deposito non ha risposto: decide `--info`. */
+export const pluginNonTrovato = (uscita) => /^Plugin \[.*\] was not found in any of the following sources:/m.test(String(uscita || ''));
+
+/** In un lancio con `--info`, un deposito cercato non ha detto «non ce l'ho»: a rete giù Gradle lo tace. PURA. */
+function depositoMuto(t) {
+  const m = t.match(/could not resolve plugin artifact '([^:']+):([^:']+):([^']+)'\)\s*\n\s*Searched in the following repositories:\n((?:[ \t]+\S.*\n?)+)/);
+  if (!m) return false;
+  const via = `/${m[1].replaceAll('.', '/')}/${m[2]}/${m[3]}/`;
+  const senza = [...t.matchAll(/Resource missing\. \[HTTP \w+: ([^\]\s]+)\]/g)].filter((r) => r[1].includes(via)).map((r) => r[1].split(via)[0]);
+  return new Set(senza).size < m[4].trim().split('\n').length;
+}
 
 /**
  * Perché un lancio di Gradle (o di sdkmanager) è fallito, letto dalla sua uscita. Si riprova solo la rete: un indirizzo
@@ -109,8 +123,10 @@ const VERIFICA = /Dependency verification failed/i;
 export function perche(uscita) {
   const t = String(uscita || '');
   if (VERIFICA.test(t)) return 'verifica';
-  if (RETE.test(t)) return 'rete';
-  if (VIETATO.test(t)) return 'vietato';
+  const codici = [...t.matchAll(CODICE)].map((m) => Number(m[1]));
+  // Prima della rete: chi rifiuta un indirizzo spesso chiude anche la connessione, e quel no resta.
+  if (codici.some((c) => [401, 403, 407].includes(c))) return 'vietato';
+  if (codici.some((c) => c === 408 || c === 429 || c >= 500) || RETE.test(t) || depositoMuto(t)) return 'rete';
   return 'altro';
 }
 
