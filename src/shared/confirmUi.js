@@ -906,8 +906,13 @@
       } catch (_) {}
       // Cosa sta nei riquadri e cosa fuori: le parole di Filo non devono
       // contenere il testo del modello, e il riquadro deve vedersi (#592.7).
-      const quote = Array.from(active.root.querySelectorAll('.sn-confirm-quote'));
-      const voci = (el) => Array.from(el.children).map((c) => c.textContent).join('\n');
+      // Nel riquadro per tipo una citazione corta sta fra «» nel titolo e nei fatti, una lunga in un blocco suo (#1908).
+      const quote = Array.from(active.root.querySelectorAll('.sn-confirm-quote, .sn-confirm-testo'));
+      const voci = (el) => (el.children.length ? Array.from(el.children).map((c) => c.textContent).join('\n') : el.textContent);
+      const righe = Array.from(active.root.querySelectorAll('.sn-confirm-fatto')).map((f) => f.textContent);
+      if (q('.sn-confirm-dato') || righe.length || q('.sn-confirm-testo')) righe.unshift((q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '');
+      const corte = righe.flatMap((r) => Array.from(r.matchAll(/«([^»]*)»/g), (m) => m[1]));
+      const senzaCorte = righe.map((r) => r.replace(/«[^»]*»/g, '«»'));
       const pezzi = textEl ? Array.from(textEl.childNodes) : [];
       const primo = quote[0] ? global.getComputedStyle(quote[0]) : null;
       const box = q('.sn-confirm-box');
