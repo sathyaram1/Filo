@@ -709,7 +709,7 @@
     const zona = migra(layout).layout[p.zona].filter((x) => x !== id);
     let beforeId = p.davanti && zona.includes(p.davanti) ? p.davanti : null;
     if (!beforeId && p.davanti && Number.isFinite(p.posto)) beforeId = zona[Math.max(0, p.posto - 1)] || null;
-    return { id, target: p.zona, beforeId };
+    return { id, target: p.zona, beforeId, blocca: p.bloccata === true };
   }
 
   // L'icona Aiuto dice cosa farà il clic (#1432): chiuso o ridotto apre, aperto detta, mentre detta ferma (anche
