@@ -242,9 +242,9 @@ class PropostaEmail {
     const vista = this._vista();
     if (!vista) return;
     const c = this.c;
-    const prima = this.bounds;
-    const spostata = !!prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4);
-    // Una proposta che si sposta riarma la pausa: la freccia data prima dello spostamento non vale più (#1536).
+    // Una proposta che si sposta o si allarga riarma la pausa, e la freccia data prima non vale più (#1536). Si confronta
+    // col posto di quando la pausa è partita: a passi piccoli la misura di un attimo prima non se ne accorge (#1819).
+    const spostata = this.mostrata && (!c.armata || LATI.some((k) => Math.abs(c.armata[k] - b[k]) > 4));
     if (spostata) c.evidenziata = false;
     const s = this._stato();
     const chiave = JSON.stringify(s);
