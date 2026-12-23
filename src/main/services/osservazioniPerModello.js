@@ -1624,48 +1624,8 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}${o.url ? `\n${o.url}` : ''}` });
     return `Salvata in «Aperti per dopo»${o.link ? ', senza aprirla' : ', e la sua scheda si chiude'}:\n${busta}`;
   }
-  // #426 — il nome del file lo sceglie il sito: torna recintato.
   if (type === 'SCARICA_FILE' && !res.needsConfirm && res.output && typeof res.output.avviato === 'boolean') {
-    const o = res.output;
-    const E = globalThis.SN_ESTERNO;
-    if (o.avviato) {
-      const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.nome || '', { unaRiga: true })}\n${o.url || ''}` });
-      if (o.domanda === 'programma') return `È un programma: il file aspetta la risposta dell'utente alla domanda «scaricarlo?» e non è ancora nei Download. Diglielo in una riga.\n${busta}`;
-      if (o.domanda) return `Il file aspetta la risposta dell'utente alla domanda sul sito che scarica più file. Diglielo in una riga.\n${busta}`;
-      return `Scaricamento partito: l'utente lo vede fra gli scaricamenti, con l'avanzamento e l'avviso alla fine. Non ripetere l'azione.\n${busta}`;
-    }
-    if (o.pagina) {
-      return 'NON scaricato: l\'indirizzo porta a una pagina web, non a un file. Cerca nella pagina (web leggi) il link di '
-        + 'esportazione o di download e scarica quello; se il file lo crea un pulsante (Esporta, Download…), richiama web(scarica) '
-        + 'con l\'url della pagina e pulsante con la sua scritta. Se la pagina non offre né l\'uno né l\'altro, di\' all\'utente '
-        + 'che il sito non offre un file da scaricare e proponi un\'alternativa (per esempio copiare il testo che serve).';
-    }
-    // Le scritte dei pulsanti le ha scritte il sito: tornano recintate.
-    const scritte = (l) => (Array.isArray(l) && l.length
-      ? `\n${E.imbusta({ tipo: 'DATI_PAGINA', testo: l.map((t) => `- ${E.neutralizza(t, { unaRiga: true })}`).join('\n') })}` : '');
-    if (o.causa === 'pulsante') {
-      return `NON scaricato: nella pagina non c'è un pulsante con quella scritta.${o.simili && o.simili.length ? ' Quelli che somigliano a un\'esportazione, da riprovare con la scritta esatta:' : ' Leggi la pagina (web leggi) per trovarne la scritta, o di\' all\'utente che non lo trovi.'}${scritte(o.simili)}`;
-    }
-    if (o.causa === 'nessuna_scheda') {
-      return 'NON scaricato: un pulsante si preme solo nella pagina aperta. Aprila (scheda apri) e richiama web(scarica) con lo stesso url e pulsante.';
-    }
-    if (o.causa === 'nessuna_risposta' && o.premuto) {
-      return `Pulsante premuto, ma in ${o.secondi || 'alcuni'} secondi non è partito nessun file: spesso apre un riquadro con le scelte (formato, Scarica). `
-        + `Se fra quelli che ci sono adesso c'è il passo dopo, richiama web(scarica) con la sua scritta; se il file arriva, compare fra gli scaricamenti.${scritte(o.simili)}`;
-    }
-    if (o.causa === 'rifiutato') {
-      return 'NON scaricato: il sito non ha dato il file (non trovato, link scaduto, accesso negato) o la connessione è caduta. '
-        + 'Se l\'indirizzo non viene da una pagina letta adesso, leggi la pagina (web leggi) e scarica il link che c\'è lì; '
-        + 'altrimenti dillo all\'utente: la voce interrotta fra gli scaricamenti ha «Riprova».';
-    }
-    const perche = {
-      annullato: 'lo scaricamento è stato annullato',
-      indirizzo: 'si scaricano solo indirizzi web (http o https)',
-      nessuna_pagina: 'non c\'è una finestra da cui farlo partire',
-      nessuna_risposta: `il sito non ha risposto${o.secondi > 0 ? ` entro ${o.secondi} secondi` : ' in tempo'}; se il file arriva, compare fra gli scaricamenti`,
-      ripetuto: 'lo stesso indirizzo è stato chiesto di nuovo mentre questo aspettava',
-    }[o.causa] || 'lo scaricamento non è partito';
-    return `NON scaricato: ${perche}. Dillo all'utente in una riga; non ripetere l'azione uguale.`;
+    return require('./scaricaPerLaChat').esitoPerModello(res.output);
   }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
   if (type === 'RINOMINA_FILE') {
