@@ -218,7 +218,8 @@ fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi de
 una consigliata scelta con un principio già scritto è un'attesa che toccava a te, e il loro conto, che lo strumento
 stampa, deve essere zero (#3478). Se una c'è, «arrivata a lui perché» dice da dove è passata: una dichiarazione dello
 smistatore (dati, sicurezza, gusto…) o un motivo per cui tu non potevi riceverla. Conta per origine quante erano così e
-apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
+apri il feedback che toglie quel tipo di attesa. `interventi` conta anche le risposte automatiche fuori dall'elenco chiuso
+e quelle che l'owner ha riaperto: molte riaperte dicono che l'elenco è troppo corto. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
 
@@ -444,8 +445,7 @@ tema, o le ha aperte una verifica. Il segnale è lo stesso `domanda_processo`, c
 chiedeva e i numeri dei principi: leggili (`registro <parole>`). Se dice che il lavoro è fermo, rispondi con `nota <N> -`
 scegliendo un'opzione e citando il principio: chi riprende riceve la tua nota e la domanda. Se dice che non lo ferma, il
 lavoro tiene la consigliata: non serve niente se regge, un feedback che la corregge se no. Se leggendola vedi che tocca
-davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
-domande tue non tornano da te.
+davvero l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1), aprila tu all'owner: le domande tue non tornano da te.
 
 Un lavoro ne può aspettare più d'una: la nota lo fa ripartire, quindi risponde a tutte in una volta e le nomina (`D-4`,
 `D-5`); se ne salta una il server la rifiuta e dice quale. Vale anche quando una la giri all'owner: le altre aspettano
