@@ -540,6 +540,7 @@ function interpretaWifiElenco(u, piattaforma) {
         scansione: u.voci.filter((v) => v.k === 'vista').map((v) => jsonDi(v.v)).filter(Boolean),
       } : {}),
       attuale: u.primo('attuale'),
+      mhz: u.primo('mhz'),
     });
   }
   const righe = u.blocco('reti');
