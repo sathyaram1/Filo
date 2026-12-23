@@ -110,7 +110,7 @@ test('la fermata fuori dal ramo del lavoro si rifiuta e dice dove stanno i commi
         const r = await strade[strada]();
         assert.equal(r.code, 1, `${luogo}, ${strada}: ${r.testo}`);
         assert.match(r.testo, /Non ho consegnato la fermata/, `${luogo}, ${strada}`);
-        assert.ok(r.testo.includes(`git checkout ${RAMO}`) && r.testo.includes(`git merge ${punta.slice(0, 12)}`), `${luogo}: il rimedio coi nomi veri: ${r.testo}`);
+        assert.ok(/routine-channel\.mjs"? porta-commit`/.test(r.testo) && r.testo.includes(`"${RAMO}"`) && r.testo.includes(punta.slice(0, 12)), `${luogo}: il rimedio coi nomi veri: ${r.testo}`);
       }
       assert.equal(consegne.length, 0, `${luogo}: al server non arriva niente`);
       assert.equal(suOrigin(), prima);
