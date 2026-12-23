@@ -114,4 +114,4 @@ async function perIncollare({ campo, forma = '' } = {}) {
   return { testo: c.testo, html: c.html, immagine: byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '' };
 }
 
-module.exports = { scrivi, link, immagine, segnoRiservato, altreForme, perIncollare, campoValido, formaValida };
+module.exports = { scrivi, copia, completaImmagine, link, immagine, segnoRiservato, altreForme, perIncollare, campoValido, formaValida };
