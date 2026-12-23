@@ -86,9 +86,9 @@ test('un comando che arriva alla cartella dati per un collegamento si ferma con 
   assert.equal(DatiFilo.dentro(join(CASA, 'scorciatoia', 'x.json')), true);
   assert.equal(DatiFilo.dentro(join(CASA, 'Documenti', 'storage.json')), false);
   // Senza la regola il comando non parte.
-  const vero = globalThis.SN_CMD_CLASSIFY.toccaDatiFilo;
-  globalThis.SN_CMD_CLASSIFY.toccaDatiFilo = () => { throw new Error('guasto'); };
-  try { assert.equal(DatiFilo.comandoLaTocca('ls', perimetro), true); } finally { globalThis.SN_CMD_CLASSIFY.toccaDatiFilo = vero; }
+  const vero = globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo;
+  globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo = () => { throw new Error('guasto'); };
+  try { assert.equal(DatiFilo.comeComandoLaTocca('ls', perimetro), 'percorso'); } finally { globalThis.SN_CMD_CLASSIFY.comeToccaDatiFilo = vero; }
 });
 
 test('il fermo è il blocco fisso delle uscite, con una frase che l\'utente capisce', () => {
