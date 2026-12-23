@@ -129,7 +129,7 @@ test('un curl che la shell lancia si vede anche quando le virgolette sembrano co
   const contesti = { powershell: SHELL.powershell, cmd: SHELL.cmd, sh: DASH };
   for (const [nome, comandi] of Object.entries(NASCOSTI)) {
     // Anche senza sapere la shell: chi legge il comando prima che sia scelta non deve vederne di meno.
-    for (const ctx of [contesti[nome], undefined]) {
+    for (const ctx of [contesti[nome], null]) {
       for (const comando of comandi) {
         const l = leggi(comando, ctx);
         const dove = `${nome}${ctx ? '' : ' (shell ignota)'}: ${comando}`;
