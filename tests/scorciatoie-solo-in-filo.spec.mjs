@@ -331,7 +331,7 @@ testPdf('dal visore di un PDF Alt+S salva il documento e chiude la scheda una vo
   expect((await schede(app)).ids.length).toBe(n - 1);
 });
 
-testPdf('dal visore di un PDF Alt+H apre l\'Aiuto sopra il documento', async ({ app, shell, openTab, testServer, pdfUrl }) => {
+testPdf('dal visore di un PDF Alt+H apre l\'Aiuto accanto al documento', async ({ app, shell, openTab, testServer, pdfUrl }) => {
   await pdfColTastieraNelVisore(app, shell, openTab, testServer, pdfUrl);
   await premiNelVisore(app, 'H', ['alt']);
   await expect.poll(() => accantoAperta(app), { timeout: 10_000 }).toBe(true);
