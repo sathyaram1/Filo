@@ -149,7 +149,7 @@ function avvisa(wc, text, opts) {
   try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', ...opts } }); } catch (_) {}
 }
 
-function proponi(wc, tipo, dati, origine) {
+function proponi(wc, tipo, dati, origine, frame) {
   const c = cassaforte();
   const s = c.stato();
   if (!s.disponibile) {
