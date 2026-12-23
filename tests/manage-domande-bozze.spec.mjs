@@ -87,9 +87,10 @@ test('ogni opzione mostra la sua bozza, il clic la apre grande ed Esc la chiude'
   await expect(visore).not.toHaveClass(/open/);
   await expect(dq).toBeVisible();
 
-  const menu = await menuDi(page, () => bozze.first().click({ button: 'right' }));
-  await expect(menu).toBeVisible();
-  await page.screenshot({ path: 'tests/.shots/bozze-destro.png' });
+  await bozze.first().click({ button: 'right' });
+  const voci = menuDi(page).locator('.sn-menu-item');
+  await expect(voci.first()).toBeVisible();
+  console.log('MENU', await voci.evaluateAll((els) => els.map((e) => e.title || e.getAttribute('aria-label') || e.textContent)));
 });
 
 test('una bozza che non arriva lo dice, e il clic la riprova', async ({ openTab }) => {
