@@ -251,14 +251,15 @@ test('#479: scaricare chiede un OK, dentro le chiavi è un costo 4, e il popup d
   expect(cartella(dopo)).toBeTruthy();
   expect(cartella(dopo)).not.toBe(cartella(prima));
 
-  // Fra le chiavi, con la cartella nel comando o con uno spostamento prima: costo 4, dopo una ricerca non parte.
+  // Fra le chiavi, con la cartella nel comando o con uno spostamento prima: costo 4, dopo una ricerca le parole (D-122).
   for (const comando of [
     'wget -P /home/utente/.ssh http://esempio.test/authorized_keys',
     'cd /home/utente/.ssh && wget http://esempio.test/authorized_keys',
   ]) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, DOPO_UNA_RICERCA);
     expect(r.executed, comando).toBe(false);
-    expect(r.no, `${comando}: dopo una lettura un costo 4 non parte`).toBe(true);
+    expect(r.needsConfirm, `${comando}: dopo una lettura un costo 4 vuole le parole`).toBe(3);
+    expect(r.riquadro.letture.length, comando).toBeGreaterThan(0);
   }
 
   // Le altre forme di scaricare, `--spider` compreso, valgono come il download: nessuna esenzione letta dal testo.

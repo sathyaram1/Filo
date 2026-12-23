@@ -1088,7 +1088,7 @@
       'anche con un feedback, e li cancella a mano. L’archivio esportato tiene l’elenco di quelli che hai mandato.',
     security_wipe_identity_label: 'Cancella anche il tuo posto in Filo',
     security_wipe_identity_desc:
-      'Se non la spunti resta, e con lei i crediti che hai sul server. Se la cancelli, quei crediti non si raggiungono più.',
+      'Se non la spunti resta, e con lei il tuo posto e la tua settimana. Se la cancelli, Filo al prossimo avvio chiede un posto nuovo, e se è al completo finisci in lista d’attesa.',
     security_wipe_word_label: 'Scrivi «elimina tutto» per cancellare. Non si torna indietro.',
     security_wipe_cancel: 'Annulla',
     security_wipe_go: 'Cancella tutto e riavvia',

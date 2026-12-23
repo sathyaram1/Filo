@@ -4,7 +4,7 @@
 
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { confirmState, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
+import { confirmState, clickConfirm, fillConfirmWords } from './helpers/confirm.mjs';
 import { writeFileSync, readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -197,7 +197,7 @@ test('Esegui lancia il file dalla sua cartella e mostra quello che scrive', asyn
   const domanda = await confirmState(page);
   if (domanda) {
     expect(`${domanda.title}\n${domanda.text}`).toContain('ciao.js');
-    if (domanda.hasInput) { await fillConfirmInput(page, 'conferma'); await clickConfirm(page, 'danger'); } else await clickConfirm(page, 'ok');
+    if (domanda.hasInput) { await fillConfirmWords(page); await clickConfirm(page, 'danger'); } else await clickConfirm(page, 'ok');
   }
   await expect(pannello.locator('.cd-uscita')).toContainText(`ciao da ${dir.split(/[\\/]/).pop()}`, { timeout: 15000 });
   await expect(pannello.locator('.cd-esito')).toHaveText('Finito.');

@@ -219,7 +219,8 @@
     if (costo < 4 && (note.scrive || P.scriveIlDet(det))) {
       const parole = testo.split(/[\s;&|<>()]+/).filter(Boolean);
       // Le chiavi che un pezzo ha solo letto (archiviate, copiate altrove) non sono una scrittura fra le chiavi.
-      if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
+      const scritti = parole.map((t) => P.postoDelComando(t, c)).filter((p) => p && p.ingresso && !note.soloLetti.has(p.assoluto));
+      if (scritti.length) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; for (const p of scritti) P.segnaIngresso(note, p); }
     }
     const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
     // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.

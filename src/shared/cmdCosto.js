@@ -120,6 +120,10 @@
     }
     return '';
   }
+  // Il file dove si decide chi entra, per il riquadro (#1908): `modo` dice se il comando ci aggiunge o lo sostituisce.
+  function segnaIngresso(note, p, modo = '') {
+    if (note && p && p.ingresso && !note.ingressi.get(p.assoluto)) note.ingressi.set(p.assoluto, modo);
+  }
   const CESTINO_DEL_SISTEMA = new Set(['trash-put', 'trash', 'gtrash', 'kioclient5-trash', 'recycle-bin']);
   function cloneDiGh(det, resto, c) {
     const ops = resto.filter((t) => !t.startsWith('-'));
@@ -128,9 +132,10 @@
     const autore = /^[\w.-]+\/[\w.-]+$/.test(ops[0]) ? `github.com/${ops[0].split('/')[0].toLowerCase()}` : P.autoreDi(ops[0]);
     const nome = String(ops[0]).replace(/[\\/]+$/, '').split(/[\\/:]/).pop().replace(/\.git$/i, '');
     const meta = posto(ops[1] || nome, c);
-    if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+    if (meta && meta.ingresso) { segnaIngresso(c.note, meta); return metti(det, 4, M.ingresso); }
     if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
     if (diFilo(autore, nome)) return metti(det, 1, M.filo);
+    if (autore && c.note) c.note.clonati.add(nome);
     return autore ? metti(det, 2, M.clona) : det;
   }
   const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
@@ -186,9 +191,10 @@
       const base = cartelle.length ? { ...c, cwd: (() => { const r = dove(cartelle[cartelle.length - 1], c); return r && typeof r === 'object' ? r : null; })() } : c;
       const meta = posto(ops[1] || nome, base);
       // La meta vista da dove lavora git (`git -C ~ clone … .ssh`): una porta d'ingresso vale 4 anche lì.
-      if (meta && meta.ingresso) return metti(det, 4, M.ingresso);
+      if (meta && meta.ingresso) { segnaIngresso(c.note, meta); return metti(det, 4, M.ingresso); }
       if (meta && autore && c.note) c.note.arrivati.push({ percorso: meta.assoluto, autore, cartella: true });
       if (diFilo(autore, nome)) return metti(det, 1, M.filo);
+      if (autore && c.note) c.note.clonati.add(nome);
       return autore ? metti(det, 2, M.clona) : det;
     }
     return det;
@@ -569,7 +575,11 @@
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
     if (meta && c.note) for (const p of posti) if (!scritti.some((s) => s.assoluto === p.assoluto)) c.note.soloLetti.add(p.assoluto);
     const qui = c.cwd && c.cwd.segs ? posto(cartellaDiLavoro(c), c) : null;
-    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso))) d = almeno(d, 4, M.ingresso);
+    if (scrivente && (scritti.some((p) => p.ingresso) || (qui && qui.ingresso))) {
+      d = almeno(d, 4, M.ingresso);
+      const dentroScritti = scritti.filter((p) => p.ingresso);
+      for (const p of dentroScritti.length ? dentroScritti : [qui]) segnaIngresso(c.note, p);
+    }
     // Spostarsi in una cartella delicata non legge niente: conta quello che si fa dopo, lì dentro.
     else if ((!P.SPOSTAMENTI.has(prog) && posti.some((p) => p.delicato)) || (qui && qui.delicato && parole.length === 1 && P.ELENCHI.has(prog))) d = almeno(d, 3, M.delicato);
     return d;
@@ -624,7 +634,7 @@
       if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
-      if (p.ingresso) { costo = 4; motivo = M.ingresso; }
+      if (p.ingresso) { costo = 4; motivo = M.ingresso; segnaIngresso(note, p, m[1] === '>>' ? 'aggiunge' : 'sostituisce'); }
       let stato = null;
       try { stato = m[1] === '>' && c.esiste ? c.esiste(p.assoluto) : null; } catch (_) { stato = null; }
       if (stato === 'file') note.cestino.add(p.assoluto);
@@ -644,7 +654,7 @@
       const p = f ? posto(f, c) : null;
       let stato = 'ignoto';
       try { stato = p && c.esiste ? c.esiste(p.assoluto) : 'ignoto'; } catch (_) { stato = 'ignoto'; }
-      if (p && p.ingresso) { costo = 4; motivo = M.ingresso; } else if (stato === 'file') { note.cestino.add(p.assoluto); if (costo < 3) { costo = 3; motivo = M.cestino; } } else if (stato !== null) { costo = 4; motivo = M.sovrascriveIgnoto; }
+      if (p && p.ingresso) { costo = 4; motivo = M.ingresso; segnaIngresso(note, p, 'sostituisce'); } else if (stato === 'file') { note.cestino.add(p.assoluto); if (costo < 3) { costo = 3; motivo = M.cestino; } } else if (stato !== null) { costo = 4; motivo = M.sovrascriveIgnoto; }
     }
     return { costo, motivo };
   }

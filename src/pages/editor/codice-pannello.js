@@ -92,8 +92,7 @@
     if (!v || !v.ok || v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: false, no: v.no || 'Questo comando non lo lancio.' };
     const Ui = global.SN_CONFIRM_UI;
-    const opts = { title: 'Filo chiede conferma', text: '', parti: Array.isArray(v.parti) ? v.parti : [], avviso: typeof v.avviso === 'string' ? v.avviso : '' };
-    const ok = Ui ? await (v.digita ? Ui.confirmTyped(opts) : Ui.confirm(opts)) : global.confirm(command);
+    const ok = Ui ? await Ui.comandoAMano(v) : global.confirm(command);
     if (!ok) { try { global.filo?.shellAnnulla?.(v.gettone); } catch (_) {} return { via: false }; }
     return { via: true, gettone: v.gettone };
   }

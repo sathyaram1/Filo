@@ -529,6 +529,13 @@
     if (!cmd || !C || !C.costoDettaglio) return VUOTO_COMANDO;
     try { return C.costoDettaglio(cmd, a && a._perimetro); } catch (_) { return VUOTO_COMANDO; }
   }
+  const percheDelCosto = (a) => dettaglioComando(a).motivo || '';
+  // L'indirizzo che il comando contatta, quando può portare fuori dei dati: i segni li scrive il main (#2293).
+  function percheDellaRete(a) {
+    if (a && a._nonCompare) return `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
+    if (a && a._exfil) return `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
+    return '';
+  }
   // Nel riquadro: quale file esce, quale va nel cestino prima di partire, di quale autore ci si fida. I percorsi e gli
   // autori vengono dal comando scritto dal modello: stanno nei riquadri, mai fra le parole di Filo.
   function partiDelComando(a) {
@@ -1261,7 +1268,7 @@
       },
     },
     // #781 — un gesto alla volta in un'altra applicazione: il costo è il livello di targetClassify sul controllo risolto
-    // (1 parte, 2 chiede l'OK, 3 vuole «conferma»); il pavimento lo ferma il main prima di arrivare qui.
+    // (1 parte, 2 chiede l'OK, 3 vuole le parole del riquadro); il pavimento lo ferma il main prima di arrivare qui.
     USA_COMPUTER: {
       costo: (a) => costoAltraApp(a),
       campo: null,
@@ -1652,16 +1659,8 @@
       },
       // Il perché della conferma, campo a sé (#2986): lo mostrano il riquadro e l'attesa del modello.
       motivo: (a) => {
-        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
-        const C = global.SN_CMD_CLASSIFY;
-        let perche = '';
-        try { perche = (cmd && C && C.costoDettaglio) ? dettaglioComando(a).motivo : ''; } catch (_) {}
-        if (a && a._nonCompare) {
-          perche = `si collega a un indirizzo scritto a memoria da Filo, che non compare da nessuna parte${a._exfilReason ? ` e ${a._exfilReason}` : ''}. Può portare fuori tuoi dati: conferma solo se l'hai chiesto tu.`;
-        } else if (a && a._exfil) {
-          perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
-        }
-        return cancellaColComando(a) ? PERCHE_SENZA_CESTINO : perche;
+        if (cancellaColComando(a)) return PERCHE_SENZA_CESTINO;
+        return percheDellaRete(a) || percheDelCosto(a);
       },
       describe: (a) => {
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();

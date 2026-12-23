@@ -18,8 +18,8 @@
   // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
   // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
   const FRASI_TERMINALE = Object.freeze({
-    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, anche dopo aver letto cose scritte da altri: in quel caso la domanda ti dice quali.',
-    cancella: 'Un comando che cancella senza passare dal cestino ti fa scrivere «elimina» e il nome di quello che cancella, a ogni livello.',
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, anche dopo aver letto cose scritte da altri: in quel caso la domanda ti dice quali. Un file che il comando sostituirebbe lo sposta prima nel cestino.',
+    cancella: 'Un comando che cancella senza passare dal cestino, riscrive la storia di git, scrive fra le chiavi, l\'avvio automatico o i profili della shell, spedisce un file delicato, chiede i permessi di amministratore o lancia per la prima volta il codice di un autore sconosciuto (un progetto appena clonato, un file scaricato, un pacchetto preso da un indirizzo) ti fa scrivere due o tre parole che dicono cosa sta per fare, a ogni livello. Dopo il tuo sì a un autore, il suo codice ti chiede come il tuo.',
     home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, e il riquadro te lo dice.',
   });
 

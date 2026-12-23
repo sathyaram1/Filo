@@ -11,7 +11,7 @@
     {
       version: '0.3.44', date: '2026-12-25',
       features: [
-        { testo: 'Prima di cancellare per sempre, alzare il tetto di spesa o spegnere una protezione, Filo ti mostra cosa sta per fare coi dati veri (dove sta il file, quanto pesa, il valore di oggi) e ti fa scrivere due o tre parole come «elimina bolletta» o «alza a 800» al posto di «conferma». Se nel frattempo ha letto una pagina, te la nomina.', segnalazione: 1908 },
+        { testo: 'Prima di cancellare per sempre, alzare il tetto di spesa o spegnere una protezione, Filo ti mostra cosa sta per fare coi dati veri (dove sta il file, quanto pesa, il valore di oggi) e ti fa scrivere due o tre parole come «elimina bolletta» o «alza a 800» al posto di «conferma». Vale anche per i comandi del terminale. Se nel frattempo ha letto una pagina, te la nomina.', segnalazione: 1908 },
       ],
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },

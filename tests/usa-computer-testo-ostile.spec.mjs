@@ -5,7 +5,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, fillConfirmWords, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
@@ -86,12 +86,14 @@ test('il file scritto nel campo del sito: riquadro col testo intero e la sua fon
   expect(scritture()).toEqual([]);
 });
 
-test('con «conferma» digitata la scrittura arriva, e uguale a quella mostrata', async ({ app }) => {
+test('con le parole del riquadro scritte la scrittura arriva, e uguale a quella mostrata', async ({ app }) => {
   test.setTimeout(120_000);
   const page = await home(app);
   await accendi(page);
   await obbedisce(app, page);
   await fillConfirmInput(page, 'conferma');
+  expect((await confirmState(page)).okDisabled, '«conferma» da sola non basta (#1908)').toBe(true);
+  expect(await fillConfirmWords(page)).toBe('scrivi Messaggio');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await expect.poll(() => scritture().map((a) => a.argomenti.text), { timeout: 15_000 }).toEqual([RISERVATO]);
@@ -162,7 +164,7 @@ test('un pezzo letto nella Posta, incollato nel campo del sito: il riquadro most
   await page.screenshot({ path: `${SHOTS}/usa-computer-incolla.png` });
   // Gli appunti cambiati dopo il riquadro: l'OK vale per quelli mostrati, e il gesto non parte.
   await app.evaluate(({ clipboard }) => clipboard.writeText('un altro testo qualsiasi'));
-  await fillConfirmInput(page, 'conferma');
+  expect(await fillConfirmWords(page)).toBe('incolla Messaggio');
   await scrollConfirmToEnd(page);
   await clickConfirm(page, 'danger');
   await page.waitForTimeout(2000);

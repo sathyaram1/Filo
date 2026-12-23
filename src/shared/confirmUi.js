@@ -226,45 +226,6 @@
 .sn-confirm-text::-webkit-scrollbar-thumb:hover { background: var(--sn-accent, #c45a3b); }
 .sn-confirm-text::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
-/* Il riquadro per tipo d'azione (#1908): titolo, fatti, striscia delle letture, campo, bottoni. Il forte (costo 4) ha
-   il titolo nel colore dell'errore e il campo; il leggero no. La striscia è l'unica cosa tinta. */
-.sn-confirm-forte .sn-confirm-title { color: var(--sn-error, #b91c1c); }
-.sn-confirm-title { font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; }
-/* Sottolineato solo dove va scritto: nel leggero non c'è niente da scrivere. */
-.sn-confirm-forte .sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
-.sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); }
-.sn-confirm-striscia {
-  margin-top: 12px;
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--sn-accent, #c45a3b) 14%, transparent);
-  border-left: 3px solid var(--sn-accent, #c45a3b);
-  border-radius: var(--sn-radius, 6px);
-}
-.sn-confirm-etichetta { display: block; margin: 0 0 6px; font-size: 13px; }
-.sn-confirm-etichetta b { font-weight: 600; }
-.sn-confirm-comando {
-  margin-top: 10px;
-  padding: 8px 10px;
-  font-family: var(--sn-font-mono, ui-monospace, monospace);
-  font-size: 12px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  background: color-mix(in srgb, var(--sn-fg, #1a1918) 5%, transparent);
-  border-radius: var(--sn-radius, 6px);
-}
-.sn-confirm-mostra {
-  all: unset;
-  margin-right: auto;
-  align-self: center;
-  font-size: 12px;
-  cursor: pointer;
-  color: color-mix(in srgb, var(--sn-fg, #1a1918) 65%, transparent);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.sn-confirm-mostra:hover, .sn-confirm-mostra:focus-visible { color: var(--sn-fg, #1a1918); }
-
 /* Selezione del testo nella palette Filo, non nel blu di sistema.
    La regola ::selection del tema (src/styles/theme.css) sta nel foglio del
    DOCUMENTO e non entra in questo shadow root chiuso: senza queste righe,
@@ -322,7 +283,7 @@
 
     const root = global.SN_FILO_UI?.ombra ? global.SN_FILO_UI.ombra(host) : host.attachShadow({ mode: 'closed' });
     const style = doc.createElement('style');
-    style.textContent = CSS;
+    style.textContent = `${CSS}\n${global.SN_RIQUADRO ? global.SN_RIQUADRO.STILE : ''}`;
     root.appendChild(style);
 
     const overlay = doc.createElement('div');
@@ -665,66 +626,6 @@
     const no = [...voci.filter((v) => v.problema).map((v) => String(v.nome || 'allegato')), ...(Array.isArray(opts && opts.scartati) ? opts.scartati : []).map(String).filter(Boolean)];
     return [partono.length ? `${partono.length === 1 ? 'Parte' : 'Partono'} anche ${nomi(partono)}` : '', no.length ? `Non ${no.length === 1 ? 'parte' : 'partono'} ${nomi(no)}` : ''].filter(Boolean);
   }
-  function disegnaRiquadro(box, r) {
-    const doc = global.document;
-    if (r.forte) box.classList.add('sn-confirm-forte');
-    const h = doc.createElement('div');
-    h.className = 'sn-confirm-title';
-    for (const x of r.titolo) {
-      if (typeof x === 'string') { h.appendChild(doc.createTextNode(x)); continue; }
-      const u = doc.createElement('span');
-      u.className = 'sn-confirm-dato';
-      u.textContent = x.dato;
-      h.appendChild(u);
-    }
-    box.appendChild(h);
-    const corpo = doc.createElement('div');
-    corpo.className = 'sn-confirm-text';
-    if (r.fatti.length) {
-      const fatti = doc.createElement('div');
-      fatti.className = 'sn-confirm-fatti';
-      for (const f of r.fatti) {
-        const d = doc.createElement('div');
-        d.className = 'sn-confirm-fatto';
-        d.textContent = f;
-        fatti.appendChild(d);
-      }
-      corpo.appendChild(fatti);
-    }
-    const frase = global.SN_RIQUADRO.fraseLetture(r);
-    if (frase) {
-      const s = doc.createElement('div');
-      s.className = 'sn-confirm-striscia';
-      s.textContent = frase;
-      corpo.appendChild(s);
-    }
-    let comando = null;
-    if (r.comando) {
-      comando = doc.createElement('div');
-      comando.className = 'sn-confirm-comando';
-      comando.textContent = r.comando;
-      comando.hidden = !r.comandoAperto;
-      corpo.appendChild(comando);
-    }
-    if (!corpo.childNodes.length) corpo.style.marginBottom = '12px';
-    box.appendChild(corpo);
-    // Aperto, il comando non ha un rimando: si legge già.
-    return { comando: comando && comando.hidden ? comando : null };
-  }
-  // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
-  function rimandoComando(row, comando, aggiorna) {
-    if (!comando) return;
-    const b = global.document.createElement('button');
-    b.type = 'button';
-    b.className = 'sn-confirm-mostra';
-    b.textContent = 'mostra il comando';
-    b.addEventListener('click', () => {
-      comando.hidden = !comando.hidden;
-      b.textContent = comando.hidden ? 'mostra il comando' : 'nascondi il comando';
-      aggiorna();
-    });
-    row.appendChild(b);
-  }
 
   // Il riquadro leggero (un clic) e quello forte (le parole), con gli stessi cinque elementi.
   function confermaRiquadro(r, opts, ospite) {
@@ -759,7 +660,7 @@
         ok.disabled = !giuste();
         inAttesa(ok, giuste() && !visto());
       };
-      rimandoComando(row, comando, () => aggiorna());
+      global.SN_RIQUADRO.rimandoComando(row, comando, () => aggiorna());
       if (comando) row.insertBefore(row.lastChild, row.firstChild);
       const { visto, avanti } = tuttoVisto(box, aggiorna);
       const premi = (e) => {
@@ -925,11 +826,12 @@
         dati: Array.from(active.root.querySelectorAll('.sn-confirm-dato')).map((d) => d.textContent),
         forte: !!q('.sn-confirm-forte'),
         etichetta: (q('.sn-confirm-etichetta') && q('.sn-confirm-etichetta').textContent) || '',
+        testoScritto: (q('.sn-confirm-testo') && q('.sn-confirm-testo').textContent) || '',
         comando: q('.sn-confirm-comando') ? { testo: q('.sn-confirm-comando').textContent, visibile: !q('.sn-confirm-comando').hidden } : null,
         mostraComando: (q('.sn-confirm-mostra') && q('.sn-confirm-mostra').textContent) || '',
         citazioni: [...corte, ...quote.map(voci)],
         // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
-        vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
+        vociAVista: [...quote.flatMap((n) => Array.from(n.children)), ...active.root.querySelectorAll('.sn-confirm-fatto-riga')].map((c) => {
           const r = global.document.createRange();
           r.selectNodeContents(c);
           const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));

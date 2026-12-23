@@ -411,7 +411,8 @@
       aggiungi('AUTONOMIA DI FILO', [
         'AUTONOMIA DI FILO',
         `Livello scelto dall'utente: ${state.autonomia.nome}. ${state.autonomia.frase}`,
-        'Si cambia solo se l\'utente lo chiede: in Preferenze sotto «Autonomia di Filo», o dalla chat con impostazioni(imposta) (chiave autonomia; alzarlo vuole che l\'utente scriva «passa a» e il nome del livello).',
+        'Si cambia solo se l\'utente lo chiede: in Preferenze sotto «Autonomia di Filo», o dalla chat con impostazioni(imposta) (chiave autonomia; abbassarlo vale subito, alzarlo vuole che l\'utente scriva «passa a» e il nome del livello, e l\'OK lo chiede Filo, non tu). '
+          + 'Non c\'è un interruttore per una sola azione (salvare una lezione): segue il livello, e un livello si propone solo se la sua frase dice che quella cosa la fa da solo. Non proporre di alzarlo per un testo letto.',
       ]);
     }
     // Da qui in giù i testi salvati: nomi, notifiche, frasi della chat e della

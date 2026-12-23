@@ -223,7 +223,9 @@ function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = 
     // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
     else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
   }
-  return { ...d, livello, stato: st, perche, letture, conCosto: (c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
+  // `ingressi` senza livello né stato, con la classe peggiore letta: il consiglio sul livello (#811) rifà la regola a un altro livello.
+  const { livello: _l, stato: _s, guardiano: _g, ...perAltroLivello } = ingressi;
+  return { ...d, livello, stato: st, perche, letture, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto: (c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
 }
 
 // Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
@@ -279,7 +281,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   try { motivo = Levels.motivoFor(action); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
-  const dove = Levels.cartellaInFrase(displayCwd(cartellaDelComando(cwd)));
+  const cartella = displayCwd(cartellaDelComando(cwd));
+  const dove = Levels.cartellaInFrase(cartella);
   const parti = [
     daFuori === true ? 'Il comando da lanciare nel terminale:\n' : 'Il comando che hai scritto, nel terminale:\n', { citazione: cmd, nuda: true },
     ...(dove ? ['\nCartella di lavoro:\n', dove] : []),
@@ -287,6 +290,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
     ...Levels.percheDelComando(action, motivo),
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
+  const avviso = d.digita ? Levels.avvisoDelComando(action) : '';
   // Il riquadro della home è quello della chat (#1908): la riga incollata compare nella striscia come testo di altri.
   await require('./fattiDelDisco').fattiDelComando(action);
   const r = Levels.riquadroFor({ ...action, _cwd: cartella }, { impostazioni, segreto: ing.segreto, digita: !!d.digita });

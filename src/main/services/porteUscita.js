@@ -699,7 +699,6 @@ function fraseFuori(m) {
   if (/rete/.test(m)) return 'sta su un altro computer della rete';
   return /nascost/.test(m) ? 'è un file nascosto o di un programma' : 'sta fuori dalla tua cartella personale';
 }
-const TETTO_CONTEGGIO = 10000;
 function motivoEliminazione(p, perimetro) {
   const C = globalThis.SN_CMD_CLASSIFY;
   if (!C) return 'non si sa dove sta';
@@ -711,29 +710,12 @@ function motivoEliminazione(p, perimetro) {
   }
   return '';
 }
-async function contaDentro(dir) {
-  const fsp = require('node:fs/promises');
-  const nodePath = require('node:path');
-  let n = 0;
-  const coda = [dir];
-  while (coda.length && n < TETTO_CONTEGGIO) {
-    const cur = coda.shift();
-    let voci = [];
-    try { voci = await fsp.readdir(cur, { withFileTypes: true }); } catch (_) { voci = []; }
-    for (const v of voci) {
-      n += 1;
-      if (v.isDirectory()) coda.push(nodePath.join(cur, v.name));
-    }
-  }
-  return { dentro: Math.min(n, TETTO_CONTEGGIO), oltre: n >= TETTO_CONTEGGIO };
-}
 async function preparaEliminazione(action, sender) {
   const DR = require('./documentRead');
-  const fsp = require('node:fs/promises');
+  const { vocedi, completa, stato } = require('./fattiDelDisco');
   const nodePath = require('node:path');
   const perimetro = perimetroLettura(sender);
   const cwd = cartellaDelComando(getAssistantCwd(sender));
-  const stato = async (p) => { try { return await fsp.lstat(p); } catch (_) { return null; } };
   const elenco = percorsiDellAzione(action);
   if (!elenco.length) return { file: [], saltati: [], oltre: 0, errore: 'indica i file o le cartelle da cancellare, coi loro percorsi' };
   let file = [];
@@ -754,63 +736,11 @@ async function preparaEliminazione(action, sender) {
     const chiave = perimetro.maiuscole ? full.toLowerCase() : full;
     if (visti.has(chiave)) continue;
     visti.add(chiave);
-    // I fatti del riquadro (#1908), dal disco: date e dimensione; un orario che il sistema non sa resta fuori.
-    const cartella = st.isDirectory();
-    file.push({
-      percorso: full, nome: nodePath.basename(full), cartella: nodePath.dirname(full), tipo: cartella ? 'cartella' : 'file',
-      ...(st.birthtimeMs > 0 ? { creato: Math.round(st.birthtimeMs) } : {}), ...(st.mtimeMs > 0 ? { modificato: Math.round(st.mtimeMs) } : {}),
-      ...(!cartella && st.isFile() ? { byte: st.size } : {}),
-    });
+    file.push(vocedi(full, st));
   }
   const oltre = Math.max(0, file.length - LOTTO_ELIMINA);
-  file = file.slice(0, LOTTO_ELIMINA);
-  for (const f of file) if (f.tipo === 'cartella') Object.assign(f, await contaDentro(f.percorso));
-  if (file.length <= COPIE_PER_POCHI) {
-    for (const f of file) {
-      if (f.tipo !== 'file') continue;
-      const copie = await copieUguali(f);
-      if (copie.length) f.copie = copie;
-    }
-  }
+  file = await completa(file.slice(0, LOTTO_ELIMINA));
   return { file, saltati, oltre, errore: '' };
-}
-
-// Le altre copie di un file da cancellare (#1908): stesso contenuto, nelle cartelle dove l'utente tiene i file, al
-// primo livello. Si guardano solo pochi file e solo quelli della stessa dimensione: il riquadro non deve aspettare.
-const COPIE_PER_POCHI = 3;
-const COPIE_TETTO_BYTE = 200 * 1024 * 1024;
-const COPIE_TETTO_VOCI = 2000;
-async function copieUguali(f) {
-  if (!Number.isFinite(f.byte) || f.byte <= 0 || f.byte > COPIE_TETTO_BYTE) return [];
-  const fsp = require('node:fs/promises');
-  const nodePath = require('node:path');
-  let cartelle = [];
-  try {
-    const { app } = require('electron');
-    cartelle = ['desktop', 'documents', 'downloads'].map((k) => { try { return app.getPath(k); } catch (_) { return ''; } }).filter(Boolean);
-  } catch (_) { cartelle = []; }
-  cartelle = [...new Set([f.cartella, ...cartelle])];
-  const impronta = async (p) => {
-    try { return require('node:crypto').createHash('sha256').update(await fsp.readFile(p)).digest('hex'); } catch (_) { return ''; }
-  };
-  let mia = null;
-  const out = [];
-  for (const dir of cartelle) {
-    let voci = [];
-    try { voci = (await fsp.readdir(dir, { withFileTypes: true })).slice(0, COPIE_TETTO_VOCI); } catch (_) { voci = []; }
-    for (const v of voci) {
-      if (!v.isFile()) continue;
-      const p = nodePath.join(dir, v.name);
-      if (p === f.percorso) continue;
-      let st = null;
-      try { st = await fsp.stat(p); } catch (_) { st = null; }
-      if (!st || st.size !== f.byte) continue;
-      if (mia === null) mia = await impronta(f.percorso);
-      if (mia && (await impronta(p)) === mia) out.push(p);
-      if (out.length >= 5) return out;
-    }
-  }
-  return out;
 }
 function motivoNonEliminato(e) {
   const c = e && e.code;

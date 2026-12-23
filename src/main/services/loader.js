@@ -193,6 +193,7 @@ require(path.join(SHARED, 'streamingJson.js'));  // #420 — estrae il campo "te
 // #530 — la regola «Filo può fare X?» come dati: prima del registro, che le passa gli ingressi.
 require(path.join(SHARED, 'autonomia.js'));
 require(path.join(SHARED, 'riquadroConferma.js'));  // #1908 — il riquadro di conferma per tipo d'azione, da modelli fissi
+require(path.join(SHARED, 'consiglioAutonomia.js'));  // #811 — il consiglio a chi conferma tutto al volo: rifà la regola di autonomia.js
 require(path.join(SHARED, 'traduzioneDellaPagina.js'));  // #504 — le risposte della pagina sulla traduzione: chat, Aiuto e pagina
 require(path.join(SHARED, 'agirePagina.js'));  // #575 — acquisti, invii, accessi e credenziali nelle pagine: prima del registro
 require(path.join(SHARED, 'riquadroAltraApp.js'));  // #781 — costo e riquadro di computer(usa): prima del registro

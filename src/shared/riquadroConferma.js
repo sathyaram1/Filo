@@ -13,7 +13,9 @@
   const TETTO_LETTURE = 2000;
   const taglia = (s, max) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   // Lo spazio unificatore resta: in un percorso tiene attaccata al nome la frase che vi ha messo altri (#1317).
-  const t = (x, max = TETTO_TESTO) => String(x ?? '').replace(/[^\S\xa0]+/g, ' ').trim().slice(0, max);
+  // I segni invisibili e di verso si tolgono: girerebbero un nome sullo schermo, e il titolo mentirebbe.
+  const t = (x, max = TETTO_TESTO) => taglia(String(x ?? '').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f]/g, '').replace(/[^\S\xa0]+/g, ' ').trim(), max);
+  const lungo = (x) => taglia(String(x ?? ''), TETTO_LUNGO);
 
   // Parole che non distinguono un nome da un altro: la parola da scrivere è la prima che resta.
   const GENERICHE = new Set(['deck', 'file', 'copia', 'copy', 'nuovo', 'nuova', 'new', 'final', 'finale', 'documento',
@@ -22,10 +24,13 @@
 
   // La parola che distingue un nome: senza estensione, la prima di almeno tre lettere che non sia generica.
   function parolaDistintiva(nome) {
-    const s = t(nome, 200).replace(/\.[A-Za-z0-9]{1,6}$/, '');
-    const parole = s.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const intero = t(nome, TETTO_NOME).replace(/…$/, '');
+    const pezzi = (x) => x.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    // «.env» e «.git» sono tutti nome: l'estensione si toglie solo se davanti resta qualcosa.
+    const s = intero.replace(/^(.+)\.[A-Za-z0-9]{1,6}$/, '$1');
+    const parole = pezzi(s);
     const buona = parole.find((p) => (p.match(/\p{L}/gu) || []).length >= 3 && !GENERICHE.has(p.toLowerCase()));
-    return buona || parole.find((p) => p.length >= 2) || s.slice(0, 30) || 'questo';
+    return buona || parole.find((p) => p.length >= 2) || parole[0] || pezzi(intero)[0] || intero.slice(0, 30) || 'questo';
   }
   // «🎉.txt»: davanti all'estensione non c'è niente che si scriva, e «elimina txt» non dice quale. Un jolly resta col suo.
   const senzaParole = (nome) => !/[*?]/.test(nome) && /^[^\p{L}\p{N}]+\.[A-Za-z0-9]{1,6}$/u.test(t(nome)) && !/^\./.test(t(nome));
@@ -141,12 +146,12 @@
       ok: t(ok, 80),
       annulla: t(annulla, 80),
       cosa,
-      ...(comando ? { comando: String(comando).slice(0, 4000) } : {}),
+      ...(comando ? { comando: lungo(comando) } : {}),
     };
   }
   // Il titolo con una parola sottolineata: il nome intero, con dentro la parola da scrivere.
   function conDato(prima, nome, dopo, parola = parolaDistintiva(nome)) {
-    const s = t(nome, 160);
+    const s = t(nome, TETTO_NOME);
     const i = s.toLowerCase().indexOf(String(parola).toLowerCase());
     if (i < 0) return [prima, { dato: s }, dopo];
     return [`${prima}${s.slice(0, i)}`, { dato: s.slice(i, i + parola.length) }, `${s.slice(i + parola.length)}${dopo}`];
@@ -178,7 +183,7 @@
   // modificato, dentro, oltre, copie }. Ogni fatto c'è solo se il sistema lo sa.
   function fattiDiUnaVoce(v, { cestino = false } = {}) {
     const f = [];
-    if (v.cartella) f.push(`In ${t(v.cartella, 200)}`);
+    if (v.cartella) f.push(`In ${t(v.cartella)}`);
     const c = data(v.creato);
     const m = data(v.modificato);
     if (c && m && c !== m) f.push(`Creato il ${c}, modificato il ${m}`);
@@ -323,7 +328,7 @@
   function segreto({ tipo = 'chiave', verso = '', aChi = '', comando: cmd = '', fatti = [], testo = '' } = {}) {
     const S = global.SN_AUTONOMIA && global.SN_AUTONOMIA.SEGRETI;
     const nome = (S && S[tipo]) || 'un segreto';
-    const dove = t(verso, 120).toLowerCase();
+    const dove = t(verso, TETTO_NOME).toLowerCase();
     const c = String(cmd || '').trim();
     const base = { fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave, ...fatti], testo, ok: 'Manda', cosa: 'questo invio', ...(c ? { comando: c } : {}) };
     if (dove) return riquadro({ titolo: [`Mandare ${nome} a `, { dato: dove }, '?'], parole: `manda a ${dove}`, ...base });
@@ -549,7 +554,7 @@
 
   // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
   // cartella di lavoro; un comando senza argomenti (ls, dir) lavora lì.
-  const ASSOLUTO = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\|\$|%|[a-z][a-z0-9+.-]*:\/\/)/i;
+  const ASSOLUTO = /^(?:[/~]|[A-Za-z]:[\\/]|\\\\|\$|%|[a-z][a-z0-9+.-]*:\/\/|[\w.-]+@[\w.-]+:|[\w-]+=@?[/~])/i;
   // Chi scrive nella cartella di lavoro anche con soli indirizzi (#479: `wget URL` atterra lì), salvo un'opzione che
   // sceglie la cartella. Per curl solo con -O (il nome lo dà il server).
   const NELLA_CARTELLA = Object.freeze({
@@ -563,6 +568,13 @@
     const i = parole.findIndex((p) => dest.test(p));
     return i < 0 || !ASSOLUTO.test(String(parole[i + 1] || ''));
   }
+  // Le parole di questi programmi non sono file: la cartella di lavoro non cambia niente.
+  const SENZA_FILE = new Set(['echo', 'printf', 'true', 'false', 'date', 'whoami', 'hostname', 'uname', 'uptime', 'id', 'sleep', 'clear', 'exit', 'export', 'set',
+    'kill', 'killall', 'pkill', 'taskkill', 'ping', 'systemctl', 'launchctl', 'schtasks', 'reg', 'shutdown', 'write-output', 'write-host', 'get-date', 'ver']);
+  const SPOSTA = new Set(['cd', 'chdir', 'pushd', 'set-location', 'sl']);
+  const REDIREZIONE = /(?:\d|&)?(?:>>?|<)\s*("[^"]*"|'[^']*'|&\d|[^\s;&|<>()]+)/g;
+  const NESSUN_FILE = /^(?:&\d|\/dev\/null|nul|\$null)$/i;
+  const nudo = (p) => p.replace(/^["']|["']$/g, '');
   function usaPercorsiRelativi(cmd) {
     for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
       const versi = [...pezzo.matchAll(REDIREZIONE)].map((m) => nudo(m[1])).filter((p) => !NESSUN_FILE.test(p));
@@ -570,34 +582,21 @@
       let parole = (pezzo.replace(REDIREZIONE, ' ').match(/"[^"]*"|'[^']*'|\S+/g) || []).map(nudo);
       if (misura('daAmministratore', false, (f) => f(nomeDi(parole[0]).replace(/\.exe$/i, '')))) { parole = parole.slice(1); while (/^-/.test(parole[0] || '')) parole = parole.slice(1); }
       if (!parole.length) continue;
+      const prog = nomeDi(parole[0]).replace(/\.exe$/i, '').toLowerCase();
+      if (SENZA_FILE.has(prog)) continue;
       const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\/[a-z?]$/i.test(p));
-      if (!argomenti.length) return true;
+      // Spostato altrove, quello che segue si legge nella cartella nuova.
+      if (SPOSTA.has(prog) && argomenti.length && argomenti.every((p) => ASSOLUTO.test(p))) return false;
+      if (!argomenti.length) { if (prog === 'crontab') continue; return true; }
       if (argomenti.some((p) => !ASSOLUTO.test(p))) return true;
       if (scriveNellaCartella(parole)) return true;
     }
     return false;
   }
 
-  // Quello che un comando cancella, dai suoi argomenti: il nome dell'ultimo pezzo del percorso.
-  const CANCELLA = /^(?:rm|rmdir|del|erase|rd|unlink|shred|remove-item|ri)$/i;
-  function bersagliDelComando(cmd) {
-    const out = [];
-    for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
-      const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
-      const i = parole.findIndex((p) => CANCELLA.test(p.replace(/^.*[\\/]/, '')));
-      if (i < 0) continue;
-      for (const p of parole.slice(i + 1)) {
-        if (!p || /^-/.test(p) || /^\/[a-z?]$/i.test(p)) continue;
-        const nome = p.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
-        if (nome && nome !== '*' && !out.includes(nome)) out.push(nome);
-      }
-    }
-    return out;
-  }
-
-  // Una domanda che non ha un modello suo (un cambio rimesso com'era, un ripristino): titolo, fatti e parole fissi.
-  function generico({ titolo, dato, dopo = '?', fatti = [], parole, ok, annulla = 'Annulla', cosa = 'questo cambio' }) {
-    return riquadro({ titolo: [titolo, { dato }, dopo], fatti, parole, ok, annulla, cosa });
+  // Una domanda che non ha un modello suo (un cambio rimesso com'era, un gesto altrove): titolo, fatti e parole fissi.
+  function generico({ titolo, dato, dopo = '?', fatti = [], testo = '', parole, ok, annulla = 'Annulla', cosa = 'questo cambio' }) {
+    return riquadro({ titolo: [titolo, { dato }, dopo], fatti, testo, parole, ok, annulla, cosa });
   }
 
   // Un'azione senza un modello suo: il riquadro nasce dalla sua descrizione a pezzi (parole di Filo, e fra «» quello che
@@ -689,28 +688,30 @@
   function pulito(r) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.titolo)) return null;
     // I pezzi del titolo tengono gli spazi ai bordi: «Deck - » e «Imoti» si toccano.
-    const pezzo = (x) => String(x).replace(/\s+/g, ' ').slice(0, 200);
-    const titolo = r.titolo.map((x) => (typeof x === 'string' ? pezzo(x) : x && typeof x === 'object' && x.dato != null ? { dato: t(x.dato, 160) } : null))
+    const pezzo = (x) => taglia(String(x).replace(/\s+/g, ' '), 2 * TETTO_NOME);
+    const titolo = r.titolo.map((x) => (typeof x === 'string' ? pezzo(x) : x && typeof x === 'object' && x.dato != null ? { dato: t(x.dato, TETTO_NOME) } : null))
       .filter((x) => (typeof x === 'string' ? x : x && x.dato));
     if (!titolo.length) return null;
+    const fatti = (Array.isArray(r.fatti) ? r.fatti : []).map((f) => t(f)).filter(Boolean);
     const out = {
       titolo,
-      fatti: (Array.isArray(r.fatti) ? r.fatti : []).slice(0, 12).map((f) => t(f)).filter(Boolean),
-      letture: (Array.isArray(r.letture) ? r.letture : []).slice(0, 12).map((f) => t(f, 160)).filter(Boolean),
-      parole: t(r.parole, 80),
-      ok: t(r.ok, 40) || 'OK',
-      annulla: t(r.annulla, 40) || 'Annulla',
-      cosa: t(r.cosa, 40) || 'questa azione',
+      fatti: fatti.length > TETTO_FATTI ? [...fatti.slice(0, TETTO_FATTI - 1), `E altre ${fatti.length - TETTO_FATTI + 1} righe`] : fatti,
+      letture: (Array.isArray(r.letture) ? r.letture : []).slice(0, TETTO_LETTURE).map((f) => t(f, TETTO_NOME)).filter(Boolean),
+      parole: t(r.parole),
+      ok: t(r.ok, 80) || 'OK',
+      annulla: t(r.annulla, 80) || 'Annulla',
+      cosa: t(r.cosa, 80) || 'questa azione',
       forte: r.forte === true,
     };
     if (String(r.testo || '').trim()) out.testo = lungo(r.testo);
     const blocchi = testiPuliti(r.testi);
     if (blocchi.length) out.testi = blocchi;
     if (r.comando) {
-      out.comando = String(r.comando).slice(0, 4000);
+      out.comando = lungo(r.comando);
       if (r.comandoAperto === true) out.comandoAperto = true;
       if (r.spiega === true) out.spiega = true;
     }
+    if (t(r.cartella)) out.cartella = t(r.cartella);
     if (out.forte && !out.parole) return null;
     return out;
   }
