@@ -524,7 +524,7 @@ export function rispostaSuFile(scrivi) {
   }
 }
 
-export function verifierReplyText(reply, id = '<id>') {
+export function verifierReplyText(reply, id = '<id>', proveDelGiro = null) {
   const r = reply && typeof reply === 'object' ? reply : {};
   const fmt = (list) => (Array.isArray(list) && list.length ? list.map((f) => rigaNumerata(f, VERIFIER_ROUND.formatFinding)).join('\n') : '  (nessuno)');
   const b = (r.phase2 && r.phase2.budgets) || r.budgets;
