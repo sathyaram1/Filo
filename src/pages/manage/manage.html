@@ -1123,9 +1123,8 @@
     .mg-priority[data-prio="3"] .mg-dot--on { background: var(--mg-prio-3); border-color: var(--mg-prio-3); }
     .mg-priority[data-prio="2"] .mg-dot--on { background: var(--mg-prio-2); border-color: var(--mg-prio-2); }
     .mg-priority[data-prio="1"] .mg-dot--on { background: var(--mg-prio-1); border-color: var(--mg-prio-1); }
-    /* Mai assegnata (#2970): un trattino al posto dei pallini, nello stesso spazio; sotto il puntatore tornano per sceglierla. */
-    /* Sovrapposti in una griglia, senza `position` né `opacity`: ognuno farebbe uno strato, e con migliaia di righe il
-       browser li cerca tutti sotto il puntatore a ogni movimento (17 ms, prova in manage-priorita-2970). */
+    /* Mai assegnata (#2970): un trattino, e sotto il puntatore i pallini. In griglia, senza `position` né `opacity`: uno
+       strato per riga, su migliaia, costa 17 ms a ogni movimento del puntatore (manage-priorita-2970). */
     .mg-priority--mai { display: inline-grid; grid-template-columns: repeat(3, 12px); }
     .mg-prio-trattino {
       grid-area: 1 / 1 / 2 / -1; justify-self: center; height: 12px; line-height: 12px;
