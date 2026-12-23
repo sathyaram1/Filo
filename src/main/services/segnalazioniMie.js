@@ -73,6 +73,7 @@
     } else if (evento === 'risolta' || evento === 'chiusa') {
       patch.stato = evento;
       if (dati.risposta) patch.risposta = String(dati.risposta);
+      if (dati.versione) patch.versione = String(dati.versione);
     } else {
       return null;
     }
