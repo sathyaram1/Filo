@@ -302,8 +302,9 @@ function riconoscibile(p) {
 let unica = null;
 function cassaforte() {
   if (!unica) {
+    const { app } = require('electron');
     unica = crea({
-      file: () => path.join(require('electron').app.getPath('userData'), 'cassaforte.bin'),
+      file: () => path.join(app.getPath('userData'), 'cassaforte.bin'),
       cifratura: { disponibile: () => portachiaviDiSistema().disponibile(), cifra: (s) => portachiaviDiSistema().cifra(s), decifra: (b) => portachiaviDiSistema().decifra(b) },
     });
   }
