@@ -26,7 +26,7 @@ che non c'è, o che contraddice quello che vedi usando Filo, è un rilievo sul
 criterio 1 o 2 solo se tocca la richiesta o un danno irreparabile; altrimenti è
 un esterno.
 
-Ciò che noti fuori da queste due domande resta un esterno senza livello, come
+Ciò che noti fuori da qui resta un esterno senza livello, come
 sempre: si scrive, non si corregge qui.
 
 Sei già sul ramo del lavoro: non cambiarlo. Una critica emessa da un'altra
