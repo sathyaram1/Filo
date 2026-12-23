@@ -516,7 +516,6 @@ test('una scheda aperta che non risponde in tempo lo dice al modello, con la cop
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     { finale: { cerca: '(non ha risposto in tempo)', testo: 'RISPOSTA: la scheda $1.' } },
   ]);
-  await occupa();
   await chiedi(page, 'quando arriva il mio ordine? è nella pagina che ho aperto');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: la scheda non ha risposto in tempo.' })).toBeVisible({ timeout: 30_000 });
   const copia = esitiDi((await chiamate(app))[1]).join('\n');
