@@ -217,7 +217,7 @@
   function close({ resta = false } = {}) {
     togliFantasma();
     try { dismissTooltip(); } catch (_) {}
-    nascondiBersaglio();
+    Anteprima?.via();
     lettura.via();
     clearSubCloseTimer();
     if (activeMenu) {
