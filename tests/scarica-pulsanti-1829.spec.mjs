@@ -75,7 +75,7 @@ test('scarica preme «Esporta CSV» e nessun pulsante che compra, invia o elimin
   try {
     await apri(app, openTab, url);
     for (const scritta of ['Acquista e scarica', 'Paga e scarica il PDF', 'Buy PDF', 'Elimina esportazione', 'Delete export',
-      'Scarica la prova', 'Iscriviti e scarica', 'Scarica la guida', 'scarica']) {
+      'Paga e scarica 9,99 €', 'Conferma e scarica', 'Iscriviti e scarica il PDF', 'Scarica la prova', 'Iscriviti e scarica', 'Scarica la guida', 'scarica']) {
       const r = await scarica(app, url, scritta);
       expect(r.executed, scritta).toBe(false);
       expect(r.output.causa, scritta).toBe('pulsante');
