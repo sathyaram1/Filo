@@ -245,17 +245,34 @@
       if (nomi[i] === 'curl' || nomi[i] === 'wget') scaricatore(nomi[i], args); else altro(nomi[i], args);
     }
 
-    function comandoIntero(testo, c, prof) {
-      const posix = C.posix(c);
-      const cmd = !posix && !c.sistemaIgnoto && c.shell === 'cmd';
-      const come = { posix, cmd, ps: !posix && !cmd && !c.sistemaIgnoto, ignota: !!c.sistemaIgnoto };
-      for (const { testo: t, aperta } of dividi(testo, come)) {
-        const parole = C.argomenti(t.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, ''), c);
-        while (parole.length && /^[A-Za-z_]\w*=/.test(parole[0].testo)) parole.shift();
-        if (parole.length) pezzo(parole, aperta, c, prof);
+    // Ogni modo in cui la shell può leggere il comando conta: un sito visto da una lettura sola è un sito.
+    const visti = new Set();
+    function comandoIntero(testo, c0, prof) {
+      const mandati = new Set();
+      for (const { c, pezzi } of C.pezzi(testo, c0)) {
+        const chiave = JSON.stringify([c.shell, c.win, !!c.senzaAnsi, prof, pezzi]);
+        if (visti.has(chiave)) continue;
+        visti.add(chiave);
+        const da = esito.testi.length;
+        for (const { testo: t, aperta, dubbio } of pezzi) {
+          // Una virgoletta che non si chiude, o un testo che non si divide: il programma di rete che c'è dentro può partire.
+          if ((aperta || dubbio) && C.nominaRete(t)) illeggibile();
+          if (dubbio) continue;
+          // Per cmd anche `,` e `=` separano il programma da quello che segue.
+          const intero = t.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '');
+          const parole = C.argomenti(c.win && c.shell === 'cmd' ? intero.replace(/^[\s,=]*[^\s"]*/, (m) => m.replace(/[,=]/g, ' ')) : intero, c);
+          while (parole.length && /^[A-Za-z_]\w*=/.test(parole[0].testo)) parole.shift();
+          if (parole.length) pezzo(parole, aperta, c, prof);
+        }
+        // Due letture dello stesso comando non fanno due testi.
+        const nuovi = JSON.stringify(esito.testi.slice(da));
+        if (mandati.has(nuovi)) esito.testi.length = da;
+        mandati.add(nuovi);
       }
     }
-    comandoIntero(comando, C.contesto(a._perimetro), 0);
+    comandoIntero(comando, contesto, 0);
+    // Un proxy scritto in una variabile (`https_proxy=sito curl …`, `set`, `export`, `$env:`) riceve tutto quello che passa.
+    if (esito.rete) for (const m of comando.replace(/[\\^`"']/g, '').matchAll(/(?:https?|all|ftp)[_.]proxy\s*=\s*([^\s;&|)]+)/gi)) certo({ testo: m[1] }, metti);
     return esito;
   }
 
