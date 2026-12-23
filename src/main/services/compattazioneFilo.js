@@ -601,6 +601,7 @@ const togliRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
     s.ore = s.ore.filter((x) => !sua(x));
   } else {
     rifai = scopri(s, r);
+    r = conId(s.ore, idRiga);
     s.ore = senza(s.ore, r);
   }
   const fonti = [...new Set([g || r, ...ore].flatMap((x) => x.fonti || []))];
