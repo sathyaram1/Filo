@@ -58,6 +58,16 @@ service cloud.firestore {
             || (d.updatedAt is string && d.updatedAt.size() <= 40));
     }
 
+    // L'elenco delle versioni ritirate (config/versioniRitirate, #2120): solo numeri di versione x.y.z, senza doppioni
+    // di forma: una voce storpiata non fermerebbe niente e chi l'ha scritta crederebbe di sì.
+    function versioniRitirateValide(d) {
+      return d.keys().hasOnly(['versioni', 'updatedAt'])
+        && d.versioni is list && d.versioni.size() <= 500
+        && (d.versioni.size() == 0
+            || d.versioni.join(' ').matches('^[0-9]+[.][0-9]+[.][0-9]+( [0-9]+[.][0-9]+[.][0-9]+)*$'))
+        && d.updatedAt is timestamp;
+    }
+
     // Un richiedente è una routine se è loggato con email verificata ed esiste
     // un documento `routines/<sua-email>`. Ruolo deliberatamente debole.
     function isRoutine() {
