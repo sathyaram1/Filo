@@ -800,6 +800,8 @@
   function vociMenu(target) {
     const e = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     if (!e || !d || !d.bubblesEl.contains(e)) return [];
+    const riflessione = global.SN_DASH_RIFLESSIONE.vociMenu(e);
+    if (riflessione) return riflessione;
     const pagina = e.closest('.dash-pagina');
     const gruppo = e.closest('.dash-pagine');
     if (pagina && gruppo && gruppo._gruppo) {
