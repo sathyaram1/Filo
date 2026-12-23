@@ -433,7 +433,7 @@ function importa(lista) {
     records.set(raw.id, daDisco(raw));
     nuove++;
   }
-  const oltre = listRecords('').filter((r) => !NON_TERMINAL.has(r.state) && r.state !== 'pending').slice(HISTORY_LIMIT);
+  const oltre = listRecords('').filter((r) => !nonFinito(r)).slice(HISTORY_LIMIT);
   for (const r of oltre) records.delete(r.id);
   if (nuove || oltre.length) { revisione++; persist(); notifyTabs(); }
   return nuove;
