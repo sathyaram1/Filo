@@ -599,6 +599,17 @@ sotto un P già verificato dall'owner.
 I pacchetti nati prima restano come sono: quelli con la spec nei turni «SPEC DEL PACCHETTO»
 (#2038) la consegnano fra i documenti, se P è fidato e nato dall'owner o da una sessione.
 
+**La pagina di disegno.** Ogni primo lavoro comincia da una pagina che dice cosa
+costruire, scritta da un agente che non ha visto il codice (`routines/roles/disegno.md`,
+#3488). Chi lavora la consegna prima del codice (`deliver pagina --pagina <file.md>`, al
+più 64 KB) e il server la tiene come il piano: nelle note per l'owner e cifrata nel
+feedback, fino alla chiusura. Il canale conta i commit che il ramo ha già, e la nota dice
+se è arrivata prima del codice; con dei commit sul ramo una pagina già consegnata non si
+riscrive. La ricevono in `payload.pagina` il primo lavoro ripreso, la ripresa del
+correttore e chi verifica (mandato pieno o corto), che ha anche `payload.scostamenti`: le
+differenze dalla pagina dichiarate nella consegna, col motivo. Chi riallinea no. Senza
+pagina la messa in revisione di un primo lavoro è rifiutata.
+
 **Il piano.** Un lavoro grosso (una spec in più fasi, un pacchetto) consegna il piano
 prima di toccare codice e a ogni parte chiusa (`deliver piano --piano <file.md>`, al più
 64 KB, oltre è un rifiuto col numero): il server lo scrive nelle note per l'owner, lo
