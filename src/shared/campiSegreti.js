@@ -259,7 +259,12 @@
       return out;
     }
 
-    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
+    // Una casella di testo compilata, segreta o no: solo allora serve sapere se un tempo era una password.
+    function caselleCompilate(radice = doc) {
+      return tuttiICampi(radice).some((el) => el.tagName === 'INPUT' && el.value && !INPUT_BOTTONE.test(String(el.getAttribute('type') || '')));
+    }
+
+    return { campoSegreto, editorSegreto, copertoAschermo, etichettaCollegata, etichettaVicina, campiInVista, valoriSegreti, caselleCompilate, NOMI_DEI_CAMPI, ETICHETTE_NON_LATINE,
       CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 
