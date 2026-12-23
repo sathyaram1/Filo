@@ -180,5 +180,5 @@ test('col portafoglio: l\'elenco passa a «risolta» subito, e la home ringrazia
   await home.reload();
   await risposta(home);
   await expect(home.locator('#thanksOverlay')).toBeVisible({ timeout: 15_000 });
-  await expect(home.locator('.dash-thanks-item-title')).toHaveText('#1338 Schermo intero');
+  await expect(home.locator('#thanksOverlay')).toContainText('Avevi chiesto «Schermo intero»: adesso si può');
 });
