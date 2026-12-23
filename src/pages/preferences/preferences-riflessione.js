@@ -67,18 +67,40 @@
     try { r = await chrome.runtime.sendMessage({ type: MSG.FILO_RIFLESSIONE, cosa: 'stato' }); } catch (_) { r = null; }
     argomenti = r && r.ok && Array.isArray(r.argomenti) ? r.argomenti : [];
     disegnaArgomenti();
+    ultimaVolta = (r && r.ok && r) || {};
+    scriviStima();
   }
 
   async function stima() {
-    let s = null;
-    try {
-      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.RIFLESSIONE });
-      s = r && r.ok ? r.stima : null;
-    } catch (_) { s = null; }
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.RIFLESSIONE }); } catch (_) { r = null; }
+    costo = { stima: (r && r.ok && r.stima) || null };
+    scriviStima();
+  }
+
+  function durata() {
+    const s = (ultimaVolta.durataMs || DURATA_ATTESA) / 1000;
+    if (s < 55) return `${Math.max(5, Math.round(s / 5) * 5)} secondi`;
+    const m = Math.round(s / 60);
+    return m <= 1 ? '1 minuto' : `${m} minuti`;
+  }
+  // Un tetto che non basta per una chiamata chiude la giornata senza leggerla: chi lo sceglie lo legge qui.
+  function sulTetto(s) {
+    const R = window.SN_RIFLESSIONE;
+    const una = s && s.usd > 0 ? s.usd : R.COSTO_IGNOTO;
+    if (!R.entroIlTetto({ spesaMax: parseFloat($('riflessioneSpesa').value) }, 0, una)) {
+      const cifra = window.SN_STIMA_COSTO.cifraDollari(una).testo;
+      return s && s.usd > 0 ? ` Con questo tetto non parte: ogni lettura costa circa ${cifra}.`
+        : ` Con questo tetto non parte: il prezzo del modello non si sa, e Filo mette in conto ${cifra} a lettura.`;
+    }
+    return ultimaVolta.alTetto ? ' L\'ultima volta si è fermata al tetto.' : '';
+  }
+  function scriviStima() {
+    if (!costo) return;
+    const s = costo.stima;
     const mese = window.SN_STIMA_COSTO.alMese(s, PASSI_AL_MESE);
-    $('riflessioneStima').textContent = mese
-      ? `Adesso ${mese}, circa ${RISPOSTA} a riflessione, mentre non usi il computer.`
-      : `Costo al mese —${s && s.breve ? `: ${s.breve}` : ''}, circa ${RISPOSTA} a riflessione, mentre non usi il computer.`;
+    const quanto = mese ? `Adesso ${mese}` : `Costo al mese —${s && s.breve ? `: ${s.breve}` : ''}`;
+    $('riflessioneStima').textContent = `${quanto}, circa ${durata()} a riflessione, mentre non usi il computer.${sulTetto(s)}`;
   }
 
   const mappa = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
