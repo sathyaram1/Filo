@@ -91,7 +91,7 @@ test('la chat riaperta ritrova la riga fatta a pezzi, anche riletta dal disco', 
     const riletta = E.voceArchivio(JSON.parse(JSON.stringify(v)));
     assert.deepEqual(riletta.parti, v.parti, a.type);
     const riga = E.rigaDellaVoce(riletta);
-    assert.equal(riga.icona, '✓');
+    assert.equal(riga.icona, 'FATTO');
     assert.ok(Array.isArray(riga.parti), a.type);
     assert.doesNotMatch(paroleDiFilo(riga.parti), /verificato/, `${a.type}: ${JSON.stringify(riga.parti)}`);
     assert.equal(riga.testo, v.riga);
