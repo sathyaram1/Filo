@@ -2039,17 +2039,23 @@ test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore
   }, fb);
   const ultimo = page.locator('#mgFiduciaBtn');
   await expect(ultimo).toBeVisible();
-  const dentro = () => page.evaluate(() => {
-    const s = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
-    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
-    return b.right <= s.right + 2;
+  await page.evaluate(() => {
+    const fila = document.querySelector('#mgOwnerBar .mg-owner-tasti');
+    const b = document.getElementById('mgFiduciaBtn');
+    fila.style.width = '2000px';
+    fila.style.flex = 'none';
+    fila.style.width = `${Math.ceil(b.getBoundingClientRect().right - fila.getBoundingClientRect().left) - 4}px`;
   });
-  expect(await dentro()).toBe(false);
-  await page.locator('#mgOwnerBar .mg-owner-tasti').hover();
-  await page.mouse.wheel(0, 600);
-  await expect.poll(dentro).toBe(true);
+  const posto = () => page.evaluate(() => {
+    const fila = document.querySelector('#mgOwnerBar .mg-owner-tasti').getBoundingClientRect();
+    const b = document.getElementById('mgFiduciaBtn').getBoundingClientRect();
+    return { x: Math.round(b.left - fila.left), y: Math.round(b.top - fila.top), w: Math.round(b.width) };
+  });
+  const prima = await posto();
+  expect(prima.y).toBeGreaterThan(20);
   await ultimo.click();
-  await expect(ultimo).toHaveAttribute('aria-pressed', 'true');
+  await expect(ultimo).toHaveText('🤝 Fidato');
+  expect(await posto()).toEqual(prima);
 });
 
 // ── Priorità visibile + modificabile dalla coda ─────────────────────────────
