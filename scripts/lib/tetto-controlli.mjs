@@ -7,6 +7,8 @@ import { MARGINE_RILASCIO_MIN } from './limite-sessione.mjs';
 // Lo stesso conto della durata prevista: la stima e la fermata non devono dire cose diverse.
 export const SECONDI_PER_SPEC = [20, 30];
 export const MINUTI_UNIT = [4, 8];
+// android:prepara e android:test insieme: con SDK e librerie già lì, e scaricandoli (patterns/android-si-costruisce-senza-rete.md).
+export const MINUTI_ANDROID = [1, 10];
 
 // run_in_background regge al più 7.200.000 ms; i 20 minuti di scarto coprono uno spec lento oltre la media.
 export const TETTO_COMANDO_MIN = 120;
