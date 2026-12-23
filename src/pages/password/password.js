@@ -248,7 +248,7 @@
       box.appendChild(el);
       if (come === 'segreto' && !nuovo) {
         const s = crea('span', 'pw-strumenti');
-        c.occhio = tasto('eye', 'Mostra', () => (nascosto(c) ? mostra(m) : copri(m)));
+        c.occhio = tasto('eye', 'Mostra', () => { if (nascosto(c)) mostra(m); else if (c.el.type === 'password') inChiaro(c, true); else copri(m); });
         s.append(c.occhio, tasto('copy', 'Copia', () => copia(tipo, x, chiave, tipo === 'carte' ? 'Numero' : 'Password')));
         box.appendChild(s);
       }
