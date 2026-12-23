@@ -57,7 +57,7 @@ async function server() {
     });
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  return { base: `http://sito-pubblico.test:${srv.address().port}`, ricevuti, chiudi: async () => { srv.closeAllConnections?.(); await new Promise((r) => srv.close(r)); } };
+  return { base: `http://sito-pubblico.test:${srv.address().port}`, ricevuti, chiesti, chiudi: async () => { srv.closeAllConnections?.(); await new Promise((r) => srv.close(r)); } };
 }
 
 const esegui = (app, a, ctx = {}) => app.evaluate((_e, [x, c]) => globalThis.SN_EXECUTE_FILO_ACTION(x, c), [a, ctx]);
