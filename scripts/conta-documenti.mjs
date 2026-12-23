@@ -106,8 +106,8 @@ export function soloLettura(url, init = {}) {
   }
 }
 
-/** La pagina di nomi dopo `dopo` dentro la raccolta di primo livello `id`, discendenti compresi. PURA. */
-export function corpoPagina(radice, id, dopo = '', quanti = PAGINA) {
+/** La pagina di documenti dopo `dopo` dentro la raccolta di primo livello `id`, discendenti compresi. PURA. */
+export function corpoPagina(radice, id, dopo = '', quanti = PAGINA, campi = ['__name__']) {
   const filtro = (op, nome) => ({ fieldFilter: { field: { fieldPath: '__name__' }, op, value: { referenceValue: nome } } });
   const structuredQuery = {
     from: [{ allDescendants: true }],
