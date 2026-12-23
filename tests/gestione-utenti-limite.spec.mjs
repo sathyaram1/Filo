@@ -147,6 +147,7 @@ test.beforeEach(() => {
   applicate = 0;
   limitiChiesti.length = 0;
   limitePersonale = null;
+  limiti = null;
 });
 
 async function simulaOwner(app) {
