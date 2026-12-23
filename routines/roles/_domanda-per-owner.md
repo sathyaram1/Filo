@@ -23,13 +23,14 @@ La forma, che la validazione comune controlla e rifiuta dicendo il campo:
 che cambia sullo schermo). Ogni opzione porta la schermata della sua bozza, in
 `"bozza": "<percorso .png>"`:
 
-- fai la bozza nel codice, fotografala con `npm run test:shoot -- "<scenario>"
-  --out <cartella fuori dal repo>` e passa alla prossima. Stessa finestra e
-  stesso stato in tutte: deve cambiare solo la cosa da scegliere;
+- fai la bozza nel codice, fotografala con
+  `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"` e passa
+  alla prossima. Stessa finestra e stesso stato in tutte: deve cambiare solo la
+  cosa da scegliere;
 - «lasciare com'è» porta la schermata di adesso. Resta senza bozza solo
   un'opzione che non ha un aspetto (archiviare il lavoro);
-- le bozze non restano nel ramo; in `notePerAgenti` scrivi come rifare ognuna,
-  per chi riprende con la scelta;
+- alla consegna nel ramo resta al più la bozza consigliata; in `notePerAgenti`
+  scrivi come rifare ognuna, per chi riprende con la scelta;
 - la schermata la carica lo strumento, cifrata, e l'owner la vede nell'opzione.
 
 Le altre domande non portano bozze.
