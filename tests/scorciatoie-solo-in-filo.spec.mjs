@@ -77,14 +77,14 @@ test('Alt+T sul testo selezionato apre la traduzione', async ({ app, openTab, te
   await expect.poll(() => titolo(app, page), { timeout: 8000 }).toBe('Traduzione');
 });
 
-test('Alt+H apre l\'Aiuto sulla pagina, anche col fuoco sulla barra di Filo', async ({ app, openTab, testServer }) => {
-  const page = await testServer.openReady(openTab, TESTO);
+test('Alt+H apre l\'Aiuto accanto alla pagina, anche col fuoco sulla barra di Filo', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, TESTO);
   await premi(app, 'H');
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
-  const altra = await testServer.openReady(openTab, TESTO);
+  await chiudiAccanto(app);
   await premi(app, 'H', { dove: 'barra' });
-  await expect((await paginaDellAiuto(app, altra)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
 test('Alt+H funziona anche su una pagina interna di Filo', async ({ app, openTab }) => {
