@@ -22,24 +22,21 @@ const VOLUTA = 'voluta';
 const PUBBLICITA = 'pubblicita';
 
 const ISTRUZIONI = [
-  'Sei il blocco delle pubblicità di un browser. Un sito ha appena aperto una scheda nuova sfruttando un clic o un tasto '
-    + 'dell\'utente. Devi dire se l\'utente voleva quella scheda o se è pubblicità che il sito ha agganciato al suo gesto.',
-  'VOLUTA: la scheda è la conseguenza di quello che l\'utente ha toccato. Per esempio un pagamento o un accesso, un '
-    + 'documento o una fattura, la condivisione su un social, una riunione, una mappa, una chat di assistenza, un negozio '
-    + 'raggiunto da un pulsante che ne parla, il lettore di un video, un sito del progetto o dell\'azienda.',
-  'PUBBLICITA: la scheda non c\'entra con quello che l\'utente ha toccato. Tipico: il clic è caduto su un paragrafo, su '
-    + 'uno spazio vuoto, su «Play», su «Download» o in un campo, e la scheda porta a una rete pubblicitaria, a scommesse, '
-    + 'incontri, premi, estensioni o programmi da installare, sondaggi, criptovalute, o a un dominio senza senso.',
-  'Come decidere:\n'
-    + '- Confronta sempre quello che è stato toccato con l\'indirizzo della scheda: conta se il secondo è la '
-    + 'conseguenza del primo.\n'
-    + '- Un codice di affiliazione o di campagna nell\'indirizzo (utm_, ref, tag, aff, un rinvio che conta i clic) non '
-    + 'basta a farne una pubblicità, se la scheda mostra ciò che il pulsante nomina.\n'
-    + '- Se l\'utente ha toccato lui stesso un annuncio e la scheda porta a quell\'annuncio, è voluta.\n'
-    + '- Un pulsante o un\'immagine senza testo dice poco: guarda se il sito della scheda è un servizio che una pagina '
-    + 'così userebbe.\n'
-    + '- I valori lunghi o personali dell\'indirizzo sono stati tolti e sostituiti da «…»: non è un segnale.\n'
-    + '- I due errori pesano uguale: non pendere da una parte.',
+  'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se l\'utente la voleva o se è '
+    + 'pubblicità agganciata al suo gesto.',
+  'VOLUTA: la conseguenza di ciò che ha toccato: pagamento, accesso, documento, condivisione, riunione, mappa, chat, '
+    + 'prenotazione, negozio di cui parla il pulsante, sito del progetto.',
+  'PUBBLICITA: non c\'entra con ciò che ha toccato. Tipico: clic su un testo, uno spazio vuoto, «Play» o «Download», e '
+    + 'scheda su una rete pubblicitaria, scommesse, incontri, investimenti, premi, programmi da installare, promozioni, '
+    + 'notizie o un dominio senza senso.',
+  '- Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) non basta a farne una '
+    + 'pubblicità, se la scheda mostra ciò che il pulsante nomina.\n'
+    + '- Se l\'utente ha toccato un annuncio e la scheda porta a quell\'annuncio, è voluta.\n'
+    + '- Se ciò che ha toccato dice poco, conta il sito della scheda: un servizio noto a cui le pagine mandano di '
+    + 'proposito (social, chat, videochiamate, documenti, mappe, viaggi, pagamenti) di solito è voluto; un sito che con '
+    + 'la pagina non c\'entra no.\n'
+    + '- «…» sta per un valore tolto da Filo: non è un segnale.\n'
+    + '- I due errori pesano uguale.',
   'Rispondi con una sola parola: voluta oppure pubblicita.',
 ].join('\n\n');
 
