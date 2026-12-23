@@ -65,7 +65,9 @@ node scripts/routine-channel.mjs release <biglietto> --role <ruolo> --guasto "<g
 Il gruppo: `guasto: filo-security`, `guasto: github`, `guasto: npm`, `guasto: electron`, o `guasto: <causa> <nome>` con
 la causa fra `credenziali`, `clone`, `rete`, `servizio`, `strumento`, `permessi`. Il lavoro resta sul ramo finché il
 manutentore lo sblocca. Un comando negato dal controllo dei permessi non si riprova in un'altra forma: è un guasto
-`permessi`, col motivo del rifiuto.
+`permessi`, col motivo del rifiuto. L'unica eccezione l'ha scelta l'owner (D-359): portare commit sul ramo del lavoro si
+fa con `porta-commit`, e nel clone del server con `porta-ramo` e `punta-nuova`, dal primo colpo e non dopo un no. Prendono
+solo roba del tuo lavoro; un loro rifiuto, o un no del controllo a loro, chiude lì la strada.
 
 ## Strumenti e file
 
