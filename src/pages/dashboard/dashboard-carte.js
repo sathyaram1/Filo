@@ -116,7 +116,7 @@
       n.appendChild(b);
     }
     n.classList.add('vista');
-    tempo = global.SN_AVVISI.aTempo(n, (azione && azione.durata) || 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
+    tempo = global.SN_AVVISI.aTempo(n, azione ? ATTESA_RIMETTI_MS : 2600, () => n.classList.remove('vista'), { pulsante: !!azione });
   }
 
   // ===== Sveglie e timer =====
