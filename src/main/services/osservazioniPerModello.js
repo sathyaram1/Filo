@@ -350,7 +350,7 @@ async function paginePerChat(query) {
     })),
     ...archivio.map((it, i) => ({
       id: `a${i}`, testo: testoDellaChiusa(it, fuori),
-      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, riassunto: chiusaDelicata(it, fuori) ? '' : (it.summary || ''), _voce: it },
+      pagina: { url: it.url, title: it.title || '', date: it.closedAt || null, chiusa: true, _voce: it },
     })),
   ];
   // Per parole, con gli stessi tre passi delle conversazioni: una parola in più nella domanda non fa sparire la pagina.
