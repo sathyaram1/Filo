@@ -930,6 +930,12 @@ module.exports = function register(on, ctx) {
     return { ok: true, timers: list };
   }));
 
+  on(MSG.FILO_RESTORE_TIMER, soloFilo(async (msg) => {
+    const list = await FiloMem.rimettiTimer(msg.id);
+    broadcastLiveUpdate();
+    return { ok: list.some((t) => t.id === msg.id), timers: list };
+  }));
+
   on(MSG.FILO_PAUSE_TIMER, soloFilo(async (msg) => {
     const list = await FiloMem.pauseTimer(msg.id);
     broadcastLiveUpdate();
