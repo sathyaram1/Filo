@@ -270,7 +270,7 @@ async function prepara(qui, versioni, args) {
   mkdirSync(qui.sdk, { recursive: true });
   await preparaSdk(qui, versioni);
   if (!args.length && cachePronta()) { console.log(`✓ Android è già pronto: SDK in ${qui.sdk}, librerie in ${DEPOSITO} (${secondi(inizio)}).`); return; }
-  await controllaCurl();
+  controllaCurl();
   mkdirSync(DEPOSITO, { recursive: true });
   console.log(`▸ Gradle e librerie in ${cartellaGradle()}`);
   // Il wrapper scarica Gradle da sé al primo comando.
