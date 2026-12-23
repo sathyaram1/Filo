@@ -1074,7 +1074,9 @@ function pageReadsForPrompt(actions) {
       blocco += `\n[Letto fino al carattere ${fino} su ${totale}: la pagina continua. Se il dato che cerchi non è qui sopra, `
         + `richiama web(leggi) con lo stesso url e da: ${fino}.]`;
     }
-    if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
+    if (conSeguito) {
+      if (letti === testo.length) blocco += `\n${avvisoSeguito(out, { dove: 'poi' })}`;
+    } else if (out.lettaInParte || out.scaricataInParte) blocco += `\n${avvisoLettaInParte(out)}`;
     if (out.video && out.video.nota) blocco += `\n${E.perCanaleSistema(out.video.nota)}`;
     if (out.copiaScaricata || out.schedaNonRisponde) blocco += `\n${avvisoCopiaScaricata(out)}`;
     if (out.soloJavaScript) {
