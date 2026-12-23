@@ -376,7 +376,8 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
       const res = await _dip.esegui({ ...v.azione }, { via: 'riflessione', confirmed: true, nelFilo: 'conferma', fontiLette: [LETTA], sender });
       if (!res || !res.executed) return { ok: false, error: breve((res && (res.error || (res.output && res.output.error))) || 'non è riuscito') };
       const cambi = (res.cambi || []).map((c) => c.id);
-      dopo = { stato: 'fatta', ...(cambi.length ? { cambi } : {}) };
+      const testo = breve((res.cambi || []).map((c) => c.frase).filter(Boolean).join('; '));
+      dopo = { stato: 'fatta', ...(testo ? { testo } : {}), ...(cambi.length ? { cambi } : {}) };
     }
     const nuova = { ...v, ...dopo };
     await cambiaRiga(giorno, null, (x) => ({ ...x, voci: x.voci.map((y) => (y.id === id ? nuova : y)) }));
