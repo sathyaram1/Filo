@@ -153,9 +153,9 @@ async function runTurnAndContinue(args) {
   const r = await runFiloTurn({ ...args, activity });
   if (r && r._chiusura) {
     const propria = r._chiusura.catch(() => {}).then(() => { activity.finish(); refreshLive().catch(() => {}); });
-    const chat = r._chat;
-    const fine = Promise.all([chiusuraDi(chat), propria]).then(() => { if (chiusure.get(chat) === fine) chiusure.delete(chat); });
-    chiusure.set(chat, fine);
+    const sua = r._chat;
+    const fine = Promise.all([chiusuraDi(sua), propria]).then(() => { if (chiusure.get(sua) === fine) chiusure.delete(sua); });
+    chiusure.set(sua, fine);
   } else {
     activity.finish({ failed: !r?.ok });
   }
