@@ -306,9 +306,9 @@ html[data-schede-al-bordo] .tab-cima {
 .tab .title.illeggibile { visibility: hidden; }
 .tab .close {
   /* La larghezza oltre alla base: la scheda misurata col contenuto conta la larghezza, non la base (#429). */
-  flex: 0 0 18px;
-  width: 18px;
-  height: 18px;
+  flex: 0 0 var(--croce);
+  width: var(--croce);
+  height: var(--croce);
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
