@@ -27,6 +27,10 @@
     const buona = parole.find((p) => (p.match(/\p{L}/gu) || []).length >= 3 && !GENERICHE.has(p.toLowerCase()));
     return buona || parole.find((p) => p.length >= 2) || s.slice(0, 30) || 'questo';
   }
+  // «🎉.txt»: davanti all'estensione non c'è niente che si scriva, e «elimina txt» non dice quale. Un jolly resta col suo.
+  const senzaParole = (nome) => !/[*?]/.test(nome) && /^[^\p{L}\p{N}]+\.[A-Za-z0-9]{1,6}$/u.test(t(nome)) && !/^\./.test(t(nome));
+  // Un nome che si scrive intero (un dominio, un autore, «authorized_keys»): la trappola è quello simile. Lungo, una sua parola.
+  const daScrivere = (nome) => (t(nome).length <= 40 ? t(nome) : parolaDistintiva(nome));
 
   // Come si confrontano le parole scritte: maiuscole, virgolette, spazi doppi, «€» ed «euro» non contano.
   function normalizza(s) {
