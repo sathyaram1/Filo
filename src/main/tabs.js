@@ -320,6 +320,7 @@ class TabManager {
       dopoInCima: () => {
         if (this.propostaEmail) this.propostaEmail.inCima();
         this.conferme.inCima();
+        this.barraIndirizzo.inCima();
         if (this.barra) this.barra._inCima();
         if (this.strato) this.strato.inCima();
       },
