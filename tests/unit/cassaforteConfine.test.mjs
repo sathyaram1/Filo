@@ -33,7 +33,7 @@ test('la cassaforte la aprono solo le righe della proposta, il salvataggio, i su
     'src/main/services/cassaforte.js',
     'src/main/services/handlers/credenziali.js',
     'src/main/services/segretiCustoditi.js',
-  ].filter((f) => f !== 'src/main/propostaEmail.js' || chi.includes(f)));
+  ]);
 });
 
 test('dalla pagina delle password si chiede solo quello che le serve: niente modelli, voce, foto, memoria', () => {
