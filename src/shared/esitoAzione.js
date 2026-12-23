@@ -554,7 +554,7 @@
     const type = String((x && x.type) || '').toUpperCase();
     if (!TIPO.test(type) || SENZA_BOTTONE_RIAPERTA.includes(type)) return null;
     if (AMMESSA[type] && !AMMESSA[type]({ ...x, type })) return null;
-    const azione = azioneDi(x);
+    const azione = SOLO_ESITO.includes(type) ? {} : azioneDi(x);
     if (!azione) return null;
     const grezzo = x._output && typeof x._output === 'object' && !Array.isArray(x._output) ? x._output : null;
     const output = grezzo && RIDUCI[type] ? RIDUCI[type](grezzo) : grezzo;
