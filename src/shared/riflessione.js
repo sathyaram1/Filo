@@ -24,21 +24,6 @@
     if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
     return Number(m[1]) * 60 + Number(m[2]);
   }
-  // «22», «22:30», «le 10 di sera», «mezzanotte»: null se non è un'ora.
-  function oraDaTesto(v) {
-    const t = String(v == null ? '' : v).trim().toLowerCase();
-    if (/^(a )?mezzanotte$/.test(t)) return '00:00';
-    if (/^(a )?mezzogiorno$/.test(t)) return '12:00';
-    const m = /^(?:(?:dopo |dalle |alle |le |ore )*)(\d{1,2})(?:[:.](\d{2}))?\s*(?:di (sera|notte|mattina|pomeriggio)|del (pomeriggio|mattino))?$/.exec(t);
-    if (!m) return null;
-    let h = Number(m[1]);
-    const quando = m[3] || m[4];
-    if ((quando === 'sera' || quando === 'pomeriggio') && h < 12) h += 12;
-    if (quando === 'notte' && h === 12) h = 0;
-    if (quando === 'notte' && h >= 8 && h < 12) h += 12;
-    const out = `${p2(h)}:${m[2] || '00'}`;
-    return minutiDi(out) == null ? null : out;
-  }
 
   function numero(v, [min, max], base) {
     const n = typeof v === 'number' ? v : Number.NaN;
