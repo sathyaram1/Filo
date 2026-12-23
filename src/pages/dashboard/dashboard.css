@@ -2118,20 +2118,9 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   padding: 16px 24px 4px;
   overflow-y: auto;
 }
-.dash-recap-section { margin-bottom: 16px; }
-.dash-recap-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-bottom: 8px;
-  color: var(--dash-ink-mute);
-}
-.dash-recap-features .dash-recap-section-title { color: var(--dash-accent); }
-.dash-recap-fixes .dash-recap-section-title { color: var(--dash-green); }
 .dash-recap-list {
   list-style: none;
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
 }
 .dash-recap-list li {
