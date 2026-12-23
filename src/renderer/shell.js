@@ -163,7 +163,7 @@
 
   // La suoneria di timer e sveglie, col suo avviso nella fila: src/renderer/suoneria.js.
   const MSG_FILO = (window.SN_MSG && window.SN_MSG.MSG) || {};
-  // La home davanti: quella già aperta, o una nuova (dove stanno le carte di timer e sveglie).
+  // La home davanti: quella già aperta, o una nuova (dove stanno le carte di timer, sveglie e scaricamenti in corso).
   function apriHome() {
     const home = state.tabs.find((t) => t.url && isHomeUrl(t.url));
     if (home) api.tabs.activate(home.id);
