@@ -22,6 +22,19 @@ const stile = (page, sel, prop) => page.evaluate(([s, p]) => {
 }, [sel, prop]);
 const alfa = (ombra) => Number((/rgba\(0, 0, 0, ([0-9.]+)\)/.exec(String(ombra)) || [])[1]);
 
+// Apre il menu del tasto destro sulla frase, ne legge uno stile e lo richiude: colori, ombre e durate gli arrivano
+// all'apertura.
+async function stileDelMenu(app, sito, prop) {
+  await davanti(app, sito);
+  const menu = menuDi(sito);
+  await sito.locator('#frase').click({ button: 'right' });
+  await expect(menu.principale).toBeVisible();
+  const valore = await menu.principale.evaluate((m, p) => getComputedStyle(m)[p], prop);
+  await menu.tastiera.press('Escape');
+  await expect(menu.pannelli).toHaveCount(0);
+  return valore;
+}
+
 const SITO = `<!doctype html><html><body style="padding:40px;font:16px 'Courier New', monospace">
   <p id="frase">Una frase con <a id="link" href="#x">un link del sito</a>.</p>
 </body></html>`;
