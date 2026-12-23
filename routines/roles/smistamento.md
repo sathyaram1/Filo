@@ -109,7 +109,7 @@ quindi solo per la stessa scelta, mai per due scelte vicine. D-k deve
 stare fra le `vive`: una domanda di un altro feedback, o già chiusa, il server
 la rifiuta, e rifiuta anche una D-k che non può far aspettare il lavoro al
 posto di questa (già risposta, o senza un'opzione che lo riprende) o le cui
-note supererebbero il tetto. Davanti a un rifiuto vai avanti coi passi dopo, e se pubblichi questa (passo 5) fallo
+note supererebbero il tetto. Davanti a un rifiuto vai avanti coi passi dopo, e se pubblichi questa (passo 6) fallo
 nominando D-k nel contesto. Una scelta solo vicina non è un doppione: se la nuova porta
 un'opzione o un fatto che cambia la decisione, vai avanti coi passi dopo, e
 nel contesto della riscrittura nomini D-k.
