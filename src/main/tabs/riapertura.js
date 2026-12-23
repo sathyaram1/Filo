@@ -1,7 +1,10 @@
 // Le schede chiuse: l'archivio, la pila da riaprire, le schede che suonavano e l'audio.
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
-const { letturaNota, ultimoSuono } = require('./comuni');
+const { letturaNota } = require('./comuni');
+require('../../shared/audioState');
+const { ultimoSuono } = globalThis.SN_AUDIO_STATE;
+const Lettori = require('./lettoriDellaPagina');
 const { randomUUID } = require('node:crypto');
 const FileDelComputer = require('../services/fileDelComputer');
 const ChiusuraConCaselle = require('./chiusuraConCaselle');
