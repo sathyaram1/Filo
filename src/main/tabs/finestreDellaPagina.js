@@ -303,8 +303,14 @@ class FinestreDellaPagina {
         if (this._maybeBlockNavigation(permesso, url)) return { action: 'deny' };
         return this._allowAuthPopup(url, features);
       }
+      const inGiudizio = this._daGiudicare(pwc, url, { gesto, dichiarata, accesso, scheda: origine ? origine.id : null });
+      if (inGiudizio === 'pubblicita') {
+        this._notifyPopupBlocked(origine ? origine.id : null, url, pwc);
+        return { action: 'deny' };
+      }
       this.openTab(url, {
         activate: true,
+        inGiudizio,
         apriComunque: this._siteAllowedIn(permesso, url),
         permessoRichieste: this._siteAllowedIn(permesso, url) && !!(permesso && permesso._permessoRichieste),
         origine: { tipo: 'link', da: pwc.getURL(), gesto: Permessi.gestoRecente(pwc), daSito: !scelta },
