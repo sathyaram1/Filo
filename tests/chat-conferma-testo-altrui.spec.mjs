@@ -6,6 +6,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm } from './helpers/confirm.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { join } from 'node:path';
 
 // Senza virgole: nel valore di un modello la virgola separa i ripieghi.
