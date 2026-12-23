@@ -744,7 +744,7 @@
         // Quelli di programmi e schede che consumano (#2407), chi li ha fatti.
         if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
         const nomi = global.SN_SISTEMA.nomiLetti(out);
-        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), 'dai nomi di reti e dispositivi'); }
+        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), type === 'BATTERIA' ? 'dai nomi di programmi e schede' : 'dai nomi di reti e dispositivi'); }
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
