@@ -87,12 +87,18 @@ const PAGE_SELECTION_CSS = `
 [data-sn-theme] ::-moz-selection { background-color: var(--sn-selection-bg, rgba(196, 90, 59, 0.30)) !important; }
 `;
 
-// Una regola sola per «suona adesso»: un lettore in corsa E il motore che lo sente, qualunque dei due arrivi per ultimo.
 // Dopo una pausa breve o un cambio di brano il motore non ridice «suona» (#1686): lo stato si ricalcola a ogni evento.
 function aggiornaSuono(tab) {
-  const ora = !!(tab.audible && tab._mediaInCorso);
-  if (ora || tab._suonaOra) tab.audioAt = Date.now();
-  tab._suonaOra = ora;
+  const breve = Audio.aggiorna(tab);
+  if (!breve) return;
+  Lettori.eraUnAvviso(tab.view && tab.view.webContents, breve.da).catch(() => false)
+    .then((avviso) => Audio.giudicato(tab, breve, avviso));
+}
+
+// Gli eventi arrivano uno per lettore: un avviso che finisce accanto alla musica non deve farla credere ferma.
+function lettori(tab, quanti) {
+  tab._mediaInCorso = Math.max(0, (Number(tab._mediaInCorso) || 0) + quanti);
+  aggiornaSuono(tab);
 }
 
 function nodoDi(pid, rid) {
