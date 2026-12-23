@@ -291,7 +291,7 @@
     const v = valore.trim();
     if (opzione === 'user-agent') return BROWSER.test(v);
     if (opzione === 'range' || opzione === 'continue-at') return /^[\d,-]{1,24}$/.test(v);
-    if (opzione === 'request') return /^(?:get|head|post|put|patch|delete|options)$/i.test(v);
+    if (opzione === 'request' || opzione === 'method') return /^(?:get|head|post|put|patch|delete|options)$/i.test(v);
     if (opzione === 'ref') return v.split(':').every((r) => r.replace(/^\+?(?:refs\/(?:heads|tags)\/)?/, '').length <= 30) && !/\s/.test(v);
     const h = opzione === 'header' && /^([\w-]+)\s*:\s*(.*)$/.exec(v);
     if (!h) return false;
