@@ -1051,12 +1051,15 @@ token.
   che su certi lavori lo nega a ogni tentativo. Se fallisce, un lavoro server
   esce come guasto `filo-security` col testo di git; il no del server al
   biglietto e un lavoro che tocca il server solo se serve arrivano al ruolo.
-- **Checkout e cherry-pick non li scrive l'agente** (#1647, D-359): il
-  classificatore li ferma, e un permesso in più non si vuole. Il ramo del clone
-  lo apre dispatch; `porta-ramo` ci porta il lavoro di un altro ramo,
-  `punta-nuova` fa il commit vuoto, `porta-commit` porta i commit sul ramo
-  assegnato dell'app (`scripts/lib/porta-commit.mjs`). Il merge di `origin/main`
-  resta un comando, coperto dalle regole del preflight.
+- **Checkout e cherry-pick non li scrive l'agente** (#1647): il classificatore
+  li ferma, e fra un permesso in più e uno strumento l'owner ha scelto lo
+  strumento (D-359). Il classificatore non giudica quello che lo strumento fa:
+  i limiti stanno quindi nel codice (`scripts/lib/porta-commit.mjs`).
+  `porta-ramo` porta nel clone solo i tentativi di prima che dispatch ha scritto
+  alla consegna, `porta-commit` solo i commit nati in quel deposito dall'inizio
+  del lavoro (reflog), e nel clone si lavora solo sul ramo del lavoro.
+  `punta-nuova` fa il commit vuoto. Nessuno spinge o tocca main. Il merge di
+  `origin/main` resta un comando, coperto dalle regole del preflight.
 - **Il passo dell'owner**: la routine dei lavori server ha fra i suoi
   repository sia Filo sia `sathyaram1/filo-security` (claude.ai/code/routines,
   impostazioni avanzate). Senza, git-server dice che manca l'aggancio.
