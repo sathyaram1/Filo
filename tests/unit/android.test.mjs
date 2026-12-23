@@ -53,7 +53,7 @@ test('SDK: ANDROID_HOME se c\'è, se no la cartella di ogni sistema, e mai dentr
   assert.ok(cartellaSdk({ env: { ANDROID_HOME: `${repo}-sdk` }, repo }).dir, 'un nome che comincia uguale non è dentro');
 });
 
-test('un lancio fallito si riprova solo per la rete', () => {
+test('uno scaricamento degli strumenti si riprova solo per la rete', () => {
   assert.equal(perche(USCITA_429), 'rete');
   assert.equal(perche('> Could not GET \'https://x/y\'.\n> Read timed out'), 'rete');
   assert.equal(perche('Server returned HTTP response code: 503 for URL: https://services.gradle.org/x.zip'), 'rete');
