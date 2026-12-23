@@ -702,13 +702,18 @@
     try {
       const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
-      if (!css) { if (el) el.remove(); return; }
-      if (!el) {
-        el = doc.createElement('style');
-        el.id = STYLE_ID;
-        (doc.head || doc.documentElement).appendChild(el);
+      if (!css && !el) return;
+      if (!css) el.remove();
+      else {
+        if (!el) {
+          el = doc.createElement('style');
+          el.id = STYLE_ID;
+          (doc.head || doc.documentElement).appendChild(el);
+        }
+        if (el.textContent === css) return;
+        el.textContent = css;
       }
-      if (el.textContent !== css) el.textContent = css;
+      if (global.SN_MOTO) global.SN_MOTO.aggiorna();
     } catch (_) {}
   }
 
