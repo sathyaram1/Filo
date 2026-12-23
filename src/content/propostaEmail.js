@@ -366,10 +366,23 @@
 
   // Nel solo campo scelto; poi il fuoco va al prossimo che la stessa voce sa riempire, dove l'utente sceglie di nuovo.
   function riempi(s, valori, poi) {
+    const come = { esatto: s.tipo === 'password' };
+    // Chi ha scelto crede che il campo sia a posto: se il sito non prende il valore, subito o un attimo dopo, si dice.
+    const rifiutata = () => send({ type: T, fase: 'rifiutata', campo: s.dati.campo, tendina: String(s.el.tagName).toLowerCase() === 'select' });
+    let ok = false;
     riempiendo = true;
-    try { M.scrivi(s.el, valori, { esatto: s.tipo === 'password' }); } finally { riempiendo = false; }
-    s.dati.digitato = String(s.el.value || '');
+    try { ok = M.scrivi(s.el, valori, come); } finally { riempiendo = false; }
+    const scritto = String(s.el.value || '');
+    s.dati.digitato = scritto;
     s.chiesta = false;
+    if (!ok) { rifiutata(); return; }
+    let toccato = false;
+    const tocca = (e) => { if (e.isTrusted) toccato = true; };
+    s.el.addEventListener('input', tocca, true);
+    setTimeout(() => {
+      s.el.removeEventListener('input', tocca, true);
+      if (!toccato && s.el.isConnected && M.siVede(s.el) && !M.scritto(s.el, valori, come)) rifiutata();
+    }, TIENE_MS);
     try { global.SN_CREDENZIALI && global.SN_CREDENZIALI.riempito(s.el); } catch (_) {}
     const dopo = poi.length ? M.prossimo(s.el, poi) : null;
     if (!dopo) return;
