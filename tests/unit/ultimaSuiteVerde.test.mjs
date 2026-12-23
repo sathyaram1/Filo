@@ -313,7 +313,7 @@ else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
       git(repo, ['config', 'user.email', 'p@f']);
       git(repo, ['config', 'user.name', 'p']);
       const sha = [];
-      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, 'merge-gate: #1 via server'], [1, 'merge-gate: #2 via server']]) {
+      for (const [ore, msg] of [[oreVersione, 'release: v0.2.228 [skip ci]'], [oreVerde + 2, `merge-gate: #1 via server${corpo}`], [1, 'merge-gate: #2 via server']]) {
         writeFileSync(join(repo, 'f.txt'), `${msg}\n`, { flag: 'a' });
         git(repo, ['add', 'f.txt']);
         git(repo, ['commit', '-qm', msg], { GIT_AUTHOR_DATE: oreFa(ore), GIT_COMMITTER_DATE: oreFa(ore) });
