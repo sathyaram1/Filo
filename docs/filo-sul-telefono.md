@@ -10,7 +10,7 @@ A installazione finita puoi spegnere di nuovo il permesso del browser: Impostazi
 
 Installa il file nuovo sopra quello vecchio, con gli stessi passi. I dati restano. **Non disinstallare Filo per aggiornarlo**: disinstallando si perdono i dati.
 
-Se Android dice «App non installata» o parla di un conflitto, sul telefono c'è un Filo firmato con un'altra chiave, per esempio uno costruito per prova. Prima di toglierlo salva i dati dalla pagina di Filo.
+Se Android dice «App non installata» o parla di un conflitto, sul telefono c'è un Filo firmato con un'altra chiave, per esempio uno costruito per prova. Per passare a questo va disinstallato, e i dati che ha dentro si perdono.
 
 ### I permessi
 
