@@ -65,8 +65,6 @@
     return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" `
       + `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   }
-  const MIC = '<rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M6 11.5a6 6 0 0 0 12 0"/>'
-    + '<path d="M12 17.5v3"/><path d="M9 20.5h6"/>';
   const X = '<path d="M7 7l10 10"/><path d="M17 7L7 17"/>';
 
   function perCampo(el) {
