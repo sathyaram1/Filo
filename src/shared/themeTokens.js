@@ -156,7 +156,8 @@
       default: '1',
     },
     'icone.clic.durata': {
-      label: 'Durata del movimento delle icone al clic',
+      label: 'Durata del movimento delle icone al clic (da 0 a 3)',
+      aiuto: 'Quanto dura la conferma di un\'icona appena premuta: 1 è la durata di serie, 2 il doppio, con 0 resta ferma. L\'azione parte comunque subito.',
       type: 'factor',
       css: '--sn-icone-clic',
       shellCss: ['--sn-icone-clic'],
