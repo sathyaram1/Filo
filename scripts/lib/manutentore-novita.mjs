@@ -19,7 +19,7 @@ const PROMESSA_RE = parole([
   'soon', 'sta(?:nno)? per', 'stiamo (?:lavorando|preparando|costruendo|sviluppando)', 'in (?:preparazione|lavorazione|sviluppo)',
   '(?:nella|nelle|in una|con la|col|con il|nel) prossim[aoie] (?:versione|versioni|aggiornament[oi]|rilasci[o]?)',
 ]);
-const IMPOSTAZIONI_RE = /preferenze|impostazioni|opzioni|→/iu;
+const IMPOSTAZIONI_RE = /preferenze|impostazioni|→/iu;
 const CHIEDI_A_FILO_RE = /(?:chied|domand)\p{L}*[^.;:!?]{0,40}(?<!\p{L})filo(?!\p{L})|(?:scriv|dill|dì|di')\p{L}*[^.;:!?]{0,20}(?<!\p{L})a filo(?!\p{L})/iu;
 const CON_ALLEGATO_RE = /chat[^.;]{0,40}(?:allegat|incollat|trascinat)|(?:allegat|incollat|trascinat)\p{L}*[^.;]{0,40}chat/iu;
 const PORTA_ALLEGATO_RE = /(?:incoll|alleg|trascin)\p{L}*/iu;
