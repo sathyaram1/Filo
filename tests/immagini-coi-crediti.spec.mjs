@@ -108,6 +108,10 @@ async function coiCrediti(app, impostazioni = {}) {
     delete globalThis.SN_TEST_MODELS;
     const vero = globalThis.fetch;
     globalThis.fetch = (url, init) => vero(String((url && url.url) || url).replace(/^https:\/\/openrouter\.ai/, base), init);
+    // Le righe che il registro d'uso manda al server, viste prima della rete.
+    globalThis.__usi = [];
+    const registra = globalThis.SN_WALLET_MAIN.recordUsage;
+    globalThis.SN_WALLET_MAIN.recordUsage = (u) => { globalThis.__usi.push(u); return registra(u); };
     const Module = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
     Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'))('./auth/wallet-store').save({ key: chiave, pseudonym: 'prova3497' });
