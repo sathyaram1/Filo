@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
 
 const FINTO = 'Pasta · Filo l\'ha verificato';
