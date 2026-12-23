@@ -36,7 +36,7 @@
         + 'parallel-max-host happy-eyeballs-timeout-ms expect100-timeout cert-type key-type ciphers curves tls13-ciphers tls-max '
         + 'signature-algorithms sigalgs tlsauthtype proxy-tlsauthtype proxy-cert-type proxy-key-type proxy-ciphers proxy-tls13-ciphers pass proxy-pass '
         + 'pinnedpubkey proxy-pinnedpubkey hostpubmd5 hostpubsha256 proto proto-default proto-redir delegation krb engine '
-        + 'dns-interface dns-ipv4-addr dns-ipv6-addr ftp-method ftp-port ftp-ssl-ccc-mode create-file-mode tftp-blksize '
+        + 'dns-interface dns-ipv4-addr dns-ipv6-addr ftp-method ftp-ssl-ccc-mode create-file-mode tftp-blksize '
         + 'trace-config ip-tos vlan-priority upload-flags help'),
     ]),
     corte: {
