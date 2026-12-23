@@ -184,7 +184,7 @@
     const t = document.createElement('span');
     t.className = 'qd-testo';
     t.textContent = it.testo;
-    if (it.tipo === 'riga') {
+    if (siCorregge(it)) {
       t.title = 'Doppio clic per correggere';
       t.addEventListener('dblclick', () => correggi(r));
     }
