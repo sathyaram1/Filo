@@ -202,6 +202,105 @@ test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e
   expect(con.mediana).toBeLessThan(50);
 });
 
+const RESTA = 200;
+const chiusura = (app, v) => app.evaluate((_e, x) => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { chiusura: x } }), v);
+
+test('in prova: il menu resta un attimo per la conferma, e l\'azione non lo aspetta', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p id="p" style="margin:120px 80px;font:20px sans-serif">parola</p><input id="i">');
+  const menu = menuDi(page);
+  // Dal processo principale: quando l'azione parte per la pagina e quando il menu sparisce davvero.
+  await app.evaluate(({ BrowserWindow }) => {
+    const s = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.strato;
+    globalThis.__passi = [];
+    const segna = (nome, vera) => function (...a) {
+      if (nome !== 'azione' || a[1]?.type === 'strato_menu_esegui') globalThis.__passi.push({ nome, t: performance.now() });
+      return vera.apply(this, a);
+    };
+    s._alContent = segna('azione', s._alContent);
+    s._spegni = segna('via', s._spegni);
+  });
+  const copia = async (prima) => {
+    await app.evaluate(({ clipboard }) => { clipboard.writeText(''); globalThis.__passi.length = 0; });
+    await page.locator('#p').dblclick();
+    await page.locator('#p').click({ button: 'right' });
+    await expect(menu.icona('copy')).toBeVisible();
+    await spia(menu.superficie);
+    if (prima) await prima();
+    await menu.icona('copy').click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('parola');
+    await expect.poll(() => app.evaluate(() => globalThis.__passi.some((x) => x.nome === 'via'))).toBe(true);
+    await expect(menu.principale).toHaveCount(0);
+    const passi = await app.evaluate(() => globalThis.__passi.slice());
+    const t = (n) => passi.find((x) => x.nome === n).t;
+    return { resta: t('via') - t('azione'), moti: (await visti(menu.superficie)).filter((m) => m.icona === 'copy').length };
+  };
+
+  const subito = await copia();
+  expect(subito.resta, 'di partenza il menu sparisce prima dell\'azione').toBeLessThanOrEqual(0);
+
+  await chiusura(app, 'conferma');
+  const conferma = await copia();
+  expect(conferma.moti, 'la conferma non si è vista').toBeGreaterThan(0);
+  expect(conferma.resta).toBeGreaterThanOrEqual(RESTA - 20);
+  expect(conferma.resta).toBeLessThan(RESTA + 250);
+  // La tastiera è già della scheda: si scrive senza un clic in più.
+  expect(await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    return !tm.strato.aperto && !tm.strato.saluto && !tm.strato.menu;
+  })).toBe(true);
+
+  // Un secondo clic mentre il menu se ne va lo toglie, e non rifà l'azione.
+  await app.evaluate(({ clipboard }) => { clipboard.writeText(''); globalThis.__passi.length = 0; });
+  await page.locator('#p').click({ button: 'right' });
+  await menu.icona('copy').dblclick();
+  await expect(menu.principale).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__passi.filter((x) => x.nome === 'azione').length)).toBe(1);
+
+  // Senza una conferma da mostrare non c'è motivo di restare: movimento spento, o un'icona che non ne ha una.
+  await estetica(app, 'icone.movimento', 'spento');
+  expect((await copia()).resta).toBeLessThanOrEqual(0);
+  await estetica(app, 'icone.movimento', 'predefinito');
+  await app.evaluate(() => { globalThis.SN_LAYOUT_ICONE.posa({ id: 'reload', target: 'fila:pagina', beforeId: null }); });
+  await page.locator('#i').click();
+  await page.mouse.click(600, 400, { button: 'right' });
+  await app.evaluate(() => { globalThis.__passi.length = 0; });
+  await menu.locator('.sn-menu-griglia [data-sn-icon-id="reload"]').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__passi.length)).toBeGreaterThan(1);
+  expect(await app.evaluate(() => globalThis.__passi[0].nome)).toBe('via');
+});
+
+test('in prova: anche il menu della linguetta resta un attimo per la conferma', async ({ app, shell, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<!doctype html><title>Notizie</title><p>x</p>');
+  const apri = async () => {
+    const id = await shell.evaluate(() => [...document.querySelectorAll('.tab')].find((t) => /Notizie/.test(t.textContent)).getAttribute('data-id'));
+    await tastoDestro(shell, `.tab[data-id="${id}"]`);
+    const m = await menuAperto(app);
+    await expect(m.locator('.cella').first()).toBeVisible();
+    return m;
+  };
+  const schede = () => shell.evaluate(() => document.querySelectorAll('.tab').length);
+  // Quanto resta il disegno del menu dopo il clic, letto nella sua finestra.
+  const premi = (m) => m.evaluate(() => new Promise((ok) => {
+    const b = document.querySelector('.cella svg[data-ic="duplicate"]').closest('.cella');
+    const t0 = performance.now();
+    new MutationObserver((_x, o) => { if (!document.querySelector('.cella')) { o.disconnect(); ok(performance.now() - t0); } })
+      .observe(document.documentElement, { childList: true, subtree: true });
+    b.click();
+  }));
+  const n = await schede();
+  expect(await premi(await apri())).toBeLessThan(RESTA - 40);
+  await expect.poll(schede).toBe(n + 1);
+
+  await chiusura(app, 'conferma');
+  const m = await apri();
+  await expect.poll(() => m.evaluate(() => !!window.SN_MOTO)).toBe(true);
+  await spia(m);
+  expect(await premi(m)).toBeGreaterThanOrEqual(RESTA - 20);
+  await expect.poll(schede).toBe(n + 2);
+  expect((await visti(m)).some((x) => x.icona === 'duplicate')).toBe(true);
+});
+
 test('un\'azione che non riesce scuote l\'icona premuta', async ({ app, shell, openTab, testServer }) => {
   await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>sito</p>');
   const barra = await barraAperta(app);
