@@ -74,8 +74,8 @@ export function cercati(uscita, cartella) {
     dove = posix.normalize(dove.replace(/^\/*/, '/'));
     if (dove.startsWith(`${base}/`)) segna(dove.slice(base.length + 1).split('/'));
   }
-  // Di un plugin dice solo le coordinate.
-  for (const [, gruppo, nome, versione] of String(uscita).matchAll(/could not resolve plugin artifact '([^:']+):([^:']+):([^']+)'/g)) {
+  // Di un plugin, e a volte anche di una libreria, dice solo le coordinate.
+  for (const [, gruppo, nome, versione] of String(uscita).matchAll(/(?:could not resolve plugin artifact '|Could not find )([^:'\s]+):([^:'\s]+):([^:'\s]+?)(?:'|\.$)/gm)) {
     segna([...gruppo.split('.'), nome, versione, `${nome}-${versione}.pom`]);
   }
   return [...trovati.values()];
