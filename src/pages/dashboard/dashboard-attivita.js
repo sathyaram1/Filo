@@ -2188,7 +2188,6 @@
     if (a) a._voce = { ...voce };
     if (a && a._rigaChiesta) voce.proposta = a._rigaChiesta;
     Conferme()?.rigaAccanto(a, null);
-    daSentire(a);
     try { archiviaAzione(type, cambi, a, { chat, voce: conNome(a, voce) }); } catch (_) {}
   }
   // La risposta porta il nome della conferma che chiude: le altre home che ne mostrano il bottone la riconoscono.
