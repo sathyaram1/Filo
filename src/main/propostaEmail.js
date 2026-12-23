@@ -14,6 +14,7 @@ const C = globalThis.SN_CAMPO_ACCESSO;
 const K = globalThis.SN_CAMPO_CREDENZIALI;
 // Dopo una scelta il fuoco passa al campo dopo con la stessa voce già evidenziata: più tardi di così non è più lo stesso gesto.
 const CATENA_MS = 10000;
+const SVELTO_MS = 300;
 const FORMA = /^(lungo|corto)\/?$|^mese$/;
 // Un clic vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina può farla comparire sotto il cursore.
 const ARMA_MS = 500;
