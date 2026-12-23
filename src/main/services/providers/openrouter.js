@@ -12,6 +12,9 @@
   'use strict';
 
   const Ragionamento = require('./ragionamentoRimandato');
+  const {
+    costoDichiarato, costoDaUsage, costUsdOf, cachedPromptTokens, cacheDetta, reasoningTokensOf, cacheWriteTokens, extractServedBy,
+  } = require('./usoOpenRouter');
   require('../../../shared/filoContesto.js');
 
   const ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions';
