@@ -50,8 +50,9 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mos
   const visto = await Schermo.guarda(action, {
     chiave: chiaveSchermo(sender),
     domanda,
-    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa }) => {
+    leggi: ({ dataUrl, finestra, domanda: chiesta, cosa, diFilo }) => {
       foto = { dataUrl, nome: finestra };
+      ancheAllAssistente = diFilo === true;
       return Gate.text({
         action: ACTIONS.DESCRIBE_IMAGE,
         messages: PROMPTS.leggiSchermo({ dataUrl, finestra, domanda: chiesta, cosa }),
