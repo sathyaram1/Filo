@@ -1226,7 +1226,7 @@
     if (tipo === 'USA_COMPUTER') {
       const S = scrittura();
       const scritto = String(action.testo ?? action.text ?? '');
-      // Senza la regola non si sa da dove viene: una scrittura vuole «conferma» (provenienze ignote).
+      // Senza la regola non si sa da dove viene: una scrittura vuole le parole del riquadro (provenienze ignote).
       if (!S) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
       const a = S.arriva(action, azioni);
       const provenienze = a.ora.trim() ? S.provenienze(a.ora, { memoria, azioni, prima: a.prima, proprie: domanda }) : [];
