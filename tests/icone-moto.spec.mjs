@@ -179,23 +179,9 @@ test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e
     const barra = w._filoTabs.barra;
     barra.esegui = (id) => { globalThis.__arrivi.push({ id, t: Date.now() }); };
   });
-  void conMoto;
   const barra = await barraAperta(app);
   await spia(barra);
   const icona = barra.locator('#nav .ico[data-id="share"]');
-  const misura = async (n) => {
-    const tempi = [];
-    for (let i = 0; i < n; i++) {
-      const t0 = await barra.evaluate(() => new Promise((ok) => {
-        const b = document.querySelector('#nav .ico[data-id="share"]');
-        b.addEventListener('click', () => ok(performance.timeOrigin + performance.now()), { once: true, capture: true });
-        window.__pronto = true;
-      }).then((t) => t), null).catch(() => 0);
-      tempi.push(t0);
-    }
-    return tempi;
-  };
-  void misura;
   const prova = async (stato) => {
     await estetica(app, 'icone.movimento', stato);
     await visti(barra);
