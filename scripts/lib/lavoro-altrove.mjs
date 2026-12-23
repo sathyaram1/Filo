@@ -41,7 +41,7 @@ export function giaPortati(g, ref, fuori = lineaPrincipale(g)) {
 // Le azioni del reflog che fanno un commit; checkout, reset, merge e i fast-forward spostano soltanto la punta.
 const HA_FATTO_UN_COMMIT = /^(?:commit|revert|am|(?:cherry-pick|rebase)(?!.*: fast-forward$))(?: -i)?(?: \((?!start|finish|abort|skip)[a-z-]+\))?: /;
 
-/** I worktree del deposito di `root`: { cartella, testa, ramo }, senza quelli nudi o spariti. */
+/** I worktree del deposito: { cartella, testa, ramo }, senza quelli nudi o spariti (da potare: lì non si lavora adesso). */
 function worktree(g) {
   const elenco = g(['worktree', 'list', '--porcelain']);
   if (!elenco.ok) return [];
