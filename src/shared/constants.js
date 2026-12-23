@@ -1205,7 +1205,12 @@
       const [min, max] = MENU_ICONE_LIMITI[k];
       return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
     };
-    return { icona: n('icona'), colonne: n('colonne'), nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome };
+    return {
+      icona: n('icona'),
+      colonne: n('colonne'),
+      nome: MENU_ICONE_NOME.includes(o.nome) ? o.nome : d.nome,
+      chiusura: MENU_ICONE_CHIUSURA.includes(o.chiusura) ? o.chiusura : d.chiusura,
+    };
   }
 
   // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
