@@ -95,9 +95,10 @@ function codiceMisura() {
   const contenuto = ${misuraRiquadro};
   const out = { vista: { w: innerWidth, h: innerHeight }, campi: [], ripetuti: [], riquadri: [], conFrame: 0 };
   const documenti = [];
-  // clip: la parte della finestra in cui il documento si vede; null se non si vede, ma i suoi riquadri contano.
-  const visita = (win, p, clip, prof) => {
-    documenti.push({ win, p, clip });
+  // clip: la parte della finestra in cui il documento si vede; null se non si vede, ma i suoi riquadri contano. storto:
+  // il rettangolo del riquadro ruotato che lo contiene, da coprire intero se dentro c'è un valore ripetuto.
+  const visita = (win, p, clip, prof, storto) => {
+    documenti.push({ win, p, clip, storto });
     const radici = [win.document];
     for (let i = 0; i < radici.length; i++) {
       for (const el of radici[i].querySelectorAll('*')) {
