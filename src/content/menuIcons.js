@@ -149,8 +149,11 @@
   function setLayout(v) {
     if (!Disp.valida(v)) return false;
     layout = Disp.migra(v).layout;
+    riordinata = null;
     return true;
   }
+  // L'ordine ricalcolato dall'uso a menu aperto (#2556): le icone non si spostano sotto il puntatore, vale dal prossimo.
+  let riordinata = null;
   function loadIconLayout() {
     manda({ type: MSG.ICON_LAYOUT_GET }).then((r) => { if (r && r.ok && setLayout(r.layout)) ridisegna(); });
   }
