@@ -173,7 +173,6 @@ test('spenta dalle Preferenze, resta la descrizione; la voce si legge nei due te
   await modelli(app, [
     vedi('v1'), { text: 'PARERE-SPENTA' },
     { toolCalls: [{ id: 'p1', name: 'IMPOSTA_PREFERENZA', arguments: JSON.stringify({ chiave: 'foto_assistente', valore: true }) }] },
-    { text: 'RIACCESA' },
   ], { spenta: true });
   const page = await home(app);
   await chiedi(page, 'com\'è la home?');
