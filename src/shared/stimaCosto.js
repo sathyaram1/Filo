@@ -291,12 +291,20 @@
     const perUso = `${cifra.circa ? 'circa ' : ''}${cifra.testo} per ${unita.s}`;
     const da = fonte === 'registro' ? `dal listino di OpenRouter e dai token medi dei tuoi ultimi ${unita.p}`
       : fonte === 'misura' ? 'da quanto ti è costato in media con questo modello'
-        : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
-    return {
+        : fonte === 'immagine' ? 'dal prezzo di oggi su OpenRouter'
+          : 'dal listino di OpenRouter e da una media prudente per questa funzione (non l\'hai ancora usata abbastanza)';
+    const s = {
       ok: true, usd, valore, modo: dollari ? 'dollari' : 'crediti', unita, fonte,
       breve: `${cifra.circa ? '≈ ' : ''}${cifra.testo}`,
       perUso,
       testo: `${perUso.charAt(0).toUpperCase()}${perUso.slice(1)}, ${da}.`,
+    };
+    if (fonte !== 'immagine') return s;
+    const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
+    return {
+      ...s,
+      breve: `${s.breve}${attesa ? ` · ${attesa}` : ''}`,
+      testo: `${s.testo} Con ${IMMAGINI_AL_MESE} immagini, ${alMese(s, IMMAGINI_AL_MESE)}.${attesa ? ` Ognuna arriva in ${attesa}.` : ''}`,
     };
   }
 
