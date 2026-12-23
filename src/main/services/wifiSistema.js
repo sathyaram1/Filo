@@ -590,7 +590,8 @@ function interpretaWifiElenco(u, piattaforma) {
     }
   }
   const attiva = reti.find((r) => r.attiva);
-  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(scansione ? { scansione } : {}), ...(u.tempoScaduto ? { parziale: true } : {}) };
+  return { ok: true, acceso, reti, attuale: attiva ? attiva.nome : null, ...(scansione ? { scansione } : { nonViste: acceso === false ? 'radio-spenta' : nonViste }),
+    ...(senzaNome ? { senzaNome } : {}), ...(u.tempoScaduto ? { parziale: true } : {}) };
 }
 
 // Wlan.Elenco() di CS_WLAN, dallo script o dal lettore della home (statoSistema.js).
