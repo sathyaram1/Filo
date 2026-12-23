@@ -947,7 +947,7 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
 
 // Vale come detta solo la riga rimasta a schermo: un riquadro chiuso prima della risposta, o appena
 // arriva, la scrive dove nessuno la legge, e allora la frase la dice l'avviso.
-test('(U) «spiega» e il riquadro di modifica chiusi prima della risposta pagata coi crediti di Filo, o appena arriva: un avviso lo dice', async ({ app, shell, openTab, testServer }) => {
+test('(U) il riquadro della traduzione e quello di modifica chiusi prima della risposta pagata coi crediti di Filo, o appena arriva: un avviso lo dice', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(150_000);
   ownKeyStatus = 402;
   personalDelayMs = 3000;
