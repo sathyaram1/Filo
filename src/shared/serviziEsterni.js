@@ -158,7 +158,7 @@
       riceve: 'le decisioni dell’owner; degli altri utenti niente',
       frase: 'Filo ha un server, su Firebase',
       dove: ['src/main/services/handlers/auth.js', 'src/main/services/supportModelsStore.js', 'src/main/services/handlers/wallet.js', 'src/main/services/statisticheGiorni.js',
-        'src/main/services/chiHaServito.js'],
+        'src/main/services/chiHaServito.js', 'src/main/services/versioniRitirate.js'],
       prova: ['{ asOwner: true }'],
     },
     {
