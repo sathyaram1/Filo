@@ -167,6 +167,7 @@ class FilaSchermoIntero {
     vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
     this.vista = vista;
     this.pronta = false;
+    this.iconeInviate = new Map();
     const wc = vista.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
