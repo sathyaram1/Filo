@@ -243,7 +243,7 @@ async function eseguiAzioneFilo(action, {
     const res = await esegui(action, {
       confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });
