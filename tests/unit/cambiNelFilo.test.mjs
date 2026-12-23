@@ -55,6 +55,10 @@ test('i cambi di prima tornano tali e quali, la chiave lascia storage.json, e un
   assert.ok(lista[2].cambi.some((c) => c.chiave === 'fontSize'));
   await Disco.flushNow();
   assert.ok(!(K.FILO_CAMBI in JSON.parse(readFileSync(join(userData, 'storage.json'), 'utf8'))), 'un cambio nuovo è tornato in storage.json');
+  // Da quando vale un'impostazione, e chi l'ha messa: lo dice il riquadro che la allenta (#1908).
+  assert.equal((await Registro.daQuando('theme')).ts, Date.parse(VECCHI[0].ts));
+  assert.equal((await Registro.daQuando('fontSize')).via, 'interfaccia');
+  assert.equal(await Registro.daQuando('monthlyLimitEur'), null, 'quello che il registro non sa non si inventa');
 });
 
 test('un cambio arrivato dal registro di prima si annulla ancora, e l\'annullo è un evento del filo', async () => {
