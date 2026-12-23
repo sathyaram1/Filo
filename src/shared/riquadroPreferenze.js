@@ -66,7 +66,7 @@
   const ELENCHI = Object.freeze({
     'security.safeBrowse.trustedSites': { titolo: 'Fidarsi di ', parole: 'fidati di', ok: 'Fidati', visite: true, breve: 'siti fidati' },
     'security.downloads.trustedSites': { titolo: 'Fidarsi dei programmi di ', parole: 'fidati di', ok: 'Fidati', visite: true, breve: 'siti fidati' },
-    'security.cookies.trustedSites': { titolo: 'Restare connesso su ', parole: 'resta su', ok: 'Resta connesso', visite: true, breve: 'siti fidati' },
+    'security.cookies.trustedSites': { titolo: 'Tenere l\'accesso a ', parole: 'tieni', ok: 'Tieni l\'accesso', visite: true, breve: 'siti fidati' },
     'security.siteBlock.blacklist': { titolo: 'Sbloccare ', parole: 'sblocca', ok: 'Sblocca', breve: 'siti bloccati' },
     'security.adblock.eccezioni': { titolo: 'Consentire la pubblicità su ', parole: 'consenti', ok: 'Consenti', breve: 'eccezioni' },
     'security.popupConsentiti': { titolo: 'Consentire le finestre di ', parole: 'consenti', ok: 'Consenti', breve: 'finestre' },
