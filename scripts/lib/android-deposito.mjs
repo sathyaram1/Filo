@@ -114,7 +114,7 @@ async function chiedi(lancia, temp, lotto) {
  */
 export async function giroDiScarico({ cartella, lista, lancia }) {
   const temp = join(cartella, `.arrivo-${process.pid}`);
-  const esito = { arrivati: [], rifiutati: [], assenti: [], vietati: [], diversi: [] };
+  const esito = { arrivati: [], rifiutati: [], altrove: [], assenti: [], vietati: [], diversi: [] };
   mkdirSync(temp, { recursive: true });
   try {
     const richieste = lista.map((f, i) => {
