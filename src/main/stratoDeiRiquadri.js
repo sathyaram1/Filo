@@ -17,7 +17,7 @@ const IMMAGINE = globalThis.SN_IMMAGINI_CHAT.INTERA;
 // L'Aiuto nello strato lavora sulla pagina sotto (#1509.3): cosa può chiederle e quanto aspetta la risposta. Un'azione
 // può aspettare il sì dell'utente; le altre sono letture o tocchi che finiscono in pochi secondi.
 const OP_PAGINA = Object.freeze({ stato: 5000, leggi: 60000, azione: 600000, evidenzia: 15000, accetta: 15000, auto: 15000, pulisci: 15000, campo: 15000 });
-const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione']);
+const COMANDI_AIUTO = new Set(['passo', 'chiudi', 'posa', 'azione', 'campo']);
 const AIUTO_CHIUSO = Object.freeze({ pannello: 'chiuso', voce: 'pronto', nonLetta: false });
 // Abbondanti: una selezione da spiegare o un testo da modificare possono essere lunghi quanto la pagina. Oltre, la
 // richiesta si rifiuta col numero, mai tagliata.
