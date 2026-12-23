@@ -511,24 +511,27 @@ function scansioneMac(righe) {
   };
   let attuale = null;
   let bandaAttuale = null;
+  let senzaNome = null;
   let redatti = false;
   const viste = [];
   for (const i of interfacce) {
-    const c0 = i && i.spairport_current_network_information;
-    const altre = Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : [];
-    if ((c0 && redatto(c0._name)) || altre.some((r) => r && redatto(r._name))) redatti = true;
     const c = i && i.spairport_current_network_information;
+    const altre = Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : [];
+    if ((c && redatto(c._name)) || altre.some((r) => r && redatto(r._name))) redatti = true;
     if (c && !nascosto(c._name)) {
       attuale = c._name;
       bandaAttuale = banda(c.spairport_network_channel);
-      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode), ...bandeDa([bandaAttuale]) });
+      viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode), inUso: true, ...bandeDa([bandaAttuale]) });
+    } else if (c && redatto(c._name)) {
+      senzaNome = { banda: banda(c.spairport_network_channel), segnale: segnaleDa(dbm(c.spairport_signal_noise) ?? NaN) };
     }
-    for (const r of Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : []) {
+    for (const r of altre) {
       if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode), ...bandeDa([banda(r.spairport_network_channel)]) });
     }
   }
   // Tutti i nomi nascosti (manca il permesso della posizione): la scansione non dice niente, nessuna rete è lontana.
-  return { attuale, ...(bandaAttuale ? { banda: bandaAttuale } : {}), viste: redatti && !viste.length ? null : viste };
+  // Banda e segnale della rete in uso il sistema li dà lo stesso (`senzaNome`).
+  return { attuale, ...(bandaAttuale ? { banda: bandaAttuale } : {}), ...(senzaNome ? { senzaNome } : {}), viste: redatti && !viste.length ? null : viste };
 }
 
 function interpretaWifiElenco(u, piattaforma) {
