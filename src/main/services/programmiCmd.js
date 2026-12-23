@@ -277,7 +277,7 @@ function riscrivi(comando, { trova }) {
 
 function perCmd(comando, env) {
   // Chi ce l'ha già nel suo ambiente ha scelto lui: vale anche per i suoi script.
-  const sua = Object.keys(env).find((k) => k.toLowerCase() === VARIABILE.toLowerCase());
+  const sua = Object.keys(env).find(suaCopia);
   if (sua && env[sua]) return { comando, env };
   const pulito = { ...env };
   if (sua) delete pulito[sua];
