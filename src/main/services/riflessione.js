@@ -423,5 +423,5 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
   } finally { rispondendo.delete(id); }
 }
 
-module.exports = { imposta, avvia, controlla, rifletti, rispondi, leggiArgomenti, ultimoUso, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
+module.exports = { imposta, avvia, controlla, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
 globalThis.SN_RIFLESSIONE_MAIN = module.exports;
