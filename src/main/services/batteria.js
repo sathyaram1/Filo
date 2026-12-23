@@ -205,7 +205,7 @@ function rigaPubblica(v) {
   }
   return r;
 }
-const consumiPubblici = () => (consumi ? { alle: consumi.alle, parziale: consumi.parziale, righe: B.righe(consumi.voci).map(rigaPubblica) } : null);
+const consumiPubblici = () => (consumi && adesso() - consumi.alle < LIMITI.LETTURA_BUONA_MS ? { alle: consumi.alle, parziale: consumi.parziale, righe: B.righe(consumi.voci).map(rigaPubblica) } : null);
 
 // ── Modalità e salute ──
 
