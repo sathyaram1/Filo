@@ -9,10 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-require(join(ROOT, 'src', 'shared', 'urlNav.js'));
-require(join(ROOT, 'src', 'shared', 'cmdClassify.js'));
-require(join(ROOT, 'src', 'shared', 'guardianoStatico.js'));
-require(join(ROOT, 'src', 'shared', 'urlExfil.js'));
+require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 const C = globalThis.SN_CMD_CLASSIFY;
 
 const CASA = 'C:\\Users\\agenti AI';
