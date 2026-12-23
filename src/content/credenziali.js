@@ -203,19 +203,14 @@
   document.addEventListener('click', (e) => {
     if (!e.isTrusted || !ultimo) return;
     let b = null;
-    try { b = e.composedPath().find((n) => n.matches && n.matches('button,[role="button"],a,input[type="submit"],input[type="button"],input[type="image"]')); } catch (_) { b = null; }
-    if (!b || NON_INVIA.test(`${b.textContent || ''} ${b.value || ''} ${b.getAttribute('aria-label') || ''} ${b.id} ${b.name || ''}`.slice(0, 300))) return;
-    inviato(ultimo);
+    try { b = e.composedPath().find((n) => n.matches && n.matches(PREMIBILI)); } catch (_) { b = null; }
+    if (!b) return;
+    if (manda(b, ultimo)) inviato(ultimo);
+    else if (collegamento(b)) ripensato(null);
   }, true);
 
   // Il main ha una proposta in attesa e la pagina è cambiata: il modulo c'è ancora?
-  chrome.runtime.onMessage.addListener((m) => {
-    if (!m || m.type !== T_ESITO) return;
-    setTimeout(() => {
-      const r = restano();
-      send({ fase: 'esito', pagina: true, andati: Object.keys(r).filter((k) => !r[k]) });
-    }, PASSO_MS);
-  });
+  chrome.runtime.onMessage.addListener((m) => { if (m && m.type === T_ESITO) guarda(GENERI, { pagina: true }); });
 
   // ── Il tasto destro su un campo: il main dice quante voci ci sono e se il sito è escluso, mai quali ──
   const AGGIUNGI = { password: 'Aggiungi la password di questo sito', indirizzi: 'Aggiungi un indirizzo', carte: 'Aggiungi una carta' };
