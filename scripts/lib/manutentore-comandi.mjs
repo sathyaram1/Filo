@@ -682,7 +682,9 @@ export const COMANDI = Object.freeze({
     async esegui({ arg, cred }) {
       let domanda;
       try { domanda = JSON.parse(readFileSync(resolve(String(arg)), 'utf8')); } catch (e) { console.error(`RIFIUTATO: il file della domanda non si legge come JSON (${e.message}). Non ho scritto niente.`); return 1; }
-      const r = await chiama(cred, 'domanda', { domanda });
+      const bozze = await (await import('./bozze.mjs')).conBozzeCaricate({ domanda });
+      if (!bozze.ok) { console.error(`RIFIUTATO: ${bozze.errore}`); return 1; }
+      const r = await chiama(cred, 'domanda', { domanda: bozze.data.domanda });
       return esito(r, (x) => `Domanda ${x.domanda} aperta: la smista l'agente prima che arrivi all'owner.`);
     },
   },
