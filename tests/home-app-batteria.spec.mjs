@@ -52,7 +52,7 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
     });
     globalThis.SN_BATTERIA_MAIN._perProve.usaModelloFinto(async (m) => { globalThis.__bat.consigli.push(JSON.stringify(m)); if (a.consiglio === null) throw new Error('giù'); return a.consiglio; });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { resto: RESTO, livello, inCarica, scheda, url, consiglio, aperti, comandabile, salute, parziale, misuraMs });
+  }, { resto: RESTO, livello, inCarica, scheda, url, consiglio, aperti, comandabile, salute, parziale, misuraMs, pannello });
 }
 
 const fatti = (app) => app.evaluate(() => JSON.parse(JSON.stringify(globalThis.__bat)));
