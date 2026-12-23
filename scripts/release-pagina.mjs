@@ -47,15 +47,26 @@ export function leggiArgomenti(argv) {
   return a;
 }
 
-const primaRiga = (e) => String(e?.stderr || '').trim().split('\n')[0] || String(e?.message ?? e).split('\n')[0];
-
 /** Le pagine di una versione, bozze comprese: `releases/tags/<tag>` le bozze non le vede, l'elenco sì. */
 function pagineDi({ gh, repo, versione }) {
+  // Un file salito a metà c'è nell'elenco, ma non si scarica: non conta.
   const righe = gh(['api', '--paginate', `repos/${repo}/releases?per_page=100`,
-    '--jq', '.[] | {id, tag: .tag_name, bozza: .draft, file: [.assets[].name]} | tojson']);
-  // electron-builder riconosce una pagina anche dal numero senza la «v».
-  return righe.split('\n').filter((r) => r.trim()).map((r) => JSON.parse(r))
-    .filter((p) => p.tag === versione || p.tag === versione.slice(1));
+    '--jq', '.[] | {id, tag: .tag_name, bozza: .draft, file: [.assets[] | select(.state == "uploaded") | .name]} | tojson']);
+  return pagineDellaVersione(righe.split('\n').filter((r) => r.trim()).map((r) => JSON.parse(r)), versione);
+}
+
+/** Copia un file da una pagina a un'altra. Per id: col solo tag `gh release` può pescare la bozza. */
+function porta({ gh, repo, nome, da, a }) {
+  const id = gh(['api', `repos/${repo}/releases/${da}`, '--jq', `.assets[] | select(.name == "${nome}") | .id`]).trim();
+  const dir = mkdtempSync(join(tmpdir(), 'filo-pagina-'));
+  try {
+    const file = join(dir, nome);
+    gh(['api', '-H', 'Accept: application/octet-stream', `repos/${repo}/releases/assets/${id}`], { su: file });
+    gh(['api', '--method', 'POST', '-H', 'Content-Type: application/octet-stream',
+      `https://uploads.github.com/repos/${repo}/releases/${a}/assets?name=${nome}`, '--input', file, '--jq', '.id']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 /** Il lavoro intero, con gh e attese passati da fuori. Rende l'id della pagina che resta. */
