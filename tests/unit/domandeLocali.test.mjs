@@ -75,7 +75,7 @@ test('chi corregge legge le scelte e la consigliata; per il 2 già corretto ness
   assert.doesNotMatch(coda, /come feedback a parte/);
   const testo = VL.derivatiText(r.state.r.derived);
   assert.match(testo, /grigio.*\n {2}→ nessun feedback: è corretto con la consigliata/);
-  assert.match(testo, /un indice\?.*\n {2}→ feedback a parte.*\n {4}poi la sua domanda: node scripts\/verify-local\.mjs domande <numero del feedback> "Indice per il menu\?"/);
+  assert.match(testo, /un indice\?.*\n {2}→ feedback a parte.*\n {4}poi la sua domanda: node scripts\/verify-local\.mjs domande <numero del feedback> [0-9a-f]{10}$/);
 });
 
 test('un lavoro fermato porta all\'owner le scelte insieme al rilievo', async () => {
