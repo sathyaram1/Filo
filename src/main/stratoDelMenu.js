@@ -516,13 +516,12 @@ class StratoDelMenu {
       const vista = this.vista;
       if (vista && !vista.webContents.isDestroyed()) {
         const aveva = this._haTastiera();
-        vista.setVisible(false);
+        if (resta) this._saluta(eraAperto);
+        else this._spegni();
         if (gesto) TempiRisposta.misura('strato', 'menu', 'chiudi', gesto, { incognito: !!(this.win && this.win._filoIncognito), sotto });
-        vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
-        try { vista.webContents.send('strato:via'); } catch (_) {}
         if (aveva) this._restituisci();
       }
-    }
+    } else if (this.saluto) this._spegni();
     if (typeof dopo === 'function') { try { dopo(); } catch (_) {} }
     if (m) this._alContent(m, { type: msg().STRATO_MENU_CHIUSO, id: m.id });
   }
