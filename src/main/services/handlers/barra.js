@@ -35,7 +35,7 @@ module.exports = function register(on, ctx) {
     // Da dove viene, per i contatori (#1471): presa dalla barra, l'apertura della barra è servita a qualcosa.
     const origine = msg?.source === 'bar' ? 'icona_barra' : 'icona_menu';
     const layout = await Registro.con({ via: 'interfaccia', dove: 'tasto-destro' },
-      () => Layout.posa({ id, target, beforeId }, { incognito: incognitoDi(sender), origine }));
+      () => Layout.posa({ id, target, beforeId, scambiaCon }, { incognito: incognitoDi(sender), origine }));
     if (layout && origine === 'icona_barra') { try { winOf(sender)?._filoTabs?.barra?.iconaPresaFuori(); } catch (_) {} }
     return layout ? { ok: true, layout } : { ok: false, error: 'icona o zona sconosciuta' };
   });
