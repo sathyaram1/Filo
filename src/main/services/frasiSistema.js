@@ -18,6 +18,8 @@ const IMPOSTAZIONI = {
   'win-fotocamera': 'ms-settings:privacy-webcam',
   'win-wifi': 'ms-settings:network-wifi',
   'win-audio': 'ms-settings:sound',
+  'win-energia': 'ms-settings:powersleep',
+  'mac-batteria': 'x-apple.systempreferences:com.apple.Battery-Settings.extension',
   'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
   'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
 };
