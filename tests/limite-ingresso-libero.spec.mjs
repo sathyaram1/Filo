@@ -85,7 +85,7 @@ test.beforeAll(async () => {
         // Il saluto della home non è una chiamata di queste prove.
         if (JSON.stringify(msgs).includes('preparare la dashboard')) { req.socket.destroy(); return; }
         seen.completions.push({ key: bearer, stream: body.stream === true });
-        if (bearer !== PERSONAL_KEY) return json(res, 401, { error: { message: 'User not found.', code: 401 } });
+        if (!(bearer === OWN_KEY ? propriaBuona : chiaveViva && bearer === chiaveViva)) return json(res, 401, { error: { message: 'User not found.', code: 401 } });
         if (limite402) return json(res, 402, { error: { message: 'Key limit exceeded', code: 402 } });
         if (body.stream !== true) {
           return json(res, 200, { id: 'gen-1', provider: 'Fake', choices: [{ message: { content: 'RISPOSTA-OK spiegata.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 12, completion_tokens: 5, cost: 0.0002 } });
