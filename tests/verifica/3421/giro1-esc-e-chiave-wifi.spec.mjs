@@ -87,6 +87,8 @@ for (const ferma of [false, true]) {
     const page = await testServer.openReady(openTab, lettore(ferma));
     await finestraASchermo(app);
     for (const giro of [1, 2]) {
+      // All'uscita la finestra delle prove torna fuori schermo.
+      await finestraASchermo(app);
       await vaiAPieno(app, page);
       await tastoDestroSulVideo(app, page);
       await escChiudeSoloIlMenu(page, page, `giro ${giro}`);
