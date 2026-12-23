@@ -1538,7 +1538,7 @@
       let ok = false;
       try {
         const Ui = window.SN_CONFIRM_UI;
-        ok = Ui ? await Ui.confirmTyped(Privacy.confermaAlzata(dopo)) : false;
+        ok = Ui ? await Ui.confirmTyped(Privacy.confermaAlzata(dopo, prima)) : false;
       } finally { privacyInCorso = false; }
       if (!ok) {
         mostraPrivacy({ security: { privacy: prima } });
