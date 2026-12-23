@@ -168,6 +168,22 @@ const CONTROLLI = { paroleBarra: controllaParola };
 const breve = (s, n = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const LETTA = { classe: 5, campo: null, chiave: 'riflessione', motivo: 'ho riletto la tua giornata, con testi scritti da altri' };
 
+// Cosa farebbe un sì, con la frase che la stessa cosa ha una volta fatta: la voce non cambia parole fra prima e dopo.
+async function frasePrima(action, setter, res) {
+  if (setter) {
+    try {
+      const ora = await Storage().getSettings();
+      const K = globalThis.SN_CAMBI;
+      const cambi = K.cambiImpostazioni(ora, { ...ora, ...setter.build(action.valore, ora).partial }, Storage().normalizza);
+      const f = cambi.length ? K.frase({ tipo: 'impostazioni', cambi }) : '';
+      if (f) return f;
+    } catch (_) {}
+  }
+  return String(res.describe || '').split('\n')[0];
+}
+const rifiutata = async (firma) => (await Filo().accaduti({ tipi: [T().RIFLESSIONE] }, { incognito: false }))
+  .some((e) => e.voci.some((v) => v.firma === firma && v.stato === 'no'));
+
 // Una chiamata del modello → { voce? , risposta }. Fuori dall'elenco dell'argomento non arriva nemmeno al gate.
 async function unaAzione(grezza, giro) {
   const { fonte, perche, ...action } = grezza;
