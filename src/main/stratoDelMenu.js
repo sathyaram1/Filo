@@ -449,7 +449,16 @@ class StratoDelMenu {
     if (canale === 'strato:togli' && voce) {
       const C = globalThis.SN_CLIPBOARD;
       m.cronologia = m.cronologia.filter((v) => C.chiave(v) !== d.chiave);
+      m.tolte = (m.tolte || new Map()).set(d.chiave, voce);
       await comeFilo(this.win, vista, { type: M.REMOVE_CLIPBOARD_ENTRY, entry: voce });
+      return;
+    }
+    if (canale === 'strato:rimetti') {
+      const tolta = m.tolte && m.tolte.get(d.chiave);
+      if (!tolta) return;
+      m.tolte.delete(d.chiave);
+      m.cronologia = [...m.cronologia, tolta];
+      await comeFilo(this.win, vista, { type: M.RESTORE_CLIPBOARD_ENTRY, entry: tolta, posto: d.posto });
       return;
     }
     if (canale === 'strato:svuota') {
