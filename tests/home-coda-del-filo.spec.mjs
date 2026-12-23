@@ -10,6 +10,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 import { mezzanotte, oggiFa } from './helpers/istanti.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
