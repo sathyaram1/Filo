@@ -4,7 +4,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const SCRIPT = ['filo://preferences/preferences.js', 'filo://options/options.js'];
+// Gli script arrivano dallo schema diretto (src/main/fileDiretti.js), che ha un privilegio di cache suo.
+const SCRIPT = ['filo-file://preferences/preferences.js', 'filo-file://options/options.js'];
 
 // Ogni voce della cache su disco porta in chiaro la chiave, che contiene l'indirizzo dello script.
 function scriptSuDisco(dir) {
@@ -14,7 +15,7 @@ function scriptSuDisco(dir) {
     const f = join(dir, nome);
     try {
       if (!statSync(f).isFile()) continue;
-      for (const m of readFileSync(f).toString('latin1').matchAll(/filo:\/\/[\w.-]+\/[\w./-]+\.js/g)) trovati.add(m[0]);
+      for (const m of readFileSync(f).toString('latin1').matchAll(/filo-file:\/\/[\w.-]+\/[\w./-]+\.js/g)) trovati.add(m[0]);
     } catch (_) {}
   }
   return [...trovati];

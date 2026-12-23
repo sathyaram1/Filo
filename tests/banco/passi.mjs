@@ -42,6 +42,26 @@ async function paginaDi(ctx, id, prefisso) {
   return finche(() => paginaDellaScheda(ctx.app, id, (p) => !prefisso || p.url().startsWith(prefisso)), `la scheda ${id} non ha una pagina${prefisso ? ` su ${prefisso}` : ''}`);
 }
 
+// Un clic vero nella scheda attiva, mandato dal processo principale: per Playwright una pagina il cui processo si è
+// chiuso resta morta, anche dopo che la scheda ferma si è ricaricata.
+async function clicNellaScheda(ctx, { bottone = 'left', selettore, x = 200, y = 200 }) {
+  const nellaScheda = (fn, dati) => ctx.app.evaluate(async ({ BrowserWindow }, { corpo, d }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents;
+    return new Function('wc', 'd', `return (${corpo})(wc, d)`)(wc, d);
+  }, { corpo: String(fn), d: dati });
+  await finche(() => nellaScheda((wc) => !wc.isCrashed() && !wc.isLoading()), 'la scheda attiva non ha finito di caricarsi');
+  const punto = selettore ? await nellaScheda((wc, sel) => wc.executeJavaScript(`(() => {
+    const a = document.querySelector(${JSON.stringify(sel)}); a.scrollIntoView({ block: 'nearest' });
+    const r = a.getBoundingClientRect(); return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2), meta: a.href };
+  })()`), selettore) : { x, y };
+  await nellaScheda((wc, d) => {
+    wc.focus();
+    for (const type of ['mouseMove', 'mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: d.x, y: d.y, button: d.bottone, clickCount: 1 });
+  }, { ...punto, bottone });
+  if (punto.meta) await finche(() => nellaScheda((wc, meta) => wc.getURL() === meta && !wc.isLoading(), punto.meta), `il clic non ha portato a ${punto.meta}`);
+}
+
 const dove = (ctx, a) => (a && a.pagina === 'shell' ? ctx.shell : ctx.pagina);
 
 // Le buste dei feedback finti si cifrano una volta per corsa: migliaia, uguali in ogni ripetizione.
@@ -384,8 +404,12 @@ export const PASSI = {
     for (let g = 0; g < giri; g += 1) {
       for (let i = 1; i < n + schede; i += 1) {
         await PASSI.cambiaScheda(ctx, { indice: i });
-        if (i % 4 === 0) { await PASSI.menuPagina(ctx); await PASSI.chiudiMenuPagina(ctx); }
-        if (i % 5 === 0) await PASSI.seguiCollegamento(ctx);
+        if (i % 4 === 0) {
+          await clicNellaScheda(ctx, { bottone: 'right' });
+          ctx.strato = await finche(() => stratoAperto(ctx.app), 'il menu del tasto destro non si è aperto');
+          await PASSI.chiudiMenuPagina(ctx);
+        }
+        if (i % 5 === 0) await clicNellaScheda(ctx, { selettore: 'nav a' });
       }
       for (const [indirizzo, pronta] of [['filo://downloads/downloads.html', '.dl-item'], ['filo://history/history.html', '.sn-history-item'], ['filo://preferences/preferences.html', '#sec-lettura']]) {
         await PASSI.apri(ctx, { indirizzo, pronta });
