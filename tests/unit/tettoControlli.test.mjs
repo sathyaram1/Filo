@@ -110,6 +110,26 @@ test('la stima promette i lanci che la fermata a lotti interi chiede davvero', (
   assert.deepEqual(sbagliati.slice(0, 5), []);
 });
 
+test('le prove Android entrano nella durata prevista e nei lanci promessi, se girano (#3121)', () => {
+  const android = { android: true };
+  const senza = stimaDurataControlli(0);
+  const con = stimaDurataControlli(0, 0, android);
+  assert.deepEqual([con.da - senza.da, con.a - senza.a], MINUTI_ANDROID);
+  assert.match(con.testo, /unit, prove Android \(da \d+ a \d+ minuti/);
+  assert.doesNotMatch(con.testo, /solo unit/);
+  assert.doesNotMatch(senza.testo, /Android/);
+  const sbagliati = [];
+  let diversi = 0;
+  for (let n = 0; n <= 1000; n += 1) {
+    const stima = stimaDurataControlli(n, TETTO_LANCIO_MIN, android).lanci;
+    const veri = Math.max(1, lanciVeri([n], TETTO_LANCIO_MIN, MINUTI_ANDROID));
+    if (stima !== veri) sbagliati.push(`${n} spec: stimati ${stima}, servono ${veri}`);
+    if (stima !== stimaDurataControlli(n, TETTO_LANCIO_MIN).lanci) diversi += 1;
+  }
+  assert.deepEqual(sbagliati.slice(0, 5), []);
+  assert.ok(diversi > 0, 'su qualche ramo largo i minuti di Android chiedono un lancio in più');
+});
+
 test('la stima conta aree toccate e rossi noti come gruppi, come li lancia finish:check', () => {
   const sbagliati = [];
   for (let a = 0; a <= 400; a += 7) {
