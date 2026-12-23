@@ -334,6 +334,8 @@
     IMAGE_GEN: 'image_gen',
     // Quali link a schermo fanno un'azione invece di aprire una pagina (#1985): una chiamata per lotto, prima del precarico.
     PRECARICO_LINK: 'prefetch_link_judge',
+    // Una scheda aperta dalla pagina la voleva l'utente, o è pubblicità sul suo clic (#3254): una chiamata per scheda, mentre è nascosta.
+    SCHEDA_PAGINA: 'page_tab_judge',
   };
 
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
