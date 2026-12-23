@@ -217,7 +217,8 @@ module.exports = function register(on, ctx) {
         pagine: filo.pagine,
         chiavi: haSegreti(parsed.data),
         proxySenzaCredenziali: proxyDaCompletare(merged, parsed.proxySenzaCredenziali).length > 0,
-        scorciatoieScartate: scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+        scorciatoieScartate: [...scorciatoieCheNonEntrano((merged[SETTINGS_KEY] || {}).scorciatoie),
+          ...await combinazioniCheNonEntrano((merged[SETTINGS_KEY] || {}).combinazioni)],
       };
     } catch (e) {
       // «Non è un archivio di Filo» si distingue dall'errore generico: la pagina lo dice con
