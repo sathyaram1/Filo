@@ -45,7 +45,7 @@ test('i siti, i file e le abbreviazioni restano interi', async () => {
     'preso su amazon.it ieri', 'ho letto ansa.it e repubblica.it oggi', 'uso claude.ai e openrouter.ai ogni giorno',
     'la pagina linktr.ee del bar', 'ne parla aftonbladet.se da ieri', 'apri indx.html e guarda', 'il file fnito.txt nuovo',
     'Preg.ma signora', 'il sito stnaco.no funziona', 'vai su stnaco.me adesso', 'stnaco.no', 'ciao\nstnaco.no\nciao',
-    'la cartella src/stnaco.no vecchia', 'il server stnaco.no:8080 risponde', 'il blog stnaco.info chiude', 'il mio pincopallo.it nuovo',
+    'la cartella foto/stnaco.no vecchia', 'il server stnaco.no:8080 risponde', 'il blog stnaco.info chiude', 'il mio pincopallo.it nuovo',
   ]) assert.deepEqual((await segnate(testo)).filter((p) => p !== 'html'), [], testo);
 });
 
