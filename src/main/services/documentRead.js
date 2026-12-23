@@ -209,7 +209,7 @@ function comeLetto(s) {
  * invisibili di formattazione tolti.
  */
 function chiaveTollerante(nome) {
-  let s = senzaInvisibili(String(nome == null ? '' : nome));
+  let s = comeLetto(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
   // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
   s = s.replace(/…/g, '...');
