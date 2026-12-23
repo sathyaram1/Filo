@@ -14,7 +14,7 @@ const DI_GOOGLE = /^(?:androidx|com\.android|com\.google\.(?:android|testing\.pl
 const CONNESSIONI = 6;
 
 const sha256 = (dati) => createHash('sha256').update(dati).digest('hex');
-const via = (f) => `${f.gruppo.replaceAll('.', '/')}/${f.nome}/${f.versione}/${f.file}`;
+const via = (f) => posix.normalize(`${f.gruppo.replaceAll('.', '/')}/${f.nome}/${f.versione}/${f.file}`);
 /** Come si nomina una libreria a chi legge: `gruppo:nome:versione (file)`. */
 export const nomeDi = (f) => `${f.gruppo}:${f.nome}:${f.versione} (${f.file})`;
 export const nelDeposito = (cartella, f) => join(cartella, ...via(f).split('/'));
