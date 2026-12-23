@@ -40,11 +40,13 @@ async function azioneEseguiComando(action, { sender }) {
   try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
 }
 
-async function azioneVediSchermo(action, { sender, chatId, segnale, domanda }) {
-  // L'immagine va solo al modello di «Descrivi immagine», senza cronologia né cache: al giro torna testo (#778).
+async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mostraFoto }) {
+  // L'immagine va al modello di «Descrivi immagine», senza cronologia né cache, e nell'esito torna testo (#778). Quella
+  // di una pagina di Filo va anche a chi l'ha chiesta, per `mostraFoto`: nell'esito arriverebbe alla scheda (#2363.1).
   // In memoria resta l'ultima della chat, che l'utente può allegare a una segnalazione (#1668).
   const CE = globalThis.SN_CHAT_ERRORS;
   let foto = null;
+  let ancheAllAssistente = false;
   const visto = await Schermo.guarda(action, {
     chiave: chiaveSchermo(sender),
     domanda,
