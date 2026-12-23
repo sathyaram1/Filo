@@ -892,7 +892,8 @@
     const di = (x) => (altre && typeof altre[x] === 'string' ? altre[x] : scorciatoiaFilo(x));
     const altra = AZIONI_FILO.find((a) => a.id !== id && forma(di(a.id)) === f);
     if (altra) return { tipo: 'filo', nome, azione: altra.nome };
-    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi].find(([x]) => forma(x) === f);
+    // Senza `id` chiede una combinazione del tasto destro, che le altre le confronta da sé (SN_COMBINAZIONI.rifiuto).
+    const usata = [...USATI_NELLE_PAGINE, ...moduliPresi, ...(id ? combinazioniPrese : [])].find(([x]) => forma(x) === f);
     if (usata) return { tipo: 'presa', nome, cosa: usata[1] };
     return null;
   }
