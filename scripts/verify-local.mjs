@@ -1130,7 +1130,7 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
         'userebbe l’owner. Non ti basta che i test passino: apri l’app e prova.']),
     '',
     '',
-    'LE TUE PROVE RESTANO NEL RAMO, e qui non c\'è un numero di feedback: la cartella',
+    'LE TUE PROVE STANNO NEL RAMO FINCHÉ IL LAVORO NON PASSA, e qui non c\'è un numero di feedback: la cartella',
     `del giro è \`${cartellaProveGiro(branch)}\` — dove la recipe qui sotto dice`,
     '`tests/verifica/<numero>/`, in locale si legge quella. Come si chiamano lo dice la',
     'recipe (il numero del rilievo nel nome), e si committano prima della critica, rosse',
