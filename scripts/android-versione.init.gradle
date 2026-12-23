@@ -8,7 +8,7 @@ gradle.beforeProject { progetto ->
     progetto.plugins.withId('com.android.application') {
         // Il controllo di stile delle release vuole librerie che android:prepara non porta; a provare il file ci sono le prove.
         progetto.extensions.getByName('android').lint.checkReleaseBuilds = false
-        def componenti =progetto.extensions.getByName('androidComponents')
+        def componenti = progetto.extensions.getByName('androidComponents')
         componenti.onVariants(componenti.selector().all()) { variante ->
             variante.outputs.each {
                 it.versionCode.set(numero as Integer)
