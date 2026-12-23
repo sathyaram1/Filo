@@ -1356,6 +1356,7 @@
     FILO_GET_TIMERS: 'filo_get_timers',
     FILO_ADD_TIMER: 'filo_add_timer',              // { label, seconds }
     FILO_DELETE_TIMER: 'filo_delete_timer',        // { id }
+    FILO_RESTORE_TIMER: 'filo_restore_timer',      // { id } — rimette l'ultimo tolto, com'era
     FILO_PAUSE_TIMER: 'filo_pause_timer',          // { id } — mette in pausa un timer (congela il conto alla rovescia)
     FILO_RESUME_TIMER: 'filo_resume_timer',        // { id } — riprende un timer in pausa
     FILO_STOP_TIMER_ALARM: 'filo_stop_timer_alarm', // { id } — silenzia/rimuove un timer che sta suonando
