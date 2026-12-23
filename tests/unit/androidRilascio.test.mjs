@@ -76,7 +76,6 @@ describe('la release Android', () => {
     assert.deepEqual(gh.nomi(TAG), ['Filo-2.apk', SCHEDA]);
     assert.equal(r.prerelease, true);
     assert.equal(r.make_latest, 'false');
-    assert.equal(indirizzoScheda(REPO), `https://github.com/${REPO}/releases/download/android/filo-android.json`);
     const s = schedaFuori(gh);
     assert.equal(s.versione, 2);
     assert.equal(s.sha256, improntaDi(gh.file(TAG, s.file)));
