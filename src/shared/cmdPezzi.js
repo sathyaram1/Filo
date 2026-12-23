@@ -207,7 +207,7 @@
       }
     }
     return modi.map(({ testo: t, come, c: cc }) => ({
-      testo: t, c: cc, pezzi: dividi(t, come).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []),
+      testo: t, c: cc, pezzi: dividi(t, { ...come, visti: new Set() }).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []),
     }));
   }
 
