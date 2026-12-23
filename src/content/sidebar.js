@@ -2936,7 +2936,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // La frase nomina la pagina dove si rimedia; da un sito qualunque
       // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663). Accanto, «Riprova» (#2750): rifà lo
       // stesso turno, finché dopo l'errore non è successo altro. Dopo un'estensione ricaricata rifarlo non serve.
-      const lunghezza = history.length;
+      const lunghezza = Insieme.lunga(history, catena.domanda);
       const errEl = assistantEl;
       if (!/context invalidated/i.test(raw)) {
         errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
