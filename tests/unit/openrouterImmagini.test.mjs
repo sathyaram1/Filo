@@ -127,7 +127,7 @@ test('un disegno che non arriva entro il limite non si ripete da solo, perché p
       assert.equal(senza.r.errore.code, 'ATTESA_IMMAGINE', mai);
     }
     assert.equal(scadenze.length, 8, 'ogni richiesta ha la sua scadenza');
-  } finally { AbortSignal.timeout = vera; }
+  } finally { AbortSignal.timeout = vera; clearInterval(vivo); }
 });
 
 test('un errore del modello passa alla riserva della catena, dallo stesso produttore', async () => {
