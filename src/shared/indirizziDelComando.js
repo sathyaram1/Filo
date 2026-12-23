@@ -408,6 +408,9 @@
     if (opzione === 'user-agent') return BROWSER.test(v);
     if (opzione === 'range' || opzione === 'continue-at') return /^[\d,-]{1,24}$/.test(v);
     if (opzione === 'request' || opzione === 'method') return /^(?:get|head|post|put|patch|delete|options)$/i.test(v);
+    if (opzione === 'filter') return /^(?:blob:none|blob:limit=\d{1,9}[kmg]?|tree:\d{1,3})$/i.test(v);
+    if (opzione === 'format') return /^(?:tar|zip|tgz|tar\.gz)$/i.test(v);
+    if (opzione === 'shallow-since') return /^\d{4}-\d{2}-\d{2}$/.test(v);
     if (opzione === 'ref') return v.split(':').every((r) => r.replace(/^\+?(?:refs\/(?:heads|tags)\/)?/, '').length <= 30) && !/\s/.test(v);
     const h = opzione === 'header' && /^([\w-]+)\s*:\s*(.*)$/.exec(v);
     if (!h) return false;
