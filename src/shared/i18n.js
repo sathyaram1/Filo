@@ -328,6 +328,7 @@
     aiuto_spento_pagina: 'Qui l\'Aiuto non c\'è',
     azioni_spente_pagina: 'Su questa pagina Filo non può agire',
     azioni_spente_interna: 'Questa pagina di Filo non ha un indirizzo da condividere',
+    azioni_spente_non_web: 'Per dopo si salvano solo le pagine web',
     // Configurazione dei modelli: una funzione senza modello NON parte e lo dice
     // (niente ripieghi silenziosi su modelli scritti nel codice). %s = nome della
     // funzione, poi dove si imposta.
@@ -350,6 +351,7 @@
     toast_saved_open: 'Apri la lista',
     toast_save_failed: 'Salvataggio non riuscito',
     toast_save_internal: 'Le pagine di Filo non si salvano per dopo: qui non c\'è niente da mettere da parte',
+    toast_save_not_web: 'Per dopo si salvano solo le pagine web: questa resta aperta',
     toast_link_saved: 'Link salvato',
     toast_copied: 'Copiato negli appunti',
     appunti_non_scritti: 'Gli appunti non si sono lasciati scrivere: riprova',

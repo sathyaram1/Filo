@@ -14,6 +14,8 @@
         { testo: 'Se torni a scrivere a Filo dopo qualche giorno, cancellare dalla Cronologia una pagina che lui non aveva visto non toglie più una riga dal suo diario.', segnalazione: 1563 },
         { testo: 'Nella pagina Download un file che finisce di scaricarsi subito dopo «Scarica» o «Riprova» non resta più «In corso»: la riga dice «Completato» e offre «Apri file».', segnalazione: 2307 },
         { testo: 'Nella chat di un mazzo, «Continua» sotto una risposta interrotta la riprende e basta: non compare più un messaggio tuo che non hai scritto, nemmeno nelle chat già salvate.', segnalazione: 1302 },
+        { testo: 'In chat, se dopo un comando aggiungi una frase («metti il tema scuro. Quel messaggio non si capisce»), Filo esegue il comando e risponde anche al resto. Se chiedi una cosa che non sa fare propone la segnalazione anche quando la nomini soltanto («una finestra in incognito»), e non la propone più se ne stai solo parlando.', segnalazione: 2371 },
+        { testo: '«Salva per dopo» su un file del computer aperto in una scheda ti avvisa e lascia la scheda aperta. Prima la chiudeva, e dalla lista il file non si riapriva.', segnalazione: 2371 },
       ],
     },
     {

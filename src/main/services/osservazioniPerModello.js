@@ -1980,7 +1980,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
 //
 // Deterministico di proposito: il prompt chiede al modello di farlo da sé, ma un
 // invariante come questo non può dipendere dall'umore di un LLM.
-async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, threadHistory, citaRisposta = true }) {
+// `segnale`: se l'utente aveva chiesto la cosa o ne ragionava, detto dal modello (SN_RIFIUTO_MODELLO.richiesta); senza
+// il segno decidono le regole di autoFeedback.js.
+async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale = '', threadHistory, citaRisposta = true }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     if (!AF || typeof AF.composeProposal !== 'function') return null;
@@ -1995,7 +1997,7 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
     if (/feedback|segnala/i.test(String(userMessage || ''))) return null;
 
     const Caps = globalThis.SN_CAPABILITIES;
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : []);
+    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, Caps ? Caps.all(cancelliAperti()) : [], { segnale });
     if (!analysis || !analysis.kind) return null;
     const identita = await require('./autonomiaFonti').identitaDellUtente();
     const proposta = AF.composeProposal(analysis, { userMessage, textReply: citaRisposta ? textReply : '', identita });
@@ -2018,14 +2020,14 @@ async function maybeProposeFeedbackAction({ textReply, rawActions, userMessage, 
 // confermare (#360). In quel caso NON mandiamo anche quella anonima: sarebbero
 // due segnalazioni per lo stesso buco, e quella che l'utente autorizza è più
 // utile (dice cosa aveva chiesto) di quella generica.
-async function maybeAutoFeedback({ textReply, rawActions, userMessage, sender, proposed = false, chatId = '' }) {
+async function maybeAutoFeedback({ textReply, rawActions, userMessage, segnale = '', sender, proposed = false, chatId = '' }) {
   try {
     const AF = globalThis.SN_AUTO_FEEDBACK;
     const FB = globalThis.SN_FEEDBACK;
     if (!AF || !FB || typeof FB.submit !== 'function') return;
     const Caps = globalThis.SN_CAPABILITIES;
     const capabilities = Caps ? Caps.all(cancelliAperti()) : [];
-    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities);
+    const analysis = AF.analyzeReply(textReply, rawActions, userMessage, capabilities, { segnale });
     if (!analysis || !analysis.kind) return;
     // I contatori del servizio (#1472): il tipo, la capacità e come finisce, con l'incognito della chat da cui nasce.
     let incognito = null;

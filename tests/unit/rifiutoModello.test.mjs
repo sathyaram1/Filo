@@ -34,6 +34,21 @@ test('il segno non si vede mai, e un testo senza segno resta identico', () => {
   assert.equal(R.nascondi(senza), senza);
 });
 
+// #2371.1
+test('[[chiesto]] e [[discusso]]: si leggono, non si vedono, e non sono un rifiuto', () => {
+  assert.equal(R.richiesta('Filo non lo fa. [[chiesto]]'), 'chiesto');
+  assert.equal(R.richiesta('È una convenzione. [[ Discusso ]]\n'), 'discusso');
+  assert.equal(R.richiesta('Ecco fatto.'), '');
+  assert.equal(R.richiesta('A [[chiesto]] B [[discusso]]'), '', 'un modello che si contraddice non ha detto niente');
+  assert.equal(R.richiesta(null), '');
+  assert.equal(R.nascondi('Filo non lo fa. [[chiesto]]'), 'Filo non lo fa.');
+  assert.equal(R.nascondi('È una convenzione. [[discusso]] [[rifiuto]]'), 'È una convenzione.');
+  // Mentre la risposta scorre, il segno a metà non si vede; una parola che non è un segno sì.
+  for (const meta of ['[[c', '[[chies', '[[discusso', '[[rifiuto]']) assert.equal(R.nascondi(`Filo non lo fa. ${meta}`), 'Filo non lo fa.', meta);
+  assert.equal(R.nascondi('La carta è [[Black Lotus'), 'La carta è [[Black Lotus');
+  assert.deepEqual(R.leggi('Filo non lo fa. [[chiesto]]', { parole: 'sposta le schede' }), { testo: 'Filo non lo fa.', rifiuto: false, uscita: null });
+});
+
 test('l’uscita è la ricerca delle parole dell’utente, o l’indirizzo che ha scritto lui', () => {
   const c = R.uscita('  apri streamingcommunity   e guarda one piece ');
   assert.equal(c.tipo, 'cerca');

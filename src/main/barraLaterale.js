@@ -52,7 +52,7 @@ const ICONE_DELLA_PAGINA = { translate: new Set(['translate', 'showOriginal']) }
 // Perché l'icona Aiuto è spenta, nel suggerimento: chiavi i18n per i motivi che la pagina riferisce.
 const MOTIVI_AIUTO_SPENTO = { aiuto: 'aiuto_spento_barra', sito: 'aiuto_spento_sito', pagina: 'aiuto_spento_pagina' };
 // Le azioni sulla pagina le esegue Filo dentro la pagina: dove non c'è si spengono dicendo perché (#1343 r1).
-const MOTIVI_AZIONI_SPENTE = { sito: 'aiuto_spento_sito', pagina: 'azioni_spente_pagina', interna: 'azioni_spente_interna' };
+const MOTIVI_AZIONI_SPENTE = { sito: 'aiuto_spento_sito', pagina: 'azioni_spente_pagina', interna: 'azioni_spente_interna', non_web: 'azioni_spente_non_web' };
 // Quelle che portano via l'indirizzo della pagina: una pagina di Filo (tranne l'errore, che sta per il sito) non ne ha uno.
 const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 // Quanto un'azione premuta su una pagina in arrivo aspetta che Filo ci sia dentro: oltre, il clic è vecchio.
@@ -634,6 +634,7 @@ class BarraLaterale {
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
       interna: !!t && /^filo:\/\//i.test(t.url || '') && !/^filo:\/\/error\//i.test(t.url || ''),
+      nonSalvabile: t && !/^filo:\/\/error\//i.test(t.url || '') ? globalThis.SN_URL_NAV.nonSiSalvaPerDopo(t.url) : '',
       indietro: !!(t && t.canBack),
       avanti: !!(t && t.canFwd),
       schermoIntero: !!this.tabs.contentFullscreen,
@@ -668,7 +669,8 @@ class BarraLaterale {
   // Perché l'azione `id` sulla pagina non può partire adesso ('' se può): la regola unica per l'icona e per il clic.
   _motivoAzione(id, nav) {
     if (nav.azioniFerme) return nav.azioniFerme;
-    return nav.interna && AZIONI_CON_INDIRIZZO.has(id) ? 'interna' : '';
+    if (nav.interna && AZIONI_CON_INDIRIZZO.has(id)) return 'interna';
+    return id === 'saveForLater' ? nav.nonSalvabile || '' : '';
   }
 
   _attiva() {
