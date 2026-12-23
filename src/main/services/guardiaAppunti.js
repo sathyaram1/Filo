@@ -210,4 +210,6 @@ function seguiImpostazioni(s) {
 module.exports = {
   crea, seguiImpostazioni, fotoDiSistema, riservati, origineDi, RISERVATI, PASSO_MS,
   mentreScrivo: (fn) => perFilo().mentreScrivo(fn),
+  /** La voce di una copia fatta da Filo in quella finestra (o in quella davanti). */
+  registra: (voce, win = null) => registraIn(voce, doveSiamo(win), ''),
 };
