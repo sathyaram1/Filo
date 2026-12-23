@@ -98,7 +98,7 @@ test('quello che il comando non nomina si dichiara', () => {
     assert.equal(C.bersagliCancellati(c, LINUX).completo, false, c);
   }
   // Un jolly dice la sua cartella, e i file che prende adesso li legge il main dal disco.
-  assert.deepEqual([C.bersagliCancellati('rm *', LINUX).completo, C.bersagliCancellati('rm *', LINUX).bersagli[0].cartella], [true, '/home/u']);
+  assert.deepEqual([C.bersagliCancellati('rm *', LINUX).completo, C.bersagliCancellati('rm *', LINUX).bersagli[0].jolly.cartella], [true, '/home/u']);
   assert.equal(C.bersagliCancellati('rm a.txt', LINUX).completo, true);
 });
 
