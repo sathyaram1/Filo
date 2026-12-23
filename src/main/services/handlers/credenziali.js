@@ -162,7 +162,7 @@ module.exports = function register(on, ctx) {
   });
 
   on(MSG.PASSWORD_PAGINA, async (msg, sender, origin) => {
-    if (!daFilo(origin, sender) || !PAGINA.test(String(origin || ''))) return VIETATO;
+    if (!daFilo(origin, sender) || !paginaPassword(origin)) return VIETATO;
     const op = String((msg && msg.op) || '');
     if (!Object.hasOwn(OPERAZIONI, op)) return VIETATO;
     if (SCRIVONO.has(op) && Email.inIncognito(sender)) return { ok: false, code: 'incognito', error: IN_INCOGNITO };
