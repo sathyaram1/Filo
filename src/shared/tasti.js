@@ -523,6 +523,7 @@
     lista.push([etichettaSchedaInBarra('prima'), 'porta alla scheda a sinistra nella barra']);
     if (!senzaFilo) {
       for (const a of AZIONI_FILO) lista.push([etichettaFilo(scorciatoiaFilo(a.id), esplicita), `«${a.nome}»`]);
+      for (const [a, cosa] of combinazioniPrese) lista.push([etichettaFilo(a, esplicita), cosa]);
     }
     return lista;
   }
