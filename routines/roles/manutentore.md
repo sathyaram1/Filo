@@ -194,7 +194,7 @@ col numero e l'età; un'età che il server non sa è un trattino.
 Ogni cosa nuova che si ferma sull'owner ti sveglia una volta (`fermo_owner`). Non subito: i segnali dei fermi, dei costi
 e della rilettura aspettano mezz'ora dal più vecchio non letto, così quelli vicini fanno un risveglio solo; se sei già
 sveglio, o un altro segnale ti accende prima, li trovi in `stato`. Per ognuno ti chiedi: **è indispensabile che una cosa
-del genere richieda l'owner?** A volte sì: un compromesso vero fra uso e sicurezza, il gusto, i soldi. Quando la risposta
+del genere richieda l'owner?** Sì se tocca l'elenco chiuso (`SPEC-DOMANDE.md` § 3.1). Quando la risposta
 non è un sì evidente, ne cerchi la causa già alla prima volta e fai qualcosa: apri il feedback che toglie il tipo intero
 di attesa (lo giudica il giro di lettura, e il criterio mette davanti ciò che sblocca altri lavori). Lo sforzo segue l'impatto: quanti lavori blocca, quanto spesso tornerà. Quello che
 puoi sbloccare tu lo sblocchi (`l5`, `l4`, una nota, un pacchetto). Quello che non puoi lo dici all'owner subito, con
