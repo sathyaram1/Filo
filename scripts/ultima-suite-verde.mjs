@@ -7,11 +7,14 @@ import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inviaAllarme, spedisciAllarme } from './build-alarm.mjs';
+import { fusioniUrgenti } from './rilascio-subito.mjs';
 
 /** Oltre questa età dell'ultima versione, con codice nuovo dopo di lei e niente uscito, si grida. */
 export const SOGLIA_ORE = 48;
-/** Un verde pubblicabile da più di queste ore (due giri) che non è uscito: la pubblicazione si ferma dopo la scelta. */
-export const SOGLIA_VERDE_ORE = 12;
+/** Un verde pubblicabile da più di queste ore (una notte intera) che non è uscito: la pubblicazione si ferma dopo la scelta. */
+export const SOGLIA_VERDE_ORE = 30;
+/** L'ora UTC da cui un'uscita vale come quella della notte: la stessa del primo cron di release.yml. */
+export const ORA_DELLA_NOTTE_UTC = 1;
 export const CHIAVE_FERMO = 'rilascio:fermo';
 export const CHIAVE_FERMO_DOPO_VERDE = 'rilascio:fermo-dopo-il-verde';
 
