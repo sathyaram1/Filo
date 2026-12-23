@@ -499,6 +499,106 @@ async function righe(incognito) {
   return { ore: s.ore.slice(), giorni: s.giorni.slice(), da: s.da, a: s.a };
 }
 
+// ── Il diario nel quaderno delle memorie (#1563.2): l'utente lo legge, lo corregge e lo toglie ─────────────
+// Le righe che il modello ha davanti, dalla più vecchia, ognuna col punto del filo da cui comincia (il primo messaggio
+// dell'utente fra i suoi, o il primo che c'è).
+async function diario(incognito = null) {
+  incognito = inIncognito(incognito);
+  const v = await vive(incognito);
+  const { ore, giorni } = L().righeInVista(v);
+  const lette = new Map();
+  const conPunto = async (r, fonti, resto) => {
+    const punti = (await puntiDeiMessaggi(fonti, incognito, lette)).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+    const p = punti.find((x) => x.role === 'user') || punti[0];
+    return { id: r.id, testo: r.testo, fonti: p ? [p] : [], ...resto };
+  };
+  const out = { ore: [], giorni: [], nascoste: [] };
+  for (const r of ore) out.ore.push(await conPunto(r, r.fonti, { nata: r.da, corretta: r.corretta || null }));
+  for (const g of giorni) out.giorni.push(await conPunto(g, g.fonti, { giorno: g.giorno, corretta: g.corretta || null }));
+  for (const n of v.nascoste) out.nascoste.push(await conPunto(n, n.fonti, { tolta: n.tolta }));
+  return out;
+}
+
+// Un'ora corretta o tolta dopo che il suo giorno è stato riassunto: la riga del giorno la dice ancora com'era, e si rifà
+// dalle ore che restano. Una corretta dall'utente resta: sono parole sue.
+function scopri(s, r) {
+  const prima = s.giorni.length;
+  s.giorni = s.giorni.filter((g) => !g || g.corretta || !L().coperte(s.ore, [g])(r));
+  return s.giorni.length < prima;
+}
+async function chiudi(incognito, rifai) {
+  await salva(incognito);
+  diarioCambiato();
+  if (rifai) riassumiGiorni({ incognito }).catch((e) => console.warn('[Filo] giro dei giorni:', e?.message || e));
+}
+
+// → il testo com'è adesso, o null se la riga non c'è più. Un testo vuoto non corregge: chi chiama toglie la riga.
+async function correggiRiga(idRiga, testo, incognito = null) {
+  incognito = inIncognito(incognito);
+  const s = await stato(incognito);
+  const corretta = new Date().toISOString();
+  const g = s.giorni.find((x) => x && x.id === idRiga);
+  const r = g ? null : s.ore.find((x) => x && x.id === idRiga);
+  const t = L().conTesta((g || r || {}).testo, testo);
+  if ((!g && !r) || !t) return null;
+  const nuova = (l) => l.map((x) => (x === g || x === r ? { ...x, testo: t, corretta } : x));
+  let rifai = false;
+  if (g) s.giorni = nuova(s.giorni);
+  else { rifai = scopri(s, r); s.ore = nuova(s.ore); }
+  await chiudi(incognito, rifai);
+  return t;
+}
+
+// Esce dal contesto e resta fra le nascoste del quaderno, come una riga della memoria. Un giorno porta con sé le ore che
+// riassume: senza di lui tornerebbero loro davanti al modello, e il giro dopo lo riscriverebbe. → l'id della nascosta.
+async function togliRiga(idRiga, incognito = null) {
+  incognito = inIncognito(incognito);
+  const s = await stato(incognito);
+  const tolta = new Date().toISOString();
+  const g = s.giorni.find((x) => x && x.id === idRiga);
+  let rifai = false;
+  if (g) {
+    const sua = L().coperte(s.ore, [g]);
+    const ore = s.ore.filter(sua);
+    s.giorni = s.giorni.filter((x) => x !== g);
+    s.ore = s.ore.filter((r) => !sua(r));
+    s.nascoste.push({ id: g.id, testo: g.testo, tolta, giorno: g, ora: null, ore, fonti: [...new Set([g, ...ore].flatMap((r) => r.fonti || []))] });
+  } else {
+    const r = s.ore.find((x) => x && x.id === idRiga);
+    if (!r) return null;
+    rifai = scopri(s, r);
+    s.ore = s.ore.filter((x) => x !== r);
+    s.nascoste.push({ id: r.id, testo: r.testo, tolta, giorno: null, ora: r, ore: [], fonti: r.fonti || [] });
+  }
+  await chiudi(incognito, rifai);
+  return idRiga;
+}
+
+async function prendiNascosta(idRiga, incognito) {
+  const s = await stato(incognito);
+  const n = s.nascoste.find((x) => x && x.id === idRiga) || null;
+  if (n) s.nascoste = s.nascoste.filter((x) => x !== n);
+  return { s, n };
+}
+async function rimettiRiga(idRiga, incognito = null) {
+  incognito = inIncognito(incognito);
+  const { s, n } = await prendiNascosta(idRiga, incognito);
+  if (!n) return false;
+  if (n.giorno) s.giorni = [...s.giorni, n.giorno];
+  s.ore = [...s.ore, ...n.ore, ...(n.ora ? [n.ora] : [])];
+  // Un'ora di un giorno passato torna anche nella sua riga.
+  await chiudi(incognito, !!n.ora);
+  return true;
+}
+// → i testi che se ne sono andati, da togliere anche dalle copie, o null.
+async function cancellaRiga(idRiga, incognito = null) {
+  incognito = inIncognito(incognito);
+  const { n } = await prendiNascosta(idRiga, incognito);
+  if (!n) return null;
+  await chiudi(incognito, false);
+  return [n.testo, ...n.ore.map((r) => r.testo)].filter(Boolean);
+}
+
 // ── Le memorie proposte da un tratto sospetto: aspettano l'utente ──────────
 async function inAttesa() {
   return (await stato(false)).inAttesa.slice();
