@@ -968,6 +968,8 @@
       const y = Number(d.y) || 0;
       const t = d.cosa === 'scheda' ? (state.tabs || []).find((s) => s.id === d.id) : null;
       if (t) openTabContextMenu(t, x, y);
+      // L'occhio della scheda osservata premuto nella fila a schermo intero: l'esito lo racconta l'avviso della shell.
+      else if (d.cosa === 'osserva') osserva(d.id);
       else if (d.cosa === 'nuova') openNewTabContextMenu(x, y);
       else MENU_FILA.apri('fila', x, y);
     });
