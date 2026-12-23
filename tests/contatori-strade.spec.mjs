@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { scegli } from './helpers/menuLinguetta.mjs';
 import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 
 const SPENTO = 'spento-1468.test';
