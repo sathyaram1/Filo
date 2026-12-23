@@ -319,7 +319,7 @@ Collegato (18/08, revisione del ruolo secaudit con l'owner):
 
 **Dal 2026-09-15 la suite intera (`npm test`) non la lancia nessun ruolo**, e
 nemmeno una sessione locale: gira in GitHub a ogni fusione su main
-(`suite.yml`), e ogni sei ore si pubblica il commit più nuovo con la suite
+(`suite.yml`), e ogni notte (fino a dicembre 2026 ogni sei ore) si pubblica il commit più nuovo con la suite
 verde; un rosso nuovo (fuori dai rossi noti del contenitore) diventa un
 feedback e si corregge con calma, mentre la pubblicazione resta sull'ultimo verde. Una regressione è rara: non vale un'ora
 d'attesa a ogni consegna. Dal 2026-11-14 (#2501) la pubblicazione la decidono le prove importanti e un rosso della suite
