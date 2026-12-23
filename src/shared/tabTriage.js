@@ -59,21 +59,28 @@
   // Un nome senza punto è una macchina (localhost, il NAS dell'ufficio) solo detto come indirizzo, con schema o
   // porta: «whatsapp» da solo è un nome di servizio, e salvarlo non terrebbe aperto niente.
   function hostTenuto(v) {
+    return indirizzoTenuto(v).host;
+  }
+
+  // Come `hostTenuto`, con la porta scritta ('' se manca o se è quella dello schema): una lettura sola per le due
+  // domande, o «https://com:443» avrebbe una porta per l'una e non per l'altra (#1686.2).
+  function indirizzoTenuto(v) {
+    const niente = { host: '', porta: '' };
     let s = String(v == null ? '' : v).trim().toLowerCase();
-    if (!s) return '';
+    if (!s) return niente;
     const conSchema = /^[a-z][a-z0-9+.-]*:\/\//.test(s);
     if (!conSchema) s = `https://${s}`;
     let host;
     let porta;
     try {
       const u = new URL(s);
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+      if (u.protocol !== 'http:' && u.protocol !== 'https:') return niente;
       host = u.hostname;
       porta = u.port;
-    } catch (_) { return ''; }
+    } catch (_) { return niente; }
     host = host.replace(/\.$/, '').replace(/^www\./, '');
-    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\[[0-9a-f:.]+\]$/.test(host)) return host;
-    return /^[a-z0-9-]+$/.test(host) && (host === 'localhost' || conSchema || porta) ? host : '';
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || /^\[[0-9a-f:.]+\]$/.test(host)) return { host, porta };
+    return /^[a-z0-9-]+$/.test(host) && (host === 'localhost' || conSchema || porta) ? { host, porta } : niente;
   }
 
   // Una voce senza punto è una macchina («nas», «casa»), non un dominio: copre solo sé stessa, mai «*.casa».
