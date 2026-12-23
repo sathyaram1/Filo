@@ -6,9 +6,17 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { programmaDiCmd } = require('./programmaIntero');
 
-// Toglie la cartella di lavoro dalla ricerca di cmd, ma la ereditano anche gli script: si accende solo per un nome che
-// nel PATH non si è trovato, o per l'intero comando quando questo file non sa leggerlo.
+// Toglie la cartella di lavoro dalla ricerca di cmd, ma la ereditano anche gli script: in un comando confermato si
+// accende solo per un nome che nel PATH non si è trovato, o per tutto quando questo file non sa leggerlo.
 const VARIABILE = 'NoDefaultCurrentDirectoryInExePath';
+const suaCopia = (k) => k.toLowerCase() === VARIABILE.toLowerCase();
+
+// Su Windows i nomi delle variabili non distinguono le maiuscole: una seconda copia potrebbe vincere su questa.
+function senzaCartella(env) {
+  const out = Object.fromEntries(Object.entries(env).filter(([k]) => !suaCopia(k)));
+  out[VARIABILE] = '1';
+  return out;
+}
 
 const INTERNI = new Set(('assoc break call cd chdir cls color copy date del dir dpath echo endlocal erase exit for ftype '
   + 'goto if keys md mkdir mklink move path pause popd prompt pushd rd rem ren rename rmdir set setlocal shift start time '
