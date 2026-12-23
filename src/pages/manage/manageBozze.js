@@ -15,9 +15,10 @@
     mostrati.set(campo, campo.value);
   }
 
-  /** Un valore letto dal server: false se il campo ha una bozza, che resta. */
+  /** Un valore letto dal server: false se il campo ha una bozza, che resta. Già uguale a ciò che dice il server non è una bozza. */
   function mostra(campo, valore) {
-    if (toccato(campo)) return false;
+    const illeggibile = Boolean(campo.validity && campo.validity.badInput);
+    if (toccato(campo) && (illeggibile || campo.value !== valore)) return false;
     segna(campo, valore);
     return true;
   }
