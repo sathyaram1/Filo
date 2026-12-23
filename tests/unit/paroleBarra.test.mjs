@@ -23,6 +23,25 @@ test('si aggiunge, si cambia di peso e si toglie; ogni parola è una voce a sé'
   assert.deepEqual(a.mappa, { 'bollette = enel energia': 2 }, 'la mappa di prima non si tocca');
 });
 
+test('una voce si legge e si toglie con la stessa forma con cui è scritta', () => {
+  const m = P.daTesto('/config = /preferenze', P.daTesto('bollette = enel energia', {}).mappa).mappa;
+  assert.deepEqual(P.voci(m).map((v) => [v.chiave, v.nome, v.a, v.comando]), [
+    ['bollette = enel energia', 'bollette', 'enel energia', false],
+    ['config = /preferenze', '/config', '/preferenze', true],
+  ]);
+  for (const v of P.voci(m)) assert.equal(P.chiaveDi(v.parola, v.a), v.chiave);
+  assert.deepEqual(P.senza(m, 'config = /preferenze'), { 'bollette = enel energia': 2 });
+  assert.equal(Object.keys(m).length, 2, 'la mappa di prima non si tocca');
+  for (const k of ['', 'bollette', ' = x', 'bollette = ']) assert.equal(P.leggi(k), null, k);
+});
+
+test('la forma di una voce la conosce un modulo solo: chi la mostra o la toglie passa da lì', () => {
+  for (const f of ['src/shared/cambi.js', 'src/main/services/riflessione.js', 'src/main/services/codaFilo.js', 'src/pages/dashboard/dashboard-cerca.js', 'src/pages/preferences/preferences-riflessione.js']) {
+    const s = readFileSync(join(ROOT, f), 'utf8').split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
+    assert.ok(!/['"`] = ['"`]|\} = \$\{/.test(s), f);
+  }
+});
+
 test('niente parole vuote, uguali o smisurate', () => {
   for (const t of ['  = x', 'x =  ', 'a = b', 'gatto = Gatto', `${'x'.repeat(200)} = gatto`]) {
     const r = P.daTesto(t, {});
