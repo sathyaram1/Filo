@@ -48,7 +48,6 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
 
 test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito sì; «Mai per questo sito» vale da lì in poi', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
-  const vista = await avvisi();
   const spia = await spiaAvvisiDellaBarra(app);
   const html = modulo("if(p.value==='Giusta-12!')setTimeout(()=>f.remove(),300);else p.style.color='red'");
   const page = await testServer.openReady(openTab, html);
