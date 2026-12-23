@@ -880,6 +880,7 @@
   let attesaPagine = null;
   function init(deps) {
     d = deps;
+    global.SN_DASH_RIFLESSIONE.init({ send: d.send, impostazioni: d.impostazioni });
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     const occhio = new ResizeObserver(() => misura());
