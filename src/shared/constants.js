@@ -80,6 +80,8 @@
     // Come si scrive in ogni sito, per non mettere le maiuscole dove si scrive tutto minuscolo (correttoreImpara.js).
     CORRETTORE_STILI: 'sn_correttore_stili',
     ICON_LAYOUT: 'sn_icon_layout',
+    // Quante volte si è usata ogni icona del tasto destro, per contesto (#2556): da lì l'ordine. Resta su questo computer.
+    ICON_USI: 'sn_icon_usi',
     // Tab aperti e indice dell'attivo, per riaprirli alla riapertura di Filo.
     OPEN_TABS: 'sn_open_tabs',
     // === Filo dashboard / memoria ===
