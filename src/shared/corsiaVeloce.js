@@ -149,6 +149,16 @@
     for (const x of s.matchAll(/(?<!\p{L})mezzanotte(?!\p{L})/giu)) out.push({ testo: x[0], valore: '00:00' });
     return unici(out);
   }
+  // Un testo che dice solo un'ora («22», «dopo le 21», «le dieci di sera»), letto come l'orario di una sveglia (#3450):
+  // null se dice altro o più di un'ora.
+  const PRIMA_DELL_ORA = /^(?:(?:dopo|dalle|alle|verso|per|le|ore|at|a)\s+|(?:dall|all|l)['’]\s*)+/i;
+  const INTORNO_ALL_ORA = /(?<!\p{L})(?:alle|di|del|della|sera|stasera|pomeriggio|notte|stanotte|mattin[ao]|mattinata|stamattina|stamani|domattina)(?!\p{L})/giu;
+  function oraSola(testo) {
+    const s = `alle ${String(testo == null ? '' : testo).trim().replace(PRIMA_DELL_ORA, '')}`;
+    const trovate = orari(s);
+    if (trovate.length !== 1) return null;
+    return s.replace(trovate[0].testo, '').replace(INTORNO_ALL_ORA, '').trim() ? null : trovate[0].valore;
+  }
 
   // Solo un indirizzo scritto per intero («apri wikipedia.org»), letto come lo legge l'apertura di sempre: un nome di file
   // («conto.pdf») è un file, non un sito. Un nome da cercare lo trova il modello.
