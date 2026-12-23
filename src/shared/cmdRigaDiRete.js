@@ -152,8 +152,8 @@
       if (/^\[[\w.]+\]\$/.test(w[0] || '')) return comeAgisce({ ...p, parole: [w[0].replace(/^\[[\w.]+\]/, ''), ...w.slice(1)] }, fam);
     } else {
       let k = 0;
-      while (k < w.length && PRIMA[fam].test(senza(w[k], fam)) && !(k && /^-[A-Za-z]$/.test(w[k - 1]) && !/^\d+$/.test(w[k]))) k += 1;
-      if (w.slice(0, k).some((x) => /^cmd/i.test(x) && fam === 'posix')) return '';
+      while (k < w.length && PRIMA[fam].test(senza(w[k], fam))) k += 1;
+      if (k && k < w.length && !lanciatoDa(`${w[k - 1]} `)) return '';
       w = w.slice(k);
     }
     if (!w.length) return p.chiamata ? '' : 'fermo';
