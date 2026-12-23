@@ -85,7 +85,7 @@ test.afterAll(async () => {
 });
 
 test.beforeEach(() => {
-  stato.censimento = CENSIMENTO(); stato.pulizia = null; stato.chiamate = []; stato.guasto = false; stato.rifiuta = '';
+  stato.censimento = CENSIMENTO(); stato.pulizia = null; stato.chiamate = []; stato.rifiuta = '';
 });
 
 async function apriOwner(app, openTab) {
