@@ -88,7 +88,8 @@
   }
 
   function battuto(e) {
-    if (e.isTrusted) battuta = { t: performance.now(), p: percorso(e) };  }
+    if (e.isTrusted) battuta = { t: performance.now(), p: percorso(e) };
+  }
 
   function suCampo(percorso, el) {
     let labels = [];
