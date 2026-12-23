@@ -106,9 +106,10 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
 
   async function segnaAttesa(d) {
     const prima = posto && posto.stato === 'attesa' ? posto : null;
-    await salvaPosto({ stato: 'attesa', posizione: d.posizione, motivo: d.motivo, riapreIl: d.riapreIl, detta: true });
+    const ritorno = d.ritorno === true || Boolean(prima && prima.ritorno);
+    await salvaPosto({ stato: 'attesa', posizione: d.posizione, motivo: d.motivo, riapreIl: d.riapreIl, detta: true, ...(ritorno ? { ritorno } : {}) });
     // Una volta sola per tutta l'attesa: la posizione che scende non si ridice.
-    if (!(prima && prima.detta)) await setNotice('attesa', I.fraseAttesa(d.posizione));
+    if (!(prima && prima.detta)) await setNotice('attesa', I.fraseAttesa(d.posizione, { ritorno }));
     programma(d.ricontrollaTra);
     // La home si ridisegna solo se la frase cambia, non a ogni ricontrollo.
     if (!prima || prima.posizione !== d.posizione || prima.motivo !== d.motivo) {
