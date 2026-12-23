@@ -319,6 +319,7 @@ async function copertureIntorno(pagine, scatta) {
   try { img = await scatta(); } catch (_) { img = null; }
   const dopo = img ? await Promise.all(pagine.map(misura)) : [];
   const f = await fuori;
+  const passwordDopo = dellePassword();
   return {
     img,
     pagine: pagine.map((_, i) => {
