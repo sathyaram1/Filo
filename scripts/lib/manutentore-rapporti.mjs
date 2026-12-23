@@ -477,6 +477,11 @@ export function righeSessioni(conto, finestra = null) {
   out.push(...c.perModello.map((x) => `  ${nomeModello(x.modello)}: ${dollari(x.usd)} (${pct(x.usd, c.usd)}) in ${x.biglietti} biglietti`));
   if (c.senzaDettaglio.usd > 0) out.push(`  senza la divisione per modello (rapporti nati prima, con più modelli): ${dollari(c.senzaDettaglio.usd)} (${pct(c.senzaDettaglio.usd, c.usd)}) in ${c.senzaDettaglio.parti} parti`);
   if (!c.perModello.length && !(c.senzaDettaglio.usd > 0)) out.push('  nessuna spesa nei rapporti');
+  if (c.opusVecchi.biglietti) {
+    const punto = (v) => v.replace('-', '.');
+    const versioni = Object.entries(c.opusVecchi.perVersione).sort((x, y) => confrontaVersioni(y[0], x[0])).map(([v, n]) => `Opus ${punto(v)} in ${n}`);
+    out.push(`  worker su un Opus più vecchio di ${punto(c.opusVecchi.ultima)}: ${c.opusVecchi.biglietti} biglietti (${versioni.join(', ')})`);
+  }
   const f = c.falliti;
   const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a ${ELENCO_MAX_VOCI} per biglietto` : '';
   out.push(`Chiamate fallite per causa, ${f.elencati} in ${f.biglietti} biglietti${dichiarati}:`);
