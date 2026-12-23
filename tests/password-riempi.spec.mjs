@@ -51,6 +51,10 @@ test('una password salvata su un\'altra porta o in un riquadro di un altro sito 
   await altra.click('#p');
   await altra.waitForTimeout(1500);
   expect(await mostrata(app)).toBe(false);
+  // Con una password sua, lì la proposta c'è: a fermarla era l'origine.
+  await riempi(app, { accessi: [{ origine: new URL(url).origin, utente: 'dora', password: 'Altra-Cosa-9' }] });
+  await altra.click('#u');
+  await expect.poll(async () => (await righe(app))?.testi, { timeout: 8000 }).toEqual(['dora']);
 
   // Il sito giusto, ma dentro la pagina di un altro.
   const dentro = testServer.html(accesso);
