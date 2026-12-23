@@ -2187,7 +2187,13 @@
     // Quale domanda chiude, fra quelle aperte della risposta che l'aveva proposta.
     if (a) a._voce = { ...voce };
     if (a && a._rigaChiesta) voce.proposta = a._rigaChiesta;
-    try { archiviaAzione(type, cambi, a, { chat, voce }); } catch (_) {}
+    Conferme()?.rigaAccanto(a, null);
+    try { archiviaAzione(type, cambi, a, { chat, voce: conNome(a, voce) }); } catch (_) {}
+  }
+  // La risposta porta il nome della conferma che chiude: le altre home che ne mostrano il bottone la riconoscono.
+  function conNome(a, voce) {
+    const alla = (a && Conferme()?.nome(a)) || '';
+    return alla ? { ...voce, alla } : voce;
   }
 
   // Un bottone che ha fatto il suo lavoro (un «Annulla» premuto) torna così anche nella chat riaperta: la voce che lo
