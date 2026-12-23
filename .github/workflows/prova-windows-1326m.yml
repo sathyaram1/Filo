@@ -1,25 +1,24 @@
 # TEMPORANEO (#1326). Si toglie prima della consegna.
-name: Prova Windows 1326 l
+name: Prova Windows 1326 m
 on:
   push:
-    paths: ['.github/workflows/prova-windows-1326l.yml']
+    paths: ['.github/workflows/prova-windows-1326m.yml']
 permissions:
   contents: read
 concurrency:
-  group: prova-windows-1326l-${{ github.ref }}
+  group: prova-windows-1326m-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  finale:
+  bordi:
     runs-on: windows-latest
     timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        macchina: [1, 2, 3]
         prove:
-          - 'tests/safebrowse.spec.mjs'
-          - 'tests/safebrowse.spec.mjs -g finestrella|blob|caricamento --repeat-each=4'
           - 'tests/safebrowse-segnali-pagina.spec.mjs tests/safebrowse-link-accorciati.spec.mjs'
+          - 'tests/agent-style.spec.mjs tests/manage-fiducia.spec.mjs'
+          - 'tests/cambi-a-pezzi-home.spec.mjs tests/chat-conferma-testo-altrui.spec.mjs tests/chat-esito-testo-altrui.spec.mjs'
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -32,4 +31,4 @@ jobs:
         env:
           FILO_TEST_SCALE: '1.25'
           PROVE: ${{ matrix.prove }}
-        run: npx playwright test $PROVE --workers=1 --retries=0 --reporter=list
+        run: npx playwright test $PROVE --workers=1 --retries=0 --repeat-each=2 --reporter=list
