@@ -129,7 +129,7 @@ module.exports = function register(on, ctx) {
   });
 
   // #2085 — il gettone di una scheda in una chat (home, Aiuto anche nello strato sopra un sito): la carta dell'anteprima
-  // sotto il gettone, e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
+  // sotto il gettone (sopra, dove sotto non c'è posto), e il clic che porta davanti la scheda se è ancora aperta, o ne riapre l'indirizzo.
   on(MSG.GETTONE_SCHEDA, async (msg, sender) => {
     const win = winOf(sender);
     const tm = win && win._filoTabs;
