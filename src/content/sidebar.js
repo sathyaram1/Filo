@@ -2244,7 +2244,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Il passo che non parte resta nella cronologia con la fermata, così il modello sa a che punto era anche se l'utente
   // poi scrive altro; «Continua» sta nel documento del sito, e lo preme solo un gesto vero (#592.6).
-  function fermaPassiDaSolo(nota, dati, dopoDocumenti) {
+  function fermaPassiDaSolo(nota, dati, dopoDocumenti, catena) {
     if (continuaAperto) return;
     const fermo = `Poi Filo ti ha fermato: avevi fatto ${MAX_PASSI_DA_SOLO} passi da solo di fila senza che l'utente toccasse niente, `
       + 'e il passo dopo parte solo se te lo chiede lui';
