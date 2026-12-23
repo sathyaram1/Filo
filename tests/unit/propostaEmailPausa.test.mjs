@@ -135,6 +135,32 @@ test('evidenziata, poi spostata di più di 4 px: Invio non sceglie e la pausa ri
   assert.deepEqual(riempimenti(inviati), []);
 });
 
+// La pagina la porta sotto il cursore senza farla saltare: allargando il campo, a passi piccoli, o spostando la sua
+// finestra di accesso (#1819).
+const MOSSE = {
+  'il campo si allarga': async ({ metti }) => metti(40, 40, 700),
+  'il campo scivola di 1,5 px alla volta': async ({ metti }) => { for (let x = 41.5; x < 60; x += 1.5) await metti(x, 40); },
+  'la finestra si sposta': async ({ win }) => { win.emit('move'); await giri(); },
+};
+for (const [nome, mossa] of Object.entries(MOSSE)) {
+  test(`${nome}: la proposta già pronta riparte dalla pausa e perde l'evidenziazione`, async () => {
+    const s = await scena();
+    await pausa(_test.ARMA_MS + 100);
+    assert.equal(s.tasto('ArrowDown'), true);
+    await mossa(s);
+    assert.equal(s.p.mostrata, true);
+    assert.equal(s.p.c.evidenziata, false);
+    assert.equal(s.tasto('Enter'), false);
+    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro });
+    await giri();
+    assert.deepEqual(riempimenti(s.inviati), []);
+
+    await pausa(_test.ARMA_MS + 100);
+    s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro });
+    assert.equal(riempimenti(s.inviati).length, 1);
+  });
+}
+
 test('il clic e il menu dentro la pausa non scelgono, e il menu offre solo di spegnerla', async () => {
   const { p, inviati } = await scena();
   p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: p.giro });
