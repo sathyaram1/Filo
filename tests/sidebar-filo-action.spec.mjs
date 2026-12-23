@@ -68,7 +68,7 @@ test('dalla sidebar: il popup di conferma compare; Annulla NON invia; OK invia d
   await page.evaluate((a) => { window.__filoSidebarTest.runFiloAction(a); }, action);
   const host = page.locator(CONFIRM_HOST);
   await expect(host).toBeVisible();
-  await expect.poll(() => confirmText(page)).toContain('feedback');
+  await expect.poll(() => confirmText(page)).toContain('Mandare questa segnalazione agli sviluppatori di Filo?');
   await clickConfirm(page, 'cancel');
   await expect(host).toHaveCount(0);
   expect(await app.evaluate(() => globalThis.__fbCalls.length)).toBe(0);
