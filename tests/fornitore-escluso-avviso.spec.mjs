@@ -210,7 +210,7 @@ test('arrivata mentre si è in un’altra applicazione: l’avviso aspetta, comp
 test('tornati su Filo cliccando un’altra scheda: l’avviso si vede sulla scheda nuova, che prima ci fosse una pagina o la home', async ({ app, shell, avvisi, openTab, testServer }) => {
   test.setTimeout(120_000);
   for (const [partenza, host, metaTitolo] of [['pagina', 'Google Vertex', 'Meta1682a'], ['home', 'Google AI Studio', 'Meta1682b']]) {
-    await testServer.openReady(openTab, '<!doctype html><title>Meta1682</title><html><body><p>Scheda di arrivo.</p></body></html>');
+    await testServer.openReady(openTab, `<!doctype html><title>${metaTitolo}</title><html><body><p>Scheda di arrivo.</p></body></html>`);
     if (partenza === 'home') await openTab('filo://newtab/');
     else await testServer.openReady(openTab, '<!doctype html><title>Lasciata1682</title><html><body><p>Scheda lasciata.</p></body></html>');
     await fintoServitoDa(app, 'Google Vertex');
