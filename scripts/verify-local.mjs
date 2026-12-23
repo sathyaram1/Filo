@@ -1186,7 +1186,7 @@ export function buildVerifierBrief({ request, branch, recipe, history, scope, pe
     'leggerai: la critica NON si registra con lo strumento delle routine (non c\'è un',
     'numero di pratica: si usa `verify-local.mjs critica`, qui sopra, e la pulizia che',
     'la ricetta registra con `--record-pulizia` qui è `verify-local.mjs pulizia`); non c\'è',
-    '`--segnala`, e nemmeno un\'altra opzione oltre a `--domanda` (un trade-off vero si',
+    '`--segnala`, e nemmeno un\'altra opzione oltre a `--domanda` (una scelta dell\'owner si',
     'segna col `?` e le scelte coi loro costi stanno nella sua domanda); non c\'è nessun',
     'biglietto da rilasciare alla fine. Tutto il resto della ricetta vale.',
     '',
