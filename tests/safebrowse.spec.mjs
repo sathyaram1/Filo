@@ -1182,11 +1182,12 @@ async function bloccoMostrato(app) {
 test('sosia di un marchio corto: il modulo d\'accesso montato dopo l\'apertura porta al blocco (#728)', async ({ app, openTab }) => {
   await serviSenzaRete(app, {
     'paypak.com': '<h1>PayPal</h1><div id="app">Caricamento…</div><script>'
-      + `setTimeout(() => { document.getElementById('app').innerHTML = ${JSON.stringify(ACCESSO)}; }, 2500);</script>`,
+      + `window.monta = () => { document.getElementById('app').innerHTML = ${JSON.stringify(ACCESSO)}; };</script>`,
   });
-  await openTab('https://paypak.com/');
+  const page = await openTab('https://paypak.com/');
   const avviso = await vistaAvviso(app);
   await expect(avviso.getByRole('button', { name: 'Continua' })).toBeVisible({ timeout: 12_000 });
+  await page.evaluate(() => window.monta());
   await bloccoMostrato(app);
   await expect(avviso.getByText(/ti sta chiedendo la password/)).toBeVisible();
 });
