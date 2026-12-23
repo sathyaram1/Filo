@@ -10,7 +10,8 @@ const SavedPages = globalThis.SN_SAVED_PAGES;
 const { ricercaNelSito, bersagliMostrati } = require('../porteUscita');
 const { winOf, targetWebTab, nomeDellaScheda, schedeLeggibili, schedaDiFile } = require('../handlersComuni');
 const { chiediAllaPagina } = require('../domandaAllaPagina');
-const { scaricaPerLaChat } = require('../scaricaPerLaChat');
+const { scaricaPerLaChat, nonPremuto } = require('../scaricaPerLaChat');
+const Motore = require('../motorePagina');
 const { getEffectiveSettings } = require('../impostazioniEffettive');
 const { contaZoomDallaChat, contaPaginaDallaChat, dallaChat } = require('../autonomiaFonti');
 const {
