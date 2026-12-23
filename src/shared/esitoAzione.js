@@ -403,10 +403,7 @@
     if (v.partita) out.partita = true;
     if (v.riprova) out.riprova = true;
     if (v.no) out.no = true;
-    if (v.senzaEffetto && v.esito === FALLITO) {
-      out.senzaEffetto = true;
-      if (icona(v.icona)) out.icona = v.icona;
-    }
+    if (v.senzaEffetto && v.esito === FALLITO) out.senzaEffetto = true;
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
