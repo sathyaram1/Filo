@@ -19,6 +19,11 @@ async function prepara(app) {
     globalThis.__chat = [];
     globalThis.__aperto = new Promise((ok) => { globalThis.__lascia = ok; });
     const O = globalThis.SN_PROVIDER_OPENROUTER;
+    // Ricerca dei ricordi lenta: la corsia arriva prima che il modello sia chiamato, e la sua chiamata è una sola.
+    O.embed = async ({ texts }) => {
+      await new Promise((r) => setTimeout(r, 2500));
+      return { vectors: texts.map(() => [1, 0.05]) };
+    };
     O.decisions = async ({ model, questions }) => {
       const answers = {};
       for (const nome of Object.keys(questions || {})) {
