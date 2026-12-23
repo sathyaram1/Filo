@@ -468,8 +468,10 @@
   // Il tasto destro sul campo: la proposta torna anche dopo Esc.
   function apri(el) {
     if (attivo() !== el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
-    if (corrente && corrente.el === el) corrente.dalUtente = true;
-    entra(el, 'clic');
+    if (!corrente || corrente.el !== el) entra(el, 'clic');
+    if (!corrente || corrente.el !== el) return;
+    Object.assign(corrente, { dalUtente: true, chiesta: true, muto: false });
+    invia('clic');
   }
 
   // Nei riquadri il content script arriva al primo gesto, a campo già preso; nella pagina, dopo un autofocus.
