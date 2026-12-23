@@ -156,8 +156,10 @@
   }
   // L'OK dato dopo il turno a cui è seguito un fallimento (#1783.1): il giro dice ancora «in attesa della conferma», e il
   // modello deve sapere che l'OK c'è stato. Le righe sono quelle della conversazione salvata.
-  function fallite(actions) {
-    const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean);
+  // `ricordi`: la voce senza le righe di memoria cancellate, che la domanda del popup può ripetere dentro una frase (#3267).
+  function fallite(actions, { ricordi = null } = {}) {
+    const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean)
+      .map((v) => (typeof ricordi === 'function' ? ricordi(v) : v));
     return voci.length
       ? `[L'utente ha dato l'OK dopo la tua risposta, ma non è successo quello che chiedevi:\n${esito().perModello(voci)}\n`
         + 'La conferma non è più in attesa: non dire che aspetti ancora l\'OK, e non darlo per fatto.]'
