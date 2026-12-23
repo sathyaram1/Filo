@@ -336,7 +336,7 @@
   function dettagli(v) {
     if (v.tipo === 'resto') return AIUTO_RESTO;
     if (v.tipo === 'schermo') return v.luminosita == null ? 'Il sistema non dice la luminosità: Filo conta quella media' : `Luminosità al ${v.luminosita}%`;
-    const mem = v.memoriaMB >= 1024 ? `${(v.memoriaMB / 1024).toFixed(1).replace('.', ',')} GB` : `${v.memoriaMB} MB`;
+    const mem = global.SN_NUMERI.byte(v.memoriaMB * 1024 * 1024);
     return [v.tipo === 'scheda' ? sitoDi(v.url) : v.tipo === 'filo' ? 'La finestra di Filo e le pagine in sottofondo' : '',
       `Processore ${v.cpu}%${v.gpu ? `, grafica ${v.gpu}%` : ''}, memoria ${mem}`, maiuscola(daQuanto(v))].filter(Boolean).join('\n');
   }
