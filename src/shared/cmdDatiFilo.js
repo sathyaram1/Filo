@@ -294,7 +294,7 @@
         let restano = true;
         for (const cc of cands) {
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
-          if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return true;
+          if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return cc === c0 ? 'dentro' : 'percorso';
           const parole = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
           const punti = parole.flatMap((w) => puntiDi(w, cc));
           if (qui === 'antenato') {
