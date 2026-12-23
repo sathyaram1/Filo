@@ -78,7 +78,11 @@ export async function esegui({ argv, gh, attendi, log = () => {} }) {
       continue;
     }
 
-    if (pubbliche.length !== 1) throw new Error(`${versione} ha ${pubbliche.length} pagine pubblicate, ne serve una: non so dove attaccare i file`);
+    if (pubbliche.length !== 1) {
+      // Pubblicata da pochi secondi, l'elenco può ancora darla per bozza: si rilegge, e intanto non si toglie niente.
+      ultimo = `${versione} ha ${pubbliche.length} pagine pubblicate, ne serve una: non so dove attaccare i file`;
+      continue;
+    }
     if (!bozze.length) {
       log(`${versione}: la pagina è una sola (${pubbliche[0].id}), i file vanno lì.`);
       return pubbliche[0].id;
