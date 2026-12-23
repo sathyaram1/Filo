@@ -177,10 +177,10 @@ function doveSiamo(win) {
   return { da: origineDi(url), incognito, filo: true };
 }
 
-async function registraDaFuori(voce, dove) {
+async function registraIn(voce, dove, via) {
   if (dove.chiusa && dove.incognito) return null;
   const Storage = require('../shim/storage');
-  const scrivi = () => require('./cronologiaAppunti').aggiungi(voce, { via: 'guardia', da: dove.da });
+  const scrivi = () => require('./cronologiaAppunti').aggiungi(voce, { via, da: dove.da });
   return dove.incognito ? Storage.runIncognito(scrivi) : Storage.runNormale(scrivi);
 }
 
