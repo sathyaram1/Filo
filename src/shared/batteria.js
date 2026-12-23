@@ -150,11 +150,12 @@
     return { alle, quando: giorni <= 0 ? '' : giorni === 1 ? 'domani' : 'dopodomani' };
   }
 
-  function durataAParole(minuti) {
+  // `breve`: le ore senza i minuti, dove il posto è di poche parole.
+  function durataAParole(minuti, { breve = false } = {}) {
     if (!Number.isFinite(minuti)) return '–';
     const m = minuti < 60 ? Math.max(1, Math.round(minuti)) : Math.round(minuti / 5) * 5;
     const h = Math.floor(m / 60);
-    const r = m % 60;
+    const r = breve && h ? 0 : m % 60;
     const ore = h ? (h === 1 ? "un'ora" : `${h} ore`) : '';
     const min = r ? (r === 1 ? 'un minuto' : `${r} minuti`) : '';
     return ore && min ? `${ore} e ${min}` : ore || min;
