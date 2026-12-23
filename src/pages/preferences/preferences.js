@@ -27,8 +27,7 @@
       canonNotifDuration();
     },
     spegni(nome) {
-      const hint = $({ token: 'tokenSavedHint', tabColor: 'tabColorSavedHint' }[nome] || 'savedHint');
-      if (hint) hint.classList.remove('sn-show');
+      for (const id of { token: ['tokenSavedHint', 'iconeSavedHint'], tabColor: ['tabColorSavedHint'] }[nome] || ['savedHint']) $(id)?.classList.remove('sn-show');
     },
   });
   caselle.registra('pref', () => persist());
