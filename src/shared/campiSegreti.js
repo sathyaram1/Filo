@@ -156,9 +156,8 @@
       } catch (_) {}
     }
 
-    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa solo il content script
-    // che ci ha scritto (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo si chiede con un
-    // evento, che lui ferma prima della pagina. L'evento è lo stesso di RIEMPITO, qui sotto.
+    // Un campo che ha riempito Filo resta riservato qualunque nome o tipo prenda dopo (#1762). Lo sa chi ci ha scritto
+    // (campiDelModulo.js), e chi legge può stare in un altro mondo isolato: glielo chiede l'evento RIEMPITO.
     function riempitoDaFilo(el) {
       try { return el.dispatchEvent(new win.Event('filo:riempito', { cancelable: true, composed: true })) === false; } catch (_) { return false; }
     }
