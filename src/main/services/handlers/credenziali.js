@@ -12,7 +12,6 @@ const Email = require('../../propostaEmail');
 const Salvataggio = require('../../proposteSalvataggio');
 
 const K = globalThis.SN_CAMPO_CREDENZIALI;
-const PAGINA = /^filo:\/\/password\//i;
 const VIETATO = { ok: false, code: 'forbidden', error: 'forbidden' };
 // Decine di migliaia di righe ci stanno larghe; oltre non è un elenco di password.
 const CSV_MAX = 20 * 1024 * 1024;
