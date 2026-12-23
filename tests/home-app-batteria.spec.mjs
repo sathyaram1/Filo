@@ -208,7 +208,7 @@ test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta a
   await apri(page);
   const scheda = riga(page, 'Il gioco del serpente');
   await expect(scheda).toBeVisible({ timeout: 10_000 });
-  await expect(scheda).toContainText('non la tocchi da un'ora');
+  await expect(scheda).toContainText('non la tocchi da un\'ora');
   await page.screenshot({ path: join(SHOTS, '2407-app-batteria-scheda.png') });
   await scheda.locator('.dash-bat-tasto', { hasText: 'Sospendi' }).click();
   await expect(scheda).toHaveCount(0);
