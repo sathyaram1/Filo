@@ -2014,7 +2014,7 @@ test('#1034.1 — finestra a 1280, 1000 e 800: i tasti di ogni pratica sono tutt
       }
     });
   }
-}
+});
 
 test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore', async ({ openTab, app }) => {
   const page = await openTab(URL);
