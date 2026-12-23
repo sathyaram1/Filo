@@ -1531,8 +1531,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const log = document.createElement('div');
     log.className = 'sn-sidebar-log';
     log.textContent = '· ' + text;
-    conv.appendChild(log);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, log, catena);
     return log;
   }
 
