@@ -518,6 +518,7 @@ let scriptMenu = null;
 const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   const api = window.popupApi;
   let giro = 0;
+  let resta = false;
   let i = -1;
   const voci = () => [...document.querySelectorAll('button.item')];
   // Nel menu a icone la riga fissa dice l'icona sotto il puntatore o col fuoco; senza, la cosa cliccata (data-riposo),
