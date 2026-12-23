@@ -2381,22 +2381,40 @@
     if (!/^history/.test(e.inputType || '')) handleMarkdownBlock();
     onDocInput();
   });
-  // ── Incolla come testo semplice ─────────────────────────────────────
-  // Di default il foglio è un documento "pulito": incollare da una pagina web
-  // portava dietro sfondi/colori/font della sorgente (la lamentela: il testo
-  // incollato aveva uno sfondo colorato). Intercettiamo il paste e inseriamo
-  // solo il testo. `insertText` passa per il normale stack di undo e dispatcha
-  // un input event, così onDocInput()/markDirty() partono da soli.
+  // ── Incolla: testo coi suoi collegamenti, o un'immagine ─────────────
+  // Il foglio è un documento pulito: sfondi, colori e font della sorgente restano fuori, i collegamenti entrano (#2557).
+  // `insertText` e `insertHTML` passano dall'annulla e mandano l'input che salva.
   docEl.addEventListener('paste', (e) => {
-    const cd = e.clipboardData || window.clipboardData;
+    const cd = e.clipboardData;
     if (!cd) return;
-    // Se negli appunti c'è un'immagine (nessun testo), lascia il default:
-    // non vogliamo bloccare l'incolla di immagini.
-    const text = cd.getData('text/plain');
-    if (!text) return;
+    const file = [...cd.files].find((f) => f.type.startsWith('image/'));
+    const d = window.SN_FORME.leggi({ testo: cd.getData('text/plain'), html: cd.getData('text/html'), immagine: !!file });
+    if (d.cosa === 'immagine' && (file || d.immagini.length)) { e.preventDefault(); incollaImmagine(file, d); return; }
+    if (!d.testo && !d.letto) return;
     e.preventDefault();
-    incollaTesto(text);
+    if (!d.collegamenti.some((c) => LINK_OK.test(c.url))) { incollaTesto(d.testo || d.letto); return; }
+    const righe = window.SN_FORME.conCollegamenti(d.html, { rendi: spaziVisibili, buono: (u) => LINK_OK.test(u) });
+    if (righe.length === 1) document.execCommand('insertHTML', false, righe[0]);
+    else incollaLungo(righe, { giaHtml: true });
   });
+  // Nel documento restano i pixel, non l'indirizzo del sito: l'immagine c'è anche quando il sito non c'è più.
+  async function incollaImmagine(file, d) {
+    const sel = window.getSelection();
+    const punto = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    const { src = '', alt = '' } = d.immagini[0] || {};
+    const pixel = file ? await new Promise((ok) => {
+      const r = new FileReader();
+      r.onload = () => ok(String(r.result || ''));
+      r.onerror = () => ok('');
+      r.readAsDataURL(file);
+    }) : '';
+    const quale = pixel || src;
+    if (!IMG_SRC_OK.test(quale)) return;
+    if (punto && docEl.contains(punto.startContainer)) { docEl.focus(); sel.removeAllRanges(); sel.addRange(punto); }
+    const img = `<img src="${escapeHtml(quale)}"${alt ? ` alt="${escapeHtml(alt)}"` : ''}>`;
+    const link = d.collegamenti.length && LINK_OK.test(d.collegamenti[0].url) ? d.collegamenti[0].url : '';
+    document.execCommand('insertHTML', false, link ? `<a href="${escapeHtml(link)}">${img}</a>` : img);
+  }
   // Un riferimento di Filo lasciato sul foglio (il gomitolo della chat, #1394) entra come il suo testo semplice, nel punto
   // del rilascio e per la strada dell'incolla: si annulla in un passo e si salva da solo.
   docEl.addEventListener('drop', (e) => {
