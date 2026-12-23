@@ -550,7 +550,10 @@
   }
   function usaPercorsiRelativi(cmd) {
     for (const pezzo of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
-      const parole = (pezzo.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((p) => p.replace(/^["']|["']$/g, ''));
+      const versi = [...pezzo.matchAll(REDIREZIONE)].map((m) => nudo(m[1])).filter((p) => !NESSUN_FILE.test(p));
+      if (versi.some((p) => !ASSOLUTO.test(p))) return true;
+      let parole = (pezzo.replace(REDIREZIONE, ' ').match(/"[^"]*"|'[^']*'|\S+/g) || []).map(nudo);
+      if (misura('daAmministratore', false, (f) => f(nomeDi(parole[0]).replace(/\.exe$/i, '')))) { parole = parole.slice(1); while (/^-/.test(parole[0] || '')) parole = parole.slice(1); }
       if (!parole.length) continue;
       const argomenti = parole.slice(1).filter((p) => p && !/^-/.test(p) && !/^\/[a-z?]$/i.test(p));
       if (!argomenti.length) return true;
