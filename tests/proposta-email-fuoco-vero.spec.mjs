@@ -63,7 +63,10 @@ for (const dove of ['nella pagina', 'in un riquadro di un altro sito']) {
     const url = dove === 'nella pagina' ? `http://127.0.0.1:${porta}/` : `http://localhost:${porta}/`;
     await apri(dove === 'nella pagina' ? url : `http://127.0.0.1:${porta}/riquadro`);
     await cliccaIlCampo(url);
+    await filo.nelFrame(url, `window.__l=[]; for (const t of ['focus','blur','focusin','focusout']) window.addEventListener(t, (e) => { const n = __l.length; __l.push([t, e.target===window?'win':e.target.id||String(e.target), document.activeElement.id, Math.round(performance.now())]); setTimeout(()=>__l.push(['dopo '+n]),0); }, true); 1`);
     Gesti.clic((await punti()).voce);
+    await attesa(1500);
+    console.log(JSON.stringify(await filo.nelFrame(url, 'window.__l')));
     await expect.poll(() => filo.nelFrame(url, 'document.getElementById("e").value'), { timeout: 3000 }).toBe(EMAIL);
   });
 }
