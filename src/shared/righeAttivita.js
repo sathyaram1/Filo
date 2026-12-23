@@ -772,8 +772,10 @@
     const cosa = etichettaNonFatta(String(type || '').toUpperCase(), { no, partita }) || 'Azione non riuscita';
     return aPezzi([cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true, icona: 'AVVISO' });
   }
+  // `icona` è la chiave da dare a SN_ACTION_ICONS: lo stato della riga (chiesta, fallita, fermata) o il tipo dell'azione.
+  const conIcona = (r, a) => (r ? { ...r, icona: r.icona || r.tipo || String(a.type || '').toUpperCase() } : r);
   function rigaAttivita(a) {
-    const r = rigaSenzaFumetto(a);
+    const r = conIcona(rigaSenzaFumetto(a), a);
     const testo = r && !r.title ? testoSegnalazione(a) : '';
     return testo ? { ...r, title: testo } : r;
   }
