@@ -987,6 +987,10 @@
     return { partial: { correttore: { [campo]: volte } }, label: etichetta(cifre(volte)) };
   }
 
+  function millisecondiMenuIcone(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    return ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
+  }
   // Il tasto destro a icone (#2555): un numero dentro i limiti, o il rifiuto col numero.
   function numeroMenuIcone(v, campo, etichetta) {
     const n = /Ms$/.test(campo) ? millisecondiMenuIcone(v)
