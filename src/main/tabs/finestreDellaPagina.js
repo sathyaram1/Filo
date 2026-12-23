@@ -305,7 +305,7 @@ class FinestreDellaPagina {
       }
       const inGiudizio = this._daGiudicare(pwc, url, { gesto, dichiarata, accesso, scheda: origine ? origine.id : null });
       if (inGiudizio === 'pubblicita') {
-        this._notifyPopupBlocked(origine ? origine.id : null, url, pwc);
+        this._notifyPopupBlocked(origine ? origine.id : null, url, pwc, { delClic: true });
         return { action: 'deny' };
       }
       this.openTab(url, {
