@@ -87,7 +87,8 @@ const schermoCon = (url, dopo = url) => {
   return Schermo.crea({ sistema: {
     piattaforma: () => 'win32', wayland: () => false, permessoMac: () => 'granted', fonti: async () => [], maniglieFilo: () => [],
     schermi: () => ({ primario: '1', conFilo: '1', lato: 1920 }), delicata: async () => '',
-    finestreFilo: () => [{ id: 'filo:1', tipo: 'finestra', filo: true, nome: 'Filo: Pagina', url: scattata ? dopo : url, wc: { capturePage: async () => { scattata = true; return immagine; } } }],
+    fotografa: async () => { scattata = true; return { ok: true, img: immagine }; },
+    finestreFilo: () => [{ id: 'filo:1', tipo: 'finestra', filo: true, dietro: true, nome: 'Filo: Pagina', url: scattata ? dopo : url, wc: {} }],
   } });
 };
 
