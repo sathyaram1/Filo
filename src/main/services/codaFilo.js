@@ -97,6 +97,19 @@ function cercaIn(fonti, q) {
   return una.messaggi.length || una.pagine.length ? { ...una, allargata: true } : r;
 }
 
+// A vuoto, la parola imparata dalla riflessione (#3450): «bollette» trova quello che trova «enel energia», e la risposta
+// dice con cosa (`imparata`). Mai prima: una parola che trova già da sé resta com'è.
+async function conParoleImparate(fonti, q, r) {
+  if (r.messaggi.length || r.pagine.length) return r;
+  let mappa = null;
+  try { mappa = (await globalThis.SN_STORAGE.getSettings()).paroleBarra; } catch (_) { return r; }
+  for (const alt of globalThis.SN_PAROLE_BARRA.alternative(q, mappa)) {
+    const altra = cercaIn(fonti, alt.q);
+    if (altra.messaggi.length || altra.pagine.length) return { ...altra, imparata: { parola: alt.parola, a: alt.a } };
+  }
+  return r;
+}
+
 // Le conversazioni nascoste (#1295) non stanno fra i risultati: a parte, una riga per conversazione, per rimetterle.
 async function cerca(q, opts) {
   const { dati } = await tutte(opts);
