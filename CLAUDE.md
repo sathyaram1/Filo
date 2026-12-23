@@ -41,8 +41,8 @@ ruolo che ti viene consegnato.
   il giudizio resta al ruolo. Nel brief di ogni lettura: «Leggi il corpo
   dell'implementazione per ogni affermazione che citi. I risultati di una
   ricerca indicano solo i candidati. Non citare un file che non hai aperto.»
-  Più sotto-agenti insieme solo se leggono soltanto: due che scrivono si
-  pestano sui lock del salvataggio automatico.
+  Più sotto-agenti insieme solo se leggono: due che scrivono si pestano sui
+  lock del salvataggio.
 - **Si legge la parte, non il file**: intervalli di righe, uscite filtrate. Un
   file da modificare si legge con Read (`offset` e `limit`): Edit rifiuta quello
   letto dalla shell, e il rifiuto costa un turno.
