@@ -435,7 +435,7 @@
 
   // Pesi, ingressi e uscite che una voce dichiara valgono per il modello con cui sono stati scritti: chi cambia il
   // modello di una riga non se li porta dietro (#830). PURA.
-  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs'];
+  const DICHIARAZIONI_DEL_MODELLO = ['weights', 'inputs', 'outputs', 'quality'];
   const stessoModello = (a, b) => idDiCatalogo(a) !== '' && idDiCatalogo(a) === idDiCatalogo(b);
   function dichiarazioniPerModello(voce, model) {
     const out = {};
