@@ -6,6 +6,24 @@ import { home, chiedi } from '../../helpers/chatFinta.mjs';
 
 const DOMANDA = 'metti un timer di 10 minuti, e come si chiama il mio gatto?';
 
+// Conversazioni vecchie: senza, la ricerca dei ricordi non parte e il modello è chiamato prima che la corsia risponda.
+async function semina(app) {
+  await app.evaluate(async (_e, ora) => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const T = E.TIPI;
+    const ev = [];
+    for (let i = 0; i < 12; i += 1) {
+      const chat = `vecchia-${i}`;
+      const di = (piu, autore) => ({ ts: new Date(ora - (6 + i) * 86400000 + piu).toISOString(), dispositivo: 'prova', autore });
+      ev.push(E.crea(T.CHAT_APERTA, { chat }, di(0, 'utente')));
+      ev.push(E.crea(T.MESSAGGIO, { chat, msg: { role: 'user', text: `parliamo di argomento ${i}` } }, di(1000, 'utente')));
+      ev.push(E.crea(T.MESSAGGIO, { chat, msg: { role: 'filo', text: 'Certo.' } }, di(5000, 'filo')));
+      ev.push(E.crea(T.CHAT_CHIUSA, { chat }, di(600000, 'utente')));
+    }
+    await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
+  }, Date.now());
+}
+
 // Corsia veloce che riconosce il timer, modello della chat fermo finché la prova non lo lascia andare.
 async function prepara(app) {
   await app.evaluate(async (_e) => {
