@@ -5,11 +5,14 @@ import { portachiaviFinto } from './portachiaviFinto.mjs';
 /** Accende un portachiavi finto e salva le voci date: { accessi, indirizzi, carte }. */
 export async function riempi(app, voci = {}) {
   await portachiaviFinto(app);
-  return app.evaluate((_e, v) => {
+  const esiti = await app.evaluate((_e, v) => {
     const M = process.getBuiltinModule('module');
     const c = M._cache[Object.keys(M._cache).find((x) => /services[\\/]cassaforte\.js$/.test(x))].exports.cassaforte();
     return Object.entries(v).flatMap(([tipo, l]) => l.map((x) => c.salva(tipo, x)));
   }, voci);
+  const no = esiti.find((r) => !r.ok);
+  if (no) throw new Error(`una voce di prova non si è salvata: ${JSON.stringify(no)}`);
+  return esiti.map((r) => r.id);
 }
 
 /** Quello che c'è salvato adesso, letto dal main. */
