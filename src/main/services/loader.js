@@ -207,6 +207,7 @@ require(path.join(SHARED, 'osservaScheda.js'));  // #2876 — la scheda osservat
 require(path.join(SHARED, 'osservaChat.js'));  // #2984 — le app di messaggi osservate chat per chat (logica pura)
 require(path.join(SHARED, 'zoomPagina.js'));  // zoom della pagina: passo, limiti, livello↔percentuale (una regola sola per tasti e chat)
 require(path.join(SHARED, 'cambi.js'));  // #867 — i cambi di stato come eventi del filo: frasi, confronto, annullo (logica pura)
+require(path.join(SHARED, 'impostazioniGestioneModelli.js'));  // #2249 — le voci di Impostazioni predefinite: prima di chi le raccoglie
 require(path.join(SHARED, 'impostazioniGestione.js'));  // #2249 — le impostazioni di Gestione che la chat dell'owner legge e cambia
 require(path.join(SHARED, 'configModelli.js'));  // #3305 — la configurazione dei modelli che non arriva: motivi e frase
 require(path.join(SHARED, 'firestoreValori.js'));  // #3305 — i valori dei documenti Firestore, per l'app e la pubblicazione

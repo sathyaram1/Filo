@@ -9,8 +9,7 @@
   let profilo = {};
   const righe = new Map(); // action → { sel, stima, aggiorna }
 
-  const NOMI = { '': 'Come il normale', meno: 'Stesso modello, meno ragionamento', spenta: 'Spenta' };
-  const nomeDi = (v) => NOMI[v] || (v === (P() && P().HAIKU) ? 'Haiku 4.5' : v);
+  const nomeDi = (v) => P().nomeDi(v);
 
   // Il perché della scelta di partenza: lo dice il tasto destro e l'hover del select.
   function perche(action) {

@@ -13,23 +13,9 @@
     // ── Sezione "Modelli di supporto" (DD1) ──────────────────────────────────
     // Slot → editor a segmenti (buildChain del modelChainEditor).
     // Caricato pigro: viene inizializzato la prima volta che l'utente clicca la tab.
-    const SM_SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeRedTeam', 'judgePriority', 'summary', 'manageSearch', 'manageSearchClassifier'];
-    // Etichette amichevoli per slot (i giudici del panel L2 sono "Giudice 1/2/3"
-    // + "Giudice dinamico"; l'id grezzo non va mai mostrato all'utente). L'HTML
-    // ha già le <label> statiche; questa mappa è la sorgente di verità se in
-    // futuro le label venissero generate dal JS.
-    const SM_SLOT_LABELS = {
-      sanitizer:     'Sanitizer feedback',
-      judge1:        'Giudice 1',
-      judge2:        'Giudice 2',
-      judge3:        'Giudice 3',
-      judgeDynamic:  'Giudice dinamico',
-      judgeRedTeam:  'Giudice red-team',
-      judgePriority: 'Giudice priorità',
-      summary:       'Riassunto',
-      manageSearch:  'Ricerca fra i feedback',
-      manageSearchClassifier: 'Classificatore della ricerca',
-    };
+    // I nomi (mai l'id grezzo) vengono dal modulo condiviso: gli stessi della chat dell'owner.
+    const SM_SLOT_LABELS = window.SN_MODEL_USAGE.NOMI_SLOT;
+    const SM_SLOTS = Object.keys(SM_SLOT_LABELS);
     let smChains = {};        // slot → { getValue }
     // Nickname del registro condiviso (Modelli predefiniti): il server dei giudici
     // lo unisce al loro, quindi valgono anche qui. Arrivano col GET.
