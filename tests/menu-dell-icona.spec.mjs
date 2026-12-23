@@ -125,7 +125,13 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   test.setTimeout(90_000);
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
+  // Il menu si apre solo sulla scheda davanti: con Preferenze aperte si passa dall'una all'altra.
+  const davanti = (p) => app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => t.view.webContents.getURL() === u).id);
+  }, p.url());
   const apri = async () => {
+    await davanti(page);
     await page.locator('#vai').click({ button: 'right' });
     await expect(menu.piu).toBeVisible();
     const v = await inVista(menu);
