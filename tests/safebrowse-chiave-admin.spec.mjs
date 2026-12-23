@@ -24,6 +24,7 @@ async function preparaAdmin(app, { dentro }) {
         globalThis.__sb679.chiavi.push(new URL(u).searchParams.get('key'));
         return risposta(true, {});
       }
+      if (u.includes('config/models')) await globalThis.__sb679.modelliFermi;
       return risposta(false, {});
     };
     await globalThis.__filoDefaults.refresh();
