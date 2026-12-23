@@ -2470,7 +2470,6 @@
       resta -= t.nodeValue.length;
     }
   }
-  function riga(r) { return r ? spaziVisibili(r) : '<br>'; }
   // Il segno con cui Chrome stesso dice che quello copiato comincia o finisce con un a capo: la riga accanto non si unisce.
   const A_CAPO = '<br class="Apple-interchange-newline">';
   // Una riga che si unisce al testo di un blocco `tag`: solo in queste forme Chrome non le fissa addosso lo stile del
@@ -2478,7 +2477,11 @@
   function unita(tag, t) {
     return tag === 'blockquote' ? `<blockquote><p>${t}</p></blockquote>` : `<${tag}>${t}</${tag}>`;
   }
-  function incollaLungo(righe) {
+  // `giaHtml`: righe già scritte in HTML, coi loro collegamenti.
+  function incollaLungo(righe, { giaHtml = false } = {}) {
+    const scritta = (x) => (giaHtml ? x : spaziVisibili(x));
+    const riga = (x) => (x ? scritta(x) : '<br>');
+    const aCapo = () => { if (giaHtml) inserisci(righe.join('<br>')); else document.execCommand('insertText', false, righe.join('\n')); };
     const sel = window.getSelection();
     const r = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
     const ultima = righe.length - 1;
@@ -2487,14 +2490,14 @@
     // si uniscono la prima e l'ultima riga: una riga vuota non si unisce, e resterebbe in più (#1697.4). In testa la regge
     // l'ancora, perché l'«a capo» dopo una selezione fra due blocchi lascia un blocco vuoto.
     const frammento = (primo, { dopo = '', testa = '', coda = '' } = {}) => righe.map((x, i) => {
-      if (testa && i === 0) return unita(testa, x ? spaziVisibili(x) : ANCORA);
-      if (coda && i === ultima) return x ? unita(coda, spaziVisibili(x)) : A_CAPO;
+      if (testa && i === 0) return unita(testa, x ? scritta(x) : ANCORA);
+      if (coda && i === ultima) return x ? unita(coda, scritta(x)) : A_CAPO;
       const t = i === 0 || primo === 'blockquote' ? primo : 'p';
-      return `<${t}>${i === ultima && dopo ? spaziVisibili(x) + dopo : riga(x)}</${t}>`;
+      return `<${t}>${i === ultima && dopo ? scritta(x) + dopo : riga(x)}</${t}>`;
     }).join('');
     const scegli = (range) => { sel.removeAllRanges(); sel.addRange(range); };
     const inserisci = (html) => document.execCommand('insertHTML', false, html);
-    if (!r) { document.execCommand('insertText', false, righe.join('\n')); return; }
+    if (!r) { aCapo(); return; }
     const dentro = (n, giu) => {
       while (n && n.nodeType === 1 && !BLOCCO.test(n.tagName) && (giu ? n.firstElementChild : n.lastElementChild)) n = giu ? n.firstElementChild : n.lastElementChild;
       return n;
@@ -2526,7 +2529,7 @@
     if (!blocco || !bloccoFine) {
       // Un foglio senza blocchi e senza testo prende l'HTML così com'è; altrove, fuori da un blocco, riga per riga.
       if (!docEl.textContent.split(ANCORA).join('').trim() && !docEl.querySelector('img')) inserisci(frammento('p'));
-      else document.execCommand('insertText', false, righe.join('\n'));
+      else aCapo();
       return;
     }
     const prima = document.createRange();
@@ -2540,7 +2543,7 @@
     const codice = blocco.closest('pre');
     if (codice) {
       const inFondo = !righe[ultima] && !dopo.toString();
-      let html = esc(righe.join('\n')) + (inFondo ? '\n' : '');
+      let html = (giaHtml ? righe.join('\n').replace(/&nbsp;/g, ' ') : esc(righe.join('\n'))) + (inFondo ? '\n' : '');
       let indietro = inFondo ? 1 : 0;
       // Una selezione che finisce fuori dal codice: si riscrive tutto, o l'ultima riga resterebbe fuori.
       if (!codice.contains(r.endContainer)) {
@@ -2573,7 +2576,7 @@
     // intero Chrome lo travasa voce per voce e lo paga al quadrato (4.000 righe, 5 s contro 0,1).
     if (blocco.tagName === 'LI') {
       const davanti = pieno(prima) ? htmlDi(prima) : '';
-      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? spaziVisibili(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
+      const voci = righe.map((x, i) => `<li>${i === 0 ? davanti : ''}${(i === 0 && davanti) || (i === ultima && htmlDopo) ? scritta(x) : riga(x)}${i === ultima ? htmlDopo : ''}</li>`).join('');
       const tutta = finoInFondo();
       tutta.setStart(blocco, 0);
       scegli(tutta);
