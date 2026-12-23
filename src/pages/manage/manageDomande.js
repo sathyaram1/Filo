@@ -1545,6 +1545,7 @@
     if (e) righe.push('', `Esito: ${e.textContent}`);
     const da = principioUsato(d);
     if (da) righe.push('', `Risposta automatica col principio di ${da}${trova(da) && trova(da).principio ? `: ${trova(da).principio}` : ''}`);
+    else if (fuoriElenco(d)) righe.push('', 'Risposta automatica col consiglio: domanda fuori dall’elenco di quelle che decide l’owner');
     if (d.principio) righe.push('', `Principio: ${d.principio}`);
     if (d.notePerAgenti) righe.push('', riscritta(d) ? 'Testo originale di chi aveva chiesto:' : 'Note per gli agenti:', String(d.notePerAgenti));
     let testo = righe.join('\n');
