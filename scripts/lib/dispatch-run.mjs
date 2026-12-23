@@ -934,6 +934,11 @@ export function emit(bucket, ctx) {
       process.stderr.write(`[dispatch] la lettura del diff non si prepara (${e.message}): la lettura non si potrà fare\n`);
     }
   }
+  if (conDisegno) {
+    try { preparaDisegno(ROOT, payload, { tools: TOOLS_ROOT }); } catch (e) {
+      process.stderr.write(`[dispatch] il fascicolo del passo di disegno non si prepara (${e.message}): la pagina la scrivi tu, dalla richiesta\n`);
+    }
+  }
   const out = stampaCon(payload, istr, fileIstr);
   lastEmitted = { role: bucket.role, num: bucket.num || '' };
   process.stdout.write(JSON.stringify(out, null, 2) + '\n');
