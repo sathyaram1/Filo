@@ -394,6 +394,21 @@
     return row;
   }
 
+  // All'apertura prima le righe che riempiono la finestra, poi tutte: centinaia insieme ritardavano la prima (#3182).
+  let prima = true;
+  function lePrime(righe) {
+    if (!prima) return righe;
+    prima = false;
+    const quante = Math.max(20, Math.ceil(innerHeight / 40));
+    if (righe.length <= quante) return righe;
+    let fatto = false;
+    const resto = () => { if (!fatto) { fatto = true; render(); } };
+    requestAnimationFrame(() => setTimeout(resto, 0));
+    // Aperta dietro, la pagina non ha fotogrammi: l'elenco si completa lo stesso.
+    setTimeout(resto, 300);
+    return righe.slice(0, quante);
+  }
+
   function render() {
     const q = ($('search').value || '').trim().toLowerCase();
     const list = $('list');
@@ -423,8 +438,9 @@
     }
     $('empty').hidden = true;
 
-    if (window.SN_RIGHE_VIVE) window.SN_RIGHE_VIVE.riconcilia(list, filtered.map(renderItem), ':scope > .dl-actions');
-    else list.replaceChildren(...filtered.map(renderItem));
+    const righe = lePrime(filtered).map(renderItem);
+    if (window.SN_RIGHE_VIVE) window.SN_RIGHE_VIVE.riconcilia(list, righe, ':scope > .dl-actions');
+    else list.replaceChildren(...righe);
   }
 
   let liveTimer = null;
@@ -444,7 +460,7 @@
     if (daRinominare) {
       try { history.replaceState(null, '', location.pathname); } catch (_) {}
       const r = items.find((x) => x.id === daRinominare);
-      if (r) daiNome(r);
+      if (r) { render(); daiNome(r); }
     }
   }
 

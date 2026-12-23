@@ -129,13 +129,17 @@
   // La cronologia non ha tetto (#1065): disegnarla tutta a ogni apertura e a ogni lettera della ricerca
   // blocca la pagina per secondi con qualche migliaio di voci. Si disegna un lotto, il resto mentre si scorre.
   const LOTTO = 100;
+  // All'apertura bastano le righe che riempiono la finestra: il lotto intero segue al fotogramma dopo.
+  const PRIME = Math.max(20, Math.ceil(innerHeight / 40));
+  let prima = true;
   let shown = [];
   let drawn = 0;
   let fondo = null;
 
   function drawMore() {
     const frag = document.createDocumentFragment();
-    const fine = Math.min(shown.length, drawn + LOTTO);
+    const fine = Math.min(shown.length, drawn + (prima ? PRIME : LOTTO));
+    prima = false;
     for (; drawn < fine; drawn++) frag.appendChild(renderItem(shown[drawn]));
     $('list').appendChild(frag);
     if (!fondo) return;
