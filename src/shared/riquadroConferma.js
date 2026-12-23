@@ -696,7 +696,9 @@
 .sn-confirm-forte .sn-confirm-dato { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .sn-confirm-fatti { display: flex; flex-direction: column; gap: 4px; }
 .sn-confirm-fatto { color: color-mix(in srgb, var(--sn-fg, #1a1918) 80%, transparent); overflow-wrap: anywhere; }
-.sn-confirm-spiega { min-height: 4.5em; display: flex; flex-direction: column; justify-content: center; }
+.sn-confirm-riprova { all: unset; align-self: flex-start; font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.sn-confirm-riprova:hover, .sn-confirm-riprova:focus-visible { color: var(--sn-accent, #c45a3b); }
+.sn-confirm-spiega { min-height: 5.6em;display: flex; flex-direction: column; justify-content: center; }
 .sn-confirm-spiega span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .sn-confirm-spiega.sn-attende::before {
   content: ''; width: 12px; height: 12px; border-radius: 50%;
