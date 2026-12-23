@@ -1,11 +1,5 @@
-// Recap aggiornamento (C4): popup all'avvio dopo un update. Asserisce il SUCCESSO
-// della feature — il popup elenca le NOVITÀ in alto e le CORREZIONI in basso, con
-// l'header "vecchia → nuova", e alla chiusura non riappare.
-//
-// Senza il fix la pagina home non mostra alcun recap: il primo test fallisce
-// perché #recapOverlay non compare mai. Le note sono forzate in modo
-// deterministico (indipendenti dal changelog reale) sovrascrivendo SN_PATCH_NOTES
-// nel processo main.
+// Il riquadro delle novità dopo un aggiornamento: al massimo cinque punti, «vecchia → nuova», e alla chiusura non torna.
+// Le note sono forzate nel main (SN_PATCH_NOTES), indipendenti dal registro vero.
 
 import { test, expect } from './fixtures/electron.mjs';
 
