@@ -311,6 +311,31 @@ async function preparaComandoDiSistema(action, { sender, confirmed, type }) {
   return null;
 }
 
+// #2407 — il nome vero del programma o della scheda si trova prima, come per reti e dispositivi: la conferma lo dice.
+async function preparaBatteria(action, { sender, confirmed, type }) {
+  const Batteria = require('../batteria');
+  if (!confirmed) delete action._nomeTrovato;
+  const richiesta = richiestaDiSistema(type, action);
+  const q = Batteria.normalizza(richiesta);
+  if (q.errore) return { executed: false, kept: false, output: { ok: false, cosa: 'batteria', ...Batteria.frasi(q.errore) } };
+  let nome = '';
+  if (q.chiudi || q.sospendi) {
+    nome = q.nome;
+    const visti = confirmed ? bersagliMostrati(sender, action) : null;
+    if (visti && typeof visti.nome === 'string' && visti.nome) nome = visti.nome;
+    else if (!confirmed) {
+      const trovato = await require('../comandiSistema').risolviNome(richiesta);
+      if (trovato.esito) return { executed: false, kept: false, output: trovato.esito };
+      if (trovato.nome && trovato.nome !== q.nome) action._nomeTrovato = true;
+      if (trovato.nome) nome = trovato.nome;
+    }
+  }
+  action._richiestaSistema = { ...q, ...(nome ? { nome } : {}) };
+  if (nome) action._nomeSistema = nome;
+  else delete action._nomeSistema;
+  return null;
+}
+
 // #1039 — «aggiornati» riavvia Filo solo se una versione è già pronta: lo dice l'updater, mai il modello.
 async function preparaInstallaAggiornamento(action) {
   // «non installare l'aggiornamento» (#786.1): l'unico valore di `operazione` che questa azione conosce.
