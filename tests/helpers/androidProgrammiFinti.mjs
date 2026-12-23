@@ -36,8 +36,9 @@ function gradle() {
   const deposito = args.find((a) => a.startsWith('-PfiloDeposito='))?.split('=')[1];
   if (!deposito || !args.includes('--offline')) esce(1, `Gradle finto: senza deposito o senza --offline andrebbe in rete: ${args.join(' ')}\n`);
   for (const strato of scena.chiede) {
-    const mancano = strato.filter((f) => !existsSync(join(deposito, f)));
-    if (mancano.length) esce(1, `${mancano.map((f) => `> Could not find ${basename(f)}.\n     Searched in the following locations:\n       - file:${join(deposito, f)}\n`).join('')}\nBUILD FAILED\n`);
+    // «a|b»: vuole a, e quando manca dice di aver cercato tutti e due.
+    const mancano = strato.map((f) => f.split('|')).filter(([f]) => !existsSync(join(deposito, f)));
+    if (mancano.length) esce(1, `${mancano.map((nomi) => `> Could not find ${basename(nomi.at(-1))}.\n     Searched in the following locations:\n${nomi.map((f) => `       - file:${join(deposito, f)}\n`).join('')}`).join('')}\nBUILD FAILED\n`);
   }
   if (args.includes('--write-verification-metadata')) {
     writeFileSync(scena.fileImpronte, scena.impronte);
