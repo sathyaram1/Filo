@@ -247,7 +247,7 @@
   function spezzaVia(v) {
     const s = String(v || '').trim();
     const N = '\\d+\\s?\\p{L}?(?!\\p{L})(?:\\s*[/-]\\s*[\\p{L}\\d]+)?(?:\\s*(?:bis|ter))?';
-    const dopo = new RegExp(`^(.*\\p{L}.*?)[\\s,]+(?:n(?:[.°º]|um\\.?|r\\.?)?\\s*)?(${N}(?:[\\s,]+(?:int|interno|scala|sc|piano)\\b.*)?)$`, 'iu').exec(s);
+    const dopo = new RegExp(`^(.*?\\p{L}.*?)[\\s,]+(?:n(?:[.°º]|um\\.?|r\\.?)?\\s*)?(${N}(?:[\\s,]+(?:int|interno|scala|sc|piano)\\b.*)?)$`, 'iu').exec(s);
     if (dopo) return { via: dopo[1].trim(), civico: dopo[2].trim() };
     const testa = new RegExp(`^(${N})[\\s,]+(\\p{L}.*)$`, 'iu').exec(s);
     return testa ? { via: testa[2].trim(), civico: testa[1].trim() } : { via: s, civico: '' };
