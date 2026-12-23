@@ -411,7 +411,7 @@
     // Il puntatore è ancora sul tasto: la riga tolta dall'utente se ne va subito, le altre quando lo sposta.
     if (r.chiuso !== false) {
       const sua = [...n.righe.children].find((o) => o.dataset.chiave === v.chiave);
-      if (sua) sua.remove();
+      if (sua) colFuoco(() => sua.remove());
       firme.righe = '';
       if (n.consiglio._bat && n.consiglio._bat.chiave === v.chiave) togliConsiglio();
     }
