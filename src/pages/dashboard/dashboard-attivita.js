@@ -2366,11 +2366,12 @@
   }
 
   // Come chiedere lo dice la regola di autonomia del main (#530), mai il pannello. Senza risposta: la parola.
-  // `perche`: la frase della regola quando a far chiedere è ciò che il compito ha letto.
+  // `confirm`: la domanda preparata dal main, da cui vengono i nomi di ciò che il compito ha letto (#1908).
   // `tipo`: l'azione del pannello, perché i contatori sappiano cosa ha scelto la persona (#1461).
-  async function chiediSecondoRegola(domanda, opts, perche = '', tipo = '') {
+  async function chiediSecondoRegola(domanda, { text, riquadro }, confirm, tipo) {
     if (domanda === 'si') return true;
-    if (perche && !opts.riquadro) opts = { ...opts, text: `${opts.text}\n\n${perche}` };
+    const letture = confirm && confirm.riquadro && Array.isArray(confirm.riquadro.letture) ? confirm.riquadro.letture : [];
+    const opts = { text, riquadro: { ...riquadro, letture } };
     const Ui = window.SN_CONFIRM_UI;
     const ok = Ui ? await (domanda === 'chiede' ? Ui.confirm(opts) : Ui.confirmTyped(opts)) : window.confirm(opts.text);
     if (tipo) Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'conferma', chiave: `pannello:${tipo}`, esito: ok ? 'approvata' : 'rifiutata' })).catch(() => {});
