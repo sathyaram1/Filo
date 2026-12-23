@@ -12,6 +12,7 @@ import { finish, repoFinto, verificato } from '../helpers/repoDelFinish.mjs';
 /** Segna ogni comando ricevuto in un file fuori dal repo; esce rosso su quello che `rosso.txt` nomina. */
 const strumentoFinto = "import { appendFileSync, existsSync, readFileSync } from 'node:fs';\n"
   + "appendFileSync(process.env.FILO_ANDROID_FINTO, process.argv[2] + '\\n');\n"
+  + "console.log(process.argv[2] + ' con limite ' + process.env.FILO_ANDROID_MINUTI);\n"
   + "const rosso = existsSync('android/rosso.txt') ? readFileSync('android/rosso.txt', 'utf8').trim() : '';\n"
   + 'process.exit(rosso === process.argv[2] ? 1 : 0);\n';
 
