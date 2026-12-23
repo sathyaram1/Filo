@@ -78,6 +78,8 @@ ${PLUGIN}`;
   assert.deepEqual(cercati(uscita, dir).map(nomeDi), [
     'org.ow2.asm:asm:9.9 (asm-9.9.pom)',
     'com.google.guava:guava:33-android (guava-33-android.jar)',
+    // Di alcune Gradle non dice dove ha cercato.
+    'androidx.navigationevent:navigationevent-android:1.0.0 (navigationevent-android-1.0.0.pom)',
     'org.jetbrains.kotlin.android:org.jetbrains.kotlin.android.gradle.plugin:2.4.21 (org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom)',
   ]);
   assert.deepEqual(cercati('e: errore del progetto', dir), []);
