@@ -134,8 +134,9 @@ test('tolta o corretta un\'ora già riassunta, il giorno che la diceva si rifà 
   await Comp.togliRiga(lisbona.id);
   assert.doesNotMatch(await Comp.sezione(false), /Lisbona/, 'subito, prima che il modello risponda');
   await quiete();
-  assert.doesNotMatch(giorni.at(-1), /Lisbona/);
-  assert.deepEqual((await Comp.diario()).giorni.map((g) => g.testo), [`giorno: ${COSE.relatore}`]);
+  assert.equal(giorni.filter((t) => t.includes('relatore')).length, 2);
+  // Il rifacimento parte da sé, all'ora vera: può riassumere anche ieri, che qui è la riga dopo.
+  assert.equal((await Comp.diario()).giorni[0].testo, `giorno: ${COSE.relatore}`);
   await Comp.rimettiRiga(lisbona.id);
   await quiete();
   assert.match((await Comp.diario()).giorni[0].testo, /relatore.*Lisbona/, 'rimessa, torna anche nel giorno');
