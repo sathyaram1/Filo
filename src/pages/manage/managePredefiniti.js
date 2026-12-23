@@ -19,9 +19,6 @@
   // vede mai le chiavi. `null` = non ancora caricato.
   const providerModelCache = { openrouter: null };
 
-  // Il tetto delle risposte per famiglia di funzioni (#1097.3): famiglia → campo.
-  const CAMPI_LUNGHEZZA = [['conversazioni', 'lunghezzaConversazioni'], ['testi', 'lunghezzaTesti'], ['brevi', 'lunghezzaBrevi']];
-
   function $(id) { return document.getElementById(id); }
 
   // La lista dei soprannomi per i menu delle catene: in Gestione `nicknames-list` è dei Modelli di supporto.
