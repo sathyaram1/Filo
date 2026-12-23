@@ -77,11 +77,25 @@ test('una richiesta di foto della pagina senza la copia coperta sta solo dove la
       const rel = relative(RADICE, p).split('\\').join('/');
       const t = readFileSync(p, 'utf8');
       for (const m of t.matchAll(/\{\s*type:\s*(?:MSG\.CAPTURE_VISIBLE_TAB|'capture_visible_tab')([^}]*)\}/g)) {
-        if (!/\b(?:perModello|copiaPerModello|coperta):\s*true/.test(m[1])) chi[rel] = (chi[rel] || 0) + 1;
+        if (!/\b(?:perModello|copiaPerModello|perSegnalazione):\s*true/.test(m[1])) chi[rel] = (chi[rel] || 0) + 1;
       }
     }
   }
   assert.deepEqual(chi, RICHIESTE_INTERE, 'per un modello si chiede perModello (foto coperta) o copiaPerModello (intera più copia coperta)');
+});
+
+// La foto del feedback lascia in vista i riquadri di altri siti (#2116.3): chi la mandasse a un modello che risponde alla
+// pagina riaprirebbe #1537.
+test('la foto coi riquadri di altri siti in vista la chiede solo il riquadro del feedback', () => {
+  const chi = {};
+  for (const p of sorgenti(join(RADICE, 'src'))) {
+    const rel = relative(RADICE, p).split('\\').join('/');
+    const n = (readFileSync(p, 'utf8').match(/\bperSegnalazione:\s*true|\bfotoPerSegnalazione\(|\briquadriInVista:\s*true/g) || []).length;
+    if (n) chi[rel] = n;
+  }
+  assert.deepEqual(chi, {
+    'src/content/feedback.js': 1, 'src/main/services/handlers/misc.js': 1, 'src/main/services/fotoDellaPagina.js': 2,
+  });
 });
 
 // Con copiaPerModello la pagina riceve anche la foto intera: verso un modello parte solo la copia coperta. L'eccezione
