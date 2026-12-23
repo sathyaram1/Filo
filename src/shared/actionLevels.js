@@ -729,8 +729,9 @@
           return [`Scaricare un file da un link${why}:\n`, cit(url, true),
             '\n\nPotrebbe inviare tuoi dati a un sito esterno. Scarica solo se l\'hai chiesto tu.'];
         }
-        const pulsante = a && typeof a.pulsante === 'string' ? a.pulsante.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
-        if (url && pulsante) return [`Premere «${pulsante}» per scaricare il file della pagina `, cit(url, true)];
+        // La scritta vera del pulsante, letta nella pagina (`_pulsante`, dal main): quella del modello può esserne un pezzo.
+        const pulsante = String((a && (a._pulsante || a.pulsante)) || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (url && pulsante) return ['Premere ', cit(pulsante), ' per scaricare il file della pagina ', cit(url, true)];
         return url ? ['Scaricare il file ', cit(url, true)] : 'Scaricare un file';
       },
       describeDone: (a) => {
