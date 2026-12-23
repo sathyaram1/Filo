@@ -100,10 +100,11 @@ namespace FiloWlan {
     }
 
     // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
-    // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice.
-    static List<Vista> Vede(IntPtr h, Guid id) {
+    // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice, col codice in e.Visto.
+    static List<Vista> Vede(IntPtr h, Guid id, EsitoWlan e) {
       IntPtr elenco;
-      if (WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco) != 0) return null;
+      int c = WlanGetAvailableNetworkList(h, ref id, 2, IntPtr.Zero, out elenco);
+      if (c != 0) { e.Visto = c; return null; }
       List<Vista> viste = new List<Vista>();
       int n = Marshal.ReadInt32(elenco, 0);
       for (int i = 0; i < n; i++) {
