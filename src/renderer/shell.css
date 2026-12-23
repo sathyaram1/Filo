@@ -136,7 +136,9 @@ html[data-chrome-compact="1"] .addr {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  --distacco: 6px;
+  --croce: 18px;
+  gap: var(--distacco);
   height: 32px;
   /* Crescita = larghezza chiesta, messa da shell.js: la striscia dà a ognuna la sua e, se si stringe, toglie
      di più alle più larghe (#429). */
