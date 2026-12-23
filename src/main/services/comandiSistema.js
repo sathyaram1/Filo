@@ -1385,6 +1385,7 @@ function comanda(richiesta) {
 // n'è uno solo (`gia`: è già come lo si chiede; per il Bluetooth anche `indirizzo`, che la conferma fissa), { esito }
 // (l'errore con l'elenco) se nessuno o più d'uno, {} se l'elenco non si legge.
 async function risolviNome(richiesta) {
+  if (richiesta && String(richiesta.cosa || '').toLowerCase() === 'batteria') return require('./batteria').risolvi(richiesta, { computer: batteriaInFila });
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
   // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
