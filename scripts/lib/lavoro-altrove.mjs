@@ -94,6 +94,9 @@ export function lavoroInUnAltroWorktree(root, { dal = '' } = {}) {
   const top = g(['rev-parse', '--show-toplevel']);
   if (!top.ok) return null;
   const radice = percorsoVero(top.out);
+  // Un reflog solo per tutti i worktree: sul PC dell'owner sono decine.
+  let letti = null;
+  const nati = () => (letti ||= natiQui(root, { dal }));
   for (const { cartella, testa, ramo } of worktree(g)) {
     if (percorsoVero(cartella) === radice) continue;
     const commit = commitFuoriDa(root, 'HEAD', testa, { dal, nati });
