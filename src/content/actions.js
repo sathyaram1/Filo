@@ -2250,6 +2250,8 @@
     copyUrlToClipboard,
     copiaIndirizzoImmagine,
     scriviNegliAppunti,
+    // Senza avviso: per le pagine che hanno il loro.
+    scriviIndirizzo: (url, nome = '') => scriviNegliAppunti(url, Forme.diLink(url, nome)),
     isAddress,
     cutSelection,
     prendiLaSelezioneDiAdesso,
