@@ -162,9 +162,11 @@ jobs:
           FILO_ANDROID_FIRMA: ${{ secrets.FILO_ANDROID_FIRMA }}
         run: node scripts/release-android.mjs pubblica dist/android
 
+  # Tutto ciò che non è riuscito, non solo ciò che è fallito: un lavoro oltre il suo tempo, o su una macchina persa, può
+  # risultare annullato. `pubblica` saltata è un guasto solo se una versione era pronta.
   avviso:
     needs: [costruisci, pubblica]
-    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (needs.costruisci.result == 'failure' || needs.pubblica.result == 'failure') }}
+    if: ${{ always() && !cancelled() && github.ref == 'refs/heads/main' && (needs.costruisci.result != 'success' || (needs.costruisci.outputs.pronta == 'si' && needs.pubblica.result != 'success')) }}
     runs-on: ubuntu-latest
     environment: rilascio
     timeout-minutes: 10
