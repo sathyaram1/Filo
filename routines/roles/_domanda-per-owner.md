@@ -42,20 +42,14 @@ dopo (D-149) o «conviene fare questo lavoro?» (D-224) sono domande: la
 risposta è farlo, perché fermarsi a chiedere costa di più, e un lavoro grosso
 diventa un feedback suo per più avanti.
 
-Una scelta di **sola ottimizzazione** non si chiede mai (D-339). È un
-compromesso fra risorse tecniche (memoria, tempo di risposta, durata delle
-prove, spazio su disco, banda, numero di chiamate, quota degli agenti) in cui
-ogni opzione dà lo stesso risultato all'utente e si cambia dopo con poco
-lavoro. Decide chi lavora, coi numeri misurati, e nel report scrive una riga
-con la scelta. La D-456 non andava aperta: preparare prima lo strato dei
-riquadri, 45 MB di memoria contro 400 ms di attesa. Restano all'owner i dati
-dell'utente, la sicurezza, il gusto e l'aspetto, cosa fa il prodotto, le spese
-sue in denaro, le scelte difficili da disfare. Una domanda che mescola le due
-cose resta sua: meno chiamate al modello, ma un testo cancellato che il modello
-vede ancora (D-427).
-
-Queste domande chi smista le chiuderebbe da sé col registro. All'owner arrivano
-solo le scelte vere.
+All'owner arriva solo una domanda che tocca l'**elenco chiuso** di
+`SPEC-DOMANDE.md` § 3.1: leggilo lì prima di chiedere. Fuori dall'elenco non si
+chiede: si prende l'opzione che si consiglierebbe e si scrive in una riga nel
+report. Vale per una scelta di **sola ottimizzazione**, coi numeri misurati (la
+D-456 non andava aperta: preparare prima lo strato dei riquadri, 45 MB di
+memoria contro 400 ms di attesa), e per un modello dentro la politica sui
+modelli. Una domanda fuori dall'elenco chi smista la chiude col tuo consiglio,
+e l'owner non la riceve.
 
 Prima di chiedere cerca nel registro delle decisioni già prese:
 `node scripts/domanda.mjs registro <poche parole>`. Se un principio risponde,
