@@ -1027,7 +1027,10 @@ function esitoScarica(versione, { gia = false } = {}) {
 // com'è. `riavvio`: l'utente ha confermato il riavvio; una versione arrivata dopo la conferma non riavvia senza chiedere.
 async function aggiornaDaChat({ riavvio = true } = {}) {
   const inUso = versioneInUso() || '?';
-  const aggiornato = { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` };
+  // Dopo il controllo, che rilegge le ritirate: quella in uso può essere una di loro (#2120).
+  const aggiornato = () => (R.eRitirata(inUso, stato.ritirate)
+    ? { eseguito: true, esito: 'ritirata', frase: `${R.fraseRitirata({ versione: inUso, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici }).replace('\n', ' ')} Per adesso non c'è.` }
+    : { eseguito: true, esito: 'aggiornato', frase: `Filo è aggiornato: la ${inUso} è l'ultima versione.` });
   const senzaRete = { eseguito: false, esito: 'errore', frase: `Non sono riuscito a controllare se c'è una versione nuova (ora hai la ${inUso}): forse manca la rete. Riprova fra poco.` };
   const rifiutata = { eseguito: false, esito: 'rifiutata', frase: `${FRASE_RIFIUTATA} Resti sulla ${inUso}.` };
   if (!stato.attivo) {
