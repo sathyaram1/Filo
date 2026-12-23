@@ -228,6 +228,30 @@
     return { text: out, fonti: spostate, gallerie: ok };
   }
 
+  // ── «Riprova» sotto un disegno non riuscito (#3497) ─────────────────────
+
+  // I disegni del turno falliti per una causa che può passare: [{ descrizione, proporzioni }]. Uno rifatto e riuscito
+  // nello stesso turno non c'è.
+  function daRifare(azioni) {
+    const fallite = new Map();
+    for (const a of Array.isArray(azioni) ? azioni : []) {
+      const o = a && String(a.type || '').toUpperCase() === 'GENERA_IMMAGINE' ? a._output : null;
+      if (!o || !testo(o.descrizione)) continue;
+      const d = { descrizione: testo(o.descrizione), proporzioni: testo(o.proporzioni) };
+      const chiave = JSON.stringify(d);
+      if (o.riprova) fallite.set(chiave, d);
+      else if (Array.isArray(o.immagini) && o.immagini.length) fallite.delete(chiave);
+    }
+    return [...fallite.values()];
+  }
+  // Il messaggio del tasto al modello, con le parole di ogni disegno fra virgolette JSON: una descrizione non ne esce.
+  function chiediDiRifare(lista) {
+    if (!lista.length) return '';
+    const una = lista.length === 1;
+    const righe = lista.map((d) => `- descrizione: ${JSON.stringify(d.descrizione)}${d.proporzioni ? `; proporzioni: ${d.proporzioni}` : ''}`);
+    return `[L'utente ha premuto «Riprova» su ${una ? 'un\'immagine non riuscita. Crea di nuovo solo quella' : 'delle immagini non riuscite. Crea di nuovo solo quelle'}, con la descrizione parola per parola:\n${righe.join('\n')}]`;
+  }
+
   function didascalia(v) {
     return v.generata ? 'Creata con l’AI' : (v.sito || '');
   }
