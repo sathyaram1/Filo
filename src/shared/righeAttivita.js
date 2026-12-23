@@ -127,11 +127,11 @@
       if (f.length) return aPezzi(['Impostato · ', ...f, ...chi, coda]);
       // Una voce senza evento nel filo (il livello di autonomia, #1591) dice da sé cosa è cambiato: non è «già così».
       const fatto = pulito(o.fatto);
-      if (fatto) return { icon: '⚙', text: `${fatto}${coda}` };
+      if (fatto) return { text: `${fatto}${coda}` };
       const valore = suo(o.valore);
       if (valore && pulito(o.campo)) return aPezzi([`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);
-      return { icon: '⚙', text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
+      return { text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
     },
     ANNULLA_CAMBIO: (a) => {
       const o = a._output || {};
@@ -185,7 +185,7 @@
     LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
-      return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
+      return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { text: 'Leggo le impostazioni' };
     },
     LEGGI_GESTIONE: () => ({ icon: '⚙', text: 'Leggo le impostazioni di Gestione' }),
     IMPOSTA_GESTIONE: (a) => aPezzi('⚙', ['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
@@ -515,7 +515,7 @@
         const n = Number(o.ripristinate) || 0;
         return { icon: '↺', text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
       }
-      return { icon: '⚙', text: 'Pulsante delle Preferenze' };
+      return { text: 'Pulsante delle Preferenze' };
     },
     INSTALLA_AGGIORNAMENTO: (a) => {
       const o = a._output || {};
