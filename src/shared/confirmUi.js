@@ -971,11 +971,11 @@
       t.click();
       return true;
     },
-    // Clicca un bottone: which = 'ok' | 'cancel' | 'danger' | 'altro'.
+    // Clicca un bottone ('ok' | 'cancel' | 'danger' | 'altro') o un rimando del riquadro ('mostra' | 'riprova').
     // Ritorna false se non c'è dialogo, bottone assente o disabilitato.
     click(which) {
       if (!active) return false;
-      const btn = active.root.querySelector('.sn-confirm-btn-' + which);
+      const btn = active.root.querySelector(/^(mostra|riprova)$/.test(which) ? '.sn-confirm-' + which : '.sn-confirm-btn-' + which);
       if (!btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return false;
       btn.click();
       return true;
