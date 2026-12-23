@@ -35,10 +35,8 @@ for (const tema of ['light', 'dark']) {
   test(`la riunione vera che da dietro suona, si silenzia, si riattiva e tace tiene nome e X (${tema})`, async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(120_000);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoPronta);
-    await app.evaluate(({ BrowserWindow, nativeTheme }, tema) => {
-      nativeTheme.themeSource = tema;
-      BrowserWindow.getAllWindows().find((w) => w._filoTabs).setSize(1280, 800);
-    }, tema);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).setSize(1280, 800));
+    await shell.evaluate((theme) => window.filoShell.message({ type: 'update_settings', settings: { theme } }), tema);
     const riunione = await openTab(testServer.html(RIUNIONE));
     const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
     const si = shell.locator('#permesso-bar').getByRole('button', { name: 'Consenti', exact: true });
