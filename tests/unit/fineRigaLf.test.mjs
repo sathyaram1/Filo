@@ -120,7 +120,14 @@ describe('fine riga: LF in ogni copia di lavoro', () => {
     assert.ok(shLf(testo),
       'manca `*.sh text eol=lf`: gli hook vengono eseguiti da bash, lì un CRLF è uno script che non parte');
     assert.ok(eseguitoLf(testo, 'gradlew'), 'manca `gradlew text eol=lf`: lo esegue la shell, e non ha un\'estensione che lo dica');
-    assert.equal(attributi(testo, '*.jar').get('binary'), true, 'manca `*.jar binary`: il wrapper di Gradle non è testo');
+  });
+
+  test('di jar è opaco per attributo solo il wrapper di Gradle: un altro non passa sotto la stessa regola', () => {
+    const binario = (f) => execFileSync('git', ['check-attr', 'binary', '--', f], { cwd: ROOT, encoding: 'utf8' }).trim().split(': ').pop();
+    assert.equal(binario('android/gradle/wrapper/gradle-wrapper.jar'), 'set');
+    for (const f of ['altro.jar', 'scripts/altro.jar', 'android/app/libs/altro.jar', 'android/gradle/wrapper/altro.jar']) {
+      assert.equal(binario(f), 'unspecified', f);
+    }
   });
 
   test('i file del progetto Android sono fra quelli controllati', () => {
