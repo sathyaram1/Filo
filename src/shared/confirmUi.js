@@ -1028,5 +1028,16 @@
     }, ospite).then((x) => x === true);
   }
 
-  global.SN_CONFIRM_UI = { confirm, confirmTyped, dopoRilettura, notify, chiudi, _test };
+  // Un comando scritto a mano (la home, Esegui dell'Editor): la domanda è quella che il main ha preparato (`shell:vaglia`),
+  // col riquadro e con le parole quando le vuole. Chi la chiede passa da qui, o le due strade tornano a divergere (#1908).
+  function comandoAMano(v, ospite = null) {
+    const d = v && typeof v === 'object' ? v : {};
+    const opts = {
+      text: '', parti: Array.isArray(d.parti) ? d.parti : [], avviso: typeof d.avviso === 'string' ? d.avviso : '',
+      ...(d.riquadro ? { riquadro: d.riquadro } : {}),
+    };
+    return d.digita ? confirmTyped(opts, ospite) : confirm(opts, ospite);
+  }
+
+  global.SN_CONFIRM_UI = { confirm, confirmTyped, comandoAMano, dopoRilettura, notify, chiudi, _test };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
