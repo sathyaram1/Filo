@@ -67,6 +67,8 @@ test('Ricarica gira finché la pagina carica, nella finestra, nella barra e nel 
     expect(await animazioni(freccia)).toBeGreaterThan(0);
     const fermo = await disegno(freccia);
     const giro = () => freccia.evaluate((b) => getComputedStyle(b.querySelector('svg[data-ic] > *')).transform);
+    const dbg = () => freccia.evaluate((b) => JSON.stringify({ t: document.timeline.currentTime, v: document.visibilityState, a: b.querySelector('svg').getAnimations({ subtree: true }).map((a) => [a.playState, a.currentTime, a.startTime, a.effect.target.outerHTML]) }));
+    console.log(await dbg()); await new Promise((r) => setTimeout(r, 400)); console.log(await dbg());
     const prima = await giro();
     await expect.poll(giro, { message: 'la freccia non gira davvero' }).not.toBe(prima);
 
