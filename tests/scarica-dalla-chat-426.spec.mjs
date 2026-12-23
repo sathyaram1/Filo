@@ -169,7 +169,7 @@ test('in chat, un\'esportazione fatta da pulsanti della pagina: Filo li preme e 
     const scheda = await openTab(url);
     await expect(scheda.locator('#esporta')).toBeVisible({ timeout: 15000 });
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'd0', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Elimina mazzo' }) }] },
+      { toolCalls: [dichiaraWeb, { id: 'd0',name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Elimina mazzo' }) }] },
       { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta' }) }] },
       { toolCalls: [{ id: 'd2', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Scarica .txt' }) }] },
       { text: 'Eccolo nei Download.' },
