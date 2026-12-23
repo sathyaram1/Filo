@@ -218,7 +218,7 @@ async function rimettiUno(f, voci) {
   try {
     if (da) { try { await fsp.lstat(da); } catch (_) { da = ''; } }
     // Già rimesso da un'altra strada (la chat, il cestino del sistema): il file è lì, ed è lui.
-    if (!da && f.ino && await numeroDelFile(f.percorso) === f.ino) return { ok: true, gia: true, percorso: f.percorso, nome: f.nome };
+    if (!da && await eLui(f.percorso, f)) return { ok: true, gia: true, percorso: f.percorso, nome: f.nome };
     if (!da && process.platform === 'darwin') {
       const e = await finder();
       if (e.errore === 'permesso') return { ok: false, nome: f.nome, perche: PERCHE.permesso };
