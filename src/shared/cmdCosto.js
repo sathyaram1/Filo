@@ -329,7 +329,7 @@
   const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
     'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
-  const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup']);
+  const DAVANTI = new Set([...ADMIN, ...LANCIATORI]);
   const prima = (s) => {
     const o = String(s).trim().replace(/^[("'`]+/, '').split(/\s+/).map((x) => x.replace(/^["'(]+|["')]+$/g, ''));
     const t = o.map((x) => x.toLowerCase());
