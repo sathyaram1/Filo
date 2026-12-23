@@ -295,10 +295,11 @@ function rigaDeiTasti(bolla) {
   }
   return riga;
 }
-// L'ultima immagine del turno non è riuscita per una causa che può passare (#3497): il motivo lo dice la risposta.
+// I disegni del turno non riusciti per una causa che può passare (#3497): il motivo lo dice la risposta, il tasto porta
+// con sé quali rifare, perché sotto ce ne possono essere altri.
 function offriRiprovaImmagine(bolla, azioni) {
-  const ultima = azioni.filter((a) => a && a.type === 'GENERA_IMMAGINE').pop();
-  if (!ultima || !ultima._output || !ultima._output.riprova) return;
+  const testo = window.SN_IMMAGINI_RISPOSTA.chiediDiRifare(window.SN_IMMAGINI_RISPOSTA.daRifare(azioni));
+  if (!testo) return;
   const riga = rigaDeiTasti(bolla);
   const tasto = document.createElement('button');
   tasto.type = 'button';
