@@ -197,7 +197,13 @@ test('con «solo modelli a pesi aperti» disegna Klein', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app, { openWeightsOnly: true });
   const h = await home(app);
+  // Il produttore aspetta la fotografia dell'attesa, che sullo schermo virtuale dura più del disegno.
+  let libera;
+  stato.fermo = new Promise((r) => { libera = r; });
   await chiedi(h, 'disegnami un gatto');
+  await expect(h.locator('.dash-activity').last()).toContainText('Disegno', { timeout: 20_000 });
+  await h.screenshot({ path: join(SHOTS, '3497-attesa.png') });
+  libera();
   await expect(foto(h)).toHaveCount(1, { timeout: 30_000 });
   expect(stato.immagini.map((r) => r.model)).toEqual([KLEIN]);
 });
