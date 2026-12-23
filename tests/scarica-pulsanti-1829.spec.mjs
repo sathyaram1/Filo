@@ -50,6 +50,8 @@ async function server() {
     req.on('end', () => {
       const p = req.url.split('?')[0];
       if (req.method !== 'GET') ricevuti.push(p === '/arrivato' ? corpo : p);
+      if (p !== '/favicon.ico') chiesti.push(req.url);
+      if (p === '/file.csv') { res.writeHead(200, { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="file.csv"' }); res.end('1 Sol Ring'); return; }
       res.setHeader('content-type', 'text/html; charset=utf-8');
       res.end(`<!doctype html><meta charset="utf-8">${PAGINE[p] || '<title>Fatto</title><p>Fatto</p>'}`);
     });
