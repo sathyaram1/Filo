@@ -157,10 +157,11 @@ Quando il lavoro è quasi chiuso lancia `npm run finish:check`, in sottofondo:
 un rosso lì ti tornerebbe indietro come rilievo grave. Il suo esito lo leggi
 prima di consegnare, e il rilascio aspetta che sia finito.
 
-**La prova che tiene chiuso il difetto va dove verrà rilanciata per sempre**:
-`tests/<feature>.spec.mjs`, o `tests/unit/` per la logica pura. Non in
-`tests/verifica/<numero>/`: quella è la memoria dei giri di verifica, la scrive
-chi verifica e la suite non la raccoglie. Se il ramo ce l'ha già (una ripresa),
+**La prova con cui hai verificato resta solo se passa la domanda del criterio
+11**; le altre le togli prima di consegnare. Quella che resta va nello spec
+dell'area, `tests/<feature>.spec.mjs`, o in `tests/unit/` per la logica pura.
+Non in `tests/verifica/<numero>/`: quella è la memoria dei giri di verifica, la
+scrive chi verifica e su `main` non arriva. Se il ramo ce l'ha già (una ripresa),
 non rilanciarla tutta: quella cartella la corre chi verifica, in partenza, ed è
 l'unica corsa del giro. Lancia la singola prova solo se stai chiudendo proprio
 il rilievo che riproduce.
