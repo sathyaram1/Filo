@@ -48,11 +48,23 @@
       else if (ch === '"') k = fineDoppie(s, k + 1, come, prof);
       else if (come.posix && ch === '`') k = fineAccento(s, k + 1);
       else if (ch === '#' && /[\s;(|&]/.test(s[k - 1] || ' ')) k = fino(s, k, '\n');
-      else if (ch === '(') n += 1;
-      else if (ch === ')' && !--n) return k;
+      else if (ch === apre) n += 1;
+      else if (ch === chiude && !--n) return k;
     }
     return s.length;
   }
+  // La parola dopo `<<<`, com'è scritta.
+  function fineParola(s, k, come) {
+    for (; k < s.length && !/[\s|;&<>()]/.test(s[k]); k++) {
+      if (s[k] === '\\') k += 1;
+      else if (s[k] === '\'') k = fino(s, k + 1, '\'');
+      else if (s[k] === '"') k = fineDoppie(s, k + 1, come, 0);
+      else if (s[k] === '`') k = fineAccento(s, k + 1);
+      else if (s[k] === '$' && s[k + 1] === '(') k = fineGruppo(s, k + 2, come);
+    }
+    return Math.min(k, s.length);
+  }
+  const STRINGA_PS = /^\s*(?:'[^']*'|"[^"$`]*")\s*$/;
 
   // Un carattere che un escape rende testo: fra virgolette, così chi legge le parole dopo non lo prende per un segno.
   const letterale = (ch) => (ch === '"' ? '\'"\'' : /[\s|;&<>()'^`]/.test(ch) ? `"${ch}"` : ch);
