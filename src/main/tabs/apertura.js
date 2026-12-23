@@ -51,7 +51,7 @@ const INTERNAL_PRELOAD = path.join(__dirname, '..', '..', 'preload', 'internal-p
 function idInUso(id) {
   for (const w of BrowserWindow.getAllWindows()) {
     const tm = w && !w.isDestroyed?.() && w._filoTabs;
-    if (tm && Array.isArray(tm.tabs) && tm.tabs.some((t) => t.id === id)) return true;
+    if (tm && Array.isArray(tm.tabs) && tm._schedaPerId(id)) return true;
   }
   return false;
 }
