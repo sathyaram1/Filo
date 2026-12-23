@@ -98,6 +98,7 @@ test('un\'azione usata molto si avvicina al clic il giorno dopo, mai a menu aper
   await page.locator('#vai').click({ button: 'right' });
   await expect(menu.piu).toBeVisible();
   const prima = await inVista(menu);
+  expect(prima.length).toBeGreaterThan(2);
   const ultima = prima.at(-1);
   await page.keyboard.press('Escape');
   const usa = async (n) => {
