@@ -32,7 +32,6 @@ import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICAT
 import { cosaDelBlocco } from './lib/attese-messaggio.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
-import '../src/shared/patchNotes.js';
 import '../src/shared/filoContesto.js';
 import '../src/shared/manutentoreOrdine.js';
 
