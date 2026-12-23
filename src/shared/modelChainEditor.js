@@ -60,6 +60,7 @@
       [A.FILE_NAME, 'options_action_file_name'],
       [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
       [A.WIFI_RETE, 'options_action_wifi_network'],
+      [A.RIFLESSIONE, 'options_action_riflessione'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
       [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
