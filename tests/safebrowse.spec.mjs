@@ -1121,7 +1121,7 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
       + 'location.pathname+"?client_id=1&redirect_uri=x&t="+(++i))},150)</script>',
   });
   const verdetto = await gsbInAttesa(app, h);
-  await (await diag(app, 'scheda', () => apriSenzaAspettare(app, shell, `https://${h}/login`))).click('#accedi');
+  await (await apriSenzaAspettare(app, shell, `https://${h}/login`)).click('#accedi');
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([expect.stringMatching(/oauth\/authorize.*&t=\d/)]);
   await verdetto.arriva();
   const avviso = await vistaAvviso(app);
