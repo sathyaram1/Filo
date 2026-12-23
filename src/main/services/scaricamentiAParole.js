@@ -4,7 +4,7 @@
 
 const Azioni = require('../../shared/azioniScaricamento');
 
-const COMANDI =Object.freeze({
+const COMANDI = Object.freeze({
   download_pause: { id: 'pausa', niente: 'nessuno scaricamento in corso si può mettere in pausa' },
   download_resume: { id: 'riprendi', niente: 'nessuno scaricamento è in pausa' },
   download_cancel: { id: 'annulla', niente: 'nessuno scaricamento è in corso' },
