@@ -145,7 +145,7 @@ contextBridge.exposeInMainWorld('filoShell', {
   tooltipHide: () => ipcRenderer.send('shell:tooltip-hide'),
   // #430 — la carta con l'anteprima della scheda sotto il puntatore.
   anteprima: {
-    prepara: () => ipcRenderer.send('anteprima:prepara'),
+    prepara: (dati) => ipcRenderer.send('anteprima:prepara', { clic: !!(dati && dati.clic === true) }),
     mostra: (dati) => ipcRenderer.send('anteprima:mostra', dati),
     sopra: (id) => ipcRenderer.send('scheda:sopra', id),
     nascondi: (dati) => ipcRenderer.send('anteprima:nascondi', { clic: !!(dati && dati.clic === true) }),
