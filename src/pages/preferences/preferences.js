@@ -1150,6 +1150,7 @@
       case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
       case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
       case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
+      case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
       case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
       case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
