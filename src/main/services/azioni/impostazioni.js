@@ -144,7 +144,7 @@ async function azioneInviaFeedback(action, {
       : {};
     // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
-      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo }); } catch (_) {}
+      try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo, daFilo: true }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
     }
     // #986 — scritta da Filo ma confermata dall'utente: è sua, e la ritrova con le altre. Nel registro come quelle del
