@@ -185,6 +185,6 @@
 
   global.SN_NOVITA_IN_ARRIVO = {
     NOME_ALLEGATO, FORMATO, FRASE, MAX_CARATTERI, detta: (s) => FRASE_RE.test(String(s || '')),
-    confronta, manifestoPubblico, componi, leggi, inArrivo, cerca, frase, giorno, righePerChat,
+    piuNuova, componi, leggi, inArrivo, cerca, frase, righePerChat,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
