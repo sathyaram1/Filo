@@ -2645,6 +2645,7 @@
     create: createActivity,
     esitiArchiviati,
     conRiquadri,
+    segnoRiga,
     renderActions,
     aperturaFermata,
     tellActionInActivity,
