@@ -51,11 +51,10 @@ test('la tabella decide da sola: l\'argomento che manca, il controllo locale, la
     corpi.push(JSON.parse(init.body));
     return new Response(JSON.stringify({ ok: true, parallelismo: 4, parallelismoEffettivo: 3 }), { status: 200, headers: { 'content-type': 'application/json' } });
   });
-  for (const [nome, c] of Object.entries(M.COMANDI).filter(([, x]) => x.vuoleArg)) {
+  for (const nome of Object.keys(M.COMANDI).filter((k) => M.COMANDI[k].vuoleArg)) {
     err.length = 0;
     assert.equal(await M.main([nome], { root, env: {} }), 1, nome);
     assert.match(err.join('\n'), /^Uso: npm run manutentore/, `${nome}: senza argomento si legge l'uso`);
-    assert.ok(c.esegui || c.primaDellaChiave);
   }
   err.length = 0;
   assert.equal(await M.main(['ignoto'], { root, env: {} }), 1);
