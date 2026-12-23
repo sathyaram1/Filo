@@ -397,7 +397,13 @@ async function vive(incognito) {
   const eventi = await eventiDopoCancellazione(s, incognito);
   await togli(s, incognito, (f) => (chatDellaFonte(f) != null ? chats.has(chatDellaFonte(f)) : (!eventi || eventi.has(f))));
   const visibile = (f) => !nascoste.has(chatDellaFonte(f));
-  return L().rendiFiloCompattato({ ore: L().senzaCancellate(s.ore, visibile), giorni: L().senzaCancellate(s.giorni, visibile) });
+  return { ore: L().senzaCancellate(s.ore, visibile), giorni: L().senzaCancellate(s.giorni, visibile), nascoste: L().senzaCancellate(s.nascoste, visibile) };
+}
+
+// La sezione del CONTESTO.
+async function sezione(incognito) {
+  const { ore, giorni } = await vive(inIncognito(incognito));
+  return ore.length || giorni.length ? L().rendiFiloCompattato({ ore, giorni }) : '';
 }
 
 // Le pagine e gli accaduti che il filo ha ancora, riletti solo dopo una cancellazione nuova: null se non ce n'è una o
