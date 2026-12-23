@@ -166,7 +166,7 @@ export function clienteFirestore({
   async function posta(percorso, corpo) {
     const url = `${base}/${percorso}`;
     const init = { method: 'POST', body: JSON.stringify(corpo) };
-    soloLettura(url, init);
+    controlla(url, init);
     let rinnovato = false;
     for (let tentativo = 0; ; tentativo++) {
       if (!bearer) bearer = await token({ nuovo: rinnovato });
