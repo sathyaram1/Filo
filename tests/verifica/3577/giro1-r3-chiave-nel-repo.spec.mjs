@@ -1,4 +1,4 @@
-// Verifica #3577, giro 1, rilievo 2: la chiave non finisce mai in una cartella del repo pubblico, nemmeno se il comando
+// Verifica #3577, giro 1, rilievo 3: la chiave non finisce mai in una cartella del repo pubblico, nemmeno se il comando
 // parte da una copia di lavoro (worktree) o la cartella scelta è un collegamento.
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
