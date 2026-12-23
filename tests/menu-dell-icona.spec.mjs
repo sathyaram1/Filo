@@ -20,8 +20,9 @@ const SITO = `<!doctype html><html><head><title>Icona</title></head>
   </body></html>`;
 
 const disposizione = (app) => app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_icon_layout')).sn_icon_layout || null);
-const inVista = (menu) => menu.locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia > [data-sn-icon-id]')
-  .evaluateAll((els) => els.filter((e) => e.getClientRects().length).map((e) => e.dataset.snIconId));
+const ICONE = '.sn-menu:not(.sn-menu-sub) .sn-menu-griglia [data-sn-icon-id]';
+const inVista = (menu) => menu.locator(ICONE)
+  .evaluateAll((els) => els.filter((e) => e.getClientRects().length && !e.closest('.sn-menu-altro')).map((e) => e.dataset.snIconId));
 
 async function trascina(menu, da, a) {
   const [p, q] = [await da.boundingBox(), await a.boundingBox()];
