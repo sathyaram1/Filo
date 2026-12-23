@@ -1538,6 +1538,7 @@
         righe.push(`${i + 1}. ${o.testo}${segni.length ? ` (${segni.join(', ')})` : ''}`);
         if (o.pro) righe.push(`   Pro: ${o.pro}`);
         if (o.contro) righe.push(`   Contro: ${o.contro}`);
+        if (o.bozza) righe.push('   Bozza: ha una schermata, che si vede in Gestione');
       });
     }
     if (d.consiglio && d.consiglio.perche) righe.push('', `Consiglio: opzione ${d.consiglio.opzione + 1}, ${d.consiglio.perche}`);
