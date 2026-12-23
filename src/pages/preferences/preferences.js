@@ -2409,6 +2409,7 @@
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
     $('menuIconeNome').addEventListener('change', persist);
+    $('menuIconeChiusura').addEventListener('change', persist);
     limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
     $('menuRigheSelezione').addEventListener('change', persist);
     $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
