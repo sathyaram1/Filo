@@ -253,7 +253,7 @@ const inCorso = new WeakSet();
  * alla pagina della scheda, ritrova il riquadro figlio e vede che sopra non c'è altro e che nessuno ci sta scrivendo.
  * Una pagina nascosta nessuno la guarda né ci scrive: lì il clic va al lettore senza domande.
  */
-async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediAlFrame, ora = Date.now() } = {}) {
+async function clicDalRiquadro(sender, msg, dove, { chiedi = chiediDove, ora = Date.now() } = {}) {
   const wc = sender.wc;
   if (inCorso.has(wc) || ora - (ultimoClic.get(wc) || 0) < INTERVALLO_MS) return { ok: false, code: 'presto' };
   const anelli = catena(sender);
