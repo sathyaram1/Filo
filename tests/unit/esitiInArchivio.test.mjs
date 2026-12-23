@@ -269,7 +269,7 @@ test('riletta, una chat vecchia non conta fra le fatte il nome che il suo esito 
 
 test('le righe della chat riaperta dicono fatto, non riuscito col perché, e conferma chiesta', () => {
   const righe = E.vociArchivio(TURNO).map((v) => E.rigaDellaVoce(v));
-  assert.equal(righe[0].icona, '✓');
+  assert.equal(righe[0].icona, 'FATTO');
   assert.equal(righe[1].testo, 'Comando non eseguito · la modalità terminale è spenta', 'l\'etichetta del diario in diretta');
   assert.equal(righe[2].testo, 'Conferma chiesta · Inviare questo feedback agli sviluppatori');
   assert.equal(righe[2].fallita, true);
