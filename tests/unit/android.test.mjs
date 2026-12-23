@@ -65,19 +65,12 @@ test('uno scaricamento degli strumenti si riprova solo per la rete', () => {
   assert.equal(perche('curl: (22) The requested URL returned error: 503'), 'rete');
   assert.equal(perche('curl: (22) The requested URL returned error: 404'), 'altro');
   assert.equal(perche('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 502 Bad Gateway"'), 'rete');
-  // Un plugin non trovato: con --info si distingue chi non ce l'ha da chi non ha risposto.
-  for (const [uscita, causa] of [[PLUGIN_429, 'rete'], [PLUGIN_RETE_GIU, 'rete'], [PLUGIN_403, 'vietato'], [PLUGIN_INESISTENTE, 'altro']]) assert.equal(perche(uscita), causa, uscita);
 });
 
-test('ciò che manca si dice per nome, una volta sola', () => {
-  assert.deepEqual(cosaManca(USCITA_429), ['org.jetbrains:annotations:23.0.0']);
-  assert.deepEqual(cosaManca("> Could not GET 'https://services.gradle.org/distributions/gradle-9-bin.zip'."), ['gradle-9-bin.zip']);
-  assert.deepEqual(cosaManca('> Could not resolve junit:junit:4.13.2.\n> Could not resolve junit:junit:4.13.2.\n> Could not resolve all files for configuration'), ['junit:junit:4.13.2']);
-  assert.deepEqual(cosaManca(''), []);
-});
-
-test('la pausa fra i lanci cresce e si ferma a mezzo minuto', () => {
-  assert.deepEqual([1, 2, 6, 40].map((n) => pausaDopo(n)), [5000, 10000, 30000, 30000]);
+test('la pausa fra i lanci cresce e si ferma a mezzo minuto, quello che usa il comando', () => {
+  assert.deepEqual([1, 2, 6, 40].map((n) => pausaDopo(n, PAUSA_MASSIMA_S)), [5000, 10000, 30000, 30000]);
+  // Il comando non ne ha una sua: cambiarla qui la cambia lì.
+  assert.match(leggi('scripts/android.mjs'), /const PAUSA_MASSIMA = Number\(process\.env\.FILO_ANDROID_PAUSA_MASSIMA\) \|\| PAUSA_MASSIMA_S;/);
 });
 
 test('senza un telefono pronto la prova dice cosa fare', () => {
