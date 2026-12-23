@@ -99,6 +99,8 @@ require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)
 require(path.join(SHARED, 'doppioTocco.js')); // #2372 — lettere col doppio tocco nella home (logica pura, dopo carteHome)
 require(path.join(SHARED, 'doppioCtrl.js')); // #2377 — il doppio Ctrl e le sue lettere (logica pura, dopo carteHome)
+require(path.join(SHARED, 'paroleBarra.js')); // #3450 — le parole imparate dalla barra della home (logica pura)
+require(path.join(SHARED, 'riflessione.js')); // #3450 — quando parte la riflessione, cosa può, quanto spende (logica pura)
 require(path.join(SHARED, 'registrazione.js')); // #2373 — la registrazione dello schermo: tracce, file, disco (logica pura)
 require(path.join(SHARED, 'tastieraSchermo.js')); // #1982 — la tastiera su schermo: tasti, misure, impostazioni (logica pura)
 require(path.join(SHARED, 'barraSiti.js')); // #1803 — barra dei siti della nuova scheda: voci e mosse (logica pura)
