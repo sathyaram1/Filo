@@ -53,7 +53,7 @@ test('un clic: fidato e in coda, coi due gesti di sempre nell’ordine', async (
   // «→ In coda» resta; «Segna fidato» no: dai Ricevuti fa lo stesso gesto di questo tasto (#3225).
   await expect(page.locator('#mgAcceptBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toBeHidden();
-  await page.locator('#mgActions').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
+  await page.locator('#mgOwnerBar').screenshot({ path: 'tests/.shots/fidato-e-in-coda-tasti.png' });
   const t0 = Date.now();
   await btn.click();
   await expect(page.locator('#mgToast')).toContainText('Da ora (#3140) è fidato, ed è nella Fila.');
