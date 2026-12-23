@@ -75,7 +75,13 @@ function carica() {
   return caricando;
 }
 
-async function salva(incognito) {
+// Una scrittura per volta: il temporaneo ha un nome solo, e due insieme se lo porterebbero via.
+function salva(incognito) {
+  const p = scrittura.then(() => scrivi(incognito));
+  scrittura = p.catch(() => {});
+  return p;
+}
+async function scrivi(incognito) {
   if (incognito) return;
   const s = stati.normale;
   if (!s) return;
