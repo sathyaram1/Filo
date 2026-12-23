@@ -210,11 +210,19 @@
   // Righe di memoria dimenticate per sempre (#1541), `null` tutta la memoria: se ne vanno dai campi di memoria delle
   // richieste in Cronologia AI e dalle uscite di chi scrive la memoria, anche in cache, e dalle copie dei turni passati che
   // tornano al modello (#3267). I messaggi delle chat restano. `cerano`: con `null`, le righe che la memoria aveva.
-  async function dimenticaMemoria(righe, { cerano = [] } = {}) {
+  // `diario`: righe del diario delle conversazioni (#1563.2), anche senza la loro ora o la loro data (un'azione porta la
+  // correzione com'è stata scritta); in cache e in Cronologia AI se ne vanno come i messaggi di una chat cancellata.
+  async function dimenticaMemoria(righe, { cerano = [], diario = [] } = {}) {
     const tutta = righe == null;
-    const testi = tutta ? [] : (Array.isArray(righe) ? righe : [righe]).filter((t) => typeof t === 'string' && t.trim());
+    const piene = (l) => (Array.isArray(l) ? l : [l]).filter((t) => typeof t === 'string' && t.trim());
+    const testi = tutta ? [] : piene(righe);
+    const senzaTesta = global.SN_FILO_COMPATTAZIONE?.senzaTesta || ((t) => t);
+    const delDiario = piene(piene(diario).flatMap((t) => [t, senzaTesta(t)]));
+    const ricordi = [...(tutta ? cerano : testi), ...delDiario];
+    if (!tutta && !ricordi.length) return;
+    try { global.SN_CONTESTO_FILO?.dimenticaRicordi(ricordi); } catch (e) { console.warn('[Filo] memoria nei turni passati:', e?.message || e); }
+    if (delDiario.length) await ripulisciCopie(delDiario, null);
     if (!tutta && !testi.length) return;
-    try { global.SN_CONTESTO_FILO?.dimenticaRicordi(tutta ? cerano : testi); } catch (e) { console.warn('[Filo] memoria nei turni passati:', e?.message || e); }
     const C = global.SN_AI_CACHE;
     const H = global.SN_HISTORY;
     const tocca = (v) => tutta || CA().riguardaMemoria(v, testi);
