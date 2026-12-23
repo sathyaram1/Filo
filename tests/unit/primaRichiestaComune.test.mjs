@@ -58,7 +58,7 @@ function sopraIlTetto(file, tetto = TETTO) {
   const lunghe = sezioni(file).slice(0, 4).map((s) => `${s.dove} (${s.n})`).join(', ');
   return `CLAUDE.md e i suoi import fanno ${n} caratteri (circa ${Math.round(n * TOKEN_PER_CARATTERE)} token a ogni turno), `
     + `il tetto è ${tetto}: togline almeno ${n - tetto}. Le parti più lunghe: ${lunghe}. Il racconto va in patterns/<slug>.md `
-    + `(una riga in PATTERNS.md), una regola che si controlla a macchina in una sentinella sotto tests/unit/; `
+    + `(una riga in PATTERNS.md); `
     + 'in CLAUDE.md resta una riga col rimando.';
 }
 
