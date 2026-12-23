@@ -124,8 +124,10 @@ class AvvisoSito {
     // `prima`: il numero dell'avviso di un link non ancora aperto (#965), dove «indietro» vuol dire non aprirlo; 0 se no.
     // Le parti dell'avviso (il nome di un file nel suo riquadro) passano solo nelle loro due forme.
     const parti = Array.isArray(m.parti) ? m.parti.map((p) => (typeof p === 'string' ? p : p && typeof p.citazione === 'string' ? { citazione: p.citazione } : null)) : null;
+    // `attesaMs`: quanto «Continua» può restare ad aspettare l'età del dominio prima di tornare premibile.
+    const attesaMs = Number(globalThis.SN_SAFEBROWSE && globalThis.SN_SAFEBROWSE.ATTESA_ETA_MS) || 0;
     return {
-      scheda: testo(tab.id), level: a.level, title: testo(m.title), body: testo(m.body), host, vars, prima: a.prima ? Number(a.prima.n) || 1 : 0,
+      scheda: testo(tab.id), level: a.level, title: testo(m.title), body: testo(m.body), host, vars, prima: a.prima ? Number(a.prima.n) || 1 : 0, attesaMs,
       ...(parti && !parti.includes(null) ? { parti } : {}),
     };
   }

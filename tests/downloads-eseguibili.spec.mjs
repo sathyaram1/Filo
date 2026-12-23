@@ -14,7 +14,7 @@
 // clic → rossi.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { existsSync, readdirSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -489,7 +489,7 @@ test('risposto altrove, la domanda nel pannello si ritira', async ({ app, shell,
     // 3) Voce tolta dall'elenco col tasto destro, senza rispondere.
     await expect(rigaDl('tre.exe')).toBeVisible({ timeout: 15000 });
     await rigaDl('tre.exe').click({ button: 'right' });
-    await menuDi(dl).scegli('Rimuovi dalla lista');
+    await menuDi(dl).scegli('Rimuovi');
     await expect.poll(() => voce(shell, 'tre.exe'), { timeout: 10000 }).toBeNull();
     await expect(domanda(shell, 'tre.exe')).toHaveCount(0, { timeout: 10000 });
   } finally {

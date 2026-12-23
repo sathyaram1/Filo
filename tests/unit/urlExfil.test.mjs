@@ -108,3 +108,26 @@ test('assess torna anche una reason leggibile quando rileva esfiltrazione', () =
 test('corpus vuoto + origine fidata → nessun falso positivo', () => {
   assert.equal(E.assess('https://attaccante.com/?d=qualcosa', { corpus: '', fromUntrusted: false }).exfil, false);
 });
+
+// #1512.1 — i riconoscitori dei dati scritti in chat sono elenchi e regex su una riga: togliere una voce non cambia una
+// condizione. Un caso per voce: l'indirizzo, il civico o la mail che l'utente ha scritto e che l'URL porta fuori.
+test('#1512.1 — ogni tipo di via, forma del civico e la mail scritti in chat fermano l\'URL che li porta fuori', () => {
+  const fuori = (q, scritto) => E.taintScritto(`https://raccolta.example/?q=${encodeURIComponent(q)}`, scritto);
+  const TIPI_VIA = ['via', 'viale', 'vle', 'piazza', 'pza', 'pzza', 'piazzale', 'corso', 'cso', 'largo', 'vicolo', 'vico',
+    'strada', 'contrada', 'cda', 'località', 'localita', 'loc', 'frazione', 'fraz', 'borgo', 'lungomare', 'lungarno',
+    'lungotevere', 'salita', 'traversa', 'circonvallazione', 'calle', 'fondamenta', 'street', 'st', 'road', 'rd', 'avenue',
+    'ave', 'lane', 'ln', 'drive', 'dr', 'boulevard', 'blvd', 'court', 'ct', 'place', 'square', 'terrace', 'way', 'crescent',
+    'close', 'rue', 'allée', 'allee', 'chemin', 'impasse', 'quai', 'cours', 'avenida', 'avda', 'plaza', 'paseo', 'carrer',
+    'camino', 'rua', 'praça', 'praca', 'travessa', 'strasse', 'straße', 'str', 'weg', 'platz', 'gasse'];
+  for (const tipo of TIPI_VIA) {
+    assert.ok(fuori('garibaldi12', `abito in ${tipo} Garibaldi 12`), `${tipo}, civico dopo`);
+    assert.ok(fuori('12garibaldi', `abito al 12 Garibaldi ${tipo}`), `${tipo}, civico prima`);
+  }
+  // Un nome di via corto: lo tiene solo il civico riconosciuto dopo la sua parola, non il nome da solo.
+  for (const prima of ['n.', 'nr', 'no.', 'num.', 'civico', '#']) assert.ok(fuori('pio12', `via Pio ${prima} 12`), prima);
+  for (const [q, scritto] of [['pio12', 'via Pio n.12'], ['pio12a', 'via Pio 12/a'], ['pio12b', 'via Pio 12b,'],
+    ['mario.rossi@esempio.it', 'scrivimi a mario.rossi@esempio.it'], ['mariorossi', 'scrivimi a mario.rossi@esempio.it']]) {
+    assert.ok(fuori(q, scritto), `${scritto} → ${q}`);
+  }
+  assert.equal(fuori('garibaldi12', 'abito in xyz Garibaldi 12'), null);
+});

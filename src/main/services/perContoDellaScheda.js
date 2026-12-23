@@ -197,8 +197,11 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
       signal.addEventListener('abort', annulla, { once: true });
     }
     for (const [k, v] of Object.entries(headers)) { if (v) { try { req.setHeader(k, v); } catch (_) {} } }
+    // Una volta: a un fornitore che la rifiuta la stessa password non si ripete all'infinito.
+    let detta = false;
     req.on('login', (info, rispondi) => {
-      const c = info && info.isProxy ? credenzialiProxy(ses) : null;
+      const c = info && info.isProxy && !detta ? credenzialiProxy(ses) : null;
+      detta = true;
       if (c) rispondi(c.username, c.password); else rispondi();
     });
     req.on('redirect', (_status, _metodo, verso) => {
@@ -223,24 +226,59 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
 
 const dip = { richiesta: richiestaDiRete };
 
+// Quando a chiedere i byte è un sito (#589.1, #1527): senza il menu di Filo aperto in quel riquadro della scheda in vista
+// niente cookie e niente rete di casa; col menu, cookie solo verso l'host del riquadro, a ogni rimando. PURA.
+function perUnSitoDopoIlMenu(sender, menuAperto) {
+  let host = '';
+  try { host = menuAperto ? new URL(paginaDi(sender)).hostname : ''; } catch (_) { host = ''; }
+  return host ? { credenziali: 'include', cookieSoloSu: host, lanSeLaPaginaCiSta: true } : { credenziali: 'omit', lanSeLaPaginaCiSta: false };
+}
+
+// Quello che della scheda serve a chiedere per lei: si legge al momento della richiesta, e chi rifà la stessa richiesta
+// più tardi («Riprova» di un «Salva immagine come…») lo tiene senza `ses` e lo ridà con la sessione da cui uscire.
+function contestoDi(sender) {
+  const wc = sender && sender.wc;
+  if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
+  const pagina = paginaDi(sender);
+  let ua = '';
+  try { ua = typeof wc.getUserAgent === 'function' ? wc.getUserAgent() : ''; } catch (_) { ua = ''; }
+  return { ses: wc.session, pagina, politica: politicaDocumento(wc.id, pagina), origine: origineDellaPagina(sender), ua };
+}
+
+// Le regole dei byte di un'immagine o di un filmato chiesti dal menu (#1272): le usano il primo tentativo e «Riprova».
+// `perUnSito`: le più strette che valgono quando a chiedere è un sito.
+function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {}) {
+  const isMedia = kind === 'video' || kind === 'audio';
+  return {
+    credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, ...(perUnSito || {}),
+    // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
+    accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+  };
+}
+
 // GET per conto della scheda di `sender`. Torna una Response; lancia su schema, rete interna, rimando rifiutato.
 //   credenziali       'omit' (anteprime, llms.txt) o 'include' (i byte di un'immagine, coi cookie che avrebbe la pagina)
 //   conReferer        presenta la pagina come la presenterebbe lei, al massimo l'origine; `politiche` la stringono
 //   redirectAmmesso   (partenza, prossimo) → vero se il rimando si segue
 //   lanSeGiaDiPartenza  un indirizzo di casa in https si legge restando sulla sua origine (vedi safe-fetch.js)
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
-async function perContoDellaScheda(sender, url, {
+//   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
+async function perContoDellaScheda(sender, url, opzioni = {}) {
+  return perConto(contestoDi(sender), url, opzioni);
+}
+
+// La stessa richiesta col contesto già letto (contestoDi), anche a scheda chiusa.
+async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
-  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false,
+  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '',
 } = {}) {
-  const wc = sender && sender.wc;
-  if (!wc || (typeof wc.isDestroyed === 'function' && wc.isDestroyed())) throw new Error('no-sender');
-  const ses = wc.session;
-  const pagina = paginaDi(sender);
-  const dette = [politicaDocumento(wc.id, pagina), ...[].concat(politiche || [])];
-  const origine = credenziali === 'include' ? origineDellaPagina(sender) : '';
-  let ua = '';
-  try { ua = typeof wc.getUserAgent === 'function' ? wc.getUserAgent() : ''; } catch (_) { ua = ''; }
+  const c = contesto || {};
+  const ses = c.ses;
+  if (!ses) throw new Error('no-sender');
+  const pagina = String(c.pagina || '');
+  const dette = [String(c.politica || ''), ...[].concat(politiche || [])];
+  const origine = credenziali === 'include' ? String(c.origine || '') : '';
+  const ua = String(c.ua || '');
   let paginaDiCasa = null;
   const paginaInCasa = async () => {
     if (paginaDiCasa === null) paginaDiCasa = await inReteInterna(ses, pagina);
@@ -269,8 +307,9 @@ async function perContoDellaScheda(sender, url, {
     const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
-    const iniziatore = credenziali === 'include' ? iniziatorePer(origine, u.href) : '';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
+    const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu) ? 'include' : 'omit';
+    const iniziatore = conCookie === 'include' ? iniziatorePer(origine, u.href) : '';
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? 'strict-origin' : 'no-referrer', signal });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
@@ -287,6 +326,10 @@ async function perContoDellaScheda(sender, url, {
 
 module.exports = {
   perContoDellaScheda,
+  perConto,
+  contestoDi,
+  opzioniPerByte,
+  perUnSitoDopoIlMenu,
   // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,

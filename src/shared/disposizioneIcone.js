@@ -36,11 +36,14 @@
     strike: v('Barrato', 'strike', 'w', 'barrare', ['barra']),
     clear: v('Togli stile', 'eraser', 'y', 'togliere la formattazione'),
     save: v('Salva', 'download', 's', 'salvare', ['salva', 'scarica']),
-    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai']),
+    openTab: v('Apri', 'openTab', 'a', 'aprire', ['apri', 'riapri la pagina', 'vai', 'gioca']),
     ask: v('Chiedi', 'sparkles', 'k', 'chiedere a Filo', ['chiedi', 'spiega', 'spiegami']),
     transcribe: v('Trascrivi', 'transcribe', 't', 'trascrivere', ['trascrivi']),
     saveForLater: v('Per dopo', 'saveForLater', 'd', 'tenere per dopo'),
-    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia']),
+    // Prendere l'indirizzo di qualcosa ha l'aeroplanino, anche detto «Copia link» (#3069.5): i due fogli sono la cosa
+    // stessa. Il clic segue il nome della voce: «Copia…» copia, Condividi apre il riquadro dove c'è (#3069.2).
+    share: v('Condividi', 'share', 'p', 'condividere', ['condividi', 'invia', 'copia l\'indirizzo', 'copia link', 'copia il link',
+      'copia url', 'copia l\'url', 'copia il collegamento']),
     redeemInvite: v('Invito', 'ticket', 'u', 'usare l\'invito', ['usa']),
     playPause: v('Riproduci', 'play', 'k', 'riprodurre', ['riproduci']),
     mute: v('Audio', 'volume', 'm', 'accendere o spegnere l\'audio'),
@@ -48,7 +51,8 @@
     loop: v('Ripeti', 'repeat', 'r', 'ripetere in continuo', ['ripeti']),
     pip: v('Finestra mobile', 'pip', 'i', 'staccare in una finestra mobile'),
     controls: v('Controlli', 'sliders', 'w', 'mostrare i controlli'),
-    help: v('Aiuto', 'help', 'h', 'chiedere aiuto', ['aiuto']),
+    // La f del logo (#3069.7): il fumetto resta solo ai feedback.
+    help: v('Chiedi a Filo', 'filoLogo', 'h', 'chiedere a Filo', ['aiuto', 'chiedi a filo']),
     stopReading: v('Ferma lettura', 'stopReading', 'q', 'fermare la lettura'),
     showOriginal: v('Originale', 'showOriginal', 'o', 'tornare al testo originale'),
     zoom: v('Dimensione', 'zoomPagina', '0', 'cambiare la dimensione'),
@@ -56,6 +60,8 @@
     feedback: v('Feedback', 'feedback', 'j', 'mandare un feedback', ['segnala']),
     filoOff: v('Spegni Filo', 'power', '8', 'spegnere Filo', ['spegni filo', 'accendi filo']),
     redteam: v('Red-team', 'redteam', '7', 'inviare un attacco'),
+    // #981: solo sui siti e con gli strumenti per sviluppatori accesi in Preferenze.
+    inspect: v('Ispeziona', 'terminal', '9', 'ispezionare', ['ispeziona']),
     cookie: v('Cookie', 'cookie', '6', 'decidere i cookie'),
     // Le voci delle pagine di Filo e dei loro menu: si riconoscono dalla prima parola dell'etichetta.
     reply: v('Rispondi', 'reply', 'r', 'rispondere', ['rispondi']),
@@ -63,7 +69,7 @@
     undo: v('Annulla', 'undo', 'z', 'annullare', ['annulla']),
     redo: v('Rifai', 'redo', 'y', 'rifare', ['rifai']),
     hide: v('Nascondi', 'eyeOff', 'h', 'nascondere', ['nascondi', 'ripiega', 'chiudi lo', 'chiudi le']),
-    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'riapri la chat', 'guarda', 'vedi']),
+    show: v('Mostra', 'eye', 'o', 'mostrare', ['mostra', 'srotola', 'guarda', 'vedi']),
     remove: v('Togli', 'remove', 't', 'togliere', ['togli', 'rimuovi', 'non tenerla', 'non tenerlo', 'scollega', 'non scaricare',
       'non rispondere']),
     delete: v('Elimina', 'trash', 'x', 'eliminare', ['elimina', 'cancella', 'dimentica', 'svuota']),
@@ -86,7 +92,7 @@
     setAs: v('Imposta', 'target', 'i', 'impostare', ['imposta come']),
     put: v('Metti', 'attach', 'm', 'mettere', ['metti']),
     apply: v('Applica', 'check', 'a', 'applicare', ['applica']),
-    archive: v('Archivia', 'broom', 'v', 'archiviare', ['archivia']),
+    archive: v('Archivia', 'archive', 'v', 'archiviare', ['archivia']),
     trust: v('Fiducia', 'user', 'f', 'segnare fidato', ['segna fidata', 'segna fidato']),
     narrow: v('Restringi', 'shrink', 'r', 'restringere', ['restringi', 'riduci']),
     back: v('Torna', 'back', 'b', 'tornare', ['torna']),
@@ -117,6 +123,8 @@
     shortcut: v('Tasto', 'keycap', 'l', 'scegliere il tasto', ['assegna una lettera', 'cambia lettera', 'cambia la lettera',
       'cambia la scorciatoia']),
     country: v('Paese', 'globe', 'p', 'aprire da un altro paese', ['apri da un altro paese', 'cambia paese']),
+    // #2876: Filo fa da solo quello che arriva nella scheda.
+    observe: v('Osserva', 'osserva', 'o', 'osservare la scheda', ['osserva questa scheda', 'smetti di osservare']),
     stayLogged: v('Accesso', 'key', 'r', 'tenere l\'accesso', ['tieni l\'accesso', 'non tenere l\'accesso', 'resta connesso',
       'non restare connesso']),
     openPanel: v('Apri', 'sidebarOpen', 'a', 'aprire la barra', ['apri la barra']),
@@ -125,6 +133,11 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
+    hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
+    ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
+    blockSite: v('Blocca il sito', 'globeOff', 'b', 'bloccare il sito', ['blocca questo sito']),
+    allow: v('Consenti', 'allow', 'a', 'consentire', ['consenti sempre', 'consenti']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
@@ -138,16 +151,17 @@
     // Di cosa parlano i menu a icone della finestra, nella riga del nome a riposo (#2555.7).
     scheda: 'la scheda', schedaNuova: 'la scheda nuova', icona: 'l\'icona', barra: 'la barra laterale', ora: 'l\'ora',
     avviso: 'l\'avviso', avvisi: 'gli avvisi', schermoIntero: 'lo schermo intero', email: 'l\'email proposta',
-    scaricamento: 'lo scaricamento',
+    scaricamento: 'lo scaricamento', domandaPermesso: 'la domanda del sito', tastiera: 'la tastiera su schermo',
   });
 
   // Su ogni elemento, quando possono servire: compaiono solo se qui si possono fare (Aiuto acceso, una lettura in corso…).
   // Dietro il «+» per scelta dell'owner: la dimensione della pagina, i controlli del filmato, il red-team.
   const COMUNI = Object.freeze({
     fila: Object.freeze(['siteMenu', 'cookie', 'stopReading', 'showOriginal', 'help']),
-    altro: Object.freeze(['feedback', 'zoom', 'filoOff', 'redteam']),
+    altro: Object.freeze(['hideBox', 'ads', 'feedback', 'zoom', 'inspect', 'filoOff', 'redteam']),
     oggetti: Object.freeze({ siteMenu: ['sito'], cookie: ['riquadro'], stopReading: ['lettura'], showOriginal: ['pagina'],
-      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'] }),
+      help: ['elemento'], feedback: ['pagina'], zoom: ['pagina'], filoOff: ['sito'], redteam: ['pagina'], hideBox: ['riquadro'],
+      ads: ['sito'], inspect: ['elemento'] }),
   });
 
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».
@@ -172,15 +186,18 @@
       ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
     testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
-    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'openTab', 'ask', 'search'], ['transcribe', 'saveForLater', 'share'],
-      { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine', 'indirizzoImmagine', 'link'], openTab: ['link'], ask: ['immagine'],
-        search: ['immagine'], transcribe: ['immagine'] }),
-    link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'copy', 'save', 'saveForLater', 'share'], [],
-      { ...DEL_LINK, openTab: ['link'], copy: ['link'], save: ['file'] }),
-    media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'copy'],
-      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater', 'share'],
+    // Copia solo quando la cosa stessa va negli appunti; prenderne l'indirizzo è Condividi (#3069.5). «Chiedi a Filo»
+    // su un'immagine è l'Aiuto con l'immagine allegata: un'icona sola, l'Aiuto senza immagine fra le sue varianti.
+    // Modifica apre gli strumenti della foto (#2347).
+    immagine: contesto('su un\'immagine', ['redeemInvite', 'save', 'copy', 'edit', 'openTab', 'search'], ['transcribe', 'saveForLater', 'share'],
+      { ...DEL_LINK, save: ['immagine', 'file'], copy: ['immagine'], share: ['link', 'indirizzoImmagine'], openTab: ['link'],
+        help: ['immagine', 'elemento'], search: ['immagine'], transcribe: ['immagine'], edit: ['immagine'] }),
+    link: contesto('su un collegamento', ['redeemInvite', 'openTab', 'save', 'saveForLater', 'share'], [],
+      { ...DEL_LINK, openTab: ['link'], save: ['file'] }),
+    media: contesto('su un filmato o un audio', ['playPause', 'mute', 'speed', 'transcribe', 'save', 'openTab', 'share'],
+      ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
       { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
-        save: ['media', 'file'], openTab: ['link'], copy: ['indirizzoMedia', 'link'], transcribe: ['media'] }),
+        save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
     cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
@@ -199,7 +216,8 @@
   function verboDellEtichetta(etichetta) {
     // Un segno davanti («⏳ Aspetta», «🤝 Segna fidato») non è il verbo; «✓ Invia» sì, ed è nell'elenco.
     const t = pulita(etichetta).replace(/^[^\p{L}\p{N}✓]+/u, '');
-    const basso = t.toLowerCase();
+    // L'apostrofo tipografico («Copia l’indirizzo» delle pagine) vale quello dritto delle parole; un carattere per uno.
+    const basso = t.toLowerCase().replace(/[’‘ʼ]/g, '\'');
     for (const [p, id] of PAROLE) {
       if (!basso.startsWith(p)) continue;
       const dopo = basso.charAt(p.length);
@@ -266,6 +284,73 @@
   }
   const rigaDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
     [nome, oggetto, tasto ? String(tasto).toUpperCase() : ''].filter(Boolean).join(' · ');
+  // Il menu è largo quanto le icone, al più quanto il nome nudo più lungo (#3069.1): una riga che non ci sta perde prima
+  // l'oggetto, poi il tasto; l'ultima forma si accorcia coi puntini e si legge intera al passaggio.
+  const formeDelNome = ({ nome = '', oggetto = '', tasto = '' } = {}) =>
+    [...new Set([rigaDelNome({ nome, oggetto, tasto }), rigaDelNome({ nome, tasto }), rigaDelNome({ nome })])];
+  // La riga a riposo «titolo · durata»: si accorcia il titolo, la coda (durata, dimensioni, quante parole) resta (#3069.2).
+  function partiDelRiposo(testo) {
+    const t = String(testo || '');
+    const i = t.lastIndexOf(' · ');
+    return i > 0 ? { testa: t.slice(0, i), coda: t.slice(i) } : { testa: t, coda: '' };
+  }
+
+  // La riga del nome a riposo dice la cosa cliccata (#3069.2): chi chiama legge la pagina, qui solo la forma. Il testo
+  // arriva dalla pagina: chi lo mostra lo scrive come testo. '' se non c'è niente da dire (vale la frase dell'oggetto).
+  const unaRiga = (s) => pulita(s).replace(/[\u0000-\u001f\u007f]/g, '');
+  function durata(sec) {
+    if (sec === Infinity) return 'in diretta';
+    const n = Math.floor(Number(sec));
+    if (!Number.isFinite(n) || n <= 0) return '';
+    const due = (x) => String(x).padStart(2, '0');
+    const h = Math.floor(n / 3600);
+    const m = Math.floor((n % 3600) / 60);
+    return h ? `${h}:${due(m)}:${due(n % 60)}` : `${m}:${due(n % 60)}`;
+  }
+  // «Titolo - YouTube» → «Titolo»: il nome del sito sta già nella scheda. Il contatore davanti («(3) ») no.
+  function senzaSito(titolo, host = '') {
+    const t = unaRiga(titolo).replace(/^\(\d+\+?\)\s+/, '');
+    const parti = String(host || '').toLowerCase().replace(/^www\./, '').split('.');
+    const sito = parti.length > 1 ? parti[parti.length - 2] : parti[0];
+    const m = /^(.+?)\s+[-|–—·]\s+([^-|–—·]+)$/.exec(t);
+    const coda = m ? m[2].toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+    return m && sito && coda && (coda === sito || coda.includes(sito) || sito.includes(coda)) ? m[1].trim() : t;
+  }
+  function doveVa(url) {
+    let u;
+    try { u = new URL(String(url || '')); } catch (_) { return ''; }
+    if (u.protocol === 'mailto:' || u.protocol === 'tel:') return unaRiga(decodeURIComponent(u.pathname));
+    if (!/^(https?|filo|file):$/.test(u.protocol)) return '';
+    let percorso = u.pathname;
+    try { percorso = decodeURIComponent(percorso); } catch (_) {}
+    percorso = percorso.replace(/\/+$/, '');
+    const dove = u.protocol === 'file:' ? percorso : `${u.protocol === 'filo:' ? 'filo://' : ''}${u.host.replace(/^www\./, '')}${percorso}`;
+    return unaRiga(dove);
+  }
+  function primeParole(testo, quante = 6) {
+    const parole = unaRiga(testo).split(' ').filter((p) => /[\p{L}\p{N}]/u.test(p));
+    if (!parole.length) return '';
+    const inizio = parole.slice(0, quante).join(' ');
+    return `«${inizio}${parole.length > quante ? '…' : ''}» · ${parole.length === 1 ? '1 parola' : `${parole.length.toLocaleString('it-IT', { useGrouping: true })} parole`}`;
+  }
+  function dettoARiposo(cosa = {}) {
+    const c = cosa && typeof cosa === 'object' ? cosa : {};
+    const e = (...p) => p.filter(Boolean).join(' · ');
+    switch (c.tipo) {
+      case 'media': return e(senzaSito(c.titolo, c.host) || unaRiga(c.frase), durata(c.durata));
+      case 'link': return doveVa(c.url);
+      case 'immagine': {
+        const w = Math.round(Number(c.larghezza)) || 0;
+        const h = Math.round(Number(c.altezza)) || 0;
+        return e(unaRiga(c.alt), w > 0 && h > 0 ? `${w} × ${h}` : '');
+      }
+      case 'selezione': return primeParole(c.testo);
+      case 'campo': return unaRiga(c.nome);
+      // Senza titolo la pagina si dice col suo indirizzo: una riga vuota sembra un menu rotto.
+      case 'pagina': return senzaSito(c.titolo, c.host) || doveVa(c.url) || unaRiga(c.host);
+      default: return '';
+    }
+  }
 
   // Un tasto per icona: quello del verbo, o se è già preso una lettera del suo nome ancora libera. Scrive `tasto`.
   function tastiUnici(voci) {
@@ -303,9 +388,11 @@
   // Le etichette sono quelle del registro della pagina (menuIcons.js): la sentinella le tiene uguali. `verbo`: l'azione
   // dell'elenco unico che l'icona fa, che le dà il tasto nel tasto destro (voceDellIcona).
   const ICONE = Object.freeze({
-    help: { icona: 'help', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
+    help: { icona: 'filoLogo', etichetta: 'menu_help', tipo: 'aiuto', verbo: 'help' },
     translate: { icona: 'translate', etichetta: 'menu_global_translate', tipo: 'pagina', verbo: 'translate' },
     screenshot: { icona: 'screenshot', etichetta: 'menu_screenshot', tipo: 'pagina' },
+    // `inCorso`: disegno e nome mentre registra, quando lo stesso clic la ferma (#2373).
+    registra: { icona: 'record', etichetta: 'menu_record_screen', tipo: 'finestra', inCorso: Object.freeze({ icona: 'stop', etichetta: 'menu_record_stop' }) },
     screenshotCrop: { icona: 'screenshotCrop', etichetta: 'menu_screenshot_crop', tipo: 'pagina' },
     transcribe: { icona: 'transcribe', etichetta: 'menu_transcribe', tipo: 'pagina', verbo: 'transcribe' },
     share: { icona: 'share', etichetta: 'menu_share', tipo: 'pagina', verbo: 'share' },
@@ -318,20 +405,21 @@
     forward: { icona: 'forward', etichetta: 'menu_forward', tipo: 'finestra' },
     reload: { icona: 'reload', etichetta: 'menu_reload', tipo: 'finestra', verbo: 'reload' },
     closeTab: { icona: 'close', etichetta: 'menu_close_tab', tipo: 'finestra', verbo: 'close' },
-    newTab: { icona: 'filoLogo', etichetta: 'menu_new_tab', tipo: 'finestra' },
+    newTab: { icona: 'plus', etichetta: 'menu_new_tab', tipo: 'finestra' },
     incognito: { icona: 'incognito', etichetta: 'menu_incognito', tipo: 'finestra' },
     openOptions: { icona: 'models', etichetta: 'menu_open_options', tipo: 'finestra' },
     home: { icona: 'home', etichetta: 'menu_open_home', tipo: 'finestra' },
     editorApp: { icona: 'editor', etichetta: 'menu_open_editor', tipo: 'finestra' },
     feedbackApp: { icona: 'feedback', etichetta: 'menu_open_feedback', tipo: 'finestra', soloOwner: true },
+    tastiera: { icona: 'dispTastiera', etichetta: 'menu_on_screen_keyboard', tipo: 'finestra' },
   });
 
   // Le azioni sulla pagina (quelle che stavano nella riga del tasto destro) vengono dopo quelle della finestra; nella
   // fila di partenza ci sono solo le azioni dell'elemento (#1434).
   const DEFAULT = Object.freeze({
     bar: Object.freeze(['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'screenshot', 'share', 'saveForLater', 'qrCode', 'newTab']),
-    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker']),
+      'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']),
+    secondary: Object.freeze(['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']),
     ...Object.fromEntries(Object.entries(CONTESTI).flatMap(([ctx, c]) => [
       [zonaFila(ctx), Object.freeze(c.fila.map((a) => `${ctx}:${a}`))],
       [zonaAltro(ctx), Object.freeze(c.altro.map((a) => `${ctx}:${a}`))],
@@ -340,6 +428,19 @@
 
   // Ritirate dal registro: restando nel salvato farebbero bottoni fantasma.
   const RITIRATE = Object.freeze(['openForLater']);
+  // Ritirate con un'erede (#3069): nella disposizione salvata l'erede prende il posto della ritirata, ovunque fosse.
+  const SOSTITUITE = Object.freeze({ 'media:copy': 'media:share', 'immagine:ask': 'immagine:help' });
+  function conLeEredi(salvato) {
+    const out = { ...salvato };
+    const zone = Object.keys(out).filter((z) => Array.isArray(out[z]));
+    for (const [vecchia, nuova] of Object.entries(SOSTITUITE)) {
+      const dove = zone.find((z) => out[z].includes(vecchia));
+      if (!dove) continue;
+      for (const z of zone) out[z] = out[z].filter((id) => id !== nuova);
+      out[dove] = out[dove].map((id) => (id === vecchia ? nuova : id));
+    }
+    return out;
+  }
 
   // Il default di prima dei sei posti: trovato identico, non era mai stato toccato.
   const DEFAULT_ANTICO = Object.freeze({
@@ -348,9 +449,13 @@
   });
 
   // Nate dopo che qualcuno si era già salvato la disposizione: senza, non le vedrebbe mai.
-  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help']);
+  const AGGIUNTE = Object.freeze(['incognito', 'qrCode', 'colorPicker', 'closeTab', 'screenshotCrop', 'transcribe', 'newTab', 'openOptions', 'home', 'editorApp', 'feedbackApp', 'help', 'registra', 'tastiera']);
   // Fra le aggiunte, quelle che arrivano in cima alla barra invece che in fondo.
   const IN_CIMA = Object.freeze(['help']);
+  // Fra le aggiunte, quelle che arrivano accanto a una sorella, dovunque l'utente l'abbia messa.
+  const ACCANTO = Object.freeze({ registra: 'screenshot' });
+  // Fra le aggiunte, quelle che arrivano in fondo a «Altro…»: le icone che l'utente già vede lì non scendono di un posto.
+  const IN_FONDO = Object.freeze(['tastiera']);
 
   const copia = (l) => Object.fromEntries(TUTTE.map((z) => [z, [...(Array.isArray(l[z]) ? l[z] : [])]]));
   const uguali = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]);
@@ -444,11 +549,12 @@
 
   // Disposizione salvata → disposizione da usare, e se va riscritta. La riga del tasto destro di prima finisce in
   // fondo alla barra, nel suo ordine (#1246): chi l'aveva disposta ritrova le stesse icone, una sotto l'altra.
-  function migra(salvato) {
-    if (!valida(salvato)) return { layout: copia(DEFAULT), scrivi: false };
-    if (uguali(salvato.primary, DEFAULT_ANTICO.primary) && uguali(salvato.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(salvato.bar)) {
+  function migra(originale) {
+    if (!valida(originale)) return { layout: copia(DEFAULT), scrivi: false };
+    if (uguali(originale.primary, DEFAULT_ANTICO.primary) && uguali(originale.secondary, DEFAULT_ANTICO.secondary) && !Array.isArray(originale.bar)) {
       return { layout: copia(DEFAULT), scrivi: true };
     }
+    const salvato = conLeEredi(originale);
     const visti = new Set();
     const pulisci = (arr, zona) => (Array.isArray(arr) ? arr : []).filter((id) => {
       if (!esiste(id) || RITIRATE.includes(id) || visti.has(id) || !ammessa(id, zona)) return false;
@@ -470,8 +576,12 @@
     for (const id of AGGIUNTE) {
       if (visti.has(id)) continue;
       visti.add(id);
-      if (IN_CIMA.includes(id)) barra.unshift(id);
+      const sorella = ACCANTO[id];
+      const zonaSorella = sorella && [barra, secondary].find((z) => z.includes(sorella));
+      if (zonaSorella) zonaSorella.splice(zonaSorella.indexOf(sorella) + 1, 0, id);
+      else if (IN_CIMA.includes(id)) barra.unshift(id);
       else if (GLOBALI.includes(id)) barra.push(id);
+      else if (IN_FONDO.includes(id)) secondary.push(id);
       else secondary.unshift(id);
     }
     // Le azioni di contesto che il salvato non ha (nate dopo, o prima volta con la fila) vanno al loro posto di partenza.
@@ -483,7 +593,7 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(salvato.primary) || TUTTE.some((z) => !uguali(layout[z], salvato[z]));
+    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
@@ -564,7 +674,7 @@
     const inCorso = Object.prototype.hasOwnProperty.call(VOCE_IN_CORSO, voce) ? VOCE_IN_CORSO[voce] : '';
     if (pannello !== 'chiuso' && inCorso) return { icona: 'mic', etichetta: inCorso, ascolta: voce !== 'attesa' };
     if (pannello === 'aperto') return { icona: 'mic', etichetta: 'voce_parla', ascolta: false };
-    return { icona: 'help', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
+    return { icona: 'filoLogo', etichetta: risposta ? 'aiuto_leggi_risposta' : 'menu_help', ascolta: false };
   }
 
   // La fila e l'«Altro…» di un contesto, con le sole icone che la persona vede (`vede(id)`: l'owner, l'Aiuto acceso…).
@@ -575,9 +685,28 @@
     return { fila: l[zonaFila(ctx)].filter(ok), altro: l[zonaAltro(ctx)].filter(ok) };
   }
 
+  // La riga del nome dei menu a icone, nelle pagine e nella finestra (#3069.1): `detto` è l'icona sotto il puntatore o
+  // col fuoco, vuoto quando il puntatore lascia le icone. «Solo al passaggio» richiude dopo un'attesa che copre lo spazio
+  // fra due icone; «sempre» torna subito a riposo. Senza riferimenti esterni: popup-menu.js ne porta il sorgente nella
+  // finestra. Prove: tests/unit/seguiIlNome.test.mjs.
+  function seguiIlNome(alPassaggio, { apri, chiudi, scrivi, riposo }) {
+    let attesa = null;
+    return function (detto) {
+      if (alPassaggio) {
+        clearTimeout(attesa);
+        if (!detto) { attesa = setTimeout(chiudi, 120); return; }
+        apri();
+      }
+      if (detto) scrivi(detto);
+      else riposo();
+    };
+  }
+
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
-    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome,
+    AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
+    seguiIlNome,
+    dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
   };

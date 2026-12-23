@@ -70,6 +70,7 @@ test('a fetta finita esce 5, dice chi lavora e di rilanciare', async () => {
   assert.equal(o.adesso(), 12000, 'l’ultimo passo si accorcia sulla fetta');
   assert.match(r.testo, /processo 42 «npm run finish:check»/);
   assert.match(r.testo, /Rilancia lo stesso comando, subito: ogni chiamata aspetta al massimo 12 secondi/);
+  assert.match(r.testo, /Da solo nel messaggio/, '#3262: due aspetta nello stesso messaggio girano in fila');
 });
 
 test('dove i processi non si leggono non finge di aver visto la fine', () => {

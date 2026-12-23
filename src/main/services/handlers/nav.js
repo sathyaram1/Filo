@@ -43,6 +43,15 @@ function ancoraNellaFinestra(win, wc, a) {
 module.exports = function register(on, ctx) {
   const { MSG, winOf, apriDaFilo, SCHEMI_USCITA } = ctx;
 
+  // «Ispeziona» del tasto destro (#981): il punto è quello del tasto destro che il main ha visto; dal menu aperto da
+  // tastiera, senza un punto, si aprono gli strumenti e basta. Le regole su dove si aprono stanno in strumentiSviluppo.js.
+  on(MSG.STRUMENTI_ISPEZIONA, async (_msg, sender) => {
+    const wc = sender && sender.wc;
+    const c = wc && wc._filoTastoDestro;
+    const punto = c && Date.now() - c.alle < 60_000 ? { x: c.x, y: c.y } : null;
+    return { ok: require('../../strumentiSviluppo').apri(wc, punto) };
+  });
+
   // Confine d'origine sui comandi distruttivi: chiudere tutte le schede o l'app non è mai
   // legittimo per una pagina web. Vedi handlers/origine.js.
   const isFilo = (origin) => String(origin || '').startsWith('filo://');
@@ -108,14 +117,17 @@ module.exports = function register(on, ctx) {
   on(MSG.OPEN_URL, async (msg, sender, origin) => {
     const win = winOf(sender);
     if (!win?._filoTabs || !msg.url) return { ok: true };
-    const url = String(msg.url);
+    // Si giudica quello che diventa caricandolo: «localhost:3000» è una pagina e passa dalla porta come le altre (#1318).
+    const url = globalThis.SN_URL_NAV?.indirizzoDaCaricare?.(String(msg.url)) || String(msg.url);
     // Da una pagina di Filo un indirizzo web o di posta passa dalla porta delle uscite (#810); `parole` = scritto dall'utente.
     if (isFilo(origin) && SCHEMI_USCITA.test(url)) {
       const parole = (Array.isArray(msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').join('\n');
       // `parole` le manda solo la barra della home, con quello che l'utente ha scritto: per il giudizio sui siti è un
       // indirizzo scritto a mano.
-      // Un clic su un collegamento di Filo vale per la pagina d'arrivo come un clic su un sito; l'Invio di chi scrive no.
-      const origine = parole.trim() ? { tipo: 'scritto' } : { tipo: 'filo', gesto: require('../permessiPagine').gestoDellUtente(sender?.wc) };
+      // Il clic o l'Invio dell'utente su Filo vale per la pagina d'arrivo come un clic sul sito (#814.12); fra l'Invio e
+      // l'apertura la barra può aspettare il controllo che il sito esista.
+      const P = require('../permessiPagine');
+      const origine = parole.trim() ? { tipo: 'scritto', gesto: P.gestoDellUtente(sender?.wc, P.GESTO_FILO_MS) } : { tipo: 'filo', gesto: P.gestoDellUtente(sender?.wc) };
       const r = await apriDaFilo(url, { wc: sender?.wc, parole, apri: () => win._filoTabs.openTab(url, { origine }) });
       return { ok: true, ...r };
     }
@@ -127,7 +139,7 @@ module.exports = function register(on, ctx) {
       return require('../fileDelComputer').apriDaUnClic(win, url);
     }
     if (/^filo:/i.test(url) && isFilo(origin)) contaPagina(url, msg.via, win);
-    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto } } : {});
+    win._filoTabs.openTab(url, daPagina ? { origine: { tipo: 'link', da: sender.url, gesto }, mittente: sender.wc } : {});
     return { ok: true };
   });
 
@@ -239,12 +251,19 @@ module.exports = function register(on, ctx) {
   on(MSG.OPEN_NEW_TAB, async (msg, sender, origin) => {
     const win = winOf(sender);
     if (filoNegatoAllaPagina(msg.url, sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    if (win?._filoTabs) {
-      // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
-      if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
-      const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/');
-      if (msg.url) apri(); else contata('new-tab', apri);
+    if (!win?._filoTabs) return { ok: true };
+    // Dal tasto destro sulla pagina di un file, un collegamento che la sua scheda legge si apre come col Ctrl+clic.
+    if (msg.url && sender?.tab?.id && win._filoTabs.apriFileDallaScheda(sender.tab.id, String(msg.url))) return { ok: true };
+    let pagina = '';
+    try { pagina = sender?.wc ? String(sender.wc.getURL() || '') : ''; } catch (_) {}
+    // Un file scelto su una pagina web (il suo «Apri in nuova tab»): il percorso l'ha scritto lei, l'avviso nomina il sito.
+    if (/^https?:/i.test(pagina) && msg.url && require('../../tabs').isWebUnsafeNav(String(msg.url))) {
+      win._filoTabs.apriDaCollegamento(String(msg.url), { fromUrl: pagina });
+      return { ok: true };
     }
+    const mittente = daPaginaNonDiFilo(sender) ? sender.wc : null;
+    const apri = () => win._filoTabs.openTab(msg.url || 'filo://newtab/', { mittente });
+    if (msg.url) apri(); else contata('new-tab', apri);
     return { ok: true };
   });
 
@@ -316,27 +335,14 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   };
 
-  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender) => frameBridge(msg, sender, {
-    type: MSG.TOP_FRAME_COMMAND,
-    surface: String(msg?.surface || ''),
-  }));
+  on(MSG.RUN_IN_TOP_FRAME, async (msg, sender, origin) => {
+    if (!require('../appuntiDaiSiti').sceltaDallUtenteQui(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return frameBridge(msg, sender, { type: MSG.TOP_FRAME_COMMAND, surface: String(msg?.surface || '') });
+  });
 
   on(MSG.CLOSE_OTHER_MENUS, async (msg, sender) => frameBridge(msg, sender, {
     type: MSG.CLOSE_OTHER_MENUS,
   }));
-
-  // #589.11 — alla sola pagina che contiene il riquadro mittente: è il main a dire chi chiede, non lo script del
-  // riquadro, che da qui non passa.
-  on(MSG.VISTO_SOSPENDI, async (msg, sender) => {
-    const madre = sender && sender.frame && sender.frame.parent;
-    if (!madre || madre.detached) return { ok: false, error: 'no-parent' };
-    try {
-      madre.send('filo:broadcast', { type: MSG.VISTO_PERMESSO, n: String(msg?.n || '').slice(0, 64), si: msg?.si ? 1 : 0 });
-    } catch (e) {
-      return { ok: false, error: e.message || String(e) };
-    }
-    return { ok: true };
-  });
 
   // #407 — «Traduci la pagina» deve arrivare anche dentro i riquadri
   // incorporati (post incorporati, blocchi commenti, moduli di iscrizione).

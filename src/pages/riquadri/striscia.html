@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <title>Filo al lavoro</title>
+  <link rel="stylesheet" href="filo://style/theme.css" />
+  <link rel="stylesheet" href="striscia.css" />
+</head>
+<body>
+  <div id="striscia" class="striscia" role="status" aria-live="polite">
+    <span class="filo" aria-hidden="true"></span>
+    <span id="passo" class="passo"></span>
+    <span id="azione" class="azione"></span>
+    <span id="tasto" class="tasto" hidden></span>
+    <button type="button" id="ferma" class="ferma" aria-label="Ferma"></button>
+  </div>
+  <script src="filo://shared/themeTokens.js"></script>
+  <script src="filo://shared/suggerimento.js"></script>
+  <script src="filo://shared/icons.js"></script>
+  <script src="striscia.js"></script>
+</body>
+</html>

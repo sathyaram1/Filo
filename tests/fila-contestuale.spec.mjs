@@ -4,7 +4,7 @@
 // trascina nei due versi, anche col menu nello strato, e a parole.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
@@ -13,7 +13,7 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { neiRiquadri } from './helpers/riquadri.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { statoBarra } from './helpers/barra.mjs';
 import { home, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,7 +114,8 @@ test('su un\'immagine la fila ha le sue azioni, e il «+» le altre; sul testo d
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
   // La fila di partenza di #2555 (disposizioneIcone.js, CONTESTI): l'Aiuto c'è in ogni menu.
   const fila = await iconeDellaFila(menu);
-  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:ask', 'immagine:search', 'immagine:help']);
+  // «Chiedi a Filo» sull'immagine è un'icona sola con l'Aiuto (#3069.7).
+  expect(fila).toEqual(['immagine:save', 'immagine:copy', 'immagine:search', 'immagine:help']);
   await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:save"]')).toHaveAttribute('aria-label', /Salva immagine/);
   await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
   const griglia = menu.locator('.sn-menu-altro');
@@ -209,7 +210,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   const avvia = async () => {
     const app = await electron.launch({
       args: [...argomentiScala, '.'], cwd: APP_ROOT,
-      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', FILO_STRATO_MENU: '0', NODE_ENV: 'test' },
+      env: { ...process.env, FILO_USER_DATA: userData, FILO_TEST_ACCOLTO: '1', NODE_ENV: 'test' },
     });
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
@@ -247,15 +248,15 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
     await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
     const leggi = menu.locator('.sn-menu-altro [data-sn-icon-id="testo:readAloud"]');
     await expect(leggi).toBeVisible();
-    // Trascinata col mouse vero davanti a «Copia», nella fila.
+    // Trascinata col mouse vero davanti a «Copia», nella fila: il mouse dello strato, dove sta il menu.
     const da = await fermo(leggi);
     const davanti = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="testo:copy"]'));
-    await page.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
-    await page.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
+    await menu.mouse.move(da.x + da.width / 2, da.y + da.height / 2);
+    await menu.mouse.down();
+    await menu.mouse.move(da.x + 10, da.y + 10, { steps: 3 });
+    await menu.mouse.move(davanti.x + 4, davanti.y + davanti.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
-    await page.mouse.up();
+    await menu.mouse.up();
     // Si vede subito, nel menu ancora aperto.
     await expect.poll(() => iconeDellaFila(menu)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search', 'testo:help']);
     await expect.poll(async () => (await salvata(app))['fila:testo'].slice(0, 4)).toEqual(['testo:readAloud', 'testo:copy', 'testo:translate', 'testo:search']);
@@ -299,62 +300,7 @@ test('un\'icona portata dal «+» alla fila resta dopo il riavvio, e «rimetti c
   }
 });
 
-test('un\'icona della barra portata nella fila del tasto destro lascia la barra, e trascinata indietro ci torna', async ({ app, openTab, testServer }) => {
-  test.setTimeout(60_000);
-  const page = await testServer.openReady(openTab, SITO(testServer.asset(PNG, 'image/png')));
-  const barra = await barraPage(app);
-  // Niente sotto il mouse: la fila della pagina ha solo l'Aiuto di ogni menu (#2555), e accoglie l'icona.
-  await page.locator('#vuoto').click({ button: 'right' });
-  const menu = menuDi(page);
-  await expect(menu.principale).toBeVisible();
-  expect(await iconeDellaFila(menu)).toEqual(['pagina:help']);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const src = await barra.locator('#nav .ico[data-id="saveForLater"]').boundingBox();
-  const m = await fermo(menu.principale);
-  const s = await statoBarra(app);
-  const alto = s.bounds.y - s.alto;
-  await barra.mouse.move(src.x + src.width / 2, src.y + src.height / 2);
-  await barra.mouse.down();
-  await barra.mouse.move(src.x + 30, src.y + 10, { steps: 3 });
-  await barra.mouse.move(m.x + 40, m.y + 12 - alto, { steps: 10 });
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-  const fila = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro)'));
-  await barra.mouse.move(fila.x + 20, fila.y + fila.height / 2 - alto, { steps: 4 });
-  await barra.mouse.up();
-  await expect.poll(async () => (await salvata(app))['fila:pagina']).toContain('saveForLater');
-  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('saveForLater');
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toBeVisible();
-  await comandaBarra(app, 'chiudi');
-
-  // Il menu dopo, sulla pagina: l'icona c'è, e premuta fa la sua azione sulla pagina.
-  await page.keyboard.press('Escape');
-  await page.locator('#vuoto').click({ button: 'right' });
-  await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]').click();
-  await expect.poll(() => app.evaluate(async () => ((await globalThis.chrome.storage.local.get('savedPages')).savedPages || []).map((x) => x.url)),
-    { timeout: 10_000 }).toContain(page.url());
-  await page.locator('#vuoto').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toBeVisible();
-
-  // Dalla fila alla barra: il trascinamento la apre, e la barra la riprende.
-  const icona = await fermo(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]'));
-  await page.mouse.move(icona.x + icona.width / 2, icona.y + icona.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(icona.x + 12, icona.y + 12, { steps: 3 });
-  await page.mouse.move(20, icona.y + 12, { steps: 8 });
-  await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
-  await pannelloFermo(barra);
-  const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
-  await page.mouse.move(30, home.y + 4, { steps: 6 });
-  await expect(barra.locator('#nav')).toHaveClass(/mira/);
-  await page.mouse.up();
-  await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'saveForLater', 'home']);
-  await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="saveForLater"]')).toHaveCount(0);
-  expect((await salvata(app))['fila:pagina']).not.toContain('saveForLater');
-});
-
 test.describe('col menu nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('la fila c\'è anche lì: un\'icona fa la sua azione, e una portata dal «+» alla fila resta', async ({ app, openTab, testServer }) => {
     // Condividi sta nella fila di partenza (#2555): a parole lo si porta nel «+», da cui il gesto lo riprende.
@@ -364,9 +310,10 @@ test.describe('col menu nello strato sopra la scheda', () => {
     const menu = menuDi(page);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
     expect(menu.superficie.url()).toMatch(/^filo:\/\/menu\//);
-    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:copy', 'link:saveForLater', 'link:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['link:openTab', 'link:saveForLater', 'link:help']);
     await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
-    await menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="link:copy"]').click();
+    await menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow').click();
+    await menu.locator('.sn-menu-altro [data-sn-icon-id="link:share"]').click();
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText()), { timeout: 10_000 }).toBe('https://esempio.it/pagina');
 
     await page.locator('#vai').click({ button: 'right' });
@@ -384,9 +331,9 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await m.mouse.move(fila.x + 6, fila.y + fila.height / 2, { steps: 8 });
     await expect(menu.locator('.sn-menu-row.sn-drop-hover')).toHaveCount(1);
     await m.mouse.up();
-    const viste = ['link:share', 'link:openTab', 'link:copy', 'link:saveForLater'];
+    const viste = ['link:share', 'link:openTab', 'link:saveForLater'];
     await expect.poll(async () => (await salvata(app))['fila:link'].filter((id) => viste.includes(id))).toEqual(viste);
-    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:copy', 'link:saveForLater', 'link:help']);
+    await expect.poll(() => iconeDellaFila(menu)).toEqual(['link:share', 'link:openTab', 'link:saveForLater', 'link:help']);
   });
 });
 
@@ -432,7 +379,7 @@ test('su un filmato e su un audio la fila ha le loro azioni, e in un campo col s
   for (const sel of ['#vid', '#aud']) {
     await page.locator(sel).click({ button: 'right' });
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro)')).toBeVisible();
-    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:copy', 'media:help']);
+    expect(await iconeDellaFila(menu)).toEqual(['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:share', 'media:help']);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="media:playPause"]')).toHaveAttribute('aria-label', /Riproduci/);
     await expect(menu.locator('.sn-menu-row:not(.sn-menu-altro) .sn-menu-row-overflow')).toBeVisible();
     await page.keyboard.press('Escape');
@@ -508,7 +455,7 @@ test('Chiedi a Filo su un\'immagine scritta nella pagina (data:) la allega con u
     return u;
   });
   await page.locator('#foto').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:ask"]').click();
+  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-icon-id="immagine:help"]').click();
   let allegati = [];
   await expect.poll(async () => {
     allegati = await neiRiquadri(app, page, () => globalThis.__filoSidebarTest?.allegati?.() || []);

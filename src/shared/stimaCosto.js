@@ -22,16 +22,19 @@
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
     voce: null,
+    // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
+    mossa: { prompt: 8000, completion: 2500 },
   });
 
   const U = (s, p) => ({ s, p });
   const FUNZIONI = {
     [A.FILO_CHAT]: ['conversazione', U('messaggio', 'messaggi')],
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
+    // Senza il contesto di Filo: la conversazione sola, come un documento.
+    [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
+    [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
-    [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
-    [A.FILO_COMPACT]: ['documento', U('riordino', 'riordini')],
     [A.FILO_COMPATTAZIONE]: ['compattazione', U('compattazione', 'compattazioni')],
     [A.FILO_TAB_TRIAGE]: ['documento', U('riordino', 'riordini')],
     [A.FILO_TAB_SUMMARY]: ['documento', U('scheda', 'schede')],
@@ -58,16 +61,23 @@
     [A.DECKS_SEARCH_FILTER]: ['breve', U('giro', 'giri')],
     [A.SAFEBROWSE_JUDGE]: ['breve', U('sito', 'siti')],
     [A.GEOBLOCK_CLASSIFY]: ['breve', U('pagina', 'pagine')],
+    [A.CATEGORIA_SITI]: ['breve', U('categoria', 'categorie')],
+    [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
+    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
+    [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
+    [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
+    [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
     [A.TTS]: ['voce', U('lettura', 'letture')],
     [A.TRANSCRIBE_AUDIO]: ['voce', U('dettatura', 'dettature')],
+    [A.DICTATION_CLEANUP]: ['breve', U('frase', 'frasi')],
   };
   const FUNZIONE_IGNOTA = ['testo', U('uso', 'usi')];
 
@@ -205,6 +215,13 @@
     const r = Number(v.toPrecision(2));
     return { testo: `${it(r, 6)} $`, circa: true };
   }
+  // Una stima per uso moltiplicata per gli usi di un mese, nella sua moneta: «circa 0,12 $ al mese». null senza stima.
+  function alMese(s, usi) {
+    if (!s || !s.ok || !(Number(usi) > 0)) return null;
+    const v = Number(s.valore) * Number(usi);
+    const c = s.modo === 'dollari' ? cifraDollari(v) : cifraCrediti(v);
+    return `${c.circa ? 'circa ' : ''}${c.testo} al mese`;
+  }
   // Quanti usi: interi sotto i cento, poi due cifre significative per difetto (1.234 → 1.200).
   function quanti(n) {
     if (n < 100) return Math.floor(n);
@@ -212,9 +229,9 @@
     return Math.floor(n / mag) * mag;
   }
 
-  // Coi crediti un modello fuori dalla loro regola non parte (#830.3): la stessa regola della chiamata e dell'avviso di voce
-  // e dettatura. Dal contesto il catalogo dei pesi aperti (`catalogoPesi`) e i pesi del registro condiviso
-  // (`pesiCondivisi`): una dichiarazione della voce vale solo se lui la conferma, come in registroConPesiCondivisi.
+  // Coi crediti un modello fuori dalla loro regola non parte (#830.3), con gli stessi giudizi dell'avviso sotto la catena
+  // (#1694.1): `modo` 'crediti' vuol dire che paga Filo, deciso nel main da modelloParte.pagaFiloPer; i pesi valgono
+  // se il registro condiviso li conferma (SN_CONST.pesiConfermati); `catalogoPesi` è il catalogo letto dal main.
   let catalogoVisto = null;
   function creditiNonPagano(entry, c) {
     const C = global.SN_CONST;
@@ -223,11 +240,7 @@
       C.registraCatalogoPesi(c.catalogoPesi);
       catalogoVisto = c.catalogoPesi;
     }
-    const P = global.SN_POLITICA_MODELLI;
-    const id = P && typeof P.idDiCatalogo === 'function' ? P.idDiCatalogo(entry.model) : entry.model;
-    const condivisi = c.pesiCondivisi || {};
-    const pesi = entry.weights != null && condivisi[id] === entry.weights ? entry.weights : undefined;
-    return !C.creditsAllowModel(entry.model, pesi);
+    return !C.creditsAllowModel(entry.model, C.pesiConfermati(entry, c.pesiCondivisi));
   }
 
   // ── La stima ─────────────────────────────────────────────────────────────
@@ -244,7 +257,7 @@
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
     if (creditiNonPagano(entry, c)) {
-      return { ok: false, motivo: 'crediti', unita, breve: 'non coi crediti', testo: 'Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.' };
+      return { ok: false, motivo: 'crediti', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
     }
     let usd = null;
     let fonte = '';
@@ -353,6 +366,6 @@
   global.SN_STIMA_COSTO = {
     TIPI, CAMPIONI_MINIMI, FINESTRA, SOGLIA_PREDEFINITA, SOGLIA_MAX,
     funzione, aConsumo, listinoDaCatalogo, prezzoDaCatalogo, prezzoDi, prezzoPer, aggiungiCampione, tokenTipici, costoUsd,
-    stima, soglia, avviso, voceDi, valuta, confronto,
+    stima, soglia, avviso, voceDi, valuta, confronto, alMese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

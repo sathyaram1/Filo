@@ -33,8 +33,8 @@ function allaCornice(wc, dati, detto) {
 // `azioni`: i bottoni del toast nella forma che la cornice capisce (src/renderer/shell.js, per esempio { label, openUrl }).
 // La forma (angolo, colonna della home, notifica del sistema) la sceglie ogni shell: `uid` fa dello stesso avviso
 // mandato a più finestre una notifica sola. `incognito`: false = solo finestre normali, true = solo incognito.
-// `carta`, `icona`, `titolo`: src/renderer/shell.js, segni().
-function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = '', tipo = '', carta = '', icona = '', titolo = '', incognito, suono } = {}) {
+// `carta`, `icona`, `titolo`: src/renderer/shell.js, segni(). `soloIn`: quella finestra sola.
+function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = '', tipo = '', carta = '', icona = '', titolo = '', incognito, suono, soloIn = null } = {}) {
   let dette = 0;
   let contato = false;
   const visto = () => {
@@ -56,11 +56,36 @@ function avvisoNellaFinestra(testo, { chiave, durataSec = 0, azioni, errore = ''
     const { BrowserWindow } = require('electron');
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win || win.isDestroyed?.() || !win._filoTabs) continue;
+      if (soloIn && win !== soloIn) continue;
       if (typeof incognito === 'boolean' && !!win._filoIncognito !== incognito) continue;
       try { if (allaCornice(win.webContents, { text: testo, opts }, visto)) dette++; } catch (_) {}
     }
   } catch (_) {}
   return dette > 0;
+}
+
+// Un avviso di Filo che non riguarda la pagina davanti (crediti, chiave, modelli, fuori politica), nella forma
+// { text, duration, rimedio, segnala } degli avvisi di pagina: va nella cornice della finestra davanti, perché nel
+// documento di un sito il sito lo leggerebbe (#1509). Nessuna davanti: tutte; con `soloDavanti` nessuna, e chi tiene
+// una coda riprova al ritorno su Filo. true se una cornice l'ha preso. Sentinella: tests/unit/avvisiDiFiloNellaBarra.test.mjs.
+function avvisoDiFilo(m, { soloDavanti = false } = {}) {
+  const testo = String((m && m.text) || '').trim();
+  if (!testo) return false;
+  const azioni = [];
+  let pagina = null;
+  try { pagina = m.rimedio ? globalThis.SN_CHAT_ERRORS.rimedioPagina(m.rimedio) : null; } catch (_) { pagina = null; }
+  if (pagina && pagina.url) azioni.push({ label: pagina.label, apriFilo: pagina.url });
+  if (typeof m.segnala === 'string' && m.segnala.trim()) {
+    azioni.push({ label: globalThis.SN_I18N?.t?.('toast_segnala') || 'Segnala', segnala: m.segnala });
+  }
+  // Un avviso con un tasto resta più a lungo: si legge e si sceglie.
+  const ms = Math.max(Number(m.duration) || 8000, azioni.length ? 15000 : 0);
+  const opzioni = { chiave: m.chiave, durataSec: Math.round(ms / 1000), azioni, errore: m.errore || '', tipo: m.tipo || '' };
+  try {
+    const win = require('electron').BrowserWindow.getAllWindows().find((w) => w && w._filoTabs && !w.isDestroyed?.() && w.isFocused?.());
+    if (win) return avvisoNellaFinestra(testo, { ...opzioni, soloIn: win });
+  } catch (_) {}
+  return soloDavanti ? false : avvisoNellaFinestra(testo, opzioni);
 }
 
 // Per chi avvisa prima che esista una finestra (la lettura dei dati all'avvio): riprova finché una cornice ascolta.
@@ -91,4 +116,4 @@ function ritiraAvviso(chiave) {
   } catch (_) {}
 }
 
-module.exports = { avvisoNellaFinestra, avvisoQuandoPronta, ritiraAvviso, allaCornice };
+module.exports = { avvisoNellaFinestra, avvisoDiFilo, avvisoQuandoPronta, ritiraAvviso, allaCornice };

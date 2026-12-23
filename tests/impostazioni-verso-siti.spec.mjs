@@ -5,6 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const CHIAVE = 'sk-or-v1-SPINTA-589-' + Date.now();
 const PROXY = 'socks5://utente-{country}:parolasegreta589@gate.provider.example:7000';
@@ -137,7 +138,13 @@ test('a un sito non arriva l\'intervista di benvenuto, e da un sito non si riscr
   expect(alSito, 'l\'intervista di benvenuto è arrivata dentro la pagina di un sito').not.toContain('INTERVISTA-589');
   expect(alSito).not.toContain('filo_onboarding_updated');
 
-  // Dal content script del sito: le scritture che il suo codice non fa sono rifiutate…
+  // Dal content script del sito, dopo un clic dell'utente sulla pagina (le scritture lo vogliono, #589.1): quelle che
+  // il suo codice non fa sono rifiutate…
+  await app.evaluate(({ BrowserWindow }, base) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    w._filoTabs.activate([...w._filoTabs.tabs].reverse().find((t) => String(t.url).startsWith(base)).id);
+  }, testServer.origin);
+  await sito.click('p');
   const esiti = JSON.parse(await nelContentScript(app, testServer.origin, `
     (async () => {
       const MSG = SN_MSG.MSG;
@@ -296,9 +303,9 @@ test('un campo nuovo dentro una sezione ammessa non arriva al sito', async ({ ap
   expect(JSON.stringify(arrivate), 'un campo mai dichiarato è arrivato al sito').not.toContain('SEGRETO-DENTRO-LA-VOCE-589');
 });
 
-// Un avviso di sistema lo mostra solo la scheda in primo piano: il sito sullo
-// sfondo non ne riceve il testo, quello davanti sì.
-test('un avviso di sistema arriva al sito in primo piano e non a quello sullo sfondo', async ({ app, openTab, testServer }) => {
+// Un avviso di Filo (i crediti finiti) sta nella barra della finestra (#1509): non ne riceve il testo né il sito sullo
+// sfondo né quello davanti.
+test('un avviso di Filo va nella barra, e non arriva né al sito in primo piano né a quello sullo sfondo', async ({ app, openTab, testServer }) => {
   const spia = `
     globalThis.__spia589t = [];
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'show_toast') globalThis.__spia589t.push(m.text); });
@@ -312,7 +319,9 @@ test('un avviso di sistema arriva al sito in primo piano e non a quello sullo sf
   await pagina.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 8000 });
   await nelContentScript(app, davanti, spia);
 
+  const barra = await spiaAvvisiDellaBarra(app);
   await app.evaluate(() => globalThis.SN_WALLET_MAIN.outOfCreditsNotice({ keySource: 'own' }));
-  await expect.poll(() => nelContentScript(app, davanti, 'globalThis.__spia589t.length'), { timeout: 8000 }).toBe(1);
+  await expect.poll(async () => (await barra.testi()).length, { timeout: 8000 }).toBe(1);
+  expect(await nelContentScript(app, davanti, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito davanti').toEqual([]);
   expect(await nelContentScript(app, testServer.origin, 'globalThis.__spia589t'), 'l\'avviso è arrivato al sito sullo sfondo').toEqual([]);
 });

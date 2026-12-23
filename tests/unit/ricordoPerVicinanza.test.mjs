@@ -88,6 +88,8 @@ test('con meno di otto scambi i vettori non bastano: decide la prova per parole'
   assert.deepEqual(await Ricordi.cerca('apri il feedback sul ctrl', { vecchi: prepara(pochi) }), [], 'vicino per vettori, ma nessuna parola in comune');
   const presi = await Ricordi.cerca('la strada di Geber su wikipedia', { vecchi: prepara(pochi) });
   assert.deepEqual(presi.map((p) => p.tratto.titolo), ['Geber']);
+  // I vettori non deciderebbero: la domanda non li aspetta, così il ricordo arriva anche su una macchina lenta (#3005).
+  assert.equal(chiamate, 0, 'con pochi scambi la domanda non passa dai vettori');
 });
 
 test('la regola vale su modelli con scale diverse: conta lo stacco dalla mediana', () => {

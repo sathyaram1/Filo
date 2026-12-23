@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteHome } from '../helpers/home.mjs';
 import { homedir } from 'node:os';
 
 const require = createRequire(import.meta.url);
@@ -157,9 +158,10 @@ test('la riga di una conferma da dare e di un\'azione non riuscita è la stessa 
   const diretta = RA.riga(chiesta);
   const riaperta = E.rigaDellaVoce(salvata(chiesta));
   assert.equal(riaperta.testo, diretta.text);
-  assert.ok(diretta.text.length < 80, 'accorciata a una riga di diario');
-  assert.equal(diretta.title, lunga, 'intera all\'hover');
-  assert.equal(riaperta.title, lunga);
+  // Intera e a capo, prima del sì (#2935): l'hover serve solo oltre una riga d'archivio (tests/unit/comandoIntero.test.mjs).
+  assert.equal(diretta.text, `Conferma chiesta · ${lunga}`);
+  assert.equal(diretta.title, undefined);
+  assert.equal(riaperta.title, undefined);
   for (const fallita of [
     { type: 'IMPOSTA_PREFERENZA', chiave: 'x', valore: 'y', _executed: false, _output: { error: 'valore non ammesso' } },
     { type: 'AZIONE_NUOVA', _executed: false, _output: { error: 'non si può' } },
@@ -239,8 +241,24 @@ test('un no al pannello del riordino dice la domanda anche nella home, come la c
   assert.doesNotMatch(perModello, /PULISCI_TAB/);
   const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
   const corpo = src.slice(src.indexOf('function pannelloSenzaEsito('), src.indexOf('\n  }\n', src.indexOf('function pannelloSenzaEsito(')));
-  assert.match(corpo, /E\.voceArchivio\(a\)/, 'il no del pannello si scrive come quello del bottone');
   assert.doesNotMatch(corpo, /_confirm: null/, 'senza la domanda del popup la home non sa dire cosa chiedeva');
+});
+
+// #2794.2 — il no al bottone e quello al pannello passano dagli stessi passi (voce, conversazione salvata, diario,
+// ripresa): corretto uno, è corretto anche l'altro.
+test('sentinella: il no al bottone e il no al pannello si scrivono da una strada sola', () => {
+  const src = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard-attivita.js'), 'utf8');
+  const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n  }\n', src.indexOf(`function ${nome}(`)));
+  const conferma = corpo('runConfirm');
+  const noAlBottone = conferma.slice(conferma.indexOf('if (!ok)'), conferma.indexOf('return;', conferma.indexOf('if (!ok)')));
+  assert.match(noAlBottone, /scriviIlNo\(a, chat,/, 'il no al bottone');
+  assert.match(corpo('pannelloSenzaEsito'), /if \(no\) \{ scriviIlNo\(a, chat,/, 'il no al pannello');
+  assert.equal((src.match(/_rifiutata = true/g) || []).length, 1, 'il no si segna in un posto solo');
+  assert.equal((src.match(/proposta: primaRigaConferma\(a\)/g) || []).length, 1, 'un no o un guasto si archivia in un posto solo');
+  for (const passo of ['archiviaAzione(', 'rigaDellaRisposta(', 'proseguiQuandoLibero(']) {
+    assert.ok(!noAlBottone.includes(passo) && !corpo('pannelloSenzaEsito').includes(passo), `${passo} sta solo in chiudiLaDomanda`);
+    assert.ok(corpo('chiudiLaDomanda').includes(passo));
+  }
 });
 
 test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il modello e riga riaperta dicono lo stesso', () => {
@@ -256,7 +274,7 @@ test('un no dell\'utente si riconosce in un posto solo: ripresa, testo per il mo
   const esito = readFileSync(join(ROOT, 'src', 'shared', 'esitoAzione.js'), 'utf8');
   assert.equal((esito.match(/=== MOTIVO_NO/g) || []).length, 1, 'il confronto col motivo del no sta solo in soloNo');
   for (const f of ['dashboard-attivita.js', 'dashboard.js']) {
-    assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
+    assert.doesNotMatch(f === 'dashboard.js' ? sorgenteHome() : readFileSync(join(ROOT, 'src', 'pages', 'dashboard', f), 'utf8'), /=== E\.MOTIVO_NO|MOTIVO_NO\s*===/, `${f} chiede a SN_ESITO.soloNo`);
   }
 });
 
@@ -274,6 +292,25 @@ test('le note di un evento proposto restano intere nella conversazione salvata',
   assert.equal(E.azioneRiaperta(voce)._output.evento.dettagli, ev.dettagli, 'il bottone riaperto le passa al calendario');
   const sporche = salvata({ type: 'EVENTO_CALENDARIO', _executed: false, _output: { proposta: true, evento: { ...ev, dettagli: 'a\u0000b\r\nc' } } });
   assert.equal(sporche.evento.dettagli, 'a b\nc');
+});
+
+// #2794.2 — non solo le note: la conversazione salvata tiene ogni campo come l'ha preparato il calendario, e il bottone
+// riaperto gli ridà lo stesso evento della diretta (il luogo su più righe compreso).
+test('riaperto, il bottone ridà al calendario lo stesso evento della proposta, luogo su più righe compreso', () => {
+  require(join(ROOT, 'src', 'shared', 'calendarEvent.js'));
+  const C = globalThis.SN_CALENDAR;
+  const luogo = 'Ospedale San Paolo\nPadiglione B, secondo piano';
+  for (const chiesto of [
+    { data: '2026-12-10', ora: '10:00', titolo: 'Visita', luogo, dettagli: 'Portare:\n- tessera' },
+    { data: '2026-12-10', titolo: 'Ferie', luogo, data_fine: '2026-12-12' },
+  ]) {
+    const ev = C.normalize(chiesto);
+    assert.equal(ev.luogo, luogo, 'il calendario tiene il luogo su più righe');
+    const voce = salvata({ type: 'EVENTO_CALENDARIO', _executed: false, _output: { proposta: true, evento: ev } });
+    assert.equal(voce.evento.luogo, luogo, 'la conversazione salvata non lo appiattisce');
+    assert.deepEqual(C.normalize(E.azioneRiaperta(voce)._output.evento), ev, 'riaperto, lo stesso evento della diretta');
+    assert.equal(C.buildIcs(C.normalize(E.azioneRiaperta(voce)._output.evento), { now: 0, uid: 'x' }), C.buildIcs(ev, { now: 0, uid: 'x' }));
+  }
 });
 
 test('sentinella: la home sceglie i bottoni in diretta e riaperti con le stesse regole', () => {

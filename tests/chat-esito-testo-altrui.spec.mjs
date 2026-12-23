@@ -125,7 +125,10 @@ test('#2648.1 il cambio di un\'impostazione chiesto in chat e il suo annullo ten
     const bottone = page.locator('.dash-action-btn', { hasText: 'Impostazione applicata' });
     await expect(bottone).toBeVisible({ timeout: 10_000 });
     const b = await pezzi(bottone);
-    expect(b.dentro).toContain(VALORE);
+    // Con «Ora usa…» (#1602) la ricevuta passa i 140 caratteri del bottone: il valore si vede tagliato, nel suo
+    // riquadro, e la ricevuta intera si legge all'hover.
+    expect(b.dentro).toMatch(/^fornitore-nuovo\/modello-x Filo l'ha già/);
+    expect(await bottone.getAttribute('title')).toContain(VALORE);
     expect(b.fuori).not.toContain('controllato');
     // La riga del diario: «Impostato · modello per «…»: … → …».
     const riga = page.locator('.dash-activity-row', { hasText: /Impostato/ }).last();
@@ -141,7 +144,7 @@ test('#2648.1 il cambio di un\'impostazione chiesto in chat e il suo annullo ten
     // L'annullo dalla chat: la riga «Rimesso com'era · prima di: …» e il suo bottone.
     await chiedi(page, 'rimetti com\'era');
     // L'annullo chiede l'OK dal suo bottone in chat; la domanda dice la frase del cambio col valore nel suo riquadro.
-    await page.locator('.dash-action-btn', { hasText: 'Filo vuole rimettere' }).click({ timeout: 10_000 });
+    await page.locator('.dash-action-btn', { hasText: 'Rimettere com\'era prima di' }).click({ timeout: 10_000 });
     await expect.poll(async () => ((await confirmState(page)) || {}).citazioni || [], { timeout: 10_000 })
       .toEqual(expect.arrayContaining([expect.stringContaining(VALORE)]));
     const domanda = await confirmState(page);

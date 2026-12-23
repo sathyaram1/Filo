@@ -85,8 +85,8 @@
   }
 
   // Callable del backend di sicurezza (filo-security): stessa region/progetto degli altri
-  // canali (auth, wallet, redteam), override per i test via env come là.
-  const FUNCTIONS_BASE = (typeof process !== 'undefined' && process.env && process.env.FILO_FUNCTIONS_BASE)
+  // canali (auth, wallet, redteam). L'indirizzo delle prove lo passa il main (variabiliDiProva.js): nel pacchetto no.
+  const FUNCTIONS_BASE = (typeof global.SN_VARIABILE_DI_PROVA === 'function' && global.SN_VARIABILE_DI_PROVA('FILO_FUNCTIONS_BASE'))
     || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
   const SUBMIT_FUNCTION = 'pathSubmit';
 

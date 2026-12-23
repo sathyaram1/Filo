@@ -249,6 +249,13 @@ function resetIncognito() {
   INCOGNITO.tombstones = new Set();
 }
 
+// Una scelta fatta dalla finestra normale arriva anche alla copia che l'incognito tiene da quando ci ha scritto, o la
+// sua scelta seguente riscriverebbe sul disco l'elenco di prima (#1703). Senza osservatori: il cambio è già registrato.
+function seguiNelIncognito(k, fn) {
+  if (!(k in INCOGNITO.data)) return;
+  INCOGNITO.data[k] = staccata(k, fn(INCOGNITO.data[k]));
+}
+
 // In incognito una chiave si legge dall'overlay, o è mascherata da un tombstone; dal disco
 // arrivano solo le chiavi di configurazione in allowlist e i segni, il resto è invisibile.
 function incognitoReadKey(k) {
@@ -261,7 +268,7 @@ function incognitoReadKey(k) {
 function filePath() {
   if (!STATE.filePath) {
     // FILO_USER_DATA isola i test: mai lo storage reale dell'utente.
-    const root = process.env.FILO_USER_DATA || app.getPath('userData');
+    const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || app.getPath('userData');
     STATE.filePath = path.join(root, 'storage.json');
   }
   return STATE.filePath;
@@ -875,6 +882,7 @@ module.exports = {
   runNormale,
   fuoriDaIncognito,
   resetIncognito,
+  seguiNelIncognito,
   inIncognito,
 };
 

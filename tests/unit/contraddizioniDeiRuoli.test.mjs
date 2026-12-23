@@ -140,6 +140,19 @@ test('punto 4: chi riallinea parte col main scaricato alla presa in carico, non 
   assert.equal(mainAllaPresa(join(BASE, 'non-un-repo')), '', 'senza git la consegna torna a chiedere l\'ultimo main');
 });
 
+test('#2953.1: chi riallinea scrive nel marcatore il main della presa che manda il server, non quello che scarica lui', () => {
+  const presa = git(work, ['rev-parse', 'main']);
+  assert.notEqual(presa, MAIN_NUOVO, 'il server ha letto main prima che andasse avanti');
+  const bucket = { role: 'fixer', id: 'x', num: '#9', branch: 'worker/x' };
+  const ctx = serverCtx(bucket, { payload: { feedback: { text: 't' }, critique: 'conflitto: a.js', mainAllaPresa: presa.toUpperCase() } });
+  consegna(bucket, ctx);
+  assert.equal(readMarker(work).mainAllaPresa, presa, 'lo stesso valore che il server controlla alla consegna');
+  assert.equal(git(work, ['rev-parse', 'origin/main']), MAIN_NUOVO, 'main si scarica lo stesso, per il controllo prima di spedire');
+  // Il server non l'ha letto all'apertura: niente minimo nemmeno qui, vale l'ultimo main come per lui.
+  consegna(bucket, serverCtx(bucket, { payload: { feedback: { text: 't' }, critique: 'c', mainAllaPresa: '' } }));
+  assert.equal(readMarker(work).mainAllaPresa, undefined);
+});
+
 test('punto 4: chi verifica o riallinea un ramo che non porta niente lo sa dal payload; un lavoro server no', () => {
   assert.equal(ramoSenzaModifiche(work), false, 'il ramo col lavoro porta qualcosa');
   git(work, ['checkout', '-qb', 'worker/vuoto', 'origin/main']);

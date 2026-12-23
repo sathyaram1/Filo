@@ -13,7 +13,10 @@ module.exports = function register(on, ctx) {
 
   on(MSG.AD_SKIP_CONFIG, async (msg, sender) => {
     const enabled = AdSkip.attivo(await impostazioni());
-    return { ok: true, enabled, clicVero: enabled && AdSkip.mittenteConClicVero(sender) };
+    return {
+      ok: true, enabled, clicVero: enabled && AdSkip.mittenteConClicVero(sender),
+      veloce: enabled ? AdSkip.pubblicitaVeloce(sender) : '',
+    };
   });
 
   function vistaDellaScheda(sender) {

@@ -1,6 +1,6 @@
 // Che cosa conta come «campo di testo», in un posto solo: lì Ctrl/Cmd+Z annulla quello che
 // si scrive, altrimenti torna alla pagina precedente (#267). Il main manda la SORGENTE da
-// valutare nella pagina, mai una copia. `campoDiTesto` e `scriveQui` sono autosufficienti.
+// valutare nella pagina, mai una copia. Le funzioni non citano niente fuori da questo file.
 
 (function (global) {
   'use strict';
@@ -23,11 +23,10 @@
     return !!(el.closest && el.closest('[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]'));
   }
 
-  // L'utente sta scrivendo in QUESTO documento? Il fuoco può essere annidato in
-  // uno shadow DOM o in un riquadro (gli editor di documenti ricevono i tasti in
-  // un iframe): si scende fino al campo. Torna null se il fuoco è in un riquadro
+  // Il fuoco può essere annidato in uno shadow DOM o in un riquadro (gli editor di documenti
+  // ricevono i tasti in un iframe): si scende fino al campo. Null se il fuoco è in un riquadro
   // d'altra origine, che da qui non si vede: la domanda va fatta a lui.
-  function scriveQui(doc) {
+  function fuocoIn(doc) {
     let el = doc && doc.activeElement;
     let giri = 0;
     while (el && giri++ < 32) {
@@ -43,10 +42,13 @@
       }
       break;
     }
-    if (campoDiTesto(el)) return true;
-    // Resta il campo dentro un'ombra chiusa (#685.1): da fuori la selezione scrivibile punta
-    // ESATTAMENTE alla posizione dell'ospite a fuoco. Una selezione altrove è di un campo che la
-    // pagina ha lasciato (fuoco passato a un contenitore, al body…): lì non si scrive più.
+    return { el };
+  }
+
+  // Il campo dentro un'ombra chiusa (#685.1): da fuori la selezione scrivibile punta
+  // ESATTAMENTE alla posizione dell'ospite a fuoco. Una selezione altrove è di un campo che la
+  // pagina ha lasciato (fuoco passato a un contenitore, al body…): lì non si scrive più.
+  function ospiteScrivibile(el, doc) {
     if (!el) return false;
     try {
       const d = el.ownerDocument || doc;
@@ -61,13 +63,30 @@
     } catch (_) { return false; }
   }
 
+  // L'utente sta scrivendo in QUESTO documento? Null dal riquadro d'altra origine (fuocoIn).
+  function scriveQui(doc) {
+    const f = fuocoIn(doc);
+    if (!f) return null;
+    return campoDiTesto(f.el) || ospiteScrivibile(f.el, doc);
+  }
+
+  // L'ospite del campo sigillato in cui si scrive, la sola cosa che la pagina ne vede: il menu
+  // del tasto destro ci offre Incolla e Detta con la stessa regola di Ctrl+Z (#471).
+  function ospiteSigillato(doc) {
+    const f = fuocoIn(doc);
+    const el = f && f.el;
+    return el && !campoDiTesto(el) && ospiteScrivibile(el, doc) ? el : null;
+  }
+
   // La stessa domanda come sorgente da valutare dentro una pagina: così il main la fa
   // senza tenersene una copia.
   function sorgenteScriveQui() {
     return '(() => { const campoDiTesto = ' + campoDiTesto.toString()
+      + '; const fuocoIn = ' + fuocoIn.toString()
+      + '; const ospiteScrivibile = ' + ospiteScrivibile.toString()
       + '; const scriveQui = ' + scriveQui.toString()
       + '; return scriveQui(document); })()';
   }
 
-  global.SN_CAMPO_TESTO = { campoDiTesto, scriveQui, sorgenteScriveQui };
+  global.SN_CAMPO_TESTO = { campoDiTesto, scriveQui, ospiteSigillato, sorgenteScriveQui };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
 const ARTICLE = `<!doctype html><html lang="en"><body style="font:16px sans-serif;padding:20px">
   <header><h1 id="title">The end of an era in European football</h1></header>
@@ -1293,6 +1294,28 @@ test('riquadro incorporato di un altro sito: tradotto lo stesso', async ({ app, 
   await expect(inFrame(page, '#fbody')).toHaveText(/^IT /, { timeout: 60000 });
   await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 })
     .toContain('Pagina tradotta');
+});
+
+// #1438 — toccato dalla pagina mentre carica, il riquadro dello stesso sito arrivava senza Filo e restava in inglese.
+test('riquadro dello stesso sito toccato dalla pagina prima che arrivi: tradotto insieme alla pagina', async ({ app, openTab }) => {
+  test.setTimeout(120000);
+  await stubTranslationProvider(app);
+  const cornice = embedPage('/riquadro/1').replace('</body>',
+    '<script>window.__tocco = typeof document.getElementById("emb").contentWindow.document;</script></body>');
+  const sito = await riquadriInRitardo(cornice, EMBED_INNER);
+  try {
+    const page = await openTab(sito.url);
+    await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
+    expect(sito.serviti(), 'il riquadro doveva essere ancora in volo').toBe(0);
+    sito.apri();
+    await expect(inFrame(page, '#fbody')).toBeVisible({ timeout: 10_000 });
+    await watchToasts(page);
+    await clickTranslateIcon(app);
+    await expect(page.locator('#p1')).toHaveText(/^IT /, { timeout: 30000 });
+    await expect(inFrame(page, '#fbody')).toHaveText(/^IT /, { timeout: 60000 });
+    await expect.poll(async () => (await toasts(page)).join(' | '), { timeout: 30000 }).toContain('Pagina tradotta');
+    expect((await toasts(page)).join(' | ')).not.toContain('riquadro incorporato');
+  } finally { await sito.chiudi(); }
 });
 
 test('riquadro che il sito chiude a chiave col sandbox: Filo ci entra lo stesso e lo traduce', async ({ app, openTab, testServer }) => {

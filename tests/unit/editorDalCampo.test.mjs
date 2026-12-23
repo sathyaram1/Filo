@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -112,7 +113,7 @@ test('un velo lungo non viene interrotto dalla rete di sicurezza', (c) => {
 // Una proprietà col nome di un metodo lo oscura: con `this._inArrivo = id` (#2389) la cronologia delle schede si
 // rompeva dopo il primo editor nato dal campo.
 test('in TabManager nessuna proprietà prende il nome di un metodo', () => {
-  const s = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const s = sorgenteSchede();
   const PAROLE = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return']);
   const metodi = new Set([...s.matchAll(/^ {2}(?:async |static |get |set )?([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/gm)].map((m) => m[1]).filter((n) => !PAROLE.has(n)));
   const scritte = [...s.matchAll(/this\.([A-Za-z_$][\w$]*)\s*=(?!=)/g)].map((m) => m[1]);
@@ -130,6 +131,22 @@ test('senza velo l\'editor viene davanti appena ha disegnato; un editor non anco
   D.prendi(r.id, editor);
   D.editorPronto(r.id, editor, null);
   assert.deepEqual(t.attivate, [editor.id]);
+  pulisci();
+});
+
+// #1435 — la vista codice sta anche lei sotto filo://editor/: la bozza va al foglio, il file di codice resta com'è.
+test('una scheda della vista codice non prende la bozza: nasce un foglio', () => {
+  const { t, home } = schede();
+  const id = t.openTab('filo://editor/codice.html?f=x');
+  const codice = t.tabs.find((x) => x.id === id);
+  Object.assign(codice.view.webContents, { getURL: () => 'filo://editor/codice.html?f=x', isLoading: () => false });
+  const r = D.consegna({ tabs: t, homeTab: home, homeWc: home.view.webContents, testo: 'Caro condominio,', velo: false });
+  assert.equal(r.ok, true);
+  assert.equal(codice.url, 'filo://editor/codice.html?f=x');
+  assert.deepEqual(codice.view.webContents.mandati, []);
+  assert.ok(t.tabs.some((x) => x.url === `filo://editor/editor.html?bozza=${r.id}`));
+  D.schedaDavanti(codice, home);
+  assert.equal(home.view.webContents.mandati.at(-1).daEditor, false, 'tornando da un file di codice la home non si restringe nell\'editor');
   pulisci();
 });
 

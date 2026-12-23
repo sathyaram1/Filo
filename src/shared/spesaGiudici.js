@@ -38,9 +38,8 @@
   }
 
   function cifra(n, decimali) {
-    try {
-      return new Intl.NumberFormat('it-IT', { minimumFractionDigits: decimali, maximumFractionDigits: decimali, useGrouping: true }).format(n);
-    } catch (_) { return n.toFixed(decimali); }
+    if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+    return global.SN_NUMERI.cifra(n, decimali);
   }
 
   /**
@@ -76,15 +75,28 @@
 
   /**
    * La spesa di oggi dal documento del contatore. `null` = non letto (si mostra un trattino, non uno zero); un
-   * documento assente o di un altro giorno = niente speso oggi.
-   * @returns {{spesoUsd:number, prenotatoUsd:number}|null}
+   * documento assente o di un altro giorno = niente speso oggi. `stimaUsd`, il costo di un giudizio che il server
+   * prenota, è null se manca o non vale.
+   * @returns {{spesoUsd:number, prenotatoUsd:number, stimaUsd:number|null}|null}
    */
   function spesaDiOggi(doc, oraMs) {
     if (doc === null || doc === undefined) return null;
     const d = typeof doc === 'object' ? doc : {};
-    if (d.giorno !== giorno(oraMs)) return { spesoUsd: 0, prenotatoUsd: 0 };
+    if (d.giorno !== giorno(oraMs)) return { spesoUsd: 0, prenotatoUsd: 0, stimaUsd: null };
     const pos = (v) => { const n = numero(v); return n !== null && n > 0 ? n : 0; };
-    return { spesoUsd: pos(d.spesoUsd), prenotatoUsd: pos(d.prenotatoUsd) };
+    const stima = numero(d.stimaUsd);
+    return { spesoUsd: pos(d.spesoUsd), prenotatoUsd: pos(d.prenotatoUsd), stimaUsd: stima !== null && stima > 0 ? stima : null };
+  }
+
+  /**
+   * Il server giudica ancora? Lo stesso confronto con cui prenota (spesa, prenotato e un giudizio stimato non oltre il
+   * tetto, al milionesimo); senza stima, come prima: fermo solo a tetto pieno. PURA.
+   */
+  function tettoRaggiunto(spesa, tettoUsd) {
+    const impegnato = spesa.spesoUsd + spesa.prenotatoUsd;
+    const stima = numero(spesa.stimaUsd);
+    if (stima === null || stima <= 0) return impegnato >= tettoUsd;
+    return Math.round((impegnato + stima) * 1e6) / 1e6 > tettoUsd;
   }
 
   /** Dollari come li legge l'owner: «1,95 $». */
@@ -103,7 +115,7 @@
       return { testo: `Oggi: — su ${usd(tetto)}`, quota: null, pieno: false, dettaglio: 'La spesa di oggi non si è potuta leggere.' };
     }
     const impegnato = spesa.spesoUsd + spesa.prenotatoUsd;
-    const pieno = impegnato >= tetto;
+    const pieno = tettoRaggiunto(spesa, tetto);
     const riparte = new Date(prossimoGiornoMs(oraMs)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
     const prenotato = spesa.prenotatoUsd > 0 ? `, più ${usd(spesa.prenotatoUsd)} prenotati per i giudizi in corso` : '';
     const dettaglio = pieno
@@ -119,6 +131,6 @@
 
   global.SN_SPESA_GIUDICI = Object.freeze({
     CAMPI, DOC_SPESA, REGOLE, REGOLE_CAMPO,
-    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, usd, rigaSpesa,
+    leggiImpostazioni, valida, giorno, prossimoGiornoMs, spesaDiOggi, tettoRaggiunto, usd, rigaSpesa,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

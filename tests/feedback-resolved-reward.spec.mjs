@@ -1,21 +1,14 @@
-// Ricompensa alla risoluzione di un feedback (C5): all'avvio, se un feedback
+// Il grazie alla risoluzione di un feedback (C5): all'avvio, se un feedback
 // INVIATO DA QUESTO UTENTE è passato a "risolto", la home mostra un popup di
-// ringraziamento con la spiegazione non tecnica e accredita crediti UNA VOLTA
-// SOLA per feedback.
-//
-// Asserisce il SUCCESSO della feature: compare il popup #thanksOverlay con il
-// titolo del feedback + la spiegazione, e il saldo crediti cresce dell'importo
-// atteso. Senza il fix il popup non compare mai e il saldo non cambia.
+// ringraziamento con la spiegazione non tecnica, UNA VOLTA SOLA per feedback.
+// Senza cifre né crediti (#3148): quello lo prova feedback-solo-grazie.spec.mjs.
 //
 // Da dove arrivano i dati (#583): dalla VISTA pubblica dei feedback
 // (`feedback-public`), non dai documenti — che ora non si leggono senza le
 // credenziali dell'owner, e questa è la macchina di chi ha mandato la
 // segnalazione. Nella scheda c'è quello che serve qui: l'hash
-// dell'installazione (per riconoscere i propri), il titolo, il numero, la
-// FRASE per chi ha segnalato e i CREDITI che gli spettano. La priorità no:
-// viaggia cifrata e non è cosa da collezione pubblica, quindi sulla scheda si
-// scrive la cifra, non il giudizio che l'ha decisa. Una scheda senza quella
-// cifra (pubblicata prima che il campo esistesse) vale la fascia di base.
+// dell'installazione (per riconoscere i propri), il titolo, il numero e la
+// FRASE per chi ha segnalato.
 // La lista (normalmente da Firestore via rete) è stubbata nel main così il
 // test è deterministico e offline.
 
@@ -62,10 +55,6 @@ async function seed(app, schede) {
   }, { clientId: CLIENT_ID, schede });
 }
 
-function balanceOf(app) {
-  return app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balance);
-}
-
 // La home ha avuto la risposta sulle ricompense dell'avvio: finché non si ricarica non ne chiede altre.
 async function risposta(page) {
   await page.waitForFunction(() => window.__filoDashActions && window.__filoDashActions.ricompenseAvvio, null, { timeout: 0 });
@@ -80,7 +69,7 @@ async function laHome(app) {
   return page;
 }
 
-test('feedback risolto: popup di ringraziamento + ricompensa', async ({ app }) => {
+test('feedback risolto: popup di ringraziamento', async ({ app }) => {
   const page = await laHome(app);
 
   await seed(app, [
@@ -100,42 +89,9 @@ test('feedback risolto: popup di ringraziamento + ricompensa', async ({ app }) =
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#42 Incolla immagine nel box');
   await expect(page.locator('.dash-thanks-item-body'))
     .toHaveText('Ora puoi incollare un’immagine direttamente nel box e arriva intera.');
-
-  // +50 crediti, la fascia di base: questa scheda non porta la cifra, ed è il
-  // caso delle schede pubblicate prima che il campo esistesse.
-  await expect(page.locator('.dash-thanks-total')).toContainText('+50');
-  await expect.poll(() => balanceOf(app)).toBe(1050);
 });
 
-test('la ricompensa segue quanto contava la segnalazione, non la fascia minima', async ({ app }) => {
-  // Una segnalazione che l'owner aveva messo in cima vale 300 crediti, non 50.
-  // La sua macchina la priorità non la vede (è cifrata, e la scheda pubblica
-  // non la porta): la cifra gliela dice la scheda. Senza quel campo il popup
-  // annuncia 50 a tutti, in silenzio, e non si rimedia dopo — un feedback
-  // premiato resta premiato (#583, giro 2 di verifica).
-  const page = await laHome(app);
-
-  // La cifra non è scritta a mano: è quella che il publisher mette sulla scheda
-  // di un feedback di priorità 3, cioè la stessa tabella del portafoglio.
-  const attesa = await app.evaluate(async () => globalThis.SN_FEEDBACK_PUBLIC_VIEW.rewardFor(3));
-  expect(attesa).toBeGreaterThan(50);
-
-  await seed(app, [
-    {
-      _id: 'fbGrosso', mia: true, status: 'done', statusPublic: 'closed',
-      name: 'Filo non si apriva più', seq: 7, subSeq: 0,
-      userNote: 'Adesso si apre.', reward: attesa,
-    },
-  ]);
-  await page.reload();
-  await risposta(page);
-
-  await expect(page.locator('#thanksOverlay')).toBeVisible();
-  await expect(page.locator('.dash-thanks-total')).toContainText(`+${attesa}`);
-  await expect.poll(() => balanceOf(app)).toBe(1000 + attesa);
-});
-
-test('aggrega più feedback risolti e somma la ricompensa', async ({ app }) => {
+test('aggrega più feedback risolti', async ({ app }) => {
   const page = await laHome(app);
 
   await seed(app, [
@@ -153,18 +109,6 @@ test('aggrega più feedback risolti e somma la ricompensa', async ({ app }) => {
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   // Solo i due feedback done DI QUESTO utente.
   await expect(page.locator('.dash-thanks-item')).toHaveCount(2);
-  // 50 + 50 = 100.
-  await expect(page.locator('.dash-thanks-total')).toContainText('+100');
-  await expect.poll(() => balanceOf(app)).toBe(1100);
-  // Il titolo su due righe spinge il totale in basso a destra: la X di
-  // chiusura non gli finisce sopra (#816). Si misura a riquadro fermo: entra animato.
-  await page.locator('#thanksOverlay').evaluate(async (el) => {
-    await document.fonts.ready;
-    await Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished));
-  });
-  const totale = await page.locator('.dash-thanks-total').boundingBox();
-  const x = await page.locator('.dash-recap-x').boundingBox();
-  expect(x.x, `X ${JSON.stringify(x)} sopra il totale ${JSON.stringify(totale)}`).toBeGreaterThanOrEqual(totale.x + totale.width);
 });
 
 // Quando escono insieme due fix di chi sta guardando, l'annuncio li mette in
@@ -226,10 +170,9 @@ test('#476 — un attacco confermato non premia e non annuncia niente a chi l\'h
   await risposta(page);
 
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await balanceOf(app)).toBe(1000); // saldo fresco, nessun accredito
 });
 
-test('anti doppio-premio: alla riapertura non ricompare né ri-accredita', async ({ app }) => {
+test('alla riapertura il grazie non ricompare', async ({ app }) => {
   const page = await laHome(app);
 
   await seed(app, [
@@ -239,19 +182,17 @@ test('anti doppio-premio: alla riapertura non ricompare né ri-accredita', async
   await risposta(page);
 
   await expect(page.locator('#thanksOverlay')).toBeVisible();
-  await expect.poll(() => balanceOf(app)).toBe(1050); // 1000 + 50 (ricompensa di base)
 
   await page.locator('.dash-recap-done').click();
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
 
-  // Riapertura: il feedback è già stato premiato → niente popup, saldo invariato.
+  // Riapertura: il feedback è già stato ringraziato → niente popup.
   await page.reload();
   await risposta(page);
   await expect(page.locator('#thanksOverlay')).toHaveCount(0);
-  expect(await balanceOf(app)).toBe(1050);
 });
 
-test('una segnalazione VECCHIA risolta oggi paga chi l\'ha mandata come una recente', async ({ app }) => {
+test('una segnalazione VECCHIA risolta oggi ringrazia chi l\'ha mandata come una recente', async ({ app }) => {
   // #583, giri 3, 4 e 5 di verifica: lo stesso danno rientrato da tre porte.
   // Il popup non chiedeva la propria scheda per nome: ne chiedeva una PAGINA,
   // le più recenti per DATA D'INVIO. Una segnalazione vecchia ha una data
@@ -327,5 +268,4 @@ test('una segnalazione VECCHIA risolta oggi paga chi l\'ha mandata come una rece
   await expect(page.locator('#thanksOverlay')).toBeVisible();
   await expect(page.locator('.dash-thanks-item')).toHaveCount(1);
   await expect(page.locator('.dash-thanks-item-title')).toHaveText('#100 Scheda la-mia-vecchia');
-  await expect.poll(() => balanceOf(app)).toBe(1050);
 });

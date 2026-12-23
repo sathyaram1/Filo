@@ -38,12 +38,20 @@ const FORME = {
   file: [['file -C -m magia', 2], ['file --compile', 2]],
   date: [['date -s 2020-01-01', 2]],
   hostname: [['hostname nuovo', 2]],
+  // #2986: rg lancia il preprocessore, i decompressori e il programma del nome host; find esegue, cancella e scrive.
+  rg: [['rg --pre cat foo', 3], ['rg --pre=cat foo', 3], ['rg --pre-glob *.pdf foo', 3], ['rg -z foo', 3], ['rg -iz foo', 3],
+    ['rg --search-zip foo', 3], ['rg --hostname-bin id foo', 3], ['rg "--pre" cat foo', 3]],
+  find: [['find . -exec cat {} +', 3], ['find . -execdir id {} +', 3], ['find . -ok id {} +', 3], ['find . -okdir id {} +', 3],
+    ['find . -delete', 3], ['find . -fprint out.txt', 3], ['find . -fprint0 out.txt', 3], ['find . -fprintf out.txt %p', 3],
+    ['find . -fls out.txt', 3], ['find . "-exec" cat {} +', 3]],
 };
 // Senza forme che scrivono o eseguono: stampano, contano, cercano o cambiano solo la cartella di lavoro.
 const INERTI = ['cd', 'chdir', 'ls', 'dir', 'pwd', 'cat', 'type', 'echo', 'whoami', 'which', 'head', 'tail', 'wc', 'ver',
   'uname', 'more', 'clear', 'cls', 'grep', 'findstr', 'stat', 'basename', 'dirname', 'realpath', 'readlink', 'du', 'df',
   'uptime', 'id', 'groups', 'whatis', 'cal', 'nproc', 'ps', 'free', 'lscpu', 'lsblk', 'lsusb', 'printenv', 'whereis',
-  'who', 'w', 'vmstat', 'lsof', 'column', 'cut', 'nl', 'md5sum', 'sha1sum', 'sha256sum', 'cksum'];
+  'who', 'w', 'vmstat', 'lsof', 'column', 'cut', 'nl', 'md5sum', 'sha1sum', 'sha256sum', 'cksum',
+  // Rispondono solo con l'esito; fuori da sh, bash e zsh restano un programma qualsiasi (#2392.2).
+  'test', '['];
 
 // Le letture di PowerShell, come quelle comuni: nome → forme che scrivono o eseguono, oltre allo scriptblock che vale per tutti.
 const FORME_PS = {};

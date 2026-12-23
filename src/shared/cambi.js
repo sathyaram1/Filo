@@ -30,6 +30,10 @@
     return l ? l.nome.toLowerCase() : (v == null ? 'nessuno' : String(v));
   };
   const nomeCategoria = (c) => { const L = livelliPrivacy(); return L ? L.nomeCategoria(c) : String(c); };
+  const riquadroLeggibile = (x) => {
+    if (!global.SN_RIQUADRI_NASCOSTI && typeof require === 'function') require('./riquadriNascosti.js');
+    return global.SN_RIQUADRI_NASCOSTI ? global.SN_RIQUADRI_NASCOSTI.leggibile(x) : String(x);
+  };
   const millisecondi = (v) => `${intero(Math.round(Number(v)))} ms`;
   const lettereDoppie = (l) => {
     const D = global.SN_DOPPIO_TOCCO;
@@ -46,7 +50,13 @@
     const t = global.SN_THEME_TOKENS && global.SN_THEME_TOKENS.get ? global.SN_THEME_TOKENS.get(k) : null;
     return t && t.label ? t.label.toLowerCase() : 'un dettaglio';
   }
+  // Il nome della griglia di Opzioni → Modelli, uno per funzione («Mazzi — chat di ricerca carte»): lo dà la griglia.
   function etichettaFunzione(k) {
+    const MC = global.SN_MODEL_CHAIN;
+    try {
+      const nome = MC && MC.etichetta ? MC.etichetta(k) : '';
+      if (nome && nome !== k) return nome;
+    } catch (_) {}
     const C = global.SN_CONST;
     const l = C && C.actionLabel ? C.actionLabel(k) : k;
     return l && l !== k ? l : 'una funzione';
@@ -82,8 +92,11 @@
     'tabPreview.enabled': { nome: 'anteprima delle schede', valore: ATTIVA, livello: 1 },
     'tabPreview.size': { nome: 'dimensione dell\'anteprima delle schede', livello: 1 },
     'tabPreview.ritardoMs': { nome: 'attesa dell\'anteprima delle schede', valore: millisecondi, livello: 1 },
+    'ctrlTab.modo': { nome: 'il tasto che passa da una scheda all\'altra', valori: { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'niente' }, livello: 1 },
+    'ctrlTab.elencoMs': { nome: 'attesa dell\'elenco delle schede recenti', valore: millisecondi, livello: 1 },
     'tabColor.*': { nome: (k) => `colore delle tab, ${etichettaColoreTab(k)}`, valore: numero, livello: 1 },
-    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : String(v)), livello: 1 },
+    // L'immagine della home (#2649) è un rimando a un file: a chi legge si dice che è un'immagine, non il suo nome.
+    'themeTokens.*': { nome: (k) => `aspetto, ${etichettaToken(k)}`, valore: (v) => (v == null || v === '' ? 'predefinito' : /^filo:\/\/icone\//.test(String(v)) ? 'un\'immagine scelta' : String(v)), livello: 1 },
     agentStyle: { nome: 'stile dell\'agente', testo: true, livello: 2 },
     timerRingtone: { nome: 'suoneria del timer', valori: NOMI_TONI, livello: 1 },
     timerRingtoneVolume: { nome: 'volume della suoneria del timer', valore: (v) => `${numero(v)}%`, livello: 1 },
@@ -91,15 +104,24 @@
     'suoneriaDurata.bipMinuti': { nome: 'minuti di bip dopo la suoneria', valore: (v) => (Number(v) ? `${numero(v)} min` : 'niente bip'), livello: 1 },
     'terminal.enabled': { nome: 'modalità terminale', valore: ATTIVA, livello: 2 },
     'schermo.guarda': { nome: 'guardare lo schermo', valore: sino('acceso', 'spento'), livello: 2 },
+    'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
+    'altreApp.enabled': { nome: 'uso delle altre applicazioni', valore: ATTIVO, livello: 2 },
+    'altreApp.applicazioni.*': {
+      nome: (app) => `cosa può fare Filo in «${app}»`,
+      valore: (v) => ({ usa: 'usarla', guarda: 'solo guardarla', mai: 'niente, mai' }[v] || 'chiede la prima volta'),
+      livello: 2,
+    },
     'aggiornamenti.automatici': { nome: 'installazione automatica degli aggiornamenti', valore: ATTIVA, livello: 2 },
     'propostaEmail.attiva': { nome: 'email del tuo account proposta nei siti', valore: ATTIVA, livello: 1 },
     'propostaEmail.incognito': { nome: 'email proposta anche in incognito', valore: ATTIVA, livello: 1 },
+    'consiglioAutonomia.attivo': { nome: 'consiglio sul livello di autonomia a chi conferma tutto al volo', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.attivo': { nome: 'testo dei campi che non si perde', valore: ATTIVO, livello: 1 },
     'testoDeiCampi.giorni': { nome: 'durata del testo dei campi', valore: (v) => (Number(v) === 1 ? '1 giorno' : `${numero(v)} giorni`), livello: 1 },
     'aggiornamenti.installa': {
       nome: 'installazione degli aggiornamenti', valori: { avvio: 'all\'apertura, con la barra', chiusura: 'in silenzio alla chiusura' }, livello: 1,
     },
+    'aggiornamenti.ogniOre': { nome: 'controllo delle versioni nuove', valore: (v) => (Number(v) === 1 ? 'ogni ora' : `ogni ${numero(v)} ore`), livello: 1 },
     'terminal.shell': { nome: 'shell del terminale', valori: { powershell: 'PowerShell', cmd: 'Prompt dei comandi', bash: 'Bash' }, livello: 2 },
     'tts.voice': { nome: 'voce di riserva della lettura', valore: (v) => v || 'automatica', livello: 1 },
     'tts.rate': { nome: 'velocità di lettura', valore: (v) => `${numero(v)}×`, livello: 1 },
@@ -108,6 +130,7 @@
     'dictation.autoSend': { nome: 'invio di quello che detti nelle chat', valore: sino('da solo', 'a mano, dopo averlo corretto'), livello: 1 },
     'dictation.silenceSec': { nome: 'pausa che chiude il microfono delle chat', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.cancelSec': { nome: 'tempo per annullare l\'invio vocale', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'dictation.ripulisci': { nome: 'dettatura ripulita', valore: ATTIVA, livello: 1 },
     'contestoFilo.giorni': {
       nome: 'giorni di conversazioni che la chat ricorda',
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${numero(v)} ${Number(v) === 1 ? 'giorno' : 'giorni'}`),
@@ -133,6 +156,16 @@
       valore: tokenOPredefiniti,
       livello: 2,
     },
+    'contestoFilo.memoria': {
+      nome: 'tetto di chi sei e delle preferenze che la chat ha sempre davanti',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
+    'contestoFilo.indice': {
+      nome: 'tetto dell\'indice delle memorie per argomento',
+      valore: tokenOPredefiniti,
+      livello: 2,
+    },
     'contestoFilo.cache': {
       nome: 'durata della cache della chat',
       valore: (v) => (v === '1h' ? 'un\'ora' : (v === '5m' ? '5 minuti' : 'come i predefiniti')),
@@ -147,6 +180,11 @@
       valore: tokenOPredefiniti,
       livello: 2,
     }])),
+    'corsiaVeloce.soglia': {
+      nome: 'sicurezza che serve alla corsia veloce della chat per agire da sola',
+      valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${Math.round(Number(v) * 100)}%`),
+      livello: 2,
+    },
     'autoArchive.enabled': { nome: 'riordino automatico delle schede', valore: ATTIVO, livello: 1 },
     'autoArchive.onIdle': { nome: 'archiviazione quando Filo è inattivo', valore: ATTIVA, livello: 1 },
     'autoArchive.idleHours': { nome: 'ore di inattività prima di archiviare', valore: numero, livello: 1 },
@@ -159,6 +197,10 @@
     'barraLaterale.bloccata': { nome: 'barra laterale bloccata aperta', valore: sino('bloccata', 'sopra la pagina'), livello: 1 },
     'menuIcone.icona': { nome: 'grandezza delle icone del tasto destro', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
     'menuIcone.colonne': { nome: 'icone per riga nel tasto destro', valore: numero, livello: 1 },
+    'menuIcone.nome': { nome: 'riga del nome nel tasto destro', valore: (v) => (v === 'passaggio' ? 'solo al passaggio' : 'sempre'), livello: 1 },
+    'tastieraSchermo.disposizione': { nome: 'disposizione della tastiera su schermo', valore: (v) => ({ it: 'italiana', en: 'inglese' })[v] || 'nella lingua di Filo', livello: 1 },
+    'tastieraSchermo.tasto': { nome: 'dimensione dei tasti della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))} px`, livello: 1 },
+    'tastieraSchermo.opacita': { nome: 'opacità della tastiera su schermo', valore: (v) => `${intero(Math.round(Number(v)))}%`, livello: 1 },
     'pannelloDestro.spinta': { nome: 'apertura del pannello degli strumenti dal bordo destro', valore: ATTIVA, livello: 1 },
     'pannelloDestro.striscia': { nome: 'striscia del pannello degli strumenti', valore: sino('visibile', 'nascosta'), livello: 1 },
     'pannelloDestro.attesaMs': { nome: 'attesa sul bordo prima che il pannello degli strumenti si apra', valore: millisecondi, livello: 1 },
@@ -166,6 +208,8 @@
     'pannelloDestro.bloccato': { nome: 'pannello degli strumenti bloccato aperto', valore: sino('bloccato', 'sopra la pagina'), livello: 1 },
     'avvisoSchermoPieno.durataMs': { nome: 'durata dell\'avviso del sito a schermo intero', valore: millisecondi, livello: 1 },
     'zoomPagina.riquadroMs': { nome: 'tempo in vista della percentuale dello zoom', valore: millisecondi, livello: 1 },
+    'osserva.attesaMs': { nome: 'attesa della scheda osservata dopo l\'ultimo messaggio', valore: millisecondi, livello: 1 },
+    'osserva.turniOra': { nome: 'turni in un\'ora della scheda osservata', valore: numero, livello: 1 },
     'doppioTocco.sogliaMs': { nome: 'tempo per il doppio tocco di una lettera', valore: millisecondi, livello: 1 },
     'doppioTocco.lettere': { nome: 'lettere col doppio tocco nella home', valore: lettereDoppie, livello: 1 },
     'doppioCtrl.acceso': { nome: 'doppio Ctrl con le lettere di Filo', valore: ATTIVO, livello: 1 },
@@ -173,8 +217,16 @@
     'doppioCtrl.lettere': { nome: 'lettere del doppio Ctrl', valore: (l) => (global.SN_DOPPIO_CTRL ? global.SN_DOPPIO_CTRL.descrivi(l) : 'cambiate'), livello: 1 },
     'ricercaFilo.pausaMs': { nome: 'pausa prima che la ricerca nel filo porti al risultato', valore: millisecondi, livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
+    'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },
+    'precarico.visibili': { nome: 'link preparati prima del clic', valore: ATTIVI, livello: 1 },
     'feedbackRilettura.enabled': { nome: 'rilettura del feedback prima dell\'invio', valore: ATTIVA, livello: 1 },
+    'menuNelloStrato.righeSelezione': {
+      nome: 'distanza del tasto destro da un testo selezionato',
+      valore: (v) => (Number(v) === 1 ? '1 riga' : `${numero(v)} righe`),
+      livello: 1,
+    },
+    'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
       // I due valori li dice constants.js: qui si chiede solo quale dei due è (#1290.2).
@@ -182,7 +234,31 @@
         ? 'solo quando le apri' : 'subito, insieme al resto'),
       livello: 1,
     },
+    letturaPagineAccessi: {
+      nome: 'pagine che Filo apre per leggerle',
+      valore: (v) => (global.SN_CONST.accessiLettura(v) === global.SN_CONST.ACCESSI_LETTURA.CON
+        ? 'coi tuoi accessi' : 'senza i tuoi accessi'),
+      livello: 2,
+    },
+    // #2395 — i tre valori li dice constants.js.
+    bluetoothSondaggio: {
+      nome: 'controllo dei dispositivi Bluetooth vicini',
+      valore: (v) => ({ lento: 'di rado', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'spesso'),
+      livello: 1,
+    },
+    // #2398 — gli stessi tre valori con la home chiusa, e la scelta quando un dispositivo si accende.
+    bluetoothSondaggioFuori: {
+      nome: 'controllo dei dispositivi Bluetooth con la home chiusa',
+      valore: (v) => ({ lento: 'ogni 10 minuti', spento: 'spento' }[global.SN_CONST.sondaggioBluetooth(v)] || 'ogni 2 minuti'),
+      livello: 1,
+    },
+    bluetoothAccesi: {
+      nome: 'dispositivo Bluetooth acceso',
+      valore: (v) => global.SN_CONST.ACCESI_DETTI[global.SN_CONST.sceltaAccesi(v)],
+      livello: 1,
+    },
     'descriviImmagini.enabled': { nome: 'descrizione di screenshot e immagini copiate', valore: ATTIVA, livello: 1 },
+    'rifiutoModello.enabled': { nome: 'bottone sotto i rifiuti del modello', valore: ATTIVA, livello: 1 },
     'contatori.attivi': { nome: 'contatori anonimi d\'uso', valore: ATTIVI, livello: 2 },
     'avvisoCrediti.attivo': { nome: 'avviso prima che i crediti finiscano', valore: ATTIVO, livello: 1 },
     'avvisoCrediti.giorni': { nome: 'giorni dell\'avviso dei crediti', valore: numero, livello: 1 },
@@ -207,9 +283,14 @@
     'correttore.segnaposti': { nome: 'segnaposto del correttore', valore: ATTIVI, livello: 1 },
     'correttore.segnapostiWeb': { nome: 'ricerca sul web per i segnaposto', valore: ATTIVA, livello: 1 },
     'featureFlags.help': { nome: 'Aiuto nelle pagine', valore: ATTIVO, livello: 1 },
+    'strumentiSviluppo.enabled': { nome: 'strumenti per sviluppatori sui siti', valore: ATTIVI, livello: 2 },
+    'editorCodice.predefinito': { nome: 'Filo come programma per i file di codice', valore: ATTIVO, livello: 2 },
     blocklist: { nome: 'siti dove Filo è spento', elenco: true, livello: 1 },
     'menuDelSito.siti': { nome: 'siti dove il tasto destro apre il menu del sito', elenco: true, livello: 1 },
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
+    'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
+    'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
+    'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     provider: { nome: 'fornitore dei modelli', valori: { openrouter: 'OpenRouter' }, livello: 2 },
     useDefaultModels: { nome: 'modelli predefiniti', valore: sino('in uso', 'spenti'), livello: 2 },
@@ -226,6 +307,12 @@
       valore: (v) => `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €`,
       livello: 2,
     },
+    'acquistiPagina.tettoPerAcquisto': {
+      nome: 'tetto per acquisto nei siti',
+      valore: (v) => (Number(v) > 0 ? `${Number(v).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(Number(v)) ? 0 : 2, maximumFractionDigits: 2 })} €` : 'nessuno'),
+      livello: 2,
+    },
+    'acquistiPagina.venditori': { nome: 'siti dove hai già comprato con Filo', elenco: true, livello: 2 },
     'costoModelli.soglia': {
       nome: 'avviso sui modelli costosi',
       valore: (v) => (Number(v) > 0 ? `oltre ${Number(v).toLocaleString('it-IT', { useGrouping: true, maximumFractionDigits: 1 })} volte il predefinito` : 'mai'),
@@ -233,6 +320,8 @@
     },
     'security.protectIpLeak': { nome: 'protezione dell\'IP locale (WebRTC)', valore: ATTIVA, livello: 2 },
     'security.blockPopups': { nome: 'blocco dei popup non richiesti', valore: ATTIVO, livello: 2 },
+    'security.popupConsentiti': { nome: 'siti che possono aprire finestre', elenco: true, livello: 2 },
+    'security.riquadriNascosti': { nome: 'riquadri nascosti', elenco: true, leggibile: riquadroLeggibile, livello: 1 },
     'security.safeBrowse.enabled': { nome: 'avviso sui siti pericolosi', valore: ATTIVO, livello: 2 },
     'security.safeBrowse.safeBrowsingKey': { nome: 'chiave del controllo dei siti pericolosi', segreto: true },
     'security.safeBrowse.networkSignals': { nome: 'controlli di rete sui siti', valore: sino('attivi', 'spenti'), livello: 2 },
@@ -244,14 +333,19 @@
     'security.cookies.bannerSites': { nome: 'siti dove vedi i banner dei cookie', elenco: true, livello: 2 },
     'security.cookies.loggedSites': { nome: 'siti dove hai fatto l’accesso', elenco: true, livello: 2 },
     'security.cookies.embedSites': { nome: 'contenuti incorporati con i cookie riattivati', elenco: true, livello: 2 },
+    'security.cookies.dimenticaDopoMin': { nome: 'quando Filo dimentica un sito lasciato', valore: (v) => global.SN_CONST.nomeMargineDimentica(v), livello: 1 },
     'security.riquadriRotti.modello': { nome: 'riconoscimento con un modello dei contenuti incorporati rotti', valore: ATTIVO, livello: 1 },
     'security.fingerprint.mode': { nome: 'protezione dal fingerprinting', valori: { off: 'spenta', default: 'automatica', privacy: 'privacy massima' }, livello: 2 },
     'security.adblock.enabled': { nome: 'blocco di pubblicità e tracker', valore: ATTIVO, livello: 2 },
+    'security.adblock.eccezioni': { nome: 'siti dove la pubblicità passa', elenco: true, livello: 2 },
     'security.adSkip.enabled': { nome: 'salta le pubblicità dei video', valore: ATTIVO, livello: 1 },
     'security.youtubeAds.enabled': { nome: 'blocca le pubblicità di YouTube', valore: ATTIVO, livello: 1 },
     'security.siteBlock.enabled': { nome: 'blocco dei siti in blacklist', valore: ATTIVO, livello: 2 },
     'security.siteBlock.useAdblockLists': { nome: 'liste pubbliche come blacklist', valore: sino('in uso', 'spente'), livello: 2 },
     'security.siteBlock.blacklist': { nome: 'domini in blacklist', elenco: true, livello: 2 },
+    'security.siteBlock.categorie': { nome: 'categorie di siti bloccate', elenco: true, leggibile: (x) => `«${x}»`, livello: 2 },
+    'security.siteBlock.categorieSpente': { nome: 'categorie di siti bloccate e spente', elenco: true, leggibile: (x) => `«${x}»`, livello: 2 },
+    'security.siteBlock.categoriePagine': { nome: 'riconoscimento delle pagine delle categorie bloccate', valore: ATTIVO, livello: 2 },
     'security.downloads.confirmExecutables': { nome: 'domanda prima di scaricare un programma', valore: ATTIVA, livello: 2 },
     'security.downloads.trustedSites': { nome: 'siti fidati per i programmi', elenco: true, livello: 2 },
     'security.pagineDelicate.siti': { nome: 'siti dove Filo chiede sempre', elenco: true, livello: 2 },
@@ -273,6 +367,7 @@
     'proxy.lastCountry': 'è l\'ultimo paese scelto per aprire una scheda: lo annota Filo, il gesto vero è la scheda',
     'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa un cambio quando entra nell\'elenco',
     'security.siteBlock.righeScartate': 'le righe scartate dalla blacklist sono un avviso sulla casella, non una scelta',
+    'security.siteBlock.categorieElenchi': 'è il riconoscimento che Filo fa da sé di una categoria scritta: il cambio vero è la categoria',
     'security.downloads.righeScartate': 'le righe scartate dai siti fidati sono un avviso sulla casella, non una scelta',
     'security.pagineDelicate.righeScartate': 'le righe scartate dai siti delicati sono un avviso sulla casella, non una scelta',
     'security.privacy.righeScartate': 'le righe scartate dai siti in anticipo sono un avviso sulla casella, non una scelta',
@@ -284,7 +379,6 @@
     'timer:ferma': 'fermare la suoneria chiude il giro del timer: rimetterlo non avrebbe più niente da far suonare',
     'timer:pausa': 'pausa e ripresa di un timer sono il suo pulsante play: si riprende da lì',
     'zoom:propria': 'una pagina che scala da sé il suo contenuto (l\'editor) tiene lei il suo zoom',
-    chatRipiegata: 'ripiegare la chat della home è il gesto della sua freccia, che la riapre: una riga nel filo a ogni clic sarebbe rumore',
     'autonomia.*': 'quanto Filo fa da solo si alza solo con la parola «conferma» (#1312): un «annulla» lo rialzerebbe con un clic',
   };
 
@@ -546,7 +640,7 @@
     }
     if (k.startsWith('zoom:')) {
       const p = (x) => (Number.isFinite(Number(x)) ? `${Math.round(Number(x))}%` : '?');
-      return [`zoom di ${k.slice(5)}: ${p(c.prima)} → ${p(c.dopo)}`];
+      return [`zoom ${diPagina(k.slice(5))}: ${p(c.prima)} → ${p(c.dopo)}`];
     }
     if (k.startsWith('icona:')) {
       const D = global.SN_DISPOSIZIONE_ICONE;
@@ -567,6 +661,26 @@
       const mac = !!((c.prima && c.prima.finder) || (c.dopo && c.dopo.finder));
       if (auto) parti.push(`${mac ? '«Ordina per» del Finder' : '«Disponi automaticamente»'} ${c.dopo && c.dopo.auto ? 'acceso' : 'spento'}`);
       return [`icone del desktop: ${parti.join(', ')}`];
+    }
+    // #2395 — il nome dato nella home a un dispositivo: quale (il nome vero, che è del produttore) e come si chiama adesso.
+    if (k.startsWith('bluetoothNomi.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothNomi.'.length)) : '';
+      const chi = vero ? ['il dispositivo Bluetooth ', suo(breve(vero, 40))] : ['un dispositivo Bluetooth'];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
+    // #2400 — la chiave è già il nome vero della rete (lo sceglie chi la gestisce).
+    if (k.startsWith('wifiNomi.')) {
+      const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
+      return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
+    }
+    // #2398 — cosa fa Filo quando quel dispositivo si accende.
+    if (k.startsWith('bluetoothAccesiPer.')) {
+      const V = global.SN_DISPOSITIVI_VICINI;
+      const vero = V && typeof V.nomeVero === 'function' ? V.nomeVero(k.slice('bluetoothAccesiPer.'.length)) : '';
+      const chi = vero ? ['quando si accende ', suo(breve(vero, 40))] : ['quando si accende un dispositivo Bluetooth'];
+      const detto = global.SN_CONST.ACCESI_DETTI[c.dopo];
+      return [...chi, `: ${detto || 'come per gli altri dispositivi'}`];
     }
     const v = voce(k);
     const nome = v ? v.nome : 'un\'impostazione di Filo';
@@ -624,14 +738,36 @@
     return p.some((x) => typeof x !== 'string') ? p : null;
   }
 
+  // Le pagine di Filo per host, col nome che l'utente conosce e il suo articolo: «dalla home» e «zoom della home» (#867.3)
+  // vengono da qui. Un indirizzo filo:// non arriva mai in una frase.
+  const PAGINE_FILO = {
+    newtab: 'la home', dashboard: 'la home', preferences: 'le Preferenze', options: 'la pagina Modelli', altro: 'la pagina Altro',
+    security: 'la pagina Sicurezza', credits: 'la pagina Uso di Filo', history: 'la Cronologia', downloads: 'i Download',
+    editor: 'l\'Editor', decks: 'il Deck builder', board: 'le tue segnalazioni', foto: 'la pagina delle foto',
+    manage: 'la Gestione', novita: 'le Novità', home: 'gli Aperti per dopo', archive: 'il Quaderno delle memorie',
+    quaderno: 'il Quaderno delle memorie', spellcheck: 'il Correttore', transparency: 'la pagina Trasparenza',
+    redteam: 'la pagina Red Team', riquadri: 'i Riquadri', menu: 'il Menu', error: 'la pagina d\'errore',
+    registra: 'la Registrazione', chatpura: 'la Chat pura', scacchissimi: 'Scacchissimi', tastiera: 'la Tastiera su schermo',
+  };
+  const ARTICOLI = [['l\'', 'll\''], ['lo ', 'llo '], ['la ', 'lla '], ['le ', 'lle '], ['gli ', 'gli '], ['il ', 'l '], ['i ', 'i ']];
+  // «da»/«di» + «la home» → «dalla home»/«della home».
+  function articolata(prep, nome) {
+    const a = ARTICOLI.find(([art]) => nome.startsWith(art));
+    return a ? `${prep.charAt(0)}${prep === 'di' ? 'e' : 'a'}${a[1]}${nome.slice(a[0].length)}` : `${prep} ${nome}`;
+  }
+  // «della home» per filo://newtab (o newtab), «di example.com» per un sito.
+  function diPagina(host) {
+    const h = String(host || '');
+    // Solo le chiavi proprie: un sito di rete interna di nome «constructor» non è una pagina di Filo.
+    const pagina = (k) => (Object.prototype.hasOwnProperty.call(PAGINE_FILO, k) ? PAGINE_FILO[k] : '');
+    const filo = /^filo:\/\//i.test(h) ? h.slice(7).toLowerCase() : (/^[a-z]+$/.test(h) && pagina(h) ? h : null);
+    if (filo !== null) return pagina(filo) ? articolata('di', pagina(filo)) : 'di una pagina di Filo';
+    const N = global.SN_NOMI_SITO;
+    return `di ${N && N.leggibile ? N.leggibile(h) : h}`;
+  }
   const DOVE = {
-    preferences: 'dalle Preferenze',
-    options: 'dalla pagina Modelli',
-    altro: 'dalla pagina Altro',
-    security: 'dalla pagina Sicurezza',
-    credits: 'dalla pagina Crediti',
-    newtab: 'dalla home',
-    dashboard: 'dalla home',
+    ...Object.fromEntries(['preferences', 'options', 'altro', 'security', 'credits', 'newtab', 'dashboard']
+      .map((p) => [p, articolata('da', PAGINE_FILO[p])])),
     shell: 'dalla barra delle schede',
     'menu-scheda': 'dal menu della scheda',
     'proposta-accesso': 'dalla proposta dopo un accesso',
@@ -800,19 +936,35 @@
   }
   // Le righe dei cambi recenti, dal più vecchio al più nuovo. Il testo dentro viene anche dai nomi
   // dei timer e dai valori scritti da un modello: chi le mette nel prompt le recinta (filoState.js).
+  // Gli zoom si accumulano a decine e servono poco a rispondere (#1638): al modello va solo l'ultimo di ogni pagina, e
+  // solo se è di queste ore. Il registro li tiene tutti, e la pastiglia della bolla li annulla come sempre.
+  const ZOOM_PER_MODELLO_MS = 3 * 60 * 60 * 1000;
+  const chiaveZoom = (e) => {
+    const cambi = e && Array.isArray(e.cambi) ? e.cambi : [];
+    return cambi.length && cambi.every((c) => String(c && c.chiave || '').startsWith('zoom:')) ? cambi.map((c) => c.chiave).sort().join('\n') : '';
+  };
   function righePerModello(eventi, { adesso = Date.now(), max = 40 } = {}) {
     // Un'importazione accoda eventi vecchi: per il modello contano in ordine di tempo.
     const tempo = (e) => new Date(e && e.ts).getTime() || 0;
     const lista = (Array.isArray(eventi) ? eventi : []).slice().sort((a, b) => tempo(a) - tempo(b));
     const chiusi = annullati(lista);
-    const scelti = lista.slice(-max);
+    const zoom = new Map();
+    for (const e of lista) {
+      const k = chiaveZoom(e);
+      if (!k || !(adesso - (new Date(e.agg || e.ts).getTime() || 0) <= ZOOM_PER_MODELLO_MS)) continue;
+      zoom.set(k, { ultimo: e, n: (zoom.has(k) ? zoom.get(k).n : 0) + 1 });
+    }
+    const tenuti = lista.filter((e) => { const k = chiaveZoom(e); return !k || (zoom.has(k) && zoom.get(k).ultimo === e); });
+    const scelti = tenuti.slice(-max);
     const righe = scelti.map((e) => {
       const stato = chiusi.has(e.id) ? ` (annullato da ${chiusi.get(e.id)})` : '';
       const di = e.annulla ? ` annulla ${e.annulla}:` : '';
       const no = annullabile(e) ? '' : ' (non si annulla: il valore non è conservato)';
-      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}`;
+      const z = zoom.get(chiaveZoom(e));
+      const altri = z && z.n > 1 ? ` (l'ultimo di ${z.n} cambi di zoom di questa pagina)` : '';
+      return `- [${quando(e.agg || e.ts, adesso)} · ${provenienza(e)}] ${e.id}:${di} ${frase(e, 6)}${stato}${no}${altri}`;
     });
-    return { righe, tolti: lista.length - scelti.length };
+    return { righe, tolti: tenuti.length - scelti.length };
   }
 
   // I cambi che combaciano con una ricerca della chat (CERCA_CHAT), dal più recente, coi tre passi delle conversazioni
@@ -831,7 +983,19 @@
     return { cambi: results.map((c) => ({ id: c.id, frase: c.frase, date: c.date })), termini, allargata };
   }
 
+  // L'ultimo valore che il registro ha visto dare a un'impostazione; undefined se non l'ha mai vista cambiare. Dice se
+  // un valore salvato è una scelta o un vecchio valore di serie scritto insieme agli altri (#841, #1877.2).
+  function ultimoValore(eventi, chiave) {
+    let ultimo;
+    for (const e of Array.isArray(eventi) ? eventi : []) {
+      if (!e || e.tipo !== 'impostazioni' || !Array.isArray(e.cambi)) continue;
+      for (const c of e.cambi) if (c && c.chiave === chiave) ultimo = c.dopo;
+    }
+    return ultimo;
+  }
+
   global.SN_CAMBI = {
+    ultimoValore,
     cercaPerChat,
     VOCI,
     ESCLUSIONI,
@@ -862,6 +1026,7 @@
     annulloIcone,
     fraseOrdineDesktop,
     righePerModello,
+    ZOOM_PER_MODELLO_MS,
     nomePaese,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

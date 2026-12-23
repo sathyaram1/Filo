@@ -15,6 +15,13 @@
   const LIVELLO_PREDEFINITO = 'default';
   // Comune a ogni livello: la riga che le superfici mostrano sotto la scelta, scritta qui una volta sola.
   const FRASE_COSTO_4 = 'A ogni livello, per togliere un freno che hai messo, cambiare una chiave di un servizio o cancellare per sempre vuole la parola «conferma». Dopo aver letto cose scritte da altri non lo fa: lo fai tu a mano, dove sta la voce.';
+  // Cosa chiede un comando nel terminale (costi di ESEGUI_COMANDO in actionLevels.js): una volta sola per Preferenze,
+  // manifesto e riquadro dell'impostazione. La sentinella in tests/unit/terminaleFrasi.test.mjs le rifà dalla tabella.
+  const FRASI_TERMINALE = Object.freeze({
+    normale: 'Con Normale, prima di cambiare qualcosa ti chiede un OK, e un file che il comando sostituirebbe lo sposta prima nel cestino. Se nella conversazione ha letto cose scritte da altri vuole invece la parola «conferma» per un comando rischioso, come uno che scrive dentro un file, cambia i permessi, avvia un programma o uno script, installa un pacchetto poco usato o spedisce un file, e per uno che non riconosce.',
+    cancella: 'Un comando che cancella senza passare dal cestino, riscrive la storia di git, scrive fra le chiavi, l\'avvio automatico o i profili della shell, spedisce un file delicato, chiede i permessi di amministratore o lancia per la prima volta il codice di un autore sconosciuto (un progetto appena clonato, un file scaricato, un pacchetto preso da un indirizzo) vuole la parola «conferma», e dopo aver letto cose scritte da altri Filo non lo lancia: lo scrivi tu nella home. Dopo la tua conferma a un autore, il suo codice ti chiede come il tuo.',
+    home: 'Lì conta chi ha scritto il comando, non quello che Filo ha letto: scritto da te vale come in una conversazione che non ha letto niente; incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma» invece di non partire.',
+  });
 
   // Il guardiano dei registri e quello di uscita non esistono ancora (#536): finché mancano, yolo non si sceglie
   // e ogni «sì» da costo 2 in su chiede invece di partire. Quando arrivano diventano veri qui, e solo qui: allora
@@ -183,8 +190,8 @@
 
   function decide(ingressi) { return decideDettaglio(ingressi).risposta; }
 
-  // Un lavoro che non ha nessuno a cui chiedere (le lezioni che Filo si scrive dopo un turno, #1312.2): finché manca
-  // il guardiano, il «sì» che lo aspetta vale solo a compito pulito ('pulito') o mai ('mai'). Scelta dell'owner.
+  // Un lavoro che non ha nessuno a cui chiedere (lo era l'agente delle lezioni, tolto con #1565): finché manca il
+  // guardiano, il «sì» che lo aspetta vale solo a compito pulito ('pulito') o mai ('mai'). Scelta dell'owner.
   const SENZA_GUARDIANO = 'pulito';
   function parteSenzaChiedere(dettaglio, statoCompito, regola = SENZA_GUARDIANO) {
     if (!dettaglio) return false;
@@ -327,7 +334,7 @@
   }
 
   global.SN_AUTONOMIA = Object.freeze({
-    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
+    LIVELLI, LIVELLO_PREDEFINITO, FRASE_COSTO_4, FRASI_TERMINALE, GUARDIANO_REGISTRI, CLASSI, SOGLIA_PULITO, COSTI, COSTO_MAX, COSTO_GUARDIANO,
     TABELLA, CAMPI, MANOPOLE, RISPOSTE, SEGRETI, SENZA_GUARDIANO,
     livelloValido, livelloDa, livelloAttivo, selezionabile, infoLivello, livelliSelezionabili, unisciPiuStretta, indice,
     costoValido, campoValido, classeValida, costoEffettivo, costoReale, classeFonte, stato, FONTI_SENZA_PESO_COSTO_4, fontiPerCosto,

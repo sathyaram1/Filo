@@ -13,7 +13,10 @@
     consiglio: MSG.DOMANDE_CONSIGLIO || 'domande_consiglio',
     archivia: MSG.DOMANDA_ARCHIVIA || 'domanda_archivia',
     riapri: MSG.DOMANDA_RIAPRI || 'domanda_riapri',
+    annulla: MSG.DOMANDA_ANNULLA || 'domanda_annulla',
     fiducia: MSG.DOMANDA_FIDUCIA || 'domanda_fiducia',
+    rimedio: MSG.DOMANDE_RIMEDIO || 'domande_rimedio',
+    rimedioSana: MSG.DOMANDE_RIMEDIO_SANA || 'domande_rimedio_sana',
     discuti: MSG.DISCUTIAMONE_COPIA || 'discutiamone_copia',
     radici: MSG.FIDUCIA_RADICI || 'fiducia_radici',
     timbro: MSG.FIDUCIA_SEGNA || 'fiducia_segna',
@@ -42,6 +45,7 @@
   const TITOLO_NON_FIDATA = 'Chi l’ha scritta ha letto testo che non viene da te: le parole possono essere manipolate. '
     + 'Ogni pulsante fa solo quello che c’è scritto sopra.';
   const TASTO_MANDA = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl+Invio') : '';
+  const TITOLO_ANNULLA = 'Riaprila e rimetti com’erano prima i feedback che la risposta ha toccato';
   const TITOLO_FIDATA = 'Scritta da una sessione che ha letto solo testo tuo o di altre sessioni pulite.';
   // Lo scudo in elenco è la fiducia della domanda, non del feedback da cui nasce.
   const SCUDO_FIDATA = 'Fidata. L’ha scritta una sessione che ha letto solo testo tuo o di altre sessioni pulite.';
@@ -69,6 +73,17 @@
   let finte = false;
   let inVolo = null;
   let scheda = 'domande';
+  // Come l'ordine dei feedback si ricorda, con una chiave sua: i criteri non sono gli stessi.
+  const ORDINI = {
+    smart: 'Ordine predefinito',
+    num: 'Per numero (recenti prima)',
+    numVecchie: 'Per numero (vecchie prima)',
+    priority: 'Per priorità',
+    fare: 'Prima le da fare',
+  };
+  const CHIAVE_ORDINE = 'filo_manage_sort_domande';
+  let ordine = 'smart';
+  let ordineScelto = false;
   // Quello che il dettaglio mostra: una domanda o un gruppo, per id fissati al clic, così una domanda appena risposta
   // resta a schermo col suo esito anche se lascia la scheda.
   let aperta = null;
@@ -81,7 +96,7 @@
   const BOZZE_MAX = 200;
   const bozze = leggiBozze();
   // Gli allegati della risposta, per domanda: partono col testo come righe d'allegato, che il server apre per chi
-  // riprende (immagini `rK.j`), come quelli della risposta dalla pagina dei feedback.
+  // riprende (immagini `rK.j`).
   const allegati = window.SN_MG_ALLEGATI.crea({
     alCambio: () => disegnaDettaglio(),
     alMessaggio: (id, testo) => {
@@ -182,6 +197,7 @@
           adesso: Number(r.adesso) || stato.adesso,
           altre: delta ? stato.altre : r.altre === true,
         });
+        caricaRimedio();
       } else {
         const errore = String(guasto.error || 'nessuna risposta');
         const soloOwner = guasto.code === 'not_admin';
@@ -224,8 +240,7 @@
 
   // Le schede che aspettano seguono §3.7 (priorità, gruppo, età); le chiuse vanno dalla più recente. In smistamento
   // l'ordine è lo stesso ma senza gruppi: lì non si risponde, e un gruppo serve a rispondere insieme.
-  function blocchi(tab) {
-    const mie = diScheda(tab);
+  function blocchiPredefiniti(tab, mie) {
     if (CHIUSE.includes(tab)) {
       const t = (d) => Number(d.modificataIl) || Number(d.creataIl) || 0;
       return mie.slice().sort((a, b) => (t(b) - t(a)) || ((b.numero || 0) - (a.numero || 0)))
@@ -234,6 +249,27 @@
     if (tab === 'domande-smistamento') return D.ordina(mie).map((d) => ({ priorita: d.priorita, gruppo: '', domande: [d] }));
     return D.raggruppa(mie);
   }
+  // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
+  // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
+  function blocchi(tab) {
+    const base = blocchiPredefiniti(tab, diScheda(tab));
+    if (ordine === 'smart') return base;
+    const lista = base.flatMap((b) => b.domande);
+    const num = (d) => (Number.isInteger(d.numero) ? d.numero : D.numeroDi(d.id));
+    const perNumero = (verso) => (a, b) => {
+      const na = num(a), nb = num(b);
+      if (na === null || nb === null) return (na === null) - (nb === null);
+      return verso * (na - nb);
+    };
+    const rango = (d) => { const i = Object.keys(PRIORITA).indexOf(d.priorita); return i < 0 ? 3 : i; };
+    if (ordine === 'num') lista.sort(perNumero(-1));
+    else if (ordine === 'numVecchie') lista.sort(perNumero(1));
+    else if (ordine === 'priority') lista.sort((a, b) => rango(a) - rango(b));
+    else if (ordine === 'fare') lista.sort((a, b) => Number(D.daFare(b)) - Number(D.daFare(a)));
+    return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
+  }
+  // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
+  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
@@ -375,7 +411,7 @@
     const lista = $('mgDomandeLista');
     if (!lista) return;
     const bl = blocchi(scheda);
-    const firma = JSON.stringify([scheda, aperta && aperta.ids, [...scelte],
+    const firma = JSON.stringify([scheda, ordine, aperta && aperta.ids, [...scelte],
       bl.map((b) => [b.priorita, b.gruppo, b.domande.map((d) => [d.id, d.titolo, d.stato, d.modificataIl, d.illeggibile, d.fiducia,
         d.priorita, d.blocca, d.legata, lavoroFermo(d), principioUsato(d), sceltaFatta(d), tipoDi(d)])])]);
     if (firma === firmaLista && !lista.hidden) return;
@@ -383,7 +419,7 @@
     const nuove = [];
     let prio = null;
     for (const b of bl) {
-      if (!CHIUSE.includes(scheda) && b.priorita !== prio) {
+      if (conTeste(scheda) && b.priorita !== prio) {
         prio = b.priorita;
         nuove.push(el('li', 'mg-domande-prio', PRIORITA_PLURALE[prio] || 'Senza priorità'));
       }
@@ -434,6 +470,12 @@
       filtro.title = soloNonFidate() ? 'Mostra anche le domande fidate' : 'Mostra solo le domande non fidate';
       const c = filtro.querySelector('.mg-livello-count');
       if (c) c.textContent = stato.lette ? ` (${MR.contaNonFidate(tutteDiScheda(scheda))}${stato.altre && CHIUSE.includes(scheda) ? '+' : ''})` : '';
+    }
+    const ordina = $('mgDomandeSortBtn');
+    if (ordina) {
+      ordina.hidden = !stato.lette;
+      ordina.classList.toggle('mg-sort-btn--active', ordine !== 'smart');
+      ordina.title = ordine !== 'smart' ? `Ordinamento: ${ORDINI[ordine]}. Clic o tasto destro per cambiare` : 'Riordina le domande: clic o tasto destro';
     }
   }
 
@@ -521,6 +563,9 @@
     const f = el('span', `mg-dq-fiducia${fidata ? '' : ' mg-dq-fiducia--no'}`, fidata ? 'Fidata' : 'Non fidata');
     f.title = !fidata ? TITOLO_NON_FIDATA : d.fidataDallOwner ? segnataDaTe(d) : TITOLO_FIDATA;
     meta.appendChild(f);
+    // Il perché in una riga, composto dal server (#2982); il gesto per sanarla è «Segna fidata» o il timbro qui accanto.
+    const motivo = !fidata && typeof d.motivoNonFidata === 'string' ? d.motivoNonFidata.trim() : '';
+    if (motivo) meta.appendChild(el('span', 'mg-dq-motivo', motivo.charAt(0).toUpperCase() + motivo.slice(1)));
     // Anche da fidata, se lo è per timbri dati: come sui feedback, il timbro si toglie da dove si è messo.
     if (!fidata || (Array.isArray(d.radici) && d.radici.length)) meta.appendChild(cartellinoRadici(d));
     const nata = quando(d.creataIl, true);
@@ -825,11 +870,13 @@
     const r = d && d.registrataDa === 'sessione' ? d.rispostaDaSessione : null;
     return r && typeof r === 'object' ? r : null;
   }
+  // Senza com'erano i feedback (una risposta di prima del server che li salva) il server non annulla: resta Riapri.
+  const annullabile = (d) => !!rispostaDaSessione(d) && d.annullabile !== false;
 
   function daChiave(d) {
     if (rispostaDaSessione(d)) {
       const p = el('p', 'mg-dq-esito mg-dq-esito--chiave', 'Risposta registrata da una sessione locale, non da qui.');
-      p.title = 'L’ha registrata una sessione dalla chat. Se non è quello che volevi, riaprila: il lavoro torna fermo sulla domanda.';
+      p.title = 'L’ha registrata una sessione dalla chat. Se non è quello che volevi, annullala: i feedback che ha toccato tornano com’erano.';
       return p;
     }
     const r = rispostaDaChiave(d);
@@ -905,7 +952,10 @@
     if (rispondibile && !d.illeggibile) tasto(daRispondere(d) ? 'Rispondi' : 'Aggiungi', 'testo', '', TASTO_MANDA ? `Manda il testo (${TASTO_MANDA})` : 'Manda il testo');
     if (!inSmistamento) tasto('Discutiamone', 'discuti', 'sn-btn-secondary', titoloDiscuti(idDi(d)));
     if (rispondibile) tasto('Archivia', 'chiudi', 'sn-btn-secondary', 'Chiudi la domanda senza applicare niente; si può riaprire');
-    else if (riapribile(d)) tasto('Riapri', 'riapri', 'sn-btn-secondary', titoloRiapri(d));
+    else if (riapribile(d)) {
+      if (annullabile(d)) tasto('Annulla', 'annulla', 'sn-btn-secondary', TITOLO_ANNULLA);
+      tasto('Riapri', 'riapri', 'sn-btn-secondary', titoloRiapri(d));
+    }
     if (fidabile(d)) tasto('Segna fidata', 'fidata', 'sn-btn-secondary', TITOLO_SEGNA_FIDATA);
     else if (sfidabile(d)) tasto('Togli fiducia', 'sfidata', 'sn-btn-secondary', TITOLO_TOGLI_FIDUCIA);
     box.appendChild(tasti);
@@ -1004,7 +1054,7 @@
     if (!box) return;
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
-    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.esito, d.titolo, d.illeggibile, d.smistamento,
+    const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), lavoroFermo(d),
       allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
@@ -1129,6 +1179,113 @@
     disegnaConferma();
     carica();
     cambia();
+  }
+
+  // ── Il rimedio di #2982 ───────────────────────────────────────────────────
+  // Le domande abbassate solo dal guasto della fiducia: l'elenco lo prepara il server a secco, e le segna fidate solo
+  // il gesto dell'owner che le ha davanti. Lo stesso riquadro di «Applica il consiglio».
+  let rimedio = null;
+  let rimedioChiesto = false;
+
+  async function caricaRimedio() {
+    if (finte || rimedioChiesto) return;
+    rimedioChiesto = true;
+    const r = await chiedi({ type: T.rimedio });
+    // Un server di prima non lo conosce: come un elenco vuoto, il riquadro non c'è.
+    if (r && r.ok && Array.isArray(r.voci) && r.voci.length) rimedio = { voci: r.voci, esito: null, errore: '', inviando: false };
+    disegnaRimedio();
+  }
+
+  // Chi ha letto anche principi che l'owner non ha confermato non è «solo il guasto»: fuori dal gesto in blocco.
+  const nonConfermatiDi = (v) => (Array.isArray(v.nonConfermati) ? v.nonConfermati : []);
+  const soloGuasto = (v) => !nonConfermatiDi(v).length;
+
+  function causaRimedio(v) {
+    const cause = Array.isArray(v.cause) ? v.cause : [];
+    const altri = nonConfermatiDi(v);
+    const principi = (Array.isArray(v.principi) ? v.principi : []).filter((p) => !altri.includes(p));
+    const lavori = Array.isArray(v.lavori) ? v.lavori : [];
+    const lette = [principi.join(', '), altri.length ? `${altri.join(', ')}, che non hai confermato` : ''].filter(Boolean);
+    return [
+      cause.includes('principio') ? `aveva letto ${lette.length ? lette.join(' e ') : 'un principio confermato'}` : '',
+      cause.includes('revisione') ? 'riga «attuata» della revisione' : '',
+      lavori.length ? `la sua risposta ha toccato ${lavori.join(', ')}` : '',
+    ].filter(Boolean).join('; ');
+  }
+
+  function disegnaRimedio() {
+    const box = $('mgDomandeRimedio');
+    if (!box) return;
+    box.hidden = !rimedio;
+    box.replaceChildren();
+    if (!rimedio) return;
+    const { voci, esito, inviando, errore } = rimedio;
+    const elenco = (righe) => {
+      const ul = el('ul', 'mg-dom-conferma-lista');
+      for (const r of righe) {
+        const li = el('li');
+        const num = el('button', 'mg-dq-legame', r.id);
+        num.type = 'button';
+        num.dataset.apri = r.id;
+        num.title = `Apri ${r.id}`;
+        li.append(num, el('span', '', r.testo));
+        ul.appendChild(li);
+      }
+      return ul;
+    };
+    const riga = (v) => ({ id: v.id, testo: [v.titolo, causaRimedio(v)].filter(Boolean).join(': ') });
+    const guasto = voci.filter(soloGuasto);
+    const altre = voci.filter((v) => !soloGuasto(v));
+    const n = guasto.length;
+    if (esito) {
+      box.appendChild(el('p', 'mg-dom-conferma-ok', esito.sanate.length === 1 ? 'Segnata fidata una domanda.' : `Segnate fidate ${esito.sanate.length} domande.`));
+      if (esito.saltate.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', 'Restano come sono:'));
+        box.appendChild(elenco(esito.saltate.map((s) => ({ id: s.id, testo: s.perche }))));
+      }
+    } else {
+      if (n) {
+        box.appendChild(el('p', '', n === 1
+          ? 'Questa domanda è non fidata solo per un guasto della fiducia, già corretto:'
+          : `Queste ${n} domande sono non fidate solo per un guasto della fiducia, già corretto:`));
+        box.appendChild(elenco(guasto.map(riga)));
+      }
+      if (altre.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', altre.length === 1
+          ? 'Questa ha letto anche principi che non hai confermato: aprila e decidi tu.'
+          : `Queste ${altre.length} hanno letto anche principi che non hai confermato: aprile e decidi tu.`));
+        box.appendChild(elenco(altre.map(riga)));
+      }
+    }
+    if (errore) box.appendChild(el('p', 'mg-dom-conferma-err', errore));
+    const tasti = el('div', 'mg-dq-tasti');
+    const tasto = (testo, cosa, cls, titolo) => {
+      const b = el('button', `sn-btn ${cls || ''}`.trim(), testo);
+      b.type = 'button';
+      b.dataset.rimedio = cosa;
+      b.disabled = !!inviando;
+      if (titolo) b.title = titolo;
+      tasti.appendChild(b);
+    };
+    if (!esito && n) {
+      tasto(inviando ? 'Segno…' : n === 1 ? 'Segna fidata' : `Segna fidate queste ${n}`, 'si', '',
+        'Chi riprende un lavoro con le loro decisioni non si sporca più; le togli una per una dal tasto «Togli fiducia»');
+    }
+    tasto(esito ? 'Chiudi' : 'Non ora', 'no', 'sn-btn-secondary');
+    box.appendChild(tasti);
+  }
+
+  async function sanaRimedio() {
+    if (!rimedio || rimedio.inviando || rimedio.esito) return;
+    rimedio.inviando = true;
+    rimedio.errore = '';
+    disegnaRimedio();
+    const r = await chiedi({ type: T.rimedioSana, ids: rimedio.voci.filter(soloGuasto).map((v) => v.id) });
+    rimedio.inviando = false;
+    if (r && r.ok) rimedio.esito = { sanate: Array.isArray(r.sanate) ? r.sanate : [], saltate: Array.isArray(r.saltate) ? r.saltate : [] };
+    else rimedio.errore = `Non riuscito: ${(r && r.error) || 'nessuna risposta'}. Riprova.`;
+    disegnaRimedio();
+    if (r && r.ok) carica();
   }
 
   // ── Le radici di una domanda non fidata (#1918, SPEC-DOMANDE.md §1.8) ─────
@@ -1271,6 +1428,19 @@
     // Quello che la riapertura non ha potuto disfare lo dice il server (§3.6): resta accanto alla conferma.
     const resto = riapri && r && typeof r.resoconto === 'string' ? r.resoconto.trim() : '';
     if (r) dopo(id, r, riapri ? `Riaperta: ora è fra quelle da rispondere.${resto ? ` ${resto}` : ''}` : 'Archiviata.');
+  }
+
+  // Una risposta di una sessione si disfa intera (#1926): riaperta, e i feedback che ha toccato com'erano prima.
+  async function annulla(id) {
+    const r = await manda(id, { type: T.annulla, id }, 'Annullo…');
+    if (!r) return;
+    const restati = Array.isArray(r.ripristino) ? r.ripristino.filter((x) => x && x.ok === false) : [];
+    const feedback = restati.length
+      ? `Non sono tornati com’erano ${restati.map((x) => x.num || 'un feedback').join(', ')}: il perché è nella conversazione.`
+      : 'I feedback sono com’erano.';
+    // Quello che ha fatto il compito nato dalla risposta non torna indietro: si dice, con dove guardarlo.
+    const compito = r.compito ? ` Il compito ${r.compito}, nato da quella risposta, non si annulla da qui: quello che ha fatto resta, lo trovi in Compiti.` : '';
+    dopo(id, r, `Annullata: è di nuovo fra quelle da rispondere. ${feedback}${compito}`);
   }
 
   async function segnaFidata(id, fidata) {
@@ -1428,7 +1598,10 @@
       if (et) voci.push({ testo: `Applica il consiglio: ${et}`, azione: () => { apri([d.id]); disegna(); consiglioUna(d.id); } });
       if (d.stato !== 'in_smistamento') voci.push({ testo: voceDiscuti(d.id), titolo: titoloDiscuti(d.id), azione: () => { apri([d.id]); disegna(); discuti(d.id); } });
       if (['aperta', 'in_lavorazione', 'in_smistamento'].includes(d.stato)) voci.push({ testo: 'Archivia senza azioni', azione: () => { apri([d.id]); disegna(); archivia(d.id, false); } });
-      else if (riapribile(d)) voci.push({ testo: 'Riapri', titolo: titoloRiapri(d), azione: () => { apri([d.id]); disegna(); archivia(d.id, true); } });
+      else if (riapribile(d)) {
+        if (annullabile(d)) voci.push({ testo: 'Annulla la risposta', titolo: TITOLO_ANNULLA, azione: () => { apri([d.id]); disegna(); annulla(d.id); } });
+        voci.push({ testo: 'Riapri', titolo: titoloRiapri(d), azione: () => { apri([d.id]); disegna(); archivia(d.id, true); } });
+      }
       // Il menu non mostra le note: apre la domanda con le note aperte, e la fiducia si dà dal tasto, dopo averle lette.
       if (fidabile(d)) voci.push({ testo: 'Segna fidata…', titolo: 'Apre la domanda con le note per gli agenti: la segni fidata dopo averle lette', azione: () => { apri([d.id]); disegna(); } });
       else if (sfidabile(d)) voci.push({ testo: 'Togli fiducia', titolo: TITOLO_TOGLI_FIDUCIA, azione: () => { apri([d.id]); disegna(); segnaFidata(d.id, false); } });
@@ -1447,6 +1620,44 @@
     });
   }
 
+  function scegliOrdine(o) {
+    if (!ORDINI[o] || o === ordine) return;
+    ordine = o;
+    ordineScelto = true;
+    disegna();
+    try { chrome.storage.local.set({ [CHIAVE_ORDINE]: o }).catch(() => {}); } catch (_) {}
+  }
+  function menuOrdine(x, y) {
+    const menu = window.SN_MANAGE_MENU;
+    if (!menu) return;
+    menu.apri(x, y, ['num', 'numVecchie', 'priority', 'fare', 'smart'].map((o) => ({
+      testo: ORDINI[o], acceso: o === ordine, radio: true, azione: () => scegliOrdine(o),
+    })));
+  }
+  const ordinaBtn = $('mgDomandeSortBtn');
+  if (ordinaBtn) {
+    ordinaBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const r = ordinaBtn.getBoundingClientRect();
+      menuOrdine(r.left, r.bottom + 4);
+    });
+  }
+  const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
+  if (testa) {
+    testa.addEventListener('contextmenu', (e) => {
+      if (!stato.lette) return;
+      e.preventDefault();
+      menuOrdine(e.clientX, e.clientY);
+    });
+  }
+  (async () => {
+    try {
+      const v = (await chrome.storage.local.get(CHIAVE_ORDINE))[CHIAVE_ORDINE];
+      // Una scelta fatta mentre la lettura era in volo vince su quella ricordata.
+      if (ORDINI[v] && v !== ordine && !ordineScelto) { ordine = v; disegna(); }
+    } catch (_) { /* resta l'ordine predefinito */ }
+  })();
+
   const tutte = $('mgDomandeTutte');
   if (tutte) {
     tutte.addEventListener('change', () => {
@@ -1463,6 +1674,18 @@
       if (!ids.length) return;
       conferma = Object.assign({ esiti: null, errore: '', inviando: false }, piano(ids));
       disegnaConferma();
+    });
+  }
+  const rimedioBox = $('mgDomandeRimedio');
+  if (rimedioBox) {
+    rimedioBox.addEventListener('click', (e) => {
+      const apriId = e.target.closest('[data-apri]');
+      if (apriId) { apriDomanda(apriId.dataset.apri); return; }
+      const b = e.target.closest('[data-rimedio]');
+      if (!b || b.disabled) return;
+      if (b.dataset.rimedio === 'si') { sanaRimedio(); return; }
+      rimedio = null;
+      disegnaRimedio();
     });
   }
   const confBox = $('mgDomandeConferma');
@@ -1517,6 +1740,7 @@
       else if (fai === 'discuti') discuti(id);
       else if (fai === 'chiudi') archivia(id, false);
       else if (fai === 'riapri') archivia(id, true);
+      else if (fai === 'annulla') annulla(id);
       else if (fai === 'fidata') segnaFidata(id, true);
       else if (fai === 'sfidata') segnaFidata(id, false);
       else if (fai === 'originale') {

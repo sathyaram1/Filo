@@ -44,6 +44,25 @@
         { "fieldPath": "used", "order": "ASCENDING" },
         { "fieldPath": "expiresAtMs", "order": "ASCENDING" }
       ]
+    },
+    {
+      "//": "Le richieste vive delle fusioni (#2854, filo-security): come sopra, senza le scartate della settimana (where used == false and discarded == false and expiresAtMs > adesso). Senza questo indice il server ripiega sull'elenco intero.",
+      "collectionGroup": "routine-merge-approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "used", "order": "ASCENDING" },
+        { "fieldPath": "discarded", "order": "ASCENDING" },
+        { "fieldPath": "expiresAtMs", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "//": "Le ultime fusioni fatte senza chiedere, per l'elenco della Gestione (#2854, filo-security): where preapproved == true order by createdAtMs desc. Senza questo indice la prima lettura di un'istanza ripiega sull'elenco intero.",
+      "collectionGroup": "routine-merge-approvals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "preapproved", "order": "ASCENDING" },
+        { "fieldPath": "createdAtMs", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

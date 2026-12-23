@@ -22,6 +22,7 @@
       [A.DESCRIBE_IMAGE, 'options_action_describe_image'],
       [A.TRANSCRIBE_IMAGE, 'options_action_transcribe_image'],
       [A.TRANSCRIBE_AUDIO, 'options_action_transcribe_audio'],
+      [A.DICTATION_CLEANUP, 'options_action_dictation_cleanup'],
       [A.TTS, 'options_action_tts'],
       [A.SPELLCHECK_SEMANTIC, 'spell_action_semantic_label'],
       [A.SPELLCHECK_CONTEXT, 'spell_action_coerenza_label'],
@@ -33,7 +34,10 @@
       [A.FILO_DASHBOARD, 'options_action_filo_dashboard'],
       [A.FILO_CHAT, 'options_action_filo_chat'],
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
+      [A.FILO_CHAT_CORSIA, 'options_action_filo_chat_corsia'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
+      [A.CHAT_PURA, 'options_action_chat_pura'],
+      [A.SCACCHISSIMI, 'options_action_scacchissimi'],
       [A.DECKS_OPINION, 'options_action_decks_opinion'],
       [A.DECKS_AUTOTAG, 'options_action_decks_autotag'],
       [A.DECKS_SEARCH_FILTER, 'options_action_decks_search_filter'],
@@ -41,11 +45,11 @@
       // impostarlo: questo elenco è quel posto e va tenuto completo.
       [A.EDIT_TEXT, 'options_action_edit_text'],
       [A.EXPLAIN_LINK, 'options_action_explain_link'],
-      [A.FILO_LESSON, 'options_action_filo_lesson'],
-      [A.FILO_COMPACT, 'options_action_filo_compact'],
       [A.FILO_COMPATTAZIONE, 'options_action_filo_compattazione'],
       [A.SAFEBROWSE_JUDGE, 'options_action_safebrowse_judge'],
       [A.GEOBLOCK_CLASSIFY, 'options_action_geoblock_classify'],
+      [A.CATEGORIA_SITI, 'options_action_categoria_siti'],
+      [A.CATEGORIA_PAGINA, 'options_action_categoria_pagina'],
       [A.FEEDBACK_TITLE, 'options_action_feedback_title'],
       [A.FEEDBACK_L0, 'options_action_feedback_l0'],
       [A.FEEDBACK_L0_IMMAGINI, 'options_action_feedback_l0_immagini'],
@@ -54,8 +58,11 @@
       [A.ARCHIVE_EMBED, 'options_action_archive_embed'],
       [A.PROVIDER_TEST, 'options_action_provider_test'],
       [A.FILE_NAME, 'options_action_file_name'],
+      [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
+      [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
+      [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
     ];
   }
 
@@ -68,23 +75,26 @@
     const actions = (Usage && typeof Usage.userActions === 'function'
       ? Usage.userActions().filter(Boolean)
       : [...keys.keys()]).filter((a) => !nascoste.has(a));
-    const labelOf = (action) => {
-      if (keys.has(action)) return keys.get(action);
-      // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
-      // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
-      const entry = Usage && typeof Usage.list === 'function'
-        ? Usage.list().find((e) => e.ref === action && e.from === 'user')
-        : null;
-      return (entry && entry.label) || action;
-    };
-    return actions.map((action) => [action, labelOf(action)]);
+    // Senza chiave i18n vale il nome del censimento: `t()` su una stringa non tradotta la
+    // restituisce identica, quindi la cella mostra il nome giusto invece del codice interno.
+    return actions.map((action) => [action, keys.get(action) || nomeCensimento(action)]);
+  }
+  function nomeCensimento(action) {
+    const Usage = global.SN_MODEL_USAGE;
+    const entry = Usage && typeof Usage.list === 'function'
+      ? Usage.list().find((e) => e.ref === action && e.from === 'user')
+      : null;
+    return (entry && entry.label) || action;
   }
 
   // Il nome di una funzione com'è scritto nella griglia: chi la nomina altrove (avvisi delle Opzioni e di Modelli
-  // predefiniti) lo chiede qui, così le pagine non la chiamano in due modi.
+  // predefiniti, la chat, i cambi recenti, gli errori di configurazione) lo chiede qui, così non la chiamano in due modi.
   function etichetta(action) {
     const row = actionLabels().find(([a]) => a === action);
-    return row ? t(row[1]) : action;
+    if (!row) return action;
+    const nome = t(row[1]);
+    // Una chiave senza traduzione caricata non è un nome: vale quello del censimento.
+    return nome === row[1] && new Map(labelKeys()).get(action) === row[1] ? nomeCensimento(action) : nome;
   }
 
   function splitRefs(value) {
@@ -129,9 +139,10 @@
 
   // Il perché di un modello respinto sta sotto la pillola, come l'avviso del modello che non partirebbe: dentro il
   // segmento mandava a capo il modello di riserva accanto (#1347). Ricorda di quale segmento parla.
-  function showSegMsg(box, i, reason) {
+  // `v.frase` è già una frase intera (un nome che il registro non ha, un modello che non partirebbe).
+  function showSegMsg(box, i, v) {
     box.dataset.seg = String(i);
-    box.textContent = t('caps_incompatible', reason || '');
+    box.textContent = v && v.frase ? v.frase : t('caps_incompatible', (v && v.reason) || '');
     box.hidden = false;
   }
   function clearSegMsg(box, i) {
@@ -184,8 +195,11 @@
 
   // Costruisce l'editor a segmenti per UNA azione.
   // Ritorna { el, avviso, getValue, conferma, ricontrolla, imposta } dove getValue() torna la stringa "a, b, c".
+  // `verifica(ref)` → Promise<{ ok, frase }>: il giudizio che chiede il main (un modello che non partirebbe); finché
+  // non risponde il segmento non è accettato e non si salva.
   function buildChain(value, onChange, ctx) {
     const validate = ctx && ctx.validate;
+    const verifica = ctx && typeof ctx.verifica === 'function' ? ctx.verifica : null;
     const isKnown = (ctx && ctx.isKnown) || (() => true);
     const avvisoDi = ctx && typeof ctx.avvisoDi === 'function' ? ctx.avvisoDi : null;
     // `costoDi(ref)` → { breve, testo, avviso } | null: sincrona, la pagina ha già il contesto della stima.
@@ -207,7 +221,8 @@
     avviso.setAttribute('role', 'status');
     avviso.hidden = true;
     const rifiuto = document.createElement('div');
-    rifiuto.className = 'sn-chain-warn sn-chain-msg';
+    // Classe sua: chi cerca l'avviso (`.sn-chain-warn`) ne trova uno solo.
+    rifiuto.className = 'sn-chain-msg';
     rifiuto.setAttribute('role', 'status');
     rifiuto.hidden = true;
     let giroAvviso = 0;
@@ -253,13 +268,15 @@
     // segmento a metà passato dallo stesso controllo del clic, così le due uscite salvano la stessa cosa (#590.5).
     let confermati = refs.slice();
     const conferme = [];
+    // Segmento → valore in attesa del giudizio del main: chi legge la fila intanto vede l'ultimo accettato.
+    const inVerifica = new Map();
 
     // `scrivendo`: il segmento è a metà, non ancora confermato né validato.
     function emit(scrivendo) { if (typeof onChange === 'function') onChange(!!scrivendo); }
     function getValue() {
       return refs.map((s, i) => {
         const v = s.trim();
-        if (!v || !validate || validate(v).ok) return v;
+        if (!inVerifica.has(i) && (!v || !validate || validate(v).ok)) return v;
         return String(confermati[i] || '').trim();
       }).filter(Boolean).join(', ');
     }
@@ -270,6 +287,7 @@
       el.innerHTML = '';
       confermati = refs.slice();
       conferme.length = 0;
+      inVerifica.clear();
       refs.forEach((ref, i) => {
         if (i > 0) {
           const sep = document.createElement('span');
@@ -310,18 +328,26 @@
         const accept = (val) => {
           clearSegMsg(rifiuto, i); confermati[i] = val; refs[i] = val; emit(); markUnknown(val); ricontrolla();
         };
-        const reject = (reason) => {
-          showSegMsg(rifiuto, i, reason);
+        const reject = (v) => {
+          showSegMsg(rifiuto, i, v);
           inp.value = confermati[i]; fit(inp);
           refs[i] = confermati[i]; emit();
           const tag = seg.querySelector('.sn-chain-cost');
           if (tag) mostraCosto(tag, costoSicuro(inp.value));
         };
-        const confermaSegmento = () => {
-          const val = inp.value.trim();
+        // Vince solo il giudizio sull'ultimo valore scritto: uno vecchio che arriva dopo non tocca niente.
+        const giudica = (val) => {
           const v = validate ? validate(val) : { ok: true };
-          if (v.ok) accept(val); else reject(v.reason);
+          if (!v.ok) { inVerifica.delete(i); reject(v); return; }
+          if (!verifica || !val || val === String(confermati[i] || '').trim()) { inVerifica.delete(i); accept(val); return; }
+          inVerifica.set(i, val);
+          Promise.resolve().then(() => verifica(val)).catch(() => ({ ok: true })).then((r) => {
+            if (inVerifica.get(i) !== val || !inp.isConnected) return;
+            inVerifica.delete(i);
+            if (r && r.ok === false) reject(r); else accept(val);
+          });
         };
+        const confermaSegmento = () => giudica(inp.value.trim());
         // Il costo segue quello che si scrive, come la larghezza del campo: cambiarlo all'uscita sposterebbe «+» e «×»
         // fra la pressione e il rilascio del clic, e il clic andrebbe perso.
         inp.addEventListener('input', () => {
@@ -338,10 +364,7 @@
           seg.appendChild(tag);
           mostraCosto(tag, costoSicuro(ref));
         }
-        attachDropdown(seg, inp, (value) => {
-          const v = validate ? validate(value) : { ok: true };
-          if (v.ok) accept(value); else reject(v.reason);
-        }, validate, opzioniColCosto);
+        attachDropdown(seg, inp, (value) => giudica(String(value || '').trim()), validate, opzioniColCosto);
 
         // L'ultimo segmento rimasto non si può rimuovere: resterebbe l'azione senza modello.
         if (refs.length > 1) {
@@ -398,8 +421,9 @@
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
-  // Le funzioni che senza modello non si fermano: prendono quello di un'altra, e il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat' };
+  // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
+  // spengono. Il campo vuoto lo dice.
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};
@@ -424,6 +448,9 @@
       cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
+      // Gestione mette sotto la catena il modello della modalità leggera (#3148).
+      const inPiu = typeof o.cellaInPiu === 'function' ? o.cellaInPiu(action, chain) : null;
+      if (inPiu) cell.appendChild(inPiu);
       host.appendChild(cell);
       chains[action] = chain;
     }
@@ -464,8 +491,25 @@
     return Promise.resolve(chrome.runtime.sendMessage(msg)).then((r) => (r && r.warning) || '', () => '');
   }
 
+  // Il verdetto intero della chat prima dell'OK (modelloParte.js nel main), per la riga di una funzione sopra i
+  // predefiniti: → { ok } | { ok: false, frase, incerto }. `chiavePropria`: una chiave scritta nella pagina paga lei.
+  function verdettoAvvio(action, ref, registry, { chiavePropria = false } = {}) {
+    const id = String(ref == null ? '' : ref).trim();
+    const S = global.SN_STIMA_COSTO;
+    const voce = S && id ? S.voceDi(id, registry || {}) : null;
+    if (!voce || typeof chrome === 'undefined' || !chrome.runtime) return Promise.resolve({ ok: true });
+    const msg = {
+      type: global.SN_MSG.MSG.AUDIO_HOST_CHECK, completo: true, chiavePropria: Boolean(chiavePropria),
+      action, nickname: id, provider: voce.provider, model: voce.model, label: id,
+    };
+    return Promise.resolve(chrome.runtime.sendMessage(msg)).then(
+      (r) => (r && r.warning ? { ok: false, frase: r.warning, incerto: r.incerto === true } : { ok: true }),
+      () => ({ ok: true }),
+    );
+  }
+
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio,
+    avvisoHostAudio, verdettoAvvio, VUOTI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

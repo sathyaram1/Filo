@@ -2,7 +2,8 @@
 // siti, proxy, crash) non cancella la strada del ritorno. Pura, senza Electron: tabs.js la applica alla vista.
 // Sentinella: tests/unit/storiaScheda.test.mjs.
 
-const tornabile = (url) => /^(https?|filo):/i.test(String(url || ''));
+// Un file del computer torna nella sessione della sua scheda (tabs.js, _recreateView), come dopo Ctrl+Shift+T (#1905.11).
+const tornabile = (url) => /^(https?|filo|file):/i.test(String(url || ''));
 
 function nuova() { return { prima: [], dopo: [] }; }
 
@@ -78,12 +79,48 @@ function fuori(indice, lunghezza) {
   return null;
 }
 
-// Una pagina nuova dentro la stessa vista toglie il davanti, come in ogni browser; un passo nella cronologia no.
-// `prima` è la misura precedente della stessa vista, `passo` dice se il movimento l'ha chiesto Filo (Indietro, Avanti).
-function paginaNuova(prima, ora, passo) {
-  if (!prima || !ora || passo) return false;
-  if (ora.a !== ora.n - 1) return false;
-  return ora.n > prima.n || ora.a === prima.a + 1;
+// La sola regola su cosa ha portato la voce attiva (#1717.1): 'nuova' (una pagina nuova, che toglie il davanti come in
+// ogni browser), 'storia' (un passo nella cronologia, chiesto da Filo o dalla pagina) o null (ricarica, sostituzione, non
+// si sa). `prima` e `ora` sono misure della stessa vista ({ n, a, url, avanti, stato, statoAvanti, statoZero, statoUno }:
+// gli stati sono quelli che Chromium salva per ogni voce), `passo` un passo chiesto da Filo.
+function movimento(prima, ora, passo) {
+  if (!ora) return null;
+  if (passo || ora.a < ora.n - 1) return 'storia';
+  if (!prima) return null;
+  if (ora.n > prima.n || scartata(prima, ora)) return 'nuova';
+  // Una voce avanti, o una pagina nuova che taglia la sola voce davanti, anche allo stesso indirizzo: lo stato salvato
+  // torna solo se è la stessa voce.
+  if (ora.a === prima.a + 1) {
+    return ora.n === prima.n && !!ora.url && ora.url === prima.avanti && stessaVoce(ora.stato, prima.statoAvanti) ? 'storia' : 'nuova';
+  }
+  return ora.n === prima.n && ora.a > prima.a + 1 ? 'storia' : null;
 }
 
-module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, paginaNuova, tornabile };
+const stessaVoce = (x, y) => typeof x === 'string' && x !== '' && x === y;
+
+// Chromium tiene al più 50 voci per vista: una pagina nuova oltre il tetto scarta la più vecchia, e la vista resta
+// lunga uguale con la voce attiva allo stesso indice. Lo dice la seconda voce di prima, diventata la prima.
+function scartata(prima, ora) {
+  return !!prima && !!ora && ora.n === prima.n && ora.a === prima.a && ora.a > 0 && stessaVoce(ora.statoZero, prima.statoUno);
+}
+
+// Il posto della voce attiva nella cronologia intera della scheda, dietro la vista compreso, o null se non si riapre:
+// resta lo stesso quando la vista rinasce su quella voce. `grezza` è l'indice attivo della vista.
+function posizione(storia, { attiva, indici } = {}, grezza) {
+  if (!Array.isArray(indici) || !Number.isInteger(grezza) || indici[attiva] !== grezza) return null;
+  return (storia && Array.isArray(storia.prima) ? storia.prima.length : 0) + attiva;
+}
+
+// La cronologia che una scheda chiusa porta con sé fuori dalla sessione (archivio, sessione salvata, #2886.3): le voci
+// più vicine, come la tiene Chromium, e solo quelle che si riaprono. null se non resta niente da tornare.
+const VOCI_CONSERVATE = 50;
+const voceDaConservare = (v) => (v && typeof v.url === 'string' && v.url.length <= 8192 && tornabile(v.url)
+  ? { url: v.url, titolo: typeof v.titolo === 'string' ? v.titolo.slice(0, 1000) : '' } : null);
+function perConservare(storia) {
+  if (!storia || typeof storia !== 'object' || !Array.isArray(storia.prima) || !Array.isArray(storia.dopo)) return null;
+  const prima = storia.prima.map(voceDaConservare).filter(Boolean).slice(-VOCI_CONSERVATE);
+  const dopo = storia.dopo.map(voceDaConservare).filter(Boolean).slice(0, VOCI_CONSERVATE);
+  return prima.length || dopo.length ? { prima, dopo } : null;
+}
+
+module.exports = { nuova, vociDellaVista, conserva, salta, daCaduta, elenco, fuori, movimento, scartata, posizione, tornabile, perConservare, VOCI_CONSERVATE };

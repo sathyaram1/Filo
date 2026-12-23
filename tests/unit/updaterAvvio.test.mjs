@@ -490,3 +490,30 @@ test('installatore della versione pronta sparito: la carta non dice più «pront
   assert.equal(ricordo(), null);
   assert.equal(carteAttive('aggiornamento-pronto').length, 0);
 });
+
+// #1696.1 — «l'installatore non c'è più» è una regola sola: al suo posto qualcosa che non è un file (una cartella) lo
+// giudicano sparito la carta in sessione e l'apertura, non una sì e l'altra no.
+test('al posto dell\'installatore una cartella: sessione e apertura danno lo stesso giudizio', async () => {
+  const fs = require('node:fs');
+  preparaCache();
+  const p = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
+  scaricato(p);
+  await aspettaCarte();
+  assert.equal(U.conStatoAggiornamento(carteAttive('aggiornamento-pronto')).length, 1);
+  fs.rmSync(installatore);
+  fs.mkdirSync(installatore);
+  assert.equal(U.conStatoAggiornamento(carteAttive('aggiornamento-pronto')).length, 0, 'in sessione la carta dice ancora pronta');
+
+  memoriaFinta();
+  preparaCache();
+  const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  scaricato(p2);
+  await aspettaCarte();
+  fs.rmSync(installatore);
+  fs.mkdirSync(installatore);
+  U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
+  assert.equal(await U.installaAllAvvioSeServe({ aggiornamenti: { installa: 'chiusura' } }, { forza: true }), false);
+  assert.equal(ricordo(), null, 'all\'apertura la versione resta pronta con una cartella al posto dell\'installatore');
+  assert.equal(carteAttive('aggiornamento-pronto').length, 0);
+});

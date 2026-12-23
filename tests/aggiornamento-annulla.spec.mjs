@@ -99,7 +99,8 @@ test('«non installare l\'aggiornamento» a parole fa lo stesso di «Annulla»',
 });
 
 // L'installatore che electron-updater lascia nella sua cache, con la sua impronta.
-function cacheFinta() {
+// Senza `update-info.json` l'impronta manca: niente da installare all'avvio, la carta dice solo «pronta».
+function cacheFinta({ impronta = true } = {}) {
   const dati = cartellaTemporanea('filo-agg-annulla-');
   const cache = join(dati, 'cache', 'pending');
   mkdirSync(cache, { recursive: true });
@@ -107,8 +108,44 @@ function cacheFinta() {
   const contenuto = 'MZ installatore finto di Filo 0.2.234';
   writeFileSync(file, contenuto);
   const sha512 = createHash('sha512').update(contenuto).digest('base64');
-  writeFileSync(join(cache, 'update-info.json'), JSON.stringify({ fileName: 'Filo-Setup.exe', sha512, isAdminRightsRequired: false }));
+  if (impronta) writeFileSync(join(cache, 'update-info.json'), JSON.stringify({ fileName: 'Filo-Setup.exe', sha512, isAdminRightsRequired: false }));
   return { dati, file };
+}
+
+// #1696.1 — chi ha già scaricato ritira la richiesta dalla carta disegnata, nei due stati a scaricamento finito.
+test('«Installa», scaricamento finito, poi «Annulla» sulla carta «la versione è pronta»: la carta torna a «Installa»', async ({ app, shell }) => {
+  await annullaAScaricamentoFinito(app, shell, { impronta: false, stato: /La versione 0\.2\.234 è pronta/, pulsante: 'principale' });
+});
+
+test('«Installa», scaricamento finito, poi «Annulla» sulla carta «Riavvia e aggiorna»: la carta torna a «Installa»', async ({ app, shell }) => {
+  await annullaAScaricamentoFinito(app, shell, { impronta: true, stato: null, pulsante: 'secondaria' });
+});
+
+async function annullaAScaricamentoFinito(app, shell, caso) {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const home = await trovaHome(app);
+  const { dati, file } = cacheFinta({ impronta: caso.impronta });
+  await app.evaluate(async (_e, c) => {
+    const U = globalThis.__filoUpdater;
+    await globalThis.SN_STORAGE.updateSettings({ aggiornamenti: { automatici: false } });
+    globalThis.__prova = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: c, avvisoVero: false });
+    U.seguiImpostazioni({ aggiornamenti: { automatici: false } });
+    globalThis.__prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
+  }, dati);
+  const carte = home.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
+  await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1, { timeout: 8_000 });
+  await carte.locator('.dash-carta-az.principale', { hasText: 'Installa' }).click();
+  await expect.poll(() => richiestaSalvata(app)).toEqual({ versione: '0.2.234' });
+  await app.evaluate((_e, f) => { globalThis.__prova.finto.emit('update-downloaded', { version: '0.2.234', downloadedFile: f }); }, file);
+  const carta = caso.stato ? carte.filter({ hasText: caso.stato }) : carte.filter({ has: home.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' }) });
+  const annulla = carta.locator(`.dash-carta-az.${caso.pulsante}`);
+  await expect(annulla).toHaveText('Annulla', { timeout: 8_000 });
+  await carta.first().screenshot({ path: `${SHOTS}/1696-annulla-${caso.impronta ? 'riavvia' : 'pronta'}.png` }).catch(() => {});
+  await annulla.click();
+  await expect(carte.locator('.dash-carta-az', { hasText: 'Annulla' })).toHaveCount(0, { timeout: 5_000 });
+  await expect(carte.locator('.dash-carta-az', { hasText: 'Riavvia e aggiorna' })).toHaveCount(0);
+  await expect(carte.locator('.dash-carta-az.principale', { hasText: 'Installa' })).toHaveCount(1);
+  await expect.poll(() => richiestaSalvata(app)).toBe(null);
 }
 
 test('installatore della versione pronta sparito: la carta smette di dire «pronto», subito e all\'apertura dopo', async ({ app, shell }) => {

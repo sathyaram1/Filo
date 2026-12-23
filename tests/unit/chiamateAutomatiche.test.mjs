@@ -228,7 +228,7 @@ test('gesto: paga solo la cosa che ha toccato; il rilascio del mouse tocca anche
 
 test('tetto: le azioni contate sono quelle automatiche di SN_CONST', () => {
   const A = SN_CONST.ACTIONS;
-  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT].sort());
+  assert.deepEqual(Object.keys(Tetto.GRUPPI).sort(), [A.EXPLAIN, A.SPELLCHECK_SEMANTIC, A.SPELLCHECK_CONTEXT, A.PRECARICO_LINK].sort());
   for (const g of Object.values(Tetto.GRUPPI)) assert.ok(Tetto.TETTI[g] > 0, `il gruppo ${g} ha un tetto`);
 });
 
@@ -279,4 +279,21 @@ test('tetto: i due controlli del correttore, rapido e ragionato, stanno nello st
 test('tetto: senza scheda (main, shell) non si conta', () => {
   const t = Tetto.crea();
   for (let i = 0; i < 500; i += 1) assert.equal(t.passa({ action: SN_CONST.ACTIONS.EXPLAIN }, null), null);
+});
+
+// #1985: spiegazioni e giudizio dei link avvisano e si contano dalla stessa strada, una volta per pausa.
+test('tetto: ogni gruppo toccato avvisa una volta per pausa dalla stessa strada, e rifiuta con la stessa risposta', () => {
+  const avvisi = [];
+  const t = Tetto.crea({ ora: orologio().ora, avvisa: (wc, fermo, frase) => avvisi.push({ id: wc.id, gruppo: fermo.gruppo, frase }) });
+  const A = SN_CONST.ACTIONS;
+  for (const [action, gruppo] of [[A.EXPLAIN, 'spiegazioni'], [A.PRECARICO_LINK, 'precarico']]) {
+    const wc = wcFinto(gruppo === 'precarico' ? 21 : 20);
+    for (let i = 0; i < Tetto.TETTI[gruppo]; i += 1) assert.equal(t.ferma({ action }, wc), null);
+    const r = t.ferma({ action }, wc);
+    assert.equal(r.ok, false);
+    assert.equal(r.code, 'TROPPE_AUTOMATICHE');
+    assert.ok(r.error.includes(String(Tetto.TETTI[gruppo])), r.error);
+    assert.deepEqual(t.ferma({ action }, wc), r, 'oltre il tetto la risposta resta quella');
+  }
+  assert.deepEqual(avvisi.map((a) => a.gruppo), ['spiegazioni', 'precarico']);
 });

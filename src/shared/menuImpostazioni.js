@@ -159,7 +159,7 @@
     const S = global.SN_SIDEBAR;
     if (aiutoAcceso && S && typeof S.chiediDaPagina === 'function') {
       voci.push({ type: 'item', icon: icona('question'), label: 'Spiega cosa fa', onClick: () => S.chiediDaPagina(`Cosa fa l'impostazione «${nome}»?`, { invia: true }) });
-      voci.push({ type: 'item', icon: icona('sparkles'), label: 'Chiedi a Filo', onClick: () => S.chiediDaPagina(`Sull'impostazione «${nome}»:`) });
+      voci.push({ type: 'item', icon: icona('filoLogo'), label: 'Chiedi a Filo', onClick: () => S.chiediDaPagina(`Sull'impostazione «${nome}»:`) });
     }
     return voci;
   }
@@ -174,7 +174,7 @@
     try { R.onMessage.addListener((m) => { if (m && m.type === MSG.SETTINGS_UPDATED && m.settings) leggi(m.settings); }); } catch (_) {}
   }
 
-  global.SN_MENU_IMPOSTAZIONI = { voceDi, vociMenu, nidifica, paginaDi };
+  global.SN_MENU_IMPOSTAZIONI = { voceDi, vociMenu, nidifica, paginaDi, aiutoAcceso: () => aiutoAcceso };
   if (global.document && paginaDi()) {
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);

@@ -14,7 +14,7 @@
     DIMENTICA: ['_righe'],
     CORREGGI_MEMORIA: ['_righe', 'nuovo'],
     ANNULLA_CAMBIO: ['_fraseCambio'],
-    BLUETOOTH: ['_nomeSistema'],
+    BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
@@ -24,8 +24,12 @@
     MOSTRA_SCHEDA: ['_titolo'],
     BLOCCA_SCHEDA: ['_titolo'],
     SBLOCCA_SCHEDA: ['_titolo'],
+    OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
+    VAI_ALLA_CHAT: ['_titolo'],
+    CARTA_HOME: ['_nelPiu'],
+    BARRA_SITI: ['_nelPiu'],
   };
 
   // L'utente vede sempre il testo vero, nel popup come nel diario: un «voce 1» in una risposta gli nomina una cosa

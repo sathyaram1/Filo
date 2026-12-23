@@ -23,12 +23,13 @@ Sei già sul ramo: non cambiarlo, e non fondere su `main`.
   `processo` vuol dire che il manutentore ha risposto a una domanda di
   processo: la sua nota sta in `domanda`, e la applichi tu.
   `rossi_del_ramo` (ruolo `cancello` o `verifier`) vuol dire che il cancello
-  rifiuta il ramo per unit rossi che il ramo porta sulla fusione con main, e
-  un riallineamento non li cambia: i `rilievi` li nominano, e li fai tornare
-  verdi tu, anche se vuol dire cambiare la logica o togliere un'asserzione
-  che prova un difetto di `main`. Se la `domanda` è una nota del manutentore,
-  segui quella. Prima di consegnare, i test dei `rilievi` sono verdi in
-  `npm run test:unit`.
+  rifiuta il ramo per prove rosse che il ramo porta sulla fusione con main
+  (gli unit, o la suite del server), e un riallineamento non le cambia: i
+  `rilievi` nominano gli unit rossi, quando i nomi si conoscono, e li fai
+  tornare verdi tu, anche se vuol dire cambiare la logica o togliere
+  un'asserzione che prova un difetto di `main`. Se la `domanda` è una nota del
+  manutentore, segui quella. Prima di consegnare, i test dei `rilievi` sono
+  verdi in `npm run test:unit`.
 - `statoDelFeedback`, se c'è: il feedback è ancora in verifica
   (`revision_capability` o `revision_security`) e la presa in carico non lo
   sposta. Il lavoro è tuo lo stesso: finché c'è la ripresa nessuno lo verifica,
@@ -89,6 +90,8 @@ esce 0), non c'è niente da mandare in verifica.
 
 <!-- includi: _criteri-struttura.md -->
 
+<!-- includi: _consegna-con-prova.md -->
+
 <!-- includi: _segnala.md -->
 
 <!-- includi: _solo-in-locale.md -->
@@ -97,8 +100,13 @@ esce 0), non c'è niente da mandare in verifica.
 
 <!-- includi: _motivo-correttore.md -->
 
+Se chi si era fermato era chi risolveva (`ripresa.ruolo` «resolver»), il
+lavoro va in verifica per la prima volta: la consegna con la prova accanto è
+obbligatoria (`--consegna`), e il server la rifiuta senza. Dopo chi verificava
+non serve.
+
 ```bash
-node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[la frase]"] [--domanda <file.json>] [--prova <cartella della prova>]
+node scripts/dispatch.mjs --record-fixed <id> "[report]" --motivo ripresa [--frase "[la frase]"] [--consegna <file.json>] [--domanda <file.json>] [--prova <cartella della prova>]
 ```
 
 Il lavoro torna in verifica sul commit nuovo. Infine rilascia il biglietto:

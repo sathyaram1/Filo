@@ -6,14 +6,21 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const Y = require('./ytdlp');
+const alberoProcessi = require('./alberoProcessi');
+// Con RunAsNode spento nel pacchetto l'eseguibile aprirebbe Filo invece di fare da motore JavaScript (#1860).
+const faDaNode = () => {
+  let pacchetto = false;
+  try { pacchetto = !!require('electron').app.isPackaged; } catch (_) {}
+  return require('../../shared/fusibiliDelPacchetto.js').eseguibileFaDaNode(pacchetto);
+};
 
 const t = (k, ...a) => { try { return globalThis.SN_I18N.t(k, ...a); } catch (_) { return k; } };
 
 // Le frasi dei motivi stanno in i18n.js come `streaming_<motivo>`; le pagine le mostrano tali e quali.
 const MOTIVI = Object.freeze(['eta', 'accesso', 'robot', 'protetto', 'spazio', 'diretta', 'sito', 'elenco',
-  'non_disponibile', 'rete', 'aggiornare', 'programma', 'firma', 'piattaforma', 'proxy', 'generico']);
+  'non_disponibile', 'rete', 'aggiornare', 'programma', 'programma_sito', 'bloccato', 'firma', 'piattaforma', 'proxy', 'generico']);
 const frase = (motivo) => t(`streaming_${MOTIVI.includes(motivo) ? motivo : 'generico'}`);
 // Quelli che ripetere non cambia: il video resta com'è.
 const DEFINITIVI = Object.freeze(['eta', 'accesso', 'protetto', 'sito', 'elenco', 'piattaforma']);
@@ -41,7 +48,8 @@ function indirizzoDaSalvare(pagina, delVideo) {
 const lavori = new Map();
 function fileLavori() {
   try { return path.join(require('electron').app.getPath('userData'), 'programmi-video', 'lavori.json'); } catch (_) {}
-  return process.env.FILO_USER_DATA ? path.join(process.env.FILO_USER_DATA, 'programmi-video', 'lavori.json') : '';
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  return prova ? path.join(prova, 'programmi-video', 'lavori.json') : '';
 }
 function scriviLavori() {
   const f = fileLavori();
@@ -89,14 +97,7 @@ function comandoDiProva() {
 // yt-dlp per Windows e macOS è un lanciatore che apre un secondo processo: si ferma tutto l'albero, ffmpeg compreso.
 // `subito`: Filo sta uscendo, e la cartella si toglie appena il comando torna.
 function fermaAlbero(figlio, { subito = false } = {}) {
-  if (!figlio || figlio.exitCode !== null || figlio.signalCode) return;
-  if (process.platform === 'win32') {
-    const a = ['/pid', String(figlio.pid), '/T', '/F'];
-    try { (subito ? spawnSync : spawn)('taskkill', a, { windowsHide: true, stdio: 'ignore' }); } catch (_) {}
-  } else {
-    const segnale = subito ? 'SIGKILL' : 'SIGTERM';
-    try { process.kill(-figlio.pid, segnale); } catch (_) { try { figlio.kill(segnale); } catch (_) {} }
-  }
+  alberoProcessi.fermaAlbero(figlio, { subito, gruppo: true, segnale: subito ? 'SIGKILL' : 'SIGTERM' });
 }
 
 function eseguiYtdlp(comando, argomenti, { suEvento, fermato, cartella, proxy = '' }) {
@@ -171,14 +172,15 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
   const prendi = async (forza) => {
     const prova = comandoDiProva();
     if (prova) return { comando: prova, ffmpeg: process.env.FILO_FFMPEG || '' };
-    const p = await strumenti().pronti({ forza, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
+    // L'audio scende senza unire niente: non aspetta ffmpeg, che pesa più di yt-dlp (#3076).
+    const p = await strumenti().pronti({ forza, ffmpeg: !audio, avanza: ({ ricevuti, totale }) => { if (!su.fermato()) su.programma(ricevuti, totale); } });
     return { comando: [p.ytdlp], ffmpeg: p.ffmpeg };
   };
   let programmi;
   try {
     programmi = await prendi(false);
   } catch (e) {
-    return { motivo: e && e.motivo ? e.motivo : 'programma', dettaglio: e && e.message };
+    return { motivo: e && e.motivo ? e.motivo : Y.motivoProgramma(e), dettaglio: e && e.message };
   }
   if (su.fermato()) return { annullato: true };
 
@@ -198,7 +200,7 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
     let motivo = '';
     let dettaglio = '';
     const esito = await eseguiYtdlp(programmi.comando, Y.argomenti({
-      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() ? '' : process.execPath,
+      url, cartella: lavoro, audio, ffmpeg: programmi.ffmpeg, nodo: comandoDiProva() || !faDaNode() ? '' : process.execPath,
     }), {
       proxy: rete.proxy || '',
       cartella: lavoro,
@@ -211,7 +213,8 @@ async function scaricaInLavoro({ url, audio, ses, paese, base, strumenti, uscita
         suRiga(ev, lavoro);
       },
     });
-    if (esito.avvio) return { motivo: 'programma', dettaglio: esito.avvio.message };
+    // Un programma arrivato che non parte non è la rete: è il computer che lo ferma, o il disco pieno.
+    if (esito.avvio) return { motivo: Y.motivoProgramma(esito.avvio) === 'spazio' ? 'spazio' : 'bloccato', dettaglio: `${esito.avvio.code || ''} ${esito.avvio.message || ''}`.trim() };
     if (su.fermato()) return { annullato: true };
     const uscito = fileUscito(lavoro);
     if (esito.codice === 0 && uscito && !motivo) return { uscito };
@@ -246,6 +249,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   const ext = audio ? '.m4a' : '.mp4';
   const proposto = nomeSicuro(Y.titoloDaPagina(titolo), ext);
   const voce = downloads.beginManual({ url, filename: proposto, totalBytes: 0, scope, webContents, via: 'streaming', riusa });
+  voce.attesa(t(audio ? 'streaming_attesa_audio' : 'streaming_attesa_video'));
   let ses = sessione;
   try { if (!ses && webContents && !webContents.isDestroyed?.()) ses = webContents.session; } catch (_) {}
   const fallisci = (motivo, dettaglio) => {
@@ -261,7 +265,8 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   let titoloVero = '';
   let annunciato = false;
   const chiedi = () => {
-    if (!destinazione) destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext));
+    // Aperta la domanda su dove salvare, l'attesa la dice lei.
+    if (!destinazione) { voce.attesa(''); destinazione = scegli(nomeSicuro(titoloVero || Y.titoloDaPagina(titolo), ext)); }
     return destinazione;
   };
 
@@ -294,7 +299,10 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
           // I primi byte vogliono dire che il video c'è: da qui si chiede dove salvarlo, intanto continua a scendere.
           if (!destinazione) {
             voce.nota('');
-            chiedi().then((d) => { if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); } });
+            chiedi().then((d) => {
+              if (d && (d.cancelled || d.error)) { noAlDialogo = true; voce.cancel(); }
+              else voce.cartellaScelta(d);
+            });
           }
           const s = avanzamento.stato();
           voce.progress(s.ricevuti, s.totale);
@@ -302,6 +310,7 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
       },
     },
   });
+  voce.trasferito();
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
     return fallisci(r.motivo, r.dettaglio);
@@ -371,4 +380,7 @@ function indirizzoPerScheda(sender, delVideo = '') {
   return indirizzoDaSalvare(pagina, typeof delVideo === 'string' ? delVideo.slice(0, 4000) : '');
 }
 
-module.exports = { salva, audioDaTrascrivere, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi, indirizzoDaSalvare, indirizzoPerScheda };
+module.exports = {
+  salva, audioDaTrascrivere, scaricaInLavoro, comandoDiProva, MOTIVI, frase, nomeSicuro, fileUscito, pulisciAvanzi,
+  indirizzoDaSalvare, indirizzoPerScheda, fermaAlbero,
+};

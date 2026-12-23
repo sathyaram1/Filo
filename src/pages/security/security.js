@@ -40,6 +40,7 @@
     $('sec-block-popups-desc').textContent = I18n.t('options_security_block_popups_desc');
     $('sec-adblock-label').textContent = I18n.t('options_security_adblock');
     $('sec-adblock-desc').textContent = I18n.t('options_security_adblock_desc');
+    window.SN_SEC_ECCEZIONI.titoli();
     $('sec-ytads-label').textContent = I18n.t('options_security_ytads');
     $('sec-ytads-desc').textContent = I18n.t('options_security_ytads_desc');
     $('sec-adskip-label').textContent = I18n.t('options_security_adskip');
@@ -115,6 +116,7 @@
     $('sec-visite-ora').textContent = I18n.t('security_visite_ora');
     $('sec-visite-oggi').textContent = I18n.t('security_visite_oggi');
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
+    $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
     $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
     $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
@@ -263,14 +265,17 @@
   }
 
   // La chat porta qui con #cancella-tutto, l'avviso del filo pesante con #cancella-pagine (#1525): sul tasto, che
-  // non cancella da solo.
+  // non cancella da solo. «Importa i dati» chiesto a Filo (#1268) arriva con #importa e apre la scelta del file:
+  // da lì è la strada del pulsante, conferma compresa.
   const TASTI_DA_INDIRIZZO = {
     '#cancella-tutto': { tasto: 'sec-wipe-btn', riga: 'sec-wipe-row' },
     '#cancella-pagine': { tasto: 'sec-visite-ora', riga: 'sec-visite' },
+    '#importa': { tasto: 'sec-import-btn', riga: 'sec-import-row', premi: () => { if (!$('sec-import-btn').disabled) importData(); } },
   };
   function portaAlTasto() {
     const dove = TASTI_DA_INDIRIZZO[location.hash];
     if (!dove) return;
+    if (dove.premi) dove.premi();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     const btn = $(dove.tasto);
     const centra = () => $(dove.riga).scrollIntoView({ block: 'center' });
@@ -304,19 +309,37 @@
     try {
       const conta = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CONTA, periodo });
       if (!conta || !conta.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      if (!conta.n) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
-      const quali = conta.n === 1 ? 'la pagina visitata' : `le ${conta.n} pagine visitate`;
+      if (!conta.n && !conta.schede) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
       const ok = await window.SN_CONFIRM_UI.confirm({
         title: I18n.t('security_visite_confirm_title'),
-        text: I18n.t('security_visite_confirm_text').replace('%1', quali).replace('%2', PERIODO_DETTO[periodo] || ''),
+        text: I18n.t('security_visite_confirm_text').replace('%1', conta.quali).replace('%2', PERIODO_DETTO[periodo] || ''),
         okLabel: I18n.t('security_visite_confirm_ok'),
       });
       if (!ok) return;
       const r = await chrome.runtime.sendMessage({ type: MSG.FILO_PAGINE_CANCELLA, periodo });
       if (!r || !r.ok) { showVisiteHint(I18n.t('security_visite_fail'), true); return; }
-      showVisiteHint(r.n === 1 ? '1 pagina cancellata' : `${r.n} pagine cancellate`, false);
+      showVisiteHint(r.fatto ? `Cancellate ${r.fatto}` : I18n.t('security_visite_nessuna'), false);
     } catch (_) {
       showVisiteHint(I18n.t('security_visite_fail'), true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // #825.1 — solo la cache di navigazione: cookie, accessi e cronologia restano.
+  async function svuotaCache(btn) {
+    btn.disabled = true;
+    try {
+      const ok = await window.SN_CONFIRM_UI.confirm({
+        title: I18n.t('security_cache_confirm_title'),
+        text: I18n.t('security_cache_confirm_text'),
+        okLabel: I18n.t('security_cache_confirm_ok'),
+      });
+      if (!ok) return;
+      const r = await chrome.runtime.sendMessage({ type: MSG.CACHE_SVUOTA });
+      showVisiteHint(I18n.t(r && r.ok ? 'security_cache_fatto' : 'security_cache_fail'), !(r && r.ok));
+    } catch (_) {
+      showVisiteHint(I18n.t('security_cache_fail'), true);
     } finally {
       btn.disabled = false;
     }
@@ -391,6 +414,11 @@
             .replace('%2', () => euro(prev.tettoSceso.dopo)) : '',
         prev.chiavi === false ? I18n.t('security_import_senza_chiavi') : '',
         prev.proxySenzaCredenziali ? I18n.t('security_import_proxy_senza_credenziali') : '',
+        ...(Array.isArray(prev.scorciatoieScartate) ? prev.scorciatoieScartate : []).map((s) => I18n
+          .t(s.perche ? 'security_import_scorciatoia_resta' : 'security_import_scorciatoia_illeggibile')
+          .replace('%1', () => String(s.azione || ''))
+          .replace('%2', () => String(s.resta || ''))
+          .replace('%3', () => String(s.perche || ''))),
       ].filter(Boolean);
       const escono = [
         prev.pagineMieFuori ? I18n.t('security_import_escono_pagine') : '',
@@ -444,6 +472,30 @@
     }
   }
 
+  // «Gestisci i permessi di questo sito» dal tasto destro sulla domanda di un sito (#586.1) arriva con #permessi=<origine>:
+  // le sue righe si evidenziano e la lista viene in vista, una volta.
+  const sitoDellIndirizzo = () => {
+    const m = /^#permessi=(.+)$/.exec(location.hash);
+    try { return m ? decodeURIComponent(m[1]) : ''; } catch (_) { return ''; }
+  };
+  let sitoDaIndirizzo = sitoDellIndirizzo();
+  // La pagina già aperta riceve l'indirizzo nuovo come cambio di hash.
+  window.addEventListener('hashchange', () => {
+    sitoDaIndirizzo = sitoDellIndirizzo();
+    if (sitoDaIndirizzo) renderSitePerms();
+  });
+  function portaAlSito(list) {
+    if (!sitoDaIndirizzo) return;
+    const sue = [...list.querySelectorAll('li.sec-perm-sito')];
+    sitoDaIndirizzo = '';
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    (sue[0] || list).scrollIntoView({ block: 'center' });
+    for (const li of sue) {
+      li.classList.add('sn-card-highlight');
+      li.addEventListener('animationend', () => li.classList.remove('sn-card-highlight'), { once: true });
+    }
+  }
+
   // Le risposte date ai siti che restano fra un avvio e l'altro: si vedono tutte qui e si tolgono una per una.
   async function renderSitePerms() {
     const list = $('sec-perm-list');
@@ -459,6 +511,7 @@
       li.style.border = 'none';
       li.textContent = I18n.t('options_site_perms_empty');
       list.appendChild(li);
+      portaAlSito(list);
       return;
     }
     for (const s of scelte) {
@@ -478,8 +531,10 @@
         renderSitePerms();
       });
       li.append(testo, btn);
+      if (sitoDaIndirizzo && s.origine === sitoDaIndirizzo) li.classList.add('sec-perm-sito');
       list.appendChild(li);
     }
+    portaAlSito(list);
   }
 
   // ─── cronologia appunti (#256) ────────────────────────────────────────────
@@ -884,6 +939,13 @@
     }
   }
 
+  // #1310 — il giudizio AI fermo per il limite di spesa del mese, sotto la sua casella; la frase la scrive il main.
+  function mostraGiudizioFermo(stato) {
+    const fermo = !!(stato && stato.fermo && stato.frase);
+    $('sec-safebrowse-llm-fermo-testo').textContent = fermo ? stato.frase : '';
+    $('sec-safebrowse-llm-fermo').hidden = !fermo;
+  }
+
   async function load() {
     fillStaticText();
     renderSitePerms();
@@ -911,6 +973,9 @@
     $('sec-siteblock-blacklist').value = righe(sblk.blacklist, sblk.righeScartate);
     setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
     syncSiteBlockEnabled();
+    $('sec-cat-pagine').checked = sblk.categoriePagine !== false;
+    catSb = sblk;
+    renderCategorieBloccate();
     // #588 — conferma prima di scaricare/aprire un programma. Default ON: la
     // chiave assente vale "chiedi", come nel main.
     const dl = sec.downloads || {};
@@ -930,6 +995,7 @@
     $('sec-safebrowse-llm').checked = sb.llmJudge !== false;
     $('sec-safebrowse-sandbox').checked = sb.sandbox !== false;
     syncSafebrowseEnabled();
+    chrome.runtime.sendMessage({ type: MSG.SAFEBROWSE_GIUDIZIO_STATO }).then(mostraGiudizioFermo, () => {});
     sbFidati = fidatiDaMostrare(Array.isArray(sb.trustedSites) ? sb.trustedSites : []);
     renderFidati();
 
@@ -947,6 +1013,7 @@
     renderBannerSites();
     renderLoggedSites();
     renderEmbedSites();
+    renderEccezioni(sec);
     // Il testo lasciato nella casella dei fidati torna lì: un sito valido è già nell'elenco, il resto con l'avviso.
     const bozza = typeof cookies.bozza === 'string' ? cookies.bozza : '';
     $('cookie-wl-input').value = bozza;
@@ -1132,6 +1199,9 @@
     }
   }
 
+  // Le eccezioni per sito stanno in security-eccezioni.js.
+  const renderEccezioni = (sec, opz) => window.SN_SEC_ECCEZIONI.render(sec, opz);
+
   // I siti di cui ti fidi (#967): ci entrano dal «Continua» sull'avviso sospetto o dall'«Apri comunque» di «Non trovo»,
   // e da qui si tolgono uno per uno. La voce di una pagina ospitata porta il suo percorso.
   let sbFidati = [];
@@ -1178,6 +1248,104 @@
       li.appendChild(btn);
       list.appendChild(li);
     }
+  }
+
+  // #984 — le categorie bloccate: l'elenco lo scrive questa sezione da sé (come i siti fidati), il riconoscimento il main.
+  let catSb = {};
+  const CS = window.SN_CATEGORIE_SITI;
+  function catFirma(sb) {
+    const s = sb || {};
+    return JSON.stringify([s.categorie || [], s.categorieSpente || [], s.categorieElenchi || {}, s.categoriePagine !== false]);
+  }
+  function setCatError(msg) {
+    const el = $('sec-cat-error');
+    el.textContent = msg || '';
+    el.style.display = msg ? 'block' : 'none';
+  }
+  async function scriviCategorie(parziale) {
+    let ok = false;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { security: { siteBlock: parziale } } });
+      ok = !(r && r.ok === false);
+    } catch (_) { ok = false; }
+    if (!ok) { setCatError('Non sono riuscito a salvare: riprova.'); return false; }
+    catSb = { ...catSb, ...parziale };
+    renderCategorieBloccate();
+    mostraAvviso($('savedHint'), 1500);
+    return true;
+  }
+  // La stima del riconoscimento delle pagine viene dal modello che la funzione usa adesso, come nella pagina Modelli.
+  let stimaPagineChiesta = false;
+  async function caricaStimaPagine() {
+    if (stimaPagineChiesta) return;
+    stimaPagineChiesta = true;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.CATEGORIA_PAGINA });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) { s = null; }
+    const mese = window.SN_STIMA_COSTO.alMese(s, CS.SITI_AL_MESE);
+    $('sec-cat-pagine-stima').textContent = mese
+      ? `(${mese}, risposta in circa ${CS.RISPOSTA_PAGINA})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''}, risposta in circa ${CS.RISPOSTA_PAGINA})`;
+  }
+  function renderCategorieBloccate() {
+    const list = $('sec-cat-list');
+    list.innerHTML = '';
+    const scelte = CS.normalizza(catSb.categorie);
+    const spente = CS.normalizza(catSb.categorieSpente);
+    const elenchi = catSb.categorieElenchi || {};
+    const pagine = catSb.categoriePagine !== false;
+    $('sec-cat-pagine-row').hidden = !scelte.length;
+    if (scelte.length) caricaStimaPagine();
+    for (const testo of scelte) {
+      const spenta = CS.contiene(spente, testo);
+      const li = document.createElement('li');
+      if (spenta) li.classList.add('sn-cat-spenta');
+      const box = document.createElement('span');
+      box.className = 'sn-cat-testo';
+      box.textContent = testo;
+      const nota = document.createElement('span');
+      const errore = CS.erroreDi(testo, elenchi);
+      nota.className = `sn-cat-nota${errore ? ' sn-cat-errore' : ''}`;
+      nota.textContent = spenta ? 'Spenta: i suoi siti si aprono' : CS.nota(testo, elenchi, { pagine });
+      box.appendChild(nota);
+      const azioni = document.createElement('span');
+      azioni.className = 'sn-cat-azioni';
+      const bottone = (etichetta, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sn-btn-secondary';
+        b.textContent = etichetta;
+        b.addEventListener('click', fn);
+        azioni.appendChild(b);
+      };
+      // Riprovare toglie il riconoscimento fallito: il main lo rifà da capo.
+      if (errore && !spenta) {
+        bottone('Riprova', () => {
+          const k = CS.chiave(testo);
+          scriviCategorie({ categorieElenchi: Object.fromEntries(Object.entries(elenchi).filter(([x]) => x !== k)) });
+        });
+      }
+      bottone(spenta ? 'Accendi' : 'Spegni', () => {
+        const dopo = spenta ? spente.filter((x) => CS.chiave(x) !== CS.chiave(testo)) : spente.concat(testo);
+        scriviCategorie({ categorieSpente: dopo });
+      });
+      bottone('Togli', () => {
+        const via = (l) => l.filter((x) => CS.chiave(x) !== CS.chiave(testo));
+        scriviCategorie({ categorie: via(scelte), categorieSpente: via(spente) });
+      });
+      li.appendChild(box);
+      li.appendChild(azioni);
+      list.appendChild(li);
+    }
+  }
+  async function aggiungiCategoria() {
+    const input = $('sec-cat-input');
+    const n = CS.nuova(input.value, catSb.categorie);
+    if (n.rifiuto) { setCatError(n.rifiuto); return; }
+    setCatError('');
+    if (await scriviCategorie({ categorie: CS.normalizza(catSb.categorie).concat(n.testo) })) input.value = '';
   }
 
   // Cosa Filo ha fatto coi banner, sito per sito: la stessa memoria che il menu della scheda legge, tutta.
@@ -1237,38 +1405,42 @@
     el.style.display = msg ? 'block' : 'none';
   }
 
+  // La casella legge le righe come gli elenchi (#1275): più siti incollati entrano tutti, e quello che non è un sito
+  // resta scritto lì, con l'avviso, invece di svuotarsi in silenzio.
+  function fidatiDellaCasella(raw) {
+    const r = window.SN_NOMI_SITO.elencoDaTesto(raw, sitoFidato);
+    return { siti: r.valid, scartate: r.invalid };
+  }
+  const avvisoScartate = (righe) => [...new Set(righe.map(avvisoFidato))].join(' ');
+
   function addWhitelistDomain(opts) {
     const input = $('cookie-wl-input');
     const raw = String(input.value || '').trim();
     if (!raw) { setWhitelistError(''); return; }
-    const domain = sitoFidato(raw);
-    if (!domain) {
-      // Input non vuoto ma non è un sito: avvisa invece di svuotare
-      // in silenzio. Lascia il testo nel campo così l'utente può correggerlo.
-      setWhitelistError(avvisoFidato(raw));
+    const { siti, scartate } = fidatiDellaCasella(raw);
+    const nuovi = siti.filter((d) => !cookieWhitelist.includes(d));
+    input.value = scartate.join(', ');
+    if (scartate.length) {
+      setWhitelistError(avvisoScartate(scartate));
       if (!(opts && opts.fuoco === false)) input.focus();
-      return;
+    } else if (!nuovi.length) {
+      setWhitelistError(I18n.t('options_cookies_whitelist_dup', siti.map(leggibile).join(', ')));
+    } else {
+      setWhitelistError('');
     }
-    if (cookieWhitelist.includes(domain)) {
-      setWhitelistError(I18n.t('options_cookies_whitelist_dup', leggibile(domain)));
-      input.value = '';
-      return;
-    }
-    cookieWhitelist.push(domain);
+    if (!nuovi.length) return;
+    cookieWhitelist.push(...nuovi);
     cookieWhitelist.sort();
     renderWhitelist();
     syncCookieMode();
-    setWhitelistError('');
-    input.value = '';
     saveCookies();
   }
 
-  // Un sito lasciato nella casella vale già come fidato; quello che non è un dominio resta come `bozza`.
+  // I siti lasciati nella casella valgono già come fidati; quello che non è un dominio resta come `bozza`.
   async function saveCookies() {
     caselle.spedita('fidato');
-    const bozza = String($('cookie-wl-input').value || '').trim();
-    const dominio = sitoFidato(bozza);
-    const fidati = dominio && !cookieWhitelist.includes(dominio) ? [...cookieWhitelist, dominio].sort() : cookieWhitelist.slice();
+    const { siti, scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    const fidati = [...cookieWhitelist, ...siti.filter((d) => !cookieWhitelist.includes(d))].sort();
     const partial = {
       security: {
         cookies: {
@@ -1277,7 +1449,7 @@
           bannerSites: cookieBannerSites.slice(),
           loggedSites: cookieLoggedSites.slice(),
           embedSites: cookieEmbedSites.slice(),
-          bozza: dominio ? '' : bozza,
+          bozza: scartate.join(', '),
         },
       },
     };
@@ -1563,21 +1735,25 @@
   // Le caselle di testo della pagina non hanno un «Salva» (#590.2): ognuna si iscrive qui e ne eredita pausa e uscite.
   // L'uscita vera accende gli avvisi anche se il testo è già partito col Ctrl di Ctrl+Tab, e il sito lasciato
   // nella casella dei fidati passa nell'elenco: tornando lo si trova dove si trova riaprendo la pagina.
+  function avvisiDelleListe() {
+    setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
+    setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
+    setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
+    setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+  }
   const caselle = window.SN_CASELLE.crea({
     uscita() {
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-      setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
+      avvisiDelleListe();
       if (String($('cookie-wl-input').value || '').trim()) addWhitelistDomain({ fuoco: false });
     },
+    avvisi: (nome) => { if (nome === 'liste') avvisiDelleListe(); },
     spegni: () => { const h = $('savedHint'); if (h._avviso) h._avviso.annulla(); h.classList.remove('sn-show'); },
   });
   caselle.registra('liste', (avvisi) => save({ avvisi }));
   caselle.registra('fidato', (avvisi) => spedisciFidato(avvisi));
   function spedisciFidato(avvisi) {
-    const raw = String($('cookie-wl-input').value || '').trim();
-    if (avvisi && raw && !sitoFidato(raw)) setWhitelistError(avvisoFidato(raw));
+    const { scartate } = fidatiDellaCasella(String($('cookie-wl-input').value || '').trim());
+    if (avvisi && scartate.length) setWhitelistError(avvisoScartate(scartate));
     saveCookies();
   }
 
@@ -1598,6 +1774,7 @@
         useAdblockLists: !!$('sec-siteblock-lists').checked,
         blacklist: blocco.valid,
         righeScartate: blocco.scartate,
+        categoriePagine: !!$('sec-cat-pagine').checked,
       },
       safeBrowse: {
         enabled: !!$('sec-safebrowse').checked,
@@ -1652,12 +1829,7 @@
   // Con `avvisi: false` (mentre si scrive) le righe scartate non si dicono ancora: «faceb» è una riga a metà.
   async function save(opts) {
     const biglietto = caselle.spedita('liste');
-    if (!(opts && opts.avvisi === false)) {
-      setTrustedError(parseFidati($('sec-dl-trusted').value).invalid);
-      setBlacklistError(parseBlacklist($('sec-siteblock-blacklist').value).invalid);
-      setDelicateError(parseBlacklist($('sec-delicate-sites').value).invalid);
-      setAnticipoError(parseBlacklist($('privacy-siti-anticipo').value).invalid);
-    }
+    if (!(opts && opts.avvisi === false)) avvisiDelleListe();
     const ora = leggiSicurezza();
     // Un sito in più fra quelli in anticipo alza quanto esce (#1589): resta nella casella e parte solo dopo «conferma»,
     // che si chiede all'uscita dalla casella. Mentre si scrive, o da un altro salvataggio, non parte.
@@ -1720,7 +1892,8 @@
       // La casella dei siti fidati serve ad aggiungerne uno: l'elenco vero è sotto, e si riallinea qui dopo.
       // Una casella che dice già lo stesso elenco, con altre righe vuote o a metà, non si riscrive: chi scrive
       // perderebbe l'a capo appena battuto. Quello che non è ancora partito sta in `inSospeso`.
-      salta: (id, percorso, el) => id === 'cookie-wl-input' || inSospeso.has(percorso.replace(/^security\./, ''))
+      // Il tetto per acquisto lo segue security-acquisti.js, che non lo tocca mentre lo si scrive.
+      salta: (id, percorso, el) => id === 'cookie-wl-input' || id === 'sec-cat-input' || id === 'sec-tetto-acquisto' || inSospeso.has(percorso.replace(/^security\./, ''))
         || (el.tagName === 'TEXTAREA'
           && JSON.stringify((id === 'sec-dl-trusted' ? parseFidati : parseBlacklist)(el.value).valid)
             === JSON.stringify(Voci.leggi(settings, percorso))),
@@ -1754,6 +1927,7 @@
   // salvataggio da qui non deve riscrivere l'elenco com'era all'apertura.
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === MSG.SAFEBROWSE_GIUDIZIO_STATO) mostraGiudizioFermo(msg);
       if (msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings) {
         const p = JSON.stringify(msg.settings.proxy || {});
         if (p !== lastProxy) { lastProxy = p; renderProxyBox(); }
@@ -1764,6 +1938,11 @@
         const f = msg.settings.security && msg.settings.security.safeBrowse && msg.settings.security.safeBrowse.trustedSites;
         const g = Array.isArray(f) ? fidatiDaMostrare(f) : null;
         if (g && g.join('\n') !== sbFidati.join('\n')) { sbFidati = g; renderFidati(); }
+        // Una categoria aggiunta dalla chat, o riconosciuta dal main, compare mentre la pagina è aperta.
+        const cb = msg.settings.security && msg.settings.security.siteBlock;
+        if (cb && catFirma(cb) !== catFirma(catSb)) { catSb = cb; renderCategorieBloccate(); }
+        // Un'eccezione data dal tasto destro o dalla chat compare mentre la pagina è aperta.
+        if (msg.settings.security) renderEccezioni(msg.settings.security, { soloCambiate: true });
       }
       const c = msg && msg.type === MSG.SETTINGS_UPDATED && msg.settings && msg.settings.security && msg.settings.security.cookies;
       if (!c) return;
@@ -1814,6 +1993,10 @@
     $('sec-ytads').addEventListener('change', save);
     $('sec-siteblock').addEventListener('change', () => { syncSiteBlockEnabled(); save(); });
     $('sec-siteblock-lists').addEventListener('change', save);
+    $('sec-cat-pagine').addEventListener('change', save);
+    $('sec-cat-add').addEventListener('click', aggiungiCategoria);
+    $('sec-cat-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiCategoria(); } });
+    $('sec-cat-input').addEventListener('input', () => setCatError(''));
     // L'avviso sulle righe scartate si toglie mentre si corregge e torna quando si esce dal campo.
     $('sec-siteblock-blacklist').addEventListener('change', save);
     $('sec-siteblock-blacklist').addEventListener('input', (e) => { setBlacklistError([]); caselle.cambiato('liste', e); });
@@ -1847,9 +2030,18 @@
     // Mentre si corregge l'avviso sparisce, e il testo parte come quello delle due liste.
     $('cookie-wl-input').addEventListener('input', (e) => { setWhitelistError(''); caselle.cambiato('fidato', e); });
     $('cookie-wl-input').addEventListener('change', () => spedisciFidato(true));
+    // Una casella di una riga toglie gli a capo di un elenco incollato e fonde i nomi («docs.google.comfigma.com»): le
+    // righe arrivano separate da virgole, che la lettura divide.
+    $('cookie-wl-input').addEventListener('paste', (e) => {
+      const testo = e.clipboardData && e.clipboardData.getData('text/plain');
+      if (!testo || !/[\r\n]/.test(testo)) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, testo.split(/[\r\n]+/).map((r) => r.trim()).filter(Boolean).join(', '));
+    });
     for (const id of ['sec-visite-ora', 'sec-visite-oggi', 'sec-visite-tutto']) {
       $(id).addEventListener('click', (e) => cancellaVisite(e.currentTarget));
     }
+    $('sec-cache-btn').addEventListener('click', (e) => svuotaCache(e.currentTarget));
     $('sec-clip-clear').addEventListener('click', clearClipboard);
     $('sec-clip-search').addEventListener('input', applyClipFilter);
     // Finché il puntatore è dentro la lista, nessuna riga cambia posto: una

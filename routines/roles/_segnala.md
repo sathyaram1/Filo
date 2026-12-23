@@ -1,14 +1,21 @@
 ## Un trade-off che non si misura non lo decidi tu: lo chiedi
 
 Un trade-off di costo (contro velocità o qualità) lo decidi tu, coi numeri
-(CLAUDE.md § Iniziativa): non è una domanda. All'owner chiedi solo ciò che
-non si misura:
+(CLAUDE.md § Iniziativa): non è una domanda. Nemmeno una scelta di sola
+ottimizzazione, come la memoria contro i tempi: la definizione sta in «Una
+domanda per l'owner si scrive per lui». All'owner chiedi solo ciò che non si
+misura:
 
 - i dati dell'utente;
 - il gusto;
 - la direzione di prodotto (semplicità contro potenza, per esempio);
+- la sicurezza, una spesa sua in denaro, una scelta difficile da disfare;
 - un costo che non si stima perché manca il dato (uso previsto ignoto, prezzo
   non disponibile).
+
+Il gusto ha un'eccezione: estetica, disposizione o movimento con due forme che
+costano poco e convivono non si chiedono, si mettono in prova (CLAUDE.md
+§ Iniziativa, «Gusto che si prova»), al massimo due per pacchetto.
 
 Scrivi la domanda in un file JSON **fuori dal repo**
 (per esempio `../domanda-<numero>.json`), coi campi e le regole della sezione

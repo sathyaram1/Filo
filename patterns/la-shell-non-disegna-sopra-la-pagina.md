@@ -75,7 +75,9 @@ Quello che la **shell** deve mostrare nell'area della pagina e che deve restarci
 - **Quello di Filo dove l'utente agisce** la pila non lo copre (#1288). Il
   documento della scheda manda al main le sue zone (`AVVISI_ZONE`, da
   `src/content/popup.js`): il menu aperto e i riquadri «coprono» (la pila si
-  nasconde e i suoi tempi aspettano), un elemento con
+  nasconde e i suoi tempi aspettano). Il menu nello strato sopra la scheda non
+  sta nel documento: i suoi pannelli li manda lo strato (`strato:zone`), e la
+  pila li legge da `StratoDelMenu.zone()` (#3215). Un elemento con
   `data-filo-sopra-avvisi="spinge"` (la riga per scrivere della home) la spinge
   sopra di sé. Un elemento nuovo di quel genere si segna lì, non si sposta la
   pila a mano. Nel vuoto i tasti laterali del mouse non passano alla pagina;

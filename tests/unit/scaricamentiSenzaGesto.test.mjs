@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const P = require('../../src/main/services/permessiPagine.js');
@@ -91,7 +92,7 @@ test('la scheda che salta da sola su siti di domini diversi non riparte da capo;
   url = 'https://scritto.example/';
   P.navigazioneDiFilo(wc);
   assert.equal(esito(wc, false, Date.now() + 1000), 'via');
-  const tabs = readFileSync(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /navigazioneDiFilo\(tab\.view\.webContents\);\s*if \(caduta \|\| this\._needsRecreate\(tab, target\)\)/, 'la barra degli indirizzi lo segna, anche quando la vista rinasce');
 });
 
@@ -127,7 +128,7 @@ test('la scheda che rinasce in una vista nuova (Privacy fra siti) tiene il conto
   P.passaScheda(dopoIlNo, scritta);
   passa(1);
   assert.equal(esito(scritta, false, Date.now()), 'via');
-  const tabs = readFileSync(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /_recreateView\(tab, url, opts = \{\}\) \{[\s\S]{0,1200}?Permessi\.passaScheda\(vecchia, view\.webContents\)/, 'ogni vista che rinasce lo passa');
 });
 
@@ -228,6 +229,31 @@ test('la risposta vale per tutto il sito come il conto: il no dato a un sottodom
   const e = pagina(ses2, 'https://e.consenti.example/');
   assert.equal(esito(e, false, ADESSO), 'via');
   assert.equal(esito(e, false, ADESSO + 1), 'via');
+});
+
+test('#586.1 Solo questa volta vale per il sito nella pagina aperta: i file in attesa di un altro sottodominio arrivano, le altre schede richiedono', () => {
+  const ses = sessione();
+  const wc = pagina(ses, 'https://a.volta.example/');
+  let url = 'https://a.volta.example/';
+  wc.getURL = () => url;
+  const risposte = [];
+  P.chiediScaricamenti(wc, (si, _f, decisa) => risposte.push(['a', si, decisa]));
+  url = 'https://b.volta.example/';
+  P.chiediScaricamenti(wc, (si, _f, decisa) => risposte.push(['b', si, decisa]));
+  const domande = ses.avvisi.filter((x) => x.evento === 'chiedi');
+  assert.equal(domande.length, 2);
+  P.rispondi(domande[1].dati.id, true, undefined, { unaVolta: true });
+  assert.deepEqual(risposte, [['b', true, true], ['a', true, true]], 'come col sì per sempre, i file dell\'altro sottodominio arrivano');
+  assert.equal(esito(wc, false, ADESSO), 'via');
+  assert.equal(esito(wc, false, ADESSO + 1), 'via', 'la pagina aperta non richiede');
+  assert.equal(P.scelteDi(wc).scelte.some((s) => s.parte === 'scaricamenti'), false, 'non si ricorda');
+
+  const altra = pagina(ses, 'https://a.volta.example/');
+  P.chiediScaricamenti(altra, () => {});
+  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 3, 'un\'altra scheda dello stesso sito chiede');
+  wc.emetti('did-navigate');
+  P.chiediScaricamenti(wc, () => {});
+  assert.equal(ses.avvisi.filter((x) => x.evento === 'chiedi').length, 4, 'la pagina nuova chiede di nuovo');
 });
 
 test('la chat toglie il no ai download automatici di un sito, con le parole che annuncia', () => {

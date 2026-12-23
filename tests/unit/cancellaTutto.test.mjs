@@ -216,7 +216,7 @@ test('ogni file che Filo scrive nella cartella dei dati se ne va, tranne quelli 
 });
 
 test('la chat porta al tasto che c\'è: stesso indirizzo nel prompt, nel manifesto e nella pagina', () => {
-  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  const prompt = fs.readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
   const caps = fs.readFileSync(join(ROOT, 'src', 'shared', 'capabilities.js'), 'utf8');
   const html = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.html'), 'utf8');
   const js = fs.readFileSync(join(ROOT, 'src', 'pages', 'security', 'security.js'), 'utf8');

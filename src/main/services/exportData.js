@@ -201,6 +201,8 @@ function togliSegreti(dati, filo) {
 // Costruisce il Buffer ZIP a partire dallo storage Filo e, se c'è, dal filo. `chiavi`: anche i segreti.
 function buildExportZip(storageData, { filo: filoDato = null, chiavi = false } = {}) {
   const clone = JSON.parse(JSON.stringify(storageData ?? {}));
+  // Le chiavi del main non escono nemmeno con «chiavi» (#1042).
+  for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) delete clone[k];
   const { filo, proxy } = chiavi ? { filo: filoDato, proxy: [] } : togliSegreti(clone, filoDato);
   const images = [];
   extractImages(clone, images);
@@ -546,6 +548,7 @@ const REGOLE_IMPORT = {
   DECK_TAG_CACHE: 'contenuto',
   DECK_SEARCH_CACHE: 'contenuto',
   DECK_CHATS: 'contenuto',
+  CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
   CREDITS: 'stato',
   FEEDBACK_OUTBOX: 'stato',
@@ -569,16 +572,22 @@ const REGOLE_IMPORT = {
   FILO_MEMORY: 'contenuto',
   FILO_MEMORY_FONTI: 'contenuto',
   FILO_DASHBOARD_CACHE: 'stato',
+  // #533 — cosa potevano fare le richieste di QUESTO profilo: un backup non lo riscrive.
+  FILO_COMPITI: 'stato',
   FILO_NOTES: 'contenuto',
   FILO_TIMERS: 'sveglie',
   FILO_NOTIFICATIONS: 'stato',
   FILO_CARTE_HOME: 'contenuto',
+  // Il riflesso della partita che il gioco tiene da sé, e che non viaggia nel backup.
+  SCACCHISSIMI_PARTITA: 'stato',
   FILO_BARRA_SITI: 'contenuto',
   FILO_SESSION: 'stato',
   FILO_WELCOMED: 'stato',
   FILO_ONBOARDING: 'stato',
   FILO_TERMINAL_CWD: 'stato',
   FILO_TERMINALE_SPIEGATO: 'stato',
+  // Un backup non accende la fiducia in un autore, come non alza l'autonomia (#530, #1313).
+  FILO_TERMINALE_FIDUCIA: 'stato',
   SITI_CON_CAMPI: 'contenuto',
   // Viaggia con la cronologia appunti, che porta le immagini stesse.
   IMMAGINI_DELICATE: 'contenuto',
@@ -587,6 +596,7 @@ const REGOLE_IMPORT = {
   LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
+  ZOOM_SITI: 'contenuto',
   // Un'abitudine di chi usa Filo, come la disposizione delle icone.
   VOCI_MENU_USATE: 'contenuto',
   FILO_CAMBI: 'stato',
@@ -614,6 +624,7 @@ const REGOLE_ALTRE_CHIAVI = {
   sn_qr_in_primary_migrated: 'stato',
   sn_aiuto_di_serie_migrated: 'stato',
   sn_correttore_due_segni_migrated: 'stato',
+  sn_suoneria_di_serie_migrated: 'stato',
 };
 
 let regolePerChiave = null;
@@ -623,6 +634,8 @@ function regolaImport(chiave) {
     for (const [nome, valore] of Object.entries(costanti().STORAGE_KEYS)) {
       if (REGOLE_IMPORT[nome]) regolePerChiave.set(valore, REGOLE_IMPORT[nome]);
     }
+    // Un backup di un Filo vecchio non rimette in storage.json le chiavi del main (#1042).
+    for (const k of costanti().CHIAVI_STORAGE_SOLO_MAIN) regolePerChiave.set(k, 'stato');
   }
   return regolePerChiave.get(chiave) || 'contenuto';
 }
@@ -723,7 +736,7 @@ function tettoSpesa(qui, backup) {
 function mergeImportedData(current, imported, opzioni = {}) {
   const cur = current && typeof current === 'object' ? current : {};
   const prima = require('./interruttoreAiuto').perImportazione(imported && typeof imported === 'object' ? imported : {});
-  const conLivello = require('./privacyMigrazione').perImportazione(prima);
+  const conLivello = require('./suoneriaMigrazione').perImportazione(require('./privacyMigrazione').perImportazione(prima));
   const imp = senzaSegretiVuoti(require('./correttoreMigrazione').perImportazione(conLivello), cur, opzioni.proxySenzaCredenziali);
   const adesso = Number.isFinite(opzioni.adesso) ? opzioni.adesso : Date.now();
   const merged = { ...cur };
@@ -792,4 +805,5 @@ module.exports = {
   REGOLE_IMPORT,
   REGOLE_ALTRE_CHIAVI,
   regolaImport,
+  unisciAppunti,
 };

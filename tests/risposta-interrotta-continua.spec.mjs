@@ -37,9 +37,10 @@ async function prepara(app) {
           // Tagliata dal tetto a metà dell'involucro, come arriva davvero: senza la chiusura.
           : fatto('{"text": "Per iscriverti apri il modulo e', 'length');
       }
+      // La chat dei Mazzi lavora con gli strumenti (#976): risponde in testo, e il tetto lo taglia a metà frase.
       if (sistema.includes('deck builder per Magic')) {
-        return seguito ? fatto(JSON.stringify({ reply: 'e qualche rampa in più.' }))
-          : fatto('{"reply": "Per questo mazzo servono più pescate', 'length');
+        return seguito ? fatto('e qualche rampa in più.')
+          : fatto('Per questo mazzo servono più pescate', 'length');
       }
       return fatto('{}');
     };

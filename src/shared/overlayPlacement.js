@@ -31,6 +31,34 @@
     return { left, top };
   }
 
+  // Lo scarto fra il testo selezionato e il menu accanto; sotto `MINIMO_ACCANTO` px liberi un lato non regge il menu.
+  const SCARTO_SELEZIONE = 4;
+  const MINIMO_ACCANTO = 96;
+
+  // Il menu su un testo selezionato (#1450): sotto la selezione all'altezza orizzontale del punto, sopra se sotto non ci
+  // sta, mai sopra il testo; `null` (il menu al punto) se il lato libero è più lontano dal punto di `distanza`. `lato`
+  // già scelto si tiene mentre il menu cresce; `limite` è l'altezza oltre la quale scorre dentro. `sopraIlMenu`: il posto
+  // della riga del nome che compare sopra il menu.
+  function accantoAllaSelezione({ x, y, visW, visH, vw, vh, sel, distanza, lato = null, sopraIlMenu = 0, gap = GAP }) {
+    if (!sel || ![x, y, sel.x, sel.y, sel.w, sel.h].every(Number.isFinite) || !(distanza > 0)) return null;
+    const fondoSopra = sel.y - SCARTO_SELEZIONE;
+    const cimaSotto = sel.y + sel.h + SCARTO_SELEZIONE;
+    const spazio = { sotto: vh - gap - cimaSotto - sopraIlMenu, sopra: fondoSopra - Math.max(gap, sopraIlMenu + 8) };
+    const vicino = { sotto: Math.abs(cimaSotto - y) <= distanza, sopra: Math.abs(y - fondoSopra) <= distanza };
+    const minimo = Math.min(visH, MINIMO_ACCANTO);
+    const regge = (k) => vicino[k] && spazio[k] >= minimo;
+    let l = lato;
+    if (l !== 'sotto' && l !== 'sopra') {
+      if (regge('sotto') && spazio.sotto >= visH) l = 'sotto';
+      else if (regge('sopra') && spazio.sopra >= visH) l = 'sopra';
+      else if (regge('sotto') || regge('sopra')) l = regge('sotto') && (!regge('sopra') || spazio.sotto >= spazio.sopra) ? 'sotto' : 'sopra';
+      else return null;
+    } else if (spazio[l] < minimo) return null;
+    const left = Math.max(4, Math.min(x, vw - visW - gap));
+    const top = l === 'sotto' ? cimaSotto + sopraIlMenu : fondoSopra - Math.min(visH, spazio[l]);
+    return { left, top, lato: l, limite: spazio[l] };
+  }
+
   function readScale(el) {
     const m = /scale\(\s*([0-9.]+)\s*\)/.exec((el && el.style && el.style.transform) || '');
     const v = m ? parseFloat(m[1]) : 1;
@@ -89,6 +117,6 @@
   }
 
   global.SN_PLACE = {
-    GAP, computeCap, computeOffset, computePinnedLimit, readScale, applyCap, observeGrowth,
+    GAP, computeCap, computeOffset, accantoAllaSelezione, computePinnedLimit, readScale, applyCap, observeGrowth,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

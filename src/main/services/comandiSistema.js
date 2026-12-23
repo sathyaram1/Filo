@@ -10,6 +10,9 @@ const PIATTAFORME = ['win32', 'linux', 'darwin'];
 const PASSO_VOLUME = 10;
 // Un SSID sta in 32 byte e un nome Bluetooth in 248: oltre non è un nome, e si dice invece di tagliare.
 const NOME_MAX = 256;
+// Il nome che l'utente dà a un dispositivo nella home (#2395): un'etichetta da riga, rifiutata col numero se più lunga.
+if (!globalThis.SN_CONST) require('../../shared/constants.js');
+const NOME_DATO_MAX = globalThis.SN_CONST.NOME_DISPOSITIVO_MAX;
 
 // ── Le parti comuni degli script ─────────────────────────────────────────────
 
@@ -21,9 +24,11 @@ grezzo() { sed 's/^/| /'; }
 
 const PS_INIZIO = String.raw`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# $FiloUscita c'è quando lo script gira dentro il lettore della home (comandiNelLettore.js): lì stdout è del lettore.
 function Dice([string]$k, [string]$v) {
   $s = [regex]::Replace($v, '[^ -~]|\\', { param($m) '\u{0:x4}' -f [int][char]$m.Value })
-  [Console]::Out.WriteLine('FILO:' + $k + '=' + $s)
+  $riga = 'FILO:' + $k + '=' + $s
+  if ($null -ne $FiloUscita) { $null = $FiloUscita.Add($riga) } else { [Console]::Out.WriteLine($riga) }
 }
 `;
 
@@ -50,7 +55,24 @@ const PS_ELENCO_BT = String.raw`try {
   $null = [Windows.Devices.Bluetooth.BluetoothLEDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
   $null = [Windows.Devices.Enumeration.DeviceInformation,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
   $null = [Windows.Devices.Enumeration.DeviceInformationKind,Windows.Devices.Enumeration,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothDevice,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.BluetoothCacheMode,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
+  $null = [Windows.Devices.Bluetooth.GenericAttributeProfile.GattDeviceServicesResult,Windows.Devices.Bluetooth,ContentType=WindowsRuntime]
 } catch {}
+# #2395 — le date del registro di BTHPORT: SYSTEMTIME (16 byte) o FILETIME (8 byte, o un numero). ISO in UTC, o null.
+function DataRegistro($v) {
+  try {
+    if ($v -is [byte[]]) {
+      if ($v.Length -ge 16) {
+        $u = { param($i) [int][BitConverter]::ToUInt16($v, $i) }
+        return ([DateTime]::new((& $u 0), (& $u 2), (& $u 6), (& $u 8), (& $u 10), (& $u 12), [DateTimeKind]::Utc)).ToString('o')
+      }
+      if ($v.Length -eq 8) { return [DateTime]::FromFileTimeUtc([BitConverter]::ToInt64($v, 0)).ToString('o') }
+    } elseif ($null -ne $v) { return [DateTime]::FromFileTimeUtc([int64]$v).ToString('o') }
+  } catch {}
+  return $null
+}
 function AccesoRadio($radio) {
   if (@($radio | Where-Object { [string]$_.State -eq 'On' }).Count -gt 0) { return $true }
   if (@($radio | Where-Object { @('Off', 'Disabled') -contains [string]$_.State }).Count -gt 0) { return $false }
@@ -113,7 +135,17 @@ function ElencoBt {
         if ($null -ne $dev) { $nome = [string]$dev.Name }
       } catch {}
     }
-    $null = $lista.Add([ordered]@{ indirizzo = $ind.ToLower(); nome = $nome; collegato = $collegato; le = $le; contenitore = $contenitore })
+    # #2395 — classe dichiarata e ultima volta visto e collegato, dal registro (solo i classici ci stanno).
+    $classe = $null; $visto = $null; $collegatoIl = $null
+    if (-not $le) {
+      try {
+        $reg = Get-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Services\BTHPORT\Parameters\Devices\' + $ind.ToLower()) -ErrorAction Stop
+        if ($null -ne $reg.COD) { $classe = [int64]$reg.COD }
+        $visto = DataRegistro $reg.LastSeen
+        $collegatoIl = DataRegistro $reg.LastConnected
+      } catch {}
+    }
+    $null = $lista.Add([ordered]@{ indirizzo = $ind.ToLower(); nome = $nome; collegato = $collegato; le = $le; contenitore = $contenitore; classe = $classe; visto = $visto; collegatoIl = $collegatoIl })
   }
   $esito.dispositivi = @($lista)
   return $esito
@@ -263,181 +295,16 @@ namespace FiloCuffie {
 }
 `;
 
-// Le reti Wi-Fi che Windows conosce, e il collegamento a una di queste (wlanapi, senza netsh: il nome non passa da
-// nessuna riga di comando).
-const CS_WLAN = String.raw`using System;
-using System.Collections.Generic;
-using System.Runtime.InteropServices;
-using System.Threading;
-namespace FiloWlan {
-  public class EsitoWlan {
-    public int Codice;
-    public int Interfacce;
-    public List<string> Reti = new List<string>();
-    public string Attuale;
-    public bool Confermato;
-  }
-  public static class Wlan {
-    [DllImport("wlanapi.dll")] static extern int WlanOpenHandle(int versione, IntPtr riservato, out int negoziata, out IntPtr maniglia);
-    [DllImport("wlanapi.dll")] static extern int WlanCloseHandle(IntPtr maniglia, IntPtr riservato);
-    [DllImport("wlanapi.dll")] static extern int WlanEnumInterfaces(IntPtr maniglia, IntPtr riservato, out IntPtr elenco);
-    [DllImport("wlanapi.dll")] static extern int WlanGetProfileList(IntPtr maniglia, ref Guid interfaccia, IntPtr riservato, out IntPtr elenco);
-    [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
-    [DllImport("wlanapi.dll")] static extern int WlanQueryInterface(IntPtr maniglia, ref Guid interfaccia, int codice, IntPtr riservato, out int dimensione, out IntPtr dati, IntPtr tipo);
-    [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memoria);
-    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
+// Le reti Wi-Fi (#2400): CS_WLAN, gli script e le letture stanno in wifiSistema.js.
+const Wifi = require('./wifiSistema');
+const { CS_WLAN } = Wifi;
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    struct Parametri {
-      public int Modo;
-      [MarshalAs(UnmanagedType.LPWStr)] public string Profilo;
-      public IntPtr Ssid;
-      public IntPtr Bssid;
-      public int TipoBss;
-      public int Opzioni;
-    }
-
-    static IntPtr Sposta(IntPtr p, int quanto) { return new IntPtr(p.ToInt64() + quanto); }
-
-    static List<Guid> Interfacce(IntPtr h, out int codice) {
-      List<Guid> ids = new List<Guid>();
-      IntPtr elenco;
-      codice = WlanEnumInterfaces(h, IntPtr.Zero, out elenco);
-      if (codice != 0) return ids;
-      int n = Marshal.ReadInt32(elenco, 0);
-      for (int i = 0; i < n; i++) {
-        byte[] g = new byte[16];
-        Marshal.Copy(Sposta(elenco, 8 + i * 532), g, 0, 16);
-        ids.Add(new Guid(g));
-      }
-      WlanFreeMemory(elenco);
-      return ids;
-    }
-
-    static List<string> Profili(IntPtr h, Guid id, out int codice) {
-      List<string> nomi = new List<string>();
-      IntPtr elenco;
-      codice = WlanGetProfileList(h, ref id, IntPtr.Zero, out elenco);
-      if (codice != 0) return nomi;
-      int n = Marshal.ReadInt32(elenco, 0);
-      for (int i = 0; i < n; i++) nomi.Add(Marshal.PtrToStringUni(Sposta(elenco, 8 + i * 516)));
-      WlanFreeMemory(elenco);
-      return nomi;
-    }
-
-    // Il profilo a cui l'interfaccia è collegata adesso; null se non lo è. Codice 5: Windows non lo dice (posizione).
-    static string Attuale(IntPtr h, Guid id, out int codice) {
-      int dimensione;
-      IntPtr dati;
-      codice = WlanQueryInterface(h, ref id, 7, IntPtr.Zero, out dimensione, out dati, IntPtr.Zero);
-      if (codice != 0) return null;
-      string nome = Marshal.ReadInt32(dati, 0) == 1 ? Marshal.PtrToStringUni(Sposta(dati, 8)) : null;
-      WlanFreeMemory(dati);
-      return nome;
-    }
-
-    public static EsitoWlan Elenco() {
-      EsitoWlan e = new EsitoWlan();
-      IntPtr h;
-      int negoziata;
-      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
-      if (e.Codice != 0) return e;
-      try {
-        int c;
-        List<Guid> ids = Interfacce(h, out c);
-        if (c != 0) { e.Codice = c; return e; }
-        e.Interfacce = ids.Count;
-        int letti = 0;
-        int negati = 0;
-        foreach (Guid id in ids) {
-          List<string> nomi = Profili(h, id, out c);
-          if (c == 0) {
-            letti++;
-            foreach (string nome in nomi) if (!e.Reti.Contains(nome)) e.Reti.Add(nome);
-          } else if (c == 5) negati++;
-          int c2;
-          string attuale = Attuale(h, id, out c2);
-          if (attuale != null) e.Attuale = attuale;
-        }
-        if (letti == 0 && negati > 0) e.Codice = 5;
-      } finally { WlanCloseHandle(h, IntPtr.Zero); }
-      return e;
-    }
-
-    public static EsitoWlan Collega(string profilo, int attesaMs) {
-      EsitoWlan e = new EsitoWlan();
-      IntPtr h;
-      int negoziata;
-      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
-      if (e.Codice != 0) return e;
-      try {
-        int c;
-        List<Guid> ids = Interfacce(h, out c);
-        if (c != 0) { e.Codice = c; return e; }
-        e.Interfacce = ids.Count;
-        if (ids.Count == 0) return e;
-        Guid scelta = Guid.Empty;
-        bool trovata = false;
-        int negati = 0;
-        foreach (Guid id in ids) {
-          List<string> nomi = Profili(h, id, out c);
-          if (c == 5) negati++;
-          if (c == 0 && nomi.Contains(profilo)) { scelta = id; trovata = true; break; }
-        }
-        if (!trovata) { e.Codice = negati > 0 ? 5 : 1168; return e; }
-        Parametri p = new Parametri();
-        p.Modo = 0;
-        p.Profilo = profilo;
-        p.Ssid = IntPtr.Zero;
-        p.Bssid = IntPtr.Zero;
-        p.TipoBss = 1;
-        p.Opzioni = 0;
-        e.Codice = WlanConnect(h, ref scelta, ref p, IntPtr.Zero);
-        if (e.Codice != 0) return e;
-        DateTime fine = DateTime.Now.AddMilliseconds(attesaMs);
-        while (DateTime.Now < fine) {
-          Thread.Sleep(500);
-          int c2;
-          string attuale = Attuale(h, scelta, out c2);
-          if (c2 == 5) return e;
-          if (attuale == profilo) { e.Attuale = attuale; e.Confermato = true; return e; }
-        }
-        e.Codice = -1;
-      } finally { WlanCloseHandle(h, IntPtr.Zero); }
-      return e;
-    }
-
-    // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
-    public static EsitoWlan Dimentica(string profilo) {
-      EsitoWlan e = new EsitoWlan();
-      IntPtr h;
-      int negoziata;
-      e.Codice = WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h);
-      if (e.Codice != 0) return e;
-      try {
-        int c;
-        List<Guid> ids = Interfacce(h, out c);
-        if (c != 0) { e.Codice = c; return e; }
-        e.Interfacce = ids.Count;
-        int negati = 0;
-        foreach (Guid id in ids) {
-          List<string> nomi = Profili(h, id, out c);
-          if (c == 5) negati++;
-          if (c != 0 || !nomi.Contains(profilo)) continue;
-          Guid scelta = id;
-          int d = WlanDeleteProfile(h, ref scelta, profilo, IntPtr.Zero);
-          if (d == 0) e.Confermato = true; else e.Codice = d;
-        }
-        if (e.Confermato) e.Codice = 0;
-        else if (e.Codice == 0) e.Codice = negati > 0 ? 5 : 1168;
-      } finally { WlanCloseHandle(h, IntPtr.Zero); }
-      return e;
-    }
-  }
-}
-`;
-
-const psCompila = (cs) => `try {\nAdd-Type -TypeDefinition @'\n${cs}'@\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+// Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
+// sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
+const psCompila = (cs) => {
+  const classe = `${/^namespace (\w+)/m.exec(cs)[1]}.${/^  public (?:static )?class (\w+)/m.exec(cs)[1]}`;
+  return `try {\nif (-not ('${classe}' -as [type])) {\nAdd-Type -TypeDefinition @'\n${cs}'@\n}\n} catch { Dice 'errore' 'compilazione'; Dice 'dettaglio' $_.Exception.Message; exit 0 }\n`;
+};
 
 // ── Gli script, uno per comando e per piattaforma ────────────────────────────
 // Nessuno contiene un parametro: lo leggono dall'ambiente (FILO_SIS_*), e lo citano sempre fra virgolette.
@@ -530,22 +397,6 @@ try {
   Dice 'collegato' ([int]($stato -eq 'Connected'))
 } catch { Dice 'collegato' '' }
 `,
-    // La strada di riserva, come per il Bluetooth: di solito risponde il lettore della home.
-    'wifi-elenco': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Elenco()
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  foreach ($n in $e.Reti) { Dice 'rete' $n }
-  if ($e.Attuale) { Dice 'attuale' $e.Attuale }
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
-    'wifi-collega': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Collega([string]$env:FILO_SIS_RETE, 15000)
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  Dice 'confermato' ([int]$e.Confermato)
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
     // #2096 — dimenticare un dispositivo abbinato: Pairing.UnpairAsync di WinRT; lo stato che torna dice com'è andata.
     'bt-dimentica': PS_INIZIO + String.raw`$indirizzo = [string]$env:FILO_SIS_INDIRIZZO
 if ($indirizzo -notmatch '^[0-9a-f]{12}$') { Dice 'errore' 'indirizzo'; exit 0 }
@@ -562,13 +413,6 @@ try {
   if ($null -eq $dev) { Dice 'errore' 'nessun-dispositivo'; exit 0 }
   $esito = Attendi ($dev.DeviceInformation.Pairing.UnpairAsync()) ([Windows.Devices.Enumeration.DeviceUnpairingResult])
   Dice 'stato' ([string]$esito.Status)
-} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
-`,
-    'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
-  $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
-  Dice 'codice' $e.Codice
-  Dice 'interfacce' $e.Interfacce
-  Dice 'confermato' ([int]$e.Confermato)
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `,
   },
@@ -670,7 +514,7 @@ timeout 8 bluetoothctl devices 2>/dev/null | while read -r tipo ind resto; do
   INFO=$(timeout 5 bluetoothctl info "$ind" 2>/dev/null </dev/null)
   printf '%s\n' "$INFO" | grep -q 'Paired: yes' || continue
   dice dispositivo "$ind"
-  printf '%s\n' "$INFO" | grep -E '^[[:space:]]*(Alias|Name|Connected):' | grezzo
+  printf '%s\n' "$INFO" | grep -E '^[[:space:]]*(Alias|Name|Connected|Class|Icon):' | grezzo
 done
 `,
     'bt-collega': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
@@ -679,29 +523,11 @@ command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exi
 if [ "$FILO_SIS_COLLEGA" = 1 ]; then timeout 25 bluetoothctl connect "$I" 2>&1 | grezzo; else timeout 15 bluetoothctl disconnect "$I" 2>&1 | grezzo; fi
 if timeout 5 bluetoothctl info "$I" 2>/dev/null | grep -q 'Connected: yes'; then dice collegato 1; else dice collegato 0; fi
 `,
-    'wifi-elenco': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
-nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-radio; exit 0; }
-if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
-dice blocco reti
-nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-`,
-    'wifi-collega': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
-case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
-command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
-nmcli --wait 25 connection up uuid "$U" 2>&1 | grezzo
-dice uscita "$(nmcli -t -f UUID connection show --active 2>/dev/null | grep -qix "$U" && echo 0 || echo 1)"
-`,
     'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 case "$I" in [0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]:[0-9A-F][0-9A-F]) ;; *) dice errore indirizzo; exit 0 ;; esac
 command -v bluetoothctl >/dev/null 2>&1 || { dice errore manca-bluetoothctl; exit 0; }
 timeout 15 bluetoothctl remove "$I" 2>&1 | grezzo
 if timeout 5 bluetoothctl info "$I" 2>/dev/null | grep -q 'Paired: yes'; then dice dimenticato 0; else dice dimenticato 1; fi
-`,
-    'wifi-dimentica': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
-case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
-command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
-nmcli connection delete uuid "$U" 2>&1 | grezzo
-dice uscita "$(nmcli -t -f UUID connection show 2>/dev/null | grep -qix "$U" && echo 1 || echo 0)"
 `,
   },
 
@@ -786,19 +612,6 @@ printf '%s\n' "$OUT" | grezzo
 dice uscita "$RC"
 dice collegato "$("$B" --is-connected "$I" 2>/dev/null)"
 `,
-    'wifi-elenco': SH_INIZIO + String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
-[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
-if networksetup -getairportpower "$D" 2>/dev/null | grep -q ': On$'; then dice acceso 1; else dice acceso 0; fi
-dice blocco reti
-networksetup -listpreferredwirelessnetworks "$D" 2>&1 | grezzo
-`,
-    'wifi-collega': SH_INIZIO + String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
-[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
-dice blocco esito
-networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
-dice blocco attuale
-networksetup -getairportnetwork "$D" 2>&1 | grezzo
-`,
     'bt-dimentica': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 case "$I" in [0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]-[0-9a-f][0-9a-f]) ;; *) dice errore indirizzo; exit 0 ;; esac
 B=
@@ -811,13 +624,19 @@ printf '%s\n' "$OUT" | grezzo
 dice uscita "$RC"
 if "$B" --paired --format json 2>/dev/null | grep -qi "$I"; then dice dimenticato 0; else dice dimenticato 1; fi
 `,
-    'wifi-dimentica': SH_INIZIO + String.raw`D=$(networksetup -listallhardwareports 2>/dev/null | awk '/^Hardware Port: (Wi-Fi|AirPort)$/ { getline; print $2; exit }')
-[ -n "$D" ] || { dice errore nessuna-radio; exit 0; }
-networksetup -removepreferredwirelessnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
-if networksetup -listpreferredwirelessnetworks "$D" 2>/dev/null | sed 's/^[[:space:]]*//' | grep -qxF -- "$FILO_SIS_RETE"; then dice uscita 1; else dice uscita 0; fi
-`,
   },
 };
+
+// #2396 — cercare e abbinare i dispositivi mai abbinati: gli script stanno in bluetoothNuovi.js, con le parti di qui.
+// #2400 — le reti Wi-Fi: in wifiSistema.js.
+{
+  const nuovi = require('./bluetoothNuovi').script({ PS_INIZIO, PS_ATTESA, SH_INIZIO, psCompila });
+  const reti = Wifi.script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], nuovi[p], reti[p]);
+  // #2398 — l'uscita audio sul dispositivo appena collegato: uscitaAudio.js.
+  const uscita = require('./uscitaAudio').script({ PS_INIZIO, SH_INIZIO, psCompila });
+  for (const p of PIATTAFORME) Object.assign(SCRIPT[p], uscita[p]);
+}
 
 // ── Richiesta → script + ambiente ────────────────────────────────────────────
 
@@ -830,6 +649,10 @@ const AMBIENTE = {
   'wifi-collega': ['RETE', 'UUID'],
   'bt-dimentica': ['INDIRIZZO'],
   'wifi-dimentica': ['RETE', 'UUID'],
+  'wifi-nuova': ['RETE', 'PAROLA', 'SICUREZZA'],
+  'bt-cerca': [],
+  'bt-abbina': ['INDIRIZZO', 'LE'],
+  'bt-uscita': ['INDIRIZZO', 'NOME'],
 };
 
 const INDIRIZZO = {
@@ -888,10 +711,21 @@ function parametri(comando, p, piattaforma) {
     if (typeof q.collega !== 'boolean') throw new Error('collega dev\'essere sì o no');
     fuori.INDIRIZZO = ind;
     fuori.COLLEGA = q.collega ? '1' : '0';
-  } else if (comando === 'bt-dimentica') {
+  } else if (comando === 'bt-dimentica' || comando === 'bt-abbina' || comando === 'bt-uscita') {
     const ind = String(q.indirizzo || '');
     if (!INDIRIZZO[piattaforma].test(ind)) throw new Error('indirizzo Bluetooth non valido');
     fuori.INDIRIZZO = ind;
+    // Su Mac l'uscita audio si sceglie per nome: quello vero del dispositivo, che macOS dà anche all'uscita.
+    if (comando === 'bt-uscita' && piattaforma === 'darwin' && q.nome != null) {
+      const errore = nomeValido(q.nome);
+      if (errore) throw new Error(`nome del dispositivo ${errore}`);
+      fuori.NOME = q.nome;
+    }
+    // Windows cerca un LE e un classico con due chiamate diverse; altrove l'indirizzo basta.
+    if (comando === 'bt-abbina' && q.le != null && piattaforma === 'win32') {
+      if (typeof q.le !== 'boolean') throw new Error('le dev\'essere sì o no');
+      fuori.LE = q.le ? '1' : '0';
+    }
   } else if (comando === 'wifi-collega' || comando === 'wifi-dimentica') {
     if (piattaforma === 'linux') {
       const u = String(q.uuid || '');
@@ -902,6 +736,16 @@ function parametri(comando, p, piattaforma) {
       if (errore) throw new Error(`nome di rete ${errore}`);
       fuori.RETE = q.rete;
     }
+  } else if (comando === 'wifi-nuova') {
+    // #2400 — una rete mai usata: il nome, la protezione e, se ce l'ha, la password (che solo lo script legge).
+    const errore = nomeValido(q.rete);
+    if (errore) throw new Error(`nome di rete ${errore}`);
+    if (!['aperta', 'personale', 'wpa3'].includes(q.sicurezza)) throw new Error('protezione della rete non gestita');
+    const pw = Wifi.passwordValida(q.password, q.sicurezza);
+    if (pw) throw new Error(`password ${pw}`);
+    fuori.RETE = q.rete;
+    fuori.SICUREZZA = q.sicurezza;
+    if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
   }
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
@@ -921,30 +765,7 @@ function costruisci(comando, p, piattaforma = process.platform) {
 
 // ── Uscita → dati ────────────────────────────────────────────────────────────
 
-const decodifica = (v) => String(v).replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-
-// Le righe «FILO:chiave=valore» in ordine; ognuna si porta dietro le righe «| …» stampate dal programma dopo di lei.
-function leggiUscita(testo) {
-  const voci = [];
-  const grezze = [];
-  let ultima = null;
-  for (const riga of String(testo || '').split(/\r?\n/)) {
-    const m = /^FILO:([a-z][a-z0-9-]*)=(.*)$/.exec(riga);
-    if (m) {
-      ultima = { k: m[1], v: decodifica(m[2]), righe: [] };
-      voci.push(ultima);
-    } else if (riga.startsWith('| ')) {
-      grezze.push(riga.slice(2));
-      if (ultima) ultima.righe.push(riga.slice(2));
-    }
-  }
-  const primo = (k) => { const x = voci.find((v) => v.k === k); return x ? x.v : null; };
-  const blocco = (nome) => { const x = voci.find((v) => v.k === 'blocco' && v.v === nome); return x ? x.righe : []; };
-  return { voci, grezze, primo, blocco };
-}
-
-const intero = (v) => (v != null && /^-?\d+$/.test(String(v).trim()) ? Number(String(v).trim()) : null);
-const bit = (v) => (v == null ? null : String(v).trim() === '1' ? true : String(v).trim() === '0' ? false : null);
+const { decodifica, leggiUscita, intero, bit, jsonDi, elencoPs } = require('./uscitaScript');
 
 function interpretaVolume(u) {
   const errore = u.primo('errore');
@@ -985,6 +806,10 @@ function dispositiviDaVoci(u, piattaforma) {
         const campo = (nome) => { const r = righe.find((x) => new RegExp(`^\\s*${nome}:`).test(x)); return r ? r.replace(/^\s*\w+:\s?/, '') : ''; };
         cur.nome = campo('Alias') || campo('Name') || v;
         cur.collegato = /yes/.test(campo('Connected')) ? true : (campo('Connected') ? false : null);
+        // #2395 — classe dichiarata e icona che BlueZ ne ricava: il ripiego dell'icona finché non sceglie il modello.
+        const classe = /^0x([0-9a-f]{1,6})$/i.exec(campo('Class').trim());
+        if (classe) cur.classe = parseInt(classe[1], 16);
+        if (/^[a-z-]{2,40}$/.test(campo('Icon').trim())) cur.iconaSistema = campo('Icon').trim();
       }
     } else if (cur && k === 'nome') cur.nome = v;
     else if (cur && k === 'collegato') cur.collegato = bit(v);
@@ -1032,15 +857,13 @@ function validaElencoBt(r, piattaforma) {
   return { ...r, dispositivi: valide };
 }
 
-function jsonDi(v) {
-  try { return v == null ? null : JSON.parse(String(v)); } catch (_) { return null; }
-}
-// Windows PowerShell 5.1 a volte scrive un elenco come {value, Count}; un elemento solo, senza le parentesi.
-function elencoPs(v) {
-  if (Array.isArray(v)) return v;
-  if (v && typeof v === 'object' && Array.isArray(v.value)) return v.value;
-  if (v && typeof v === 'object') return [v];
-  return v == null ? [] : null;
+// #2395 — classe dichiarata e date del registro di Windows, solo se hanno la forma giusta.
+function datiRegistro(d) {
+  const out = {};
+  const classe = Number(d.classe);
+  if (Number.isInteger(classe) && classe > 0 && classe < 0x1000000) out.classe = classe;
+  for (const k of ['visto', 'collegatoIl']) if (typeof d[k] === 'string' && Number.isFinite(Date.parse(d[k]))) out[k] = d[k];
+  return out;
 }
 
 // L'elenco di ElencoBt (PS_ELENCO_BT), dallo script o dal lettore della home: una lettura sola per le due strade.
@@ -1055,6 +878,7 @@ function elencoBtWindows(o) {
     collegato: typeof d.collegato === 'boolean' ? d.collegato : null,
     le: d.le === true,
     contenitore: typeof d.contenitore === 'string' && d.contenitore ? d.contenitore : null,
+    ...datiRegistro(d),
   }));
   return validaElencoBt({ ok: true, acceso: typeof o.acceso === 'boolean' ? o.acceso : null, dispositivi }, 'win32');
 }
@@ -1076,6 +900,7 @@ function unisciIdentita(a, b) {
     ...base,
     nome: base.nome && base.nome.trim() ? base.nome : altra.nome,
     collegato: typeof base.collegato === 'boolean' ? base.collegato : altra.collegato,
+    ...(base.classe == null && altra.classe != null ? { classe: altra.classe } : {}),
   };
 }
 
@@ -1092,7 +917,10 @@ function rifinisciDispositivi(lista) {
     out.push({ ...d });
   }
   return out.map((d) => {
-    const x = { ...d, nome: typeof d.nome === 'string' && d.nome.trim() ? d.nome : nomeDiRiserva(d) };
+    const vero = typeof d.nome === 'string' && d.nome.trim();
+    const x = { ...d, nome: vero ? d.nome : nomeDiRiserva(d) };
+    // Il lettore della home non vede chi il sistema lascia senza nome: la sua storia la decide solo l'elenco (#2395).
+    if (!vero) x.senzaNome = true;
     delete x.contenitore;
     return x;
   });
@@ -1122,342 +950,35 @@ function interpretaBtDimentica(u, piattaforma) {
   return bit(u.primo('dimenticato')) === true ? { ok: true } : { ok: false, errore: 'bt-non-dimenticato' };
 }
 
-function interpretaWifiDimentica(u, piattaforma) {
-  const errore = u.primo('errore');
-  if (errore) return { ok: false, errore };
-  if (piattaforma === 'win32') {
-    const codice = intero(u.primo('codice'));
-    if (codice) return { ok: false, errore: codice === 1168 ? 'nessuna-rete' : erroreWlan(codice) };
-    if (intero(u.primo('interfacce')) === 0) return { ok: false, errore: 'nessuna-radio' };
-    return bit(u.primo('confermato')) === true ? { ok: true } : { ok: false, errore: 'non-dimenticata' };
-  }
-  const testo = u.grezze.join('\n');
-  if (piattaforma === 'linux' && /not authorized|non autorizzat/i.test(testo)) return { ok: false, errore: 'polkit' };
-  if (piattaforma === 'darwin' && /admin|privileg|authoriz/i.test(testo)) return { ok: false, errore: 'admin-wifi-dimentica' };
-  return intero(u.primo('uscita')) === 0 ? { ok: true } : { ok: false, errore: 'non-dimenticata' };
-}
+const { interpretaWifiElenco, elencoWifiWindows, erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, campiNmcli } = Wifi;
 
-// nmcli -t: i campi sono separati da «:», e «:» e «\» dentro un valore arrivano come «\:» e «\\».
-function campiNmcli(riga, quanti) {
-  const campi = [];
-  let cur = '';
-  for (let i = 0; i < riga.length; i++) {
-    const c = riga[i];
-    if (c === '\\' && i + 1 < riga.length) { cur += riga[++i]; continue; }
-    if (c === ':' && campi.length < quanti - 1) { campi.push(cur); cur = ''; continue; }
-    cur += c;
-  }
-  campi.push(cur);
-  return campi;
-}
+// ── Cosa dire quando non riesce, e l'esito per il modello: frasiSistema.js ──
 
-function interpretaWifiElenco(u, piattaforma) {
-  const errore = u.primo('errore');
-  if (errore) return { ok: false, errore };
-  if (piattaforma === 'win32') {
-    return elencoWifiWindows({
-      codice: intero(u.primo('codice')),
-      interfacce: intero(u.primo('interfacce')),
-      reti: u.voci.filter((v) => v.k === 'rete').map((v) => v.v),
-      attuale: u.primo('attuale'),
-    });
-  }
-  const righe = u.blocco('reti');
-  let reti = [];
-  if (piattaforma === 'linux') {
-    if (righe.some((r) => /not authorized|non autorizzat/i.test(r))) return { ok: false, errore: 'polkit' };
-    for (const r of righe) {
-      const [tipo, uuid, attiva, nome] = campiNmcli(r, 4);
-      if (tipo !== '802-11-wireless' || !nome) continue;
-      reti.push({ nome, id: uuid, attiva: attiva === 'yes' });
-    }
-  } else {
-    reti = righe.filter((r) => /^\s/.test(r) && r.trim()).map((r) => ({ nome: r.replace(/^\t/, '').replace(/^\s+/, ''), attiva: false }));
-  }
-  const attiva = reti.find((r) => r.attiva);
-  return { ok: true, acceso: bit(u.primo('acceso')), reti, attuale: attiva ? attiva.nome : null, ...(u.tempoScaduto ? { parziale: true } : {}) };
-}
-
-// Wlan.Elenco() di CS_WLAN, dallo script o dal lettore della home (statoSistema.js).
-function elencoWifiWindows(o) {
-  if (!o || typeof o !== 'object') return { ok: false, errore: 'sconosciuto' };
-  if (o.errore) return { ok: false, errore: String(o.errore) };
-  const codice = Number(o.codice) || 0;
-  if (codice) return { ok: false, errore: erroreWlan(codice) };
-  if (o.interfacce != null && Number(o.interfacce) === 0) return { ok: false, errore: 'nessuna-radio' };
-  const attuale = typeof o.attuale === 'string' && o.attuale ? o.attuale : null;
-  const nomi = (elencoPs(o.reti) || []).filter((n) => typeof n === 'string' && n);
-  return { ok: true, acceso: null, reti: [...new Set(nomi)].map((nome) => ({ nome, attiva: nome === attuale })), attuale };
-}
-
-// I codici di wlanapi che l'utente può fare qualcosa per togliere.
-function erroreWlan(codice) {
-  if (codice === 5) return 'posizione';
-  if (codice === 1062) return 'servizio-wlan';
-  if (codice === 1168 || codice === 87) return 'non-trovata';
-  // La radio spenta Windows la dice in due modi: lo stato della radio, o «interfaccia non pronta».
-  if (codice === -2144067582 || codice === 5023) return 'radio-spenta';
-  if (codice === -1) return 'tempo';
-  return 'sconosciuto';
-}
-
-function interpretaWifiCollega(u, piattaforma, nome) {
-  const errore = u.primo('errore');
-  if (errore) return { ok: false, errore };
-  if (piattaforma === 'win32') {
-    const codice = intero(u.primo('codice'));
-    if (codice) return { ok: false, errore: erroreWlan(codice) };
-    if (intero(u.primo('interfacce')) === 0) return { ok: false, errore: 'nessuna-radio' };
-    return { ok: true, confermato: bit(u.primo('confermato')) === true };
-  }
-  const testo = u.grezze.join('\n');
-  if (piattaforma === 'linux') {
-    if (/not authorized|non autorizzat/i.test(testo)) return { ok: false, errore: 'polkit' };
-    if (intero(u.primo('uscita')) === 0) return { ok: true, confermato: true };
-    if (/wi-?fi is disabled|radio.*disabled|wireless is disabled/i.test(testo)) return { ok: false, errore: 'radio-spenta' };
-    return { ok: false, errore: 'non-collegato' };
-  }
-  const esito = u.blocco('esito').join('\n');
-  if (/could not find|failed|error|unable/i.test(esito)) {
-    if (/power|off/i.test(esito)) return { ok: false, errore: 'radio-spenta' };
-    return { ok: false, errore: /could not find/i.test(esito) ? 'non-collegato' : 'non-collegato' };
-  }
-  const attuale = u.blocco('attuale').join('\n');
-  const m = /:\s(.+)$/m.exec(attuale);
-  return { ok: true, confermato: !!(m && m[1].trim() === nome) };
-}
-
-// ── Cosa dire quando non riesce: una frase, e dove si concede quello che manca ──
-
-const IMPOSTAZIONI = {
-  'win-radio': 'ms-settings:privacy-radios',
-  'win-aereo': 'ms-settings:network-airplanemode',
-  'win-posizione': 'ms-settings:privacy-location',
-  'win-bluetooth': 'ms-settings:bluetooth',
-  'mac-bluetooth': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Bluetooth',
-  'mac-wifi': 'x-apple.systempreferences:com.apple.wifi-settings-extension',
-  'mac-registrazione-schermo': 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
-  'mac-automazione': 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation',
-  'win-wifi': 'ms-settings:network-wifi',
-  'win-audio': 'ms-settings:sound',
-  'mac-bluetooth-dispositivi': 'x-apple.systempreferences:com.apple.BluetoothSettings',
-  'mac-audio': 'x-apple.systempreferences:com.apple.Sound-Settings.extension',
-};
-
-// #2096 — il pannello delle impostazioni del sistema per Bluetooth, Wi-Fi e audio. Linux non ha un indirizzo comune a
-// tutti i desktop: lì la voce non c'è (chi la mostra chiede pannelliImpostazioni).
-const PANNELLI = {
-  win32: { bluetooth: 'win-bluetooth', wifi: 'win-wifi', audio: 'win-audio' },
-  darwin: { bluetooth: 'mac-bluetooth-dispositivi', wifi: 'mac-wifi', audio: 'mac-audio' },
-  linux: {},
-};
+const { IMPOSTAZIONI, PANNELLI, FRASE_RISERVA, spiega, perModello } = require('./frasiSistema');
 // Le prove su Linux fingono Windows o Mac per attraversare la strada vera dalla voce del menu all'indirizzo aperto.
 let piattaformaPannelli = null;
 function pannelliImpostazioni(piattaforma = piattaformaPannelli || process.platform) {
   return { ...(PANNELLI[piattaforma] || {}) };
 }
 
-// Solo per un codice che nessuno script scrive (un RadioAccessStatus nuovo di Windows, per esempio).
-const FRASE_RISERVA = 'Il sistema non ha eseguito il comando.';
-
-// Ogni codice d'errore ha la sua frase (cosa è successo, cosa può fare l'utente): la sentinella è in
-// tests/unit/comandiSistema.test.mjs. Il dettaglio tecnico va nel log (eseguiScript), non qui.
-// `nomi`: l'elenco letto, quando c'è; una frase non dice «nessuno» se l'elenco ha dei nomi (#874.2).
-function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenca = false, nomi = null } = {}) {
-  const pieno = Array.isArray(nomi) && nomi.length > 0;
-  const radio = cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth';
-  const Radio = cosa === 'wifi' ? 'Il Wi-Fi' : 'Il Bluetooth';
-  const oggetto = cosa === 'volume' ? 'il volume' : radio;
-  const chi = nome ? `«${nome}»` : 'il dispositivo';
-  const elenco = cosa === 'wifi' ? 'le reti conosciute' : 'i dispositivi abbinati';
-  const pannello = (PANNELLI[piattaforma] || {})[cosa === 'volume' ? 'audio' : cosa === 'wifi' ? 'wifi' : 'bluetooth'];
-  const dalSistema = pannello ? 'Riprova; se non va ancora, si fa dalle impostazioni del sistema.' : 'Riprova fra qualche secondo.';
-  const T = {
-    'tempo-comando': elenca
-      ? { frase: `Il sistema non ha finito di leggere ${elenco} in tempo.`, dove: 'Di solito alla seconda prova risponde: riprova fra qualche secondo.' }
-      : { frase: `Il sistema non ha finito di cambiare ${oggetto} in tempo: può essere ancora occupato.`, dove: dalSistema, apri: pannello },
-    winrt: { frase: `Windows non ha dato a Filo i suoi strumenti per ${elenca ? `leggere ${elenco}` : `comandare ${oggetto}`}.`, dove: dalSistema, apri: pannello },
-    eccezione: { frase: `Windows ha interrotto ${elenca ? `la lettura di ${elenco}` : `il comando per ${oggetto}`} con un errore.`, dove: dalSistema, apri: pannello },
-    compilazione: { frase: `Windows non ha accettato il comando che Filo prepara per ${oggetto}.`, dove: dalSistema, apri: pannello },
-    sconosciuto: { frase: `Il sistema ha risposto in un modo che Filo non sa leggere${elenca ? `, e ${elenco} non sono arrivati` : ''}.`, dove: dalSistema, apri: pannello },
-    indirizzo: { frase: `Filo non ha capito l'indirizzo Bluetooth di ${chi}.`, dove: 'Si collega dalle impostazioni Bluetooth del sistema.', apri: pannello },
-    comando: { frase: 'Il sistema ha rifiutato il cambio del volume.', dove: 'Si cambia dal menu audio del desktop.' },
-    'elenco-parziale': { frase: `Il sistema non ha finito di leggere ${elenco}, e ${nome ? `«${nome}»` : 'quello chiesto'} non era fra quelli arrivati.`, dove: 'Riprova fra qualche secondo.' },
-    'accesso-DeniedByUser': {
-      frase: 'Windows non lascia a Filo accendere e spegnere le radio.',
-      dove: 'Si concede in Impostazioni → Privacy e sicurezza → Radio, con «Consenti alle app di controllare le radio del dispositivo».',
-      apri: 'win-radio',
-    },
-    'accesso-Unspecified': {
-      frase: 'Windows non ha detto se Filo può accendere e spegnere le radio.',
-      dove: 'Si controlla in Impostazioni → Privacy e sicurezza → Radio, con «Consenti alle app di controllare le radio del dispositivo».',
-      apri: 'win-radio',
-    },
-    'accesso-DeniedBySystem': {
-      frase: `Windows adesso non permette di cambiare ${radio}: può essere la modalità aereo o una regola dell'azienda.`,
-      dove: 'Si controlla in Impostazioni → Rete e Internet → Modalità aereo.',
-      apri: 'win-aereo',
-    },
-    bloccata: {
-      frase: `${Radio} è spento da un interruttore, da un tasto del computer o dalla modalità aereo: si riaccende da lì.`,
-      apri: piattaforma === 'win32' ? 'win-aereo' : undefined,
-    },
-    'nessuna-radio': {
-      frase: cosa === 'wifi'
-        ? 'Il sistema non vede un Wi-Fi su questo computer.'
-        : 'Il sistema non vede un Bluetooth su questo computer (può anche essere fermo il servizio Bluetooth).',
-    },
-    'non-cambiato': { frase: `${Radio} non ha cambiato stato: il sistema non ha detto perché.` },
-    polkit: {
-      frase: 'Linux non dà a questo utente il permesso di cambiare la rete.',
-      dove: 'Lo concede chi amministra il computer, nelle regole di polkit per NetworkManager; intanto il Wi-Fi si cambia dal menu di rete del desktop.',
-    },
-    'manca-nmcli': {
-      frase: 'Su questo Linux la rete non la gestisce NetworkManager, e Filo comanda il Wi-Fi con nmcli.',
-      dove: 'nmcli arriva col pacchetto di NetworkManager della distribuzione (network-manager o NetworkManager).',
-    },
-    'manca-bluetoothctl': {
-      frase: 'Su questo Linux manca bluetoothctl, il comando di BlueZ con cui Filo comanda il Bluetooth.',
-      dove: 'Arriva col pacchetto bluez (su alcune distribuzioni bluez-utils).',
-    },
-    'manca-audio': {
-      frase: 'Su questo Linux Filo non trova un modo di cambiare il volume.',
-      dove: 'Serve uno fra wpctl, pactl e amixer: arrivano con PipeWire, PulseAudio o alsa-utils.',
-    },
-    'nessuna-uscita': { frase: 'Il computer non ha un\'uscita audio di cui cambiare il volume, o il sistema non la dice.' },
-    'manca-blueutil': {
-      frase: 'Su Mac il Bluetooth si comanda con un piccolo programma che qui non c\'è: blueutil.',
-      dove: 'Si installa con Homebrew, scrivendo nel Terminale: brew install blueutil.',
-    },
-    'permesso-bluetooth': {
-      frase: 'macOS non permette a Filo di usare il Bluetooth.',
-      dove: 'Si concede in Impostazioni di Sistema → Privacy e sicurezza → Bluetooth, accendendo Filo.',
-      apri: 'mac-bluetooth',
-    },
-    'admin-wifi': {
-      frase: 'macOS chiede un amministratore per accendere o spegnere il Wi-Fi.',
-      dove: 'Si toglie in Impostazioni di Sistema → Wi-Fi → Avanzate: «Richiedi l\'autorizzazione dell\'amministratore per attivare o disattivare il Wi-Fi».',
-      apri: 'mac-wifi',
-    },
-    posizione: {
-      frase: 'Da Windows 11, per leggere le reti Wi-Fi conosciute e collegarsi Filo deve poter usare la posizione.',
-      dove: 'Si concede in Impostazioni → Privacy e sicurezza → Posizione: «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione».',
-      apri: 'win-posizione',
-    },
-    'servizio-wlan': {
-      frase: 'È fermo il servizio di Windows che gestisce il Wi-Fi (Configurazione automatica WLAN).',
-      dove: 'Riparte riavviando il computer, o da services.msc.',
-    },
-    'non-trovata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} non è fra quelle che il computer conosce: la prima volta ci si collega dalle impostazioni del sistema, con la password.` },
-    'radio-spenta': { frase: 'Il Wi-Fi è spento.' },
-    tempo: { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
-    'non-collegato': { frase: `Il computer non è riuscito a collegarsi a ${nome ? `«${nome}»` : 'quella rete'}: può essere fuori portata, o la password è cambiata.` },
-    'non-audio': {
-      frase: 'Su Windows Filo collega da qui cuffie, casse e auricolari. Gli altri dispositivi Windows li collega da sé quando li accendi.',
-      dove: 'Altrimenti si collegano da Impostazioni → Bluetooth e dispositivi.',
-      apri: 'win-bluetooth',
-    },
-    rifiutato: { frase: `${chi[0].toUpperCase()}${chi.slice(1)} non ha accettato il collegamento: dev'essere acceso e vicino.` },
-    'bt-non-collegato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} non si è collegato: dev'essere acceso, vicino e non già collegato a un altro telefono o computer.` },
-    'bt-non-scollegato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} risulta ancora collegato.` },
-    'bt-non-dimenticato': { frase: `${chi[0].toUpperCase()}${chi.slice(1)} risulta ancora abbinato: il sistema non l'ha dimenticato.` },
-    'bt-negato': {
-      frase: `Windows non lascia dimenticare ${chi} da qui.`,
-      dove: 'Si toglie da Impostazioni → Bluetooth e dispositivi → Dispositivi, con «Rimuovi dispositivo».',
-      apri: 'win-bluetooth',
-    },
-    'non-dimenticata': { frase: `${nome ? `La rete «${nome}»` : 'Quella rete'} risulta ancora fra quelle conosciute: il sistema non l'ha dimenticata.` },
-    'admin-wifi-dimentica': {
-      frase: 'macOS chiede un amministratore per dimenticare una rete.',
-      dove: 'Si toglie in Impostazioni di Sistema → Wi-Fi → Reti conosciute.',
-      apri: 'mac-wifi',
-    },
-    parametro: { frase: `Filo non sa passare al sistema un nome come ${nome ? `«${nome}»` : 'questo'}: si fa dalle impostazioni del sistema.` },
-    'nessun-dispositivo': {
-      frase: nome ? `Nessun dispositivo abbinato si chiama «${nome}».`
-        : pieno ? 'Non si sa quale dei dispositivi abbinati si intende.' : 'Non ci sono dispositivi Bluetooth abbinati.',
-    },
-    'nessuna-rete': {
-      frase: nome ? `Nessuna rete conosciuta si chiama «${nome}».`
-        : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
-    },
-    ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
-    occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
-    'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
-    prove: { frase: 'Durante le prove automatiche Filo non comanda il computer vero.' },
-  };
-  const voce = T[errore] || { frase: FRASE_RISERVA };
-  const fuori = { errore, frase: voce.frase };
-  if (voce.dove) fuori.dove = voce.dove;
-  if (voce.apri && IMPOSTAZIONI[voce.apri]) fuori.apri = voce.apri;
-  return fuori;
-}
-
-// ── I nomi come li dice l'utente: maiuscole, accenti, spazi e qualche errore di battitura non contano ──
-
-function piega(s) {
-  return String(s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-}
-
-function distanza(a, b) {
-  if (a === b) return 0;
-  const m = a.length;
-  const n = b.length;
-  if (Math.abs(m - n) > 3) return 99;
-  let prima = Array.from({ length: n + 1 }, (_, j) => j);
-  for (let i = 1; i <= m; i++) {
-    const riga = [i];
-    for (let j = 1; j <= n; j++) {
-      riga[j] = Math.min(prima[j] + 1, riga[j - 1] + 1, prima[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    }
-    prima = riga;
-  }
-  return prima[n];
-}
-
-// Le parole che si dicono intorno al nome («le cuffie Sony», «la rete di casa»): nel nome non ci sono quasi mai.
-const CONTORNO = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'l', 'un', 'uno', 'una', 'di', 'del', 'dello', 'della',
-  'dei', 'degli', 'delle', 'd', 'a', 'al', 'allo', 'alla', 'ai', 'agli', 'alle', 'da', 'dal', 'dalla', 'in', 'nel',
-  'nella', 'dell', 'all', 'dall', 'nell', 'sull', 'con', 'col', 'su', 'sul', 'sulla', 'per', 'mio', 'mia', 'miei', 'mie',
-  'rete', 'wifi', 'wi', 'fi']);
-
-// { scelto } se un nome solo corrisponde; { candidati } se più d'uno; {} se nessuno.
-function scegliNome(chiesto, nomi) {
-  const elenco = [...new Set((nomi || []).filter((n) => typeof n === 'string' && n))];
-  const esatto = elenco.filter((n) => n === chiesto);
-  if (esatto.length === 1) return { scelto: esatto[0] };
-  const c = piega(chiesto);
-  if (!c) return {};
-  const parole = c.split(' ');
-  const essenziali = parole.filter((w) => !CONTORNO.has(w));
-  const nucleo = essenziali.length ? essenziali.join(' ') : c;
-  const uguali = elenco.filter((n) => piega(n) === c || piega(n) === nucleo);
-  if (uguali.length === 1) return { scelto: uguali[0] };
-  if (uguali.length > 1) return { candidati: uguali };
-  const cercate = nucleo.split(' ');
-  // Ogni parola detta sta nel nome, oppure il nome intero sta fra le parole dette.
-  const dentro = elenco.filter((n) => {
-    const p = piega(n);
-    const pw = p.split(' ');
-    return p.includes(c) || cercate.every((w) => pw.some((x) => x.startsWith(w)))
-      || (pw.some((w) => !CONTORNO.has(w)) && pw.every((w) => parole.includes(w)));
-  });
-  if (dentro.length === 1) return { scelto: dentro[0] };
-  if (dentro.length > 1) return { candidati: dentro };
-  const tolleranza = nucleo.length <= 4 ? 1 : 2;
-  const vicini = elenco.map((n) => ({ n, d: Math.min(distanza(piega(n), c), distanza(piega(n), nucleo)) })).filter((x) => x.d <= tolleranza);
-  if (!vicini.length) return {};
-  const migliore = Math.min(...vicini.map((x) => x.d));
-  const primi = vicini.filter((x) => x.d === migliore).map((x) => x.n);
-  return primi.length === 1 ? { scelto: primi[0] } : { candidati: primi };
-}
+const { piega, scegliNome, scegliDispositivo } = require('./nomiDetti');
 
 // ── Eseguire: uno alla volta, dalla via del terminale ───────────────────────
 
 const TEMPI_MS = {
-  volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000,
+  volume: 30000, radio: 30000, 'bt-elenco': 40000, 'bt-collega': 60000, 'wifi-elenco': 30000, 'wifi-collega': 60000, 'wifi-nuova': 60000,
+  'bt-dimentica': 60000, 'wifi-dimentica': 60000,
+  // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
+  'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
 };
+
+// Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
+// cominci a provare.
+const AVVIO_POWERSHELL_MS = 60 * 1000;
+
+// I comandi che su Windows esegue il PowerShell del lettore della home. Fuori: gli elenchi (hanno la loro strada), la
+// ricerca dei dispositivi nuovi, che per un minuto terrebbe fermi gli altri, e l'abbinamento, che parla mentre gira.
+const NEL_LETTORE = new Set(['volume', 'radio', 'bt-collega', 'bt-dimentica', 'bt-uscita', 'wifi-collega', 'wifi-nuova', 'wifi-dimentica']);
 
 let computerFinto = null;
 let coda = Promise.resolve();
@@ -1487,10 +1008,10 @@ async function eseguiScript(comando, p) {
   // Fuori da Windows i messaggi dei programmi si leggono in inglese; i nomi restano in UTF-8.
   const lingua = piattaforma === 'linux' ? { LC_ALL: 'C.UTF-8' } : {};
   // Senza preludio UTF-8 (chcp costa un secondo): le righe «FILO:» sono tutte ASCII, gli script le scrivono già così.
-  const r = await terminale.runCommand(script, {
+  const r = await dalComandoAcceso(comando, script, env) || await terminale.runCommand(script, {
     shell: terminale.resolveShell(shell),
     env: { ...process.env, ...lingua, ...env },
-    timeoutMs: TEMPI_MS[comando],
+    timeoutMs: TEMPI_MS[comando] + (piattaforma === 'win32' ? AVVIO_POWERSHELL_MS : 0),
     preludio: false,
   });
   const u = leggiUscita(r.stdout);
@@ -1507,7 +1028,7 @@ async function eseguiScript(comando, p) {
   }
   return u;
 }
-const ELENCHI = new Set(['bt-elenco', 'wifi-elenco']);
+const ELENCHI = new Set(['bt-elenco', 'wifi-elenco', 'bt-cerca']);
 
 // Il computer vero, oppure quello delle prove: stessa forma, dati già interpretati.
 const COMPUTER = {
@@ -1527,6 +1048,14 @@ const COMPUTER = {
   async wifiCollega(p) { return interpretaWifiCollega(await eseguiScript('wifi-collega', p), process.platform, p.rete); },
   async btDimentica(p) { return interpretaBtDimentica(await eseguiScript('bt-dimentica', p), process.platform); },
   async wifiDimentica(p) { return interpretaWifiDimentica(await eseguiScript('wifi-dimentica', p), process.platform); },
+  // #2400 — una rete mai usata, con la password se ce l'ha; e la pagina d'accesso di una rete aperta.
+  async wifiNuova(p) { return interpretaWifiNuova(await eseguiScript('wifi-nuova', p), process.platform, p.rete); },
+  portale: () => Wifi.cercaPortale(),
+  apriPortale: (url) => Wifi.apriPortale(url),
+  // #2396 — `aiuti.chiedi({ tipo, pin })` porta la domanda del codice alla home e ne aspetta la risposta.
+  async btCerca() { return require('./bluetoothNuovi').cercaSulComputer(); },
+  async btAbbina(p, aiuti) { return require('./bluetoothNuovi').abbinaSulComputer(p, aiuti); },
+  async btUscita(p) { return require('./uscitaAudio').interpretaUscita(await eseguiScript('bt-uscita', p)); },
 };
 const computer = () => computerFinto || COMPUTER;
 
@@ -1538,6 +1067,15 @@ async function dalLettore(cosa) {
   const M = sistemaMain();
   if (process.platform !== 'win32' || !M || typeof M.elencoDalLettore !== 'function') return null;
   try { return await M.elencoDalLettore(cosa); } catch (_) { return null; }
+}
+
+// Lo stesso per i comandi (#2394.2), nella forma di runCommand. null: di sicuro non è partito lì, e si può dare a un
+// PowerShell a parte; un comando forse partito non si ripete (un «alza il volume» varrebbe doppio).
+async function dalComandoAcceso(comando, script, env) {
+  const M = sistemaMain();
+  if (process.platform !== 'win32' || !NEL_LETTORE.has(comando) || !M || typeof M.comandoDalLettore !== 'function') return null;
+  const e = await M.comandoDalLettore(script, env, TEMPI_MS[comando]);
+  return e && { stdout: e.uscita || '', stderr: '', timedOut: e.tempo === true };
 }
 
 // L'acceso letto con l'elenco è una lettura vera della radio: il lettore della home la usa (#2394).
@@ -1595,6 +1133,8 @@ function normalizzaRichiesta(r) {
   if (cosa === 'bluetooth' || cosa === 'wifi') {
     const out = { cosa };
     if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
+    // #2396 — i dispositivi mai abbinati che il computer vede adesso.
+    if (cosa === 'bluetooth' && vero(q.cerca)) { out.cerca = true; return out; }
     const nome = testo(cosa === 'wifi' ? (q.rete ?? q.nome ?? q.ssid) : (q.dispositivo ?? q.nome));
     // Riquadro e tasto destro passano anche l'indirizzo: trova il dispositivo anche senza nome, e fra due nomi uguali.
     const indirizzo = cosa === 'bluetooth' && normalizzaIndirizzo(q.indirizzo, 'win32') ? String(q.indirizzo).trim() : null;
@@ -1607,11 +1147,30 @@ function normalizzaRichiesta(r) {
       if (indirizzo) out.indirizzo = indirizzo;
       // #2096 — dimenticare il dispositivo abbinato o la rete conosciuta: chi la chiede la conferma prima.
       if (vero(q.dimentica)) { out.dimentica = true; return out; }
+      // #2396 — abbinare (e collegare) uno dei dispositivi nuovi in vista.
+      if (cosa === 'bluetooth' && vero(q.abbina)) { out.abbina = true; return out; }
       // #2096 — fra i preferiti (in cima all'elenco della home) o fuori.
       if (cosa === 'bluetooth' && q.preferito != null && q.preferito !== '') {
         const b = booleano(q.preferito);
         if (b === null) return { errore: 'preferito non capito: true o false' };
         out.preferito = b;
+        return out;
+      }
+      // #2395, #2400 — il nome con cui la home lo mostra; vuoto ridà quello scelto da Filo.
+      if (q.rinomina != null) {
+        const n = testo(q.rinomina).replace(/\s+/g, ' ');
+        if (n.length > NOME_DATO_MAX) return { errore: `rinomina troppo lungo: al più ${NOME_DATO_MAX} caratteri` };
+        if (/[\u0000-\u001f\u007f]/.test(n)) return { errore: 'rinomina non valido: niente caratteri di controllo' };
+        out.rinomina = n;
+        return out;
+      }
+      // #2398 — cosa fa Filo quando il dispositivo si accende; «predefinita» torna alla scelta per tutti.
+      if (cosa === 'bluetooth' && q.accensione != null && q.accensione !== '') {
+        const v = testo(q.accensione).toLowerCase();
+        const scelte = Object.values(globalThis.SN_CONST.ACCESI_BT);
+        if (v === 'predefinita') out.accensione = null;
+        else if (scelte.includes(v)) out.accensione = v;
+        else return { errore: `accensione non capita: ${scelte.join(', ')} o predefinita` };
         return out;
       }
       if (cosa === 'bluetooth') {
@@ -1620,6 +1179,9 @@ function normalizzaRichiesta(r) {
         if (c === null) return { errore: 'collega non capito: true o false' };
         out.collega = c;
       }
+      // #2400 — la password di una rete nuova, scritta nell'app Wi-Fi: com'è, spazi compresi; la regola (lunghezza,
+      // caratteri) è una sola, in wifiSistema.js, e dice il motivo all'utente.
+      if (cosa === 'wifi' && typeof q.password === 'string' && q.password !== '') out.password = q.password;
       return out;
     }
     if (q.acceso != null && q.acceso !== '') {
@@ -1650,8 +1212,7 @@ async function radio(q) {
 // #2096 — i preferiti sono un'impostazione (bluetoothPreferiti): si scrive dalla porta di tutte le impostazioni, che la
 // fa diventare un cambio del filo. Un dispositivo dimenticato ci resta: toglierlo da qui darebbe al filo un Annulla che
 // rimette fra i preferiti un dispositivo che il computer non conosce più; riabbinato, torna in cima da sé.
-const preferitiDi = (s) => (Array.isArray(s && s.bluetoothPreferiti)
-  ? s.bluetoothPreferiti.filter((x) => typeof x === 'string' && x) : []);
+const { preferitiDi, nomiDi } = require('./dispositiviVicini');
 async function segnaPreferito(d, si) {
   const prima = preferitiDi(await globalThis.SN_STORAGE.getSettings());
   const senza = prima.filter((x) => x !== d.indirizzo);
@@ -1660,28 +1221,65 @@ async function segnaPreferito(d, si) {
   await require('./handlers').applySettingsUpdate({ bluetoothPreferiti: dopo });
 }
 
+// #2395 — i nomi dati dall'utente (bluetoothNomi, per indirizzo): un'impostazione come i preferiti, quindi un cambio
+// del filo con il suo Annulla. Vuoto toglie il nome dato, e torna quello scelto da Filo.
+async function segnaNome(d, nome) {
+  const prima = nomiDi(await globalThis.SN_STORAGE.getSettings());
+  const dopo = { ...prima };
+  if (nome) dopo[d.indirizzo] = nome;
+  else delete dopo[d.indirizzo];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ bluetoothNomi: dopo });
+}
+
+// Il computer e le regole di qui, per bluetoothNuovi.js: lui non richiede questo file, che lo richiede.
+const aiutiNuovi = () => ({ computer: computer(), fallito, annunciaCambio, rifinisci: rifinisciDispositivi, normalizzaIndirizzo, scegliDispositivo });
+
 async function bluetooth(q) {
   if (q.acceso != null) return radio(q);
+  if (q.cerca) return require('./bluetoothNuovi').cerca(q, aiutiNuovi());
+  if (q.abbina) return require('./bluetoothNuovi').abbina(q, aiutiNuovi());
   const letto = await computer().btElenco();
   if (!letto.ok) return fallito(letto.errore, { ...q, elenca: true });
   radioLetta('bluetooth', letto.acceso);
-  const elenco = { ...letto, dispositivi: rifinisciDispositivi(letto.dispositivi) };
+  const grezzi = rifinisciDispositivi(letto.dispositivi);
+  // Ordine, gruppo, nome mostrato e icona (#2395): un guasto lì non toglie l'elenco.
+  let dispositivi = grezzi;
+  try {
+    const V = require('./dispositiviVicini');
+    await V.elencoLetto(grezzi, { acceso: letto.acceso });
+    dispositivi = await V.decoraElenco(grezzi, { acceso: letto.acceso });
+  } catch (e) { console.warn('[Filo] elenco Bluetooth senza ordine:', e && e.message ? e.message : e); }
+  const elenco = { ...letto, dispositivi };
   const parziale = elenco.parziale ? { parziale: true } : {};
   if (q.elenca) return { ok: true, cosa: 'bluetooth', elenco: elenco.dispositivi, acceso: elenco.acceso, ...parziale };
-  const nomi = elenco.dispositivi.map((d) => d.nome);
+  const nomi = elenco.dispositivi.map((d) => d.mostrato || d.nome);
   const stesso = (a, b) => a === b || (!!normalizzaIndirizzo(a) && normalizzaIndirizzo(a) === normalizzaIndirizzo(b));
   let d = q.indirizzo ? elenco.dispositivi.find((x) => stesso(x.indirizzo, q.indirizzo)) : null;
   if (!d) {
-    const s = q.nome ? scegliNome(q.nome, nomi) : {};
-    if (!s.scelto) {
+    const s = q.nome ? scegliDispositivo(q.nome, elenco.dispositivi) : {};
+    if (!s.d) {
       const errore = s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessun-dispositivo';
       return { ...fallito(errore, { ...q, nome: q.nome, nomi }), candidati: s.candidati || nomi, chiesto: q.nome || '' };
     }
-    d = elenco.dispositivi.find((x) => x.nome === s.scelto);
+    d = s.d;
   }
   if (q.preferito != null) {
     await segnaPreferito(d, q.preferito);
     return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, preferito: q.preferito };
+  }
+  if (q.rinomina != null) {
+    await segnaNome(d, q.rinomina);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, rinominato: q.rinomina, prima: d.mostrato || d.nome };
+  }
+  if (q.accensione !== undefined) {
+    // Filo collega da sé solo l'audio (bluetoothAccesi.js), e si accorge delle accensioni solo dove sonda.
+    if (!d.accensione) {
+      const errore = require('./bluetoothAccesi').tipo(d.icona) === 'audio' ? 'non-supportato' : 'accensione-non-audio';
+      return { ...fallito(errore, { ...q, nome: d.nome }), dispositivo: d.nome };
+    }
+    await require('./bluetoothAccesi').segnaScelta(d, q.accensione);
+    return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, indirizzo: d.indirizzo, accensione: q.accensione };
   }
   if (q.dimentica) {
     const r = await computer().btDimentica({ indirizzo: d.indirizzo });
@@ -1701,51 +1299,28 @@ async function bluetooth(q) {
   const r = await computer().btCollega({ indirizzo: d.indirizzo, collega: q.collega });
   if (!r.ok) return { ...fallito(r.errore, { ...q, nome: d.nome }), dispositivo: d.nome, accesoPrima: acceso };
   annunciaCambio({ bluetooth: {} });
-  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso };
+  // #2398 — collegato un dispositivo che suona, l'audio va lì se il sistema non ce l'ha portato da sé.
+  let audio = null;
+  if (q.collega && r.collegato !== false && require('./bluetoothAccesi').tipo(d.icona) === 'audio' && typeof computer().btUscita === 'function') {
+    try {
+      audio = require('./uscitaAudio').audioSpostato(await computer().btUscita({ indirizzo: d.indirizzo, nome: d.nome }));
+    } catch (_) { audio = null; }
+  }
+  return { ok: true, cosa: 'bluetooth', dispositivo: d.nome, collegato: r.collegato, accesoPrima: acceso, ...(audio !== null ? { audio } : {}) };
 }
 
-async function wifi(q) {
-  if (q.acceso != null) return radio(q);
-  const elenco = await computer().wifiElenco();
-  if (!elenco.ok) return fallito(elenco.errore, { ...q, elenca: true });
-  radioLetta('wifi', elenco.acceso);
-  if (q.elenca) return { ok: true, cosa: 'wifi', elenco: elenco.reti, acceso: elenco.acceso, attuale: elenco.attuale, ...(elenco.parziale ? { parziale: true } : {}) };
-  const nomi = elenco.reti.map((x) => x.nome);
-  const s = scegliNome(q.nome, nomi);
-  if (!s.scelto) {
-    const f = fallito(s.candidati ? 'ambiguo' : elenco.parziale ? 'elenco-parziale' : 'nessuna-rete', { ...q, nomi });
-    return { ...f, candidati: s.candidati || nomi, chiesto: q.nome || '' };
-  }
-  const rete = elenco.reti.find((x) => x.nome === s.scelto);
-  if (q.dimentica) {
-    const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
-    if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome };
-    return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
-  }
-  if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
-  let acceso = false;
-  // Windows non dice la radio nell'elenco delle reti: la sa il lettore della home.
-  const letta = sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null;
-  const radioSpenta = elenco.acceso === false || (elenco.acceso == null && !!letta && !!letta.wifi && letta.wifi.acceso === false);
-  if (radioSpenta) {
-    const on = await computer().radio({ radio: 'wifi', acceso: true });
-    if (!on.ok) return fallito(on.errore, q);
-    annunciaCambio({ wifi: { acceso: true } });
-    acceso = true;
-  }
-  let r = await computer().wifiCollega({ rete: rete.nome, uuid: rete.id });
-  // Windows dice «radio spenta» solo provando: si accende e si riprova una volta.
-  if (!r.ok && r.errore === 'radio-spenta' && !acceso) {
-    const on = await computer().radio({ radio: 'wifi', acceso: true });
-    if (!on.ok) return fallito(on.errore, q);
-    annunciaCambio({ wifi: { acceso: true } });
-    acceso = true;
-    r = await computer().wifiCollega({ rete: rete.nome, uuid: rete.id });
-  }
-  if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome, accesoPrima: acceso };
-  annunciaCambio({ wifi: { acceso: true } });
-  return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: r.confermato, accesoPrima: acceso };
+// #2400 — il nome dato a una rete nella home (wifiNomi, per nome vero): come per i dispositivi, un cambio del filo.
+async function segnaNomeRete(rete, nome) {
+  const prima = require('./retiWifi').nomiDi(await globalThis.SN_STORAGE.getSettings());
+  const dopo = { ...prima };
+  if (nome) dopo[rete] = nome;
+  else delete dopo[rete];
+  if (JSON.stringify(dopo) === JSON.stringify(prima)) return;
+  await require('./handlers').applySettingsUpdate({ wifiNomi: dopo });
 }
+
+const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
+const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete });
 
 // La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
 // Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
@@ -1755,13 +1330,23 @@ function nelFilo(richiesta, r) {
 }
 
 // #2394 — dove la home legge gli abbinati prima del clic: solo dove leggerli non chiede un permesso (su Mac blueutil
-// passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente).
-const PRECARICABILE = { bluetooth: ['win32', 'linux'] };
+// passa dal permesso del Bluetooth, che si chiede solo a un gesto dell'utente). #2400 — le reti in vista: su Linux
+// sempre; su Windows vogliono la posizione, e la home le legge prima solo se una lettura chiesta dall'utente è riuscita.
+const PRECARICABILE = { bluetooth: ['win32', 'linux'], wifi: ['linux'] };
+async function precaricabile(cosa, piattaforma = process.platform) {
+  if ((PRECARICABILE[cosa] || []).includes(piattaforma)) return true;
+  return cosa === 'wifi' && piattaforma === 'win32' && require('./retiWifi').lettaPrima();
+}
 
 function comanda(richiesta) {
   const q = normalizzaRichiesta(richiesta);
-  if (q.errore) return Promise.resolve(nelFilo(richiesta, { ok: false, cosa: String((richiesta && richiesta.cosa) || ''), errore: 'richiesta', frase: q.errore }));
-  if (q.precarica && !(PRECARICABILE[q.cosa] || []).includes(process.platform)) return Promise.resolve({ ok: false, cosa: q.cosa, saltato: true });
+  if (q.errore) {
+    const { password, ...detta } = richiesta && typeof richiesta === 'object' ? richiesta : {};
+    return Promise.resolve(nelFilo(detta, { ok: false, cosa: String(detta.cosa || ''), errore: 'richiesta', frase: q.errore }));
+  }
+  if (q.precarica) {
+    return precaricabile(q.cosa).then((si) => (si ? comanda({ ...q, precarica: false }) : { ok: false, cosa: q.cosa, saltato: true }));
+  }
   const esegui = async () => {
     try {
       // Una prova che si è dimenticata il computer finto non cambia il volume o la rete di chi la lancia.
@@ -1775,7 +1360,10 @@ function comanda(richiesta) {
       return fallito('sconosciuto', q);
     }
   };
-  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(q, r));
+  if (q.cerca) return inLettura('bt-cerca', esegui);
+  // La password di una rete nuova serve allo script e basta: nel filo non entra.
+  const { password, ...detta } = q;
+  return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => nelFilo(detta, r));
 }
 
 // Il nome vero di una rete o di un dispositivo detto a parole, letto prima di chiedere conferma: { nome, gia } se ce
@@ -1784,64 +1372,31 @@ function comanda(richiesta) {
 async function risolviNome(richiesta) {
   const q = normalizzaRichiesta(richiesta);
   if (q.errore || !q.nome || (q.cosa !== 'wifi' && q.cosa !== 'bluetooth')) return {};
+  // #2396 — da abbinare è uno dei nuovi in vista, non degli abbinati.
+  if (q.abbina) {
+    const t = await require('./bluetoothNuovi').trovaNuovo(q, aiutiNuovi());
+    if (t.esito) return t.esito.ok ? {} : { esito: t.esito };
+    if (t.d) return { nome: t.d.nome, gia: false, indirizzo: t.d.indirizzo, ...(t.d.mostrato && t.d.mostrato !== t.d.nome ? { mostrato: t.d.mostrato } : {}) };
+    return { esito: { ...fallito(t.candidati ? 'ambiguo' : 'nessun-nuovo', { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome } };
+  }
   const r = await comanda({ cosa: q.cosa, elenca: true });
   if (!r.ok || !Array.isArray(r.elenco) || r.parziale) return {};
-  const nomi = r.elenco.map((x) => x.nome);
-  const s = scegliNome(q.nome, nomi);
-  if (s.scelto) {
-    const x = r.elenco.find((v) => v.nome === s.scelto) || {};
+  // #2400 — una rete nuova in vista si nomina anche lei, per collegarsi o per darle un nome; dimenticare no.
+  const nuove = q.cosa === 'wifi' && !q.dimentica && Array.isArray(r.nuove) ? r.nuove : [];
+  const nomi = [...r.elenco, ...nuove].map((x) => x.mostrato || x.nome);
+  const s = q.cosa === 'wifi' ? Wifi.scegliRete(q.nome, r.elenco, nuove, { dimentica: !!q.dimentica, scegliDispositivo })
+    : scegliDispositivo(q.nome, r.elenco);
+  if (s.d) {
+    const x = s.d;
     // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
-    const gia = q.dimentica ? false
+    const gia = q.dimentica || q.rinomina != null ? false
       : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
-    return { nome: s.scelto, gia, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
+    // Il nome della riga della home accanto al vero: due omonimi si distinguono anche nella conferma (#2395 r4).
+    const mostrato = x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
+    return { nome: x.nome, gia, ...mostrato, ...(q.cosa === 'bluetooth' && x.indirizzo ? { indirizzo: x.indirizzo } : {}) };
   }
   const errore = s.candidati ? 'ambiguo' : q.cosa === 'wifi' ? 'nessuna-rete' : 'nessun-dispositivo';
   return { esito: { ...fallito(errore, { ...q, nomi }), candidati: s.candidati || nomi, chiesto: q.nome } };
-}
-
-// L'esito col numero e i nomi VERI, per il modello. I nomi di reti e dispositivi li sceglie chi li gestisce: tornano in
-// busta, e la frase per un errore si compone senza di loro. Il nome CHIESTO (`chiesto`) sì: senza, la frase dice il falso (#874.2).
-function perModello(o) {
-  const E = globalThis.SN_ESTERNO;
-  const busta = (righe) => E.imbusta({ tipo: 'NOMI_DISPOSITIVI', testo: righe.map((r) => `- ${E.neutralizza(r, { unaRiga: true })}`).join('\n') });
-  if (!o.ok) {
-    if (o.errore === 'richiesta') return `Non fatto: ${o.frase}. Correggi i parametri e riprova.`;
-    const chiesto = typeof o.chiesto === 'string' && o.chiesto.trim() ? E.neutralizza(o.chiesto.trim(), { unaRiga: true }) : '';
-    const s = spiega(o.errore, { cosa: o.cosa, nome: chiesto, nomi: Array.isArray(o.candidati) ? o.candidati : null });
-    const apri = s.apri ? ' Sotto la tua risposta l\'utente trova il tasto che apre quelle impostazioni: diglielo.' : '';
-    const nomi = Array.isArray(o.candidati) && o.candidati.length
-      ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
-      : '';
-    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
-    const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
-    return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
-  }
-  if (o.cosa === 'volume') {
-    const al = (n) => global.SN_SISTEMA.alPercento(n);
-    const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
-    const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
-    return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
-  }
-  const radio = o.cosa === 'wifi' ? 'Wi-Fi' : 'Bluetooth';
-  if (Array.isArray(o.elenco)) {
-    const stato = o.acceso === true ? ` (${radio} acceso)` : o.acceso === false ? ` (${radio} spento)` : '';
-    if (!o.elenco.length) return o.cosa === 'wifi' ? `Il computer non conosce nessuna rete Wi-Fi${stato}.` : `Nessun dispositivo Bluetooth abbinato${stato}.`;
-    const righe = o.elenco.map((x) => `${x.nome}${x.collegato === true || x.attiva ? ' (collegato)' : ''}`);
-    return `${o.cosa === 'wifi' ? 'Reti Wi-Fi conosciute' : 'Dispositivi Bluetooth abbinati'}${stato}:\n${busta(righe)}`;
-  }
-  if (typeof o.acceso === 'boolean') return `${radio} ${o.acceso ? 'acceso' : 'spento'}.`;
-  const nome = o.dispositivo || o.rete;
-  const acceso = o.accesoPrima ? ` ${radio} era spento: acceso prima.` : '';
-  if (o.dimenticato) return `Dimenticato: per riusarlo va riabbinato dalle impostazioni del sistema.\n${busta([nome])}`;
-  if (typeof o.preferito === 'boolean') return `${o.preferito ? 'Messo fra i preferiti (in cima all\'elenco nella home)' : 'Tolto dai preferiti'}:\n${busta([nome])}`;
-  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password.\n${busta([nome])}`;
-  if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
-  if (o.cosa === 'bluetooth') {
-    if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-    return `${o.collegato ? 'Collegato' : 'Scollegato'}:${acceso}\n${busta([nome])}`;
-  }
-  if (!o.confermato) return `Collegamento alla rete chiesto: il sistema non dice ancora a quale rete è collegato, lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;
-  return `Collegato alla rete Wi-Fi:${acceso}\n${busta([nome])}`;
 }
 
 function uriImpostazioni(chiave) {
@@ -1859,10 +1414,10 @@ globalThis.SN_COMANDI_SISTEMA = api;
 
 module.exports = {
   ...api,
-  PIATTAFORME, PASSO_VOLUME, NOME_MAX, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
+  PIATTAFORME, PASSO_VOLUME, NOME_MAX, NOME_DATO_MAX, scegliDispositivo, datiRegistro, dispositiviDaVoci, dispositiviMac, SCRIPT, AMBIENTE, IMPOSTAZIONI, INDIRIZZO,
   costruisci, parametri, nomeValido, leggiUscita, decodifica, spiega, perModello, scegliNome, piega, FRASE_RISERVA,
   interpretaVolume, interpretaRadio, interpretaBtElenco, interpretaBtCollega, interpretaWifiElenco, interpretaWifiCollega,
-  interpretaBtDimentica, interpretaWifiDimentica, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
-  campiNmcli, erroreWlan, eseguiScript,
+  interpretaBtDimentica, interpretaWifiDimentica, interpretaWifiNuova, PANNELLI, elencoBtWindows, elencoWifiWindows, rifinisciDispositivi,
+  campiNmcli, erroreWlan, eseguiScript, precaricabile,
   _interni: { CS_VOLUME, CS_CUFFIE, CS_WLAN, PS_INIZIO, PS_ATTESA, PS_RADIO_TIPI, PS_ELENCO_BT, SH_INIZIO, psCompila },
 };

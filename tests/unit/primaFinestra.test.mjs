@@ -59,6 +59,15 @@ test('la prima finestra di Filo si aspetta col suo documento, non con firstWindo
   assert.deepEqual(chiChiama(FIRST_WINDOW), [], 'usa `primaFinestra(app)` da tests/helpers/primaFinestra.mjs');
 });
 
+test('la fixture `app` consegna Filo con la finestra delle schede già nata (#3021)', () => {
+  const sorgente = righeDiCodice(readFileSync(join(TESTS, 'fixtures', 'electron.mjs'), 'utf8'));
+  const corpo = sorgente.slice(sorgente.indexOf('\n  app: async ('), sorgente.indexOf('\n  shell: async ('));
+  const attesa = corpo.indexOf('await aspettaFinestraDelleSchede(app)');
+  assert.ok(attesa > 0, "la fixture `app` deve aspettare `aspettaFinestraDelleSchede(app)`");
+  assert.ok(attesa < corpo.indexOf('await use(app)'), "l'attesa va prima di `use(app)`, o una prova col solo `app` legge `_filoTabs` ancora undefined");
+  assert.match(sorgente, /export async function aspettaFinestraDelleSchede\(app\)[\s\S]{0,300}_filoTabs/);
+});
+
 test("nessuna finestra si prende con waitForEvent('window'): risolve alla nascita, vuota, o con la scheda sbagliata", () => {
   assert.deepEqual(chiChiama(ATTESA_WINDOW), [],
     'la prima finestra con `primaFinestra(app)`; una scheda con `openTab` della fixture o filtrando `app.windows()` per indirizzo');

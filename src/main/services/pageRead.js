@@ -1,12 +1,13 @@
-// L'azione LEGGI_PAGINA: il testo di una pagina web, dalla scheda di Filo se è già aperta, se no scaricato.
-// Non scarica indirizzi della rete locale (safe-fetch) e non legge un sito segnalato pericoloso.
-// Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina.spec.mjs.
+// L'azione LEGGI_PAGINA: il testo visibile di una pagina web, dalla scheda di Filo se è già aperta, se no aperta in una
+// vista che nessuno vede (paginaResa.js, #757); scaricata solo quello che non si rende (PDF, file). Niente rete locale,
+// niente siti pericolosi. Cosa è contenuto lo decide pageText.js; prove in tests/unit/pageRead.test.mjs e tests/leggi-pagina*.spec.mjs.
 
 'use strict';
 
-const { safeFetch, leggiTesto } = require('./safe-fetch');
+const { safeFetch, assertPublicHost } = require('./safe-fetch');
 const Trascrizione = require('./trascrizioneYoutube');
 const PT = require('./pageText');
+const { regoleVisibilita, serializzaVisibile } = require('./visibilePagina');
 
 // Circa 7-8 mila parole: una pagina vera ci sta quasi sempre intera, e quella che non ci sta si legge a pezzi con `da`.
 const MAX_TEXT_CHARS = 30000;
@@ -33,15 +34,26 @@ const MONDO_ISOLATO = 1837;
 const UA_RIPIEGO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 
 // Le prove sostituiscono lo scaricatore per raggiungere il loro server su 127.0.0.1, che safe-fetch giustamente rifiuta.
-const dip = { scarica: safeFetch };
+// `pubblico` è il controllo della rete locale di chi rende la pagina; `rendi` la vista nascosta, assente fuori da Electron.
+const dip = {
+  scarica: safeFetch,
+  pubblico: assertPublicHost,
+  rendi: (url, opz) => require('./paginaResa').rendi(url, opz),
+};
 const cache = new Map();
 const schedeLette = new Map();
+
+// «localhost:3000» è una pagina: la regola è quella della barra (urlNav.js), non una copia.
+function nomeEPorta(s) {
+  if (!globalThis.SN_URL_NAV) require('../../shared/urlNav.js');
+  return globalThis.SN_URL_NAV.hostEPorta(s);
+}
 
 function analizzaUrl(input) {
   let s = String(input == null ? '' : input).trim().replace(/^[<"'«]+|[>"'»]+$/g, '').trim();
   if (!s) return { errore: 'indirizzo' };
   if (/^\/\//.test(s)) s = `https:${s}`;
-  else if (/^[^\s/:]+:\d+(?:[/?#]|$)/.test(s)) s = `http://${s}`;
+  else if (nomeEPorta(s)) s = `http://${s}`;
   else if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) {
     if (!/^[^\s/]+\.[^\s/]+/.test(s)) return { errore: 'indirizzo' };
     s = `https://${s}`;
@@ -79,176 +91,6 @@ function chiaveConfronto(url) {
     const host = u.hostname.toLowerCase().replace(/^www\./, '');
     return `${host}${u.port ? `:${u.port}` : ''}${u.pathname.replace(/\/+$/, '')}${u.search}`;
   } catch (_) { return ''; }
-}
-
-// Gira DENTRO la pagina: serializza solo ciò che si vede, senza script, entrando nelle shadow root aperte.
-// Deve bastare a sé stessa, perché viaggia come testo (`toString`). Le schede in secondo piano sono grandi 0×0:
-// qui si guarda lo stile calcolato, mai le misure a schermo.
-function serializzaVisibile(opz) {
-  const TETTO = 4000000;
-  const MAX_ELEMENTI = 150000;
-  const MAX_PROFONDITA = 400;
-  // Oltre `scadenza` (ora assoluta) si smette come oltre il tetto, ma solo dopo `minimo` caratteri: in ritardo arriva
-  // almeno il primo pezzo. Senza scadenza la scheda in ritardo la ferma solo chi aspetta fuori, e non arriva niente.
-  const scadenza = opz && Number(opz.scadenza) > 0 ? Number(opz.scadenza) : Infinity;
-  const minimo = opz && Number(opz.minimo) > 0 ? Number(opz.minimo) : 0;
-  let fuoriTempo = false;
-  const SALTA = {
-    SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1, SVG: 1, CANVAS: 1, VIDEO: 1,
-    AUDIO: 1, PICTURE: 1, TEXTAREA: 1, LINK: 1, META: 1, DATALIST: 1,
-  };
-  const INCORPORATI = { IFRAME: 1, FRAME: 1, OBJECT: 1, EMBED: 1 };
-  // Niente `hidden` né stile: se si vede lo ha già deciso lo stile calcolato, e una classe può riaccendere un [hidden].
-  const TIENI = ['id', 'class', 'role', 'href', 'open', 'itemprop', 'data-sn-ui', 'aria-hidden'];
-  const VUOTI = { BR: 1, HR: 1, WBR: 1 };
-  const out = [];
-  let n = 0;
-  let elementi = 0;
-  let tagliata = false;
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const escA = (s) => esc(s).replace(/"/g, '&quot;');
-  const figli = (el) => {
-    if (el.shadowRoot) return el.shadowRoot.childNodes;
-    if (el.tagName === 'SLOT' && el.assignedNodes) {
-      const a = el.assignedNodes({ flatten: true });
-      if (a.length) return a;
-    }
-    return el.childNodes;
-  };
-  const colore = (s) => {
-    const m = /rgba?\(([^)]*)\)/.exec(s || '');
-    if (!m) return null;
-    const p = m[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
-    return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
-  };
-  const px = (v) => parseFloat(v);
-  // Lo stile si chiede alla finestra del documento dell'elemento: un riquadro incorporato ha la sua.
-  const stile = (el) => (el.ownerDocument && el.ownerDocument.defaultView ? el.ownerDocument.defaultView : window).getComputedStyle(el);
-  // Una dissolvenza in attesa (parte quando l'utente scorre fin lì) non è testo nascosto: l'utente lo vedrà.
-  const animato = (cs) => (cs.transitionDuration && /[1-9]/.test(cs.transitionDuration))
-    || (cs.animationName && cs.animationName !== 'none')
-    || /opacity|transform/.test(cs.willChange || '')
-    || (cs.transform && cs.transform !== 'none');
-  // Dove nessun gesto lo mostra: trasparente, fuori dallo schermo, ritagliato, rimpicciolito a zero.
-  const invisibile = (cs) => {
-    if (px(cs.opacity) <= 0.05 && !animato(cs)) return true;
-    if (/absolute|fixed/.test(cs.position) && [cs.left, cs.top, cs.right, cs.bottom].some((v) => px(v) <= -999)) return true;
-    if (px(cs.textIndent) <= -999) return true;
-    if (/rect\(\s*(?:0|1)px,?\s*(?:0|1)px/.test(cs.clip || '') || /inset\(\s*(?:50|100)%|circle\(\s*0/.test(cs.clipPath || '')) return true;
-    if (/^matrix\(\s*0,\s*0,\s*0,\s*0,/.test(cs.transform || '')) return true;
-    if (/hidden|clip/.test(`${cs.overflow} ${cs.overflowX} ${cs.overflowY}`) && (px(cs.maxHeight) === 0 || px(cs.height) <= 1)) return true;
-    return false;
-  };
-  // Il colore sotto un elemento, o null se non si sa (un'immagine di sfondo, un riquadro posato sopra qualcos'altro).
-  const sfondi = new Map();
-  const sfondoDi = (el) => {
-    const visti = [];
-    let esito = null;
-    for (let x = el; x && x.nodeType === 1; x = x.parentElement) {
-      if (sfondi.has(x)) { esito = sfondi.get(x); break; }
-      visti.push(x);
-      let cs = null;
-      try { cs = stile(x); } catch (_) { break; }
-      if (cs.backgroundImage && cs.backgroundImage !== 'none') break;
-      // Un'immagine o un video fra i figli può stare sotto il testo: lì il colore di fondo non dice cosa si vede.
-      if (x.querySelector && x.querySelector(':scope > img, :scope > video, :scope > picture, :scope > canvas, :scope > svg, :scope > iframe')) break;
-      const c = colore(cs.backgroundColor);
-      if (c && c.a >= 0.9) { esito = c; break; }
-      if (cs.position !== 'static' && x !== x.ownerDocument.body && x !== x.ownerDocument.documentElement) break;
-    }
-    for (const v of visti) sfondi.set(v, esito);
-    return esito;
-  };
-  const testoInvisibile = (cs, el) => {
-    if (cs.visibility !== 'visible') return true;
-    if (px(cs.fontSize) < 2) return true;
-    const riempi = colore(cs.webkitTextFillColor) || colore(cs.color);
-    if (riempi && riempi.a <= 0.05) {
-      const sfumato = (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text') && cs.backgroundImage !== 'none';
-      if (!sfumato) return true;
-    }
-    if (riempi && riempi.a > 0.5) {
-      const bg = sfondoDi(el);
-      if (bg && Math.abs(bg.r - riempi.r) + Math.abs(bg.g - riempi.g) + Math.abs(bg.b - riempi.b) < 24) return true;
-    }
-    return false;
-  };
-  const visita = (nodo, prof, csPadre, padre) => {
-    if (fuoriTempo || n > TETTO || elementi > MAX_ELEMENTI || prof > MAX_PROFONDITA) { tagliata = true; return; }
-    if (nodo.nodeType === 3) {
-      const t = nodo.nodeValue;
-      if (!t) return;
-      if (/\S/.test(t) && csPadre && testoInvisibile(csPadre, padre)) return;
-      out.push(esc(t));
-      n += t.length;
-      return;
-    }
-    if (nodo.nodeType !== 1) return;
-    const tag = String(nodo.tagName || '').toUpperCase();
-    if (SALTA[tag]) return;
-    elementi++;
-    if ((elementi & 63) === 0 && n >= minimo && Date.now() > scadenza) { fuoriTempo = true; tagliata = true; return; }
-    let cs = null;
-    try { cs = stile(nodo); } catch (_) {}
-    if (cs && (cs.display === 'none' || cs.contentVisibility === 'hidden' || invisibile(cs))) return;
-    const nome = tag.toLowerCase();
-    // Quello che la pagina mostra preso da un altro indirizzo: dello stesso sito si legge come il resto, di un altro
-    // resta l'indirizzo, perché il modello sappia che c'è e possa leggerlo. Un pixel di tracciamento non conta.
-    if (INCORPORATI[tag]) {
-      if (cs && (px(cs.width) <= 2 || px(cs.height) <= 2)) return;
-      let doc = null;
-      try { doc = nodo.contentDocument; } catch (_) {}
-      if (doc && doc.body) {
-        out.push('<div>');
-        visita(doc.body, prof + 1, null, null);
-        out.push('</div>');
-        return;
-      }
-      const src = nodo.src || nodo.data || '';
-      if (/^https?:/i.test(src)) out.push(`<iframe src="${escA(src)}" title="${escA(nodo.title || '')}"></iframe>`);
-      return;
-    }
-    // Due pezzi che lo stile mette uno sotto l'altro o affiancati (i figli di una riga flessibile, un blocco) si vedono
-    // staccati anche se nel codice stanno attaccati: uno spazio li separa come li vede l'utente.
-    const stacca = cs && cs.display !== 'contents' && !/^inline/.test(cs.display) ? ' ' : '';
-    // Le voci di una tendina, l'etichetta di un bottone di modulo, il testo di un'immagine: niente valori scritti
-    // dall'utente nei campi.
-    if (tag === 'SELECT') {
-      const voci = Array.from(nodo.options || []).map((o) => `<option>${esc(o.text || '')}</option>`).join('');
-      out.push(`<select>${voci}</select>`);
-      return;
-    }
-    if (tag === 'INPUT') {
-      const tipo = String(nodo.type || '').toLowerCase();
-      if (/^(submit|button|reset)$/.test(tipo) && nodo.value) out.push(`<input type="${tipo}" value="${escA(nodo.value)}">`);
-      return;
-    }
-    if (tag === 'IMG') {
-      if (nodo.alt) out.push(`<img alt="${escA(nodo.alt)}">`);
-      return;
-    }
-    let attrs = '';
-    for (const a of TIENI) {
-      const v = nodo.getAttribute(a);
-      if (v == null) continue;
-      attrs += ` ${a}="${escA(a === 'href' && typeof nodo.href === 'string' ? nodo.href : v)}"`;
-    }
-    out.push(`${stacca}<${nome}${attrs}>`);
-    if (VUOTI[tag]) return;
-    for (const c of Array.from(figli(nodo))) visita(c, prof + 1, cs, nodo);
-    out.push(`</${nome}>${stacca}`);
-  };
-  const d = document;
-  visita(d.body || d.documentElement, 0, null, null);
-  const lang = d.documentElement.getAttribute('lang') || '';
-  const m = d.querySelector('meta[name="description"]');
-  const desc = (m && m.getAttribute('content')) || '';
-  return {
-    url: location.href,
-    tagliata,
-    html: `<html lang="${escA(lang)}"><head><title>${esc(d.title || '')}</title>`
-      + `<meta name="description" content="${escA(desc)}"></head>${out.join('')}</html>`,
-  };
 }
 
 function conScadenza(promessa, ms) {
@@ -326,8 +168,11 @@ async function leggiDallaScheda(wc) {
   require('./segretiLetti').primaDiLeggere(wc);
   const r = await conMisuraVera(wc, () => {
     // La scadenza si fissa qui, non nella pagina: conta anche l'attesa di una pagina ancora occupata a fare altro.
-    const opz = { scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2 };
-    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)})`;
+    // Il limite lascia un quinto della scadenza esterna per riportare quello che si è letto.
+    const opz = {
+      scadenza: Date.now() + tempi.scheda, minimo: MAX_TEXT_CHARS * 2, limite: Date.now() + tempi.scadenzaScheda * 0.8,
+    };
+    const codice = `(${serializzaVisibile.toString()})(${JSON.stringify(opz)}, ${regoleVisibilita.toString()})`;
     return conScadenza(wc.executeJavaScriptInIsolatedWorld(MONDO_ISOLATO, [{ code: codice }]), tempi.scadenzaScheda);
   });
   return r && typeof r.html === 'string' ? r : null;
@@ -546,6 +391,49 @@ async function scaricaPagina(url) {
   }
 }
 
+// La pagina aperta nella vista nascosta (paginaResa.js) e letta col visibile. → l'esito, o null per scaricarla: senza
+// Electron, un indirizzo che la vista rifiuta (la rete locale la rifiuta anche lo scaricamento), un PDF, un file.
+async function rendiPagina(url) {
+  let r = null;
+  try { r = typeof dip.rendi === 'function' ? await dip.rendi(url) : null; } catch (_) { r = null; }
+  if (!r || r.nonResa) return null;
+  if (!r.ok) {
+    const stato = Number(r.stato) || 0;
+    const dettaglio = r.errore === 'http' ? dettaglioHttp(stato) : (r.dettaglio || 'il sito non risponde');
+    return { ok: false, url: r.url || url, errore: r.errore || 'rete', stato, dettaglio };
+  }
+  let e;
+  try { e = await estraiInDisparte(r.html, r.url || url); } catch (err) { return { ok: false, url: r.url || url, ...esitoEstrazione(err) }; }
+  const solo = soloAvviso(r.coperture, e.testo);
+  if (solo) return { ok: false, url: r.url || url, ...solo };
+  return {
+    ok: true, fonte: 'resa', url: r.url || url, titolo: e.titolo, descrizione: e.descrizione, lingua: e.lingua, testo: e.testo,
+    soloJavaScript: false, lettaInParte: !!r.tagliata,
+  };
+}
+
+// Sotto questa misura, oltre a quello che copre la pagina, non c'è una pagina da leggere.
+const MIN_TESTO_PAGINA = 200;
+// #757 — quello che resta sopra la pagina dopo i tentativi di chiuderlo: se oltre a lui non c'è quasi niente, Filo ha
+// visto solo l'avviso e lo dice, invece di rispondere su quel testo. → { errore, avviso, dettaglio } o null.
+function soloAvviso(cop, testo) {
+  const strati = cop && Array.isArray(cop.strati) ? cop.strati.filter((s) => s && s.avviso) : [];
+  if (!strati.length) return null;
+  const coperto = strati.reduce((n, s) => n + (Number(s.lunghezza) || 0), 0);
+  const resto = String(testo || '').replace(/\]\([^)]*\)/g, ']').replace(/\s+/g, ' ').trim().length - coperto;
+  if (resto >= MIN_TESTO_PAGINA) return null;
+  const cookie = strati.some((s) => s.cookie);
+  return {
+    errore: 'solo-avviso',
+    avviso: cookie ? 'cookie' : 'altro',
+    dettaglio: cookie ? 'si vede solo l\'avviso sui cookie, non la pagina' : 'si vede solo un avviso che copre la pagina',
+  };
+}
+
+async function coperture(wc) {
+  try { return await require('./motorePagina').coperture(wc); } catch (_) { return null; }
+}
+
 function daCache(url) {
   const e = cache.get(url);
   if (!e) return null;
@@ -613,19 +501,28 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
       const l = await leggiLaScheda(scheda.wc, `${scheda.wc.id}|${url}`, url, da, (x) => conTrascrizione(x, scheda.wc));
       if (l && l.esito) { esito = l.esito; fonte = 'scheda'; } else if (l) schedaVuota = l.vuota;
     } catch (_) { esito = null; schedaNonRisponde = true; }
+    // La scheda dell'utente non si tocca: se mostra solo un avviso, Filo lo dice invece di rispondere su quello.
+    const solo = esito && !(Number(da) > 0) ? soloAvviso(await coperture(scheda.wc), esito.testo) : null;
+    if (solo) return { ...vuoto, pageRead: richiesto, url: esito.url || url, fonte: 'scheda', ...solo };
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
     esito = Number(da) > 0 ? daCache(url) : null;
     if (!esito) {
-      esito = await scaricaPagina(url);
+      // #757 — la pagina si apre com'è per l'utente; si scarica solo quello che non si rende (PDF, file).
+      esito = (await rendiPagina(url)) || (await scaricaPagina(url));
       if (esito.ok) {
         esito = await conTrascrizione(esito, null);
         inCache(url, esito);
       }
     }
+    if (esito.ok && esito.fonte) fonte = esito.fonte;
     if (schedaVuota && (!esito.ok || !String(esito.testo || '').trim())) { esito = schedaVuota; fonte = 'scheda'; }
   }
+  // #1307.6 — la copia scaricata che prende il posto della scheda aperta porta con sé quello che si sapeva della scheda:
+  // che è una copia (senza l'accesso dell'utente) e che la scheda, letta solo in parte, continua oltre.
+  const copiaScaricata = !!scheda && fonte !== 'scheda';
+  const schedaInParte = copiaScaricata && !!(schedaVuota && schedaVuota.lettaInParte);
   if (!esito.ok) return { ...vuoto, ...esito, pageRead: richiesto, url: esito.url || url, schedaNonRisponde };
   const dopo = pericolo(esito.url);
   if (dopo) return dopo;
@@ -637,6 +534,8 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     scaricataInParte: !!esito.scaricataInParte,
     lettaInParte: !!esito.lettaInParte,
     schedaNonRisponde,
+    copiaScaricata,
+    schedaInParte,
     soloJavaScript: !!esito.soloJavaScript,
     sospetto: v && v.livello === 'sospetto' ? (v.messaggio || 'sito sospetto') : '',
     video: esito.video || null,
@@ -718,11 +617,7 @@ async function dalFileDellaScheda(scheda, chiave, vuota) {
 // #1977 — della pagina di un video di YouTube si legge anche la trascrizione: dalla scheda coi suoi accessi, o dalla rete.
 async function conTrascrizione(letto, wc) {
   if (!letto || !letto.ok || !Trascrizione.idVideo(letto.url)) return letto;
-  const scaricaRete = async (u) => {
-    const res = await dip.scarica(u, { headers: intestazioni(), signal: AbortSignal.timeout(TIMEOUT_MS) });
-    const { testo } = await leggiTesto(res, 30 * 1024 * 1024);
-    return { ok: res.ok, stato: res.status, testo };
-  };
+  const scaricaRete = Trascrizione.scaricatoreRete((u, o) => dip.scarica(u, o), { headers: intestazioni(), tempo: TIMEOUT_MS });
   let e = null;
   try {
     e = wc ? await Trascrizione.perScheda(wc, letto.url, { scaricaRete }) : await Trascrizione.dallaRete(letto.url, scaricaRete);
@@ -774,7 +669,8 @@ function ricordaLetturaRiservata(testo, url) {
   const t = String(testo || '');
   if (!t.trim()) return;
   const pezzi = new Set();
-  for (const m of t.matchAll(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
+  // I tetti di un indirizzo email (64 e 255): senza, una parola lunga senza spazi costava un minuto (#2885).
+  for (const m of t.matchAll(/[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,255}\.[a-z]{2,}/gi)) pezzi.add(m[0].toLowerCase());
   const compatto = t.replace(/(\d)[ .\-](?=\d)/g, '$1');
   for (const w of compatto.split(/[^A-Za-z0-9]+/)) {
     if (w.length >= 8 && (w.match(/\d/g) || []).length >= 4) pezzi.add(w.toLowerCase());
@@ -1030,8 +926,19 @@ function urlConParole(modulo, parole) {
   return u.href;
 }
 
+// Il testo intero di una scheda aperta, con la stessa lettura di LEGGI_PAGINA ma senza la rete: chi osserva una scheda
+// (#2876) lo confronta con la lettura prima. → { ok, url, titolo, testo } | { ok: false }; lancia se la scheda tace.
+async function testoDellaScheda(wc) {
+  if (!wc || (wc.isDestroyed && wc.isDestroyed())) return { ok: false };
+  const url = wc.getURL();
+  const l = await leggiLaScheda(wc, `${wc.id}|osserva`, url, 0);
+  const e = l && (l.esito || l.vuota);
+  return e ? { ok: true, url: e.url || url, titolo: e.titolo || '', testo: String(e.testo || '') } : { ok: false };
+}
+
 const api = {
   leggiPagina,
+  testoDellaScheda,
   contestoChat,
   annotaLink,
   linkNelTesto,
@@ -1053,6 +960,12 @@ const api = {
   chiaveConfronto,
   porzione,
   serializzaVisibile,
+  regoleVisibilita,
+  conMisuraVera,
+  leggiDallaScheda,
+  soloAvviso,
+  esitoErroreRete,
+  intestazioni,
   MAX_TEXT_CHARS,
   _dip: dip,
   _tempi: tempi,

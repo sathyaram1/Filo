@@ -7,6 +7,7 @@ const { ownerSlotFor } = require('./resolveSupportModel');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriSicurezza = require('./contatoriSicurezza');
 const ContatoriServizio = require('./contatoriServizio');
+require('../../shared/numeri.js');
 const FiloParla = require('./filoParla');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
@@ -71,7 +72,9 @@ function withDefaults(settings) {
   const excludedProviders = SN_CONST.effectiveExcludedProviders(baseExcluded, openWeightsOnly);
   // Con la chiave propria e il suo interruttore (#962) le richieste pagate con lei hanno una lista loro; quale vale lo
   // decide la chiave con cui una chiamata parte davvero (SN_CONST.excludedProvidersForKey).
-  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly);
+  // I tipi scritti dall'owner viaggiano con la lista: la frase «nessun host» li rilegge per sapere se accenderlo serve.
+  const excludedProviderReasons = Array.isArray(d.excludedProviderReasons) ? d.excludedProviderReasons : [];
+  const excludedProvidersOwnKey = SN_CONST.ownKeyExcludedProviders(settings, openWeightsOnly, baseExcluded, excludedProviderReasons);
 
   if (settings.useDefaultModels === false) {
     // Anche chi gestisce i modelli da sé usa la chiave personale se non ne ha scritta una:
@@ -82,7 +85,7 @@ function withDefaults(settings) {
     // Un fornitore salvato che Filo non ha più (Gemini) spegnerebbe ogni funzione che cerca la sua chiave.
     const provider = Defaults.fornitoreUsabile(settings.provider) ? settings.provider : d.provider;
     const modelRegistry = SN_CONST.registroConPesiCondivisi(settings.modelRegistry, d.modelRegistry);
-    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProvidersOwnKey, providerSort, security };
+    return { ...settings, modelRegistry, provider, apiKeys, openWeightsOnly, excludedProviders, excludedProviderReasons, excludedProvidersOwnKey, providerSort, security };
   }
   // OpenRouter (#598): fra la chiave dell'utente e quella di fabbrica c'è la
   // PERSONALE creata dal server al riscatto dell'invito (il suo tetto sono i
@@ -90,11 +93,13 @@ function withDefaults(settings) {
   const apiKeys = SN_CONST.effectiveApiKeys(settings.apiKeys, personalOpenrouterKey(), d.apiKeys);
   return {
     ...settings,
+    ...(d.configNonArrivata ? { configNonArrivata: d.configNonArrivata } : {}),
     provider: d.provider,
     models: SN_CONST.effectiveModels(d.models, settings.modelliScelti, d.modelRegistry),
     modelRegistry: sortPersonale ? SN_CONST.registroSenzaOrdinamento(d.modelRegistry) : d.modelRegistry,
     openWeightsOnly,
     excludedProviders,
+    excludedProviderReasons,
     excludedProvidersOwnKey,
     providerSort,
     apiKeys,
@@ -108,7 +113,28 @@ function personalOpenrouterKey() {
 
 // Come getSettings(), ma coi default condivisi applicati se useDefaultModels è attivo.
 async function getEffectiveSettings() {
-  return withDefaults(await Storage.getSettings());
+  const s = await Storage.getSettings();
+  // Senza configurazione dei modelli la si richiede prima di arrendersi: così una chiamata o «Riprova» a rete tornata
+  // risponde senza riavviare (#3305). Con la configurazione già in mano non costa niente.
+  if (s.useDefaultModels !== false && Defaults.rileggiSeMai) await Defaults.rileggiSeMai().catch(() => {});
+  return withDefaults(s);
+}
+
+// I modelli delle funzioni come girano adesso, per chi li racconta (LEGGI_IMPOSTAZIONI, il registro per la chat): le
+// catene in uso, quelle scelte sopra i Modelli predefiniti che valgono davvero, e il registro che le risolve.
+async function modelliInUso() {
+  return modelliInUsoDa(await Storage.getSettings());
+}
+function modelliInUsoDa(settings, eff = withDefaults(settings)) {
+  const predefiniti = settings.useDefaultModels !== false;
+  const scelti = {};
+  if (predefiniti) {
+    for (const [azione, catena] of Object.entries(settings.modelliScelti || {})) {
+      const refs = SN_CONST.parseModelRefs(catena);
+      if (refs.length && refs.join(', ') === SN_CONST.parseModelRefs((eff.models || {})[azione]).join(', ')) scelti[azione] = refs.join(', ');
+    }
+  }
+  return { modelli: eff.models || {}, scelti, predefiniti, registro: eff.modelRegistry || {}, settings: eff };
 }
 
 // NIENTE ripiego su un modello scritto nel codice: senza modello per questa funzione la
@@ -119,15 +145,11 @@ function modelForAction(settings, action) {
 }
 
 // Errore di CONFIGURAZIONE scritto per l'utente: quale funzione non parte, perché e dove
-// si imposta. Il nome è quello che l'utente legge nelle Opzioni, dove il messaggio manda.
+// si imposta. Il nome è quello della griglia delle Opzioni, dove il messaggio manda: lo dà la griglia.
 function actionLabelForSettings(action) {
   try {
-    const rows = globalThis.SN_MODEL_CHAIN?.actionLabels?.() || [];
-    const row = rows.find(([a]) => a === action);
-    if (row) {
-      const label = I18n.t(row[1]);
-      if (label && label !== row[1]) return label;
-    }
+    const nome = globalThis.SN_MODEL_CHAIN?.etichetta?.(action);
+    if (nome && nome !== action) return nome;
   } catch (_) {}
   return (SN_CONST.actionLabel && SN_CONST.actionLabel(action)) || action || '';
 }
@@ -139,7 +161,25 @@ function doveSiSceglieIlModello(settings, action) {
 }
 const DOVE_MODELLO_I18N = { gestione: 'err_model_where_owner', opzioni: 'err_model_where_own', predefiniti: 'err_model_where_default' };
 
+// Il modello di questa funzione l'ha scelto l'utente (#3444): solo allora un errore può mandarlo a cambiarlo. `settings`
+// sono quelle effettive; una scelta sopra i predefiniti conta solo se è quella che gira.
+function modelloSceltoDallUtente(settings, action) {
+  if (!settings || !action || ownerSlotFor(action)) return false;
+  if (settings.useDefaultModels === false) return true;
+  const scelta = SN_CONST.parseModelRefs((settings.modelliScelti || {})[action]);
+  return scelta.length > 0 && scelta.join(', ') === SN_CONST.parseModelRefs((settings.models || {})[action]).join(', ');
+}
+
 function modelConfigError(settings, action, missingRefs) {
+  // Senza configurazione non c'è nessun modello da scegliere: mandare alle Opzioni era la strada sbagliata (#3305).
+  // Il codice resta quello di «nessun modello»: chi ferma la funzione la ferma uguale; cambiano frase e rimedio.
+  if (settings && settings.configNonArrivata) {
+    const a = globalThis.SN_CONFIG_MODELLI.avviso(settings.configNonArrivata.motivo);
+    return Object.assign(new Error(a.frase), {
+      code: 'NO_MODEL_FOR_ACTION', action: action || '', missingRefs: [], configAssente: true,
+      spiega: { parola: a.parola, testo: a.spiegazione },
+    });
+  }
   const label = actionLabelForSettings(action);
   const where = I18n.t(DOVE_MODELLO_I18N[doveSiSceglieIlModello(settings, action)]);
   const missing = missingRefs || [];
@@ -211,9 +251,20 @@ function buildAttemptChain(settings, modelRef, action) {
 
   // Stesso ordine di fornitori di SN_CONST.canServeAction: se le due liste
   // divergono, «pronto» e «servibile» si contraddicono in silenzio (#663).
-  const out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  let out = SN_CONST.buildModelAttempts(usable, registry, SN_CONST.PROVIDER_ORDER, settings.apiKeys || {});
+  let leggera = out.length ? voceLeggera(settings, action) : null;
+  // Spenta vale per ciò che parte da solo: chiesta di persona, parte col ragionamento più basso (§ 6.3).
+  if (leggera && leggera.spenta) {
+    if (!require('./suRichiesta').richiesta()) throw spentaInLeggera(action);
+    leggera = { reasoning: 'off' };
+  }
+  if (leggera) out = globalThis.SN_PROFILO_LEGGERO.applica(out, leggera);
   if (!out.length) {
-    const e = new Error(I18n.t('err_no_api_key'));
+    // Senza chiave la frase dice perché: in lista d'attesa, o l'accesso ancora in preparazione (#3148).
+    let frase = '';
+    try { frase = globalThis.SN_INGRESSO_MAIN?.fraseSenzaChiave() || ''; } catch (_) {}
+    if (!globalThis.SN_INGRESSO_LIBERO) require('../../shared/ingressoLibero');
+    const e = new Error(frase || globalThis.SN_INGRESSO_LIBERO.FRASE_PREPARA);
     e.code = 'NO_API_KEY';
     throw e;
   }
@@ -238,6 +289,32 @@ function buildAttemptChain(settings, modelRef, action) {
   // I modelli che l'interruttore ha cambiato: li contano i contatori del servizio (#1472) quando la catena parte davvero.
   if (pesiAperti) Object.defineProperty(out, 'pesiAperti', { value: pesiAperti, enumerable: false });
   return out;
+}
+
+// Modalità leggera (#3148 § 6): solo sulla chiave personale di Filo, e solo finché il limite dice che è accesa; il
+// profilo è quello di config/models, o la partenza del codice. null = come il normale.
+function leggeraPer(settings) {
+  const M = globalThis.SN_LIMITE_MAIN;
+  if (!globalThis.SN_PROFILO_LEGGERO || !M || typeof M.leggeraAdesso !== 'function') return false;
+  const personale = personalOpenrouterKey();
+  if (!personale || ((settings && settings.apiKeys) || {}).openrouter !== personale) return false;
+  try { return M.leggeraAdesso() === true; } catch (_) { return false; }
+}
+function voceLeggera(settings, action) {
+  if (!action || !leggeraPer(settings)) return null;
+  const P = globalThis.SN_PROFILO_LEGGERO;
+  let raw;
+  try { raw = Defaults.get().profiloLeggero; } catch (_) { raw = undefined; }
+  return P.voce(P.profiloDa(raw), action);
+}
+// Una funzione spenta dal profilo non parte: chi l'ha avviata da sola lo ignora, chi la mostra legge una frase vera.
+function spentaInLeggera(action) {
+  let giorno = '';
+  try { giorno = globalThis.SN_LIMITE_MAIN.stato().giorno || ''; } catch (_) {}
+  const e = new Error(`In modalità leggera «${actionLabelForSettings(action)}» è in pausa${giorno ? ` fino a ${giorno}` : ''}.`);
+  e.code = 'SPENTA_IN_LEGGERA';
+  e.action = action || '';
+  return e;
 }
 
 // Istruzioni di routing (chi NON deve servire + ordinamento) da allegare a una
@@ -300,27 +377,23 @@ function noteServedProvider(settings, action, result) {
   return { servedBy, violation };
 }
 
-// Un avviso per host e motivo, in coda finché la pagina in vista lo prende: la pausa di dieci minuti parte da lì (#1478.1).
-const AvvisiFuoriPolitica = require('./avvisiFuoriPolitica').crea({ manda: (m) => broadcastToTabs(m) });
-// Tornati su Filo dalla barra delle schede, o su una scheda scelta da lì, la pagina non riceve il fuoco: li si ripropone.
+// Un avviso per host e motivo, in coda finché una finestra di Filo davanti lo mostra nella sua barra: la pausa di dieci
+// minuti parte da lì (#1478.1). Mai nel documento della pagina, che lo leggerebbe (#1509).
+const { componiFuoriPolitica, crea: creaAvvisiFuoriPolitica } = require('./avvisiFuoriPolitica');
+const { avvisoDiFilo } = require('./avvisoFinestra');
+const AvvisiFuoriPolitica = creaAvvisiFuoriPolitica({ manda: (m) => avvisoDiFilo(m, { soloDavanti: true }) });
+// Tornati su Filo da un'altra applicazione: quelli rimasti in coda si offrono di nuovo.
 globalThis.SN_AVVISI_FUORI_POLITICA = AvvisiFuoriPolitica;
 try { require('electron').app.on('browser-window-focus', () => AvvisiFuoriPolitica.riproponi()); } catch (_) {}
 function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
   const chiave = `${why}|${SN_CONST.normalizeProviderName(servedBy)}`;
   AvvisiFuoriPolitica.avvisa(chiave, () => {
-    let text;
-    if (why === 'not-producer') {
-      const regola = SN_CONST.producerOnlyRule(model);
-      text = I18n.t('toast_served_not_producer', servedBy, (regola && regola.nome) || 'il suo produttore');
-    } else {
-      text = I18n.t(settings && settings.openWeightsOnly === true ? 'toast_open_weights_violated' : 'toast_served_excluded', servedBy);
-    }
-    const segnala = I18n.t('segnala_fuori_politica', actionLabelForSettings(action), model || '—', servedBy);
-    const pesiAperti = why !== 'not-producer' && settings && settings.openWeightsOnly === true;
-    return {
-      messaggio: { type: MSG.SHOW_TOAST, text, duration: 8000, segnala },
-      alMostrare: pesiAperti ? () => globalThis.SN_CONTATORI_MAIN?.erroreVisto('avviso:pesi_aperti_violati') : null,
-    };
+    const regola = why === 'not-producer' ? SN_CONST.producerOnlyRule(model) : null;
+    return componiFuoriPolitica({
+      why, openWeightsOnly: !!(settings && settings.openWeightsOnly === true), servedBy, model,
+      azione: actionLabelForSettings(action), produttore: regola && regola.nome, tipo: MSG.SHOW_TOAST,
+      t: (...a) => I18n.t(...a), conta: (k) => globalThis.SN_CONTATORI_MAIN?.erroreVisto(k),
+    });
   });
 }
 
@@ -339,18 +412,29 @@ function avvisaFuoriPolitica(settings, why, servedBy, model, action) {
 // Si confronta anche il MOTIVO, non solo il sì/no: la home scrive un messaggio
 // diverso per ognuno, e col solo sì/no restava a chiedere una cosa già fatta.
 let _statoProntezza = null;
+let _avvisiChiesti = 0;
+async function statoProntezza() {
+  const s = await getEffectiveSettings();
+  const ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
+    || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
+  return { ora, stato: ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}` };
+}
 async function avvisaSeLaProntezzaCambia() {
-  let ora = false;
-  let stato = '';
-  try {
-    const s = await getEffectiveSettings();
-    ora = SN_CONST.canServeAction(s, ACTIONS.FILO_CHAT)
-      || SN_CONST.canServeAction(s, ACTIONS.FILO_DASHBOARD);
-    stato = ora ? 'ok' : `no:${SN_CONST.whyCannotServe(s, [ACTIONS.FILO_DASHBOARD, ACTIONS.FILO_CHAT])}`;
-  } catch (_) { return; }
-  if (_statoProntezza === stato) return;
-  _statoProntezza = stato;
-  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: ora });
+  _avvisiChiesti += 1;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === p.stato) return;
+  _statoProntezza = p.stato;
+  broadcastToTabs({ type: MSG.FILO_READY_CHANGED, ready: p.ora });
+}
+// All'avvio, prima di ogni finestra: senza un punto di partenza il primo salvataggio qualunque annunciava un cambio
+// che non c'era (#2949). Se intanto è arrivato un avviso (la configurazione condivisa, #663) il seme si scarta: un
+// avviso in più costa un giro a vuoto, uno perso lascia la home sul cartello.
+async function seminaProntezza() {
+  const giro = _avvisiChiesti;
+  let p;
+  try { p = await statoProntezza(); } catch (_) { return; }
+  if (_statoProntezza === null && giro === _avvisiChiesti) _statoProntezza = p.stato;
 }
 
 // La configurazione condivisa si ascolta da subito, perché arriva mentre la
@@ -359,40 +443,49 @@ async function avvisaSeLaProntezzaCambia() {
 // Le righe che la chat legge per «che modello usi per la chat?» e per il registro (#1346): il modello che ogni funzione
 // visibile usa davvero adesso, con da dove viene, e i soprannomi del registro in vigore col modello vero.
 // Col listino ogni modello del registro porta il suo prezzo: «usa un modello più economico per X» ha di che scegliere.
-function righeModelli(settings, effettive, listino = null) {
-  const predefiniti = settings.useDefaultModels !== false;
-  const scelti = settings.modelliScelti || {};
+// `fuori`: i soprannomi che adesso non partirebbero, col perché (#1602): non si propongono, si contano.
+function righeModelli(settings, effettive, listino = null, fuori = null) {
   const reg = effettive.modelRegistry || {};
   const funzioni = (globalThis.SN_MODEL_CHAIN?.actionLabels?.() || []).map(([a]) => a);
-  const modelliFunzioni = funzioni.map((a) => {
-    const catena = modelForAction(effettive, a);
-    const sua = predefiniti && String(scelti[a] || '').trim() && catena === SN_CONST.parseModelRefs(scelti[a]).join(', ');
-    const da = !predefiniti ? 'scelto da te' : sua ? 'scelto da te per questa funzione' : 'predefinito';
-    return `${actionLabelForSettings(a)}: ${catena || 'nessun modello'} (${da})`;
-  });
-  const registroModelli = Object.entries(reg).map(([nick, e]) => {
+  // Il modello di adesso lo conta SN_VOCI_IMPOSTAZIONI.modelloLeggibile, lo stesso della conferma prima dell'OK.
+  const inUso = modelliInUsoDa(settings, effettive);
+  const modelliFunzioni = funzioni.map((a) => `${actionLabelForSettings(a)}: ${globalThis.SN_VOCI_IMPOSTAZIONI.modelloLeggibile(a, inUso)}`);
+  const R = globalThis.SN_REGISTRO_PER_CHAT;
+  const esclusi = fuori && typeof fuori === 'object' ? fuori : {};
+  const registroModelli = Object.entries(reg).filter(([nick]) => !esclusi[nick]).map(([nick, e]) => {
     const vero = (e && (e.model || e.openrouter)) || '?';
     const p = listino && globalThis.SN_STIMA_COSTO ? globalThis.SN_STIMA_COSTO.prezzoDi(listino, vero) : null;
-    const usd = (x) => `$${(x * 1e6).toFixed(2)}`;
+    const usd = (x) => globalThis.SN_NUMERI.dollari(x * 1e6);
     const prezzo = p ? `, ${usd(p.prompt)} entrata / ${usd(p.completion)} uscita per milione di token` : '';
-    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}`;
+    const chi = R ? `; servito da: ${R.fornitore({ ...e, model: vero }, effettive)}; ragionamento: ${R.ragionamento(e)}` : '';
+    return `${nick} → ${vero}${e && e.label ? ` (${e.label})` : ''}${prezzo}${chi}`;
   });
+  const n = Object.keys(esclusi).filter((k) => Object.prototype.hasOwnProperty.call(reg, k)).length;
+  if (n) registroModelli.push(`(${n} ${n === 1 ? 'altro non parte' : 'altri non partono'} adesso, per la politica sui modelli o le impostazioni: non proporli)`);
   return { modelliFunzioni, registroModelli };
 }
 
 // Una funzione cambiata a mano (#1346) il cui modello l'owner ha tolto dal registro torna al predefinito: lo farebbe già
 // effectiveModels, ma in silenzio. Qui la scelta si toglie (resta nel registro dei cambi, annullabile) e si dice.
+// Un ripiego sparito dal registro cade senza avviso: il modello scelto resta (#1698.1).
 async function riportaSceltePerse() {
   const settings = await Storage.getSettings();
   if (settings.useDefaultModels === false) return [];
-  const perse = SN_CONST.sceltePerse(settings.modelliScelti, Defaults.get().modelRegistry);
+  const d = Defaults.get();
+  // Un registro vuoto perché la configurazione non è arrivata non ha tolto niente: le scelte restano (#3305).
+  if (d.configNonArrivata) return [];
+  const { perse, ripulite } = SN_CONST.scelteDaRiallineare(settings.modelliScelti, d.modelRegistry, d.models);
+  if (!perse.length && !ripulite.length) return [];
+  await applySettingsUpdate({ modelliScelti: Object.fromEntries([
+    ...ripulite.map((p) => [p.azione, p.catena]),
+    ...perse.map((p) => [p.azione, '']),
+  ]) });
   if (!perse.length) return [];
-  await applySettingsUpdate({ modelliScelti: Object.fromEntries(perse.map((p) => [p.azione, ''])) });
   const nomi = perse.map((p) => `«${actionLabelForSettings(p.azione)}»`).join(', ');
   const text = perse.length === 1
     ? `Il modello che avevi scelto per ${nomi} non c'è più: torna quello predefinito.`
     : `I modelli che avevi scelto per ${nomi} non ci sono più: tornano quelli predefiniti.`;
-  broadcastToTabs({ type: MSG.SHOW_TOAST, text, duration: 8000 });
+  avvisoDiFilo({ text, duration: 8000, tipo: 'modello_scelto_perso' });
   return perse;
 }
 
@@ -406,8 +499,41 @@ try {
 } catch (_) {}
 globalThis.SN_PRONTEZZA_CAMBIATA = () => { avvisaSeLaProntezzaCambia().catch(() => {}); };
 
+// Quali scorciatoie di Filo di una mappa (già nella forma salvata: Ctrl vale Cmd anche su Mac) si scrivono, con la
+// regola a catena di «tutte di serie» (#1265): una scartata tiene il suo tasto, e quel tasto può fermarne un'altra
+// (#2817.1, un backup). Torna l'esito di SN_TASTI.applicaScorciatoieFilo; una voce illeggibile è scartata senza motivo.
+function scorciatoieDaScrivere(mappa) {
+  const T = globalThis.SN_TASTI;
+  const richiesto = {};
+  const illeggibili = [];
+  for (const a of T.AZIONI_FILO) {
+    if (!mappa || !Object.prototype.hasOwnProperty.call(mappa, a.id)) continue;
+    const v = mappa[a.id];
+    if (v == null || (typeof v === 'string' && v.length <= 80)) richiesto[a.id] = v || '';
+    else illeggibili.push([a.id, null]);
+  }
+  const esito = T.applicaScorciatoieFilo(richiesto);
+  return { ...esito, rifiutate: [...esito.rifiutate, ...illeggibili] };
+}
+
+// I campi che Filo riempie da sé navigando (accessi visti, riquadri riattivati, venditori): da una finestra incognito
+// restano nella sua memoria e non arrivano al disco.
+const RACCOLTI_NAVIGANDO = ['security.cookies.loggedSites', 'security.cookies.embedSites', 'acquistiPagina.venditori'];
+function senzaRaccolti(parziale) {
+  const copia = JSON.parse(JSON.stringify(parziale || {}));
+  for (const p of RACCOLTI_NAVIGANDO) {
+    const seg = p.split('.');
+    const ramo = seg.slice(0, -1).reduce((n, k) => (n && typeof n === 'object' ? n[k] : undefined), copia);
+    if (ramo && typeof ramo === 'object') delete ramo[seg[seg.length - 1]];
+  }
+  return copia;
+}
+
 // `mentreScrive`: la lista dei bloccati arriva a metà riga, e le schede aperte aspettano che stia ferma (#590.2).
-async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
+// `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
+// `scelta`: l'ha cambiata l'utente (una pagina di impostazioni, la chat). L'incognito non ricorda le visite, non le
+// scelte (#590.13): da lì va anche sul disco, senza i campi raccolti navigando.
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false } = {}) {
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
@@ -417,22 +543,9 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
   // Una scorciatoia di Filo che non partirebbe mai non si salva: chi scrive (Preferenze, chat) l'ha già rifiutata col
   // perché, questo è il confine per tutte le altre strade (#842).
   if (partial && partial.scorciatoie && typeof partial.scorciatoie === 'object' && globalThis.SN_TASTI) {
-    const T = globalThis.SN_TASTI;
-    const tocca = (id) => Object.prototype.hasOwnProperty.call(partial.scorciatoie, id);
-    // Si confrontano con la mappa che risulterà (un backup può scambiarne due), non con quella di adesso.
-    const dopo = Object.fromEntries(T.AZIONI_FILO.map((a) => {
-      const v = tocca(a.id) ? partial.scorciatoie[a.id] : T.scorciatoiaFilo(a.id);
-      return [a.id, typeof v === 'string' && v ? v : a.serie];
-    }));
-    const buone = {};
-    for (const a of T.AZIONI_FILO) {
-      if (!tocca(a.id)) continue;
-      // Arriva già nella forma salvata (Ctrl vale Cmd anche su Mac): non si rilegge come una frase detta.
-      const v = partial.scorciatoie[a.id] || a.serie;
-      if (typeof v === 'string' && v.length <= 80 && !T.rifiutoScorciatoiaFilo(a.id, v, undefined, dopo)) buone[a.id] = T.valoreDaSalvare(a.id, v);
-      else console.warn('[Filo] scorciatoia non salvata', a.id, String(v).slice(0, 40));
-    }
-    partial = { ...partial, scorciatoie: buone };
+    const esito = scorciatoieDaScrivere(partial.scorciatoie);
+    for (const [id, r] of esito.rifiutate) console.warn('[Filo] scorciatoia non salvata', id, r && r.tipo);
+    partial = { ...partial, scorciatoie: esito.valori };
   }
   // La chiave OpenRouter propria si mette e si toglie da due posti
   // (Impostazioni e pagina Crediti, #629): se cambia, il rifiuto registrato
@@ -443,21 +556,32 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
   if (partial && partial.apiKeys && Object.prototype.hasOwnProperty.call(partial.apiKeys, 'openrouter')) {
     try { ownKeyBefore = String((await Storage.getSettings())?.apiKeys?.openrouter || '').trim(); } catch (_) { ownKeyBefore = null; }
   }
+  const Disco = require('../shim/storage');
+  const daIncognito = Disco.inIncognito();
+  if (scelta && daIncognito) await Disco.runNormale(() => Storage.updateSettings(senzaRaccolti(partial)));
   const merged = await Storage.updateSettings(partial);
+  if (!daIncognito) {
+    const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
+    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+  }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
   }
   try { require('../movimento').segui(merged); } catch (_) {}
   try { require('../popup-menu').segui(merged); } catch (_) {}
+  try { require('../tastieraSchermo').segui(merged); } catch (_) {}
   try { require('../shortcuts').configura(merged); } catch (_) {}
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
-  broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged });
+  try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
+  broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });
   avvisaSeLaProntezzaCambia().catch(() => {});
   try {
     const { nativeTheme } = require('electron');
     const t = merged.theme;
     nativeTheme.themeSource = t === 'dark' ? 'dark' : t === 'light' ? 'light' : 'system';
   } catch (_) {}
+  // Dopo il tema nativo: con «come il sistema» il colore si legge da lì.
+  try { require('../sfondoDelTema').segui(merged); } catch (_) {}
   try {
     for (const w of BrowserWindow.getAllWindows()) {
       if (w._filoTabs && typeof w._filoTabs.setSecurity === 'function') {
@@ -466,6 +590,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
       try { w._filoTabs?.barra?.impostazioni(merged.barraLaterale); } catch (_) {}
       try { w._filoTabs?.barra?.destro?.impostazioni(merged.pannelloDestro); } catch (_) {}
       try { w._filoTabs?.anteprime?.impostazioni(merged.tabPreview); } catch (_) {}
+      try { w._filoTabs?.impostaCtrlTab?.(merged.ctrlTab); } catch (_) {}
     }
   } catch (_) {}
   try { require('./fingerprint').setMode(merged); } catch (_) {}
@@ -486,6 +611,12 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
     }
   } catch (_) {}
   try { require('./adblock').configureFromSettings(merged); } catch (_) {}
+  // Le eccezioni per sito (#1813) valgono subito anche nelle pagine già aperte.
+  try {
+    const cambiate = require('./eccezioniSiti').configureFromSettings(merged);
+    if (cambiate.pubblicita) require('./adblock').avvisaLePagine();
+    if (cambiate.riquadri) for (const w of BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaRiquadriNascosti?.();
+  } catch (_) {}
   try {
     if (require('./adSkip').configureFromSettings(merged)) broadcastToTabs({ type: MSG.AD_SKIP_CONFIG_UPDATE });
   } catch (_) {}
@@ -498,6 +629,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
     for (const w of BrowserWindow.getAllWindows()) w._filoTabs?.riapplicaListaBloccati?.({ mentreScrive });
   } catch (_) {}
   try { require('./downloads').configureFromSettings(merged); } catch (_) {}
+  try { require('./altreApp').seguiImpostazioni(merged); } catch (_) {}
   try { FiloParla.configura(merged); } catch (_) {}
   return merged;
 }
@@ -505,11 +637,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false } = {}) {
 // I default di alcuni token cambiano fra chiaro e scuro: la verifica di leggibilità
 // (#146.4) deve confrontare i valori del tema giusto.
 function resolveTheme(settings) {
-  const t = settings && settings.theme;
-  if (t === 'dark') return 'dark';
-  if (t === 'light') return 'light';
-  try { return require('electron').nativeTheme.shouldUseDarkColors ? 'dark' : 'light'; }
-  catch (_) { return 'light'; }
+  return require('../sfondoDelTema').temaRisolto(settings || null);
 }
 
 module.exports = {
@@ -517,15 +645,22 @@ module.exports = {
   safeBrowsingKeyFor,
   withDefaults,
   getEffectiveSettings,
+  modelliInUso,
   modelForAction,
+  modelloSceltoDallUtente,
   buildAttemptChain,
+  leggeraPer,
   providerRouting,
   openWeightsBlockReason,
   AvvisiFuoriPolitica,
   applySettingsUpdate,
+  scorciatoieDaScrivere,
   resolveTheme,
   funzioneDi: actionLabelForSettings,
+  erroreModello: modelConfigError,
   riportaSceltePerse,
+  seminaProntezza,
   righeModelli,
+  doveSiSceglieIlModello,
   rimedioDi: (s, action, err = null) => globalThis.SN_CHAT_ERRORS.rimedioNessunHost(doveSiSceglieIlModello(s, action), err, s),
 };

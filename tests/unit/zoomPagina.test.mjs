@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -127,12 +128,9 @@ test('un livello corrente illeggibile vale come 100%', () => {
   assert.equal(Z.risolvi(NaN, { verso: 'in' }).percentuale, Z.risolvi(0, { verso: 'in' }).percentuale);
 });
 
-// #686, primo giro di verifica — Filo diceva al modello che lo zoom di un sito
-// «resta anche dopo il riavvio». Non resta: alla riapertura le pagine tornano
-// al 100%, perché nessuno salva il livello su disco. Chi chiedeva «resta così?»
-// si sentiva dire di sì. Finché il livello non si salva davvero, nessuno dei
-// testi con cui Filo si descrive può prometterlo.
-test('nessun testo promette che lo zoom sopravviva alla chiusura di Filo', () => {
+// Chi chiede a Filo «resta così?» riceve la risposta da questi due testi: devono dire quello che l'app fa, cioè che lo
+// zoom di un sito resta dopo la chiusura (#2815.1). Che resti davvero lo prova tests/zoom-dopo-la-chiusura.spec.mjs.
+test('lo strumento e il manifesto dicono che lo zoom di un sito resta dopo la chiusura di Filo', () => {
   require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
   require(join(__dirname, '..', '..', 'src', 'shared', 'capabilities.js'));
 
@@ -141,13 +139,10 @@ test('nessun testo promette che lo zoom sopravviva alla chiusura di Filo', () =>
   assert.ok(voce, 'la voce page-zoom del manifesto esiste');
 
   for (const [dove, testo] of [['strumento', strumento], ['manifesto', `${voce.desc} ${voce.invoke}`]]) {
-    assert.match(testo, /riavvi|riapr|chiud/i, `${dove}: dice cosa succede quando Filo si chiude`);
-    assert.doesNotMatch(
-      testo,
-      /(resta|rimane|dura|si mantiene)[^.]{0,60}anche dopo il riavvio/i,
-      `${dove}: promette una persistenza che non c'è`,
-    );
+    assert.match(testo, /(resta riaprendo|anche dopo aver chiuso e riaperto) Filo/i, `${dove}: dice che resta alla riapertura`);
+    assert.doesNotMatch(testo, /finché Filo non si chiude|finché resta aperto/i, `${dove}: dice ancora che si perde`);
   }
+  assert.match(voce.desc, /Cancellando dalla cronologia[^.]*zoom/i, 'il manifesto dice come se ne va');
 });
 
 // #686 (secondo e terzo giro) — LO ZOOM SI MUOVE PER I GESTI VERI DELL'UTENTE,
@@ -240,7 +235,7 @@ test('il campo ha un tetto largo, e oltre non cambia in silenzio quello che c\'�
 
 test('ogni scheda e ogni finestra di login passano i tasti dello zoom dal main', () => {
   const { readFileSync } = require('node:fs');
-  const tabs = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   const cablaggi = tabs.match(/installZoom\((wc|pwc)\)/g) || [];
   assert.deepEqual(cablaggi.sort(), ['installZoom(pwc)', 'installZoom(wc)'], 'schede e finestre di login');
   const zoom = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'tabs', 'tabZoom.js'), 'utf8');

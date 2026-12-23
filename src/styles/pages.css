@@ -335,107 +335,6 @@ html, body {
   color: var(--sn-muted);
 }
 
-.sn-history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-/* Le voci fuori schermo non si impaginano: ogni lettera della ricerca e ogni lotto disegnato scorrendo impaginavano
-   cento risposte lunghe per mostrarne otto. L'altezza stimata vale finché la voce non è stata vista. */
-.sn-history-item {
-  border: 1px solid var(--sn-border);
-  border-radius: var(--sn-radius);
-  padding: 12px;
-  background: var(--sn-bg);
-  content-visibility: auto;
-  contain-intrinsic-size: auto 160px;
-}
-
-.sn-history-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-}
-
-.sn-history-meta-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Richiesta servita da un fornitore escluso dalla politica sui modelli. Sta accanto al nome di chi
-   ha servito, perché è quel nome a essere il problema. */
-.sn-history-policy-warn {
-  margin-left: 8px;
-  color: var(--sn-error);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: help;
-}
-
-/* Quota di testo in ingresso riusata da una richiesta precedente: dato di servizio, discreto accanto
-   al costo, si spiega al passaggio del mouse (pagina consultata di rado). */
-.sn-history-reuse {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-reuse:hover {
-  color: var(--sn-fg);
-}
-
-/* Tempi del turno: come il riuso, dato di servizio che si spiega al passaggio del mouse. */
-.sn-history-timing {
-  white-space: nowrap;
-  cursor: help;
-  border-bottom: 1px dotted var(--sn-border);
-}
-
-.sn-history-timing:hover {
-  color: var(--sn-fg);
-}
-
-.sn-history-remove {
-  border: none;
-  background: none;
-  color: var(--sn-muted);
-  cursor: pointer;
-  font: inherit;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: var(--sn-radius);
-  opacity: 0;
-  transition: opacity calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease, background calc(0.12s * var(--sn-motion, 1)) ease;
-}
-
-.sn-history-item:hover .sn-history-remove,
-.sn-history-remove:focus-visible {
-  opacity: 1;
-}
-
-.sn-history-remove:hover {
-  color: var(--sn-fg);
-  background: var(--sn-hover);
-}
-
-.sn-history-input {
-  font-size: 12px;
-  color: var(--sn-muted);
-  margin-bottom: 6px;
-  white-space: pre-wrap;
-}
-
-.sn-history-output {
-  font-size: 13px;
-  white-space: pre-wrap;
-}
-
 .sn-toolbar {
   display: flex;
   gap: 12px;
@@ -587,6 +486,13 @@ section:has(#rifiutateList) .sn-spell-add-row {
   color: var(--sn-error);
 }
 .sn-model-row-warn[hidden] { display: none; }
+/* Un modello che non lascia spegnere il ragionamento (#3445): un'informazione, non un errore. */
+.sn-model-row-nota {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--sn-muted);
+}
+.sn-model-row-nota[hidden] { display: none; }
 /* Quando una riga è stata scartata l'indicatore prende il colore d'allerta: un "Salvato" verde
    affermerebbe un salvataggio totale che non c'è stato. */
 .sn-page .sn-saved-indicator.sn-hint-warn { color: var(--sn-error); }
@@ -618,6 +524,7 @@ section:has(#rifiutateList) .sn-spell-add-row {
 }
 .sn-scelta-row > label { margin: 0; }
 .sn-scelta-row > .sn-chain-warn,
+.sn-scelta-row > .sn-chain-msg,
 .sn-scelta-row > .sn-chain-costo { grid-column: 2 / 3; margin-top: 0; }
 .sn-scelte-add { max-width: 320px; margin: 6px 0 10px; }
 .sn-page .sn-advanced-models[hidden] { display: none; }
@@ -737,8 +644,10 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-chain-opt-nick { font-weight: 600; }
 .sn-chain-opt-label { color: var(--sn-muted); margin-left: 8px; }
 /* Sotto la pillola, non dentro: il modello resta scelto ma la funzione con lui non parte. */
-.sn-chain-warn { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
+.sn-chain-warn, .sn-chain-msg { color: var(--sn-error); font-size: 12px; line-height: 1.4; margin-top: 4px; }
 .sn-chain-warn p { margin: 2px 0 0; }
+/* Un avviso ripete quello che l'utente ha scritto: una riga lunga senza spazi va a capo, non allarga la pagina (#1275). */
+.sn-page [role="alert"], .sn-chain-warn { overflow-wrap: anywhere; }
 /* Il costo di un uso accanto al modello (#819): piccolo e tenue, la spiegazione sta nell'hover. */
 .sn-chain-cost { color: var(--sn-muted); font-size: 11px; white-space: nowrap; padding: 0 4px 0 2px; cursor: help; }
 /* Il campo largo quanto il nome, non quanto `size` (che conta caratteri larghi): lo spazio avanzato fa posto alla
@@ -814,6 +723,8 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-accessi-list li,
 .sn-page #cookie-riquadri-list li,
 .sn-page #sec-safebrowse-fidati-list li,
+.sn-page #sec-cat-list li,
+.sn-page .sn-sec-eccezioni-list li,
 .sn-page #sec-perm-list li {
   display: flex;
   align-items: center;
@@ -833,10 +744,23 @@ section:has(#rifiutateList) .sn-spell-add-row {
 .sn-page #cookie-accessi-list li button,
 .sn-page #cookie-riquadri-list li button,
 .sn-page #sec-safebrowse-fidati-list li button,
+.sn-page #sec-cat-list li button,
+.sn-page .sn-sec-eccezioni-list li button,
 .sn-page #sec-perm-list li button {
   font-size: 12px;
   padding: 2px 8px;
 }
+/* #1813 — le eccezioni per sito stanno sotto l'interruttore che scavalcano. */
+.sn-page .sn-sec-eccezioni { margin: 10px 0 0 24px; }
+.sn-page .sn-sec-eccezioni > .sn-muted { margin-bottom: 6px; }
+.sn-page .sn-sec-eccezioni-list { list-style: none; padding: 0; margin: 0; }
+.sn-page .sn-sec-eccezioni-list .sn-sec-eccezione-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* #984 — una categoria: il nome, sotto come Filo la riconosce; spenta resta in elenco, più chiara. */
+.sn-page #sec-cat-list .sn-cat-testo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sn-page #sec-cat-list .sn-cat-nota { display: block; margin-top: 2px; color: var(--sn-muted); font-size: 12px; line-height: 1.4; }
+.sn-page #sec-cat-list .sn-cat-nota.sn-cat-errore { color: var(--sn-error); }
+.sn-page #sec-cat-list li.sn-cat-spenta .sn-cat-testo { opacity: .55; }
+.sn-page #sec-cat-list .sn-cat-azioni { display: flex; gap: 6px; flex-shrink: 0; }
 
 /* Il markdown dei modelli (segnalazioni, report) nelle pagine di Gestione: stesso disegno delle risposte in chat. */
 .filo-md { white-space: normal; }

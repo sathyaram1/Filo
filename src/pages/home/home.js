@@ -27,7 +27,7 @@
   }
 
   const send = (msg) => chrome.runtime.sendMessage(msg);
-  const avviso = (testo, ms = 2200) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
+  const avviso = (testo, ms) => { try { window.SN_POPUP?.showToast?.(testo, { duration: ms }); } catch (_) {} };
 
   async function load() {
     const settings = await Storage.getSettings();
@@ -271,11 +271,11 @@
   }
 
   async function rimetti(page, { prendiFuoco = false } = {}) {
-    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id });
+    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id, url: String(page.url || '') });
     if (r?.pages) allPages = r.pages;
     await rileggiTolte();
-    const ok = allPages.some((p) => p.id === page.id);
-    render({ fuocoSu: prendiFuoco && ok ? page.id : null });
+    const rimessa = allPages.find((p) => p.id === page.id) || allPages.find((p) => p.url === page.url);
+    render({ fuocoSu: prendiFuoco && rimessa ? rimessa.id : null });
     return r;
   }
 
@@ -286,7 +286,7 @@
     try {
       const r = await rimetti(page);
       const nome = corto(page.title || page.url || '');
-      if (!r?.ok) { avviso(I18n.t('home_rimetti_failed')); return; }
+      if (!r?.ok) { avviso(r?.sparita ? I18n.t('home_rimetti_sparita', nome) : I18n.t('home_rimetti_failed')); return; }
       avviso(I18n.t(r.gia ? 'home_rimessa_gia' : 'home_rimessa', nome), 3000);
       if (daTastiera && !$('grid').contains(document.activeElement)) $('grid').querySelector('.sn-card')?.focus();
     } finally { inCorso.delete(page.id); }
@@ -306,7 +306,7 @@
   async function copiaLink(page) {
     try {
       await navigator.clipboard.writeText(page.url);
-      avviso(I18n.t('home_link_copied'), 1600);
+      avviso(I18n.t('home_link_copied'));
     } catch (_) {
       avviso(I18n.t('home_link_copy_failed'));
     }
@@ -352,7 +352,9 @@
       const prendiFuoco = document.activeElement === btn;
       ritorno = null;
       chiudi();
-      rimetti(page, { prendiFuoco });
+      rimetti(page, { prendiFuoco }).then((r) => {
+        if (r && !r.ok) avviso(r.sparita ? I18n.t('home_rimetti_sparita', corto(page.title || page.url || '')) : I18n.t('home_rimetti_failed'));
+      }, () => avviso(I18n.t('home_rimetti_failed')));
     });
     el.addEventListener('click', chiudi);
     el.addEventListener('keydown', (e) => {
@@ -364,11 +366,11 @@
     el.addEventListener('focusin', () => { if (tempo) { tempo.annulla(); tempo = null; } });
     el.addEventListener('focusout', (e) => {
       if (chiuso || el.contains(e.relatedTarget)) return;
-      tempo = P.tempoAvviso(7000, chiudi);
+      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
-    tempo = P.tempoAvviso(7000, chiudi);
+    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     if (daTastiera) {
       ritorno = document.activeElement;
       try { btn.focus(); } catch (_) {}
@@ -466,8 +468,8 @@
   // `items`: [{ label, run }]. Il ripiego quando il menu a icone non c'è.
   function openMenuAt(x, y, items) {
     closeCtxMenu();
-    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop home-ctxmenu';
     menu.setAttribute('role', 'menu');
 

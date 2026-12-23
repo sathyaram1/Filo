@@ -18,8 +18,11 @@
   const TIPI = new Set(['IMMAGINI_WEB', 'GENERA_IMMAGINE']);
   const MAX_GALLERIE = 50;
   const MAX_VOCI = 24;
+  // I formati che una risposta mostra: chi scarica le foto tiene solo questi (src/main/services/immaginiDelleRisposte.js).
+  const FORMATI = Object.freeze({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp', 'image/avif': 'avif' });
+  const alt = (l) => [...new Set(l)].join('|');
   // Solo quello che il main ha già scaricato e copiato: una pagina di Filo che lo mostra non contatta nessuno.
-  const SRC_SICURO = /^(?:filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif)|data:image\/(?:png|jpeg|gif|webp|avif);base64,[A-Za-z0-9+/=]+)$/;
+  const SRC_SICURO = new RegExp(`^(?:filo://icone/[0-9a-f]{40}\\.(?:${alt(Object.values(FORMATI))})|data:image/(?:${alt(Object.keys(FORMATI).map((t) => t.slice(6)))});base64,[A-Za-z0-9+/=]+)$`);
 
   const testo = (s) => String(s == null ? '' : s);
   const unaRiga = (s, max) => {
@@ -72,11 +75,13 @@
 
   const togliId = ({ id: _id, ...resto }) => resto;
 
-  // Il testo senza i marcatori e le gallerie che reggono, ognuna col suo posto nel testo restituito. Un id che il turno
-  // non ha non diventa niente. Le immagini create e non citate vanno in coda; quelle trovate, solo se la risposta non ne
-  // cita nessuna: chi ha chiesto immagini le vede anche se il modello ha dimenticato il marcatore.
-  function controlla(text, immaginiDelTurno) {
+  // Il testo senza i marcatori e le gallerie che reggono, ognuna col suo posto nel testo restituito. Un id che né il
+  // turno né `prima` (le immagini dei turni passati che il modello ha ancora davanti) hanno non diventa niente. Le
+  // immagini create e non citate del turno vanno in coda; quelle trovate, solo se la risposta non ne cita nessuna: chi
+  // ha chiesto immagini le vede anche se il modello ha dimenticato il marcatore. Quelle di prima solo se citate.
+  function controlla(text, immaginiDelTurno, prima) {
     const mappa = immaginiDelTurno instanceof Map ? immaginiDelTurno : new Map();
+    const vecchie = prima instanceof Map ? prima : new Map();
     const src = testo(text).replace(PRIVATI, '').replace(A_META, '');
     const gallerie = [];
     const usate = new Set();
@@ -98,9 +103,10 @@
       const voci = [];
       for (const pezzo of m[1].split(/[\s,;|]+/)) {
         const id = pezzo.trim().toLowerCase();
-        if (!id || !mappa.has(id) || usate.has(id) || voci.length >= MAX_VOCI) continue;
+        const v = id && (mappa.get(id) || vecchie.get(id));
+        if (!v || usate.has(id) || voci.length >= MAX_VOCI) continue;
         usate.add(id);
-        voci.push(togliId(mappa.get(id)));
+        voci.push(togliId(v));
       }
       if (voci.length && gallerie.length < MAX_GALLERIE) gallerie.push({ pos: out.length, voci });
     }
@@ -119,10 +125,11 @@
 
   // Le fonti e le immagini della stessa risposta controllate insieme: le une e le altre tolgono marcatori, e ognuna
   // deve tenere il suo posto nel testo che resta. Qui il marcatore d'immagine diventa un posto privato prima che le fonti
-  // misurino, poi si toglie spostando le loro posizioni.
-  function controllaConFonti(text, azioni) {
+  // misurino, poi si toglie spostando le loro posizioni. `giaViste`: le immagini dei turni passati, come Map per id o
+  // come le loro azioni.
+  function controllaConFonti(text, azioni, giaViste) {
     const F = global.SN_FONTI_CITATE;
-    const prima = controlla(text, sorgenti(azioni));
+    const prima = controlla(text, sorgenti(azioni), giaViste instanceof Map ? giaViste : sorgenti(giaViste));
     let t = prima.text;
     const ordine = prima.immagini.map((g, i) => ({ g, i })).sort((a, b) => a.g.pos - b.g.pos || a.i - b.i);
     let conPosti = '';
@@ -345,7 +352,7 @@
   }
 
   global.SN_IMMAGINI_RISPOSTA = Object.freeze({
-    POSTO, RIGA_POSTO, PRIVATI, sorgenti, controlla, controllaConFonti, nascondi, perIlDisco, copieDi, conPosti, html,
+    FORMATI, POSTO, RIGA_POSTO, PRIVATI, sorgenti, controlla, controllaConFonti, nascondi, perIlDisco, copieDi, conPosti, html,
     srcSicuro, voce, aggancia, vociMenu, frecce,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

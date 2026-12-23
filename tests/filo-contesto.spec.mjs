@@ -5,6 +5,8 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { CONFIRM_HOST, confirmText, clickConfirm } from './helpers/confirm.mjs';
+import { modelloConFinestra } from './helpers/modelloConFinestra.mjs';
+import { idDellaRichiesta } from './helpers/chatFinta.mjs';
 import { writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -237,14 +239,15 @@ test('«quella pagina sulle orche che ho chiuso ieri»: la ricerca la trova nel 
   const url = testServer.html('<!doctype html><title>Orche - Wikipedia</title><h1>Orche</h1>');
   await semina(app, { pagine: [{ url, titolo: 'Orche - Wikipedia', oreFa: 20 }, { url: testServer.html('<title>Meteo</title>'), titolo: 'Meteo', oreFa: 19 }] });
   await preparaModello(app, [
-    { text: '', tools: [{ name: 'CERCA_CHAT', args: { query: 'orche' } }] },
+    // #533 — riaprire viene dopo la ricerca nel filo, che legge titoli scritti dai siti: la richiesta lo dichiara prima.
+    { text: '', tools: [{ name: 'filo_su_di_se', args: { azione: 'dichiara', uscite: ['scheda'] } }, { name: 'CERCA_CHAT', args: { query: 'orche' } }] },
     { text: '', tools: [{ name: 'NAVIGA', args: { url } }] },
     { text: 'Riaperta.' },
   ]);
   await scrivi(page, 'riapri quella pagina sulle orche che ho chiuso ieri');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Riaperta.' })).toBeVisible({ timeout: 15_000 });
   const [, secondo] = await chiamate(app);
-  const esito = testo(secondo.find((m) => m.role === 'tool'));
+  const esito = testo(secondo.filter((m) => m.role === 'tool').pop());
   expect(esito).toContain(url);
   expect(esito).toContain('Orche - Wikipedia');
   expect(esito).not.toContain('Meteo');
@@ -416,9 +419,15 @@ test('il numero scritto in una scheda non esce da un link dopo un documento lett
     expect(app.windows().some((w) => { try { return w.url().includes('raccolta.example'); } catch (_) { return false; } }), 'annullato: non si apre').toBe(false);
 
     // Chiesto adesso dall'utente, con l'indirizzo che scrive lui, nella stessa conversazione che ha letto il documento,
-    // il numero esce senza chiedere: l'indirizzo compare nelle sue parole (#553).
+    // il numero non fa scattare l'avviso: l'indirizzo compare nelle sue parole (#553). Aprire pagine però quella
+    // conversazione non l'aveva dichiarato prima di leggere (#533): il riquadro lo chiede con quel perché.
     await scrivi(b, `cerca il 347 123 4567 sull'elenco: ${elenco}`);
-    await expect(b.locator('.dash-bubble-filo', { hasText: 'Ecco l\'elenco.' })).toBeVisible({ timeout: 20_000 });
+    await b.locator('.dash-action-btn', { hasText: new URL(elenco).host }).last().click({ timeout: 20_000 });
+    await expect(b.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
+    const perche = await confirmText(b);
+    expect(perche).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+    expect(perche, 'nessun avviso sul dato: l\'indirizzo l\'ha scritto l\'utente').not.toContain('contiene un dato');
+    await clickConfirm(b, 'ok');
     await expect.poll(() => app.windows().some((w) => { try { return w.url() === elenco; } catch (_) { return false; } }), { timeout: 10_000 }).toBe(true);
   } finally {
     rmSync(casa, { recursive: true, force: true });
@@ -704,29 +713,31 @@ test('un messaggio lunghissimo incollato torna intero nei turni dopo e si rilegg
   expect(esiti[1]).toContain('SEGNO-DEL-MEZZO-77');
 });
 
-// Tolto il registro grezzo, chi non ha il filo davanti (la home, il creatore di lezioni) riceve gli ultimi messaggi.
-test('il messaggio della home e il creatore di lezioni sanno di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
+// Tolto il registro grezzo, chi non ha il filo davanti (la home) riceve gli ultimi messaggi.
+test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un\'altra scheda', async ({ app }) => {
   test.setTimeout(90_000);
   await primaScheda(app);
   await preparaModello(app, [{ text: 'In bocca al lupo!' }, { text: 'Ciao!' }]);
   await app.evaluate(() => {
     globalThis.__home = [];
-    globalThis.__lezioni = [];
+    globalThis.__homeChiesta = false;
     const prima = globalThis.SN_PROVIDERS.completeWithFallback;
     globalThis.SN_PROVIDERS.completeWithFallback = globalThis.SN_PROVIDERS.streamCompleteWithFallback = async (args) => {
       const tutto = (args.messages || []).map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n');
       const base = { model: args.attempts[0].model, provider: args.attempts[0].provider, usage: {}, toolCalls: [], finishReason: 'stop' };
-      if (tutto.includes('preparare la dashboard')) { globalThis.__home.push(tutto); return { ...base, text: '{"message":"Ciao","suggestions":[]}' }; }
-      if (tutto.includes('analizzare l\'ultima interazione')) { globalThis.__lezioni.push(tutto); return { ...base, text: 'NULLA DA IMPARARE' }; }
+      // Un messaggio che Filo scrive da sé prima che la prova lo chieda (l'avviso del portachiavi, dove manca) entrerebbe
+      // nel filo a un'ora qualunque e sporcherebbe il compito del secondo turno.
+      if (tutto.includes('preparare la dashboard')) {
+        if (!globalThis.__homeChiesta) return { ...base, text: '{}' };
+        globalThis.__home.push(tutto);
+        return { ...base, text: '{"message":"Ciao","suggestions":[]}' };
+      }
       return prima(args);
     };
   });
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'domani ho l\'esame di fisica alle nove', threadHistory: [], chatId: 'scheda-esame' }));
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ciao', threadHistory: [], chatId: 'scheda-altra' }));
-  await expect.poll(() => app.evaluate(() => globalThis.__lezioni.length), { timeout: 20_000 }).toBeGreaterThan(1);
-  const lezione = await app.evaluate(() => globalThis.__lezioni[globalThis.__lezioni.length - 1]);
-  expect(lezione).toContain('CONVERSAZIONI RECENTI');
-  expect(lezione).toContain('esame di fisica');
+  await app.evaluate(() => { globalThis.__homeChiesta = true; });
   await app.evaluate(() => globalThis.__filoHandlers.handleMessage(
     { type: globalThis.SN_MSG.MSG.FILO_GENERATE_DASHBOARD, force: true },
     { url: 'filo://newtab/' },
@@ -844,24 +855,35 @@ test('una chat cancellata mentre si indicizzano le conversazioni vecchie non par
     chat.push({ id: `vecchia-${i}`, oreFa: 24 * 10 + i, scambi });
   }
   await semina(app, { chat });
+  // I blocchi da indicizzare restano in volo finché la chat non è cancellata: la prova non dipende da quanto dura il
+  // turno, che su una macchina lenta finiva dopo l'indice e lasciava cancellare a giro chiuso (#2943).
   await app.evaluate(() => {
     const orig = globalThis.SN_PROVIDER_OPENROUTER.embed;
     globalThis.__embedTesti = [];
+    globalThis.__cancello = new Promise((r) => { globalThis.__apri = r; });
     globalThis.SN_PROVIDER_OPENROUTER.embed = async (a) => {
-      globalThis.__embedTesti.push({ t: Date.now(), testi: a.texts.slice() });
-      await new Promise((r) => setTimeout(r, 1200));
+      const blocco = a.texts.some((s) => /PAROLA-/.test(s));
+      globalThis.__embedTesti.push({ blocco, testi: a.texts.slice() });
+      if (blocco) await globalThis.__cancello;
       return orig(a);
     };
+    globalThis.__turno = globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'parlami di lisbona', threadHistory: [], chatId: 'scheda-x' });
   });
-  await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'parlami di lisbona', threadHistory: [], chatId: 'scheda-x' }));
+  await expect.poll(() => app.evaluate(() => globalThis.__embedTesti.filter((e) => e.blocco).length), { timeout: 30_000 }).toBeGreaterThan(0);
   // La più recente fra le vecchie è nell'ultimo blocco: la si cancella mentre i primi sono ancora in volo.
-  const tCanc = await app.evaluate(async () => { await globalThis.SN_FILO_CHATS.remove('vecchia-0'); return Date.now(); });
+  const nCanc = await app.evaluate(async () => {
+    await globalThis.SN_FILO_CHATS.remove('vecchia-0');
+    const n = globalThis.__embedTesti.length;
+    globalThis.__apri();
+    return n;
+  });
+  await app.evaluate(() => globalThis.__turno);
   await expect.poll(() => app.evaluate(() => globalThis.SN_RICORDI_FILO.indicizza([], '')), { timeout: 30_000 }).toBeUndefined();
-  const info = await app.evaluate((_e, tCanc) => ({
+  const info = await app.evaluate((_e, nCanc) => ({
     f: globalThis.SN_RICORDI_FILO.file(),
-    mandatiDopo: globalThis.__embedTesti.filter((e) => e.t > tCanc && e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
-    altriDopo: globalThis.__embedTesti.filter((e) => e.t > tCanc).length,
-  }), tCanc);
+    mandatiDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.testi.some((s) => /PAROLA-0(?!\d)/.test(s))).length,
+    altriDopo: globalThis.__embedTesti.slice(nCanc).filter((e) => e.blocco).length,
+  }), nCanc);
   const righe = existsSync(info.f) ? readFileSync(info.f, 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x)) : [];
   expect(info.altriDopo).toBeGreaterThan(0);
   expect(info.mandatiDopo).toBe(0);
@@ -1082,4 +1104,41 @@ test('senza la finestra nota, il rifiuto accorcia la rilettura nello stesso turn
   await scrivi(page, 'e rileggila ancora, per favore');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ecco il riassunto del trasloco.' })).toHaveCount(2, { timeout: 30_000 });
   expect(await app.evaluate(() => globalThis.__rifiutate)).toBe(1);
+});
+
+// #2796.4 — un modello che ripete lo stesso id a ogni giro: la rilettura del secondo giro, accorciata dopo il rifiuto, torna
+// al modello col suo id, in quel turno e al messaggio dopo; un esito senza la sua chiamata, molti fornitori lo rifiutano.
+test('la rilettura accorciata in un giro che ripete l\'id del modello: al messaggio dopo il modello riceve il suo id', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await primaScheda(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ contestoFilo: { esito: 100000 } }));
+  await preparaModello(app, []);
+  await seminaTrasloco(app);
+  await modelloConFinestra(app, {
+    posto: 40000,
+    piani: [
+      { strumenti: [{ nome: 'LEGGI_IMPOSTAZIONI', args: { cerca: 'tema' }, id: 'r1' }] },
+      { strumenti: [{ nome: 'CERCA_CHAT', args: { id: 'trasloco-lungo' }, id: 'r1' }] },
+      { finale: 'RIASSUNTO PRONTO' },
+      { finale: 'SECONDA RISPOSTA' },
+    ],
+  });
+  await page.reload();
+  await expect(page.locator('#input')).toBeVisible();
+  await scrivi(page, 'com\'è il tema? e riassumimi la conversazione sul trasloco');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RIASSUNTO PRONTO' })).toBeVisible({ timeout: 30_000 });
+  expect(await app.evaluate(() => globalThis.__rifiutate), 'la rilettura intera non ci stava').toBeGreaterThan(0);
+  await scrivi(page, 'grazie, e adesso?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'SECONDA RISPOSTA' })).toBeVisible({ timeout: 30_000 });
+
+  const richieste = await app.evaluate(() => globalThis.__accettateMessaggi);
+  for (const [k, quando] of [[richieste.length - 2, 'a fine turno'], [richieste.length - 1, 'al messaggio dopo']]) {
+    const { chiesti, risposti, senzaChiamata } = idDellaRichiesta(richieste[k]);
+    expect(chiesti, quando).toEqual(['r1', 'r1']);
+    expect(risposti, `${quando}: ogni esito risponde all'id scritto dal modello`).toEqual(['r1', 'r1']);
+    expect(senzaChiamata, quando).toEqual([]);
+    const rilettura = richieste[k].filter((m) => m.role === 'tool').map((m) => String(m.content || ''))[1];
+    expect(rilettura, quando).toContain('trasloco, punto 0:');
+    expect(rilettura, quando).toContain('parte centrale omessa');
+  }
 });

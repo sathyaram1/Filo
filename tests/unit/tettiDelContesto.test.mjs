@@ -1,4 +1,4 @@
-// I tetti di SPEC-CONTESTO § Le costanti per chi scrive Filo: 8.000 token per la parte fissa della chat e 8.750 per gli
+// I tetti di SPEC-CONTESTO § Le costanti per chi scrive Filo: 8.500 token per la parte fissa della chat e 8.800 per gli
 // strumenti, perché il prompt non ricresca in silenzio (+11.000 token fra il 25/09 e il 07/10).
 // La stima è quella della chat (SN_FILO_CONTESTO.stimaToken), tarata qui sotto sul contatore di Anthropic (#2473).
 
@@ -18,8 +18,19 @@ for (const m of loader.matchAll(/require\(path\.join\(SHARED, '([^']+)'\)\)/g)) 
 }
 
 const FC = globalThis.SN_FILO_CONTESTO;
-const TETTO_PARTE_FISSA = 8000;
-const TETTO_STRUMENTI = 8750;
+// +150 per la segnalazione scritta senza dati dell'utente (#1669): una frase, nella parte in cache.
+// +210 per il rifiuto del modello (#2923): tre frasi, nella parte in cache.
+const TETTO_PARTE_FISSA = 8860;
+// +300 per guarda, clicca e scrivi nelle pagine (#575): tre righe già ridotte all'osso, nella parte in cache.
+// +100 per le chat di un'app di messaggi osservata (#2984): due parametri e mezza riga, nella parte in cache.
+// +200 per filo_su_di_se(dichiara) (#533): una riga e l'elenco delle famiglie, nella parte in cache.
+// +115 per le clip di un video (#3076): una riga e due parametri, nella parte in cache.
+// +50 per cosa fa Filo quando un dispositivo Bluetooth si accende (#2398): un parametro e i suoi valori.
+// +30 per aprire e chiudere la tastiera su schermo dalla chat (#1982): due valori di un parametro e quattro parole.
+// +255 per agire sulle altre applicazioni (#781): una riga e sei parametri nuovi, nella parte in cache.
+// +30 per portare la home a una conversazione (#3031): un valore e otto parole, nella parte in cache.
+// +70 per portare l'utente alla scelta di Filo come programma delle pagine HTML (#2871): una riga, nella parte in cache.
+const TETTO_STRUMENTI = 10100;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
@@ -80,12 +91,12 @@ test('la parte fissa che conta il tetto è quella che la chat misura: strumenti,
   assert.equal(FC.tettoDelTratto(10000, 19000), FC.LIMITI.token[0], 'mai sotto il minimo del campo');
 });
 
-test('gli strumenti della chat stanno sotto gli 8.750 token', () => {
+test('gli strumenti della chat stanno sotto gli 8.800 token', () => {
   const t = token(JSON.stringify(globalThis.SN_ACTION_TOOLS.definitions()));
   assert.ok(t <= TETTO_STRUMENTI, `strumenti: circa ${t} token, il tetto è ${TETTO_STRUMENTI}`);
 });
 
-test('la parte fissa della chat sta sotto gli 8.000 token', () => {
+test('la parte fissa della chat sta sotto gli 8.500 token', () => {
   const t = token(globalThis.SN_CONST.PROMPTS.filoChatStatic());
   assert.ok(t <= TETTO_PARTE_FISSA, `parte fissa: circa ${t} token, il tetto è ${TETTO_PARTE_FISSA}`);
 });

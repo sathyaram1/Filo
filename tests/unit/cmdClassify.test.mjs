@@ -12,7 +12,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync } from 'node:fs';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { sorgenteDelClassificatore } from '../helpers/sorgenteClassificatore.mjs';
@@ -447,8 +447,8 @@ test('git config — scrivere una chiave che avvia un programma chiede «conferm
     'git config --comment user.name core.pager x', 'git config --local filter.x.clean x', 'git config include.path altro',
     'git config core.fsmonitor x', 'git config --rename-section color core', 'git config rename-section color core',
     'git config --worktree diff.external x', 'git config CORE.EDITOR x',
-    // `git pop`, che lo farebbe partire, vale già 3 da solo (#2619): `pop` non è un comando di git.
-    'git config alias.pop "!python3 evil.py"',
+    // Un alias col nome di una lettura che il classificatore crede di git: se git non l'avesse, partirebbe (#2621.1).
+    'git config alias.whatchanged "!python3 evil.py"', 'git config alias.Log "!python3 evil.py"',
     // #2623: il remoto di un ramo accetta anche un indirizzo, e decide dove va il prossimo push.
     'git config branch.main.remote origin',
   ]) {
@@ -549,8 +549,16 @@ test('git — alias e cartella dei modelli non portano un programma sotto un nom
   for (const cmd of ['git clone https://github.com/a/b', 'git init']) {
     assert.equal(lvl(cmd), 2, `"${cmd}" dovrebbe restare livello 2`);
   }
-  // Scrivere un alias chiede comunque «conferma» (#2621).
-  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status']) assert.equal(lvl(cmd), 3, cmd);
+  // Un alias chiede «conferma» solo col nome di un comando che il classificatore crede di git (#2621.1): git ignora
+  // l'alias che copre un suo comando, e un nome che il classificatore non conosce chiede già quando lo si usa.
+  for (const cmd of ['git config alias.status "!rm -rf x"', 'git config --global alias.log x', 'git config alias.a.b x',
+    'git config alias.x_y x']) assert.equal(lvl(cmd), 3, cmd);
+  for (const cmd of ['git config --global alias.co checkout', 'git config alias.st status', 'git config alias.pop "!python3 x.py"']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // La stessa regola vale per la sonda delle impostazioni del repository, che una lettura guarda prima di partire.
+  assert.equal(C.gitConfigLancia('local\talias.st=status'), false);
+  assert.equal(C.gitConfigLancia('local\talias.log=!python3 evil.py'), true);
 });
 
 test('git fetch/pull/push/clone — il programma del trasporto scritto nel comando vale 3, come la sua chiave (#2619)', () => {
@@ -1434,7 +1442,7 @@ test('#1314 — una parte che scrive o esegue tiene alto il livello', () => {
       '$x = { Remove-Item y }; gci | % $x',
       'foreach ($x in "a") { $x = "b"; gci $x }',          // la variabile del ciclo cambia: non si sa più cosa vale
       '"a" | % { $_ = "b"; gci $_ }',
-      // Una variabile della riga riassegnata vale ciò che ha ricevuto: chi la esegue o le scrive resta alto.
+      // Una variabile della riga riassegnata vale l'ultimo valore ricevuto: chi la esegue o le scrive resta alto.
       '$x = gci; $x = 2; $x | Remove-Item',
       '$x = "rm"; $x = "del"; & $x a',
       '$x = 1; $x = 2; Invoke-Expression $x',
@@ -1482,13 +1490,13 @@ test('#1314 SICUREZZA — una variabile vale il suo valore: il perimetro lo vede
     // Riassegnata o cresciuta, una variabile della riga vale ciò che ha ricevuto: un valore ignoto, non del sistema.
     '$x = "a"; $x += "b"; gc $x',
     '$x = "C:\\Users"; $x += "\\Altro\\segreti.txt"; Get-Content $x',
-    '$f = "a.txt"; $f = "b.txt"; Get-Content $f',
+    '$f = "a.txt"; foreach ($d in 1) { $f = "b.txt" }; Get-Content $f',
     'foreach ($f in "a.txt") { }; Get-Content $f',
   ]) {
     assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
   }
-  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable, una seconda
-  // assegnazione) non si sostituisce: resta una variabile ignota.
+  // Una variabile che la riga cambia dove qui non si vede (-OutVariable, -PipelineVariable) non si sostituisce: resta
+  // una variabile ignota. Riassegnata in fila vale l'ultimo valore, che il perimetro vede (#1799.1).
   for (const cmd of [
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -OutVariable n; Get-Content $n',
     '$n = "a.txt"; Write-Output "C:\\Windows\\win.ini" -ov n; Get-Content $n',
@@ -1532,6 +1540,90 @@ test('#1799 — variabili che raddoppiano a ogni riga: il testo sostituito ha un
   const c = costoInUnita(() => C.classify(comando(40), PS_WIN), { tetto: 60 });
   assert.ok(c.entro, c.come);
   assert.equal(C.classify(comando(8), PS_WIN), 1);
+  // La stessa variabile riassegnata in fila raddoppia allo stesso modo.
+  const stessa = (n) => `$a = "x"; ${'$a = "$a$a"; '.repeat(n)}Write-Output $a`;
+  assert.equal(C.classify(stessa(40), PS_WIN), 3);
+  assert.ok(costoInUnita(() => C.classify(stessa(40), PS_WIN), { tetto: 60 }).entro);
+  assert.equal(C.classify(stessa(8), PS_WIN), 1);
+});
+
+test('#1799.1 — le frasi col conteggio nelle forme comuni partono subito', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      // il formato con -f
+      '"Trovati {0} file" -f (Get-ChildItem Downloads).Count',
+      '"{0:N1} MB" -f ((Get-ChildItem Downloads -Recurse | Measure-Object Length -Sum).Sum / 1MB)',
+      'foreach ($d in "Downloads","Documents") { "{0}: {1}" -f $d, (Get-ChildItem $d).Count }',
+      // la variabile fra graffe, per farle seguire i due punti
+      'foreach ($d in "Downloads","Documents") { "${d}: $((Get-ChildItem $d).Count)" }',
+      '$n = (Get-ChildItem Downloads).Count; "${n} file"',
+      // la lista vuota da riempire
+      '$r = @(); foreach ($d in "Downloads","Documents") { $r += (Get-ChildItem $d).Count }; $r',
+      // la stessa variabile per una seconda cartella
+      '$p = "Downloads"; "Download: " + (Get-ChildItem $p).Count; $p = "Documents"; "Documenti: " + (Get-ChildItem $p).Count',
+      '$f = Get-ChildItem Downloads; $a = $f.Count; $f = Get-ChildItem Documents; "Download: $a, Documenti: $($f.Count)"',
+      '$p = "Downloads"\n(Get-ChildItem $p).Count\n$p = "Documents"\n(Get-ChildItem $p).Count',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 1, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1799.1 SICUREZZA — la variabile riassegnata vale l\'ultimo valore, le graffe e il formato non nascondono niente', () => {
+  const det = (cmd) => C.classifyDetail(cmd, PS_WIN);
+  // Il perimetro vede il valore che ogni istruzione riceve, non il primo.
+  assert.equal(det('$p = "a.txt"; gc $p; $p = "C:\\Windows\\win.ini"; gc $p').level, 2);
+  assert.equal(det('$p = "C:\\Windows\\win.ini"; $p = "a.txt"; gc $p').level, 1);
+  assert.equal(det('$p = "a.txt"; $q = $p; $p = "C:\\Windows\\win.ini"; gc $q').level, 1);
+  assert.equal(det('$p = "a.txt"; $q = $p; $p = "C:\\Windows\\win.ini"; gc $q; gc $p').level, 2);
+  assert.equal(det('$p = "a.txt"; $p = "\\\\server\\share"; gci $p').motivo, 'si collega a un altro computer della rete');
+  // Un'assegnazione che può non partire (dopo `&&`, in un gruppo, in un blocco) lascia il valore ignoto.
+  for (const cmd of [
+    '$p = "a.txt"; gci x && ($p = "b.txt"); gc $p',
+    '$p = "a.txt"; foreach ($d in 1) { $p = "b.txt" }; gc $p',
+    '$p = "a.txt"; if (Test-Path x) { $p = "b.txt" }; gc $p',
+    '$p = "a.txt"; $p += "x"; $p = "b.txt"; gc $p',
+  ]) {
+    assert.deepEqual(det(cmd), { level: 2, motivo: 'non si sa prima quali file leggerà' }, cmd);
+  }
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      '"{0}" -f (Remove-Item x)',
+      '"Trovati {0} file" -f $(Stop-Computer)',
+      '"{0}" -f (gci).Count; Remove-Item x',
+      'foreach ($d in "a") { "${d}: $(Remove-Item x)" }',
+      'foreach ($d in "a") { ${d} = "b"; gci $d }',
+      '$n = "a.txt"; [int]::TryParse("5", [ref]${n}); gc $n',
+      '$n = "a.txt"; Write-Output ([ref] ${n}); gc $n',
+      '$p = "a"; gci $p; $p = Remove-Item x; gci $p',
+      '$r = @(Remove-Item x); $r',
+      '"${env:USERPROFILE}"',
+      'gc "${C:\\Windows\\win.ini}"',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 3, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+  }
+});
+
+test('#1799.1 SICUREZZA — la lista di un ciclo con un comando dentro si misura anche se il corpo non la usa', () => {
+  for (const ctx of [WIN, PS_WIN, PS_MAC]) {
+    for (const cmd of [
+      'foreach ($d in "$(Remove-Item x)") { gci }',
+      'foreach ($d in "$(Stop-Computer)") {}',
+      'foreach ($d in "a", "$(Remove-Item x)") { gci }',
+      'foreach ($d in @("$(Remove-Item x)")) { gci }',
+      'foreach ($d in ("x$(Set-ExecutionPolicy Unrestricted)")) { gci }',
+      'foreach ($d in "$(./setup.exe)") { (Get-ChildItem).Count }',
+      'foreach ($d in "a") { gci }; foreach ($e in "$(Start-Process notepad)") {}',
+      '$t = 0; foreach ($d in "$(Set-Content a.txt x)") { $t += (gci).Count }; $t',
+      '$a = "a", "$(Remove-Item x)"; foreach ($d in $a) { gci }',
+      '"a", "$(Remove-Item x)" | % { gci }',
+    ]) {
+      assert.equal(C.classify(cmd, ctx), 3, `${JSON.stringify(cmd)} in ${JSON.stringify(ctx)}`);
+    }
+    assert.equal(C.classify('foreach ($d in "Downloads","Documents") { (Get-ChildItem $d).Count }', ctx), 1);
+    assert.equal(C.classify('foreach ($d in "Downloads") { (Get-ChildItem).Count }', ctx), 1);
+  }
 });
 
 test('git push — al remoto configurato si rimedia (2); a un indirizzo scritto nel comando no (3) (#530)', () => {
@@ -2046,6 +2138,120 @@ test('#1994.1 — git -C vale come un cd prima del comando, e la sonda guarda qu
   assert.equal(C.classify('git -C C:\\Users\\u\\p status', ps), 1);
 });
 
+// #2986: un separatore dentro una stringa chiusa e semplice è un dato. Le stringhe le riconosce un punto solo, per shell:
+// PowerShell e sh le due virgolette, cmd solo le doppie; ogni dubbio resta com'era.
+const SHELL_2986 = {
+  powershell: { shell: 'powershell', cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true },
+  cmd: { shell: 'cmd', cwd: 'C:\\Users\\u', home: 'C:\\Users\\u', win: true, maiuscole: true },
+  bash: { shell: 'bash', cwd: '/home/u', home: '/home/u', win: false },
+};
+test('#2986 — un separatore fra virgolette non spezza il comando, in ogni shell', () => {
+  for (const [nome, ctx] of Object.entries(SHELL_2986)) {
+    for (const cmd of ['Select-String -Pattern "a|b" file.txt', 'grep -n "a|b" f.txt', 'findstr "a|b" f.txt',
+      'grep "a;b" f.txt', 'grep "a&b" f.txt', 'grep "<div>" f.txt', 'git log --grep "fix|feat"', 'echo "a > b"']) {
+      assert.equal(C.classify(cmd, ctx), 1, `${cmd} in ${nome}`);
+    }
+    const ricorsivo = C.classifyDetail('git grep -n "a|b|c" -- src', ctx);
+    assert.deepEqual([ricorsivo.level, ricorsivo.motivo], [2, 'cerca dentro intere cartelle, file nascosti compresi'], nome);
+    assert.equal(C.classify('git grep "a|b"', ctx), 2, nome);
+    // Una pipeline di letture vale quanto con un modello senza separatori.
+    assert.deepEqual(C.classifyDetail('gci | Select-String "a|b"', ctx), C.classifyDetail('gci | Select-String ab', ctx), nome);
+    assert.deepEqual(C.classifyDetail('cat f.txt | grep "a|b"', ctx), C.classifyDetail('cat f.txt | grep ab', ctx), nome);
+  }
+  // Gli apici sono virgolette per PowerShell e sh, testo per cmd.
+  assert.equal(C.classify("grep 'a|b' f.txt", SHELL_2986.powershell), 1);
+  assert.equal(C.classify("grep 'a|b' f.txt", SHELL_2986.bash), 1);
+  assert.equal(C.classify("git grep 'a|b'", SHELL_2986.cmd), 3);
+  // Senza contesto valgono le regole di tutte le shell: le doppie semplici sì, gli apici no.
+  assert.equal(C.classify('grep "a|b" f.txt'), 1);
+  assert.equal(C.classify("grep 'a|b' f.txt"), 3);
+});
+
+test('#2986 — restano 3: separatori veri, stringhe ambigue e programmi che eseguono il loro argomento', () => {
+  for (const [nome, ctx] of [...Object.entries(SHELL_2986), ['nessuno', undefined]]) {
+    for (const cmd of ['git grep "a" | rm x', 'echo "a`"|b"', 'git grep "a$(x)|b"', 'bash -c "ls|rm x"',
+      'powershell -Command "dir; del x"', 'cmd /c "dir & del x"', 'Invoke-Expression "ls; rm x"', 'ssh host "ls; rm x"',
+      'xargs "a|b"', 'git config alias.log "!ls|rm x"', 'git config --global core.editor "code;touch x"',
+      'git grep "a\\"|rm x"', 'git grep "a""|rm x"', 'git grep "a|b', 'git grep \\"a|rm x\\"', 'git grep "a${x}|b"',
+      'tar -xf a.tar --to-command="sh -c x"', 'tar -xf a.tar --checkpoint=1 --checkpoint-action=exec="rm x;y"',
+      'zip -T -TT "rm x;y" a.zip b', 'git grep "a" "b" > out.txt', 'git grep "a\r\n|b"', 'git --% grep "a|b"']) {
+      assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${nome}`);
+    }
+  }
+  // In cmd `%` e `^` si espandono anche fra virgolette.
+  for (const cmd of ['git grep "a%x%|b"', 'git grep "a^|b"', 'git grep "a!x!|b"']) assert.equal(C.classify(cmd, SHELL_2986.cmd), 3, cmd);
+  // Fuori dalle virgolette `^"` è testo per cmd, e %…% si espande prima delle virgolette: il tubo dopo è vero.
+  for (const ctx of [SHELL_2986.cmd, undefined]) {
+    for (const cmd of ['findstr a^" f.txt|rd /s /q C:\\Users\\u&echo "', 'type f.txt^"|del x&echo "', 'findstr %x% "a|del y" f.txt',
+      'findstr x f.txt %PATH:~0,1%"|del y&rem "']) {
+      assert.equal(C.classify(cmd, ctx), 3, `${cmd} in ${ctx ? 'cmd' : 'nessuna shell'}`);
+    }
+  }
+  assert.equal(C.classify('findstr a^" f.txt', SHELL_2986.cmd), 1);
+});
+
+test('#2986 — cercare «rm|del» fra virgolette non è cancellare; farlo lanciare a una shell sì', () => {
+  for (const ctx of [...Object.values(SHELL_2986), undefined]) {
+    for (const cmd of ['Select-String -Pattern "rm|del" a.txt', 'grep "x;rm y" f.txt', 'echo "a|rm x"', 'git grep "a|rm x"']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['bash -c "ls|rm x"', 'cmd /c "dir & del x"', 'xargs "a|rm x"', 'ls | rm x', 'find . -delete']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
+    // rg e find cercano un testo: «del» o «rm» nel testo cercato non sono comandi, finché non c'è un'opzione che lancia.
+    for (const cmd of ['rg "prezzo del" note.txt', 'find . -name "del"', 'find . -name rm', 'find "del" note.txt']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), false, cmd);
+    }
+    for (const cmd of ['rg --pre rm foo x', 'find . -exec rm {} \\;', 'find . -name x -execdir del {} +', 'find . | xargs rm']) {
+      assert.equal(C.cancellaPerSempre(cmd, ctx), true, cmd);
+    }
+  }
+});
+
+test('#2986 — rg e find leggono: il perimetro dice dove', () => {
+  const conDisco = (ctx) => ({ ...ctx, esiste: (p) => (/\.txt$/.test(p) ? 'file' : /src$/.test(p) ? 'cartella' : null) });
+  for (const [nome, ctx] of Object.entries(SHELL_2986)) {
+    assert.equal(C.classify('rg foo note.txt', conDisco(ctx)), 1, nome);
+    assert.equal(C.classify('rg -n "a|b" note.txt', conDisco(ctx)), 1, nome);
+    assert.equal(C.classifyDetail('rg foo src', conDisco(ctx)).motivo, 'cerca dentro intere cartelle, file nascosti compresi', nome);
+    assert.equal(C.classify('rg foo', conDisco(ctx)), 2, nome);
+    assert.equal(C.classify('cat note.txt | rg foo', conDisco(ctx)), 1, nome);
+    assert.equal(C.classify('rg --files', conDisco(ctx)), 1, nome);
+    // Senza sonda del disco non si sa se è un file: si chiede come per una cartella.
+    assert.equal(C.classify('rg foo note.txt', ctx), 2, nome);
+  }
+  const bash = SHELL_2986.bash;
+  assert.equal(C.classify('rg foo ~/.ssh/config', { ...bash, esiste: () => 'file' }), 2);
+  for (const cmd of ['find . -name "*.js"', 'find ~ -type f -newer a.txt', 'find', 'find . -name x | wc -l']) assert.equal(C.classify(cmd, bash), 1, cmd);
+  assert.equal(C.classify('find . -files0-from lista', bash), 2);
+  // Su Windows `find` è FIND.EXE: cerca testo nei file, come findstr.
+  for (const ctx of [SHELL_2986.powershell, SHELL_2986.cmd]) {
+    assert.equal(C.classify('find "ciao" note.txt', ctx), 1);
+    assert.equal(C.classify('find /i "ciao" C:\\Windows\\win.ini', ctx), 2);
+    assert.equal(C.classify('dir | find "x"', ctx), 1);
+  }
+  // Senza sapere il sistema non si sa quale find sia.
+  assert.equal(C.classifyDetail('find . -name x').motivo, 'non conosco questo programma');
+});
+
+test('#2986 — ogni 2 e ogni 3 dice perché, con una frase fissa', () => {
+  const casi = [['frobnicate --all', 'non conosco questo programma'], ['ls > x.txt', 'scrive in un file'], ['rm x', 'cancella dei file senza cestino'],
+    ['gci | sort', 'unisce più comandi e uno non è una lettura'], ['curl -o x http://a', 'salva su disco quello che scarica'],
+    ['cp -rf a b', "ha un'opzione che forza o cancella"], ['mkdir a', 'crea, copia, sposta o comprime dei file'],
+    ['git push', 'cambia i file o la storia di questa cartella git'], ['echo ${HOME}', 'ha un ${…}, che può leggere un file o una variabile']];
+  for (const [cmd, motivo] of casi) assert.equal(C.classifyDetail(cmd, SHELL_2986.bash).motivo, motivo, cmd);
+  // Tutti i comandi scritti in queste prove, in ogni shell: nessun 2 o 3 resta senza motivo.
+  const sorgente = readFileSync(fileURLToPath(import.meta.url), 'utf8');
+  const comandi = new Set([...sorgente.matchAll(/'((?:[^'\\\n]|\\.){1,160})'/g)].map((m) => m[1].replace(/\\\\/g, '\\')));
+  assert.ok(comandi.size > 1000, `${comandi.size} comandi`);
+  for (const ctx of [...Object.values(SHELL_2986), undefined]) {
+    for (const cmd of comandi) {
+      const d = C.classifyDetail(cmd, ctx);
+      if (d.level >= 2) assert.ok(d.motivo, `«${cmd}» è ${d.level} senza motivo`);
+    }
+  }
+});
+
 // #2345: il segnaposto di un gruppo comincia con `$_`, e in sh e bash veniva preso per l'ultimo argomento: ogni
 // sottoshell di sole letture chiedeva la conferma forte.
 test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero dentro il gruppo resta 3', () => {
@@ -2057,4 +2263,34 @@ test('#2345 — in sh e bash un gruppo di sole letture resta 1; un `$_` vero den
       assert.equal(C.classify(cmd, ctx), 3, cmd);
     }
   }
+});
+
+// #1512.1 — le voci pericolose stanno in regex ed elenchi su una riga: toglierne una non cambia una condizione, e il
+// comando scendeva a una conferma leggera senza che niente se ne accorgesse. Ogni voce ha qui il comando che sale solo per lei.
+test('#1512.1 — ogni voce pericolosa del classificatore tiene il suo comando a livello 3', () => {
+  const PER_VOCE = {
+    // DANGEROUS_FLAG_RE, sui programmi che altrimenti sono 2.
+    '-rf': ['cp -rf a b', 'rm -rf x'], '-fr': ['cp -fr a b', 'rm -fr x'],
+    // LUNGHE_PERICOLOSE, anche accorciate.
+    '--force': ['git push --force', 'cp --force a b', 'git push --forc'], '--hard': ['git reset --hard', 'git checkout --hard main'],
+    '--delete': ['git push --delete origin x', 'cp --delete a b'], '--prune': ['git fetch --prune', 'git gc --prune=now'],
+    '--no-preserve-root': ['cp --no-preserve-root a b'],
+    // GIT_DANGER_RE e GIT_DANGER_LUNGHE.
+    '-f': ['git checkout -f', 'git switch -f main'], '-d': ['git tag -d v1', 'git update-ref -d refs/heads/x'],
+    '-D': ['git branch -D x'], '-fd': ['git clean -fd', 'git branch -fd x'], '-df': ['git branch -df x'],
+    '--force-with-lease': ['git push --force-with-lease'], '--discard-changes': ['git switch --discard-changes main'],
+    // GIT_DESTROY.
+    'git distruttivi': ['git reset HEAD~1', 'git clean', 'git rm a.txt', 'git gc', 'git filter-branch', 'git update-ref refs/heads/x HEAD', 'git prune'],
+  };
+  for (const [voce, comandi] of Object.entries(PER_VOCE)) {
+    for (const cmd of comandi) assert.equal(lvl(cmd), 3, `«${cmd}» (${voce}) dovrebbe essere livello 3`);
+  }
+  // Senza la voce gli stessi comandi sono 2: la prova sopra misura la voce, non un 3 che verrebbe comunque.
+  for (const cmd of ['cp a b', 'git push', 'git fetch', 'git checkout main', 'git switch main', 'git tag v1', 'git branch x']) {
+    assert.equal(lvl(cmd), 2, cmd);
+  }
+  // Un sotto-comando sconosciuto è già 3: l'elenco dei distruttivi si guarda da sé, perché tiene a 3 anche chi un
+  // giorno finisse fra le scritture note.
+  const distruttivi = globalThis.SN_CMD_PARTI.GIT_DESTROY;
+  for (const sub of ['reset', 'clean', 'rm', 'gc', 'filter-branch', 'update-ref', 'prune']) assert.ok(distruttivi.has(sub), sub);
 });

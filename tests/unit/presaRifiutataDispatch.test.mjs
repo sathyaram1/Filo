@@ -28,9 +28,10 @@ function commit(cwd, file, body) {
 
 /**
  * Il server finto: consegna il lavoro `busta` e rifiuta la presa in carico dallo stato `da`, come applyStatus.
- * `primaPagina`: la prima presa riceve la pagina del gateway (forse arrivata); `no` sostituisce il rifiuto.
+ * `primaPagina`: la prima presa riceve la pagina del gateway (forse arrivata); `no` sostituisce il rifiuto; `perso` lo
+ * porta dentro l'esito perso della stessa presa partita prima senza esito (#2810.3).
  */
-function fintoServer({ busta, da, primaPagina = false, no = null }) {
+function fintoServer({ busta, da, primaPagina = false, no = null, perso = null }) {
   const consegne = [];
   const srv = createServer((req, res) => {
     let corpo = '';
@@ -45,6 +46,10 @@ function fintoServer({ busta, da, primaPagina = false, no = null }) {
         if (primaPagina && consegne.length === 1) {
           res.statusCode = 504;
           return res.end('<html><body>upstream request timeout</body></html>');
+        }
+        if (data.status === 'working' && perso) {
+          res.statusCode = 409;
+          return res.end(JSON.stringify(esitoPerso(perso)));
         }
         if (data.status === 'working' && no) {
           res.statusCode = 409;
@@ -202,4 +207,39 @@ test('#2810.2 esitoDellaPresa dopo una richiesta forse arrivata: un no sul bigli
   assert.equal(esitoDellaPresa(ignoto('rate_limited', '')).azione, 'lavora');
   assert.equal(esitoDellaPresa(ignoto('network', '', false)).azione, 'lavora');
   assert.equal(esitoDellaPresa({ outcome: 'fault', esitoIgnoto: true, reason: 'malformed_response' }).azione, 'lavora');
+});
+
+// #2810.3: la stessa presa era partita prima senza lasciare l'esito, e il server porta il no di adesso dentro l'esito perso.
+/** La risposta di esitoPerso in functions/src/routine/consegnaRipetibile.js di filo-security. */
+function esitoPerso(no) {
+  return {
+    ok: false, reason: 'consegna_esito_perso', motivo: no.reason, no,
+    detail: `la stessa consegna era partita alle 12:00:00 UTC senza lasciare il suo esito: può essere già registrata, e il no di adesso può venire da lei (${no.reason}: ${no.detail})`,
+  };
+}
+
+test('#2810.3 presa ripetuta dopo una partita senza esito, col biglietto legato a un altro ramo: niente lavoratore, col ramo detto', async () => {
+  await conServer(bustaNuova, 'todo', async (r, consegne) => {
+    assert.equal(r.json && r.json.role, 'halt', `la presa sul ramo sbagliato manda a lavorare: ${r.so.slice(0, 300)}\n${r.se}`);
+    assert.match(r.json.payload.message, /legato questo biglietto a un altro ramo[^]*branch_mismatch: worker\/x ≠ worker\/y/);
+    assert.doesNotMatch(r.json.payload.message, /consegna_esito_perso/, 'il motivo è il no di adesso, non la busta che lo porta');
+    assert.deepEqual(consegne, ['working'], 'l\'esito perso non si richiede');
+  }, { perso: { reason: 'branch_mismatch', detail: 'worker/x ≠ worker/y' } });
+});
+
+test('#2810.3 ripresa di un lavoro in verifica con la presa partita prima senza esito: lavora, con lo stato vero', async () => {
+  await conServer(bustaRipresa, 'revision_security', async (r) => {
+    assert.equal(r.json && r.json.role, 'fixer', `${r.so.slice(0, 300)}\n${r.se}`);
+    assert.equal(r.json.payload.ripresa.statoDelFeedback, 'revision_security');
+  }, { perso: { reason: 'illegal_transition', detail: 'revision_security → working' } });
+});
+
+test('#2810.3 esitoDellaPresa con il no dentro l\'esito perso: lo giudica come gli altri, anche da un server che porta solo il motivo', () => {
+  const perso = (reason, detail) => ({ outcome: 'fault', esitoIgnoto: true, daFermare: true, ultimoNo: true, reason: 'consegna_esito_perso', detail: 'la stessa consegna era partita…', noDentro: { reason, detail } });
+  assert.match(esitoDellaPresa(perso('branch_mismatch', 'a ≠ b'), { branch: 'a' }).messaggio, /legato questo biglietto a un altro ramo.*su a \(branch_mismatch: a ≠ b\)/);
+  assert.equal(esitoDellaPresa(perso('illegal_transition', 'done → working')).azione, 'ferma');
+  assert.deepEqual(esitoDellaPresa(perso('illegal_transition', 'revision_capability → working'), { ripresa: true }), { azione: 'lavora', statoVero: 'revision_capability' });
+  assert.equal(esitoDellaPresa(perso('illegal_transition', 'revision_capability → working')).azione, 'ferma', 'senza ripresa no');
+  assert.equal(esitoDellaPresa(perso('rate_limited', '')).azione, 'lavora', 'un tetto non dice niente dello stato');
+  assert.equal(esitoDellaPresa(perso('branch_mismatch', '')).azione, 'ferma', 'il server di prima: il motivo basta per il ramo');
 });

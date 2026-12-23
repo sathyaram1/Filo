@@ -22,10 +22,10 @@ const scoperto = (loc) => loc.evaluate((b) => {
   return !!n && b.contains(n) && r.top >= c.top - 1 && r.bottom <= c.bottom + 1;
 });
 
-async function casaBassa(app, alta) {
+async function casaBassa(app, alta, larga = 1280) {
   await homeIntera(app);
   const page = await home(app);
-  await app.evaluate(({ BrowserWindow }, h) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).setContentSize(1280, h), alta);
+  await app.evaluate(({ BrowserWindow }, [w, h]) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).setContentSize(w, h), [larga, alta]);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
@@ -96,6 +96,21 @@ test('#2786.1 — su una finestra bassa il «+» aperto mostra i suoi tasti, e l
   await page.mouse.move(10, 10);
   await page.waitForTimeout(300);
   await page.screenshot({ path: join(SHOTS, '2786-1-piu-aperto-scura.png') });
+});
+
+// #2372.2 — il «+» è la strada di ritorno: su un portatile (1366x768, anche ingrandito al 125% come 1093x582) si vede
+// senza scorrere, coi nomi dei tasti interi, anche con tutte le carte di serie.
+test('#2372.2 — nella finestra di un portatile il «+» e tutti i tasti si vedono senza scorrere', async ({ app }) => {
+  for (const [largo, alto] of [[1366, 728], [1093, 582]]) {
+    const page = await casaBassa(app, alto, largo);
+    for (const id of ['editor', 'mazzi', 'suggerimenti']) await expect(page.locator(`#tieni .dash-carta[data-tipo="${id}"]`)).toHaveCount(1);
+    expect(await page.evaluate(() => innerHeight), 'la finestra è bassa davvero').toBeLessThanOrEqual(alto);
+    expect(await page.locator('#right').evaluate((c) => c.scrollTop)).toBe(0);
+    await page.screenshot({ path: join(SHOTS, `2372-2-portatile-${largo}.png`) });
+    expect(await scoperto(page.locator('#altroPiu'))).toBe(true);
+    const app_ = page.locator('.dash-altro-griglia.vista .dash-altro-app');
+    for (let i = 0; i < await app_.count(); i++) expect(await scoperto(app_.nth(i)), await app_.nth(i).getAttribute('data-id') || '').toBe(true);
+  }
 });
 
 test('#2786.1 — con la finestra alta il «+» aperto non fa scorrere la colonna', async ({ app }) => {
@@ -183,14 +198,16 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   const col = page.locator('#right');
   const menu = menuDi(page);
   const ultimo = page.locator('.dash-altro-griglia.vista .dash-altro-app[data-tasto="1"]').last();
-  const fermo = async (apri, voce) => {
+  const fermo = async (apri, voce, prepara) => {
     await page.keyboard.press('Escape');
     await col.evaluate((c) => { c.scrollTop = 0; });
+    if (prepara) await prepara();
+    const prima = await col.evaluate((c) => c.scrollTop);
     await apri();
     await expect(voce ? menu.voce(voce).first() : menu.pannelli.first()).toBeVisible();
     // Il difetto segnalato arrivava entro 300 ms dall'apertura.
     await page.waitForTimeout(300);
-    expect(await col.evaluate((c) => c.scrollTop)).toBe(0);
+    expect(await col.evaluate((c) => c.scrollTop)).toBe(prima);
   };
   const destro = (loc) => async () => {
     const r = await loc.boundingBox();
@@ -204,7 +221,21 @@ test('#2798 — su una finestra bassa il tasto destro sui tasti della griglia no
   // Col fuoco già sul «+», come dopo averlo chiuso con Invio.
   await piu.evaluate((b) => b.focus({ preventScroll: true }));
   await fermo(destro(piu), 'Mostra i tasti fuori vista');
-  await fermo(async () => { await piu.evaluate((b) => b.focus({ preventScroll: true })); await page.keyboard.press('Shift+F10'); }, 'Mostra i tasti fuori vista');
+  // Da tastiera, col «+» tutto in vista, la colonna resta dov'è.
+  await fermo(() => page.keyboard.press('Shift+F10'), 'Mostra i tasti fuori vista', () => piu.evaluate((b) => {
+    b.scrollIntoView({ block: 'nearest' });
+    b.focus({ preventScroll: true });
+  }));
+  // Mezzo coperto dal bordo, il browser lo porta in vista prima di aprirne il menu (#2985): la colonna sale solo di
+  // quanto serve a scoprirlo, e niente di più.
+  await page.keyboard.press('Escape');
+  await col.evaluate((c) => { c.scrollTop = 0; });
+  await piu.evaluate((b) => b.focus({ preventScroll: true }));
+  const coperto = await piu.evaluate((b) => b.getBoundingClientRect().bottom - document.getElementById('right').getBoundingClientRect().bottom);
+  await page.keyboard.press('Shift+F10');
+  await expect(menu.voce('Mostra i tasti fuori vista').first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await col.evaluate((c) => c.scrollTop)).toBeLessThanOrEqual(Math.max(0, Math.ceil(coperto)) + 1);
   await fermo(destro(ultimo));
   await expect(page.locator('#altroFuori')).toBeHidden();
 });
@@ -225,12 +256,19 @@ test('#2798.1 — il tasto destro sul «+» mentre la colonna sta ancora scorren
   await page.waitForTimeout(40);
   await page.keyboard.press('Enter');
   await expect(page.locator('#altroFuori')).toBeHidden();
-  const r = await piu.boundingBox();
   const primaDelMenu = await col.evaluate((c) => c.scrollTop);
-  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
-  await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2, { button: 'right' });
+  // Il «+» sale sotto il puntatore fermo mentre la colonna scorre: preso in alto, il clic ha quasi tutto il tasto di
+  // margine prima di cadere sulle carte sotto (#2985.1: in basso ne restava una dozzina di pixel).
+  const r = await piu.boundingBox();
+  await page.mouse.click(r.x + r.width / 2, r.y + r.height * 0.15, { button: 'right' });
   await expect(menu.voce(VOCE).first()).toBeVisible();
-  const allApertura = await col.evaluate((c) => c.scrollTop);
+  // Sotto carico la salita può finire prima che il menu si veda (#2985): uno scorrimento di Filo, senza un gesto
+  // davanti, parte comunque a menu aperto.
+  const allApertura = await col.evaluate((c) => {
+    const t = c.scrollTop;
+    c.scrollBy({ top: t > 60 ? -60 : 60, behavior: 'smooth' });
+    return t;
+  });
   await page.waitForTimeout(600);
   const ferma = await col.evaluate((c) => c.scrollTop);
   console.log('colonna', primaDelMenu, allApertura, ferma);

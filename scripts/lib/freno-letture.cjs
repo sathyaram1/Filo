@@ -9,6 +9,7 @@
 const DOCUMENTI_SENZA_CAMPI_MAX = 10;
 
 const SEGNO = Symbol.for('filo.frenoLetture');
+const AVVOLTA = Symbol.for('filo.frenoLetture.avvolta');
 const ILLEGGIBILE = Symbol('corpo illeggibile');
 const AZIONI_DI_LETTURA = new Set(['runQuery', 'batchGet']);
 
@@ -174,6 +175,8 @@ function conFreno(vera) {
     return vera.call(this, input, init);
   };
   frenata[SEGNO] = true;
+  // Chi deve riconoscere la fetch di Node sotto il freno (lib/server-vero-in-prova.mjs) la ritrova qui: il nome cambia.
+  frenata[AVVOLTA] = vera;
   return frenata;
 }
 

@@ -1,6 +1,6 @@
 // I collegamenti dell'utente, siti e programmi (#1803), che la griglia delle app della home disegna come le altre app
-// (#2711), e la freccia che ripiega la chat. Le voci le scrive il main (src/main/services/barraSiti.js), il posto la
-// disposizione delle carte: qui icone, nomi e mosse, mai la lista intera. Prove in tests/newtab-barra-siti.spec.mjs.
+// (#2711). Le voci le scrive il main (src/main/services/barraSiti.js), il posto la disposizione delle carte: qui
+// icone, nomi e mosse, mai la lista intera. Prove in tests/newtab-barra-siti.spec.mjs.
 
 (function (global) {
   'use strict';
@@ -11,8 +11,6 @@
   let d = null;
   let voci = [];
   const ascoltatori = new Set();
-  let ripiegata = false;
-  let pronta = false;
 
   const el = (tag, cls, testo) => {
     const n = document.createElement(tag);
@@ -37,8 +35,11 @@
       if (r && Array.isArray(r.voci)) aggiorna(r.voci);
       if (r && r.ok === false && r.error) avviso(maiuscola(r.error));
       if (r && r.ok && r.gia && r.voce) giaQui(r.voce);
-      // A griglia piena il nuovo va nel «+» chiuso: senza l'avviso il gesto sembrerebbe non riuscito.
-      if (r && r.ok && r.nelPiu && r.voce) avviso(`${r.voce.nome} è nel «+»: le app della home sono piene`);
+      // A griglia piena il nuovo va nel «+» chiuso, o ci va l'app a cui ha preso il posto: senza l'avviso il gesto
+      // sembrerebbe non riuscito, o l'app sparita.
+      const CH = global.SN_CARTE_HOME;
+      if (r && r.ok && r.nelPiu && r.voce) avviso(CH.fraseNelPiu([r.voce.nome]));
+      if (r && r.ok && Array.isArray(r.spinte) && r.spinte.length) avviso(CH.fraseNelPiu(r.spinte.map((id) => (voce(id) || {}).nome || CH.titoloDi(id))));
       return r || { ok: false };
     });
   }
@@ -183,42 +184,6 @@
     return r && r.ok && r.voce && !r.gia ? r.voce : null;
   }
 
-  // ===== La chat ripiegata =====
-  function mostraRipiegata(b) {
-    ripiegata = !!b;
-    d.dash.dataset.chatRipiegata = ripiegata ? '1' : '0';
-    const parola = ripiegata ? 'Riapri la chat' : 'Ripiega la chat';
-    d.freccia.title = parola;
-    d.freccia.setAttribute('aria-label', parola);
-    d.freccia.setAttribute('aria-expanded', String(!ripiegata));
-    if (!ripiegata) delete d.freccia.dataset.nuovo;
-  }
-  function ripiega(b) {
-    if (!!b === ripiegata) return;
-    mostraRipiegata(b);
-    d.send({ type: MSG.UPDATE_SETTINGS, settings: { chatRipiegata: !!b } }).catch(() => {});
-  }
-  // Una risposta di Filo arrivata a chat ripiegata: la freccia lo dice, così niente si legge nel vuoto.
-  function guardaRisposte() {
-    if (!global.MutationObserver || !d.bubbles) return;
-    new MutationObserver((cambi) => {
-      if (!ripiegata || !pronta) return;
-      // Anche la risposta che cresce in una bolla nata prima del ripiego (lo streaming scrive dentro, non aggiunge bolle).
-      const dentro = (n) => {
-        const e = n && (n.nodeType === 1 ? n : n.parentElement);
-        return !!(e && e.closest('.dash-bubble-filo'));
-      };
-      const porta = (n) => dentro(n) || (n.nodeType === 1 && !!n.querySelector('.dash-bubble-filo'));
-      const nuova = cambi.some((c) => dentro(c.target) || [...c.addedNodes].some(porta));
-      if (nuova) d.freccia.dataset.nuovo = '1';
-    }).observe(d.bubbles, { childList: true, subtree: true, characterData: true });
-  }
-
-  function applicaImpostazioni(s) {
-    if (!s || !d) return;
-    if (typeof s.chatRipiegata === 'boolean') mostraRipiegata(s.chatRipiegata);
-  }
-
   async function carica() {
     const r = await d.send({ type: MSG.BARRA_SITI_GET });
     if (r && r.ok && Array.isArray(r.voci)) aggiorna(r.voci);
@@ -226,11 +191,6 @@
 
   function init(deps) {
     d = deps;
-    d.freccia.addEventListener('click', () => ripiega(!ripiegata));
-    d.freccia.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      Carte().apriMenu(e.clientX, e.clientY, [{ etichetta: ripiegata ? 'Riapri la chat' : 'Ripiega la chat', fai: () => ripiega(!ripiegata) }]);
-    });
     // Una scheda portata giù dalla fila (#2084) e lasciata sulla griglia diventa un collegamento. Anche una pagina di
     // Filo: quello che non entra lo dice il main, con l'avviso. Le pagine di Filo hanno tutte l'icona di Filo: la lettera
     // del nome le distingue.
@@ -239,26 +199,18 @@
         if (!s || !s.url) return false;
         // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
-        const c = sotto && sotto.closest('.dash-altro-griglia.vista > .dash-altro-cella[data-cella]');
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(c ? Number(c.dataset.cella) : null) });
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
       }, { ogniScheda: true });
     }
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg && msg.type === MSG.BARRA_SITI_CAMBIATA && Array.isArray(msg.voci)) aggiorna(msg.voci);
     });
-    guardaRisposte();
     carica().catch(() => {});
   }
 
   global.SN_DASH_BARRA_SITI = {
     init,
-    applicaImpostazioni,
-    ripiegata: () => ripiegata,
-    ripiega,
-    // Chi scrive a chat ripiegata la riapre: la risposta arriva dove la si vede.
-    perInvio() { if (ripiegata) ripiega(false); },
-    pronta() { pronta = true; },
     // I collegamenti per la griglia delle app (dashboard-carte.js).
     voce,
     idGriglia,

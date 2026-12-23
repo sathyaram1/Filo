@@ -5,7 +5,6 @@
   'use strict';
 
   const SOGLIA_LIMITI = Object.freeze([100, 1000]);
-  const SOGLIA_DI_SERIE = 350;
   // Una per lettera: più di quante lettere abbia una tastiera non servono.
   const TETTO_LETTERE = 60;
   const TETTO_URL = 2000;
@@ -26,9 +25,10 @@
   function indirizzo(s) {
     let u = String(s == null ? '' : s).trim();
     if (!u || u.length > TETTO_URL || /\s/.test(u)) return '';
-    if (!/^[a-z][a-z0-9+.-]*:/i.test(u) || /^[a-z0-9.-]+:\d/i.test(u)) {
-      const U = nav();
-      if (!U || !U.looksLikeAddress(u)) return '';
+    const U = nav();
+    if (!U) return '';
+    if (!U.schemaVero(u)) {
+      if (!U.looksLikeAddress(u)) return '';
       u = U.normalizeUrl(u);
     }
     try {
@@ -50,10 +50,11 @@
     return url ? { lettera: l, url } : null;
   }
 
+  // Un valore illeggibile torna a quello di serie, che sta solo fra le impostazioni di serie (constants.js).
   function sogliaMs(v) {
     const n = Math.round(Number(v));
     const [min, max] = SOGLIA_LIMITI;
-    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : SOGLIA_DI_SERIE;
+    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : global.SN_CONST.DEFAULT_SETTINGS.doppioTocco.sogliaMs;
   }
 
   // Le impostazioni come arrivano dal disco → { sogliaMs, lettere }. Di serie nessuna lettera fa niente.
@@ -159,7 +160,7 @@
   }
 
   global.SN_DOPPIO_TOCCO = {
-    SOGLIA_LIMITI, SOGLIA_DI_SERIE, TETTO_LETTERE,
+    SOGLIA_LIMITI, TETTO_LETTERE,
     lettera, indirizzo, normalizza, sogliaMs, diLettera, diTasto, assegna, conPrima, togli, daTesto, etichetta, nomeBersaglio, riconoscitore,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

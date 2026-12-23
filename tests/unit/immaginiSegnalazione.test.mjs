@@ -36,7 +36,7 @@ test('quello che è già ammesso, o non è un\'immagine, non passa da qui', () =
 });
 
 test('ogni casella che allega un\'immagine la prepara prima di rifiutarla', () => {
-  for (const f of ['src/content/feedback.js', 'src/pages/feedback/feedback.js', 'src/pages/manage/manageAllegati.js']) {
+  for (const f of ['src/content/feedback.js', 'src/pages/manage/manageAllegati.js']) {
     const testo = readFileSync(join(radice, f), 'utf8');
     assert.match(testo, /perLaSegnalazione/, `${f} non rimpicciolisce le immagini oltre il tetto`);
     assert.match(testo, /daRidisegnare/, `${f} rifiuta i formati che si possono ridisegnare`);

@@ -1,52 +1,49 @@
-// Il manutentore dal terminale (SPEC-MANUTENTORE.md § 3, § 4, § 9): contesto intero e piccolo, ordini, taccuino, recap,
+// Il manutentore dal terminale (docs/SPEC-MANUTENTORE.md § 3, § 4, § 9): contesto intero e piccolo, ordini, taccuino, recap,
 // sveglie e novità, tutti verso l'endpoint del manutentore con la sua chiave (o il biglietto della sua sessione), mai col
 // token admin. Regole: tests/unit/manutentore.test.mjs; i sottocomandi in SOTTOCOMANDI, l'uso in `npm run manutentore`.
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cartellaCloneServer } from './lib/git-server.mjs';
-import { cartellaDelServer } from './lib/ramo-server.mjs';
-import { marcatoreWorker } from './lib/dati-worker.mjs';
-import { pinnedRepoRoot } from './lib/tools-pin.mjs';
+import { URL_SERVER } from './lib/git-server.mjs';
+import { aggiornaCloneServer, cloneDaLeggere } from './lib/clone-del-server.mjs';
+import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
-import { fileConRepo, incroci, incrociFraRami, ramiInCorso } from './lib/su-main.mjs';
+import { fileConRepo, incroci, incrociFraRami, ramiInCorso, trovaInGit, vociDiFile } from './lib/su-main.mjs';
 import { leggiTentativo } from './lib/tentativi.mjs';
-import { CARTELLA_PREDEFINITA, INDICE, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
+import { righeFila, righeQuanto } from './lib/fila-stato.mjs';
+import { FASI as FASI_MIGRAZIONE, USO_FILA } from './lib/fila-migrazione.mjs';
+import { CARTELLA_PREDEFINITA, TIMBRATA, leggiIndice, leggiSchede, leggiNonFidati, fileProbabiliDi, validaScheda } from './schede.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { impronta, leggiNote } from './release-novita.mjs';
 import { passaIlCancello, scegliUltimoVerde, WORKFLOW_VERDE } from './ultima-suite-verde.mjs';
-import { CAUSE_MODIFICATO, CAUSE_NON_LETTO, famigliaPrezzo, leggiNotaRifiuti, NOTA_RIFIUTI, PREZZI, RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti } from './session-report.mjs';
+import { righeCorseFerme, pezzoAnnullo, rigaRichiesteGithub } from './lib/corse-ferme.mjs';
+import { righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii } from './lib/stato-pause.mjs';
+import { righeAttese, righeCompitiAttese } from './lib/stato-attese.mjs';
+import { giorniInterventi, rigaFermiStato, righeCosti, righeFermi, righeInterventi } from './lib/manutentore-fermi-costi.mjs';
+import { righePosti } from './lib/manutentore-posti.mjs';
+import { USO_MODELLI, comandoModelli } from './lib/manutentoreModelli.mjs';
+import { OPZIONI_COMPITO, USO_COMPITO, richiestaCompito, rigaCompito } from './lib/manutentore-compito.mjs';
+import { RAPPORTI_PAGINE_MAX, tutteLePagine } from './lib/rapporti-pagine.mjs';
+import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from './session-report.mjs';
+import { cosaDelBlocco } from './lib/attese-messaggio.mjs';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/prioritaTre.js';
 import '../src/shared/patchNotes.js';
+import '../src/shared/filoContesto.js';
+import '../src/shared/manutentoreOrdine.js';
 
 const PRIORITA_TRE = globalThis.SN_PRIORITA_TRE;
 const PN = globalThis.SN_PATCH_NOTES;
 
 const QUI = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Dalla copia fissata degli strumenti git e i marcatori del giro stanno nel progetto che la copia ricorda (#2340.2).
-const ROOT = process.env.FILO_REPO_ROOT ? resolve(process.env.FILO_REPO_ROOT) : (pinnedRepoRoot() || QUI);
+const ROOT = repoDelLavoro();
 
-// Lo stesso tetto del server (functions/src/routine/manutentoreRegole.js, ORDINE_MAX, #2823): oltre si rifiuta col numero.
-export const ORDINE_MAX = 200;
-
-/**
- * «812, #815,C-12,815.2» → { ok, numeri } senza doppioni nell'ordine dato, o { ok:false, motivo }: numeri di feedback e,
- * con `compiti`, id di compiti (#2269; l'ordine sì, un pacchetto no). PURA.
- */
-export function leggiOrdine(testo, { compiti = true } = {}) {
-  const pezzi = String(testo || '').split(/[\s,]+/).map((x) => x.trim()).filter(Boolean);
-  if (!pezzi.length) return { ok: false, motivo: 'accendi vuole i numeri in ordine (accendi 812,C-12,815) o --niente per svuotare l\'ordine' };
-  const voce = (x) => (compiti ? voceDi(x) : numeroDi(x));
-  const storti = pezzi.filter((x) => !voce(x));
-  if (storti.length) return { ok: false, motivo: `non sono numeri di feedback${compiti ? ' né id di compiti (C-12)' : ''}: ${storti.slice(0, 5).join(', ')}` };
-  const numeri = [...new Set(pezzi.map(voce))];
-  if (numeri.length > ORDINE_MAX) return { ok: false, motivo: `${numeri.length} numeri, il massimo è ${ORDINE_MAX}` };
-  return { ok: true, numeri };
-}
+// Tetto e lettura dell'ordine sono gli stessi di Gestione → Automazioni.
+export const { ORDINE_MAX, leggiOrdine } = globalThis.SN_MANUTENTORE_ORDINE;
 
 // Ogni campo di una scheda viene dal testo di un feedback: una riga per scheda è ciò che lo tiene un dato.
 const unaRiga = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
@@ -80,29 +77,10 @@ export function avvisoScheda(s, f = {}) {
     validaScheda(s, num).length ? 'SCHEDA NON BUONA, da rifare' : '',
     // L'aggiornamento cambia a ogni modifica del feedback, stato compreso.
     f && f.id && (fonte.id !== f.id || fonte.aggiornato !== f.aggiornato) ? 'SCHEDA VECCHIA, il feedback è cambiato' : '',
-    toglie && !s._riletta ? 'non riletta: non togliere lavoro su questa' : '',
+    // Data, fonte e rilettura valgono solo col timbro dello script (schede.mjs): un file riscritto dopo il giro non ce l'ha.
+    s[TIMBRATA] === false ? 'SCHEDA SENZA IL TIMBRO DELLO SCRIPT (cambiata fuori dal giro, o di prima dei timbri): non fidarti, da rifare' : '',
+    toglie && (!s._riletta || s[TIMBRATA] === false) ? 'non riletta: non togliere lavoro su questa' : '',
   ].filter(Boolean).join(' · ');
-}
-
-/** Una scheda in una riga, con stato, priorità e attese dall'indice. PURA. */
-export function rigaScheda(s, f = {}) {
-  const num = unaRiga(s.numero).replace(/^#/, '');
-  const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
-  const pezzi = [
-    `#${num}`,
-    avvisoScheda(s, f),
-    `[${unaRiga(s.area) || '?'}/${unaRiga(s.tipo) || '?'}]`,
-    unaRiga(f.stato || s.stato) || '?',
-    Number.isInteger(f.priorita) ? `p${f.priorita}` : 'p?',
-    s.urgente ? 'URGENTE' : '',
-    `valido ${unaRiga(s.valido) || '?'}`,
-    s.risolto_su_main ? `risolto? ${unaRiga(s.risolto_su_main).slice(0, 60)}` : '',
-    Array.isArray(s.doppione_di) && s.doppione_di.length ? `doppione di ${s.doppione_di.map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ')}` : '',
-    f && Array.isArray(f.unisce) && f.unisce.length ? `pacchetto di ${numeri(f.unisce)}` : '',
-    ...pezziAttese(f && f.attese, f && f.aspettava, f && f.nonFermano),
-  ].filter(Boolean).join(' · ');
-  const file = Array.isArray(s.file_probabili) && s.file_probabili.length ? ` | file: ${s.file_probabili.map(unaRiga).join(', ')}` : '';
-  return `${pezzi} — ${unaRiga(s.titolo_breve)}: ${unaRiga(s.riassunto)}${file}`;
 }
 
 /**
@@ -168,36 +146,7 @@ export function rigaRamo(r) {
   return `${r.ramo}${dove}${fb}, ${r.avanti} commit, ${String(r.data).slice(0, 10)}: ${r.file.map((f) => fileConRepo(r, f)).join(', ')}${nuovi}${r.file.length || nuovi ? '' : '(nessun file)'}`;
 }
 
-/**
- * Dove sta il clone di filo-security da cui leggere i rami del server: `--clone-server`, se no quello dei lavori server
- * (cartellaCloneServer), se no accanto al checkout di Filo anche da una sua worktree (cartellaDelServer, la ricerca di
- * chiusura e verifica locali), se no accanto alla cartella della sessione che il marcatore di un clone del giro nomina
- * (#2340.2). Un clone ha `.git`. → { dir } | { dir: '', cercati }. PURA rispetto a `esiste` e `marcatore`.
- */
-export function cloneDelServer({ root, env = {}, scelta = '', esiste = existsSync, marcatore = marcatoreWorker } = {}) {
-  const dato = String(scelta || '').trim();
-  const accanto = dato ? '' : cartellaDelServer(root, esiste);
-  const m = dato ? null : marcatore(root);
-  const daSessione = m ? join(dirname(resolve(m.principale)), 'filo-security') : '';
-  const cercati = dato ? [resolve(dato)] : [cartellaCloneServer(env), accanto ? dirname(accanto) : join(dirname(resolve(root)), 'filo-security'), daSessione].filter(Boolean);
-  const dir = cercati.find((d) => esiste(join(d, '.git')));
-  return dir ? { dir } : { dir: '', cercati: [...new Set(cercati)] };
-}
-
-/** Quando il clone ha visto il server l'ultima volta: l'ultimo fetch, o il clone stesso. NaN se non si sa. */
-function ultimoAggiornamentoDel(dir) {
-  for (const f of ['FETCH_HEAD', 'packed-refs', 'HEAD']) {
-    try { return statSync(join(dir, '.git', f)).mtimeMs; } catch (_) { /* il prossimo */ }
-  }
-  return NaN;
-}
-
-/** L'avviso dei rami del server letti da un clone che non si è aggiornato. PURA. */
-export function rigaCloneComEra(dir, ms, { motivo = '', corto = false } = {}) {
-  const quando = Number.isFinite(ms) ? `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'un momento che non so';
-  const parziale = corto ? ' È un clone poco profondo, come quello con cui parte una sessione cloud: probabilmente ha solo main e il ramo della sessione, e i lavori del server mancano.' : '';
-  return `Rami del server NON aggiornati${motivo ? ` (${motivo})` : ''}: sono quelli del clone ${dir} com'era alle ${quando}.${parziale}`;
-}
+export { cloneDelServer, rigaCloneComEra, rigaClonePreparazioneFallita, rigaServerAssente } from './lib/clone-del-server.mjs';
 
 /** Un lavoro in un incrocio: il ramo, dove sta e il primo feedback. PURA. */
 export function rigaLavoro(l) {
@@ -205,24 +154,38 @@ export function rigaLavoro(l) {
   return `${l.ramo}${dove}${l.feedback && l.feedback.length ? ` (#${l.feedback[0]})` : ''}`;
 }
 
-/**
- * Aggiorna in sola lettura tutti i rami del clone del server col git della sessione: in locale quello dell'owner, nelle
- * routine il proxy della sessione, che filo-security lo serve già (git-server al biglietto del manutentore dice no, #2340).
- * Il clone di partenza di una sessione cloud è poco profondo e ha solo main: si completa, o la base con main non si trova.
- * → l'avviso da mettere in coda se non riesce, o ''.
- */
-function aggiornaCloneServer(dir) {
-  const corto = existsSync(join(dir, '.git', 'shallow'));
-  const r = spawnSync('git', ['-C', dir, 'fetch', '--prune', '--quiet', ...(corto ? ['--unshallow'] : []), 'origin', '+refs/heads/*:refs/remotes/origin/*'],
-    { encoding: 'utf8', timeout: 300_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
-  if (r.status === 0) return '';
-  const motivo = String(r.stderr || (r.error && r.error.message) || '').trim().split('\n').filter(Boolean).pop() || `uscito con ${r.status}`;
-  return rigaCloneComEra(dir, ultimoAggiornamentoDel(dir), { motivo, corto });
+/** Il titolo dei rami in corso: se mancano quelli del server lo dice, col perché (`motivoServer`). PURA. */
+export function titoloRami(rami, motivoServer) {
+  if (motivoServer) return [`## Rami in corso dell'app (${rami.length})`, '', `I rami del server non li vedo: ${motivoServer}.`];
+  const delServer = rami.filter((r) => r.repo === 'server').length;
+  return [`## Rami in corso (${rami.length}: ${rami.length - delServer} dell'app, ${delServer} del server)`];
 }
 
-/** La riga che dice che i rami del server mancano, e perché: senza, un elenco senza di loro sembrerebbe completo. PURA. */
-export function rigaServerAssente(cercati) {
-  return `Rami del server NON letti: nessun clone di filo-security in ${(cercati || []).join(' né in ')}. Gli incroci coi lavori del server non si vedono: passa la cartella con --clone-server <dir> o FILO_SERVER_CLONE.`;
+/**
+ * Cosa dice `incroci` per una scheda: i rami che toccano i suoi file probabili, con tutti i loro feedback, o che nessuno
+ * li tocca; «non so» quando non si può sapere (nessun file, percorsi fuori dal repo, rami del server non visti). PURA.
+ */
+export function testoIncroci(s, rami, { radice = '', motivoServer = '', trova = null } = {}) {
+  const num = unaRiga(s.numero).replace(/^#/, '');
+  const { voci, storte, ignote } = vociDiFile(s.file_probabili, { radice, trova });
+  const righe = incroci(rami, s.file_probabili, { radice, trova })
+    .map((c) => `${c.ramo}${c.repo === 'server' ? ' sul server' : ''}${c.feedback.length ? ` (${c.feedback.map((n) => `#${n}`).join(', ')})` : ''}: ${c.comuni.map((f) => fileConRepo(c, f)).join(', ')}`);
+  const dubbi = [];
+  const sono = (l, uno, tanti) => `${l.map(unaRiga).join(', ')} ${l.length === 1 ? uno : tanti}`;
+  if (storte.length) dubbi.push(`${sono(storte, 'non è un percorso del repo', 'non sono percorsi del repo')}`);
+  if (ignote.length) dubbi.push(`${sono(ignote, 'non c\'è', 'non ci sono')} fra i file di git${motivoServer ? ' dell\'app' : ' dell\'app né del server'}`);
+  const delServer = s.area === 'server-filo-security' || voci.some((v) => v.startsWith('filo-security/'));
+  if (motivoServer && delServer) dubbi.push(`i rami del server non li vedo (${motivoServer})`);
+  const rifai = `Rifai la scheda (npm run feedback:schede -- scrivi --solo ${num}) o guarda i rami (npm run manutentore -- rami).`;
+  if (!voci.length) return `Non so se un ramo in corso tocca #${num}: ${storte.length ? dubbi.join('; ') : `la scheda non ha file probabili${dubbi.length ? `; ${dubbi.join('; ')}` : ''}`}. ${rifai}`;
+  const certe = voci.filter((v) => !ignote.includes(v));
+  if (!righe.length && (storte.length || ignote.length)) {
+    return `Non so se un ramo in corso tocca #${num}: ${dubbi.join('; ')}.${certe.length ? ` Di ${certe.join(', ')} nessun ramo in corso.` : ''} ${rifai}`;
+  }
+  if (!righe.length) {
+    return `Nessun ramo in corso ${motivoServer ? 'dell\'app' : 'dell\'app né del server'} tocca i file probabili di #${num} (${voci.join(', ')})${dubbi.length ? `; ma ${dubbi.join('; ')}` : ''}.`;
+  }
+  return [...righe, ...(dubbi.length ? [`Non so il resto: ${dubbi.join('; ')}.`] : [])].join('\n');
 }
 
 /** Cosa l'elenco dei rami lascia fuori (ramiInCorso, `fuori`), in una riga; '' se niente. PURA. */
@@ -234,23 +197,6 @@ export function rigaFuori(fuori, giorni) {
     f.chiusi && f.chiusi.length ? `${f.chiusi.length} rami di feedback già chiusi, non arriveranno su main (${f.chiusi.slice(0, 5).join(', ')}${f.chiusi.length > 5 ? ', …' : ''})` : '',
   ].filter(Boolean);
   return pezzi.length ? `Non elencati: ${pezzi.join('; ')}.` : '';
-}
-
-/** L'ordine con lo stato di ogni numero secondo l'indice: chi non è fra gli aperti il server lo salta. PURA. */
-export function rigaOrdine(numeri, indice, pronti = undefined) {
-  if (!numeri.length) return 'Nessun ordine: il pacemaker accende per urgenza, come ripiego, con le priorità basse chiuse fino al rinnovo.';
-  const perNum = new Map((indice || []).map((f) => [String(f.num), f]));
-  const conIndice = (indice || []).length > 0;
-  const voce = (n) => (eCompito(n) ? `compito ${n}` : !conIndice ? `#${n}` : perNum.has(n) ? `#${n} (${perNum.get(n).stato || 'aperto'})` : `#${n} (non fra gli aperti)`);
-  const feedback = numeri.filter((n) => !eCompito(n));
-  const vivi = conIndice ? feedback.filter((n) => perNum.has(n)).length : feedback.length;
-  const coda = !conIndice ? ' Senza l\'indice delle schede non so quali sono ancora aperti.'
-    : vivi ? (feedback.length - vivi ? ` Fuori dagli aperti: ${feedback.length - vivi}, il server li salta.` : '')
-    : feedback.length ? ' Nessun feedback è fra gli aperti.' : '';
-  return [
-    `Ordine da accendere (${numeri.length}): ${numeri.map(voce).join(', ')}. Il pacemaker accende una sessione per ciascuno che può partire, a qualunque priorità, una priorità 3 fuori ordine davanti; fuori dall'ordine non comincia nient'altro. Un ordine senza lavori pronti vale come nessun ordine: la coda per urgenza.${coda}`.trim(),
-    ...(pronti === undefined ? [] : [rigaPronti(pronti)]),
-  ].join('\n');
 }
 
 const PERCHE_PROGRAMMA = Object.freeze({
@@ -290,22 +236,99 @@ export function rigaPronti(p) {
     : `ORDINE CORTO: pronti ${n}, ne servono almeno ${p.servono} (2×N)${elenco}. Allungalo coi criteri del mattino.`;
 }
 
+
+// Gli stati in cui un feedback aspetta l'owner: nessuna routine lo prende, e da sé non si muove.
+const ASPETTANO_L_OWNER = ['design', 'aligned', 'unlabeled'];
+
 /**
- * Perché ogni voce dell'ordine che l'ultimo giro non ha acceso non parte, come lo scrive il pacemaker con le sue regole
- * (#2768): senza, un pronto che non parte per ore è muto. Chi è al lavoro o acceso non ha una riga. PURA.
+ * I numeri dell'ordine che non possono partire, con la regola del server (un numero conta se ha un lavoro che una
+ * routine prende adesso o che si sbloccherà da sé): in uno stato che aspetta l'owner (`stato`); in attesa di un
+ * feedback chiuso senza fusione o cancellato, cioè fuori dall'indice (`chiusi`, il server lo sposta in design); in
+ * attesa di uno aperto che nell'ordine non c'è (`attesi`; anche l'unita di un pacchetto nato prima del 30/10, che
+ * aspetta il pacchetto). Nell'ordine occuperebbero un posto senza mai partire. Senza indice non si sa. PURA.
+ * → [{ num, attesi, chiusi, pacchetto, stato? }]
  */
-export function righeAttese(a) {
-  if (a === undefined) return ['Perché non partono: il server non lo dice ancora.'];
-  if (!a || typeof a !== 'object') return ['Perché non partono: il pacemaker non l\'ha ancora scritto.'];
-  const dal = `dal giro delle ${istanteIso(a.atMs)}`;
-  if (a.generale) return [`Perché non partono (${dal}): ${unaRiga(a.generale)}.`];
-  const voci = Array.isArray(a.voci) ? a.voci : [];
-  if (!voci.length) return [`Perché non partono (${dal}): niente, ogni voce aperta dell'ordine è al lavoro o accesa.`];
-  return [
-    `Perché non partono (${dal}):`,
-    ...voci.map((v) => `- #${unaRiga(v && v.numero)} ${unaRiga(v && v.motivo)}`),
-    ...(Number(a.oltre) > 0 ? [`- e altre ${Number(a.oltre)} voci, oltre le prime ${voci.length}`] : []),
-  ];
+export function bloccatiNellOrdine(numeri, indice) {
+  const perNum = new Map((indice || []).map((f) => [String(f.num), f]));
+  const nellOrdine = new Set((numeri || []).map(String));
+  const out = [];
+  for (const n of (numeri || []).map(String)) {
+    const f = perNum.get(n);
+    if (!f) continue;
+    if (ASPETTANO_L_OWNER.includes(f.stato)) { out.push({ num: n, attesi: [], chiusi: [], pacchetto: '', stato: f.stato }); continue; }
+    // Un compito aspettato (#2269) non sta nell'indice delle schede: fuori dall'indice non vuol dire chiuso.
+    const attese = (f.attese || []).map(String).filter((w) => !eCompito(w));
+    const chiusi = attese.filter((w) => !perNum.has(w));
+    const attesi = attese.filter((w) => perNum.has(w) && !nellOrdine.has(w));
+    if (!attesi.length && !chiusi.length) continue;
+    out.push({ num: n, attesi, chiusi, pacchetto: attesi.find((w) => (perNum.get(w).unisce || []).map(String).includes(n)) || '' });
+  }
+  return out;
+}
+
+/**
+ * I numeri che il rifiuto di «accendi» nomina: chi si muove lo decide il server (`vivi`, la sua regola dell'accensione,
+ * select.numeriCheSiMuovono); l'indice dice solo perché non si muove chi resta. Senza `vivi` vale il solo indice. PURA.
+ */
+export function rifiutatiNellOrdine(bloccati, vivi = null) {
+  if (!Array.isArray(vivi)) return bloccati || [];
+  const muove = new Set(vivi.map((n) => String(n).replace(/^#/, '')));
+  return (bloccati || []).filter((b) => !muove.has(String(b.num)));
+}
+
+/** Un numero che non può partire, in una riga, col rimedio. PURA. */
+export function rigaBloccato(b) {
+  if (b.stato) return `#${b.num} è in ${b.stato}: aspetta l'owner, nessuna routine lo prende; toglilo dall'ordine o decidi prima`;
+  const elenco = (l) => l.map((w) => `#${w}`).join(', ');
+  const pezzi = [];
+  if (b.chiusi && b.chiusi.length) {
+    const uno = b.chiusi.length === 1;
+    pezzi.push(`#${b.num} aspetta ${elenco(b.chiusi)}, chius${uno ? 'o' : 'i'} senza fusione: non si scioglie, e il server lo sposta in design; togli l'attesa o togli #${b.num}`);
+  }
+  if (b.pacchetto) pezzi.push(`#${b.num} è unita nel pacchetto #${b.pacchetto}, che non è nell'ordine: al suo posto metti #${b.pacchetto}`);
+  else if (b.attesi && b.attesi.length) {
+    const uno = b.attesi.length === 1;
+    pezzi.push(`#${b.num} aspetta ${elenco(b.attesi)}, ancora apert${uno ? 'o' : 'i'} e fuori dall'ordine: metti anche ${uno ? 'lui' : 'loro'}, o togli #${b.num}`);
+  }
+  return pezzi.join('; ');
+}
+
+/** Perché un numero dell'ordine non parte, in poche parole, per la riga dell'ordine. PURA. */
+function percheFermo(b) {
+  if (b.stato) return 'aspetta l\'owner';
+  const chiusi = (b.chiusi || []).length;
+  const nota = chiusi ? ` (${chiusi === 1 ? 'chiuso' : 'chiusi'} senza fusione: non si scioglie)` : '';
+  return `aspetta ${[...(b.attesi || []), ...(b.chiusi || [])].map((w) => `#${w}`).join(', ')}${nota}`;
+}
+
+/**
+ * L'ordine con lo stato di ogni numero secondo l'indice: chi non è fra gli aperti il server lo salta, chi aspetta fuori
+ * non parte. `vivi`: i numeri che il server muove adesso (la sua regola dell'ordine, select.numeriCheSiMuovono), null se
+ * non li ha detti: decidono loro chi è pronto, e un ordine senza nessuno vale come nessun ordine. `pronti`: il conto del
+ * server contro i 2×N (rigaPronti), undefined se non chiesto. PURA.
+ */
+export function rigaOrdine(numeri, indice, { vivi = null, pronti = undefined } = {}) {
+  if (!numeri.length) return 'Nessun ordine: il pacemaker accende per urgenza, come ripiego, con le priorità basse chiuse fino al rinnovo.';
+  const perNum = new Map((indice || []).map((f) => [String(f.num), f]));
+  const conIndice = (indice || []).length > 0;
+  const bloccati = new Map(bloccatiNellOrdine(numeri, indice).map((b) => [b.num, b]));
+  const dalServer = Array.isArray(vivi) ? new Set(vivi.map((n) => String(n).replace(/^#/, ''))) : null;
+  const fermoDalServer = (n) => (dalServer && !dalServer.has(n) && !bloccati.has(n) ? ', il server non lo muove adesso' : '');
+  const voce = (n) => (eCompito(n) ? `compito ${n}`
+    : !conIndice ? `#${n}${fermoDalServer(n) ? ' (il server non lo muove adesso)' : ''}`
+      : !perNum.has(n) ? `#${n} (non fra gli aperti)`
+        : `#${n} (${perNum.get(n).stato || 'aperto'}${bloccati.has(n) ? `, non parte: ${percheFermo(bloccati.get(n))}` : fermoDalServer(n)})`);
+  const conPronti = (riga) => [riga, ...(pronti === undefined ? [] : [rigaPronti(pronti)])].join('\n');
+  if (dalServer && !dalServer.size) {
+    return conPronti(`Ordine scritto (${numeri.length}): ${numeri.map(voce).join(', ')}. NON VALE: il server non muove adesso nessuno di questi numeri, quindi fa come senza ordine: la coda per urgenza. Togli i numeri fermi o metti quelli che aspettano.${bloccati.size ? ` ${[...bloccati.values()].map(rigaBloccato).join('; ')}.` : ''}`);
+  }
+  const feedback = numeri.filter((n) => !eCompito(n));
+  const aperti = conIndice ? feedback.filter((n) => perNum.has(n)).length : feedback.length;
+  const coda = !conIndice ? ' Senza l\'indice delle schede non so quali sono ancora aperti né chi aspetta chi.'
+    : aperti ? (feedback.length - aperti ? ` Fuori dagli aperti: ${feedback.length - aperti}, il server li salta.` : '')
+    : feedback.length ? ' Nessun feedback è fra gli aperti.' : '';
+  const fermi = bloccati.size ? ` Non possono partire ${bloccati.size}: ${[...bloccati.values()].map(rigaBloccato).join('; ')}.` : '';
+  return conPronti(`Ordine da accendere (${numeri.length}): ${numeri.map(voce).join(', ')}. Il pacemaker accende una sessione per ciascuno che può partire, a qualunque priorità, una priorità 3 fuori ordine davanti; fuori dall'ordine non comincia nient'altro. Un ordine senza lavori pronti vale come nessun ordine: la coda per urgenza.${coda}${fermi}`.trim());
 }
 
 const STATI_CHE_FERMANO = Object.freeze({ aperta: 'aspetta l\'owner', in_smistamento: 'in smistamento' });
@@ -332,31 +355,30 @@ export function righeDomandeFerme(domande, { indice = [], ordine = [], quando = 
   return voci.sort((a, b) => a.prima - b.prima || a.num - b.num).map((v) => v.riga);
 }
 
-/** Il contesto intero, in testo. PURA rispetto ai suoi ingressi. `ferme`: le righe di righeDomandeFerme, o il motivo per cui mancano. */
-export function testoContesto({ ruolo, schede, indice, rami, fuori = null, giorni = 30, indiceDel = '', ferme = null }) {
-  const numero = (s) => String(s.numero).replace(/^#/, '');
-  const perNum = new Map((indice || []).map((f) => [f.num, f]));
-  // Con l'indice valgono solo le schede dei feedback ancora aperti: le altre sono di feedback chiusi da allora.
-  const aperte = indice && indice.length ? schede.filter((s) => perNum.has(numero(s))) : schede;
-  const ordinate = [...aperte].sort((a, b) => Number(numero(a)) - Number(numero(b)));
-  const senza = (indice || []).filter((f) => !schede.some((s) => numero(s) === f.num));
-  const chiuse = schede.length - aperte.length;
-  return [
-    ruolo.trim(), '',
-    `## Schede (${aperte.length})`, '',
-    ...(indiceDel ? [`Aperti secondo l'indice del ${indiceDel}: un feedback nato dopo non c'è (npm run feedback:schede -- elenca).`, ''] : []),
-    ...ordinate.map((s) => rigaScheda(s, perNum.get(numero(s)))),
-    ...(senza.length ? ['', `Senza scheda (${senza.length}): ${senza.map((f) => `#${f.num}`).join(', ')}. Si scrivono con npm run feedback:schede -- scrivi.`] : []),
-    ...(chiuse ? ['', `Fuori: ${chiuse} schede di feedback che l'indice non ha più fra gli aperti.`] : []),
-    ...(ferme ? ['', `## Domande che fermano un feedback (${Array.isArray(ferme) ? ferme.length : '?'})`, '',
-      ...(Array.isArray(ferme) ? (ferme.length ? ferme : ['Nessuna: nessun feedback aperto aspetta una domanda.']) : [String(ferme)]),
-      'Le smista il compito «Gestisci la domanda»: tu non le rispondi, ma un feedback fermo non si accende.'] : []),
-    '', `## Rami in corso (${rami.length})`, '',
-    ...rami.map(rigaRamo),
-    ...(rigaFuori(fuori, giorni) ? ['', rigaFuori(fuori, giorni)] : []),
-    '', '## Spesa', '',
-    'Questo strumento non la sa: chiedi all\'owner il consumo della settimana dell\'account (Gestione → Automazioni), non la somma dei biglietti.',
-  ].join('\n');
+// Il contesto si legge intero a ogni turno del manutentore: oltre questa misura conviene dividerlo (la spec ne stima
+// 240k per 791 schede). Il fattore caratteri→token è quello di tutto Filo (schede.mjs carica filoContesto).
+export const TOKEN_DA_DIVIDERE = 200_000;
+const tokenDi = (caratteri) => Math.ceil(caratteri / globalThis.SN_FILO_CONTESTO.CARATTERI_PER_TOKEN);
+
+/**
+ * Le schede di questo giro: senza filtro tutte; con `priorita` le urgenti e quelle da quella priorità in su, con `turno`
+ * ({ i, n }) l'i-esima parte delle altre (la spec: «solo le priorità alte e il resto a turni»). PURA. → { scelte, nota }
+ */
+export function schedeDelGiro(schede, perNum, { priorita = null, turno = null } = {}) {
+  if (priorita === null && !turno) return { scelte: schede, nota: '' };
+  const num = (s) => String(s.numero).replace(/^#/, '');
+  const alta = (s) => s.urgente === true || (priorita !== null && Number.isInteger(perNum.get(num(s))?.priorita) && perNum.get(num(s)).priorita >= priorita);
+  const alte = schede.filter(alta);
+  const resto = schede.filter((s) => !alta(s));
+  const passo = turno ? Math.ceil(resto.length / turno.n) : 0;
+  const delTurno = turno ? resto.slice((turno.i - 1) * passo, turno.i * passo) : [];
+  const scelte = [...alte, ...delTurno].sort((a, b) => Number(num(a)) - Number(num(b)));
+  const pezzi = [
+    priorita !== null ? `${alte.length} da priorità ${priorita} in su o urgenti` : alte.length ? `${alte.length} urgenti` : '',
+    turno ? `${delTurno.length} delle altre, turno ${turno.i} di ${turno.n}${delTurno.length ? ` (da #${num(delTurno[0])} a #${num(delTurno[delTurno.length - 1])})` : ''}` : '',
+  ].filter(Boolean);
+  const altriTurni = turno && turno.n > 1 ? ` Gli altri turni: --turno ${Array.from({ length: turno.n }, (_, k) => k + 1).filter((k) => k !== turno.i).map((k) => `${k}/${turno.n}`).join(', ')}.` : '';
+  return { scelte, nota: `Giro ridotto: ${scelte.length} schede su ${schede.length} (${pezzi.join('; ')}); fuori da questo giro ${schede.length - scelte.length}.${altriTurni}` };
 }
 
 /**
@@ -381,7 +403,8 @@ async function domandeFerme(cred, indice, ordine = []) {
   }
 }
 
-const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--urgenza', '--alle', '--ambito'];
+const CON_VALORE = ['--cartella', '--clone-server', '--giorni', '--ticket', '--versione', '--giorno', '--priorita', '--perche', '--da', '--a', '--cursore', '--limite', '--turno', ...OPZIONI_COMPITO];
+const titoloDelCompito = (argv) => senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' ');
 
 /** Gli argomenti senza le opzioni né i loro valori: un `--ticket X` non deve finire in un testo scritto. PURA. */
 export function senzaOpzioni(args) {
@@ -417,7 +440,8 @@ function opzione(argv, nome) {
 // Il segno «lavoro server» lo mette chi apre (#2217): dice dove sta il codice, non la fiducia, che resta dell'owner.
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 const OPZIONI_DI = Object.freeze({
-  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: ['--urgenza', '--alle', '--ambito', '--ticket'],
+  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
+  interventi: ['--giorni', '--ticket'], leggi: ['--breve', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
 /** Le opzioni di `cmd` che npm si è preso (`npm_config_*`), come le riprende lo strumento della sessione locale. */
@@ -425,7 +449,7 @@ export async function opzioniDaNpm(cmd, env = {}) {
   const opzioni = OPZIONI_DI[cmd];
   if (!opzioni) return { args: [], nota: null };
   const { argomentiDaNpm } = await import('./lib/argomenti.mjs');
-  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => !OPZIONI_SERVER.includes(o)) });
+  const r = argomentiDaNpm(env || {}, { opzioni, conValore: opzioni.filter((o) => CON_VALORE.includes(o)) });
   return { args: r.args || [], nota: r.nota || null, ...(r.errore ? { errore: r.errore } : {}) };
 }
 // senzaOpzioni toglie ogni `--x`: un `--sever` sparirebbe dal titolo e il feedback nascerebbe senza segno. Il segno
@@ -445,6 +469,39 @@ export function rigaSegnoServer(chiesto, r) {
   return 'SEGNO NON MESSO: il server non ha confermato «lavoro server» (forse non lo conosce ancora). Il feedback esiste: non riaprirlo e non chiedere il segno all\'owner. Se è fidato mettilo nell\'ordine lo stesso: il primo giro consegna «design --reason locale» e il server lo segna da sé.';
 }
 
+/** `--priorita 2` e `--turno 1/3` del contesto → { ok, filtro } o { ok: false, motivo }. PURA. */
+export function filtroDaArgomenti(argv) {
+  const p = opzione(argv, '--priorita');
+  const t = opzione(argv, '--turno');
+  const filtro = {};
+  if (p !== undefined) {
+    if (!/^[0-3]$/.test(String(p))) return { ok: false, motivo: `--priorita vuole un numero da 0 a 3, non «${String(p).slice(0, 20)}»` };
+    filtro.priorita = Number(p);
+  }
+  if (t !== undefined) {
+    const m = /^(\d{1,2})\/(\d{1,2})$/.exec(String(t));
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > Number(m[2])) return { ok: false, motivo: `--turno vuole i/n, con i da 1 a n (--turno 1/3), non «${String(t).slice(0, 20)}»` };
+    filtro.turno = { i: Number(m[1]), n: Number(m[2]) };
+  }
+  return { ok: true, filtro };
+}
+
+/** `trova` per i file probabili dai file di git dell'app e del clone del server `clone` (trovaInGit); un git che non legge: null. */
+function trovaDelleSchede(root, clone) {
+  // I file di main, non della cartella: chi lancia può stare su un ramo qualunque.
+  const git = (dir, args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
+  const elenco = (dir) => {
+    let testo;
+    try { testo = git(dir, ['ls-tree', '-r', '--name-only', '--full-tree', 'origin/main']); } catch (_) { testo = git(dir, ['ls-files']); }
+    return testo.split('\n').filter(Boolean);
+  };
+  try {
+    let delServer = null;
+    if (clone) { try { delServer = elenco(clone); } catch (_) { /* senza, i file del server sono «non so» */ } }
+    return trovaInGit(elenco(root), delServer);
+  } catch (_) { return null; }
+}
+
 const NUMERO_RE = /^#?[1-9]\d{0,6}(?:\.[1-9]\d{0,3})?$/;
 const numeroDi = (v) => (NUMERO_RE.test(String(v || '').trim()) ? String(v).trim().replace(/^#/, '') : '');
 // Un compito senza feedback nell'ordine e nelle attese (#2269): il suo id, come lo dà il comando `compito`.
@@ -456,12 +513,10 @@ export const voceDi = (v) => (eCompito(String(v || '').trim().toUpperCase()) ? S
 
 const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
-// Le pagine che `--tutte` segue: 500 da 200 sono centomila biglietti, anni al ritmo di oggi.
-export const RAPPORTI_PAGINE_MAX = 500;
 
 /**
- * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti] [--cursore C] [--limite L] [--tutte] [--json]`
- * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, json } | { ok:false, motivo }. PURA.
+ * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
+ * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, sessioni, json } | { ok:false, motivo }. PURA.
  */
 export function richiestaRapporti(argv, nowMs = Date.now()) {
   const [n, altro] = senzaOpzioni((argv || []).slice(1));
@@ -481,9 +536,11 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   const somma = argv.includes('--somma');
   const cache = argv.includes('--cache');
   const rifiuti = argv.includes('--rifiuti');
-  const conto = cache ? '--cache' : (rifiuti ? '--rifiuti' : '');
+  const sessioni = argv.includes('--sessioni');
+  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni]].filter(([, si]) => si).map(([nome]) => nome);
+  const conto = conti[0] || '';
   const tutte = Boolean(conto) || argv.includes('--tutte');
-  if (cache && rifiuti) return ko('o --cache o --rifiuti: un conto per volta');
+  if (conti.length > 1) return ko(`${conti.join(' o ')}: un conto per volta`);
   if (somma && tutte) return ko(`--somma dà solo il conto, senza pagine: ${conto ? `${conto} le legge tutte, va da solo` : '--tutte non serve'}`);
   if (conto && cursore !== undefined) return ko(`${conto} legge la finestra intera: il cursore non serve`);
   if (argv.includes('--sottonumeri') && !n) return ko('--sottonumeri vuole il numero del feedback');
@@ -496,7 +553,9 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   if (somma) dati.somma = true;
   if (cursore !== undefined) dati.cursore = String(cursore);
   if (limite !== undefined) dati.limite = Number(limite);
-  return { ok: true, dati, tutte, cache, rifiuti, json: argv.includes('--json') };
+  // La finestra intera a pagine piene (#3103): la grandezza la sceglie il server, che ne tiene il tetto.
+  if (tutte) dati.tutte = true;
+  return { ok: true, dati, tutte, cache, rifiuti, sessioni, json: argv.includes('--json') };
 }
 
 const dollari = (n) => `${(Number(n) || 0).toFixed(2)} $`;
@@ -530,24 +589,30 @@ export function righeCosto(r, schede = []) {
   return out;
 }
 
-/** Le pagine di `rapporti --tutte`, col cursore, fino all'ultima: { ok, ...ultima, rapporti, pagine } | il rifiuto. */
-export async function tutteLePagine(chiamata, dati) {
-  let r = await chiamata(dati);
-  if (r.ok === false) return r;
-  const rapporti = [...(r.rapporti || [])];
-  let pagine = 1;
-  while (r.cursore) {
-    if (pagine >= RAPPORTI_PAGINE_MAX) return { ok: false, reason: 'troppe_pagine', detail: `oltre ${RAPPORTI_PAGINE_MAX} pagine: stringi la finestra (--da, --a)` };
-    r = await chiamata(Object.assign({}, dati, { cursore: r.cursore }));
-    if (r.ok === false) return r;
-    rapporti.push(...(r.rapporti || []));
-    pagine += 1;
-  }
-  return Object.assign({}, r, { rapporti, cursore: null, pagine });
-}
+export { RAPPORTI_PAGINE_MAX, tutteLePagine, SCADENZA_CACHE_S, ATTESA_BLOCCANTE_MAX_S };
 
-// La durata della cache dei sotto-agenti: un'attesa che la supera fa riscrivere il contesto al turno dopo (#2121).
-export const SCADENZA_CACHE_S = 300;
+// Le famiglie dei comandi di prova che i ruoli fanno lanciare (#2793), in ordine: vince la prima che il comando nomina.
+export const FAMIGLIE_COMANDO = Object.freeze([
+  ['finish:check', /finish:check|finish-local\.mjs\S*\s+--check/],
+  ['prove importanti', /test:importanti|test-importanti\.mjs/],
+  ['unit', /test:unit|run-unit-tests\.mjs|unit-con-riprova\.mjs|node\s+--test\b/],
+  ['prove del giro', /playwright\s+test\s+\S*tests\/verifica/],
+  ['spec-su-main', /spec-su-main\.mjs/],
+  ['prova-test-nuovi', /prova-test-nuovi\.mjs/],
+  ['consegna', /routine-channel\.mjs\S*\s+deliver\b/],
+  ['test:prova', /test:prova|tests\/agent\/prova\.mjs/],
+  ['spec mirati', /playwright\s+test\b/],
+]);
+
+/** La famiglia di una voce di rewarm: il comando di prova, il sotto-agente, o la causa com'è. PURA. */
+export function famigliaAttesa(voce) {
+  const strumento = String((voce && voce.strumento) || '_');
+  if (strumento === 'Agent' || strumento === 'Task') return 'sotto-agente';
+  if (strumento !== 'Bash' && strumento !== 'PowerShell' && strumento !== 'Monitor') return strumento;
+  const cosa = String((voce && voce.cosa) || '');
+  const f = FAMIGLIE_COMANDO.find(([, re]) => re.test(cosa));
+  return f ? f[0] : 'altro comando';
+}
 
 // I dollari della cache di un rapporto: quelli scritti dal rapporto, o la stima dei rapporti nati prima del campo.
 function dollariCache(rep, cw, rw) {
@@ -578,7 +643,17 @@ export function contoCache(rapporti) {
   const vuoto = () => ({
     biglietti: 0, conRapporto: 0, usd: 0, turni: 0, cacheTok: 0, cacheUsd: 0, rewarmTurni: 0, rewarmTok: 0, rewarmUsd: 0,
     attese: 0, bigliettiConAttese: 0, sovrapprezzo: 0, risparmioMax: 0, risparmioSeTutto: 0, stimati: 0,
+    // #2869: i token dei risultati per strumento e i rewarm per causa, dai rapporti che li portano.
+    conContesto: 0, contesto: {}, conCause: 0, cause: {},
+    // #2793: i rewarm dopo un'attesa oltre il tetto di una chiamata bloccante, per famiglia di comando.
+    conVoci: 0, oltre: {},
   });
+  const somma = (dest, src) => {
+    for (const [k, g] of Object.entries(src && typeof src === 'object' ? src : {})) {
+      const d = dest[k] || (dest[k] = {});
+      for (const [campo, n] of Object.entries(g && typeof g === 'object' ? g : {})) if (Number.isFinite(Number(n))) d[campo] = (d[campo] || 0) + Number(n);
+    }
+  };
   const ruoli = new Map();
   const totale = vuoto();
   for (const b of Array.isArray(rapporti) ? rapporti : []) {
@@ -597,6 +672,20 @@ export function contoCache(rapporti) {
       }, dollariCache(rep, cw, rw));
     }
     for (const g of [ruoli.get(ruolo), totale]) for (const [k, v] of Object.entries(dati)) g[k] += v;
+    const contesto = rep && rep.contesto && typeof rep.contesto === 'object' ? rep.contesto.perStrumento : null;
+    const cause = rep && rep.rewarm && typeof rep.rewarm === 'object' ? rep.rewarm.perCausa : null;
+    const voci = rep && rep.rewarm && Array.isArray(rep.rewarm.voci) ? rep.rewarm.voci : null;
+    const oltre = {};
+    for (const v of voci || []) {
+      if (!(Number(v && v.s) >= ATTESA_BLOCCANTE_MAX_S)) continue;
+      const spostata = String(v.cosa || '').endsWith(SEGNO_SPOSTATA) ? 1 : 0;
+      somma(oltre, { [famigliaAttesa(v)]: { turni: 1, s: Number(v.s) || 0, usd: Number(v.usd) || 0, spostate: spostata } });
+    }
+    for (const g of [ruoli.get(ruolo), totale]) {
+      if (contesto) { g.conContesto += 1; somma(g.contesto, contesto); }
+      if (cause) { g.conCause += 1; somma(g.cause, cause); }
+      if (voci) { g.conVoci += 1; somma(g.oltre, oltre); }
+    }
   }
   const chiudi = (g) => Object.assign(g, {
     saldo: g.risparmioMax - g.sovrapprezzo,
@@ -609,6 +698,9 @@ export function contoCache(rapporti) {
   };
 }
 
+// Le voci per riga del dettaglio di `rapporti --cache`: le altre si contano, e --json le dà tutte.
+export const CACHE_DETTAGLIO_MAX = 8;
+
 /** `rapporti --cache` da leggere: una riga per ruolo, il totale, e il limite della stima. PURA. */
 export function righeCache(conto, finestra = null) {
   const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '0 %');
@@ -620,11 +712,37 @@ export function righeCache(conto, finestra = null) {
     + ` · attese ≥${SCADENZA_CACHE_S} s: ${g.attese} su ${g.bigliettiConAttese} biglietti`
     + ` · ora: sovrapprezzo ${dollari(g.sovrapprezzo)}, risparmio max ${dollari(g.risparmioMax)}, saldo ${conSegno(g.saldo)}`
     + ` (conviene sopra il ${pct(g.soglia, 1)} di rewarm)`;
+  // #2869: sotto ogni ruolo, cosa riempie il contesto e cosa ha preceduto i rewarm, dai più grossi.
+  const primi = (o, peso) => Object.entries(o || {}).sort((a, b) => peso(b[1]) - peso(a[1]));
+  const dettaglio = (g) => {
+    const out = [];
+    if (g.conContesto) {
+      const tot = Object.values(g.contesto).reduce((t, x) => t + (Number(x.tok) || 0), 0);
+      const voci = primi(g.contesto, (x) => Number(x.tok) || 0);
+      out.push(`    contesto, token dei risultati (${g.conContesto} rapporti): ${mtok(tot)} · `
+        + `${voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${mtok(x.tok)} (${pct(x.tok, tot)}, ${x.n || 0} risultati)`).join(', ')}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altri ${voci.length - CACHE_DETTAGLIO_MAX} strumenti` : ''}`);
+    }
+    if (g.conCause) {
+      const voci = primi(g.cause, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm per causa (${g.conCause} rapporti): ${voci.length ? voci.slice(0, CACHE_DETTAGLIO_MAX).map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)}`
+        + ` (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s, ${x.scaduti || 0} oltre ${SCADENZA_CACHE_S} s = ${dollari(x.scadutiUsd)})`).join(', ') : 'nessuno'}`
+        + `${voci.length > CACHE_DETTAGLIO_MAX ? `, e altre ${voci.length - CACHE_DETTAGLIO_MAX} cause` : ''}`);
+    }
+    if (g.conVoci) {
+      const voci = primi(g.oltre, (x) => Number(x.usd) || 0);
+      out.push(`    rewarm dopo un'attesa oltre ${ATTESA_BLOCCANTE_MAX_S} s, per comando (${g.conVoci} rapporti, voci elencate): `
+        + `${voci.length ? voci.map(([k, x]) => `${k} ${x.turni || 0} = ${dollari(x.usd)} (attesa media ${x.turni ? Math.round((x.s || 0) / x.turni) : 0} s`
+          + `${x.spostate ? `, ${x.spostate} spostate in sottofondo al timeout` : ''})`).join(', ') : 'nessuno'}`);
+    }
+    return out;
+  };
   const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
   return [
     `Cache dei sotto-agenti${quando}, per ruolo (costo della sessione, senza l'orchestratore):`,
-    ...conto.perRuolo.map((g) => riga(g.ruolo, g)),
+    ...conto.perRuolo.flatMap((g) => [riga(g.ruolo, g), ...dettaglio(g)]),
     riga('TOTALE', conto.totale),
+    ...dettaglio(conto.totale),
     `Il risparmio è un tetto: il rewarm conta ogni causa, non solo le attese oltre ${SCADENZA_CACHE_S} s.`,
     ...(conto.totale.stimati ? [`${conto.totale.stimati} rapporti senza i dollari della cache (nati prima del campo, o il server non lo tiene): stimati tutti al listino del primo modello, sotto-agenti compresi.`] : []),
   ];
@@ -704,6 +822,186 @@ export function righeRifiuti(conto, finestra = null) {
   ];
 }
 
+// ── L'insieme delle sessioni (#2123): modelli, falliti per causa, chiamate più lente, contesto iniziale per ruolo ──
+
+// Le righe di ogni elenco di `rapporti --sessioni`: le altre si contano, e --json le dà tutte (le lente restano dieci).
+export const SESSIONI_RIGHE_MAX = 10;
+
+/** La causa di un errore, senza quello che cambia da una volta all'altra: percorsi, testi fra virgolette, numeri. PURA. */
+export function causaErrore(errore) {
+  return unaRiga(errore)
+    .replace(/(?:[A-Za-z]:)?(?:[~.]{0,2}[\\/][^\s'"«»`:,;()[\]]+)+/g, '…')
+    .replace(/(^|[\s(=:])(["'`«])[^"'`»\n]{0,200}?(["'`»])(?=$|[\s),.;:])/g, '$1$2…$3')
+    .replace(/\d+(?:[.,]\d+)*/g, 'N')
+    .slice(0, 100);
+}
+
+/**
+ * Il conto di `rapporti --sessioni` sui biglietti della finestra: spesa per modello (sessione e orchestratore, come
+ * i rapporti la portano), chiamate fallite per causa e per strumento, le chiamate più lente, il contesto iniziale per ruolo.
+ * Un biglietto non fidato porta solo numeri: si conta, e resta fuori dalle voci. PURA.
+ */
+export function contoSessioni(rapporti) {
+  const out = {
+    biglietti: 0, conRapporto: 0, nonFidati: 0, usd: 0,
+    perModello: [], senzaDettaglio: { usd: 0, parti: 0 },
+    falliti: { elencati: 0, dichiarati: 0, biglietti: 0, perCausa: [], perStrumento: [] },
+    lente: [], attese: 0, contestoIniziale: [],
+    // #3262: i messaggi dove più chiamate in fila hanno sommato le attese, e i biglietti le cui attese sommate superano
+    // la loro durata (lo stesso tempo contato più volte). Solo numeri: il nome lo rifà cosaDelBlocco.
+    fermi: [], fermiTotali: 0, oltreDurata: 0,
+  };
+  const fermi = [];
+  const modelli = new Map();
+  const cause = new Map();
+  const strumenti = new Map();
+  const contesti = new Map();
+  const lente = [];
+  // Le parti di un biglietto (la sessione, l'orchestratore) divise per modello; senza `perModello` vale l'unico modello.
+  const dividi = (parte, usd, ticket) => {
+    const per = parte.perModello && typeof parte.perModello === 'object' ? Object.entries(parte.perModello) : [];
+    const modelliParte = Array.isArray(parte.models) ? parte.models : [];
+    const voci = per.length ? per.map(([m, g]) => [m, Number(g && g.usd) || 0]) : (modelliParte.length === 1 ? [[modelliParte[0], usd]] : []);
+    out.usd += usd;
+    if (!voci.length) {
+      if (usd > 0) { out.senzaDettaglio.usd += usd; out.senzaDettaglio.parti += 1; }
+      return;
+    }
+    for (const [m, v] of voci) {
+      const k = unaRiga(m) || '_';
+      const g = modelli.get(k) || { usd: 0, biglietti: new Set() };
+      g.usd += v;
+      g.biglietti.add(ticket);
+      modelli.set(k, g);
+    }
+  };
+  const conta = (mappa, k, dati, ticket, ruolo) => {
+    const g = mappa.get(k) || Object.assign({ n: 0, biglietti: new Set(), ruoli: new Set() }, dati);
+    g.n += 1;
+    g.biglietti.add(ticket);
+    g.ruoli.add(ruolo);
+    mappa.set(k, g);
+  };
+  (Array.isArray(rapporti) ? rapporti : []).forEach((b, i) => {
+    if (!b || typeof b !== 'object') return;
+    out.biglietti += 1;
+    const ticket = unaRiga(b.ticket) || `#${i}`;
+    if (b.nonFidato === true) out.nonFidati += 1;
+    const rep = b.report && typeof b.report === 'object' ? b.report : null;
+    const ruolo = unaRiga(b.ruolo || b.role || (rep && rep.role)) || '?';
+    const num = unaRiga(b.num);
+    if (rep) {
+      out.conRapporto += 1;
+      // Spesa per modello e contesto iniziale viaggiano nelle note (il server rifiuta i campi che non conosce).
+      const note = Array.isArray(rep.notes) ? rep.notes.map(String) : [];
+      const daNota = (leggi, prefisso) => { for (const n of note) if (n.startsWith(prefisso)) { const v = leggi(n); if (v) return v; } return null; };
+      dividi({ ...rep, perModello: rep.perModello || daNota(leggiNotaModelli, `${NOTA_MODELLI}:`) }, Number(rep.costUsd) || 0, ticket);
+      if (rep.orchestrator && typeof rep.orchestrator === 'object') {
+        dividi({ ...rep.orchestrator, perModello: rep.orchestrator.perModello || daNota(leggiNotaModelli, `orchestratore: ${NOTA_MODELLI}:`) }, Number(rep.orchestrator.costUsd) || 0, ticket);
+      }
+      out.falliti.dichiarati += Number(rep.tools && rep.tools.errors) || 0;
+      const ci = rep.contestoIniziale && typeof rep.contestoIniziale === 'object' ? rep.contestoIniziale : daNota(leggiNotaContestoIniziale, `${NOTA_CONTESTO_INIZIALE}:`);
+      if (ci) {
+        const quando = Number(b.createdAtMs) || Date.parse(String(rep.startedAt || '')) || 0;
+        const c = contesti.get(ruolo) || { primo: [], ruolo: [] };
+        for (const k of ['primo', 'ruolo']) if (Number(ci[k]) > 0) c[k].push({ quando, tok: Number(ci[k]) });
+        contesti.set(ruolo, c);
+      }
+    }
+    const falliti = Array.isArray(b.strumentiFalliti) ? b.strumentiFalliti : [];
+    if (falliti.length) out.falliti.biglietti += 1;
+    for (const f of falliti) {
+      if (!f || typeof f !== 'object') continue;
+      out.falliti.elencati += 1;
+      const strumento = unaRiga(String(f.nome || '').split(':')[0]) || '?';
+      const causa = causaErrore(f.errore) || '(senza testo)';
+      conta(cause, `${strumento}\u0000${causa}`, { strumento, causa, esempio: unaRiga(f.errore).slice(0, 160) }, ticket, ruolo);
+      conta(strumenti, strumento, { strumento }, ticket, ruolo);
+    }
+    for (const a of Array.isArray(b.attese) ? b.attese : []) {
+      if (!a || !(Number(a.secondi) > 0)) continue;
+      out.attese += 1;
+      // L'attesa dichiarata dal fornitore prima di ritentare non è una chiamata: la conta già il rewarm per causa.
+      if (String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)) continue;
+      lente.push({ secondi: Math.round(Number(a.secondi)), ruolo, num, cosa: unaRiga(a.cosa), quando: Number(b.createdAtMs) || 0 });
+    }
+    if (!rep || b.nonFidato === true) return;
+    const sommaAttese = (Array.isArray(b.attese) ? b.attese : [])
+      .filter((a) => a && !String(a.cosa || '').startsWith(`${ATTESA_FORNITORE}:`)).reduce((t, a) => t + (Number(a.secondi) || 0), 0);
+    if (Number(rep.durationS) > 0 && sommaAttese > Number(rep.durationS)) out.oltreDurata += 1;
+    for (const x of Array.isArray(rep.blocchiMessaggio) ? rep.blocchiMessaggio : []) {
+      const secondi = Math.round(Number(x && x.s));
+      const chiamate = Math.round(Number(x && x.chiamate));
+      if (!(secondi > 0) || !(chiamate > 1)) continue;
+      const aspetta = Math.min(chiamate, Math.max(0, Math.round(Number(x.aspetta)) || 0));
+      fermi.push({ secondi, ruolo, num, chiamate, aspetta, quando: Number(b.createdAtMs) || 0 });
+    }
+  });
+  out.fermiTotali = fermi.length;
+  out.fermi = fermi.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
+  const chiudi = (g) => Object.assign({}, g, { biglietti: g.biglietti.size, ruoli: [...g.ruoli].sort() });
+  out.usd = arrotondaUsd(out.usd);
+  out.senzaDettaglio.usd = arrotondaUsd(out.senzaDettaglio.usd);
+  out.perModello = [...modelli].map(([modello, g]) => ({ modello, usd: arrotondaUsd(g.usd), biglietti: g.biglietti.size }))
+    .sort((x, y) => y.usd - x.usd || x.modello.localeCompare(y.modello));
+  out.falliti.perCausa = [...cause.values()].map(chiudi).sort((x, y) => y.n - x.n || y.biglietti - x.biglietti || x.causa.localeCompare(y.causa));
+  out.falliti.perStrumento = [...strumenti.values()].map(chiudi).sort((x, y) => y.n - x.n || x.strumento.localeCompare(y.strumento));
+  out.lente = lente.sort((x, y) => y.secondi - x.secondi || y.quando - x.quando).slice(0, SESSIONI_RIGHE_MAX);
+  // La media, e quella della metà più vecchia contro la più nuova: una crescita si vede come un salto fra le due.
+  const misura = (voci) => {
+    if (!voci.length) return null;
+    const media = (xs) => Math.round(xs.reduce((t, x) => t + x.tok, 0) / xs.length);
+    const ord = voci.slice().sort((x, y) => x.quando - y.quando);
+    const meta = Math.floor(ord.length / 2);
+    return { n: voci.length, media: media(voci), ...(ord.length >= 4 ? { primaMeta: media(ord.slice(0, meta)), secondaMeta: media(ord.slice(meta)) } : {}) };
+  };
+  out.contestoIniziale = [...contesti].map(([ruolo, c]) => ({ ruolo, primo: misura(c.primo), conIlRuolo: misura(c.ruolo) }))
+    .filter((x) => x.primo || x.conIlRuolo)
+    .sort((x, y) => x.ruolo.localeCompare(y.ruolo));
+  return out;
+}
+
+const arrotondaUsd = (n) => Math.round((Number(n) || 0) * 10000) / 10000;
+
+/** `rapporti --sessioni` da leggere: le quattro voci, ognuna con le sue prime righe. PURA. */
+export function righeSessioni(conto, finestra = null) {
+  const pct = (a, b) => (b ? `${(100 * a / b).toFixed(1)} %` : '0 %');
+  const durata = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`);
+  const ktok = (n) => `${(n / 1000).toFixed(1)}k`;
+  const ruoli = (xs) => (xs.length > 4 ? `${xs.slice(0, 4).join(', ')} e altri ${xs.length - 4}` : xs.join(', '));
+  const nomeModello = (m) => (m === '_' ? '(senza modello)' : `${m} (${NOMI_TARIFFA[famigliaPrezzo(m).key]})`);
+  const altre = (n, cosa) => (n > 0 ? [`  e altre ${n} ${cosa}: --json per l'elenco intero`] : []);
+  const quando = finestra ? ` dal ${finestra.da} al ${finestra.a}` : '';
+  const c = conto;
+  const out = [`Sessioni${quando}: ${c.biglietti} biglietti (${c.conRapporto} col rapporto${c.nonFidati ? `, ${c.nonFidati} non fidati: solo numeri, fuori da queste voci` : ''})`];
+  out.push(`Spesa per modello, ${dollari(c.usd)} in tutto:`);
+  out.push(...c.perModello.map((x) => `  ${nomeModello(x.modello)}: ${dollari(x.usd)} (${pct(x.usd, c.usd)}) in ${x.biglietti} biglietti`));
+  if (c.senzaDettaglio.usd > 0) out.push(`  senza la divisione per modello (rapporti nati prima, con più modelli): ${dollari(c.senzaDettaglio.usd)} (${pct(c.senzaDettaglio.usd, c.usd)}) in ${c.senzaDettaglio.parti} parti`);
+  if (!c.perModello.length && !(c.senzaDettaglio.usd > 0)) out.push('  nessuna spesa nei rapporti');
+  const f = c.falliti;
+  const dichiarati = f.dichiarati > f.elencati ? `; i rapporti ne dichiarano ${f.dichiarati}, gli elenchi si fermano a ${ELENCO_MAX_VOCI} per biglietto` : '';
+  out.push(`Chiamate fallite per causa, ${f.elencati} in ${f.biglietti} biglietti${dichiarati}:`);
+  out.push(...f.perCausa.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento} · ${x.causa}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
+  out.push(...altre(f.perCausa.length - SESSIONI_RIGHE_MAX, 'cause'));
+  if (!f.perCausa.length) out.push('  nessuna');
+  out.push('Chiamate fallite per strumento:');
+  out.push(...f.perStrumento.slice(0, SESSIONI_RIGHE_MAX).map((x) => `  ${x.strumento}: ${x.n} (${pct(x.n, f.elencati)}) in ${x.biglietti} biglietti (${ruoli(x.ruoli)})`));
+  out.push(...altre(f.perStrumento.length - SESSIONI_RIGHE_MAX, 'voci'));
+  if (!f.perStrumento.length) out.push('  nessuna');
+  out.push(`Le ${SESSIONI_RIGHE_MAX} chiamate più lente (su ${c.attese} attese oltre ${ATTESA_MIN_S} s):`);
+  out.push(...c.lente.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${x.cosa.slice(0, 80)}`));
+  if (!c.lente.length) out.push('  nessuna');
+  const fermi = Array.isArray(c.fermi) ? c.fermi : [];
+  out.push(`Messaggi fermi per più chiamate in fila, i più lunghi (su ${Number(c.fermiTotali) || 0}; biglietti con attese sommate oltre la loro durata: ${Number(c.oltreDurata) || 0}):`);
+  out.push(...fermi.map((x) => `  ${durata(x.secondi)} · ${x.ruolo}${x.num ? ` ${x.num}` : ''} · ${cosaDelBlocco(x)}`));
+  if (!fermi.length) out.push('  nessuno');
+  const misura = (m) => (m ? `${ktok(m.media)} su ${m.n}${m.primaMeta !== undefined ? ` (${ktok(m.primaMeta)} → ${ktok(m.secondaMeta)})` : ''}` : '-');
+  out.push('Contesto iniziale per ruolo, media in token (metà più vecchia → più nuova della finestra):');
+  out.push(...c.contestoIniziale.map((x) => `  ${x.ruolo}: prima richiesta ${misura(x.primo)} · dopo le istruzioni del ruolo ${misura(x.conIlRuolo)}`));
+  if (!c.contestoIniziale.length) out.push('  nessun rapporto lo porta ancora');
+  return out;
+}
+
 /** La riga dopo `nota` o `sblocca`: lo sblocco di un guasto nelle note non scrive (#2215). PURA. */
 export function rigaNotaOSblocco(x) {
   if (x.notaScritta === false) return `#${x.numero}: sbloccato (${x.sbloccato}), nelle note non ho scritto niente: il lavoro riparte con chi lo prende dopo.`;
@@ -772,7 +1070,8 @@ export async function chiama(cred, op, dati = {}, opts = {}) {
   const bigliettoLocale = cred && cred.passphrase ? await bigliettoDellaSessione() : '';
   const { status, body } = await call('routineManutentore', corpoManutentore(cred, op, dati, { bigliettoLocale }), opts);
   if (status === 200 && body && body.ok !== false) return body;
-  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || '') };
+  const attesa = body && body.riprovaFraMs !== undefined && body.riprovaFraMs !== null ? { riprovaFraMs: Number(body.riprovaFraMs) } : {};
+  return { ok: false, reason: String((body && body.reason) || `http_${status}`), detail: String((body && body.detail) || ''), ...attesa };
 }
 
 const rifiuto = (r) => `RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`;
@@ -795,19 +1094,30 @@ function testoFermo(f) {
   return `RESTA LOCALE (${motivi}${ora})`;
 }
 
+// Il segno riservato d'altra origine chiude il testo in ogni ambiente (#2857): riaccendere non lo apre.
+const TESTO_CHIUSO = 'testo chiuso al manutentore (segno riservato d’altra origine)';
+
+/** I lavori fidati dall'owner che l4 e l5 contano soltanto: li decide la regola del server (#3224). Solo il numero. PURA. */
+function rigaAllaRegola(x) {
+  const n = Number(x && x.allaRegola);
+  return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
+}
+
 /** La scheda del server in una riga, con la parte della scheda locale (area, riassunto, file) se c'è. PURA. */
 export function rigaSchedaServer(s, locale = null) {
   const numeri = (l) => (Array.isArray(l) ? l : []).map((n) => `#${unaRiga(n).replace(/^#/, '')}`).join(', ');
   if (s && s.illeggibile) return `#${unaRiga(s.num)} · illeggibile sul server`;
   const pezzi = [
     `#${unaRiga(s.num)}`,
-    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : 'p?',
+    // Mai assegnata non è lo 0 scelto né un'illeggibile (#2970): va assegnata.
+    Number.isInteger(s.priorita) ? `p${s.priorita}${s.prioritaOwner ? ' (owner)' : ''}` : s.prioritaMaiScritta ? 'p– (mai assegnata)' : 'p?',
     unaRiga(s.stato) || '?',
     s.fermo ? testoFermo(s.fermo) : '',
     s.attesa ? `aspetta il server (${unaRiga(s.attesa)})` : '',
     Array.isArray(s.domandeBloccanti) && s.domandeBloccanti.length ? `fermo sulle domande ${s.domandeBloccanti.map(unaRiga).join(', ')}` : '',
     s.inLavorazione ? 'in lavorazione' : '',
     s.lavoroServer ? 'lavoro server' : '',
+    s.testoChiuso ? TESTO_CHIUSO : '',
     s.fiducia && s.fiducia !== 'fidato' ? unaRiga(s.fiducia).replace(/_/g, ' ') : '',
     Array.isArray(s.unisce) && s.unisce.length ? `pacchetto di ${numeri(s.unisce)}` : '',
     ...pezziAttese(s.aspetta, s.aspettava, s.nonFermano),
@@ -816,7 +1126,10 @@ export function rigaSchedaServer(s, locale = null) {
     unaRiga(s.nato) ? `nato ${unaRiga(s.nato)}` : '',
   ].filter(Boolean).join(' · ');
   const titolo = s.titolo ? unaRiga(s.titolo) : (s.riservato ? '(riservato)' : '');
-  const loc = locale ? ` [${unaRiga(locale.area) || '?'}/${unaRiga(locale.tipo) || '?'}] ${unaRiga(locale.riassunto)}${
+  // Della scheda locale contano anche il giudizio e quanto fidarsene (avvisoScheda): «non valido» o «doppione» tolgono lavoro.
+  const giudizio = locale ? [avvisoScheda(locale), `valido ${unaRiga(locale.valido) || '?'}`,
+    Array.isArray(locale.doppione_di) && locale.doppione_di.length ? `doppione di ${numeri(locale.doppione_di)}` : ''].filter(Boolean).join(' · ') : '';
+  const loc = locale ? ` [${unaRiga(locale.area) || '?'}/${unaRiga(locale.tipo) || '?'}] ${giudizio}: ${unaRiga(locale.riassunto)}${
     Array.isArray(locale.file_probabili) && locale.file_probabili.length ? ` | file: ${locale.file_probabili.map(unaRiga).join(', ')}` : ''}` : '';
   return `${pezzi}${titolo ? ` — ${titolo}` : ''}${loc || rigaPerizia(s)}`;
 }
@@ -840,6 +1153,24 @@ export function indiceDalServer(schede) {
   }));
 }
 
+/**
+ * L'indice del server con le attese dell'indice locale: il server le dà tutte, anche quelle già sciolte da una fusione,
+ * e l'aspettato fuso, che non è più fra gli aperti, passerebbe per chiuso senza fusione. Senza indice locale nessuna. PURA.
+ */
+export function conAtteseLocali(indiceServer, indiceLocale) {
+  const attese = new Map((indiceLocale || []).map((f) => [String(f.num), f.attese || []]));
+  return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
+}
+
+/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+export function rigaSenzaPriorita(sp) {
+  if (!sp || typeof sp !== 'object') return [];
+  if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];
+  const numeri = Array.isArray(sp.numeri) ? sp.numeri : [];
+  if (!numeri.length) return [];
+  return [`Senza priorità (${numeri.length}${sp.altri ? ' e altri' : ''}), da assegnare: ${numeri.map((n) => `#${unaRiga(n)}`).join(', ')}.`];
+}
+
 /** Lo stato del server in poche righe: accensione, ordine, N sotto il freno, account, sveglia, guasto, segnali. PURA. */
 export function righeStato(st) {
   const s = st || {};
@@ -848,115 +1179,91 @@ export function righeStato(st) {
   const esclusi = Object.entries(acc.esclusiDallOwner || {}).filter(([, v]) => v).map(([k]) => k);
   const segnali = Array.isArray(s.segnali) ? s.segnali : [];
   return [
+    // Il primo numero (#3116): i lavori fermi sull'owner, per tipo ed età.
+    rigaFermiStato(s.fermiOwner),
+    ...rigaSenzaPriorita(s.senzaPriorita),
     `Accensione: ${s.accensione ? unaRiga(JSON.stringify(s.accensione)) : 'nessuna registrata'}.`,
     `Parallelismo: N ${s.parallelismo ?? 'non scritto'}, vale ${s.parallelismoEffettivo ?? '?'} sotto il freno dell'owner (${s.freno ?? '?'}).`,
     ...(s.pronti === undefined ? [] : [rigaPronti(s.pronti)]),
-    ...(Array.isArray(s.ordine) && s.ordine.length ? righeAttese(s.attese) : []),
+    // Con la fila accesa l'ordine scritto a mano non si legge più: il perché lo dice la fila (#3033).
+    ...(Array.isArray(s.ordine) && s.ordine.length && !(s.fila && s.fila.accesa) ? righeAttese(s.attese) : []),
+    ...righeFila(s.fila),
+    ...righeCompitiAttese(s.compitiAttese),
     `Routine: ${s.routineAccese === false ? 'interruttore dell\'owner spento' : 'accese dall\'owner'}${s.routineSpente ? ', spente da te' : ''}.`,
     `Account: primo ${acc.primo || 'alternanza'}; spenti da te ${spenti.join(', ') || 'nessuno'}; esclusi dall'owner ${esclusi.join(', ') || 'nessuno'}.`,
     `Sveglia chiesta: ${s.sveglia && s.sveglia.ms ? new Date(s.sveglia.ms).toISOString() : 'nessuna'}. Mattino: ${unaRiga(JSON.stringify(s.mattino ?? null))}.`,
     `Ultimo guasto: ${s.ultimoGuasto ? `${new Date(s.ultimoGuasto.ms).toISOString()}${s.ultimoGuasto.testo ? ` ${unaRiga(s.ultimoGuasto.testo).slice(0, 300)}` : ''}` : 'nessuno'}.`,
     ...righePause(s.pause, s.voci),
+    ...righeAvvii(s.avvii),
     `Segnali non letti (${segnali.length}):`,
-    ...segnali.map((x) => `- ${unaRiga(x.id)} ${unaRiga(x.tipo)} ${x.atMs ? new Date(x.atMs).toISOString() : ''}${x.dettaglio ? ` ${unaRiga(JSON.stringify(x.dettaglio)).slice(0, 400)}` : ''}`),
+    ...segnali.flatMap(righeSegnale),
+    ...rigaRichiesteGithub(s.github),
     ...righeCorseFerme(s.corseFerme),
   ];
 }
 
-const istanteIso = (ms) => (Number(ms) > 0 ? new Date(Number(ms)).toISOString() : '?');
-
-/**
- * Le pause in corso di ogni voce e il perché dell'ultimo giro di ognuna (#2488): senza, «in pausa», «niente da fare» e
- * «posti pieni» si confondono. Un server che non le manda lo dice, invece di sembrare «nessuna pausa». PURA.
- */
-export function righePause(pause, voci) {
-  if (pause === undefined) return ['Pause delle voci: il server non le elenca ancora.'];
-  const elenco = Object.entries(pause || {});
-  const righe = [
-    `Pause in corso (${pause ? elenco.length : 'stato del pacemaker non letto'}):`,
-    ...elenco.map(([voce, p]) => `- ${unaRiga(voce)} fino a ${istanteIso(p && p.finoMs)}, perché ${unaRiga(p && p.perche) || '?'}, `
-      + `fallimenti di fila ${Number(p && p.strikes) || 0}${p && p.dettaglio ? `: ${unaRiga(p.dettaglio).slice(0, 200)}` : ''}`),
-  ];
-  const perche = Object.entries(voci || {}).filter(([, v]) => v && v.perche);
-  righe.push(`Ultimo giro per voce: ${perche.map(([voce, v]) => `${unaRiga(voce)} ${unaRiga(v.perche)} dal ${istanteIso(v.percheMs)}`).join('; ') || 'nessuno scritto'}.`);
-  for (const [voce, v] of perche) {
-    if (v.conto && typeof v.conto === 'object') righe.push(rigaPostiDellaVoce(voce, v.conto, v.contoMs));
-    righe.push(...righeStoriaDellaVoce(voce, v.storia, v.storiaTolte));
-  }
-  return righe;
-}
-
-/**
- * I numeri che decidono il perché di una voce (#2770), come li scrive il pacemaker: chi tiene un posto, la sessione fra
- * due biglietti, le accensioni in viaggio, N e i posti che lascia. Un numero che manca è un trattino. PURA.
- */
-export function rigaPostiDellaVoce(voce, c, contoMs) {
-  return `- ${unaRiga(voce)}, i numeri del perché dal ${istanteIso(contoMs)}: ${numeriDelConto(c)}.`;
-}
-
-/**
- * I conti dei giri da quando vale il perché (#2774), uno per tratto in cui non sono cambiati: un perché fermo da ore dice
- * cosa teneva i posti in ogni tratto. Quelli usciti oltre il tetto del server si contano. PURA.
- */
-export function righeStoriaDellaVoce(voce, storia, tolte = 0) {
-  const righe = (Array.isArray(storia) ? storia : []).filter((r) => r && r.conto && typeof r.conto === 'object');
-  if (!righe.length) return [];
-  const prima = Number(tolte) > 0 ? [`  (${Number(tolte)} tratti più vecchi non tenuti dal server)`] : [];
-  return [`- ${unaRiga(voce)}, i conti dei giri da quando vale il perché:`, ...prima,
-    ...righe.map((r) => `  - ${istanteIso(r.ms)} → ${istanteIso(r.finoMs)}: ${numeriDelConto(r.conto)}`)];
-}
-
-function numeriDelConto(c) {
-  const n = (x) => (Number.isFinite(Number(x)) && x !== null && x !== '' ? String(Number(x)) : '-');
-  // Nella storia chi tiene un posto è già una riga senza battito (pacemaker.contoDellaStoria).
-  const chi = (Array.isArray(c.chi) ? c.chi : []).map((l) => (typeof l === 'string' ? unaRiga(l)
-    : `${unaRiga(l && (l.numero || l.risorsa)) || '?'}${l && l.ruolo ? ` ${unaRiga(l.ruolo)}` : ''}, battito ${istanteIso(l && l.battitoMs)}`));
-  const attese = (Array.isArray(c.attese) ? c.attese : []).map((a) => `${unaRiga(a && a.account) || '?'}${a && a.numero ? ` #${unaRiga(a.numero).replace(/^#/, '')}` : ''} accesa ${istanteIso(a && a.ms)}`);
-  const elenco = (xs) => (xs.length ? ` (${xs.join('; ')})` : '');
-  return `al lavoro ${n(c.alLavoro)}${elenco(chi)}; `
-    + `fra due biglietti ${n(c.traBiglietti)}${Number(c.traBiglietti) ? ` (rilascio ${istanteIso(c.rilascioMs)})` : ''}; in viaggio ${n(c.inViaggio)}${elenco(attese)}; `
-    + `N ${n(c.n)}, posti di N ${n(c.postiN)} (priorità 3 pronte ${n(c.urgenti)}, passano N al lavoro o in viaggio ${n(c.urgentiVive)})`
-    + `${c.postiNormali !== undefined ? `, la normale ne prende ${n(c.postiNormali)}` : ''}; tetto ${n(c.tetto)}`
-    + `${Number(c.oltre) ? `; altre ${n(c.oltre)} non elencate` : ''}`;
-}
-
-/** Le corse di Actions in coda senza lavori oltre la soglia (#2417), come le legge il server. PURA. */
-export function righeCorseFerme(cf) {
-  if (!cf || typeof cf !== 'object') return ['Corse in coda senza lavori: il server non le elenca ancora.'];
-  const corse = Array.isArray(cf.corse) ? cf.corse : [];
-  const errori = Array.isArray(cf.errori) ? cf.errori : [];
-  return [
-    `Corse in coda senza lavori da più di ${Number(cf.sogliaMin) || '?'} minuti (${corse.length}):`,
-    ...corse.map((c) => `- ${unaRiga(c.repo)} ${unaRiga(c.workflow)} ${unaRiga(c.sha).slice(0, 12)} corsa ${Number(c.id) || '?'}, in coda da ${Number(c.minuti) || 0} min, `
-      + `${c.feedback ? `la aspetta #${unaRiga(c.feedback)}` : 'nessun feedback la aspetta'}${c.url ? ` ${unaRiga(c.url)}` : ''}`),
-    ...errori.map((e) => `- non lette: ${unaRiga(e).slice(0, 200)}`),
-  ];
-}
+export { righeCorseFerme, pezzoAnnullo, righePause, rigaPostiDellaVoce, righeStoriaDellaVoce, righeSessioniDelGiro, righeSegnale, righeAvvii, righeAttese, righeCompitiAttese };
 
 const testoTaccuino = (t) => (t && typeof t.testo === 'string'
-  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '', t.testo.trim() || '(vuoto)']
+  ? [`Versione ${Number(t.versione) || 0} (la passi a «taccuino sezione <nome> --versione», o a «taccuino scrivi --versione» per riscriverlo intero).`, '',
+    ...(t.nonFidato ? ['TACCUINO ARRIVATO VUOTO: il testo non è fidato e non ti arriva. Riscrivilo da capo e dillo nella prima riga del recap.', ''] : []),
+    t.testo.trim() || '(vuoto)', ...righeIndicazioni(t)]
   : [String(t || 'Non letto.')]);
 
-/** Il contesto intero della decisione del mattino e della chat (§ 4, § 9). PURA rispetto ai suoi ingressi. */
-export function testoIntero({ ruolo, stato, taccuino, schede, locali = [], rami = [], fuori = null, giorni = 30, ferme = null, spesa = null }) {
-  const perNum = new Map((locali || []).map((s) => [String(s.numero).replace(/^#/, ''), s]));
+const nomeCanale = (c) => ({ owner: 'dal canale dell\'owner', manutentore: 'dal manutentore', chiave: 'con una chiave' }[c] || 'canale non detto');
+const rigaIndicazione = (x) => `- ${x.id || '?'} (${x.giorno || '?'}, ${nomeCanale(x.canale)}${x.fiducia === 'non_fidato' ? ', non fidata' : ''}): ${unaRiga(x.testo)}`;
+
+/** Le indicazioni accanto al testo (#3016): un elenco loro, con id per toglierle, e il conto di quelle che non vedi. PURA. */
+export function righeIndicazioni(t) {
+  const lista = Array.isArray(t && t.indicazioni) ? t.indicazioni : [];
+  const nascoste = Number(t && t.indicazioniNonFidate) || 0;
+  if (!lista.length && !nascoste) return [];
+  return ['', `## Indicazioni dell'owner (${lista.length}; una superata o esaurita la togli con «indicazione togli <id>»)`, '',
+    ...lista.map(rigaIndicazione),
+    ...(nascoste ? [`${nascoste === 1 ? 'Una indicazione mandata' : `${nascoste} indicazioni mandate`} con una chiave non fidata che non vedi: l'owner le vede in Gestione.`] : [])];
+}
+
+/**
+ * Il contesto intero della decisione del mattino e della chat (§ 4, § 9). PURA rispetto ai suoi ingressi. `motivoServer`:
+ * perché i rami del server mancano ('' = ci sono); `filtro`: { priorita, turno } di schedeDelGiro.
+ */
+export function testoIntero({
+  ruolo, stato, taccuino, schede, locali = [], scartate = [], rami = [], fuori = null, giorni = 30, ferme = null, spesa = null, motivoServer = 'non cercati', filtro = {},
+}) {
+  // Una scheda locale senza il timbro dello script può averla riscritta chiunque: la sua parte non entra.
+  const senzaTimbro = (locali || []).filter((s) => s[TIMBRATA] === false).map((s) => `#${unaRiga(s.numero).replace(/^#/, '')}`);
+  const perNum = new Map((locali || []).filter((s) => s[TIMBRATA] !== false).map((s) => [String(s.numero).replace(/^#/, ''), s]));
   const elenco = [...(schede || [])].sort((a, b) => Number(String(a.num).split('.')[0]) - Number(String(b.num).split('.')[0]));
-  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`).join(', ');
-  return [
+  const conteggio = [3, 2, 1, 0].map((p) => `${elenco.filter((s) => s.priorita === p).length} a ${p}`)
+    .concat(elenco.some((s) => s.prioritaMaiScritta) ? [`${elenco.filter((s) => s.prioritaMaiScritta).length} mai assegnate`] : []).join(', ');
+  const giro = schedeDelGiro(elenco.map((s) => ({ ...s, numero: s.num, urgente: (perNum.get(String(s.num)) || {}).urgente === true })),
+    new Map(elenco.map((s) => [String(s.num), { priorita: s.priorita }])), filtro);
+  const testa = [
     String(ruolo || '').trim(), '',
     '## Stato', '', ...righeStato(stato), '',
     '## Taccuino', '', ...testoTaccuino(taccuino), '',
-    `## Schede (${elenco.length}: ${conteggio})`, '',
-    ...elenco.map((s) => rigaSchedaServer(s, perNum.get(String(s.num)) || null)),
+    `## Schede (${giro.nota ? `${giro.scelte.length} su ` : ''}${elenco.length}: ${conteggio})`, '',
+  ];
+  const corpo = [
+    ...(giro.nota ? [giro.nota, ''] : []),
+    ...giro.scelte.map((s) => rigaSchedaServer(s, perNum.get(String(s.num)) || null)),
+    ...(!(locali || []).length ? ['', 'SCHEDE LOCALI MANCANTI: area, riassunto, file, giudizio e doppioni non ci sono, solo quello che dice il server (npm run feedback:schede -- elenca).'] : []),
+    ...(senzaTimbro.length ? ['', `SCHEDE SENZA IL TIMBRO DELLO SCRIPT (${senzaTimbro.length}): ${senzaTimbro.join(', ')}; area, riassunto, file e giudizio non mostrati. Si rifanno con npm run feedback:schede -- scrivi --solo N.`] : []),
+    ...(scartate.length ? ['', `Scartate (${scartate.length}): ${scartate.map(unaRiga).join(', ')}; il numero dentro non è quello del nome del file, o non si leggono. Non valgono per nessun feedback: si rifanno con npm run feedback:schede -- scrivi.`] : []),
     ...(ferme ? ['', `## Domande che fermano un feedback (${Array.isArray(ferme) ? ferme.length : '?'})`, '',
-      ...(Array.isArray(ferme) ? (ferme.length ? ferme : ['Nessuna: nessun feedback aperto aspetta una domanda.']) : [String(ferme)])] : []),
-    '', `## Rami in corso (${rami.length})`, '',
+      ...(Array.isArray(ferme) ? (ferme.length ? ferme : ['Nessuna: nessun feedback aperto aspetta una domanda.']) : [String(ferme)]),
+      'Le smista il compito «Gestisci la domanda»: tu non le rispondi, ma un feedback fermo non si accende.'] : []),
+    '', ...titoloRami(rami, motivoServer), '',
     ...rami.map(rigaRamo),
     ...(rigaFuori(fuori, giorni) ? ['', rigaFuori(fuori, giorni)] : []),
     '', '## Spesa della settimana', '', ...righeSpesa(spesa),
     '', '## Registro delle decisioni', '',
     'I principi delle domande chiuse: npm run manutentore -- registro <poche parole>, prima di chiedere all\'owner.',
-  ].join('\n');
+  ];
+  const caratteri = [...testa, ...corpo].join('\n').length;
+  const grosso = tokenDi(caratteri) > TOKEN_DA_DIVIDERE
+    ? ` Oltre ${TOKEN_DA_DIVIDERE.toLocaleString('it-IT')} token conviene dividerlo: --priorita 2 (solo le priorità alte e le urgenti) e --turno 1/3 (il resto a turni).` : '';
+  return [...testa, `Misura del contesto: ${caratteri.toLocaleString('it-IT')} caratteri, circa ${tokenDi(caratteri).toLocaleString('it-IT')} token.${grosso}`, '', ...corpo].join('\n');
 }
 
 /** La spesa della settimana per account, dal server; il motivo in parole se non si legge. PURA. */
@@ -967,22 +1274,28 @@ export function righeSpesa(spesa) {
   // #1787: un numero che il server non ha dato (conto delle accensioni partito dopo, storia corta) non compare, mai uno zero.
   const num = (v) => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
   const righe = Object.entries(spesa.accounts).sort(([a], [b]) => a.localeCompare(b)).map(([a, x]) => {
-    const p = x && Number.isFinite(Number(x.pct)) ? `, ${Math.round(Number(x.pct))}% della quota` : '';
     const s = x || {};
-    const resta = num(s.pct) !== null && num(s.limite) !== null ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
+    // #2884: vivo oltre il 100% stimato il server dà 99; la stima intera dice di quanto.
+    const p = num(s.pct) === null ? '' : s.oltreStima === true
+      ? `, oltre la stima (${num(s.pctStimata) === null ? '?' : Math.round(num(s.pctStimata))}% contato)` : `, ${Math.round(num(s.pct))}% della quota`;
+    const resta = num(s.pct) !== null && num(s.limite) !== null && s.oltreStima !== true ? `, resta ${Math.max(0, Math.round(num(s.limite) - num(s.pct)))}%` : '';
     const giorno = num(s.usd24h) !== null ? `, ultime 24 ore ${usd(s.usd24h)}` : '';
     const acc = [num(s.accensioniSettimana) !== null ? `${num(s.accensioniSettimana)} in settimana` : '',
       num(s.accensioni24h) !== null ? `${num(s.accensioni24h)} nelle ultime 24 ore` : ''].filter(Boolean).join(', ');
-    return `- ${unaRiga(a)}: ${usd(x && x.usdSettimana)} dal ${quando(x && x.settimanaDaMs)}${p}${resta}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(x && x.rinnovoAtMs)}${x && x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`;
+    const prova = s.prova === true ? ', un lavoro alla volta' : '';
+    const misura = s.misura && num(s.misura.usd) !== null ? `, taratura misurata ${usd(s.misura.usd)} il ${quando(s.misura.atMs)}` : '';
+    const reset = num(s.resetAtMs) !== null ? `, resettato il ${quando(s.resetAtMs)}` : '';
+    return `- ${unaRiga(a)}: ${usd(s.usdSettimana)} dal ${quando(s.settimanaDaMs)}${p}${resta}${prova}${giorno}${acc ? `, accensioni: ${acc}` : ''}, rinnovo ${quando(s.rinnovoAtMs)}${reset}${misura}${s.fermo ? `, fermo: ${unaRiga(s.fermo)}` : ''}.`;
   });
   if (spesa.freni === 'numeri_assenti') righe.push('Senza riserva di A né tetto di B i crediti non frenano: dosa tu sulla settimana.');
   return righe;
 }
 
-// Il contesto piccolo di una sveglia (§ 4) sta sui ~25k token: questo è il tetto col margine. Oltre, l'ordine è lungo.
-export const PICCOLO_TETTO_TOKEN = 30000;
-// Una stima, non un conteggio: ~4 caratteri per token sul testo italiano di Filo.
-export const stimaToken = (testo) => Math.ceil(String(testo || '').length / 4);
+// Il contesto piccolo di una sveglia (§ 4) misura sui 27k token veri (#2869.1, dicembre 2026). Il tetto ne lascia il
+// doppio: oltre, l'ordine è lungo, e l'alternativa è il contesto intero, che costa di più.
+export const PICCOLO_TETTO_TOKEN = 60000;
+// La stima della chat, tarata sul contatore di Anthropic (tests/unit/tettiDelContesto.test.mjs).
+export const stimaToken = (testo) => globalThis.SN_FILO_CONTESTO.stimaToken(testo);
 
 /**
  * Il contesto piccolo: ruolo, stato coi segnali, taccuino, le schede delle 3, dei lavori nell'ordine nella sua
@@ -1049,12 +1362,19 @@ export function controlloPriorita(attuale, nuova) {
  * Le priorità di adesso dei feedback `nums`, nello stesso ordine; null se non si legge, è chiuso o non c'è. Si chiedono
  * le loro schede soltanto (#2823.1): sfogliare il deposito per una priorità crescerebbe con lui.
  */
-async function prioritaAttuali(cred, ...nums) {
+export async function prioritaAttuali(cred, ...nums) {
   const sc = await chiama(cred, 'schede', { numeri: nums });
-  return nums.map((num) => {
+  const prime = nums.map((num) => {
     const s = sc.ok === false ? null : (sc.schede || []).find((x) => String(x.num) === String(num));
     return s ? s.priorita : null;
   });
+  // Senza scheda (chiuso, in deposito, scheda mai scritta) la priorità si legge dal feedback stesso (#3016).
+  return Promise.all(prime.map(async (p, i) => {
+    if (p !== null && p !== undefined) return p;
+    const r = await chiama(cred, 'leggi', { numero: nums[i] });
+    const v = r && r.ok !== false && r.scheda ? r.scheda.priorita : null;
+    return v === undefined ? null : v;
+  }));
 }
 
 /** Il giorno in Italia (YYYY-MM-DD), come lo scrive il server. PURA. */
@@ -1062,8 +1382,29 @@ export function giornoDi(ms = Date.now()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 }
 
-// Dove e come l'indicazione entra nel taccuino lo decide solo il server, per l'owner e per la chiave (#2340.3).
-const indicazioneConChiave = (cred, testo) => chiama(cred, 'taccuino.indicazione', { testo });
+/**
+ * Da dove parte un'indicazione: dal canale dell'owner solo se lui lo chiede (`--owner`, token a mano sullo standard
+ * input), se no con la chiave. Il token non si cerca mai sul disco: chi lo trova lì non si firma owner (#3016). PURA.
+ */
+export function canaleIndicazione({ owner = false, cred = null } = {}) {
+  if (owner) return 'owner';
+  return cred ? 'manutentore' : '';
+}
+
+/** `indicazione togli I-3` toglie; ogni altra cosa è il testo di un'indicazione. PURA. */
+export function richiestaIndicazione(args) {
+  const parole = senzaOpzioni(args);
+  if (parole[0] === 'togli' && parole.length === 2 && /^I-\d{1,6}$/i.test(parole[1])) return { togli: parole[1].toUpperCase() };
+  return { testo: parole.join(' ').trim() };
+}
+
+/** La risposta del server in una riga: canale, fiducia dell'indicazione e del testo del taccuino. PURA. */
+export function rigaIndicazioneScritta(r) {
+  const fiducia = r.fiducia === 'fidato' ? 'fidata: il manutentore la riceve sempre'
+    : 'NON fidata: il manutentore fidato non la vede finché l\'owner non la rimette da Gestione';
+  const testo = r.taccuinoFidato === false ? 'Il testo del taccuino resta non fidato, com\'era.' : 'Il testo del taccuino è rimasto fidato.';
+  return `Indicazione ${r.id || '?'} nell'elenco, ${nomeCanale(r.canale)}, ${fiducia}. ${testo}`;
+}
 
 // ── Le novità (§ 8) ─────────────────────────────────────────────────────────
 
@@ -1327,10 +1668,11 @@ export function primoMessaggioChat(file, { classe = '' } = {}) {
 // ── La riga di comando ──────────────────────────────────────────────────────
 
 export const SOTTOCOMANDI = Object.freeze([
-  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo',
+  'contesto', 'sveglia', 'stato', 'schede', 'leggi', 'rapporti', 'rami', 'incroci', 'ordine', 'accendi', 'parallelo', 'giro',
   'priorita', 'attesa', 'pacchetto', 'nota', 'sblocca', 'archivia', 'taccuino', 'indicazione', 'sveglia-tra',
   'sveglia-togli', 'segnali-letti', 'account', 'routine', 'recap', 'novita', 'chat', 'transizione',
-  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'l5', 'l4', 'bilanci', 'passa',
+  'feedback', 'compito', 'domanda', 'domanda-fine', 'registro', 'spesa', 'reset', 'l5', 'l4', 'bilanci', 'passa', 'quanto',
+  'fermi', 'costi', 'interventi', 'posti', 'fila', 'modelli',
 ]);
 
 const CAMPI_BILANCI = Object.freeze({ '--cap3': 'cap3', '--cap2': 'cap2', '--cap1': 'cap1', '--tetto': 'tettoVerifiche' });
@@ -1364,9 +1706,11 @@ export function righeL5(x) {
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
     if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
+    if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
@@ -1376,6 +1720,7 @@ export function righeL4(x) {
   for (const b of (x && x.bocciature) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')} ${String(b.sha || '(senza commit)').slice(0, 40)} «${b.titolo || ''}»`);
     if (b.motivo) righe.push(...String(b.motivo).split('\n').map((l) => `    ${l}`));
+    if (b.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
   if (!righe.length) righe.push('Nessun controllo bocciato su lavori fidati a catena pulita.');
   // La nota l'ha scritta un controllo non fidato: il server manda solo il fatto, e su quei lavori decide l'owner.
@@ -1383,30 +1728,40 @@ export function righeL4(x) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
   }
   if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  righe.push(...rigaAllaRegola(x));
   return righe;
 }
 
-const USO = `Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
-  contesto | sveglia | stato | schede | leggi <N>
+const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <biglietto>]
+  contesto [--priorita 2] [--turno 1/3] | sveglia | stato [--fila] | schede | leggi <N> [--breve]   (stato --fila: la fila anche spenta, perché non parte ciascuno; leggi --breve: scheda, giro coi rilievi, intestazione e prima riga delle ultime 5 note, niente testo)
+  quanto [N]                               (quanto manca a #N: lavori davanti e giorni, o letti prima se da giudicare; senza N i conti)
+  giro | giro lancia [--migrazione | --catalogo] [--solo-lettura] | giro applica <id>   (giro di lettura: un compito legge i 50 da giudicare; tu vedi e applichi l'esito a scelte fisse)
+  fila migrazione [stato | secco | applica | ritorno | accendi]   (SPEC-FILA § 4: a secco i conteggi; il resto a lotti, dopo il sì dell'owner)
   rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma] [--cursore C] [--limite L] [--tutte] [--json]
-  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm, attese, saldo dell'ora)
+  rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
+  rapporti --sessioni [--giorni G | --da D [--a D]] [--json] (spesa per modello, chiamate fallite per causa e per strumento, le 10 più lente, contesto iniziale per ruolo)
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
-  priorita <N> <0|1|2|3> | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
-  compito "<titolo>" - [--urgenza U] [--alle ISO] [--ambito A]   (istruzioni da stdin; risponde con l'id C-n)
+  priorita <N> <0|1|2|3> [--fermo "<su cosa>"] | attesa <B> <A|C-12> [--togli] | pacchetto <N,M,…> [--server]
+  ${USO_COMPITO}
+                                           (istruzioni da stdin; data senza zona in ora italiana; risponde con l'id C-n)
   nota <N> - | sblocca <N> [nota] | archivia <N> <originale>
-  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V> | indicazione "<testo>"
+  taccuino | taccuino scrivi - --versione <V> | taccuino sezione <nome> - --versione <V>
+  indicazione "<testo>" | indicazione togli <id>   (con la chiave; --owner: dal canale dell'owner, il suo token a mano da stdin)
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   novita | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
-  registro [parole] | spesa
-  l5 | l5 approva <id> | l4 | l4 salta <N> <sha>   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
+  registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
+  fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
+  posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
+  l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
-  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)`;
+  transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
+${USO_MODELLI}`;
 
 async function leggiStdin() {
   if (process.stdin.isTTY) return '';
@@ -1417,7 +1772,8 @@ async function leggiStdin() {
 
 const stampaJson = (o) => console.log(JSON.stringify(o, null, 2));
 
-export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
+export async function main(argvIn, { root = ROOT, env = process.env, urlServer = URL_SERVER, chiamaOwner: ownerIniettato = null, stdin = leggiStdin } = {}) {
+  const proprietario = async () => ownerIniettato || (await import('./domanda.mjs')).chiamaOwner;
   // Senza il doppio trattino npm si prende le opzioni e le lascia nell'ambiente: si riprendono e si dice (#2217).
   const daNpm = await opzioniDaNpm(argvIn && argvIn[0], env);
   if (daNpm.errore) { console.error(`RIFIUTATO: ${daNpm.errore}. Non ho scritto niente.`); return 1; }
@@ -1433,6 +1789,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   const giorni = g !== undefined && Number.isFinite(Number(g)) && Number(g) >= 0 ? Number(g) : 30;
   const senzaFetch = argv.includes('--senza-fetch');
   // I rami vivi dell'app e di filo-security insieme (#2340): i lavori del server si incrociano come gli altri.
+  // `motivoServer` dice perché quelli del server mancano del tutto; `clone` è la cartella da cui si sono letti.
   const leggiRami = async (indice) => {
     if (!senzaFetch) {
       try { execFileSync('git', ['-C', root, 'fetch', 'origin', '--prune', '--quiet'], { stdio: 'ignore', timeout: 120_000 }); } catch (e) {
@@ -1442,25 +1799,31 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     const fuori = {};
     const numeri = numeriDellIndice(indice);
     const app = senzaChiusi(conNumeri(ramiInCorso(root, { giorni, fuori, numeri }), indice), indice, fuori);
-    const c = cloneDelServer({ root, env, scelta: opzione(argv, '--clone-server') });
-    if (!c.dir) return { lista: app, fuori, server: { avviso: rigaServerAssente(c.cercati) } };
-    const aggiornato = senzaFetch ? '' : aggiornaCloneServer(c.dir);
+    // Un clone che manca si prepara alla prima lettura (#3168): la sessione cloud del manutentore non ne ha uno.
+    const c = cloneDaLeggere({ root, env, scelta: opzione(argv, '--clone-server'), senzaFetch, url: urlServer });
+    if (!c.dir) return { lista: app, fuori, clone: '', motivoServer: c.motivo, server: { avviso: c.avviso } };
+    if (c.preparato) console.error(`Preparato il clone di filo-security in ${c.dir}, in sola lettura e senza file sul disco: le prossime letture lo aggiornano.`);
+    const aggiornato = senzaFetch || c.preparato ? '' : aggiornaCloneServer(c.dir);
     const fuoriServer = {};
     try {
       const delServer = senzaChiusi(conNumeri(ramiInCorso(c.dir, { giorni, fuori: fuoriServer, numeri }), indice), indice, fuoriServer);
       const resto = rigaFuori(fuoriServer, giorni);
       const avviso = [aggiornato, resto ? `Sul server. ${resto}` : ''].filter(Boolean).join('\n');
-      return { lista: [...app, ...delServer.map((r) => ({ ...r, repo: 'server' }))], fuori, server: { avviso } };
+      return { lista: [...app, ...delServer.map((r) => ({ ...r, repo: 'server' }))], fuori, clone: c.dir, motivoServer: '', server: { avviso } };
     } catch (e) {
-      return { lista: app, fuori, server: { avviso: `Rami del server NON letti dal clone ${c.dir}: ${String(e.message).split('\n')[0]}` } };
+      const errore = String(e.message).split('\n')[0];
+      return { lista: app, fuori, clone: c.dir, motivoServer: `git non legge il clone ${c.dir} (${errore.slice(0, 160)})`,
+        server: { avviso: `Rami del server NON letti dal clone ${c.dir}: ${errore}` } };
     }
   };
   // Rami e incroci vengono da git e dalle schede locali: non serve il server.
   if (cmd === 'rami' || cmd === 'incroci') {
-    let indice = [];
-    try { indice = JSON.parse(readFileSync(join(cartella, INDICE), 'utf8')); } catch (_) { /* senza indice niente numeri dei worker */ }
-    const r = await leggiRami(conNonFidati(indice, leggiNonFidati(cartella)));
-    if (cmd === 'rami') { console.log([r.lista.map(rigaRamo).join('\n') || 'Nessun ramo in corso.', rigaFuori(r.fuori, giorni), r.server.avviso].filter(Boolean).join('\n')); return 0; }
+    const r = await leggiRami(conNonFidati(leggiIndice(cartella).aperti || [], leggiNonFidati(cartella)));
+    if (cmd === 'rami') {
+      const titolo = titoloRami(r.lista, r.motivoServer).filter(Boolean).map((x) => x.replace(/^## /, ''));
+      console.log([...titolo, r.lista.map(rigaRamo).join('\n') || 'Nessun ramo in corso.', rigaFuori(r.fuori, giorni), r.server.avviso].filter(Boolean).join('\n'));
+      return 0;
+    }
     const coda = [r.server.avviso].filter(Boolean);
     if (!arg || String(arg).startsWith('--')) {
       const coppie = incrociFraRami(r.lista);
@@ -1473,10 +1836,10 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     // Di un fidato dalla scheda, di un non fidato dalla perizia (#2337.3).
     const fp = fileProbabiliDi(cartella, num);
     if (!fp) { console.error(`Nessuna scheda né perizia per #${num} in ${cartella}: un fidato la scrive con npm run feedback:schede -- scrivi --solo ${num}; un non fidato la riceve dalla perizia, dopo npm run feedback:schede -- elenca.`); return 1; }
-    const comuni = incroci(r.lista, fp.file);
-    console.log([comuni.length
-      ? comuni.map((c) => `${rigaLavoro(c)}: ${c.comuni.map((f) => fileConRepo(c, f)).join(', ')}`).join('\n')
-      : `Nessun ramo in corso tocca i file probabili di #${num}${fp.da === 'perizia' ? ' (dalla perizia)' : ''} (${fp.file.join(', ') || 'nessuno indicato'}).`, ...coda].join('\n'));
+    const s = fp.da === 'scheda' ? leggiSchede(cartella).find((x) => String(x.numero).replace(/^#/, '') === num) : null;
+    const scheda = s || { numero: num, file_probabili: fp.file };
+    const perizia = fp.da === 'perizia' ? [`I file probabili di #${num} vengono dalla perizia.`] : [];
+    console.log([testoIncroci(scheda, r.lista, { radice: root, motivoServer: r.motivoServer, trova: trovaDelleSchede(root, r.clone) }), ...perizia, ...coda].join('\n'));
     return 0;
   }
   // Il controllo sui numeri prima della credenziale: un comando storto si dice anche senza chiave.
@@ -1484,7 +1847,31 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
   if (pre) { console.error(`RIFIUTATO: ${pre}. Non ho scritto niente.`); return 1; }
   const { readTicket } = await import('./lib/routine-ticket.mjs');
   const { readRole } = await import('./lib/routine-role.mjs');
-  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root), ruoloDelGiro: readRole(root) });
+  // Biglietto e ruolo dallo stesso ambiente della chiave: chi passa `env` decide tutta la credenziale (#2918).
+  const cred = credenziale({ argv, env, bigliettoDelGiro: readTicket(root, { env }), ruoloDelGiro: readRole(root, { env }) });
+  // Un ordine con numeri che non possono partire si rifiuta prima di scriverlo (rifiutatiNellOrdine).
+  if (cmd === 'accendi' && arg !== '--niente') {
+    const numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
+    // Chi aspetta chi lo sa l'indice delle schede, che tiene solo le attese che fermano ancora (schede.mjs, apertiDaRighe).
+    const { aperti: indice, fidato, creato } = leggiIndice(cartella);
+    const indiceDel = creato ? creato.slice(0, 16).replace('T', ' ') : '';
+    const locali = bloccatiNellOrdine(numeri, indice);
+    let vivi = null;
+    if (locali.length && cred) {
+      const st = await chiama(cred, 'stato', { provaOrdine: numeri }).catch(() => null);
+      vivi = st && st.ok !== false && Array.isArray(st.viviDellaProva) ? st.viviDellaProva : null;
+    }
+    const bloccati = rifiutatiNellOrdine(locali, vivi);
+    if (bloccati.length) {
+      console.error([
+        'RIFIUTATO: nell\'ordine ci sono feedback che non possono partire: non si accenderebbero mai, e un ordine di soli numeri fermi vale come nessun ordine.',
+        ...bloccati.map((b) => `  - ${rigaBloccato(b)}`),
+        `Non ho scritto niente.${indiceDel ? ` Le attese sono quelle dell'indice del ${indiceDel}: se è vecchio, npm run feedback:schede -- elenca.` : ''}${indice && !fidato ? ' L\'indice non ha il timbro dello script: rilancia npm run feedback:schede -- elenca.' : ''}${vivi ? '' : ' Il server non ha detto quali numeri muove: il rifiuto viene dal solo indice.'}`,
+      ].join('\n'));
+      return 1;
+    }
+    if (!indice) console.error('AVVISO: senza l\'indice delle schede non so chi aspetta chi: un feedback dell\'ordine che aspetta uno fuori non partirebbe, e fermerebbe gli altri primi lavori (npm run feedback:schede -- elenca).');
+  }
   // La discesa delle 2 a 1 (SPEC-MANUTENTORE § 2) è dell'owner, una volta: a secco finché non dice --applica.
   if (cmd === 'transizione') {
     const { chiamaOwner } = await import('./domanda.mjs');
@@ -1506,11 +1893,24 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     console.log(`${q.compito || `#${q.numero}`} sbloccato: lo riprende chi arriva dopo.`);
     return 0;
   }
-  // L'indicazione dell'owner dalla chat: col suo canale se c'è, se no con la chiave (stessa riga datata).
-  if (cmd === 'indicazione' && !cred) {
-    const testo = senzaOpzioni(argv.slice(1)).join(' ').trim();
-    const { chiamaOwner } = await import('./domanda.mjs');
-    try { const r = await chiamaOwner({ op: 'indicazione', testo }, { funzione: 'ownerManutentore' }); console.log(`Nel taccuino (versione ${r.versione}).`); return 0; } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+  if (cmd === 'indicazione') {
+    const q = richiestaIndicazione(argv.slice(1));
+    const canale = canaleIndicazione({ owner: argv.includes('--owner'), cred });
+    if (!canale) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Dal canale dell'owner solo con --owner e il suo token sullo standard input. Non ho chiamato il server.`); return 1; }
+    const riga = (x) => (q.togli ? `Indicazione ${x.id || q.togli} tolta dall'elenco.` : rigaIndicazioneScritta(x));
+    if (canale === 'owner') {
+      const refreshToken = String(await stdin()).trim();
+      if (!refreshToken) { console.error('RIFIUTATO: con --owner il token dell\'owner arriva a mano sullo standard input, e non c\'è. Non ho chiamato il server.'); return 1; }
+      try {
+        const r = await (await proprietario())(q.togli ? { op: 'indicazione.togli', id: q.togli } : { op: 'indicazione', testo: q.testo }, { funzione: 'ownerManutentore', refreshToken });
+        console.log(riga(r));
+        return 0;
+      } catch (e) { console.error(`RIFIUTATO: ${e.message}`); return 2; }
+    }
+    const r = await chiama(cred, q.togli ? 'taccuino.indicazione.togli' : 'taccuino.indicazione', q.togli ? { id: q.togli } : { testo: q.testo });
+    if (r.ok === false) { console.error(rifiuto(r)); return 4; }
+    console.log(riga(r));
+    return 0;
   }
   if (!cred) { console.error(`RIFIUTATO: ${SENZA_CREDENZIALE}. Non ho chiamato il server.`); return 1; }
   const esito = (r, riga) => {
@@ -1524,13 +1924,31 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     if (riga) (r.lavoroServer === true ? console.log : console.error)(riga);
   };
   switch (cmd) {
-    case 'stato': { const r = await chiama(cred, 'stato'); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'stato': { const r = await chiama(cred, 'stato', argv.includes('--fila') ? { fila: true } : {}); return esito(r, (x) => righeStato(x).join('\n')); }
+    case 'quanto': { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); }
+    case 'giro': {
+      // I testi li legge un compito col biglietto suo: da qui si lancia, si guarda l'esito e lo si applica (#3042).
+      const G = await import('./giro-lettura.mjs');
+      return G.manutentoreGiro(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
+    case 'fila': {
+      const { comandoFila } = await import('./lib/fila-migrazione.mjs');
+      return comandoFila(argv.slice(1), (op, d) => chiama(cred, op, d));
+    }
     case 'schede': {
       const deposito = argv.includes('--deposito');
       const r = await tutteLeSchede(cred, { deposito });
       return esito(r, (x) => x.schede.map((s) => rigaSchedaServer(s)).join('\n') || (deposito ? 'Nessuna scheda aperta.' : 'Nessuna scheda in programma (--deposito per tutte le aperte).'));
     }
-    case 'leggi': { const r = await chiama(cred, 'leggi', { numero: numeroDi(arg) }); if (r.ok === false) return esito(r); stampaJson(r); return 0; }
+    case 'leggi': {
+      const breve = argv.includes('--breve');
+      const r = await chiama(cred, 'leggi', { numero: numeroDi(senzaOpzioni(argv.slice(1))[0]), ...(breve ? { breve: true } : {}) });
+      if (r.ok === false) return esito(r);
+      // Un server di prima di #3347 ignora la richiesta e dà tutto: lo si dice, non si spaccia per breve.
+      if (breve && !r.breve) console.error('AVVISO: il server non conosce ancora la lettura breve: questa è la lettura intera.');
+      stampaJson(r);
+      return 0;
+    }
     case 'rapporti': {
       const q = richiestaRapporti(argv);
       const r = q.tutte ? await tutteLePagine((d) => chiama(cred, 'rapporti', d), q.dati) : await chiama(cred, 'rapporti', q.dati);
@@ -1547,6 +1965,12 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
         else console.log(righeRifiuti(conto, r.finestra).join('\n'));
         return 0;
       }
+      if (q.sessioni) {
+        const conto = contoSessioni(r.rapporti);
+        if (q.json) stampaJson({ finestra: r.finestra || null, ...conto });
+        else console.log(righeSessioni(conto, r.finestra).join('\n'));
+        return 0;
+      }
       if (q.dati.somma && !q.json) { console.log(righeCosto(r, leggiSchede(cartella)).join('\n')); return 0; }
       const { ok, ...resto } = r;
       stampaJson(resto);
@@ -1557,7 +1981,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const [st, tac, sc] = await Promise.all([chiama(cred, 'stato', { pronti: true }), chiama(cred, 'taccuino'), tutteLeSchede(cred, { deposito: cmd !== 'sveglia' })]);
       if (sc.ok === false) return esito(sc);
       const r = await leggiRami(indiceDalServer(sc.schede));
-      const lista = r.lista;
+      const { lista } = r;
       if (r.server.avviso) console.error(`AVVISO: ${r.server.avviso}`);
       const dirRuoli = join(QUI, 'routines', 'roles');
       const ruolo = espandiInclusioni(readFileSync(join(dirRuoli, 'manutentore.md'), 'utf8'), dirRuoli);
@@ -1571,7 +1995,13 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
         return 0;
       }
       const [ferme, spesa] = await Promise.all([domandeFerme(cred, indiceDalServer(sc.schede), stato.ordine || []), chiama(cred, 'spesa')]);
-      const testo = testoIntero({ ruolo, stato, taccuino, schede: sc.schede, locali: leggiSchede(cartella), rami: lista, fuori: r.fuori, giorni, ferme, spesa });
+      const scartate = [];
+      const testo = testoIntero({
+        ruolo, stato, taccuino, schede: sc.schede, locali: leggiSchede(cartella, { scartate }), scartate, rami: lista, fuori: r.fuori, giorni, ferme, spesa,
+        motivoServer: r.motivoServer, filtro: filtroDaArgomenti(argv).filtro,
+      });
+      const misura = testo.split('\n').find((x) => x.startsWith('Misura del contesto:'));
+      if (misura) console.error(misura);
       if (cmd === 'contesto') { console.log(testo); return 0; }
       const dir = join(tmpdir(), 'filo-manutentore');
       mkdirSync(dir, { recursive: true });
@@ -1590,7 +2020,8 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     case 'ordine': {
       const [st, sc] = await Promise.all([chiama(cred, 'stato', { pronti: true }), tutteLeSchede(cred)]);
       if (st.ok === false) return esito(st);
-      return esito(st, () => [rigaOrdine(st.ordine || [], sc.ok === false ? [] : indiceDalServer(sc.schede), st.pronti),
+      const locale = leggiIndice(cartella).aperti;
+      return esito(st, () => [rigaOrdine(st.ordine || [], sc.ok === false ? (locale || []) : conAtteseLocali(indiceDalServer(sc.schede), locale), { vivi: st.ordineVivi, pronti: st.pronti }),
         ...((st.ordine || []).length ? righeAttese(st.attese) : []),
         `Parallelismo: N ${st.parallelismo ?? 'non scritto'}, vale ${st.parallelismoEffettivo} sotto il freno dell'owner (${st.freno}).`].join('\n'));
     }
@@ -1598,15 +2029,16 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       let numeri = [];
       if (arg !== '--niente') numeri = leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).numeri;
       const r = await chiama(cred, 'ordine', { ordine: numeri });
-      return esito(r, (x) => [rigaOrdine(x.ordine || numeri, [], x.pronti), ...righeProgramma(x.programma), `Vale un parallelismo di ${x.parallelismoEffettivo}.`].join('\n'));
+      return esito(r, (x) => [rigaOrdine(x.ordine || numeri, [], { vivi: x.ordineVivi, pronti: x.pronti }), ...righeProgramma(x.programma), `Vale un parallelismo di ${x.parallelismoEffettivo}.`].join('\n'));
     }
     case 'parallelo': { const r = await chiama(cred, 'ordine', { parallelismo: Number(arg) }); return esito(r, (x) => `Parallelismo ${x.parallelismo}: ne valgono ${x.parallelismoEffettivo}, sotto il freno dell'owner.`); }
     case 'priorita': {
       const num = numeroDi(arg);
       const c = controlloPriorita((await prioritaAttuali(cred, num))[0], argv[2]);
       if (!c.ok) { console.error(`RIFIUTATO: #${num}: ${c.motivo}. Non ho scritto niente.`); return 1; }
-      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore });
-      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}.`);
+      const fermo = opzione(argv, '--fermo');
+      const r = await chiama(cred, 'priorita', { numero: num, priorita: c.valore, ...(fermo !== undefined ? { fermo } : {}) });
+      return esito(r, (x) => `#${x.numero}: priorità da ${x.da ?? '?'} a ${x.a}${x.fermo ? `, fermo: ${unaRiga(x.fermo)}` : ''}.`);
     }
     case 'attesa': {
       const togli = argv.includes('--togli');
@@ -1620,14 +2052,10 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
     case 'compito': {
       const istruzioni = (await leggiStdin()).trim();
       if (!istruzioni) { console.error('RIFIUTATO: il compito vuole le istruzioni da stdin (compito "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
-      const u = opzione(argv, '--urgenza');
-      const alle = opzione(argv, '--alle');
-      const ambito = opzione(argv, '--ambito');
-      const r = await chiama(cred, 'compito', {
-        titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), istruzioni,
-        ...(u !== undefined ? { urgenza: Number(u) } : {}), ...(alle ? { alle } : {}), ...(ambito ? { ambito } : {}),
-      });
-      return esito(r, (x) => `Aperto il compito ${x.compito}${x.fiducia ? ` (${x.fiducia})` : ''}${x.alle ? `, non prima delle ${x.alle}` : ''}: mettilo nell'ordine (accendi …,${x.compito},…) per dargli il suo posto, o lascia che lo prenda la coda per urgenza.`);
+      const q = richiestaCompito(argv, { titolo: titoloDelCompito(argv), istruzioni });
+      if (!q.ok) { console.error(`RIFIUTATO: ${q.motivo}. Non ho scritto niente.`); return 1; }
+      const r = await chiama(cred, 'compito', q.dati);
+      return esito(r, (x) => rigaCompito(x, q.dati));
     }
     case 'pacchetto': {
       const server = vuoleServer(argv);
@@ -1681,10 +2109,6 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       }
       const r = await chiama(cred, 'taccuino');
       return esito(r, (x) => testoTaccuino(x).join('\n'));
-    }
-    case 'indicazione': {
-      const r = await indicazioneConChiave(cred, senzaOpzioni(argv.slice(1)).join(' '));
-      return esito(r, (x) => `Nel taccuino, con la data (versione ${x.versione}).`);
     }
     case 'sveglia-tra': {
       const perche = opzione(argv, '--perche');
@@ -1762,6 +2186,21 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       return 0;
     }
     case 'spesa': { const r = await chiama(cred, 'spesa'); return esito(r, (x) => righeSpesa(x).join('\n')); }
+    // #3116: i lavori fermi sull'owner, la spesa a consumo col costo di un risveglio, gli interventi dell'owner.
+    case 'fermi': { const r = await chiama(cred, 'fermi'); return esito(r, (x) => righeFermi(x).join('\n')); }
+    case 'costi': { const r = await chiama(cred, 'costi'); return esito(r, (x) => righeCosti(x).join('\n')); }
+    case 'posti': { const r = await chiama(cred, 'posti'); return esito(r, (x) => righePosti(x).join('\n')); }
+    case 'interventi': {
+      const g = giorniInterventi(opzione(argv, '--giorni'));
+      const r = await chiama(cred, 'interventi', g.giorni ? { giorni: g.giorni } : {});
+      return esito(r, (x) => righeInterventi(x).join('\n'));
+    }
+    // Lo stesso «Ho resettato» di Gestione → Crediti (#2884); `annulla` lo disfa per qualche minuto.
+    case 'reset': {
+      const r = await chiama(cred, 'crediti.reset', { account: arg, annulla: argv[2] === 'annulla' });
+      return esito(r, (x) => [argv[2] === 'annulla' ? `Reset di ${arg} annullato: torna il conto di prima.` : `Reset di ${arg} registrato: i dollari ripartono da zero, le pause per quota sono finite.`,
+        ...righeSpesa(x.spesa)].join('\n'));
+    }
     // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
     case 'l5': {
       if (arg === 'approva') {
@@ -1779,6 +2218,14 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
         const r = await chiama(cred, 'l4.salta', { numero: num, sha: String(argv[3]) });
         return esito(r, (x) => `#${x.numero}: controllo saltato, esito ${x.esito || 'registrato'}.`);
       }
+      if (arg === 'rimanda') {
+        const num = numeroDi(argv[2]);
+        if (!num || !argv[3] || argv[3] === '-') { console.error('RIFIUTATO: l4 rimanda <N> <sha del commit bocciato> - (l4 li elenca; cosa correggere da stdin). Non ho scritto niente.'); return 1; }
+        const testo = (await leggiStdin()).trim();
+        if (!testo) { console.error('RIFIUTATO: l4 rimanda vuole da stdin cosa correggere (l4 rimanda 812 <sha> - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
+        const r = await chiama(cred, 'l4.rimanda', { numero: num, sha: String(argv[3]), testo });
+        return esito(r, (x) => `#${x.numero}: rimandato in correzione; lo riprende un correttore col tuo testo.`);
+      }
       const r = await chiama(cred, 'l4.elenco');
       return esito(r, (x) => righeL4(x).join('\n'));
     }
@@ -1793,6 +2240,7 @@ export async function main(argvIn, { root = ROOT, env = process.env } = {}) {
       const r = await chiama(cred, 'passa', { numero: numeroDi(arg), ...(testo ? { testo } : {}) });
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     }
+    case 'modelli': return comandoModelli(argv, { chiama, cred, stdin, esito });
     default: console.error(USO); return 1;
   }
 }
@@ -1807,33 +2255,36 @@ export function controlliLocali(cmd, argv) {
     return x.length ? `${c} non conosce ${x.map((o) => o.slice(0, 30)).join(', ')} (conosce ${OPZIONI_DI[c].join(', ')})${senzaValore}` : '';
   };
   switch (cmd) {
-    case 'leggi': case 'nota': return num(a, cmd);
+    case 'leggi': return ignote(cmd) || num(senzaOpzioni(argv.slice(1))[0], cmd);
+    case 'nota': return num(a, cmd);
+    case 'quanto': return a === undefined ? '' : num(a, cmd);
+    case 'fila': return a === 'migrazione' && (b === undefined || FASI_MIGRAZIONE.includes(b)) ? '' : USO_FILA;
     case 'sblocca': { const q = richiestaSblocca(argv.slice(1)); return q.ok ? '' : q.motivo; }
     case 'rapporti': { const q = richiestaRapporti(argv); return q.ok ? '' : q.motivo; }
     case 'accendi': return a === '--niente' ? '' : (leggiOrdine(numeriDiAccendi(argv.slice(1)).join(',')).motivo || '');
+    case 'contesto': case 'chat': { const f = filtroDaArgomenti(argv); return f.ok ? '' : f.motivo; }
     case 'parallelo': return /^\d{1,2}$/.test(String(a)) && Number(a) >= 1 ? '' : 'parallelo vuole un intero da 1 in su (il server lo tiene sotto il freno dell\'owner)';
     case 'priorita': return num(a, cmd) || (PRIORITA_TRE.leggi(b) === null ? 'la priorità è 0, 1, 2 o 3' : '');
     case 'attesa': return num(a, cmd) || (voceDi(b) ? '' : `attesa: chi aspetta: «${String(b ?? '').slice(0, 20)}» non è un numero di feedback né l'id di un compito (C-12)`);
     case 'compito': {
-      const u = opzione(argv, '--urgenza');
-      if (u !== undefined && !/^\d{1,2}$/.test(String(u))) return `--urgenza: «${String(u).slice(0, 20)}» non è un intero da 0 a 99`;
-      const alle = opzione(argv, '--alle');
-      if (alle !== undefined && !Number.isFinite(Date.parse(String(alle)))) return `--alle: «${String(alle).slice(0, 30)}» non è una data ISO`;
-      return ignote(cmd) || (senzaOpzioni(argv.slice(1)).filter((x) => x !== '-').join(' ').trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
+      const q = richiestaCompito(argv);
+      return ignote(cmd) || (q.ok ? '' : q.motivo) || (titoloDelCompito(argv).trim() ? '' : 'compito vuole il titolo, poi - e le istruzioni da stdin');
     }
     case 'archivia': return num(a, cmd) || num(b, 'archivia: l\'originale');
     case 'pacchetto': return ignote(cmd) || datiDelPacchetto(argv.slice(1)).motivo || '';
     case 'taccuino': {
+      if (a !== undefined && !String(a).startsWith('--') && a !== 'scrivi' && a !== 'sezione') return `taccuino non conosce «${String(a).slice(0, 30)}»: taccuino, taccuino scrivi o taccuino sezione`;
       // La forma del nome la giudica solo il server (manutentoreRegole.validaSezione): qui basta che ci sia.
       if (a === 'sezione' && (!String(b ?? '').trim() || b === '-' || String(b).startsWith('--'))) return 'taccuino sezione vuole il nome della sezione, come nelle intestazioni del taccuino (stato, problemi…), prima del «-»';
       const versione = /^\d+$/.test(String(opzione(argv, '--versione') ?? ''));
       return (a === 'scrivi' || a === 'sezione') && !versione ? `taccuino ${a} vuole --versione <V>, il numero che hai letto col taccuino: senza, un'indicazione dell'owner scritta in mezzo sparirebbe` : '';
     }
     case 'sveglia-tra': return Number(a) >= 5 ? '' : 'la sveglia più vicina è fra 5 minuti';
+    case 'reset': return ['A', 'B'].includes(a) && (b === undefined || b === 'annulla') ? '' : 'reset <A|B> [annulla]';
     case 'account': return a === 'primo' ? (['A', 'B', 'alterna'].includes(b) ? '' : 'account primo A, B o alterna')
       : (['A', 'B'].includes(a) && ['spento', 'acceso'].includes(b) ? '' : 'account <A|B> spento|acceso');
     case 'routine': return ['spente', 'accese'].includes(a) ? '' : 'routine spente oppure accese';
-    case 'indicazione': return senzaOpzioni(argv.slice(1)).join(' ').trim() ? '' : 'l\'indicazione è un testo non vuoto';
+    case 'indicazione': return richiestaIndicazione(argv.slice(1)).togli || richiestaIndicazione(argv.slice(1)).testo ? '' : 'l\'indicazione è un testo non vuoto';
     case 'feedback': {
       const p = opzione(argv, '--priorita');
       // Una priorità storta arriverebbe al server come null, e un null vale 0: il feedback nascerebbe rimandato.
@@ -1842,6 +2293,7 @@ export function controlliLocali(cmd, argv) {
     }
     case 'domanda-fine': return /^[a-z][a-z0-9-]{1,40}$/.test(String(a)) ? '' : 'domanda-fine vuole il ruolo (per esempio verifier), poi - e il testo da stdin, o --togli';
     case 'novita': return a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : '';
+    case 'interventi': { const g = giorniInterventi(opzione(argv, '--giorni')); return g.ok ? '' : g.motivo; }
     default: return '';
   }
 }

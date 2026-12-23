@@ -104,10 +104,16 @@ conosciute) si chiedono al PowerShell del lettore, una riga su stdin, e la
 risposta torna come riga `{"elenco": …}`; lo script a parte resta la riserva se
 il lettore non può. Un PowerShell che non risponde in tempo resta segnato lui
 solo, finché non arriva una sua risposta: quello nuovo non eredita il segno.
-Le reti conosciute usano wlanapi, che vuole la posizione:
-il lettore le legge solo su richiesta, mai nel suo giro, e la home non le
-precarica (gli abbinati sì, all'apertura). La sentinella è in
-`tests/unit/statoSistema.test.mjs`.
+Le reti conosciute e quelle in vista usano wlanapi, che vuole la posizione:
+il lettore le legge solo su richiesta, mai nel suo giro. La home le precarica
+(come gli abbinati, all'apertura) solo dopo che una lettura chiesta
+dall'utente, aprendo l'app Wi-Fi o il riquadro, è riuscita: così la richiesta
+del sistema, se c'è, arriva a un suo gesto e non all'apertura della home
+(#2400; su Linux sempre, su Mac mai: `system_profiler` è lento). Il lettore
+incorpora solo la parte che legge (`CS_WLAN_ELENCO` in `wifiSistema.js`): gli
+script che cambiano qualcosa gli arrivano su stdin, uno per comando (#2394.2,
+[Il computer si comanda con script fissi](il-computer-si-comanda-con-script-fissi.md)).
+La sentinella è in `tests/unit/statoSistema.test.mjs`.
 
 ## Su Windows lo script raccoglie, la scelta la fa il JavaScript (#1114)
 
@@ -129,8 +135,8 @@ lettura della rete. Adesso:
   su Internet. Altrimenti niente nome: un nome preso a caso è peggio di nessuno.
 
 La scelta così si prova in `tests/unit/statoSistema.test.mjs` su ogni macchina.
-Lo script con oggetti finti al posto di Windows si può far girare con
-PowerShell 7 su Linux: non prova le API vere, prova che lo script stia in piedi.
+Che lo script si legga e il suo C# compili lo dice GitHub, su Windows:
+[Gli script di Windows li legge GitHub](il-computer-si-comanda-con-script-fissi.md#gli-script-di-windows-li-legge-github).
 
 ## La riga di Windows è tutta ASCII
 

@@ -52,9 +52,12 @@ function sessione(url, intento) {
   };
 }
 
+// La porta delle uscite qui lascia passare: il suo giudizio si prova in usciteSegreti.test.mjs (#810.5).
+const PORTA_APERTA = async () => ({ blocca: false });
+
 async function raccogli(url, intento) {
   const r = await Collector.collectAndSave({
-    session: sessione(url, intento), invokeAI: invokeAIFinto(intento),
+    session: sessione(url, intento), invokeAI: invokeAIFinto(intento), porta: PORTA_APERTA,
   });
   assert.equal(r.saved, true, r.reason);
   return r;
@@ -216,6 +219,7 @@ test('la coda ha un tetto: un utente che chiede aiuto tutto il giorno non riempi
     await Collector.collectAndSave({
       session: sessione(`https://esempio${i}.it/x`, 'una cosa'),
       invokeAI: invokeAIFinto('una cosa'),
+      porta: PORTA_APERTA,
     });
   }
   assert.ok(Collector.inCoda() <= MAX_IN_CODA, `in coda ce ne sono ${Collector.inCoda()}`);
@@ -233,6 +237,7 @@ test('a coda piena non sparisce quello che aspettava: resta fuori quello nuovo, 
   const r = await Collector.collectAndSave({
     session: sessione('https://uno-di-troppo.it/x', 'una cosa'),
     invokeAI: invokeAIFinto('una cosa'),
+    porta: PORTA_APERTA,
   });
   assert.equal(r.saved, false, 'a coda piena non si può dire di aver salvato');
   assert.match(String(r.reason), /piena/i);

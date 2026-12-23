@@ -12,7 +12,9 @@ const ASSESTAMENTO_TITOLO = 1_500;
 const FINESTRA_TITOLO = 30_000;
 // Una pagina che cambia indirizzo da sola non riempie il filo (#1525): senza un gesto dell'utente o di Filo, un cambio
 // a ridosso del precedente resta la stessa visita, e dopo una fila lunga ogni cambio fino al prossimo tocco.
-const FRENO = Object.freeze({ gesto: 5_000, raffica: 5_000, fila: 30 });
+// `scelta`: il credito va al primo cambio dopo l'input, che può essere un giro della pagina caduto fra rilascio e clic;
+// i cambi entro questi ms da lui passano il freno come visite loro: al peggio una in più per gesto, mai la scelta persa (#2791).
+const FRENO = Object.freeze({ gesto: 5_000, raffica: 5_000, fila: 30, scelta: 50 });
 
 const registrabile = (url) => /^(https?|file):/i.test(String(url || ''));
 const senzaFrammento = (url) => String(url || '').split('#')[0];
@@ -31,8 +33,11 @@ function voceAttiva(wc) {
 }
 
 class VisiteSchede {
-  constructor({ incognito = false, registra, aggiorna, tempi } = {}) {
+  // `diario`: dove una visita aperta resta finché il filo non l'ha (src/main/tabs/visiteInAttesa.js); mai in incognito.
+  constructor({ incognito = false, registra, aggiorna, tempi, diario = null } = {}) {
     this.incognito = !!incognito;
+    this.diario = this.incognito ? null : diario;
+    this.numero = 0;
     this.tempi = { assestamento: ASSESTAMENTO_TITOLO, finestra: FINESTRA_TITOLO, ...(tempi || {}) };
     this.registra = registra || ((visita, opts) => require('../services/ilFilo').registraVisita(visita, opts));
     this.aggiorna = aggiorna || ((dato, opts) => require('../services/ilFilo').aggiornaTitolo(dato, opts));
@@ -56,7 +61,7 @@ class VisiteSchede {
       if (!registrabile(url)) return;
       this.ultime.set(wc, url);
       const v = this.inAttesa.get(wc);
-      if (v) v.url = url;
+      if (v) { v.url = url; this.annota(v); }
       return;
     }
     const freno = this.freno(wc, gesto, inPagina, chiave);
@@ -65,7 +70,7 @@ class VisiteSchede {
       if (!registrabile(url)) return;
       this.ultime.set(wc, url);
       const v = this.inAttesa.get(wc);
-      if (v) v.url = url;
+      if (v) { v.url = url; this.annota(v); }
       return;
     }
     this.scrivi(wc, { titoloAttuale: false });
@@ -76,10 +81,17 @@ class VisiteSchede {
     this.ultime.set(wc, url);
     freno.f.aperta = true;
     if (!freno.conGesto) freno.f.fila += 1;
-    const v = { wc, url, scheda, ts: new Date().toISOString(), titolo: '', inPagina };
+    const v = { wc, url, scheda, ts: new Date().toISOString(), titolo: '', inPagina, nota: `${Date.now()}-${++this.numero}` };
     v.timer = setTimeout(() => this.scrivi(wc), inPagina ? ATTESA_TITOLO_IN_PAGINA : TETTO_CARICAMENTO);
     if (v.timer && v.timer.unref) v.timer.unref();
     this.inAttesa.set(wc, v);
+    this.annota(v);
+  }
+
+  // La visita in attesa è già sul disco, nel diario: un arresto di colpo prima del caricamento non la perde.
+  annota(v) {
+    if (!this.diario || !v) return;
+    try { this.diario.metti(v.nota, { url: v.url, titolo: v.titolo, scheda: v.scheda, ts: v.ts }); } catch (_) {}
   }
 
   // Senza gesto frena un cambio a ridosso del precedente, o arrivato dopo `fila` visite senza gesto, purché la scheda
@@ -91,10 +103,13 @@ class VisiteSchede {
     const ora = Date.now();
     const k = chiave && typeof chiave === 'object' ? chiave : wc;
     let f = this.freni.get(k);
-    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false }; this.freni.set(k, f); }
+    if (!f) { f = { ultima: -Infinity, fila: 0, gesto: 0, aperta: false, sceltaFino: -Infinity }; this.freni.set(k, f); }
     const g = Number(gesto) || 0;
     if (g > f.gesto) { f.gesto = g; f.fila = 0; }
-    const conGesto = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    const primoDopoInput = g > 0 && ora - g <= FRENO.gesto && g >= f.ultima;
+    // La finestra la apre solo il primo cambio dopo l'input e i cambi dentro non la allungano: una giostra non la tiene aperta.
+    const conGesto = primoDopoInput || ora < f.sceltaFino;
+    if (primoDopoInput) f.sceltaFino = ora + FRENO.scelta;
     const prima = f.ultima;
     f.ultima = ora;
     const inAttesa = this.inAttesa.has(wc);
@@ -160,6 +175,19 @@ class VisiteSchede {
     if (v && !v.inPagina) this.scrivi(wc);
   }
 
+  // Finestra chiusa o Filo che esce: una pagina che sta ancora caricando è già una visita (#866.2).
+  scriviTutte() {
+    for (const wc of [...this.inAttesa.keys()]) this.scrivi(wc);
+  }
+
+  // Una pagina coperta perché di una categoria bloccata (#985) non entra nel filo: la sua visita in attesa si butta.
+  scarta(wc) {
+    const v = this.inAttesa.get(wc);
+    if (!v) return;
+    this.inAttesa.delete(wc);
+    clearTimeout(v.timer);
+  }
+
   // Alla navigazione dopo il titolo della scheda è già quello della pagina nuova: vale l'ultimo visto per questa.
   scrivi(wc, { titoloAttuale = true } = {}) {
     const v = this.inAttesa.get(wc);
@@ -171,7 +199,8 @@ class VisiteSchede {
     const id = Promise.resolve()
       .then(() => this.registra({ url: v.url, titolo, scheda: v.scheda, ts: v.ts }, { incognito: this.incognito }))
       .then((ev) => (ev && ev.id) || null)
-      .catch((e) => { console.warn('[Filo] pagina visitata non registrata:', e?.message || e); return null; });
+      .catch((e) => { console.warn('[Filo] pagina visitata non registrata:', e?.message || e); return null; })
+      .finally(() => { if (this.diario) { try { this.diario.togli(v.nota); } catch (_) {} } });
     this.scritte.set(wc, { id, scritto: titolo, ultimo: titolo, cambiato: 0, nata: Date.now(), timer: null });
   }
 }

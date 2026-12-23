@@ -132,8 +132,8 @@ function avvia() {
   if (!staccato) staccato = Disco.onScrittura(osserva, [C.SETTINGS, C.FILO_TIMERS, C.FILO_PROXY_RULES, C.ICON_LAYOUT]);
 }
 
-// Lo zoom non passa dallo storage: lo salva Chromium per sito. Il punto in cui il main lo viene a
-// sapere (tabs.js) è il suo salvataggio.
+// Lo zoom non si osserva sullo storage: la memoria per sito (src/main/tabs/zoomPerSito.js) non sa prima e dopo di una
+// raffica. Lo registra il punto in cui il main lo viene a sapere (src/main/tabs/).
 function registraZoom({ host, prima, dopo }, { incognito } = {}) {
   const a = Math.round(Number(prima));
   const b = Math.round(Number(dopo));
@@ -205,7 +205,8 @@ async function livelloDi(id) {
   await attesa();
   const lista = await leggiLista();
   const e = daRimettere(bersaglio(lista, id), lista);
-  return e ? { livello: K().livello(e), frase: K().frase(e), ...aPezzi(e), id: e.id, ...(await annulloAllenta(e)) } : null;
+  const chiavi = ((e && e.cambi) || []).map((c) => String((c && c.chiave) || ''));
+  return e ? { livello: K().livello(e), frase: K().frase(e), ...aPezzi(e), id: e.id, chiavi, ...(await annulloAllenta(e)) } : null;
 }
 function aPezzi(e) {
   const parti = K().fraseAPezzi(e);

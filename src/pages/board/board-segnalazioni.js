@@ -132,7 +132,7 @@
       label: testo ? 'Copia il testo' : 'Copia il titolo',
       run: async () => {
         try { await navigator.clipboard.writeText(testo || titoloDi(v)); } catch (_) { return; }
-        try { window.SN_POPUP?.showToast?.('Copiato', { duration: 1600 }); } catch (_) {}
+        try { window.SN_POPUP?.showToast?.('Copiato'); } catch (_) {}
       },
     }];
     // Il testo l'ha conservato Filo: rimandarla non vuol dire riscriverla (gli allegati vanno rimessi).
@@ -180,8 +180,8 @@
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
     if (I && I.apriVoci && I.apriVoci({ x, y, voci: items.map((it) => ({ label: it.label, onClick: () => it.run() })) })) return;
-    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop bd-mia-menu';
     menu.setAttribute('role', 'menu');
     for (const it of items) {

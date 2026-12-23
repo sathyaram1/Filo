@@ -8,14 +8,12 @@
 //   3. La stessa cosa dal tasto destro sulla scheda, con lo stesso nome.
 //   4. Lo stesso clic segna fidato il feedback (#1148, richiesta al server); In coda il dettaglio lo dice, e
 //      l'etichetta dice che l'ha approvato l'owner. Se il server non lo segna, il messaggio lo dice.
-//   5. La pagina gemella dei feedback offre la stessa azione e scrive gli stessi campi.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 
 function fb(over = {}) {
   return Object.assign({
@@ -76,9 +74,9 @@ test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il s
   await expect(page.locator('#mgAcceptBtn')).toHaveClass(/sn-btn-secondary/);
 
   await btn.click();
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('#mgToast')).toContainText('#913 è In coda come lavoro server.');
+  await expect(page.locator('#mgToast')).toContainText('#913 è nella Fila come lavoro server.');
   const updates = await page.evaluate(() => window.__updates);
   expect(updates).toHaveLength(1);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
@@ -106,7 +104,7 @@ test('sul rombo azzurro di un fidato «💻 Lavoro server» c’è lo stesso, e 
   await expect(btn).toHaveText('💻 Lavoro server');
   await expect(btn).not.toHaveClass(/sn-btn-secondary/);
   await btn.click();
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const updates = await page.evaluate(() => window.__updates);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: undefined });
   expect(await page.evaluate(() => window.__fiducia)).toEqual([]);
@@ -145,7 +143,7 @@ test('tasto destro sul rombo azzurro: «💻 Lavoro server», e la pratica passa
   await expect(menu.voce('💻 Lavoro server')).toHaveCount(1);
   await menu.scegli('💻 Lavoro server');
   await expect(menu.pannelli).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const updates = await page.evaluate(() => window.__updates);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
   expect(await page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: 'u-913' }]);
@@ -156,7 +154,7 @@ test('se il server non lo segna fidato, il lavoro server resta e il messaggio lo
   await apri(page, [fb()], 'inbox', 'feedback inesistente');
   await page.locator('.mg-item').click();
   await page.locator('#mgAcceptLocalBtn').click();
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   await expect(page.locator('#mgToast')).toContainText('Non segnato fidato: feedback inesistente');
   await tabBtn(page, 'queue').click();
   await page.locator('.mg-item').click();
@@ -169,7 +167,7 @@ test('se il server lo lascia non fidato, la pratica non si dice fidata e il mess
   await apri(page, [fb()], 'inbox', 'resta');
   await page.locator('.mg-item').click();
   await page.locator('#mgAcceptLocalBtn').click();
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   await expect(page.locator('#mgToast')).toContainText('Resta non fidato');
   await tabBtn(page, 'queue').click();
   await page.locator('.mg-item').click();
@@ -181,19 +179,4 @@ test('segnalato dai giudici: sul rombo il tasto c’è e l’hover dice di guard
   await apri(page, [fb({ pipeline: { verdicts: [{ judge: 'A', class: 'attack' }], expectedJudges: ['A'] } })]);
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveAttribute('title', /Attenzione: .*attacco.*guardalo prima/);
-});
-
-test('la pagina gemella dei feedback offre la stessa azione e scrive gli stessi campi', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW && window.filo);
-  await stubMain(page);
-  await page.evaluate((items) => { window.__fbTest.setAdmin && window.__fbTest.setAdmin(true); window.__fbTest.setData(items); }, [fb()]);
-  const btn = page.locator('.fb-act[data-local="1"]');
-  await expect(btn).toHaveText('💻 Lavoro server');
-  await btn.click();
-  await expect.poll(() => page.evaluate(() => window.__updates.length)).toBe(1);
-  const updates = await page.evaluate(() => window.__updates);
-  expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
-  await expect.poll(() => page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: 'u-913' }]);
 });

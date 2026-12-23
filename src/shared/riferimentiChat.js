@@ -5,8 +5,9 @@
 (function (global) {
   'use strict';
 
-  // Il riferimento è testo che l'utente porta lui, come uno incollato: oltre il tetto il taglio si scrive.
-  const MAX = 30000;
+  // Il riferimento è testo che l'utente porta lui, come uno incollato: oltre il tetto il taglio si scrive. Il tetto
+  // regge una conversazione della Chat pura di qualche confronto lungo (#1381.1), e sta nel registro dei trascinamenti.
+  const MAX = 90000;
   const TITOLO_MAX = 200;
 
   function forma(v) {
@@ -40,5 +41,29 @@
     return { testo: s.slice(0, teste[0].index), riferimenti };
   }
 
-  global.SN_RIFERIMENTI_CHAT = Object.freeze({ MAX, forma, perIlModello, inCoda, separa });
+  // I file dati col messaggio, in righe «File: …» in coda al testo e prima dei riferimenti: l'unico posto che le scrive e
+  // le rilegge. Una riga così in mezzo al testo (un registro incollato) è testo, non un allegato.
+  function conFile(testo, percorsi) {
+    const righe = (Array.isArray(percorsi) ? percorsi : []).filter(Boolean).map((p) => `File: ${p}`);
+    return [String(testo || ''), ...righe].filter(Boolean).join('\n');
+  }
+
+  const eImmagine = (p) => {
+    if (!global.SN_TIPI_IMMAGINE && typeof require === 'function') { try { require('./tipiImmagine.js'); } catch (_) {} }
+    return !!global.SN_TIPI_IMMAGINE?.mimeDi(p);
+  };
+
+  // `quanteFoto`: le immagini del messaggio che chi legge ha già. I loro percorsi chiudono la coda (chi scrive li mette
+  // dopo i documenti) e tornano in `foto`, non in `file`.
+  function separaFile(testo, quanteFoto = 0) {
+    const conRif = separa(testo);
+    const righe = conRif.testo.split('\n');
+    const file = [];
+    while (righe.length && /^File: \S/.test(righe[righe.length - 1])) file.unshift(righe.pop().slice(6).trim());
+    const foto = [];
+    while (foto.length < quanteFoto && file.length && eImmagine(file[file.length - 1])) foto.unshift(file.pop());
+    return { testo: righe.join('\n'), file, foto, riferimenti: conRif.riferimenti };
+  }
+
+  global.SN_RIFERIMENTI_CHAT = Object.freeze({ MAX, forma, perIlModello, inCoda, separa, conFile, separaFile });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

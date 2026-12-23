@@ -38,6 +38,8 @@ export async function configureModel(app) {
 // Ogni passo: { pensa: [pezzi], ogni: ms, strumenti: [{id,name,arguments}], dopoStrumenti: ms, finoAlFermo, testo, sordo,
 // prima: ms }. Rispetta lo stop (signal) salvo `sordo`; registra i messaggi ricevuti e gli stop. `finoAlFermo`: la
 // chiamata degli strumenti resta a metà finché lo stop non la interrompe. `prima`: attesa prima di qualunque cosa.
+// `trattieni: ['pensa', 'strumenti']`: il passo si ferma dopo il ragionamento o dopo aver chiamato gli strumenti finché
+// la prova non chiama `lascia`: uno stato intermedio dura finché la prova l'ha letto, su qualunque macchina (#1678).
 export async function copione(app, passi) {
   await chiudiLaRete(app);
   await app.evaluate(async (_, passiJson) => {
@@ -46,14 +48,20 @@ export async function copione(app, passi) {
     if (!globalThis.__origStream) globalThis.__origStream = P.streamCompleteWithFallback;
     globalThis.__messaggi = [];
     globalThis.__interrotte = 0;
+    const cancelli = new Map();
+    globalThis.__cancello = (nome) => {
+      if (!cancelli.has(nome)) { let apri; const aperto = new Promise((ok) => { apri = ok; }); cancelli.set(nome, { aperto, apri }); }
+      return cancelli.get(nome);
+    };
     let n = 0;
     P.streamCompleteWithFallback = async ({ attempts, messages, signal, onReasoning, onDelta, onToolCall }) => {
       globalThis.__messaggi.push(JSON.parse(JSON.stringify(messages)));
       const p = passi[Math.min(n, passi.length - 1)];
       n += 1;
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
+      // `ms` è un tempo, o il nome di un cancello che la prova apre con `lascia`.
       const aspetta = (ms) => new Promise((ok, ko) => {
-        const t = setTimeout(ok, ms);
+        const t = typeof ms === 'string' ? (globalThis.__cancello(ms).aperto.then(ok), null) : setTimeout(ok, ms);
         if (signal && !p.sordo) {
           if (signal.aborted) { clearTimeout(t); globalThis.__interrotte += 1; const e = new Error('aborted'); e.name = 'AbortError'; ko(e); return; }
           signal.addEventListener('abort', () => { clearTimeout(t); globalThis.__interrotte += 1; const e = new Error('aborted'); e.name = 'AbortError'; ko(e); }, { once: true });
@@ -64,9 +72,11 @@ export async function copione(app, passi) {
         try { onReasoning && onReasoning(pezzo); } catch (_) {}
         await aspetta(p.ogni || 120);
       }
+      const trattieni = p.trattieni || [];
+      if (trattieni.includes('pensa')) await aspetta('pensa');
       if (p.strumenti && p.strumenti.length) {
         for (const s of p.strumenti) { try { onToolCall && onToolCall({ id: s.id, name: s.name }); } catch (_) {} }
-        await aspetta(p.finoAlFermo ? 2 ** 31 - 1 : (p.dopoStrumenti || 200));
+        await aspetta(p.finoAlFermo ? 2 ** 31 - 1 : (trattieni.includes('strumenti') ? 'strumenti' : (p.dopoStrumenti || 200)));
         // Un comando secco chiude il turno (#1130): la frase va scritta insieme.
         if (p.testo) { try { onDelta && onDelta(p.testo); } catch (_) {} }
         return { ...base, text: p.testo || '', toolCalls: p.strumenti, finishReason: 'tool_calls' };
@@ -76,6 +86,10 @@ export async function copione(app, passi) {
       return { ...base, text: testo, toolCalls: [], finishReason: 'stop' };
     };
   }, JSON.stringify(passi));
+}
+
+export async function lascia(app, nome) {
+  await app.evaluate((_, n) => globalThis.__cancello(n).apri(), nome);
 }
 
 export async function ripristina(app) {

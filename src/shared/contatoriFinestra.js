@@ -47,10 +47,15 @@
     'aiuto_spento', 'pagine_salvate_tetto', 'download_avviato', 'download_finito', 'download_nome_dato', 'download_senza_nome', 'nome_rimesso',
     'file_ritrovato',
     'resta_connesso_proposta', 'resta_connesso_rientro', 'resta_connesso_scelta', 'permessi_azzerati', 'permesso_tolto', 'scheda_bloccata', 'aperta_da_paese',
-    'indirizzo_fermato', 'riordino_schede', 'scheda_ponte_chiusa', 'sito_bloccato', 'popup_bloccato', 'aggiornamento',
+    'indirizzo_fermato', 'riordino_schede', 'scheda_ponte_chiusa', 'sito_bloccato', 'popup_bloccato', 'eccezione_sito', 'aggiornamento',
     'proposta_email_spenta', 'dati_avviso', 'filo_illeggibile', 'filo_pesante', 'cancella_tutto', 'riordino_mancato',
     'nessuna_chiusa', 'giudici_fermi', 'sito_fidato', 'altre_schede_restano', 'blocco_youtube_ripiego',
-    'memorie_in_attesa', 'timer_scaduto', 'doppio_ctrl', 'salva_pagina_interna',
+    'memorie_in_attesa', 'timer_scaduto', 'doppio_ctrl', 'salva_pagina_interna', 'registrazione',
+    'categorie_modello', 'sito_dimenticato', 'chiave_api_space', 'osserva', 'osserva_tetto',
+    'indirizzo_copiato', 'bluetooth_acceso',
+    // Gli avvisi di Filo che stavano nelle pagine e ora stanno nella barra (#1509).
+    'ripiego_chiave', 'giudizio_siti_fermo', 'limite_leggera', 'modello_scelto_perso', 'indice_chiuse_fermo',
+    'segnalazione_non_aperta',
   ]);
   // «sostituita»: una gemella con la stessa chiave ha preso il suo posto; «ritirata»: Filo l'ha tolta perché il suo
   // stato è cambiato; «chiuse_tutte»: il «Chiudi tutti» della pila. «azione_2» vale anche per le azioni dopo la terza.

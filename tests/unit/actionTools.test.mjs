@@ -227,3 +227,21 @@ test('sentinella: ogni azione con per_sempre dice al modello di usarlo solo se l
   assert.ok(righe.length >= 3, righe.join('\n'));
   for (const r of righe) assert.match(r, /per_sempre[^\n]*solo se l'utente/, r);
 });
+
+// #1812: un `periodo` di cancella_archivio con un elenco più corto toglieva l'elenco anche a cancella_pagine.
+test('filo: cancella_pagine e cancella_archivio danno al modello i valori di periodo', () => {
+  const filo = Tools.definitions().find((d) => d.function.name === 'filo').function.parameters.properties;
+  assert.deepEqual(filo.periodo.enum, ['ultima_ora', 'oggi', 'ieri', 'tutto']);
+});
+
+test('cancella_archivio con periodo «tutto»: senza altro da cercare è tutto l\'archivio, con una query è la query', () => {
+  const az = (args) => Tools.toolCallsToActions([{ name: 'filo', arguments: { azione: 'cancella_archivio', ...args } }])[0];
+  const svuota = az({ periodo: 'tutto' });
+  assert.equal(svuota.tutto, true);
+  assert.equal(svuota.periodo, undefined);
+  const calcio = az({ periodo: 'tutto', query: 'calcio' });
+  assert.equal(calcio.tutto, undefined);
+  assert.equal(calcio.periodo, undefined);
+  assert.equal(calcio.query, 'calcio');
+  assert.equal(az({ periodo: 'ieri' }).periodo, 'ieri');
+});

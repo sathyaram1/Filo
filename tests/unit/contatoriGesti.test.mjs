@@ -13,7 +13,7 @@ import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'tasti', 'modelUsage', 'wallet', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi',
-  'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri', 'gestiContati']) {
+  'disposizioneIcone', 'carteHome', 'themeTokens', 'tabColor', 'contatoriGiornalieri', 'gestiContati', 'indirizziTrascinati']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 require(join(ROOT, 'src', 'main', 'services', 'modelGate.js'));
@@ -170,6 +170,9 @@ test('il segno dei trascinamenti: l’origine di Filo, o la classe di quello che
   assert.equal(G.origineDi(dt({ [G.TIPO_ORIGINE]: 'carta_home', 'text/plain': 'Editor' })), 'carta_home');
   assert.equal(G.origineDi(dt({ Files: '' })), 'file_disco');
   assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': 'https://x.it/a.png', 'text/html': '<img src="a.png">' })), 'immagine');
+  // #2890.1 — dal gestore dei file di Linux arriva anche l'indirizzo, ma è del disco.
+  assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': '# commento\r\nfile:///home/a/foto.png' })), 'file_disco');
+  assert.equal(G.origineDi(dt({ Files: '', 'text/uri-list': 'https://x.it/a.png' })), 'immagine');
   assert.equal(G.origineDi(dt({ 'text/uri-list': 'https://x.it/a.png', 'text/html': '<meta charset="utf-8"><img src="a.png">' })), 'immagine');
   assert.equal(G.origineDi(dt({ 'text/plain': 'una frase della pagina', 'text/html': '<b>una</b> frase' })), 'testo_pagina');
   assert.equal(G.origineDi(dt({})), '');

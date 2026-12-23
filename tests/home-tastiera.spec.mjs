@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
@@ -17,6 +17,8 @@ async function casa(app) {
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
+  // Il tasto destro si dà alla scheda davanti: il menu sta nello strato sopra di lei (#1055.1).
+  await davanti(app, page);
   return page;
 }
 // Le schede aperte su un indirizzo: una pagina del mini server aperta dal doppio tocco.
@@ -116,6 +118,43 @@ test('con la ricerca aperta il clic su un punto vuoto rimette il fuoco nella ric
   await page.keyboard.press('Escape');
 });
 
+// #2372.2 — il clic su un messaggio al centro (che il fuoco lo prende) non porta la battitura nella chat.
+test('con la ricerca aperta, dopo un clic su un messaggio al centro le lettere vanno ancora nella ricerca', async ({ app }) => {
+  const page = await casa(app);
+  await modelloFinto(app, [{ text: 'Le orche cacciano in branco.' }]);
+  await page.locator('#input').fill('dimmi delle orche');
+  await page.keyboard.press('Enter');
+  const bolla = page.locator('.dash-bubble-filo', { hasText: 'Le orche cacciano in branco.' });
+  await expect(bolla).toBeVisible({ timeout: 10_000 });
+  await page.locator('#altro .dash-altro-app[data-id="cerca"]').click();
+  await page.keyboard.type('orc');
+  await bolla.click();
+  await page.keyboard.type('he');
+  await expect(page.locator('#cercaInput')).toHaveValue('orche');
+  await expect(page.locator('#input')).toHaveValue('');
+});
+
+// #2372.2 — cos'è un campo di testo lo decide la regola comune (campoTesto.js): in uno in sola lettura non si scrive.
+test('una lettera battuta su un campo in sola lettura va nella chat; in un campo vero o su un elenco a tendina resta lì', async ({ app }) => {
+  const page = await casa(app);
+  const campo = page.locator('#input');
+  await page.evaluate(() => {
+    document.getElementById('right').insertAdjacentHTML('afterbegin',
+      '<input id="provaVero"><input id="provaLettura" readonly value="fisso"><select id="provaElenco"><option>alfa</option><option>beta</option></select>');
+  });
+  await page.locator('#provaVero').focus();
+  await page.keyboard.type('qui');
+  await expect(page.locator('#provaVero')).toHaveValue('qui');
+  await page.locator('#provaElenco').focus();
+  await page.keyboard.type('b');
+  await expect(page.locator('#provaElenco')).toHaveValue('beta');
+  await expect(campo).toHaveValue('');
+  await page.locator('#provaLettura').focus();
+  await page.keyboard.type('ciao');
+  await expect(campo).toHaveValue('ciao');
+  await expect(page.locator('#provaLettura')).toHaveValue('fisso');
+});
+
 test('una lettera ridata a un’altra cosa dice cosa apriva prima, dalle Preferenze e dal tasto destro', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const urlDi = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).doppioTocco.lettere.map((v) => v.url || v.tasto).join());
@@ -139,6 +178,7 @@ test('una lettera ridata a un’altra cosa dice cosa apriva prima, dalle Prefere
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="impostazioni"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('y');
   await expect.poll(urlDi).toBe('impostazioni');
   await expect(page.locator('#dashFlash')).toContainText('«yy» nella home: Impostazioni (prima apriva example.com)');
@@ -224,6 +264,8 @@ test('dal tasto destro di un tasto gli do una lettera premendola, e due volte qu
   const page = await casa(app);
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });
   await menuDi(page).scegli('Assegna una lettera');
+  // La voce scelta nello strato parte quando la scheda ha ripreso il fuoco (#1055.1): la lettera si dà dopo l'invito.
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('c');
   await expect.poll(() => lettere(app)).toEqual([{ lettera: 'c', tasto: 'cerca' }]);
   await expect(page.locator('#altro .dash-altro-app[data-id="cerca"]')).toHaveAttribute('title', /cc$/);
@@ -239,6 +281,7 @@ test('dal tasto destro di un tasto gli do una lettera premendola, e due volte qu
   // Cambiata dal suo tasto destro, la vecchia lettera non vale più.
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });
   await menuDi(page).scegli('Cambia lettera (cc)');
+  await expect(page.locator('#dashFlash')).toContainText('Premi la lettera');
   await page.keyboard.press('f');
   await expect.poll(() => lettere(app)).toEqual([{ lettera: 'f', tasto: 'cerca' }]);
   await page.locator('#altro .dash-altro-app[data-id="cerca"]').click({ button: 'right' });

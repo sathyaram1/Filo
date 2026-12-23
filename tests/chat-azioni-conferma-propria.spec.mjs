@@ -59,6 +59,9 @@ async function fakeChat(app, giri) {
 
 // Archivio finto: `schede` = [{ title, gatto, senzaVettore? }]. Il vettore dice
 // «gatto» o «altro»; il giudice finto prende le righe col titolo sui gatti.
+// Una scheda `senzaVettore` resta senza anche quando l'indice in sottofondo
+// passa (#2969): con un vettore uguale per tutte diventerebbe «sui gatti».
+// `__indice.giri` conta i suoi passaggi.
 // `guasti`: quante chiamate del giudice falliscono prima di rispondere (con
 // `guastiSu`, solo quelle che contengono quel testo); `ritardo`: ms per giudizio;
 // `indiceGiu`: l'indicizzazione risponde con un errore di rete.
@@ -72,9 +75,14 @@ async function seedArchive(app, schede, { guasti = 0, guastiSu = '', ritardo = 0
       ...(x.senzaVettore ? {} : { embedding: x.gatto ? [127, 0] : [0, 127], embedModel: EM }),
     }));
     await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+    const titoli = s.map((x) => x.title);
+    const senza = new Set(s.filter((x) => x.senzaVettore).map((x) => x.title));
+    const scheda = (t) => titoli.find((x) => t === x || t.startsWith(`${x} `));
+    globalThis.__indice = { giri: 0 };
     globalThis.SN_PROVIDER_OPENROUTER.embed = async ({ texts }) => {
       if (giu) throw new Error('fetch failed');
-      return { vectors: texts.map(() => [1, 0]) };
+      if (texts.some((t) => scheda(t) !== undefined)) globalThis.__indice.giri += 1;
+      return { vectors: texts.map((t) => (senza.has(scheda(t)) ? [] : [1, 0])) };
     };
     globalThis.__giudice = { chiamate: 0, guasti: g, testi: [] };
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
@@ -314,12 +322,15 @@ test('archivio grande: mentre giudica il pannello dice quante schede ha guardato
   await configure(app);
   const schede = [{ title: 'Gatti persiani', gatto: true }];
   for (let i = 0; i < 200; i++) schede.push({ title: i === 120 ? 'Gatto vecchio' : `Vecchia ${i}`, senzaVettore: true });
-  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa.
-  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 300 });
+  // Il blocco con «Vecchia 199» fallisce al tentativo e alla ripresa. Un giudizio dura più dell'intervallo con cui
+  // Playwright rilegge la nota: l'avanzamento resta a schermo abbastanza da vederlo.
+  await seedArchive(app, schede, { guasti: 2, guastiSu: 'Vecchia 199', ritardo: 1000 });
   await fakeChat(app, [
     { toolCalls: [{ id: 'c4', name: 'CANCELLA_ARCHIVIO', arguments: '{"query":"gatti"}' }] },
     { text: 'Ecco.' },
   ]);
+  // La richiesta arriva dopo il passaggio dell'indice, sempre: era la corsa che a volte lo rendeva rosso (#2969).
+  await expect.poll(() => app.evaluate(() => globalThis.__indice.giri), { timeout: 20_000 }).toBeGreaterThan(0);
 
   await chiedi(page, 'cancella dall\'archivio le pagine sui gatti');
   const note = page.locator('.dash-delete-panel .dash-delete-note');
@@ -483,4 +494,68 @@ test('«svuota tutto l\'archivio»: il pannello propone tutte le schede, anche q
   await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
   await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 3 schede.', { timeout: 5_000 });
   expect(await archiviate(app)).toEqual([]);
+});
+
+test('«cancella le pagine che ho chiuso ieri» dalla chat: il pannello dice il giorno, propone solo quelle di ieri e le elimina', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Oggi uno', 0, 0], ['Ieri mattina', -1, 9], ['Ieri sera', -1, 22], ['Due giorni fa', -2, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: '{"periodo":"ieri"}' }] },
+    { text: 'Ecco le schede chiuse ieri.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine che ho chiuso ieri');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText('Le schede chiuse ieri');
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  await expect(panel.locator('.dash-delete-list li')).toHaveText(['Ieri mattina', 'Ieri sera']);
+  // Chi cancella «quelle di ieri» controlla il giorno passando sulla scheda.
+  expect(await panel.locator('.dash-delete-list li').first().getAttribute('title')).toMatch(/chiusa \S+ \d+ \S+/);
+  await panel.locator('.dash-action-btn-danger').click();
+  await conParola(page); // cancellare per sempre: costo 4, la parola a ogni livello (#1312)
+  await expect(panel.locator('.dash-delete-note')).toHaveText('✓ Eliminate definitivamente 2 schede.', { timeout: 5_000 });
+  expect((await archiviate(app)).sort()).toEqual(['Due giorni fa', 'Oggi uno']);
+});
+
+// #1812.1: l'intervallo che il modello legge nella richiesta arriva al pannello, che lo passa a chi sceglie le schede.
+// Senza, col riassunto spento, una richiesta che dice solo quando non trova niente.
+test('dalla chat, un intervallo di giorni: il pannello lo dice nel titolo e propone solo le schede chiuse in quei giorni', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const page = await newtabPage(app);
+  await expect(page.locator('#input')).toBeVisible();
+  await configure(app);
+  const d = new Date();
+  const giorno = (delta) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({ riassuntoSchede: { enabled: false } });
+    const d = new Date();
+    const il = (delta, ore) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + delta, ore).toISOString();
+    const items = [['Ieri', -1, 12], ['Tre giorni fa', -3, 9], ['Quattro giorni fa', -4, 20], ['Sei giorni fa', -6, 12]]
+      .map(([title, delta, ore], i) => ({ id: `p${i}`, url: `https://sito${i}.example.com/`, title, favicon: '', closedAt: il(delta, ore),
+        reason: 'manual', coOpenUrls: [], snippet: title, senzaRiassunto: true }));
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.ARCHIVED_TABS]: items });
+  });
+  await fakeChat(app, [
+    { toolCalls: [{ id: 'd1', name: 'CANCELLA_ARCHIVIO', arguments: JSON.stringify({ da: giorno(-4), a: giorno(-3) }) }] },
+    { text: 'Ecco le schede di quei giorni.' },
+  ]);
+
+  await chiedi(page, 'cancella le pagine di tre e quattro giorni fa');
+  const panel = page.locator('.dash-delete-panel');
+  await expect(panel.locator('.dash-delete-query')).toHaveText(/^Le schede chiuse dal \d+ \S+ \d+ al \d+ \S+ \d+$/);
+  await expect(panel.locator('.dash-delete-note')).toHaveText(/Trovate 2 schede pertinenti/, { timeout: 15_000 });
+  expect((await panel.locator('.dash-delete-list li').allTextContents()).sort()).toEqual(['Quattro giorni fa', 'Tre giorni fa']);
 });

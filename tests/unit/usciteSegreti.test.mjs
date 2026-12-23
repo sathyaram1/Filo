@@ -13,6 +13,8 @@ import { dirname, join } from 'node:path';
 import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import { sorgenteHandlers, casiDelleAzioni } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -981,7 +983,8 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Quello che porta testo fuori dal computer: aprire un indirizzo, cercare, lanciare un
   // comando, spedire. Un caso dello switch che ne usa uno è un'uscita.
-  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/];
+  // `.act(` è il gesto in un'altra applicazione (#783): quello che ci si scrive lo riceve lei.
+  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/, /\.act\(/];
   test('ogni caso dello switch che porta fuori testo è nell\'elenco delle uscite', () => {
     const casi = casiDelleAzioni();
     assert.ok(casi.length > 50, `trovati solo ${casi.length} casi: le azioni non si leggono più come prima`);
@@ -991,6 +994,45 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     }
     assert.deepEqual(mancanti, [], `uscite che saltano la porta: ${mancanti.join(', ')}`);
     for (const t of Object.keys(X.USCITE)) assert.ok(L.costoFor({ type: t }) != null, `${t} non è nel registro delle azioni`);
+  });
+
+  // #783 — il driver delle altre applicazioni riceve gesti da un posto solo, che è un'azione dell'elenco: una scrittura
+  // in un'altra applicazione da un'altra strada salterebbe la porta.
+  test('la scrittura in un\'altra applicazione passa dalla porta: il driver riceve gesti solo da USA_COMPUTER', () => {
+    const chiamanti = [];
+    for (const f of readdirSync(join(ROOT, 'src', 'main'), { recursive: true }).filter((x) => String(x).endsWith('.js'))) {
+      const src = readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
+      if (/\.act\(/.test(src)) chiamanti.push(String(f).replace(/\\/g, '/'));
+    }
+    assert.deepEqual(chiamanti, ['services/azioni/altreApp.js'], `gesti al driver da fuori dall'azione: ${chiamanti.join(', ')}`);
+    // Il gesto può stare in una funzione a parte del modulo, purché ogni strada che ci arriva parta da USA_COMPUTER.
+    const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'azioni', 'altreApp.js'), 'utf8');
+    const funzioni = new Map();
+    for (const m of src.matchAll(/^(?:async )?function (\w+)\(/gm)) funzioni.set(m[1], src.slice(m.index, src.indexOf('\n}\n', m.index) + 2));
+    const ingresso = /^\s+USA_COMPUTER: (\w+),$/m.exec(src.slice(src.indexOf('\nmodule.exports')))?.[1];
+    assert.ok(ingresso && funzioni.has(ingresso), 'USA_COMPUTER non punta più a una funzione del modulo');
+    // Il modulo senza le sue funzioni, tolta la riga d'ingresso: qui un nome è un'altra strada (export, alias).
+    const fuori = src.replace(/^(?:async )?function \w+\([\s\S]*?\n\}\n/gm, '').replace(/^\s+USA_COMPUTER: \w+,$/m, '');
+    const chiama = (corpo, nome) => new RegExp(`\\b${nome}\\b`).test(corpo);
+    const conGesto = [...funzioni].filter(([, corpo]) => /\.act\(/.test(corpo)).map(([n]) => n);
+    assert.ok(conGesto.length > 0, 'il gesto al driver non sta più in una funzione del modulo');
+    assert.ok(!/\.act\(/.test(fuori), 'gesto al driver fuori da una funzione');
+    const viste = new Set();
+    const coda = [...conGesto];
+    while (coda.length) {
+      const n = coda.shift();
+      if (viste.has(n)) continue;
+      viste.add(n);
+      if (n === ingresso) continue;
+      assert.ok(!chiama(fuori, n), `${n} manda gesti al driver e ci si arriva da fuori USA_COMPUTER`);
+      const chi = [...funzioni].filter(([m, corpo]) => m !== n && chiama(corpo, n)).map(([m]) => m);
+      assert.ok(chi.length > 0, `${n} manda gesti al driver ma non la chiama USA_COMPUTER`);
+      coda.push(...chi);
+    }
+    assert.ok(viste.has(ingresso), 'il gesto non parte più da USA_COMPUTER');
+    assert.ok(X.USCITE.USA_COMPUTER, 'USA_COMPUTER non è nell\'elenco delle uscite');
+    const v = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: `ecco ${CHIAVE}` }, { segreti: SEGRETI });
+    assert.equal(v.blocca, true);
   });
 
   // Un bottone della chat che apre un indirizzo scelto dal modello è un'uscita come NAVIGA: l'azione che lo
@@ -1062,16 +1104,17 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const nav = corpo(src('main', 'services', 'handlers', 'nav.js'), 'on(MSG.OPEN_URL');
     prima(nav, 'apriDaFilo(', 'openTab(', 'OPEN_URL da una pagina di Filo apre prima della porta');
     assert.match(nav, /if \(isFilo\(origin\) && SCHEMI_USCITA\.test\(url\)\)/);
-    const tabs = src('main', 'tabs.js');
+    const tabs = sorgenteSchede();
     const finestre = tabs.slice(tabs.indexOf('wc.setWindowOpenHandler((details)'));
     prima(finestre, 'SN_USCITA_DA_FILO(', 'this.openTab(', 'una pagina di Filo apre una scheda prima della porta');
     prima(finestre, 'SN_USCITA_DA_FILO(', 'openExternalScheme(', 'una pagina di Filo passa la posta al sistema prima della porta');
-    assert.match(finestre.slice(0, finestre.indexOf('return { action: \'deny\' }')), /SN_USCITA_DA_FILO\(url, wc, \(\) => \{\s*this\.apriDaCollegamento\(/);
+    // La porta giudica lo stesso indirizzo che poi si apre (#1318: quello già letto come dalla barra).
+    assert.match(finestre.slice(0, finestre.indexOf('return { action: \'deny\' }')), /SN_USCITA_DA_FILO\((\w+), wc, \(\) => \{\s*this\.apriDaCollegamento\(\1,/);
     const apre = corpo(tabs, '  apriDaCollegamento(url');
     for (const passo of ['fermaNavigazione(', '_maybeBlockNavigation(', 'this.openTab(']) assert.ok(apre.includes(passo), `apriDaCollegamento senza ${passo}`);
     assert.ok(corpo(tabs, 'function fermaNavigazione(').includes('openExternalScheme('), 'fermaNavigazione non passa la posta al sistema');
     prima(corpo(src('main', 'services', 'handlers', 'misc.js'), "on('fetch_link_meta'"), 'controllaUscita(', 'perContoDellaScheda(', 'leggere un collegamento lo chiede al sito prima della porta');
-    const dash = src('pages', 'dashboard', 'dashboard.js');
+    const dash = sorgenteHome();
     assert.ok(/document\.addEventListener\('click', apriDaCollegamento, true\)/.test(dash), 'i collegamenti della pagina non passano da apriProposta');
     assert.match(corpo(dash, 'const apriDaCollegamento = (e) =>'), /mailto/);
     assert.match(corpo(dash, 'async function apriProposta('), /MSG\.FILO_APRI_PROPOSTA/);
@@ -1115,7 +1158,7 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   // Il testo di un suggerimento della home lo scrive un modello: non è voce dell'utente, né un comando con la barra.
   test('un suggerimento della home va in chat come testo di un modello', () => {
-    const dash = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+    const dash = sorgenteHome();
     const clic = corpo(dash, 'async function onSuggestionClick(');
     // #592.12: il clic non spedisce niente, la richiesta aspetta l'Invio nel campo e parte col segno del modello.
     assert.ok(!/submitMessage|dispatchEvent|handleSlashCommand/.test(clic), 'il clic spedisce in chat senza che l\'utente veda cosa');
@@ -1136,6 +1179,17 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
     const h = corpo(ai, 'on(MSG.WEB_SEARCH');
     const porta = h.indexOf('controllaUscita(');
     assert.ok(porta > 0 && porta < h.indexOf('WebSearch.search('), 'MSG.WEB_SEARCH deve passare dalla porta prima della ricerca');
+  });
+
+  // #810.5 — il percorso condiviso dell'Aiuto va al server e ad altri utenti: entra in coda solo dopo la porta.
+  test('il raccoglitore dei percorsi accoda solo dopo la porta delle uscite', () => {
+    const pc = readFileSync(join(ROOT, 'src', 'main', 'services', 'pathsCollector.js'), 'utf8');
+    const raccogli = corpo(pc, 'async function collectAndSave(');
+    const porta = raccogli.lastIndexOf('await fermatoDallaPorta(porta, percorso)');
+    assert.ok(porta > 0 && porta < raccogli.indexOf('await accoda('), 'il percorso entra in coda senza passare dalla porta');
+    assert.equal((pc.match(/await accoda\(/g) || []).length, 1, 'un\'altra strada mette i percorsi in coda');
+    assert.match(corpo(pc, 'async function fermatoDallaPorta('), /type: 'PERCORSO_CONDIVISO'/);
+    assert.ok(X.USCITE_PAGINA.PERCORSO_CONDIVISO);
   });
 
   test('le azioni di pagina dell\'assistente che cercano sul web passano dal main', () => {
@@ -1360,7 +1414,7 @@ describe('sentinella: nessun chiamante della porta prende un guasto per via libe
 
   test('clic, tasto destro e anteprima riconoscono con la stessa regola un collegamento scritto da un modello', () => {
     const regola = /SN_MARKDOWN(?:\?)?\.scrittoDaUnModello/;
-    assert.match(corpo(src('pages', 'dashboard', 'dashboard.js'), 'async function apriProposta('), regola);
+    assert.match(corpo(sorgenteHome(), 'async function apriProposta('), regola);
     assert.match(src('content', 'popup.js'), /const conVerdetto = [\s\S]{0,80}SN_MARKDOWN\?\.scrittoDaUnModello/);
     const spiega = corpo(src('content', 'actions.js'), 'function buildInlineExplainLink(');
     assert.match(spiega, regola);
@@ -1542,6 +1596,9 @@ for (const [nome, scritto, pagina, valore, altro] of [
   ['un codice spezzato in quattro più due', 'il codice è 4829 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['un codice a coppie', 'il codice è 48 29 13', 'Il tuo codice monouso è 482913', '482913', '482917'],
   ['una password spezzata da due spazi', 'Zq7#m R42k Lp', 'Password: Zq7#mR42kLp', 'Zq7#mR42kLp', 'Zq7#mR42kx9'],
+  // #810.30 — più segni di quanti ne abbia un pezzo in mezzo a una parola.
+  ['una password con nove segni dopo i due punti', 'wifi:a!b@c#d$e%f^g&h*i(j', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
+  ['una password con nove segni prima del punto e virgola', 'a!b@c#d$e%f^g&h*i(j;ospiti', 'Password: a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(j', 'a!b@c#d$e%f^g&h*i(k'],
 ]) {
   test(`scritto nudo dall’utente, resta suo nella sessione e dopo un riavvio quando il sito lo rimette con l’etichetta: ${nome}`, () => {
     const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
@@ -1648,6 +1705,86 @@ test('i pezzi della carta scritta di fila, letti insieme a lei, restano dell’u
   assert.deepEqual(letti(), [], 'dopo il riavvio un pezzo della carta è letto');
   SL.ricorda('Codici di backup: 7781 2290', negozio);
   assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'un codice che non è un pezzo della carta non è più letto');
+  SL.usaDeposito(null);
+});
+
+// #810.30 — letta la pagina mentre la carta scritta dall'utente era ancora in viaggio: arrivato il testo, si tolgono
+// dai segreti letti la carta e i gruppi letti insieme a lei, come quando il testo arriva prima.
+test('arrivato il testo in viaggio, si tolgono dai letti anche i pezzi della carta letti insieme a lei', () => {
+  const negozio = X.fonteDallaPagina('negozio.example');
+  const pagina = 'Codici di backup: 4532 0151 1283 0366';
+  const pezzi = G.segretiNelTesto(pagina).map((x) => x.valore.replace(/\s/g, ''));
+  const letti = () => SL.tutti().map((x) => x.valore.replace(/\s/g, '')).filter((v) => pezzi.includes(v));
+  SL.usaDeposito(null);
+  const partito = Date.now() - 1000;
+  SL.ricorda(pagina, negozio);
+  assert.ok(letti().includes('45320151') && letti().includes('4532015112830366'), 'la pagina di prova non legge la carta e le coppie');
+  SL.ricorda('Codici di backup: 7781 2290', negozio);
+  SL.immessoDallUtente('1:1-1:1:0', '4532015112830366', partito);
+  assert.deepEqual(letti(), [], 'un pezzo della carta è rimasto fra i segreti letti');
+  assert.ok(SL.tutti().some((x) => x.valore === '7781'), 'è sparito un codice letto in un’altra lettura');
+  SL.usaDeposito(null);
+});
+
+// #810.30 — il ricordo di quello che l'utente ha scritto, pieno, toglie dal testo che ha portato più impronte: un elenco
+// di dati incollato dopo, nella stessa pagina o in un'altra, non cancella la password scritta prima.
+const elencoDiDati = (n) => {
+  let csv = '';
+  for (let i = 0; csv.length < n; i++) csv += `${i},Rossi${i},${(i * 13.7).toFixed(2)},IT,2025-0${(i % 9) + 1}-1${i % 9}\n`;
+  return csv.slice(0, n);
+};
+function passwordPrimaDellElenco(chiaveElenco, testoElenco, togliLotti = false) {
+  const PASSWORD = 'Zq7#mR42kLp';
+  const d = { testo: null, leggi: () => d.testo, scrivi: (t) => { d.testo = t; } };
+  const router = X.fonteDallaPagina('router.example');
+  SL.usaDeposito(d);
+  SL.immessoDallUtente('1:1-1:1:1', `wifi:${PASSWORD}`, Date.now());
+  SL.svuota();
+  if (togliLotti) d.testo = JSON.stringify(JSON.parse(d.testo).map(({ lotto, ...x }) => x));
+  SL.immessoDallUtente(chiaveElenco, testoElenco(PASSWORD), Date.now());
+  SL.svuota();
+  assert.ok(JSON.parse(d.testo).filter((x) => x.suo).length > 15000, 'l’elenco non ha riempito il ricordo: la prova non prova niente');
+  SL.usaDeposito(d);
+  SL.ricorda(`Password: ${PASSWORD}`, router);
+  SL.ricorda('Password: Kd8%vB31nXw', router);
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes(PASSWORD), 'dopo il riavvio la password scritta prima dell’elenco è fra i segreti letti');
+  SL.usaDeposito(null);
+}
+test('un elenco di dati incollato in un’altra pagina non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000));
+});
+test('un elenco di dati incollato dopo nella stessa nota non cancella il ricordo della password scritta prima', () => {
+  passwordPrimaDellElenco('1:1-1:1:1', (pw) => `wifi:${pw}\n${elencoDiDati(5000)}`);
+});
+test('un elenco di dati incollato dopo non cancella il ricordo salvato da una versione di prima', () => {
+  passwordPrimaDellElenco('1:1-1:2:0', () => elencoDiDati(5000), true);
+});
+
+// #810.30 — una lettura subito dopo un testo lungo appena incollato, prima che Filo l'abbia contato, non lo conta tutto:
+// cerca il valore e conta solo attorno a dove compare. Un pezzo è sempre un tratto del testo compatto.
+test('una lettura subito dopo un testo lungo incollato non conta tutto il testo', () => {
+  const router = X.fonteDallaPagina('router.example');
+  const compatto = (t) => t.replace(/[\s-]/g, '').toLowerCase();
+  let registroLungo = '';
+  for (let i = 0; registroLungo.length < 40_000; i++) registroLungo += `2025-03-${(i % 28) + 1} 12:${i % 60}:${(i * 7) % 60} id=${100000 + i * 37} user=u${i} ok\n`;
+  for (const t of [registroLungo.slice(0, 3000), 'wifi:Zq7#m R42k Lp, carta 4111-1111 1111-1111 e IT60 X054 2811 1010 0000 0123 456']) {
+    for (const x of G.pezziScritti(t)) assert.ok(compatto(t).includes(compatto(x.valore)), `«${x.valore}» non è un tratto del testo`);
+  }
+  SL.usaDeposito(null);
+  let n = 0;
+  const intero = costoInUnita(() => G.pezziScritti(`${registroLungo}${n++}`));
+  // Ogni giro un elemento nuovo: un testo incollato adesso, che nessun conto di prima copre.
+  const lettura = costoInUnita(() => {
+    SL.immessoDallUtente(`1:1-1:6:${n}`, `${registroLungo}Xp4$tN83wQzk ${n++}`, Date.now());
+    SL.ricorda('Password: Kd8%vB31nXw', router);
+    SL.ricorda('Password: Xp4$tN83wQzk', router);
+  }, { tetto: intero.unita / 10 });
+  const valori = SL.tutti().map((x) => x.valore);
+  assert.ok(valori.includes('Kd8%vB31nXw'), 'la password che l’utente non ha scritto non è letta');
+  assert.ok(!valori.includes('Xp4$tN83wQzk'), 'la password scritta in fondo al testo è fra i segreti letti');
+  assert.ok(lettura.entro, `la lettura ha contato tutto il testo: ${lettura.come}`);
   SL.usaDeposito(null);
 });
 

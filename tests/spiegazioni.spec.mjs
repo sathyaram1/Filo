@@ -7,8 +7,9 @@ import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
-import { paginaDellAiuto } from './helpers/riquadri.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { paginaDellAiuto, tastoSullaScheda } from './helpers/riquadri.mjs';
+import { campoRicerca } from './helpers/tastiHome.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 // Le voci del menu di una parola spiegata, a icone (#2555).
 async function vociSpiega(page) {
@@ -27,6 +28,8 @@ const RISPOSTA = 'Quando scrivi un indirizzo, il {{DNS|Traduce il nome di un sit
 const parola = (page, testo) => page.locator('.dash-bubble-md .filo-spiega', { hasText: testo }).last();
 const riquadri = (page) => page.locator('.filo-spiega-riquadro');
 const stile = (loc, prop) => loc.evaluate((el, p) => getComputedStyle(el)[p], prop);
+// I testi della cronologia degli appunti di Filo, letti dal main.
+const inCronologia = (app) => app.evaluate(async () => ((await globalThis.__filoAppunti.leggi()) || []).map((v) => v && v.text));
 
 test('una risposta con due termini spiegati: passaggio, annidati, clic, Esc, tasto destro', async ({ app }) => {
   await modelloFinto(app, [{ text: RISPOSTA }, { text: 'Il DNS è la rubrica di internet.' }]);
@@ -145,6 +148,10 @@ test('nel riquadro di «Spiega» la parola spiegata si apre, e «Spiegami di pi�
   await expect(riquadri(page)).toHaveCount(1);
   await expect(riquadri(page)).toContainText('Un\'assemblea di vescovi');
   await termine.click({ button: 'right' });
+  await menuDi(page).scegli('Copia la spiegazione');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un\'assemblea di vescovi che decide su questioni della Chiesa.');
+  await expect.poll(() => inCronologia(app)).toContain('Un\'assemblea di vescovi che decide su questioni della Chiesa.');
+  await termine.click({ button: 'right' });
   await menuDi(page).scegli('Spiegami di più');
   await expect(page.locator('.sn-popup-body .sn-msg-user .sn-msg-text').last()).toHaveText('Spiegami di più su «sinodo».');
   await expect(page.locator('.sn-popup-body')).toContainText('convocato dal Papa', { timeout: 15_000 });
@@ -175,7 +182,8 @@ test('nella chat dei Mazzi la risposta ha le spiegazioni al passaggio, e le cart
       const reply = globalThis.__mazziRichieste.length === 1
         ? 'Con questo comandante conta il {{ramp|Le carte che ti danno mana in più nei primi turni.}}: prova **[[Sol Ring]]**.'
         : 'Il ramp accelera il mana.';
-      return { text: JSON.stringify({ reply }), model: attempts[0].model, provider: attempts[0].provider, usage: {} };
+      // La chat dei Mazzi lavora con gli strumenti (#976): una conversazione è testo, senza modulo.
+      return { text: reply, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
     globalThis.__origMazzi = { c: globalThis.SN_PROVIDERS.completeWithFallback, s: globalThis.SN_PROVIDERS.streamCompleteWithFallback };
     globalThis.SN_PROVIDERS.completeWithFallback = rispondi;
@@ -208,7 +216,7 @@ test('nella chat dei Mazzi la risposta ha le spiegazioni al passaggio, e le cart
   });
 });
 
-for (const url of ['filo://feedback/feedback.html', 'filo://manage/manage.html']) {
+for (const url of ['filo://manage/manage.html']) {
   test(`${url}: le risposte di Filo mostrate in sola lettura aprono la spiegazione, e il tasto destro la copia`, async ({ app, openTab }) => {
     const page = await openTab(url);
     await page.waitForFunction(() => !!document.body._filoSpiegazioni && !!window.SN_MARKDOWN, null, { timeout: 15_000 });
@@ -316,6 +324,11 @@ test('nell\'Aiuto sui siti la parola spiegata apre il riquadro, e «Spiegami di 
   await aiuto.keyboard.press('Escape');
   await termine.click({ button: 'right' });
   expect(await vociSpiega(aiuto)).toEqual(['Spiegami di più', 'Copia la spiegazione']);
+  // La copia passa dalla strada comune dei Copia: appunti e cronologia di Filo, senza il permesso della pagina.
+  await menuDi(aiuto).scegli('Copia la spiegazione');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Traduce il nome di un sito.');
+  await expect.poll(() => inCronologia(app)).toContain('Traduce il nome di un sito.');
+  await termine.click({ button: 'right' });
   await menuDi(aiuto).scegli('Spiegami di più');
   await expect.poll(() => app.evaluate(() => globalThis.__aiutoSp.chiamate.length)).toBe(2);
   expect(await app.evaluate(() => globalThis.__aiutoSp.chiamate[1])).toContain('Spiegami di più su «DNS».');
@@ -325,7 +338,7 @@ test('nell\'Aiuto sui siti la parola spiegata apre il riquadro, e «Spiegami di 
   });
 });
 
-test('nella spiegazione del menu del tasto destro la parola in corsivo apre la sua spiegazione', async ({ app, openTab, testServer }) => {
+test('nella spiegazione del menu del tasto destro la parola in corsivo apre la sua spiegazione, e il tasto destro la copia o ne chiede di più', async ({ app, openTab, testServer }) => {
   await app.evaluate(async () => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
@@ -342,22 +355,93 @@ test('nella spiegazione del menu del tasto destro la parola in corsivo apre la s
   });
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Prova</title>'
     + '<p id="t" style="font:18px sans-serif;margin:120px 40px">Il sinodo si è chiuso ieri.</p>');
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await page.locator('#t').click({ button: 'right' });
   const menu = menuDi(page);
   const termine = menu.locator('.sn-menu-inline-explain .filo-spiega', { hasText: 'sinodo' });
-  await expect(termine).toHaveCount(1, { timeout: 15_000 });
+  const apriMenu = async () => {
+    await page.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#t'));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    await page.locator('#t').click({ button: 'right' });
+    await expect(termine).toHaveCount(1, { timeout: 15_000 });
+  };
+  await apriMenu();
+  expect(await stile(termine, 'fontStyle')).toBe('italic');
   await termine.hover();
   await expect(menu.locator('.filo-spiega-riquadro')).toContainText('Un\'assemblea di vescovi.');
-  // Esc chiude il riquadro, non il menu: un secondo Esc chiude il menu.
-  await page.keyboard.press('Escape');
+  mkdirSync(SHOTS, { recursive: true });
+  await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-riquadro.png') });
+  // Esc, premuto sulla scheda come dall'utente (passa dal main), chiude il riquadro e non il menu; il secondo il menu.
+  await tastoSullaScheda(app, page, 'Escape');
   await expect(menu.locator('.filo-spiega-riquadro')).toHaveCount(0);
   await expect(menu.locator('.sn-menu-inline-explain')).toBeVisible();
+  await tastoSullaScheda(app, page, 'Escape');
+  await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
+
+  // Tasto destro sulla parola: le due voci; «Copia la spiegazione» la mette negli appunti e nella cronologia di Filo.
+  await apriMenu();
+  await termine.click({ button: 'right' });
+  const voci = menu.locator('.filo-spiega-menu .filo-spiega-voce');
+  await expect(voci).toHaveText(['Spiegami di più', 'Copia la spiegazione']);
+  // La foto a entrata finita.
+  await menu.valuta(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await superficieDelMenu(page).screenshot({ path: join(SHOTS, 'spiegazioni-menu-voci.png') });
+  await voci.filter({ hasText: 'Copia la spiegazione' }).click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Un\'assemblea di vescovi.');
+  await expect.poll(() => inCronologia(app)).toContain('Un\'assemblea di vescovi.');
+  await expect(menu.locator('.sn-menu-inline-explain')).toHaveCount(0);
+
+  // «Spiegami di più» è Approfondisci sulla parola, con la spiegazione breve come frase.
+  await app.evaluate(({ BrowserWindow }) => {
+    const c = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto;
+    globalThis.__accantoAperta = [];
+    c.apri = ((orig) => function (o) { globalThis.__accantoAperta.push(o); return orig.call(this, o); })(c.apri);
+  });
+  await apriMenu();
+  await termine.click({ button: 'right' });
+  await voci.filter({ hasText: 'Spiegami di più' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__accantoAperta.length)).toBe(1);
+  const aperta = (await app.evaluate(() => globalThis.__accantoAperta))[0];
+  expect(aperta.spiega).toBe(true);
+  expect(aperta.riferimento.testo).toBe('sinodo\n\nNella frase: Un sinodo che si riunisce di rado.');
   await app.evaluate(() => { globalThis.SN_PROVIDER_OPENROUTER = globalThis.__origMenuSpiega; });
+});
+
+test('fuori dalle bolle una risposta si legge senza graffe: ricerca nel filo, «Copia il testo», conversazioni nascoste', async ({ app, openTab }) => {
+  const LETTA = 'Quando scrivi un indirizzo, il DNS risponde subito se la risposta sta nella cache. Questa enfasi esce dritta.';
+  await app.evaluate(async (_e, r) => {
+    await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] });
+    const F = globalThis.SN_FILO_CHATS;
+    await F.append('c-dns', { role: 'user', text: 'come fa il browser a trovare un sito?' });
+    await F.append('c-dns', { role: 'assistant', text: r });
+    // Una conversazione che comincia con Filo, nascosta: titolo e anteprima vengono dalla sua risposta.
+    await F.append('c-filo', { role: 'assistant', text: r });
+    await F.nascondi('c-filo');
+  }, RISPOSTA.replace(SVG, ''));
+  const page = await openTab('filo://newtab/');
+  const campo = await campoRicerca(page);
+  await campo.fill('risponde');
+  const risultati = page.locator('#cercaRisultati');
+  const msg = risultati.locator('.dash-cerca-msg').first();
+  await expect(msg).toContainText('il DNS risponde subito', { timeout: 10_000 });
+  await expect(risultati.locator('.dash-cerca-nascosta')).toContainText('il DNS risponde subito');
+  await expect(risultati).not.toContainText('{{');
+  await expect(risultati).not.toContainText('Traduce il nome');
+  await msg.click({ button: 'right' });
+  await menuDi(page).scegli('Copia il testo');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(LETTA);
+
+  // L'elenco intero delle nascoste, dal tasto destro sul campo di ricerca.
+  await campo.fill('');
+  await campo.evaluate((el) => {
+    const v = (window.SN_VOCI_PAGINA || []).flatMap((f) => f(el) || []).find((x) => x.label === 'Mostra le conversazioni nascoste');
+    v.onClick();
+  });
+  const nascosta = risultati.locator('.dash-cerca-nascosta');
+  await expect(nascosta).toHaveCount(1, { timeout: 10_000 });
+  await expect(nascosta).toContainText('il DNS risponde subito');
+  await expect(nascosta).not.toContainText('{{');
 });
 
 test('le righe di servizio della home escono dritte, nel loro grigio', async ({ app }) => {

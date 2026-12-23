@@ -2,6 +2,9 @@
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
+// I tempi di risposta dei gesti (#3181): src/shared/tempiRisposta.js.
+contextBridge.exposeInMainWorld('filoTempi', (l) => ipcRenderer.send('filo:tempi', Array.isArray(l) ? l : []));
+
 contextBridge.exposeInMainWorld('filoShell', {
   // Alla barra serve per nominare il tasto giusto: regola in CLAUDE.md § Mac.
   sistema: process.platform,
@@ -12,6 +15,13 @@ contextBridge.exposeInMainWorld('filoShell', {
   linkSuScheda: (dati) => ipcRenderer.send('shell:link-su-scheda', dati && typeof dati === 'object' ? dati : {}),
   // #2084 — una scheda trascinata fuori dalla fila: `fase` sopra, lascia o esci, coi punti della finestra.
   schedaFuori: (dati) => ipcRenderer.send('shell:scheda-fuori', dati && typeof dati === 'object' ? dati : {}),
+  // #3059 — le zone trascinabili della fila: dove stanno le schede, e la richiesta del main di rigenerarle.
+  rettangoliSchede: (r) => ipcRenderer.send('shell:rettangoli-schede', Array.isArray(r) ? r : []),
+  onRigeneraZone: (fn) => {
+    const wrapped = () => { try { fn(); } catch (_) {} };
+    ipcRenderer.on('shell:rigenera-zone', wrapped);
+    return () => ipcRenderer.removeListener('shell:rigenera-zone', wrapped);
+  },
   // Dove sta il puntatore quando è fuori dal documento della barra (#428).
   puntatore: () => ipcRenderer.invoke('shell:puntatore'),
   tabs: {
@@ -58,7 +68,7 @@ contextBridge.exposeInMainWorld('filoShell', {
       ipcRenderer.on('tabs:permesso-fine', fine);
       return () => { ipcRenderer.removeListener('tabs:permesso', chiedi); ipcRenderer.removeListener('tabs:permesso-fine', fine); };
     },
-    rispondiPermesso: (id, si, fonte) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte }),
+    rispondiPermesso: (id, si, fonte, unaVolta) => ipcRenderer.invoke('tabs:permesso-risposta', { id, si, fonte, unaVolta: unaVolta === true }),
     // Il microfono di Filo per una pagina web (#586): si apre qui, e alla pagina vanno solo i campioni.
     onMicrofono: (fn) => {
       const w = (_event, info) => { try { fn(info || {}); } catch (_) {} };
@@ -69,7 +79,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     microfonoDati: (id, dati) => ipcRenderer.send('shell:microfono-dati', { id, dati }),
     microfonoFine: (id) => ipcRenderer.send('shell:microfono-fine', { id }),
     permessi: (id) => ipcRenderer.invoke('tabs:permessi', { id }),
-    dimenticaPermessi: (id, parte) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte }),
+    dimenticaPermessi: (id, parte, riquadro) => ipcRenderer.invoke('tabs:permessi-dimentica', { id, parte, riquadro }),
+    apriApp: (id) => ipcRenderer.invoke('tabs:apri-app', { id }),
     // Proxy per-tab ("Apri da un altro paese") + stato (configurato, location).
     setProxy: (id, country, tier) => ipcRenderer.invoke('tabs:set-proxy', { id, country, tier }),
     clearProxy: (id) => ipcRenderer.invoke('tabs:clear-proxy', { id }),
@@ -78,6 +89,13 @@ contextBridge.exposeInMainWorld('filoShell', {
     cookieBanners: (id, show) => ipcRenderer.invoke('tabs:cookie-banners', { id, show }),
     // «Resta connesso qui»: dalla scheda (id) o dalla proposta dopo un accesso (sito).
     restaConnesso: (id, on, sito) => ipcRenderer.invoke('tabs:resta-connesso', { id, on, sito }),
+    // «Dimentica questo sito adesso» (#756.1).
+    dimenticaSito: (id) => ipcRenderer.invoke('tabs:dimentica-sito', { id }),
+    // «Osserva questa scheda» / «Smetti di osservare» e l'occhio sulla linguetta (#2876).
+    osserva: (id) => ipcRenderer.invoke('tabs:osserva', { id }),
+    // In un'app di messaggi: quali chat osserva (#2984), e cosa c'è da scegliere.
+    osservaChat: (id, op) => ipcRenderer.invoke('tabs:osserva-chat', { id, op }),
+    osservaInfo: (id) => ipcRenderer.invoke('tabs:osserva-info', { id }),
   },
   // I `type` corrispondono a MSG.* in src/shared/messages.js.
   downloads: {
@@ -97,6 +115,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     // #950 — rimette il nome con cui il file era arrivato (l'«Annulla» dell'avviso «Nome dato»).
     rimettiNome: (id, luogo) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti_nome', id, luogo }),
     riprova: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova', id }),
+    riscarica: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riscarica', id }),
     trascina: (id) => ipcRenderer.invoke('filo:message', { type: 'download_trascina', id }),
     // La risposta alla domanda della finestra in incognito che si chiude: 'finire' | 'annulla'.
     chiusura: (scelta) => ipcRenderer.invoke('filo:message', { type: 'download_chiusura', scelta }),

@@ -51,8 +51,15 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
         && String(messages[0].content).includes('aiuta l\'utente a navigare/usare la pagina');
       if (dellAiuto) globalThis.__chiamate.push({ model: attempts[0].model, messages: JSON.parse(tutto), conFoto });
       if (senzaFoto && conFoto) throw Object.assign(new Error('This model does not support image input'), { status: 400 });
-      const ultimo = JSON.stringify(messages[messages.length - 1]);
-      const scelta = risposte.find(([parola]) => ultimo.includes(parola)) || risposte[risposte.length - 1];
+      // La parola si cerca nella richiesta, dopo il contesto del passo: l'outline nomina anche gli altri campi della
+      // pagina col loro testo, e una parola presa da lì sceglieva la risposta di un altro campo. Il testo del campo
+      // di «Valuta» sta nel turno dell'utente in cronologia, subito prima del passo (#1717.1).
+      const testo = (m) => (!m ? '' : typeof m.content === 'string' ? m.content : m.content.map((p) => p.text || '').join('\n'));
+      const ultimo = testo(messages[messages.length - 1]);
+      const finePasso = globalThis.SN_CONST.PROMPTS.helpPasso({}).trim().split('\n').pop();
+      const turno = messages[messages.length - 2]?.role === 'user' ? testo(messages[messages.length - 2]) : '';
+      const richiesta = `${turno}\n${ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo}`;
+      const scelta = risposte.find(([parola]) => richiesta.includes(parola)) || risposte[risposte.length - 1];
       return fine(scelta[1]);
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
@@ -62,6 +69,9 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
 
 const chiamate = (app) => app.evaluate(() => globalThis.__chiamate);
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : m.content.map((p) => p.text || '').join('\n'));
+// Il turno dell'utente col testo del campo sta in cronologia, prima del passo che apre l'ultimo messaggio (#1717.1):
+// lì non c'è l'outline della pagina, che nomina anche i campi col loro testo.
+const turnoDellUtente = (chiamata) => testoDi(chiamata.messages[chiamata.messages.length - 2]);
 
 const PAGINA = `<!doctype html><meta charset="utf-8"><title>Messaggio</title>
 <body style="margin:0;padding:20px;font:16px sans-serif">
@@ -111,7 +121,7 @@ test('«Valuta» apre l’Aiuto col testo del campo, col modello della chat, e l
   expect(prima.model, 'risponde il modello della chat, non quello dell’Aiuto').toBe(MODELLO_CHAT);
   expect(testoDi(prima.messages[0])).toContain('# Valutare il testo di un campo');
   expect(testoDi(prima.messages[0]), 'il contesto dell’utente arriva al modello').toContain('Scrive ai clienti tedeschi');
-  expect(testoDi(prima.messages[prima.messages.length - 1]), 'il testo intero del campo arriva al modello').toContain(TESTO);
+  expect(turnoDellUtente(prima), 'il testo intero del campo arriva al modello').toContain(TESTO);
 
   const correzione = A.locator('.sn-sidebar-correzione');
   await expect(correzione).toHaveCount(1);
@@ -147,11 +157,11 @@ test('dopo aver cambiato il campo, la domanda nell’Aiuto porta il testo com’
   const tutte = await chiamate(app);
   const seconda = tutte[tutte.length - 1];
   expect(seconda.model).toBe(MODELLO_CHAT);
-  const domanda = testoDi(seconda.messages[seconda.messages.length - 1]);
+  const domanda = turnoDellUtente(seconda);
   expect(domanda).toContain('e adesso?');
   expect(domanda).toContain('i miei amici. L\'acqua era calda.');
   // Il testo di prima resta nella cronologia, una volta: il modello vede da dove è partito.
-  const storia = seconda.messages.slice(1, -1).map(testoDi).join('\n');
+  const storia = seconda.messages.slice(1, -2).map(testoDi).join('\n');
   expect(storia.split(TESTO).length - 1).toBe(1);
 });
 
@@ -166,7 +176,7 @@ test('in un campo modificabile su più righe il modello vede le righe e la corre
   const A = await paginaDellAiuto(app, page);
   await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(1, { timeout: 20_000 });
   const [prima] = await chiamate(app);
-  expect(testoDi(prima.messages[prima.messages.length - 1])).toContain('Prima riga con un erore.\nSeconda riga.');
+  expect(turnoDellUtente(prima)).toContain('Prima riga con un erore.\nSeconda riga.');
   await A.locator('.sn-sidebar-correzione').click();
   await expect(page.locator('#ce')).toHaveText(/Prima riga con un errore\.\s*Seconda riga\./);
 });
@@ -256,7 +266,7 @@ test('un modello della chat che non vede le immagini risponde lo stesso, senza l
   expect(tutte[tutte.length - 1].model).toBe(MODELLO_CHAT);
 });
 
-test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, openTab, testServer }) => {
+test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto normale risponde il suo modello', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   const page = await apri(app, openTab, testServer, { risposte: [['', JSON.stringify({ text: 'Ciao.', status: 'done' })]] }, CON_PASSWORD);
   await page.fill('#pw', 'Gatto.Rosso.77');
@@ -268,15 +278,11 @@ test('«Valuta» non c’è in un campo vuoto né in una password; dall’Aiuto 
     await page.keyboard.press('Escape');
     await expect(menu.pannelli).toHaveCount(0);
   }
-  // Senza «Valuta» la conversazione resta dell'Aiuto, col suo modello.
+  // Senza «Valuta» la voce dell'Aiuto apre la chat della home accanto alla pagina (#2259), e non è una valutazione.
   await page.mouse.click(700, 500, { button: 'right' });
-  await menuDi(page).voce('Aiuto').click();
-  const A = await paginaDellAiuto(app, page);
-  await A.fill('.sn-sidebar-input textarea', 'ciao');
-  await A.press('.sn-sidebar-input textarea', 'Enter');
-  await expect(A.locator('.sn-sidebar-msg-assistant', { hasText: 'Ciao.' })).toBeVisible({ timeout: 20_000 });
-  expect((await chiamate(app))[0].model).toBe(MODELLO_AIUTO);
-  expect(await valutaOggi(app), 'una domanda all’Aiuto non è una valutazione').toEqual({});
+  await menuDi(page).voce('Chiedi a Filo').click();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.chatAccanto.aperta), { timeout: 8000 }).toBe(true);
+  expect(await valutaOggi(app), 'aprire l’Aiuto non è una valutazione').toEqual({});
 });
 
 test('sul suggerimento del correttore «Valuta» c’è una volta sola e apre l’Aiuto col testo del campo', async ({ app, openTab, testServer }) => {

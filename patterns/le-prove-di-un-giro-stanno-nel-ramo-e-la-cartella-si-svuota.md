@@ -48,7 +48,10 @@ la cartella.
 - La consegna della correzione (`verify-local.mjs corretto`, `dispatch.mjs --record-fixed`)
   rilancia una volta le prove cancellate o cambiate, com'erano, sul codice nuovo: una ancora
   rossa la respinge (#679, una prova rossa cancellata insieme alla correzione; togliere il
-  solo caso rosso e tenere il file è la stessa porta). Dopo un riallineamento contano solo
+  solo caso rosso e tenere il file è la stessa porta). Il rilancio gira in una copia del ramo,
+  con la cartella del giro com'era al suo percorso di sempre: in una cartella rinominata una
+  prova che cerca il proprio nome (una mappa prova → file) era rossa per costruzione, e chi
+  correggeva doveva tenerla nel giro anche con la porta chiusa (#2753). Dopo un riallineamento contano solo
   le prove che ha toccato il ramo: quelle che main ha cambiato nel frattempo sono di altri
   lavori e non si rilanciano. Le prove dei rilievi messi da parte escono appena la risposta
   alla critica li elenca, in un commit che toglie solo quelle registrato da chi ha scritto la
@@ -79,6 +82,23 @@ la cartella.
   persona: a chi verifica dopo dispatch elenca le prove riparate della cartella, lui guarda il loro
   cambio, e se la prova nuova non riproduce più il rilievo scrive il rilievo; giudicata, toglie la riga
   nel commit della critica.
+- **Una prova del giro sbagliata si contesta, non si tocca** (#1553: in #1054, giro 3, la prova
+  cercava il menu nello strato sbagliato e usava un aiuto che la correzione aveva cambiato; rimessa
+  com'era restava rossa, e il lavoro è rimasto fermo un'ora finché il biglietto è scaduto). Chi
+  corregge consegna con `--contesta <prova> "<perché>"`, solo per le prove della cartella del giro
+  del feedback, lasciate com'erano: la contestata si rilancia per dirne l'esito e non ferma, le
+  altre rosse sì. Il report porta le contestazioni all'owner; a chi verifica dopo, a cui il report
+  non arriva, le porta un commit vuoto con le righe `Filo-contesta:`, che dispatch gli elenca finché
+  la cartella non cambia. Lui decide: prova sbagliata, la corregge tenendo la porta; porta aperta,
+  rilievo. Il buco opposto lo chiude la critica: ogni prova di un giro passato che chi verifica
+  cambia, rinomina o toglie da quando ha preso il ramo, o di cui cambia un aiuto, la registrazione
+  la scrive in una riga in cima alla critica (`proveDeiGiriPassatiCambiate`).
+- **Le prove dei giri di altri lavori, arrivate da main, non sono una porta del proprio giro**
+  (#2931: in #794.2 il rilievo chiedeva una regola che trovava il titolo di una prova di un altro
+  lavoro, e nessuna strada consegnava). Il ramo che le cambia o le toglie non le rilancia com'erano:
+  la consegna le elenca, e dispatch le elenca a chi verifica, che ne giudica il cambio dal diff.
+  Proprie restano la cartella del giro, quelle dove il ramo ha aggiunto un file e ogni file che main
+  non aveva; senza main tutte (`giroAltrui`).
 - **Un file di supporto della cartella** (un aiuto, una pagina, dei dati) non è una prova, ma
   le prove ne dipendono (#746): quale file carica una prova lo decide Playwright (un import
   senza estensione, una cartella col suo indice, un file nuovo che fa ombra), non il nome
@@ -96,8 +116,12 @@ la cartella.
   Nella pulizia un file di supporto non conta fra le prove tolte.
 - **La pulizia non spegne un caso rosso.** Prima di registrarla si rilanciano, sul codice
   della critica, le prove a cui ha tolto un caso e quelle della cartella di un file di supporto
-  a cui ha tolto righe: ogni caso rosso prima deve restare rosso dopo (il confronto è per titolo del
-  caso, dal rapporto JSON di Playwright, e regge le righe tolte di un describe intorno), e la prova deve avere ancora un rosso. Togliere col
+  a cui ha tolto righe: ogni caso rosso prima deve restare rosso dopo (il confronto è per titolo
+  completo del caso, raggruppamenti compresi, dal rapporto JSON di Playwright: un omonimo in un altro
+  describe è un altro caso, #746.1; le righe tolte di un describe intorno si reggono solo se il
+  titolo del caso è unico prima e dopo), e la prova deve avere ancora un rosso. Si confronta caso
+  per caso anche una prova tutta rossa prima e dopo: una voce tolta da un elenco di supporto le
+  toglie un caso rosso senza spegnerne nessuno. Togliere col
   caso del rilievo messo da parte anche la riga che controlla quello da correggere la fa
   respingere, e così togliere per intero il caso rosso di un rilievo da correggere: in una prova
   che copre più rilievi il titolo di ogni caso porta il numero del suo (`r2 …`), ed esce solo un

@@ -150,9 +150,11 @@ test('salvando un filmato il file cresce su disco e l\'icona di Filo ne mostra l
     // Finito il filmato la barra sull'icona se ne va, invece di restare piena.
     await expect.poll(async () => (await chiamateBarra()).at(-1), { timeout: 10000 }).toEqual({ value: -1, mode: 'none' });
 
-    // La scheda non è navigata sul filmato e l'utente ha la sua conferma.
+    // La scheda non è navigata sul filmato e l'utente ha la sua conferma: un trasferimento così lungo ha avuto l'avviso
+    // di via della finestra, e la fine la dice lo stesso avviso, non la pagina (#941.4).
     expect(page.url()).toBe(pageUrl);
-    await expect(page.locator('.sn-toast')).toContainText('Video salvato');
+    await expect(shell.locator('.shell-notif-msg', { hasText: 'Scaricato: filmato.mp4' })).toHaveCount(1, { timeout: 8000 });
+    await expect(page.locator('.sn-toast', { hasText: 'Video salvato' })).toHaveCount(0);
   } finally {
     await media.close();
   }

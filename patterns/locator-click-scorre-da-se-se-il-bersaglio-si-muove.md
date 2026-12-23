@@ -17,6 +17,18 @@ in vista con un allineamento diverso (nessuno, `end`, `center`, `start`). Al ter
 tentativo il «+» finisce in cima alla colonna. Lo stesso gesto col mouse vero, o con
 Shift+F10, non muove niente.
 
+Anche la tastiera ha il suo scorrimento, ed è del browser: Shift+F10 (o il tasto
+Menu) su un elemento col fuoco ma mezzo coperto dal bordo lo porta in vista prima del
+`contextmenu` (#2985: icone della griglia più alte, e il «+» finito 14 pixel sotto il
+bordo). Nessuno script lo chiama, e `focus()` da solo non lo fa. La prova del gesto da
+tastiera parte col bersaglio tutto in vista, e il caso mezzo coperto lo misura a
+parte: la colonna sale solo di quanto serve a scoprirlo.
+
+Lo stesso vale per un bersaglio che si muove sotto il mouse vero: `boundingBox()`
+letto un attimo prima, e la colonna che intanto scorre, fanno cadere il clic su chi
+sta sotto. Si misura subito prima del clic, e si prende il bersaglio dalla parte
+che resta sotto il puntatore più a lungo.
+
 ## Come si riconosce
 
 - lo scorrimento arriva **prima** del `pointerdown` (un ascoltatore in cattura sul

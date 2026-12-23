@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { condividiComeSuMac } from './helpers/condividiComeSuMac.mjs';
 import { mezzanotte, oggiFa } from './helpers/istanti.mjs';
 import { campoRicerca } from './helpers/tastiHome.mjs';
 
@@ -278,16 +279,25 @@ test('una pagina che finisce di caricarsi con la home davanti entra nel suo grup
   const riga = page.locator('.dash-pagine').last();
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui delfini');
   await riga.locator('.dash-pagine-testa').click();
+  // Le righe che restano sono gli stessi elementi a ogni ridisegno del gruppo: chi ci ha sopra il puntatore o il fuoco
+  // non lo perde (#1812.1).
+  await riga.evaluate((r) => { for (const a of r.querySelectorAll('.dash-pagina')) a._segnata = a.textContent.includes('balene') ? 'balene' : 'resta'; });
+  const restano = () => riga.evaluate((r) => [...r.querySelectorAll('.dash-pagina')].filter((a) => a._segnata === 'resta').length);
   await riga.locator('.dash-pagina', { hasText: 'balene' }).click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Togli dal filo', { exact: true }).click();
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('2 pagine, fra cui delfini');
+  expect(await restano()).toBe(2);
   const id = await app.evaluate(async () => (await globalThis.SN_IL_FILO.registraVisita({ url: 'https://esempio.test/1', titolo: 'Caricamento…' })).id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui Caricamento…');
+  expect(await restano()).toBe(2);
+  await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => { a._segnata = 'nuova'; });
   await app.evaluate((_e, visita) => globalThis.SN_IL_FILO.aggiornaTitolo({ visita, titolo: 'balene' }), id);
   await expect(riga.locator('.dash-pagine-testo')).toHaveText('3 pagine, fra cui balene');
   await expect(page.locator('.dash-pagine')).toHaveCount(1);
   await expect(riga).toHaveClass(/dash-pagine-aperte/);
   await expect(riga.locator(`.dash-pagina[data-id="${id}"]`)).toContainText('balene');
+  expect(await restano()).toBe(2);
+  expect(await riga.locator(`.dash-pagina[data-id="${id}"]`).evaluate((a) => a._segnata)).toBe('nuova');
 });
 
 test('con la home vuota davanti, una pagina che finisce di caricarsi entra nel filo', async ({ app }) => {
@@ -542,6 +552,53 @@ test('dalla ricerca una pagina si toglie dal filo col tasto destro: tutte le sue
   await (await campoRicerca(page)).fill('');
   await (await campoRicerca(page)).fill('orche');
   await expect(page.locator('#cercaRisultati .dash-cerca-niente')).toBeVisible();
+});
+
+// #3069.2: una voce che dice «Copia» copia anche su Mac; il riquadro del sistema lo apre solo Condividi.
+test('su Mac «Copia l’indirizzo» dalla coda del filo e dalla ricerca copia e lo dice; Condividi apre il riquadro', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  const riquadri = await condividiComeSuMac(app);
+  const orche = 'https://www.youtube.com/watch?v=orche';
+  const delfini = 'https://esempio.it/delfini';
+  await semina(app, { pagine: [{ url: orche, titolo: 'YouTube: orche', ts: oggiFa(0.25, 1000) }, { url: delfini, titolo: 'delfini', ts: oggiFa(1 / 6, 2000) }] });
+  const page = await openTab('filo://newtab/');
+  const copiato = async (atteso) => {
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(atteso);
+    await expect(page.locator('.sn-toast').filter({ hasText: 'Copiato negli appunti' }).last()).toBeVisible();
+  };
+  const riga = page.locator('.dash-pagine').last();
+  await riga.locator('.dash-pagine-testa').click();
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
+  // Il clic è della voce della pagina, e la riga del nome dice lei, non l'azione generica del collegamento.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).icona('openTab').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Riapri la pagina/);
+  await menuDi(page).icona('share').first().hover();
+  await expect(menuDi(page).nome).toHaveText(/^Copia l’indirizzo/);
+  await menuDi(page).icona('share').first().click();
+  await copiato(delfini);
+  expect(await riquadri()).toEqual([]);
+
+  // Lo stesso menu ha anche «Condividi link», fra le varianti dell'aeroplanino: quella apre il riquadro e non copia.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('prima'));
+  await riga.locator('.dash-pagina', { hasText: 'delfini' }).click({ button: 'right' });
+  await menuDi(page).variante(menuDi(page).icona('share').first(), 'Condividi link');
+  await expect.poll(riquadri).toEqual([delfini]);
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('prima');
+
+  await (await campoRicerca(page)).fill('orche');
+  const voce = page.locator('#cercaRisultati .dash-cerca-pagina', { hasText: 'YouTube: orche' });
+  await expect(voce).toHaveCount(1);
+  await voce.click({ button: 'right' });
+  await menuDi(page).scegli('Copia l’indirizzo');
+  await copiato(orche);
+  expect(await riquadri()).toEqual([delfini]);
 });
 
 // Le pagine aperte in schede vere, una dopo l'altra; tornare alla home la fa rileggere come quando torna in vista.

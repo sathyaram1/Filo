@@ -119,7 +119,8 @@ test('giudice anti-phishing: oltre il limite non chiama il modello, sotto il lim
   risposta = { text: '{"suspicious":true,"reason":"brand_mimic","confidence":"high"}', usage: { promptTokens: 300, completionTokens: 20, costUsd: 0.0002 } };
 
   await spesaGiaOltre(5);
-  assert.equal(await Giudice.judge(meta, runLlm), null);
+  // Il rifiuto per il limite si dice, perché il rilevatore si fermi e lo racconti (#1310).
+  assert.deepEqual(await Giudice.judge(meta, runLlm), { fermo: 'limite' });
   assert.equal(chiamate.length, 0);
 
   impostazioni.monthlyLimitEur = 0; // nessun limite

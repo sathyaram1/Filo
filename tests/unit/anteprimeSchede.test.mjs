@@ -185,6 +185,38 @@ test('una scheda di dietro che non si riesce a fotografare, finiti i tentativi, 
   m.anteprime.chiudi();
 });
 
+// #2363.2 — la scheda dietro guardata dall'assistente aspetta il disegno coi tempi delle anteprime: un tetto allungato
+// qui vale anche per lei, e finito il tetto torna lo scatto vuoto invece di aspettare per sempre.
+test('lo scatto dell\'assistente su una scheda dietro si rifà finché si disegna, col tetto delle anteprime', async (t) => {
+  const davanti = scheda('d');
+  const dietro = scheda('b');
+  const m = manager([davanti, dietro], 'd');
+  m.anteprime = new AnteprimeSchede(m, { tettoDisegno: 5000 });
+  // Le pause delle anteprime non tengono vivo il processo: qui lo tiene vivo la prova.
+  const acceso = setInterval(() => {}, 50);
+  t.after(() => clearInterval(acceso));
+  let scatti = 0;
+  const vuota = (r) => r === 'vuota';
+  const r = await m.anteprime.sottoPer(dietro, async () => {
+    scatti += 1;
+    assert.equal(dietro.view.bounds, 'piena', 'lo scatto avviene con la scheda disegnata sotto quella davanti');
+    return scatti < 4 ? 'vuota' : 'foto';
+  }, vuota);
+  assert.equal(r, 'foto');
+  assert.equal(scatti, 4);
+  assert.equal(dietro.view.bounds, 'zero', 'dopo lo scatto la scheda torna a zero');
+
+  m.anteprime.chiudi();
+  const corto = new AnteprimeSchede(m, { tettoDisegno: 40 });
+  m.anteprime = corto;
+  let tentati = 0;
+  const t0 = Date.now();
+  const r2 = await corto.sottoPer(dietro, async () => { tentati += 1; return 'vuota'; }, vuota);
+  assert.equal(r2, 'vuota');
+  assert.ok(tentati >= 1 && Date.now() - t0 < 2000, `col tetto delle anteprime a 40 ms si arrende presto (${Date.now() - t0} ms)`);
+  m.anteprime.chiudi();
+});
+
 // Una spia finta: conta i cambi come quella vera, e si sa quando l'hanno spenta.
 function conSpia(tab) {
   const spia = { n: 0, spenta: 0 };

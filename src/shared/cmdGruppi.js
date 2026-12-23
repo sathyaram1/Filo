@@ -9,11 +9,14 @@
     CALCOLANO, nomiVariabili, VAR_INNOCUE, peggiore, due, MOTIVI, APICE_TESTO, VIRGOLETTE_TESTO, contesto, segniInterni,
     forsePowerShell, PS_IMPOSTA_AUTOMATICA_RE, PS_PARAMETRO_VARIABILE, forseDash, APICE_CHE_DASH_CHIUDE, splitSafeSequence, UNO, classifyOneDet,
     spostati, chiaveCwd, splitSafePipeline, segmentIsRead, LETTI_DAL_TUBO, PERCORSO_DAL_TUBO, CERCANO_NOME, argomenti,
-    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe,
+    parametro, ELENCA_OGGETTI, PS_PIPE_ONLY, perimetroDi, CHAIN_RE, SEGNO_GRUPPO, graffe, mascheraSeparatori, rimettiSeparatori,
+    LEVEL1_ESEGUE, tre,
   } = P;
   // Le forme composte di PowerShell (#1314) valgono dove la shell è di sicuro PowerShell: in sh e in cmd `"a" + x`
   // lancia un programma, e senza contesto la shell non si sa.
   const psCerta = (c) => !c.sistemaIgnoto && forsePowerShell(c);
+  // Quali virgolette conta la shell (vedi `stringheChiuse`): senza contesto valgono le regole di tutte.
+  const famigliaDi = (c) => (c.sistemaIgnoto ? 'tutte' : c.shell === 'cmd' ? 'cmd' : shellPosix(c) ? 'posix' : 'ps');
 
   // ── Gruppi, sottoespressioni e `if` di PowerShell (#516) ─────────────────
   // `( )`, `@( )` e `$( )` ESEGUONO ciò che contengono, anche come argomento di
@@ -22,12 +25,13 @@
   // SEGNAPOSTO al posto del gruppo. Una forma che `smonta` non riconosce è 3.
   const PROF_MAX = 8;
   const CD_RE = /(^|[^\w-])(cd|chdir|set-location|sl|pushd|popd)(?![\w-])/i;
-  const LETTERALE = String.raw`'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
+  // Fra virgolette doppie `$( )` esegue: una stringa che lo contiene non è un letterale, ovunque lo si chieda (#1799.1).
+  const LETTERALE = String.raw`'[^']*'|"(?:[^"$]|\$(?!\())*"|-?\d+(?:\.\d+)?|\$(?:env:)?[A-Za-z_]\w*`;
   const LETTERALI_RE = new RegExp(`^\\s*(?:${LETTERALE})(?:\\s*,\\s*(?:${LETTERALE}))*\\s*$`, 'i');
   const LETTERALE_G = new RegExp(LETTERALE, 'gi');
   const TERMINE_RE = /^(?:'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?(?:kb|mb|gb|tb|pb)?|\$(?:env:)?[A-Za-z_]\w*)/i;
   const MEMBRI_RE = /^(?:\.[A-Za-z_]\w*|\[-?\d+\])*/;
-  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|[+*/%,]|-(?=\s))/i;
+  const OPERATORE_RE = /^\s*(?:-[ci]?(?:eq|ne|gt|ge|lt|le|like|notlike|match|notmatch|contains|notcontains|in|notin|join|and|or|xor)(?![\w-])|-f(?![\w-])|[+*/%,]|-(?=\s))/i;
   const UNARIO_RE = /^\s*(?:!|-not(?![\w-]))/i;
   const VALORE_RE = new RegExp(`${TERMINE_RE.source}$`, 'i');
 
@@ -106,15 +110,31 @@
   const TESTA_VALORE_RE = /^(?:['"]|-?\d|\$[A-Za-z_])/;
   const UN_LETTERALE_RE = new RegExp(`^(?:${LETTERALE})$`, 'i');
 
-  // Si sostituisce solo una variabile che la riga assegna una volta sola, con `=`.
+  // Si sostituisce una variabile che la riga assegna una volta sola, con `=`, o solo con `$x = …` in testa a
+  // un'istruzione della fila (dopo `;`): lì ogni istruzione la legge col valore dell'ultima assegnazione (#1799.1).
   function variabiliSostituibili(s) {
     if (IMPOSTA_VARIABILI_RE.test(s)) return new Set();
+    const inFila = istruzioniInFila(s);
     const conte = new Map();
     for (const m of s.matchAll(ASSEGNAZIONI_RE)) {
       const n = (m[1] || m[2] || m[3]).toLowerCase();
-      conte.set(n, (conte.get(n) || 0) + 1);
+      const [k, fila] = conte.get(n) || [0, true];
+      conte.set(n, [k + 1, fila && inFila.has(m.index) && /^\$\w+\s*=$/.test(m[0])]);
     }
-    return new Set([...conte].filter(([n, k]) => k === 1 && !riservata(n)).map(([n]) => n));
+    return new Set([...conte].filter(([n, [k, fila]]) => (k === 1 || fila) && !riservata(n)).map(([n]) => n));
+  }
+
+  // Dove comincia ogni istruzione che la riga esegue di sicuro, in ordine: in testa o dopo un `;` fuori da stringhe,
+  // gruppi e blocchi. Dopo `&&` e `||` l'istruzione può non partire.
+  function istruzioniInFila(s) {
+    const inizi = new Set();
+    for (let k = saltaSpazi(s, 0); k < s.length;) {
+      inizi.add(k);
+      const f = fineIstruzione(s, k);
+      if (f < 0 || s[f] !== ';') break;
+      k = saltaSpazi(s, f + 1);
+    }
+    return inizi;
   }
 
   // Una lista di soli letterali, anche fra `@( )` o `( )` (`@("a","b")`): il loro testo; null se no.
@@ -407,9 +427,10 @@
       // Senza virgolette, come le legge la shell: `c""d` è `cd`.
       if (CD_RE.test(unquote(testo))) { spostato = true; mosso = true; }
     };
+    // `@()` e `$()` vuoti (la lista da riempire) non eseguono niente; `()` vuoto non è PowerShell, e resta da misurare.
     const gruppo = (a) => {
       const j = chiusura(s, a);
-      if (j > a) aggiungi(s.slice(a + 1, j), false);
+      if (j > a && (s.slice(a + 1, j).trim() || !/[@$]/.test(s[a - 1]))) aggiungi(s.slice(a + 1, j), false);
       return j;
     };
     const sostituibili = ps ? variabiliSostituibili(s) : new Set();
@@ -547,7 +568,7 @@
   ]);
   function gruppoComeArgomento(prog) {
     return (PS_READ.has(prog) || LEVEL1.has(prog) || SPOSTAMENTI.has(prog)) && !ESEGUONO_BLOCCHI.has(prog)
-      && !LEVEL1_MUTATES[prog] && prog !== 'grep' && prog !== 'findstr';
+      && !LEVEL1_MUTATES[prog] && !LEVEL1_ESEGUE[prog] && prog !== 'grep' && prog !== 'findstr';
   }
   const gruppiAlPosto = (testo) => testo.split(/;|&&|\|\|/).every((istr) => istr.split('|')
     .every((seg, i) => !seg.includes(SEGNAPOSTO) || (i === 0 && gruppoComeArgomento(programOf(dequote(seg))))));
@@ -589,7 +610,8 @@
   // cmd toglie ogni `^` fuori dalle virgolette prima di passare il comando: `^.ssh` è `.ssh`, `^\^\host` è
   // `\\host`, `-^-force` è `--force` (#1072.1). null dove qui non si legge come cmd: un `^` in coda (si
   // prende la riga dopo), su un separatore (diventa testo), accanto alle espansioni `%` (fatte prima) e `!`.
-  function comeCmd(cmd) {
+  // `virgoletta`: cosa scrivere al posto di `^"`; il programma riceve un `"`, ma per cmd non è una virgoletta (#2986).
+  function comeCmd(cmd, virgoletta = '"') {
     let out = '';
     let virgolette = false;
     let tolti = false;
@@ -602,7 +624,7 @@
       }
       const dopo = cmd[i + 1];
       if (dopo === undefined || /[&|<>()%\r\n]/.test(dopo)) return null;
-      out += dopo; // `^"` non apre né chiude le virgolette
+      out += dopo === '"' ? virgoletta : dopo; // `^"` non apre né chiude le virgolette
       i += 1;
       tolti = true;
     }
@@ -611,7 +633,7 @@
   }
 
   // Livello del comando e, se chiede conferma per il perimetro, il perché.
-  // PowerShell legge “ ” „ ‟ come `"`, ‘ ’ ‚ ‛ come `'` e – — ― in testa a una parola come `-`: i controlli
+  // PowerShell legge “ ” „ come `"`, ‘ ’ ‚ ‛ come `'` e – — ― in testa a una parola come `-`: i controlli
   // devono vedere il comando che la shell esegue, non la sua grafia (#1072). Per cmd quei segni sono testo.
   // Per cmd `'` è testo (`' \\host\x '` sono tre argomenti), per i programmi C anche `\"` (findstr); i programmi
   // MSYS (cat, ls di Git) leggono `'` come virgolette. Vale la lettura peggiore, a pari livello la prima (#1072.5).
@@ -622,23 +644,40 @@
       if (l == null) return null;
       const interni = l.replace(/'/g, APICE_TESTO);
       const programmiC = interni.replace(/(\\+)"/g, (m, b) => (b.length % 2 ? '\\'.repeat(b.length >> 1) + VIRGOLETTE_TESTO : m));
-      return [...new Set([programmiC, interni, l])];
+      // La lettura di cmd stesso: un `^"` è testo, e le stringhe chiuse si contano senza.
+      return [...new Set([programmiC, interni, l, comeCmd(cmd, VIRGOLETTE_TESTO)])];
     }
-    return [cmd.replace(/[\u201C-\u201F]/g, '"')
+    // ‟ (U+201F) per PowerShell è una lettera (#2986.1): l'elenco è quello di virgoletteShell.js, la sentinella li confronta.
+    return [cmd.replace(/[\u201C-\u201E]/g, '"')
       .replace(/[\u2018-\u201B]/g, "'")
       .replace(/(^|[\s(,;|&{=])[\u2013-\u2015]/g, '$1-')];
   }
 
-  function classifyDetail(cmd, ctx) {
+  // `note` (#1313): chi vuole sapere cosa esce, cosa va nel cestino e di chi fidarsi la passa e la ritrova piena.
+  function classifyDetail(cmd, ctx, note = null) {
     if (typeof cmd !== 'string') return TRE;
-    const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 } };
+    const c = { ...contesto(ctx), stampaLibera: true, misure: { n: 0 }, note: note || P.noteVuote() };
     if ([...segniInterni()].some((s) => cmd.includes(s))) return TRE;
     if (forsePowerShell(c) && PS_IMPOSTA_AUTOMATICA_RE.test(cmd)) return TRE;
     const letture = comeLaShell(cmd, c);
     if (letture == null) return TRE;
     const contesti = forseDash(c) && APICE_CHE_DASH_CHIUDE.test(cmd) ? [c, { ...c, senzaAnsi: true }] : [c];
-    const righe = psCerta(c) ? unisciRighe : (l) => l;
+    const righe = psCerta(c) ? (l) => ambitiSemplici(graffeSemplici(unisciRighe(l))) : (l) => l;
     return letture.flatMap((l) => contesti.map((cc) => classifica(righe(l), cc, 0))).reduce(peggiore);
+  }
+
+  // In una riga sola di PowerShell `$global:x` (e script, local, private, variable) legge la stessa `$x`: si misura
+  // come lei (#2873). Un'assegnazione resta com'è scritta, e così `function:` e `alias:`, che cambiano un comando.
+  const AMBITO_LETTO_RE = /'[^']*'|\$(?:global|script|local|private|variable):(?=[A-Za-z_]\w*(?!\w)(?!\s*(?:[-+*/%]?=(?!=)|\?\?=|\+\+|--)))/gi;
+  function ambitiSemplici(s) {
+    return s.replace(AMBITO_LETTO_RE, (m) => (m.startsWith("'") ? m : '$'));
+  }
+
+  // In PowerShell `${d}` è la variabile `$d`, scritta così per farle seguire `:` o lettere (`"${d}: …"`), e vale quanto
+  // `$($d)`, che si misura già (#1799.1). Gli altri `${…}` (`${env:x}`, `${C:\f}` che legge un file) restano com'erano,
+  // e così dopo un tipo (`[ref]${d}` passa la variabile, non il suo valore).
+  function graffeSemplici(s) {
+    return s.replace(/'[^']*'|(?<!\$|\]\s*)\$\{([A-Za-z_]\w*)\}/g, (m, nome) => (nome ? `$($${nome})` : m));
   }
 
   // Istruzioni in fila con dei tubi (`$f | Measure-Object` dopo `$f = gci`, #1314), dove la shell è PowerShell: ognuna
@@ -650,13 +689,28 @@
     return parti.length < 2 || parti.some((p) => p.includes('&') || sposta(p)) ? null : parti;
   }
 
+  // Il perché di un 3 nato da un segno che qui non si legge (CHAIN_RE), dal più grave.
+  function motivoDeiSegni(s) {
+    if (/[\r\n]/.test(s)) return MOTIVI.righe;
+    if (s.includes('${')) return MOTIVI.graffe;
+    if (s.includes('`')) return MOTIVI.accento;
+    if (s.includes('$(')) return MOTIVI.dentro;
+    if (s.includes('>')) return MOTIVI.scriveFile;
+    if (s.includes('<')) return MOTIVI.ingresso;
+    if (/(^|[^&])&(?!&)/.test(s)) return MOTIVI.aParte;
+    return MOTIVI.unisce;
+  }
+
   // Un comando senza gruppi: sequenze, pipeline e comandi singoli.
   function classificaPiatta(trimmed, c) {
     if (!trimmed) return TRE;
+    // Ogni passo che spezza o cerca separatori guarda il testo mascherato; i pezzi tornano col testo vero (#2986).
+    const mascherato = mascheraSeparatori(trimmed, famigliaDi(c));
+    const pezziVeri = (parti) => parti && parti.map(rimettiSeparatori);
 
     // Sequenza pura → livello massimo dei pezzi. Vale anche con UN solo pezzo: `git checkout .;`
     // va classificato sul comando vero, non sul token `.;` che non somiglia a niente di noto.
-    const seq = splitSafeSequence(trimmed);
+    const seq = pezziVeri(splitSafeSequence(mascherato));
     if (seq && seq.length) {
       let cands = [c];
       let det = UNO;
@@ -688,15 +742,15 @@
       }
       return det;
     }
-    const istruzioni = seq ? null : istruzioniConTubi(trimmed, c);
+    const istruzioni = seq ? null : pezziVeri(istruzioniConTubi(mascherato, c));
     if (istruzioni) return istruzioni.map((p) => classificaPiatta(p, c)).reduce(peggiore);
 
     // Pipeline di sole letture → 1: incanalare una lettura in un'altra non produce niente in
     // più. Basta un segmento non riconosciuto, o uno scriptblock che invochi, e si torna a 3.
-    const pipe = splitSafePipeline(trimmed);
+    const pipe = pezziVeri(splitSafePipeline(mascherato));
     if (pipe) {
       if (usaUltimoArg(trimmed, c)) return TRE;
-      if (!pipe.every((p) => segmentIsRead(p, true, c))) return TRE;
+      if (!pipe.every((p) => segmentIsRead(p, true, c))) return P.costoDeiPezzi(pipe, c, tre(MOTIVI.unisce));
       const progs = pipe.map((p) => programOf(dequote(p)));
       const cp = progs.some((x) => SPOSTAMENTI.has(x)) ? { ...c, cwd: null } : c;
       let det = UNO;
@@ -713,13 +767,16 @@
         if (i > 0 && progs[i] === 'join-path' && argomenti(p, c).some((a) => parametro(a.testo, 'resolve', 1))) det = peggiore(det, due(MOTIVI.ignoto));
         if (!FONTI_NOTE.has(progs[i]) || (i > 0 && CALCOLANO.has(progs[i])) || (c.valoriIgnoti && p.includes(SEGNAPOSTO))) noto = false;
         if (ELENCA_OGGETTI.has(progs[i]) || p.includes(SEGNAPOSTO)) elenco = true;
-        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, i < pipe.length - 1 ? { ...cp, stampaLibera: false } : cp));
+        const cs = { ...cp, dalTubo: i > 0, stampaLibera: cp.stampaLibera && i === pipe.length - 1 };
+        if (!PS_PIPE_ONLY.has(progs[i])) det = peggiore(det, perimetroDi(p, cs));
       });
       return det;
     }
 
     // Pipe / background / redirezioni / sostituzioni: non riconoscibili → 3.
-    if (!seq && CHAIN_RE.test(trimmed)) return TRE;
+    if (!seq && CHAIN_RE.test(mascherato)) {
+      return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
+    }
     if (usaUltimoArg(trimmed, c)) return TRE;
 
     return classifyOneDet(trimmed, c);
@@ -754,5 +811,5 @@
   }
   const comeParola = (v) => (/^[\w./:=@%+,-]+$/.test(v) ? v : `'${v.replace(/'/g, "'\\''")}'`);
 
-  Object.assign(P, { comeCmd, classifyDetail });
+  Object.assign(P, { comeCmd, classifyDetail, famigliaDi, comeLaShell });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

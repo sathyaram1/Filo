@@ -7,6 +7,7 @@ const { collegaScorciatoie } = require('./shortcuts');
 const { VuotoDellaVista } = require('./vuotoDellaVista');
 const { percorsoDelPreload } = require('./preloadPacchetto');
 const { zoomDaTasto, rotellaZoom } = require('./tabs/tabZoom');
+const TempiRisposta = require('./services/contatoriTempi');
 
 const INDIRIZZO = 'filo://riquadri/riquadri.html';
 const PRELOAD = 'src/preload/riquadri-preload.js';
@@ -27,11 +28,17 @@ const ID_MAX = 80;
 // Uno strato rimasto vuoto resta pronto per il riquadro dopo, poi se ne va: ogni strato è un processo.
 const VUOTO_MS = 60000;
 const RITORNO_MS = 50;
+// Un riquadro che si chiude entro questo tempo da un gesto sullo strato l'ha chiuso quel gesto.
+const GESTO_CHIUSURA_MS = 2000;
 // Chi apre un riquadro e scrive subito scrive per lui, ma lo strato freddo prende la tastiera qualche decimo dopo: le
 // lettere battute sulla pagina in quell'attesa si trattengono e gli arrivano dopo, o tornano alla pagina se resta lei.
 const TRATTIENI_MS = 5000;
 const TRATTENUTI_MAX = 2000;
+// Dalla scorciatoia dell'Aiuto alla richiesta della pagina passano decine di ms (#1509.10): i tasti di quell'attesa sono già
+// suoi. Se la richiesta non arriva entro questo tempo (sito dove Filo tace) tornano alla pagina, dove l'utente è rimasto.
+const PRENOTA_MS = 1000;
 const NOMI_TASTO = Object.freeze({ ' ': 'Space' });
+const MODIFICATORI = new Set(['Control', 'Shift', 'Alt', 'AltGraph', 'Meta']);
 
 // Un tasto che scrive, non un comando: le scorciatoie restano a chi le prende. Su Mac Opzione scrive, e AltGr (Ctrl+Alt
 // su Windows) scrive i simboli.
@@ -44,15 +51,23 @@ function scrive(input, piattaforma = process.platform) {
   return !!(input.control && input.alt) && k.length === 1 && !/^[a-z0-9]$/i.test(k);
 }
 
-// L'incolla battuto mentre lo strato nasce è per il riquadro che si sta aprendo, come le lettere: lasciato alla pagina
-// le darebbe l'immagine negli appunti (#1623.3). Rigiocato come comando, non come tasto: su Mac Cmd+V è del menu.
-function incolla(input, piattaforma = process.platform) {
+// Le scorciatoie di modifica battute mentre lo strato nasce sono per il riquadro che si sta aprendo, come le lettere:
+// alla pagina l'incolla darebbe gli appunti (#1623.3), Ctrl+A la selezione del sito (#1509.5). Rigiocate come comandi,
+// non come tasti: su Mac Cmd+V è del menu. Le altre scorciatoie restano a chi le prende.
+const MODIFICA = Object.freeze({ a: 'selectAll', c: 'copy', x: 'cut', v: 'paste', z: 'undo' });
+function modifica(input, piattaforma = process.platform) {
   if (!input || input.type !== 'keyDown' || input.isComposing || input.alt) return null;
-  const k = String(input.key || '').toLowerCase();
-  if (k === 'insert') return input.shift && !input.control && !input.meta ? 'paste' : null;
-  const tasto = piattaforma === 'darwin' ? input.meta && !input.control : input.control && !input.meta;
-  if (k !== 'v' || !tasto) return null;
-  return input.shift ? 'pasteAndMatchStyle' : 'paste';
+  const chiave = String(input.key || '').toLowerCase();
+  if (chiave === 'insert') return input.shift && !input.control && !input.meta ? 'paste' : null;
+  // Con una tastiera non latina la lettera è quella del tasto, come per le scorciatoie del browser.
+  const fisico = /^Key[A-Z]$/.test(String(input.code || '')) ? input.code.slice(3).toLowerCase() : '';
+  const k = /^[a-z]$/.test(chiave) ? chiave : fisico;
+  const mac = piattaforma === 'darwin';
+  if (!(mac ? input.meta && !input.control : input.control && !input.meta)) return null;
+  if (k === 'v') return input.shift ? 'pasteAndMatchStyle' : 'paste';
+  if (k === 'z') return input.shift ? 'redo' : 'undo';
+  if (k === 'y') return !mac && !input.shift ? 'redo' : null;
+  return input.shift ? null : MODIFICA[k] || null;
 }
 
 function eventiDi(t) {
@@ -63,7 +78,7 @@ function eventiDi(t) {
   return out;
 }
 
-// Le viste vive, per webContents: chi parla da qui parla come la pagina sotto (src/main/ipc.js, senderInfo).
+// Le viste vive, per webContents: chi parla da qui parla come la pagina sotto (src/main/mittente.js, senderInfo).
 const perVista = new Map();
 
 const msg = () => (globalThis.SN_MSG && globalThis.SN_MSG.MSG) || {};
@@ -74,6 +89,10 @@ function pesa(v) {
 
 function vivo(wc) {
   try { return !!wc && !wc.isDestroyed(); } catch (_) { return false; }
+}
+
+function aFuoco(wc) {
+  try { return WebContents.getFocusedWebContents() === wc; } catch (_) { return false; }
 }
 
 function numero(v) {
@@ -142,6 +161,7 @@ class StratoDeiRiquadri {
     this.suPronta = pronta;
     this.suInput = input;
     this.strati = new Map(); // wc della pagina → { wc, vista, pronta, coda, aperti, riquadri, modale, inPagina }
+    this.prenotate = new Map(); // wc della pagina → { wc, trattenuti, giu }: i tasti dalla scorciatoia allo strato
     this.seguite = new WeakSet();
     this.seq = 0;
     if (win && typeof win.once === 'function') win.once('closed', () => { for (const s of [...this.strati.values()]) this._butta(s); });
@@ -149,6 +169,27 @@ class StratoDeiRiquadri {
 
   // RIQUADRO_APRI dal content script della pagina: il riquadro nasce nello strato, mai nel documento del sito.
   apri(sender, d) {
+    const r = this._apri(sender, d);
+    // Un riquadro che qui non nasce si apre nella pagina, o non si apre: i tasti prenotati per lui tornano a lei.
+    const p = !r.ok && sender && this.prenotate.get(sender.wc);
+    if (p) this._rilascia(p, p.wc);
+    return r;
+  }
+
+  // RIQUADRI_PREPARA: un tasto destro o una selezione dell'utente (#1509.2). Lo strato nasce prima del riquadro, che così
+  // non aspetta i decimi di secondo della nascita; se non si apre niente se ne va dopo VUOTO_MS, come uno rimasto vuoto.
+  prepara(wc) {
+    if (!vivo(wc) || !this.win || this.win.isDestroyed() || !this.scheda(wc)) return false;
+    const c = this.strati.get(wc);
+    if (c && vivo(c.vista.webContents)) return false;
+    const s = this._strato(wc);
+    if (!s) return false;
+    const vuoto = () => !s.aperti && !s.aiuto && !s.coda.length;
+    s.timerVuoto = setTimeout(() => { if (vuoto() && this.strati.get(s.wc) === s) this._butta(s); }, VUOTO_MS);
+    return true;
+  }
+
+  _apri(sender, d) {
     const wc = sender && sender.wc;
     if (!vivo(wc) || !this.win || this.win.isDestroyed() || !this.scheda(wc)) return { ok: false };
     const tipo = String((d && d.tipo) || '');
@@ -160,6 +201,8 @@ class StratoDeiRiquadri {
     const s = this._strato(wc);
     if (!s) return { ok: false };
     clearTimeout(s.timerVuoto);
+    // Dalla richiesta allo strato in vista (#3181): vale per il primo riquadro che lo fa comparire.
+    if (!s.visibile && !s.apertoAlle) s.apertoAlle = Date.now();
     const id = `r${++this.seq}`;
     const richiesta = { id, tipo, dati: this._datiPuliti(tipo, dati, sender, wc), pagina: this._pagina(wc) };
     if (tipo === 'modifica') s.inPagina.set(id, sender.frame || null);
@@ -250,6 +293,8 @@ class StratoDeiRiquadri {
       s.zona = zonaValida(d && d.zona);
       s.scatole = scatoleValide(d && d.scatole);
       if (!s.aperti && prima) this._restituisci(s);
+      // L'ultimo riquadro chiuso da un gesto sullo strato (la x, Esc): la chiusura si misura da lì (#3181).
+      s.chiusoDal = !s.aperti && prima && s.gestoAlle && Date.now() - s.gestoAlle <= GESTO_CHIUSURA_MS ? s.gestoAlle : 0;
       clearTimeout(s.timerVuoto);
       const vuoto = () => !s.aperti && !s.aiuto;
       if (vuoto()) s.timerVuoto = setTimeout(() => { if (vuoto() && this.strati.get(s.wc) === s) this._butta(s); }, VUOTO_MS);
@@ -378,6 +423,8 @@ class StratoDeiRiquadri {
         s.visibile = true;
         s.cornice.setVisible(true);
         s.vista.setVisible(true);
+        if (s.apertoAlle) TempiRisposta.misura('strato', 'riquadro', 'apri', s.apertoAlle, { incognito: !!this.win._filoIncognito });
+        s.apertoAlle = 0;
         // Un riquadro che copre la pagina, tornato a vedersi, riprende la tastiera: dietro di lui non si scrive. Così chi
         // scriveva nello strato prima di cambiare scheda: i tasti dopo il ritorno sono suoi, non del sito.
         if (s.modale || s.scriveQui) s.vuoleTastiera = true;
@@ -391,21 +438,44 @@ class StratoDeiRiquadri {
   }
 
   // Da quando l'utente chiede un riquadro scrivendo sulla pagina, i tasti che scrivono non le arrivano: sono per lui.
+  // Quelli battuti dalla scorciatoia in poi (`prenota`) sono già trattenuti, e passano allo strato.
   _trattieni(s) {
-    let col = null;
-    try { col = WebContents.getFocusedWebContents(); } catch (_) { col = null; }
-    if (s.trattenuti || col !== s.wc) return;
-    s.trattenuti = [];
+    const p = this.prenotate.get(s.wc);
+    if (p) { this.prenotate.delete(s.wc); clearTimeout(p.timerTrattenuti); }
+    if (s.trattenuti || (!p && !aFuoco(s.wc))) return;
+    s.trattenuti = p ? p.trattenuti : [];
+    s.giu = p ? p.giu : new Map();
     clearTimeout(s.timerTrattenuti);
     s.timerTrattenuti = setTimeout(() => this._rilascia(s, s.wc, false), TRATTIENI_MS);
   }
 
-  // `scelta`: la pagina l'ha scelta l'utente (un clic, la tastiera rimasta a lei). Senza, l'incolla trattenuto si perde:
-  // arriverebbe al sito secondi dopo, senza che nessuno l'abbia voluto lì.
+  // La scorciatoia dell'Aiuto (#1509.10): da questo tasto la tastiera è dell'Aiuto, anche prima che la pagina lo chieda.
+  // `vale`: promessa che dice se l'Aiuto si aprirà davvero (spento: i tasti tornano subito alla pagina).
+  prenota(wc, vale = true) {
+    if (!vivo(wc) || !this.scheda(wc) || !aFuoco(wc) || this.prenotate.has(wc)) return;
+    const s = this.strati.get(wc);
+    if (s && s.trattenuti) return;
+    this.segui(wc);
+    const p = { wc, trattenuti: [], giu: new Map() };
+    p.timerTrattenuti = setTimeout(() => this._rilascia(p, wc), PRENOTA_MS);
+    this.prenotate.set(wc, p);
+    Promise.resolve(vale).then((si) => { if (!si && this.prenotate.get(wc) === p) this._rilascia(p, wc); }, () => {});
+  }
+
+  _chiTrattiene(wc) {
+    const s = this.strati.get(wc);
+    if (s && s.trattenuti) return s;
+    return this.prenotate.get(wc) || null;
+  }
+
+  // `scelta`: la pagina l'ha scelta l'utente (un clic, la tastiera rimasta a lei). Senza, i comandi trattenuti si perdono:
+  // arriverebbero al sito secondi dopo, senza che nessuno li abbia voluti lì.
   _rilascia(s, dove, scelta = true) {
     clearTimeout(s.timerTrattenuti);
+    if (this.prenotate.get(s.wc) === s) this.prenotate.delete(s.wc);
     const tasti = s.trattenuti;
     s.trattenuti = null;
+    s.giu = null;
     if (!tasti || !tasti.length || !vivo(dove)) return;
     for (const t of tasti) {
       if (t.comando) { if (scelta) { try { dove[t.comando](); } catch (_) {} } continue; }
@@ -484,6 +554,12 @@ class StratoDeiRiquadri {
     const aveva = this._haTastiera(s);
     try { s.cornice.setVisible(false); } catch (_) {}
     try { s.vista.setVisible(false); } catch (_) {}
+    // Dal gesto che ha chiuso l'ultimo riquadro al fotogramma della pagina tornata in vista (#3181); nascosto dietro
+    // un'altra scheda o tolto per un trascinamento non è una chiusura.
+    if (!s.aperti && s.chiusoDal) {
+      TempiRisposta.misura('strato', 'riquadro', 'chiudi', s.chiusoDal, { incognito: !!(this.win && this.win._filoIncognito), sotto: s.wc });
+    }
+    s.chiusoDal = 0;
     if (aveva) this._restituisci(s, { forza: true });
   }
 
@@ -563,20 +639,33 @@ class StratoDeiRiquadri {
   segui(wc) {
     if (this.seguite.has(wc)) return;
     this.seguite.add(wc);
-    const via = () => { const s = this.strati.get(wc); if (s) this._butta(s); };
+    const via = () => {
+      const p = this.prenotate.get(wc);
+      if (p) this._rilascia(p, wc, false);
+      const s = this.strati.get(wc);
+      if (s) this._butta(s);
+    };
     wc.once('destroyed', via);
     wc.on('render-process-gone', via);
     wc.on('did-navigate', via);
     wc.on('focus', () => { const s = this.strati.get(wc); if (s && s.visibile) s.scriveQui = false; });
     wc.on('before-input-event', (e, input) => {
-      const s = this.strati.get(wc);
-      if (!s || !s.trattenuti) return;
-      const comando = incolla(input);
-      if (!comando && !scrive(input)) return;
+      const s = this._chiTrattiene(wc);
+      if (!s || !input || (input.type !== 'keyDown' && input.type !== 'keyUp')) return;
+      const codice = String(input.code || input.key || '');
+      const su = input.type === 'keyUp';
+      const comando = su ? null : modifica(input);
+      const solo = MODIFICATORI.has(String(input.key || ''));
+      // Un tasto che sale si trattiene solo se era sceso qui: la pagina che l'ha visto premere lo vede lasciare.
+      if (su ? !s.giu.has(codice) : !comando && !solo && !scrive(input)) return;
       // Oltre il tetto (mai raggiunto scrivendo) i tasti tornano alla pagina, nell'ordine: nessuno si perde.
       if (s.trattenuti.length >= TRATTENUTI_MAX) { this._rilascia(s, wc); return; }
       e.preventDefault();
+      // Il modificatore da solo e il tasto di un comando non si rigiocano: valgono dentro il tasto o il comando.
+      const rigioca = !comando && !solo && (!su || s.giu.get(codice));
+      if (su) s.giu.delete(codice); else s.giu.set(codice, rigioca);
       if (comando) { s.trattenuti.push({ comando }); return; }
+      if (!rigioca) return;
       const modifiers = ['shift', 'control', 'alt'].filter((m) => input[m]);
       s.trattenuti.push({ type: input.type, key: String(input.key), modifiers });
     });
@@ -589,7 +678,8 @@ class StratoDeiRiquadri {
       // Finito il trascinamento, il primo gesto del mouse sulla pagina rimette lo strato.
       const s = this.strati.get(wc);
       // Un clic sulla pagina mentre lo strato nasce la sceglie: quello che si era scritto torna a lei.
-      if (s && s.trattenuti && t === 'mouseDown') this._rilascia(s, wc);
+      const chi = t === 'mouseDown' ? this._chiTrattiene(wc) : null;
+      if (chi) this._rilascia(chi, wc);
       if (s && s.lasciaPassare && /^mouse/.test(String(t || ''))) {
         s.lasciaPassare = false;
         this.posa();
@@ -648,6 +738,8 @@ class StratoDeiRiquadri {
     });
     // Un gesto sui riquadri è dell'interfaccia di Filo: vale per ciò che Filo fa (appunti, il suo menu), mai per il sito.
     v.on('input-event', (_e, input) => {
+      const t = input && input.type;
+      if (t === 'mouseDown' || t === 'keyDown' || t === 'rawKeyDown') s.gestoAlle = Date.now();
       try { require('./services/permessiPagine').gestoNelloStrato(s.wc, input); } catch (_) {}
       try { if (vivo(s.wc)) this.suInput(s.wc, input); } catch (_) {}
     });
@@ -722,6 +814,20 @@ function stratoDellaPagina(wc) {
   return null;
 }
 
+// Lo strato a schermo sopra una pagina, per la foto della scheda (#1509.4): la sua vista e dove sta rispetto alla pagina,
+// in DIP. null se non c'è niente aperto sopra di lei.
+function stratoDaFotografare(wc) {
+  for (const [v, r] of perVista) {
+    const s = r.s;
+    if (s.wc !== wc || !s.pronta || !s.visibile || !s.aperti || !vivo(v)) continue;
+    const area = r.strato._area(wc);
+    if (!area) return null;
+    const b = r.strato._bordiVista(s);
+    return { wc: v, x: b.x - area.x, y: b.y - area.y, width: b.width, height: b.height, paginaW: area.width, paginaH: area.height };
+  }
+  return null;
+}
+
 // AIUTO_ALLA_PAGINA: solo uno strato chiede, e solo alla sua pagina.
 function aiutoAllaPagina(stratoWc, op, args) {
   const r = stratoWc ? perVista.get(stratoWc) : null;
@@ -729,4 +835,4 @@ function aiutoAllaPagina(stratoWc, op, args) {
   return r.strato._allaPagina(r.s, String(op || ''), args);
 }
 
-module.exports = { StratoDeiRiquadri, paginaDelloStrato, stratoDellaPagina, aiutoAllaPagina, ancoraNellaVista, scrive, incolla, INDIRIZZO, TIPI, OP_PAGINA };
+module.exports = { StratoDeiRiquadri, paginaDelloStrato, stratoDellaPagina, stratoDaFotografare, aiutoAllaPagina, ancoraNellaVista, scrive, modifica, INDIRIZZO, TIPI, OP_PAGINA };

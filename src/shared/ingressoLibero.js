@@ -1,0 +1,80 @@
+// L'ingresso senza invito (#3148 § 4), logica PURA: cosa fare con la risposta del server a walletRedeem {} e a
+// walletState, quando ricontrollare, e le frasi di chi aspetta. Le chiamate e il disco li fa chi la usa
+// (handlers/walletIngresso.js). Regole: tests/unit/ingressoLibero.test.mjs.
+
+(function (global) {
+  'use strict';
+
+  const MINUTO_MS = 60 * 1000;
+  const RICONTROLLO_MS = 15 * MINUTO_MS;
+  // Un server che non risponde si riprova presto, poi ogni quarto d'ora: mai a ogni chiamata.
+  const RITENTA_MS = Object.freeze([MINUTO_MS, 5 * MINUTO_MS, RICONTROLLO_MS]);
+  // La chiave persa qui si richiede da sola al più una volta al giorno: il server ne conta trenta al mese.
+  const RITIRA_OGNI_MS = 24 * 60 * MINUTO_MS;
+
+  const intero = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 1 ? null : Math.floor(Number(v)));
+  const istante = (v) => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? t : null; };
+
+  function ritentaTra(tentativi) {
+    const n = Math.max(0, Math.floor(Number(tentativi) || 0));
+    return RITENTA_MS[Math.min(n, RITENTA_MS.length - 1)];
+  }
+
+  // In lista per la rete: si richiede dopo l'ora detta dal server; in lista perché è pieno, ogni quarto d'ora.
+  function attesaDa(r, ora) {
+    const riapreIl = istante(r && r.riapreIl);
+    const motivo = r && r.motivo === 'rete' ? 'rete' : 'pieno';
+    const tra = motivo === 'rete' && riapreIl != null && riapreIl > ora ? Math.max(MINUTO_MS, riapreIl - ora + 30 * 1000) : RICONTROLLO_MS;
+    return { azione: 'attesa', posizione: intero(r && r.posizione), motivo, riapreIl, ricontrollaTra: tra };
+  }
+
+  // La risposta di walletRedeem (con o senza codice) → { azione: 'salva'|'attesa'|'ritira'|'ritenta', … }.
+  // 'ritira': il server ha la chiave di questa installazione ma qui non c'è (walletReissue).
+  function dopoRiscatto(r, { tentativi = 0, ora = Date.now() } = {}) {
+    const status = r && r.status;
+    if (status === 'ok' && r.key) return { azione: 'salva' };
+    if (status === 'attesa') return attesaDa(r, ora);
+    if (status === 'already_in') return { azione: 'ritira' };
+    return { azione: 'ritenta', ricontrollaTra: ritentaTra(tentativi), errore: String(status || 'internal') };
+  }
+
+  // La risposta di walletState mentre si aspetta → { azione: 'riscatta'|'ritira'|'attesa'|'fermo'|'ritenta', … }.
+  function dopoStato(s, { tentativi = 0, ora = Date.now() } = {}) {
+    if (!s || typeof s !== 'object') return { azione: 'ritenta', ricontrollaTra: ritentaTra(tentativi), errore: 'internal' };
+    if (s.configured === false) return { azione: 'ritenta', ricontrollaTra: RICONTROLLO_MS, errore: 'not_configured' };
+    if (s.posto === 'si') {
+      if (s.disabled === true) return { azione: 'fermo' };
+      return s.chiaveDaRitirare ? { azione: 'riscatta' } : { azione: 'ritira' };
+    }
+    if (s.posto === 'attesa') {
+      const a = attesaDa(s, ora);
+      // La rete si è riaperta: la richiesta va rifatta, il server non lo fa da sé.
+      if (a.motivo === 'rete' && (a.riapreIl == null || a.riapreIl <= ora)) return { azione: 'riscatta' };
+      return a;
+    }
+    return { azione: 'riscatta' };
+  }
+
+  function frasePosizione(posizione) {
+    const p = intero(posizione);
+    return p ? `sei in lista (posizione ${p})` : 'sei in lista';
+  }
+  // § 4: una frase sola, in chiaro, con la posizione e la strada della chiave propria.
+  function fraseAttesa(posizione) {
+    return `Filo è al completo in questo periodo: ${frasePosizione(posizione)}, ti avviso appena c'è posto. Intanto puoi usare una tua chiave.`;
+  }
+  const FRASE_PREPARA = 'Filo sta ancora preparando il tuo accesso: riprova fra qualche minuto. Intanto puoi usare una tua chiave OpenRouter.';
+  const FRASE_POSTO = 'C’è posto: Filo è pronto.';
+  const FRASE_BENVENUTO = 'L’invito ha funzionato: Filo è pronto.';
+
+  // Perché Filo non risponde senza chiave, detto a chi scrive: in lista, o l'accesso non è ancora pronto.
+  function fraseSenzaChiave(posto) {
+    if (posto && posto.stato === 'attesa') return fraseAttesa(posto.posizione);
+    return FRASE_PREPARA;
+  }
+
+  global.SN_INGRESSO_LIBERO = {
+    RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, ritentaTra, dopoRiscatto, dopoStato,
+    fraseAttesa, fraseSenzaChiave, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -4,9 +4,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import Module from 'node:module';
+import { EventEmitter } from 'node:events';
+
+// Il primo salto di un rimando lo dice solo net.request di Electron (la fetch no): qui finto, dalla mappa `rimandi`.
+const rimandi = new Map();
+const sondate = [];
+const caricaOriginale = Module._load;
+Module._load = function (request, parent, isMain) {
+  if (request !== 'electron') return caricaOriginale.call(this, request, parent, isMain);
+  return { net: { request: (opz) => {
+    const req = new EventEmitter();
+    sondate.push(opz);
+    req.abort = () => {};
+    req.end = () => setImmediate(() => (rimandi.has(opz.url) ? req.emit('redirect', 302, 'GET', rimandi.get(opz.url)) : req.emit('response', {})));
+    return req;
+  } } };
+};
 
 const require = createRequire(import.meta.url);
-const { iconaPer, tipoImmagine, bytesDaDataUrl, TETTO_BYTE } = require('../../src/main/services/iconaScheda.js');
+const { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, TETTO_BYTE } = require('../../src/main/services/iconaScheda.js');
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const ICO = Buffer.from([0, 0, 1, 0, 1, 0, 16, 16]);
@@ -103,4 +120,99 @@ test('un\'icona superata da una più nuova smette di cercare', async () => {
   vivo = false;
   assert.deepEqual(await giro, { url: '', dato: '' });
   assert.ok(ses.chiesti.length <= 1);
+});
+
+// #1273.2: chi chiede l'icona una volta sola deve sapere se il sito ha risposto «non c'è» o se la richiesta non è riuscita.
+test('il sito che risponde «non c\'è» chiude la domanda; rete giù, server in difficoltà o troppe richieste sono un guasto passeggero', async () => {
+  const HTML = Buffer.from('<!doctype html><title>pagina</title>');
+  const definitivi = { 'https://a.test/404': { status: 404 }, 'https://a.test/410': { status: 410 }, 'https://a.test/403': { status: 403 }, 'https://a.test/html': { body: HTML } };
+  const ses = sessione(Object.fromEntries(Object.entries(definitivi).map(([u, r]) => [u, { body: r.body || 'no', status: r.status }])));
+  for (const u of Object.keys(definitivi)) assert.deepEqual(await iconaPer(ses, [u]), { url: '', dato: '' }, u);
+
+  for (const status of [500, 502, 503, 504, 408, 425, 429]) {
+    assert.deepEqual(await iconaPer(sessione({ 'https://b.test/i.png': { body: 'giù', status } }), ['https://b.test/i.png']),
+      { url: '', dato: '', passeggero: true }, String(status));
+  }
+  const senzaRete = { fetch: async () => { throw new TypeError('net::ERR_INTERNET_DISCONNECTED'); } };
+  assert.deepEqual(await iconaPer(senzaRete, ['https://c.test/favicon.ico']), { url: '', dato: '', passeggero: true });
+  const interrotta = { fetch: async () => new Response(new ReadableStream({ pull(c) { c.error(new Error('connessione chiusa')); } })) };
+  assert.deepEqual(await iconaPer(interrotta, ['https://c.test/favicon.ico']), { url: '', dato: '', passeggero: true });
+  // Un guasto su un candidato non nasconde l'icona trovata dopo.
+  const mista = sessione({ 'https://d.test/1.png': { body: 'giù', status: 503 }, 'https://d.test/2.png': { body: PNG } });
+  assert.match((await iconaPer(mista, ['https://d.test/1.png', 'https://d.test/2.png'])).dato, /^data:image\/png/);
+});
+
+// #1273.2 r2 e #1273.11: il Wi-Fi col portale d'accesso rimanda ogni richiesta alla sua pagina, su un altro sito, o la
+// intercetta e risponde lui. La fetch di Electron non dice del rimando: lo dice la domanda a parte (net.request).
+test('portale d’accesso: un rimando a un altro sito, con la pagina o con un rifiuto, e una pagina senza rimando sono passeggeri', async () => {
+  const HTML = '<!doctype html><title>Accedi al Wi-Fi</title>';
+  // Come la fetch di Electron: segue il rimando e non lo dice.
+  const da = (body, status = 200) => ({ fetch: async () => new Response(body, { status }) });
+  const chiedi = (ses) => iconaPer(ses, ['http://sito.test/favicon.ico'], { cookie: false, sonda: true });
+  const passeggero = { url: '', dato: '', passeggero: true };
+  const nonCe = { url: '', dato: '' };
+  rimandi.clear();
+  rimandi.set('http://sito.test/favicon.ico', 'http://login.portale-wifi.net/accedi');
+  assert.deepEqual(await chiedi(da(HTML)), passeggero, 'portale con la sua pagina');
+  assert.deepEqual(await chiedi(da('no', 403)), passeggero, 'portale che rifiuta');
+  assert.deepEqual(await chiedi(da('no', 404)), passeggero, 'portale che non trova la pagina');
+  assert.equal(sondate.at(-1).useSessionCookies, false, 'la domanda del rimando non porta cookie');
+  rimandi.set('http://sito.test/favicon.ico', 'https://www.sito.test/');
+  assert.deepEqual(await chiedi(da(HTML)), nonCe, 'il sito che rimanda alla sua home ha detto che l’icona non c’è');
+  assert.deepEqual(await chiedi(da('no', 404)), nonCe, 'il sito che rimanda alla sua pagina «non trovata»');
+  rimandi.set('http://sito.test/favicon.ico', 'https://cdn.altro.test/i.png');
+  assert.match((await chiedi(da(PNG))).dato, /^data:image\/png/, 'un’icona su un altro sito resta un’icona');
+  rimandi.clear();
+  assert.deepEqual(await chiedi(da(HTML)), passeggero, 'una pagina al posto dell’icona, senza rimando: un portale che intercetta');
+  assert.deepEqual(await chiedi(da('no', 404)), nonCe, 'un rifiuto senza rimando è del sito');
+
+  // La barra non riprova: niente domanda in più per ogni pagina senza icona.
+  sondate.length = 0;
+  assert.deepEqual(await iconaPer(da(HTML), ['http://sito.test/favicon.ico']), nonCe);
+  assert.deepEqual(await iconaPer(da('no', 404), ['http://sito.test/favicon.ico']), nonCe);
+  assert.equal(sondate.length, 0);
+});
+
+// #1273.11: un sito che tiene l'icona in un percorso suo la dichiara nella home.
+test('le icone dichiarate da una pagina: rel icon prima, poi quelle dei telefoni; indirizzi relativi, <base>, virgolette ed entità', () => {
+  const html = `<!doctype html><html><head><base href="/statico/">
+    <link rel="stylesheet" href="a.css">
+    <link rel="apple-touch-icon" href="mela.png">
+    <link href='ico/fav.svg' REL="Icon" type="image/svg+xml">
+    <link rel=mask-icon href="maschera.svg">
+    <link rel="shortcut icon" href="https://cdn.sito.test/i.ico?v=1&amp;x=2">
+    <link rel="icon" href="javascript:alert(1)">
+    <link rel="icon" href="data:image/png;base64,AAAA">
+    <link rel="icon" href="data:text/html,<b>">
+  </head><body></body></html>`;
+  assert.deepEqual(iconeDichiarate(html, 'https://www.sito.test/'), [
+    'https://www.sito.test/statico/ico/fav.svg',
+    'https://cdn.sito.test/i.ico?v=1&x=2',
+    'data:image/png;base64,AAAA',
+    'https://www.sito.test/statico/mela.png',
+  ]);
+  assert.deepEqual(iconeDichiarate('<link rel="icon" href="/i.png">', 'https://sito.test/a/'), ['https://sito.test/i.png']);
+  assert.deepEqual(iconeDichiarate('niente', 'https://sito.test/'), []);
+  const mille = Array.from({ length: 1000 }, (_, i) => `<link rel=icon href="/${i}.png">`).join('');
+  assert.equal(iconeDichiarate(mille, 'https://sito.test/').length, 10);
+});
+
+test('la home del sito si legge senza cookie e solo all’inizio; un portale o un server in difficoltà sono passeggeri', async () => {
+  const pagina = 'https://sito.test/';
+  const testa = '<html><head><link rel="icon" href="/statico/i.png"></head><body>';
+  const ses = (body, status = 200) => { const s = sessione({ [pagina]: { body, status } }); return s; };
+  rimandi.clear();
+  const s = ses(testa + 'x'.repeat(3 * 1024 * 1024));
+  assert.deepEqual(await dichiarateDalSito(s, pagina), { candidati: ['https://sito.test/statico/i.png'] });
+  assert.equal(s.chiesti[0].init.credentials, 'omit');
+  // Un rimando dentro il sito sposta la base dei percorsi relativi.
+  rimandi.set(pagina, 'https://sito.test/it/');
+  assert.deepEqual(await dichiarateDalSito(ses('<link rel=icon href="i.png">'), pagina), { candidati: ['https://sito.test/it/i.png'] });
+  rimandi.set(pagina, 'http://login.portale-wifi.net/');
+  assert.deepEqual(await dichiarateDalSito(ses(testa), pagina), { candidati: [], passeggero: true }, 'la pagina del portale non dice l’icona del sito');
+  assert.deepEqual(await dichiarateDalSito(ses('no', 403), pagina), { candidati: [], passeggero: true });
+  rimandi.clear();
+  assert.deepEqual(await dichiarateDalSito(ses('no', 404), pagina), { candidati: [], passeggero: false });
+  assert.deepEqual(await dichiarateDalSito(ses('giù', 503), pagina), { candidati: [], passeggero: true });
+  assert.deepEqual(await dichiarateDalSito({ fetch: async () => { throw new TypeError('net::ERR_NAME_NOT_RESOLVED'); } }, pagina), { candidati: [], passeggero: true });
 });

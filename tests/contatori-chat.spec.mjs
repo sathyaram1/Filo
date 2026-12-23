@@ -43,7 +43,9 @@ async function copione(app, giri) {
     const chat = async ({ attempts, onDelta, onToolCall, signal }) => {
       const giro = g[Math.min(n, g.length - 1)];
       n += 1;
-      // Come un fornitore vero, lo stop interrompe la chiamata in volo.
+      // Come un fornitore vero, lo stop interrompe la chiamata in volo, anche quella che parte già fermata: lo stop può
+      // arrivare mentre il turno prepara la richiesta (#3022).
+      if (signal && signal.aborted) throw Object.assign(new Error('fermato'), { name: 'AbortError' });
       if (giro.ritardoMs) {
         await new Promise((ok, no) => {
           const t = setTimeout(ok, giro.ritardoMs);

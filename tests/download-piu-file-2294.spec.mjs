@@ -94,6 +94,50 @@ test('cinque file senza un clic: il primo arriva, gli altri aspettano la domanda
   }
 });
 
+test('#586.1 Solo questa volta: i file in attesa arrivano, la pagina aperta scarica senza domanda, niente si ricorda e la pagina nuova richiede', async ({ app, shell, openTab }) => {
+  test.setTimeout(120_000);
+  const srv = await apriServer();
+  try {
+    const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
+    const page = await openTab(`${srv.base}/?n=4&p=volta`);
+    await expect.poll(() => voci(shell, 'volta').then((v) => v.map((x) => x.stato)), { timeout: 20_000 })
+      .toEqual(['completed', 'pending', 'pending', 'pending']);
+    const una = barra(shell).locator('.permesso-una-volta');
+    await expect(una).toBeEnabled({ timeout: 5_000 });
+    await una.click();
+    await expect.poll(() => nellaCartella(dir, 'volta'), { timeout: 15_000 })
+      .toEqual(['volta-1.txt', 'volta-2.txt', 'volta-3.txt', 'volta-4.txt']);
+    await expect(barra(shell)).toBeHidden();
+
+    // La stessa pagina, ancora senza un clic: altri due file arrivano senza domanda.
+    await page.evaluate(() => {
+      for (const n of [5, 6]) {
+        const a = document.createElement('a');
+        a.href = `/volta-${n}.txt`;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    });
+    await expect.poll(() => nellaCartella(dir, 'volta').length, { timeout: 15_000 }).toBe(6);
+    await expect(barra(shell)).toBeHidden();
+    const ricordate = await app.evaluate(() => {
+      const rq = process.mainModule.require;
+      return rq(rq('node:path').join(process.cwd(), 'src/main/services/permessiPagine.js')).righeRicordate();
+    });
+    expect(ricordate.some((r) => /Più file senza un tuo clic/.test(r)), JSON.stringify(ricordate)).toBe(false);
+
+    // Una pagina nuova nella stessa scheda torna a chiedere, e i suoi file aspettano.
+    await page.goto(`${srv.base}/?n=3&da=7&p=volta`);
+    await expect(barra(shell)).toContainText('vuole scaricare più file', { timeout: 15_000 });
+    await expect.poll(() => voci(shell, 'volta').then((v) => v.find((x) => x.nome === 'volta-9.txt')?.stato), { timeout: 15_000 }).toBe('pending');
+    expect(nellaCartella(dir, 'volta')).not.toContain('volta-9.txt');
+  } finally {
+    await srv.close();
+  }
+});
+
 test('Non consentire: i file in attesa se ne vanno, la scheda ne porta il segno e il sito non scarica più da solo', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const srv = await apriServer();

@@ -81,6 +81,11 @@ test('il timbro su un feedback: la fiducia che dice il server, anche quando rest
   assert.match((await chiama({ type: MSG.FIDUCIA_SEGNA })).error, /Manca il feedback/);
 });
 
+test('#2617: un allineato che il segno fidato mette in coda arriva alla Gestione come «in coda», non come lavoro server', async () => {
+  rispondi = () => ({ status: 200, body: { result: { ok: true, fiducia: 'fidato', inCoda: true } } });
+  assert.deepEqual(await chiama({ type: MSG.FIDUCIA_SEGNA, feedbackId: 'f-2575' }), { ok: true, fiducia: 'fidato', inCoda: true });
+});
+
 test('un server che non sa timbrare una radice lo dice in chiaro', async () => {
   rispondi = () => ({ status: 200, body: { result: { ok: false, reason: 'feedback_non_valido', detail: 'indirizzo del feedback non valido' } } });
   const r = await chiama({ type: MSG.FIDUCIA_SEGNA, radice: 'legacy' });

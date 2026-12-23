@@ -76,9 +76,35 @@ test('su un\'immagine dentro un collegamento: apri apre il collegamento, salva s
   const o = D.CONTESTI.immagine.oggetti;
   assert.deepEqual(o.openTab, ['link']);
   assert.equal(o.save[0], 'immagine');
-  assert.equal(o.copy[0], 'immagine');
-  assert.ok(o.copy.includes('link'), 'il collegamento si copia dalle varianti');
+  assert.deepEqual(o.copy, ['immagine'], 'i due fogli copiano solo la cosa stessa (#3069.5)');
+  assert.deepEqual(o.share, ['link', 'indirizzoImmagine'], 'l\'indirizzo dell\'immagine è fra le varianti di Condividi');
   for (const ctx of ['testo', 'campo', 'scrivibile']) assert.equal(D.CONTESTI[ctx].oggetti.copy[0], 'selezione', ctx);
+});
+
+// #3069.5: prendere l'indirizzo di qualcosa è Condividi, i due fogli solo quando la cosa stessa va negli appunti.
+test('filmato e collegamento: l\'aeroplanino nella fila, nessun Copia dell\'indirizzo', () => {
+  const { media, link } = D.CONTESTI;
+  assert.ok(media.fila.includes('share') && !media.fila.includes('copy') && !media.altro.includes('copy'));
+  assert.equal(media.fila.indexOf('share'), media.fila.indexOf('openTab') + 1, 'al posto dei due fogli');
+  assert.ok(link.fila.includes('share') && !link.fila.includes('copy') && !link.altro.includes('copy'));
+  for (const s of ['Copia l\'indirizzo', 'Copia link', 'Copia il link', 'Copia URL']) {
+    assert.equal(D.voceScritta({ label: s }).icona, 'share', `«${s}» prende un indirizzo: aeroplanino`);
+    assert.equal(D.voceScritta({ label: s }).nome, s);
+  }
+  assert.equal(D.voceScritta({ label: 'Copia il messaggio' }).verbo, 'copy');
+});
+
+test('la disposizione salvata prima: l\'aeroplanino prende il posto dei due fogli, «Chiedi a Filo» quello di «Chiedi»', () => {
+  const vecchia = D.migra({ bar: [], secondary: [] }).layout;
+  vecchia['fila:media'] = ['media:playPause', 'media:copy', 'media:mute'];
+  vecchia['altro:media'] = ['media:loop', 'media:share'];
+  vecchia['fila:immagine'] = ['immagine:ask', 'immagine:save', 'immagine:help'];
+  const { layout, scrivi } = D.migra(vecchia);
+  assert.ok(scrivi);
+  assert.deepEqual(layout['fila:media'].slice(0, 3), ['media:playPause', 'media:share', 'media:mute']);
+  assert.ok(!layout['altro:media'].includes('media:share'));
+  assert.deepEqual(layout['fila:immagine'].slice(0, 2), ['immagine:help', 'immagine:save']);
+  assert.equal(layout['fila:immagine'].filter((id) => id === 'immagine:help').length, 1);
 });
 
 test('dietro il «+» per scelta dell\'owner: dimensione reale, controlli del filmato, red-team', () => {
@@ -107,7 +133,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
     'Riapri la pagina', 'Mostra le pagine', 'Chiudi lo scambio', 'Vai a questo punto del filo', 'Collega', 'Scollega',
     'Dimentica la rete', 'Togli la chiave', 'Rimetti di serie', 'Spiega cosa fa', 'Cambia la scorciatoia di «Cerca»',
     'Tienila', 'Non tenerla', 'Cancella per sempre', 'Mostra nella cartella', 'Metti nel messaggio', 'Rinomina',
-    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Ripiega la chat', 'Riapri la chat', 'Rileggi dal server',
+    'Esegui', 'Avvia', 'Sposta', 'Aggiungi sito…', 'Rileggi dal server',
     'Tieni aperto il pannello', 'Sblocca il pannello', 'Regola il pannello…', 'Spiegami di più', 'Duplica', 'Esporta…',
     'Elimina…', 'Svuota la chat…', 'Rimuovi', 'Imposta come commander', 'Rimanda', 'Scarica', 'Non scaricare', 'Pausa',
     'Apri cartella', 'Rigenera titolo', 'Storico versioni', 'Cestino (2)', 'Regala crediti', 'Ricarica il conto…',
@@ -121,7 +147,7 @@ test('le voci che le pagine di Filo scrivono per i loro menu si riconoscono, e d
 // pulsanti degli avvisi (`actions`/`azioni`) finiscono nel tasto destro come le altre (#2555.2). Fuori: i valori di un
 // elenco («Partita ${formato}»), e la riga di una carta della home che non è una voce («altri ${n} nell'Editor»).
 const DATI = new Set(['(gruppo naturale)', 'per tipo', 'per tag', 'per costo di mana', 'per colore', 'Invitato da', 'Partita',
-  'altri']);
+  'altri', 'altre']);
 const S = String.raw`(['"\x60])((?:(?!\1).)+?)\1`;
 const FORME = [
   new RegExp(String.raw`type:\s*'item'[^}\n]*?label:\s*${S}`, 'g'),
@@ -132,7 +158,7 @@ const FORME = [
   new RegExp(String.raw`\{\s*etichetta:\s*${S},(?:\s*\w+:\s*[^,{}]+,)*?\s*fai:`, 'g'),
   new RegExp(String.raw`\b(?:actions|azioni):\s*\[\s*\{\s*label:\s*${S}`, 'g'),
 ];
-// `etichetta: cond ? 'Riapri la chat' : 'Ripiega la chat'` con la sua azione sulla stessa riga: tutte e due le voci.
+// `etichetta: cond ? 'Mostra X' : 'Nascondi X'` con la sua azione sulla stessa riga: tutte e due le voci.
 const DUE = /\{\s*etichetta:\s*[^'"`{}\n]+\?\s*(['"`])((?:(?!\1).)+?)\1\s*:\s*(['"`])((?:(?!\3).)+?)\3,\s*fai:/g;
 const DOVE = ['pages', 'renderer', 'main', 'shared', 'content'].map((d) => join(ROOT, 'src', d));
 function sorgenti(dir) {
@@ -185,7 +211,7 @@ test('una voce scritta prende il verbo che fa, non quello di una prima parola si
     'Guarda questa finestra': 'show', 'Restringi la finestra a questo periodo': 'narrow', 'Torna all’ultimo': 'back',
     // #2555.2: la pastiglia non è «Spegni Filo», la pausa non è «Ferma», riaprire non è aprire.
     'Spegni: tema scuro': 'switchOff', 'Accendi: terminale': 'switchOn', 'Spegni Filo su questo sito': 'filoOff', 'Pausa': 'pause',
-    'Riapri': 'reopen', 'Riapri la pagina': 'openTab', 'Riapri la chat': 'show', 'Annulla il compito': 'cancel',
+    'Riapri': 'reopen', 'Riapri la pagina': 'openTab','Annulla il compito': 'cancel',
     'Preferenze': 'settings', 'Preferenze sugli aggiornamenti': 'settings', 'Apri la voce in Preferenze': 'settings',
     'Installa': 'install', 'Riavvia e aggiorna': 'install', 'Decidi': 'decide', 'Cartella': 'folder',
     'Assegna una lettera': 'shortcut', 'Cambia lettera (AA)': 'shortcut', 'Chiudi tutti': 'closeAll', 'Riduci': 'narrow',

@@ -139,8 +139,9 @@
   }
 
   function descriviRete(r, w) {
-    if (!r) {
-      // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile.
+    // Senza lettura della rete, la radio spenta basta a dirlo: il tasto per riaccenderla deve restare raggiungibile. Lo
+    // stesso col Wi-Fi spento dopo la rete letta (un comando): collegati al Wi-Fi non si è più (#1696.1).
+    if (!r || (r.online && r.tipo === 'wifi' && w && w.acceso === false)) {
       if (w && w.acceso === false) return { testo: '', hover: 'Wi-Fi spento', icona: 'wifiOff', offline: false, spento: true, wifi: false, dettaglio: ['Wi-Fi spento'], copia: 'Wi-Fi spento' };
       return null;
     }
@@ -288,10 +289,12 @@
   }
 
   // I nomi che un esito di BLUETOOTH o WIFI fa leggere al modello senza che li abbia chiesti (l'elenco, i candidati di
-  // un nome ambiguo): una regola per le uscite e per l'autonomia (#2305). Il nome di un collegamento è quello chiesto.
+  // un nome ambiguo, i nuovi in vista di #2396): una regola per le uscite e per l'autonomia (#2305). Il nome di un
+  // collegamento è quello chiesto.
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
-    return [...(Array.isArray(o.elenco) ? o.elenco.map((x) => x && x.nome) : []), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
+    return [...di(o.elenco), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 

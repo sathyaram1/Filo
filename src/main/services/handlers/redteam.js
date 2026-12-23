@@ -16,8 +16,8 @@ const Verificato = require('../redteamVerificato');
 const { daFilo, soloFilo } = require('./origine');
 
 // Region e progetto sono quelli del deploy di filo-security; override per i test via env.
-const FUNCTIONS_BASE = process.env.FILO_FUNCTIONS_BASE
-  || 'https://europe-west1-filo-8b9cb.cloudfunctions.net';
+const FUNCTIONS_BASE = require('../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
+  ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;

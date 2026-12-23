@@ -1,5 +1,5 @@
 // Impostazioni ed Editor si raggiungono dalle icone della barra laterale (di partenza in «Altro…») e aprono le loro
-// pagine. «Feedback» apre la posta delle segnalazioni, che legge solo chi le gestisce: per gli altri l'icona non c'è
+// pagine. «Gestione» apre la pagina dove i feedback li legge solo chi li gestisce: per gli altri l'icona non c'è
 // (#583), e mandare un feedback resta la voce «Invia feedback» del tasto destro, per chiunque.
 
 import { test, expect } from './fixtures/electron.mjs';

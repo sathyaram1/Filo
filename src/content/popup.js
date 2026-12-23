@@ -55,11 +55,30 @@
 
   // Un errore dell'AI mostrato in un riquadro: la frase e, sotto, la strada per togliere l'ostacolo. Viaggiano
   // insieme da qui perché ogni superficie che scriveva solo la frase lasciava l'utente senza strada (#663).
+  // `riprova`: chi l'ha chiesta la rifà da qui (#3444).
   function scriviErrore(host, res, opts) {
     if (!host) return null;
     conta({ misura: 'errore-modello', code: String((res && (res.code || res.errorCode)) || ''), status: Number(res && res.status) || 0 });
     host.textContent = frasePerLUtente(res);
-    return mostraRimedio(host, res, opts);
+    const rimedio = mostraRimedio(host, res, opts);
+    tastoRiprova(host, opts && opts.riprova);
+    return rimedio;
+  }
+  function tastoRiprova(host, riprova) {
+    if (!host || typeof riprova !== 'function') return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sn-msg-riprova';
+    btn.textContent = I18n ? I18n.t('msg_riprova') : 'Riprova';
+    btn.title = I18n ? I18n.t('msg_riprova_hint') : '';
+    btn.addEventListener('click', (e) => {
+      // Riprovare spende: un clic finto del sito non la rifà.
+      const vero = global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted;
+      if (!vero) return;
+      e.stopPropagation();
+      riprova();
+    });
+    host.appendChild(btn);
   }
 
   // z-index iniziale e step per stacking deterministico
@@ -184,7 +203,7 @@
       strato = { host, radice: host.attachShadow({ mode: 'closed' }) };
     }
     const { host, radice } = strato;
-    // I tasti scritti qui dentro il sito non li vede: SN_FILO_UI.tastoNelRiquadro.
+    // Tasti, inserimenti, incolla e rilasci fatti qui dentro il sito non li vede: SN_FILO_UI.eventoNelRiquadro.
     UI?.soloGestiVeri(contenuto);
     radice.appendChild(contenuto);
     return host;
@@ -790,6 +809,9 @@
       apertoIl: Date.now(),
       primaRisposta: false,
       domande: 0,
+      // Lega in Cronologia AI i turni di questo riquadro (#847): un codice, nessun testo.
+      conversazione: (globalThis.crypto && typeof crypto.randomUUID === 'function' && window.isSecureContext)
+        ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2),
     };
 
     root.querySelector('.sn-popup-close').addEventListener('click', () => closePopup(popup));
@@ -950,7 +972,7 @@
 
   // «Copia» sotto ogni risposta: una traduzione si chiede quasi sempre per usarla altrove (#846). Nasce a risposta
   // finita, quindi non copia mai un pezzo, e copia il testo come si legge, senza marcature né note sotto.
-  const COPIATO_MS = 1600;
+  const tempoCopiato = () => global.SN_AVVISI.tempoConferma();
   // Gli appunti li scrive il main, che mette il testo anche in cronologia come il «Copia» del tasto destro: in un
   // riquadro incorporato di un altro sito la pagina non ne ha il permesso. Se il main dice no, ci prova la pagina.
   async function copiaTesto(testo) {
@@ -987,7 +1009,7 @@
       const ok = await copiaTesto(testo);
       clearTimeout(timer);
       mostra(ok ? 'ok' : 'no');
-      timer = setTimeout(() => mostra(null), COPIATO_MS);
+      timer = setTimeout(() => mostra(null), tempoCopiato());
     });
     const riga = document.createElement('div');
     riga.className = 'sn-msg-azioni';
@@ -1027,8 +1049,17 @@
     try { popup.activePort?.disconnect(); } catch (_) {}
     // «Continua» vale solo sotto l'ultima risposta: un turno nuovo spegne quelli sotto le vecchie (#1302).
     popup.root.querySelectorAll('.sn-risposta-interrotta .sn-msg-rimedio').forEach((b) => b.remove());
+    // Lo stesso per «Riprova» sotto un errore (#2750): rifatto dopo un turno nuovo, arriverebbe fuori posto.
+    popup.root.querySelectorAll('.sn-msg-riprova').forEach((b) => b.remove());
+    popup.root.querySelectorAll('.sn-msg-error').forEach((w) => { delete w._riprova; });
 
     const bubble = appendBubble(popup, 'assistant');
+    // Il turno fallito si rifà uguale: la domanda è già in conversazione, e il turno non ci ha lasciato niente.
+    const riprova = () => {
+      if (popup.activePort || !bubble.wrap.isConnected) return;
+      bubble.wrap.remove();
+      startTurn(popup, popup.conversation, onAssistantDone, opts);
+    };
     const loading = document.createElement('span');
     loading.className = 'sn-msg-loading';
     // Trascrizione (#1660): le domande sul testo, anche fermato a metà, vanno a un modello che risponde.
@@ -1044,7 +1075,9 @@
     } catch (_) {
       popup.primaRisposta = true;
       bubble.text.textContent = I18n.t('err_provider_failed');
+      tastoRiprova(bubble.text, riprova);
       bubble.wrap.classList.add('sn-msg-error');
+      bubble.wrap._riprova = riprova;
       return;
     }
     popup.activePort = port;
@@ -1056,7 +1089,7 @@
     // La posa si rifà insieme al disegno, non al prossimo passo di rendering (#502); reset, fine ed errore lo annullano,
     // o un disegno in ritardo coprirebbe quello che hanno scritto loro.
     const ridisegno = unoPerFotogramma(() => scrollaConservando(popup, () => {
-      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, cambiStimati: popup.cambiStimati }));
+      bubble.text.innerHTML = renderMarkdown(resolveCalcMarkers(conRecinto(buf), { streaming: true, ...popup.conti }));
     }));
 
     port.onMessage.addListener((m) => {
@@ -1071,8 +1104,12 @@
         // Il prompt vero è quello composto dal main: le domande successive
         // devono ripartire da lì, non dalla copia locale senza cambi (#724).
         if (Array.isArray(m.messages) && m.messages.length) popup.conversation = m.messages.slice();
-        // Il modello ha letto i cambi di riserva: la conversione lo dice (#1260).
-        popup.cambiStimati = m.cambiStimati === true;
+        // I cambi di riserva che il modello ha letto: la conversione che li usa lo dice (#1260, #1801.1). E come la
+        // conversazione scrive «1,879»: il conto che lo copia lo legge allo stesso modo (#1801.3).
+        popup.conti = {
+          cambiStimati: Array.isArray(m.cambiStimati) ? m.cambiStimati : [],
+          numeriScritti: Array.isArray(m.numeriScritti) ? m.numeriScritti : [],
+        };
         setMeta(popup, `${I18n.t('popup_model')}: ${popup.model}`);
       } else if (m.type === 'delta') {
         popup.primaRisposta = true;
@@ -1100,7 +1137,7 @@
       } else if (m.type === 'done') {
         popup.primaRisposta = true;
         const vuota = firstDelta;   // nessun delta arrivato (es. cache vuota errore)
-        const resolved = resolveCalcMarkers(buf, { cambiStimati: popup.cambiStimati });
+        const resolved = resolveCalcMarkers(buf, popup.conti);
         const eur = m.costEur || 0;
         // L'ultima riscrittura può ACCORCIARE il testo (markdown completo al posto del parziale):
         // senza rimettere la posizione, chi stava rileggendo viene sbalzato dal clamp del browser.
@@ -1120,7 +1157,7 @@
           notaInterrotta(bubble.text, m.finishReason, () => continuaRisposta(popup));
           // I sottotitoli (#1815) non vengono da un modello.
           setMeta(popup, `${durata ? `${durata} • ` : ''}${m.fonte ? String(m.fonte)
-            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: €${eur.toFixed(4)}`}`);
+            : `${I18n.t('popup_model')}: ${popup.model} • ${I18n.t('popup_estimated_cost')}: ${globalThis.SN_NUMERI.euro(eur, 4)}`}`);
         });
         if (trascrizione) domandeSulTesto();
         // Salva la versione risolta in conversazione: i follow-up vedono i numeri,
@@ -1139,8 +1176,9 @@
         const resta = trascrizione && buf.trim();
         scrollaConservando(popup, () => {
           if (resta) { bubble.text.innerHTML = renderMarkdown(buf); tastoCopia(bubble.wrap, buf); }
-          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m);
-          if (!resta) bubble.wrap.classList.add('sn-msg-error');
+          // Una trascrizione a metà tiene il suo testo, e le domande dopo partono da lì: niente «Riprova».
+          scriviErrore(resta ? bubble.wrap.appendChild(Object.assign(document.createElement('div'), { className: 'sn-key-fallback sn-msg-error' })) : bubble.text, m, resta ? undefined : { riprova });
+          if (!resta) { bubble.wrap.classList.add('sn-msg-error'); bubble.wrap._riprova = riprova; }
         }, true);
         if (resta) { domandeSulTesto(); try { onAssistantDone && onAssistantDone(buf); } catch (_) {} }
         popup.activePort = null;
@@ -1150,9 +1188,19 @@
     port.postMessage({
       type: 'start',
       action: popup.action,
-      payload: (opts && opts.payload) || { messages },
+      payload: { ...((opts && opts.payload) || payloadDelSeguito(popup, messages)), conversazione: popup.conversazione },
       origin: location.href,
     });
+  }
+
+  // Le domande dopo (#592.3): il primo turno lo ricompone il main dai dati della prima richiesta; da qui partono solo i
+  // turni che lo seguono, domande e risposte.
+  function payloadDelSeguito(popup, messages) {
+    const primo = messages.findIndex((m) => m && m.role === 'user');
+    const turniDopo = messages.slice(primo + 1)
+      .filter((m) => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m) => ({ role: m.role, content: String(m.content || '') }));
+    return { ...(popup.primo || {}), turniDopo };
   }
 
   function submitFollowup(popup) {
@@ -1203,6 +1251,8 @@
 
     const initialPrompt = buildInitialPrompt(action, payload);
     popup.conversation.push({ role: 'user', content: initialPrompt });
+    const daComporre = payloadDaComporreNelMain(action, payload);
+    popup.primo = action === ACTIONS.TRANSCRIBE_AUDIO ? { trascrizione: true } : daComporre;
     if (seguito) {
       const prima = appendBubble(popup, 'assistant');
       prima.text.innerHTML = renderMarkdown(resolveCalcMarkers(String(seguito)));
@@ -1214,18 +1264,15 @@
 
     startTurn(popup, popup.conversation, (assistantText) => {
       popup.conversation.push({ role: 'assistant', content: assistantText });
-    }, { payload: payloadDaComporreNelMain(action, payload) });
+    }, { payload: daComporre });
   }
 
-  // I cambi del giorno li ha solo il main: «Spiega» e «Approfondisci» gli
-  // mandano il testo selezionato e si fanno comporre il prompt da lui, come già
-  // fa la spiegazione nel menu del tasto destro. Qui il prompt si costruisce
-  // comunque, ma solo come storia da cui ripartono le domande successive
-  // finché non torna quella vera. #724
+  // Il prompt lo compone il main dai dati (#724: i cambi del giorno li ha solo lui; #592.3: da un sito un prompt già
+  // fatto non vale). Qui si costruisce comunque, solo come storia locale finché non torna quella vera.
   function payloadDaComporreNelMain(action, payload) {
     if (action === ACTIONS.TRANSCRIBE_AUDIO) return { mediaId: String(payload?.mediaId || '') };
-    if (action !== ACTIONS.EXPLAIN && action !== ACTIONS.EXPLAIN_DEEP) return null;
     const sel = payload?.selection || '';
+    if (action === ACTIONS.TRANSLATE_SELECTION) return { selection: sel };
     return { selection: sel, sentence: payload?.sentence || sel };
   }
 
@@ -1235,7 +1282,7 @@
     if (action === ACTIONS.EXPLAIN) return PROMPTS.explain({ selection: sel, sentence: sent });
     if (action === ACTIONS.EXPLAIN_DEEP) return PROMPTS.explainDeep({ selection: sel, sentence: sent });
     if (action === ACTIONS.TRANSLATE_SELECTION) return PROMPTS.translateSelection({ selection: sel });
-    if (action === ACTIONS.TRANSCRIBE_AUDIO) return I18n.t('popup_transcribe_prompt', global.SN_PAGINA_SOTTO?.url || location.href);
+    if (action === ACTIONS.TRANSCRIBE_AUDIO) return PROMPTS.domandeSullaTrascrizione(global.SN_PAGINA_SOTTO?.url || location.href);
     return sel || '';
   }
 
@@ -1243,9 +1290,25 @@
   // UN contenitore che li impila, o due avvisi ravvicinati finiscono uno sopra l'altro.
   let toastHostEl = null;
 
-  // Tetto al numero di avvisi vivi insieme: senza, una raffica riempie lo schermo e spinge i
-  // più vecchi fuori dal viewport. Teniamo i più recenti.
+  // Tetto agli avvisi a schermo insieme: senza, una raffica spinge i più vecchi fuori dal viewport. Quelli oltre il tetto
+  // aspettano dietro un «+N» (#1477.1, regola in avvisiTempo.js); gli `sticky` non contano e non aspettano.
   const MAX_TOAST_STACK = 4;
+  let codaPila = null;
+  function coda() {
+    if (!codaPila) {
+      codaPila = global.SN_AVVISI.pila({
+        max: MAX_TOAST_STACK,
+        host: () => toastHostEl,
+        vive: () => (toastHostEl ? Array.from(toastHostEl.children).filter((c) => c.dataset.snClosing !== '1'
+          && c.dataset.snSticky !== '1' && !c.classList.contains('sn-toasts-testa')) : []),
+        chiudi: (el) => { const reg = global.SN_AVVISI.avvisoSotto(el); if (reg) reg.chiudi(); else unmountToast(el); },
+        classe: 'sn-toasts',
+        vero: (e) => (global.SN_FILO_UI?.veroONostro ? global.SN_FILO_UI.veroONostro(e) : e.isTrusted),
+        segna: (el) => global.SN_FILO_UI?.mark(el),
+      });
+    }
+    return codaPila;
+  }
 
   // Col puntatore su un avviso della pila i tempi di tutti aspettano (regola in avvisiTempo.js).
   let tempiPila = null;
@@ -1310,6 +1373,7 @@
       toastHostEl.className = 'sn-toasts';
       toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
       toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
+      toastHostEl.classList.toggle('sn-toasts-via', menuDiSotto);
       global.SN_FILO_UI?.mark(toastHostEl);
     }
     sopraLoSchermoIntero(toastHostEl);
@@ -1323,7 +1387,24 @@
     pilaSottoMenu = !!on;
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-sotto-menu', pilaSottoMenu);
     segnalaZone();
+    // Un menu in un riquadro incorporato sta sotto tutto il documento che lo contiene (#1453.1): lo si dice a chi lo
+    // contiene, dal main, che lo gira solo ai documenti sopra questo.
+    if (window.top !== window) {
+      try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.MENU_IN_UN_RIQUADRO, aperto: pilaSottoMenu })).catch(() => {}); } catch (_) {}
+    }
   }
+  // Lì nessun z-index del documento di sopra lo porta sotto il menu: la pila si nasconde e i suoi tempi aspettano finché
+  // il menu è aperto, e la pila della barra lo sa dalle zone. Un nuovo tocco qui vuol dire che quel menu non c'è più.
+  let menuDiSotto = false;
+  function menuInUnRiquadro(on) {
+    on = !!on;
+    if (on === menuDiSotto) return;
+    menuDiSotto = on;
+    if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-via', on);
+    tempi().ferma(on);
+    segnalaZone();
+  }
+  document.addEventListener('pointerdown', (e) => { if (menuDiSotto && e.isTrusted) menuInUnRiquadro(false); }, true);
 
   // La pila della barra sopra la pagina (#1288) non copre quello di Filo dove l'utente sta agendo: menu e riquadri le
   // stanno sopra («copre»: lì la pila si nasconde e aspetta), la riga per scrivere la spinge in su («spinge»). Le zone
@@ -1344,6 +1425,7 @@
     // nasconderebbe gli avvisi di Filo.
     if (inPaginaDiFilo) for (const el of document.querySelectorAll('[data-filo-sopra-avvisi]')) aggiungi(el, el.dataset.filoSopraAvvisi === 'spinge' ? 'spinge' : 'copre');
     if (pilaSottoMenu) for (const el of global.SN_FILO_UI?.aperti?.() || []) if (el.classList && el.classList.contains('sn-menu')) aggiungi(el, 'copre');
+    if (menuDiSotto) out.push({ x: 0, y: 0, w: innerWidth, h: innerHeight, modo: 'copre' });
     for (const el of riquadriAperti) { if (!el.isConnected) riquadriAperti.delete(el); else aggiungi(el, 'copre'); }
     return out;
   }
@@ -1385,23 +1467,6 @@
     if (toastHostEl) toastHostEl.classList.toggle('sn-toasts-accanto-aiuto', pilaAccantoAiuto);
   }
 
-  // Sfratta subito (senza attendere il timeout) gli avvisi più vecchi oltre il
-  // tetto. Gli elementi marcati `sticky` sono esenti: portano un comando che
-  // esiste solo lì (la pill che ferma la dettatura, la conferma che apre la
-  // lista), buttarli via toglierebbe all'utente l'unico modo di usarlo.
-  function enforceToastCap() {
-    const host = toastHost();
-    const live = Array.from(host.children).filter(
-      (c) => c.dataset.snClosing !== '1' && c.dataset.snSticky !== '1',
-    );
-    const over = live.length - MAX_TOAST_STACK;
-    for (let i = 0; i < over; i++) {
-      const c = live[i]; // i più vecchi stanno in cima: si appende in coda
-      if (typeof c._snDispose === 'function') { try { c._snDispose(); } catch (_) {} continue; }
-      unmountToast(c);
-    }
-  }
-
   // L'animazione d'ingresso alza l'avviso di 8px: senza tolleranza uno stack che ci sta
   // comodo sembrerebbe in overflow, e lo scroll emette un evento che chiude il tasto destro.
   const TOAST_ENTER_SHIFT_PX = 8;
@@ -1429,8 +1494,10 @@
     const host = toastHost();
     host.appendChild(el);
     if (el.dataset.snModale) sopraLoSchermoIntero(host);
+    // Nello strato alto un avviso nuovo sale sopra ciò che vi è entrato dopo la pila (il QR), mai sopra il menu aperto.
+    try { if (!pilaSottoMenu && host.matches(':popover-open')) { host.hidePopover(); host.showPopover(); } } catch (_) {}
     tempi().ripulisci();
-    enforceToastCap();
+    coda().disponi();
     syncToastOverflow();
     return el;
   }
@@ -1464,14 +1531,15 @@
     try { el?.remove(); } catch (_) {}
     if (el) tempi().lascia(el);
     if (el && el.dataset.snModale && toastHostEl) sopraLoSchermoIntero(toastHostEl);
+    coda().disponi();
     syncToastOverflow();
   }
 
   // Il tempo di un avviso agganciato alla pila: in scala con la durata delle Preferenze, fermo col
   // puntatore sopra. `ms` è quello che vale con la durata standard; 0 = resta finché non lo si chiude.
   // `deveScadere`: alla scadenza succede qualcosa (si chiude la scheda), e la durata 0 non lo rimanda per sempre.
-  function tempoAvviso(ms, onScade, { deveScadere = false, pulsante = false } = {}) {
-    const d = global.SN_AVVISI.durata(ms, { pulsante });
+  function tempoAvviso(ms, onScade, { deveScadere = false, pulsante = false, testo, azioni } = {}) {
+    const d = global.SN_AVVISI.durata(ms, { pulsante, testo, azioni });
     return tempi().avvia(d || (deveScadere ? ms : 0), onScade);
   }
 
@@ -1492,22 +1560,16 @@
     const pagina = opts.rimedio ? paginaDelRimedio(opts.rimedio) : null;
     let closed = false;
     let tempo = null;
-    // Rimozione immediata usata dallo sfratto per tetto: niente animazione, ma
-    // il timer va spento o continuerebbe a puntare a un elemento morto.
-    t._snDispose = () => {
-      closed = true;
-      if (tempo) { tempo.annulla(); tempo = null; }
-      unmountToast(t);
-    };
     mountToast(t);
     requestAnimationFrame(() => t.classList.add('sn-toast-visible'));
     const close = () => {
       if (closed) return;
       closed = true;
       if (tempo) { tempo.annulla(); tempo = null; }
-      // Marcato in uscita: non occupa più uno slot del tetto mentre sfuma.
+      // Marcato in uscita: lascia subito il posto a chi aspettava oltre il tetto.
       t.dataset.snClosing = '1';
       t.classList.remove('sn-toast-visible');
+      coda().disponi();
       setTimeout(() => unmountToast(t), self.SN_THEME_TOKENS?.motionMs(250) ?? 250);
     };
     // Sotto il puntatore il toast prende i clic: chiuderlo è la risposta, e l'unica strada con la durata a 0.
@@ -1518,7 +1580,7 @@
       close();
     });
     let azioni;
-    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.ESEMPIO_BREVE_MS);
+    let durata = opts.duration === 0 ? 0 : (opts.duration || global.SN_AVVISI.CONFERMA_MS);
     if (pagina) {
       mostraRimedio(t, opts.rimedio, { dopo: close });
       // Dal tasto destro sull'avviso la stessa strada: il clic che il menu girerebbe al tasto non è vero.
@@ -1544,7 +1606,13 @@
       if (durata) durata = Math.max(durata, DURATA_CON_RIMEDIO_MS);
     }
     global.SN_AVVISI.chiudibile(t, close, azioni);
-    tempo = tempoAvviso(durata, close, { pulsante: !!azioni });
+    const avvia = () => tempoAvviso(durata, close, { pulsante: !!azioni, testo: text, azioni });
+    tempo = avvia();
+    // Dietro il «+N» il tempo è fermo, e parte intero quando l'avviso entra.
+    global.SN_AVVISI.attesa(t, {
+      ferma: () => { if (tempo) { tempo.annulla(); tempo = null; } },
+      riparti: () => { if (closed) return; if (tempo) tempo.annulla(); tempo = avvia(); },
+    });
     return { close, el: t };
   }
 
@@ -1585,6 +1653,17 @@
   // close API legacy: chiude il topmost (compatibilità con codice che chiamava SN_POPUP.close())
   function close() { closeTopmost(); }
 
+  // «Riprova» anche dal tasto destro sulla risposta fallita (#2750), sulle pagine di Filo: sui siti il menu non legge
+  // le voci della pagina, e resta il tasto a schermo.
+  function vociRiprova(target) {
+    const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const w = el && el.closest ? el.closest('.sn-msg-error') : null;
+    const A = global.SN_AZIONI_MESSAGGIO;
+    return w && A && typeof w._riprova === 'function' ?[A.voceRiprova(w, w._riprova)] : [];
+  }
+  global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
+  if (!global.SN_VOCI_PAGINA.includes(vociRiprova)) global.SN_VOCI_PAGINA.push(vociRiprova);
+
   global.SN_POPUP = {
     toastErrore,
     conta,
@@ -1597,6 +1676,7 @@
     mountToast,
     unmountToast,
     sottoIlMenu,
+    menuInUnRiquadro,
     accantoAllAiuto,
     tempoAvviso,
     attachZoomCompensation,

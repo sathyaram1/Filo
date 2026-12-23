@@ -15,7 +15,7 @@
 // Pre-fix: il primo assert è rosso (la password non compare mai).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
 
 async function push(app, text) {
   await app.evaluate(async (_e, t) => {
@@ -70,7 +70,7 @@ test('Sicurezza: la voce tolta dal menu "Incolla" sparisce dalla pagina già ape
   );
   const { voci } = await apriCronologia(app, web, '#ta');
   const segreto = voci.find((v) => v.testo === 'segreto-condiviso');
-  await web.mouse.click(segreto.rimuovi.x, segreto.rimuovi.y);
+  await cliccaNellaCronologia(web, segreto.rimuovi);
   await expect.poll(() => stored(app)).toEqual(['testo qualunque']);
 
   // La pagina aperta si riallinea da sola, senza ricaricarla.

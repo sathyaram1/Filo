@@ -2,8 +2,8 @@
 //
 // Il giro 4 aveva trovato che la prova scritta da CHI RISOLVE finiva nella
 // cartella che la suite non rilancia mai, e quel testo è stato sistemato.
-// Ma dal 2026-09-05 le correzioni non le fa più chi risolve: le fa CHI
-// VERIFICA, nella fase di correzione. Nelle sue istruzioni l'unico posto dove
+// Ma dal 2026-09-05 le correzioni non le fa più chi risolve, e nelle
+// istruzioni di chi le fa adesso l'unico posto dove
 // mettere una prova è la cartella del giro, cioè quella che la suite non
 // raccoglie: la guardia contro il ritorno del difetto nasce spenta, sul
 // cammino che porta ogni correzione.

@@ -87,7 +87,11 @@
     return out;
   }
 
-  const stessoSito = (a, b) => a.replace(/\/$/, '') === b.replace(/\/$/, '');
+  // youtube.com, www.youtube.com e http://youtube.com sono un collegamento solo (#1803.3); una pagina di Filo è sé stessa.
+  const stessoSito = (a, b) => {
+    const k = nav() ? nav().chiaveIndirizzo(a, { frammento: true }) : '';
+    return k ? k === nav().chiaveIndirizzo(b, { frammento: true }) : a.replace(/\/$/, '') === b.replace(/\/$/, '');
+  };
   const hostDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch (_) { return ''; } };
 
   // La voce detta da chi chiede: l'id, poi l'indirizzo o il percorso, poi il nome esatto, il sito, un pezzo del nome.
@@ -158,7 +162,7 @@
   }
 
   // L'operazione che la chat chiede, coi sinonimi che il modello usa; '' se non è una della barra.
-  const OPERAZIONI = { aggiungi: 'aggiungi', metti: 'aggiungi', togli: 'togli', rimuovi: 'togli', rinomina: 'rinomina', sposta: 'sposta', elenca: 'elenca', leggi: 'elenca', ripiega: 'ripiega', riapri: 'riapri' };
+  const OPERAZIONI = { aggiungi: 'aggiungi', metti: 'aggiungi', togli: 'togli', rimuovi: 'togli', rinomina: 'rinomina', sposta: 'sposta', elenca: 'elenca', leggi: 'elenca' };
   function operazione(a) {
     const op = String((a && typeof a === 'object' ? (a.operazione ?? a.op) : a) || '').trim().toLowerCase();
     return OPERAZIONI[op] || '';

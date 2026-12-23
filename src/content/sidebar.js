@@ -1274,6 +1274,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       testo: (el) => (el.classList.contains('sn-sidebar-msg-assistant') && Md && Md.testo ? Md.testo(el._scritto || '') : el._scritto || ''),
       ruolo: (el) => (el.classList.contains('sn-sidebar-msg-user') ? 'user' : 'filo'),
       rispondi: (_el, testo) => A.citaNelCampo(root && root.querySelector('.sn-sidebar-input textarea'), testo),
+      riprova: (el) => (el._riprovaPronto && el._riprovaPronto() ? el._riprova : null),
     }));
   }
   // Le stesse azioni dal tasto destro, sulle pagine di Filo (sui siti il menu non legge le voci della pagina).
@@ -1330,25 +1331,50 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // Il tasto che porta dove si toglie l'ostacolo, sotto il messaggio d'errore.
   // Dove si rimedia lo dice SN_CHAT_ERRORS, non un elenco di casi scritto qui.
-  function mostraRimedio(afterEl, err) {
+  // `riprova`: il tasto che rifà il turno, dopo quello del rimedio, come nella chat della home (#2750).
+  function mostraRimedio(afterEl, err, riprova = null) {
     const CE = globalThis.SN_CHAT_ERRORS;
     const pagina = CE && CE.rimedioPagina ? CE.rimedioPagina(err) : null;
-    if (!afterEl || !pagina) return;
+    if (!afterEl || (!pagina && typeof riprova !== 'function')) return;
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sn-sidebar-choice';
-    btn.textContent = pagina.label;
-    if (pagina.title) btn.title = pagina.title;
-    btn.addEventListener('click', (e) => {
-      if (!gestoVero(e)) return;
-      try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
-    });
-    wrap.appendChild(btn);
+    if (pagina) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sn-sidebar-choice';
+      btn.textContent = pagina.label;
+      if (pagina.title) btn.title = pagina.title;
+      btn.addEventListener('click', (e) => {
+        if (!gestoVero(e)) return;
+        try { chrome.runtime.sendMessage({ type: MSG.OPEN_URL, url: pagina.url }); } catch (_) {}
+      });
+      wrap.appendChild(btn);
+    }
+    if (typeof riprova === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-sidebar-choice sn-sidebar-riprova';
+      b.textContent = I18n.t('msg_riprova');
+      b.title = I18n.t('msg_riprova_hint');
+      // Riprovare spende: un clic finto del sito non lo rifà.
+      b.addEventListener('click', (e) => { if (gestoVero(e)) riprova(); });
+      wrap.appendChild(b);
+    }
     afterEl.insertAdjacentElement('afterend', wrap);
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+
+  // Un turno nuovo spegne i «Riprova» di prima: rifatto dopo, quel turno arriverebbe fuori posto.
+  function togliRiprova() {
+    const conv = convEl();
+    if (!conv) return;
+    for (const el of conv.querySelectorAll('.sn-sidebar-msg-error')) { delete el._riprova; delete el._riprovaPronto; }
+    for (const b of conv.querySelectorAll('.sn-sidebar-riprova')) {
+      const riga = b.parentElement;
+      b.remove();
+      if (riga && !riga.children.length) riga.remove();
+    }
   }
 
   // Render dei bottoni "choices" sotto un messaggio dell'assistente.
@@ -1728,7 +1754,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const fallback = { display: (salvato ?? (text || '')).trim(), highlight: null, choices: [], status: 'done', collapse: false };
     if (!text) return fallback;
     try {
-      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text) ?? null;
+      const obj = globalThis.SN_CHAT_ERRORS?.involucroIntero?.(text, ['text', 'action', 'highlight', 'choices']) ?? null;
       if (!obj) return fallback;
       // Richiesta di ricerca web: scavalca il flusso normale, la processa submit() prima di
       // rendere la risposta in chat.
@@ -1845,7 +1871,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   const apertureSeguite = new Map();
 
   function rigaBloccata(label, { host, reason } = {}) {
-    return `${label}: ${host || 'il sito'} è fra i siti ${reason === 'lists' ? 'di pubblicità e tracciamento' : 'bloccati'}`;
+    const quali = reason === 'lists' ? 'di pubblicità e tracciamento' : reason === 'categoria' ? 'di una categoria che hai scelto di bloccare' : 'bloccati';
+    return `${label}: ${host || 'il sito'} è fra i siti ${quali}`;
   }
 
   // Il perché del blocco sta in fondo alla riga: va a capo invece di finire nei puntini.
@@ -2089,6 +2116,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       ? `ricerca fra i documenti ${r && r.annullata ? 'annullata' : 'non riuscita'}`
       : (r.cartellaMancante ? `cartella non trovata: ${breve(r.cartellaMancante, 80)}`
         : r.cartellaDiRete ? `cartella su un altro computer, non ci cerco: ${breve(r.cartellaDiRete, 80)}`
+        : r.cartellaDatiFilo ? 'è la cartella dei file interni di Filo, dove stanno le tue chiavi: non ci cerco'
         : `${esitoDocumenti(r)} fra i tuoi documenti «${breve(p.cosa, 60)}»${r.fermata ? ', fermata da te' : ''}`);
     const fatta = riga || appendActionLog('');
     if (fatta) {
@@ -2103,12 +2131,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     return n ? (n === 1 ? 'uno trovato' : `${n} trovati`) : 'nessuno trovato';
   }
 
-  // I documenti da mostrare sotto la risposta: quelli che indica col numero; se non ne indica, quelli che nomina.
+  // I documenti da mostrare sotto la risposta: quelli che indica col numero, fra tutte le ricerche della conversazione
+  // (il main numera senza ripetere, #947.5: un numero che non c'è non diventa il bottone di un altro); se non ne indica,
+  // quelli dell'ultima ricerca che nomina.
   function fileDaMostrare(parsed, dopoDocumenti) {
     const candidati = (documenti && documenti.candidati) || [];
-    if (!candidati.length) return [];
-    if (parsed.file && parsed.file.length) return parsed.file.map((n) => candidati.find((c) => c.n === n)).filter(Boolean);
-    if (!dopoDocumenti) return [];
+    if (parsed.file && parsed.file.length) {
+      const tutti = (documenti && documenti.perNumero) || new Map();
+      return parsed.file.map((n) => tutti.get(n)).filter(Boolean);
+    }
+    if (!candidati.length || !dopoDocumenti) return [];
     const detto = String(parsed.display || '').toLowerCase();
     return candidati.filter((c) => c.nome && detto.includes(String(c.nome).toLowerCase())).slice(0, 3);
   }
@@ -2153,7 +2185,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       dove.textContent = c.dove;
       btn.appendChild(dove);
     }
-    btn.title = 'Apri, o trascinalo nella pagina';
+    // Il nome lungo nel bottone finisce coi puntini: al passaggio si legge intero (#947.5).
+    btn.title = `${c.nome || 'Documento'} · Apri, o trascinalo nella pagina`;
     btn.addEventListener('click', (e) => {
       if (!gestoVero(e)) return;
       azioneFile(btn, MSG.AIUTO_APRI_FILE, c, 'Il file non si è aperto');
@@ -2189,7 +2222,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     // Una preferenza cambiata si dice col suo nome e il valore («Filo spento su docs.google.com», #843).
     if (done) return o && typeof o.etichetta === 'string' && o.etichetta.trim() ? o.etichetta.trim() : `${label}: fatto`;
     const perche = o && (o.rifiuto || o.invariato) && typeof o.error === 'string' ? o.error.trim() : '';
-    return perche ? `${label}: non applicata, ${perche}` : `${label}: non riuscita`;
+    if (perche) return `${label}: non applicata, ${perche}`;
+    // Un indirizzo fermato per sicurezza dice quale (#1318): «File del computer bloccato per sicurezza: …».
+    const fermato = o && typeof o.avviso === 'string' ? o.avviso.trim() : '';
+    return fermato ? `${label}: non riuscita, ${fermato.charAt(0).toLowerCase()}${fermato.slice(1)}` : `${label}: non riuscita`;
   }
 
   // ---------- Azioni SULLA PAGINA (parità col menu tasto destro) ----------
@@ -2236,6 +2272,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       outline: letta.outline || '',
       viewport: letta.viewport || null,
       origineImmagini: letta.origineImmagini || undefined,
+      commenti: letta.commenti || undefined,
     };
   }
 
@@ -2388,8 +2425,11 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     }
   }
 
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '' } = {}, mia = epoca, vivo = {}) {
+  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia.
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
+    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta };
+    togliRiprova();
     const passo = (op, ms) => prossimoPasso(op, ms, mia);
     // Le sole immagini, senza testo, sono un messaggio dell'utente come un altro. Un riferimento trascinato arriva
     // al modello col suo contenuto; nella bolla resta il titolo.
@@ -2413,7 +2453,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (userMessage || valuta) expand({ ai: false });
 
     // «Valuta» (#1449): il testo del campo, o quello cambiato da allora che una domanda dopo porta con sé.
-    const testoCampo = valuta || (userMessage ? await testoCambiato() : null);
+    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato() : null);
     if (finito(mia)) return;
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
@@ -2426,7 +2466,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
       docConversazione = letto.id;
     }
-    if (userMessage || valuta) {
+    if ((userMessage || valuta) && !ripeti) {
       fermataDetta = false;
       const bolla = valuta ? I18n.t('help_valuta_richiesta', estratto(valuta)) : scritto;
       // «Continua» chiede il seguito con parole di Filo, non dell'utente: niente bolla sua (#1302).
@@ -2438,22 +2478,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         // Nel filo le immagini non si salvano, ma il messaggio c'è e dice quante erano.
         nelFiloAiuto('user', [Allegati.testoNelFilo(bolla, immagini.length), ...riferimenti.map((r) => `Riferimento: ${r.titolo}`)].filter(Boolean).join('\n'), valuta ? [] : schede);
       }
-      // Le immagini restano nel turno in cronologia: i passi che l'Aiuto fa da solo dopo le vedono ancora.
-      if (testoCampo === null) {
-        history.push({
-          role: 'user', content: userMessage, kind: 'real',
-          ...(daScelta ? { daScelta: true } : {}),
-          ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
-          // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
-          ...(schede.length && !valuta ? { schede } : {}),
-        });
-      }
+      // Il messaggio entra in cronologia prima della richiesta, anche col testo del campo di «Valuta»: la richiesta lo
+      // compone da lì, con le immagini, come ai turni dopo (#1717.1). Le immagini restano per i passi fatti da solo.
+      history.push({
+        role: 'user', kind: 'real',
+        content: testoCampo === null ? userMessage : PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
+        ...(daScelta ? { daScelta: true } : {}),
+        ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
+        // Le schede lasciate restano col turno: i messaggi dopo ne riportano la pagina, come nella home (#2085).
+        ...(schede.length && testoCampo === null ? { schede } : {}),
+      });
       // Salva il messaggio raw per il "judge" lato server (vedi pathsCollector).
       // Niente userAction qui: quelli sono note di sistema, non input dell'utente.
       if (session && scritto) session.rawUserMessages.push(scritto);
     }
     if (testoCampo !== null) {
-      esterno = { ...(esterno || {}), testoDaValutare: { testo: testoCampo } };
       const tetto = global.SN_CONST.VALUTA_MAX_CARATTERI;
       if (testoCampo.length > tetto) {
         appendActionLog(I18n.t('help_valuta_lungo', tetto.toLocaleString('it-IT', { useGrouping: true })))?.classList.add('sn-sidebar-log-intera');
@@ -2475,22 +2514,14 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (valutazione) payload.valuta = true;
     // #2085 — le schede lasciate nel messaggio: le legge il main, con la cornice delle pagine lette.
     if (schede.length && userMessage) payload.schede = schede;
-    // Il testo del campo entra nella cronologia dopo il payload: questo turno lo porta una volta sola, nel messaggio che
-    // parte, e con lui le immagini della domanda, che in cronologia non ci sono ancora (#1449.4).
-    if (testoCampo !== null) {
-      if (immagini.length) payload.immaginiDelTurno = immagini.map((im) => im.dataUrl);
-      history.push({
-        role: 'user', kind: 'real', ...(daScelta ? { daScelta: true } : {}),
-        content: PROMPTS.richiestaValuta({ testo: testoCampo, domanda: userMessage }),
-        ...(immagini.length ? { immagini: immagini.map((im) => im.dataUrl) } : {}),
-      });
-      if (valutazione) valutazione.mandato = testoCampo;
-    }
+    if (testoCampo !== null && valutazione) valutazione.mandato = testoCampo;
     const conDocumento = () => {
       if (letto) {
         payload.documento = {
           titolo: letto.titolo, testo: letto.testo, avviso: letto.avviso || '',
           ...(letto.selezione ? { selezione: letto.selezione, selezioneTagliata: !!letto.selezioneTagliata } : {}),
+          // #1435 — un file di codice ha il suo prompt (prompts.js, fileCodiceAiuto).
+          ...(letto.tipo === 'codice' ? { tipo: 'codice', lingua: String(letto.lingua || '').slice(0, 40) } : {}),
         };
       }
     };
@@ -2648,7 +2679,10 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           return;
         }
         if (session) session.documentiLetti += 1;
-        documenti = { cercato: r.cercato, candidati: Array.isArray(r.candidati) ? r.candidati : [] };
+        const perNumero = (documenti && documenti.perNumero) || new Map();
+        const nuovi = Array.isArray(r.candidati) ? r.candidati : [];
+        for (const c of nuovi) if (c && Number.isInteger(c.n)) perNumero.set(c.n, c);
+        documenti = { cercato: r.cercato, candidati: nuovi, perNumero };
         // Il main rimette i candidati interi; questi, senza chiavi, sono quelli che la cronologia ricorda.
         const perCronologia = {
           cercato: r.cercato,
@@ -2735,6 +2769,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (conFormati) {
         try { toccati = appPagina.applica(parsed.formatta, (letto && letto.id) || ''); } catch (_) { toccati = 0; }
         if (toccati === null) parsed.display = `Nel frattempo hai aperto un altro documento: la modifica era per «${(letto && letto.titolo) || 'il documento di prima'}», e non l'ho fatta. Tornaci e chiedimelo di nuovo.`;
+        else if (!toccati && parsed.formatta.some((a) => a && a.op === 'sostituisci')) parsed.display = 'Non ho cambiato il file: il pezzo da sostituire non c\'è più com\'era, o c\'è più di una volta. Chiedimelo di nuovo.';
         else if (!toccati && parsed.formatta.some((a) => a && a.op === 'riscrivi')) parsed.display = 'Non ho cambiato il testo: la parte selezionata non è più com\'era. Selezionala di nuovo e chiedimelo.';
         else if (!toccati) parsed.display = 'Non ho trovato testo a cui applicare la formattazione.';
         else if (!parsed.display) parsed.display = 'Fatto.';
@@ -2878,7 +2913,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
       const meta = root.querySelector('.sn-sidebar-meta');
       if (meta) {
-        const eur = res.costEur ? ` • €${res.costEur.toFixed(4)}` : '';
+        const eur = res.costEur ? ` • ${globalThis.SN_NUMERI.euro(res.costEur, 4)}` : '';
         const prov = res.provider ? ` • ${res.provider}` : '';
         meta.textContent = `${I18n.t('popup_model')}: ${res.model}${prov}${eur}`;
       }
@@ -2918,8 +2953,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // La bolla d'errore la legge chi ha chiesto: si conta il tipo, mai la frase (#1461).
       try { global.SN_POPUP?.conta?.({ misura: 'errore-modello', code: String((err && (err.code || err.errorCode)) || ''), status: Number(err && err.status) || 0 }); } catch (_) {}
       // La frase nomina la pagina dove si rimedia; da un sito qualunque
-      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663).
-      mostraRimedio(assistantEl, err);
+      // l'utente non sa come arrivarci, quindi la strada sta qui sotto (#663). Accanto, «Riprova» (#2750): rifà lo
+      // stesso turno, finché dopo l'errore non è successo altro. Dopo un'estensione ricaricata rifarlo non serve.
+      const lunghezza = history.length;
+      const errEl = assistantEl;
+      if (!/context invalidated/i.test(raw)) {
+        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
+        errEl._riprova = () => {
+          if (!errEl._riprovaPronto()) return;
+          const riga = errEl.nextElementSibling && errEl.nextElementSibling.classList.contains('sn-sidebar-choices') ? errEl.nextElementSibling : null;
+          errEl.remove();
+          if (riga) riga.remove();
+          submit({ ...opTurno, daGesto: true, ripeti: true });
+        };
+      }
+      mostraRimedio(assistantEl, err, errEl._riprova);
       // Rifiutata una richiesta con immagini in cronologia: restando, ogni domanda dopo fallirebbe uguale.
       if (RIFIUTO.has(Number(err && err.status))) {
         const tolte = togliImmaginiDallaStoria();

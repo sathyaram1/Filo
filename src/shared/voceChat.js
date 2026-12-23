@@ -207,6 +207,10 @@
           b.style.setProperty('--sn-voce-livello', Number(v || 0).toFixed(2));
         },
         suFrase: (testo) => { if (giro === c.giro) inserisci(testo); },
+        ripulisci: () => ({
+          campo: { tipo: 'chat', multiriga: true },
+          prima: campo.isConnected ? campo.value.slice(0, typeof campo.selectionStart === 'number' ? campo.selectionStart : campo.value.length) : '',
+        }),
         suStato: (st) => { if (giro === c.giro && st === 'trascrive' && c.stato === 'ascolta') imposta('trascrive'); },
         suFine: (esito) => finito(giro, esito),
       });

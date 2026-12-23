@@ -13,11 +13,11 @@
 // campi editabili, (2) navigherebbe a A (assert rosso).
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { apriCronologia, statoCronologia } from './helpers/cronologiaAppunti.mjs';
+import { apriCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
@@ -156,11 +156,13 @@ const urlAttiva = (app) => app.evaluate(({ BrowserWindow }) => {
   const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
   return t.view.webContents.getURL();
 });
-const premiTasto = (app, keyCode, modifiers) => app.evaluate(({ BrowserWindow }, arg) => {
+// Il tasto va dove va quello dell'utente, alla vista col fuoco: a ricerca aperta è lo strato del menu, non la scheda.
+const premiTasto = (app, keyCode, modifiers) => app.evaluate(({ BrowserWindow, webContents }, arg) => {
   const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
   const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
-  t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: arg.keyCode, modifiers: arg.modifiers });
-  t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: arg.keyCode, modifiers: arg.modifiers });
+  const dove = webContents.getFocusedWebContents() || t.view.webContents;
+  dove.sendInputEvent({ type: 'keyDown', keyCode: arg.keyCode, modifiers: arg.modifiers });
+  dove.sendInputEvent({ type: 'keyUp', keyCode: arg.keyCode, modifiers: arg.modifiers });
 }, { keyCode, modifiers });
 
 for (const [nome, tasto, mod, mac] of [['Cmd+freccia sinistra su Mac', 'Left', ['meta'], true], ['Ctrl+Z', 'z', ['control'], false]]) {
@@ -191,7 +193,7 @@ for (const [nome, tasto, mod, mac] of [['Cmd+freccia sinistra su Mac', 'Left', [
       expect(stato.voci.length).toBe(2);
       // Il campo prende il fuoco un giro dopo essere montato: digitare prima perde le prime lettere.
       await expect.poll(async () => (await statoCronologia(app, page))?.cerca?.fuoco, { timeout: 3000 }).toBe(true);
-      await page.keyboard.type('secondo');
+      await tastieraDellaCronologia(page).type('secondo');
       await expect.poll(async () => (await statoCronologia(app, page))?.cerca?.valore, { timeout: 3000 }).toBe('secondo');
       await page.waitForTimeout(400);
       await premiTasto(app, tasto, mod);

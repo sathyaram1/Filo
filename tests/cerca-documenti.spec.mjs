@@ -524,6 +524,85 @@ test('un percorso di rete non diventa un bottone né una ricerca, e un clic forz
   }
 });
 
+// #1499.1 — la cartella di rete che l'utente ha messo fra quelle dei documenti (il disco di rete di casa): il documento
+// trovato lì ha il bottone e il clic lo apre, come dall'Aiuto. Lo stesso computer fuori da quella cartella resta
+// rifiutato. La rete è simulata: la ricerca rende il file di rete e il disco risponde per lui.
+test('un documento trovato nella cartella di rete scelta dall\'utente ha il bottone, e il clic lo apre', async ({ app }) => {
+  test.setTimeout(90_000);
+  const WIN = process.platform === 'win32';
+  const cartella = WIN ? '\\\\nas-casa\\condivisa' : '//nas-casa/condivisa';
+  const sep = WIN ? '\\' : '/';
+  const scritto = `${cartella}${sep}Bollette${sep}luce marzo 2026.pdf`;
+  // Come lo apre il sistema: su Linux e Mac «//» in testa vale «/».
+  const apre = WIN ? scritto : scritto.slice(1);
+  const fuori = WIN ? '\\\\nas-casa\\altro\\fattura.pdf' : '//nas-casa/altro/fattura.pdf';
+  const uscito = `${cartella}${sep}Bollette${sep}..${sep}..${sep}altro${sep}fattura.pdf`;
+  try {
+    await shellCheRegistra(app);
+    await app.evaluate(async (_e, { cartella, scritto }) => {
+      await globalThis.SN_STORAGE.updateSettings({ documenti: { cartelle: ['documenti', 'download', 'scrivania', cartella] } });
+      const fs = process.getBuiltinModule('fs');
+      const I = globalThis.SN_DOCUMENTI_INDICE;
+      const o = { statSync: fs.statSync, cerca: I.cerca };
+      // Il disco di rete risponde: i suoi file ci sono.
+      fs.statSync = function statSync(p, ...r) {
+        if (/nas-casa/.test(String(p))) return { isFile: () => true, isDirectory: () => false, size: 1000, mtimeMs: Date.now() };
+        return o.statSync.call(this, p, ...r);
+      };
+      I.cerca = async () => ({
+        risultati: [{
+          percorso: scritto, nome: 'luce marzo 2026.pdf', cartella: '', data: Date.now(), tipo: 'pdf', pagine: 1, scansione: false,
+          senzaTesto: '', inizio: '', squarcio: 'Bolletta energia elettrica, periodo marzo 2026', trovati: ['bolletta'], punteggio: 1,
+        }],
+        indice: { documenti: 1, cartelle: [{ nome: 'condivisa', esiste: true }] }, fermata: false, cartellaMancante: '', cartellaDiRete: '', cartellaFuori: '',
+      });
+      globalThis.__reteVia = () => { fs.statSync = o.statSync; I.cerca = o.cerca; };
+    }, { cartella, scritto });
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'CERCA_DOCUMENTI', arguments: JSON.stringify({ cosa: 'bolletta della luce di marzo' }) }] },
+      { toolCalls: [
+        { id: 'f1', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: scritto, etichetta: 'Bolletta della luce' }) },
+        { id: 'f2', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: fuori, etichetta: 'Fattura' }) },
+        { id: 'f3', name: 'APRI_FILE', arguments: JSON.stringify({ percorso: uscito, etichetta: 'Fattura' }) },
+      ] },
+      { text: 'Ecco la bolletta della luce di marzo, dal disco di rete.' },
+    ]);
+    const page = await home(app);
+    await chiedi(page, 'trovami la bolletta della luce di marzo');
+
+    // Il bottone c'è, uno solo: quello dentro la cartella scelta.
+    const file = page.locator('.dash-bubble-actions .dash-file-btn');
+    await expect(file).toHaveCount(1, { timeout: 20_000 });
+    await expect(file.locator('.dash-file-btn-nome')).toHaveText('luce marzo 2026.pdf');
+    await expect(page.locator('.dash-bubble-actions a.dash-action-btn')).toHaveCount(0);
+    const esito = testoDeiMessaggi((await chiamateAlModello(app))[2]);
+    expect(esito).toMatch(/Bottone del file mostrato/);
+    expect(esito.match(/Bottone NON mostrato: il file sta su un altro computer della rete/g) || []).toHaveLength(2);
+    await page.screenshot({ path: 'tests/.shots/cerca-documenti-rete-scelta.png' });
+
+    // Il clic arriva all'apertura del file giusto, non al «Filo apre solo i file di questo computer».
+    await file.click();
+    await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([apre]);
+    await expect(file).not.toHaveAttribute('title', /altro computer/);
+    await file.click({ button: 'right' });
+    await menuDi(page).scegli('Mostra nella cartella');
+    await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([apre]);
+
+    // Fuori dalla cartella scelta, anche passando da «..», la porta resta chiusa.
+    const filo = (msg) => app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE(m, { tab: { id: 9, url: 'filo://newtab/' }, url: 'filo://newtab/' }), msg);
+    for (const percorso of [fuori, uscito]) {
+      expect(await filo({ type: 'file_apri', percorso })).toMatchObject({ ok: false, errore: 'rete' });
+    }
+    expect(await filo({ type: 'file_apri', percorso: scritto })).toMatchObject({ ok: true });
+  } finally {
+    await app.evaluate(async () => {
+      try { globalThis.__reteVia?.(); } catch (_) {}
+      await globalThis.SN_STORAGE.updateSettings({ documenti: { cartelle: ['documenti', 'download', 'scrivania'] } });
+    });
+    await ripristina(app);
+  }
+});
+
 // #1499 — il nome vero del file resta intero accanto a un nome lungo dato da Filo, e un percorso di questo computer
 // fra virgolette o caporali diventa lo stesso bottone di quello senza segni.
 test('il bottone tiene intero il nome vero accanto a un nome lungo di Filo, e un percorso fra virgolette è un bottone', async ({ app }) => {

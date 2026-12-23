@@ -162,26 +162,52 @@ test('"/riordina" con una scheda sola risponde "già in ordine", e la dashboard 
   await expect(dash.locator('#input')).toBeVisible();
 });
 
+// Colore detto da ogni scheda (anche «nessuno»: le pagine di Filo restano neutre, #2966), letto dal TabManager.
+const coloriDetti = (app) => app.evaluate(({ BrowserWindow }) => {
+  const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
+  return tm.tabs.map((t) => ({ id: t.id, nota: !!t._identitaNota, colore: t.identityColor || null }));
+});
+// La scheda torna a «colore non ancora detto», come nel primo secondo di vita.
+const dimenticaColore = (app, indice) => app.evaluate(({ BrowserWindow }, i) => {
+  const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
+  tm.tabs[i].identityColor = null;
+  tm.tabs[i]._identitaNota = false;
+}, indice);
+const ordineSchede = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.id));
+
 // #1561.5 — la home aperta due volte è la stessa pagina: se una delle due non ha ancora detto il suo colore (appena
-// aperta, o la scheda d'avvio), il riordino non le scambia di posto. Prima finiva in coda come una senza colore.
+// aperta, o la scheda d'avvio), il riordino non le scambia di posto.
 test('"/riordina": due home, una ancora senza colore, restano dove sono e «già in ordine»', async ({ app, shell, openTab }) => {
   const dash = await openTab(NEWTAB);
   await expect(dash.locator('#input')).toBeVisible({ timeout: 8_000 });
-  await expect.poll(() => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.every((t) => !!t.identityColor)),
-    { timeout: 8_000 }).toBe(true);
-  const ordine = () => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs.map((t) => t.id));
-  const prima = await ordine();
-  expect(prima.length).toBe(2);
-  // La scheda d'avvio torna a «colore non ancora detto», come nel primo secondo di vita.
-  await app.evaluate(({ BrowserWindow }) => {
-    const tm = BrowserWindow.getAllWindows().map((w) => w._filoTabs).find(Boolean);
-    tm.tabs[0].identityColor = null;
-    tm.tabs[0]._identitaNota = false;
-  });
+  await expect.poll(async () => (await coloriDetti(app)).map((t) => [t.nota, t.colore]), { timeout: 8_000 })
+    .toEqual([[true, null], [true, null]]);
+  const prima = await ordineSchede(shell);
+  await dimenticaColore(app, 0);
 
   await submit(dash, '/riordina');
   await expect.poll(() => ultimaRigaFilo(dash), { timeout: 8_000 }).toContain('già in ordine');
-  expect(await ordine()).toEqual(prima);
+  expect(await ordineSchede(shell)).toEqual(prima);
+});
+
+// #1561.5 — la stessa regola su un sito: una scheda che non ha ancora detto il suo colore prende quello di una sorella
+// dello stesso sito, invece di finire in coda come una senza colore e scambiarsi di posto con lei.
+test('"/riordina": due schede dello stesso sito, una ancora senza colore, restano dove sono', async ({ app, shell, openTab, testServer }) => {
+  await testServer.openReady(openTab, mk('Uno', 'rgb(200,40,40)'));
+  await testServer.openReady(openTab, mk('Due', 'rgb(200,40,40)'));
+  const dash = await openTab(NEWTAB);
+  await expect(dash.locator('#input')).toBeVisible({ timeout: 8_000 });
+  // Via la home d'avvio: senza colore andrebbe in coda, e il riordino avrebbe comunque qualcosa da muovere.
+  const avvio = (await ordineSchede(shell))[0];
+  await shell.evaluate((id) => window.filoShell.tabs.close(id), avvio);
+  await expect.poll(async () => (await coloriDetti(app)).map((t) => t.nota && (t.colore ? 'colore' : 'nessuno')), { timeout: 12_000 })
+    .toEqual(['colore', 'colore', 'nessuno']);
+  const prima = await ordineSchede(shell);
+  await dimenticaColore(app, 0);
+
+  await submit(dash, '/riordina');
+  await expect.poll(() => ultimaRigaFilo(dash), { timeout: 8_000 }).toContain('già in ordine');
+  expect(await ordineSchede(shell)).toEqual(prima);
 });
 
 test('dopo "/riordina" resti sulla scheda su cui eri', async ({ shell, openTab, testServer }) => {

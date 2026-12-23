@@ -83,7 +83,13 @@ test('ogni funzione dell\'app è censita, e il censimento non inventa funzioni',
 });
 
 test('ogni funzione censita ha un modello di default', () => {
-  const senza = Usage.userActions().filter((a) => !globalThis.SN_TEST_MODELS.models[a]);
+  // Una funzione facoltativa (la corsia veloce, #1376) vuota è spenta: nelle prove si accende solo dove serve.
+  const facoltative = new Set(Usage.ENTRIES.filter((e) => e.facoltativa).map((e) => e.ref));
+  for (const e of Usage.ENTRIES.filter((x) => x.facoltativa)) {
+    assert.equal(e.from, 'user', `${e.id}: facoltativa vale per le funzioni di chi usa Filo`);
+    assert.match(e.note, /Vuoto: .*spenta/, `${e.id}: la nota dice che vuota è spenta`);
+  }
+  const senza = Usage.userActions().filter((a) => !globalThis.SN_TEST_MODELS.models[a] && !facoltative.has(a));
   assert.deepEqual(senza, [], `funzioni senza modello di partenza: ${senza.join(', ')}`);
 });
 
@@ -178,8 +184,11 @@ const ALLOWED_FILES = new Set([
   // i nomi dei modelli sono il DATO, e sono tutti sovrascrivibili (dall'utente
   // nelle Opzioni, da chi gestisce Filo nei modelli predefiniti).
   path.join('src', 'shared', 'constants.js'),
+  path.join('src', 'shared', 'modelli.js'),
   // La politica sui modelli: famiglie e fornitori sono il dato della regola, non un modello che il codice sceglie.
   path.join('src', 'shared', 'politicaModelli.js'),
+  // Il profilo leggero di partenza (#3148): un dato che config/models.profiloLeggero sostituisce, cambiabile in Modelli predefiniti.
+  path.join('src', 'shared', 'profiloLeggero.js'),
 ]);
 
 const VENDOR_ID = /^(google|anthropic|openai|meta-llama|mistralai|deepseek|qwen|moonshotai|minimax|x-ai|z-ai)\/[A-Za-z0-9][A-Za-z0-9._:-]*$/;

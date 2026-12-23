@@ -8,6 +8,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './scala.mjs';
 import { cartellaTemporanea, togliCartella } from './percorsi.mjs';
+import { alSuoTurno } from './electronAlTurno.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const richiedi = createRequire(import.meta.url);
@@ -97,7 +98,7 @@ export async function apriFiloSenzaPlaywright({ args = [], env = {} } = {}) {
   }
   const grezzo = ispettore.valuta;
 
-  const evaluate = (fn, arg) => grezzo(`(async () => (${fn.toString()})(process.mainModule.require('electron'), ${JSON.stringify(arg ?? null)}))()`);
+  const evaluate = (fn, arg) => grezzo(`(${alSuoTurno})(process.mainModule.require('electron'), ${JSON.stringify([String(fn), arg ?? null])})`);
 
   // Il frame si cerca a ogni chiamata: una scheda ricreata (proxy, crash) ha frame nuovi.
   function nelFrame(url, codice) {

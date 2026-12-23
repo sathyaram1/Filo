@@ -94,13 +94,20 @@
     /^core\.(splitindex|multipackindex|commitgraph|fsyncmethod|packedgitlimit|packedgitwindowsize|deltabasecachelimit|bigfilethreshold)$/,
   ];
   // Inerti a una lettura, non ai comandi che scrivono (#2621): gli hook partono a commit, init e clone, un driver di
-  // merge a merge, un alias `!` a un nome che il classificatore crede di git (`git pop`).
-  const GIT_CHIAVI_LANCIANO_SCRIVENDO = /^(core\.hookspath|init\.templatedir|alias\.[^=]+|merge\.[^=]+\.[^.=]+)$/;
+  // merge a merge, l'aggancio della pulizia alla pulizia automatica dopo un commit (#2621.1).
+  const GIT_CHIAVI_LANCIANO_SCRIVENDO = /^(core\.hookspath|init\.templatedir|gc\.recentobjectshook|merge\.[^=]+\.[^.=]+)$/;
+  // git ignora un alias che copre un suo comando: lancia qualcosa solo col nome di un comando che il classificatore
+  // crede di git e git non ha. Lo si chiede al classificatore stesso (#2621.1); un nome strano chiede sempre.
+  function gitAliasInerte(k) {
+    const nome = k.slice('alias.'.length);
+    return /^[a-z0-9][a-z0-9-]*$/.test(nome) && classifyGit(`git ${nome}`) === 3;
+  }
   // `scrivendo`: la chiave la scrive `git config`, e il programma partirebbe a un comando di git che scrive.
   // safe.directory sta solo nelle impostazioni dell'utente e non avvia niente: ai repository che rende leggibili
   // la sonda guarda prima di ogni lettura.
   function gitChiaveInerte(chiave, valore, scrivendo) {
     const k = String(chiave).toLowerCase();
+    if (k.startsWith('alias.')) return gitAliasInerte(k);
     // `core.fsmonitor` con un valore sì/no accende il demone di git, non un programma scelto dal repository.
     if (k === 'core.fsmonitor') return /^(true|false|yes|no|on|off|1|0)?$/i.test(String(valore || '').trim());
     if (scrivendo && k === 'safe.directory') return true;
@@ -151,6 +158,7 @@
   const BOOLEANO = /^(true|false|yes|no|on|off|1|0)$/i;
   function gitChiaveScrittaInerte(chiave, parole) {
     const p = parole.map((x) => x.toLowerCase());
+    if (chiave.startsWith('alias.')) return gitAliasInerte(chiave);
     if (GIT_CHIAVI_LANCIANO_SCRIVENDO.test(chiave)) return false;
     if (/^(core|sequence)\.editor$/.test(chiave)) return editoreNoto(parole);
     // `pager.<comando>` con un sì o un no accende o spegne il pager di sempre; con un altro valore è il pager.
@@ -372,11 +380,18 @@
     push: { lunghe: ['receive-pack', 'exec'] },
     init: { lunghe: ['template'] },
   };
+  // Le opzioni globali col valore nella parola dopo: senza saltarlo, `git -C repo clean` aveva `repo` per sotto-comando
+  // (#1909.4). La posizione del sotto-comando nei token dopo `git` (la lunghezza se non c'è).
+  const GIT_GLOBALI_COL_VALORE = /^(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix))$/;
+  function gitIndiceSottoComando(t) {
+    let k = 0;
+    while (k < t.length && String(t[k]).startsWith('-')) k += GIT_GLOBALI_COL_VALORE.test(t[k]) ? 2 : 1;
+    return Math.min(k, t.length);
+  }
   // `t` sono i token dopo `git`, senza virgolette. Il comando che git esegue, dal programma in poi (vuoto se non si
   // legge, come per `config` e `template`), o null se la forma non esegue niente di scritto nel comando.
   function gitProgrammaScritto(t) {
-    let k = 0;
-    while (k < t.length && String(t[k]).startsWith('-')) k += /^-[Cc]$/.test(t[k]) ? 2 : 1;
+    const k = gitIndiceSottoComando(t);
     if (k >= t.length) return null;
     const sub = String(t[k]).toLowerCase();
     const args = t.slice(k + 1).map(String);
@@ -458,5 +473,5 @@
     return 3; // run/exec/start/test/publish/sconosciuti → 3
   }
 
-  Object.assign(P, { GIT_READ, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitProgrammaScritto, classifyGit, classifyNpm });
+  Object.assign(P, { GIT_READ, GIT_DESTROY, GIT_GLOBALI_INNOCUE, GIT_GLOBALE_CARTELLA, gitChiaveInerte, gitScriveFile, gitUscita, gitProgrammaScritto, gitIndiceSottoComando, classifyGit, classifyNpm });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

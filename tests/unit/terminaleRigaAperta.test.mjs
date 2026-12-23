@@ -18,16 +18,17 @@ const TETTO_MS = 15_000;
 const TMP = cartellaTemporanea('filo-riga-aperta-');
 process.on('exit', () => { try { togliCartella(TMP); } catch (_) {} });
 
-function esegui(sessione, comando) {
+function esegui(sessione, comando, mentreGira) {
   return new Promise((risolvi, rifiuta) => {
     let out = '';
     let err = '';
     const stop = setTimeout(() => rifiuta(new Error(`«${comando}» è rimasto in corso`)), TETTO_MS);
-    sessione.exec(comando, {
+    const voce = sessione.exec(comando, {
       onData: ({ chunk, stream }) => { if (stream === 'stderr') err += chunk; else out += chunk; },
       onExit: (e) => { clearTimeout(stop); risolvi({ out, err, ...e }); },
       onError: ({ message }) => { clearTimeout(stop); rifiuta(new Error(message)); },
     });
+    if (mentreGira) mentreGira(voce);
   });
 }
 
@@ -71,9 +72,7 @@ for (const shell of ['sh', 'bash']) {
   test(`${shell}: un comando che chiede riceve la risposta scritta dopo, e finisce`, { skip: process.platform === 'win32' && 'su Windows la shell POSIX è WSL' }, async () => {
     const s = createSession({ shell, cwd: TMP });
     const rispondi = (comando, risposta) => {
-      const p = esegui(s, comando);
-      setTimeout(() => s.write(risposta), 300);
-      return p;
+      return esegui(s, comando, (voce) => setTimeout(() => s.write(risposta, voce), 300));
     };
     try {
       const letto = await rispondi('read x; echo "letto=$x"', 'ciao\n');

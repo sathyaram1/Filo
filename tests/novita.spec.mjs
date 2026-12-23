@@ -225,3 +225,35 @@ test('ci si arriva dal recap all\'avvio, dal menu Impostazioni e dalle Preferenz
   await pref.locator('#apriNovita').click();
   await expect.poll(inPrimoPiano, { message: 'le Preferenze non hanno aperto la pagina Novità' }).toBe(NOVITA);
 });
+
+// #1877.2 — le Preferenze dicono quanto resta «Copiato» con la durata scelta: la conferma di una pagina di Filo lo mantiene.
+test('«Riga copiata» resta quanto dice il campo della durata in Preferenze', async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  await noteFinte(app);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 10, breviSec: null, pulsanteSec: null } } }));
+  const pref = await openTab('filo://preferences/preferences.html');
+  await expect(pref.locator('#notifDurataEsempi')).toContainText('«Copiato» 4,4 s');
+  const page = await apriNovita(openTab);
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1', null, { timeout: 8_000 });
+  await expect.poll(() => page.evaluate(() => window.SN_AVVISI.durata(2200))).toBe(4400);
+  // Misurata nella pagina, dal primo fotogramma con la conferma: un poll da fuori arriva fino a un secondo in ritardo.
+  const misura = page.evaluate(() => new Promise((fatto) => {
+    let t0 = null;
+    const guarda = () => {
+      const el = document.getElementById('nv-flash');
+      const scritta = el && el.textContent === 'Riga copiata';
+      if (scritta && t0 === null) t0 = performance.now();
+      if (scritta && t0 !== null && el.style.opacity === '0' && el.style.pointerEvents === 'none') { fatto(performance.now() - t0); return; }
+      requestAnimationFrame(guarda);
+    };
+    requestAnimationFrame(guarda);
+  }));
+  await riga(page, 'Le novità si cercano').click({ button: 'right' });
+  await menuDi(page).scegli('Copia il testo');
+  await page.mouse.move(2, 2);
+  await expect(page.locator('#nv-flash')).toHaveText('Riga copiata');
+  const durata = await misura;
+  expect(durata, 'non i 3,2 s del tempo che la pagina si sceglieva da sola').toBeGreaterThan(3800);
+  expect(durata).toBeLessThan(6500);
+  await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { notifications: { durationSec: 5 } } }));
+});

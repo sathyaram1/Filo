@@ -418,13 +418,15 @@ test('#496 — senza dati la scheda resta leggibile e non inventa numeri', async
   await page.locator('[data-fs-range="tutto"]').click();
   await expect(tile(page, 'ricevuti')).toHaveText('0');
   await expect(tile(page, 'lavorati')).toHaveText('0');
-  await expect(page.locator('#mgFsTrendAxis')).toContainText('Nessuna segnalazione');
+  // Il grafico degli arrivi ha il suo giorno a zero, e niente che finga di aprirsi.
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]')).toHaveCount(1);
+  await expect(page.locator('[data-and="arrivi"] [role="button"]')).toHaveCount(0);
   // Aprire un riquadro vuoto dice che è vuoto, non lascia un buco.
   await page.locator('[data-fs-tile="ricevuti"]').click();
   await expect(page.locator('.mg-fs-detail')).toContainText('Niente in questa finestra');
 });
 
-test('#496 — molti dati: la scheda regge e raggruppa le colonne invece di fare un pettine', async ({ openTab }) => {
+test('#496 — molti dati: la scheda regge e non scorre di lato', async ({ openTab }) => {
   const page = await openTab(URL);
   const tanti = [];
   const log = [];
@@ -435,11 +437,8 @@ test('#496 — molti dati: la scheda regge e raggruppa le colonne invece di fare
   await apri(page, { feedbacks: tanti, workerLog: log });
   await page.locator('[data-fs-range="tutto"]').click();
   await expect(tile(page, 'ricevuti')).toHaveText('400');
-  // Le colonne non sono 300: oltre due mesi si raggruppa.
-  const colonne = await page.locator('.mg-fs-trend-col').count();
-  expect(colonne).toBeGreaterThan(0);
-  expect(colonne).toBeLessThan(100);
-  // E niente scorrimento laterale della pagina.
+  // Trecento giorni, trecento colonne degli arrivi: strette, ma dentro la pagina.
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col')).toHaveCount(300);
   const geo = await page.evaluate(() => ({
     sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
   }));
@@ -556,7 +555,7 @@ test('#496 — le date sotto il grafico si leggono come tutte le altre della sch
   const page = await openTab(URL);
   await apri(page, { feedbacks: [fb({ seq: 1, createdAt: g(2) }), fb({ seq: 2, createdAt: g(0) })], workerLog: [] });
   await page.locator('[data-fs-range="7g"]').click();
-  const testo = await page.locator('#mgFsTrendAxis').innerText();
+  const testo = await page.locator('[data-and="arrivi"] .mg-and-asse').innerText();
   expect(testo).toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
   expect(testo, 'la forma tecnica 2026-08-25 non è una data da leggere').not.toMatch(/\d{4}-\d{2}-\d{2}/);
 });
@@ -615,7 +614,7 @@ test('#496 — anche una fetta della torta e una colonna del grafico si aprono s
 
   // E una colonna del grafico degli arrivi. Le colonne dei giorni VUOTI non
   // sono pulsanti: dietro non hanno niente da aprire, e non fingono di averlo.
-  await page.locator('button.mg-fs-trend-col').first().click();
+  await page.locator('[data-and="arrivi"] .mg-and-col[role="button"]').first().click();
   await expect(page.locator('#mgFsDrillTitle')).toContainText('Arrivate il');
   await expect(page.locator('#mgFsDrillList .mg-fs-drill-row')).toHaveCount(2);
 });
@@ -774,17 +773,17 @@ test('#496 il grafico degli arrivi disegna anche i periodi vuoti, e riempie il s
   });
   await page.locator('[data-fs-range="30g"]').click();
 
-  const colonne = page.locator('.mg-fs-trend-col');
+  const colonne = page.locator('[data-and="arrivi"] .mg-and-col');
   await expect(colonne, 'trenta giorni di finestra, trenta colonne').toHaveCount(30);
   // I giorni vuoti ci sono, e non fingono di valere uno: non sono pulsanti.
   // (Il tasto destro ce l'hanno lo stesso: restringersi su un periodo di
   // silenzio è un modo legittimo di guardare questo grafico.)
-  await expect(page.locator('.mg-fs-trend-col--zero')).toHaveCount(28);
-  await expect(page.locator('button.mg-fs-trend-col')).toHaveCount(2);
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]')).toHaveCount(28);
+  await expect(page.locator('[data-and="arrivi"] .mg-and-col[role="button"]')).toHaveCount(2);
 
   // L'ultima colonna sta sotto la data di fine, che la riga dell'asse scrive
   // in fondo a destra.
-  const riquadro = await page.locator('#mgFsTrend').boundingBox();
+  const riquadro = await page.locator('[data-and="arrivi"] .mg-and-barre').boundingBox();
   const ultima = await colonne.last().boundingBox();
   expect(ultima.x + ultima.width).toBeGreaterThan(riquadro.x + riquadro.width * 0.9);
 });
@@ -870,8 +869,8 @@ test('#496 con le due date scelte a mano la scheda scrive la finestra che sta gu
 // Ogni lavorazione che il riquadro «Feedback lavorati» conta deve uscire da
 // una porta sola della sezione sotto: una fetta, i fermati, quelle ancora in
 // mezzo al giro, o una riga che dice perché non si sa. Fino al giro 18 si
-// scartava in silenzio ogni lavorazione su cui il verificatore non era ancora
-// partito, cioè ogni lavoro in mano alla correzione in quel momento: su
+// scartava in silenzio ogni lavorazione su cui la verifica non era ancora
+// partita, cioè ogni lavoro in mano alla correzione in quel momento: su
 // quattrocento segnalazioni sparivano trentasei lavorazioni su quarantotto, e
 // la riga che dichiarava chi restava fuori ne contava sette.
 
@@ -1105,25 +1104,28 @@ test('#496 la riga sotto «Feedback lavorati» dice che conta la finestra, non t
   await expect(sotto).not.toContainText('in tutto');
 });
 
-// ══ Restringere la finestra su una colonna che vale un anno ════════════════
+// ══ Restringere la finestra su un giorno del grafico degli arrivi ══════════
 
-test('#496 «Restringi la finestra a questo periodo» su una colonna-anno tiene l\'anno intero', async ({ openTab }) => {
+test('#3115 «Restringi la finestra a questo giorno» tiene le arrivate di quel giorno e solo quelle', async ({ openTab }) => {
   const page = await openTab(URL);
-  const anno = new Date().getFullYear();
+  const mezzogiorno = (n) => { const d = new Date(Date.now() - n * GIORNO); d.setHours(12, 0, 0, 0); return d.toISOString(); };
   await apri(page, {
     feedbacks: [
-      fb({ seq: 1, createdAt: new Date(anno, 2, 5).toISOString() }),
-      fb({ seq: 2, createdAt: new Date(anno, 8, 5).toISOString() }),
-      fb({ seq: 3, createdAt: new Date(anno - 6, 1, 1).toISOString() }),
+      fb({ seq: 1, createdAt: mezzogiorno(3) }),
+      fb({ seq: 2, createdAt: mezzogiorno(3) }),
+      fb({ seq: 3, createdAt: mezzogiorno(1) }),
     ],
     workerLog: [],
   });
-  await page.evaluate((a) => window.__mgTest.setFsRange('custom', { da: '1990-01-01', a: `${a}-12-31` }), anno);
-  await expect(page.locator('#mgFsTrendHint')).toContainText('Una colonna per anno');
+  await page.locator('[data-fs-range="30g"]').click();
+  await expect(tile(page, 'ricevuti')).toHaveText('3');
+  const giorno = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 3 * 864e5));
 
-  await page.locator(`.mg-fs-trend-col[data-fs-punto="${anno}"]`).click({ button: 'right' });
+  await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${giorno}"]`).click({ button: 'right' });
   await menuDi(page).scegli('Restringi');
-  await expect(tile(page, 'ricevuti'), 'restringendo a un anno le sue segnalazioni spariscono').toHaveText('2');
+  await expect(tile(page, 'ricevuti'), 'restringendo a un giorno restano le sue due').toHaveText('2');
+  await expect(page.locator('#mgFsFrom')).toHaveValue(giorno);
+  await expect(page.locator('#mgFsTo')).toHaveValue(giorno);
 });
 
 // ══ Una colonna vuota è un periodo come gli altri ══════════════════════════
@@ -1135,8 +1137,8 @@ test('#496 anche una colonna vuota del grafico si può scegliere col tasto destr
     workerLog: [],
   });
   await page.locator('[data-fs-range="30g"]').click();
-  const vuota = page.locator('.mg-fs-trend-col--zero').first();
-  await expect(vuota).toHaveAttribute('data-fs-punto', /.+/);
+  const vuota = page.locator('[data-and="arrivi"] .mg-and-col[data-totale="0"]').first();
+  await expect(vuota).toHaveAttribute('data-and-arrivo', /.+/);
   await vuota.click({ button: 'right' });
   const testo = await testoDelMenu(page);
   expect(testo).toContain('Restringi');
@@ -1299,11 +1301,11 @@ test('#496 la data di fine del grafico sta sotto l\'ultima colonna, non dall\'al
   for (const key of ['7g', '30g']) {
     await page.locator(`[data-fs-range="${key}"]`).click();
     const m = await page.evaluate(() => {
-      const t = document.getElementById('mgFsTrend');
-      const cols = [...t.querySelectorAll('.mg-fs-trend-col')];
+      const t = document.querySelector('[data-and="arrivi"] .mg-and-barre');
+      const cols = [...t.querySelectorAll('.mg-and-col')];
       const box = t.getBoundingClientRect();
       const ultima = cols[cols.length - 1].getBoundingClientRect();
-      const spans = [...document.getElementById('mgFsTrendAxis').querySelectorAll('span')];
+      const spans = [...document.querySelectorAll('[data-and="arrivi"] .mg-and-asse span')];
       const fine = spans[spans.length - 1];
       return {
         colonne: cols.length,
@@ -1529,7 +1531,7 @@ test('#496 anche i suggerimenti e gli avvisi scrivono i numeri all\'italiana', a
 
   await expect(page.locator('#mgFsLegend .mg-fs-legend-n').first()).toHaveText('1.200');
   expect(await page.locator('#mgFsPie title').first().evaluate((n) => n.textContent)).toContain('1.200');
-  expect(await page.locator('#mgFsTrend [data-fs-punto]').first().getAttribute('title')).toContain('1.200');
+  expect(await page.locator('[data-and="arrivi"] .mg-and-barre .mg-and-seg').first().getAttribute('title')).toContain('1.200');
 
   const senzaData = [];
   for (let i = 0; i < 1200; i++) senzaData.push(fb({ _id: 'sd' + i, seq: 5000 + i, createdAt: 'data storta' }));

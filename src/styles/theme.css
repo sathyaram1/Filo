@@ -27,6 +27,7 @@
   --sn-accent-rgb: 196, 90, 59;
   --sn-error: #b91c1c;
   --sn-success: #1e8449;
+  --sn-warn: #9a3412;
   --sn-overlay-bg: rgba(248, 246, 240, 0.98);
   --sn-selection-opacity: 0.25;
   --sn-selection-fg: inherit;
@@ -42,6 +43,7 @@
   --sn-accent-rgb: 196, 90, 59;
   --sn-error: #ff6b6b;
   --sn-success: #5fd08a;
+  --sn-warn: #f0853c;
   --sn-overlay-bg: rgba(30, 29, 27, 0.98);
   --sn-selection-opacity: 0.35;
   --sn-selection-fg: inherit;
@@ -137,6 +139,8 @@
   top: calc(100% + 4px);
   max-height: 260px;
   overflow-y: auto;
+  /* In fondo all'elenco la rotella non passa alla pagina: scorrerebbe lei, e il menu si chiuderebbe. */
+  overscroll-behavior: contain;
   padding: 4px 0;
   background: var(--sn-overlay-bg);
   border: 1px solid var(--sn-border);
@@ -357,7 +361,8 @@
 }
 .filo-galleria-img:hover { transform: translateY(-1px); box-shadow: 0 4px 12px color-mix(in srgb, var(--sn-fg) 18%, transparent); }
 /* Una foto sola si stringe dentro la risposta: non ha frecce per mostrare la parte che uscirebbe. */
-.filo-galleria-una .filo-galleria-voce { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+/* La cornice è la foto: una didascalia più larga di una foto alta e stretta non la allarga (#2272.2). */
+.filo-galleria-una .filo-galleria-voce { flex: 0 1 auto; min-width: 0; max-width: 100%; align-items: flex-start; }
 .filo-galleria-una .filo-galleria-img { height: auto; max-height: var(--sn-galleria-una-altezza, 340px); max-width: 100%; object-fit: contain; }
 .filo-galleria-voce figcaption {
   max-width: 220px;

@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, chmodSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { sorgenteHome } from '../helpers/home.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -123,6 +124,18 @@ test('aggiungi, togli e rinomina: i collegamenti cambiano come chiede la mossa',
   const gia = B.applica(r.voci, { tipo: 'aggiungi', url: 'https://youtube.com/' });
   assert.equal(gia.cambiato, false);
   assert.equal(gia.gia, true, 'lo stesso sito due volte non fa due voci');
+  // #1803.3 — il sito scritto con www, in http o come lo porta una scheda trascinata è lo stesso collegamento.
+  for (const scritto of ['www.youtube.com', 'http://youtube.com', 'https://www.youtube.com/', 'HTTP://WWW.YouTube.com']) {
+    const doppio = B.applica(r.voci, { tipo: 'aggiungi', url: scritto });
+    assert.deepEqual([doppio.gia, doppio.cambiato, doppio.voci.length, doppio.voce && doppio.voce.nome], [true, false, 2, 'YouTube'], scritto);
+  }
+  assert.equal(B.trova(r.voci, 'http://www.youtube.com/', { esatto: true }).nome, 'YouTube', 'togli e rinomina la trovano allo stesso modo');
+  const daWww = B.applica([], { tipo: 'aggiungi', url: 'https://www.youtube.com/' });
+  assert.equal(B.applica(daWww.voci, { tipo: 'aggiungi', url: 'youtube.com' }).gia, true, 'anche nell\'altro verso');
+  // Restano diversi: un'altra pagina, un'altra porta, un altro sottodominio, un altro frammento di un'app web.
+  for (const altro of ['youtube.com/feed', 'youtube.com:8080', 'm.youtube.com', 'youtube.com/#/abbonamenti']) {
+    assert.equal(B.applica(r.voci, { tipo: 'aggiungi', url: altro }).cambiato, true, altro);
+  }
   r = B.applica(r.voci, { tipo: 'aggiungi', url: 'wikipedia.org', prima: 'YouTube' });
   assert.equal(nomi(r.voci), 'wikipedia.org,YouTube,example.org');
   assert.match(B.applica(r.voci, { tipo: 'sposta', voce: 'wikipedia', verso: 'fondo' }).errore, /mossa sconosciuta/, 'il posto lo tiene la griglia');
@@ -201,9 +214,12 @@ test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla
   assert.equal(no.executed, false);
   assert.match(no.output.error, /non c'è questo collegamento/);
   assert.equal((await S.daChat({ type: 'BARRA_SITI', operazione: 'balla' })).output.error, 'operazione sconosciuta');
-  // Ripiegare a parole scrive l'impostazione della freccia, e non tocca la barra.
-  assert.deepEqual((await S.daChat({ type: 'BARRA_SITI', operazione: 'ripiega' })).impostazioni, { chatRipiegata: true });
-  assert.deepEqual((await S.daChat({ type: 'BARRA_SITI', operazione: 'riapri' })).impostazioni, { chatRipiegata: false });
+  // La chat della home non si ripiega più (#2872): né a parole, né scrivendo un'impostazione.
+  for (const operazione of ['ripiega', 'riapri']) {
+    const r = await S.daChat({ type: 'BARRA_SITI', operazione });
+    assert.equal(r.output.error, 'operazione sconosciuta', operazione);
+    assert.equal(r.impostazioni, undefined, operazione);
+  }
   assert.equal(nomi(await S.leggi()), 'YouTube');
 });
 
@@ -405,7 +421,6 @@ test('dalla chat: un sito costa 1, un programma chiede conferma (costo 3) e si m
   const L = globalThis.SN_ACTION_LEVELS;
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'togli', elemento: 'YouTube' }), 1);
-  assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'ripiega' }), 1);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'elenca' }), 0);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'metti', elemento: 'C:\\Giochi\\x.exe' }), 3);
   assert.equal(L.costoFor({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: '/usr/games/x' }), 3);
@@ -481,7 +496,7 @@ test('#2711 le frasi di una mossa senza effetto delle chat di prima diventano qu
 });
 
 test('#2711 la riga d\'attesa della chat parla delle app della home, non della barra che non c\'è più', () => {
-  const home = readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.js'), 'utf8');
+  const home = sorgenteHome();
   const riga = home.match(/BARRA_SITI:\s*'([^']*)'/);
   assert.ok(riga, 'la riga d\'attesa dei collegamenti');
   assert.doesNotMatch(riga[1], /barra/i);

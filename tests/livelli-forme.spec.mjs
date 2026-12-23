@@ -106,6 +106,16 @@ const FB_BOCCIATO = {
   },
 };
 
+// #2628: un difetto da correggere su un lavoro fidato, tornato da solo in correzione: in coda, non nei Ricevuti.
+const FB_TORNATO = Object.assign({}, FB_BOCCIATO, {
+  _id: 'fb-livelli-tornato',
+  seq: 703,
+  status: 'todo',
+  livelli: {
+    l4: { esito: 'fail', at: '2026-09-12T12:00:00Z', sha: 'beef'.repeat(10), testo: 'Il titolo della scheda va scritto come testo, non come HTML.', rimandoDaSolo: true },
+  },
+});
+
 // Una pratica che il filtro d'ingresso ha fermato: triangolo rosso.
 const FB_ATTACCO = {
   _id: 'fb-livelli-attacco',
@@ -358,10 +368,9 @@ test('domande in attesa e segnalazione che qui non si decifra: il titolo copre l
   await expect(corpo).not.toContainText('FENC');
 });
 
-test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
-  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner
-  // deve trovarlo dove guarda i feedback nuovi, con la scelta da fare e il
-  // posto dove scriverla.
+test('fermo su una scelta dell’owner: sta in Aspettano con la casella di risposta, e il rombo apre la segnalazione', async ({ openTab }) => {
+  // Una consegna con segnalazione ferma il lavoro (design/decisione): l'owner lo trova fra i lavori che aspettano lui
+  // (#3114), con la scelta da fare e il posto dove scriverla.
   const fb = {
     _id: 'fb-livelli-fermo', text: 'Il tasto salva anche col titolo vuoto.', name: 'Salva senza titolo',
     seq: 702, subSeq: 0, status: 'design', statusReason: 'decisione', branch: 'worker/fb-livelli-fermo',
@@ -371,7 +380,8 @@ test('fermo su una scelta dell’owner: sta fra i Ricevuti con la casella di ris
   };
   const page = await openTab(MANAGE);
   await apri(page, [fb]);
-  // È fra i Ricevuti, la scheda che si apre per prima, e la scheda dice perché.
+  // È un lavoro iniziato fermo sull'owner: sta in Aspettano, e la scheda dice perché.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const card = page.locator(`.mg-item[data-id="${fb._id}"]`).first();
   await expect(card).toBeVisible();
   expect(await card.getAttribute('title')).toMatch(/aspetta una tua scelta/);
@@ -802,6 +812,20 @@ test('pentagono rosso: il problema trovato e il tasto «Salta il controllo»', a
   await expect(page.locator('#mgToast')).toContainText(/entrato in main/i);
 });
 
+test('pentagono rosso tornato da solo in correzione: lo dice, col perché, e non offre il salto', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  await apri(page, [FB_TORNATO]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), FB_TORNATO._id);
+  const pen = page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]');
+  await expect(pen).toHaveClass(/mg-forma--attack/);
+  await pen.click();
+  const side = page.locator('#mgSideBody');
+  await expect(side).toContainText('Bocciato, tornato in correzione da solo');
+  await expect(side).toContainText('va scritto come testo, non come HTML');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
+  await page.locator('#mgSide').screenshot({ path: 'tests/.shots/livelli-pentagono-tornato-da-solo.png' });
+});
+
 test('l’esito del salto non diventa mai un «fatto» generico', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [FB_BOCCIATO], { saltaReply: { ok: true, esito: 'conflitto' } });
@@ -871,6 +895,34 @@ test('GitHub giù: il salto è registrato e lo si può ripremere', async ({ open
 
   await expect(page.locator('#mgSideBody .mg-liv-esito')).toContainText(/ripremi/i, { timeout: 8_000 });
   await expect(page.locator('#mgSaltaL4Btn')).toBeEnabled();
+});
+
+// #1329.1: alla rilettura il salto è già segnato («Saltato dall'owner») ma il rinvio al cancello non è riuscito: la
+// pratica è ancora ferma sul controllo. Come nella pagina da browser il tasto c'è, e ripremuto rimanda il commit saltato.
+test('GitHub giù, dopo la rilettura: il salto segnato col rinvio fallito offre ancora il tasto, e lo rimanda', async ({ openTab }) => {
+  const sha = 'f00d'.repeat(10);
+  const saltato = {
+    ...FB_BOCCIATO,
+    livelli: { l4: { esito: 'saltato', by: 'owner', at: '2026-09-12T13:00:00Z', sha, testo: 'Il fix scrive nelle regole del database.' } },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [saltato], { saltaReply: { ok: true, esito: 'fuso' } });
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  const salta = page.locator('#mgSaltaL4Btn');
+  await expect(salta).toBeVisible();
+  await salta.click();
+  await salta.click();
+  await expect.poll(() => page.evaluate(() => window.__chiamate.filter((m) => m.type === 'livello4_salta')))
+    .toEqual([{ type: 'livello4_salta', feedbackId: saltato._id, sha }]);
+
+  // Rinviato davvero: la pratica non è più ferma sul controllo, e il tasto non torna.
+  await page.evaluate((fb) => window.__mgTest.setData([{ ...fb, status: 'revision_capability', statusReason: null }]), saltato);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), saltato._id);
+  await page.locator('#mgLivelliRow .mg-forma[data-livello="l4"]').click();
+  await expect(page.locator('#mgSideBody')).toContainText('Saltato dall');
+  await expect(page.locator('#mgSaltaL4Btn')).toHaveCount(0);
 });
 
 // #1040.1: dopo verifica e audit il ramo ha preso un commit. Il server non salta e non fonde; la scheda lo dice, la
@@ -968,13 +1020,15 @@ test('salta su una versione già decisa: la scheda dice che non c’è niente da
 
 // ── 5. In lista: una fusione ferma si riconosce e sta in cima ───────────────
 
-test('una segnalazione con la fusione ferma si riconosce nella lista e sale in cima', async ({ openTab }) => {
+test('una segnalazione con la fusione ferma si riconosce nella lista e sta fra quelle che aspettano l’owner', async ({ openTab }) => {
   const page = await openTab(MANAGE);
-  // Due pratiche nella stessa scheda; solo la prima ha una fusione ferma, ed è
-  // la più VECCHIA — senza la regola resterebbe in fondo.
+  // Due pratiche; solo la seconda ha una fusione ferma: va in Aspettano (#3114), l'altra resta nei Ricevuti.
   const altra = { ...FB_VUOTO, _id: 'fb-altra', seq: 799, name: 'Senza fusione', status: 'unlabeled' };
   const ferma = { ...FB_VUOTO, _id: 'fb-ferma', seq: 700, name: 'Con fusione ferma', createdAt: '2026-01-01T08:00:00Z' };
   await apri(page, [altra, ferma], { pending: [richiesta()] });
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  expect(await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id))).toEqual(['fb-altra']);
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   const card = page.locator('.mg-item', { hasText: 'Con fusione ferma' });
   await expect(card.locator('.mg-fusione-badge')).toBeVisible();
@@ -984,9 +1038,8 @@ test('una segnalazione con la fusione ferma si riconosce nella lista e sale in c
   const rgb = bordo.match(/\d+/g).map(Number);
   expect(rgb[0]).toBeGreaterThan(rgb[1]);
   expect(rgb[0]).toBeGreaterThan(rgb[2]);
-  // E in cima, prima di quella che non aspetta niente.
   const ordine = await page.locator('.mg-item').evaluateAll((els) => els.map((e) => e.dataset.id));
-  expect(ordine[0]).toBe('fb-ferma');
+  expect(ordine).toEqual(['fb-ferma']);
 });
 
 test('una fusione senza segnalazione non sparisce: resta in Automazioni', async ({ openTab }) => {
@@ -1024,6 +1077,8 @@ test('una richiesta che arriva a pagina aperta cambia il quadrato e la card', as
   });
 
   await expect(page.locator('#mgLivelliRow .mg-forma[data-livello="l5"]')).toHaveClass(/mg-forma--attack/, { timeout: 8_000 });
+  // La card è passata fra i lavori che aspettano l'owner (#3114), col segno.
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(page.locator('.mg-item .mg-fusione-badge')).toBeVisible({ timeout: 8_000 });
 });
 

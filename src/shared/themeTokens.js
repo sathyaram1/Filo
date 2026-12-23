@@ -82,6 +82,14 @@
       css: '--sn-success',
       default: { light: '#1e8449', dark: '#5fd08a' },
     },
+    // Il dubbio fra l'errore e la conferma: l'avviso del tasto destro su un link che potrebbe essere un'imitazione,
+    // col tono dell'avviso «sospetto» all'apertura (D17, #725.3). Superficie di sola pagina, come `error`.
+    warn: {
+      label: 'Colore degli avvisi di dubbio',
+      type: 'color',
+      css: '--sn-warn',
+      default: { light: '#9a3412', dark: '#f0853c' },
+    },
     // Sfondo al passaggio del mouse: la tinta che prendono voci di menu, righe,
     // bottoni secondari e azioni-carta in hover (theme.css `--sn-hover`). Era
     // l'unico colore di superficie delle pagine filo:// non ancora esposto come
@@ -189,6 +197,14 @@
       dashCss: ['--dash-filo-nodo'],
       default: '450ms',
     },
+    // I segni dei nodi per tipo (#1374): senza scelta prendono l'accento, come il filo.
+    'filo.segno.colore': {
+      label: 'Colore dei segni sui nodi del filo in chat',
+      type: 'color',
+      css: '--sn-filo-segno',
+      dashCss: ['--dash-filo-segno'],
+      category: 'accent',
+    },
     // Il campo della home che si allarga fino a diventare l'Editor, e il ritorno (#2389): a 0 si apre senza animazione.
     'editor.campo.durata': {
       label: 'Durata del campo che diventa l\'Editor',
@@ -245,18 +261,50 @@
       max: 1000,
       default: '240px',
     },
+    // La griglia delle app della home (#2865): le gemelle --dash-* hanno il predefinito in dashboard.css.
+    'home.app.icona': {
+      label: 'Grandezza delle icone delle app nella home',
+      type: 'pixel',
+      min: 14,
+      max: 48,
+      css: '--sn-home-app-icona',
+      dashCss: ['--dash-app-icona'],
+      default: '24px',
+    },
+    'home.lato.destro': {
+      label: 'Spazio fra le app della home e il bordo destro',
+      type: 'pixel',
+      min: 0,
+      max: 120,
+      css: '--sn-home-lato-destro',
+      dashCss: ['--dash-lato-destra'],
+      default: '14px',
+    },
+    // L'immagine sotto la home (#2649): un rimando a una copia nella cartella dati, mai un indirizzo del web. Esce solo
+    // sulle pagine di Filo: sull'<html> di un sito il suo nome direbbe chi sei a ogni sito che lo legge.
+    'home.sfondo': {
+      label: 'Immagine di sfondo della home',
+      type: 'immagine',
+      css: '--sn-home-sfondo',
+      dashCss: ['--dash-sfondo'],
+      soloFilo: true,
+      ritocco: 'home.sfondo.opacita',
+      // Il valore CSS di «nessuna immagine»: si mostra, non si scrive (validate accetta solo una copia).
+      default: 'none',
+    },
+    'home.sfondo.opacita': {
+      label: 'Quanto si vede l\'immagine di sfondo della home',
+      type: 'opacity',
+      css: '--sn-home-sfondo-opacita',
+      dashCss: ['--dash-sfondo-opacita'],
+      default: '0.6',
+    },
     // #1448 — il valore trovato per un segnaposto, sopra le x: la sua grandezza rispetto al testo del campo.
     'correttore.segnaposti.scala': {
       label: 'Grandezza del valore che il correttore propone sopra un segnaposto, rispetto al testo',
       type: 'factor',
       css: '--sn-spell-valore-scala',
       default: '0.62',
-    },
-    'correttore.segnaposti.velato': {
-      label: 'Quanto si vede il valore di un segnaposto quando copre le parole della riga sopra',
-      type: 'opacity',
-      css: '--sn-spell-valore-velato',
-      default: '0.45',
     },
     // Il lampo sulla parola che il correttore ha corretto da sé (#1447): uno sfondo caldo che sfuma. Gemelle in spellcheck.css.
     'correttore.lampo.color': {
@@ -310,6 +358,13 @@
       css: '--sn-spiega-ritardo',
       default: '350ms',
     },
+    // #1176.2 — un comando della home ancora in controllo tiene il suo colore per questo tempo, poi diventa grigio.
+    'terminale.attesa.ritardo': {
+      label: 'Attesa prima che un comando ancora da controllare diventi grigio',
+      type: 'time',
+      css: '--sn-terminale-attesa',
+      default: '1000ms',
+    },
   };
 
   // I valori di un token `linea`: quelli di text-decoration-style, nient'altro.
@@ -330,6 +385,10 @@
   // Moltiplicatore senza unità: finisce dentro calc(), quindi solo cifre e un punto.
   const RE_FACTOR = /^(?:\d(?:\.\d{1,3})?|\.\d{1,3})$/;
   const FACTOR_MAX = 3;
+  // Un'immagine è solo una copia di Filo (filo://icone, src/main/services/copieIcone.js): finisce dentro url("…").
+  const RE_IMMAGINE = /^filo:\/\/icone\/[0-9a-f]{40}\.(?:png|jpg|gif|webp|avif|bmp)$/;
+  // Le parole con cui la chat chiede il valore di serie (#949): le leggono l'azione e la frase della conferma.
+  const chiedeIlPredefinito = (v) => /^(predefinit[oa]|default|di serie|originale|ripristina(lo|la)?)$/i.test(String(v ?? '').trim());
 
   // I numeri si scrivono come li scrive un italiano («1,5») o arrivano come numero dalla chat: la forma
   // canonica col punto è l'unica che si salva e finisce nel CSS.
@@ -366,6 +425,7 @@
       case 'linea': return STILI_LINEA.includes(v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
+      case 'immagine': return RE_IMMAGINE.test(v);
       case 'pixel': {
         const m = v.match(/^(\d{1,4})px$/);
         return Boolean(m) && Number(m[1]) >= t.min && Number(m[1]) <= t.max;
@@ -395,6 +455,7 @@
       case 'linea': return 'Stile non valido: dotted, dashed, wavy, solid o double.';
       case 'factor': return `Valore non valido: un numero fra 0 e ${FACTOR_MAX}, es. 0 (nessuna animazione), 1 (normale) o 1,5.`;
       case 'pixel': return `Misura non valida: pixel interi fra ${t.min} e ${t.max}, es. ${t.default}.`;
+      case 'immagine': return 'Immagine non valida: sceglila nelle Preferenze, alla voce «Sfondo della home», o allegala in chat.';
       default: return t ? 'Valore non valido.' : 'Token sconosciuto.';
     }
   }
@@ -555,11 +616,13 @@
 
   // Emette SOLO le variabili sovrascritte: i default restano in theme.css e l'eredità la fa
   // la catena var(). html[data-sn-theme] (0,1,1) vince a prescindere dall'ordine dei fogli.
-  function declsFor(overrides, { shell = false } = {}) {
+  function declsFor(overrides, { shell = false, filo = false } = {}) {
     const { clean } = sanitize(overrides);
     const decls = [];
-    for (const [name, value] of Object.entries(clean)) {
+    for (const [name, grezzo] of Object.entries(clean)) {
       const t = TOKENS[name];
+      if (t.soloFilo && (shell || !filo)) continue;
+      const value = t.type === 'immagine' ? `url("${grezzo}")` : grezzo;
       if (shell) {
         for (const v of t.shellCss || []) decls.push(`${v}: ${value};`);
         if (t.shellRgbCss) {
@@ -581,9 +644,10 @@
     return decls;
   }
 
-  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne).
-  function pageCss(overrides) {
-    const decls = declsFor(overrides);
+  // CSS per le superfici a tema --sn-* (pagine filo:// e pagine web esterne). `filo`: solo le pagine di Filo, che
+  // ricevono anche i token `soloFilo`.
+  function pageCss(overrides, { filo = false } = {}) {
+    const decls = declsFor(overrides, { filo });
     if (!decls.length) return '';
     const regole = Object.keys(sanitize(overrides).clean).map((n) => TOKENS[n].regola).filter(Boolean);
     return [`html[data-sn-theme] {\n  ${decls.join('\n  ')}\n}`, ...regole].join('\n');
@@ -598,9 +662,9 @@
   // Idempotente: la stessa funzione serve pageBootstrap, i content script e — con
   // shell:true — la shell.
   const STYLE_ID = 'sn-theme-tokens';
-  function applyToDocument(doc, overrides, { shell = false } = {}) {
+  function applyToDocument(doc, overrides, { shell = false, filo = false } = {}) {
     try {
-      const css = shell ? shellCss(overrides) : pageCss(overrides);
+      const css = shell ? shellCss(overrides) : pageCss(overrides, { filo });
       let el = doc.getElementById(STYLE_ID);
       if (!css) { if (el) el.remove(); return; }
       if (!el) {
@@ -629,6 +693,7 @@
     sanitize,
     conModifica,
     defaultValue,
+    chiedeIlPredefinito,
     effectiveValue,
     toRgbTriplet,
     relativeLuminance,

@@ -11,11 +11,9 @@
 require('../shared/tasti');
 const Strade = require('./services/contatoriStrade');
 
+// La stessa finestra delle scorciatoie: con davanti una finestrella, quella da cui è nata o nessuna (#1523, #2934.1).
 function finestra() {
-  const { BrowserWindow } = require('electron');
-  const messa = BrowserWindow.getFocusedWindow();
-  if (messa && messa._filoTabs) return messa;
-  return BrowserWindow.getAllWindows().find((w) => w._filoTabs) || null;
+  return require('./shortcuts').finestraDiFilo();
 }
 
 // Davanti c'è una finestra senza schede (la finestrella di accesso): le voci della scheda agiscono su di lei o non fanno
@@ -43,7 +41,7 @@ async function finestraPerAgire() {
   const W = require('./window');
   const c = finestra();
   portalaDavanti(c);
-  const win = c || W.ridaiFinestraNormale();
+  const win = c || require('./shortcuts').finestraPerLaFinestrella(finestrellaDavanti());
   if (!win) return {};
   const esito = await W.quandoPronta(win);
   if (!esito || win.isDestroyed()) return {};
@@ -116,10 +114,11 @@ async function campoVuoto(wc) {
 }
 
 // Le Preferenze stanno registrando una scorciatoia (#842): su Mac la barra vede il tasto prima della pagina, che
-// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto.
+// deve poterlo rifiutare col perché invece di vedere aprirsi una scheda. Il tasto le arriva com'è stato premuto; un clic
+// col mouse sulla voce non è un tasto, e fa la cosa della voce (#1265.1: «Esci da Filo» deve chiudere anche in ascolto).
 function oRegistra(accel, fa, mac, aFuoco = contenutoAFuoco) {
   return (...args) => {
-    const wc = aFuoco();
+    const wc = dalTasto(args[2]) ? aFuoco() : null;
     if (!wc || !require('./shortcuts').staRegistrandoTasti(wc)) return fa(...args);
     const pezzi = String(accel).split('+');
     const keyCode = pezzi.pop();
@@ -254,6 +253,11 @@ async function barraLaterale(_voce, _win, ev) {
   try { win && win._filoTabs.barra.commuta('tasto', viaMenu(ev)); } catch (_) {}
 }
 
+const tastieraSchermo = contata('on-screen-keyboard', async (_voce, _win, ev) => {
+  const { win } = await finestraPerAgire();
+  if (win) require('./tastieraSchermo').comanda(win, { via: viaMenu(ev) }).catch(() => {});
+});
+
 async function lucchettoBarra() {
   const { win } = await finestraPerAgire();
   try { if (win) win._filoTabs.barra.blocca(!win._filoTabs.barra.opzioni.bloccata); } catch (_) {}
@@ -273,7 +277,7 @@ async function apriPagina(url, azione = '') {
     Strade.misura('pagina', url, 'menu_app', { finestra: win._filoTabs, incognito });
     if (azione) Strade.misura('azione', azione, 'menu_app', { incognito });
   }
-  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo' } }); } catch (_) {}
+  try { win && win._filoTabs.openTab(url, { origine: { tipo: 'filo', gesto: true } }); } catch (_) {}
 }
 
 const finestraIncognito = contata('incognito', () => {
@@ -359,8 +363,8 @@ function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco }
       { type: 'separator' },
       { label: 'Preferenze', click: () => apriPagina('filo://preferences/preferences.html') },
       { label: 'Opzioni', click: () => apriPagina('filo://options/options.html', 'openOptions') },
-      // Dove si riscatta un invito (#664): fuori dalla pagina, l'invito non aveva altre porte.
-      { label: 'Crediti e inviti', click: () => apriPagina('filo://credits/credits.html') },
+      // La settimana, la chiave propria e, senza posto, il codice d'invito (#664, #3148).
+      { label: 'Uso di Filo', click: () => apriPagina('filo://credits/credits.html') },
       { type: 'separator' },
       ...(MAC ? [
         { role: 'services', label: 'Servizi' },
@@ -422,6 +426,7 @@ function template(piattaforma, { registrando = false, aFuoco = contenutoAFuoco }
       // Il tasto abituale di ogni sistema (F11, su Mac Control+Cmd+F): lo ascolta src/main/shortcuts.js ovunque.
       { label: 'Schermo intero', accelerator: globalThis.SN_TASTI.etichettaSchermoIntero(MAC ? 'darwin' : 'win32'), click: schermoIntero, ...SOLO_SCRITTA },
       { label: 'Barra laterale', accelerator: 'CommandOrControl+Shift+B', click: barraLaterale, ...SOLO_SCRITTA },
+      { label: 'Tastiera su schermo', accelerator: 'CommandOrControl+Shift+K', click: tastieraSchermo, ...SOLO_SCRITTA },
       { label: 'Tieni aperta o sblocca la barra laterale', accelerator: tasto(globalThis.SN_TASTI.ACCEL_LUCCHETTO_BARRA), click: lucchettoBarra, ...SOLO_SCRITTA },
       { label: 'Pannello degli strumenti', accelerator: tasto('Ctrl+\\'), click: pannelloStrumenti, registerAccelerator: false },
     ],

@@ -47,27 +47,82 @@ function chiudeIlTurno(esiti, { daLeggere = () => false, testo = '', messaggio =
   });
 }
 
-// Una proposta uguale (stessa `firma`) a una che in questo turno aspetta già l'OK non aggiunge niente (#2796.1): non
-// riparte, non si rimostra, e un giro fatto solo di queste chiude il turno, o il modello la riproporrebbe fino al budget.
+// Una proposta che farebbe la stessa modifica (stessa `firma`, SN_ACTION_LEVELS.firmaModifica) di una che in questo turno
+// aspetta già l'OK non aggiunge niente (#2796.1, #2796.2): non riparte, non si rimostra, e un giro che non porta niente di
+// nuovo chiude il turno, o il modello la riproporrebbe fino al budget.
 const RIPETUTA = Object.freeze({ executed: false, kept: false, ripetuta: true });
 function proposteInAttesa(firma) {
   const inAttesa = new Set();
   const firme = new Map();
-  const firmaDi = (a) => (firme.has(a) ? firme.get(a) : firma(a));
+  // Gli esiti già dati al modello in questo turno, con la firma dell'azione: una lettura rifatta uguale non è nuova.
+  const dati = new Set();
+  // La firma si prende dall'azione com'è arrivata, prima che l'esecuzione la tocchi.
+  const firmaDi = (a) => { if (!firme.has(a)) firme.set(a, firma(a)); return firme.get(a); };
+  const giaInAttesa = (a) => inAttesa.has(firmaDi(a));
+  // Dopo l'esito: la copia partita insieme alla prima (letture e aperture partono insieme).
+  const ripetuta = (a, res) => {
+    if (!res || !res.needsConfirm) return false;
+    const f = firmaDi(a);
+    if (inAttesa.has(f)) return true;
+    inAttesa.add(f);
+    return false;
+  };
   return {
-    // Prima di eseguirla: la firma si prende dall'azione com'è arrivata, prima che l'esecuzione la tocchi.
-    giaInAttesa(a) { const f = firma(a); firme.set(a, f); return inAttesa.has(f); },
-    // Dopo l'esito: la seconda copia partita nello stesso giro della prima.
-    ripetuta(a, res) {
-      if (!res || !res.needsConfirm) return false;
-      const f = firmaDi(a);
-      if (inAttesa.has(f)) return true;
-      inAttesa.add(f);
-      return false;
+    // I passi del giro della chat attorno ai suoi `avvia` e `dopo` (contratto di eseguiGiro): la copia vista prima di
+    // partire non parte, quella partita si riconosce dal suo esito, e tutte e due vanno a `ritira` invece che a `dopo`.
+    passi({ avvia, dopo, ritira }) {
+      return {
+        avvia: (a, ctx) => (a && !a._argsError && giaInAttesa(a) ? Promise.resolve(RIPETUTA) : avvia(a, ctx)),
+        dopo: (a, esito) => ((esito && esito.ripetuta) || ripetuta(a, esito) ? ritira(a, RIPETUTA) : dopo(a, esito)),
+      };
+    },
+    // Si chiama a ogni giro, perché ricorda cosa ha visto il modello. Vero se il giro ripropone almeno una modifica
+    // in attesa e tutto il resto il modello l'aveva già avuto, con lo stesso esito (`testo`: quello che gli torna).
+    senzaNovita(esiti, testo) {
+      if (!Array.isArray(esiti) || !esiti.length) return false;
+      let copie = 0;
+      let nuovi = 0;
+      for (const e of esiti) {
+        if (e && e.res && e.res.ripetuta) { copie += 1; continue; }
+        const k = `${firmaDi(e && e.action)}\n${testo(e)}`;
+        if (!dati.has(k)) { nuovi += 1; dati.add(k); }
+      }
+      return copie > 0 && nuovi === 0;
     },
   };
 }
-const soloRipetute = (esiti) => Array.isArray(esiti) && esiti.length > 0 && esiti.every((e) => !!(e && e.res && e.res.ripetuta));
+
+// Alcuni modelli ripetono l'id di una chiamata a ogni giro (`functions.LEGGI:0`), e diario, archivio e scheda riconoscono
+// un'azione dal suo `_callId`: nel turno ogni giro ha i suoi, o il diario scrive l'esito sul giro prima e dice «Non
+// partita» di questo (#2796.3). Al modello torna l'id che ha scritto lui (`perIlModello`).
+function idDelleChiamate() {
+  const usati = new Set();
+  let giro = new Map();
+  const id = (x) => {
+    const s = String(x || '');
+    if (!s) return s;
+    if (!giro.has(s)) {
+      let v = s;
+      for (let n = 2; usati.has(v) || [...giro.values()].includes(v); n++) v = `${s}~${n}`;
+      giro.set(s, v);
+    }
+    return giro.get(s);
+  };
+  return {
+    // L'id che vedono la scheda e il diario: lo stesso per l'avvio in diretta e per l'esito del giro.
+    id,
+    // Sull'azione nata dalla chiamata: `_callId` unico nel turno, `_idModello` quello del modello se diverso.
+    assegna(a) {
+      if (!a || !a._callId) return a;
+      const v = id(a._callId);
+      if (v !== a._callId) { a._idModello = a._callId; a._callId = v; }
+      return a;
+    },
+    // Dopo gli esiti del giro: i suoi id sono presi. Un tentativo rifatto nello stesso giro tiene i suoi.
+    chiudiGiro() { for (const [k, v] of giro) { usati.add(k); usati.add(v); } giro = new Map(); },
+  };
+}
+const perIlModello = (a) => String((a && (a._idModello || a._callId)) || '');
 
 // La risposta scritta insieme alle azioni, finita fra le note e non riscritta dall'ultimo giro (#1921.1): GLM a volte
 // chiude con la sola battuta che segue («Torniamo a noi: chi sei?»). Misurato con GLM: le riscritte stavano sopra il
@@ -81,4 +136,4 @@ function rispostaFraLeNote(note, finale) {
   return String(finale || '').trim().length < lunga.length * FINALE_CHE_NON_LA_RIPORTA ? lunga : '';
 }
 
-module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, RIPETUTA, proposteInAttesa, soloRipetute };
+module.exports = { eseguiGiro, chiudeIlTurno, rispostaFraLeNote, RIPETUTA, proposteInAttesa, idDelleChiamate, perIlModello };

@@ -120,7 +120,8 @@ async function giroOra(subito) {
   const i = scritta ? scritta.messages.length - 1 : 0;
   const m = scritta && scritta.messages[i];
   app.annuncia({ chat, i, ts: (m && m.ts) || new Date().toISOString(), testo, fuso: fondi });
-  return r;
+  // Dove è stato scritto: la fine dell'accoglienza ci appende le lezioni imparate, dove l'utente le vede (#592.5).
+  return { ...r, scritto: { chat, ts: (m && m.ts) || '' } };
 }
 
 // La prima apertura della giornata: se nella home oggi non si è detto ancora niente. Una volta al giorno: dieci schede

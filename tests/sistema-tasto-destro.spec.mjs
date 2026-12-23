@@ -58,6 +58,20 @@ const righe = (page) => riquadro(page).locator('.dash-sis-elenco .sn-select-opti
 const opzione = (page, testo) => riquadro(page).locator('.sn-select-option', { hasText: testo });
 const etichette = (page) => menuDi(page).voci.evaluateAll((vs) => vs.map((v) => v.textContent.trim()));
 
+// La riga di un'azione nel blocco della chat, srotolato come farebbe l'utente. Il blocco è quello che ha la riga, non
+// l'ultimo: dopo un OK la ripresa del turno apre un blocco suo, che compare e se ne va mentre si cerca (#2849).
+async function rigaDellaChat(page, testo) {
+  await expect(page.locator('#bubbles .dash-activity:not([data-phase="done"])')).toHaveCount(0, { timeout: 20_000 });
+  const conRiga = { has: page.locator('.dash-activity-row', { hasText: testo }) };
+  const blocco = page.locator('#bubbles .dash-activity').filter(conRiga).last();
+  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
+  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
+  const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
+  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg').filter(conRiga).last().locator('.dash-activity-seg-head').click();
+  await expect(riga).toBeVisible();
+  return riga;
+}
+
 test.afterEach(async ({ app }) => {
   await app.evaluate(() => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
@@ -75,9 +89,10 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page)).toHaveCount(2);
-  await expect(righe(page).first()).toContainText('Cuffie');
+  // Il collegato sta in cima (#2395): è quello che probabilmente si vuole adesso.
+  await expect(righe(page).first()).toContainText('Tastiera');
 
   const tastiera = opzione(page, 'Tastiera');
   await tastiera.click({ button: 'right' });
@@ -97,7 +112,7 @@ test('un dispositivo Bluetooth: le sue voci, i preferiti in cima anche riaprendo
   // Riaperta la home, il preferito resta in cima.
   await page.reload();
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toContainText('Tastiera', { timeout: 5_000 });
 
   // Copia il nome.
@@ -127,7 +142,8 @@ test('gli interruttori Bluetooth e Wi-Fi del riquadro: il tasto destro li accend
   const page = await home(app);
   for (const [v, radio, etichetta] of [['bluetooth', 'bluetooth', 'Spegni il Bluetooth'], ['rete', 'wifi', 'Spegni il Wi-Fi']]) {
     await expect(voce(page, v)).toBeVisible({ timeout: 8_000 });
-    await voce(page, v).click();
+    // Il riquadro del Bluetooth sta al tasto destro: il clic apre la sua app (#2396).
+    await voce(page, v).click(v === 'bluetooth' ? { button: 'right' } : {});
     const interruttore = opzione(page, etichetta);
     await expect(interruttore).toBeVisible();
     await interruttore.click({ button: 'right' });
@@ -158,13 +174,14 @@ test('le voci «Impostazioni … del sistema» aprono il pannello giusto di Wind
       await page.reload();
       await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
 
-      await voce(page, 'bluetooth').click();
+      await voce(page, 'bluetooth').click({ button: 'right' });
       await opzione(page, 'Cuffie').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Bluetooth del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[0]]);
       await page.keyboard.press('Escape');
 
-      await voce(page, 'rete').click();
+      // #2400 — il clic sulla rete apre la sua app: il riquadro rapido è al tasto destro.
+      await voce(page, 'rete').click({ button: 'right' });
       await opzione(page, 'Ufficio').click({ button: 'right' });
       await menuDi(page).voce('Impostazioni Wi-Fi del sistema').first().click();
       await expect.poll(aperti).toEqual([attesi[1]]);
@@ -191,15 +208,7 @@ test('le righe di Bluetooth nella chat: Annulla scollega, rispegne, e sui prefer
   await computerFinto(app, { dispositivi: [{ indirizzo: '00:11:22:33:44:55', nome: 'Cuffie', collegato: false }] });
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  const rigaDi = async (testo) => {
-    const blocco = page.locator('#bubbles .dash-activity').last();
-    await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-    if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-    const riga = blocco.locator('.dash-activity-row', { hasText: testo }).first();
-    if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-    await expect(riga).toBeVisible();
-    return riga;
-  };
+  const rigaDi = (testo) => rigaDellaChat(page, testo);
 
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'BLUETOOTH', arguments: JSON.stringify({ dispositivo: 'Cuffie', collega: true }) }] },
@@ -244,12 +253,13 @@ test('una rete Wi-Fi: Collegati e Dimentica la rete; il volume: valori pronti e 
   await computerFinto(app, { reti: ['Casa', 'Albergo'] });
   const page = await home(app);
   await expect(voce(page, 'rete')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'rete').click();
-  await expect(opzione(page, 'Collegati a Albergo')).toBeVisible();
+  await voce(page, 'rete').click({ button: 'right' });
+  const albergo = riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]');
+  await expect(albergo).toBeVisible();
 
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await albergo.click({ button: 'right' });
   const voci = await etichette(page);
-  for (const v of ['Collegati', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
+  for (const v of ['Collegati', 'Rinomina…', 'Dimentica la rete…', 'Copia il nome']) expect(voci).toContain(v);
   await menuDi(page).voce('Dimentica la rete…').first().click();
   expect(await confirmText(page)).toContain('Albergo');
   await clickConfirm(page, 'ok');
@@ -277,14 +287,7 @@ test('la riga di sistema nella chat: apre il riquadro della sua voce e si annull
   ]);
   await chiedi(page, 'volume al 60%');
   await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.livello)).toBe(60);
-  // A lavoro finito il blocco è avvolto: lo si srotola, come farebbe l'utente.
-  const blocco = page.locator('#bubbles .dash-activity').last();
-  await expect(blocco).toHaveAttribute('data-phase', 'done', { timeout: 10_000 });
-  if (await blocco.getAttribute('data-filo') === 'gomitolo') await blocco.locator('.dash-activity-head').click();
-  // La riga sta nel nodo del suo giro di azioni: si apre col suo nome.
-  const riga = blocco.locator('.dash-activity-row', { hasText: 'Volume al 60%' }).first();
-  if (!(await riga.isVisible())) await blocco.locator('.dash-activity-seg-head').last().click();
-  await expect(riga).toBeVisible();
+  const riga = await rigaDellaChat(page, 'Volume al 60%');
   await riga.click({ button: 'right' });
   const voci = await etichette(page);
   expect(voci).toContain('Apri il riquadro di sistema');
@@ -322,7 +325,7 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ bluetoothPreferiti: ['00:11:22:33:44:55'] }));
   const page = await home(app);
   await expect(voce(page, 'bluetooth')).toBeVisible({ timeout: 8_000 });
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await expect(righe(page).first()).toHaveClass(/dash-sis-preferito/);
 
   await opzione(page, 'Cuffie').click({ button: 'right' });
@@ -335,8 +338,8 @@ test('le voci di comando del tasto destro fanno quello che dicono: Collega, Togl
   await expect(righe(page).first()).not.toHaveClass(/dash-sis-preferito/);
   await page.keyboard.press('Escape');
 
-  await voce(page, 'rete').click();
-  await opzione(page, 'Collegati a Albergo').click({ button: 'right' });
+  await voce(page, 'rete').click({ button: 'right' });
+  await riquadro(page).locator('.dash-wifi-rete[data-rete="Albergo"]').click({ button: 'right' });
   await menuDi(page).voce('Collegati').first().click();
   await expect.poll(async () => (await chiamate(app)).filter((c) => c[0] === 'wifiCollega').map((c) => c[1].rete)).toEqual(['Albergo']);
   await page.keyboard.press('Escape');

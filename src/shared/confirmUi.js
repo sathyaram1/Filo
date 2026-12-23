@@ -80,6 +80,11 @@
   border-radius: var(--sn-radius, 6px);
 }
 .sn-confirm-quote:last-child { margin-bottom: 0; }
+.sn-confirm-quote-riga {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .sn-confirm-quote-voce + .sn-confirm-quote-voce {
   margin-top: 6px;
   padding-top: 6px;
@@ -384,7 +389,7 @@
     for (const x of parti) {
       if (typeof x === 'string') out.push(x);
       else if (riquadro(x) && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => String(v ?? '')) });
-      else if (riquadro(x)) out.push(x.nuda === true ? { citazione: String(x.citazione), nuda: true } : { citazione: String(x.citazione) });
+      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
     }
     return out.length ? out : null;
   }
@@ -417,6 +422,12 @@
         const r = doc.createElement('div');
         r.className = 'sn-confirm-quote-voce';
         r.textContent = String(v ?? '');
+        // `riga`: un nome scelto da altri (una cartella) non va a capo, dove una frase attaccata aprirebbe una riga sua;
+        // accorciato coi puntini, si legge intero all'hover (#1317 giro 2).
+        if (x.riga === true && !Array.isArray(x.elenco)) {
+          r.classList.add('sn-confirm-quote-riga');
+          r.title = r.textContent;
+        }
         q.appendChild(r);
       }
       el.appendChild(q);
@@ -530,17 +541,9 @@
     const doc = global.document;
     const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
     const via = (Array.isArray(scartati) ? scartati : []).map(String).filter(Boolean);
-    const L = limiti && typeof limiti === 'object' ? limiti : { immagini: 5, file: 5 };
     for (const v of voci) v.tieni = !v.problema;
-    const conta = (tipo) => voci.filter((v) => v.tieni && v.tipo === tipo).length;
-    const oltre = () => {
-      const frasi = [];
-      const im = conta('immagine');
-      const fi = conta('file');
-      if (im > L.immagini) frasi.push(`${im} immagini: ne partono al massimo ${L.immagini}, togline ${im - L.immagini}`);
-      if (fi > L.file) frasi.push(`${fi} file: ne partono al massimo ${L.file}, togline ${fi - L.file}`);
-      return frasi.join('. ');
-    };
+    // Lo stesso conto dell'invio: chi passa degli allegati ha già caricato il modulo.
+    const oltre = () => (voci.length ? global.SN_ALLEGATI_SEGNALAZIONE.fraseDeiTetti(voci.filter((v) => v.tieni), limiti) : '');
     if (!voci.length && !via.length) return { oltre };
     if (voci.length) {
       const fila = doc.createElement('div');
@@ -724,6 +727,14 @@
         title: (q('.sn-confirm-title') && q('.sn-confirm-title').textContent) || '',
         text: pezzi.map((n) => (n.nodeType === 1 && n.classList.contains('sn-confirm-quote') ? voci(n) : n.textContent)).join('\n'),
         citazioni: quote.map(voci),
+        // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
+        vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
+          const r = global.document.createRange();
+          r.selectNodeContents(c);
+          const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          const b = c.getBoundingClientRect();
+          return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
+        }),
         fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
         riquadro: primo ? {
           bg: primo.backgroundColor,

@@ -70,15 +70,12 @@ test.describe('dashboard', () => {
     expect(r?.ok).toBe(true);
     const txt = String(r.message || '');
     expect(txt.length).toBeGreaterThan(0);
-    // Feedback #356 e #598: la strada consigliata è quella che non costa niente
-    // all'utente — prima il login (fino al #598), ora il codice d'invito nella
-    // pagina Crediti — e va detta PRIMA di qualsiasi menzione della chiave API,
-    // che resta l'alternativa per chi ne ha una.
-    expect(txt.toLowerCase()).toContain('invito');
-    expect(txt).toContain('Crediti');
-    const iInvito = txt.toLowerCase().indexOf('invito');
+    // Feedback #356, #598, #3148: la strada che non costa niente all'utente (oggi l'accesso che Filo prepara da solo)
+    // va detta PRIMA della chiave propria, che resta l'alternativa per chi ne ha una.
+    expect(txt).toContain('preparando il tuo accesso');
+    const iAccesso = txt.indexOf('preparando il tuo accesso');
     const iChiave = txt.toLowerCase().indexOf('chiave');
-    if (iChiave !== -1) expect(iInvito).toBeLessThan(iChiave);
+    if (iChiave !== -1) expect(iAccesso).toBeLessThan(iChiave);
     // La vecchia formulazione che spingeva la chiave come attivazione non deve tornare.
     expect(txt).not.toContain('Imposta una chiave API nelle Opzioni per attivare Filo');
   });

@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { barraPage, comandaBarra, pannelloFermo, menuAperto } from './helpers/barra.mjs';
 
@@ -93,6 +93,8 @@ test('uno scaricamento in corso, in Scaricamenti e nella sua carta della home: Â
     await dl.keyboard.press('Escape');
 
     const h = await home(app);
+    // Il tasto destro si dÃ  alla scheda davanti: il menu sta nello strato sopra di lei (#1055.1).
+    await davanti(app, h);
     const carta = h.locator('article.dash-carta', { hasText: 'lento.bin' });
     await expect(carta).toBeVisible({ timeout: 10_000 });
     const box = await carta.boundingBox();
@@ -123,7 +125,7 @@ test('le voci di una domanda archiviata e di un programma che aspetta: Â«RiapriÂ
   const domanda = await apri(['Apri', 'Discutiamone', 'Riapri']);
   expect(domanda.map((x) => x.verbo)).toEqual(['openTab', 'discuss', 'reopen']);
   disegniDiversi(domanda);
-  const programma = await apri(['Scarica', 'Non scaricare', 'Copia percorso', 'Ri-scarica', 'Rimuovi dalla lista']);
+  const programma = await apri(['Scarica', 'Non scaricare', 'Copia percorso', 'Ri-scarica', 'Rimuovi']);
   disegniDiversi(programma);
 });
 

@@ -33,12 +33,15 @@ test('l\'Aiuto e la chat dell\'editor ricevono i cambi del giorno', () => {
 test('l\'Aiuto e la chat dell\'editor sanno ordinare il conto col marker, con le stesse regole della home', () => {
   const statico = PROMPTS.helpStatic();
   const home = PROMPTS.filoChatStatic({});
-  for (const pezzo of ['[[calc: X/<tasso> | eur]]', '| valuta]]', 'senza separatore delle migliaia', '150*20%']) {
+  for (const pezzo of ['[[calc: X/<tasso> | eur da <SIGLA>]]', '| valuta da EUR]]', 'senza separatore delle migliaia', '150*20%']) {
     assert.ok(statico.includes(pezzo), `Aiuto: manca «${pezzo}»`);
     assert.ok(home.includes(pezzo), `home: manca «${pezzo}»`);
   }
   for (const nome of ['explain', 'explainDeep']) {
-    assert.ok(PROMPTS[nome]({ selection: 'x', sentence: 'x', fxLine: cambi }).includes('senza separatore delle migliaia'), nome);
+    const testo = PROMPTS[nome]({ selection: 'x', sentence: 'x', fxLine: cambi });
+    assert.ok(testo.includes('senza separatore delle migliaia'), nome);
+    // Senza la valuta di partenza nel marker, coi cambi non aggiornati la conversione perde la nota (#1801.2).
+    assert.ok(testo.includes('[[calc: X/<tasso> | eur da <SIGLA>]]'), `${nome}: manca la valuta di partenza`);
   }
 });
 
@@ -46,6 +49,7 @@ test('le risposte dell\'Aiuto e dell\'editor escono dal main coi marker risolti'
   // La sidebar non risolve niente da sé: se il main smettesse di farlo, la bolla mostrerebbe «[[calc:».
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'chiamateModello.js'), 'utf8');
   assert.match(src, /CONTI_RISOLTI_QUI = new Set\(\[ACTIONS\.HELP\b/);
-  assert.match(src, /text: conIContiFatti\(action, messages, result\.text\)/);
-  assert.match(src, /text: conIContiFatti\(action, messages, cached\.text\)/);
+  // Il payload porta le parole dell'utente, che decidono come leggere «1.879» (#1801.3): anche la risposta in cache.
+  assert.match(src, /text: conIContiFatti\(action, messages, result\.text, payload\)/);
+  assert.match(src, /text: conIContiFatti\(action, messages, cached\.text, payload\)/);
 });

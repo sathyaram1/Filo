@@ -2,7 +2,10 @@
 
 Da qui non puoi fare un deploy (funzioni, regole), usare un segreto o le
 credenziali dell'owner, toccare le automazioni GitHub del server, né provare
-qualcosa sulla sua macchina. Il codice del server si tocca solo in un lavoro
+qualcosa sulla sua macchina. Le regole (di Firestore e di Storage, gli indici,
+la pagina delle approvazioni) però non sono un passo dell'owner: le pubblica
+GitHub subito dopo la fusione che le tocca, e l'orario fa da rete. Un lavoro
+che le cambia non apre un «da fare» per ripubblicarle. Il codice del server si tocca solo in un lavoro
 server, che riceve istruzioni sue. Sul PC dell'owner non lavora più nessuno:
 non rimandarci il feedback, e non aprirne uno per una sessione locale (le
 routine non ne aprono). Quando il feedback ha bisogno di una di queste cose

@@ -1,4 +1,4 @@
-// Ritenzione zero coi crediti di Filo (#831): ogni richiesta pagata da Filo chiede solo host che non conservano
+// Ritenzione zero con la chiave di Filo (#831): ogni richiesta pagata da Filo chiede solo host che non conservano
 // domanda e risposta, insieme alla lista di esclusione; con la chiave propria dell'utente no, coi modelli Anthropic
 // vale «solo dal produttore». Il «nessun host» che ne segue è la frase di #828, mai un ripiego senza vincolo.
 
@@ -102,7 +102,7 @@ async function bodiesFor(apiKey, model = MODEL) {
   });
 }
 
-test('coi crediti di Filo ogni tipo di richiesta chiede la ritenzione zero, insieme alla lista di esclusione', async () => {
+test('con la chiave di Filo ogni tipo di richiesta chiede la ritenzione zero, insieme alla lista di esclusione', async () => {
   globalThis.SN_WALLET_MAIN = wallet();
   for (const key of ['sk-personal', 'sk-factory', 'sk-sconosciuta']) {
     const bodies = await bodiesFor(key);
@@ -178,7 +178,7 @@ test('nessun host ammesso a ritenzione zero: la frase condivisa con funzione, mo
     assert.equal(err.code, 'NO_ALLOWED_HOST', via);
     assert.equal(err.reason, 'zdr');
     const frase = CE.sentence(CE.fromResponse({ error: err.message, code: err.code, status: err.status, provider: err.provider }));
-    assert.equal(frase, 'La funzione «Spiega (inline)» non può usare «z-ai/glm-5.3-flash» perché nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione. Scegline un altro in Opzioni → Modelli per azione.');
+    assert.equal(frase, 'La funzione «Spiega (inline)» non può usare «z-ai/glm-5.3-flash» perché nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione. Scegline un altro in Opzioni → Modelli per azione.');
     assert.equal(CE.rimedio({ code: err.code }), 'opzioni');
   }
 });
@@ -265,9 +265,9 @@ test('voce e dettatura dal cancello: la frase condivisa, con la funzione e dove 
   const model = 'hexgrad/kokoro-82m';
   const hosts = { [model]: [['DeepInfra', 'deepinfra'], ['Together', 'together']] };
   const casi = [
-    [{}, 'perché nessun fornitore ammesso lo ospita senza conservare i dati, e coi crediti di Filo è una condizione. Lo servono solo DeepInfra e Together, che non si impegnano a non conservarli.'],
-    [{ [model]: [['DeepInfra', 'deepinfra']] }, 'perché lo serve anche Together, che non si impegna a non conservare i dati, e con l\'audio non posso impedire che tocchi a lui. Coi crediti di Filo è una condizione.'],
-    [null, 'perché non so quali dei suoi fornitori si impegnano a non conservare i dati, e coi crediti di Filo è una condizione.'],
+    [{}, 'perché nessun fornitore ammesso lo ospita senza conservare i dati, e con la chiave di Filo è una condizione. Lo servono solo DeepInfra e Together, che non si impegnano a non conservarli.'],
+    [{ [model]: [['DeepInfra', 'deepinfra']] }, 'perché lo serve anche Together, che non si impegna a non conservare i dati, e con l\'audio non posso impedire che tocchi a lui. Con la chiave di Filo è una condizione.'],
+    [null, 'perché non so quali dei suoi fornitori si impegnano a non conservare i dati, e con la chiave di Filo è una condizione.'],
   ];
   for (const [zdr, motivo] of casi) {
     await withRouter({ hosts, zdr, answer: okFor }, async () => {

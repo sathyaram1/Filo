@@ -73,8 +73,11 @@ partito: lì è rossa la sentinella del ramo stesso.
 **Il segno `?`** dopo la lettera (`[2i?]`, `[1i?]`, `[e?]`) dice che il
 rilievo chiede una decisione dell'owner, su un trade-off che non si misura
 (prodotto, gusto, dati dell'utente, un costo senza il dato per stimarlo:
-CLAUDE.md § Iniziativa), e porta la sua domanda (più sotto). Non copre un
-trade-off di costo: deciso con la stima e le opzioni esposte non è un rilievo,
+CLAUDE.md § Iniziativa), e porta la sua domanda (più sotto). Un dubbio di
+gusto con due forme che costano poco non lo porta: si chiede di metterlo in
+prova, come lì dice «Gusto che si prova». Non copre un
+trade-off di costo: deciso con la stima e le opzioni esposte, o coi numeri
+misurati se è di sola ottimizzazione (memoria contro tempi), non è un rilievo,
 altrimenti è un rilievo senza `?` (criteri di verifica, punto 8). Un difetto
 non chiede decisioni. Nel testo del rilievo scrivi **l'opzione che consigli**:
 un `[2i?]` non ferma il lavoro, chi corregge applica quella e la domanda esce

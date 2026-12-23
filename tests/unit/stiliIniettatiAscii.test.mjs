@@ -11,8 +11,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
 function fileIniettati() {
-  const m = leggi('src', 'main', 'tabs.js').match(/CONTENT_STYLE_FILES\s*=\s*\[([^\]]*)\]/);
-  assert.ok(m, 'CONTENT_STYLE_FILES non trovato in tabs.js');
+  const m = leggi('src', 'main', 'tabs', 'eventi.js').match(/CONTENT_STYLE_FILES\s*=\s*\[([^\]]*)\]/);
+  assert.ok(m, 'CONTENT_STYLE_FILES non trovato in tabs/eventi.js');
   return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
 }
 

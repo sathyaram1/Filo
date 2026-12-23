@@ -35,7 +35,10 @@ nascondere, costo normale) e un segreto in un'uscita: se l'ha scritto l'utente
 vuole «conferma», se no non esce. `parola` resta per un'azione che vuole
 «conferma» a ogni livello senza essere un costo 4. Il comando del terminale che
 cancella senza cestino invece è un costo 4, come eliminare un file per sempre
-(#1909): dopo una lettura è un no (il resto della mappa dei comandi è di #538). La tabella sa anche che lo stesso
+(#1909): dopo una lettura è un no. Il resto dei comandi prende il costo dalla mappa del terminale (#1313,
+`costoDettaglio` in `src/shared/cmdClassify.js`, parti `cmdCosto.js` e `cmdPacchetti.js`): il livello 1–3 resta per
+perimetro e uscita, il costo 0–4 decide; scrivere sopra un file lo sposta prima nel cestino (2), la prima volta del
+codice di un autore sconosciuto è 4 e dopo il sì 3. La tabella sa anche che lo stesso
 testo a più di 5 destinatari nello stesso giorno chiede a ogni livello
 (`molti`), ma oggi nessuna azione lo dichiara: Filo non spedisce a più persone,
 e la prima azione che lo farà deve contarli e passarlo. Un lavoro che

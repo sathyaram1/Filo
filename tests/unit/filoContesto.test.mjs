@@ -177,8 +177,10 @@ test('un messaggio enorme resta testa e coda, e dice dove si rilegge intero', ()
 
 test('i tetti: vince l\'utente, poi l\'owner, poi il codice; fuori scala si riportano dentro', () => {
   assert.deepEqual(FC.tetti(null, null), {
-    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, cache: '1h',
-    da: { giorni: 'codice', token: 'codice', soglia: 'codice', esito: 'codice', budget: 'codice', cache: 'codice' },
+    giorni: 3, token: 100000, soglia: 70000, esito: 20000, budget: 2000000, memoria: 3000, indice: 2000, cache: '1h',
+    da: {
+      giorni: 'codice', token: 'codice', soglia: 'codice', esito: 'codice', budget: 'codice', memoria: 'codice', indice: 'codice', cache: 'codice',
+    },
   });
   assert.equal(FC.tetti({}, { cache: '5m' }).cache, '5m');
   assert.equal(FC.tetti({ cache: '1h' }, { cache: '5m' }).cache, '1h');
@@ -359,6 +361,26 @@ test('senza vettori l’argomento non si scarta perché torna in una seconda con
       assert.equal(presi[0].tratto.titolo, 'Viaggio a Lisbona');
     }
   }
+});
+
+test('senza vettori, in un archivio grande, una domanda fatta di parole comuni non ripesca uno scambio a caso (#1711.1)', () => {
+  require(join(ROOT, 'src', 'shared', 'chatArchive.js'));
+  // Trenta conversazioni vecchie: «progetto» in metà, «riunione» in metà, tutte e due insieme in otto. «Lisbona» in una.
+  const vecchi = [];
+  for (let i = 0; i < 30; i++) {
+    const cosa = i % 2 === 0 ? 'aggiorna il progetto' : 'scrivi la mail a Giulia';
+    const quando = i < 15 ? 'prima della riunione' : 'entro sera';
+    vecchi.push(...scambio(`c-${i}`, 24 * 5 + i, `${cosa} ${quando}${i === 4 ? ' a Lisbona' : ''}`, `Fatto, ecco la bozza ${i}.`));
+  }
+  vecchi.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+  const tratti = FC.tratti(vecchi);
+  const insieme = tratti.filter((t) => /progetto/.test(t.testo) && /riunione/.test(t.testo)).map((t) => t.chat);
+  assert.equal(new Set(insieme).size, 8, 'lo scambio da non ripescare c\'è, e più d\'uno');
+  for (const q of ['la riunione sul progetto', 'il progetto della riunione?', 'come va il progetto? e la riunione?']) {
+    assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
+  }
+  // L'altro lato: una parola rara accanto a una comune ritrova il suo scambio.
+  assert.deepEqual(FC.ricordiPerParole('la riunione di Lisbona', tratti).map((r) => r.tratto.chat), ['c-4']);
 });
 
 test('una frase di cortesia detta una volta sola in una conversazione vecchia non la ripesca a ogni ripetizione', () => {

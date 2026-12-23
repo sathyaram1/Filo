@@ -2,12 +2,13 @@
 // strumenti portano dentro testo che il server non vede, e il gancio PostToolUse che lo annota. Non decide la fiducia
 // (la tiene il server) e non blocca mai uno strumento. Prove: tests/unit/lettureEsterne.test.mjs.
 
-import { realpathSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { spawn as avviaProcesso } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as B from './biglietto-locale.mjs';
+import { URL_SERVER } from './git-server.mjs';
 import { cartellaDelServer } from './ramo-server.mjs';
 
 // Gli strumenti di Claude Code che non portano dentro niente da fuori. Elenco chiuso: uno che non c'è, anche nuovo o
@@ -35,6 +36,8 @@ export const MCP_SENZA_LETTURA = Object.freeze([
   'mcp__Claude_Code_Remote__unarchive_session',
   'mcp__Claude_Code_Remote__interrupt_session',
   'mcp__Claude_Code_Remote__unwatch_url',
+  'mcp__Claude_Code_Remote__unsubscribe_pr_activity',
+  'mcp__Claude_Code_Remote__add_repo',
   // L'app desktop: la lista dei passi e il riassunto del turno vanno all'app, e torna solo la sua conferma (#1252).
   'mcp__ccd_turn__update_plan',
   'mcp__ccd_turn__wrap_up',
@@ -44,6 +47,46 @@ export const MCP_SENZA_LETTURA = Object.freeze([
 const CCD_SENZA_LETTURA =Object.freeze(['mark_chapter']);
 const RE_CCD_SENZA_LETTURA = new RegExp(`^mcp__ccd(?:_[A-Za-z0-9-]+)+__(?:${CCD_SENZA_LETTURA.join('|')})$`);
 const mcpSenzaLettura = (nome) => MCP_SENZA_LETTURA.includes(nome) || RE_CCD_SENZA_LETTURA.test(nome);
+// Questo carica nel turno dopo CLAUDE.md, abilità ed estensioni della cartella registrata: pulito solo se l'origin
+// git di quella cartella è il repo dichiarato e sta sotto il proprietario di Filo; owner e repo dell'input da soli li
+// scrive chi chiama (#2026, controllo di sicurezza).
+export const MCP_SOLO_DEL_PROPRIETARIO = Object.freeze(['mcp__Claude_Code_Remote__register_repo_root']);
+const PROPRIETARIO = /github\.com\/([^/]+)\//.exec(URL_SERVER)[1].toLowerCase();
+
+/** `{ owner, repo }` in minuscolo da un indirizzo git di github.com, null per ogni altra forma. PURA. */
+export function repoGithub(url) {
+  const m = /^(?:https:\/\/(?:[^@/\s]+@)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/
+    .exec(String(url || '').trim());
+  return m ? { owner: m[1].toLowerCase(), repo: m[2].toLowerCase() } : null;
+}
+
+function delProprietario(dati, origine) {
+  const owner = typeof dati.owner === 'string' ? dati.owner.toLowerCase() : '';
+  const repo = typeof dati.repo === 'string' ? dati.repo.toLowerCase() : '';
+  const cartella = typeof dati.directory === 'string' ? dati.directory : '';
+  if (owner !== PROPRIETARIO || !repo || !cartella || typeof origine !== 'function') return false;
+  let vero = null;
+  try { vero = repoGithub(origine(cartella)); } catch (_) { return false; }
+  return !!vero && vero.owner === PROPRIETARIO && vero.repo === repo;
+}
+
+/**
+ * L'url di `remote "origin"` dal `.git/config` della cartella stessa, '' se non c'è. Il file e non `git -C`: git
+ * salirebbe fino a un repo che contiene la cartella, e la cartella registrata deve essere lei il clone.
+ */
+export function origineDelClone(cartella) {
+  try {
+    if (!path.isAbsolute(String(cartella))) return '';
+    let sezione = '';
+    for (const riga of readFileSync(path.join(cartella, '.git', 'config'), 'utf8').split(/\r?\n/)) {
+      const testa = /^\s*\[\s*([^\]]+?)\s*\]\s*$/.exec(riga);
+      if (testa) { sezione = testa[1].replace(/\s+/g, ' '); continue; }
+      const url = /^\s*url\s*=\s*(.+?)\s*$/i.exec(riga);
+      if (url && sezione === 'remote "origin"') return url[1].replace(/^"(.*)"$/, '$1');
+    }
+  } catch (_) { /* niente clone */ }
+  return '';
+}
 
 const pulisci = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 
@@ -64,7 +107,7 @@ export function matcherDelGancio() {
 function cercaSoloStrumentiDiClaude(query) {
   const m = /^\s*select:([\s\S]*)$/.exec(String(query || ''));
   const nomi = m ? m[1].split(',').map((s) => s.trim()) : [];
-  return nomi.length > 0 && nomi.every((n) => mcpSenzaLettura(n) || (/^[A-Za-z][A-Za-z0-9_]*$/.test(n) && !/^mcp/i.test(n)));
+  return nomi.length > 0 && nomi.every((n) => mcpSenzaLettura(n) || MCP_SOLO_DEL_PROPRIETARIO.includes(n) || (/^[A-Za-z][A-Za-z0-9_]*$/.test(n) && !/^mcp/i.test(n)));
 }
 
 function relativo(file, cartella, P, win) {
@@ -127,8 +170,8 @@ function conCasa(p, casa, win) {
 
 /**
  * Il motivo con cui la chiamata sporca il biglietto, '' se non porta dentro testo esterno. `input` = lo stdin del
- * gancio; `ctx` = contestoLettura (cartelle e file fidati, cartelle di Claude, `sessione`, `win`, `casa`, `canonico`). PURA
- * con un `canonico` puro.
+ * gancio; `ctx` = contestoLettura (cartelle e file fidati, cartelle di Claude, `sessione`, `win`, `casa`, `canonico`,
+ * `origine`). PURA con `canonico` e `origine` puri.
  */
 export function motivoLettura(input, ctx = {}) {
   const nome = String((input && input.tool_name) || '');
@@ -156,6 +199,9 @@ export function motivoLettura(input, ctx = {}) {
   }
   if (nome === 'Skill' || nome === 'SlashCommand') return richiamoDaEstensione(nome, dati);
   if (nome === 'ToolSearch') return cercaSoloStrumentiDiClaude(dati.query) ? '' : 'ToolSearch';
+  if (MCP_SOLO_DEL_PROPRIETARIO.includes(nome)) {
+    return delProprietario(dati, ctx.origine) ? '' : `${pulisci(nome, 120)} (${pulisci(dati.owner, 40)}/${pulisci(dati.repo, 100)})`;
+  }
   if (nome.startsWith('mcp__')) return mcpSenzaLettura(nome) ? '' : pulisci(nome, 160);
   if (nome !== 'Read' && nome !== 'Grep') return puoLeggereFuori(nome) ? pulisci(nome, 160) : '';
   const grezzo = percorsoLetto(nome, dati);
@@ -216,7 +262,8 @@ function canonicoVero(p) {
 
 /**
  * Le cartelle temporanee di Claude Code per i progetti `radici` (`<tmp>/claude[-uid]/<progetto>`): ci tiene le uscite
- * dei comandi in sottofondo e gli appunti, e leggerle è leggere la shell, che non sporca. PURA.
+ * dei comandi in sottofondo e gli appunti, e leggerle è leggere la shell, che non sporca. Gli appunti dell'app del PC
+ * (`<tmp>/claude/s/<n>/scratchpad`) no: da qui non si sa quali sono di questa sessione (#3293). PURA.
  */
 export function cartelleTemporaneeDiClaude(radici, { env = {}, tmp = [], uid = null, win = false } = {}) {
   const P = win ? path.win32 : path.posix;
@@ -227,10 +274,15 @@ export function cartelleTemporaneeDiClaude(radici, { env = {}, tmp = [], uid = n
   return [...new Set(basi.flatMap((b) => nomi.flatMap((n) => progetti.map((p) => P.join(P.resolve(b), n, p)))))];
 }
 
+// I file dell'owner sopra il repo che la sessione locale e i suoi sotto-agenti devono leggere (#3293). Nient'altro di
+// quella cartella: ci stanno anche report e laboratori.
+export const REGOLE_DEI_SOTTOAGENTI = 'SOTTOAGENTI-LOCALI.md';
+export const FILE_FIDATI_SOPRA_IL_REPO = Object.freeze(['LOCAL.md', REGOLE_DEI_SOTTOAGENTI]);
+
 /**
  * Dove si legge senza sporcarsi: il repo (anche da una sua worktree, e la cartella del progetto), il checkout del
- * server accanto, la cartella temporanea di Claude del progetto, LOCAL.md sopra il repo, che la sessione locale deve
- * leggere; e nella cartella di Claude dell'utente (`claude`) le parti ammesse, con la storia di `sessione`.
+ * server accanto, la cartella temporanea di Claude del progetto, FILE_FIDATI_SOPRA_IL_REPO; e nella cartella di Claude
+ * dell'utente (`claude`) le parti ammesse, con la storia di `sessione`.
  */
 export function contestoLettura({ cwd = process.cwd(), env = process.env, sistema = process.platform, biglietti = [], sessione = '' } = {}) {
   const win = sistema === 'win32';
@@ -253,10 +305,11 @@ export function contestoLettura({ cwd = process.cwd(), env = process.env, sistem
   const tmp = [...new Set([tmpdir(), ...(win ? [] : ['/tmp'])])];
   const temporanee = cartelleTemporaneeDiClaude(radici, { env, tmp, uid, win });
   const cartelle = [...radici, ...(server ? [P.dirname(server)] : []), ...temporanee].map((c) => canonicoVero(P.resolve(c)));
-  const file = radici.map((r) => canonicoVero(P.join(P.dirname(P.resolve(r)), 'LOCAL.md')));
+  const file = radici.flatMap((r) => FILE_FIDATI_SOPRA_IL_REPO.map((f) => canonicoVero(P.join(P.dirname(P.resolve(r)), f))));
   return {
     cwd, win, casa: homedir(), cartelle: [...new Set(cartelle)], file: [...new Set(file)], canonico: canonicoVero,
     claude: [...new Set(claude.map((c) => canonicoVero(P.resolve(c))))], sessione: String(sessione || '').trim(),
+    origine: origineDelClone,
   };
 }
 
@@ -276,12 +329,12 @@ export function avviaConsegna(percorso, { env = process.env, motivo = '' } = {})
  * sessione (session_id dallo stdin) e ne lancia la consegna in sottofondo. Mai un'eccezione, mai un'attesa sul server.
  * @returns {{ esito: string, motivo?: string }}
  */
-export function gancio({ input = {}, env = process.env, nowMs = Date.now(), avvia = avviaConsegna, contesto = contestoLettura } = {}) {
+export function gancio({ input = {}, env = process.env, nowMs = Date.now(), avvia = avviaConsegna, contesto = contestoLettura, origine = origineDelClone } = {}) {
   try {
     if (env.FILO_ROUTINE) return { esito: 'routine' };
     if (!input || typeof input !== 'object' || !puoLeggereFuori(input.tool_name)) return { esito: 'nessuna lettura esterna' };
     // Le cartelle fidate (altre chiamate a git) servono solo a chi legge un percorso: per il resto il motivo si sa subito.
-    const subito = percorsoLetto(String(input.tool_name || ''), input.tool_input || {}) ? null : motivoLettura(input);
+    const subito = percorsoLetto(String(input.tool_name || ''), input.tool_input || {}) ? null : motivoLettura(input, { origine });
     if (subito === '') return { esito: 'nessuna lettura esterna' };
     const cwd = String(input.cwd || env.CLAUDE_PROJECT_DIR || process.cwd());
     const sessione = String(input.session_id || '').trim();

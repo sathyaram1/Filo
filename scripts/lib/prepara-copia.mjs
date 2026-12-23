@@ -4,9 +4,11 @@
 
 import { ensureCommentChar } from './carattere-commento.mjs';
 import { ensureDriverNovita } from './driver-novita.mjs';
+import { ensureDriverElenchi } from './driver-elenchi.mjs';
 
 export function preparaCopia(root) {
   const commento = ensureCommentChar(root);
   const novita = ensureDriverNovita(root);
-  return { ok: commento.ok && novita.ok, commento, novita };
+  const elenchi = ensureDriverElenchi(root);
+  return { ok: commento.ok && novita.ok && elenchi.ok, commento, novita, elenchi };
 }

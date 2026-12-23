@@ -41,8 +41,9 @@ test('gli avvisi che compongono la frase da sé passano la risposta d\'errore pe
   assert.match(tp, /toast_page_translate_failed[^\n]*rimedio:\s*result\.errore/);
   assert.match(tp, /toast_page_translate_stopped[\s\S]{0,200}rimedio:\s*result\.errore/);
   assert.match(leggi('src/shared/ascolto.js'), /avvisa\(fraseTrascrizione\(res\),\s*res\)/);
-  // L'avviso dei crediti finiti che il main manda a ogni scheda, e la porta che lo mostra.
-  assert.match(leggi('src/main/services/handlers/wallet.js'), /type: MSG\.SHOW_TOAST, text: text\.charAt[^\n]*rimedio:/);
+  // L'avviso dei crediti finiti nella barra della finestra (#1509), e chi ne fa il tasto.
+  assert.match(leggi('src/main/services/handlers/wallet.js'), /avvisoDiFilo\(\{ text: text\.charAt[^\n]*rimedio:/);
+  assert.match(leggi('src/main/services/avvisoFinestra.js'), /rimedioPagina\(m\.rimedio\)[\s\S]{0,200}apriFilo: pagina\.url/);
   assert.match(leggi('src/content/content.js'), /rimedio: msg\.rimedio/);
 });
 
@@ -64,7 +65,7 @@ test('descrizione delle immagini, «Leggi», titolo e riassunto dell\'Editor e f
   assert.doesNotMatch(editor, /catch \([^)]*\) \{\s*if \([^)]*\) showEditorToast\('Non sono riuscito a generare il (titolo|riassunto)\.'\)/);
   assert.match(editor, /avvisoNonGenerato\('il titolo', r\)/);
   assert.match(editor, /avvisoNonGenerato\((?:manuale \? )?'il riassunto'(?: : 'il riassunto automatico')?, r\)/);
-  assert.match(leggi('src/main/services/handlers/scryfall.js'), /\.\.\.\(rimedio \? \{ rimedio \} : \{\}\)/);
+  assert.match(leggi('src/main/services/chatDeiMazzi.js'), /\.\.\.\(st\.rimedio \? \{ rimedio: st\.rimedio \} : \{\}\)/);
 });
 
 test('il «Parere di Filo» mancato non si richiede da solo, e il main dice perché manca', () => {
@@ -73,6 +74,23 @@ test('il «Parere di Filo» mancato non si richiede da solo, e il main dice perc
   assert.match(pagina, /if \(!op && !pending && !errore\) requestOpinions/);
   assert.match(leggi('src/main/services/handlers/decks.js'), /mancanti\[id\] = cards\[id\] \? senzaParere\(\) : SENZA_DATI/);
   assert.match(pagina, /erroreDelParere\(mancanti\[id\] \|\| \{\}\)/);
+});
+
+// #1302.2 — la chat dei mazzi e il parere sui mazzi portano alle pagine gli stessi dettagli di ogni altro canale, dal
+// pezzo condiviso: una loro copia restava senza memoria e misure della finestra.
+test('chat e parere dei mazzi prendono i dettagli dell\'errore dal pezzo condiviso, memoria e finestra comprese', () => {
+  const CE = globalThis.SN_CHAT_ERRORS;
+  const e = Object.assign(new Error('OpenRouter 400: x'), { code: 'TETTO_RISPOSTA', maxTokens: 65536, finestra: 128000, memoria: true });
+  assert.deepEqual(CE.rimedioDellErrore(e), { code: 'TETTO_RISPOSTA', maxTokens: 65536, finestra: 128000, memoria: true });
+  assert.deepEqual(CE.rimedioDellErrore(new Error('boh')), {});
+  const ricomposto = CE.fromResponse({ error: 'x', ...CE.rimedioDellErrore(e) });
+  assert.equal(ricomposto.finestra, 128000);
+  for (const f of ['src/main/services/chatDeiMazziStrumenti.js', 'src/main/services/handlers/decks.js']) {
+    const s = leggi(f);
+    assert.match(s, /CE\.rimedioDellErrore\(e\)/, f);
+    assert.doesNotMatch(s, /Number\(e\.maxTokens\)/, `${f}: una copia dei dettagli resta indietro`);
+  }
+  assert.doesNotMatch(leggi('src/pages/decks/decks.js'), /Number\(r\.maxTokens\)/);
 });
 
 // «Modelli predefiniti» è una scheda della Gestione: una frase d'errore che ci manda chi usa Filo lo lascia senza strada.

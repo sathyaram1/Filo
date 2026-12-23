@@ -1,5 +1,5 @@
 'use strict';
-// IL CAMPANELLO DELLE FUSIONI IN ATTESA (SPEC-RIDISEGNO-MAX.md §10).
+// IL CAMPANELLO DELLE FUSIONI IN ATTESA (docs/SPEC-RIDISEGNO-MAX.md §10).
 //
 // IL GUASTO CHE CHIUDE
 //   Quando i controlli del server fermano una fusione, il terminale dice
@@ -70,7 +70,7 @@ const FOCUS_MIN_MS = 5 * 60 * 1000;
 // `FILO_USER_DATA` prima di tutto: nei test ogni run ha il suo campanello. Fuori, la
 // cartella temporanea è la sola che main ed script calcolano uguale: se diverge, è muto.
 function baseDir(base) {
-  return String(base || process.env.FILO_USER_DATA || os.tmpdir());
+  return String(base || require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') || os.tmpdir());
 }
 function signalDir(base) {
   return path.join(baseDir(base), DIR_NAME);

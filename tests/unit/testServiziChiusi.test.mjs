@@ -176,7 +176,8 @@ test('ogni file delle prove che apre Filo lo fa coi servizi chiusi', () => {
       if (statSync(p).isDirectory()) giro(p);
       else if (/\.m?js$/.test(nome)) {
         const codice = readFileSync(p, 'utf8').split('\n').filter((r) => !/^\s*(\/\/|\*|\/\*)/.test(r)).join('\n');
-        if (/electron\.launch\s*\(/.test(codice) && !/NODE_ENV:\s*['"]test['"]|FILO_SERVIZI_CHIUSI:\s*['"]1['"]/.test(codice)) senza.push(relative(ROOT, p));
+        // `_electron.launch` sta solo nella porta (helpers/electronAlTurno.mjs), che passa l'ambiente di chi la chiama.
+        if (/(?<![\w$])electron\.launch\s*\(/.test(codice) &&!/NODE_ENV:\s*['"]test['"]|FILO_SERVIZI_CHIUSI:\s*['"]1['"]/.test(codice)) senza.push(relative(ROOT, p));
       }
     }
   };

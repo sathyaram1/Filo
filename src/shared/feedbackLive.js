@@ -1,4 +1,4 @@
-// Aggiornamento continuo di Gestione e Feedback: la logica pura (confronto, fusione,
+// Aggiornamento continuo di Gestione: la logica pura (confronto, fusione,
 // quando girare, cosa è arrivato, dove tenere lo scorrimento), senza rete; il giro della pagina sta in feedbackLivePagina.js.
 // Le regole: patterns/dati-che-cambiano-altrove-cloud-si-chiede-la-versione.md
 // e patterns/chi-guarda-in-continuo-chiede-cosa-e-cambiato.md (#676).
@@ -121,9 +121,11 @@
     for (const k of campiTolti(vecchio, nuovo)) delete fuso[k];
     if (!vecchio._proiezione) {
       // Il documento c'è, ma sul server è cambiato: si mostra questo e si
-      // rilegge quando serve, invece di svuotare il pannello adesso.
+      // rilegge quando serve, invece di svuotare il pannello adesso. Alla
+      // stessa versione non è cambiato niente, e non si rilegge (#1332).
       delete fuso._proiezione;
-      fuso._dettaglioVecchio = true;
+      const stessa = !!vecchio._updateTime && vecchio._updateTime === nuovo._updateTime;
+      if (!stessa) fuso._dettaglioVecchio = true;
     }
     // Una lettura che non è tornata resta tale finché non è l'utente a
     // riprovare: un giro in sottofondo che la dimentica la fa ricomprare a
@@ -147,6 +149,28 @@
       byId.set(String(fb._id), fondi(mia, fb));
     }
     return Array.from(byId.values()).sort((a, b) => createdMs(b) - createdMs(a));
+  }
+
+  // Gli id che una pagina chiede di seguire, puliti e TUTTI: il tetto lo guarda il giro sull'insieme delle pagine, che
+  // lo dice e si riallinea (#676.2). Tagliati qui, il giro vedeva la lista già corta e non avvisava mai. `oltre`: quanti
+  // stanno sopra il tetto, per l'avviso della pagina.
+  function seguitiDaRichiesta(watch, tetto = SEGUITI_TETTO) {
+    const ids = Array.from(new Set((Array.isArray(watch) ? watch : []).map((s) => String(s || ''))
+      .filter((s) => /^[A-Za-z0-9_-]{1,120}$/.test(s))));
+    return { ids, oltre: Math.max(0, ids.length - tetto) };
+  }
+
+  // Una ricarica intera della lista (#1332): chi c'è e in che ordine lo dice la lista nuova, ma il documento intero
+  // già in mano resta, fuso come al giro: il pannello aperto non torna a «Caricamento».
+  function ricarica(vecchia, nuova) {
+    const mie = new Map();
+    for (const fb of Array.isArray(vecchia) ? vecchia : []) if (fb && fb._id) mie.set(String(fb._id), fb);
+    return (Array.isArray(nuova) ? nuova : []).map((fb) => {
+      const mia = fb && fb._id ? mie.get(String(fb._id)) : null;
+      if (!mia) return fb;
+      if (mia._updateTime && fb._updateTime && fb._updateTime < mia._updateTime) return mia;
+      return fondi(mia, fb);
+    });
   }
 
   // Cosa fare a un battito dell'orologio. `motivo`: 'battito' | 'rientro'.
@@ -219,7 +243,7 @@
     };
   }
 
-  // Una pagina che tiene solo i più recenti (la pagina Feedback) non fa entrare dal riallineamento i feedback
+  // Una pagina che tiene solo i più recenti non fa entrare dal riallineamento i feedback
   // più vecchi della sua finestra: un ricaricamento non li mostrerebbe. `soglia` = createdAt del più vecchio
   // caricato (ms), null = nessuna finestra. Una versione senza data entra: meglio una riga in più che una persa.
   function nellaFinestra(added, remote, soglia) {
@@ -534,7 +558,7 @@
   global.SN_FEEDBACK_LIVE = {
     POLL_MS, CLOCK_MS, RIENTRO_MIN_MS, GIRO_BLOCCATO_MS, FERMA_DOPO_MS, LISTA_IN_USO_MS,
     RECONCILE_MS, CONTROLLO_MS, OVERLAP_MS, SEGUITI_MS, SEGUITI_TETTO, REGISTRO_SEGUI_MS, createdMs,
-    diffVersions, applyChanges, decidiGiro, listaFerma, arrivi, statoCambiato, fusioniDa, nellaFinestra,
+    diffVersions, applyChanges, ricarica, seguitiDaRichiesta, decidiGiro, listaFerma, arrivi, statoCambiato, fusioniDa, nellaFinestra,
     ancoraScorrimento, scrollDaAncora, listaInUso, makeWatcher,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

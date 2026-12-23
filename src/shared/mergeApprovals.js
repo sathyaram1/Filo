@@ -1,6 +1,6 @@
 // L'AVVISO DELLE FUSIONI IN ATTESA — superficie dell'owner, un pezzo solo.
 //
-// PERCHÉ ESISTE (SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Il controllo deterministico di sicurezza del server blocca le fusioni che
 //   toccano le aree protette: le guardie, gli automatismi, le regole del
 //   database, le chiavi, l'aggiunta di dipendenze. È giusto per il lavoro delle
@@ -334,7 +334,7 @@
   function dopoIlConflitto(req) {
     if (siRiallineaDaSola(req)) return RIALLINEA_DA_SOLA;
     return originOf(req) === 'routine'
-      ? 'Questo lavoro non si riallinea da solo: rimetti la sua pratica In coda per un giro nuovo.'
+      ? 'Questo lavoro non si riallinea da solo: rimetti la sua pratica nella Fila per un giro nuovo.'
       : 'Rifai la base del ramo e rilancia npm run finish.';
   }
 
@@ -351,11 +351,21 @@
     bad_branch: 'il nome del ramo non si può riallineare',
     bad_sha: 'il commit approvato non ha la forma di uno sha',
     github_unreachable: 'GitHub non rispondeva',
+    github_limite: 'GitHub aveva finito le richieste concesse al server',
     github_no_token: 'il server non aveva la credenziale con cui scrive',
     github_404: 'GitHub non ha trovato il commit',
   };
+  // Il limite di GitHub (#3536) passa da sé, alla sua ora: '' se il no ha un altro motivo. PURA.
+  function fraseDelLimite(r) {
+    if (!r || String(r.reason || '') !== 'github_limite') return '';
+    var d = new Date(Date.parse(String(r.riparteAlle || '')) + 59999); // al minuto dopo: ripremere prima darebbe lo stesso no
+    var quando = isNaN(d) ? 'fra qualche minuto' : 'dopo le ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+    return 'GitHub ha finito le richieste concesse al server: riprova ' + quando + '.';
+  }
+
   function realignReasonText(reason) {
-    var s = String(reason == null ? '' : reason).trim();
+    // Il dettaglio del limite ripete la frase con l'ora in formato tecnico, e qui l'ora non serve: il lavoro riparte da sé.
+    var s = String(reason == null ? '' : reason).trim().replace(/\bgithub_limite \([^)]*\)/g, 'github_limite');
     if (!s) return '';
     return s.replace(/[a-z][a-z0-9_]*/g, function (tok) {
       return Object.prototype.hasOwnProperty.call(REALIGN_REASONS, tok) ? REALIGN_REASONS[tok] : tok;
@@ -414,10 +424,43 @@
     if (v.outcome === 'merged') return ria ? 'approvata, riallineata e fusa' : 'approvata e fusa';
     if (v.outcome === 'conflict') return 'approvata, ma in conflitto';
     if (v.outcome === 'stale') return ria ? 'riallineata, chiede di nuovo' : 'decaduta';
+    // #3173: il sì dato insieme al salto del controllo di sicurezza, in una richiesta sola.
+    if (v.outcome === 'col_salto') return 'approvata col salto del controllo';
     if (v.discarded) return 'scartata';
     if (v.used) return 'approvata';
     return 'scaduta senza risposta';
   }
+
+  /**
+   * La risposta del server a un sì o a uno scarto, nella forma che legge outcomeMessage. PURA.
+   * Un posto solo per Filo e per la pagina da browser: il main che ne copiava metà perdeva `esito` (#2199.6).
+   */
+  function rispostaPerCard(r, ripiego) {
+    if (!r) return { ok: false, error: 'Il server non ha risposto.' };
+    var limite = r.ok === false ? fraseDelLimite(r) : '';
+    if (limite) return { ok: false, error: limite, reason: String(r.reason), riparteAlle: String(r.riparteAlle || '') };
+    if (r.ok === false) return { ok: false, error: String(r.detail || r.reason || ripiego || 'Non è riuscita.') };
+    var out = { ok: true };
+    // `detail` a esito riuscito è il seguito del sì (il comando da lanciare sul PC, #2199.10).
+    ['result', 'esito', 'sha', 'headSha', 'newRequest', 'realignReason', 'reason', 'detail'].forEach(function (k) {
+      if (r[k] != null && r[k] !== '') out[k] = String(r[k]);
+    });
+    if (r.realigned && typeof r.realigned === 'object') {
+      out.realigned = {
+        from: String(r.realigned.from || ''),
+        to: String(r.realigned.to || ''),
+        mainSha: String(r.realigned.mainSha || ''),
+      };
+    }
+    if (Array.isArray(r.newBlocks)) out.newBlocks = r.newBlocks;
+    return out;
+  }
+
+  // `chiusa`: il server ha già consumato la richiesta, o non c'è più. Un altro sì risponderebbe solo «già stata usata»
+  // e cancellerebbe la frase che dice dov'è andato il lavoro (#2199.7): la card resta spenta.
+  function chiusa(msg) { msg.chiusa = true; return msg; }
+  /** La richiesta di questo esito non si può più approvare né scartare. PURA. */
+  function richiestaChiusa(msg) { return !!(msg && msg.chiusa); }
 
   // L'esito di un'approvazione, detto all'owner: mai il motivo tecnico lasciato lì da
   // interpretare, sempre cosa è successo e cosa fare adesso. PURA.
@@ -425,9 +468,12 @@
     var r = reply || {};
     var retry = howToRetry(req);
     if (r.ok === false || r.error) {
+      var limite = fraseDelLimite(r);
+      if (limite) return { kind: 'warn', text: 'Nessuna fusione è avvenuta e la richiesta resta aperta. ' + limite };
       var err = String(r.error || r.detail || r.reason || '');
+      // Gli altri rifiuti si leggono da un testo che può parlare d'altro («sessione scaduta»): il tasto resta, si riprova.
       if (/scadut/i.test(err)) return { kind: 'warn', text: 'La richiesta è scaduta. ' + retry };
-      if (/già stata usata|already_used/i.test(err)) return { kind: 'warn', text: 'Questa richiesta era già stata usata.' };
+      if (/già stata usata|already_used/i.test(err)) return chiusa({ kind: 'warn', text: 'Questa richiesta era già stata usata.' });
       if (/scartat|discarded/i.test(err)) return { kind: 'warn', text: 'Questa richiesta era stata scartata.' };
       if (/non esiste|not_found/i.test(err)) return { kind: 'warn', text: 'Questa richiesta non c’è più.' };
       if (/github_no_token/i.test(err)) return { kind: 'err', text: 'Il server non ha la credenziale con cui scrive: nessuna fusione è avvenuta.' };
@@ -436,36 +482,38 @@
     }
     var shaTxt = r.sha ? ' (' + shortSha(r.sha) + ')' : '';
     var ria = !!(r.realigned && typeof r.realigned === 'object');
+    // Ogni risultato che il server conosce ha consumato la richiesta (fusa, rimandata, decaduta, in conflitto, scartata).
     if (r.result === 'merged') {
-      return ria
+      return chiusa(ria
         ? { kind: 'ok', text: 'Fatto: main era andato avanti, il server ha riallineato il ramo, rifatto i controlli e fuso' + shaTxt + '.' }
-        : { kind: 'ok', text: 'Fatto: il lavoro è su main' + shaTxt + '.' };
+        : { kind: 'ok', text: 'Fatto: il lavoro è su main' + shaTxt + '.' });
     }
     if (r.result === 'conflict') {
       var tentativo = realignFailureText(r.realignReason);
-      return { kind: 'warn', text: 'Main è andato avanti e le modifiche non si incastrano da sole. '
-        + (tentativo ? tentativo + ' ' : '') + dopoIlConflitto(req) };
+      return chiusa({ kind: 'warn', text: 'Main è andato avanti e le modifiche non si incastrano da sole. '
+        + (tentativo ? tentativo + ' ' : '') + dopoIlConflitto(req) });
     }
     if (r.result === 'stale') {
       // Riallineata dal server: la richiesta vecchia è consumata ma il lavoro non è perso e non
       // c'è niente da rilanciare — la scheda nuova, con la sola differenza, arriva nell'elenco.
       if (ria) {
-        return {
+        return chiusa({
           kind: 'warn',
           reload: true,
           text: 'Main era andato avanti: il server ha riallineato il ramo, ma i controlli hanno trovato qualcosa che non avevi visto. C’è una richiesta nuova con solo quella differenza.',
-        };
+        });
       }
-      return { kind: 'warn', text: 'Il ramo è andato avanti dopo i controlli: la richiesta decade. ' + retry };
+      return chiusa({ kind: 'warn', text: 'Il ramo è andato avanti dopo i controlli: la richiesta decade. ' + retry });
     }
-    if (r.result === 'discarded') return { kind: 'ok', text: 'Scartata.' };
+    if (r.result === 'discarded') return chiusa({ kind: 'ok', text: 'Scartata.' });
     // Il sì a un ramo del server: la fusione la fa il server, quando i suoi controlli sono verdi.
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
-    if (r.result === 'server' && r.esito === 'al_pc') return { kind: 'ok', text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' };
+    // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
+    if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
-    if (r.result === 'server' && r.esito === 'rimandato') return { kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' };
-    if (r.result === 'server' && r.esito === 'all_owner') return { kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' };
-    if (r.result === 'server') return { kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' };
+    if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
+    if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
+    if (r.result === 'server') return chiusa({ kind: 'ok', text: 'Approvata: il server riprende e porta il lavoro su main appena i suoi controlli sono verdi.' });
     return { kind: 'warn', text: 'Esito inatteso: nessuna fusione è avvenuta.' };
   }
 
@@ -950,8 +998,12 @@
           var msg = outcomeMessage(reply, req);
           fermaTic();
           say(msg);
-          if ((msg.kind === 'ok' || msg.reload) && o.onDone) { finita(); o.onDone(); }
-          else setBusy(false);
+          if (!richiestaChiusa(msg)) setBusy(false);
+          else {
+            finita();
+            // La rilettura toglie la card: solo quando l'esito resta detto altrove, o la frase sparirebbe con lei.
+            if ((msg.kind === 'ok' || msg.reload) && !msg.resta && o.onDone) o.onDone();
+          }
         })
         .catch(function (e) {
           fermaTic();
@@ -974,7 +1026,8 @@
           var msg = outcomeMessage(reply, req);
           if (msg.kind === 'ok' && o.onDone) { finita(); o.onDone(); return; }
           say(msg);
-          setBusy(false);
+          if (richiestaChiusa(msg)) finita();
+          else setBusy(false);
         })
         .catch(function (e) {
           say(outcomeMessage({ ok: false, error: (e && e.message) || String(e) }, req));
@@ -995,8 +1048,8 @@
     if (volo) segui(volo.attesa || ATTESA_CLIC, volo.risposta, volo.daMs);
     else if (prima) {
       say(prima);
-      // Già fusa, scartata o sostituita: non c'è più niente da approvare finché la rilettura non la toglie.
-      if (prima.kind === 'ok' || prima.reload) { setBusy(true); finita(); }
+      // Consumata dal server: non c'è più niente da approvare finché la rilettura non la toglie.
+      if (richiestaChiusa(prima)) { setBusy(true); finita(); }
     }
     return card;
   }
@@ -1005,8 +1058,8 @@
   // `inCorso` lo sa solo chi conosce la pratica (Gestione, dal suo stato); `null` = non si sa (pagina da browser, richiesta
   // senza pratica in lista): allora la frase non promette niente e dice dove guardare.
   // Dopo #2193 In coda riallinea il ramo approvato, non rifà il lavoro.
-  var RIALLINEAMENTO_NON_ANDATO = 'Rimettendo la sua pratica In coda la routine riallinea il ramo che avevi approvato, senza rifare il lavoro; se te ne sei già occupato, segna la fusione come sistemata.';
-  var RIALLINEAMENTO_DA_GUARDARE = 'Se la sua pratica è in lavorazione, o aspetta una tua risposta, la routine riallinea il ramo da sola e ti arriva una richiesta nuova solo se c’è qualcosa che non hai ancora visto; se in Gestione è ferma, rimettila In coda e la routine riallinea il ramo che avevi approvato.';
+  var RIALLINEAMENTO_NON_ANDATO = 'Rimettendo la sua pratica nella Fila la routine riallinea il ramo che avevi approvato, senza rifare il lavoro; se ci hai già pensato tu, segna la fusione come sistemata.';
+  var RIALLINEAMENTO_DA_GUARDARE = 'Se la sua pratica è in lavorazione, o aspetta una tua risposta, la routine riallinea il ramo da sola e ti arriva una richiesta nuova solo se c’è qualcosa che non hai ancora visto; se in Gestione è ferma, rimettila nella Fila e la routine riallinea il ramo che avevi approvato.';
   // Il fermo che il server scrive sulla richiesta quando non riallinea (`realignBlocked.motivo`, #2193). Restano
   // all'owner solo questi: gli altri fermi passano da soli quando la pratica torna lavorabile.
   var FERMI_DELL_OWNER = {
@@ -1105,7 +1158,7 @@
     var actions = el('div', 'sn-mac-actions');
     var okBtn = el('button', 'sn-mac-btn sn-mac-btn-quiet', 'Segna come sistemata');
     okBtn.type = 'button';
-    okBtn.title = 'Toglila da qui. Non fonde e non cancella niente: dice solo che te ne sei occupato.';
+    okBtn.title = 'Toglila da qui. Non fonde e non cancella niente: dice solo che ci hai pensato tu.';
     okBtn.addEventListener('click', function () {
       okBtn.disabled = true;
       Promise.resolve(o.onDiscard ? o.onDiscard(req) : null)
@@ -1632,7 +1685,10 @@
     doveVoce: doveVoce,
     linkGitHub: linkGitHub,
     gruppiDiBlocchi: gruppiDiBlocchi,
+    fraseDelLimite: fraseDelLimite,
     outcomeMessage: outcomeMessage,
+    rispostaPerCard: rispostaPerCard,
+    richiestaChiusa: richiestaChiusa,
     skipOutcomeMessage: skipOutcomeMessage,
     skipsHeadline: skipsHeadline,
     skipReasonNote: skipReasonNote,

@@ -77,7 +77,7 @@
     const aiuto = Disp.aspettoAiuto({ ...stato, risposta: !!stato.nonLetta });
     const spento = !deps.aiutoAcceso();
     const reg = {
-      help: { id: 'help', icon: I(spento ? 'help' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
+      help: { id: 'help', icon: I(spento ? 'filoLogo' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
     };
     // Un'icona che il main non ha descritto (del solo owner, o lui non ha risposto) non si disegna.
     for (const [id, f] of Object.entries(finestra)) {
@@ -201,6 +201,7 @@
       if (a.valore) v.valore = a.valore;
       if (a.iconaImg) v.iconaImg = a.iconaImg;
       if (a.cronologia) v.cronologia = a.cronologia;
+      if (a.tasti) v.tasti = String(a.tasti);
       if (a.nota) v.nota = String(a.nota);
       if (altre.length) {
         v.varianti = altre.map((x) => ({
@@ -247,6 +248,7 @@
         id: '', verbo: s ? s.verbo : '', icon: s ? I(disegno(a)) : iconaPropria(a),
         nome: s ? s.nome : a.label, oggetto: s ? s.oggetto : '', tasto: s ? s.tasto : '', label: a.label, onClick: a.onClick,
         disabled: !!a.disabled, bersaglio: a.bersaglio || null, draggable: false, ...misura(a),
+        ...(a.tasti ? { tasti: String(a.tasti) } : {}),
         ...(a.nota ? { nota: String(a.nota) } : {}),
         ...(altre.length ? { varianti: altre.map((x) => ({ label: x.label, onClick: x.onClick, bersaglio: x.bersaglio || null, disabled: !!x.disabled, ...misura(x) })) } : {}),
       };
@@ -267,16 +269,20 @@
       const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
       if (!stessa) { restano.push(s); continue; }
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
-      if (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
-        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05)) {
+      // Un'azione su tutto l'elemento senza contorno («Chiedi a Filo» generico): la voce che la pagina scrive per il suo
+      // elemento sa di cosa chiedere, e prende lei il clic.
+      const suTutto = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);
+      if (!suTutto && (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
+        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05))) {
         stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
         continue;
       }
       const generica = { label: stessa.label, onClick: stessa.onClick, bersaglio: stessa.bersaglio, disabled: !!stessa.disabled, ...misura(stessa) };
       for (const lista of [inFila, inAltro]) { const i = lista.indexOf(stessa); if (i >= 0) lista.splice(i, 1); }
+      // Il nome è di chi prende il clic: «Condividi» su un'icona che copia mentirebbe (#3069.2).
       restano.push({
-        ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), oggetto: s.oggetto || '', oggettoChiave: 'scritta',
-        disabled: !!s.disabled, tieneAperto: false, nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
+        ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), nome: s.nome, oggetto: s.oggetto || '', oggettoChiave: 'scritta',
+        disabled: !!s.disabled, tieneAperto: false, tasti: s.tasti || '', nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
       });
     }
     return restano;
@@ -299,6 +305,7 @@
       icon: global.SN_ICONS.plus(16),
       label: I18n.t('menu_overflow'),
       nome: I18n.t('menu_overflow'),
+      labelAperto: I18n.t('menu_overflow_aperto'),
     }];
     return { items, inAltro, vuota: !griglia.length && !inAltro.length };
   }
@@ -385,7 +392,8 @@
   }
 
   // Il menu proprio di una pagina di Filo, a icone come quello del tasto destro (#2555): `voci` [{ label, onClick,
-  // verbo?, icona?, disabled?, bersaglio? }], `elemento` quello su cui agisce, contornato passando sulle icone.
+  // verbo?, icona?, disabled?, bersaglio?, tasti? (la combinazione, accanto al nome), nota? (una frase, intera sotto il
+  // menu) }], `elemento` quello su cui agisce, contornato passando sulle icone.
   // `sopra`: aperto da dentro un riquadro di Filo che sta già in cima (la spiegazione di una parola), il menu va sopra.
   function apriVoci({ x, y, voci, elemento = null, oggetto = '', spiegazione = '', alChiudere, sopra = false } = {}) {
     let bersaglio = null;

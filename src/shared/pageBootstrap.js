@@ -28,7 +28,7 @@
   // questo file: guardia se una pagina non lo include.
   function applyThemeTokens(tokens) {
     const reg = window.SN_THEME_TOKENS;
-    if (reg) reg.applyToDocument(document, tokens || {});
+    if (reg) reg.applyToDocument(document, tokens || {}, { filo: true });
   }
   // Gli ultimi token arrivati dalle impostazioni, non le anteprime: chi ne ritocca uno parte da qui (#1895).
   let tokenSalvati = null;
@@ -40,8 +40,17 @@
   // Il segno delle pagine di Filo: gli override dei token girano anche sui siti, e il font dei link vale solo qui.
   document.documentElement.dataset.snPagina = '';
 
-  // Tema/scala iniziali "best effort" prima che le impostazioni siano caricate.
-  applyTheme('system');
+  // Il tema scelto arriva sincrono dal preload (#3179): la lettura qui sotto finisce dopo il primo disegno, e una pagina
+  // partita da «system» passava dal tema del sistema a quello dell'utente sotto gli occhi.
+  const iniziale = window.SN_TEMA_INIZIALE;
+  if (iniziale && typeof iniziale === 'object') {
+    if (iniziale.theme) window.SN_PAGE_THEME = iniziale.theme;
+    applyTheme(iniziale.theme || 'system');
+    applyTextScale(iniziale.textScale);
+    applicaTokenSalvati(iniziale.themeTokens);
+  } else {
+    applyTheme('system');
+  }
 
   // Le impostazioni reali appena possibile (lo shim chrome.storage arriva dal preload).
   (async function loadAndApply() {
@@ -98,12 +107,19 @@
   // Il fuoco resta sull'ultimo controllo usato, che è anche quello su cui si
   // chiede a Filo di cambiare idea: saltarlo nel riallineamento gli lascia
   // mostrare il valore vecchio (#667). Si salta solo ciò che l'utente ha sotto le dita ADESSO.
+  // Il fuoco da solo non dice che un campo è in uso (#1275): resta lì anche mentre l'utente è nella chat. Conta chi
+  // ci ha scritto da poco, nella finestra che ha davanti.
   const CAMPI_DI_TESTO = new Set(['text', 'search', 'url', 'email', 'password', 'tel', 'number', '']);
+  const IN_USO_MS = 3000;
+  const scrittoIl = new WeakMap();
+  try { document.addEventListener('input', (e) => { if (e.target && e.target.nodeType === 1) scrittoIl.set(e.target, Date.now()); }, true); } catch (_) {}
   function staUsandoAdesso(el) {
     if (!el || el.nodeType !== 1) return false;
     try { if (el.matches(':active')) return true; } catch (_) {}
     const doc = el.ownerDocument || document;
     if (el !== doc.activeElement) return false;
+    if (typeof doc.hasFocus === 'function' && !doc.hasFocus()) return false;
+    if (!(Date.now() - (scrittoIl.get(el) || 0) < IN_USO_MS)) return false;
     if (el.isContentEditable) return true;
     if (el.tagName === 'TEXTAREA') return true;
     return el.tagName === 'INPUT' && CAMPI_DI_TESTO.has(String(el.type || '').toLowerCase());

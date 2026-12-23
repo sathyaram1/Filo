@@ -34,16 +34,25 @@ function motivo(esito) {
 }
 
 // `ripiego`: chi la chiede (la chat che l'ha ricevuta, o la scheda davanti). Torna { ok, dataUrl } o { ok: false, motivo }.
-async function scarica(url, ripiego) {
+// `perUnSito`: a chiedere è un sito, e i byte tornano a lui: si scarica per conto suo con quelle regole, mai per conto
+// della scheda da cui è partito il trascinamento, che sarebbe un'altra (#1822).
+async function scarica(url, ripiego, { perUnSito = null } = {}) {
   const u = String(url || '').trim();
   if (/^data:/i.test(u)) return DATA_IMMAGINE.test(u) ? { ok: true, dataUrl: u } : { ok: false, motivo: 'a quell’indirizzo non c’è un’immagine' };
+  // Una copia di Filo (una foto della chat trascinata nel campo, #2272.1) si legge dal disco, ma solo per una pagina di
+  // Filo: a un sito direbbe quali immagini ci sono sul computer.
+  const Copie = require('./services/copieIcone');
+  if (Copie.eCopia(u)) {
+    const dataUrl = perUnSito ? '' : await Copie.comeDato(u);
+    return dataUrl ? { ok: true, dataUrl } : { ok: false, motivo: perUnSito ? 'da qui quell’indirizzo non si può aprire' : 'l’immagine non c’è più' };
+  }
   if (!/^https?:\/\//i.test(u)) return { ok: false, motivo: 'da qui quell’indirizzo non si può aprire' };
-  const dalla = partito && partito.url === u && Date.now() - partito.quando < VALIDO_MS && vivo(partito.sender) ? partito.sender : null;
+  const dalla = !perUnSito && partito && partito.url === u && Date.now() - partito.quando < VALIDO_MS && vivo(partito.sender) ? partito.sender : null;
   const sender = dalla || ripiego;
   if (!vivo(sender)) return { ok: false, motivo: 'la pagina da cui veniva è stata chiusa' };
   let esito;
   try {
-    esito = await require('./services/handlers/misc').byteImmagineRemota({ sender, url: u, politiche: [] });
+    esito = await require('./services/handlers/misc').byteImmagineRemota({ sender, url: u, politiche: [], perUnSito });
   } catch (e) {
     esito = { ok: false, error: e && e.message };
   }

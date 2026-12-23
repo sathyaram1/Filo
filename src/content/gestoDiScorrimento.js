@@ -1,6 +1,6 @@
 // «Questo scorrimento ha davanti un gesto dell'utente che poteva farlo?»: l'unica risposta per il menu del tasto destro
-// (resta se scorre Filo, #2798.1) e per l'attività della scheda (lo scorrimento della pagina non è interazione, #1618).
-// Non decide altro: chi chiude o conta lo fa da sé. Sentinella: tests/unit/gestoDiScorrimento.test.mjs.
+// (resta se scorre Filo, #2798.1). L'attività della scheda la dice il gesto stesso (src/preload/presenza.js).
+// Non decide altro: chi chiude lo fa da sé. Sentinella: tests/unit/gestoDiScorrimento.test.mjs.
 
 (function (global) {
   'use strict';

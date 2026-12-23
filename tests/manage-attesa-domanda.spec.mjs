@@ -1,6 +1,6 @@
-// #1358 (SPEC-DOMANDE §3.8): un lavoro fermo che aspetta la sua domanda sta In coda col segno «aspetta D-n», il clic apre
-// la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di risposta.
-// I blocchi di sicurezza restano nei Ricevuti anche con un domandaId; il worker che segna un attacco è L3.
+// #1358 (SPEC-DOMANDE §3.8): un lavoro fermo che aspetta la sua domanda sta in Aspettano (#3114) col segno «aspetta D-n»,
+// il clic apre la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di
+// risposta. Il blocco di sicurezza sta in Aspettano col suo pentagono; il worker che segna un attacco è L3, nei Ricevuti.
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
@@ -40,21 +40,20 @@ async function apri(page) {
 
 const riga = (page, titolo) => page.locator('.mg-item', { hasText: titolo });
 
-test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prima restano nei Ricevuti', async ({ openTab }) => {
+test('chi aspetta una domanda sta in Aspettano col segno, col blocco di sicurezza; le domande di prima restano nei Ricevuti', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(riga(page, 'Colore del tema')).toBeVisible();
   await expect(riga(page, 'Rilievo rimasto senza origine')).toBeVisible();
   const segno = riga(page, 'Colore del tema').locator('.mg-domanda-badge');
   await expect(segno).toHaveText('aspetta D-7');
   await expect(segno).toHaveAttribute('title', /domanda D-7/);
   await expect(riga(page, 'Colore del tema').locator('.mg-segno-fermata')).toHaveCount(0);
-  await expect(riga(page, 'Bloccato dalla sicurezza')).toHaveCount(0);
+  await expect(riga(page, 'Bloccato dalla sicurezza').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'pentagono');
 
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
-  await expect(riga(page, 'Bloccato dalla sicurezza')).toBeVisible();
-  await expect(riga(page, 'Bloccato dalla sicurezza').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'pentagono');
+  await expect(riga(page, 'Bloccato dalla sicurezza')).toHaveCount(0);
   await expect(riga(page, 'Domanda di prima').locator('.mg-segno-fermata')).toHaveAttribute('data-forma', 'rombo');
   await expect(riga(page, 'Colore del tema')).toHaveCount(0);
   const worker = riga(page, 'Segnalato da chi lavorava').locator('.mg-segno-fermata');
@@ -66,7 +65,7 @@ test('chi aspetta una domanda sta In coda col segno; sicurezza e domande di prim
 test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio del feedback', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
@@ -74,7 +73,7 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
   await expect(page.locator('#mgDomandaDettaglio')).toContainText('Caldo o freddo?');
   // Anche la seconda, che nella lista non è la prima: si apre quella chiesta, non la più urgente.
   await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Rilievo rimasto senza origine').locator('.mg-domanda-badge').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-8"]')).toBeVisible();
 });
@@ -82,7 +81,7 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
 test('tasto destro sulla scheda: «Rispondi alla domanda» fa la stessa cosa del segno', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').click({ button: 'right' });
   await menuDi(page).scegli('Rispondi alla domanda D-7');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
@@ -92,8 +91,9 @@ test('tasto destro sulla scheda: «Rispondi alla domanda» fa la stessa cosa del
 test('nel dettaglio si risponde in un posto solo: niente casella, il tasto porta alla domanda', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
-  await riga(page, 'Colore del tema').locator('.mg-item-title').click();
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  // In Aspettano il clic sulla riga apre la domanda (#3114): il dettaglio si apre da sé.
+  await page.evaluate(() => window.__mgTest.openDetail('fb-att'));
   await expect(page.locator('#mgDomandaBtn')).toHaveText('Rispondi alla domanda D-7');
   await expect(page.locator('#mgSideRispostaText')).toHaveCount(0);
   await page.screenshot({ path: 'tests/.shots/manage-attesa-domanda-dettaglio.png' });
@@ -106,7 +106,7 @@ test('una domanda che la pagina non conosce e il main non trova: si apre il feed
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate(() => window.__mgTest.setDomande([]));
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#mgManageMsg')).toContainText('La domanda D-7 non si apre adesso');
   await expect(page.locator('#mgManageMsg')).toBeVisible();
@@ -118,48 +118,12 @@ test('tema scuro: il segno resta leggibile', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   const segno = riga(page, 'Colore del tema').locator('.mg-domanda-badge');
   await segno.hover();
   await page.screenshot({ path: 'tests/.shots/manage-attesa-domanda-scuro.png' });
   const colore = await segno.evaluate((el) => getComputedStyle(el).color);
   expect(colore).not.toBe('rgba(0, 0, 0, 0)');
-});
-
-test('pagina dei feedback: stessa scheda In coda, e il segno «aspetta D-n» accanto alla data', async ({ openTab }) => {
-  const fb = await openTab('filo://feedback/feedback.html');
-  await fb.waitForLoadState('domcontentloaded');
-  await fb.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await fb.evaluate((items) => window.__fbTest.setData(items), [ATTESA, SICUREZZA]);
-  await fb.locator('#tabs [data-tab="queue"]').click();
-  const card = fb.locator('.fb-card', { hasText: 'Colore del tema' });
-  await expect(card).toHaveCount(1);
-  await expect(card.locator('.fb-domanda')).toHaveText('aspetta D-7');
-  await fb.locator('#tabs [data-tab="inbox"]').click();
-  await expect(fb.locator('.fb-card', { hasText: 'Bloccato dalla sicurezza' })).toHaveCount(1);
-  await expect(fb.locator('.fb-card', { hasText: 'Colore del tema' })).toHaveCount(0);
-});
-
-test('pagina dei feedback: il segno «aspetta D-n» è un tasto che apre la domanda in Gestione', async ({ openTab }) => {
-  const fb = await openTab('filo://feedback/feedback.html');
-  await fb.waitForLoadState('domcontentloaded');
-  await fb.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await fb.evaluate(() => window.__fbTest.whenReady());
-  await fb.evaluate(() => {
-    window.__aperti = [];
-    const orig = window.filo.message.bind(window.filo);
-    window.filo.message = async (msg) => {
-      if (msg && msg.type === 'open_url') { window.__aperti.push(msg.url); return { ok: true }; }
-      return orig(msg);
-    };
-  });
-  await fb.evaluate(() => window.__fbTest.setAdmin(true));
-  await fb.evaluate((items) => window.__fbTest.setData(items), [ATTESA]);
-  await fb.locator('#tabs [data-tab="queue"]').click();
-  const segno = fb.locator('.fb-card', { hasText: 'Colore del tema' }).locator('button.fb-domanda');
-  await expect(segno).toHaveText('aspetta D-7');
-  await segno.click();
-  expect(await fb.evaluate(() => window.__aperti)).toEqual(['filo://manage/manage.html#domanda=D-7']);
 });
 
 test('Gestione aperta con #domanda=D-n apre quella domanda', async ({ openTab }) => {
@@ -187,7 +151,7 @@ test('la risposta alla domanda porta allegati: si caricano, si tolgono, e parton
       return orig(msg);
     };
   });
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"]');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');

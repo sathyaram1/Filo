@@ -176,22 +176,27 @@
     if (o.blocked === 'empty') return 'comando vuoto';
     if (o.event === 'invalid') return o.error ? pulito(o.error) : 'data o ora non valide';
     if (tipo === 'VEDI_SCHERMO') {
-      if (o.spenta) return 'è spento in Preferenze';
+      if (o.spenta && o.delicata) return [{ citazione: pulito(o.finestra) }, ' è una pagina delicata, e guardare lo schermo è spento in Preferenze'];
+      if (o.spenta) return 'fuori da Filo si guarda solo con «Guardare lo schermo» acceso in Preferenze';
       if (o.permesso === 'mac') return 'serve il permesso «Registrazione schermo»';
       if (o.nessuna) return ['nessuna finestra ', { citazione: pulito(o.richiesta) }];
       if (o.errore) return [...(o.finestra ? [{ citazione: pulito(o.finestra) }, ': '] : []), pulito(o.errore)];
     }
-    if (o.blocked === 'scheme') return 'indirizzo non ammesso';
+    // #781 — il perché di un gesto non fatto è una frase di Filo, senza i nomi scritti dall'altra applicazione.
+    if (tipo === 'USA_COMPUTER' && o.perche) return pulito(o.perche);
+    // Un indirizzo fermato dice quale, come lo dice al modello (#1318).
+    if (o.blocked === 'scheme' || o.blocked === 'indirizzo') return o.avviso ? pulito(o.avviso) : 'indirizzo non ammesso';
     if (o.blocked === 'file') {
       return {
         assente: 'file non trovato', cartella: 'è una cartella', tipo: 'una scheda non mostra questo tipo di file',
         assistente: 'si apre dalla chat della home', rete: 'percorso di rete non ammesso',
+        incompleto: ['non si sa in che cartella sta ', { citazione: pulito(o.percorso) }],
       }[o.motivo] || 'file non aperto';
     }
     if (o.cartellaDiRete) return 'la cartella sta su un altro computer della rete';
     if (o.errore === 'fuori_perimetro') return 'la cartella sta fuori dalla tua cartella personale';
     if (o.blocked === 'site') {
-      const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : 'bloccati';
+      const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : o.reason === 'categoria' ? 'di una categoria che hai scelto di bloccare' : 'bloccati';
       return `${o.host || 'il sito'} è fra i siti ${quali}`;
     }
     // Un comando partito e finito male: il perché è il suo codice d'uscita e la prima riga d'errore, come nel riquadro.
@@ -326,13 +331,14 @@
   function frase(fn, a) {
     try { return primaRiga(fn(a)); } catch (_) { return ''; }
   }
-  // Il file che il bottone apriva: riaperta, la chat lo ridisegna (solo un percorso del computer).
+  // Il file che il bottone apriva: riaperta, la chat lo ridisegna (un percorso del computer, o di rete dentro l'elenco
+  // dei documenti com'era quando il main l'ha mostrato: al clic il main lo rimisura).
   function fileDi(x) {
     const p = String((x && (x.percorso || x.path)) || '');
-    const N = global.SN_NOMI_FILE;
-    if (!p || p.length > MAX_PERCORSO || /[\u0000-\u001f\u007f]/.test(p) || (N && !N.percorsoLocale(p))) return null;
+    const inElenco = !!x && (x.inElenco === true || (!!x._output && x._output.inElenco === true));
+    if (!percorsoDelDisco(p, inElenco)) return null;
     const etichetta = breve(x.etichetta || x.label || '', 200);
-    return { percorso: p, ...(etichetta ? { etichetta } : {}) };
+    return { percorso: p, ...(etichetta ? { etichetta } : {}), ...(inElenco ? { inElenco: true } : {}) };
   }
   // La pagina che il collegamento riapriva: riaperta, la chat lo ridisegna (solo indirizzi del web o di Filo).
   function linkDi(x) {
@@ -358,14 +364,16 @@
   const SENZA_TITOLO = {
     TOGLI_CHAT: ['Togliere una conversazione dal filo', 'Conversazione tolta dal filo'],
     RIMETTI_CHAT: ['Rimettere una conversazione nel filo', 'Conversazione rimessa nel filo'],
+    VAI_ALLA_CHAT: ['Aprire una conversazione nel filo', 'Conversazione aperta nel filo'],
   };
   // L'evento proposto col bottone (#1685): riaperta, la chat ridisegna «Aggiungi al calendario» con questi campi. Quelli
   // dell'evento già sistemato (SN_CALENDAR.verifica) e quelli del modello, che tengono gli archivi di prima (#1685.3):
   // una fine persa fa entrare nel calendario un evento più corto. Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const CAMPI_EVENTO = ['data', 'ora', 'titolo', 'dettagli', 'luogo', 'dataFine', 'oraFine', 'durataMin', 'quando',
     'durata_min', 'data_fine', 'ora_fine'];
-  // Le note restano come le ha la proposta, a capo compresi (#2794.1): il tetto che conta è del calendario (verifica).
-  const noteEvento = (s) => {
+  // Ogni campo resta come lo ha la proposta, a capo compresi (note e luogo, #2794.2): quale campo va su una riga e il
+  // tetto che conta li decide il calendario (verifica), che il bottone riaperto rifà. Sentinella: bottoniRiaperti.test.
+  const campoEvento = (s) => {
     const t = s.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();
     return t.length > MAX_AZIONE ? `${t.slice(0, MAX_AZIONE - 1)}…` : t;
   };
@@ -375,7 +383,7 @@
     for (const k of CAMPI_EVENTO) {
       const val = src[k];
       if (typeof val === 'number' && Number.isFinite(val)) ev[k] = val;
-      else if (typeof val === 'string' && val.trim()) ev[k] = k === 'dettagli' ? noteEvento(val) : breve(val, 500);
+      else if (typeof val === 'string' && val.trim()) ev[k] = campoEvento(val);
     }
     return ev.data && ev.titolo ? ev : null;
   }
@@ -404,19 +412,35 @@
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
+    if (v.turno) out.turno = v.turno;
     if (v.autore === 'segnalazione') out.autore = 'segnalazione';
     if (typeof v.segnalazione === 'string' && v.segnalazione.trim()) out.segnalazione = v.segnalazione.slice(0, MAX_AZIONE);
     if (typeof v.titoloSegnalazione === 'string' && v.titoloSegnalazione.trim()) out.titoloSegnalazione = v.titoloSegnalazione.slice(0, MAX_AZIONE);
+    if (v.esito !== FALLITO && v.esito !== CHIESTO && v.esito !== PROPOSTO && Number.isInteger(v.allegati) && v.allegati >= 0) {
+      out.allegati = v.allegati;
+      const persi = (Array.isArray(v.allegatiNonSaliti) ? v.allegatiNonSaliti : []).filter((n) => typeof n === 'string' && n.trim());
+      if (persi.length) out.allegatiNonSaliti = persi.map((n) => breve(n, MAX_RIGA));
+    }
     return out;
+  }
+  // Quanti allegati sono partiti con una segnalazione, per il modello (#1830.1): senza, dice «con la tua immagine» anche
+  // quando l'utente l'ha tolta dal riquadro. `campo` ripulisce i nomi, che sono di file.
+  function allegatiPartiti(v, campo) {
+    if (v.type !== 'INVIA_FEEDBACK' || !Number.isInteger(v.allegati)) return '';
+    const persi = v.allegatiNonSaliti || [];
+    const n = Math.max(0, v.allegati - persi.length);
+    const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
+    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''})`;
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
   function segnalazioneDi(type, x, giaFatta) {
     if (type !== 'INVIA_FEEDBACK' || !x) return {};
-    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione };
+    const conto = ({ allegati, allegatiNonSaliti }) => ({ allegati, allegatiNonSaliti });
+    if (giaFatta) return { segnalazione: x.segnalazione, titoloSegnalazione: x.titoloSegnalazione, ...conto(x) };
     const S = moduloSegnalazione();
     const c = S ? S.campi(x) : { titolo: '', testo: '' };
-    return { segnalazione: c.testo, titoloSegnalazione: c.titolo };
+    return { segnalazione: c.testo, titoloSegnalazione: c.titolo, ...conto(x._output || {}) };
   }
   // Le parole del diario (righeAttivita.js), caricate accanto a questo modulo nel main e nella home. Niente require: il
   // preload delle pagine web impacchetta questo modulo, e quelle non gli servono (tests/unit/preloadPacchetto.test.mjs).
@@ -432,7 +456,8 @@
   // rimanda con l'azione (porteUscita.bersagliMostrati). Resta con la conferma salvata, o riaperta l'OK non fa niente (#1685.8).
   const MOSTRATI = {
     righe: '_righe', targetIds: '_targetIds', restano: '_restano', proposte: '_proposte',
-    nome: '_nomeSistema', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+    nome: '_nomeSistema', mostrato: '_nomeMostrato', indirizzo: '_indirizzoSistema', finestra: '_finestra', file: '_file',
+    altraApp: '_altraApp',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
@@ -468,7 +493,7 @@
     const p = parti.map((x) => {
       if (typeof x === 'string') return x;
       if (x && typeof x === 'object' && Array.isArray(x.elenco) && x.elenco.every((v) => typeof v === 'string')) return { elenco: x.elenco.slice() };
-      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) };
+      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) };
       return null;
     });
     if (p.some((x) => x == null) || !p.some(riquadro) || rigaDiParti(p) !== testo) return null;
@@ -489,9 +514,10 @@
   // cambi. Riaperta, l'azione ricomposta passa dalla stessa scelta della diretta (SN_RIGHE_ATTIVITA.bottoneSotto), così
   // un tipo nuovo non resta indietro. Solo dati semplici e corti: quello che non ci sta resta la riga.
   const nomeSemplice = (s) => typeof s === 'string' && !!s && s.length <= 300 && !/[\\/\u0000-\u001f\u007f]/.test(s);
-  const percorsoDelDisco = (p) => {
+  const percorsoDelDisco = (p, inElenco = false) => {
     const N = global.SN_NOMI_FILE;
-    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p) && (!N || N.percorsoLocale(p));
+    return typeof p === 'string' && !!p && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p)
+      && (!N || N.fileDelBottone(p, inElenco));
   };
   // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
   const RIDUCI = {
@@ -506,7 +532,7 @@
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
     NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
-    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path),
+    APRI_FILE: (a) => percorsoDelDisco(a.percorso || a.path, !!a._output && a._output.inElenco === true),
   };
   function ridisegnoDi(x) {
     const type = String((x && x.type) || '').toUpperCase();
@@ -562,8 +588,11 @@
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
     }
-    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso)) {
-      return { type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true };
+    if (type === 'APRI_FILE' && fatta && v.file && percorsoDelDisco(v.file.percorso, v.file.inElenco === true)) {
+      return {
+        type, percorso: v.file.percorso, etichetta: v.file.etichetta || '', _executed: true,
+        ...(v.file.inElenco === true ? { _output: { inElenco: true } } : {}),
+      };
     }
     if (type === 'NAVIGA' && fatta && v.link) return { type, url: v.link.url, label: v.link.etichetta || '', _executed: true };
     if (type === 'CERCA_SALVATE' && fatta && v.salvate) return { type, _executed: true, _output: { pagine: v.salvate, nominate: v.salvate.map((p) => p.id) } };
@@ -607,6 +636,7 @@
         autore: x.autore, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
+        turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
       });
     }
     // Un ricordo ripescato da solo sta col messaggio dell'utente, non fra le azioni di Filo.
@@ -660,7 +690,9 @@
     const file = type === 'APRI_FILE' && fatta ? fileDi(x) : null;
     const link = type === 'NAVIGA' && fatta ? linkDi(x) : null;
     const salvate = type === 'CERCA_SALVATE' && fatta ? salvateNominate(x) : null;
-    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '') : '';
+    // Una conferma da dare tiene il suo perché (#2986): riletto, il modello sa cosa la chiedeva.
+    const perche = esito === FALLITO ? motivo(x) || (diretta ? diretta.text : '')
+      : esito === CHIESTO && x._confirm && typeof x._confirm.motivo === 'string' ? x._confirm.motivo : '';
     // Il perché che porta un testo non di Filo resta a pezzi anche riaperto, accorciato insieme (#2648.1).
     const m = esito === FALLITO ? motivoAPezzi(x) : '';
     const pm = Array.isArray(m) ? rigaDellaDomanda({ text: piatto(m), parti: m }, MAX_MOTIVO) : null;
@@ -723,11 +755,34 @@
   const soloNo = (v) => !!v && v.esito === FALLITO && v.motivo === MOTIVO_NO;
   const aperta = (w, type) => !!w && w.type === type
     && (w.esito === CHIESTO || w.esito === PROPOSTO || soloNo(w) || (w.esito === FALLITO && w.riprova === true));
+  // Fra le ore delle risposte di Filo, in ordine, quella del turno: la stessa ora, o l'ultima prima (una bolla in diretta
+  // nasce prima che la risposta vada in archivio), o l'ultima. Una regola sola per la chat aperta e la riaperta (#1835.1).
+  function rispostaDelTurno(ore, turno) {
+    const lista = Array.isArray(ore) ? ore : [];
+    const t = Date.parse(turno);
+    let k = turno ? lista.lastIndexOf(turno) : -1;
+    if (k < 0 && Number.isFinite(t)) k = lista.findLastIndex((o) => Date.parse(o) <= t);
+    return k < 0 ? lista.length - 1 : k;
+  }
+
   function unisciDopo(messaggi, voci) {
     const resto = [];
     const toccati = [];
     for (const v of Array.isArray(voci) ? voci : []) {
       if (!v || !v.type) continue;
+      // Una riga nata dopo il turno (la lezione imparata, #592.5) si aggiunge alla risposta di quel turno, `turno` la
+      // sua ora (rispostaDelTurno).
+      if (v.turno) {
+        const { turno, ...nuova } = v;
+        const risposte = messaggi.map((m, i) => ({ m, i })).filter(({ m }) => !!m && m.role === 'filo' && !m.confermaDopo);
+        const k = rispostaDelTurno(risposte.map(({ m }) => m.ts), turno);
+        if (k < 0) { resto.push(nuova); continue; }
+        const i = risposte[k].i;
+        const m = messaggi[i];
+        messaggi[i] = { ...m, esiti: [...(Array.isArray(m.esiti) ? m.esiti : []), nuova] };
+        if (!toccati.includes(i)) toccati.push(i);
+        continue;
+      }
       // Un bottone che ha cambiato stato (un «Annulla» premuto) rimpiazza la sua voce, dovunque sia; senza, non c'è
       // niente da dire di nuovo (#1685.5).
       if (v.alPostoDi) {
@@ -827,16 +882,17 @@
       return ` (${chi}; testo intero: «${corpo}»)`;
     };
     return (Array.isArray(voci) ? voci : []).map((voce) => {
-      if (!voce || !voce.type) return '';
+      // La lezione imparata il modello la legge dalla memoria: dalla storia tornerebbe anche dopo la × (#592.5).
+      if (!voce || !voce.type || voce.type === 'LEZIONE_IMPARATA') return '';
       const v = comeInDiretta(voce);
       const cosa = campo(v.riga) || v.type;
       if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
-      if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${segnalazione(v)}`;
+      if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${v.motivo ? ` (motivo della conferma: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === FALLITO && v.senzaEffetto === true) return `- NON fatta, non ha cambiato niente: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}`;
       if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
       if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
       if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
-      return `- fatta: ${cosa}${segnalazione(v)}`;
+      return `- fatta: ${cosa}${allegatiPartiti(v, campo)}${segnalazione(v)}`;
     }).filter(Boolean);
   }
   function perModello(voci) {
@@ -865,6 +921,6 @@
     daRaccontare,
     esitoAzione, senzaEffetto, nomiFatti, successa, partita, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
     perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, firmaRidisegno, domandaDi, mostratiDi, soloNo,
-    unisciDopo, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
+    unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
