@@ -38,9 +38,8 @@
         const percorso = setter && Array.isArray(setter.scrive) ? String(setter.scrive[0] || '') : '';
         return carica('SN_RIQUADRO_PREFERENZE', './riquadroPreferenze.js').perCambio({ percorso, built, at, storia: a._storia || null });
       },
-      // Solo quando riallenta un freno (costo 4): sotto, la domanda resta quella col valore del modello fra «» (#2648.1).
+      // Il valore del cambio può averlo scritto il modello: nella frase sta fra «» (#2648.1).
       ANNULLA_CAMBIO: (a) => {
-        if (!dip.riallenta(a)) return null;
         const f = dip.fraseDelCambio(a);
         return riq().generico({
           // La frase è il cambio fatto allora (spento → attivo): senza «da disfare» si legge come quello che succede adesso.
