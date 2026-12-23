@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('propostaEmail', {
   onStato: (fn) => {
     ipcRenderer.on('proposta-email:stato', (_event, stato) => { try { fn(stato); } catch (_) {} });
   },
-  scegli: (giro) => ipcRenderer.send('proposta-email:scegli', { giro }),
-  menu: (giro, x, y) => ipcRenderer.send('proposta-email:menu', { giro, x, y }),
+  scegli: (giro, i) => ipcRenderer.send('proposta-email:scegli', { giro, i }),
+  menu: (giro, x, y, i) => ipcRenderer.send('proposta-email:menu', { giro, x, y, i }),
   misura: (giro, w, h) => ipcRenderer.send('proposta-email:misura', { giro, w, h }),
 });
