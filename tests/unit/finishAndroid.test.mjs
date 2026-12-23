@@ -43,6 +43,7 @@ test('finish:check: un ramo che tocca android/ fa partire prepara e test, uno ch
     assert.deepEqual(chiesti(), ['prepara', 'test']);
     assert.match(dentro.out, /Controlli passati/);
     assert.match(dentro.out, /Durata prevista: [^\n]*prove Android/, 'i loro minuti stanno nella durata prevista');
+    assert.match(dentro.out, new RegExp(`prepara con limite ${MINUTI_PREPARA_ANDROID}\\b`), 'e la preparazione, da sola senza limite, qui ne ha uno');
 
     // Riallineato senza conflitti con un main che si è mosso: nessuno spec, ma quei due lati insieme non li ha provati nessuno.
     r.git('checkout', '-q', 'main');
