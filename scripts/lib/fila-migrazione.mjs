@@ -36,7 +36,7 @@ export function righeMigrazione(fase, r) {
       ...(r.finita ? [`Migrazione finita. ${rigaConti(r.conti)}`] : [])];
   }
   if (fase === 'ritorno') return [`Ritorno: ${t(r.fatti)} rimessi com'erano, ${t(r.restano)} da fare${r.finito ? '; fila spenta, priorità di prima.' : '.'}`];
-  if (fase === 'accendi') return [r.gia ? `La fila era già accesa (dal ${t(r.accesaMs && new Date(r.accesaMs).toISOString())}).` : 'Fila accesa.'];
+  if (fase === 'accendi') return [r.gia ? rigaGiaAccesa(r) : 'Fila accesa.'];
   const p = r.passaggio;
   return [
     `Migrazione: approvata ${t(r.approvata)}, iniziata ${t(r.inizio)}, finita ${t(r.finita)}, fila accesa ${t(r.accesa)}; ritorni ${t(r.ritorni)}${r.ritorno ? `, ritorno a metà dal ${r.ritorno}` : ''}.`,
