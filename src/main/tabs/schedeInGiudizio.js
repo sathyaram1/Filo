@@ -24,6 +24,12 @@ const entro = (promessa, ms) => new Promise((risolvi) => {
   promessa.catch(() => null).then((v) => { clearTimeout(timer); risolvi(v); });
 });
 
+// Chromium ferma la pagina che apre una finestra finché quella non risulta mostrata: distrutta prima, la pagina resta
+// bloccata per sempre. Quando i suoi riquadri rispondono, la scheda si può chiudere.
+const pagineRiprese = async (wc) => {
+  await Promise.allSettled(wc.mainFrame.framesInSubtree.map((f) => f.executeJavaScript('0')));
+};
+
 class SchedeInGiudizio {
 
   _viva(tab) { return this.tabs.includes(tab) || this.inGiudizio.includes(tab); }
