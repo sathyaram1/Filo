@@ -83,6 +83,13 @@ ${PLUGIN}`;
     'org.jetbrains.kotlin.android:org.jetbrains.kotlin.android.gradle.plugin:2.4.21 (org.jetbrains.kotlin.android.gradle.plugin-2.4.21.pom)',
   ]);
   assert.deepEqual(cercati('e: errore del progetto', dir), []);
+  // Con --debug: ciò che apre o vorrebbe aprire, anche quando la mancanza non la dice a nessuno; e il resto torna leggibile.
+  const riga = (livello, testo) => `2026-12-23T17:02:14.804+0000 [${livello}] [org.gradle.Finto] ${testo}`;
+  const debug = [riga('DEBUG', `Loading ${url}/org/ow2/asm/asm/9.8/asm-9.8.pom`), riga('DEBUG', `Loading ${url}/org/ow2/asm/asm/9.8/asm-9.8.pom`),
+    riga('DEBUG', 'Loading file:/altrove/org/x/y/1/y-1.pom'), riga('INFO', 'una nota'), ...uscita.split('\n').map((t) => riga('ERROR', t))].join('\n');
+  assert.deepEqual(aperti(debug, dir).map(nomeDi), ['org.ow2.asm:asm:9.8 (asm-9.8.pom)']);
+  assert.equal(senzaDebug(debug), uscita);
+  assert.equal(senzaDebug(uscita), uscita);
   assert.equal(haIlModulo('<!-- do_not_remove: published-with-gradle-metadata -->'), true);
   assert.equal(haIlModulo('<project/>'), false);
 });
