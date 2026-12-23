@@ -175,6 +175,7 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'fontGenerico.js')); } catch (e) { console.error('[Filo riquadri] fontGenerico.js', e); }
   try { require(path.join(SHARED_DIR, 'i18n.js')); } catch (e) { console.error('[Filo riquadri] i18n.js', e); }
   try { require(path.join(SHARED_DIR, 'clipboardHistory.js')); } catch (e) { console.error('[Filo riquadri] clipboardHistory.js', e); }
+  try { require(path.join(SHARED_DIR, 'formeAppunti.js')); } catch (e) { console.error('[Filo riquadri] formeAppunti.js', e); }
   try { require(path.join(SHARED_DIR, 'messages.js')); } catch (e) { console.error('[Filo riquadri] messages.js', e); }
   try { require(path.join(SHARED_DIR, 'tasti.js')); } catch (e) { console.error('[Filo riquadri] tasti.js', e); }
   try { require(path.join(SHARED_DIR, 'disposizioneIcone.js')); } catch (e) { console.error('[Filo riquadri] disposizioneIcone.js', e); }
