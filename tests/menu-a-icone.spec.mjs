@@ -333,7 +333,7 @@ test('il menu dell\'icona si apre anche da tastiera: Maiusc+F10 o il tasto Menu 
     await menu.locator('.sn-menu-row-overflow').click();
     while (passi++ < 30 && !(await menu.valuta(() => document.activeElement?.dataset?.snVerbo === 'share'))) await menu.tastiera.press('ArrowRight');
     await menu.tastiera.press(tasto);
-    await expect(menu.locator('.sn-menu-sub .sn-menu-item'), tasto).toHaveText(['Condividi l\'indirizzo dell\'immagine']);
+    await expect(menu.locator('.sn-menu-sub .sn-menu-item:not([data-sn-comune])'), tasto).toHaveText(['Condividi l\'indirizzo dell\'immagine']);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
   }
