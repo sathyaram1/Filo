@@ -625,7 +625,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const payloadBase = {
     // Non entra nel prompt (la domanda sta in threadMessages): è la domanda come l'ha scritta l'utente, per la Cronologia AI.
     userMessage: String(userMessage || ''),
-    parteUtente: fotografia ? fotografia.testo : TV.parteUtente(sezioniUtente, { ts: new Date().toISOString() }),
+    parteUtente: comando.preso() ? '' : fotografia ? fotografia.testo : TV.parteUtente(sezioniUtente, { ts: new Date().toISOString() }),
     onboarding: onboardingText,
     onboardingTurns: onbActive ? Onboarding.userTurns(onbBefore) : 0,
     onboardingMax: Onboarding ? Onboarding.MAX_EXCHANGES : 0,
