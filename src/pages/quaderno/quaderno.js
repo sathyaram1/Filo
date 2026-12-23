@@ -145,8 +145,8 @@
     h.append(titolo, conto);
     const lista = document.createElement('div');
     lista.className = 'qd-lista';
-    if (g.nascoste) {
-      // Le nascoste non entrano nelle conversazioni: chiuse finché l'utente non le cerca.
+    if (g.chiuso) {
+      // Chiuse finché l'utente non le cerca: le nascoste, che non entrano nelle conversazioni, e i giorni lontani.
       const det = document.createElement('details');
       det.className = 'qd-nascoste';
       const sum = document.createElement('summary');
