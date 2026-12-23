@@ -1446,7 +1446,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // L'attesa di un passo (#578.1), con le regole della chat della home (patterns/il-filo-dell-attesa.md): niente frasi
   // inventate. Una rotella finché non c'è niente di vero; l'azione in corso la dice lei; il ragionamento vero scorre su
   // una riga sola e un clic lo apre per intero. Sempre testo, mai HTML: il ragionamento può ricopiare la pagina.
-  function creaAttesa() {
+  function creaAttesa(catena) {
     const conv = convEl();
     if (!conv) return null;
     const wrap = document.createElement('div');
