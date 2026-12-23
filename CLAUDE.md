@@ -15,13 +15,14 @@ ruolo che ti viene consegnato.
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, importati
-  per intero: NON rileggerli con uno strumento (stanno nel prefisso in cache,
-  identico per ogni agente).
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
+  NON rileggerli con uno strumento.
 - **`PATTERNS.md`** prima di toccare la UI o prendere decisioni di design. È un
   **indice**, una riga per pattern; il racconto sta in `patterns/<slug>.md` e si
-  apre solo per il pattern che stai per toccare. Un pattern nuovo: file più riga
+  apre solo per quello che stai per toccare. Un pattern nuovo: file più riga
   nell'indice.
+- **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare una
+  pagina o un componente; sopra di lei vincono i tre file qui sopra.
 
 @filo_filosofia.txt
 @filo_design.txt
