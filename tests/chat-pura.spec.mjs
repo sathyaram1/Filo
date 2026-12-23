@@ -202,6 +202,22 @@ test('Ferma tiene la conversazione, Riprova la completa; eliminata si ritrova e 
   await page.locator('#esito button', { hasText: 'Annulla' }).click();
   await expect(page.locator('#conversazioni .cp-voce')).toHaveCount(1);
   await expect(page.locator('#eliminate')).toBeHidden();
+
+  // #2556 — fra le eliminate, «Elimina per sempre» chiede prima: col no resta, col sì non c'è più.
+  await voce.click({ button: 'right' });
+  await menuDi(page).voce('Elimina').click();
+  await page.locator('#eliminate summary').click();
+  const tolta = page.locator('#elencoEliminate .cp-voce').first();
+  await tolta.click({ button: 'right' });
+  await menuDi(page).scegli('Elimina per sempre');
+  await clickConfirm(page, 'cancel');
+  await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
+  await expect(tolta).toHaveCount(1);
+  await tolta.click({ button: 'right' });
+  await menuDi(page).scegli('Elimina per sempre');
+  await clickConfirm(page);
+  await expect(page.locator('#eliminate')).toBeHidden();
+  await expect(page.locator('#conversazioni .cp-voce')).toHaveCount(0);
 });
 
 test('il catalogo propone i modelli appena usciti; coi crediti di Filo solo quelli della politica', async ({ app, openTab }) => {
