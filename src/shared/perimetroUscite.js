@@ -120,6 +120,21 @@
     return { ok: true, perimetro: buone.slice(), ignorate };
   }
 
+  // Le famiglie chieste dalle sole parole dell'utente (#3269): le ha lette chi non ha davanti testo di altri, quindi valgono
+  // anche dopo la prima lettura. Stanno a parte dal dichiarato: il modello che dichiara altro non le toglie. Chi chiama
+  // garantisce che il messaggio non porti testo incollato (Corsia.parte).
+  function daMessaggio(c, famiglie) {
+    if (!c) return;
+    if (!Array.isArray(c.dalMessaggio)) c.dalMessaggio = [];
+    const buone = [...new Set((Array.isArray(famiglie) ? famiglie : []).filter((f) => DICHIARABILI.includes(f)))];
+    // Chiesta di nuovo adesso: è di questo messaggio, e se resta da fare vale anche per il prossimo.
+    if (buone.length) c.ereditaChiesto = false;
+    const nuove = buone.filter((f) => !c.dalMessaggio.includes(f));
+    if (!nuove.length) return;
+    c.dalMessaggio.push(...nuove);
+    scrivi(c, { tipo: 'dal-messaggio', uscite: nuove });
+  }
+
   // La prima lettura di testo di altri fissa il perimetro: chi non ha dichiarato resta con la sola chat.
   function contamina(c, fonte = null) {
     if (!c) return;
