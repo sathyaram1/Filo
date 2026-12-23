@@ -190,7 +190,7 @@ perOgniSistema('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quel
   // Corretta e ripubblicata: il giro dopo legge di nuovo l'ultima vera.
   u.mondo.ultima = '0.3.13';
   for (const e of [u.mondo.suGitHub, u.mondo.pubblicate, u.mondo.ancorate]) if (!e.includes('0.3.13')) e.unshift('0.3.13');
-  await u.checkForUpdates();
+  await u.giro();
   await calma();
   assert.deepEqual(u.scaricate, ['0.3.11', '0.3.13']);
 });
@@ -221,7 +221,7 @@ test('se l\'elenco delle ritirate non si legge non si scarica niente, e «aggior
   assert.deepEqual(u.scaricate, []);
   assert.equal((await U.aggiornaDaChat()).esito, 'errore');
   mondo.ritirate = [];
-  await u.checkForUpdates();
+  await u.giro();
   await calma();
   assert.deepEqual(u.scaricate, ['0.3.12']);
 });
@@ -232,7 +232,7 @@ perOgniSistema('ritirata dopo lo scaricamento: carta e ricordo spariscono, e non
   const { u, registro, mondo, ricordo } = await avvia(s);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.12']);
   mondo.ritirate = ['0.3.12', '0.3.11'];
-  await u.checkForUpdates();
+  await u.giro();
   await calma();
   assert.deepEqual(vive(), []);
   assert.equal(ricordo(), null);
@@ -299,7 +299,7 @@ test('chi usa una versione ritirata lo sa una volta sola, e la carta segue la ve
   assert.deepEqual(vive('versione-ritirata'), ['0.3.12']);
   assert.equal(registro.avvisi.filter((t) => /ritirata/.test(t)).length, 1);
   assert.deepEqual(u.scaricate, [], 'tornata a una versione più vecchia');
-  const giro = async (ritirate) => { mondo.ritirate = ritirate; await u.checkForUpdates(); await calma(); };
+  const giro = async (ritirate) => { mondo.ritirate = ritirate; await u.giro(); await calma(); };
   await giro(['0.3.12']);
   assert.equal(carte.length, 1);
 
@@ -325,7 +325,7 @@ test('chi usa una ritirata riceve la correzione appena esce, e aggiornato l\'avv
   assert.doesNotMatch(c.frase, /è aggiornato/);
   mondo.ultima = '0.3.13';
   for (const e of [mondo.suGitHub, mondo.pubblicate, mondo.ancorate]) if (!e.includes('0.3.13')) e.unshift('0.3.13');
-  await u.checkForUpdates();
+  await u.giro();
   await calma();
   assert.deepEqual(u.scaricate, ['0.3.13']);
   await U.togliAvvisiSuperati('0.3.13');
