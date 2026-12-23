@@ -532,12 +532,29 @@ async function diario(incognito = null) {
   return out;
 }
 
+// Le righe che una richiesta a parole può indicare: quelle in vista, e di un giorno riassunto dal modello anche le ore, così
+// «dimentica» toglie solo il pezzo. Un giorno dice quante ne ha (`ore`), un'ora di quale è (`giorno`). Le ore sotto un
+// giorno corretto no: lì valgono le parole dell'utente.
+async function aParole(incognito = null) {
+  const v = await vive(inIncognito(incognito));
+  const { ore, giorni } = L().righeInVista(v);
+  const sotto = new Map(giorni.map((g) => [g.id, g.corretta ? [] : v.ore.filter(L().coperte(v.ore, [g]))]));
+  return [
+    ...giorni.map((g) => ({ id: g.id, testo: g.testo, ore: sotto.get(g.id).length })),
+    ...ore.map((r) => ({ id: r.id, testo: r.testo })),
+    ...giorni.flatMap((g) => sotto.get(g.id).map((r) => ({ id: r.id, testo: r.testo, giorno: g.id }))),
+  ];
+}
+
 // Un'ora corretta o tolta dopo che il suo giorno è stato riassunto: la riga del giorno la dice ancora com'era, e si rifà
-// dalle ore che restano. Una corretta dall'utente resta: sono parole sue.
+// dalle ore che restano, che ne tengono il testo in `prima`. Una corretta dall'utente resta: sono parole sue.
 function scopri(s, r) {
-  const prima = s.giorni.length;
-  s.giorni = s.giorni.filter((g) => !g || g.corretta || !L().coperte(s.ore, [g])(r));
-  return s.giorni.length < prima;
+  const cadute = s.giorni.filter((g) => g && !g.corretta && L().coperte(s.ore, [g])(r));
+  if (!cadute.length) return false;
+  const sue = L().coperte(s.ore, cadute);
+  s.giorni = s.giorni.filter((g) => !cadute.includes(g));
+  s.ore = s.ore.map((x) => (sue(x) ? conPrima(x, cadute.map((g) => ({ ...g, ore: null }))) : x));
+  return true;
 }
 
 // Un gesto dell'utente sul diario: `fn(s)` cambia lo stato e torna { esito, rifai }, o null se la riga non c'è più. Se il
