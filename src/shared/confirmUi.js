@@ -782,7 +782,7 @@
   // Livello 2 — popup di conferma con spiegazione + OK/Annulla.
   function confirm(opts = {}, ospite = null) {
     if (daFuori(ospite)) return fuori('confirm', opts);
-    const r = riquadroDa(opts, false);
+    const r = riquadroDa(opts, false, true);
     if (r) return confermaRiquadro(r, opts, ospite);
     const { title = 'Conferma', text = '', parti = null, okLabel = 'OK', cancelLabel = 'Annulla', altroLabel = '' } = opts || {};
     return new Promise((resolve) => {
