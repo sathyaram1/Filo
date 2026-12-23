@@ -359,6 +359,7 @@ module.exports = {
   CERCA_DOCUMENTI: azioneCercaDocumenti,
   APRI_FILE: azioneApriFile,
   ELIMINA_FILE: azioneEliminaFile,
+  RIMETTI_FILE: azioneRimettiFile,
   RINOMINA_FILE: azioneRinominaFile,
   primaDellUscita: { LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita },
   prepara: PREPARA,
