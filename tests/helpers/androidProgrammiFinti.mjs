@@ -27,11 +27,7 @@ function sdkmanager() {
 
 function gradle() {
   segna(`gradle ${args.slice(args.indexOf('--console=plain') + 1).join(' ')}`);
-  if (args.includes('--version')) {
-    cade('wrapper', scena.wrapper);
-    scrivi(join(process.env.GRADLE_USER_HOME, 'wrapper', 'dists', scena.distribuzione, 'x', 'gradle'), '');
-    return;
-  }
+  if (!existsSync(args[args.indexOf('-jar') + 1])) esce(1, 'Error: Unable to access jarfile\n');
   // Con --debug ogni riga porta data, livello e classe, e in più si leggono i file che apre o vorrebbe aprire.
   const debug = args.includes('--debug');
   const riga = (livello, testo) => `2026-12-23T17:02:14.804+0000 [${livello}] [org.gradle.Finto] ${testo}\n`;
