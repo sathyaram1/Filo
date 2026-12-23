@@ -236,7 +236,7 @@ function testoDelGesto(gesto, appunti) {
 const scrive = (gesto) => gesto.nome === 'scrivi' || !!(scritturaDelTasto(gesto).incolla || scritturaDelTasto(gesto).carattere);
 
 /** Il livello di un gesto che porta fuori cose lette o sapute (`_exfil` e `_exfilDa`, dalla porta delle uscite):
- *  «conferma», salvo quando il testo torna nell'applicazione da cui viene (#783, § 8). Il pavimento resta pavimento. */
+ *  vuole le parole del riquadro, salvo quando il testo torna nell'applicazione da cui viene (#783, § 8). Il pavimento resta pavimento. */
 function conUscita(c, action, gesto, finestra) {
   if (c.livello === 'floor' || !scrive(gesto) || !action || !action._exfil) return c;
   const S = globalThis.SN_SCRITTURA_ALTRA_APP;
