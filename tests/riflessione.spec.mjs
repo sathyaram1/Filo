@@ -94,7 +94,7 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   await voce.getByRole('button', { name: 'Annulla' }).click();
   await expect(voce.getByRole('button', { name: 'Rifai' })).toBeVisible();
   expect(await parole(app)).toEqual({});
-  await expect(casa.locator('.dash-cambio'), 'annullare non aggiunge una riga').toHaveCount(0);
+  await expect(casa.locator('.dash-cambio'), 'annullare non aggiunge una riga').toHaveCount(cambiPrima);
   await (await campoRicerca(casa)).fill('bollette ');
   await expect(niente(casa)).toBeVisible();
   await expect(casa.locator('#cercaRisultati .dash-cerca-voce')).toHaveCount(0);
