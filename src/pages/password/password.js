@@ -242,6 +242,8 @@
       el.name = chiave;
       el.autocomplete = 'off';
       el.spellcheck = false;
+      // Copiato con la tastiera o dal menu: fuori dalla cronologia e via dopo un minuto, come col pulsante.
+      if (come) for (const ev of ['copy', 'cut']) el.addEventListener(ev, () => setTimeout(() => chiedi('copiata'), 0));
       const c = { chiave, come, el, prima: '' };
       if (come && !nuovo) { c.el.value = '\u0000'; c.prima = '\u0000'; } else el.value = c.prima = nuovo ? '' : String(x[chiave] || '');
       if (nuovo && x[chiave]) el.value = x[chiave];
