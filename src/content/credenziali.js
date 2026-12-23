@@ -147,6 +147,35 @@
     }, PASSO_MS);
   });
 
+  // ── Il tasto destro su un campo: il main dice quante voci ci sono e se il sito è escluso, mai quali ──
+  const AGGIUNGI = { password: 'Aggiungi la password di questo sito', indirizzi: 'Aggiungi un indirizzo', carte: 'Aggiungi una carta' };
+  const APRI = { password: 'Apri le password', indirizzi: 'Apri gli indirizzi', carte: 'Apri le carte' };
+  let menu = null;
+  function primaDelMenu(target) {
+    menu = null;
+    const P = global.SN_PROPOSTA_EMAIL;
+    const el = target && target.closest ? target.closest('input, textarea') : null;
+    const tipo = el && P ? P.tipoDi(el) : '';
+    if (!tipo) return Promise.resolve();
+    return Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CREDENZIALI_STATO || 'credenziali_stato', tipo }))
+      .then((r) => { menu = r && r.ok ? { el, tipo, ...r } : null; }, () => {});
+  }
+  /** L'azione per la griglia: `{ verbo, label, onClick, varianti }`, o null se il campo non è di quelli salvati. */
+  function azioneDelCampo() {
+    if (!menu) return null;
+    const { el, tipo, genere, quante, escluso, salva } = menu;
+    const chiedi = (fai) => () => { try { chrome.runtime.sendMessage({ type: MSG.CREDENZIALI_SITO || 'credenziali_sito', fai, tipo }, () => {}); } catch (_) {} };
+    const varianti = [{ label: APRI[genere], onClick: chiedi('apri') }];
+    if (quante > 0) varianti.push({ label: AGGIUNGI[genere], onClick: chiedi('aggiungi') });
+    if (salva) {
+      varianti.push(escluso ? { label: 'Chiedi di nuovo di salvare su questo sito', onClick: chiedi('riammetti') }
+        : { label: 'Non salvare mai per questo sito', onClick: chiedi('mai') });
+    }
+    return quante > 0
+      ? { verbo: 'fill', label: 'Inserisci', onClick: () => global.SN_PROPOSTA_EMAIL.apri(el), varianti }
+      : { verbo: 'add', label: AGGIUNGI[genere], onClick: chiedi('aggiungi'), varianti };
+  }
+
   // Un campo che ha riempito Filo vale come scritto dall'utente: l'ha scelto lui.
-  global.SN_CREDENZIALI = { riempito: segna };
+  global.SN_CREDENZIALI = { riempito: segna, primaDelMenu, azioneDelCampo };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
