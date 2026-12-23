@@ -260,6 +260,207 @@ test('una correzione che toglie una riga intera di un editor ricco, o tutto il t
   await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
 });
 
+const parere = (text, ...correzioni) => JSON.stringify({ text, correzioni: correzioni.map(([prima, dopo]) => ({ prima, dopo, perche: 'refuso' })), status: 'done' });
+const FATTA = /sn-sidebar-correzione-fatta/;
+
+// #1449.1
+for (const ordine of [['uno', 'due'], ['due', 'uno']]) {
+  test(`«Valuta» su due campi prima dei pareri: ogni parere sta sotto la sua richiesta e corregge il suo campo (arriva prima «${ordine[0]}»)`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    await prepara(app, { risposte: [
+      ['Al lago', parere('Parere sul lago.', ['mei amici', 'miei amici']), 'uno'],
+      ['In montagna', parere('Parere sulla montagna.', ['mei amici', 'miei amici']), 'due'],
+      ['Più formale', parere('Parere formale.', ['Al lago', 'Presso il lago'])],
+    ] });
+    const page = await testServer.openReady(openTab, PAGINA);
+    await page.fill('#ta', 'Al lago con i mei amici.');
+    await page.fill('#vuoto', 'In montagna con i mei amici.');
+    await valutaSu(page, '#ta');
+    const A = await paginaDellAiuto(app, page);
+    await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(1, { timeout: 8000 });
+    await valutaSu(page, '#vuoto');
+    await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(2, { timeout: 8000 });
+    for (const [i, nome] of ordine.entries()) {
+      await arriva(app, nome);
+      await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(i + 1, { timeout: 20_000 });
+    }
+
+    const [uno, due] = await chiamate(app);
+    expect(turnoDellUtente(uno)).toContain('Al lago');
+    expect(turnoDellUtente(due)).toContain('In montagna');
+    const storia = (c) => c.messages.slice(1, -1).map(testoDi).join('\n');
+    expect(storia(uno), 'la richiesta sul primo campo non porta il secondo').not.toContain('In montagna');
+    expect(storia(due), 'e quella sul secondo non porta il primo, ancora senza parere').not.toContain('Al lago');
+
+    const righe = await A.locator('.sn-sidebar-msg, .sn-sidebar-correzione').evaluateAll((l) => l.map((x) => (x.matches('.sn-sidebar-correzione') ? 'correzione' : x._scritto || x.textContent)));
+    expect(righe.map((r) => (/lago/.test(r) ? 'lago' : /montagna/.test(r) ? 'montagna' : r))).toEqual(['lago', 'lago', 'correzione', 'montagna', 'montagna', 'correzione']);
+    await A.screenshot({ path: `tests/.shots/1449.1-due-campi-${ordine[0]}.png` }).catch(() => {});
+
+    const [prima, seconda] = [A.locator('.sn-sidebar-correzione').first(), A.locator('.sn-sidebar-correzione').last()];
+    await prima.click();
+    await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
+    await expect(page.locator('#vuoto')).toHaveValue('In montagna con i mei amici.');
+    await expect(prima).toHaveClass(FATTA);
+    await expect(seconda).not.toHaveClass(FATTA);
+    await seconda.click();
+    await expect(page.locator('#vuoto')).toHaveValue('In montagna con i miei amici.');
+    await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
+    await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
+  });
+}
+
+test('una domanda scritta mentre il parere arriva porta con sé il testo del campo', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const page = await apri(app, openTab, testServer, { risposte: [['più formale', parere('Ecco.', ['amici', 'colleghi'])], ['', PARERE, 'uno']] });
+  await valutaSu(page, '#ta');
+  const A = await paginaDellAiuto(app, page);
+  await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(1, { timeout: 8000 });
+  await A.fill('.sn-sidebar-input textarea', 'fallo più formale');
+  await A.press('.sn-sidebar-input textarea', 'Enter');
+  await expect(A.locator('.sn-sidebar-correzione', { hasText: 'colleghi' })).toHaveCount(1, { timeout: 20_000 });
+  const formale = (await chiamate(app)).find((c) => turnoDellUtente(c).includes('più formale'));
+  expect(turnoDellUtente(formale)).toContain(TESTO);
+  await arriva(app, 'uno');
+  await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(2, { timeout: 20_000 });
+  await A.locator('.sn-sidebar-correzione').first().click();
+  await expect(page.locator('#ta')).toHaveValue(TESTO.replace('mei', 'miei'));
+});
+
+test('la spunta segue il testo del campo: Ctrl+Z la toglie e si riapplica, una correzione a mano la mette', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  const page = await apri(app, openTab, testServer, { risposte: [['erore', parere('Un refuso.', ['un erore', 'un errore'])], ['', PARERE]] });
+  const giusto = TESTO.replace('mei', 'miei');
+  await valutaSu(page, '#ta');
+  const A = await paginaDellAiuto(app, page);
+  const b = A.locator('.sn-sidebar-correzione', { hasText: 'amici' });
+  await expect(b).toHaveCount(1, { timeout: 20_000 });
+  for (let i = 0; i < 2; i++) {
+    await b.click();
+    await expect(page.locator('#ta')).toHaveValue(giusto);
+    await expect(b).toHaveClass(FATTA);
+    await page.locator('#ta').click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.locator('#ta')).toHaveValue(TESTO);
+    await expect(b, 'annullata nel campo, la spunta se ne va').not.toHaveClass(FATTA);
+  }
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  await expect(page.locator('#ta')).toHaveValue(giusto);
+  await expect(b, 'rifatta nel campo, torna').toHaveClass(FATTA);
+  await b.click();
+  await expect(page.locator('#ta')).toHaveValue(TESTO);
+
+  await page.locator('#ta').evaluate((el) => { const i = el.value.indexOf('mei') + 1; el.focus(); el.setSelectionRange(i, i); });
+  await page.keyboard.type('i');
+  await expect(page.locator('#ta')).toHaveValue(giusto);
+  await expect(b, 'corretta a mano vale come scritta').toHaveClass(FATTA);
+  // Una casella riscritta dal sito non avvisa nessuno: il clic guarda il testo di adesso e fa quello che il bottone mostra.
+  await page.locator('#ta').evaluate((el, t) => { el.value = t; }, TESTO);
+  await b.hover();
+  await expect(b).not.toHaveClass(FATTA);
+  await b.click();
+  await expect(page.locator('#ta')).toHaveValue(giusto);
+
+  // Lo stesso in un campo modificabile.
+  await valutaSu(page, '#ce');
+  const c = A.locator('.sn-sidebar-correzione', { hasText: 'errore' });
+  await expect(c).toHaveCount(1, { timeout: 20_000 });
+  for (let i = 0; i < 2; i++) {
+    await c.click();
+    await expect(page.locator('#ce')).toContainText('un errore.');
+    await expect(c).toHaveClass(FATTA);
+    await page.locator('#ce').click();
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect(page.locator('#ce')).toContainText('un erore.');
+    await expect(c).not.toHaveClass(FATTA);
+  }
+  await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
+});
+
+const BLOCCHI = `<h1 id="t" contenteditable="true">Una gita al mare</h1>
+  <p id="p1" contenteditable="true">Siamo partiti all'alba con i mei amici.</p>
+  <p id="p2" contenteditable="true">L'aqua era calda.</p>
+  <p id="p3" contenteditable="true">Siamo tornati tardi.</p>`;
+const TESTO_BLOCCHI = 'Una gita al mare\nSiamo partiti all\'alba con i mei amici.\nL\'aqua era calda.\nSiamo tornati tardi.';
+
+test('in un editor a blocchi «Valuta» giudica il testo intero e corregge in ogni blocco', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await prepara(app, { risposte: [['', parere('Due refusi.', ['i mei amici', 'i miei amici'], ['L\'aqua', 'L\'acqua'],
+    ['Una gita al mare\nSiamo partiti', 'Gita al mare\nPartenza'], ['calda.\nSiamo tornati', 'calda, e siamo tornati'], ['Siamo tornati tardi.', ''])]] });
+  const page = await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><title>Articolo</title>
+    <body style="margin:0;padding:20px;font:16px sans-serif"><nav>Menu del sito</nav><main style="width:520px">${BLOCCHI}</main>
+    <p>Commenti</p><div id="altro" contenteditable="true" style="width:300px;border:1px solid #999">Un commento.</div></body>`);
+  await valutaSu(page, '#p2');
+  const A = await paginaDellAiuto(app, page);
+  const b = (t) => A.locator('.sn-sidebar-correzione', { hasText: t }).first();
+  await expect(b('amici')).toBeVisible({ timeout: 20_000 });
+  const [prima] = await chiamate(app);
+  expect(turnoDellUtente(prima)).toContain(TESTO_BLOCCHI);
+  expect(turnoDellUtente(prima)).toContain('ogni riga è un blocco a sé');
+  expect(turnoDellUtente(prima), 'il campo dei commenti è un altro testo').not.toContain('Un commento');
+  // La riscrittura di due righe è diventata due correzioni, una per blocco; quella che ne unisce due resta intera.
+  await expect(A.locator('.sn-sidebar-correzione')).toHaveCount(6);
+
+  await b('amici').click();
+  await expect(page.locator('#p1')).toHaveText('Siamo partiti all\'alba con i miei amici.');
+  await b('acqua').click();
+  await expect(page.locator('#p2')).toHaveText('L\'acqua era calda.');
+  await b('Gita').click();
+  await expect(page.locator('#t')).toHaveText('Gita al mare');
+  await b('Partenza').click();
+  await expect(page.locator('#p1')).toHaveText('Partenza all\'alba con i miei amici.');
+  for (const t of ['amici', 'acqua', 'Gita', 'Partenza']) await expect(b(t)).toHaveClass(FATTA);
+  await A.screenshot({ path: 'tests/.shots/1449.1-blocchi.png' }).catch(() => {});
+
+  await b('Partenza').click();
+  await b('Gita').click();
+  await b('acqua').click();
+  await expect(page.locator('#t')).toHaveText('Una gita al mare');
+  await expect(page.locator('#p1')).toHaveText('Siamo partiti all\'alba con i miei amici.');
+  await expect(page.locator('#p2')).toHaveText('L\'aqua era calda.');
+
+  const ultima = A.locator('.sn-sidebar-correzione').last();
+  await ultima.click();
+  await expect(page.locator('#p3')).toHaveText('');
+  await expect(ultima).toHaveClass(FATTA);
+  await ultima.click();
+  await expect(page.locator('#p3')).toHaveText('Siamo tornati tardi.');
+  await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
+
+  await b('e siamo tornati').click();
+  await expect(A.locator('.sn-sidebar-log-intera')).toContainText('ogni paragrafo è un campo a sé');
+  await expect(page.locator('main')).toContainText('Siamo tornati tardi.');
+});
+
+test('in un editor a blocchi dentro un riquadro la spunta segue Ctrl+Z, e due campi incorniciati restano due testi', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120_000);
+  await prepara(app, { risposte: [['', parere('Refusi.', ['L\'aqua', 'L\'acqua'], ['i mei amici', 'i miei amici'])]] });
+  const campo = (id, t) => `<div id=${id} contenteditable=true style='width:400px;border:1px solid #999;margin-top:8px'>${t}</div>`;
+  const dentro = `${BLOCCHI}`.replace(/"/g, '').replace(/L'aqua/, 'L&#39;aqua');
+  const page = await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><body style="margin:0;padding:20px">
+    <iframe id="ed" width="620" height="260" srcdoc="${dentro}"></iframe>${campo('nome', 'Primo campo')}${campo('nota', 'Secondo campo')}</body>`);
+  const fr = page.frameLocator('#ed');
+  await fr.locator('#p3').click({ button: 'right' });
+  await menuDi(fr).scegli('Valuta');
+  const A = await paginaDellAiuto(app, page);
+  const b = A.locator('.sn-sidebar-correzione', { hasText: 'acqua' });
+  await expect(b).toHaveCount(1, { timeout: 20_000 });
+  expect(turnoDellUtente((await chiamate(app))[0])).toContain(TESTO_BLOCCHI);
+  await b.click();
+  await expect(fr.locator('#p2')).toHaveText('L\'acqua era calda.');
+  await expect(b).toHaveClass(FATTA);
+  await fr.locator('#p2').click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(fr.locator('#p2')).toHaveText('L\'aqua era calda.');
+  await expect(b).not.toHaveClass(FATTA);
+
+  await valutaSu(page, '#nota');
+  await expect(A.locator('.sn-sidebar-msg-user')).toHaveCount(2, { timeout: 8000 });
+  await expect.poll(async () => (await chiamate(app)).length, { timeout: 20_000 }).toBe(2);
+  const seconda = turnoDellUtente((await chiamate(app))[1]);
+  expect(seconda).toContain('Secondo campo');
+  expect(seconda).not.toContain('Primo campo');
+});
+
 test('un modello della chat che non vede le immagini risponde lo stesso, senza la foto della pagina', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   const page = await apri(app, openTab, testServer, { risposte: [['', PARERE]], senzaFoto: true });
