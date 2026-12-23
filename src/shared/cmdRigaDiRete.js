@@ -68,6 +68,7 @@
       if (segno.tipo === 'apre') {
         const graffa = segno.t === '{';
         if (!graffa) p.parole.push('\u0001');
+        if (graffa && !p.parole.length) p.chiamata = false; // `& { … }`: il blocco è scritto lì
         pila.push({ graffa, fuori: p });
         const tabella = graffa && prima && prima.t.endsWith('@');
         if (tabella) prima.t = prima.t.slice(0, -1);
