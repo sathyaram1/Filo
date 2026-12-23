@@ -207,6 +207,45 @@ test('quello che l’autonomia di giorno chiederebbe diventa una proposta: la fa
   assert.equal((await Main.rispondi({ giorno: GIORNO, voce: v.id, si: true })).ok, false, 'due clic, una volta sola');
 });
 
+test('una proposta arrivata da fuori si fa solo se l’argomento la prevede e se è quello che dice', async () => {
+  const proposta = async (azione, altro = {}) => {
+    const da = new Date().toISOString();
+    await Accaduti.riflessione({ giorno: GIORNO, da, titolo: 'x', voci: [{ id: 'va', k: 'proposta', stato: 'attesa', argomento: 'barra', testo: 'la parola bollette trova anche enel energia', azione, ...altro }] });
+    return Main.rispondi({ giorno: GIORNO, voce: 'va', si: true });
+  };
+  const imposta = (chiave, valore) => ({ type: 'IMPOSTA_PREFERENZA', chiave, valore });
+  for (const [azione, altro] of [
+    [{ type: 'ESEGUI_COMANDO', comando: 'touch x' }], [imposta('tema', 'scuro')], [imposta('parole_barra', 'banca = male example')],
+    [imposta('parole_barra', 'bollette = enel energia'), { argomento: 'inventato' }], [null],
+  ]) {
+    const r = await proposta(azione, altro);
+    assert.equal(r.ok, false, JSON.stringify(azione));
+    assert.match(r.error, /non è una cosa che la riflessione può fare/);
+    assert.equal((await riga()).voci[0].stato, 'attesa');
+  }
+  assert.deepEqual(eseguite, []);
+  assert.deepEqual(await proposta(imposta('parole_barra', 'bollette = enel energia')), { ok: true });
+  assert.deepEqual((await S.getSettings()).paroleBarra, { 'bollette = enel energia': 2 });
+});
+
+test('la fonte delle correzioni: solo le cose fatte da Filo e rimaste annullate', async () => {
+  const da = new Date(Date.now() - 1000).toISOString();
+  const cambia = async (via, theme) => { await Registro.con({ via }, () => S.updateSettings({ theme })); await Registro.attesa(); return (await Registro.tutti()).pop().id; };
+  const annulla = (id) => Registro.annulla(id, { via: 'interfaccia', dove: 'newtab' });
+  const leggi = () => Main.FONTI.correzioni({ da, a: new Date(Date.now() + 1000).toISOString() });
+  await annulla(await cambia('interfaccia', 'dark'));
+  assert.equal((await leggi()).cose, 0, 'un cambio dell’utente, annullato dall’utente');
+  const id = await cambia('chat', 'dark');
+  assert.equal((await leggi()).cose, 0, 'fatto da Filo e tenuto');
+  await annulla(id);
+  const r = await leggi();
+  assert.equal(r.cose, 1);
+  assert.match(r.testo, /annullato: .*tema/i);
+  await annulla((await Registro.tutti()).pop().id);
+  assert.equal((await leggi()).cose, 0, 'rimesso con «Rifai»');
+  assert.match((await Main.FONTI.impostazioni()).testo, /tema/i);
+});
+
 test('una proposta rifiutata non si ripropone, nemmeno rileggendo un’altra giornata', async () => {
   await visita('Enel Energia, bolletta di novembre');
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
