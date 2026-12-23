@@ -974,6 +974,7 @@ const TEMPI_MS = {
   'bt-dimentica': 60000, 'wifi-dimentica': 60000,
   // Due ricerche da 25 s su Windows (classici e LE); su Mac l'abbinamento aspetta la conferma nella finestra di macOS.
   'bt-cerca': 70000, 'bt-abbina': 120000, 'bt-uscita': 30000,
+  ...BatteriaSistema.TEMPI_MS,
 };
 
 // Un PowerShell nuovo ha preso da solo fino a 45 secondi (#2394.2): il tempo di un comando non deve finire prima che
