@@ -130,16 +130,24 @@ test('le librerie: ognuna con la sua impronta, e aapt2 per ogni sistema', () => 
   assert.ok(v.includes(`name="android-all-instrumented" version="${robolectricAndroid}"`), 'l\'archivio di Robolectric è fra le impronte');
   const blocco = v.split('<component ').find((c) => c.includes(`name="aapt2" version="${agp}-`)) || '';
   for (const s of ['linux', 'windows', 'osx']) assert.match(blocco, new RegExp(`-${s}\\.jar">\\s*<sha256 value="[0-9a-f]{64}"`), s);
-  assert.match(leggi('android/gradle/wrapper/gradle-wrapper.properties'), /^distributionSha256Sum=[0-9a-f]{64}$/m);
 });
 
-test('il jar del wrapper è quello di Gradle, ed è l\'unico programma compilato nel repo', () => {
-  // Le impronte di Gradle coprono ciò che il jar scarica, non lui: sostituito, eseguirebbe qualunque cosa e il diff non lo mostrerebbe.
-  const sha = createHash('sha256').update(readFileSync(join(ROOT, 'android/gradle/wrapper/gradle-wrapper.jar'))).digest('hex');
-  assert.equal(sha, '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8',
-    'il jar non è quello di Gradle 9.9.4: con una versione nuova di Gradle l\'impronta si prende da gradle.org/release-checksums, non dal file');
-  const jar = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter((f) => /\.(jar|aar)$/i.test(f));
-  assert.deepEqual(jar, ['android/gradle/wrapper/gradle-wrapper.jar'], 'le librerie arrivano da Gradle con la loro impronta, non dal repo');
+test('Gradle: versione, indirizzo e impronta vengono dal file che legge anche Android Studio', () => {
+  const vero = leggiGradle(leggi('android/gradle/wrapper/gradle-wrapper.properties'));
+  assert.equal(vero.url, `https://services.gradle.org/distributions/gradle-${vero.versione}-bin.zip`);
+  const sha = 'a'.repeat(64);
+  const file = (url, impronta = sha) => `distributionSha256Sum=${impronta}\r\ndistributionUrl=${url}\r\n`;
+  assert.deepEqual(leggiGradle(file('https\\://services.gradle.org/distributions/gradle-10.0-rc-1-all.zip')), { url: 'https://services.gradle.org/distributions/gradle-10.0-rc-1-all.zip', sha, versione: '10.0-rc-1' });
+  // Senza impronta, o da un altro indirizzo, non si scarica niente.
+  for (const storto of [file('https\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip', ''), file('https\\://altrove.org/distributions/gradle-9.9.4-bin.zip'), file('http\\://services.gradle.org/distributions/gradle-9.9.4-bin.zip'), '']) {
+    assert.throws(() => leggiGradle(storto), /distributionSha256Sum/, storto);
+  }
+});
+
+test('nel repo non c\'è nessun programma compilato, nemmeno il lanciatore di Gradle', () => {
+  // Un compilato sostituito eseguirebbe qualunque cosa, e il diff non lo mostrerebbe: Gradle e le librerie si scaricano con la loro impronta.
+  const tracciati = execFileSync('git', ['ls-files', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0');
+  assert.deepEqual(tracciati.filter((f) => /\.(jar|aar|apk|aab|dex|class|so)$/i.test(f)), []);
 });
 
 test('le impronte prendono anche i descrittori che Gradle ha scaricato e non ha segnato', () => {
