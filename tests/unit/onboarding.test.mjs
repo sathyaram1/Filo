@@ -655,7 +655,7 @@ test('#2536.1 — turnoChat: la frase sulla memoria nascosta viene dalla stessa 
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'turnoChat.js'), 'utf8');
   const decisioni = [...src.matchAll(/const memoriaNascosta = /g)];
   assert.equal(decisioni.length, 1, 'una decisione sola');
-  assert.match(src, /memoriaNascosta \? \{\} : await memoriaPerModello\(\)/, 'la decisione toglie la memoria');
+  assert.match(src, /memoriaNascosta \? \{\} : await comando\.passo\(\(\) => memoriaPerModello\(\), \{\}\)/, 'la decisione toglie la memoria');
   assert.match(src, /^\s+memoriaNascosta,$/m, 'e passa così com’è al payload della chat');
   const chiamate = [...src.matchAll(/PROMPTS\.filoChatOnboarding\(\{[^)]*\}\)/g)].map((m) => m[0]);
   assert.ok(chiamate.length >= 1);
