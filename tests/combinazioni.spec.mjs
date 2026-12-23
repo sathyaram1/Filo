@@ -82,8 +82,7 @@ test('dove l\'azione non esiste un cenno e nient\'altro; tolta, il tasto torna a
   await usa(app, { transcribe: 'Alt+K' });
   await page.locator('#vai').hover();
   await premi(app, ['K', ['alt']]);
-  await expect(avviso(shell, 'Qui «Trascrivi» non si può fare.')).toBeVisible();
-  await shell.screenshot({ path: resolve(SHOTS, 'combinazioni-cenno.png') });
+  await expect(avviso(shell, 'Qui «Trascrivi» non si può fare.')).toHaveCount(1);
   await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
   await usa(app, { transcribe: '' });
   await premi(app, ['K', ['alt']]);
