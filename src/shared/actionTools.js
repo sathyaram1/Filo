@@ -77,7 +77,7 @@
       via: ['impostazioni', 'pulsante'],
       description: 'pulsanti di Preferenze e Sicurezza: prova suoni e voci, intervista, aspetto o tutto di serie, dati, conti d\'uso delle icone del tasto destro. Togliere un\'intervista: filo://preferences/preferences.html#restartOnboarding.',
       properties: {
-        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati'] }),
+        pulsante: S({ enum: ['prova_suono', 'prova_suoneria', 'prova_voce', 'prova_voce_sistema', 'rifai_intervista', 'ripristina_aspetto', 'ripristina_tutto', 'esporta_dati', 'importa_dati', 'azzera_usi_icone', 'rimetti_usi_icone'] }),
         tono: S(), voce: S(),
       },
       required: ['pulsante'],
