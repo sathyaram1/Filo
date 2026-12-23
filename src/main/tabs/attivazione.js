@@ -203,6 +203,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     this.propostaEmail.posa();
     this.conferme.posa();
+    this.barraIndirizzo.posa();
     this.barra.posa();
     this.strato.posa();
     if (this.chatAccanto) this.chatAccanto.posa();
