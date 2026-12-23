@@ -50,7 +50,7 @@
       accountBOff: d.accountBOff === true,
       manutentoreAcceso: d.manutentoreAcceso === true,
       riservatiOff: d.riservatiOff === true,
-      riservatiTetto: tettoDi(d.riservatiTetto, max),
+      riservatiTetto: tettoDi(d.riservatiTetto, max, predefinito),
       unitWindows: UNIT_WINDOWS.includes(d.unitWindows) ? d.unitWindows : UNIT_WINDOWS[0],
       ...filaDi(d),
     };
