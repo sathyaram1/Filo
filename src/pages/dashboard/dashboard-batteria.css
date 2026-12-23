@@ -25,8 +25,8 @@
 .dash-bat-base { stroke: var(--dash-line-strong); stroke-width: 1; }
 .dash-bat-linea { stroke: var(--dash-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dash-bat-linea.dash-bat-in-carica { stroke: var(--dash-bat-carica); }
-.dash-bat-disegno path.dash-bat-area { fill: var(--dash-accent); opacity: 0.12; }
-.dash-bat-disegno path.dash-bat-area.dash-bat-in-carica { fill: var(--dash-bat-carica); }
+.dash-bat-disegno > svg path.dash-bat-area { fill: var(--dash-accent); opacity: 0.12; }
+.dash-bat-disegno > svg path.dash-bat-area.dash-bat-in-carica { fill: var(--dash-bat-carica); }
 .dash-bat-fulmine { position: absolute; bottom: 3px; transform: translateX(-50%); color: var(--dash-bat-carica); pointer-events: none; }
 .dash-bat-fulmine svg { display: block; }
 .dash-bat-mirino { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--dash-ink-mute); pointer-events: none; }
