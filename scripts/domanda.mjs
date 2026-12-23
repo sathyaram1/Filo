@@ -749,7 +749,9 @@ export async function esegui(argv, io = {}) {
       }
       if (!(await conCredenziale())) return 1;
       const segreto = await perScrivere();
-      const r = await chiama(Object.assign({ op: 'chiedi', domanda: letta.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
+      const bozze = await (await import('./lib/bozze.mjs')).conBozzeCaricate({ domanda: letta.domanda }, caricaBozza ? { carica: caricaBozza } : {});
+      if (!bozze.ok) { errore(`RIFIUTATO: ${bozze.errore}`); return 1; }
+      const r = await chiama(Object.assign({ op: 'chiedi', domanda: bozze.data.domanda, sessione: true }, segreto ? { biglietto: segreto } : {}));
       scrivi(`OK: domanda ${visibile(r.id || '')} aperta (${fiduciaDetta(r.fiducia)})${inSmistamento(r)}.`);
       return 0;
     }
