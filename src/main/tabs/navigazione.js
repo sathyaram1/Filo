@@ -142,8 +142,9 @@ class NavigazioneSchede {
     // i bounds di default e si disegna sopra quella attiva.
     this.layout();
     // Proxy e ritorno in Italia ricaricano l'indirizzo della scheda senza will-navigate (#590).
-    const bloccata = !opts.loadUrl && this._decisioneBlocco(tab, url);
-    if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
+    const bloccata = !opts.loadUrl && !opts.ferma && this._decisioneBlocco(tab, url);
+    if (opts.ferma) { tab._rinviata = true; tab.loading = false; }
+    else if (bloccata) this._mostraPaginaBloccata(tab, url, bloccata);
     else view.webContents.loadURL(opts.loadUrl || url);
     // Visibilità coerente con lo stato attivo: solo la scheda attiva è visibile,
     // le altre (inclusa la view appena ricreata se non attiva) restano nascoste.
