@@ -159,7 +159,11 @@
     if (r !== document && !radici.includes(r)) radici = [...radici.slice(-4), r];
     send({ fase: 'inviato', ...m });
     const quali = GENERI.filter((g) => (g === 'accessi' ? m.accessi && m.accessi.password : m[g]));
-    if (quali.length) guarda(quali, { suoi: Object.fromEntries(quali.map((g) => [g, l.filter((x) => DICE[g].test(x.tipo)).map((x) => x.el)])) });
+    if (!quali.length) return;
+    guarda(quali, {
+      suoi: Object.fromEntries(quali.map((g) => [g, l.filter((x) => DICE[g].test(x.tipo)).map((x) => x.el)])),
+      resta: ['indirizzi', 'carte', ...(m.accessi && m.accessi.nuova ? ['accessi'] : [])],
+    });
   }
 
   // Il modulo è ancora lì e l'utente lo corregge, o se ne va per un'altra strada: quell'invio non è andato.
