@@ -20,7 +20,7 @@ const LUNGO_MAX = 10000;
 
 const attese = new Map(); // wc.id → { frame, origine, voci, fino, win }
 const utenti = new Map(); // `${wc.id} ${origine}` → { utente, fino }
-const proposte = new Map(); // id → { tipo, dati, origine, fino }
+const proposte = new Map(); // id → { tipo, dati, origine, wc, frame, fino }
 const seguite = new WeakSet();
 let dettoSenzaPortachiavi = false;
 
