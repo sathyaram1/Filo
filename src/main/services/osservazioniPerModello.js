@@ -1559,6 +1559,12 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'risposto, e senza di lui niente esce. Non riprovare con un\'altra azione che porta fuori le stesse cose. Di\' '
       + 'all\'utente in una riga che non l\'hai fatto e perché.';
   }
+  if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo && res.output.perCartella) {
+    return `Azione ${nome} NON eseguita: ${res.output.frase}. ${res.output.perCartella === 'dentro'
+      ? 'Se il comando non riguarda quei file, spostati prima con `cd` nella cartella giusta e rilancialo da lì.'
+      : 'Se ti serve un\'altra cartella, rilancialo scrivendo quella.'} La cartella dati di Filo (chiavi, impostazioni, `
+      + 'accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo sblocca.';
+  }
   if (res.output && res.output.blocked === 'segreto' && res.output.datiFilo) {
     return `Azione ${nome} NON eseguita, e non si può eseguire: ${res.output.frase}. La cartella dati di Filo (chiavi, `
       + 'impostazioni, accessi) dalla chat non si legge, non si cerca e non si copia: nessuna conferma e nessun livello lo '
