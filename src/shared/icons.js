@@ -373,7 +373,7 @@
   // --- Sveglia: orologio con le due campanelle e i piedini.
   const alarm =
     `<circle cx="12" cy="13" r="7"/>` +
-    `<path d="M12 9v4l2.5 1.5"/>` +
+    `<path d="M12 13V9"/><path d="M12 13l2.5 1.5"/>` +
     `<path d="M4 7l3-3"/>` +
     `<path d="M20 7l-3-3"/>` +
     `<path d="M7.5 19l-1.5 2"/>` +
