@@ -1902,7 +1902,7 @@
     err.hidden = !testo;
   }
 
-  function disegnaScorciatoie(mappa) {
+  function disegnaScorciatoie(mappa, combinazioni = Combinazioni.salvate()) {
     const box = $('scorciatoieFilo');
     const T = window.SN_TASTI;
     if (!box || !T) return;
