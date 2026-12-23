@@ -26,6 +26,16 @@ const timers = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.ge
 const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
   .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
 
+// La home si apre dopo la shell: cercata una volta sola, ogni tanto non c'è ancora.
+async function laHome(app) {
+  let home = null;
+  await expect.poll(() => {
+    home = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } });
+    return !!home;
+  }, { timeout: 10_000, message: 'la home non si è aperta' }).toBe(true);
+  return home;
+}
+
 async function tastoDestroSullAvviso(shell) {
   const avviso = shell.locator('#ring-indicator');
   await expect(avviso).toBeVisible({ timeout: 10_000 });
