@@ -116,6 +116,22 @@ test('una scheda a cui si sta chiedendo qualcosa non riposa finché non ha rispo
   } finally { await chiudi(); await srv.chiudi(); }
 });
 
+test('fermandosi col puntatore su una linguetta la sua scheda si ricarica prima del clic, e attraversandola no', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    const shell = await aspettaFinestraDelleSchede(app);
+    const ids = (await stato(app)).map((t) => t.id);
+    const centro = async (i) => { const b = await shell.locator(`.tab[data-id="${ids[i]}"]`).boundingBox(); return [b.x + b.width / 3, b.y + b.height / 2]; };
+    const [da, a] = [await centro(3), await centro(7)];
+    await shell.mouse.move(...da);
+    await shell.mouse.move(...a, { steps: 6 });
+    await expect.poll(async () => (await stato(app))[7], { timeout: 20_000 }).toMatchObject({ riposa: false, processo: true, attiva: false });
+    expect((await stato(app)).slice(4, 7).map((t) => t.riposa)).toEqual([true, true, true]);
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
 test('spento, nessuna scheda riposa', async () => {
   const srv = await server();
   const { app, chiudi } = await apri(srv, { schedeFerme: { attivo: false } });
