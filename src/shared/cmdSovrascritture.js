@@ -331,6 +331,10 @@
     return { url, file: dentroCartella ? unisci(cartella, nome) : nome, sostituisce: file != null || remoto };
   }
   P.doveScarica = (prog, testi) => doveScarica(prog, testi);
+  // Le opzioni che prendono la parola dopo, per chi deve sapere cosa sia quella parola (cmdDatiFilo.js).
+  P.OPZIONI_CON_VALORE = {
+    curl: { corte: CURL_CON_VALORE, lunghe: CURL_LUNGHE_CON_VALORE }, wget: { corte: WGET_CON_VALORE, lunghe: WGET_LUNGHE_CON_VALORE },
+  };
 
   function scriveSopra(raw, c) {
     if (!c.esiste) return '';
