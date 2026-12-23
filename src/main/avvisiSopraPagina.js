@@ -110,6 +110,9 @@ function homeDi(win) {
   });
 }
 
+// Una vista che non arriva mai non tiene fermi gli avvisi per sempre.
+const ARRIVO_MAX_MS = 10_000;
+
 class AvvisiSopraPagina {
   // schedaAttiva: la WebContentsView della scheda in primo piano (o null). sottoIlVuoto: quello che l'utente vede
   // sotto (l'avviso del sito quando la copre), dove vanno i gesti del vuoto.
@@ -134,6 +137,7 @@ class AvvisiSopraPagina {
     this.zone = new WeakMap();
     this.sopraVista = false;
     this.nascosta = false;
+    this.inArrivo = false;
     this.pausaInviata = 'false:false';
     this.suggerimento = false;
     this.vuoto = new VuotoDellaVista({
@@ -377,12 +381,21 @@ class AvvisiSopraPagina {
     this._pausa();
   }
 
+  // Finché la vista si carica nessuno vede niente: senza, un avviso breve appena aperto Filo scadeva mai comparso.
+  _arriva(on) {
+    clearTimeout(this.tettoArrivo);
+    this.inArrivo = on;
+    if (on) this.tettoArrivo = setTimeout(() => this._arriva(false), ARRIVO_MAX_MS);
+    this._pausa();
+  }
+
   _pausa() {
-    const firma = `${!!this.sopraVista}:${!!this.nascosta}`;
+    const nascosta = !!(this.nascosta || this.inArrivo);
+    const firma = `${!!this.sopraVista}:${nascosta}`;
     if (firma === this.pausaInviata) return;
     this.pausaInviata = firma;
     if (!this.win || this.win.isDestroyed()) return;
-    try { this.win.webContents.send('avvisi:sopra', { sopra: !!this.sopraVista, nascosta: !!this.nascosta }); } catch (_) {}
+    try { this.win.webContents.send('avvisi:sopra', { sopra: !!this.sopraVista, nascosta }); } catch (_) {}
   }
 
   // Dove stanno, nella scheda, menu, riquadri e riga per scrivere di Filo: li manda il suo documento, e lo strato dei
@@ -463,6 +476,7 @@ class AvvisiSopraPagina {
     this.vista = vista;
     this.pronta = false;
     this.misura = { w: 0, h: 0 };
+    this._arriva(true);
     const wc = vista.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));
     wc.on('will-navigate', (e) => e.preventDefault());
@@ -474,6 +488,7 @@ class AvvisiSopraPagina {
       if (canale === 'avvisi:misura') {
         this.misura = { w: lato(dati && dati.w), h: lato(dati && dati.h) };
         this.posa();
+        if (this.inArrivo && this.misura.h) this._arriva(false);
       } else if (canale === 'avvisi:clic') {
         const id = testo(dati && dati.id);
         const azione = testo(dati && dati.azione);
@@ -513,6 +528,7 @@ class AvvisiSopraPagina {
     this.pronta = false;
     if (!vista) return;
     this._nascondiSuggerimento();
+    this._arriva(false);
     this._sopra(false);
     this.altezza = 0;
     try { this._riserva(0); } catch (_) {}
