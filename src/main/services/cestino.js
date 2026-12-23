@@ -190,6 +190,14 @@ const senzaMaiuscole = process.platform === 'win32' || process.platform === 'dar
 const comeIlDisco = (p) => (senzaMaiuscole ? String(p).toLowerCase() : String(p));
 const stessoPercorso = (a, b) => comeIlDisco(path.normalize(a)) === comeIlDisco(path.normalize(b));
 
+// Il numero di un file cancellato passa al prossimo che nasce: chi è nato dopo lo spostamento è un altro file.
+async function eLui(p, f) {
+  try {
+    const s = await fsp.lstat(p, { bigint: true });
+    return !!f.ino && String(s.ino) === f.ino && (!f.quando || Number(s.birthtimeMs) <= f.quando);
+  } catch (_) { return false; }
+}
+
 // La stessa cosa può essere stata tolta due volte dallo stesso posto: decide il numero del file sul disco, che lo
 // spostamento non cambia, poi la data. Senza né l'uno né l'altra vale l'ultima tolta.
 async function trovaVoce(voci, f) {
