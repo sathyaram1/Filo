@@ -2359,7 +2359,7 @@
   function chiudiLaDomanda(a, chat, voce, { gruppo = null, activity = null } = {}) {
     if (voce) {
       a._voce = { ...voce };
-      try { archiviaAzione(String(a.type || '').toUpperCase(), [], a, { chat, voce: { ...voce, proposta: primaRigaConferma(a) } }); } catch (_) {}
+      try { archiviaAzione(String(a.type || '').toUpperCase(), [], a, { chat, voce: conNome(a, { ...voce, proposta: primaRigaConferma(a) }) }); } catch (_) {}
       rigaDellaRisposta(activity, a, voce);
     }
     proseguiQuandoLibero(chat, voce ? { ...voce } : null, gruppo, a);
