@@ -254,21 +254,48 @@ export async function chiediNovita({ passphrase, versione, scarta = false, fetch
 
 const avviso = (t) => console.log(`::warning::novità: ${t}. Escono le righe dei worker.`);
 
-export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL } = {}) {
+export const CHIAVE_ALLARME = 'novita:redattore';
+
+/**
+ * I punti dovevano esserci e il redattore non li ha mandati? Solo nella pubblicazione della notte (un rilascio urgente non
+ * lo aspetta), col manutentore acceso e con qualcosa da scegliere: righe nel blocco, o il mese di una minor. PURA.
+ */
+export function puntiMancati({ risposta, blocco, versione, evento }) {
+  if (evento !== 'schedule' || !risposta.manutentoreAcceso || risposta.novita || !blocco) return false;
+  return !Array.isArray(blocco.punti) && ((blocco.features || []).length + (blocco.fixes || []).length > 0 || /\.0$/.test(versione));
+}
+
+export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), env = process.env, fetchImpl = fetch, url = RELEASE_NOVITA_URL, allarme = spedisciAllarme } = {}) {
   const versione = String(argv[0] || '').trim().replace(/^v/, '');
-  if (!VERSIONE_RE.test(versione)) { avviso(`numero di versione malformato («${argv[0] || ''}»)`); return 0; }
+  // Un guasto muto è durato settimane (#3487): oltre all'avviso nella corsa apre un feedback, uno solo finché resta aperto.
+  const guasto = async (perche) => {
+    avviso(perche);
+    try {
+      await allarme('Le novità del giorno sono uscite senza i punti scelti',
+        `La pubblicazione della ${versione || '?'} doveva mettere nel riquadro della home i punti scelti dal redattore, e non ci è riuscita: ${perche}. Chi aggiorna vede le righe scritte da chi ha lavorato, le prime ${PUNTI_MAX}. Il passo è «Le novita' del redattore» di release.yml (scripts/release-novita.mjs).`,
+        [CHIAVE_ALLARME]);
+    } catch (e) { console.log(`::warning::novità: l'allarme non è partito (${(e && e.message) || e}).`); }
+    return 0;
+  };
+  if (!VERSIONE_RE.test(versione)) return guasto(`numero di versione malformato («${argv[0] || ''}»)`);
   const file = resolve(cwd, 'src', 'shared', 'patchNotes.js');
   let sorgente;
-  try { sorgente = readFileSync(file, 'utf8'); } catch (e) { avviso(`il registro delle novità non si legge (${e.message})`); return 0; }
-  const r = await chiediNovita({ passphrase: env.FILO_BUILD_PASSPHRASE, versione, fetchImpl, url });
+  try { sorgente = readFileSync(file, 'utf8'); } catch (e) { return guasto(`il registro delle novità non si legge (${e.message})`); }
+  const passphrase = parolaDellaCostruzione(env);
+  const r = await chiediNovita({ passphrase, versione, fetchImpl, url });
   if (r.outcome !== 'done') {
     const perche = { no_passphrase: 'manca FILO_BUILD_PASSPHRASE', denied: 'il server non riconosce la parola d’ordine della costruzione', not_deployed: 'il server non espone ancora le novità del redattore' }[r.outcome];
-    avviso(perche || `il server non ha risposto (${r.reason})`);
-    return 0;
+    return guasto(perche || `il server non ha risposto (${r.reason})`);
   }
   if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano con le righe dei worker.`);
   const a = applicaNovita(sorgente, r.tutte);
-  if (!a.ok) { avviso(a.reason); return 0; }
+  if (!a.ok) return guasto(a.reason);
+  const blocco = ((leggiNote(sorgente) || {}).note || []).find((b) => b && b.version === versione);
+  if (puntiMancati({ risposta: r, blocco, versione, evento: env.GITHUB_EVENT_NAME })) {
+    await guasto('il redattore è acceso ma per questa versione non ha consegnato niente');
+  }
+  const sua = a.saltate.find((s) => s.versione === versione && !s.copreAltro);
+  if (sua) await guasto(`la sua consegna non si può usare: ${sua.perche}`);
   for (const s of a.saltate) console.log(`::warning::novità della ${s.versione || '?'} non messe: ${s.perche}.`);
   // Quella di questa versione, non messa, non deve uscire dopo: chi aggiorna adesso legge le righe dei worker.
   if (a.saltate.some((s) => s.copreAltro && s.versione === versione)) {
