@@ -62,28 +62,17 @@ async function refreshAccountControl() {
 // decisione vive in Gestione (scelta owner 2026-08-26), dove stanno le altre.
 
 // ===== Recap aggiornamento (C4) =====
-// Popup all'avvio dopo un update: il main (che ha sia app.getVersion() sia le
-// note curate in src/shared/patchNotes.js) calcola quali versioni l'utente ha
-// saltato dall'ultima volta. Se ce ne sono, mostriamo un recap con le novità
-// in alto, le correzioni in basso e un pulsante per condividerlo/copiarlo.
-// Ritorna true se ha mostrato il popup (e chiamerà onClose alla chiusura),
-// false altrimenti — così l'avvio può incatenare il ringraziamento feedback
-// (C5) DOPO il recap, senza sovrapporre due popup.
-async function maybeShowUpdateRecap(onClose) {
+// Quali punti, e se ce ne sono, lo decide `riquadro()` in src/shared/patchNotes.js: qui si disegna. True se è comparso.
+async function maybeShowUpdateRecap() {
   let recap;
   try { recap = await send({ type: MSG.GET_UPDATE_RECAP }); } catch (_) { return false; }
-  if (!recap || !recap.ok) return false;
-  // Nessuna versione vista prima (primo avvio) o nessuna nota da mostrare → niente popup.
-  if (!recap.lastSeen || !Array.isArray(recap.notes) || !recap.notes.length) return false;
-  renderUpdateRecap(recap, onClose);
+  if (!recap || !recap.ok || !recap.lastSeen || !Array.isArray(recap.punti) || !recap.punti.length) return false;
+  renderUpdateRecap(recap);
   return true;
 }
 
-function buildRecapText({ lastSeen, current, features, fixes }) {
-  const lines = [`Filo ${lastSeen} → ${current}`];
-  if (features.length) { lines.push('', 'Novità:'); for (const f of features) lines.push(`• ${f}`); }
-  if (fixes.length) { lines.push('', 'Correzioni:'); for (const f of fixes) lines.push(`• ${f}`); }
-  return lines.join('\n');
+function buildRecapText({ lastSeen, current, punti }) {
+  return [`Filo ${lastSeen} → ${current}`, '', ...punti.map((p) => `• ${p}`)].join('\n');
 }
 
 function flashCopied(btn) {
