@@ -227,9 +227,9 @@ const INVISIBILI = `<!doctype html><body style="margin:0;padding:40px;height:200
   <label id="etichetta" style="position:absolute;left:600px;top:700px;padding:8px;border:1px solid #888" for="coperto">Continua</label>
 </body>`;
 
-// La proposta compare solo nel campo che l'utente ha cliccato o in cui ha cominciato a scrivere (D-366): il fuoco
-// dato dalla pagina, anche a un campo che si vede (l'autofocus di Google), non sceglie il momento.
-test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'utente non ci clicca o ci scrive; uno che l\'utente non vede mai', async ({ app, openTab, testServer }) => {
+// La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): il fuoco dato dalla pagina, anche a un
+// campo che si vede (l'autofocus di Google), non sceglie il momento, e scrivere non basta.
+test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'utente non ci clicca, nemmeno scrivendoci; uno che l\'utente non vede mai', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, INVISIBILI);
   for (const id of ['trasparente', 'velato', 'pixel', 'coperto', 'fuori', 'incolore', 'sottovelo', 'vero', 'materiale', 'avvolto']) {
