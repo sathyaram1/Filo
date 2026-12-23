@@ -199,6 +199,7 @@
       };
       if (typeof a.azione === 'string' && a.azione) v.azione = a.azione;
       if (typeof a.acceso === 'boolean') v.acceso = a.acceso;
+      if (a.inCorso) v.inCorso = true;
       if (a.valore) v.valore = a.valore;
       if (a.iconaImg) v.iconaImg = a.iconaImg;
       if (a.cronologia) v.cronologia = a.cronologia;
