@@ -56,8 +56,15 @@
     if (APRE_TEMPO.test(prima) && NUMERO.test(p[k + 1] || '')) return misuraODate(parole);
     const soloParole = !p.some((x) => SEGNO_DI_PASSWORD.test(x.replace(/[!?]+$/, '')));
     return NON_VALORE.test(prima) || INIZIO_SPIEGAZIONE.test(prima) || (articolo && DOPO_PRONOME.test(prima)) || misuraODate(parole)
-      || (soloParole && (avviso(p) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
+      || (soloParole && (avviso(p) || titoloDiRequisito(p.slice(k)) || (DATO.test(prima) && PREPOSIZIONE.test(p[k + 1] || ''))));
   };
+  // I requisiti di una password e com'è un requisito: un elenco solo per la tabella («| Password: tentativi | 5 |»,
+  // pavimento.js) e per il titolo fuori dalla tabella («Password: tentativi massimi»), due parole e basta.
+  const REQUISITO = /^(?:(?:mai|min)uscol[aeio]|letter[ae]|cifr[ae]|numer[oi]|simbol[oi]|caratter[ei]|segn[oi]|spazi[o]?|accent[oi]|tentativ[oi]|error[ei]|blocc[oi]|sblocco|lunghezza|durata|scadenza|validità|complessità|robustezza|cronologia|storico|riutilizzo|cambio|rinnovo|uppercase|lowercase|letters?|digits?|numbers?|symbols?|characters?|spaces?|attempts?|lockout|length|expiry|expiration|history|reuse|complexity|strength|age)$/iu;
+  const MISURATO = /^(?:massim[aoei]|minim[aoei]|medi[aoe]?|obbligatori[aoe]?|richiest[aoei]|consentit[aoei]|ammess[aoei]|special[ei]?|maximum|minimum|required|allowed)$/iu;
+  const diRequisito = (w) => REQUISITO.test(w) || MISURATO.test(w);
+  const titoloDiRequisito = (parole) => parole.length === 2
+    && ((REQUISITO.test(parole[0]) && MISURATO.test(parole[1])) || (MISURATO.test(parole[0]) && REQUISITO.test(parole[1])));
 
   // Fra virgolette dopo i due punti o il verbo la descrive solo chi dice com'è («la stessa di prima», «vedi email»).
   const DESCRIVE = /^(?:stess[aoie]|quell[aoie]|ugual[ei]|identic[aoie]|solit[aoie]|usual|vedi|vedere|guarda|same|see|disponibil[ei]|available|scritt[ao]|indicat[ao]|riportat[ao]|fornit[ao]|inviat[ao]|stampat[ao]|vuot[ao]|nessun[ao]?|deve|devono|può|must|should|almeno|minimo|min|massimo|max)$/i;
@@ -67,6 +74,6 @@
     return DESCRIVE.test(p[i]) || misuraODate(p);
   };
 
-  global.SN_SPIEGA_PASSWORD = { INTERRUTTORI, NON_VALORE,INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive };
+  global.SN_SPIEGA_PASSWORD = { INTERRUTTORI, NON_VALORE, INIZIO_SPIEGAZIONE, MISURA, TEMPO, NUMERO, ARTICOLO, DESCRIVE, misuraODate, spiegazione, descrive, diRequisito, titoloDiRequisito };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_SPIEGA_PASSWORD;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
