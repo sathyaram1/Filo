@@ -193,9 +193,9 @@
     },
     {
       id: 'pagine-pronte', title: 'Le pagine di Filo si aprono prima', category: 'navigation',
-      desc: 'Filo tiene pronta una pagina vuota e nascosta: quando apri Impostazioni, Download, Cronologia o un’altra pagina di Filo, parte da lì invece che da zero.',
+      desc: 'Filo tiene pronta una pagina vuota e nascosta: quando apri Impostazioni, Download, Cronologia o un’altra pagina di Filo, parte da lì invece che da zero. Nei menu App e Impostazioni la pagina della voce su cui ti fermi si prepara mentre la guardi, e al clic è già lì.',
       invoke: 'Automatico. Si spegne in Preferenze → avanzate → Pagine di Filo pronte a partire, o chiedendolo a Filo.',
-      doesNot: 'Non carica niente in anticipo e non vale per i siti.',
+      doesNot: 'Non vale per i siti. Una pagina preparata e non aperta si butta appena chiudi il menu.',
     },
     {
       id: 'restore-tabs', title: 'Ritrovi le schede della volta prima', category: 'navigation',
