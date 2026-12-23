@@ -17,9 +17,13 @@ for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'st
   require(path.join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const C = globalThis.SN_CORSIA_VELOCE;
+const D = globalThis.SN_DOMANDE_TURNO;
 const K = globalThis.SN_CONST;
 
 export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsia.json'), 'utf8'));
+// `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
+// una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
+export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
 const ENDPOINT = 'https://openrouter.ai/api/alpha/decisions';
 // La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
 const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
