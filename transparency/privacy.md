@@ -36,7 +36,7 @@ Per non farti aspettare, molte risposte Filo le prepara prima che tu le chieda, 
 
 Di serie Filo prepara tutto, anche sulla pagina della banca o della posta, password escluse. Aspetta che premi un tasto sui siti di salute del suo elenco, su quelli che gli indichi tu e in incognito. Puoi farlo aspettare anche su banche e posta, o ovunque. Te lo chiede la prima volta che apri Filo, e lo cambi nelle impostazioni, anche per un solo sito.
 
-Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con i crediti di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
+Le richieste passano da OpenRouter, che le smista ai fornitori ammessi dalla [politica sui modelli](models). Con i crediti di Filo vanno solo a quelli che promettono di non tenere niente, e nessuno può usarle per addestrare i suoi modelli. Anthropic fa eccezione e le tiene fino a un mese, di più se sospetta un abuso. Fa eccezione anche chi crea le immagini che chiedi in chat, oggi Black Forest Labs: riceve la descrizione dell'immagine e non promette di non tenerla. Puoi spegnere le immagini create dalle preferenze. Se usi una tua chiave OpenRouter, valgono le regole del tuo account.
 
 ## Gli altri servizi
 
