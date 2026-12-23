@@ -833,6 +833,10 @@ class EventiSchede {
     // un gesto vero dell'utente, uno per gesto e di chi l'ha ricevuto (#737.1), qualunque forma chieda la pagina.
     wc.setWindowOpenHandler((details) => {
       const { url, disposition, referrer } = details;
+      if (wc._filoInGiudizio) {
+        wc._filoInGiudizio.aspetta(() => this._notifyPopupBlocked(tab.id, url, wc));
+        return { action: 'deny' };
+      }
       // La voce del menu di Filo che apre questa scheda, da una pagina web o da una di Filo (#1461.1).
       const azioneMisurata = Permessi.azioneDellApertura(wc, url);
       // Da una pagina di Filo l'indirizzo l'ha scelto quasi sempre un modello: passa dalla porta delle uscite (#810).
