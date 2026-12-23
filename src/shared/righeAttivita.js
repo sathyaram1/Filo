@@ -342,10 +342,10 @@
       if (sceltaAutonomia(a)) {
         const o = a._output;
         const cosa = [o.sceltaAutonomia ? 'dell’autonomia' : '', o.sceltaPrivacy ? 'della privacy' : ''].filter(Boolean).join(' e ');
-        return { icon: '👋', text: `Accoglienza · scelta ${cosa}` };
+        return { text: `Accoglienza · scelta ${cosa}` };
       }
-      if (sceltaContatori(a)) return { icon: '👋', text: 'Accoglienza · scelta dei contatori' };
-      if (a && (a.fine ?? a.chiudi ?? a.done)) return { icon: '👋', text: 'Accoglienza conclusa' };
+      if (sceltaContatori(a)) return { text: 'Accoglienza · scelta dei contatori' };
+      if (a && (a.fine ?? a.chiudi ?? a.done)) return { text: 'Accoglienza conclusa' };
       const ids = Array.isArray(a && a.spunta) ? a.spunta : [];
       return aPezzi(['Accoglienza · ', suo(ids.join(', ')) || 'passo fatto']);
     },
@@ -505,7 +505,7 @@
         const n = Number(o.ripristinati) || 0;
         return { icon: '🎨', text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
       }
-      if (p === 'rifai_intervista') return { icon: '👋', text: 'Intervista di benvenuto ricominciata in una home nuova' };
+      if (p === 'rifai_intervista') return { text: 'Intervista di benvenuto ricominciata in una home nuova' };
       if (p === 'esporta_dati') {
         const nome = String(o.percorso || '').split(/[\\/]/).pop();
         return { icon: '📦', text: nome ? `Dati esportati · ${nome}` : 'Dati esportati' };
