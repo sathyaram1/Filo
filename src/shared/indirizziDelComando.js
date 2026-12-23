@@ -203,27 +203,79 @@
           else if (!primo && (sub === 'push' || sub === 'fetch' || sub === 'pull')) testi.push({ opzione: 'ref', valore: o.arg });
           primo = false;
         } else if (o.classe === 'sito') fuori = sitoDiGit({ ...args[o.i], testo: o.valore }, true) || fuori;
-        else if (o.classe === 'testo' && o.valore.trim()) testi.push({ opzione: o.nome === 'branch' ? 'ref' : o.nome, valore: o.valore });
+        else if (o.classe === 'testo' && o.valore.trim()) testi.push({ opzione: NOMI_GIT.has(o.nome) ? 'ref' : o.nome, valore: o.valore });
       }
       if (fuori) esito.testi.push(...testi);
     }
 
-    function altro(prog, parole) {
-      if (SOLO_CON_SCHEMA.has(prog)) return;
+    // `sicuro`: il programma parte davvero da qui, e una variabile al posto del sito è un sito che non si sa dire.
+    function altro(prog, parole, sicuro) {
+      const chiede = CHIEDE_LA_RETE[prog];
+      if (chiede && !parole.some((p) => chiede.test(p.testo))) return;
       const file = C.fileNegliAltri[prog];
-      for (let i = 0; i < parole.length; i++) {
+      let trovato = false;
+      let primo = null;
+      for (let i = 0; i < parole.length && !(chiede && trovato); i++) {
         const t = parole[i].testo;
+        if (prog === 'aria2c' && /^(?:-i|--input-file(?:=|$))/.test(t)) { esito.illeggibile = true; trovato = true; }
         if (file && file.test(t)) { i += 1; continue; }
         if (file && t.includes('=') && file.test(t.split('=')[0])) continue;
         const parola = t.replace(/^-{1,2}[a-z-]*=/i, '').replace(/^@/, '');
-        if (!parola || parola.startsWith('-') || /^[a-z][a-z0-9+.-]+:\/\//i.test(parola)) continue;
-        // Per scp e rsync il computer ha i due punti: senza, è un file di questo.
-        if ((prog === 'scp' || prog === 'rsync') && !/^[^/\\]*:/.test(parola)) continue;
+        if (!parola || parola.startsWith('-')) continue;
+        if (/^[a-z][a-z0-9+.-]+:\/\//i.test(parola)) { trovato = true; continue; }
+        if (!primo && !/^\d+$/.test(parola)) primo = parole[i];
+        // Per scp e rsync il computer ha i due punti: senza, è un file di questo, o il programma che li collega (`-e "curl x"`).
+        if ((prog === 'scp' || prog === 'rsync') && !/^[^/\\]*:/.test(parola) && !(/\s/.test(parola) && C.nominaRete(parola.replace(/^ssh\b/, '')))) continue;
         for (const pezzo of parola.split(/[\s,]+/)) {
           const sito = pezzo && leggiSito(pezzo, (x) => sitoDellArgomento(x, tld));
-          if (sito && !qui(sito)) metti(sito);
+          if (!sito) continue;
+          trovato = true;
+          if (!qui(sito)) metti(sito);
         }
       }
+      if (!trovato && (chiede || (sicuro && primo && (primo.variabile || primo.ignoto)))) esito.illeggibile = true;
+    }
+
+    // Quello che un pezzo può lanciare senza che il programma di rete stia al posto del programma: si raccoglie qui, e il
+    // giudizio si dà in fondo, quando tutti i pezzi sono letti.
+    const inerti = []; // il testo di chi scrive soltanto (`echo "curl x"`): conta se un altro pezzo lo può lanciare
+    let lancia = false;
+    let leggeIngresso = false;
+    let nominato = false; // un programma di rete nominato e non letto (`c=curl`)
+    let chiamato = false; // un programma che non si conosce riceve un sito (`$c sito`, `./c sito`)
+    const nomina = (t) => t.replace(SCHEMA, ' ').search(LANCIATO) >= 0;
+    const sembraSito = (t) => {
+      const sito = leggiSito(t, (x) => sitoDellArgomento(x, tld));
+      return sito && (/[/?#]/.test(t) || !ESTENSIONI.test(t.split('.').pop())) ? sito : null;
+    };
+
+    // I programmi di rete dentro il codice di un altro linguaggio (`os.system('curl x')`): ognuno vuole il suo sito nel testo
+    // che segue. `dichiara`: se manca, il sito c'è e non si legge.
+    function nelTesto(testo, dichiara) {
+      const colpi = [...testo.matchAll(new RegExp(LANCIATO.source, 'gi'))].filter((m) => !/^:\/\//.test(testo.slice(m.index + m[0].length)));
+      colpi.forEach((m, k) => {
+        const coda = testo.slice(m.index + m[0].length, (colpi[k + 1] || { index: testo.length }).index).replace(/^\.exe\b/i, '');
+        let trovato = false;
+        for (const parola of coda.split(/[\s,"'`()[\]{}<>;|]+/)) {
+          if (!parola || /^-[^=]*$/.test(parola)) continue;
+          const p = parola.replace(/^-{1,2}[a-z-]*=/i, '').replace(/^@/, '');
+          if (/^[a-z][a-z0-9+.-]+:\/\/[^$%{]/i.test(p) || /^(?:localhost|127(?:\.\d+){1,3}|\[::1\])(?=[:/?#]|$)/i.test(p)) { trovato = true; continue; }
+          const sito = sembraSito(p);
+          if (sito) { trovato = true; if (!qui(sito)) metti(sito); }
+        }
+        const nome = m[1].toLowerCase();
+        if (trovato) esito.rete = true;
+        else if (dichiara && !PAROLE_COMUNI.test(nome) && /[\w$%]/.test(coda) && (!SONDE.test(nome) || /[.$%+]/.test(coda))) illeggibile();
+      });
+      return colpi.length > 0;
+    }
+    // Un testo che un programma lancia come comando, anche scritto dopo un nome (`core.pager=curl x`, `--to-command=curl x`).
+    function lanciato(testo, c, prof) {
+      const m = /^-{0,2}[\w.:-]+=(?=\s*\S)/.exec(testo);
+      const valore = m ? testo.slice(m[0].length) : testo;
+      const t = m && nomina(valore) ? valore : testo;
+      if (prof < 4) comandoIntero(t, c, prof + 1);
+      else if (C.nominaRete(t)) illeggibile();
     }
 
     // Il programma di un pezzo è la prima parola, o dopo uno che ne lancia altri (sudo, xargs, `bash -c`) quella che ne ha il nome.
