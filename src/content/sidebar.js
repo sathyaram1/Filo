@@ -1404,7 +1404,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
         if (chiedeSeguito(c) && inVolo > 0) return;
         wrap.classList.add('sn-sidebar-choices-used');
         wrap.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-        submit({ userMessage: c.prompt, daScelta: true });
+        submit({ userMessage: c.prompt, daScelta: true, diValuta });
       });
       wrap.appendChild(btn);
     });
