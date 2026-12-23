@@ -122,7 +122,7 @@ async function seguiImpostazioni(settings) {
   if (layout) annuncia(layout);
 }
 
-// Torna i conti di prima, che `rimettiUsi` riprende: azzerare si annulla.
+// Torna i conti di prima, che `rimetti` riprende: azzerare si annulla.
 async function azzeraUsi(rimetti = null) {
   const { prima, layout } = await inFila(false, () => storage.runNormale(async () => {
     const salvati = (await storage.get(CHIAVE_USI))[CHIAVE_USI] || {};
