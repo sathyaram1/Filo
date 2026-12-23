@@ -139,16 +139,32 @@ test('Opus 5.5 ha la sua tariffa: 4/20, lettura della cache 0,20 $/M', async () 
   assert.deepEqual(rep.notes, [], 'un modello conosciuto non porta la nota della tariffa di ripiego');
 });
 
+// #3502: Opus 5.6, Sonnet 5.6, Fable e Mythos 5.2 pagavano la tariffa di una versione più vecchia.
+test('i modelli del 21/12/2026 sono a listino: Opus 5.6 e Sonnet 5.6 come il 5.5, Fable e Mythos 5.2 a 8/40', () => {
+  for (const [model, attesa] of [
+    ['claude-opus-5-6', { input: 4, cacheWrite: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20 }],
+    ['claude-opus-5-6[1m]', { input: 4, cacheWrite: 5, cacheWrite1h: 8, cacheRead: 0.2, output: 20 }],
+    ['claude-sonnet-5-6', { input: 2, cacheWrite: 2.5, cacheWrite1h: 4, cacheRead: 0.1, output: 10 }],
+    ['claude-fable-5-2', { input: 8, cacheWrite: 10, cacheWrite1h: 16, cacheRead: 0.2, output: 40 }],
+    ['claude-mythos-5-2', { input: 8, cacheWrite: 10, cacheWrite1h: 16, cacheRead: 0.2, output: 40 }],
+  ]) {
+    const f = famigliaPrezzo(model);
+    assert.equal(f.known, true, model);
+    assert.deepEqual(PREZZI[f.key], attesa, model);
+  }
+});
+
 // Opus 5.5 era passato per Opus 5 senza nota: il prossimo modello di una
-// famiglia nota paga la tariffa di oggi, ma il rapporto lo dice.
-test('una versione che il listino non conosce per nome lascia la nota, col costo di prima', async () => {
+// famiglia nota paga la tariffa della versione più recente, e il rapporto lo dice.
+test('una versione che il listino non conosce per nome paga la più recente della famiglia, e lascia la nota', async () => {
   const letture = { input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 1000000, output_tokens: 0 };
   for (const [model, tariffa, costo] of [
-    ['claude-opus-6', 'Opus 5', 0.5], ['claude-opus-5-6', 'Opus 5', 0.5], ['claude-opus-4-1', 'Opus 5', 0.5],
-    ['claude-sonnet-6', 'Sonnet 5', 0.2], ['claude-fable-6', 'Fable 5.1', 0.25],
-    // Una Haiku di quinta generazione o dopo: listino di 5.5, e il milione di token letti passa la soglia.
+    ['claude-opus-6', 'Opus 5.6', 0.2], ['claude-opus-5-7', 'Opus 5.6', 0.2], ['claude-opus-5-10', 'Opus 5.6', 0.2],
+    ['claude-sonnet-6', 'Sonnet 5.6', 0.1], ['claude-fable-6', 'Fable 5.2', 0.2], ['claude-mythos-5-3', 'Fable 5.2', 0.2],
+    // Il milione di token letti passa la soglia di Haiku 5.5.
     ['claude-haiku-5', 'Haiku 5.5', 0.05], ['claude-haiku-5-6', 'Haiku 5.5', 0.05], ['claude-haiku-6', 'Haiku 5.5', 0.05],
   ]) {
+    assert.equal(famigliaPrezzo(model).known, false, model);
     const rep = await analizzaRighe([assistant('n', model, letture, [], T('00:00'))]);
     assert.equal(rep.costUsd, costo, model);
     assert.ok(rep.notes.some((n) => n.includes(`«${model}»`) && n.includes(tariffa)), `${model}: ${JSON.stringify(rep.notes)}`);
