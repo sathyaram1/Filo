@@ -12,8 +12,8 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 for (const f of ['constants.js', 'contenutoEsterno.js', 'capabilities.js', 'themeTokens.js', 'cmdClassify.js',
-  'zoomPagina.js', 'urlNav.js', 'autonomia.js', 'riquadroConferma.js', 'preferences.js', 'actionLevels.js', 'cambi.js',
-  'vociImpostazioni.js', 'livelliPrivacy.js', 'esitoAzione.js']) {
+  'zoomPagina.js', 'urlNav.js', 'autonomia.js', 'riquadroConferma.js', 'preferences.js', 'livelliPrivacy.js',
+  'riquadroPreferenze.js', 'riquadriAzioni.js', 'actionLevels.js', 'riquadroAltraApp.js', 'cambi.js', 'vociImpostazioni.js', 'esitoAzione.js']) {
   require(join(ROOT, 'src', 'shared', f));
 }
 const R = globalThis.SN_RIQUADRO;
