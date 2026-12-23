@@ -2,7 +2,7 @@
 // Non fonde e non spinge niente: lavora in cartelle temporanee e le toglie senza mai attraversare il collegamento
 // a node_modules. La usano scripts/unit-fusione-azione.mjs e scripts/finish-local.mjs; sentinella: tests/unit/unitSullaFusione.test.mjs.
 
-import { spawnSync, execFileSync } from 'node:child_process';
+import { spawnSync, execFileSync } from './lanci-nascosti.cjs';
 import {
   closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync,
   unlinkSync, writeFileSync,
