@@ -71,6 +71,11 @@ test('tasto destro: copia link, rimuovi e Annulla, apri e tienila; le categorie 
   await scheda(home, 'a').click({ button: 'right' });
   await menuDi(home).scegli('Copia link');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(url.a);
+  // …e, per dove si scrive testo formattato, il collegamento col titolo della pagina (#2557).
+  expect(await app.evaluate(async ({ clipboard }) => {
+    const v = (await clipboard.read()).find((x) => x.types.includes('text/html'));
+    return v ? (await v.getType('text/html')).text() : '';
+  })).toMatch(/<a href="http[^"]+">[^<]+<\/a>/);
   await expect(menuDi(home).pannelli).toHaveCount(0);
 
   // Rimuovi → «Annulla» rimette la pagina dov'era, con la sua data.
