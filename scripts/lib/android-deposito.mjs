@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, posix, sep } from 'node:path';
 import { fileSotto } from './android.mjs';
 
 export const GOOGLE = 'https://dl.google.com/dl/android/maven2';
