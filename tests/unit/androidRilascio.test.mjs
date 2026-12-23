@@ -207,7 +207,9 @@ function telefono(file, { nome = 'emulator-5554', altri = '', dimentica = false,
     const c = args[1];
     if (c === 'id -u') return ok('0\n');
     if (c.startsWith('dumpsys')) return ok(app ? `    userId=${app.utente}\n    versionCode=${app.versione} minSdk=26\n    firstInstallTime=${app.nata}\n` : '');
-    if (c.startsWith('pidof')) return app?.siApre ? ok('4242\n') : no('');
+    if (c.startsWith('cmd package resolve-activity')) return ok(app?.senzaIcona ? 'No activity found\n' : 'priority=0 preferredOrder=0\nred.filo.app/.AttivitaPrincipale\n');
+    if (c.startsWith('am start')) return ok(c.endsWith('-n red.filo.app/.AttivitaPrincipale') ? 'Status: ok\nComplete\n' : 'Error: Activity not started\n');
+    if (c.startsWith('pidof'))return app?.siApre ? ok('4242\n') : no('');
     if (c.startsWith('echo')) { app.dati = 'dati di prima'; return ok(); }
     if (c.startsWith('cat')) return app?.dati ? ok(`${app.dati}\n`) : no('No such file or directory');
     return ok();
