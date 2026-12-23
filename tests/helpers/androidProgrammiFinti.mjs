@@ -89,6 +89,10 @@ function curl() {
 
 if (programma === 'java' && args[0] === '-version') { process.stderr.write('openjdk version "21.0.1"\n'); process.exit(0); }
 if (programma === 'java') (args.some((a) => a.includes('SdkManagerCli')) ? sdkmanager : gradle)();
-if (programma === 'jar') { segna('jar'); scrivi(join(process.cwd(), 'cmdline-tools', 'lib', 'sdkmanager-classpath.jar'), ''); }
+if (programma === 'jar') {
+  const versione = basename(args[1]).match(/^gradle-(.+)-bin\.zip$/)?.[1];
+  segna(`jar ${basename(args[1])}`);
+  scrivi(join(process.cwd(), ...(versione ? [`gradle-${versione}`, 'lib', `gradle-gradle-cli-main-${versione}.jar`] : ['cmdline-tools', 'lib', 'sdkmanager-classpath.jar'])), '');
+}
 if (programma === 'curl') curl();
 if (programma === 'adb') { segna(`adb ${args.join(' ')}`); esce(0, `List of devices attached\n${scena.telefoni}\n`); }
