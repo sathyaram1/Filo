@@ -1,7 +1,9 @@
 # Release automatica di Filo (Windows + Mac + Linux).
 #
 # COSA FA
-#   Ogni sei ore (cron) il job `scegli` prende il commit PIU' NUOVO di `main`
+#   Ogni notte (cron), con una corsa di riserva che non fa niente se la prima ha
+#   pubblicato, e subito dopo la fusione di una priorita' 3
+#   (rilascio-subito.yml), il job `scegli` prende il commit PIU' NUOVO di `main`
 #   con le prove importanti verdi (cammini principali e catena degli
 #   aggiornamenti su Linux, unit su Windows, a ogni fusione, in importanti.yml;
 #   la suite completa non decide piu' niente, #2501). Se e' piu' nuovo
