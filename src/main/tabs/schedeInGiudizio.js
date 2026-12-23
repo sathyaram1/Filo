@@ -129,7 +129,7 @@ class SchedeInGiudizio {
   }
 
   _staccaGiudizio(tab) {
-    const i = this.inGiudizio.indexOf(tab);
+    const i = tab ? this.inGiudizio.indexOf(tab) : -1;
     if (i < 0) return null;
     this.inGiudizio.splice(i, 1);
     const g = tab._giudizio;
