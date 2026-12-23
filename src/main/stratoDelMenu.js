@@ -468,6 +468,36 @@ class StratoDelMenu {
     try { return barra.dallaScheda(dati, s.id, { zoom: 1 }); } catch (_) { return { ok: false }; }
   }
 
+  // Il menu di un'icona (#2556): blocca, combinazione di tasti, e i tasti che servono a sceglierla.
+  async _dellIcona(d) {
+    const m = this.menu;
+    const a = this.aperto;
+    if (!m || !m.pronto || !a || !d || Number(d.seq) !== a.seq || d.id !== m.id) return { ok: false };
+    if (d.op === 'registra' && d.attivo !== true) { this._registra(false); return { ok: true }; }
+    if (Date.now() - this.clicAlle > GESTO_MS) return { ok: false };
+    const incognito = !!(this.win && this.win._filoIncognito);
+    try {
+      if (d.op === 'registra') { this._registra(true); return { ok: true }; }
+      if (d.op === 'combinazione') return await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito });
+      if (d.op === 'blocca') return await require('./iconaDelMenu').blocca(String(d.icona || ''), d.si === true, { incognito });
+    } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
+    return { ok: false };
+  }
+
+  _registra(attivo) {
+    const wc = this.vista && !this.vista.webContents.isDestroyed() ? this.vista.webContents : null;
+    if (!wc || (!attivo && !staRegistrandoTasti(wc))) return;
+    registraTasti(wc, attivo);
+    if (attivo) { try { wc.focus(); } catch (_) {} }
+  }
+
+  // Il punto della fila dove nascerà la scheda di «Apri in una scheda» (#2556): lo segna la cornice.
+  _postoDellaScheda(on) {
+    if (!!this.postoAcceso === on) return;
+    this.postoAcceso = on;
+    try { if (this.win && !this.win.isDestroyed()) this.win.webContents.send('shell:posto-scheda', { on }); } catch (_) {}
+  }
+
   // Un'icona trascinata dalla barra verso il menu aperto: un gesto dell'utente che il main ha visto, nella barra.
   gestoDallaBarra() {
     if (this.aperto) this.gestoAlle = Date.now();
