@@ -1027,6 +1027,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     return verdetti;
   };
   let fermato = false;
+  let riparti = false;
   // Il turno com'è andato, da rimandare uguale ai turni dopo (contestoFilo.ricordaGiro): l'ultimo giro che chiude da sé
   // non entra fra i messaggi, e il formato vecchio non è un giro di strumenti.
   let giroChiusura = null;
