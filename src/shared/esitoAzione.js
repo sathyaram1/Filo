@@ -834,7 +834,11 @@
         continue;
       }
       let dove = null;
-      for (const stessaRiga of v.proposta ? [true, false] : [false]) {
+      const prove = [
+        ...(v.alla ? [(w) => nomeDi(w) === v.alla] : []), ...(v.proposta ? [(w) => w.riga === v.proposta && !diUnAltra(w, v)] : []),
+        (w) => !diUnAltra(w, v),
+      ];
+      for (const prova of prove) {
         for (let i = messaggi.length - 1; i >= 0 && !dove; i--) {
           const m = messaggi[i];
           if (!m || m.role !== 'filo' || m.confermaDopo || !Array.isArray(m.esiti)) continue;
