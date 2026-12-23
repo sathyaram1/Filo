@@ -95,11 +95,6 @@ function letturaRipartita(x) {
 }
 const testoLetto = (o) => String(('pageRead' in o ? o.testo : o.text) || '');
 const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO']);
-function entroIl(p, ms, ripiego) {
-  let timer = null;
-  return Promise.race([p, new Promise((ok) => { timer = setTimeout(() => ok(ripiego), ms); })])
-    .finally(() => clearTimeout(timer));
-}
 
 async function handleFiloChat(richiesta) {
   const reqId = richiesta && richiesta.reasoningReqId;
