@@ -100,6 +100,7 @@ test('in un nome di file basta un pezzo del nome, in minuscolo; un sito e il tes
     ['cv-giulia.pdf e /tmp/foto_ferraris/a', 'cv-utente.pdf e /tmp/foto_utente/a'],
     ['Il documento «cv Giulia Ferraris.pdf» è vuoto', 'Il documento «cv utente.pdf» è vuoto'],
     ['giuliana.pdf e Ferrarista.pdf', 'giuliana.pdf e Ferrarista.pdf'],
+    ['La cartella /tmp/a Giulia non piace', 'La cartella /tmp/a l\'utente non piace'],
   ]);
   prova({ nomi: ['Luce Bianchi'] }, [['enel-luce.it non carica, bianchi-luce.it sì', 'enel-luce.it non carica, utente.it sì']]);
   prova({ nomi: ['Rosa Rio'] }, [
