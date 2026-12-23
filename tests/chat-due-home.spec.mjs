@@ -23,9 +23,10 @@ async function apriPopup(page, b) {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 5_000 });
 }
 async function si(page) {
-  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+  const { hasInput } = await confirmState(page);
+  if (hasInput) await fillConfirmInput(page, 'conferma');
   await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'ok');
+  await clickConfirm(page, hasInput ? 'danger' : 'ok');
   await expect(page.locator(CONFIRM_HOST)).toHaveCount(0);
 }
 async function ok(page, b) {
