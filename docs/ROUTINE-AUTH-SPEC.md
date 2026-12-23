@@ -451,7 +451,20 @@ sempre, non fonde e passa la pratica all'azione (`result: 'server'`,
   viveva (dalla nascita al rilascio; per un biglietto morto senza rilascio,
   alla scadenza del suo semaforo, #2021.1): allora è sua, voce `finestra` (#2021),
   che le consegne dopo contano come controllata (#2565: la spinta del salvataggio
-  arrivata dopo il rilascio non riapre il buco). Un registro bucato si sana se ogni commit oltre main è nato mentre viveva un
+  arrivata dopo il rilascio non riapre il buco). Una punta che GitHub **non dà**
+  (limite, 5xx, rete, tempo scaduto) non è un buco (#3546): il biglietto non
+  nasce, niente si scrive e il lavoro si riprova al giro dopo; un 404 è invece
+  una risposta (il ramo non c'è). Un biglietto sporco che non ha spinto né
+  consegnato non lascia voci non fidate, ma chi è passato sporco conta appena
+  c'è un commit che nessuno ha dichiarato: su quel ramo la sanatoria rifiuta,
+  qualunque data portino i commit (la data d'autore la sceglie chi li fa), una
+  punta sconosciuta è buco anche se è arrivata mentre viveva un altro
+  biglietto, e il rilascio di uno sporco lascia la voce se la punta su GitHub
+  non è quella registrata. Non conta ciò che un biglietto ha letto dopo il
+  rilascio (la domanda di fine turno). I registri che una lettura fallita
+  aveva bucato prima di questa regola li ripara la coda (`letturaFallita.js`),
+  solo se dopo quella lettura nessuno ha scritto e le punte di oggi, app e
+  server, sono le ultime registrate da un biglietto pulito. Un registro bucato si sana se ogni commit oltre main è nato mentre viveva un
   biglietto pulito registrato, la stessa finestra, e la punta è l'ultimo sha
   registrato: su un feedback fidato la coda lo fa da sé prima di far nascere
   un biglietto (#2565), l'owner con `npm run fiducia:sana -- <ramo>`
