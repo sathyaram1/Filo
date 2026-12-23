@@ -141,9 +141,10 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
 
   // Il tasto destro fa lo stesso gesto della riga.
   await riga('0.3.11').click({ button: 'right' });
-  await expect(mg.getByText('Copia il numero')).toBeVisible();
+  const menu = menuDi(mg);
+  await expect(menu.voce('Copia il numero')).toHaveCount(1);
   await mg.screenshot({ path: `${SHOTS}/2120-gestione-destro.png` });
-  await mg.getByText('Rimetti', { exact: true }).last().click();
+  await menu.scegli('Rimetti');
   await expect(riga('0.3.11')).toHaveClass(/is-buona/);
   expect(stato.ritirate).toEqual([]);
 
