@@ -93,19 +93,12 @@ export function lavoroInUnAltroWorktree(root, { dal = '' } = {}) {
   if (!Number.isFinite(Date.parse(String(dal || '')))) return null;
   const g = gitIn(root);
   const top = g(['rev-parse', '--show-toplevel']);
-  const elenco = g(['worktree', 'list', '--porcelain']);
-  if (!top.ok || !elenco.ok) return null;
+  if (!top.ok) return null;
   const radice = percorsoVero(top.out);
-  for (const blocco of elenco.out.split(/\r?\n\s*\r?\n/)) {
-    const righe = blocco.split(/\r?\n/);
-    const campo = (nome) => (righe.find((r) => r.startsWith(`${nome} `)) || '').slice(nome.length + 1).trim();
-    const cartella = campo('worktree');
-    const testa = campo('HEAD');
-    // Una cartella sparita (worktree da potare) non è dove si lavora adesso.
-    if (!cartella || !/^[0-9a-f]{7,64}$/i.test(testa) || righe.includes('bare') || !existsSync(cartella)) continue;
+  for (const { cartella, testa, ramo } of worktree(g)) {
     if (percorsoVero(cartella) === radice) continue;
     const commit = commitFuoriDa(root, 'HEAD', testa, { dal });
-    if (commit && commit.length) return { cartella: percorsoVero(cartella), ramo: campo('branch').replace(/^refs\/heads\//, ''), radice, commit };
+    if (commit && commit.length) return { cartella: percorsoVero(cartella), ramo, radice, commit };
   }
   return null;
 }
