@@ -109,7 +109,11 @@ export function scrittureCache(u) {
 }
 
 /** Il moltiplicatore della modalità veloce per le versioni che il listino conosce; le altre: `VELOCE_RIPIEGO`, con la nota. */
-export const VELOCE = Object.freeze({ opus: Object.freeze({ '5-5': 2, 5: 2, '4-8': 2 }) });
+export const VELOCE = Object.freeze({
+  opus: Object.freeze({ '5-6': 2, '5-5': 2, 5: 2, '4-8': 2 }),
+  fable: Object.freeze({ '5-2': 2 }),
+  mythos: Object.freeze({ '5-2': 2 }),
+});
 export const VELOCE_RIPIEGO = 2;
 
 /**
