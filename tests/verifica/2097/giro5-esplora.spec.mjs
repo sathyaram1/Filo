@@ -104,6 +104,8 @@ test('menu dal tasto destro a schermo intero: duplica, barra, domanda del sito, 
   await expect.poll(async () => (await stato(app)).ids.length).toBe(3);
   await fila.waitForTimeout(1500);
   console.log('dopo duplica', JSON.stringify(await stato(app)), await fila.locator('.tab').count());
+  const att0 = app.windows().filter((w) => { try { return w.url() === page.url(); } catch { return false; } }).pop();
+  await scendi(app, att0);
   const box = await fila.locator('.vuoto').boundingBox();
   await fila.mouse.click(box.x + 60, box.y + 20, { button: 'right' });
   await aspettaGriglia(app, ['Barra laterale']);
