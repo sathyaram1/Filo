@@ -105,7 +105,16 @@ test('una raffica di richieste fa una rigenerazione sola, e la successiva ne fa 
   assert.equal(inviate, 2);
 });
 
-test('il soccorso si aggancia solo su Windows, con l\'altro lato scritto', () => {
+// #2097 — anche il tasto destro sulla zona di trascinamento arriva in pixel fisici: una conversione sola per i due.
+test('il tasto destro che arriva dal sistema passa dalla stessa conversione del clic soccorso', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'window.js'), 'utf8');
+  const da = src.indexOf("'system-context-menu'");
+  const pezzo = src.slice(da, src.indexOf('});', da));
+  assert.match(pezzo, /daSchermoABarra\(win,/);
+  assert.doesNotMatch(pezzo, /getContentBounds/, 'una sottrazione senza conversione apre il menu lontano dal puntatore');
+});
+
+test('il soccorso si aggancia solo su Windows,con l\'altro lato scritto', () => {
   const src = readFileSync(join(ROOT, 'src', 'main', 'clicNellaCornice.js'), 'utf8');
   assert.match(src, /if \(process\.platform === 'win32'\) \{[\s\S]*hookWindowMessage\(msg[\s\S]*\} else \{/);
 });
