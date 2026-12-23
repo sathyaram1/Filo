@@ -15,7 +15,6 @@ const Listino = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js')
 const Schermo = require(join(ROOT, 'src', 'main', 'services', 'schermo.js'));
 
 const URL_FOTO = 'data:image/jpeg;base64,QUJD';
-const immagini = (messaggi) => messaggi.flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p.type === 'image_url');
 
 test('la foto sta subito dopo l\'esito che l\'ha portata, e i giri dopo non la spostano', () => {
   const giro = [{ role: 'user', content: 'com\'è la home?' }, { role: 'assistant', content: '' }, { role: 'tool', content: 'descrizione' }];
