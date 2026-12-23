@@ -58,9 +58,13 @@
     return e.target;
   }
 
-  function idoneo(el) {
-    if (!el || el.nodeType !== 1 || String(el.tagName).toLowerCase() !== 'input') return false;
-    return C.chiedeAccesso(C.trattiDi(el), location.hostname);
+  // Una tendina ha già il suo elenco: la proposta ci va solo se la catena dopo una scelta ci porta il fuoco.
+  let passaggio = null;
+  // Il tipo del campo se qui si propone qualcosa. Una password nuova non è fra quelle salvate.
+  function tipoDi(el) {
+    if (!el || (String(el.tagName).toLowerCase() === 'select' && passaggio !== el)) return '';
+    const t = M.tipo(el);
+    return t === 'nuova-password' ? '' : t;
   }
 
   // L'ultimo clic vero in questo documento, col percorso: dice se il fuoco a un campo l'ha dato l'utente.
