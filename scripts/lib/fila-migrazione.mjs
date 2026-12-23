@@ -7,7 +7,15 @@ export const FASI = Object.freeze(['stato', 'secco', 'applica', 'ritorno', 'acce
 const LOTTI_MAX = 40;
 export const USO_FILA = 'fila migrazione [stato | secco | applica | ritorno | accendi]';
 
-const t = (v) => (v === null || v === undefined ? '-' : String(v));
+// Il server dice la fila accesa con l'ora, o con vero e falso: il trattino resta a quello che non si sa.
+const t = (v) => (v === null || v === undefined ? '-' : (v === true ? 'sì' : (v === false ? 'no' : String(v))));
+
+/** `accendi` a migrazione già accesa una volta: l'owner può averla spenta dopo. PURA. */
+function rigaGiaAccesa(r) {
+  const dal = t(r.accesaMs && new Date(r.accesaMs).toISOString());
+  if (r.accesa === false) return `La migrazione ha già acceso la fila (${dal}) e adesso è spenta: la riaccende l'owner in Gestione → Automazioni.`;
+  return `La fila era già accesa (dal ${typeof r.accesa === 'string' ? r.accesa : dal}).`;
+}
 
 /** I conteggi del piano in una riga. PURA. */
 export function rigaConti(c) {
