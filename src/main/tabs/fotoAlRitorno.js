@@ -3,6 +3,7 @@
 // Lato shell: src/renderer/foto-scheda.js; prova: tests/schede-a-riposo.spec.mjs
 
 const Sfondo = require('../sfondoDelTema');
+const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // Una pagina che non arriva non resta coperta da una che sembra pronta: poi torna il bianco di sempre.
 const TETTO_MS = 8_000;
@@ -16,7 +17,7 @@ function mostra(win, tab, foto) {
   const { view } = tab;
   const wc = view.webContents;
   let via = false;
-  const daPagina = () => { wc.mainFrame.executeJavaScript(DISEGNATA_JS).then(togli, togli); };
+  const daPagina = () => { if (riquadroArrivato(wc.mainFrame)) wc.mainFrame.executeJavaScript(DISEGNATA_JS).then(togli, togli); };
   // Un `did-fail-load` di un riquadro della pagina non dice niente della pagina.
   const fallita = (_e, _c, _d, _u, principale) => { if (principale) togli(); };
   const togli = () => {

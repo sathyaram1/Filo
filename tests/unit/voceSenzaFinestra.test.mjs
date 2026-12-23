@@ -26,7 +26,7 @@ function BrowserWindow() {
   return w;
 }
 BrowserWindow.getAllWindows = () => finestre.slice();
-const electron = { BrowserWindow, session: {}, screen: { getPrimaryDisplay: () => ({ scaleFactor: 1 }) }, app: { on() {} } };
+const electron = { BrowserWindow, session: {}, screen: { getPrimaryDisplay: () => ({ scaleFactor: 1 }) }, app: { commandLine: { hasSwitch: () => false, appendSwitch() {}, removeSwitch() {} }, on() {} } };
 
 let daRidare = true;
 class SchedeFinte {

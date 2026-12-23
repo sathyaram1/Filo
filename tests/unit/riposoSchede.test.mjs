@@ -82,3 +82,19 @@ test('il tempo si conta da quando la scheda è servita l\'ultima volta: lasciata
   assert.equal(uso({ lastActiveAt: ORA - 120 * MIN, _lettaDaFilo: ORA - 2 * MIN }), ORA - 2 * MIN);
   assert.equal(uso({ _dallaSessione: true, openedAt: aperta }), 0);
 });
+
+test('senza rete nessuna scheda riposa; appena aperto si riprova subito, perché Windows può dirsi senza rete per un attimo', () => {
+  const dove = require.resolve('electron');
+  const prima = require.cache[dove];
+  require.cache[dove] = { exports: { net: { isOnline: () => false }, webContents: { getAllWebContents: () => [] } }, loaded: true, id: dove, filename: dove };
+  try {
+    const r = new RiposoSchede();
+    let ripassi = 0;
+    r._ripassaFraPoco = () => { ripassi += 1; };
+    Object.assign(r, { _riposo: { attivo: true, minuti: 30 }, win: { isDestroyed: () => false }, addormenta: () => assert.fail('spenta senza rete') });
+    r._giroRiposo();
+    assert.equal(ripassi, 1);
+    for (let i = 0; i < 50; i += 1) r._giroRiposo();
+    assert.ok(ripassi < 10, `${ripassi} ripassi`);
+  } finally { if (prima) require.cache[dove] = prima; else delete require.cache[dove]; }
+});

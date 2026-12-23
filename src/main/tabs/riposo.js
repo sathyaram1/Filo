@@ -7,6 +7,7 @@ const TestoPagina = require('./testoPagina');
 const { letturaNota } = require('./comuni');
 const Invii = require('./inviiDellaPagina');
 const Domande = require('./domandeAlRiposo');
+const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 const GIRO_MS = 30_000;
 // Una scheda riaperta con Filo e mai guardata riposa appena la pagina ha dato titolo, icona, testo e foto.
@@ -129,8 +130,13 @@ class RiposoSchede {
 
   _giroRiposo() {
     if (!this._riposo?.attivo || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
-    // Senza rete una pagina spenta non tornerebbe più.
-    if (!inLinea()) return;
+    // Senza rete una pagina spenta non tornerebbe più. Windows, appena aperto Filo, può dirsi senza rete per un attimo.
+    if (!inLinea()) {
+      this._giriSenzaRete = (this._giriSenzaRete || 0) + 1;
+      if (this._giriSenzaRete < TENTATIVI_SUBITO) this._ripassaFraPoco();
+      return;
+    }
+    this._giriSenzaRete = 0;
     if (this._restoring || this._triageRunning) { this._ripassaFraPoco(); return; }
     const schede = this.tabs.map((t) => ({
       id: t.id,
@@ -249,7 +255,7 @@ class RiposoSchede {
       wc.once('did-stop-loading', fine);
       const video = tab._videoAMeta;
       tab._videoAMeta = null;
-      wc.once('did-navigate', () => { wc.mainFrame.executeJavaScript(Domande.risveglioJs(video)).catch(() => {}); });
+      wc.once('did-navigate', () => { if (riquadroArrivato(wc.mainFrame)) wc.mainFrame.executeJavaScript(Domande.risveglioJs(video)).catch(() => {}); });
       Permessi.navigazioneDiFilo(wc);
       wc.reload();
     });
