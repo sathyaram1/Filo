@@ -168,8 +168,8 @@
   function rettangolo(el) {
     let r;
     try { r = el.getBoundingClientRect(); } catch (_) { return null; }
-    if (tenue(el, r) || spoglio(el)
-      || velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    if (tenue(el, r) || V.spoglio(el)
+      || V.velato(el, r, window, ...PUNTI_CAMPO, { dubbio: false })) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
     const p = risali(r, window);
     if (!p) return null;
     if (p.fuori) return { x: 0, y: 0, w: 0, h: 0, ancora: null };
