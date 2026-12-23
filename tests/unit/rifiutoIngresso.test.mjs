@@ -9,6 +9,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
 require('../../src/shared/chatErrors.js');
+require('../../src/shared/contatoriGiornalieri.js');
 require('../../src/main/services/providers/openrouter.js');
 const CE = globalThis.SN_CHAT_ERRORS;
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
