@@ -15,7 +15,7 @@ const LEGGERA_DETTA_KEY = 'limiteLeggeraDetta';
 const LIMITE_VISTO_KEY = 'limiteVisto';
 
 // `deps`: { MSG, broadcastToFiloPages, coda, mandaAvviso(messaggio), chiavePropria: async () => bool,
-//   inAttesa: () => bool, rileggiServer: async () => void }.
+//   inAttesa: () => bool, rileggiServer: async () => void, chiaveRifiutata: async (chiave), chiaveAccettata: async () }.
 function crea(deps) {
   const L = globalThis.SN_LIMITE_SETTIMANALE;
   const eventi = new EventEmitter();
