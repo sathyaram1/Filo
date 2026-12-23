@@ -978,6 +978,11 @@
       case 'doppioCtrl.acceso': return $('doppioCtrlAcceso').checked;
       case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.sogliaMs($('doppioCtrlSoglia').value);
       case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo({ pausaMs: $('ricercaFiloPausa').value }).pausaMs;
+      case 'riflessione.acceso': return $('riflessioneAccesa').checked;
+      case 'riflessione.ora': return window.SN_RIFLESSIONE.normalizza({ ora: $('riflessioneOra').value }).ora;
+      case 'riflessione.pausaMin': return window.SN_RIFLESSIONE.normalizza({ pausaMin: parseFloat($('riflessionePausa').value) }).pausaMin;
+      case 'riflessione.batteriaMin': return window.SN_RIFLESSIONE.normalizza({ batteriaMin: parseFloat($('riflessioneBatteria').value) }).batteriaMin;
+      case 'riflessione.spesaMax': return window.SN_RIFLESSIONE.normalizza({ spesaMax: parseFloat($('riflessioneSpesa').value) }).spesaMax;
       case 'notifications.soundVolume': return volumeDa('notifSoundVolume');
       case 'dictation.autoSend': return $('dictationAutoSend').value !== 'no';
       case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
