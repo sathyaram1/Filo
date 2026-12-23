@@ -232,6 +232,12 @@
       for (const [f, s] of Object.entries(interno.servono)) note.servono.set(f, s);
       for (const { autore, cosa } of interno.fiducia) note.fiducia.set(autore, cosa);
       note.arrivati.push(...interno.arrivati);
+      for (const { percorso, modo } of interno.ingressi) note.ingressi.set(percorso, modo);
+      for (const n of interno.installati) note.installati.add(n);
+      for (const n of interno.clonati) note.clonati.add(n);
+      for (const n of interno.lanciati) note.lanciati.add(n);
+      for (const n of interno.delicati) note.delicati.add(n);
+      if (interno.admin) note.admin = true;
     }
     const visti = new Set();
     const arrivati = note.arrivati.filter((a) => !visti.has(a.percorso) && visti.add(a.percorso));
