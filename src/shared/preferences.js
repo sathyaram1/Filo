@@ -1080,7 +1080,7 @@
 
   // ── I livelli di privacy (#1589) ─────────────────────────────────────────────
   // Abbassare quanto esce parte; alzarlo (un livello più largo, una categoria che smette di chiedere, un sito in anticipo
-  // in più) vuole «conferma» a ogni livello: lo dice `alza` della regola, da qualunque strada arrivi.
+  // in più) vuole le parole del riquadro a ogni livello: lo dice `alza` della regola, da qualunque strada arrivi.
   function livelliPrivacy() {
     if (!global.SN_LIVELLI_PRIVACY && typeof require === 'function') require('./livelliPrivacy.js');
     return global.SN_LIVELLI_PRIVACY;
