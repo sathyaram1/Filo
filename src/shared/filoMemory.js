@@ -945,10 +945,10 @@
       updated.push(e);
       return e;
     });
-    if (!updated.length) return { updated: [], list };
+    if (!updated.length) return { updated: [], trovati: targets, list };
     await setRaw(KEYS.FILO_TIMERS, next);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-    return { updated, list: next };
+    return { updated, trovati: targets, list: next };
   }
 
   // I timer scaduti si marcano `ringing` invece di sparire, così la UI suona e mostra «Ferma».
