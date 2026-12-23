@@ -101,6 +101,13 @@ test('il pulsante della scheda nuova, la barra dei menu e la pagina di Filo col 
   await openTab(testServer.html('<title>SITO</title><h1>x</h1>'));
   await shell.locator('#tab-new').click();
   await expect.poll(() => voce(app, 'via_azione', 'newTab:pulsante_scheda')).toBe(1);
+  // #2097 — le due voci del vuoto della fila hanno la strada del tasto destro; la maniglia della barra non ne ha.
+  for (const [nome, chiave] of [['Nuova scheda', 'newTab'], ['Barra laterale', 'barra_laterale']]) {
+    await shell.locator('.tab-drag-spacer').click({ button: 'right' });
+    await scegli(app, nome);
+    await expect.poll(() => voce(app, 'via_azione', `${chiave}:tasto_destro_altro`), nome).toBe(1);
+  }
+  expect(await voce(app, 'via_azione', 'newTab:pulsante_scheda')).toBe(1);
   expect(await voceDellaBarra(app, 'Nuova scheda')).toBe(true);
   await expect.poll(() => voce(app, 'via_azione', 'newTab:menu_app')).toBe(1);
 
