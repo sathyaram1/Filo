@@ -439,7 +439,8 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
     RIAPRI_SCHEDA: { _output: { riaperta: true, titolo: 'x', url: 'https://x.example/' } },
     BLUETOOTH: { _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: 'Cuffie' }] } },
     WIFI: { _output: { ok: false, cosa: 'wifi', errore: 'ambiguo', candidati: ['Casa', 'Casa 5G'] } },
-    ESPANDI_FILO: { _output: { espanso: true, righe: 1, testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
+    BATTERIA: { _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'programma', nome: 'Teams', percento: 20 }] } } },
+    ESPANDI_FILO: { _output: { espanso: true, righe: 1,testo: '- 20:24 pagina di x.example: «x»', esterno: true } },
     LEGGI_ESITO: { id: 'esito-a', da: 2, _output: { esitoLungo: 'esito-a', pagina: 2, pagine: 3, testo: 'seguito', fonte: { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina' } } },
   };
   for (const t of tipi) {
