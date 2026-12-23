@@ -91,7 +91,7 @@ for (const senza of [false, true]) {
     const t = await M.addTimer({ label: 'Pasta', seconds: 600 });
     if (senza) store[CHIAVE] = store[CHIAVE].map(({ durataMs, ...x }) => x);
     const prima = await M.listTimers();
-    await M.updateTimersByRef({ ids: [t.id], seconds: 3600 });
+    await M.updateTimersByRef({ label: 'Pasta' }, { seconds: 3600 });
     const dopo = await M.listTimers();
     assert.equal(M.durataTimer(dopo[0]), 60 * MIN, 'la durata è cambiata');
     store[CHIAVE] = K.annulloTimer({ cambi: K.cambiTimer(prima, dopo) }, dopo).lista;
