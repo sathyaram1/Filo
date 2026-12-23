@@ -124,12 +124,13 @@ test('il lucchetto della barra passa da uno stato all\'altro e finisce sul diseg
   expect(await altro.evaluate((b) => getComputedStyle(b.querySelector('svg')).transform), 'una rotazione sola').toBe('none');
 });
 
-test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si muove e lo stato cambia lo stesso', async ({ app, shell, openTab }) => {
+test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si muove e lo stato cambia lo stesso', async ({ app, openTab }) => {
   const lento = await serverLento();
   try {
+    await mettiNellaBarra(app, ['reload']);
     const barra = await barraAperta(app);
     await spia(barra);
-    await spia(shell);
+    const ricarica = barra.locator('#nav .ico[data-id="reload"]');
     const lucchetto = barra.locator('.lucchetto');
     const premi = async (atteso) => {
       await lucchetto.click();
