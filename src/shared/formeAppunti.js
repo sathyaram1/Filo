@@ -192,6 +192,23 @@
     return righe.join('\n').replace(/\u00a0/g, ' ').replace(/^\n+/, '').trimEnd();
   }
 
+  /**
+   * Le righe del testo come HTML con i soli collegamenti, per un documento che non vuole gli stili della sorgente.
+   * `rendi` scrive in HTML il testo di una riga; `buono` dice quali indirizzi il documento sa tenere.
+   */
+  function conCollegamenti(html, { rendi = scrivi, buono = eIndirizzo } = {}) {
+    const url = [];
+    const segnate = testo(html, { segna: url }).split('\n');
+    return segnate.map((r) => {
+      let aperto = false;
+      return rendi(r).replace(new RegExp(`${APRE}(\\d+)${FINE_APRE}|${CHIUDE}`, 'g'), (_, n) => {
+        if (n === undefined) { const chiudi = aperto; aperto = false; return chiudi ? '</a>' : ''; }
+        aperto = buono(url[Number(n)]);
+        return aperto ? `<a href="${scrivi(url[Number(n)])}">` : '';
+      }).replace(/<a href="[^"]*"><\/a>/g, '');
+    });
+  }
+
   /** Collegamenti (con le parole che li portano) e immagini dentro l'HTML. */
   function contenuto(html) {
     const collegamenti = [];
