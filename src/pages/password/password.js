@@ -231,6 +231,15 @@
     return true;
   }
 
+  // Col www e senza sono due siti diversi, e la password si propone solo in quello scritto.
+  function valePer(scritto) {
+    const o = CSV.origineDi(scritto);
+    if (!o) return '';
+    const sito = CSV.nomeDelSito(o);
+    const altro = /^www\./.test(sito) ? sito.slice(4) : /^[^./:]+\.[^./:]+$/.test(sito) ? `www.${sito}` : '';
+    return `Vale solo per ${sito}${altro ? `, non per ${altro}` : ''}.`;
+  }
+
   function costruisci(tipo, x, nuovo) {
     const m = { tipo, id: x.id || '', x, nuovo, campi: new Map(), el: crea('form', 'pw-modulo'), timer: null };
     m.el.addEventListener('submit', (e) => { e.preventDefault(); if (m.nuovo) salva(m); else document.activeElement.blur(); });
