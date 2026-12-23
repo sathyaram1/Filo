@@ -425,7 +425,7 @@ async function modelloFinto(app) {
 }
 
 async function chiediAllAiuto(app, page, domanda) {
-  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
   // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3).
   const aiuto = await paginaDellAiuto(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
@@ -631,7 +631,7 @@ test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: F
     <p id="testo" style="margin-top:200px">Un paragrafo qualsiasi.</p></body></html>`);
   await page.waitForFunction(() => document.getElementById('foto').naturalWidth > 0);
   await page.locator('#testo').click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu').getByText('Aiuto', { exact: true }).click();
+  await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
   const aiuto = await paginaDellAiuto(app, page);
   await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
   await aiuto.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
