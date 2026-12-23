@@ -212,7 +212,7 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   }
   // Le cose successe (pagine, azioni fuori dalla chat) vanno con le righe del messaggio in testa al quale il modello le
   // legge, anche se accadute prima del pezzo: tolte dal filo, quelle righe escono con loro. Quelle che nessun messaggio
-  // porta (dentro un turno) vanno con la riga della loro ora.
+  // porta (dentro un turno) vanno con la riga della loro ora; quelle oltre il limite dei giorni, mai lette, con nessuna.
   let fontiDa = Infinity;
   try {
     const rigaDellOra = (t) => letto.ore.find((o) => t <= Date.parse(o.a)) || letto.ore[letto.ore.length - 1];
@@ -222,8 +222,8 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       for (const r of righe) if (!r.fonti.includes(ev.id)) r.fonti.push(ev.id);
       fontiDa = Math.min(fontiDa, t0);
     };
-    const da = new Date(FC().taglio(Math.min(ora, Date.parse(pezzo[0].ts)), t.giorni)).toISOString();
-    const { perMessaggio, eventi } = await CF().eventiDavanti(da, incognito);
+    const inizio = Date.parse(pezzo[0].ts);
+    const { perMessaggio, eventi, saltati } = await CF().eventiDavanti({ dal: inizio, giorni: t.giorni, incognito });
     const davanti = new Set([...perMessaggio.values()].flat());
     for (const m of pezzo) {
       const k = FC().chiave(m);
@@ -232,11 +232,10 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
       const sue = letto.ore.filter((o) => o.fonti.includes(k));
       for (const ev of suoi) lega(ev, sue.length ? sue : [rigaDellOra(Date.parse(m.ts))]);
     }
-    const inizio = Date.parse(pezzo[0].ts);
     const limite = Date.parse(lista[fine] ? lista[fine].ts : pezzo[pezzo.length - 1].ts);
     for (const ev of eventi) {
       const t0 = Date.parse(ev && ev.ts);
-      if (davanti.has(ev) || !(t0 >= inizio && t0 < limite)) continue;
+      if (davanti.has(ev) || saltati.has(ev) ||!(t0 >= inizio && t0 < limite)) continue;
       lega(ev, [rigaDellOra(t0)]);
     }
   } catch (_) {}

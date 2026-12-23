@@ -803,14 +803,13 @@
   }
 
   // Dove il sito chiede di non correggere: spellcheck="false" (anche da un antenato), il segno per Grammarly e simili,
-  // e gli editor di codice. Niente elenchi di siti.
+  // e gli editor di codice (elenco in editorDelSito.js). Niente elenchi di siti.
   const NON_CORREGGERE = '[data-gramm="false"], [data-gramm_editor="false"], [data-enable-grammarly="false"]';
-  const EDITOR_DI_CODICE = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .ace_text-input, pre, code';
   function campoEscluso(el) {
     try {
-      if (el.spellcheck === false) return true;
+      if (el.spellcheck === false || global.SN_EDITOR_SITO.diCodice(el)) return true;
       for (let e = el; e && e.nodeType === 1;) {
-        if (e.closest(NON_CORREGGERE) || e.closest(EDITOR_DI_CODICE)) return true;
+        if (e.closest(NON_CORREGGERE)) return true;
         const r = e.getRootNode();
         e = r && r.host ? r.host : null;
       }

@@ -15,6 +15,7 @@ require('../../src/shared/manageSearch.js');
 require('../../src/shared/stessoSito.js');
 require('../../src/shared/urlNav.js');
 require('../../src/shared/corsiaVeloce.js');
+require('../../src/shared/domandeTurno.js');
 const Corsia = require('../../src/main/services/corsiaVeloce.js');
 
 const C = globalThis.SN_CORSIA_VELOCE;

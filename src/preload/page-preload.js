@@ -1114,6 +1114,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo CS] testoDellaSelezione', e); } // #2633 — PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo CS] extractContext', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo CS] gesto', e); } // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
+  try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo CS] editorDelSito', e); } // #2378.2 — PRIMA di spellcheck.js, testoDeiCampi.js e actions.js
   try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo CS] gestoDiScorrimento', e); } // #2798.1 — PRIMA di menu.js e content.js
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo CS] avvisiTempo', e); } // tempi della pila degli avvisi: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo CS] azioniMessaggio', e); } // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
@@ -1262,15 +1263,19 @@ function vediCampiDelicati() {
 }
 
 // #2378 — un riquadro monta Filo solo quando lo si usa: col testo dei campi conservato per lui lo monta subito, o il
-// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi.
+// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi, una volta; l'editor dei commenti
+// di solito lo costruisce uno script dopo il caricamento, e per un po' lo si aspetta.
 function testoDaRimettere() {
+  let chiesto = false;
+  const guarda = () => {
+    if (chiesto || contentScriptsStarted || !document.querySelector('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+    chiesto = true;
+    require(path.join(SHARED_DIR, 'messages.js'));
+    filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
+      .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
+  };
   try {
-    window.addEventListener('load', () => {
-      if (contentScriptsStarted || !document.querySelector('textarea, input')) return;
-      require(path.join(SHARED_DIR, 'messages.js'));
-      filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
-        .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
-    }, { once: true });
+    window.addEventListener('load', () => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); }, { once: true });
   } catch (_) {}
 }
 

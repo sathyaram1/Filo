@@ -1144,10 +1144,21 @@ module.exports = function register(on, ctx) {
   const fileGestione = (nome) => {
     try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
   };
-  const discoDi = (nome) => ({
-    leggiFile: () => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').leggiSync(f) : null; },
-    scriviFile: (testo) => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').scrivi(f, testo, { mode: 0o600 }) : null; },
-    togliFile: () => { const f = fileGestione(nome); if (f) require('node:fs').rmSync(f, { force: true }); },
+  const { creaCopiaRighe } = require('../copiaRighe');
+  const { fetta } = require('../righeSuDisco');
+  const copieGestione = [];
+  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
+    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
+    copieGestione.push(c);
+    return c;
+  };
+  // Le copie si leggono mentre la pagina della Gestione si carica (#3413): quando chiede la lista sono già in memoria.
+  // Gli unit registrano questo file senza Electron.
+  require('electron').app?.on?.('web-contents-created', (_e, wc) => {
+    wc.on('did-start-navigation', (d) => {
+      if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
+      for (const c of copieGestione) c.scalda().catch(() => {});
+    });
   });
   const schedeInMano = ListaGestione.creaSchede({
     leggiTutte: async () => {
@@ -1157,7 +1168,7 @@ module.exports = function register(on, ctx) {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
-    ...discoDi('gestione-schede.json'),
+    disco: discoDi('gestione-schede.json'),
   });
 
   async function publicCards({ fresh = false } = {}) {
@@ -1176,11 +1187,12 @@ module.exports = function register(on, ctx) {
       return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
     },
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
-    ...discoDi('gestione-lista.json'),
+    disco: discoDi('gestione-lista.json'),
   });
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
-  const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
+  const Chiaro = require('../chiaroGestione');
+  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi('gestione-chiaro.json', Chiaro.daVecchio) });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
   const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
   async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
@@ -1270,7 +1282,22 @@ module.exports = function register(on, ctx) {
         try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
       };
       const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
-      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
+      const unite = await mergeCardFields(chiare, { campi: fields });
+      // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
+      const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
+      const leggere = [];
+      const f = fetta();
+      for (const r of unite) {
+        leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
+        if (f.scaduta()) await f.pausa();
+      }
+      return { ok: true, rows: leggere, complete, readTime };
+    }
+    // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
+    if (op === 'interi' || op === 'cerca') {
+      const intere = await inChiaro(listaInMano.righe(msg.ids), { ricorda: false });
+      if (op === 'cerca') return { ok: true, testi: await globalThis.SN_MANAGE_SEARCH.nelTestoAFette(intere, msg.query, { fetta: fetta() }) };
+      return { ok: true, rows: intere.map(globalThis.SN_RIGHE_RIDOTTE.interi) };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 
@@ -2194,7 +2221,7 @@ module.exports = function register(on, ctx) {
       if (e?.name === 'TypeError') return { ok: false, error: 'Il server non risponde: controlla la connessione e riprova.' };
       return { ok: false, error: e?.detail || e?.message || 'Il server non ha riaperto la richiesta.' };
     }
-    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason)) || 'Il server non ha riaperto la richiesta.' };
+    if (!r || r.ok === false) return { ok: false, error: globalThis.SN_MERGE_APPROVALS?.fraseDelLimite(r) || (r && (r.detail || r.reason)) || 'Il server non ha riaperto la richiesta.' };
     // Un esito sconosciuto passa com'è: la pagina lo scrive invece di inventarsi un successo.
     const out = { ok: true, esito: String(r.esito || r.result || '') };
     if (r.requestId) out.requestId = String(r.requestId);

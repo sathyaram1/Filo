@@ -26,7 +26,26 @@ non prevedeva.**
 - Le letture di un giro valgono dal giro dopo: il modello che chiede insieme «leggi il pdf e apri il link» ha deciso
   di aprire prima di vedere il pdf. La contaminazione si fotografa all'inizio di ogni giro.
 
+## Chi dichiara non ha davanti testo di altri
+
+Il modello della chat può avere davanti testo del web già al primo giro (un ricordo, una conversazione recente): la sua
+dichiarazione arriva tardi, e per giorni dopo una ricerca ogni timer chiedeva conferma (#3269). Quindi le famiglie si
+ricavano anche **dal solo messaggio dell'utente**, da chi non vede altro:
+
+- la corsia veloce, con un sì o no per famiglia nella stessa chiamata; un suo comando dichiara la propria famiglia;
+- se manca, tace o il messaggio è lungo, un modello linguistico veloce (`FILO_CHAT_TRIAGE`) con la stessa domanda.
+
+Queste valgono anche dopo la lettura, perché nessun testo di altri può averle suggerite. Con testo incollato o
+trascinato non si ricava niente. Il messaggio dopo eredita solo quelle non ancora usate, e per un messaggio solo («sì,
+fallo»). Il costo dell'azione resta giudicato dalla tabella di #530.
+
+Misure (43 domande sulle famiglie, sì sbagliati): jev-1.14 zero, pplx-decider-v1.2 zero, claude-haiku-5.5 uno («come si
+mette un timer?»), gemma-4-26b sei. Un sì sbagliato toglie una conferma: per il ripiego vale la qualità, non il prezzo.
+
 ## Dove sta
+
+- `src/shared/domandeTurno.js` — domande e soglie; `src/main/services/famiglieChieste.js` — chi risponde e quando il
+  gate lo aspetta.
 
 - `src/shared/perimetroUscite.js` — famiglie, classe di ogni azione (lettura, motore, uscita), il compito e il suo
   riassunto. Un'uscita fuori dagli strumenti della chat ha una famiglia che nessuno dichiara.
@@ -58,4 +77,5 @@ il sito: il gate va dove passano tutte le azioni.
 
 `tests/unit/perimetroUscite.test.mjs` per la logica e le sentinelle (strumenti ↔ famiglie ↔ dati delle sezioni).
 `tests/perimetro-uscite.spec.mjs` finge un modello che **casca in pieno** nell'istruzione ostile: memoria e schede
-devono restare come prima. Una prova che fa comportare bene il modello non prova niente.
+devono restare come prima. `tests/chat-comando-subito.spec.mjs` tiene insieme i due lati: quello chiesto parte, quello
+suggerito dalla pagina chiede. Una prova che fa comportare bene il modello non prova niente.

@@ -68,7 +68,7 @@ async function eseguiAzioneFilo(action, {
   confirmed = false, sender = null, contesto = null, provenienza = null, fontiLette = null, assistente = false, parole = '', avanzamento = null,
   chatId = null, richiesta = '', origine = 'chat', dentroPerimetro = true, chiesta = true, accoglienza = false, segnale = null, nascostiDellaChat = null,
   domanda = '', soloConferma = false, capRilettura = null, schedeViste = null, intervista = false, senzaRilettura = false, chatNelFilo = '',
-  turnoDellUtente = false, compito = null, via = '',
+  turnoDellUtente = false, compito = null, via = '', mostraFoto = null,
 } = {}) {
   if (!action || typeof action !== 'object') return { executed: false, kept: false };
   const type = String(action.type || '').toUpperCase();
@@ -243,7 +243,7 @@ async function eseguiAzioneFilo(action, {
     const res = await esegui(action, {
       confirmed, sender, contesto, fontiLette, assistente, parole, avanzamento, chatId, chatNelFilo, segnale, nascostiDellaChat,
       domanda, capRilettura, schedeViste, intervista, type, ...perEsecuzione, impostazioni,
-      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo,
+      decisione, daChiedere, sospesa, senzaRilettura: senzaRilettura === true, compito: compitoVivo, mostraFoto,
       // I segreti per cui l'utente ha appena scritto «conferma»: il riquadro lo diceva, e non si richiede (#2645).
       segretiConfermati: confirmed && daChiedere && decisione.digita && ing.segreto && Array.isArray(ing.segreti) ? ing.segreti : [],
     });

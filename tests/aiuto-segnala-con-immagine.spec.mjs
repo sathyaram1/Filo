@@ -79,6 +79,28 @@ test('l’immagine data all’Aiuto si vede nella conferma e parte con la segnal
   expect(p.images[0].dataUrl).toMatch(/^data:image\/png;base64,/);
 });
 
+// #1830.1 — su un sito il riquadro mostra solo le immagini date all'Aiuto: un file e la schermata che il modello indica
+// non partono, e la conferma lo dice prima dell'OK.
+test('dall’Aiuto un file o una schermata indicati dal modello non partono, e la conferma lo dice', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const segreto = join(cartellaInCasa('filo-aiuto-file-'), 'appunti.txt');
+  writeFileSync(segreto, 'roba mia');
+  await prepara(app, ['1', segreto, 'schermata']);
+  const strato = await chiediConImmagine(app, openTab, testServer);
+  const s = await confirmState(strato);
+  expect(s.allegati.map((v) => v.id)).toEqual(['immagine:1']);
+  expect(s.notaAllegati).toContain('appunti.txt');
+  expect(s.notaAllegati).toContain('schermata');
+  await aspettaConfermaPronta(strato);
+  await scrollConfirmToEnd(strato);
+  await clickConfirm(strato, 'ok');
+
+  await expect.poll(async () => (await depositati(app)).length, { timeout: 20_000 }).toBe(1);
+  const [p] = await depositati(app);
+  expect(p.images.map((i) => i.name)).toEqual(['immagine 1.png']);
+  expect(p.files || []).toHaveLength(0);
+});
+
 test('un’immagine tolta nella conferma dell’Aiuto non parte, la segnalazione sì', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await prepara(app, ['1']);

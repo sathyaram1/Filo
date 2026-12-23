@@ -5,7 +5,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
@@ -48,6 +48,100 @@ test('un file della conversazione parte coi suoi byte e il suo tipo; uno troppo 
   assert.match(r.errore, /grande\.log/);
   const solo = globalThis.SN_ALLEGATI_SEGNALAZIONE.payload({ text: 'x' }, [n]);
   assert.deepEqual(solo.payload.files, [{ name: 'nota.txt', type: 'text/plain', dataUrl: n.dataUrl }]);
+});
+
+// #1830.1 — un'estensione ammessa domani parte già col suo tipo: nessuna seconda tabella da ricordarsi di aggiornare.
+test('ogni estensione ammessa parte col tipo dell\'elenco dei tipi ammessi, mai con quello generico', async () => {
+  const T = globalThis.SN_FEEDBACK_ATTACH;
+  const ext = [...T.IMAGE_EXT, ...T.DOC_EXT];
+  const file = ext.map((e) => join(dir, `ogni.${e}`));
+  for (const f of file) writeFileSync(f, 'x');
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages: [{ role: 'user', ts: 't', text: file.map((f) => `File: ${f}`).join('\n') }] }) };
+  const { voci } = await Allegati.voci({ allegati: file }, 'c-tipi');
+  assert.deepEqual(voci.map((v) => v.type), ext.map((e) => T.mimeDaEstensione(e)));
+  for (const v of voci) assert.equal(T.classify({ name: v.nome, type: v.type }), v.tipo === 'immagine' ? 'image' : 'file', v.nome);
+  assert.doesNotMatch(readFileSync(new URL('../../src/main/services/allegatiDellaChat.js', import.meta.url), 'utf8'), /'(text|application)\//);
+});
+
+test('la stessa foto indicata come immagine e come file parte una volta; una foto che è solo un file resta', async () => {
+  const storage = require('../../src/main/shim/storage');
+  const incognito = storage.inIncognito;
+  storage.inIncognito = () => false;
+  const foto = join(dir, 'foto.png');
+  const altra = join(dir, 'altra.png');
+  const heic = join(dir, 'telefono.heic');
+  writeFileSync(foto, Buffer.from(PNG.split(',')[1], 'base64'));
+  writeFileSync(altra, Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from('x')]));
+  writeFileSync(heic, 'non si apre');
+  const ALTRA = `data:image/png;base64,${Buffer.concat([Buffer.from(PNG.split(',')[1], 'base64'), Buffer.from('x')]).toString('base64')}`;
+  const messages = [{ role: 'user', ts: 'd1', text: `queste\nFile: ${foto}\nFile: ${altra}`, images: 2 }, { role: 'user', ts: 'd2', text: `e questa\nFile: ${heic}`, images: 1 }];
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages }) };
+  try {
+    CF.ricordaImmagini('c-doppia', 'd1', [PNG, ALTRA]);
+    CF.ricordaImmagini('c-doppia', 'd2', [PNG]);
+    const id = async (allegati) => (await Allegati.voci({ allegati }, 'c-doppia')).voci.map((v) => v.id);
+    assert.deepEqual(await id(['1', foto]), ['immagine:1']);
+    assert.deepEqual(await id(['1', altra]), ['immagine:1', `file:${altra}`], 'l\'altra foto dello stesso messaggio non è un doppione');
+    assert.deepEqual(await id([foto]), [`file:${foto}`], 'indicata solo come file parte come file');
+    assert.deepEqual(await id(['3', heic]), ['immagine:3', `file:${heic}`], 'una foto che la chat non ha aperto non è l\'immagine 3');
+  } finally {
+    CF.dimentica('c-doppia');
+    storage.inIncognito = incognito;
+  }
+});
+
+// #1830.1 — un formato che la chat ridisegna non ha più gli stessi byte: si riconosce dalle misure, e solo se tornano.
+test('un AVIF indicato in due modi parte una volta; una foto diversa accanto a un\'incollata resta', async () => {
+  const storage = require('../../src/main/shim/storage');
+  const incognito = storage.inIncognito;
+  storage.inIncognito = () => false;
+  const pngDi = (w, h) => {
+    const b = Buffer.from(PNG.split(',')[1], 'base64');
+    b.writeUInt32BE(w, 16);
+    b.writeUInt32BE(h, 20);
+    return `data:image/png;base64,${b.toString('base64')}`;
+  };
+  const avif = join(dir, 'scansione.avif');
+  const altra = join(dir, 'altra-foto.png');
+  copyFileSync(new URL('../fixtures/provenienza/xmp-ai.avif', import.meta.url), avif); // 160 x 160
+  writeFileSync(altra, Buffer.from(pngDi(48, 32).split(',')[1], 'base64'));
+  const messages = [
+    { role: 'user', ts: 'a1', text: `questa\nFile: ${avif}`, images: 1 },
+    { role: 'user', ts: 'a2', text: `queste\nFile: ${avif}`, images: 1 },
+    { role: 'user', ts: 'a3', text: `queste\nFile: ${altra}`, images: 1 },
+  ];
+  globalThis.SN_FILO_CHATS = { get: async (id) => (id === 'c1' ? chat : { id, messages }) };
+  const id = async (chatId, allegati) => (await Allegati.voci({ allegati }, chatId)).voci.map((v) => v.id);
+  try {
+    CF.ricordaImmagini('c-avif', 'a1', [pngDi(160, 160)]);
+    assert.deepEqual(await id('c-avif', ['1', avif]), ['immagine:1']);
+    CF.ricordaImmagini('c-avif2', 'a2', [pngDi(48, 32)]);
+    assert.deepEqual(await id('c-avif2', ['2', avif]), ['immagine:2', `file:${avif}`], 'un\'incollata di altre misure non è quell\'AVIF');
+    CF.ricordaImmagini('c-avif3', 'a3', [PNG]);
+    assert.deepEqual(await id('c-avif3', ['3', altra]), ['immagine:3', `file:${altra}`]);
+  } finally {
+    for (const c of ['c-avif', 'c-avif2', 'c-avif3']) CF.dimentica(c);
+    storage.inIncognito = incognito;
+  }
+});
+
+test('le misure di BMP, icone e JPEG si leggono dai byte, e una foto grande si confronta rimpicciolita', () => {
+  const { puoEssereIlRidisegno: stessa } = require('../../src/main/services/misureFoto.js');
+  const url = (b) => `data:image/x;base64,${b.toString('base64')}`;
+  const bmp = Buffer.alloc(54);
+  bmp.write('BM', 0, 'latin1');
+  bmp.writeUInt32LE(40, 14);
+  bmp.writeInt32LE(4096, 18);
+  bmp.writeInt32LE(-1000, 22); // altezza negativa: righe dall'alto
+  const ico = Buffer.from([0, 0, 1, 0, 1, 0, 32, 0, ...Array(14).fill(0)]);
+  const jpeg = (w, h) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, h >> 8, h & 255, w >> 8, w & 255, 3]);
+  assert.equal(stessa(url(jpeg(2048, 500)), url(bmp)), true);
+  assert.equal(stessa(url(jpeg(2048, 700)), url(bmp)), false);
+  assert.equal(stessa(url(jpeg(32, 256)), url(ico)), true);
+  for (const rotto of ['', 'x', 'BM', '\u0000\u0000\u0001\u0000', 'xxxxftypispe']) {
+    assert.equal(stessa(url(jpeg(32, 256)), url(Buffer.from(rotto, 'latin1'))), false, JSON.stringify(rotto));
+    assert.equal(stessa(url(Buffer.from(rotto, 'latin1')), url(ico)), false, JSON.stringify(rotto));
+  }
 });
 
 test('le immagini e la schermata arrivano dalla memoria della chat, non da altre chat', async () => {

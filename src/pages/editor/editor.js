@@ -1336,7 +1336,6 @@
   function openTitleMenu(x, y, { file = null } = {}) {
     closeTitleMenu();
     if (!file) closeDocPop();
-    titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const voci = [];
     const add = (label, onClick) => { voci.push({ label, onClick }); };
     if (file) {
@@ -1366,6 +1365,7 @@
     const I = window.SN_MENU_ICONS;
     if (I && I.apriVoci && I.apriVoci({ x, y, voci })) return;
     const menu = document.createElement('div');
+    titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop ed-title-ctxmenu';
     menu.setAttribute('role', 'menu');
     for (const v of voci) {
@@ -2079,12 +2079,12 @@
     const riposa = () => { if (!pop.hidden) placePop(); };
     // Chiude lo scorrimento che sposta il bottone, non quello del suo elenco né uno finito prima dell'apertura (#2586).
     let scorsoDopo = () => true;
-    const scorre = (e) => { if (!(e.target instanceof Node && wrap.contains(e.target)) && scorsoDopo(e)) close(); };
+    const scorre = (e) => { if (scorsoDopo(e)) close(); };
     function open() {
       if (!pop.hidden) return;
       saveDocSelection(); // prima che il focus passi al popup
       const b = button.getBoundingClientRect();
-      scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(b.left + b.width / 2, b.top + b.height / 2) || (() => true);
+      scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(b.left + b.width / 2, b.top + b.height / 2, wrap) || (() => true);
       pop.hidden = false;
       placePop();
       wrap.classList.add('sn-open');

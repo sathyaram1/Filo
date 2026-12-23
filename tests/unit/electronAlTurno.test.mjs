@@ -74,3 +74,10 @@ test('il corpo gira nel contesto normale dello storage, se Filo ce l\'ha', async
   delete globalThis.__filoStorage;
   assert.equal(await alSuoTurno({}, [String((_m, a) => a * 2), 21]), 42);
 });
+
+test('un performance rimasto undefined dalla prima valutazione di Playwright torna al suo posto', async (t) => {
+  const vero = globalThis.performance;
+  t.after(() => { globalThis.performance = vero; });
+  globalThis.performance = undefined;
+  assert.equal(await alSuoTurno({}, [String(() => typeof performance.now()), null]), 'number');
+});

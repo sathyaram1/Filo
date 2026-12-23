@@ -328,7 +328,8 @@
           for (const node of rec.addedNodes) {
             if (node.nodeType !== 1) continue;
             if (node.tagName === 'SELECT') enhanceSelect(node);
-            else if (node.querySelectorAll) enhanceSelects(node);
+            // Una lista ne aggiunge migliaia, senza select: si guarda se ce n'è uno prima di cercarli tutti (#3413).
+            else if (node.firstElementChild && node.getElementsByTagName('select').length) enhanceSelects(node);
           }
         }
       });

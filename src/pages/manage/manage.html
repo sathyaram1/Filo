@@ -44,6 +44,8 @@
   <script src="filo://shared/domande.js"></script>
   <script src="filo://shared/mittenti.js"></script>
   <script src="filo://shared/consegna.js"></script>
+  <script src="filo://shared/memoGestione.js"></script>
+  <script src="filo://shared/righeRidotte.js"></script>
   <script src="filo://shared/manageReview.js"></script>
   <script src="filo://shared/filoMarkdown.js"></script>
   <script src="filo://shared/spiegazioni.js"></script>
@@ -988,6 +990,9 @@
       background: transparent;
       transition: background calc(0.1s * var(--sn-motion, 1));
     }
+    /* Niente `content-visibility: auto` sulle righe: con migliaia, ogni fotogramma di scorrimento le controlla tutte e
+       costa dieci volte tanto (#3413). Quella che manageRighe.js non ha ancora riempito tiene il suo posto. */
+    .mg-item:empty { box-sizing: border-box; min-height:var(--mg-riga-attesa, 0); }
     /* Le etichette vanno a capo invece di uscire dalla scheda: «fusione ferma» e «locale»
        insieme non ci stanno, e tagliate a metà parola non dicono più niente. */
     .mg-item:not(.mg-item--staged) { flex-wrap: wrap; }
@@ -3015,7 +3020,7 @@
                 <div class="mg-auto-field-row">
                   <label class="mg-auto-sub-label" for="mgRiservatiTetto">Sessioni sue insieme</label>
                   <input type="number" id="mgRiservatiTetto" class="mg-auto-number"
-                    min="1" max="20" step="1" inputmode="numeric" title="Per i compiti; contano anche fra le sessioni in parallelo" />
+                    step="1" inputmode="numeric" title="Per i compiti; contano anche fra le sessioni in parallelo" />
                   <button type="button" class="sn-btn" id="mgRiservatiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgRiservatiTettoMsg" role="status"></span>
                 </div>
@@ -3034,7 +3039,7 @@
                 </p>
                 <div class="mg-auto-field-row">
                   <input type="number" id="mgMaxSessions" class="mg-auto-number"
-                    min="1" max="20" step="1" inputmode="numeric" />
+                    step="1" inputmode="numeric" />
                   <button type="button" class="sn-btn" id="mgMaxSessionsSave">Salva</button>
                   <span class="mg-action-msg" id="mgMaxSessionsMsg" role="status"></span>
                 </div>
@@ -3805,6 +3810,7 @@
   <script src="manageAutomazioni.js"></script>
   <script src="manageFasi.js"></script>
   <script src="manageFusioni.js"></script>
+  <script src="manageRighe.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>

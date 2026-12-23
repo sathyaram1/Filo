@@ -155,7 +155,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { repoDelLavoro, absolutizeOutput, segnaLavoroPreso } from './lib/tools-pin.mjs';
 import { sessioneDaChiudere } from './lib/strumenti-vecchi.mjs';
 import { rigaPerGuasto } from './lib/riga-del-guasto.mjs';
-import { githubNonRisponde } from './lib/motivi-del-server.mjs';
+import { ATTESA_LIMITE_MS, githubNonRisponde, limiteDiGithub, pausaDelLimite, rigaDelLimite, testoDelLimite } from './lib/motivi-del-server.mjs';
 import {
   isProtectedBranch, headSha, guardiaConsegna, azzeraRifiuti, escalationNote, IDENTITY_REJECT_LIMIT, lavoroVivo, testoLavoroVivo,
   USCITA_LAVORO_VIVO, SEGNI_RILASCIO_WORKER, cartelleDelLavoro, checkDelivery, readExpectation,
@@ -245,14 +245,36 @@ export async function call(path, payload, { attempts = 3, baseDelayMs = 1500, fe
     durataMs = Date.now() - inizio;
     forseArrivata = forseArrivata || esitoDaAspettare(last.status, last.body) === 'ignoto';
     // `fault_declared` viaggia come 5xx, ma è una RISPOSTA deterministica, non un'interruzione che
-    // può passare da sola: ritentarla darebbe tre volte lo stesso no.
-    const passaDaSola = last.status === 0 || (last.status >= 500 && (last.body && last.body.reason) !== 'fault_declared');
+    // può passare da sola: ritentarla darebbe tre volte lo stesso no. Il limite di GitHub passa, ma alla sua ora.
+    const motivo = last.body && last.body.reason;
+    const passaDaSola = last.status === 0 || (last.status >= 500 && motivo !== 'fault_declared' && !limiteDiGithub(motivo));
     if (!passaDaSola || i >= attempts) break;
     if (entro && Date.now() + baseDelayMs * i + durataMs > entro) break;
     await sleep(baseDelayMs * i);
   }
   return { ...last, forseArrivata, durataMs };
 }
+
+/**
+ * `call`, che a richieste di GitHub finite aspetta la ripartenza se è vicina (#3536). `attesa` ({ restaMs, fattaMs }) si
+ * passa per dividere il tetto fra più chiamate; il tetto `entro` si sposta di quanto si è aspettato.
+ */
+async function callOltreIlLimite(path, payload, opts, attesa = attesaDelLimite(opts)) {
+  const o = opts || {};
+  let forseArrivata = false;
+  for (;;) {
+    const r = await call(path, payload, o.entro ? { ...o, entro: o.entro + attesa.fattaMs } : o);
+    forseArrivata = forseArrivata || r.forseArrivata;
+    const pausa = pausaDelLimite(r.body, attesa.restaMs);
+    if (pausa < 0) return { ...r, forseArrivata };
+    console.error(rigaDelLimite(r.body, pausa));
+    await (o.sleep || defaultSleep)(pausa);
+    attesa.restaMs -= pausa;
+    attesa.fattaMs += pausa;
+  }
+}
+
+const attesaDelLimite = (o) => ({ restaMs: o && Number.isFinite(o.attesaLimiteMs) ? o.attesaLimiteMs : ATTESA_LIMITE_MS, fattaMs: 0 });
 
 // Una richiesta vicina al tetto ha comunque questo tempo per rispondere: tagliata prima, non direbbe niente.
 const MINIMO_RICHIESTA_MS = 15000;
@@ -359,9 +381,12 @@ export async function probe(passphrase, opts) {
  * consegnava al lavoratore una busta vuota e usciva dicendo che era andato
  * tutto bene — un guasto totale travestito da giro riuscito. Se aggiungi campi
  * lato server, aggiungili anche qui.
+ *
+ * Il limite di GitHub si aspetta come alla consegna (#3536): la sessione è già pagata, e il server allunga la finestra
+ * del ritiro fino a dopo la ripartenza.
  */
 export async function work(t, opts) {
-  const { status, body } = await call('routineWork', { ticket: t }, opts);
+  const { status, body } = await callOltreIlLimite('routineWork', { ticket: t }, opts);
   if (status === 200 && body && body.ok && body.role) {
     return {
       ok: true,
@@ -1254,7 +1279,8 @@ export async function deliver(t, intent, data, opts) {
   if (spedita) console.error(spedita);
   const corpo = await conSpinteDichiarate(intent, data || {}, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
-  let { status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, entro });
+  const limite = attesaDelLimite(o);
+  let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);
   let ignoto = forseArrivata || ignotaPrima || esitoPersoSulServer(body);
   let attesa = esitoDaAspettare(status, body);
   let aspettatoMs = 0;
@@ -1262,12 +1288,14 @@ export async function deliver(t, intent, data, opts) {
   for (let i = 0; i < attese.length; i++) {
     // Dopo una richiesta forse arrivata, anche un canale caduto si richiede: la risposta di allora può ancora tornare.
     if (!attesa && !(ignoto && classifyReply(status, body) === 'fault')) break;
-    const pausa = pausaNelTetto(attese[i], durataMs, entro - Date.now());
+    // La ripartenza era lontana: queste pause non ci arrivano.
+    if (limiteDiGithub(body && body.reason)) break;
+    const pausa = pausaNelTetto(attese[i], durataMs, entro + limite.fattaMs - Date.now());
     if (pausa < 0) break;
     console.error(rigaDellAttesa(attesa || 'ignoto', body, pausa));
     await (o.sleep || defaultSleep)(pausa);
     aspettatoMs += pausa;
-    ({ status, body, forseArrivata, durataMs } = await call('routineDeliver', richiesta, { ...o, attempts: 1, entro }));
+    ({ status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, attempts: 1, entro }, limite));
     ignoto = ignoto || forseArrivata || esitoPersoSulServer(body);
     attesa = esitoDaAspettare(status, body);
   }
@@ -1297,7 +1325,8 @@ export async function deliver(t, intent, data, opts) {
     ...(sospesa === 'ignoto' && esitoPersoSulServer(body) ? { noDentro: noDentroLEsitoPerso(body) } : {}),
     // Già il rilancio, o il server che l'ha vista partire senza esito: un altro lancio darebbe lo stesso.
     ...(sospesa === 'ignoto' && (ignotaPrima || esitoPersoSulServer(body)) ? { daFermare: true } : {}),
-    ...(sospesa ? { attesaS: Math.round(aspettatoMs / 1000) } : {}),
+    ...(sospesa === 'github' && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
+    ...(sospesa ? { attesaS: Math.round((aspettatoMs + limite.fattaMs) / 1000) } : {}),
   };
 }
 
@@ -1379,6 +1408,7 @@ export function rigaDellAttesa(attesa, body, ms) {
 export function testoConsegnaSospesa(r) {
   if (!r) return '';
   const dopo = r.attesaS ? ` per ${r.attesaS} s` : '';
+  if (r.guastoGithub && limiteDiGithub(r.reason)) return testoDelLimite(r);
   if (r.guastoGithub) {
     const motivo = unaRigaSola([r.reason, r.detail].filter(Boolean).join(': '));
     return [
@@ -1493,26 +1523,27 @@ export function datiOperazione(grezzo) {
 
 /** Il token di filo-lavori per il biglietto (routineGitToken). → { outcome:'ok', token, scadeIl } | { outcome, reason } */
 export async function gitToken(t, opts) {
-  const { status, body } = await call('routineGitToken', { ticket: t, repo: 'server' }, opts);
+  const { status, body } = await callOltreIlLimite('routineGitToken', { ticket: t, repo: 'server' }, opts);
   if (status === 200 && body && body.ok && body.token) return { outcome: 'ok', token: String(body.token), scadeIl: Number(body.scadeIl) || 0 };
   if (status === 404 && !(body && body.reason)) return { outcome: 'fault', reason: 'routineGitToken non è ancora pubblicata sul server' };
   return Object.assign({
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
-  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {});
+  }, body && body.rimedio ? { rimedio: String(body.rimedio).slice(0, 400) } : {}, body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {});
 }
 
 /** Il ramo spinto su filo-security entra nel registro (routineRamoServer). → { outcome, sha?, ramoFidato?, reason? } */
 export async function ramoServer(t, ramo, sha, opts, commits) {
   const corpo = Object.assign({ ticket: t, ramo: String(ramo || ''), sha: String(sha || '') }, Array.isArray(commits) ? { commits } : {});
-  const { status, body } = await call('routineRamoServer', corpo, opts);
+  const { status, body } = await callOltreIlLimite('routineRamoServer', corpo, opts);
   if (status === 200 && body && body.ok) return { outcome: 'ok', sha: String(body.sha || ''), ramoFidato: body.ramoFidato === true, fiducia: body.fiducia, motivo: String(body.motivo || '') };
   if (status === 404 && !(body && body.reason)) return { outcome: 'fault', reason: 'routineRamoServer non è ancora pubblicata sul server' };
   return {
     outcome: status >= 500 || status === 0 ? 'fault' : 'refused',
     reason: String((body && body.reason) || `http_${status}`),
     detail: String((body && body.detail) || ''),
+    ...(body && body.riparteAlle ? { riparteAlle: String(body.riparteAlle) } : {}),
   };
 }
 
@@ -1548,7 +1579,7 @@ export async function eseguiGitServer({
   const t = await token(biglietto);
   if (t.outcome !== 'ok') {
     const motivo = `${t.reason}${t.detail ? `: ${t.detail}` : ''}`;
-    scrivi(t.outcome === 'refused' ? `RIFIUTATO dal server: niente token per filo-security (${motivo}).` : `guasto ${motivo}`);
+    scrivi(t.outcome === 'refused' ? `RIFIUTATO dal server: niente token per filo-security (${motivo}).` : testoDelLimite(t) || `guasto ${motivo}`);
     // Un no per la fiducia (#1969): la strada la dice il server, che al rilascio rimette il lavoro in coda.
     if (t.outcome === 'refused' && t.rimedio) scrivi(`${t.rimedio.charAt(0).toUpperCase()}${t.rimedio.slice(1)}.`);
     return t.outcome === 'refused' ? 4 : 3;
@@ -2825,7 +2856,7 @@ if (isMain) {
       process.exit(0);
     }
     if (r.outcome === 'refused') { console.error(`RIFIUTATO dal server: ${r.reason}${r.detail ? `: ${r.detail}` : ''}`); process.exit(4); }
-    console.error(`guasto ${r.reason}`); process.exit(3);
+    console.error(testoDelLimite(r) || `guasto ${r.reason}`); process.exit(3);
   } else if (cmd === 'compare') {
     // Senza biglietto il ruolo scalava al suo posto e partiva verso il server come biglietto (#878).
     if (!looksLikeTicket(args[0])) {

@@ -224,7 +224,7 @@ html, body {
   font-family: var(--sn-font); font-size: 13px;
 }
 .ed-font-search:focus { outline: none; border-color: var(--sn-accent); }
-.ed-font-list { overflow-y: auto; padding: 4px 0; }
+.ed-font-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; }
 .ed-font-list:empty::after,
 .ed-font-list .sn-select-option { font-size: 14px; }
 .ed-comment-mod { flex-direction: row; align-items: center; gap: 8px; }
