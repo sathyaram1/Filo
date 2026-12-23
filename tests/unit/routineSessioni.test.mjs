@@ -22,7 +22,7 @@ const FILA = {
 
 test('l\'intervallo delle sessioni è suo, non quello dei bilanci', () => {
   assert.equal(A.MAX_SESSIONS_MIN, 1, 'zero sarebbe un interruttore master di nascosto');
-  assert.equal(A.MAX_SESSIONS_MAX, 20);
+  assert.equal(A.MAX_SESSIONS_MAX, 40);
   assert.equal(A.MAX_SESSIONS_DEFAULT, 20, 'lo stesso del server (policy.MAX_SESSIONS_DEFAULT): il freno, non il lavoro');
   assert.notEqual(A.MAX_SESSIONS_MIN, A.CAP_MIN, 'i bilanci partono da 0, le sessioni no');
   assert.notEqual(A.MAX_SESSIONS_MAX, A.CAP_MAX);
