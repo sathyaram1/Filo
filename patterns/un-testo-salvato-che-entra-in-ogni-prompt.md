@@ -76,7 +76,7 @@ Valgono insieme queste regole:
   scrivere nel suo campo, e alla chiusura il fuoco torna lì. «Stava scrivendo»
   vuol dire un carattere battuto in un campo da poco: l'Invio che spedisce e i
   tasti dati a un popup no, perché dopo l'utente aspetta Filo e la conferma da
-  digitare deve prendere «conferma» nel suo campo. Per mezzo secondo
+  digitare deve prendere le sue parole nel suo campo. Per mezzo secondo
   da quando il riquadro si vede davvero (primo fotogramma, o ritorno della
   scheda in primo piano) un clic o un invio veri su OK non contano. Annulla e
   Esc valgono subito.
