@@ -2286,6 +2286,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   const turniVivi = new Map();
   const passiInCoda = new Set();
   function lavora() { return turniVivi.size > 0 || passiInCoda.size > 0; }
+  // Un turno finito, fermato o fallito lascia la sua domanda in cronologia per quelle dopo.
+  function nonAspetta(v) { if (v.catena && v.catena.domanda) v.catena.domanda.aspetta = false; }
   function fermaLavoro() {
     epoca += 1;
     for (const t of passiInCoda) clearTimeout(t);
