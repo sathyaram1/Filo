@@ -349,7 +349,7 @@
     }
     return true;
   }
-  const SOSTITUZIONE = /(?:<\(|\$\(|`|\(\s*\(?)\s*(?:sudo\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\b)/i;
+  const SOSTITUZIONE = new RegExp(`(?:<\\(|\\$\\(|\`|\\(\\s*\\(?)\\s*(?:(?:${ADMIN_DAVANTI})\\s+)?(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\\b)`, 'i');
   const indirizzo = (s) => { const m = /[a-z][a-z0-9+.-]*:\/\/[^\s"'`)|;&]+/i.exec(s); return m ? m[0] : ''; };
   // Lo scaricato stampato a schermo e mandato in un file (`curl … > i.sh`, `| tee i.sh`, `| Out-File i.ps1`): arriva
   // da fuori come con `-o`. Si cerca prima dei pezzi, così il lancio che segue nello stesso comando lo trova.
