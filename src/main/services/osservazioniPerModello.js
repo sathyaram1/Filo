@@ -477,11 +477,12 @@ async function bersaglioPausa(tm, action, schedeViste) {
 async function bersaglioAudio(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero;
-  const ferma = tm.tabs.filter((t) => t.audioAt > 0 && !t.audible).sort((x, y) => y.audioAt - x.audioAt)[0] || null;
+  const { suonaAdesso, ultimoSuono } = globalThis.SN_AUDIO_STATE;
+  const ferma = tm.tabs.filter((t) => ultimoSuono(t) > 0 && !suonaAdesso(t)).sort((x, y) => ultimoSuono(y) - ultimoSuono(x))[0] || null;
   const chiusa = await tm.ultimaChiusaCheSuonava();
-  if (ferma && (!chiusa || ferma.audioAt >= chiusa.at)) return { tab: ferma };
+  if (ferma && (!chiusa || ultimoSuono(ferma) >= chiusa.at)) return { tab: ferma };
   if (chiusa) { const aperta = tm.apertaCon(chiusa.url); return aperta ? { tab: aperta } : { chiusa }; }
-  const suona = tm.tabs.find((t) => t.audible);
+  const suona = tm.tabs.find(suonaAdesso);
   return suona ? { giaSuona: suona } : { nessuna: true };
 }
 
