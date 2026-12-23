@@ -584,10 +584,11 @@
   // costo, ma una riga per ogni campo mai valorizzato è rumore. Chi vuole il
   // segnaposto lo passa lui (`'-'`).
   function imbustaCampi({ tipo, campi, corpo = '', conIntestazione = true, max } = {}) {
+    const divisori = !!(TIPI[tipo] && TIPI[tipo].comeScritto);
     const righe = [];
     for (const [nome, valore] of Object.entries(campi || {})) {
       if (valore === undefined || valore === null || valore === '') continue;
-      righe.push(`${nome}: ${neutralizza(valore, { unaRiga: true })}`);
+      righe.push(`${nome}: ${neutralizza(valore, { unaRiga: true, divisori })}`);
     }
     // `corpo` è la parte che NON è un campo: un estratto di pagina, il testo di
     // un paragrafo. Lì gli a capo sono contenuto, quindi si ripulisce da
