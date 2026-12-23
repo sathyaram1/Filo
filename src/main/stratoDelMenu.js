@@ -424,8 +424,9 @@ class StratoDelMenu {
   // Un gesto fuori dal menu lo chiude. Il giro di rotella passa anche alla pagina, prima di chiudere, così non se ne
   // perde uno (#1054.2); un tasto destro altrove apre lì il menu nuovo, rigiocato sulla scheda come nella pagina.
   _fuori(dati) {
-    if (!this.aperto || !dati || Number(dati.seq) !== this.aperto.seq) return;
-    const { wc: sotto, area } = this.aperto;
+    const a = this.aperto || this.saluto;
+    if (!a || !dati || Number(dati.seq) !== a.seq) return;
+    const { wc: sotto, area } = a;
     if (dati.rotella && Date.now() - this.gestoAlle <= GESTO_MS) this._rigiocaRotella(sotto, area, dati.rotella);
     this.nascondi({ gesto: this.clicAlle || Date.now() });
     if (riapreIlMenu(dati.clic) && Date.now() - this.clicAlle <= GESTO_MS) this._rigiocaDestro(sotto, dati.clic);
