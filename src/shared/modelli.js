@@ -884,6 +884,8 @@
         const attempt = { provider, apiKey, model: concrete };
         if (reasoning) attempt.reasoning = reasoning;
         if (sort) attempt.sort = sort;
+        const quality = normalizeQuality(entry && entry.quality);
+        if (quality) attempt.quality = quality;
         if (entry && typeof entry.weights === 'string' && entry.weights.trim()) attempt.weights = entry.weights.trim().toLowerCase();
         out.push(attempt);
       }
