@@ -9,7 +9,7 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.36', date: '2026-12-22',
+      version: '0.3.36', date: '2026-12-23',
       features: [
         'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano com\'erano. Si cambia in Preferenze → avanzate → Schede ferme.',
       ],
@@ -19,6 +19,7 @@
         'In chat la risposta parte prima, soprattutto al primo messaggio.',
         'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
+        { testo: 'Una riga della memoria cancellata per sempre sparisce anche da quello che Filo aveva appena riletto o usato in chat: dal messaggio dopo non la vede più. I messaggi in cui gliel\'avevi detta tu restano nella chat.', segnalazione: 3267 },
       ],
     },
     {

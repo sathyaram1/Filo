@@ -822,10 +822,13 @@
 
   // Ciò che l'utente ha cancellato non torna al modello dalle copie che ricerche e ricordi avevano messo nelle risposte
   // di altre conversazioni (#868.1): `chat(id)` e `pagina(p)` dicono se esiste ancora. Il resto dell'azione resta.
-  function senzaCancellati(azioni, { chat = null, pagina = null } = {}) {
+  // `ricordi(a)`: l'azione senza le righe di memoria cancellate per sempre, o la stessa se non ne porta (#3267).
+  function senzaCancellati(azioni, { chat = null, pagina = null, ricordi = null } = {}) {
     if (!Array.isArray(azioni)) return azioni;
     let cambiate = 0;
     const out = azioni.map((a) => {
+      const pulita = typeof ricordi === 'function' ? ricordi(a) : a;
+      if (pulita !== a) { cambiate++; return pulita; }
       const o = a && String(a.type || '').toUpperCase() === 'CERCA_CHAT' ? a._output : null;
       if (!o || typeof o !== 'object') return a;
       if ('chatRead' in o) {

@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
+require('../../src/shared/chatArchive.js');
 const CF = require('../../src/main/services/contestoFilo.js');
 
 const ORA = new Date(2026, 11, 22, 15, 0).getTime();
@@ -65,4 +66,23 @@ test('cancellate le chat, il testo preparato se ne va', () => {
   const pronto = CF.anticipa({ sezioni: sezioni(), ora: ORA });
   CF.dimentica();
   assert.notEqual(foto({ ora: ORA + MIN }), pronto);
+});
+
+test('una riga di memoria cancellata per sempre non parte col testo preparato prima, nemmeno se la preparazione era a metà', () => {
+  const memoria = (righe) => [...sezioni(), { chiave: 'PROFILO', testo: `═══ PROFILO ═══\n${righe.join('\n')}` }];
+  const prima = memoria(['Si chiama Marta', 'È vegetariano']);
+  const dopo = memoria(['Si chiama Marta']);
+  const manda = (sez, min) => { const f = CF.fotografa({ sezioni: sez, ora: ORA + min * MIN }); return f.testo + f.cambiate; };
+
+  CF.anticipa({ sezioni: prima, ora: ORA });
+  CF.dimenticaRicordi(['È vegetariano']);
+  assert.doesNotMatch(manda(dopo, 1), /vegetariano/, 'preparato prima della cancellazione');
+
+  CF.azzeraAncore();
+  CF.anticipa({ sezioni: prima, ora: ORA });
+  assert.doesNotMatch(manda(dopo, 1), /vegetariano/, 'preparato con la memoria letta prima, finito dopo');
+
+  CF.azzeraAncore();
+  const pronto = CF.anticipa({ sezioni: prima, ora: ORA });
+  assert.equal(manda(prima, 1), pronto, 'fatta ricordare di nuovo, il testo preparato vale');
 });
