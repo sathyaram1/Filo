@@ -632,11 +632,12 @@ test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: F
   await page.waitForFunction(() => document.getElementById('foto').naturalWidth > 0);
   await page.locator('#testo').click({ button: 'right' });
   await menuDi(page).locator('.sn-menu').getByText('Chiedi a Filo', { exact: true }).click();
-  const aiuto = await paginaDellAiuto(app, page);
-  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
-  await aiuto.fill('.sn-sidebar-input textarea', 'riassumi la pagina');
-  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  // Dal menu della pagina si apre la chat accanto (#2259), da quello di un'immagine il pannello dell'Aiuto.
+  const chat = await chatAccanto(app);
+  await chat.locator('#input').fill('riassumi la pagina');
+  await chat.locator('#sendBtn').click();
   expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
+  await expect(chat.locator('.dash-bubble-filo').first()).toBeVisible({ timeout: 20_000 });
 });
 
 // Il download per conto della scheda usa i cookie dell'utente: restituisce solo immagini.
