@@ -568,7 +568,7 @@
     };
     let json = '';
     try { json = JSON.stringify(r); } catch (_) { return null; }
-    return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
+    return json.length <= (SOLO_ESITO.includes(type) ? MAX_ELENCO_FILE : MAX_AZIONE) ? JSON.parse(json) : null;
   }
   function daRidisegno(type, r) {
     if (!r || typeof r !== 'object' || !r.azione || typeof r.azione !== 'object' || Array.isArray(r.azione)) return null;
