@@ -1778,7 +1778,7 @@
     if (aperto) { const piu = row.querySelector('.sn-menu-row-overflow'); if (piu) disegniDelPiu.get(piu)?.(true); }
     if (vuota) row.dataset.snVuota = '1';
     else delete row.dataset.snVuota;
-    row.hidden = !!vuota && !esterno;
+    row.hidden = !!vuota && !Trascina?.daFuori();
     const nome = g.querySelector('.sn-menu-nome');
     if (nome && (row.hidden || !g.__snAlPassaggio)) nome.hidden = row.hidden;
     if (fuoco) {
