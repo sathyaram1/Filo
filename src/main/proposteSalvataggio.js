@@ -130,7 +130,7 @@ function ritira(wc, tipo) {
     if (p.wc !== wc.id || p.tipo !== tipo) continue;
     proposte.delete(id);
     const win = barra(wc);
-    try { if (win) win.webContents.send('shell:toast', { ritira: `credenziali-${tipo}` }); } catch (_) {}
+    try { if (win) win.webContents.send('shell:toast', { ritira: `credenziali-${tipo}`, opts: { tipo: 'dati_salvati' } }); } catch (_) {}
   }
 }
 
