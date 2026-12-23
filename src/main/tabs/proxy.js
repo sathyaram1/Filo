@@ -33,7 +33,7 @@ class ProxySchede {
   }
 
   async _instradaScheda(id, country, { tier } = {}) {
-    const tab = this.tabs.find((t) => t.id === id);
+    const tab = this._schedaPerId(id);
     if (!tab) return { ok: false, error: 'no_tab' };
     let settings = null;
     try { settings = await this._readSettings(); } catch (_) {}
