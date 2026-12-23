@@ -767,9 +767,8 @@
       // Il bordo fra due schede non spegne la carta: passando alla vicina cambierebbe con un lampo.
       else if (!vaVia) vaVia = setTimeout(nascondi, 120);
     });
-    tabsEl.addEventListener('mouseenter', () => {
-      if (anteprimaSchede.enabled) try { api.anteprima && api.anteprima.prepara(); } catch (_) {}
-    });
+    function prepara(clic) { if (anteprimaSchede.enabled) try { api.anteprima && api.anteprima.prepara({ clic }); } catch (_) {} }
+    tabsEl.addEventListener('mouseenter', () => prepara(false));
     tabsEl.addEventListener('mouseleave', () => { zittita = null; puntatore = null; nascondi(); });
     // Se la barra si ridisegna mentre il puntatore esce, l'uscita può perdersi: basta essere altrove.
     document.addEventListener('mouseover', (e) => {
@@ -778,6 +777,7 @@
     document.documentElement.addEventListener('mouseleave', nascondi);
     tabsEl.addEventListener('mousedown', (e) => {
       const el = e.target.closest('.tab[data-anteprima]');
+      prepara(true);
       zittita = el ? el.dataset.anteprima : null;
       chiudi(e.button === 0 && !!el && el.dataset.anteprima === aperta && !e.target.closest('.close'));
     }, true);

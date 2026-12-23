@@ -10,6 +10,9 @@ const { menuAperto, quandoChiuso } = require('./popup-menu');
 // Il margine trasparente tiene l'ombra; sopra è sottile perché la carta sfiora la barra delle schede.
 const MARGINE = { su: 2, lati: 10, giu: 14 };
 const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
+// Meno dell'attesa della prima carta (tabPreview.ritardoMs), nascita compresa.
+const NASCE_DOPO_MS = 40;
+const DOPO_IL_CLIC_MS = 1_000;
 const LARGHEZZE = { piccola: 220, media: 280, grande: 360 };
 
 const stati = new WeakMap();
@@ -136,9 +139,14 @@ function precarica(parent, id, dato) {
   if (s.voluta && s.voluta.id === testo(id) && s.voluta.dati) mostra(parent, s.voluta.dati);
 }
 
-// Il puntatore è entrato nella barra: la carta nasce adesso, così alla prima comparsa è già carica.
-function prepara(parent) {
-  finestra(parent);
+// Il puntatore è entrato nella barra: la carta nasce adesso, così alla prima comparsa è già carica. Non proprio subito:
+// chi ci arriva cliccando aspetta la sua scheda, e il processo della carta le ruberebbe il posto.
+function prepara(parent, { clic = false } = {}) {
+  if (!parent || parent.isDestroyed()) return;
+  const s = statoDi(parent);
+  clearTimeout(s.nascita);
+  if (s.win && !s.win.isDestroyed()) return;
+  s.nascita = setTimeout(() => finestra(parent), clic ? DOPO_IL_CLIC_MS : NASCE_DOPO_MS);
 }
 
 function dimentica(parent, ids) {

@@ -1153,9 +1153,9 @@ function registerIpcHandlers() {
   });
   // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
   ipcMain.on('scheda:sopra', (event, id) => { finestraDellaBarra(event.sender)?._filoTabs?.svegliaPer(id); });
-  ipcMain.on('anteprima:prepara', (event) => {
+  ipcMain.on('anteprima:prepara', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
-    if (win) CartaAnteprima.prepara(win);
+    if (win) CartaAnteprima.prepara(win, { clic: !!(dati && dati.clic === true) });
   });
   ipcMain.on('anteprima:nascondi', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
