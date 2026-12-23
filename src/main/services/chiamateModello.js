@@ -282,6 +282,8 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     // fotografato (src/main/services/contestoFilo.js), poi il tratto vivo che finisce con la domanda, poi il giro.
     const FC = globalThis.SN_FILO_CONTESTO;
     const sistema = `${PROMPTS.filoChatStatic()}${payload.parteUtente || ''}`;
+    // Le foto stanno sempre dopo la domanda: `indiceDomanda` resta giusto.
+    const giro = conLeFoto(payload.threadMessages, payload.fotoGuardate);
     if (!Array.isArray(payload.filoTratto)) {
       // Senza filo la domanda non ha l'ora in testa: il turno la dice in fondo al system, con l'intervista.
       return [
