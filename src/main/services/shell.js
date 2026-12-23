@@ -212,7 +212,7 @@ function shellConfig(shell, sid, startCwd, { env, autoRun = true } = {}) {
     return {
       file: shell === 'bash' ? 'bash' : '/bin/sh',
       args: [],
-      options: { cwd: startCwd || undefined, windowsHide: true, ...ambiente },
+      options: { cwd: startCwd || undefined, ...ambiente },
       ready: `printf 'FILO_RDY_${sid}\\n'\n`,
       wrap: (command, n) => righePosix(command, sid, n),
       fineErr: true,
