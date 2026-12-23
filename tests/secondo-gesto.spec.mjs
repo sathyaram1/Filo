@@ -291,6 +291,8 @@ test('B3 — fermare con un seguito in attesa lo rimette nella casella; dal tast
   await page.locator('#input').fill('pensaci');
   await page.locator('#input').press('Enter');
   await quadratoPronto(page);
+  // Il quadrato compare prima che la chiamata parta: fermato lì, il conto di sotto partirebbe da zero.
+  await expect.poll(() => chiamate(app), { timeout: 5_000, intervals: [50] }).toBe(1);
   await page.locator('#input').fill('anzi, aggiungi questo');
   await page.locator('#input').press('Enter');
   await expect(page.locator('.dash-bubble-attesa')).toBeVisible({ timeout: 1_000 });
