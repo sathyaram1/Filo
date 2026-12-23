@@ -40,8 +40,13 @@
     const r = modelRegistry || {};
     if (!remoto) return { models: m, modelRegistry: r };
     const scelta = Boolean(m[FUNZIONE]) || (remoto.models && typeof remoto.models === 'object' && FUNZIONE in remoto.models);
-    return { models: scelta ? m : { ...m, [FUNZIONE]: CATENA }, modelRegistry: { ...REGISTRO, ...r } };
+    // Fatta la scelta vale il suo registro: un modello che l'owner ha tolto non deve tornare.
+    return scelta ? { models: m, modelRegistry: r } : { models: { ...m, [FUNZIONE]: CATENA }, modelRegistry: { ...REGISTRO, ...r } };
   }
+
+  // Senza una qualità scritta (un id di OpenRouter messo a mano) il produttore disegna nella più alta, che costa il doppio.
+  const QUALITA_DI_SERIE = Object.freeze({ [FLUX]: 'low' });
+  const qualitaPer = (model, quality) => quality || QUALITA_DI_SERIE[idDi(model)] || '';
 
   function attesa(model) {
     const a = ATTESE[idDi(model)];
