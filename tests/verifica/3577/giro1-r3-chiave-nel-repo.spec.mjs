@@ -8,7 +8,6 @@ import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(process.cwd());
-// prova riparata: chiamava il comando col nome che aveva alla critica, e il rilievo 1 gliel'ha cambiato.
 const COMANDO = ['scripts/release-android-chiave.mjs', 'scripts/android-chiave.mjs'].map((f) => join(ROOT, f)).find((f) => existsSync(f));
 const { esegui } = await import(pathToFileURL(COMANDO).href);
 const gh = (args) => ({ manca: false, ok: true, uscita: args[1] === 'list' ? '[]' : '', errore: '' });
