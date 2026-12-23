@@ -684,7 +684,7 @@ export function codaDalServer(testoServer) {
     '- le prove del giro stanno nella cartella indicata più su, non in `tests/verifica/<numero>`;',
     '- qui i rilievi lasciati fuori non prendono un numero di feedback: le prove da togliere sono quelle dei rilievi',
     '  elencati più su, riconosciute dal numero r<n> che le precede e che la prova porta nel nome;',
-    '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: un trade-off vero si scrive',
+    '- non c\'è `--segnala`, quindi qui una segnalazione non ferma niente da sola: una scelta dell\'elenco chiuso si scrive',
     '  PER PRIMO nel report, col suo livello, le strade e i loro costi, e lo porta all\'owner chi guida il giro,',
     '  che è lui a fermare il lavoro (per un 3 o una scelta difficile da disfare; con le altre applichi la scelta',
     '  che consigli). Un rilievo col «?» dell\'elenco si corregge con l\'opzione consigliata della sua domanda;',
