@@ -60,7 +60,7 @@
   // Dove finisce il tratto [start, end) quando il testo passa da `prima` a `ora`, e se la modifica l'ha toccato. `largo`
   // comprende anche quello che si è scritto attaccato.
   function segui(prima, ora, { start, end }) {
-    if (prima === ora) return { start, end, toccato: false };
+    if (prima === ora) return { start, end, toccato: false, largo: { start, end } };
     const minimo = Math.min(prima.length, ora.length);
     let k = 0;
     while (k < minimo && prima[k] === ora[k]) k++;
