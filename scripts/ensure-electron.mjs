@@ -139,7 +139,7 @@ log('estraggo in node_modules/electron/dist…');
 try {
   rmSync(DIST, { recursive: true, force: true });
   mkdirSync(DIST, { recursive: true });
-  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'] });
+  execFileSync('unzip', ['-q', '-o', zip, '-d', DIST], { stdio: ['ignore', 'ignore', 'inherit'], windowsHide: true });
   // niente newline: isInstalled() confronta path.txt in modo esatto con 'electron'
   writeFileSync(join(ELECTRON_DIR, 'path.txt'), PLATFORM_PATH);
   chmodSync(join(DIST, PLATFORM_PATH), 0o755);
