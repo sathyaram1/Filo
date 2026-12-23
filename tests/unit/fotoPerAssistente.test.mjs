@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants.js', 'contenutoEsterno.js', 'modelCaps.js', 'preferences.js']) require(join(ROOT, 'src', 'shared', f));
+for (const f of ['constants.js', 'contenutoEsterno.js', 'modelCaps.js', 'stimaCosto.js', 'preferences.js']) require(join(ROOT, 'src', 'shared', f));
 const F = require(join(ROOT, 'src', 'main', 'services', 'fotoPerAssistente.js'));
 const Listino = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
 const Schermo = require(join(ROOT, 'src', 'main', 'services', 'schermo.js'));
