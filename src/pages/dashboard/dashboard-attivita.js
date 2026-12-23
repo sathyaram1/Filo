@@ -2192,7 +2192,7 @@
   }
   // La risposta porta il nome della conferma che chiude: le altre home che ne mostrano il bottone la riconoscono.
   function conNome(a, voce) {
-    const alla = (a && Conferme()?.nome(a)) || '';
+    const alla = (a && Conferme()?.rispondo(a)) || '';
     return alla ? { ...voce, alla } : voce;
   }
 
