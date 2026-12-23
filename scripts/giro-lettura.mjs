@@ -5,8 +5,9 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { repoDelLavoro } from './lib/tools-pin.mjs';
 import { argomentiAgente, blocchiDelGiro, controlloDaRisposta, doppioniDelGiro, envAgente, testiDelFlusso } from './lib/giro-agente.mjs';
