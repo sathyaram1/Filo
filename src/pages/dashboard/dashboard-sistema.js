@@ -155,54 +155,17 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
-  // La voce ha la forma di un'app della griglia: il disegno (l'ora, per l'orologio) e sotto il valore.
   function creaVoce(v) {
-    const el = document.createElement('div');
-    el.className = 'dash-altro-app dash-sis-voce';
-    el.dataset.voce = v;
-    el.dataset.id = v;
-    el.tabIndex = 0;
-    el.setAttribute('role', 'button');
-    el.draggable = true;
-    el.hidden = true;
-    const icona = document.createElement('span');
-    icona.className = 'dash-sis-icona';
-    const testo = document.createElement('span');
-    testo.className = 'dash-sis-testo dash-altro-nome';
-    el.append(icona, testo);
-    // #2396, #2400 — Bluetooth e Wi-Fi sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
-    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI }[v];
-    const apriVoce = () => (app ? app.apri() : apriBox(v, el));
-    el.addEventListener('click', () => { contaVoce(v, 'clic'); apriVoce(); });
-    el.addEventListener('contextmenu', (e) => {
-      e.preventDefault();
-      contaVoce(v, 'tasto_destro');
-      apriBox(v, el, { x: e.clientX, y: e.clientY });
+    // #2396, #2400, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA }[v];
+    return P().creaVoce(v, {
+      apri: (el) => (app ? app.apri() : apriBox(v, el)),
+      riquadro: (el, punto) => apriBox(v, el, punto),
+      passa: app && app.precarica,
+      frase: () => (descrizione()[v] || {}).copia,
+      conta: (come) => contaVoce(v, come),
+      gesto: contaGesto,
     });
-    el.addEventListener('keydown', (e) => {
-      const menu = e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10');
-      if (menu || e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        contaVoce(v, 'tastiera');
-        if (menu) apriBox(v, el);
-        else apriVoce();
-      }
-    });
-    // Trascinata in una chat, la voce porta la sua frase: «Batteria al 42%, in carica».
-    el.addEventListener('dragstart', (e) => {
-      const d = descrizione()[v];
-      if (!d || !e.dataTransfer) { e.preventDefault(); return; }
-      e.dataTransfer.setData('text/plain', d.copia);
-      e.dataTransfer.effectAllowed = 'copy';
-      global.SN_GESTI?.marca(e.dataTransfer, 'voce_sistema');
-    });
-    // Presa da una chat, la voce è trascinata in chat; lasciata dove nessuno la prende, un trascinamento a vuoto.
-    el.addEventListener('dragend', (e) => {
-      const ev = global.SN_GESTI && global.SN_GESTI.fine(e, 'voce_sistema');
-      if (ev) contaGesto(ev);
-      else if (global.SN_GESTI) contaVoce(v, 'trascina_in_chat');
-    });
-    return { el, icona, testo, chiaveIcona: null };
   }
 
   function svgDi(d, px = ICONA_PX) {
