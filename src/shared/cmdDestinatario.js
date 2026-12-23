@@ -158,7 +158,7 @@
         const tok = argomenti(raw, c);
         const r = dietroChiLancia(tok);
         if (r.dentro != null) { if (r.dentro) scorri(r.dentro, profondita + 1); else dubbio = true; continue; }
-        if (r.assegnate.some((a) => /^(?:\w*proxy|curl_\w*|wgetrc|rsync_\w*|ssh\w*|home)=/i.test(a))) dubbio = true;
+        if (r.assegnate.some((a) => /^(?:\w*proxy|curl_\w*|wgetrc|rsync_\w*|ssh\w*|git_\w*|home)=/i.test(a))) dubbio = true;
         const prog = tok[r.i] ? nomeDelProgramma(tok[r.i].testo) : '';
         const resto = tok.slice(r.i + 1);
         const lancia = LEVEL1_ESEGUE[prog] || (/^(?:tar|zip)$/.test(prog) && resto.some((t) => ARCHIVIO_LANCIA.test(t.testo)));
