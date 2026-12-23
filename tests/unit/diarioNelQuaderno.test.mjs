@@ -269,7 +269,7 @@ test('cancellata per sempre, una riga porta via dalle copie anche i testi che av
   const vero = Contesto.dimenticaRicordi;
   globalThis.SN_CONTESTO_FILO.dimenticaRicordi = (l) => { via.push(...l); };
   try {
-    const [pepe] = (await Comp.diario()).ore.filter((r) => /Pepe/.test(r.testo));
+    const [pepe] = (await Comp.righe(false)).ore.filter((r) => /Pepe/.test(r.testo));
     await Comp.correggiRiga(pepe.id, 'portato Pepe a fare il vaccino');
     await Chats.remove('cd34');
   } finally { globalThis.SN_CONTESTO_FILO.dimenticaRicordi = vero; }
