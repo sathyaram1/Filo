@@ -71,7 +71,7 @@ test('chi verifica: un trade-off di costo con stima e opzioni non è un rilievo,
   }
   const v = piatto(readRoleInstructions('verifier', { scope: 'pieno' }));
   assert.match(v, /8\. \*\*Miglioramenti\.\*\*/, 'la verifica piena porta i criteri');
-  assert.match(v, /Un miglioramento con un trade-off che non si misura si scrive col segno `\?`/);
+  assert.match(v, /Una scelta che tocca l'elenco chiuso \(`SPEC-DOMANDE\.md` § 3\.1\) si scrive col segno `\?`/);
   assert.match(v, /un trade-off di costo, memoria contro tempi compresa, lo giudica il criterio 8, senza `\?`/);
 });
 
