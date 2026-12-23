@@ -1,7 +1,7 @@
 // Il riquadro delle novità dopo un aggiornamento: al massimo cinque punti, «vecchia → nuova», e alla chiusura non torna.
 // Le note sono forzate nel main (SN_PATCH_NOTES), indipendenti dal registro vero.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 
 // Forza note deterministiche con la versione corrente (così since() le include)
 // e imposta la versione "vista l'ultima volta". lastSeen === null ⇒ rimuove la
