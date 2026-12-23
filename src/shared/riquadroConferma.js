@@ -149,6 +149,28 @@
     return [`${prima}${s.slice(0, i)}`, { dato: s.slice(i, i + parola.length) }, `${s.slice(i + parola.length)}${dopo}`];
   }
 
+  const quantiDentro = (v) => (!Number.isInteger(v.dentro) ? '' : v.oltre ? `più di ${v.dentro} file dentro` : v.dentro ? `${v.dentro} file dentro` : 'nessun file dentro');
+  const maiuscola = (s) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}` : '');
+  // Più elementi: uno per riga, tutti, e la cartella una volta sola se è la stessa.
+  function righeDeiFile(voci) {
+    const cartelle = [...new Set(voci.map((v) => v.cartella).filter(Boolean))];
+    const sola = cartelle.length === 1 && voci.every((v) => v.cartella);
+    const sep = (c) => (/[\\/]$/.test(c) ? '' : /\\/.test(c) && !c.includes('/') ? '\\' : '/');
+    return [sola ? `In ${t(cartelle[0])}:` : '', ...voci.map((v) => {
+      const nome = !sola && v.cartella ? `${v.cartella}${sep(v.cartella)}${v.nome}` : v.nome;
+      return `«${t(nome)}»${v.tipo === 'cartella' ? `, cartella${quantiDentro(v) ? ` con ${quantiDentro(v)}` : ''}` : ''}`;
+    })];
+  }
+  // Il titolo e le parole per un nome solo.
+  function perNome(prima, v, dopo) {
+    if (senzaParole(v.nome)) {
+      const questo = v.tipo === 'cartella' ? 'questa cartella' : 'questo file';
+      return { titolo: [prima, { dato: questo }, `, «${t(v.nome, TETTO_NOME)}»${dopo}`], parole: `elimina ${questo}` };
+    }
+    const p = parolaDistintiva(v.nome);
+    return { titolo: conDato(`${prima}«`, v.nome, `»${dopo}`, p), parole: `elimina ${p}` };
+  }
+
   // Un file o una cartella (ELIMINA_FILE, un comando che cancella): voci { nome, cartella, tipo, byte, creato,
   // modificato, dentro, oltre, copie }. Ogni fatto c'è solo se il sistema lo sa.
   function fattiDiUnaVoce(v, { cestino = false } = {}) {
