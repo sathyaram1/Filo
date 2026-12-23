@@ -81,6 +81,36 @@ test('Apri sempre: Zoom si apre e da quel sito non si chiede più', async ({ app
   await expect(barra).toBeHidden();
 });
 
+// #2097 — le stesse due risposte dal tasto destro sulla domanda.
+test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Apri sempre» apre e non chiede più', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const barra = shell.locator('#permesso-bar');
+  const domanda = async (page) => {
+    await page.mouse.click(40, 30);
+    await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
+    await tastoDestro(shell, '#permesso-bar .permesso-cosa');
+    await aspettaGriglia(app, ['Apri sempre', 'Non aprire']);
+  };
+  const no = await openTab(testServer.html(PAGINA));
+  await domanda(no);
+  await scegli(app, 'Non aprire');
+  await expect(barra).toBeHidden({ timeout: 6000 });
+  await no.mouse.click(40, 30);
+  await expect.poll(() => nelModello(shell, 'Hai scelto di non aprire Zoom'), { timeout: 6000 }).toBe(1);
+  expect(await esterni(app)).toEqual([]);
+
+  // La stessa porta è lo stesso sito: si toglie il no ricordato e si risponde l'altra cosa.
+  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('site_permissions', {}));
+  await no.reload();
+  await domanda(no);
+  await scegli(app, 'Apri sempre');
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
+  await no.reload();
+  await no.mouse.click(40, 30);
+  await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM, ZOOM]);
+  await expect(barra).toBeHidden();
+});
+
 // Mac e Linux senza l'app rifiutano l'indirizzo in silenzio: chi ha detto sì lo viene a sapere, anche dalla scelta ricordata.
 test('Zoom non installato: dopo il sì Filo dice che non si è aperto, invece di restare muto', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
