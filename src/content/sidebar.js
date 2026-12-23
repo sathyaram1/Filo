@@ -2249,12 +2249,12 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const fermo = `Poi Filo ti ha fermato: avevi fatto ${MAX_PASSI_DA_SOLO} passi da solo di fila senza che l'utente toccasse niente, `
       + 'e il passo dopo parte solo se te lo chiede lui';
     const prima = String(nota || '').replace(/[\s.]+$/, '');
-    history.push({
+    Insieme.metti(history, catena.domanda, {
       role: 'user',
       kind: 'action',
       content: PROMPTS.turnoAutomaticoAiuto({ nota: prima ? `${prima}. ${fermo}` : fermo, dati, perCronologia: true }),
     });
-    const riga = appendActionLog('');
+    const riga = appendActionLog('', catena);
     if (!riga) return;
     riga.classList.add('sn-sidebar-log-intera', 'sn-sidebar-log-passi');
     const btn = document.createElement('button');
