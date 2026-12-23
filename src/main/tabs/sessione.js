@@ -95,12 +95,13 @@ class SessioneSchede {
 
   // Alla barra un'icona viaggia solo quando cambia: rispedirle tutte a ogni aggiornamento la bloccava con icone pesanti (#1083).
   // Chi la riceve riprende le altre dall'ultimo snapshot; quello chiesto con tabs:snapshot resta intero.
-  _snapshotPerBarra() {
+  // `inviate`: le icone già mandate a chi la riceve (id → icona), una mappa per ogni fila, aggiornata qui.
+  _snapshotPerFila(inviate) {
     const snap = this.snapshot();
-    const prima = this._iconeInviate || new Map();
-    this._iconeInviate = new Map();
+    const prima = new Map(inviate);
+    inviate.clear();
     for (const t of snap.tabs) {
-      this._iconeInviate.set(t.id, t.favicon);
+      inviate.set(t.id, t.favicon);
       if (t.favicon && prima.get(t.id) === t.favicon) {
         delete t.favicon;
         t.faviconUguale = true;
