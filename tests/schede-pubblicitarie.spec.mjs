@@ -273,20 +273,8 @@ test('il gesto si racconta per quello che era', async ({ app, openTab, testServe
   const attesi = { '#i': 'un\'immagine: «Locandina»', '#velo': 'il lettore di un video', '#vuoto': 'uno spazio vuoto', '#p': 'un testo della pagina: «Una frase qualunque»' };
   let n = 0;
   for (const [sel, atteso] of Object.entries(attesi)) {
-    await page.evaluate(() => { if (!window.__log) { window.__log = []; for (const t of ['mousemove', 'mousedown', 'mouseup', 'click']) document.addEventListener(t, (e) => window.__log.push(`${t}@${Math.round(performance.now())}`), true); } window.__log.push('--'); });
-    const c = await Promise.race([page.click(sel).then(() => 'ok'), page.waitForTimeout(6000).then(() => 'APPESO')]);
-    if (c === 'APPESO') {
-      const entroPoco = (p, t = 4000) => Promise.race([p.catch((e) => `err ${e.message}`), new Promise((ok) => setTimeout(() => ok('MUTO'), t))]);
-      console.log('MAIN', sel, n, JSON.stringify(await entroPoco(stato(app))), JSON.stringify(await entroPoco(domande(app))));
-      console.log('PROC', JSON.stringify(await entroPoco(app.evaluate(({ webContents, app: a }) => [webContents.getAllWebContents().map((w) => [w.id, w.getOSProcessId(), w.getURL().slice(0, 90), w.isCurrentlyAudible(), w.isLoading()]), a.getAppMetrics().map((m) => [m.pid, m.type, Math.round(m.cpu.percentCPUUsage)])]))));
-      console.log('PAGINA', JSON.stringify(await entroPoco(page.evaluate(() => [window.__log, performance.now(), document.hasFocus(), document.visibilityState]))));
-      console.log('VIAMAIN', JSON.stringify(await entroPoco(app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; return tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScript('JSON.stringify(window.__log)'); }))));
-      if (Date.now()) throw new Error('appeso');
-      await app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; const wc = tm.tabs.find((t) => t.id === tm.activeId).view.webContents; for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 30, y: 30, button: 'left', clickCount: 1 }); });
-      await page.waitForTimeout(1500);
-      console.log('DOPO', JSON.stringify(await page.evaluate(() => window.__log)), JSON.stringify(await stato(app)));
-      throw new Error('appeso');
-    }
+    // Col modello che risponde all'istante, una scheda chiusa troppo presto lasciava la pagina bloccata per sempre.
+    await page.click(sel, { timeout: 8000 });
     // Ricordata, la coppia non si richiederebbe: qui la memoria è spenta sopra, ma resta quella di `giudica`.
     await expect.poll(async () => (await stato(app)).maiNascoste, { timeout: 6000 }).toBe(++n);
     await expect.poll(async () => (await stato(app)).nascoste, { timeout: 6000 }).toBe(0);
