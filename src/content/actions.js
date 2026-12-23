@@ -522,8 +522,13 @@
       onClick: () => pasteFromClipboard(),
       onPickHistory: (entry) => pasteHistoryEntry(entry),
       onRemoveHistory: (entry) => removeClipboardEntry(entry),
+      onRestoreHistory: (entry, posto) => restoreClipboardEntry(entry, posto),
       onClearHistory: () => clearClipboardHistory(),
     };
+  }
+
+  function restoreClipboardEntry(entry, posto) {
+    chrome.runtime.sendMessage({ type: MSG.RESTORE_CLIPBOARD_ENTRY, entry, posto }).catch(() => {});
   }
 
   function removeClipboardEntry(entry) {
