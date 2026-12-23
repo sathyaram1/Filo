@@ -317,13 +317,14 @@
         const n = Math.min(max, Math.max(0, Math.round((parseFloat(control.value) || 0) * 4) / 4));
         setValue(String(n));
       });
-    } else if (type === 'linea') {
+    } else if (type === 'linea' || type === 'scelta') {
       control = doc.createElement('select');
       control.className = 'sn-refine-input sn-refine-select';
       control.setAttribute('aria-label', t.label || name);
-      for (const v of Tokens.STILI_LINEA || []) {
+      const nomi = type === 'scelta' ? Object.fromEntries(t.scelte.map((s) => [s.valore, s.nome])) : NOMI_LINEA;
+      for (const v of type === 'scelta' ? Object.keys(nomi) : Tokens.STILI_LINEA || []) {
         const o = doc.createElement('option');
-        o.value = v; o.textContent = NOMI_LINEA[v] || v;
+        o.value = v; o.textContent = nomi[v] || v;
         if (v === startEff) o.selected = true;
         control.appendChild(o);
       }
