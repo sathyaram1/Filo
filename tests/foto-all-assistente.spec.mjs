@@ -190,7 +190,8 @@ test('la foto non allunga l\'attesa di Filo: lo stesso sguardo con e senza', asy
     const page = await home(app);
     await chiedi(page, 'com\'è la home?');
     await risposta(page, testo);
-    const { tempi } = await visto(app);
+    const { tempi, chat: richieste } = await visto(app);
+    expect(richieste[1].foto).toHaveLength(chat === 'gemma' ? 1 : 0);
     return tempi[1] - tempi[0];
   };
   // Il primo giro scalda (il listino dei modelli, se la rete non c'è, si aspetta una volta sola).
