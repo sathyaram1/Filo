@@ -53,7 +53,9 @@ function scena(fase) {
   scrivi(join(filo, '.gitignore'), '.claude/\n');
   scrivi(join(filo, 'package.json'), '{"name":"finto","version":"0.0.1"}');
   commit(filo, 'base');
-  g(filo, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
+  g(base, 'init', '-q', '--bare', '-b', 'main', 'origin.git');
+  g(filo, 'remote', 'add', 'origin', join(base, 'origin.git'));
+  g(filo, 'push', '-q', 'origin', 'main');
   const wt = join(filo, '.claude', 'worktrees', 'sette');
   g(filo, 'worktree', 'add', '-q', '-b', 'claude/sette', wt);
   const registro = scrivi(join(wt, '.claude', 'verify-local.json'), JSON.stringify({ 'claude/sette': { verdict: 'pass', feedbackId: 'fid7', derived: [corretto] } }));
