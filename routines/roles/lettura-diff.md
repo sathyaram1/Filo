@@ -35,7 +35,8 @@ passato, chiediti le due cose su questo. Per la prima, per ogni regola che il
 diff aggiunge o cambia cerca se il codice del ramo la contiene già altrove,
 anche con altri nomi, e se il lavoro usa il pezzo condiviso che c'è. Per la
 seconda, elenca i comportamenti che il lavoro cambia (quelli chiesti e quelli
-che il diff tocca per arrivarci) e per ognuno cerca la prova che lo tiene.
+che il diff tocca per arrivarci): per quelli il cui guasto passa la domanda
+cerca la prova che lo tiene, e guarda se le prove nuove seguono la regola.
 
 ## La terza domanda: cosa si allarga per il manutentore
 
