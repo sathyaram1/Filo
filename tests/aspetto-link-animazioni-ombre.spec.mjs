@@ -103,10 +103,7 @@ test('«togli le animazioni»: menu del tasto destro, schede e pagine di Filo no
   // Le pagine di Filo.
   await expect.poll(() => stile(home, '.dash-carta', 'transitionDuration')).toMatch(/^0s(, 0s)*$/);
   // Il menu del tasto destro sulla pagina...
-  await sito.locator('#frase').click({ button: 'right' });
-  await expect(menuDi(sito).locator('.sn-menu').first()).toBeVisible();
-  expect(await menuDi(sito).locator('.sn-menu').first().evaluate((m) => getComputedStyle(m).animationDuration)).toBe('0s');
-  await sito.keyboard.press('Escape');
+  expect(await stileDelMenu(app, sito, 'animationDuration')).toBe('0s');
   // ...e quello della scheda, che vive in una finestra sua.
   await shell.evaluate(() => {
     const el = document.querySelector('.tab.active') || document.querySelector('.tab');
