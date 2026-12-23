@@ -2308,11 +2308,13 @@
     const libero = (c) => !segnaposti.some((s) => c.start < s.end && c.end > s.start);
     const perDizionario = soloDellUtente(state, d, { ripetute: false });
     const sbagliata = erroriAttivi() ? pareriDelTesto(perDizionario) : null;
+    const attaccati = sbagliata ? puntiAttaccati(testo) : null;
     const errori = sbagliata ? Rg.senzaSovrapposti([
-      ...Rg.erroriFissi(testo),
+      ...Rg.erroriFissi(testo, { attaccati }),
       ...(ripetizioniAttive() ? Rg.ripetizioni(testo) : []),
       ...Rg.candidatiDizionario(perDizionario, {
         sbagliata,
+        attaccati,
         nota: (p) => isInDictionary(p) || nomeNoto(p) || verdetto(state, { fonte: 'dizionario', segment: p })?.stato === 'scartato',
       }),
     ]).filter(libero) : [];
