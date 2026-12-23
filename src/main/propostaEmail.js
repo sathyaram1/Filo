@@ -47,12 +47,10 @@ function emailAccount() {
 
 function opzioni(s) {
   const p = (s && s.propostaEmail) || {};
-  return { attiva: p.attiva !== false, incognito: p.incognito === true };
+  return { attiva: p.attiva !== false, incognito: p.incognito === true, cose: Righe.opzioni(s) };
 }
 
-function origineDi(frame) {
-  try { return String(frame.origin || ''); } catch (_) { return ''; }
-}
+const { origineDi } = Righe;
 
 function frameVivo(frame) {
   try { return !!frame && !frame.isDestroyed() && !frame.detached; } catch (_) { return false; }
