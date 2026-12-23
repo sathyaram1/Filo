@@ -324,7 +324,7 @@
    * `bozze`: la forma ammessa della bozza di un'opzione (BOZZE); fuori dal server la dicono gli strumenti.
    * @returns {{ ok:true, domanda:object } | { ok:false, errore:string, dettaglio:string, campo?:string }}
    */
-  function validaDomanda(input, { conOrigine = true, perOwner = true } = {}) {
+  function validaDomanda(input, { conOrigine = true, perOwner = true, bozze = 'caricata' } = {}) {
     if (!isOggetto(input)) return no('domanda_non_valida', 'la domanda deve essere un oggetto JSON');
     const ignoti = Object.keys(input).filter((k) => !CAMPI_DOMANDA.includes(k) && !CAMPI_DEL_SERVER.includes(k));
     if (ignoti.length) {
