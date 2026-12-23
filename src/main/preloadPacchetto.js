@@ -161,7 +161,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO, perIlPacchetto = false 
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
-        if (!dopo || m.index < dopo[0] || m.index > dopo[1]) chiesti.push(trovato);
+        // I modelli delle prove li vuole subito ogni pagina: nel resto, sotto prova, si porterebbero dietro tutto.
+        if (!dopo || m.index < dopo[0] || m.index > dopo[1] || trovato.startsWith('/tests/')) chiesti.push(trovato);
         continue;
       }
       const nome = spec.replace(/^node:/, '');

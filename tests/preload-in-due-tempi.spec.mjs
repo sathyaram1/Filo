@@ -65,3 +65,14 @@ test('una pagina con un elemento chiamato come il posto dei pezzi non resta senz
   await page.locator('#t').click({ button: 'right' });
   await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
 });
+
+test('nessuna pagina di Filo si ferma a chiedere tutto il codice mentre si apre', async ({ app, openTab }) => {
+  await trattieni(app);
+  const pagine = ['filo://dashboard/', 'filo://options/options.html', 'filo://history/history.html', 'filo://downloads/downloads.html'];
+  for (const url of pagine) {
+    const page = await openTab(url);
+    await page.waitForLoadState('load');
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 600)));
+    expect(await subito(app, url), url).toBe(0);
+  }
+});
