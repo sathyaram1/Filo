@@ -119,7 +119,7 @@ async function seguiImpostazioni(settings) {
     await storage.set({ [CHIAVE_USI]: { ...usi, ...(acceso ? {} : { spento: true }) } });
     return riscriviOrdine((l) => (acceso ? O().riordina(l, usi) : O().diPartenza(l)));
   }));
-  if (layout) annuncia(layout);
+  if (layout) annuncia(layout, { ordine: true });
 }
 
 // Torna i conti di prima, che `rimetti` riprende: azzerare si annulla.
