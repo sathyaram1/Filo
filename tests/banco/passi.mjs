@@ -1,6 +1,6 @@
 // I passi con cui si scrivono gli scenari del banco (tests/banco/scenari.json): uno scenario nuovo li combina senza
 // codice, un passo nuovo si aggiunge qui. Ogni passo finisce quando l'utente vedrebbe il suo effetto.
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { argomentiScala } from '../helpers/scala.mjs';
@@ -114,6 +114,11 @@ export const PASSI = {
     await finche(() => ['gestione-lista', 'gestione-chiaro'].every((n) => readdirSync(ctx.userData).some((f) => f.startsWith(n))), 'la copia della lista non è arrivata su disco');
     await ctx.app.evaluate(() => globalThis.__filoChiaroGestione.scritto());
     await chiudiApp(ctx.app);
+    // Le schede del modello: con la Gestione fra quelle riaperte la lista si caricherebbe prima del gesto.
+    const mio = join(ctx.userData, 'storage.json');
+    const dati = JSON.parse(readFileSync(mio, 'utf8'));
+    dati.sn_open_tabs = JSON.parse(readFileSync(join(ctx.modello, 'storage.json'), 'utf8')).sn_open_tabs;
+    writeFileSync(mio, JSON.stringify(dati));
     await PASSI.avvio(ctx, { stesso: true });
   },
 

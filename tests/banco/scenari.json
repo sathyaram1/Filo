@@ -70,8 +70,6 @@
         { "passo": "gestioneFinta", "feedback": 3000 },
         { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
         { "passo": "listaGestione" },
-        { "passo": "chiudiScheda" },
-        { "passo": "cambiaScheda", "indice": 0 },
         { "passo": "riavvio" },
         { "passo": "gestioneFinta", "feedback": 3000 }
       ],
