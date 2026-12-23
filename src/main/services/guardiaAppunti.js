@@ -63,18 +63,6 @@ function crea(amb) {
     await amb.registra(voce, dove);
   }
 
-  async function voceDi(f, byte) {
-    const F = globalThis.SN_FORME;
-    const html = f.tipi.includes('text/html') ? await f.html() : '';
-    const conImmagine = f.tipi.some((t) => t.startsWith('image/'));
-    const d = F.leggi({ testo: f.testo, html, immagine: conImmagine });
-    if (conImmagine && d.cosa === 'immagine') {
-      const b = byte || await f.immagine();
-      if (b && b.length) return { type: 'image', dataUrl: `data:image/png;base64,${b.toString('base64')}`, description: '', html: d.html };
-    }
-    return f.testo ? { type: 'text', text: f.testo, html: d.html } : null;
-  }
-
   // Un giro alla volta; chi arriva durante un giro ne aspetta uno suo, col suo «dove».
   function guarda(dove) {
     if (scelta === 'spenta') return Promise.resolve();
