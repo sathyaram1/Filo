@@ -4,7 +4,7 @@
 
 import { test, expect } from '@playwright/test';
 import { togliCartella } from '../../helpers/percorsi.mjs';
-import { androidFinto } from '../../helpers/androidFinto.mjs';
+import { PLUGIN, PLUGIN_INESISTENTE, androidFinto } from '../../helpers/androidFinto.mjs';
 
 const nonTrovata = (gruppo, nome, versione) => {
   const via = `${gruppo.replaceAll('.', '/')}/${nome}/${versione}/${nome}-${versione}.pom`;
