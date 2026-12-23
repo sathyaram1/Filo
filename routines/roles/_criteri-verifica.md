@@ -16,7 +16,9 @@
    con tutte le impostazioni (tema chiaro e scuro) e sta nella posizione
    migliore, con meno elementi possibili: ogni elemento nuovo ha il suo
    motivo. Va guardato davvero: in cloud `page.screenshot()` in
-   `tests/.shots/`, in locale `npm run test:shoot`.
+   `tests/.shots/`, in locale `npm run test:shoot`. Se c'è una pagina di
+   disegno, i gesti e le proposte sono quelli che dice (controlli a, b e c, in
+   fondo ai criteri).
 6. **Completezza.** Nessuna invariante ovvia manca: ciò che si aggiunge si può
    togliere; se se ne salvano N si vedono tutte; una strada naturale per
    ottenere la stessa cosa non resta senza supporto senza una ragione.
