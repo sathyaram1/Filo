@@ -64,7 +64,6 @@ test('la finestra da guardare si chiude dopo l’OK: a «fatto?» il modello sa 
     await clickConfirm(page, 'ok');
     await expect(page.locator('.dash-action-btn', { hasText: '✗' })).toBeVisible({ timeout: 20_000 });
     const d = domandaDi(await manda(app, page, 'fatto?'));
-    console.log('DOMANDA FINESTRA\n', d);
     expect(d).toContain(DATO);
     expect(d).toMatch(/NON riuscita: [^\n]*Programma di prova[^\n]*\(perché: /);
   } finally { await ripristina(app); }
