@@ -1803,16 +1803,25 @@
     // ── comandi della finestra / barra di Filo via chat (#419) ────────────────
     // L'agente della home aziona i controlli del browser stesso (schermo intero,
     // riduci a icona, menu Impostazioni/App/Account, home) — la stessa cosa che
-    // sa già fare l'assistente di pagina. Tutti costo 1: azionare un controllo
+    // sa già fare l'assistente di pagina. Costo 1: azionare un controllo
     // della finestra è benigno e completamente reversibile (uno schermo intero si
-    // toglie, un menu si richiude). "close" è ESCLUSO di proposito: l'AI non
-    // chiude la finestra; le schede le chiude CHIUDI_SCHEDE.
+    // toglie, un menu si richiude). Chiudere la finestra o uscire (#2097) porta via anche la chat che l'ha chiesto:
+    // costo 2, così lo conferma l'utente. L'Aiuto accanto alla pagina quei due non li ha.
     COMANDO_FINESTRA: {
-      costo: 1,
+      costo: (a) => (['close', 'quit'].includes(comandoFinestra(a)) ? 2 : 1),
       campo: null,
       describe: (a) => {
-        const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
+        const cmd = comandoFinestra(a);
         const labels = {
+          maximize: 'Ingrandire la finestra di Filo',
+          restore: 'Riportare la finestra di Filo alla misura di prima',
+          normal_window: 'Aprire una finestra normale di Filo',
+          close: 'Chiudere questa finestra di Filo, con le sue schede',
+          quit: 'Uscire da Filo e chiudere tutte le sue finestre',
+          download_pause: 'Mettere in pausa uno scaricamento',
+          download_resume: 'Riprendere uno scaricamento',
+          download_cancel: 'Annullare uno scaricamento',
+          download_link: 'Copiare il collegamento di uno scaricamento',
           fullscreen: 'Mettere o togliere lo schermo intero',
           minimize: 'Ridurre a icona la finestra di Filo',
           home: 'Aprire la home di Filo',
