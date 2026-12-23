@@ -279,7 +279,7 @@
         }
         const nome = m[1].toLowerCase();
         if (trovato) esito.rete = true;
-        else if (dichiara && !PAROLE_COMUNI.test(nome) && /[\w$%]/.test(coda) && (!SONDE.test(nome) || /[.$%+]/.test(coda))) illeggibile();
+        else if (dichiara && !PAROLE_COMUNI.test(nome) && /[\w$%]/.test(coda) && (!SONDE.test(nome) || /[.$%+]/.test(coda)) && (!/^git/.test(nome) || /[:$%]/.test(coda))) illeggibile();
         else if (!PAROLE_COMUNI.test(nome)) nominato = true;
       });
     }
