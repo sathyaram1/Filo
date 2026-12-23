@@ -337,7 +337,7 @@
       const da = daDove(o);
       const tss = da.map((r) => ms(r.ts)).filter(Number.isFinite);
       ore.push({
-        id: id(), testo: unaRiga(t, 2000),
+        id: id(), testo: unaRiga(t, RIGA_MAX),
         da: new Date(Math.min(...tss)).toISOString(), a: new Date(Math.max(...tss)).toISOString(),
         fonti: [...new Set(da.map((r) => r.fonte))],
       });
