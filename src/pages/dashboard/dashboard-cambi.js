@@ -77,7 +77,7 @@
       const stato = document.createElement('span');
       stato.className = 'dash-cambi-stato';
       stato.textContent = 'non si annulla';
-      stato.title = 'Il valore di prima è un segreto: Filo non lo conserva';
+      stato.title = v.perche || '';
       r.appendChild(stato);
     }
     return r;

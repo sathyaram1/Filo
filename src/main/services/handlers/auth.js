@@ -514,7 +514,8 @@ module.exports = function register(on, ctx) {
   on(MSG.DEFAULTS_GET, ownerOnly(async () => {
     try {
       await Defaults.refresh().catch(() => {});
-      return { ok: true, config: Defaults.getPublicForAdmin() };
+      // `letto: false` — la config è una copia, non quella di adesso: la chat dell'owner non ci scrive sopra.
+      return { ok: true, config: Defaults.getPublicForAdmin(), ...(Defaults.ultimaLetturaRiuscita() ? {} : { letto: false }) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }
@@ -2246,7 +2247,7 @@ module.exports = function register(on, ctx) {
   on(MSG.SUPPORT_MODELS_GET, ownerOnly(async () => {
     try {
       const models = await perEditor(await SupportModels.get());
-      return { ok: true, models };
+      return { ok: true, models, ...(models.letto === false ? { letto: false } : {}) };
     } catch (e) {
       return { ok: false, error: e?.message || String(e) };
     }

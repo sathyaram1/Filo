@@ -290,6 +290,20 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   return { costo: [paragone, fraseCosto(a0, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...(senzaConfronto ? { attuale } : {}), ...salva };
 }
 
+// Un predefinito cambiato dalla chat dell'owner (#2249): il costo come la griglia dei Modelli predefiniti, che stima per
+// chi paga coi crediti, e il confronto col modello di adesso. '' senza un modello nuovo.
+async function stimaPredefinito({ action, nuovo, adesso, registry } = {}, { Defaults } = {}) {
+  const S = globalThis.SN_STIMA_COSTO;
+  const C = globalThis.SN_CONST;
+  const refs = C.parseModelRefs(nuovo || '');
+  if (!refs.length) return '';
+  const ctx = await contesto({ Defaults, perPredefiniti: true });
+  const prima = C.parseModelRefs(adesso || '')[0];
+  const paragone = prima ? S.confronto(action, { ref: refs[0], registry }, { ref: prima, registry }, ctx) : '';
+  const conCifre = refs.length === 1 && / contro /.test(paragone);
+  return [paragone, fraseCosto(action, refs, registry, { ...ctx, predefiniti: {} }, { soloAvvisi: conCifre })].filter(Boolean).join(' ');
+}
+
 // I ripieghi del predefinito che restano dietro ai modelli scelti, funzione per funzione: una famiglia può averne di
 // diversi (#1804.2), e la frase a cui l'utente dice sì non può dare quelli della prima per tutte. `catenaDi(a)`: la
 // catena che la funzione avrà; la scelta, se uguale al predefinito, è il predefinito stesso.
@@ -390,4 +404,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, conPrezziPerImmagine,stimaFunzione, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, conPrezziPerImmagine, stimaFunzione, stimaPredefinito, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

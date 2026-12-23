@@ -10,6 +10,7 @@ const porte = {
   owner: () => require('../auth/google-auth').isAdmin() === true,
   manda: (msg) => require('./handlers').handleMessage(msg, { isShell: true }),
   annuncia: (msg) => require('./broadcast').broadcastToFiloPages(msg),
+  stimaModello: (x) => require('./costoModelli').stimaPredefinito(x, { Defaults: require('./defaultsStore') }),
 };
 
 const SOLO_OWNER = 'le impostazioni di Gestione le legge e le cambia solo chi gestisce Filo, dopo aver fatto l\'accesso col suo account';
@@ -63,9 +64,14 @@ async function leggiUna(voce) {
  * l'ha ridetto; `avviso` quello che chi ha chiesto deve sapere.
  */
 async function scrivi(voce, prima, dopo) {
-  const r = await manda(voce.scrivi(dopo));
+  // Una mappa salvata intera riparte da quella di adesso: un cambio arrivato mentre il riquadro aspettava resta.
+  const fresca = voce.daFresco ? await leggiUna(voce) : {};
+  if (fresca.errore) return { ok: false, errore: fresca.errore };
+  const r = await manda(voce.scrivi(dopo, fresca.risposta));
   if (r.ok === false) return { ok: false, errore: perche(r) };
-  const letto = G().valoreIn(voce, r);
+  let letto = G().valoreIn(voce, r);
+  // Una porta che risponde solo «fatto»: il valore si rilegge, non si presume.
+  if (letto === undefined) letto = (await leggiUna(voce)).valore;
   const valore = letto === undefined ? dopo : letto;
   let avviso = '';
   if (letto === undefined) avviso = 'il server l\'ha preso ma non sono riuscito a rileggerlo';
@@ -81,6 +87,21 @@ async function scrivi(voce, prima, dopo) {
   });
   try { porte.annuncia({ type: MSG().GESTIONE_CAMBIATA, scheda: voce.sezione }); } catch (_) {}
   return { ok: true, valore, avviso };
+}
+
+// Quanto si aspetta una stima prima di mostrare il riquadro senza.
+const ATTESA_STIMA_MS = 4000;
+/** Quanto costa il valore nuovo, la stessa stima che la pagina scrive accanto al campo; '' se la voce non ne ha una. */
+async function stima(voce, prima, dopo, risposta) {
+  const conto = async () => {
+    if (voce.stimaDi) return porte.stimaModello({ action: voce.stimaDi.action, nuovo: dopo, adesso: prima, registry: voce.stimaDi.registro(risposta) });
+    if (!voce.stima) return '';
+    const r = await manda(voce.stima(dopo, risposta));
+    return r.ok && r.testo ? r.testo : '';
+  };
+  let attesa;
+  const tardi = new Promise((res) => { attesa = setTimeout(() => res(''), ATTESA_STIMA_MS); });
+  try { return String(await Promise.race([conto(), tardi]) || ''); } catch (_) { return ''; } finally { clearTimeout(attesa); }
 }
 
 const voceDelCambio = (c) => G().voci().find((v) => `gestione:${v.chiave}` === String(c && c.chiave)) || null;
@@ -102,10 +123,10 @@ async function rimetti(evento) {
 
 /** Annullare quell'evento toglie un controllo? Con la strada a mano, per il no. */
 function annulloAllenta(evento) {
-  const c = ((evento && evento.cambi) || []).find((x) => { const v = voceDelCambio(x); return !v || G().allenta(v, x.prima); });
+  const c = ((evento && evento.cambi) || []).find((x) => { const v = voceDelCambio(x); return !v || G().allenta(v, x.prima, x.dopo); });
   if (!c) return { allenta: false, dove: '' };
   const v = voceDelCambio(c);
   return { allenta: true, dove: v ? G().dove(v) : 'Si rimette a mano nella pagina Gestione.' };
 }
 
-module.exports = { porte, SOLO_OWNER, leggi, leggiUna, scrivi, rimetti, annulloAllenta };
+module.exports = { porte, SOLO_OWNER, leggi, leggiUna, scrivi, stima, rimetti, annulloAllenta };

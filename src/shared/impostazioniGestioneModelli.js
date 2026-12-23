@@ -202,7 +202,7 @@
     return global.SN_ROUTINE_CHIUSURA.SLOT.map((slot) => ({
       gruppo: 'chiusura', sezione: 'automation', campo: slot, chiave: `domandaFine.${slot}`, nome: `Domanda di fine sessione: ${slot}`, tipo: 'testo',
       // Un testo che ogni sessione legge ed esegue: come le istruzioni per chi corregge.
-      allenta: 'sempre', vuoto: 'nessuna sua', aiuto: 'La domanda a cui chi lavora risponde prima di chiudere. Senza una sua vale quella di «tutti», poi quella di partenza.',
+      allenta: 'sempre', vuoto: 'nessuna sua', aiuto: 'La domanda a cui chi lavora risponde prima di chiudere. Vale la più precisa: la sua, poi «worker» o «orchestrator», poi «tutti», poi quella di partenza.',
       dentro: (r) => (Array.isArray(r.slots) ? (r.slots.find((s) => s.slot === slot) || {}).testo || '' : undefined), scrivi: (x) => ({ type: 'ROUTINE_CHIUSURA_SET', slot, testo: x }),
     }));
   }

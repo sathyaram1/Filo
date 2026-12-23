@@ -23,10 +23,14 @@ async function azioneLeggiGestione(action) {
   const poche = voci.length <= 12;
   const righe = [];
   let sezione = '';
+  const nomi = new Map();
   for (const v of voci) {
+    const s = v.voce.soprannomi && v.valore !== undefined ? v.voce.soprannomi(v.risposta) : null;
+    if (s && s.nomi.length) nomi.set(s.dove, s.nomi);
     if (v.voce.sezione !== sezione) { sezione = v.voce.sezione; righe.push(`Scheda «${G().SEZIONI[sezione]}» (${G().indirizzo(v.voce)}):`); }
     righe.push(riga(v, poche));
   }
+  for (const [dove, x] of nomi) righe.push(`${dove}: ${x.join(', ')}.`);
   righe.push(G().FUORI);
   return { executed: true, kept: false, output: { cerca, trovate, righe } };
 }
@@ -51,6 +55,7 @@ async function prepara(action, { perEsecuzione }) {
   if (G().uguali(nuovo.valore, ora.valore)) {
     return { executed: false, kept: false, output: { error: `«${voce.nome}» è già ${G().dillo(voce, ora.valore)}`, invariato: true } };
   }
+  const conto = await Gestione.stima(voce, ora.valore, nuovo.valore, ora.risposta);
   perEsecuzione.gestione = { voce, prima: ora.valore, dopo: nuovo.valore };
   action._gestione = {
     nome: voce.nome,
@@ -59,8 +64,8 @@ async function prepara(action, { perEsecuzione }) {
     // Un testo libero sta nel suo riquadro sotto, intero: si conferma quello.
     libero: G().libera(voce),
     aiuto: voce.aiuto || '',
-    nota: voce.nota || '',
-    allenta: G().allenta(voce, nuovo.valore),
+    nota: [G().differenza(voce, ora.valore, nuovo.valore), conto, voce.nota].filter(Boolean).join('\n\n'),
+    allenta: G().allenta(voce, nuovo.valore, ora.valore),
     dove: G().dove(voce),
   };
   return null;

@@ -24,9 +24,10 @@ Module._load = function (request, parent, isMain) {
 const Disco = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
 globalThis.self = globalThis;
 globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove } } };
-for (const m of ['politicaModelli', 'constants', 'messages', 'numeri', 'campoNumero', 'contenutoEsterno', 'timeFormat', 'storage', 'themeTokens',
+for (const m of ['politicaModelli', 'constants', 'i18n', 'messages', 'modelCaps', 'modelUsage', 'profiloLeggero', 'modelChainEditor', 'pagineDelicate',
+  'filoContesto', 'lunghezzaRisposte', 'corsiaVeloce', 'routineChiusura', 'vociImpostazioni', 'numeri', 'campoNumero', 'contenutoEsterno', 'timeFormat', 'storage', 'themeTokens',
   'tabColor', 'ttsVoices', 'filoMemory', 'preferences', 'autonomia', 'actionLevels', 'manopoleLimite', 'feedbackTransitions', 'routineSessioni',
-  'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestione']) {
+  'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestioneModelli', 'impostazioniGestione']) {
   require(join(ROOT, 'src', 'shared', `${m}.js`));
 }
 const Registro = require(join(ROOT, 'src', 'main', 'services', 'registroCambi.js'));

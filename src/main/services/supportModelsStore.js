@@ -224,7 +224,7 @@ async function get() {
   // nel codice per un singhiozzo di rete.
   const out = doc.risposto
     ? (doc.doc ? sanitize(doc.doc) : emptyModels())
-    : (ultimaBuona ? clona(ultimaBuona.valore) : emptyModels());
+    : (ultimaBuona ? clona(ultimaBuona.valore) : { ...emptyModels(), letto: false });
   // La chiave vera non esce mai da qui: solo presente/assente. Se la sua
   // lettura non è partita non si inventa un «non c'è» (#679, primo giro).
   if (secrets.risposto) {

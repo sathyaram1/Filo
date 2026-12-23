@@ -982,6 +982,7 @@ module.exports = {
   getSubito,
   rileggiSeMai,
   configNonArrivata,
+  ultimaLetturaRiuscita: () => !ultimaLettura.motivo,
   fonteModelli: () => fonteModelli,
   DEFAULT_MAX_AGE_MS,
   TIMEOUT_LETTURA_MS: FsDoc.TIMEOUT_LETTURA_MS,

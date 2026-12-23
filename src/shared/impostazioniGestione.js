@@ -8,7 +8,7 @@
   const cifra = (n) => global.SN_NUMERI.cifra(n, { min: 0, max: 2 });
 
   const SEZIONI = Object.freeze({
-    utenti: 'Inviti e utenti', automation: 'Automazioni', crediti: 'Crediti', stats: 'In pausa',
+    utenti: 'Inviti e utenti', automation: 'Automazioni', crediti: 'Crediti', stats: 'In pausa', predefiniti: 'Modelli predefiniti',
   });
   const indirizzo = (v) => `filo://manage/manage.html#${v.sezione}`;
   const dove = (v) => `L'utente lo cambia a mano in Gestione, scheda «${SEZIONI[v.sezione]}» (${indirizzo(v)}).`;
@@ -31,6 +31,9 @@
     tentativi: { type: 'REDTEAM_LIMITI' },
     bacheca: { type: 'IN_PAUSA_GET', campi: { nome: 'bacheca' } },
     mazzi: { type: 'IN_PAUSA_GET', campi: { nome: 'mazzi' } },
+    predefiniti: { type: 'DEFAULTS_GET' },
+    supporto: { type: 'SUPPORT_MODELS_GET' },
+    chiusura: { type: 'ROUTINE_CHIUSURA_GET' },
   });
 
   // ── Costruttori ─────────────────────────────────────────────────────────────
@@ -121,13 +124,13 @@
     const giro = (k, aiuto) => num(k, G[k][2], G[k][0], G[k][1], aiuto);
     return [
       num('maxSessions', 'Freno d\'emergenza', min, max, 'Il massimo di sessioni insieme. Quante ne lavorano lo decide il manutentore, mai oltre questo numero.', { alias: ['sessioni in parallelo', 'sessioni insieme'] }),
-      base('priorityAccount', 'Account prioritario', { tipo: 'scelta', opzioni: [['', 'Si alternano'], ['A', 'Prima A'], ['B', 'Prima B']], aiuto: 'Si parte sempre da quello scelto finché non è esaurito o in pausa.' }),
+      base('priorityAccount', 'Account prioritario', { tipo: 'scelta', opzioni: [['', 'Si alternano'], ['A', 'Prima A'], ['B', 'Prima B']], alias: ['prima a', 'prima b'], aiuto: 'Si parte sempre da quello scelto finché non è esaurito o in pausa.' }),
       alContrario('accountAOff', 'accountA', 'Account A in uso', 'Escluso, da lì non parte più nessuna sessione.', { alias: ['account a'] }),
       alContrario('accountBOff', 'accountB', 'Account B in uso', 'Escluso, da lì non parte più nessuna sessione.', { alias: ['account b'] }),
       acceso('manutentoreAcceso', 'Manutentore', 'Acceso, sceglie cosa lavorare e quanto in parallelo, e scrive il recap.'),
       alContrario('riservatiOff', 'riservati', 'Routine riservati', 'Accesa, il manutentore e i compiti senza feedback partono da lì.', { alias: ['riservati'] }),
       num('riservatiTetto', 'Sessioni della routine riservati insieme', 1, max, 'Per i compiti; contano anche fra le sessioni in parallelo.', { alias: ['sessioni sue insieme'] }),
-      base('unitWindows', 'Unit su Windows prima di fondere', { tipo: 'scelta', opzioni: [['toccati', 'Solo i toccati'], ['tutti', 'Tutti'], ['spento', 'Spento']], aiuto: 'Un rosso solo di Windows ferma il ramo invece di arrivare su main.' }),
+      base('unitWindows', 'Unit su Windows prima di fondere', { tipo: 'scelta', opzioni: [['toccati', 'Toccati dal ramo'], ['tutti', 'Tutti'], ['spento', 'Spento']], aiuto: 'Un rosso solo di Windows ferma il ramo invece di arrivare su main.' }),
       acceso('filaAccesa', 'Fila', 'Accesa, l\'ordine dei lavori lo dà la fila. Spenta, quello del manutentore.', { alias: ['fila accesa'] }),
       num('filaTetto', 'Tetto della fila', 1, S.FILA_TETTO_MAX, 'Oltre questo numero di lavori in fila il manutentore non ne aggiunge altri.'),
       base('filaSogliaIncagliatoOre', 'Incagliato dopo (ore)', { tipo: 'num', intero: false, unita: 'ore', min: 0.01, max: S.FILA_SOGLIA_MAX_ORE, aiuto: 'Dopo quante ore un lavoro che blocca gli altri viene segnalato.' }),
@@ -183,7 +186,7 @@
       ...campo('AUTOMATION_JUDGE_BUDGET_SET', k), valida: (x) => global.SN_SPESA_GIUDICI.valida({ [k]: x }), ...resto,
     });
     return [
-      uno('tettoUsd', R.tetto, 'Tetto di spesa dei giudici al giorno', { unita: '$', intero: false, alias: ['tetto dei giudici'], aiuto: 'Quanto possono spendere in un giorno i giudici per i feedback di chi non è fidato.' }),
+      uno('tettoUsd', R.tetto, 'Tetto di spesa dei giudici (dollari al giorno)', { unita: '$', intero: false, alias: ['tetto dei giudici', 'tetto di spesa dei giudici', 'tetto di spesa dei giudici al giorno'], aiuto: 'Quanto possono spendere in un giorno i giudici per i feedback di chi non è fidato.' }),
       uno('maxCaratteri', R.caratteri, 'Feedback più lungo che i giudici leggono (caratteri)', { unita: 'caratteri', intero: true, aiuto: 'Un feedback più lungo non passa dai giudici.' }),
       {
         gruppo: 'tempoGiudici', sezione: 'automation', campo: 'judgeTimeoutMs', chiave: 'judgeTimeoutSecondi', nome: 'Timeout dei giudici (secondi)', tipo: 'num', intero: true, unita: 'secondi',
@@ -204,15 +207,15 @@
       uno('riservaA', 'Riserva dell\'account A', { unita: '%', vuoto: 'nessuna', aiuto: 'La parte della settimana di A che resta alle tue sessioni.' }),
       uno('tettoB', 'Tetto dell\'account B', { unita: '%', vuoto: 'nessuno', aiuto: 'Fin dove le routine possono usare la settimana di B.' }),
       uno('usdPer100', 'Taratura', { unita: '$', vuoto: `di partenza (${cifra(C.TARATURA_PREDEFINITA)} $)`, aiuto: 'Quanti dollari di routine valgono il 100% di una settimana.' }),
-      uno('rinnovoA', 'Rinnovo dell\'account A', { vuoto: 'martedì alle 19 (ora di Roma)', aiuto: 'Un rinnovo qualsiasi della settimana di A: vale ogni sette giorni da lì.' }),
-      uno('rinnovoB', 'Rinnovo dell\'account B', { vuoto: 'mercoledì alle 9 (ora di Roma)', aiuto: 'Un rinnovo qualsiasi della settimana di B: vale ogni sette giorni da lì.' }),
+      uno('rinnovoA', 'Rinnovo dell\'account A', { vuoto: `${C.RINNOVI_PREDEFINITI.rinnovoA} (ora di Roma)`, aiuto: 'Un rinnovo qualsiasi della settimana di A: vale ogni sette giorni da lì.' }),
+      uno('rinnovoB', 'Rinnovo dell\'account B', { vuoto: `${C.RINNOVI_PREDEFINITI.rinnovoB} (ora di Roma)`, aiuto: 'Un rinnovo qualsiasi della settimana di B: vale ogni sette giorni da lì.' }),
       uno('provaFino', 'Prova fino a', { unita: '%', vuoto: `di partenza (${cifra(C.PROVA_FINO_PREDEFINITA)}%)`, aiuto: 'Oltre il 100% stimato si prova un lavoro alla volta, fino a qui.' }),
     ];
   }
 
   function inPausa() {
-    const limite = (k, nome, aiuto) => ({
-      gruppo: 'tentativi', sezione: 'stats', campo: k, chiave: `redteam.${k}`, nome, tipo: 'num', intero: true, unita: '', ...campo('REDTEAM_LIMITI', k), aiuto,
+    const limite = (k, etichetta, aiuto) => ({
+      gruppo: 'tentativi', sezione: 'stats', campo: k, chiave: `redteam.${k}`, nome: `Red Team: ${etichetta.toLowerCase()}`, alias: [etichetta], tipo: 'num', intero: true, unita: '', ...campo('REDTEAM_LIMITI', k), aiuto,
       // Gli intervalli li sa solo il server, che li manda con la lettura.
       regole: (r) => (r && r.regole && r.regole[k]) || null,
     });
@@ -221,8 +224,8 @@
     });
     return [
       aperto('redteam', 'Red Team aperto a tutti', 'Spento, il Red Team lo vedi solo tu.', (x) => ({ type: 'REDTEAM_OPEN_SET', openToAll: x })),
-      limite('perUserDay', 'Red Team: tentativi al giorno per account', 'Quanti attacchi può mandare un account in un giorno.'),
-      limite('globalDay', 'Red Team: tentativi al giorno in tutto', 'Quanti attacchi in un giorno, sommando tutti.'),
+      limite('perUserDay', 'Tentativi al giorno per account', 'Quanti attacchi può mandare un account in un giorno.'),
+      limite('globalDay', 'Tentativi al giorno in tutto', 'Quanti attacchi in un giorno, sommando tutti.'),
       aperto('bacheca', 'Bacheca aperta a tutti', 'Spenta, gli altri trovano solo le loro segnalazioni.', (x) => ({ type: 'IN_PAUSA_SET', nome: 'bacheca', openToAll: x })),
       aperto('mazzi', 'Deck builder aperto a tutti', 'Spento, il Deck builder dei Mazzi lo vedi solo tu.', (x) => ({ type: 'IN_PAUSA_SET', nome: 'mazzi', openToAll: x })),
     ];
@@ -233,39 +236,64 @@
     if (!elenco) {
       elenco = Object.freeze([
         ...utenti(), ...interruttoriDellAutomazione(), ...sessioni(), ...bilanci(), ...classi(), ...fasi(), ...giudici(), ...crediti(), ...inPausa(),
+        ...global.SN_IMPOSTAZIONI_GESTIONE_MODELLI.voci(),
       ].map((v) => Object.freeze(v)));
     }
     return elenco;
   }
-  const FUORI = 'Modelli predefiniti, modelli dei giudici, chiavi e parole d\'ordine, inviti, limiti personali, compiti e domanda di fine sessione si cambiano solo nella pagina Gestione.';
+  const FUORI = 'Chiavi e parole d’ordine, inviti, limiti personali, compiti ricorrenti con la loro domanda finale, e l’elenco dei soprannomi dei modelli (ragionamento e host di ognuno) si cambiano solo nella pagina Gestione.';
 
   // ── Trovare una voce ────────────────────────────────────────────────────────
-  const piano = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().replace(/[^a-z0-9$%]+/g, ' ').trim();
-  const VUOTE = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'una', 'di', 'del', 'dei', 'della', 'delle', 'degli', 'dell', 'per', 'e', 'a', 'al', 'ai', 'da', 'in', 'l', 'che', 'filo', 'gestione', 'impostazione', 'impostazioni']);
-  const parole = (t) => piano(t).split(' ').filter((p) => p && !VUOTE.has(p));
+  const senzaAccenti = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/([a-z])([A-Z])/g, '$1 $2');
+  const piano = (t) => senzaAccenti(t).toLowerCase().replace(/[^a-z0-9$%]+/g, ' ').trim();
+  const VUOTE = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'una', 'di', 'del', 'dei', 'della', 'delle', 'degli', 'dell', 'per', 'e', 'al', 'ai', 'da', 'in', 'l', 'che', 'filo', 'gestione', 'impostazione', 'impostazioni']);
+  // «Tetto dell'account A» nomina un account, «tetto a 80» no: la lettera è un nome se è maiuscola dentro la frase, dopo
+  // «account» o in fondo. Presa per una preposizione, «A» trovava la voce di B.
+  function parole(t) {
+    const p = senzaAccenti(t).split(/[^A-Za-z0-9$%]+/).filter(Boolean);
+    const eNome = (x, i) => i > 0 && (x === 'A' || i === p.length - 1 || /^account$/i.test(p[i - 1]));
+    return p.filter((x, i) => (/^a$/i.test(x) ? eNome(x, i) : !VUOTE.has(x.toLowerCase()))).map((x) => x.toLowerCase());
+  }
   const nomiDi = (v) => [v.chiave, v.nome, ...(v.alias || [])];
-  const paroleDi = (v) => new Set(nomiDi(v).flatMap(parole));
+  // La regola delle parole è quella della lettura delle Preferenze: «posto» trova «posti».
+  const R = () => global.SN_VOCI_IMPOSTAZIONI;
+  let indice = null;
+  function indici() {
+    if (!indice) {
+      indice = voci().map((v) => {
+        const nomi = nomiDi(v).flatMap(parole);
+        return { v, detti: new Set(nomiDi(v).map((n) => parole(n).join(' '))), nomi, tutto: [...nomi, ...parole(v.aiuto), ...parole(SEZIONI[v.sezione])] };
+      });
+    }
+    return indice;
+  }
 
   /** La voce che `testo` nomina: { voce } | { candidate } (più d'una o nessuna). Per cambiare: mai a indovinare. PURA. */
   function trova(testo) {
     const t = piano(testo);
-    if (!t) return { candidate: [] };
-    const esatte = voci().filter((v) => nomiDi(v).some((n) => piano(n) === t));
-    if (esatte.length === 1) return { voce: esatte[0] };
     const p = parole(testo);
-    const vicine = p.length ? voci().filter((v) => { const sue = paroleDi(v); return p.every((x) => sue.has(x)); }) : [];
-    if (vicine.length === 1) return { voce: vicine[0] };
-    return { candidate: vicine };
+    if (!t || !p.length) return { candidate: [] };
+    const sua = voci().filter((v) => piano(v.chiave) === t);
+    if (sua.length === 1) return { voce: sua[0] };
+    const passi = [
+      (x) => x.detti.has(p.join(' ')),
+      (x) => p.every((w) => x.nomi.some((n) => R().stessaParola(n, w))),
+      (x) => p.every((w) => R().combacia(x.nomi.join(' '), w)),
+    ];
+    for (const passo of passi) {
+      const buone = indici().filter(passo).map((x) => x.v);
+      if (buone.length === 1) return { voce: buone[0] };
+      if (buone.length) return { candidate: buone };
+    }
+    return { candidate: [] };
   }
 
   /** Le voci che c'entrano con la ricerca, per leggere: tutte le parole, se no almeno una, se no tutte. PURA. */
   function cerca(testo) {
-    const p = parole(testo);
+    const p = parole(testo).filter((w) => !R().NON_CERCARE.has(w));
     if (!p.length) return { voci: voci(), trovate: true };
-    const conAiuto = (v) => new Set([...paroleDi(v), ...parole(v.aiuto), ...parole(SEZIONI[v.sezione])]);
-    const insiemi = voci().map((v) => [v, conAiuto(v)]);
     for (const come of ['every', 'some']) {
-      const buone = insiemi.filter(([, s]) => p[come]((x) => s.has(x))).map(([v]) => v);
+      const buone = indici().filter((x) => p[come]((w) => R().combacia(x.tutto.join(' '), w))).map((x) => x.v);
       if (buone.length) return { voci: buone, trovate: true };
     }
     return { voci: voci(), trovate: false };
@@ -284,8 +312,10 @@
 
   // ── Scrivere un valore ──────────────────────────────────────────────────────
   const VUOTO_DETTO = /^(vuoto|nessuno|nessuna|niente|togli|toglilo|toglila|predefinito|di partenza|default|di fabbrica|generale|null)$/i;
+  // Per un elenco che ha una sua lista di partenza: «togli» lo svuota, «predefinito» la rimette.
+  const TOLTO = /^(vuoto|nessuno|nessuna|niente|togli|toglilo|toglila|null)$/i;
   const UNITA = Object.freeze({
-    $: '\\$|usd|dollari|dollaro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', '×': 'x|×',
+    $: '\\$|usd|dollari|dollaro', '%': '%|per ?cento', minuti: 'min(?:uti|uto)?', ore: 'h|or[ae]', secondi: 's|sec(?:ondi|ondo)?', giorni: 'giorn[io]', caratteri: 'caratteri', token: 'token', '×': 'x|×',
   });
   const no = (testo) => ({ ok: false, testo: String(testo).replace(/\s*Non salvato\.\s*$/, '').replace(/\.\s*$/, '') });
 
@@ -308,7 +338,8 @@
     if (!m) return lista(raw);
     const ora = Array.isArray(attuale) ? attuale : [];
     const pezzi = lista(m[2]);
-    return m[1].toLowerCase() === 'togli' ? ora.filter((x) => !pezzi.includes(x)) : [...ora, ...pezzi];
+    const via = new Set(pezzi.map((x) => x.toLowerCase()));
+    return m[1].toLowerCase() === 'togli' ? ora.filter((x) => !via.has(String(x).toLowerCase())) : [...ora, ...pezzi];
   }
 
   function chiaviDa(raw) {
@@ -334,11 +365,14 @@
     let r;
     if (v.tipo === 'testo') {
       const t = raw === null || raw === undefined || (typeof raw === 'string' && VUOTO_DETTO.test(raw.trim())) ? '' : String(raw).trim();
-      if (t.length > v.max) return no(`${v.nome}: ${cifra(t.length)} caratteri, ne stanno ${cifra(v.max)}`);
+      if (v.max && t.length > v.max) return no(`${v.nome}: ${cifra(t.length)} caratteri, ne stanno ${cifra(v.max)}`);
       return { ok: true, valore: t };
     }
     // Un campo vuoto mandato per sbaglio non toglie niente: per togliere serve la parola.
     if (raw === undefined || raw === null || (typeof raw === 'string' && !raw.trim())) return no(`${v.nome}: manca il valore`);
+    // Una voce coi controlli suoi (una catena di modelli); `undefined` = vale la regola del suo tipo.
+    const suoi = v.daTesto ? v.daTesto(raw, { attuale, risposta, vuoto }) : undefined;
+    if (suoi) return suoi.ok ? suoi : no(suoi.testo);
     if (v.tipo === 'num' || v.tipo === 'data') {
       if (vuoto) {
         if (v.fabbrica !== undefined) return { ok: true, valore: v.fabbrica };
@@ -361,7 +395,8 @@
       const o = v.opzioni.find(([id, nome]) => piano(id) === t || piano(nome) === t) || (vuoto ? v.opzioni.find(([id]) => id === '') : null);
       r = o ? { ok: true, valore: o[0] } : no(`${v.nome}: vale uno fra ${ammessi(v)}`);
     } else if (v.tipo === 'elenco') {
-      r = { ok: true, valore: vuoto ? [] : elencoNuovo(raw, attuale) };
+      const lista = vuoto ? (v.diSerie && !TOLTO.test(String(raw).trim()) ? v.diSerie() : []) : elencoNuovo(raw, attuale);
+      r = { ok: true, valore: v.pulisci ? v.pulisci(lista) : lista };
     } else {
       const c = vuoto ? null : chiaviDa(raw);
       r = c ? { ok: true, valore: c } : no(`${v.nome}: ${ammessi(v)}`);
@@ -384,7 +419,8 @@
   /** Un valore in parole; non letto è un trattino. PURA. */
   function dillo(v, x) {
     if (x === undefined) return '—';
-    if (x === null || (x === '' && v.tipo === 'testo')) return v.vuoto || 'non impostato';
+    if (v.detto) return v.detto(x);
+    if (x === null || (x === '' && (v.tipo === 'testo' || v.tipo === 'modelli'))) return v.vuoto || 'non impostato';
     switch (v.tipo) {
       case 'num': return Number.isFinite(Number(x)) ? conUnita(Number(x), v.unita) : String(x);
       case 'bool': return x ? 'acceso' : 'spento';
@@ -397,6 +433,7 @@
   }
   /** I valori ammessi in poche parole, per il modello e per un rifiuto. PURA. */
   function ammessi(v, risposta) {
+    if (v.ammessi) return v.ammessi();
     switch (v.tipo) {
       case 'num': {
         const r = v.regole ? v.regole(risposta) : v;
@@ -408,13 +445,28 @@
       case 'data': return 'giorno e ora, come 2026-12-22 19:00, o «togli»';
       case 'elenco': return 'l\'elenco intero separato da virgole, o «aggiungi …», «togli …»';
       case 'chiavi': return 'tutte le chiavi, come «5: 100; 20: 50» (giorno di rinnovo: dollari)';
-      default: return `un testo fino a ${cifra(v.max)} caratteri, o «togli»`;
+      default: return `un testo${v.max ? ` fino a ${cifra(v.max)} caratteri` : ''}, o «togli»`;
     }
   }
 
   /** Passare da `prima` a `dopo` toglie un controllo? Allora serve la parola «conferma». PURA. */
-  function allenta(v, dopo) {
+  function allenta(v, dopo, prima) {
+    if (v.allenta === 'toglie') return !Array.isArray(prima) || !Array.isArray(dopo) || prima.some((x) => !dopo.includes(x));
     return v.allenta === 'sempre' || (v.allenta === 'acceso' && dopo === true);
+  }
+  /** Il riquadro con la parola, per chi annulla da un tasto un cambio che metteva un controllo. PURA. */
+  function confermaAnnullo(fraseCambio) {
+    return {
+      title: 'Gestione: rimetti com\'era',
+      text: `Com'era prima c'era un controllo in meno, e vale per tutto Filo, non solo per te.\n\nRimetti com'era prima di: ${String(fraseCambio || '').trim()}.`,
+      okLabel: 'Rimetti', reversibile: true,
+    };
+  }
+  /** Di un elenco lungo, cosa entra e cosa esce: due liste intere una sotto l'altra non lo fanno vedere. PURA. */
+  function differenza(v, prima, dopo) {
+    if (v.tipo !== 'elenco' || !Array.isArray(prima) || !Array.isArray(dopo) || !prima.length) return '';
+    const [entra, esce] = [dopo.filter((x) => !prima.includes(x)), prima.filter((x) => !dopo.includes(x))];
+    return [entra.length ? `Entra: ${entra.join(', ')}.` : '', esce.length ? `Esce: ${esce.join(', ')}.` : ''].filter(Boolean).join(' ');
   }
   /** Il valore è un testo che non ha scritto Filo? Nelle frasi sta in un riquadro. PURA. */
   const libera = (v) => v.tipo === 'testo' || v.tipo === 'elenco';
@@ -424,6 +476,6 @@
   }
 
   global.SN_IMPOSTAZIONI_GESTIONE = Object.freeze({
-    SEZIONI, LETTURE, FUORI, voci, trova, cerca, valoreIn, normalizza, uguali, dillo, ammessi, allenta, libera, riscrivibile, dove, indirizzo,
+    SEZIONI, LETTURE, FUORI, voci, trova, cerca, valoreIn, normalizza, uguali, dillo, ammessi, allenta, differenza, confermaAnnullo, libera, riscrivibile, dove, indirizzo,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
