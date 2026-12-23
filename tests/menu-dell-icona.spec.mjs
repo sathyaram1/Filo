@@ -121,7 +121,7 @@ test('un\'azione usata molto si avvicina al clic il giorno dopo, mai a menu aper
   await expect.poll(async () => (await inVista(menu))[0]).toBe(ultima);
 });
 
-test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ app, openTab, testServer }) => {
+test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
   await page.locator('#campo').evaluate((t) => { t.focus(); t.setSelectionRange(4, 25); });
