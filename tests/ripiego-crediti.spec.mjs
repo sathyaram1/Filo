@@ -872,7 +872,7 @@ test('(Q) la chat della home con la chiave propria rifiutata: la riga sotto la r
   // Dopo la risposta Filo rilegge la conversazione per imparare: anche quella chiamata ripiega.
   await expect.poll(() => seen.completions.filter((c) => !c.tools && c.key === PERSONAL_KEY).length, { timeout: 15000 }).toBeGreaterThan(0);
   await home.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta sotto la risposta, e nessun avviso la ripete', async ({ app, shell, openTab, testServer }) => {
@@ -899,7 +899,7 @@ test('(R) l’Aiuto della pagina con la chiave propria rifiutata: la riga sta so
   });
   expect(dopoLaRisposta).toBe(true);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 // La spiegazione anticipata parte appena si seleziona un testo: pagata col ripiego, conta come detta
@@ -944,7 +944,7 @@ test('(T) selezionare un testo e aprire subito il menu: la riga del ripiego sta 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { button: 'right' });
   await expect(page.locator('.sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
 });
 
 // Vale come detta solo la riga rimasta a schermo: un riquadro chiuso prima della risposta, o appena
@@ -1184,7 +1184,7 @@ test('(Z2) «spiega» con la risposta pagata coi crediti di Filo arrivata dopo a
   await page.bringToFront().catch(() => {});
   await page.waitForTimeout(6000);
   await expect(chat.locator('.dash-bubble-note').first()).toContainText(RIGA_402);
-  expect(await avvisiLasciata()).not.toContain('crediti di Filo');
+  expect(await avvisiLasciata()).not.toContain('con la chiave di Filo');
 });
 
 test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla home la riga lo dice, e su un sito l’avviso non ricompare', async ({ app, shell, openTab, testServer }) => {
@@ -1205,12 +1205,12 @@ test('(Z3) fuori da Filo con la home davanti: l’avviso aspetta; tornati sulla 
   await fuocoSullaPagina(app, home.url(), true);
   await expect.poll(() => avvisiInAttesa(app), { timeout: 8_000 }).toEqual([]);
   await home.waitForTimeout(1500);
-  expect(await avvisiHome(), 'la riga sotto la risposta l’ha già detto').not.toContain('crediti di Filo');
+  expect(await avvisiHome(), 'la riga sotto la risposta l’ha già detto').not.toContain('con la chiave di Filo');
 
   const page = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Dopo</title><p>Un sito qualunque.</p>');
   const avvisi = await osservaAvvisi(app);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
   expect(await toastAdesso(page)).toBe(0);
 });
 
@@ -1242,7 +1242,7 @@ test('(Z4) l’avviso del ripiego aspetta e la chiave cambia nelle Impostazioni:
   await attiva(shell, idSito);
   await fuocoSullaPagina(app, page.url(), true);
   await page.waitForTimeout(6000);
-  expect(await avvisi()).not.toContain('crediti di Filo');
+  expect(await avvisi()).not.toContain('con la chiave di Filo');
   expect(await toastAdesso(page)).toBe(0);
 });
 
