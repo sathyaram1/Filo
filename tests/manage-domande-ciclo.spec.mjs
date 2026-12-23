@@ -217,7 +217,8 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await expect(a.locator('.mg-dq-principio')).toHaveCount(0);
   await expect(a).toContainText('Il bordo caldo, come in D-41.');
   for (const tema of ['light', 'dark']) {
-    await page.emulateMedia({ colorScheme: tema });
+    await page.evaluate((theme) => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme } }), tema);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', tema);
     await page.screenshot({ path: `tests/.shots/manage-domande-fuori-elenco-${tema}.png`, animations: 'disabled' });
   }
   await expect(a.locator('button[data-fai="riapri"]')).toHaveAttribute('title', /quello che la risposta automatica ha applicato resta finché non rispondi/);
