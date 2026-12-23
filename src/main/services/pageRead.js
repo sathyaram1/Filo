@@ -415,8 +415,47 @@ async function rendiPagina(url) {
   if (solo) return { ok: false, url: r.url || url, ...solo };
   return {
     ok: true, fonte: 'resa', url: r.url || url, titolo: e.titolo, descrizione: e.descrizione, lingua: e.lingua, testo: e.testo,
-    soloJavaScript: false, lettaInParte: !!r.tagliata,
+    soloJavaScript: false, lettaInParte: !!r.tagliata, finePrincipale: e.finePrincipale,
   };
+}
+
+// #1307.5 — una lettura fermata prima della fine (la scheda, o la vista nascosta) prende il seguito da una copia scaricata.
+// La lettura tenuta per i pezzi dopo resta com'è: il suo seguito sta qui accanto, e si scarica una volta sola.
+const seguiti = new WeakMap();
+
+// → la lettura con in coda il testo della copia (`seguitoDa`: da dove comincia), o col perché non c'è (`seguitoMancato`).
+async function prendiSeguito(esito, { wc, pericolo }) {
+  const url = normalizzaUrl(esito.url).url;
+  if (!url || pericolo(url)) return { ...esito, seguitoMancato: 'rete' };
+  let copia = null;
+  let resto = null;
+  try {
+    copia = await scaricaPagina(url, wc ? (u, o) => dip.scaricaPerScheda(wc, u, o) : dip.scarica);
+    if (!copia.ok || pericolo(copia.url)) return { ...esito, seguitoMancato: 'rete' };
+    // Il contorno sta in fondo al testo, ma nella pagina veniva prima del punto in cui la lettura si è fermata.
+    const contenuto = esito.testo.slice(0, esito.finePrincipale || esito.testo.length);
+    resto = await inDisparte('seguito', [contenuto, copia.testo]);
+  } catch (_) { return { ...esito, seguitoMancato: 'rete' }; }
+  if (resto == null) return { ...esito, seguitoMancato: 'diversa' };
+  if (!resto.trim()) return { ...esito, seguitoMancato: 'finita' };
+  const prima = esito.testo ? `${esito.testo}\n` : '';
+  return { ...esito, testo: prima + resto, seguitoDa: prima.length, scaricataInParte: !!copia.scaricataInParte };
+}
+
+// Un pezzo tutto dentro la parte già letta non aspetta la copia oltre `attesaSeguito`: dice che il seguito è in arrivo.
+async function conSeguito(esito, da, { wc = null, pericolo }) {
+  if (!esito.ok || !esito.lettaInParte || esito.video) return esito;
+  let s = seguiti.get(esito);
+  if (!s) {
+    s = { fatto: null, promessa: null };
+    s.promessa = prendiSeguito(esito, { wc, pericolo }).then((x) => { s.fatto = x; });
+    seguiti.set(esito, s);
+  }
+  if (!s.fatto) {
+    if (porzione(esito.testo, Number(da)).troncata) await conScadenza(s.promessa, tempi.attesaSeguito).catch(() => {});
+    else await s.promessa;
+  }
+  return s.fatto || { ...esito, seguitoInArrivo: true };
 }
 
 // Sotto questa misura, oltre a quello che copre la pagina, non c'è una pagina da leggere.
