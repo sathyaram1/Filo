@@ -8,6 +8,7 @@ const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
 const SfondoDelTema = require('./sfondoDelTema');
+const ProcessoDellaBarra = require('./processoDellaBarra');
 
 const SHELL_HEIGHT = 88;
 
@@ -107,6 +108,7 @@ function scaricamentiTrattengono(win) {
 }
 
 function wireWindowCommon(win, tabs) {
+  ProcessoDellaBarra.rinasce(win);
   // Le impostazioni di sicurezza vanno applicate PRIMA del primo tab: policy
   // WebRTC e blocco dei popup devono valere già sul newtab.
   try {
@@ -257,6 +259,7 @@ function createMainWindow() {
   // di millisecondi in cui la finestra esiste già.
   hideForTests(win, { main: true });
 
+  ProcessoDellaBarra.insieme(win.webContents);
   win.loadURL('filo://shell/shell.html');
 
   const tabs = new TabManager(win, null, { shellHeight: SHELL_HEIGHT });
