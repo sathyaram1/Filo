@@ -187,9 +187,9 @@ test('spenta dalle Preferenze, resta la descrizione; la voce si legge nei due te
 
 test('la foto non allunga l\'attesa di Filo: lo stesso sguardo con e senza', async ({ app }) => {
   test.setTimeout(120_000);
-  const page = await home(app);
   const giro = async (chat, testo) => {
     await modelli(app, [vedi('v1'), { text: testo }], { chat });
+    const page = await home(app);
     await chiedi(page, 'com\'è la home?');
     await risposta(page, testo);
     const { tempi } = await visto(app);
