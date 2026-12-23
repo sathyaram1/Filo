@@ -131,4 +131,5 @@ Gestione).
 ## Fuori
 
 Il riquadro di sistema della home (ora, rete, volume) non è un menu ma un riquadro con i suoi comandi: resta com'è.
-L'ordine dall'uso, il trascinamento e le combinazioni di tasti a menu chiuso sono il pacchetto 2.
+I menu a icone della finestra (linguette, barra laterale, avvisi) non hanno ordine dall'uso, blocco, combinazioni né
+anteprima (#2556): sono un altro elenco, composto dal main per una cosa sola alla volta.
