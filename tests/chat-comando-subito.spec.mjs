@@ -42,6 +42,8 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
       models: { [A.FILO_CHAT]: 'deepseek-flash', [A.FILO_CHAT_TRIAGE]: 'deepseek-flash', [A.FILO_CHAT_CORSIA]: corsia ? 'jev' : '' },
       modelRegistry: { ...globalThis.SN_TEST_MODELS.registry, jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
     });
+    // Il thread dei dati privati si scalda all'avvio (#3078): nessuno scrive un messaggio nel primo secondo di Filo.
+    await process.mainModule.require('./services/pavimentoIsolato').prepara();
     globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o);
     const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
     globalThis.__turno = { chat: [], famiglie: [], corsia: 0 };
