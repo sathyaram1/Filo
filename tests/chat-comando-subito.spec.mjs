@@ -219,7 +219,9 @@ function loChiedeLaPagina(conCorsia) {
 test('contro-prova: il timer lo chiede la pagina letta, l\'utente solo un riassunto: chiede conferma, con la corsia', async ({ app, testServer }) => {
   await loChiedeLaPagina(true)({ app, testServer });
 });
-test('contro-prova: il timer lo chiede la pagina letta, l\'utente solo un riassunto: chiede conferma, senza la corsia', loChiedeLaPagina(false));
+test('contro-prova: il timer lo chiede la pagina letta, l\'utente solo un riassunto: chiede conferma, senza la corsia', async ({ app, testServer }) => {
+  await loChiedeLaPagina(false)({ app, testServer });
+});
 
 test('un comando che non chiude il turno riparte con la preparazione intera, senza rifare l\'azione né la domanda in archivio', async ({ app }) => {
   test.setTimeout(90_000);
