@@ -494,9 +494,9 @@ const VOCI_MENU = {
   carte: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
 };
 
-function apriPassword(win, id = '') {
+function apriPassword(win, ancora = '') {
   const w = finestraConLaBarra(win);
-  if (w) w._filoTabs.openTab(`filo://password/password.html${id ? `#voce=${encodeURIComponent(id)}` : ''}`);
+  if (w) w._filoTabs.openTab(`filo://password/password.html${ancora ? `#${ancora}` : ''}`);
 }
 
 // «Non propormela più» è un gesto della persona (via `interfaccia`); in incognito resta all'incognito.
