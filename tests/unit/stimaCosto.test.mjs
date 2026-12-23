@@ -78,6 +78,26 @@ test('crediti di un messaggio: listino × media prudente, poi × i token medi de
   assert.match(mio.testo, /token medi dei tuoi ultimi messaggi/);
 });
 
+// #3450 — il costo che la riflessione confronta col tetto prima di partire.
+test('di una richiesta che si conosce contano i suoi token una volta sola, e la risposta resta quella tipica', () => {
+  const RIFL = A.RIFLESSIONE;
+  const di = (prompt, altro = {}) => S.stima(RIFL, REG.opus, ctx({ ...altro, prompt })).usd;
+  const risposta = S.TIPI.riflessione.completion * 0.000025;
+  assert.ok(Math.abs(di(40000) - (40000 * 0.000005 + risposta)) < 1e-9);
+  assert.ok(di(40000) < globalThis.SN_CONST.DEFAULT_SETTINGS.riflessione.spesaMax, 'una giornata piena con un modello caro sta nel tetto di serie');
+  let registro = {};
+  for (let i = 0; i < 5; i++) registro = S.aggiungiCampione(registro, RIFL, { prompt: 40000, completion: 3000 });
+  assert.ok(Math.abs(di(40000, { registro }) - di(40000)) < 1e-9, 'imparata la media, la giornata non si conta due volte');
+  assert.ok(Math.abs(di(80000, { registro }) - di(40000, { registro }) - 40000 * 0.000005) < 1e-9, 'una giornata doppia raddoppia solo la lettura');
+});
+
+test('di una richiesta che si conosce vale lo scaglione del listino', () => {
+  const listino = S.listinoDaCatalogo([{ id: 'anthropic/claude-opus-4.5', pricing: { prompt: '0.000001', completion: '0', overrides: [{ min_prompt_tokens: 100000, prompt: '0.000005', completion: '0' }] } }]);
+  const di = (prompt) => S.stima(A.RIFLESSIONE, REG.opus, ctx({ listino, prompt })).usd;
+  assert.ok(Math.abs(di(50000) - 0.05) < 1e-9);
+  assert.ok(Math.abs(di(200000) - 1) < 1e-9);
+});
+
 test('i token letti dalla cache del fornitore costano il prezzo della cache, se il listino lo dice', () => {
   let registro = {};
   for (let i = 0; i < 3; i++) registro = S.aggiungiCampione(registro, A.FILO_CHAT, { prompt: 10000, cached: 8000, completion: 0 });
