@@ -183,6 +183,8 @@
     // #504 — la traduzione dell'icona, con le stesse risposte della chat: «traduci» non torna mai all'originale.
     translate_page: { target: 'none', costo: 1, label: 'traduci la pagina' },
   });
+  // Gli altri verbi delle etichette fanno l'infinito con «-re» («copia» → «Copiare»).
+  const INFINITI = Object.freeze({ leggi: 'Leggere', trascrivi: 'Trascrivere', apri: 'Aprire', condividi: 'Condividere', traduci: 'Tradurre' });
 
   // Le risposte e le loro righe sono quelle della chat (src/shared/traduzioneDellaPagina.js).
   function traduciPagina(page) {
