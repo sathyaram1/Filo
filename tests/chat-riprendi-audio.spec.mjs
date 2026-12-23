@@ -126,8 +126,12 @@ function avvisoDopoLaMusica(dove) {
     await ripristina(app);
   };
 }
-test('un avviso di mezzo secondo in un\'altra scheda, da un lettore fuori dal documento, non prende il posto della musica in pausa', avvisoDopoLaMusica('fuori dal documento'));
-test('un avviso di mezzo secondo in un\'altra scheda, da un lettore nel documento, non prende il posto della musica in pausa', avvisoDopoLaMusica('nel documento'));
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore fuori dal documento, non prende il posto della musica in pausa', async ({ app, shell, openTab, testServer }) => {
+  await avvisoDopoLaMusica('fuori dal documento')({ app, shell, openTab, testServer });
+});
+test('un avviso di mezzo secondo in un\'altra scheda, da un lettore nel documento, non prende il posto della musica in pausa', async ({ app, shell, openTab, testServer }) => {
+  await avvisoDopoLaMusica('nel documento')({ app, shell, openTab, testServer });
+});
 
 function pausaERipresa(dove) {
   return async ({ app, shell, openTab, testServer }) => {
