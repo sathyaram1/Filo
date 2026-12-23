@@ -7,6 +7,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
+import { CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'tests', '.shots');
 const RIGA = 'Ora la home può avere una tua foto come sfondo: incollala in chat e chiedilo a Filo.';
