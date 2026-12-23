@@ -221,7 +221,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
         if (c.no) { conta.scartate = (conta.scartate || 0) + 1; continue; }
         const r = metti(d, 'accessi', c.dati, { aggiorna });
         if (r.esito === 'nuova') conta.nuove++;
-        else if (r.esito === 'uguale') conta.uguali++;
+        // Una voce che dal file prende solo una nota o il nome utente che mancava ha già la sua password.
+        else if (r.esito === 'uguale' || (!aggiorna && r.esito === 'aggiornata')) conta.uguali++;
         else if (r.ok) conta.diverse++;
         else return r;
       }
