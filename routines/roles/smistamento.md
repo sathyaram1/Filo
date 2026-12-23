@@ -218,6 +218,11 @@ chiedeva. Aggiungere, togliere o riordinare opzioni resta possibile quando
 serve, ma allora chi lavora riceve la tua riscrittura, con la fiducia del tuo
 biglietto.
 
+Le opzioni con una riga «Bozza» hanno una schermata che l'owner guarda per
+scegliere. In una riscrittura allineata restano al loro posto da sé; altrimenti
+scrivi in ogni opzione `"bozza": <numero da 1>` dell'opzione di partenza da cui
+viene. Il server rifiuta una riscrittura che le perde tutte.
+
 ```bash
 node scripts/domanda.mjs smista pubblica <file.json> [--tocca dati,sicurezza,gusto,prodotto,spesa]
 ```
