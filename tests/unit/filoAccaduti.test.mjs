@@ -55,6 +55,10 @@ test('ogni tipo nuovo ha la sua forma: un evento senza i campi che lo dicono non
   assert.ok(E.valido(base(T.TIMER_SCATTATO, { timer: 't1' })));
   assert.ok(E.valido(base(T.NOTIFICA, { testo: 'Aggiornamento pronto' })));
   assert.ok(E.valido(base(T.SISTEMA, { cosa: 'rete', online: false })));
+  assert.ok(E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo', risultati: 0 })));
+  assert.ok(!E.valido(base(T.BARRA, { testo: 'bollette', dove: 'filo' })), 'una ricerca senza com\'è andata');
+  assert.ok(E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', da: '2026-11-10T04:00:00.000Z', voci: [] })));
+  assert.ok(!E.valido(base(T.RIFLESSIONE, { giorno: '2026-11-10', voci: [] })), 'una riflessione senza il tratto letto');
   assert.ok(E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{ chiave: 'theme', prima: 'light', dopo: 'dark' }] })));
   assert.ok(!E.valido(base(T.CAMBIO, { cambio: 'c1', ambito: 'impostazioni', cambi: [{}] })), 'un cambio senza chiave');
 });
