@@ -87,7 +87,7 @@ async function serveGiornata(opts) {
 // già tutte quelle della ricerca stretta, allargare non trova niente di nuovo.
 function cercaIn(fonti, q) {
   const r = C().cerca(fonti, q);
-  if (r.messaggi.length || r.pagine.length) return r;
+  if (trovato(r)) return r;
   const largo = C().cerca(fonti, q, { largo: true });
   const forti = largo.termini;
   if (!forti.length || (forti.length >= r.termini.length && forti.every((w) => r.termini.includes(w)))) return r;
