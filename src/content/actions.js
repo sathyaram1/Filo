@@ -47,7 +47,7 @@
         })]);
       } else await navigator.clipboard.writeText(text);
     } catch (_) { return false; }
-    pushClipboardEntry({ type: 'text', text });
+    pushClipboardEntry({ type: 'text', text, ...conHtml });
     return true;
   }
 
