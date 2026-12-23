@@ -1012,7 +1012,14 @@ test('un 2 corretto con la consigliata: nessun feedback, e la domanda parte solo
   const p = (await giu.motore.avvia()).pratiche[7];
   assert.equal(p.fase, 'fuso');
   assert.equal(indice(giu.righe(), /^git worktree remove/), -1);
-  assert.match(p.avvisi.join('\n'), /worktree .* lasciato: una domanda per l’owner non si è aperta/);
+  assert.match(p.avvisi.join('\n'), /worktree .* lasciato: un rilievo o una domanda per l’owner non si è aperta\. Li riprova npm run orchestra -- togli 7/);
+});
+
+test('a lavoro fuso un feedback che non si apre tiene il worktree, che è l’unico posto dove sta il rilievo (#1202.4)', async () => {
+  const b = banco({ derived: [{ level: null, sede: 'e', text: 'altro lavoro Z' }], risposte: [[/claude-feedback/, { code: 1, out: 'fetch failed' }]] });
+  const p = (await b.motore.avvia()).pratiche[7];
+  assert.equal(p.fase, 'fuso');
+  assert.equal(indice(b.righe(), /^git worktree remove/), -1);
 });
 
 test('apriDerivatiDi: un feedback che non si apre resta da aprire, con un avviso solo; gli altri non si riaprono', async () => {
