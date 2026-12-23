@@ -113,8 +113,7 @@ async function perIncollare({ campo, forma = '' } = {}, win = null) {
   const c = forme().daIncollare(campoValido(campo), d, formaValida(forma));
   const byte = c.immagine ? await f.immagine() : null;
   const immagine = byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '';
-  const G = require('./guardiaAppunti');
-  const tenuta = G.voceDi(f, byte).then((v) => v && G.incollata(v, win))
+  const tenuta = (riservata ? Promise.resolve(null) : G.voceDi(f, byte)).then((v) => v && G.incollata(v, win))
     .catch((e) => { console.warn('[appunti] cronologia:', e?.message || e); return null; });
   // Un testo non aspetta la cronologia: solo un'immagine ha qualcosa da sapere da lei.
   const r = immagine ? await tenuta : null;
