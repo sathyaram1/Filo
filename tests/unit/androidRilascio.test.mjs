@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  SCHEDA, TAG, clienteGitHub, difettoApk, improntaDi, indirizzoScheda, leggiEtichetta, leggiScheda, nomeApk, nomeVersione, paginaRelease,
+  SCHEDA, TAG, clienteGitHub, difettoApk, improntaDi, leggiEtichetta, leggiScheda, nomeApk, nomeVersione, paginaRelease,
   prossimaVersione, provaAggiornamento, pubblica, rigaNovita, statoPubblicato,
 } from '../../scripts/lib/android-rilascio.mjs';
 import { GitHubFinto, REPO } from '../helpers/githubRelease.mjs';
