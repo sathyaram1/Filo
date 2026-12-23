@@ -703,7 +703,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-riflessione { align-self: stretch; display: flex; flex-direction: column; }
 .dash-riflessione.dash-vecchio:not(:has(~ .dash-giorno)), .dash-riflessione-attesa.dash-vecchio { opacity: 1; }
 .dash-riflessione-elenco { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 4px 30px; }
-.dash-riflessione-elenco[hidden] { display: none; }
 .dash-riflessione-voce {
   display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 8px; border-radius: 8px;
   font-size: 12px; color: var(--dash-ink-soft);
