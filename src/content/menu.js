@@ -1535,6 +1535,7 @@
     // Spenta con una classe: l'attributo `disabled` azzera i pointer event e l'icona non si trascinerebbe più.
     if (sub.disabled) { b.classList.add('sn-menu-btn-disabled'); b.dataset.snDisabled = '1'; }
     segnaAcceso(b, sub);
+    if (sub.inCorso) b.setAttribute('data-in-corso', '');
     const valore = sub.valore && typeof sub.valore === 'object' ? sub.valore : null;
     if (valore) {
       // Un'azione con un valore (velocità 1×, dimensione 119%) ha il valore come icona.
