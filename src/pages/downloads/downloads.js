@@ -279,6 +279,7 @@
     const icon = document.createElement('div');
     icon.className = 'dl-icon';
     icon.innerHTML = typeof ICONS.download === 'function' ? ICONS.download(22) : '';
+    globalThis.SN_MOTO.inCorso(icon, r.state === 'progressing');
     row.appendChild(icon);
 
     const name = document.createElement('div');
