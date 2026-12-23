@@ -995,7 +995,7 @@ module.exports = function register(on, ctx) {
       return done({});
     }
     if (kind === 'image') {
-      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image'] });
+      const r = await via('complete', { messages: [{ role: 'user', content: 'Una mela rossa su un tavolo.' }], modalities: ['image', 'text'] });
       if (!r || !r.images || !r.images.length) return { ok: false, error: 'Il modello ha risposto senza immagini' };
       return done({});
     }
