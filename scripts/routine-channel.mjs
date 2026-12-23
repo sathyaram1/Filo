@@ -110,6 +110,7 @@
 //         parte solo col ramo spedito su origin, alla punta della cartella e sopra origin/main (#1964).
 //         `deliver secaudit --verdict pass|fail --nota <file.md>`: un pass senza nota si ferma qui.
 //         `deliver piano --piano <file.md>`: il piano di un lavoro grosso, che riceve chi riprende.
+//         `deliver pagina --pagina <file.md>`: la pagina di disegno di un primo lavoro, prima del codice (#3488).
 //         `--prova <cartella>` su status, fixed e note: la prova da utente (esito e schermate) allegata al report (#2539).
 //         `deliver status --status done --reason gia_risolto --fusione <sha> --notes "…" --frase "…"`: già risolto
 //         su main, si chiude senza ramo (regola 5 della spec; il server ricontrolla la fusione). Un doppione aggiunge
