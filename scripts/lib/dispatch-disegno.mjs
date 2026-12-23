@@ -1,4 +1,4 @@
-// disegno.mjs — il passo di disegno di un primo lavoro (#3488): dispatch prepara il fascicolo per l'agente che scrive la
+// dispatch-disegno.mjs — il passo di disegno di un primo lavoro (#3488): dispatch prepara il fascicolo per l'agente che scrive la
 // pagina prima del codice, e il blocco che dice a chi lavora come lanciarlo. Chi la consegna: routine-channel.mjs
 // (`deliver pagina`). Regole e prove: tests/unit/disegno.test.mjs.
 
