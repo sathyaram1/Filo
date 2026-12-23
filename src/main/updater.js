@@ -1273,6 +1273,8 @@ module.exports = {
   riavviaDallaHome,
   aggiornaDaChat,
   statoAggiornamento,
+  pulsantePerLaChat,
+  versioneInUso,
   avvisaSeAggiornamentoBloccato,
   avvisaInstallazioneFallita,
   installatoreValido,
