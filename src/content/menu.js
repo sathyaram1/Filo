@@ -100,7 +100,7 @@
       return true;
     }
     // Il menu dell'icona col fuoco, dalla tastiera: il tasto Menu o Maiusc+F10.
-    if (!inSub && dentro && (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) && attivo.dataset.snVarianti === '1') {
+    if (!inSub && dentro && (k === 'ContextMenu' || (k === 'F10' && e.shiftKey)) && menuDellIcona.has(attivo)) {
       // Per chiamata diretta, mai con un evento: uno script del sito ne fabbricherebbe uno uguale.
       menuDellIcona.get(attivo)?.();
       return true;
