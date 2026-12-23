@@ -103,7 +103,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
   const casa = cartellaTemporanea('android-finto-');
   const [repo, java, sdk, gradle] = ['repo', 'java', 'sdk', 'gradle'].map((d) => join(casa, d));
   const bin = join(casa, 'bin');
-  const zip = 'gli strumenti dell\'SDK';
+  const zip = 'un archivio';
   for (const f of COPIA) {
     mkdirSync(dirname(join(repo, f)), { recursive: true });
     copyFileSync(join(ROOT, f), join(repo, f));
