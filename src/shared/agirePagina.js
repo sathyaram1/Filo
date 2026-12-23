@@ -27,6 +27,10 @@
   // «I miei ordini», «Mes commandes»: lo storico è il possessivo col plurale; «Payer mes billets» e «Valider ma commande» comprano.
   const NON_ACQUISTO = /\b(annulla|cancel|stornieren|annuler|cancelar|traccia|tracking|track|stato|status|storico|history|cronologia|dettagli|dettaglio|details|metodi|metodo|method|methods|modifica|edit|change|cambia|riepilogo|summary|ricevuta|receipt|fattura|invoice|reso|resi|return|returns|rimborso|refund|sessione|session|logout|esci|aiuto|help|faq|condizioni|termini|terms|policy|privacy|(i miei|le mie|my|mes|mis|meine) (ordini|acquisti|pagamenti|orders|purchases|payments|commandes|achats|paiements|pedidos|compras|pagos|bestellungen|kaufe|einkaufe|zahlungen))\b/;
 
+  // Le scritte che lo scaricamento chiesto in chat può premere (#1829). È un limite in più, non un permesso: «Acquista e
+  // scarica» sta qui dentro, e a dire che compra è `classifica`.
+  const ESPORTA_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as/;
+
   // Le pagine di pagamento dei negozi grandi, dall'indirizzo: lì ogni pulsante può pagare. L'ultima vale per ogni sito,
   // anche con la lingua o la sezione davanti («/it/checkout»).
   const PAGAMENTO = Object.freeze([
