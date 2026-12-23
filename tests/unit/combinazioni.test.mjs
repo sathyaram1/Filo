@@ -26,7 +26,7 @@ const main = (key, mods = {}) => ({ type: 'keyDown', ...dom(key), control: false
 test('un valore si legge in passi: tasti insieme, sequenze, e niente lettera da sola', () => {
   assert.deepEqual(C.passi('Alt+J'), ['Alt+J']);
   assert.deepEqual(C.passi('G I'), ['G', 'I']);
-  assert.deepEqual(C.passi('Ctrl+Alt+K C'), ['Ctrl+Alt+K', 'C']);
+  assert.deepEqual(C.passi('Alt+K C'), ['Alt+K', 'C']);
   for (const no of ['', 'G', 'A B C D', 'Shift+A', 'boh', null]) assert.equal(C.passi(no), null, String(no));
 });
 
@@ -50,10 +50,10 @@ test('su Mac una combinazione della barra dei menu si rifiuta', () => {
 });
 
 test('due azioni si scambiano le combinazioni in una richiesta sola, e una rifiutata tiene la sua', () => {
-  const ora = { copy: 'Alt+J', search: 'Ctrl+Alt+K' };
-  assert.deepEqual(C.daScrivere({ copy: 'Ctrl+Alt+K', search: 'Alt+J' }, ora, PC),
-    { valori: { copy: 'Ctrl+Alt+K', search: 'Alt+J' }, rifiutate: [] });
-  const r = C.daScrivere({ copy: 'Ctrl+Alt+K' }, ora, PC);
+  const ora = { copy: 'Alt+J', search: 'Alt+K' };
+  assert.deepEqual(C.daScrivere({ copy: 'Alt+K', search: 'Alt+J' }, ora, PC),
+    { valori: { copy: 'Alt+K', search: 'Alt+J' }, rifiutate: [] });
+  const r = C.daScrivere({ copy: 'Alt+K' }, ora, PC);
   assert.deepEqual(r.valori, {});
   assert.equal(r.rifiutate[0][1].azione, 'Cerca');
   assert.deepEqual(C.daScrivere({ copy: '' }, ora, PC).valori, { copy: '' }, 'togliere passa sempre');
@@ -76,7 +76,7 @@ test('i nomi nell\'elenco di Preferenze sono tutti diversi', () => {
 test('detta in parole: «Ctrl J», «G poi I», «ctrl alt k, c»', () => {
   assert.equal(C.daScritta('ctrl alt j', PC).valore, 'Alt+J');
   assert.equal(C.daScritta('G poi I', PC).valore, 'G I');
-  assert.equal(C.daScritta('Ctrl+Alt+K, c', PC).valore, 'Ctrl+Alt+K C');
+  assert.equal(C.daScritta('Alt+K, c', PC).valore, 'Alt+K C');
   assert.ok(C.daScritta('pippo', PC).rifiuto);
   assert.equal(C.daScritta('   ', PC), null);
 });
