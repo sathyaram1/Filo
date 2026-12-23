@@ -847,7 +847,7 @@ test('(P) le strade che non scrivono la riga del ripiego lo dicono con un avviso
 });
 
 // La riga sotto la risposta e l'avviso sono la stessa frase: le chiamate che accompagnano la
-// richiesta (Filo che impara dalla chat, i lavori sulla pagina) non la ripetono in un avviso. L'avviso è di Filo e sta
+// richiesta (i lavori sulla pagina) non la ripetono in un avviso. L'avviso è di Filo e sta
 // nella barra della finestra (#1509): si guarda lì, con la finestra davanti come chi usa Filo.
 async function osservaAvvisi(app, { davanti = true } = {}) {
   await finestraDavanti(app, davanti);
