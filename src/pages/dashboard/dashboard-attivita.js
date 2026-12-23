@@ -1889,7 +1889,7 @@
         if (fatto.length > 140) btn.title = fatto;
         else if (!(r && r.executed)) btn.title = guasto;
         // #874 — il sistema ha detto no dopo l'OK (un permesso, una rete fuori portata): la frase e, se serve, il tasto.
-        if ((type === 'BLUETOOTH' || type === 'WIFI') && r && !r.executed && r.output && r.output.frase) {
+        if (['BLUETOOTH', 'WIFI', 'BATTERIA'].includes(type) && r && !r.executed && r.output && r.output.frase) {
           btn.textContent = `✗ ${r.output.frase}`;
           if (r.output.apri) btn.after(bottonePermesso({ ...a, _executed: false, _output: r.output }));
         }
