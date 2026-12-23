@@ -2203,9 +2203,28 @@
     } catch (_) {}
   }
 
+  // La stima viene dal modello che disegna adesso e da chi paga: si rifà a ogni cambio delle impostazioni, e vince l'ultima chiesta.
+  let stimaImmaginiN = 0;
+  async function stimaImmagini() {
+    const n = ++stimaImmaginiN;
+    const S = window.SN_STIMA_COSTO;
+    let s = null;
+    try {
+      const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_FUNZIONE, action: window.SN_CONST.ACTIONS.IMAGE_GEN });
+      s = r && r.ok ? r.stima : null;
+    } catch (_) {}
+    if (n !== stimaImmaginiN) return;
+    const mese = S.alMese(s, S.IMMAGINI_AL_MESE);
+    const testo = mese
+      ? `(${mese} con una al giorno${s.attesa ? `, ognuna in ${s.attesa}` : ''})`
+      : `(costo al mese —${s && s.breve ? `: ${s.breve}` : ''})`;
+    if ($('creaImmaginiStima').textContent !== testo) $('creaImmaginiStima').textContent = testo;
+  }
+
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.
   function riallinea(settings) {
+    stimaImmagini();
     if (!caricato || !settings) return;
     if (!sceltaInCorso) mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     riempi(settings, (k) => !toccati.has(k) && valoreDelCampo(k) !== valoreSalvato(settings, k));
