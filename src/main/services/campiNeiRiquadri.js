@@ -3,6 +3,8 @@
 // Coordinate della finestra della pagina principale; le regole dei campi stanno in src/shared/campiSegreti.js.
 
 const { riquadroArrivato } = require('./riquadroArrivato');
+const { chiediAlFrame } = require('./domandeAiFrame');
+const { RE_CON_PRELOAD } = require('../../preload/vie-dei-riquadri.js');
 
 const ATTESA_MS = 1000;
 const ATTESA_COMPONENTI_MS = 2500;
