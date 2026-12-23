@@ -2,7 +2,7 @@
 // modello (#2505). L'esito resta accanto al clone per la consegna della stessa punta. Regole: tests/unit/provaTestNuovi.test.mjs.
 // Uso: node scripts/prova-test-nuovi.mjs [--base <sha>] [--server <clone>] [--json]
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
