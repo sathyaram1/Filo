@@ -25,8 +25,9 @@ async function segnate(testo, lingua = 'it') {
   const parole = C.parole(testo).map((p) => p.parola.replace(/’/g, "'"));
   const v = await D.sbagliate(parole);
   const sbagliate = new Set(parole.filter((_, i) => v[i]));
-  return [...C.erroriFissi(testo, { attaccati }), ...C.candidatiDizionario(testo, { sbagliata: (p) => sbagliate.has(p), attaccati })]
-    .map((s) => s.segment);
+  return C.senzaSovrapposti([
+    ...C.erroriFissi(testo, { attaccati }), ...C.candidatiDizionario(testo, { sbagliata: (p) => sbagliate.has(p), attaccati }),
+  ]).map((s) => s.segment);
 }
 
 test('una parola sbagliata col punto attaccato a una parola corta è segnata, anche se la fine è un dominio vero', async () => {
