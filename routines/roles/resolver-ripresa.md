@@ -67,6 +67,10 @@ porta solo l'ultima.
 
 <!-- includi: _cornice-feedback.md -->
 
+`payload.pagina`, se c'è, è la pagina di disegno del primo lavoro: non si
+rifà. La scelta dell'owner vale più della pagina, e dove te ne stacchi lo
+scrivi come dice «La consegna porta la prova accanto».
+
 1. Applica la scelta dell'owner al codice del ramo, e chiudi i rilievi rimasti.
    Se il lavoro era appena cominciato (una domanda fatta prima di scrivere
    codice), è un lavoro intero: vale il ruolo di chi risolve, criteri
