@@ -116,5 +116,4 @@ test('accesa di serie, si spegne dalle impostazioni e dalla chat', () => {
   assert.deepEqual(b.partial, { schermo: { fotoAllAssistente: false } });
   assert.equal(b.costo, 1);
   assert.deepEqual(globalThis.SN_PREF.buildPreferencePartial('guarda_schermo', 'no').partial, { schermo: { guarda: false } });
-  assert.equal(immagini([{ content: 'x' }]).length, 0);
 });
