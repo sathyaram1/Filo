@@ -944,7 +944,6 @@ const PREPARA = {
   TIENI_APERTA: preparaSempreAperta,
   NON_TENERE_APERTA: preparaSempreAperta,
   CHIUDI_SCHEDE: preparaChiudiSchede,
-  SCARICA_FILE: preparaPulsante,
 };
 
 module.exports = {
