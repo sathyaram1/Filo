@@ -145,5 +145,5 @@ test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il c
   await expect(shell.locator('.link-posto')).toBeVisible();
   await shell.screenshot({ path: resolve(SHOTS, 'anteprima-scheda.png') });
   await menu.icona('share').hover();
-  await expect(fila.locator('.link-posto')).toBeHidden();
+  await expect(shell.locator('.link-posto')).toBeHidden();
 });
