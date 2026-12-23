@@ -1092,7 +1092,8 @@ function registerIpcHandlers() {
     return win._filoTabs?.barra || null;
   };
   ipcMain.on('barra:dalla-shell', (event, dati) => { barraDellaShell(event)?.dallaShell(dati); });
-  ipcMain.on('barra:commuta', (event) => { barraDellaShell(event)?.commuta('clic'); });
+  // La maniglia non è una strada contata, la voce del tasto destro sulla fila sì (#2097).
+  ipcMain.on('barra:commuta', (event, dati) => { barraDellaShell(event)?.commuta('clic', dati?.via === 'tasto_destro_altro' ? dati.via : ''); });
   ipcMain.on('barra:chiudi', (event) => { barraDellaShell(event)?.chiudi(); });
   ipcMain.on('barra:menu-maniglia', (event, dati) => { barraDellaShell(event)?.menuDellaManiglia(dati); });
 
