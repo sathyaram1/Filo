@@ -100,7 +100,7 @@ test('una bozza che non arriva lo dice, e il clic la riprova', async ({ openTab 
   const dq = await dettaglio(page, 'D-31');
   const img = dq.locator('.mg-dq-opzione[data-indice="0"] img');
   await page.evaluate((u) => window.__apri(u, null), link(1));
-  await expect(img).toHaveAttribute('title', 'La bozza non si è caricata: clic per riprovare');
+  for (const a of ['alt', 'title']) await expect(img).toHaveAttribute(a, 'La bozza non si è caricata: clic per riprovare');
   await page.screenshot({ path: 'tests/.shots/bozze-fallita.png' });
   await img.click();
   await expect(img).not.toHaveAttribute('title');
