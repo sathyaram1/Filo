@@ -1629,28 +1629,19 @@ async function bloccoDaRiscrivere(root, commit = '') {
     if (commit) return { errore: `il commit ${commit} non si legge qui: scarica main (git fetch origin main) e riprova` };
     v.motivo = `il registro delle novità di ${v.sha.slice(0, 12)} non si legge`;
   }
-  return { blocco: await bloccoInCima(root), commit: '', motivo: v.motivo };
+  const note = noteDellaCartella(root);
+  return { blocco: note[0] || null, note, commit: '', motivo: v.motivo };
 }
 
-async function bloccoInCima(root) {
-  const f = join(root, 'src', 'shared', 'patchNotes.js');
-  const g = globalThis;
-  const prima = g.SN_PATCH_NOTES;
-  try {
-    const { createRequire } = await import('node:module');
-    const req = createRequire(import.meta.url);
-    delete req.cache[req.resolve(f)];
-    req(f);
-    return (g.SN_PATCH_NOTES && g.SN_PATCH_NOTES.NOTES && g.SN_PATCH_NOTES.NOTES[0]) || null;
-  } finally { if (prima !== undefined) g.SN_PATCH_NOTES = prima; }
+function noteDellaCartella(root) {
+  try { return (leggiNote(readFileSync(join(root, 'src', 'shared', 'patchNotes.js'), 'utf8')) || {}).note || []; } catch (_) { return []; }
 }
 
-async function indiceCapacita(root) {
-  try {
-    const { createRequire } = await import('node:module');
-    createRequire(import.meta.url)(join(root, 'src', 'shared', 'capabilities.js'));
-    return globalThis.SN_CAPABILITIES.renderIndexForPrompt();
-  } catch (e) { return `(manifesto non letto: ${unaRiga(e.message).slice(0, 200)})`; }
+/** Il manifesto delle capacità della cartella: senza, un punto non si controlla e il redattore si ferma. */
+async function leggiManifesto(root) {
+  const { createRequire } = await import('node:module');
+  createRequire(import.meta.url)(join(root, 'src', 'shared', 'capabilities.js'));
+  return globalThis.SN_CAPABILITIES;
 }
 
 // ── La chat (§ 9) ───────────────────────────────────────────────────────────
