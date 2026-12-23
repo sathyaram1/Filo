@@ -157,6 +157,7 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   await azzera.click();
   await expect(azzera).toHaveText('Rimetti i conti di prima');
   await expect.poll(apri).toEqual(prima);
+  await davanti(pref);
   await azzera.click();
   await expect(azzera).toHaveText('Azzera i conti d\'uso');
   await expect.poll(async () => (await apri())[0]).toBe(ultima);
