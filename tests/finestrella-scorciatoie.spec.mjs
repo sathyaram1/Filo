@@ -72,6 +72,9 @@ test('Alt+H col cursore nel campo della finestrella apre l\'Aiuto nella finestra
   await apriFinestrella(app, sito, 'h2934a');
   await premiNellaFinestrella(app, 'h2934a', 'H', ['alt']);
   await expect.poll(async () => (await finestre(app)).map((f) => f.aiuto), { timeout: 10000, message: 'l\'Aiuto deve aprirsi nella finestra d\'origine' }).toEqual(['aperto']);
+  // La X dopo dice che i tasti arrivano al sito: Alt+H no.
+  await premiNellaFinestrella(app, 'h2934a', 'X', []);
+  await expect.poll(() => tastiArrivatiAlSito(app, 'h2934a'), { timeout: 5000 }).toContain('X');
   expect(await tastiArrivatiAlSito(app, 'h2934a')).not.toContain('Alt+H');
 });
 
