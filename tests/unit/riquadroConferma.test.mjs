@@ -289,7 +289,7 @@ test('un elenco di siti che allenta fa scrivere il sito; le protezioni accese di
   assert.equal(togli.parole, 'sblocca example.org');
   assert.equal(dato(togli), 'example.org');
   const fidati = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_fidati_programmi', valore: 'aggiungi programmi.example' }, { impostazioni: at });
-  assert.equal(fidati.parole, 'aggiungi programmi.example');
+  assert.equal(fidati.parole, 'fidati di programmi.example');
   const pubblicita = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'blocco_pubblicita', valore: false }, { impostazioni: at });
   assert.equal(pubblicita.parole, 'spegni pubblicità');
   assert.equal(titolo(pubblicita), 'Spegnere il blocco di pubblicità e tracker?');
