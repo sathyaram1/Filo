@@ -55,14 +55,11 @@ if (process.env.FILO_PREPARA_IMPOSTAZIONI !== '1') process.env.FILO_PREPARA_IMPO
 export default defineConfig({
   testDir: './tests',
   testMatch: /.*\.spec\.(js|mjs)$/,
-  // Le prove dei giri di verifica (tests/verifica/<numero>/) restano nel ramo
-  // ma NON entrano nella suite completa: quelle di un solo feedback costano
-  // otto minuti e mezzo (misurato il 9/09/2026 su #495), e la suite completa
-  // dal 2026-09-15 gira SOLO in GitHub Actions, a ogni fusione su main
-  // (suite.yml): nessun ruolo e nessuna sessione la lancia.
-  // Si lanciano per numero (`npx playwright test tests/verifica/<numero>`:
-  // il filtro si spegne da solo quando la cartella è nominata sulla riga di
-  // comando), oppure tutte con FILO_TEST_VERIFICA=1.
+  // Le prove dei giri di verifica vivono nel ramo e non arrivano su main
+  // (patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md):
+  // una raccolta senza nominarle non le prende. `npx playwright test
+  // tests/verifica/<numero>` spegne il filtro da sé, FILO_TEST_VERIFICA=1 le
+  // include tutte.
   testIgnore: (process.env.FILO_TEST_VERIFICA === '1' || process.argv.some((a) => /tests[\\/]verifica/.test(a)))
     ? []
     : [/[\\/]tests[\\/]verifica[\\/]/],
