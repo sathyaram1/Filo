@@ -1514,33 +1514,23 @@
     if (r.bottom > window.innerHeight - 4) f.classList.add('sn-menu-frase-sopra');
   }
 
-  // Il menu dell'icona (#2555): le varianti dello stesso verbo su un altro oggetto, come testo. Non ha un livello sotto.
-  function apriVarianti(b, it) {
-    if (it.cronologia && typeof it.cronologia === 'object') {
-      const c = it.cronologia;
-      openSubmenu(b, Array.isArray(c.history) ? c.history : [], { onPick: c.onPick, onRemove: c.onRemove, onClear: c.onClear });
-      if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; }
-      return true;
-    }
-    const voci = (Array.isArray(it.varianti) ? it.varianti : []).filter((x) => x && typeof x.onClick === 'function');
-    if (!voci.length) return false;
-    openGenericSubmenu(b, voci.map((x) => ({
-      label: x.label || testoDelNome(x),
-      onClick: x.onClick,
-      bersaglio: x.bersaglio,
-      disabled: !!x.disabled,
-    })));
-    if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; }
-    return true;
+  // Il menu dell'icona (menuDellIcona.js): un sottomenu di testo che resta finché non si sceglie o si clicca altrove.
+  function fissaIlSub(b) { if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; } }
+  function riposaIlSub() {
+    const m = activeMenu;
+    if (m && m.subRoot && m.subRoot.isConnected && m.subAnchor && m.subAnchor.isConnected) placeSub(m.subRoot, m.subAnchor, m.subMode);
   }
-
-  function apriValori(b, it) {
-    const valori = it.valore && Array.isArray(it.valore.valori) ? it.valore.valori : [];
-    if (!valori.length) return false;
-    openGenericSubmenu(b, valori.map((x) => ({ label: `${x.scelto ? '✓ ' : ''}${x.label}`, onClick: x.onClick })));
-    if (activeMenu) { activeMenu.subOwner = b; activeMenu.subLocked = true; }
-    return true;
+  // La cronologia ha già il suo lavoro da fare alla chiusura: si aggiunge, non si sostituisce.
+  function alChiudersiDelSub(fn) {
+    if (!activeMenu) return;
+    const prima = activeMenu.subAllaChiusura;
+    activeMenu.subAllaChiusura = () => { try { prima?.(); } finally { fn(); } };
   }
+  const DellIcona = global.SN_MENU_DELL_ICONA?.crea({
+    apriLista: (b, voci) => { openGenericSubmenu(b, voci); fissaIlSub(b); },
+    apriCronologia: (b, voci, h) => { openSubmenu(b, voci, h); fissaIlSub(b); },
+    chiudi: close, riposa: riposaIlSub, alChiudersi: alChiudersiDelSub, nomeDi: testoDelNome, usata, tieniIlFuoco: keepPageFocus,
+  }) || null;
 
   function makeRowButton(sub, opts = {}) {
     const b = document.createElement('button');
