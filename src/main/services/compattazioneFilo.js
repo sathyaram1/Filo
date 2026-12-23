@@ -579,7 +579,7 @@ const correggiRiga = (idRiga, testo, incognito = null) => cambia(incognito, (s) 
   const r = g || conId(s.ore, idRiga);
   const t = r && L().conTesta(r.testo, testo);
   if (!t) return null;
-  const nuova = (l) => l.map((x) => (x === r ? { ...x, testo: t, corretta: new Date().toISOString() } : x));
+  const nuova = (l) => l.map((x) => (x.id === r.id ? conPrima({ ...x, testo: t, corretta: new Date().toISOString() }, [r]) : x));
   if (g) { s.giorni = nuova(s.giorni); return { esito: t }; }
   const rifai = scopri(s, r);
   s.ore = nuova(s.ore);
