@@ -1,0 +1,82 @@
+// I programmi che scripts/android.mjs lancia, finti: java (sdkmanager e Gradle), jar, curl, adb. Cosa rispondono sta in
+// scena.json, nella cartella di androidFinto.mjs, che li mette al posto di quelli veri; ciò che ricevono va in lanci.txt.
+
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+
+const [casa, programma, ...args] = process.argv.slice(2);
+const scena = JSON.parse(readFileSync(join(casa, 'scena.json'), 'utf8'));
+const scrivi = (f, testo) => { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, testo); };
+const segna = (riga) => appendFileSync(join(casa, 'lanci.txt'), `${riga}\n`);
+
+/** La voce della scena per questa volta: ogni chiamata ne consuma una. */
+function prossima(nome, voci = []) {
+  const f = join(casa, `volta.${nome}`);
+  const n = existsSync(f) ? Number(readFileSync(f, 'utf8')) : 0;
+  writeFileSync(f, String(n + 1));
+  return voci[n];
+}
+const esce = (codice, testo = '') => { process.stdout.write(testo); process.exit(codice); };
+const cade = (nome, voci, sempre) => { const t = prossima(nome, voci) || sempre; if (t) esce(1, t); };
+
+function sdkmanager() {
+  segna(`sdkmanager ${args.slice(args.indexOf('--verbose')).join(' ')}`);
+  cade('sdk', scena.sdk);
+  for (const p of args.filter((a) => /^(?:platform-tools$|platforms;|build-tools;)/.test(a))) scrivi(join(process.env.ANDROID_HOME, ...p.split(';'), 'package.xml'), '');
+}
+
+function gradle() {
+  segna(`gradle ${args.slice(args.indexOf('--console=plain') + 1).join(' ')}`);
+  if (args.includes('--version')) {
+    cade('wrapper', scena.wrapper);
+    scrivi(join(process.env.GRADLE_USER_HOME, 'wrapper', 'dists', scena.distribuzione, 'x', 'gradle'), '');
+    return;
+  }
+  cade('gradle', scena.gradle, scena.sempre);
+  const deposito = args.find((a) => a.startsWith('-PfiloDeposito='))?.split('=')[1];
+  if (!deposito || !args.includes('--offline')) esce(1, `Gradle finto: senza deposito o senza --offline andrebbe in rete: ${args.join(' ')}\n`);
+  for (const strato of scena.chiede) {
+    const mancano = strato.filter((f) => !existsSync(join(deposito, f)));
+    if (mancano.length) esce(1, `${mancano.map((f) => `> Could not find ${basename(f)}.\n     Searched in the following locations:\n       - file:${join(deposito, f)}\n`).join('')}\nBUILD FAILED\n`);
+  }
+  if (args.includes('--write-verification-metadata')) {
+    writeFileSync(scena.fileImpronte, scena.impronte);
+    if (scena.impronteRosse) esce(1, 'e: errore a metà\n');
+  }
+  esce(0, 'BUILD SUCCESSFUL\n');
+}
+
+function curl() {
+  if (args.includes('--version')) esce(0, `curl ${scena.curl || '8.5.0'} (finto)\n`);
+  if (!args.includes('-K')) {
+    segna(`curl ${args.at(-1)}`);
+    const t = prossima('strumenti', scena.strumenti);
+    if (t) esce(56, t);
+    scrivi(args[args.indexOf('-o') + 1], scena.zip);
+    return;
+  }
+  const voci = [...readFileSync(0, 'utf8').matchAll(/^url = "(.*)"\noutput = "(.*)"$/gm)];
+  let uscita = '';
+  voci.forEach(([, url, qui], i) => {
+    segna(`curl ${url}`);
+    const risposta = prossima(url.replaceAll('/', '_'), scena.rete[basename(url)]) || (url in scena.pubblicati ? 'ok' : '404');
+    if (risposta === 'ok') writeFileSync(qui, scena.pubblicati[url]);
+    if (risposta === 'altro file') writeFileSync(qui, 'non sono io');
+    uscita += {
+      ok: `${i}\t200\t\t\n`,
+      'altro file': `${i}\t200\t\t\n`,
+      404: `${i}\t404\t\t\n`,
+      '404 finto': `${i}\t404\t70235\t\n`,
+      429: `${i}\t429\t35149\t\n`,
+      vietato: `${i}\t000\t\tCONNECT tunnel failed, response 403\n`,
+      cade: `${i}\t000\t\tRecv failure: Connection reset by peer\n`,
+    }[risposta];
+  });
+  esce(0, uscita);
+}
+
+if (programma === 'java' && args[0] === '-version') { process.stderr.write('openjdk version "21.0.1"\n'); process.exit(0); }
+if (programma === 'java') (args.some((a) => a.includes('SdkManagerCli')) ? sdkmanager : gradle)();
+if (programma === 'jar') { segna('jar'); scrivi(join(process.cwd(), 'cmdline-tools', 'lib', 'sdkmanager-classpath.jar'), ''); }
+if (programma === 'curl') curl();
+if (programma === 'adb') { segna(`adb ${args.join(' ')}`); esce(0, `List of devices attached\n${scena.telefoni}\n`); }
