@@ -294,7 +294,8 @@
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    const consuma = o.consumi && Array.isArray(o.consumi.righe) ? o.consumi.righe.filter((x) => x && (x.tipo === 'programma' || x.tipo === 'scheda')) : [];
+    return [...di(o.elenco), ...di(o.nuovi), ...di(o.nuove), ...di(consuma), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
   }
 
