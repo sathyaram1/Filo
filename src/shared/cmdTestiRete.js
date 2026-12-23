@@ -71,6 +71,8 @@
         const d = senza(parola);
         const p = (PROGRAMMA.exec(d) || [])[1];
         if (p || !PRIMA[fam].test(d)) prog = p ? p.toLowerCase() : '';
+        // Il `/c` di `cmd /c curl` si leggerebbe come il disco C.
+        if (p && fam !== 'posix') out = out.replace(/(^|[^\w.\\/-])cmd(?:\.exe)?\s+\/c\s+$/i, '$1');
         out += parola;
         continue;
       }
