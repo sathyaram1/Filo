@@ -4,7 +4,6 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { serviSiti } from './helpers/reteChiusa.mjs';
-import { statoDi } from './helpers/riquadri.mjs';
 
 // Le pagine https dei test le serve Filo stesso: niente rete, e i verdetti sui siti restano fuori.
 async function servi(app, pagine) {
