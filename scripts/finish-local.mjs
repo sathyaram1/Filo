@@ -603,10 +603,12 @@ export { SECONDI_PER_SPEC, MINUTI_UNIT };
 export function stimaDurataControlli(nSpec, tettoMin = 0, { android = false } = {}) {
   const gruppi = (Array.isArray(nSpec) ? nSpec : [nSpec]).map((g) => Math.max(0, Math.floor(Number(g) || 0)));
   const n = gruppi.reduce((s, g) => s + g, 0);
-  const da = MINUTI_UNIT[0] + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
-  const a = MINUTI_UNIT[1] + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
-  const cosa = n ? `unit più ${n} spec, circa mezzo minuto l'uno con un worker` : 'solo unit, nessuno spec scelto';
-  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin) : 1;
+  const [androidDa, androidA] = android ? MINUTI_ANDROID : [0, 0];
+  const da = MINUTI_UNIT[0] + androidDa + Math.floor((n * SECONDI_PER_SPEC[0]) / 60);
+  const a = MINUTI_UNIT[1] + androidA + Math.ceil((n * SECONDI_PER_SPEC[1]) / 60);
+  const cosa = `${n || android ? 'unit' : 'solo unit'}${android ? `, prove Android (da ${androidDa} a ${androidA} minuti, i più lunghi se l'SDK e le librerie sono da scaricare)` : ''}`
+    + (n ? ` più ${n} spec, circa mezzo minuto l'uno con un worker` : ', nessuno spec scelto');
+  const lanci = tettoMin > 0 ? lanciPrevisti(gruppi, tettoMin, { android }) : 1;
   const oltre = lanci > 1
     ? `\n  Più del tetto di un lancio (${tettoMin} minuti): mi fermo fra un lotto e l'altro, e il rilancio sullo stesso commit riprende dai verdi. Servono fino a ${lanci} lanci.`
     : '';
