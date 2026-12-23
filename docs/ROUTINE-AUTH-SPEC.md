@@ -1053,13 +1053,32 @@ token.
   biglietto e un lavoro che tocca il server solo se serve arrivano al ruolo.
 - **Checkout e cherry-pick non li scrive l'agente** (#1647): il classificatore
   li ferma, e fra un permesso in più e uno strumento l'owner ha scelto lo
-  strumento (D-359). Il classificatore non giudica quello che lo strumento fa:
-  i limiti stanno quindi nel codice (`scripts/lib/porta-commit.mjs`).
-  `porta-ramo` porta nel clone solo i tentativi di prima che dispatch ha scritto
-  alla consegna, `porta-commit` solo i commit nati in quel deposito dall'inizio
-  del lavoro (reflog), e nel clone si lavora solo sul ramo del lavoro.
-  `punta-nuova` fa il commit vuoto. Nessuno spinge o tocca main. Il merge di
-  `origin/main` resta un comando, coperto dalle regole del preflight.
+  strumento (D-359; le decisioni con la D stanno nella sezione Domande, non nel
+  repo, e arrivano a chi lavora in `payload.decisioni`). Il classificatore non
+  giudica quello che lo strumento fa: i limiti stanno nel codice
+  (`scripts/lib/porta-commit.mjs`). `porta-ramo` porta nel clone solo i
+  tentativi di prima che dispatch ha scritto alla consegna, mai quello di un
+  altro feedback; `porta-commit` solo i commit nati in quel deposito
+  dall'inizio del lavoro (reflog), e uno scaricato non diventa nato qui con un
+  rebase, un cherry-pick o un amend. Nel clone si lavora solo sul ramo del
+  lavoro. `punta-nuova` fa il commit vuoto. Nessuno spinge o tocca main. Il
+  merge di `origin/main` resta un comando, coperto dalle regole del preflight.
+- **Questi limiti fermano un errore, non un agente ostile.** Ramo, elenco e ora
+  d'inizio stanno in `.claude/branch-expect.json`, e chi ha una shell può
+  scrivere quel file, cambiare il reflog o ricopiare a mano il contenuto di un
+  altro: succedeva anche prima, con fetch, rebase e merge già permessi. Che un
+  commit sia di chi lavora non prova quindi da dove viene il contenuto. Contro
+  un agente ingannato valgono i passi che non dipendono da lui: il server, che
+  registra solo il ramo del biglietto, la verifica, il controllo di sicurezza
+  sul diff intero e il cancello.
+- **La barra dei crediti** (`statusLine` in `.claude/settings.json`, #1595) sta
+  nelle impostazioni del repo per scelta dell'owner (D-87), così gira anche
+  sull'altro account. Esegue lo `statusline.mjs` del ramo aperto, coi permessi
+  di chi apre la sessione. Un ramo non controllato poteva già farlo, con una
+  riga sua in quel file: aprire una sessione su un ramo è fidarsi del ramo, con
+  o senza la barra. Un diff che tocca `scripts/statusline.mjs`, ciò che importa
+  o `.claude/settings.json` si legge quindi come codice che gira sul PC
+  dell'owner con le sue credenziali.
 - **Il passo dell'owner**: la routine dei lavori server ha fra i suoi
   repository sia Filo sia `sathyaram1/filo-security` (claude.ai/code/routines,
   impostazioni avanzate). Senza, git-server dice che manca l'aggancio.
