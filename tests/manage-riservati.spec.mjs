@@ -102,7 +102,7 @@ test('un tetto storto si rifiuta col suo intervallo e non parte; il resto della 
   for (const storto of ['0', '41', '']) {
     await tetto.fill(storto);
     await page.locator('#mgRiservatiTettoSave').click();
-    await expect(page.locator('#mgRiservatiTettoMsg')).toHaveText('Sessioni della routine riservati: ci vuole un numero intero da 1 a 20. Non salvato.');
+    await expect(page.locator('#mgRiservatiTettoMsg')).toHaveText('Sessioni della routine riservati: ci vuole un numero intero da 1 a 40. Non salvato.');
   }
   expect(await page.evaluate(() => window.__scritti)).toEqual([]);
   await expect(page.locator('#mgMaxSessions')).toHaveValue('4');
