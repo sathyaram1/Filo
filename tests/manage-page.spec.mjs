@@ -2038,8 +2038,9 @@ test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore
   }, fb);
   const ultimo = page.locator('#mgFiduciaBtn');
   await expect(ultimo).toBeVisible();
+  // La fila larga quanto basta a «🤝 Fidato» nella riga sopra, ma non a «🤝 Segna fidato».
   await page.evaluate(() => {
-    const fila = document.querySelector('#mgOwnerBar .mg-owner-tasti');
+    const fila =document.querySelector('#mgOwnerBar .mg-owner-tasti');
     const b = document.getElementById('mgFiduciaBtn');
     fila.style.width = '2000px';
     fila.style.flex = 'none';
