@@ -561,7 +561,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     });
   } : null;
   // Il nome dell'azione arriva prima degli argomenti: la scheda dice subito «Cerco sul web…».
-  const idChiamate = GiroAzioni.idDelleChiamate();
+  const idChiamate = ripresa ? ripresa.idChiamate : GiroAzioni.idDelleChiamate();
   const onToolCall = canPush
     ? (c) => push('filo:action', { kind: 'start', type: String(c.name || '').toUpperCase(), callId: idChiamate.id(c.id) })
     : null;
