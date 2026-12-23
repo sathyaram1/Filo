@@ -13,6 +13,7 @@ const { avvisoIndirizzoFermato, avvisoSenzaRete, avvisoDallaPagina } = require('
 const AperturaRifiutata = require('../services/aperturaRifiutata');
 const { navigazioneVersoFilo, paginaDeiBloccati } = require('../services/navigazioneVersoFilo');
 const MenuDiRiserva = require('../menuDiRiserva');
+const LogPagine = require('./logPagine');
 require('../../shared/authPopup');
 const { isAuthPopup } = globalThis.SN_AUTH_POPUP;
 require('../../shared/downloadTabs');
