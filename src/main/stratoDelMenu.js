@@ -269,9 +269,10 @@ class StratoDelMenu {
     const m = { id: r.id, wc: r.wc, frame: r.frame, nodo: r.nodo, cronologia: null, pronto: false, coda: r.coda, rispondi: r.rispondi, dalClic: c.alle };
     this.menu = m;
     // L'icona Incolla sta nella griglia a icone (#2555), fra le icone in vista o dietro il «+».
-    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).some((it) => it && it.$incolla === true);
+    const incollaIn = (lista) => (Array.isArray(lista) ? lista : []).find((it) => it && it.$incolla === true);
     const conIncolla = incollaIn(r.menu.items)
-      || r.menu.items.some((it) => it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items)));
+      || r.menu.items.reduce((si, it) => si || (it && it.type === 'row' && (incollaIn(it.items) || incollaIn(it.altro && it.altro.items))), null);
+    m.campo = conIncolla ? String(conIncolla.$campo || '') : '';
     // Un tasto destro appena aperto Filo trova lo strato ancora in caricamento: lo aspetta, non perde il menu.
     const [impostazioni, cronologia, pronta] = await Promise.all([
       require('./services/handlers').getEffectiveSettings().catch(() => null),
