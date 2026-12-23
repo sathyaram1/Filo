@@ -1270,7 +1270,9 @@ async function statoPerChat() {
   if (!frescoPer(chiesto)) {
     await Promise.race([leggiAdesso(), new Promise((r) => setTimeout(r, ATTESA_PRIMA_LETTURA_MS + 500))]);
   }
-  return frescoPer(chiesto) ? stato : null;
+  if (!frescoPer(chiesto)) return null;
+  const durata = stato && stato.batteria ? require('./batteria').durataPerChat() : null;
+  return durata ? { ...stato, batteriaDurata: durata } : stato;
 }
 
 // #2394 — su Windows gli elenchi di comandiSistema.js li legge il PowerShell di questo lettore, già acceso: si tiene
