@@ -20,13 +20,6 @@ export function ambienteViaProxy(base) {
   return { ...(base || {}), GIT_TERMINAL_PROMPT: '0' };
 }
 
-/** Il clone cade dentro il checkout di Filo? L'hook di salvataggio lo pubblicherebbe intero. PURA. */
-export function cloneDentroIlRepo(clone, root) {
-  const norm = (p) => (process.platform === 'win32' ? resolve(p).toLowerCase() : resolve(p));
-  const r = relative(norm(root), norm(clone));
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r));
-}
-
 /** Le voci che decidono con quali credenziali e verso dove parla git: quelle del proxy non valgono per filo-security. PURA. */
 export function voceDiAccesso(chiave) {
   const k = String(chiave || '').toLowerCase();
