@@ -43,6 +43,7 @@ const CARTELLA_DATI = {
   'wallet.bin': { frase: 'la chiave dei crediti e il tuo accesso Google' },
   'wallet-stato.bin': { frase: 'l\'ultimo stato del tuo portafoglio letto dal server' },
   'auth.bin': { frase: 'la chiave dei crediti e il tuo accesso Google' },
+  'cassaforte.bin': { frase: 'le password, gli indirizzi e le carte che gli fai salvare' },
   'segreti-letti.bin': { frase: 'E per un mese i segreti letti' },
   'appunti-tolti.json': { frase: 'un\'impronta da cui non si ricava né il testo né l\'immagine' },
   'archivio-schede': { frase: 'le schede aperte e quelle archiviate' },
