@@ -805,11 +805,19 @@
     const tocca = fa ? t(r.tocca) : '';
     const punto = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
     const s = global.document.createElement('span');
-    s.textContent = fa ? `Cosa fa: ${punto(fa)}${tocca ? ` Tocca: ${punto(tocca)}` : ''}` : 'Non sono riuscito a spiegare questo comando.';
+    // Senza la spiegazione resta il comando: lo stesso posto, già riservato, così il clic non cambia bersaglio.
+    s.textContent = fa ? `Cosa fa: ${punto(fa)}${tocca ? ` Tocca: ${punto(tocca)}` : ''}` : `Non sono riuscito a spiegarlo. Il comando: ${String(comando || '').replace(/\s+/g, ' ').trim()}`;
     interoSeTagliato(s);
     el.classList.remove('sn-attende');
     el.removeAttribute('aria-label');
     el.appendChild(s);
+    if (fa) return;
+    const b = global.document.createElement('button');
+    b.type = 'button';
+    b.className = 'sn-confirm-riprova';
+    b.textContent = 'Riprova';
+    b.addEventListener('click', () => { riempiSpiega(el, comando); });
+    el.appendChild(b);
   }
   // «mostra il comando»: la riga tecnica sta dietro un rimando piccolo, a sinistra dei bottoni.
   function rimandoComando(row, comandoEl, aggiorna) {
