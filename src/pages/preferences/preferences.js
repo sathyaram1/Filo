@@ -1106,6 +1106,7 @@
       case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
       case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone(s.menuIcone).chiusura;
       case 'tastieraSchermo.disposizione': return opzioniTastiera(s.tastieraSchermo).disposizione;
       case 'tastieraSchermo.tasto': return opzioniTastiera(s.tastieraSchermo).tasto;
       case 'tastieraSchermo.opacita': return opzioniTastiera(s.tastieraSchermo).opacita;
