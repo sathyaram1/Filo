@@ -17,6 +17,8 @@ const TASTI_DEL_MENU = new Map([['ArrowUp', 'Up'], ['ArrowDown', 'Down'], ['Arro
 const DOPO_IL_CLIC_MS = 5000;
 // Un menu descritto prima che il `context-menu` arrivi lo aspetta così.
 const PRIMA_DEL_CLIC_MS = 1000;
+// Fra la combinazione di tasti e la descrizione del menu che apre.
+const TASTO_MS = 3000;
 // Una voce dello strato vale solo dopo un gesto dell'utente sullo strato stesso, visto qui.
 const GESTO_MS = 5000;
 // Abbondanti: le icone sono SVG, una spiegazione lunga è qualche decina di KB.
