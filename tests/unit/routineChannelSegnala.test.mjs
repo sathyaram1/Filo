@@ -20,6 +20,12 @@ test('deliver fixed --segnala senza file: dice di scrivere la domanda, e non con
   assert.doesNotMatch(r.stderr, /vuole un testo/);
 });
 
+test('un testo per chi ha segnalato oltre il tetto non parte, e dice i due numeri (#3487)', () => {
+  const r = spawnSync(process.execPath, [CANALE, 'deliver', 'status', '--status', 'revision_capability', '--frase', 'a'.repeat(501)], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /lungo 501 caratteri, il massimo è 500/);
+});
+
 test('gli altri campi di testo senza valore dicono ancora «un testo»', () => {
   const r = spawnSync(process.execPath, [CANALE, 'deliver', 'fixed', '--report'], { encoding: 'utf8' });
   assert.notEqual(r.status, 0);
