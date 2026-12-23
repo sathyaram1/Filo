@@ -171,6 +171,7 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   await pref.locator('#menuIconeAnteprima').fill('2000');
   await pref.locator('#menuIconeAnteprima').blur();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuIcone.anteprimaMs)).toBe(2000);
+  await davanti(page);
   await page.locator('#vai').click({ button: 'right' });
   await menu.icona('openTab').hover();
   await page.waitForTimeout(700);
