@@ -143,7 +143,6 @@ async function fattiDelComando(action) {
       }
       await completa(voci.filter((v) => v.percorso).slice(0, CONTATE_MAX));
       action._cancella = { voci, altri: Math.max(0, bersagli.length - VOCI_MAX), completo: detti.completo };
-      return;
     }
     const { ingressi } = C.costoDettaglio(cmd, action._perimetro);
     if (!ingressi.length) return;
