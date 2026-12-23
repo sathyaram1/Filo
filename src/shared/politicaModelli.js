@@ -245,8 +245,8 @@
   }
 
   // ── Coi crediti di Filo ────────────────────────────────────────────────────
-  // Girano solo le tre categorie della politica sui modelli: Anthropic, pesi aperti, modelli stretti ammessi per
-  // nome; gli altri solo con la chiave propria (#830). `weights` è quello dichiarato dalla voce del registro, che vince
+  // Girano solo le quattro categorie della politica sui modelli: Anthropic, pesi aperti, modelli stretti ammessi per
+  // nome, produttori di sole immagini; gli altri solo con la chiave propria (#830). `weights` è quello dichiarato dalla voce del registro, che vince
   // sul nome come per l'interruttore. PURA. Prove: tests/unit/creditiPolitica.test.mjs.
   function creditsAllowModel(modelId, weights) {
     const id = String(modelId == null ? '' : modelId).trim().toLowerCase().replace(/^~/, '');
