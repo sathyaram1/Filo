@@ -38,10 +38,11 @@ ruolo che ti viene consegnato.
     eseguibile: rende `$?` falso anche a esito 0.
 - **Le esplorazioni si delegano** a un sotto-agente; qui resta la conclusione.
   Letture e ricerche vanno a `subagent_type: lettore` (Haiku, sola lettura),
-  il giudizio resta al ruolo: misura in
-  `patterns/le-letture-delegate-girano-su-haiku.md`. Più sotto-agenti insieme
-  solo se leggono soltanto: due che scrivono si pestano sui lock del
-  salvataggio automatico.
+  il giudizio resta al ruolo. Nel brief di ogni lettura: «Leggi il corpo
+  dell'implementazione per ogni affermazione che citi. I risultati di una
+  ricerca indicano solo i candidati. Non citare un file che non hai aperto.»
+  Più sotto-agenti insieme solo se leggono soltanto: due che scrivono si
+  pestano sui lock del salvataggio automatico.
 - **Si legge la parte, non il file**: intervalli di righe, uscite filtrate. Un
   file da modificare si legge con Read (`offset` e `limit`): Edit rifiuta quello
   letto dalla shell, e il rifiuto costa un turno.
