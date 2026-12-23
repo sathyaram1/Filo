@@ -490,9 +490,9 @@ function finestraConLaBarra(win) {
 
 const VOCI_MENU = {
   email: { inserisci: 'Inserisci l\'email', spegni: 'Non propormela più', parziale: { propostaEmail: { attiva: false } }, detto: 'la tua email' },
-  accessi: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
-  indirizzi: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
-  carte: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
+  accessi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
+  indirizzi: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
+  carte: { inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
 };
 
 function apriPassword(win, ancora = '') {
