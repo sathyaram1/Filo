@@ -128,12 +128,9 @@ test('un livello corrente illeggibile vale come 100%', () => {
   assert.equal(Z.risolvi(NaN, { verso: 'in' }).percentuale, Z.risolvi(0, { verso: 'in' }).percentuale);
 });
 
-// #686, primo giro di verifica — Filo diceva al modello che lo zoom di un sito
-// «resta anche dopo il riavvio». Non resta: alla riapertura le pagine tornano
-// al 100%, perché nessuno salva il livello su disco. Chi chiedeva «resta così?»
-// si sentiva dire di sì. Finché il livello non si salva davvero, nessuno dei
-// testi con cui Filo si descrive può prometterlo.
-test('nessun testo promette che lo zoom sopravviva alla chiusura di Filo', () => {
+// Chi chiede a Filo «resta così?» riceve la risposta da questi due testi: devono dire quello che l'app fa, cioè che lo
+// zoom di un sito resta dopo la chiusura (#2815.1). Che resti davvero lo prova tests/zoom-dopo-la-chiusura.spec.mjs.
+test('lo strumento e il manifesto dicono che lo zoom di un sito resta dopo la chiusura di Filo', () => {
   require(join(__dirname, '..', '..', 'src', 'shared', 'actionTools.js'));
   require(join(__dirname, '..', '..', 'src', 'shared', 'capabilities.js'));
 
