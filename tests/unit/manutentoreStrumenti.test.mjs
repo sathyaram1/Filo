@@ -256,5 +256,5 @@ test('il redattore legge le righe del commit che la pubblicazione costruirà, no
   // Senza GitHub lo dice, invece di far credere che le righe siano quelle che usciranno.
   const senza = await M.ultimoVerde({ root: dir, git, gh: async () => { throw new Error('GitHub 403'); } });
   assert.match(senza.motivo, /GitHub 403/);
-  assert.match(M.contestoRedattore({ blocco: { version: '0.2.256', features: [], fixes: [] }, schede: [], motivo: senza.motivo }), /Non so quale commit costruirà la pubblicazione/);
+  assert.match(contestoRedattore({ blocco: { version: '0.2.256', features: [], fixes: [] }, motivo: senza.motivo }), /Non so quale commit costruirà la pubblicazione/);
 });
