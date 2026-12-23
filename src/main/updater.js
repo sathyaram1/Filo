@@ -1010,6 +1010,13 @@ async function statoAggiornamento() {
   };
 }
 
+// Sotto «Arriva con l'aggiornamento» (#3487): il pulsante serve finché quella versione non gira, anche in una chat riaperta.
+function pulsantePerLaChat(versione) {
+  const cmp = R.confrontaVersioni(versione, versioneInUso());
+  if (cmp == null || cmp <= 0) return { ok: true, serve: false };
+  return puoInstallare() ? { ok: true, serve: true, etichetta: ETICHETTA_PULSANTE } : { ok: true, serve: true, etichetta: 'Scarica la versione nuova', pagina: PAGINA_DOWNLOAD };
+}
+
 function mandaAvviso(testo, { pulsante = true, tentativi = 10, errore = '' } = {}) {
   let dette = 0;
   try {
