@@ -2,9 +2,21 @@
 import { aspettaFinestra } from '../fixtures/electron.mjs';
 import { portachiaviFinto } from './portachiaviFinto.mjs';
 
-/** Accende un portachiavi finto e salva le voci date: { accessi, indirizzi, carte }. */
+/** Come dalle impostazioni dell'utente. */
+export async function impostazioni(app, parziale) {
+  await app.evaluate(async (_e, p) => {
+    const M = process.getBuiltinModule('module');
+    await M._cache[Object.keys(M._cache).find((x) => /services[\\/]handlers\.js$/.test(x))].exports.applySettingsUpdate(p);
+  }, parziale);
+}
+
+/**
+ * Accende un portachiavi finto e salva le voci date: { accessi, indirizzi, carte }. L'avviso del sito sospetto si spegne:
+ * il server di prova è in http, e un campo password lì lo farebbe comparire sopra la scheda.
+ */
 export async function riempi(app, voci = {}) {
   await portachiaviFinto(app);
+  await impostazioni(app, { security: { safeBrowse: { enabled: false } } });
   const esiti = await app.evaluate((_e, v) => {
     const M = process.getBuiltinModule('module');
     const c = M._cache[Object.keys(M._cache).find((x) => /services[\\/]cassaforte\.js$/.test(x))].exports.cassaforte();
