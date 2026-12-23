@@ -43,7 +43,7 @@ const ETICHETTE = `<!doctype html><meta charset="utf-8"><body style="margin:40px
     <label for="flottante" id="scritta" style="position:absolute;left:12px;top:12px;color:#666">Email</label></div>
 </body>`;
 
-test('r4 clic sulla scritta «Email» dentro il campo: la proposta compare', async ({ app, openTab, testServer }) => {
+test('r5 clic sulla scritta «Email» dentro il campo: la proposta compare', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, ETICHETTE);
   await page.click('#scritta');
