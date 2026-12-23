@@ -1349,6 +1349,15 @@ function attachSession(ses, { scope = '' } = {}) {
   attached.add(ses);
   try {
     ses.on('will-download', (e, item, webContents) => {
+      // Una scheda ancora nascosta (#3254) non scarica: il file riparte da capo se la scheda compare.
+      if (webContents && webContents._filoInGiudizio) {
+        e.preventDefault();
+        const url = item.getURL();
+        let da = '';
+        try { da = webContents.getURL(); } catch (_) {}
+        webContents._filoInGiudizio.aspetta(() => webContents.downloadURL(url, /^https?:/i.test(da) ? { headers: { Referer: da } } : {}), null, { senzaPagina: true });
+        return;
+      }
       // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
       // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
       let fermo = false;
