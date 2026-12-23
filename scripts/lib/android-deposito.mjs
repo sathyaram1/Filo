@@ -1,0 +1,160 @@
+// Il deposito locale delle librerie Android: android:prepara lo riempie con curl, e Gradle legge solo da lì, senza rete.
+// Se un file manca lo dicono le impronte e la risposta del deposito, mai il testo di Gradle.
+// Regole: patterns/android-si-costruisce-senza-rete.md; sentinella: tests/unit/androidDeposito.test.mjs.
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, sep } from 'node:path';
+import { fileSotto } from './android.mjs';
+
+export const GOOGLE = 'https://dl.google.com/dl/android/maven2';
+export const CENTRAL = 'https://repo.maven.apache.org/maven2';
+const DI_GOOGLE = /^(?:androidx|com\.android|com\.google\.(?:android|testing\.platform))(?:\.|$)/;
+// Il rifiuto di Maven Central vale per tutta la connessione: più file su poche connessioni, nuove a ogni giro.
+const CONNESSIONI = 6;
+
+const sha256 = (dati) => createHash('sha256').update(dati).digest('hex');
+const via = (f) => `${f.gruppo.replaceAll('.', '/')}/${f.nome}/${f.versione}/${f.file}`;
+/** Come si nomina una libreria a chi legge: `gruppo:nome:versione (file)`. */
+export const nomeDi = (f) => `${f.gruppo}:${f.nome}:${f.versione} (${f.file})`;
+export const nelDeposito = (cartella, f) => join(cartella, ...via(f).split('/'));
+
+/** aapt2 è un binario per sistema, e fra le impronte ci sono tutti: gli altri qui non servono. */
+const diUnAltroSistema = (file, sistema) => {
+  const s = file.match(/^aapt2-.*-(linux|windows|osx)\.jar$/)?.[1];
+  return !!s && s !== ({ win32: 'windows', darwin: 'osx' }[sistema] || 'linux');
+};
+
+/** I file che il progetto prevede, dalle impronte: stanno lì, quindi esistono. PURA. */
+export function previsti(xml, sistema = process.platform) {
+  const file = [];
+  for (const [, gruppo, nome, versione, dentro] of String(xml).matchAll(/<component group="([^"]*)" name="([^"]*)" version="([^"]*)">([\s\S]*?)<\/component>/g)) {
+    for (const [, nomeFile, impronte] of dentro.matchAll(/<artifact name="([^"]*)">([\s\S]*?)<\/artifact>/g)) {
+      if (!diUnAltroSistema(nomeFile, sistema)) file.push({ gruppo, nome, versione, file: nomeFile, sha: [...impronte.matchAll(/value="([0-9a-f]{64})"/g)].map((m) => m[1]) });
+    }
+  }
+  return file;
+}
+
+/**
+ * Il nome con cui il file sta nel deposito: le impronte tengono quello che gli dà il .module, che a volte è un altro
+ * (`ui-release.aar` si scarica come `ui-android-1.0.aar`).
+ */
+export function colNomeVero(cartella, f) {
+  if (/\.(?:pom|module)$/.test(f.file)) return f;
+  let modulo;
+  try { modulo = JSON.parse(readFileSync(nelDeposito(cartella, { ...f, file: `${f.nome}-${f.versione}.module` }), 'utf8')); } catch (_) { return f; }
+  const url = (modulo.variants || []).flatMap((v) => v.files || []).find((x) => x.name === f.file)?.url;
+  return url && /^[^/\\]+$/.test(url) ? { ...f, file: url } : f;
+}
+
+/** I previsti che nel deposito non ci sono. Prima i .module: senza, il nome vero degli altri non si sa. */
+export function mancanti(cartella, lista) {
+  const via = lista.filter((f) => !existsSync(nelDeposito(cartella, colNomeVero(cartella, f))));
+  const moduli = via.filter((f) => f.file.endsWith('.module'));
+  return moduli.length ? moduli : via.map((f) => colNomeVero(cartella, f));
+}
+
+/** Un `.pom` che dice di avere accanto un `.module`: Gradle senza ripiegherebbe in silenzio su un altro jar. PURA. */
+export const haIlModulo = (pom) => String(pom).includes('published-with-gradle-metadata');
+
+/** I file che Gradle ha cercato nel deposito e non ha trovato, dalla sua uscita. PURA. */
+export function cercati(uscita, cartella) {
+  const base = cartella.split(sep).join('/').replace(/^\/?/, '/');
+  const trovati = new Map();
+  const segna = (pezzi) => {
+    if (pezzi.length < 4) return;
+    const f = { gruppo: pezzi.slice(0, -3).join('.'), nome: pezzi.at(-3), versione: pezzi.at(-2), file: pezzi.at(-1) };
+    trovati.set(via(f), f);
+  };
+  for (const [, url] of String(uscita).matchAll(/^\s+(?:- )?file:(\S.*?)\s*$/gm)) {
+    let dove = url;
+    try { dove = decodeURI(url); } catch (_) { /* un nome con un % suo resta com'è */ }
+    dove = dove.replace(/^\/*/, '/');
+    if (dove.startsWith(`${base}/`)) segna(dove.slice(base.length + 1).split('/'));
+  }
+  // Di un plugin dice solo le coordinate.
+  for (const [, gruppo, nome, versione] of String(uscita).matchAll(/could not resolve plugin artifact '([^:']+):([^:']+):([^']+)'/g)) {
+    segna([...gruppo.split('.'), nome, versione, `${nome}-${versione}.pom`]);
+  }
+  return [...trovati.values()];
+}
+
+/**
+ * Cosa vuol dire una risposta. Maven Central rifiuta con 429 e anche con 404 su file che ha: il rifiuto porta un
+ * retry-after, il «non ce l'ho» vero no. PURA.
+ */
+export function leggiRisposta({ codice, ripassa = '', errore = '' }) {
+  const n = codice || Number(errore.match(/response (\d{3})/)?.[1] || 0);
+  if ([401, 403, 407].includes(n)) return 'vietato';
+  if (n === 200 && !errore) return 'arrivato';
+  return n === 404 && !ripassa ? 'assente' : 'rifiutato';
+}
+
+const FORMATO = '%{urlnum}\\t%{http_code}\\t%header{retry-after}\\t%{errormsg}\\n';
+const virgolette = (s) => `"${s.replace(/[\\"]/g, '\\$&')}"`;
+
+/** Un curl, una connessione per indirizzo. → una risposta per file. */
+async function chiedi(lancia, temp, lotto) {
+  const conf = lotto.map(({ url, qui }) => `url = ${virgolette(url)}\noutput = ${virgolette(qui)}\n`).join('');
+  const r = await lancia('curl', ['-sSL', '--parallel', '--parallel-max', '8', '--connect-timeout', '20', '--speed-limit', '1000', '--speed-time', '60',
+    '-w', FORMATO, '-K', '-'], { cwd: temp, ingresso: conf });
+  const risposte = lotto.map(() => ({ codice: 0, errore: r.uscita.trim().split('\n').pop() || 'curl non ha risposto' }));
+  for (const riga of r.uscita.split(/\r?\n/)) {
+    const [n, codice, ripassa, errore] = riga.split('\t');
+    if (/^\d+$/.test(n) && errore !== undefined && risposte[n]) risposte[n] = { codice: Number(codice), ripassa, errore };
+  }
+  return risposte;
+}
+
+/**
+ * Un giro: chiede una volta ogni file della lista e tiene ciò che arriva. Con `sha` il file deve essere lui.
+ * → { arrivati, rifiutati, assenti, vietati, diversi }. `f.altro` ricorda che il primo dei due indirizzi non ce l'ha.
+ */
+export async function giroDiScarico({ cartella, lista, lancia }) {
+  const temp = join(cartella, `.arrivo-${process.pid}`);
+  const esito = { arrivati: [], rifiutati: [], assenti: [], vietati: [], diversi: [] };
+  mkdirSync(temp, { recursive: true });
+  try {
+    const richieste = lista.map((f, i) => {
+      const deposito = DI_GOOGLE.test(f.gruppo) !== !!f.altro ? GOOGLE : CENTRAL;
+      return { f, deposito, url: `${deposito}/${via(f)}`, qui: join(temp, String(i)) };
+    });
+    const n = Math.min(CONNESSIONI, richieste.length);
+    await Promise.all(Array.from({ length: n }, async (_, c) => {
+      const lotto = richieste.filter((_r, i) => i % n === c);
+      const risposte = await chiedi(lancia, temp, lotto);
+      lotto.forEach(({ f, deposito, qui }, i) => {
+        const cosa = leggiRisposta(risposte[i]);
+        if (cosa === 'vietato') { esito.vietati.push(new URL(deposito).host); return; }
+        if (cosa === 'assente') {
+          if (f.altro && !f.sha) { esito.assenti.push(f); return; }
+          f.altro = !f.altro;
+        }
+        if (cosa !== 'arrivato' || !existsSync(qui)) { esito.rifiutati.push(f); return; }
+        if (f.sha && !f.sha.includes(sha256(readFileSync(qui)))) { esito.diversi.push(f); return; }
+        const posto = nelDeposito(cartella, f);
+        mkdirSync(dirname(posto), { recursive: true });
+        renameSync(qui, posto);
+        esito.arrivati.push(f);
+      });
+    }));
+  } finally {
+    rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  return esito;
+}
+
+/** I .pom e .module del deposito, con la loro impronta. */
+export const descrittori = (cartella) => fileSotto(cartella).filter((f) => /\.(?:pom|module)$/.test(f)).map((f) => {
+  const pezzi = f.split(sep);
+  return { gruppo: pezzi.slice(0, -3).join('.'), nome: pezzi.at(-3), versione: pezzi.at(-2), file: pezzi.at(-1), sha256: sha256(readFileSync(join(cartella, f))) };
+});
+
+/** Porta ogni file di `da` in `a`: ciò che c'era in `a` e non serve più resta, serve a un altro ramo. */
+export function versa(da, a) {
+  for (const f of fileSotto(da)) {
+    mkdirSync(dirname(join(a, f)), { recursive: true });
+    writeFileSync(join(a, f), readFileSync(join(da, f)));
+  }
+}
