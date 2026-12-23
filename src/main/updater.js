@@ -33,6 +33,8 @@ const dip = {
   riapri: (execPath) => electronApp().relaunch({ execPath, args: [] }),
   avviso: mandaAvviso,
   leggiAncora: (tag) => require('./ancoraRilascio').leggiAncora(tag),
+  leggiRitirate: (tettoMs) => require('./ancoraRilascio').leggiRitirate(tettoMs),
+  leggiPubblicate: () => require('./ancoraRilascio').leggiPubblicate(),
 };
 
 // I passi degli aggiornamenti per i contatori anonimi (#1466): uno per versione e sessione, e la versione non esce (quella
