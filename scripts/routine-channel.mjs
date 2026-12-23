@@ -2057,6 +2057,11 @@ if (isMain) {
   // la stessa cosa: due (uno qui e uno lì) è come si perde un testo per strada.
   if (typeof data.frase === 'string') { data.userNote = data.frase; }
   delete data.frase;
+  const { FRASE_MAX } = globalThis.SN_FEEDBACK_PUBLIC_VIEW;
+  if (typeof data.userNote === 'string' && data.userNote.trim().length > FRASE_MAX) {
+    console.error(`Il testo per chi ha segnalato è lungo ${data.userNote.trim().length} caratteri, il massimo è ${FRASE_MAX}: accorcialo, il server lo taglierebbe a metà. Non ho consegnato niente.`);
+    process.exit(1);
+  }
   // Il biglietto a mano vale in OGNI comando con la stessa regola (#587): accettarlo per poi ignorarlo
   // faceva rilasciare in silenzio un biglietto diverso da quello passato.
   if (cmd === 'domanda' || cmd === 'risposta') {
