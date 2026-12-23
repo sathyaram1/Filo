@@ -2783,7 +2783,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
 
       if (userAction && !userMessage) {
-        history.push({
+        ricorda({
           role: 'user',
           // Stessa funzione che compone il messaggio in partenza (#593): qui
           // cambia solo la coda, perché la cronologia non deve ripetere a ogni
