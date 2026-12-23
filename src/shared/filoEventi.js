@@ -375,7 +375,7 @@
         const nuove = [];
         for (const f of valide) {
           const ts = typeof f.ts === 'string' ? f.ts : ev.ts;
-          const gia = prima.find((p) => p.chiave === f.chiave && p.classe === f.classe);
+          const gia = prima.find((p) => p.chiave === f.chiave && p.classe === f.classe && (p.nome || '') === (f.nome || ''));
           if (gia) { if (!(Date.parse(gia.ts) >= Date.parse(ts))) gia.ts = ts; } else nuove.push({ ...f, ts });
         }
         c.fonti = prima.concat(nuove);
