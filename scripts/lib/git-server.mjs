@@ -121,7 +121,7 @@ export function ambienteGitServer(base, token, url = URL_SERVER) {
 }
 
 /**
- * Cosa lanciare per `git-server <azione> <cartella> [<ramo>]`. `clonato`: la cartella ha già un `.git`. PURA.
+ * Cosa lanciare per `git-server <azione> <cartella> [<ramo>]`. `clonato`: la cartella ha già un `.git`. Non lancia e non scrive niente.
  * → { errore } | { argv, dir, controllaOrigin, nota? }
  */
 export function pianoGitServer({ azione, cartella, ramo, root, clonato = false } = {}) {
