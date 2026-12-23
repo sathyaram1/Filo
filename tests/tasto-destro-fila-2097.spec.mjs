@@ -3,8 +3,8 @@
 // e un punto senza menu suo apre quello della fila, mai niente.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { createServer } from 'node:http';
 import { join } from 'node:path';
+import { serverLento } from './helpers/serverLento.mjs';
 import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
