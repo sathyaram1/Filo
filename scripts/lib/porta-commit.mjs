@@ -1,0 +1,181 @@
+// I passi di git che i ruoli non lanciano da sé (#1647, D-359): portare commit sul ramo del lavoro, nell'app e nel clone
+// del server, e la punta nuova vuota. In cloud il classificatore li ferma e una regola di permesso in più non si vuole.
+// Mai una spinta, mai main. Prove: tests/unit/portaCommit.test.mjs.
+
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { currentBranch, gitIn, isProtectedBranch, readExpectation, rigaDiErrore } from './branch-integrity.mjs';
+import { cloneDentroIlRepo, originDelServer, ramoAccettabile, urlSenzaSegreti } from './git-server.mjs';
+import { statoDirectory } from './dirty-tree.mjs';
+import { commitFuoriDa, giaPortati } from './lavoro-altrove.mjs';
+
+const EDITOR_MUTO = ['-c', 'core.editor=true'];
+const corti = (lista) => lista.map((c) => c.slice(0, 12)).join(' ');
+const no = (...righe) => ({ ok: false, righe });
+const si = (...righe) => ({ ok: true, righe });
+
+/** git in `root`, con un'identità di riserva solo dove la macchina non ne ha una: senza, nessun commit parte. */
+function gitCheCommitta(root) {
+  const g = gitIn(root);
+  const chi = g(['config', 'user.email']);
+  const riserva = chi.ok && chi.out ? [] : ['-c', 'user.name=claude-local', '-c', 'user.email=claude@local'];
+  return (args) => g([...riserva, ...args]);
+}
+
+const inGitDir = (g, root, nome) => {
+  const p = g(['rev-parse', '--git-path', nome]);
+  return p.ok && existsSync(resolve(root, p.out));
+};
+
+/** I file ancora in conflitto, coi nomi interi (anche con accenti e spazi). */
+function inConflitto(g) {
+  const r = g(['diff', '--name-only', '--diff-filter=U', '-z']);
+  return r.ok ? r.out.split('\0').filter(Boolean) : [];
+}
+
+/** I file in conflitto che chi rilancia ha sistemato entrano nell'indice; '' o il perché non si può. */
+function raccogliRisolti(g, root) {
+  const file = inConflitto(g);
+  const coiSegni = file.filter((f) => {
+    try { return /^(<{7}|>{7}) /m.test(readFileSync(resolve(root, f), 'utf8')); } catch (_) { return false; }
+  });
+  if (coiSegni.length) return `restano segni di conflitto in ${coiSegni.join(', ')}: risolvili e rilancia lo stesso comando.`;
+  if (!file.length) return '';
+  const r = g(['--literal-pathspecs', 'add', '-A', '--', ...file]);
+  return r.ok ? '' : `git add non riesce: ${rigaDiErrore(r.out)}`;
+}
+
+const fermoSulConflitto = (g, root, rilancio) => no(
+  `conflitto in ${inConflitto(g).join(', ')} (cartella ${root}).`,
+  `Risolvi i file tenendo le due intenzioni, senza git add né git commit, poi ${rilancio}: chiude e finisce da sé.`,
+);
+
+/** Porta avanti un cherry-pick finché c'è: un commit rimasto vuoto si tiene, con la riga che dice da dove viene. */
+function finisci(g, root, primo) {
+  let r = primo;
+  while (!r.ok) {
+    if (inConflitto(g).length) return fermoSulConflitto(g, root, 'rilancia porta-commit senza altro');
+    if (!inGitDir(g, root, 'CHERRY_PICK_HEAD') || !g(['diff', '--cached', '--quiet']).ok) {
+      const motivo = rigaDiErrore(r.out);
+      if (inGitDir(g, root, 'sequencer')) g(['cherry-pick', '--quit']);
+      return no(`git cherry-pick non riesce: ${motivo}`);
+    }
+    const c = g(['commit', '--allow-empty', '--no-edit', '--cleanup=strip']);
+    if (!c.ok) return no(`il commit rimasto vuoto non si chiude: ${rigaDiErrore(c.out)}`);
+    if (!inGitDir(g, root, 'sequencer')) break;
+    r = g([...EDITOR_MUTO, 'cherry-pick', '--continue']);
+  }
+  return null;
+}
+
+/**
+ * `porta-commit [<sha>…]`: porta quei commit sul ramo assegnato della cartella posizionata, da qualunque worktree dello
+ * stesso deposito. Fuori dal ramo assegnato ci torna prima; senza sha porta quelli del ramo lasciato nati in questo
+ * lavoro. Rilanciato dopo un conflitto risolto, finisce. `aMeta`: l'operazione di git in corso, '' se nessuna.
+ * → { ok, righe }
+ */
+export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
+  const g = gitCheCommitta(root);
+  const attesa = readExpectation(root) || {};
+  const qui = currentBranch(root);
+  const ramo = String(attesa.branch || '') || qui;
+  if (!ramo) return no('la cartella non è su un ramo e non so qual è quello del lavoro.');
+  if (isProtectedBranch(ramo)) return no(`"${ramo}" è la linea principale: i commit di un lavoro non ci vanno.`);
+
+  if (aMeta) {
+    if (aMeta !== 'un cherry-pick' || qui !== ramo) return no(`${aMeta} è a metà${qui ? ` su "${qui}"` : ''}: chiudi o annulla quello, poi rilancia.`);
+    if (sha.length) return no('un cherry-pick è a metà: rilancia porta-commit senza commit per finirlo, gli altri dopo.');
+    const errore = raccogliRisolti(g, root);
+    if (errore) return no(errore);
+    const fermo = finisci(g, root, g([...EDITOR_MUTO, 'cherry-pick', '--continue']));
+    return fermo || si(`Commit portati su "${ramo}", punta ${g(['rev-parse', '--short=12', 'HEAD']).out}.`);
+  }
+
+  const st = statoDirectory(root);
+  if (!st.ok) return no(`non so cosa c'è fuori dai commit: ${st.motivo}`);
+  if (st.lines.length) return no(`la cartella ha modifiche fuori dai commit (${st.lines.slice(0, 3).join(', ')}): committale dove sei (git add -A && git commit), poi rilancia.`);
+
+  let chiesti = [];
+  for (const s of sha) {
+    const intero = /^[0-9a-f]{7,64}$/i.test(s) ? g(['rev-parse', '--verify', '--quiet', `${s}^{commit}`]) : { ok: false };
+    if (!intero.ok) return no(`«${s}» non è un commit di questo deposito.`);
+    if (g(['rev-parse', '--verify', '--quiet', `${intero.out}^2`]).ok) return no(`${s} è una fusione: porta i commit che contiene.`);
+    chiesti.push(intero.out);
+  }
+  if (!chiesti.length) {
+    if (qui === ramo) return no(`la cartella è già su "${ramo}": di' quali commit portarci (porta-commit <sha>…, dal più vecchio).`);
+    const trovati = commitFuoriDa(root, `refs/heads/${ramo}`, 'HEAD', { dal: attesa.since, escludi: qui });
+    if (!trovati) return no(`non so quando è iniziato il lavoro: di' quali commit portare su "${ramo}" (porta-commit <sha>…, dal più vecchio).`);
+    chiesti = trovati;
+  }
+
+  const righe = [];
+  if (qui !== ramo) {
+    const c = g(['checkout', '-q', ramo, '--']);
+    if (!c.ok) return no(`la cartella non torna su "${ramo}": ${rigaDiErrore(c.out)}`);
+    righe.push(`Cartella di nuovo su "${ramo}".`);
+  }
+  const portati = giaPortati(g, 'HEAD');
+  const daPortare = chiesti.filter((c) => !portati.has(c) && !g(['merge-base', '--is-ancestor', c, 'HEAD']).ok);
+  if (!daPortare.length) return si(...righe, `Nessun commit da portare: "${ramo}" ${chiesti.length ? 'li ha già' : 'ha già tutto'}.`);
+  const fermo = finisci(g, root, g(['cherry-pick', '-x', '--keep-redundant-commits', ...daPortare]));
+  if (fermo) return no(...righe, ...fermo.righe);
+  return si(...righe, `Portati su "${ramo}": ${corti(daPortare)}. Punta ${g(['rev-parse', '--short=12', 'HEAD']).out}.`);
+}
+
+/** Il clone del server in cui si può committare: fuori da Filo, con l'origin giusto e su un ramo di lavoro. '' o il perché no. */
+function cloneInservibile(g, dir, root) {
+  if (!existsSync(resolve(dir, '.git'))) return `in ${dir} non c'è un clone.`;
+  if (root && cloneDentroIlRepo(dir, root)) return `${dir} sta dentro il checkout di Filo, non è il clone del server.`;
+  const origin = g(['remote', 'get-url', 'origin']);
+  if (!origin.ok || !originDelServer(origin.out)) return `l'origin di ${dir} è «${origin.ok ? urlSenzaSegreti(origin.out) : 'assente'}», non filo-security.`;
+  const ramo = currentBranch(dir);
+  if (!ramo || isProtectedBranch(ramo)) return `il clone ${dir} è ${ramo ? `su "${ramo}"` : 'staccato, su nessun ramo'}: serve il ramo del lavoro.`;
+  return '';
+}
+
+/**
+ * `porta-ramo <clone> <ramo>`: il lavoro di `origin/<ramo>` nel ramo del clone, come un commit solo di chi riparte
+ * (#2433). Rilanciato dopo un conflitto risolto, chiude il commit. → { ok, righe }
+ */
+export function portaRamoServer({ clone, ramo, root = '', aMeta = '' } = {}) {
+  if (!String(clone || '').trim() || !ramoAccettabile(ramo)) return no('porta-ramo vuole la cartella del clone del server e il ramo da portarci.');
+  const dir = resolve(String(clone));
+  const g = gitCheCommitta(dir);
+  const inutile = cloneInservibile(g, dir, root);
+  if (inutile) return no(inutile);
+  const messaggio = `${ramo} portato sul ramo nuovo`;
+  // Uno squash fermo su un conflitto non lascia MERGE_HEAD: lo dicono i file non fusi, o il messaggio che git prepara.
+  const aMetaMia = inGitDir(g, dir, 'SQUASH_MSG') && ['', 'la risoluzione di un conflitto'].includes(aMeta) && !g(['diff', 'HEAD', '--quiet']).ok;
+  if (aMeta && !aMetaMia) return no(`${aMeta} è a metà nel clone: chiudi o annulla quello, poi rilancia.`);
+  if (aMetaMia) {
+    const errore = raccogliRisolti(g, dir);
+    if (errore) return no(errore);
+  } else {
+    const st = statoDirectory(dir);
+    if (!st.ok || st.lines.length) return no(`il clone ha modifiche fuori dai commit (${st.ok ? st.lines.slice(0, 3).join(', ') : st.motivo}): committale, poi rilancia.`);
+    if (!g(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${ramo}^{commit}`]).ok) return no(`nel clone non c'è origin/${ramo}: quel tentativo non aveva una parte server, o il nome è sbagliato.`);
+    const m = g(['merge', '--squash', `refs/remotes/origin/${ramo}`]);
+    if (!m.ok) {
+      return inConflitto(g).length ? fermoSulConflitto(g, dir, 'rilancia lo stesso comando') : no(`git merge --squash non riesce: ${rigaDiErrore(m.out)}`);
+    }
+  }
+  if (g(['diff', '--cached', '--quiet']).ok) return si(`Niente da portare: il ramo del clone ha già il lavoro di ${ramo}.`);
+  const c = g(['commit', '-q', '-m', messaggio]);
+  if (!c.ok) return no(`il commit non parte: ${rigaDiErrore(c.out)}`);
+  return si(`${ramo} portato sul ramo "${currentBranch(dir)}" del clone, commit ${g(['rev-parse', '--short=12', 'HEAD']).out}. Restano spinta e ramo-server.`);
+}
+
+/** `punta-nuova <clone>`: un commit vuoto sul ramo del clone, perché la suite di GitHub giri di nuovo. → { ok, righe } */
+export function puntaNuovaServer({ clone, root = '', aMeta = '' } = {}) {
+  if (!String(clone || '').trim()) return no('punta-nuova vuole la cartella del clone del server.');
+  const dir = resolve(String(clone));
+  const g = gitCheCommitta(dir);
+  const inutile = cloneInservibile(g, dir, root);
+  if (inutile) return no(inutile);
+  if (aMeta) return no(`${aMeta} è a metà nel clone: chiudi o annulla quello, poi rilancia.`);
+  if (!g(['diff', '--cached', '--quiet']).ok) return no('il clone ha modifiche pronte e non committate: finirebbero nel commit vuoto. Committale, poi rilancia.');
+  const c = g(['commit', '-q', '--allow-empty', '-m', 'rilancio della suite']);
+  if (!c.ok) return no(`il commit non parte: ${rigaDiErrore(c.out)}`);
+  return si(`Punta nuova sul ramo "${currentBranch(dir)}" del clone: ${g(['rev-parse', '--short=12', 'HEAD']).out}. Restano spinta e ramo-server.`);
+}
