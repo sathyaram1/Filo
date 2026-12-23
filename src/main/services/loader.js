@@ -239,7 +239,6 @@ require(path.join(SHARED, 'autoFeedback.js'));  // F4 — dipende da capabilitie
 require(path.join(SHARED, 'feedbackPublicKey.js'));
 require(path.join(SHARED, 'feedbackCrypto.js'));
 require(path.join(SHARED, 'feedbackImage.js'));
-require(path.join(SHARED, 'userCredibility.js'));
 require(path.join(SHARED, 'spellLanguages.js'));
 require(path.join(SHARED, 'decks.js'));
 require(path.join(SHARED, 'deckStats.js'));    // dipende da SN_DECKS (tipoOf)
