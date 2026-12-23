@@ -78,7 +78,7 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
     await livelloAutonomia(app, 'conservativo');
     await modelloFinto(app, [
       { toolCalls: [FEEDBACK, { id: 't1', name: 'ESEGUI_COMANDO', arguments: '{"comando":"mkdir -p /tmp/filo-verifica-17831"}' }] },
-      { text: 'Aspetto i tuoi OK.' }, { text: 'Ho visto.' }, { text: 'Ok.' },
+      { text: 'La cartella c’è.' }, { text: 'Ok.' },
     ]);
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ terminal: { enabled: true, shell: 'bash' } }));
     await chiedi(page, 'segnala il timer e crea la cartella');
