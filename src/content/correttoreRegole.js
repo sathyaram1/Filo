@@ -123,6 +123,9 @@
       'some any all more most other such only also because while think know get got like really much many well even ' +
       'my').split(' ')),
   };
+  // Le parole grammaticali che sono anche domini di paese e che SPIE lascia fuori perché stanno nelle due lingue.
+  const BREVI = { it: new Set('no me in su so li ne vi do'.split(' ')), en: new Set('no me in so am as do us one now'.split(' ')) };
+  const grammaticale = (parola, lingua) => !!SPIE[lingua] && (SPIE[lingua].has(parola) || BREVI[lingua].has(parola));
   // Le lingue che il correttore riconosce: l'elenco è questo, e i nomi per il modello lo seguono (sentinella in
   // tests/unit/correttoreLingua.test.mjs).
   const LINGUE = Object.freeze(Object.keys(SPIE));
