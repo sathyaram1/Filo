@@ -318,7 +318,7 @@
         if (nuove.length) cands = (restano ? cands.concat(nuove) : nuove).slice(0, CWD_MAX);
       }
     }
-    return false;
+    return '';
   }
 
   // Il percorso scritto per intero da qualche parte nel comando, anche dentro una stringa che un'altra shell o un
