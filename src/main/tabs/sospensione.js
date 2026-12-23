@@ -27,7 +27,6 @@ class SospensioneSchede {
     const errore = this.motivoSospensione(tab);
     if (errore) return { ok: false, errore };
     const lettura = letturaNota(tab);
-    const paese = tab.proxy ? { country: tab.proxy.country, tier: tab.proxy.tier || undefined } : null;
     try { tab.restoreZoomLevel = tab.view.webContents.getZoomLevel() || null; } catch (_) {}
     this._recreateView(tab, tab.url, { ferma: true, titolo: tab.title });
     tab._salvataPer = tab.url;
