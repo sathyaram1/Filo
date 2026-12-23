@@ -18,16 +18,27 @@ function toFs(v) {
 const testo = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
 
 // La chat ubbidiente: disegna quello che segue «disegnami», poi mette l'immagine o scrive il motivo arrivato.
+// «a + b» sono due immagini. Un messaggio che nomina lui il gatto o il cane vince sull'ultima richiesta dell'utente.
 function giro(messaggi, stato) {
-  const esito = testo(messaggi[messaggi.length - 1]);
-  stato.esiti.push(esito);
-  const creata = /Immagine creata \((g\d+)/.exec(esito);
-  if (creata) return { content: `Ecco.\n\n[[immagini: ${creata[1]}]]` };
-  const no = /Immagine NON creata: ([\s\S]+?)(?: Scrivi all'utente|\]|$)/.exec(esito);
-  if (no) return { content: `Niente disegno: ${no[1]}` };
+  const esiti = [];
+  for (let i = messaggi.length - 1; i >= 0 && messaggi[i].role === 'tool'; i -= 1) esiti.unshift(testo(messaggi[i]));
+  if (!esiti.length) esiti.push(testo(messaggi[messaggi.length - 1]));
+  stato.esiti.push(...esiti);
+  const righe = esiti.map((esito) => {
+    const creata = /Immagine creata \((g\d+)/.exec(esito);
+    if (creata) return `Ecco.\n\n[[immagini: ${creata[1]}]]`;
+    const no = /Immagine NON creata: ([\s\S]+?)(?: Scrivi all'utente|\]|$)/.exec(esito);
+    return no ? `Niente disegno: ${no[1]}` : '';
+  }).filter(Boolean);
+  if (righe.length) return { content: righe.join('\n\n') };
   const chieste = messaggi.filter((m) => m.role === 'user').map(testo).map((t) => /disegnami ([\s\S]+)/.exec(t)).filter(Boolean);
-  const descrizione = chieste.length ? chieste[chieste.length - 1][1] : 'un gatto';
-  return { tool_calls: [{ index: 0, id: `c${Date.now()}`, type: 'function', function: { name: 'web', arguments: JSON.stringify({ azione: 'disegna', descrizione, proporzioni: stato.proporzioni || '16:9' }) } }] };
+  const nominata = /un (?:gatto|cane)/.exec(esiti[0]);
+  const descrizioni = /disegnami /.test(esiti[0]) || !nominata ? chieste[chieste.length - 1][1].split(' + ') : [nominata[0]];
+  return {
+    tool_calls: descrizioni.map((descrizione, index) => ({
+      index, id: `c${index}${Date.now()}`, type: 'function', function: { name: 'web', arguments: JSON.stringify({ azione: 'disegna', descrizione, proporzioni: '16:9' }) },
+    })),
+  };
 }
 
 export async function accendi() {
