@@ -12,9 +12,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 createRequire(import.meta.url)(join(ROOT, 'src', 'shared', 'themeTokens.js'));
 const TT = globalThis.SN_THEME_TOKENS;
 
-test('il minimo di tab.larghezza è la larghezza minima della scheda attiva, in shell.js e in shell.css', () => {
+test('il minimo di tab.larghezza è la larghezza minima della scheda attiva, in fila-schede.js e in shell.css', () => {
   const min = TT.get('tab.larghezza').min;
-  const js = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
+  const js = readFileSync(join(ROOT, 'src', 'renderer', 'fila-schede.js'), 'utf8');
   const css = readFileSync(join(ROOT, 'src', 'renderer', 'shell.css'), 'utf8');
   assert.equal(Number((/const MIN_ATTIVA = (\d+);/.exec(js) || [])[1]), min, 'MIN_ATTIVA in shell.js');
   const attiva = (/\n\.tab\.active \{([^}]*)\}/.exec(css) || [])[1] || '';
