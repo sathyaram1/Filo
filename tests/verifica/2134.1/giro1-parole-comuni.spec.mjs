@@ -20,7 +20,5 @@ test('la password «sunshine» attaccata non esce in una ricerca e non arriva al
   expect(ricerche).toEqual([]);
   // La sola richiesta del modello stesso la porta: gli torna oscurata.
   expect(visti).not.toContain('sunshine');
-  await page.locator('.dash-activity-head').last().click();
-  await expect(page.locator('.dash-activity-row', { hasText: 'Non ho fatto la ricerca' })).toBeVisible();
-  await page.screenshot({ path: 'tests/.shots/2134.1-fermata.png' });
+  await expect(page.locator('.dash-activity-row', { hasText: 'Non ho fatto la ricerca: conteneva' })).toHaveCount(1);
 });
