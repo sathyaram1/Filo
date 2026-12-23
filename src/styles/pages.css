@@ -192,7 +192,7 @@ html, body {
   text-overflow: ellipsis;
   cursor: default;
 }
-.sn-page input.sn-token-input {
+.sn-page :is(input, select).sn-token-input {
   font-family: inherit;
   font-size: inherit;
   padding: 3px 6px;
