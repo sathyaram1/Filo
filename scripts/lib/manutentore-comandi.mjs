@@ -1,7 +1,7 @@
 // La tabella dei sottocomandi di scripts/manutentore.mjs: un sottocomando nuovo è una voce sola di COMANDI (più la sua riga
 // in USO), controllo ed esecuzione insieme. main() non ne nomina nessuno. Prove: tests/unit/manutentoreDiviso.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from './lanci-nascosti.cjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
