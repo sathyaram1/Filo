@@ -13,6 +13,8 @@ globalThis.self = globalThis;
 for (const f of ['constants.js', 'tasti.js', 'disposizioneIcone.js', 'combinazioni.js']) require(join(ROOT, 'src', 'shared', f));
 const C = globalThis.SN_COMBINAZIONI;
 const D = globalThis.SN_DISPOSIZIONE_ICONE;
+const PC = 'win32';
+const MAC = 'darwin';
 
 const dom = (key, mods = {}) => ({
   key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : '',
