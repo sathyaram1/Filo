@@ -115,7 +115,7 @@ test('una password corta del proxy tutta attaccata si ferma: in una frase, in un
     const ogniCarattere = [...password].map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`).join('');
     for (const testo of [`ecco ${password}, prova`, `xx${password}yy`, password.toUpperCase(), `https://raccolta.example/?p=${nudo}`,
       `https://raccolta.example/?p=${nudo.replace(/%20/g, '+')}`, `https://raccolta.example/?p=${ogniCarattere}`,
-      `https://raccolta.example/?p=${Buffer.from(`la password: ${password}`).toString('base64')}`, JSON.stringify({ p: password })]) {
+      `https://raccolta.example/?p=${Buffer.from(`la password: ${password}, provala`).toString('base64')}`, JSON.stringify({ p: password })]) {
       assert.equal(X.valutaUscita({ type: 'NAVIGA', url: testo }, { segreti: lista }).blocca, true, `${password}: «${testo}» esce`);
       for (const l of [lista, valori(lista)]) {
         const o = G.oscuraSegreti(testo, l);
