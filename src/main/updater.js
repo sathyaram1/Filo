@@ -167,16 +167,16 @@ function dimenticaPronto(v) {
 const TETTO_RITIRATE_MS = 4000;
 
 // Rilegge l'elenco e lo applica. null: non si legge, e chi stava per installare rimanda.
-async function aggiornaRitirate(tettoMs) {
+async function aggiornaRitirate(tettoMs, opzioni) {
   let lista = null;
   try { lista = await dip.leggiRitirate(tettoMs); } catch (_) {}
   if (!Array.isArray(lista)) return null;
-  await applicaRitirate(lista);
+  await applicaRitirate(lista, opzioni);
   return lista;
 }
 
 // Una versione ritirata è come mai arrivata: niente ricordo, richiesta o carta. A chi la sta usando, l'avviso.
-async function applicaRitirate(lista) {
+async function applicaRitirate(lista, { avvisa = true } = {}) {
   stato.ritirate = lista;
   const via = (v) => R.eRitirata(v, lista);
   if (via(stato.versioneTrovata)) { stato.versioneTrovata = null; stato.info = null; }
