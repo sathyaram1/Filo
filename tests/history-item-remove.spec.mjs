@@ -76,6 +76,7 @@ test('history page: rimuovi una singola voce e la rimozione persiste', async () 
     const privateItem = page.locator('.sn-history-item', { hasText: PRIVATE });
     await expect(privateItem).toHaveCount(1);
     await privateItem.locator('.sn-history-remove').click();
+    await clickConfirm(page);
 
     // La voce privata sparisce, le altre due restano.
     await expect(page.locator('.sn-history-item')).toHaveCount(2);
