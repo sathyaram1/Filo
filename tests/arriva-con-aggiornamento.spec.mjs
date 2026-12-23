@@ -29,7 +29,8 @@ async function esceLa31(app, novita, { piattaforma = 'win32' } = {}) {
 const contesto = (chiamate) => JSON.stringify(chiamate[0]);
 const risposta = (page) => page.locator('.dash-bubble-filo').last();
 const tasto = (page, nome = 'Riavvia e aggiorna') => page.locator('.dash-bubble-filo .dash-aggiorna button', { hasText: nome });
-const riquadri = (page) => page.locator('.filo-confirm-overlay, .dash-bubble-filo button', { hasText: /segnalazione/i });
+// La segnalazione preparata da Filo si apre da sola nel suo riquadro di conferma.
+const riquadri = (page) => page.locator(CONFIRM_HOST);
 
 test('«non si può»: la risposta nomina l\'aggiornamento, c\'è «Riavvia e aggiorna», nessuna segnalazione', async ({ app, testServer }) => {
   await esceLa31(app, testServer.asset(allegato(), 'application/json'));
