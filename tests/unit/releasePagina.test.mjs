@@ -3,9 +3,16 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { esegui, leggiArgomenti, GIRI } from '../../scripts/release-pagina.mjs';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { esegui, ghVero, leggiArgomenti, pagineDellaVersione, GIRI } from '../../scripts/release-pagina.mjs';
+import { paginaDellaVersione } from '../../scripts/release-platform-alarm.mjs';
+import { cartellaTemporanea, togliCartella, collegaCartella } from '../helpers/percorsi.mjs';
 
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const V = 'v0.3.36';
 const REPO = 'proprietario/Filo';
