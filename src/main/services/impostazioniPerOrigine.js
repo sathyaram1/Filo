@@ -102,6 +102,7 @@ const DOMANDE_WEB_COL_GESTO = Object.freeze(new Set([
   'redteam_submit', 'download_image', 'download_media', 'download_link', 'save_streaming_video', 'geo_propose_accept',
   'save_path', 'icon_layout_drop', 'eccezione_sito', 'feedback_l0_anticipa', 'fila_finestra_esegui',
   'riquadro_nascondi', 'trascrivi_media_prepara', 'wallet_invite_open', 'strumenti_ispeziona', 'share_address',
+  'credenziali_sito',
   // Il contagocce copre lo schermo e su un Mac chiede il permesso di registrarlo: mai senza il clic dell'utente.
   'contagocce',
 ]));
