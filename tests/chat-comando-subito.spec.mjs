@@ -214,9 +214,10 @@ for (const conCorsia of [true, false]) {
 test('un comando che non chiude il turno riparte con la preparazione intera, senza rifare l\'azione né la domanda in archivio', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
-  await semina(app, [{ id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
-  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'] } });
-  await chiedi(page, 'timer 10 minuti, e come si chiama il mio gatto?');
+  await semina(app, [...VECCHIE, { id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
+  // La ricerca lenta tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
+  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'] }, vettoriMs: 2500 });
+  await chiedi(page, 'metti un timer di 10 minuti, e come si chiama il mio gatto?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'il gatto è Briciola' })).toBeVisible({ timeout: 15_000 });
   expect(await timer(app)).toBe(1);
   const v = await visto(app);
