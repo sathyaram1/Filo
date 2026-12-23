@@ -121,7 +121,7 @@ test('npm run finish: fuso tutto apre la domanda sul lavoro, una volta sola; pri
   assert.match(x.righe.join('\n'), /node scripts\/verify-local\.mjs domande/);
   assert.equal(L.dopoIlFinish({ ...x.con, ...fuso }), 0);
   assert.deepEqual(x.mandate.map((d) => [d.titolo, d.blocca, d.opzioni[0].azione.feedbackId]), [['Bordo caldo o freddo?', false, 'fid7']]);
-  assert.equal(L.dopoIlFinish({ ...x.con, fuso: true, rif: 'fid7' }), 0);
+  assert.equal(L.dopoIlFinish({ ...x.con, ...fuso }), 0);
   assert.equal(x.mandate.length, 1);
   // Un altro giro sullo stesso ramo non la riapre.
   const dopo = VL.withRequest(x.stato, 'r', { request: 'x', sha: SHA });
