@@ -38,17 +38,50 @@ export function giaPortati(g, ref, fuori = lineaPrincipale(g)) {
   return new Set(r.ok ? [...r.out.matchAll(/^\(cherry picked from commit ([0-9a-f]{40,64})\)$/gm)].map((m) => m[1]) : []);
 }
 
-/** I commit di `testa` nati da `dal` che `ref` non contiene, dal più vecchio; null se `dal` non è un'ora. */
-export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '' } = {}) {
+// Le azioni del reflog che fanno un commit; checkout, reset, merge e i fast-forward spostano soltanto la punta.
+const HA_FATTO_UN_COMMIT = /^(?:commit|revert|am|(?:cherry-pick|rebase)(?!.*: fast-forward$))(?: -i)?(?: \((?!start|finish|abort|skip)[a-z-]+\))?: /;
+
+/** I worktree del deposito di `root`: { cartella, testa, ramo }, senza quelli nudi o spariti. */
+function worktree(g) {
+  const elenco = g(['worktree', 'list', '--porcelain']);
+  if (!elenco.ok) return [];
+  return elenco.out.split(/\r?\n\s*\r?\n/).map((blocco) => {
+    const righe = blocco.split(/\r?\n/);
+    const campo = (nome) => (righe.find((r) => r.startsWith(`${nome} `)) || '').slice(nome.length + 1).trim();
+    return { cartella: campo('worktree'), testa: campo('HEAD'), ramo: campo('branch').replace(/^refs\/heads\//, ''), nudo: righe.includes('bare') };
+  // Una cartella sparita (worktree da potare) non è dove si lavora adesso.
+  }).filter((w) => w.cartella && /^[0-9a-f]{7,64}$/i.test(w.testa) && !w.nudo && existsSync(w.cartella));
+}
+
+/**
+ * I commit fatti in questo deposito da `dal` (senza, da sempre): lo dice il reflog, che un commit scaricato non ha e la
+ * sua data, scritta da chi l'ha fatto, non può fingere. È ciò che un lavoro può chiamare suo (#1736).
+ */
+export function natiQui(root, { dal = '' } = {}) {
   const inizio = Math.floor(Date.parse(String(dal || '')) / 1000);
-  if (!Number.isFinite(inizio)) return null;
+  const g = gitIn(root);
+  const leggi = (dove, cosa) => gitIn(dove)(['log', '-g', '--date=unix', '--format=%H%x09%gd%x09%gs', cosa, '--']);
+  const nati = new Set();
+  for (const r of [leggi(root, '--branches'), ...worktree(g).map((w) => leggi(w.cartella, 'HEAD'))]) {
+    for (const riga of r.ok ? r.out.split(/\r?\n/) : []) {
+      const [sha, quando, ...azione] = riga.split('\t');
+      const ora = Number((/@\{(\d+)\}$/.exec(quando || '') || [])[1]);
+      if (HA_FATTO_UN_COMMIT.test(azione.join('\t')) && (!Number.isFinite(inizio) || ora >= inizio)) nati.add(sha);
+    }
+  }
+  return nati;
+}
+
+/** I commit di `testa` nati qui da `dal` che `ref` non contiene, dal più vecchio; null se `dal` non è un'ora. */
+export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '' } = {}) {
+  if (!Number.isFinite(Date.parse(String(dal || '')))) return null;
   const g = gitIn(root);
   const fuori = lineaPrincipale(g).filter((x) => x !== `refs/heads/${escludi}`);
-  const r = g(['log', '--no-merges', '--right-only', '--cherry-pick', '--format=%H %ct', `${ref}...${testa}`, ...fuori.map((x) => `^${x}`)]);
+  const r = g(['log', '--no-merges', '--right-only', '--cherry-pick', '--format=%H', `${ref}...${testa}`, ...fuori.map((x) => `^${x}`)]);
   if (!r.ok || !r.out) return [];
   const portati = giaPortati(g, ref, fuori);
-  return r.out.split(/\r?\n/).map((l) => l.trim().split(' '))
-    .filter(([sha, ct]) => sha && Number(ct) >= inizio && !portati.has(sha)).map(([sha]) => sha).reverse();
+  const nati = natiQui(root, { dal });
+  return r.out.split(/\r?\n/).map((l) => l.trim()).filter((sha) => nati.has(sha) && !portati.has(sha)).reverse();
 }
 
 /**
