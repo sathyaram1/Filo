@@ -175,7 +175,7 @@
     if (locale) layout = locale;
     ridisegna();
     if (Disp.ICONE[id]?.tipo === 'finestra') ridisegnaFinestra();
-    manda({ type: MSG.ICON_LAYOUT_DROP, id, source: source === 'bar' ? 'bar' : 'menu', target, beforeId: beforeId || null })
+    manda({ type: MSG.ICON_LAYOUT_DROP, ...dove, source: source === 'bar' ? 'bar' : 'menu' })
       .then((r) => { if (r && r.ok) layoutCambiato(r.layout); });
   }
 
