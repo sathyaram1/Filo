@@ -69,8 +69,9 @@ jobs:
           fi
 
       # Il verdetto lo dà il lavoro dopo, non Playwright, rosso anche per i soli rossi noti. Tre tetti: quello di
-      # Playwright (140 minuti) chiude la parte lasciando l'esito dei casi girati; quello del passo ferma un Electron
-      # che non si chiude; quello del lavoro, più largo, lascia caricare l'esito.
+      # Playwright (200 minuti) chiude la parte lasciando l'esito dei casi girati; quello del passo ferma un Electron
+      # che non si chiude; quello del lavoro, più largo, lascia caricare l'esito. Le parti hanno gli stessi casi, non
+      # la stessa durata: la più lenta delle sei sta sui 150 minuti, e con 140 si fermerebbe ancora (#3428).
       - name: Suite Playwright completa (una parte)
         id: suite
         continue-on-error: true
