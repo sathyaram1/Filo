@@ -182,8 +182,7 @@ lo stesso perché quel sottoalbero l'abbiamo disegnato noi. Il prezzo è un fals
 positivo possibile: un pezzo dentro una nostra radice che sparisce da solo nel
 millisecondo dell'Esc (un avviso che scade nel contenitore degli avvisi) fa
 credere che il tasto fosse suo. Costa un Esc in più, ed è la direzione giusta
-dell'errore. La prova sta in `tests/verifica/514/verify-514-g8.spec.mjs`, con la controprova
-dello stesso box sulla home di Filo.
+dell'errore.
 
 **Chi apre un riquadro nuovo non deve fare niente.** Un riquadro disegnato sopra
 un sito passa già da `SN_FILO_UI.mark()`, perché il marchio serve anche a chi
