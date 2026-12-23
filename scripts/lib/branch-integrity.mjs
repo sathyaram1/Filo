@@ -38,6 +38,7 @@ import { senzaToken } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
 import { idNelRamo, leggiTentativo, stampoDi, tentativiSuperati, viviInCima } from './tentativi.mjs';
 import { fileInConflitto, fusioniSuMain, lineaPrincipale, numeroFeedback } from './su-main.mjs';
+import { altraCartellaDelDeposito, lavoroInUnAltroWorktree } from './lavoro-altrove.mjs';
 
 // ─── git minimale (best-effort, mai eccezioni) ───────────────────────────────
 
