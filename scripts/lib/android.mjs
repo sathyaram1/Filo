@@ -123,6 +123,8 @@ function nessunoHaIlPlugin(t) {
 export function perche(uscita) {
   const t = String(uscita || '');
   if (VERIFICA.test(t)) return 'verifica';
+  const senzaPlugin = pluginNonTrovato(t);
+  if (senzaPlugin && nessunoHaIlPlugin(t)) return 'altro';
   const codici = [...t.matchAll(CODICE)].map((m) => Number(m[1]));
   // Prima della rete: chi rifiuta un indirizzo spesso chiude anche la connessione, e quel no resta.
   if (codici.some((c) => [401, 403, 407].includes(c))) return 'vietato';
