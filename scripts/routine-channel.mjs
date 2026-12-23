@@ -1850,21 +1850,6 @@ export function fermataSenzaDomanda(intento, data = {}) {
     + 'e rilancia con --domanda <file.json>. Per il codice del server: --reason locale. Non ho consegnato niente.';
 }
 
-// Il piano di un lavoro grosso, che la sessione dopo riceve se questa muore: largo, ma con un tetto detto.
-export const MAX_PIANO_BYTES = 64 * 1024;
-
-/** Il piano letto dal file di `--piano`: { ok, testo } o { ok: false, errore } col rimedio. */
-export function leggiPiano(file) {
-  let testo = '';
-  try { testo = readFileSync(resolve(String(file || '')), 'utf8'); } catch (e) {
-    return { ok: false, errore: `Non leggo il piano in ${file} (${e.code || e.message}): non ho consegnato niente.` };
-  }
-  if (!testo.trim()) return { ok: false, errore: `Il piano in ${file} è vuoto: non ho consegnato niente.` };
-  const byte = Buffer.byteLength(testo, 'utf8');
-  if (byte > MAX_PIANO_BYTES) return { ok: false, errore: `Il piano è di ${byte} byte, il massimo è ${MAX_PIANO_BYTES}: accorcialo (le parti fatte bastano in una riga) e rilancia.` };
-  return { ok: true, testo };
-}
-
 /**
  * «Già risolto su main» (SPEC-RIDISEGNO-LAVORO.md §3, regola 5): `--fusione` è una fusione sulla linea principale di
  * origin/main. Il server controlla da sé che citi il feedback e sia venuta dopo; qui si ferma prima chi sbaglia sha.
