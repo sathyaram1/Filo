@@ -166,6 +166,169 @@ test('un titolo che cambia tocca solo la sua scheda: gli elementi restano e le i
   expect(await disegno(), 'e si vede ancora').toMatch(/^url\("data:image/);
 });
 
+test('clic sull\'altoparlante: zittisce la scheda e la riaccende, senza portarla davanti', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, pagina('Che suona'));
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    tm.tabs.find((t) => t.title === 'Che suona').audible = true;
+    tm._broadcast();
+  });
+  const fila = await filaScesa(app, page);
+  const scheda = fila.locator('.tab', { hasText: 'Che suona' });
+  const muta = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
+    const t = tm.tabs.find((x) => x.title === 'Che suona');
+    return { segnata: !!t.muted, davvero: t.view.webContents.isAudioMuted() };
+  });
+  await scheda.locator('.audio-ind').click();
+  await expect.poll(muta, { timeout: 4000 }).toEqual({ segnata: true, davvero: true });
+  await scheda.locator('.mute-ind').click();
+  await expect.poll(muta, { timeout: 4000 }).toEqual({ segnata: false, davvero: false });
+  await expect(fila.locator('.tab.active .title')).toHaveText('Davanti');
+});
+
+test('clic sull\'occhio: Filo smette di osservare la scheda', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, pagina('Osservata'));
+  const id = await shell.locator('.tab.active').getAttribute('data-id');
+  expect(await shell.evaluate((i) => window.filoShell.tabs.osserva(i), id)).toMatchObject({ ok: true, acceso: true });
+  const fila = await filaScesa(app, page);
+  const occhio = fila.locator(`.tab[data-id="${id}"] .tab-osserva`);
+  await expect(occhio).toBeVisible();
+  const osservate = () => app.evaluate(() => JSON.stringify(globalThis.SN_OSSERVA_MAIN.stato()));
+  const accesa = await osservate();
+  await occhio.click();
+  await expect(occhio).toHaveCount(0, { timeout: 6000 });
+  expect(await osservate(), 'non è solo il disegno che sparisce').not.toBe(accesa);
+});
+
+test('tasto destro sul «+»: il suo menu, e «Riapri scheda chiusa» la riapre', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, pagina('Da riaprire'));
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  const fila = await filaScesa(app, page);
+  const n = await quante(app);
+  await fila.locator('.tab', { hasText: 'Da riaprire' }).click({ button: 'middle' });
+  await expect.poll(() => quante(app), { timeout: 4000 }).toBe(n - 1);
+  await fila.locator('.tab-new').click({ button: 'right' });
+  await aspettaGriglia(app, ['Riapri scheda chiusa']);
+  await scegli(app, 'Riapri scheda chiusa');
+  await expect.poll(() => quante(app), { timeout: 8000 }).toBe(n);
+  await expect.poll(() => titoli(app), { timeout: 8000 }).toContain('Da riaprire');
+});
+
+test('tasto destro sul quadrato: il menu della finestra, come sullo stesso quadrato della fila di sempre', async ({ app, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  await app.evaluate(({ app: a }) => { globalThis.__uscite = 0; a.quit = () => { globalThis.__uscite += 1; }; });
+  const fila = await filaScesa(app, page);
+  await fila.locator('#esci').click({ button: 'right' });
+  const celle = await aspettaGriglia(app, ['Minimizza', 'Esci da schermo intero', 'Chiudi la finestra', 'Esci da Filo']);
+  expect(celle.map((c) => c.nome), 'non è il menu del vuoto').not.toContain('Barra laterale');
+  await fotoDelMenu(app, join(SHOTS, 'fila-schermo-intero-quadrato-menu-2097.png'));
+  await scegli(app, 'Esci da Filo');
+  await expect.poll(() => app.evaluate(() => globalThis.__uscite)).toBe(1);
+  await fila.locator('#esci').click({ button: 'right' });
+  await aspettaGriglia(app, ['Esci da schermo intero']);
+  await scegli(app, 'Esci da schermo intero');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+    .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.contentFullscreen), { timeout: 6000 }).toBe(false);
+});
+
+// Il nome di un tasto lo disegna una finestrella a sé: il testo che si legge adesso, e quanto esce da quella di Filo.
+const nomeInVista = (app) => app.evaluate(async ({ BrowserWindow }) => {
+  const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).getContentBounds();
+  for (const w of BrowserWindow.getAllWindows()) {
+    if (w.isDestroyed() || !w.webContents.getURL().endsWith('/fumetto.html')) continue;
+    const testo = await w.webContents.executeJavaScript('document.body.innerText.trim()');
+    const b = w.getBounds();
+    if (testo && b.width < 400) {
+      return { testo, vede: w.isVisible(), destra: Math.max(0, b.x + b.width - (madre.x + madre.width)), sinistra: Math.max(0, madre.x - b.x) };
+    }
+  }
+  return null;
+});
+
+test('il nome del tasto in fondo a destra si legge intero, a schermo intero e nella fila di sempre, e se ne va col puntatore', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  const ultimo = shell.locator('#win-close');
+  await ultimo.evaluate((el) => { el.dataset.tip = 'Un nome lungo abbastanza da uscire'; });
+  await ultimo.hover();
+  await expect.poll(() => nomeInVista(app), { timeout: 5000 })
+    .toEqual({ testo: 'Un nome lungo abbastanza da uscire', vede: true, destra: 0, sinistra: 0 });
+
+  const fila = await filaScesa(app, page);
+  await fila.locator('#esci').hover();
+  await expect.poll(() => nomeInVista(app), { timeout: 5000 })
+    .toEqual({ testo: 'Esci da schermo intero', vede: true, destra: 0, sinistra: 0 });
+  await fila.locator('.tab-new').hover();
+  await expect.poll(async () => (await nomeInVista(app))?.testo, { timeout: 5000 }).toMatch(/^Nuova scheda/);
+  await page.mouse.move(400, 300);
+  await expect.poll(async () => (await nomeInVista(app))?.vede ?? false, { timeout: 6000, message: 'il nome resta appeso sulla pagina' }).toBe(false);
+});
+
+// I colori veri di ciò che si vede nella fila, uguali per la fila di sempre e per quella scesa a schermo intero.
+const coloriDi = (p) => p.evaluate(() => {
+  const s = (sel) => getComputedStyle(document.querySelector(sel));
+  return {
+    fila: s('.tab-row').backgroundColor,
+    schede: [...document.querySelectorAll('.tab')].map((e) => getComputedStyle(e).backgroundColor),
+    titolo: s('.tab.active .title').color,
+    piu: s('.tab-new').color,
+  };
+});
+
+test('i colori scelti dall\'utente valgono anche a schermo intero', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(60_000);
+  await testServer.openReady(openTab, pagina('Con icona', `<link rel="icon" href="${ICONA}">`));
+  const page = await testServer.openReady(openTab, pagina('Davanti'));
+  const fila = await filaScesa(app, page);
+  const serie = await coloriDi(fila);
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.setContentFullscreen(false);
+  });
+  await shell.evaluate((settings) => window.filoShell.message({ type: 'update_settings', settings }),
+    { themeTokens: { topbar: '#123d2a', text: '#ffe9b0' }, tabColor: { saturazione_tab: 0 } });
+  await expect.poll(async () => (await coloriDi(shell)).fila, { timeout: 6000 }).toBe('rgb(18, 61, 42)');
+  await filaScesa(app, page);
+  await expect.poll(async () => (await coloriDi(fila)).fila, { timeout: 6000 }).toBe('rgb(18, 61, 42)');
+  const scelti = await coloriDi(fila);
+  expect(scelti.titolo).toBe('rgb(255, 233, 176)');
+  expect(scelti.schede).not.toEqual(serie.schede);
+  expect(scelti).toEqual(await coloriDi(shell));
+  await fila.screenshot({ path: join(SHOTS, 'fila-schermo-intero-colori-scelti-2097.png') });
+});
+
+test('in incognito la fila a schermo intero ha i colori dell\'incognito', async ({ app, shell, testServer }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8000 });
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  const trova = async (re) => {
+    let p = null;
+    await expect.poll(() => { p = app.windows().find((w) => { try { return re.test(w.url()); } catch (_) { return false; } }); return !!p; }, { timeout: 12_000 }).toBe(true);
+    return p;
+  };
+  const inc = await trova(/shell\.html\?incognito=1/);
+  await inc.evaluate((u) => window.filoShell.tabs.open(u), testServer.html('<title>Di nascosto</title><h1>x</h1>'));
+  await expect(inc.locator('.tab.active .title')).toHaveText('Di nascosto', { timeout: 10_000 });
+  const giu = () => app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoIncognito)._filoTabs;
+    if (!tm.contentFullscreen) tm.setContentFullscreen(true);
+    tm.schedeInAlto.mostra();
+    return !!(tm.filaSchermoIntero && tm.filaSchermoIntero.mostrata());
+  });
+  await expect.poll(giu, { timeout: 12_000 }).toBe(true);
+  const fila = await trova(/fila-schermo-intero\.html/);
+  await expect(fila.locator('.tab.active .title')).toHaveText('Di nascosto');
+  const colori = await coloriDi(fila);
+  expect(colori.fila, 'il viola dell\'incognito').toBe('rgb(31, 27, 46)');
+  expect(colori).toEqual(await coloriDi(inc));
+  await fila.screenshot({ path: join(SHOTS, 'fila-schermo-intero-incognito-2097.png') });
+});
+
 test('nomi, icona di riserva, X e «+» sono quelli della fila di sempre, coi colori di Filo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   await openTab('filo://preferences/preferences.html');
