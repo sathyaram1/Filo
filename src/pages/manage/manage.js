@@ -961,7 +961,7 @@
   function apriBozza(img) {
     const nome = img.alt;
     const carica = () => caricaImmagine(img).then((ok) => {
-      if (!ok) img.title = 'La bozza non si è caricata: clic per riprovare';
+      if (!ok) img.alt = img.title = 'La bozza non si è caricata: clic per riprovare';
     });
     img.addEventListener('click', () => {
       if (img.dataset.full) { openLightbox(img.dataset.full); return; }
