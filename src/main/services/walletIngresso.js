@@ -370,6 +370,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     await setRaw(RITIRO_KEY, Date.now());
     let r = null;
     try { r = await callable('walletReissue', {}); } catch (e) { return ritenta('rete'); }
+    if (r && r.status === 'disabled') { await segnaFermo(); return 'fermo'; }
     if (!r || r.status !== 'ok' || !r.key) return ritenta((r && r.status) || 'internal', I.RITIRA_OGNI_MS);
     await entra(r);
     if (eraInAttesa) await setNotice('posto', I.FRASE_POSTO);
