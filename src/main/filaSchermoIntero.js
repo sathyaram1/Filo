@@ -63,21 +63,14 @@ class FilaSchermoIntero {
   // Le schede sono cambiate (sessione.js, _broadcast): la fila in vista si ridisegna.
   aggiorna({ entra = false } = {}) {
     if (!this.mostrata() || !this.pronta) return;
-    const tm = this.tm;
-    const schede = (tm.tabs || []).map((t) => ({
-      id: String(t.id),
-      titolo: testo(t.title || t.url || ''),
-      icona: /^data:image\//.test(t.favicon || '') ? t.favicon : '',
-      carica: !!(t.loading && !t._rinviata),
-      bloccata: !!t.bloccata,
-    }));
-    let vars = {};
-    try { vars = require('./movimento').variabili(); } catch (_) {}
-    const nomi = this._nomi();
-    try { this.vista.webContents.send('fila-schermo-intero:stato', { schede, attiva: String(tm.activeId || ''), tema: this.tema, vars, nomi, entra }); } catch (_) {}
+    try {
+      this.vista.webContents.send('fila-schermo-intero:stato', {
+        snap: this.tm._snapshotPerFila(this.iconeInviate), tema: this.tema, incognito: !!this.tm.incognito, esci: this._nomeUscita(), entra,
+      });
+    } catch (_) {}
   }
 
-  _nomi() {
+  _nomeUscita() {
     // Il nome dell'uscita è quello dell'azione, scritto in un posto solo (#2817.3): qui nessuna copia di riserva.
     if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
     let esci = '';
