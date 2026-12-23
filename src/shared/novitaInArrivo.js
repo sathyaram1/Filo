@@ -57,7 +57,7 @@
     if (!Array.isArray(json.note) || !Array.isArray(json.capacita)) return null;
     return {
       versione: json.versione,
-      note: json.note.filter((n) => n && chiave(n.versione) && Array.isArray(n.righe)).map((n) => ({
+      note: json.note.filter((n) => n && versioneValida(n.versione) &&Array.isArray(n.righe)).map((n) => ({
         versione: n.versione,
         righe: n.righe.filter((r) => r && testo(r.testo)).map((r) => ({ testo: testo(r.testo), segnalazione: numeriDi(r.segnalazione) })),
       })),
