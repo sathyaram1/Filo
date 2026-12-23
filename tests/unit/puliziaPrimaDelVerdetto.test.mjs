@@ -217,9 +217,12 @@ test('la prova di un esterno ancora nel ramo ferma la critica prima del server; 
   const ok = await esegui(['--record-verifier', 'fid-901', critica], casa, port);
   assert.equal(ok.code, 0, ok.out);
   assert.match(ok.out, /verifica superata/);
-  assert.doesNotMatch(ok.out, /TOGLIERE/, 'nessun commit dopo il verdetto');
-  assert.match(ok.out, /il ramo non si tocca più/);
-  assert.equal(g('rev-parse', 'HEAD'), tip);
+  // Il commit delle prove del giro è l'unico dopo il verdetto: una riga in più lo farebbe decadere (#3419).
+  assert.equal(g('rev-parse', 'HEAD~1'), tip);
+  assert.deepEqual(g('diff', '--name-status', tip, 'HEAD').split('\n').sort(), [
+    'D\ttests/verifica/901/giro1-r1-vecchia.spec.mjs', 'D\ttests/verifica/901/giro2-porta chiusa.spec.mjs',
+  ]);
+  assert.equal(g('status', '--porcelain'), '');
 });
 
 const domandaDi = (titolo, blocca) => ({
