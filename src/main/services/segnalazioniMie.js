@@ -37,7 +37,8 @@
   }
 
   /** La voce da scrivere, qualunque cosa arrivi. PURA. */
-  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId } = {}) {
+  // `daFilo`: l'ha scritta Filo in chat per l'utente. `versione`: quella in cui la risolta è uscita.
+  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione } = {}) {
     const quando = new Date(creataIl || Date.now());
     return {
       id: String(id || ''),
