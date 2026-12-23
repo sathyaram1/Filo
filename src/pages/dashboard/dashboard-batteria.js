@@ -53,6 +53,8 @@
     d = deps;
     host = deps.host;
     if (!host) return;
+    // Un clic su un punto qualunque lascia il fuoco nell'app, e Esc continua a chiuderla.
+    host.tabIndex = -1;
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     host.addEventListener('keydown', (e) => {
