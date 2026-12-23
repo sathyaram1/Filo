@@ -290,7 +290,7 @@ l'unico che può.
   Dal chiamante non si accetta niente — né il numero, né il
   contenuto, né il ramo: accettarli sarebbe un push diretto travestito.
 - **Freno anti-raffica** con lo stato sul server: al massimo un aumento ogni 20
-  minuti e 12 al giorno (il cron pubblica ogni sei ore: non intralcia).
+  minuti e 8 al giorno (il cron pubblica una volta a notte: non intralcia).
 - Il lavoro di pubblicazione **chiede** il numero e non fa più nessun
   `git push`: una sentinella negli unit test diventa rossa se ci torna.
   - **Superato** (#641, quale commit si costruisce): vedi `docs/ROUTINE-AUTH-SPEC.md`
