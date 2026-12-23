@@ -2596,7 +2596,7 @@
       while (el && /^(IFRAME|FRAME)$/.test(el.tagName)) el = self.SN_RIQUADRI_IN_ARRIVO?.documento(el)?.activeElement || null;
     } catch (_) { el = null; }
     const campo = el && el.ownerDocument !== document ? campoDaValutare(el) : null;
-    if (campo) Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) });
+    if (campo) valutaCampo(campo);
   }
 
   // Un'azione della griglia su un oggetto (#2555): lo stesso verbo su più oggetti è un'icona sola, e l'ordine degli
