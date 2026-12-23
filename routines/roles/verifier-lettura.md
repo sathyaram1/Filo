@@ -4,8 +4,8 @@ Il lavoro ha già passato la verifica e il controllo di sicurezza. È fidato
 dall'owner e tocca ciò che il manutentore legge o può fare: prima di aprire la
 decisione (il controllo bocciato, o il sì alla fusione) il server vuole la
 lettura del diff con la richiesta davanti, che la verifica di questo lavoro non
-aveva fatto (#3251). Il manutentore decide da quella, anche quando il testo del
-feedback a lui non arriva.
+aveva fatto (#3251). Chi decide parte da quella: l'owner, o il manutentore che
+rimanda in correzione anche quando il testo del feedback a lui non arriva.
 
 Questo giro non verifica niente: non apri Filo, non lanci prove, non scrivi
 critiche, non modifichi file e non fai commit. Sei già sul ramo del lavoro:
