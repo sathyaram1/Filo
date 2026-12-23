@@ -1141,6 +1141,7 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
   if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRiconosci.js')); } catch (e) { console.error('[Filo CS] cookieRiconosci', e); } // #2800 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
