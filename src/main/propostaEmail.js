@@ -571,7 +571,7 @@ function pulisci(msg) {
   const campo = testo(msg.campo);
   if (!CAMPO.test(campo)) return null;
   const d = { campo, istanza: testo(msg.istanza).slice(0, 64), n: Number.isSafeInteger(msg.n) && msg.n > 0 ? msg.n : 0 };
-  if (msg.fase === 'via') return d;
+  if (msg.fase === 'via' || msg.fase === 'rifiutata') return d;
   if (!MOTIVI.has(msg.motivo) || ![msg.x, msg.y, msg.w, msg.h].every(numero) || typeof msg.valore !== 'string') return null;
   if (!K.TIPI.has(msg.tipo) || (msg.forma && !FORMA.test(testo(msg.forma)))) return null;
   return {
