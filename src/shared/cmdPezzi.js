@@ -198,7 +198,8 @@
       if (c.shell === 'cmd') modi.push({ testo: t, come: { cmd: true }, c: win });
       else {
         // PowerShell legge le virgolette tipografiche come quelle dritte, anche fuori da Windows.
-        const [dritto] = P.comeLaShell(t, win);
+        // Legge come spazio anche U+0085, che per una regexp non lo è.
+        const [dritto] = P.comeLaShell(t.replace(/\u0085/g, ' '), win);
         const crudi = /(?:^|\s)--%(?:\s|$)/.test(dritto) ? [false, true] : [false];
         const cancelletti = /["')}\]]#/.test(dritto) ? [false, true] : [false];
         for (const crudo of crudi) for (const cancelletto of cancelletti) modi.push({ testo: dritto, come: { crudo, cancelletto }, c: win });
