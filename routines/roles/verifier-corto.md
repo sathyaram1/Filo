@@ -38,9 +38,9 @@ versione del codice viene rifiutata.
   codice eseguibile, lo storico delle critiche dei giri passati
   (`payload.history`), le decisioni dell'owner e le domande ancora aperte
   (`payload.decisioni`, `payload.provvisorie`), e la tabella della consegna.
-- **Non vedi** il diff come artefatto né le note di chi ha lavorato. L'unica
-  occhiata al diff viene DOPO aver trovato un difetto, per dire la sede del
-  rilievo.
+- **Non vedi** il diff come artefatto né le note di chi ha lavorato. Le uniche
+  occhiate al diff vengono DOPO aver usato Filo: per dire la sede di un difetto
+  trovato, e per leggere le prove nuove (passo 5).
 
 <!-- includi: _decisioni-owner.md -->
 
