@@ -961,6 +961,7 @@
       case 'menuIcone.icona': return opzioniMenuIcone({ icona: $('menuIconeIcona').value }).icona;
       case 'menuIcone.colonne': return opzioniMenuIcone({ colonne: $('menuIconeColonne').value }).colonne;
       case 'menuIcone.nome': return opzioniMenuIcone({ nome: $('menuIconeNome').value }).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone({ chiusura: $('menuIconeChiusura').value }).chiusura;
       case 'tastieraSchermo.disposizione': return opzioniTastiera({ disposizione: $('tastieraDisposizione').value }).disposizione;
       case 'tastieraSchermo.tasto': return opzioniTastiera({ tasto: $('tastieraTasto').value }).tasto;
       case 'tastieraSchermo.opacita': return opzioniTastiera({ opacita: $('tastieraOpacita').value }).opacita;
