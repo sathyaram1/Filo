@@ -72,3 +72,7 @@ così la fila tiene anche se qualcuno cancella la release. Entra con
 `scripts/android-versione.init.gradle`: in `android/app/build.gradle.kts` resta 1,
 e nessuno lo alza a mano. `controlla` rilegge il numero dal file costruito, e
 rifiuta una costruzione di debug.
+
+GitHub rilancia una corsa sul commit di allora: se quel commit è già dentro la
+versione uscita non c'è niente da costruire, altrimenti l'app vecchia uscirebbe
+col numero più alto.
