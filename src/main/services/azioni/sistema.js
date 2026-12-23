@@ -15,7 +15,7 @@ const {
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
