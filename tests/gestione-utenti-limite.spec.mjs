@@ -243,6 +243,33 @@ test('un valore fuori regola si rifiuta col motivo e non arriva al server, né d
   expect(applicate).toBe(0);
 });
 
+test('limiti abbassati perché insieme superano il tetto: il numero dei posti lo dice, e la scheda dice da quanto (#3460)', async ({ app }) => {
+  limiti = { sommaUsd: 550, tettoUsd: 275, fattore: 0.5 };
+  limitePersonale = 30;
+  const page = await apriOwner(app);
+  const riquadro = page.locator('#ownerNumeri .sn-wallet-numero', { hasText: 'con un posto' });
+  await expect(riquadro.locator('.sn-wallet-numero-nota')).toHaveText('limiti abbassati al 50%');
+  await expect(riquadro).toHaveAttribute('title', /sommano 550 \$ e il tetto è 275 \$/);
+  await riquadro.click({ button: 'right' });
+  await expect(menuDi(page).locator('text=/abbassa tutti in proporzione/').first()).toBeVisible({ timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.locator(`#ownerUsers tr.sn-wallet-user[data-pseudonym="${P1}"]`).click();
+  const scheda = page.locator(`#ownerUsers tr.sn-wallet-user-detail[data-pseudonym="${P1}"]`);
+  await expect(scheda).toContainText('15 $, personale (abbassato da 30 $)');
+  mkdirSync(join(process.cwd(), 'tests', '.shots'), { recursive: true });
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
+    await page.waitForTimeout(600);
+    await page.locator('#ownerSection').screenshot({ path: join(process.cwd(), 'tests', '.shots', `3460-gestione-${tema}.png`) });
+  }
+
+  // Sotto il tetto non c'è niente da dire.
+  limiti = { sommaUsd: 41, tettoUsd: 275, fattore: 1 };
+  await ricaricaSu(page, 'utenti');
+  await expect(riquadro).toBeVisible({ timeout: 15_000 });
+  await expect(riquadro.locator('.sn-wallet-numero-nota')).toHaveCount(0);
+});
+
 test('i posti mostrano la settimana in percentuale (trattino se ignota) e il limite personale si mette e si toglie', async ({ app }) => {
   const page = await apriOwner(app);
   const riga1 = page.locator(`#ownerUsers tr.sn-wallet-user[data-pseudonym="${P1}"]`);
