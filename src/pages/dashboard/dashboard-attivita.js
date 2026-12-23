@@ -1809,7 +1809,7 @@
         const chiesta = primaRigaConferma(a);
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
         const conferma = {
-          type: MSG.FILO_CONFIRM_ACTION, action: a, parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
+          type: MSG.FILO_CONFIRM_ACTION, action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? { allegatiScelti: scelti, allegatiPreparati: Object.fromEntries(scelti.filter((id) => preparati[id]).map((id) => [id, preparati[id]])) } : {}),
         };
         let r = await send(conferma);
