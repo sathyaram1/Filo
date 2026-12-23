@@ -904,7 +904,7 @@ module.exports = function register(on, ctx) {
     // Il controllo che all'avvio e ogni sei ore scrive gli avvisi all'owner (#855): lo chiamano anche gli spec.
     controllaAvvisiOwner,
     // Ripiego dalla chiave propria (#629): li chiama il provider OpenRouter.
-    keySourceOf, alternativeKeyFor, noteOwnKeyRefusal, noteOwnKeySuccess, lastOwnKeyRefusal, ownKeyChanged, usageLogStatus,
+    keySourceOf, alternativeKeyFor, chiaveRifiutata, noteOwnKeyRefusal, noteOwnKeySuccess, lastOwnKeyRefusal, ownKeyChanged, usageLogStatus,
     // La prova di una chiave dalle Impostazioni (handlers/ai.js): niente riserva.
     senzaRipiego, conRipiegoDetto,
     // Solo per i test (NODE_ENV=test): simula il riavvio senza rete.
