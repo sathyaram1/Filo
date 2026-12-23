@@ -268,6 +268,13 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     contaAggiornamento('installazione_fallita', `${d.pronto.versione}#${d.pronto.falliti}`);
     if (d.avvisa) contaAggiornamento('installazione_fallita_secondo_avviso', d.pronto.versione);
   }
+  // Ritirata mentre aspettava (#2120): si dimentica. Elenco illeggibile (di solito senza rete): aspetta l'avvio dopo,
+  // senza contare un tentativo.
+  if (d.azione === 'installa') {
+    const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS);
+    if (!ritirate) return false;
+    if (R.eRitirata(d.pronto.versione, ritirate)) return false;
+  }
   // Senza il suo installatore la versione non è pronta, qualunque cosa si decida: si dimentica, con la sua carta (#1039.1).
   const sparita = d.azione !== 'installa' && base.pronto && installatoreSparito(base.pronto.versione, base.pronto.file)
     ? base.pronto.versione : null;
