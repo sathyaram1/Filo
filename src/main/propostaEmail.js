@@ -287,7 +287,7 @@ class PropostaEmail {
       vista.setVisible(true);
       this.mostrata = true;
       c.armataDa = Date.now();
-      this._contaMostrata(c);
+      if (c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     } else if (prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4)) {
       c.armataDa = Date.now();
     }
