@@ -153,10 +153,13 @@ function erroreHttp(status, testo, progetto, database) {
 
 const attesaVera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Le due letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer. */
+/**
+ * Le letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer; `controlla`
+ * ferma prima della rete le richieste che lo strumento non deve fare: di serie, tutto quello che scrive.
+ */
 export function clienteFirestore({
   progetto, database = '(default)', token, fetchImpl = fetch, attendi = attesaVera,
-  letture = contatoreLetture(), base = FIRESTORE_V1,
+  letture = contatoreLetture(), base = FIRESTORE_V1, controlla = soloLettura,
 }) {
   const radice = `projects/${progetto}/databases/${database}/documents`;
   let bearer = '';
