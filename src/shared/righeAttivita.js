@@ -503,7 +503,7 @@
       if (p === 'prova_voce_sistema') return { text: `Voce di riserva${o.voce ? ` · ${o.voce}` : ''}` };
       if (p === 'ripristina_aspetto') {
         const n = Number(o.ripristinati) || 0;
-        return { icon: '🎨', text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
+        return { text: n ? `Aspetto di serie · ${n === 1 ? '1 valore cambiato' : `${n} valori cambiati`}` : 'Aspetto di serie' };
       }
       if (p === 'rifai_intervista') return { text: 'Intervista di benvenuto ricominciata in una home nuova' };
       if (p === 'esporta_dati') {
