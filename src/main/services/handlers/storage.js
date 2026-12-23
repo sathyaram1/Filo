@@ -530,6 +530,8 @@ module.exports = function register(on, ctx) {
     await History.clear();
     // I giudizi del precarico portano i link delle pagine visitate (#1985).
     try { await require('../precaricoGiudizio').dimentica(); } catch (_) {}
+    // Le coppie di siti giudicate dicono dove si è stati (#3254).
+    try { await require('../schedeGiudizio').dimentica(); } catch (_) {}
     return { ok: true };
   });
 
