@@ -470,7 +470,7 @@ module.exports = function register(on, ctx) {
       if (msg.cosa === 'rimetti') return { ok: true, rimessa: !!await D.rimettiRiga(msg.id) };
       if (msg.cosa === 'per_sempre') {
         const testi = await D.cancellaRiga(msg.id);
-        if (testi) await FiloChats.dimenticaDiario(testi).catch((e) => console.warn('[Filo] copie del diario cancellato:', e?.message || e));
+        if (testi) await FiloChats.dimenticaMemoria([], { diario: testi }).catch((e) => console.warn('[Filo] copie del diario cancellato:', e?.message || e));
         return { ok: true, cancellata: !!testi };
       }
       if (msg.cosa !== 'correggi' || typeof msg.testo !== 'string') return { ok: false, error: 'bad_request' };
