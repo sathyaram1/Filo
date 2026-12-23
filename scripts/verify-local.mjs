@@ -70,7 +70,7 @@
 //   marcatori di sessione: riguarda questa macchina e questo momento. Le voci
 //   con il server hanno una copia nel checkout principale (fileVerdettiServer).
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
