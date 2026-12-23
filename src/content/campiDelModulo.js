@@ -165,7 +165,10 @@
   function scritto(el, valori, { esatto = false } = {}) {
     if (tag(el) === 'select') { const o = el.options[el.selectedIndex]; return !!o && valori.map(nudo).some((v) => v === nudo(o.value) || v === nudo(o.textContent)); }
     const v = valori[0];
-    return el.value === v || (!esatto && !!nudo(v) && nudo(el.value) === nudo(v));
+    if (el.value === v) return true;
+    const a = nudo(el.value); const b = nudo(v);
+    // Un telefono senza il suo prefisso è lo stesso dato; un campo troppo corto taglia invece la fine.
+    return !esatto && !!b && (a === b || (a.length >= 6 && b.endsWith(a)));
   }
 
   global.SN_CAMPI_MODULO = { campi, tipo, tipi, vuoto, siVede, utenteDi, prossimo, forma, scrivi, scritto };
