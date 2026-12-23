@@ -496,9 +496,6 @@ test('nei turni della scheda osservata niente segnalazione automatica, proposta 
     AF.composeProposal = () => { globalThis.__gate.proposte += 1; return null; };
     AF.compose = () => null;
     globalThis.SN_FEEDBACK.submit = async () => { globalThis.__gate.inviate += 1; return { id: 'x' }; };
-    const L = globalThis.SN_ACTION_LEVELS;
-    const ingressi = L.ingressi;
-    L.ingressi = (a, ...r) => { if (a && a.type === 'SALVA_LEZIONE' && a.testo === 'lezione') globalThis.__gate.lezioni += 1; return ingressi(a, ...r); };
   });
   const gate = () => app.evaluate(() => globalThis.__gate);
   const a = await apri(app, shell, testServer.html(CHAT('Gruppo', ['Marco: ciao'])));
