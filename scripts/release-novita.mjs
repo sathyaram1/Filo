@@ -165,11 +165,12 @@ function testoDelBlocco(blocco, rientro) {
   const r2 = `${rientro}    `;
   const chiave = (k) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k));
   const numeri = (s) => (Array.isArray(s) ? `[${s.join(', ')}]` : String(s));
-  const riga = (r) => (typeof r === 'string' ? JSON.stringify(r) : `{ testo: ${JSON.stringify(r.testo)}, segnalazione: ${numeri(r.segnalazione)} }`);
-  const lista = (nome, l) => (l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
-  const altre = Object.keys(blocco).filter((k) => !['version', 'features', 'fixes'].includes(k))
+  const riga = (r) => (typeof r === 'string' ? JSON.stringify(r)
+    : `{ testo: ${JSON.stringify(r.testo)}${r.segnalazione === undefined ? '' : `, segnalazione: ${numeri(r.segnalazione)}`}${r.apri === undefined ? '' : `, apri: ${JSON.stringify(r.apri)}`} }`);
+  const lista = (nome, l) => (!l ? '' : l.length ? `${r1}${nome}: [\n${l.map((r) => `${r2}${riga(r)},\n`).join('')}${r1}],\n` : `${r1}${nome}: [],\n`);
+  const altre = Object.keys(blocco).filter((k) => !['version', 'punti', 'features', 'fixes'].includes(k))
     .map((k) => `${chiave(k)}: ${JSON.stringify(blocco[k])}`);
-  return `{\n${r1}${[`version: ${JSON.stringify(blocco.version)}`, ...altre].join(', ')},\n${lista('features', blocco.features)}${lista('fixes', blocco.fixes)}${rientro}}`;
+  return `{\n${r1}${[`version: ${JSON.stringify(blocco.version)}`, ...altre].join(', ')},\n${lista('punti', blocco.punti)}${lista('features', blocco.features)}${lista('fixes', blocco.fixes)}${rientro}}`;
 }
 
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' && !Array.isArray(x)
