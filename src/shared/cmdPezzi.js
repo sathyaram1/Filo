@@ -177,7 +177,7 @@
   // variabile di cmd che può portarne una.
   function nonSiDivide(s, { posix, cmd }) {
     if (cmd) return (s.match(/"[^"\n]*[%!][^"\n]*(?:"|$)/gm) || []).some(nominaRete);
-    if (/\$[{[][^}\]]*["'`\\]/.test(s)) return true;
+    if (/\$[{[][^}\]]*(?:["'`\\]|\s#)/.test(s)) return true;
     return posix ? /\$\(|`|[<>]\(/.test(s) && /\bcase\b|<</.test(s) : /\(/.test(s) && /@['"][^\S\n]*\n/.test(s);
   }
 
