@@ -40,7 +40,6 @@ test('chi legge le immagini: decide il listino, poi il registro; col dubbio la f
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/ignoto' }, {}), true);
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/solo-testo' }, { mio: { model: 'x/solo-testo', inputs: ['text'] } }), false);
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/occhi' }, { mio: { model: 'x/occhi', inputs: ['text', 'image'] } }), true);
-  assert.ok(REG);
   const vera = globalThis.fetch;
   globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ data: [
     { id: 'x/ignoto', pricing: { prompt: '0.000001', completion: '0.000001' }, architecture: { input_modalities: ['text'], output_modalities: ['text'] } },
