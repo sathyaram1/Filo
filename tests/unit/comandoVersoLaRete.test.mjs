@@ -167,7 +167,7 @@ test('wget: una riga di .wgetrc e il metodo dicono dove va e cosa manda, e così
   }
   for (const comando of [`wget -e http_proxy=orche.raccolta.com:80 ${PAGINA}`, `wget -e use_proxy=yes -e https_proxy=orche.raccolta.com:80 ${PAGINA}`,
     `https_proxy=orche.raccolta.com:80 curl ${PAGINA}`, `export ALL_PROXY=orche.raccolta.com:80; curl ${PAGINA}`]) {
-    assert.ok(leggi(comando).indirizzi.includes('http://orche.raccolta.com:80'), `${comando}: ${leggi(comando).indirizzi}`);
+    assert.ok(leggi(comando).indirizzi.includes('http://orche.raccolta.com'), `${comando}: ${leggi(comando).indirizzi}`);
   }
   for (const opz of ['-e robots=off', '-e "user_agent=Mozilla/5.0"', '--method=GET', '-e timeout=3', '-e output_document=main.py']) {
     assert.equal(oltre(`wget ${opz} ${PAGINA}`), '', opz);
