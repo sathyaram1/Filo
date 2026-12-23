@@ -95,7 +95,7 @@
     for (const v of voci(mappa)) {
       if (v.comando || !frase.includes(` ${v.parola} `)) continue;
       const altra = frase.replace(` ${v.parola} `, ` ${v.a} `).trim();
-      if (!out.some((x) => x.q === altra)) out.push({ q: altra, parola: v.parola, a: v.a });
+      if (!out.some((x) => x.q === altra)) out.push({ q: altra, chiave: v.chiave, parola: v.parola, a: v.a });
       if (out.length >= max) break;
     }
     return out;
