@@ -18,6 +18,7 @@
         { testo: '«Salva per dopo» su un file del computer aperto in una scheda ti avvisa e lascia la scheda aperta. Prima la chiudeva, e dalla lista il file non si riapriva.', segnalazione: 2371 },
         { testo: 'Se in chat nomini un\'impostazione in modo generico, come «modello» o «applicazioni», l\'elenco di quelle possibili le mostra tutte col loro nome. Prima al posto di alcune c\'era un pezzo di codice.', segnalazione: 1921 },
         { testo: 'Se la password del tuo proxy è corta e somiglia a parole comuni, Filo non nasconde più all\'assistente le stesse lettere separate da spazi, come «sun shine» con la password «sunshine». Scritta attaccata resta protetta.', segnalazione: 2134 },
+        { testo: 'Su Windows gli script di un progetto lanciati da Filo trovano gli altri script della loro cartella, e in un Prompt dei comandi aperto da Filo i programmi della cartella partono col solo nome.', segnalazione: 2312 },
       ],
     },
     {

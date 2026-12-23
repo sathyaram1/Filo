@@ -15,7 +15,7 @@ const {
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
@@ -28,16 +28,20 @@ async function azioneEseguiComando(action, { sender }) {
   const Fiducia = require('../terminaleFiducia');
   const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
   if (!prima.ok) return { executed: false, kept: true, output: { command: cmd, stdout: '', stderr: prima.errore, code: 1 } };
+  const AL = globalThis.SN_ACTION_LEVELS;
+  // `confirmed` da solo lo scrive chi manda: vale se il main avrebbe chiesto. Una lettura (costo 0) non ha compagni da
+  // trovare nella cartella, nemmeno dopo un sì (#2312.1).
+  const confermato = confirmed === true && daChiedere === true && AL.costoFor(action) > 0;
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
-  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true }));
+  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato }));
   try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
   // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
   if (prima.cestinati.length) out.cestinati = prima.cestinati;
   if (out.cwd) setAssistantCwd(sender, out.cwd);
   PageRead.ricordaLetturaRiservata(`${out.stdout || ''}\n${out.stderr || ''}`);
   // La classe di ciò che ha letto si misura qui, col perimetro in mano: l'azione che torna dalla pagina non lo porta (#2987).
-  const AL = globalThis.SN_ACTION_LEVELS;
-  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}  return { executed: out.code === 0, kept: true, output: out };
+  try { out.letto = AL.REGISTRY.ESEGUI_COMANDO.fonte(action, out); } catch (_) {}
+  return { executed: out.code === 0, kept: true, output: out };
 }
 
 async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mostraFoto }) {
