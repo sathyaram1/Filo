@@ -212,9 +212,6 @@
   }
 
   // ===== Scaricamenti =====
-  function percento(r) {
-    return r.totalBytes > 0 ? Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100)) : null;
-  }
   async function apriDownload(r, confermato = false) {
     const res = await d.send({ type: MSG.DOWNLOAD_OPEN_FILE, id: r.id, confirmed: confermato });
     if (!res || res.ok !== false) return;
