@@ -124,10 +124,10 @@
     return slug(s) || null;
   }
 
-  const NOMI = Object.freeze({ '': 'Come il normale', meno: 'Stesso modello, meno ragionamento', [SPENTA]: 'Spenta', [HAIKU]: 'Haiku 4.5' });
+  const NOMI = Object.freeze({ '': 'Come il normale', meno: 'Stesso modello, meno ragionamento', [SPENTA]: 'Spenta', [HAIKU]: NOME_HAIKU });
   const nomeDi = (scelta) => NOMI[scelta] || scelta;
 
   global.SN_PROFILO_LEGGERO = Object.freeze({
-    SPENTA, HAIKU, PARTENZA, normalizza, profiloDa, voce, applica, sceltaDi, daScelta, slug, NOMI, nomeDi,
+    SPENTA, HAIKU, NOME_HAIKU, PARTENZA, normalizza, profiloDa, voce, applica, sceltaDi, daScelta, slug, NOMI, nomeDi,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
