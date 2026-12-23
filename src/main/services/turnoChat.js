@@ -769,7 +769,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
   };
   // I pezzi vecchi ripescati entrano nella domanda, e il blocco di attività lo dice come una ricerca (#868).
-  const ricordi = await entroIl(ricordiP, ATTESA_RICORDI_MS, []);
   if (ricordi.length) {
     const a = globalThis.SN_FILO_CONTESTO.ricordoComeAzione(ricordi);
     if (onToolCall) onToolCall({ name: a.type, id: a._callId });
