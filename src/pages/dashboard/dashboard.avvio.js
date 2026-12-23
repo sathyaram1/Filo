@@ -501,15 +501,17 @@ function renderFeedbackRewards(rewards) {
     if (scritto) scritto.focus();
     else close();
   }
+  // Il menu del tasto destro sta in uno strato fuori da questo documento, e a questo punto può averlo già chiuso lui.
+  const presoDalMenu = (e) => e.defaultPrevented || !!self.SN_MENU?.isOpen?.() || !!document.querySelector('.dash-menu');
   function onKey(e) {
-    if (e.key !== 'Escape' || document.querySelector('.sn-menu, .dash-menu')) return;
+    if (e.key !== 'Escape' || presoDalMenu(e)) return;
     e.preventDefault();
     e.stopPropagation();
     chiudiSeVuoto();
   }
   document.addEventListener('keydown', onKey, true);
   overlay.addEventListener('mousedown', (e) => {
-    if (e.target !== overlay || document.querySelector('.sn-menu, .dash-menu')) return;
+    if (e.target !== overlay || presoDalMenu(e)) return;
     e.preventDefault();
     chiudiSeVuoto();
   });
