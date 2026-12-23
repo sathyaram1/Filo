@@ -644,6 +644,21 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
   };
 }
 
+// I tempi di un turno, contati dalla partenza. `ritentativiMs`: i tentativi andati a vuoto prima di quello che ha
+// risposto, che chi misura gli host toglie (#1371).
+function cronometro() {
+  const t0 = Date.now();
+  const timing = { firstReasoningMs: null, firstTextMs: null, firstToolMs: null, totalMs: 0 };
+  return {
+    timing,
+    mark(k) { if (timing[k] == null) timing[k] = Date.now() - t0; },
+    fine(result) {
+      timing.totalMs = Date.now() - t0;
+      if (result && result.ritentativiMs) timing.ritentativiMs = result.ritentativiMs;
+    },
+  };
+}
+
 // La voce di Cronologia di un turno coi costi che il router dice dopo (tentativi rotti, risposta senza conto, #1302):
 // entrano nella voce già scritta; un turno finito senza risposta ha la sua voce solo se qualcosa si è pagato.
 function voceDelTurno(H) {
