@@ -65,7 +65,7 @@ test('la foto intera e quella della barra si chiedono solo dal gestore delle ric
 });
 
 // Chi chiede alla pagina la foto senza la copia coperta la riceve intera: lo fa solo chi non la manda a un modello né
-// fuori dal computer. Lo screenshot del feedback va all'owner e chiede `coperta` (#2116).
+// fuori dal computer. Lo screenshot del feedback va all'owner e chiede `perSegnalazione` (#2116).
 // Contate per file: una richiesta intera nuova in un file già qui è un'altra eccezione da scrivere, non una gratis.
 const RICHIESTE_INTERE = {
   'src/preload/chrome-shim.js': 1, // chrome.tabs.captureVisibleTab delle pagine di Filo: nessuna la manda a un modello
