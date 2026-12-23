@@ -52,7 +52,7 @@
 
   /** L'allegato com'è arrivato, o null se non è la versione attesa o non ha la forma giusta. PURA. */
   function leggi(json, versione) {
-    if (!json || typeof json !== 'object' || json.formato !== FORMATO || !chiave(json.versione)) return null;
+    if (!json || typeof json !== 'object' || json.formato !== FORMATO || !versioneValida(json.versione)) return null;
     if (versione && json.versione !== versione) return null;
     if (!Array.isArray(json.note) || !Array.isArray(json.capacita)) return null;
     return {
