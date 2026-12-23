@@ -85,6 +85,10 @@ async function superaAvviso(app, { obbligatorio = true } = {}) {
 const modulo = (campo) => `<!doctype html><html><head><title>Accesso</title></head><body><h1>Area clienti</h1>
   <form><div>${campo}</div><button type="button">Accedi</button></form></body></html>`;
 
+// Il campo qualunque sta in fondo, staccato: la foto è una JPEG, che fonde il colore a blocchi di 16 px, e dove i
+// caratteri hanno i bordi colorati il suo valore sporcava il campo coperto subito sopra.
+const staccoDelCampoQualunque = (i, tutti) => (i === tutti.length - 1 ? ' style="margin-top:32px"' : '');
+
 const SEGRETI = [
   { nome: 'la password sotto l’etichetta «Password»', campo: '<label for="c">Password</label> <input id="c" type="password">', valore: 'Gatto.Rosso.77', etichetta: 'Password', avviso: true },
   { nome: 'la password resa visibile dal sito', campo: '<label for="c">Password</label> <input id="c" type="text">', valore: 'Gatto.Rosso.77', etichetta: 'Password', avviso: true },
@@ -119,13 +123,12 @@ for (const caso of SEGRETI) {
 
 // #1403.19: la pagina di un router mostra la chiave del wifi in chiaro, con l'etichetta nella lingua del sito. Nel
 // testo un campo con un nome non porta il valore: lo portava l'immagine, dove il campo arrivava scoperto.
-for (const alto of ['color:#c00']) for (const giu of [0, 2, 4, 6, 8, 10, 12, 14]) for (const stacco of [0, 32]) test(`SONDA ${alto} ${giu} ${stacco}la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine`, async ({ app, shell, openTab, testServer }) => {
+test('la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese, cinese, giapponese o coreano non si legge nell’immagine', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const etichette = ['Пароль Wi-Fi', 'Ключ сети', 'Hasło', 'Potwierdzenie hasła', 'Wachtwoord', 'Netwerksleutel', '无线密码', '无线网络密钥',
     'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
-  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile};${alto}"></div>`);
-  righe.unshift(`<div style="height:${giu}px"></div>`); righe.splice(-1, 0, `<div style="height:${stacco}px"></div>`);
+  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
   await preparaModelli(app);
@@ -145,7 +148,6 @@ for (const alto of ['color:#c00']) for (const giu of [0, 2, 4, 6, 8, 10, 12, 14]
     const b = await page.locator(`#w${i}`).boundingBox();
     const diversi = await pixelDiversi(page, immagini, { left: b.x + 3, top: b.y + 3, width: b.width - 6, height: b.height - 6 });
     // SSID è il campo qualunque: se lì l'immagine non cambia, la prova non vede niente.
-    if (diversi || i === 11) console.log('SONDA', alto, b.height, giu, stacco, etichetta, Math.round(b.y), diversi);
     if (etichetta === 'SSID') expect(diversi, 'il nome della rete deve restare leggibile').toBeGreaterThan(0);
     else expect(diversi, `la chiave sotto «${etichetta}» si legge nell’immagine`).toBe(0);
   }
