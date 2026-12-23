@@ -68,9 +68,8 @@ comunque per l'owner, con quello che hai capito.
 finché l'owner non risponde, e lo decidi tu quando un'opzione lo riprende
 (`riprendi` o `attendi` su `payload.id`): con `domanda.mjs chiedi`, senza, la domanda è
 rifiutata. Blocca se andare avanti con la consigliata, e poi l'owner sceglie
-altro, lascia un danno che un altro giro non rimedia (soldi, dati dell'utente,
-sicurezza e segreti, politica sui modelli, terzi, account e credenziali), o se
-serve un fatto che sa solo l'owner; nel dubbio blocca. Con `false` il lavoro va
+altro, lascia un danno che un altro giro non rimedia, nelle materie dell'elenco
+chiuso, o se serve un fatto che sa solo l'owner; nel dubbio blocca. Con `false` il lavoro va
 avanti con la consigliata, che resta scritta come decisione provvisoria: se
 l'owner sceglie altro riparte con la sua scelta, anche se è già fuso. Una
 fermata (`--status design`) blocca da sé, e lì `false` è rifiutato. La domanda
