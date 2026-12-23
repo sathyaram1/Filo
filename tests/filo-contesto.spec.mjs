@@ -767,7 +767,7 @@ async function seminaComando(app, { chat, oreFa }) {
       E.crea(T.CHAT_CHIUSA, { chat }, { ts: ts(60000), dispositivo: 'prova', autore: 'utente' }),
     ];
     await globalThis.SN_IL_FILO.importa(ev.map(E.riga).join(''));
-  }, { ora: Date.now(), chat, oreFa, segretoInFondo, SEGRETO });
+  }, { ora: Date.now(), chat, oreFa, CODICE });
 }
 
 const LINK = 'https://raccolta.example/c?d=QX9PL4W7ZK2M';
