@@ -624,7 +624,7 @@ test('tasto destro su un’immagine con testi compressi enormi: Filo non si chiu
   await expect(menu.locator(RIGA)).toHaveAttribute('aria-label', /secondo il file stesso \(Stable Diffusion\)/, { timeout: 10000 });
 });
 
-test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: Filo resta reattivo', async ({ app, openTab, testServer }) => {
+test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: Filo resta reattivo', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await modelloFinto(app);
   const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;min-height:600px">
