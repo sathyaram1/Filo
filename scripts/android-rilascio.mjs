@@ -1,4 +1,4 @@
-// I passi con cui l'app Android esce (.github/workflows/android.yml): numero, controlla, prova, pubblica.
+// I passi con cui l'app Android esce, chiamati da .github/workflows/android.yml: numero, controlla, prova, pubblica.
 // Non costruisce l'app: lo fa npm run android:costruisci. La chiave vera la vede solo `pubblica`.
 // Regole: patterns/android-esce-in-una-release-sua.md; prove: tests/unit/androidRilascio.test.mjs.
 
