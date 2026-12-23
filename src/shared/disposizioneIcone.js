@@ -212,7 +212,7 @@
     filmatino: contesto('sul filmatino muto di un collegamento',
       ['redeemInvite', 'openTab', 'saveForLater', 'share', 'save', 'playPause', 'mute', 'speed', 'transcribe'],
       ['loop', 'pip', 'controls'], DEL_MEDIA),
-    cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
+    cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
   });
