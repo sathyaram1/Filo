@@ -63,8 +63,7 @@
     ['indirizzo.paese', /\b(country|paese|nazione|land|pays|pa[ií]s)\b/],
     ['indirizzo.via', VIA], ['indirizzo.telefono', /\b(phone|tel|telephone|telefono|cellulare|mobile|handy|t[eé]l[eé]phone|telefon)\b/],
     ['indirizzo.azienda', /\b(company|organization|organisation|azienda|ragione sociale|firma|soci[eé]t[eé]|empresa)\b/],
-    ['indirizzo.completo', INTERO],
-    ['indirizzo.cognome', /\b(last ?name|surname|family ?name|cognome|nachname|nom de famille|apellidos?|sobrenome)\b/],
+    ['indirizzo.completo', INTERO], ['indirizzo.cognome', /\b(last ?name|surname|family ?name|cognome|nachname|nom de famille|apellidos?|sobrenome)\b/],
     ['indirizzo.nome', /\b(first ?name|given ?name|vorname|pr[eé]nom)\b/],
     ['indirizzo.completo', /\b(name|nome|nom|nombre)\b/],
   ];
