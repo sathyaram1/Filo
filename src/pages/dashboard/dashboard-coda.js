@@ -591,6 +591,7 @@
   function aggiorna(n, v) {
     if (v.k === 'pagine' && n._gruppo) disegnaGruppo(n, v);
     else if (v.k === 'cambio' && n._vista) statoCambio(n, v);
+    else if (v.k === 'riflessione') global.SN_DASH_RIFLESSIONE.aggiorna(n, v);
     else if (v.k === 'msg' && v.spontaneo && n.classList.contains('dash-bubble')) d.setBubbleText(n, v.text);
   }
 
