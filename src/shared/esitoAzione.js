@@ -665,8 +665,8 @@
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true, icona: x.icona,
         autore: x.autore, ...segnalazioneDi(type, x, true),
-        ...(generica ? {} : bottoneDi(x.esito, type, x.azione, x.conferma)),
-        ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi,
+        ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
+        ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
       });
     }
