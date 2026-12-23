@@ -1779,21 +1779,7 @@
     const ACTIVE = new Set(['progressing', 'paused']);
     const isActive = (r) => r && ACTIVE.has(r.state);
 
-    function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
-    function pct(r) {
-      if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
-      return null; // indeterminato (server senza Content-Length)
-    }
-    function stateLabel(r) {
-      switch (r.state) {
-        case 'completed': return 'Completato';
-        case 'cancelled': return 'Annullato';
-        case 'interrupted': return 'Interrotto';
-        case 'paused': return 'In pausa';
-        case 'pending': return 'In attesa di conferma';
-        default: return 'In corso';
-      }
-    }
+    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
 
     // Un elenco svuotato non lascia aperto un pannello che direbbe solo «Nessun download».
     function aggiornaPannello() {
