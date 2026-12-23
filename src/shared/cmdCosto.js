@@ -162,7 +162,8 @@
     const flag = (re) => resto.some((t) => re.test(t));
     if (sub === 'push' && (flag(/^(?:-f|--force(?:-with-lease(?:=.*)?|-if-includes)?|--mirror|--delete|-d|--prune)$/) || resto.some((t) => /^\+|^:/.test(t)))) return metti(det, 4, M.storia);
     if (sub === 'rebase' && !flag(/^--(?:abort|quit|show-current-patch)$/)) return metti(det, 4, M.storia);
-    if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.storia);
+    // Il ramo spostato si ritrova nel reflog; quello che non era in un commit no.
+    if (sub === 'reset' && flag(/^--(?:hard|merge|keep)$/)) return metti(det, 4, M.perdeModifiche);
     if (sub === 'filter-branch' || sub === 'filter-repo') return metti(det, 4, M.storia);
     if (sub === 'reflog' && /^(?:expire|delete)$/.test(String(resto[0]))) return metti(det, 4, M.storia);
     if (sub === 'commit' && flag(/^--amend$/)) return metti(det, 4, M.storia);
