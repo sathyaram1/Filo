@@ -133,35 +133,45 @@
 
   /** Il testo che si legge. Con `indirizzi`, ogni collegamento è seguito dal suo indirizzo fra parentesi. */
   function testo(html, { indirizzi = false } = {}) {
-    let out = '';
+    // Per righe, non su una stringa sola che cresce: un foglio di calcolo intero resta lineare.
+    const righe = [];
+    let riga = '';
     let pre = 0;
-    const link = [];
-    const aCapo = () => { out = out.replace(/ +$/, ''); if (out && !out.endsWith('\n')) out += '\n'; };
+    let link = null;
+    const senzaCoda = () => { riga = riga.replace(/ +$/, ''); };
+    const chiudiRiga = () => { righe.push(riga.replace(/[ \t]+$/, '')); riga = ''; };
     const chiudiLink = () => {
-      const l = link.pop();
+      const l = link;
+      link = null;
       if (!l || !indirizzi) return;
-      const parole = senzaSpazi(out.slice(l.da));
+      const parole = senzaSpazi(l.parole);
       const nudo = l.href.replace(/^mailto:|^tel:/i, '');
-      if (parole && parole !== nudo && !stessoIndirizzo(parole, l.href)) out = `${out.replace(/ +$/, '')} (${nudo})`;
+      if (parole && parole !== nudo && !stessoIndirizzo(parole, l.href)) { senzaCoda(); riga += ` (${nudo})`; }
     };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') {
-        if (pre) { out += p.v; continue; }
+        if (link) link.parole += p.v;
+        if (pre) {
+          const parti = p.v.split('\n');
+          parti.forEach((x, i) => { riga += x; if (i < parti.length - 1) chiudiRiga(); });
+          continue;
+        }
         const v = p.v.replace(/[ \t\r\n]+/g, ' ');
-        out += !out || /[\s]$/.test(out) ? v.replace(/^ /, '') : v;
+        riga += !riga || /\s$/.test(riga) ? v.replace(/^ /, '') : v;
         continue;
       }
       const apre = p.t === 'apri';
       if (p.tag === 'pre') pre = Math.max(0, pre + (apre ? 1 : -1));
-      if (p.tag === 'br' && apre) out += '\n';
+      if (p.tag === 'br' && apre) chiudiRiga();
       else if (p.tag === 'a') {
-        if (link.length) chiudiLink();
-        if (apre && eIndirizzo(p.attr.href)) link.push({ da: out.length, href: String(p.attr.href).trim() });
-      } else if ((p.tag === 'td' || p.tag === 'th') && !apre) out = `${out.replace(/ +$/, '')}\t`;
-      else if (BLOCCHI.has(p.tag)) aCapo();
+        chiudiLink();
+        if (apre && eIndirizzo(p.attr.href)) link = { parole: '', href: String(p.attr.href).trim() };
+      } else if ((p.tag === 'td' || p.tag === 'th') && !apre) { senzaCoda(); riga += '\t'; }
+      else if (BLOCCHI.has(p.tag) && riga.trim()) chiudiRiga();
     }
-    while (link.length) chiudiLink();
-    return out.replace(/[ \t]+\n/g, '\n').replace(/\u00a0/g, ' ').replace(/^\n+/, '').trimEnd();
+    chiudiLink();
+    chiudiRiga();
+    return righe.join('\n').replace(/\u00a0/g, ' ').replace(/^\n+/, '').trimEnd();
   }
 
   /** Collegamenti (con le parole che li portano) e immagini dentro l'HTML. */
