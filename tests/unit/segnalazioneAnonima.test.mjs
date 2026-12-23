@@ -69,6 +69,75 @@ test('dentro un percorso il nome esce anche in minuscolo, e la cartella diventa 
   assert.equal(A.ripulisci('Il bottone rosa non si vede in /tmp/x', { nomi: ['Rosa Bianchi'], email: [] }), 'Il bottone rosa non si vede in /tmp/x');
 });
 
+const prova = (id, casi) => { for (const [prima, dopo] of casi) assert.equal(A.ripulisci(prima, id), dopo); };
+
+test('nome e cognome attaccati o legati escono dai percorsi, dai nomi di file e dal testo', () => {
+  prova(ID, [
+    ['Non trova /Users/giuliaferraris/Desktop/foto.png', 'Non trova /Users/utente/Desktop/foto.png'],
+    ['«C:\\Users\\GiuliaFerraris\\Desktop\\nota.txt» non si apre', '«C:\\Users\\utente\\Desktop\\nota.txt» non si apre'],
+    ['La cartella /home/giulia.ferraris/progetti resta vuota.', 'La cartella /home/utente/progetti resta vuota.'],
+    ['Il file cv-giulia-ferraris.pdf non si apre.', 'Il file cv-utente.pdf non si apre.'],
+    ['CV_Ferraris_Giulia_2026.docx, cvGiuliaFerrarisNuovo.pdf', 'CV_utente_2026.docx, cvutenteNuovo.pdf'],
+    ['file:///Users/Giulia%20Ferraris/a.html', 'file:///Users/utente/a.html'],
+    ['/Users/giuliaferraris2/x e https://github.com/giulia-ferraris/filo', '/Users/utente2/x e https://github.com/utente/filo'],
+    ['L\'utente giuliaferraris non riesce ad accedere. Ho scritto a giulia.ferraris.', 'L\'utente non riesce ad accedere. Ho scritto all\'utente.'],
+  ]);
+  prova({ nomi: ['Anna Maria De Luca'] }, [
+    ['/Users/annadeluca/a /Users/deluca.anna/b /Users/annamariadeluca/c /Users/deluca/d', '/Users/utente/a /Users/utente/b /Users/utente/c /Users/utente/d'],
+  ]);
+});
+
+test('accenti e apostrofi persi o scritti staccati, come nelle cartelle del Mac', () => {
+  prova({ nomi: ['José D\'Angelo'] }, [
+    ['/Users/josedangelo/a.txt', '/Users/utente/a.txt'],
+    ['/Users/Jose\u0301 D\u2019Angelo/a.txt', '/Users/utente/a.txt'],
+    ['/Volumes/disco/foto-jose.png', '/Volumes/disco/foto-utente.png'],
+  ]);
+});
+
+test('in un nome di file basta un pezzo del nome, in minuscolo; un sito e il testo comune restano', () => {
+  prova(ID, [
+    ['cv-giulia.pdf e /tmp/foto_ferraris/a', 'cv-utente.pdf e /tmp/foto_utente/a'],
+    ['Il documento «cv Giulia Ferraris.pdf» è vuoto', 'Il documento «cv utente.pdf» è vuoto'],
+    ['giuliana.pdf e Ferrarista.pdf', 'giuliana.pdf e Ferrarista.pdf'],
+  ]);
+  prova({ nomi: ['Luce Bianchi'] }, [['enel-luce.it non carica, i fogli bianchi-luce sì', 'enel-luce.it non carica, i fogli utente sì']]);
+  prova({ nomi: ['Rosa Rio'] }, [
+    ['il rosario e la barra rosa/verde', 'il rosario e la barra rosa/verde'],
+    ['/Users/rosario/a', '/Users/utente/a'],
+  ]);
+  prova({ nomi: ['Sara Neri'] }, [['Sarà possibile? La barra è rossa.', 'Sarà possibile? La barra è rossa.']]);
+  prova({ nomi: ['Luca Moretti'] }, [['Lo dice Luca. Luca riprova.', 'Lo dice l\'utente. L\'utente riprova.']]);
+});
+
+test('la cartella personale esce anche col nome diverso da quello dell\'account, e senza account', () => {
+  prova({ cartella: 'C:\\Users\\gferra82' }, [
+    ['C:\\Users\\gferra82\\Desktop\\nota.txt', 'C:\\Users\\utente\\Desktop\\nota.txt'],
+    ['"c:\\\\users\\\\GFERRA82\\\\a" e /mnt/c/Users/gferra82', '"c:\\\\users\\\\utente\\\\a" e /mnt/c/Users/utente'],
+    ['C:\\Users\\GFERRA~1\\AppData\\Local\\Temp\\x', 'C:\\Users\\utente\\AppData\\Local\\Temp\\x'],
+    ['C:\\Users\\gferra821\\a', 'C:\\Users\\gferra821\\a'],
+  ]);
+  prova({ cartella: 'C:\\Users\\agenti AI' }, [
+    ['C:\\Users\\agenti AI\\Desktop e file:///C:/Users/agenti%20AI/a', 'C:\\Users\\utente\\Desktop e file:///C:/Users/utente/a'],
+    ['gli agenti AI non rispondono', 'gli agenti AI non rispondono'],
+  ]);
+  prova({ cartella: '/home/dev/' }, [['/home/dev/x non legge /dev/null', '/home/utente/x non legge /dev/null']]);
+  for (const cartella of ['/root', '', '/', null, undefined]) prova({ cartella }, [['/root/x e /home/y', '/root/x e /home/y']]);
+});
+
+test('ripulire due volte i percorsi e i nomi legati dà lo stesso testo', () => {
+  const id = { ...ID, cartella: '/Users/gferra82' };
+  const una = A.ripulisci('L\'utente giulia.ferraris apre /Users/gferra82/cv-giulia-ferraris.pdf e giuliaferraris2.txt', id);
+  assert.doesNotMatch(una, /giulia|ferra/i);
+  assert.equal(A.ripulisci(una, id), una);
+});
+
+test('un testo lungo si ripulisce in fretta', () => {
+  const t0 = performance.now();
+  A.ripulisci(`${'annamaria'.repeat(20000)} ${'/anna.de.'.repeat(5000)}`, { nomi: ['Anna Maria De Luca'], cartella: '/Users/annina' });
+  assert.ok(performance.now() - t0 < 3000, `${performance.now() - t0} ms`);
+});
+
 test('un cognome col trattino esce intero e a metà', () => {
   const id = { nomi: ['José Núñez-García'], email: [] };
   assert.equal(A.ripulisci('Núñez dice che il tema scuro non si applica.', id), 'L\'utente dice che il tema scuro non si applica.');
