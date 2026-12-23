@@ -71,6 +71,32 @@ namespace FiloWlan {
       return nomi;
     }
 
+    static string Nome(IntPtr p) {
+      int lung = Marshal.ReadInt32(p, 0);
+      if (lung < 0 || lung > 32) lung = 0;
+      byte[] b = new byte[lung];
+      Marshal.Copy(Sposta(p, 4), b, 0, lung);
+      return Encoding.UTF8.GetString(b);
+    }
+
+    // #3234 — le frequenze di ogni rete, un punto d'accesso alla volta (WLAN_BSS_ENTRY, 360 byte: l'SSID in testa, il
+    // BSSID a 40, i kHz a 92); quella del punto a cui si è collegati va in e.Mhz.
+    static void Frequenze(IntPtr h, Guid id, List<Vista> viste, byte[] mio, EsitoWlan e) {
+      IntPtr elenco;
+      if (WlanGetNetworkBssList(h, ref id, IntPtr.Zero, 3, false, IntPtr.Zero, out elenco) != 0) return;
+      int n = Marshal.ReadInt32(elenco, 4);
+      for (int i = 0; i < n; i++) {
+        IntPtr p = Sposta(elenco, 8 + i * 360);
+        string nome = Nome(p);
+        int mhz = Marshal.ReadInt32(p, 92) / 1000;
+        foreach (Vista v in viste) if (v.Ssid == nome) v.Mhz += mhz + ",";
+        byte[] b = new byte[6];
+        Marshal.Copy(Sposta(p, 40), b, 0, 6);
+        if (BitConverter.ToString(b) == BitConverter.ToString(mio)) e.Mhz = mhz;
+      }
+      WlanFreeMemory(elenco);
+    }
+
     // #2395, #2400 — l'ultima scansione di Windows (WLAN_AVAILABLE_NETWORK, 628 byte: il profilo in testa, l'SSID a 512,
     // il segnale a 604, la protezione a 608 e 612; 2: anche i profili delle reti nascoste). null se Windows non lo dice.
     static List<Vista> Vede(IntPtr h, Guid id) {
