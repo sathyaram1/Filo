@@ -59,6 +59,13 @@ test('un indirizzo già scritto non si ripete fra parentesi', () => {
   assert.equal(F.testo('<a href="mailto:x@a.it">x@a.it</a>', { indirizzi: true }), 'x@a.it');
 });
 
+test('per il documento dell\'editor: righe con solo i collegamenti, anche a cavallo di un a capo, e niente segni finti', () => {
+  assert.deepEqual(F.conCollegamenti('<p>Leggi <b><a href="https://a.it?x=1&amp;y=2">que<br>sto</a></b> &lt;ora&gt;</p><p>fine</p>'), [
+    'Leggi <a href="https://a.it?x=1&amp;y=2">que</a>', '<a href="https://a.it?x=1&amp;y=2">sto</a> &lt;ora&gt;', 'fine']);
+  assert.deepEqual(F.conCollegamenti('<a href="mailto:x@a.it">posta</a> e <a href="https://b.it">web</a>', { buono: (u) => /^https/.test(u) }), [
+    'posta e <a href="https://b.it">web</a>']);
+});
+
 test('un foglio di calcolo mette testo e immagine: vale il testo, l\'immagine si offre', () => {
   const foglio = { testo: 'A\tB\n1\t2', html: '<table><tr><td>A</td><td>B</td></tr><tr><td>1</td><td>2</td></tr></table>', immagine: true };
   assert.equal(incolla(SEMPLICE, foglio).testo, foglio.testo);
