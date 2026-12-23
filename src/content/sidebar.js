@@ -2796,7 +2796,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const conCorrezioni = !!(catena.valutazione && parsed.correzioni && parsed.correzioni.length);
       if (valuta) contaValuta(conCorrezioni ? 'con_correzioni' : 'senza_correzioni');
       // Fermata prima del testo: al «Continua» il modello ritrova la nota, non un turno vuoto che un host rifiuta.
-      history.push({ role: 'assistant', content: conCorrezioni ? res.text : (parsed.display || res.text || interrotta) });
+      ricorda({ role: 'assistant', content: conCorrezioni ?res.text : (parsed.display || res.text || interrotta) });
 
       if (parsed.choices && parsed.choices.length) {
         renderChoices(assistantEl, parsed.choices);
