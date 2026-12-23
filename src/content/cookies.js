@@ -304,45 +304,6 @@
   function carriesCmp(root) {
     try { return !!pick(root, HAND_SIGN); } catch (_) { return false; }
   }
-  // Container che hanno l'aria di un consenso cookie (per limitare il fallback).
-  const CONSENT_HINT = /(cookie|consent|gdpr|cmp|privacy|consenso|cmpwrapper|didomi|onetrust|cybot|qc-cmp|sp_message|usercentrics|iubenda|truste)/i;
-
-  function looksLikeConsent(el) {
-    let n = el;
-    for (let i = 0; i < 6 && n && n !== document.body; i++) {
-      const id = (n.id || '') + ' ' + (typeof n.className === 'string' ? n.className : '');
-      if (CONSENT_HINT.test(id)) return true;
-      n = n.parentElement;
-    }
-    return false;
-  }
-
-  // «Rifiuta e abbonati» porta alla pagina dell'abbonamento: non è un rifiuto, è l'altra metà di un banner da nascondere.
-  const NOT_A_REJECT = /(abbona|abbonati|subscri|abonn|suscri|assin|premium|paga|pay|acquista|compra|buy|accedi|login|log in|sign in|registr)/i;
-
-  // I due controlli in testa scartano senza normalizzare i link che avvolgono un intero blocco (un post, una scheda).
-  function isRejectText(el) {
-    if (el.childElementCount > 3) return false;
-    const raw = el.textContent || '';
-    if (raw.length > 120) return false;
-    const txt = raw.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (!txt || txt.length > 40) return false;
-    if (!REJECT_PHRASES.some((p) => txt === p || txt.startsWith(p))) return false;
-    return !NOT_A_REJECT.test(txt);
-  }
-
-  // Un «rifiuta» che porta a un'altra pagina non è il tasto del banner: premerlo porterebbe via l'utente.
-  function leavesPage(a) {
-    if (a.target === '_blank') return true;
-    const href = (a.getAttribute('href') || '').trim();
-    if (!href || href[0] === '#' || /^javascript:/i.test(href)) return false;
-    try {
-      const u = new URL(href, location.href);
-      return u.origin !== location.origin || u.pathname !== location.pathname || u.search !== location.search;
-    } catch (_) { return true; }
-  }
-
-  const CLICKABLE = 'button, a[role="button"], [role="button"], a, input[type="button"], input[type="submit"]';
 
   // Un button/link con testo di rifiuto. Dentro `root` qualsiasi; nel resto della pagina solo se
   // sta in un contenitore di consenso. Conservativo per costruzione.
