@@ -1109,7 +1109,7 @@ class BarraLaterale {
     ];
     const scegli = (a) => {
       if (a === 'barra:copia-ora') {
-        try { Promise.resolve(require('electron').clipboard.writeText(`${data} ${orario}`)).catch(() => {}); } catch (_) {}
+        require('./services/copiaUnica').copia({ testo: `${data} ${orario}` }, this.win).catch(() => {});
       }
     };
     return { voci, scegli };
