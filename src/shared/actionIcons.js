@@ -195,5 +195,5 @@
     return typeof fn === 'function' ? fn(size || 14) : '';
   }
 
-  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, APP, RIPIEGO, nome, svg };
+  global.SN_ACTION_ICONS = { AZIONI, PREVISTE, STATI, MAZZI, APP, RIPIEGO, nome, svg };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
