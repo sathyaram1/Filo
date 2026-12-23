@@ -120,6 +120,15 @@ test('quando a fermare è la cartella in cui lavora il terminale, il motivo e la
   assert.match(al('percorso').modello, /Non riprovare in un'altra forma/);
 });
 
+test('scaricare buttando via il contenuto non chiede di cestinare il dispositivo; un file vero col suo nome sì', () => {
+  const esiste = () => 'file'; // `/dev/null` c'è davvero, e su Windows il sistema risponde anche per NUL
+  const cestino = (cmd, ctx) => C.costoDettaglio(cmd, { ...ctx, esiste }).cestino;
+  for (const cmd of [`curl -s -o /dev/null ${U}`, `wget -O /dev/null ${U}`, `curl -s ${U} | tee /dev/stderr`, `curl -s ${U} > /dev/null`]) assert.deepEqual([...cestino(cmd, BASH)], [], cmd);
+  for (const cmd of [`curl.exe -s -o NUL ${U}`, `curl.exe -s -o nul: ${U}`, `iwr ${U} -OutFile NUL`]) assert.deepEqual([...cestino(cmd, PS)], [], cmd);
+  assert.deepEqual([...cestino(`curl -s -o a.json ${U}`, BASH)], ['/home/mario/a.json']);
+  assert.deepEqual([...cestino(`curl -s -o nul ${U}`, BASH)], ['/home/mario/nul'], 'fuori da Windows `nul` è un file');
+});
+
 test('un comando lunghissimo si giudica in fretta', () => {
   const inizio = Date.now();
   for (const x of ['-H "a" ', '-w %{a} ', '\'', '"a', '@{ a = \'b\'; ', 'try { ', 'if (', '\\"', '$h = ']) {
