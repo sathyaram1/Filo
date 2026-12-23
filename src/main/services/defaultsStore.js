@@ -124,9 +124,10 @@ async function refresh() {
     // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
     if (secrets.risposto) remoteSecrets = secrets.doc;
     risposto = risposto && secrets.risposto;
-  } else {
+  } else if (!isAdminUser()) {
     // Chi non è admin non ha override; il cancello che conta sta in `get()`,
-    // qui si libera solo la copia in memoria.
+    // qui si libera solo la copia in memoria. Chi lo è diventato durante questa
+    // lettura (accesso appena aperto Filo) tiene le chiavi lette dalla sua.
     remoteSecrets = null;
   }
   // Solo una lettura a cui il server HA risposto rimanda la prossima (#679).

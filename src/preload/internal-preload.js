@@ -125,6 +125,8 @@ function loadContentScripts() {
     if (globale && typeof globalThis[globale] !== 'undefined') return;
     try { require(p); } catch (e) { console.error('[Filo CS]', p, e.message); }
   }, globale);
+  // Solo nei test: modelli di prova (vedi loader.js). Subito, non dopo il disegno: la pagina li legge mentre si apre.
+  if (process.env.NODE_ENV === 'test') try { require(path.join(SHARED, '..', '..', 'tests', 'fixtures', 'testModels.js')); } catch (e) { console.error('[Filo CS] testModels', e.message); }
   // L'ordine conta: le ragioni stanno in fila nella gemella src/preload/page-preload.js.
   safe(path.join(SHARED, 'constants.js'), 'SN_CONST');
   // #631 — i prompt che popup.js e sidebar.js leggono: il constants.js di una pagina filo:// non ha require per caricarli.
@@ -209,8 +211,6 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'voceChat.js'), 'SN_VOCE_CHAT'); // tasto microfono delle chat, a cui «Detta» passa la mano
   safe(path.join(SHARED, 'trascriviMedia.js'), 'SN_TRASCRIVI_MEDIA'); // #1660 — i tetti di «Trascrivi» su un audio
   safe(path.join(CONTENT, 'trascriviMediaPagina.js'), 'SN_TRASCRIVI_MEDIA_PAGINA'); // #1660 — «Trascrivi» e i lettori disegnati: PRIMA di actions.js
-  // Solo nei test: modelli di prova (vedi loader.js).
-  if (process.env.NODE_ENV === 'test') safe(path.join(SHARED, '..', '..', 'tests', 'fixtures', 'testModels.js'));
   safe(path.join(CONTENT, 'tts.js'));
   safe(path.join(CONTENT, 'editBox.js'));
   safe(path.join(SHARED, 'trascrizioneRighe.js'), 'SN_TRASCRIZIONE_RIGHE');

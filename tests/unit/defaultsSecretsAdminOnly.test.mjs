@@ -172,3 +172,31 @@ test('logout dell\'admin: la sua chiave smette di valere subito, senza aspettare
     global.fetch = origFetch;
   }
 });
+
+test('la lettura partita prima dell’accesso dell’owner non cancella le chiavi lette dopo', async () => {
+  const veri = [auth.getIdToken, auth.isAdmin, global.fetch];
+  let admin = false;
+  let lasciaPassare;
+  const lenta = new Promise((r) => { lasciaPassare = r; });
+  const doc = (fields) => ({ ok: true, status: 200, async json() { return { fields }; }, async text() { return ''; } });
+  const niente = { ok: false, status: 404, async json() { return {}; }, async text() { return ''; } };
+  auth.getIdToken = async () => (admin ? 'finto-id-token' : null);
+  auth.isAdmin = () => admin;
+  let prima = true;
+  global.fetch = async (url) => {
+    if (String(url).includes('config/secrets')) return doc({ safeBrowsingKey: { stringValue: 'gsb-owner' } });
+    if (prima) { prima = false; await lenta; }
+    return niente;
+  };
+  try {
+    const allAvvio = Defaults.refresh();
+    admin = true;
+    await Defaults.refresh();
+    assert.equal(Defaults.get().safeBrowsingKey, 'gsb-owner');
+    lasciaPassare();
+    await allAvvio;
+    assert.equal(Defaults.get().safeBrowsingKey, 'gsb-owner', 'arrivata per ultima, quella vecchia non vale più');
+  } finally {
+    [auth.getIdToken, auth.isAdmin, global.fetch] = veri;
+  }
+});
