@@ -72,7 +72,20 @@ test('pulsanti della finestra: Minimizza, Massimizza, Chiudi la finestra, Esci d
   await aspettaGriglia(app, ['Nuova scheda', 'Barra laterale']);
 });
 
-test('segno dell\'incognito: Apri una finestra normale, Chiudi la finestra in incognito', async ({ app, shell }) => {
+test('la maniglia della barra laterale cresce sotto il puntatore senza spostare le schede e il «+»', async ({ shell }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  const m = shell.locator('#barra-maniglia');
+  await expect(m).toBeVisible();
+  const dove = () => shell.evaluate(() => ['.tab', '.tab-new'].map((s) => document.querySelector(s).getBoundingClientRect().left));
+  const larga = async () => (await m.boundingBox()).width;
+  await shell.mouse.move(400, 60);
+  const [prima, stretta] = [await dove(), await larga()];
+  await m.hover();
+  await expect.poll(larga, { message: 'la maniglia non cresce' }).toBeGreaterThan(stretta + 2);
+  expect(await dove(), 'la prima scheda e il «+» restano dove sono').toEqual(prima);
+});
+
+test('segno dell\'incognito:Apri una finestra normale, Chiudi la finestra in incognito', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await shell.evaluate(() => window.filoShell.openIncognito());
   let inc = null;
