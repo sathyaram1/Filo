@@ -104,6 +104,7 @@ class NavigazioneSchede {
   // `opts.loadUrl` (#327): URL da caricare al posto di `url` — la view resta
   // configurata (preload/partition/isInternal) per `url`. Usato dal recupero
   // crash per mostrare la pagina d'errore in una view pronta a ritentare il sito.
+  // `opts.ferma` (#2407): la vista nuova non carica niente finché la scheda non torna davanti (tabs/sospensione.js).
   _recreateView(tab, url, opts = {}) {
     this._rinviataPresa(tab);
     tab._passaggioRinviato = null;
