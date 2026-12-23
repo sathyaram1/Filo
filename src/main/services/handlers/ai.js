@@ -937,10 +937,10 @@ module.exports = function register(on, ctx) {
   // Le prove sono chiamate vere, pagate: passano dal cancello come le funzioni (limite, costo, chi ha servito).
   // La prova misura la chiave che l'utente ha davanti: se OpenRouter la
   // rifiuta lo deve dire, non rispondere coi crediti di Filo (#662).
-  function probe({ settings, provider, apiKey, model, routing, reasoning, method, args }) {
+  function probe({ settings, provider, apiKey, model, routing, reasoning, quality, method, args }) {
     const call = () => modelGate.call({
       action: SN_CONST.ACTIONS.PROVIDER_TEST, settings,
-      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}) }, method, args,
+      attempt: { provider, apiKey, model, providerRouting: routing, ...(reasoning ? { reasoning } : {}), ...(quality ? { quality } : {}) }, method, args,
     });
     const K = globalThis.SN_WALLET_MAIN;
     return K && typeof K.senzaRipiego === 'function' ? K.senzaRipiego(call) : call();
