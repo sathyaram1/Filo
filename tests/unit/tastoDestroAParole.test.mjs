@@ -16,7 +16,7 @@ for (const m of ['i18n', 'constants', 'tasti', 'disposizioneIcone', 'combinazion
 const P = globalThis.SN_PREF;
 const L = globalThis.SN_ACTION_LEVELS;
 const D = globalThis.SN_DISPOSIZIONE_ICONE;
-const chiedi = (v, attuali = {}, chiave = 'combinazione_tasto_destro') => P.buildPreferencePartial(chiave, v, attuali);
+const chiedi = (v, attuali = {}, chiave = 'combinazione_tasto_destro') => P.buildPreferencePartial(chiave, v, { attuali });
 
 test('una combinazione detta a parole si scrive, in uno o più tasti, e si toglie', () => {
   assert.deepEqual(chiedi('Condividi: Ctrl+Shift+U').partial, { combinazioni: { share: 'Ctrl+Shift+U' } });
