@@ -74,7 +74,7 @@
    * `mie`: le segnalazioni dell'utente ({ num, creataIl, testo, titolo }), per riconoscere ciò che aveva chiesto lui.
    */
   function inArrivo({ dati, inUso, capacita, mie } = {}) {
-    if (!dati || !(confronta(dati.versione, inUso) > 0)) return null;
+    if (!dati || !piuNuova(dati.versione, inUso)) return null;
     const perNumero = new Map();
     for (const m of Array.isArray(mie) ? mie : []) {
       const n = Number((/^#?(\d+)/.exec(String((m && m.num) || '')) || [])[1]);
