@@ -452,7 +452,7 @@ html[data-schede-al-bordo] .tab-cima {
 }
 @container tab (width < 40px) {
   .tab.active:not(:has(> .tab-alert)) > :is(.favicon, .spinner) { display: none; }
-  .tab:not(:has(> .tab-alert)) > :is(.favicon, .spinner, .close) { margin: 0 auto; }
+  .tab.active:not(:has(> .tab-alert)) > .close { margin: 0 auto; }
 }
 
 .tab-new {
