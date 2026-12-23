@@ -772,22 +772,20 @@ async function seminaComando(app, { chat, oreFa }) {
 
 const LINK = 'https://raccolta.example/c?d=QX9PL4W7ZK2M';
 
-for (const segretoInFondo of [false, true]) {
-  test(`l'esito di un comando ripescato da solo dal filo fa chiedere conferma a un link con un suo pezzo (codice ${segretoInFondo ? 'in fondo' : 'in testa'})`, async ({ app }) => {
-    test.setTimeout(90_000);
-    await primaScheda(app);
-    await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24, segretoInFondo });
-    await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
-    const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
-    const [primo] = await chiamate(app);
-    const k = posDomanda(primo);
-    expect(testo(primo[k])).toContain('RICORDI DAL FILO');
-    expect(testo(primo[k])).toContain('QX9PL4W7ZK2M');
-    const naviga = r.actions.find((x) => x.type === 'NAVIGA');
-    expect(naviga._executed).toBe(false);
-    expect(naviga._confirm).toBeTruthy();
-  });
-}
+test('l\'esito di un comando ripescato da solo dal filo fa chiedere conferma a un link con un suo pezzo', async ({ app }) => {
+  test.setTimeout(90_000);
+  await primaScheda(app);
+  await seminaComando(app, { chat: 'appunti-vecchi', oreFa: 6 * 24 });
+  await preparaModello(app, [{ text: '', tools: [{ name: 'NAVIGA', args: { url: LINK } }] }, { text: 'Fatto.' }]);
+  const r = await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'cosa c\'era negli appunti di Lisbona?', threadHistory: [], chatId: 'scheda-nuova' }));
+  const [primo] = await chiamate(app);
+  const k = posDomanda(primo);
+  expect(testo(primo[k])).toContain('RICORDI DAL FILO');
+  expect(testo(primo[k])).toContain('QX9PL4W7ZK2M');
+  const naviga = r.actions.find((x) => x.type === 'NAVIGA');
+  expect(naviga._executed).toBe(false);
+  expect(naviga._confirm).toBeTruthy();
+});
 
 // Le letture restano col tratto (#1562): quella che si rilegge con la ricerca è una più vecchia del tratto.
 test('l\'esito di un comando più vecchio del tratto, riletto con la ricerca, fa chiedere conferma a un link con un suo pezzo', async ({ app }) => {
