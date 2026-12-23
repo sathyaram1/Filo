@@ -272,6 +272,15 @@
     return '';
   }
 
+  /**
+   * Ciò che «Incolla» mette in quel campo, nella forma chiesta o in quella che il campo prende. `immagine`: servono i
+   * pixel. Una casella li riceve con l'indirizzo: chi ha un posto suo per le immagini (la chat, il feedback) la allega.
+   */
+  function daIncollare(campo, d, forma = '') {
+    const c = contenutoDi(d, forma || scegli(campo, d)) || { testo: '', html: '', immagine: false };
+    return { ...c, immagine: c.immagine || (!forma && campo === CAMPO.SEMPLICE && d.cosa === 'immagine' && d.immagine) };
+  }
+
   const uguali = (a, b) => a.testo === b.testo && a.html === b.html && a.immagine === b.immagine;
 
   /** «Incolla come»: le altre forme che gli appunti hanno davvero, ognuna una volta e senza quella di «Incolla». */
