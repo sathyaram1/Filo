@@ -60,7 +60,7 @@ test('Mazzi: gli strumenti della chat hanno le icone di Filo', async ({ app, ope
   await giriMazzi(app, [
     { toolCalls: [
       { name: 'imposta_budget', arguments: { euro: 50 } },
-      { name: 'calcola_probabilita', arguments: { copie: 4, pescate: 7, mazzo: 60 } },
+      { name: 'calcola_probabilita', arguments: { turno: 3, servono: [{ categoria: 'terre', quante: 3 }] }},
     ] },
     { text: 'Budget messo.' },
   ]);
