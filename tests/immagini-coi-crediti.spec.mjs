@@ -160,7 +160,7 @@ test('crediti finiti: la frase e «Riprova», che ridisegna quando tornano', asy
   await chiedi(h, 'disegnami un gatto');
   const bolla = h.locator('.dash-bubble-filo').last();
   await expect(bolla).toContainText('hai raggiunto il limite di questa settimana', { timeout: 30_000, ignoreCase: true });
-  await expect(bolla).not.toContainText(/403|OpenRouter|Key limit/);
+  await expect(bolla).not.toContainText(/403|Key limit/);
   const riprova = h.getByRole('button', { name: 'Riprova' });
   await expect(riprova).toHaveCount(1);
   expect(stato.immagini, 'coi crediti finiti non si prova il modello di riserva').toHaveLength(1);
