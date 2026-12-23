@@ -131,7 +131,7 @@
 
   // Un riquadro (iframe) che l'utente non vede, o che la pagina copre per intero, nasconde il campo che contiene.
   function riquadroVisto(fe, fr, win) {
-    return !tenue(fe, fr) && scoperto(fe, fr, win, ...PUNTI_RIQUADRO) && !velato(fe, fr, win, ...PUNTI_RIQUADRO);
+    return !tenue(fe, fr) && scoperto(fe, fr, win, ...PUNTI_RIQUADRO) && !V.velato(fe, fr, win, ...PUNTI_RIQUADRO);
   }
 
   function fuoriVista(r, win) {
