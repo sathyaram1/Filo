@@ -133,7 +133,7 @@ function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito,
 
 // Volume, Wi-Fi e Bluetooth nascono nella porta che la chat e i tasti della home condividono (#874): lo stesso evento
 // per le due strade. `segnoAzione` dice a executeFiloAction che l'azione nel filo c'è già.
-const NOMI_SISTEMA = { volume: 'VOLUME', wifi: 'WIFI', bluetooth: 'BLUETOOTH' };
+const NOMI_SISTEMA = { volume: 'VOLUME', wifi: 'WIFI', bluetooth: 'BLUETOOTH', batteria: 'BATTERIA' };
 function comandoSistema(richiesta, r) {
   const q = richiesta && typeof richiesta === 'object' ? richiesta : {};
   const { cosa, ...parametri } = A().parametriAzione(q);
