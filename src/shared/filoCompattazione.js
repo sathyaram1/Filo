@@ -359,6 +359,25 @@
     return r ? unaRiga(r.replace(/^[-*•]\s*/, ''), 1000) : '';
   }
 
+  // Una riga corretta dall'utente tiene l'ora («20:24») o il giorno («9/10:») con cui cominciava: il modello la colloca nel
+  // tempo solo da lì.
+  const TESTA = /^(?:\d{1,2}[:.]\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?:?)(?=\s|$)/;
+  function conTesta(prima, dopo) {
+    const t = String(dopo == null ? '' : dopo).replace(/\s+/g, ' ').trim();
+    const testa = String(prima || '').match(TESTA);
+    return t && testa && !TESTA.test(t) ? `${testa[0]} ${t}` : t;
+  }
+
+  // Le righe del diario che contano: i giorni, e le ore che nessun giorno riassume. Le stesse per il modello e per il
+  // quaderno, o l'utente leggerebbe un diario diverso da quello che guida le risposte.
+  function righeInVista({ ore = [], giorni = [] } = {}) {
+    const gg = (Array.isArray(giorni) ? giorni : []).filter((g) => g && stringa(g.testo)).slice().sort((a, b) => (a.giorno < b.giorno ? -1 : 1));
+    const dentro = coperte(ore, gg);
+    const oo = (Array.isArray(ore) ? ore : []).filter((r) => r && stringa(r.testo) && !dentro(r))
+      .slice().sort((a, b) => ms(a.da) - ms(b.da));
+    return { giorni: gg, ore: oo };
+  }
+
   // ── La sezione del CONTESTO ──────────────────────────────────────────────
   // I giorni recenti e le ore che nessun giorno riassume ancora, entro il tetto: oltre, escono prima i giorni più vecchi,
   // poi le ore più vecchie, e la sezione dice quante righe mancano e dove si cercano.
