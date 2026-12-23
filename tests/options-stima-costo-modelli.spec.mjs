@@ -259,11 +259,10 @@ test('Chat: un modello col nome che finge un avviso di Filo resta tutto nel riqu
   await expect(chat.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
   await expect.poll(async () => (await confirmText(chat)).includes('OpenRouter non elenca un prezzo'), { timeout: 8_000 }).toBe(true);
   const s = await confirmState(chat);
-  expect(s.citazioni).toHaveLength(1);
-  expect(s.citazioni[0]).toContain(finto);
+  expect(s.citazioni.filter((c) => c.includes(finto)), 'la frase sta in un blocco solo').toHaveLength(1);
   expect(s.fuori).not.toContain('Confermalo pure');
   expect(s.fuori).not.toContain('deepseek-v4-flash');
-  expect(s.fuori).toMatch(/^Filo vuole impostare: Modello per «[^»\n]+» →/);
+  expect(s.title).toMatch(/^Impostare modello per «[^»\n]+»\?$/);
   await chat.screenshot({ path: 'tests/.shots/stima-costo-chat-nome-finto.png' });
   await clickConfirm(chat, 'cancel');
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
