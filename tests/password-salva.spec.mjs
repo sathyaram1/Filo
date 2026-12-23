@@ -102,6 +102,7 @@ test('in incognito, con l\'interruttore spento o senza portachiavi non si salva;
   const html = modulo(`location.href='${poi}'`);
   const senza = await testServer.openReady(openTab, html);
   await entra(senza, { u: 'anna', p: SEGRETO });
+  const vista = await avvisi();
   await expect(avviso(vista,'in chiaro Filo non le scrive')).toBeVisible({ timeout: 15000 });
   expect(await bottone(vista,'Salva').count()).toBe(0);
   expect((await salvate(app)).accessi).toEqual([]);
