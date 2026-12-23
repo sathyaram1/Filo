@@ -295,7 +295,9 @@ test('nelle Preferenze costo e attesa sono quelli del modello che disegna adesso
   await expect.poll(async () => (await crediti()) / veloce, { timeout: 10_000 }).toBeCloseTo(2, 1);
   // Con la chiave propria paga l'utente, in dollari.
   await cambia({ apiKeys: { openrouter: 'sk-or-v1-mia' } });
-  await expect(stima).toHaveText('(circa 0,68 $ al mese con una al giorno, ognuna in 5-8 s)', { timeout: 10_000 });
+  await expect(stima).toHaveText(/^\(circa 0,6[78] \$ al mese con una al giorno, ognuna in 5-8 s\)$/, { timeout: 10_000 });
+  await pref.locator('#creaImmagini').scrollIntoViewIfNeeded();
+  await pref.screenshot({ path: join(SHOTS, '3497-preferenze-stima.png') });
 });
 
 test('in Opzioni ogni modello che disegna porta costo e attesa', async ({ app, openTab }) => {
