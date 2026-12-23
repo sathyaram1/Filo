@@ -392,7 +392,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
   ['src/shared/indirizziDelComando.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
   ['src/shared/cmdOpzioniRete.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
-  ['src/shared/cmdPezzi.js', unione(PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
+  ['src/shared/cmdPezzi.js', unione(PROVE_COMANDI, PROVE_ESFILTRAZIONE, ['testo-dei-siti'])],
   ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
