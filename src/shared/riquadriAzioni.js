@@ -51,7 +51,7 @@
         if (dip.pulsante(a) !== 'ripristina_tutto') return null;
         return riq().generico({
           titolo: 'Rimettere tutte le ', dato: 'impostazioni', dopo: ' di serie?',
-          fatti: [...dip.frasiRipristino(a),
+          fatti: [...dip.frasiRipristino(a).map((x) => riq().inRiga([{ citazione: x }])),
             'Restano le chiavi API, i proxy, la chiave del controllo dei siti pericolosi, il registro dei modelli e l\'autonomia di Filo',
             'Si rimette com\'era con «annulla» sul segno accanto al tuo messaggio'],
           parole: 'ripristina impostazioni', ok: 'Ripristina', annulla: 'Lascia così',
