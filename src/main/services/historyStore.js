@@ -32,6 +32,8 @@
     if (!input || typeof input !== 'object') return input || {};
     const out = { ...input };
     delete out.screenshot;
+    // «Non salva l'immagine» (#778) vale anche qui: delle pagine di Filo guardate resta quante erano.
+    if (Array.isArray(out.fotoGuardate)) out.fotoGuardate = out.fotoGuardate.length;
     // Il tratto del filo davanti alla chat (#868) è fino a 100.000 token, ed è già nel filo: qui ne resta la misura.
     if (Array.isArray(out.filoTratto)) {
       const caratteri = out.filoTratto.reduce((n, m) => n + testoDi(m && m.content).length, 0);
