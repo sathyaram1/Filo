@@ -363,8 +363,8 @@
       return aPezzi([`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
     },
     PROXY_TAB: (a) => aPezzi(['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
-    RIMUOVI_PROXY: () => ({ icon: '🌍', text: 'Scheda riportata in Italia' }),
-    RIMUOVI_PROXY_TUTTE: () => ({ icon: '🌍', text: 'Tutte le schede riportate in Italia' }),
+    RIMUOVI_PROXY: () => ({ text: 'Scheda riportata in Italia' }),
+    RIMUOVI_PROXY_TUTTE: () => ({ text: 'Tutte le schede riportate in Italia' }),
     REGOLA_PROXY_DOMINIO: (a) => aPezzi(['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
     RIMUOVI_REGOLA_PROXY: (a) => aPezzi(['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
     TIENI_APERTA: (a) => aPezzi(['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
