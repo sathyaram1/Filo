@@ -142,8 +142,9 @@
         if (r.dentro != null) { if (r.dentro) scorri(r.dentro, profondita + 1); else dubbio = true; continue; }
         if (r.assegnate.some((a) => /^(?:\w*proxy|curl_\w*|wgetrc|rsync_\w*|ssh\w*|home)=/i.test(a))) dubbio = true;
         const prog = tok[r.i] ? nomeDelProgramma(tok[r.i].testo) : '';
-        if (!prog || SPOSTAMENTI.has(prog) || (FERMI.has(prog) && !LEVEL1_ESEGUE[prog])) continue;
         const resto = tok.slice(r.i + 1);
+        const lancia = LEVEL1_ESEGUE[prog] || (/^(?:tar|zip)$/.test(prog) && resto.some((t) => ARCHIVIO_LANCIA.test(t.testo)));
+        if (!prog || SPOSTAMENTI.has(prog) || (FERMI.has(prog) && !lancia)) continue;
         if (!Object.prototype.hasOwnProperty.call(PROGRAMMI, prog) && !PS_WEB.test(prog)) { dubbio = true; continue; }
         const e = PS_WEB.test(prog) ? diPowerShell(resto) : diUnProgramma(PROGRAMMI[prog], resto);
         if (e.dubbio) dubbio = true;
