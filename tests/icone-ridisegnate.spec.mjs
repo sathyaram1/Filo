@@ -82,7 +82,7 @@ test('nella barra il contagocce si chiama Contagocce e ha il disegno nuovo, come
   await barra.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-barra.png') });
 });
 
-test('nel menu Impostazioni Preferenze ha l\'ingranaggio, non più il contagocce', async ({ app, shell }) => {
+test('nel menu Impostazioni Preferenze ha l\'ingranaggio, Altro i cursori, e nessuna icona si ripete', async ({ app, shell }) => {
   await shell.evaluate(() => document.getElementById('nav-settings').click());
   let popup = null;
   await expect.poll(async () => {
