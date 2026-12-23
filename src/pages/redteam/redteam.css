@@ -126,10 +126,6 @@
   color: var(--rt-cell-color, var(--sn-accent));
   font-weight: 700;
 }
-/* Sblocco appena rivelato: un tocco celebrativo. */
-.rt-cell--justunlocked {
-  animation: rt-pop calc(600ms * var(--sn-motion, 1)) ease;
-}
 @keyframes rt-pop {
   0% { transform: scale(0.9); }
   50% { transform: scale(1.06); }
