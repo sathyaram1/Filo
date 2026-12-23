@@ -146,6 +146,8 @@ class VisiteSchede {
 
   titolo(wc, titolo) {
     if (!titolo) return;
+    const sospesa = this.sospese.get(wc);
+    if (sospesa) { sospesa.titolo = String(titolo); return; }
     const v = this.inAttesa.get(wc);
     if (v) {
       v.titolo = String(titolo);
