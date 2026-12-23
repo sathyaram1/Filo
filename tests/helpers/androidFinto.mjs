@@ -158,6 +158,6 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
     lanci,
     diGradle: () => lanci().filter((l) => l.startsWith('gradle ')),
     /** I nomi dei file chiesti ai depositi, nell'ordine in cui sono partiti. */
-    chiesti: () => lanci().filter((l) => l.startsWith('curl https:')).map((l) => basename(l)),
+    chiesti: () => lanci().filter((l) => [CENTRAL, GOOGLE].some((d) => l.startsWith(`curl ${d}/`))).map((l) => basename(l)),
   };
 }
