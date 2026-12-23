@@ -433,7 +433,7 @@
     try {
       const settings = await (window.SN_STORAGE?.getSettings?.());
       if (!settings) return;
-      if (TASTI && TASTI.usaScorciatoieFilo) TASTI.usaScorciatoieFilo(settings.scorciatoie);
+      if (TASTI && TASTI.usaScorciatoieFilo) TASTI.usaScorciatoieFilo(settings.scorciatoie, settings.combinazioni || {});
       window.SN_PAGE_THEME = settings.theme || 'system';
       let theme = settings.theme || 'system';
       if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
