@@ -30,16 +30,25 @@ function toFs(v) {
   return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toFs(x)])) } };
 }
 
-// Il modello della chat, ubbidiente: chiede il disegno, poi mette l'immagine o scrive il motivo che gli è arrivato.
+// Il modello della chat, ubbidiente: chiede i disegni («disegnami a + b» sono due) o quelli che il messaggio di
+// «Riprova» elenca, poi mette le immagini o scrive i motivi che gli sono arrivati.
 function giroDellaChat(messaggi) {
   const testo = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
-  const ultimo = messaggi[messaggi.length - 1];
-  const esito = testo(ultimo);
-  const creata = /Immagine creata \((g\d+)/.exec(esito);
-  if (creata) return { content: `Ecco il tuo gatto.\n\n[[immagini: ${creata[1]}]]` };
-  const no = /Immagine NON creata: (.+?)(?: Scrivi all'utente|\]|$)/.exec(esito);
-  if (no) return { content: `Niente disegno: ${no[1]}` };
-  return { tool_calls: [{ index: 0, id: `c${Date.now()}`, type: 'function', function: { name: 'web', arguments: JSON.stringify({ azione: 'disegna', descrizione: 'un gatto', proporzioni: '16:9' }) } }] };
+  const esiti = [];
+  for (let i = messaggi.length - 1; i >= 0 && messaggi[i].role === 'tool'; i -= 1) esiti.unshift(testo(messaggi[i]));
+  if (esiti.length) {
+    return { content: esiti.map((esito) => {
+      const creata = /Immagine creata \((g\d+)/.exec(esito);
+      const no = /Immagine NON creata: ([\s\S]+?)(?: Scrivi all'utente|\]|$)/.exec(esito);
+      return creata ? `Ecco il disegno.\n\n[[immagini: ${creata[1]}]]` : `Niente disegno: ${no ? no[1] : 'esito non letto'}`;
+    }).join('\n\n') };
+  }
+  const ultimo = testo(messaggi[messaggi.length - 1]);
+  const elencati = [...ultimo.matchAll(/descrizione: \\?"([^"\\]+)\\?"(?:; proporzioni: (\d+:\d+))?/g)].map((m) => [m[1], m[2]]);
+  const chiesti = ((/disegnami ([^"\n]+)/.exec(ultimo) || [])[1] || 'un gatto').split(' + ').map((d) => [d, '16:9']);
+  return { tool_calls: (elencati.length ? elencati : chiesti).map(([descrizione, proporzioni], index) => ({
+    index, id: `c${index}${Date.now()}`, type: 'function', function: { name: 'web', arguments: JSON.stringify({ azione: 'disegna', descrizione, proporzioni }) },
+  })) };
 }
 
 test.beforeAll(async () => {
