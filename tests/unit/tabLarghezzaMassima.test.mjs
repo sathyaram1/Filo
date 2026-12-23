@@ -16,7 +16,7 @@ test('il minimo di tab.larghezza è la larghezza minima della scheda attiva, in 
   const min = TT.get('tab.larghezza').min;
   const js = readFileSync(join(ROOT, 'src', 'renderer', 'fila-schede.js'), 'utf8');
   const css = readFileSync(join(ROOT, 'src', 'renderer', 'shell.css'), 'utf8');
-  assert.equal(Number((/const MIN_ATTIVA = (\d+);/.exec(js) || [])[1]), min, 'MIN_ATTIVA in shell.js');
+  assert.equal(Number((/const MIN_ATTIVA = (\d+);/.exec(js) || [])[1]), min, 'MIN_ATTIVA in fila-schede.js');
   const attiva = (/\n\.tab\.active \{([^}]*)\}/.exec(css) || [])[1] || '';
   assert.equal(Number((/min-width:\s*(\d+)px/.exec(attiva) || [])[1]), min, 'min-width di .tab.active in shell.css');
   assert.ok(TT.validate('tab.larghezza', `${min}px`) && !TT.validate('tab.larghezza', `${min - 1}px`));
