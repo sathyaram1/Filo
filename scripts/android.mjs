@@ -330,6 +330,7 @@ async function prepara(qui, versioni, args) {
 async function offline(qui, versioni, args) {
   const mancano = pacchettiSdk(versioni).filter((p) => !installato(qui.sdk, p));
   if (mancano.length) throw new Fermo(`In ${qui.sdk} mancano ${mancano.join(', ')}. Prima lancia: npm run android:prepara`);
+  if (!existsSync(lanciatore())) throw new Fermo(`Qui manca Gradle ${gradleVoluto().versione}. Prima lancia: npm run android:prepara`);
   const r = await gradle(qui, ['--offline', `-PfiloDeposito=${DEPOSITO}`, ...args], { mostra: true });
   if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e le librerie per questo progetto non sono pronte. Prima lancia: npm run android:prepara');
 }
