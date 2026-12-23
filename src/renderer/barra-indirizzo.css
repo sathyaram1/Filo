@@ -1,0 +1,30 @@
+/* La barra dell'indirizzo sopra la scheda (#1476.1): lo stile dei menu di Filo. La vista è grande quanto il campo,
+   quindi niente ombra esterna: fuori dai bordi la pagina sotto resta cliccabile. */
+
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+
+.indirizzo {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 0 14px;
+  font-family: var(--sn-font);
+  font-size: 15px;
+  color: var(--sn-fg);
+  background: var(--sn-overlay-bg);
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius);
+  outline: none;
+  text-overflow: ellipsis;
+  transition: border-color calc(80ms * var(--sn-motion, 1)) ease-out;
+}
+
+.indirizzo:hover, .indirizzo:focus { border-color: var(--sn-accent); }
+.indirizzo::placeholder { color: var(--sn-muted); }
+
+.entra { animation: sn-entra calc(100ms * var(--sn-motion, 1)) ease-out; }
+
+@keyframes sn-entra {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
