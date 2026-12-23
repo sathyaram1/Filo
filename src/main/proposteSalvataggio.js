@@ -111,6 +111,8 @@ function segui(wc) {
 function esito(wc, frame, msg) {
   const a = attese.get(wc.id);
   if (frame !== wc.mainFrame && !(a && nodo(frame) === a.frame) && ![...proposte.values()].some((p) => p.wc === wc.id && p.frame === nodo(frame))) return;
+  // Un sito lento a rispondere: il modulo è ancora lì perché la pagina dopo non è arrivata.
+  if (msg.fermo && wc.isLoadingMainFrame()) return;
   const dice = (l, t) => Array.isArray(l) && l.includes(t);
   for (const t of GENERI) {
     // Il modulo è ancora lì, o è tornato: non è andato, e un secondo invio riparte da capo.
