@@ -44,10 +44,35 @@ prova('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche
     sdkPacchetto('Archive is not a ZIP archive'), 'Loading package information...\n']) {
     con({ sdk: [caduta] }, (f) => { const r = f.prepara(); pronto(r); assert.match(r.uscita, /sdkmanager, lancio 2: riuscito/, caduta); });
   }
-  con({ wrapper: ['Server returned HTTP response code: 503 for URL: https://services.gradle.org/x.zip'] }, (f) => {
+  con({ zipGradle: ['curl: (22) The requested URL returned error: 503\n', 'curl: (56) Recv failure: Connection reset by peer\n'] }, (f) => {
     const r = f.prepara();
     pronto(r);
-    assert.match(r.uscita, /Gradle, lancio 2: riuscito/);
+    assert.match(r.uscita, /Gradle, lancio 3: riuscito/);
+  });
+});
+
+prova('Gradle si installa solo con la sua impronta, una volta sola, e se sparisce o resta a metà si rifà', () => {
+  const lanciatore = (f) => join(f.gradle, 'lib', `gradle-gradle-cli-main-${f.gradle.split('gradle-').pop()}.jar`);
+  const scaricato = (f) => f.lanci().filter((l) => l.startsWith('curl https://services.gradle.org/distributions/gradle-')).length;
+  con({ gradleSbagliato: true }, (f) => {
+    const r = f.prepara();
+    assert.equal(r.codice, 1, r.uscita);
+    assert.match(r.uscita, /gradle-[\d.]+-bin\.zip non è quello previsto \(sha256 [0-9a-f]{64}, atteso [0-9a-f]{64}\): non lo installo/);
+    assert.equal(existsSync(f.gradle), false);
+    assert.deepEqual(f.lanci().filter((l) => /^(?:jar|gradle)/.test(l)), [], 'né aperto né lanciato');
+    assert.deepEqual(readdirSync(join(f.gradle, '..')).filter((n) => n.startsWith('.filo-')), []);
+  });
+  con({ zipGradle: ['curl: (56) CONNECT tunnel failed, response 403\n'] }, (f) => assert.match(f.prepara().uscita, /Gradle: un indirizzo è vietato da qui/));
+  con({}, (f) => {
+    pronto(f.prepara());
+    assert.equal(scaricato(f), 1);
+    rmSync(lanciatore(f));
+    const senza = f.lancia('test');
+    assert.equal(senza.codice, 1);
+    assert.match(senza.uscita, /Qui manca Gradle [\d.]+\. Prima lancia: npm run android:prepara/);
+    pronto(f.prepara());
+    assert.ok(existsSync(lanciatore(f)));
+    assert.equal(scaricato(f), 2);
   });
 });
 
