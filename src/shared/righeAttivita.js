@@ -537,6 +537,10 @@
         sidebar: 'Barra laterale aperta', sidebar_close: 'Barra laterale chiusa',
         sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata', aiuto: 'Aiuto aperto',
         tastiera: 'Tastiera su schermo aperta', tastiera_chiudi: 'Tastiera su schermo chiusa',
+        maximize: 'Finestra ingrandita', restore: 'Finestra alla misura di prima', normal_window: 'Finestra normale aperta',
+        close: 'Finestra chiusa', quit: 'Uscita da Filo',
+        download_pause: 'Scaricamento in pausa', download_resume: 'Scaricamento ripreso',
+        download_cancel: 'Scaricamento annullato', download_link: 'Collegamento dello scaricamento copiato',
       };
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
