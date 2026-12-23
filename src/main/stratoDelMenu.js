@@ -599,6 +599,8 @@ class StratoDelMenu {
   // prende la tastiera e riceve il tasto; alla chiusura la tastiera torna alla scheda.
   tasto(input) {
     if (!this.aperto || !input || input.type !== 'keyDown') return false;
+    // Chi sceglie una combinazione dal menu di un'icona riceve ogni tasto, Esc compreso: annulla la scelta, non il menu.
+    if (this.vista && staRegistrandoTasti(this.vista.webContents)) return false;
     if (input.key === 'Escape' || input.code === 'Escape') {
       // L'Esc passato qui sotto torna dallo strato stesso: lì lo decide lui.
       if (this.escAlloStrato && Date.now() - this.escAlloStrato < 1000) { this.escAlloStrato = 0; return false; }
