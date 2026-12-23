@@ -1640,7 +1640,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
       const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
       return o.perSempre
         ? `Cancellati per sempre, senza cestino:\n${busta(fatti)}${f}${restano}`
-        : `Spostati nel cestino del sistema (l'utente li ritrova lì e li rimette da lì; non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
+        : `Spostati nel cestino del sistema (accanto c'è già «Rimetti», e se l'utente lo chiede li rimetti tu con file(rimetti); non dire che sono cancellati per sempre):\n${busta(fatti)}${f}${restano}`;
     }
     const f = Array.isArray(o.falliti) && o.falliti.length ? `\nNon riusciti:\n${busta(o.falliti.map((x) => `${x.nome}: ${x.perche}`))}` : '';
     return `Niente cancellato: ${o.error || 'non è riuscito'}.${f}${restano}\nDillo all'utente in una riga; non ripetere l'azione uguale e non usare il terminale per cancellare.`;
