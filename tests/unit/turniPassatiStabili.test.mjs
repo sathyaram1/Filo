@@ -8,7 +8,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
 for (const f of ['capabilities', 'constants', 'contenutoEsterno', 'chatArchive', 'filoEventi', 'filoApp', 'filoContesto', 'filoTrattoVivo',
-  'cambi', 'actionLevels', 'actionTools', 'sistema', 'filoState', 'filoAccaduti', 'urlNav']) require(`../../src/shared/${f}.js`);
+  'cambi', 'actionLevels', 'actionTools', 'sistema', 'filoState', 'filoAccaduti', 'urlNav', 'azioniPerModello']) require(`../../src/shared/${f}.js`);
 globalThis.SN_CONST = { ...globalThis.SN_CONST, STORAGE_KEYS: { ...globalThis.SN_CONST.STORAGE_KEYS, FILO_CHATS: 'filo_chats' } };
 globalThis.chrome = { storage: { local: { async get(k) { return { [k]: undefined }; }, async set() {}, async remove() {} } } };
 // Nessun sito delicato: senza la regola ogni pagina varrebbe delicata e il titolo non entrerebbe mai.
