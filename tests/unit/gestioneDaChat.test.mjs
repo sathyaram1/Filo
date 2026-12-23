@@ -225,6 +225,36 @@ test('annullare la chiusura di un automatismo lo riapre: conta come togliere un 
   assert.match(d.dove, /Automazioni/);
 });
 
+test('il tasto «annulla» che toglie un controllo chiede la parola, come la chat: senza, non scrive niente', async () => {
+  stato.auto.enabled = true;
+  await (await chiedi({ chiave: 'enabled', valore: false })).esegui();
+  const chiuso = (await Registro.lista()).at(-1);
+  scritture = [];
+  const r = await Registro.annulla(chiuso.id, { via: 'interfaccia' });
+  assert.equal(r.motivo, 'conferma');
+  assert.match(r.conferma.text, /un controllo in meno[\s\S]*Modalità automatica/);
+  assert.deepEqual([scritture, stato.auto.enabled], [[], false]);
+  assert.equal((await Registro.annulla(chiuso.id, { via: 'interfaccia', confermato: true })).ok, true);
+  assert.equal(stato.auto.enabled, true);
+  // Richiudere, invece, è rimettere un controllo: un clic basta.
+  const riaperto = (await Registro.lista()).at(-1);
+  assert.equal((await Registro.annulla(riaperto.id, { via: 'interfaccia' })).ok, true);
+  assert.equal(stato.auto.enabled, false);
+});
+
+test('un numero che prima non c\'era non si annulla, e il perché non parla di segreti', async () => {
+  delete stato.caps.cap3;
+  LETTI[MSG.AUTOMATION_CAPS_GET] = () => ({ ok: true, cap3: null, ...stato.caps });
+  await (await chiedi({ chiave: 'cap3', valore: 4 })).esegui();
+  const id = (await Registro.lista()).at(-1).id;
+  const [v] = await Registro.leggi([id]);
+  assert.equal(v.annullabile, false);
+  assert.match(v.perche, /non c'era/);
+  assert.doesNotMatch(v.perche, /segreto/);
+  assert.equal((await Registro.tutti()).find((x) => x.id === id).perche, v.perche);
+  assert.match((await Registro.annulla(id, { via: 'chat' })).motivo, /non c'era/);
+});
+
 test('due ritocchi vicini della stessa voce sono un cambio solo, coi valori detti giusti', () => {
   const K = globalThis.SN_CAMBI;
   const e = (prima, dopo, ts) => ({ id: ts, ts, tipo: 'gestione', via: 'interfaccia', cambi: [{ chiave: 'gestione:x', nome: 'X', prima, dopo, testoPrima: `${prima} $`, testoDopo: `${dopo} $` }] });
