@@ -1,6 +1,7 @@
 // Giro 1, rilievo 1: il nome utente che non si chiama email o utente si perde, e una seconda persona copre la prima.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { riempi, salvate, righe } from '../../helpers/cassaforte.mjs';
+import { spiaAvvisiDellaBarra } from '../../helpers/avvisiDellaBarra.mjs';
 
 test.setTimeout(120000);
 const S = 'Gatto-Blu-47!';
