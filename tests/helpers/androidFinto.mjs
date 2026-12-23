@@ -150,6 +150,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
     lib,
     impronte: join(repo, IMPRONTE),
     deposito: join(gradle, 'filo-android', 'deposito'),
+    gradle: join(gradle, 'filo-android', `gradle-${leggiGradle(readFileSync(voluto, 'utf8')).versione}`),
     cambia,
     scena: () => ({ ...scena }),
     lancia,
