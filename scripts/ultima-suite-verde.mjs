@@ -106,6 +106,18 @@ export function rilascioFermo({
   return Number.isFinite(oreDalVerde) && oreDalVerde > sogliaVerde ? 'dopo-il-verde' : '';
 }
 
+/**
+ * Perché questa corsa non pubblica un verde che pure c'è: 'gia-uscita' per una corsa pianificata quando la versione di
+ * stanotte è già fuori (è la riserva), 'niente-di-urgente' per una lanciata da una priorità 3 che intanto è già uscita;
+ * '' se pubblica. L'avvio a mano pubblica sempre. PURA.
+ */
+export function perchePassaLaMano({ evento = '', soloUrgenti = false, urgenti = 0, pubblicataIl = '', adesso = Date.now() } = {}) {
+  if (soloUrgenti) return urgenti > 0 ? '' : 'niente-di-urgente';
+  if (evento !== 'schedule') return '';
+  const uscita = Date.parse(pubblicataIl || '');
+  return Number.isFinite(uscita) && uscita >= new Date(adesso).setUTCHours(ORA_DELLA_NOTTE_UTC, 0, 0, 0) ? 'gia-uscita' : '';
+}
+
 /** Una corsa in una riga: esito, commit, quando, link. PURA. */
 export function rigaCorsa(r) {
   const esito = r?.conclusion || r?.status || '?';
