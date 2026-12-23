@@ -4,7 +4,11 @@
 //   (3) dalla lista d'attesa un codice dell'owner accende Filo;
 //   (4) un 402 della chiave personale: la frase del limite col giorno vero in chat e nella spiegazione del tasto destro,
 //       e dopo l'azzeramento (orologio spostato) la richiesta riparte da sola;
-//   (5) al 92% l'avviso della modalità leggera, una volta.
+//   (5) al 92% l'avviso della modalità leggera, una volta;
+//   (6) chi torna dopo una pausa (chiave spenta, posto liberato, #3460): la stessa domanda risponde con la chiave nuova;
+//   (7) al completo legge perché, e il posto dopo arriva da solo;
+//   (8) accesso sospeso: la frase, niente chiave nuova, e riacceso Filo risponde;
+//   (9) con una chiave propria il posto non si richiede finché non serve.
 // Un HTTP locale finge identità, funzioni wallet* (FILO_FUNCTIONS_BASE) e OpenRouter (fetch del main ridiretto, come in
 // ripiego-crediti.spec.mjs). FILO_TEST_INGRESSO_LIBERO accende l'ingresso libero, spento nelle prove senza server finto.
 
