@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { checkDelivery, ensureSessionExcludes, writeExpectation } from '../../scripts/lib/branch-integrity.mjs';
+import { checkDelivery, clearExpectation, ensureSessionExcludes, writeExpectation } from '../../scripts/lib/branch-integrity.mjs';
 
 const CANALE = fileURLToPath(new URL('../../scripts/routine-channel.mjs', import.meta.url));
 const ASSEGNATO = 'worker/1736-20261204T090107Z';
