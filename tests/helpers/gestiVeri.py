@@ -43,12 +43,12 @@ if cosa == 'trascina':
     muovi(x2 + 1, y2); time.sleep(0.2)
     tasto(False); time.sleep(0.3)
 elif cosa == 'clic':
-    # clic x y [ms]: premi e rilascia lì; ms è quanto resta giù (per un tasto tenuto premuto)
     x, y = int(sys.argv[2]), int(sys.argv[3])
     giu = int(sys.argv[4]) / 1000 if len(sys.argv) > 4 else 0.05
+    quale = int(sys.argv[5]) if len(sys.argv) > 5 else 1
     muovi(x, y); time.sleep(0.1)
-    tasto(True); time.sleep(giu)
-    tasto(False); time.sleep(0.15)
+    tasto(True, quale); time.sleep(giu)
+    tasto(False, quale); time.sleep(0.15)
 elif cosa == 'scrivi':
     for ch in sys.argv[2]:
         kc = X.XKeysymToKeycode(d, X.XStringToKeysym(ch.encode()))
