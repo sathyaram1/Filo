@@ -197,6 +197,13 @@ module.exports = function register(on, ctx) {
   on(MSG.GET_FEEDBACK_REWARDS, async () => {
     const empty = { ok: true, rewards: [], totalCredits: 0 };
     try {
+      // Appena aggiornato non si aspettano le quattro ore: la correzione che mancava alla versione di prima è arrivata ora.
+      // Si legge per primo: il riquadro delle novità, intanto, può segnare la versione come vista.
+      let aggiornato = false;
+      try {
+        const vista = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, null);
+        aggiornato = !!vista && vista !== installata();
+      } catch (_) {}
       // Allinea la cache al doc dell'account prima di premiare: dopo un cambio dispositivo i premi
       // già dati sono quelli veri.
       await ensureAccountSync().catch(() => {});
