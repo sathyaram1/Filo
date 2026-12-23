@@ -54,6 +54,8 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   await visita(app, 'Enel Energia, la tua fornitura');
   const casa = await home(app);
   await expect(riga(casa)).toHaveCount(0);
+  // Le righe dei cambi che ci sono già le ha messe `prepara`.
+  const cambiPrima = await casa.locator('.dash-cambio').count();
   await casa.screenshot({ path: `${SHOTS}/riflessione-prima.png` });
 
   const campo = await campoRicerca(casa);
