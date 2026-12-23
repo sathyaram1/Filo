@@ -136,7 +136,7 @@
       const via = []; const qui = [];
       for (const [k, s] of g.attesi) {
         if (!r[k]) { if (!s.manca) s.manca = ora; if (!s.detto && ora - s.manca >= QUIETE_MS) { s.detto = true; via.push(k); } continue; }
-        if (s.manca || pagina || ora - da > FERMO_MS) qui.push(k);
+        if (s.manca || pagina || (!s.resta && ora - da > FERMO_MS)) qui.push(k);
       }
       if (via.length) send({ fase: 'esito', andati: via });
       tornati(qui);
