@@ -356,6 +356,11 @@
       const TC = global.SN_TAB_COLOR;
       return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.map((m) => `tabColor.${m.key}`) : [];
     }
+    // Gli argomenti della riflessione, ognuno col suo interruttore; le parole imparate sono una riga sola, l'elenco.
+    if (base === 'riflessione.argomenti') {
+      return Object.keys((global.SN_CAMBI && global.SN_CAMBI.VOCI) || {}).filter((k) => k.startsWith(`${base}.`) && !jolly(k));
+    }
+    if (base === 'paroleBarra') return ['paroleBarra'];
     return [];
   }
 
