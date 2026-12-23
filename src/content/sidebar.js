@@ -14,6 +14,7 @@
   // da fuori (risultati di ricerca, etichette della pagina) entra in
   // cronologia gia imbustato.
   const Esterno = global.SN_ESTERNO;
+  const Insieme = global.SN_DOMANDE_INSIEME;
   const gestoVero = (e) => !!global.SN_FILO_UI?.gestoVero(e);
 
   // Tre posti. Nello strato sopra un sito il pannello è qui e la pagina sotto: la si legge e la si tocca chiedendo al
