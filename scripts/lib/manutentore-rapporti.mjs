@@ -1,7 +1,7 @@
 // `rapporti` del manutentore (#2083): costo dei lavori, cache e attese, Edit e Write rifiutati, insieme delle sessioni.
 // Funzioni pure sui rapporti che il server manda. Prove: tests/unit/manutentoreRapporti.test.mjs e sessionReport.test.mjs.
 
-import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, confrontaVersioni, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA } from '../session-report.mjs';
+import { ATTESA_BLOCCANTE_MAX_S, ATTESA_FORNITORE, ATTESA_MIN_S, CAUSE_MODIFICATO, CAUSE_NON_LETTO, confrontaVersioni, ELENCO_MAX_VOCI, famigliaPrezzo, leggiNotaContestoIniziale, leggiNotaModelli, leggiNotaRifiuti, NOMI_TARIFFA, NOTA_CONTESTO_INIZIALE, NOTA_MODELLI, NOTA_RIFIUTI, PREZZI,RIFIUTO_MODIFICATO, RIFIUTO_NON_LETTO, rifiutiVuoti, SCADENZA_CACHE_S, SEGNO_SPOSTATA, ultimaVersione } from '../session-report.mjs';
 import { cosaDelBlocco } from './attese-messaggio.mjs';
 import { numeroDi, opzione, senzaOpzioni, unaRiga } from './manutentore-argomenti.mjs';
 
