@@ -113,41 +113,29 @@ function crea(dip = {}) {
   function lasciata(v) {
     const ms = adesso() - v.t0;
     if (v.misura) scrivi((ora) => T.registraVista(ora, v.pagina, ms), v.incognito);
-    const a = attese.get(v.scheda);
-    if (a && a.tasto === 'ctrl_l' && v.pagina === 'newtab') fineAttesa(v.scheda, !a.scritto);
   }
 
   // ── Le attese dei tasti dei browser: chi preme Ctrl+Shift+T o Ctrl+L e torna indietro subito ─────────────────
-  // `scheda`: quella che il tasto ha dato (la riaperta, la home).
+  // `scheda`: quella che Ctrl+Shift+T ha riaperto.
   function attesa(scheda, nome, { incognito = false } = {}) {
     if (!scheda || typeof scheda !== 'object' || !T.MANCATE.includes(nome)) return false;
-    attese.set(scheda, { tasto: nome, t0: adesso(), scritto: false, caricata: false, incognito: !!incognito });
+    attese.set(scheda, { tasto: nome, t0: adesso(), caricata: false, incognito: !!incognito });
     return true;
   }
-  function fineAttesa(scheda, mancata) {
-    const a = attese.get(scheda);
-    if (!a) return false;
-    attese.delete(scheda);
-    if (!mancata || adesso() - a.t0 > T.MANCATA_MS) return false;
-    scrivi((ora) => T.registraMancata(ora, a.tasto), a.incognito);
+  // Quello che il tasto ha dato se n'è andato dopo `ms` senza essere usato: Ctrl+L lo dice la barra dell'indirizzo.
+  function mancata(nome, ms, { incognito = false } = {}) {
+    if (!T.MANCATE.includes(nome) || !(ms <= T.MANCATA_MS)) return false;
+    scrivi((ora) => T.registraMancata(ora, nome), incognito);
     return true;
-  }
-  // Un tasto premuto nella scheda: sulla home, scrivere (anche incollare o mandare) toglie l'attesa di Ctrl+L.
-  function inputScheda(scheda, input) {
-    const a = scheda ? attese.get(scheda) : null;
-    if (!a || a.tasto !== 'ctrl_l' || a.scritto || !input || input.type !== 'keyDown') return;
-    const key = String(input.key || '');
-    const mod = !!(input.control || input.meta);
-    if ((!mod && !input.alt && key.length === 1) || key === 'Enter' || key === 'Backspace' || (mod && key.toLowerCase() === 'v')) a.scritto = true;
   }
   // La riaperta ha finito di caricarsi: da qui un indirizzo nuovo è una navigazione di chi la usa.
   function caricata(scheda) {
     const a = scheda ? attese.get(scheda) : null;
-    if (a && a.tasto === 'ctrl_shift_t') a.caricata = true;
+    if (a) a.caricata = true;
   }
   function navigata(scheda) {
     const a = scheda ? attese.get(scheda) : null;
-    if (a && a.tasto === 'ctrl_shift_t' && a.caricata) attese.delete(scheda);
+    if (a && a.caricata) attese.delete(scheda);
   }
   function chiusa(finestra, scheda) {
     const v = finestra && typeof finestra === 'object' ? davanti.get(finestra) : null;
