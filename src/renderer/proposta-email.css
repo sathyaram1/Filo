@@ -50,4 +50,7 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
 
 .voce:hover .ico, .voce.attiva .ico { color: var(--sn-fg); }
 
-.email { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.testo, .dettaglio { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.testo { flex: 1 1 auto; }
+.dettaglio { flex: 0 1 auto; max-width: 55%; color: var(--sn-muted); }
+.voce:hover .dettaglio, .voce.attiva .dettaglio { color: var(--sn-fg); }
