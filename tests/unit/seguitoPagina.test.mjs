@@ -87,28 +87,28 @@ test('il contorno della scheda, che sta in fondo al testo, non sposta il punto i
   });
 });
 
-for (const [nome, opz, motivo] of [
-  ['la pagina di accesso', { copia: ACCESSO }, 'diversa'],
-  ['una copia che finisce dove finisce la scheda', { copia: pagina(righe(1, 50)) }, 'finita'],
-  ['la rete giù', { rete: async () => { throw new Error('ENOTFOUND'); } }, 'rete'],
-  ['un sito che rifiuta', { rete: async () => new Response('no', { status: 403 }) }, 'rete'],
-]) {
-  test(`${nome}: resta la sola parte letta, e il motivo è detto`, async () => {
+test('una copia che è la pagina di accesso, che non ha altro o che non arriva lascia la sola parte letta, col motivo', async () => {
+  for (const [nome, opz, motivo] of [
+    ['la pagina di accesso', { copia: ACCESSO }, 'diversa'],
+    ['una copia che finisce dove finisce la scheda', { copia: pagina(righe(1, 50)) }, 'finita'],
+    ['la rete giù', { rete: async () => { throw new Error('ENOTFOUND'); } }, 'rete'],
+    ['un sito che rifiuta', { rete: async () => new Response('no', { status: 403 }) }, 'rete'],
+  ]) {
     await conScheda({ letto: pagina(righe(1, 50)), ...opz }, async ({ leggi, chieste }) => {
       const r = await leggi();
-      assert.equal(r.ok, true);
-      assert.equal(r.seguitoDa, null);
-      assert.equal(r.seguitoMancato, motivo);
-      assert.ok(r.testo.includes('Spedizione 50 ') && !r.testo.includes('Accedi'));
+      assert.equal(r.ok, true, nome);
+      assert.equal(r.seguitoDa, null, nome);
+      assert.equal(r.seguitoMancato, motivo, nome);
+      assert.ok(r.testo.includes('Spedizione 50 ') && !r.testo.includes('Accedi'), nome);
       const oltre = await leggi(10_000_000);
-      assert.equal(oltre.testo, '');
-      assert.equal(oltre.seguitoMancato, motivo);
-      assert.ok(chieste.length >= 1);
+      assert.equal(oltre.testo, '', nome);
+      assert.equal(oltre.seguitoMancato, motivo, nome);
+      assert.ok(chieste.length >= 1, nome);
       const detto = avvisoLettaInParte(r);
       assert.ok(detto.includes('Filo ha solo la prima parte') && detto.includes('ha provato a prendere il resto'), detto);
     });
-  });
-}
+  }
+});
 
 test('una copia finita su un sito pericoloso non si attacca', async () => {
   const { crea } = require(join(SERVIZI, 'seguitoPagina.js'));
