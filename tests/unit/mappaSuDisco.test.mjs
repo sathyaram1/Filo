@@ -83,7 +83,7 @@ test('una mappa grande si legge e si rifà senza fermare il thread, e un cambio 
   const battito = setInterval(() => { const t = performance.now(); fermo = Math.max(fermo, t - ultimo); ultimo = t; }, 1);
   const rifatto = m.riscrivi();
   await new Promise((r) => setTimeout(r, 5));
-  m.cambia({ metti: [['k1', { t: 'nuova' }], ['zz', { t: 'arrivata' }]], togli: ['k2', 'k5999'] });
+  m.cambia({ metti: [['k1', { t: 'nuova' }], ['zz', { t: 'arrivata' }]], togli: ['k2', 'k23999'] });
   assert.equal(await rifatto, true);
   assert.equal(await m.scritto(), true);
   const r = crea({ file });
