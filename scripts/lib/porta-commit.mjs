@@ -22,10 +22,11 @@ function gitCheCommitta(root) {
   return (args) => g([...riserva, ...args]);
 }
 
-const inGitDir = (g, root, nome) => {
+const nellaGitDir = (g, root, nome) => {
   const p = g(['rev-parse', '--git-path', nome]);
-  return p.ok && existsSync(resolve(root, p.out));
+  return p.ok ? resolve(root, p.out) : '';
 };
+const inGitDir = (g, root, nome) => { const p = nellaGitDir(g, root, nome); return !!p && existsSync(p); };
 
 /** I file ancora in conflitto, coi nomi interi (anche con accenti e spazi). */
 function inConflitto(g) {
