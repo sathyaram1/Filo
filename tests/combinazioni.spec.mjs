@@ -53,7 +53,7 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Premi i tasti');
   await menu.tastiera.press('Alt+J');
   await expect(menu.sottomenu.locator('.sn-menu-combinazione')).toContainText('Alt+J');
-  expect((await impostazioni(app)).combinazioni).toEqual({ share: 'Alt+J' });
+  await expect.poll(async () => (await impostazioni(app)).combinazioni).toEqual({ share: 'Alt+J' });
   await page.keyboard.press('Escape');
   await expect(menu.locator('.sn-menu')).toHaveCount(0);
 
