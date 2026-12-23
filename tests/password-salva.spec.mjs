@@ -15,7 +15,7 @@ async function entra(page, dati) {
 const avviso = (shell, testo) => shell.locator('.filo-notif, .sn-notif, [class*="notif"]').filter({ hasText: testo }).last();
 const bottone = (shell, nome) => shell.getByRole('button', { name: nome, exact: true });
 
-test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è; la volta dopo non chiede, con una nuova propone di aggiornarla', async ({ app, shell, openTab, testServer }) => {
+test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è; la volta dopo non chiede, con una nuova propone di aggiornarla', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
   const vista = await avvisi();
   const spia = await spiaAvvisiDellaBarra(app);
@@ -46,7 +46,7 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
   expect((await salvate(app)).cestino.map((c) => c.voce.password)).toEqual([SEGRETO]);
 });
 
-test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito sì; «Mai per questo sito» vale da lì in poi', async ({ app, shell, openTab, testServer }) => {
+test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito sì; «Mai per questo sito» vale da lì in poi', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
   const vista = await avvisi();
   const spia = await spiaAvvisiDellaBarra(app);
@@ -66,7 +66,7 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
   expect((await spia.testi()).slice(quante)).toEqual([]);
 });
 
-test('nome utente e password in due pagine: la proposta li mette insieme', async ({ app, shell, openTab, testServer }) => {
+test('nome utente e password in due pagine: la proposta li mette insieme', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
   const fine = testServer.html(dentro);
   const secondo = testServer.html(modulo(`location.href='${fine}'`, '<input id="p" type="password" name="password">'));
@@ -78,7 +78,7 @@ test('nome utente e password in due pagine: la proposta li mette insieme', async
   await expect.poll(async () => (await salvate(app)).accessi).toMatchObject([{ utente: 'carla', password: SEGRETO }]);
 });
 
-test('un indirizzo e una carta usati in una cassa si propongono; il codice di sicurezza non si conserva', async ({ app, shell, openTab, testServer }) => {
+test('un indirizzo e una carta usati in una cassa si propongono; il codice di sicurezza non si conserva', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
   const poi = testServer.html(dentro);
   const page = await testServer.openReady(openTab, modulo(`location.href='${poi}'`, `<input id="n" autocomplete="name"><input id="v" autocomplete="street-address"><input id="c" autocomplete="address-level2"><input id="z" autocomplete="postal-code">
@@ -94,7 +94,7 @@ test('un indirizzo e una carta usati in una cassa si propongono; il codice di si
   expect(JSON.stringify(d)).not.toContain('987');
 });
 
-test('in incognito, con l\'interruttore spento o senza portachiavi non si salva; senza portachiavi lo dice', async ({ app, shell, openTab, testServer }) => {
+test('in incognito, con l\'interruttore spento o senza portachiavi non si salva; senza portachiavi lo dice', async ({ app, shell, avvisi, openTab, testServer }) => {
   await impostazioni(app, { security: { safeBrowse: { trustedSites: ['127.0.0.1'] } } });
   const poi = testServer.html(dentro);
   const html = modulo(`location.href='${poi}'`);
