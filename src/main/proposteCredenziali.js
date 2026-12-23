@@ -80,7 +80,9 @@ function righePer(c, { email = '', opzioni: o, cassa = cassaforte() }) {
       }
     } else if (genere === 'carte' && sicura(c.origine)) {
       for (const x of cassa.lista('carte')) {
-        if (c.valore && !passa(K.valoriPer(c.tipo, x)[0] || '')) continue;
+        const v = K.valoriPer(c.tipo, x, c.forma)[0] || '';
+        // Il campo può spezzare il numero a gruppi di quattro mentre lo si scrive.
+        if (!v || !C.daProporre(c.tipo === 'carta.numero' ? K.cifre(c.valore) : c.valore, v, c.digitato)) continue;
         out.push({ tipo: 'carte', id: x.id, icona: 'credits', testo: `${K.circuito(x.numero)} ${ultime(x.numero)}`, dettaglio: unione([scadenza(x), x.nome]) });
       }
     }
