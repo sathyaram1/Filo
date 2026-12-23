@@ -34,6 +34,8 @@ function repoFinto({ conSpec = false, conAndroid = false } = {}) {
   scrivi('.gitignore', 'node_modules\n.claude\n');
   scrivi('tests/unit/base.test.mjs', "import { test } from 'node:test';\ntest('base', () => {});\n");
   if (conSpec) scrivi('src/pages/options/options.js', 'export const x = 1;\n');
+  const segnoAndroid = join(casa, 'android-partito');
+  if (conAndroid) scrivi('scripts/android.mjs', `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(segnoAndroid)}, 'partito');\n`);
   const git =(...a) => execFileSync('git', a, { cwd: lavoro, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   git('init', '-q', '--initial-branch=main');
   for (const [k, v] of [['user.email', 't@t'], ['user.name', 't'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false'], ['core.hooksPath', senzaHook]]) git('config', k, v);
