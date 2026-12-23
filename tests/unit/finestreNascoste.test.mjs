@@ -151,7 +151,7 @@ test('lanci-nascosti aggiunge windowsHide in ogni forma di chiamata, e chi passa
   L.spawnSync('git', ['status'], { cwd: '/x' });
   L.exec('git status', cb);
   L.execSync('git status', { encoding: 'utf8' });
-  L.execFile('git', ['status'], { timeout: 1 }, cb);
+  L.execFile('git', ['status'], { maxBuffer: 9 }, cb);
   L.execFile('git', undefined, undefined, cb);
   L.execFileSync('git');
   L.spawn('programma', [], { windowsHide: false });
