@@ -309,19 +309,24 @@ async function azioneScaricaFile(action, { sender }) {
   const delSito = tm && host ? tm.tabs.find((t) => {
     try { return !t.isInternal && t.view && new URL(t.url || '').hostname === host; } catch (_) { return false; }
   }) : null;
-  const pulsante = String(action.pulsante || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  // La scritta vera, trovata da preparaPulsante: si preme solo quella, e la pagina la rigiudica nello stesso passo.
+  const pulsante = action._pulsante || '';
   if (pulsante) {
-    // Il pulsante si preme solo nella pagina chiesta: in un'altra dello stesso sito scaricherebbe il file sbagliato
-    // (#1829, giro 3), e Filo crederebbe di averlo dato.
-    const scheda = PageRead.trovaScheda(url, schedeLeggibili(sender).filter((s) => !s.file && stessaVista(url, s.url)));
-    const swc = scheda && scheda.wc;
-    if (!swc || swc.isDestroyed()) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
+    const swc = schedaDelPulsante(url, sender);
+    if (!swc) return { executed: false, kept: true, output: { avviato: false, causa: 'nessuna_scheda', url, pulsante } };
     // Una scritta che è un link si scarica dal suo indirizzo, come il clic dell'utente: premuto da qui, un link in una scheda
     // nuova non si apre e uno a un testo porterebbe la scheda via dal sito (#1829, giro 2).
     let link = '';
     const r = await scaricaPerLaChat(swc, null, {
-      premi: async () => { const p = await premiPulsante(swc, pulsante); if (p && p.link) link = p.link; return p; },
-      dopo: () => premiPulsante(swc, null),
+      premi: async () => {
+        // Il clic lo chiede l'utente in chat: vale come un gesto sull'interfaccia di Filo per lo scaricamento che ne parte,
+        // e alla pagina non regala l'attivazione (tests/unit/gestoNonRegalato.test.mjs).
+        try { require('../permessiPagine').gestoSulloStrato(swc); } catch (_) {}
+        const p = await Motore.esporta(swc, { voluto: pulsante, esatto: true, premi: true });
+        if (p && p.link) link = p.link;
+        return p;
+      },
+      dopo: () => Motore.esporta(swc),
     });
     if (link) {
       const dalLink = await scaricaPerLaChat(swc, link);
