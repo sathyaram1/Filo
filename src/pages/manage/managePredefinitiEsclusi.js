@@ -299,7 +299,7 @@
     }
 
     return {
-      ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
+      ensureProviderCatalog, renderExcluded, rileggiEsclusi, collectExcluded,aggiungiAlSalvataggio, avvisaProduttore,
       makeExcludedRow, addMissingExcluded, renderExcludedDrift,
     };
   }
