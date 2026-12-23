@@ -264,6 +264,8 @@
     }
     const out = { catalogo, nomi: [], indirizzi: [], registro: '', progetto: false, locali: [], lanciaSubito, opzioniIgnote: prima, cartella };
     const subVisto = String(resto[i - 1] || '').toLowerCase();
+    // `npx x`, `pnpm dlx x`, `uv tool run x`: scarica e lancia, non installa (#1908).
+    out.lancia = lanciaSubito || /^(?:exec|x|dlx|run)$/.test(subVisto);
     const condaLike = /^(?:conda|mamba|micromamba)$/.test(prog);
     let remotoVisto = false;
     let fine = false;
