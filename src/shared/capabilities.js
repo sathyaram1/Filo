@@ -271,9 +271,9 @@
     },
     {
       id: 'email-nei-siti', title: 'La tua email nei campi di accesso', category: 'writing',
-      desc: 'Quando clicchi in un campo di un sito che chiede l’email o il nome utente, compreso quello di accesso di Google, sotto il campo compare l’email del tuo account Filo; compare anche se hai scritto solo l’inizio dell’indirizzo. Un clic, oppure freccia giù e Invio, la scrive nel campo come se l’avessi battuta tu. Esc o un clic altrove la chiudono. Il sito non la vede finché non la scegli.',
+      desc: 'Quando entri in un campo di un sito che chiede l’email o il nome utente, compreso quello di accesso di Google, sotto il campo compare l’email del tuo account Filo; compare anche se hai scritto solo l’inizio dell’indirizzo. Un clic, oppure freccia giù e Invio, la scrive nel campo come se l’avessi battuta tu. Esc o un clic altrove la chiudono. Il sito non la vede finché non la scegli.',
       invoke: 'Automatica, con l’account Filo collegato. Col tasto destro sulla proposta: «Inserisci l’email» o «Non propormela più». Si spegne e si riaccende in Preferenze → Impostazioni avanzate → La tua email nei siti, dove c’è anche «Anche nelle finestre in incognito», oppure chiedendolo a Filo («non propormi più la mia email»).',
-      doesNot: 'Non salva e non propone password né altre email: solo quella dell’account Filo. Senza account collegato non compare niente. Non compare nelle pagine di Filo, né in incognito se non l’hai chiesto. Compare anche nei moduli di accesso incorporati da un altro sito. Se nel campo ci arrivi col tasto Tab, o il sito ci mette il cursore da solo, compare quando ci clicchi: scrivere non basta.',
+      doesNot: 'Propone solo l’email dell’account Filo; i nomi utente salvati con una password li propone il gestore di password, nella stessa lista. Senza account collegato non compare niente. Non compare nelle pagine di Filo, né in incognito se non l’hai chiesto. Compare anche nei moduli di accesso incorporati da un altro sito.',
     },
     {
       id: 'testo-dei-campi', title: 'Il testo scritto nei siti non si perde', category: 'writing',
@@ -440,7 +440,7 @@
       id: 'save-for-later', title: 'Salva la pagina per dopo', category: 'save',
       desc: 'Mette da parte la pagina corrente (titolo, indirizzo, anteprima) e chiude la scheda, per riprenderla quando vuoi. Se salvi una pagina che avevi già messo da parte, aggiorna la voce esistente e la riporta in cima invece di crearne un doppione. La conferma si vede anche con un video a schermo intero. Premuto più volte di fila, mette da parte una scheda dopo l’altra: ogni pressione chiude subito quella che stava confermando e salva quella che resta davanti.',
       invoke: '{tasto:save-for-later}, oppure l\'icona «Salva per dopo» della barra laterale, oppure chiedendolo all’Aiuto sopra la pagina o alla chat di Filo («salvala per dopo», «salva per dopo la scheda di prima»): salva allo stesso modo e chiude la scheda.',
-      doesNot: 'Salva i riferimenti e un’anteprima, non lo stato della pagina (moduli compilati, sessione). Vale solo per le pagine web: sulle schermate interne di Filo non salva, la voce non compare e il tasto avvisa che lì non c’è niente da mettere da parte (la pagina «sito non raggiungibile» invece mette da parte il sito che non si è caricato); un file del computer aperto in una scheda non si salva, e il tasto avvisa. Ne tiene al massimo 1000: oltre, la più vecchia esce dall’elenco e un avviso nella finestra dice quale.',
+      doesNot: 'Salva i riferimenti e un’anteprima, non lo stato della pagina (moduli compilati, sessione). Vale solo per le pagine web: sulle schermate interne di Filo non salva, la voce non compare e il tasto avvisa che lì non c’è niente da mettere da parte (la pagina «sito non raggiungibile» invece mette da parte il sito che non si è caricato). Ne tiene al massimo 1000: oltre, la più vecchia esce dall’elenco e un avviso nella finestra dice quale.',
     },
     {
       id: 'open-for-later', title: 'Aperti per dopo', category: 'save',
