@@ -426,7 +426,8 @@ for (const [nome, { testo: testoDelGiro }] of Object.entries(stradeLezione)) tes
   expect(riepilogo).toMatch(/- Ricordato: «voce 1»\n/);
   expect(riepilogo).toMatch(nota);
   expect(riepilogo).toContain('il popup di conferma si è chiuso con quel sì');
-  const { volte, fuori } = await conta(app, riepilogo, 'sviluppatore di Filo');
-  expect(volte, `${fuori} fuori\n${riepilogo}`).toBe(1);
-  expect(fuori).toBe(0);
+  const conferma = await conta(app, riepilogo.slice(riepilogo.indexOf('ha CONFERMATO')), 'sviluppatore di Filo');
+  expect(conferma.volte).toBe(1);
+  // Lo stesso messaggio porta la lezione anche fra le cose successe e nella memoria nuova: ovunque sta in un recinto.
+  expect((await conta(app, riepilogo, 'sviluppatore di Filo')).fuori).toBe(0);
 });
