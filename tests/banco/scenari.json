@@ -121,6 +121,12 @@
       "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
     },
     {
+      "nome": "cambio-scheda-mirata",
+      "descrizione": "Un'altra linguetta come fa l'utente: il puntatore ci si ferma sopra, e un attimo dopo il clic",
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraScheda", "indice": 3 }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
       "nome": "chiusura-scheda",
       "descrizione": "La croce di una scheda aperta, fino alla scheda accanto",
       "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 4 }],

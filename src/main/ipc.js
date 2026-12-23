@@ -67,7 +67,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
   'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
-  'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
+  'barra:menu-maniglia', 'anteprima:mostra', 'scheda:sopra', 'anteprima:prepara', 'anteprima:nascondi',
   'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
 ]));
 const RIFIUTO = Object.freeze({ ok: false, code: 'forbidden', error: 'forbidden' });
@@ -1133,9 +1133,9 @@ function registerIpcHandlers() {
   ipcMain.on('anteprima:mostra', (event, dati) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.mostra(win, dati);
-    // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
-    if (win && dati) win._filoTabs?.svegliaPer(dati.id);
   });
+  // Fermarsi su una scheda di solito precede il clic: quella a riposo comincia a ricaricarsi da qui.
+  ipcMain.on('scheda:sopra', (event, id) => { finestraDellaBarra(event.sender)?._filoTabs?.svegliaPer(id); });
   ipcMain.on('anteprima:prepara', (event) => {
     const win = finestraDellaBarra(event.sender);
     if (win) CartaAnteprima.prepara(win);

@@ -17,7 +17,7 @@ const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 let delTempo = [];
 // Nessuna ripetizione sana ci arriva vicino: oltre, Filo o una sua pagina non risponde più, e senza tetto la corsa intera
 // restava ferma fino a quello della macchina (due ore).
-const TETTO_RIPETIZIONE_MS = 5 * 60_000;
+const TETTO_RIPETIZIONE_MS = 3 * 60_000;
 
 // A riposo anche il DOM: un menu che si chiude con un'animazione toglie i suoi elementi qualche frame dopo.
 async function domFermo(app) {
@@ -69,28 +69,50 @@ function deltaPagine(prima, dopo, chiave) {
 
 const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
 
-async function ripetizione(scenario, modello, radiceApp) {
+// La chiusura forzata libera quasi ogni attesa; una nascita di Filo che non finisce no, e la corsa passa oltre lo stesso.
+function ripetizione(...a) {
+  let scaduto;
+  const oltre = new Promise((_, no) => { scaduto = setTimeout(() => no(new Error(`appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti, e chiudere Filo non l'ha liberata`)), TETTO_RIPETIZIONE_MS + 60_000); });
+  return Promise.race([unaRipetizione(...a), oltre]).finally(() => clearTimeout(scaduto));
+}
+
+async function unaRipetizione(scenario, modello, radiceApp) {
   const ctx = { modello, radiceApp, ambiente: scenario.ambiente };
   let appesa = false;
-  const tetto = setTimeout(() => { appesa = true; if (ctx.app) chiudiApp(ctx.app); }, TETTO_RIPETIZIONE_MS);
+  let fase = 'nascita';
+  const tetto = setTimeout(async () => {
+    const vivo = ctx.app && await Promise.race([ctx.app.evaluate(() => true).catch(() => false), pausa(5000).then(() => false)]);
+    appesa = `appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti in «${fase}», il processo principale ${vivo ? 'risponde' : 'non risponde'}`;
+    if (ctx.app) chiudiApp(ctx.app);
+  }, TETTO_RIPETIZIONE_MS);
   try {
+    if (process.env.CI) console.log(`[banco] nasce ${scenario.nome}`);
     let s0 = null;
-    for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
+    for (const p of scenario.prima || []) { fase = p.passo; await PASSI[p.passo](ctx, p); }
+    fase = 'quiete prima';
     let ferma = true;
     if (ctx.app) { if (!scenario.subito) { await schedeCaricate(ctx.app); ferma = await quiete(ctx.app); } s0 = await leggi(ctx.app); }
+    fase = 'preparazione della risposta';
     const arma = await armaRisposta(ctx, scenario);
+    // La mira (puntatore fermo prima del clic) va qui: con le attese di sopra in mezzo Filo avrebbe tempo che l'utente non gli dà.
+    if (ctx.mira) await ctx.mira();
     const t0 = performance.now();
-    for (const p of scenario.gesto) await PASSI[p.passo](ctx, p);
+    for (const p of scenario.gesto) { fase = p.passo; await PASSI[p.passo](ctx, p); }
     // Il gesto è finito quando il suo effetto è disegnato: due frame dopo l'ultima condizione.
     await ctx.pagina.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
     const tempoMs = performance.now() - t0;
+    fase = 'lettura della risposta';
     Object.assign(ctx.misure ??= {}, arma ? await leggiRisposta(ctx, arma) : scenario.gesto[0].passo === 'avvio' ? await rispostaDellAvvio(ctx) : {});
     if (ctx.attese) console.log(`[banco] attese del turno: ${JSON.stringify(await ctx.attese())}`);
+    fase = 'quiete dopo';
     await schedeCaricate(ctx.app);
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
+    fase = 'raccolta della memoria';
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
+    fase = 'pagine ferme';
     const s2 = await domFermo(ctx.app);
+    fase = 'processi fermi';
     const processi = await processiFermi(ctx.app);
     const z = s0 || { richieste: 0, byteScript: 0, byteCss: 0, mainCpuMs: 0, canali: {} };
     const canali = Object.fromEntries(Object.entries(s1.canali).map(([k, v]) => [k, v - (z.canali[k] || 0)]).filter(([, v]) => v));
@@ -120,10 +142,12 @@ async function ripetizione(scenario, modello, radiceApp) {
       canali,
     };
   } catch (e) {
-    throw appesa ? new Error(`appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti`) : e;
+    throw appesa ? new Error(appesa) : e;
   } finally {
     clearTimeout(tetto);
     if (ctx.app) await chiudiApp(ctx.app);
+    // Fuori da qui la corsa può fermarsi anche in un lavoro sincrono sul disco, che nessun tetto interrompe: si vede dove.
+    if (process.env.CI) console.log(`[banco] chiusa, si pulisce (ultima fase: ${fase})`);
     if (ctx.userData) try { rmSync(ctx.userData, { recursive: true, force: true }); } catch (_) {}
   }
 }

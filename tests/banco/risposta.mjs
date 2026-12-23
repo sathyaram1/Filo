@@ -90,10 +90,15 @@ export async function armaRisposta(ctx, scenario) {
         return r;
       };
       // Una pagina già disegnata dietro non passa da `activate`: va davanti quando la sua vista si mostra.
-      for (const vista of nuova ? [tm.riserva?.vista, tm.preparata?.vista] : []) {
-        if (!vista || vista.webContents.isLoading()) continue;
+      const segui = (vista) => {
         const mostra = vista.setVisible.bind(vista);
         vista.setVisible = (v) => { mostra(v); if (v && globalThis.__bancoAttivata == null) globalThis.__bancoAttivata = frame(vista.webContents); };
+        return vista;
+      };
+      if (nuova) {
+        for (const vista of [tm.riserva?.vista, tm.preparata?.vista, tm.processoPronto?.vista]) if (vista) segui(vista);
+        const crea = tm._makeView.bind(tm);
+        tm._makeView = (...a) => segui(crea(...a));
       }
     }, { nuova: !!e.nuova });
   }
@@ -105,7 +110,8 @@ export async function leggiRisposta(ctx, arma) {
   if (!arma) return {};
   const numeri = async (pagine, chiave) => (await Promise.all(pagine.map((p) => p.evaluate((k) => { try { return window[k] ?? (Number(sessionStorage.getItem(k)) || null); } catch (_) { return window[k] ?? null; } }, chiave).catch(() => null)))).filter(Number.isFinite);
   const inizi = [...await numeri(arma.sorgenti, '__bancoInizio'), ...(Number.isFinite(ctx.inizioDelGesto) ? [ctx.inizioDelGesto] : [])];
-  const fini = await numeri([...arma.dove, ctx.pagina], '__bancoFine');
+  // Disegnata dietro prima del gesto, una pagina preparata non ne è l'effetto: conta quando va davanti.
+  const fini = (await numeri([...arma.dove, ctx.pagina], '__bancoFine')).filter((t) => !arma.e.attiva || !inizi.length || t >= Math.min(...inizi));
   if (!fini.length && arma.e.attiva) { const t = await ctx.app.evaluate(() => globalThis.__bancoAttivata); if (Number.isFinite(t)) fini.push(t); }
   if (!inizi.length || !fini.length) throw new Error(`banco: la risposta del gesto non si misura (inizi ${inizi.length}, effetti ${fini.length})`);
   return { rispostaMs: Math.round((Math.min(...fini) - Math.min(...inizi)) * 10) / 10 };
