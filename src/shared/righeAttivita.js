@@ -124,12 +124,12 @@
       const coda = costo ? ` · ${costo}` : '';
       // Chi serve il modello nuovo (#1602): i nomi vengono dal registro dei modelli, quindi nel riquadro.
       const chi = o.modello && o.modello.servitoDa ? [' · ora: ', suo(o.modello.servitoDa)] : [];
-      if (f.length) return aPezzi('⚙', ['Impostato · ', ...f, ...chi, coda]);
+      if (f.length) return aPezzi(['Impostato · ', ...f, ...chi, coda]);
       // Una voce senza evento nel filo (il livello di autonomia, #1591) dice da sé cosa è cambiato: non è «già così».
       const fatto = pulito(o.fatto);
       if (fatto) return { icon: '⚙', text: `${fatto}${coda}` };
       const valore = suo(o.valore);
-      if (valore && pulito(o.campo)) return aPezzi('⚙', [`Già così · ${pulito(o.campo)} → `, valore, coda]);
+      if (valore && pulito(o.campo)) return aPezzi([`Già così · ${pulito(o.campo)} → `, valore, coda]);
       const etichetta = pulito(o.etichetta);
       return { icon: '⚙', text: `${etichetta ? `Già così · ${etichetta}` : 'Impostazione già così'}${coda}` };
     },
@@ -185,13 +185,13 @@
     LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
-      return c ? aPezzi('⚙', ['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
+      return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { icon: '⚙', text: 'Leggo le impostazioni' };
     },
     LEGGI_GESTIONE: () => ({ icon: '⚙', text: 'Leggo le impostazioni di Gestione' }),
     IMPOSTA_GESTIONE: (a) => aPezzi('⚙', ['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
     TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
-      return aPezzi('⚙', ['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
+      return aPezzi(['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
     },
     LEGGI_FILE: (a) => {
       const title = (a._output && a._output.title) || '';
