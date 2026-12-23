@@ -19,11 +19,7 @@ function esegui(win, cmd) {
     else return { ok: true, gia: true };
     return { ok: true };
   }
-  if (cmd === 'normal_window') {
-    const w = require('../window').ridaiFinestraNormale();
-    try { if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (_) {}
-    return { ok: !!w };
-  }
+  if (cmd === 'normal_window') return { ok: !!require('../window').ridaiFinestraNormale() };
   if (cmd === 'close') { win.close(); return { ok: true }; }
   if (cmd === 'quit') { require('electron').app.quit(); return { ok: true }; }
   return { ok: false };
