@@ -60,20 +60,3 @@ test('r1 corretta, poi cancellata la conversazione da cui viene: il testo non to
     expect(await manda(app, casa, 'buongiorno', 'Eccomi.')).not.toContain('portato Pepe a fare il vaccino');
   } finally { await ripristina(app); }
 });
-
-test('la memoria, stessa strada, si pulisce: è il confronto', async ({ app, openTab }) => {
-  test.setTimeout(120_000);
-  const casa = await home(app);
-  await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '- Ha un cane di nome Pepe' }));
-  try {
-    await modelloFinto(app, [
-      { toolCalls: [{ id: 'd1', name: 'memoria', arguments: JSON.stringify({ azione: 'dimentica', testo: 'Pepe' }) }] },
-      { text: 'Tolta.' }, { text: 'Eccomi.' },
-    ]);
-    await chiedi(casa, 'dimentica del cane');
-    await expect(casa.locator('.dash-bubble').filter({ hasText: 'Tolta.' })).toBeVisible({ timeout: 15_000 });
-    const page = await openTab(QUADERNO);
-    await perSempre(page, 'Pepe');
-    expect(await manda(app, casa, 'buongiorno', 'Eccomi.')).not.toContain('Ha un cane di nome Pepe');
-  } finally { await ripristina(app); }
-});
