@@ -304,8 +304,9 @@
     // Di una password e di una tendina parte solo se c'è già qualcosa, mai cosa.
     const password = c.tipo === 'password';
     const muto = password || String(c.el.tagName).toLowerCase() === 'select';
-    const valore = muto ? '' : String(c.el.value || '');
-    const pieno = muto && !M.vuoto(c.el);
+    // Chiesta dal tasto destro, vale anche a campo pieno: la scelta prende il posto di quello che c'è.
+    const valore = muto || c.chiesta ? '' : String(c.el.value || '');
+    const pieno = muto && !c.chiesta && !M.vuoto(c.el);
     const digitato = !muto && valore === c.dati.digitato;
     const firma = [r.x, r.y, r.w, r.h].map((n) => Math.round(n)).join(',') + `|${global.devicePixelRatio}|${digitato}|${valore}|${pieno}|${!!r.ancora}`;
     if (motivo === 'posto' && firma === c.firma) return;
