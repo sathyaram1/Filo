@@ -68,6 +68,6 @@ const DOMANDE_DELLA_PASSWORD = Object.freeze(new Set(['password_pagina', 'shortc
 const vietatoAllaPassword = (origin, type) => paginaPassword(origin) && !DOMANDE_DELLA_PASSWORD.has(type);
 
 module.exports = {
-  paginaPassword, vietatoAllaPassword,
+  paginaPassword, schedaPassword, vietatoAllaPassword,
   daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo, daUnSito,
 };
