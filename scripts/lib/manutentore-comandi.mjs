@@ -262,7 +262,6 @@ async function contesti({ cmd, argv, cred, cartella, giorni, ...ctx }) {
   writeFileSync(file, testo, { encoding: 'utf8', mode: 0o600 });
   const messaggio = primoMessaggioChat(file, { classe: cred.classe || '' });
   if (argv.includes('--stampa')) { console.log(messaggio); return 0; }
-  const { spawnSync } = await import('node:child_process');
   // Su Windows `claude` è uno script .cmd: senza shell non parte; fuori da Windows si lancia diretto.
   const r2 = process.platform === 'win32'
     ? spawnSync('claude', [`"${messaggio.replace(/"/g, '')}"`], { stdio: 'inherit', shell: true })
