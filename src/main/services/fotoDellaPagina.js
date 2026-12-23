@@ -312,19 +312,29 @@ async function misura(wc) {
 
 /** `scatta()` fra due misure di ogni pagina di `pagine`: `{ img, pagine }`, per ognuna `{ no }` (chiave di PERCHE)
  *  quando non si può coprire, altrimenti `{ lista, vista }` in pixel CSS. Una foto sola può contenerne più d'una (lo
- *  schermo, #2116.5). */
-async function copertureIntorno(pagine, scatta) {
-  const fuori = Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc).catch(() => ({ campi: [], nonCoperti: true }))));
-  const prima = await Promise.all(pagine.map(misura));
+ *  schermo, #2116.5). Con `riquadriInVista` i riquadri di altri siti restano scoperti e dentro si coprono i soli
+ *  segreti, misurati anche loro ai due lati dello scatto; se di uno non si sa cosa contiene tornano tutti grigi. */
+async function copertureIntorno(pagine, scatta, { riquadriInVista = false } = {}) {
+  const misuraFuori = () => Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc, { inVista: riquadriInVista })
+    .catch(() => ({ campi: [], ripetuti: [], nonCoperti: true, misurati: false }))));
+  const misuraDentro = () => Promise.all(pagine.map(misura));
+  const fuori = misuraFuori();
+  const [prima] = await Promise.all([misuraDentro(), riquadriInVista ? fuori : null]);
   let img = null;
   try { img = await scatta(); } catch (_) { img = null; }
-  const dopo = img ? await Promise.all(pagine.map(misura)) : [];
-  const f = await fuori;
+  const [dopo, fuoriDopo] = img ? await Promise.all([misuraDentro(), riquadriInVista ? misuraFuori() : []]) : [[], []];
+  const fuoriPrima = await fuori;
   return {
     img,
     pagine: pagine.map((_, i) => {
-      const no = rifiutoDellaMisura(prima[i]) || rifiutoDellaMisura(dopo[i]) || (f[i].nonCoperti ? 'segreti' : null);
-      return no ? { no } : { lista: coperture([prima[i], dopo[i]], f[i].campi), vista: prima[i].vista };
+      const f = [fuoriPrima[i], fuoriDopo[i]].filter(Boolean);
+      const inVista = riquadriInVista && f.length === 2 && f.every((x) => x.misurati);
+      const no = rifiutoDellaMisura(prima[i], { inVista }) || rifiutoDellaMisura(dopo[i], { inVista })
+        || (f.some((x) => x.nonCoperti) ? 'segreti' : null);
+      if (no) return { no };
+      const misure = [prima[i], dopo[i]].map((m) => (inVista ? { ...m, riquadri: [] } : m));
+      for (const x of f) misure.push({ ripetuti: x.ripetuti });
+      return { lista: coperture(misure, f.flatMap((x) => x.campi)), vista: prima[i].vista };
     }),
   };
 }
