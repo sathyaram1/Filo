@@ -424,11 +424,14 @@ async function eventiDopoCancellazione(s, incognito) {
 async function togli(s, incognito, vivo) {
   const ore = L().senzaCancellate(s.ore, vivo);
   const giorni = L().senzaCancellate(s.giorni, vivo);
-  const tolte = s.ore.length - ore.length + s.giorni.length - giorni.length;
+  const nascoste = L().senzaCancellate(s.nascoste, vivo);
+  const tolte = s.ore.length - ore.length + s.giorni.length - giorni.length + s.nascoste.length - nascoste.length;
   if (!tolte) return 0;
   s.ore = ore;
   s.giorni = giorni;
+  s.nascoste = nascoste;
   try { await salva(incognito); } catch (e) { console.warn('[Filo] diario non salvato dopo una cancellazione:', e?.message || e); }
+  diarioCambiato();
   return tolte;
 }
 
