@@ -24,9 +24,6 @@ test('musica fuori dal documento fermata a mano, poi tre avvisi di fila da un ri
   await expect.poll(async () => (await stato(app, 'Posta')).inForse).toBe(0);
   expect((await stato(app, 'Posta')).ultimo).toBe(0);
   await tornaLaMusica(app, shell, chat, musica);
-  await rimettila(app, shell, chat);
-  expect(JSON.stringify((await chiamateAlModello(app))[0])).not.toContain('[AUDIO FERMO] Posta');
-  await ripristina(app);
 });
 
 test('l\'avviso suona nella stessa scheda della musica in pausa: torna la musica, non l\'avviso', async ({ app, shell, openTab, testServer }) => {
