@@ -380,7 +380,10 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
   const daPagina = daPaginaNonDiFilo(sender);
   const indirizzo = (comeApertura(tipo) || comeLettura(tipo)) ? globalThis.SN_ACTION_LEVELS.indirizzoDi(action) : '';
-  const delComando = tipo === 'ESEGUI_COMANDO' ? Exfil.indirizziDelComando(action) : [];
+  // La porta viene prima della preparazione del comando: la shell che lo eseguirà la chiede qui, o lo dividerebbe a caso.
+  const letto = tipo === 'ESEGUI_COMANDO'
+    ? globalThis.SN_INDIRIZZI_COMANDO.leggi({ ...action, _perimetro: { win: process.platform === 'win32', shell: await shellDeiComandi() } }) : null;
+  const delComando = letto ? letto.indirizzi : [];
   let memoria = '';
   // #783 — il testo scritto in un'altra applicazione si confronta anche con quello che Filo sa dell'utente.
   const scriveAltrove = tipo === 'USA_COMPUTER' && !!String(action.testo ?? action.text ?? '').trim();
