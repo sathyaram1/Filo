@@ -92,6 +92,18 @@
     const n = P().normalizza({ [action]: v })[action];
     if (n) profilo[action] = n; else delete profilo[action];
     scritto = true;
+    mostraRiga(action);
+  }
+
+  /** Il profilo cambiato altrove: una riga toccata qui resta com'è. Torna le azioni toccate. */
+  function rileggi(p) {
+    const bozze = [...righe].filter(([a, r]) => r.sel.value !== P().sceltaDi(profilo, a)).map(([a]) => a);
+    profilo = P().profiloDa(p);
+    for (const a of righe.keys()) if (!bozze.includes(a)) mostraRiga(a);
+    return bozze;
+  }
+
+  function mostraRiga(action) {
     const r = righe.get(action);
     if (!r) return;
     const s = P().sceltaDi(profilo, action);
