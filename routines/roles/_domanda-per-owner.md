@@ -18,9 +18,11 @@ La forma, che la validazione comune controlla e rifiuta dicendo il campo:
 - un resoconto senza niente da decidere non è una domanda: va nel report o
   nelle note del feedback.
 
-**Un passo che solo l'owner può fare è un «da fare»** (un segreto,
-un'impostazione di GitHub o di Firebase, una prova dal suo PC), non una frase
-nel testo o nelle note né una domanda con una scelta finta. Chi lo scopre lo
+**Un passo che solo l'owner può fare è un «da fare»**, non una frase
+nel testo o nelle note né una domanda con una scelta finta. Quali passi
+chiedono le sue mani lo dice la fine dell'elenco chiuso (SPEC-DOMANDE § 3.1);
+uno che può fare un agente, come impostare un modello predefinito, è un
+feedback. Chi lo scopre lo
 apre con la strada delle domande e `"tipo": "da_fare"`:
 
 - `problema` i passi concreti e dove; `contesto` perché serve; `collegamenti`
