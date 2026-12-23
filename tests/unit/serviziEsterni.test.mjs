@@ -79,6 +79,8 @@ const COMPOSTI = [
   { file: 'src/main/services/pageRead.js', testo: 'trovati.push(`https://${m[1]}`)', perche: 'la chiave di confronto di un link scritto senza schema' },
   { file: 'src/main/services/pageRead.js', testo: '`https://${m[1]}`;', perche: 'la chiave di un indirizzo scritto dal modello, solo da confrontare' },
   { file: 'src/main/services/hostResolve.js', testo: 'resolveProxy(`https://${host}/`)', perche: 'chiede a Electron se quel sito passerebbe da un proxy, senza contattarlo' },
+  { file: 'src/main/tabs/zoomPerSito.js', testo: 'ospiteDelSito(`https://${ospite}/`)', perche: 'controlla che un nome letto dal disco sia quello di un sito' },
+  { file: 'src/main/tabs/zoomPerSito.js', testo: 'delSito(`https://${o}/`, sito)', perche: 'confronta il sito ingrandito con quello tolto dalla cronologia' },
 ];
 
 // Chiamate di rete che non contattano un servizio.
