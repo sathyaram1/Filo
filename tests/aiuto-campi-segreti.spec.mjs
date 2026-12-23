@@ -124,7 +124,7 @@ for (const alto of ['font-family:DejaVu Sans', 'font-family:Liberation Sans', 'f
   const etichette = ['Пароль Wi-Fi', 'Ключ сети', 'Hasło', 'Potwierdzenie hasła', 'Wachtwoord', 'Netwerksleutel', '无线密码', '无线网络密钥',
     'パスワード', '暗号化キー', '비밀번호', '네트워크 보안 키', 'SSID'];
   const stile = 'width:260px;font-size:18px;outline:0;caret-color:transparent';
-  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile}"></div>`);
+  const righe = etichette.map((e, i) => `<div><label for="w${i}">${e}</label> <input id="w${i}" type="text" style="${stile};${alto}"></div>`);
   righe.unshift(`<div style="height:${giu}px"></div>`); righe.splice(-1, 0, `<div style="height:${stacco}px"></div>`);
   const page = await testServer.openReady(openTab, modulo(righe.join('')));
   await superaAvviso(app, { obbligatorio: false });
