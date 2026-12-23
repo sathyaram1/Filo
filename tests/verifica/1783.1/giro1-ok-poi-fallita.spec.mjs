@@ -4,7 +4,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from '../../helpers/chatFinta.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
-import { clickConfirm, scrollConfirmToEnd, confirmText, CONFIRM_HOST } from '../../helpers/confirm.mjs';
+import { clickConfirm, scrollConfirmToEnd, confirmText, fillConfirmInput, CONFIRM_HOST } from '../../helpers/confirm.mjs';
 
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
 const domandaDi = (ms) => testoDi(ms.filter((m) => m.role === 'user').at(-1));
