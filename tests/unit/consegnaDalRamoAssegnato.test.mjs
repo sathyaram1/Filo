@@ -265,7 +265,7 @@ test('la correzione registrata da dispatch col lavoro in un worktree: non regist
       (err, so, se) => ok({ code: err ? (err.code ?? 1) : 0, se: String(se || '') })));
     assert.equal(r.code, 1, r.se);
     assert.match(r.se, /NON REGISTRATO: .*non contiene un commit fatto dopo l'inizio di questo lavoro/);
-    assert.match(r.se, /cherry-pick/);
+    assert.match(r.se, /porta-commit [0-9a-f]{12}/);
     assert.doesNotMatch(r.se, /fermati/);
     assert.equal(consegne(ricevuti).length, 0);
   } finally { srv.close(); togliCartella(base); }
