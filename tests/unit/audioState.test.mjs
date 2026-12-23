@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 require(join(__dirname, '..', '..', 'src', 'shared', 'audioState.js'));
 
-const { AVVISO_MS, audibleFromEvent, suonaAdesso, aggiorna, giudicato, ultimoSuono } =globalThis.SN_AUDIO_STATE;
+const { AVVISO_MS, audibleFromEvent, suonaAdesso, aggiorna, giudicato, ultimoSuono } = globalThis.SN_AUDIO_STATE;
 
 test('Electron 32+: audible è una proprietà del primo argomento (evento)', () => {
   // È esattamente la firma che diventava rossa prima del fix.
