@@ -276,3 +276,35 @@ test('controlla: parte solo da fermo, dopo l’ora, a batteria carica e fuori da
   assert.equal((await prova({})).esito, 'finita');
   assert.equal((await Main.controlla()).perche, 'già fatta');
 });
+
+test('la giornata finita senza pausa si ritrova nel filo, e si rilegge alla prima pausa di oggi', async () => {
+  const alle = (g, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + g); d.setHours(h, m, 0, 0); return d; };
+  const evento = (tipo, campi, ts, autore) => globalThis.SN_IL_FILO.importa(globalThis.SN_FILO_EVENTI.riga(globalThis.SN_FILO_EVENTI.crea(tipo, campi, { ts: ts.toISOString(), dispositivo: 'pc', autore })));
+  // Un avviso scritto da Filo dopo l'ultimo uso non fa una giornata.
+  await evento('notifica', { testo: 'Aggiornamento pronto' }, alle(-1, 12), 'automazione');
+  await evento('navigazione', { url: 'https://enel.example/', titolo: 'Enel Energia, bolletta di novembre' }, alle(-3, 21, 0), 'utente');
+  await evento('barra', { testo: 'corrente', dove: 'filo', risultati: 0 }, alle(-3, 23, 50), 'utente');
+  copione = [[parola('corrente = enel energia')]];
+  Main._dimenticaUso();
+  Main.imposta({ adesso: () => alle(0, 9, 30).getTime(), fermo: () => 1200, batteria: async () => null, incognito: () => false });
+  const r = await Main.controlla();
+  assert.equal(r.esito, 'finita');
+  assert.equal(r.giorno, R.giornoDi(alle(-3, 23, 50).getTime()));
+  assert.deepEqual((await S.getSettings()).paroleBarra, { 'corrente = enel energia': 2 });
+  assert.equal((await Main.controlla()).perche, 'presto', 'quella giornata è chiusa, e oggi non è ancora sera');
+});
+
+test('dell’ultima riflessione restano la durata e se l’ha fermata il tetto', async () => {
+  assert.deepEqual(await Main.ultimaVolta(), { durataMs: null, alTetto: false });
+  await visita('Enel Energia, bolletta di novembre');
+  await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
+  copione = [async () => { await new Promise((ok) => setTimeout(ok, 30)); return { text: 'fatto', toolCalls: [], usd: 0.05 }; }];
+  await parti();
+  const u = await Main.ultimaVolta();
+  assert.ok(u.durataMs >= 25 && u.durataMs < 5000, String(u.durataMs));
+  assert.equal(u.alTetto, false);
+  await S.setRaw('filo_riflessione', null);
+  Main.imposta({ stima: async () => 0.9 });
+  assert.equal((await parti()).esito, 'finita');
+  assert.equal((await Main.ultimaVolta()).alTetto, true);
+});
