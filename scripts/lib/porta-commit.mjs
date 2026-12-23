@@ -104,7 +104,9 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
     chiesti.push(intero.out);
   }
   if (chiesti.length) {
-    const nati = natiQui(root, { dal: attesa.since });
+    const { nati, copie } = fattiQui(root, { dal: attesa.since, ref: `refs/heads/${ramo}` });
+    const rifatti = chiesti.filter((c) => copie.has(c));
+    if (rifatti.length) return no(`${corti(rifatti)}: ${rifatti.length === 1 ? 'è rifatto' : 'sono rifatti'} qui (rebase, cherry-pick, amend) da un commit che non è nato in questo lavoro. Il lavoro di altri non si porta nemmeno così, e se ti serve lo dici nel report.`);
     const estranei = chiesti.filter((c) => !nati.has(c));
     if (estranei.length) return no(`${corti(estranei)}: non ${estranei.length === 1 ? 'è nato' : 'sono nati'} qui durante questo lavoro. Porto solo i commit fatti in questo deposito${attesa.since ? ` dal ${attesa.since}` : ''}; il lavoro di altri non si porta, e se ti serve lo dici nel report.`);
   } else {
