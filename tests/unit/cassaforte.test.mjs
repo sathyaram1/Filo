@@ -88,6 +88,13 @@ test('una password salvata senza nome utente prende il nome quando si sa; due no
   assert.equal(c.lista('accessi').length, 2);
 });
 
+test('una pagina che chiede solo la password già salvata non fa nascere una voce senza nome', () => {
+  const { c } = apri();
+  c.salva('accessi', MARIO);
+  assert.equal(c.confronta('accessi', { ...MARIO, utente: '' }), 'uguale');
+  assert.equal(c.confronta('accessi', { ...MARIO, utente: '', password: 'Altra!2026' }), 'nuova');
+});
+
 test('una voce cancellata si ripristina per trenta giorni, poi non c\'è più; «per sempre» la toglie subito', () => {
   const m = nuova();
   const { id } = m.c.salva('accessi', MARIO);
