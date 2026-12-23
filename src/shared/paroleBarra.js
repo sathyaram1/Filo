@@ -26,15 +26,31 @@
     .replace(/[=«»"\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim();
   const peso = (n) => (PESI.includes(Number(n)) ? Number(n) : 2);
 
+  // La forma di una voce sta solo qui: chi la mostra o la toglie passa da queste quattro.
+  const chiaveDi = (parola, a) => `${parola}${FRECCIA}${a}`;
+  // `nome` è la parola come si scrive nella barra: un comando ha la sua barra davanti. null se la chiave non è una voce.
+  function leggi(chiave) {
+    const k = String(chiave == null ? '' : chiave);
+    const i = k.indexOf(FRECCIA);
+    const a = i < 1 ? '' : k.slice(i + FRECCIA.length);
+    if (!a) return null;
+    const parola = k.slice(0, i);
+    const comando = a.startsWith('/');
+    return { chiave: k, parola, a, comando, nome: comando ? `/${parola}` : parola };
+  }
+  const mappaDi = (m) => (m && typeof m === 'object' && !Array.isArray(m) ? m : {});
   function voci(mappa) {
     const out = [];
-    for (const [k, v] of Object.entries(mappa && typeof mappa === 'object' && !Array.isArray(mappa) ? mappa : {})) {
-      const i = k.indexOf(FRECCIA);
-      if (i < 1 || !v) continue;
-      const a = k.slice(i + FRECCIA.length);
-      if (a) out.push({ chiave: k, parola: k.slice(0, i), a, peso: peso(v) });
+    for (const [k, v] of Object.entries(mappaDi(mappa))) {
+      const x = v ? leggi(k) : null;
+      if (x) out.push({ ...x, peso: peso(v) });
     }
     return out.sort((x, y) => y.peso - x.peso);
+  }
+  function senza(mappa, chiavi) {
+    const out = { ...mappaDi(mappa) };
+    for (const k of [].concat(chiavi)) delete out[k];
+    return out;
   }
 
   // Quello che si scrive: «bollette = enel energia», «bollette = enel energia, peso 3», «/config = /preferenze»,
