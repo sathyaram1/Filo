@@ -191,7 +191,7 @@
       ['strike', 'clear', 'search', 'readAloud', 'dictate', 'edit', 'valuta', 'controlla'],
       { ...SCRITTURA, bold: SEL, italic: SEL, underline: SEL, link: SEL, highlight: SEL, strike: SEL, clear: SEL }),
     campo: contesto('sul testo selezionato in una casella',
-      ['cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
+      ['fill', 'add', 'cut', 'copy', 'paste', 'dictate', 'edit', 'annullaCorrezione', 'correggiTutti'],
       ['search', 'readAloud', 'valuta', 'controlla'], SCRITTURA),
     testo: contesto('sul testo selezionato', ['copy', 'translate', 'search', 'readAloud'], [],
       { copy: SEL, translate: SEL, search: SEL, readAloud: SEL }),
