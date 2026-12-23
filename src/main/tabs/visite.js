@@ -187,6 +187,7 @@ class VisiteSchede {
   }
 
   chiusa(wc) {
+    this.sospese.delete(wc);
     this.scrivi(wc, { titoloAttuale: false });
     this.lascia(wc);
   }
