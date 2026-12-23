@@ -212,7 +212,8 @@
     vivi.delete(svg);
     giri.delete(v);
     for (const a of v.animazioni) { try { a.cancel(); } catch (_) {} }
-    for (const f of v.pulisci) f();
+    // All'indietro: due gesti sullo stesso elemento rimettono ciascuno quello che ha trovato.
+    for (const f of v.pulisci.reverse()) f();
   }
 
   function prepara(el, x, pulisci) {
