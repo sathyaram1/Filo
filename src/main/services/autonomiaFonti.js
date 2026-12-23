@@ -118,10 +118,13 @@ Compattazione.suCompattazione(({ incognito }) => {
 async function segnaFonteLetta(chatId, fontiLette, action) {
   await segnaFonte(chatId, fontiLette, globalThis.SN_ACTION_LEVELS && globalThis.SN_ACTION_LEVELS.fonteDi(action));
 }
+// Una lettura come si tiene: due pagine sono due letture, e la striscia del riquadro le nomina tutte e due (#1908).
+const voceDiFonte = (f) => ({ classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), ...(f.nome ? { nome: String(f.nome) } : {}), motivo: String(f.motivo || '') });
+const stessaFonte = (a, b) => !!a && a.chiave === b.chiave && a.classe === b.classe && (a.nome || '') === (b.nome || '');
 async function segnaFonte(chatId, fontiLette, f) {
   if (!f || !Array.isArray(fontiLette)) return;
-  const voce = { classe: f.classe, campo: f.campo || null, chiave: String(f.chiave || ''), motivo: String(f.motivo || ''), ts: new Date().toISOString() };
-  if (fontiLette.some((x) => x && x.chiave === voce.chiave && x.classe === voce.classe)) return;
+  const voce = { ...voceDiFonte(f), ts: new Date().toISOString() };
+  if (fontiLette.some((x) => stessaFonte(x, voce))) return;
   fontiLette.push(voce);
   if (chatId && FiloChats && FiloChats.segnaFonti) {
     try { await FiloChats.segnaFonti(chatId, [voce]); } catch (e) { console.warn('[Filo] fonte della chat non archiviata:', e?.message || e); }
