@@ -162,7 +162,9 @@ function origineDi(url) {
 function doveSiamo(win) {
   const { BrowserWindow } = require('electron');
   const w = win || BrowserWindow.getFocusedWindow();
-  if (!w || (w.isDestroyed && w.isDestroyed())) return { da: 'programma', incognito: false, filo: false };
+  if (!w) return { da: 'programma', incognito: false, filo: false };
+  // Chiusa mentre si copiava: di una finestra in incognito non resta niente, nemmeno sul disco.
+  if (w.isDestroyed && w.isDestroyed()) return { da: 'filo', incognito: !!w._filoIncognito, filo: true, chiusa: true };
   let url = '';
   try {
     const schede = w._filoTabs;
