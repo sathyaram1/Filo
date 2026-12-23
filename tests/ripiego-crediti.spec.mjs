@@ -1114,7 +1114,7 @@ const idScheda = (app, prefisso) => app.evaluate(({ BrowserWindow }, p) => {
 }, prefisso);
 const avvisiInAttesa = (app) => app.evaluate(() => globalThis.SN_AVVISI_FUORI_POLITICA.inAttesa().map((m) => m.text));
 const attiva = (shell, id) => shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
-const toastAdesso = (page) => page.locator('.sn-toast', { hasText: 'crediti di Filo' }).count();
+const toastAdesso = (page) => page.locator('.sn-toast', { hasText: 'con la chiave di Filo' }).count();
 
 // `bringToFront` dà il fuoco alla finestra: chi finge Filo dietro un'altra applicazione non lo chiama.
 async function homeDavanti(app, shell, openTab, { finestraDavanti = true } = {}) {
