@@ -484,8 +484,7 @@ function renderFeedbackRewards(rewards) {
   box.className = 'dash-recap-box dash-thanks-box';
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
-  const nessunaRisolta = rewards.every((r) => r.status === 'closed');
-  box.setAttribute('aria-label', nessunaRisolta ? 'Feedback chiuso' : 'Feedback risolto');
+  box.setAttribute('aria-label', 'Feedback risolto');
   overlay.appendChild(box);
 
   let settled = false;
