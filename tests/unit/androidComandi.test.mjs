@@ -2,7 +2,7 @@
 // dicono cosa manca (#3121). I comandi sono quelli veri; Java, adb e il resto stanno in tests/helpers/androidFinto.mjs.
 
 import '../helpers/senzaSessione.mjs';
-import { test } from 'node:test';
+import { test as diNode } from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
