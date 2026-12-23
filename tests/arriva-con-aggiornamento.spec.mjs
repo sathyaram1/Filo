@@ -93,7 +93,7 @@ test('l\'aveva già chiesto lui: la risposta dice quando, e il modello che prepa
   expect(seconda).toContain('è già nella 0.3.31');
 });
 
-test('allegato che non risponde: come prima, senza aspettare più di mezzo secondo e senza promettere niente', async ({ app }) => {
+test('allegato che non risponde: la chat risponde come prima e non promette niente', async ({ app }) => {
   const { createServer } = await import('node:http');
   const muto = createServer(() => {});
   await new Promise((r) => muto.listen(0, '127.0.0.1', r));
