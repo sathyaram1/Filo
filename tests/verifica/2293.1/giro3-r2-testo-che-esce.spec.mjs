@@ -28,7 +28,7 @@ test('r2 un numero lungo mandato al sito è un testo che esce', async ({ app }) 
 test('r2 in PowerShell il testo attaccato al parametro coi due punti si vede', async ({ app }) => {
   await primaScheda(app);
   const senza = [];
-  for (const c of [`curl ${VISITATA} -Body parla-di-orche`, `curl ${VISITATA} -Body:parla-di-orche`, `wget ${VISITATA} -Body:parla-di-orche`]) {
+  for (const c of [`curl ${VISITATA} -UserAgent:parla-di-orche`, `curl ${VISITATA} -Body:parla-di-orche`, `wget ${VISITATA} -ContentType:parla-di-orche`]) {
     const v = await leggePowershell(app, c);
     if (!v.illeggibile && !v.testi.length) senza.push(c);
   }
