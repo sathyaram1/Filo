@@ -229,7 +229,7 @@ export { cloneDentroIlRepo, cartellaCloneServer };
  * percorso (git, setup) cadrebbero fuori da Filo. → la riga che lo manda nella radice, o '' se ci sta già. PURA.
  */
 export function rigaCartellaDiPartenza(cwd, root) {
-  if (!String(cwd || '').trim() || cloneDentroIlRepo(cwd, root)) return '';
+  if (!String(cwd || '').trim() || sottoLaCartella(cwd, root)) return '';
   const radice = String(resolve(root)).split('\\').join('/');
   return `La sessione è partita da ${cwd}, fuori dal checkout di Filo. Prima di ogni altro passo, in una chiamata da sola: cd "${radice}". I passi qui sotto partono da lì.`;
 }
