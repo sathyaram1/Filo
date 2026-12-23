@@ -78,8 +78,11 @@ test('chi usa la risposta come dato riceve un errore che nomina il tetto, mai un
     const intero = await chiedi(C.ACTIONS.EDITOR_SUMMARY, { intera: true });
     const mostrato = await chiedi(C.ACTIONS.EDITOR_SUMMARY);
     await globalThis.SN_FILO_MEMORY.scriviLezione('Preferisce risposte brevi');
-    const riordino = await globalThis.SN_HANDLE_MESSAGE({ type: M.FILO_COMPACT_MEMORY }, { url: 'filo://quaderno/quaderno.html' });
-    return { intero, mostrato, riordino };
+    const prima = await globalThis.SN_FILO_MEMORY.getMemory();
+    const chiamate = globalThis.__chiamate.length;
+    const riordino = await globalThis.__filoHandlers.riordinaMemoria({ forza: true });
+    const chiesto = globalThis.__chiamate.length > chiamate;
+    return { intero, mostrato, riordino, chiesto, prima, dopo: await globalThis.SN_FILO_MEMORY.getMemory() };
   });
   expect(esiti.intero.ok).toBe(false);
   expect(esiti.intero.code).toBe('RISPOSTA_TAGLIATA');
