@@ -1722,8 +1722,8 @@
     misura.setAttribute('aria-hidden', 'true');
     g.appendChild(misura);
     riempiGriglia(g, it);
-    if (it.dropTarget) attachDropZone(row, { target: it.dropTarget, onDrop: it.onDrop });
-    if (it.altro && it.altro.dropTarget) attachDropZone(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
+    if (it.dropTarget) Trascina?.zona(row, { target: it.dropTarget, onDrop: it.onDrop });
+    if (it.altro && it.altro.dropTarget) Trascina?.zona(altro, { target: it.altro.dropTarget, onDrop: it.altro.onDrop });
     return g;
   }
 
