@@ -106,7 +106,7 @@ function valoriDi(riga, c, { cassa = cassaforte() } = {}) {
 
 /** I tipi che la stessa voce sa riempire: dopo una scelta il fuoco passa al campo dopo di uno di questi. */
 function tipiDi(riga, { cassa = cassaforte() } = {}) {
-  if (riga.tipo === 'accessi') return ['utente', 'email', 'password'];
+  if (riga.tipo === 'accessi') return [...K.CHI_E, 'password'];
   const x = cassa.trova(riga.tipo, riga.id);
   return x ? [...K.TIPI].filter((t) => K.genereDi(t) === riga.tipo && K.valoriPer(t, x).length) : [];
 }
