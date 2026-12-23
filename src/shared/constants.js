@@ -790,7 +790,7 @@
     // #786 — `automatici` spento, Filo controlla ma non scarica né installa: avvisa in home e aspetta «Installa».
     // #1039 — `installa`: su Windows una versione scaricata si installa all'apertura, con la barra visibile ('avvio'), o
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
-    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; 3 è metà della cadenza dei rilasci (sei ore).
+    // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché una priorità 3 esce appena fusa.
     aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
