@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r9: la striscia deve nominare la pagina letta. Una pagina che Filo guarda nella sua scheda diventa «una
+// Verifica #1908 giro 1, r8: la striscia deve nominare la pagina letta. Una pagina che Filo guarda nella sua scheda diventa «una
 // pagina web», e se prima ne aveva letta un'altra sparisce del tutto: la striscia accusa solo quella.
 import http from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
