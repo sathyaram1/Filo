@@ -2,7 +2,7 @@
 // impostazioni, agenti e copioni dei ganci (#1182). Lo accende il preflight in cloud; dispatch e il rilascio ci portano
 // da soli, qualunque copia degli strumenti si lanci. Regole: tests/unit/workerNelClone.test.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ARGOMENTI_NPM_CI, allineaPacchetti, elencoCloni, preparaClone } from './clone-worker.mjs';
