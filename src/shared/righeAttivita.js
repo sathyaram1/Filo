@@ -449,7 +449,7 @@
     SVUOTA_CACHE: () => ({ text: 'Cache di navigazione svuotata' }),
     ZOOM_PAGINA: (a) => {
       const p = Number(a._output && a._output.percentuale);
-      return { icon: '🔍', text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
+      return { text: Number.isFinite(p) && p > 0 ? `Zoom ${globalThis.SN_SISTEMA.alPercento(p)}` : 'Zoom cambiato' };
     },
     // #504 — gli stati sono quelli che la pagina riferisce (SN_TRANSLATE_PAGE.daChat).
     TRADUCI_PAGINA: (a) => {
