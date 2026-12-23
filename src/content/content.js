@@ -364,6 +364,11 @@
       const datoPrima = self.__snTastoDestroInAttesa?.();
       if (datoPrima) alMenuDiFilo(datoPrima);
     }
+    self.SN_COMBINAZIONI_PAGINA?.init({
+      bloccato: () => isBlocked() && !PAGINA_DI_FILO,
+      sotto: (x, y) => deepElementsFromPoint(x, y)[0] || null,
+      tastoDestro: (e) => onContextMenu(e),
+    }, settings);
     // Prefetch "Spiega" appena l'utente seleziona del testo, così quando apre il
     // menu il risultato è già in cache. Debounce + dedup gestiti dallo scheduler.
     document.addEventListener('selectionchange', Actions.schedulePrefetchExplain);
