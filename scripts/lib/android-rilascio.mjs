@@ -8,7 +8,7 @@ import { setTimeout as pausa } from 'node:timers/promises';
 export const TAG = 'android';
 export const SCHEDA = 'filo-android.json';
 // Il nome con cui la scheda nuova arriva: prende quello vero con un cambio di nome, così l'app non la legge mai a metà.
-const SCHEDA_IN_ARRIVO = 'filo-android.nuova.json';
+export const SCHEDA_IN_ARRIVO = 'filo-android.nuova.json';
 export const NOVITA = 'android/novita.txt';
 export const nomeApk = (versione) => `Filo-${versione}.apk`;
 export const nomeVersione = (versione) => `0.0.${versione}`;
