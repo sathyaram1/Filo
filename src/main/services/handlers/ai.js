@@ -1132,6 +1132,16 @@ module.exports = function register(on, ctx) {
     }
   }));
 
+  // L'ordine misurato degli host accanto a ogni modello (#1371). Da sola: le stime aspettano il listino dalla rete.
+  on(MSG.HOST_VELOCITA, soloFilo(async () => {
+    try {
+      const s = await getEffectiveSettings();
+      return { ok: true, modelli: await globalThis.SN_VELOCITA_HOST.perPagina(SN_CONST.providerRoutingFor(s, 'throughput')) };
+    } catch (e) {
+      return { ok: false, error: e?.message || String(e) };
+    }
+  }));
+
   // La stima accanto a un'opzione che usa un modello (#985: il riconoscimento delle pagine in Sicurezza).
   on(MSG.STIMA_COSTO_FUNZIONE, soloFilo(async (msg) => {
     try {
