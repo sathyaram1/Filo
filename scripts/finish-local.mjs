@@ -979,7 +979,10 @@ async function main() {
     const scelta = spec.rilancia ? cambiatiPerLaScelta({ base, marker: readMarker(ROOT), root: albero.dir }) : { changed: [], nota: '' };
     if (scelta.nota) console.log(`\n${scelta.nota}`);
     const changed = scelta.changed;
-    const android = proveAndroid({ cambiati: spec.rilancia ? changed : cambiatiPerLaScelta({ base, marker: readMarker(ROOT), root: albero.dir }).changed, lontane });
+    // Android guarda tutto il ramo contro main, anche in un riallineamento: il lato di main la suite su GitHub non lo prova.
+    const android = proveAndroid({ cambiati: cambiatiPerLaScelta({ base, marker: null, root: albero.dir }).changed, lontane });
+    const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
+    const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const { specs, soloCommenti, troppoLarghi } = specDellaScelta({ changed, base, root: albero.dir });
     // Il riallineamento senza file risolti l'ha già detto nella sua nota.
     const motivo = spec.rilancia && (changed.length || !scelta.nota) ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, specs: specs.length }) : '';
