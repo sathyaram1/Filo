@@ -179,6 +179,7 @@ test('una scheda nascosta entra nel filo solo se compare, con l\'ultima pagina',
   v.navigata(buttata, 't1', AD);
   v.caricata(buttata);
   v.chiusa(buttata);
+  await fermo();
   assert.equal(scritte.length, 0);
 
   const mostrata = wc();
