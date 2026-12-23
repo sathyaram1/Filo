@@ -298,6 +298,7 @@ namespace FiloCuffie {
 // Le reti Wi-Fi (#2400): CS_WLAN, gli script e le letture stanno in wifiSistema.js.
 const Wifi = require('./wifiSistema');
 const { CS_WLAN } = Wifi;
+const BatteriaSistema = require('./batteriaSistema');
 
 // Compilare costa secondi: dentro il lettore della home, che resta acceso, una classe si compila una volta sola. Due
 // sorgenti diversi vogliono quindi due nomi (CS_WLAN_ELENCO).
