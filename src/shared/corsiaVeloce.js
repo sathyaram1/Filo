@@ -121,7 +121,10 @@
     const sera = SERA.test(s);
     if (sera && MATTINA.test(s)) return [];
     const notte = NOTTE.test(s);
-    const allaParte = (h) => (sera && h >= 1 && h <= 11 && !(notte && h <= 5) ? h + 12 : h);
+    const allaParte = (h) => {
+      if (notte) return h === 12 ? 0 : (h >= 8 && h <= 11 ? h + 12 : h);
+      return sera && h >= 1 && h <= 11 ? h + 12 : h;
+    };
     const out = [];
     for (const x of s.matchAll(ORA_DETTA)) {
       let h = numeroDetto(x[1]);
