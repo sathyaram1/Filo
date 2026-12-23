@@ -78,6 +78,29 @@ test('ext3 la ricevuta della segnalazione inviata non resta «Inviare…:»', as
   await ripristina(app);
 });
 
+for (const ricarica of [false, true]) {
+  test(`sn ${ricarica ? 'ricaricata' : 'in diretta'}: il primo sì, il secondo no: Filo riprende`, async ({ app, shell }) => {
+    test.setTimeout(90_000);
+    const dir = cartellaTemporanea('es-');
+    const f = join(dir, 'x');
+    try {
+      const a = await prepara(app, shell, [{ text: 'Lo preparo.', toolCalls: [cmd('c1', `echo uno >> "${f}"`, 'Accodo uno'), cmd('c2', `echo due >> "${f}"`, 'Accodo due')] }, { text: 'Aspetto il tuo OK.' }, { text: 'R1.' }, { text: 'R2.' }]);
+      await chiedi(a, 'accoda due righe');
+      await expect(a.locator('.dash-bubble-filo', { hasText: 'Aspetto il tuo OK' })).toBeVisible({ timeout: 10_000 });
+      await expect(a.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
+      await a.locator('.dash-action-btn', { hasText: 'Accodo uno' }).click();
+      await si(a);
+      await expect.poll(() => righe(f)).toBe(1);
+      await a.waitForTimeout(800);
+      if (ricarica) await a.reload();
+      await a.locator('.dash-action-btn', { hasText: 'Accodo due' }).click();
+      await expect(a.locator(CONFIRM_HOST)).toBeVisible();
+      await clickConfirm(a, 'cancel');
+      await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 5_000 }).toBe(3);
+    } finally { await ripristina(app); togliCartella(dir); }
+  });
+}
+
 test('gr riaperta: un no e un sì, e il sì prima del no', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   const dir = cartellaTemporanea('es-');
