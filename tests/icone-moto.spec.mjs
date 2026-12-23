@@ -137,22 +137,19 @@ test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si
       await expect.poll(() => lucchetto.evaluate((b) => b.querySelector('svg').getAttribute('data-ic'))).toBe(atteso);
     };
     await barra.emulateMedia({ reducedMotion: 'reduce' });
-    await shell.emulateMedia({ reducedMotion: 'reduce' });
     await premi('lock');
     await openTab(lento.url);
-    await expect(shell.locator('#nav-reload')).toHaveAttribute('data-in-corso', '');
-    await expect(shell.locator('#nav-reload')).not.toHaveAttribute('data-moto', 'corso');
+    await expect(ricarica).toHaveAttribute('data-in-corso', '');
+    await expect(ricarica).not.toHaveAttribute('data-moto', 'corso');
     expect(await visti(barra)).toEqual([]);
-    expect(await visti(shell)).toEqual([]);
 
     // Acceso dall'utente, vince sul sistema; spento, sta fermo anche dove il sistema non chiede niente.
     await estetica(app, 'icone.movimento', 'acceso');
-    await expect(shell.locator('#nav-reload')).toHaveAttribute('data-moto', 'corso');
+    await expect(ricarica).toHaveAttribute('data-moto', 'corso');
     await barra.emulateMedia({ reducedMotion: null });
-    await shell.emulateMedia({ reducedMotion: null });
     await estetica(app, 'icone.movimento', 'spento');
-    await expect(shell.locator('#nav-reload')).not.toHaveAttribute('data-moto', 'corso');
-    await expect.poll(() => animazioni(shell.locator('#nav-reload'))).toBe(0);
+    await expect(ricarica).not.toHaveAttribute('data-moto', 'corso');
+    await expect.poll(() => animazioni(ricarica)).toBe(0);
     await visti(barra);
     await premi('lockOpen');
     expect(await visti(barra)).toEqual([]);
