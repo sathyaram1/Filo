@@ -198,8 +198,8 @@ test('una proposta rifiutata non si ripropone, nemmeno rileggendo un’altra gio
   const v = (await riga()).voci[0];
   assert.deepEqual(await Main.rispondi({ giorno: GIORNO, voce: v.id, si: false }), { ok: true });
   // La riga di oggi diventa quella di ieri: resta solo la memoria del no.
-  await Accaduti.riflessione({ giorno: ieri, ts: new Date(R.inizioDi(GIORNO) - 3600e3).toISOString(), titolo: 'x', voci: (await riga()).voci });
-  await Accaduti.riflessione({ giorno: GIORNO, titolo: 'x', voci: [] });
+  await Accaduti.riflessione({ giorno: ieri, ts: da, da, titolo: 'x', voci: (await riga()).voci });
+  await Accaduti.riflessione({ giorno: GIORNO, da: new Date().toISOString(), titolo: 'x', voci: [] });
   await S.setRaw('filo_riflessione', null);
   copione = [[parola('corrente = enel energia')]];
   await parti();
