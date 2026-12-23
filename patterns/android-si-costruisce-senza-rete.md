@@ -30,7 +30,13 @@ uno non previsto ferma la costruzione. Dopo un cambio:
    già la cache non se ne accorge nessuno;
 2. il diff si guarda: entrano solo le librerie che ti aspetti;
 3. con una versione nuova di Robolectric o dell'SDK cambia anche
-   `robolectricAndroid`, l'archivio di Android che Robolectric chiede.
+   `robolectricAndroid`, l'archivio di Android che Robolectric chiede;
+4. con una versione nuova di Gradle cambia di solito anche `gradle-wrapper.jar`,
+   l'unico programma compilato nel repo. Un diff non lo mostra, quindi la sua
+   impronta è fissata in `tests/unit/android.test.mjs`: quella nuova si prende
+   dalla pagina delle impronte di Gradle (`gradle.org/release-checksums`, dalle
+   routine è chiusa), o dal jar dentro la distribuzione che ha passato
+   `distributionSha256Sum`. Mai dal file che si sta per consegnare.
 
 Una dipendenza che i comandi usano ma che non è fra gli ingressi di un task
 (come gli archivi di Robolectric) si aggiunge a `scaldaCache` in
