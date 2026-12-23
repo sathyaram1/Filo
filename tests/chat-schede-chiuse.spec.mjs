@@ -189,11 +189,10 @@ test('una scheda chiusa trovata con la ricerca nel filo si riapre com\'era, col 
 test('la ricerca nel filo e quella fra le schede chiuse danno la stessa voce: riassunto accorciato coi puntini', async ({ app }) => {
   test.setTimeout(60_000);
   const chat = await home(app);
-  await app.evaluate(() => globalThis.SN_ARCHIVED_TABS.archive({
-    url: 'https://mare.example/orche', title: 'Le orche del Mediterraneo', reason: 'manual', motivo: 'mano',
-    summary: `Le orche\n\ncacciano  in gruppo. ${'x'.repeat(900)}`,
-  }));
-  await expect.poll(async () => (await archivio(app)).length, { timeout: 10_000 }).toBe(1);
+  await app.evaluate(async () => {
+    const e = await globalThis.SN_ARCHIVED_TABS.archive({ url: 'https://mare.example/orche', title: 'Le orche del Mediterraneo', reason: 'manual' });
+    await globalThis.SN_ARCHIVED_TABS.update(e.id, { summary: `Le orche\n\ncacciano  in gruppo. ${'x'.repeat(900)}` });
+  });
   await modelloFinto(app, [
     { text: '', toolCalls: [{ id: 'g1', name: 'CERCA_CHAT', arguments: JSON.stringify({ query: 'orche' }) }, { id: 'g2', name: 'SCHEDE_CHIUSE', arguments: JSON.stringify({ cerca: 'orche' }) }] },
     { text: 'Ecco.' },
