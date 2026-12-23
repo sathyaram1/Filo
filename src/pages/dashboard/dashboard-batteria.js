@@ -355,7 +355,7 @@
     ico.innerHTML = iconaRiga(v);
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', v.nome));
-    const da = v.tasto ? daQuanto(v) : '';
+    const da = v.tasto ? daQuanto(v, { breve: true }) : '';
     if (da) testo.appendChild(el('span', 'dash-sis-disp-vero', da));
     opt.append(ico, testo);
     if (v.tasto) opt.appendChild(tastoAzione(v, v.azione === 'chiudi' ? 'Chiudi' : 'Sospendi'));
