@@ -1856,6 +1856,9 @@
     openLinkSubmenu,
     refreshIconRow,
     isSubMenuOpen,
+    // Il menu dell'icona e i conti d'uso scrivono dal main; `uso(contesto, id)` conta, il resto è di menuDellIcona.js.
+    setPonteIcona: (p) => { ponteUso = p && typeof p.uso === 'function' ? p.uso : null; DellIcona?.setPonte(p); },
+    setPostoScheda: (fn) => Anteprima?.setPosto(fn),
     setPonteBarra: (fn) => Trascina?.setPonteBarra(fn),
     trascinaDaFuori: (d) => !!Trascina?.trascinaDaFuori(d),
     closeSubmenu,
