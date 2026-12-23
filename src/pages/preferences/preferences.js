@@ -1716,6 +1716,8 @@
   // preferences-dispositivi.js.
   const Dispositivi = window.SN_PREF_DISPOSITIVI;
   Dispositivi.init({ $, MSG, righeConCrocetta, flashSaved });
+  const Riflessione = window.SN_PREF_RIFLESSIONE;
+  Riflessione.init({ $, MSG, righeConCrocetta, flashSaved });
   // Le prove aperte e i loro comandi, copie di quelli di Avanzate (#3073): preferences-in-prova.js.
   const InProva = window.SN_PREF_IN_PROVA;
 
