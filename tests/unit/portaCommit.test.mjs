@@ -154,7 +154,53 @@ test('porta-commit senza sapere qual è il ramo assegnato lavora sul ramo in cui
   assert.match(r.testo, /linea principale/);
 });
 
-/** Il clone del server sul ramo del lavoro, con la punta di un tentativo di prima fra i rami remoti. */
+test('porta-commit prende solo i commit nati qui durante il lavoro: quelli scaricati e quelli di prima si rifiutano, a nome e da sé', (t) => {
+  const { work, wt } = app(t);
+  // Il lavoro di un altro, scaricato mentre questo lavoro è in corso: la data del commit è di adesso.
+  const altri = nasci(resolve(work, '..'), 'altri');
+  git(altri, 'fetch', '-q', work, 'main'); git(altri, 'reset', '-q', '--hard', 'FETCH_HEAD');
+  const straniero = committa(altri, 'straniero.txt', 'x\n');
+  git(work, 'fetch', '-q', altri, 'main:refs/remotes/origin/worker/altri');
+  const vecchio = git(work, 'rev-parse', 'main');
+  const punta = git(work, 'rev-parse', 'HEAD');
+  const mio = committa(wt, 'mio.txt', 'mio\n');
+  for (const lista of [[straniero], [mio, straniero], [vecchio]]) {
+    const r = lancia(work, ['porta-commit', ...lista]);
+    assert.equal(r.code, 1, r.testo);
+    assert.match(r.testo, /nato qui durante questo lavoro/);
+    assert.equal(git(work, 'rev-parse', 'HEAD'), punta, 'niente è entrato, nemmeno il commit buono della lista');
+  }
+  // Un commit di questo deposito, ma fatto prima dell'inizio del lavoro.
+  const attesa = JSON.parse(readFileSync(join(work, '.claude', 'branch-expect.json'), 'utf8'));
+  writeFileSync(join(work, '.claude', 'branch-expect.json'), JSON.stringify({ ...attesa, since: new Date(Date.now() + 3600e3).toISOString() }));
+  assert.match(lancia(work, ['porta-commit', mio]).testo, /non è nato qui durante questo lavoro/);
+  writeFileSync(join(work, '.claude', 'branch-expect.json'), JSON.stringify(attesa));
+  // Senza nomi, dalla punta di un altro con sopra un commit mio: arriva solo il mio.
+  git(work, 'checkout', '-q', '--detach', straniero);
+  committa(work, 'sopra.txt', 'mio\n');
+  const r = lancia(work, ['porta-commit']);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(work, 'log', '--format=%s', 'main..HEAD'), 'sopra.txt');
+  assert.equal(existsSync(join(work, 'straniero.txt')), false);
+});
+
+test('porta-commit: valgono come nati qui anche i commit corretti, ribasati e di un worktree già tolto', (t) => {
+  const { work, wt } = app(t);
+  committa(wt, 'a.txt', 'a\n');
+  git(wt, 'commit', '-q', '--amend', '-m', 'corretto');
+  committa(wt, 'b.txt', 'b\n');
+  git(work, 'checkout', '-q', 'main'); committa(work, 'm.txt', 'm\n'); git(work, 'checkout', '-q', ASSEGNATO);
+  git(wt, 'rebase', '-q', 'main');
+  const corretto = git(wt, 'rev-parse', 'HEAD~1');
+  const secondo = git(wt, 'rev-parse', 'HEAD');
+  assert.equal(lancia(work, ['porta-commit', corretto]).code, 0);
+  git(work, 'worktree', 'remove', wt);
+  const r = lancia(work, ['porta-commit', secondo]);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(work, 'log', '--reverse', '--format=%s', 'main..HEAD'), 'corretto\nb.txt');
+});
+
+/** Il clone del server sul ramo del lavoro, con le punte di due tentativi di prima e di un lavoro altrui fra i rami remoti. */
 function server(t) {
   const base = cartellaTemporanea('filo-porta-server-');
   t.after(() => togliCartella(base));
