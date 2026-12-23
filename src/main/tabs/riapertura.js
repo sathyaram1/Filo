@@ -291,8 +291,8 @@ class RiaperturaSchede {
     return p ? this.tabs.find((t) => pagina(t.url) === p) || null : null;
   }
 
-  // Fa ripartire l'audio della scheda: la carica se era rinviata e preme play sul lettore fermo, anche dentro un
-  // riquadro, finché la pagina non ne mostra uno o scade `tetto`. 'suona', 'nessuno' o 'bloccato' (rifiutato dalla pagina).
+  // Fa ripartire l'audio della scheda: la carica se era rinviata e preme play sul lettore fermo, ovunque la pagina lo
+  // tenga, finché la pagina non ne mostra uno o scade `tetto`. 'suona', 'nessuno' o 'bloccato' (rifiutato dalla pagina).
   async riprendiAudio(id, { tetto = 12_000 } = {}) {
     const tab = this.tabs.find((t) => t.id === id);
     if (!tab) return 'nessuno';
