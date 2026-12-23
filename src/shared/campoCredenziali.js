@@ -304,7 +304,7 @@
   }
 
   // Quale numero è una carta vera e di quale circuito lo dice la regola che le copre verso i modelli.
-  const guardiano = () => modulo('SN_GUARDIANO_STATICO', './guardianoStatico.js');
+  const guardiano = () => modulo('SN_GUARDIANO_STATICO', () => require('./guardianoStatico.js'));
   const cartaVera = (v) => guardiano().cartaValida(cifre(v));
   const circuito = (v) => guardiano().circuitoDi(cifre(v)) || 'Carta';
 
