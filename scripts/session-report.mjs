@@ -121,7 +121,7 @@ export const VELOCE_RIPIEGO = 2;
  * un cambio di prezzi vede dove sta il salto (#882). I rapporti senza il campo non si ricalcolano: fino al 02/10/2026
  * contavano Opus 5.5 al listino di Opus 5. Si cambia insieme ai prezzi: sentinella in sessionReport.test.
  */
-export const LISTINO = '2026-10-06';
+export const LISTINO = '2026-12-23';
 
 /** Le versioni che il listino conosce per nome, con la tariffa che devono avere. */
 export const VERSIONI = Object.freeze({
