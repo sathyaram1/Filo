@@ -302,14 +302,17 @@ test('#1555.1 una prova che copre un interno e un esterno perde prima del verdet
   assert.doesNotMatch(ok.out, /TOGLIERE/, 'il caso dell\'esterno è già uscito: dopo il verdetto non c\'è niente da togliere');
 });
 
-test('dopo un pass si tolgono solo le prove dei rilievi che il bilancio ha messo da parte', () => {
+test('prima di correggere si tolgono solo le prove dei rilievi che il bilancio ha messo da parte', () => {
   const testo = verifierReplyText({
-    outcome: 'pass',
-    derived: [
-      { level: null, sede: 'e', text: 'esterno.', priority: null, n: 1, num: '#42.1' },
-      { level: 1, sede: 'i', text: 'domanda.', decision: true, n: 2, num: '#42.2' },
-      { tipo: 'rimasti', num: '#42.3', findings: [{ level: 1, sede: 'i', text: 'rimasto.', n: 3 }] },
-    ],
+    outcome: 'fix',
+    phase2: {
+      findings: [{ level: 2, sede: 'i', text: 'da correggere.', n: 4 }],
+      derived: [
+        { level: null, sede: 'e', text: 'esterno.', priority: null, n: 1, num: '#42.1' },
+        { level: 1, sede: 'i', text: 'domanda.', decision: true, n: 2, num: '#42.2' },
+        { tipo: 'rimasti', num: '#42.3', findings: [{ level: 1, sede: 'i', text: 'rimasto.', n: 3 }] },
+      ],
+    },
   });
   assert.match(testo, /TOGLIERE/);
   assert.match(testo, /le prove con r3 nel nome/);
