@@ -77,4 +77,5 @@ il sito: il gate va dove passano tutte le azioni.
 
 `tests/unit/perimetroUscite.test.mjs` per la logica e le sentinelle (strumenti ↔ famiglie ↔ dati delle sezioni).
 `tests/perimetro-uscite.spec.mjs` finge un modello che **casca in pieno** nell'istruzione ostile: memoria e schede
-devono restare come prima. Una prova che fa comportare bene il modello non prova niente.
+devono restare come prima. `tests/chat-comando-subito.spec.mjs` tiene insieme i due lati: quello chiesto parte, quello
+suggerito dalla pagina chiede. Una prova che fa comportare bene il modello non prova niente.
