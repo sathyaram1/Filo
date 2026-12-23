@@ -213,13 +213,13 @@ test('tornati su Filo cliccando un’altra scheda: l’avviso si vede sulla sche
     await testServer.openReady(openTab, `<!doctype html><title>${metaTitolo}</title><html><body><p>Scheda di arrivo.</p></body></html>`);
     if (partenza === 'home') await openTab('filo://newtab/');
     else await testServer.openReady(openTab, '<!doctype html><title>Lasciata1682</title><html><body><p>Scheda lasciata.</p></body></html>');
-    await fintoServitoDa(app, 'Google Vertex');
-    const visti = await contaAvvisi(shell, 'Google Vertex');
+    await fintoServitoDa(app, host);
+    const visti = await contaAvvisi(shell, host);
     await finestraDavanti(app, false);
-    expect((await spiega(app, 'EXPLAIN', 'mare1682')).ok).toBe(true);
+    expect((await spiega(app, 'EXPLAIN', `mare1682 ${partenza}`)).ok).toBe(true);
     expect(await visti()).toHaveLength(0);
 
-    const meta = shell.locator('.tab', { hasText: 'Meta1682' });
+    const meta = shell.locator('.tab', { hasText: metaTitolo });
     await expect(meta).toHaveCount(1, { timeout: 5_000 });
     await meta.hover();
     await shell.mouse.down();
