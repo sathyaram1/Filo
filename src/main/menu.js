@@ -217,12 +217,9 @@ const avanti = contata('navigate-back-forward', (_voce, _win, ev) => muovi('avan
 
 const vaiAScrivereUnIndirizzo = contata('address-bar', async (_voce, _win, ev) => {
   strada('', ev, 'ctrl_l');
-  const { win, nascita } = await finestraPerAgire();
+  const { win } = await finestraPerAgire();
   if (!win) return;
-  // Rinata con le sue schede, quella davanti è appena tornata: la home si apre accanto invece di prenderle il posto.
-  const c = nascita && nascita.ripristinata ? null : schedaAttiva(win);
-  if (c) { try { c.tabs.vaiAScrivereUnIndirizzo(c.tab.id, { tasto: dalTasto(ev) ? 'ctrl_l' : '' }).catch(() => {}); } catch (_) {} return; }
-  try { win._filoTabs.openTab('filo://newtab/'); } catch (_) {}
+  try { win._filoTabs.vaiAScrivereUnIndirizzo({ tasto: dalTasto(ev) ? 'ctrl_l' : '' }); } catch (_) {}
 });
 
 // Stessa porta di Ctrl+rotella (src/preload/wheel-zoom.js): lo zoom è della
