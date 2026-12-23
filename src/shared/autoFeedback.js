@@ -361,7 +361,7 @@
       const prima = sapere < 0 ? s : s.slice(0, sapere).trim();
       return !!prima && (azioneIn(prima, titoli) || nominaSolo(prima, titoli));
     };
-    const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => f && !CORTESIA_RE.test(f));
+    const frasi = norm.split(/(?<=[.!?;])\s+|\n+/).map((f) => f.replace(/[.!?;\s]+$/, '').trim()).filter((f) => f && !SOLO_CORTESIA_RE.test(f));
     const inParti = frasi.map((f) => f.split(/[,:]\s+|\s+(?:e|ma|poi|pero|anzi|invece)\s+/).map((p) => p.trim()).filter(Boolean));
     if (!inParti.some((parti) => parti.some(eComando))) return false;
     return inParti.some((parti) => {
