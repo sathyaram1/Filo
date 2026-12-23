@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { daAddormentare, SVEGLIE, RiposoSchede, contaLeDomande, domandeInVolo } = require('../../src/main/tabs/riposo.js');
+const { daAddormentare, SVEGLIE, uso, RiposoSchede, contaLeDomande, domandeInVolo } = require('../../src/main/tabs/riposo.js');
 require('../../src/shared/constants.js');
 const C = globalThis.SN_CONST;
 
@@ -72,4 +72,13 @@ test('una domanda in volo si vede finché la pagina non risponde o rifiuta, e ch
   sciogli[1].no(new Error('niente foto'));
   await assert.rejects(b, /niente foto/);
   assert.equal(domandeInVolo(wc), false);
+});
+
+test('il tempo si conta da quando la scheda è servita l\'ultima volta: lasciata, toccata, letta da Filo, aperta dietro', () => {
+  const aperta = new Date(ORA - 10 * MIN).toISOString();
+  assert.equal(uso({ lastActiveAt: null, lastInteractionAt: null, openedAt: aperta }), ORA - 10 * MIN);
+  assert.equal(uso({ lastActiveAt: ORA - 120 * MIN, lastInteractionAt: ORA - 3 * MIN, openedAt: aperta }), ORA - 3 * MIN);
+  assert.equal(uso({ lastActiveAt: ORA - 120 * MIN, lastInteractionAt: ORA - 50 * MIN, _lasciataAlle: ORA - MIN }), ORA - MIN);
+  assert.equal(uso({ lastActiveAt: ORA - 120 * MIN, _lettaDaFilo: ORA - 2 * MIN }), ORA - 2 * MIN);
+  assert.equal(uso({ _dallaSessione: true, openedAt: aperta }), 0);
 });

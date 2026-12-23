@@ -9,15 +9,31 @@ import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const N = 8;
+// Venti secondi di silenzio.
+const SUONO = (() => {
+  const n = 20 * 8000;
+  const b = Buffer.alloc(44 + n, 128);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40);
+  return `data:audio/wav;base64,${b.toString('base64')}`;
+})();
 
 async function server() {
   const viste = {};
   const s = createServer((req, res) => {
+    if (req.method === 'POST') {
+      req.resume();
+      if (req.url === '/lento') return; // un caricamento che non finisce
+      viste.ordini = (viste.ordini || 0) + 1;
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<!doctype html><title>Ordine fatto</title><h1>Ordine fatto</h1>');
+      return;
+    }
     const m = /^\/p\/(\w+)$/.exec(req.url);
     if (!m) { res.writeHead(404); res.end(); return; }
     viste[m[1]] = (viste[m[1]] || 0) + 1;
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(`<!doctype html><title>Pagina ${m[1]}</title><body style="height:6000px"><h1>pagina ${m[1]}</h1><textarea id="t"></textarea>
+    res.end(`<!doctype html><title>Pagina ${m[1]}</title><body style="height:6000px"><h1>pagina ${m[1]}</h1><textarea id="t"></textarea>${m[1] === 'film' ? `<audio src="${SUONO}"></audio>` : ''}
       <script>sessionStorage.nata ||= 'visita ' + Math.random();</script></body>`);
   });
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
@@ -129,6 +145,102 @@ test('fermandosi col puntatore su una linguetta la sua scheda si ricarica prima 
     await shell.mouse.move(...a, { steps: 6 });
     await expect.poll(async () => (await stato(app))[7], { timeout: 20_000 }).toMatchObject({ riposa: false, processo: true, attiva: false });
     expect((await stato(app)).slice(4, 7).map((t) => t.riposa)).toEqual([true, true, true]);
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
+test('dietro e mai guardata, o appena lasciata, una scheda resta sveglia i suoi 30 minuti', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    const esito = await app.evaluate(async ({ BrowserWindow }, url) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const vecchia = tm.tabs[0]; // davanti da due ore
+      vecchia.lastActiveAt = Date.now() - 2 * 3_600_000;
+      vecchia.lastInteractionAt = vecchia.lastActiveAt;
+      const id = tm.openTab(url, { activate: false });
+      const dietro = tm.tabs.find((t) => t.id === id);
+      await new Promise((r) => { dietro.view.webContents.once('did-stop-loading', r); });
+      for (const i of [1, 2, 3]) { tm.activate(tm.tabs[i].id); await new Promise((r) => { setTimeout(r, 300); }); }
+      await new Promise((r) => { setTimeout(r, 2500); });
+      tm._giroRiposo();
+      await new Promise((r) => { setTimeout(r, 3000); });
+      return { vecchia: !!vecchia._riposa, dietro: !!dietro._riposa };
+    }, srv.url('dietro'));
+    expect(esito).toEqual({ vecchia: false, dietro: false });
+    expect(srv.viste.dietro).toBe(1);
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
+test('non riposa dove ricaricare farebbe danni: la risposta a un modulo, un caricamento in corso, una pagina che chiede di non lasciarla', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  const addormenta = (i) => app.evaluate(({ BrowserWindow }, i) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; const t = tm.tabs[i]; t._daPerdereAlle = 0; return tm.addormenta(t.id); }, i);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    await sullaScheda(app, 1, 'const f = document.createElement("form"); f.method = "post"; f.action = "/ordine"; document.body.append(f); f.submit(); 1');
+    await expect.poll(async () => (await stato(app))[1].titolo, { timeout: 20_000 }).toBe('Ordine fatto');
+    expect(await addormenta(1)).toBe(false);
+    expect(srv.viste.ordini).toBe(1);
+
+    await sullaScheda(app, 2, 'window.x = new AbortController(); fetch("/lento", { method: "POST", body: new Blob([new Uint8Array(200000)]), signal: x.signal }).catch(() => {}); new Promise((r) => setTimeout(r, 300))');
+    expect(await addormenta(2)).toBe(false);
+
+    await attiva(app, 3);
+    await expect.poll(() => sullaScheda(app, 3, 'document.readyState'), { timeout: 20_000 }).toBe('complete');
+    await sullaScheda(app, 3, 'addEventListener("beforeunload", (e) => { if (!window.salvato) e.preventDefault(); }); 1');
+    await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const wc = tm.tabs[3].view.webContents;
+      for (const type of ['mouseDown', 'mouseUp']) wc.sendInputEvent({ type, x: 300, y: 300, button: 'left', clickCount: 1 });
+    });
+    await expect.poll(() => sullaScheda(app, 3, 'navigator.userActivation.hasBeenActive')).toBe(true);
+    await attiva(app, 0);
+    expect(await addormenta(3)).toBe(false);
+    await sullaScheda(app, 3, 'window.salvato = true');
+    expect(await addormenta(3)).toBe(true);
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
+test('svegliata dal puntatore, una pagina non fa partire i suoi media, e senza clic torna a riposare', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    const parte = await app.evaluate(async ({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const t = tm.tabs[7];
+      const fine = new Promise((r) => { t.view.webContents.once('did-stop-loading', r); });
+      tm.svegliaPer(t.id);
+      await fine;
+      return t.view.webContents.executeJavaScript(`new Promise((r) => {
+        const a = new Audio(); document.body.append(a); let fermata = 0; const p = a.pause.bind(a); a.pause = () => { fermata += 1; p(); };
+        a.dispatchEvent(new Event('play')); setTimeout(() => r(fermata), 100); })`);
+    });
+    expect(parte).toBe(1);
+    const riposa = await app.evaluate(({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const t = tm.tabs[7];
+      const subito = tm._protettaDalRiposo(t);
+      t._sfiorataAlle -= 61_000;
+      return { subito, dopo: tm._protettaDalRiposo(t) };
+    });
+    expect(riposa).toEqual({ subito: true, dopo: false });
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
+test('un video in pausa a metà ritrova il suo punto, e resta in pausa', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    await sullaScheda(app, 1, 'location.href = "/p/film"; 1');
+    await expect.poll(async () => (await stato(app))[1].titolo, { timeout: 20_000 }).toBe('Pagina film');
+    await sullaScheda(app, 1, 'new Promise((r) => { const v = document.querySelector("audio"); const m = () => { v.addEventListener("seeked", r, { once: true }); v.currentTime = 14; }; if (v.readyState) m(); else v.onloadedmetadata = m; }).then(() => 1)');
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; return tm.addormenta(tm.tabs[1].id); }), { timeout: 20_000 }).toBe(true);
+    await attiva(app, 1);
+    await expect.poll(() => sullaScheda(app, 1, 'Math.round(document.querySelector("audio")?.currentTime || 0)'), { timeout: 20_000 }).toBe(14);
+    expect(await sullaScheda(app, 1, 'document.querySelector("audio").paused')).toBe(true);
   } finally { await chiudi(); await srv.chiudi(); }
 });
 

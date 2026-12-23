@@ -17,6 +17,7 @@ const ErroreSenzaRete = require('./erroreSenzaRete');
 const MenuDiRiserva = require('../menuDiRiserva');
 const TestoPagina = require('./testoPagina');
 const { contaLeDomande } = require('./riposo');
+const InviiDellaPagina = require('./inviiDellaPagina');
 const AzioniContate = require('../services/azioniContate');
 const ContatoriHomePagina = require('../services/contatoriHomePagina');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
@@ -120,6 +121,7 @@ class EventiSchede {
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
     contaLeDomande(wc);
+    InviiDellaPagina.segui(wc);
     this._seguiPercorso(tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
@@ -473,7 +475,7 @@ class EventiSchede {
         RisposteInAttesa.dimentica(tab);
         try { this.barra.aggiornaNav(); } catch (_) {}
       }
-      if (wc._filoRiposa) return;
+      if (wc._filoRiposa || wc._filoSpento) return;
       const NE = globalThis.SN_NET_ERROR;
       const reason = (details && details.reason) || '';
       // clean-exit è una chiusura nostra, non un crash.

@@ -27,6 +27,8 @@ class AttivazioneSchede {
     const prima = cambiata ? (this.tabs.find((t) => t.id === this.activeId) || this._chiusaOra || null) : null;
     if (cambiata) this.anteprime.congeda(this.tabs.find((t) => t.id === this.activeId));
     this.anteprime.mostrata(tab);
+    // Le schede ferme si contano da quando si lasciano, non da quando si erano aperte.
+    if (cambiata && prima && !this._restoring) prima._lasciataAlle = Date.now();
     this.activeId = id;
     if (this._editorSotto === id) this._editorSotto = null;
     if (cambiata && !this._restoring) this._nelFilo('schedaDavanti', tab);

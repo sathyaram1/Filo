@@ -439,6 +439,8 @@ function schedeConTestoDi(d) {
   }
   return out;
 }
+const InviiDellaPagina = require('./tabs/inviiDellaPagina');
+Cookies.osservaRichieste(InviiDellaPagina.parte, InviiDellaPagina.finita);
 const inViaggio = new Map();
 const chiaveRichiesta = (d) => `${d.webContentsId || 'sw'}:${d.id}`;
 Cookies.osservaRichieste((d) => {

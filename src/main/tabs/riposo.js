@@ -5,6 +5,8 @@
 const Permessi = require('../services/permessiPagine');
 const TestoPagina = require('./testoPagina');
 const { letturaNota } = require('./comuni');
+const Invii = require('./inviiDellaPagina');
+const Domande = require('./domandeAlRiposo');
 
 const GIRO_MS = 30_000;
 // Una scheda riaperta con Filo e mai guardata riposa appena la pagina ha dato titolo, icona, testo e foto.
@@ -21,15 +23,15 @@ const DOMANDA_TETTO_MS = 1_000;
 const DOMANDA_VIVA_MS = 180_000;
 const CHIEDONO = ['executeJavaScript', 'executeJavaScriptInIsolatedWorld', 'capturePage'];
 
-// Quello che solo la pagina sa: qualcosa che suona anche muto, un riquadro fuori dalla finestra, un campo scritto.
-const STATO_JS = `(()=>{try{
-  const d=document;const suona=[...d.querySelectorAll('video,audio')].some((m)=>!m.paused&&!m.ended);
-  const scritto=[...d.querySelectorAll('input,textarea')].some((c)=>!/^(hidden|submit|button|checkbox|radio|image|reset)$/.test(c.type)&&c.value!==c.defaultValue);
-  const max=(d.documentElement.scrollHeight||0)-innerHeight;
-  return {suona,fuori:!!d.pictureInPictureElement||!!(window.documentPictureInPicture&&documentPictureInPicture.window),scritto,pct:max>0?Math.max(0,Math.min(100,scrollY/max*100)):0};
-}catch(_){return null}})()`;
+// Sfiorata sulla linguetta e non aperta, torna a riposare dopo questo tempo.
+const SFIORATA_MS = 60_000;
+// Una pagina che ha detto «qui c'è da perdere» non se lo sente chiedere a ogni giro.
+const RICHIEDI_MS = 10 * 60_000;
 
-const uso = (t) => Number(t.lastActiveAt || t.lastInteractionAt) || 0;
+// L'ultima volta che è servita a qualcuno: davanti, lasciata, toccata, letta da Filo. Aperta dietro e mai guardata, da
+// quando è nata. Riaperta con Filo e mai guardata vale 0: riposa per conto suo (maiVista).
+const uso = (t) => Math.max(...[t.lastActiveAt, t._lasciataAlle, t.lastInteractionAt, t._lettaDaFilo].map((n) => Number(n) || 0))
+  || (t._dallaSessione ? 0 : Date.parse(t.openedAt) || 0);
 
 // Chi può riposare adesso, dal meno usato. `schede`: { id, protetta, maiVista, pronta, usata }.
 function daAddormentare(schede, { ora, minuti }) {
@@ -88,6 +90,8 @@ function schermoCondiviso() {
   return webContents.getAllWebContents().some((wc) => Permessi.segniDi(wc)?.usati.includes('schermo'));
 }
 
+const inLinea = () => { try { return require('electron').net.isOnline() !== false; } catch (_) { return true; } };
+
 class RiposoSchede {
   impostaRiposo(v) {
     this._riposo = globalThis.SN_CONST.schedeFerme(v);
@@ -106,12 +110,17 @@ class RiposoSchede {
   _protettaDalRiposo(tab) {
     if (this._intoccabileDalTriage(tab) || tab._rinviata || tab._riposa || tab.isInternal) return true;
     if (!/^https?:\/\//i.test(tab.url || '')) return true;
+    if (tab._sfiorataAlle && Date.now() - tab._sfiorataAlle < SFIORATA_MS) return true;
+    if (tab._daPerdereAlle && Date.now() - tab._daPerdereAlle < RICHIEDI_MS) return true;
     if (tab.osservata || tab._sorvegliante || aiutoInUso(tab.aiuto) || tab.pannelloApp || tab._titoloVivo || tab._adottataAlle) return true;
     if (this.tabs.some((t) => t._adottataAlle && t._apertaDa === tab.id)) return true;
     try {
       const wc = tab.view.webContents;
       if (wc.isDestroyed() || wc.isCrashed() || wc.isCurrentlyAudible() || wc.isDevToolsOpened()) return true;
       if (Permessi.segniDi(wc) || Permessi.statoNotifiche(wc.session, wc.getURL()) === 'granted') return true;
+      // Una spiegazione, una modifica o un feedback di Filo aperti sopra la pagina morirebbero con lei.
+      if (this.riquadri?.stato(wc)?.aperti) return true;
+      if (Invii.staMandando(wc.id) || Invii.nataDaUnModulo(wc.id, wc.getURL())) return true;
       // La pagina d'errore e «Sito bloccato» stanno su un indirizzo loro.
       if (!/^https?:\/\//i.test(wc.getURL())) return true;
     } catch (_) { return true; }
@@ -120,11 +129,13 @@ class RiposoSchede {
 
   _giroRiposo() {
     if (!this._riposo?.attivo || !this.win || this.win.isDestroyed() || schermoCondiviso()) return;
+    // Senza rete una pagina spenta non tornerebbe più.
+    if (!inLinea()) return;
     if (this._restoring || this._triageRunning) { this._ripassaFraPoco(); return; }
     const schede = this.tabs.map((t) => ({
       id: t.id,
       usata: t.id === this.activeId ? Infinity : uso(t),
-      maiVista: !!t._dallaSessione && !t._vistaDavanti,
+      maiVista: !!t._dallaSessione && !t._vistaDavanti && !t._lettaDaFilo,
       pronta: !t.loading && !this.anteprime.tieneSveglia(t),
       protetta: this._protettaDalRiposo(t),
     }));
@@ -162,11 +173,10 @@ class RiposoSchede {
     try {
       // Il testo per l'archivio e il riordino si legge adesso: dopo non c'è più nessuno a cui chiederlo.
       await TestoPagina.delCaricamento(tab);
-      const stato = await Promise.race([
-        wc.executeJavaScript(STATO_JS, false).catch(() => null),
-        new Promise((r) => { setTimeout(() => r(null), DOMANDA_TETTO_MS).unref?.(); }),
-      ]);
+      const stato = await Domande.statoDi(wc, DOMANDA_TETTO_MS);
       if (!stato || stato.suona || stato.fuori || stato.scritto || domandeInVolo(wc)) return false;
+      if (!(await Domande.sipuoLasciare(wc, DOMANDA_TETTO_MS))) { tab._daPerdereAlle = Date.now(); return false; }
+      if (domandeInVolo(wc)) return false;
       if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) return false;
       const pid = processoSoloSuo(wc);
       if (!pid) return false;
@@ -177,11 +187,14 @@ class RiposoSchede {
       tab._letturaSalvata = nota;
       tab._scrollIgnoto = true;
       tab._anteprimaSegui = null;
+      tab._videoAMeta = stato.video;
       tab._riposa = true;
       wc._filoRiposa = true;
       this._svegliaChiLegge(tab, wc);
       // Il processo si chiude e basta: `forcefullyCrashRenderer` scrive anche il resoconto di un guasto.
-      try { process.kill(pid, 'SIGKILL'); } catch (_) { this._sveglio(tab, wc); return false; }
+      wc._filoSpento = true;
+      wc.once('render-process-gone', () => setImmediate(() => { wc._filoSpento = false; }));
+      try { process.kill(pid, 'SIGKILL'); } catch (_) { wc._filoSpento = false; this._sveglio(tab, wc); return false; }
       return true;
     } finally {
       tab._siAddormenta = false;
@@ -191,7 +204,7 @@ class RiposoSchede {
   // Chi legge o fotografa una scheda dietro (la chat, lo schermo) non sa che riposa: chiederle qualcosa la sveglia.
   _svegliaChiLegge(tab, wc) {
     wc._filoSveglia = Object.fromEntries(CHIEDONO.map((nome) => [nome, wc[nome]]));
-    for (const nome of CHIEDONO) wc[nome] = async (...a) => { await this.sveglia(tab); return wc[nome](...a); };
+    for (const nome of CHIEDONO) wc[nome] = async (...a) => { tab._lettaDaFilo = Date.now(); await this.sveglia(tab); return wc[nome](...a); };
   }
 
   _sveglio(tab, wc) {
@@ -208,7 +221,9 @@ class RiposoSchede {
 
   svegliaPer(id) {
     const tab = this.tabs.find((t) => t.id === id);
-    if (tab && tab._riposa) this.sveglia(tab);
+    if (!tab || !tab._riposa) return;
+    tab._sfiorataAlle = Date.now();
+    this.sveglia(tab);
   }
 
   // Si risolve a pagina caricata, o passato il tetto.
@@ -223,10 +238,15 @@ class RiposoSchede {
       const fine = () => { clearTimeout(tetto); try { wc.removeListener('did-stop-loading', fine); } catch (_) {} fatto(true); };
       const tetto = setTimeout(fine, RISVEGLIO_TETTO_MS);
       wc.once('did-stop-loading', fine);
-      Permessi.navigazioneDiFilo(wc);
-      wc.reload();
+      const video = tab._videoAMeta;
+      tab._videoAMeta = null;
+      wc.once('did-navigate', () => { wc.mainFrame.executeJavaScript(Domande.risveglioJs(video)).catch(() => {}); });
+      const ricarica = () => { Permessi.navigazioneDiFilo(wc); wc.reload(); };
+      // Aperta mentre il processo sta ancora morendo: ricaricata adesso, cadrebbe con lui.
+      if (wc._filoSpento) wc.once('render-process-gone', () => setImmediate(() => { if (!wc.isDestroyed()) ricarica(); }));
+      else ricarica();
     });
   }
 }
 
-module.exports = { RiposoSchede, contaLeDomande, domandeInVolo, daAddormentare, SVEGLIE, TITOLO_VIVO_MS, GIRO_MS };
+module.exports = { RiposoSchede, uso, contaLeDomande, domandeInVolo, daAddormentare, SVEGLIE, TITOLO_VIVO_MS, GIRO_MS };
