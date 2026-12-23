@@ -17,6 +17,8 @@ const SVEGLIE = 3;
 const TITOLO_VIVO_MS = 10_000;
 const RISVEGLIO_TETTO_MS = 20_000;
 const DOMANDA_TETTO_MS = 1_000;
+// Una domanda che la pagina non chiude mai non può tenerla sveglia per sempre: la più lunga di Filo sta sotto.
+const DOMANDA_VIVA_MS = 180_000;
 const CHIEDONO = ['executeJavaScript', 'executeJavaScriptInIsolatedWorld', 'capturePage'];
 
 // Quello che solo la pagina sa: qualcosa che suona anche muto, un riquadro fuori dalla finestra, un campo scritto.
@@ -57,6 +59,26 @@ function processoSoloSuo(wc) {
   }
   return pid;
 }
+
+// Le domande in volo di ogni pagina: spento il processo non hanno più risposta, né un rifiuto, e chi aspetta resta appeso.
+const domande = new WeakMap();
+function contaLeDomande(wc) {
+  if (domande.has(wc)) return;
+  const inVolo = new Set();
+  domande.set(wc, inVolo);
+  for (const nome of CHIEDONO) {
+    const vera = wc[nome].bind(wc);
+    wc[nome] = (...a) => {
+      const p = vera(...a);
+      const segno = { da: Date.now() };
+      inVolo.add(segno);
+      const fine = () => inVolo.delete(segno);
+      Promise.resolve(p).then(fine, fine);
+      return p;
+    };
+  }
+}
+const domandeInVolo = (wc) => [...(domande.get(wc) || [])].some((d) => Date.now() - d.da < DOMANDA_VIVA_MS);
 
 const aiutoInUso = (a) => !!a && (a.pannello !== 'chiuso' || (a.voce !== 'pronto' && a.voce !== 'avvio'));
 
@@ -144,13 +166,15 @@ class RiposoSchede {
         wc.executeJavaScript(STATO_JS, false).catch(() => null),
         new Promise((r) => { setTimeout(() => r(null), DOMANDA_TETTO_MS).unref?.(); }),
       ]);
-      if (!stato || stato.suona || stato.fuori || stato.scritto) return false;
+      if (!stato || stato.suona || stato.fuori || stato.scritto || domandeInVolo(wc)) return false;
       if (!this.tabs.includes(tab) || tab.view.webContents !== wc || tab.url !== url || tab.loading || this._protettaDalRiposo(tab)) return false;
       const pid = processoSoloSuo(wc);
       if (!pid) return false;
-      if (typeof tab.restoreScrollPct !== 'number') tab.restoreScrollPct = stato.pct;
+      const nota = letturaNota(tab);
+      // Mai guardata, è stata riportata al suo punto dietro, in una finestra alta zero: la pagina ne direbbe un altro.
+      if (typeof tab.restoreScrollPct !== 'number') tab.restoreScrollPct = tab._vistaDavanti ? stato.pct : nota ?? stato.pct;
       // La lettura di prima vale finché l'utente non la tocca di nuovo, come per una scheda riaperta col riavvio.
-      tab._letturaSalvata = letturaNota(tab);
+      tab._letturaSalvata = nota;
       tab._scrollIgnoto = true;
       tab._anteprimaSegui = null;
       tab._riposa = true;
@@ -166,13 +190,14 @@ class RiposoSchede {
 
   // Chi legge o fotografa una scheda dietro (la chat, lo schermo) non sa che riposa: chiederle qualcosa la sveglia.
   _svegliaChiLegge(tab, wc) {
+    wc._filoSveglia = Object.fromEntries(CHIEDONO.map((nome) => [nome, wc[nome]]));
     for (const nome of CHIEDONO) wc[nome] = async (...a) => { await this.sveglia(tab); return wc[nome](...a); };
   }
 
   _sveglio(tab, wc) {
     if (!wc || !wc._filoRiposa) return;
     wc._filoRiposa = false;
-    for (const nome of CHIEDONO) delete wc[nome];
+    Object.assign(wc, wc._filoSveglia);
     if (tab.view && tab.view.webContents === wc) tab._riposa = false;
   }
 
@@ -204,4 +229,4 @@ class RiposoSchede {
   }
 }
 
-module.exports = { RiposoSchede, daAddormentare, SVEGLIE, TITOLO_VIVO_MS, GIRO_MS };
+module.exports = { RiposoSchede, contaLeDomande, domandeInVolo, daAddormentare, SVEGLIE, TITOLO_VIVO_MS, GIRO_MS };
