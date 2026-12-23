@@ -249,6 +249,7 @@
   }
 
   async function togli(r) {
+    if (!(await d.coda.confermaTogliPagine(1))) return;
     const res = await d.send({ type: MSG.FILO_CODA_TOGLI_PAGINE, url: r.url });
     if (!res || !res.ok) return;
     if (d.coda.togliIndirizzo) d.coda.togliIndirizzo(r.url);
