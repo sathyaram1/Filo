@@ -123,18 +123,24 @@
         const refused = { status: res.status, detail };
         // Il rifiuto si annota DOPO il ripiego: Crediti dice che Filo ha
         // usato i crediti solo se la personale ha risposto davvero.
+        let ripiego = null;
+        keyUsed = alt.key;
         try {
-          res = await invia(alt.key, false);
+          ripiego = await invia(alt.key, false);
         } catch (e) {
           try { await K.noteOwnKeyRefusal({ ...refused, served: false }); } catch (_) {}
           contaRipiego(refused.status, 'fallito');
-          throw e;
+          // Nessun posto su cui ripiegare: il guasto da dire è quello della chiave propria, che l'utente può curare.
+          if (!e || e.code !== 'NO_API_KEY') throw e;
+          keyUsed = apiKey;
         }
-        try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
-        contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
-        keyUsed = alt.key;
-        keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
-        if (!res.ok) keyFallback.failed = res.status;
+        if (ripiego) {
+          res = ripiego;
+          try { await K.noteOwnKeyRefusal({ ...refused, served: res.ok }); } catch (_) {}
+          contaRipiego(refused.status, res.ok ? 'riuscito' : 'fallito');
+          keyFallback = { status: refused.status, from: 'own', to: alt.source || 'personal' };
+          if (!res.ok) keyFallback.failed = res.status;
+        }
       }
     }
     const keySource = keyUsed === apiKey ? startSource : await keySourceOf(keyUsed);
