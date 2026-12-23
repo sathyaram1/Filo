@@ -14,6 +14,7 @@ import { test, expect, aspettaFinestra, argomentiScala, chiudiApp } from './fixt
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { voceDellaBarra } from './helpers/barraDeiMenu.mjs';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 
 const require = createRequire(import.meta.url);
 const ELECTRON = require('electron');
