@@ -366,7 +366,7 @@ class GuardieSchede {
     clearTimeout(tab._listaTimer);
     tab._listaTimer = null;
     const NE = globalThis.SN_NET_ERROR;
-    if (!NE || !this.tabs.includes(tab)) return;
+    if (!NE || !this._viva(tab)) return;
     let grezzo = '';
     try { grezzo = tab.view.webContents.getURL() || ''; } catch (_) { return; }
     let passo = null;
