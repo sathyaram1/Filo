@@ -7,7 +7,7 @@ name: Filo per Android
 on:
   push:
     branches: ['worker/GKGAOTNWc2R5L6Fp1VNcBgRx-20261223T184627Z']
-    paths: ['.github/workflows/android.yml', 'scripts/android-rilascio.mjs']
+    paths: ['.github/workflows/android.yml', 'scripts/**']
   # Da un ramo arriva fino al telefono finto, con firme inventate, e non pubblica: gh workflow run android.yml --ref <ramo>
   workflow_dispatch:
 
