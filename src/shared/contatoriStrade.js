@@ -63,7 +63,7 @@
     alt_freccia: 'scorciatoia', tasto_mouse: 'tasto_mouse', swipe: 'swipe', barra: 'barra', tasto_destro_riga: 'tasto_destro_riga', menu_app: 'menu_app',
   });
 
-  // Le chiavi di FILO_TAB_LABELS (src/renderer/shell.js) e le pagine in più del feedback; ogni altra pagina è «altro».
+  // Le chiavi di FILO_TAB_LABELS (src/renderer/fila-schede.js) e le pagine in più del feedback; ogni altra pagina è «altro».
   // La vecchia posta dei feedback, tolta (#1051), resta: le regole pubblicate la ammettono, e toglierla vuole regole nuove.
   const ETICHETTE = Object.freeze(['newtab', 'options/options.html', 'options/altro.html', 'security/security.html',
     'preferences/preferences.html', 'editor/editor.html', 'feedback/feedback.html', 'history/history.html',
