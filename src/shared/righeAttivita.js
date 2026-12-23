@@ -259,7 +259,7 @@
     },
     BLOCCA_SCHEDA: (a) => {
       const o = a._output || {};
-      return aPezzi('🔒', [o.gia ? 'Era già bloccata ' : 'Bloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
+      return aPezzi([o.gia ? 'Era già bloccata ' : 'Bloccata ', fra(o.titolo || a._titolo) || '«la scheda»']);
     },
     SBLOCCA_SCHEDA: (a) => {
       const o = a._output || {};
