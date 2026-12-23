@@ -5,11 +5,14 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { PLUGIN_403, PLUGIN_429, PLUGIN_INESISTENTE, PLUGIN_RETE_GIU, USCITA_429 } from '../helpers/androidFinto.mjs';
+import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
 import {
-  cartellaSdk, completaImpronte, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaPrimaDi, perche, proveAndroid, senzaTelefono,
+  cartellaSdk, completaImpronte, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
