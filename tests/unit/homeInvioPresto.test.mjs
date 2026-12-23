@@ -47,6 +47,6 @@ test('il testo scritto presto si vede come ogni altro, e Maiusc+Invio resta un a
 });
 
 test('gli script della home aspettano il primo disegno, tranne il tema e chi tiene l\'Invio', () => {
-  const subito = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1].split('/').pop());
+  const subito = [...html.matchAll(/<script(?: data-dentro)? src="([^"]+)"><\/script>/g)].map((m) => m[1].split('/').pop());
   assert.deepEqual(subito, ['themeTokens.js', 'aestheticRefiner.js', 'avvisiTempo.js', 'pageBootstrap.js', 'invioPresto.js']);
 });

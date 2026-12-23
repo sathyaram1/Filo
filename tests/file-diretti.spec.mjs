@@ -15,9 +15,25 @@ test('la home prende script e stili dalla strada diretta, e funziona', async ({ 
   expect(dati.origine).toBe('filo://newtab');
   expect(dati.costanti).toBe('object');
   // I nove fogli del tasto destro non si caricano due volte.
-  const doppi = await home.evaluate(() => { const f = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href.split('://')[1]); return f.filter((x, i) => f.indexOf(x) !== i); });
+  const doppi = await home.evaluate(() => { const f = [...document.querySelectorAll('link[rel="stylesheet"], style[data-dentro]')].map((l) => (l.dataset.dentro || l.href).split('://')[1]); return f.filter((x, i) => f.indexOf(x) !== i); });
   expect(doppi).toEqual([]);
   expect(await app.evaluate(({ session }) => session.defaultSession.protocol.isProtocolHandled('filo-file'))).toBe(true);
+});
+
+test('la home porta dentro di sé stili e primi script, e uno script messo lì da altri non parte', async ({ openTab }) => {
+  const home = await openTab('filo://newtab/');
+  await expect(home.locator('#input')).toBeVisible();
+  expect(await home.evaluate(() => ({
+    fuori: document.querySelectorAll('link[data-dentro], script[data-dentro][src]').length,
+    stili: document.querySelectorAll('style[data-dentro]').length,
+    tema: typeof SN_THEME_TOKENS, avvio: typeof SN_PAGE_BOOTSTRAP,
+  }))).toEqual({ fuori: 0, stili: 8, tema: 'object', avvio: 'object' });
+  expect(await home.evaluate(() => {
+    const s = document.createElement('script');
+    s.textContent = 'window.__intruso = 1';
+    document.head.append(s);
+    return window.__intruso;
+  })).toBeUndefined();
 });
 
 test('un carattere fuori dall\'ASCII in uno stile arriva intero', async ({ openTab }) => {

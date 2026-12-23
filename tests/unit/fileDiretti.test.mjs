@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const require = createRequire(import.meta.url);
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
@@ -54,4 +55,23 @@ test('la regola ammette per la via diretta solo i posti che ammetteva già', () 
   assert.deepEqual(fonti(r, 'style-src'), ['filo:', "'unsafe-inline'", 'filo-file:']);
   assert.deepEqual(fonti(r, 'img-src'), ['filo:', 'data:']);
   assert.equal(con("default-src 'none'").trim(), "default-src 'none'");
+});
+
+test('ogni file segnato `data-dentro` viaggia davvero nella pagina, con l\'impronta del suo testo esatto', () => {
+  let segnati = 0;
+  for (const { url, file } of pagine()) {
+    const sorgente = readFileSync(file, 'utf8');
+    const quanti = (sorgente.match(/ data-dentro[ >]/g) || []).length;
+    const { html, impronte } = Diretti.incorpora(Diretti.riscrivi(sorgente, url), url);
+    segnati += quanti;
+    assert.equal((html.match(/<(?:style|script) data-dentro="filo:\/\/[^"]+">/g) || []).length, quanti, `${relative(SRC, file)}: un file segnato resta fuori`);
+    const testi = [...html.matchAll(/<script data-dentro="[^"]+">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    assert.deepEqual(impronte, testi.map((t) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`), relative(SRC, file));
+  }
+  assert.ok(segnati >= 13, `file segnati: ${segnati}`);
+});
+
+test('dentro la pagina va solo un file di Filo segnato: un indirizzo altrui o una cartella in pausa restano com\'erano', () => {
+  const html = '<script data-dentro src="https://a.it/x.js"></script><script data-dentro src="filo://redteam/redteam.js"></script><script src="filo://shared/i18n.js"></script>';
+  assert.deepEqual(Diretti.incorpora(html, 'filo://newtab/'), { html, impronte: [] });
 });
