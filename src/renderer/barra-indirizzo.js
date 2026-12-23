@@ -23,6 +23,8 @@
   function seleziona() {
     campo.focus();
     campo.select();
+    // Un indirizzo lungo si guarda dall'inizio: lì c'è il sito.
+    campo.scrollLeft = 0;
   }
 
   api.onStato((s) => {
