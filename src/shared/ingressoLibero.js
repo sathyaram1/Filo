@@ -88,7 +88,7 @@
   }
 
   global.SN_INGRESSO_LIBERO = {
-    RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, ritentaTra, dopoRiscatto, dopoStato,
-    fraseAttesa, fraseSenzaChiave, FRASE_PREPARA, FRASE_POSTO, FRASE_BENVENUTO,
+    RICONTROLLO_MS, RITENTA_MS, RITIRA_OGNI_MS, ritentaTra, dopoRiscatto, dopoStato, dopoRifiuto,
+    fraseAttesa, fraseSenzaChiave, FRASE_FERMO, FRASE_PREPARA,FRASE_POSTO, FRASE_BENVENUTO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
