@@ -652,6 +652,10 @@ document.addEventListener('filo-ritocca', (e) => {
   const p = fotoLightbox && fotoLightbox.pannello();
   if (p) p.apri('tasto');
 });
+// «Altro: chiedi a Filo» dal menu di un'icona (#2556): qui la chat è già aperta, e l'azione ci entra come riferimento.
+document.addEventListener('filo-riferimento', (e) => {
+  if (aggiungiRiferimento(e.detail)) e.preventDefault();
+});
 
 // Il tasto che aspetta le immagini (#1623.4): un clic annulla l'invio chiesto, e il messaggio resta nel campo.
 sendBtn.addEventListener('click', (e) => {
