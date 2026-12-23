@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 globalThis.self = globalThis;
-for (const m of ['constants', 'i18n', 'modelUsage', 'modelChainEditor', 'contenutoEsterno', 'preferences', 'wallet', 'stimaCosto']) {
+for (const m of ['constants', 'i18n', 'modelUsage', 'modelChainEditor', 'contenutoEsterno', 'preferences', 'wallet', 'immaginiModelli', 'stimaCosto']) {
   require(join(ROOT, 'src', 'shared', `${m}.js`));
 }
 const S = globalThis.SN_STIMA_COSTO;
