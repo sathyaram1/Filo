@@ -760,7 +760,7 @@
     applicaImpostazioni();
   }
   function applicaImpostazioni() {
-    if (TASTI && TASTI.usaScorciatoieFilo) TASTI.usaScorciatoieFilo(impostazioni.scorciatoie);
+    if (TASTI && TASTI.usaScorciatoieFilo) TASTI.usaScorciatoieFilo(impostazioni.scorciatoie, impostazioni.combinazioni || {});
     window.SN_PAGE_THEME = impostazioni.theme || 'system';
     let theme = window.SN_PAGE_THEME;
     if (theme === 'system') theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
