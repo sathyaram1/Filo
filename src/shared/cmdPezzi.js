@@ -179,6 +179,8 @@
   function nonSiDivide(s, { posix, cmd }) {
     if (cmd) return (s.match(/"[^"\n]*[%!][^"\n]*(?:"|$)/gm) || []).some(nominaRete);
     if (/\$[{[][^}\]]*(?:["'`\\]|\s#)/.test(s)) return true;
+    // bash espande due volte il file di `>&`, anche fra apici.
+    if (posix && /[<>]&[ \t]*(?![\d-])[^\s;|&]*["'\\]/.test(s)) return true;
     return posix ? /\$\(|`|[<>]\(/.test(s) && /\bcase\b|<</.test(s) : /\(/.test(s) && /@['"][^\S\n]*\n/.test(s);
   }
 
