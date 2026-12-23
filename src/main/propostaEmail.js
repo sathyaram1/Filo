@@ -117,14 +117,18 @@ class PropostaEmail {
     return !!c && c.wc === wc && c.frame === frame && c.campo === campo;
   }
 
-  campo(wc, frame, d, { email, tema, incognito = false }) {
+  campo(wc, frame, d, { opz, tema, incognito = false }) {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
       this._lascia(this.c);
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, armataDa: 0, incognito };
+      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: -1, armataDa: 0, incognito };
       this._segui(wc);
+      const k = this.catena;
+      if (k && k.wc === wc && Date.now() < k.fino && k.origine === this.c.origine) this.c.catena = k.riga;
+      this.catena = null;
     }
     const c = this.c;
+    this.opz = opz;
     // Dopo Esc la ripropongono il rientro nel campo, un clic sul campo e lo scrivere dell'utente, come in Chrome.
     if ((d.motivo === 'focus' && !this._toccata()) || d.motivo === 'clic' || d.motivo === 'scrive') c.chiusa = false;
     // Chi scrive dopo aver evidenziato con la freccia vuole il suo testo: il prossimo Invio è della pagina.
