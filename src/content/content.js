@@ -3056,10 +3056,12 @@
   function aspettoDelMenu() {
     return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
   }
-  // Il colore su cui poggia l'elemento: il velo che lo sbiadisce in anteprima è di quel colore (#2556).
-  function coloreSotto(target) {
+  // Il colore su cui poggia l'elemento, o il testo che ha dentro (`testo`): il velo che lo sbiadisce in anteprima è di
+  // quel colore (#2556).
+  function coloreSotto(target, testo = false) {
     try {
-      for (let el = target && target.nodeType === 1 ? target.parentElement : null; el; el = el.parentElement) {
+      const primo = target && target.nodeType === 1 ? target : null;
+      for (let el = testo ? primo : primo && primo.parentElement; el; el = el.parentElement) {
         const c = getComputedStyle(el).backgroundColor;
         const alfa = /^rgba\(/.test(c) ? Number(c.split(',')[3]?.replace(')', '')) : /^rgb\(/.test(c) ? 1 : 0;
         if (alfa >= 0.5) return c;
