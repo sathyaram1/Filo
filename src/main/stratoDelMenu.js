@@ -526,6 +526,25 @@ class StratoDelMenu {
     if (m) this._alContent(m, { type: msg().STRATO_MENU_CHIUSO, id: m.id });
   }
 
+  _saluta({ wc, area, seq }) {
+    this._finitoIlSaluto();
+    this.saluto = { wc, area, seq, tempo: setTimeout(() => this._spegni(), globalThis.SN_DISPOSIZIONE_ICONE.RESTA_MS) };
+  }
+
+  _finitoIlSaluto() {
+    if (this.saluto) clearTimeout(this.saluto.tempo);
+    this.saluto = null;
+  }
+
+  _spegni() {
+    this._finitoIlSaluto();
+    const vista = this.vista;
+    if (!vista || vista.webContents.isDestroyed()) return;
+    vista.setVisible(false);
+    vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+    try { vista.webContents.send('strato:via'); } catch (_) {}
+  }
+
   // Un'altra scheda davanti, o nessuna, chiude. La stessa con l'area cambiata no: chi accorcia la finestra non annulla il
   // menu (#500), lo strato prende la nuova area e il menu rientra da sé.
   posa() {
