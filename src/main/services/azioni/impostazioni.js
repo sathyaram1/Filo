@@ -501,6 +501,16 @@ async function azionePulsantePreferenze(action, { sender }) {
     await applySettingsUpdate(partial);
     return { executed: true, kept: false, output: { ripristinati: cambiati } };
   }
+  if (pulsante === 'azzera_usi_icone') {
+    const prima = await require('../layoutIcone').azzeraUsi();
+    if (!Object.keys(prima.conti).length) return no('non c\'erano conti d\'uso da azzerare', { invariato: true });
+    return { executed: true, kept: false, output: { usiAzzerati: true } };
+  }
+  if (pulsante === 'rimetti_usi_icone') {
+    return await require('../layoutIcone').rimettiUsi()
+      ? { executed: true, kept: false, output: { usiRimessi: true } }
+      : no('da quando Filo è aperto i conti d\'uso non sono stati azzerati: non c\'è niente da rimettere', { invariato: true });
+  }
   // #1268 — i pulsanti della pagina Sicurezza: il file lo sceglie l'utente nella finestra del sistema, mai Filo.
   if (pulsante === 'esporta_dati') {
     let r;
