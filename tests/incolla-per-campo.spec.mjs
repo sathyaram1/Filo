@@ -1,0 +1,177 @@
+// #2557 — si copia una volta con tutte le forme, e «Incolla» sceglie dal campo: testo col collegamento o immagine dove si
+// formatta, l'indirizzo dove si aspetta un indirizzo, la forma semplice altrove; «Incolla come» offre le altre.
+// Le regole: src/shared/formeAppunti.js; la copia: src/main/services/copiaUnica.js; l'incolla: src/content/incolla.js.
+
+import { test, expect } from './fixtures/electron.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriCronologia, cliccaNellaCronologia } from './helpers/cronologiaAppunti.mjs';
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAfElEQVR4nAXBkQIAIAxF0T4sjuM4jsePx+PxOI7vZ3VOwzrqeCc62anO7bzesIEGPohBDmpwB280bKKJT2KSk5rcyZsNW2jhi1jkohZ38VbDNtr4Jja5qc3dvN2wgw5+iEMe6nAP7zTMkOFGGGmUcY1nDRMSLkKkKHHF0wef/nCBGwtw9wAAAABJRU5ErkJggg==', 'base64');
+const LINK = 'https://esempio.test/articolo?a=1&b=2';
+const ALTRO = 'https://altro.test/pagina';
+
+const PAGINA = (img) => `<!doctype html><html><head><title>Prova</title></head><body style="margin:0;padding:24px;font:16px sans-serif">
+  <p><a id="link" href="${LINK.replace(/&/g, '&amp;')}">leggi di più</a></p>
+  <p id="testo">Parte da <a href="${LINK.replace(/&/g, '&amp;')}">questo articolo</a> in <b>grassetto</b>.</p>
+  <p id="due">Uno è <a href="${LINK.replace(/&/g, '&amp;')}">qui</a>, l'altro <a href="${ALTRO}">là</a>.</p>
+  <a href="${LINK.replace(/&/g, '&amp;')}"><img id="foto" src="${img}" width="160" height="90" alt="Un quadratino"></a>
+  <div id="ricco" contenteditable="true" style="border:1px solid;min-height:40px;margin:12px 0"></div>
+  <p><input id="indirizzo" type="url" style="width:420px"></p>
+  <p><input id="semplice" type="text" style="width:420px"></p>
+</body></html>`;
+
+async function apri(app, openTab, testServer) {
+  const img = testServer.asset(PNG, 'image/png');
+  const page = await testServer.openReady(openTab, PAGINA(img));
+  await page.waitForFunction(() => document.getElementById('foto').complete);
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  return { page, img };
+}
+
+const negliAppunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
+const valore = (page, sel) => page.locator(sel).evaluate((el) => ('value' in el ? el.value : el.innerHTML));
+
+async function incolla(page, sel) {
+  await page.locator(sel).click({ button: 'right' });
+  await menuDi(page).incolla.click();
+}
+
+// L'incolla del browser, quella di Ctrl+V: il tasto dato dal protocollo di prova non la fa partire.
+async function ctrlV(app, page, sel) {
+  await page.locator(sel).click();
+  await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u).paste(), page.url());
+}
+
+async function copiaSelezione(page, sel) {
+  await page.locator(sel).evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    getSelection().removeAllRanges();
+    getSelection().addRange(r);
+  });
+  await page.locator(sel).click({ button: 'right', position: { x: 12, y: 8 } });
+  await menuDi(page).icona('copy').click();
+}
+
+async function copiaImmagine(app, page) {
+  await page.locator('#foto').click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu-row:not(.sn-menu-altro) [data-sn-verbo="copy"]').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.has('image/png')), { timeout: 15_000 }).toBe(true);
+}
+
+test('un collegamento copiato col tasto destro: testo col collegamento, solo indirizzo, solo indirizzo', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await page.locator('#link').click({ button: 'right' });
+  await menuDi(page).scegli('Condividi');
+  await expect.poll(() => negliAppunti(app)).toBe(LINK);
+
+  await incolla(page, '#ricco');
+  const nelRicco = page.locator('#ricco a');
+  await expect(nelRicco).toHaveText('leggi di più');
+  await expect(nelRicco).toHaveAttribute('href', LINK);
+  await incolla(page, '#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(LINK);
+  await incolla(page, '#semplice');
+  await expect(page.locator('#semplice')).toHaveValue(LINK);
+
+  // Ctrl+V fa la stessa scelta.
+  for (const sel of ['#ricco', '#indirizzo', '#semplice']) await page.locator(sel).evaluate((el) => { if ('value' in el) el.value = ''; else el.innerHTML = ''; });
+  await ctrlV(app, page, '#ricco');
+  await expect(nelRicco).toHaveText('leggi di più');
+  await expect(nelRicco).toHaveAttribute('href', LINK);
+  await ctrlV(app, page, '#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(LINK);
+  await ctrlV(app, page, '#semplice');
+  await expect(page.locator('#semplice')).toHaveValue(LINK);
+});
+
+test('un\'immagine dentro un collegamento: l\'immagine dove si formatta, il suo indirizzo negli altri', async ({ app, openTab, testServer }) => {
+  const { page, img } = await apri(app, openTab, testServer);
+  await copiaImmagine(app, page);
+  expect(await negliAppunti(app)).toBe(img);
+
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco img')).toHaveCount(1);
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', LINK);
+  await incolla(page, '#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(img);
+  await incolla(page, '#semplice');
+  await expect(page.locator('#semplice')).toHaveValue(img);
+
+  // L'indirizzo del collegamento attorno resta negli appunti, a un clic.
+  const s = await apriCronologia(app, page, '#semplice');
+  expect(s.forme.map((f) => f.forma)).toEqual(['indirizzoLink']);
+  await page.locator('#semplice').evaluate((el) => { el.value = ''; });
+  await cliccaNellaCronologia(page, s.forme[0].centro);
+  await expect(page.locator('#semplice')).toHaveValue(LINK);
+});
+
+test('una selezione con un collegamento: ogni campo la sua forma, e «Incolla come» dà le altre che ci sono', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toBe('Parte da questo articolo in grassetto.');
+
+  await incolla(page, '#ricco');
+  await expect(page.locator('#ricco a')).toHaveAttribute('href', LINK);
+  await expect(page.locator('#ricco b')).toHaveText('grassetto');
+  await ctrlV(app, page, '#indirizzo');
+  await expect(page.locator('#indirizzo')).toHaveValue(LINK);
+
+  const attese = {
+    '#semplice': { indirizzo: LINK, parentesi: `Parte da questo articolo (${LINK}) in grassetto.` },
+    '#indirizzo': { testo: 'Parte da questo articolo in grassetto.', parentesi: `Parte da questo articolo (${LINK}) in grassetto.` },
+  };
+  for (const [sel, forme] of Object.entries(attese)) {
+    for (const [forma, testo] of Object.entries(forme)) {
+      await page.locator(sel).evaluate((el) => { el.value = ''; });
+      const s = await apriCronologia(app, page, sel);
+      expect(s.forme.map((f) => f.forma), sel).toEqual(Object.keys(forme));
+      await cliccaNellaCronologia(page, s.forme.find((f) => f.forma === forma).centro);
+      await expect(page.locator(sel), `${sel} ${forma}`).toHaveValue(testo);
+    }
+  }
+  // «Solo testo» in un campo che si formatta toglie il collegamento e il grassetto.
+  await page.locator('#ricco').evaluate((el) => { el.innerHTML = ''; });
+  const s = await apriCronologia(app, page, '#ricco');
+  await cliccaNellaCronologia(page, s.forme.find((f) => f.forma === 'testo').centro);
+  await expect.poll(() => valore(page, '#ricco')).toBe('Parte da questo articolo in grassetto.');
+});
+
+test('le forme che gli appunti non hanno non compaiono: due collegamenti non danno un indirizzo solo, un testo nudo niente', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#due');
+  await expect.poll(() => negliAppunti(app)).toBe('Uno è qui, l\'altro là.');
+  let s = await apriCronologia(app, page, '#semplice');
+  expect(s.forme.map((f) => f.forma)).toEqual(['parentesi']);
+  await cliccaNellaCronologia(page, s.forme[0].centro);
+  await expect(page.locator('#semplice')).toHaveValue(`Uno è qui (${LINK}), l'altro là (${ALTRO}).`);
+
+  await app.evaluate(({ clipboard }) => clipboard.writeText('solo parole'));
+  s = await apriCronologia(app, page, '#ricco');
+  expect(s.forme).toEqual([]);
+});
+
+test('nel documento dell\'editor entrano il testo coi suoi collegamenti e l\'immagine, e restano dopo il salvataggio', async ({ app, openTab, testServer }) => {
+  const { page } = await apri(app, openTab, testServer);
+  await copiaSelezione(page, '#testo');
+  await expect.poll(() => negliAppunti(app)).toContain('questo articolo');
+  const editor = await openTab('filo://editor/editor.html');
+  await editor.waitForSelector('#doc');
+  await ctrlV(app, editor, '#doc');
+  await expect(editor.locator('#doc a')).toHaveAttribute('href', LINK);
+  await expect(editor.locator('#doc')).toContainText('Parte da questo articolo in grassetto.');
+  // Il foglio resta pulito: della sorgente entrano i collegamenti, non lo stile.
+  await expect(editor.locator('#doc b, #doc strong')).toHaveCount(0);
+
+  await page.bringToFront();
+  await copiaImmagine(app, page);
+  await editor.bringToFront();
+  await ctrlV(app, editor, '#doc');
+  await expect(editor.locator('#doc img')).toHaveAttribute('src', /^data:image\/png/);
+  await editor.keyboard.press('Control+s');
+  await expect(editor.locator('.ed-save-state')).toHaveText('Salvato');
+  await editor.reload();
+  await expect(editor.locator('#doc img')).toHaveAttribute('src', /^data:image\/png/);
+  await expect(editor.locator('#doc a:has(img)')).toHaveAttribute('href', LINK);
+  await expect(editor.locator('#doc a', { hasText: 'questo articolo' })).toHaveAttribute('href', LINK);
+});
