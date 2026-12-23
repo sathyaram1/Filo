@@ -1183,7 +1183,7 @@ function loadScripts() {
 }
 
 function start() {
-  injectStyles();
+  if (!stiliMessi) injectStyles();
   loadScripts();
   try { pezziAperti?.segui(); } catch (_) {}
   // I moduli girano nel mondo isolato: il DOM è l'unico posto da cui i test
@@ -1302,10 +1302,11 @@ if (!IS_SUBFRAME) {
   contentScriptsStarted = true;
   startSafebrowse();
   startColoreSito();
+  const quandoSiVede = () => { injectStyles(); require('./appena-disegnata.js')(window, { prepara: require.preparaResto, fai: start }); };
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start, { once: true });
+    document.addEventListener('DOMContentLoaded', quandoSiVede, { once: true });
   } else {
-    start();
+    quandoSiVede();
   }
 } else {
   startCookiesInFrame();

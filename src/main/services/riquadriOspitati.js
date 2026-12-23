@@ -108,8 +108,9 @@ function eventoDel(e, f, alValore) {
 
 function leggiSorgente() {
   if (sorgente === null) {
-    const { percorsoDelPreload } = require('../preloadPacchetto');
-    sorgente = fs.readFileSync(percorsoDelPreload(), 'utf8');
+    const { percorsoDelPreload, pezziDelResto, INGRESSO } = require('../preloadPacchetto');
+    // Intero: qui dentro non c'è un webFrame del riquadro che esegua il resto quando arriva.
+    sorgente = [...pezziDelResto(INGRESSO), fs.readFileSync(percorsoDelPreload(), 'utf8')].join(';\n');
   }
   return sorgente;
 }

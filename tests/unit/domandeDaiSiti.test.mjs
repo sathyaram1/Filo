@@ -475,7 +475,8 @@ function canaliDiIpc() {
 test('sentinella: i canali dei siti sono quelli che il preload delle pagine web usa', () => {
   const registrati = canaliDiIpc();
   const usati = new Set();
-  for (const { src } of moduliDelPreload()) {
+  // La require del pacchetto chiede il suo resto da sé.
+  for (const { src } of [...moduliDelPreload(), { src: leggi('src/main/preloadPacchetto.js') }]) {
     for (const m of src.matchAll(/'([\w-]+:[\w-]+)'/g)) if (registrati.has(m[1])) usati.add(m[1]);
   }
   assert.ok(usati.has('filo:message') && usati.has('filo:fp-config') && usati.has('filo:avvio-pagina'), 'la sentinella non vede più i canali del preload');

@@ -19,6 +19,19 @@ const PACCHETTI = Object.freeze({
   'src/preload/internal-preload.js': path.join(RADICE, 'generato', 'internal-preload.js'),
   'src/preload/riquadri-preload.js': path.join(RADICE, 'generato', 'riquadri-preload.js'),
 });
+// Il pacchetto è diviso: il nucleo parte col documento, il resto arriva a pezzi dopo il primo disegno, o tutto insieme
+// alla prima require che lo tocca. Intero, ogni pagina e ogni riquadro lo leggeva prima di cominciare: 5 MB.
+// `dopo`: le funzioni del preload che girano a pagina disegnata; quello che chiedono solo loro sta nel resto.
+const DOPO = Object.freeze({
+  [INGRESSO]: 'loadScripts',
+  'src/preload/internal-preload.js': 'loadContentScripts',
+});
+// Moduli grossi che il nucleo sa chiedere ma prima del disegno non usa: metterne uno qui di troppo costa solo tempo.
+const MAI_NEL_NUCLEO = new Set(['/src/shared/prompts.js', '/src/shared/pavimento.js', '/src/shared/guardianoStatico.js',
+  '/src/shared/urlExfil.js', '/src/shared/riservatiNelTesto.js', '/src/shared/chatArchive.js', '/src/shared/carteHome.js',
+  '/src/shared/contenutoEsterno.js', '/src/shared/filoMarkdown.js']);
+const PEZZO = 400_000;
+const TAGLIO = '\n//--- pezzo ---\n';
 // Quelli che la sandbox dà da sé: li chiede il preload vero, a chiamata.
 const DELLA_SANDBOX = new Set(['electron', 'events', 'timers', 'url']);
 // Quelli di Node che il pacchetto rifà: `path` sui suoi percorsi, `fs` in sola lettura sui testi che porta; `url` lo completa.
@@ -81,14 +94,31 @@ function testiLetti(src, cartella, radice) {
   return out;
 }
 
+// Un carattere fuori da ASCII raddoppia la memoria di tutto il testo, e ogni pagina ne tiene una copia. L'escape vale in
+// stringhe, espressioni e nomi; in String.raw resta scritto, e va bene perché quei testi diventano sempre un RegExp.
+function soloAscii(testo) {
+  return testo.replace(/(\\*)([^\x00-\x7f])/g, (_, barre, c) => (barre.length % 2 ? barre.slice(1) : barre)
+    + '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+}
+
+// Dove comincia e finisce una funzione di primo livello.
+function corpoDi(src, nome) {
+  const da = nome ? src.indexOf(`\nfunction ${nome}(`) : -1;
+  if (da < 0) return null;
+  const a = src.indexOf('\n}', da);
+  return a < 0 ? null : [da, a];
+}
+
 /**
- * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
+ * Compone il preload impacchettato: `codice` è il nucleo, `resto` i pezzi che arrivano dopo; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
  * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
  * require() che non si leggono da ferme; `rotti` i file con un errore di sintassi. PURA a parte la lettura dei sorgenti.
  */
 function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   const moduli = new Map();
   const testi = new Set();
+  const figli = new Map();
+  const testiDi = new Map();
   const assenti = new Set();
   const dinamici = [];
   const coda = ['/' + ingresso];
@@ -99,6 +129,9 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
     moduli.set(chiave, src);
     if (chiave.endsWith('.json')) continue;
     const cartella = posix.dirname(chiave);
+    const chiesti = [];
+    figli.set(chiave, chiesti);
+    const dopo = chiave === '/' + ingresso ? corpoDi(src, DOPO[ingresso]) : null;
     let usaFs = false;
     for (const m of src.matchAll(/\brequire\(([^()]*(?:\([^()]*\))?[^()]*)\)/g)) {
       if (inCommento(src, m.index)) continue;
@@ -117,46 +150,77 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
+        if (!dopo || m.index < dopo[0] || m.index > dopo[1]) chiesti.push(trovato);
         continue;
       }
       const nome = spec.replace(/^node:/, '');
       if (RIFATTI.has(nome)) { if (nome === 'fs') usaFs = true; continue; }
       if (!DELLA_SANDBOX.has(nome)) assenti.add(`${chiave.slice(1)} → ${spec}`);
     }
-    if (usaFs) for (const t of testiLetti(src, cartella, radice)) testi.add(t);
+    if (usaFs) {
+      const suoi = testiLetti(src, cartella, radice);
+      testiDi.set(chiave, suoi);
+      for (const t of suoi) testi.add(t);
+    }
   }
-  const fogli = [...testi].sort().map((t) => [t, fs.readFileSync(path.join(radice, t), 'utf8')]);
-  const parti = [
-    '// Generato da src/main/preloadPacchetto.js da ' + ingresso + ': non si modifica, si rigenera.',
-    '(function (richiestaDellaSandbox) {',
-    'const MODULI = {',
-  ];
+  const nucleo = new Set();
+  const daVedere = ['/' + ingresso];
+  while (daVedere.length) {
+    const chiave = daVedere.shift();
+    if (nucleo.has(chiave) || (DOPO[ingresso] && MAI_NEL_NUCLEO.has(chiave))) continue;
+    nucleo.add(chiave);
+    daVedere.push(...(figli.get(chiave) || []));
+  }
+  const testiSubito = new Set([...nucleo].flatMap((k) => [...(testiDi.get(k) || [])]));
   const rotti = [];
-  for (const [chiave, src] of moduli) {
-    parti.push(`// ── ${chiave.slice(1)}`);
+  const voce = (chiave) => {
+    const src = moduli.get(chiave);
     const corpo = chiave.endsWith('.json') ? `module.exports = ${src.trim()};` : `\n${src}\n`;
     const testa = 'function (exports, require, module, __filename, __dirname) {';
     // Come da disco: un file che non si legge cade da solo, al suo require, invece di spegnere tutto il pacchetto.
     try {
       new vm.Script(`void ${testa}${corpo}}`, { filename: chiave.slice(1) });
-      parti.push(`${JSON.stringify(chiave)}: ${testa}${corpo}},`);
+      return `// ── ${chiave.slice(1)}\n${JSON.stringify(chiave)}: ${testa}${corpo}},`;
     } catch (e) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
-      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${JSON.stringify(motivo)}); },`);
+      return `// ── ${chiave.slice(1)}\n${JSON.stringify(chiave)}: function () { throw new SyntaxError(${JSON.stringify(motivo)}); },`;
     }
+  };
+  const foglio = (t) => `${JSON.stringify(t)}: ${JSON.stringify(fs.readFileSync(path.join(radice, t), 'utf8'))},`;
+  const chiavi = [...moduli.keys()];
+  const nelResto = chiavi.filter((k) => !nucleo.has(k));
+  const testiDopo = [...testi].sort().filter((t) => !testiSubito.has(t));
+  const parti = [
+    '// Generato da src/main/preloadPacchetto.js da ' + ingresso + ': non si modifica, si rigenera.',
+    '(function (richiestaDellaSandbox) {',
+    'const MODULI = {', ...chiavi.filter((k) => nucleo.has(k)).map(voce), '};',
+    'const TESTI = {', ...[...testiSubito].sort().map(foglio), '};',
+    `const RESTO = ${JSON.stringify({ ingresso, moduli: nelResto, testi: testiDopo })};`,
+    `(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox, RESTO)(${JSON.stringify('/' + ingresso)});`,
+    '})(require);',
+  ];
+  const pezzi = [];
+  let pezzo = [];
+  let peso = 0;
+  const chiudi = () => {
+    if (pezzo.length) pezzi.push(soloAscii(`(globalThis.__filoResto ||= []).push({ MODULI: {\n${pezzo.filter((v) => v[0]).map((v) => v[1]).join('\n')}\n}, TESTI: {\n${pezzo.filter((v) => !v[0]).map((v) => v[1]).join('\n')}\n} });0`));
+    pezzo = [];
+    peso = 0;
+  };
+  for (const v of [...nelResto.map((k) => [true, voce(k)]), ...testiDopo.map((t) => [false, foglio(t)])]) {
+    if (peso && peso + v[1].length > PEZZO) chiudi();
+    pezzo.push(v);
+    peso += v[1].length;
   }
-  parti.push('};');
-  parti.push('const TESTI = {');
-  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${JSON.stringify(src)},`);
-  parti.push('};');
-  parti.push(`(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
-  parti.push('})(require);');
+  chiudi();
   return {
-    codice: parti.join('\n') + '\n',
-    moduli: [...moduli.keys()].map((k) => k.slice(1)),
-    testi: fogli.map(([k]) => k.slice(1)),
+    codice: soloAscii(parti.join('\n') + '\n'),
+    resto: pezzi.join(TAGLIO),
+    moduli: chiavi.map((k) => k.slice(1)),
+    nucleo: [...nucleo].map((k) => k.slice(1)),
+    testi: [...testi].sort().map((k) => k.slice(1)),
     assenti: [...assenti].sort(),
     dinamici,
     rotti,
@@ -164,7 +228,53 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
 }
 
 // Gira DENTRO il preload, nella sandbox: non vede niente di questo file, solo i suoi argomenti.
-function runtime(MODULI, TESTI, richiestaDellaSandbox) {
+function runtime(MODULI, TESTI, richiestaDellaSandbox, RESTO) {
+  const manca = new Set(RESTO ? RESTO.moduli : []);
+  const testiMancanti = new Set(RESTO ? RESTO.testi : []);
+  let presi = 0;
+  let quanti = null;
+  const accogli = () => {
+    const arrivati = globalThis.__filoResto || [];
+    delete globalThis.__filoResto;
+    for (const a of arrivati) {
+      Object.assign(MODULI, a.MODULI);
+      Object.assign(TESTI, a.TESTI);
+      for (const k of Object.keys(a.MODULI)) manca.delete(k);
+      for (const k of Object.keys(a.TESTI)) testiMancanti.delete(k);
+    }
+  };
+  // Un riquadro ospitato riceve tutto insieme (riquadriOspitati.js).
+  accogli();
+  // Nel mondo del preload (999 se la pagina ha il suo): lì la CSP della pagina non vale, e gira subito.
+  const esegui = (codice) => {
+    const { webFrame } = richiestaDellaSandbox('electron');
+    const url = 'filo-resto.js';
+    const p = process.contextIsolated ? webFrame.executeJavaScriptInIsolatedWorld(999, [{ code: codice, url }]) : webFrame.executeJavaScript(codice);
+    if (p && p.catch) p.catch(() => {});
+    accogli();
+  };
+  // Quello che manca, adesso: qualcuno lo chiede.
+  const tutto = () => {
+    if (quanti !== null && presi >= quanti) return;
+    const r = richiestaDellaSandbox('electron').ipcRenderer.sendSync('filo:resto-del-preload', RESTO.ingresso, presi);
+    if (!r || !Array.isArray(r.pezzi)) throw new Error('[Filo pacchetto] il resto del preload non arriva');
+    quanti = r.quanti;
+    for (const c of r.pezzi) { presi += 1; esegui(c); }
+  };
+  // Un pezzo alla volta, cedendo il passo alla pagina fra uno e l'altro.
+  const prepara = async () => {
+    const { ipcRenderer } = richiestaDellaSandbox('electron');
+    while ((manca.size || testiMancanti.size) && (quanti === null || presi < quanti)) {
+      const mio = presi;
+      const r = await ipcRenderer.invoke('filo:resto-del-preload', RESTO.ingresso, mio);
+      if (!r || typeof r.pezzo !== 'string') return;
+      // Nel frattempo qualcuno può averlo chiesto tutto.
+      if (presi !== mio) continue;
+      quanti = r.quanti;
+      presi += 1;
+      esegui(r.pezzo);
+    }
+  };
   const normalizza = (p) => {
     const fuori = [];
     for (const pezzo of String(p).split('/')) {
@@ -187,6 +297,7 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
   const archivio = {
     readFileSync(p) {
       const chiave = normalizza(p);
+      if (testiMancanti.has(chiave)) tutto();
       if (Object.prototype.hasOwnProperty.call(TESTI, chiave)) return TESTI[chiave];
       const e = new Error(`ENOENT: ${chiave} non è nel preload impacchettato (src/main/preloadPacchetto.js)`);
       e.code = 'ENOENT';
@@ -195,7 +306,7 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
     },
     existsSync(p) {
       const chiave = normalizza(p);
-      return Object.prototype.hasOwnProperty.call(TESTI, chiave) || Object.prototype.hasOwnProperty.call(MODULI, chiave);
+      return testiMancanti.has(chiave) || manca.has(chiave) || Object.prototype.hasOwnProperty.call(TESTI, chiave) || Object.prototype.hasOwnProperty.call(MODULI, chiave);
     },
   };
   // Il `url` della sandbox è quello vecchio (parse, format): domainToASCII e domainToUnicode, che il controllo dei link
@@ -269,7 +380,7 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
   const risolvi = (spec, cartella) => {
     const base = normalizza(spec.startsWith('/') ? spec : cartella + '/' + spec);
     for (const e of ['', '.js', '.json', '/index.js']) {
-      if (Object.prototype.hasOwnProperty.call(MODULI, base + e)) return base + e;
+      if (manca.has(base + e) || Object.prototype.hasOwnProperty.call(MODULI, base + e)) return base + e;
     }
     return null;
   };
@@ -287,11 +398,14 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
       throw e;
     }
     if (caricati[chiave]) return caricati[chiave].exports;
+    if (manca.has(chiave)) tutto();
     const module = { id: chiave, filename: chiave, exports: {}, loaded: false };
     caricati[chiave] = module;
     const dir = percorso.dirname(chiave);
     try {
-      MODULI[chiave].call(module.exports, module.exports, (s) => richiedi(s, dir), module, chiave, dir);
+      const sua = (s) => richiedi(s, dir);
+      sua.preparaResto = prepara;
+      MODULI[chiave].call(module.exports, module.exports, sua, module, chiave, dir);
     } catch (e) {
       // Come Node: un modulo caduto a metà non resta in memoria mezzo fatto.
       delete caricati[chiave];
@@ -305,7 +419,15 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox) {
 
 // Scrive solo se cambia, e mai a metà: più Filo che partono insieme (i test in parallelo) leggono un file intero.
 function scrivi(dest, opzioni) {
-  const { codice } = componi(opzioni);
+  const pacchetto = componi(opzioni);
+  scriviTesto(fileDelResto(dest), pacchetto.resto);
+  scriviTesto(dest, pacchetto.codice);
+  return pacchetto;
+}
+
+const fileDelResto = (dest) => dest.replace(/\.js$/, '.resto.js');
+
+function scriviTesto(dest, codice) {
   let uguale = false;
   try { uguale = fs.readFileSync(dest, 'utf8') === codice; } catch (_) {}
   if (uguale) return dest;
@@ -323,6 +445,20 @@ function scrivi(dest, opzioni) {
   return dest;
 }
 
+// Dai sorgenti: se nessuno dei file dentro è cambiato vale quello dell'avvio prima, come nel pacchetto.
+function daiSorgenti(dest, ingresso) {
+  const firma = dest.replace(/\.js$/, '.firma.json');
+  const segno = (f) => { const s = fs.statSync(path.join(RADICE, f)); return `${s.mtimeMs}:${s.size}`; };
+  try {
+    const f = JSON.parse(fs.readFileSync(firma, 'utf8'));
+    if (f.radice === RADICE && Object.entries(f.file).every(([k, v]) => segno(k) === v) && fs.existsSync(dest) && fs.existsSync(fileDelResto(dest))) return dest;
+  } catch (_) {}
+  const { moduli, testi } = scrivi(dest, { ingresso });
+  const file = Object.fromEntries([...moduli, ...testi, 'src/main/preloadPacchetto.js'].map((k) => [k, segno(k)]));
+  scriviTesto(firma, JSON.stringify({ radice: RADICE, file }));
+  return dest;
+}
+
 const scelti = new Map();
 // Il pacchetto di Filo usa il suo file e basta; senza (npm start, i test) si compone dai sorgenti di adesso.
 function percorsoDelPreload(ingresso = INGRESSO) {
@@ -334,10 +470,18 @@ function percorsoDelPreload(ingresso = INGRESSO) {
   if (app.isPackaged && fs.existsSync(nelPacchetto)) scelto = nelPacchetto;
   else {
     if (app.isPackaged) console.error('[preload impacchettato] manca nel pacchetto:', nelPacchetto, '— lo compongo adesso');
-    scelto = scrivi(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), { ingresso });
+    scelto = daiSorgenti(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), ingresso);
   }
   scelti.set(ingresso, scelto);
   return scelto;
+}
+
+const resti = new Map();
+/** I pezzi del resto di un preload; letti una volta sola, un byte a carattere. */
+function pezziDelResto(ingresso) {
+  if (!PACCHETTI[ingresso]) return [];
+  if (!resti.has(ingresso)) resti.set(ingresso, fs.readFileSync(fileDelResto(percorsoDelPreload(ingresso)), 'latin1').split(TAGLIO));
+  return resti.get(ingresso);
 }
 
 // build.beforePack di electron-builder, che chiama il `default` di questo modulo: scrive dai sorgenti di adesso, sempre
@@ -350,4 +494,4 @@ async function beforePack() {
   console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
 }
 
-module.exports = { componi, scrivi, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };
+module.exports = { componi, scrivi, fileDelResto, pezziDelResto, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

@@ -244,7 +244,7 @@ if (IS_FILO_ORIGIN) {
 function bootContentScripts() {
   if (!shouldInjectContentScripts()) return;
   injectContentScriptStyles();
-  dopo = require('./dopo-il-disegno.js')(window);
+  dopo = require('./dopo-il-disegno.js')(window, { prepara: require.preparaResto });
   loadContentScripts();
   dopo.parti();
 }

@@ -82,8 +82,75 @@ test('i fogli che i pannelli chiusi dei content script leggono viaggiano nel pac
     for (const n of fogli) assert.ok(pacchetto.testi.includes(`src/styles/${n}`), `${f} legge ${n}, che non è nel pacchetto`);
   }
   // Il testo dentro è quello del file, intero.
-  const r = runtime({}, eval(`(${pacchetto.codice.match(/const TESTI = (\{[\s\S]*?\n\});/)[1]})`), () => { throw new Error('no'); });
+  const r = aPezzi(pacchetto).richiedi;
   assert.equal(r('node:fs').readFileSync('/src/content/../styles/menu.css', 'utf8'), leggi('src', 'styles', 'menu.css'));
+});
+
+// Il pacchetto vero coi suoi moduli finti spenti: il resto arriva dal main come nell'app, e si conta quante volte.
+function aPezzi(p, { ingresso = 'src/preload/page-preload.js' } = {}) {
+  const pezzi = p.resto.split('\n//--- pezzo ---\n');
+  const giri = { subito: 0, aPezzi: 0 };
+  const electron = {
+    webFrame: { executeJavaScript: (c) => { (0, eval)(c); return Promise.resolve(0); } },
+    ipcRenderer: {
+      sendSync: (canale, i, da) => { assert.equal(canale, 'filo:resto-del-preload'); assert.equal(i, ingresso); giri.subito += 1; return { quanti: pezzi.length, pezzi: pezzi.slice(da) }; },
+      invoke: async (canale, i, n) => { giri.aPezzi += 1; return { quanti: pezzi.length, pezzo: pezzi[n] }; },
+    },
+  };
+  const RESTO = JSON.parse(p.codice.match(/^const RESTO = (.*);$/m)[1]);
+  const mod = {};
+  const richiedi = runtime({ '/a.js': new Function('exports', 'require', 'module', 'module.exports = require;') }, {}, () => electron, RESTO);
+  mod.richiedi = richiedi;
+  mod.prepara = richiedi('/a.js').preparaResto;
+  return { ...mod, giri, pezzi };
+}
+
+test('il nucleo resta piccolo: quello che serve prima del disegno, e niente di quello che carica loadScripts', () => {
+  for (const [ingresso, tetto] of [['src/preload/page-preload.js', 1_100_000], ['src/preload/internal-preload.js', 450_000]]) {
+    const p = componi({ ingresso });
+    assert.ok(p.codice.length < tetto, `${ingresso}: ${p.codice.length} caratteri letti da ogni pagina prima di cominciare`);
+    for (const f of ['src/content/content.js', 'src/content/sidebar.js', 'src/shared/prompts.js']) {
+      assert.ok(p.moduli.includes(f) && !p.nucleo.includes(f), `${f} è tornato nel nucleo`);
+    }
+    // Un carattere solo fuori da ASCII raddoppia la memoria di tutto il testo in ogni pagina.
+    assert.doesNotMatch(p.codice + p.resto, /[^\x00-\x7f]/);
+  }
+});
+
+test('il resto arriva una volta sola: a pezzi quando la pagina è ferma, tutto insieme se qualcuno lo chiede prima', async () => {
+  const piano = aPezzi(pacchetto);
+  await piano.prepara();
+  assert.equal(piano.giri.aPezzi, piano.pezzi.length);
+  piano.richiedi('/src/shared/qr.js');
+  assert.equal(piano.giri.subito, 0, 'già arrivato: nessuna attesa');
+
+  const fretta = aPezzi(pacchetto);
+  const inCorso = fretta.prepara();
+  fretta.richiedi('/src/shared/qr.js');
+  assert.equal(fretta.giri.subito, 1);
+  await inCorso;
+  fretta.richiedi('/src/shared/trascrizioneRighe.js');
+  assert.equal(fretta.giri.subito, 1);
+  assert.ok(fretta.giri.aPezzi <= 1, 'dopo la fretta non si richiede niente');
+});
+
+test('un carattere fuori da ASCII vale lo stesso dopo il pacchetto: stringhe, espressioni, barre', () => {
+  const dir = cartellaTemporanea('filo-pacchetto-');
+  try {
+    mkdirSync(join(dir, 'src', 'preload'), { recursive: true });
+    const src = "module.exports = ['è 😀 …', /[à-ù’]\\é/.source.length, /^[😀-😂]$/u.test('😁'), '\\\\è', `“${1}”`, new RegExp(String.raw`[•«]`).test('«')];";
+    writeFileSync(join(dir, 'src', 'preload', 'page-preload.js'), src);
+    const { codice } = componi({ radice: dir });
+    assert.doesNotMatch(codice, /[^\x00-\x7f]/);
+    const m = { exports: {} };
+    new Function('module', src)(m);
+    const corpo = codice.match(/"\/src\/preload\/page-preload\.js": function \([^)]*\) \{\n([\s\S]*?)\n\},/)[1];
+    const n = { exports: {} };
+    new Function('module', corpo)(n);
+    // La lunghezza del sorgente di un'espressione cambia; quello che riconosce no.
+    m.exports[1] = n.exports[1] = 0;
+    assert.deepEqual(n.exports, m.exports);
+  } finally { togliCartella(dir); }
 });
 
 // Un preload finto: moduli scritti qui, con la stessa `require` del pacchetto.
@@ -165,7 +232,7 @@ test('scrivi() mette il file intero e non lo riscrive se non cambia', () => {
     const prima = statSync(dest).mtimeMs;
     scrivi(dest);
     assert.equal(statSync(dest).mtimeMs, prima);
-    assert.deepEqual(readdirSync(dirname(dest)), ['page-preload.js'], 'nessun file provvisorio lasciato indietro');
+    assert.deepEqual(readdirSync(dirname(dest)), ['page-preload.js', 'page-preload.resto.js'], 'nessun file provvisorio lasciato indietro');
   } finally { togliCartella(dir); }
 });
 
@@ -202,6 +269,6 @@ test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornan
     assert.doesNotMatch(src, /contextIsolation:\s*false/, `${f}: senza isolamento`);
   }
   const tabs = sorgenteSchede();
-  assert.match(tabs, /sandbox: !isInternal,/, 'le schede web nascono in sandbox; solo le interne, decise a parte, no');
+  assert.match(tabs, /sandbox: true,/, 'le schede nascono in sandbox, quelle di Filo comprese');
   assert.doesNotMatch(tabs, /page-preload\.js'\)/, 'le schede web usano il preload impacchettato, non quello da disco');
 });

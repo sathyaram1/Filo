@@ -224,6 +224,17 @@ function registerIpcHandlers() {
   require('./services/contatoriTempi').ascolta(() => globalThis.SN_CONTATORI_TEMPI_MAIN, ipcMain);
   require('./services/contatoriTempi').seguiNavigazioni(() => globalThis.SN_CONTATORI_TEMPI_MAIN, app);
 
+  // Il codice di Filo che il preload fa arrivare dopo il primo disegno: a pezzi, o tutto se qualcosa lo chiede prima.
+  const { pezziDelResto } = require('./preloadPacchetto');
+  ipcMain.on('filo:resto-del-preload', (event, ingresso, da) => {
+    const tutti = pezziDelResto(String(ingresso));
+    event.returnValue = { quanti: tutti.length, pezzi: tutti.slice(Number(da) || 0) };
+  });
+  ipcMain.handle('filo:resto-del-preload', (_event, ingresso, quale) => {
+    const tutti = pezziDelResto(String(ingresso));
+    return { quanti: tutti.length, pezzo: tutti[Number(quale) || 0] };
+  });
+
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
     event.returnValue = {

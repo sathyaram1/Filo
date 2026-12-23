@@ -159,7 +159,7 @@ const PAGINE_SENZA_INTERNAL_PRELOAD = new Set(['menu', 'riquadri']);
 function globaliDelPreloadInterno() {
   const out = new Map();
   const corpo = corpoFunzione(internalSrc, 'loadContentScripts');
-  for (const m of corpo.matchAll(/safe\(path\.join\((\w+)((?:,\s*'[^']*')+)\)(?:,\s*'(\w+)')?\)/g)) {
+  for (const m of corpo.matchAll(/safe\(\(\) => require\(path\.join\((\w+)((?:,\s*'[^']*')+)\)\)(?:,\s*'(\w+)')?\)/g)) {
     const pezzi = [...m[2].matchAll(/'([^']*)'/g)].map((x) => x[1]);
     out.set(posix.normalize(posix.join(BASI[m[1]], ...pezzi)), m[3] || '');
   }
