@@ -226,5 +226,5 @@
     return { cmd: m[1] ?? m[2], ctx: { ...ctx, shell: CMD.test(cmd) ? 'cmd' : 'powershell' } };
   }
 
-  Object.assign(P, { rigaDiRete, altraShell, PROGRAMMA_DI_RETE: PROGRAMMA, PRIMA_DEL_PROGRAMMA: PRIMA, lanciatoDa });
+  Object.assign(P, { rigaDiRete, altraShell, DI_RETE,PROGRAMMA_DI_RETE: PROGRAMMA, PRIMA_DEL_PROGRAMMA: PRIMA, lanciatoDa });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
