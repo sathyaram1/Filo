@@ -121,7 +121,7 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
   const cambia = (cosa) => {
     Object.assign(scena, cosa);
     writeFileSync(join(casa, 'scena.json'), JSON.stringify({
-      rete: {}, chiede: [serve], tollera: [], telefoni: '', zip, strumenti, pubblicati: Object.fromEntries(lib.map((l) => [`${l.deposito}/${l.via}`, l.contenuto])),
+      rete: {}, chiede: [serve], tollera: [], provvisori: [], telefoni: '', zip, strumenti, pubblicati: Object.fromEntries(lib.map((l) => [`${l.deposito}/${l.via}`, l.contenuto])),
       distribuzione: readFileSync(join(repo, 'android/gradle/wrapper/gradle-wrapper.properties'), 'utf8').match(/distributions\/(.+)\.zip/)[1],
       fileImpronte: join(repo, IMPRONTE), impronte: '', ...scena,
     }));
