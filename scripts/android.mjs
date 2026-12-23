@@ -199,7 +199,7 @@ async function scarica(cartella, lista, sbloccati = () => []) {
       throw new Fermo(`Librerie: ${giri} tentativi, e la rete rifiuta ancora${tempoFinito() ? ` (fermo dopo ${MINUTI} minuti)` : ''}. Mancano ${rifiutati.length}: ${rifiutati.map(nomeDi).join(', ')}.\n${RESTA}`);
     }
     const attesa = pausaDopo(giri, PAUSA_MASSIMA);
-    console.log(`  Librerie, giro ${giri}: ${rifiutati.length} rifiutate dalla rete su ${restano.length} in ${secondi(inizio)}, riprovo fra ${attesa / 1000} s`);
+    console.log(`  Librerie, giro ${giri}: ${rifiutati.length} rifiutate dalla rete su ${delGiro.size} in ${secondi(inizio)}, riprovo fra ${attesa / 1000} s`);
     await pausa(attesa);
     restano = rifiutati;
   }
