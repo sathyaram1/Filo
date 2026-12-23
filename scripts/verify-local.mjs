@@ -36,10 +36,11 @@
 //     nella riga: nel riassunto il livello si cita a parole («il livello 2»).
 //     Ogni rilievo col «?» porta la sua domanda, con `--domanda <file.json>`.
 //
-//   node scripts/verify-local.mjs domande [<N> "<titolo>"]
+//   node scripts/verify-local.mjs domande [<N> <codice>]
 //     A lavoro fuso apre all'owner le domande dei rilievi corretti con la
 //     consigliata, sulla pratica del lavoro (lo fa già npm run finish). Con un
-//     numero, quella di un rilievo lasciato fuori, sul feedback aperto per lui.
+//     numero, quella di un rilievo lasciato fuori, sul feedback aperto per lui:
+//     il codice lo stampa la critica, e «domande» da solo lo ristampa.
 //
 //   node scripts/verify-local.mjs pulizia
 //     Lo lancia chi ha registrato una critica che manda a correggere e mette
