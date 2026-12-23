@@ -146,6 +146,7 @@
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         bluetoothPreferiti: 'bluetoothPreferiti',
         scorciatoieFilo: 'scorciatoie.*',
+        'sec-scorciatoie': 'combinazioni',
         doppioToccoLettere: 'doppioTocco.lettere',
         autonomia: 'autonomia.livello',
         altreAppElenco: 'altreApp.applicazioni',
