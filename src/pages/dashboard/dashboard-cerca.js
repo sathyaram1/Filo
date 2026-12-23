@@ -351,7 +351,8 @@
     // Dal tasto ai risultati a schermo (#3181): solo per una ricerca nata da una battuta.
     const t0 = tastoDellaRicerca;
     tastoDellaRicerca = 0;
-    if (q.length < 2) { svuotaRisultati(); return; }
+    const lente = campo.parentElement.querySelector('.dash-cerca-lente');
+    if (q.length < 2) { global.SN_MOTO.inCorso(lente, false); svuotaRisultati(); return; }
     // Una risposta che arriva subito non muove la lente: a ogni tasto sarebbe un tremolio.
     const lente = campo.parentElement.querySelector('.dash-cerca-lente');
     const lunga = setTimeout(() => { if (mio === giro) global.SN_MOTO.inCorso(lente, true); }, 200);
