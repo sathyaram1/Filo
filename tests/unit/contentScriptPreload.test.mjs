@@ -33,6 +33,8 @@ const DIFFERENZE = {
     'src/shared/campoAccesso.js': 'campi di accesso dei siti a cui proporre l\'email: le pagine interne sono di Filo',
     'src/content/campoCoperto.js': 'quali campi l\'utente non vede, per la proposta dell\'email: niente proposte sulle pagine di Filo',
     'src/content/propostaEmail.js': 'l\'email dell\'account proposta nei campi di accesso: niente proposte sulle pagine di Filo',
+    'src/shared/campoCredenziali.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
+    'src/content/campiDelModulo.js': 'quale dato salvato chiede un campo di un sito: le pagine di Filo non ne ricevono',
     'src/shared/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/testoDeiCampi.js': 'il testo scritto nei campi dei siti che non si perde: si conserva solo su http e https',
     'src/content/riquadriSopraLaScheda.js': 'i riquadri nello strato sopra la scheda: sulle pagine di Filo restano nella pagina',
