@@ -298,7 +298,7 @@
     },
     SCRIVI_NELLA_PAGINA: (a) => {
       const b = a._bersaglio || {};
-      return b.etichetta ? aPezzi('⌨', ['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
+      return b.etichetta ? aPezzi(['Scritto nel campo ', fra(corto(b.etichetta, 60))]) : { icon: '⌨', text: 'Scritto in un campo' };
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
@@ -912,7 +912,7 @@
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
       // Intero: la misura della riga d'archivio (SN_ESITO) lo accorcia, coi suoi pezzi, solo oltre una riga lunga (#2935).
-      return aPezzi('⌨', ['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
+      return aPezzi(['Comando eseguito', ...(c ? [' · ', suo(c)] : [])]);
     },
     LEZIONE_IMPARATA: (a) => rigaLezioneImparata(a),
   };
