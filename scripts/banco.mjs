@@ -130,7 +130,12 @@ async function main() {
       if (opt.commit) { const a = alberoDel(opt.commit); temporanei.push(a); app = a.cartella; }
       if (opt.contro) {
         if (eCartella(opt.contro)) contro = resolve(opt.contro);
-        else { const a = alberoDel(opt.contro); temporanei.push(a); contro = a.cartella; }
+        else {
+          // Alla pari anche per cartella: su Windows lo stesso commit partiva 190 ms dopo da qui che da un worktree nuovo.
+          const { sha, modificato } = commitDi(app);
+          if (!opt.commit && !opt.app && sha && !modificato) { const b = alberoDel(sha); temporanei.push(b); app = b.cartella; }
+          const a = alberoDel(opt.contro); temporanei.push(a); contro = a.cartella;
+        }
       }
     } catch (e) {
       console.error(`Un commit chiesto non si apre in un worktree: ${String(e.stderr || e.message).trim().split('\n')[0]}`);
