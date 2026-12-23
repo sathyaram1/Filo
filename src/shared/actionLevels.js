@@ -28,7 +28,7 @@
   };
   const letturaDetta = (quale) => {
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
-    return global.SN_SISTEMA.LETTURE_DETTE[quale];
+    return global.SN_SISTEMA.FRASI_LETTO[quale];
   };
 
   // Dove va un'icona chiesta a parole: la barra, il suo «Altro…», la fila del tasto destro di un contesto (#1434).
