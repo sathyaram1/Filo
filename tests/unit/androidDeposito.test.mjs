@@ -9,7 +9,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { PLUGIN } from '../helpers/androidFinto.mjs';
-import { cercati, colNomeVero, haIlModulo, leggiRisposta, mancanti, nelDeposito, nomeDi, previsti } from '../../scripts/lib/android-deposito.mjs';
+import { aperti, cercati, colNomeVero, haIlModulo, leggiRisposta, mancanti, nelDeposito, nomeDi, previsti, senzaDebug } from '../../scripts/lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
