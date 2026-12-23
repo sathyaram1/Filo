@@ -630,10 +630,10 @@ async function quante(sender, tipo) {
 function impostazioni(merged) {
   const o = opzioni(merged);
   for (const p of istanze) {
-    if (!o.attiva || (p.c && p.c.incognito && !o.incognito)) { p.fine(); continue; }
+    p.opz = o;
     p.tema = temaDi(merged);
     if (p.c) p.posa();
   }
 }
 
-module.exports = { PropostaEmail, daContenuto, impostazioni, _test: { opzioni, ammessa, pulisci, ARMA_MS } };
+module.exports = { PropostaEmail, daContenuto, impostazioni, quante, inIncognito, paginaWeb, finestraConLaBarra, apriPassword, _test: { opzioni, pulisci, ARMA_MS } };
