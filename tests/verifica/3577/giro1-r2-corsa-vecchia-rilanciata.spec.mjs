@@ -14,7 +14,7 @@ const COMANDO = ['scripts/release-android.mjs', 'scripts/android-rilascio.mjs'].
 const REPO = 'prova/filo';
 
 test('r2 la corsa di un commit più vecchio di quello uscito non prepara una versione nuova', async () => {
-  const casa = mkdtempSync(join(tmpdir(), 'filo-3577-'));
+  const casa = cartellaTemporanea('filo-3577-');
   const git = (...a) => execFileSync('git', ['-c', 'user.name=p', '-c', 'user.email=p@p', ...a], { cwd: casa, encoding: 'utf8' }).trim();
   mkdirSync(join(casa, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(casa, 'android'));
