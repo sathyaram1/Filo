@@ -22,14 +22,14 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
   const page = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
   await entra(page, { u: 'anna', p: SEGRETO });
   const vista = await avvisi();
-  await expect(bottone(vista,'Salva')).toBeVisible({ timeout: 15000 });
-  await expect(avviso(vista,'Salvo la password di anna')).toBeVisible();
+  await expect(bottone(vista, 'Salva')).toBeVisible({ timeout: 15000 });
+  await expect(avviso(vista, 'Salvo la password di anna')).toBeVisible();
   await vista.screenshot({ path: 'tests/.shots/password-salva-avviso.png' });
   expect(JSON.stringify(await spia.tutti())).not.toContain(SEGRETO);
   expect((await salvate(app)).accessi, 'prima del sì non è scritto niente').toEqual([]);
-  await bottone(vista,'Salva').click();
+  await bottone(vista, 'Salva').click();
   await expect.poll(async () => (await salvate(app)).accessi).toMatchObject([{ origine: testServer.origin, utente: 'anna', password: SEGRETO }]);
-  await expect(avviso(vista,'Password salvata.')).toBeVisible();
+  await expect(avviso(vista, 'Password salvata.')).toBeVisible();
 
   const domande = async () => (await spia.testi()).filter((t) => /\?$/.test(t));
   const ancora = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
@@ -40,7 +40,7 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
 
   const nuova = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
   await entra(nuova, { u: 'anna', p: 'Un-Altra-88' });
-  await bottone(vista,'Aggiorna').click({ timeout: 15000 });
+  await bottone(vista, 'Aggiorna').click({ timeout: 15000 });
   await expect.poll(async () => (await salvate(app)).accessi.map((x) => x.password)).toEqual(['Un-Altra-88']);
   // Quella di prima si ritrova.
   expect((await salvate(app)).cestino.map((c) => c.voce.password)).toEqual([SEGRETO]);
@@ -56,7 +56,7 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
   expect(await spia.testi()).toEqual([]);
   await entra(page, { u: 'bruno', p: 'Giusta-12!' });
   const vista = await avvisi();
-  await bottone(vista,'Mai per questo sito').click({ timeout: 15000 });
+  await bottone(vista, 'Mai per questo sito').click({ timeout: 15000 });
   await expect.poll(async () => (await salvate(app)).mai).toEqual([testServer.origin]);
   expect((await salvate(app)).accessi).toEqual([]);
   const quante = (await spia.testi()).length;
@@ -75,7 +75,7 @@ test('nome utente e password in due pagine: la proposta li mette insieme', async
   await page.waitForSelector('#p');
   await entra(page, { p: SEGRETO });
   const vista = await avvisi();
-  await bottone(vista,'Salva').click({ timeout: 15000 });
+  await bottone(vista, 'Salva').click({ timeout: 15000 });
   await expect.poll(async () => (await salvate(app)).accessi).toMatchObject([{ utente: 'carla', password: SEGRETO }]);
 });
 
@@ -86,9 +86,9 @@ test('un indirizzo e una carta usati in una cassa si propongono; il codice di si
     <input id="k" autocomplete="cc-number"><input id="e" autocomplete="cc-exp" placeholder="MM/AA"><input id="s" autocomplete="cc-csc" name="cvc">`));
   await entra(page, { n: 'Anna Rossi', v: 'Via Roma 1', c: 'Forlì', z: '47121', k: '4111 1111 1111 1111', e: '07/31', s: '987' });
   const vista = await avvisi();
-  await expect(avviso(vista,'Salvo la carta Visa •••• 1111')).toBeVisible({ timeout: 15000 });
-  await bottone(vista,'Salva').first().click();
-  await bottone(vista,'Salva').first().click();
+  await expect(avviso(vista, 'Salvo la carta Visa •••• 1111')).toBeVisible({ timeout: 15000 });
+  await bottone(vista, 'Salva').first().click();
+  await bottone(vista, 'Salva').first().click();
   await expect.poll(async () => { const d = await salvate(app); return [d.indirizzi.length, d.carte.length]; }).toEqual([1, 1]);
   const d = await salvate(app);
   expect(d.indirizzi[0]).toMatchObject({ nome: 'Anna', cognome: 'Rossi', via: 'Via Roma 1', citta: 'Forlì', cap: '47121' });
@@ -103,8 +103,8 @@ test('in incognito, con l\'interruttore spento o senza portachiavi non si salva;
   const senza = await testServer.openReady(openTab, html);
   await entra(senza, { u: 'anna', p: SEGRETO });
   const vista = await avvisi();
-  await expect(avviso(vista,'in chiaro Filo non le scrive')).toBeVisible({ timeout: 15000 });
-  expect(await bottone(vista,'Salva').count()).toBe(0);
+  await expect(avviso(vista, 'in chiaro Filo non le scrive')).toBeVisible({ timeout: 15000 });
+  expect(await bottone(vista, 'Salva').count()).toBe(0);
   expect((await salvate(app)).accessi).toEqual([]);
 
   await riempi(app);
