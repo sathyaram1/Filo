@@ -306,6 +306,7 @@
     const attesa = global.SN_IMMAGINI_MODELLI.attesa(model);
     return {
       ...s,
+      attesa,
       breve: `${s.breve}${attesa ? ` · ${attesa}` : ''}`,
       testo: `${s.testo} Con ${IMMAGINI_AL_MESE} immagini, ${alMese(s, IMMAGINI_AL_MESE)}.${attesa ? ` Ognuna arriva in ${attesa}.` : ''}`,
     };
