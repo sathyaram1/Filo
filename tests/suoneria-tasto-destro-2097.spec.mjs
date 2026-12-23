@@ -46,7 +46,7 @@ test('tasto destro sull\'avviso: Posponi ferma la suoneria e il timer risuona fr
   test.setTimeout(60_000);
   await scaduti(app, [{ id: 't-pasta', label: 'Pasta', durataMs: 10 * MIN }]);
   await tastoDestroSullAvviso(shell);
-  await aspettaGriglia(app, ['Ferma', 'Posponi di 5 minuti', 'Ripeti con la stessa durata', 'Apri i timer', 'Cambia suoneria']);
+  await aspettaGriglia(app, ['Ferma', 'Posponi di 5 minuti', 'Posponi di 10 minuti', 'Ripeti con la stessa durata', 'Apri i timer', 'Cambia suoneria']);
   await fotoDelMenu(app, join(SHOTS, 'suoneria-tasto-destro-2097.png'));
   const t0 = Date.now();
   await scegli(app, 'Posponi di 5 minuti');
