@@ -126,5 +126,6 @@ poi il racconto; qui una riga in fondo, stesso titolo e una frase. Tetti, nomi e
 - **[Un archivio che cresce sta in file suoi, a sole aggiunte](patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md)** — Con `creaDeposito`, senza tetti; cancellare toglie davvero dal disco.
 - **[Il computer si legge senza permessi e finché serve](patterns/il-computer-si-legge-senza-permessi-e-finche-serve.md)** — Solo mentre qualcuno guarda; un dato che chiede permesso si omette.
 - **[Incolla lungo: un insertHTML al bordo di un blocco](patterns/incolla-lungo-un-inserthtml-al-bordo-di-un-blocco.md)** — Al bordo di un blocco con testo, mai dentro un paragrafo.
+- **[Si copia tutto, e la forma la sceglie chi incolla](patterns/si-copia-tutto-e-la-forma-la-sceglie-chi-incolla.md)** — Una voce sola, da `copiaUnica.js`; l'incolla guarda il campo e offre le altre.
 - **[Una copia si allinea confrontandola con la fonte, non con un segno messo al guasto](patterns/una-copia-si-allinea-confrontandola-con-la-fonte.md)** — Il confronto usa un'ora o un'impronta della fonte.
 - **[In una lista le frecce cambiano l'elemento visto](patterns/in-una-lista-le-frecce-cambiano-l-elemento-visto.md)** — Lo aprono come il clic; campi di testo e menu tengono le loro.
