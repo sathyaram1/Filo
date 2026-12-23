@@ -1470,8 +1470,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     corpo.className = 'sn-sidebar-attesa-corpo';
     corpo.hidden = true;
     wrap.append(testa, corpo);
-    conv.appendChild(wrap);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, wrap, catena);
 
     const t0 = Date.now();
     let ragionamento = '';
