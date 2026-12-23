@@ -177,7 +177,7 @@
         }),
       };
     }
-    const r = regola({ security: { privacy: dopo } });
+    const r = regola({ security: { privacy: { ...prima, ...dopo } } });
     const incognito = dopo && dopo.incognito && !dopo.livello;
     const id = incognito ? r.incognito : r.livello;
     const nome = nomeLivello(id);
