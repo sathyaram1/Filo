@@ -721,6 +721,7 @@ try {
   let ultimoGesto = 0;
   let ultimoDiFilo = 0;
   const Presenza = require('./presenza.js');
+  const { gestoSu } = require('./gesto-su.js');
   const suUiDiFilo = (e) => {
     const ui = globalThis.SN_FILO_UI;
     if (!ui || typeof ui.aperti !== 'function') return false;
