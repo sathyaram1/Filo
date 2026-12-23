@@ -1007,11 +1007,15 @@ Come funziona oggi (#1152):
   leggere arriva `assente` col perché). Se un principio risponde, lo applica e
   lo cita.
 - **Risposte automatiche.** Le scrive il compito «Gestisci la domanda» alla
-  nascita (§ 3.5, passo 3), non una revisione quotidiana: `esito.automatica`
+  nascita (§ 3.5, passi 3 e 4), non una revisione quotidiana: `esito.automatica`
   le porta nella scheda «Risposte automatiche». L'owner può riaprirle: la
   riapertura rimette la domanda fra quelle da rispondere e segna il principio
   come da rivedere (`principioContestato` sulla domanda da cui viene), così il
-  compito non lo riusa finché l'owner non risponde. Un'opzione con un'azione
+  compito non lo riusa finché l'owner non risponde. Una fuori dall'elenco
+  (`esito.fuoriElenco`) non ha un principio da contestare: la riapertura la
+  segna in `riapertaDa` (`fuoriElenco`, `il`, `rispostaIl`), e il recap del
+  manutentore conta quante ne sono state date e quante riaperte, il dato che
+  dice se l'elenco è giusto. Un'opzione con un'azione
   che esce (`invia_mail`) non si applica da una risposta automatica: la
   sceglie solo l'owner (§ 1.4), che legge la mail prima che parta.
 - **Revisione quotidiana** (§ 4). Lavora sulle domande per l'owner, tranne
