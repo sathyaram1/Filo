@@ -1,0 +1,396 @@
+// #2407 — la Batteria è un'app della colonna destra della home: quanto dura, la curva, chi consuma col suo tasto, il
+// suggerimento del modello, la modalità e la salute; le stesse cose dal tasto destro e dalla chat. Il computer è finto nel
+// main (letture e comandi del sistema); la stima, la ripartizione, la pagina e la sospensione di una scheda sono quelle vere.
+
+import { join } from 'node:path';
+import { test, expect } from './fixtures/electron.mjs';
+import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, confirmText } from './helpers/confirm.mjs';
+
+const SHOTS = join('tests', '.shots');
+const RESTO = { rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: [] }, volume: { livello: 25, muto: false }, wifi: { acceso: true } };
+const LEGGE_CONSIGLIO = '{"scelta": 1, "frase": "Teams è aperto da tre ore e pesa più dello schermo."}';
+
+// `scheda`: l'id di una scheda vera, che nel conto pesa come un gioco. `consiglio`: la risposta del modello, o null per chi non risponde.
+async function computerFinto(app, { livello = 62, inCarica = false, scheda = null, url = 'https://www.giochi.example/partita', consiglio = '{"scelta": 0}', aperti = false, comandabile = true, salute = { piena: 41, progetto: 50, cicli: 312 }, parziale = false, misuraMs = 0 } = {}) {
+  await app.evaluate(async (_, a) => {
+    const MIN = 60_000;
+    const ora = Date.now();
+    globalThis.__pc = { ...a.resto, batteria: { livello: a.livello, inCarica: a.inCarica, collegata: a.inCarica } };
+    globalThis.__bat = { chiusi: [], modalita: [], consigli: [], misure: 0 };
+    // Otto ore: scarica, due ore di carica, poi quattro ore di scarica costante fino al livello di adesso.
+    const punti = [];
+    const tratto = (da, a2, l0, l1, s) => { for (let m = da; m <= a2; m += 3) punti.push([ora - (480 - m) * MIN, Math.round(l0 + ((l1 - l0) * (m - da)) / (a2 - da)), s]); };
+    tratto(0, 117, 52, 31, 'b');
+    if (a.inCarica) tratto(120, 480, 31, a.livello, 'c');
+    else { tratto(120, 237, 31, 96, 'c'); tratto(240, 480, 96, a.livello, 'b'); }
+    globalThis.SN_BATTERIA_MAIN._perProve.storia(punti);
+    let giro = 0;
+    let modo = 'bilanciata';
+    const vivi = new Set(['ms-teams', 'spotify']);
+    globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
+      nuclei: 4,
+      async misura() {
+        giro += 1;
+        globalThis.__bat.misure += 1;
+        if (a.misuraMs) await new Promise((r) => setTimeout(r, a.misuraMs));
+        const p = (pid, nome, cpuS, titolo) => ({ pid, padre: 0, nome, cpuS, gpuS: 0, memoriaMB: 420, nato: ora - 200 * MIN, app: titolo ? { chiave: nome, nome: titolo, chiudi: nome } : null });
+        const tutti = [p(1, 'ms-teams', giro * 9, 'Microsoft Teams'), p(2, 'spotify', giro * 2.2, 'Spotify'), p(3, 'filo', 0, null), p(4, 'scheda', giro * 7, null), p(6, 'indicizza', giro * 1.5, null)];
+        return { ora: 1000 + giro * 10_000, gpu: false, luminosita: 70, processi: a.parziale ? [] : tutti.filter((x) => !x.app || vivi.has(x.nome)) };
+      },
+      filo: () => ({
+        ora: 1000 + giro * 10_000,
+        processi: [{ pid: 3, cpuS: giro * 0.5, memoriaMB: 260 }, { pid: 4, cpuS: giro * 7, memoriaMB: 610 }],
+        schede: a.scheda == null || globalThis.__bat.senzaScheda ? [] : [{ id: a.scheda, nome: 'Il gioco del serpente', url: a.url, pid: [4], usata: ora - 90 * MIN, motivo: null, davanti: false }],
+      }),
+      async modalita(m = null) { if (m) { modo = m; globalThis.__bat.modalita.push(m); } return { ok: true, attuale: modo, disponibili: ['risparmio', 'bilanciata', 'prestazioni'], comandabile: a.comandabile }; },
+      async salute() { return a.salute; },
+      async chiudi(n) { globalThis.__bat.chiusi.push(n); if (!a.aperti) vivi.delete(typeof n === 'string' ? n : 'ms-teams'); return { ok: true, chiuso: !a.aperti }; },
+    });
+    globalThis.SN_BATTERIA_MAIN._perProve.usaModelloFinto(async (m) => { globalThis.__bat.consigli.push(JSON.stringify(m)); if (a.consiglio === null) throw new Error('giù'); return a.consiglio; });
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+  }, { resto: RESTO, livello, inCarica, scheda, url, consiglio, aperti, comandabile, salute, parziale, misuraMs });
+}
+
+const fatti = (app) => app.evaluate(() => JSON.parse(JSON.stringify(globalThis.__bat)));
+const voce = (page) => page.locator('#altro .dash-sis-voce[data-voce="batteria"]');
+const appBat = (page) => page.locator('#batteriaApp');
+const riga = (page, nome) => appBat(page).locator('.dash-bat-riga', { hasText: nome });
+const modo = (page, id) => appBat(page).locator(`.dash-bat-modo[data-modalita="${id}"]`);
+const tema = (page, t) => page.evaluate((theme) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme } }), t);
+// Il mouse altrove: sotto il puntatore le sezioni aspettano a cambiare.
+const viaIlMouse = (page) => page.mouse.move(5, 5);
+
+test.afterEach(async ({ app }) => {
+  await app.evaluate(() => {
+    globalThis.SN_BATTERIA_MAIN._perProve.usaComputer(null);
+    globalThis.SN_BATTERIA_MAIN._perProve.ripristina();
+    globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
+  }).catch(() => {});
+  await ripristina(app).catch(() => {});
+});
+
+async function apri(page) {
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await voce(page).click();
+  await expect(appBat(page)).toBeVisible();
+  await viaIlMouse(page);
+}
+async function misurata(page) {
+  await expect(riga(page, 'Schermo')).toBeVisible({ timeout: 10_000 });
+}
+
+test('#2407 il clic sulla voce Batteria dà la colonna all\'app: livello, fino a che ora, curva, consumi, modalità e salute, al chiaro e al buio', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toHaveText('62%', { timeout: 8_000 });
+  await page.screenshot({ path: join(SHOTS, '2407-prima.png') });
+  // L'attesa si misura: la stima è locale e si vede subito, i consumi dopo le due letture dei processi.
+  const t0 = Date.now();
+  await voce(page).click();
+  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Fino alle \d{2}:\d{2}.*, se continui così$/);
+  const ms = Date.now() - t0;
+  await misurata(page);
+  test.info().annotations.push({ type: 'apertura dell\'app Batteria', description: `stima ${ms} ms, consumi ${Date.now() - t0} ms` });
+  expect(ms).toBeLessThan(1500);
+  await viaIlMouse(page);
+  await expect(appBat(page).locator('.dash-bat-livello')).toHaveText('62%');
+  await expect(page.locator('#right')).toHaveAttribute('data-app', 'batteria');
+  await expect(page.locator('#altro')).toBeHidden();
+  // La curva: i tratti a batteria e quello in carica, che non si distingue col solo colore.
+  await expect(appBat(page).locator('path.dash-bat-linea')).toHaveCount(3);
+  await expect(appBat(page).locator('path.dash-bat-linea.dash-bat-in-carica')).toHaveCount(1);
+  await expect(appBat(page).locator('.dash-bat-fulmine')).toHaveCount(1);
+  // I consumi: la parte più grossa prima, il totale è cento, e il titolo dice che è una stima.
+  const parti = (await appBat(page).locator('.dash-bat-riga .dash-bat-numero').allTextContents()).map((x) => parseInt(x, 10));
+  expect(parti.reduce((a, b) => a + b, 0)).toBe(100);
+  await expect(riga(page, 'Microsoft Teams')).toContainText('aperto da 3 ore');
+  await expect(appBat(page).locator('.dash-bt-titolo')).toHaveAttribute('title', /stima di Filo/);
+  await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'true');
+  await expect(appBat(page).locator('.dash-bat-salute')).toHaveText('Salute82%');
+  await expect(appBat(page).locator('.dash-bat-salute')).toHaveAttribute('title', /82% di quando era nuova, dopo 312 cicli/);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(SHOTS, '2407-app-batteria.png') });
+  // Il valore sotto il puntatore si legge sotto la curva.
+  await appBat(page).locator('.dash-bat-disegno').hover({ position: { x: 60, y: 20 } });
+  await expect(appBat(page).locator('.dash-bat-letto')).toHaveText(/^\d{2}:\d{2} · \d+%/);
+  await viaIlMouse(page);
+  await tema(page, 'dark');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(SHOTS, '2407-app-batteria-scuro.png') });
+  await tema(page, 'light');
+});
+
+test('#2407 Esc, la X, Indietro e il clic fuori tornano alla colonna di prima; il tasto destro sulla voce resta il riquadro rapido', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await page.keyboard.press('Escape');
+  await expect(appBat(page)).toBeHidden();
+  await expect(page.locator('#altro')).toBeVisible();
+  await expect(page.locator('#right')).not.toHaveAttribute('data-app', /./);
+  await expect(page.locator('#input')).toBeFocused();
+
+  await apri(page);
+  await appBat(page).locator('.dash-pannello-x').click();
+  await expect(appBat(page)).toBeHidden();
+
+  await apri(page);
+  const indirizzo = page.url();
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs).emit('app-command', { preventDefault() {} }, 'browser-backward'); });
+  await expect(appBat(page)).toBeHidden({ timeout: 5_000 });
+  expect(page.url()).toBe(indirizzo);
+
+  await apri(page);
+  await page.locator('#input').click();
+  await expect(appBat(page)).toBeHidden();
+
+  // Aperta e chiusa in fretta: una misura che arriva dopo non riapre e non disegna.
+  await apri(page);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(2_000);
+  await expect(appBat(page)).toBeHidden();
+  await expect(appBat(page).locator('*')).toHaveCount(0);
+
+  await voce(page).click({ button: 'right' });
+  await expect(page.locator('.dash-sis-box.sn-select-pop')).toBeVisible();
+  await expect(appBat(page)).toBeHidden();
+  await page.keyboard.press('Escape');
+});
+
+test('#2407 «Chiudi» su un programma chiede un secondo clic nello stesso punto, poi lo chiude e la riga se ne va', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await misurata(page);
+  const tasto = riga(page, 'Microsoft Teams').locator('.dash-bat-tasto');
+  const prima = await tasto.boundingBox();
+  await tasto.click();
+  await expect(tasto).toHaveText('Sicuro?');
+  const dopo = await tasto.boundingBox();
+  // Il secondo clic cade nel punto del primo.
+  const cx = prima.x + prima.width / 2;
+  expect(cx > dopo.x && cx < dopo.x + dopo.width).toBe(true);
+  expect((await fatti(app)).chiusi).toEqual([]);
+  await tasto.click();
+  await expect(riga(page, 'Microsoft Teams')).toHaveCount(0);
+  expect((await fatti(app)).chiusi).toHaveLength(1);
+  await expect(riga(page, 'Spotify')).toBeVisible();
+
+  // Dal tasto destro: la stessa cosa, con la sua conferma che dice cosa si rischia; «Annulla» non chiude.
+  await riga(page, 'Spotify').click({ button: 'right' });
+  await menuDi(page).voce('Chiudi').first().click();
+  expect(await confirmText(page)).toContain('salvalo prima');
+  await clickConfirm(page, 'cancel');
+  await expect(appBat(page)).toBeVisible();
+  expect((await fatti(app)).chiusi).toHaveLength(1);
+});
+
+test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta al suo posto e si ricarica quando ci torni', async ({ app, openTab, testServer }) => {
+  const url = testServer.html('<title>Il gioco del serpente</title><h1>Partita</h1>');
+  await openTab(url);
+  const pid = () => app.evaluate(({ BrowserWindow }, u) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.url === u);
+    return t ? { id: t.id, ferma: !!t._rinviata, titolo: t.title } : null;
+  }, url);
+  await expect.poll(async () => (await pid())?.titolo).toBe('Il gioco del serpente');
+  const { id } = await pid();
+  await app.evaluate(({ BrowserWindow }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    const h = tm.tabs.find((t) => String(t.url).startsWith('filo://newtab'));
+    if (h) tm.activate(h.id); else tm.open('filo://newtab/');
+  });
+  await computerFinto(app, { scheda: id, url });
+  const page = await home(app);
+  await apri(page);
+  const scheda = riga(page, 'Il gioco del serpente');
+  await expect(scheda).toBeVisible({ timeout: 10_000 });
+  await expect(scheda).toContainText('non la tocchi da 1 ora');
+  await page.screenshot({ path: join(SHOTS, '2407-app-batteria-scheda.png') });
+  await scheda.locator('.dash-bat-tasto', { hasText: 'Sospendi' }).click();
+  await expect(scheda).toHaveCount(0);
+  await expect.poll(pid).toEqual({ id, ferma: true, titolo: 'Il gioco del serpente' });
+  // Tornandoci la pagina c'è di nuovo.
+  await app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.activate(i), id);
+  await expect.poll(() => app.evaluate(async ({ BrowserWindow }, i) => {
+    const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs.find((x) => x.id === i);
+    return t.view.webContents.executeJavaScript('document.querySelector("h1")?.textContent || ""').catch(() => '');
+  }, id), { timeout: 15_000 }).toBe('Partita');
+});
+
+test('#2407 la modalità si cambia dai suoi tasti e dal tasto destro; dove il sistema non la lascia cambiare lo dice', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await misurata(page);
+  await modo(page, 'risparmio').click();
+  await expect(modo(page, 'risparmio')).toHaveAttribute('aria-checked', 'true');
+  await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'false');
+  await appBat(page).locator('.dash-bat-modalita').click({ button: 'right', position: { x: 4, y: 6 } });
+  await menuDi(page).voce('Metti prestazioni').first().click();
+  await expect(modo(page, 'prestazioni')).toHaveAttribute('aria-checked', 'true');
+  expect((await fatti(app)).modalita).toEqual(['risparmio', 'prestazioni']);
+  await page.keyboard.press('Escape');
+
+  await computerFinto(app, { comandabile: false, salute: null });
+  await apri(page);
+  await misurata(page);
+  await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'true');
+  await expect(modo(page, 'risparmio')).toHaveAttribute('title', /non si cambia/);
+  // Una salute che il sistema non dice è un trattino, non uno zero.
+  await expect(appBat(page).locator('.dash-bat-salute')).toHaveText('Salute–');
+  expect((await fatti(app)).modalita).toEqual([]);
+});
+
+test('#2407 il suggerimento lo sceglie il modello, col guadagno e il suo tasto; «Non adesso» lo toglie, e si spegne', async ({ app }) => {
+  await computerFinto(app, { consiglio: LEGGE_CONSIGLIO });
+  const page = await home(app);
+  await apri(page);
+  const c = appBat(page).locator('.dash-bat-consiglio');
+  await expect(c).toBeVisible({ timeout: 10_000 });
+  await expect(c).toContainText('Teams è aperto da tre ore');
+  await expect(c.locator('.dash-bat-guadagno')).toHaveText(/^circa .*(minut|or[ae]).* in più$/);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: join(SHOTS, '2407-app-batteria-consiglio.png') });
+  await tema(page, 'dark');
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(SHOTS, '2407-app-batteria-consiglio-scuro.png') });
+  await tema(page, 'light');
+
+  await c.click({ button: 'right' });
+  await menuDi(page).voce('Non adesso').first().click();
+  await expect(c).toBeHidden();
+  // Chiusa e riaperta: la mossa scartata non torna, e il modello non si richiama a ogni apertura.
+  await page.keyboard.press('Escape');
+  await apri(page);
+  await misurata(page);
+  await page.waitForTimeout(500);
+  await expect(c).toBeHidden();
+  expect((await fatti(app)).consigli).toHaveLength(1);
+
+  // Fatta la cosa consigliata, il consiglio se ne va con la sua riga.
+  await page.keyboard.press('Escape');
+  await computerFinto(app, { consiglio: LEGGE_CONSIGLIO });
+  await apri(page);
+  await expect(c).toBeVisible({ timeout: 10_000 });
+  await c.locator('.dash-bat-tasto').click();
+  await c.locator('.dash-bat-tasto', { hasText: 'Sicuro?' }).click();
+  await expect(c).toBeHidden();
+  await expect(riga(page, 'Microsoft Teams')).toHaveCount(0);
+  expect((await fatti(app)).chiusi).toHaveLength(1);
+
+  await appBat(page).locator('.dash-bat-testa').click({ button: 'right' });
+  await menuDi(page).voce('Spegni i suggerimenti').first().click();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).batteriaSuggerimenti)).toBe(false);
+  await page.keyboard.press('Escape');
+  await computerFinto(app, { consiglio: LEGGE_CONSIGLIO });
+  await apri(page);
+  await misurata(page);
+  await page.waitForTimeout(800);
+  await expect(c).toBeHidden();
+  expect((await fatti(app)).consigli).toEqual([]);
+});
+
+test('#2407 senza suggerimento da dare, o col modello giù, l\'app resta intera e muta', async ({ app }) => {
+  await computerFinto(app, { consiglio: null });
+  const page = await home(app);
+  await apri(page);
+  await misurata(page);
+  await expect.poll(async () => (await fatti(app)).consigli.length).toBe(1);
+  await page.waitForTimeout(300);
+  await expect(appBat(page).locator('.dash-bat-consiglio')).toBeHidden();
+  await expect(appBat(page).locator('.dash-sis-errore:visible')).toHaveCount(0);
+  await expect(riga(page, 'Microsoft Teams')).toBeVisible();
+});
+
+test('#2407 in carica dice quando è piena, e staccando la spina la frase cambia senza riaprire', async ({ app }) => {
+  await computerFinto(app, { inCarica: true, livello: 70 });
+  const page = await home(app);
+  await apri(page);
+  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Piena alle \d{2}:\d{2}/);
+  await misurata(page);
+  await app.evaluate(async () => {
+    globalThis.__pc = { ...globalThis.__pc, batteria: { livello: 70, inCarica: false, collegata: false } };
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+  });
+  await expect(appBat(page).locator('.dash-bat-frase')).not.toHaveText(/^Piena/, { timeout: 8_000 });
+});
+
+test('#2407 «Perché consuma?» lo chiede a Filo senza passargli il titolo della pagina, e una riga si trascina in chat', async ({ app }) => {
+  await computerFinto(app, { scheda: 'inventata' });
+  const page = await home(app);
+  await apri(page);
+  const scheda = riga(page, 'Il gioco del serpente');
+  await expect(scheda).toBeVisible({ timeout: 10_000 });
+  await scheda.dragTo(page.locator('#input'));
+  await expect(page.locator('#input')).toHaveValue(/Il gioco del serpente: circa il \d+% del consumo/);
+  await page.locator('#input').fill('');
+  await modelloFinto(app, [{ text: 'Il gioco disegna di continuo.' }]);
+  await apri(page).catch(() => {});
+  await expect(scheda).toBeVisible({ timeout: 10_000 });
+  // Il clic sulla riga apre gli stessi comandi del tasto destro.
+  await scheda.locator('.dash-sis-disp-nome').click();
+  await menuDi(page).voce('Perché consuma?').first().click();
+  await expect(page.getByText('Il gioco disegna di continuo.')).toBeVisible({ timeout: 15_000 });
+  const domanda = page.getByText(/Perché la scheda di giochi\.example consuma la batteria\?/).first();
+  await expect(domanda).toBeVisible();
+  await expect(domanda).not.toContainText('serpente');
+});
+
+test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo mette, chiudere un programma chiede conferma', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c1', name: 'BATTERIA', arguments: '{}' }] },
+    { text: 'Dura fino a stasera.' },
+  ]);
+  await chiedi(page, 'quanto mi dura la batteria?');
+  await expect(page.getByText('Dura fino a stasera.')).toBeVisible({ timeout: 15_000 });
+  const dette = await app.evaluate(() => JSON.stringify(globalThis.__chatFinta_calls));
+  // La stima c'è già nello stato, e l'azione porta chi consuma.
+  expect(dette).toContain('Durata: ');
+  expect(dette).toContain('Microsoft Teams');
+  await ripristina(app);
+
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c2', name: 'BATTERIA', arguments: '{"modalita":"risparmio"}' }] },
+    { text: 'Risparmio messo.' },
+  ]);
+  await chiedi(page, 'metti il risparmio');
+  await expect.poll(async () => (await fatti(app)).modalita, { timeout: 15_000 }).toEqual(['risparmio']);
+
+  const esegui = (azione, opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: 'conservativo' }));
+  const chiesta = await esegui({ type: 'BATTERIA', chiudi: 'teams' }, {});
+  expect(chiesta.executed).toBe(false);
+  expect(chiesta.describe).toContain('Microsoft Teams');
+  expect((await fatti(app)).chiusi).toEqual([]);
+  const fatta = await esegui({ type: 'BATTERIA', chiudi: 'teams' }, { confirmed: true });
+  expect(fatta.executed).toBe(true);
+  expect((await fatti(app)).chiusi).toHaveLength(1);
+});
+
+test('#2407 su un computer senza batteria la voce non c\'è e l\'app non si apre', async ({ app }) => {
+  await computerFinto(app);
+  await app.evaluate(async () => {
+    globalThis.__pc = { ...globalThis.__pc, batteria: null };
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+  });
+  const page = await home(app);
+  await expect(page.locator('#altro .dash-sis-voce[data-voce="rete"]')).toBeVisible({ timeout: 8_000 });
+  await expect(voce(page)).toBeHidden();
+  await page.evaluate(() => window.SN_DASH_BATTERIA.apri());
+  await expect(appBat(page)).toBeHidden();
+  await expect(page.locator('#altro')).toBeVisible();
+});
+
+test('#2407 se il sistema non dice gli altri programmi restano Filo e lo schermo, e il titolo lo dice', async ({ app }) => {
+  await computerFinto(app, { parziale: true });
+  const page = await home(app);
+  await apri(page);
+  await misurata(page);
+  await expect(riga(page, 'Microsoft Teams')).toHaveCount(0);
+  await expect(appBat(page).locator('.dash-bt-titolo')).toHaveAttribute('title', /non ha detto quanto lavorano gli altri programmi/);
+});
