@@ -2413,7 +2413,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       spegniSeguito();
     } else if (++passiDaSolo > MAX_PASSI_DA_SOLO) {
       if (session) session.esito = 'tetto_passi';
-      fermaPassiDaSolo(userAction, esterno, dopoDocumenti);
+      fermaPassiDaSolo(userAction, esterno, dopoDocumenti, catena);
       return;
     } else if (session) {
       session.passiDaSolo += 1;
