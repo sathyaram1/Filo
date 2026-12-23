@@ -1392,7 +1392,8 @@
     BARRA_SITI_AVVIA: 'barra_siti_avvia',         // { id } → { ok } | { ok:false, error }
     BARRA_SITI_CAMBIATA: 'barra_siti_cambiata',   // broadcast { voci }
     // La riflessione (#3450), solo pagine filo://. `cosa`: 'stato' → { ok, argomenti: [{ id, titolo }] }; 'fallo' e 'no',
-    // con { giorno, voce }, rispondono a una proposta → { ok } | { ok:false, error, digita? }.
+    // con { giorno, voce, confermato? }, rispondono a una proposta → { ok } | { ok:false, error, digita? }: con `digita`
+    // va scritta la parola, e poi si rimanda con `confermato`.
     FILO_RIFLESSIONE: 'filo_riflessione',
     // Una ricerca o un comando della barra della home, com'è andato: entra nel filo di chi l'ha scritto, mai nei contatori.
     FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati } → { ok }
