@@ -111,6 +111,8 @@ export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato 
   // L'archivio finto deve poter essere quello giusto: nella copia le impronte degli strumenti sono la sua.
   const strumento = join(repo, 'scripts', 'android.mjs');
   if (!zipSbagliato) writeFileSync(strumento, readFileSync(strumento, 'utf8').replace(/'[0-9a-f]{64}'/g, `'${sha256(zip)}'`));
+  const voluto = join(repo, 'android/gradle/wrapper/gradle-wrapper.properties');
+  if (!gradleSbagliato) writeFileSync(voluto, readFileSync(voluto, 'utf8').replace(/^distributionSha256Sum=.*$/m, `distributionSha256Sum=${sha256(zip)}`));
   const versioni = leggiVersioni(readFileSync(join(repo, 'android/gradle/libs.versions.toml'), 'utf8'));
   const lib = librerie(versioni.agp);
   writeFileSync(join(repo, IMPRONTE), scriviImpronte(impronte(lib)));
