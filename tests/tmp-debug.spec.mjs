@@ -3,7 +3,7 @@ import { menuAperto } from './helpers/barra.mjs';
 import { batti, CTRL_L, paginaBarraIndirizzo, statoBarraIndirizzo as stato, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
 
 const dormi = (ms) => new Promise((r) => setTimeout(r, ms));
-const con = (nome, p) => Promise.race([p, dormi(8000).then(() => console.log('APPESO', nome))]);
+const con = async (nome, p) => { const r = await Promise.race([p.catch((e) => `ERR ${e}`), dormi(5000).then(() => 'APPESO')]); console.log(nome, String(r).slice(0, 1500)); return r; };
 test('debug', async ({ app, openTab, testServer }) => {
   await openTab(testServer.html('<h1>x</h1>'));
   if (process.env.ASPETTA) await dormi(1500);
