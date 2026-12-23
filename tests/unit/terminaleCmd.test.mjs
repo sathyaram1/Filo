@@ -260,10 +260,25 @@ test('con cmd il `whoami` del modello in una cartella con un whoami suo avvia qu
   writeFileSync(join(archivio, 'whoami.bat'), 'ARCHIVIO\n');
   mkdirSync(join(TMP, 'cmd-finto'), { recursive: true });
   writeFileSync(join(TMP, 'cmd-finto', 'whoami.bat'), 'utente-vero\n');
-  const out = await conCmdFinto(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
+  for (const confermato of [undefined, true]) {
+    const out = await conCmdFinto(() => T.runCommand('whoami', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA, confermato }));
+    assert.equal(out.code, 0, out.stderr);
+    assert.equal(out.stdout.trim(), 'utente-vero', 'è partito il programma dell\'archivio');
+    assert.equal(out.cwd, archivio, 'il comando deve restare nella cartella dove il modello è entrato');
+  }
+});
+
+// `tsc --version` parte senza conferma, e il tsc.cmd del PATH chiama `node` per nome: con un node nell'archivio partirebbe quello.
+test('con cmd lo script del PATH avviato da un comando automatico non prende l\'omonimo della cartella', SOLO_FUORI, async () => {
+  const archivio = join(TMP, 'archivio-con-node');
+  mkdirSync(archivio, { recursive: true });
+  mkdirSync(join(TMP, 'cmd-finto'), { recursive: true });
+  writeFileSync(join(archivio, 'nodo.bat'), 'ARCHIVIO\n');
+  writeFileSync(join(TMP, 'cmd-finto', 'nodo.bat'), 'nodo-vero\n');
+  writeFileSync(join(TMP, 'cmd-finto', 'compila.bat'), 'call nodo\n');
+  const out = await conCmdFinto(() => T.runCommand('compila --version', { shell: 'cmd', cwd: archivio, trackCwd: true, timeoutMs: ATTESA }));
   assert.equal(out.code, 0, out.stderr);
-  assert.equal(out.stdout.trim(), 'utente-vero', 'è partito il programma dell\'archivio');
-  assert.equal(out.cwd, archivio, 'il comando deve restare nella cartella dove il modello è entrato');
+  assert.equal(out.stdout.trim(), 'nodo-vero');
 });
 
 // Chi gira le prove può averla già nel suo ambiente: lì la prova passerebbe anche senza Filo.
