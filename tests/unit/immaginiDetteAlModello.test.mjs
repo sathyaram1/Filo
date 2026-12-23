@@ -17,12 +17,26 @@ const R = globalThis.SN_RIGHE_ATTIVITA;
 
 const senzaModello = (dove) => O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', descrizione: 'un drago', _output: { descrizione: 'un drago', immagini: [], senzaModello: true, dove } }]);
 
-test('coi modelli predefiniti (i crediti) il modello dice che serve una chiave propria e di togliere i predefiniti', () => {
+test('coi modelli predefiniti senza un pittore il modello manda alla voce da aggiungere, senza chiedere una chiave', () => {
   const s = senzaModello('predefiniti');
   assert.match(s, /Immagine NON creata/);
-  assert.match(s, /serve una sua chiave/);
-  assert.match(s, /toglie «Usa modelli predefiniti»/);
-  assert.match(s, /alla voce «Immagini create in chat»/);
+  assert.match(s, /aggiungendo la voce «Immagini create in chat»/);
+  assert.doesNotMatch(s, /chiave/);
+});
+
+test('un errore che può passare: al modello va il motivo, e il bottone lo mette la pagina; spenta, dove si riaccende (#3497)', () => {
+  const con = (out) => O.observationsForPrompt([{ type: 'GENERA_IMMAGINE', _output: { descrizione: 'un drago', immagini: [], ...out } }]);
+  const s = con({ riprova: true, reason: 'non sono riuscito a disegnarla: il modello non ha finito in tempo.' });
+  assert.match(s, /il modello non ha finito in tempo/);
+  assert.match(s, /«Riprova»/);
+  assert.match(con({ spenta: true, reason: 'x' }), /Preferenze, «Crea immagini in chat»/);
+});
+
+test('lo strumento chiede le parole dell\'utente e offre le proporzioni che Filo sa mandare (#3497)', () => {
+  const t = globalThis.SN_ACTION_TOOLS;
+  const testo = JSON.stringify(t.toolsForHome ? t.toolsForHome() : t.TOOLS || t);
+  for (const p of globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI) assert.ok(testo.includes(`"${p}"`), p);
+  assert.match(testo, /le parole dell'utente, nella sua lingua/);
 });
 
 test('con i modelli scelti da sé il modello manda alla voce, senza parlare dei predefiniti', () => {
