@@ -78,7 +78,6 @@
         const a = pila.pop();
         if (!a || a.graffa !== (segno.t === '}')) return null;
         p = a.graffa || fam === 'cmd' ? nuovo({}) : a.fuori;
-        // `(…).Length` è attaccato, `$(…) x` no: la parola dopo ne comincia comunque una nuova.
       } else {
         p = nuovo({ tabella: pila.length > 0 && p.tabella, voci: p.voci, chiamata: fam === 'ps' && segno.t === '&', dalTubo: segno.t === '|' });
       }
