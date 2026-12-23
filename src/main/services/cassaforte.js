@@ -102,10 +102,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       for (const t of TIPI) for (const v of vecchi[t]) if (!dati[t].some((x) => x.id === v.id || UGUALI[t](x, v))) dati[t].push(v);
       for (const o of vecchi.mai) if (!dati.mai.includes(o)) dati.mai.push(o);
       for (const c of vecchi.cestino) if (!dati.cestino.some((x) => x.voce.id === c.voce.id)) dati.cestino.push(c);
-      cambiato = true;
       if (scrivi()) { try { require('node:fs').rmSync(f, { force: true }); } catch (_) {} }
     }
-    return cambiato;
   }
 
   function leggi() {
