@@ -658,7 +658,7 @@ function crea({ sistema = null } = {}) {
     const cosa = String(action.domanda || '').trim();
     let testo = '';
     try {
-      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa }) || '').trim();
+      testo = String(await leggi({ dataUrl: img.dataUrl, finestra: nome, domanda: String(domanda || '').trim(), cosa, diFilo: img.diFilo === true }) || '').trim();
     } catch (e) {
       const frase = (fraseErrore && fraseErrore(e)) || 'il modello che legge le immagini non ha risposto';
       return { executed: false, kept: false, output: { finestra: nome, tipo: f.tipo, filo: !!f.filo, errore: frase } };
