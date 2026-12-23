@@ -151,7 +151,7 @@ test('(a)(b) al 92%: chat su Haiku, spiegazione preparata ferma finché la chied
   expect(new Set(inLeggera)).toEqual(new Set([HAIKU]));
   // La cronologia mostra il modello che ha risposto davvero.
   const storia = await app.evaluate(async () => (await globalThis.SN_HISTORY?.list?.())?.slice?.(0, 5) || null).catch(() => null);
-  if (Array.isArray(storia) && storia.length) expect(storia.some((v) => v.model === 'anthropic/claude-haiku-4.5')).toBe(true);
+  if (Array.isArray(storia) && storia.length) expect(storia.some((v) => v.model === HAIKU)).toBe(true);
 
   // Il tasto destro su una parola: la spiegazione non si prepara da sola, al clic parte.
   const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Parola</title>'
