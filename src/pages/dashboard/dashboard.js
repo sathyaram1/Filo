@@ -168,7 +168,7 @@ Att.init({
     // La promessa dice quando la nota è scritta: la ripresa dopo i bottoni la aspetta (#1685.4).
     try {
       return send({
-        type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', actions: riuscita ? [type] : [],
+        type: MSG.FILO_CHAT_NOTE, id, text: '', role: 'filo', pagina: PAGINA, actions: riuscita ? [type] : [],
         ...(voce ? { esiti: [voce] } : {}), ...(ids.length ? { cambi: ids } : {}), ...(guardata ? { guardate: [guardata] } : {}),
       }).then(() => Coda.allinea()).catch(() => {});
     } catch (_) { return null; }
