@@ -753,6 +753,7 @@
       apriFeedback: (id, num) => apriFeedbackDi(id, num),
       descriviFeedback: (id, num, riserva) => descriviFeedbackDi(id, num, riserva),
       apriScheda: (tab) => selectTab(tab),
+      apriBozza: (img) => apriBozza(img),
       soloNonFidate: () => soloNonFidate,
       impostaSoloNonFidate: (v) => impostaSoloNonFidate(v),
     });
