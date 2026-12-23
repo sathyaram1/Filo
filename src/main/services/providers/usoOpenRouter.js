@@ -1,5 +1,5 @@
 // Legge il conto di una risposta di OpenRouter: costo, cache, ragionamento e chi ha servito. Pura, niente rete.
-// La usano openrouter.js e openrouterImmagini.js. Prove: tests/unit/openrouterUsage.test.mjs e i test del costo.
+// La usano openrouter.js e openrouterImmagini.js. Prove: tests/unit/costoByok.test.mjs.
 
 'use strict';
 
