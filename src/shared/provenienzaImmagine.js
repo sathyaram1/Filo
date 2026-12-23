@@ -1204,8 +1204,11 @@
       chi = { firma: storia.firma, generatore: storia.generatore };
     }
     let fid = fiducia(chi.firma, ancore, ancoreTsa, provvisorio);
-    const firmataInTempo = chi.firma.marca && marcaValida(chi.firma.marca, chi.firma.certificati[0], fid.ancoreTsa);
-    if (chi.firma.scaduto && !firmataInTempo) avvisi.push('certificato_scaduto');
+    const firmataInTempo = marcaValida(chi.firma.marca, chi.firma.certificati[0], fid.ancoreTsa);
+    // L'elenco provvisorio riguarda solo il passato: lì un certificato scaduto è la norma e non si segnala, salvo che
+    // una marca riconosciuta provi che la firma è stata fatta fuori dalla sua validità (#946.5, scelta dell'owner).
+    const siSegnala = fid.stato !== 'provvisorio' || marcaRiconosciuta(chi.firma.marca, fid.ancoreTsa);
+    if (chi.firma.scaduto && !firmataInTempo && siSegnala) avvisi.push('certificato_scaduto');
     if (chi.firma.catenaIntegra === false) avvisi.push('catena_rotta');
 
     // Un file cambiato dopo la firma chiama in causa chi ha firmato QUEI byte, cioè l'ultimo passo.
