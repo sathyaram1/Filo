@@ -171,8 +171,7 @@
       tutte();
     }
     global.document.addEventListener('visibilitychange', () => { if (!global.document.hidden) rileggi(); });
-    rileggi();
-    return { riga, tutte, rileggi };
+    return { riga, rileggi };
   }
 
   global.SN_ORDINE_HOST = {
