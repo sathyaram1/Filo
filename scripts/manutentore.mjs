@@ -2142,18 +2142,24 @@ export async function main(argvIn, { root = ROOT, env = process.env, urlServer =
       }
       // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
       const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
-      if (sc.ok === false) return esito(sc);
-      if (st.ok === false) return esito(st);
-      const ordine = st.ordine || [];
+      const bl = await bloccoDaRiscrivere(root, sha);
       if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
       const blocco = bl.blocco;
       if (!blocco) { console.error('RIFIUTATO: non trovo il blocco in cima alle novità.'); return 1; }
-      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, capacita: await indiceCapacita(root), schede: sc.schede, ordine, commit: bl.commit, motivo: bl.motivo })); return 0; }
-      const c = controllaNovita(consegna, { blocco, schede: sc.schede, ordine });
+      let mese = null;
+      let nonFidati = 0;
+      if (eMinor(blocco.version)) {
+        const m = await chiama(cred, 'novita.mese', { dopo: minorPrima(blocco.version) });
+        if (m.ok === false) return esito(m);
+        mese = righeDelMese({ versione: blocco.version, giorni: m.giorni || [], note: bl.note });
+        nonFidati = m.nonFidati || 0;
+      }
+      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, mese, nonFidati, capacita: manifesto.renderIndexForPrompt(), commit: bl.commit, motivo: bl.motivo })); return 0; }
+      const c = controllaNovita(consegna, { blocco, mese, manifesto });
       if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
       const r = await chiama(cred, 'novita', c.novita);
-      return esito(r, (x) => `Novità della ${x.versione} accettate dal server (${x.righe} righe): escono con la prossima pubblicazione, al posto delle righe che hai letto.`);
+      return esito(r, (x) => (c.novita.punti.length ? `Punti della ${x.versione} accettati dal server (${c.novita.punti.length}): escono con la prossima pubblicazione.`
+        : `Accettato: per la ${x.versione} il riquadro delle novità non compare.`));
     }
     case 'feedback': {
       const testo = (await leggiStdin()).trim();
