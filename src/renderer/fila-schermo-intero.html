@@ -4,20 +4,27 @@
   <meta charset="utf-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src filo:; style-src filo: 'unsafe-inline'; font-src filo: data:; img-src data:" />
   <title>Schede</title>
-  <link rel="stylesheet" href="filo://style/theme.css" />
+  <!-- La fila è quella della finestra: colori, misure e schede vengono dal suo foglio (#2097). -->
+  <link rel="stylesheet" href="filo://shell/shell.css" />
   <link rel="stylesheet" href="fila-schermo-intero.css" />
 </head>
 <body>
-  <div class="fila" id="fila">
-    <div class="schede" id="schede" role="tablist"></div>
-    <button class="tasto" id="nuova"></button>
-    <div class="vuoto"></div>
-    <button class="tasto" id="esci"></button>
+  <div class="tab-row" id="fila">
+    <div class="tabs" id="schede" role="tablist"></div>
+    <button class="tab-new" id="nuova" aria-label="Nuova scheda"></button>
+    <div class="tab-drag-spacer vuoto"></div>
+    <button class="tab-new" id="esci"></button>
   </div>
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/icons.js"></script>
+  <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/tabColor.js"></script>
+  <script src="filo://shared/nomiPermessi.js"></script>
+  <script src="filo://shared/osservaChat.js"></script>
+  <script src="filo://shared/menuLinguetta.js"></script>
   <script src="filo://shared/indirizziTrascinati.js"></script>
   <script src="link-su-scheda.js"></script>
+  <script src="fila-schede.js"></script>
   <script src="fila-schermo-intero.js"></script>
 </body>
 </html>
