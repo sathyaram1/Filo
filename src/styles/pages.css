@@ -837,6 +837,16 @@ em, i, cite, dfn, var, address { font-style: normal; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Da dove viene la voce: più piano del testo, e su una riga stretta è lei ad accorciarsi. */
+.sn-page .sn-clip-da {
+  flex: 0 1 auto;
+  max-width: 40%;
+  font-size: 12px;
+  color: var(--sn-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Voce tolta col puntatore sulla lista: resta barrata al suo posto finché esce,
    o le righe sotto salirebbero e il clic dopo colpirebbe la voce sbagliata. */
 .sn-page .sn-clip-gone { opacity: 0.5; }
