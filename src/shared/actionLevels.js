@@ -44,6 +44,11 @@
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
     ? { ...PAGINA_AGITA } : null);
   const PAGINA_AGITA = Object.freeze({ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' });
+  function fonteScaricamento(a) {
+    if (!global.SN_AGIRE_PAGINA && typeof require === 'function') require('./agirePagina.js');
+    return global.SN_AGIRE_PAGINA.testiDelloScaricamento(a).length
+      ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto nomi e scritte di un sito mentre scaricavo un file' } : null;
+  }
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
