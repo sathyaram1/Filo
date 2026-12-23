@@ -62,44 +62,21 @@
   document.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     const tab = schedaDi(e.target);
-    const cosa = tab ? 'scheda' : nuova.contains(e.target) ? 'nuova' : 'fila';
+    const cosa = tab ? 'scheda' : nuova.contains(e.target) ? 'nuova' : window.SN_MENU_FILA.menuPer(e.target);
     api.menu(cosa, tab ? tab.dataset.id : '', e.clientX, e.clientY);
   });
 
-  // Il nome di un tasto, e il titolo intero di una scheda solo quando si vede tagliato.
-  let attesa = null;
-  let sopra = null;
-  function ritardo() {
-    const ms = T.durataMs(T.effectiveValue('fumetto.ritardo', tokens));
-    return Number.isFinite(ms) ? ms : 350;
-  }
-  function suggerimentoDi(el) {
-    if (el.matches('.tab')) {
+  window.SN_NOMI_TASTI.collega(document, {
+    mostra: api.suggerimento,
+    nascondi: () => api.suggerimento('', 0, 0),
+    token: () => tokens,
+    // Il titolo intero di una scheda solo quando si vede tagliato: qui non c'è la carta dell'anteprima che lo dice.
+    testo: (el) => {
+      if (!el.matches('.tab')) return el.dataset.tip || '';
       const t = el.querySelector('.title');
       return t && t.scrollWidth > t.clientWidth ? t.textContent : '';
-    }
-    return el.dataset.tip || '';
-  }
-  function lascia() {
-    if (attesa) { clearTimeout(attesa); attesa = null; }
-    if (sopra) api.suggerimento('', 0, 0);
-    sopra = null;
-  }
-  document.addEventListener('mouseover', (e) => {
-    const el = e.target instanceof Element ? e.target.closest('[data-tip]') : null;
-    if (el === sopra) return;
-    lascia();
-    if (!el) return;
-    sopra = el;
-    attesa = setTimeout(() => {
-      const t = el.isConnected ? suggerimentoDi(el) : '';
-      if (!t) return;
-      const r = el.getBoundingClientRect();
-      api.suggerimento(t, Math.round(r.left + r.width / 2 - 60), Math.round(r.bottom + 6));
-    }, ritardo());
+    },
   });
-  document.addEventListener('mouseleave', lascia);
-  document.addEventListener('mousedown', lascia, true);
 
   window.SN_LINK_SU_SCHEDA?.ascolta(document, { fila, schede, nuova, manda: api.link });
 })();
