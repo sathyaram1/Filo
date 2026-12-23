@@ -74,7 +74,7 @@ class FinestreDellaPagina {
 
   // Come in un browser una pagina chiude la sua scheda se l'ha aperta una pagina, o se è ancora alla prima pagina.
   chiusaDallaPagina(wc) {
-    const tab = this.tabs.find((t) => t.view.webContents === wc);
+    const tab = [...this.tabs, ...this.inGiudizio].find((t) => t.view.webContents === wc);
     if (!tab || tab.isInternal !== false) return;
     let storia = 1;
     try { storia = wc.navigationHistory.length(); } catch (_) {}
