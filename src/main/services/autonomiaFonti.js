@@ -79,7 +79,9 @@ async function identitaDellUtente() {
     const ricordo = Object.values(mem || {}).filter((t) => typeof t === 'string').join('\n');
     nomi.push(...globalThis.SN_SEGNALAZIONE_ANONIMA.nomiDalRicordo(ricordo));
   } catch (_) {}
-  return { nomi, email };
+  let cartella = '';
+  try { cartella = require('node:os').homedir() || ''; } catch (_) {}
+  return { nomi, email, cartella };
 }
 // Riscrive la segnalazione PRIMA del riquadro: l'utente approva il testo che parte, e la richiesta e la conferma la
 // riscrivono uguale, così la firma della conferma combacia anche quando il client rimanda il testo del modello.
