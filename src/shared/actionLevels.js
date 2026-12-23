@@ -1477,7 +1477,7 @@
       campo: null,
       describe: (a) => {
         const r = Array.isArray(a && a._righe) ? a._righe : [];
-        const l = lezione({ testo: a && a.nuovo });
+        const l = correzione(a);
         if (r.length !== 1 || !l.testo || l.rifiuto) return 'Correggere una cosa che Filo ricorda';
         return ['Filo vuole correggere una riga della sua memoria.\n\nPrima:\n', cit(r[0]), '\n\nDopo:\n', cit(l.testo), `\n\n${RISCHIO_LEZIONE}`];
       },
