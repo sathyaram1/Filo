@@ -369,11 +369,11 @@
   // Le parole che dopo «password» ne dicono una proprietà, non il valore («password manager», «password policy»): un elenco
   // solo per le etichette del pavimento e per la password detta prima del suo nome (riservatiNelTesto.js, #2695.8).
   // «password field: …» o «password hash: …» restano etichette: lì il valore c'è davvero.
-  const PROPRIETA_PASSWORD = 'managers?|policy|reset|recovery|generator|hint|strength';
+  const PROPRIETA_PASSWORD = 'managers?|polic(?:y|ies)|reset|recovery|generator|hint|strength|length|requirements?|rules?';
   // L'annuncio con un modale davanti e un avverbio prima o dopo («dovrebbe essere», «will be», «è ancora», #2678.7): il
   // valore sta dopo di lui come dopo «è». Spazi senza a capo; il confine lo mette chi lo usa.
   const AVVERBI = 'sempre|ancora|ora|adesso|invece|attualmente|tuttora|già|anche|comunque|proprio|pure|di[^\\S\\n]+nuovo|now|still|always|currently|also|just|actually|again';
-  const MODALI = 'dovrebbe|potrebbe|deve|dovrà|può|potrà|should|must|might|could|would|will|may|can|shall';
+  const MODALI = 'dovrebbe|dovrebbero|potrebbe|potrebbero|deve|devi|devo|devono|dovrà|dovranno|può|puo|possono|potrà|potranno|should|must|might|could|would|will|may|can|shall';
   // Anche al passato e nei tempi composti («è diventata», «è stata cambiata in», «has been», «was set to», #2678.7), e
   // dopo chi l'ha cambiata («ho cambiato la password in …»): il verbo di cambio vale solo con «in», «a» o «to» dopo.
   const SP = '[^\\S\\n]+';
@@ -389,6 +389,11 @@
     + '|zmieni(?:łem|łam|ł|ła|łeś|łaś|ony|ona)|ustawi(?:łem|łam|ł|ła|łeś|łaś|ony|ona)';
   const CAMBI_EN = 'changed|set|updated|reset|replaced';
   const CAMBI = `${CAMBI_IT}|${CAMBI_EN}|chang[ée]e?|modifi[ée]e?|cambiad[ao]|modificad[ao]|actualizad[ao]|mudad[ao]`;
+  // Gli stessi all'infinito, per il titolo dei passi («Cambiare la password:») nel pavimento e nel correttore.
+  const CAMBI_INFINITI = 'cambiare|modificare|reimpostare|resettare|recuperare|aggiornare|ripristinare|sostituire|impostare'
+    + '|rinnovare|change|reset|recover|update|replace';
+  // Chi l'ha dimenticata o persa: un elenco solo per la domanda, il titolo dei passi e la risposta (pavimento e riservatiNelTesto.js).
+  const DIMENTICATA = 'dimentica[a-zà-ÿ]*|scordat[aoie]|smarrit[aoie]|pers[aoie]|forgot(?:ten)?|lost|oubli[a-zà-ÿ]*|olvid[a-zà-ÿ]*|vergessen';
   // Dopo chi l'ha cambiata la preposizione porta al valore nuovo, anche «da … a …» e «con …»; in tedesco il verbo
   // viene dopo il valore («das Passwort in «…» geändert»).
   const VERSO = 'in|a|to|into|con|with|da|from|en|à|por';
@@ -842,6 +847,31 @@
   // «con quella di Gmail2024»: dopo «di» c'è di chi è, non il valore.
   const DI_CHI = /^(?:di|del|della|dello|dell|of|for|per)$/i;
   const PREDEFINITO_DEL_VALORE = /(?<![\p{L}])(?:predefinit[oaie]|di\s+fabbrica|default|factory)(?![\p{L}])/iu;
+  // Il PIN di fabbrica sta sul manuale: si salta solo il numero che «predefinito» accompagna nello stesso inciso, senza un
+  // cambio, un «ora» o un «mio» in mezzo. Una regola sola per la protezione, il correttore e gli indirizzi (#2776).
+  const NUOVO_DEL_PIN = new RegExp(`(?<![\\p{L}])(?:${CAMBI}|${PARTICIPI}|${PASSATI}|ora|adesso|now|nuov[oaie]|new|mio|mia|my)(?![\\p{L}])`, 'iu');
+  // «Predefinito» accompagna solo il primo numero dopo di sé: quello che viene dopo un altro numero è il PIN vero
+  // («pin di fabbrica 0000 / pin attuale 4821», «… 0000 → 4821»), qualunque parola ci sia in mezzo.
+  function pinDiFabbrica(prima, nome, fra) {
+    const inciso = `${String(prima).split(',').pop()} ${nome} ${fra}`.split(',').pop()
+      .split(new RegExp(`(?<![\\p{L}\\p{N}])\\d{${MISURE_CIFRE.codice[0]},}`, 'u')).pop();
+    return PREDEFINITO_DEL_VALORE.test(inciso) && !NUOVO_DEL_PIN.test(inciso);
+  }
+  // Il PIN vero detto dopo quello di fabbrica, nella stessa frase: «era 0000 ma l'ho cambiato in 4821», «0000, il mio 4821».
+  function pinDopoQuelloDiFabbrica(resto, fabbrica) {
+    const s = String(resto);
+    const i = s.indexOf(fabbrica);
+    if (i < 0) return null;
+    const seguito = s.slice(i + fabbrica.length, i + fabbrica.length + 120).split(/[.!?](?:\s|$)|\n/)[0];
+    const [min, max] = MISURE_CIFRE.codice;
+    const m = new RegExp(`(?<![\\p{L}\\p{N}])(\\d{${min},${max}})(?![\\p{L}\\p{N}])`, 'u').exec(seguito);
+    if (!m || !NUOVO_DEL_PIN.test(seguito.slice(0, m.index))) return null;
+    const prec = (seguito.slice(0, m.index).trim().split(/\s+/).pop() || '').toLowerCase();
+    return annoDelDiscorso(prec, m[1]) ? null : m[1];
+  }
+  // Un anno dopo «nel», «dal», «since» dice quando, non il codice: «il pin è scaduto nel 2021».
+  const annoDelDiscorso = (prec, valore, inglese = false) => ANNO_VALORE.test(String(valore))
+    && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)));
   // «e il codice cliente è 2048»: il codice detto con un nome comune è un altro dato, e chiude come il prezzo (#3346).
   const DICE_UN_SEGRETO = /^(?:segret\p{L}*|sblocc\p{L}*|accesso|sicurezza|personale|pin|puk|unlock|secret|access|security|lock)$/iu;
   const codiceDAltro = (t) => {
@@ -856,8 +886,6 @@
       const password = !!n[3];
       const fine = n.index + n[0].length;
       const clausola = s.slice(Math.max(0, n.index - 80), n.index).split(/[.!?;,](?:\s|$)|\n/).pop();
-      // Il PIN di fabbrica sta sul manuale: non apre niente di nessuno (come per il pavimento).
-      if (PREDEFINITO_DEL_VALORE.test(clausola + s.slice(fine, fine + 60).split(/[.!?;](?:\s|$)|\n/)[0])) continue;
       let cambio = clausola.split(/[\s'’]+/).some((w) => UN_CAMBIO.test(w));
       let inglese = clausola.split(/[\s'’]+/).some((w) => CAMBIO_INGLESE.test(w));
       let presentato = false;
@@ -875,13 +903,13 @@
           const misura = MISURE_CIFRE.codice;
           const dopo = toks[k + 1] ? toks[k + 1][0].replace(/[.,;:!?)»”"']+$/, '') : '';
           if (password || !presentato || DI_CHI.test(prec) || nucleo.length < misura[0] || nucleo.length > misura[1] || UNITA.test(dopo) || /[%€$]/.test(coda)) break;
-          if (ANNO_VALORE.test(nucleo) && (/^(?:nel|dal|since)$/i.test(prec) || (inglese && /^in$/i.test(prec)))) break;
-          out.push({ valore: nucleo, regola: 'codice' });
+          if (annoDelDiscorso(prec, nucleo, inglese)) break;
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'codice' });
           presentato = true;
         } else if (password && presentato && (uscita ? passwordInUscita(nucleo) : sembraPassword(nucleo))
           && !(LUOGO_DEL_CAMBIO.test(prec) && /^\p{L}+$/u.test(nucleo)) && !DI_CHI.test(prec) && !PRESENTA_VALORE.test(parola)
           && !NEUTRA.test(parola)) {
-          out.push({ valore: nucleo, regola: 'password' });
+          if (!pinDiFabbrica(clausola, n[0], toks.slice(0, k).map((x) => x[0]).join(' '))) out.push({ valore: nucleo, regola: 'password' });
         } else if (PRESENTA_VALORE.test(parola)) {
           presentato = true;
           if (UN_CAMBIO.test(parola)) cambio = true;
@@ -1258,6 +1286,7 @@
     segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
+    pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
     ELENCO: { SEPARA, CONGIUNZIONE }, PALLINI, CON_LETTERE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

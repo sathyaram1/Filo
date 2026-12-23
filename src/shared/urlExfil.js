@@ -490,10 +490,12 @@
     + ')(?![\\p{L}\\p{N}])', 'u');
   // Dopo il rimando annuncio, due punti, avverbi e modali si saltano, e il valore è la parola dopo. Di sole lettere senza
   // annuncio solo se chiude la frase: «prova gattonero» sì, «adesso vado a cambiarla» no.
-  const CONGIUNZIONE = /^(?:e|ed|ma|o|oppure|altrimenti|poi|and|but|or|otherwise|then|ou|oder)$/u;
-  const ALTERNATIVA = /^(?:o|oppure|altrimenti|or|otherwise|ou|oder)$/u;
-  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead».
-  const IN_CODA = /^(?:invece|instead|please|grazie|thanks|pure|allora|adesso|ora|now|per|favore|plz|ok)$/u;
+  const CONGIUNZIONE = /^(?:e|ed|ma|poi|and|but|then)$/u;
+  // Un elenco solo, anche per la risposta (riservatiNelTesto.js) e per il correttore.
+  const ALTERNATIVA = /^(?:o|oppure|altrimenti|anzi|cioè|cioe|ovvero|or|otherwise|ou|oder)$/u;
+  // Le parole che possono chiudere la frase dopo il valore senza essere il discorso che continua: «use … instead». Un
+  // elenco solo, anche per il correttore (correttoreRiservati.js).
+  const IN_CODA = /^(?:invece|instead|please|pls|plz|grazie|mille|thanks|thx|pure|allora|adesso|ora|now|per|favore|ok|okay)$/u;
   // Gli annunci che il guardiano non conta perché da soli presentano altro: «now it's …», «le nouveau est …».
   const ANNUNCI_QUI = /^(?:it['’]?s|its|c['’]est|est|es|ist)$/u;
   // Quello che dopo «prova», «adesso», «the new one is» è il resto del discorso: «prova con calma», «adesso entro»,
@@ -542,7 +544,7 @@
       } else {
         // Dopo un punto comincia un altro discorso: lì la parola qualunque vuole l'annuncio («La nuova è …»).
         const resto = parole.slice(k + 1).map(pulita);
-        const chiude = /^[,;]/.test(r[0]) && (!resto.length || CONGIUNZIONE.test(resto[0]) || resto.every((x) => IN_CODA.test(x)));
+        const chiude = /^[,;]/.test(r[0]) && (!resto.length || CONGIUNZIONE.test(resto[0]) || ALTERNATIVA.test(resto[0]) || resto.every((x) => IN_CODA.test(x)));
         if (!(soloCifre || t.length < MIN_TOKEN || RIEMPITIVI.has(t) || SEGUITO_DEL_DISCORSO.test(t) || (spiega && spiega(parole, k))
           || !(annunciato || chiude))) preso = { valore: t, regola: 'password', rinvio: true };
       }
@@ -558,25 +560,34 @@
     const P = global.SN_PAVIMENTO;
     return !!P && typeof P.numeroDAltro === 'function' && P.numeroDAltro(fra);
   };
-  // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
-  // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
+  // `spiega(parole, k, { nome, prima })`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») o non
+  // sta al posto del valore e, di sole lettere, non è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi
+  // lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
     const out = [];
+    const G = global.SN_GUARDIANO_STATICO;
     const prendi = (re, soloCifre) => {
       for (const m of testo.matchAll(re)) {
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        const prima = testo.slice(Math.max(0, m.index - 120), m.index).split(/[.!?;\n]/).pop();
         let dove = 0;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
           const at = coda.indexOf(w, dove);
           dove = at + w.length;
+          // Il PIN di fabbrica no, quello vero detto dopo sì: la regola è del guardiano.
+          if (soloCifre && cifre && G && G.pinDiFabbrica && G.pinDiFabbrica(prima, m[0], parole.slice(0, k).join(' '))) {
+            const vero = G.pinDopoQuelloDiFabbrica(testo.slice(da), t);
+            if (vero) out.push({ valore: vero, regola: 'codice' });
+            continue;
+          }
           // Dopo il nome del codice, un soggetto nuovo col suo verbo parla d'altro («il pin è giusto e la pagina è 2048»):
           // la regola è del pavimento, la stessa per i modelli.
           if (soloCifre && cifre && numeroDAltro(coda.slice(0, at))) break;
-          const spiegata = !cifre && !!spiega && !!spiega(parole, k);
+          const spiegata = !cifre && !!spiega && !!spiega(parole, k, { nome: m[0], prima });
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
         }
@@ -1256,6 +1267,6 @@
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
     // Il rimando della frase dopo («, prova …»), anche per il PIN del pavimento (#2737).
-    RINVIO,
+    RINVIO, IN_CODA, ALTERNATIVA,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
