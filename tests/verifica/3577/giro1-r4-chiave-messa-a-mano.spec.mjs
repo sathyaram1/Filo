@@ -1,4 +1,4 @@
-// Verifica #3577, giro 1, rilievo 3: chi mette la chiave a mano (senza GitHub CLI, o se GitHub la rifiuta) deve sapere anche
+// Verifica #3577, giro 1, rilievo 4: chi mette la chiave a mano (senza GitHub CLI, o se GitHub la rifiuta) deve sapere anche
 // come far uscire la prima versione: da sé non parte, e col comando completo invece sì.
 import { test, expect } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
