@@ -15,7 +15,7 @@ const accesso = `<!doctype html><title>Accedi</title><body style="margin:0;paddi
 const valori = (page, ids) => page.evaluate((l) => Object.fromEntries(l.map((i) => [i, document.getElementById(i).value])), ids);
 
 test('la scelta scrive il nome utente nel suo campo, poi Invio conferma la password già evidenziata, e un altro Invio entra', async ({ app, openTab, testServer }) => {
-  const o = await origine(testServer);
+  const o = testServer.origin;
   await riempi(app, { accessi: [{ origine: o, utente: 'anna', password: SEGRETO }, { origine: o, utente: 'bruno', password: 'Altra-Cosa-9' }, { origine: 'https://altro.example', utente: 'carla', password: 'zzz' }] });
   const page = await testServer.openReady(openTab, accesso);
   // Prima di un gesto non parte niente.
