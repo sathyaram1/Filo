@@ -374,6 +374,7 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
       righe.push(`  ${i + 1}. ${visibile(o.testo)}  [${segni.join(' · ')}]`);
       if (o.pro) righe.push(rientro(`Pro: ${o.pro}`, '     '));
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
+      if (o.bozza) righe.push('     Bozza: ha una schermata, che l\'owner vede in Gestione');
     });
   }
   if (x.consiglio && Number.isInteger(x.consiglio.opzione)) {
