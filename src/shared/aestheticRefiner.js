@@ -236,6 +236,11 @@
         txt.style.textUnderlineOffset = '4px';
         txt.textContent = 'Testo di esempio';
         sample.appendChild(txt);
+      } else if (type === 'scelta') {
+        const txt = doc.createElement('span');
+        txt.className = 'sn-refine-sample-text';
+        txt.textContent = (t.scelte.find((s) => s.valore === eff) || t.scelte[0]).nome;
+        sample.appendChild(txt);
       } else if (type === 'font') {
         const txt = doc.createElement('span');
         txt.className = 'sn-refine-sample-text';
