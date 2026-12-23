@@ -12,6 +12,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { domanda } from './helpers/gestioneMainFinto.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
