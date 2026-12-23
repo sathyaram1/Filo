@@ -80,7 +80,7 @@
     const p = percorso(e);
     gesto = { t: performance.now(), p };
     const c = corrente;
-    if (c && attivo() === c.el && p.includes(c.el)) { c.dalUtente = 'clic'; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && p.includes(c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
   }
 
   function battuto(e) {
