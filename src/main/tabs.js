@@ -153,7 +153,7 @@ const TAB_ROW_HEIGHT = 40;
 const NATIVE_MENU_PAGES = [
   'filo://options/', 'filo://preferences/', 'filo://security/', 'filo://history/',
   'filo://spellcheck/', 'filo://editor/',
-  'filo://manage/',
+  'filo://manage/', 'filo://password/',
 ];
 
 function buildNativeContextMenu(wc, params) {
