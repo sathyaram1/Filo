@@ -22,11 +22,14 @@
    ottenere la stessa cosa non resta senza supporto senza una ragione.
 7. **Pattern.** La UI toccata rispetta `PATTERNS.md`.
 8. **Miglioramenti.** Uno **senza trade-off** che manca fa parte del lavoro.
-   Un **trade-off di costo** lo decide chi lavora (CLAUDE.md § Iniziativa):
-   con la stima e le opzioni esposte non è un rilievo. Lo è, senza `?`, se
-   manca la stima (costo al mese e tempo di risposta) o non sta accanto
+   Un **trade-off di costo** lo decide chi lavora (CLAUDE.md § Iniziativa).
+   Sui modelli, con la stima e le opzioni esposte non è un rilievo. Lo è, senza
+   `?`, se manca la stima (costo al mese e tempo di risposta) o non sta accanto
    all'opzione, se le opzioni non si cambiano senza codice o se quella di
-   partenza non regge i numeri. Uno che non si misura lo decide l'owner,
+   partenza non regge i numeri. Di sola ottimizzazione (memoria, tempi, altre
+   risorse tecniche) bastano la scelta e i numeri misurati nel report, senza
+   impostazione: è un rilievo, senza `?`, solo se i numeri mancano o non la
+   reggono. Un trade-off che non si misura lo decide l'owner,
    salvo il gusto che si prova (CLAUDE.md § Iniziativa): due forme messe in
    prova non sono un rilievo; lo è una terza prova nello stesso pacchetto.
 9. **Una causa, tutte le porte.** Davanti a un difetto si cerca lo stato
