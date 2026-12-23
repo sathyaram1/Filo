@@ -134,7 +134,7 @@
     const passo = () => {
       const ora = performance.now();
       const r = restano(suoi);
-      const via = []; const qui = [];
+      const via = []; const qui = []; const fermi = [];
       for (const [k, s] of g.attesi) {
         if (!r[k]) { if (!s.manca) s.manca = ora; if (!s.detto && ora - s.manca >= QUIETE_MS) { s.detto = true; via.push(k); } continue; }
         if (s.manca || pagina || (!s.resta && ora - da > FERMO_MS)) qui.push(k);
