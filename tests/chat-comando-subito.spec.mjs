@@ -193,7 +193,9 @@ function recenteDalWeb(conCorsia) {
     expect(v.corsia).toBe(conCorsia ? 2 : 0);
   };
 }
-test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, con la corsia', recenteDalWeb(true));
+test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, con la corsia', async ({ app }) => {
+  await recenteDalWeb(true)({ app });
+});
 test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, senza la corsia', recenteDalWeb(false));
 
 function loChiedeLaPagina(conCorsia) {
