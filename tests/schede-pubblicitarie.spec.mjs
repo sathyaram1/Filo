@@ -209,8 +209,132 @@ test('nascosta non suona, non scarica, non apre altro e non lascia traccia', asy
   expect(s.schede).toEqual(prima);
   expect(s.nascoste).toBe(0);
   expect(await app.evaluate(() => globalThis.__fuori)).toEqual([]);
-  expect(await app.evaluate(() => globalThis.__filoDownloads?.list?.().length ?? require0())).toBe(0);
-  function require0() { return 0; }
-  expect(await visita(app, 'INVADENTE')).toBe(false);
+  expect(await scaricati(shell)).toBe(0);
+  expect(await visitata(app, ad)).toBe(false);
   await expect((await avvisi()).locator('.shell-notif.show')).toHaveCount(1);
+});
+
+test('se era voluta, quello che aspettava parte quando compare', async ({ app, shell, openTab, testServer }) => {
+  await modello(app, 'voluta', { ritardo: 900 });
+  await spia(app);
+  const scarico = testServer.asset('contenuto', 'application/x-prova');
+  const meta = su(testServer.html(`<title>RICEVUTA</title><script>setTimeout(function(){location.href=${JSON.stringify(scarico)}},50)</script>`), NEGOZIO);
+  const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
+  await page.waitForTimeout(400);
+  expect(await scaricati(shell)).toBe(0);
+  await expect.poll(() => stato(app), { timeout: 8000 }).toMatchObject({ davanti: meta, nascoste: 0 });
+  await expect.poll(() => scaricati(shell), { timeout: 8000 }).toBe(1);
+  expect(await app.evaluate(() => globalThis.__wcNascosto.isAudioMuted())).toBe(false);
+  await expect.poll(() => visitata(app, meta), { timeout: 8000 }).toBe(true);
+});
+
+test('se intanto l\'utente passa a un\'altra scheda, quella voluta compare dietro', async ({ app, openTab, testServer }) => {
+  await modello(app, 'voluta', { ritardo: 1000 });
+  const altra = testServer.html('<title>ALTRA</title>', { pubblico: true });
+  await openTab(altra);
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+  await page.click('#b');
+  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(1);
+  await app.evaluate(({ BrowserWindow }, u) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs.find((t) => t.view && t.view.webContents.getURL() === u).id);
+  }, altra);
+  await expect.poll(() => aperte(app, meta), { timeout: 8000 }).toBe(1);
+  expect((await stato(app)).davanti).toBe(altra);
+});
+
+test('quello che si scrive in un campo non arriva al modello, nemmeno il tasto', async ({ app, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita');
+  const ad = su(testServer.html('<title>PUBBLICITA</title>'), RETE);
+  const page = await openTab(testServer.html(`<title>Cerca</title><label>Cerca un film <input id="c" value="valore gia scritto"></label>${APRE_A_OGNI_GESTO(ad)}`, { pubblico: true }));
+  await page.evaluate(() => { document.getElementById('c').focus(); });
+  await page.waitForTimeout(5500);
+  await page.keyboard.type('zqxsegreto', { delay: 30 });
+  await expect(await carta(avvisi, RETE)).toBeVisible({ timeout: 8000 });
+  const d = await domande(app);
+  expect(d.length).toBe(1);
+  expect(d[0]).toContain('un tasto premuto in un campo da compilare: «Cerca un film»');
+  expect(d[0]).not.toMatch(/zqx|«z»|valore gia/i);
+});
+
+test('il gesto si racconta per quello che era', async ({ app, openTab, testServer, avvisi }) => {
+  await modello(app, 'pubblicita');
+  const ads = ['uno', 'due', 'tre', 'quattro'].map(() => testServer.html('<title>AD</title>'));
+  await app.evaluate(() => { globalThis.SN_SCHEDE_GIUDIZIO.noto = () => null; });
+  const page = await openTab(testServer.html(`<title>Vari</title>
+    <img id="i" alt="Locandina" width="80" height="60" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+    <div style="position:relative;width:200px;height:100px"><video id="v" width="200" height="100"></video><div id="velo" style="position:absolute;inset:0"></div></div>
+    <div id="vuoto" style="width:200px;height:60px"></div><p id="p">Una   frase
+    qualunque</p>
+    <script>var ads=${JSON.stringify(ads.map((u) => su(u, RETE)))};document.addEventListener('click',function(){window.open(ads.shift())})</script>`, { pubblico: true }));
+  const attesi = { '#i': 'un\'immagine: «Locandina»', '#velo': 'il lettore di un video', '#vuoto': 'uno spazio vuoto', '#p': 'un testo della pagina: «Una frase qualunque»' };
+  let n = 0;
+  for (const [sel, atteso] of Object.entries(attesi)) {
+    await page.click(sel);
+    // Ricordata, la coppia non si richiederebbe: qui la memoria è spenta sopra, ma resta quella di `giudica`.
+    await expect.poll(async () => (await stato(app)).maiNascoste, { timeout: 6000 }).toBe(++n);
+    await expect.poll(async () => (await stato(app)).nascoste, { timeout: 6000 }).toBe(0);
+    await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO.dimentica());
+    expect((await domande(app)).at(-1)).toContain(atteso);
+    await page.waitForTimeout(700);
+  }
+});
+
+for (const [quando, prepara] of Object.entries({
+  'con l\'interruttore spento': async (app) => { await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ schedePagine: { giudizio: false } })); },
+  'dove la privacy chiede prima': async (app) => { await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'sempre' } } })); },
+  'senza un modello': async (app) => { await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO._perProve.usaModelloFinto(async () => { throw Object.assign(new Error('niente'), { code: 'NO_MODEL_FOR_ACTION' }); })); },
+})) {
+  test(`${quando} la scheda si apre subito e al modello non va niente`, async ({ app, openTab, testServer }) => {
+    await modello(app, 'pubblicita');
+    await prepara(app);
+    const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+    const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
+    await page.click('#b');
+    await expect.poll(() => stato(app), { timeout: 3000 }).toMatchObject({ davanti: meta, nascoste: 0 });
+    expect(await domande(app)).toEqual([]);
+  });
+}
+
+test('in incognito, al livello di serie, la scheda si apre e al modello non va niente', async ({ app, shell, testServer }) => {
+  await modello(app, 'pubblicita');
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs)), { timeout: 15_000 }).toBe(true);
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const url = testServer.html(PULSANTE(meta), { pubblico: true });
+  await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u); }, url);
+  await expect.poll(() => app.windows().some((w) => w.url() === url), { timeout: 8000 }).toBe(true);
+  await app.windows().find((w) => w.url() === url).click('#b');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.tabs
+    .map((t) => { try { return t.view.webContents.getURL(); } catch (_) { return ''; } })), { timeout: 8000 }).toContain(meta);
+  expect(await domande(app)).toEqual([]);
+});
+
+test('la pagina che chiude la sua finestra ancora nascosta non lascia niente', async ({ app, openTab, testServer }) => {
+  await modello(app, 'voluta', { ritardo: 1200 });
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px" onclick="var w=window.open('${meta}');setTimeout(function(){w.close()},300)">apri</button>`, { pubblico: true }));
+  const prima = (await stato(app)).schede;
+  await page.click('#b');
+  await expect.poll(async () => (await stato(app)).maiNascoste, { timeout: 5000 }).toBe(1);
+  await expect.poll(async () => (await stato(app)).nascoste, { timeout: 5000 }).toBe(0);
+  await page.waitForTimeout(1500);
+  expect((await stato(app)).schede).toEqual(prima);
+});
+
+test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lì', async ({ app, openTab }) => {
+  const page = await openTab('filo://preferences/preferences.html');
+  const casella = page.locator('#schedePagineGiudizio');
+  await expect(casella).toBeChecked({ timeout: 8000 });
+  await page.evaluate(() => { for (let n = document.getElementById('schedePagineGiudizio'); n; n = n.parentElement) if (n.localName === 'details') n.open = true; });
+  const riga = page.locator('.sn-toggle-row', { has: casella });
+  await riga.scrollIntoViewIfNeeded();
+  await expect(riga).toContainText('circa 0,01 $ al mese');
+  await page.screenshot({ path: 'tests/.shots/schede-pubblicitarie-preferenze.png' });
+  await casella.click();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schedePagine.giudizio), { timeout: 5000 }).toBe(false);
+  expect(await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO.attivo())).toBe(false);
 });
