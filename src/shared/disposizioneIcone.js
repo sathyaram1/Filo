@@ -133,6 +133,8 @@
     only: v('Solo', 'filter', 's', 'tenere solo', ['solo']),
     replace: v('Sostituisci', 'replace', 's', 'sostituire', ['sostituisci']),
     insertEmail: v('Inserisci', 'mailOpen', 'i', 'inserire l\'email', ['inserisci l\'email']),
+    // #1762: scrivere nel campo una voce salvata (password, indirizzo, carta).
+    fill: v('Inserisci', 'fillField', 'i', 'inserire'),
     // #1813: le eccezioni per sito, dal tasto destro della pagina, della scheda e dall'avviso del popup.
     hideBox: v('Nascondi', 'boxOff', '5', 'nascondere il riquadro', ['nascondi questo riquadro']),
     ads: v('Pubblicità', 'megaphone', '4', 'decidere la pubblicità', ['consenti la pubblicità', 'blocca la pubblicità']),
