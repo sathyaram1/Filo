@@ -232,7 +232,7 @@
     return riquadro({ titolo: conDato(prima, nome, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
   function righeMemoria({ righe = [] } = {}) {
-    const l = (Array.isArray(righe) ? righe : []).map((r) => t(r, 200)).filter(Boolean);
+    const l = (Array.isArray(righe) ? righe : []).map((r) => t(r)).filter(Boolean);
     if (l.length === 1) {
       const p = parolaDistintiva(l[0]);
       return riquadro({ titolo: conDato('Cancellare per sempre dalla memoria «', l[0], '»?', p), parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
