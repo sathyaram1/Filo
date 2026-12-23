@@ -2,6 +2,8 @@
 // Non inventa prezzi: senza listino la stima dice che non c'è. Il listino non porta chiavi (il catalogo è pubblico).
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
+require('../../shared/immaginiModelli');
+
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
 // Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
 const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
