@@ -104,7 +104,7 @@ async function usata(contesto, id, { incognito = false, adesso = new Date() } = 
     await storage.set({ [CHIAVE_USI]: { ...usi, giorno } });
     return nuovo;
   });
-  if (layout) annuncia(layout);
+  if (layout) annuncia(layout, { ordine: true });
   return true;
 }
 
