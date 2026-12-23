@@ -186,6 +186,7 @@
         return {
           ...r, provider: a.provider, model: aModel, tentativo: i + 1, ricominciata: ricominciata || broken.length > 0,
           ...(broken.length ? { brokenAttempts: broken } : {}),
+          ...(ritentativiMs ? { ritentativiMs } : {}),
         };
       } catch (err) {
         lastErr = err;
