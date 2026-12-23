@@ -124,8 +124,9 @@
         out += `<a href="${scrivi(href)}">`;
       } else out += `<${p.tag}>`;
       aperti.push(p.tag);
+      quanti[p.tag] = (quanti[p.tag] || 0) + 1;
     }
-    while (aperti.length) out += `</${aperti.pop()}>`;
+    while (aperti.length) chiudi();
     return out;
   }
 
