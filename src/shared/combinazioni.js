@@ -22,6 +22,7 @@
   const valida = (azione) => typeof azione === 'string'
     && (azione.startsWith('@') ? D().noto(azione.slice(1)) : haOwn(D().VERBI, azione));
   // Due verbi con lo stesso nome breve («Annulla») si distinguono con quello che fanno.
+  const DISTINTI = { undo: 'l\'ultima azione', cancel: 'un compito in corso' };
   function nome(azione) {
     if (!valida(azione)) return String(azione || '');
     const verbi = D().VERBI;
