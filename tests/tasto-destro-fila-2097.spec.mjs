@@ -129,7 +129,7 @@ test('«Esci da Filo» dai pulsanti della finestra esce; «Apri una finestra nor
 
 test('riga in corso del pannello degli scaricamenti: Copia link e Mostra negli Scaricamenti', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
-  const srv = await serverLento();
+  const srv = await serverLento('lento-2097.pdf');
   try {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px"><a id="l" href="${srv.base}/lento.pdf">Scarica</a></body></html>`);
     await page.locator('#l').click();
