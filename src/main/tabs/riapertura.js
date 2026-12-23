@@ -13,7 +13,6 @@ const ContatoriFinestra = require('../services/contatoriFinestra');
 const Strade = require('../services/contatoriStrade');
 const Storia = require('./storia');
 const SchedeChiuse = require('./schedeChiuse');
-const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 // Le finestre normali ne hanno una sola, come Chrome: una scheda chiusa in una finestra si riapre da un'altra.
 // L'incognito ne tiene una per finestra, che muore con lei; quella normale dimentica ciò che l'archivio cancella.
