@@ -29,6 +29,12 @@
     // #889 — la riga viene da un marchio nei pixel, non da un'etichetta del file.
     menu_origin_hint_mark: 'Il programma che ha generato l’immagine ha scritto questo marchio nei pixel. Un ritaglio o un ridimensionamento lo cancellano, e molti generatori non lo mettono.',
     menu_explain_deep: 'Approfondisci',
+    // #2557 — «Incolla come»: le altre forme di ciò che è negli appunti.
+    incolla_come_testo: 'Solo testo',
+    incolla_come_indirizzo: 'Solo indirizzo',
+    incolla_come_indirizzo_link: 'Solo indirizzo del collegamento',
+    incolla_come_parentesi: 'Testo con l\'indirizzo fra parentesi',
+    incolla_come_immagine: 'Immagine',
     menu_paste_search: 'Cerca…',
     menu_paste_no_results: 'Nessun risultato',
     menu_paste_remove: 'Rimuovi dalla cronologia',
