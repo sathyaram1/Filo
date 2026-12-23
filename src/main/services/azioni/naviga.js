@@ -317,6 +317,7 @@ async function azioneScaricaFile(action, { sender }) {
     // Una scritta che è un link si scarica dal suo indirizzo, come il clic dell'utente: premuto da qui, un link in una scheda
     // nuova non si apre e uno a un testo porterebbe la scheda via dal sito (#1829, giro 2).
     let link = '';
+    let cambiata = false;
     const r = await scaricaPerLaChat(swc, null, {
       premi: async () => {
         // Il clic lo chiede l'utente in chat: vale come un gesto sull'interfaccia di Filo per lo scaricamento che ne parte,
