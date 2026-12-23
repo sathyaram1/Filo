@@ -43,7 +43,7 @@ test('incognito e finestra: le voci e i nomi dei pulsanti di adesso', () => {
 });
 
 test('un punto senza menu suo dà quello della fila; badge e pulsanti il loro', () => {
-  const el = (sel) => ({ closest: (q) => (q === sel ? {} : null) });
+  const el = (sel) => ({ closest: (q) => (q.split(',').some((s) => s.trim() === sel) ? {} : null) });
   globalThis.Element = function Element() {};
   const finto = (sel) => Object.setPrototypeOf(el(sel), globalThis.Element.prototype);
   assert.equal(F.menuPer(finto('#incognito-badge')), 'incognito');
