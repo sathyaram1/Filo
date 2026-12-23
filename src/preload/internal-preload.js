@@ -146,6 +146,7 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'fontGenerico.js'), 'SN_FONT_GENERICO');
   safe(path.join(SHARED, 'i18n.js'), 'SN_I18N');
   safe(path.join(SHARED, 'clipboardHistory.js'), 'SN_CLIPBOARD'); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
+  safe(path.join(SHARED, 'formeAppunti.js'), 'SN_FORME'); // #2557 — le forme di una copia: PRIMA di menu.js, incolla.js e actions.js
   safe(path.join(SHARED, 'messages.js'), 'SN_MSG');
   safe(path.join(SHARED, 'tasti.js'), 'SN_TASTI'); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
   safe(path.join(SHARED, 'disposizioneIcone.js'), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
