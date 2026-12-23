@@ -25,3 +25,16 @@ for (const nota of [
     } finally { await ripristina(app); }
   });
 }
+
+test('r2 il segnaposto in fondo a un testo da compilare resta', async ({ app }) => {
+  test.setTimeout(60_000);
+  const MODULO = 'Domanda 1: cosa ti è piaciuto?\n\n[Scrivi qui la tua risposta]\n\nDomanda 2: cosa cambieresti?\n\n[Scrivi qui la tua risposta]';
+  try {
+    await modelloFinto(app, [{ text: 'Preparo il questionario.', toolCalls: [lettura, timer] }, { text: MODULO }]);
+    const page = await home(app);
+    await chiedi(page, 'preparami un questionario di due domande e un timer di 5 minuti');
+    const bolla = page.locator('.dash-bubble-filo', { hasText: 'Domanda 2' });
+    await expect(bolla).toHaveCount(1, { timeout: 15_000 });
+    expect((await bolla.textContent()).split('Scrivi qui la tua risposta').length - 1).toBe(2);
+  } finally { await ripristina(app); }
+});
