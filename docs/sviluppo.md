@@ -49,7 +49,7 @@ toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 ## Regole per prove e strumenti
 
 Una per riga, col racconto nel file. Le altre stanno già in `CLAUDE.md`: fine
-riga, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
+riga, quale prova resta, prove di un giro, prove che chiedono al sistema, letture delegate a Haiku.
 
 - [Due estremi verdi non fanno un filo](../patterns/due-estremi-verdi-non-fanno-un-filo.md): una difesa si prova dove esce, sul prompt o sul corpo vero della richiesta.
 - [`locator.click` scorre da sé se il bersaglio si muove](../patterns/locator-click-scorre-da-se-se-il-bersaglio-si-muove.md): chi misura uno scorrimento clicca con `page.mouse` o con la tastiera.
