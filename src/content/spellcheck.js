@@ -4071,8 +4071,6 @@
     });
   }
 
-  // Abbastanza da ritrovare il punto anche se il campo è cambiato altrove, poco da fallire se si è scritto proprio lì.
-  const INTORNO_TOLTO = 16;
   const altoSurrogato = (c) => /[\uD800-\uDBFF]/.test(c || '');
   const bassoSurrogato = (c) => /[\uDC00-\uDFFF]/.test(c || '');
 
