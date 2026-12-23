@@ -243,10 +243,14 @@
   // Incolla (da clipboard e da cronologia)
   // ------------------------------------------------------------
   // Tutto in incolla.js: qui le porte che gli altri moduli chiedono a SN_ACTIONS.
-  const Incolla = global.SN_INCOLLA;
   const {
     pasteFromClipboard, pasteHistoryEntry, insertTextAtSelection, insertDictatedText, campoDellaDettatura, buildPasteItem, getClipboardHistory,
-  } = Incolla;
+  } = global.SN_INCOLLA;
+  global.SN_INCOLLA.init({
+    getPasteContext: () => deps.getPasteContext(),
+    restorePasteContext: () => deps.restorePasteContext(),
+    blobDaDataUrl, scriviNellaCasella, descriptionToFilename, requestImageDescription,
+  });
 
   function pushClipboardEntry(entry) {
     const spinta = chrome.runtime.sendMessage({ type: MSG.PUSH_CLIPBOARD_ENTRY, entry }).catch(() => null);
