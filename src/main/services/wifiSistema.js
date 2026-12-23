@@ -82,7 +82,7 @@ namespace FiloWlan {
     }
 
     // #3234 — le frequenze di ogni rete, un punto d'accesso alla volta (WLAN_BSS_ENTRY, 360 byte: l'SSID in testa, il
-    // BSSID a 40, i kHz a 92); quella del punto a cui si è collegati va in e.Mhz.
+    // BSSID a 40, il segnale a 60, i kHz a 92); quelli del punto a cui si è collegati vanno in e.Mhz e e.Segnale.
     static void Frequenze(IntPtr h, Guid id, List<Vista> viste, byte[] mio, EsitoWlan e) {
       IntPtr elenco;
       if (WlanGetNetworkBssList(h, ref id, IntPtr.Zero, 3, false, IntPtr.Zero, out elenco) != 0) return;
