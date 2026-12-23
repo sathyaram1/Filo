@@ -147,10 +147,10 @@ completa ciò che implica.
   memoria e tempi, a pari risultato): lo decidi tu, coi numeri, senza chiedere;
   sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report
   una riga: la scelta e le alternative.
-- **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
-  direzione di prodotto come semplicità contro potenza, un costo che non si
-  stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
-  NON decidere tu, segnala all'owner.
+- **All'owner si chiede solo l'elenco chiuso** di `SPEC-DOMANDE.md` § 3.1. Il
+  resto, interfaccia, ottimizzazione e un modello dentro la politica compresi,
+  non si chiede: prendi l'opzione che consiglieresti e dillo in una riga del
+  report.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
 Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
