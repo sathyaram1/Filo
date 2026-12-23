@@ -33,6 +33,34 @@ test('un errore qualunque è «non sono riuscito a disegnarla», senza numeri n�
   assert.match(tardi.reason, /^non sono riuscito a disegnarla: .*in tempo\.$/);
 });
 
+test('una scelta che non può funzionare: il motivo e dove si cambia, senza «Riprova» che tornerebbe uguale', async () => {
+  const CE = globalThis.SN_CHAT_ERRORS;
+  const nessunHost = (extra) => {
+    const e = errore('', { code: 'NO_ALLOWED_HOST', model: 'openai/gpt-image-2', ...extra });
+    e.message = CE.fraseNessunHost({ modello: e.model, funzione: 'Immagini create in chat', motivo: CE.motivoNessunHost(e), rimedio: CE.rimedioNessunHost('opzioni', e) });
+    return e;
+  };
+  for (const e of [
+    nessunHost({ reason: 'crediti' }),
+    nessunHost({ hosts: ['Google Vertex'], keySource: 'own' }),
+    errore('OpenRouter 404: no allowed providers', { status: 404, provider: 'openrouter', code: 'NO_PROVIDER_ALLOWED' }),
+    errore('OpenRouter 404: data policy', { status: 404, provider: 'openrouter', code: 'DATA_POLICY' }),
+    errore('OpenRouter 404: gone', { status: 404, provider: 'openrouter', code: 'MODEL_UNAVAILABLE' }),
+    errore('OpenRouter 401: User not found', { status: 401, provider: 'openrouter', keySource: 'own' }),
+  ]) {
+    const r = await conErrore(e);
+    assert.equal(r.riprova, false, r.reason);
+    assert.match(r.reason, /Opzioni|chiave/, r.reason);
+    assert.doesNotMatch(r.reason, /non sono riuscito|qualcosa è andato storto|40\d/, r.reason);
+  }
+  assert.match((await conErrore(nessunHost({ reason: 'crediti' }))).reason, /«openai\/gpt-image-2» perché con la chiave di Filo questo modello non si usa/);
+  // Il solo produttore che adesso non risponde, e il limite della settimana, passano da sé.
+  const giu = errore('Filo non può usare «x» perché lo serve solo Black Forest Labs, e adesso non risponde.', { code: 'NO_ALLOWED_HOST', reason: 'produttore' });
+  for (const e of [giu, errore('hai raggiunto il limite', { code: 'LIMIT_REACHED' }), errore('fetch failed'), errore('OpenRouter 502: x', { status: 502, provider: 'openrouter' })]) {
+    assert.equal((await conErrore(e)).riprova, true, e.message);
+  }
+});
+
 test('una risposta senza immagini si può riprovare', async () => {
   const r = await Chat.genera('un gatto', { settings, gate: { complete: async () => ({ text: '', images: [] }) } });
   assert.deepEqual([r.ok, r.riprova, r.reason], [false, true, 'non sono riuscito a disegnarla.']);
