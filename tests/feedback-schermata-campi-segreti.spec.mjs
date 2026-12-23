@@ -288,6 +288,7 @@ test('#2116.3: nello screenshot del feedback i contenuti di altri siti si vedono
   await expect(page.frameLocator('#video').locator('body')).toContainText('Il video', { timeout: 10_000 });
   await reteFinta(app);
   const foto = await schermataDi(app, page, 'Il video non parte');
+  mkdirSync('tests/.shots', { recursive: true });
   writeFileSync('tests/.shots/2116.3-riquadri-in-vista.png', Buffer.from(foto.slice(foto.indexOf(',') + 1), 'base64'));
   for (const id of ['#video', '#muto', '#ospite']) {
     expect(await quota(page, foto, dentro(id === '#ospite' ? { ...(await page.locator(id).boundingBox()), width: 220, height: 120 } : await page.locator(id).boundingBox()), ROSA),
