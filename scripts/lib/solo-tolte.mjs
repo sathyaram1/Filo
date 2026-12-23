@@ -141,6 +141,50 @@ export function vociNameStatus(out) {
   return voci;
 }
 
+/**
+ * Il lavoro è passato: le prove dei giri del ramo escono in un commit loro, perché su main non arrivino (#3419).
+ *
+ * Escono la `cartella` del giro e ogni file di prova che il ramo ha aggiunto rispetto a `principale`; quelle di altri
+ * lavori arrivate da main no. Il commit nomina i soli percorsi tolti: qualunque altra cosa farebbe decadere il verdetto.
+ * Ritorna `{ ok, tolte, motivo }`; un errore non disfa il pass, che è già registrato.
+ */
+export function togliProveDelGiro({ root, cartella = '', principale = '' }) {
+  const file = (args) => {
+    const r = tryGit(args, root);
+    if (!r.ok) throw new Error(r.out.split('\n')[0]);
+    return r.out.split('\0').filter((f) => dentroProveGiro(f));
+  };
+  try {
+    const presenti = file(['ls-tree', '-r', '-z', '--name-only', 'HEAD', '--', PROVE_GIRO]);
+    const aggiunte = new Set(principale
+      ? file(['diff', '--name-only', '-z', '--no-renames', '--diff-filter=A', `${principale}...HEAD`, '--', PROVE_GIRO]) : []);
+    const sua = dentroProveGiro(`${cartella}/`) && cartella.length > PROVE_GIRO.length ? `${cartella}/` : '';
+    const tolte = presenti.filter((f) => aggiunte.has(f) || (sua && f.startsWith(sua)));
+    if (!tolte.length) return { ok: true, tolte, motivo: '' };
+    for (const args of [
+      ['rm', '-q', '--', ...tolte],
+      ['commit', '-q', '--no-verify', '-m', 'prove del giro tolte: il lavoro è passato', '--', ...tolte],
+    ]) {
+      const r = tryGit(['--literal-pathspecs', ...args], root);
+      if (!r.ok) throw new Error(r.out.split('\n')[0]);
+    }
+    return { ok: true, tolte, motivo: '' };
+  } catch (e) {
+    return { ok: false, tolte: [], motivo: e.message };
+  }
+}
+
+/** Cosa legge chi ha appena registrato un pass. PURA. */
+export function testoProveUscite(esito) {
+  if (esito && !esito.ok) {
+    return `Le prove del giro non sono uscite dal ramo (${esito.motivo}): toglile tu da ${PROVE_GIRO} con \`git rm -r\` e un commit `
+      + 'che toglie solo quelle, senza push a mano. Quel commit non fa decadere il verdetto. Poi il ramo non si tocca più.';
+  }
+  const n = esito && Array.isArray(esito.tolte) ? esito.tolte.length : 0;
+  return `${n ? `Le prove del giro sono già uscite dal ramo, in un commit loro (${n} file). ` : ''}`
+    + 'Dopo il verdetto il ramo non si tocca più: niente commit e niente file nuovi nella cartella.';
+}
+
 /** Il contenuto di un file a un commit, stringa vuota se lì non c'era. */
 function contenutoAl(sha, path, root) {
   try {
