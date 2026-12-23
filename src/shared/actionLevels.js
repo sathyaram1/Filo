@@ -1838,6 +1838,12 @@
         };
         return labels[cmd] || 'Azionare un comando della finestra di Filo';
       },
+      // Con più scaricamenti vale l'ultimo partito: Filo lo dice, senza il nome del file, che è del sito.
+      describeDone: (a) => {
+        const base = global.SN_ACTION_LEVELS.describe(a);
+        const fra = Number(a && a._output && a._output.fra) || 0;
+        return fra > 1 ? `${base}: l'ultimo partito dei ${fra} possibili` : base;
+      },
     },
     // #1615 — le voci del menu dell'account a parole. Entrare e collegare aprono una pagina dove sceglie l'utente (1);
     // uscire ferma sincronia e segnalazioni finché non si rientra, che si fa con un gesto (2).
