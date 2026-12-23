@@ -3420,6 +3420,26 @@
         return { partial: { bluetoothAccesi: modo }, label: `Dispositivo Bluetooth acceso → ${global.SN_CONST.ACCESI_DETTI[modo]}` };
       },
     },
+    // #2557 — cosa entra nella cronologia degli appunti.
+    {
+      scrive: ['cronologiaAppunti'],
+      aiuto: '"tutti" | "solo filo" | "spenta" (cronologia di ciò che si copia, solo su questo computer: anche dagli altri programmi, solo le copie fatte in Filo, o niente; spegnerla non cancella le voci che ci sono: si svuota da Sicurezza o dal menu di Incolla)',
+      costo: 2,
+      keys: ['cronologia_appunti', 'cronologia degli appunti', 'cronologia delle copie', 'cronologiaappunti'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { TUTTI, FILO, SPENTA } = global.SN_CONST.APPUNTI_DA;
+        const parole = {
+          [TUTTI]: ['tutti', 'tutto', 'anche gli altri programmi', 'anche dagli altri programmi', 'altri programmi', 'di serie', 'predefinito'],
+          [FILO]: ['filo', 'solo filo', 'solo da filo', 'solo in filo', 'solo le copie fatte in filo'],
+          [SPENTA]: ['spenta', 'spento', 'niente', 'nulla', 'mai'],
+        };
+        const b = parsePrefBool(v);
+        const quale = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? TUTTI : SPENTA));
+        if (!quale) return null;
+        return { partial: { cronologiaAppunti: quale }, label: `Cronologia degli appunti → ${global.SN_CONST.APPUNTI_DETTI[quale]}` };
+      },
+    },
     {
       scrive: ['descriviImmagini.enabled'],
       aiuto: 'true | false (ogni screenshot, intero o di una parte, e ogni immagine copiata da una pagina va intera al modello delle immagini, che ne scrive il nome del file e la riga della cronologia appunti; spenta, l\'immagine non parte e il file si chiama con data e ora. Da una pagina delicata non parte mai)',
