@@ -449,6 +449,21 @@ test('rapporti --sessioni: spesa per modello dalle note o dai campi, falliti per
   assert.match(testo, /\n {2}verifier: prima richiesta 30\.0k su 1 · dopo le istruzioni del ruolo -/);
 });
 
+// #3502: quale Opus gira dietro «opus» lo decide il Claude Code installato, e una macchina ferma indietro non si vedeva.
+test('rapporti --sessioni: una riga dice quanti worker hanno girato su un Opus più vecchio dell\'ultimo a listino', () => {
+  const riga = (biglietti) => M.righeSessioni(M.contoSessioni(biglietti)).filter((r) => /Opus più vecchio/.test(r));
+  assert.deepEqual(riga(BIGLIETTI_SESSIONI), ['  worker su un Opus più vecchio di 5.6: 3 biglietti (Opus 5.5 in 3)']);
+  assert.deepEqual(riga([
+    { ticket: 'a', role: 'resolver', report: { costUsd: 1, models: ['claude-opus-5-5', 'claude-opus-5'] } },
+    { ticket: 'b', role: 'verifier', report: { costUsd: 1, models: [], notes: ['spesa per modello: claude-opus-5-5 1.0000 $ in 3 turni'] } },
+  ]), ['  worker su un Opus più vecchio di 5.6: 2 biglietti (Opus 5.5 in 2, Opus 5 in 1)']);
+  // L'ultima, una più nuova, un'altra famiglia, e l'orchestratore, che non è un worker.
+  assert.deepEqual(riga([
+    { ticket: 'c', role: 'resolver', report: { costUsd: 1, models: ['claude-opus-5-6', 'claude-opus-5-7', 'claude-haiku-4-5'],
+      orchestrator: { costUsd: 1, models: ['claude-opus-5-5'] }, notes: ['orchestratore: spesa per modello: claude-opus-5-5 1.0000 $ in 3 turni'] } },
+  ]), []);
+});
+
 test('rapporti --sessioni senza niente da contare dice «nessuna» in ogni voce, e oltre dieci cause conta le altre', () => {
   const vuoto = M.righeSessioni(M.contoSessioni([]));
   assert.equal(vuoto.filter((r) => /^ {2}nessun/.test(r)).length, 6, vuoto.join('\n'));
