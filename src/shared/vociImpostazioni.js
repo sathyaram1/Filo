@@ -275,6 +275,7 @@
         IN_PAUSA_STATO: 'legge quali app sono in pausa per nascondere le loro funzioni dall\'elenco: non salva niente',
         GET_COSTS: 'legge la spesa del mese per mostrarla: non salva niente',
         STIMA_COSTO_MODELLI: 'legge listino, saldo, token medi e i modelli che ragionano sempre, per le note accanto ai modelli: non salva niente',
+        HOST_VELOCITA: 'legge i tempi misurati degli host di ogni modello, per la riga accanto ai modelli: non salva niente',
         TEST_DEFAULT_MODEL: 'prova di un modello: non salva niente',
         TEST_PROVIDER: 'prova della chiave: non salva niente',
       },
