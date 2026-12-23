@@ -16,8 +16,20 @@
   const T_ESITO = MSG.CREDENZIALI_ESITO || 'credenziali_esito';
   const PASSO_MS = 700;
   const ATTESA_MS = 20000;
-  // Un clic su questi non manda il modulo: la password scritta a metà non è un accesso.
-  const NON_INVIA = /\b(annulla|cancel|back|indietro|chiudi|close|mostra|show|nascondi|hide|dimenticat\w*|forgot|google|facebook|apple|abbrechen|annuler|cancelar)\b/i;
+  // Il modulo sparito da tanto è andato: una rotella lo nasconde per qualche secondo anche quando la password è sbagliata.
+  const QUIETE_MS = 4000;
+  // Il modulo ancora lì dopo tanto: non è andato, e il prossimo cambio di pagina non è un accesso riuscito.
+  const FERMO_MS = 12000;
+  // Un clic su questi non manda il modulo: la password scritta a metà non è un accesso. Parole senza accenti.
+  const NON_INVIA = new RegExp(`\\b(${[
+    'annulla|cancel|back|indietro|chiudi|close|abbrechen|annuler|cancelar|zuruck|retour|volver|voltar',
+    'mostra|show|nascondi|hide|visualizza|vedi|view|reveal|toggle|occhio|eye|afficher|masquer|anzeigen|verbergen|einblenden|ausblenden|mostrar|ocultar|ver',
+    'dimenticat\\w*|forgot|forgotten|recupera\\w*|recover|reset|ripristina|pers[ao]|smarrit\\w*|lost|oublie\\w*|olvid\\w*|esquec\\w*|vergessen',
+    'aiuto|help|privacy|cookie|cookies|termini|condizioni|terms|lingua|language|scopri|info|contatti|hilfe|aide|ayuda|ajuda',
+    'google|facebook|apple|microsoft|github|linkedin|amazon|spid|cie|passkey|qr'].join('|')})\\b`);
+  const INVIA = /\b(entra|accedi|accesso|login|log in|log on|sign in|signin|continua|avanti|prosegui|procedi|invia|conferma|salva|paga|acquista|ordina|cambia|aggiorna|submit|continue|next|confirm|save|pay|send|change|update|anmelden|einloggen|weiter|absenden|speichern|bezahlen|connexion|se connecter|suivant|valider|envoyer|enregistrer|payer|entrar|iniciar sesion|siguiente|enviar|guardar|pagar|acceder|acessar)\b/;
+  // Accanto a un pulsante d'accesso portano altrove; da soli, mandano la registrazione.
+  const REGISTRA = /\b(registrati|registra\w*|iscriviti|sign up|signup|register|crea (un |il tuo )?account|create (an |your )?account|registrieren|s inscrire|inscription|registrarse|crear cuenta|cadastr\w*)\b/;
 
   // I campi scritti dall'utente, non dalla pagina: solo un modulo con uno di questi si può proporre.
   const scritti = new WeakSet();
