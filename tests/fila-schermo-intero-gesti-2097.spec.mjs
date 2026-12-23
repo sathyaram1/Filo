@@ -58,11 +58,14 @@ test('la X chiude dodici volte su dodici mentre un\'altra scheda cambia titolo s
     await fila.mouse.move(b.x, b.y);
     await fila.mouse.down();
     await viva.evaluate((t) => { document.title = t; }, `Viva (${i})`);
-    // Il rilascio arriva dopo che la fila ha già disegnato il titolo nuovo.
-    await expect(fila.locator('.tab .title', { hasText: `Viva (${i})` })).toHaveCount(1, { timeout: 4000 });
+    // Il rilascio arriva dopo che il titolo nuovo è partito verso la fila.
+    await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
+      .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.tabs.map((t) => t.title)), { timeout: 4000 }).toContain(`Viva (${i})`);
+    await fila.waitForTimeout(150);
     await fila.mouse.up();
     await expect.poll(() => quante(app), { timeout: 4000, message: `la X numero ${i} non ha chiuso` }).toBe(n - i);
     await expect(fila.locator('.tab')).toHaveCount(n - i);
+    await expect(fila.locator('.tab .title', { hasText: `Viva (${i})` }), 'e il titolo nuovo si vede').toHaveCount(1, { timeout: 4000 });
   }
 });
 
