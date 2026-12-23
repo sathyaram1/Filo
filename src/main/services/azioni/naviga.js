@@ -750,7 +750,7 @@ function primaMostrata(action, { sender, confirmed }) {
 }
 
 // #426 — l'indirizzo da scaricare si completa come per NAVIGA prima che la porta lo giudichi (come un NAVIGA).
-async function preparaScaricaFile(action) {
+async function preparaScaricaFile(action, opzioni) {
   const grezzo = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
   const url = globalThis.SN_URL_NAV.indirizzoChiesto(grezzo);
   if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, causa: 'indirizzo', url: grezzo } };
