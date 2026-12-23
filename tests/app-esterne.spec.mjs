@@ -99,9 +99,12 @@ test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Ap
   await expect.poll(() => nelModello(shell, 'Hai scelto di non aprire Zoom'), { timeout: 6000 }).toBe(1);
   expect(await esterni(app)).toEqual([]);
 
-  // La stessa porta è lo stesso sito: si toglie il no ricordato e si risponde l'altra cosa.
-  await app.evaluate(() => globalThis.SN_STORAGE.setRaw('site_permissions', {}));
-  await no.reload();
+  // Tolto il no ricordato dal tasto destro sulla scheda, si risponde l'altra cosa.
+  const id = await shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId);
+  await tastoDestro(shell, `.tab[data-id="${id}"]`);
+  await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Apertura di Zoom: negata'));
+  await scegli(app, 'Apertura di Zoom: negata');
+  await expect.poll(() => nelModello(shell, 'Apertura di Zoom: scelta tolta'), { timeout: 6000 }).toBe(1);
   await domanda(no);
   await scegli(app, 'Apri sempre');
   await expect.poll(() => esterni(app), { timeout: 6000 }).toEqual([ZOOM]);
