@@ -160,7 +160,8 @@
 
   // Cambiata altrove (un'altra scheda, la barra, la chat, un annullo): il menu aperto si ridisegna. Un'icona della
   // finestra appena arrivata nella fila ha l'aspetto solo dal main: si richiede, o la fila la perde (#1434.2).
-  function layoutCambiato(v) {
+  function layoutCambiato(v, { ordine = false } = {}) {
+    if (ordine && aperta && Menu.isOpen?.()) { riordinata = v; return; }
     if (!setLayout(v)) return;
     ridisegna();
     if (aperta) ridisegnaFinestra();
