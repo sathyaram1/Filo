@@ -1273,6 +1273,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
         const tipo = letturaRipartita(x);
         if (tipo) pagineLette.push({ x, i: threadMessages.length - 1, giro, coda, round, ordine: i, tipo });
       });
+      // Il comando non chiude il turno (non è riuscito, o c'è altro da dire): il modello non ha niente davanti finché la
+      // preparazione saltata non si fa.
+      if (comando.preso()) { riparti = true; break; }
       if (tagliataInAzione) { exhausted = false; interrotta = r.finishReason; azioneTagliata = true; break; }
     }
   } catch (e) {
