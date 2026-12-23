@@ -115,8 +115,8 @@ test('la fermata fuori dal ramo del lavoro si rifiuta e dice dove stanno i commi
       assert.equal(consegne.length, 0, `${luogo}: al server non arriva niente`);
       assert.equal(suOrigin(), prima);
 
-      git(casa, 'checkout', '-q', RAMO);
-      git(casa, 'merge', '-q', '--no-edit', punta);
+      const portato = portaCommit({ root: casa });
+      assert.equal(portato.ok, true, `${luogo}: ${portato.righe.join(' ')}`);
       const r = await strade.server();
       assert.equal(r.code, 0, `${luogo}: ${r.testo}`);
       assert.equal(consegne.length, 1);
