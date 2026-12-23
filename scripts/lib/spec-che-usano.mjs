@@ -2,7 +2,7 @@
 // dei test non porta il nome di nessuno spec, e la regola del nome non lo vedeva. Non decide da solo quanti spec
 // lanciare oltre la soglia: li elenca. Regole: tests/unit/specCheUsano.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
