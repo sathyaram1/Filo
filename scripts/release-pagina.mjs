@@ -2,13 +2,32 @@
 // `--pubblicata` toglie le bozze doppie prima che Mac e Linux ci attacchino i loro file. Non pubblica niente e non crea tag.
 // Perché: patterns/mac-e-linux-si-rompono-in-silenzio.md; garanzie in tests/unit/releasePagina.test.mjs.
 
+// Il workflow lo copia accanto all'avviso e alle impronte, che importano da qui: non importa niente dal repo.
+
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { closeSync, mkdtempSync, openSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const VERSIONE = /^v\d+\.\d+\.\d+$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+export const VERSIONE = /^v\d+\.\d+\.\d+$/;
+export const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
+/** Di un gh fallito conta quello che ha detto lui, non la riga «Command failed» che Node gli mette davanti. */
+export const primaRiga = (e) => String(e?.stderr || '').trim().split('\n')[0] || String(e?.message ?? e).split('\n')[0];
+
+/**
+ * Quali fra le release (`{ tag, bozza }`) sono pagine di una versione: electron-builder ne riconosce una anche dal
+ * numero senza la «v», e ci attacca i file. La pagina che si scarica è la pubblicata. PURA.
+ */
+export function pagineDellaVersione(release, versione) {
+  const numero = String(versione || '').trim().replace(/^v/, '');
+  const sue = numero ? release.filter((p) => p && (p.tag === numero || p.tag === `v${numero}`)) : [];
+  return { pubbliche: sue.filter((p) => !p.bozza), bozze: sue.filter((p) => p.bozza) };
+}
+
+/** L'aggiornamento di Windows la usa per scaricare solo le parti cambiate, e le costruzioni di Mac e Linux non la rifanno. */
+const MAPPA_WINDOWS = 'Filo-Setup.exe.blockmap';
 
 /** GitHub può mostrare in ritardo una pagina appena creata o tolta: si rilegge fino a un minuto e mezzo. */
 export const GIRI = 10;
