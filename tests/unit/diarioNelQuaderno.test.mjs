@@ -258,6 +258,33 @@ test('le copie di una riga del diario cancellata per sempre se ne vanno dalla Cr
   assert.match(JSON.stringify(voci), /Pepe/);
 });
 
+test('cancellata per sempre, una riga porta via dalle copie anche i testi che aveva prima, e così la sua conversazione', async () => {
+  await dueGiorni();
+  const [g] = (await Comp.diario()).giorni;
+  const [relatore] = (await Comp.righe(false)).ore;
+  await Comp.correggiRiga(relatore.id, 'scritta la mail alla segreteria');
+  await Comp.togliRiga(relatore.id);
+  assert.deepEqual((await Comp.cancellaRiga(relatore.id)).sort(), ['10:00 scritta la mail alla segreteria', COSE.relatore, g.testo].sort());
+  const via = [];
+  const vero = Contesto.dimenticaRicordi;
+  globalThis.SN_CONTESTO_FILO.dimenticaRicordi = (l) => { via.push(...l); };
+  try {
+    const [pepe] = (await Comp.diario()).ore.filter((r) => /Pepe/.test(r.testo));
+    await Comp.correggiRiga(pepe.id, 'portato Pepe a fare il vaccino');
+    await Chats.remove('cd34');
+  } finally { globalThis.SN_CONTESTO_FILO.dimenticaRicordi = vero; }
+  for (const t of ['09:00 portato Pepe a fare il vaccino', 'portato Pepe a fare il vaccino', COSE.Pepe]) assert.ok(via.includes(t), t);
+});
+
+test('a parole un giorno riassunto si guarda anche ora per ora, uno corretto dall\'utente solo intero', async () => {
+  await dueGiorni();
+  const [g] = (await Comp.diario()).giorni;
+  assert.deepEqual((await Comp.aParole()).map((r) => [r.testo, r.ore ?? r.giorno ?? null]),
+    [[g.testo, 2], [COSE.Pepe, null], [COSE.relatore, g.id], [COSE.Lisbona, g.id]]);
+  await Comp.correggiRiga(g.id, 'giorno: solo la tesi');
+  assert.deepEqual((await Comp.aParole()).map((r) => r.testo), ['giorno: solo la tesi', COSE.Pepe]);
+});
+
 test('se il disco non tiene la modifica il diario resta com\'era, e chi l\'ha chiesta lo sa', async () => {
   const { cartella } = await dueGiorni();
   const [r] = (await Comp.diario()).ore;
