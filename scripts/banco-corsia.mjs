@@ -44,13 +44,9 @@ export async function bancoDi(modello, chiedi, { casi = CASI, soglia = null } = 
   const s = C.sogliaIn(soglia) != null ? C.sogliaIn(soglia) : C.sogliaPer({ modello });
   const righe = [];
   for (const caso of casi) {
-    const req = C.richiesta(caso.m);
+    const req = D.richiesta(caso.m);
     if (!req) { righe.push({ ...caso, errore: 'la corsia non parte su questo messaggio' }); continue; }
-    let r = null;
-    let errore = null;
-    for (let prova = 0; prova < 2 && !r; prova++) {
-      try { r = await chiedi(modello, req); } catch (e) { errore = e.message || String(e); if (e.status === 400 || e.status === 404) break; }
-    }
+    const { r, errore } = await conRitento(() => chiedi(modello, req));
     if (!r) { righe.push({ ...caso, errore: errore || 'nessuna risposta' }); continue; }
     const mancanti = Object.keys(req.questions).filter((k) => r.answers[k] == null);
     const esito = C.leggi(req, r.answers, { soglia: s });
