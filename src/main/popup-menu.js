@@ -303,7 +303,7 @@ function finestraDi(parent) {
   return s;
 }
 
-function dalMenu(s, canale, a, b) {
+function dalMenu(s, canale, a, b, c) {
   if (canale === 'popup-menu:pronto') {
     if (s.aperto && a === s.giro) mostra(s);
   } else if (canale === 'popup-menu:vuoto') {
