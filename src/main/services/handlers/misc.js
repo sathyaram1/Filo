@@ -262,9 +262,10 @@ module.exports = function register(on, ctx) {
     const wc = Foto.paginaDaFotografare(sender);
     if (!wc) return { ok: false, code: 'fuori_vista', error: 'la pagina non è in vista' };
     // Per un modello la foto è già coperta, e leggera (#1721): una che non si può coprire non parte, e `motivo` lo dice.
-    // Lo screenshot del feedback (`coperta`) esce dal computer anche lui: stessa copertura, a piena risoluzione (#2116).
-    if (msg && (msg.perModello || msg.coperta)) {
-      const r = await Foto.fotoPerModello(wc);
+    // Lo screenshot del feedback (`perSegnalazione`) esce dal computer anche lui, a piena risoluzione (#2116), ma mostra i
+    // riquadri di altri siti: lì spesso sta il difetto segnalato (#2116.3).
+    if (msg && (msg.perModello || msg.perSegnalazione)) {
+      const r = await (msg.perModello ? Foto.fotoPerModello(wc) : Foto.fotoPerSegnalazione(wc));
       if (!r.ok) {
         return r.code === 'vuota' ? { ok: false, code: 'vuota', error: 'la foto della pagina è vuota' }
           : { ok: false, code: 'coperture', motivo: r.code, error: Foto.perche(r.code) };
