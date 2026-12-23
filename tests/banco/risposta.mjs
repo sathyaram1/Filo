@@ -62,8 +62,10 @@ export async function armaRisposta(ctx, scenario) {
     // Sul contesto vale per le pagine che nasceranno; una scheda a riposo lo fa fallire prima di averle passate tutte,
     // e la vista già nata che diventerà la pagina del gesto resterebbe senza.
     const aRiposo = (err) => { if (!/crashed|closed/i.test(String(err?.message))) throw err; };
-    await ctx.app.context().addInitScript(guardia, che).catch(aRiposo);
-    await Promise.all(ctx.app.windows().map((w) => w.addInitScript(guardia, che).catch(aRiposo)));
+    // Una scheda che si spegne mentre le si parla non risponde mai, nemmeno con un errore: si passa oltre.
+    const oppure = (p) => { let t; return Promise.race([p.catch(aRiposo), new Promise((r) => { t = setTimeout(r, 3000); })]).finally(() => clearTimeout(t)); };
+    await oppure(ctx.app.context().addInitScript(guardia, che));
+    await Promise.all(ctx.app.windows().map((w) => oppure(w.addInitScript(guardia, che))));
   }
   const dove = e.in === '' ? ctx.pagina : e.in ? ctx.app.windows().filter((w) => w.url().startsWith(e.in)) : null;
   // Una pagina preparata nasce prima del gesto. Ancora a metà la guarda il suo documento; già disegnata, dietro, darebbe un
@@ -77,22 +79,30 @@ export async function armaRisposta(ctx, scenario) {
     await ctx.app.evaluate(({ BrowserWindow }, { nuova }) => {
       const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
       const vera = tm.activate;
-      const frame = (wc) => wc.executeJavaScript('new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
+      // Chiesto alla cornice e non alla pagina: `webContents.executeJavaScript` aspetta la fine del caricamento, cioè dopo
+      // che il contenuto si vede. Un documento ancora vuoto o a metà risponde null.
+      const frame = (wc) => wc.mainFrame.executeJavaScript('document.readyState === "loading" || location.href === "about:blank" ? null : new Promise((r) => requestAnimationFrame(() => { const m = new MessageChannel(); m.port1.onmessage = () => r(performance.timeOrigin + performance.now()); m.port2.postMessage(0); }))').catch(() => null);
+      // Una scheda che si ricarica (era a riposo) risponde quando il suo contenuto è tornato, e può esserlo già al clic:
+      // si chiede subito e a ogni documento pronto. Un processo spento non risponde mai, quindi c'è un tetto.
+      const primoFrame = (wc) => new Promise((ok) => {
+        const prova = () => frame(wc).then((t) => { if (t) ok(t); });
+        wc.on('dom-ready', prova);
+        prova();
+        setTimeout(ok, 30_000, null);
+      });
       globalThis.__bancoAttivata = null;
       tm.activate = function attiva(id, ...resto) {
         const r = vera.call(this, id, ...resto);
         const wc = this.tabs.find((t) => t.id === id)?.view.webContents;
         if (!wc || globalThis.__bancoAttivata != null) return r;
-        if (!wc.isLoading()) globalThis.__bancoAttivata = frame(wc);
-        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento; una scheda che si ricarica
-        // (era a riposo) risponde quando il suo contenuto è tornato.
-        else if (!nuova) globalThis.__bancoAttivata = new Promise((ok) => { wc.once('dom-ready', () => ok(frame(wc))); });
+        // Una pagina che sta ancora nascendo la guarda chi si è messo nel suo documento.
+        if (!nuova || !wc.isLoading()) globalThis.__bancoAttivata = primoFrame(wc);
         return r;
       };
       // Una pagina già disegnata dietro non passa da `activate`: va davanti quando la sua vista si mostra.
       const segui = (vista) => {
         const mostra = vista.setVisible.bind(vista);
-        vista.setVisible = (v) => { mostra(v); if (v && globalThis.__bancoAttivata == null) globalThis.__bancoAttivata = frame(vista.webContents); };
+        vista.setVisible = (v) => { mostra(v); if (v && globalThis.__bancoAttivata == null) globalThis.__bancoAttivata = primoFrame(vista.webContents); };
         return vista;
       };
       if (nuova) {
