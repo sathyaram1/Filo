@@ -94,4 +94,11 @@ test.describe('android:prepara insiste quando è la rete a rifiutare', () => {
     expect(uscita).toContain('✓ Android è pronto');
     expect(codice).toBe(0);
   });
+
+  test('r1 l\'indirizzo dell\'SDK è vietato: si ferma al primo lancio e lo dice, senza riprovare', () => {
+    const { codice, uscita } = prepara({ sdkCade: true, uscitaSdk: SDK_VIETATO, tempo: 20000 });
+    expect(uscita).not.toContain('riprovo fra');
+    expect(uscita).toContain('vietato');
+    expect(codice).toBe(1);
+  });
 });
