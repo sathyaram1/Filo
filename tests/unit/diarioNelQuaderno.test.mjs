@@ -183,7 +183,7 @@ test('un giorno rimesso quando ne è nato un altro dalle ore dopo: ne resta uno,
   await dueGiorni();
   const [g] = (await Comp.diario()).giorni;
   await Comp.togliRiga(g.id);
-  const s = await Comp._stato();
+  const s = await Comp.carica();
   s.ore.push({ id: 'sera', testo: '23:00 visto un film', da: iso(alle(2, 23)), a: iso(alle(2, 23)), fonti: s.nascoste[0].fonti.slice(0, 1) });
   await quiete();
   assert.deepEqual((await Comp.diario()).giorni.map((r) => r.testo), ['giorno: 23:00 visto un film']);
