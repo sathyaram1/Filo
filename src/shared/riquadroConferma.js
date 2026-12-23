@@ -633,7 +633,7 @@
   }
   const VERBI = Object.freeze({
     fare: 'fai', far: 'fai', tenere: 'tieni', andare: 'vai', dare: 'dai', dire: 'di\'', stare: 'stai', aprire: 'apri', riaprire: 'riapri', coprire: 'copri',
-    sentire: 'senti', seguire: 'segui', partire: 'parti', uscire: 'esci', permettere: 'permetti',
+    sentire: 'senti', seguire: 'segui', partire: 'parti', uscire: 'esci', tradurre: 'traduci', permettere: 'permetti',
   });
   // Dall'infinito che apre la descrizione al bottone che dice cosa succede: «Spostare …» → «sposta»; '' se non è un infinito.
   function imperativo(parola) {
