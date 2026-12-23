@@ -154,7 +154,7 @@ test('ogni tipo di elemento ha la sua fila: anche un filmato o un audio, e il ca
   // «Trascrivi» sta nella fila (#1660): la segnalazione la vuole al tasto destro, non dietro il «+».
   assert.deepEqual(D.filaDi(l, 'media').fila.slice(0, 7), ['media:playPause', 'media:mute', 'media:speed', 'media:transcribe', 'media:save', 'media:openTab', 'media:share']);
   assert.deepEqual(D.filaDi(l, 'media').altro.slice(0, 3), ['media:loop', 'media:pip', 'media:controls']);
-  assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 2), ['cursore:paste', 'cursore:dictate']);
+  assert.deepEqual(D.filaDi(l, 'cursore').fila.slice(0, 4), ['cursore:fill', 'cursore:add', 'cursore:paste', 'cursore:dictate']);
   require(join(ROOT, 'src', 'shared', 'icons.js'));
   for (const id of Object.keys(D.AZIONI)) assert.equal(typeof globalThis.SN_ICONS[D.AZIONI[id].icona], 'function', `${id}: il disegno ${D.AZIONI[id].icona} non c'è`);
 });
