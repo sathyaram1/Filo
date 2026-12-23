@@ -26,6 +26,10 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     return global.SN_SISTEMA.alPercento(p);
   };
+  const letturaDetta = (quale) => {
+    if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
+    return global.SN_SISTEMA.LETTURE_DETTE[quale];
+  };
 
   // Dove va un'icona chiesta a parole: la barra, il suo «Altro…», la fila del tasto destro di un contesto (#1434).
   function doveDellIcona(a) {
