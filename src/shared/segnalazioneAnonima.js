@@ -190,9 +190,8 @@
         return file || attaccato(tutto, pos, fine) ? 'utente' : 'frase';
       });
     }
-    const pezzi = pezziDeiNomi(nomi);
-    for (const p of pezzi) {
-      togli(elastica(p), ({ tutto, pos, fine }) => {
+    for (const { corpo } of nomiVeri(nomi).flatMap(blocchi).filter((b) => !troppoComune(b.p))) {
+      togli(corpo, ({ tutto, pos, fine }) => {
         const c = confini(tutto, pos, fine);
         return c.sinistra && c.destra && inUnFile(tutto, pos, fine) ? 'utente' : '';
       });
