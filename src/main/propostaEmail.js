@@ -569,7 +569,9 @@ function pulisci(msg) {
   const d = { campo, istanza: testo(msg.istanza).slice(0, 64), n: Number.isSafeInteger(msg.n) && msg.n > 0 ? msg.n : 0 };
   if (msg.fase === 'via') return d;
   if (!MOTIVI.has(msg.motivo) || ![msg.x, msg.y, msg.w, msg.h].every(numero) || typeof msg.valore !== 'string') return null;
+  if (!K.TIPI.has(msg.tipo) || (msg.forma && !FORMA.test(testo(msg.forma)))) return null;
   return {
+    tipo: msg.tipo, forma: testo(msg.forma), pieno: msg.pieno === true, utente: testo(msg.utente).slice(0, C.VALORE_MAX),
     ...d, ancora, motivo: msg.motivo, x: msg.x, y: msg.y, w: Math.max(0, msg.w), h: Math.max(0, msg.h),
     valore: msg.valore.slice(0, C.VALORE_MAX + 1), digitato: msg.digitato === true,
   };
