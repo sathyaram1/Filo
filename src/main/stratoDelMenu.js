@@ -410,7 +410,7 @@ class StratoDelMenu {
     }
     const voce = this._voce(m, d.chiave);
     if (canale === 'strato:scegli' && voce) {
-      await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce });
+      await comeFilo(this.win, vista, { type: M.PUSH_CLIPBOARD_ENTRY, entry: voce, via: 'cronologia' });
       if (this.menu === m) this.nascondi({ dopo: () => this._alContent(m, { type: M.STRATO_MENU_INCOLLA, id: m.id, voce }), gesto: this.clicAlle });
       return;
     }
