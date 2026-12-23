@@ -17,7 +17,7 @@ const PARTENZA = {
 
 // L'esecutore finto cambia la stessa lettura che il lettore finto restituisce: come un computer vero.
 // `lettureFerme`: gli elenchi restano in volo finché la prova non chiama liberaLetture, a qualunque velocità della macchina.
-async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [], negato = null, lettureFerme = false } = {}) {
+async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [], scansione = null, negato = null, lettureFerme = false } = {}) {
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
