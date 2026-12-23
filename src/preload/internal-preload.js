@@ -121,104 +121,104 @@ function loadContentScripts() {
   // Un modulo che la pagina ha già caricato coi suoi <script> non si riesegue (#1093): si pagherebbe due volte, e uno
   // con stato o ascoltatori (i18n, voceChat) ripartirebbe da capo. `globale`: l'ultimo nome che il modulo registra.
   // Sentinella: tests/unit/contentScriptPreload.test.mjs.
-  const safe = (p, globale) => dopo.passo(() => {
+  const safe = (carica, globale) => dopo.passo(() => {
     if (globale && typeof globalThis[globale] !== 'undefined') return;
-    try { require(p); } catch (e) { console.error('[Filo CS]', p, e.message); }
+    try { carica(); } catch (e) { console.error('[Filo CS]', globale || carica, e.message); }
   }, globale);
   // Solo nei test: modelli di prova (vedi loader.js). Subito, non dopo il disegno: la pagina li legge mentre si apre.
   if (process.env.NODE_ENV === 'test') try { require(path.join(SHARED, '..', '..', 'tests', 'fixtures', 'testModels.js')); } catch (e) { console.error('[Filo CS] testModels', e.message); }
   // L'ordine conta: le ragioni stanno in fila nella gemella src/preload/page-preload.js.
-  safe(path.join(SHARED, 'constants.js'), 'SN_CONST');
+  safe(() => require(path.join(SHARED, 'constants.js')), 'SN_CONST');
   // #631 — i prompt che popup.js e sidebar.js leggono: il constants.js di una pagina filo:// non ha require per caricarli.
-  safe(path.join(SHARED, 'prompts.js'), 'SN_PROMPTS');
-  safe(path.join(SHARED, 'immaginiChat.js'), 'SN_IMMAGINI_CHAT'); // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'tipiImmagine.js'), 'SN_TIPI_IMMAGINE'); // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'indirizziTrascinati.js'), 'SN_INDIRIZZI_TRASCINATI'); // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'riferimentiChat.js'), 'SN_RIFERIMENTI_CHAT'); // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'numeri.js'), 'SN_NUMERI'); // #1261 — costi e dimensioni in italiano: PRIMA di sidebar, popup e feedback
-  safe(path.join(SHARED, 'allegatiSegnalazione.js'), 'SN_ALLEGATI_SEGNALAZIONE'); // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'contenutoEsterno.js'), 'SN_ESTERNO'); // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'prompts.js')), 'SN_PROMPTS');
+  safe(() => require(path.join(SHARED, 'immaginiChat.js')), 'SN_IMMAGINI_CHAT'); // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'tipiImmagine.js')), 'SN_TIPI_IMMAGINE'); // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'indirizziTrascinati.js')), 'SN_INDIRIZZI_TRASCINATI'); // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'riferimentiChat.js')), 'SN_RIFERIMENTI_CHAT'); // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'numeri.js')), 'SN_NUMERI'); // #1261 — costi e dimensioni in italiano: PRIMA di sidebar, popup e feedback
+  safe(() => require(path.join(SHARED, 'allegatiSegnalazione.js')), 'SN_ALLEGATI_SEGNALAZIONE'); // #1664 — le immagini di una segnalazione dell'Aiuto: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'contenutoEsterno.js')), 'SN_ESTERNO'); // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js
   // Il marchio della UI di Filo (menu, avvisi, popup): lo mettono i moduli che
   // la disegnano, lo legge chi cammina sulla pagina.
-  safe(path.join(SHARED, 'filoUi.js'), 'SN_FILO_UI');
-  safe(path.join(SHARED, 'fontGenerico.js'), 'SN_FONT_GENERICO');
-  safe(path.join(SHARED, 'i18n.js'), 'SN_I18N');
-  safe(path.join(SHARED, 'clipboardHistory.js'), 'SN_CLIPBOARD'); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
-  safe(path.join(SHARED, 'messages.js'), 'SN_MSG');
-  safe(path.join(SHARED, 'tasti.js'), 'SN_TASTI'); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
-  safe(path.join(SHARED, 'disposizioneIcone.js'), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
-  safe(path.join(SHARED, 'gestiContati.js'), 'SN_GESTI'); // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
-  safe(path.join(SHARED, 'campoTesto.js'), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
-  safe(path.join(SHARED, 'schedeInChat.js'), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'schedaTrascinata.js'), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'trascinoInterno.js'), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'testoDiAltri.js'), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
-  safe(path.join(SHARED, 'ricercaCampo.js'), 'SN_RICERCA_CAMPO'); // #824 — "è una ricerca?": PRIMA di content.js
-  safe(path.join(SHARED, 'accessoFisso.js'), 'SN_ACCESSO_FISSO'); // #1808 — la password dell'accesso fisso: PRIMA di content.js
-  safe(path.join(CONTENT, 'scelteModulo.js'), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
-  safe(path.join(SHARED, 'urlNav.js'), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
-  safe(path.join(SHARED, 'nomiSito.js'), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
-  safe(path.join(SHARED, 'limiteSettimanale.js'), 'SN_LIMITE_SETTIMANALE'); // #3148 — il giorno dell'azzeramento nella frase del limite
-  safe(path.join(SHARED, 'wallet.js'), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro
-  safe(path.join(SHARED, 'filoMarkdown.js'), 'SN_MARKDOWN'); // #853 — senza, le risposte del modello entrano come HTML
-  safe(path.join(SHARED, 'spiegazioni.js'), 'SN_SPIEGAZIONI'); // #2388 — le spiegazioni al passaggio di popup e Aiuto
-  safe(path.join(SHARED, 'linkSospetto.js'), 'SN_LINK_SOSPETTO'); // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
-  safe(path.join(SHARED, 'themeTokens.js'), 'SN_THEME_TOKENS');
-  safe(path.join(SHARED, 'suggerimento.js'), 'SN_SUGGERIMENTO'); // #2095 — il fumetto di Filo al posto del title nativo: DOPO themeTokens
-  safe(path.join(SHARED, 'confirmUi.js'), 'SN_CONFIRM_UI');
-  safe(path.join(SHARED, 'chatErrors.js'), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
-  safe(path.join(SHARED, 'icons.js'), 'SN_ICONS_UTIL');
-  safe(path.join(SHARED, 'qr.js'), 'SN_QR');
-  safe(path.join(SHARED, 'calcMarkers.js'), 'SN_CALC'); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
-  safe(path.join(SHARED, 'overlayPlacement.js'), 'SN_PLACE'); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
-  safe(path.join(SHARED, 'guardianoStatico.js'), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
-  safe(path.join(SHARED, 'campiSegreti.js'), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
-  safe(path.join(CONTENT, 'testoDellaSelezione.js'), 'SN_TESTO_SELEZIONE'); // #2633 — PRIMA di extractContext
-  safe(path.join(CONTENT, 'extractContext.js'));
-  safe(path.join(CONTENT, 'gesto.js')); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
-  safe(path.join(CONTENT, 'gestoDiScorrimento.js')); // #2798.1 — PRIMA di menu.js e content.js
-  safe(path.join(SHARED, 'avvisiTempo.js'), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
-  safe(path.join(SHARED, 'azioniMessaggio.js'), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
-  safe(path.join(CONTENT, 'popup.js'));
-  safe(path.join(CONTENT, 'menu.js'));
-  safe(path.join(SHARED, 'menuDescritto.js'), 'SN_MENU_DESCRITTO'); // #1055.1 — il menu come dati per lo strato
-  safe(path.join(CONTENT, 'menuNelloStrato.js')); // #1055.1 — DOPO menu.js, PRIMA di chi lo usa
-  safe(path.join(CONTENT, 'highlight.js'));
-  safe(path.join(SHARED, 'immaginePrincipale.js'), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
-  safe(path.join(SHARED, 'traduzioneDellaPagina.js'), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
-  safe(path.join(SHARED, 'commentiPagina.js'), 'SN_COMMENTI_PAGINA'); // #3018 — PRIMA di aiutoPagina.js
-  safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
-  safe(path.join(CONTENT, 'sidebar.js'));
-  safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
-  safe(path.join(CONTENT, 'correttoreRegole.js')); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
-  safe(path.join(CONTENT, 'correttoreAutomatica.js')); // #1447 — correzione a fine parola: PRIMA di spellcheck.js
+  safe(() => require(path.join(SHARED, 'filoUi.js')), 'SN_FILO_UI');
+  safe(() => require(path.join(SHARED, 'fontGenerico.js')), 'SN_FONT_GENERICO');
+  safe(() => require(path.join(SHARED, 'i18n.js')), 'SN_I18N');
+  safe(() => require(path.join(SHARED, 'clipboardHistory.js')), 'SN_CLIPBOARD'); // #256 — cronologia appunti: chiave e testi uguali da ogni parte
+  safe(() => require(path.join(SHARED, 'messages.js')), 'SN_MSG');
+  safe(() => require(path.join(SHARED, 'tasti.js')), 'SN_TASTI'); // nomi delle scorciatoie per il sistema di chi legge: PRIMA di menu/actions/content
+  safe(() => require(path.join(SHARED, 'disposizioneIcone.js')), 'SN_DISPOSIZIONE_ICONE'); // dove sta ogni icona globale: PRIMA di menuIcons
+  safe(() => require(path.join(SHARED, 'gestiContati.js')), 'SN_GESTI'); // #1471 — segno dei trascinamenti e nome letto su un'icona: PRIMA di menu.js
+  safe(() => require(path.join(SHARED, 'campoTesto.js')), 'SN_CAMPO_TESTO'); // "si sta scrivendo qui?": PRIMA di content.js, che ci decide Ctrl+Z
+  safe(() => require(path.join(SHARED, 'schedeInChat.js')), 'SN_SCHEDE_IN_CHAT'); // #2085 — gettoni delle schede: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'schedaTrascinata.js')), 'SN_SCHEDA_TRASCINATA'); // #2084 — la scheda lasciata qui: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'trascinoInterno.js')), 'SN_TRASCINO_INTERNO'); // #2300 — il gettone dei trascinamenti interni: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'testoDiAltri.js')), 'SN_TESTO_DI_ALTRI'); // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
+  safe(() => require(path.join(SHARED, 'ricercaCampo.js')), 'SN_RICERCA_CAMPO'); // #824 — "è una ricerca?": PRIMA di content.js
+  safe(() => require(path.join(SHARED, 'accessoFisso.js')), 'SN_ACCESSO_FISSO'); // #1808 — la password dell'accesso fisso: PRIMA di content.js
+  safe(() => require(path.join(CONTENT, 'scelteModulo.js')), 'SN_SCELTE_MODULO'); // #824.5 — le scelte di un questionario: PRIMA di content.js
+  safe(() => require(path.join(SHARED, 'urlNav.js')), 'SN_URL_NAV'); // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
+  safe(() => require(path.join(SHARED, 'nomiSito.js')), 'SN_NOMI_SITO'); // #843 — il sito di «Spegni Filo su questo sito»
+  safe(() => require(path.join(SHARED, 'limiteSettimanale.js')), 'SN_LIMITE_SETTIMANALE'); // #3148 — il giorno dell'azzeramento nella frase del limite
+  safe(() => require(path.join(SHARED, 'wallet.js')), 'SN_WALLET'); // #664 — «è un link d'invito?» per il tasto destro
+  safe(() => require(path.join(SHARED, 'filoMarkdown.js')), 'SN_MARKDOWN'); // #853 — senza, le risposte del modello entrano come HTML
+  safe(() => require(path.join(SHARED, 'spiegazioni.js')), 'SN_SPIEGAZIONI'); // #2388 — le spiegazioni al passaggio di popup e Aiuto
+  safe(() => require(path.join(SHARED, 'linkSospetto.js')), 'SN_LINK_SOSPETTO'); // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
+  safe(() => require(path.join(SHARED, 'themeTokens.js')), 'SN_THEME_TOKENS');
+  safe(() => require(path.join(SHARED, 'suggerimento.js')), 'SN_SUGGERIMENTO'); // #2095 — il fumetto di Filo al posto del title nativo: DOPO themeTokens
+  safe(() => require(path.join(SHARED, 'confirmUi.js')), 'SN_CONFIRM_UI');
+  safe(() => require(path.join(SHARED, 'chatErrors.js')), 'SN_CHAT_ERRORS'); // #360 — errori tecnici → frasi per l'utente
+  safe(() => require(path.join(SHARED, 'icons.js')), 'SN_ICONS_UTIL');
+  safe(() => require(path.join(SHARED, 'qr.js')), 'SN_QR');
+  safe(() => require(path.join(SHARED, 'calcMarkers.js')), 'SN_CALC'); // #724 — calcolatrice e marker [[calc:]]: PRIMA di popup.js
+  safe(() => require(path.join(SHARED, 'overlayPlacement.js')), 'SN_PLACE'); // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
+  safe(() => require(path.join(SHARED, 'guardianoStatico.js')), 'SN_GUARDIANO_STATICO'); // #810.7 — la forma di un numero di carta: PRIMA di extractContext
+  safe(() => require(path.join(SHARED, 'campiSegreti.js')), 'SN_CAMPI_SEGRETI'); // #810.7 — campi che non vanno al modello: PRIMA di extractContext
+  safe(() => require(path.join(CONTENT, 'testoDellaSelezione.js')), 'SN_TESTO_SELEZIONE'); // #2633 — PRIMA di extractContext
+  safe(() => require(path.join(CONTENT, 'extractContext.js')));
+  safe(() => require(path.join(CONTENT, 'gesto.js'))); // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
+  safe(() => require(path.join(CONTENT, 'gestoDiScorrimento.js'))); // #2798.1 — PRIMA di menu.js e content.js
+  safe(() => require(path.join(SHARED, 'avvisiTempo.js')), 'SN_AVVISI'); // tempi della pila degli avvisi: PRIMA di popup.js
+  safe(() => require(path.join(SHARED, 'azioniMessaggio.js')), 'SN_AZIONI_MESSAGGIO'); // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
+  safe(() => require(path.join(CONTENT, 'popup.js')));
+  safe(() => require(path.join(CONTENT, 'menu.js')));
+  safe(() => require(path.join(SHARED, 'menuDescritto.js')), 'SN_MENU_DESCRITTO'); // #1055.1 — il menu come dati per lo strato
+  safe(() => require(path.join(CONTENT, 'menuNelloStrato.js'))); // #1055.1 — DOPO menu.js, PRIMA di chi lo usa
+  safe(() => require(path.join(CONTENT, 'highlight.js')));
+  safe(() => require(path.join(SHARED, 'immaginePrincipale.js')), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
+  safe(() => require(path.join(SHARED, 'traduzioneDellaPagina.js')), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
+  safe(() => require(path.join(SHARED, 'commentiPagina.js')), 'SN_COMMENTI_PAGINA'); // #3018 — PRIMA di aiutoPagina.js
+  safe(() => require(path.join(CONTENT, 'aiutoPagina.js'))); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
+  safe(() => require(path.join(CONTENT, 'sidebar.js')));
+  safe(() => require(path.join(CONTENT, 'coerenza.js'))); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
+  safe(() => require(path.join(CONTENT, 'correttoreRegole.js'))); // #1446 — candidati e risposte del correttore: PRIMA di spellcheck.js
+  safe(() => require(path.join(CONTENT, 'correttoreAutomatica.js'))); // #1447 — correzione a fine parola: PRIMA di spellcheck.js
   dopo.passo(() => { try { globalThis.SN_DIZIONARIO = require('./dizionario.js')(ipcRenderer, webFrame); } catch (e) { console.error('[Filo CS] dizionario', e.message); } }); // #1446 — PRIMA di spellcheck.js
-  safe(path.join(CONTENT, 'spellcheck.js'));
-  safe(path.join(SHARED, 'feedback.js'), 'SN_FEEDBACK');
-  safe(path.join(SHARED, 'feedbackClientIdHash.js'), 'SN_FEEDBACK_CLIENT_ID_HASH');
-  safe(path.join(SHARED, 'feedbackAttachTypes.js'), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
-  safe(path.join(CONTENT, 'feedbackDiagnosi.js'));
-  safe(path.join(CONTENT, 'feedback.js'));
-  safe(path.join(CONTENT, 'redteamAttack.js'));
-  safe(path.join(SHARED, 'tabColor.js'), 'SN_TAB_COLOR');
-  safe(path.join(CONTENT, 'pageColor.js'));
-  safe(path.join(CONTENT, 'translatePage.js'));
-  safe(path.join(SHARED, 'ttsChunk.js'), 'SN_TTS_CHUNK');
-  safe(path.join(SHARED, 'modelCaps.js'), 'SN_MODEL_CAPS');
-  safe(path.join(SHARED, 'ttsVoices.js'), 'SN_TTS_VOICES');
-  safe(path.join(SHARED, 'dictationSegmenter.js'), 'SN_DICTATION_SEGMENTER');
-  safe(path.join(SHARED, 'ascolto.js'), 'SN_ASCOLTO'); // microfono e trascrizione: Detta e le chat
-  safe(path.join(SHARED, 'voceChat.js'), 'SN_VOCE_CHAT'); // tasto microfono delle chat, a cui «Detta» passa la mano
-  safe(path.join(SHARED, 'trascriviMedia.js'), 'SN_TRASCRIVI_MEDIA'); // #1660 — i tetti di «Trascrivi» su un audio
-  safe(path.join(CONTENT, 'trascriviMediaPagina.js'), 'SN_TRASCRIVI_MEDIA_PAGINA'); // #1660 — «Trascrivi» e i lettori disegnati: PRIMA di actions.js
-  safe(path.join(CONTENT, 'tts.js'));
-  safe(path.join(CONTENT, 'editBox.js'));
-  safe(path.join(SHARED, 'trascrizioneRighe.js'), 'SN_TRASCRIZIONE_RIGHE');
-  safe(path.join(CONTENT, 'trascrizione.js'));
-  safe(path.join(CONTENT, 'actions.js'));
-  safe(path.join(CONTENT, 'menuIcons.js'));
-  safe(path.join(CONTENT, 'rigaARiposo.js'));
-  safe(path.join(CONTENT, 'content.js'));
+  safe(() => require(path.join(CONTENT, 'spellcheck.js')));
+  safe(() => require(path.join(SHARED, 'feedback.js')), 'SN_FEEDBACK');
+  safe(() => require(path.join(SHARED, 'feedbackClientIdHash.js')), 'SN_FEEDBACK_CLIENT_ID_HASH');
+  safe(() => require(path.join(SHARED, 'feedbackAttachTypes.js')), 'SN_FEEDBACK_ATTACH'); // allowlist tipi allegato
+  safe(() => require(path.join(CONTENT, 'feedbackDiagnosi.js')));
+  safe(() => require(path.join(CONTENT, 'feedback.js')));
+  safe(() => require(path.join(CONTENT, 'redteamAttack.js')));
+  safe(() => require(path.join(SHARED, 'tabColor.js')), 'SN_TAB_COLOR');
+  safe(() => require(path.join(CONTENT, 'pageColor.js')));
+  safe(() => require(path.join(CONTENT, 'translatePage.js')));
+  safe(() => require(path.join(SHARED, 'ttsChunk.js')), 'SN_TTS_CHUNK');
+  safe(() => require(path.join(SHARED, 'modelCaps.js')), 'SN_MODEL_CAPS');
+  safe(() => require(path.join(SHARED, 'ttsVoices.js')), 'SN_TTS_VOICES');
+  safe(() => require(path.join(SHARED, 'dictationSegmenter.js')), 'SN_DICTATION_SEGMENTER');
+  safe(() => require(path.join(SHARED, 'ascolto.js')), 'SN_ASCOLTO'); // microfono e trascrizione: Detta e le chat
+  safe(() => require(path.join(SHARED, 'voceChat.js')), 'SN_VOCE_CHAT'); // tasto microfono delle chat, a cui «Detta» passa la mano
+  safe(() => require(path.join(SHARED, 'trascriviMedia.js')), 'SN_TRASCRIVI_MEDIA'); // #1660 — i tetti di «Trascrivi» su un audio
+  safe(() => require(path.join(CONTENT, 'trascriviMediaPagina.js')), 'SN_TRASCRIVI_MEDIA_PAGINA'); // #1660 — «Trascrivi» e i lettori disegnati: PRIMA di actions.js
+  safe(() => require(path.join(CONTENT, 'tts.js')));
+  safe(() => require(path.join(CONTENT, 'editBox.js')));
+  safe(() => require(path.join(SHARED, 'trascrizioneRighe.js')), 'SN_TRASCRIZIONE_RIGHE');
+  safe(() => require(path.join(CONTENT, 'trascrizione.js')));
+  safe(() => require(path.join(CONTENT, 'actions.js')));
+  safe(() => require(path.join(CONTENT, 'menuIcons.js')));
+  safe(() => require(path.join(CONTENT, 'rigaARiposo.js')));
+  safe(() => require(path.join(CONTENT, 'content.js')));
   dopo.passo(() => {
     try {
       document.documentElement.dataset.filoReady = '1';

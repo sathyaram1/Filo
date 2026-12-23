@@ -16,6 +16,7 @@ const NEL_PACCHETTO = path.join(RADICE, 'generato', 'page-preload.js');
 // Ogni preload che gira in sandbox e il file che il pacchetto porta per lui: anche lo strato dei riquadri sopra un sito.
 const PACCHETTI = Object.freeze({
   [INGRESSO]: NEL_PACCHETTO,
+  'src/preload/internal-preload.js': path.join(RADICE, 'generato', 'internal-preload.js'),
   'src/preload/riquadri-preload.js': path.join(RADICE, 'generato', 'riquadri-preload.js'),
 });
 // Quelli che la sandbox dà da sé: li chiede il preload vero, a chiamata.
