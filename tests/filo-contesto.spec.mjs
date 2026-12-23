@@ -759,7 +759,7 @@ async function seminaComando(app, { chat, oreFa }) {
     const T = E.TIPI;
     const ts = (piu) => new Date(ora - oreFa * 3600000 + piu).toISOString();
     const riempi = Array.from({ length: 80 }, (_, i) => `Riga ${i} degli appunti di viaggio: musei, tram, pastéis.`).join('\n');
-    const uscita = `Appunti Lisbona\n${segretoInFondo ? '' : SEGRETO + '\n'}${riempi}\n${segretoInFondo ? SEGRETO : ''}`;
+    const uscita = `Appunti Lisbona\n${CODICE}\n${riempi}\n`;
     const ev = [
       E.crea(T.CHAT_APERTA, { chat }, { ts: ts(0), dispositivo: 'prova', autore: 'utente' }),
       E.crea(T.MESSAGGIO, { chat, msg: { role: 'user', text: '/cat appunti.txt' } }, { ts: ts(1000), dispositivo: 'prova', autore: 'utente' }),
