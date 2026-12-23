@@ -137,6 +137,12 @@
     } else if (ui.length) {
       m.push(`lavoro sull'interfaccia (tocca ${ui.slice(0, 3).join(', ')}${ui.length > 3 ? '…' : ''}): manca l'elenco degli elementi nuovi («elementi»)`);
     }
+    // Le differenze dalla pagina di disegno (#3488): le legge chi verifica, quindi una senza motivo non copre niente.
+    if (c.scostamenti !== undefined && !Array.isArray(c.scostamenti)) m.push('«scostamenti» è un elenco ([{ «cosa», «perche» }])');
+    else (c.scostamenti || []).forEach((s, i) => {
+      if (!testo(s && s.cosa)) m.push(`scostamento ${i + 1}: manca dove il lavoro si stacca dalla pagina («cosa»)`);
+      if (testo(s && s.perche).length < MIN_PROVA) m.push(`scostamento ${i + 1}: manca il motivo («perche»)`);
+    });
     const cl = c.classe;
     if (!cl || typeof cl !== 'object') m.push(`manca la classe di rischio («classe»: { «valore»: ${CLASSI.map((x) => `«${x}»`).join(', ')}, «motivo» })`);
     else {
