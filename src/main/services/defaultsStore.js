@@ -124,6 +124,10 @@ async function refresh() {
     // Il «non ti riguarda» detto a un token vero è definitivo, e spegne la copia.
     if (secrets.risposto) remoteSecrets = secrets.doc;
     risposto = risposto && secrets.risposto;
+  } else if (isAdminUser()) {
+    // L'accesso è arrivato mentre questa lettura era in volo (quella dell'avvio): le chiavi le ha
+    // lette, o le leggerà, la rilettura dell'accesso, e spegnerle qui lasciava l'owner senza.
+    risposto = false;
   } else {
     // Chi non è admin non ha override; il cancello che conta sta in `get()`,
     // qui si libera solo la copia in memoria.
