@@ -164,7 +164,7 @@
 
   // Solo per le voci che si chiamano Condividi: una che dice «Copia» usa copyUrlToClipboard (#3069.2). Cosa fare lo
   // decide il main (services/condividi.js); se non risponde o non ce la fa, la copia da qui, detta uguale.
-  async function condividiIndirizzo(url) {
+  async function condividiIndirizzo(url, nome = '') {
     if (!isAddress(url)) { Popup.toastErrore('toast_not_an_address'); return false; }
     const href = String(url).trim();
     try {
