@@ -1,5 +1,5 @@
 // I turni della chat in volo: lo stop, i seguiti scritti mentre Filo lavora, i seguiti serbati per una pagina che sparisce.
-// Il turno vero sta in src/main/services/turnoChat.js. Prove: tests/chat-seguito.spec.mjs.
+// Il turno vero sta in src/main/services/turnoChat.js. Prove: tests/chat-seguito-ricarica.spec.mjs.
 
 const { MSG } = globalThis.SN_MSG;
 const FiloMem = globalThis.SN_FILO_MEMORY;
