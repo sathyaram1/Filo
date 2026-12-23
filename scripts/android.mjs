@@ -1,6 +1,6 @@
 // I quattro comandi del progetto Android (android/). I nomi degli script npm sono un contratto col cancello: non cambiano.
-// Solo prepara va in rete: gli altri girano offline sulla cache che lei ha scaldato.
-// Regole pure in scripts/lib/android.mjs; il perché di ogni scelta in patterns/android-si-costruisce-senza-rete.md.
+// Solo prepara va in rete: riempie un deposito di librerie, e Gradle gira sempre offline leggendo da lì.
+// Regole in scripts/lib/android.mjs e android-deposito.mjs; il perché in patterns/android-si-costruisce-senza-rete.md.
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
