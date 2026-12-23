@@ -1,25 +1,17 @@
 # Istruzioni per Claude Code
 
-Convenzioni valide per QUALSIASI agente che lavora su Filo. Questo file è
-l'unico documento condiviso: quello che non è qui sta nel file locale o nel
-ruolo che ti viene consegnato.
+Valgono per ogni agente che lavora su Filo.
 
-## Switch di ruolo
-
-- **Sessione locale** (owner + Claude in chat) → leggi anche **`../LOCAL.md`**
-  (nella cartella SOPRA il repo: è voluto, non sono informazioni che devono
-  stare nel repo pubblico).
-- **Routine cloud** → le istruzioni del tuo ruolo le ricevi automaticamente
-  (l'orchestratore dal preflight, i worker da dispatch). Non cercare file di
-  istruzioni da leggere per conto tuo.
+- **Sessione locale** (owner + Claude in chat): leggi anche **`../LOCAL.md`**,
+  nella cartella SOPRA il repo (è voluto: non deve stare nel repo pubblico).
+- **Routine cloud**: il tuo ruolo lo ricevi da solo, non cercarne i file.
 
 ## Letture obbligatorie prima di codice o revisioni
 
-- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già qui sotto, interi:
-  NON rileggerli con uno strumento.
-- **`PATTERNS.md`** prima di toccare la UI o decidere di design. È un
-  **indice**: in testa dice come aggiungerne uno; il racconto sta in
-  `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
+- **`filo_filosofia.txt`** e **`filo_design.txt`** sono già importati qui sotto:
+  NON rileggerli.
+- **`PATTERNS.md`** prima di toccare la UI o decidere un design: è un indice, il
+  racconto sta in `patterns/<slug>.md` e si apre solo quello che ti serve.
 - **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
   e componenti; vincono i file sopra.
 
@@ -28,281 +20,209 @@ ruolo che ti viene consegnato.
 
 ## Il contesto si paga a ogni turno
 
-Le riletture della cache sono la voce più grossa del costo di una sessione.
-
 - **Chiamate indipendenti nello stesso turno**; una che dipende da un esito va
-  DOPO l'esito, o nella stessa riga di shell legata al passo prima. Un test
-  rosso deve fermare, non finire in coda a un commit:
-  - Bash: `npm run test:unit && git commit …`. In `npm run test:unit | tail -40
-    && git commit` l'esito che conta è quello di `tail`: o non si filtra, o
-    `set -o pipefail` prima.
-  - PowerShell 5.1: `&&` è un errore di sintassi; si scrive
-    `npm run test:unit; if ($?) { git commit … }`. Niente `2>&1` su un
-    eseguibile: rende `$?` falso anche a esito 0.
-- **Le esplorazioni si delegano** a un sotto-agente; qui resta la conclusione.
-  Letture e ricerche vanno a `subagent_type: lettore` (Haiku, sola lettura),
-  il giudizio resta al ruolo: misura in
-  `patterns/le-letture-delegate-girano-su-haiku.md`. Più sotto-agenti insieme
-  solo se leggono soltanto: due che scrivono si pestano sui lock del
-  salvataggio automatico.
-- **Si legge la parte, non il file**: intervalli di righe, uscite filtrate. Un
-  file da modificare si legge con Read (`offset` e `limit`): Edit rifiuta quello
-  letto dalla shell, e il rifiuto costa un turno.
-- **Attese.** Un comando che può superare i due minuti si lancia in sottofondo,
-  e la sua fine la annuncia l'harness: niente attese scritte nella shell
-  (`sleep`, cicli `until`, `tail --pid`), che in cloud chiedono un permesso.
-  Il timeout si dimensiona sulla durata vera del comando, mai sotto.
-- **A un cambio di argomento si riparte** con una sessione nuova.
+  dopo, o legata nella stessa riga (`npm run test:unit && git commit …`). Con un
+  filtro in mezzo conta l'esito del filtro: `set -o pipefail` prima. In
+  PowerShell 5.1 `&&` non esiste: `; if ($?) { … }`, senza `2>&1`.
+- **Le esplorazioni si delegano.** Letture e ricerche vanno a `subagent_type:
+  lettore`; il giudizio resta al ruolo
+  (`patterns/le-letture-delegate-girano-su-haiku.md`). Il modello: Haiku quando
+  verificare il risultato è immediato (se sbaglia si vede subito); Opus per il
+  resto; il più forte solo dove serve gusto o una decisione, o per un compito
+  particolarmente difficile. Più sotto-agenti insieme solo se leggono soltanto.
+- **Si legge la parte, non il file.** Un file da modificare si legge con Read
+  (`offset` e `limit`): Edit rifiuta quello letto dalla shell.
+- **Attese.** Un comando che può superare i due minuti va in sottofondo, e la sua
+  fine la annuncia l'harness: niente `sleep`, cicli `until`, `tail --pid`. Il
+  timeout si dimensiona sulla durata vera, mai sotto.
 - **Questo file e i suoi import hanno un tetto**
-  (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno
-  va in un file di pattern, e qui resta il rimando.
+  (`tests/unit/primaRichiestaComune.test.mjs`): ciò che non serve a ogni turno va
+  in un file di pattern, e qui resta il rimando.
 
 ## Regole del repo
 
-- **Salvataggio automatico**: a ogni modifica di file un hook committa e pusha
-  il TUO ramo. È il trasporto del lavoro verso verifica e server, oltre che il
-  paracadute.
-- **Su `main` scrive SOLO il server** (regola di protezione su GitHub: un push
-  su `main` viene respinto). Le due strade, il cancello di merge (routine) e
-  `npm run finish` (locale), CHIEDONO al server di fondere.
-- **Su `main` il tuo lavoro non viene salvato**: gli automatismi locali non
-  committano su un ramo protetto, lo scrivono nei log e proseguono. Spostati su
-  un ramo: `git worktree add .claude/worktrees/<nome> -b claude/<nome>`.
-- **Mai committare artefatti dei test** (`tests/.shots/`, `tests/.smoke/`,
-  `tests/agent/.out/`…). Se un PNG risulta tracciato: `git rm --cached <file>`.
-- **Fine riga: LF ovunque.** `.gitattributes` (`* text=auto eol=lf`) vince su
-  `core.autocrlf` e non si toglie; un NUL in un sorgente si scrive `\u0000`.
-  Perché e rimedi:
-  `patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`.
+- **Salvataggio automatico**: a ogni modifica di file un hook committa e pusha il
+  TUO ramo, mai `main`. Se sei su `main` spostati: `git worktree add
+  .claude/worktrees/<nome> -b claude/<nome>`.
+- **Su `main` scrive SOLO il server**: il cancello di merge (routine) e `npm run
+  finish` (locale) gli CHIEDONO di fondere.
+- **Mai committare artefatti dei test** (`tests/.shots/`, `tests/agent/.out/`…).
+- **Fine riga: LF ovunque**
+  (`patterns/la-fine-riga-la-decide-il-repo-non-la-macchina-che-clona.md`).
 - **Dimensione dei file**: un file di codice non supera le 1.000 righe; chi ne
   tocca uno più grande e può spostarne fuori un pezzo coeso, lo fa.
 
 ## Commenti nel codice
 
-Nessun umano legge il codice di Filo: i commenti sono per gli agenti, e ogni
-riga si ripaga a ogni lettura del file. Quindi:
+Li leggono solo gli agenti, e ogni riga si ripaga a ogni lettura.
 
-- **Un commento dice il PERCHÉ**: l'intento, l'invariante, il caso che ha fatto
-  nascere la guardia. **Mai il COSA**: se rileggendo il codice sotto lo si
-  ricostruisce, non si scrive; se lo trovi, lo togli.
-- **Una o due righe.** Il racconto sta nel feedback o nel file di pattern. Il
-  numero del feedback (`#nnn`) si può citare, ma la regola deve reggere da sola
-  nel commento.
-- **Una regola vive in un posto solo**, in quest'ordine di preferenza:
-  sentinella in `tests/unit/` > file di pattern > CLAUDE.md > commento. Gli
-  altri posti rimandano, non copiano. Un «NON cambiare» che si può verificare a
-  macchina è una sentinella, non un commento.
-- **Intestazione di file: tre righe al massimo.** Cos'è, cosa non deve fare,
-  dove stanno le sue regole.
-- **Niente cronologia** (la tiene git) e niente commento che ripete il nome
-  della funzione.
-
-Nei CSS i commenti che spiegano un token estetico o una scelta di design
-restano, compressi. La parte misurabile la tiene
-`tests/unit/commentiRegola.test.mjs`.
+- **Il PERCHÉ, mai il COSA**: l'intento, l'invariante, il caso che ha fatto
+  nascere la guardia. Una o due righe; l'intestazione di un file al massimo tre.
+- **Una regola vive in un posto solo**: sentinella in `tests/unit/` > file di
+  pattern > CLAUDE.md > commento. Gli altri posti rimandano, non copiano.
+- **Niente cronologia**. Il numero del feedback (`#nnn`) si può citare, ma la
+  regola regge da sola. Sentinella: `tests/unit/commentiRegola.test.mjs`.
 
 ## Filo gira anche su Mac e Linux
 
-Nessuno di noi ha un Mac o un Linux desktop: si rompono in silenzio, quindi le
-regole valgono mentre scrivi.
+Nessuno di noi li ha: si rompono in silenzio.
 
-- **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, acceleratori
-  `CommandOrControl+X`. Su Linux Ctrl resta Ctrl.
-- **Il nome di una scorciatoia si chiede** a `SN_TASTI.etichetta()`
-  (`src/shared/tasti.js`), mai scritto a mano; nell'HTML non ci va. Un tasto
-  nuovo si controlla con `SN_TASTI.riservato()`: su Mac la barra dei menu
-  (`src/main/menu.js`) vede i tasti per prima.
-- **Niente percorsi di Windows scritti a mano**, nemmeno nei prompt: `app.getPath`,
-  `os.homedir()`, `path.join`.
-- **Un ramo di piattaforma si scrive intero**: `if (process.platform ===
-  'win32')` senza l'altro lato è un buco.
-- **La shell** fuori da Windows si decide solo in `resolveShell`
-  (`src/main/services/terminal.js`).
-- **Le ricette dei pacchetti** (`build.mac`, `build.linux`, gli script
-  `after-pack-*`, i lavori `release-mac`/`release-linux`) si toccano solo dopo
-  aver letto `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta
-  anche tutto il resto.
+- **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, `CommandOrControl+X`.
+- **Il nome di una scorciatoia si chiede** a `SN_TASTI.etichetta()`, mai scritto a
+  mano; un tasto nuovo si controlla con `SN_TASTI.riservato()`.
+- **Niente percorsi di Windows scritti a mano**, nemmeno nei prompt.
+- **Un ramo di piattaforma si scrive intero**: `win32` senza l'altro lato è un buco.
+- **La shell** fuori da Windows si decide solo in `resolveShell`.
+- **Le ricette dei pacchetti** si toccano solo dopo aver letto
+  `patterns/mac-e-linux-si-rompono-in-silenzio.md`, che racconta anche il resto.
 
-Sentinelle: `tests/unit/macSupport.test.mjs` e `tests/unit/linuxSupport.test.mjs`
-(una regola nuova si aggiunge lì). Nessuna prova dice che l'app si apra su un
-Mac o un Linux vero: nel report si dichiara.
+Sentinelle: `tests/unit/macSupport.test.mjs`, `tests/unit/linuxSupport.test.mjs`.
+Nessuna prova dice che l'app si apra su un Mac o un Linux vero: nel report si
+dichiara.
 
 ## Limiti: abbondanti, e mai un taglio silenzioso
 
-Prima di scrivere un tetto: **qual è il problema di uno ampio?** e **quanto
-spesso ci si avvicinerebbe?** Se serve una volta su cento e costa qualche
-credito, vince l'ampio, dimensionato sul caso peggiore realistico con margine. Un
-troncamento silenzioso e irreversibile è quasi sempre sbagliato: chi manda deve
-saperlo (rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
+Prima di scrivere un tetto: qual è il problema di uno ampio, e quanto spesso ci si
+avvicinerebbe? Vince l'ampio, sul caso peggiore realistico con margine. Chi manda
+troppo deve saperlo (rifiuto col numero, o un avviso) e scegliere lui cosa tenere.
 
 ## Sintomo vs causa
 
-La prima domanda non è «come faccio sparire questo errore» ma **«cosa stava
-cercando di fare l'utente, e perché non gli è riuscito»**. Stai fissando il
-sintomo se cambi solo una stringa per un bug funzionale, se fai passare il test
-sbagliando meno, o se non sai rispondere a «se l'utente riprova adesso, gli
-funziona?». Segnale di causa vera: due cammini simili che divergono in modo
-sospetto.
+La prima domanda è **«cosa stava cercando di fare l'utente, e perché non gli è
+riuscito»**. Stai fissando il sintomo se cambi solo una stringa per un bug
+funzionale, se fai passare il test sbagliando meno, o se non sai rispondere a «se
+l'utente riprova adesso, gli funziona?».
 
 ## Iniziativa: nel dubbio, completa
 
-I feedback arrivano spesso poco specificati: ricostruisci **l'intento** e
-completa ciò che implica.
+Ricostruisci **l'intento** del feedback e completa ciò che implica.
 
-- **Invarianti UX ovvie**: sempre. Se si può aggiungere X si deve
-  poter rimuovere X; se l'app salva N cose l'utente deve poterle vedere tutte;
-  cammini equivalenti (scorciatoia e menu) fanno la stessa cosa.
-- **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
-  complicano l'uso, non chiudono strade future): nel dubbio si fanno.
+- **Invarianti UX ovvie**: sempre. Ciò che si aggiunge si può togliere; se si
+  salvano N cose si vedono tutte; scorciatoia e menu fanno la stessa cosa.
+- **Miglioramenti SENZA trade-off**: nel dubbio si fanno.
 - **Trade-off di costo** (contro velocità o qualità, o fra risorse tecniche come
   memoria e tempi, a pari risultato): lo decidi tu, coi numeri, senza chiedere;
   sui modelli col metodo di `filo_design.txt` § GESTIONE DEI MODELLI. Nel report
   una riga: la scelta e le alternative.
-- **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto,
-  direzione di prodotto come semplicità contro potenza, un costo che non si
-  stima perché manca il dato: uso previsto ignoto, prezzo non disponibile):
-  NON decidere tu, segnala all'owner.
+- **Trade-off VERO**, quello che non si misura (dati dell'utente, gusto, direzione
+  di prodotto, un costo che non si stima perché manca il dato): NON decidere tu,
+  segnala all'owner.
 - **Gusto che si prova**: `patterns/il-gusto-che-costa-poco-si-mette-in-prova.md`.
 
-Nel report: **elenca cosa hai aggiunto oltre il chiesto**, e **se hai fatto una
-cosa DIVERSA da quella chiesta dillo per primo, col perché** (anche per le
-richieste implicite, come un punto indicato in uno screenshot).
+Nel report: **cosa hai aggiunto oltre il chiesto**, e **per primo, col perché, ciò
+che hai fatto di DIVERSO** dal chiesto.
 
 ## Verifica: niente "fatto" senza aver eseguito
 
-Un task è finito quando il codice toccato è stato **eseguito** e l'esito
-osservato. Minimi per tipo di modifica:
+Un task è finito quando il codice toccato è stato **eseguito** e l'esito osservato.
 
-- **niente da aprire** (logica pura, testi, strumenti da riga di comando) →
-  controllo veloce in `tests/unit/` + `npm run test:unit`, non una spec che
-  apre Filo per non guardarci niente;
-- **feature o fix con UI/flusso app** → spec Playwright mirato
-  (`npx playwright test tests/<feature>.spec.mjs`); se non esiste, scrivilo;
+- **niente da aprire** (logica pura, testi, strumenti) → `tests/unit/` + `npm run
+  test:unit`, non una spec che apre Filo;
+- **UI o flusso dell'app** → spec Playwright mirato (`npx playwright test
+  tests/<feature>.spec.mjs`); se non esiste, scrivilo;
 - **modifica visiva** → in più `npm run test:shoot -- "<scenario>"` e GUARDA lo
-  screenshot (`tests/agent/.out/`);
-- **le prove importanti** (`npm run test:importanti`: i cammini principali su
-  un avvio solo, rosse sopra i 4 minuti) le lancia ogni lavoro prima di
-  consegnare, dentro `npm run finish:check`, e decidono la pubblicazione.
-  L'elenco lo cambiano solo l'owner e il manutentore: chi lavora non ci
-  aggiunge prove;
-- **la suite completa non la lancia nessuno**, da nessuna parte: gira in GitHub
-  a ogni fusione su main (`suite.yml`), e una volta a settimana un compito solo
-  la riporta verde. Al suo posto chi verifica lancia `npm run finish:check`
-  (unit, prove importanti e gli spec delle aree toccate). Le regressioni restano
-  di chi le introduce: se ne temi una precisa, lancia quello spec.
+  screenshot;
+- **prima di consegnare** → `npm run finish:check` (unit, prove importanti, spec
+  delle aree toccate). L'elenco delle prove importanti lo cambiano solo l'owner e
+  il manutentore;
+- **la suite completa non la lancia nessuno**: gira in GitHub a ogni fusione.
 
-**Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
-userà chi ti verifica: **`routines/roles/_criteri-verifica.md`** (nelle routine
-li hai già nel ruolo). Quello che trovi lo correggi adesso.
+**La verifica te la fai tu prima**, con gli stessi criteri di chi ti verifica:
+**`routines/roles/_criteri-verifica.md`**. Quello che trovi lo correggi adesso.
 
-Le prove di un **giro di verifica** (`tests/verifica/<numero>/`) le corre chi
-verifica, una volta per giro: `npx playwright test tests/verifica/<numero>`,
-percorso relativo alla radice e barre normali (con quelle di Windows: «No tests
-found» a cartella piena). Il resto:
-`patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`.
+Le prove di un **giro di verifica** le corre chi verifica: `npx playwright test
+tests/verifica/<numero>`, percorso relativo alla radice e barre normali
+(`patterns/le-prove-di-un-giro-stanno-nel-ramo-e-la-cartella-si-svuota.md`).
 
-Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
-l'assenza di un errore, e **senza il fix è rosso**. Se la verifica non è
-possibile, dichiaralo: «implementato ma non verificato perché X».
+Un test che vale asserisce il **successo dal punto di vista dell'utente** e **senza
+il fix è rosso**. Se non puoi verificare: «implementato ma non verificato perché X».
 
-Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
-vederla; `test:shoot` e `test:smoke` sì, lì la finestra è il risultato). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
-mini server; seleziona i WebContentsView per hostname, mai
-`waitForEvent('window')`).
+Fixture degli spec: `tests/fixtures/electron.mjs` (userData isolato, `openTab`, mini
+server; i WebContentsView si scelgono per hostname, mai `waitForEvent('window')`).
 
-## Consegna: i tre testi
+## Consegna: i testi per un umano
 
-Chi ha scritto il codice scrive anche i testi; nessun ruolo a valle li
-riscrive. Sono TRE testi distinti:
+Li scrive chi ha scritto il codice; nessun ruolo a valle li riscrive. I principi
+valgono per ognuno (report, frase per chi segnala, changelog, domande, note di
+Gestione). Il criterio: quanto tempo e sforzo serve a chi legge per capire e
+rispondere. Nel dubbio taglia: il dettaglio sta nel feedback o nel codice.
 
-1. **Report per l'owner** (cifrato, lo legge solo lui): conferma in una riga;
-   scelte funzionali diverse dal chiesto col perché; scelte tecniche non ovvie
-   che ricadono su di lui. MAI: ridescrivere il problema, raccontare come hai
-   verificato, vantare comportamenti attesi, nomi di file/funzioni.
-2. **Frase per chi ha segnalato** (in chiaro, la può leggere chiunque; una
-   riga): cosa può fare adesso. Mai i dettagli di un buco di sicurezza: quelli
-   stanno solo nel report. Se non cambia niente di visibile, non si scrive.
-3. **Riga di changelog** in `src/shared/patchNotes.js`: solo se un utente
-   qualunque può usare la cosa (superfici owner e parti interne no); una
-   riga, orientata al beneficio, nel blocco in cima (vedi § Fonti di verità
-   singole). Nata da una segnalazione, si scrive `{ testo, segnalazione: <num> }`
-   (il numero intero, senza la parte dopo il punto): la pagina Novità la apre
-   dal tasto destro.
+- Si taglia di sicuro: ciò che il lettore sa già, il perché di uno stato se non gli
+  cambia niente, le strade scartate, chi ha fatto cosa, come ci sei arrivato
+  (comandi, file letti, verifiche).
+- Una frase si capisce alla prima lettura: un'idea sola, e dice di cosa parla.
+- Una cosa ha un nome solo; una parola nuova si definisce quando entra.
+- Cosa cambia per chi legge, non come si chiama nel codice. Parole semplici, niente
+  gergo del sistema né metafore astratte.
+- Chi agisce si nomina: «il server fonde il ramo», non «il ramo viene fuso».
+- Un meccanismo si racconta con la sua conseguenza: cosa si vede, cosa si ferma,
+  cosa si perde, per quanto.
+- Un numero porta un confronto; al posto di «migliora molto» va il numero.
+- Elenchi numerati quando l'owner deve poter rispondere a un punto.
 
-Prima di mandare un testo destinato a un umano, compresa ogni risposta in chat
-anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
+Prima: «Avevi ragione sui crediti. Opus 5.5 non permette di spegnere il
+ragionamento: la documentazione di Anthropic dice che la richiesta viene rifiutata.
+Le quattro funzioni qui sopra usavano Opus a ragionamento spento, quindi fallivano
+tutte. La chat della home usa Opus a ragionamento alto e funziona. Non so perché il
+rifiuto sia cominciato adesso e non il 27/11, quando abbiamo messo quella voce.»
+Dopo: «L'errore: Filo provava a usare Opus 5.5 senza ragionamento, ma Anthropic
+rifiuta la richiesta. Succedeva anche per la spiegazione dei link e le traduzioni.
+L'errore l'abbiamo introdotto il 27/11, non so perché sia comparso solo ora.»
+
+I testi di una consegna sono TRE:
+
+1. **Report per l'owner** (cifrato, lo legge solo lui): conferma in una riga; scelte
+   funzionali diverse dal chiesto col perché; scelte tecniche non ovvie che ricadono
+   su di lui. MAI nomi di file o funzioni, né comportamenti attesi vantati.
+2. **Testo per chi ha segnalato** (in chiaro, lo può leggere chiunque), da 2 a 4
+   righe: un ringraziamento, cosa può fare adesso e come provarlo, le scelte diverse
+   da ciò che aveva chiesto. Mai i dettagli di un buco di sicurezza: quelli stanno
+   solo nel report. Se non cambia niente di visibile, non si scrive.
+3. **Riga di changelog** in `src/shared/patchNotes.js`: solo se un utente qualunque
+   può usare la cosa; una riga, orientata al beneficio, nel blocco in cima. Nata da
+   una segnalazione, si scrive `{ testo, segnalazione: <num> }` (il numero intero,
+   senza la parte dopo il punto); `apri: 'filo://…'` se c'è una pagina dove
+   provarla: diventa il tasto «Provalo» di chi l'ha segnalata.
 
 ## Fonti di verità singole (aggiornale nello stesso commit)
 
-- **`src/shared/patchNotes.js`**: changelog per l'utente comune. Il blocco in
-  cima porta il numero della prossima versione (`package.json` + 1 patch, o il
-  suo `prossimaVersione` se lo dichiara); se
-  quel numero è già uscito se ne apre uno nuovo, perché una riga sotto una
-  versione uscita non la vede chi aggiorna. Se esce su main mentre il ramo
-  aspetta, le righe le sposta da sé la fusione (`src/shared/novitaFusione.js`):
-  non si rincorre. Sentinella: `tests/unit/patchNotes.test.mjs`.
-- **`src/shared/capabilities.js`**: manifesto di cosa sa fare Filo. Capacità
-  nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
-  codice.
-- **`src/shared/feedbackTransitions.js`**: le tabelle della macchina a stati
-  come DATI (i numeri dei bilanci no: li scrive l'owner in Gestione →
-  Automazioni, e chi ne ha bisogno li legge dal server o si ferma). Il server
-  di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`** e
-  ad altri moduli di `src/shared/` (lo dicono nell'intestazione): un cambio a
-  uno di questi arriva su main solo con un **lavoro server** che ne porta i
-  generati, altrimenti la fusione lo rimanda indietro.
+- **`src/shared/patchNotes.js`**: il blocco in cima porta il numero della prossima
+  versione (`package.json` + 1 patch, o il suo `prossimaVersione`); se è già uscito
+  se ne apre uno nuovo. Se esce mentre il ramo aspetta, le righe le sposta da sé la
+  fusione. Sentinella: `tests/unit/patchNotes.test.mjs`.
+- **`src/shared/capabilities.js`**: cosa sa fare Filo. Capacità nuova, cambiata o
+  rimossa = voce aggiornata.
+- **`src/shared/feedbackTransitions.js`**: la macchina a stati come DATI. Il server
+  di filo-security la incorpora al deploy con **`filo_filosofia.txt`** e altri moduli
+  di `src/shared/` (lo dice la loro intestazione): cambiarne uno vuole un **lavoro
+  server** che ne porta i generati, altrimenti la fusione lo rimanda indietro.
 
 ## Run / test
 
-```bash
-npm install                # se manca il binario Electron: node node_modules/electron/install.js
-npm start
-npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
-npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # vedi § Verifica
-npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
-npm run test:shoot         # cattura visiva della finestra reale
-```
+`npm start` · `npm run test:unit` · `npm run test:smoke` · `npm run test:importanti`
+· `npm run finish:check` · `npm run test:shoot`. `npm test` è la SUITE COMPLETA
+(`tests/suite-misura.json`): non si lancia a mano.
 
-- **La macchina dell'owner** ha lo schermo al 125% e un nome utente con lo
-  spazio («agenti AI»): `FILO_TEST_SCALE=1.25` per rivedere i suoi rossi, e le
-  cartelle temporanee dei test si chiedono a `cartellaTemporanea()`
-  (`tests/helpers/percorsi.mjs`). Le sentinelle lo controllano; il racconto sta
-  in `patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`.
-- **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che
-  non è lì dentro è una regressione.
-- **Nel contenitore delle routine** (Linux senza schermo) spec e script che aprono Filo si accendono da soli lo schermo virtuale, o dicono cosa manca (`scripts/lib/schermo-virtuale.mjs`).
-- Modelli per `test:explore`: open via OpenRouter, chiave in
-  `tests/agent/.env`, MAI chiavi del produttore dei pesi (politica modelli).
+- **La macchina dell'owner** ha lo schermo al 125% e uno spazio nel nome utente:
+  `FILO_TEST_SCALE=1.25`, e cartelle temporanee da `cartellaTemporanea()`
+  (`patterns/un-test-chiede-al-sistema-non-presume-quello-su-cui-e-nato.md`).
+- **I rossi d'ambiente noti** stanno in `tests/rossi-noti.json`: un rosso che non è
+  lì è una regressione.
+- `test:explore` usa modelli aperti via OpenRouter, MAI chiavi del produttore dei
+  pesi (politica modelli).
 
-## Architettura (riassunto)
+## Architettura
 
-```
-src/main/       processo main Electron (window, tabs, protocol, ipc, shortcuts)
-  services/     loader (shared/* su globalThis), handlers per dominio, providers
-  shim/         chrome.* per i moduli portati
-src/preload/    shell / internal / page
-src/renderer/   shell della finestra
-src/pages/      dashboard, options, history, feedback, manage, board…
-src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
-src/content/    content scripts
-```
-
-- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
-  percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
-  riga per cartella, `--tutto` tutto.
-- Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
-  `$FILO_USER_DATA` nei test.
-- **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
-  (`global.SN_MODULE = …`); un modulo nuovo va aggiunto all'ordine di
+- **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` (senza cartella,
+  una riga per cartella).
+- Storage: `storage.json` in `app.getPath('userData')`, `$FILO_USER_DATA` nei test.
+- **Convenzione IIFE**: i moduli di `src/shared/` si registrano su `globalThis`
+  (`global.SN_MODULE = …`); uno nuovo va nell'ordine di
   `src/main/services/loader.js`.
-- **Messaggi nuovi**: definisci in `src/shared/messages.js`, gestisci in
-  `src/main/services/handlers/<dominio>.js`, broadcast con
-  `broadcastToTabs`/`broadcastLiveUpdate`. Lo shim chrome.* vive in tre file a
+- **Messaggi nuovi**: `src/shared/messages.js`, gestiti in
+  `src/main/services/handlers/<dominio>.js`. Lo shim chrome.* vive in tre file a
   seconda del contesto (main / pagine filo:// / pagine web).
 
-Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
-delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; decisioni del ridisegno per il piano
-Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**; pacchetti, una sessione per feedback e
-manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**.
+Stati dei feedback: **`FEEDBACK-STATES.md`**; canale delle routine:
+**`docs/ROUTINE-AUTH-SPEC.md`**; decisioni: **`docs/SPEC-RIDISEGNO-MAX.md`**,
+**`SPEC-RIDISEGNO-LAVORO.md`**.
