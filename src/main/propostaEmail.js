@@ -541,14 +541,11 @@ function propostaDi(wc, { crea = false } = {}) {
   return p || null;
 }
 
-// Si propone su una pagina web http(s), con l'interruttore acceso, e in incognito solo se l'utente l'ha chiesto.
-function ammessa(sender, s) {
-  const o = opzioni(s);
-  if (!o.attiva) return false;
+// Si propone su una pagina web http(s): su cosa, lo dicono gli interruttori (_righe).
+function paginaWeb(sender) {
   let url = '';
   try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
-  if (!/^https?:\/\//i.test(url) || String(sender.url || '').startsWith('filo:')) return false;
-  return !inIncognito(sender) || o.incognito;
+  return /^https?:\/\//i.test(url) && !String(sender.url || '').startsWith('filo:');
 }
 
 // Il segno lo dà mittente.js, l'unico posto: anche per un popup di accesso o per il jar di un sito in Privacy.
