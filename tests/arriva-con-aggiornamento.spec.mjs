@@ -101,9 +101,9 @@ test('allegato che non risponde: la chat risponde come prima e non promette nien
   await new Promise((r) => muto.listen(0, '127.0.0.1', r));
   try {
     await esceLa31(app, `http://127.0.0.1:${muto.address().port}/novita.json`);
-    await modelloFinto(app, [{ text: NON_SI_PUO }]);
+    await modelloFinto(app, [{ text: SENZA_CALENDARIO }]);
     const page = await home(app);
-    await chiedi(page, CHIEDE);
+    await chiedi(page, CALENDARIO);
     await expect(risposta(page)).toContainText('non posso ancora', { timeout: 15_000 });
     await expect(riquadri(page).first()).toBeVisible();
     await expect(page.locator('.dash-aggiorna')).toHaveCount(0);
