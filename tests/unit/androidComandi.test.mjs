@@ -14,7 +14,7 @@ const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } fin
 const TELEFONO = 'emulator-5554\tdevice';
 const COMANDI = { test: 'testDebugUnitTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
 
-prova('i tre comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
+test('i tre comandi lanciano Gradle senza rete, sul deposito, e il loro rosso è un\'uscita rossa', () => {
   con({ telefoni: TELEFONO }, (f) => {
     assert.equal(f.prepara().codice, 0);
     for (const [comando, compito] of Object.entries(COMANDI)) {
@@ -36,7 +36,7 @@ prova('i tre comandi lanciano Gradle senza rete, sul deposito, e il loro rosso �
   });
 });
 
-prova('android:test esegue le prove ogni volta e compila anche quella sul telefono, che in routine non ha altro controllo', () => {
+test('android:test esegue le prove ogni volta e compila anche quella sul telefono, che in routine non ha altro controllo', () => {
   con({}, (f) => {
     assert.equal(f.prepara().codice, 0);
     // A cache pronta prepara esce prima di Gradle: la prova sul telefono la compila solo questo.
@@ -48,7 +48,7 @@ prova('android:test esegue le prove ogni volta e compila anche quella sul telefo
   });
 });
 
-prova('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed escono rossi', () => {
+test('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed escono rossi', () => {
   con({ telefoni: TELEFONO }, (f) => {
     for (const comando of Object.keys(COMANDI)) {
       const r = f.lancia(comando);
@@ -69,7 +69,7 @@ prova('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed e
   });
 });
 
-prova('la prova sul telefono, senza un telefono pronto, si ferma prima di Gradle con una frase chiara', () => {
+test('la prova sul telefono, senza un telefono pronto, si ferma prima di Gradle con una frase chiara', () => {
   con({}, (f) => {
     assert.equal(f.prepara().codice, 0);
     const prima = f.diGradle().length;
@@ -87,7 +87,7 @@ prova('la prova sul telefono, senza un telefono pronto, si ferma prima di Gradle
   });
 });
 
-prova('un comando o un\'opzione che non c\'è non fa niente, e dice quali ci sono', () => {
+test('un comando o un\'opzione che non c\'è non fa niente, e dice quali ci sono', () => {
   con({}, (f) => {
     for (const args of [['prova'], ['prepara', '--aggiorna']]) {
       const r = f.lancia(...args);
