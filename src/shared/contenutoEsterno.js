@@ -669,6 +669,8 @@
     // esattamente questi, e chiederlo qui è l'unico modo perché resti
     // esattamente questi (#551, quarto giro di verifica).
     invisibiliTolti: (s) => String(s == null ? '' : s).replace(FORMATTAZIONE_RE, ''),
+    // Un nome com'è arrivato al modello: per ritrovare quello vero da quello che il modello ricopia (documentRead.js).
+    nomeComeLetto: (s) => spegniDivisori(String(s == null ? '' : s).replace(FORMATTAZIONE_RE, '')),
     perCanaleSistema,
     percorsoInFrase,
     contieneMarcatura,
