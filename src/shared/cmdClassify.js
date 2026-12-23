@@ -29,8 +29,8 @@
 //     potrebbe invocare qualcosa, e la pipeline resta 3.
 //   • background (&), redirezioni (>, >>, <), `${...}`, backtick e newline NON
 //     sono semplici sequenze: il comando non è "interamente riconoscibile" → 3,
-//     sempre. Un falso positivo qui costa solo più attrito (digitare
-//     "conferma"), mai un'esecuzione silenziosa indebita. I gruppi `( )`,
+//     sempre. Un falso positivo qui costa solo più attrito (una
+//     domanda in più), mai un'esecuzione silenziosa indebita. I gruppi `( )`,
 //     `@( )`, `$( )` e l'`if` di PowerShell si classificano per ciò che
 //     eseguono (vedi `smonta`).
 //   • le VIRGOLETTE vengono tolte prima di classificare (vedi `unquote`): tutte
