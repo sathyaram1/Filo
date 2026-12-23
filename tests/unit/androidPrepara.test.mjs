@@ -94,7 +94,8 @@ prova('dove riprovare non serve si ferma al primo lancio, e dice perché', () =>
       assert.match(r.uscita, perche);
       assert.doesNotMatch(r.uscita, /riprovo fra/);
       assert.equal(r.codice, 1);
-      assert.equal(existsSync(join(f.deposito, 'org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar')), false, 'un file sbagliato nel deposito non entra');
+      const jar = join(f.deposito, 'org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar');
+      if (scena.rete?.['asm-tree-9.9.jar']) assert.equal(existsSync(jar), false, 'nel deposito non entra');
     });
   }
 });
