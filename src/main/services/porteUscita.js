@@ -658,7 +658,7 @@ async function primaVoltaDelTerminale() {
 // nell'app Wi-Fi, mai nella chat che il modello legge.
 function richiestaDiSistema(type, action) {
   const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
-  return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
+  return { ...resto, cosa: { VOLUME: 'volume', WIFI: 'wifi', BATTERIA: 'batteria' }[type] || 'bluetooth' };
 }
 
 // Parte la rete o il dispositivo che la conferma ha nominato: il nome vero, non le parole del modello, e per il
