@@ -1968,9 +1968,9 @@ const RIGA_CASI = [
   ['in coda, segnato fidato da te', 'queue', { ...RIGA_BASE, _id: 'riga-fidato', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com',
     fiducia: 'fidato', fiduciaDa: { by: 'owner', at: Date.parse('2026-09-13T07:30:00.000Z') } }, 4],
 ];
-for (const larghezza of [1280, 960]) {
+for (const larghezza of [1280, 1000, 800]) {
   for (const [nome, tab, fb, minimo] of RIGA_CASI) {
-    test(`#1034 — finestra ${larghezza}, ${nome}: i tasti restano su una riga e dentro la colonna`, async ({ openTab, app }) => {
+    test(`#1034.1 — finestra ${larghezza}, ${nome}: i tasti sono tutti in vista, senza scorrere`, async ({ openTab, app }) => {
       const page = await openTab(URL);
       await page.waitForLoadState('domcontentloaded');
       await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
