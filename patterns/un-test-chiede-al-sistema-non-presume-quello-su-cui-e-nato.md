@@ -297,6 +297,9 @@ doveva cliccarci due volte e fare una foto; la riga «Avvio un timer…» restav
 - Il modello finto si ferma dove la prova deve guardare (`await` di una promessa che la
   prova scioglie con `app.evaluate(() => globalThis.__…())`). Senza il comportamento
   provato la prova resta rossa: lo stato atteso non arriva mai.
+- Vale anche per un servizio finto che «risponde dopo un po'» (#1326): il verdetto su un sito in
+  ritardo di 2,5 s doveva arrivare dopo il clic, e su un Windows lento arrivava prima. Lo scioglie
+  la prova (`gsbInAttesa`, `tests/safebrowse.spec.mjs`), a finestrella già aperta.
 - La fine del turno si aspetta su un segno della pagina (il tasto d'invio che torna, il
   bottone dell'azione), con un tetto che copre le attese che l'app fa apposta: aperta una
   pagina, il turno aspetta fino a 5 s che arrivi (`esitoApertura`), e la prova ne dava 3.
