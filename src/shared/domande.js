@@ -188,10 +188,23 @@
   // Li decide il server: nell'ingresso si ignorano, così un «fidato» scritto da chi chiede non vale niente.
   const CAMPI_DEL_SERVER = Object.freeze(['fiducia', 'stato', 'numero', 'id', 'creataIl', 'modificataIl', 'conversazione', 'esito', 'legata', 'provvisoria', 'principio',
     'smistamento', 'principioContestato']);
-  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione']);
+  const CAMPI_OPZIONE = Object.freeze(['testo', 'pro', 'contro', 'azione', 'bozza']);
+
+  // La schermata della bozza (§3.1). L'indirizzo ha la forma esatta che produce il caricamento (`attachmentPath`), senza
+  // parti libere: la Gestione lo apre con la chiave dell'owner, e chi lo legge è un agente.
+  const BOZZA_URL_RE = /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/filo-8b9cb\.firebasestorage\.app\/o\/feedback%2F\d{1,20}_[0-9a-f-]{1,64}\.octetstream\?alt=media&token=[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$/;
+  const BOZZA_FILE_RE = /^(?![a-z][a-z0-9+.-]+:\/\/)[^\u0000-\u001f]{1,1000}\.(?:png|jpe?g|webp)$/i;
+  const bozzaCaricata = (v) => typeof v === 'string' && BOZZA_URL_RE.test(v);
+  // `caricata`: quello che il server salva. `file`: chi scrive la domanda dà la schermata sul suo disco, la carica lo
+  // strumento. `numero`: chi riscrive (§3.5) non ha i file, e nomina l'opzione di partenza da cui viene la bozza.
+  const BOZZE = Object.freeze({
+    caricata: { ok: bozzaCaricata, forma: 'una schermata già caricata: la domanda si manda con gli strumenti di Filo, che la caricano dal file' },
+    file: { ok: (v) => bozzaCaricata(v) || (typeof v === 'string' && BOZZA_FILE_RE.test(v)), forma: 'il percorso della schermata (.png, .jpg o .webp)' },
+    numero: { ok: (v) => Number.isInteger(v) && v >= 1 && v <= TETTI.opzioni, forma: 'il numero (da 1) dell’opzione di partenza che ha la bozza' },
+  });
 
   // Pro e contro servono a scegliere: un «da fare» non chiede una scelta, e li ha facoltativi.
-  function validaOpzione(o, i, perOwner, daFare) {
+  function validaOpzione(o, i, perOwner, daFare, bozze) {
     const n = i + 1;
     if (!isOggetto(o)) return no('opzione_non_valida', `l'opzione ${n} non è un oggetto con testo, pro, contro e azione`, { campo: `opzioni[${i}]` });
     const ignoti = Object.keys(o).filter((k) => !CAMPI_OPZIONE.includes(k));
