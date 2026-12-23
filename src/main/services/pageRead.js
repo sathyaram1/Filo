@@ -353,7 +353,7 @@ async function scaricaPagina(url, scarica = dip.scarica) {
   try {
     let res;
     try {
-      res = await dip.scarica(url, { signal: ac.signal, headers: intestazioni() });
+      res = await scarica(url, { signal: ac.signal, headers: intestazioni() });
     } catch (e) { return { ok: false, ...esitoErroreRete(e) }; }
     const finale = (res && res.url) || url;
     if (!res.ok) {
