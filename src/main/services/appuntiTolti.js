@@ -131,6 +131,8 @@ function crea({ file, pixel, appunti }) {
     /**
      * La voce va in cronologia? Un «Incolla» della cosa sospesa no; incollare altro vuol dire che negli appunti
      * c'è altro, e una copia della stessa cosa è l'utente che la vuole di nuovo: tutte e due la liberano.
+     * La guardia che la rivede ('guardia') vale come un «Incolla»: può essere il sistema che la rimette negli appunti
+     * alla riapertura, non una copia nuova.
      */
     daTenere: (voce, via) => inFila(async () => {
       const tipo = tipoDi(voce);
