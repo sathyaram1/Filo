@@ -104,29 +104,45 @@ async function finoARiuscire(nome, prova, manca) {
   }
 }
 
-/** sdkmanager, scaricato una volta sola e controllato con la sua impronta. → la cartella degli strumenti. */
-async function strumentiSdk({ jar, sdk }) {
-  const dir = join(sdk, 'cmdline-tools', STRUMENTI.versione);
-  if (existsSync(join(dir, 'lib', 'sdkmanager-classpath.jar'))) return dir;
-  const [file, sha] = STRUMENTI[process.platform] || STRUMENTI.linux;
+/** Scarica l'archivio `url`, lo apre solo se ha l'impronta `sha`, e mette in `dir` la sua cartella `dentro`. */
+async function installaArchivio({ jar, nome, url, sha, dentro, dir }) {
+  const file = basename(url);
   mkdirSync(dirname(dir), { recursive: true });
-  // Accanto alla destinazione: il cambio di nome finale è un passo solo, e un'interruzione non lascia strumenti a metà.
-  const temp = mkdtempSync(join(sdk, '.filo-'));
+  // Accanto alla destinazione: il cambio di nome finale è un passo solo, e un'interruzione non lascia un programma a metà.
+  const temp = mkdtempSync(join(dirname(dir), '.filo-'));
   try {
     const zip = join(temp, file);
-    await finoARiuscire('Strumenti dell\'SDK', async () => {
-      const r = await lancia('curl', ['-sSfL', '--retry', '3', '-o', zip, `https://dl.google.com/android/repository/${file}`], { cwd: temp });
+    await finoARiuscire(nome, async () => {
+      const r = await lancia('curl', ['-sSfL', '--retry', '3', '-o', zip, url], { cwd: temp });
       return r.ok ? r : { ok: false, uscita: r.uscita.replace(/^curl: \((?:6|7|18|28|35|52|55|56|92)\)/m, 'Connection reset $&') };
     }, () => [file]);
     const letto = createHash('sha256').update(readFileSync(zip)).digest('hex');
     if (letto !== sha) throw new Fermo(`${file} non è quello previsto (sha256 ${letto}, atteso ${sha}): non lo installo.`);
     const r = await lancia(jar, ['xf', zip], { cwd: temp });
     if (!r.ok) throw new Fermo(`Non riesco ad aprire ${file}: ${coda(r.uscita, 10)}`);
-    if (!existsSync(dir)) renameSync(join(temp, 'cmdline-tools'), dir);
+    // Un'altra preparazione può averlo installato intanto: la sua è intera, e vale.
+    if (!existsSync(dir)) renameSync(join(temp, dentro), dir);
   } finally {
     rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+/** sdkmanager, installato una volta sola. → la cartella degli strumenti. */
+async function strumentiSdk({ jar, sdk }) {
+  const dir = join(sdk, 'cmdline-tools', STRUMENTI.versione);
+  if (existsSync(join(dir, 'lib', 'sdkmanager-classpath.jar'))) return dir;
+  const [file, sha] = STRUMENTI[process.platform] || STRUMENTI.linux;
+  await installaArchivio({ jar, nome: 'Strumenti dell\'SDK', url: `https://dl.google.com/android/repository/${file}`, sha, dentro: 'cmdline-tools', dir });
   return dir;
+}
+
+/** Gradle, alla versione e con l'impronta del progetto. Una cartella senza il suo lanciatore è un resto: si rifà. */
+async function installaGradle({ jar }) {
+  const voluto = gradleVoluto();
+  if (existsSync(lanciatore(voluto))) return;
+  const dir = cartellaDiGradle(voluto);
+  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await installaArchivio({ jar, nome: 'Gradle', url: voluto.url, sha: voluto.sha, dentro: `gradle-${voluto.versione}`, dir });
 }
 
 async function preparaSdk(qui, versioni) {
