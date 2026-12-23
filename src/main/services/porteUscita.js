@@ -402,6 +402,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     domanda: typeof domanda === 'string' ? domanda : '',
     memoria,
     daPagina,
+    letto,
   });
   if (v.blocca || !provenienza) return v;
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
