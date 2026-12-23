@@ -1059,7 +1059,7 @@
     const dopo = dopoLaLezioneTolta(a, chat, { ts: l.ts, text: l.text }, 'tolta', () => { mostra(); btn.focus(); }, Array.isArray(l.fonti) ? l.fonti : null);
     const mostra = () => {
       const r = RA.rigaLezioneImparata(a);
-      const fatta = makeActivityRow(r.icon, r.parti || r.text);
+      const fatta = makeActivityRow(r.icona,r.parti || r.text);
       riga.replaceChildren(...fatta.childNodes);
       riga.classList.toggle('dash-imparato-tolto', o.tolta === 'si');
       btn.hidden = !!o.tolta;
