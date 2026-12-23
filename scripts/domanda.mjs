@@ -237,7 +237,8 @@ export function leggiDomandaJson(testo, { conOrigine = true, formaOwner = false 
   } catch (e) {
     return { errore: `JSON malformato: ${String(e?.message || e).slice(0, 200)}. Non ho mandato niente.` };
   }
-  const v = D.validaDomanda(grezza, { conOrigine });
+  // La bozza qui è ancora un file su disco (la carica lib/bozze.mjs); chi riscrive nomina quella di un'opzione di partenza.
+  const v = D.validaDomanda(grezza, { conOrigine, bozze: formaOwner ? 'numero' : 'file' });
   if (!v.ok) return { errore: rifiutoDomanda(v) };
   // La riscrittura del compito «Gestisci la domanda» ha in più la forma corta per l'owner (§3.5).
   const forma = formaOwner ? D.controllaFormaOwner(v.domanda) : null;
