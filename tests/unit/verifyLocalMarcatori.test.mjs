@@ -25,7 +25,7 @@ import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const {
   checkVerdict, soloRigheTolte, soloProveTolte, dentroProveGiro,
-  diffDopoLaVerifica, verdictForCurrentBranch, writeState, testoProveDaCancellare,
+  diffDopoLaVerifica, verdictForCurrentBranch, writeState,
   vociNameStatus,
 } = await import('../../scripts/verify-local.mjs');
 
