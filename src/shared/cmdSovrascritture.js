@@ -21,7 +21,11 @@
   const SOVRASCRIVE = "sovrascrive un file che c'è già, e quello di prima si perde";
   const PUO_SOVRASCRIVERE = "può sovrascrivere dei file che ci sono già, e quello di prima si perde";
 
+  // `/dev/null`, `NUL` e lo schermo sono dispositivi: scriverci non sostituisce un file, e nel cestino non ci vanno (#3599).
+  P.eDispositivo = (p, c) => /^\/dev\/(?:null|stdout|stderr|tty)$/.test(p) || (!!c.win && /^(?:nul:?|\$null)$/i.test(p));
+
   function statoDi(p, c) {
+    if (P.eDispositivo(String(p || ''), c)) return null;
     const r = dove(String(p || ''), c);
     if (!r || typeof r !== 'object') return 'ignoto';
     let s = null;
