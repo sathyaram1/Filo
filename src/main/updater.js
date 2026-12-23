@@ -1248,6 +1248,10 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   dip.avviso = avvisoVero ? (t) => { registro.avvisi.push(t); mandaAvviso(t); } : (t) => { registro.avvisi.push(t); };
   dip.argv = () => registro.argv || [];
   ancoraPerProva(ancora);
+  // `novita`: l'indirizzo dell'allegato sul mini server della prova; senza, niente rete.
+  const Novita = require('./services/novitaInArrivo');
+  Novita.dimentica();
+  dip.leggiNovita = (v) => { if (novita) Novita.scarica(v, { url: novita }); };
   riavvioInCorso = false;
   collega(finto, { chiesta: null, annuncia: annunciaHome });
   return { finto, registro };
