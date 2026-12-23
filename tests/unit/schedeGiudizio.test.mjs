@@ -38,8 +38,8 @@ test('la domanda porta sito, titolo, gesto e indirizzo, dentro la busta del cont
 });
 
 test('le istruzioni dicono che l\'annuncio cliccato è voluto e che un codice di affiliazione non basta', () => {
-  assert.match(G.ISTRUZIONI, /toccato lui stesso un annuncio.*è voluta/);
-  assert.match(G.ISTRUZIONI, /codice di affiliazione.*non basta a farne una pubblicità/);
+  assert.match(G.ISTRUZIONI, /un annuncio che l'utente ha toccato di sua volontà.*: voluta/);
+  assert.match(G.ISTRUZIONI, /codice di affiliazione.*da solo non dice niente/);
 });
 
 test('un titolo su più righe non aggiunge righe finte alla domanda', () => {
