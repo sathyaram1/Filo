@@ -1703,10 +1703,7 @@
           if (a && a.apriHome && !a.onClick) {
             return {
               label: a.label,
-              onClick: () => {
-                const home = state.tabs.find((t) => t.url && isHomeUrl(t.url));
-                if (home) api.tabs.activate(home.id); else api.tabs.open('filo://newtab/');
-              },
+              onClick: apriHome,
             };
           }
           if (a && a.revealDownloadId && !a.onClick && api.downloads) {
