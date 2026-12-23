@@ -960,7 +960,14 @@
     security_clipboard_title: 'Cronologia appunti',
     security_clipboard_desc:
       'Quello che hai copiato di recente: Filo lo tiene da parte per riproportelo ' +
-      'quando incolli. Se ci è finita una password o un testo privato, toglilo da qui.',
+      'quando incolli, solo su questo computer. Le copie che un gestore di password segna come riservate non entrano. ' +
+      'Se ci è finita un\'altra password o un testo privato, toglilo da qui. Ci stanno %d voci e %t in tutto, poi escono le più vecchie.',
+    // #2557 — da dove si riempie.
+    security_clipboard_scelta: 'Cosa ci finisce',
+    security_clipboard_scelta_tutti: 'Le copie fatte in Filo e negli altri programmi',
+    security_clipboard_scelta_filo: 'Solo le copie fatte in Filo',
+    security_clipboard_scelta_spenta: 'Niente: la cronologia è spenta',
+    security_clipboard_da: 'Copiata da %s',
     security_clipboard_empty: 'Non c\'è niente: nessun testo o immagine copiato di recente.',
     security_clipboard_image: 'Immagine',
     security_clipboard_search: 'Cerca fra le voci copiate…',
