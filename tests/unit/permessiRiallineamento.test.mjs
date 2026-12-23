@@ -2,6 +2,7 @@
 // ammette fetch, rebase e merge da .claude/settings.json (l'unico file di impostazioni che il cloud legge), mai il push,
 // e i ruoli scrivono quei comandi nudi, perché un comando composto, con cd o -C, nessuna regola lo copre.
 
+import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
