@@ -65,6 +65,8 @@ test('una correzione che toglie: il pezzo tolto c’è o non c’è', () => {
   const { visti, s } = segui(c, 'è molto molto bello', 'clic', 'è molto molto bello', 'è molto bello');
   assert.deepEqual(visti.slice(0, 2), [true, false]);
   assert.ok(s.posto);
+  assert.deepEqual(segui({ prima: ' proprio', dopo: '' }, 'sono proprio andato', 'clic', 'sono già andato', 'sono proprio andato').visti, [true, true, false],
+    'scriverci accanto non la annulla, rimettere il pezzo sì');
 });
 
 test('il pezzo che il campo non aveva si ritrova quando compare', () => {
