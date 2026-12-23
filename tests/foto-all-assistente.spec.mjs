@@ -19,7 +19,6 @@ async function modelli(app, giri, { chat = 'gemma', rifiuta = false, spenta = fa
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.FILO_CHAT]: nick, [C.ACTIONS.DESCRIBE_IMAGE]: 'glm' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
-      ...(off ? { schermo: { fotoAllAssistente: false } } : {}),
     });
     const foto = (messages) => (messages || []).flatMap((m) => (Array.isArray(m.content) ? m.content : [])).filter((p) => p && p.type === 'image_url').map((p) => p.image_url.url);
     globalThis.__fa = { chat: [], descritte: [], rifiuti: 0, tempi: [] };
