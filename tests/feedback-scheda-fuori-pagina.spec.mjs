@@ -139,7 +139,7 @@ test('un feedback fermato dalla sicurezza non entra in bacheca nemmeno per quest
 // che può scrivere la scheda è il giro generale dell'app di chi gestisce i
 // feedback, che guarda i più recenti PER DATA D'INVIO: una segnalazione vecchia
 // chiusa oggi sta fuori da quella pagina e la sua scheda non veniva scritta mai
-// (niente bacheca, niente annuncio e niente crediti per chi l'aveva mandata).
+// (niente bacheca, niente annuncio per chi l'aveva mandata).
 // Adesso il giro chiede anche i CHIUSI più di recente, ed è lì che sta.
 //
 // Speculare: un fix vecchio che torna in lavorazione. La sua scheda c'è già, e
