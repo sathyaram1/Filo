@@ -958,8 +958,8 @@ module.exports = function register(on, ctx) {
     return e?.message || String(e);
   }
 
-  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname }) {
-    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, method, args });
+  async function probeNonText({ settings, kind, provider, apiKey, model, routing, nickname, quality = '' }) {
+    const via = (method, args) => probe({ settings, provider, apiKey, model, routing, quality: SN_CONST.normalizeQuality(quality), method, args });
     const startMs = performance.now();
     const done = (extra) => ({
       ok: true, provider, model, nickname, kind,
