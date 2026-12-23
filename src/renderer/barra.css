@@ -191,8 +191,7 @@ html.accanto .pannello {
   height: 1px;
   background: var(--border);
 }
-.ico.altro svg { width: 16px; height: 16px; transition: transform calc(var(--dur) * var(--sn-motion, 1)) ease; }
-.ico.altro[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ico.altro svg { width: 16px; height: 16px; }
 .ico.altro.mira, .ico.altro.mira:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
 .ico.nuova { animation: posa calc(320ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1); }
 .ico.trascinata { opacity: 0.3; }
