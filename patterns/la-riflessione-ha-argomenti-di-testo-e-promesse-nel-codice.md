@@ -36,8 +36,9 @@ l'interfaccia promette lo tiene il codice, qualunque cosa il modello abbia letto
   `src/main/services/riflessione.js`). Una parola si impara solo se era davvero in
   una ricerca a vuoto, se adesso trova qualcosa e se l'utente non l'ha già tolta. Un
   argomento che scrive un'altra preferenza aggiunge il suo controllo qui.
-- *quanto spende*: il tetto si guarda prima di ogni chiamata, sulla stima, e la
-  spesa si segna prima di partire.
+- *quanto spende*: il tetto si guarda prima di ogni chiamata, sulla stima della
+  richiesta vera, e la spesa si segna prima di partire. Un tetto troppo basso per
+  una chiamata lo dice Preferenze, accanto al campo.
 
 **Il già fatto non si rifà.** Ogni argomento salva il suo esito, ogni voce entra nel
 filo appena scritta. Chi torna interrompe la chiamata entro un secondo; il giro dopo
