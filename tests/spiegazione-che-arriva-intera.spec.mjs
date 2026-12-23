@@ -94,7 +94,7 @@ test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta ai C
   const page = await testServer.openReady(openTab, PAGINA);
   await chiediSpiegazione(app, page);
 
-  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/invito|crediti/i);
+  await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/il tuo accesso|in lista/i);
 
   // Il tasto non descrive il problema: lo toglie. Cliccarlo apre la pagina.
   await expect.poll(() => rimedioVisibile(app, page), { timeout: 10_000 }).toBe(true);
