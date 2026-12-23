@@ -301,15 +301,19 @@
     if (!c || c.muto) return;
     const r = rettangolo(c.el, { utente: c.dalUtente });
     if (!r) { c.muto = true; return; }
-    const valore = String(c.el.value || '');
-    const digitato = valore === c.dati.digitato;
-    const firma = [r.x, r.y, r.w, r.h].map((n) => Math.round(n)).join(',') + `|${global.devicePixelRatio}|${digitato}|${valore}|${!!r.ancora}`;
+    // Di una password e di una tendina parte solo se c'è già qualcosa, mai cosa.
+    const password = c.tipo === 'password';
+    const muto = password || String(c.el.tagName).toLowerCase() === 'select';
+    const valore = muto ? '' : String(c.el.value || '');
+    const pieno = muto && !M.vuoto(c.el);
+    const digitato = !muto && valore === c.dati.digitato;
+    const firma = [r.x, r.y, r.w, r.h].map((n) => Math.round(n)).join(',') + `|${global.devicePixelRatio}|${digitato}|${valore}|${pieno}|${!!r.ancora}`;
     if (motivo === 'posto' && firma === c.firma) return;
     c.firma = firma;
     if (r.ancora) segnaAncora(r.ancora, c.ancora);
     send({
-      type: T, fase: 'campo', campo: c.dati.campo, motivo, x: r.x, y: r.y, w: r.w, h: r.h, valore, digitato,
-      ancora: r.ancora ? c.ancora : '',
+      type: T, fase: 'campo', campo: c.dati.campo, motivo, x: r.x, y: r.y, w: r.w, h: r.h, valore, digitato, pieno,
+      tipo: c.tipo, forma: forma(c.el, c.tipo), utente: password ? M.utenteDi(c.el) : '', ancora: r.ancora ? c.ancora : '',
     }, (res) => {
       if (res && res.segui === false && corrente === c) c.muto = true;
     });
