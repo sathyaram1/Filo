@@ -280,8 +280,8 @@
         const nome = m[1].toLowerCase();
         if (trovato) esito.rete = true;
         else if (dichiara && !PAROLE_COMUNI.test(nome) && /[\w$%]/.test(coda) && (!SONDE.test(nome) || /[.$%+]/.test(coda))) illeggibile();
+        else if (!PAROLE_COMUNI.test(nome)) nominato = true;
       });
-      return colpi.length > 0;
     }
     // Un testo che un programma lancia come comando, anche scritto dopo un nome (`core.pager=curl x`, `--to-command=curl x`).
     function lanciato(testo, c, prof) {
