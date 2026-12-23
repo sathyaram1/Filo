@@ -750,7 +750,7 @@ function parametri(comando, p, piattaforma) {
     fuori.RETE = q.rete;
     fuori.SICUREZZA = q.sicurezza;
     if (q.sicurezza !== 'aperta') fuori.PAROLA = q.password;
-  }
+  } else if (BatteriaSistema.AMBIENTE[comando]) Object.assign(fuori, BatteriaSistema.parametri(comando, q, piattaforma, nomeValido));
   const ammessi = AMBIENTE[comando];
   for (const k of Object.keys(fuori)) if (!ammessi.includes(k)) throw new Error(`parametro ${k} non previsto`);
   return fuori;
