@@ -2,7 +2,7 @@
 // contate, la richiesta che dispatch (o verify-local) lascia per il lettore e la ricevuta che la registrazione della
 // critica pretende. Non scrive mai nel repo. Regole: tests/unit/letturaDiff.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaConsegna } from './consegna-file.mjs';
