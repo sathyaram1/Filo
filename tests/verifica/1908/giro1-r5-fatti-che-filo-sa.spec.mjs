@@ -9,7 +9,7 @@ const QUANDO = /\b(oggi|ieri|stamattina|poco fa|adesso)\b.*|\b\d{1,2} (gennaio|f
 const registro = (app) => app.evaluate(async () => { await globalThis.SN_REGISTRO_CAMBI.attesa?.(); return JSON.stringify(await globalThis.SN_REGISTRO_CAMBI.lista()); });
 const detto = (r) => (r.riquadro.fatti || []).filter((f) => !/^Oggi: [\d.,]+ € al mese$/.test(f)).join('\n');
 
-test('r4 alzare il tetto: il riquadro dice quando è stato messo quello di oggi', async ({ app }) => {
+test('r5alzare il tetto: il riquadro dice quando è stato messo quello di oggi', async ({ app }) => {
   await esegui(app, pref('limite_spesa', '3'), { confirmed: true });
   expect(await registro(app), 'Filo lo sa: il cambio sta nel registro').toContain('monthlyLimitEur');
   const r = await esegui(app, pref('limite_spesa', '800'));
@@ -17,7 +17,7 @@ test('r4 alzare il tetto: il riquadro dice quando è stato messo quello di oggi'
   expect(detto(r), 'chi ha messo il tetto di oggi e quando').toMatch(QUANDO);
 });
 
-test('r4 togliere «solo pesi aperti»: il riquadro dice da quando è acceso', async ({ app }) => {
+test('r5togliere «solo pesi aperti»: il riquadro dice da quando è acceso', async ({ app }) => {
   await esegui(app, pref('solo_pesi_aperti', 'si'), { confirmed: true });
   expect(await registro(app), 'Filo lo sa: il cambio sta nel registro').toContain('openWeightsOnly');
   const r = await esegui(app, pref('solo_pesi_aperti', 'no'));
