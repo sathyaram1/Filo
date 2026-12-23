@@ -1123,6 +1123,7 @@ test('finestrella aperta prima del verdetto e poi riscritta dal sito in lista in
   await expect.poll(async () => (await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .filter((w) => !w._filoTabs && !w.isDestroyed() && w.isVisible() && w.webContents.getType() === 'window').length)), { timeout: 8_000 }).toBe(0);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/login`);
+  await filoDavanti(app);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   await scriviDallaTastiera(app, 'segreto');
   await expect(avviso.getByPlaceholder('confermo')).toHaveValue('segreto');
