@@ -2088,6 +2088,8 @@
 
   function vociScorciatoia(target) {
     const el = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
+    const diUnIcona = Combinazioni.voci(el);
+    if (diUnIcona.length) return diUnIcona;
     const riga = el && el.closest ? el.closest('#scorciatoieFilo .sc-riga') : null;
     const T = window.SN_TASTI;
     const s = riga && T ? T.scorciatoieFilo().find((x) => x.id === riga.dataset.azione) : null;
