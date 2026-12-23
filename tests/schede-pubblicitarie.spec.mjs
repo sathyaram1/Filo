@@ -283,7 +283,7 @@ test('il gesto si racconta per quello che era', async ({ app, openTab, testServe
 
 for (const [quando, prepara] of Object.entries({
   'con l\'interruttore spento': async (app) => { await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ schedePagine: { giudizio: false } })); },
-  'dove la privacy chiede prima': async (app) => { await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'sempre' } } })); },
+  'dove la privacy chiede prima': async (app) => { await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ security: { privacy: { livello: 'sempre' } } })); },
   'senza un modello': async (app) => { await app.evaluate(() => globalThis.SN_SCHEDE_GIUDIZIO._perProve.usaModelloFinto(async () => { throw Object.assign(new Error('niente'), { code: 'NO_MODEL_FOR_ACTION' }); })); },
 })) {
   test(`${quando} la scheda si apre subito e al modello non va niente`, async ({ app, openTab, testServer }) => {
