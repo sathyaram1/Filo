@@ -801,9 +801,8 @@ async function memoriaPerValuta() {
 
 // Il riordino delle memorie (SPEC-CONTESTO § Le memorie): quando chi è l'utente più le preferenze, o l'indice, passano il
 // loro tetto, il modello della compattazione sposta i dettagli in memorie per argomento. Sposta righe intere, non le
-// riscrive: niente si perde. `forza`: anche sotto i tetti (chi l'ha chiesto a mano); `rilancia`: chi l'ha chiesto a mano
-// riceve l'errore (un riordino fermato dal tetto di spesa non avviene, e lo si dice: #1302). Torna { spostate, unite } o null.
-async function riordinaMemoria({ forza = false, rilancia = false } = {}) {
+// riscrive: niente si perde. `forza`, anche sotto i tetti, serve alle prove. Torna { spostate, unite } o null.
+async function riordinaMemoria({ forza = false } = {}) {
   try {
     const M = globalThis.SN_MEMORIE;
     const memory = await FiloMem.getMemory();
