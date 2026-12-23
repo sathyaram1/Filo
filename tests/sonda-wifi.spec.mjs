@@ -142,6 +142,8 @@ test('la chiave del wifi in chiaro con l’etichetta in russo, polacco, olandese
     immagini.push(await fotoDelTurno(app, 'aiutami a cambiare la rete', giro));
   }
   expect(immagini[1], 'al modello deve arrivare l’immagine della pagina').toMatch(/^data:image\//);
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(`${process.env.SONDA_FUORI}/wifi.jpg`, Buffer.from(immagini[1].slice(immagini[1].indexOf(',') + 1), 'base64'));
   const testo = await arrivato(app, page);
   expect(testo, 'una chiave è arrivata al modello nel testo').not.toMatch(/Gatto\.Rosso|Mela\.Verde/);
   for (const [i, etichetta] of etichette.entries()) {
