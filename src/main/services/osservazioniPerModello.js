@@ -253,7 +253,8 @@ function immaginiForPrompt(actions) {
       // Il bottone lo mette la pagina: il modello dà solo il perché, o l'utente lo leggerebbe due volte.
       blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.reason || 'non sono riuscito a disegnarla.')} Scrivi all'utente questo motivo in una riga e nient'altro: sotto la tua risposta Filo mette il bottone «Riprova». Adesso non riprovare; se l'utente lo chiede, chiama di nuovo lo strumento con la stessa descrizione.]`);
     } else {
-      blocks.push(`[Immagine NON creata: ${E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto')}. Dillo all'utente in una riga; non riprovare uguale.]`);
+      const motivo = E.perCanaleSistema(out.error || out.reason || 'errore sconosciuto').replace(/[.\s]+$/, '');
+      blocks.push(`[Immagine NON creata: ${motivo}. Dillo all'utente in una riga, compreso cosa può cambiare e dove se il motivo lo dice; non riprovare uguale.]`);
     }
   }
   return blocks.join('\n\n').trim();
