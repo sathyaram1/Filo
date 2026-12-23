@@ -12,7 +12,8 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const shared = join(__dirname, '..', '..', 'src', 'shared');
+const src = join(__dirname, '..', '..', 'src');
+const shared = join(src, 'shared');
 require(join(shared, 'icons.js'));
 require(join(shared, 'preferences.js'));
 require(join(shared, 'themeTokens.js'));
