@@ -479,8 +479,7 @@
         const saved = confermato === null ? val : confermato;
         if (!ultima()) return;
         chrome.storage.local.set({ [f.cacheKey]: saved }).catch(() => {});
-        // Un numero riscritto dopo il clic resta di chi lo scrive.
-        if (f.input.value === String(val)) f.input.value = String(saved);
+        BOZZE.salvato(f.input, String(val), String(saved));
         setCapMsg(field, 'Salvato.', 'ok');
         pagina.FASI.aggiornaSegnaposto();
       });
