@@ -282,6 +282,7 @@ async function unArgomento(argomento, s, cfg, segnale) {
     s.speso += costo;
     await salvaStato(s);
     let r;
+    const partita = Date.now();
     try { r = await _dip.chiama({ messages, tools, signal: segnale }); } catch (e) {
       if (segnale.aborted) throw new Interrotta();
       if (CONFIG.has(e && e.code) || globalThis.SN_WALLET.isOutOfCredits(e)) { s.speso -= costo; suo.tentativi -= n ? 0 : 1; }
