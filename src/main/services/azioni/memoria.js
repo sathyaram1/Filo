@@ -336,7 +336,15 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
   }
   const tolte = [];
   const vanno = [];
+  const delDiario = [];
   for (const r of righeDaDimenticare) {
+    if (eDelDiario(r)) {
+      if (!await Diario().togliRiga(r.via.diario)) continue;
+      const testi = action.per_sempre === true ? await Diario().cancellaRiga(r.via.diario) : null;
+      if (testi) { vanno.push(r.testo); delDiario.push(...testi); }
+      tolte.push(r.testo);
+      continue;
+    }
     if (r.via && typeof r.via.sempreAperta === 'string') {
       if (await FiloMem.forgetLine(r.via)) { tolte.push(r.testo); vanno.push(r.testo); }
       continue;
