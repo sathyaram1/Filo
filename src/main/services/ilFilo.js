@@ -541,6 +541,12 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       // Si dicono le pagine tolte, come la conferma: le azioni e le ricerche che se ne vanno con loro non si contano.
       const { pagine } = await t.scrivi(scritte.map((p) => t.evento(E().TIPI.CANCELLAZIONE, { pagine: p }, { autore: 'utente' })));
       tolte = [...prima].filter(([id]) => !st.pagine.has(id)).map(([, url]) => url);
+      // Lo zoom ricordato di un sito se ne va con la sua cronologia (#2815.1).
+      try {
+        globalThis.SN_ZOOM_PER_SITO?.dopoLaCancellazione(
+          { tolte, restano: [...st.pagine.values()].map((p) => p.url), tagli: scritte }, { incognito: t.incognito },
+        );
+      } catch (e) { console.warn('[Filo] zoom dei siti cancellati non tolto:', e?.message || e); }
       // Il ricordo dei campi password va via per sito, e ogni volta si riscrive: un sito una volta sola («Svuota archivio»).
       const siti = new Set();
       for (const v of voci) {

@@ -183,7 +183,7 @@
     },
     ZOOM_PAGINA: {
       via: ['scheda', 'zoom'],
-      description: 'zoom della pagina davanti: percentuale 25-500 o verso; finché Filo non si chiude.',
+      description: 'zoom della pagina: percentuale 25-500 o verso; sui siti resta riaprendo Filo.',
       properties: { percentuale: I(), verso: S({ enum: ['in', 'out', 'reset'] }) }, required: [],
     },
     TRADUCI_PAGINA: {
