@@ -1474,6 +1474,19 @@
     return batchGetDirect(COLLECTION, wanted, { timeoutMs, idToken, fields });
   }
 
+  // Le righe leggere della Gestione (SN_RIGHE_RIDOTTE) lasciano il testo e il giudizio interi nel main: qui si
+  // richiedono a lui, senza letture. Fuori da una pagina non c'è a chi chiederli.
+  async function interiDalMain(ids) {
+    const bridge = pageBridge();
+    return bridge ? readViaMain(bridge, { op: 'interi', ids: ids.map(String) }) : [];
+  }
+  /** Per chi cerca: { id: { testo, parole } } (SN_MANAGE_SEARCH.nelTesto). */
+  async function cercaNelMain(ids, query) {
+    const bridge = pageBridge();
+    if (!bridge || !ids.length) return {};
+    return (await replyViaMain(bridge, { op: 'cerca', ids: ids.map(String), query: String(query || '') })).testi || {};
+  }
+
   // Le SCHEDE pubbliche indicate, in una richiesta sola. È la domanda «mi
   // spetta una ricompensa?» fatta bene (#678): chi ha segnalato conosce gli id
   // dei propri feedback, quindi chiede quelli — zero, una o due letture —
@@ -2383,6 +2396,7 @@
     listChangedSince,
     listChangedDirect,
     getMany,
+    interiDalMain, cercaNelMain,
     versionsOf,
     idDelNumero, unicoDelNumero,
     submissionCount,

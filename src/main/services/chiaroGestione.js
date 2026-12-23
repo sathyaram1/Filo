@@ -6,9 +6,13 @@
 const crypto = require('node:crypto');
 const { decryptFeedbackObject, bustaDi } = require('./decifraFeedback');
 const { firma } = require('./listaGestione');
+const { senzaCopia } = require('./copiaRighe');
+const { fetta } = require('./righeSuDisco');
 
 // Oltre queste buste da aprire si va nel thread: sotto, il main le apre in meno di un decimo di secondo.
 const SOGLIA_THREAD = 150;
+const THREAD_MAX = 4;
+const BUSTE_PER_THREAD = 1000;
 // Ogni quante buste il thread dice a che punto è.
 const PASSO = 200;
 
@@ -45,9 +49,21 @@ async function aPezzi(buste, priv, avanzamento) {
   return out;
 }
 
-/** (buste, priv, { thread, avanzamento(n) }) → [chiaro | { errore }], nello stesso ordine. */
-function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {}) {
-  if (!thread) return Promise.resolve(apriQui(buste, priv));
+/** (buste, priv, { thread, avanzamento(n) }) → [chiaro | { errore }], nello stesso ordine; `n` quante sono aperte. */
+async function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {}) {
+  if (!thread) return apriQui(buste, priv);
+  // Un processore resta al main e alla pagina. Una parte piccola non ripaga l'avvio del suo thread.
+  const quanti = Math.max(1, Math.min(THREAD_MAX, require('node:os').availableParallelism() - 1, Math.ceil(buste.length / BUSTE_PER_THREAD)));
+  const lunga = Math.ceil(buste.length / quanti);
+  const fatte = new Array(quanti).fill(0);
+  const parti = await Promise.all(fatte.map((_, k) => nelThread(buste.slice(k * lunga, (k + 1) * lunga), priv, (n) => {
+    fatte[k] = n;
+    avanzamento(fatte.reduce((a, b) => a + b, 0));
+  })));
+  return parti.flat();
+}
+
+function nelThread(buste, priv, avanzamento) {
   return new Promise((resolve) => {
     let finito = false;
     const ripiega = () => { if (!finito) { finito = true; resolve(aPezzi(buste, priv, avanzamento)); } };
@@ -65,60 +81,53 @@ function apriTutte(buste, priv, { thread = false, avanzamento = () => {} } = {})
   });
 }
 
+// La copia delle versioni prima di #3413, un JSON solo: si converte, o il primo avvio riaprirebbe tutte le buste.
+function daVecchio(v) {
+  if (v.v !== 1 || !v.righe || typeof v.righe !== 'object') return null;
+  return { testa: { chi: v.chi, campi: v.campi, impronta: v.impronta }, righe: new Map(Object.entries(v.righe)) };
+}
+
 /**
- * leggiFile() / scriviFile(testo) / togliFile(); `apri` sostituisce apriTutte nelle prove.
+ * `disco` è una copiaRighe; `apri` sostituisce apriTutte nelle prove.
  *   decifra(righe, { chi, campi, priv, progresso({ fatte, di }), ricorda }) → righe in chiaro, nello stesso ordine.
  *     `ricorda: false` per le righe che arrivano da una pagina: la copia la scrive solo ciò che il main ha letto da sé,
  *     o una busta cifrata da chiunque con la pubblica finirebbe nella lista e nella bacheca.
  *   pota(ids) toglie le righe sparite; dimentica() all'uscita dall'account
  */
-function creaChiaro({
-  leggiFile = () => null, scriviFile = () => {}, togliFile = () => {},
-  apri = apriTutte, sogliaThread = SOGLIA_THREAD,
-} = {}) {
+function creaChiaro({ disco = senzaCopia(), apri = apriTutte, sogliaThread = SOGLIA_THREAD } = {}) {
   let copia;          // undefined = disco non ancora letto; null = niente
-  let giro = 0;       // cambia a ogni dimentica: una scrittura partita prima non rimette il file
-  let programmata = false;
-  let scrittura = Promise.resolve();
+  let lettura = null;
   let aperteUltima = 0;
   let aperteInTutto = 0;
 
-  function dalDisco() {
-    try {
-      const raw = leggiFile();
-      if (!raw) return null;
-      const v = JSON.parse(String(raw));
-      if (!v || v.v !== 1 || !v.righe || typeof v.righe !== 'object') return null;
-      return { chi: String(v.chi || ''), campi: String(v.campi || ''), impronta: String(v.impronta || ''), righe: new Map(Object.entries(v.righe)) };
-    } catch (_) { return null; }
+  async function dalDisco() {
+    const v = await disco.leggi();
+    if (copia !== undefined) return;   // dimenticata mentre si leggeva
+    copia = v ? {
+      chi: String(v.testa.chi || ''), campi: String(v.testa.campi || ''), impronta: String(v.testa.impronta || ''), righe: v.righe,
+    } : null;
   }
 
-  function per(chi, campi, impronta) {
-    if (copia === undefined) copia = dalDisco();
+  async function per(chi, campi, impronta) {
+    if (copia === undefined) {
+      if (!lettura) lettura = dalDisco().finally(() => { lettura = null; });
+      await lettura;
+    }
     if (!copia || copia.chi !== chi || copia.campi !== campi || copia.impronta !== impronta) {
-      copia = { chi, campi, impronta, righe: new Map() };
+      copia = { chi, campi, impronta, righe: new Map(), nuova: true };
     }
     return copia;
   }
 
-  // Una scrittura sola per giro di eventi, in fila alla precedente: il file non si scrive mentre si sta scrivendo.
-  function salva() {
-    if (programmata) return;
-    programmata = true;
-    const mio = giro;
-    scrittura = scrittura.then(() => new Promise((r) => setImmediate(r))).then(async () => {
-      programmata = false;
-      const c = copia;
-      if (!c || !c.impronta || mio !== giro) return;
-      await scriviFile(JSON.stringify({ v: 1, chi: c.chi, campi: c.campi, impronta: c.impronta, righe: Object.fromEntries(c.righe) }));
-      if (mio !== giro) togliFile();
-    }).catch(() => { programmata = false; });
+  function salva(cambiate) {
+    const { chi, campi, impronta, righe, nuova } = copia;
+    copia.nuova = false;
+    disco.salva({ testa: { chi, campi, impronta }, righe, cambiate: nuova ? null : cambiate });
   }
 
   function togli() {
-    giro += 1;
     copia = null;
-    try { togliFile(); } catch (_) {}
+    disco.togli();
   }
 
   async function decifra(righe, { chi = '', campi = null, priv = null, progresso = null, ricorda = true } = {}) {
@@ -129,24 +138,29 @@ function creaChiaro({
       aperteUltima = 0;
       return Promise.all(lista.map((r) => decryptFeedbackObject(r || {}, null)));
     }
-    const c = per(String(chi || ''), firma(campi), improntaDi(priv));
+    const c = await per(String(chi || ''), firma(campi), improntaDi(priv));
     const tenuti = new Set(Array.isArray(campi) ? campi.map(String) : []);
-    const buste = lista.map((r) => bustaDi(r));
+    const f = fetta();
+    const buste = [];
     const chiaro = new Map();
     const daAprire = [];
     const fineRiga = [];
     let pronte = 0;
-    lista.forEach((r, i) => {
+    for (const r of lista) {
+      const mie = bustaDi(r);
+      buste.push(mie);
       const e = r && r._id && r._updateTime ? c.righe.get(String(r._id)) : null;
       const valida = !!(e && e.u === r._updateTime && e.p);
       let apre = false;
-      for (const [p, v] of buste[i]) {
+      for (const [p, v] of mie) {
         if (valida && typeof e.p[p] === 'string') { chiaro.set(v, e.p[p]); continue; }
         if (!chiaro.has(v)) { chiaro.set(v, null); daAprire.push(v); }
         apre = true;
       }
       if (apre) fineRiga.push(daAprire.length); else pronte += 1;
-    });
+      // eslint-disable-next-line no-await-in-loop
+      if (f.scaduta()) await f.pausa();
+    }
     aperteUltima = daAprire.length;
     aperteInTutto += daAprire.length;
 
@@ -165,10 +179,16 @@ function creaChiaro({
       if (typeof x === 'string') return x;
       throw new Error((x && x.errore) || 'busta non aperta');
     };
-    const out = await Promise.all(lista.map((r) => decryptFeedbackObject(r || {}, priv, { apri: apriUna })));
+    const out = [];
+    for (const r of lista) {
+      // eslint-disable-next-line no-await-in-loop
+      out.push(await decryptFeedbackObject(r || {}, priv, { apri: apriUna }));
+      // eslint-disable-next-line no-await-in-loop
+      if (f.scaduta()) await f.pausa();
+    }
 
     if (!ricorda || c !== copia) return out;
-    let cambiata = false;
+    const cambiate = new Set();
     lista.forEach((r, i) => {
       if (!r || !r._id || !r._updateTime) return;
       const id = String(r._id);
@@ -176,13 +196,13 @@ function creaChiaro({
       if (e && e.u > r._updateTime) return;
       const mie = buste[i].filter(([p]) => tenuti.has(p.split('.')[0]));
       if (!mie.length) return;
-      if (!e || e.u !== r._updateTime || !e.p) { e = { u: r._updateTime, p: {} }; c.righe.set(id, e); cambiata = true; }
+      if (!e || e.u !== r._updateTime || !e.p) { e = { u: r._updateTime, p: {} }; c.righe.set(id, e); cambiate.add(id); }
       for (const [p, v] of mie) {
         const x = chiaro.get(v);
-        if (typeof x === 'string' && e.p[p] !== x) { e.p[p] = x; cambiata = true; }
+        if (typeof x === 'string' && e.p[p] !== x) { e.p[p] = x; cambiate.add(id); }
       }
     });
-    if (cambiata) salva();
+    if (cambiate.size) salva(cambiate);
     return out;
   }
 
@@ -191,17 +211,18 @@ function creaChiaro({
     pota(ids) {
       if (!copia) return;
       const tieni = new Set((Array.isArray(ids) ? ids : []).map(String));
-      let tolte = 0;
-      for (const id of Array.from(copia.righe.keys())) if (!tieni.has(id)) { copia.righe.delete(id); tolte += 1; }
-      if (tolte) salva();
+      const tolte = [];
+      for (const id of Array.from(copia.righe.keys())) if (!tieni.has(id)) { copia.righe.delete(id); tolte.push(id); }
+      // Per intero: una riga tolta con un'aggiunta in fondo resterebbe leggibile nel file fino alla prossima riscrittura.
+      if (tolte.length) salva(null);
     },
     dimentica: togli,
     /** Le buste aperte dall'ultima decifratura, e da sempre: le prove contano quelle. */
     aperteUltima: () => aperteUltima,
     aperteInTutto: () => aperteInTutto,
     righeTenute: () => (copia ? copia.righe.size : 0),
-    scritto: () => scrittura,
+    scritto: () => disco.scritto(),
   };
 }
 
-module.exports = { creaChiaro, apriTutte, improntaDi, SOGLIA_THREAD };
+module.exports = { creaChiaro, daVecchio, apriTutte, improntaDi, SOGLIA_THREAD };

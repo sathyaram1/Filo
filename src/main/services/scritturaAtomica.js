@@ -99,6 +99,7 @@ function scriviSync(target, dati, { mode } = {}) {
 }
 
 // Come scriviSync. `primaDiRinominare()` che torna false scarta la scrittura (ne è già arrivata una più nuova) e dà false.
+// `dati` può essere un generatore asincrono di pezzi: un file grosso non si compone tutto in una volta sul thread.
 async function scrivi(target, dati, { mode, primaDiRinominare } = {}) {
   const dir = path.dirname(target);
   await fsp.mkdir(dir, { recursive: true });
@@ -106,7 +107,7 @@ async function scrivi(target, dati, { mode, primaDiRinominare } = {}) {
   try {
     const fh = await fsp.open(tmp, 'w', mode);
     try {
-      await fh.writeFile(comeBuffer(dati));
+      await fh.writeFile(dati && dati[Symbol.asyncIterator] ? dati : comeBuffer(dati));
       await fh.sync();
     } finally { await fh.close(); }
     if (primaDiRinominare && primaDiRinominare() === false) {

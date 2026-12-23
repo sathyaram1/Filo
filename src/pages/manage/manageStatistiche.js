@@ -130,6 +130,8 @@
         return;
       }
       if (!fsCaricato) { mgFsLoading.hidden = false; mgFsBody.hidden = true; }
+      else if (fsIndietro) renderFs();
+      fsIndietro = false;
       // Le due letture non dipendono l'una dall'altra: partono insieme.
       const [lista, log] = await Promise.all([
         (async () => {
@@ -189,6 +191,7 @@
     // quando l'aveva aperta: proprio mentre le routine lavorano, che è quando li
     // si guarda. I documenti freschi li ha già letti il giro della pagina, quindi
     // si applicano; dalla rete si legge solo una segnalazione nuova, intera.
+    let fsIndietro = false;
     async function fsSegueLive(fresh, removed) {
       if (!fsCaricato || !Array.isArray(fsFeedbacks)) return;
       const via = new Set(Array.isArray(removed) ? removed : []);
@@ -214,6 +217,8 @@
           if (r && r.ok !== false) { fsLog = r.entries || []; fsLogOk = true; }
         } catch (_) { /* il registro resta quello di prima: la nota lo dice già */ }
       }
+      // A scheda chiusa i conti di tutti i feedback non li guarda nessuno: si rifanno all'apertura (#3413).
+      if (!fsPannelloAperto()) { fsIndietro = true; return; }
       renderFs();
       if (aperto && !fsRipiego) fsCompletaRighe().then((fatto) => { if (fatto) renderFs(); }).catch(() => {});
     }

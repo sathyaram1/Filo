@@ -71,7 +71,8 @@ vettori appena tolti (#825).
   JSON solo (`cronologiaAppunti.js`, scrittura atomica in fila); la cache, migliaia
   di voci che cambiano una alla volta, in un file a righe (`mappaSuDisco.js`) che
   accoda e si riscrive solo prima di superare il tetto in byte o quando un testo
-  deve sparire. Migrazione, incognito e strade «tutti i dati» come sopra.
+  deve sparire. Chi scrive un altro file a righe parte da `righeSuDisco.js`
+  (lettura e riscrittura a fette, riga strappata, copie a metà). Migrazione, incognito e strade «tutti i dati» come sopra.
 - **Dove:** `src/main/services/archivedTabs.js`, `src/main/services/historyStore.js`
   (Cronologia AI, #1065), `src/main/services/segnalazioniMie.js`. Prove:
   `tests/unit/depositoAggiunte.test.mjs`, `tests/unit/archivedTabsStore.test.mjs`,

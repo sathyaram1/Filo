@@ -8,7 +8,7 @@
   function init(pagina) {
     const {
       mgSideBody, FB, MR, sendToMain, descriviFeedbackDi, apriFeedbackDi, updateSezioniCounts, segnaArrivi,
-      ridisegnaListaAlSuoPosto,
+      ridisegnaListaPresto,
     } = pagina;
 
     const MERGE_APPROVALS_GET = (window.SN_MSG?.MSG?.MERGE_APPROVALS_GET) || 'merge_approvals_get';
@@ -96,7 +96,7 @@
     // Una richiesta che parte, arriva o viene decisa cambia lista, quadrato in cima e testo del pannello insieme: un
     // segno rimasto indietro direbbe «bloccato» su una fusione in volo.
     function statoFusioniCambiato() {
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      if (pagina.dataLoaded) ridisegnaListaPresto();
       const fb = pagina.selectedId && pagina.allFeedbacks.find((f) => f._id === pagina.selectedId);
       if (fb) pagina.LIVELLI.renderLivelliRow(fb);
       pagina.LIVELLI.aggiornaTestoQuadrato();
@@ -237,8 +237,13 @@
         pagina.LIVELLI.renderLivelliRow(fb);
         ridisegnaPannelloAperto();
       }
-      if (pagina.dataLoaded) ridisegnaListaAlSuoPosto();
+      // Ogni apertura di Ricevuti, Automazioni e Log rilegge gli elenchi: di solito sono quelli di prima (#3413).
+      const impronta = JSON.stringify([fusioni, fusioniOk]);
+      if (impronta === improntaInLista) return;
+      improntaInLista = impronta;
+      if (pagina.dataLoaded) ridisegnaListaPresto();
     }
+    let improntaInLista = '';
 
     // Il pannello aperto su un livello si riempie di nuovo: se era il quadrato,
     // dentro c'è una richiesta che potrebbe non esistere più, o che sta fondendo.

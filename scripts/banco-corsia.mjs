@@ -1,7 +1,9 @@
 // Il banco della corsia veloce (#3178): le domande VERE del catalogo (src/shared/corsiaVeloce.js) sui casi etichettati
 // di scripts/lib/casi-corsia.json, a uno o più modelli a decisioni via OpenRouter. Chiama modelli veri: si lancia a
 // richiesta, mai fra le prove. Stampa e non scrive niente. Chi cambia il catalogo lo rilancia e mette l'esito nel report.
-// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]
+// Le domande sul turno (#3269, src/shared/domandeTurno.js) viaggiano nella stessa chiamata e hanno i casi loro. `--parole`
+// prova un modello linguistico sulle famiglie, come fa la chat quando il classificatore non c'è.
+// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95] [--parole <modello>]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,13 +13,17 @@ import { fileURLToPath } from 'node:url';
 const qui = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(qui, '..');
 const require = createRequire(import.meta.url);
-for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce']) {
+for (const f of ['constants', 'actionLevels', 'actionTools', 'manageSearch', 'stessoSito', 'urlNav', 'corsiaVeloce', 'domandeTurno']) {
   require(path.join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const C = globalThis.SN_CORSIA_VELOCE;
+const D = globalThis.SN_DOMANDE_TURNO;
 const K = globalThis.SN_CONST;
 
 export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsia.json'), 'utf8'));
+// `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
+// una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
+export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
 const ENDPOINT = 'https://openrouter.ai/api/alpha/decisions';
 // La lista di esclusione del codice, la stessa che l'app manda di serie; ritenzione zero e niente ripieghi fuori lista.
 const IGNORA = K.DEFAULT_EXCLUDED_PROVIDERS.slice();
@@ -33,18 +39,48 @@ export function inParola(esito) {
 const giusto = (parola, ok) => ok.some((o) => (o.startsWith('apri_sito=')
   ? parola.startsWith('apri_sito=') && parola.includes(o.slice('apri_sito='.length)) : o === parola));
 
+async function conRitento(fn) {
+  let errore = null;
+  for (let prova = 0; prova < 2; prova++) {
+    try { return { r: await fn(), errore }; } catch (e) { errore = e.message || String(e); if (e.status === 400 || e.status === 404) break; }
+  }
+  return { r: null, errore };
+}
+
+// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { senzaRicordi, famiglie, ms, probabilita }: il classificatore,
+// o il modello linguistico (che dei ricordi non sa niente: `senzaRicordi` null).
+async function bancoTurno(modello, leggiCaso, casi = CASI_TURNO) {
+  const righe = [];
+  for (const caso of casi) {
+    const { r, errore } = await conRitento(() => leggiCaso(caso));
+    righe.push(r ? { ...caso, ...r } : { ...caso, errore: errore || 'nessuna risposta' });
+  }
+  return { modello, righe };
+}
+export function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
+  return bancoTurno(modello, async (caso) => {
+    const r = await chiedi(modello, D.richiesta(caso.m));
+    const p = (k) => globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers[k]);
+    return { ...D.leggi(r.answers), ms: r.ms, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
+  }, casi);
+}
+export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
+  return bancoTurno(modello, async (caso) => {
+    const r = await scrivi(modello, D.prompt(caso.m));
+    const famiglie = D.leggiTesto(r.testo);
+    if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
+    return { senzaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
+  }, casi);
+}
+
 // Un modello su tutti i casi, in fila (i tempi restano puliti). `chiedi(modello, richiesta)` → { answers, ms, servitoDa, costoUsd }.
 export async function bancoDi(modello, chiedi, { casi = CASI, soglia = null } = {}) {
   const s = C.sogliaIn(soglia) != null ? C.sogliaIn(soglia) : C.sogliaPer({ modello });
   const righe = [];
   for (const caso of casi) {
-    const req = C.richiesta(caso.m);
+    const req = D.richiesta(caso.m);
     if (!req) { righe.push({ ...caso, errore: 'la corsia non parte su questo messaggio' }); continue; }
-    let r = null;
-    let errore = null;
-    for (let prova = 0; prova < 2 && !r; prova++) {
-      try { r = await chiedi(modello, req); } catch (e) { errore = e.message || String(e); if (e.status === 400 || e.status === 404) break; }
-    }
+    const { r, errore } = await conRitento(() => chiedi(modello, req));
     if (!r) { righe.push({ ...caso, errore: errore || 'nessuna risposta' }); continue; }
     const mancanti = Object.keys(req.questions).filter((k) => r.answers[k] == null);
     const esito = C.leggi(req, r.answers, { soglia: s });
@@ -89,6 +125,32 @@ export function resoconto({ modello, soglia, righe }) {
   return out.join('\n');
 }
 
+export function resocontoTurno({ modello, righe }) {
+  const fatte = righe.filter((x) => !x.errore);
+  const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
+  for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
+  const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
+  if (fatte.some((x) => x.senzaRicordi != null)) {
+    const serve = fatte.filter((x) => x.ricordi === true);
+    const nonServe = fatte.filter((x) => x.ricordi === false);
+    const persi = serve.filter((x) => x.senzaRicordi);
+    out.push(`ricordi: no sbagliati ${persi.length}/${serve.length}, no giusti ${nonServe.filter((x) => x.senzaRicordi).length}/${nonServe.length}`);
+    for (const x of persi) out.push(`  RICORDO PERSO «${x.m}»${conP(x, 'r_ricordi')}`);
+    for (const x of nonServe.filter((y) => !y.senzaRicordi)) out.push(`  in dubbio «${x.m}»${conP(x, 'r_ricordi')}`);
+    out.push(`  il più basso fra quelli che servono: ${Math.min(...serve.map((x) => x.probabilita.r_ricordi)).toFixed(3)}`);
+  }
+  const attese = fatte.flatMap((x) => x.chiede.map((f) => ({ x, f })));
+  const torto = fatte.flatMap((x) => x.famiglie.filter((f) => !x.chiede.includes(f) && !(x.anche || []).includes(f)).map((f) => ({ x, f })));
+  out.push(`famiglie: sì giusti ${attese.filter(({ x, f }) => x.famiglie.includes(f)).length}/${attese.length}, sì sbagliati ${torto.length}`);
+  for (const { x, f } of torto) out.push(`  SÌ SBAGLIATO «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  for (const { x, f } of attese.filter((y) => !y.x.famiglie.includes(y.f))) out.push(`  mancata «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  const ms = fatte.map((x) => x.ms).filter(Number.isFinite);
+  const costi = fatte.map((x) => x.costoUsd).filter(Number.isFinite);
+  out.push(`tempo: mediana ${sec(quantile(ms, 0.5))}, 90% ${sec(quantile(ms, 0.9))}`
+    + (costi.length ? `; costo per mille messaggi ${(costi.reduce((a, b) => a + b, 0) / costi.length * 1000).toFixed(3).replace('.', ',')} $` : ''));
+  return out.join('\n');
+}
+
 function leggiEnv(f) {
   if (!fs.existsSync(f)) return {};
   return Object.fromEntries(fs.readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => l.includes('='))
@@ -112,12 +174,30 @@ function chiamataVera(chiave) {
   };
 }
 
+function scritturaVera(chiave) {
+  return async (model, messages) => {
+    const t0 = performance.now();
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${chiave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages, max_tokens: 300, reasoning: { enabled: false }, provider: { ignore: IGNORA, zdr: true, sort: 'latency' }, usage: { include: true } }),
+    });
+    const corpo = await res.text();
+    const ms = Math.round(performance.now() - t0);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: ${corpo.slice(0, 300)}`), { status: res.status });
+    const j = JSON.parse(corpo);
+    const costo = Number(j.usage && j.usage.cost);
+    return { testo: String(j.choices?.[0]?.message?.content || ''), ms, costoUsd: Number.isFinite(costo) ? costo : null };
+  };
+}
+
 async function main() {
   const arg = process.argv.slice(2);
-  const iSoglia = arg.indexOf('--soglia');
-  const soglia = iSoglia >= 0 ? arg[iSoglia + 1] : null;
-  const modelli = arg.filter((a, i) => a !== '--soglia' && !(iSoglia >= 0 && i === iSoglia + 1));
-  if (!modelli.length) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]'); process.exit(1); }
+  const opzione = (nome) => { const i = arg.indexOf(nome); return i >= 0 ? arg.splice(i, 2)[1] : null; };
+  const soglia = opzione('--soglia');
+  const aParole = opzione('--parole');
+  const modelli = arg;
+  if (!modelli.length && !aParole) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95] [--parole <modello>]'); process.exit(1); }
   const chiave = process.env.AGENT_BENCH_OPENROUTER_KEY || process.env.OPENROUTER_API_KEY
     || leggiEnv(path.join(ROOT, 'tests', 'agent', '.env')).OPENROUTER_KEY;
   if (!chiave) { console.error('Manca la chiave di OpenRouter (OPENROUTER_API_KEY, o OPENROUTER_KEY in tests/agent/.env).'); process.exit(2); }
@@ -127,11 +207,12 @@ async function main() {
   for (let i = 0; i < modelli.length; i += INSIEME) {
     const lotto = await Promise.all(modelli.slice(i, i + INSIEME).map(async (m) => {
       // Una chiamata a vuoto prima: il primo colpo paga l'avvio dell'host, non è quello che vede l'utente a regime.
-      try { await chiedi(m, C.richiesta('ciao')); } catch (_) {}
-      return bancoDi(m, chiedi, { soglia });
+      try { await chiedi(m, D.richiesta('ciao')); } catch (_) {}
+      return [await bancoDi(m, chiedi, { soglia }), await turnoDi(m, chiedi)];
     }));
-    for (const b of lotto) console.log(`${resoconto(b)}\n`);
+    for (const [b, t] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n`);
   }
+  if (aParole) console.log(resocontoTurno(await paroleDi(aParole, scritturaVera(chiave))));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
