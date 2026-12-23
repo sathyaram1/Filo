@@ -245,10 +245,10 @@
   // ===== La colonna di sinistra: una regola sola per la home e per la chat =====
   // Uno scaricamento finito resta fra le cose accadute per un giorno: dopo lo si ritrova nei Download.
   const DOWNLOAD_RECENTE_MS = 24 * 60 * 60 * 1000;
-  const DOWNLOAD_ATTIVI = ['progressing', 'paused', 'pending'];
+  const nonFinito = (r) => global.SN_AZIONI_SCARICAMENTO.nonFinito(r);
   function downloadVisibile(r, ora = Date.now()) {
     if (!r || !r.id) return false;
-    if (DOWNLOAD_ATTIVI.includes(r.state)) return true;
+    if (nonFinito(r)) return true;
     if (r.state !== 'completed' && r.state !== 'interrupted') return false;
     const fine = Date.parse(r.endedAt || r.startedAt || '');
     return Number.isFinite(fine) && ora - fine < DOWNLOAD_RECENTE_MS;
