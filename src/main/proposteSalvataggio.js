@@ -110,7 +110,7 @@ function segui(wc) {
 
 function esito(wc, frame, msg) {
   const a = attese.get(wc.id);
-  if (!a || (nodo(frame) !== a.frame && frame !== wc.mainFrame)) return;
+  if (frame !== wc.mainFrame && !(a && nodo(frame) === a.frame) && ![...proposte.values()].some((p) => p.wc === wc.id && p.frame === nodo(frame))) return;
   const dice = (l, t) => Array.isArray(l) && l.includes(t);
   for (const t of GENERI) {
     // Il modulo è ancora lì, o è tornato: non è andato, e un secondo invio riparte da capo.
