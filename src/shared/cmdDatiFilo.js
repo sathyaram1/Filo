@@ -214,9 +214,10 @@
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return cc === c0 ? 'dentro' : 'percorso';
           const parole = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
-          // Il nome `cd` non è un percorso: contato, da dentro la cartella dati non si potrebbe più uscire.
-          const nomeNudo = SPOSTAMENTI.has(prog) && !/[\\/]/.test(parole[0] || '');
-          const punti = parole.slice(nomeNudo ? 1 : 0).flatMap((w) => puntiDi(w, cc));
+          // Per uscire dalla cartella dati conta solo la destinazione intera: `cd` stesso, o un pezzo di «agenti AI\Desktop»,
+          // letti da lì dentro sarebbero sempre dentro.
+          const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
+            : parole.flatMap((w) => puntiDi(w, cc));
           if (qui === 'antenato') {
             if (scendeDaQui(pezzo, prog, parole, cc)) punti.push(cc.cwd);
             if (gruppoScendeDaQui(pezzo, prog, cc, ripristina)) return cc === c0 ? 'sotto' : 'percorso';
