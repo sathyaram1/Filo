@@ -30,7 +30,8 @@ async function leggiDa(url, versione) {
 function scarica(versione, { url = null } = {}) {
   if (!versione || (dati && dati.versione === versione) || (inViaggio && inViaggio.versione === versione)) return;
   const giro = { versione };
-  giro.promessa = leggiDa(url || indirizzo(versione), versione)
+  // Dentro la promessa anche l'indirizzo: chi chiama è il controllo degli aggiornamenti, e un errore qui lo fermerebbe.
+  giro.promessa = Promise.resolve().then(() => leggiDa(url || indirizzo(versione), versione))
     .then((d) => { if (d && inViaggio === giro) dati = d; })
     .catch((e) => console.warn('[novità in arrivo] allegato non letto:', e?.message || e))
     .finally(() => { if (inViaggio === giro) inViaggio = null; });
