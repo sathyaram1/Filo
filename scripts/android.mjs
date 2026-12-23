@@ -22,7 +22,13 @@ const VERIFICA = join(PROGETTO, 'gradle', 'verification-metadata.xml');
 const JAVA_MINIMO = 21; // Lo chiede Robolectric per l'API 37; ad AGP basterebbe il 17.
 // Si cambiano dall'ambiente: le prove del comando non possono aspettare mezz'ora di pause.
 const TETTO_LANCI = Number(process.env.FILO_ANDROID_TETTO_LANCI) || 60;
-const PAUSA_MASSIMA = Number(process.env.FILO_ANDROID_PAUSA_MASSIMA) || 30;
+const PAUSA_MASSIMA = Number(process.env.FILO_ANDROID_PAUSA_MASSIMA) || PAUSA_MASSIMA_S;
+// Quanto può durare in tutto: lo mettono i controlli di chiusura, che hanno annunciato una durata. A mano non c'è.
+const MINUTI = Number(process.env.FILO_ANDROID_MINUTI) || Infinity;
+const FINE = Date.now() + MINUTI * 60000;
+const tempoFinito = () => Date.now() >= FINE;
+// Un lancio di Gradle scopre uno strato di dipendenze: oggi ne servono una dozzina.
+const GIRI_DI_SCOPERTA = 60;
 const USO = `Uso: npm run android:prepara [-- --aggiorna-verifica]
      npm run android:test | android:costruisci | android:prova-telefono [-- <opzioni di Gradle>]`;
 
