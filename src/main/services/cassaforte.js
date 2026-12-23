@@ -64,7 +64,7 @@ function componi(tipo, dati) {
     if (!CAMPI.indirizzi.some((k) => out[k])) return { no: 'Scrivi almeno una parte dell’indirizzo.' };
   } else {
     out.numero = K.cifre(out.numero);
-    if (!K.luhn(out.numero)) return { no: 'Il numero della carta non torna: ricontrollalo.' };
+    if (!K.cartaVera(out.numero)) return { no: 'Il numero della carta non torna: ricontrollalo.' };
     const s = K.leggiScadenza(`${out.mese}/${out.anno}`);
     if (!s) return { no: 'La scadenza va scritta con mese e anno.' };
     out.mese = s.mese; out.anno = s.anno;
