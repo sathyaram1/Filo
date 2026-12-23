@@ -130,7 +130,7 @@
     });
     if (azioni.includes(null)) return no('azioni non capite');
     // Senza limiti sulla voce, una preferenza qualunque sarebbe a portata: il limite va scritto.
-    if (azioni.some((a) => a.tipo === 'IMPOSTA_PREFERENZA' && !a.solo)) return no('IMPOSTA_PREFERENZA vuole le voci fra parentesi');
+    if (azioni.some((a) => a.tipo === 'IMPOSTA_PREFERENZA' && !a.solo)) return no('una preferenza vuole le voci fra parentesi');
     const serve = campi.serve || '';
     if (serve && !fonti.includes(serve)) return no('«serve» nomina una fonte non dichiarata');
     return { id: String(id), titolo: campi.titolo, fatto: campi.fatto || '', serve, fonti, azioni, istruzioni };
