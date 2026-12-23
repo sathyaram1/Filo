@@ -162,8 +162,8 @@ test('meno di otto scambi vecchi e nessun classificatore: i «10 minuti» della 
   await expect(conferma(page)).toHaveCount(0);
 });
 
-for (const conCorsia of [true, false]) {
-  test(`una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia (${conCorsia ? 'con' : 'senza'} corsia)`, async ({ app }) => {
+for (const [quale, conCorsia] of [['con', true], ['senza', false]]) {
+  test(`una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia (${quale} corsia)`, async ({ app }) => {
     test.setTimeout(90_000);
     const page = await home(app);
     await semina(app, [{ id: 'recente', oreFa: 3, scambi: [['cerca notizie sul Milan', 'Ha vinto due a zero.']], classe: 5 }]);
