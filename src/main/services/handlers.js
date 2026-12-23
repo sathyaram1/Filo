@@ -577,6 +577,7 @@ module.exports = {
   broadcastToFiloPages,
   annunciaIconaScheda,
   handleAIRequest,
+  riordinaMemoria,
   wireSafebrowse,
   runTabTriageDecision,
   executeFiloAction,
