@@ -5,7 +5,13 @@
 (function (global) {
   'use strict';
 
-  const TETTO_TESTO = 300;
+  // Tetti sul caso peggiore, non sul tipico: chi conferma deve leggere tutto, e un taglio si vede dai puntini.
+  const TETTO_TESTO = 2000;
+  const TETTO_NOME = 300;
+  const TETTO_LUNGO = 200000;
+  const TETTO_FATTI = 2000;
+  const TETTO_LETTURE = 2000;
+  const taglia = (s, max) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
   // Lo spazio unificatore resta: in un percorso tiene attaccata al nome la frase che vi ha messo altri (#1317).
   const t = (x, max = TETTO_TESTO) => String(x ?? '').replace(/[^\S\xa0]+/g, ' ').trim().slice(0, max);
 
