@@ -227,6 +227,15 @@ class PropostaEmail {
     this._mostra(b);
   }
 
+  // L'account, le voci salvate e l'origine di adesso, non quelli di quando il campo ha parlato.
+  _righe(c) {
+    if (!frameVivo(c.frame)) return [];
+    const o = this.opz || opzioni(null);
+    const email = o.attiva && (!c.incognito || o.incognito) ? emailAccount() : '';
+    const origine = Righe.origineAmmessa(c.frame);
+    try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, opzioni: o.cose }); } catch (_) { return []; }
+  }
+
   // Sotto il campo, largo almeno quanto lui; sopra se sotto non c'è posto. Fuori dall'area della pagina, niente.
   _dove(a, c) {
     const m = this._campo(c);
