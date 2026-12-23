@@ -150,7 +150,7 @@
     },
     LEGGI_ESITO: (a) => {
       const o = a._output || {};
-      return { icon: '📄', text: o.pagina && o.pagine ? `Leggo il seguito · pagina ${o.pagina} di ${o.pagine}` : 'Leggo il seguito' };
+      return { text: o.pagina && o.pagine ? `Leggo il seguito · pagina ${o.pagina} di ${o.pagine}` : 'Leggo il seguito' };
     },
     CERCA_CHAT: (a) => {
       // Ripescati da Filo senza che il modello li chiedesse (#868): si dice da quali conversazioni, ognuna una volta
@@ -195,11 +195,11 @@
     },
     LEGGI_FILE: (a) => {
       const title = (a._output && a._output.title) || '';
-      return title ? aPezzi(['Leggo: ', suo(title)]) : { icon: '📄', text: 'Leggo un file' };
+      return title ? aPezzi(['Leggo: ', suo(title)]) : { text: 'Leggo un file' };
     },
     LEGGI_DOCUMENTO: (a) => {
       const nome = (a._output && a._output.name) || '';
-      return nome ? aPezzi(['Leggo il documento: ', suo(nome)]) : { icon: '📄', text: 'Leggo il documento' };
+      return nome ? aPezzi(['Leggo il documento: ', suo(nome)]) : { text: 'Leggo il documento' };
     },
     // #778 — quale finestra ha guardato; quello che c'era sta nella risposta, non nel diario.
     VEDI_SCHERMO: (a) => {
@@ -281,7 +281,7 @@
       const o = a._output || {};
       return { icon: '🔎', text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
     },
-    LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
+    LEGGI_TRASPARENZA: () => ({ text: 'Rileggo la pagina di trasparenza' }),
     LEGGI_PAGINA: (a) => aPezzi(pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
     // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
     ELEMENTI_PAGINA: (a) => {
@@ -906,7 +906,7 @@
     },
     APRI_FILE: (a) => {
       const f = suo(pulito(a.percorso || a.path).split(/[\\/]/).pop());
-      return f ? aPezzi(['File mostrato · ', f]) : { icon: '📄', text: 'File mostrato' };
+      return f ? aPezzi(['File mostrato · ', f]) : { text: 'File mostrato' };
     },
     ESEGUI_COMANDO: (a) => {
       const c = pulito(a.comando ?? a.command ?? a.cmd);
