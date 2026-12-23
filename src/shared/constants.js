@@ -328,6 +328,8 @@
     BT_DISPOSITIVO: 'bluetooth_device',
     // Icona e nome leggibile di una rete Wi-Fi (#2400): una chiamata per rete, e una seconda quando la si usa.
     WIFI_RETE: 'wifi_network',
+    // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
+    BATTERIA_CONSIGLIO: 'battery_advice',
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
