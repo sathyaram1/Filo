@@ -595,13 +595,14 @@
   }
 
   // Il nome di una pagina letta per la striscia del riquadro (#1908): il sito, dall'indirizzo, mai dal titolo. Vale quello
-  // dove la pagina stava davvero, che dopo un rimando non è quello chiesto.
-  function nomeDellaPagina(a, out) {
+  // dove la pagina stava davvero. `scaricata`: dopo un rimando si dice anche il sito chiesto, o chi ha dato un indirizzo
+  // breve legge un nome che non riconosce; per una scheda l'indirizzo chiesto lo scrive il modello, e resta fuori.
+  const sitoDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return ''; } };
+  function nomeDellaPagina(a, out, scaricata = false) {
     const o = out || {};
-    const url = String(o.url || o.indirizzo || '') || indirizzoDi(a);
-    let host = String(o.sito || (a && a._bersaglio && a._bersaglio.sito) || '');
-    try { host = new URL(url).hostname.replace(/^www\./, '') || host; } catch (_) {}
-    return host ? { nome: `la pagina ${host}` } : {};
+    const host = sitoDi(String(o.url || o.indirizzo || '') || indirizzoDi(a)) || String(o.sito || (a && a._bersaglio && a._bersaglio.sito) || '');
+    const chiesto = scaricata ? sitoDi(indirizzoDi(a)) : '';
+    return host ? { nome: `la pagina ${host}${chiesto && chiesto !== host ? ` (chiesta a ${chiesto})` : ''}` } : {};
   }
 
   const perSempre = (a) => !!(a && a.per_sempre === true);
