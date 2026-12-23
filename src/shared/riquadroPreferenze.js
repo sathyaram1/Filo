@@ -80,7 +80,7 @@
   function visiteDi(storia, sito) {
     const n = storia && storia.visite ? storia.visite[sito] : undefined;
     if (!Number.isInteger(n)) return '';
-    return n ? `${quanti(n, 'pagina visitata', 'pagine visitate')} finora` : 'Nessuna pagina visitata finora';
+    return n ? `${quanti(n, 'pagina visitata', 'pagine visitate')} nel filo` : 'Nessuna pagina visitata nel filo';
   }
   // `prima` = l'elenco di adesso, se si sa: un «solo …» fa entrare alcune voci e uscirne altre, e si dicono tutte e due.
   function elenco({ percorso = '', nome = '', op = 'aggiungi', voci = [], prima = null, rischio = '', storia = null } = {}) {
