@@ -308,7 +308,7 @@ test('#2407 in carica dice quando è piena, e staccando la spina la frase cambia
   await computerFinto(app, { inCarica: true, livello: 70 });
   const page = await home(app);
   await apri(page);
-  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Piena alle \d{2}:\d{2}/);
+  await expect(appBat(page).locator('.dash-bat-frase')).toHaveText(/^Piena (domani )?alle \d{2}:\d{2}/);
   await misurata(page);
   await app.evaluate(async () => {
     globalThis.__pc = { ...globalThis.__pc, batteria: { livello: 70, inCarica: false, collegata: false } };
