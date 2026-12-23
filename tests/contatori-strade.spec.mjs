@@ -74,7 +74,7 @@ test('i tasti di un altro browser per nome, la scheda nuova dalla scorciatoia; l
   expect(s.tasto_da_browser).toEqual({ ctrl_j: 1, f5: 1, ctrl_t: 1 });
 });
 
-test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e Ctrl+L che porta alla home lasciata senza scrivere', async ({ app, openTab, testServer }) => {
+test('Ctrl+Shift+T che ridà una scheda chiusa subito senza navigarci, e la barra di Ctrl+L chiusa senza usarla',async ({ app, openTab, testServer }) => {
   const url = testServer.html('<title>UNO</title><h1 id="ok">1</h1>');
   await openTab(testServer.html('<title>RESTA</title><h1>r</h1>'));
   const page = await openTab(url);
