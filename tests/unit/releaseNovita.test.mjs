@@ -195,7 +195,7 @@ describe('come la lancia la pubblicazione', () => {
     const dir = progetto();
     const strumenti = cartellaTemporanea('strumenti-');
     try {
-      copyFileSync(join(ROOT, 'scripts', 'release-novita.mjs'), join(strumenti, 'release-novita.mjs'));
+      for (const f of ['release-novita.mjs', 'build-alarm.mjs']) copyFileSync(join(ROOT, 'scripts', f), join(strumenti, f));
       const { stdout } = await promisify(execFile)(process.execPath, [join(strumenti, 'release-novita.mjs'), `v${TOP.version}`], {
         cwd: dir, env: { ...process.env, FILO_ROUTINE_API: s.url, FILO_BUILD_PASSPHRASE: 'parola' },
       });
