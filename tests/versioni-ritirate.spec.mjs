@@ -136,7 +136,7 @@ test('l\'owner ritira una versione, la rimette, e ogni no dice perché', async (
   await expect(riga('0.3.12').getByRole('button')).toHaveText('Ritira');
   expect(stato.ritirate).toEqual(['0.3.11']);
   await scuro(mg);
-  await expect(mg.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(mg.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
   await mg.locator('#panel-stats').screenshot({ path: `${SHOTS}/2120-gestione-scuro.png` });
 
   // Il tasto destro fa lo stesso gesto della riga.
@@ -197,7 +197,7 @@ test('chi ha una versione ritirata lo legge nella home e in un avviso, senza un 
   await expect((await avvisi()).locator('.shell-notif.show', { hasText: 'ritirata' })).toBeVisible({ timeout: 10_000 });
   await home.screenshot({ path: `${SHOTS}/2120-home.png` });
   await scuro(home);
-  await expect(home.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(home.locator('html')).toHaveAttribute('data-sn-theme', 'dark');
   await home.screenshot({ path: `${SHOTS}/2120-home-scuro.png` });
   await carta.hover();
   await carta.getByText('Chiudi').click();
