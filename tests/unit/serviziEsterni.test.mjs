@@ -130,7 +130,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/dashboard/dashboard.casella.js', funzione: 'renderImagePreviews', testo: 'img.src = dataUrl;', perche: 'le immagini incollate in attesa di partire, data:' },
   { file: 'src/pages/dashboard/dashboard.casella.js', funzione: 'openLightbox', testo: ".src = src;", perche: 'l’ingrandimento di un’immagine della chat già a schermo' },
   { file: 'src/pages/security/security.js', funzione: 'renderClipboard', testo: 'thumb.src = entry.dataUrl;', perche: 'la cronologia degli appunti: le immagini copiate, data:' },
-  { file: 'src/pages/manage/manage.js', funzione: 'resolveBubbleImages', testo: 'img.src = dataUrl;', perche: 'l’allegato decifrato dal main, data:' },
+  { file: 'src/pages/manage/manage.js', funzione: 'caricaImmagine', testo: 'img.src = dataUrl;', perche: 'l’allegato decifrato dal main, data:' },
   { file: 'src/shared/immaginiRisposta.js', funzione: 'html', testo: '<img class="filo-galleria-img" src="', perche: 'la copia locale di un’immagine della risposta (filo://icone/ o data:): srcSicuro non lascia passare altro' },
   { file: 'src/pages/manage/manage.js', funzione: 'openLightbox', testo: 'mgLightboxImg.src = src;', perche: 'l’ingrandimento di un’anteprima già a schermo' },
   { file: 'src/shared/immaginiChat.js', funzione: 'apri', testo: 'img.src = url;', perche: 'un’immagine della chat che il sistema non apre da solo (svg): un blob: fatto lì sopra dai suoi byte' },
