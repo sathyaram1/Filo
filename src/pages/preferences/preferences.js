@@ -2261,10 +2261,8 @@
     b.disabled = true;
     const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.USI_ICONE_AZZERA, ...(usiDiPrima ? { rimetti: usiDiPrima } : {}) })).catch(() => null);
     b.disabled = false;
-    if (!r || !r.ok) {
-      window.SN_CONFIRM_UI?.toast?.('Non ci sono riuscito: riprova.');
-      return;
-    }
+    $('menuIconeAzzeraHint').textContent = r && r.ok ? 'Fatto' : 'Non ci sono riuscito: riprova';
+    if (!r || !r.ok) { flashSaved('menuIconeAzzeraHint'); return; }
     usiDiPrima = !usiDiPrima && Object.keys((r.prima && r.prima.conti) || {}).length ? r.prima : null;
     b.textContent = usiDiPrima ? 'Rimetti i conti di prima' : 'Azzera i conti d\'uso';
     flashSaved('menuIconeAzzeraHint');
