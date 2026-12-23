@@ -152,9 +152,9 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
     [{ type: 'ACCOUNT', voce: 'accedi', _executed: true, _output: { gia: 'dentro' } },'Eri già dentro Filo'],
     [{ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 0, nessuna: 'niente' } },'Nessuna scheda chiusa'],
   ];
-  for (const [a, icona, testo] of casi) {
+  for (const [a, testo] of casi) {
     const dalVivo = RA.riga(a);
-    assert.equal(dalVivo.icon, icona, `${a.type}: icona in diretta`);
+    assert.equal(dalVivo.icona, a.type, `${a.type}: icona in diretta`);
     assert.equal(E.senzaEffetto(a), true, a.type);
     assert.equal(E.successa(a), false, `${a.type}: non sta fra le fatte`);
     const [v] = CA.toStoredMessage({ role: 'filo', text: 'ok', esiti: [a] }).esiti;
