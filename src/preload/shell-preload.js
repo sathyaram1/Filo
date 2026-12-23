@@ -197,7 +197,7 @@ contextBridge.exposeInMainWorld('filoShell', {
   // #871 — la barra laterale: la shell le passa tema e profilo, e la apre dalla maniglia.
   barra: {
     stato: (dati) => ipcRenderer.send('barra:dalla-shell', dati),
-    commuta: () => ipcRenderer.send('barra:commuta'),
+    commuta: (via) => ipcRenderer.send('barra:commuta', { via }),
     chiudi: () => ipcRenderer.send('barra:chiudi'),
     menu: (x, y) => ipcRenderer.send('barra:menu-maniglia', { x, y }),
   },
