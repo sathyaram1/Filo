@@ -132,9 +132,7 @@ test('«togli le animazioni»: menu del tasto destro, schede e pagine di Filo no
   expect((await tokensSalvati(app)).motion).toBeUndefined();
   await expect.poll(() => stile(shell, '.tab', 'transitionDuration')).toBe('0.1s');
   await expect.poll(() => stile(home, '.dash-carta', 'transitionDuration')).toMatch(/^0\.18s/);
-  await sito.locator('#frase').click({ button: 'right' });
-  await expect(menuDi(sito).locator('.sn-menu').first()).toBeVisible();
-  expect(await menuDi(sito).locator('.sn-menu').first().evaluate((m) => getComputedStyle(m).animationDuration)).toBe('0.1s');
+  expect(await stileDelMenu(app, sito, 'animationDuration')).toBe('0.1s');
 });
 
 test('«ombre più leggere»: menu, schede e pagine schiariscono l\'ombra in proporzione', async ({ app, shell, openTab, testServer }) => {
