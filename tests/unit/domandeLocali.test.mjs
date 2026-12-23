@@ -238,11 +238,11 @@ test('orchestratore: il 2 corretto non diventa un feedback; il «?» lasciato fu
   assert.equal(await apriDerivatiDi(x.dep, x.p), 0);
   assert.deepEqual(x.comandi.map((a) => a.slice(0, 4)), [
     ['scripts/claude-feedback.mjs', 'Il menu è lento: un indice?', '-', '--non-locale'],
-    ['scripts/verify-local.mjs', 'domande', '1001', 'Indice per il menu?'],
+    ['scripts/verify-local.mjs', 'domande', '1001', codice(x.entry, 'Indice per il menu?')],
   ]);
-  assert.equal(await apriDomandeDi(x.dep, x.p), 0);
+  assert.equal(await apriTuttoDi(x.dep, x.p), 0);
   assert.deepEqual(x.comandi.at(-1), ['scripts/verify-local.mjs', 'domande']);
-  assert.equal(await apriDomandeDi(x.dep, x.p), 0);
+  assert.equal(await apriTuttoDi(x.dep, x.p), 0);
   assert.equal(x.comandi.length, 3, 'aperte tutte: non si rilancia');
 });
 
