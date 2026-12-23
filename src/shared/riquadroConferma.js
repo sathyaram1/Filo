@@ -97,12 +97,8 @@
     }
     return out;
   }
-  function elencoNomi(nomi) {
-    const l = nomi.slice(0, 4);
-    const altri = nomi.length - l.length;
-    if (altri > 0) return `${l.join(', ')} e altre ${altri} cose`;
-    return l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : (l[0] || '');
-  }
+  // Tutti, sempre: chi conferma non ha un altro posto dove leggere quelli taciuti.
+  const elencoNomi = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : (l[0] || ''));
   // La striscia: chi ha letto cosa, e che cosa potrebbe chiedere al posto dell'utente.
   function fraseLetture(r) {
     const nomi = r && Array.isArray(r.letture) ? r.letture : [];
