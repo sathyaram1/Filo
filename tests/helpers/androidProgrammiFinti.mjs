@@ -44,10 +44,13 @@ function gradle() {
   const memoria = join(process.env.GRADLE_USER_HOME, 'caches', 'letto');
   if (args.includes('--write-verification-metadata') && existsSync(memoria) && readFileSync(memoria, 'utf8') !== deposito) esce(1, 'Gradle finto: ricorda i file di un altro deposito\n');
   if (!existsSync(memoria)) scrivi(memoria, deposito);
+  const apre = (nomi) => { if (debug) for (const f of nomi) process.stdout.write(riga('DEBUG', `Loading file:${join(deposito, f)}`)); };
+  apre(scena.tollera);
   for (const strato of scena.chiede) {
     // «a|b»: vuole a, e quando manca dice di aver cercato tutti e due.
     const mancano = strato.map((f) => f.split('|')).filter(([f]) => !existsSync(join(deposito, f)));
-    if (mancano.length) esce(1, `${mancano.map((nomi) => `> Could not find ${basename(nomi.at(-1))}.\n     Searched in the following locations:\n${nomi.map((f) => `       - file:${join(deposito, f)}\n`).join('')}`).join('')}\nBUILD FAILED\n`);
+    apre(strato.flatMap((f) => f.split('|')));
+    if (mancano.length) finisce(1, `${mancano.map((nomi) => `> Could not find ${basename(nomi.at(-1))}.\n     Searched in the following locations:\n${nomi.map((f) => `       - file:${join(deposito, f)}\n`).join('')}`).join('')}\nBUILD FAILED\n`);
   }
   if (args.includes('--write-verification-metadata')) {
     writeFileSync(scena.fileImpronte, scena.impronte);
