@@ -57,3 +57,37 @@ test('nei ruoli ogni fetch o rebase è un comando nudo coperto da una regola: ni
   assert.doesNotMatch(tutto, /git fetch origin main && git rebase/, 'il comando composto di prima non torna');
   assert.doesNotMatch(tutto, /git pull --rebase/, 'il pull con rebase nessuna regola lo copre');
 });
+
+// #1647, D-359: un `git -C` che scrive è coperto da una regola del preflight o lo fa uno strumento (lib/porta-commit.mjs).
+// Una regola nuova allargherebbe i permessi. Chi legge soltanto non viene fermato.
+const CHE_LEGGONO = ['rev-parse', 'show', 'stash list', 'log', 'diff', 'status', 'ls-files'];
+const CLONE = '/root/filo-security';
+const allowDelPreflight = [...allowDi(FILE), ...regoleGit(CLONE)];
+const copre = (regola, c) => { const p = regola.replace(/^Bash\((.*):\*\)$/, '$1'); return c === p || c.startsWith(`${p} `); };
+const ammesso = (c) => allowDelPreflight.some((r) => copre(r, c))
+  || CHE_LEGGONO.some((v) => c.replace(/^git -C ("[^"]*"|\S+) /, '').startsWith(v));
+
+test('#1647: ogni `git -C` scritto in un ruolo o in un messaggio degli strumenti è coperto da una regola o legge soltanto', () => {
+  const ruoli = readdirSync(RUOLI).filter((n) => n.endsWith('.md')).map((n) => [n, readFileSync(join(RUOLI, n), 'utf8')]);
+  const script = readdirSync(join(RADICE, 'scripts'), { recursive: true }).map(String).filter((n) => n.endsWith('.mjs'))
+    .map((n) => [n, readFileSync(join(RADICE, 'scripts', n), 'utf8').split('\n').filter((r) => !/^\s*(\/\/|\*|\/\*)/.test(r)).join('\n')]);
+  const trovati = [...ruoli, ...script].flatMap(([nome, t]) => [...t.replace(/\\`/g, '`').matchAll(/git -C (?:"[^"\n]*"|\S+) [^`\n)]+/g)]
+    .map((m) => [nome, m[0].replace(/^git -C ("[^"]*"|\S+)/, `git -C "${CLONE}"`)]));
+  assert.ok(trovati.some(([n, c]) => n === '_lavoro-server.md' && c.includes(' merge origin/main')), 'il merge nel clone è fra quelli guardati');
+  assert.ok(trovati.some(([n]) => n.endsWith('.mjs')), 'anche i messaggi degli strumenti');
+  assert.deepEqual(trovati.filter(([, c]) => !ammesso(c)), []);
+  for (const v of ['checkout -b x origin/main', 'cherry-pick abc', 'commit -m x', 'push origin x', 'reset --hard']) assert.ok(!ammesso(`git -C "${CLONE}" ${v}`), v);
+});
+
+test('#1647: nessun ruolo e nessun messaggio fa scrivere un cherry-pick a mano: lo fa porta-commit, e porta-ramo nel clone', () => {
+  for (const f of readdirSync(RUOLI).filter((n) => n.endsWith('.md'))) {
+    for (const c of comandiDi(readFileSync(join(RUOLI, f), 'utf8'))) assert.doesNotMatch(c, /\bgit\b.*\bcherry-pick\b/, `${f}: «${c}»`);
+  }
+  for (const f of ['routine-channel.mjs', 'lib/branch-integrity.mjs']) {
+    assert.doesNotMatch(readFileSync(join(RADICE, 'scripts', f), 'utf8'), /git (-C [^`]*)?cherry-pick/, f);
+  }
+  const server = readFileSync(join(RUOLI, '_lavoro-server.md'), 'utf8');
+  assert.ok(server.includes('node "<CANALE>" porta-ramo "<CLONE>" <ripartenza.ramo>'));
+  assert.ok(server.includes('node "<CANALE>" punta-nuova "<CLONE>"'));
+  assert.deepEqual(regoleGit(CLONE).filter((r) => !/ (fetch|rebase|merge):/.test(r)), [], 'nessun permesso in più nelle impostazioni utente');
+});
