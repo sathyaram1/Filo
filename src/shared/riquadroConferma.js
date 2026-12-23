@@ -125,15 +125,21 @@
   }
 
   // ── il riquadro ────────────────────────────────────────────────────────────
-  // { titolo: [stringhe e { dato }], fatti: [righe], parole, ok, annulla, cosa, letture, comando, cartella }.
-  // `forte` (le parole da scrivere) lo decide chi chiede, non il modello del tipo.
-  function riquadro({ titolo, fatti = [], parole = '', ok, annulla = 'Annulla', cosa = 'questa azione', comando = '' }) {
+  // { titolo: [stringhe e { dato }], fatti: [righe], testo, parole, ok, annulla, cosa, letture, comando, cartella }.
+  // `testo` = quello che l'azione scrive altrove, intero e coi suoi a capo; `testi` = più d'uno, ognuno con l'etichetta di
+  // Filo fuori dal suo blocco. `forte` (le parole da scrivere) lo decide chi chiede, non il modello del tipo.
+  const testiPuliti = (l) => (Array.isArray(l) ? l : []).filter((x) => x && String(x.testo || '').trim())
+    .map((x) => ({ ...(t(x.etichetta) ? { etichetta: t(x.etichetta) } : {}), testo: lungo(x.testo) }));
+  function riquadro({ titolo, fatti = [], testo = '', testi = [], parole = '', ok, annulla = 'Annulla', cosa = 'questa azione', comando = '' }) {
+    const blocchi = testiPuliti(testi);
     return {
       titolo: titolo.filter((x) => (typeof x === 'string' ? x : x && x.dato)),
       fatti: fatti.map((f) => t(f)).filter(Boolean),
-      parole: t(parole, 80),
-      ok: t(ok, 40),
-      annulla: t(annulla, 40),
+      ...(String(testo || '').trim() ? { testo: lungo(testo) } : {}),
+      ...(blocchi.length ? { testi: blocchi } : {}),
+      parole: t(parole),
+      ok: t(ok, 80),
+      annulla: t(annulla, 80),
       cosa,
       ...(comando ? { comando: String(comando).slice(0, 4000) } : {}),
     };
