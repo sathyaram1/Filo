@@ -272,7 +272,48 @@ function improntaDaRicordare({ versione, sha512, ancora } = {}) {
   return Object.values(ancora.impronte).includes(sha512) ? sha512 : null;
 }
 
+// ── Le versioni ritirate (#2120): un elenco che scrive solo l'owner da Gestione, a parte dall'àncora, che resta com'è ──
+const DOC_RITIRATE = 'config/versioniRitirate';
+
+// «v0.3.12» e «0.3.12» sono la stessa versione; tutto il resto non lo è, anche «0.3» o «0.3.12-beta».
+function versionePulita(v) {
+  const m = /^v?(\d{1,6})\.(\d{1,6})\.(\d{1,6})$/.exec(String(v == null ? '' : v).trim());
+  return m ? `${Number(m[1])}.${Number(m[2])}.${Number(m[3])}` : null;
+}
+
+// L'elenco dal documento come lo dà Firestore (REST), dalla più nuova. Una voce fuori forma non conta.
+function ritirateDelDocumento(doc) {
+  const voci = doc && doc.fields && doc.fields.versioni && doc.fields.versioni.arrayValue && doc.fields.versioni.arrayValue.values;
+  const pulite = (Array.isArray(voci) ? voci : []).map((v) => versionePulita(v && v.stringValue)).filter(Boolean);
+  return ordinate(pulite);
+}
+
+function ordinate(versioni) {
+  return [...new Set(versioni)].sort((a, b) => confrontaVersioni(b, a));
+}
+
+function eRitirata(versione, ritirate) {
+  const v = versionePulita(versione);
+  return !!v && Array.isArray(ritirate) && ritirate.includes(v);
+}
+
+// Le versioni buone da provare quando l'ultima pubblicata è ritirata, dalla più nuova: fra quella e la versione in uso.
+// Mai sotto quella in uso: i dati scritti da una versione nuova quelle vecchie non li leggono tutti (#2120).
+function sostituteDi({ ritirata, ancorate, ritirate, versioneInUso }) {
+  return ordinate((ancorate || []).map(versionePulita).filter(Boolean)).filter((v) => !eRitirata(v, ritirate)
+    && confrontaVersioni(v, ritirata) < 0 && confrontaVersioni(v, versioneInUso) > 0);
+}
+
+// L'avviso a chi ha una versione ritirata: dice come arriverà quella che la sostituisce, che dipende da sistema e scelta.
+function fraseRitirata({ versione, piattaforma, appImageScrivibile = false, automatici = true }) {
+  const dopo = !haPulsante(piattaforma, { appImageScrivibile }) ? 'Quando c\'è la versione che la sostituisce trovi qui l\'avviso per scaricarla.'
+    : automatici ? 'La versione che la sostituisce la scarico da solo appena c\'è, e te lo dico qui.'
+      : 'Quando c\'è la versione che la sostituisce la trovi qui con «Installa».';
+  return `La versione ${versione} di Filo, quella che hai, è stata ritirata perché ha un problema.\n${dopo}`;
+}
+
 module.exports = {
+  DOC_RITIRATE, versionePulita, ritirateDelDocumento, ordinate, eRitirata, sostituteDi, fraseRitirata,
   MODI, MODO_PREDEFINITO, TENTATIVI_DA_SOLI, COLLEZIONE_ANCORE, SCARTO_MS, ATTESA_RISVEGLIO_MS, RISVEGLIO_RECENTE_MS,
   oreScelte, attesaControllo, controllaAlRisveglio,
   confrontaVersioni, etichettaCoincide, fileDellaRelease, releaseCoerente, modoScelto, piano, sceltaNonVale, haPulsante,
