@@ -74,7 +74,7 @@ test.beforeAll(async () => {
         stato.immagini.push({ ...body, alle: Date.now() });
         stato.chiavi.push(chiave);
         if (stato.esito === 'finiti') return json(403, { error: { code: 403, message: 'Key limit exceeded', metadata: { error_type: 'openrouter_key_limit' } } });
-        if (stato.esito === 'rotto') return json(502, { error: { code: 502, message: 'Provider returned error' } });
+        if (stato.esito === 'rotto' || (stato.rotte || []).includes(body.prompt)) return json(502, { error: { code: 502, message: 'Provider returned error' } });
         const mio = stato;
         return setTimeout(async () => {
           await mio.fermo;
