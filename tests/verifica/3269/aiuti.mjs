@@ -81,7 +81,12 @@ export async function prepara(app, { giri = [], corsia = null, vettoriMs = 0, ch
         return { ...base(attempts), text: JSON.stringify({ chiede: v ? v.famiglie : [] }) };
       }
       if (!sistema.startsWith(globalThis.SN_CONST.PROMPTS.filoChatStatic())) return { ...base(attempts), text: '{}' };
-      const giro = giri[Math.min(n, giri.length - 1)] || { text: 'ok' };
+      // Un giro con `se` risponde solo al messaggio che combacia, una volta: una chiamata che la corsia interrompe non lo consuma.
+      const domanda = testoDi(messages.filter((m) => m.role === 'user').pop() || {}).split('IL MESSAGGIO DELL\'UTENTE').pop();
+      const suoi = giri.filter((g) => g.se);
+      const suo = suoi.find((g) => !g.usato && new RegExp(g.se, 'i').test(domanda));
+      const giro = suoi.length ? suo || { text: 'dal modello', ritardoMs: 1500 } : giri[Math.min(n, giri.length - 1)] || { text: 'ok' };
+      if (suo) suo.usato = true;
       n += 1;
       globalThis.__turno.chat.push(messages.map(testoDi).join('\n'));
       if (giro.ritardoMs) await attesa(giro.ritardoMs, signal);
