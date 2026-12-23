@@ -180,7 +180,7 @@ function scegliSulMac(nomi, { nome, quando = 0 }) {
 }
 
 const PERCHE = {
-  manca: 'non è più nel cestino: forse è stato svuotato',
+  manca: 'non è più nel cestino: è già stato rimesso, o il cestino è stato svuotato',
   permesso: 'il Mac non lascia che Filo apra il cestino: rimettilo dal Cestino, col tasto destro, oppure accendi Filo in Impostazioni di sistema, Privacy e sicurezza, Automazione',
 };
 
