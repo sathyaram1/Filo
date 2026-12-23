@@ -932,25 +932,46 @@
   // va nel `title`: un'immagine muta non dice se manca la chiave o se il file è corrotto.
   function resolveBubbleImages(bubble) {
     bubble.querySelectorAll('.mg-bubble-imgs img').forEach((img) => {
-      const url = img.dataset.url || '';
       img.addEventListener('click', () => {
         const full = img.dataset.full;
         if (full) openLightbox(full);
       });
-      resolveImageSrc(url).then(({ dataUrl, error, soloDestinatario }) => {
-        img.classList.remove('mg-img-loading');
-        if (dataUrl) {
-          img.src = dataUrl;
-          img.dataset.full = dataUrl;
-        } else {
-          img.classList.add('mg-img-failed');
-          // «Non disponibile» fa sembrare un guasto quello che è roba di qualcun altro. E non
-          // «consegnato»: da qui non sappiamo se sia mai arrivato. Resta vero solo chi lo può aprire.
-          img.alt = soloDestinatario ? '(allegato riservato)' : 'immagine non disponibile';
-          if (error) img.title = error;
-        }
-      });
+      caricaImmagine(img);
     });
+  }
+  function caricaImmagine(img) {
+    return resolveImageSrc(img.dataset.url || '').then(({ dataUrl, error, soloDestinatario }) => {
+      img.classList.remove('mg-img-loading');
+      if (dataUrl) {
+        img.src = dataUrl;
+        img.dataset.full = dataUrl;
+        return true;
+      }
+      img.classList.add('mg-img-failed');
+      // «Non disponibile» fa sembrare un guasto quello che è roba di qualcun altro. E non
+      // «consegnato»: da qui non sappiamo se sia mai arrivato. Resta vero solo chi lo può aprire.
+      img.alt = soloDestinatario ? '(allegato riservato)' : 'immagine non disponibile';
+      if (error) img.title = error;
+      return false;
+    });
+  }
+
+  // La bozza di un'opzione (#2124): senza, l'owner non ha su cosa scegliere, quindi una che non arriva si riprova col clic.
+  function apriBozza(img) {
+    const nome = img.alt;
+    const carica = () => caricaImmagine(img).then((ok) => {
+      if (!ok) img.title = 'La bozza non si è caricata: clic per riprovare';
+    });
+    img.addEventListener('click', () => {
+      if (img.dataset.full) { openLightbox(img.dataset.full); return; }
+      if (!img.classList.contains('mg-img-failed')) return;
+      imgCache.delete(img.dataset.url);
+      img.classList.replace('mg-img-failed', 'mg-img-loading');
+      img.alt = nome;
+      img.removeAttribute('title');
+      carica();
+    });
+    carica();
   }
 
   // Perché una pillola non si apre, DETTO PRIMA del clic: senza, quella di un allegato altrui
