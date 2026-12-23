@@ -98,7 +98,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     const bolla = page.locator('.dash-bubble-user.dash-bubble-cambi', { hasText: 'cambia il modello del riassunto' });
     await expect(bolla).toBeVisible({ timeout: 10_000 });
     const guarda = async (quando) => {
-      await expect.poll(() => pezzi(frase), { message: quando, timeout: 8_000 }).toMatchObject({
+      await expect.poll(() => pezzi(bolla, '.dash-cambi-frase'), { message: quando, timeout: 8_000 }).toMatchObject({
         dentro: expect.arrayContaining([expect.stringContaining(VALORE)]),
         fuori: expect.stringMatching(/^(?!.*(?:controllato|fornitore-nuovo))modello per «[^»]+»: /),
         filo: expect.stringMatching(TRE_PX),
