@@ -523,8 +523,7 @@ async function diario(incognito = null) {
   const lette = new Map();
   const conPunto = async (r, fonti, resto) => {
     const punti = (await puntiDeiMessaggi(fonti, incognito, lette)).sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
-    const p = punti.find((x) => x.role === 'user') || punti[0];
-    return { id: r.id, testo: r.testo, fonti: p ? [p] : [], ...resto };
+    return { id: r.id, testo: r.testo, fonti: punti, ...resto };
   };
   const out = { ore: [], giorni: [], nascoste: [] };
   for (const r of ore) out.ore.push(await conPunto(r, r.fonti, { nata: r.da, corretta: r.corretta || null }));
