@@ -1025,11 +1025,11 @@
       // ricerca/svuota (non c'è più nulla da cercare o svuotare). Le righe già
       // tolte restano a schermo barrate, quindi non contano.
       const refreshEmptyState = () => {
-        if (list.querySelector('.sn-menu-history-item:not(.sn-menu-history-gone)')) return;
-        noResults.style.display = 'none';
-        emptyMsg.style.display = '';
-        searchWrap.style.display = 'none';
-        if (clearWrap) clearWrap.style.display = 'none';
+        const vuota = !list.querySelector('.sn-menu-history-item:not(.sn-menu-history-gone)');
+        if (vuota) noResults.style.display = 'none';
+        emptyMsg.style.display = vuota ? '' : 'none';
+        searchWrap.style.display = vuota ? 'none' : '';
+        if (clearWrap) clearWrap.style.display = vuota ? 'none' : '';
       };
 
       // La rimozione deve valere anche per la LISTA che il menu tiene in mano,
