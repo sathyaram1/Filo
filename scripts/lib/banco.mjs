@@ -207,7 +207,7 @@ export const USCITE = Object.freeze({ 'senza-compromessi': 0, peggiora: 1, compr
 
 /**
  * La regola del passo: senza compromessi se nessun numero peggiora oltre il rumore e almeno uno migliora. Un passo che
- * migliora e peggiora (più veloce ma più RAM) è un compromesso: un'impostazione con la stima accanto, o una domanda.
+ * migliora e peggiora (più veloce ma più RAM) è un compromesso, che decide chi lavora (CLAUDE.md § Iniziativa).
  */
 export function regolaDelPasso(righe) {
   const meglio = righe.filter((r) => r.verdetto === 'meglio').length;
