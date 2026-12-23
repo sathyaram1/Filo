@@ -148,12 +148,13 @@ function dimenticaRicordi(righe) {
     if (lista.some((ev, i) => ev !== e.lista[i])) memo.eventi = { ...e, ...TV().rendiEventi(lista, { rif: k.slice(k.indexOf('|') + 1) }), lista };
   }
 }
-// Una riga che l'utente ha fatto ricordare di nuovo è memoria viva: non si toglie più.
+// Una riga che l'utente ha fatto ricordare di nuovo, o che il diario dice ancora, è memoria viva: non si toglie più.
 async function ricordiCancellati() {
   if (!righeCancellate.size) return [];
   let mem = {};
   try { mem = (await globalThis.SN_FILO_MEMORY.getMemory()) || {}; } catch (_) {}
-  const vive = new Set(Object.values(mem).filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/).map(rigaPulita)));
+  const diario = globalThis.SN_COMPATTAZIONE?.testiVivi?.() || [];
+  const vive = new Set([...Object.values(mem), ...diario].filter((v) => typeof v === 'string').flatMap((v) => v.split(/\r?\n/).map(rigaPulita)));
   return [...righeCancellate].filter((r) => !vive.has(r));
 }
 
