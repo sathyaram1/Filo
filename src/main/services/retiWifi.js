@@ -49,7 +49,9 @@ const bandeNote = (l) => BANDE.filter((b) => Array.isArray(l) && l.includes(b));
 // Le tacche dell'icona: 1 debole, 4 piena. null senza segnale.
 const tacche = (s) => (s == null ? null : s >= 75 ? 4 : s >= 50 ? 3 : s >= 25 ? 2 : 1);
 
-// La scansione come arriva dalle piattaforme: una voce per nome (la più forte), senza le reti nascoste (nessun nome).
+// La scansione come arriva dalle piattaforme: una voce per nome, senza le reti nascoste (nessun nome). Vale il punto
+// d'accesso in uso (`inUso`), se c'è, o il più forte: a chi sta sui 5 GHz lontano dal router il segnale dei 2,4 GHz
+// direbbe che va tutto bene (#3234).
 function pulisciScansione(lista) {
   if (!Array.isArray(lista)) return null;
   const visti = new Map();
