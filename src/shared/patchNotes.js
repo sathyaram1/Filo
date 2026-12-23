@@ -19,6 +19,7 @@
         { testo: 'Col tasto destro su un\'immagine fatta con ChatGPT prima del 2026, o chiedendolo in chat, Filo dice che la dichiara OpenAI, senza più aggiungere che le sue credenziali sono incomplete.', segnalazione: 946 },
         { testo: 'Se il servizio AI non riesce a leggere proprio la foto che hai mandato (formato, dimensioni, file rovinato), la chat te lo dice e ti consiglia come rimandarla, invece di farti cambiare modello.', segnalazione: 1682 },
         { testo: 'Se dimentichi lo spazio dopo il punto, come in «sono stnaco.no grazie» o «ho fnito.ma poi», il correttore segna subito la parola sbagliata: prima prendeva «stnaco.no» per l\'indirizzo di un sito.', segnalazione: 1690 },
+        { testo: 'Nello screenshot di un feedback ora si vedono anche i video, le mappe e i moduli di altri siti incorporati nella pagina: prima uscivano grigi. Password e numeri di carta restano coperti anche lì dentro.', segnalazione: 2116 },
       ],
     },
     {
