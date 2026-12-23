@@ -47,7 +47,7 @@ for (const modello of o.modelli) {
         let r = null;
         try { r = await chiedi(modello, G.domanda(c.dati)); } catch (e) { console.log(`  errore: ${e.message}`); }
         const esito = r ? G.leggiRisposta(r.testo) : null;
-        if (r) { tempi.push(r.ms); ingresso += r.uso.prompt_tokens || 0; uscita += r.uso.completion_tokens || 0; costo += r.uso.cost || 0; }
+        if (r) { tempi.push(r.ms); ingresso += r.uso.prompt_tokens || 0; uscita += r.uso.completion_tokens || 0; costo += r.uso.cost || r.uso.cost_details?.upstream_inference_cost || 0; }
         if (!esito) { senza++; if (r) console.log(`  risposta non letta: ${r.testo.slice(0, 80)}`); continue; }
         if (esito === c.attesa) continue;
         if (c.attesa === G.PUBBLICITA) passate++; else fermate++;
