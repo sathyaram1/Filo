@@ -89,6 +89,6 @@
   }
 
   global.SN_IMMAGINI_MODELLI = {
-    FUNZIONE, REGISTRO, CATENA, RISOLUZIONE, PROPORZIONI, PARAMETRI, conPartenza, attesa, prezziDaRighe, prezzoImmagine, parametri,
+    FUNZIONE, REGISTRO, CATENA, RISOLUZIONE, PROPORZIONI, PARAMETRI, conPartenza, qualitaPer, attesa, prezziDaRighe, prezzoImmagine, parametri,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
