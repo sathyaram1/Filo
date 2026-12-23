@@ -85,7 +85,7 @@ test('alzare il livello di autonomia: da quando vale quello di oggi, e tre cose 
   for (const livello of ['default', 'automatico']) {
     for (const a of esempi) {
       const ing = AL.ingressi(a, { impostazioni: {} });
-      assert.equal(A.decide({ ...ing, livello, classe: 5 }).risposta, 'si', `${livello} ${a.type}`);
+      assert.equal(A.decide({ costo: ing.costo, difesa: ing.difesa, campo: ing.campo, livello, stato: 'contaminato' }), 'si', `${livello} ${a.type}`);
     }
   }
 });
