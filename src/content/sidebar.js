@@ -2389,12 +2389,20 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     }
   }
 
-  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia.
-  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false } = {}, mia = epoca, vivo = {}) {
+  // `ripeti`: il «Riprova» di un turno fallito, il cui messaggio è già a schermo e in cronologia. `diValuta`: la
+  // valutazione a cui si riferisce una scelta. `diPrima`: la catena del turno che questo prosegue.
+  async function turno({ userMessage: scritto = '', immagini = [], riferimenti = [], schede = [], userAction = '', esterno = null, preActionUrl = '', daScelta = false, dopoDocumenti = false, daGesto = false, valuta = '', ripeti = false, diValuta = null, catena: diPrima = null } = {}, mia = epoca, vivo = {}) {
     if (!root) return;
-    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta };
+    // Dalla domanda all'ultimo passo che ne nasce: il campo valutato, la voce in cronologia, la bolla (#1449.1). Con due
+    // domande in volo ognuna risponde al suo posto e scrive nel suo campo.
+    const altroCampo = !!diValuta && !(valutazione && diValuta.campo === valutazione.campo);
+    if (altroCampo) valutazione = diValuta;
+    const catena = diPrima || { valutazione, domanda: null, bolla: null };
+    vivo.catena = catena;
+    const opTurno = { userMessage: scritto, immagini, riferimenti, schede, userAction, esterno, preActionUrl, daScelta, dopoDocumenti, valuta, catena };
     togliRiprova();
-    const passo = (op, ms) => prossimoPasso(op, ms, mia);
+    const passo = (op, ms) => prossimoPasso({ ...op, catena }, ms, mia);
+    const ricorda = (voce) => Insieme.metti(history, catena.domanda, voce);
     // Le sole immagini, senza testo, sono un messaggio dell'utente come un altro. Un riferimento trascinato arriva
     // al modello col suo contenuto; nella bolla resta il titolo.
     const userMessage = [scritto || (immagini.length ? PROMPTS.soloAllegatiAiuto() : ''), testoRiferimenti(riferimenti)].filter(Boolean).join('\n\n');
