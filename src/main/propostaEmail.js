@@ -18,6 +18,7 @@ const LARGHEZZA_MIN = 240;
 const LARGHEZZA_MAX = 480;
 const MARGINE = 4;
 const STACCO = 2;
+const LATI = ['x', 'y', 'width', 'height'];
 const CAMPO = /^[0-9a-f]{32}$/;
 // Riquadri di un'altra origine uno dentro l'altro: oltre questo non si risale.
 const ANELLI_MAX = 8;
