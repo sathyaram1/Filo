@@ -211,15 +211,48 @@ test('ogni scheda di Gestione aperta rilegge le sue impostazioni quando cambiano
     for (const t of attese) await expect.poll(lette, { message: `${scheda}: ${t}`, timeout: 8_000 }).toContain(t);
   }
 
-  // Una bozza per ogni specie di campo, tutti lasciati (il cursore è altrove): cambiano sul server, qui restano.
-  const bozze = { '#mgFixInstructions': 'sto scrivendo', '#mgCap2': '7', '#mgMaxSessions': '9', '#mgJudgeTimeout': '77', '#mgOrdineNumeri': '815, 816' };
-  for (const [campo, valore] of Object.entries(bozze)) await gestione.locator(campo).fill(valore);
-  await gestione.locator('#mgFixInstructions').focus();
-  Object.assign(s.documenti['config/routines'], { fixInstructions: 'altro testo', cap2: 2, cap1: 4, maxSessions: 3 });
+  // Una bozza in OGNI campo della scheda, anche in quelli che si aggiungeranno, col cursore altrove: il server cambia, le
+  // bozze restano. Uno intatto, che segue il server, dice che la rilettura è arrivata.
+  const quanti = await gestione.evaluate(() => {
+    const campi = [...document.querySelectorAll('#panel-automation textarea, #panel-automation input')]
+      .filter((e) => !e.disabled && e.id !== 'mgCap1' && !['checkbox', 'radio', 'button', 'submit', 'hidden'].includes(e.type));
+    window.__bozze = campi.map((e, i) => {
+      e.value = e.type === 'number' ? '6' : e.type === 'date' ? '2026-12-01' : e.type === 'datetime-local' ? '2026-12-01T10:00' : `bozza ${i}`;
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+      return { e, valore: e.value, nome: e.id || `${e.dataset.classe || ''}.${e.dataset.campo || ''}${e.className}` };
+    });
+    return window.__bozze.length;
+  });
+  expect(quanti).toBeGreaterThan(20);
+  Object.assign(s.documenti['config/routines'], { fixInstructions: 'altro testo', cap2: 2, cap1: 4, maxSessions: 3, riservatiTetto: 2, classiVerifica: { visibile: { cap2: 1 } } });
+  Object.assign(s.documenti['config/supportModels'], { judge1: 'beta', judgeTimeoutMs: 40_000 });
   s.ordine = ['900'];
+  await gestione.evaluate(() => { window.__lette = []; });
   await annuncia('automation');
   await expect(gestione.locator('#mgCap1'), 'un campo intatto segue il server').toHaveValue('4', { timeout: 8_000 });
-  for (const [campo, valore] of Object.entries(bozze)) await expect(gestione.locator(campo), campo).toHaveValue(valore);
+  await expect.poll(lette, { timeout: 8_000 }).toContain('routine_chiusura_get');
+  await gestione.waitForTimeout(500);
+  expect(await gestione.evaluate(() => window.__bozze.filter((b) => !b.e.isConnected || b.e.value !== b.valore).map((b) => `${b.nome}: ${b.valore} → ${b.e.value}`))).toEqual([]);
+});
+
+test('un fornitore escluso dalla chat entra nella lista aperta in Gestione, accanto a uno che si sta aggiungendo lì', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await home(app);
+  await entraOwner(app, s.base);
+  const g = await openTab(`${GESTIONE}#predefiniti`);
+  const nomi = () => g.locator('#excludedList .sn-excluded-name').evaluateAll((v) => v.map((x) => x.value));
+  await expect.poll(async () => (await nomi()).length, { timeout: 15_000 }).toBeGreaterThan(1);
+  const prima = await nomi();
+  await g.locator('#addExcludedRow').click();
+  await g.locator('#excludedList .sn-excluded-name').last().fill('Aggiunto Qui');
+  await app.evaluate(async (_e, lista) => {
+    const voce = globalThis.SN_IMPOSTAZIONI_GESTIONE.voci().find((v) => v.chiave === 'fornitoriEsclusi');
+    const r = await globalThis.__reqMain('./services/gestioneDaChat').scrivi(voce, lista, [...lista.slice(1), 'Aggiunto In Chat']);
+    if (!r.ok) throw new Error(r.errore);
+  }, prima);
+  await expect.poll(nomi, { timeout: 10_000 }).toEqual([...prima.slice(1), 'Aggiunto Qui', 'Aggiunto In Chat']);
+  await g.locator('#saveBtn').click();
+  await expect.poll(() => scritto('config/models', 'excludedProviders'), { timeout: 10_000 }).toEqual([...prima.slice(1), 'Aggiunto Qui', 'Aggiunto In Chat']);
 });
 
 test('la bozza in Automazioni resta dopo un cambio dalla chat, uscendo dal campo; «Salva» premuto con calma salva lei', async ({ app, shell, openTab }) => {
