@@ -13,6 +13,11 @@ domande:
    buco di sicurezza in ciò che aggiunge (input mostrato come markup, canali
    interni senza controllo della provenienza, URL non validati).
 
+Se `payload.pagina` c'è, la prima domanda si fa con lei davanti: è la richiesta
+detta per intero, e i suoi controlli valgono anche qui.
+
+<!-- includi: _controlli-pagina.md -->
+
 I criteri larghi (strade equivalenti, stress, aspetto, completezza, pattern,
 miglioramenti, una causa per tutte le porte, oggetti e tipi) li ha applicati
 chi ha lavorato: la sua tabella sta in fondo a questo testo, sotto
