@@ -22,7 +22,7 @@ const CENSIMENTO = () => ({
   corse: { 'suite.yml': { lette: 700, completo: true }, 'verifica-linux.yml': { lette: 580, completo: true }, 'release.yml': { lette: 30, completo: true } },
 });
 
-const stato = { censimento: null, pulizia: null, chiamate: [], guasto: false };
+const stato = { censimento: null, pulizia: null, chiamate: [] };
 let server;
 
 function b64url(s) { return Buffer.from(s).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_'); }
