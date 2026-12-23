@@ -382,7 +382,8 @@ test('#2648.1 riaperta, un comando finito male dice la riga d\'errore del progra
     await expect(riga).toBeVisible({ timeout: 8_000 });
     const r = await pezzi(riga);
     expect(r.fuori).toMatch(/^.*Comando non riuscito · uscito con codice \d+: $/);
-    expect(r.dentro).toContain(SBAGLIATO);
+    // Su Windows il programma ripete il percorso con le sue barre.
+    expect(r.dentro.replaceAll('\\', '/')).toContain(SBAGLIATO);
     await riga.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'tests/.shots/chat-esito-testo-altrui-comando-riaperto.png' });
   } finally {
