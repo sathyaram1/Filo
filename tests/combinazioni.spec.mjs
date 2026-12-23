@@ -67,7 +67,7 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   expect(await page.evaluate(() => window.tasti.filter((k) => k.toLowerCase() === 'j')), 'la pagina non riceve quei tasti').toEqual([]);
 
   const pref = await openTab('filo://preferences/preferences.html#sec-scorciatoie');
-  const riga = pref.locator('#scorciatoieLista [data-combinazione="share"]');
+  const riga = pref.locator('#scorciatoieFilo [data-combinazione="share"]');
   await expect(riga).toContainText('Condividi');
   await expect(riga).toContainText('Alt+J');
   await riga.scrollIntoViewIfNeeded();
