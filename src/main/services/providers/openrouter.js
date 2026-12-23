@@ -69,7 +69,20 @@
     const startSource = await keySourceOf(apiKey);
     if (PAGA_FILO.has(startSource) && !(await ammessoCoiCrediti(model, providerRouting))) throw erroreCrediti(model);
     let tettoSceso = null;
+    let keyUsed = apiKey;
+    // Un 401 sulla chiave personale: è stata spenta mentre Filo stava fermo. Chi tiene le chiavi ne chiede una nuova e
+    // la stessa richiesta riparte; se per adesso non c'è, l'errore dice perché (#3460).
     const invia = async (key, own) => {
+      const r = await inviaCon(key, own);
+      const K401 = global.SN_WALLET_MAIN;
+      if (r.status !== 401 || own || typeof K401?.chiaveRifiutata !== 'function') return r;
+      let esito = null;
+      try { esito = await K401.chiaveRifiutata(key); } catch (_) {}
+      if (esito && esito.key) { keyUsed = esito.key; return inviaCon(esito.key, own); }
+      if (esito && esito.frase) throw Object.assign(new Error(esito.frase), { code: 'NO_API_KEY', provider: 'openrouter' });
+      return r;
+    };
+    const inviaCon = async (key, own) => {
       const r = await fetch(url, makeInit(key, { own }));
       if (r.ok || r.status !== 402 || !tettoPagabile) return r;
       const n = tettoDelCredito(await r.clone().text().catch(() => ''), tettoChiesto);
