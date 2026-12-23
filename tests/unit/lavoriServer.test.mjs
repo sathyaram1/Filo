@@ -125,6 +125,7 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
     // Lo strumento lavora solo in un clone di filo-security: l'indirizzo si cambia a scaricamento fatto.
     git(clone, 'remote', 'set-url', 'origin', 'https://github.com/sathyaram1/filo-security.git');
+    writeExpectation(vecchio, { branch: 'worker/X-2', id: 'X', tentativi: ['worker/X-1'] });
     const args = [...passi[0].replace(/<ripartenza\.ramo>/g, 'worker/X-1').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]).slice(1);
     execFileSync(process.execPath, args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FILO_REPO_ROOT: vecchio } });
     assert.equal(git(clone, 'log', '-1', '--format=%s'), 'worker/X-1 portato sul ramo nuovo');
