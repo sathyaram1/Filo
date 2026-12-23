@@ -1235,8 +1235,8 @@
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
-      const letto = global.SN_INDIRIZZI_COMANDO.leggi(action);
-      const indirizzi = letto.indirizzi.map((url) => {
+      const comando = letto || global.SN_INDIRIZZI_COMANDO.leggi(action);
+      const indirizzi = comando.indirizzi.map((url) => {
         const v = valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda });
         return { url, exfil: !!v.exfil, reason: v.reason || '' };
       });
