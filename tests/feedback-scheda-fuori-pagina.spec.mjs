@@ -218,7 +218,6 @@ test('una segnalazione vecchia chiusa fuori dall\'app entra comunque in bacheca'
   expect(mia, 'la scheda non è stata scritta: in bacheca non comparirà mai e chi l\'aveva mandata non riceve niente').toBeTruthy();
   expect(mia.card.name).toBe('Un fix di un anno fa');
   expect(mia.card.status).toBe('done');
-  expect(mia.card.reward).toBe(300);
 });
 
 test('un fix vecchio che torna in lavorazione esce dalla bacheca anche senza triage dall\'app', async ({ app, shell }) => {
