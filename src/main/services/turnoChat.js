@@ -711,9 +711,9 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // mandano in tutto, non un numero di giri (SPEC-CONTESTO § Gli esiti degli strumenti).
   let tokenDelTurno = 0;
   const budgetDelTurno = () => (tettiChat ? tettiChat.budget : globalThis.SN_FILO_CONTESTO.TETTI_DI_SERIE.budget);
-  const rawActions = [];
+  const rawActions = ripresa ? ripresa.rawActions : [];
   // Le letture delle schede lasciate nel messaggio restano col turno: nei turni dopo il modello le ritrova come le sue.
-  const renderedActions = [...lettureGettoni];
+  const renderedActions = ripresa ? ripresa.renderedActions : [...lettureGettoni];
   // Gli indirizzi scritti dal modello e rifiutati, che il modello non ha poi trovato altrove (#553): a fine turno
   // restano sotto la risposta come bottone da confermare, senza popup.
   const lasciati = new Map();
