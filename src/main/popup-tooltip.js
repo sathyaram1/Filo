@@ -82,6 +82,7 @@ function doShow(parentWin, text, x, y) {
   const px = cb.x + Math.round(x);
   const py = cb.y + Math.round(y);
   // Larga quanto il fumetto più largo (320px): più stretta, il testo andrebbe a capo prima di essere misurato.
+  posto = { x: px, madre: { x: cb.x, width: cb.width } };
   tipWin.setBounds({ x: px, y: py, width: 340, height: 30 });
   let colori = {};
   try { colori = require('./movimento').fumetto(nativeTheme.shouldUseDarkColors); } catch (_) {}
