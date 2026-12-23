@@ -608,9 +608,8 @@ npm run manutentore -- fermi                       # i lavori fermi sull'owner, 
 npm run manutentore -- costi                       # la spesa a consumo (OpenRouter, Google Cloud), il tetto, il costo di un risveglio
 npm run manutentore -- posti                       # posti, lista d'attesa, credito Anthropic, freno comune, chi passa il 50/90/100%
 npm run manutentore -- interventi [--giorni G]     # cosa ha chiesto, sbloccato o scritto l'owner (7 giorni, al più 31)
-npm run manutentore -- l5 | l5 approva <id>        # le richieste L5 dei lavori fidati; il tuo sì a una
-npm run manutentore -- l4 | l4 salta <N> <sha>     # i controlli di sicurezza bocciati dei lavori fidati; il salto
-npm run manutentore -- l4 rimanda <N> <sha> -      # lo stesso bocciato torna a un correttore, cosa correggere da stdin
+npm run manutentore -- l5 | l4                     # le richieste L5 e i controlli di sicurezza bocciati dei lavori fidati: solo lettura, decide l'owner
+npm run manutentore -- l4 rimanda <N> <sha> -      # un bocciato torna a un correttore, cosa correggere da stdin
 npm run manutentore -- bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N]   # li legge, o li scrive (nel recap)
 npm run manutentore -- passa <N> [perché]          # giri finiti: passa, e ciò che resta va in un figlio
 npm run manutentore -- modelli [registro [<campo>]]   # i cambi ai modelli predefiniti, tuoi e dell'owner, dal più nuovo
