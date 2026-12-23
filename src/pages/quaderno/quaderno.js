@@ -111,6 +111,8 @@
       if (!ge) { ge = creaGruppo(g); gruppiEl.set(g.id, ge); }
       ge.titolo.textContent = g.titolo;
       ge.conto.textContent = String(g.righe.length);
+      // Due o tre righe spezzate fra due colonne restano senza titolo sopra.
+      ge.el.classList.toggle('qd-lungo', !!g.lungo && g.righe.length > 8);
       if (ge.el.previousElementSibling !== prima || ge.el.parentNode !== box) box.insertBefore(ge.el, prima ? prima.nextSibling : box.firstChild);
       prima = ge.el;
       let dopo = null;
