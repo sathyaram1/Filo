@@ -253,6 +253,8 @@ test('la stessa barra dalla fila delle schede e dalla barra dei menu; il tasto d
     const v = menu.locator(`[data-v="@action:barra-indirizzo:${azione}"]`);
     await expect(v).toHaveCount(1);
     await v.click();
+    // Chiuso il menu, che è una finestra, il sistema ridà il fuoco a Filo: sullo schermo virtuale non lo fa nessuno.
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs).focus());
     expect((await stato(app)).aperta, 'il suo menu non la chiude').toBe(true);
   };
   await scriviAppunti(app, '');
