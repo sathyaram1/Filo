@@ -108,7 +108,7 @@
     try { fn(err, { modello: aModel, host: (err && err.hostFallito) || '', provider }); } catch (_) {}
   }
 
-  async function completeWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onFallback, onTentativoFallito, modalities }) {
+  async function completeWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onFallback, onTentativoFallito, modalities, proporzioni }) {
     let lastErr = null;
     for (let i = 0; i < attempts.length; i++) {
       const a = attempts[i];
