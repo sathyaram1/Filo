@@ -372,11 +372,12 @@ class PropostaEmail {
     if (!riga) return;
     this.menuPer = c;
     const v = VOCI_MENU[riga.tipo];
+    const email = riga.tipo === 'email';
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
     Menu.showPopupMenu(this.win, [
-      { type: 'griglia', oggetto: v.oggetto },
-      { label: v.inserisci, verbo: riga.tipo === 'email' ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' },
-      ...(riga.tipo === 'email' ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
+      { label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' },
+      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
       { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
