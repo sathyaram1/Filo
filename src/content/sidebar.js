@@ -2425,8 +2425,15 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     if (userMessage || valuta) expand({ ai: false });
 
     // «Valuta» (#1449): il testo del campo, o quello cambiato da allora che una domanda dopo porta con sé.
-    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato() : null);
+    // Con la valutazione ancora in volo il testo non è nella cronologia di questa domanda, e va ripetuto.
+    const inAttesa = !!catena.valutazione?.domanda?.aspetta;
+    const testoCampo = ripeti ? null : valuta || (userMessage ? await testoCambiato(catena.valutazione, altroCampo || inAttesa) : null);
     if (finito(mia)) return;
+    if (testoCampo !== null && !valuta) {
+      const era = catena.valutazione;
+      catena.valutazione = { ...era, mandato: testoCampo };
+      if (valutazione === era) valutazione = catena.valutazione;
+    }
     // Nell'Editor il documento viaggia intero fino al tetto (#1475), e il main lo accetta solo da una pagina di Filo.
     // Aperto un altro documento a metà conversazione, il modello lo sa prima della domanda nuova.
     const appPagina = appDellaPagina();
