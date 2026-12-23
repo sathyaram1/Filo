@@ -533,7 +533,7 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.locator('#mgMaxSessions').fill('');
   await page.locator('#mgMaxSessions').pressSequentially('tre');
   await page.locator('#mgMaxSessionsSave').click();
-  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   // Niente è partito: sul server è rimasto il valore di prima.
   expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);
