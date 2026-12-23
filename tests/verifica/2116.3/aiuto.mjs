@@ -66,10 +66,3 @@ export async function quota(app, page, url, r, c) {
     return Number((n / t).toFixed(3));
   }, { url, r, c, w });
 }
-
-/** Un server che accetta la richiesta e non risponde mai. */
-export async function serverMuto() {
-  const s = createServer(() => {});
-  await new Promise((r) => s.listen(0, '127.0.0.1', r));
-  return { indirizzo: `http://sito-pubblico.test:${s.address().port}/x`, chiudi: () => { s.closeAllConnections(); s.close(); } };
-}
