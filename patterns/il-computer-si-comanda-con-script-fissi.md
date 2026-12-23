@@ -2,8 +2,9 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**La regola.** Volume, Bluetooth e Wi-Fi si cambiano con uno script scritto una
-volta per piattaforma e lanciato dalla via del terminale (`runCommand`). Lo script
+**La regola.** Volume, Bluetooth, Wi-Fi e batteria (la modalità, chiudere un
+programma) si comandano con uno script scritto una volta per piattaforma e
+lanciato dalla via del terminale (`runCommand`). Lo script
 non contiene mai un parametro: lo legge dall'ambiente (`FILO_SIS_*`). Per questo
 non è una riga di shell libera e non chiede la modalità terminale; il livello di
 ogni comando sta nel registro, come per le altre azioni.
