@@ -1303,7 +1303,8 @@
       }
       const dataUrl = await blobToDataUrl(pngBlob);
       // Dal menu nello strato la pagina non ha il fuoco (#3082): scrive il main, come per il testo.
-      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob))) throw new Error('appunti');
+      const dati = datiDellImmagine(imgEl);
+      if (!(await immagineNegliAppunti(dataUrl, async () => pngBlob, dati))) throw new Error('appunti');
       // Dopo la scrittura: il main legge gli appunti per riconoscere la copia quando torna incollata.
       chrome.runtime.sendMessage({ type: MSG.IMAGE_COPIED, originale, copia: dataUrl }).catch(() => {});
       Popup.showToast(I18n.t('toast_copied'));
