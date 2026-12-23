@@ -1,6 +1,5 @@
 // #404 — Scorciatoie "da browser" Ctrl/Cmd+T/W/L/R MENTRE si naviga un sito. #1476 — Ctrl/Cmd+Shift+T riapre
-// l'ultima scheda chiusa (pila della sessione, poi archivio); Ctrl+L porta il cursore nel campo della home, e sulla
-// home non la ricarica (si perderebbe quello che c'è scritto).
+// l'ultima scheda chiusa (pila della sessione, poi archivio). La barra che Ctrl+L apre: tests/barra-indirizzo.spec.mjs.
 //
 // Bug: queste scorciatoie erano gestite SOLO nel keydown della shell
 // (src/renderer/shell.js), che non riceve eventi quando il focus è dentro una
