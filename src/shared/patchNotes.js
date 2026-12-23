@@ -13,6 +13,7 @@
       fixes: [
         { testo: 'Quando il blocco delle pubblicità di YouTube smette di funzionare, dalla terza scheda in poi i video partono subito col solo «Salta», senza restare fermi, ricaricarsi e ripetere l\'avviso. Il blocco torna da solo appena arrivano le regole nuove.', segnalazione: 1974 },
         { testo: 'Se scrivi in chat quando Filo non è ancora pronto, il nome del tasto «Apri Uso di Filo» dice che lì metti la tua chiave OpenRouter, e non parla più di un codice d\'invito che non serve.', segnalazione: 3332 },
+        { testo: 'Con un video a schermo pieno e il menu del tasto destro aperto, Esc chiude solo il menu e il video resta a schermo pieno.', segnalazione: 3421 },
       ],
     },
     {
