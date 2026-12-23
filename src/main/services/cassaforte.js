@@ -157,6 +157,10 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
   }
 
   const cestina = (d, tipo, voce) => { d.cestino.unshift({ tipo, voce, tolto: ora() }); };
+  // La password di prima si ritrova fra le cancellate: chi l'ha cambiata per sbaglio non resta fuori.
+  const cestinaIlSegreto = (d, tipo, c, nuova) => {
+    if (tipo === 'accessi' && nuova.password !== undefined && nuova.password !== c.password) cestina(d, tipo, { ...c, id: nuovoId() });
+  };
 
   // Una voce nuova o cambiata. `aggiorna:false` non tocca quella che c'è già con un altro valore (l'importazione).
   function metti(d, tipo, nuova, { id = '', aggiorna = true } = {}) {
