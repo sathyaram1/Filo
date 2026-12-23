@@ -416,8 +416,8 @@ export { dirtyTreeLines, dirtyTreeText, statoDirectory, statoIllegibileText };
 // Il testo della fase 2 lo scrive l'owner e può non nominarla: la regola che
 // ferma la dice lo strumento, o chi corregge non la scopre mai.
 export const FERMA_NOTE = [
-  'Se un rilievo non si può correggere senza una decisione dell\'owner (un trade-off vero, una scelta di',
-  'prodotto), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
+  'Se un rilievo non si può correggere senza una decisione dell\'owner (l\'elenco chiuso di',
+  'SPEC-DOMANDE § 3.1), scrivi la domanda in JSON (titolo, almeno due opzioni con pro e contro, consiglio) e consegna',
   'quello che hai fatto:',
   '  node scripts/dispatch.mjs --record-fixed <id> "<report>" --domanda <file.json>',
   'Una domanda che blocca FERMA il lavoro: non torna in verifica, aspetta l\'owner, e riprende da lì quando ha',
