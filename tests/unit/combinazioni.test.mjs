@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 globalThis.self = globalThis;
-for (const f of ['constants.js', 'tasti.js', 'disposizioneIcone.js', 'combinazioni.js']) require(join(ROOT, 'src', 'shared', f));
+for (const f of ['constants.js', 'i18n.js', 'tasti.js', 'disposizioneIcone.js', 'combinazioni.js']) require(join(ROOT, 'src', 'shared', f));
 const C = globalThis.SN_COMBINAZIONI;
 const D = globalThis.SN_DISPOSIZIONE_ICONE;
 const PC = 'win32';
