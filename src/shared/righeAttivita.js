@@ -797,7 +797,7 @@
     // al bottone qui sotto, e raccontarla come fallita sarebbe falso.
     if (a._output && a._output.proposta) {
       const fn = ACTIVITY_ROWS[type];
-      return fn ? fn(a) : { icon: '•', text: `Proposto · ${type.toLowerCase().replace(/_/g, ' ')}` };
+      return fn ? fn(a) : { text: `Proposto · ${type.toLowerCase().replace(/_/g, ' ')}` };
     }
     // Non riuscita: la riga lo DICE, invece di raccontare un successo che non
     // c'è stato (un documento inesistente diceva «Leggo il documento…»).
@@ -810,7 +810,7 @@
     if (SOLO_BOTTONE.includes(type) || type === 'LEZIONE_IMPARATA') return null;
     // Rete di sicurezza per un'azione che la tabella non copre: una riga
     // generica invece del silenzio, e mai il nome interno dell'azione.
-    if (a._traccia || a._executed) return { icon: '•', text: 'Azione eseguita' };
+    if (a._traccia || a._executed) return { text: 'Azione eseguita' };
     return null;
   }
   // «Leggo la pagina: <titolo>». Il titolo lo scrive il sito: una riga sola e corta, e senza titolo si nomina il sito.
