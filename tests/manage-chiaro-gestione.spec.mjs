@@ -148,9 +148,13 @@ test('il giro dal vivo applica una riga cambiata altrove e aggiorna la copia: la
   const { pub, priv } = chiavi();
   const cifra = sigillatore(pub);
   await fingi(app, documenti(cifra), priv);
+  await app.evaluate(() => { globalThis.SN_FEEDBACK.maxSeq = async () => { globalThis.__bachecaInPari = true; return null; }; });
   const page = await pronta(await openTab(URL));
+  // La bacheca si rimette in pari due secondi dopo l'apertura, con le righe di allora: partita dopo il cambio riaprirebbe
+  // la versione vecchia di f3, e il conto non direbbe più chi l'ha aperta.
+  await expect.poll(() => app.evaluate(() => globalThis.__bachecaInPari === true), { timeout: 30000 }).toBe(true);
 
-  const riscritto = { name: cifra('Riscritto altrove'), text: cifra('Testo riscritto') };
+  const riscritto= { name: cifra('Riscritto altrove'), text: cifra('Testo riscritto') };
   await app.evaluate((_e, campi) => {
     Object.assign(globalThis.__docs.find((d) => d._id === 'f3'), campi, { _updateTime: 't2', updatedAt: new Date().toISOString() });
   }, riscritto);
