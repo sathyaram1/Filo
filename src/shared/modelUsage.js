@@ -113,6 +113,9 @@
     user('prefetch-link-judge', 'Pagine pronte prima del clic: link che fanno un\'azione', 'Pagine web', A.PRECARICO_LINK,
       'A pagina ferma e dopo uno scorrimento legge testo e indirizzo dei link dello stesso sito che hai sullo schermo e dice quali fanno un\'azione (uscire, disdire, aggiungere al carrello): quelli non si scaricano in anticipo. Un giudizio per link, ricordato sul computer. Senza modello i link partono solo quando premi il tasto.'),
 
+    user('page-tab-judge', 'Schede aperte dalle pagine: volute o pubblicità', 'Pagine web', A.SCHEDA_PAGINA,
+      'Quando un tuo clic fa aprire alla pagina una scheda di un altro sito, legge sito e titolo della pagina, dove è caduto il clic e l\'indirizzo della scheda, e dice se la volevi o se è pubblicità. La scheda aspetta nascosta al massimo un secondo e mezzo. Un giudizio per coppia di siti, ricordato sul computer. Senza modello la scheda si apre.'),
+
     user('image-gen', 'Immagini create in chat', 'Home', A.IMAGE_GEN,
       'Disegna l\'immagine che chiedi a Filo in chat. Serve un modello che restituisca immagini; coi crediti di Filo vanno solo quelli dei produttori di sole immagini e quelli a pesi aperti. Senza, Filo dice che non può crearle.'),
 
