@@ -52,9 +52,9 @@ la cartella.
   può solo togliere). Il lavoro non perde la fiducia per questo: quel commit lo spedisce la
   registrazione stessa prima di chiedere l'esito (il server confronta la punta leggendola da
   GitHub, e un commit rimasto in locale la faceva respingere come «stale», #2263), e il
-  rilascio ne registra la punta nel registro del ramo (#2021). Dopo il verdetto restano da togliere solo le prove dei rilievi che il bilancio
-  mette da parte, che la risposta del server elenca per numero: quelle non si possono
-  sapere prima. Una critica con un `[3i?]` o un `[2i?!]` la cui domanda blocca ferma di
+  rilascio ne registra la punta nel registro del ramo (#2021). Se c'è da correggere restano da
+  togliere le prove dei rilievi che il bilancio mette da parte, che la risposta del server elenca
+  per numero: quelle non si possono sapere prima. Una critica con un `[3i?]` o un `[2i?!]` la cui domanda blocca ferma di
   sicuro il lavoro, e lì i `?` restano a chi riprende con la loro prova: esce solo quella
   degli esterni. Un `[2i?]` non ferma e si corregge con la consigliata: la sua prova resta
   (#1202). Con `"blocca": false` il lavoro va avanti, e lo sa già chi registra (#1555.1).
