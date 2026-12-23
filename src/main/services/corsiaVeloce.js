@@ -145,6 +145,6 @@ function app() {
 }
 
 module.exports = {
-  crea, gareggia, parte,
+  crea, gareggia, parte, giaPronta, NON_ANCORA,
   avvia: (messaggio, opts) => app().avvia(messaggio, opts),
 };
