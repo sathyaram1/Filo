@@ -1,0 +1,99 @@
+// #3269 — le domande sul solo messaggio dell'utente: serve un ricordo? quali famiglie di azioni ha chiesto? Le stesse per
+// il classificatore e per il modello linguistico, una per famiglia del perimetro; e l'argomento di una ricerca a parole.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { turnoDi, paroleDi, resocontoTurno, CASI_TURNO } from '../../scripts/banco-corsia.mjs';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/perimetroUscite.js');
+require('../../src/shared/chatArchive.js');
+require('../../src/shared/filoContesto.js');
+const D = globalThis.SN_DOMANDE_TURNO;
+const FC = globalThis.SN_FILO_CONTESTO;
+const n = (p) => ({ type: 'noul', noul: p });
+const risposte = (ricordi, famiglie = {}) => ({
+  r_ricordi: n(ricordi), ...Object.fromEntries(Object.keys(D.FAMIGLIE).map((f) => [`f_${f}`, n(famiglie[f] ?? 0.02)])),
+});
+
+test('una domanda per ogni famiglia dichiarabile, e nessun\'altra', () => {
+  assert.deepEqual(Object.keys(D.FAMIGLIE).sort(), [...globalThis.SN_PERIMETRO.DICHIARABILI].sort());
+  for (const f of Object.keys(D.FAMIGLIE)) assert.ok(D.domande()[`f_${f}`].instructions.includes(D.FAMIGLIE[f]), f);
+});
+
+test('le domande viaggiano nella chiamata della corsia, e di stato portano solo il messaggio', () => {
+  const C = globalThis.SN_CORSIA_VELOCE;
+  const r = D.richiesta('timer 10 minuti');
+  const corsia = C.richiesta('timer 10 minuti');
+  for (const k of Object.keys(corsia.questions)) assert.deepEqual(r.questions[k], corsia.questions[k]);
+  assert.ok(r.questions.r_ricordi);
+  assert.deepEqual(r.state, corsia.state);
+  assert.equal(r.state.messaggio, 'timer 10 minuti');
+  assert.equal(D.richiesta('a'.repeat(501)), null);
+  assert.equal(D.richiesta('  '), null);
+});
+
+test('valgono solo le risposte sicure; nel dubbio, o senza risposta, il turno resta com\'era', () => {
+  assert.deepEqual(D.leggi(risposte(0.05, { promemoria: 0.97 })), { senzaRicordi: true, famiglie: ['promemoria'] });
+  assert.deepEqual(D.leggi(risposte(0.5, { promemoria: 0.8, home: 0.6 })), { senzaRicordi: false, famiglie: [] });
+  assert.deepEqual(D.leggi({}), { senzaRicordi: false, famiglie: null });
+  assert.deepEqual(D.leggi(null), { senzaRicordi: false, famiglie: null });
+});
+
+test('il modello linguistico riceve solo il messaggio, e una risposta che non si legge non vale come «nessuna»', () => {
+  const p = D.prompt('sveglia alle 7');
+  assert.equal(p.length, 2);
+  assert.match(p[1].content, /sveglia alle 7$/);
+  assert.equal(D.prompt(''), null);
+  assert.equal(D.prompt('a'.repeat(D.MAX_MESSAGGIO + 1)), null);
+  assert.deepEqual(D.leggiTesto('Ecco: {"chiede": ["Promemoria", "inventata"]}'), ['promemoria']);
+  assert.deepEqual(D.leggiTesto('{"chiede": []}'), []);
+  for (const rotta of ['', 'promemoria', '{"chiede": "promemoria"}', '{rotto}', null]) assert.equal(D.leggiTesto(rotta), null, String(rotta));
+});
+
+test('il banco misura le domande sul turno: no sbagliati sui ricordi e sì sbagliati sulle famiglie, per nome', async () => {
+  const noti = new Set(Object.keys(D.FAMIGLIE));
+  for (const c of CASI_TURNO) for (const f of [...c.chiede, ...(c.anche || [])]) assert.ok(noti.has(f), `${c.m}: ${f}`);
+  const serve = CASI_TURNO.find((c) => c.ricordi === true).m;
+  const perfetto = async (_m, req) => {
+    const c = CASI_TURNO.find((x) => x.m === req.state.messaggio);
+    const fam = Object.fromEntries(c.chiede.map((f) => [f, 0.99]));
+    if (c.m === serve) fam.computer = 0.95;
+    return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9, fam), ms: 100 };
+  };
+  const t = resocontoTurno(await turnoDi('finto', perfetto));
+  assert.match(t, /no sbagliati 1\/\d+/);
+  assert.ok(t.includes(`RICORDO PERSO «${serve}»`));
+  assert.ok(t.includes(`SÌ SBAGLIATO «${serve}» → computer`));
+  const p = resocontoTurno(await paroleDi('finto', async () => ({ testo: '{"chiede": []}', ms: 10 })));
+  assert.match(p, /famiglie: sì giusti 0\/\d+, sì sbagliati 0/);
+});
+
+test('un comando secco, un numero o una durata non sono un argomento; una domanda su qualcosa di già detto sì', () => {
+  for (const s of ['timer 10 minuti', 'sveglia alle 7', 'metti un timer di un quarto d\'ora', 'timer cinque minuti', 'volume al 30', 'alza il volume',
+    'zoom 120%', 'set a timer for 10 minutes', 'svegliami domani mattina', '10 minuti']) assert.equal(FC.domandaConArgomento(s), false, s);
+  for (const s of ['cosa mi avevi detto della bottarga?', 'cosa mi avevi detto del timer?', 'metti il volume come l\'altra volta', 'timer per la pasta alla bottarga',
+    'il tema chiaro', 'quanto cuoce la pasta?', 'il 730']) assert.equal(FC.domandaConArgomento(s), true, s);
+});
+
+test('la strada per parole non aggancia uno scambio per i numeri e i minuti', () => {
+  const ts = (g) => new Date(Date.UTC(2026, 10, g)).toISOString();
+  const vecchi = [
+    { chat: 'bottarga', role: 'user', text: 'cos\'è la bottarga e come si usa?', ts: ts(1) },
+    { chat: 'bottarga', role: 'filo', text: 'Uova di pesce salate: la pasta cuoce 10 minuti, poi si grattugia sopra.', ts: ts(1).replace('00.000', '05.000') },
+    { chat: 'gatto', role: 'user', text: 'come si chiama il gatto?', ts: ts(2) },
+    { chat: 'gatto', role: 'filo', text: 'Briciola.', ts: ts(2).replace('00.000', '05.000') },
+  ];
+  const tratti = FC.tratti(vecchi);
+  assert.equal(tratti.length, 2);
+  for (const q of ['timer 10 minuti', '10 minuti', 'aspetta dieci minuti']) assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
+  assert.deepEqual(FC.ricordiPerParole('cosa mi avevi detto della bottarga?', tratti).map((r) => r.tratto.chat), ['bottarga']);
+});
+
+test('chi chiede le famiglie a un modello usa queste domande, non le sue', () => {
+  const src = readFileSync(new URL('../../src/main/services/famiglieChieste.js', import.meta.url), 'utf8');
+  assert.match(src, /D\.prompt\(testo\)/);
+  assert.match(readFileSync(new URL('../../src/main/services/corsiaVeloce.js', import.meta.url), 'utf8'), /D\.richiesta\(messaggio\)/);
+});
