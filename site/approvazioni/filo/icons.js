@@ -398,6 +398,14 @@
     `<path d="M6 6.5a8 8 0 0 1 12 0"/>` +
     `<path d="M18 3v3.5h-3.5"/>`;
 
+  // --- Posponi di 5 o di 10 minuti: il giro in avanti coi minuti dentro. Il numero sta nel disegno perché nel tasto
+  //     destro due voci disegnate uguali diventano un'icona sola, e la seconda non si vede (#2097).
+  const giroAvanti = `<path d="M20 13a8 8 0 1 1-8-8h1.5"/><path d="M11 2.2L13.8 5 11 7.8"/>`;
+  const posponi5 = giroAvanti +
+    `<path d="M14 10.2h-3.4l-.4 2.9c.5-.4 1.1-.6 1.7-.6a2.1 2.1 0 1 1-1.9 3"/>`;
+  const posponi10 = giroAvanti +
+    `<path d="M7.8 11.4l1.6-1.2v6.4"/><rect x="12" y="10.2" width="3.8" height="6.4" rx="1.9"/>`;
+
   // --- Lezione fissata nella memoria: puntina da disegno.
   const pin =
     `<path d="M9 4h6l-1 5 3 3v1.5H7V12l3-3z"/>` +
@@ -1036,6 +1044,8 @@
     alarm:        (size) => wrap(alarm, { size }),
     alarmOff:     (size) => wrap(alarmOff, { size }),
     alarmShift:   (size) => wrap(alarmShift, { size }),
+    posponi5:     (size) => wrap(posponi5, { size }),
+    posponi10:    (size) => wrap(posponi10, { size }),
     pin:          (size) => wrap(pin, { size }),
     searchWeb:    (size) => wrap(searchWeb, { size }),
     checklist:    (size) => wrap(checklist, { size }),

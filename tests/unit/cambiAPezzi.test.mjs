@@ -12,7 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SRC = join(ROOT, 'src');
 for (const f of ['capabilities', 'constants', 'contenutoEsterno', 'nomiFile', 'timeFormat', 'preferences', 'themeTokens', 'cmdClassify',
   'zoomPagina', 'actionLevels', 'sistema', 'restanoAperte', 'disposizioneIcone', 'carteHome', 'barraSiti', 'pannelliApp',
-  'allegatiSegnalazione', 'esitoAzione', 'righeAttivita', 'cambi']) {
+  'allegatiSegnalazione', 'esitoAzione', 'righeAttivita', 'filoMemory', 'cambi']) {
   require(join(SRC, 'shared', `${f}.js`));
 }
 require(join(SRC, 'pages', 'dashboard', 'filo-attesa.js'));
