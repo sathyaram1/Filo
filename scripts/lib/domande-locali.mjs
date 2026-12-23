@@ -192,11 +192,11 @@ export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, la
   const con = lancia ? { lancia } : {};
   if (args.length) {
     const num = /^#?(\d{1,7}(?:\.\d{1,6})?)$/.exec(args[0]);
-    if (!num || args.length > 2) { errore(`Uso: ${COMANDO_DOMANDE} [<numero del feedback> "<titolo della domanda>"] — non ho aperto niente.`); return 1; }
-    const scelti = aParte.filter((f) => args[1] === undefined || f.domanda.titolo === args[1]);
+    if (!num || args.length > 2) { errore(`Uso: ${COMANDO_DOMANDE} [<numero del feedback> <codice della domanda>] — non ho aperto niente.`); return 1; }
+    const scelti = aParte.filter((f) => args[1] === undefined || chiaveRilievo(f) === args[1]);
     if (scelti.length !== 1) {
-      errore(`${scelti.length ? 'Più domande possibili' : 'Nessuna domanda da aprire'} su #${num[1]}${args[1] === undefined ? '' : ` col titolo «${args[1]}»`}: non ho aperto niente.`);
-      for (const f of aParte) errore(`  ${f.domanda.titolo}`);
+      errore(`${scelti.length ? 'Più domande possibili' : 'Nessuna domanda da aprire'} su #${num[1]}${args[1] === undefined ? '' : ` col codice «${args[1]}»`}: non ho aperto niente.`);
+      for (const f of aParte) errore(`  ${chiaveRilievo(f)}  ${f.domanda.titolo}`);
       return 1;
     }
     return apri({ rilievi: scelti, rif: `#${num[1]}`, ramo, root, leggi, scrivi, log, ...con }) ? 1 : 0;
