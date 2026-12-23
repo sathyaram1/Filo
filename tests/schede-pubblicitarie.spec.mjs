@@ -214,20 +214,6 @@ test('nascosta non suona, non scarica, non apre altro e non lascia traccia', asy
   await expect((await avvisi()).locator('.shell-notif.show')).toHaveCount(1);
 });
 
-test('TEMP oggi', async ({ app, shell, openTab, testServer }) => {
-  await modello(app, 'voluta', { ritardo: 900 });
-  await spia(app);
-  await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ schedePagine: { giudizio: false } }));
-  for (const ms of [50, 900]) {
-    const scarico = testServer.asset('contenuto', 'application/x-prova');
-    const meta = su(testServer.html(`<title>RICEVUTA</title><script>setTimeout(function(){location.href=${JSON.stringify(scarico)}},${ms})</script>`), NEGOZIO);
-    const page = await openTab(testServer.html(PULSANTE(meta), { pubblico: true }));
-    await page.click('#b');
-    await page.waitForTimeout(3000);
-    console.log('STATO', ms, JSON.stringify(await stato(app)), meta, await scaricati(shell), JSON.stringify(await app.evaluate(() => globalThis.__diario)));
-  }
-});
-
 test('se era voluta, quello che aspettava parte quando compare', async ({ app, shell, openTab, testServer }) => {
   await modello(app, 'voluta', { ritardo: 900 });
   await spia(app);
