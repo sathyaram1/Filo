@@ -4,7 +4,7 @@
 //   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
 //   OGNI modifica di file. Tre conseguenze, tutte reali:
 //
-//   1. Una versione viene costruita e distribuita agli utenti ogni 6 ore,
+//   1. Una versione viene costruita e distribuita agli utenti ogni notte,
 //      prendendo il ramo principale così com'è. Se la fotografia cadeva a metà
 //      sessione, agli utenti arrivava un lavoro incompleto — un file rinominato
 //      e chi lo usa ancora no.
