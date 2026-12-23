@@ -102,51 +102,23 @@ export function completaImpronte(xml, file) {
 const RETE = /Too Many Requests|timed out|Connection (?:reset|refused|closed)|Remote host terminated|UnknownHostException|SocketException|SSLHandshakeException|Premature end of|unexpected end of|Unexpected EOF|No route to host|Network is unreachable|Failed to download any source lists|IO exception while downloading manifest|not a ZIP archive/i;
 // Come scrivono il codice di una risposta Gradle, Java, curl e un proxy che rifiuta la connessione.
 const CODICE = /(?:status code|response code:?|returned error:|tunnel failed, response|\bHTTP(?:\/\d(?:\.\d)?)?|HTTP code)\s+(\d{3})\b/gi;
-const VERIFICA = /Dependency verification failed/i;
-
-/** Gradle non ha trovato un plugin. Lo dice uguale se il plugin non c'è e se il deposito non ha risposto: decide `--info`. */
-export const pluginNonTrovato = (uscita) => /^Plugin \[.*\] was not found in any of the following sources:/m.test(String(uscita || ''));
-
-/** In un lancio con `--info`, ogni deposito cercato ha detto «non ce l'ho». Quello che la rete ha fermato può anche tacere. PURA. */
-function nessunoHaIlPlugin(t) {
-  const m = t.match(/could not resolve plugin artifact '([^:']+):([^:']+):([^']+)'\)\s*\n\s*Searched in the following repositories:\n((?:[ \t]+\S.*\n?)+)/);
-  if (!m) return true;
-  const via = `/${m[1].replaceAll('.', '/')}/${m[2]}/${m[3]}/`;
-  const senza = [...t.matchAll(/Resource missing\. \[HTTP \w+: ([^\]\s]+)\]/g)].filter((r) => r[1].includes(via)).map((r) => r[1].split(via)[0]);
-  return new Set(senza).size >= m[4].trim().split('\n').length;
-}
 
 /**
- * Perché un lancio di Gradle (o di sdkmanager) è fallito, letto dalla sua uscita. Si riprova solo la rete: un indirizzo
- * vietato, una libreria non prevista o un errore del progetto al decimo lancio sono ancora lì. PURA.
+ * Perché uno scaricamento degli strumenti (l'SDK, Gradle stesso) è fallito, letto dalla sua uscita. Si riprova solo la
+ * rete. Per le librerie no: di loro risponde il deposito (android-deposito.mjs), il testo di Gradle mente. PURA.
  */
 export function perche(uscita) {
   const t = String(uscita || '');
-  if (VERIFICA.test(t)) return 'verifica';
-  const senzaPlugin = pluginNonTrovato(t);
-  if (senzaPlugin && nessunoHaIlPlugin(t)) return 'altro';
   const codici = [...t.matchAll(CODICE)].map((m) => Number(m[1]));
   // Prima della rete: chi rifiuta un indirizzo spesso chiude anche la connessione, e quel no resta.
   if (codici.some((c) => [401, 403, 407].includes(c))) return 'vietato';
-  if (codici.some((c) => c === 408 || c === 429 || c >= 500) || RETE.test(t) || senzaPlugin) return 'rete';
+  if (codici.some((c) => c === 408 || c === 429 || c >= 500) || RETE.test(t)) return 'rete';
   return 'altro';
 }
 
-/** `…/maven2/org/x/nome/1.0/nome-1.0.jar` → `org.x:nome:1.0`; un indirizzo di un'altra forma resta il nome del file. PURA. */
-function nomeDallIndirizzo(url) {
-  const pezzi = url.split(/\/maven2\//)[1]?.split('/') || [];
-  return pezzi.length > 3 ? `${pezzi.slice(0, -3).join('.')}:${pezzi.at(-3)}:${pezzi.at(-2)}` : url.split('/').pop();
-}
-
-/** Le librerie non ancora arrivate, dall'uscita dell'ultimo lancio: Gradle nomina la stessa in tre righe diverse. PURA. */
-export function cosaManca(uscita) {
-  const trovati = [...String(uscita || '').matchAll(/Could not (?:GET|HEAD|get resource) '([^']+)'|Could not (?:resolve|download) (?!all )([^\s'][^\n]*?)\.?$/gm)]
-    .map((m) => (m[1] ? nomeDallIndirizzo(m[1]) : m[2].replace(/^\S+\.(?:jar|aar|pom|module) \((.*)\)$/, '$1')));
-  return [...new Set(trovati)];
-}
-
-/** La pausa dopo il lancio `n` (il 429 passa col tempo, non col numero di richieste). PURA. */
-export const pausaDopo = (n, massima = 30) => Math.min(5 * n, massima) * 1000;
+export const PAUSA_MASSIMA_S = 30;
+/** La pausa dopo il lancio `n`, in millisecondi. PURA. */
+export const pausaDopo = (n, massima) => Math.min(5 * n, massima) * 1000;
 
 /** I telefoni pronti da `adb devices`, e gli altri con lo stato che li ferma. PURA. */
 export function leggiTelefoni(uscita) {
