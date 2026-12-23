@@ -2027,7 +2027,7 @@ if (isMain) {
       // parte vuoto mentre la risposta dice OK (feedback #565).
       if (CAMPI_TESTO.has(key)) {
         // `--piano` vuole un FILE, non un testo: dirgli «un testo» lo mandava a passarlo sulla riga di comando.
-        console.error(key === 'segnala' ? SEGNALA_TOLTA : ['piano', 'consegna', 'nota'].includes(key)
+        console.error(key === 'segnala' ? SEGNALA_TOLTA : [...INTENTI_DA_FILE, 'consegna', 'nota'].includes(key)
           ? `--${key} vuole il percorso di un file subito dopo di sé (un ${key === 'consegna' ? '.json' : '.md'} scritto prima): non ho consegnato niente.`
           : key === 'prova' ? '--prova vuole la cartella della prova da utente subito dopo di sé (tests/agent/.out/prova-…): non ho consegnato niente.'
             : `--${key} vuole un testo dopo di sé — non ho consegnato niente.`);
