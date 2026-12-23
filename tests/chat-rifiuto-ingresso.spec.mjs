@@ -112,8 +112,8 @@ test('una foto precisa rifiutata dal servizio: la chat parla di quella foto, non
     await home.locator('#input').fill('allora dimmi solo ciao');
     await home.locator('#sendBtn').click();
     await expect(home.locator('.dash-bubble-filo', { hasText: 'Ecco fatto.' })).toBeVisible({ timeout: 15_000 });
-  });
-}
+  }
+});
 
 test('il «Prova» di una riga delle Opzioni rifiutata dal router dice la causa come la chat, non il JSON del servizio', async ({ app, openTab }) => {
   test.setTimeout(60_000);
