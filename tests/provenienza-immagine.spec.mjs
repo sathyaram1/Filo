@@ -327,7 +327,20 @@ test('un’immagine vera di ChatGPT si dice generata con l’AI da OpenAI, ricon
   const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
   expect(esito.ok).toBe(true);
   const { riga } = await rigaSu(testServer, openTab, fixture('chatgpt-2025-vera.png'), 'image/png');
-  await expect(riga).toHaveAttribute('aria-label', /^Generata con l’AI secondo OpenAI.*elenco provvisorio del C2PA\.$/, { timeout: 15000 });
+  // #946.5: il certificato di quel file è scaduto, e la riga non lo fa passare per un difetto delle credenziali.
+  await expect(riga).toHaveAttribute('aria-label', FRASE_PROVV, { timeout: 15000 });
+  await expect(riga).toBeVisible();
+  await riga.page().screenshot({ path: 'tests/.shots/provenienza-chatgpt-vera.png' }).catch(() => {});
+});
+
+test('in chat, un’immagine vera di ChatGPT porta al modello la stessa frase, senza «incomplete»', async ({ app, testServer }) => {
+  await configuraModello(app);
+  const url = testServer.asset(elencoPem(RADICE), 'text/plain');
+  const urlProvvisorio = testServer.asset(fixture('elenco-provvisorio-truepic.pem'), 'text/plain');
+  const esito = await app.evaluate((_e, a) => globalThis.__filoFirmatariC2pa.aggiorna({ forza: true, ...a }), { url, urlProvvisorio });
+  expect(esito.ok).toBe(true);
+  const prompt = await promptConImmagine(app, 'questa foto è fatta con l’AI?', dataUrl(fixture('chatgpt-2025-vera.png')));
+  expect(prompt).toContain(FRASE_PROVV);
 });
 
 // La prova di #946: la STESSA immagine firmata, ricompressa come fa un salvataggio
