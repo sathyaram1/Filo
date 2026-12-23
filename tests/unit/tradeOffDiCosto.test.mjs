@@ -82,7 +82,44 @@ test('chi verifica: un trade-off di costo con stima e opzioni non è un rilievo,
   const v = piatto(readRoleInstructions('verifier', { scope: 'pieno' }));
   assert.match(v, /8\. \*\*Miglioramenti\.\*\*/, 'la verifica piena porta i criteri');
   assert.match(v, /Un miglioramento con un trade-off che non si misura si scrive col segno `\?`/);
-  assert.match(v, /un trade-off di costo lo giudica il criterio 8, senza `\?`/);
-  const segno = sezione(v, '**Il segno `?`**', '| segnalazione e rilievo |');
-  assert.match(segno, /Non copre un trade-off di costo/, 'il «?» non copre più il costo con stima e opzioni');
+  assert.match(v, /un trade-off di costo, memoria contro tempi compresa, lo giudica il criterio 8, senza `\?`/);
+});
+
+// #3291: memoria contro tempi non era «costo» alla lettera, e chi lavorava la chiedeva all'owner (D-456).
+test('la sola ottimizzazione: ogni ruolo che può chiedere ha la definizione, scritta una volta sola', () => {
+  const TITOLO = '## Una domanda per l\'owner si scrive per lui';
+  const ruoli = [['new-work', {}], ['fixer', {}], ['fixer', { caso: 'ripresa' }], ['fixer', { caso: 'riallineamento' }],
+    ['verifier', { scope: 'pieno' }], ['verifier', { scope: 'corto' }], ['verifier', { scope: 'chiusura' }],
+    ['secaudit', {}], ['risposta', {}], ['smistamento', {}], ['compito', {}], ['manutentore', {}], ['perizia', {}]];
+  for (const [ruolo, opts] of ruoli) {
+    const t = piatto(readRoleInstructions(ruolo, opts));
+    const chi = `${ruolo} ${JSON.stringify(opts)}`;
+    const regola = sezione(t, TITOLO, ' ## ');
+    assert.match(regola, /Una scelta di \*\*sola ottimizzazione\*\* non si chiede mai \(D-339\)/, chi);
+    assert.match(regola, /memoria, tempo di risposta, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti/, chi);
+    assert.match(regola, /ogni opzione dà lo stesso risultato all'utente e si cambia dopo con poco lavoro\. Decide chi lavora, coi numeri misurati/, chi);
+    assert.match(regola, /Restano all'owner i dati dell'utente, la sicurezza, il gusto e l'aspetto, cosa fa il prodotto, le spese sue in denaro, le scelte difficili da disfare/, chi);
+    assert.match(regola, /mescola le due cose resta sua/, chi);
+    assert.equal(t.split('durata delle prove, spazio su disco').length - 1, 1, `${chi}: la definizione una volta sola`);
+  }
+});
+
+test('chi smista chiude la sola ottimizzazione con l\'opzione consigliata e la D-339, se il registro la porta', () => {
+  const tre = sezione(piatto(readRoleInstructions('smistamento', {})), 'Tre famiglie il registro le copre sempre', '### 4.');
+  assert.match(tre, /la sola ottimizzazione, per esempio la memoria contro i tempi \(D-339\)/);
+  assert.match(tre, /Si sceglie l'opzione consigliata/);
+  assert.match(tre, /se manca, è contestata o dice altro, vai al passo 4/);
+});
+
+test('manutentore: fra le scelte vere c\'è una spesa in denaro, non un trade-off di costi', () => {
+  const p = sezione(piatto(readRoleInstructions('manutentore', {})), '## Domande di processo dei worker', ' ## ');
+  assert.match(p, /una spesa dell'owner in denaro, dati dell'utente, gusto, sicurezza/);
+  assert.match(p, /ogni scelta di sola ottimizzazione, la decide chi lavora/);
+  assert.doesNotMatch(p, /trade-off di costi/);
+});
+
+test('il banco delle prestazioni non manda all\'owner un passo più veloce ma con più memoria', () => {
+  for (const f of ['patterns/il-banco-misura-un-passo-senza-compromessi.md', 'PATTERNS.md']) {
+    assert.doesNotMatch(leggi(f), /stima accanto[^.]{0,80}, o una domanda all'owner|o una domanda all'owner\./, f);
+  }
 });
