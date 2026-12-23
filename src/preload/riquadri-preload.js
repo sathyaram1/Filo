@@ -217,6 +217,10 @@ function loadContentScripts() {
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo riquadri] immaginePrincipale.js', e); }
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo riquadri] traduzioneDellaPagina.js', e); }
   try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo riquadri] commentiPagina.js', e); }
+  try { require(path.join(SHARED_DIR, 'pezzoNelTesto.js')); } catch (e) { console.error('[Filo riquadri] pezzoNelTesto.js', e); }
+  try { require(path.join(SHARED_DIR, 'domandeInsieme.js')); } catch (e) { console.error('[Filo riquadri] domandeInsieme.js', e); }
+  try { require(path.join(CONTENT_DIR, 'campoValutato.js')); } catch (e) { console.error('[Filo riquadri] campoValutato.js', e); }
+  try { require(path.join(CONTENT_DIR, 'correzioniValuta.js')); } catch (e) { console.error('[Filo riquadri] correzioniValuta.js', e); }
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo riquadri] aiutoPagina.js', e); }
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo riquadri] sidebar.js', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo riquadri] coerenza.js', e); }
