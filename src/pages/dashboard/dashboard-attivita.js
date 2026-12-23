@@ -1576,14 +1576,12 @@
     return box;
   }
 
-  function motivoNessunaEliminazione(o) {
-    const f = o && Array.isArray(o.falliti) && o.falliti[0];
-    return f && f.perche ? `Non cancellato: ${pulito(f.perche)}` : 'Non cancellato';
-  }
-  function motivoNessunaRinomina(o) {
-    const f = o && Array.isArray(o.falliti) && o.falliti[0];
-    return f && f.perche ? `Non rinominati: ${f.perche}` : 'Non rinominati';
-  }
+  // dashboard-tasti-file.js: `send` arriva solo con init(), quindi i tasti si creano al primo uso.
+  let tasti = null;
+  const tastiFile = () => {
+    if (!tasti) tasti = global.SN_DASH_TASTI_FILE.crea({ send: (m) => send(m), chatDelTasto, firmaDelBottone, ricordaIlBottone });
+    return tasti;
+  };
   // «Annulla» dopo una pagina tolta a parole (#845.1): la rimette da dove la rimette la lista, le tolte di recente.
   function bottoneRimettiSalvata(a, chat = '') {
     const o = a && a._output;
