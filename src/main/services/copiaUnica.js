@@ -113,7 +113,13 @@ async function perIncollare({ campo, forma = '' } = {}, win = null) {
   const c = F.contenutoDi(d, scelta) || { testo: '', html: '', immagine: false };
   const pixel = c.immagine || (!formaValida(forma) && dove === F.CAMPO.SEMPLICE && d.cosa === 'immagine' && d.immagine);
   const byte = pixel ? await f.immagine() : null;
-  return { testo: c.testo, html: c.html, immagine: byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '' };
+  const immagine = byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '';
+  const G = require('./guardiaAppunti');
+  const tenuta = G.voceDi(f, byte).then((v) => v && G.incollata(v, win))
+    .catch((e) => { console.warn('[appunti] cronologia:', e?.message || e); return null; });
+  // Un testo non aspetta la cronologia: solo un'immagine ha qualcosa da sapere da lei.
+  const r = immagine ? await tenuta : null;
+  return { testo: c.testo, html: c.html, immagine, descrivi: !!r && r.tenuta !== false && !r.descritta };
 }
 
 module.exports = { scrivi, copia, completaImmagine, link, immagine, segnoRiservato, altreForme, perIncollare, campoValido, formaValida };
