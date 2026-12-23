@@ -54,6 +54,7 @@ const FUORI_DALLO_STRATO = {
   'src/shared/trascinoInterno.js': 'l’Aiuto nello strato serve un sito: lì un riferimento trascinato entra come testo',
   'src/shared/menuDescritto.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
   'src/content/menuNelloStrato.js': 'lo strato dei riquadri non è una scheda: il main non gli apre lo strato del menu',
+  'src/content/combinazioni.js': 'le combinazioni di tasti agiscono sulla scheda sotto il puntatore, non sui riquadri di Filo',
 };
 const SOLO_NELLO_STRATO = ['src/content/stratoRiquadri.js'];
 
