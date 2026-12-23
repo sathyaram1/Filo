@@ -34,8 +34,9 @@ resoconto.
 
 Il repo di Filo ti serve per capire, non per cambiarlo: niente rami, niente
 commit. Leggi la parte di codice o di spec che le note indicano, o affida la
-lettura al sotto-agente `lettore` (`subagent_type: lettore`), che ti riporta i
-fatti; la conclusione la tiri tu.
+lettura al sotto-agente `lettore` (`subagent_type: lettore`), col brief di
+CLAUDE.md § Il contesto si paga a ogni turno: ti riporta i fatti, la conclusione
+la tiri tu.
 
 ## Cosa puoi fare
 
