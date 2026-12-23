@@ -969,11 +969,26 @@ test('#2338: l5, l4, bilanci e passa chiamano le operazioni del server coi campi
   assert.match(out, /Bilanci: 3 → 4, 2 → 1, 1 → 0; tetto totale delle verifiche 8\. Cambiati: cap3, tettoVerifiche \(scritto nel recap\)\./);
   assert.match(out, /#902 passa al controllo di sicurezza; quello che resta va in #902\.1\./);
   const n = s.corpi.length;
-  assert.equal(await M.main(['l5', 'approva'], CHIAVE), 1);
-  assert.equal(await M.main(['l4', 'salta', '901'], CHIAVE), 1);
   assert.equal(await M.main(['bilanci', '--tetto', 'tanti'], CHIAVE), 1);
   assert.equal(await M.main(['passa'], CHIAVE), 1);
   assert.equal(s.corpi.length, n);
+});
+
+test('#3160: il sì a una fusione ferma e il salto di un controllo bocciato li dà solo l\'owner: non partono, e il ruolo non li promette', async (t) => {
+  const s = serverFinto(t, {
+    'l5.approva': [200, { ok: true, numero: '#900', repo: 'app', result: 'merged' }],
+    'l4.salta': [200, { ok: true, numero: '901', esito: 'attesa_unit' }],
+  });
+  assert.equal(await M.main(['l5', 'approva', 'r1'], CHIAVE), 1);
+  assert.equal(await M.main(['l4', 'salta', '901', 'b'.repeat(40)], CHIAVE), 1);
+  assert.deepEqual(s.corpi, [], 'al server non arriva niente');
+  const err = s.err.join('\n');
+  assert.match(err, /il sì a una fusione ferma lo dà solo l'owner, da Gestione/);
+  assert.match(err, /lo salta solo l'owner, da Gestione; se il rilievo regge: l4 rimanda/);
+  const ruolo = RUOLO.replace(/\s+/g, ' ');
+  assert.doesNotMatch(ruolo, /l5 approva|l4 salta|li approvi tu|approvare \*\*L5\*\*/);
+  assert.match(ruolo, /Il sì a una fusione ferma e il salto di un controllo bocciato li dà solo l'owner/);
+  assert.match(ruolo, /`l4 rimanda <N> <sha> -`/);
 });
 
 test('#2921: l4 rimanda manda numero, sha e cosa correggere da stdin; senza sha o senza testo non parte', async (t) => {
