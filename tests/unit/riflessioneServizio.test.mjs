@@ -111,8 +111,8 @@ test('fuori dall’elenco dell’argomento non parte niente, nemmeno se la giorn
 test('una parola non chiesta, che non trova niente o già tolta dall’utente non si impara', async () => {
   await visita('Enel Energia, bolletta di novembre');
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
-  await Registro.con({ via: 'interfaccia', dove: 'preferences' }, () => S.updateSettings({ paroleBarra: { 'corrente = bolletta': 2 } }));
-  await Registro.con({ via: 'interfaccia', dove: 'preferences' }, () => S.updateSettings({ paroleBarra: {} }));
+  await Registro.con({ via: 'riflessione' }, () => S.updateSettings({ paroleBarra: { 'corrente = bolletta': 2 } }));
+  await Registro.annulla((await Registro.tutti()).pop().id, { via: 'interfaccia', dove: 'newtab' });
   copione = [[parola('banca = enel energia'), parola('corrente = zzz inesistente'), parola('corrente = bolletta')]];
   await parti();
   assert.deepEqual(eseguite, []);
