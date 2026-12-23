@@ -145,7 +145,7 @@ test('«disegnami un gatto» coi crediti: l\'attesa, poi l\'immagine, e il costo
   expect(prima).toBe(0);
   expect(Math.round(await settimana(h))).toBe(Math.round((COSTO / LIMITE) * 100));
   const voce = await app.evaluate(async () => {
-    const tutte = await globalThis.SN_HISTORY.getAll();
+    const tutte = await globalThis.SN_HISTORY.list();
     return tutte.find((v) => v.action === 'image_gen');
   });
   expect(voce.costEur).toBeGreaterThan(0);
