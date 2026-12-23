@@ -89,6 +89,6 @@
   }
 
   global.SN_SCARICAMENTI_AVANZAMENTO = {
-    FINESTRA_MS, campiona, velocita, restano, peso, testoVelocita, testoResto, velocitaEResto,
+    FINESTRA_MS, campiona, velocita, restano, peso, percentuale, statoAParole, testoVelocita, testoResto, velocitaEResto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
