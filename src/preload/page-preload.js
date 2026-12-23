@@ -475,8 +475,9 @@ try {
 const broadcastListeners = new Set();
 // #407 — messaggi che devono SVEGLIARE un riquadro: senza, resterebbe in lingua originale
 // sotto un avviso che dice «fatto». Valore letterale: qui SN_MSG non è ancora caricato.
-// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere.
-const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata']);
+// Una scheda trascinata sopra il riquadro (#2084) lo sveglia: il suo campo la deve poter ricevere. Una combinazione di
+// tasti (#2556): la manda il main a quello sotto il puntatore.
+const WAKE_BROADCASTS = new Set(['frame_translate', 'scheda_trascinata', 'combinazione_esegui']);
 
 // #503 — il giudizio di chi ospita il riquadro, arrivato per lettera dalla finestra madre (translatePage.js lo
 // scrive con la stessa chiave). Un riquadro che lei non vede non si sveglia, non risponde al conto e non si paga.
