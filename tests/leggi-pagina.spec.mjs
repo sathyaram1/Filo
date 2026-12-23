@@ -483,7 +483,10 @@ test('oltre l\'ultimo pezzo di una scheda letta in parte e senza copia, al model
 <p>ULTIMA_RIGA consegnata il 27 settembre</p></main></body></html>`);
   await apriInSecondoPiano(app, url);
   await reteDiProva(app, { vietata: true });
-  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.scheda = -1; });
+  await app.evaluate(() => {
+    globalThis.SN_LETTURA_PAGINE._tempi.scheda = -1;
+    globalThis.SN_LETTURA_PAGINE._dip.scaricaPerScheda = async () => { throw new Error('rete giù'); };
+  });
   await stubModello(app, [
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url, da: 10_000_000 } }] },
     { finale: { cerca: '(prima parte)', testo: 'RISPOSTA: letta la $1.' } },
