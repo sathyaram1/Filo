@@ -336,11 +336,11 @@
   function passo() {
     const c = corrente;
     if (!c) return;
-    if (!c.el.isConnected || attivo() !== c.el || !idoneo(c.el)) { chiudi(); return; }
+    if (!c.el.isConnected || attivo() !== c.el || tipoDi(c.el) !== c.tipo) { chiudi(); return; }
     invia('posto');
   }
 
-  function inizia(el) {
+  function inizia(el, tipo) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
     corrente = { el, dati, firma: '', muto: false, dalUtente: dalUtente(el), ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
