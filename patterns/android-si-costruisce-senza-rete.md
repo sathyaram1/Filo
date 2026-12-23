@@ -136,7 +136,14 @@ d'uso: in cloud quegli indirizzi sono chiusi.
 - 22 e 23/12, plugin Android 9.5.3, Kotlin 2.4.21, Robolectric 4.18.1, compileSdk
   37.2, da cartelle vuote e scaricando con Gradle: da 3 minuti e mezzo a mai. Nelle
   ultime quattro si è sempre fermato.
-- MISURE_NUOVE
+- 23/12, stesso progetto, col deposito: due preparazioni da cartelle vuote, tutte e
+  due riuscite, in 8 minuti e mezzo (20 giri) e in 13 e mezzo (23 giri). SDK in
+  10–17 s, 796 file su 797 in 3–8 minuti, l'archivio da 249 MB per ultimo, prova
+  senza rete 90–100 s. SDK 0,5 GB, deposito 0,5 GB, cartella di Gradle intera
+  1,4 GB. A deposito pieno 0,2 s; con le librerie già lì ma un progetto cambiato,
+  15–25 s.
+- Riscrittura delle impronte: 11–12 minuti, 41 lanci. Rifatta a libreria ferma dà
+  le stesse 799 impronte.
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Cosa in routine non si verifica
