@@ -188,7 +188,6 @@
 
   // ── La riga del mattino ──────────────────────────────────────────────────────
   // Voci: { id, k: 'fatta' | 'proposta', testo, fonte, perche, argomento, titolo, cambi?, azione?, stato? }.
-  const aperte = (voci) => (Array.isArray(voci) ? voci : []).filter((v) => v && (v.k === 'fatta' || (v.k === 'proposta' && v.stato !== 'no')));
   function quando(ts) {
     const h = new Date(ts).getHours();
     return h >= 20 || h < INIZIO_GIORNO + 2 ? 'Stanotte' : 'Mentre non c’eri';
