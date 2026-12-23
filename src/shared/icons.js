@@ -1043,6 +1043,8 @@
     alarm:        (size) => wrap(alarm, { size }),
     alarmOff:     (size) => wrap(alarmOff, { size }),
     alarmShift:   (size) => wrap(alarmShift, { size }),
+    posponi5:     (size) => wrap(posponi5, { size }),
+    posponi10:    (size) => wrap(posponi10, { size }),
     pin:          (size) => wrap(pin, { size }),
     searchWeb:    (size) => wrap(searchWeb, { size }),
     checklist:    (size) => wrap(checklist, { size }),
