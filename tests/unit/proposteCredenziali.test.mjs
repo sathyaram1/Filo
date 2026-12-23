@@ -33,7 +33,18 @@ test('alla scelta esce solo il valore del campo scelto, e niente se l’origine 
   assert.deepEqual(valori(r, { tipo: 'password' }), ['Segreta!2026']);
   for (const origine of ['https://altro.it', 'http://esempio.it', '']) assert.deepEqual(valori(r, { tipo: 'password', origine }), [], origine);
   assert.deepEqual(valori({ tipo: 'accessi', id: 'via' }, { tipo: 'password' }), [], 'cancellata nel frattempo');
-  assert.deepEqual(P.tipiDi(r, { cassa }), ['utente', 'email', 'password']);
+  assert.deepEqual(P.tipiDi(r, { cassa }), ['utente', 'email', 'identificativo', 'password']);
+});
+
+test('sul campo del codice cliente si propone il nome salvato, non l’email dell’account', () => {
+  assert.deepEqual(righe({ tipo: 'identificativo' }, { email: 'io@x.it' }).map((r) => [r.tipo, r.testo]), [['accessi', 'anna'], ['accessi', 'bruno']]);
+});
+
+test('dove il civico ha un campo suo la via si propone senza, e la riga dice ancora quale indirizzo è', () => {
+  const [r] = righe({ tipo: 'indirizzo.via', forma: 'via' });
+  assert.equal(r.testo, 'Via Roma');
+  assert.match(r.dettaglio, /Via Roma 1/);
+  assert.deepEqual(valori(r, { tipo: 'indirizzo.civico' }), ['1']);
 });
 
 test('una carta solo su https o sul proprio computer, col numero coperto nella riga', () => {
