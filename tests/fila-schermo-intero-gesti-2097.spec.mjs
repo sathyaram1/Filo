@@ -215,7 +215,7 @@ test('tasto destro sul «+»: il suo menu, e «Riapri scheda chiusa» la riapre'
   const n = await quante(app);
   await fila.locator('.tab', { hasText: 'Da riaprire' }).click({ button: 'middle' });
   await expect.poll(() => quante(app), { timeout: 4000 }).toBe(n - 1);
-  await fila.locator('.tab-new').click({ button: 'right' });
+  await fila.locator('#nuova').click({ button: 'right' });
   await aspettaGriglia(app, ['Riapri scheda chiusa']);
   await scegli(app, 'Riapri scheda chiusa');
   await expect.poll(() => quante(app), { timeout: 8000 }).toBe(n);
