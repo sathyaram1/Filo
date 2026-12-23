@@ -17,6 +17,7 @@ test('il lettore gira su Haiku, legge soltanto e non lancia altri sotto-agenti',
   assert.deepEqual(campo('name'), ['lettore']);
   assert.deepEqual(campo('model'), ['haiku']);
   assert.deepEqual(campo('tools'), ['Read, Grep, Glob'], 'niente Agent, Bash, Edit o Write: Haiku solo come lettore');
+  assert.deepEqual(campo('autoCompactWindow'), ['100000'], 'oltre i 100.000 token Haiku costa cinque volte tanto');
 });
 
 test('chi delega una lettura sa che va al lettore, e il giudizio resta a lui', () => {
