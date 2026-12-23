@@ -1162,11 +1162,13 @@ async function scriviAvviso(caso, versione) {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.addNotification) return;
     const gia = await FiloMem.listNotifications({ includeDismissed: true });
-    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione)) return;
+    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione)) return false;
     await FiloMem.addNotification({ kind: caso.kind || 'alert', action: { tipo: caso.tipo, versione }, text: caso.testo(versione) });
     annunciaHome();
+    return true;
   } catch (e) {
     console.error('[updater] avviso aggiornamento non scritto:', e?.message || e);
+    return false;
   }
 }
 
