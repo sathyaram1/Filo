@@ -128,6 +128,19 @@ test('chi la finestra la vuole è in elenco, col motivo', () => {
   assert.deepEqual(trovati, Object.fromEntries(Object.entries(FINESTRA_VOLUTA).map(([f, [n]]) => [f, n])));
 });
 
+test('uno script che un workflow copia da solo non importa lanci-nascosti, che là non c\'è', () => {
+  const dir = join(ROOT, '.github', 'workflows');
+  const soli = new Set();
+  for (const f of readdirSync(dir)) {
+    for (const riga of readFileSync(join(dir, f), 'utf8').split('\n')) {
+      if (!/^\s*cp scripts\/|git show "[^"]*:scripts\//.test(riga)) continue;
+      for (const m of riga.matchAll(/scripts\/[\w/-]+\.m?js/g)) soli.add(m[0]);
+    }
+  }
+  assert.ok(soli.has('scripts/segna-stabile.mjs') && soli.has('scripts/npm-ci-ritenta.mjs'), 'le copie dei workflow si leggono');
+  assert.deepEqual([...soli].filter((f) => /lanci-nascosti/.test(readFileSync(join(ROOT, f), 'utf8'))), []);
+});
+
 test('lanci-nascosti aggiunge windowsHide in ogni forma di chiamata, e chi passa false lo tiene', (t) => {
   const L = createRequire(import.meta.url)(join(ROOT, 'scripts', 'lib', 'lanci-nascosti.cjs'));
   const visti = [];
