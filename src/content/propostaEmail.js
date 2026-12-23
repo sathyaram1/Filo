@@ -73,6 +73,8 @@
   const percorso = (e) => { try { return e.composedPath(); } catch (_) { return []; } };
   const recente = (g, el) => !!g && performance.now() - g.t < GESTO_MS && g.p.includes(el);
 
+  // La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): né il fuoco dato dalla pagina, anche
+  // cliccando un'etichetta che lei disegna dove vuole, né le battute dicono che il campo si vede.
   function premuto(e) {
     if (!e.isTrusted) return;
     const p = percorso(e);
