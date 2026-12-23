@@ -240,7 +240,7 @@ test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo 
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
   expect((await rifletti(app)).perche).toBe('in uso');
-  await app.evaluate(() => globalThis.SN_RIFLESSIONE_MAIN.imposta({ fermo: () => 26 * 60 }));
+  await app.evaluate(() => globalThis.SN_RIFLESSIONE_MAIN.imposta({ fermo: () => 26 * 60, stima: async () => 0.02 }));
   expect((await rifletti(app)).esito).toBe('finita');
   expect(await app.evaluate(() => globalThis.__rifl.chiamate.length)).toBe(0);
 
