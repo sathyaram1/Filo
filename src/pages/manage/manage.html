@@ -2702,6 +2702,20 @@
           </label>
           <p class="mg-auto-block-desc mg-rt-stato" id="mgIpMsg-mazzi" role="status"></p>
         </section>
+        <!-- Le versioni ritirate (#2120): manageVersioniRitirate.js. -->
+        <section class="mg-auto-block" id="mgVrBlocco" hidden>
+          <label class="mg-auto-field-label" for="mgVrNumero"
+            title="Filo non scarica e non installa più una versione ritirata, nemmeno se è già pronta. Chi ce l’ha riceve un avviso e poi la versione che la sostituisce.">Versioni ritirate</label>
+          <form class="mg-auto-field-row" id="mgVrForm">
+            <input type="text" id="mgVrNumero" class="mg-auto-number mg-auto-number--largo" list="mgVrPubblicate"
+              placeholder="0.3.12" autocomplete="off" spellcheck="false" aria-describedby="mgVrMsg" />
+            <datalist id="mgVrPubblicate"></datalist>
+            <button type="submit" class="sn-btn" id="mgVrRitira">Ritira</button>
+            <button type="button" class="sn-btn sn-btn-secondary" id="mgVrRiprova" hidden>Riprova</button>
+          </form>
+          <p class="mg-auto-block-desc mg-rt-stato" id="mgVrMsg" role="status"></p>
+          <div id="mgVrElenco"></div>
+        </section>
       </div>
     </section>
 
