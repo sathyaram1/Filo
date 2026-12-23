@@ -35,7 +35,7 @@ test('dopo un accesso che cambia pagina Filo chiede, e al sì la password c\'è;
   const ancora = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
   await entra(ancora, { u: 'anna', p: SEGRETO });
   await ancora.waitForURL(poi);
-  await ancora.waitForTimeout(2500);
+  await ancora.waitForTimeout(NIENTE_MS);
   expect(await domande()).toHaveLength(1);
 
   const nuova = await testServer.openReady(openTab, modulo(`location.href='${poi}'`));
