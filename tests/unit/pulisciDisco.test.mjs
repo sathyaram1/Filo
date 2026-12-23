@@ -103,7 +103,22 @@ function scena() {
   return { filo, server, wt, wtServer, via, restano, fuori, righe, dep };
 }
 
-const DISCO_PIENO = () => ({ bavail: 2, bsize: 1024 ** 3, blocks: 476 });
+test('una cartella fusa e ferma resta finché ha una domanda per l\'owner da aprire: sta solo lì; aperta, se ne va', async () => {
+  const s = scena();
+  const f = join(s.wt.verificata, '.claude', 'verify-local.json');
+  const corretto = { level: 2, sede: 'i', decision: true, inCorrezione: true, text: 'A o B?', domanda: { titolo: 'A o B?', opzioni: [] } };
+  const conDomanda = { feedbackId: 'f', derived: [corretto] };
+  scrivi(f, JSON.stringify({ 'claude/verificata': conDomanda }));
+  await main(['--togli'], s.dep(DISCO_LARGO));
+  assert.ok(existsSync(f), 'la pulizia ha buttato la domanda');
+  assert.match(riga(s.righe, rel('verificata')), /domande per l'owner non ancora aperte \(claude\/verificata\): da lì, node scripts\/verify-local\.mjs domande/);
+  // Aperta la sua; quella di un ramo che non c'è più da lì non si può aprire, e non tiene la cartella.
+  scrivi(f, JSON.stringify({ 'claude/verificata': { ...conDomanda, domandeAperte: [{ chiave: chiaveRilievo(corretto), id: 'D-9' }] }, 'claude/cancellato': conDomanda }));
+  await main(['--togli'], s.dep(DISCO_LARGO));
+  assert.ok(!existsSync(s.wt.verificata), s.righe.join('\n'));
+});
+
+const DISCO_PIENO =() => ({ bavail: 2, bsize: 1024 ** 3, blocks: 476 });
 const DISCO_LARGO = () => ({ bavail: 200, bsize: 1024 ** 3, blocks: 476 });
 const riga = (righe, pezzo) => righe.find((r) => r.includes(pezzo)) || '';
 const rel = (...p) => join('.claude', 'worktrees', ...p);
