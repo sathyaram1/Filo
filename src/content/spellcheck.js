@@ -4045,7 +4045,7 @@
     if (!pezzo) return { manca: true };
     const nuovo = String(dopo == null ? '' : dopo);
     const { testo, riporta } = testoDaControllare(el);
-    const trovato = cercaPezzo(testo, pezzo, Number(vicinoA) || 0);
+    const trovato = global.SN_PEZZO_NEL_TESTO.cerca(testo, pezzo, Number(vicinoA) || 0);
     const r = trovato ? riporta([trovato])[0] : null;
     if (!r) return { manca: true };
     const campo = getEditableText(el);
