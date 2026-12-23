@@ -1069,23 +1069,17 @@
     delete e.remainingMs;
     if (t.kind !== 'alarm') e.durataMs = ripeti ? dur : durataTimer(t) || dur;
     if (ripeti) e.startedAt = new Date(now).toISOString();
+    // Posposta prima di suonare, la volta di oggi diventa la posposta: quella di sempre salta alla volta dopo.
+    const resta = allaVoltaDopo(t, now, { salta: true });
     if (isRecurring(t)) {
-      // Posposta prima di suonare, la volta di oggi diventa la posposta: quella di sempre passa alla volta dopo.
-      const nx = !t.ringing && fine > now ? nextAlarmOccurrence(t, fine + 1000)
-        : fine > now ? fine : nextAlarmOccurrence(t, now);
-      const resta = { ...t, ringing: false, ...(nx ? { endsAt: new Date(nx).toISOString() } : {}) };
-      delete resta.suonaDa;
-      next[idx] = resta;
       delete e.repeat;
       delete e.atTime;
-      e.id = uuid();
-      next.splice(idx, 0, e);
-    } else {
-      next[idx] = e;
     }
+    if (resta) e.id = uuid();
+    next.splice(idx, 1, e, ...(resta ? [resta] : []));
     await setRaw(KEYS.FILO_TIMERS, next);
     await setRaw(KEYS.FILO_DASHBOARD_CACHE, null);
-    return { timer: e, list: next };
+    return { timer: e, resta, list: next };
   }
 
   async function listNotifications({ includeDismissed = false } = {}) {
