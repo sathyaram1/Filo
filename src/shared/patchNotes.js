@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.36', date: '2026-12-23',
+      features: [
+        { testo: 'Anche un messaggio o un commento scritto negli editor dei siti, quelli col testo formattato, torna dopo una ricarica o una scheda riaperta, come testo semplice. Se il sito ha già salvato la sua bozza, vince la sua.', segnalazione: 2378 },
+      ],
       fixes: [
         { testo: 'Una riga della memoria cancellata per sempre sparisce anche da quello che Filo aveva appena riletto o usato in chat: dal messaggio dopo non la vede più. I messaggi in cui gliel\'avevi detta tu restano nella chat.', segnalazione: 3267 },
       ],

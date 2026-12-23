@@ -34,6 +34,93 @@ test('la firma descrive solo i campi di testo libero', () => {
   assert.equal(R.firmaPulita({ tag: 'input', id: 'x'.repeat(5000) }).id.length, 200);
 });
 
+// #2378.2 — gli editor dei siti.
+test('un editor ha una firma sua, che non si abbina mai a una casella con la stessa etichetta', () => {
+  assert.deepEqual(R.firmaPulita({ tag: 'EDITOR', tipo: 'text', etichetta: 'Scrivi un messaggio', ordine: 1 }),
+    { tag: 'editor', tipo: '', id: '', nome: '', etichetta: 'Scrivi un messaggio', ordine: 1, contesto: '' });
+  const salvati = [{ firma: firma({ tag: 'editor', etichetta: 'Messaggio' }), valore: 'dall\'editor' }];
+  assert.deepEqual(R.abbina(salvati, [{ indice: 0, firma: firma({ etichetta: 'Messaggio' }) }]), []);
+  assert.deepEqual(R.abbina(salvati, [{ indice: 3, firma: firma({ tag: 'editor', etichetta: 'Messaggio', ordine: 2 }) }]).map((f) => f.indice), [3]);
+});
+
+test('un editor si tiene fuori dai documenti, dalle chat senza conversazione nell\'indirizzo e dalle app che aprono i loro posti nell\'ancora', () => {
+  // Il nome di un punto della pagina non è un posto dell'app.
+  for (const a of ['#commenti', '#comment-123', '#Più_letti', '#_top']) assert.equal(R.editorAmmesso(`https://blog.esempio.it/post${a}`), true, a);
+  for (const a of ['#/chat', '#!/stanza', '#@mario', '#-100123', '#123', '#a=1&b=2', '#inbox/FMfcg', '#stanza:server', '#%E0%A4%A']) {
+    assert.equal(R.editorAmmesso(`https://chat.esempio.it/${a}`), false, a);
+  }
+  for (const u of ['https://chatgpt.com/c/123', 'https://www.youtube.com/watch?v=abc', 'https://discord.com/channels/1/2',
+    'https://www.reddit.com/r/italy/comments/x/titolo/', 'https://forum.esempio.it/discussione/7#']) assert.equal(R.editorAmmesso(u), true, u);
+  for (const u of ['https://docs.google.com/document/d/1/edit', 'https://www.notion.so/pagina', 'https://acme.atlassian.net/wiki/x',
+    'https://web.whatsapp.com/', 'https://web.telegram.org/k/', 'https://esempio.it/wp-admin/post.php', 'https://app.esempio.it/#/chat/3',
+    'https://web.telegram.org.esempio.it/#@mario', 'filo://newtab/', 'non un indirizzo', '']) assert.equal(R.editorAmmesso(u), false, u);
+  // Un dominio che finisce allo stesso modo non è quel sito.
+  assert.equal(R.editorAmmesso('https://mynotion.so/x'), true);
+});
+
+test('la bozza del sito vince su quella di Filo: la lascia, la toglie accanto alla sua, o la rimette se il sito svuota', () => {
+  assert.deepEqual(R.dopoIlSito('mio', 'mio'), { esito: 'resta' });
+  assert.deepEqual(R.dopoIlSito('mio', ' \n'), { esito: 'ritenta' });
+  assert.deepEqual(R.dopoIlSito('mio', 'del sito'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio testo', 'mio testo\nbozza'), { esito: 'togli', da: 0, a: 10 });
+  assert.deepEqual(R.dopoIlSito('mio testo', 'bozza\nmio testo'), { esito: 'togli', da: 5, a: 15 });
+  // Dentro una riga più lunga è la bozza del sito che la continua (il messaggio finito dal telefono): resta intera.
+  assert.deepEqual(R.dopoIlSito('Ciao Marta', 'Ciao Marta, ci vediamo alle otto'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio', 'bozzamio'), { esito: 'lascia' });
+  assert.deepEqual(R.dopoIlSito('mio', 'mio caro\nmio'), { esito: 'togli', da: 8, a: 12 });
+  // Il sito ha aggiunto solo un a capo: niente da ritirare.
+  assert.deepEqual(R.dopoIlSito('mio', 'mio\n\n'), { esito: 'resta' });
+});
+
+test('a un editor il nome non basta: quello che aveva sopra si deve ritrovare, magari più su', () => {
+  const sopraAnna = 'allora stasera vieni a cena da noi oppure rimandiamo a domani';
+  const ed = (x) => firma({ tag: 'editor', etichetta: 'Scrivi un messaggio', sola: 'e', ...x });
+  const salvati = [{ firma: ed({ contesto: sopraAnna }), valore: 'arrivo alle otto' }];
+  const qui = (contesto, sopra) => R.abbina(salvati, [{ indice: 0, firma: { ...ed({ contesto }), sopra } }]).length;
+  assert.equal(qui(sopraAnna, ''), 1);
+  // Un'altra conversazione aperta allo stesso indirizzo, con qualche parola in comune.
+  const ufficio = 'buongiorno, il preventivo per la caldaia da noi è pronto, lo mando domani al vostro ufficio';
+  assert.equal(qui(ufficio, ufficio), 0);
+  // La stessa con altri messaggi arrivati nel frattempo.
+  const nuovi = 'porta anche il pane se passi dal forno e poi chiama la zia che ti cerca';
+  assert.equal(qui(nuovi, `ciao ${sopraAnna} 12:31 ${nuovi}`), 1);
+  // Un testo tenuto senza niente sopra vale come prima.
+  assert.equal(R.abbina([{ firma: ed({}), valore: 'x' }], [{ indice: 0, firma: ed({ contesto: nuovi }) }]).length, 1);
+  assert.equal(R.ritrova('due parole', 'solo una parola'), false);
+  assert.equal(R.ritrova('due parole', 'qui ci sono due parole'), true);
+});
+
+test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
+  require('../../src/content/editorDelSito.js');
+  const { aPezzi } = globalThis.SN_EDITOR_SITO;
+  assert.deepEqual(aPezzi('corto'), ['corto']);
+  for (const t of ['una frase lunga del messaggio\n'.repeat(300), '😀'.repeat(2000), `a${'😀'.repeat(2000)}`, ' '.repeat(3000), 'parola'.repeat(900)]) {
+    const p = aPezzi(t);
+    assert.equal(p.join(''), t);
+    assert.ok(p.length > 1 && p.every((x) => x && x.length <= 1000));
+    assert.ok(p.every((x) => x.isWellFormed?.() ?? true));
+  }
+  // Uno spazio o un a capo in cima a un incolla molti editor lo buttano.
+  assert.ok(aPezzi('una frase lunga del messaggio\n'.repeat(300)).every((x) => /^\p{L}/u.test(x)));
+});
+
+test('due editor sono gemelli solo se nome e contesto sono gli stessi, e il contesto si legge per ultimo', () => {
+  const ed = (x) => firma({ tag: 'editor', etichetta: 'Commenta', contesto: 'la torta di mele', ...x });
+  assert.equal(R.gemelli(ed({ ordine: 1 }), ed({ ordine: 4 })), true);
+  assert.equal(R.gemelli(ed({}), ed({ contesto: 'il treno per bologna' })), false);
+  assert.equal(R.gemelli(ed({}), ed({ id: 'altro' })), false);
+  assert.equal(R.gemelli(ed({}), firma({ etichetta: 'Commenta', contesto: 'la torta di mele' })), false);
+  // Un nome lunghissimo si accorcia da tutte e due le parti.
+  assert.equal(R.gemelli(ed({ nome: 'x'.repeat(300) }), ed({ nome: 'x'.repeat(400) })), true);
+  let letti = 0;
+  const pigro = ed({ id: 'uno' });
+  Object.defineProperty(pigro, 'contesto', { get: () => { letti++; return ''; } });
+  assert.equal(R.gemelli(pigro, ed({ id: 'due' })), false);
+  assert.equal(letti, 0);
+  assert.equal(R.stesseParole('Il post 12 · ieri', 'il post, 13 ieri'), true);
+  assert.equal(R.stesseParole('la torta', 'il treno'), false);
+});
+
 test('al ritorno ogni testo va nel suo campo: per id, per nome nell\'ordine della pagina, per etichetta', () => {
   const salvati = [
     { firma: firma({ tag: 'input', id: 'oggetto', ordine: 0 }), valore: 'Oggetto' },
@@ -378,4 +465,31 @@ test('una durata accorciata toglie subito il testo che è già oltre', async () 
   impostazioni = { testoDeiCampi: { giorni: 1 } };
   Testo.impostazioni(impostazioni);
   assert.deepEqual((await leggi(s)).campi, []);
+});
+
+test('il main non tiene né restituisce un editor dove la regola non lo ammette, e le caselle lì restano', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'editor.json'));
+  const editor = (valore) => ({ firma: { tag: 'editor', etichetta: 'Messaggio', ordine: 0 }, valore });
+  const chat = mittente('https://chat.esempio.it/stanza/4');
+  await scrivi(chat, [editor('dall\'editor'), campo('dalla casella')]);
+  assert.deepEqual((await leggi(chat)).campi.map((c) => c.valore).sort(), ['dall\'editor', 'dalla casella']);
+  // La stessa pagina con un'ancora da app: l'editor non torna, la casella sì.
+  assert.deepEqual((await leggi(mittente('https://chat.esempio.it/stanza/4#/altra'))).campi.map((c) => c.valore), ['dalla casella']);
+  const wa = mittente('https://web.whatsapp.com/');
+  await scrivi(wa, [editor('a Marco'), campo('casella')]);
+  assert.deepEqual((await leggi(wa)).campi.map((c) => c.valore), ['casella']);
+});
+
+test('un messaggio inviato mentre l\'indirizzo cambiava lascia la pagina di partenza; un altro sito non toglie niente', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'partito.json'));
+  const firmaEd = { tag: 'editor', etichetta: 'Messaggio', ordine: 0 };
+  const nuova = mittente('https://chat.esempio.it/nuova');
+  await scrivi(nuova, [{ firma: firmaEd, valore: 'prima domanda' }]);
+  const parte = (da) => Testo.daContenuto({ fase: 'partito', pagina: 'https://chat.esempio.it/nuova', firme: [firmaEd] }, mittente(da));
+  await parte('https://altro.esempio.it/');
+  assert.equal((await leggi(nuova)).campi.length, 1);
+  await parte('https://chat.esempio.it/c/12');
+  assert.equal((await leggi(nuova)).campi.length, 0);
 });

@@ -18,6 +18,56 @@
   // Solo i campi dove si scrive testo libero: una data, un colore o una casella hanno il loro modo di tornare.
   const TIPI = /^(text|email|url|tel|number)$/;
 
+  // Gli editor dei siti (#2378.2), un messaggio o un commento a testo formattato, tornano come testo semplice: la firma
+  // ha un tag suo, così non si abbinano mai a una casella.
+  const EDITOR = 'editor';
+  // Qui un editor non si tocca: i documenti hanno il loro salvataggio e una forma che il testo semplice perderebbe; le
+  // chat che non dicono nell'indirizzo quale conversazione è aperta lo rimetterebbero in un'altra. Un sito che si
+  // scopre fare male si aggiunge qui.
+  const SITI_SENZA_EDITOR = [
+    'docs.google.com', 'notion.so', 'notion.site', 'officeapps.live.com', 'sharepoint.com', 'onedrive.live.com',
+    'office.com', 'cloud.microsoft', 'atlassian.net', 'paper.dropbox.com', 'quip.com', 'coda.io', 'craft.do',
+    'evernote.com', 'onenote.com', 'overleaf.com', 'slite.com', 'icloud.com', 'figma.com', 'miro.com', 'canva.com',
+    'web.whatsapp.com', 'web.telegram.org', 'teams.microsoft.com', 'teams.live.com',
+  ];
+
+  // Molte app aprono i loro posti nell'ancora (#@nome, #/chat/3): la chiave, che l'ancora la toglie, non saprebbe in
+  // quale si scriveva. Il nome di un punto della pagina (#commenti) non cambia pagina.
+  const PUNTO_DELLA_PAGINA = /^#[\p{L}_][\p{L}\p{M}\p{N}_-]*$/u;
+  function ancoraDaApp(hash) {
+    if (hash.length <= 1) return false;
+    try { return !PUNTO_DELLA_PAGINA.test(decodeURIComponent(hash)); } catch (_) { return true; }
+  }
+  function editorAmmesso(url) {
+    let u = null;
+    try { u = new URL(String(url == null ? '' : url)); } catch (_) { return false; }
+    if (!chiavePagina(u.href) || ancoraDaApp(u.hash)) return false;
+    const host = u.hostname.toLowerCase().replace(/\.$/, '');
+    if (SITI_SENZA_EDITOR.some((d) => host === d || host.endsWith(`.${d}`))) return false;
+    return !/\/wp-admin\//i.test(u.pathname);
+  }
+
+  // Filo ha rimesso `nostro` in un editor e la pagina, senza l'utente, ne ha cambiato il testo in `adesso`: la bozza
+  // del sito vince. 'resta' niente di nuovo; 'ritenta' il sito l'ha svuotato; 'togli' { da, a } il sito ha messo la sua
+  // accanto alla nostra, che se ne va con l'a capo che le separava; 'lascia' l'ha già sostituita. La nostra si riconosce
+  // solo su righe intere: dentro una riga più lunga è la bozza del sito che la continua, e un pezzo tolto la guasta.
+  function dopoIlSito(nostro, adesso) {
+    const n = String(nostro == null ? '' : nostro);
+    const a = String(adesso == null ? '' : adesso);
+    if (a === n) return { esito: 'resta' };
+    if (!/\S/.test(a)) return { esito: 'ritenta' };
+    const intera = (k) => (k === 0 || a[k - 1] === '\n') && (k + n.length === a.length || a[k + n.length] === '\n');
+    let i = n ? a.indexOf(n) : -1;
+    while (i >= 0 && !intera(i)) i = a.indexOf(n, i + 1);
+    if (i < 0) return { esito: 'lascia' };
+    let da = i;
+    let fino = i + n.length;
+    if (a[fino] === '\n') fino++;
+    else if (da > 0 && a[da - 1] === '\n') da--;
+    if (!/\S/.test(a.slice(0, da) + a.slice(fino))) return { esito: 'resta' };
+    return { esito: 'togli', da, a: fino };
+  }
+
   // Le leggono il main e le Preferenze; sui siti nessuno: lì decide il main per ogni frame.
   function opzioni(impostazioni) {
     const t = (impostazioni && impostazioni.testoDeiCampi) || {};
@@ -54,6 +104,21 @@
     for (const w of x) if (y.has(w)) comuni++;
     return comuni / (x.size + y.size - comuni) >= 0.5;
   }
+  const inFila = (s) => String(s || '').toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  // Il testo che stava sopra un editor c'è ancora, magari più su (in una chat sono arrivati altri messaggi): metà delle
+  // sue terne di parole di fila, perché due conversazioni hanno in comune le parole, non le frasi.
+  function ritrova(contesto, sopra) {
+    const c = inFila(contesto);
+    const s = inFila(sopra);
+    if (!c.length || !s.length) return false;
+    const passo = Math.min(3, c.length);
+    const terne = (l) => l.slice(0, l.length - passo + 1).map((_, i) => l.slice(i, i + passo).join(' '));
+    const ci = new Set(terne(s));
+    const mie = terne(c);
+    return mie.filter((t) => ci.has(t)).length >= mie.length / 2;
+  }
+  // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
+  const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
 
   // Quale nome del campo basta da solo a riconoscerlo, detto da chi vede la pagina: 'i' l'id, 'n' il nome, 'e'
   // l'etichetta, 'a' un campo senza nessuna delle tre. Una casella nata a un clic, o con una gemella che cambia solo di
@@ -64,13 +129,13 @@
   const scheletro = (s) => String(s == null ? '' : s).replace(/(?<!\d)\d{1,3}(?!\d)/g, '#');
   const numeroLungo = (s) => /\d{4,}/.test(String(s == null ? '' : s));
 
-  // { tag: 'input'|'textarea', tipo, id, nome, etichetta, ordine, contesto, sola }; null se non descrive un campo di
-  // testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero.
+  // { tag: 'input'|'textarea'|'editor', tipo, id, nome, etichetta, ordine, contesto, sola }; null se non descrive un
+  // campo di testo. Senza `sola` e senza contesto è un testo tenuto prima che esistessero.
   function firmaPulita(f) {
     if (!f || typeof f !== 'object') return null;
     const tag = String(f.tag || '').toLowerCase();
-    if (tag !== 'input' && tag !== 'textarea') return null;
-    const tipo = tag === 'textarea' ? '' : String(f.tipo || 'text').toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea' && tag !== EDITOR) return null;
+    const tipo = tag !== 'input' ? '' : String(f.tipo || 'text').toLowerCase();
     if (tag === 'input' && !TIPI.test(tipo)) return null;
     return {
       tag, tipo, id: corto(f.id), nome: corto(f.nome), etichetta: corto(f.etichetta), ordine: intero(f.ordine),
@@ -85,6 +150,13 @@
     if (!a || !b || a.tag !== b.tag || a.tipo !== b.tipo || a.id !== b.id || a.nome !== b.nome || a.etichetta !== b.etichetta) return false;
     if (SOLA.some((l) => solaDi(a).includes(l) && solaDi(b).includes(l))) return true;
     return a.ordine === b.ordine && (a.contesto || '') === (b.contesto || '');
+  }
+
+  // Due editor che non si distinguono né dal nome né da quello che hanno sopra: lì Filo non rimette niente, non saprebbe
+  // in quale. Il contesto si legge per ultimo, perché la pagina lo calcola a richiesta.
+  function gemelli(a, b) {
+    return !!a && !!b && a.tag === EDITOR && b.tag === EDITOR && a.id === b.id && a.nome === b.nome
+      && a.etichetta === b.etichetta && (a.contesto || '') === (b.contesto || '');
   }
 
   const tipoDi = (f) => `${f.tag}|${f.tipo}`;
@@ -129,14 +201,20 @@
 
   // Quanto un testo sta bene in una casella dello stesso nome: -1 mai. Il contesto diverso esclude (la risposta a un
   // altro messaggio, #2378.1), anche se di caselle ce n'è una sola in quel momento (#3377): lo si passa sopra solo se il
-  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). Contesto e `sola` si leggono solo se servono: la
-  // pagina li calcola a richiesta.
+  // nome basta da solo, prima e adesso (la chat con un messaggio nuovo). A un editor il nome non basta: in una chat che
+  // non dice nell'indirizzo con chi si parla è lo stesso per tutti, e quello che c'era sopra si deve ritrovare (`sopra`,
+  // tutto il testo che lo precede nel suo riquadro). Contesto, `sola` e `sopra` si leggono solo se servono: la pagina li
+  // calcola a richiesta.
   function punti(s, p, lettera) {
     const f = s.firma;
     const posto = f.ordine === p.firma.ordine ? 1 : 0;
     const cs = f.contesto || '';
     if (!cs && typeof f.sola !== 'string') return posto;
-    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) return 2 + posto;
+    if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
+      if (f.tag !== EDITOR || !cs) return 2 + posto;
+      const ora = p.firma.contesto || '';
+      return cs === ora || somiglia(cs, ora) || ritrova(cs, p.firma.sopra) ? 2 + posto : -1;
+    }
     const cp = p.firma.contesto || '';
     return cs === cp ? 2 + posto : somiglia(cs, cp) ? posto : -1;
   }
@@ -223,8 +301,9 @@
   }
 
   global.SN_TESTO_CAMPI = {
-    GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI, CONTESTO_LETTERE,
+    GIORNI, GIORNI_DI_SERIE, VALORE_MAX, CAMPI_PER_PAGINA, TOTALE_MAX, TIPI, CONTESTO_LETTERE, EDITOR, SITI_SENZA_EDITOR,
     opzioni, chiavePagina, firmaPulita, stessaFirma, contestoPulito, solaFra, abbina, pota, aggiorna, pesoTotale,
+    editorAmmesso, dopoIlSito, gemelli, ritrova, stesseParole,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_TESTO_CAMPI;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
