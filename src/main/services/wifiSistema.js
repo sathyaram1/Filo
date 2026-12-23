@@ -356,8 +356,9 @@ nmcli -t -f TYPE device 2>/dev/null | grep -qx wifi || { dice errore nessuna-rad
 if [ "$(nmcli radio wifi 2>/dev/null)" = enabled ]; then dice acceso 1; else dice acceso 0; fi
 dice blocco reti
 nmcli -t -f TYPE,UUID,ACTIVE,NAME connection show 2>&1 | grezzo
-# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione) e l'SSID di ogni connessione salvata.
-if V=$(nmcli -t -f SSID,SIGNAL,SECURITY device wifi list --rescan no 2>/dev/null); then
+# #2395, #2400 — le reti che l'ultima scansione vede (nome, segnale, protezione, frequenza, se è quella in uso) e l'SSID
+# di ogni connessione salvata.
+if V=$(nmcli -t -f SSID,SIGNAL,SECURITY,FREQ,ACTIVE device wifi list --rescan no 2>/dev/null); then
   dice blocco vicine
   printf '%s\n' "$V" | grezzo
   dice blocco ssid
