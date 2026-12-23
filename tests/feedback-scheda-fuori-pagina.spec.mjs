@@ -84,7 +84,7 @@ const BASE = {
   createdAt: '2025-09-01T00:00:00Z',
 };
 
-test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca e premia chi l\'aveva mandata', async ({ app, shell }) => {
+test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca', async ({ app, shell }) => {
   void shell; // attende il boot
   await bancoDiProva(app);
   await metti(app, { ...BASE, status: 'done', resolvedAt: '2026-09-11T10:00:00Z', resolvedInVersion: '0.2.229', userNote: 'sistemato' });
