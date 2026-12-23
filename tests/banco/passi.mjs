@@ -226,10 +226,10 @@ export const PASSI = {
 
   /** Scrive `testo` tasto per tasto in `selettore`, finché `attendi` si vede. */
   async scrivi(ctx, a) {
-    const { selettore = '#input', testo, attendi } = a;
+    const { selettore = '#input', testo, attendi, ritmo = 0 } = a;
     const p = dove(ctx, a);
     await p.locator(selettore).first().click({ timeout: TETTO });
-    await p.keyboard.type(String(testo || ''));
+    await p.keyboard.type(String(testo || ''), { delay: ritmo });
     if (attendi) await p.locator(attendi).first().waitFor({ state: 'visible', timeout: TETTO });
   },
 
@@ -275,7 +275,8 @@ export const PASSI = {
   async chat(ctx, { testo = 'Come sta andando?' } = {}) {
     const p = ctx.pagina;
     const prima = await p.locator('.dash-bubble-filo').count();
-    await p.locator('#input').fill(testo);
+    // Vuoto: manda quello che c'è già scritto.
+    if (testo) await p.locator('#input').fill(testo);
     ctx.inviato = Date.now();
     await p.locator('#sendBtn').click({ timeout: TETTO });
     await p.waitForFunction((n) => document.querySelectorAll('.dash-bubble-filo:not(.dash-bubble-streaming):not(.dash-bubble-pending)').length > n, prima, { timeout: TETTO, polling: 'raf' });
