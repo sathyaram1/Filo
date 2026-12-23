@@ -3010,7 +3010,11 @@
     if (selInfo) {
       const campo = target && target.closest ? target.closest('input, textarea') : null;
       let righe = null;
-      if (!campo) {
+      if (campo) {
+        righe = SpellCheck?.righeNellaCasella?.(campo, campo.selectionStart, campo.selectionEnd) || null;
+        // Il campo intero al posto della sua selezione si contorna: sbiadito, direbbe che si taglia tutto.
+        out.selezioneImprecisa = !righe;
+      } else {
         try {
           const g = window.getSelection();
           if (g && g.rangeCount) righe = [...g.getRangeAt(0).getClientRects()].filter((r) => r.width > 1 && r.height > 1)
