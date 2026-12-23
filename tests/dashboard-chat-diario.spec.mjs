@@ -598,7 +598,7 @@ test('F7 — una mossa senza effetto salvata dalla versione di prima, riaperta, 
   expect(viste[0]).toEqual(['windowFrame',expect.stringMatching(/Sei già nella home$/)]);
   // La frase salvata prima che la barra diventasse le app della home (#2711) si legge con quella di oggi.
   expect(viste[1]).toEqual(['pin',expect.stringMatching(/È già fra le app della home · YouTube$/)]);
-  expect(viste[2]).toEqual(['👤', expect.stringMatching(/Eri già dentro Filo$/)]);
+  expect(viste[2]).toEqual(['user',expect.stringMatching(/Eri già dentro Filo$/)]);
   for (const [, testo] of viste.slice(0, 3)) expect(testo).not.toMatch(/non eseguito|non cambiat|non riuscit|⚠/i);
   // Un guasto vero resta l'avviso.
   expect(viste[3][0]).toBe('⚠');
