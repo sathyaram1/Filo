@@ -49,7 +49,7 @@ test('su Mac la marca passa da xattr sul file finale; un xattr che manca non rom
   const chiamate = [];
   const ok = await DL.marcaOrigine('/Users/a b/Downloads/setup.exe', { hostUrl: HOST }, {
     platform: 'darwin',
-    execFile: (cmd, args, cb) => { chiamate.push([cmd, args]); cb(null); },
+    execFile: (cmd, args, _o, cb) => { chiamate.push([cmd, args]); cb(null); },
   });
   assert.equal(ok, true);
   assert.equal(chiamate.length, 1);
