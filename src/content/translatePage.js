@@ -1255,5 +1255,7 @@
   global.SN_TRANSLATE_PAGE = {
     translatePage, restoreOriginal, hasTranslation,
     isPartial, hasNewContent, canContinue, ricontrolla, showsRestore, missing, total, buildRestoreOriginalItem, daChat, dalTasto,
+    inCorso: () => pageTranslating,
+    suTraduzione: (fn) => { allaTraduzione = fn; },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
