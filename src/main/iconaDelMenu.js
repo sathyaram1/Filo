@@ -23,7 +23,7 @@ async function assegna(azione, valore, { incognito = false } = {}) {
 }
 
 async function blocca(id, si, { incognito = false } = {}) {
-  if (!globalThis.SN_DISPOSIZIONE_ICONE.noto(id)) return { ok: false };
+  if (!globalThis.SN_DISPOSIZIONE_ICONE.esiste(id))return { ok: false };
   const layout = await dalMenu(incognito, () => require('./services/layoutIcone').blocca(id, si, { incognito }));
   return { ok: !!layout };
 }
