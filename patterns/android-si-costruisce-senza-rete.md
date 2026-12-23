@@ -93,8 +93,8 @@ in due forme, 429 e **404 su file che ha**. Il 23/12 lo stesso indirizzo, chiest
 (da 5 a 23 ore), il 404 vero no: è l'unico segno che li distingue.
 
 Il rifiuto vale per tutta la connessione, e quella dopo può andare: ogni giro il
-comando apre poche connessioni nuove con molti file l'una, e in due o tre giri gli
-arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
+comando apre poche connessioni nuove con molti file l'una, e in quattro o cinque
+giri gli arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
 
 I file grandi vengono rifiutati più a lungo. L'archivio di Android per Robolectric
 (249 MB) il 23/12 è arrivato dopo cinque minuti di giri, ed è indispensabile. La
