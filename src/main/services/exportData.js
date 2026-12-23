@@ -506,7 +506,11 @@ const istante = (v) => {
 function unisciAppunti(local, imported, tetto) {
   const qui = Array.isArray(local) ? local : [];
   const tutte = mergeClipboardHistory(qui, Array.isArray(imported) ? imported : []);
-  return entroIlTetto(tutte, qui, { quando: (x) => istante(x && x.ts), chiave: chiaveAppunto, tetto });
+  const quando = (x) => istante(x && x.ts);
+  // Il tetto è anche di peso (#2557): diventa un numero di voci, così chi resta fuori si conta allo stesso modo.
+  const inOrdine = tutte.slice().sort((a, b) => quando(b) - quando(a));
+  const ciStanno = globalThis.SN_CLIPBOARD.entroITetti(inOrdine, { max: tetto > 0 ? tetto : Infinity, byte: costanti().CLIPBOARD_HISTORY_MAX_BYTE }).length;
+  return entroIlTetto(tutte, qui, { quando, chiave: chiaveAppunto, tetto: ciStanno });
 }
 
 function unisciDownload(local, imported, tetto) {
