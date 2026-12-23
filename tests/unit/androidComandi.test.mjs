@@ -57,6 +57,8 @@ prova('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed e
     }
     assert.deepEqual(f.diGradle(), []);
     assert.equal(f.prepara().codice, 0);
+    const inRete = () => f.lanci().filter((l) => l.startsWith('curl https')).length;
+    const prima = inRete();
     assert.ok(togliCartella(join(f.deposito, 'org')));
     for (const comando of Object.keys(COMANDI)) {
       const r = f.lancia(comando);
