@@ -2251,7 +2251,23 @@
     Dispositivi.aggiorna(settings);
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     InProva.aggiorna();
-    if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
+    if (JSON.stringify([settings.scorciatoie || {}, settings.combinazioni || {}]) !== JSON.stringify([scorciatoieSalvate, Combinazioni.salvate()])) disegnaCombinazioni(settings);
+  }
+
+  // Azzerati per sbaglio si rimettono dallo stesso tasto, finché la pagina è aperta.
+  let usiDiPrima = null;
+  async function azzeraUsiIcone() {
+    const b = $('menuIconeAzzera');
+    b.disabled = true;
+    const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.USI_ICONE_AZZERA, ...(usiDiPrima ? { rimetti: usiDiPrima } : {}) })).catch(() => null);
+    b.disabled = false;
+    if (!r || !r.ok) {
+      window.SN_CONFIRM_UI?.toast?.('Non ci sono riuscito: riprova.');
+      return;
+    }
+    usiDiPrima = !usiDiPrima && Object.keys((r.prima && r.prima.conti) || {}).length ? r.prima : null;
+    b.textContent = usiDiPrima ? 'Rimetti i conti di prima' : 'Azzera i conti d\'uso';
+    flashSaved('menuIconeAzzeraHint');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
