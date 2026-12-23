@@ -39,6 +39,14 @@
     try { Promise.resolve(send({ type: MSG.CONTATORI_EVENTO, misura: 'comando-home', cosa, ...(scelta ? { scelta } : {}) })).catch(() => {}); } catch (_) {}
   }
 
+  // Com'è andata, nel filo dell'utente (#3450): la riflessione impara dai comandi che non hanno aperto niente.
+  function segnaNelFilo(testo, risultati) {
+    try { Promise.resolve(send({ type: MSG.FILO_BARRA, testo, dove: 'comando', risultati })).catch(() => {}); } catch (_) {}
+  }
+  // Le parole che la barra ha imparato (impostazione `paroleBarra`): vengono dopo i comandi, i siti e la shell.
+  let parole = null;
+  const imparato = (testo) => global.SN_PAROLE_BARRA.comandoPer(testo, parole);
+
   // Vero se l'account loggato è l'owner (admin): mostra /users in /help. Il gate forte resta nel main e sul server.
   let isOwner = false;
 
