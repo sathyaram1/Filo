@@ -273,15 +273,22 @@
     return riquadro({ titolo: ['Cancellare per sempre le ', { dato: 'pagine' }, ` visitate ${t(periodo, 60)}?`.replace(/ \?$/, '?')], fatti, parole: 'elimina pagine', ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
 
-  // Il livello di autonomia: il nome del livello a cui si va.
-  function livello({ da, a }) {
+  // Il livello di autonomia: il nome del livello a cui si va. Gli esempi sono azioni di costo 1, il solo che oggi parte
+  // da sé (finché manca il guardiano dal 2 in su chiede): li rifà dalla tabella tests/unit/riquadroConferma.test.mjs.
+  const ESEMPI_LIVELLO = 'mettere una sveglia, cambiare il tema, salvare un appunto';
+  function livello({ da, a, dal = null }) {
     const A = global.SN_AUTONOMIA;
     const info = (id) => (A ? A.infoLivello(id) : { nome: String(id || ''), frase: '' });
     const prima = info(da);
     const dopo = info(a);
+    const quando = data(dal);
     return riquadro({
       titolo: [`Passare da ${prima.nome} a `, { dato: dopo.nome }, '?'],
-      fatti: [`Oggi: ${prima.nome}`, `Con ${dopo.nome}: ${dopo.frase}`, 'Per cancellare per sempre o togliere un freno ti chiede comunque, a ogni livello'],
+      fatti: [
+        `Oggi: ${prima.nome}${quando ? `, dal ${quando}` : ''}`, `Con ${dopo.nome}: ${dopo.frase}`,
+        `Da solo farà per esempio: ${ESEMPI_LIVELLO}. ${da === 'conservativo' ? 'Da ora anche dopo aver letto cose scritte da altri' : `Come già con ${prima.nome}`}`,
+        'Per cancellare per sempre o togliere un freno ti chiede comunque, a ogni livello',
+      ],
       parole: `passa a ${dopo.nome}`,
       ok: `Passa a ${dopo.nome}`,
       annulla: `Resta a ${prima.nome}`,
