@@ -417,6 +417,11 @@
       description: 'abbinati; cerca e abbina i nuovi; accensione: collega|chiedi|niente|predefinita.',
       properties: { acceso: B(), dispositivo: S(), collega: B(), dimentica: B(), preferito: B(), rinomina: S(), accensione: S(), elenca: B(), cerca: B(), abbina: B() }, required: [],
     },
+    BATTERIA: {
+      via: ['computer', 'batteria'],
+      description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; chiudi: un programma; sospendi: una scheda.',
+      properties: { modalita: S(), chiudi: S(), sospendi: S() }, required: [],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',
