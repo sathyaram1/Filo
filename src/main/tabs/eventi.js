@@ -954,10 +954,10 @@ class EventiSchede {
           overrideBrowserWindowOptions: { webPreferences: this._preferenzeWeb('about:blank', partition) },
           createWindow: (options) => {
             // Un collegamento (Maiuscolo+clic, target=_blank) non dà una finestra da tenere: la scheda carica da sé.
-            if (!options.webContents) { daLei(this.openTab(url, opzioni)); return undefined; }
-            const id = this.openTab(url || 'about:blank', { ...opzioni, adotta: { webContents: options.webContents, partition, sito: tab.partitionSite } });
+            if (!options.webContents) { daLei(this.openTab(url, { ...opzioni, inGiudizio })); return undefined; }
+            const id = this.openTab(url || 'about:blank', { ...opzioni, inGiudizio, adotta: { webContents: options.webContents, partition, sito: tab.partitionSite } });
             daLei(id);
-            const tenuta = this.tabs.find((t) => t.id === id);
+            const tenuta = this._schedaPerId(id);
             if (tenuta) Object.assign(tenuta, { _nomeFinestra: details.frameName || '', _apertaPer: url || 'about:blank', _chiestaDa: wc, _adottataAlle: Date.now() });
             if (tenuta && opzioni.origine.daSito && this._catDaCoprire(tenuta, url)) tenuta._catAdotta = true;
             return options.webContents;
