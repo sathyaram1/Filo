@@ -76,7 +76,8 @@ async function primaDiLanciare(comando, perimetro, { trashItem = null } = {}) {
   let d = null;
   try { d = C.costoDettaglio(String(comando || ''), perimetro); } catch (_) { d = null; }
   if (!d) return { ok: true, dettaglio: null, cestinati: [] };
-  const cestina = trashItem || ((p) => require('electron').shell.trashItem(p));
+  const Cestino = require('./cestino');
+  const lotto = Cestino.nuovoLotto();
   const cestinati = [];
   for (const f of d.cestino) {
     try {
