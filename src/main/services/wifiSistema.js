@@ -524,7 +524,7 @@ function scansioneMac(righe) {
     }
   }
   // Tutti i nomi nascosti (manca il permesso della posizione): la scansione non dice niente, nessuna rete è lontana.
-  return { attuale, viste: redatti && !viste.length ? null : viste };
+  return { attuale, ...(bandaAttuale ? { banda: bandaAttuale } : {}), viste: redatti && !viste.length ? null : viste };
 }
 
 function interpretaWifiElenco(u, piattaforma) {
