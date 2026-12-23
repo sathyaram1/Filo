@@ -96,14 +96,17 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
 
     execFileSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', remoto, clone]);
     identita(clone, 'nuovo');
-    const t = testoLavoroServer({ clone, canale: '/x/routine-channel.mjs' });
-    const prefisso = `git -C "${clone.split('\\').join('/')}" `;
-    const passo = [...t.slice(t.indexOf('`payload.ripartenza`')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith(prefisso));
-    assert.ok(passo && passo.includes('<tentativo>'), `il passo di git nella ricetta: ${passo}`);
+    const t = testoLavoroServer({ clone, canale: CANALE });
+    const passo = [...t.slice(t.indexOf('`payload.ripartenza`')).matchAll(/`([^`]+)`/g)].map((m) => m[1]).find((c) => c.startsWith('node "'));
+    assert.ok(passo && passo.includes('<tentativo>'), `il passo della ricetta: ${passo}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
-    git(clone, ...passo.slice(prefisso.length).replace('<tentativo>', 'worker/X-1').split(/\s+/));
-    git(clone, 'commit', '-qm', 'il lavoro di prima');
+    // Lo strumento lavora solo in un clone di filo-security: l'indirizzo si cambia a scaricamento fatto.
+    git(clone, 'remote', 'set-url', 'origin', 'https://github.com/sathyaram1/filo-security.git');
+    writeExpectation(vecchio, { branch: 'worker/X-2', id: 'X', tentativi: ['worker/X-1'] });
+    const args = [...passo.replace('<tentativo>', 'worker/X-1').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]).slice(1);
+    execFileSync(process.execPath, args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FILO_REPO_ROOT: vecchio } });
+    assert.equal(git(clone, 'log', '-1', '--format=%s'), 'worker/X-1 portato sul ramo nuovo');
 
     const propri = git(clone, 'rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
     assert.equal(propri.length, 1, 'un solo commit da dichiarare, scritto da chi riparte');
