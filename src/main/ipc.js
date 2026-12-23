@@ -1149,31 +1149,16 @@ function registerIpcHandlers() {
     return { ok: true };
   });
   ipcMain.handle('window:toggle-maximize', (event) => {
-    const win = winFor(event);
-    if (win) {
-      // A schermo intero il quadrato (scoperto con le schede dal bordo alto) non ha niente da massimizzare: ne esce.
-      const tabs = win._filoTabs;
-      if (tabs && tabs.contentFullscreen) tabs.setContentFullscreen(false);
-      else if (win.isMaximized()) win.unmaximize(); else win.maximize();
-    }
+    const win = winFor(event); if (win) ComandiFinestra.alterna(win);
     return { ok: true };
   });
   ipcMain.handle('window:close', (event) => {
-    const win = winFor(event); if (win) win.close();
+    ComandiFinestra.esegui(winFor(event), 'close');
     return { ok: true };
   });
   // #2097 — dal tasto destro sulla fila: la finestra normale (dall'incognito) e l'uscita, come la barra dei menu.
-  ipcMain.handle('window:open-normal', (event) => {
-    if (!winFor(event)) return { ok: false };
-    const w = require('./window').ridaiFinestraNormale();
-    try { if (w && !w.isDestroyed()) { if (w.isMinimized()) w.restore(); w.show(); w.focus(); } } catch (_) {}
-    return { ok: !!w };
-  });
-  ipcMain.handle('window:quit', (event) => {
-    if (!winFor(event)) return { ok: false };
-    require('electron').app.quit();
-    return { ok: true };
-  });
+  ipcMain.handle('window:open-normal', (event) => ComandiFinestra.esegui(winFor(event), 'normal_window'));
+  ipcMain.handle('window:quit', (event) => ComandiFinestra.esegui(winFor(event), 'quit'));
 
   // Require pigro: window.js richiede questo file, e al boot sarebbe un ciclo.
   ipcMain.handle('window:open-incognito', () => {
