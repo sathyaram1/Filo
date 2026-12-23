@@ -125,18 +125,30 @@ export const LISTINO = '2026-12-23';
 
 /** Le versioni che il listino conosce per nome, con la tariffa che devono avere. */
 export const VERSIONI = Object.freeze({
-  opus: { '5-5': 'opus-5-5', 5: 'opus', '4-8': 'opus', '4-7': 'opus', '4-6': 'opus', '4-5': 'opus' },
-  sonnet: { '5-5': 'sonnet', 5: 'sonnet', '4-6': 'sonnet-4', '4-5': 'sonnet-4', 4: 'sonnet-4' },
+  opus: { '5-6': 'opus-5-6', '5-5': 'opus-5-5', 5: 'opus', '4-8': 'opus', '4-7': 'opus', '4-6': 'opus', '4-5': 'opus' },
+  sonnet: { '5-6': 'sonnet-5-6', '5-5': 'sonnet-5-5', 5: 'sonnet', '4-6': 'sonnet-4', '4-5': 'sonnet-4', 4: 'sonnet-4' },
   haiku: { '5-5': 'haiku-5-5', '4-5': 'haiku' },
-  fable: { '5-1': 'fable', 5: 'fable-5' },
-  mythos: { '5-1': 'fable', 5: 'fable-5' },
+  fable: { '5-2': 'fable-5-2', '5-1': 'fable', 5: 'fable-5' },
+  mythos: { '5-2': 'fable-5-2', '5-1': 'fable', 5: 'fable-5' },
 });
 
 /** Il nome di ogni tariffa, per la nota del rapporto. */
 export const NOMI_TARIFFA = Object.freeze({
-  opus: 'Opus 5', 'opus-5-5': 'Opus 5.5', sonnet: 'Sonnet 5', 'sonnet-4': 'Sonnet 4.6',
-  haiku: 'Haiku 4.5', 'haiku-5-5': 'Haiku 5.5', fable: 'Fable 5.1', 'fable-5': 'Fable 5',
+  opus: 'Opus 5', 'opus-5-5': 'Opus 5.5', 'opus-5-6': 'Opus 5.6',
+  sonnet: 'Sonnet 5', 'sonnet-4': 'Sonnet 4.6', 'sonnet-5-5': 'Sonnet 5.5', 'sonnet-5-6': 'Sonnet 5.6',
+  haiku: 'Haiku 4.5', 'haiku-5-5': 'Haiku 5.5', fable: 'Fable 5.1', 'fable-5': 'Fable 5', 'fable-5-2': 'Fable 5.2',
 });
+
+/** Due versioni («5-6», «5»): negativo se `a` è più vecchia. PURA. */
+export function confrontaVersioni(a, b) {
+  const [x, y] = [a, b].map((v) => String(v).split('-').map(Number));
+  return x[0] - y[0] || (x[1] || 0) - (y[1] || 0);
+}
+
+/** La versione più recente che il listino conosce di una famiglia. PURA. */
+export function ultimaVersione(famiglia) {
+  return Object.keys(VERSIONI[famiglia]).sort(confrontaVersioni).pop();
+}
 
 /**
  * La tariffa di un modello. PURA. `known` è falso se il listino non conosce
@@ -145,19 +157,14 @@ export const NOMI_TARIFFA = Object.freeze({
  */
 export function famigliaPrezzo(model) {
   const m = String(model || '').toLowerCase();
-  let key = 'opus';
-  if (/fable|mythos/.test(m)) key = /(fable|mythos)-5(?![-\d])/.test(m) ? 'fable-5' : 'fable';
-  else if (m.includes('opus')) key = /opus-5-5(?!\d)/.test(m) ? 'opus-5-5' : 'opus';
-  else if (m.includes('sonnet')) key = /sonnet-4/.test(m) ? 'sonnet-4' : 'sonnet';
-  else if (m.includes('haiku')) {
-    // Una Haiku di quinta generazione o dopo è più vicina al listino di 5.5 che a quello di 4.5 (dieci volte tanto).
-    const g = /haiku-(\d{1,2})(?!\d)/.exec(m);
-    key = g && Number(g[1]) >= 5 ? 'haiku-5-5' : 'haiku';
-  }
+  const nome = /fable|mythos|opus|sonnet|haiku/.exec(m);
+  if (!nome) return { key: 'opus', known: false, famiglia: '', versione: '' };
+  const famiglia = nome[0];
   // La minore ha una o due cifre: un suffisso di data (otto) non è una versione.
-  const v = /(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(m);
-  const versione = v ? (v[3] ? `${v[2]}-${v[3]}` : v[2]) : '';
-  return { key, known: !!v && VERSIONI[v[1]][versione] === key, famiglia: v ? v[1] : '', versione };
+  const v = new RegExp(`${famiglia}-(\\d{1,2})(?!\\d)(?:-(\\d{1,2})(?!\\d))?`).exec(m);
+  const versione = v ? (v[2] ? `${v[1]}-${v[2]}` : v[1]) : '';
+  const nota = VERSIONI[famiglia][versione];
+  return { key: nota || VERSIONI[famiglia][ultimaVersione(famiglia)], known: !!nota, famiglia, versione };
 }
 
 /**
