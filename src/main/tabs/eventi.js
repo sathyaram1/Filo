@@ -385,13 +385,7 @@ class EventiSchede {
         });
       }
     });
-    if (process.env.NODE_ENV !== 'production') {
-      wc.on('console-message', ({ level, message, lineNumber, sourceId }) => {
-        const tag = { warning: 'warn', error: 'error', info: 'log' }[level] || level || 'log';
-        const src = sourceId ? ` (${sourceId}:${lineNumber})` : '';
-        console.log(`[tab:${tab.id.slice(0, 6)}:${tag}] ${message}${src}`);
-      });
-    }
+    LogPagine.ripeti(wc, `tab:${tab.id.slice(0, 6)}`);
     // Gli errori della pagina partono col feedback mandato da qui (#2117).
     wc.on('console-message', (d) => {
       if (d && d.level === 'error') require('../services/diagnosiFeedback').erroreDellaPagina(wc, d);
