@@ -15,8 +15,9 @@ const TOLTI_MAX = 5000;
 // Ciò che Filo ha spostato da quando è acceso: serve a «rimettilo» senza nome, e su Mac, dove il cestino non dice da
 // dove viene un file.
 const tolti = [];
+let lotti = 0;
 let ultimoLotto = 0;
-const nuovoLotto = () => { ultimoLotto += 1; return ultimoLotto; };
+const nuovoLotto = () => { lotti += 1; return lotti; };
 
 async function numeroDelFile(p) {
   try { return String((await fsp.lstat(p, { bigint: true })).ino); } catch (_) { return ''; }
