@@ -521,13 +521,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       location.assign(el.href);
       return { ok: true, giudizio: g };
     }
-    try { el.scrollIntoView({ block: 'center' }); } catch (_) {}
-    try { el.focus({ preventScroll: true }); } catch (_) {}
-    const pr = { bubbles: true, cancelable: true, composed: true, view: window, button: 0 };
-    for (const tipo of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
-      try { el.dispatchEvent(tipo.startsWith('pointer') ? new PointerEvent(tipo, { ...pr, pointerType: 'mouse', isPrimary: true }) : new MouseEvent(tipo, pr)); } catch (_) {}
-    }
-    el.click();
+    premi(el);
     // Una scelta fatta senza sì è un dato in sospeso come un testo scritto.
     if (g.costo > 0 && g.genere !== 'carrello') partiti(el, tr);
     else if (tr.campo && /^(checkbox|radio)$/.test(tipoDi(el)) && !S.scritti.some((r) => r.deref() === el)) S.scritti.push(new WeakRef(el));
