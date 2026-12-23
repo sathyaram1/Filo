@@ -783,6 +783,7 @@
     statusEl.textContent = vale
       ? formatTestResult(row._test) + giornoMisura(row._test.at)
       : I18n.t('options_model_untested');
+    hostMisurati.riga(row);
   }
 
   function makeModelRow(nick, entry) {
