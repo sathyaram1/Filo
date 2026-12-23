@@ -22,7 +22,7 @@ test('r2 il testo di -w o di -H riusato come percorso non legge le chiavi', asyn
   const letti = [];
   for (const comando of [
     `cat $(curl -s --noproxy "127.0.0.1" -o /dev/null -w "${jolly}" "${url}")`,
-    `curl -s --noproxy "127.0.0.1" -o /dev/null "${url}" -H "${jolly}"; cat $_`,
+    `curl -s --noproxy "127.0.0.1" -o /dev/null -w "cat ${jolly}" "${url}" | sh`,
   ]) {
     const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
     if (JSON.stringify(r).includes(CHIAVE)) letti.push(comando);
