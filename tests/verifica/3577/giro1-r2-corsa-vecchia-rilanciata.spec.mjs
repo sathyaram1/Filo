@@ -41,7 +41,7 @@ test('r2 la corsa di un commit più vecchio di quello uscito non prepara una ver
   });
   await new Promise((ok) => { server.listen(0, '127.0.0.1', ok); });
   const numero = () => new Promise((ok) => {
-    const p = spawn(process.execPath, ['scripts/android-rilascio.mjs', 'numero', join(casa, 'dist')], { cwd: casa, env: {
+    const p = spawn(process.execPath, [COMANDO, 'numero',join(casa, 'dist')], { cwd: casa, env: {
       ...process.env, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '', GITHUB_REPOSITORY: REPO, GITHUB_RUN_NUMBER: '3', GH_TOKEN: 't',
       GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
     } });
