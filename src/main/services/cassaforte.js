@@ -178,6 +178,8 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
     let i = lista.findIndex((x) => UGUALI[tipo](x, nuova));
     // Salvata una volta senza nome utente, e adesso si sa di chi è: è la stessa.
     if (i < 0 && tipo === 'accessi' && nuova.utente) i = lista.findIndex((x) => x.origine === nuova.origine && !x.utente && x.password === nuova.password);
+    // «Conferma che sei tu» chiede solo la password: se è già di qualcuno su questo sito, non è una voce nuova.
+    if (i < 0 && tipo === 'accessi' && !nuova.utente) i = lista.findIndex((x) => x.origine === nuova.origine && x.password === nuova.password);
     if (i >= 0) {
       const c = lista[i];
       const pieni = Object.fromEntries(Object.entries(nuova).filter(([k, v]) => v !== '' && !(k === 'note' && c.note)));
