@@ -559,36 +559,40 @@
 
   // Il campo valutato sta qui, o nella pagina sotto lo strato ({ sotto: numero }): lì lo si legge e corregge chiedendo.
   const campoSotto = (c) => !!(c && typeof c === 'object' && typeof c.sotto === 'string');
-  async function testoDelCampo(c) {
-    if (!campoSotto(c)) return global.SN_SPELLCHECK?.testoDelCampo?.(c) || '';
-    const r = await chiediSotto('campo', { id: c.sotto, cosa: 'testo' });
-    return r && typeof r.testo === 'string' ? r.testo : '';
-  }
-  async function sostituisciNelCampo(c, prima, dopo, vicinoA) {
-    if (campoSotto(c)) {
-      const r = await chiediSotto('campo', { id: c.sotto, cosa: 'sostituisci', prima, dopo, vicinoA });
-      return !r || r.sparito ? { sparito: true } : r;
-    }
-    const SC = global.SN_SPELLCHECK;
-    if (!SC || !c.isConnected) return { sparito: true };
-    return SC.sostituisciNelCampo(c, prima, dopo, vicinoA);
-  }
-  // Il pezzo che una correzione aveva tolto torna fra il testo che gli era rimasto attorno (#1449.3).
-  async function rimettiNelCampo(c, pezzo, { sx, dx }, vicinoA) {
-    if (campoSotto(c)) {
-      const r = await chiediSotto('campo', { id: c.sotto, cosa: 'rimetti', pezzo, sx, dx, vicinoA });
-      return !r || r.sparito ? { sparito: true } : r;
-    }
-    const SC = global.SN_SPELLCHECK;
-    if (!SC || !c.isConnected) return { sparito: true };
-    return SC.rimettiNelCampo(c, pezzo, sx, dx, vicinoA);
-  }
+  const Campo = global.SN_CAMPO_VALUTATO;
+  const chiediCampo = async (c, args) => {
+    const r = await chiediSotto('campo', { id: c.sotto, ...args });
+    return !r || r.sparito ? { sparito: true } : r;
+  };
+  const campi = {
+    async leggi(c) {
+      if (!campoSotto(c)) return c && c.isConnected ? { testo: Campo.testo(c), aBlocchi: Campo.aBlocchi(c) } : null;
+      const r = await chiediCampo(c, { cosa: 'testo' });
+      return typeof r.testo === 'string' ? { testo: r.testo, aBlocchi: !!r.aBlocchi } : null;
+    },
+    sostituisci: async (c, prima, dopo, vicinoA) => (campoSotto(c)
+      ? chiediCampo(c, { cosa: 'sostituisci', prima, dopo, vicinoA }) : Campo.sostituisci(c, prima, dopo, vicinoA)),
+    // Il pezzo che una correzione aveva tolto torna fra il testo che gli era rimasto attorno (#1449.3).
+    rimetti: async (c, pezzo, sx, dx, vicinoA) => (campoSotto(c)
+      ? chiediCampo(c, { cosa: 'rimetti', pezzo, sx, dx, vicinoA }) : Campo.rimetti(c, pezzo, sx, dx, vicinoA)),
+    segui(c, suCambio) {
+      if (!campoSotto(c)) return Campo.segui(c, suCambio);
+      // Il cambio lo dice la pagina col comando «campo» (dallaPagina).
+      chiediCampo(c, { cosa: 'segui' });
+      return () => { chiediSotto('campo', { id: c.sotto, cosa: 'lascia' }); };
+    },
+  };
+  const Correzioni = global.SN_CORREZIONI_VALUTA.crea({
+    campi, gestoVero: (e) => gestoVero(e), estratto, conta: contaValuta,
+    riga: (testo) => appendActionLog(testo)?.classList.add('sn-sidebar-log-intera'),
+  });
 
-  // Il testo del campo valutato, se è cambiato da quando il modello l'ha visto: la domanda dopo lo porta con sé.
-  async function testoCambiato() {
-    if (!valutazione) return null;
-    const ora = await testoDelCampo(valutazione.campo);
-    return ora.trim() && ora !== valutazione.mandato ? ora : null;
+  // Il testo del campo di `v`, se il modello non ha davanti quello di adesso: la domanda dopo lo porta con sé. `sempre`:
+  // si torna a un campo dopo averne valutato un altro.
+  async function testoCambiato(v, sempre) {
+    if (!v) return null;
+    const ora = ((await campi.leggi(v.campo)) || {}).testo || '';
+    return ora.trim() && (sempre || ora !== v.mandato) ? ora : null;
   }
 
   function estratto(testo) {
