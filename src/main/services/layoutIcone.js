@@ -130,7 +130,7 @@ async function azzeraUsi(rimetti = null) {
     await storage.set({ [CHIAVE_USI]: { ...nuovi, ...(salvati.spento ? { spento: true } : {}) } });
     return { prima: O().statoDi(salvati), layout: await riscriviOrdine((l) => (salvati.spento ? l : rimetti ? O().riordina(l, nuovi) : O().diPartenza(l))) };
   }));
-  if (layout) annuncia(layout);
+  if (layout) annuncia(layout, { ordine: true });
   return prima;
 }
 
