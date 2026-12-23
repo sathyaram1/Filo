@@ -893,10 +893,10 @@ function registerIpcHandlers() {
     const win = finestraDellaBarra(event.sender);
     return !!(win && await win._filoTabs.ciSonoChiuse());
   });
-  ipcMain.handle('tabs:scrivi-indirizzo', async (event, { id } = {}) => {
+  ipcMain.handle('tabs:scrivi-indirizzo', async (event) => {
     const win = finestraDellaBarra(event.sender);
     if (!win) return { ok: false };
-    await gesto(win, 'address-bar', () => win._filoTabs.vaiAScrivereUnIndirizzo(id, { tasto: 'ctrl_l' }));
+    await gesto(win, 'address-bar', () => win._filoTabs.vaiAScrivereUnIndirizzo({ tasto: 'ctrl_l' }));
     return { ok: true };
   });
   ipcMain.handle('tabs:help', (event, { id } = {}) => {
