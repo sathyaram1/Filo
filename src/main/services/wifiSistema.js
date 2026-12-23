@@ -94,7 +94,7 @@ namespace FiloWlan {
         foreach (Vista v in viste) if (v.Ssid == nome) v.Mhz += mhz + ",";
         byte[] b = new byte[6];
         Marshal.Copy(Sposta(p, 40), b, 0, 6);
-        if (BitConverter.ToString(b) == BitConverter.ToString(mio)) e.Mhz = mhz;
+        if (BitConverter.ToString(b) == BitConverter.ToString(mio)) { e.Mhz = mhz; e.Segnale = Marshal.ReadInt32(p, 60); }
       }
       WlanFreeMemory(elenco);
     }
