@@ -36,7 +36,14 @@
     // Di norma il ragionamento sta già nel conto; un fornitore che lo dà a parte si riconosce perché lo supera.
     const token = ragionati > scritti ? scritti + ragionati : scritti;
     if (token < TOKEN_MINIMI) return null;
-    return { latenza: prima - persi, msToken: (totale - prima) / token, token };
+    const latenza = prima - persi;
+    if (!ragionati || num(t.firstReasoningMs) != null) return { latenza, msToken: (totale - prima) / token, token };
+    // Ragionamento che nessuno ha visto arrivare: sta tutto prima della prima parola. Lo si toglie dall'attesa alla
+    // velocità della parte scritta; se non ci sta, o la parte scritta è troppo corta, il turno intero è scrittura.
+    const visti = token - ragionati;
+    const ms = visti >= TOKEN_MINIMI ? (totale - prima) / visti : Infinity;
+    if (ragionati * ms <= latenza) return { latenza: latenza - ragionati * ms, msToken: ms, token };
+    return { latenza: 0, msToken: (totale - persi) / token, token };
   }
 
   function mediana(valori) {
