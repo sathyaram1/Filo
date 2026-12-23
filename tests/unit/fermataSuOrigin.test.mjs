@@ -134,7 +134,7 @@ test('anche senza il ramo atteso scritto nella cartella, da staccata o dalla lin
       clearExpectation(casa);
       const r = await strade.server();
       assert.equal(r.code, 1, r.testo);
-      assert.match(r.testo, /git merge [0-9a-f]{12}/);
+      assert.match(r.testo, /arrivano a [0-9a-f]{12}.*porta-commit <i tuoi commit>/);
       assert.equal(consegne.length, 0);
     });
   }
