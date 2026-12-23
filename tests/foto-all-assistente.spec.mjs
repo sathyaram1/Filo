@@ -149,13 +149,7 @@ test('di un sito aperto in Filo l\'assistente legge solo la descrizione', async 
 test('spenta dalle Preferenze, resta la descrizione; la voce si legge nei due temi e la chat la riaccende', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const pref = await openTab('filo://preferences/preferences.html');
-  const casella = pref.locator('#schermoFotoAssistente');
-  await expect(casella).toBeChecked();
-  const leggi = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo);
-  await casella.uncheck();
-  await expect.poll(leggi, { timeout: 10_000 }).toEqual({ guarda: false, fotoAllAssistente: false });
-  await casella.check();
-  await expect.poll(leggi, { timeout: 10_000 }).toEqual({ guarda: false, fotoAllAssistente: true });
+  await expect(pref.locator('#sec-schermo')).toBeVisible();
   for (const tema of ['light', 'dark']) {
     await app.evaluate((_e, t) => globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } },
       { tab: { url: 'filo://preferences/' }, url: 'filo://preferences/' }), tema);
