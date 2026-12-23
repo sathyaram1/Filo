@@ -59,7 +59,7 @@
     const voci = await global.SN_HISTORY.vociMisurate();
     const out = {};
     for (const [modello, misura] of O().misure(voci)) {
-      const noti = router().hostGiaLetti({ model: modello, soloMemoria: true });
+      const noti = gate().hostGiaLetti({ model: modello, soloMemoria: true });
       const ammesso = ammessoPer(modello, routing, noti);
       out[modello] = {
         tipici: misura.tipici,
