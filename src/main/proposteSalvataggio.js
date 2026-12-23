@@ -138,9 +138,13 @@ function domanda(tipo, d, origine, nuova) {
   return `${nuova ? 'Salvo' : 'Aggiorno'} la carta ${K.circuito(d.numero)} ${Righe.ultime(d.numero)}?`;
 }
 
-function avvisa(wc, text, opts) {
+function barra(wc) {
   const sopra = Email.propostaDi(wc);
-  const win = Email.finestraConLaBarra(sopra && sopra.win);
+  return Email.finestraConLaBarra(sopra && sopra.win);
+}
+
+function avvisa(wc, text, opts) {
+  const win = barra(wc);
   if (!win || win.isDestroyed()) return;
   try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', ...opts } }); } catch (_) {}
 }
