@@ -462,7 +462,7 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
     const m = /#(\d+)/.exec(String(r.out || ''));
     if (r.code === 0) {
       p.derivatiAperti.push({ chiave: d.chiave, chiavi: d.chiavi, titolo: d.titolo, num: m ? Number(m[1]) : null, ...(d.domanda && m ? { domandaDaAprire: d.domanda } : {}) });
-      if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta («${d.domanda}»): non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero> "${d.domanda}"`);
+      if (d.domanda && !m) avvisaUnaVolta(p, `domanda per l’owner non aperta: non leggo il numero del feedback di «${d.titolo}»; da ${wt}: ${COMANDO_DOMANDE} <numero del feedback> ${d.domanda}`);
     } else { falliti += 1; avvisaUnaVolta(p, `feedback non aperto per «${d.titolo}»: ${coda(r.out, 2)}`); }
     salva(p);
   }
