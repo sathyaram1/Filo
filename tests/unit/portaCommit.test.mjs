@@ -1,0 +1,219 @@
+// I passi di git che lo strumento fa al posto dei ruoli (#1647, D-359), dalla riga di comando vera e su depositi veri.
+// Rosso senza il lavoro: il canale non conosce porta-commit, porta-ramo e punta-nuova.
+
+import '../helpers/senzaSessione.mjs';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { checkDelivery, ensureSessionExcludes, writeExpectation } from '../../scripts/lib/branch-integrity.mjs';
+
+const CANALE = fileURLToPath(new URL('../../scripts/routine-channel.mjs', import.meta.url));
+const ASSEGNATO = 'worker/1736-20261204T090107Z';
+const SERVER = 'https://github.com/sathyaram1/filo-security.git';
+
+const git = (cwd, ...a) => execFileSync('git', ['-c', 'core.autocrlf=false', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const committa = (cwd, file, testo) => {
+  writeFileSync(join(cwd, file), testo);
+  git(cwd, 'add', '-A'); git(cwd, 'commit', '-qm', file);
+  return git(cwd, 'rev-parse', 'HEAD');
+};
+function nasci(base, nome) {
+  const dir = join(base, nome);
+  mkdirSync(dir);
+  git(dir, 'init', '-q', '--initial-branch=main');
+  git(dir, 'config', 'user.email', 't@t'); git(dir, 'config', 'user.name', 't');
+  git(dir, 'config', 'core.autocrlf', 'false'); git(dir, 'config', 'commit.gpgsign', 'false');
+  return dir;
+}
+const lancia = (root, args, cwd = root) => {
+  const r = spawnSync(process.execPath, [CANALE, ...args], {
+    cwd, encoding: 'utf8', env: { ...process.env, FILO_REPO_ROOT: root, FILO_TOOLS_ROOT: root, FILO_NO_BEAT: '1' },
+  });
+  return { code: r.status, testo: `${r.stdout}${r.stderr}` };
+};
+
+/** La cartella posizionata sul ramo assegnato, e un worktree su un ramo suo. */
+function app(t, { attesa = true } = {}) {
+  const base = cartellaTemporanea('filo-porta-');
+  t.after(() => togliCartella(base));
+  const work = nasci(base, 'work');
+  committa(work, 'f.txt', 'uno\ndue\ntre\n');
+  git(work, 'checkout', '-q', '-b', ASSEGNATO);
+  ensureSessionExcludes(work);
+  if (attesa) writeExpectation(work, { branch: ASSEGNATO, id: 'fid' });
+  const wt = join(base, 'altro');
+  git(work, 'worktree', 'add', '-q', wt, '-b', 'claude/altro');
+  return { work, wt };
+}
+
+test('porta-commit: i commit fatti in un altro worktree arrivano sul ramo assegnato, in ordine, da qualunque cartella', (t) => {
+  const { work, wt } = app(t);
+  const a = committa(wt, 'a.txt', 'a\n');
+  const b = committa(wt, 'b.txt', 'b\n');
+  const fermo = checkDelivery(work, ASSEGNATO);
+  assert.equal(fermo.ok, false);
+  // Il comando è quello che il rifiuto scrive.
+  const args = fermo.reason.match(/routine-channel\.mjs (porta-commit [0-9a-f ]+)`/)[1].split(' ');
+  const r = lancia(work, args, wt);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(work, 'log', '--reverse', '--format=%s', 'main..HEAD'), 'a.txt\nb.txt');
+  assert.equal(git(work, 'rev-parse', '--abbrev-ref', 'HEAD'), ASSEGNATO);
+  assert.equal(checkDelivery(work, ASSEGNATO).ok, true, 'e la consegna adesso parte');
+  // Ripetuto non fa doppioni.
+  const di_nuovo = lancia(work, ['porta-commit', a, b]);
+  assert.equal(di_nuovo.code, 0, di_nuovo.testo);
+  assert.match(di_nuovo.testo, /li ha già/);
+  assert.equal(git(work, 'rev-list', '--count', 'main..HEAD'), '2');
+});
+
+test('porta-commit: fuori dal ramo assegnato ci torna e porta da sé i commit del lavoro, anche da main e da una HEAD staccata', (t) => {
+  for (const dove of [['checkout', '-q', '-b', 'claude/x'], ['checkout', '-q', 'main'], ['checkout', '-q', '--detach']]) {
+    const { work } = app(t);
+    git(work, ...dove);
+    committa(work, 'mio.txt', 'mio\n');
+    const r = lancia(work, ['porta-commit']);
+    assert.equal(r.code, 0, `${dove.join(' ')}: ${r.testo}`);
+    assert.equal(git(work, 'rev-parse', '--abbrev-ref', 'HEAD'), ASSEGNATO);
+    assert.equal(readFileSync(join(work, 'mio.txt'), 'utf8'), 'mio\n');
+  }
+});
+
+test('porta-commit: un conflitto si risolve e si rilancia, i commit dopo arrivano lo stesso e la consegna non li chiede più', (t) => {
+  const { work, wt } = app(t);
+  committa(work, 'f.txt', 'uno\ndue qui\ntre\n');
+  const a = committa(wt, 'f.txt', 'uno\ndue là\ntre\n');
+  const b = committa(wt, 'b.txt', 'b\n');
+  const r = lancia(work, ['porta-commit', a, b]);
+  assert.equal(r.code, 1);
+  assert.match(r.testo, /conflitto in f\.txt/);
+  const presto = lancia(work, ['porta-commit']);
+  assert.equal(presto.code, 1, 'coi segni ancora dentro non chiude');
+  assert.match(presto.testo, /restano segni di conflitto in f\.txt/);
+  writeFileSync(join(work, 'f.txt'), 'uno\ndue qui e là\ntre\n');
+  const fine = lancia(work, ['porta-commit']);
+  assert.equal(fine.code, 0, fine.testo);
+  assert.equal(readFileSync(join(work, 'f.txt'), 'utf8'), 'uno\ndue qui e là\ntre\n');
+  assert.ok(existsSync(join(work, 'b.txt')), 'il resto della fila');
+  assert.equal(git(work, 'status', '--porcelain'), '');
+  assert.equal(checkDelivery(work, ASSEGNATO).ok, true, 'la copia col contenuto cambiato conta come portata');
+});
+
+test('porta-commit: un conflitto risolto tenendo la versione di qui non blocca la fila', (t) => {
+  const { work, wt } = app(t);
+  committa(work, 'f.txt', 'uno\ndue qui\ntre\n');
+  const a = committa(wt, 'f.txt', 'uno\ndue là\ntre\n');
+  const b = committa(wt, 'b.txt', 'b\n');
+  for (const [i, lista] of [[a, b], [a]].entries()) {
+    if (i) git(work, 'reset', '-q', '--hard', 'HEAD~2');
+    assert.equal(lancia(work, ['porta-commit', ...lista]).code, 1);
+    writeFileSync(join(work, 'f.txt'), 'uno\ndue qui\ntre\n');
+    const fine = lancia(work, ['porta-commit']);
+    assert.equal(fine.code, 0, fine.testo);
+    assert.equal(git(work, 'status', '--porcelain'), '');
+    assert.equal(git(work, 'log', '--format=%b', 'main..HEAD').includes('Conflicts'), false);
+    assert.equal(existsSync(join(work, 'b.txt')), i === 0);
+  }
+});
+
+test('porta-commit si ferma senza toccare niente: modifiche aperte, commit inventati, opzioni, fusioni, nessun commit, rebase a metà', (t) => {
+  const { work, wt } = app(t);
+  const a = committa(wt, 'a.txt', 'a\n');
+  const punta = git(work, 'rev-parse', 'HEAD');
+  const no = (args, perche) => {
+    const r = lancia(work, ['porta-commit', ...args]);
+    assert.equal(r.code, 1, `${args}: ${r.testo}`);
+    assert.match(r.testo, perche);
+    assert.equal(git(work, 'rev-parse', 'HEAD'), punta);
+  };
+  no([], /di' quali commit/);
+  no(['deadbeefdeadbeef'], /non è un commit di questo deposito/);
+  no(['HEAD~1'], /non è un commit/);
+  no(['--abort'], /Campo non capito/);
+  writeFileSync(join(work, 'aperto.txt'), 'x\n');
+  no([a], /modifiche fuori dai commit/);
+  git(work, 'add', '-A'); git(work, 'stash', '-q');
+  git(wt, 'checkout', '-q', '-b', 'ramo2', 'HEAD~1'); committa(wt, 'c.txt', 'c\n');
+  git(wt, 'merge', '-q', '--no-edit', 'claude/altro');
+  no([git(wt, 'rev-parse', 'HEAD')], /è una fusione/);
+});
+
+test('porta-commit senza sapere qual è il ramo assegnato lavora sul ramo in cui sta, mai sulla linea principale', (t) => {
+  const { work, wt } = app(t, { attesa: false });
+  const a = committa(wt, 'a.txt', 'a\n');
+  assert.equal(lancia(work, ['porta-commit', a]).code, 0);
+  assert.ok(existsSync(join(work, 'a.txt')));
+  git(work, 'checkout', '-q', 'main');
+  const r = lancia(work, ['porta-commit', a]);
+  assert.equal(r.code, 1);
+  assert.match(r.testo, /linea principale/);
+});
+
+/** Il clone del server sul ramo del lavoro, con la punta di un tentativo di prima fra i rami remoti. */
+function server(t) {
+  const base = cartellaTemporanea('filo-porta-server-');
+  t.after(() => togliCartella(base));
+  const root = nasci(base, 'app');
+  committa(root, 'x.txt', 'x\n');
+  const clone = nasci(base, 'filo-security');
+  git(clone, 'remote', 'add', 'origin', SERVER);
+  committa(clone, 'f.txt', 'base\n');
+  git(clone, 'checkout', '-q', '-b', 'vecchio');
+  committa(clone, 'lavoro.txt', 'prima\n'); committa(clone, 'f.txt', 'vecchio\n');
+  git(clone, 'update-ref', 'refs/remotes/origin/worker/V-1', 'HEAD');
+  git(clone, 'checkout', '-q', '-b', 'worker/N-2', 'main');
+  return { root, clone };
+}
+
+test('porta-ramo: il tentativo di prima diventa un commit solo sul ramo del clone, anche dopo un conflitto', (t) => {
+  const { root, clone } = server(t);
+  const r = lancia(root, ['porta-ramo', clone, 'worker/V-1']);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(clone, 'log', '--format=%s', 'main..HEAD'), 'worker/V-1 portato sul ramo nuovo');
+  assert.equal(readFileSync(join(clone, 'lavoro.txt'), 'utf8'), 'prima\n');
+  assert.match(lancia(root, ['porta-ramo', clone, 'worker/V-1']).testo, /Niente da portare/);
+
+  git(clone, 'reset', '-q', '--hard', 'main');
+  committa(clone, 'f.txt', 'nuovo\n');
+  const fermo = lancia(root, ['porta-ramo', clone, 'worker/V-1']);
+  assert.equal(fermo.code, 1);
+  assert.match(fermo.testo, /conflitto in f\.txt/);
+  assert.match(lancia(root, ['porta-ramo', clone, 'worker/V-1']).testo, /restano segni di conflitto/);
+  writeFileSync(join(clone, 'f.txt'), 'vecchio e nuovo\n');
+  const fine = lancia(root, ['porta-ramo', clone, 'worker/V-1']);
+  assert.equal(fine.code, 0, fine.testo);
+  assert.equal(git(clone, 'rev-list', '--count', 'main..HEAD'), '2');
+  assert.equal(git(clone, 'status', '--porcelain'), '');
+});
+
+test('punta-nuova: un commit vuoto sul ramo del clone, e nessuna modifica pronta ci finisce dentro', (t) => {
+  const { root, clone } = server(t);
+  const prima = git(clone, 'rev-parse', 'HEAD');
+  const r = lancia(root, ['punta-nuova', clone]);
+  assert.equal(r.code, 0, r.testo);
+  assert.equal(git(clone, 'rev-parse', 'HEAD~1'), prima);
+  assert.equal(git(clone, 'diff', '--name-only', 'HEAD~1', 'HEAD'), '');
+  writeFileSync(join(clone, 'f.txt'), 'pronta\n'); git(clone, 'add', '-A');
+  assert.equal(lancia(root, ['punta-nuova', clone]).code, 1);
+});
+
+test('nel clone lo strumento lavora solo su filo-security, fuori da Filo e su un ramo di lavoro', (t) => {
+  const { root, clone } = server(t);
+  const punta = git(clone, 'rev-parse', 'HEAD');
+  const no = (args, perche) => { const r = lancia(root, args); assert.equal(r.code, 1, r.testo); assert.match(r.testo, perche); };
+  no(['porta-ramo', clone, '--upload-pack=x'], /Campo non capito/);
+  no(['porta-ramo', clone, '../x'], /vuole la cartella del clone/);
+  no(['porta-ramo', clone, 'worker/mai'], /non c'è origin\/worker\/mai/);
+  no(['porta-ramo', clone, 'worker/V-1', 'altro'], /di troppo/);
+  no(['punta-nuova', root], /dentro il checkout di Filo/);
+  no(['punta-nuova', resolve(clone, '..')], /non c'è un clone/);
+  git(clone, 'checkout', '-q', 'main');
+  no(['punta-nuova', clone], /serve il ramo del lavoro/);
+  git(clone, 'checkout', '-q', 'worker/N-2');
+  git(clone, 'remote', 'set-url', 'origin', 'https://github.com/altri/repo.git');
+  no(['punta-nuova', clone], /non filo-security/);
+  assert.equal(git(clone, 'rev-parse', 'HEAD'), punta);
+});
