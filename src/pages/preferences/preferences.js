@@ -917,6 +917,7 @@
       case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
       case 'terminal.enabled': return $('terminalEnabled').checked;
       case 'schermo.guarda': return $('schermoGuarda').checked;
+      case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
