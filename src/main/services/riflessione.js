@@ -396,6 +396,7 @@ const rispondendo = new Set();
 async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
   const v = ((await rigaDi(giorno)) || { voci: [] }).voci.find((x) => x.id === id && x.k === 'proposta');
   if (!v || v.stato !== 'attesa' || rispondendo.has(id)) return { ok: false, error: 'questa proposta non c\'è più' };
+  if (si && !(await eQuelloCheDice(v))) return { ok: false, error: 'questa proposta non è una cosa che la riflessione può fare' };
   if (si && v.digita && !confermato) return { ok: false, error: 'conferma', digita: v.digita };
   rispondendo.add(id);
   try {
