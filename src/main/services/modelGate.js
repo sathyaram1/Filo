@@ -266,7 +266,9 @@
     }
 
     async function ensureUnderLimit(settings) {
-      if (await costs.isOverLimit(settings && settings.monthlyLimitEur)) throw limitError();
+      if (!await costs.isOverLimit(settings && settings.monthlyLimitEur)) return;
+      if (typeof costs.segnaFermata === 'function') await costs.segnaFermata();
+      throw limitError();
     }
 
     // `servedBy` a parte: solo testo e streaming lo mettono dentro usage, e la riga del registro d'uso senza resta «non detto» (#542).
