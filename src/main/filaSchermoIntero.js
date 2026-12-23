@@ -73,15 +73,14 @@ class FilaSchermoIntero {
   _nomeUscita() {
     // Il nome dell'uscita è quello dell'azione, scritto in un posto solo (#2817.3): qui nessuna copia di riserva.
     if (!globalThis.SN_DISPOSIZIONE_ICONE) require('../shared/disposizioneIcone.js');
-    let esci = '';
-    try { esci = globalThis.SN_I18N.t(globalThis.SN_DISPOSIZIONE_ICONE.ICONE.fullscreen.uscita.etichetta); } catch (_) { esci = ''; }
-    return { nuova: 'Nuova scheda', chiudi: 'Chiudi', esci };
+    try { return globalThis.SN_I18N.t(globalThis.SN_DISPOSIZIONE_ICONE.ICONE.fullscreen.uscita.etichetta); } catch (_) { return ''; }
   }
 
+  // Quello che la shell legge dalle impostazioni per la sua fila; chiaro e scuro li dà a tutte e due nativeTheme.
   async _leggiTema() {
     let s = {};
     try { s = (await globalThis.SN_STORAGE?.getSettings?.()) || {}; } catch (_) { s = {}; }
-    try { this.tema = require('./confermeSopraPagina').temaDi(s); } catch (_) { this.tema = null; }
+    this.tema = { tokens: s.themeTokens || {}, tabColor: s.tabColor || null };
   }
 
   _togli() {
