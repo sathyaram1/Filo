@@ -261,9 +261,140 @@
 
   // Lo stesso valore letto dalla memoria, con le stesse regole di riempi().
   function valoreSalvato(s, k) {
-    for (const parte of CAMPI) {
-      const v = parte.valoreSalvato(s, k);
-      if (v !== undefined) return v;
+    const aa = s.autoArchive || {};
+    const tts = s.tts || {};
+    const notif = s.notifications || {};
+    const dur = Number(notif.durationSec);
+    switch (k) {
+      case 'theme': return s.theme || 'system';
+      case 'textScale': return Number(s.textScale ?? 1);
+      case 'showHomeMessage': return s.showHomeMessage !== false;
+      case 'homeSistema.ora': return !(s.homeSistema && s.homeSistema.ora === false);
+      case 'homeSistema.batteria': return !(s.homeSistema && s.homeSistema.batteria === false);
+      case 'homeSistema.rete': return !(s.homeSistema && s.homeSistema.rete === false);
+      case 'homeSistema.bluetooth': return !(s.homeSistema && s.homeSistema.bluetooth === false);
+      case 'homeSistema.volume': return !(s.homeSistema && s.homeSistema.volume === false);
+      case 'tabPreview.enabled': return !(s.tabPreview && s.tabPreview.enabled === false);
+      case 'tabPreview.size': return misuraAnteprima(s.tabPreview && s.tabPreview.size);
+      case 'tabPreview.ritardoMs': return window.SN_CONST.ritardoAnteprimaSchede(s.tabPreview);
+      case 'ctrlTab.modo': return window.SN_CONST.ctrlTab(s.ctrlTab).modo;
+      case 'ctrlTab.elencoMs': return window.SN_CONST.ctrlTab(s.ctrlTab).elencoMs;
+      case 'agentStyle': return String(s.agentStyle || '').trim();
+      case 'timerRingtone': return s.timerRingtone || SUONERIA_DI_SERIE;
+      case 'timerRingtoneVolume': return volumeSalvato(s.timerRingtoneVolume);
+      case 'suoneriaDurata.minuti': return SuoneriaTempi.durate(s).minuti;
+      case 'suoneriaDurata.bipMinuti': return SuoneriaTempi.durate(s).bipMinuti;
+      case 'notifications.breviSec': return window.SN_AVVISI.secondiPropri(notif.breviSec);
+      case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
+      case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
+      case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
+      case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
+      case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
+      case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
+      case 'propostaEmail.attiva': return !(s.propostaEmail && s.propostaEmail.attiva === false);
+      case 'propostaEmail.incognito': return !!(s.propostaEmail && s.propostaEmail.incognito === true);
+      case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
+      case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
+      case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
+      case 'aggiornamenti.ogniOre': return window.SN_CONST.oreControlloAggiornamenti(s);
+      case 'terminal.shell': return (s.terminal && s.terminal.shell) || '';
+      case 'tts.voice': return tts.voice || '';
+      case 'tts.rate': return Number(tts.rate) || 1;
+      case 'tts.pitch': return Number(tts.pitch) || 1;
+      case 'tts.modelVoice': return tts.modelVoice || '';
+      case 'autoArchive.enabled': return aa.enabled !== false;
+      case 'autoArchive.idleHours': return clampIdleHours(Number(aa.idleHours) > 0 ? Number(aa.idleHours) : 6);
+      case 'autoArchive.onClose': return aa.onClose !== false;
+      case 'riassuntoSchede.enabled': return !(s.riassuntoSchede && s.riassuntoSchede.enabled === false);
+      case 'pagineAlModello.enabled': return window.SN_FILO_CONTESTO.pagineAlModello(s);
+      case 'notifications.durationSec': return clampNotifDurationSec(Number.isFinite(dur) && dur >= 0 ? dur : 5);
+      case 'notifications.soundEnabled': return notif.soundEnabled === true;
+      case 'notifications.sound': return notif.sound || 'default';
+      case 'barraLaterale.spinta': return opzioniBarraLaterale(s.barraLaterale).spinta;
+      case 'barraLaterale.striscia': return opzioniBarraLaterale(s.barraLaterale).striscia;
+      case 'barraLaterale.schede': return opzioniBarraLaterale(s.barraLaterale).schede;
+      case 'barraLaterale.bloccata': return opzioniBarraLaterale(s.barraLaterale).bloccata;
+      case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
+      case 'menuIcone.icona': return opzioniMenuIcone(s.menuIcone).icona;
+      case 'menuIcone.colonne': return opzioniMenuIcone(s.menuIcone).colonne;
+      case 'menuIcone.nome': return opzioniMenuIcone(s.menuIcone).nome;
+      case 'menuIcone.chiusura': return opzioniMenuIcone(s.menuIcone).chiusura;
+      case 'menuIcone.ordineUso': return opzioniMenuIcone(s.menuIcone).ordineUso;
+      case 'menuIcone.anteprimaMs': return opzioniMenuIcone(s.menuIcone).anteprimaMs;
+      case 'tastieraSchermo.disposizione': return opzioniTastiera(s.tastieraSchermo).disposizione;
+      case 'tastieraSchermo.tasto': return opzioniTastiera(s.tastieraSchermo).tasto;
+      case 'tastieraSchermo.opacita': return opzioniTastiera(s.tastieraSchermo).opacita;
+      case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
+      case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
+      case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
+      case 'pannelloDestro.bloccato': return opzioniPannelloDestro(s.pannelloDestro).bloccato;
+      case 'pannelloDestro.attesaMs': return opzioniPannelloDestro(s.pannelloDestro).attesaMs;
+      case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro(s.pannelloDestro).uscitaMs;
+      case 'avvisoSchermoPieno.durataMs': return opzioniAvvisoSchermoPieno(s.avvisoSchermoPieno).durataMs;
+      case 'zoomPagina.riquadroMs': return opzioniZoomPagina(s.zoomPagina).riquadroMs;
+      case 'osserva.attesaMs': return opzioniOsserva(s.osserva).attesaMs;
+      case 'osserva.turniOra': return opzioniOsserva(s.osserva).turniOra;
+      case 'doppioTocco.sogliaMs': return window.SN_DOPPIO_TOCCO.normalizza(s.doppioTocco).sogliaMs;
+      case 'doppioCtrl.acceso': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).acceso;
+      case 'doppioCtrl.sogliaMs': return window.SN_DOPPIO_CTRL.normalizza(s.doppioCtrl).sogliaMs;
+      case 'ricercaFilo.pausaMs': return window.SN_CONST.opzioniRicercaFilo(s.ricercaFilo).pausaMs;
+      case 'notifications.soundVolume': return volumeSalvato(notif.soundVolume);
+      case 'dictation.autoSend': return !(s.dictation && s.dictation.autoSend === false);
+      case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
+      case 'dictation.cancelSec': return dictationTimes(s.dictation).cancelSec;
+      case 'dictation.ripulisci': return !(s.dictation && s.dictation.ripulisci === false);
+      case 'contestoFilo.giorni': return tettoContesto('giorni', s.contestoFilo && s.contestoFilo.giorni);
+      case 'contestoFilo.token': return tettoContesto('token', s.contestoFilo && s.contestoFilo.token);
+      case 'contestoFilo.soglia': return tettoContesto('soglia', s.contestoFilo && s.contestoFilo.soglia);
+      case 'contestoFilo.esito': return tettoContesto('esito', s.contestoFilo && s.contestoFilo.esito);
+      case 'contestoFilo.budget': return tettoContesto('budget', s.contestoFilo && s.contestoFilo.budget);
+      case 'contestoFilo.memoria': return tettoContesto('memoria', s.contestoFilo && s.contestoFilo.memoria);
+      case 'contestoFilo.indice': return tettoContesto('indice', s.contestoFilo && s.contestoFilo.indice);
+      case 'contestoFilo.cache': return window.SN_FILO_CONTESTO.durataIn(s.contestoFilo && s.contestoFilo.cache);
+      case 'lunghezzaRisposte.conversazioni':
+      case 'lunghezzaRisposte.testi':
+      case 'lunghezzaRisposte.brevi': return tettoRisposte(s.lunghezzaRisposte && s.lunghezzaRisposte[k.split('.')[1]]);
+      case 'corsiaVeloce.soglia': return sogliaCorsia(s.corsiaVeloce && s.corsiaVeloce.soglia);
+      case 'avvisoCrediti.attivo': return !(s.avvisoCrediti && s.avvisoCrediti.attivo === false);
+      case 'avvisoCrediti.giorni': return sogliaCrediti('giorni', s.avvisoCrediti && s.avvisoCrediti.giorni);
+      case 'avvisoCrediti.percento': return sogliaCrediti('percento', s.avvisoCrediti && s.avvisoCrediti.percento);
+      case 'spiegaAnticipata.enabled': return !(s.spiegaAnticipata && s.spiegaAnticipata.enabled === false);
+      case 'precarico.visibili': return window.SN_PRECARICO.visibiliAcceso(s);
+      case 'feedbackRilettura.enabled': return !(s.feedbackRilettura && s.feedbackRilettura.enabled === false);
+      case 'aiutoCommenti.enabled': return !(s.aiutoCommenti && s.aiutoCommenti.enabled === false);
+      case 'rifiutoModello.enabled': return !(s.rifiutoModello && s.rifiutoModello.enabled === false);
+      case 'creaImmagini.enabled': return !(s.creaImmagini && s.creaImmagini.enabled === false);
+      case 'strumentiSviluppo.enabled': return !!(s.strumentiSviluppo && s.strumentiSviluppo.enabled === true);
+      case 'editorCodice.predefinito': return !!(s.editorCodice && s.editorCodice.predefinito === true);
+      case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione(s.menuNelloStrato && s.menuNelloStrato.righeSelezione);
+      case 'traduzionePagina.nascoste': return nascosteDellaTraduzione(s);
+      case 'letturaPagineAccessi': return accessiLettura(s.letturaPagineAccessi);
+      case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
+      case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
+      case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
+      case 'filoParla.downloadOgniMin': return minutiFraDownload(s.filoParla);
+      case 'security.cookies.dimenticaDopoMin': return minutiPrimaDiDimenticare(s.security && s.security.cookies);
+      case 'descriviImmagini.enabled': return !(s.descriviImmagini && s.descriviImmagini.enabled === false);
+      case 'contatori.attivi': return !(s.contatori && s.contatori.attivi === false);
+      case 'correttore.modelloErrori': return !(s.correttore && s.correttore.modelloErrori === false);
+      case 'correttore.ripetizioni': return !(s.correttore && s.correttore.ripetizioni === false);
+      case 'correttore.segnaposti': return !(s.correttore && s.correttore.segnaposti === false);
+      case 'correttore.segnapostiWeb': return !(s.correttore && s.correttore.segnapostiWeb === false);
+      case 'correttore.pausaRapidoMs':
+      case 'correttore.ogniRapidoMs':
+      case 'correttore.pausaRagionatoMs': return tempiCorrettore(s)[k.split('.')[1]];
+      case 'correttore.automatica': return !(s.correttore && s.correttore.automatica === false);
+      case 'correttore.accettiPerImparare':
+      case 'correttore.annulliPerImparare':
+      case 'correttore.riscrittePerImparare': return soglieCorrettore(s)[k.split('.')[1]];
+      case 'featureFlags.help':
+      case 'featureFlags.spellcheck':
+      case 'featureFlags.spellcheckContext': {
+        const [nome, , diSerie] = INTERRUTTORI.find(([n]) => k === `featureFlags.${n}`);
+        return interruttore(s, nome, diSerie);
+      }
+      default: return undefined;
     }
     return undefined;
   }
