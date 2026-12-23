@@ -48,11 +48,11 @@ html, body {
   height: 88px;
 }
 
-/* Chrome compatto: shell.js mette data-chrome-compact sul <html> fuori dalla home di Filo, la shell scende
-   a 40px (la sola fila di tab) e il main fa risalire la WebContentsView sullo spazio liberato. */
 /* Prima nel documento: resta dietro a ogni pannello della shell. */
 #foto-scheda { position: fixed; z-index: 0; object-fit: cover; object-position: top; pointer-events: none; }
 
+/* Chrome compatto: shell.js mette data-chrome-compact sul <html> fuori dalla home di Filo, la shell scende
+   a 40px (la sola fila di tab) e il main fa risalire la WebContentsView sullo spazio liberato. */
 html[data-chrome-compact="1"] .shell {
   height: 40px;
 }
