@@ -147,7 +147,11 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   rilettura dice che è stata cancellata, la ricerca quanti risultati). Una regola sola quando si compone il
   contesto, sulle copie (memoria, storia della scheda, giro di un turno, ricordi nella domanda, cose successe): vale per
   ogni strada che cancella. Un giro con dentro qualcosa che non c'è più torna come risposta sola, ripulita. Un esito
-  che la scheda ha visto cambiare dopo il turno no: il giro resta, la novità arriva in coda (sopra).
+  che la scheda ha visto cambiare dopo il turno no: il giro resta, la novità arriva in coda (sopra). Una riga di
+  memoria cancellata per sempre segue la stessa regola (#3267): esce dalle azioni sulla memoria, dagli eventi e dal
+  ragionamento che la nomina, e i messaggi della chat restano. Le righe cancellate si tengono solo finché Filo è
+  aperto, quanto le copie che ripuliscono; il file del filo non lo tocca (#3532). Sentinella
+  `tests/unit/memoriaNeiTurniPassati.test.mjs`.
 - **Il tetto in token cede alla finestra del modello**: se il fornitore rifiuta la richiesta perché supera la finestra
   del modello della chat, il tratto si stringe quanto dicono le misure del rifiuto (senza misure, a metà) e lo stesso
   giro riparte; il tetto che ha retto vale per i turni dopo con quel modello (in memoria). Si stringe prima la parte
