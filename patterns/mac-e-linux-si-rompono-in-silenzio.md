@@ -169,6 +169,15 @@ costruisce il codice di QUEL tag e gli riattacca i suoi file, senza far girare l
 senza pubblicare una versione nuova. Il feedback dell'allarme manda proprio lì, e il nome
 della casella vive in `casella()` dello script, così i due non divergono.
 
+**Una versione ha una pagina sola.** electron-builder, da 26, carica installer e blockmap
+con due pubblicatori, e ognuno, se non trova la bozza, ne apre una sua. La v0.3.36 è nata
+doppia: una bozza è diventata pubblica, l'altra è rimasta nascosta, e Mac e Linux ci hanno
+attaccato i loro file, perché electron-builder prende la prima pagina col numero giusto,
+bozze comprese (#3623). `scripts/release-pagina.mjs` apre la bozza prima della costruzione
+per Windows (`--bozza`) e, prima di quelle per Mac e Linux, toglie le bozze doppie di una
+versione già pubblicata (`--pubblicata`): così anche l'avvio a mano ripara una versione
+nata doppia. L'avviso, fra una bozza e una pagina pubblicata, legge quella pubblicata.
+
 Un guasto lo si racconta **per quello che è**, e lo dice solo la pagina della versione:
 l'avviso la legge da sé (`GH_TOKEN` nel suo passo), e vale anche l'elenco del controllo
 finale. Dare per perso tutto manda chi lo prende a cercare un guasto più grosso di quello
