@@ -292,6 +292,7 @@ test('in chat: se dal diario se ne va più di quello che si è detto, Filo chied
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'ok');
     await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(`00:00 ${lunga}`);
+    await bolla(casa, 'Corretta davvero.');
 
     // Un giorno scritto dall'utente non ha più pezzi: intero, e dicendolo.
     const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
