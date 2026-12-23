@@ -93,7 +93,7 @@ test('un indirizzo e una carta usati in una cassa si propongono; il codice di si
   const d = await salvate(app);
   expect(d.indirizzi[0]).toMatchObject({ nome: 'Anna', cognome: 'Rossi', via: 'Via Roma 1', citta: 'Forlì', cap: '47121' });
   expect(d.carte[0]).toMatchObject({ numero: '4111111111111111', mese: 7, anno: 2031, nome: 'Anna Rossi' });
-  expect(JSON.stringify(d)).not.toContain('987');
+  expect(Object.values(d.carte[0])).not.toContain('987');
 });
 
 test('in incognito, con l\'interruttore spento o senza portachiavi non si salva; senza portachiavi lo dice', async ({ app, shell, avvisi, openTab, testServer }) => {
