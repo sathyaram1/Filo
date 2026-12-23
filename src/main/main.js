@@ -7,6 +7,10 @@
 
 // Il passo «moduli_caricati» dei contatori d'avvio: da qui alla fine del codice in cima al file, prima di whenReady.
 const inizioModuli = Date.now();
+// Node carica `Response` al primo uso. Se la prima richiesta filo:// cade mentre un altro suo modulo è a metà (una prova che
+// interroga il main lo interrompe lì), il caricamento fallisce e resta fallito: ogni pagina di Filo in errore. Prima di tutto.
+void new Response('');
+
 const { app, BrowserWindow, nativeTheme, session } = require('electron');
 const path = require('node:path');
 
