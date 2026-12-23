@@ -55,6 +55,7 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
   await page.waitForTimeout(2500);
   expect(await spia.testi()).toEqual([]);
   await entra(page, { u: 'bruno', p: 'Giusta-12!' });
+  const vista = await avvisi();
   await bottone(vista,'Mai per questo sito').click({ timeout: 15000 });
   await expect.poll(async () => (await salvate(app)).mai).toEqual([testServer.origin]);
   expect((await salvate(app)).accessi).toEqual([]);
