@@ -203,10 +203,7 @@
       });
     }
     const n = l.length;
-    const cartelle = [...new Set(l.map((v) => v.cartella).filter(Boolean))];
-    const nomi = l.slice(0, 5).map((v) => `«${t(v.nome, 80)}»`);
-    const fatti = [`${nomi.join(', ')}${n > 5 ? ` e altri ${n - 5}` : ''}`];
-    if (cartelle.length === 1) fatti.push(`In ${t(cartelle[0], 200)}`);
+    const fatti = righeDeiFile(l);
     const byte = l.reduce((s, v) => (Number.isFinite(Number(v.byte)) && s !== null ? s + Number(v.byte) : null), 0);
     if (byte !== null && byte > 0 && l.every((v) => v.tipo !== 'cartella')) fatti.push(`${dimensione(byte)} in tutto`);
     if (!perSempre) fatti.push('Li ritrovi nel cestino');
