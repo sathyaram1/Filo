@@ -1889,6 +1889,8 @@
     AI_CACHE_MAX_PER_FUNZIONE,
     AI_CACHE_MAX_BYTES,
     CLIPBOARD_HISTORY_MAX,
+    CLIPBOARD_VOCE_MAX_BYTE,
+    CLIPBOARD_HISTORY_MAX_BYTE,
     PAGES_WITHOUT_MENU_PREFIXES,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
