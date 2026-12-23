@@ -46,7 +46,7 @@ const TESTO = ['.mjs', '.js', '.cjs', '.md', '.json', '.html', '.css', '.yml',
   '.yaml', '.txt', '.sh', '.rules', '.gitignore', '.gitattributes', '.firebaserc',
   '.kt', '.kts', '.xml', '.toml', '.properties'];
 
-const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git') || f.split('/').pop() === 'gradlew';
+const diTesto = (f) => TESTO.some((e) => f.endsWith(e)) || f.split('/').pop().startsWith('.git');
 
 // Il NUL si cerca per cartella, non per estensione: un `.dat` con un NUL sotto src/ è opaco nei diff quanto un `.js`.
 // Dei dizionari sono binari solo i `.bdic`; le sorgenti GPL sono testo, anche se Latin-1 e CRLF.
