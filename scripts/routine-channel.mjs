@@ -616,7 +616,24 @@ export async function release(t, fault = '', opts, report = null, spedito = null
   }
   Object.assign(payload, creditiDi(opts));
   const { status, body } = await call('routineRelease', payload, opts);
-  return { ok: status === 200 && !!(body && body.ok), reason: String((body && body.reason) || ''), status, body };
+  const ok = classifyReply(status, body) === 'ok';
+  return { ok, reason: String((body && body.reason) || (ok ? '' : `http_${status}`)), status, body };
+}
+
+/**
+ * Un rilascio non andato: l'uscita (4 rifiuto, 3 canale giù, come le consegne) e cosa fare. Senza, chi rilascia crede il
+ * semaforo libero e se ne va (#2017). PURA.
+ * @returns {{ uscita: 3|4, testo: string }}
+ */
+export function rilascioFallito(r) {
+  const { status, body, reason } = r || {};
+  if (classifyReply(status, body) !== 'refused') {
+    return { uscita: 3, testo: 'guasto: il canale non ha risposto, il rilascio non risulta registrato. Lo strumento ha già ritentato: non insistere, chiudi. Il biglietto scade da solo.' };
+  }
+  if (reason === 'dead_ticket') {
+    return { uscita: 4, testo: 'RIFIUTATO dal server: questo biglietto non ha più il semaforo, il lavoro è già tornato in coda o è di un altro. Non c\'è niente da rilanciare: chiudi.' };
+  }
+  return { uscita: 4, testo: 'RIFIUTATO dal server: il biglietto NON è rilasciato, e quello che dichiaravi nel rilascio non è registrato. Leggi il motivo: se lo puoi correggere rilancia il comando corretto, altrimenti chiudi. Il biglietto scade da solo.' };
 }
 
 /**
