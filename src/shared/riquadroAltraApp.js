@@ -104,7 +104,6 @@
   function riquadro(a, R) {
     const x = altraApp(a);
     if (!x || x.elenco || costo(a) !== 3) return null;
-    const { piatto } = global.SN_ACTION_LEVELS;
     const ruolo = x.controllo || x.fuoco || x.nome ? NOMI_RUOLO[x.ruolo] || 'il controllo' : 'la finestra';
     const nome = String(x.nome || '').trim();
     const dove = x.applicazione ? ` in ${String(x.applicazione).trim()}` : '';
