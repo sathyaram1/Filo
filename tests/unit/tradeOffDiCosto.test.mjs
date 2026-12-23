@@ -22,7 +22,7 @@ const sezione = (t, inizio, fine) => {
 // La velocità contro il costo era nell'elenco di ciò che si chiede: una frase così rimanda le domande all'owner.
 const CHIEDE_IL_COSTO = /(velocità (contro|vs) costo|costo (contro|vs) velocità)[^.]{0,80}(decide l'owner|segnala all'owner|NON decidere tu)/i;
 
-test('CLAUDE.md: il trade-off di costo lo decide chi lavora, quello vero resta all\'owner senza il costo misurabile', () => {
+test('CLAUDE.md: il trade-off di costo lo decide chi lavora, senza chiedere', () => {
   const ini = sezione(leggi('CLAUDE.md'), '## Iniziativa', '## Verifica');
   assert.match(ini, /\*\*Trade-off di costo\*\* \(contro velocità o qualità, o fra risorse tecniche come memoria e tempi, a pari risultato\): lo decidi tu, coi numeri, senza chiedere/);
   assert.match(ini, /sui modelli col metodo di `filo_design\.txt` § GESTIONE DEI MODELLI/, 'il metodo sta nel documento di design');
