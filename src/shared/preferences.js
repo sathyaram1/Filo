@@ -348,9 +348,11 @@
     if (sep <= 0) return null;
     const id = azioneFiloDetta(testo.slice(0, sep));
     if (!id) {
+      // «Scorciatoia di Copia»: la persona non sa che le icone del tasto destro si chiamano combinazioni (#2556).
+      if (combinazioniDiFilo().risolvi(testo.slice(0, sep))) return combinazioneDetta(testo, attuali);
       return {
         rifiuto: 'non capisco di quale azione cambiare la scorciatoia',
-        perModello: `Le azioni sono ${T.AZIONI_FILO.map((a) => `«${a.nome}»`).join(', ')}: scrivi "<azione>: <combinazione>".`,
+        perModello: `Le azioni sono ${T.AZIONI_FILO.map((a) => `«${a.nome}»`).join(', ')}: scrivi "<azione>: <combinazione>". Le icone del tasto destro con combinazione_tasto_destro.`,
       };
     }
     const combo = testo.slice(sep + 1).replace(/^>/, '').trim();
