@@ -12,6 +12,7 @@
       version: '0.3.38', date: '2026-12-23',
       fixes: [
         { testo: 'Se torni a scrivere a Filo dopo qualche giorno, cancellare dalla Cronologia una pagina che lui non aveva visto non toglie più una riga dal suo diario.', segnalazione: 1563 },
+        { testo: 'Quando lasci una scheda in un campo o in una chat puoi continuare a scrivere e premere Invio, senza cliccare prima il campo. Passando il mouse sulla scheda lasciata in chat, l\'anteprima si vede intera anche in fondo alla finestra.', segnalazione: 2697 },
       ],
     },
     {
