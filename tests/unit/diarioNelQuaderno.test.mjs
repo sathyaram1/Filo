@@ -251,7 +251,7 @@ test('le copie di una riga del diario cancellata per sempre se ne vanno dalla Cr
   globalThis.SN_HISTORY = { redigi: async (fn) => { voci = voci.map(fn); } };
   globalThis.SN_AI_CACHE = undefined;
   try {
-    await Chats.dimenticaDiario([COSE.Lisbona]);
+    await Chats.dimenticaMemoria([], { diario: [COSE.Lisbona] });
     await Chats.copieDimenticate();
   } finally { globalThis.SN_HISTORY = H; globalThis.SN_AI_CACHE = C; }
   assert.doesNotMatch(JSON.stringify(voci), /Lisbona/);
