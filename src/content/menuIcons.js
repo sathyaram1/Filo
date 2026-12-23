@@ -359,6 +359,8 @@
       aspetto: aperta.aspetto,
       oggetto: String(o.oggetto || ''),
       vuota: c.vuota,
+      chiedi: deps.chiedi?.() || null,
+      sfondo: String(o.sfondo || ''),
     };
   }
 
