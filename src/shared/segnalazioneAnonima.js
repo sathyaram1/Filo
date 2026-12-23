@@ -7,7 +7,8 @@
 
   const UTENTE = 'l\'utente';
   const EMAIL_ALTRUI = '[email]';
-  const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+  // Il lookbehind non cambia cosa si trova: senza, su una riga lunga senza spazi il costo è quadratico.
+  const EMAIL = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
   // Parole che un nome non è mai: «Filo» tolto da un feedback su Filo lo renderebbe illeggibile.
   const NON_NOMI = new Set(['filo', 'utente', 'l\'utente', 'lui', 'lei', 'io', 'il', 'lo', 'la', 'un', 'una', 'user']);
   // Pezzi di un cognome che da soli sono parole comuni («Della Valle» non toglie ogni «Della»).
