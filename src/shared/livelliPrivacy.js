@@ -150,8 +150,22 @@
     return global.SN_RIQUADRO;
   };
   const conSiti = (siti) => (siti.length === 1 ? siti[0] : `${siti.length} siti`);
+  // Chat, pagina Sicurezza e intervista chiedono con questo riquadro: `prima` sono le scelte di adesso, `dopo` quello che cambia.
   function confermaAlzata(dopo, prima = null) {
-    if (dopo && Array.isArray(dopo.sitiAnticipo) && !dopo.livello && !dopo.incognito && !dopo.chiedi) {
+    if (dopo && Array.isArray(dopo.chiedi) && !dopo.livello && !dopo.incognito) {
+      const restano = regola({ security: { privacy: dopo } }).chiedi;
+      const tolte = regola({ security: { privacy: prima } }).chiedi.filter((c) => !restano.includes(c));
+      const nomi = tolte.map(nomeCategoria);
+      const dato = nomi.length === 1 ? nomi[0] : `${nomi.length} categorie`;
+      return {
+        riquadro: riq().generico({
+          titolo: 'Smettere di chiedere prima su ', dato,
+          fatti: [...(nomi.length > 1 ? [elencoParole(nomi)] : []), frase('anticipo', restano), RESTA],
+          parole: `smetti su ${dato}`, ok: 'Smetti di chiedere', annulla: 'Continua a chiedere',
+        }),
+      };
+    }
+    if (dopo && Array.isArray(dopo.sitiAnticipo) && !dopo.livello && !dopo.incognito) {
       const gia = pulisciSiti(prima && prima.sitiAnticipo);
       const nuovi = pulisciSiti(dopo.sitiAnticipo).filter((s) => !gia.includes(s));
       const dato = conSiti(nuovi);
