@@ -5,7 +5,8 @@
 `.github/workflows/android.yml` parte a ogni fusione su main che cambia
 `android/`. Lancia `android:prepara` e `android:test`, costruisce il file,
 aggiorna l'app su un telefono finto, lancia `android:prova-telefono` e pubblica.
-Un rosso ferma la pubblicazione e apre un feedback. Da un ramo
+Ciò che non riesce, anche un lavoro annullato dal tetto di tempo, ferma la
+pubblicazione e apre un feedback. Da un ramo
 (`gh workflow run android.yml --ref <ramo>`) fa tutto tranne pubblicare: è l'unico
 posto dove una prova `androidTest` gira davvero.
 
