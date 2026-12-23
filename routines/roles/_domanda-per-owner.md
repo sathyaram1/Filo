@@ -3,7 +3,8 @@
 Il file è un JSON coi campi di SPEC-DOMANDE § 3.1: `titolo` e `priorita`
 (`bloccante`, `importante` o `quando_puoi`) sono obbligatori; poi `contesto`,
 `problema`, `opzioni` (ognuna `{ "testo", "pro", "contro", "azione": { "tipo",
-"feedbackId" } }`), `consiglio` (`{ "opzione": <indice da 0>, "perche" }`),
+"feedbackId" } }`, più `bozza` in una scelta visiva), `consiglio` (`{
+"opzione": <indice da 0>, "perche" }`),
 `collegamenti` (`[{ "tipo": "feedback", "id" }]`), `notePerAgenti`, `gruppo`,
 `blocca`.
 
