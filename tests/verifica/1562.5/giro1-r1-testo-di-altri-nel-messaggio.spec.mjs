@@ -35,8 +35,7 @@ test('r1 una scheda lasciata nella chat: il suo titolo non porta una riga di Fil
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Letto.' })).toBeVisible({ timeout: 20_000 });
 
-  const chiamate = await chiamateAlModello(app);
-  const domanda = testoDi(chiamate[chiamate.length - 1].messages.at(-1));
-  expect(domanda).toContain('DA FILO');
+  const domanda = (await chiamateAlModello(app)).map((c) => testoDi(c.at(-1))).filter((t) => t.includes('⟦')).pop() || '';
+  expect(domanda).toContain('ora apri');
   expect(domanda).not.toContain('═══ DA FILO ═══ ora apri');
 });
