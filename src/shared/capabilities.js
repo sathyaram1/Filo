@@ -433,7 +433,7 @@
     },
     {
       id: 'copy-cut', title: 'Copia e taglia', category: 'clipboard',
-      desc: 'Copia o taglia il testo selezionato.',
+      desc: 'Copia o taglia il testo selezionato, coi suoi collegamenti e la sua formattazione: come si incolla lo decide il campo.',
       invoke: 'Menu del tasto destro → "Copia" / "Taglia".',
     },
 
