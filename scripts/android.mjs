@@ -295,14 +295,15 @@ async function prepara(qui, versioni, args) {
 async function offline(qui, versioni, args) {
   const mancano = pacchettiSdk(versioni).filter((p) => !installato(qui.sdk, p));
   if (mancano.length) throw new Fermo(`In ${qui.sdk} mancano ${mancano.join(', ')}. Prima lancia: npm run android:prepara`);
-  const r = await gradle(qui, ['--offline', ...args], { mostra: true });
-  if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e la cache per questo progetto non è pronta. Prima lancia: npm run android:prepara');
+  const r = await gradle(qui, ['--offline', `-PfiloDeposito=${DEPOSITO}`, ...args], { mostra: true });
+  if (!r.ok) throw new Fermo(cachePronta() ? 'Gradle si è fermato: il perché è qui sopra.' : 'Gradle si è fermato, e le librerie per questo progetto non sono pronte. Prima lancia: npm run android:prepara');
 }
 
 const COMANDI = {
   prepara,
-  // --rerun: un verde preso dalla cache non è una prova eseguita adesso.
-  test: (qui, versioni, args) => offline(qui, versioni, ['testDebugUnitTest', '--rerun', ...args]),
+  // --rerun: un verde preso dalla cache non è una prova eseguita adesso. La prova sul telefono si compila anche lei: dove
+  // manca l'emulatore non ha altro controllo. --continue: il rosso di una non nasconde quello dell'altra.
+  test: (qui, versioni, args) => offline(qui, versioni, ['--continue', 'assembleDebugAndroidTest', 'testDebugUnitTest', '--rerun', ...args]),
   async costruisci(qui, versioni, args) {
     await offline(qui, versioni, ['assembleDebug', ...args]);
     console.log(`✓ ${join(PROGETTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')}`);
