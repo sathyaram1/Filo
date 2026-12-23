@@ -232,7 +232,13 @@ module.exports = function register(on, ctx) {
       // cerca le schede leggendole tutte, una volta al giorno e per un mese.
       // Le installazioni nuove non passano mai di qui.
       const scansione = MINE.toccaScansione(registro, adesso);
-      if (!scansione && !MINE.scaduto(registro, adesso)) return empty;
+      // Appena aggiornato non si aspettano le quattro ore: la correzione che mancava alla versione di prima è arrivata ora.
+      let aggiornato = false;
+      try {
+        const vista = await globalThis.SN_STORAGE.getRaw(globalThis.SN_CONST.STORAGE_KEYS.LAST_SEEN_VERSION, null);
+        aggiornato = !!vista && vista !== installata();
+      } catch (_) {}
+      if (!scansione && !aggiornato && !MINE.scaduto(registro, adesso)) return empty;
       // #1338 — sono proprie anche le voci dell'elenco «Le tue segnalazioni», qualunque strada le abbia
       // mandate: dalla chat e da «Ancora rotto?» partono con un'impronta che non è quella dell'installazione.
       let dallElenco = { tutti: [], aperti: [] };
