@@ -155,7 +155,7 @@ describe('chiediNovita', () => {
 
   test('esiti con un nome, mai un’eccezione', async () => {
     const tutte = [{ versione: TOP.version, features: ['a'], fixes: [] }];
-    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0 });
+    assert.deepEqual(await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0], tutte }) }), { outcome: 'done', novita: tutte[0], tutte, troncato: 0, manutentoreAcceso: false });
     assert.deepEqual((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: true, novita: tutte[0] }) })).tutte, tutte, 'un server di prima manda solo la sua');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(200, { ok: false, reason: 'bad_passphrase' }) })).outcome, 'denied');
     assert.equal((await chiediNovita({ passphrase: 'p', versione: TOP.version, fetchImpl: risposta(404, {}) })).outcome, 'not_deployed');
