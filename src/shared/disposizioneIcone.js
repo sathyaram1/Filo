@@ -207,7 +207,7 @@
       ['loop', 'pip', 'controls', 'redeemInvite', 'saveForLater'],
       { ...DEL_LINK, playPause: ['media'], mute: ['media'], speed: ['media'], loop: ['media'], pip: ['media'], controls: ['media'],
         save: ['media', 'file'], openTab: ['link'], share: ['media'], transcribe: ['media'] }),
-    cursore: contesto('in un campo dove scrivi, senza selezione', ['paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
+    cursore: contesto('in un campo dove scrivi, senza selezione', ['fill', 'add', 'paste', 'dictate', 'annullaCorrezione', 'correggiTutti'], ['valuta', 'controlla'],
       SCRITTURA),
     pagina: contesto('sulla pagina', [], [], {}),
   });
