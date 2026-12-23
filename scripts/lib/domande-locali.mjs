@@ -133,33 +133,56 @@ function lanciaDomanda(domanda, root) {
   return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}` };
 }
 
+/** La stessa domanda con un titolo che nessun'altra dello stesso lavoro può avere; il titolo vero apre il contesto. PURA. */
+const colTitoloSuo = (domanda, codice) => ({
+  ...domanda,
+  titolo: `Altra scelta dello stesso lavoro, ${codice}`,
+  contesto: [`«${domanda.titolo}»`, domanda.contesto].filter(Boolean).join('\n\n'),
+});
+
 /**
  * Apre le domande di `rilievi` su `rif` e le segna una per una nel registro del ramo, così un ritentativo riparte da
  * quelle mancate. `leggi`/`scrivi` sono readState/writeState di verify-local. → quante non si sono aperte
  */
 export function apri({ rilievi, rif, ramo, root, leggi, scrivi, lancia = lanciaDomanda, log = console.log }) {
+  const registra = (cambia) => { const s = leggi(); scrivi({ ...s, [ramo]: { ...(s[ramo] || {}), ...cambia(s[ramo] || {}) } }); };
   let mancate = 0;
   for (const f of rilievi) {
-    const r = lancia(domandaSu(f, rif), root);
-    const id = idAperta(r);
+    const k = chiaveRilievo(f);
+    const base = domandaSu(f, rif);
+    let id = '';
+    let r = {};
+    for (const domanda of [base, colTitoloSuo(base, k)]) {
+      const segno = `${rif} ${domanda.titolo}`;
+      const prima = leggi()[ramo] || {};
+      const incerta = (prima.domandeTentate || {})[k] === segno;
+      registra((e) => ({ domandeTentate: { ...e.domandeTentate, [k]: segno } }));
+      r = lancia(domanda, root);
+      const esito = letturaEsito(r);
+      if (esito.certo) registra((e) => ({ domandeTentate: { ...e.domandeTentate, [k]: undefined } }));
+      // «Già aperta» vuol dire anche «con un titolo simile»: è la nostra solo se di un tentativo si era persa la risposta,
+      // o col titolo che porta il codice, e se quel numero non è già di un altro rilievo.
+      const nostra = esito.gia && (incerta || domanda !== base) && !(prima.domandeAperte || []).some((x) => x.id === esito.gia);
+      id = esito.id || (nostra ? esito.gia : '');
+      if (id || !esito.gia) break;
+      if (domanda === base) log(`«${f.domanda.titolo}» somiglia a ${esito.gia}, che è un'altra domanda dello stesso lavoro: la riprovo con un titolo suo.`);
+    }
     if (!id) {
       mancate += 1;
       log(`Domanda «${f.domanda.titolo}» NON aperta: ${String(r.out || '').trim().slice(-400) || `uscita ${r.code}`}`);
       continue;
     }
-    const s = leggi();
-    const e = s[ramo] || {};
-    scrivi({ ...s, [ramo]: { ...e, domandeAperte: [...(e.domandeAperte || []), { chiave: chiave(f), id }] } });
+    registra((e) => ({ domandeAperte: [...(e.domandeAperte || []), { chiave: k, id }] }));
     log(`Domanda per l'owner aperta (${id}): «${f.domanda.titolo}».`);
   }
   return mancate;
 }
 
 /** Come si apre la domanda di un rilievo che ha il suo feedback: la riga per chi li apre a mano. PURA. */
-export const comandoAParte = (f) => `${COMANDO_DOMANDE} <numero del feedback> "${f.domanda.titolo}"`;
+export const comandoAParte = (f, num = '<numero del feedback>') => `${COMANDO_DOMANDE} ${num} ${chiaveRilievo(f)}`;
 
 /**
- * `domande`: senza argomenti quelle dei rilievi corretti, sulla pratica del lavoro; `domande <N> "<titolo>"` quella di
+ * `domande`: senza argomenti quelle dei rilievi corretti, sulla pratica del lavoro; `domande <N> <codice>` quella di
  * un rilievo sul feedback che gli è stato aperto. `fuori()` dice cosa non è ancora su main, '' se niente. → uscita
  */
 export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, lancia, log = console.log, errore = console.error }) {
