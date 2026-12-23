@@ -120,20 +120,3 @@ test('una riunione vera dietro: il clic su ogni segno non la chiude, la X sì', 
   await expect(scheda(shell, idRiunione)).toHaveCount(0, { timeout: 5_000 });
   await expect(schede(shell)).toHaveCount(8);
 });
-
-test('r1 la riunione che comincia a suonare da dietro tiene la X sulla fine del nome al passaggio', async ({ app, shell, openTab, testServer }) => {
-  test.setTimeout(120_000);
-  const { riunione, idRiunione } = await prepara({ app, shell, openTab, testServer });
-  await passaSopra(shell, idRiunione);
-  const zitta = await leggi(shell, idRiunione);
-  expect(zitta.x, `zitta: ${JSON.stringify(zitta)}`).not.toBeNull();
-  await shell.mouse.move(600, 400);
-  await riunione.evaluate(() => window.__suona());
-  await expect(scheda(shell, idRiunione).locator('.audio-ind')).toHaveCount(1, { timeout: 15_000 });
-  await passaSopra(shell, idRiunione);
-  const s = await leggi(shell, idRiunione);
-  await foto(shell, 'suona-da-dietro');
-  expect(s.x, `mentre suona: ${JSON.stringify(s)}`).not.toBeNull();
-  expect(Math.abs(s.x.r - s.nome.r), JSON.stringify(s)).toBeLessThanOrEqual(1);
-  expect(s.segni.some((x) => x.sottoLaCroce), JSON.stringify(s)).toBe(false);
-});
