@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
-import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { livelloAutonomia, DOPO_UNA_RICERCA } from './helpers/autonomia.mjs';
 import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmText } from './helpers/confirm.mjs';
 
