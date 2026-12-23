@@ -1,5 +1,5 @@
 // La release dell'app Android: una sola, separata da quelle del PC, che a ogni versione cambia i suoi file.
-// Qui le regole, l'accesso a GitHub e la prova sul telefono finto; chi le lancia è scripts/android-rilascio.mjs.
+// Qui le regole, l'accesso a GitHub e la prova sul telefono finto; chi le lancia è scripts/release-android.mjs.
 // Regole: patterns/android-esce-in-una-release-sua.md; prove: tests/unit/androidRilascio.test.mjs.
 
 import { createHash } from 'node:crypto';
