@@ -553,7 +553,7 @@ function scopri(s, r) {
   if (!cadute.length) return false;
   const sue = L().coperte(s.ore, cadute);
   s.giorni = s.giorni.filter((g) => !cadute.includes(g));
-  s.ore = s.ore.map((x) => (sue(x) ? conPrima(x, cadute.map((g) => ({ ...g, ore: null }))) : x));
+  s.ore = s.ore.map((x) => (sue(x) ? conPrima(x, cadute) : x));
   return true;
 }
 
