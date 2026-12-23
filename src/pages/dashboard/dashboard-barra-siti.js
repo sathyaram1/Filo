@@ -138,7 +138,6 @@
       if (!r || !r.ok) return;
       avviso(`${v.nome} eliminato`, {
         etichetta: 'Rimetti',
-        durata: ATTESA_RIMETTI_MS,
         fai: () => muovi({ tipo: 'aggiungi', ...(v.tipo === 'app' ? { percorso: v.percorso } : { url: v.url }), nome: v.nome, icona: v.icona })
           .then((x) => { if (x && x.ok && x.voce && typeof rimesso === 'function') rimesso(idGriglia(x.voce)); }),
       });
