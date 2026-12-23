@@ -190,7 +190,7 @@ function fraseErrore(e) {
     return `${NON_RIUSCITA}: chi fa il modello ha rifiutato questa richiesta. Prova a descriverla in un altro modo.`;
   }
   if (e && e.code === 'ATTESA_IMMAGINE') return `${NON_RIUSCITA}: il modello non ha finito in tempo.`;
-  if (CE && (CE.isTransientNetwork(e) || DA_RIMEDIARE.includes(e && e.code) || (W && W.keyRefusalOf(e)))) return CE.friendly(e);
+  if (CE && (CE.isTransientNetwork(e) || CE.haFraseSua(e))) return CE.friendly(e);
   return `${NON_RIUSCITA}.`;
 }
 
