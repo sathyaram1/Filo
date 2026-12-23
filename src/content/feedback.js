@@ -445,7 +445,7 @@
         nameEl.textContent = f.name;
         const sizeEl = document.createElement('span');
         sizeEl.className = 'sn-fb-file-size';
-        sizeEl.textContent = humanSize(f.size);
+        sizeEl.textContent = globalThis.SN_NUMERI.byte(f.size);
         const xBtn = document.createElement('button');
         xBtn.type = 'button';
         xBtn.className = 'sn-fb-file-x';
