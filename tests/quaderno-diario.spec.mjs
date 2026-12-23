@@ -315,8 +315,10 @@ test('la riga di un giorno porta a ogni conversazione che riassume', async ({ ap
   const page = await openTab(QUADERNO);
   await expect(riga(page, 'relatore').locator('.qd-meta')).toContainText('2 punti del filo');
   await riga(page, 'relatore').locator('.qd-testo').click({ button: 'right' });
-  await expect(menuDi(page).voce('Vai al tuo messaggio')).toHaveCount(2);
-  await menuDi(page).voce('15:00').click();
+  await expect(menuDi(page).voce('Copia il testo')).toHaveCount(1);
+  const salti = (await menuDi(page).vociScritte()).filter((v) => v.startsWith('Vai al tuo messaggio · '));
+  expect(salti.map((v) => v.slice(-5)), JSON.stringify(salti)).toEqual(['10:00', '15:00']);
+  await menuDi(page).scegli('15:00');
   await expect.poll(() => app.windows().some((w) => w.url().includes('?evento=')), { timeout: 10_000 }).toBe(true);
 });
 
