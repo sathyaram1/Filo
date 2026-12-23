@@ -40,7 +40,8 @@ test('r1 due persone sullo stesso sito col codice fiscale restano due voci', asy
   for (const [u, p] of [['RSSNNA80A41H501X', S], ['VRDLCU75B12F205Z', 'Luca-Verdi-3']]) {
     const page = await testServer.openReady(openTab, html);
     await entra(page, poi, u, p);
-    const si = vista.getByRole('button', { name: /^(Salva|Aggiorna)$/ });
+    // La vista degli avvisi nasce col primo avviso.
+    const si = (await avvisi()).getByRole('button', { name: /^(Salva|Aggiorna)$/ });
     await si.click({ timeout: 15000 });
     await expect(si).toHaveCount(0);
   }
