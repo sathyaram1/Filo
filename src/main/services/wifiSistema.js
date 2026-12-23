@@ -126,6 +126,7 @@ namespace FiloWlan {
       codice = WlanQueryInterface(h, ref id, 7, IntPtr.Zero, out dimensione, out dati, IntPtr.Zero);
       if (codice != 0) return null;
       string nome = Marshal.ReadInt32(dati, 0) == 1 ? Marshal.PtrToStringUni(Sposta(dati, 8)) : null;
+      if (nome != null) Marshal.Copy(Sposta(dati, 560), bssid, 0, 6);
       WlanFreeMemory(dati);
       return nome;
     }
