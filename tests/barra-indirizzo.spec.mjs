@@ -59,7 +59,6 @@ test('quello che si scrive subito dopo Ctrl+L prende il posto dell\'indirizzo e 
   const altro = testServer.html('<title>ALTRO</title><input id="c" autofocus><h1>altro</h1>');
   const page = await openTab(testServer.html(PAGINA));
   await page.waitForSelector('#ok');
-  await page.evaluate(() => { window.__tasti = []; addEventListener('keydown', (e) => window.__tasti.push(e.key), true); });
   await tastieraAllaPagina(app);
   const prima = await stato(app);
   const senzaSchema = altro.replace(/^http:\/\//, '');
