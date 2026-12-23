@@ -70,6 +70,14 @@ function antenato(a, frame) {
   return false;
 }
 
+// L'account, le voci salvate e l'origine di adesso, non quelli di quando il campo ha parlato.
+function righeDi(c, o) {
+  if (!frameVivo(c.frame)) return [];
+  const email = o.attiva && (!c.incognito || o.incognito) ? emailAccount() : '';
+  const origine = Righe.origineAmmessa(c.frame);
+  try { return Righe.righePer({ ...c, origine: origine === c.origine ? origine : '' }, { email, opzioni: o.cose }); } catch (_) { return []; }
+}
+
 const istanze = new Set();
 
 class PropostaEmail {
