@@ -81,7 +81,7 @@
       // #323 — durata umana fedele all'intento: "30 sec", "2 h", "1 h 30 min".
       const dur = (global.SN_TIME ? global.SN_TIME.fmtDurationLabel(sec) : `${Math.round(sec / 60)} min`);
       const name = pulito(a.label || a.etichetta);
-      return aPezzi('⏱', ['Timer avviato · ', ...(name ? [suo(name), ' · '] : []), dur]);
+      return aPezzi(['Timer avviato · ', ...(name ? [suo(name), ' · '] : []), dur]);
     },
     SVEGLIA: (a) => {
       const when = pulito(a.time || a.orario);
