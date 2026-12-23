@@ -60,7 +60,9 @@
   function leggi(answers, { no = NO_RICORDI, si = SI_FAMIGLIA } = {}) {
     const a = answers && typeof answers === 'object' ? answers : {};
     const pr = probabilita(a.r_ricordi);
-    const famiglie = Object.keys(FAMIGLIE).filter((f) => { const p = probabilita(a[`f_${f}`]); return p != null && p >= si; });
+    const lette = Object.keys(FAMIGLIE).map((f) => ({ f, p: probabilita(a[`f_${f}`]) }));
+    // Nessuna risposta sulle famiglie non è un no: `null`, e la domanda va a chi la sa leggere.
+    const famiglie = lette.every((x) => x.p == null) ? null : lette.filter((x) => x.p != null && x.p >= si).map((x) => x.f);
     return { senzaRicordi: pr != null && pr <= no, famiglie };
   }
 
