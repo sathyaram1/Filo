@@ -718,7 +718,8 @@
         if (el.textContent === css) return;
         el.textContent = css;
       }
-      if (global.SN_MOTO) global.SN_MOTO.aggiorna();
+      // Dal descrittore: sui siti il motore si carica alla prima richiesta, e uno non ancora chiesto non ha niente da fermare.
+      Object.getOwnPropertyDescriptor(global, 'SN_MOTO')?.value?.aggiorna();
     } catch (_) {}
   }
 
