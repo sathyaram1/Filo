@@ -1242,7 +1242,7 @@
       });
       const primo = indirizzi.find((x) => x.exfil);
       // Quello che l'indirizzo non dice (#2293.1): un sito che non si sa leggere, un testo che il server riceve a parte.
-      const oltre = letto.illeggibile ? 'illeggibile' : global.SN_INDIRIZZI_COMANDO.testoScrittoDaFilo(letto.testi, domanda) ? 'testo' : '';
+      const oltre = comando.illeggibile ? 'illeggibile' : global.SN_INDIRIZZI_COMANDO.testoScrittoDaFilo(comando.testi, domanda) ? 'testo' : '';
       return { ...niente, exfil: !!primo, reason: primo ? primo.reason : '', ...(indirizzi.length ? { indirizzi } : {}), ...(oltre ? { oltre } : {}) };
     }
     return niente;
