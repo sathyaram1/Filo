@@ -53,6 +53,9 @@ Solo owner, in più: `walletLimitePersonale { pseudonym, usd | null }`; `walletO
 fattore }` (sotto 1 i limiti delle chiavi, personali compresi, sono abbassati di tanto), `credito`, `freno`,
 `guardrail`, `users[]` (`pseudonym`, `entrata`, `limiteUsd`, `limitePersonaleUsd`, `usoSettimanaUsd`, `ultimoUsoAt`,
 `attivo`, `chiaveDaRitirare`, `disabled`) e `ownerInvites`. `walletUserDetail` dà la riga di una persona.
+`guardrail` è la restrizione che ogni chiave porta su OpenRouter, o null: `id`, `at`, `sulleChiavi`, `assegnato`
+(credito Anthropic finito: valgono solo i modelli leggeri) e `politica` (`modelli`, il numero di quelli ammessi;
+`fornitori` esclusi; `at`, l'ultima lettura riuscita). La riscrive il giro a orario.
 
 Tolti dal server: `walletGrant`, `walletAckOffPolicy`, i premi dei feedback, il registro d'uso (la regola rifiuta le
 righe), la giornaliera e la riconciliazione.
