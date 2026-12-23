@@ -196,16 +196,26 @@ export function clienteFirestore({
       } while (pageToken);
       return ids;
     },
-    async pagina(id, dopo = '', quanti = PAGINA) {
-      const righe = await posta(`${radice}:runQuery`, corpoPagina(radice, id, dopo, quanti));
-      const nomi = [];
+    async documenti(id, dopo = '', quanti = PAGINA, campi = undefined) {
+      const righe = await posta(`${radice}:runQuery`, corpoPagina(radice, id, dopo, quanti, campi));
+      const documenti = [];
       for (const r of Array.isArray(righe) ? righe : []) {
         if (r && r.error) throw new Error(`Firestore ha interrotto la lettura di ${id}: ${messaggioGoogle(JSON.stringify(r))}`);
-        if (r && r.document && r.document.name) nomi.push(String(r.document.name));
+        if (r && r.document && r.document.name) documenti.push(r.document);
       }
       // Una domanda che non trova niente si paga comunque una lettura.
-      letture.aggiungi(Math.max(1, nomi.length), 'documenti');
-      return nomi;
+      letture.aggiungi(Math.max(1, documenti.length), 'documenti');
+      return documenti;
+    },
+    async pagina(id, dopo = '', quanti = PAGINA) {
+      return (await this.documenti(id, dopo, quanti)).map((d) => String(d.name));
+    },
+    /** Più scritture indipendenti, al massimo 500: l'esito di ognuna, nell'ordine (`code` 0 = scritta). */
+    async scrivi(writes) {
+      const r = await posta(`${radice}:batchWrite`, { writes });
+      const stati = Array.isArray(r && r.status) ? r.status : [];
+      if (stati.length !== writes.length) throw new Error(`Firestore ha risposto per ${stati.length} scritture su ${writes.length}: rilancia per vedere cosa manca`);
+      return stati.map((s) => ({ code: Number(s && s.code) || 0, message: String((s && s.message) || '') }));
     },
   };
 }
