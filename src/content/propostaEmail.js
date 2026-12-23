@@ -89,6 +89,7 @@
 
   function battuto(e) {
     if (e.isTrusted) battuta = { t: performance.now(), p: percorso(e) };
+    // Un tasto dato a una pagina senza fuoco non c'è: chi scrive altrove ha lasciato il campo.
   }
 
   function suCampo(percorso, el) {
