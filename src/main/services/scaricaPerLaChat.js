@@ -22,7 +22,7 @@ function scaricaPerLaChat(wc, url, { premi = null, dopo = null } = {}) {
     const timer = setTimeout(async () => {
       let ora = {};
       try { ora = (premuto && dopo) ? (await dopo()) || {} : {}; } catch (_) {}
-      voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(attesa / 1000), ...(premuto ? { premuto: premuto.testo || true, simili: ora.simili || [] } : {}) });
+      voce.risolvi({ avviato: false, causa: 'nessuna_risposta', secondi: Math.round(attesa / 1000), ...(premuto ? { premuto: premuto.testo || true, simili: ora.simili || [], colSi: ora.colSi || [] } : {}) });
     }, attesa);
     const voce = {
       preso: () => { clearTimeout(timer); if (chiesti.get(k) === voce) chiesti.delete(k); },
