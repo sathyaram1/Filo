@@ -6,12 +6,9 @@
   function isType(a, t) {
     return String((a && a.type) || '').toUpperCase() === t;
   }
-  // Le azioni che si raccontano con una riga (icona + due parole) invece che
-  // con un bottone: sono già eseguite dal main o sono passi intermedi, e
-  // cliccarle non farebbe niente (#376). Una sola tabella, così l'icona di
-  // un'azione sta in un posto solo. Ciò che è cliccabile — un link da aprire,
-  // una conferma da dare, l'esito di un comando — resta un bottone sotto la
-  // risposta e NON passa di qui.
+  // Le azioni che si raccontano con una riga invece che con un bottone: già eseguite dal main o passi intermedi, e
+  // cliccarle non farebbe niente (#376). Qui solo le parole: l'icona è una chiave (`conIcona`), il disegno sta in
+  // SN_ACTION_ICONS (#1103). Ciò che è cliccabile (un link, una conferma, l'esito di un comando) resta un bottone sotto.
   // Il testo scritto dal modello prima di finire in una riga: senza caratteri
   // di controllo (un byte nullo nell'etichetta finiva tale e quale nel diario).
   function pulito(v) {
