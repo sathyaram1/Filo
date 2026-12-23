@@ -36,8 +36,9 @@ async function chiedi(campi) {
   const domanda = AL.describe(a);
   const res = await Sveglie.MODIFICA_SVEGLIA(a);
   const fatta = { ...a, _executed: res.executed, _output: res.output };
-  return { res, domanda, riga: RA.riga(fatta).text, esito: E.esitoAzione(fatta), modello: O.observationsForPrompt([fatta]), terminale: AL.parlaDaSe };
+  return { res, domanda, riga: RA.riga(fatta).text, esito: E.esitoAzione(fatta), modello: alModello(a, res) };
 }
+const alModello = (action, res) => O.toolResultText({ action, res, rendered: { ...action, _executed: res.executed, _output: res.output } });
 async function suona(t) {
   mock.timers.tick(new Date(t.endsAt) - Date.now() + 1000);
   await M.gcTimers();
