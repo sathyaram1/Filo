@@ -42,8 +42,9 @@ resto lo scrivi come esterno, senza livello.
    in sottofondo (§ Comandi lunghi), e intanto applichi i criteri:
    `npx playwright test tests/verifica/<numero>` (numero del feedback senza
    cancelletto, percorso relativo alla radice del repo, barre normali: in altre
-   forme risponde «No tests found» anche a cartella piena). Al primo giro la
-   cartella non c'è: controlla con `ls tests/verifica`. **È l'unica corsa di
+   forme risponde «No tests found» anche a cartella piena). Al primo giro, o
+   se il lavoro era già passato una volta, la cartella non c'è: controlla con
+   `ls tests/verifica`. **È l'unica corsa di
    quella cartella in tutto il giro, e tocca a te**: dopo di te chi corregge
    lancia solo le prove dei rilievi che sta correggendo, e la chiusura non la
    rilancia. Quindi qui, adesso, in partenza. Una porta di un giro passato che
