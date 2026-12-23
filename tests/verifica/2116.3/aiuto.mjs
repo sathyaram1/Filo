@@ -1,6 +1,5 @@
 // #2116.3: manda dal riquadro del feedback uno screenshot, come l'utente, e guarda i colori dell'immagine partita.
 // Finta è solo la rete (la submit nel main).
-import { createServer } from 'node:http';
 import { expect } from '../../fixtures/electron.mjs';
 import { vistaAvviso, copertura } from '../../helpers/avvisoSito.mjs';
 import { paginaDelloStrato } from '../../helpers/riquadri.mjs';
