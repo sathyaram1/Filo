@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { inviaAllarme } from './build-alarm.mjs';
+import { pagineDellaVersione } from './release-pagina.mjs';
 
 /** Il nome della casella dell'avvio a mano, uguale a `release.yml`: il feedback
  *  manda li' chi deve rimettere i file, e un nome diverso lo manderebbe a vuoto. */
