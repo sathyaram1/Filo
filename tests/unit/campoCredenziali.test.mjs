@@ -1,0 +1,100 @@
+// Che dato salvato chiede un campo, come si scrive lì dentro, e il CSV che gli altri browser esportano (#1762).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/campoAccesso.js');
+const K = require('../../src/shared/campoCredenziali.js');
+const CSV = require('../../src/shared/csvPassword.js');
+
+const campo = (c) => ({ tag: 'INPUT', type: 'text', autocomplete: '', name: '', id: '', placeholder: '', ariaLabel: '', label: '', disabled: false, readOnly: false, ...c });
+const tipo = (c) => K.tipoDi(campo(c), 'esempio.it').tipo;
+const modulo = (...l) => K.delModulo(l.map((c) => K.tipoDi(campo(c), 'esempio.it')));
+
+test('il tipo di un campo da autocomplete, nome ed etichetta, in più lingue', () => {
+  for (const [c, atteso] of [
+    [{ type: 'password' }, 'password'],
+    [{ type: 'password', autocomplete: 'new-password' }, 'nuova-password'],
+    [{ type: 'password', name: 'confirmPassword' }, 'nuova-password'],
+    [{ type: 'password', label: 'Ripeti la password' }, 'nuova-password'],
+    [{ name: 'username' }, 'utente'], [{ type: 'email' }, 'email'],
+    [{ autocomplete: 'shipping street-address', tag: 'TEXTAREA' }, 'indirizzo.via'],
+    [{ autocomplete: 'section-a billing country', tag: 'SELECT' }, 'indirizzo.paese'],
+    [{ label: 'Città' }, 'indirizzo.citta'], [{ name: 'postalCode' }, 'indirizzo.cap'], [{ label: 'Straße' }, 'indirizzo.via'],
+    [{ name: 'address2' }, 'indirizzo.via2'], [{ label: 'Prénom' }, 'indirizzo.nome'], [{ type: 'tel', name: 'phone' }, 'indirizzo.telefono'],
+    [{ autocomplete: 'cc-number', type: 'tel' }, 'carta.numero'], [{ name: 'cardNumber' }, 'carta.numero'],
+    [{ label: 'Scadenza (MM/AA)' }, 'carta.scadenza'], [{ name: 'exp_month', tag: 'SELECT' }, 'carta.mese'], [{ name: 'cc-exp-year' }, 'carta.anno'],
+    [{ label: 'Titolare della carta' }, 'carta.nome'],
+  ]) assert.equal(tipo(c), atteso, JSON.stringify(c));
+});
+
+test('codici, ricerche e campi spenti non chiedono niente: il codice della carta non è mai un tipo', () => {
+  for (const c of [
+    { autocomplete: 'one-time-code' }, { autocomplete: 'cc-csc', type: 'password' }, { name: 'cvv', type: 'password' }, { name: 'cvc' },
+    { label: 'Codice di sicurezza' }, { type: 'search', name: 'city' }, { name: 'coupon' }, { label: 'Codice fiscale' },
+    { type: 'password', disabled: true }, { type: 'checkbox', name: 'address' }, { name: 'commento' }, { tag: 'DIV', name: 'city' },
+  ]) assert.equal(tipo(c), '', JSON.stringify(c));
+});
+
+test('un nome o una via incerti contano solo in un modulo di quel genere', () => {
+  assert.deepEqual(modulo({ name: 'name' }, { type: 'email' }, { name: 'comment', tag: 'TEXTAREA' }), ['', 'email', '']);
+  assert.deepEqual(modulo({ name: 'name' }, { type: 'email' }, { name: 'address' }, { name: 'city' }, { name: 'zip' }),
+    ['indirizzo.completo', 'indirizzo.email', 'indirizzo.via', 'indirizzo.citta', 'indirizzo.cap']);
+  assert.deepEqual(modulo({ name: 'cardnumber' }, { label: 'Scadenza' }, { name: 'cvc' }, { name: 'name' }), ['carta.numero', 'carta.scadenza', '', 'carta.nome']);
+  assert.deepEqual(modulo({ label: 'Scadenza' }, { name: 'titolo' }), ['', ''], 'la scadenza di un lavoro non è di una carta');
+  assert.deepEqual(modulo({ autocomplete: 'address-level2' }), ['indirizzo.citta'], 'dichiarato dal sito basta da solo');
+});
+
+test('la scadenza si scrive come la vuole il campo, e si legge da come l\'ha scritta l\'utente', () => {
+  const carta = { numero: '4242424242424242', nome: 'A B', mese: 7, anno: 2029 };
+  const scritta = (c) => K.valoriPer('carta.scadenza', carta, K.formaScadenza(c))[0];
+  assert.equal(scritta({}), '07/29');
+  assert.equal(scritta({ placeholder: 'MM/AAAA' }), '07/2029');
+  assert.equal(scritta({ maxLength: 7 }), '07/2029');
+  assert.equal(scritta({ maxLength: 4 }), '0729');
+  assert.equal(scritta({ type: 'month' }), '2029-07');
+  assert.ok(K.valoriPer('carta.mese', carta).includes('luglio'));
+  assert.deepEqual(K.valoriPer('carta.anno', carta), ['2029', '29']);
+  for (const v of ['07/29', '7/2029', '07 / 29', '0729', '072029', '2029-07']) assert.deepEqual(K.leggiScadenza(v), { mese: 7, anno: 2029 }, v);
+  for (const v of ['', '13/29', '7', 'ciao', '00/29']) assert.equal(K.leggiScadenza(v), null, v);
+});
+
+test('indirizzo: nome intero, paese a parole o in sigla, niente per ciò che manca', () => {
+  const casa = { nome: 'Anna', cognome: 'Bianchi', paese: 'Italia', citta: 'Torino' };
+  assert.deepEqual(K.valoriPer('indirizzo.completo', casa), ['Anna Bianchi']);
+  const p = K.valoriPer('indirizzo.paese', casa);
+  assert.equal(p[0], 'Italia');
+  assert.ok(p.includes('IT') && p.includes('Italy'));
+  assert.deepEqual(K.valoriPer('indirizzo.cap', casa), []);
+  assert.deepEqual(K.valoriPer('password', { password: 'x' }), [], 'la password non passa di qui');
+});
+
+test('il CSV di Chrome: virgolette, a capo e virgole nella password, righe di app contate a parte', () => {
+  const r = CSV.leggi('\uFEFFname,url,username,password,note\r\nEsempio,https://esempio.it/login,mario,"a,""b""\nc",nota\r\n'
+    + 'App,android://hash@com.app/,x,y,\r\nVuota,https://b.it/,z,,\r\nPorta,http://c.it:8080/a,,p4,\r\n');
+  assert.deepEqual(r.voci, [
+    { origine: 'https://esempio.it', utente: 'mario', password: 'a,"b"\nc', note: 'nota' },
+    { origine: 'http://c.it:8080', utente: '', password: 'p4', note: '' },
+  ]);
+  assert.deepEqual(r.scartate, { senzaSito: 1, senzaPassword: 1 });
+});
+
+test('il CSV di altri browser si riconosce dai nomi delle colonne; un altro file si rifiuta', () => {
+  assert.equal(CSV.leggi('"url","username","password","httpRealm"\n"https://a.it","u","p",""').voci[0].utente, 'u');
+  assert.equal(CSV.leggi('Title,URL,Username,Password,Notes,OTPAuth\nA,https://a.it/,u,p,,').voci[0].origine, 'https://a.it');
+  assert.equal(CSV.leggi('url;username;password\nesempio.it;u;p').voci[0].origine, 'https://esempio.it');
+  for (const t of ['', 'ciao', 'nome,cognome\na,b', '\u0000\u0001']) assert.equal(CSV.leggi(t).ok, false, JSON.stringify(t));
+});
+
+test('le origini: solo http e https, mai un indirizzo inventato', () => {
+  assert.equal(CSV.origineDi('Esempio.IT/login'), 'https://esempio.it');
+  for (const u of ['javascript:alert(1)', 'file:///etc/passwd', 'filo://password/', 'due parole', '', 'https://']) assert.equal(CSV.origineDi(u), '', u);
+});
+
+test('Luhn e circuito', () => {
+  assert.equal(K.luhn('4242 4242 4242 4242'), true);
+  assert.equal(K.luhn('4242 4242 4242 4241'), false);
+  assert.equal(K.luhn('0000000000000000'), false);
+  assert.deepEqual(['4242', '5555', '378282', '2720'].map(K.circuito), ['Visa', 'Mastercard', 'American Express', 'Mastercard']);
+});
