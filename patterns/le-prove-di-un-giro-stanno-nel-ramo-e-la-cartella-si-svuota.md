@@ -2,10 +2,31 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-Le prove scritte durante un giro di verifica restano nel ramo, in
+Le prove scritte durante un giro di verifica stanno nel ramo finché il lavoro non passa, in
 `tests/verifica/<numero>/` (in locale, dove un numero non c'è, la cartella la dice il
 compito che riceve chi verifica). Servono a una cosa sola: controllare, al giro dopo,
-che le porte chiuse non si siano riaperte.
+che le porte chiuse non si siano riaperte. Su main non arrivano.
+
+## Quando il lavoro passa la cartella esce tutta
+
+Fino al 23/12/2026 le prove dei giri restavano nel repo dopo la fusione: 415 cartelle, 963 file,
+quasi tutte di lavori chiusi da mesi, che nessuno rilanciava più (#3419).
+
+- **La toglie la registrazione del pass**, in un commit suo che nomina solo quei file
+  (`togliProveDelGiro` in `scripts/lib/solo-tolte.mjs`; la chiamano `dispatch.mjs
+  --record-verifier` e `verify-local.mjs`). È l'ultimo passo in cui un commit non fa decadere il
+  verdetto, perché lì si può solo togliere. Se non ci riesce lo dice, e la toglie a mano chi ha
+  verificato. Quelle di un lavoro server nel clone del server si tolgono a mano.
+- Escono la cartella del giro e ogni prova che il ramo ha aggiunto; quelle di altri lavori
+  arrivate da main no.
+- **Prima del pass si guarda se una di loro va salvata.** Se ferma un guasto che conta
+  (`patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`) e nessuna prova del repo lo
+  tiene, diventa un caso, o una riga di tabella, dello spec dell'area. Lo scrive chi corregge, nel
+  commit della correzione; chi verifica fuori da questa cartella non scrive, e se manca lo dice
+  con un rilievo.
+- Il prezzo: se dopo il pass il lavoro torna indietro (un conflitto, il controllo di sicurezza),
+  le prove dei giri passati non ci sono più da rilanciare. I loro rilievi restano nello storico
+  delle critiche.
 
 ## Quante volte si corrono
 
