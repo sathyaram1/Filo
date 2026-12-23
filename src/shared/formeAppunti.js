@@ -103,13 +103,13 @@
   function pulisci(html) {
     let out = '';
     const aperti = [];
+    const quanti = {};
+    const chiudi = () => { const tag = aperti.pop(); quanti[tag]--; out += `</${tag}>`; return tag; };
     for (const p of pezzi(html)) {
       if (p.t === 'testo') { out += scrivi(p.v); continue; }
       if (!TENUTI.has(p.tag)) continue;
       if (p.t === 'chiudi') {
-        const k = aperti.lastIndexOf(p.tag);
-        if (k < 0) continue;
-        while (aperti.length > k) out += `</${aperti.pop()}>`;
+        if (quanti[p.tag]) while (chiudi() !== p.tag);
         continue;
       }
       if (p.tag === 'img') {
