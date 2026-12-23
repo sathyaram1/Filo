@@ -2557,8 +2557,14 @@
     } else {
       for (let el = target.nodeType === 1 ? target : target.parentElement; el && el.isContentEditable; el = el.parentElement) campo = el;
     }
+    if (campo) campo = self.SN_CAMPO_VALUTATO.da(campo);
     // Il testo vero si legge al clic: qui basta sapere che non è vuoto, senza misurare ogni riga del campo.
     return campo && String(campo.value ?? campo.textContent ?? '').trim() ? campo : null;
+  }
+
+  function valutaCampo(campo) {
+    const Campo = self.SN_CAMPO_VALUTATO;
+    Sidebar.valuta({ campo, testo: Campo.testo(campo), blocchi: Campo.aBlocchi(campo) });
   }
 
   function buildValutaItem(campo) {
