@@ -282,12 +282,12 @@
       return { icon: '🔎', text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
     },
     LEGGI_TRASPARENZA: () => ({ icon: '📄', text: 'Rileggo la pagina di trasparenza' }),
-    LEGGI_PAGINA: (a) => aPezzi('🌐', pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
+    LEGGI_PAGINA: (a) => aPezzi(pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
     // #575 — dentro una pagina: il titolo l'ha scritto il sito, e sta fra «».
     ELEMENTI_PAGINA: (a) => {
       const o = a._output || {};
       const verbo = o.cercato ? (o.trovato ? 'Aspettato e trovato in ' : 'Aspettato invano in ') : a.verso ? 'Scorsa ' : 'Guardata ';
-      return o.titolo ? aPezzi('🌐', [verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
+      return o.titolo ? aPezzi([verbo, fra(corto(o.titolo, 60))], { title: pulito(o.url) }) : { icon: '🌐', text: 'Guardata la pagina' };
     },
     CLICCA: (a) => {
       const b = a._bersaglio || {};
@@ -903,7 +903,7 @@
   const DOPO_IL_BOTTONE = {
     NAVIGA: (a) => {
       const u = suo(a.url || a.href || a.link || a.indirizzo);
-      return u ? aPezzi('🌐', ['Aperta · ', u]) : { icon: '🌐', text: 'Pagina aperta' };
+      return u ? aPezzi(['Aperta · ', u]) : { icon: '🌐', text: 'Pagina aperta' };
     },
     APRI_FILE: (a) => {
       const f = suo(pulito(a.percorso || a.path).split(/[\\/]/).pop());
