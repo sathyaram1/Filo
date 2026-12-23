@@ -332,7 +332,7 @@ test('l\'interruttore sta in Preferenze, con la stima accanto, e si spegne da lÃ
   await page.evaluate(() => { for (let n = document.getElementById('schedePagineGiudizio'); n; n = n.parentElement) if (n.localName === 'details') n.open = true; });
   const riga = page.locator('.sn-toggle-row', { has: casella });
   await riga.scrollIntoViewIfNeeded();
-  await expect(riga).toContainText('circa 0,01 $ al mese');
+  await expect(riga).toContainText('circa 0,03 $ al mese');
   await page.screenshot({ path: 'tests/.shots/schede-pubblicitarie-preferenze.png' });
   await casella.click();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schedePagine.giudizio), { timeout: 5000 }).toBe(false);
