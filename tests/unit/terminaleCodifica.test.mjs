@@ -170,7 +170,7 @@ test('la shell persistente antepone gli stessi preludi (nessuna copia a mano)', 
   assert.match(src, /PRELUDI_CODIFICA\.cmd\}prompt FILO_RDY_/);
   assert.match(src, /PRELUDI_CODIFICA\.powershell\}"FILO_RDY_/);
   // Nessuna seconda copia delle stringhe: devono venire da terminal.js.
-  assert.ok(!/chcp 65001/.test(src), 'il preludio di cmd va preso da terminal.js, non ricopiato');
+  assert.ok(!/chcp(?:\.com)? 65001/.test(src), 'il preludio di cmd va preso da terminal.js, non ricopiato');
   assert.ok(!/OutputEncoding/.test(src), 'il preludio di PowerShell va preso da terminal.js, non ricopiato');
 });
 
