@@ -2341,7 +2341,8 @@
     let d = { riga: '', parti: null };
     try { d = E.domandaDi(a); } catch (_) { d = { riga: '', parti: null }; }
     const type = String((a && a.type) || '').toUpperCase();
-    chiudiLaDomanda(a, chat, { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true }, { gruppo, activity });
+    const voce = { type, esito: E.FALLITO, riga: d.riga, ...(d.parti ? { parti: d.parti } : {}), motivo: String(motivo || '').slice(0, 200), riprova: true };
+    chiudiLaDomanda(a, chat, E.conBottone(voce, a), { gruppo, activity });
   }
 
   // Il no a una conferma, al bottone o al pannello: una strada sola, perché chat riaperta, diario e modello leggano lo
