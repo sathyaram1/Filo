@@ -1097,6 +1097,9 @@
     // #842 — i tasti di Spiega, Traduci, Salva per dopo e Aiuto scelti dall'utente, per id dell'azione; '' o assente
     // vale il tasto di serie (SN_TASTI.AZIONI_FILO).
     scorciatoie: {},
+    // #2556 — i tasti dati alle icone del tasto destro, per verbo o '@icona' della barra: 'Ctrl+J', o una sequenza 'G I';
+    // '' o assente, nessuno (SN_COMBINAZIONI).
+    combinazioni: {},
     // #818 — l'avviso prima che i crediti finiscano: quando la proiezione dice che durano al più `giorni`, o il saldo
     // scende sotto `percento` dei crediti d'ingresso. Le soglie sono ipotesi della spec: si cambiano da qui.
     avvisoCrediti: { attivo: true, giorni: 2, percento: 10 },
