@@ -286,7 +286,7 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
 test('un elenco di siti che allenta fa scrivere il sito; le protezioni accese di serie hanno la loro etichetta', () => {
   const at = { security: { siteBlock: { enabled: true, blacklist: ['example.org'] }, adblock: { enabled: true }, safeBrowse: { llmJudge: true }, downloads: { trustedSites: [] } } };
   const togli = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_bloccati', valore: 'togli example.org' }, { impostazioni: at });
-  assert.equal(togli.parole, 'togli example.org');
+  assert.equal(togli.parole, 'sblocca example.org');
   assert.equal(dato(togli), 'example.org');
   const fidati = AL.riquadroFor({ type: 'IMPOSTA_PREFERENZA', chiave: 'siti_fidati_programmi', valore: 'aggiungi programmi.example' }, { impostazioni: at });
   assert.equal(fidati.parole, 'aggiungi programmi.example');
