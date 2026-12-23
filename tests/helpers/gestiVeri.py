@@ -2,7 +2,7 @@
 # prova. Lo usa tests/helpers/gestiVeri.mjs; fuori da Linux con X non serve.
 #   gestiVeri.py trascina x1 y1 x2 y2 [x3 y3 …]   premi, scorri a piccoli passi per ogni tappa, rilascia
 #   gestiVeri.py scrivi parola            lettere minuscole, una per tasto
-#   gestiVeri.py clic x y [ms]            un clic, col tasto giù per ms (di serie 50)
+#   gestiVeri.py clic x y [ms] [tasto]    un clic, col tasto giù per ms (di serie 50); tasto 1 sinistro, 3 destro
 import ctypes, sys, time
 
 X = ctypes.cdll.LoadLibrary('libX11.so.6')
