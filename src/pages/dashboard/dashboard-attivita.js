@@ -1576,10 +1576,10 @@
     return box;
   }
 
-  // dashboard-tasti-file.js: `send` arriva solo con init(), quindi i tasti si creano al primo uso.
+  // filo-tasti-file.js: `send` arriva solo con init(), quindi i tasti si creano al primo uso.
   let tasti = null;
   const tastiFile = () => {
-    if (!tasti) tasti = global.SN_DASH_TASTI_FILE.crea({ send: (m) => send(m), chatDelTasto, firmaDelBottone, ricordaIlBottone });
+    if (!tasti) tasti = global.SN_TASTI_FILE.crea({ send: (m) => send(m), chatDelTasto, firmaDelBottone, ricordaIlBottone });
     return tasti;
   };
   // «Annulla» dopo una pagina tolta a parole (#845.1): la rimette da dove la rimette la lista, le tolte di recente.
