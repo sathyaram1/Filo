@@ -293,7 +293,7 @@ if (p.includes('/actions/workflows/importanti.yml/runs')) {
 else { process.stderr.write('percorso non previsto ' + p); process.exit(1); }
 `;
 
-  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0 }) {
+  async function scegli({ oreVersione, oreVerde, senzaWindows = false, zavorra = 0, corpo = '', ambiente = {} }) {
     const tmp = cartellaTemporanea('filo-scelta-vera-');
     const repo = join(tmp, 'main');
     const ricevute = [];
