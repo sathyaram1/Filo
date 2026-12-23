@@ -97,6 +97,10 @@ Gestione).
   un'accesa, poi all'oggetto più stretto, poi alla prima; il disegno generico raccoglie solo la stessa etichetta. Chi
   chiama dice solo come disegna. Prove: `tests/tasto-destro-verbi-dichiarati.spec.mjs`,
   `tests/unit/menuFinestraComeLePagine.test.mjs`.
+- **Scelte alla pari non si nascondono fra le varianti** (#2097): se due voci cambiano solo nel numero, nel nome o in
+  «solo questa volta» contro «sempre», quella raccolta sotto l'altra non si vede e niente lo dice. Il numero va nel
+  disegno (`posponi5`, `posponi10`); un nome o una parola resta scritto (`dato: true`: «Ferma «Pasta»», i due sì di un
+  permesso). Prova: `tests/unit/menuFila2097.test.mjs`.
 - **Ciò che un'icona diventa in uno stato si dichiara nel catalogo** (#2555.6): a schermo intero l'icona della barra
   fa uscire (`ICONE.fullscreen.uscita`), e la pillola dello schermo intero prende lo stesso verbo da lì. Il «+» aperto
   si chiama «Meno» (#3069.4, `labelAperto`).
