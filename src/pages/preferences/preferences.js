@@ -1086,6 +1086,10 @@
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
       case 'propostaEmail.attiva': return !(s.propostaEmail && s.propostaEmail.attiva === false);
       case 'propostaEmail.incognito': return !!(s.propostaEmail && s.propostaEmail.incognito === true);
+      case 'compilazione.password': return !(s.compilazione && s.compilazione.password === false);
+      case 'compilazione.indirizzi': return !(s.compilazione && s.compilazione.indirizzi === false);
+      case 'compilazione.carte': return !(s.compilazione && s.compilazione.carte === false);
+      case 'compilazione.salva': return !(s.compilazione && s.compilazione.salva === false);
       case 'testoDeiCampi.attivo': return window.SN_TESTO_CAMPI.opzioni(s).attivo;
       case 'testoDeiCampi.giorni': return window.SN_TESTO_CAMPI.opzioni(s).giorni;
       case 'aggiornamenti.installa': return s.aggiornamenti && s.aggiornamenti.installa === 'chiusura' ? 'chiusura' : 'avvio';
