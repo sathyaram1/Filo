@@ -88,6 +88,7 @@ class SessioneSchede {
       this.win.webContents.send('tabs:updated', this._snapshotPerBarra());
     } catch (_) { /* shell non ancora caricata */ }
     this.barra.aggiornaNav();
+    this.barraIndirizzo.aggiorna();
     this._annunciaVista();
     this._persistSession();
   }
