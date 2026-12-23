@@ -495,7 +495,7 @@
 
   // Fornitori esclusi: la lista, il catalogo e i loro avvisi stanno in managePredefinitiEsclusi.js.
   const {
-    ensureProviderCatalog, renderExcluded, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
+    ensureProviderCatalog, renderExcluded, rileggiEsclusi, collectExcluded, aggiungiAlSalvataggio, avvisaProduttore,
     makeExcludedRow, addMissingExcluded, renderExcludedDrift,
   } = window.SN_PREDEF_ESCLUSI.crea({
     segnalaModifica,
