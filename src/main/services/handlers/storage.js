@@ -502,6 +502,22 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   });
 
+  on(MSG.RESTORE_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
+    if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
+    const e = msg.entry;
+    const chiave = e ? chiaveAppunto(e) : '';
+    if (!chiave) return { ok: true };
+    // Come una copia: la rimozione che la teneva fuori dal prossimo «Incolla» finisce.
+    await Tolti().daTenere(e);
+    const scritta = await Appunti().cambia((voci) => {
+      if (voci.some((x) => chiaveAppunto(x) === chiave)) return null;
+      const posto = Math.max(0, Math.min(voci.length, Math.floor(Number(msg.posto)) || 0));
+      return [...voci.slice(0, posto), { ...e, ts: Number(e.ts) || Date.now() }, ...voci.slice(posto)];
+    });
+    if (scritta) clipboardChanged();
+    return { ok: true };
+  });
+
   // Svuotare sta nello stesso menu Incolla che mostra la cronologia, su qualunque pagina (#256).
   on(MSG.CLEAR_CLIPBOARD_HISTORY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin)) return vietato;
