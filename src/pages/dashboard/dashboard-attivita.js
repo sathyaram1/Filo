@@ -2642,5 +2642,7 @@
     activityRowFor,
     // Main → la prima icona di una scheda (ICONA_SCHEDA): la prendono le righe di quel sito rimaste senza.
     iconaDellaScheda,
+    // Le forme che dashboard-conferme.js usa per aggiornare un bottone a cui ha risposto un'altra home.
+    perLeConferme: { riga: makeActivityRow, conRiquadri, bottone: renderActionButton, rispostaAltrove, rispostaSentita },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
