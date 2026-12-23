@@ -2441,7 +2441,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     try { letto = appPagina ? appPagina.documento() : null; } catch (_) { letto = null; }
     if (letto && letto.id) {
       if (docConversazione && letto.id !== docConversazione) {
-        history.push({ role: 'user', kind: 'action', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_ALTRO_DOCUMENTO, perCronologia: true }) });
+        ricorda({ role: 'user', kind: 'action', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_ALTRO_DOCUMENTO, perCronologia: true }) });
       }
       docConversazione = letto.id;
     }
