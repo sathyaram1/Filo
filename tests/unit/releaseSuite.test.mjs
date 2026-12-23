@@ -1080,6 +1080,35 @@ describe('rimettere i file di una piattaforma su una versione già uscita', () =
   }
 });
 
+// ─── #3623: una versione ha una pagina sola ───
+// Cosa fa lo strumento sta in tests/unit/releasePagina.test.mjs; qui il suo posto: subito prima di chi carica.
+describe('prima di ogni caricamento la versione ha una pagina sola', () => {
+  for (const [nomeJob, modo, versione, build] of [
+    ['release', 'bozza', 'steps.bump.outputs.version', /run: npm run release\s*$/m],
+    ['release-mac', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:mac\s*$/m],
+    ['release-linux', 'pubblicata', 'steps.bersaglio.outputs.versione', /run: npm run release:linux\s*$/m],
+  ]) {
+    test(`${nomeJob}: --${modo}, con lo strumento di questa corsa e il token di chi carica`, () => {
+      const elenco = passi(senzaCommenti(job(nomeJob)));
+      const iPagina = elenco.findIndex((p) => p.corpo.includes(`release-pagina.mjs" --${modo} --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"`));
+      const iBuild = elenco.findIndex((p) => build.test(p.corpo));
+      assert.ok(iPagina >= 0, 'manca il passo: i file possono dividersi fra due pagine, una nascosta');
+      assert.equal(iBuild, iPagina + 1, 'il passo sta subito prima di chi carica');
+      const p = elenco[iPagina].corpo;
+      const token = (c) => (c.match(/GH_TOKEN:\s*(.*)$/m) || [])[1];
+      assert.equal(token(p), token(elenco[iBuild].corpo));
+      assert.ok(p.includes(`VERSIONE: \${{ ${versione} }}`));
+      assert.doesNotMatch(p, /node scripts\//, 'il codice della versione può essere più vecchio dello strumento');
+      if (nomeJob === 'release') {
+        assert.match(p, /if:\s*steps\.check\.outputs\.should_release == 'true'/);
+        assert.match(p, /git show "\$\{GITHUB_SHA\}:scripts\/release-pagina\.mjs" > "\$\{RUNNER_TEMP\}\/release-pagina\.mjs"/);
+      } else {
+        assert.match(elenco.find((x) => x.id === 'riparo').corpo, /cp scripts\/release-pagina\.mjs "\$\{\{ runner\.temp \}\}\/strumenti\/"/);
+      }
+    });
+  }
+});
+
 // ─── #785: la sezione «Verifica» con commit, corsa e SHA-256 di ogni file ───
 // Le regole della sezione stanno in tests/unit/releaseImpronte.test.mjs; qui il posto del passo nei tre lavori.
 describe('ogni metà scrive le impronte dei suoi file nella pagina della versione', () => {
