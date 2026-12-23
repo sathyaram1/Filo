@@ -295,6 +295,8 @@ function rifletti(giorno, segnale) {
     }
     // Un argomento guasto si riprova più tardi, finché gli restano tentativi: gli altri sono già chiusi.
     if (guasto && R().daFare(s, leggiArgomenti(), cfg).length) return ferma('errore', { riprovaDopo: _dip.adesso() + ATTESE.errore });
+    // Riletta, anche se dopo: la riga che diceva il contrario se ne va.
+    if (((await rigaDi(giorno)) || {}).crediti) { await cambiaRiga(giorno, s.da, (x) => ({ ts: x.ts, da: x.da, voci: x.voci })); annuncia([]); }
     await salvaStato(R().chiudiGiorno(s));
     return { giorno, esito: 'finita' };
   })().finally(() => { inCorso = null; });
