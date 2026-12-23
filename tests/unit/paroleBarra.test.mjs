@@ -32,7 +32,7 @@ test('niente parole vuote, uguali o smisurate', () => {
 
 test('un comando risponde solo se apre qualcosa: chiudere Filo o le schede resta fuori', () => {
   assert.equal(P.comandoPer('/config', P.daTesto('/config = /preferenze', {}).mappa), '/preferenze');
-  assert.equal(P.comandoPer('/config rete', { 'config = /preferenze': 2 }), '/preferenze');
+  assert.equal(P.comandoPer('/config rete', { 'config = /preferenze': 2 }), '', 'con altro testo è un messaggio per Filo');
   assert.equal(P.comandoPer('config', { 'config = /preferenze': 2 }), '', 'senza la barra è un messaggio per Filo');
   for (const c of ['/kill', '/clear all', '/clear', '/pulizia', '/set']) assert.ok(P.daTesto(`ciao = ${c}`, {}).rifiuto, c);
   assert.equal(P.comandoPer('/ciao', { 'ciao = /kill': 3 }), '', 'nemmeno se la voce è arrivata da un file');
