@@ -86,13 +86,13 @@ async function rightClickTab(shell) {
 // ripete (ri)aprendo il menu finché l'esito non si verifica.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Lettura non bloccante: testo del popup che contiene `needle`, o null se assente.
+// Lettura non bloccante: le voci del popup che ha `needle` fra le sue, o null se assente. Solo le voci: nel documento
+// del menu c'è anche il sorgente del suo script.
 async function readMenuOnce(app, needle) {
   for (const w of app.windows()) {
     try {
-      const t = await w.evaluate((n) =>
-        (document.body && document.body.textContent.includes(n)) ? document.body.textContent : null, needle);
-      if (t != null) return t;
+      const t = await w.evaluate(() => [...document.querySelectorAll('button.item')].map((b) => b.textContent).join('\n'));
+      if (t.includes(needle)) return t;
     } catch (_) {}
   }
   return null;
