@@ -24,7 +24,7 @@ cosa per volta, applica subito, poi vai avanti"; l'utente vede una chat normale
 - **Una scelta che spetta solo all'utente si mostra, non si applica** (#1188):
   il livello di autonomia il modello non lo può cambiare, quindi `ONBOARDING`
   con `autonomia: true` mette i livelli sotto la sua domanda e l'utente sceglie
-  con le regole di Preferenze (alzare vuole «conferma»). Finché la domanda è in
+  con le regole di Preferenze (alzare vuole «passa a» e il livello). Finché la domanda è in
   sospeso il clic è anche la risposta. Mentre la scelta è a schermo la voce non
   si spunta e l'intervista non si chiude, se no la scelta sparirebbe con la chat.
   Il turno di Filo si salva col segno, e alla ripresa la scelta è ancora lì.
