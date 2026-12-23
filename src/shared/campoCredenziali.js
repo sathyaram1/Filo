@@ -4,11 +4,11 @@
 
 (function (global) {
   'use strict';
-  const modulo = (nome, file) => {
-    if (!global[nome] && typeof require === 'function') { try { require(file); } catch (_) {} }
+  const modulo = (nome, carica) => {
+    if (!global[nome] && typeof require === 'function') { try { carica(); } catch (_) {} }
     return global[nome] || null;
   };
-  const C = modulo('SN_CAMPO_ACCESSO', './campoAccesso.js');
+  const C = modulo('SN_CAMPO_ACCESSO', () => require('./campoAccesso.js'));
 
   const INDIRIZZO = ['nome', 'cognome', 'azienda', 'via', 'via2', 'citta', 'provincia', 'cap', 'paese', 'telefono', 'email'];
   // `identificativo`: il nome utente che il sito chiama in un altro modo (codice fiscale, numero cliente, niente). Non è
