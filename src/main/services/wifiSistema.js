@@ -82,11 +82,7 @@ namespace FiloWlan {
         IntPtr p = Sposta(elenco, 8 + i * 628);
         Vista v = new Vista();
         v.Profilo = Marshal.PtrToStringUni(p);
-        int lung = Marshal.ReadInt32(p, 512);
-        if (lung < 0 || lung > 32) lung = 0;
-        byte[] b = new byte[lung];
-        Marshal.Copy(Sposta(p, 516), b, 0, lung);
-        v.Ssid = Encoding.UTF8.GetString(b);
+        v.Ssid = Nome(Sposta(p, 512));
         v.Segnale = Marshal.ReadInt32(p, 604);
         v.Sicura = Marshal.ReadInt32(p, 608) != 0;
         v.Auth = Marshal.ReadInt32(p, 612);
