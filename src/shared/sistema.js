@@ -299,7 +299,7 @@
   }
 
   // #3234 — la lettura di un elenco, a parole: la stessa frase nella ricevuta della conferma, nel diario e per il modello.
-  const LETTURE_DETTE = Object.freeze({
+  const FRASI_LETTO =Object.freeze({
     wifi: 'Lette le reti Wi-Fi conosciute e quelle in vista',
     bluetooth: 'Letti i dispositivi Bluetooth abbinati',
     cerca: 'Cercati i dispositivi Bluetooth nuovi',
