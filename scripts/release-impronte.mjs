@@ -33,8 +33,6 @@ const FORMA = {
   commit: /^[0-9a-f]{40}$/,
   corsa: /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/\d+$/,
 };
-const VERSIONE = /^v\d+\.\d+\.\d+$/;
-const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export const rigaValida = (r) => !!r && typeof r === 'object'
   && Object.entries(FORMA).every(([k, re]) => typeof r[k] === 'string' && re.test(r[k]));
