@@ -227,6 +227,7 @@ class TabManager {
         this.visite.scriviTutte();
         this.chiudiSessione(); this.anteprime.chiudi(); for (const r of riserveDi(this)) r.spegni(); this.codaRiapertura.chiudi();
         for (const t of this.tabs) FileDelComputer.revoca(t._fileConcesso);
+        for (const t of [...this.inGiudizio]) this._buttaInGiudizio(t);
       });
     }
     this.avvisi = new AvvisiSopraPagina(window, {
