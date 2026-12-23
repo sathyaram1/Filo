@@ -108,17 +108,21 @@
   function renderStato() {
     const el = $('stato');
     el.textContent = fraseStato();
-    el.dataset.stato = (posto && posto.stato === 'attesa') ? 'attesa' : (limite ? limite.stato : 'sconosciuto');
+    el.dataset.stato = (posto && ['attesa', 'fermo'].includes(posto.stato)) ? posto.stato : (limite ? limite.stato : 'sconosciuto');
     // Ogni lettura che non ha detto il numero ha il suo Riprova accanto.
-    $('riprova').hidden = !(!limite || (conChiavePersonale() && percentuale() == null));
+    $('riprova').hidden = settimanaFerma() || !(!limite || (conChiavePersonale() && percentuale() == null));
   }
 
-  // Il codice salta-fila serve solo senza posto: con un posto non può fare niente.
+  // Chi usa la chiave propria e ha perso il posto stando fermo (#3460): lo richiede il ripiego, qui non c'è un numero da
+  // rileggere.
+  const settimanaFerma = () => Boolean(limite && limite.rifiutata && limite.chiavePropria);
+
+  // Il codice salta-fila serve solo senza posto: con un posto non può fare niente, e nemmeno con l'accesso sospeso.
   function renderCodice() {
     const nessunPosto = posto ? posto.stato !== 'ok' : Boolean(wallet && !wallet.hasPersonalKey);
-    $('redeemForm').hidden = !nessunPosto;
+    $('redeemForm').hidden = !nessunPosto || Boolean(posto && posto.stato === 'fermo');
     // Senza posto non c'è una settimana da misurare: la barra vuota col trattino direbbe un numero che non esiste.
-    $('misura').hidden = nessunPosto;
+    $('misura').hidden = nessunPosto || settimanaFerma();
   }
 
   // Una conferma (il codice riscattato, il posto arrivato) resta leggibile finché non si fa altro, anche se la pagina
