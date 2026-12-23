@@ -74,7 +74,8 @@ test('il preludio di PowerShell mette in UTF-8 sia la console sia la pipeline', 
 
 test('il preludio di cmd passa alla tabella 65001 senza stampare niente', () => {
   const p = T.PRELUDI_CODIFICA.cmd;
-  assert.match(p, /chcp 65001/);
+  // Col percorso intero: per nome cmd avvierebbe prima un `chcp.bat` della cartella di lavoro (#2312.1).
+  assert.match(p, /^%SystemRoot%\\System32\\chcp\.com 65001/);
   // Senza redirezione, «Tabella codici attiva: 65001» finirebbe in testa
   // all'output di ogni comando.
   assert.match(p, />nul/);
