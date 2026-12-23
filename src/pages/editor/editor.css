@@ -47,26 +47,6 @@ html, body {
 }
 .ed-save-state.dirty { color: var(--sn-accent); }
 
-.ed-icon-btn {
-  flex: 0 0 auto;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--sn-muted);
-  cursor: pointer;
-}
-.ed-icon-btn:hover { background: var(--sn-hover); color: var(--sn-fg); }
-.ed-icon-btn.active { color: var(--sn-accent); background: var(--sn-hover); }
-/* L'icona flotta sopra il foglio: un velo dello sfondo pagina la tiene
-   leggibile anche quando il testo scorre dietro. */
-.ed-topbar .ed-icon-btn { background: var(--sn-bg); }
-.ed-topbar .ed-icon-btn:hover { background: var(--sn-hover); }
-
 .ed-doc-wrap {
   flex: 1 1 auto;
   overflow-y: auto;
