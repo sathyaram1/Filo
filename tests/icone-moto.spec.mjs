@@ -170,11 +170,8 @@ test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si
   } finally { await lento.chiudi(); }
 });
 
-test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e senza movimento', async ({ app, shell }) => {
-  await spia(shell);
-  const home = shell.locator('#nav-home');
-  const conMoto = shell.locator('#new-tab');
-  void home;
+test('l\'azione di un\'icona che si muove al clic parte nello stesso tempo con e senza movimento', async ({ app, openTab, testServer }) => {
+  await testServer.openReady(openTab, '<!doctype html><title>Sito</title><p>sito</p>');
   // Dal clic alla richiesta che lascia la finestra, letta nel processo principale.
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
