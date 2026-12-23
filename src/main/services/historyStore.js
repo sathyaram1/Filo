@@ -107,6 +107,7 @@
 
   // Si apre fuori dall'incognito anche se a chiederlo è una sua finestra: lì la vista di storage.json è vuota.
   let apertura = null;
+  let aperto = null;
   function apri() {
     if (!apertura) {
       apertura = (async () => {
