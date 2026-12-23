@@ -754,7 +754,7 @@
       const row = buttonRow(box);
       const cancel = makeBtn(row, r.annulla, 'sn-confirm-btn-cancel');
       const ok = makeBtn(row, r.ok, r.forte ? 'sn-confirm-btn-danger' : 'sn-confirm-btn-ok');
-      const giuste = () => !input || global.SN_RIQUADRO.paroleGiuste(input.value, r.parole);
+      const giuste = () => !allegati.oltre() && (!input || global.SN_RIQUADRO.paroleGiuste(input.value, r.parole));
       const aggiorna = () => {
         ok.disabled = !giuste();
         inAttesa(ok, giuste() && !visto());
