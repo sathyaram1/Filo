@@ -609,9 +609,9 @@
         if (righe.length > 1 && /:$/.test(ultima) && righe.findIndex((r) => r.trim()) !== righe.lastIndexOf(ultima)) {
           while (righe.length && !righe[righe.length - 1].trim()) righe.pop();
           righe.pop();
-          testi.push(`${ultima}\n${s}`);
+          testi.push({ etichetta: ultima, testo: s });
           righe.push('');
-        } else testi.push(s);
+        } else testi.push({ testo: s });
       }
     }
     const out = [];
