@@ -99,7 +99,7 @@ class BarraIndirizzo {
     this.menu = false;
     this.ingoiato = tasto;
     if (a.tasto && !a.usata) Strade.misura('mancata', a.tasto, Date.now() - a.t0, { incognito: this.tm.incognito });
-    if (restituisci || aveva) this.tm._tastieraAllaSchedaAttiva({ ancheDallaShell: restituisci && aveva });
+    if (restituisci || aveva) this.tm._tastieraAllaSchedaAttiva();
     this._manda('barra-indirizzo:svuota');
     this._nascondi();
   }
