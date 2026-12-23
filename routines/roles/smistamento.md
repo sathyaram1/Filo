@@ -31,7 +31,7 @@ Nel payload:
 - `primaIlManutentore`: a chi spetta secondo il server. `perche` è `principio`
   (c'è già un principio sul tema, i numeri in `principi`), `rilievo` (l'ha
   aperta una verifica) o vuoto; `vietata` dice perché il manutentore non può
-  riceverla, se non può (passo 4).
+  riceverla, se non può (passo 5).
 
 Se `affidata` è `false` la domanda non è più tua (chi l'ha aperta l'ha ritirata,
 l'owner l'ha già chiusa): rilascia il biglietto e basta.
@@ -244,14 +244,14 @@ node scripts/domanda.mjs smista pubblica <file.json> [--tocca dati,sicurezza,gus
 ```
 
 Il file sta fuori dal repo, come ogni domanda. Un rifiuto
-`smistamento_prima_il_manutentore` vuol dire che spetta al passo 3 o al 4: il
+`smistamento_prima_il_manutentore` vuol dire che spetta al passo 3 o al 5: il
 server cerca i principi anche sul titolo riscritto. Quelli trovati lì li dice il
-rifiuto, e al passo 4 ne nomini uno con `--principio`.
+rifiuto, e al passo 5 ne nomini uno con `--principio`.
 
 ## Come finisci
 
 Uno dei comandi qui sopra (`guasto`, `ricevuti`, `doppione`, `automatica`,
-`manutentore`, `pubblica`) chiude il compito. Poi rilascia il biglietto:
+`consiglio`, `manutentore`, `pubblica`) chiude il compito. Poi rilascia il biglietto:
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role smistamento
