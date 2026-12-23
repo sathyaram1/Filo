@@ -38,7 +38,8 @@ Chi era entrato col codice dell'owner rientra anche ad alpha piena, senza consum
 
 Il server legge `config/models.profiloLeggero`: un oggetto `{ <funzione>: "<modello OpenRouter>" | "spenta" }`
 (o `{ model }` al posto della stringa). I modelli che compaiono sono quelli ammessi a credito Anthropic finito; senza
-profilo vale `anthropic/claude-haiku-4.5`.
+profilo valgono `anthropic/claude-haiku-5.5`, la partenza dell'app, e `anthropic/claude-haiku-4.5`, quella delle app
+non ancora aggiornate.
 
 ## Manopole (Gestione → Utenti)
 
