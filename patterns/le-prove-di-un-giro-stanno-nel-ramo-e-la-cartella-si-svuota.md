@@ -78,7 +78,7 @@ la cartella.
   alla critica li elenca, in un commit che toglie solo quelle registrato da chi ha scritto la
   critica (`verify-local.mjs pulizia`, `dispatch.mjs --record-pulizia`): il confronto parte da lì,
   e una prova tolta ancora rossa ferma la consegna sempre (`scripts/lib/prove-tolte.mjs`).
-  Dopo un «pass» la pulizia non si registra: la sigilla il rilascio di chi ha verificato (il punto fermo
+  L'uscita dopo un «pass» non si registra: la sigilla il rilascio di chi ha verificato (il punto fermo
   porta il ruolo), e un riallineamento confronta da quel punto fermo se dalla critica ha solo tolto prove
   del giro (#880). Il sigillo di un altro ruolo non vale come pulizia: una prova rossa tolta da chi
   riallinea ferma ancora, anche se il suo rilascio l'ha sigillata.
