@@ -447,6 +447,8 @@ test('giro vero, tentativi nati tutti da main: la busta nomina quelli che il ram
     assert.equal(git(casa, 'rev-parse', 'HEAD'), ultimo);
     assert.deepEqual(r.json.payload.ripartenza,
       { ramo: ramo('20261102T000000Z'), commit: 1, altri: [{ ramo: ramo('20261101T000000Z'), commit: 2 }] });
+    // porta-ramo si fida solo di questo elenco (#1736).
+    assert.deepEqual(readExpectation(casa).tentativi, [ramo('20261102T000000Z'), ramo('20261101T000000Z')]);
   } finally {
     srv.close();
     togliCartella(base);
