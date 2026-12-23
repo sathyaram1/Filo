@@ -1785,6 +1785,21 @@
       const b = g.querySelector(`[data-sn-icon-id="${CSS.escape(fuoco)}"]`);
       if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }
     }
+    riancoraIlSub(g);
+  }
+
+  // Il pannello aperto da un'icona appena ridisegnata (bloccarla, dal suo menu, ridisegna la griglia) resta attaccato al
+  // bottone nuovo; se l'icona non c'è più si chiude con lei.
+  function riancoraIlSub(g) {
+    const vecchio = activeMenu.subAnchor;
+    if (!activeMenu.subRoot || !vecchio || vecchio.isConnected) return;
+    const { snIconId: id, snVerbo: verbo } = vecchio.dataset;
+    const b = id ? g.querySelector(`[data-sn-icon-id="${CSS.escape(id)}"]`)
+      : verbo ? g.querySelector(`[data-sn-verbo="${CSS.escape(verbo)}"]:not([data-sn-icon-id])`) : null;
+    if (!b || !b.getClientRects().length) { closeSubmenu(); return; }
+    if (activeMenu.subOwner === vecchio) activeMenu.subOwner = b;
+    activeMenu.subAnchor = b;
+    riposaIlSub();
   }
 
   function isSubMenuOpen() {
