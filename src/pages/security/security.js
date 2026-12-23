@@ -118,7 +118,6 @@
     $('sec-visite-tutto').textContent = I18n.t('security_visite_tutto');
     $('sec-cache-btn').textContent = I18n.t('security_cache_btn');
     $('sec-clip-title').textContent = I18n.t('security_clipboard_title');
-    $('sec-clip-desc').textContent = I18n.t('security_clipboard_desc');
     $('sec-clip-empty').textContent = I18n.t('security_clipboard_empty');
     $('sec-clip-noresults').textContent = I18n.t('security_clipboard_no_results');
     $('sec-clip-search').placeholder = I18n.t('security_clipboard_search');
