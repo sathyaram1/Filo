@@ -55,10 +55,11 @@ test('#246/#256 i canali riservati (AI/costi) sono negati da origine web; la cro
   }, SENDERS);
 
   // Difesa: i canali riservati sono negati da origine web.
-  expect(out.webGetHist).toEqual({ ok: false, error: 'forbidden' });
-  expect(out.webAppendHist).toEqual({ ok: false, error: 'forbidden' });
-  expect(out.webClearHist).toEqual({ ok: false, error: 'forbidden' });
-  expect(out.webCosts).toEqual({ ok: false, error: 'forbidden' });
+  for (const canale of ['webGetHist', 'webAppendHist', 'webClearHist', 'webCosts']) {
+    expect(out[canale], canale).toMatchObject({ ok: false, error: 'forbidden' });
+    // Il rifiuto dice solo di no: nessun dato torna al sito insieme a lui.
+    expect(Object.keys(out[canale]).filter((k) => !['ok', 'error', 'code'].includes(k)), canale).toEqual([]);
+  }
 
   // Feature #256: rimozione singola da origine web funziona e persiste.
   expect(out.webRemoveEntry.ok).toBe(true);
