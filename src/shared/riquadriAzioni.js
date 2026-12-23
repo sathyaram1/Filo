@@ -43,7 +43,7 @@
         const f = dip.fraseDelCambio(a);
         return riq().generico({
           // La frase è il cambio fatto allora (spento → attivo): senza «da disfare» si legge come quello che succede adesso.
-          titolo: 'Rimettere com\'era ', dato: 'il cambio', fatti: f ? [`Il cambio da disfare: ${dip.piatto(f)}`] : [],
+          titolo: 'Rimettere com\'era ', dato: 'il cambio', fatti: f ? [`Il cambio da disfare: ${riq().inRiga(f)}`] : [],
           parole: 'rimetti cambio', ok: 'Rimetti com\'era', annulla: 'Lascia così',
         });
       },
