@@ -2939,7 +2939,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       const lunghezza = Insieme.lunga(history, catena.domanda);
       const errEl = assistantEl;
       if (!/context invalidated/i.test(raw)) {
-        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && history.length === lunghezza;
+        errEl._riprovaPronto = () => errEl.isConnected && !inVolo && Insieme.lunga(history, catena.domanda) === lunghezza;
         errEl._riprova = () => {
           if (!errEl._riprovaPronto()) return;
           const riga = errEl.nextElementSibling && errEl.nextElementSibling.classList.contains('sn-sidebar-choices') ? errEl.nextElementSibling : null;
