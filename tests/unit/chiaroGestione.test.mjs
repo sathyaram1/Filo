@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { writeFileSync } from 'node:fs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
+import { discoRighe } from '../helpers/discoRighe.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -28,14 +30,10 @@ function righe(n, cifra, u = ORA) {
 }
 
 function disco() {
-  const d = { testo: null, scritture: 0 };
+  const file = discoRighe(CG.daVecchio);
   return {
-    d,
-    deps: {
-      leggiFile: () => d.testo,
-      scriviFile: async (t) => { d.testo = t; d.scritture += 1; },
-      togliFile: () => { d.testo = null; },
-    },
+    d: { get testo() { return file.testo(); }, get scritture() { return file.scritture(); }, file },
+    deps: { get disco() { return file.disco; } },
   };
 }
 
@@ -114,6 +112,34 @@ test('il giro dal vivo aggiorna la stessa copia: dopo, l\'apertura non riapre la
   assert.equal(out[2].status, 'working');
 });
 
+test('#3413: il giro scrive le sole righe cambiate, non la copia intera; la copia di una versione prima si converte', async () => {
+  const { pub, priv } = chiavi();
+  const cifra = sigillatore(pub);
+  const lista = righe(120, cifra);
+  const { d, deps } = disco();
+  // Il file di prima di #3413: un JSON solo.
+  const fatto = CG.creaChiaro({});
+  const chiare = await fatto.decifra(lista, { chi: 'o@x', campi: CAMPI, priv });
+  const vecchie = Object.fromEntries(chiare.map((r) => [r._id, { u: r._updateTime, p: {
+    status: 'revision_capability    ', text: r.text, pipeline: JSON.stringify(r.pipeline), priority: String(r.priority),
+  } }]));
+  writeFileSync(d.file.file, JSON.stringify({ v: 1, chi: 'o@x', campi: CAMPI.join(','), impronta: CG.improntaDi(priv), righe: vecchie }));
+  const chiaro = CG.creaChiaro(deps);
+  assert.deepEqual(await chiaro.decifra(lista, { chi: 'o@x', campi: CAMPI, priv }), chiare);
+  assert.equal(chiaro.aperteInTutto(), 0, 'dopo l\'aggiornamento le buste non si riaprono');
+  await chiaro.scritto();
+
+  const intero = d.file.byte();
+  const vive = lista.slice(0, 5).map((r) => ({ ...r, _updateTime: '2026-12-11T12:00:00.000000Z', text: cifra('nuovo testo') }));
+  await chiaro.decifra(vive, { chi: 'o@x', campi: CAMPI, priv });
+  await chiaro.scritto();
+  assert.ok(d.file.byte() - intero < 2500, `cinque righe hanno scritto ${d.file.byte() - intero} byte su ${intero}`);
+  const riavviato = CG.creaChiaro(deps);
+  const [riletta] = await riavviato.decifra(vive, { chi: 'o@x', campi: CAMPI, priv });
+  assert.equal(riavviato.aperteUltima(), 0);
+  assert.equal(riletta.text, 'nuovo testo');
+});
+
 test('le righe arrivate da una pagina (`ricorda: false`) leggono la copia ma non la scrivono: una busta forgiata non resta', async () => {
   const { pub, priv } = chiavi();
   const cifra = sigillatore(pub);
@@ -145,7 +171,8 @@ test('una riga sparita esce anche dalla copia del chiaro, sul disco', async () =
   chiaro.pota(lista.filter((r) => r._id !== 'f3').map((r) => r._id));
   await chiaro.scritto();
   assert.equal(chiaro.righeTenute(), 5);
-  assert.ok(!Object.hasOwn(JSON.parse(d.testo).righe, 'f3'));
+  assert.equal((await d.file.riletto()).righe.size, 5);
+  assert.ok(!d.testo.includes('testo 3 '), 'il suo chiaro non resta nel file');
 });
 
 test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun file in chiaro', async () => {
@@ -153,14 +180,15 @@ test('chiave cambiata o account diverso: tutto da capo; chiave assente: nessun f
   const k2 = chiavi();
   const lista = righe(4, sigillatore(k1.pub));
   const { d, deps } = disco();
-  await CG.creaChiaro(deps).decifra(lista, { chi: 'o@x', campi: CAMPI, priv: k1.priv }).then(() => null);
+  await CG.creaChiaro(deps).decifra(lista, { chi: 'o@x', campi: CAMPI, priv: k1.priv });
+  await d.file.scritto();
   const chiaro = CG.creaChiaro(deps);
   await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k1.priv });
   assert.equal(chiaro.aperteUltima(), 16, 'la copia è di chi l\'ha fatta');
   await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: k2.priv });
   assert.equal(chiaro.aperteUltima(), 16, 'un\'altra chiave rifà tutto');
   await chiaro.scritto();
-  assert.equal(JSON.parse(d.testo).impronta, CG.improntaDi(k2.priv));
+  assert.equal((await d.file.riletto()).testa.impronta, CG.improntaDi(k2.priv));
   assert.ok(!d.testo.includes(k2.priv), 'sul disco c\'è l\'impronta, non la chiave');
 
   const senza = await chiaro.decifra(lista, { chi: 'altro@x', campi: CAMPI, priv: null });
@@ -200,7 +228,8 @@ test('un lotto grosso va nel thread: il main resta libero e il progresso arriva 
   const out = await CG.creaChiaro().decifra(lista, { chi: 'o@x', campi: CAMPI, priv, progresso: (p) => avvisi.push(p) });
   const durata = performance.now() - inizio;
   clearInterval(battito);
-  assert.equal(out[499].text, 'testo 499 ✨ <b>html</b>');
+  // Le parti dei thread si rimettono nell'ordine di partenza.
+  out.forEach((r, i) => assert.equal(r.text, `testo ${i} ✨ <b>html</b>`));
   assert.ok(avvisi.length >= 3, `avvisi: ${avvisi.length}`);
   assert.deepEqual(avvisi.at(-1), { fatte: 500, di: 500 });
   assert.ok(avvisi.every((a, i) => i === 0 || a.fatte >= avvisi[i - 1].fatte), 'il conto non torna indietro');

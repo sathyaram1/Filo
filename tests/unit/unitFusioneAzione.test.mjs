@@ -13,6 +13,7 @@ import { TETTO_ATTESA_MS } from '../helpers/attese.mjs';
 import {
   MARCA, MARCA_PARTE, leggiArgomenti, campoEsito, rigaEsito, codiceUscita, unisciParti, partiDaAmbiente, firmaSistema,
 } from '../../scripts/unit-fusione-azione.mjs';
+import { campoRossiQui, TETTO_ROSSI_QUI } from '../../scripts/lib/unit-sulla-fusione.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CARTELLA = join(ROOT, '.github', 'workflows');
@@ -72,7 +73,8 @@ test('Linux e Windows provano in parallelo, e la riga per il server la scrive so
     assert.match(LAVORI[nome], /outputs:\n {6}campo: \$\{\{ steps\.prova\.outputs\.campo \}\}/);
     assert.match(LAVORI[nome], new RegExp(`id: prova\\n {8}run: node strumenti/scripts/unit-fusione-azione\\.mjs --root prova --ramo "\\$RAMO" --main "\\$MAIN" --parte ${nome} --unit `));
   }
-  assert.match(LAVORI.linux, /--parte linux --unit tutti$/m, 'su Linux la corsa intera, come prima');
+  assert.match(LAVORI.linux, /--parte linux --unit tutti --contenuto "\$MODO"$/m, 'su Linux la corsa intera, e col main già dentro gli unit di Windows (#2684)');
+  for (const nome of ['linux', 'windows']) assert.match(LAVORI[nome], /^ {6}MODO: \$\{\{ github\.event\.client_payload\.windows \}\}$/m, nome);
   assert.match(LAVORI.windows, /--parte windows --unit "\$MODO"$/m);
   assert.match(LAVORI.unit, /needs: \[linux, windows, spec\]\n {4}if: \$\{\{ !cancelled\(\) \}\}/, 'anche con una parte caduta la riga si scrive');
   for (const n of ['LINUX', 'WINDOWS', 'SPEC']) {
@@ -109,7 +111,10 @@ test('le parti arrivano a `unit` solo come variabili d\'ambiente', () => {
 });
 
 test('argomenti: due sha interi e la cartella', () => {
-  assert.deepEqual(leggiArgomenti(['--root', 'p', '--ramo', A.toUpperCase(), '--main', B]), { root: 'p', ramo: A, main: B, parte: '', unit: 'tutti', unisci: [], errori: [] });
+  assert.deepEqual(leggiArgomenti(['--root', 'p', '--ramo', A.toUpperCase(), '--main', B]), { root: 'p', ramo: A, main: B, parte: '', unit: 'tutti', contenuto: 'spento', unisci: [], errori: [] });
+  for (const [v, atteso] of [['', 'toccati'], ['toccati', 'toccati'], ['tutti', 'tutti'], ['spento', 'spento'], ['$(x)', 'toccati']]) {
+    assert.equal(leggiArgomenti(['--root', 'p', '--ramo', A, '--main', B, '--contenuto', v]).contenuto, atteso, `--contenuto «${v}»`);
+  }
   assert.ok(leggiArgomenti(['--root', 'p', '--ramo', 'main', '--main', B]).errori.length);
   assert.ok(leggiArgomenti(['--ramo', A, '--main', B]).errori.length);
   assert.ok(leggiArgomenti(['--root', 'p', '--ramo', A, '--main', B, '--altro', 'x']).errori.length);
@@ -182,6 +187,29 @@ test('un rosso di tutti e due i sistemi esce una volta, senza firma; la firma è
   assert.equal(firmaSistema('linux'), '');
   const ruolo = readFileSync(join(ROOT, 'routines', 'roles', 'resolver-rebase.md'), 'utf8');
   assert.ok(ruolo.includes(`\`${firmaSistema('windows').trim()}\``), 'il ruolo del riallineamento nomina la firma che esce dall\'unione');
+});
+
+// #2684: tre rossi anche su Linux firmati [Windows], perché la parte Linux non li aveva provati.
+test('la firma va solo ai rossi che la parte Linux della stessa corsa ha provato e ha verdi', () => {
+  const parte = (nome, campo) => ({ nome, risultato: 'success', campo: JSON.stringify({ ramo: A, main: B, mainSha: B, ...campo }) });
+  const windows = parte('windows', { esito: 'rosso_sulla_fusione', rossi: ['x › y'] });
+  const rossi = (linux) => unisciParti({ ramo: A, main: B, parti: [linux, windows] }).rossi.filter((r) => r.startsWith('x › y'));
+  assert.deepEqual(rossi(parte('linux', { esito: 'verde' })), ['x › y [Windows]']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_sulla_fusione', rossi: ['a › b'], rossiQui: ['a › b'] })), ['x › y [Windows]']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', rossiQui: ['a › b'] })), ['x › y [Windows]']);
+
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', rossiQui: ['x › y'] })), ['x › y'], 'rosso su Linux, dove è rosso anche main');
+  assert.deepEqual(rossi(parte('linux', { esito: 'rosso_sulla_fusione', rossi: ['a › b'], rossiQui: ['a › b', 'x › y'] })), ['x › y']);
+  assert.deepEqual(rossi(parte('linux', { esito: 'main_contenuto' })), ['x › y'], 'Linux non ha provato niente');
+  assert.deepEqual(rossi(parte('linux', { esito: 'non_provata', motivo: 'npm giù' })), ['x › y']);
+  assert.deepEqual(rossi({ nome: 'linux', risultato: 'failure', campo: '' }), ['x › y']);
+  for (const rossiQui of [[], Array.from({ length: TETTO_ROSSI_QUI + 1 }, (_, i) => `l${i}`)]) {
+    const campo = campoRossiQui({ rossiQui });
+    assert.ok(campo.rossiQui.length <= TETTO_ROSSI_QUI);
+    assert.deepEqual(rossi(parte('linux', { esito: 'rosso_anche_su_main', ...campo })), ['x › y'], `elenco di Linux incompleto (${rossiQui.length})`);
+  }
+  assert.deepEqual(campoRossiQui({ esito: 'verde' }), {});
+  assert.deepEqual(campoRossiQui({ rossiQui: ['a'] }), { rossiQui: ['a'] });
 });
 
 test('la riga dell\'esito: una riga, la coppia, il campo della richiesta di fusione', () => {
@@ -321,7 +349,8 @@ test('prova vera a parti: la parte veloce trova il test rotto del ramo, la riga 
 });
 
 // Il caso di #1718, da cui è nato il rosso di #2223: verifica e sicurezza hanno provato il ramo solo su Linux (#2225).
-test('ramo che contiene già main: Linux risponde «main contenuto», Windows prova lo stesso il test del ramo', () => {
+// Le due parti qui girano sullo stesso sistema: il rosso è di tutti e due, e non va firmato [Windows] (#2684).
+test('ramo che contiene già main: con la parte Windows accesa lo provano tutte e due, e il rosso comune esce senza firma', () => {
   const r = repoFinto();
   try {
     const main = r.git(['rev-parse', 'HEAD']);
@@ -329,21 +358,25 @@ test('ramo che contiene già main: Linux risponde «main contenuto», Windows pr
     writeFileSync(join(r.lavoro, 'tests', 'unit', 'nuovo.test.mjs'), TEST_VALORE.replace("'uno'", "'due'"), 'utf8');
     const ramo = r.commit('ramo: test nuovo');
     const campi = {};
-    for (const nome of ['linux', 'windows']) {
+    const parti = { spento: ['linux', '--unit', 'tutti', '--contenuto', 'spento'], linux: ['linux', '--unit', 'tutti', '--contenuto', ''], windows: ['windows', '--unit', ''] };
+    for (const [nome, argomenti] of Object.entries(parti)) {
       const uscita = join(r.casa, `uscita-${nome}.txt`);
       writeFileSync(uscita, '', 'utf8');
-      const p = azione(r, ramo, main, { args: ['--root', r.lavoro, '--parte', nome, '--unit', nome === 'linux' ? 'tutti' : 'toccati'], extra: { GITHUB_OUTPUT: uscita } });
+      const p = azione(r, ramo, main, { args: ['--root', r.lavoro, '--parte', ...argomenti], extra: { GITHUB_OUTPUT: uscita } });
       assert.equal(p.codice, 0, p.uscita);
+      if (nome !== 'spento') assert.match(p.uscita, /toccati dal ramo \(1 file\)/, `${nome}: gli stessi unit dell'altra parte`);
       campi[nome] = readFileSync(uscita, 'utf8').trim().slice('campo='.length);
     }
-    assert.equal(JSON.parse(campi.linux).esito, 'main_contenuto');
+    assert.equal(JSON.parse(campi.spento).esito, 'main_contenuto', 'senza Windows la corsa non serve');
     assert.equal(JSON.parse(campi.windows).esito, 'rosso_sulla_fusione', campi.windows);
+    assert.deepEqual(JSON.parse(campi.linux).rossiQui, ['tests/unit/nuovo.test.mjs › il valore è uno']);
     const finale = azione(r, ramo, main, {
       args: ['--unisci', 'linux,windows'],
       extra: { CAMPO_LINUX: campi.linux, RISULTATO_LINUX: 'success', CAMPO_WINDOWS: campi.windows, RISULTATO_WINDOWS: 'success' },
     });
     assert.equal(finale.codice, 1, finale.uscita);
-    assert.deepEqual(finale.campo.rossi, ['tests/unit/nuovo.test.mjs › il valore è uno [Windows]']);
+    assert.deepEqual(finale.campo.rossi, ['tests/unit/nuovo.test.mjs › il valore è uno']);
+    assert.equal(finale.campo.rossiQui, undefined, 'l\'elenco di confronto non va al server');
   } finally {
     togliCartella(r.casa);
   }

@@ -256,26 +256,41 @@
     return null;
   }
 
+  // Memo, indice delle richieste e ordini (#3413).
+  function MEMO() {
+    if (!global.SN_MEMO_GESTIONE && typeof require === 'function') require('./memoGestione.js');
+    const m = global.SN_MEMO_GESTIONE;
+    if (!m) throw new Error('SN_MEMO_GESTIONE mancante: carica shared/memoGestione.js prima di manageReview.js');
+    return m;
+  }
+
   // Ordina per la colonna Revisione: severità DESC (attack > spam > design), poi createdAt
   // DESC. I feedback senza blocco non dovrebbero arrivare qui e valgono severità 0.
   function sortReview(feedbacks) {
-    return feedbacks.slice().sort((a, b) => {
-      const ca = classifyBlock(a);
-      const cb = classifyBlock(b);
-      const sa = ca ? ca.severity : 0;
-      const sb = cb ? cb.severity : 0;
-      if (sb !== sa) return sb - sa;
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    const chiave = (fb) => {
+      const c = classifyBlock(fb);
+      return { grave: c ? c.severity : 0, ms: MEMO().quandoCreato(fb) };
+    };
+    return MEMO().ordinaPer(feedbacks, chiave, (a, b) => (b.grave - a.grave) || (b.ms - a.ms));
   }
 
   // DB3: «In produzione» = fix uscito in una versione RILASCIATA. Confronto semver leggero,
   // self-contained così i test non devono caricare patchNotes.
+  // Le versioni distinte sono poche decine, i confronti migliaia a ogni disegno.
+  const VERSIONI_LETTE = new Map();
+  function pezziDi(versione) {
+    const v = String(versione || '0');
+    let p = VERSIONI_LETTE.get(v);
+    if (!p) {
+      if (VERSIONI_LETTE.size > 2000) VERSIONI_LETTE.clear();
+      p = v.split('.').map((n) => parseInt(n, 10) || 0);
+      VERSIONI_LETTE.set(v, p);
+    }
+    return p;
+  }
   function cmpVersion(a, b) {
-    const pa = String(a || '0').split('.').map((n) => parseInt(n, 10) || 0);
-    const pb = String(b || '0').split('.').map((n) => parseInt(n, 10) || 0);
+    const pa = pezziDi(a);
+    const pb = pezziDi(b);
     const len = Math.max(pa.length, pb.length);
     for (let i = 0; i < len; i++) {
       const d = (pa[i] || 0) - (pb[i] || 0);
@@ -614,7 +629,8 @@
   // altrimenti resta visibile "In coda"; e `opts.fusioni` (vedi sotto).
   // La scheda dello STATO: «inbox» vuol dire che aspetta una decisione dell'owner, «queue» che è nel lavoro. Ne
   // derivano le azioni (ownerActions); dove la riga si elenca lo dice manageTabFor.
-  function schedaDiStato(fb, opts) {
+  function schedaDiStato(fb, opts) { return MEMO().daMemo('schedaDiStato', fb, opts, calcolaSchedaDiStato); }
+  function calcolaSchedaDiStato(fb, opts) {
     const { status } = normalizeStatus(fb);
     const shipped = status === 'done' ? isShipped(fb, opts && opts.releasedVersion) : false;
     const tab = FS().tabFor(status, { shipped });
@@ -633,7 +649,8 @@
    * una richiesta di fusione), o un lavoro già iniziato (ha un ramo) fermo su una sua decisione. Le attese fra
    * feedback (#903) no: restano in fila al loro posto. → '' | 'domanda' | 'L4' | 'L5' | 'decisione'. PURA.
    */
-  function fermoSullOwner(fb, opts) {
+  function fermoSullOwner(fb, opts) { return MEMO().daMemo('fermoSullOwner', fb, opts, calcolaFermoSullOwner); }
+  function calcolaFermoSullOwner(fb, opts) {
     const base = schedaDiStato(fb, opts);
     // Un L4 o L5 dato al manutentore (#3139) lo decide lui: non è fermo sull'owner.
     if (!base || base === 'archived' || attesaDelManutentore(fb, opts)) return '';
@@ -928,8 +945,7 @@
   // Una richiesta che è una decisione dell'owner: da approvare, o approvata e finita in conflitto senza che nessuno la
   // riallinei (#1425). Quella che la routine sta riallineando resta dov'è.
   function richiestaInAttesa(fb, opts) {
-    const f = opts && opts.fusioni;
-    const di = (k) => (f && Array.isArray(f[k]) ? f[k] : []).some((r) => richiestaDiQuesto(r, fb));
+    const di = (k) => richiesteDi(opts, k, fb).length > 0;
     if (di('pending')) return !attesaDelManutentore(fb, opts);
     return di('failed') && statoFusione(fb, opts) === 'riallineamento_fallito';
   }
@@ -941,10 +957,9 @@
     if (!a || typeof a !== 'object' || statusUnreadable(fb)) return null;
     const livello = String(a.livello || '');
     const { status, statusReason } = normalizeStatus(fb);
-    const f = opts && opts.fusioni;
     const vale = livello === 'L4'
       ? status === 'design' && statusReason === 'secaudit'
-      : livello === 'L5' && (f && Array.isArray(f.pending) ? f.pending : []).some((r) => richiestaDiQuesto(r, fb));
+      : livello === 'L5' && richiesteDi(opts, 'pending', fb).length > 0;
     if (!vale) return null;
     const dalMs = Number(a.dalMs);
     return { livello, dalMs: Number.isFinite(dalMs) && dalMs > 0 ? dalMs : null };
@@ -1162,7 +1177,7 @@
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
       const dal = (f) => { const ms = fermoDalMs(f); return ms === null ? Infinity : ms; };
-      return sortReview(items).sort((a, b) => (dal(a) === dal(b) ? 0 : (dal(a) < dal(b) ? -1 : 1)));
+      return MEMO().ordinaPer(sortReview(items), dal, (a, b) => (a === b ? 0 : (a < b ? -1 : 1)));
     }
     // Fila (prima «In coda»): priorità DESC come criterio primario tra i non-in-lavorazione.
     // `sort` è stabile, quindi a parità di priorità si conserva l'ordine di
@@ -1177,15 +1192,10 @@
         if (!p) return -1;
         return (p.active ? 10 : 0) + WORK_STAGES.indexOf(p.status);
       };
-      return sortReview(items)
-        .sort((a, b) => priorityOf(b) - priorityOf(a))
-        .sort((a, b) => rank(b) - rank(a));
+      return MEMO().ordinaPer(sortReview(items), (f) => ({ rank: rank(f), priorita: priorityOf(f) }),
+        (a, b) => (b.rank - a.rank) || (b.priorita - a.priorita));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // `starred` è un parcheggio, si mette su un feedback qualsiasi a prescindere dallo status:
@@ -1200,15 +1210,11 @@
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
     let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f) === 'archived'), opts && opts.soloNonFidate);
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts) === 'archived'), opts && opts.soloNonFidate);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
-    return items.slice().sort((a, b) => {
-      const ta = new Date(a.createdAt || 0).getTime();
-      const tb = new Date(b.createdAt || 0).getTime();
-      return tb - ta;
-    });
+    return MEMO().piuRecentiPrima(items);
   }
 
   // ── Quanti feedback ci sono in ogni scheda-lista (#495) ───────────────────
@@ -1806,11 +1812,16 @@
   // Con l'id della pratica il numero non conta: può essere anche di un documento estraneo (#1517), che porterebbe la
   // richiesta e il suo via libera nel dettaglio sbagliato. Il numero vale solo per le richieste che l'id non l'hanno.
   function richiestaDiQuesto(req, fb) {
-    if (!req || !fb) return false;
-    const id = String(req.feedbackId || '').trim();
-    if (id) return id === String(fb._id || '');
-    const num = String(req.num || '').trim().replace(/^#+/, '');
-    return !!num && num === numeroOf(fb);
+    return !!fb && chiaviDi(fb).includes(MEMO().chiaveRichiesta(req));
+  }
+  function chiaviDi(fb) {
+    const num = numeroOf(fb);
+    return num ? [`id:${fb._id || ''}`, `num:${num}`] : [`id:${fb._id || ''}`];
+  }
+  // Le richieste di questa pratica in un elenco di `opts.fusioni` ('pending', 'failed', 'recent', 'preapproved').
+  function richiesteDi(opts, elenco, fb) {
+    const f = opts && opts.fusioni;
+    return f && fb ? MEMO().richiesteCon(f[elenco], chiaviDi(fb)) : [];
   }
 
   // La classe del mittente detta accanto a un numero: al singolare, corta.
@@ -1999,10 +2010,10 @@
    * (`MERGE_APPROVALS_GET`) e si legano alla segnalazione per id o per numero.
    * `opts.fusioni` = { pending, failed, preapproved, recent }; `opts.fusioniLette` = l'ultima lettura è riuscita. PURA.
    */
-  function livelloL5(fb, opts) {
+  function livelloL5(fb, opts) { return MEMO().daMemo('livelloL5', fb, opts, calcolaL5); }
+  function calcolaL5(fb, opts) {
     const titolo = 'Fusione';
-    const f = (opts && opts.fusioni && typeof opts.fusioni === 'object') ? opts.fusioni : {};
-    const lista = (k) => (Array.isArray(f[k]) ? f[k] : []).filter((r) => richiestaDiQuesto(r, fb));
+    const lista = (k) => richiesteDi(opts, k, fb);
     const pending = lista('pending');
     const nonAvvenute = lista('failed');
     const failed = nonAvvenute.length && lavoroInMain(fb, lista('recent')) ? [] : nonAvvenute;
@@ -2131,7 +2142,7 @@
   /** Le pratiche con una fusione ferma davanti, le altre nell'ordine che avevano (`sort` è stabile). PURA. */
   function fusioniFermeInCima(lista, opts) {
     const ferma = (fb) => (fusioneInAttesa(fb, opts) ? 1 : 0);
-    return (Array.isArray(lista) ? lista : []).slice().sort((a, b) => ferma(b) - ferma(a));
+    return MEMO().ordinaPer(Array.isArray(lista) ? lista : [], ferma, (a, b) => b - a);
   }
 
   // Le forme dei livelli in una griglia di 16. Nel dettaglio i giudici restano `.mg-dot`: il cerchio serve al segno in lista.
@@ -2177,7 +2188,8 @@
    * illeggibile, e fuori dai Ricevuti salvo una fusione che aspetta l'owner (la porta lui nei Ricevuti, manageTabFor).
    * PURA. Regola: patterns/il-colore-di-una-card-dice-che-decisione-serve-non-lo-stato.md
    */
-  function segnoFermata(fb, opts) {
+  function segnoFermata(fb, opts) { return MEMO().daMemo('segnoFermata', fb, opts, calcolaSegno); }
+  function calcolaSegno(fb, opts) {
     if (!fb || statusUnreadable(fb)) return null;
     const out = (forma, livello, classe, testo) => ({ forma, livello, classe: classe || null, testo });
     const m = attesaDelManutentore(fb, opts);
@@ -2234,10 +2246,11 @@
    * Senza questo, una fusione locale (un ramo senza numero) sparirebbe. PURA.
    */
   function fusioniSenzaFeedback(richieste, feedbacks) {
-    const list = Array.isArray(feedbacks) ? feedbacks : [];
+    const inLista = new Set();
+    for (const fb of Array.isArray(feedbacks) ? feedbacks : []) if (fb) for (const k of chiaviDi(fb)) inLista.add(k);
     // Quelle che decide il manutentore su un lavoro fidato dall'owner (#3139) non aspettano l'owner: niente riquadro.
     return (Array.isArray(richieste) ? richieste : [])
-      .filter((r) => !(r && r.delManutentore) && !list.some((fb) => richiestaDiQuesto(r, fb)));
+      .filter((r) => !(r && r.delManutentore) && !inLista.has(MEMO().chiaveRichiesta(r)));
   }
 
   // ── Registro dei rifiuti delle routine (#773.2) ────────────────────────────

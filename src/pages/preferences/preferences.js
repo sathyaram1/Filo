@@ -922,6 +922,7 @@
       case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri($('notifPulsanteSec').value);
       case 'terminal.enabled': return $('terminalEnabled').checked;
       case 'schermo.guarda': return $('schermoGuarda').checked;
+      case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
       case 'aggiornamenti.automatici': return $('aggiornamentiAutomatici').checked;
@@ -1069,6 +1070,7 @@
       case 'notifications.pulsanteSec': return window.SN_AVVISI.secondiPropri(notif.pulsanteSec);
       case 'terminal.enabled': return !!(s.terminal && s.terminal.enabled === true);
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
+      case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
       case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
       case 'aggiornamenti.automatici': return !(s.aggiornamenti && s.aggiornamenti.automatici === false);
@@ -1364,6 +1366,7 @@
     const terminal = settings.terminal || {};
     if (vuole('terminal.enabled')) $('terminalEnabled').checked = terminal.enabled === true;
     if (vuole('schermo.guarda')) $('schermoGuarda').checked = !!(settings.schermo && settings.schermo.guarda === true);
+    if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
     if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
     if (vuole('altreApp.enabled')) $('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
     if (vuole('aggiornamenti.automatici')) $('aggiornamentiAutomatici').checked = !(settings.aggiornamenti && settings.aggiornamenti.automatici === false);
@@ -2304,6 +2307,7 @@
     $('pagineAlModello').addEventListener('change', persist);
     $('terminalEnabled').addEventListener('change', persist);
     $('schermoGuarda').addEventListener('change', persist);
+    $('schermoFotoAssistente').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);

@@ -541,17 +541,9 @@
     const doc = global.document;
     const voci = (Array.isArray(allegati) ? allegati : []).filter((v) => v && typeof v === 'object');
     const via = (Array.isArray(scartati) ? scartati : []).map(String).filter(Boolean);
-    const L = limiti && typeof limiti === 'object' ? limiti : { immagini: 5, file: 5 };
     for (const v of voci) v.tieni = !v.problema;
-    const conta = (tipo) => voci.filter((v) => v.tieni && v.tipo === tipo).length;
-    const oltre = () => {
-      const frasi = [];
-      const im = conta('immagine');
-      const fi = conta('file');
-      if (im > L.immagini) frasi.push(`${im} immagini: ne partono al massimo ${L.immagini}, togline ${im - L.immagini}`);
-      if (fi > L.file) frasi.push(`${fi} file: ne partono al massimo ${L.file}, togline ${fi - L.file}`);
-      return frasi.join('. ');
-    };
+    // Lo stesso conto dell'invio: chi passa degli allegati ha già caricato il modulo.
+    const oltre = () => (voci.length ? global.SN_ALLEGATI_SEGNALAZIONE.fraseDeiTetti(voci.filter((v) => v.tieni), limiti) : '');
     if (!voci.length && !via.length) return { oltre };
     if (voci.length) {
       const fila = doc.createElement('div');

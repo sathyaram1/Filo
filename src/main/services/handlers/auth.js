@@ -1144,10 +1144,22 @@ module.exports = function register(on, ctx) {
   const fileGestione = (nome) => {
     try { return require('node:path').join(require('electron').app.getPath('userData'), nome); } catch (_) { return ''; }
   };
-  const discoDi = (nome) => ({
-    leggiFile: () => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').leggiSync(f) : null; },
-    scriviFile: (testo) => { const f = fileGestione(nome); return f ? require('../scritturaAtomica').scrivi(f, testo, { mode: 0o600 }) : null; },
-    togliFile: () => { const f = fileGestione(nome); if (f) require('node:fs').rmSync(f, { force: true }); },
+  const { creaCopiaRighe } = require('../copiaRighe');
+  const { fetta } = require('../righeSuDisco');
+  const copieGestione = [];
+  const discoDi = (nome, daVecchio = ListaGestione.daVecchio) => {
+    const c = creaCopiaRighe({ percorso: () => fileGestione(nome), daVecchio });
+    copieGestione.push(c);
+    return c;
+  };
+  // Le copie si leggono mentre la pagina della Gestione si carica (#3413): quando chiede la lista sono già in memoria.
+  // Gli unit registrano questo file senza Electron.
+  require('electron').app?.on?.('web-contents-created', (_e, wc) => {
+    wc.on('did-start-navigation', (d) => {
+      if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
+      for (const c of copieGestione) c.scalda().catch(() => {});
+      if (/^filo:\/\/manage\/manage\.html/i.test(d.url) && auth.isAdmin()) listaPronta.parti(emailOwner(), campiLista());
+    });
   });
   const schedeInMano = ListaGestione.creaSchede({
     leggiTutte: async () => {
@@ -1157,7 +1169,7 @@ module.exports = function register(on, ctx) {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
-    ...discoDi('gestione-schede.json'),
+    disco: discoDi('gestione-schede.json'),
   });
 
   async function publicCards({ fresh = false } = {}) {
@@ -1176,11 +1188,12 @@ module.exports = function register(on, ctx) {
       return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
     },
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
-    ...discoDi('gestione-lista.json'),
+    disco: discoDi('gestione-lista.json'),
   });
 
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
-  const chiaroInMano = require('../chiaroGestione').creaChiaro(discoDi('gestione-chiaro.json'));
+  const Chiaro = require('../chiaroGestione');
+  const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi('gestione-chiaro.json', Chiaro.daVecchio) });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
   const campiLista = () => (Array.isArray(FEEDBACK()?.CAMPI_LISTA) ? FEEDBACK().CAMPI_LISTA : null);
   async function inChiaro(rows, { campi = campiLista(), progresso = null, ricorda = true } = {}) {
@@ -1228,6 +1241,28 @@ module.exports = function register(on, ctx) {
     return V.mergeUserFields(rows, cards);
   }
 
+  async function listaIntera({ campi, progresso }) {
+    const startedAt = Date.now();
+    const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi });
+    scheduleViewSync({ rows });
+    const w = liveWatcherDi();
+    if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
+    const chiare = await listaInChiaro(rows, { campi, complete, progresso });
+    const unite = await mergeCardFields(chiare, { campi });
+    // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
+    const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
+    const leggere = [];
+    const f = fetta();
+    for (const r of unite) {
+      leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
+      if (f.scaduta()) await f.pausa();
+    }
+    return { rows: leggere, complete, readTime };
+  }
+
+  // La lista parte con la navigazione, non quando la pagina, caricati i suoi script, la chiede.
+  const listaPronta = ListaGestione.creaAnticipo({ prepara: listaIntera });
+
   on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
@@ -1260,17 +1295,20 @@ module.exports = function register(on, ctx) {
       // `lista`: è il caricamento della Gestione (#676). Tutti i feedback, ricomposti dalla copia in mano più i
       // cambiati quando il conto torna (#2470): le schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
       // Tornano già in chiaro (#3129): la pagina non rimanda la lista indietro, e vede quante righe mancano.
-      const startedAt = Date.now();
-      const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi: fields });
-      scheduleViewSync({ rows });
-      const w = liveWatcherDi();
-      if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
       const wc = sender && sender.wc;
       const progresso = ({ fatte, di }) => {
         try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
       };
-      const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
-      return { ok: true, rows: await mergeCardFields(chiare, { campi: fields }), complete, readTime };
+      const presa = listaPronta.prendi(emailOwner(), fields, progresso);
+      let tutta = null;
+      if (presa) { try { tutta = await presa; } catch (_) { tutta = null; } }
+      return { ok: true, ...(tutta || await listaIntera({ campi: fields, progresso })) };
+    }
+    // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
+    if (op === 'interi' || op === 'cerca') {
+      const intere = await inChiaro(listaInMano.righe(msg.ids), { ricorda: false });
+      if (op === 'cerca') return { ok: true, testi: await globalThis.SN_MANAGE_SEARCH.nelTestoAFette(intere, msg.query, { fetta: fetta() }) };
+      return { ok: true, rows: intere.map(globalThis.SN_RIGHE_RIDOTTE.interi) };
     }
     if (op !== 'list' && op !== 'versions') return { ok: false, error: `lettura non prevista: ${op}` };
 

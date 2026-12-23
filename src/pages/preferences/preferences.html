@@ -392,6 +392,14 @@
           <span>Filo può guardare lo schermo</span>
         </label>
       </div>
+      <!-- #2363.1 — stima: 30 sguardi al mese, ~1.500 token a foto, 2 passi l'uno, a 0,65 $ per milione (Kimi K2.6 su
+           OpenRouter): 0,06 $. L'attesa in più non è misurata con un modello vero. -->
+      <div class="sn-toggle-row">
+        <label title="Quando guarda una pagina di Filo, come la home, l'assistente vede anche la foto, solo per quella risposta. Spento, legge la descrizione che ne fa un altro modello, come con i modelli che non accettano immagini e con i siti e le altre app.">
+          <input type="checkbox" id="schermoFotoAssistente" />
+          <span>L'assistente vede la foto delle pagine di Filo (stima: 0,10 $ al mese, mezzo secondo in più)</span>
+        </label>
+      </div>
     </section>
 
     <section id="sec-altre-app" hidden>

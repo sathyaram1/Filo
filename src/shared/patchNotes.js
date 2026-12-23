@@ -9,16 +9,26 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
-      version: '0.3.36', date: '2026-12-23',
+      version: '0.3.37', date: '2026-12-23',
       features: [
-        'Le schede che non guardi da mezz\'ora liberano la memoria del computer e si ricaricano quando le apri, al punto in cui eri. Quelle che suonano, che ti mandano notifiche o dove hai scritto qualcosa restano com\'erano. Si cambia in Preferenze → avanzate → Schede ferme.',
+        { testo: 'Se chiedi a Filo un parere su una sua pagina, come la home, ora vede la foto della pagina e non solo la descrizione. Vale con i modelli che accettano immagini.', segnalazione: 2363 },
+        { testo: 'Lo zoom che dai a un sito resta anche dopo aver chiuso Filo: lo imposti una volta e lo ritrovi a ogni avvio. In incognito non si salva, e se cancelli la cronologia di un sito se ne va anche il suo zoom.', segnalazione: 2815 },
       ],
       fixes: [
-        'Filo si apre prima e le sue pagine (scheda nuova, Impostazioni, Download, Cronologia) compaiono più in fretta, soprattutto con molte schede aperte.',
-        'Dai menu della barra laterale Download, Cronologia e Preferenze si aprono subito.',
-        'In chat la risposta parte prima, soprattutto al primo messaggio.',
-        'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
-        'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
+        { testo: 'Se in chat dici che una funzione di Filo non funziona («lo zoom non funziona mai») e Filo ti risponde solo a parole, ti propone una segnalazione già scritta. Fra gli allegati di una segnalazione la stessa foto non compare più due volte.', segnalazione: 1830 },
+        { testo: 'Nel menu Impostazioni la voce Altro ha l\'icona dei cursori: prima aveva lo stesso ingranaggio di Preferenze.', segnalazione: 3131 },
+        { testo: 'Nell\'Editor l\'elenco dei font resta aperto anche se arrivi in fondo e continui a girare la rotella: prima scorreva il documento sotto e l\'elenco si chiudeva.', segnalazione: 2586 },
+        { testo: 'Un file ripartito con «Riprova» nei Download si mette di nuovo in pausa e riprende da solo dopo un calo di rete. Se l\'avevi scaricato da una scheda aperta da un altro paese, «Riprova» e «Ri-scarica» lo riprendono da quel paese anche dopo aver chiuso la scheda o Filo, invece che dalla tua connessione.', segnalazione: [1886, 2301] },
+        { testo: 'Il correttore controlla anche le parole scritte vicino a «password», come in «la password arriva per sms» o «uso Bitwarden come password manager»: prima le saltava come se fossero la password. Una password scritta dopo «è», dopo i due punti o in fondo alla frase resta nascosta.', segnalazione: [2673, 2678, 2691, 2692, 2695, 2696, 2714, 1403] },
+        { testo: 'In chat «timer 10 minuti» parte subito, senza ripescare conversazioni che non c\'entrano. Timer, sveglie e tema che chiedi tu partono senza conferma anche se poco prima Filo aveva letto una pagina web.', segnalazione: 3269 },
+      ],
+    },
+    {
+      version: '0.3.36', date: '2026-12-23',
+      features: [
+        { testo: 'Anche un messaggio o un commento scritto negli editor dei siti, quelli col testo formattato, torna dopo una ricarica o una scheda riaperta, come testo semplice. Se il sito ha già salvato la sua bozza, vince la sua.', segnalazione: 2378 },
+      ],
+      fixes: [
         { testo: 'Una riga della memoria cancellata per sempre sparisce anche da quello che Filo aveva appena riletto o usato in chat: dal messaggio dopo non la vede più. I messaggi in cui gliel\'avevi detta tu restano nella chat.', segnalazione: 3267 },
       ],
     },

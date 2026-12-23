@@ -596,6 +596,7 @@ const REGOLE_IMPORT = {
   LAST_SEEN_NOTES: 'stato',
   FILO_PROXY_RULES: 'contenuto',
   FILO_KEEP_OPEN: 'contenuto',
+  ZOOM_SITI: 'contenuto',
   // Un'abitudine di chi usa Filo, come la disposizione delle icone.
   VOCI_MENU_USATE: 'contenuto',
   FILO_CAMBI: 'stato',

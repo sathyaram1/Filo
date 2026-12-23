@@ -273,11 +273,19 @@
     ].filter((x) => Number.isInteger(x.posto) && x.posto !== ora).map((x) => ({ testo: x.testo, titolo: x.titolo, azione: () => sposta(fb._id, x.posto) }));
   }
 
-  /** Una riga della lista si trascina (solo owner): su una voce del selettore cambia posto. */
-  function preparaRiga(item, fb) {
-    if (!item || !fb || !ganci.admin()) return;
+  // La riga resta la stessa da un disegno all'altro (#3413): il feedback che porta adesso si guarda qui.
+  const portata = new WeakMap();
+
+  /** Una riga della lista si trascina (solo owner): su una voce del selettore cambia posto. `si` falso: non più. */
+  function preparaRiga(item, voceRiga, si = true) {
+    if (!item || !voceRiga) return;
+    const nota = portata.has(item);
+    if (!si || !ganci.admin()) { if (nota) item.draggable = false; return; }
+    portata.set(item, voceRiga);
     item.draggable = true;
+    if (nota) return;
     item.addEventListener('dragstart', (e) => {
+      const fb = portata.get(item);
       const num = ganci.numero(fb);
       trascinata = String(fb._id);
       e.dataTransfer.setData('text/plain', `${num ? `#${num} ` : ''}${fb.name || ''}`.trim());

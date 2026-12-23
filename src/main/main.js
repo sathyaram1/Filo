@@ -375,6 +375,8 @@ app.whenReady().then(async () => {
     init(null, () => require('./services/bloccoYouTube').init(s)),
     // Le risposte date ai siti: il controllo dei permessi è sincrono e una pagina riaperta chiede subito.
     init('permessi', () => require('./services/permessiPagine').carica()),
+    // Lo zoom dato ai siti (#2815.1): una pagina riaperta si apre già alla sua dimensione.
+    init(null, () => require('./tabs/zoomPerSito').carica()),
     // Cosa Filo ha fatto coi banner dei singoli siti: il menu della scheda lo mostra anche alla visita dopo.
     init(null, () => require('./tabs/tabCookies').loadRemembered()),
     // Lo storico e l'aggancio di will-download: uno scaricamento della prima scheda passa da Filo.

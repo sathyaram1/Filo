@@ -1,12 +1,10 @@
 // Il proxy per scheda e le regole per dominio.
 // Metodi nati da tabs.js: TabManager li aggancia al suo prototipo, `this` è il gestore delle schede.
 
-const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const Cookies = require('../services/cookies');
 const Sito = require('../../shared/stessoSito');
 const ProxyTab = require('../services/proxyTab');
 const { registerFiloProtocolForSession } = require('../protocol');
-const Sessioni = require('../services/sessioni');
 
 class ProxySchede {
 
@@ -51,23 +49,16 @@ class ProxySchede {
     const conta = (ok) => this._contaNavigazione((N) => N.proxy(code, resolved ? resolved.tier : tier, ok));
     if (!resolved) { conta(false); return { ok: false, error: 'not_configured' }; }
     const partition = `proxy:${tab.id}`;
-    // Sessione effimera (niente 'persist:'). setProxy va ATTESO prima di creare
-    // la vista, o le prime richieste partono dirette.
-    // Le protezioni le dà il punto di nascita; da una finestra incognito segue le impostazioni dell'incognito.
-    const crea = () => session.fromPartition(partition);
-    const ses = this.incognito ? Sessioni.diIncognito(crea, this.partition) : crea();
-    // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
-    if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
+    // Sessione effimera (niente 'persist:'). Va ATTESA prima di creare la vista, o le prime richieste partono dirette.
+    let ses;
     try {
-      await ses.setProxy({
-        proxyRules: resolved.proxyRules,
-        ...(resolved.bypassRules ? { proxyBypassRules: resolved.bypassRules } : {}),
-      });
+      ses = await ProxyTab.instrada(partition, resolved, { scope: this.incognito ? this.partition : '' });
     } catch (e) {
       conta(false);
       return { ok: false, error: 'proxy_failed' };
     }
-    await ProxyTab.registraRete(partition, ses, resolved);
+    // Senza filo:// qui la pagina d'errore non si carica e un proxy muto lascia la scheda vuota.
+    if (!ses.protocol.isProtocolHandled('filo')) registerFiloProtocolForSession(ses);
     tab.proxy = { country: code, tier: resolved.tier };
     // La ricreazione applica anche l'anti-leak WebRTC. Vale pure per il cambio
     // paese: stessa partizione, proxy aggiornato, ricarica dal nuovo endpoint.

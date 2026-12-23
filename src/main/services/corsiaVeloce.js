@@ -16,7 +16,8 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
 
   async function classifica(messaggio, { signal } = {}) {
     const C = globalThis.SN_CORSIA_VELOCE;
-    const req = C && C.richiesta(messaggio);
+    const D = globalThis.SN_DOMANDE_TURNO;
+    const req = C && D && D.richiesta(messaggio);
     if (!req) return null;
     const s = await impostazioni();
     const action = ACTION();
@@ -43,7 +44,7 @@ function crea({ gate, impostazioni, modelloPer, catena, storia = null, ora = Dat
     let owner = null;
     try { owner = sogliaOwner(); } catch (_) {}
     const soglia = C.sogliaPer({ utente: s.corsiaVeloce && s.corsiaVeloce.soglia, owner, modello });
-    const esito = answers ? { ...C.leggi(req, answers, { soglia }), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
+    const esito = answers ? { ...C.leggi(req, answers, { soglia }), ...D.leggi(answers), soglia, modello, provider: (r && r.provider) || attempts[0].provider } : null;
     // La Cronologia AI la mostra accanto al turno della chat, coi suoi tempi: è lì che si misura il guadagno.
     if (storia) {
       Promise.resolve(storia.append({
@@ -145,6 +146,6 @@ function app() {
 }
 
 module.exports = {
-  crea, gareggia, parte,
+  crea, gareggia, parte, giaPronta, NON_ANCORA,
   avvia: (messaggio, opts) => app().avvia(messaggio, opts),
 };

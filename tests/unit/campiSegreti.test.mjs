@@ -37,6 +37,17 @@ test('l\'IBAN, la scadenza della carta e il campo «pass» sono segreti qui, nel
   assert.equal(s.campoSegreto(campo({ name: 'nome' })), false);
 });
 
+test('un editor che si chiama come un campo segreto, o con un numero di carta, è segreto; il messaggio che ha sopra no (#2378.2)', () => {
+  const s = creaIsolata();
+  const editor = (attr) => ({ ...campo(attr), tagName: 'DIV', value: undefined });
+  for (const attr of [{ 'aria-label': 'PIN' }, { 'data-placeholder': 'Codice di sicurezza' }, { 'aria-placeholder': 'Password' }, { id: 'iban' }]) {
+    assert.equal(s.editorSegreto(editor(attr), 'qualcosa'), true, JSON.stringify(attr));
+  }
+  assert.equal(s.editorSegreto(editor({ 'aria-label': 'Commento' }), '4111 1111 1111 1111'), true);
+  const sotto = { ...editor({ 'aria-label': 'Rispondi' }), previousSibling: { nodeType: 3, nodeValue: 'Qual è la password del wifi?' } };
+  assert.equal(s.editorSegreto(sotto, 'te la mando dopo'), false);
+});
+
 test('crea gira da sola, come nel riquadro di un altro sito', () => {
   const s = creaIsolata();
   assert.equal(s.campoSegreto(campo({ type: 'password' })), true);

@@ -317,7 +317,7 @@ all'owner, il freno.
   `prioritaOwner` nelle schede). Le 2 di prima scendono a 1 con l'operazione una tantum `transizione` di
   `ownerManutentore`.
 - **Quante insieme.** Niente tetti per priorità: le 3 partono oltre N (dall'ordine, o da sole dopo l'attesa), il resto fino al parallelismo **N** del
-  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–20, predefinito 20,
+  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–40, predefinito 20,
   Gestione → Automazioni). Senza N vale il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
   `sblocca` del manutentore o dell'owner, una loro nota o un'attesa sulla correzione non lo sbloccano; gli altri

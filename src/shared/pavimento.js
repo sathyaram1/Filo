@@ -5,35 +5,6 @@
 (function (global) {
   'use strict';
 
-  // Le regole si costruiscono alla prima lettura: 40-70 ms che l'avvio di Filo e ogni pagina pagavano senza usarle.
-  const NOMI_PUBBLICI = ['SEGNAPOSTO', 'trova', 'oscura', 'oscuraRicordata', 'oscuraTutto', 'interiFraVirgolette', 'puoDireUnRiservato',
-    'SPIEGA', 'ETICHETTE', 'NOMI_CVV', 'CVV_ALTRE_LINGUE', 'NOMI_DEL_PIN', 'numeroDAltro', 'rispostaSotto'];
-  let regole = null;
-  const leggi = () => (regole || (regole = costruisci()));
-  const pavimento = {};
-  for (const nome of NOMI_PUBBLICI) {
-    Object.defineProperty(pavimento, nome, {
-      configurable: true,
-      enumerable: true,
-      get: () => leggi()[nome],
-      set: (value) => { Object.defineProperty(pavimento, nome, { value, writable: true, configurable: true, enumerable: true }); },
-    });
-  }
-  // I moduli di cui è fatto arrivano invece subito: chi carica il pavimento conta di trovarli.
-  if (typeof require === 'function') {
-    if (!global.SN_GUARDIANO_STATICO) require('./guardianoStatico.js');
-    if (!global.SN_SPIEGA_PASSWORD) require('./spiegaPassword.js');
-    if (!global.SN_NOMI_DEI_SEGRETI) require('./nomiDeiSegreti.js');
-    if (!global.SN_URL_EXFIL) require('./urlExfil.js');
-    if (!global.SN_CAMPI_SEGRETI) require('./campiSegreti.js');
-    if (!global.SN_NOMI_DI_CHIAVE) require('./nomiDiChiave.js');
-  }
-  // Fuori dall'elenco: chi le vuole già pronte (main.js, ad avvio finito) non deve scegliere un nome a caso.
-  Object.defineProperty(pavimento, 'prepara', { value: () => { leggi(); } });
-  global.SN_PAVIMENTO = pavimento;
-  if (typeof module !== 'undefined' && module.exports) module.exports = pavimento;
-
-  function costruisci() {
   const SEGNAPOSTO = '[dato riservato]';
   // Le forme del guardiano che contano qui: l'IBAN no, si spiega, si copia e si chiede come un indirizzo. La password
   // nemmeno: il guardiano la cerca fra le parole vicine all'etichetta (indirizzi di campo, codice), qui conta il suo posto.
@@ -57,14 +28,23 @@
   // solo col separatore o il verbo davanti, perché una frase che nomina il CVV non ne è il valore.
   // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2), anche scritta coi tasti («->», «=>»).
   const TRATTINO = '(?:-{1,2}>|=>|>>|[⇒➜]|[-–—→](?=[ \\t]))';
-  // I nomi della password e del CVV, gli stessi dei campi dei moduli.
-  if (!global.SN_NOMI_DEI_SEGRETI && typeof require === 'function') require('./nomiDeiSegreti.js');
-  const { LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, ETICHETTA, ETICHETTA_NUDA } = global.SN_NOMI_DEI_SEGRETI;
+  // Il confine di una parola anche fuori dall'ASCII, dove \b non vede le lettere: «Код безопасности».
+  const LETTERE = 'A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F';
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
   // to 4829», #1403.80): in inglese «send the PIN to …» è una destinazione. Senza \p{L}, perché vale anche senza flag u.
   const POSSESSIVO_POLACCO = `(?:moj[${LETTERE}]*|mój|twoj[${LETTERE}]*|twój|swoj[${LETTERE}]*|swój|nasz[${LETTERE}]*|wasz[${LETTERE}]*)`;
   const SEGNO_POLACCO = `(?<![${LETTERE}])(?:${POSSESSIVO_POLACCO}|kod[${LETTERE}]*|numer[${LETTERE}]*|now(?:y|a|e|ego|ej|ym|ą)`
     + `|(?:tymczasow|jednorazow|tajn|poufn|prywatn|osobist|bankow)[${LETTERE}]*|kart(?:a|y|ę|ą|zie))(?![${LETTERE}])`;
+  // CVV_ALTRE_LINGUE (#2681.1) e NOMI_CVV (#1403.61) vanno ai campi dei moduli (da etichette() di campiSegreti.js);
+  // CVV_ALTRE_LINGUE anche agli indizi di pagamento (copia autonoma in safebrowseHints.js, uguale per
+  // tests/unit/cvvAltreLingue.test.mjs), coi separatori dei nomi di campo («codigo_de_seguridad»). Nel testo vale
+  // NOME_CVV, dove «Prüfnummer» da sola non è il CVV.
+  const CVV_ALTRE_LINGUE = 'cryptogramme|code[\\s_-]*(?:de[\\s_-]*)?s[ée]curit[ée]|c[óo]digo[\\s_-]*(?:de[\\s_-]*)?(?:seguridad|seguran[çc]a)|(?:karten)?pr(?:ü|ue|u)f(?:nummer|ziffer)|sicherheits[\\s_-]*code|beveiligings[\\s_-]*code|kod[\\s_-]*bezpiecze[ńn]stwa';
+  const NOMI_CVV = '(?:(?:card\\s+)?security\\s+code|card\\s+verification\\s+(?:code|value|number)'
+    + '|codice\\s+(?:di\\s+)?sicurezza|cryptogrammes?(?:\\s+visuels?)?|code\\s+(?:de\\s+)?s[ée]curit[ée]'
+    + '|c[óo]digos?\\s+(?:de\\s+)?segur(?:idad|an[çc]a)|(?:karten-?)?pr(?:ü|ue?)f(?:nummer|ziffern?|zahl|code)'
+    + '|(?:karten)?sicherheits-?(?:code|nummer)|(?:beveiligings|veiligheids)code|kaartverificatiecode'
+    + '|kod\\s+(?:zabezpieczaj[ąa]cy|bezpiecze[ńn]stwa)|код\\s+(?:безопасности|проверки))';
   const DELLA_CARTA = '(?:\\s+(?:(?:della|de\\s+la|de|do|da|der|van\\s+de|of\\s+the)\\s+(?:carta|carte|tarjeta|cart[ãa]o|karte|kaart|card)|karty))?';
   // Il nome anche nelle lingue del verbo (#2681), anche senza accenti (#1403.61): «cryptogramme», «código de seguridad»,
   // «Kartenprüfnummer». Il confine vede anche le lettere greche. «Prüfnummer» solo con la carta: da sola è il numero di
@@ -655,11 +635,10 @@
             if (r) zona.push({ z: righe[r.j], inTesta: true, risposta: { chiesto, testa: r.testa } });
           }
           for (const { z, inTesta, risposta } of zona) {
-            const predefinito = PREDEFINITO.test(`${frase} ${z}`);
             // Il pacco detto nella frase prima («Dov'è il mio pacco? Il codice è …»), se quella non parla d'altri codici.
             const paccoPrima = f > 0 && !NOME_CODICE.test(pezzi[f - 1]) && !SEGNO_FORTE.test(pezzi[f - 1])
               && pacco(`${pezzi[f - 1]} ${frase} ${z}`);
-            const nonApre = predefinito || nonApreLa(`${frase} ${z}`) || paccoPrima;
+            const nonApreQui = nonApreLa(`${frase} ${z}`) || paccoPrima;
             const trovati = [...z.matchAll(FORMA_CODICE)].map((m) => ({ m, v: m[2] || m[4] }));
             if (nome) for (const m of z.matchAll(CODICE_ALFANUMERICO)) trovati.push({ m, v: m[0], lettere: true });
             if (nome) {
@@ -670,6 +649,10 @@
             for (const { m, v, lettere, largo, parole } of trovati) {
               const prima = z.slice(Math.max(0, m.index - CODA), m.index).replace(SENZA_VIRGOLETTA, '');
               const etichetta = inTesta ? frase.slice(-CODA) : prima;
+              // Il PIN di fabbrica, con la regola del guardiano: solo il numero che «predefinito» accompagna (#2776).
+              const davantiAlNumero = z.slice(Math.max(0, m.index - CODA), m.index);
+              const predefinito = global.SN_GUARDIANO_STATICO.pinDiFabbrica(inTesta ? `${frase.slice(-CODA)} ${davantiAlNumero}` : davantiAlNumero, '', '');
+              const nonApre = predefinito || nonApreQui;
               let chiave = nome ? nomeDelCodice(etichetta) : { apre: false, solo: false };
               if (nome && !chiave.apre && !inTesta && DOPO_IL_NUMERO.test(z.slice(m.index + m[0].length, m.index + m[0].length + 160))) {
                 chiave = { apre: true, solo: true };
@@ -753,7 +736,27 @@
   // Office365», un nome utente, un indirizzo di campo o una riga di codice vicini all'etichetta non sono il valore.
   // Le parole senza la forma di una password («Password: hunter», la cella, la colonna) contano solo da sole al posto del
   // valore, con l'etichetta in testa alla riga o alla cella: «un campo password o carta: …» resta.
-  // Le etichette, coi nomi del CVV, stanno in nomiDeiSegreti.js: le legge anche ogni pagina.
+  // Le etichette: anche la password del wifi del router, il codice di accesso e le altre lingue, che porta urlExfil.js
+  // (PRESENTA) col loro confine; quelle non latine vengono da campiSegreti.js (ETICHETTE_NON_LATINE). ETICHETTA_NUDA
+  // vale anche attaccata a un prefisso («login_password»). Le stesse riconoscono i campi dei moduli (campiSegreti.js le
+  // prende da ETICHETTE, #1403.19).
+  if (!global.SN_URL_EXFIL && typeof require === 'function') require('./urlExfil.js');
+  const ALTRE_LINGUE = global.SN_URL_EXFIL && global.SN_URL_EXFIL.PRESENTA ? `|${global.SN_URL_EXFIL.PRESENTA.altreLingue}` : '';
+  const NOMI = '(?:password|passwd|passcode|passphrase|parola\\s+d[\'’]ordine|pwd|pswd?'
+    + '|chiave\\s+(?:di\\s+)?(?:rete|sicurezza(?:\\s+di\\s+rete)?|wi-?fi|wpa2?|wlan)|(?:wpa[23]?(?:-psk)?|wi-?fi|wlan|network|security)\\s+key'
+    + '|codice\\s+(?:di\\s+)?(?:accesso|segreto))\\b';
+  // La chiave del wifi come la chiamano i router nelle altre lingue (#1403.19): «Ключ сети», «暗号化キー». Il confine
+  // come in urlExfil.js: \b non vede le lettere fuori dall'ASCII.
+  const FUORI = `(?![${LETTERE}])`;
+  const CHIAVI_DI_RETE = `|(?<![${LETTERE}])(?:`
+    + '(?:ключ(?:а|ом|у)?|klucz(?:a|em|u)?)\\s+(?:сети|безопасности(?:\\s+сети)?|шифрования|sieci(?:\\s+bezprzewodowej)?|zabezpiecze[ńn]|wi-?fi|wlan|wpa[23]?(?:-psk)?)'
+    + '|сетевой\\s+ключ|(?:netwerk|beveiligings|wpa[23]?(?:-psk)?-?|wi-?fi-?|wlan-?)sleutel'
+    + `)${FUORI}|密[钥鑰]|暗号化キー|セキュリティ\\s*キー|ネットワーク\\s*キー|事前共有キー|(?:네트워크\\s*)?보안\\s*키|(?:네트워크|무선|wpa[23]?(?:-psk)?|wi-?fi)\\s*키`;
+  // Le parole che dopo «password» ne dicono una proprietà, non il valore: nel testo e nei nomi delle chiavi (tipoDiNome).
+  const PROPRIETA_PASSWORD = global.SN_GUARDIANO_STATICO.PROPRIETA_PASSWORD;
+  const NON_ETICHETTA = `(?!\\s*(?:(?:${PROPRIETA_PASSWORD})\\b|マネージャ|管理|관리))`;
+  const ETICHETTA = `(?:\\b${NOMI}${ALTRE_LINGUE}${CHIAVI_DI_RETE})${NON_ETICHETTA}`;
+  const ETICHETTA_NUDA = `(?:${NOMI}${ALTRE_LINGUE}${CHIAVI_DI_RETE})${NON_ETICHETTA}`;
   // Cinese, giapponese e thai non staccano le parole: dove finisce il valore e le parole che lo annunciano senza i due
   // punti le tiene campiSegreti.js.
   if (!global.SN_CAMPI_SEGRETI && typeof require === 'function') require('./campiSegreti.js');
@@ -779,7 +782,39 @@
   // Fra etichetta e valore anche una parentesi («Password del router (admin): x») e un trattino o una freccia
   // circondati da spazi; il valore sotto l'etichetta anche dopo righe vuote (VUOTE_SOTTO), ma da solo sulla riga,
   // coi due punti o senza: «Wi-Fi password:» a capo vale quanto «Password:» a capo (#2673.3).
-  const PRIMA = '(?:^|[\\n|\\t])[^\\n|\\t:：=.!?;,]{0,30}?';
+  // «Per cambiare la password:», «How to reset your password:» sono il titolo dei passi che seguono, non un'etichetta (#2673.31).
+  // «messo» è il verbo di cambio come lo riscrive la lettura dei cambi («to change» diventa «to messo»).
+  // Anche con parole davanti («Ecco come cambiare», «Passi per cambiare»), col solo verbo di cambio in testa («Cambiare la
+  // password:») e per chi l'ha dimenticata («Se hai dimenticato la password:»).
+  const VERBO_DEI_PASSI = '(?:[a-zà-ÿ]+(?:are|ere|ire|arla|erla|irla)|change|reset|recover|update|create|choose|find|mess[oa]|cambiar|restablecer|recuperar|changer|modifier|r[ée]initialiser|[äa]ndern|zur[üu]cksetzen)';
+  const CAMBIO_IN_TESTA = `(?:${global.SN_GUARDIANO_STATICO.CAMBI_INFINITI})`;
+  const DIMENTICATA_IN_TESTA = `(?:se[ \\t]+)?(?:hai|avete|if[ \\t]+you|you)[ \\t]+(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})`;
+  const TITOLO_DI_PASSI = `[ \\t]*(?:(?:[^\\n|\\t:：]{0,25}?[ \\t])?(?:per|come|to|how[ \\t]+to|para|pour|um)[ \\t]+${VERBO_DEI_PASSI}|${CAMBIO_IN_TESTA}|${DIMENTICATA_IN_TESTA})`
+    + `(?:[ \\t]+(?:la|il|lo|le|the|your|a|an|una|un|tua|mia|sua|vostra|nuova|new|votre|ta|ton|tu|su|deine?|ihre?|das))*[ \\t]+${ETICHETTA}[^\\n:：]{0,40}?[:：]`;
+  const PRIMA = `(?:^|[\\n|\\t])[^\\n|\\t:：=.!?;,]{0,30}?`;
+  const TITOLO_IN_TESTA = new RegExp(`^${TITOLO_DI_PASSI}`, 'i');
+  // Il titolo dei passi anche all'imperativo e per chi l'ha dimenticata («Cambia la password:», «Forgot your password:»):
+  // sotto, una riga di più parole è un passo, non la password. Una regola sola per il pavimento e il correttore (#2776).
+  // «messo» in testa è «Change» come lo riscrive la lettura dei cambi.
+  // I nomi nel titolo sono quelli delle etichette (NOMI e le altre lingue: «passcode», «Passwort»), più i corti.
+  const NOME_DEL_TITOLO = `(?<![\\p{L}])(?:${NOMI}${ALTRE_LINGUE}|pass|pw)(?![\\p{L}])`;
+  const VERBO_DEL_TITOLO = new RegExp(`(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.CAMBI_INFINITI}|cambia|modifica|reimposta|resetta`
+    + `|recupera|aggiorna|ripristina|rinnova|cambio|recupero|^[ \\t]*mess[oa])(?![\\p{L}])[^\\n:：?]{0,30}?${NOME_DEL_TITOLO}`
+    + `|(?<![\\p{L}])(?:${global.SN_GUARDIANO_STATICO.DIMENTICATA})(?![\\p{L}])`, 'iu');
+  const NOME_NEL_TITOLO = new RegExp(NOME_DEL_TITOLO, 'iu');
+  const PRESENTA_IL_TITOLO = /^\s*(?:ecco|here|this|questa|questo|è|e'|sono)(?![\p{L}])/iu;
+  // Un titolo solo per le due strette: la riga che comincia come TITOLO_IN_TESTA non ha etichetta, sotto un titolo
+  // qualunque (titoloDeiPassi, anche del correttore) una riga di più parole è un passo; una parola sola resta il valore.
+  const titoloDeiPassi = (riga) => {
+    const r = String(riga || '').replace(/[*_#>]+/g, ' ').trim();
+    return r.length <= 80 && /[:：?]$/.test(r) && NOME_NEL_TITOLO.test(r)
+      && (TITOLO_IN_TESTA.test(r) || (!PRESENTA_IL_TITOLO.test(r) && VERBO_DEL_TITOLO.test(r)));
+  };
+  const rigaDi = (s, i) => {
+    const da = /[\n|\t]/.test(s[i] || '') ? i + 1 : i;
+    return s.slice(s.lastIndexOf('\n', da - 1) + 1).split('\n')[0];
+  };
+  const inTestaAlTitolo = (s, i) => TITOLO_IN_TESTA.test(rigaDi(s, i));
   // Le righe vuote che il valore sotto l'etichetta sola può avere sopra, un conto solo per la parola, la frase e la
   // riga sotto (rigaSotto): fra due paragrafi del Markdown se ne trovano anche tre (#2673.10).
   const VUOTE_SOTTO = 3;
@@ -858,12 +893,20 @@
       const v = cifreDelCodice(tipo, grezzo);
       return v ? { valore: v, regola: tipo, inizio: inizio + testo(grezzo).indexOf(v) } : null;
     }
+    // Solo la nota fra parentesi: senza, «Da Vinci 1452» comincia come una spiegazione ed è una password.
+    if (/^\s*\([^()]*\)\s*$/.test(testo(grezzo)) && cellaCheSpiega('', grezzo)) return null;
     const v = valorePassword(grezzo, { forma });
     return v ? alPosto(v, inizio, grezzo) : null;
   }
   // Com'è la password, non qual è («scaduta», «temporanea», «va cambiata», «N/A»): un elenco solo per la riga, la cella,
   // la colonna e le frasi del correttore (#2695.6), che la stessa parola non arrivi intera in un posto e tolta nell'altro.
-  const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|impostat[aoie]|predefinit[aoie]|generat[aoie]|automatic\p{L}*|(?:dis)?attiv(?:[aoie]|at[aoie])|(?:dis)?abilitat[aoie]|sospes[aoie]|revocat[aoie]|cifrat[aoie]|criptat[aoie]|crittografat[aoie]|condivis[aoie]|memorizzat[aoie]|(?:in)?active|enabled|disabled|suspended|revoked|encrypted|hashed|locked|shared|saved|stored|pending|unset|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoie]|necessari[aoie]|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoie]|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|nessun[aoe]?|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|expire[sd]?|wrong|incorrect|invalid|weak|strong|changed|forgotten|lost|works?|too|short|long|often|not|never|before|previous|required|must|contain|temporary|default|none|null|n\/a|n\.a\.?)$/iu;
+  const STATO = /^(?:scad(?:e|ono|rà|ut[aoie])|sbagliat[aoie]|errat[aoie]|corrett[aoie]|debol[ei]|fort[ei]|sicur[aoie]|valid[aoie]|bloccat[aoie]|dimenticat[aoie]|smarrit[aoie]|pers[aoie]|rinnovat[aoie]|resettat[aoie]|reimpostat[aoie]|modificat[aoie]|impostat[aoie]|predefinit[aoie]|generat[aoie]|automatic\p{L}*|(?:dis)?attiv(?:[aoie]|at[aoie])|(?:dis)?abilitat[aoie]|sospes[aoie]|revocat[aoie]|cifrat[aoie]|criptat[aoie]|crittografat[aoie]|condivis[aoie]|memorizzat[aoie]|(?:in)?active|enabled|disabled|suspended|revoked|encrypted|hashed|locked|shared|saved|stored|pending|unset|cambi(?:a|ano|erà|are|at[aoie])|stat[aoie]|funzion(?:a|ano|erà)|dett[aoie]|lung(?:a|o|he|hi)|cort[aoie]|troppo|spesso|essere|ricord(?:o|a|i|iamo|are)|trov(?:i|a|ate|ano)|recuper(?:a|ano|i)|prima|dopo|precedente|non|mai|va|vanno|obbligatori[aoe]?|necessari[aoe]?|richiest[aoie]|facoltativ[aoie]|temporane[aoie]|provvisori[aoe]?|segret[aoie]|divers[aoie]|salvat[aoie]|inserit[aoie]|scritt[aoie]|personal[ei]|unic[aoie]|privat[aoie]|nascost[aoie]|nessun[aoe]?|blocc(?:a|ano)|serv(?:e|ono|irà)|contien[ei]|conten(?:ere|gono)|avere|hanno|devono|possono|viene|vengono|rest(?:a|ano)|riman(?:e|gono)|divent(?:a|ano|erà)|entrare|accedere|inserir(?:e|la)|scriver(?:e|la)|usar(?:e|la)|sceglier(?:e|la)|digitar(?:e|la)|cambiarla|dirl[ao]|convien[ei]|tentativ[oi]|clicca|premi|tocca|click|tutto|tuttora|case|sensitive|expire[sd]?|wrong|incorrect|invalid|weak|strong|changed|forgotten|lost|works?|too|short|long|often|not|never|before|previous|required|must|contain|temporary|default|none|null|n\/a|n\.a\.?)$/iu;
+  // Nelle frasi anche queste («è facile», «ist abgelaufen», #2695.23): in una cella o dopo i due punti possono essere la
+  // password («Password: easy»), e lì restano fuori. Per il correttore e per la risposta (riservatiNelTesto.js).
+  const SOLO_NEL_DISCORSO = /^(?:giust[aoie]|sembr(?:a|ano)|pare|seems?|looks?|facil[ei]|difficil[ei]|semplic[ei]|complicat[aoie]|compless[aoie]|banal[ei]|impossibil[ei]|stran[aoie]|assurd[aoie]|ovvi[aoie]|ugual[ei]|identic[aoie]|simil[ei]|robust[aoie]|brev[ei]|elaborat[aoie]|compromess[aoie]|rubat[aoie]|violat[aoie]|hackerat[aoie]|scopert[aoie]|sospett[aoie]|vulnerabil[ei]|inutil[ei]|orribil[ei]|terribil[ei]|\p{L}{3,}issim[aoie]|massim[aoei]|minim[aoei]|funzionat[oa]|leaked|stolen|compromised|breached|hacked|exposed|pubblic(?:a|o|he)|not[aoe]|ridicol[aoei]|expiring|outdated|weaker|stronger|blocked|working|doesn['’]?t|isn['’]?t|anymore|easy|hard|difficult|simple|complicated|complex|obvious|weird|strange|same|similar|longer|shorter|harder|simpler|safer|better|easier|caduc(?:a|ó|ad[ao])|venci(?:ó|d[ao])|expir(?:ó|ad[ao])|olvidad[ao]|bloquead[ao]|incorrect[ao]|equivocad[ao]|d[ée]bil|fuerte|segur[ao]|abgelaufen|falsch|ung[üu]ltig|ge[äa]e?ndert|gesperrt|vergessen|richtig|korrekt|schwach|stark|expir[ée]e?|oubli[ée]e?|incorrecte|fausse|faux|bloqu[ée]e?|trop|courte?|longue|faible)$/iu;
+  // I verbi come «dovrebbe» e «could» sono quelli del guardiano, un elenco solo.
+  const MODALE = new RegExp(`^(?:${global.SN_GUARDIANO_STATICO.MODALI})$`, 'iu');
+  const STATO_NEL_DISCORSO = { test: (w) => STATO.test(w) || SOLO_NEL_DISCORSO.test(w) || MODALE.test(w) };
 
   function testo(v) {
     return String(v == null ? '' : v);
@@ -967,6 +1010,8 @@
     const v = finoAllaFrase(testo(grezzo).trim().replace(TESTA_VALORE, '')).replace(CODA_VALORE, '');
     const prima = SEGNO_DI_FRASE(v.split(/\s/)[0]);
     if (v.length < 3 || v.startsWith('[') || NON_VALORE.test(prima) || STATO.test(prima) || DESCRIVE.test(prima) || CODICE_SORGENTE.test(v) || NOME_DI_TIPO.test(v) || INTERRUTTORE.test(v)) return '';
+    // Una proprietà da sola al posto del valore è la colonna di una tabella di requisiti («Password: lunghezza | 12»).
+    if (/^\p{L}+$/u.test(v) && PROPRIETA.test(v)) return '';
     if (forma && SENZA_FORMA(v)) return '';
     return v;
   }
@@ -1087,6 +1132,7 @@
   }
   function fraseDopo(s, out) {
     for (const m of s.matchAll(FRASE_DOPO)) {
+      if (inTestaAlTitolo(s, m.index)) continue;
       const v = frasePassword(m[1]);
       if (v) out.push({ valore: v, regola: 'password' });
     }
@@ -1301,10 +1347,11 @@
   }
   // Una cella che descrive la password non è il valore, come la stessa riga fuori dalla tabella: lo dice l'etichetta, una
   // sua proprietà («| Scadenza password: | 90 giorni |»), o la cella che comincia come una spiegazione («vedi sotto»).
-  const PROPRIETA = /(?:^|[^\p{L}])(?:scadenza|lunghezza|recupero|requisit[io]|reimpostazione|cambio|robustezza|complessit[aà]|durata|validit[aà]|formato|regol[ae]|politica|criteri|suggeriment[oi]|expiry|expiration|length|requirements?|rules?|dimenticat[ao]|smarrit[ao]|scadut[ao]|forgotten|expired)(?![\p{L}])/iu;
+  const PROPRIETA = /(?:^|[^\p{L}])(?:scadenza|lunghezza|recupero|requisit[io]|reimpostazione|cambio|robustezza|complessit[aà]|durata|validit[aà]|formato|regol[ae]|politica|criteri|suggeriment[oi]|caratter[ei]|characters?|expiry|expiration|length|requirements?|rules?|dimenticat[ao]|smarrit[ao]|scadut[ao]|forgotten|expired)(?![\p{L}])/iu;
   function cellaCheSpiega(etichetta, cella) {
     if (PROPRIETA.test(etichetta)) return true;
-    const parole = testo(cella).trim().split(/\s+/).filter(Boolean).map((x) => x.replace(/[.,;:]+$/, ''));
+    // Fra parentesi è una nota («(da impostare)»): conta la parola dentro.
+    const parole = testo(cella).trim().split(/\s+/).filter(Boolean).map((x) => x.replace(/^[([{]+|[.,;:)\]}]+$/g, ''));
     if (parole.length && DESCRIVE.test(parole[0])) return true;
     if (parole.length < 2) return false;
     return INIZIO_SPIEGAZIONE.test(parole[0]) || PAROLA_DI_CAMBIO.test(parole[0])
@@ -1324,6 +1371,7 @@
       // In una cella tutta la cella, anche con gli spazi; dopo i due punti il primo token, che se è una parola
       // qualunque conta solo da solo in coda («Password: hunter»), non in testa a una frase.
       // Dopo un trattino il titolo di una sezione («Password - Guida») è comune: conta solo la forma di una password.
+      if (inTestaAlTitolo(s, m.index)) continue;
       let v = '';
       if (m[1] === ':' || m[1] === '：' || m[1] === '=') {
         const pezzi = m[2].trim().split(/\s+/);
@@ -1337,6 +1385,7 @@
     }
     for (const re of [ACCANTO_DEBOLE, SOTTO]) {
       for (const m of s.matchAll(re)) {
+        if (inTestaAlTitolo(s, m.index)) continue;
         const v = valorePassword(m[1], { forma: true });
         if (!v || INDIRIZZO_O_EMAIL(v)) continue;
         out.push({ valore: v, regola: 'password' });
@@ -1638,6 +1687,30 @@
   // `[{ valore, regola }]`: quello che in questo testo non deve uscire. Regola 'chiave' | 'password' | 'codice' |
   // 'carta' | 'cvv' | 'token'.
   // `giro`: quante codifiche di un indirizzo si sono già tolte (codificatiNellIndirizzo).
+  // «password = await chiediPassword(utente)»: la parola chiave e il nome davanti a una parentesi sono una chiamata nel
+  // codice, non una password di due parole (#2776).
+  // «| Password: maiuscole | sì |»: nella cella l'etichetta e una parola sola, e nella cella accanto il valore di un
+  // requisito («sì», un numero, una spunta). La parola è una di quelle dei requisiti (spiegaPassword.js): «| Password:
+  // gattonero | sì |» la dice. Una regola sola col correttore (#2776).
+  const VALORE_DI_REQUISITO = /^\s*(?:sì|si|no|yes|true|false|obbligatori[ao]|facoltativ[ao]|required|optional|[✓✔✗✘x-]|\d+(?:[ \t]*\p{L}{0,12})?)\s*$/iu;
+  function requisitoDiTabella(riga, valore) {
+    if (!String(riga).includes('|') || !/^\p{L}+$/u.test(valore) || !global.SN_SPIEGA_PASSWORD.diRequisito(valore)) return false;
+    const celle = String(riga).split('|');
+    // Anche il requisito di più parole: «| Password: durata massima | 90 giorni |».
+    const c = celle.findIndex((x) => new RegExp(`^\\s*[^:：|]{1,30}[:：]\\s*(?:\\p{L}+\\s+){0,2}${escRe(valore)}(?:\\s+\\p{L}+){0,2}\\s*$`, 'iu').test(x));
+    return c >= 0 && celle.slice(c + 1).some((x) => VALORE_DI_REQUISITO.test(x));
+  }
+  const soloRequisiti = (testo, valore) => {
+    if (!/^\p{L}+$/u.test(valore) || !String(testo).includes('|')) return false;
+    const righe = String(testo).split('\n').filter((r) => new RegExp(`(?<![\\p{L}\\p{N}])${escRe(valore)}(?![\\p{L}\\p{N}])`, 'iu').test(r));
+    return righe.length > 0 && righe.every((r) => requisitoDiTabella(r, valore));
+  };
+  // Le parole chiave sono anche del correttore (SPIEGA.chiave): un elenco solo.
+  const CHIAVI = 'await|new|yield|typeof|async|function|require|import';
+  const PAROLA_CHIAVE_SOLA = new RegExp(`^(?:${CHIAVI})$`);
+  const CHIAVE_DI_CODICE = new RegExp(`^(?:${CHIAVI})(?:\\s+[A-Za-z_$][\\w$.]*)?$`);
+  const chiamataNelCodice = (v, s) => CHIAVE_DI_CODICE.test(v)
+    && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
   function trova(valore, { giro = 0 } = {}) {
     const vero = testo(valore);
     if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
@@ -1667,6 +1740,7 @@
           if (!x.valore) continue;
           const v = String(x.valore);
           if (lettura !== s && !(Number.isInteger(x.inizio) ? s.startsWith(v, x.inizio) : s.includes(v))) continue;
+          if (chiamataNelCodice(v, s) || soloRequisiti(vero, v)) continue;
           out.push(s === piano ? x : nelTestoVero(x, piano, s));
         }
       }
@@ -1872,10 +1946,19 @@
   }
 
   // rispostaSotto: il messaggio che risponde a chi chiede il codice, anche per il correttore (riservatiNelTesto.js).
-  // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE sono quelli di nomiDeiSegreti.js; NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
-  // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore. puoDireUnRiservato per la sua prova.
-  // numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro, per segretiDetti (urlExfil.js).
-  const SPIEGA = { inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, numero: NUMERO, interruttore: INTERRUTTORE };
-  return { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN, numeroDAltro: chiusoPrima, rispostaSotto };
-  }
+  // ETICHETTE, NOMI_CVV e CVV_ALTRE_LINGUE: il testo delle regole dei nomi della password e del CVV, per i campi dei
+  // moduli (campiSegreti.js); NOMI_DEL_PIN per i segreti detti dall'utente che non devono uscire in un indirizzo
+  // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore, con titoloDeiPassi e requisitoDiTabella.
+  // puoDireUnRiservato per la sua prova. numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro,
+  // per segretiDetti (urlExfil.js).
+  const SPIEGA = {
+    inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, discorso: STATO_NEL_DISCORSO,
+    numero: NUMERO, interruttore: INTERRUTTORE, proprieta: PROPRIETA, codice: CODICE_SORGENTE, chiave: PAROLA_CHIAVE_SOLA,
+    tipo: NOME_DI_TIPO, titoloDiRequisito: global.SN_SPIEGA_PASSWORD.titoloDiRequisito,
+  };
+  global.SN_PAVIMENTO = {
+    SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN,
+    numeroDAltro: chiusoPrima, rispostaSotto, NOME_DEL_TITOLO, titoloDeiPassi, requisitoDiTabella,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
 })(typeof globalThis !== 'undefined' ? globalThis : self);
