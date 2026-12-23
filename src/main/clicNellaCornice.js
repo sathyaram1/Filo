@@ -1,34 +1,21 @@
 // Il clic sulla fila delle schede che finisce nella cornice (#3059): su Windows la mappa delle zone trascinabili può
-// restare vecchia, e il sistema prende il clic per la presa della finestra. Qui si fa rigenerare la mappa e si rimanda il
-// clic alla barra, che decide cosa fa. Lato barra: src/renderer/zone-cornice.js; prove: tests/unit/clicNellaCornice.test.mjs.
+// restare vecchia dopo l'avvio, e il sistema prende il clic per un trascinamento. Qui si fa rigenerare la mappa e, su
+// Windows, si soccorre il clic. Lato barra: src/renderer/zone-cornice.js; prove: tests/unit/clicNellaCornice.test.mjs.
 
 'use strict';
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { nellaBarra, ripetiClic } = require('./puntoNellaBarra');
 
+const WM_NCLBUTTONDOWN = 0x00A1;
 const HTCAPTION = 2;
-const WM_NCMOUSEMOVE = 0x00A0;
-const WM_NCLBUTTONDBLCLK = 0x00A3;
-// Il clic parte dalla pressione: il rilascio del sinistro se lo tiene il ciclo di spostamento di Windows. Il tasto destro
-// non sta qui: il suo menu di sistema si ferma solo da `system-context-menu`.
-const CLIC = new Map([
-  [0x00A1, { button: 'left', clickCount: 1 }],
-  [WM_NCLBUTTONDBLCLK, { button: 'left', clickCount: 2 }],
-  [0x00A7, { button: 'middle', clickCount: 1 }],
-  [0x00A9, { button: 'middle', clickCount: 1 }],
-]);
-// show, restore e focus arrivano insieme a un ripristino: una rigenerazione basta.
+// show, restore e focus arrivano insieme a un ripristino, e un clic perso si ripete in fretta: una rigenerazione basta.
 const RAFFICA_MS = 150;
-// Se la mappa non guarisce, il puntatore che passa sulla fila non la fa rifare di continuo.
-const PASSAGGIO_MS = 1000;
-// Una fila con più zone di così non c'è: il tetto serve solo contro un messaggio gonfiato.
-const TETTO_ZONE = 200;
+// Una fila con più schede di così non c'è: il tetto serve solo contro un messaggio gonfiato.
+const TETTO_RETTANGOLI = 2000;
 const NOME_FILE = 'diagnosi-cornice.json';
 
-// lParam dei messaggi del mouse sulla cornice: x e y dello schermo in pixel fisici, con segno (un secondo schermo a
-// sinistra è negativo).
+// lParam di WM_NCLBUTTONDOWN: x e y dello schermo in pixel fisici, con segno (un secondo schermo a sinistra è negativo).
 function puntoDaLParam(lParam) {
   if (!Buffer.isBuffer(lParam) || lParam.length < 4) return null;
   return { x: lParam.readInt16LE(0), y: lParam.readInt16LE(2) };
@@ -39,28 +26,43 @@ function hitTestDaWParam(wParam) {
   return wParam.readUInt32LE(0);
 }
 
-// La conversione del sistema conosce lo schermo di ogni punto; senza, il fattore di scala dello schermo della finestra.
-function daFisico(fisico, win, screen = require('electron').screen) {
-  if (!fisico) return null;
-  if (typeof screen.screenToDipPoint === 'function') return screen.screenToDipPoint(fisico);
-  const scala = (screen.getDisplayMatching(win.getBounds()) || {}).scaleFactor || 1;
-  return { x: fisico.x / scala, y: fisico.y / scala };
+// Dal punto fisico dello schermo alle coordinate CSS della barra: `aDip` è la conversione del sistema, che conosce lo
+// schermo di ogni punto; senza, il fattore di scala dello schermo della finestra.
+function nellaBarra(fisico, { contenuto, scala = 1, zoom = 1, aDip = null } = {}) {
+  if (!fisico || !contenuto) return null;
+  const dip = typeof aDip === 'function' ? aDip(fisico) : { x: fisico.x / (scala || 1), y: fisico.y / (scala || 1) };
+  if (!dip || !Number.isFinite(dip.x) || !Number.isFinite(dip.y)) return null;
+  const z = zoom || 1;
+  return { x: (dip.x - contenuto.x) / z, y: (dip.y - contenuto.y) / z };
 }
 
-function siClicca(punto, zone) {
-  return !!punto && Array.isArray(zone)
-    && zone.some((r) => punto.x >= r.x && punto.x < r.x + r.w && punto.y >= r.y && punto.y < r.y + r.h);
+// Un punto che il sistema dà in pixel fisici dello schermo, nella barra di quella finestra: il clic soccorso e il tasto
+// destro sulla zona di trascinamento passano tutti e due da qui (#2097).
+function daSchermoABarra(win, fisico) {
+  const { screen } = require('electron');
+  const aDip = typeof screen.screenToDipPoint === 'function' ? (p) => screen.screenToDipPoint(p) : null;
+  const scala = aDip ? 1 : (screen.getDisplayMatching(win.getBounds()) || {}).scaleFactor || 1;
+  return nellaBarra(fisico, { contenuto: win.getContentBounds(), scala, zoom: win.webContents.getZoomFactor() || 1, aDip });
 }
 
-// Le zone arrivano dalla barra: passa solo la forma attesa.
-function zoneValide(dati) {
+function schedaColpita(punto, rettangoli) {
+  if (!punto || !Array.isArray(rettangoli)) return null;
+  for (const r of rettangoli) {
+    if (punto.x >= r.x && punto.x < r.x + r.w && punto.y >= r.y && punto.y < r.y + r.h) return r.id;
+  }
+  return null;
+}
+
+// I rettangoli arrivano dalla barra: passa solo la forma attesa.
+function rettangoliValidi(dati) {
   if (!Array.isArray(dati)) return [];
   const out = [];
-  for (const r of dati.slice(0, TETTO_ZONE)) {
+  for (const r of dati.slice(0, TETTO_RETTANGOLI)) {
     if (!r || typeof r !== 'object') continue;
+    const id = typeof r.id === 'string' || typeof r.id === 'number' ? String(r.id).slice(0, 64) : '';
     const [x, y, w, h] = [r.x, r.y, r.w, r.h].map(Number);
-    if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) continue;
-    out.push({ x, y, w, h });
+    if (!id || ![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) continue;
+    out.push({ id, x, y, w, h });
   }
   return out;
 }
@@ -102,65 +104,38 @@ function chiediRigenerazione(win) {
   } catch (_) {}
 }
 
-// Windows ingrandisce o rimpicciolisce al doppio clic sulla presa, dopo questo messaggio, che non si può fermare: per la
-// sua durata la finestra non è ingrandibile, e il doppio clic sulla fila non la tocca.
-function senzaDoppioClic(win) {
-  if (!win.isMaximizable()) return;
-  win.setMaximizable(false);
-  setImmediate(() => { try { if (!win.isDestroyed()) win.setMaximizable(true); } catch (_) {} });
-}
-
-function collega(win) {
-  const stato = { zone: [] };
+function collega(win, tabs) {
+  const stato = { rettangoli: [] };
   const rigenera = creaRaffica(() => chiediRigenerazione(win));
-  let ultimoPassaggio = 0;
-
-  // Subito, senza aspettare la raffica: il secondo clic di un doppio clic deve già trovare la mappa buona.
-  const soccorri = (dip, clic) => {
+  stato.rigenera = rigenera;
+  // Il soccorso di un clic che il sistema ha assegnato alla cornice: la scheda sotto il punto si attiva, e la mappa si
+  // rigenera. Lo chiama l'aggancio di Windows; le prove lo chiamano coi messaggi che manderebbe il sistema.
+  stato.clicNellaCornice = (wParam, lParam) => {
+    if (hitTestDaWParam(wParam) !== HTCAPTION) return null;
+    const { screen } = require('electron');
+    const contenuto = win.getContentBounds();
+    const fisico = puntoDaLParam(lParam);
+    const aDip = typeof screen.screenToDipPoint === 'function' ? (p) => screen.screenToDipPoint(p) : null;
+    const scala = aDip ? 1 : (screen.getDisplayMatching(win.getBounds()) || {}).scaleFactor || 1;
+    const punto = nellaBarra(fisico, { contenuto, scala, zoom: win.webContents.getZoomFactor() || 1, aDip });
+    const id = schedaColpita(punto, stato.rettangoli);
+    if (id == null) return null;
+    const scheda = tabs.tabs.find((t) => String(t.id) === id);
+    if (!scheda) return null;
     if (!win._filoIncognito) conta();
-    chiediRigenerazione(win);
+    rigenera();
     // Fuori dalla WndProc: il sistema sta ancora gestendo il messaggio.
-    setImmediate(() => { try { ripetiClic(win, dip, clic); } catch (_) {} });
-  };
-
-  // Un messaggio del mouse che il sistema ha assegnato alla cornice. Lo chiama l'aggancio di Windows; le prove lo
-  // chiamano coi messaggi che manderebbe il sistema. Vero se il punto era di un comando della fila.
-  stato.messaggio = (msg, wParam, lParam) => {
-    if (hitTestDaWParam(wParam) !== HTCAPTION) return false;
-    const dip = daFisico(puntoDaLParam(lParam), win);
-    if (!siClicca(nellaBarra(dip, win), stato.zone)) return false;
-    if (msg === WM_NCMOUSEMOVE) {
-      // La mappa guarisce già al passaggio, prima del clic: la X di una scheda si vede solo col puntatore sopra.
-      const ora = Date.now();
-      if (ora - ultimoPassaggio >= PASSAGGIO_MS) { ultimoPassaggio = ora; chiediRigenerazione(win); }
-      return true;
-    }
-    const clic = CLIC.get(msg);
-    if (!clic) return false;
-    if (msg === WM_NCLBUTTONDBLCLK) senzaDoppioClic(win);
-    soccorri(dip, clic);
-    return true;
+    setImmediate(() => { try { if (!win.isDestroyed()) tabs.activate(scheda.id); } catch (_) {} });
+    return scheda.id;
   };
   win._filoCornice = stato;
 
   for (const ev of ['show', 'restore', 'focus']) win.on(ev, () => rigenera());
 
-  // Sulla presa vera il menu di sistema resta: lì non c'è altro da aprire.
-  win.on('system-context-menu', (event) => {
-    try {
-      const dip = require('electron').screen.getCursorScreenPoint();
-      if (!siClicca(nellaBarra(dip, win), stato.zone)) return;
-      event.preventDefault();
-      soccorri(dip, { button: 'right' });
-    } catch (_) {}
-  });
-
   if (process.platform === 'win32') {
-    for (const msg of [WM_NCMOUSEMOVE, ...CLIC.keys()]) {
-      try {
-        win.hookWindowMessage(msg, (wParam, lParam) => { try { stato.messaggio(msg, wParam, lParam); } catch (_) {} });
-      } catch (_) {}
-    }
+    try {
+      win.hookWindowMessage(WM_NCLBUTTONDOWN, (wParam, lParam) => { try { stato.clicNellaCornice(wParam, lParam); } catch (_) {} });
+    } catch (_) {}
   } else {
     // Mac e Linux: le zone trascinabili di una finestra senza bordo le decide Chromium al clic, non una mappa del sistema
     // che può restare vecchia; e hookWindowMessage esiste solo su Windows.
@@ -168,13 +143,13 @@ function collega(win) {
   return stato;
 }
 
-function zone(win, dati) {
+function rettangoli(win, dati) {
   const stato = win && win._filoCornice;
-  if (stato) stato.zone = zoneValide(dati);
+  if (stato) stato.rettangoli = rettangoliValidi(dati);
 }
 
 module.exports = {
-  collega, zone,
-  puntoDaLParam, hitTestDaWParam, daFisico, siClicca, zoneValide, creaRaffica,
-  HTCAPTION, RAFFICA_MS, NOME_FILE,
+  collega, rettangoli,
+  puntoDaLParam, hitTestDaWParam, nellaBarra, schedaColpita, rettangoliValidi, creaRaffica,
+  WM_NCLBUTTONDOWN, HTCAPTION, RAFFICA_MS, NOME_FILE,
 };
