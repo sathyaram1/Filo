@@ -1051,8 +1051,9 @@ async function main() {
     if (android.nota) console.log(`\n${android.nota}`);
     if (provaAndroid) {
       corsa.fase('prove Android');
-      const comando = (nome, label) => run(process.execPath, [strumentoAndroid, nome], label, undefined, albero.dir);
-      androidRosso = !(comando('prepara', 'Android: SDK e librerie') && comando('test', 'Prove Android'));
+      const comando = (nome, label, env) => run(process.execPath, [strumentoAndroid, nome], label, env, albero.dir);
+      const minuti = minutiPreparaAndroid(tetto);
+      androidRosso = !(comando('prepara', `Android: SDK e librerie, al più ${minuti} minuti`, { ...process.env, FILO_ANDROID_MINUTI: String(minuti) }) && comando('test', 'Prove Android'));
       if (androidRosso) console.error(`\n✗ Prove Android rosse: ${checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.'}`);
       if (androidRosso && !checkOnly) process.exit(1);
     }
