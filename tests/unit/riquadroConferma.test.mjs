@@ -352,7 +352,7 @@ test('ogni fonte ha un nome che regge nella striscia: mai il verbo del motivo', 
 
 test('una conferma salvata torna col suo riquadro, ripulito', () => {
   const E = globalThis.SN_ESITO;
-  const riq = { ...R.tetto({ prima: 300, dopo: 800 }), letture: ['la pagina x.com'], extra: '<b>no</b>' };
+  const riq = { ...globalThis.SN_RIQUADRO_PREFERENZE.tetto({ prima: 300, dopo: 800 }), letture: ['la pagina x.com'], extra: '<b>no</b>' };
   const v = E.voceArchivio({ type: 'IMPOSTA_PREFERENZA', chiave: 'limite_spesa', valore: '800', _executed: false, _confirm: { level: 3, text: 'Limite di spesa', riquadro: riq } });
   assert.ok(v && v.conferma, JSON.stringify(v));
   const salvato = v.conferma.riquadro;
