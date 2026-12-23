@@ -13,6 +13,7 @@ import { menuDi, stratoConMenu } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { clickConfirm, confirmText, CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const HOME = 'filo://home/home.html';
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
