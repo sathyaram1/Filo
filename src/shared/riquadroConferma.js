@@ -311,10 +311,11 @@
     const nome = (S && S[tipo]) || 'un segreto';
     const dove = t(verso, 120).toLowerCase();
     const c = String(cmd || '').trim();
-    const base = { fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave], ok: 'Manda', cosa: 'questo invio', ...(c ? { comando: c } : {}) };
+    const base = { fatti: [RISCHI_SEGRETO[tipo] || RISCHI_SEGRETO.chiave, ...fatti], testo, ok: 'Manda', cosa: 'questo invio', ...(c ? { comando: c } : {}) };
     if (dove) return riquadro({ titolo: [`Mandare ${nome} a `, { dato: dove }, '?'], parole: `manda a ${dove}`, ...base });
     const breve = SEGRETO_BREVE[tipo] || 'segreto';
-    return riquadro({ titolo: conDato('Mandare ', nome, ` ${t(aChi, 80) || 'fuori da Filo'}?`, breve), parole: `manda ${breve}`, ...base });
+    // Chi riceve non si sa: il solo posto dove cercarlo è il comando, e sta in vista.
+    return { ...riquadro({ titolo: conDato('Mandare ', nome, ` ${t(aChi, 80) || 'fuori da Filo'}?`, breve), parole: `manda ${breve}`, ...base }), ...(c ? { comandoAperto: true } : {}) };
   }
 
   // ── un comando del terminale ───────────────────────────────────────────────
