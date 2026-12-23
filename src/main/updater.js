@@ -1052,7 +1052,7 @@ async function aggiornaDaChat({ riavvio = true } = {}) {
     const r = await installaAggiornamento();
     if (r.stato === 'errore') return senzaRete;
     if (r.stato === 'rifiutata') return rifiutata;
-    if (r.stato === 'aggiornato') return aggiornato;
+    if (r.stato === 'aggiornato') return aggiornato();
     return { ...esitoScarica(r.versione), aggiornamento: r.stato };
   }
   if (stato.fase === 'scarica' && stato.versione) return esitoScarica(stato.versione, { gia: true });
