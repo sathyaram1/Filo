@@ -571,6 +571,10 @@
       const l = AP.scelte(settings).map((x) => `${x.nome} → ${AP.ETICHETTE[x.stato].toLowerCase()}`);
       return l.length ? `${l.join(', ')}; le altre chiedono la prima volta` : 'nessuna scelta: ogni applicazione chiede la prima volta';
     }
+    if (percorso === 'paroleBarra') {
+      const l = Object.keys(v && typeof v === 'object' ? v : {});
+      return l.length ? `${l.slice(0, MAX_ELENCO).join(', ')}${l.length > MAX_ELENCO ? ` e altre ${l.length - MAX_ELENCO}` : ''}` : 'nessuna';
+    }
     const K = global.SN_CAMBI;
     const voce = K && K.voce ? K.voce(percorso) : null;
     if (voce && voce.segreto) return v ? 'inserita (il valore non si mostra)' : 'non inserita';
