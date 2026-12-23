@@ -190,6 +190,10 @@ module.exports = function register(on, ctx) {
     return raw.startsWith('FENC') ? '' : raw;
   }
 
+  function installata() {
+    try { return require('electron').app.getVersion(); } catch (_) { return ''; }
+  }
+
   on(MSG.GET_FEEDBACK_REWARDS, async () => {
     const empty = { ok: true, rewards: [], totalCredits: 0 };
     try {
