@@ -103,7 +103,7 @@ test('col catalogo degli host: chi non ospita niente non va escluso, e vale il n
 
 // #1354: chi legge la politica deve trovare per nome ogni produttore che la lista esclude (decisione D20: tutti
 // nominati, nessuna motivazione per ciascuno). Gli host esclusi perché servono male non sono produttori.
-test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella v1.5', () => {
+test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella copia in cima al repo', () => {
   const produttori = C.DEFAULT_EXCLUDED_PROVIDER_REASONS.filter((r) => r.kind === 'producer').map((r) => r.name);
   assert.ok(produttori.length >= 10, `solo ${produttori.length} produttori`);
   for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.6.md']) {
