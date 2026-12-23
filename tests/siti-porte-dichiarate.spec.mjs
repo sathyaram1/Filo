@@ -36,7 +36,6 @@ async function modelloFinto(app) {
 }
 
 test('porta 1: un sito di sfondo, senza un gesto, non fa lavorare il modello dell\'utente su un testo scelto da lui', async ({ app, openTab, testServer }) => {
-  test.fail(true, 'porta dichiarata (owner 17/10/2026): modello, voce e ricerca usati da un sito senza gesto');
   await modelloFinto(app);
   await testServer.openReady(openTab, '<h1>sfondo</h1>', { pubblico: true });
   await testServer.openReady(openTab, '<h1>in vista</h1>');
