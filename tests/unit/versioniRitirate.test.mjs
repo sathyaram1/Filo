@@ -208,7 +208,7 @@ test('la sostituta passa gli stessi controlli: senza àncora o tolta da GitHub n
   assert.deepEqual(tolta.u.scaricate, ['0.3.11'], 'la 0.3.12 non è più su GitHub: tocca a quella prima');
 });
 
-perOgniSistema('ritirata senza una buona in mezzo: niente scaricamento, niente carta, e mai un ritorno indietro', async (s) => {
+test('ritirata senza una buona in mezzo: niente scaricamento, niente carta, e mai un ritorno indietro', perOgniSistema(async (s) => {
   for (const automatici of [true, false]) {
     const { u, registro } = await avvia({ ...s, automatici, inUso: '0.3.11', ritirate: ['0.3.12'] });
     assert.deepEqual(vive(), [], 'una carta promette la versione ritirata');
