@@ -137,6 +137,8 @@ export function leggiNote(sorgente) {
 // questo file da solo sull'albero di un tag che può non averla: tests/unit/releaseNovita.test.mjs la confronta con la
 // regola su ogni forma, tetto compreso. PURA.
 export const SEGNALAZIONI_MAX = 20;
+// Come SN_PATCH_NOTES.PUNTI_MAX: anche questo lo confronta la prova.
+export const PUNTI_MAX = 5;
 export const segnalazioneValida = (s) => (Number.isInteger(s) ? s > 0
   : Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0) && new Set(s).size === s.length);
 
