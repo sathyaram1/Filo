@@ -1681,10 +1681,8 @@
     // Ferma al cancello ma non per una decisione dell'owner (approvata e fusa): il bordo non dice «bloccato» (#1040.2).
     const fusione = fusioneDi(fb);
     const ferma = !!(fusione && fusione.attende);
-    const manutentore = leggibile ? MR.attesaDelManutentore(fb, opzSezioni()) : null;
     const bloccoL5 = leggibile ? MR.classifyBlock(fb) : null;
-    // Il fermo che decide il manutentore non è un blocco per l'owner: niente bordo rosso (#3139).
-    const cl = manutentore || (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
+    const cl = (bloccoL5 && bloccoL5.reason === 'l5' && fusione && !ferma) ? null : bloccoL5;
     const num = FB.formatNum(fb.seq, fb.subSeq);
     const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
     // Allineato (tutti i giudici d'accordo, nessun blocco) → bordo BLU.
