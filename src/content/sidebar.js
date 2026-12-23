@@ -535,20 +535,20 @@
   // «Valuta» del tasto destro su un campo (#1449): il testo intero del campo e la richiesta di giudicarlo, nella
   // conversazione aperta o in una nuova.
   // Su un sito il campo resta nella pagina e l'Aiuto nello strato ne riceve il testo e un numero per ritrovarlo.
-  function valuta({ campo, testo } = {}) {
+  function valuta({ campo, testo, blocchi = false } = {}) {
     const t = String(testo || '');
     if (!campo || !t.trim()) return;
     if (!nelloStrato && !root) {
       const id = global.SN_AIUTO_PAGINA?.campoValutato?.(campo);
-      const dati = { invocazione: { source: 'valuta' }, valuta: { campo: id, testo: t } };
-      if (id && global.SN_RIQUADRI_SOPRA?.apri('aiuto', dati, () => valutaQui(campo, t))) { facciata.attiva = true; return; }
+      const dati = { invocazione: { source: 'valuta' }, valuta: { campo: id, testo: t, blocchi } };
+      if (id && global.SN_RIQUADRI_SOPRA?.apri('aiuto', dati, () => valutaQui(campo, t, blocchi))) { facciata.attiva = true; return; }
     }
-    valutaQui(campo, t);
+    valutaQui(campo, t, blocchi);
   }
-  function valutaQui(campo, t) {
+  function valutaQui(campo, t, blocchi) {
     apri({ source: 'valuta' });
     if (!root) return;
-    valutazione = { campo, mandato: t };
+    valutazione = { campo, mandato: t, blocchi };
     contaValuta('chiesta');
     submit({ valuta: t, daGesto: true });
   }
