@@ -352,7 +352,14 @@
     const t0 = tastoDellaRicerca;
     tastoDellaRicerca = 0;
     if (q.length < 2) { svuotaRisultati(); return; }
-    const res = await d.send({ type: MSG.FILO_CERCA, q });
+    // Una risposta che arriva subito non muove la lente: a ogni tasto sarebbe un tremolio.
+    const lente = campo.parentElement.querySelector('.dash-cerca-lente');
+    const lunga = setTimeout(() => { if (mio === giro) global.SN_MOTO.inCorso(lente, true); }, 200);
+    let res = null;
+    try { res = await d.send({ type: MSG.FILO_CERCA, q }); } finally {
+      clearTimeout(lunga);
+      if (mio === giro) global.SN_MOTO.inCorso(lente, false);
+    }
     if (mio !== giro || !res || !res.ok) return;
     disegna(res, q);
     if (t0 && global.SN_TEMPI_RISPOSTA) global.SN_TEMPI_RISPOSTA.attesa('barra_home', t0);
