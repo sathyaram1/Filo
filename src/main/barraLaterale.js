@@ -876,7 +876,7 @@ class BarraLaterale {
       this._esito('azione');
       this._sceltaRicerca(this._icone().findIndex((i) => i.id === id) + 1);
     }
-    const strada = dallaFila ? 'tasto_destro_riga' : 'barra';
+    const strada = daiTasti ? 'scorciatoia' : dallaFila ? 'tasto_destro_riga' : 'barra';
     const tabs = this.tabs;
     const attiva = this._attiva();
     const incognito = this._incognito();
