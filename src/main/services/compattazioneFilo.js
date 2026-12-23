@@ -301,7 +301,9 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
     }
   }
   try { await salva(incognito); } catch (e) {
-    s.ore.splice(s.ore.length - letto.ore.length, letto.ore.length);
+    // Per id: intanto l'utente può aver corretto o tolto una riga nel quaderno.
+    const nuove = new Set(letto.ore.map((r) => r.id));
+    s.ore = s.ore.filter((r) => !nuove.has(r.id));
     s.a = prima.a;
     s.da = prima.da;
     s.fontiDa = prima.fontiDa;
