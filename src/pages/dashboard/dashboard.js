@@ -1011,10 +1011,7 @@ if (ACCANTO) avviaAccanto();
   inCodaPopup(async () => {
     // Recap e ringraziamento non li prende la home pronta per la scheda nuova: si consumerebbero dove nessuno li guarda.
     await quandoVisibile();
-    try {
-      const shown = await maybeShowUpdateRecap(() => maybeShowFeedbackRewards());
-      if (!shown) await maybeShowFeedbackRewards();
-    } catch (_) {}
+    await raccontaAvvio();
   });
   inCodaPopup(chiediAllarmeOwner);
 })();
