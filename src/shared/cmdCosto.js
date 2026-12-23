@@ -12,6 +12,8 @@
     clona: 'copia sul computer un progetto da internet, senza lanciarlo',
     noto: 'installa un pacchetto molto usato del suo catalogo, che può lanciare i suoi programmi di installazione',
     ignoto: 'installa un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
+    notoLanciato: 'scarica un pacchetto molto usato del suo catalogo e lo lancia subito',
+    ignotoLanciato: 'scarica e lancia subito un pacchetto che non è fra i più usati del suo catalogo: controlla che sia quello giusto',
     progetto: 'installa le dipendenze del progetto, che possono lanciare i loro programmi',
     opzioni: 'installa con delle opzioni che possono scegliere cosa parte durante l\'installazione',
     fiducia: 'lancia per la prima volta il codice di un autore a cui non hai ancora dato fiducia',
