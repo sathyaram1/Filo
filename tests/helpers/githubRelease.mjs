@@ -27,6 +27,8 @@ export class GitHubFinto {
   del(tag) { return this.release.find((r) => r.tag_name === tag); }
   nomi(tag) { return this.del(tag).assets.map((a) => a.name).sort(); }
   file(tag, nome) { return this.del(tag)?.assets.find((a) => a.name === nome)?.dati; }
+  /** Cosa scarica chi apre un indirizzo pubblico; undefined se lì non c'è niente. */
+  scarica(indirizzo) { return this.release.flatMap((r) => r.assets).find((a) => a.browser_download_url === indirizzo)?.dati; }
 
   ultima() {
     const buone = this.release.filter((r) => !r.draft && !r.prerelease && r.make_latest !== 'false');
