@@ -368,7 +368,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #379.5 — i file dell'editor entrano nel contesto come RIASSUNTI (uno per
   // file), non come testo integrale: economico e sempre presente. Filo, se serve,
   // chiede il contenuto completo di un file con l'azione LEGGI_FILE.
-  const fileList = await editorFileSummariesList();
+  const fileList = await comando.passo(() => editorFileSummariesList(), []);
   let fileSummaries = '';
   try { fileSummaries = globalThis.SN_EDITOR_SUMMARY ? globalThis.SN_EDITOR_SUMMARY.renderForPrompt(fileList) : ''; } catch (_) {}
   // Finché l'intervista è aperta il prompt riceve l'elenco di ciò che resta da scoprire.
