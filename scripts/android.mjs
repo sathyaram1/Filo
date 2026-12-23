@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { setTimeout as pausa } from 'node:timers/promises';
 import {
   CARTELLA, cartellaGradle, cartellaSdk, completaImpronte, cosaManca, descrittori, fileSotto, improntaDelProgetto, installato, leggiTelefoni, leggiVersioni,
-  pacchettiSdk, pausaPrimaDi, perche, senzaTelefono,
+  pacchettiSdk, pausaDopo, perche, pluginNonTrovato, senzaTelefono,
 } from './lib/android.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
