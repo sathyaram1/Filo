@@ -961,9 +961,9 @@ const safebrowseMethods = {
 
   // L'esito si dice nella finestra, sopra l'avviso.
   async _sbCopia(url) {
-    const { clipboard } = require('electron');
+    const C = require('../services/copiaUnica');
     const win = this.win && !this.win.isDestroyed() ? this.win : null;
-    const scrivi = (u) => { clipboard.writeText(u); return true; };
+    const scrivi = (u) => C.copia(C.link(u), win);
     const { avviso } = await require('../services/condividi').copia(url, { scrivi });
     const I18n = globalThis.SN_I18N;
     const testo = avviso && I18n ? I18n.t(avviso) : '';
