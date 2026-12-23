@@ -46,9 +46,9 @@ tasks.withType<Test>().configureEach {
     testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
 }
 
-// Per android:prepara: scarica tutto ciò che serve agli altri comandi, senza eseguire le prove. Gli archivi di Robolectric
+// Per android:prepara: vuole tutto ciò che serve agli altri comandi, senza eseguire le prove. Gli archivi di Robolectric
 // vanno detti: fra gli ingressi della prova non ci sono. Il doLast serve: di un task senza azioni Gradle non guarda gli
-// ingressi, e quindi non li scarica.
+// ingressi, e un file che manca non lo direbbe.
 val scaldaCache = tasks.register("scaldaCache") {
     dependsOn("assembleDebug", "assembleDebugAndroidTest", preparaRobolectric)
     inputs.files(provider { listOf("testDebugUnitTest", "connectedDebugAndroidTest").map { tasks.getByName(it).inputs.files } })
