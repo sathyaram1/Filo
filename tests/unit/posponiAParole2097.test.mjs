@@ -123,7 +123,7 @@ test('fatta a metà, il turno non si chiude da sé: il modello deve dire cosa è
   assert.equal(res.executed, true);
   assert.equal(res.output.updated.length, 1);
   assert.equal(AL.TERMINALI.MODIFICA_SVEGLIA(res), false);
-  assert.match(O.observationsForPrompt([{ ...a, _executed: true, _output: res.output }]), /Ripartite da capo[\s\S]*NON toccate \(una sveglia/);
+  assert.match(alModello(a, res), /Ripartite da capo[\s\S]*NON toccate \(una sveglia/);
   assert.equal(AL.TERMINALI.MODIFICA_SVEGLIA({ executed: true, output: { updated: ['x'] } }), true);
 });
 
