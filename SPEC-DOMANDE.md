@@ -1145,7 +1145,10 @@ Com'è fatto dal #1153:
 
 ### 4.2 Due canali di aggiornamento
 
-- **Veloce** (com'è oggi): una versione ogni sei ore, il commit più nuovo con le
+> **Superato** (#3487, dicembre 2026): il canale è uno solo. Esce una versione a notte, una priorità 3 appena
+> fusa, e il primo del mese il numero passa alla minor successiva. Il canale stabile non si fa.
+
+- **Veloce** (com'era): una versione ogni sei ore, il commit più nuovo con le
   prove importanti e gli unit verdi (#2501; la suite completa la riporta verde
   un compito settimanale, e a suite verde la versione si segna «stabile»).
 - **Stabile** (nuovo): una versione minor il lunedì alle 00:00. Esce solo se non
