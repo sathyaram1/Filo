@@ -113,10 +113,10 @@ function wireWindowCommon(win, tabs) {
     win.on('system-context-menu', (e, punto) => {
       e.preventDefault();
       try {
-        const cb = win.getContentBounds();
-        const x = Math.round(Number(punto && punto.x) - cb.x);
-        const y = Math.round(Number(punto && punto.y) - cb.y);
-        if (!win.webContents.isDestroyed()) win.webContents.send('shell:menu-da-fuori', { cosa: 'fila', x, y });
+        if (win.webContents.isDestroyed()) return;
+        // Il punto arriva in pixel fisici: con lo schermo ingrandito non è nella misura della finestra.
+        const p = require('./clicNellaCornice').daSchermoABarra(win, { x: Number(punto && punto.x), y: Number(punto && punto.y) });
+        if (p) win.webContents.send('shell:menu-da-fuori', { cosa: 'fila', x: Math.round(p.x), y: Math.round(p.y) });
       } catch (_) {}
     });
   } catch (_) {}
