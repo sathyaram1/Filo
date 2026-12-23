@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
-import { accendi, foto } from './finto.mjs';
+import { accendi } from './finto.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 let f;
@@ -10,37 +10,28 @@ test.beforeAll(async () => { f = await accendi(); });
 test.beforeEach(() => { f.nuovo(); });
 test.afterAll(() => f.spegni());
 
-test('L prova di un modello di immagini e registro proprio', async ({ app, openTab }) => {
+test('N chiave propria: Google e OpenAI scelti in Opzioni, poi la chat', async ({ app, openTab }) => {
   test.setTimeout(150_000);
-  await f.prepara(app);
-  await home(app);
+  await f.prepara(app, { apiKeys: { openrouter: 'sk-or-v1-mia' } });
+  const h = await home(app);
   const o = await openTab('filo://options/options.html');
-  await expect(o.locator('#aggiungiScelta')).toBeVisible({ timeout: 20_000 });
-  const prove = o.getByRole('button', { name: 'Prova' });
-  await prove.nth(1).click();
-  await o.waitForTimeout(3000);
-  console.log('L prova', JSON.stringify(f.stato.immagini));
-  await o.screenshot({ path: join(SHOTS, 'v-L-prova.png') });
-  await o.locator('#useDefaultModels, #usaPredefiniti').first().uncheck().catch((e) => console.log('L', String(e).slice(0, 200)));
+  await o.locator('#aggiungiScelta').selectOption('image_gen', { timeout: 20_000 });
+  const riga = o.locator('.sn-scelta-row[data-action="image_gen"]');
+  await riga.locator('.sn-chain-input').first().fill('google/gemini-nano-banana-3');
+  await o.keyboard.press('Tab');
   await o.waitForTimeout(2500);
-  await o.screenshot({ path: join(SHOTS, 'v-L-propri.png'), fullPage: true });
-  console.log('L registro', await app.evaluate(async () => { const s = await globalThis.SN_STORAGE.getSettings(); return JSON.stringify({ d: s.useDefaultModels, m: s.models, r: s.modelRegistry }).slice(0, 1500); }));
+  await o.screenshot({ path: join(SHOTS, 'v-N-opz.png') });
+  console.log('N scelta', JSON.stringify(await riga.innerText()).slice(-300), await app.evaluate(async () => JSON.stringify((await globalThis.SN_STORAGE.getSettings()).modelliScelti)));
+  await chiedi(h, 'disegnami un gatto');
+  await h.waitForTimeout(7000);
+  console.log('N chat', await h.locator('.dash-bubble-filo').last().innerText(), JSON.stringify(f.stato.immagini.map((i) => i.model)), JSON.stringify(f.stato.esiti.slice(-1)));
 });
 
-test('M fermata, poi riprendi', async ({ app }) => {
+test('O solo pesi aperti e FLUX alta scelta', async ({ app }) => {
   test.setTimeout(120_000);
-  await f.prepara(app, { apiKeys: { openrouter: 'sk-or-v1-mia' }, ownKeyAllProviders: true, modelliScelti: { image_gen: 'google/gemini-nano-banana-3' } });
-  f.stato.ritardo = 4000;
+  await f.prepara(app, { openWeightsOnly: true, modelliScelti: { image_gen: 'flux-alta' } });
   const h = await home(app);
   await chiedi(h, 'disegnami un gatto');
-  const quante = () => f.stato.immagini.length + f.stato.chatConImmagini.length;
-  await expect.poll(quante, { timeout: 20_000 }).toBe(1);
-  await h.locator('#stopBtn').click();
   await h.waitForTimeout(6000);
-  await h.screenshot({ path: join(SHOTS, 'v-M-fermata.png') });
-  console.log('M fermata', await h.locator('.dash-activity').last().innerText(), 'foto', await foto(h).count(), 'speso', f.stato.speso);
-  await h.locator('#sendBtn').click();
-  await h.waitForTimeout(8000);
-  await h.screenshot({ path: join(SHOTS, 'v-M-ripresa.png') });
-  console.log('M ripresa: disegni', quante(), 'foto', await foto(h).count(), 'speso', f.stato.speso);
+  console.log('O', await h.locator('.dash-bubble-filo').last().innerText(), JSON.stringify(f.stato.immagini.map((i) => i.model)), JSON.stringify(f.stato.esiti.slice(-1)));
 });
