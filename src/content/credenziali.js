@@ -65,13 +65,16 @@
     const out = {};
     for (const x of suoi) {
       const k = x.tipo.slice('indirizzo.'.length);
-      const v = testo(x.el).trim();
-      if (k === 'completo') {
-        const p = v.split(/\s+/);
-        if (!out.nome) { out.nome = p.slice(0, Math.max(1, p.length - 1)).join(' '); out.cognome = p.length > 1 ? p[p.length - 1] : ''; }
-      } else if (!out[k]) out[k] = v;
+      if (!out[k]) out[k] = testo(x.el).trim();
     }
-    return out.via && (out.citta || out.cap) ? out : null;
+    const { completo, civico, ...dati } = out;
+    if (completo && !dati.nome && !dati.cognome) {
+      const p = completo.split(/\s+/);
+      dati.nome = p.slice(0, Math.max(1, p.length - 1)).join(' ');
+      dati.cognome = p.length > 1 ? p[p.length - 1] : '';
+    }
+    if (dati.via) dati.via = K.conCivico(dati.via, civico);
+    return dati.via && (dati.citta || dati.cap) ? dati : null;
   }
 
   function carta(l) {
