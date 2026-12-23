@@ -376,8 +376,9 @@ async function preparaPulsante(action, { sender = null, confirmed = false } = {}
   const fermo = (output) => ({ executed: false, kept: true, output: { ...output, url, pulsante } });
   const wc = schedaDelPulsante(url, sender);
   if (!wc) return fermo({ avviato: false, causa: 'nessuna_scheda' });
-  const r = await Motore.esporta(wc, { voluto: pulsante });
+  const r = await cercaEsportazione(wc, { voluto: pulsante });
   if (!r.trovato) return fermo(nonPremuto(r));
+  const link = linkAltroSito(wc, r.link);
   const k = `${wc.id}|${pulsante}`;
   const ora = Date.now();
   for (const [c, v] of mostrati) if (ora - v.at > MOSTRATI_TTL_MS) mostrati.delete(c);
