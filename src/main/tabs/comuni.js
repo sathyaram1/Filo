@@ -117,7 +117,9 @@ function fermaNavigazione(rawUrl, ctx) {
 function fermaInvitoNelRiquadro(event, ctx) {
   if (!event || event.isMainFrame !== false || !globalThis.SN_WALLET?.isInviteDeepLink?.(event.url)) return;
   event.preventDefault();
-  invitoFermato(event.url, ctx);
+  const url = event.url;
+  if (ctx.wc && ctx.wc._filoInGiudizio) ctx.wc._filoInGiudizio.aspetta(() => invitoFermato(url, ctx));
+  else invitoFermato(url, ctx);
 }
 
 // webContents → sito di un «Apri comunque»: il sì vale anche per il blocco delle richieste.
