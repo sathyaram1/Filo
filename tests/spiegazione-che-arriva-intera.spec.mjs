@@ -83,7 +83,7 @@ test('crediti finiti: il riquadro della spiegazione lo dice, non mostra la riga 
   await expect.poll(() => testoBolla(app, page), { timeout: 40_000 }).toMatch(/non ha più credito/i);
   expect(await testoBolla(app, page)).not.toContain('402');
   expect(await testoBolla(app, page)).not.toMatch(/insufficient/i);
-  // La frase nomina la pagina Crediti: da un sito qualunque ci si deve poter
+  // Il rimedio sta in Uso di Filo: da un sito qualunque ci si deve poter
   // andare, come fa la chat della home.
   await expect.poll(() => rimedioVisibile(app, page), { timeout: 10_000 }).toBe(true);
 });
