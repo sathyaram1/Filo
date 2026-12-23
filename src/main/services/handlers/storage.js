@@ -407,7 +407,7 @@ module.exports = function register(on, ctx) {
 
   on(MSG.PUSH_CLIPBOARD_ENTRY, async (msg, sender, origin) => {
     if (!AppuntiDaiSiti.scritturaAmmessa(sender, origin, msg.entry)) return vietato;
-    return inCronologia(msg.entry, msg.via);
+    return inCronologia(msg.entry, sender, msg.via);
   });
 
   on(MSG.COPY_TEXT_TO_CLIPBOARD, async (msg, sender, origin) => {
