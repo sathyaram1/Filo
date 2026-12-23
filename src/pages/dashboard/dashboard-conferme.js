@@ -90,7 +90,8 @@
       racconta(e, v);
       ferma(e, false);
     } else chiudi(e, v);
-    pezzi.rispostaAltrove(e.gruppo, e.a, v);
+    // Un segreto fermato non torna al modello, da nessuna home.
+    pezzi.rispostaAltrove(e.gruppo, e.a, v.type === 'FERMATA' ? null : v);
   }
 
   // L'annuncio del main, uguale e nello stesso ordine per tutte le home (MSG.FILO_CONFERMA_RISPOSTA).
