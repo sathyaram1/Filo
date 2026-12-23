@@ -1952,6 +1952,28 @@
         return { partial: { propostaEmail: { incognito: b } }, label: `La tua email proposta anche in incognito → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    // #1762 — accendere non cede niente: il sito riceve un valore solo quando l'utente lo sceglie, e un modello mai.
+    ...[
+      ['password', 'propone le password salvate nei campi di accesso dei siti', 'Password salvate proposte nei siti', 'attive', 'spente',
+        ['proponi le password', 'proponi password', 'password salvate nei siti', 'riempi le password', 'compila le password',
+          'autocompila password', 'compilazione password', 'gestore di password']],
+      ['indirizzi', 'propone gli indirizzi salvati nei moduli dei siti', 'Indirizzi salvati proposti nei siti', 'attivi', 'spenti',
+        ['proponi gli indirizzi', 'proponi indirizzi', 'compila gli indirizzi', 'autocompila indirizzi', 'indirizzi nei siti']],
+      ['carte', 'propone le carte salvate nei pagamenti dei siti', 'Carte salvate proposte nei siti', 'attive', 'spente',
+        ['proponi le carte', 'proponi carte', 'compila le carte', 'autocompila carte', 'carte di pagamento nei siti']],
+      ['salva', 'dopo un accesso, un indirizzo o un pagamento chiede se salvare i dati nuovi; mai in incognito', 'Domanda se salvare password, indirizzi e carte', 'attiva', 'spenta',
+        ['chiedi di salvare le password', 'salva le password', 'salvataggio password', 'offri di salvare le password', 'chiedi di salvare']],
+    ].map(([k, aiuto, nome, si, no, keys]) => ({
+      scrive: [`compilazione.${k}`],
+      aiuto: `true | false (${aiuto}; Filo non vede cosa è salvato e non lo può leggere)`,
+      keys: [`compilazione_${k}`, ...keys],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { compilazione: { [k]: b } }, label: `${nome} → ${b ? si : no}` };
+      },
+    })),
     // #2378 — il testo resta sul computer: accendere non cede niente. Spegnere cancella quello già tenuto.
     {
       scrive: ['testoDeiCampi.attivo'],
