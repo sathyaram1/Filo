@@ -172,6 +172,13 @@ prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
 prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui rifiuti e non si perde i .module', () => {
   con({ rete: { 'asm-tree-9.9.jar': ['404 finto'], 'ui-android-1.0.module': ['404 finto', '429'] } }, (f) => {
     const vecchie = readFileSync(f.impronte, 'utf8');
+    // Una preparazione prima, con la rete buona: nel deposito di tutti restano due file da richiedere, e Gradle ricorda.
+    const rete = f.scena().rete;
+    f.cambia({ rete: {} });
+    pronto(f.prepara());
+    for (const n of ['org/ow2/asm/asm-tree/9.9/asm-tree-9.9.jar', 'androidx/compose/ui/ui-android/1.0/ui-android-1.0.module']) rmSync(join(f.deposito, n));
+    f.cambia({ rete });
+    const chiestiPrima = f.chiesti().length;
     const via = (re) => f.lib.filter((l) => re.test(l.via)).map((l) => l.via);
     // guava non serve più. Il .module Gradle non lo chiede: trova il .pom e ripiega in silenzio.
     f.cambia({
