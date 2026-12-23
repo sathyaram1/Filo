@@ -37,7 +37,7 @@ async function configura(app) {
 // Dentro un recinto: quello dei testi salvati, o quello delle cose successe che la chat riceve davanti a un messaggio
 // (#1562: la sveglia messa al turno prima vi arriva come cambio).
 async function conta(app, testo, ago) {
-  const recinti = await app.evaluate(() => ['TESTO_SALVATO', 'FILO_ACCADUTI'].map((t) => globalThis.SN_ESTERNO.marcature(t)));
+  const recinti = await app.evaluate(() => ['TESTO_SALVATO', 'FILO_ACCADUTI', 'MEMORIA_FILO'].map((t) => globalThis.SN_ESTERNO.marcature(t)));
   let volte = 0;
   let fuori = 0;
   for (let p = testo.indexOf(ago); p >= 0; p = testo.indexOf(ago, p + 1)) {
