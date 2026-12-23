@@ -121,6 +121,50 @@ test('un\'azione usata molto si avvicina al clic il giorno dopo, mai a menu aper
   await expect.poll(async () => (await inVista(menu))[0]).toBe(ultima);
 });
 
+test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, attesa dell\'anteprima', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  const menu = menuDi(page);
+  const apri = async () => {
+    await page.locator('#vai').click({ button: 'right' });
+    await expect(menu.piu).toBeVisible();
+    const v = await inVista(menu);
+    await page.keyboard.press('Escape');
+    await expect(menu.locator('.sn-menu')).toHaveCount(0);
+    return v;
+  };
+  const prima = await apri();
+  const ultima = prima.at(-1);
+  await app.evaluate(async (_e, [file, id]) => {
+    const L = process.mainModule.require(file);
+    for (let i = 0; i < 12; i++) await L.usata('link', id);
+    const { sn_icon_usi: u } = await globalThis.chrome.storage.local.get('sn_icon_usi');
+    await globalThis.chrome.storage.local.set({ sn_icon_usi: { ...u, giorno: '2020-01-01' } });
+    await L.usata('link', id);
+  }, [LAYOUT, ultima]);
+  await expect.poll(async () => (await apri())[0]).toBe(ultima);
+
+  const pref = await openTab('filo://preferences/preferences.html#sec-menu-icone');
+  const azzera = pref.locator('#menuIconeAzzera');
+  await azzera.scrollIntoViewIfNeeded();
+  await pref.screenshot({ path: resolve(SHOTS, 'preferenze-menu-icone.png') });
+  await azzera.click();
+  await expect(azzera).toHaveText('Rimetti i conti di prima');
+  await expect.poll(apri).toEqual(prima);
+  await azzera.click();
+  await expect(azzera).toHaveText('Azzera i conti d\'uso');
+  await expect.poll(async () => (await apri())[0]).toBe(ultima);
+  await pref.locator('#menuIconeOrdineUso').uncheck();
+  await expect.poll(apri).toEqual(prima);
+  await pref.locator('#menuIconeOrdineUso').check();
+  await expect.poll(async () => (await apri())[0]).toBe(ultima);
+  await pref.locator('#menuIconeAnteprima').fill('700');
+  await pref.locator('#menuIconeAnteprima').blur();
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuIcone.anteprimaMs)).toBe(700);
+  await page.locator('#riquadro').click({ button: 'right' });
+  const nasconde = menu.icona('hide');
+  await expect(nasconde).toBeAttached();
+});
+
 test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
