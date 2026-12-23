@@ -9,7 +9,8 @@ const ContatoriHomePagina = require('./services/contatoriHomePagina');
 require('../shared/campoAccesso.js');
 
 const C = globalThis.SN_CAMPO_ACCESSO;
-// Un clic vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina può farla comparire sotto il cursore.
+// Ogni scelta (clic, tastiera, menu) vale quando la proposta è ferma sotto il campo da mezzo secondo: la pagina sceglie
+// quando farla comparire, sotto il cursore o un attimo prima dei tasti che chiede all'utente (#1536).
 const ARMA_MS = 500;
 // Il campo che perde il fuoco perché l'utente preme la proposta non la chiude.
 const TOCCO_MS = 600;
@@ -17,6 +18,7 @@ const LARGHEZZA_MIN = 240;
 const LARGHEZZA_MAX = 480;
 const MARGINE = 4;
 const STACCO = 2;
+const LATI = ['x', 'y', 'width', 'height'];
 const CAMPO = /^[0-9a-f]{32}$/;
 // Riquadri di un'altra origine uno dentro l'altro: oltre questo non si risale.
 const ANELLI_MAX = 8;
@@ -94,7 +96,10 @@ class PropostaEmail {
     // Per segno: dove sta, nel documento sopra, il riquadro di un'altra origine che contiene il campo.
     this.ancore = new Map();
     istanze.add(this);
-    if (win && typeof win.once === 'function') win.once('closed', () => { istanze.delete(this); this._butta(); });
+    if (win && typeof win.once === 'function') {
+      win.once('closed', () => { istanze.delete(this); this._butta(); });
+      win.on('move', () => this._finestraSpostata());
+    }
   }
 
   _vecchio(d) {
@@ -116,7 +121,7 @@ class PropostaEmail {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
       this._lascia(this.c);
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, armataDa: 0, incognito };
+      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, evidenziataA: 0, armataDa: 0, incognito };
       this._segui(wc);
     }
     const c = this.c;
@@ -241,6 +246,10 @@ class PropostaEmail {
     const vista = this._vista();
     if (!vista) return;
     const c = this.c;
+    // Una proposta che si sposta o si allarga riarma la pausa, e la freccia data prima non vale più (#1536). Si confronta
+    // col posto di quando la pausa è partita: a passi piccoli la misura di un attimo prima non se ne accorge (#1819).
+    const spostata = this.mostrata && (!c.armata || LATI.some((k) => Math.abs(c.armata[k] - b[k]) > 4));
+    if (spostata) c.evidenziata = false;
     const s = this._stato();
     const chiave = JSON.stringify(s);
     if (chiave !== this.inviato && this.pronta) {
@@ -250,23 +259,34 @@ class PropostaEmail {
     }
     // Compare quando la sua pagina ha disegnato lo stato di adesso e ne ha dato la misura.
     if (!this.pronta || this.misurato !== this.giro) return;
-    const prima = this.bounds;
     vista.setBounds(b);
-    this.bounds = b;
     this._inCima();
     if (!this.mostrata) {
       vista.setVisible(true);
       this.mostrata = true;
-      c.armataDa = Date.now();
+      this._arma(b);
       this._contaMostrata(c);
-    } else if (prima && (Math.abs(prima.x - b.x) > 4 || Math.abs(prima.y - b.y) > 4)) {
-      c.armataDa = Date.now();
-    }
+    } else if (spostata) this._arma(b);
+  }
+
+  _arma(b) {
+    this.c.armata = b;
+    this.c.armataDa = Date.now();
+  }
+
+  // Una finestra di accesso si sposta da sola (moveTo): la proposta le va dietro senza che il campo si muova.
+  _finestraSpostata() {
+    if (!this.mostrata || !this.c) return;
+    this._arma(this.c.armata);
+    this._evidenzia(false);
+  }
+
+  _armata() {
+    return !!this.c && this.mostrata && Date.now() - this.c.armataDa >= ARMA_MS;
   }
 
   _nascondi() {
     this.mostrata = false;
-    this.bounds = null;
     if (this.c) this.c.evidenziata = false;
     const vista = this.vista;
     if (!vista || vista.webContents.isDestroyed()) return;
@@ -288,8 +308,15 @@ class PropostaEmail {
     if (input.type !== 'keyDown' || !this.mostrata || !this.c || this.c.wc !== wc) return false;
     if (k === 'Tab') { this.c.chiusa = true; this.posa(); return false; }
     if (input.control || input.alt || input.meta || input.shift) return false;
-    if (k === 'ArrowDown') this._evidenzia(true);
-    else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
+    // Dentro la pausa, o tenuta premuta da prima, la freccia è della pagina: un tasto ingoiato sarebbe perso per l'utente.
+    if (k === 'ArrowDown') {
+      if (input.isAutoRepeat || !this._armata()) {
+        if (!this.c.evidenziata) return false;
+      } else {
+        this.c.evidenziataA = Date.now();
+        this._evidenzia(true);
+      }
+    } else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
     else if (k === 'Enter' && this.c.evidenziata) this._scegli('tastiera');
     else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
@@ -298,9 +325,9 @@ class PropostaEmail {
 
   _scegli(come, giro) {
     const c = this.c;
-    if (!c || !this.mostrata) return;
+    if (!c || !this._armata()) return;
     if (giro !== undefined && giro !== this.giro) return;
-    if (come === 'clic' && Date.now() - c.armataDa < ARMA_MS) return;
+    if (come === 'tastiera' && !(c.evidenziata && c.evidenziataA - c.armataDa >= ARMA_MS)) return;
     const email = emailAccount();
     if (!email || email !== c.email) { this.fine(); return; }
     if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
@@ -318,10 +345,11 @@ class PropostaEmail {
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
     this.menuPer = c;
-    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
+    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
+    // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
       { type: 'griglia', oggetto: 'email' },
-      { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
+      ...(this._armata() ? [{ label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' }] : []),
       { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;

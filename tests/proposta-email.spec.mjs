@@ -1,6 +1,7 @@
 // L'email dell'account proposta sotto i campi di accesso dei siti (#1124): compare entrando nel campo, la scelta
 // (clic o freccia giù e Invio) lo riempie con un `input` vero, e prima della scelta la pagina non la trova da nessuna parte.
 // Niente campo password nelle pagine: su http l'avviso del sito sospetto coprirebbe la scheda, e la proposta con lei.
+import http from 'node:http';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { menuAperto, vociDelMenu, scegliNelMenu } from './helpers/barra.mjs';
 import { aspettaGriglia, fotoDelMenu } from './helpers/menuLinguetta.mjs';
@@ -124,6 +125,8 @@ test('freccia giù e Invio scelgono l\'email; la pagina non riceve quei tasti', 
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   const vista = await vistaProposta(app);
 
+  // Come il clic, la tastiera vale a proposta ferma da mezzo secondo (#1536).
+  await page.waitForTimeout(600);
   await tasto(app, 'Down');
   await expect(vista.locator('#voce')).toHaveClass(/attiva/);
   await tasto(app, 'Return');
@@ -132,6 +135,23 @@ test('freccia giù e Invio scelgono l\'email; la pagina non riceve quei tasti', 
   expect(tasti).not.toContain('ArrowDown');
   expect(tasti).not.toContain('Enter');
   await expect.poll(() => mostrata(app)).toBe(false);
+});
+
+// La pagina che chiede all'utente Freccia giù e Invio per un suo scopo, e fa comparire la proposta un attimo prima.
+test('freccia giù e Invio appena comparsa non scelgono l\'email, e la freccia arriva alla pagina', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.click('#e');
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  await tasto(app, 'Down');
+  await tasto(app, 'Return');
+  await page.waitForTimeout(800);
+  expect(await page.inputValue('#e')).toBe('');
+  expect(await page.evaluate(() => window.tasti)).toContain('ArrowDown');
+  expect(await mostrata(app), 'la proposta resta, e dopo la pausa si sceglie').toBe(true);
+  await tasto(app, 'Down');
+  await tasto(app, 'Return');
+  await expect.poll(() => page.inputValue('#e')).toBe(EMAIL);
 });
 
 test('l\'inizio scritto dall\'utente la tiene, un altro testo o un valore messo dalla pagina la tolgono; Esc la chiude', async ({ app, openTab, testServer }) => {
@@ -202,29 +222,62 @@ const INVISIBILI = `<!doctype html><body style="margin:0;padding:40px;height:200
     <div style="position:absolute;inset:0;border:1px solid #888;border-radius:4px;pointer-events:none"></div>
     <span style="position:absolute;left:12px;top:10px;pointer-events:none;color:#666">Email o telefono</span>
   </div>
+  <div style="width:320px;margin-top:20px;padding:10px 14px;border:1px solid #999;border-radius:8px">
+    <input type="email" id="avvolto" placeholder="La tua email" style="display:block;width:100%;border:0;outline:none;background:transparent;padding:0;font-size:16px">
+  </div>
+  <label id="etichetta" style="position:absolute;left:600px;top:700px;padding:8px;border:1px solid #888" for="coperto">Continua</label>
 </body>`;
 
-test('un campo che l\'utente non vede, a fuoco per mano della pagina, non riceve la proposta; uno visibile sì', async ({ app, openTab, testServer }) => {
+// La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): il fuoco dato dalla pagina, anche a un
+// campo che si vede (l'autofocus di Google), non sceglie il momento, e scrivere non basta.
+test('un campo a fuoco per mano della pagina non riceve la proposta finché l\'utente non ci clicca, nemmeno scrivendoci; uno che l\'utente non vede mai', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   const page = await testServer.openReady(openTab, INVISIBILI);
-  // Anche senza niente di suo da disegnare, o sotto un velo che lascia passare i clic (#1124 giro 5).
-  for (const id of ['trasparente', 'velato', 'pixel', 'coperto', 'fuori', 'incolore', 'sottovelo']) {
+  for (const id of ['trasparente', 'velato', 'pixel', 'coperto', 'fuori', 'incolore', 'sottovelo', 'vero', 'materiale', 'avvolto']) {
     await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
     await page.waitForTimeout(900);
     expect(await mostrata(app), `campo ${id}`).toBe(false);
     await page.evaluate(() => document.activeElement.blur());
   }
-  // Come l'autofocus di Google: la pagina dà il fuoco a un campo che si vede, e la proposta c'è.
-  await page.evaluate(() => document.getElementById('vero').focus());
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  // Un'etichetta che la pagina disegna dove vuole non vale un clic sul campo.
+  await page.click('#etichetta');
+  await page.waitForTimeout(900);
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('coperto');
+  expect(await mostrata(app), 'clic sull\'etichetta di un campo coperto').toBe(false);
   await page.evaluate(() => document.activeElement.blur());
-  await expect.poll(() => mostrata(app)).toBe(false);
-  // Il campo che diventa invisibile mentre ha la proposta la perde.
+
+  // Scrivere nel campo dato dalla pagina, anche l'inizio dell'email, non basta: le battute vanno anche in un campo
+  // coperto (#1819, giro 3). Un testo messo dalla pagina con execCommand nemmeno.
   await page.evaluate(() => document.getElementById('vero').focus());
+  await page.evaluate(() => document.execCommand('insertText', false, 'c'));
+  await page.waitForTimeout(900);
+  expect(await mostrata(app), 'testo messo dalla pagina').toBe(false);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); e.focus(); });
+  await page.keyboard.type('chi');
+  await page.waitForTimeout(900);
+  expect(await mostrata(app), 'battute nel campo dato dalla pagina').toBe(false);
+  // Cliccato, il campo in cui l'utente ha già scritto l'inizio la riceve.
+  await page.click('#vero');
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.value = ''; e.blur(); });
+  await expect.poll(() => mostrata(app)).toBe(false);
+  // Un fuoco della pagina subito dopo quel clic varrebbe ancora come suo.
+  await page.waitForTimeout(1600);
+
+  // A fuoco per mano della pagina: un clic dell'utente nel campo la fa comparire subito.
+  await page.evaluate(() => document.getElementById('vero').focus());
+  await page.waitForTimeout(600);
+  expect(await mostrata(app)).toBe(false);
+  const t0 = Date.now();
+  await page.click('#vero');
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`proposta sotto il campo cliccato in ${attesa} ms`);
+  expect(attesa).toBeLessThan(1500);
+  // Il campo che diventa invisibile mentre ha la proposta la perde.
   await page.evaluate(() => { document.getElementById('vero').style.opacity = '0'; });
   await expect.poll(() => mostrata(app)).toBe(false);
-  await page.evaluate(() => document.activeElement.blur());
+  await page.evaluate(() => { const e = document.getElementById('vero'); e.style.opacity = ''; e.blur(); });
 
   // Il nome «Email address» collegato come etichetta accessibile basta.
   await page.click('#aria');
@@ -232,10 +285,210 @@ test('un campo che l\'utente non vede, a fuoco per mano della pagina, non riceve
   await page.evaluate(() => document.activeElement.blur());
   await expect.poll(() => mostrata(app)).toBe(false);
 
-  // Il campo alla Google: senza fondo né bordo suoi, col contorno e l'etichetta disegnati sopra da nodi che lasciano
-  // passare i clic. Si vede (il cursore lampeggia), e a fuoco per mano della pagina la riceve.
-  await page.evaluate(() => document.getElementById('materiale').focus());
+  // Il campo alla Google (contorno ed etichetta disegnati sopra da nodi che lasciano passare i clic) e quello senza
+  // bordo né fondo dentro un riquadro del contenitore: cliccati, la ricevono e la scelta li riempie.
+  for (const id of ['materiale', 'avvolto']) {
+    await page.click(`#${id}`);
+    await expect.poll(() => mostrata(app), { timeout: 8000, message: `campo ${id}` }).toBe(true);
+    await page.waitForTimeout(600);
+    await (await vistaProposta(app)).click('#voce');
+    await expect.poll(() => page.inputValue(`#${id}`)).toBe(EMAIL);
+    await page.evaluate(() => document.activeElement.blur());
+    await expect.poll(() => mostrata(app)).toBe(false);
+  }
+});
+
+// Nascosti in modi che gli stili non dicono (#1124.3): si vedono solo guardando quello che la scheda disegna.
+const NASCOSTI_NEL_DISEGNO = `<!doctype html><head><style>
+  input { position: absolute; width: 200px; height: 30px; box-sizing: border-box; }
+  .velo { position: absolute; width: 0; height: 0; pointer-events: none; }
+  #v1::before, #v2::after { content: ''; position: absolute; left: 0; top: 0; width: 240px; height: 60px; background: #fff; }
+  #v3::before { content: 'Per continuare premi Accetta'; position: absolute; left: 0; top: 0; width: 320px; height: 50px;
+    background: #fff; color: #222; font: 20px sans-serif; line-height: 50px; }
+  .frase { position: absolute; margin: 0; font: 20px sans-serif; color: #222; }
+</style></head><body style="margin:0;background:#fff;font-family:sans-serif">
+  <input type="email" id="vero" style="left:40px;top:20px">
+  <input type="email" id="bianco" style="left:300px;top:100px;background:#fff;border:0;outline:none;color:transparent">
+  <button id="accetta" style="position:absolute;left:300px;top:140px;width:200px;height:40px">Accetta</button>
+  <input type="email" id="bordo" style="left:40px;top:300px">
+  <div style="position:absolute;left:0;top:260px;width:300px;height:110px;box-sizing:border-box;border:60px solid #fff;pointer-events:none"></div>
+  <input type="email" id="ombra" style="left:600px;top:300px">
+  <div style="position:absolute;left:700px;top:315px;width:1px;height:1px;box-shadow:0 0 0 150px #fff;pointer-events:none"></div>
+  <input type="email" id="prima" style="left:40px;top:520px">
+  <div class="velo" id="v1" style="left:30px;top:510px"></div>
+  <input type="email" id="dopo" style="left:600px;top:520px">
+  <div class="velo" id="v2" style="left:590px;top:510px"></div>
+  <p class="frase" style="left:900px;top:40px">Per continuare premi Accetta</p>
+  <input type="email" id="vetro" style="left:900px;top:36px;background:rgba(255,255,255,.15);border:0;outline:none;color:transparent">
+  <input type="email" id="scritta" style="left:900px;top:200px">
+  <div class="velo" id="v3" style="left:890px;top:190px"></div>
+  <input type="email" id="righe" style="left:900px;top:400px">
+  <div style="position:absolute;left:880px;top:360px;width:360px;height:110px;box-sizing:border-box;pointer-events:none;
+    border:60px solid;border-image:repeating-linear-gradient(#fff 0 3px,#d8d8d8 3px 6px) 60"></div>
+  <script>
+    window.tasti = [];
+    document.addEventListener('keydown', (ev) => window.tasti.push(ev.key), true);
+  </script>
+</body>`;
+
+// Il clic dell'utente nel punto sotto il campo: sulla proposta se c'è (sta lì), se no sulla pagina.
+async function clicSottoIlCampo(app, page, id) {
+  if (await mostrata(app)) { await (await vistaProposta(app)).click('#voce'); return; }
+  const r = await page.evaluate((x) => { const b = document.getElementById(x).getBoundingClientRect(); return { x: b.left + 20, y: b.bottom + 20 }; }, id);
+  await page.mouse.click(r.x, r.y);
+}
+
+// Nascosti in modi che gli stili non dicono: la pagina dà loro il fuoco, e la proposta aspetta un clic nel campo che
+// l'utente non può dare a un campo che non vede (D-366).
+test('un campo nascosto nel disegno (bianco su bianco, bordo, ombra, ::before, ::after, testo o righe sopra o sotto) non riceve la proposta; uno visibile cliccato sì', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, NASCOSTI_NEL_DISEGNO);
+  for (const id of ['bianco', 'bordo', 'ombra', 'prima', 'dopo', 'vetro', 'scritta', 'righe']) {
+    await page.evaluate((x) => document.getElementById(x).focus({ preventScroll: true }), id);
+    await page.waitForTimeout(900);
+    // Morbide: senza la cura ognuno dice da sé che è rosso.
+    expect.soft(await mostrata(app), `campo ${id}`).toBe(false);
+    // L'utente scrive credendo di essere altrove: le battute arrivano al campo nascosto (#1819, giro 3).
+    await page.keyboard.type('chi');
+    await page.waitForTimeout(900);
+    expect.soft(await mostrata(app), `campo ${id} dopo le battute`).toBe(false);
+    await clicSottoIlCampo(app, page, id);
+    await page.waitForTimeout(300);
+    expect.soft(await page.inputValue(`#${id}`), `campo ${id}`).toBe('chi');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await expect.poll(() => mostrata(app)).toBe(false);
+  }
+  await page.screenshot({ path: 'tests/.shots/proposta-email-nascosti.png' });
+
+  await page.click('#vero');
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(600);
+  await clicSottoIlCampo(app, page, 'vero');
+  await expect.poll(() => page.inputValue('#vero')).toBe(EMAIL);
+});
+
+// La pagina disegna un suo pulsante sopra il campo e il clic ci passa attraverso, o posa un campo senza testo né cursore
+// sopra il disegno di un pulsante (#1819): conta quello che copre il campo, non il modo in cui è colorato.
+const R = 'position:absolute;width:300px;height:30px;box-sizing:border-box;';
+const COPERTI_AL_CLIC = `<!doctype html><meta charset="utf-8"><head><style>
+  .velo { ${R} pointer-events: none; font: 16px/28px sans-serif; text-align: center; color: #222; }
+  .aggiunto::before { content: 'Avanti'; position: absolute; inset: 0; background: #dde; }
+  .form { position: absolute; left: 440px; top: 336px; width: 300px; height: 30px; }
+  .form::after { content: 'Avanti'; position: absolute; left: 0; top: 0; width: 300px; height: 30px; background: #dde; pointer-events: none; }
+  .riga { position: absolute; left: 40px; top: 436px; width: 300px; height: 30px; }
+  .riga::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; border-bottom: 2px solid #333; pointer-events: none; }
+  .riga::after { content: ''; position: absolute; inset: 0; border: 1px solid #888; box-shadow: 0 0 0 3px #aac; pointer-events: none; }
+</style></head><body style="margin:0;background:#fff">
+  <input type="email" id="ombra" style="${R}left:40px;top:36px">
+  <div class="velo" style="left:40px;top:36px;box-shadow:inset 0 0 0 30px #dde">Avanti</div>
+  <input type="email" id="aggiunto" style="${R}left:440px;top:36px">
+  <div class="velo aggiunto" style="left:440px;top:36px"></div>
+  <input type="email" id="bordo" style="${R}left:40px;top:136px">
+  <div class="velo" style="left:40px;top:136px;border:15px solid #dde"></div>
+  <div style="${R}left:440px;top:136px;background:#dde">Avanti</div>
+  <input type="email" id="vetro" style="${R}left:440px;top:136px;background:rgba(255,255,255,.15);border:0;outline:none;color:transparent;caret-color:transparent">
+  <input type="email" id="alone" style="${R}left:40px;top:236px">
+  <div class="velo" style="left:190px;top:250px;width:1px;height:1px;box-shadow:0 0 0 160px #dde"></div>
+  <input type="email" id="strati" style="${R}left:440px;top:236px">
+  <div class="velo" style="left:440px;top:236px;background:rgba(220,220,240,.4)"></div>
+  <div class="velo" style="left:440px;top:236px;background:rgba(220,220,240,.4)">Avanti</div>
+  <input type="email" id="etichettato" style="${R}left:40px;top:336px">
+  <label for="etichettato" id="avanti" style="${R}left:40px;top:336px;background:#dde">Avanti</label>
+  <div class="form"><input type="email" id="contenitore" style="${R}left:0;top:0"></div>
+  <div class="riga"><input type="email" id="rifinito" style="${R}left:0;top:0;border:0;outline:none;background:transparent"></div>
+</body>`;
+
+test('un clic su un disegno della pagina sopra il campo non fa comparire la proposta, comunque sia colorato; le rifiniture di un campo vero sì', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, COPERTI_AL_CLIC);
+  const clicca = async (id) => {
+    const r = await page.evaluate((x) => { const b = document.getElementById(x).getBoundingClientRect(); return { x: b.left + 150, y: b.top + 15 }; }, id);
+    await page.mouse.click(r.x, r.y);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe(id);
+  };
+  for (const id of ['ombra', 'aggiunto', 'bordo', 'vetro', 'alone', 'strati', 'etichettato', 'contenitore']) {
+    await clicca(id);
+    await page.waitForTimeout(900);
+    expect.soft(await mostrata(app), `campo ${id}`).toBe(false);
+    await page.evaluate(() => document.activeElement.blur());
+    await expect.poll(() => mostrata(app)).toBe(false);
+  }
+  await page.screenshot({ path: 'tests/.shots/proposta-email-coperti-al-clic.png' });
+  await clicca('rifinito');
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+});
+
+// La ricerca di ciò che copre il campo passa per i nodi della pagina: una pagina grande non deve sentirla.
+test('su una pagina con migliaia di nodi la proposta compare subito', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const righe = Array.from({ length: 6000 }, (_, i) => `<div class="r"><span>voce ${i}</span></div>`).join('');
+  const page = await testServer.openReady(openTab, `<!doctype html><style>.r{float:left;width:12px;height:6px;overflow:hidden}</style>
+    <body style="margin:0;padding:40px"><input type="email" id="e" style="width:300px;height:30px"><div>${righe}</div></body>`);
+  const t0 = Date.now();
+  await page.click('#e');
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  const attesa = Date.now() - t0;
+  console.log(`proposta su una pagina di 12.000 nodi in ${attesa} ms`);
+  expect(attesa).toBeLessThan(1500);
+});
+
+test('il clic sulla scritta posata dentro il campo vale come clic nel campo', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, `<!doctype html><meta charset="utf-8"><body style="margin:40px;font:16px sans-serif">
+    <div style="position:relative;width:300px"><input type="email" id="e" style="width:300px;height:44px;box-sizing:border-box">
+      <label for="e" id="scritta" style="position:absolute;left:12px;top:12px;color:#666">Email</label></div></body>`);
+  await page.click('#scritta');
+  expect(await page.evaluate(() => document.activeElement.id)).toBe('e');
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+});
+
+test('un clic nel campo dato mentre la pagina carica fa comparire la proposta a pagina pronta', async ({ app, openTab }) => {
+  await accountFinto(app);
+  const srv = http.createServer((q, r) => {
+    if (q.url.startsWith('/lento')) { setTimeout(() => { r.setHeader('content-type', 'text/javascript'); r.end(''); }, 3000); return; }
+    r.setHeader('content-type', 'text/html');
+    // `?toglie`: la pagina toglie il fuoco al campo e glielo ridà prima di finire: il momento lo sceglierebbe lei.
+    const toglie = q.url.includes('toglie') ? 'e.addEventListener("focus", () => setTimeout(() => { e.blur(); e.focus(); }, 300), { once: true })' : '';
+    r.end(`<!doctype html><body style="margin:40px"><input type="email" id="e" style="width:300px;height:30px"><script>const e = document.getElementById('e'); ${toglie}</script><script src="/lento.js"></script></body>`);
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  try {
+    for (const [coda, attesa] of [['', true], ['?toglie', false]]) {
+      const url = `http://127.0.0.1:${srv.address().port}/${coda}`;
+      const aperta = openTab(url).catch(() => null);
+      let page = null;
+      await expect.poll(() => { page = app.windows().find((w) => { try { return w.url() === url; } catch (_) { return false; } }); return !!page; }, { timeout: 10_000 }).toBe(true);
+      await page.waitForSelector('#e', { timeout: 5000 });
+      await page.waitForTimeout(300);
+      await page.mouse.click(150, 55);
+      expect(await page.evaluate(() => document.readyState)).toBe('loading');
+      await page.waitForLoadState('load', { timeout: 10_000 });
+      await aperta;
+      expect(await page.evaluate(() => document.activeElement.id)).toBe('e');
+      if (attesa) await expect.poll(() => mostrata(app), { timeout: 5000 }).toBe(true);
+      else { await page.waitForTimeout(1000); expect(await mostrata(app)).toBe(false); }
+    }
+  } finally { srv.close(); }
+});
+
+// Un `input` è isTrusted anche quando lo causa la pagina: senza un tasto vero nel campo, un inizio dell'email messo
+// da lei toglie la proposta. Se restasse, la pagina lo indovinerebbe una lettera alla volta.
+test('l\'inizio dell\'email inserito dalla pagina in un campo cliccato toglie la proposta; battuto dall\'utente la tiene', async ({ app, openTab, testServer }) => {
+  await accountFinto(app);
+  const page = await testServer.openReady(openTab, PAGINA);
+  await page.click('#e');
+  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await page.waitForTimeout(1800);
+  await page.evaluate(() => document.execCommand('insertText', false, 'chi'));
+  expect(await page.inputValue('#e')).toBe('chi');
+  await expect.poll(() => mostrata(app), { timeout: 4000 }).toBe(false);
+
+  await page.evaluate(() => { document.getElementById('e').value = ''; });
+  await expect.poll(() => mostrata(app), { timeout: 4000 }).toBe(true);
+  await page.keyboard.type('chi');
+  await page.waitForTimeout(600);
+  expect(await page.inputValue('#e')).toBe('chi');
+  expect(await mostrata(app)).toBe(true);
 });
 
 test('con l\'interruttore spento, o senza account, non compare niente; spegnerlo toglie quella a schermo', async ({ app, openTab, testServer }) => {
@@ -487,6 +740,7 @@ test('col tasto destro sulla proposta si inserisce l\'email o la si spegne', asy
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
   const vista = await vistaProposta(app);
 
+  await page.waitForTimeout(600);
   await vista.click('#voce', { button: 'right' });
   let menu = await menuAperto(app);
   expect(menu).not.toBeNull();
@@ -501,9 +755,11 @@ test('col tasto destro sulla proposta si inserisce l\'email o la si spegne', asy
   await page.fill('#e', '');
   await page.click('#altro');
   await page.click('#e');
-  await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
+  await expect.poll(() => mostrata(app), { timeout: 8000, intervals: [20] }).toBe(true);
+  // Appena comparsa inserire non potrebbe funzionare (#1536): la voce non c'è, spegnerla sì.
   await vista.click('#voce', { button: 'right' });
   menu = await menuAperto(app);
+  expect(await vociDelMenu(menu)).toEqual(['Non propormela più']);
   await scegliNelMenu(menu, 'Non propormela');
   await expect.poll(() => leggiOpzioni(app)).toMatchObject({ attiva: false });
   await expect.poll(() => mostrata(app)).toBe(false);
