@@ -16,7 +16,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const VL = await import('../../scripts/verify-local.mjs');
 const L = await import('../../scripts/lib/domande-locali.mjs');
 const { leggiDomandaJson } = await import('../../scripts/domanda.mjs');
-const { apriDerivatiDi, apriDomandeDi, derivatiDaAprire, nuovaPratica } = await import('../../scripts/lib/orchestratore.mjs');
+const { apriDerivatiDi, apriTuttoDi, derivatiDaAprire, nuovaPratica } = await import('../../scripts/lib/orchestratore.mjs');
 
 const CAPS = { cap3: 5, cap2: 5, cap1: 2 };
 const SHA = 'a'.repeat(40);
