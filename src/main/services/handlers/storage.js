@@ -39,6 +39,17 @@ module.exports = function register(on, ctx) {
       perche: r ? T.testoRifiutoFilo(r) : '',
     }));
   }
+  // Lo stesso per le combinazioni delle icone del tasto destro (#2556).
+  async function combinazioniCheNonEntrano(combinazioni) {
+    const C = globalThis.SN_COMBINAZIONI;
+    if (!C || !combinazioni || typeof combinazioni !== 'object') return [];
+    const attuali = ((await Storage.getSettings()) || {}).combinazioni;
+    return C.daScrivere(combinazioni, attuali).rifiutate.map(([id, r]) => ({
+      azione: C.nome(id),
+      resta: C.etichetta(attuali && attuali[id]) || 'com’era',
+      perche: C.testoRifiuto(r),
+    }));
+  }
 
   // ── canali interni per lo shim chrome.* nel renderer ──────────────────
   // L'origine vera del riquadro che chiede (anche un about:blank ha quella di chi l'ha aperto): la bozza per sito.
