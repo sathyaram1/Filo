@@ -1078,6 +1078,14 @@ test('una finestrella di accesso che apre un sito in lista torna in una scheda, 
   expect(await finestreFuoriDaFilo(app)).toEqual([]);
 });
 
+// Chiusa la finestrella Filo richiede il fuoco, ma a un Windows carico capita di darlo a un'altra app (#1326): la prova
+// lo richiede finché non arriva, poi guarda chi, dentro Filo, ha la tastiera.
+const filoDavanti = (app) => expect.poll(() => app.evaluate(({ BrowserWindow }) => {
+  const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+  if (!win.isFocused()) win.focus();
+  return win.isFocused();
+}), { timeout: 15_000 }).toBe(true);
+
 // La finestrella aperta prima del verdetto segue la scheda che l'ha aperta, anche se poi il sito la riscrive.
 // Il verdetto arriva quando lo dice la prova (`arriva()`): dopo un tempo fisso, su Windows arrivava anche prima del clic
 // (#1326), e la finestrella nasceva già scheda.
