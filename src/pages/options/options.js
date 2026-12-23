@@ -1028,6 +1028,7 @@
         model: modelId,
         sort: conf.sort || '',
         reasoning: conf.reasoning || '',
+        quality: conf.quality || '',
       });
       if (!res?.ok && res?.code === 'NO_API_KEY') {
         statusEl.textContent = I18n.t('options_test_no_key');
