@@ -514,7 +514,7 @@
         const seg = registra({
           tipo: type, testo: text, esito: esitoDi(a, failed, type), cambi: Array.isArray(cambi) && cambi.some(Boolean), ...(parti ? { parti } : {}),
         }, a);
-        const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
+        const riga = makeActivityRow(chiave, parti || text, cambi, title);
         segnaSistema(riga, a);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
         // nella chat riaperta. Due frasi che si contraddicono no (#2789).
