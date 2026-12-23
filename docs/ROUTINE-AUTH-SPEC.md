@@ -102,6 +102,10 @@ export FILO_ROUTINE=1
 node "$(ls -d scripts/dispatch.mjs */scripts/dispatch.mjs 2>/dev/null | head -n 1)" --preflight
 ```
 
+- **Checkout e cherry-pick non li scrive l'agente** (#1647): il controllo dei permessi li ferma, e fra un permesso in più e uno strumento l'owner ha scelto lo strumento (D-359). I limiti stanno in `scripts/lib/porta-commit.mjs`. `porta-ramo` porta nel clone solo i tentativi di prima che dispatch ha scritto alla consegna, mai quello di un altro feedback. `porta-commit` porta solo i commit nati in quel deposito dall'inizio del lavoro: uno scaricato non diventa nato qui con un rebase, un cherry-pick o un amend. `punta-nuova` fa un commit vuoto. Lavorano solo sul ramo del lavoro, non spingono e non toccano main.
+- **Questi limiti fermano un errore, non un agente ostile**: chi ha una shell può scrivere `.claude/branch-expect.json`, dove stanno ramo, elenco e ora d'inizio, o cambiare il reflog. Contro un agente ingannato valgono i passi che non dipendono da lui: il server che registra solo il ramo del biglietto, la verifica, il controllo di sicurezza sul diff intero, il cancello.
+- **La barra dei crediti** (`statusLine` in `.claude/settings.json`, #1595) sta nelle impostazioni del repo per scelta dell'owner (D-87), ed esegue lo `statusline.mjs` del ramo aperto coi permessi di chi apre la sessione. Un diff che tocca `scripts/statusline.mjs`, ciò che importa o `.claude/settings.json` si legge quindi come codice che gira sul PC dell'owner con le sue credenziali.
+
 ## 15. Schede e testi dei feedback
 
 In cloud li dà il server, in locale il token dell'owner (`scripts/lib/feedback-cloud.mjs`). Il biglietto si sporca prima che esca testo non fidato. Conta la scheda nel feedback; la cartella locale è una copia.
