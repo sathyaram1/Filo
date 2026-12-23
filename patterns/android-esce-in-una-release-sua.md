@@ -54,7 +54,12 @@ la disinstallazione, che cancella i dati. Quindi:
   la copia. Sta nel segreto `FILO_ANDROID_FIRMA` dell'ambiente `rilascio`, che
   apre solo main. `--da <copia>` la rimette;
 - il comando rifiuta di farne una seconda, e `pubblica` si ferma se la chiave
-  non è quella della versione uscita;
+  non è quella della versione uscita. Cosa è uscito lo dice a tutti e due
+  `statoPubblicato`, che riconosce anche una release rimasta a metà;
+- la copia non finisce mai in una cartella di Filo, che è pubblico: lo decide
+  `scripts/lib/dentro-il-repo.mjs`, l'unico posto che risponde a questa domanda;
+- i comandi che la toccano si chiamano `scripts/release-*`: è il nome che il
+  server protegge, e senza il sì dell'owner non cambiano;
 - la vede un lavoro solo, che non esegue Gradle né codice dell'app: firma un file
   già costruito e provato. La prova sul telefono finto usa firme inventate.
 
