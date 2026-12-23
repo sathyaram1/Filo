@@ -2,7 +2,7 @@
 // Non pubblica e non scrive su git; pubblicazione ferma da troppo, per qualunque motivo: un feedback.
 // Garanzie: tests/unit/ultimaSuiteVerde.test.mjs e tests/unit/releaseSuite.test.mjs.
 
-import { execFileSync } from './lib/lanci-nascosti.cjs';
+import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
