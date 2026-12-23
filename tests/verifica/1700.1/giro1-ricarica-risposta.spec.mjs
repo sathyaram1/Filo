@@ -119,7 +119,7 @@ test('timer messo, ricarica, poi il modello fallisce: errore con «Riprova», e 
   try {
     const page = await pronta(app, shell, [{ strumenti: TIMER, testo: '' }, { ...PENSA, errore: 'guasto di prova' }, { testo: 'Adesso racconto.' }]);
     await manda(page, 'timer e poi racconta');
-    await expect(page.locator('.dash-activity-trama').first()).toContainText('Ci penso', { timeout: 10_000 });
+    await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(2);
     await ricarica(app, page);
     await expect(page.locator('#stopBtn')).toBeVisible({ timeout: 10_000 });
     await lascia(app, 'pensa');
