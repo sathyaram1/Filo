@@ -1817,6 +1817,8 @@
         if (type === 'INVIA_FEEDBACK' && Ui && typeof Ui.dopoRilettura === 'function' && r && !r.executed && r.output && r.output.rilettura) {
           if (await Ui.dopoRilettura(r.output.rilettura)) r = await send({ ...conferma, senzaRilettura: true });
         }
+        // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
+        if (r && r.giaRisposta) return;
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.
         const riprende = !!(r && !r.rejected && !(r.output && r.output.blocked === 'segreto'));
