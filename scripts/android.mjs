@@ -126,13 +126,15 @@ async function preparaSdk(qui, versioni) {
   console.log(`▸ SDK di Android in ${qui.sdk}: mancano ${mancano().join(', ')}`);
   const strumenti = await strumentiSdk(qui);
   await finoARiuscire('sdkmanager', async () => {
-    // Le licenze dell'SDK le accetta chi lancia il comando: una risposta per ognuna.
+    // Le licenze dell'SDK le accetta chi lancia il comando: una risposta per ognuna. Senza --verbose un elenco dei pacchetti
+    // vietato e uno rifiutato per un momento si leggono uguali.
     const r = await lancia(qui.java, [`-Dcom.android.sdklib.toolsdir=${strumenti}`, '-cp', join(strumenti, 'lib', 'sdkmanager-classpath.jar'),
-      'com.android.sdklib.tool.sdkmanager.SdkManagerCli', `--sdk_root=${qui.sdk}`, ...mancano()], { cwd: qui.sdk, ingresso: 'y\n'.repeat(50) });
-    const uscita = r.uscita.replaceAll('\r', '\n').split('\n').filter((l) => !/^\[[= ]*\]/.test(l)).join('\n');
-    // sdkmanager esce 0 anche quando un pacchetto non è arrivato, e non sempre dice perché: decide ciò che c'è sul disco.
+      'com.android.sdklib.tool.sdkmanager.SdkManagerCli', '--verbose', `--sdk_root=${qui.sdk}`, ...mancano()], { cwd: qui.sdk, ingresso: 'y\n'.repeat(50) });
+    const uscita = r.uscita.replaceAll('\r', '\n').split('\n').filter((l) => l.trim() && !/^\[[= ]*\]|^\s+at /.test(l)).join('\n');
+    // sdkmanager esce 0 anche quando un pacchetto non è arrivato: decide ciò che c'è sul disco. Se non dice niente si riprova.
     if (!mancano().length) return { ok: true, uscita };
-    return { ok: false, uscita: /Failed to find package/i.test(uscita) ? uscita : `${uscita}\nConnection reset: ${mancano().join(', ')} non installati` };
+    const diceLaCausa = /^(?:Warning|Error):|\b\w+(?:Exception|Error)\b/m.test(uscita);
+    return { ok: false, uscita: diceLaCausa ? uscita : `${uscita}\nConnection reset: ${mancano().join(', ')} non installati` };
   });
   console.log(`  SDK pronto in ${secondi(inizio)}`);
 }
