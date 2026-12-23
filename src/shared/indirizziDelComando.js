@@ -150,7 +150,10 @@
       let fuori = false;
       for (const o of C.opzioni(prog, args.map((p) => p.testo))) {
         if (o.arg != null) fuori = certo(args[o.i], metti) || fuori;
-        else if (/^expand-/.test(o.nome)) { esito.illeggibile = true; fuori = true; } else if (o.classe === 'sito') fuori = certo({ ...args[o.i], testo: o.valore }, metti) || fuori;
+        // I siti di `-K file` e `-i file` li dice un file, o quello che stampa il comando prima.
+        else if (/^expand-/.test(o.nome) || o.nome === (prog === 'curl' ? 'config' : 'input-file')) { esito.illeggibile = true; fuori = true; } else if (o.classe === 'sito') fuori = certo({ ...args[o.i], testo: o.valore }, metti) || fuori;
+        else if (o.classe === 'nome') fuori = daCercare(args[o.i], o.valore) || fuori;
+        else if (o.classe === 'comando') lanciato(o.valore, c, prof);
         else if (o.classe === 'testo' && o.valore.trim()) testi.push({ opzione: o.nome, valore: o.valore });
       }
       if (fuori) esito.testi.push(...testi);
