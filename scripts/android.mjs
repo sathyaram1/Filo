@@ -259,7 +259,8 @@ async function aggiornaVerifica(chi, versioni) {
     const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
     await riempiDaZero(qui, nuovo, [...senzaControllo, ...extra]);
     rmSync(VERIFICA, { force: true });
-    const r = await scalda(qui, nuovo, ['--write-verification-metadata', 'sha256', ...extra]);
+    // --rerun-tasks: Gradle scrive le impronte solo di ciò che apre in questo lancio.
+    const r = await scalda(qui, nuovo, ['--rerun-tasks', '--write-verification-metadata', 'sha256', ...extra]);
     if (!r.ok || !existsSync(VERIFICA)) throw new Fermo(`${coda(r.uscita)}\n\nLe impronte non si sono scritte.`);
     writeFileSync(VERIFICA, completaImpronte(readFileSync(VERIFICA, 'utf8'), descrittori(nuovo)));
     versa(nuovo, DEPOSITO);
