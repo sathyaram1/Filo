@@ -144,5 +144,15 @@ test('sul sito con accesso la copia è la pagina di ingresso: Filo non la spacci
     expect(letti).toContain('Filo ha solo la prima parte');
     expect(letti).toContain('la copia è un\'altra pagina');
     expect(letti).not.toContain('PAGINA_DI_INGRESSO');
+    expect(s.viste.filter((v) => v.url === '/registro').slice(1).map((v) => v.conAccesso)).toEqual([false]);
+    const cookie = await app.evaluate(async ({ BrowserWindow }, url) => {
+      for (const w of BrowserWindow.getAllWindows()) {
+        for (const t of (w._filoTabs ? w._filoTabs.tabs : [])) {
+          if (t.view.webContents.getURL() === url) return (await t.view.webContents.session.cookies.get({ url })).map((c) => c.value);
+        }
+      }
+      return null;
+    }, url);
+    expect(cookie, 'l\'accesso dell\'utente resta il suo').toEqual(['anna']);
   } finally { await s.chiudi(); }
 });
