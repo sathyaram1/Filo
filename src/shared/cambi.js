@@ -225,7 +225,7 @@
     'riflessione.batteriaMin': { nome: 'batteria sotto la quale la riflessione aspetta', valore: (v) => `${numero(v)}%`, livello: 1 },
     'riflessione.spesaMax': { nome: 'tetto di spesa di una riflessione', valore: (v) => `${numero(v)} $`, livello: 1 },
     // Ogni argomento di src/argomenti/ ha la sua voce, così i contatori anonimi dicono quale si spegne; uno scritto
-    // dall'utente cade nella jolly, che non ne porta il nome. Sentinella: tests/unit/argomenti.test.mjs.
+    // dall'utente cade nella jolly, che non ne porta il nome. Sentinella: tests/unit/argomentiRiflessione.test.mjs.
     'riflessione.argomenti.barra': { nome: 'riflessione su «Ricerche della home senza risposta»', valore: (v) => (v === false ? 'spenta' : 'attiva'), livello: 1 },
     'riflessione.argomenti.*': { nome: 'argomento della riflessione', valore: (v) => (v === false ? 'spento' : 'attivo'), livello: 1 },
     'paroleBarra.*': { nome: 'parola imparata per la home', valore: (v) => (v ? `peso ${v}` : 'nessuna'), livello: 1 },
