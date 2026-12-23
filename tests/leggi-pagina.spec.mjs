@@ -496,6 +496,7 @@ test('oltre l\'ultimo pezzo di una scheda letta in parte e senza copia, al model
   const letto = esitiDi((await chiamate(app))[1]).join('\n');
   expect(letto).toContain('Filo ha solo la prima parte');
   expect(letto).toContain('ma la pagina continua');
+  expect(letto).toContain('la copia non è arrivata');
   expect(letto).not.toMatch(/finisce al carattere \d+: non c'è altro da leggere/);
 });
 
