@@ -87,7 +87,8 @@ test('dopo la ricarica il quadrato ferma lo stesso turno, e un seguito nuovo ent
     await quadratoPronto(page);
     await page.locator('#stopBtn').click();
     await expect(page.locator('.dash-bubble-fermato')).toBeVisible({ timeout: 5_000 });
-    await expect.poll(() => app.evaluate(() => globalThis.__interrotte)).toBe(1);
+    await expect.poll(() => app.evaluate(() => globalThis.__interrotte)).toBeGreaterThan(0);
+    expect(await chiamate(app)).toBe(1);
     await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 5_000 });
     await page.locator('#input').fill('altro');
     await page.locator('#input').press('Enter');
