@@ -210,23 +210,24 @@ test('Ctrl+W premuto due volte di fila chiude due schede', async ({ app, openTab
   await expect.poll(async () => (await schede(app)).ids.length).toBe(n - 2);
 });
 
-for (const [nome, keyCode, modifiers] of [
-  ['Ctrl+W', 'W', ['control']],
-  ['il salto di scheda con Alt+2', '2', ['alt']],
-]) {
-  test(`dopo ${nome}, Alt+H apre l'Aiuto sulla scheda che resta davanti`, async ({ app, openTab, testServer }) => {
-    await quattroPagineColFuocoSullUltima(app, openTab, testServer);
-    const prima = (await schede(app)).activeId;
-    expect(await premiDoveHaLaTastiera(app, keyCode, modifiers)).toBe(true);
-    await expect.poll(async () => (await schede(app)).activeId).not.toBe(prima);
-    await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
-    // Una pagina appena tornata davanti perde un messaggio nei primi decimi di
-    // secondo, anche mandato a mano: si aspetta che risponda, come un dito vero.
-    await aiutoSullaAttiva(app);
-    await premiDoveHaLaTastiera(app, 'H', ['alt']);
-    await expect.poll(() => aiutoSullaAttiva(app), { timeout: 8000 }).toBe(true);
-  });
-}
+test('dopo Ctrl+W e dopo il salto di scheda con Alt+2, Alt+H apre l\'Aiuto accanto alla scheda che resta davanti', async ({ app, openTab, testServer }) => {
+  await quattroPagineColFuocoSullUltima(app, openTab, testServer);
+  for (const [nome, keyCode, modifiers] of [
+    ['Ctrl+W', 'W', ['control']],
+    ['Alt+2', '2', ['alt']],
+  ]) {
+    await test.step(nome, async () => {
+      await chiudiAccanto(app);
+      await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
+      const prima = (await schede(app)).activeId;
+      expect(await premiDoveHaLaTastiera(app, keyCode, modifiers)).toBe(true);
+      await expect.poll(async () => (await schede(app)).activeId).not.toBe(prima);
+      await expect.poll(() => tastieraSullaAttiva(app)).toBe(true);
+      await premiDoveHaLaTastiera(app, 'H', ['alt']);
+      await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
+    });
+  }
+});
 
 test('col fuoco sulla barra, cambiare scheda non le toglie la tastiera', async ({ app, openTab, testServer }) => {
   await quattroPagineColFuocoSullUltima(app, openTab, testServer);
