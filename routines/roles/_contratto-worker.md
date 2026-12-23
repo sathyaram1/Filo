@@ -97,6 +97,12 @@ a chiederlo, e vale per i feedback e le domande che scrivi tu.
 Un comando che il controllo dei permessi nega non si riprova in un'altra
 forma: o prendi una strada che non ne ha bisogno, come il test qui sopra, o è
 un guasto (`guasto: permessi <programma>`, col messaggio del rifiuto).
+L'eccezione è scritta qui, e l'ha scelta l'owner (D-359): portare commit sul
+ramo del lavoro si fa con `porta-commit`, e nel clone del server con
+`porta-ramo` e `punta-nuova`, dal primo colpo e non dopo un no. Prendono solo
+roba del tuo lavoro; un loro rifiuto, o un no del controllo a loro, chiude lì
+la strada. Nessun altro comando negato ha uno strumento che lo rifà, e non
+se ne scrive uno.
 
 ## I file si scrivono con Edit e Write
 
