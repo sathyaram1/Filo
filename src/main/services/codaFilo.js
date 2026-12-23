@@ -97,17 +97,51 @@ function cercaIn(fonti, q) {
   return una.messaggi.length || una.pagine.length ? { ...una, allargata: true } : r;
 }
 
-// A vuoto, la parola imparata dalla riflessione (#3450): «bollette» trova quello che trova «enel energia», e la risposta
-// dice con cosa (`imparata`). Mai prima: una parola che trova già da sé resta com'è.
+const trovato = (r) => r.messaggi.length > 0 || r.pagine.length > 0;
+// Cosa trova una parola imparata: la ricerca con la parola cambiata, o la parola da sola («bollette di casa» trova la
+// pagina di «enel energia» anche se lì «casa» non c'è). Sempre con tutte le sue parole: allargata aggiungerebbe rumore.
+function conAltra(fonti, alt) {
+  const r = C().cerca(fonti, alt.q, { max: Infinity });
+  return trovato(r) ? r : C().cerca(fonti, alt.a, { max: Infinity });
+}
+
+// Le parole imparate dalla riflessione (#3450) si aggiungono sempre a ciò che la ricerca trova da sé: chi non trova
+// «bollette» lo scrive in chat, e quel messaggio non è la risposta. `imparate` dice quali hanno portato qualcosa.
 async function conParoleImparate(fonti, q, r) {
-  if (r.messaggi.length || r.pagine.length) return r;
-  let mappa = null;
-  try { mappa = (await globalThis.SN_STORAGE.getSettings()).paroleBarra; } catch (_) { return r; }
-  for (const alt of globalThis.SN_PAROLE_BARRA.alternative(q, mappa)) {
-    const altra = cercaIn(fonti, alt.q);
-    if (altra.messaggi.length || altra.pagine.length) return { ...altra, imparata: { parola: alt.parola, a: alt.a } };
+  let alternative = [];
+  try { alternative = globalThis.SN_PAROLE_BARRA.alternative(q, (await globalThis.SN_STORAGE.getSettings()).paroleBarra); } catch (_) { return r; }
+  const viste = new Set([...r.messaggi.map((m) => `${m.chat}|${m.i}`), ...r.pagine.map((p) => p.url)]);
+  const nuovo = (k) => !viste.has(k) && !!viste.add(k);
+  const messaggi = [];
+  const pagine = [];
+  const imparate = [];
+  for (const alt of alternative) {
+    const altra = conAltra(fonti, alt);
+    const m = altra.messaggi.filter((x) => nuovo(`${x.chat}|${x.i}`));
+    const p = altra.pagine.filter((x) => nuovo(x.url));
+    if (!m.length && !p.length) continue;
+    messaggi.push(...m);
+    pagine.push(...p);
+    imparate.push({ chiave: alt.chiave, parola: alt.parola, a: alt.a });
   }
-  return r;
+  if (!imparate.length) return r;
+  return {
+    ...r, imparate, tanti: (r.tanti || 0) + messaggi.length + pagine.length,
+    messaggi: [...r.messaggi.slice(0, MAX), ...messaggi.slice(0, MAX)], pagine: [...r.pagine.slice(0, MAX), ...pagine.slice(0, MAX)],
+  };
+}
+
+async function fontiDiRicerca(opts) {
+  const { dati } = await tutte(opts);
+  let schede = [];
+  try { schede = await globalThis.SN_ARCHIVED_TABS.list(); } catch (_) { schede = []; }
+  return { chats: dati.chats, pagine: dati.pagine, schede };
+}
+
+// Le parole a cui la barra risponderebbe con `mappa`, ora, cercando `q`: la riflessione lo chiede prima di impararne una.
+async function rispostaImparata(q, mappa, opts) {
+  const fonti = await fontiDiRicerca(opts);
+  return globalThis.SN_PAROLE_BARRA.alternative(q, mappa).some((alt) => trovato(conAltra(fonti, alt)));
 }
 
 // Le conversazioni nascoste (#1295) non stanno fra i risultati: a parte, una riga per conversazione, per rimetterle.
