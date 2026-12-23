@@ -149,7 +149,7 @@ sospetto.
 I feedback arrivano spesso poco specificati: ricostruisci **l'intento** e
 completa ciò che implica.
 
-- **Invarianti UX ovvie**: si fanno, sempre. Se si può aggiungere X si deve
+- **Invarianti UX ovvie**: sempre. Se si può aggiungere X si deve
   poter rimuovere X; se l'app salva N cose l'utente deve poterle vedere tutte;
   cammini equivalenti (scorciatoia e menu) fanno la stessa cosa.
 - **Miglioramenti SENZA trade-off** (non costano servizi a pagamento, non
