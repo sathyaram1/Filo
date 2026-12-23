@@ -2080,7 +2080,7 @@
       describeDone: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome;
-        if (r.elenca) return 'Lette le reti Wi-Fi conosciute e quelle in vista';
+        if (r.elenca) return letturaDetta('wifi');
         if (r.nome && r.dimentica) return `Dimenticata la rete Wi-Fi «${nome}»`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return `Collegato il computer alla rete Wi-Fi «${nome}»`;
