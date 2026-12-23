@@ -256,16 +256,25 @@ class PropostaEmail {
     // Compare quando la sua pagina ha disegnato lo stato di adesso e ne ha dato la misura.
     if (!this.pronta || this.misurato !== this.giro) return;
     vista.setBounds(b);
-    this.bounds = b;
     this._inCima();
     if (!this.mostrata) {
       vista.setVisible(true);
       this.mostrata = true;
-      c.armataDa = Date.now();
+      this._arma(b);
       this._contaMostrata(c);
-    } else if (spostata) {
-      c.armataDa = Date.now();
-    }
+    } else if (spostata) this._arma(b);
+  }
+
+  _arma(b) {
+    this.c.armata = b;
+    this.c.armataDa = Date.now();
+  }
+
+  // Una finestra di accesso si sposta da sola (moveTo): la proposta le va dietro senza che il campo si muova.
+  _finestraSpostata() {
+    if (!this.mostrata || !this.c) return;
+    this._arma(this.c.armata);
+    this._evidenzia(false);
   }
 
   _armata() {
