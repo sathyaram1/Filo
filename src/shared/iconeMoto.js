@@ -459,7 +459,6 @@
   const eventiVisti = new WeakSet();
   function suClic(e) {
     if (eventiVisti.has(e)) return;
-    eventiVisti.add(e);
     const el = e.composedPath().find((n) => n && n.nodeType === 1);
     const host = el && el.closest(PREMIBILE);
     premuta = null;
