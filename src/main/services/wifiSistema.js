@@ -615,7 +615,9 @@ function elencoWifiWindows(o) {
   }
   const rete =(nome) => ({ nome, attiva: nome === attuale, ...(nome === attuale && banda ? { banda } : {}), ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
     ...(vicine ? { inVista: nome === attuale || vicine.has(nome) } : {}) });
-  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale, ...(scansione ? { scansione } : {}) };
+  const perche = o.visto ? erroreWlan(Number(o.visto)) : '';
+  return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale,
+    ...(scansione ? { scansione } : { nonViste: ['posizione', 'radio-spenta'].includes(perche) ? perche : 'non-date' }), ...(o.parziale ? { parziale: true } : {}) };
 }
 
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
