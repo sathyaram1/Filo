@@ -128,7 +128,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 
 1. Decidi il nome semantico (camelCase, es. `pinTab`, non `pin_tab` né `tab-pin`).
 2. Disegna entro 24×24 rispettando i parametri sopra. Lascia 2px di margine.
-3. Aggiungi la entry in `src/shared/icons.js`, mantenendo il file in ordine logico (logo → globali → navigazione → utility).
+3. Aggiungi il disegno in `src/shared/icons.js` e la sua riga nella tabella `TUTTE`, col movimento o fra le `ferme` (le domande stanno in § Movimento).
 4. Documentala in fondo a questo file nella sezione **Registro** con una riga "nome — descrizione concettuale".
 5. Mai aggiungere una nuova icona "per provare" senza che sia richiesta da una azione reale.
 
