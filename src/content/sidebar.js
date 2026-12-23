@@ -2831,7 +2831,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             const msg = act === 'reveal'
               ? (targetLabel ? `sezione aperta: ${targetLabel}` : 'sezione aperta')
               : (targetLabel ? `menu aperto su ${targetLabel}` : 'menu aperto');
-            appendActionLog(msg);
+            appendActionLog(msg, catena);
             if (parsed.status === 'continue') {
               // #593 — l'etichetta la scrive il sito e il selettore lo propone
               // il modello leggendo il sito: nessuno dei due è una frase di
