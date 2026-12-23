@@ -41,6 +41,46 @@ test('ogni nome di icona citato esiste nella libreria', () => {
   assert.deepEqual(mancanti, []);
 });
 
+// #1103 — la tabella c'era e nessuna pagina la caricava: il blocco di attività disegnava le emoji di una seconda tabella.
+test('chi disegna il blocco di attività carica la libreria e la tabella delle icone, prima di usarle', () => {
+  const pagine = readdirSync(join(src, 'pages'), { recursive: true }).map(String).filter((p) => p.endsWith('.html'))
+    .map((p) => [p, readFileSync(join(src, 'pages', p), 'utf8')]).filter(([, html]) => html.includes('dashboard-attivita.js"'));
+  assert.ok(pagine.length >= 2, 'home e Mazzi');
+  for (const [p, html] of pagine) {
+    const posto = ['shared/icons.js"', 'shared/actionIcons.js"', 'dashboard-attivita.js"'].map((s) => html.indexOf(s));
+    assert.ok(posto[0] > 0 && posto[0] < posto[1] && posto[1] < posto[2], `${p}: ordine ${posto}`);
+  }
+});
+
+test('le righe del diario danno una chiave della tabella, mai un disegno loro', () => {
+  for (const f of ['shared/righeAttivita.js', 'shared/esitoAzione.js', 'pages/decks/decks-attesa.js']) {
+    const codice = readFileSync(join(src, f), 'utf8').replace(/^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(codice, /\bicone?\s*:/i, `${f}: niente tabelle di icone`);
+    assert.doesNotMatch(codice, /\p{Extended_Pictographic}/u, `${f}: niente emoji`);
+  }
+  const RA = globalThis.SN_RIGHE_ATTIVITA;
+  const icona = (a) => AI.nome(RA.rigaArchivio(a).icona);
+  assert.equal(icona({ type: 'TIMER', secondi: 300, _executed: true }), 'timer');
+  assert.equal(icona({ type: 'TIMER', _executed: false, _output: { error: 'x' } }), 'warning');
+  assert.equal(icona({ type: 'INVIA_FEEDBACK', testo: 'x', _executed: false, _confirm: { text: 'Inviare?' } }), 'question');
+  assert.equal(icona({ type: 'NAVIGA', _executed: false, _output: { blocked: 'segreto', frase: 'fermato' } }), 'blocked');
+  assert.equal(icona({ type: 'CERCA_CHAT', _auto: true, _executed: true }), 'history');
+  assert.equal(icona({ type: 'NAVIGA', url: 'https://a.example', _executed: true }), 'openTab');
+  assert.equal(icona({ type: 'LEZIONE_IMPARATA', _executed: true, _output: { imparato: { text: 'x' } } }), 'memory');
+  // Ogni azione del registro che ha una riga prende la sua icona, non il logo di ripiego.
+  for (const type of Object.keys(REGISTRY)) {
+    const r = RA.rigaArchivio({ type, _executed: true, _output: {} });
+    if (r) assert.equal(AI.nome(r.icona), AI.AZIONI[type], type);
+  }
+});
+
+test('ogni strumento della chat dei Mazzi ha la sua icona', () => {
+  const codice = readFileSync(join(src, 'main/services/chatDeiMazziStrumenti.js'), 'utf8');
+  const tipi = [...codice.match(/const TIPI = \{([\s\S]*?)\};/)[1].matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+  assert.deepEqual(Object.keys(AI.MAZZI).sort(), tipi.sort());
+  for (const t of tipi) assert.notEqual(AI.nome(t), AI.RIPIEGO, t);
+});
+
 test('nome() è insensibile alle maiuscole e ripiega sul logo per i tipi ignoti', () => {
   assert.equal(AI.nome('cerca_web'), 'searchWeb');
   assert.equal(AI.nome('CERCA_WEB'), 'searchWeb');
