@@ -3,6 +3,7 @@
 .dash-bat {
   /* Il tratto in carica: distinguibile dalla terracotta anche per chi confonde rosso e verde. */
   --dash-bat-carica: #2a6d9e;
+  outline: none;
 }
 [data-sn-theme="dark"] .dash-bat { --dash-bat-carica: #4f96c8; }
 .dash-bat-testa { padding: 6px 40px 4px 12px; }
