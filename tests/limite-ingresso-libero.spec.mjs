@@ -26,7 +26,10 @@ const CODICE = 'ABCDEFGH';
 
 let server;
 let base = '';
-const seen = { redeems: [], states: 0, completions: [], keyReads: [] };
+const seen = { redeems: [], states: 0, completions: [], keyReads: [], reissues: 0 };
+let chiaveViva = PERSONAL_KEY; // la chiave personale che OpenRouter accetta; '' = spenta
+let sospeso = false;       // la chiave l'ha spenta l'owner
+let propriaBuona = true;   // OpenRouter accetta la chiave propria
 let postoLibero = true;   // walletRedeem {} dà il posto
 let promosso = false;      // in lista, il posto è arrivato (chiaveDaRitirare)
 let dentro = false;        // la chiave è stata consegnata
