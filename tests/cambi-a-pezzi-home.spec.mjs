@@ -32,7 +32,7 @@ const pezzi = (loc, dentroA = '') => loc.evaluate((radice, sel) => {
   giro(el);
   const q = el.querySelector('.dash-altrui');
   return { fuori: fuori.join(''), dentro, filo: q ? getComputedStyle(q).borderLeftWidth : '' };
-});
+}, dentroA);
 
 test('la riga del cambio nella coda della home tiene il valore nel riquadro: nata, ricaricata, annullata, in tema scuro', async ({ app }) => {
   test.setTimeout(60_000);
