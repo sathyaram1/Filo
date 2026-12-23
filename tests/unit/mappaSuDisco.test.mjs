@@ -75,7 +75,8 @@ test('una mappa grande si legge e si rifà senza fermare il thread, e un cambio 
   const file = nuovoFile();
   const m = crea({ file });
   await m.carica();
-  m.cambia({ metti: Array.from({ length: 6000 }, (_, i) => [`k${i}`, { t: `${i} ${'parole di prova '.repeat(300)}` }]) });
+  // Con 6.000 la lettura d'un fiato stava a cavallo del tetto: 24.000 la fermano 300 ms, a fette restano sotto 30.
+  m.cambia({ metti: Array.from({ length: 24000 }, (_, i) => [`k${i}`, { t: `${i} ${'parole di prova '.repeat(300)}` }]) });
   await m.scritto();
   let fermo = 0;
   let ultimo = performance.now();
