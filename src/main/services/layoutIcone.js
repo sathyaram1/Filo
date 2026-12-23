@@ -136,9 +136,10 @@ async function azzeraUsi(rimetti = null) {
 
 // Dal menu di un'icona: ferma dov'è, o di nuovo dell'uso. Con l'ordine spento, sbloccarla la rimanda al suo posto.
 async function blocca(id, si, { incognito = false } = {}) {
+  const acceso = ordineAcceso(await globalThis.SN_STORAGE.getSettings());
   return riscrivi((prima) => {
     const dopo = D().conBlocco(prima, id, si);
-    return dopo;
+    return dopo && !si && !acceso ? O().diPartenza(dopo) : dopo;
   }, { incognito });
 }
 
