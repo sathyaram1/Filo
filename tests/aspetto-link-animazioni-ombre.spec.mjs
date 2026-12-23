@@ -149,9 +149,9 @@ test('«ombre più leggere»: menu, schede e pagine schiariscono l\'ombra in pro
   await expect.poll(async () => alfa(await stile(barra, '.pannello', 'boxShadow'))).toBeCloseTo(0.08, 2);
 
   await azione(app, { token: 'shadow', valore: '0' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBe(0);
+  await expect.poll(ombraDelMenu).toBe(0);
   await azione(app, { token: 'shadow', valore: 'predefinito' });
-  await expect.poll(async () => alfa(await menuSito.evaluate((m) => getComputedStyle(m).boxShadow))).toBeCloseTo(0.18, 2);
+  await expect.poll(ombraDelMenu).toBeCloseTo(0.18, 2);
 });
 
 test('il riquadro di ritocco della durata usa il cursore e mostra il pallino a 0 e a 2', async ({ openTab }) => {
