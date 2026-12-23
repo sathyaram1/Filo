@@ -113,7 +113,7 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
 
     execFileSync('git', ['clone', '-q', '-c', 'core.autocrlf=false', remoto, clone]);
     identita(clone, 'nuovo');
-    const t = testoLavoroServer({ clone, canale: '/x/routine-channel.mjs' });
+    const t = testoLavoroServer({ clone, canale: CANALE });
     const sezione = t.slice(t.indexOf('payload.ripartenza'));
     const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
     const avanti = clone.split('\\').join('/');
