@@ -274,6 +274,27 @@ describe('.github/workflows/android.yml', () => {
     assert.doesNotMatch(lavoro('pubblica'), /npm run|gradle|npm ci/);
     assert.match(wf, /^permissions:\n {2}contents: read$/m);
   });
+
+  // Un lavoro oltre il suo tempo, o su una macchina persa, GitHub può segnarlo annullato: la versione non esce lo stesso.
+  test('l\'avviso parte per ogni versione che doveva uscire e non è uscita, e solo per quelle', () => {
+    const a = lavoro('avviso');
+    const valuta = (testo, { costruisci, pronta = '', pubblica = 'skipped', ref = 'refs/heads/main', fermata = false }) => new Function('always', 'cancelled', 'github', 'needs', `return ${testo}`)(
+      () => true, () => fermata, { ref }, { costruisci: { result: costruisci, outputs: { pronta } }, pubblica: { result: pubblica } },
+    );
+    const quando = /^ {4}if: \$\{\{(.+)\}\}$/m.exec(a)[1];
+    const dove = /DOVE: \$\{\{(.+)\}\}$/m.exec(a)[1];
+    for (const esito of ['failure', 'cancelled', 'skipped']) {
+      assert.equal(valuta(quando, { costruisci: esito }), true, `costruisci ${esito}`);
+      assert.equal(valuta(dove, { costruisci: esito }), 'costruisci');
+      const ferma = { costruisci: 'success', pronta: 'si', pubblica: esito };
+      assert.equal(valuta(quando, ferma), true, `pubblica ${esito}`);
+      assert.equal(valuta(dove, ferma), 'pubblica');
+    }
+    assert.equal(valuta(quando, { costruisci: 'success', pronta: 'si', pubblica: 'success' }), false, 'uscita');
+    assert.equal(valuta(quando, { costruisci: 'success', pronta: 'no' }), false, 'niente da far uscire');
+    assert.equal(valuta(quando, { costruisci: 'failure', ref: 'refs/heads/claude/x' }), false, 'da un ramo');
+    assert.equal(valuta(quando, { costruisci: 'cancelled', fermata: true }), false, 'fermata da una persona');
+  });
 });
 
 test('il numero entra in ogni variante dall\'esterno, e senza i due valori Gradle si ferma', () => {
