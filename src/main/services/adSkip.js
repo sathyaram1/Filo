@@ -4,6 +4,7 @@
 'use strict';
 
 const Permessi = require('./permessiPagine');
+const { chiediAlFrame, rispostaDalFrame } = require('./domandeAiFrame');
 
 // Fra due clic veri sulla stessa scheda: più fitto di così non serve nemmeno a una serie di pubblicità.
 const INTERVALLO_MS = 800;
