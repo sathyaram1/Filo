@@ -64,7 +64,8 @@ test('la finestrella di accesso aperta da un sito gira in sandbox, con Filo dent
   expect(await preferenze(app, { url: accesso })).toEqual(SANDBOX);
   expect(await mondoDelPreload(app, accesso)).toEqual(SENZA_NODE);
   await popup.locator('#a').click({ button: 'right' });
-  await expect(menuDi(popup).locator('.sn-menu')).toBeVisible();
+  // La finestrella ha uno strato suo: `menuDi(popup)` guarderebbe quello della finestra principale.
+  await expect(menuDi(await stratoConMenu(popup)).principale).toBeVisible();
 });
 
 test('la shell, normale e in incognito, gira in sandbox e risponde', async ({ app, shell, testServer }) => {
