@@ -453,6 +453,6 @@ async function campiSegretiFuoriPagina(webContents, { inVista = false } = {}) {
 }
 
 module.exports = {
-  campiSegretiFuoriPagina, campiSegretiNeiRiquadri, campiSegretiNeiComponentiChiusi, codiceMisura, radiciChiuse, componi,
+  campiSegretiFuoriPagina, campiSegretiNeiRiquadri, campiSegretiNeiComponentiChiusi, codiceMisura, codiceMisuraInVista, radiciChiuse, componi,
   misuraRiquadro, interseca,
 };
