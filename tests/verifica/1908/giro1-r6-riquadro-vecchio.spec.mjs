@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r5: le azioni di costo 3 fuori dall'elenco dei tipi (un acquisto, dimenticare una rete, un
+// Verifica #1908 giro 1, r6: le azioni di costo 3 fuori dall'elenco dei tipi (un acquisto, dimenticare una rete, un
 // programma nella barra) aprono ancora il riquadro di prima: «Filo chiede conferma», citazioni rosa, bottone «OK».
 import http from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
