@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { sorgenteManutentore } from '../helpers/sorgenteManutentore.mjs';
 
 const M = await import('../../scripts/manutentore.mjs');
 const leggiDoc = (nome) => readFileSync(fileURLToPath(new URL(`../../${nome}`, import.meta.url)), 'utf8');
