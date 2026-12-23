@@ -329,9 +329,9 @@
         pannello.insertBefore(el('div', 'dash-cerca-niente', `Niente con tutte le parole: ecco cosa c'è con «${res.termini.join(' ')}»`), pannello.firstChild);
       }
       // Senza questa riga chi cerca «bollette» non capirebbe perché vede altro (#3450); il tasto destro la dimentica.
-      if (res.imparata) {
-        const nota = el('div', 'dash-cerca-niente dash-cerca-imparata', `«${res.imparata.parola}» trova anche «${res.imparata.a}»`);
-        nota._imparata = res.imparata;
+      for (const v of [...(Array.isArray(res.imparate) ? res.imparate : [])].reverse()) {
+        const nota = el('div', 'dash-cerca-niente dash-cerca-imparata', `«${v.parola}» trova anche «${v.a}»`);
+        nota._imparata = v;
         pannello.insertBefore(nota, pannello.firstChild);
       }
     }
