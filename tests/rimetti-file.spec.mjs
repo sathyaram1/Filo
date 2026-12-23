@@ -189,8 +189,10 @@ test('un messaggio forgiato non rimette fuori dalla cartella personale, e un fil
   writeFileSync(file, 'la versione buona');
   writeFileSync(join(dir, 'bozza.txt'), 'la bozza');
   try {
-    const esegui = (a) => app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION(x, { confirmed: true }), a);
-    const c = await esegui({ type: 'ESEGUI_COMANDO', comando: `cp "${join(dir, 'bozza.txt')}" "${file}"`, spiegazione: 'Copio la bozza' });
+    const esegui = (a, opzioni = {}) => app.evaluate((_e, [x, o]) => globalThis.SN_EXECUTE_FILO_ACTION(x, o), [a, opzioni]);
+    const copia = { type: 'ESEGUI_COMANDO', comando: `cp "${join(dir, 'bozza.txt')}" "${file}"` };
+    expect((await esegui(copia)).needsConfirm).toBeTruthy();
+    const c = await esegui(copia, { confirmed: true });
     expect(c.executed, JSON.stringify(c)).toBe(true);
     expect(c.output.cestinati,'il comando ha passato dal cestino il file che copriva').toEqual([file]);
     const rimesso = await esegui({ type: 'RIMETTI_FILE' });
