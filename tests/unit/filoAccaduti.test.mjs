@@ -560,8 +560,8 @@ test('togliendo una conversazione se ne vanno le voci di ogni strada: segnalazio
 test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azione che il suo turno manda', () => {
   const tutti = sorgenti();
   const testo = (p) => tutti.find((s) => s.p === p).testo;
-  const dash = testo('src/pages/dashboard/dashboard-attivita.js');
-  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'CALENDAR_ADD']) {
+  const dash = `${testo('src/pages/dashboard/dashboard-attivita.js')}\n${testo('src/pages/dashboard/dashboard-tasti-file.js')}`;
+  for (const tipo of ['FILE_APRI', 'FILE_RIMETTI_NOMI', 'FILE_RIMETTI_DAL_CESTINO', 'CALENDAR_ADD']) {
     const invii = dash.split('\n').filter((r) => new RegExp(`type: MSG\\.${tipo}\\b`).test(r));
     assert.ok(invii.length > 0, `${tipo}: la pagina non lo manda più`);
     for (const i of invii) assert.match(i, /chat: chatDelTasto\(/, `${tipo} parte senza la chat della risposta`);
