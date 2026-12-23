@@ -164,7 +164,7 @@
       default: '1',
     },
     'icone.stato.durata': {
-      label: 'Durata del passaggio delle icone fra due stati (da 0 a 3)',
+      label: 'Durata del passaggio delle icone fra due stati',
       aiuto: 'Quanto ci mette un\'icona a passare da uno stato all\'altro, come acceso e spento: 1 è la durata di serie, 2 il doppio, con 0 cambia di colpo.',
       type: 'factor',
       css: '--sn-icone-stato',
