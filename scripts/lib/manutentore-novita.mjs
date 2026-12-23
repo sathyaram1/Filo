@@ -1,7 +1,7 @@
 // Le novità del manutentore (docs/SPEC-MANUTENTORE.md § 8): il contesto del redattore, il controllo della sua riscrittura e
 // il blocco che la prossima pubblicazione costruirà. Prove: tests/unit/manutentore.test.mjs e tests/unit/manutentoreStrumenti.test.mjs.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { join } from 'node:path';
 import { repoDelLavoro } from './tools-pin.mjs';
 import { impronta, leggiNote } from '../release-novita.mjs';
