@@ -42,7 +42,7 @@ const chiudi = async (app) => {
   await ripristina(app);
 };
 
-test('r10 una segnalazione con una password: il riquadro mostra il testo che parte', async ({ app }) => {
+test('r2una segnalazione con una password: il riquadro mostra il testo che parte', async ({ app }) => {
   test.setTimeout(90_000);
   const { page, st } = await apri(app);
   const visto = [st.title, ...(st.fatti || []), st.text].join('\n');
@@ -52,7 +52,7 @@ test('r10 una segnalazione con una password: il riquadro mostra il testo che par
   expect(visto, 'chi conferma legge cosa manda').toContain('la pagina resta bianca');
 });
 
-test('r10 una segnalazione con una password: l\'immagine allegata si vede e parte', async ({ app }) => {
+test('r2una segnalazione con una password: l\'immagine allegata si vede e parte', async ({ app }) => {
   test.setTimeout(90_000);
   const { page, st } = await apri(app);
   await fillConfirmWords(page);
