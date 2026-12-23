@@ -13,5 +13,7 @@ test('esplora la carta della home di un timer che suona', async ({ app }) => {
   await expect(carta).toHaveAttribute('data-suona', '1', { timeout: 10_000 });
   await carta.click({ button: 'right', position: { x: 30, y: 12 } });
   await home.waitForTimeout(800);
-  await home.screenshot({ path: 'tests/.shots/zz-home.png' });
+  const p = await stratoConMenu(home);
+  console.log(await p.evaluate(() => JSON.stringify([...document.querySelectorAll('.sn-menu button, .sn-menu .sn-menu-item')].map((b) => [b.className, b.getAttribute('aria-label'), b.textContent.trim()]), null, 1)));
+  await p.screenshot({ path: 'tests/.shots/zz-home.png' });
 });
