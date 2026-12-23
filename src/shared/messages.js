@@ -1279,9 +1279,6 @@
 
     // CRUD memoria/contenuti dashboard
     FILO_GET_MEMORY: 'filo_get_memory',
-    // Compattazione FORZATA della memoria senza aspettare la soglia: a fine intervista le
-    // lezioni devono essere in memoria quando Filo genera la prima home. Solo filo://.
-    FILO_COMPACT_MEMORY: 'filo_compact_memory',
     // La memoria come la legge l'utente nelle Preferenze (#592): moduli divisi
     // in righe e lezioni ancora da riordinare. Solo pagine filo://.
     // Risposta: { ok, moduli: [{ nome, righe }], lezioni: [{ ts, text }] }
