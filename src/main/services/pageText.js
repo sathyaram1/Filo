@@ -740,7 +740,7 @@ function componi(nodo, corpo, ctx) {
 
 /**
  * Estrae il testo leggibile da un documento HTML: prima il contenuto, poi il contorno, poi ciò che la pagina tiene chiuso.
- * Ritorna { titolo, descrizione, lingua, testo, soloJavaScript }.
+ * Ritorna { titolo, descrizione, lingua, testo, finePrincipale, soloJavaScript }.
  */
 function estrai(html, { url = '' } = {}) {
   const radice = costruisciAlbero(String(html == null ? '' : html));
