@@ -89,11 +89,19 @@ test('nel menu Impostazioni Preferenze ha l\'ingranaggio, non più il contagocce
     popup = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } }) || null;
     return popup ? popup.locator('.menu').count().catch(() => 0) : 0;
   }, { timeout: 8000 }).toBeGreaterThan(0);
-  const icone = await popup.evaluate(() => Object.fromEntries([...document.querySelectorAll('.item')]
-    .map((b) => [b.textContent.trim(), (b.querySelector('svg') || {}).innerHTML || ''])));
-  const preferenze = Object.entries(icone).find(([k]) => k.startsWith('Preferenze'));
-  const altro = Object.entries(icone).find(([k]) => k.startsWith('Altro'));
-  expect(preferenze && preferenze[1], 'Preferenze ha un\'icona').toBeTruthy();
-  expect(preferenze[1], 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toBe(altro[1]);
+  const icone = await popup.evaluate(() => [...document.querySelectorAll('.item')]
+    .map((b) => [b.textContent.trim(), (b.querySelector('svg') || {}).innerHTML || '']));
+  const di = (nome) => (icone.find(([k]) => k.startsWith(nome)) || [])[1];
+  // I disegni della libreria, passati dallo stesso DOM perché il confronto sia sul testo.
+  const libreria = await popup.evaluate((svg) => svg.map((s) => {
+    const t = document.createElement('div');
+    t.innerHTML = s;
+    return t.querySelector('svg').innerHTML;
+  }), [ICONS.options(16), ICONS.sliders(16)]);
+  expect(di('Preferenze'), 'Preferenze e Regola sono la stessa idea: l\'ingranaggio').toBe(libreria[0]);
+  expect(di('Altro'), 'Altro ha i cursori, non lo stesso ingranaggio (#3131.1)').toBe(libreria[1]);
+  const disegni = icone.map(([, d]) => d);
+  expect(disegni.every(Boolean), 'ogni voce ha la sua icona').toBe(true);
+  expect(new Set(disegni).size, 'due voci dello stesso menu non hanno la stessa icona').toBe(disegni.length);
   await popup.screenshot({ path: resolve(SHOTS, 'icone-ridisegnate-impostazioni.png') });
 });
