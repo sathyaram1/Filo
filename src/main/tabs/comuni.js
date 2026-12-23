@@ -241,7 +241,6 @@ module.exports = {
   permessiApriComunque,
   siteBlockSiteOf,
   indirizzoCanonico,
-  ultimoSuono,
   sullaPaginaNata,
   letturaInSospeso,
   letturaNota,
