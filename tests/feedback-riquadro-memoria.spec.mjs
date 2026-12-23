@@ -153,9 +153,7 @@ test('aperto e chiuso dieci volte su un sito, lo strato non tiene tele né ascol
     await expect(strato.locator('.sn-fb-modal')).toHaveCount(0);
   } };
   await giri(4);
-  const { tele: telePrima, ...prima } = await misura();
+  const prima = await misura();
   await giri(10);
-  const { tele, ...dopo } = await misura();
-  expect(dopo).toEqual(prima);
-  expect(tele - telePrima).toBeLessThanOrEqual(1);
+  comePrima(await misura(), prima);
 });
