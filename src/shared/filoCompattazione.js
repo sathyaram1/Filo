@@ -298,13 +298,18 @@
     'Ricevi le righe del diario di un giorno dell\'utente. Scrivi UNA riga sola che riassume il giorno, nella forma «9/10: tesi, mail al relatore, ricette»: le cose principali, separate da virgole, senza commenti.',
     'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Rispondi con la sola riga.',
   ].join('\n\n');
-  // `corrette`: le righe del giorno che l'utente ha corretto a mano, al posto delle ore che riassumevano.
+  const ISTRUZIONI_AGGIUNTA = [
+    'L\'utente ha scritto a mano la riga del diario di un suo giorno, e dopo sono arrivate altre righe di quel giorno. Scrivi solo quello che va aggiunto in coda alla sua: le cose principali delle righe nuove, separate da virgole, senza data e senza ripetere né correggere la sua.',
+    'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Se la sua riga dice già tutto rispondi con un trattino.',
+  ].join('\n\n');
+  // `corrette`: le righe del giorno che l'utente ha corretto a mano, al posto delle ore che riassumevano. Al modello si
+  // chiede solo l'aggiunta: le parole dell'utente le tiene il codice (`conAggiunta`).
   function richiestaGiorno(giorno, ore, corrette = []) {
     const [a, m, g] = String(giorno).split('-').map(Number);
     const elenco = (l) => (Array.isArray(l) ? l : []).map((r) => `- ${r.testo}`).join('\n');
-    const sue = corrette.length ? `CORRETTO DALL'UTENTE (tienilo com'è, e aggiungi quello che manca):\n${elenco(corrette)}\nPOI:\n` : '';
+    const sue = corrette.length ? `RIGA DELL'UTENTE (resta com'è):\n${elenco(corrette)}\nRIGHE NUOVE:\n` : '';
     return [
-      { role: 'system', content: ISTRUZIONI_GIORNO },
+      { role: 'system', content: corrette.length ? ISTRUZIONI_AGGIUNTA : ISTRUZIONI_GIORNO },
       { role: 'user', content: `GIORNO: ${g}/${m}/${a}\n${sue}${elenco(ore)}` },
     ];
   }
