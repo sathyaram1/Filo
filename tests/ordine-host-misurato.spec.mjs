@@ -98,6 +98,9 @@ test('«Più veloce» chiede gli host nell\'ordine misurato, e la riga del model
   await opzioni.screenshot({ path: 'tests/.shots/1371-opzioni.png' });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   await opzioni.mouse.move(2, 2);
+  await opzioni.reload();
+  await expect(host).toBeVisible({ timeout: 10_000 });
+  await host.scrollIntoViewIfNeeded();
   await (await riga('nuovo')).locator('.filo-spiega').hover();
   // Beta 1 è la richiesta fatta qui sopra: anche i tempi dei riquadri entrano nelle misure.
   await expect(opzioni.locator('.filo-spiega-riquadro')).toContainText('Misurate finora: Beta 1, Alfa 2.', { timeout: 5_000 });
