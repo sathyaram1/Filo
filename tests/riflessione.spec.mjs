@@ -245,7 +245,7 @@ test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo 
   expect(await app.evaluate(() => globalThis.__rifl.chiamate.length)).toBe(0);
 
   await scrivi('#riflessioneSpesa', '0.5');
-  await expect(stima).not.toContainText('non parte');
+  await expect(stima).not.toContainText('tetto');
   await pref.reload();
   await expect(stima).toContainText('L\'ultima volta si è fermata al tetto.');
 });
