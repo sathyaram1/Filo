@@ -382,6 +382,10 @@ module.exports = function register(on, ctx) {
       return erroreChiamata(e);
     }
     const status = (r && r.status) || 'internal';
+    if (status === 'disabled') {
+      await Ingresso.segnaFermo();
+      return { ok: false, status, message: globalThis.SN_INGRESSO_LIBERO.FRASE_FERMO };
+    }
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status === 'no_wallet' ? 'internal' : status) };
     walletStore.save({ key: r.key, pseudonym: r.pseudonym, redeemedAt: new Date().toISOString() });
     try { broadcastToFiloPages({ type: MSG.CREDITS_CHANGED }); } catch (_) {}
