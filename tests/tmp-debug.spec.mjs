@@ -3,7 +3,8 @@ import { menuAperto } from './helpers/barra.mjs';
 import { batti, CTRL_L, paginaBarraIndirizzo, statoBarraIndirizzo as stato, tastieraAllaPagina } from './helpers/barraIndirizzo.mjs';
 
 test('debug', async ({ app, openTab, testServer }) => {
-  const page = await openTab(testServer.html('<h1>x</h1>'));
+  const page = { waitForTimeout: (ms) => new Promise((r) => setTimeout(r, ms)) };
+  await openTab(testServer.html('<h1>x</h1>'));
   await tastieraAllaPagina(app);
   await app.evaluate(({ BrowserWindow }) => {
     const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.barraIndirizzo;
