@@ -367,8 +367,8 @@ test('G — il tasto destro sul blocco che lavora offre «Ferma», poi «Riprend
   await expect(page.locator('.dash-bubble-fermato')).toBeVisible({ timeout: 5_000 });
 
   await blocco.locator('.dash-activity-head').click({ button: 'right' });
-  await expect(menu.getByText('Riavvolgi', { exact: true })).toBeVisible();
-  await menu.getByText('Riprendi da dove si era fermato').click();
+  await expect(menu.getByRole('menuitem', { name: 'Riavvolgi', exact: true })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Riprendi da dove si era fermato' }).click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Eccomi di nuovo.' })).toBeVisible({ timeout: 10_000 });
   await ripristina(app);
 });
