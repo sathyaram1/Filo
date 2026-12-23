@@ -201,8 +201,8 @@ const esegui = (argv, casa, port) => new Promise((r) => {
   }, (err, so, se) => r({ code: err ? (err.code ?? 1) : 0, out: String(so || '') + String(se || '') }));
 });
 
-test('la prova di un esterno ancora nel ramo ferma la critica prima del server; tolta, il pass non chiede altri commit', async (t) => {
-  const { casa, g } = ramoConProve(['tests/verifica/901/giro2-r1-esterno.spec.mjs']);
+test('la prova di un esterno ancora nel ramo ferma la critica prima del server; tolta, il pass fa uscire le prove del giro e solo quelle', async (t) => {
+  const { casa, g } = ramoConProve(['tests/verifica/901/giro2-r1-esterno.spec.mjs', 'tests/verifica/901/giro2-porta chiusa.spec.mjs', 'src/lavoro.js']);
   t.after(() => togliCartella(casa));
   const { srv, ricevuti, port } = await fintoServer();
   t.after(() => srv.close());
