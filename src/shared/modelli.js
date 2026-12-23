@@ -841,6 +841,7 @@
     const uguale = (a, b) => String(a == null ? '' : a) === String(b == null ? '' : b);
     return uguale(misura.model, v.model)
       && uguale(normalizeReasoning(misura.reasoning), normalizeReasoning(v.reasoning))
+      && uguale(normalizeQuality(misura.quality), normalizeQuality(v.quality))
       && uguale(normalizeProviderSort(misura.sort), normalizeProviderSort(v.sort));
   }
 
