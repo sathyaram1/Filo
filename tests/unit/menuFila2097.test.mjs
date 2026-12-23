@@ -48,6 +48,8 @@ test('un punto senza menu suo dà quello della fila; badge e pulsanti il loro', 
   const finto = (sel) => Object.setPrototypeOf(el(sel), globalThis.Element.prototype);
   assert.equal(F.menuPer(finto('#incognito-badge')), 'incognito');
   assert.equal(F.menuPer(finto('.window-controls')), 'finestra');
+  // Il quadrato della fila a schermo intero, che non sta nel riquadro dei pulsanti della finestra.
+  assert.equal(F.menuPer(finto('[data-menu="finestra"]')), 'finestra');
   assert.equal(F.menuPer(finto('.altro')), 'fila');
   assert.equal(F.menuPer(null), 'fila');
 });
