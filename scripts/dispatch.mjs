@@ -205,7 +205,7 @@ if (isMainModule) {
       if (!lette.ok) { console.error(lette.errore); process.exit(1); }
       const s = await recordVerifier(id, critica, lette.domande);
       if (s.rejected) esciRespinto(s);
-      const risposta = `stato ${id}: esito=${VERIFIER_OUTCOMES.includes(s.reply?.outcome) ? s.reply.outcome : 'non comunicato'}\n${verifierReplyText(s.reply, id)}`;
+      const risposta = `stato ${id}: esito=${VERIFIER_OUTCOMES.includes(s.reply?.outcome) ? s.reply.outcome : 'non comunicato'}\n${verifierReplyText(s.reply, id, s.proveDelGiro)}`;
       // La critica è già registrata: un file che non si scrive non la disfa, ma chi legge deve sapere che la stampa è l'unica copia.
       let salvata = '';
       try { salvata = scriviRispostaCritica(ROOT, { id, ramo: ramoCorrente(ROOT), sha: s.verifierSha || headSha(ROOT) || '', testo: risposta }); } catch (e) {
