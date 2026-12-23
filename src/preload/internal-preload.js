@@ -183,6 +183,10 @@ function loadContentScripts() {
   safe(path.join(SHARED, 'immaginePrincipale.js'), 'SN_IMMAGINE_PRINCIPALE'); // #2371 — PRIMA di aiutoPagina.js
   safe(path.join(SHARED, 'traduzioneDellaPagina.js'), 'SN_TRADUZIONE_PAGINA'); // #504 — PRIMA di aiutoPagina.js
   safe(path.join(SHARED, 'commentiPagina.js'), 'SN_COMMENTI_PAGINA'); // #3018 — PRIMA di aiutoPagina.js
+  safe(path.join(SHARED, 'pezzoNelTesto.js'), 'SN_PEZZO_NEL_TESTO'); // #1449.1 — PRIMA di campoValutato.js, correzioniValuta.js e spellcheck.js
+  safe(path.join(SHARED, 'domandeInsieme.js'), 'SN_DOMANDE_INSIEME'); // #1449.1 — PRIMA di sidebar.js
+  safe(path.join(CONTENT, 'campoValutato.js')); // #1449.1 — PRIMA di aiutoPagina.js e sidebar.js
+  safe(path.join(CONTENT, 'correzioniValuta.js')); // #1449.1 — PRIMA di sidebar.js
   safe(path.join(CONTENT, 'aiutoPagina.js')); // #1509.3 — quello che l'Aiuto fa sulla pagina: DOPO highlight.js
   safe(path.join(CONTENT, 'sidebar.js'));
   safe(path.join(CONTENT, 'coerenza.js')); // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
