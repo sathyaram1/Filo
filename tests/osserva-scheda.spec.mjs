@@ -509,7 +509,7 @@ test('nei turni della scheda osservata niente segnalazione automatica né propos
   const chat = await chatDi(app, s.chat);
   expect(chat.messages.flatMap((m) => m.esiti || []).some((v) => v.type === 'INVIA_FEEDBACK')).toBe(false);
 
-  // La stessa risposta a una domanda dell'utente passa da tutte e tre: le spie vedono.
+  // La stessa risposta a una domanda dell'utente passa da tutte e due: le spie vedono.
   await app.evaluate(() => globalThis.SN_HANDLE_FILO_CHAT({ userMessage: 'ordinami una pizza', threadHistory: [] }));
   await expect.poll(async () => { const g = await gate(); return g.analisi > 0 && g.proposte > 0 && g.lezioni > 0; }, { timeout: 15_000 }).toBe(true);
   await ripristina(app);
