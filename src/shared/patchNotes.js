@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.44', date: '2026-12-25',
+      features: [
+        { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
+      ],
       fixes: [
         { testo: 'Con la finestra massimizzata il quadrato in alto a destra si chiama «Ripristina» e ha i due quadrati sovrapposti: prima diceva «Massimizza» anche se il clic la rimpiccioliva.', segnalazione: 2608 },
         { testo: 'Nell\'Editor un testo lungo incollato in un titolo o in una citazione prende il loro stile dalla prima riga, e non lascia più una riga vuota in più quando finisce con un a capo.', segnalazione: 1697 },
