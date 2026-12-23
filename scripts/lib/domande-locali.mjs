@@ -3,9 +3,11 @@
 // lavoro fuso, dove la consigliata non fa ripartire niente e un'altra scelta continua in un figlio.
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { leggiDomandeDaFile, rilieviConDomanda } from './rilievi-con-domanda.mjs';
 
 const require = createRequire(import.meta.url);
 require('../../src/shared/verifierRound.js');
