@@ -52,15 +52,6 @@ test('SDK: ANDROID_HOME se c\'è, se no la cartella di ogni sistema, e mai dentr
   assert.ok(cartellaSdk({ env: { ANDROID_HOME: `${repo}-sdk` }, repo }).dir, 'un nome che comincia uguale non è dentro');
 });
 
-const USCITA_429 = `* What went wrong:
-Execution failed for task ':app:compileDebugKotlin'.
-> Could not resolve all files for configuration ':app:debugCompileClasspath'.
-   > Failed to transform annotations-23.0.0.jar (org.jetbrains:annotations:23.0.0) to match attributes {artifactType=android-classes-jar}.
-      > Could not download annotations-23.0.0.jar (org.jetbrains:annotations:23.0.0)
-         > Could not get resource 'https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar'.
-            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar'.
-               > Received status code 429 from server: Too Many Requests`;
-
 test('un lancio fallito si riprova solo per la rete', () => {
   assert.equal(perche(USCITA_429), 'rete');
   assert.equal(perche('> Could not GET \'https://x/y\'.\n> Read timed out'), 'rete');
