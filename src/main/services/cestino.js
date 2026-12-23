@@ -29,6 +29,7 @@ async function cestina(percorso, { lotto = nuovoLotto(), trashItem = null } = {}
   const voce = { percorso, nome: path.basename(percorso), ino: await numeroDelFile(percorso), ...(cartella ? { cartella } : {}) };
   await (trashItem || ((p) => require('electron').shell.trashItem(p)))(percorso);
   voce.quando = Date.now();
+  ultimoLotto = lotto;
   tolti.push({ ...voce, lotto });
   if (tolti.length > TOLTI_MAX) tolti.splice(0, tolti.length - TOLTI_MAX);
   return voce;
