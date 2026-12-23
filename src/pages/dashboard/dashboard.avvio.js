@@ -168,28 +168,14 @@ function renderUpdateRecap({ lastSeen, current, punti, mese }) {
   bodyEl.className = 'dash-recap-body';
   box.appendChild(bodyEl);
 
-  function section(label, items, kind) {
-    if (!items.length) return;
-    const sec = document.createElement('div');
-    sec.className = `dash-recap-section dash-recap-${kind}`;
-    sec.dataset.kind = kind;
-    const h = document.createElement('div');
-    h.className = 'dash-recap-section-title';
-    h.textContent = label;
-    sec.appendChild(h);
-    const ul = document.createElement('ul');
-    ul.className = 'dash-recap-list';
-    for (const it of items) {
-      const li = document.createElement('li');
-      li.textContent = it;
-      ul.appendChild(li);
-    }
-    sec.appendChild(ul);
-    bodyEl.appendChild(sec);
+  const ul = document.createElement('ul');
+  ul.className = 'dash-recap-list';
+  for (const p of punti) {
+    const li = document.createElement('li');
+    li.textContent = p;
+    ul.appendChild(li);
   }
-  // Novità in alto, correzioni in basso (come da spec).
-  section('Novità', features, 'features');
-  section('Correzioni', fixes, 'fixes');
+  bodyEl.appendChild(ul);
 
   const footer = document.createElement('div');
   footer.className = 'dash-recap-footer';
