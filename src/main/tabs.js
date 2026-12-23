@@ -38,6 +38,7 @@ const { AvvisoSchermoPieno, partiDellAvviso } = require('./avvisoSchermoPieno');
 const { PropostaEmail } = require('./propostaEmail');
 const { StratoDeiRiquadri } = require('./stratoDeiRiquadri');
 const { StratoDelMenu } = require('./stratoDelMenu');
+const { BarraIndirizzo } = require('./barraIndirizzo');
 const SchedeRecenti = require('./tabs/schedeRecenti');
 const ZoomPerSito = require('./tabs/zoomPerSito');
 const {
