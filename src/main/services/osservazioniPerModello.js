@@ -469,7 +469,7 @@ async function schedaDaBloccare(tm, action, schedeViste, sender) {
 async function bersaglioPausa(tm, action, schedeViste) {
   const perNumero = await schedaPerNumero(tm, action, schedeViste);
   if (perNumero) return perNumero.tab ? { tabs: [perNumero.tab] } : perNumero;
-  return { tabs: tm.tabs.filter((t) => t.audible || t._mediaInCorso) };
+  return { tabs: tm.tabs.filter(globalThis.SN_AUDIO_STATE.suonaAdesso) };
 }
 
 // #1397 — la scheda che «rimettimi la musica» fa ripartire: quella col numero detto, o l'ultima che ha suonato e ora
