@@ -47,7 +47,9 @@ test('il nome vero di un file lo dice il suo .module, e mai fuori dalla cartella
     const scrivi = (x, testo) => { mkdirSync(dirname(nelDeposito(dir, x)), { recursive: true }); writeFileSync(nelDeposito(dir, x), testo); };
     assert.equal(nelDeposito(dir, f), join(dir, 'a', 'b', 'c', '1', 'c-release.aar'));
     assert.deepEqual(colNomeVero(dir, f), f, 'senza .module resta il suo');
-    assert.deepEqual(mancanti(dir, [f, modulo]), [modulo], 'prima i .module');
+    assert.deepEqual(mancanti(dir, [f, modulo]), [modulo], 'prima il suo .module');
+    const altro = { ...f, nome: 'd', file: 'd-1.jar' };
+    assert.deepEqual(mancanti(dir, [f, modulo, altro]), [modulo, altro], 'le altre librerie non aspettano il .module di questa');
     const conUrl = (url) => { scrivi(modulo, JSON.stringify({ variants: [{}, { files: [{ name: f.file, url }] }] })); return colNomeVero(dir, f); };
     assert.equal(nelDeposito(dir, conUrl('c-1.aar')), join(dir, 'a', 'b', 'c', '1', 'c-1.aar'));
     assert.equal(nelDeposito(dir, conUrl('../1-android/c-1-android.jar')), join(dir, 'a', 'b', 'c', '1-android', 'c-1-android.jar'));
