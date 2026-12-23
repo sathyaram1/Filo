@@ -127,26 +127,6 @@ test('«Esci da Filo» dai pulsanti della finestra esce; «Apri una finestra nor
   await expect.poll(normali, { timeout: 15_000, message: 'la finestra normale è tornata' }).toBe(1);
 });
 
-// Un file che scende piano: abbastanza da restare in corso mentre lo si usa.
-async function serverLento() {
-  const srv = createServer((req, res) => {
-    const pezzo = Buffer.alloc(16 * 1024, 0x61);
-    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pezzo.length * 60,
-      'Content-Disposition': 'attachment; filename="lento-2097.pdf"' });
-    let n = 0;
-    const t = setInterval(() => {
-      if (res.destroyed) { clearInterval(t); return; }
-      res.write(pezzo);
-      if (++n >= 60) { clearInterval(t); res.end(); }
-    }, 1000);
-  });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  return {
-    base: `http://127.0.0.1:${srv.address().port}`,
-    async close() { try { srv.closeAllConnections?.(); } catch (_) {} await new Promise((r) => srv.close(r)); },
-  };
-}
-
 test('riga in corso del pannello degli scaricamenti: Copia link e Mostra negli Scaricamenti', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const srv = await serverLento();
