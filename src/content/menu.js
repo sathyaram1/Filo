@@ -1667,7 +1667,7 @@
       });
       if (varianti) menuDellIcona.set(b, () => apriVarianti(b, sub));
     }
-    if (sub.draggable && sub.id) attachDrag(b, { id: sub.id, source: opts.dropTarget || 'row' });
+    if (sub.draggable && sub.id) Trascina?.attacca(b, { id: sub.id, source: opts.dropTarget || 'row' });
     return b;
   }
 
