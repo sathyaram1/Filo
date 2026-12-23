@@ -796,6 +796,9 @@
   // La riga dell'agente pulito arriva dopo: il suo posto è già riservato, così i bottoni non si spostano sotto il clic.
   async function riempiSpiega(el, comando) {
     if (!el) return;
+    el.textContent = '';
+    el.classList.add('sn-attende');
+    el.setAttribute('aria-label', 'Cerco cosa fa questo comando');
     let r = null;
     try { r = await global.chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.COMANDO_SPIEGA, comando }); } catch (_) {}
     const fa = r && r.ok ? t(r.fa) : '';
