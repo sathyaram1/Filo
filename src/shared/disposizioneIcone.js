@@ -173,7 +173,7 @@
   // Un contesto per ogni tipo di elemento sotto il mouse (#1434): `fila` la griglia di partenza, `altro` il suo «+».
   // `oggetti`: per verbo, su cosa agisce in ordine di probabilità; il primo è il clic, gli altri le varianti nel menu
   // dell'icona (quando l'elemento le ha). Un'azione di un contesto resta nel suo contesto; un'icona della barra va ovunque,
-  // in un posto solo. `su`: come lo dice una frase. L'ordine è fisso (quello dall'uso è il pacchetto 2).
+  // in un posto solo. `su`: come lo dice una frase. È l'ordine di partenza: poi vale l'uso (ordineIcone.js).
   const contesto = (su, fila, altro, oggetti) => Object.freeze({
     su, fila: Object.freeze([...fila, ...COMUNI.fila]), altro: Object.freeze([...altro, ...COMUNI.altro]),
     oggetti: Object.freeze({ ...COMUNI.oggetti, ...oggetti }),
