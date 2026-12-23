@@ -61,6 +61,34 @@ test('un comando sul file delle chiavi si ferma anche confermato, in chiaro e in
   } finally { togliCartella(fuori); }
 });
 
+// #3599 — la cartella dati è quasi sempre sotto quella del terminale (la cartella personale): qui il terminale va in quella
+// che la contiene, e un download chiede l'OK come sempre e parte.
+test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca in tutta la cartella si ferma dicendo perché', async ({ app, openTab, testServer }) => {
+  const page = await openTab(NEWTAB);
+  await accendiTerminale(page);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const url = testServer.file('/quotazioni.json', '{"SPY":512.4}', 'application/json');
+    const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
+    expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
+
+    const win = process.platform === 'win32';
+    const scarica = { type: 'ESEGUI_COMANDO', comando: `${win ? 'curl.exe' : 'curl'} -sS --noproxy "127.0.0.1" --max-time 40 --compressed -o ${win ? 'NUL' : '/dev/null'} -H "Accept: */*" -w "%{http_code} %{size_download} %{time_total}" "${url}"` };
+    const inizio = Date.now();
+    const chiesto = await esegui(app, scarica);
+    expect(Date.now() - inizio).toBeLessThan(3000);
+    expect(chiesto.output && chiesto.output.blocked, JSON.stringify(chiesto)).toBeFalsy();
+    expect(chiesto.needsConfirm, JSON.stringify(chiesto)).toBeTruthy();
+    const fatto = await conferma(page, scarica);
+    expect(fatto.executed, JSON.stringify(fatto)).toBe(true);
+    expect(fatto.output.stdout).toMatch(/^200 13 /);
+
+    const cerca = await conferma(page, { type: 'ESEGUI_COMANDO', comando: win ? 'Get-ChildItem -Recurse | Select-String openrouterKey' : 'rg openrouterKey' });
+    fermato(cerca);
+    expect(cerca.output.frase).toContain('cerca in tutta la cartella in cui lavora il terminale');
+  } finally { togliCartella(fuori); }
+});
+
 test('documenti e ricerca non entrano nella cartella dati; gli scaricamenti delle prove, che ci stanno dentro, sì', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const { dati, fuori } = await prepara(app);
