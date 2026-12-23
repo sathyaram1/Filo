@@ -29,6 +29,7 @@ namespace FiloWlan {
     public List<string> Vicine;
     public List<Vista> Scansione;
     public string Attuale;
+    public int Mhz;
     public bool Confermato;
   }
   public static class Wlan {
