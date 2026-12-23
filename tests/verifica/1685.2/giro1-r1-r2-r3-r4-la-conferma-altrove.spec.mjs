@@ -1,6 +1,6 @@
 // #1685.2, giro 1 — quello che resta fuori posto in una home quando la conferma è già finita altrove: il popup ancora
 // aperto (r1), l'esito che nessuno scrive perché la home dell'OK se n'è andata (r2), la nota del guasto sotto la
-// ricevuta (r3).
+// ricevuta (r3); e la ripresa persa quando la chat si riapre fra le due risposte (r4).
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { join } from 'node:path';
