@@ -1291,11 +1291,18 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     }
     throw e;
   } finally {
-    turno.chiuso = !fermato;
-    togliTurno(reasoningReqId, turno);
+    if (!riparti) {
+      turno.chiuso = !fermato;
+      togliTurno(reasoningReqId, turno);
+    }
     if (filo && typeof filo.fissaCoda === 'function') filo.fissaCoda(resiCoda);
   }
+  if (riparti) {
+    volo.ripresa = { messaggi: threadMessages.slice(indiceDomanda + 1), rawActions, renderedActions, proposte, passi, idChiamate, compito, famiglie };
+    return null;
+  }
   const azioniNelGiro = renderedActions.length;
+  await famiglie.segnaPronte(compito);
   // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
   await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
   PerimetroCompiti.salva(compito);
