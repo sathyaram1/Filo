@@ -71,7 +71,7 @@ test('le sessioni fuori intervallo si rifiutano dicendo l\'intervallo, senza cor
   }
   // Gli estremi sono validi, e la virgola all'italiana si legge.
   assert.equal(RS.valida({ maxSessions: 1 }).valori.maxSessions, 1);
-  assert.equal(RS.valida({ maxSessions: '20' }).valori.maxSessions, 20);
+  assert.equal(RS.valida({ maxSessions: '40' }).valori.maxSessions, 40);
   assert.equal(RS.valida({ maxSessions: ' 6 ' }).valori.maxSessions, 6);
   assert.equal(RS.valida({ maxSessions: '2,0' }).valori.maxSessions, 2);
 });
