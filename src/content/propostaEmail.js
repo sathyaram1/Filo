@@ -269,6 +269,8 @@
   document.addEventListener('focusout', (e) => {
     if (corrente && bersaglio(e) === corrente.el) chiudi();
   }, true);
+  // Tornando alla pagina il campo riprende il fuoco subito, nello stesso giro: dopo, a darglielo è la pagina.
+  window.addEventListener('focus', (e) => { if (e.target === window) setTimeout(() => { sospeso = null; }, 0); }, true);
 
   // I riquadri di un'altra origine con dentro un campo seguito, per segno: si rimisurano finché hanno il fuoco.
   const riquadri = new Map();
