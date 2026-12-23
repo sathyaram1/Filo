@@ -152,10 +152,13 @@ async function home(app) {
   throw new Error('home non trovata');
 }
 
+// La bolla di QUESTA domanda: con `.last()` la risposta di prima passerebbe per quella nuova.
 async function chiedi(pagina, testo) {
+  const bolle = pagina.locator('.dash-bubble-filo');
+  const prima = await bolle.count();
   await pagina.locator('#input').fill(testo);
   await pagina.locator('#sendBtn').click();
-  return pagina.locator('.dash-bubble-filo').last();
+  return bolle.nth(prima);
 }
 
 const posto = (app) => app.evaluate(() => globalThis.SN_INGRESSO_MAIN.posto());
