@@ -123,4 +123,4 @@ function preparaSuggerimento(parentWin) {
   if (parentWin && !parentWin.isDestroyed()) ensureWin(parentWin);
 }
 
-module.exports = { showTooltip, hideTooltip, preparaSuggerimento };
+module.exports = { showTooltip, hideTooltip, preparaSuggerimento, xDentro };
