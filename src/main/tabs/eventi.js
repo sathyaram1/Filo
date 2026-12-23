@@ -355,7 +355,11 @@ class EventiSchede {
         if (tab.isInternal === false) this._esternoDallaPagina(wc, tab.id, url, undefined, { navigazione: true });
         else fermaNavigazione(url, { win: this.win, wc });
         // Una scheda nata per un collegamento che rimbalza sull'invito o sulla posta resterebbe bianca (#664 giro 2).
-        if (event.isMainFrame !== false && !tab._everNavigated && !tab.isInternal) setImmediate(() => this._dropTab(tab));
+        if (event.isMainFrame !== false && !tab._everNavigated && !tab.isInternal) {
+          // Nascosta, se ne va dopo che l'app è stata chiesta: buttata prima porterebbe via anche la richiesta (#3254).
+          if (wc._filoInGiudizio) wc._filoInGiudizio.aspetta(() => this._dropTab(tab), null, { senzaPagina: true });
+          else setImmediate(() => this._dropTab(tab));
+        }
         return;
       }
       // #590 — un redirect è un cambio d'indirizzo come gli altri: senza, un
