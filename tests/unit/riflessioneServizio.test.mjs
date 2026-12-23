@@ -97,7 +97,7 @@ test('una ricerca a vuoto diventa una parola imparata, con la sua fonte; senza r
   const cerca = () => servizio('codaFilo').cerca('corrente', { incognito: false });
   const trovata = await cerca();
   assert.equal(trovata.pagine.length, 1, 'la stessa ricerca adesso trova la voce');
-  assert.deepEqual(trovata.imparata, { parola: 'corrente', a: 'enel energia' });
+  assert.deepEqual(trovata.imparate, [{ chiave: 'corrente = enel energia', parola: 'corrente', a: 'enel energia' }]);
   await Registro.annulla(r.voci[0].cambi[0], { via: 'interfaccia', dove: 'newtab' });
   assert.equal((await cerca()).pagine.length, 0, 'annullata, torna com’era');
 });
