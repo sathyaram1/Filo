@@ -18,7 +18,7 @@ function voceDa(input, { daScheda = false } = {}) {
   if (host.startsWith('[')) return host;
   // Una macchina senza punto (localhost, il NAS) sì; un dominio di primo livello detto nudo («https://com») no. Con la
   // porta o da una scheda aperta è una macchina di casa che si chiama così («casa:8123»), e la voce copre solo lei.
-  if (!host.includes('.')) return dominioDiPrimoLivello(host) && !daScheda && !conPorta(input) ? '' : host;
+  if (!host.includes('.')) return dominioDiPrimoLivello(host) && !daScheda && !porta ?'' : host;
   const sotto = getDomainInfo(`a.${host}`, { soloPsl: true });
   return sotto && sotto.registrable === `a.${host}` ? '' : host;
 }
