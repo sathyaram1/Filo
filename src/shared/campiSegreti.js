@@ -217,7 +217,10 @@
       return [];
     }
 
-    function campoSegreto(el) {
+    const campoSegreto = (el) => (!!el && CAMPO_CON_VALORE.test(el.tagName) && riempitoDaFilo(el)) || segretoDiSuo(el);
+
+    // Per quello che il campo è, chiunque l'abbia scritto: è il giudizio di chi decide se Filo può scriverci.
+    function segretoDiSuo(el) {
       if (segretoDaSe(el)) return true;
       const sorelle = caselleSorelle(el);
       if (sorelle.length < 2) return false;
