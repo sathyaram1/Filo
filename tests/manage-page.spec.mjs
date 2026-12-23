@@ -502,13 +502,14 @@ test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il
   await expect(campo).toBeEnabled();
   await expect(campo).toHaveValue('6');
   // I limiti vengono dal registro, non dall'HTML.
-  await expect(campo).toHaveAttribute('max', '20');
+  await expect(campo).toHaveAttribute('max', '40');
 
-  await campo.fill('12');
+  await campo.fill('40');
   await page.locator('#mgMaxSessionsSave').click();
   await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
-  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
-  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 40 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(40);
+  await expect(campo).toHaveValue('40');
 
   // Invio salva come il pulsante: due strade, una cosa sola.
   await campo.fill('3');
@@ -522,17 +523,17 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadSessions());
 
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await page.locator('#mgMaxSessions').fill(storto);
     await page.locator('#mgMaxSessionsSave').click();
-    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   }
   // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
   // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
   await page.locator('#mgMaxSessions').fill('');
   await page.locator('#mgMaxSessions').pressSequentially('tre');
   await page.locator('#mgMaxSessionsSave').click();
-  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   // Niente è partito: sul server è rimasto il valore di prima.
   expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);

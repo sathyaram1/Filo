@@ -206,6 +206,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo riquadri] testoDellaSelezione.js', e); }
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo riquadri] extractContext.js', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo riquadri] gesto.js', e); }
+  try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo riquadri] editorDelSito.js', e); }
   try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo riquadri] gestoDiScorrimento.js', e); }
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo riquadri] avvisiTempo.js', e); }
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo riquadri] azioniMessaggio.js', e); }

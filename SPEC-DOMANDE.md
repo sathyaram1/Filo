@@ -1484,7 +1484,7 @@ segreti `CC_ROUTINE_FIRE_TOKEN_RISERVATI` e `_B`. Con un id (voce non spenta da
 `riservatiOff`, account non escluso) i compiti senza feedback sono suoi: A/B non
 li contano e i biglietti delle chiavi normali non li danno; li accende lei,
 alternando gli account, con pausa, spenti e crediti come le voci server e il
-tetto `riservatiTetto` (assente = quello comune), anche per le sessioni partite
+tetto `riservatiTetto` (assente = 20), anche per le sessioni partite
 a mano. La voce del manutentore accende la sua routine invece della normale, e
 la sessione prende l'ambiente dei riservati dal legame, qualunque chiave abbia
 nel prompt. Senza id, o spenta, tutto va come sopra. Gestione → Automazioni la

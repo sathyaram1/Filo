@@ -38,8 +38,22 @@ non è una domanda per l'owner: va al manutentore, nel rilascio con
 `--processo` (contratto del worker). Nemmeno quale lavoro fare prima e quale
 dopo (D-149) o «conviene fare questo lavoro?» (D-224) sono domande: la
 risposta è farlo, perché fermarsi a chiedere costa di più, e un lavoro grosso
-diventa un feedback suo per più avanti. Chi smista le chiuderebbe da sé col
-registro. All'owner arrivano solo le scelte vere.
+diventa un feedback suo per più avanti.
+
+Una scelta di **sola ottimizzazione** non si chiede mai (D-339). È un
+compromesso fra risorse tecniche (memoria, tempo di risposta, durata delle
+prove, spazio su disco, banda, numero di chiamate, quota degli agenti) in cui
+ogni opzione dà lo stesso risultato all'utente e si cambia dopo con poco
+lavoro. Decide chi lavora, coi numeri misurati, e nel report scrive una riga
+con la scelta. La D-456 non andava aperta: preparare prima lo strato dei
+riquadri, 45 MB di memoria contro 400 ms di attesa. Restano all'owner i dati
+dell'utente, la sicurezza, il gusto e l'aspetto, cosa fa il prodotto, le spese
+sue in denaro, le scelte difficili da disfare. Una domanda che mescola le due
+cose resta sua: meno chiamate al modello, ma un testo cancellato che il modello
+vede ancora (D-427).
+
+Queste domande chi smista le chiuderebbe da sé col registro. All'owner arrivano
+solo le scelte vere.
 
 Prima di chiedere cerca nel registro delle decisioni già prese:
 `node scripts/domanda.mjs registro <poche parole>`. Se un principio risponde,

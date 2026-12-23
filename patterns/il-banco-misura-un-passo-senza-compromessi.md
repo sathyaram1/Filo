@@ -4,8 +4,8 @@
 
 Un lavoro che vuole rendere Filo più veloce o più leggero si misura col banco delle prestazioni (#3182), prima e dopo:
 il passo vale se **nessun numero peggiora oltre il rumore e almeno uno migliora**. Più veloce ma con più memoria non è
-un passo senza compromessi: diventa un'impostazione con la stima accanto (`filo_design.txt` § GESTIONE DEI MODELLI,
-stesso metodo) o una domanda all'owner.
+un passo senza compromessi: lo decide chi lavora, coi numeri del banco, e il report porta la scelta in una riga
+(CLAUDE.md § Iniziativa, «Trade-off di costo»). Non è una domanda all'owner.
 
 ## Comandi
 

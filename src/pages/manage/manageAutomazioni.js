@@ -532,12 +532,13 @@
     const SESSIONS_GET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_GET) || 'automation_sessions_get';
     const SESSIONS_SET = (window.SN_MSG?.MSG?.AUTOMATION_SESSIONS_SET) || 'automation_sessions_set';
     const RS = window.SN_ROUTINE_SESSIONI;
-    // I limiti del campo vengono dal registro, non dall'HTML: scritti in due
+    // I limiti dei due campi vengono dal registro, non dall'HTML: scritti in due
     // posti divergono e vince quello sbagliato.
-    if (mgMaxSessions && RS) {
+    for (const campo of RS ? [mgMaxSessions, mgRiservatiTetto] : []) {
+      if (!campo) continue;
       const { min, max } = RS.limiti();
-      mgMaxSessions.min = String(min);
-      mgMaxSessions.max = String(max);
+      campo.min = String(min);
+      campo.max = String(max);
     }
 
     let sessionsState = RS ? RS.leggiDoc({}) : null;

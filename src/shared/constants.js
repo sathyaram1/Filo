@@ -200,7 +200,8 @@
     // campo `maxSessions`). Intervallo SUO, non quello dei bilanci qui sopra:
     // uno zero sarebbe un interruttore master di nascosto, e quello esiste già.
     MAX_SESSIONS_MIN: 1,
-    MAX_SESSIONS_MAX: 20,
+    // Il massimo è lo stesso del server (policy.MAX_SESSIONS_LIMIT): una prova del server li confronta.
+    MAX_SESSIONS_MAX: 40,
     // Il freno d'emergenza dell'owner (SPEC-MANUTENTORE § 2): il server, senza il campo, ne lascia 20; quante ne
     // lavorano davvero lo sceglie il manutentore sotto questo numero.
     MAX_SESSIONS_DEFAULT: 20,
