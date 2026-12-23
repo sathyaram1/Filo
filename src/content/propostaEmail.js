@@ -219,8 +219,10 @@
   function inizia(el) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
-    const cliccato = sospeso === el || (recente(gesto) && nelCampo(gesto, el));
-    corrente = { el, dati, firma: '', muto: false, cliccato, ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
+    const ripreso = sospeso && sospeso.el === el ? sospeso : null;
+    const cliccato = !!ripreso || (recente(gesto) && nelCampo(gesto, el));
+    // Col segno di prima il main sa già dov'è il riquadro: con uno nuovo la proposta sparirebbe un attimo sotto il dito.
+    corrente = { el, dati, firma: '', muto: false, cliccato, ancora: ripreso ? ripreso.ancora : chiave(), timer: setInterval(passo, PASSO_MS) };
     el.addEventListener('input', suInput, true);
   }
 
