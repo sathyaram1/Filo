@@ -92,9 +92,69 @@ test('le origini: solo http e https, mai un indirizzo inventato', () => {
   for (const u of ['javascript:alert(1)', 'file:///etc/passwd', 'filo://password/', 'due parole', '', 'https://']) assert.equal(CSV.origineDi(u), '', u);
 });
 
-test('Luhn e circuito', () => {
-  assert.equal(K.luhn('4242 4242 4242 4242'), true);
-  assert.equal(K.luhn('4242 4242 4242 4241'), false);
-  assert.equal(K.luhn('0000000000000000'), false);
-  assert.deepEqual(['4242', '5555', '378282', '2720'].map(K.circuito), ['Visa', 'Mastercard', 'American Express', 'Mastercard']);
+test('un numero di carta vero e il suo circuito, con la regola che copre le carte verso i modelli', () => {
+  assert.equal(K.cartaVera('4242 4242 4242 4242'), true);
+  assert.equal(K.cartaVera('4242 4242 4242 4241'), false);
+  assert.equal(K.cartaVera('0000000000000000'), false);
+  assert.equal(K.cartaVera('424242424242'), false, 'dodici cifre buone per la somma, ma una Visa ne ha di più');
+  assert.deepEqual(['4242', '5555', '378282', '2720', '3530', '9999'].map(K.circuito), ['Visa', 'Mastercard', 'American Express', 'Mastercard', 'JCB', 'Carta']);
+});
+
+test('il campo di testo prima della password è il nome utente anche se il sito lo chiama in un altro modo, o in nessuno', () => {
+  const PW = { type: 'password' };
+  for (const c of [{ label: 'Codice fiscale' }, { name: 'codiceCliente' }, { label: 'Numero di telefono', type: 'tel' }, { label: 'Matricola' }, { name: 'account' },
+    { label: 'Codice titolare' }, { label: 'Codice di accesso' }, {}, { name: 'ctl00_txt1' }, { autocomplete: 'tel', type: 'tel' }]) {
+    assert.deepEqual(modulo(c, PW), ['identificativo', 'password'], JSON.stringify(c));
+  }
+  assert.deepEqual(modulo({ label: 'Codice utente' }, { label: 'Codice azienda' }, PW)[0], 'identificativo', 'chi è conta più di dove sta');
+  assert.deepEqual(modulo({ name: 'username' }, { label: 'Dominio' }, PW), ['utente', '', 'password']);
+  assert.deepEqual(modulo({ name: 'coupon' }, PW), ['', 'password']);
+  assert.deepEqual(modulo({ label: 'Codice di verifica' }, PW), ['', 'password'], 'un codice usa e getta non è un nome');
+  // Il primo di due passi: da solo, e solo se il suo nome dice un'identità.
+  assert.deepEqual(modulo({ label: 'Codice fiscale' }), ['identificativo']);
+  assert.deepEqual(modulo({ name: 'domanda' }), ['']);
+  assert.deepEqual(modulo({ label: 'Codice fiscale' }, { label: 'Data di nascita' }), ['', '']);
+});
+
+test('una password mostrata in chiaro dal sito resta una password', () => {
+  for (const c of [{ autocomplete: 'current-password' }, { name: 'password' }, { id: 'loginPassword' }, { label: 'Kennwort' }, { name: 'x1', eraPassword: true }]) assert.equal(tipo(c), 'password', JSON.stringify(c));
+  assert.equal(tipo({ name: 'nuova_password' }), 'nuova-password');
+  for (const c of [{ label: 'Suggerimento per la password' }, { label: 'Email per recuperare la password', name: 'email' }, { name: 'cvv', eraPassword: true }]) assert.notEqual(tipo(c), 'password', JSON.stringify(c));
+});
+
+test('un codice coperto dai puntini non è la password del sito, in nessuna lingua dell’elenco condiviso', () => {
+  for (const label of ['Código de seguridad', 'Code de sécurité', 'Cryptogramme', 'Sicherheitscode', 'Codice di verifica', 'Codice monouso', 'Kartenprüfnummer',
+    'CVV', 'Verification code', 'Code reçu par SMS', 'Einmalpasswort']) assert.equal(tipo({ type: 'password', label }), '', label);
+  assert.equal(tipo({ type: 'password', name: 'securityCode' }), '');
+  for (const label of ['PIN', 'Codice PIN (5 cifre)', 'Password']) assert.equal(tipo({ type: 'password', label }), 'password', label);
+});
+
+test('con «Cognome» accanto «Nome» è solo il nome; «Nome e cognome» resta intero', () => {
+  const resto = [{ label: 'Indirizzo' }, { label: 'CAP' }];
+  assert.deepEqual(modulo({ label: 'Nome' }, { label: 'Cognome' }, ...resto).slice(0, 2), ['indirizzo.nome', 'indirizzo.cognome']);
+  assert.equal(modulo({ label: 'Nome e cognome' }, ...resto)[0], 'indirizzo.completo');
+  assert.equal(modulo({ label: 'Nome' }, ...resto)[0], 'indirizzo.completo');
+});
+
+test('il numero civico in un campo suo: si riconosce, entra nella via e ne esce', () => {
+  const con = (c) => modulo({ label: 'Via' }, c, { label: 'CAP' })[1];
+  for (const c of [{ label: 'Numero civico' }, { name: 'civico' }, { label: 'N.' }, { label: 'Hausnummer' }, { name: 'street_number' }]) assert.equal(con(c), 'indirizzo.civico', JSON.stringify(c));
+  assert.equal(modulo({ label: 'Via e numero civico' }, { label: 'Città' }, { label: 'CAP' })[0], 'indirizzo.via');
+  assert.notEqual(modulo({ label: 'Città' }, { label: 'Numero' }, { label: 'Via' }, { label: 'CAP' })[1], 'indirizzo.civico');
+  assert.equal(K.conCivico('Via Roma', '128'), 'Via Roma 128');
+  assert.equal(K.conCivico('Via Roma 128', '128'), 'Via Roma 128');
+  for (const [via, strada, civico] of [['Via Roma 128', 'Via Roma', '128'], ['Via 4 Novembre 12/A', 'Via 4 Novembre', '12/A'], ['Via Roma, 12 bis', 'Via Roma', '12 bis'],
+    ['Via Roma n. 7', 'Via Roma', '7'], ['10 rue de la Paix', 'rue de la Paix', '10'], ['Via 25 Aprile', 'Via 25 Aprile', undefined]]) {
+    assert.deepEqual([K.valoriPer('indirizzo.via', { via }, 'via')[0], K.valoriPer('indirizzo.civico', { via })[0]], [strada, civico], via);
+    assert.equal(K.valoriPer('indirizzo.via', { via })[0], via);
+  }
+});
+
+test('la provincia italiana si trova in sigla, per nome e nei due modi insieme', () => {
+  const p = K.valoriPer('indirizzo.provincia', { provincia: 'FC', paese: 'Italia' });
+  assert.equal(p[0], 'FC');
+  for (const v of ['Forlì-Cesena', 'Forlì-Cesena FC', 'FC Forlì-Cesena']) assert.ok(p.includes(v), v);
+  assert.equal(K.valoriPer('indirizzo.provincia', { provincia: 'Reggio nell\'Emilia' }, 'sigla')[0], 'RE');
+  assert.deepEqual(K.valoriPer('indirizzo.provincia', { provincia: 'CA', paese: 'Stati Uniti' }), ['CA'], 'la California non è Cagliari');
+  assert.equal(K.valoriPer('indirizzo.paese', { paese: 'Italia' }, 'sigla')[0], 'IT');
 });
