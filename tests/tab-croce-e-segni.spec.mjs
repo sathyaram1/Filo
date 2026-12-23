@@ -90,6 +90,38 @@ test('un clic sul segno del microfono torna alla riunione, che resta aperta; la 
   await expect(shell.locator('.tab')).toHaveCount(8);
 });
 
+// L'audio non rimisura la fila (#431.2): il ridisegno della sola scheda non deve riportare i segni che la misura aveva ridotto.
+test('la riunione che da dietro comincia a suonare, si silenzia, tace o cambia colore tiene nome e X', async ({ app, shell, openTab, testServer }) => {
+  const [id] = await fila(app, shell, openTab, testServer, [{ stato: {}, usati: ['audio', 'video'] }]);
+  const tab = shell.locator(`.tab[data-id="${id}"]`);
+  await expect(tab).toHaveClass(/segni-stretti/);
+  const cambi = [
+    [{ audible: true }, '.audio-ind', 1],
+    [{ muted: true }, '.mute-ind', 1],
+    [{ muted: false }, '.audio-ind', 1],
+    [{ audible: false }, '.tab-alert', 0],
+    [{ audible: true, identityColor: 'rgb(200, 40, 40)' }, '.audio-ind', 1],
+  ];
+  for (const [stato, segno, quanti] of cambi) {
+    await shell.mouse.move(600, 400);
+    await app.evaluate(({ BrowserWindow }, { id, stato }) => {
+      const t = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs;
+      Object.assign(t.tabs.find((x) => x.id === id), stato);
+      t._broadcast();
+    }, { id, stato });
+    await expect(tab.locator(segno)).toHaveCount(quanti, { timeout: 5_000 });
+    const ico = await tab.locator('.favicon').boundingBox();
+    await shell.mouse.move(ico.x + 4, ico.y + 8);
+    await dueFotogrammi(shell);
+    const s = await leggi(shell, id);
+    const dove = `${JSON.stringify(stato)}: ${JSON.stringify(s)}`;
+    expect(s.x, dove).not.toBeNull();
+    expect(Math.abs(s.x.right - s.nome.right), dove).toBeLessThanOrEqual(0.5);
+    expect(s.coperti, dove).toEqual([]);
+    await expect(tab.locator('.title'), dove).not.toHaveClass(/illeggibile/);
+  }
+});
+
 test('a ogni larghezza la X o il lucchetto c\'è solo dove il nome la contiene, e non copre mai un segno', async ({ app, shell, openTab, testServer }) => {
   const paese = { proxy: { country: 'us', tier: null } };
   const casi = [RIUNIONE, CHAT, OSSERVATA, BLOCCATA, { ...CHAT, stato: paese }, { ...RIUNIONE, stato: { audible: true, ...paese } }, { stato: { audible: true } }];
