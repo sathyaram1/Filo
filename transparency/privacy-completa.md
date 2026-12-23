@@ -107,7 +107,7 @@ Le parti del server non stanno tutte nello stesso posto:
 - **Gli allegati dei feedback** stanno negli Stati Uniti, in Carolina del Sud, nella regione us-east1 di Google. Sono gli screenshot e i file che alleghi, e partono già cifrati. Li tiene un contenitore di file separato dal database.
 - **Le identità** stanno negli Stati Uniti, e ci restano anche dopo il database. Sono l'identità anonima di ogni installazione e, se fai il login con Google, la tua email e il tuo nome. Le tiene il servizio di accesso di Firebase, che gira solo lì e non si può spostare.
 
-All'avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c'è un invito che lo aspetta. Prima di scaricare una versione nuova legge l'impronta dei suoi file che il server ha registrato quando è uscita. Queste richieste non contengono niente di tuo, oltre all'indirizzo IP che ogni richiesta in rete porta con sé.
+All'avvio Filo si presenta al server con la sua identità anonima, legge la configurazione condivisa e lo stato dei suoi crediti; il primo giorno chiede anche se c'è un invito che lo aspetta. Prima di scaricare una versione nuova legge l'impronta dei suoi file che il server ha registrato quando è uscita. A ogni controllo degli aggiornamenti, e prima di installarne uno, legge l'elenco delle versioni ritirate. Queste richieste non contengono niente di tuo, oltre all'indirizzo IP che ogni richiesta in rete porta con sé.
 
 ## I feedback
 
