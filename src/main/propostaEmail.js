@@ -603,15 +603,26 @@ async function daContenuto(msg, sender) {
   }
   let s = null;
   try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
-  const email = emailAccount();
-  const si = !!email && ammessa(sender, s);
+  const opz = opzioni(s);
+  const incognito = inIncognito(sender);
+  // A campo vuoto non c'è niente da proporre: il content script smette di misurarlo finché l'utente non ci rientra.
+  const si = paginaWeb(sender) && righeDi({ frame, origine: origineDi(frame), incognito, ...d, valore: '', pieno: false }, opz).length > 0;
   const p = propostaDi(wc, { crea: si });
   if (!si || !p) {
     if (p) p.via(wc, frame, d, { subito: true });
     return { ok: true, segui: false };
   }
-  p.campo(wc, frame, d, { email, tema: temaDi(s), incognito: inIncognito(sender) });
+  p.campo(wc, frame, d, { opz, tema: temaDi(s), incognito });
   return { ok: true, segui: true };
+}
+
+// Quante voci ci sono per questo campo, per il tasto destro della pagina: mai quali.
+async function quante(sender, tipo) {
+  if (!K.TIPI.has(tipo) || !paginaWeb(sender)) return 0;
+  let s = null;
+  try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
+  const frame = sender.frame;
+  return righeDi({ frame, origine: origineDi(frame), incognito: inIncognito(sender), tipo, forma: '', valore: '', digitato: false, pieno: false, utente: '' }, opzioni(s)).length;
 }
 
 // Una proposta a schermo segue le impostazioni di adesso, da dovunque cambino: spenta (anche solo in incognito) va
