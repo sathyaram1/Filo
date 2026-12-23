@@ -30,7 +30,7 @@
     perdeModifiche: 'butta via per sempre delle modifiche o dei salvataggi di git che non hai salvato altrove',
     registro: 'cambia da dove arrivano i pacchetti: quelli installati dopo vengono da quell\'indirizzo',
   });
-  const simile = (k) => `installa un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
+  const simile = (k, lancia) => `${lancia ? 'scarica e lancia subito' : 'installa'} un pacchetto dal nome simile a «${k}», molto più usato: controlla di averlo scritto giusto`;
 
   const metti = (det, costo, motivo) => ({ ...det, costo, motivoCosto: motivo });
   const almeno = (det, costo, motivo) => (costoDi(det) >= costo ? det : metti(det, costo, motivo));
