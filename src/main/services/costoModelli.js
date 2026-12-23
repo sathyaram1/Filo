@@ -64,6 +64,14 @@ function finestra(model) {
   return base !== id && Object.prototype.hasOwnProperty.call(f, base) ? f[base] : null;
 }
 
+// Cosa legge e cosa scrive un modello (`architecture` del catalogo) dall'ultimo listino letto, o null se non si sa.
+function modalita(model) {
+  const id = String(model || '').trim();
+  const voci = (ultimo && ultimo.testo) || [];
+  const m = voci.find((x) => x.id === id) || voci.find((x) => x.id === id.replace(/:(nitro|floor|online)$/i, ''));
+  return (m && m.architecture) || null;
+}
+
 // Il listino in memoria, rifatto ogni sei ore. OpenRouter muto: vale l'ultimo letto, se c'è; altrimenti null, e si
 // riprova al più una volta al minuto.
 async function listino({ forza = false } = {}) {
