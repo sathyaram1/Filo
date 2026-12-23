@@ -268,8 +268,9 @@
     if (!c || !c.tratti.length) return;
     const L = 300;
     const H = 56;
-    const px = (t) => (((t - c.da) / (c.a - c.da)) * L).toFixed(1);
-    const py = (l) => (H - 2 - (l / 100) * (H - 4)).toFixed(1);
+    const decimo = (x) => Math.round(x * 10) / 10;
+    const px = (t) => decimo(((t - c.da) / (c.a - c.da)) * L);
+    const py = (l) => decimo(H - 2 - (l / 100) * (H - 4));
     const riga = (p) => p.map(([t, l], i) => `${i ? 'L' : 'M'}${px(t)} ${py(l)}`).join('');
     const area = (p) => `${riga(p)}L${px(p[p.length - 1][0])} ${H}L${px(p[0][0])} ${H}Z`;
     const punti = c.tratti.flatMap((t) => t.punti.map((p) => ({ t: p[0], l: p[1], carica: t.carica })));
