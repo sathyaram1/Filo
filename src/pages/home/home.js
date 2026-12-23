@@ -297,6 +297,12 @@
     if (inCorso.has(page.id)) return;
     inCorso.add(page.id);
     try {
+      const ok = await window.SN_CONFIRM_UI.confirm({
+        title: I18n.t('home_dimentica_title'),
+        parti: [I18n.t('home_dimentica_prima'), { citazione: String(page.title || page.url || '') }, I18n.t('home_dimentica_dopo')],
+        okLabel: I18n.t('home_menu_dimentica'),
+      });
+      if (ok !== true) return;
       const r = await send({ type: MSG.DIMENTICA_PAGINA_TOLTA, id: page.id });
       tolte = r?.tolte || tolte.filter((p) => p.id !== page.id);
       render();
