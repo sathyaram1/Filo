@@ -102,5 +102,5 @@
     return testo;
   }
 
-  global.SN_CLIPBOARD = { chiave, normalizza, etichetta, testoConferma };
+  global.SN_CLIPBOARD = { chiave, normalizza, etichetta, origine, peso, entroITetti, testoConferma };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
