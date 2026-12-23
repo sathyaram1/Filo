@@ -755,7 +755,7 @@ async function preparaScaricaFile(action, opzioni) {
   const url = globalThis.SN_URL_NAV.indirizzoChiesto(grezzo);
   if (!/^https?:\/\//i.test(url)) return { executed: false, kept: true, output: { avviato: false, causa: 'indirizzo', url: grezzo } };
   action.url = url;
-  return null;
+  return preparaPulsante(action, opzioni);
 }
 
 // #884 — una scheda chiusa si riapre con l'indirizzo dell'archivio, mai con uno scritto dal modello: il popup la nomina.
