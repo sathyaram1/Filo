@@ -13,7 +13,7 @@ const CASI = {
 };
 
 for (const [caso, gh] of Object.entries(CASI)) {
-  test(`r4${caso}: le istruzioni a mano dicono come far uscire la versione`, async () => {
+  test(`r4 ${caso}: le istruzioni a mano dicono come far uscire la versione`, async () => {
     const dove = mkdtempSync(join(tmpdir(), 'filo-3577-'));
     const righe = [];
     try {
