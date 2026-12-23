@@ -2352,6 +2352,7 @@
       persist();
     });
     $('propostaEmailIncognito').addEventListener('change', persist);
+    for (const id of ['compilaPassword', 'compilaIndirizzi', 'compilaCarte', 'compilaSalva']) $(id).addEventListener('change', persist);
     // Spento, quello già tenuto se ne va (lo cancella il main): il conto accanto al tasto lo deve dire.
     for (const id of ['testoCampiAttivo', 'testoCampiGiorni']) {
       $(id).addEventListener('change', async () => {
