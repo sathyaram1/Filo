@@ -215,7 +215,8 @@ async function genera(descrizione, { settings, gate, proporzioni = '' } = {}) {
     });
   } catch (e) {
     console.warn('[Filo] immagine non creata:', (e && e.message) || e);
-    return { ok: false, immagini: [], riprova: true, reason: fraseErrore(e) };
+    const CE = globalThis.SN_CHAT_ERRORS;
+    return { ok: false, immagini: [], riprova: !CE || CE.riprovareServe(e), reason: fraseErrore(e) };
   }
   const srcs = [];
   for (const u of (r && Array.isArray(r.images)) ? r.images.slice(0, 4) : []) {
