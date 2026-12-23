@@ -4,6 +4,8 @@ import { impostazioni, riempi, salvate } from './helpers/cassaforte.mjs';
 import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const SEGRETO = 'Gatto-Blu-47!';
+// Più della quiete che Filo aspetta prima di chiedere (QUIETE_MS in src/content/credenziali.js), se no il silenzio non prova niente.
+const NIENTE_MS = 6000;
 const modulo = (invio, campi = '<input id="u" name="username"><input id="p" name="password" type="password">') => `<!doctype html><title>Accedi</title>
   <body style="padding:40px"><form id="f" onsubmit="${invio};return false">${campi}<button>Entra</button></form></body>`;
 const dentro = '<!doctype html><title>Dentro</title><body><h1>Ciao</h1></body>';
