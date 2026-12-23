@@ -77,6 +77,30 @@ test('assegnata dal menu dell\'icona agisce sull\'elemento sotto il puntatore, e
   await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('');
 });
 
+test('in Preferenze una combinazione si cambia premendo i tasti, e una presa dice di chi è', async ({ app, openTab }) => {
+  await usa(app, { share: 'Alt+J', search: 'Alt+K', translate: 'G I' });
+  const pref = await openTab('filo://preferences/preferences.html#sec-scorciatoie');
+  const riga = (id) => pref.locator(`#scorciatoieFilo [data-combinazione="${id}"]`);
+  await expect(pref.locator('#scorciatoieFilo [data-combinazione]')).toHaveCount(3);
+  await expect(riga('translate')).toContainText('Traduci (tasto destro)');
+  await riga('share').locator('.sc-tasti').click();
+  await pref.keyboard.press('Alt+K');
+  await expect(riga('share').locator('.sc-errore')).toContainText('«Cerca»');
+  for (const tema of ['light', 'dark']) {
+    await app.evaluate((_e, theme) => globalThis.__filoHandlers.applySettingsUpdate({ theme }), tema);
+    await expect(pref.locator('html')).toHaveAttribute('data-sn-theme', tema).catch(() => {});
+    await riga('share').scrollIntoViewIfNeeded();
+    await pref.screenshot({ path: resolve(SHOTS, `combinazioni-preferenze-${tema}.png`) });
+  }
+  await pref.keyboard.press('Escape');
+  await expect(riga('share')).toContainText('Alt+J');
+  await riga('share').locator('.sc-tasti').click();
+  await pref.keyboard.press('G');
+  await pref.keyboard.press('U');
+  await expect.poll(async () => (await impostazioni(app)).combinazioni.share).toBe('G U');
+  await expect(riga('share')).toContainText('poi');
+});
+
 test('dove l\'azione non esiste un cenno e nient\'altro; tolta, il tasto torna alla pagina', async ({ app, shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   await usa(app, { transcribe: 'Alt+K' });
