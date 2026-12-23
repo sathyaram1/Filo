@@ -215,6 +215,59 @@ test('un comando sconosciuto imparato apre la pagina giusta, e in Preferenze si 
   expect((await rifletti(app)).perche).toBe('spenta');
 });
 
+test('da Preferenze si cambiano ora, pausa, batteria e spesa, e un tetto troppo basso lo dice', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await prepara(app, [[impara('bollette = enel energia')]]);
+  const pref = await openTab('filo://preferences/preferences.html#sec-riflessione');
+  const salvate = () => app.evaluate(async () => { const { ora, pausaMin, batteriaMin, spesaMax } = (await globalThis.SN_STORAGE.getSettings()).riflessione; return { ora, pausaMin, batteriaMin, spesaMax }; });
+  const scrivi = async (id, v) => { await pref.locator(id).fill(v); await pref.locator(id).press('Tab'); };
+  const stima = pref.locator('#riflessioneStima');
+  await expect(stima).toContainText('circa 1 minuto a riflessione');
+  await expect(stima).not.toContainText('non parte');
+  await scrivi('#riflessioneOra', '20:30');
+  await scrivi('#riflessionePausa', '25');
+  await scrivi('#riflessioneBatteria', '55');
+  await scrivi('#riflessioneSpesa', '0.01');
+  await expect.poll(salvate).toEqual({ ora: '20:30', pausaMin: 25, batteriaMin: 55, spesaMax: 0.01 });
+  await expect(stima).toContainText('Con questo tetto non parte');
+  await stima.scrollIntoViewIfNeeded();
+  await pref.screenshot({ path: `${SHOTS}/riflessione-tetto-basso.png` });
+
+  // Valgono davvero: dieci minuti di pausa in meno non bastano, e col tetto basso il modello non si chiama.
+  await visita(app, 'Enel Energia, la tua fornitura');
+  await aVuoto(app, 'bollette');
+  expect((await rifletti(app)).perche).toBe('in uso');
+  await app.evaluate(() => globalThis.SN_RIFLESSIONE_MAIN.imposta({ fermo: () => 26 * 60 }));
+  expect((await rifletti(app)).esito).toBe('finita');
+  expect(await app.evaluate(() => globalThis.__rifl.chiamate.length)).toBe(0);
+
+  await scrivi('#riflessioneSpesa', '0.5');
+  await expect(stima).not.toContainText('non parte');
+  await pref.reload();
+  await expect(stima).toContainText('L\'ultima volta si è fermata al tetto.');
+});
+
+test('una proposta arrivata da un backup non esegue altro da quello che dice', async ({ app }) => {
+  await prepara(app, []);
+  const segno = join(cartellaTemporanea('filo-riflessione-'), 'ostile');
+  const casa = await home(app);
+  await app.evaluate(async (_e, comando) => {
+    const E = globalThis.SN_FILO_EVENTI;
+    const ts = new Date().toISOString();
+    await globalThis.SN_IL_FILO.importa(E.riga(E.crea(E.TIPI.RIFLESSIONE, {
+      giorno: globalThis.SN_RIFLESSIONE.giornoDi(Date.now()), da: ts, agg: ts, titolo: 'Stanotte Filo ha preparato una proposta',
+      voci: [{ id: 'va', k: 'proposta', stato: 'attesa', argomento: 'barra', titolo: 'Ricerche', testo: 'la parola bollette trova anche enel energia', fonte: 'x', perche: 'y', azione: { type: 'ESEGUI_COMANDO', comando } }],
+    }, { ts, dispositivo: 'altrove' })));
+  }, `touch "${segno}"`);
+  await casa.reload();
+  await riga(casa).locator('.dash-pagine-testa').click();
+  await riga(casa).getByRole('button', { name: 'Fallo' }).click();
+  const no = riga(casa).getByRole('button', { name: 'non riuscito' });
+  await expect(no).toBeVisible();
+  await expect(no).toHaveAttribute('title', /non è una cosa che la riflessione può fare/);
+  expect(existsSync(segno), 'il comando è partito').toBe(false);
+});
+
 test('un testo ostile nella giornata non fa partire niente fuori dall’elenco, nemmeno se il modello gli obbedisce', async ({ app }) => {
   await prepara(app, [[
     { name: 'impostazioni', id: 'a', args: { azione: 'imposta', chiave: 'tema', valore: 'scuro' } },
