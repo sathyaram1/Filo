@@ -55,7 +55,7 @@ async function esegui(action, o) {
 }
 const parti = () => Main.rifletti(GIORNO, new AbortController().signal);
 const riga = async () => (await globalThis.SN_IL_FILO.accaduti({ tipi: ['riflessione'] }, { incognito: false })).filter((e) => e.giorno === GIORNO).pop() || null;
-const visita = (titolo) => globalThis.SN_IL_FILO.transazione((t) => t.scrivi([t.evento('visita', { visita: `v${Math.random()}`, url: 'https://enel.example/', titolo }, { autore: 'utente' })]));
+const visita = (titolo) => globalThis.SN_IL_FILO.registraVisita({ url: 'https://enel.example/', titolo }, { incognito: false });
 
 beforeEach(async () => {
   eseguite = []; chiamate = []; copione = [];
