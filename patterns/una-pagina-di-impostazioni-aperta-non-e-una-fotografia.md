@@ -26,6 +26,15 @@ un'eccezione**: resta all'ultimo controllo usato per tutto il tempo che
 l'utente passa altrove, ed è proprio quello su cui va a chiedere a Filo di
 cambiare idea.
 
+**Dove si salva premendo «Salva»** (la Gestione) una modifica resta sullo
+schermo senza essere sul server, anche a cursore altrove: lì la rilettura salta
+ogni campo con una bozza, cioè diverso dall'ultimo valore mostrato per vero, e
+aggiorna gli altri. La regola è una sola per tutta la Gestione
+(`src/pages/manage/manageBozze.js`): un campo di testo o numero nuovo si scrive
+con `mostra`, mai con `.value =`. Prima ogni scheda aveva la sua eccezione (il
+fuoco, un segno acceso scrivendo) e un cambio chiesto in chat cancellava la
+bozza al clic su «Salva» (#2249).
+
 Chi scrive un blocco intero partendo da una fotografia non è solo una pagina.
 Il box che raffina un colore in chat si apre con la mappa dei token di quel
 momento e la mappa si salva intera: deve dire QUALE token ha cambiato, e chi
