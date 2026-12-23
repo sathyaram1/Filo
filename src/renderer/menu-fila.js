@@ -40,8 +40,6 @@
 
   const scrivibile = (t) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
 
-  const MENU = ['fila', 'incognito', 'finestra'];
-
   // Quale menu vale per il punto cliccato, se nessuno se l'è già preso. Vale anche per la fila a schermo intero, che
   // segna i suoi pulsanti della finestra con `data-menu`.
   function menuPer(t) {
