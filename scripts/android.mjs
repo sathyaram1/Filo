@@ -279,7 +279,7 @@ async function aggiornaVerifica(chi, versioni) {
     if (prima) writeFileSync(VERIFICA, prima);
     throw e;
   } finally {
-    via();
+    via(casa);
   }
   console.log('▸ gradle/verification-metadata.xml riscritto: guarda il diff prima di consegnare.');
 }
