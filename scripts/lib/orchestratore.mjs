@@ -412,41 +412,28 @@ async function lanciaDomande(dep, p, f = null, num = '') {
   return false;
 }
 
-/** Le domande dei feedback a parte non ancora aperte: un tentativo fallito si rifà al passo dopo. → quante mancano. */
+/** Le domande dei feedback a parte non ancora aperte: un tentativo fallito si rifà al passo dopo. */
 async function domandeAParte(dep, p, salva) {
-  let mancate = 0;
   for (const d of (p.derivatiAperti || []).filter((x) => x.domandaDaAprire)) {
     // Aperta a mano nel frattempo: il registro lo sa.
     const manca = daAprire(registroDi(dep, p)).aParte.find((f) => chiaveRilievo(f) === d.domandaDaAprire);
     if (!manca || await lanciaDomande(dep, p, manca, d.num)) delete d.domandaDaAprire;
-    else mancate += 1;
     salva(p);
   }
-  return mancate;
 }
 
-/**
- * A lavoro fuso: le domande dei rilievi corretti, sul lavoro, e quelle a parte rimaste indietro. → quante mancano, lette
- * dal registro alla fine: conta anche quella di un rilievo il cui feedback non è mai nato.
- */
-export async function apriDomandeDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
-  await domandeAParte(dep, p, salva);
-  if (daAprire(registroDi(dep, p)).corretti.length) await lanciaDomande(dep, p);
-  const { corretti, aParte } = daAprire(registroDi(dep, p));
-  return corretti.length + (derivati === 'nessuno' ? 0 : aParte.length);
-}
-
-/** Togliendo un lavoro fuso: i feedback rimasti da aprire e poi le domande. → quanti fra gli uni e le altre mancano. */
+/** A lavoro fuso: i feedback e le domande a parte rimasti indietro, poi le domande dei corretti, sul lavoro. → quanti mancano. */
 export async function apriTuttoDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
-  await apriDerivatiDi(dep, p, { derivati, salva });
-  const feedback = derivati === 'nessuno' ? 0 : derivatiDaAprire(p, registroDi(dep, p).derived).filter((d) => !d.domanda).length;
-  return feedback + await apriDomandeDi(dep, p, { derivati, salva });
+  const mancati = await apriDerivatiDi(dep, p, { derivati, salva });
+  if (daAprire(registroDi(dep, p)).corretti.length) await lanciaDomande(dep, p);
+  return mancati + daAprire(registroDi(dep, p)).corretti.length;
 }
 
 /**
  * Apre come feedback i rilievi esterni e messi da parte che il registro della verifica ha e la pratica non ha ancora aperto,
  * ognuno con la sua domanda se ne ha una.
- * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti non aperti.
+ * La usano il motore dopo ogni passo e togli prima di rimuovere il worktree, che quel registro se lo porta via. → quanti rilievi
+ * restano indietro, letti dal registro alla fine: col feedback da aprire, o con la domanda ancora da fare.
  */
 export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
   if (derivati === 'nessuno') return 0;
