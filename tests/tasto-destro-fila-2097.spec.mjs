@@ -38,16 +38,23 @@ test('vuoto della fila: Nuova scheda, Riapri scheda chiusa (la stessa del «+»)
   await expect.poll(() => quante(app)).toBe(n + 2);
   await expect.poll(() => urlAttiva(app)).toMatch(/^http/);
 
-  // Su Windows la zona di trascinamento la tiene il sistema: il suo tasto destro arriva come evento della finestra.
-  const fermato = await app.evaluate(({ BrowserWindow }, s) => {
+  // Su Windows la zona di trascinamento la tiene il sistema: il suo tasto destro arriva come evento della finestra, col
+  // punto in pixel fisici dello schermo. Qui lo schermo è al 125%: il menu deve aprirsi lo stesso sotto il puntatore.
+  const qui = { x: Math.round(spazio.x + spazio.width / 2), y: Math.round(spazio.y + spazio.height / 2) };
+  await shell.evaluate(() => window.filoShell.onMenuDaFuori((d) => { window.__menuDaFuori = d; }));
+  const fermato = await app.evaluate(({ BrowserWindow, screen }, p) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const cb = w.getContentBounds();
+    screen.screenToDipPoint = (q) => ({ x: q.x / 1.25, y: q.y / 1.25 });
     const e = { fermato: false, preventDefault() { this.fermato = true; } };
-    w.emit('system-context-menu', e, { x: cb.x + Math.round(s.x + s.width / 2), y: cb.y + Math.round(s.y + s.height / 2) });
+    w.emit('system-context-menu', e, { x: Math.round((cb.x + p.x) * 1.25), y: Math.round((cb.y + p.y) * 1.25) });
     return e.fermato;
-  }, spazio);
+  }, qui);
   expect(fermato, 'il menu della finestra del sistema non si apre').toBe(true);
   await aspettaGriglia(app, ['Nuova scheda', 'Barra laterale']);
+  const punto = await shell.evaluate(() => window.__menuDaFuori);
+  expect(Math.abs(punto.x - qui.x), `il menu va a ${punto.x}, il puntatore è a ${qui.x}`).toBeLessThanOrEqual(1);
+  expect(Math.abs(punto.y - qui.y)).toBeLessThanOrEqual(1);
   await scegli(app, 'Barra laterale');
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
     .find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.aperta)).toBe(true);
