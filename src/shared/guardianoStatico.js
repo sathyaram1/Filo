@@ -165,18 +165,25 @@
 
   // Una carta ha la forma del suo circuito: prefisso e lunghezza, oltre alla cifra di controllo. Quella da
   // sola la passa un numero lungo su dieci: un video, un ordine, un istante nei log.
-  function cartaValida(raw) {
+  // Con `nome` dice il circuito dal solo prefisso, '' se non ne ha uno noto: prefissi e lunghezze stanno in un elenco solo.
+  // Si ricopia come testo nelle pagine con accanto solo `luhn`: quello che usa sta tutto qui dentro.
+  function cartaValida(raw, { nome = false } = {}) {
     const s = String(raw || '').replace(/[\s-]/g, '');
-    if (!luhn(s)) return false;
+    if (!nome && !luhn(s)) return false;
     const n = s.length;
     const p = (k) => Number(s.slice(0, k));
-    if (s[0] === '4') return n === 13 || n === 16 || n === 19;
-    if ((p(2) >= 51 && p(2) <= 55) || (p(4) >= 2221 && p(4) <= 2720)) return n === 16;
-    if (p(2) === 34 || p(2) === 37) return n === 15;
-    if (p(2) === 36 || p(2) === 38 || p(2) === 39 || (p(3) >= 300 && p(3) <= 305)) return n >= 14;
-    if ((p(4) >= 3528 && p(4) <= 3589) || p(4) === 6011 || p(2) === 62 || p(2) === 65 || (p(3) >= 644 && p(3) <= 649)) return n >= 16;
-    return (p(2) === 50 || (p(2) >= 56 && p(2) <= 69)) && n >= 12;
+    const e = (circuito, lunga) => (nome ? circuito : lunga);
+    if (s[0] === '4') return e('Visa', n === 13 || n === 16 || n === 19);
+    if ((p(2) >= 51 && p(2) <= 55) || (p(4) >= 2221 && p(4) <= 2720)) return e('Mastercard', n === 16);
+    if (p(2) === 34 || p(2) === 37) return e('American Express', n === 15);
+    if (p(2) === 36 || p(2) === 38 || p(2) === 39 || (p(3) >= 300 && p(3) <= 305)) return e('Diners', n >= 14);
+    if (p(4) >= 3528 && p(4) <= 3589) return e('JCB', n >= 16);
+    if (p(2) === 62) return e('UnionPay', n >= 16);
+    if (p(4) === 6011 || p(2) === 65 || (p(3) >= 644 && p(3) <= 649)) return e('Discover', n >= 16);
+    if (p(2) === 50 || (p(2) >= 56 && p(2) <= 58) || p(2) === 63 || p(2) === 67) return e('Maestro', n >= 12);
+    return e('', p(2) >= 56 && p(2) <= 69 && n >= 12);
   }
+  const circuitoDi = (raw) => cartaValida(raw, { nome: true });
 
   // L'host che una scritta NOMINA, se ne nomina uno: un indirizzo intero o un
   // nome di dominio scritto in chiaro.
