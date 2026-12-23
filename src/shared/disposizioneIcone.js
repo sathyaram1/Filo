@@ -753,6 +753,6 @@
     seguiIlNome, RESTA_MS,
     dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
-    valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,
+    valida, migra, applicaPosa, bloccata, conBlocco, aspettoAiuto, posizione, spostate, posaPer,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
