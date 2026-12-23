@@ -39,9 +39,9 @@
     return {
       formato: FORMATO,
       versione: String(versione || ''),
-      note: (Array.isArray(note) ? note : []).filter((n) => n && chiave(n.version)).map((n) => ({
+      note: (Array.isArray(note) ? note : []).filter((n) => n && versioneValida(n.version)).map((n) => ({
         versione: n.version,
-        righe: [...(n.punti || []), ...(n.features || []), ...(n.fixes || [])]
+        righe: [...(n.features || []), ...(n.fixes || [])]
           .map((r) => (typeof r === 'string' ? { testo: r } : r))
           .filter((r) => r && testo(r.testo))
           .map((r) => ({ testo: testo(r.testo), ...(numeriDi(r.segnalazione).length ? { segnalazione: numeriDi(r.segnalazione) } : {}) })),
