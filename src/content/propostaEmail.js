@@ -362,24 +362,23 @@
     if (attivo() !== el) return;
     if (corrente && corrente.el === el) { corrente.muto = false; invia(motivo); return; }
     if (corrente) chiudi();
-    if (!idoneo(el)) return;
-    inizia(el);
+    const tipo = tipoDi(el);
+    if (passaggio !== el) passaggio = null;
+    if (!tipo) return;
+    inizia(el, tipo);
     invia(motivo);
   }
 
-  // Valore, `input` vero (execCommand: lo vedono i framework come una battitura) e `change`.
-  function riempi(el, email) {
-    try { el.focus({ preventScroll: true }); } catch (_) {}
-    try { el.select(); } catch (_) {}
-    let ok = false;
-    try { ok = el.ownerDocument.execCommand('insertText', false, email); } catch (_) { ok = false; }
-    if (!ok || el.value !== email) {
-      try {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, email);
-        el.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertReplacementText', data: email }));
-      } catch (_) { return; }
-    }
-    el.dispatchEvent(new Event('change', { bubbles: true }));
+  // Nel solo campo scelto; poi il fuoco va al prossimo che la stessa voce sa riempire, dove l'utente sceglie di nuovo.
+  function riempi(s, valori, poi) {
+    riempiendo = true;
+    try { M.scrivi(s.el, valori, { esatto: s.tipo === 'password' }); } finally { riempiendo = false; }
+    s.dati.digitato = String(s.el.value || '');
+    try { global.SN_CREDENZIALI && global.SN_CREDENZIALI.riempito(s.el); } catch (_) {}
+    const dopo = poi.length ? M.prossimo(s.el, poi) : null;
+    if (!dopo) return;
+    passaggio = dopo;
+    try { dopo.focus(); } catch (_) {}
   }
 
   window.addEventListener('pointerdown', premuto, true);
