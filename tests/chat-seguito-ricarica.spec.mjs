@@ -107,39 +107,45 @@ const chiudiLaScheda = async (app, shell) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await new Promise((ok) => setTimeout(ok, 1_500));
 };
-const TORNA = {
-  'fermato il turno': { passo: LENTO, fai: async (page) => {
-    await quadratoPronto(page);
-    await page.locator('#stopBtn').click();
-  } },
-  'fallito il turno': { passo: { ...LENTO, errore: 'guasto di prova' }, fai: (page) => expect(page.locator('button', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 }) },
-  'con «Rimetti nella casella»': { passo: LENTO, fai: async (page) => {
-    await page.locator('.dash-bubble-attesa').click({ button: 'right' });
-    await menuDi(page).locator('.sn-menu').getByText('Rimetti nella casella').click();
-  } },
+const FERMATO = { passo: LENTO, fai: async (page) => {
+  await quadratoPronto(page);
+  await page.locator('#stopBtn').click();
+} };
+const FALLITO = {
+  passo: { ...LENTO, errore: 'guasto di prova' },
+  fai: (page) => expect(page.locator('button', { hasText: 'Riprova' })).toBeVisible({ timeout: 15_000 }),
 };
-for (const [come, { passo, fai }] of Object.entries(TORNA)) {
-  for (const foto of [false, true]) {
-    test(`${come}, il seguito ${foto ? 'con la foto ' : ''}torna nella casella e a scheda chiusa non resta nella conversazione`, async ({ app, shell, openTab }) => {
-      test.setTimeout(60_000);
-      try {
-        await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-        await configureModel(app);
-        await copione(app, [passo, { testo: 'Risposta al seguito.' }]);
-        const page = await openTab('filo://newtab/');
-        await seguitoMentreLavora(page, 'seguito ripensato', { foto });
-        await fai(page);
-        await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
-        await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(foto ? 1 : 0);
-        await chiudiLaScheda(app, shell);
-        await expect.poll(() => messaggiDellaChat(app, 'prima domanda')).toContain('user: prima domanda');
-        expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual([]);
-      } finally {
-        await ripristina(app);
-      }
-    });
+// Il turno continua anche a scheda chiusa, e i seguiti si scrivono quando finisce: prima si aspetta la sua risposta.
+const RIMESSO = { passo: LENTO, dopo: 'filo: Prima risposta.', fai: async (page) => {
+  await page.locator('.dash-bubble-attesa').click({ button: 'right' });
+  await menuDi(page).locator('.sn-menu').getByText('Rimetti nella casella').click();
+} };
+const tornaENonResta = ({ passo, fai, dopo = 'user: prima domanda' }, foto = false) => async ({ app, shell, openTab }) => {
+  test.setTimeout(60_000);
+  try {
+    await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+    await configureModel(app);
+    await copione(app, [passo, { testo: 'Risposta al seguito.' }]);
+    const page = await openTab('filo://newtab/');
+    await seguitoMentreLavora(page, 'seguito ripensato', { foto });
+    await fai(page);
+    await expect(page.locator('#input')).toHaveValue('seguito ripensato', { timeout: 10_000 });
+    await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(foto ? 1 : 0);
+    await chiudiLaScheda(app, shell);
+    await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain(dopo);
+    await new Promise((ok) => setTimeout(ok, 1_000));
+    expect((await messaggiDellaChat(app, 'prima domanda')).filter((m) => m.includes('seguito ripensato'))).toEqual([]);
+  } finally {
+    await ripristina(app);
   }
-}
+};
+// Titoli scritti per intero: la prova dei test nuovi li cerca così come sono.
+test('fermato il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FERMATO));
+test('fermato il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FERMATO, true));
+test('fallito il turno, il seguito torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FALLITO));
+test('fallito il turno, il seguito con la foto torna nella casella e a scheda chiusa non resta nella conversazione', tornaENonResta(FALLITO, true));
+test('con «Rimetti nella casella» il seguito a scheda chiusa non resta nella conversazione', tornaENonResta(RIMESSO));
+test('con «Rimetti nella casella» il seguito con la foto a scheda chiusa non resta nella conversazione', tornaENonResta(RIMESSO, true));
 
 test('un seguito tornato nella casella e rimandato sta nella conversazione una volta sola, anche a scheda chiusa', async ({ app, shell, openTab }) => {
   test.setTimeout(60_000);
