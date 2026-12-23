@@ -474,6 +474,13 @@
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
+    BATTERIA: (a) => {
+      const o = a._output || {};
+      if (o.modalita && !o.letto) return { icon: '🔋', text: `${o.gia ? 'Già in modalità' : 'Modalità'} ${globalThis.SN_BATTERIA.nomeModalita(o.modalita).toLowerCase()}` };
+      if (o.programma) return aPezzi('🔋', [o.chiuso ? 'Chiuso · ' : 'Chiesto di chiudersi · ', suo(o.programma)]);
+      if (o.sospesa) return aPezzi('🔋', ['Scheda sospesa · ', suo(o.scheda)]);
+      return { icon: '🔋', text: 'Letti durata e consumi' };
+    },
     BLOCCA_PC: () => ({ icon: '🔒', text: 'Computer bloccato' }),
     PROGRAMMA_PREDEFINITO: () => ({ icon: '⚙️', text: 'Aperte le App predefinite di Windows' }),
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { icon: '⏹', text: 'Registrazione fermata' } : { icon: '⏺', text: 'Registrazione dello schermo avviata' }),
