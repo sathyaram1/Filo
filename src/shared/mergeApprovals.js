@@ -510,6 +510,8 @@
     // Un lavoro locale il giro delle fusioni dal PC non lo prende: il server dice il comando da lanciare.
     // `resta`: è un passo dell'owner, la card non si rilegge via con la frase (#2199.10).
     if (r.result === 'server' && r.esito === 'al_pc') return chiusa({ kind: 'ok', resta: true, text: r.detail ? 'Approvata. ' + String(r.detail) : 'Approvata: il lavoro lo porta su main il tuo PC, alla prossima fusione dei lavori del server.' });
+    // Il blocco è venuto prima delle prove (#3619): col sì il lavoro va a farle, non è ancora fuso.
+    if (r.result === 'server' && r.esito === 'attesa_unit') return chiusa({ kind: 'ok', text: 'Approvata. GitHub prova gli unit sulla fusione con main: se passano, il lavoro si fonde da solo.' });
     // Un'app che cambia regole del server entra in main solo insieme al server (#2199.2).
     if (r.result === 'server' && r.esito === 'rimandato') return chiusa({ kind: 'warn', text: 'Approvata, ma la parte del server non si può fondere adesso e l’app non entra da sola: il lavoro torna alle routine, poi entrano in main insieme.' });
     if (r.result === 'server' && r.esito === 'all_owner') return chiusa({ kind: 'warn', text: 'Approvata, ma il server non lo fonde ancora e l’app non entra da sola: la pratica torna a te, col motivo nella conversazione.' });
