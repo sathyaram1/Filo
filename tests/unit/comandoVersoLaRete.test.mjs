@@ -215,7 +215,7 @@ test('testi lunghi e annidati non rallentano la lettura', () => {
     for (const comando of [`x "git ${'-C '.repeat(400)}"`, `x "${'--a='.repeat(400)}"`, `ls | ${'%{'.repeat(2000)}curl x`, `x ${'('.repeat(2000)}`, `python -c "${"curl 'x' ".repeat(500)}"`]) {
       for (const ctx of Object.values(SHELL)) leggi(comando, ctx);
     }
-  }, { tetto: 150 });
+  }, { tetto: 40 });
   assert.ok(costo.entro, costo.come);
 });
 
