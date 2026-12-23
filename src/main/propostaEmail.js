@@ -350,6 +350,7 @@ class PropostaEmail {
     try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, valori, poi: riga.tipo === 'email' ? [] : poi }); } catch (_) { this.fine(); return; }
     if (riga.tipo === 'email') this._contaRisposta(c, 'accettata', come);
     else {
+      this.sceltaA = Date.now();
       this.catena = { wc: c.wc, origine: c.origine, riga: { tipo: riga.tipo, id: riga.id }, fino: Date.now() + CATENA_MS };
       if (!c.incognito) { try { cassaforte().usata(riga.tipo, riga.id); } catch (_) {} }
     }
