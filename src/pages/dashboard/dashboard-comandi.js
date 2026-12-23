@@ -52,6 +52,7 @@
     '/models': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
     '/modelli': () => { send({ type: MSG.OPEN_OPTIONS, via: 'comando_slash' }); },
     '/sicurezza': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://security/security.html' }); },
+    '/password': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://password/password.html' }); },
     '/preferenze': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://preferences/preferences.html' }); },
     '/editor': () => { send({ type: MSG.OPEN_URL, via: 'comando_slash', url: 'filo://editor/editor.html' }); },
     // #583 — apre la Gestione, dove i feedback li legge solo chi li gestisce:
