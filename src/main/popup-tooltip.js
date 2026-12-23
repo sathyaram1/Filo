@@ -65,7 +65,8 @@ function ensureWin(parentWin) {
       if (!payload || payload.giro !== giro) return;
       const w = Math.max(20, payload.w + 4);
       const h = Math.max(16, payload.h + 4);
-      tipWin.setBounds({ x: tipWin.getBounds().x, y: tipWin.getBounds().y, width: w, height: h });
+      const b = tipWin.getBounds();
+      tipWin.setBounds({ x: posto ? xDentro(posto.x, w, posto.madre) : b.x, y: b.y, width: w, height: h });
       // Nei test resta invisibile: è una finestra a sé (vedi test-window-mode.js).
       hideForTests(tipWin);
       if (!tipWin.isVisible()) tipWin.showInactive();
