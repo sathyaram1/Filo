@@ -159,7 +159,6 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (d.azione === 'riscatta') d = await chiediPosto();
     if (d.azione === 'salva') { await entra(d.r); return { key: d.r.key }; }
     if (d.azione === 'attesa') {
-      // Prima lo stato e poi la chiave: chi guarda in mezzo non legge «sto preparando il tuo accesso».
       walletStore.metteDaParte();
       await segnaAttesa({ ...d, ritorno: true });
       return { frase: fraseSenzaChiave() };
