@@ -274,7 +274,7 @@
     const classi = String(dove || '').split(' ');
     if (!g.sostituisce) {
       pezzi(svg).forEach((el, i) => {
-        for (const c of (classi[i] || '.').split('+')) if (g.parti[c]) lista.push([el, g.parti[c]]);
+        for (const c of (dove === '*' ? 'p' : classi[i] || '.').split('+')) if (g.parti[c]) lista.push([el, g.parti[c]]);
       });
     } else {
       for (const el of pezzi(svg)) { el.style.visibility = 'hidden'; pulisci.push(() => el.removeAttribute('style')); }
