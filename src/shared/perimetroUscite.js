@@ -88,6 +88,13 @@
   // Se lo è davvero lo dicono le fonti della chat (contamina, da #530): un tratto compattato le ha già tolte.
   function erede(prec, opzioni = {}) {
     const c = nuovo({ ...opzioni, chatId: opzioni.chatId || (prec && prec.chatId) || '' });
+    // «Metti una sveglia», «A che ora?», «alle 7»: quello che il messaggio prima chiedeva e non è ancora stato fatto vale
+    // per un messaggio in più. Quello già fatto no: una pagina letta dopo lo userebbe al posto dell'utente.
+    if (prec && !prec.ereditaChiesto) {
+      const fatte = (Array.isArray(prec.registro) ? prec.registro : []).filter((r) => r.tipo === 'azione').map((r) => r.uscita);
+      const aperte = (prec.registro && Array.isArray(prec.dalMessaggio) ? prec.dalMessaggio : []).filter((f) => DICHIARABILI.includes(f) && !fatte.includes(f));
+      if (aperte.length) { c.dalMessaggio = aperte; c.ereditaChiesto = true; }
+    }
     if (!prec || !prec.contaminato) return c;
     c.perimetro = Array.isArray(prec.perimetro) ? prec.perimetro.filter((f) => DICHIARABILI.includes(f)) : [];
     // Quello che la superficie concede per nascita (una scheda osservata) resta della conversazione, come il testo letto.
