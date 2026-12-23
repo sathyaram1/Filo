@@ -644,7 +644,7 @@
   // La domanda chiusa di cui una risposta automatica ha usato il principio (§3.6): dall'esito, o dal testo che la cita.
   function principioUsato(d) {
     const e = d.esito && typeof d.esito === 'object' ? d.esito : null;
-    if (!e || !e.automatica || attuataDa(d)) return '';
+    if (!e || !e.automatica || attuataDa(d) || fuoriElenco(d)) return '';
     if (typeof e.principio === 'string' && D.numeroDi(e.principio) !== null) return e.principio.trim();
     const turni = Array.isArray(d.conversazione) ? d.conversazione : [];
     for (let i = turni.length - 1; i >= 0; i--) {
