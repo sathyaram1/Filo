@@ -7,6 +7,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { ramoAccettabile } from './git-server.mjs';
 import { rigaPerGuasto } from './riga-del-guasto.mjs';
+import { ramiDellaRipartenza } from './tentativi.mjs';
 
 const RIGHE_DEL_GUASTO = 8;
 export const RUOLI_COL_CLONE = Object.freeze(['new-work', 'fixer', 'verifier']);
