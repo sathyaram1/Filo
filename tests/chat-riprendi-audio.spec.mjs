@@ -96,8 +96,9 @@ const scheda = (app, titolo) => app.evaluate(({ BrowserWindow }, t) => {
   return { lettori: Number(tab._mediaInCorso) || 0, ultimoSuono: globalThis.SN_AUDIO_STATE.ultimoSuono(tab) };
 }, titolo);
 
-for (const dove of ['fuori dal documento', 'nel documento']) {
-  test(`un avviso di mezzo secondo in un'altra scheda (lettore ${dove}) non prende il posto della musica in pausa`, async ({ app, shell, openTab, testServer }) => {
+// Titoli scritti per intero, non composti: chi conta e ritrova i casi legge il sorgente.
+function avvisoDopoLaMusica(dove) {
+  return async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(90_000);
     const chat = await home(app);
     const musica = await testServer.openReady(openTab, MUSICA);
