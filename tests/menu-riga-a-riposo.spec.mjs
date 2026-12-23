@@ -367,7 +367,7 @@ test('Copia è la cosa stessa, Condividi il suo indirizzo: filmato, collegamento
   expect(await appunti()).toBe(await page.locator('#foto').evaluate((el) => el.currentSrc || el.src));
 });
 
-test('«Chiedi a Filo» ha la f del logo e apre lo stesso Aiuto di prima', async ({ app, openTab, testServer }) => {
+test('«Chiedi a Filo» ha la f del logo e apre la chat accanto alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer);
   const menu = menuDi(page);
   await page.locator('#vuoto').click({ button: 'right' });
