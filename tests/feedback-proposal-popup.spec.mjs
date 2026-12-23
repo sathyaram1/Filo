@@ -176,7 +176,7 @@ test('#592.7 — sui siti il popup segue il tema dell’utente, anche a popup ap
   const stato = () => confirmState(vista);
   const scuro = await stato();
   expect(scuro.riquadro.bgBox).toBe('rgba(30, 29, 27, 0.98)');
-  expect(scuro.riquadro.bg).toContain('0.180392 0.490196 0.196078');
+  expect(staccoDelFilo(scuro)).toBeGreaterThanOrEqual(60);
   await vista.screenshot({ path: 'tests/.shots/conferma-sito-scuro-verde.png' });
   await imposta({ theme: 'light', themeTokens: {} });
   await expect.poll(async () => (await stato()).riquadro.bgBox, { timeout: 5000 }).toBe('rgba(248, 246, 240, 0.98)');
