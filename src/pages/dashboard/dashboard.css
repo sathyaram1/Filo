@@ -2018,19 +2018,6 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 }
 .dash-action-btn.dash-term-proposta-esegui { padding: 3px 12px; font-size: 12.5px; }
 
-.dash-skeleton {
-  display: inline-block;
-  width: 60%;
-  height: 1em;
-  background: var(--dash-line);
-  border-radius: 4px;
-  animation: dash-pulse calc(1.4s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
-}
-@keyframes dash-pulse {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
-}
-
 
 /* Recap dopo un aggiornamento. Vive nella pagina home perché lì non c'è la WebContentsView, che
    copre l'area pagina solo sui siti. */
