@@ -44,6 +44,7 @@ test('home: timer, sveglia, appunto e un timer rifiutato hanno le icone di Filo 
   const blocco = page.locator('.dash-activity').last();
   await expect(page.locator('.dash-bubble').last()).toContainText('Fatto.', { timeout: 15_000 });
   await blocco.locator('.dash-activity-head').click();
+  await blocco.locator('.dash-activity-seg-head', { hasText: '4 azioni' }).click();
   const righe = blocco.locator('.dash-activity-row');
   await expect(righe).toHaveCount(4);
   await expect(righe.first()).toBeVisible();
