@@ -53,11 +53,8 @@
         notifPulsanteSec: 'notifications.pulsanteSec',
         terminalEnabled: 'terminal.enabled',
         schermoGuarda: 'schermo.guarda',
-<<<<<<< origin/main
         schermoFotoAssistente: 'schermo.fotoAllAssistente',
-=======
         terminalSpiega: 'terminal.spiega',
->>>>>>> f8f3d10c71
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
         altreAppEnabled: 'altreApp.enabled',
