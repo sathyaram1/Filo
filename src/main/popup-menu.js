@@ -653,9 +653,10 @@ const SCRIPT_MENU = () => scriptMenu || (scriptMenu = `(() => {
   api.onVoci((d) => {
     giro = (d && Number(d.n)) || 0;
     i = -1;
+    resta = !!(d && d.resta);
     document.documentElement.classList.toggle('scuro', !!(d && d.scuro));
     for (const [k, v] of Object.entries((d && d.vars) || {})) {
-      if (/^--sn-[a-z-]+$/.test(k) && /^[0-9.]+$/.test(String(v))) document.documentElement.style.setProperty(k, String(v));
+      if (/^--sn-[a-z-]+$/.test(k) && /^(?:[0-9.]+|[a-z]+)$/.test(String(v))) document.documentElement.style.setProperty(k, String(v));
     }
     const prima = document.querySelector('.menu');
     if (prima) prima.remove();
