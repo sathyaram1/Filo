@@ -1549,9 +1549,10 @@
     .mg-owner-tasti .mg-actions-group:not([hidden]),
     .mg-owner-tasti .mg-actions-row { display: contents; }
     #mgOwnerBar .mg-owner-tasti button {
-      flex: none; max-width: 100%; box-sizing: border-box;
-      padding-left: var(--mg-tasti-pad); padding-right: var(--mg-tasti-pad);
+      flex: none; padding-left: var(--mg-tasti-pad); padding-right: var(--mg-tasti-pad);
     }
+    /* Le attese hanno il loro tetto, più stretto, coi puntini. */
+    #mgOwnerBar .mg-owner-tasti button:not(.mg-attese-toggle) { max-width: 100%; box-sizing: border-box; }
     /* Largo quanto la sua scritta più lunga: stringendosi a «Fidato» risalirebbe di riga, via da sotto il puntatore. */
     .mg-owner-tasti .mg-fiducia-btn { text-align: center; }
     .mg-owner-tasti .mg-fiducia-btn::after {
