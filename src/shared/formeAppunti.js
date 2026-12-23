@@ -342,6 +342,6 @@
   }
 
   global.SN_FORME = {
-    CAMPO, FORMA, pulisci, testo, contenuto, diLink, diImmagine, leggi, contenutoDi, indirizzoDi, scegli, daIncollare, altre, nome, campoDi, eIndirizzo,
+    CAMPO, FORMA, pulisci, testo, conCollegamenti, contenuto, diLink, diImmagine, leggi, contenutoDi, indirizzoDi, scegli, daIncollare, altre, nome, campoDi, eIndirizzo,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
