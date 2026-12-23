@@ -1003,6 +1003,7 @@
       case 'feedbackRilettura.enabled': return $('feedbackRilettura').checked;
       case 'menuNelloStrato.righeSelezione': return window.SN_CONST.righeSelezione($('menuRigheSelezione').value);
       case 'aiutoCommenti.enabled': return $('aiutoCommenti').checked;
+      case 'batteriaSuggerimenti': return $('batteriaSuggerimenti').checked;
       case 'rifiutoModello.enabled': return $('rifiutoModello').checked;
       case 'creaImmagini.enabled': return $('creaImmagini').checked;
       case 'traduzionePagina.nascoste': return modoNascoste($('traduzioneNascoste').value);
