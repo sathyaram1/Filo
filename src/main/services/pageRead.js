@@ -347,7 +347,7 @@ function dettaglioHttp(stato) {
   return `il sito ha risposto ${stato}`;
 }
 
-async function scaricaPagina(url) {
+async function scaricaPagina(url, scarica = dip.scarica) {
   const ac = new AbortController();
   const t = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
