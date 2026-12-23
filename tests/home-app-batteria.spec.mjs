@@ -348,6 +348,16 @@ test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo
   await computerFinto(app);
   const page = await home(app);
   await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  // Prima il comando: dopo la lettura dei nomi dei programmi, che scrive altri, un comando aspetta la conferma.
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c2', name: 'BATTERIA', arguments: '{"modalita":"risparmio"}' }] },
+    { text: 'Risparmio messo.' },
+  ]);
+  await chiedi(page, 'metti il risparmio');
+  await expect.poll(async () => (await fatti(app)).modalita, { timeout: 15_000 }).toEqual(['risparmio']);
+  await expect(page.getByText('Risparmio messo.')).toBeVisible({ timeout: 15_000 });
+  await ripristina(app);
+
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'BATTERIA', arguments: '{}' }] },
     { text: 'Dura fino a stasera.' },
