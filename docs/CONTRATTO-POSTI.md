@@ -5,7 +5,8 @@ con le aggiunte segnate «in più». Il pacchetto dell'app lo legge da qui; le r
 
 ## `walletState` (callable, nessun argomento)
 
-- `posto`: `"si"` | `"attesa"` | `"no"` (in più: `"no"` è chi non ha ancora chiesto il posto).
+- `posto`: `"si"` | `"attesa"` | `"no"` (in più: `"no"` è chi non ha ancora chiesto il posto, o l'aveva e il giro
+  gliel'ha liberato perché fermo da più di `giorniPostoAttivo`, #3460).
 - `posizione`: numero in lista, solo con `"attesa"`.
 - `motivo` (in più, con `"attesa"`): `"pieno"` (alpha piena) o `"rete"` (tetto dei posti nuovi della connessione);
   con `"rete"` c'è `riapreIl` (ISO), l'ora in cui la connessione torna a poter entrare.
