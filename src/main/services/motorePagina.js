@@ -620,6 +620,10 @@ async function clicca(wc, rif, { costoMax = 0 } = {}) {
   const st = await nellaPagina(wc, { op: 'leggi', da: 0 });
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
+// → { premuto, trovato, testo, link, simili, colSi: [{ rif, testo }] }. `esatto`: solo quella scritta, non un suo pezzo.
+async function esporta(wc, { voluto = '', esatto = false, premi = false } = {}) {
+  return nellaPagina(wc, { op: 'esporta', voluto: String(voluto || '').slice(0, 200), esatto: !!esatto, premi: !!premi });
+}
 async function scrivi(wc, rif, testo, { costoMax = 0 } = {}) {
   return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax });
 }
