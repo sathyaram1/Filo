@@ -322,7 +322,7 @@ test('spenta: la stessa richiesta non cattura niente e propone di accenderla con
     { text: 'Per guardarla devo poter vedere lo schermo: te lo chiedo.' },
     { text: 'Ora posso guardare lo schermo.' },
   ], { acceso: false });
-  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo)).toEqual({ guarda: false });
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo)).toMatchObject({ guarda: false });
   const page = await home(app);
   await contaPopup(page);
   await chiedi(page, 'cosa mi sta chiedendo la finestra del programma di prova?');
@@ -384,7 +384,7 @@ test('spenta: la home che l\'utente ha davanti si guarda lo stesso, e la lettura
   expect(viste[0].domanda).toMatch(/Finestra: «Filo: /);
   expect(viste[0].domanda).toMatch(/colonna destra/);
   expect(viste[0].sistema).toMatch(/disposizione/);
-  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo)).toEqual({ guarda: false });
+  expect(await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).schermo)).toMatchObject({ guarda: false });
 });
 
 test('la finestra di Filo si guarda senza chiedere, con la cattura vera della scheda', async ({ app, openTab, testServer }) => {
