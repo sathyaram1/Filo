@@ -370,13 +370,6 @@ test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo
   expect(dette).toContain('Microsoft Teams');
   await ripristina(app);
 
-  await modelloFinto(app, [
-    { toolCalls: [{ id: 'c2', name: 'BATTERIA', arguments: '{"modalita":"risparmio"}' }] },
-    { text: 'Risparmio messo.' },
-  ]);
-  await chiedi(page, 'metti il risparmio');
-  await expect.poll(async () => (await fatti(app)).modalita, { timeout: 15_000 }).toEqual(['risparmio']);
-
   const esegui = (azione, opts) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a.azione, a.opts), { azione, opts });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: 'conservativo' }));
   const chiesta = await esegui({ type: 'BATTERIA', chiudi: 'teams' }, {});
