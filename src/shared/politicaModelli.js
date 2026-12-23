@@ -263,7 +263,7 @@
   }
 
   // Il giudizio su un uso GIÀ pagato coi crediti, come lo riporta il router (modello e chi l'ha servito): 'model' se
-  // il modello è fuori dalle tre categorie, 'excluded' o 'not-producer' se l'ha servito chi la politica non ammette,
+  // il modello è fuori dalle quattro categorie, 'excluded' o 'not-producer' se l'ha servito chi la politica non ammette,
   // '' se rientra. È la stessa regola che l'app applica prima della chiamata: il server la usa sul consumo delle
   // chiavi (#1520), dove un uso fuori da Filo non passa da nessun controllo dell'app. PURA.
   function creditsUsageViolation(uso, excluded) {
