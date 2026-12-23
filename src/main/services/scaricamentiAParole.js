@@ -21,7 +21,7 @@ function scelti(righe, cmd, cerca = '') {
   if (!c) return [];
   const parole = String(cerca || '').trim().toLowerCase();
   const buone = righe.filter((r) => valePer(r, c.id) && (!parole || String(r.filename || '').toLowerCase().includes(parole)));
-  const attivi = buone.filter((r) => ['progressing', 'paused', 'pending'].includes(r.state));
+  const attivi = buone.filter(Azioni.nonFinito);
   return attivi.length ? attivi : buone;
 }
 
