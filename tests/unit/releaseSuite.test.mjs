@@ -678,7 +678,7 @@ describe('release.yml: si pubblica il commit più nuovo di main con le prove imp
     assert.doesNotMatch(senzaCommenti(SCEGLI_JS.split('\n').filter((r) => !/^\s*(\/\/|\*)/.test(r)).join('\n')), /workflows\/suite\.yml/);
     assert.match(SCEGLI_JS, /status=success/);
     assert.match(SCEGLI_JS, /--first-parent/);
-    assert.match(readFileSync(resolve(ROOT, 'scripts', 'manutentore.mjs'), 'utf8'), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
+    assert.match(sorgenteManutentore(ROOT), /workflows\/\$\{WORKFLOW_VERDE\}\/runs/,
       'il redattore delle novità legge lo stesso verde che la pubblicazione costruisce');
   });
 
