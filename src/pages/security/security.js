@@ -1832,7 +1832,7 @@
     const biglietto = caselle.spedita('liste');
     if (!(opts && opts.avvisi === false)) avvisiDelleListe();
     const ora = leggiSicurezza();
-    // Un sito in più fra quelli in anticipo alza quanto esce (#1589): resta nella casella e parte solo dopo «conferma»,
+    // Un sito in più fra quelli in anticipo alza quanto esce (#1589): resta nella casella e parte solo dopo le parole del riquadro,
     // che si chiede all'uscita dalla casella. Mentre si scrive, o da un altro salvataggio, non parte.
     const primaPrivacy = (mostrata && mostrata.privacy) || {};
     if (!(opts && opts.anticipoConfermato) && Privacy.alza(primaPrivacy, { sitiAnticipo: ora.privacy.sitiAnticipo })) {
