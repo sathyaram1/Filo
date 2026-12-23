@@ -258,7 +258,7 @@ class TabManager {
       },
       restituisci: () => this._tastieraAllaSchedaAttiva(),
       sotto: () => [...this.tabs.map((t) => t.view), this.avvisoSito.vista, this.avvisi.vista].filter(Boolean),
-      dopoInCima: () => { this.conferme.inCima(); this.barra._inCima(); },
+      dopoInCima: () => { this.conferme.inCima(); this.barraIndirizzo.inCima(); this.barra._inCima(); },
     });
     // Lo strato del menu del tasto destro (#1053): sopra tutto, grande quanto la scheda davanti.
     this.strato = new StratoDelMenu(window, {
