@@ -244,9 +244,8 @@
     if (attivo() !== el) return;
     if (corrente && corrente.el === el) { corrente.muto = false; invia(motivo); return; }
     if (corrente) chiudi();
-    if (!idoneo(el)) return;
-    inizia(el);
-    invia(motivo);
+    if (idoneo(el)) { inizia(el); invia(motivo); }
+    sospeso = null;
   }
 
   // Valore, `input` vero (execCommand: lo vedono i framework come una battitura) e `change`.
