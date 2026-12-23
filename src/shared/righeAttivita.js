@@ -279,7 +279,7 @@
     },
     CERCA_IMMAGINE: (a) => {
       const o = a._output || {};
-      return { icon: '🔎', text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
+      return { text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
     },
     LEGGI_TRASPARENZA: () => ({ text: 'Rileggo la pagina di trasparenza' }),
     LEGGI_PAGINA: (a) => aPezzi(pezziLetturaPagina(a), { title: indirizzoLetto(a) }),
