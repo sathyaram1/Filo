@@ -463,6 +463,38 @@ function uscitaDelRifiuto(bolla, dato) {
   bolla.appendChild(box);
 }
 
+// #3487 — sotto «Arriva con l'aggiornamento»: il tasto che aggiorna. Se serve lo dice il main ogni volta: una chat riaperta
+// dopo l'aggiornamento non lo mostra più.
+async function aggiornamentoInArrivo(bolla, dato) {
+  if (!bolla || !dato || bolla.querySelector('.dash-aggiorna')) return;
+  let p = null;
+  try { p = await send({ type: MSG.AGGIORNAMENTO_PULSANTE, versione: dato.versione }); } catch (_) {}
+  if (!p || !p.serve || bolla.querySelector('.dash-aggiorna')) return;
+  const fila = document.createElement('div');
+  fila.className = 'dash-bubble-actions dash-aggiorna';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'dash-action-btn dash-action-btn-primary';
+  btn.textContent = p.etichetta;
+  const esito = document.createElement('div');
+  esito.className = 'dash-aggiorna-esito';
+  esito.setAttribute('role', 'status');
+  btn.addEventListener('click', async () => {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    let r = null;
+    try {
+      r = p.pagina
+        ? await send({ type: MSG.OPEN_URL, url: p.pagina })
+        : await send({ type: MSG.AGGIORNAMENTO_INSTALLA, daChat: true });
+    } catch (_) {}
+    esito.textContent = (r && r.frase) || (p.pagina && r && r.aperto !== false ? '' : 'Non ci sono riuscito. Riprova fra poco.');
+    btn.disabled = false;
+  });
+  fila.append(btn, esito);
+  bolla.appendChild(fila);
+}
+
 // L'icona di un sito la cerca il main, mai un servizio di terzi (#848). Si ricorda solo quella trovata:
 // un sito che non ha risposto si richiede al giro dopo, e lì decide il main quando riprovare.
 // `soloCopie`: l'indirizzo al clic chiede l'OK, quindi l'icona non contatta il sito prima (#848).
