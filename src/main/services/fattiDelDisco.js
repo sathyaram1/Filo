@@ -141,7 +141,7 @@ async function fattiDelComando(action) {
         const st = b.percorso ? await stato(b.percorso) : null;
         voci.push(st ? { ...vocedi(b.percorso, st), nome: b.nome } : { nome: b.nome, ...(b.jolly ? { cartella: b.jolly.cartella, jolly: true } : {}) });
       }
-      await completa(voci.filter((v) => v.percorso));
+      await completa(voci.filter((v) => v.percorso).slice(0, CONTATE_MAX));
       action._cancella = { voci, altri: Math.max(0, bersagli.length - VOCI_MAX), completo: detti.completo };
       return;
     }
