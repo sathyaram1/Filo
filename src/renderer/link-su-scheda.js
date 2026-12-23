@@ -93,6 +93,8 @@
       if (b.scheda) manda({ url, id: b.scheda.dataset.id });
       else manda({ url, indice: b.indice });
     }, true);
+    // Lo stesso segno per chi dice dove nascerà una scheda senza trascinare niente (#2556): in fondo, dove nasce davvero.
+    return { posto: (on) => (on ? mostra({ indice: Infinity }) : pulisci()) };
   }
 
   g.SN_LINK_SU_SCHEDA = { ascolta, bersaglio };
