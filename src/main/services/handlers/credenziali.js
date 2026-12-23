@@ -17,7 +17,7 @@ const VIETATO = { ok: false, code: 'forbidden', error: 'forbidden' };
 const CSV_MAX = 20 * 1024 * 1024;
 const COPIA_MS = 60 * 1000;
 
-const nomeDi = (origine) => origine.replace(/^https:\/\//, '').replace(/^www\./, '');
+const nomeDi = globalThis.SN_CSV_PASSWORD.nomeDelSito;
 
 // Quello che la pagina mostra senza che nessuno chieda un segreto.
 function riga(tipo, x) {
