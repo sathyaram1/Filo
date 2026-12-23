@@ -561,17 +561,6 @@ module.exports = function register(on, ctx) {
     return { ok: true, dove: await IlFilo().dove(msg.id) };
   }));
 
-  // Riordino a mano delle memorie (SPEC-CONTESTO § Le memorie): sposta i dettagli di chi è e delle preferenze in memorie
-  // per argomento anche sotto i tetti.
-  on(MSG.FILO_COMPACT_MEMORY, async (msg, sender, origin) => {
-    if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    let fatto;
-    try { fatto = await riordinaMemoria({ forza: true, rilancia: true }); } catch (e) {
-      return { ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'UNKNOWN', ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) };
-    }
-    return { ok: true, compacted: !!(fatto && (fatto.spostate || fatto.unite)), memory: await FiloMem.getMemory() };
-  });
-
   // ── Archivio delle chat con Filo (#525) ──────────────────────────────────
   //
   // Le conversazioni dell'utente sono private come la memoria: solo pagine
