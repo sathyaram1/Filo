@@ -1698,6 +1698,7 @@
     backBtn.disabled = !(a && a.canBack);
     fwdBtn.disabled = !(a && a.canFwd);
     reloadBtn.disabled = !a;
+    SN_MOTO.inCorso(reloadBtn, !!(a && a.loading));
 
     applyChrome(isHomeUrl(a ? a.url : null));
     // #2390 — nella home e fuori gli avvisi dell'angolo hanno tempi diversi. Al primo disegno NOTIFS può non esserci ancora.
