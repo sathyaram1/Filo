@@ -253,10 +253,9 @@ async function dimentica(pagine) {
 
 function configureFromSettings(settings) {
   const s = settings && settings.schedePagine;
-  const prima = acceso;
   acceso = !(s && s.giudizio === false);
-  // Riacceso, o cambiato il modello: un guasto di prima non vale più.
-  if (!prima || acceso) fermoFino = 0;
+  // Cambiate le preferenze, forse anche il modello o la chiave: un guasto di prima non vale più.
+  fermoFino = 0;
   if (acceso) carica().catch(() => {});
 }
 
