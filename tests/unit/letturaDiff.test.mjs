@@ -374,7 +374,7 @@ test('i testi: la verifica piena lancia la lettura, chiusura e chi risolve si fa
   assert.match(ruolo('verifier-lettura.md'), /il prompt che trovi intero in fondo a questo ruolo, nel blocco «La lettura del diff, già pronta»/);
   assert.match(verifica, /Il diff tu continui a non vederlo/);
   for (const n of ['verifier-chiusura.md', 'resolver.md', 'resolver-ripresa.md', 'lettura-diff.md']) {
-    assert.match(ruolo(n), /\*\*Un conto, un posto\.\*\*[\s\S]*\*\*Prove che bastano\.\*\*/, n);
+    assert.match(ruolo(n), /Un conto, un posto[\s\S]*Prove che bastano/, n);
   }
   for (const n of ['verifier-riallineamento.md', 'secaudit.md']) assert.doesNotMatch(ruolo(n), /Un conto, un posto/, n);
   const lettore = ruolo('lettura-diff.md');
