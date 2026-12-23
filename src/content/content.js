@@ -1967,7 +1967,7 @@
   async function buildBaseItemsAt(editableEl, mouseEvent, { sito = null, ...opzioni } = {}) {
     const cliccato = realTarget(mouseEvent);
     const punto = leggiIlPunto(mouseEvent, editableEl.contains(cliccato) ? cliccato : editableEl);
-    const clipboardHistory = await primaDelMenu(sito);
+    const clipboardHistory = await primaDelMenu(sito, punto.target);
     return buildMenuItems({ ...punto, clipboardHistory, sito, ...opzioni });
   }
 
