@@ -141,6 +141,9 @@ function crea(deps) {
       }
     })();
     try { await inVolo; } finally { inVolo = null; }
+    // Chi torna dopo una pausa ritrova il posto già all'avvio, non alla prima domanda (#3460). Con una chiave propria no:
+    // prenderebbe un posto che non usa, e se servirà lo chiederà il ripiego.
+    if (rifiutata === key && !propria && deps.chiaveRifiutata) { try { await deps.chiaveRifiutata(key); } catch (_) {} }
     return aggiorna();
   }
 
