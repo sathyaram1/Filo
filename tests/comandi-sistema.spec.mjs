@@ -121,7 +121,13 @@ test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma par
     { ssid: 'Vicino', segnale: 60, sicurezza: 'personale', bande: ['5'] },
   ] });
   const page = await home(app);
+  // Una lettura chiede l'OK solo dopo aver letto cose scritte da altri, come nella conversazione segnalata.
+  await app.evaluate(() => {
+    globalThis.__cercaVera = globalThis.SN_WEB_SEARCH.search;
+    globalThis.SN_WEB_SEARCH.search = async () => ({ provider: 'finto', results: [{ title: 'Lag', url: 'https://esempio.test/', content: 'la banda conta' }] });
+  });
   await modelloFinto(app, [
+    { toolCalls: [{ id: 'c1', name: 'CERCA_WEB', arguments: JSON.stringify({ query: 'lag wifi' }) }] },
     { toolCalls: [{ id: 'w1', name: 'WIFI', arguments: JSON.stringify({ elenca: true }) }] },
     { text: 'Ti chiedo conferma.' },
     { text: 'La rete Casa trasmette anche a 5 GHz.' },
