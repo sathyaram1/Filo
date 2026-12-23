@@ -17,6 +17,7 @@ const VUOTA = /^(?:about:blank(?:[?#].*)?)?$/i;
 // una pagina che la scrive da sé, e tenerla nascosta vorrebbe dire un documento che non compare.
 const ATTESA_VUOTA_MS = 250;
 const AVVISI_RICORDATI = 50;
+const ATTESA_RIPRESA_MS = 2000;
 
 const entro = (promessa, ms) => new Promise((risolvi) => {
   const timer = setTimeout(() => risolvi(null), ms);
