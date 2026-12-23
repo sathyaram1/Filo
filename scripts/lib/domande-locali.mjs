@@ -208,13 +208,21 @@ export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, la
   return apri({ rilievi: corretti, rif: entry.feedbackId, ramo, root, leggi, scrivi, log, ...con }) ? 1 : 0;
 }
 
+/** I rami del registro di una cartella che hanno ancora una domanda da aprire: buttata la cartella, si perde con lei. PURA. */
+export const ramiConDomande = (stato) => Object.keys(stato || {}).filter((ramo) => {
+  const { corretti, aParte } = daAprire(stato[ramo]);
+  return corretti.length + aParte.length > 0;
+});
+
 /**
- * Le domande sui rilievi corretti quando il finish ha finito. Prima della fusione, parte del server compresa, una scelta
- * diversa si accoderebbe a un lavoro che nessuno riprende: lì si dice solo come aprirle dopo. → quante non aperte
+ * Le domande sui rilievi corretti quando il finish ha finito: `code` e `reply` sono il suo esito. Prima della fusione,
+ * parte del server compresa, una scelta diversa si accoderebbe a un lavoro che nessuno riprende: lì si dice solo come
+ * aprirle dopo. → quante non aperte
  */
-export function dopoIlFinish({ fuso, ramo, rif, root, leggi, scrivi, lancia, log = console.log }) {
+export function dopoIlFinish({ code, reply, ramo, rif, root, leggi, scrivi, lancia, log = console.log }) {
   const { corretti } = daAprire(leggi()[ramo]);
   if (!corretti.length) return 0;
+  const fuso = code === 0 && !(reply && reply.pending && reply.pending.length);
   const mancate = fuso && rif ? apri({ rilievi: corretti, rif, ramo, root, leggi, scrivi, log, ...(lancia ? { lancia } : {}) }) : corretti.length;
   if (mancate) log(`${mancate === 1 ? 'Una domanda per l\'owner aspetta' : `${mancate} domande per l'owner aspettano`}: a lavoro tutto su main, da questa cartella, ${COMANDO_DOMANDE}`);
   return mancate;
