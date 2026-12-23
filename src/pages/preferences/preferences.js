@@ -184,10 +184,9 @@
       const v = input ? input.value.trim() : '';
       if (v === '' || !Tokens || Tokens.validate(name, v)) tokenInCorso.delete(name);
     }
-    // «Ripristina tutti» sostituisce la mappa: se ne vanno anche i token che questa pagina non conosce. Restano quelli
-    // delle icone, che stanno in un'altra sezione.
+    // «Ripristina tutti» sostituisce la mappa: se ne vanno anche i token che questa pagina non conosce.
     const msg = tutti
-      ? { type: MSG.UPDATE_SETTINGS, settings: { themeTokens: { ...currentOverrides } } }
+      ? { type: MSG.UPDATE_SETTINGS, settings: { themeTokens: {} } }
       : { type: MSG.UPDATE_SETTINGS, settings: { themeTokens: modifica }, tokenModifica: true };
     let r = null;
     try { r = await chrome.runtime.sendMessage(msg); } catch (_) {}
