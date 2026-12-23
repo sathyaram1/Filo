@@ -14,8 +14,8 @@ const suonano = (app, voci) => app.evaluate(async (_e, voci) => {
 async function vociSullAvviso(app, shell, sicura) {
   await expect(shell.locator('#ring-indicator')).toBeVisible({ timeout: 10_000 });
   await shell.locator('#ring-indicator').click({ button: 'right' });
-  await aspettaGriglia(app, [sicura]);
-  return (await vociDelMenu(app)).map((v) => v.testo);
+  // Conta che la scelta si veda, a icona o scritta: `aspettaGriglia` vorrebbe ogni voce a icona.
+  return (await aspettaMenu(app, (voci) => voci.some((v) => v.testo === sicura))).map((v) => v.testo);
 }
 
 test('r1 Posponi di 10 minuti si vede nel menu dell\'avviso accanto a quello di 5', async ({ app, shell }) => {
