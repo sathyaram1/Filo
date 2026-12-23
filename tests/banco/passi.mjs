@@ -249,6 +249,7 @@ export const PASSI = {
 
   /** Clic sulla linguetta `indice`, finché la sua pagina è caricata. */
   async cambiaScheda(ctx, { indice = 1 } = {}) {
+    console.log('[banco] stato ' + (await ctx.app.evaluate(({ BrowserWindow }) => { const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; return tm.tabs.map((t, i) => [i, t._riposa ? 'RIPOSA' : 'sveglia', t.loading ? 'carica' : '', t._vistaDavanti ? 'vista' : '', 'letta' + (t._lettaDaFilo || 0), 'sfio' + (t._sfiorataAlle || 0), 'perd' + (t._daPerdereAlle || 0), 'prov' + (t._provatoARiposare || 0), tm._protettaDalRiposo(t) ? 'prot' : '', tm.anteprime.tieneSveglia(t) ? 'foto' : '', tm.anteprime.get(t.id) ? 'haFoto' : ''].join(' ')).join(' ; '); })));
     const s = await schedePronte(ctx.app);
     const id = s.ids[indice];
     await ctx.shell.locator(`.tab[data-id="${id}"]`).click({ timeout: TETTO });
