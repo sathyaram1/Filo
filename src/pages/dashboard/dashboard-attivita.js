@@ -904,7 +904,7 @@
     }
     const row = activityRowFor(a);
     if (row) {
-      activity.addRow(row.tipo || a.type, row.icona,row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+      activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
       if (rifiutataDallaRegola(a) && activity.mostra) activity.mostra(a);
       return true;
     }
@@ -1150,7 +1150,7 @@
     const chip = document.querySelector(`[data-call-id="${CSS.escape(String(callId))}"]`);
     if (chip && apribileComunque(a)) {
       const row = activityRowFor(a);
-      if (row) chip.before(makeActivityRow(row.icona,row.parti || row.text,row.cambi, row.title || ''));
+      if (row) chip.before(makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || ''));
       chip.replaceWith(bottoneApriComunque(a));
     }
     return true;
@@ -1184,7 +1184,7 @@
       } else {
         const row = activityRowFor(a);
         if (row) {
-          const riga = makeActivityRow(row.icona,row.parti || row.text,row.cambi, row.title || '');
+          const riga = makeActivityRow(row.icona, row.parti || row.text,row.cambi, row.title || '');
           segnaSistema(riga, a);
           wrap.appendChild(riga);
           if (!anche) continue;
@@ -1849,7 +1849,7 @@
           a._executed = false;
           delete a._confirm;
           const row = activityRowFor(a);
-          if (activity && row) activity.addRow(row.tipo || a.type, row.icona,row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+          if (activity && row) activity.addRow(row.tipo || a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
           btn.textContent = `🔒 ${row ? row.text : 'Fermata'}`;
           archiviaEsito(a, { chat: c });
           return;
@@ -2237,7 +2237,7 @@
     a._executed = false;
     if (r && r.output) a._output = r.output;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(row.tipo || a.type, row.icona,row.text, true, row.cambi, a, '', row.parti || null);
+    if (activity && row) activity.addRow(row.tipo || a.type, row.icona, row.text, true, row.cambi, a, '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
   }
 
@@ -2257,7 +2257,7 @@
       if (activity && activity.el && global.SN_DASH_CAMBI) global.SN_DASH_CAMBI.segna(activity.el, ids);
     }
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icona,row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona, row.text, !!row.failed, row.cambi, a, row.title || '', row.parti || null);
     // Il turno l'aveva archiviata come chiesta: adesso è successa.
     archiviaEsito(a, { chat, fatto, cambi: ids.map((c) => c.id) });
   }
@@ -2268,7 +2268,7 @@
     a._executed = false;
     delete a._confirm;
     const row = activityRowFor(a);
-    if (activity && row) activity.addRow(a.type, row.icona,row.text, true, null, a, row.title || '', row.parti || null);
+    if (activity && row) activity.addRow(a.type, row.icona, row.text, true, null, a, row.title || '', row.parti || null);
     archiviaEsito(a, { chat, chiesta });
     btn.textContent = `✗ ${row ? row.text : 'Non eseguita'}`;
     if (row && row.parti) conRiquadri(btn, ['✗ ', ...row.parti]);
