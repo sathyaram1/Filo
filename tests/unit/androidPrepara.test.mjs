@@ -64,7 +64,7 @@ prova('la seconda corsa esce subito, ma solo se i file scaricati ci sono ancora 
     const prima = f.lanci().length;
     assert.match(f.prepara().uscita, /✓ Android è già pronto/);
     assert.equal(f.lanci().length, prima, 'niente parte');
-    rmSync(join(f.moduli, 'com.android.tools.build'), { recursive: true });
+    rmSync(join(f.moduli, fileSotto(f.moduli)[0]));
     pronto(f.prepara());
     assert.ok(f.lanci().length > prima, 'un file sparito fa riscaldare la cache');
   });
