@@ -131,6 +131,7 @@
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
     [ACTIONS.PRECARICO_LINK]: '',
+    [ACTIONS.SCHEDA_PAGINA]: '',
   };
 
   // ── Politica sui fornitori (host upstream) ───────────────────────────────────
