@@ -369,6 +369,26 @@
       }
     }
 
+    // Uno slot cambiato dalla chat a pagina aperta (#2249): si riscrive solo quello, e solo se qui non lo sta toccando nessuno.
+    async function rileggiSlot() {
+      if (!smLoaded) return;
+      let r = null;
+      try { r = await sendToMain({ type: 'support_models_get' }); } catch (_) { /* resta quello che c'è */ }
+      if (!r || r.ok === false || !r.models || mgSmSaveBtn.disabled) return;
+      const unset = Array.isArray(r.models.movedUnset) ? r.models.movedUnset : [];
+      for (const [slot, chain] of Object.entries(smChains)) {
+        const scritto = [...chain.el.querySelectorAll('.sn-chain-input')].map((x) => x.value.trim()).filter(Boolean).join(', ');
+        const nuovo = String(r.models[slot] || '').split(',').map((x) => x.trim()).filter(Boolean).join(', ');
+        if (scritto !== smMostrati[slot] || nuovo === smMostrati[slot]) continue;
+        chain.imposta(nuovo);
+        smMostrati[slot] = chain.getValue();
+        if (unset.includes(slot)) smUnsetShown[slot] = smMostrati[slot]; else delete smUnsetShown[slot];
+      }
+    }
+    if (window.filo?.onBroadcast) {
+      window.filo.onBroadcast((m) => { if (m && m.type === 'gestione_cambiata' && m.scheda === 'automation') rileggiSlot(); });
+    }
+
     if (mgSmSaveBtn) mgSmSaveBtn.addEventListener('click', saveSupportModels);
     if (mgSmRegistryAdd) mgSmRegistryAdd.addEventListener('click', () => {
       if (mgSmRegistryList) mgSmRegistryList.appendChild(makeRegistryRow('', {}));
