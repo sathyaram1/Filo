@@ -59,7 +59,7 @@ test('una pagina nascosta non disegna mai: partono lo stesso, anche se il codice
   assert.equal(volte, 1);
 });
 
-test('una pagina nascosta non ha un disegno da aspettare: partono appena c\'è il codice', async () => {
+test('una pagina nascosta non ha un disegno da aspettare: partono subito, in un colpo solo', async () => {
   const p = pagina('hidden');
   const fatti = [];
   appenaDisegnata(p.finestra, { prepara: async () => { fatti.push('codice'); }, fai: () => fatti.push('partiti') });

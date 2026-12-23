@@ -24,8 +24,8 @@ module.exports = function appenaDisegnata(finestra, { prepara = null, fai }) {
   };
   for (const g of GESTI) finestra.addEventListener(g, adesso, { capture: true, passive: true });
   // Nascosta (una scheda che si prepara mentre il puntatore le sta sopra) non ha un disegno da proteggere, e il lavoro
-  // rimandato cadrebbe sul clic che la apre.
-  if (finestra.document?.visibilityState === 'hidden') { via(); return adesso; }
+  // rimandato o fatto a pezzi cadrebbe sul clic che la apre.
+  if (finestra.document?.visibilityState === 'hidden') { adesso(); return adesso; }
   finestra.requestAnimationFrame(() => finestra.setTimeout(via, 0));
   finestra.setTimeout(via, SENZA_DISEGNO_MS);
   return adesso;
