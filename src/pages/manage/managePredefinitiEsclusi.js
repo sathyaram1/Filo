@@ -161,6 +161,24 @@
       renderExcludedDrift();
     }
 
+    // La lista cambiata altrove (#2249): entrano ed escono solo i nomi cambiati, le righe scritte qui restano.
+    function rileggiEsclusi(list, reasons) {
+      const nuovi = (Array.isArray(list) ? list : []).filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim());
+      const ha = (elenco, n) => elenco.some((x) => x.toLowerCase() === n.toLowerCase());
+      if (JSON.stringify(nuovi) === JSON.stringify(loadedExcluded)) return;
+      const bozza = {};
+      aggiungiAlSalvataggio(bozza);
+      if (!Object.keys(bozza).length) { renderExcluded(list, reasons); return; }
+      for (const { row, name } of excludedRows()) if (ha(loadedExcluded, name) && !ha(nuovi, name)) row.remove();
+      const inPagina = collectExcluded();
+      for (const n of nuovi) {
+        if (ha(loadedExcluded, n) || ha(inPagina, n)) continue;
+        $('excludedList').appendChild(makeExcludedRow(n, (reasons || []).find((r) => r && r.name === n)));
+      }
+      loadedExcluded = nuovi;
+      renderExcludedDrift();
+    }
+
     // Righe con un nome, una per nome (le maiuscole non contano): la prima vince.
     function excludedRows() {
       const out = [];
