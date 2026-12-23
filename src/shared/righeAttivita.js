@@ -771,7 +771,7 @@
   function rigaNonRiuscita(type, { no = false, partita = false, perche = '' } = {}) {
     const p = Array.isArray(perche) ? perche : (perche ? [perche] : []);
     const cosa = etichettaNonFatta(String(type || '').toUpperCase(), { no, partita }) || 'Azione non riuscita';
-    return aPezzi('⚠', [cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true });
+    return aPezzi([cosa, ...(p.length ? [' · ', ...p] : [])], { failed: true, icona: 'AVVISO' });
   }
   function rigaAttivita(a) {
     const r = rigaSenzaFumetto(a);
