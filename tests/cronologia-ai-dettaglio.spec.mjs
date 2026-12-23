@@ -167,6 +167,7 @@ test('rimuovi, ricerca e filtro funzionano anche tornando dal dettaglio', async 
   const testo = await prima.locator('.sn-history-output').textContent();
   await prima.hover();
   await prima.locator('.sn-history-remove').click();
+  await clickConfirm(page);
   await expect(page.locator('.sn-history-item')).toHaveCount(1);
   await expect(page.locator('.sn-history-item', { hasText: testo })).toHaveCount(0);
   await page.locator('#filter').selectOption('');
