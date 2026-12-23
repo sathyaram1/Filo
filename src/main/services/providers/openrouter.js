@@ -255,6 +255,17 @@
     return Object.keys(p).length ? p : null;
   }
 
+  // L'ordine misurato (#1371) come slug, senza gli esclusi per la chiave che paga; sotto due host non è più un ordine
+  // e resta `sort`. Gli host che non ci sono li raggiunge il ripiego del router.
+  function ordineAmmesso(r, model, ignore) {
+    if (r.sort !== 'throughput' || !Array.isArray(r.order)) return [];
+    const C = global.SN_CONST;
+    if (!C || typeof C.hostPolicyViolation !== 'function') return [];
+    const slug = r.order.filter((h) => h && h.tag && !C.hostPolicyViolation(h, model, ignore)).map((h) => h.tag.split('/')[0]);
+    const unici = [...new Set(slug)];
+    return unici.length > 1 ? unici : [];
+  }
+
   // Ritenzione zero (#831): quando paga Filo, cioè con ogni chiave che non è la propria, solo host che non conservano
   // domanda e risposta. I modelli da comprare solo dal produttore hanno già `only` (#904) e restano fuori.
   function zdrApplies(model, ownKey) {
