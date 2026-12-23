@@ -15,7 +15,7 @@ test('r1 la chat riaperta tiene l\'icona all\'altezza della scritta anche accant
   test.setTimeout(60_000);
   const page = await home(app);
   await modelloFinto(app, [
-    { toolCalls: [{ id: 'a1', name: 'SALVA_APPUNTO', arguments: '{"testo":"comprare il latte","contesto":"spesa"}' }] },
+    { text: 'Segnato.', toolCalls: [{ id: 'a1', name: 'SALVA_APPUNTO', arguments: '{"testo":"comprare il latte","contesto":"spesa"}' }] },
     { text: 'Segnato.' },
   ]);
   await chiedi(page, 'segna il latte');
