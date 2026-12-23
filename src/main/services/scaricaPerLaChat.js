@@ -38,10 +38,16 @@ function scaricaPerLaChat(wc, url, { premi = null, dopo = null } = {}) {
     }
     Promise.resolve().then(premi).then((r) => {
       if (r && r.premuto) premuto = r;
-      else voce.risolvi({ avviato: false, causa: 'pulsante', simili: (r && r.simili) || [] });
+      else voce.risolvi(nonPremuto(r));
     })
-      .catch(() => voce.risolvi({ avviato: false, causa: 'pulsante' }));
+      .catch(() => voce.risolvi(nonPremuto(null)));
   });
+}
+
+/** Perché la ricerca del pulsante (Motore.esporta) non ha premuto niente, come esito dell'azione. */
+function nonPremuto(r) {
+  if (!r || !r.ok) return { avviato: false, causa: 'pagina_muta' };
+  return { avviato: false, causa: 'pulsante', simili: r.simili || [], colSi: r.colSi || [] };
 }
 
 /** Chi in chat aspetta il file che sta nascendo, o null. `perIndirizzo`: l'aveva chiesto per indirizzo, non da un pulsante. */
