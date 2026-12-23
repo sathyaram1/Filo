@@ -175,19 +175,48 @@ async function cerca(query, { tavilyKey = '' } = {}) {
   return { ok: immagini.length > 0, provider, immagini, ...(immagini.length ? {} : { reason: candidate.length ? 'immagini non scaricabili' : 'nessuna immagine trovata' }) };
 }
 
-// → { ok, immagini: [{ id, src, titolo, generata: true }], testo?, reason?, costEur? }
-async function genera(descrizione, { settings, gate } = {}) {
-  const prompt = String(descrizione || '').trim().slice(0, 4000);
+// Molto oltre qualsiasi descrizione vera: chi la supera ha incollato un documento, e lo si dice invece di tagliarlo.
+const DESCRIZIONE_MAX = 20000;
+const NON_RIUSCITA = 'non sono riuscito a disegnarla';
+// Rifiuti che riprovando tornano uguali: la frase che dice dove si rimedia ce l'ha già la chat.
+const DA_RIMEDIARE = ['DATA_POLICY', 'NO_PROVIDER_ALLOWED', 'MODEL_UNAVAILABLE', 'CREDITO_FORNITORE'];
+
+// Il perché di un disegno mancato, come lo legge l'utente: i codici e il testo del servizio restano nei log.
+function fraseErrore(e) {
+  const W = globalThis.SN_WALLET;
+  const CE = globalThis.SN_CHAT_ERRORS;
+  if (e && e.code === 'LIMIT_REACHED') return unaRiga(e.message, 400);
+  if (W && W.isOutOfCredits(e)) return e.userMessage || W.outOfCreditsMessage({ usingOwnKey: e.keySource === 'own' });
+  if (W && W.isModerationBlock(String((e && e.message) || ''))) {
+    return `${NON_RIUSCITA}: chi fa il modello ha rifiutato questa richiesta. Prova a descriverla in un altro modo.`;
+  }
+  if (e && e.code === 'ATTESA_IMMAGINE') return `${NON_RIUSCITA}: il modello non ha finito in tempo.`;
+  if (CE && (CE.isTransientNetwork(e) || DA_RIMEDIARE.includes(e && e.code) || (W && W.keyRefusalOf(e)))) return CE.friendly(e);
+  return `${NON_RIUSCITA}.`;
+}
+
+// → { ok, immagini: [{ id, src, titolo, generata: true }], testo?, reason?, riprova?, costEur? }
+async function genera(descrizione, { settings, gate, proporzioni = '' } = {}) {
+  const prompt = String(descrizione || '').trim();
   if (!prompt) return { ok: false, immagini: [], reason: 'descrizione vuota' };
+  const s = settings || {};
+  if (s.creaImmagini && s.creaImmagini.enabled === false) return { ok: false, immagini: [], spenta: true, reason: 'la creazione di immagini è spenta nelle Preferenze' };
+  if (prompt.length > DESCRIZIONE_MAX) {
+    const it = (n) => n.toLocaleString('it-IT', { useGrouping: true });
+    return { ok: false, immagini: [], reason: `la descrizione è di ${it(prompt.length)} caratteri, e il massimo è ${it(DESCRIZIONE_MAX)}` };
+  }
   const C = globalThis.SN_CONST;
-  if (!C.canServeAction(settings || {}, C.ACTIONS.IMAGE_GEN)) {
+  if (!C.canServeAction(s, C.ACTIONS.IMAGE_GEN)) {
     return { ok: false, immagini: [], senzaModello: true, reason: 'nessun modello che crea immagini è impostato' };
   }
   let r;
   try {
-    r = await gate.complete({ action: C.ACTIONS.IMAGE_GEN, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'] });
+    r = await gate.complete({
+      action: C.ACTIONS.IMAGE_GEN, messages: [{ role: 'user', content: prompt }], modalities: ['image', 'text'], ...(proporzioni ? { proporzioni } : {}),
+    });
   } catch (e) {
-    return { ok: false, immagini: [], reason: unaRiga((e && e.message) || e, 400) };
+    console.warn('[Filo] immagine non creata:', (e && e.message) || e);
+    return { ok: false, immagini: [], riprova: true, reason: fraseErrore(e) };
   }
   const srcs = [];
   for (const u of (r && Array.isArray(r.images)) ? r.images.slice(0, 4) : []) {
