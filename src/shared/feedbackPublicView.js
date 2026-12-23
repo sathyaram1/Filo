@@ -226,6 +226,7 @@
     USER_FIELDS,
     SERVER_FIELDS,
     PUBLIC_TEXT_MAX,
+    FRASE_MAX,
     PUBLISHABLE_STATUSES,
     isFlagged,
     cardFor,
