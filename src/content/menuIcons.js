@@ -216,7 +216,7 @@
       const v = {
         id, verbo: d.azione, icon: I(icona), nome, oggetto, oggettoChiave: a.oggetto, tasto: Disp.VERBI[d.azione]?.tasto || '',
         label: a.label || nomeConOggetto(nome, oggetto), onClick: a.onClick, tieneAperto: !!a.tieneAperto,
-        disabled: !!a.disabled, draggable: true, bersaglio: a.bersaglio || bersaglioDi(a.oggetto),
+        disabled: !!a.disabled, draggable: true, bloccata: Disp.bloccata(disposizione(), id), bersaglio: a.bersaglio || bersaglioDi(a.oggetto),
       };
       if (typeof a.azione === 'string' && a.azione) v.azione = a.azione;
       if (typeof a.acceso === 'boolean') v.acceso = a.acceso;
