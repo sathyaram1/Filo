@@ -96,8 +96,8 @@ export async function esegui(argv, { gh = ghVero, pubblicata = firmaPubblicata, 
   log(`✓ Chiave su GitHub, nell'ambiente «${AMBIENTE}».`);
   const partita = gh(['workflow', 'run', 'android.yml', '--ref', 'main', '--repo', repo]);
   log(partita.ok
-    ? `✓ La versione per il telefono si sta costruendo. Fra una mezz'ora la trovi qui: https://github.com/${repo}/releases/tag/android`
-    : `La versione per il telefono esce alla prossima modifica dell'app, o da qui, con «Run workflow»: https://github.com/${repo}/actions/workflows/android.yml`);
+    ? `✓ La versione per il telefono si sta costruendo. Fra una mezz'ora la trovi qui: ${paginaVersione(repo)}`
+    : `La versione per il telefono esce alla prossima modifica dell'app, o da qui, con «Run workflow»: ${paginaCorse(repo)}`);
   return { file, suGitHub: true };
 }
 
