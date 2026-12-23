@@ -86,9 +86,9 @@ test('una password corta del proxy non esce e non arriva al modello; una chiave 
 const CORTE = [
   ['sunshine', ['sun shine', 'the sun, shine on', 'un sun-shine', 'sun\nshine', 'enihsnus']],
   ['admin123', ['Accedi come admin 123 volte', 'admin: 123', '321nimda']],
-  // Undici caratteri, e dodici con un trattino: la parola resta corta.
+  // Undici caratteri, l'ultima misura corta.
   ['rossoverde1', ['rosso verde 1', '1edrevossor']],
-  ['sole-e-luna2', ['sole e luna 2', 'soleeluna2']],
+  ['sole-luna2', ['sole luna 2', 'soleluna2']],
 ];
 const conCorta = (password) => conProxy({ datacenter: `http://mario:${password}@gate.example.net:7000` });
 
