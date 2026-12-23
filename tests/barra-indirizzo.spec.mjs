@@ -295,6 +295,7 @@ test('tema chiaro e scuro, finestra stretta', async ({ app, shell, openTab, test
   await openTab(`${testServer.html(PAGINA)}?${'un-indirizzo-lungo='.repeat(12)}`);
   const campo = await apri(app);
   const barra = await paginaBarraIndirizzo(app);
+  await expect.poll(() => campo.evaluate((i) => [i.scrollWidth > i.clientWidth, i.scrollLeft]), { message: 'più lungo del campo, si legge dal sito' }).toEqual([true, 0]);
   const colori = {};
   for (const tema of ['light', 'dark']) {
     await shell.evaluate((t) => window.filoShell.message({ type: 'update_settings', settings: { theme: t } }), tema);
