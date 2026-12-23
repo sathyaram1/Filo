@@ -76,16 +76,15 @@ export async function esegui({ argv, gh, attendi, log = () => {} }) {
   let ultimo = '';
   for (let giro = 1; giro <= GIRI; giro++) {
     if (giro > 1) await attendi(ATTESA_MS);
-    let pagine;
+    let bozze;
+    let pubbliche;
     try {
-      pagine = pagineDi({ gh, repo, versione });
+      ({ bozze, pubbliche } = pagineDi({ gh, repo, versione }));
     } catch (e) {
       ultimo = `le release non si leggono (${primaRiga(e)})`;
       log(`${ultimo}: riprovo`);
       continue;
     }
-    const bozze = pagine.filter((p) => p.bozza);
-    const pubbliche = pagine.filter((p) => !p.bozza);
 
     if (modo === 'bozza') {
       if (pubbliche.length) throw new Error(`${versione} è già pubblicata: non apro una bozza accanto`);
