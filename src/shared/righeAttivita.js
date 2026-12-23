@@ -936,7 +936,7 @@
     const r = rigaAttivita(a);
     if (r) return r;
     const fn = a && DOPO_IL_BOTTONE[String(a.type || '').toUpperCase()];
-    return fn ? fn(a) : null;
+    return fn ? conIcona(fn(a), a) : null;
   }
 
   // ── Cosa resta da cliccare sotto la risposta (#1685.5) ─────────────────────
