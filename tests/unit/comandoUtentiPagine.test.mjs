@@ -50,6 +50,7 @@ function inizia(n = 120) {
   C.init({
     send: async (msg) => {
       if (msg.type === MSG.CONTATORI_EVENTO) { contati.push(msg); return { ok: true }; }
+      if (msg.type === MSG.FILO_BARRA) return { ok: true };
       richieste.push(msg);
       if (msg.type === MSG.WALLET_OWNER_OVERVIEW) return JSON.parse(JSON.stringify(vista(msg)));
       return { ok: true };
