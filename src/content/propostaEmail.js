@@ -63,24 +63,28 @@
   }
 
   // L'ultimo clic e l'ultimo tasto veri in questo documento, col percorso: dicono se il fuoco a un campo l'ha dato
-  // l'utente e se ci sta scrivendo lui (un `input` è isTrusted anche quando lo causa la pagina con execCommand). In un
-  // riquadro il gesto che monta Filo non arriva a questi ascolti: il page-preload lo passa (#1819).
+  // l'utente e se ci sta scrivendo lui (un `input` è isTrusted anche quando lo causa la pagina con execCommand). Quelli
+  // dati prima che questo script partisse li ha tenuti il preload (gestoDiAvvio.js).
   const GESTO_DI_AVVIO = Symbol.for('filo:proposta-email-gesto-di-avvio');
   const avvio = global[GESTO_DI_AVVIO] || null;
-  try { delete global[GESTO_DI_AVVIO]; } catch (_) {}
-  let gesto = avvio && avvio.tipo === 'pointerdown' ? avvio : null;
-  let battuta = avvio && avvio.tipo === 'keydown' ? avvio : null;
+  if (avvio) { avvio.smetti(); delete global[GESTO_DI_AVVIO]; }
+  let gesto = avvio && avvio.visti.pointerdown;
+  let battuta = avvio && avvio.visti.keydown;
   const percorso = (e) => { try { return e.composedPath(); } catch (_) { return []; } };
-  const recente = (g, el) => !!g && performance.now() - g.t < GESTO_MS && g.p.includes(el);
+  const recente = (g) => !!g && performance.now() - g.t < GESTO_MS;
+  const nelCampo = (g, el) => !!g && (g.p.includes(el) || V.clicSullEtichetta(g, el));
+
+  // Il campo cliccato resta tale quando è la pagina intera a perdere il fuoco (l'utente preme la proposta, o cambia
+  // scheda) e tornando lo riprende lui. Se è la pagina a toglierglielo e ridarglielo no: sceglierebbe lei il momento.
+  let sospeso = null;
 
   // La proposta compare solo nel campo che l'utente ha cliccato (D-366, D-389): né il fuoco dato dalla pagina, anche
   // cliccando un'etichetta che lei disegna dove vuole, né le battute dicono che il campo si vede.
   function premuto(e) {
     if (!e.isTrusted) return;
-    const p = percorso(e);
-    gesto = { t: performance.now(), p };
+    gesto = { t: performance.now(), p: percorso(e), x: e.clientX, y: e.clientY };
     const c = corrente;
-    if (c && attivo() === c.el && p.includes(c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
   }
 
   function battuto(e) {
