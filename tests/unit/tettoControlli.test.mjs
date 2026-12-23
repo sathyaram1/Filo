@@ -71,12 +71,12 @@ test('la durata prevista dice quanti lanci servono quando passa il tetto, e nien
 
 // Il lancio vero al caso peggiore, spec dopo spec: ogni lancio rifà gli unit, i gruppi vanno a lotti interi e il
 // primo lotto che non sta ferma tutto il resto (#2777.1).
-function lanciVeri(gruppi, tettoMin) {
+function lanciVeri(gruppi, tettoMin, android = [0, 0]) {
   const resti = [...gruppi];
   let lanci = 0;
   while (resti.some((r) => r > 0) && lanci < 500) {
     lanci += 1;
-    let min = MINUTI_UNIT[1];
+    let min = MINUTI_UNIT[1] + (lanci === 1 ? android[1] : android[0]);
     let fermo = false;
     let lotti = 0;
     for (let g = 0; g < resti.length; g += 1) {
