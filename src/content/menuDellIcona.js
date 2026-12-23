@@ -146,7 +146,7 @@
         });
       } else {
         const varianti = (Array.isArray(it.varianti) ? it.varianti : []).filter((x) => x && typeof x.onClick === 'function')
-          .map((x) => ({ label: x.label || nomeDi(x), onClick: () => { usa(); x.onClick(); }, bersaglio: x.bersaglio, verbo: it.verbo, disabled: !!x.disabled }));
+          .map((x) => ({ label: x.label || nomeDi(x), onClick: () => { usa(); x.onClick(); }, bersaglio: x.bersaglio, verbo: x.verbo || it.verbo, schedaNuova: !!x.schedaNuova, disabled: !!x.disabled }));
         const voci = [...varianti, ...valori(it, usa)];
         if (!voci.length && !coda.nodi.length) return false;
         apriLista(b, [...voci, ...(voci.length && coda.nodi.length ? [{ type: 'separator' }] : []), ...coda.nodi.map((el) => ({ type: 'nodo', el }))]);
