@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 
 const CHAT_PURA = 'filo://chatpura/chatpura.html';
 const CATALOGO = [
