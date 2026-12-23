@@ -198,3 +198,5 @@ Bisect con una sola ripetizione aveva accusato i commit sbagliati per quattro pr
 | # | Area | Modifica | Prima | Dopo | Esito |
 |---|---|---|---|---|---|
 | 53 | Cambio scheda col puntatore fermo | In una scheda nascosta il resto di Filo arriva in un colpo solo, non a pezzi | 15 | 16 [-5,+14] | scartato. Windows (51455306272): nessun guadagno e primo avvio 839 → 1132 [+224,+335]. Nella stessa corsa il ramo di partenza sta a 15, non a 50, e il clic al volo a 263, non a 165: i due numeri della corsa sopra cambiano da una macchina all'altra |
+
+Conferma sui due gesti (corse 51458177537 e 51458181125, Windows, 64 ripetizioni per lato in tutto): col puntatore fermo 15 → 24 [+1,+23], con una coda più lunga (un quarto delle volte sopra 48, prima 28). Al volo, nella corsa in cui la scheda dormiva davvero, 336 → 224 [-131,-103]; nell'altra la scheda di partenza spesso era sveglia (14), quindi non dice niente. I 50 ms di prima erano una macchina sfortunata, ma un piccolo peggioramento c'è.
