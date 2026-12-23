@@ -1700,6 +1700,7 @@
         return { partial: { ricercaFilo: { pausaMs: n } }, label: `Pausa della ricerca nel filo → ${cifre(n)} ms` };
       },
     },
+    ...riflessione(),
     {
       scrive: ['terminal.enabled'],
       aiuto: 'true | false',
