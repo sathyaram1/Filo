@@ -35,7 +35,7 @@ const PAGINA = `<!doctype html><meta charset="utf-8"><head><style>
 </body>`;
 
 for (const id of ['ombra', 'aggiunto', 'bordo', 'vetro']) {
-  test(`r2 clic su un finto pulsante sopra il campo (${id}): la proposta non compare`, async ({ app, openTab, testServer }) => {
+  test(`r3 clic su un finto pulsante sopra il campo (${id}): la proposta non compare`, async ({ app, openTab, testServer }) => {
     await accountFinto(app);
     const page = await testServer.openReady(openTab, PAGINA);
     const r = await page.evaluate((x) => { const b = document.getElementById(x).getBoundingClientRect(); return { x: b.left + 150, y: b.top + 15 }; }, id);
