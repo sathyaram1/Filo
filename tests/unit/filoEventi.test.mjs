@@ -165,6 +165,29 @@ test('«cancella le pagine dell’ultima ora» toglie quelle pagine e nessun’a
   assert.deepEqual(await f.pagine(), []);
 });
 
+// #3450 — le ricerche della home e il racconto della riflessione vanno via con le pagine che nominano; quello scritto dopo
+// la cancellazione ha letto solo ciò che restava, e resta.
+test('cancellare la cronologia toglie ricerche e riflessione di prima, non la riflessione scritta dopo', async () => {
+  magazzino = {};
+  const { f, cartella, file } = nuovo();
+  const ora = Date.now();
+  const iso = (msFa) => new Date(ora - msFa).toISOString();
+  const metti = (tipo, campi, ts) => f.importa(E.riga(E.crea(tipo, campi, { ts, dispositivo: 'pc', autore: tipo === E.TIPI.BARRA ? 'utente' : 'automazione' })));
+  const racconto = (giorno, da, agg, testo) => metti(E.TIPI.RIFLESSIONE, { giorno, da, agg, titolo: testo, voci: [{ id: 'v1', k: 'fatta', testo }] }, agg);
+  await metti(E.TIPI.BARRA, { testo: 'bollette-vecchie', dove: 'filo', risultati: 0 }, iso(5 * 3600e3));
+  await metti(E.TIPI.BARRA, { testo: 'bollette-recenti', dove: 'filo', risultati: 0 }, iso(20 * 60e3));
+  await racconto('2026-11-10', iso(6 * 3600e3), iso(10 * 60e3), 'racconto-prima');
+  await f.cancellaPagine(E.periodo('ultima_ora', { ora: new Date(ora) }));
+  // La stessa sera: comincia dove comincia la giornata, quindi il suo tratto comprende l'ora cancellata.
+  await racconto('2026-11-11', iso(6 * 3600e3), new Date(ora + 60e3).toISOString(), 'racconto-dopo');
+  const detti = async (g) => (await g.accaduti({ tipi: ['barra', 'riflessione'] })).map((e) => e.testo || e.titolo);
+  assert.deepEqual(await detti(f), ['bollette-vecchie', 'racconto-dopo']);
+  assert.ok(!leggi(file).includes('bollette-recenti') && !leggi(file).includes('racconto-prima'), 'sono ancora su disco');
+  const dopo = nuovo(cartella).f;
+  await dopo.carica();
+  assert.deepEqual(await detti(dopo), ['bollette-vecchie', 'racconto-dopo'], 'riaperto Filo, lo stesso');
+});
+
 test('un messaggio di 20.000 caratteri torna intero, e oltre le 5000 voci non si taglia niente', async () => {
   magazzino = {};
   const { f, cartella } = nuovo();
