@@ -113,9 +113,10 @@
   // ha emesso l'azione era «in attesa di conferma», e il sì è arrivato dopo. Se
   // al turno dopo l'utente chiede «l'hai attivato?», senza questa riga può solo
   // tirare a indovinare. Il popup chiuso col sì è detto perché il modello non ne inventi uno doppio (#1396).
+  // Un sì dato a una cosa che poi non è successa non sta qui: «è già fatto» sarebbe falso. Lo dice `fallite`.
   function confermate(actions) {
     if (!Array.isArray(actions)) return '';
-    const righe = righeFatte(actions, (a) => !a._confirmed);
+    const righe = righeFatte(actions, (a) => !a._confirmed || !!voceFallita(a));
     return righe.length
       ? `[L'utente ha CONFERMATO e il sistema ha eseguito, dopo la tua risposta:\n${righe.join('\n')}\n`
         + 'È già fatto e il popup di conferma si è chiuso con quel sì: non riproporlo, non dire che è ancora da fare '
