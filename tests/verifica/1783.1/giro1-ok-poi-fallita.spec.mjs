@@ -112,7 +112,7 @@ for (const riavvio of [false, true]) {
     await rompiInvio(app);
     try {
       await livelloAutonomia(app, 'conservativo');
-      await modelloFinto(app, [{ toolCalls: [FEEDBACK] }, { text: 'Aspetto il tuo OK.' }, { text: 'Ok.' }]);
+      await modelloFinto(app, [{ toolCalls: [FEEDBACK] }, { text: '' }, { text: 'Ok.' }]);
       await chiedi(page, 'segnala che il timer non suona');
       await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
       const id = await app.evaluate(async () => (await globalThis.SN_FILO_CHATS.list()).find((c) => c.messages.some((m) => m.text === 'segnala che il timer non suona')).id);
