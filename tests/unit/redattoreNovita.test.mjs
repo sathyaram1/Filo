@@ -1,0 +1,161 @@
+// I punti del giorno che sceglie il redattore delle novità (docs/SPEC-MANUTENTORE.md § 8, #3487): quanti, scritti come,
+// controllati sul manifesto delle capacità. Il manifesto è quello vero.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { mkdirSync, copyFileSync, writeFileSync } from 'node:fs';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import '../helpers/senzaSessione.mjs';
+import '../../src/shared/capabilities.js';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { contestoRedattore, controllaNovita, linkDi, minorPrima, righeDelMese, PUNTO_MAX, PRIMO_MAX } from '../../scripts/lib/manutentore-novita.mjs';
+import { applicaNovita, impronta } from '../../scripts/release-novita.mjs';
+import * as M from '../../scripts/manutentore.mjs';
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PN = globalThis.SN_PATCH_NOTES;
+const blocco = {
+  version: '0.3.38',
+  features: [{ testo: 'La home può avere una foto come sfondo.', segnalazione: 2649 }, 'Le schede si zoomano. Guida su https://filo.app/guida'],
+  fixes: [{ testo: 'Il download non si blocca.', segnalazione: [812, 815] }],
+};
+const SFONDO = 'Ora la home può avere una tua foto come sfondo: incollala in chat e chiedilo a Filo.';
+const punto = (testo, altro = {}) => ({ testo, da: [1], capacita: 'sfondo-home', ...altro });
+const consegna = (punti, altro = {}) => controllaNovita({ versione: '0.3.38', punti, ...altro }, { blocco });
+const errori = (r) => (r.errori || []).join('\n');
+
+describe('i punti del giorno', () => {
+  test('la frase dell\'owner passa, prende la segnalazione dalla riga da cui nasce e porta le impronte delle righe lette', () => {
+    const r = consegna([punto(SFONDO)]);
+    assert.equal(r.ok, true, errori(r));
+    assert.deepEqual(r.novita, {
+      versione: '0.3.38', punti: [{ testo: SFONDO, segnalazione: 2649 }],
+      originali: [...blocco.features, ...blocco.fixes].map(impronta),
+    });
+    const due = consegna([punto(SFONDO, { da: [1, 3] })]);
+    assert.deepEqual(due.novita.punti[0].segnalazione, [2649, 812, 815]);
+    assert.match(errori(consegna([punto(SFONDO, { segnalazione: 42 })])), /la segnalazione 42 non sta fra le righe/);
+    assert.match(errori(consegna([punto(SFONDO, { segnalazione: 'tanti' })])), /segnalazione è un numero intero/);
+  });
+
+  test('sei punti non passano, zero sì: quel giorno il riquadro non compare', () => {
+    const n = (k) => Array.from({ length: k }, (_, i) => punto(`Zooma la pagina ${i}: chiedilo a Filo.`, { capacita: 'page-zoom', da: [2] }));
+    assert.equal(consegna(n(PN.PUNTI_MAX)).ok, true, errori(consegna(n(PN.PUNTI_MAX))));
+    assert.match(errori(consegna(n(PN.PUNTI_MAX + 1))), /6 punti: il riquadro ne mostra al massimo 5/);
+    assert.deepEqual(consegna([]).novita.punti, []);
+    assert.match(errori(controllaNovita({ versione: '0.3.38' }, { blocco })), /punti è la lista/);
+  });
+
+  test('le righe dei worker non si riscrivono: restano tutte nella pagina Novità', () => {
+    for (const k of ['features', 'fixes', 'promesse']) assert.match(errori(consegna([punto(SFONDO)], { [k]: ['x'] })), /non si consegna: le righe dei worker restano/);
+  });
+
+  test('una frase che manda a Filo dove serve allegare la foto lo dice, e dove la chat non può nulla non ci manda', () => {
+    for (const falsa of ['Ora la home può avere una tua foto come sfondo: chiedilo a Filo.', 'Vuoi una foto dietro la home? Basta chiedere a Filo.', 'Scrivilo a Filo e la home cambia sfondo.']) {
+      assert.match(errori(consegna([punto(falsa)])), /non che serve allegare qualcosa in chat/, falsa);
+    }
+    assert.match(errori(consegna([punto('Per una finestra in incognito chiedi a Filo.', { capacita: 'incognito' })])), /dalla chat non si comanda/);
+    assert.equal(consegna([punto('Trascini una scheda e la metti dove vuoi.', { capacita: 'drag-tab' })]).ok, true, 'un gesto si racconta senza la chat');
+  });
+
+  test('ogni punto dice su quale voce del manifesto è stato controllato, e una voce solo di qualcuno non vale', () => {
+    assert.match(errori(consegna([punto(SFONDO, { capacita: undefined })])), /non è nel manifesto/);
+    assert.match(errori(consegna([punto(SFONDO, { capacita: 'teletrasporto' })])), /«teletrasporto» non è nel manifesto/);
+    assert.match(errori(consegna([punto('Il tavolo di prova.', { capacita: 'red-team' })])), /non è di tutti/);
+  });
+
+  test('niente impostazioni, promesse, link nuovi, frasi lunghe, doppioni o punti senza fonte', () => {
+    assert.match(errori(consegna([punto('Lo sfondo della home si sceglie in Preferenze → Sfondo della home.')])), /manda alle impostazioni/);
+    for (const p of ['Domani arriva la chat condivisa.', 'Stiamo preparando i formati audio.', 'Verrà aggiunto il supporto ai PDF.', 'I PDF sono in arrivo.', 'Presto anche i PDF.']) {
+      assert.match(errori(consegna([punto(p)])), /promette qualcosa/, p);
+    }
+    assert.equal(consegna([punto('Ora il prossimo video parte da solo.', { capacita: 'page-zoom' })]).ok, true);
+    assert.match(errori(consegna([punto(`${SFONDO} Vedi www.altro.example/x`)])), /link che le righe non avevano: www\.altro\.example\/x/);
+    assert.equal(consegna([punto('La guida allo zoom è su https://filo.app/guida', { capacita: 'page-zoom' })]).ok, true);
+    const lunga = `${'a'.repeat(PUNTO_MAX)} b`;
+    assert.equal(consegna([punto(lunga)]).ok, true, 'il primo può essere più lungo');
+    assert.match(errori(consegna([punto(SFONDO), punto(lunga)])), new RegExp(`il massimo qui è ${PUNTO_MAX}`));
+    assert.match(errori(consegna([punto('a'.repeat(PRIMO_MAX + 1))])), new RegExp(`il massimo qui è ${PRIMO_MAX}`));
+    assert.match(errori(consegna([punto(SFONDO), punto(SFONDO)])), /scritto due volte/);
+    for (const da of [undefined, [], [0], [4], ['1'], 1.5]) assert.match(errori(consegna([punto(SFONDO, { da })])), /numeri delle righe da cui nasce, da 1 a 3/, JSON.stringify(da));
+    for (const storto of ['Solo testo.', null, { testo: '  ' }]) assert.match(errori(consegna([storto])), /il punto 1 non ha testo/);
+    assert.match(errori(controllaNovita({ versione: '0.3.37', punti: [] }, { blocco })), /il blocco in cima è 0\.3\.38/);
+  });
+
+  test('ciò che il redattore consegna entra nel registro, e le righe dei worker restano', () => {
+    const registro = `const NOTES = [\n  { version: '0.3.38', date: '2026-12-24', features: ${JSON.stringify(blocco.features)}, fixes: ${JSON.stringify(blocco.fixes)} },\n];`;
+    const r = applicaNovita(registro, [consegna([punto(SFONDO)]).novita]);
+    assert.equal(r.ok, true, r.reason);
+    assert.deepEqual(r.applicate, ['0.3.38']);
+    assert.match(r.testo, /il download non si blocca/i);
+    assert.match(r.testo, /incollala in chat/);
+  });
+
+  test('i link si leggono anche coi punti larghi', () => {
+    assert.deepEqual([...linkDi('vedi altro。example/x.')], ['altro.example/x']);
+  });
+});
+
+describe('il contesto del redattore', () => {
+  test('le righe sono numerate di seguito con le loro segnalazioni, e i lavori in corso non ci sono più', () => {
+    const ctx = contestoRedattore({ blocco, capacita: '- Sfondo [sfondo-home]', commit: 'abcdef0123456789' });
+    assert.match(ctx, /Novità:\n1\. \[segnalazione 2649\] La home.*\n2\. Le schede.*\n\nCorrezioni:\n3\. \[segnalazioni 812, 815\] Il download/);
+    assert.match(ctx, /al massimo 5 cose/);
+    assert.match(ctx, /novita capacita/);
+    assert.match(ctx, /- Sfondo \[sfondo-home\]/);
+    assert.doesNotMatch(ctx, /Il mese:|Priorità 3|nell'ordine\n/);
+  });
+
+  test('la minor racconta il mese: sceglie fra i punti dei giorni, contati dopo le sue righe', () => {
+    assert.equal(minorPrima('0.4.0'), '0.3.0');
+    assert.equal(minorPrima('1.0.0'), '0.0.0');
+    const giorni = [{ versione: '0.3.40', punti: [{ testo: 'Punto del 30.', segnalazione: 900 }, 'Altro del 30.'] }];
+    const note = [
+      { version: '0.3.41', features: ['Riga del 31.'], fixes: ['Correzione.'] },
+      { version: '0.3.0', features: ['Del mese prima.'] }, { version: '0.4.0', features: ['Sua.'] },
+    ];
+    const mese = righeDelMese({ versione: '0.4.0', giorni, note });
+    assert.deepEqual(mese, [{ testo: 'Punto del 30.', segnalazione: 900 }, 'Altro del 30.', 'Riga del 31.'], 'pochi punti: anche le novità scritte dai worker');
+    const pieni = Array.from({ length: 5 }, (_, i) => `P${i}.`);
+    assert.deepEqual(righeDelMese({ versione: '0.4.0', giorni: [{ punti: pieni }], note }), pieni);
+    const minor = { version: '0.4.0', features: [], fixes: [] };
+    const ctx = contestoRedattore({ blocco: minor, mese, nonFidati: 3 });
+    assert.match(ctx, /il riquadro racconta il mese finito/);
+    assert.match(ctx, /Il mese:\n1\. \[segnalazione 900\] Punto del 30\.\n2\. Altro del 30\.\n3\. Riga del 31\.\n\(3 giorni hanno punti che da qui non si leggono\)/);
+    const r = controllaNovita({ versione: '0.4.0', punti: [punto(SFONDO)] }, { blocco: minor, mese });
+    assert.deepEqual(r.novita, { versione: '0.4.0', punti: [{ testo: SFONDO, segnalazione: 900 }], originali: [] });
+  });
+});
+
+test('il comando: la minor chiede al server il mese dalla minor prima, consegna i punti, e una consegna storta non parte', async (t) => {
+  const root = cartellaTemporanea('filo-redattore-');
+  mkdirSync(join(root, 'src', 'shared'), { recursive: true });
+  copyFileSync(join(REPO, 'src', 'shared', 'capabilities.js'), join(root, 'src', 'shared', 'capabilities.js'));
+  writeFileSync(join(root, 'src', 'shared', 'patchNotes.js'), "const NOTES = [\n  { version: '0.4.0', date: '2027-01-01', features: [], fixes: [] },\n];");
+  const corpi = [];
+  const vero = globalThis.fetch;
+  globalThis.fetch = async (_u, init) => {
+    const b = JSON.parse(init.body);
+    corpi.push([b.op, b.dati]);
+    const risposta = b.op === 'novita.mese' ? { ok: true, giorni: [{ versione: '0.3.40', punti: ['Punto del 30.'] }], nonFidati: 0 } : { ok: true, versione: '0.4.0', righe: 1 };
+    return { status: 200, ok: true, text: async () => JSON.stringify(risposta) };
+  };
+  const out = []; const log = console.log; const err = console.error;
+  console.log = (x) => out.push(String(x)); console.error = (x) => out.push(String(x));
+  t.after(() => { globalThis.fetch = vero; console.log = log; console.error = err; });
+  const opz = { env: { FILO_MANUTENTORE_KEY: 'k' }, root };
+  assert.equal(await M.main(['novita'], opz), 0, out.join('\n'));
+  assert.deepEqual(corpi, [['novita.mese', { dopo: '0.3.0' }]]);
+  assert.match(out.join('\n'), /1\. Punto del 30\./);
+  const file = join(root, 'c.json');
+  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.')] }));
+  assert.equal(await M.main(['novita', 'consegna', file], opz), 1);
+  assert.equal(corpi.some(([op]) => op === 'novita'), false);
+  writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto(SFONDO)] }));
+  assert.equal(await M.main(['novita', 'consegna', file], opz), 0, out.join('\n'));
+  assert.deepEqual(corpi.at(-1), ['novita', { versione: '0.4.0', punti: [SFONDO], originali: [] }]);
+  out.length = 0;
+  assert.equal(await M.main(['novita', 'capacita', 'sfondo-home'], opz), 0);
+  assert.match(out.join('\n'), /Come si attiva: .*immagine allegata/);
+});
