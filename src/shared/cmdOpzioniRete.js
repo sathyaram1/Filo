@@ -139,7 +139,7 @@
         break;
       }
     }
-    return out;
+    return prog === 'wget' ? out.map((o) => (o.nome && 'execute'.startsWith(o.nome) && o.valore != null ? rigaDiWget(o) : o)) : out;
   }
 
   Object.assign(P, { NOMI_RETE, GIT_RETE, PROGRAMMI_RETE, FILE_NEGLI_ALTRI, opzioniDiRete });
