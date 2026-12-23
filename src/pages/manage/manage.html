@@ -425,6 +425,15 @@
       color: var(--sn-accent); border: 1px solid var(--sn-accent);
     }
     .mg-dq-badge--scelta { color: #2e9e5b; border-color: #2e9e5b; }
+    /* La schermata della bozza (#2124): il riquadro ha la sua misura da subito, così i pulsanti sotto non si spostano all'arrivo. */
+    .mg-dq-bozza {
+      display: block; box-sizing: border-box; width: min(100%, 480px); aspect-ratio: 16 / 10; margin: 8px 0 0;
+      object-fit: contain; border: 1px solid var(--sn-border); border-radius: 6px; cursor: zoom-in;
+      background: var(--sn-surface-2, rgba(127,127,127,.08)); font-size: 12px; color: var(--sn-muted);
+    }
+    .mg-dq-bozza:hover { border-color: var(--sn-accent); }
+    .mg-dq-bozza.mg-img-loading { cursor: default; animation: mgImgPulse calc(1.2s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite; }
+    .mg-dq-bozza.mg-img-failed { cursor: pointer; }
     .mg-dq-procontro { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 6px 16px; margin: 6px 0 0; }
     .mg-dq-pc { display: block; font-size: 11.5px; font-weight: 600; color: var(--sn-muted); }
     .mg-dq-pro .mg-dq-pc { color: #2e9e5b; }
