@@ -192,8 +192,10 @@ test('la routine riservati (#2069): spenta solo con un vero booleano, e un tetto
   assert.ok(!RS.CHIAVI.some((k) => /reteAperta/.test(k)), 'la rete aperta non ha più posto in Gestione');
   assert.equal(RS.leggiDoc({ riservatiOff: 'sì' }).riservatiOff, false);
   assert.equal(RS.leggiDoc({ riservatiTetto: '4' }).riservatiTetto, 4);
-  assert.equal(RS.leggiDoc({ riservatiTetto: 0 }).riservatiTetto, 20, 'senza un tetto scritto vale quello comune');
-  assert.equal(RS.leggiDoc({ riservatiTetto: 99 }).riservatiTetto, 20);
+  assert.equal(RS.leggiDoc({ riservatiTetto: 0 }).riservatiTetto, 20, 'senza un tetto scritto vale il predefinito, non il massimo');
+  assert.equal(RS.leggiDoc({ maxSessions: 40 }).riservatiTetto, 20, 'alzare il freno non alza il suo');
+  assert.equal(RS.leggiDoc({ riservatiTetto: 99 }).riservatiTetto, 40);
+  assert.equal(RS.valida({ riservatiTetto: '40' }).valori.riservatiTetto, 40);
   assert.deepEqual(RS.valida({ riservatiOff: true, riservatiTetto: '2' }), { ok: true, valori: { riservatiOff: true, riservatiTetto: 2 } });
   for (const storto of [0, 21, 1.5, '', '   ', 'due', '<b>3</b>']) {
     const r = RS.valida({ riservatiTetto: storto });
