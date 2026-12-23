@@ -200,7 +200,7 @@ function mostra(parent, dati) {
   if (s.misura && s.misura.id !== id) contaUscita(parent, s, 'via');
   // Il numero non riparte mai: una misura in ritardo non deve combaciare con una carta nuova.
   const n = ++s.giri;
-  s.voluta = { n, id, x: Math.round(Number(dati.x) || 0), y: Math.round(Number(dati.y) || 0), dati };
+  s.voluta = { n, id, ...posto(dati) };
   // Col menu del tasto destro aperto la carta aspetta che si chiuda: gli finirebbe sotto, mezza coperta.
   if (menuAperto(parent)) {
     contaUscita(parent, s, 'via');
