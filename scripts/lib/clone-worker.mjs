@@ -2,7 +2,7 @@
 // condividono la .git si contendono i lock di fetch e push. Non tocca mai il node_modules del principale (collegato,
 // tolto prima della cartella). Unit test: tests/unit/cloneWorker.test.mjs. Comando: scripts/clone-worker.mjs.
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync } from './lanci-nascosti.cjs';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
