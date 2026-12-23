@@ -227,7 +227,20 @@
     fn();
   }
 
-  function disegna() {
+  // Rifà un pezzo tenendo il fuoco dov'era: sulla stessa riga, o nell'app se quella non c'è più.
+  function colFuoco(fn) {
+    const f = document.activeElement;
+    const dentro = !!f && f !== host && host.contains(f);
+    const r = dentro && f.closest('.dash-bat-riga');
+    const tasto = dentro && f.classList.contains('dash-bat-tasto');
+    fn();
+    if (!dentro || (f.isConnected && f.offsetParent)) return;
+    const sua = r && [...n.righe.children].find((o) => o.dataset.chiave === r.dataset.chiave);
+    ((sua && tasto && sua.querySelector('.dash-bat-tasto')) || sua || host).focus({ preventScroll: true });
+  }
+
+  const disegna = () => colFuoco(disegnaTutto);
+  function disegnaTutto() {
     if (!aperta || !quadro) return;
     const q = quadro;
     n.livello.textContent = `${q.batteria.livello}%`;
