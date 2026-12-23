@@ -1145,6 +1145,7 @@ test('finestrella del sito in lista che cambia indirizzo sul posto prima del ver
   await expect(avviso.getByText(SEGNALATO)).toBeVisible({ timeout: 8_000 });
   await expect.poll(() => finestreFuoriDaFilo(app), { timeout: 8_000 }).toEqual([]);
   await expect.poll(() => urlAttiva(app)).toContain(`${h}/oauth/authorize`);
+  await filoDavanti(app);
   await expect.poll(() => copertura(app)).toEqual(COPERTA);
   await scriviDallaTastiera(app, 'segreto');
   await expect(avviso.getByPlaceholder('confermo')).toHaveValue('segreto');
