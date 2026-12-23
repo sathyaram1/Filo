@@ -40,7 +40,7 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 30 | Schede ferme | Correzioni da una rilettura indipendente: il tempo si conta da quando la scheda si lascia (prima da quando si apriva, e una aperta dietro si spegneva dopo 30 s); non riposa chi carica un file, chi risponde a un modulo, chi ha modifiche non salvate o un riquadro di Filo aperto, né senza rete; al risveglio niente audio, e il video in pausa torna al suo punto; aperta mentre si spegne, la scheda restava muta 4 volte su 6 | prove nuove rosse | verdi, 6 su 6 | corretto, da rimisurare |
 | 30b | Schede ferme | Correzione: appena aperto, Windows dice per un attimo «senza rete», e il giro dopo era a 30 s | schede sveglie al clic, scheda spenta a metà uso | si riprova subito, fino a tre volte | corretto |
 | 31 | Cambio scheda | Tornando su una scheda che riposava, l'anteprima scattata prima si vede mentre la pagina si ricarica | risposta: 308 (la pagina, clic senza fermarsi) | 33 (l'anteprima; la pagina resta a circa 300) | tenuto |
-| 32 | Download e Cronologia | L'elenco disegna prima le righe in vista, poi le altre (ramo `claude/velocita-righe`) | – | – | misura non finita (corsa 51227171025), non entra |
+| 32 | Download e Cronologia | L'elenco disegna prima le righe in vista, poi le altre (corsa 51227171025, 24 ripetizioni) | risposta: download 298 e 302, cronologia 340 | 207 e 217, 333 (nel rumore) | download: migliora, ramo `claude/velocita-righe`. Cronologia: scartata |
 | 31b | Chat | Riallineato a main f3df06bff0. Il contesto preparato in anticipo (16 e 20) avrebbe riportato al modello una riga di memoria cancellata per sempre (#3267, arrivata su main nel frattempo): ora non si manda | prova nuova rossa | verde | corretto |
 | 31c | Avvio | Con l'avvio più rapido capitava spesso una corsa che c'era già su main: una lettura della configurazione partita prima dell'accesso dell'owner cancellava le sue chiavi, e i siti non passavano da Safe Browsing | prova rossa sul ramo, a volte su main | verde 3 su 3 | corretto |
 
@@ -100,3 +100,24 @@ Risposta in ms, dal gesto al frame, mediana di 6-8 ripetizioni. «22/12» è il 
 Pari: scorrimento, scrittura in home, chat ed editor, barra laterale, ordinamento della Gestione, cambio durante la riapertura.
 Peggiorano oltre il rumore: cambio al volo su una scheda ferma, chiusura (+23 ms), cambio col puntatore fermo (+5 ms), chiusura confermata con 20 ripetizioni (52 → 67). Il controllo-collegamento segnava +10 ms: con 20 ripetizioni è pari (97 → 95).
 Gli avvii cambiano molto fra una corsa e l'altra: nella corsa 51221855806 il primo avvio era 1.566 → 1.094 e quello di ogni giorno 1.924 → 1.080.
+
+## Misura finale sul ramo riallineato, main f3df06bff0 contro velocita-unione fe80246c54 (corse 51239678090 e 51239675514)
+
+Risposta in ms, mediana di 10 ripetizioni (4 per «aperto da ore»). Senza il tentativo 32.
+
+| Area | main | ramo |
+|---|---|---|
+| avvio (primo) | 1.738 | 1.192 |
+| avvio di ogni giorno | 1.540 | 866 |
+| scheda nuova | 393 | 170 |
+| impostazioni | 377 | 248 |
+| chat, incollata e scritta | 398 e 408 | 171 e 156 |
+| download, prima e seconda volta | 478 e 581 | 232 e 278 |
+| cronologia | 454 | 340 |
+| tasto destro, pagina e scheda | 53 e 41 | 54 e 40 |
+| cambio scheda, puntatore fermo prima | 10 | 15 |
+| cambio scheda, al volo su una ferma | 17 | 285 (anteprima a 33, misura a parte) |
+| suggerimenti di ricerca | 226 | 68 |
+| memoria con 20 schede | 3.984 MB all'avvio | 1.441 all'avvio, 1.436-1.819 negli altri scenari |
+| aperto da ore, 40 schede: memoria | 5.816 MB, 50 processi | 1.811 MB, 14 processi |
+| aperto da ore: cambio verso una ferma | 10 | 237 |
