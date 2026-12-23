@@ -6,6 +6,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { MONDO } = require('../preload/mondo-esente.js');
 const vm = require('node:vm');
 
 const RADICE = path.join(__dirname, '..', '..');
@@ -210,7 +211,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO, perIlPacchetto = false 
     '(function (richiestaDellaSandbox) {',
     'const MODULI = {', ...chiavi.filter((k) => nucleo.has(k)).map(voce), '};',
     'const TESTI = {', ...[...testiSubito].sort().map(foglio), '};',
-    `const RESTO = ${JSON.stringify({ ingresso, moduli: nelResto, testi: testiDopo })};`,
+    `const RESTO = ${JSON.stringify({ ingresso, mondo: MONDO, moduli: nelResto, testi: testiDopo })};`,
     `(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox, RESTO)(${JSON.stringify('/' + ingresso)});`,
     '})(require);',
   ];
@@ -265,12 +266,12 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox, RESTO) {
   };
   // Un riquadro ospitato riceve tutto insieme (riquadriOspitati.js).
   accogli();
-  // Nel mondo del preload (999 se la pagina ha il suo): lì la CSP della pagina non vale, e gira subito.
+  // Nel mondo del preload, se la pagina ha il suo: lì la CSP della pagina non vale, e gira subito.
   const esegui = (codice) => {
     const { webFrame } = richiestaDellaSandbox('electron');
     const url = 'filo-resto.js';
     Object.defineProperty(globalThis, '__filoResto', { value: [], configurable: true });
-    const p = process.contextIsolated ? webFrame.executeJavaScriptInIsolatedWorld(999, [{ code: codice, url }]) : webFrame.executeJavaScript(codice);
+    const p = process.contextIsolated ? webFrame.executeJavaScriptInIsolatedWorld(RESTO.mondo, [{ code: codice, url }]) : webFrame.executeJavaScript(codice);
     if (p && p.catch) p.catch(() => {});
     accogli();
   };

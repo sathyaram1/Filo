@@ -5,12 +5,13 @@ import { createRequire } from 'node:module';
 
 const appenaDisegnata = createRequire(import.meta.url)('../../src/preload/appena-disegnata.js');
 
-function pagina() {
+function pagina(visibilityState = 'visible') {
   const ascolti = new Map();
   const timer = [];
   const quadri = [];
   return {
     finestra: {
+      document: { visibilityState },
       addEventListener: (t, f) => ascolti.set(t, f),
       removeEventListener: (t) => ascolti.delete(t),
       requestAnimationFrame: (f) => quadri.push(f),
@@ -56,4 +57,12 @@ test('una pagina nascosta non disegna mai: partono lo stesso, anche se il codice
   p.passa(250);
   await giro();
   assert.equal(volte, 1);
+});
+
+test('una pagina nascosta non ha un disegno da aspettare: partono appena c\'è il codice', async () => {
+  const p = pagina('hidden');
+  const fatti = [];
+  appenaDisegnata(p.finestra, { prepara: async () => { fatti.push('codice'); }, fai: () => fatti.push('partiti') });
+  await giro();
+  assert.deepEqual(fatti, ['codice', 'partiti']);
 });
