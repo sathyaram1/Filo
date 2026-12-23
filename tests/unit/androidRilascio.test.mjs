@@ -279,4 +279,5 @@ test('il numero entra in ogni variante dall\'esterno, e senza i due valori Gradl
   assert.match(g, /versionCode\.set\(numero as Integer\)/);
   assert.match(g, /versionName\.set\(nome\)/);
   assert.match(g, /throw new GradleException/);
+  assert.match(g, /checkReleaseBuilds = false/, 'col controllo acceso Gradle chiede librerie che senza rete non ci sono');
 });
