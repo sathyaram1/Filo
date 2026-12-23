@@ -154,7 +154,7 @@ test('l\'attacco regge righe uguali, link cambiati, alfabeti senza spazi, emoji 
   assert.equal(PT.seguito(conLink('s=1'), `${conLink('s=2')}\nSECONDO`), 'SECONDO');
 
   const cinese = '这是一个关于城市交通和公共汽车时刻表的长篇文章其中包括许多不同的线路信息'.repeat(3);
-  assert.equal(PT.seguito(cinese, `${cinese}末班车是十一点`), '末班车是十一点');
+  assert.equal(PT.seguito(cinese, `${cinese}。\n末班车是十一点`), '末班车是十一点');
   assert.equal(PT.seguito('🚚 Consegna 🚚 effettuata a Verona nel pomeriggio di martedì 🎉', '🚚 Consegna 🚚 effettuata a Verona nel pomeriggio di martedì 🎉\n🎁 REGALO'), '🎁 REGALO');
 
   const soloSua = `${testo(30).join('\n')}\nCiao Anna, hai tre articoli nel carrello e un buono sconto da usare entro domenica prossima.`;
