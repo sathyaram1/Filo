@@ -854,7 +854,10 @@ rispondere.
      dopo il lancio») senza inventare azioni che chi riprende non può
      eseguire. Priorità, gruppo, collegamenti e `blocca` restano di chi ha
      chiesto, e il suo testo resta intero nelle note per gli agenti: chi
-     riprende dopo la risposta legge il problema vero (#1579, punto 1).
+     riprende dopo la risposta legge il problema vero (#1579, punto 1). Le
+     bozze (#2124) restano sulle opzioni rimaste al loro posto; altrove le
+     nomina col numero dell'opzione di partenza, e una riscrittura che le perde
+     tutte si rifiuta.
 - **Operazioni** (intento `smistamento` del canale, `domanda.mjs smista` col
   biglietto): `mostra` (il fascicolo), `guasto` (`chiave`, `titolo`, `testo`,
   `resoconto`), `ricevuti` (`richiesta`: `fiducia` o `permesso`, `testo`),
