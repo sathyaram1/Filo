@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.36', date: '2026-12-23',
+      features: [
+        { testo: 'Lo zoom che dai a un sito resta anche dopo aver chiuso Filo: lo imposti una volta e lo ritrovi a ogni avvio. In incognito non si salva, e se cancelli la cronologia di un sito se ne va anche il suo zoom.', segnalazione: 2815 },
+      ],
+    },
+    {
       version: '0.3.35', date: '2026-12-22',
       fixes: [
         { testo: 'Il blocco delle pubblicità di YouTube ne ferma di più: una delle sue regole non partiva. E se una pubblicità arriva lo stesso e non ha «Salta», passa in un paio di secondi e senza audio.', segnalazione: 2537 },
