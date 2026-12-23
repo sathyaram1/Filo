@@ -379,7 +379,7 @@ test('raffica: una pagina che chiede di continuo non passa col clic sul menu di 
   await page.waitForTimeout(5600);
   const passate = [];
   for (let i = 0; i < 4; i++) {
-    await page.locator('#l').click({ button: 'right', position: { x: 8, y: 8 } });
+    await clicVero(app, page, '#l', { button: 'right' });
     const menu = menuDi(page).locator('.sn-menu');
     await expect(menu).toBeVisible();
     await page.waitForTimeout(5600);
