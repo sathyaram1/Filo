@@ -166,9 +166,7 @@ Rifiutare **lì** e non a cose fatte è l'unico posto che funziona: quando arriv
 della finestra arriva prima) e la modalità è già stata adottata. Lo stato
 «l'ultimo tasto era l'Esc» si scrive in `before-input-event`, che arriva prima che
 il documento veda il tasto, e si cancella al primo input che Esc non è — un
-clic, un'altra lettera. La prova sta in `tests/verifica/514/verify-514-g7.spec.mjs` e
-`tests/verifica/514/verify-514-g7b.spec.mjs`, con la controprova della stessa pagina senza
-quella riga.
+clic, un'altra lettera.
 
 **«Sparito» vuol dire anche dentro una nostra radice, non solo la radice.** Il
 giro 8 ha trovato l'ultima porta di questa famiglia: su un SITO, l'immagine
