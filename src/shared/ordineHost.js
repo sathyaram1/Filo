@@ -162,13 +162,12 @@
       el._firma = firma;
       el.replaceChildren(global.SN_SPIEGAZIONI.testoCon(el.ownerDocument, f.testo, { parola: f.parola, testo: f.spiega }));
     }
-    const tutte = () => { for (const r of righe()) riga(r); };
     async function rileggi() {
       try {
         const r = await chiedi();
         if (r && r.ok && r.modelli) dati = r.modelli;
       } catch (_) {}
-      tutte();
+      for (const row of righe()) riga(row);
     }
     global.document.addEventListener('visibilitychange', () => { if (!global.document.hidden) rileggi(); });
     return { riga, rileggi };
