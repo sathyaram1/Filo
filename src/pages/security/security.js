@@ -771,6 +771,13 @@
       text.textContent = label;
       text.title = label;
       copia.appendChild(text);
+      if (da) {
+        const dove = document.createElement('span');
+        dove.className = 'sn-clip-da';
+        dove.textContent = da;
+        dove.title = I18n.t('security_clipboard_da').replace('%s', () => da);
+        copia.appendChild(dove);
+      }
       copia.addEventListener('click', () => copiaVoce(entry, row));
       row.appendChild(copia);
 
