@@ -351,9 +351,19 @@
           if (dubbio) continue;
           // Per cmd anche `,` e `=` separano il programma da quello che segue.
           const intero = t.replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, '');
-          const parole = C.argomenti(c.win && c.shell === 'cmd' ? intero.replace(/^[\s,=]*[^\s"]*/, (m) => m.replace(/[,=]/g, ' ')) : intero, c);
-          while (parole.length && /^[A-Za-z_]\w*=/.test(parole[0].testo)) parole.shift();
-          if (parole.length) pezzo(parole, aperta, c, prof);
+          // `curl/s sito`: per cmd una barra chiude il nome del programma.
+          const perCmd = () => intero.replace(/^[\s,=]*[^\s"]*/, (m) => m.replace(/[,=]/g, ' '))
+            .replace(/^(\s*@?)([\w.-]+)(?=\/)/, (m, a0, n) => (C.nomi.has(C.nomeProgramma(n.toLowerCase())) ? `${m} ` : m));
+          const parole = C.argomenti(c.win && c.shell === 'cmd' ? perCmd() : intero, c);
+          // Una variabile può essere il programma che un altro lancia (`PAGER="curl x" git log`, `c=curl; $c x`).
+          while (parole.length && /^[A-Za-z_]\w*=/.test(parole[0].testo)) {
+            const valore = parole.shift().testo.replace(/^\w+=/, '');
+            if (!nomina(` ${valore} `)) continue;
+            nominato = true;
+            if (/\s/.test(valore.trim())) lanciato(valore, c, prof);
+          }
+          if (intero !== t && parole.length === 1 && nomina(` ${parole[0].testo} `)) nominato = true;
+          if (parole.length) pezzo(parole, aperta, c, prof, tubo);
         }
         // Due letture dello stesso comando non fanno due testi.
         const nuovi = JSON.stringify(esito.testi.slice(da));
