@@ -90,7 +90,7 @@ test('la fila a schermo intero apre e chiude dalla stessa strada della fila dell
 test('le due file si disegnano dallo stesso pezzo', () => {
   const r = (f) => readFileSync(join(root, 'src', 'renderer', f), 'utf8');
   for (const f of ['shell', 'fila-schermo-intero']) {
-    assert.match(r(`${f}.html`), /shell\/fila-schede\.js/, `${f}.html carica il pezzo comune`);
+    assert.match(r(`${f}.html`), /src="(?:filo:\/\/shell\/)?fila-schede\.js"/, `${f}.html carica il pezzo comune`);
     assert.match(r(`${f}.html`), /shell\/shell\.css/, `${f}.html usa lo stesso stile`);
     assert.match(r(`${f}.js`), /SN_FILA_SCHEDE\.crea\(/, `${f}.js disegna col pezzo comune`);
     assert.doesNotMatch(r(`${f}.js`), /'Home'|'clic_centrale'|className = 'close'|tabs-tip-close/, `${f}.js: niente copie della fila`);
