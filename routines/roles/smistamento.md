@@ -83,6 +83,13 @@ risponde.
 
   `--richiesta permesso` per un permesso o una chiave. Il testo l'owner lo legge
   nella domanda chiusa; il lavoro nei Ricevuti la nomina.
+- **Un «da fare» che può fare un agente** (`"tipo": "da_fare"`): guarda se il
+  passo chiede davvero le mani dell'owner, come dice la fine dell'elenco chiuso
+  (`SPEC-DOMANDE.md` § 3.1). Se lo può fare un agente o una sessione locale (per
+  esempio impostare un modello predefinito) lo chiudi con lo stesso `smista
+  guasto`: `--titolo` e `--testo` sono il feedback che fa il passo, coi passi
+  scritti per intero, `--chiave` è «da fare: » più il passo in poche parole, e
+  il lavoro fermo lo aspetta. Se le chiede, vai al passo 5: resta un «da fare».
 
 ### 2. Un doppione lo chiudi sulla domanda viva
 
