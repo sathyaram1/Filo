@@ -593,6 +593,13 @@
     };
   }
   const GIA_ACCOUNT ={ dentro: 'Eri già dentro Filo', collegato: 'YouTube, Gmail e Drive erano già collegati', fuori: 'Non eri dentro nessun account' };
+  // I comandi che si accorgono di non aver cambiato niente (`gia`): la stessa frase la legge il modello (#2097).
+  const GIA_FINESTRA = {
+    maximize: 'La finestra era già ingrandita', restore: 'La finestra era già alla misura normale',
+    sidebar: 'La barra laterale era già aperta', sidebar_close: 'La barra laterale era già chiusa',
+    sidebar_lock: 'La barra laterale era già bloccata', sidebar_unlock: 'La barra laterale non era bloccata',
+    tastiera: 'La tastiera su schermo era già aperta', tastiera_chiudi: 'La tastiera su schermo era già chiusa',
+  };
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la
   // frase solo come perché, e riaperte la riconoscono da lì (#553.16). Sentinella: tests/unit/esitiInArchivio.test.mjs.
   const PROVE_SENZA_EFFETTO = {
