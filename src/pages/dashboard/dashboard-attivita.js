@@ -2295,7 +2295,7 @@
     btn.textContent = '🧹 Riordina e archivia le schede';
     btn.addEventListener('click', async () => {
       if (btn.disabled) return;
-      const si = await chiediSecondoRegola(a._domanda, { title: 'Riordino delle schede', text: TESTO_RIORDINO, okLabel: 'Procedi' }, a._perche, 'PULISCI_TAB');
+      const si = await chiediRiordino(a._domanda, a._confirm);
       if (btn.disabled) return;
       if (!si) {
         pannelloSenzaEsito(a, chat, { no: true, gruppo, activity });
