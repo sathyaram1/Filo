@@ -96,21 +96,25 @@
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
       if (t.type !== 'color') swatch.style.visibility = 'hidden';
-      row.appendChild(swatch);
+      if (!inVoci) row.appendChild(swatch);
 
       const label = document.createElement('label');
       label.className = 'sn-token-name';
       label.setAttribute('for', `tok-${name}`);
-      label.title = t.label || name;
-      label.textContent = `${name}:`;
+      label.title = inVoci ? t.aiuto || t.label : t.label || name;
+      label.textContent = inVoci ? t.label : `${name}:`;
       row.appendChild(label);
 
-      const input = document.createElement('input');
-      input.type = 'text';
+      const input = document.createElement(t.type === 'scelta' ? 'select' : 'input');
+      if (t.type === 'scelta') {
+        for (const s of t.scelte) input.add(new Option(s.nome, s.valore));
+      } else {
+        input.type = 'text';
+        input.spellcheck = false;
+        input.autocomplete = 'off';
+      }
       input.className = 'sn-token-input';
       input.id = `tok-${name}`;
-      input.spellcheck = false;
-      input.autocomplete = 'off';
       input.setAttribute('aria-label', t.label || name);
       input.addEventListener('input', (e) => onTokenInput(name, e));
       input.addEventListener('blur', () => {
