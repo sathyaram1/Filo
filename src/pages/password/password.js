@@ -520,6 +520,7 @@
     sezioni.get('esclusi').el.hidden = !e;
     sezioni.get('cancellate').el.hidden = !c;
     for (const k of ['esclusi', 'cancellate']) { sezioni.get(k).vuota.hidden = true; for (const b of sezioni.get(k).bottoni) b.hidden = !scrive || !!filtro; }
+    $('cerca').hidden = !filtro && !(tot + e + c);
     $('vuoto').hidden = !filtro || !!(tot + e + c);
     $('vuoto').textContent = `Niente con «${$('cerca').value.trim()}».`;
   }
