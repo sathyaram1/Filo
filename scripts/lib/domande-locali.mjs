@@ -71,9 +71,8 @@ export function errorePerIlLavoro(domanda) {
   return '';
 }
 
-/** Come i rilievi di una critica prendono le domande del suo file: la regola di dispatch, più il segnaposto. */
+/** Come i rilievi di una critica prendono le domande del suo file: la regola delle routine, più il segnaposto. */
 export async function aggancioDalFile(file) {
-  const { leggiDomandeDaFile, rilieviConDomanda } = await import('./dispatch-stato.mjs');
   const lette = file ? await leggiDomandeDaFile(file, { elenco: true }) : { ok: true, domande: [] };
   return (findings) => {
     if (!lette.ok) return { ok: false, errore: lette.errore };
