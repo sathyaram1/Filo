@@ -97,7 +97,7 @@ jobs:
 
       - name: L'aggiornamento tiene i dati, un'altra firma viene rifiutata
         if: steps.numero.outputs.pronta == 'si'
-        run: node scripts/android-rilascio.mjs prova dist/android
+        run: node scripts/release-android.mjs prova dist/android
 
       - name: Le prove sul telefono finto
         if: steps.numero.outputs.pronta == 'si'
