@@ -1525,7 +1525,7 @@
   async function primaDelMenu(sito = null, target = null) {
     const [cronologia] = await Promise.all([
       Actions.getClipboardHistory(), Promise.resolve(MenuIcons?.prepara?.()).catch(() => {}), chiediIconaDelSito(sito),
-      chiediEccezioniDelSito(),
+      chiediEccezioniDelSito(), self.SN_CREDENZIALI?.primaDelMenu(target),
     ]);
     return cronologia;
   }
