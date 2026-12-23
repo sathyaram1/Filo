@@ -47,6 +47,25 @@ test('r1 tolta in chat e poi cancellata per sempre dal quaderno: il testo non to
   } finally { await ripristina(app); }
 });
 
+test('r1 «dimentica per sempre» chiesto in chat: il testo non torna al modello', async ({ app }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app);
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'd1', name: 'memoria', arguments: JSON.stringify({ azione: 'dimentica', testo: 'Pepe', per_sempre: true }) }] },
+      { text: 'Aspetto il tuo sì.' }, { text: 'Eccomi.' },
+    ]);
+    await chiedi(casa, 'dimentica per sempre di Pepe');
+    await casa.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
+    await fillConfirmInput(casa, 'conferma');
+    await scrollConfirmToEnd(casa);
+    await clickConfirm(casa, 'danger');
+    await expect.poll(() => sezione(app), { timeout: 10_000 }).not.toContain('Pepe');
+    expect(await manda(app, casa, 'buongiorno', 'Eccomi.')).not.toContain('portato Pepe dal veterinario');
+  } finally { await ripristina(app); }
+});
+
 test('r1 corretta, poi cancellata la conversazione da cui viene: il testo non torna al modello', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const casa = await home(app);
