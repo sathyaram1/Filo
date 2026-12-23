@@ -328,7 +328,7 @@
   }
 
   function daQuanto(v, come) {
-    if (v.tipo === 'scheda' && v.fermaDaMin >= FERMA_MIN) return `non la tocchi da ${B().durataAParole(v.fermaDaMin, come)}`;
+    if (v.tipo === 'scheda' && v.fermaDaMin >= FERMA_MIN) return `ferma da ${B().durataAParole(v.fermaDaMin, come)}`;
     if (v.tipo === 'programma' && v.apertoDaMin >= APERTO_MIN) return `aperto da ${B().durataAParole(v.apertoDaMin, come)}`;
     return '';
   }
