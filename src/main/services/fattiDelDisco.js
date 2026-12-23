@@ -77,7 +77,6 @@ async function copieUguali(f, dellUtente) {
       if (!st || st.size !== f.byte) continue;
       if (mia === null) mia = await impronta(f.percorso);
       if (mia && (await impronta(p)) === mia) out.push(p);
-      if (out.length >= 5) return out;
     }
   }
   return out;
