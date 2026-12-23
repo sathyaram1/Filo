@@ -170,7 +170,7 @@
       c.el.value = c.prima = String(d[c.chiave] || '');
       c.el.readOnly = false;
       c.el.placeholder = '';
-      if (c.come === 'segreto') { c.el.type = 'text'; c.occhio.innerHTML = icona('eyeOff', 16); c.occhio.title = 'Nascondi'; c.occhio.setAttribute('aria-label', 'Nascondi'); }
+      inChiaro(c, true);
     }
     clearTimeout(m.timer);
     m.timer = setTimeout(() => copri(m), MOSTRATO_MS);
