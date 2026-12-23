@@ -106,6 +106,28 @@ test('crediti finiti: il limite della chiave (403) o del conto (402) ferma la ca
   }
 });
 
+test('un disegno che non arriva entro il limite non si ripete da solo, perché può essere già pagato: una richiesta per modello, poi la riserva o l\'errore d\'attesa', async () => {
+  const vera = AbortSignal.timeout;
+  const scadenze = [];
+  AbortSignal.timeout = (ms) => {
+    if (ms !== Immagini.ATTESA_MAX_MS) return vera.call(AbortSignal, ms);
+    scadenze.push(ms);
+    return vera.call(AbortSignal, 30);
+  };
+  try {
+    for (const mai of ['risposta', 'corpo']) {
+      const conRiserva = await conRete({ rispondi: (q) => (q.corpo.model === FLUX ? { mai } : { corpo: OK }) },
+        () => crea(cancello(catena({ model: FLUX, quality: 'low' }, { model: KLEIN })), 'un gatto'));
+      assert.deepEqual(conRiserva.viste.map((v) => v.corpo.model), [FLUX, KLEIN], mai);
+      assert.equal(conRiserva.r.images.length, 1, mai);
+      const senza = await conRete({ rispondi: () => ({ mai }) }, () => crea(cancello(catena({ model: FLUX }, { model: KLEIN })), 'un gatto'));
+      assert.deepEqual(senza.viste.map((v) => v.corpo.model), [FLUX, KLEIN], mai);
+      assert.equal(senza.r.errore.code, 'ATTESA_IMMAGINE', mai);
+    }
+    assert.equal(scadenze.length, 8, 'ogni richiesta ha la sua scadenza');
+  } finally { AbortSignal.timeout = vera; }
+});
+
 test('un errore del modello passa alla riserva della catena, dallo stesso produttore', async () => {
   const { r, viste } = await conRete({ rispondi: (q) => (q.corpo.model === FLUX ? { status: 400, corpo: { error: { message: 'boom' } } } : { corpo: OK }) },
     () => crea(cancello(catena({ model: FLUX, quality: 'low' }, { model: KLEIN })), 'un gatto'));
