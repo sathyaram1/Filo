@@ -178,6 +178,7 @@ test('quello che l’autonomia di giorno chiederebbe diventa una proposta: la fa
   let v = (await riga()).voci[0];
   assert.equal(v.k, 'proposta');
   assert.equal(v.stato, 'attesa');
+  assert.match(v.testo, /la parola corrente trova anche enel energia/);
   assert.deepEqual((await S.getSettings()).paroleBarra, {});
   assert.deepEqual(await Main.rispondi({ giorno: GIORNO, voce: v.id, si: true }), { ok: true });
   v = (await riga()).voci[0];
