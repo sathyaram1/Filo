@@ -43,7 +43,7 @@ const scadenza = (c) => `${String(c.mese).padStart(2, '0')}/${String(c.anno).sli
 function rigaIndirizzo(x, tipo, forma) {
   const nome = unione([x.nome, x.cognome], ' ');
   const testo = K.valoriPer(tipo, x, forma)[0] || '';
-  const resto = [nome, x.azienda, forma === 'via' ? '' : x.via, x.citta].filter((v) => v && v !== testo);
+  const resto = [nome, x.azienda, x.via, x.citta].filter((v) => v && v !== testo);
   return { tipo: 'indirizzi', id: x.id, icona: 'home', testo, dettaglio: unione(resto.slice(0, 2)) };
 }
 
