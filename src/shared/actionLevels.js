@@ -516,7 +516,7 @@
   }
   const PERCHE_SENZA_CESTINO = 'cancella per sempre, senza passare dal cestino';
   // Il costo del comando col suo perché e i suoi file (#1313): una misura sola per costo, perché e riquadro.
-  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', esce: [], cestino: [], fiducia: [], arrivati: [] });
+  const VUOTO_COMANDO = Object.freeze({ costo: 3, motivo: '', esce: [], cestino: [], fiducia: [], arrivati: [], tipo: '', ingressi: [], installati: [], lanciati: [], clonati: [], delicati: [], admin: false });
   function dettaglioComando(a) {
     const C = global.SN_CMD_CLASSIFY;
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
