@@ -1348,7 +1348,7 @@
   const disegniDelPiu = new WeakMap();
 
   // Un tasto destro dentro il menu aperto (sui siti lo smista il ponte del preload prima che arrivi al bottone): su
-  // un'icona con varianti apre il suo menu, altrove non fa niente. Vero se il clic era nel menu.
+  // un'icona apre il suo menu, altrove (anche su una voce di quel menu) non fa niente. Vero se il clic era nel menu.
   function tastoDestroDentro(e) {
     if (!activeMenu || !e || !e.isTrusted) return false;
     const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
