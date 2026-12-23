@@ -541,9 +541,9 @@ test('F6 — la home chiesta dalla home, riletta da una scheda nuova o dalla hom
   await page.locator('.dash-activity .dash-activity-head').click();
   const dalVivo = page.locator('.dash-activity .dash-activity-row', { hasText: 'Sei già nella home' });
   await expect(dalVivo).toHaveCount(1);
-  const icona = (r) => r.locator('.dash-activity-row-icon').textContent();
+  const icona = (r) => r.locator('.dash-activity-row-icon:has(svg)').getAttribute('data-icona');
   const iconaDalVivo = await icona(dalVivo);
-  expect(iconaDalVivo).toBe('🏠');
+  expect(iconaDalVivo).toBe('windowFrame');
 
   const risposta = () => app.evaluate(async () => (await globalThis.SN_IL_FILO.chats())
     .flatMap((c) => c.messages).find((m) => m.role === 'filo' && /Sei già qui/.test(m.text)) || null);
