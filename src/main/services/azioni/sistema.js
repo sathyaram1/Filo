@@ -63,6 +63,7 @@ async function azioneVediSchermo(action, { sender, chatId, segnale, domanda, mos
   });
   const chatDellaFoto = chatId || (Registro.corrente() && Registro.corrente().chat) || '';
   if (visto && visto.executed && foto && chatDellaFoto) ContestoFilo.ricordaSchermata(chatDellaFoto, foto);
+  if (visto && visto.executed && ancheAllAssistente && typeof mostraFoto === 'function') mostraFoto(foto);
   return visto;
 }
 
