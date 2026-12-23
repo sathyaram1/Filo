@@ -128,7 +128,7 @@ export function pianoGitServer({ azione, cartella, ramo, root, clonato = false }
   if (!AZIONI_GIT_SERVER.includes(azione)) return { errore: `git-server vuole un'azione fra ${AZIONI_GIT_SERVER.join(', ')}.` };
   if (!String(cartella || '').trim()) return { errore: 'git-server vuole la cartella del clone di filo-security, fuori dal checkout di Filo.' };
   const dir = resolve(String(cartella));
-  if (root && cloneDentroIlRepo(dir, root)) {
+  if (root && dentroIlRepo(dir, root)) {
     return { errore: `la cartella ${dir} sta dentro il checkout di Filo (${resolve(root)}), che si pubblica: il clone va fuori.` };
   }
   const r = String(ramo || '').trim();
