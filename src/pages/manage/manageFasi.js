@@ -89,8 +89,10 @@
       for (const classe of CN.CLASSI) {
         for (const k of CN.CAP_CLASSE) {
           const inp = classiCampi.get(`${classe}.${k}`);
-          const generale = CAP_FIELDS[k]?.input?.value;
-          if (inp) inp.placeholder = generale === undefined || generale === '' ? '–' : String(generale);
+          const campo = CAP_FIELDS[k]?.input;
+          // Il valore salvato, non una bozza.
+          const generale = campo ? BOZZE.mostrato(campo) : '';
+          if (inp) inp.placeholder = generale === '' ? '–' : String(generale);
         }
       }
     }
