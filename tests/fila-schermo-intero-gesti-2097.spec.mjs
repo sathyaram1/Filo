@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
+import { aspettaGriglia, scegli, fotoDelMenu } from './helpers/menuLinguetta.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const ICONA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="teal"/></svg>');
