@@ -9,8 +9,9 @@ const { giaPronta, NON_ANCORA } = require('./corsiaVeloce');
 const SALTA = Symbol('comando');
 const MAI = new Promise(() => {});
 
-// Quanto si aspetta la corsia dopo che un ricordo è arrivato prima di lei: di norma risponde in pochi decimi.
-const ATTESA_CORSIA_MS = 1000;
+// Quanto si aspetta la corsia se un ricordo, o un lavoro lungo, è pronto prima di lei: sul banco il 90% delle risposte
+// sta sotto 0,32 s, e la domanda è partita prima della preparazione.
+const ATTESA_CORSIA_MS = 400;
 
 function entroIl(p, ms, ripiego) {
   let timer = null;
