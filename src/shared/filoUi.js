@@ -163,6 +163,7 @@
     const radice = host.attachShadow({ mode: 'closed' });
     ombre.set(host, radice);
     if (riquadro) try { host.setAttribute(RIQUADRO, ''); } catch (_) {}
+    icone(radice);
     return radice;
   }
   function ombraDi(el) {
