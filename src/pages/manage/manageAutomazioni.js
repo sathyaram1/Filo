@@ -721,10 +721,7 @@
       const letto = () => (mgMaxSessions.validity && mgMaxSessions.validity.badInput ? 'NaN' : mgMaxSessions.value);
       const salva = () => saveSessions({ maxSessions: letto() }, mgMaxSessionsMsg);
       if (mgMaxSessionsSave) mgMaxSessionsSave.addEventListener('click', salva);
-      mgMaxSessions.addEventListener('input', () => {
-        maxInScrittura = true;
-        setSessionsMsg(mgMaxSessionsMsg, '', null);
-      });
+      mgMaxSessions.addEventListener('input', () => setSessionsMsg(mgMaxSessionsMsg, '', null));
       mgMaxSessions.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgMaxSessions.disabled) return;
         e.preventDefault();
