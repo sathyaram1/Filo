@@ -421,10 +421,11 @@ test('una scheda che non si finisce di leggere in tempo consegna il suo primo pe
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.scheda = -1; });
   await stubModello(app, [
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
-    { finale: { cerca: '(prima parte)', testo: 'RISPOSTA: letta la $1.' } },
+    { finale: { cerca: 'Filo ha letto (la scheda aperta) solo fino al carattere', testo: 'RISPOSTA: letta in parte $1.' } },
   ]);
+  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.attesaSeguito = 30_000; });
   await chiedi(page, 'quando è stata consegnata l\'ultima spedizione della pagina che ho aperto?');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: letta la prima parte.' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: letta in parte la scheda aperta.' })).toBeVisible({ timeout: 30_000 });
   const letto = esitiDi((await chiamate(app))[1]).join('\n');
   expect(letto).toContain('letta dalla scheda aperta');
   expect(letto).toContain('Spedizione 1 partita da Bologna');
@@ -434,6 +435,42 @@ test('una scheda che non si finisce di leggere in tempo consegna il suo primo pe
   expect(pezzo.lettaInParte).toBe(true);
   expect(pezzo.testo.length, 'il primo pezzo arriva pieno, non tagliato dalla scadenza').toBeGreaterThan(25_000);
   expect(await app.evaluate(() => globalThis.__scaricati.length), 'la rete non sostituisce la scheda in ritardo').toBe(0);
+  // Un pezzo dopo l'altro si arriva in fondo: nessuna spedizione manca o si ripete fra la scheda e la copia.
+  let tutto = pezzo.testo;
+  let p = pezzo;
+  for (let i = 0; p.troncata && i < 30; i++) {
+    p = (await leggi(app, { type: 'LEGGI_PAGINA', url, da: p.fino })).output;
+    tutto += p.testo;
+  }
+  expect(tutto).toContain('ULTIMA_RIGA consegnata il 27 settembre');
+  const numeri = [...tutto.matchAll(/Spedizione (\d+) partita/g)].map((x) => Number(x[1]));
+  expect(numeri).toEqual(Array.from({ length: 4000 }, (_, i) => i + 1));
+});
+
+// Chi scarica senza l'accesso dell'utente riceve la pagina di accesso: non si attacca alla scheda come se fosse il seguito.
+test('la copia di una pagina che vuole l\'accesso non diventa il seguito della scheda, e il modello sa di avere solo l\'inizio', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const page = await openTab(NEWTAB);
+  const righe = Array.from({ length: 4000 }, (_, i) => `<p>Spedizione ${i + 1} partita da Bologna e consegnata a Verona.</p>`).join('');
+  const url = testServer.html(`<!doctype html><html><head><title>Spedizioni</title></head><body><main><h1>Spedizioni</h1>${righe}</main></body></html>`);
+  await apriInSecondoPiano(app, url);
+  await reteDiProva(app, { vietata: true });
+  await app.evaluate(() => {
+    const L = globalThis.SN_LETTURA_PAGINE;
+    L._tempi.scheda = -1;
+    L._tempi.attesaSeguito = 30_000;
+    L._dip.scaricaPerScheda = async () => new Response('<!doctype html><html><body><main><h1>Accedi per vedere le tue spedizioni</h1></main></body></html>',
+      { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+  });
+  await stubModello(app, [
+    { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
+    { finale: { cerca: '(la copia è un\'altra pagina)', testo: 'RISPOSTA: $1.' } },
+  ]);
+  await chiedi(page, 'quando è stata consegnata l\'ultima spedizione della pagina che ho aperto?');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: la copia è un\'altra pagina.' })).toBeVisible({ timeout: 30_000 });
+  const letto = esitiDi((await chiamate(app))[1]).join('\n');
+  expect(letto).toContain('Filo ha solo la prima parte');
+  expect(letto).not.toContain('Accedi per vedere');
 });
 
 // #1307.3: chiesto il seguito oltre l'ultimo pezzo di una scheda letta in parte, il modello sentiva «la pagina finisce qui»
