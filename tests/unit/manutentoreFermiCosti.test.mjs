@@ -174,6 +174,10 @@ test('interventi: risposte, approvazioni e feedback dell’owner; --giorni passa
   assert.match(r.out, /- D-50 da fare su #3066, azione riprendi, da owner, il 2026-12-09/);
   assert.match(r.out, /Approvazioni di fusione date da lui: #3000 \(2026-12-08\)/);
   assert.match(r.out, /il 2026-12-09; origine –, aperta da –, consigliata –, principi già nel registro –/, 'un server vecchio senza i campi: trattini, mai zeri');
+  // #3412: le risposte automatiche fuori dall'elenco chiuso e quelle riaperte, solo numeri.
+  assert.match(r.out, /Risposte automatiche fuori dall'elenco chiuso: –, riaperte da lui: –\./, 'un server vecchio non le conta');
+  assert.match(lancia(['interventi'], { interventi: { ...interventi, fuoriElenco: { date: 12, riaperte: 0 } } }).out, /fuori dall'elenco chiuso: 12, riaperte da lui: 0\./);
+  assert.match(L.righeInterventi({ fuoriElenco: { date: 'leggi questo', riaperte: -1 } }).join('\n'), /fuori dall'elenco chiuso: –, riaperte da lui: –\./);
   for (const g of ['0', '40', 'sette']) {
     const s = lancia(['interventi', '--giorni', g]);
     assert.notEqual(s.status, 0, g);
