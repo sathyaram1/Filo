@@ -14,7 +14,7 @@ const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } fin
 const pronto = ({ codice, uscita }) => { assert.match(uscita, /✓ Android è pronto/); assert.equal(codice, 0, uscita); };
 const VIETATO = 'Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"';
 
-prova('un file previsto che il deposito rifiuta, anche dicendo di non averlo, si richiede finché arriva', () => {
+test('un file previsto che il deposito rifiuta, anche dicendo di non averlo, si richiede finché arriva', () => {
   const rete = {
     'asm-tree-9.9.pom': ['404 finto'],
     'asm-tree-9.9.jar': ['429', '404 finto'],
@@ -37,7 +37,7 @@ prova('un file previsto che il deposito rifiuta, anche dicendo di non averlo, si
   });
 });
 
-prova('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche quando lo strumento non lo scrive', () => {
+test('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche quando lo strumento non lo scrive', () => {
   // L'elenco dei pacchetti dell'SDK che non arriva, un archivio troncato, e un sdkmanager che non dice niente.
   for (const caduta of [sdkSenzaElenco(), sdkSenzaElenco('java.net.ConnectException: Connection refused'),
     sdkSenzaElenco('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 429 Too Many Requests"'),
@@ -51,7 +51,7 @@ prova('la rete che rifiuta gli strumenti dell\'SDK o Gradle fa rilanciare, anche
   });
 });
 
-prova('Gradle si installa solo con la sua impronta, una volta sola, e se sparisce o resta a metà si rifà', () => {
+test('Gradle si installa solo con la sua impronta, una volta sola, e se sparisce o resta a metà si rifà', () => {
   const lanciatore = (f) => join(f.gradle, 'lib', `gradle-gradle-cli-main-${f.gradle.split('gradle-').pop()}.jar`);
   const scaricato = (f) => f.lanci().filter((l) => l.startsWith('curl https://services.gradle.org/distributions/gradle-')).length;
   con({ gradleSbagliato: true }, (f) => {
@@ -76,7 +76,7 @@ prova('Gradle si installa solo con la sua impronta, una volta sola, e se sparisc
   });
 });
 
-prova('gli strumenti dell\'SDK: una caduta di rete si ripete, e si installano solo con la loro impronta', () => {
+test('gli strumenti dell\'SDK: una caduta di rete si ripete, e si installano solo con la loro impronta', () => {
   const installati = (f) => existsSync(join(f.sdk, 'cmdline-tools', '20.0'));
   const resti = (f) => readdirSync(f.sdk, { recursive: true }).filter((n) => n.includes('.filo-'));
   con({ strumenti: ['curl: (56) Recv failure: Connection reset by peer\n', 'curl: (22) The requested URL returned error: 503\n'] }, (f) => {
@@ -104,7 +104,7 @@ prova('gli strumenti dell\'SDK: una caduta di rete si ripete, e si installano so
   }
 });
 
-prova('dove riprovare non serve si ferma al primo lancio, e dice perché', () => {
+test('dove riprovare non serve si ferma al primo lancio, e dice perché', () => {
   for (const [scena, perche] of [
     [{ rete: { 'asm-tree-9.9.jar': ['vietato'] } }, /repo\.maven\.apache\.org: un indirizzo è vietato da qui/],
     [{ rete: { 'ui-android-1.0.pom': ['vietato'] } }, /dl\.google\.com: un indirizzo è vietato da qui/],
@@ -125,7 +125,7 @@ prova('dove riprovare non serve si ferma al primo lancio, e dice perché', () =>
   }
 });
 
-prova('pronto lo dice solo dopo la prova senza rete, e se quella cade la seconda corsa la rifà', () => {
+test('pronto lo dice solo dopo la prova senza rete, e se quella cade la seconda corsa la rifà', () => {
   // Una libreria aggiunta senza riscrivere le impronte, un plugin nella stessa situazione, un errore del progetto.
   const nuova = 'org/esempio/libreria/9.9/libreria-9.9.pom';
   for (const [scena, perche] of [
@@ -144,7 +144,7 @@ prova('pronto lo dice solo dopo la prova senza rete, e se quella cade la seconda
   }
 });
 
-prova('al tetto dei tentativi fallisce dicendo quanti ne ha fatti e cosa manca, e ciò che è arrivato resta', () => {
+test('al tetto dei tentativi fallisce dicendo quanti ne ha fatti e cosa manca, e ciò che è arrivato resta', () => {
   con({ rete: { 'asm-tree-9.9.jar': ['404 finto', '404 finto', '429', 'ok'] }, tetto: 3 }, (f) => {
     const r = f.prepara();
     assert.equal(r.codice, 1);
@@ -155,7 +155,7 @@ prova('al tetto dei tentativi fallisce dicendo quanti ne ha fatti e cosa manca, 
   });
 });
 
-prova('col limite di tempo dei controlli di chiusura si ferma lì, e lo dice', () => {
+test('col limite di tempo dei controlli di chiusura si ferma lì, e lo dice', () => {
   con({ rete: { 'asm-tree-9.9.jar': new Array(5000).fill('404 finto') }, tetto: 5000, minuti: 0.05 }, (f) => {
     const r = f.prepara();
     assert.equal(r.codice, 1);
@@ -164,7 +164,7 @@ prova('col limite di tempo dei controlli di chiusura si ferma lì, e lo dice', (
   });
 });
 
-prova('la seconda corsa esce subito, ma solo se i file scaricati ci sono ancora tutti', () => {
+test('la seconda corsa esce subito, ma solo se i file scaricati ci sono ancora tutti', () => {
   con({}, (f) => {
     pronto(f.prepara());
     const prima = f.lanci().length;
@@ -178,7 +178,7 @@ prova('la seconda corsa esce subito, ma solo se i file scaricati ci sono ancora 
   });
 });
 
-prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
+test('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
   const ferma = (scena, perche) => con(scena, (f) => {
     const vecchie = readFileSync(f.impronte, 'utf8');
     const r = f.prepara('--aggiorna-verifica');
@@ -194,7 +194,7 @@ prova('la riscrittura delle impronte rimette le vecchie se si ferma', () => {
   ferma({ chiede: [['org/esempio/libreria/9.9/libreria-9.9.aar|org/esempio/libreria/9.9/libreria-9.9.jar']] }, /Nessuno dei due depositi ha org\.esempio:libreria:9\.9 [^\n]*al lancio 1/);
 });
 
-prova('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui rifiuti e non si perde i .module', () => {
+test('la riscrittura prende dalla rete solo ciò che Gradle chiede, insiste sui rifiuti e non si perde i .module', () => {
   con({ rete: { 'asm-tree-9.9.jar': ['404 finto'], 'ui-android-1.0.module': ['404 finto', '429'] } }, (f) => {
     const vecchie = readFileSync(f.impronte, 'utf8');
     // Una preparazione prima, con la rete buona: nel deposito di tutti restano due file da richiedere, e Gradle ricorda.
