@@ -740,7 +740,6 @@
         const t = testo(x && x.testo);
         if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
       }
-      const type = String(a.type || '').toUpperCase();
       if (type === DAI_SITI) {
         for (const x of Array.isArray(out.dalContesto) ? out.dalContesto : []) {
           const t = testo(x && x.testo);
