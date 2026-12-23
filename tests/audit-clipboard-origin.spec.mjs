@@ -3,6 +3,7 @@
 // Le regole del canale di Filo dentro le pagine: tests/appunti-dai-siti.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriCronologia } from './helpers/cronologiaAppunti.mjs';
 
 const SEGRETO = 'AUDIT_CLIP_SENTINELLA_UNIVOCA_XK7Q';
 const MONDO_CONTENT_SCRIPT = 999;
