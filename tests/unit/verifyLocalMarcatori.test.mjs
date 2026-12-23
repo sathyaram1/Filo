@@ -292,8 +292,8 @@ test('su un deposito vero: un caso tolto regge, un marcatore aggiunto no', () =>
 
 test('su un deposito vero: una prova del giro tolta dopo il verdetto non ferma la chiusura', () => {
   const { casa, git, verificato } = depositoConProva('filo-marcatori-tolta-');
-  git('rm', '-q', 'tests/verifica/locale-x/giro4.spec.mjs');
-  git('commit', '-qm', 'via la prova del rilievo uscito in un feedback suo');
+  // Con la funzione che le fa uscire a un pass (#3419): un commit fatto male da lei costerebbe un giro a ogni lavoro.
+  assert.deepEqual(togliProveDelGiro({ root: casa, cartella: 'tests/verifica/locale-x' }).tolte, ['tests/verifica/locale-x/giro4.spec.mjs']);
   const r = verdictForCurrentBranch(casa);
   assert.equal(r.ok, true, 'è la strada normale dal 23/09/2026: senza questo, svuotare la cartella costa un giro');
   assert.equal(r.tollerato, true);
