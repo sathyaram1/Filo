@@ -969,6 +969,8 @@ function pubblica(grezzo, { fresco = true, radio = [] } = {}) {
         require('./retiWifi').collegataLetta(rete).catch(() => {});
       }
     } catch (_) {}
+    // #2407 — il livello con la sua ora: da qui si stima quanto dura.
+    if (nuovo.batteria) { try { require('./batteria').livelloLetto(nuovo.batteria).catch(() => {}); } catch (_) {} }
   }
   const f = JSON.stringify(nuovo);
   stato = { ...nuovo, letto: fresco ? Date.now() : (stato ? stato.letto : 0) };
