@@ -713,6 +713,12 @@
     };
   }
 
+  // La risposta dice di non saper fare la cosa chiesta, anche quando il manifesto ha una voce che ci somiglia (#3487).
+  function ammetteMancanza(textReply, userMessage) {
+    const r = normalize(textReply);
+    return (chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+  }
+
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
   // 'capability-uncommandable'. `userMessage` serve ai segnali, mai a finire nel feedback.
   // `segnale`: cosa ha capito il modello che ha letto la conversazione, 'chiesto' o 'discusso' (SN_RIFIUTO_MODELLO.
