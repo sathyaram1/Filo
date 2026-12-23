@@ -65,4 +65,3 @@ per scontato che fosse aperta, e cosa succede a chi ci passava.
 - `src/shared/feedback.js` → `uploadImage`
 - `tests/unit/firestoreRulesFeedbackRead.test.mjs` (la sentinella sempre accesa)
 - `tests/unit/feedbackAllegatoSenzaCodice.test.mjs`
-- `tests/verifica/583/giro8-deposito-col-motore-vero.mjs` (la prova col motore vero)
