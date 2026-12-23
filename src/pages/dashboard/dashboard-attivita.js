@@ -1621,44 +1621,6 @@
     return btn;
   }
 
-  // «Annulla» dopo una rinomina dalla chat: rimette i nomi di prima di TUTTI i file del lotto.
-  function bottoneRimettiNomi(a, chat = '') {
-    const o = a && a._output;
-    let fatti = o && Array.isArray(o.rinominati) ? o.rinominati : [];
-    if (!fatti.length) return null;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'dash-action-btn';
-    btn.textContent = o.rimessi ? '↺ Nomi di prima rimessi' : '↺ Annulla';
-    btn.title = fatti.length === 1 ? `Rimetti «${fatti[0].prima}»` : `Rimetti i nomi di prima ai ${fatti.length} file`;
-    btn.disabled = !!o.rimessi;
-    btn.addEventListener('click', async () => {
-      if (btn.disabled) return;
-      btn.disabled = true;
-      const prima = firmaDelBottone(a);
-      let r = null;
-      try { r = await send({ type: MSG.FILE_RIMETTI_NOMI, coppie: fatti.map((x) => ({ attuale: x.a, prima: x.prima })), chat: chatDelTasto(chat) }); } catch (_) { r = null; }
-      const esiti = r && Array.isArray(r.esiti) ? r.esiti : [];
-      const ok = esiti.filter((e) => e && e.ok).length;
-      if (ok && ok === fatti.length) {
-        o.rimessi = true;
-        btn.textContent = '↺ Nomi di prima rimessi';
-        ricordaIlBottone(a, chat, prima);
-        return;
-      }
-      btn.disabled = false;
-      const primo = esiti.find((e) => e && !e.ok);
-      btn.textContent = ok ? `↺ Rimessi ${ok} su ${fatti.length}: riprova` : '↺ Annulla non riuscito: riprova';
-      if (primo && primo.frase) btn.title = primo.frase;
-      // Quelli già rimessi non si rimettono due volte: alla prossima pressione restano solo gli altri.
-      const rimasti = fatti.filter((x, i) => !(esiti[i] && esiti[i].ok));
-      o.rinominati = rimasti;
-      fatti = rimasti;
-      if (ok) ricordaIlBottone(a, chat, prima);
-    });
-    return btn;
-  }
-
   // Quel che l'utente finisce col bottone (l'evento aggiunto al calendario) vale come una conferma data nel
   // popup: lo sanno il diario, l'archivio e il modello al turno dopo. Un secondo click non lo conta due volte.
   function segnaCompiuta(a, activity, esito = {}, chat = '') {
