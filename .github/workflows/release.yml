@@ -718,6 +718,15 @@ jobs:
           FILO_DEFAULT_SAFEBROWSING_KEY: ${{ secrets.FILO_DEFAULT_SAFEBROWSING_KEY }}
         run: node scripts/bake-default-config.mjs
 
+      # electron-builder attacca i file alla prima pagina con questo numero, anche se e' una bozza doppia (#3623).
+      - name: Una pagina sola per questa versione
+        id: pagina
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSIONE: ${{ steps.bersaglio.outputs.versione }}
+        shell: bash
+        run: node "${{ runner.temp }}/strumenti/release-pagina.mjs" --pubblicata --versione "$VERSIONE" --repo "$GITHUB_REPOSITORY"
+
       # Senza certificato Apple lo strumento di impacchettamento salta la firma
       # del tutto: ci pensa scripts/after-pack-mac.js a metterne una locale, che
       # sui Mac con chip Apple e' obbligatoria perche' l'app parta.
