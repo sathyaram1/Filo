@@ -37,7 +37,7 @@ function persone(n) {
 let tutti = [];
 let righe = [];
 let richieste = [];
-// I contatori della barra (#1473) non sono richieste al server: si tengono a parte.
+// I contatori della barra (#1473) e la traccia nel filo (#3450) non sono richieste al server: si tengono a parte.
 let contati = [];
 let vista = null;   // (msg) => risposta di WALLET_OWNER_OVERVIEW
 
