@@ -202,6 +202,53 @@ test('il produttore non risponde: «non sono riuscito a disegnarla» e «Riprova
   expect(stato.immagini.every((r) => r.provider.allow_fallbacks === false && r.provider.only.join() === 'black-forest-labs')).toBe(true);
 });
 
+test('due disegni non riusciti: «Riprova» sotto il primo rifà il primo, con le sue proporzioni', async ({ app }) => {
+  test.setTimeout(120_000);
+  await coiCrediti(app);
+  const h = await home(app);
+  const riprova = h.locator('.dash-riprova-immagine');
+  stato.esito = 'rotto';
+  await chiedi(h, 'disegnami un gatto');
+  await expect(riprova).toHaveCount(1, { timeout: 30_000 });
+  await chiedi(h, 'disegnami un cane');
+  await expect(riprova).toHaveCount(2, { timeout: 30_000 });
+  stato.esito = 'ok';
+  await riprova.first().click();
+  await expect(foto(h)).toHaveCount(1, { timeout: 30_000 });
+  const ultima = stato.immagini.at(-1);
+  expect([ultima.prompt, ultima.aspect_ratio]).toEqual(['un gatto', '16:9']);
+});
+
+test('due immagini in una richiesta, una sola riuscita: «Riprova» c\'è e rifà solo quella mancata', async ({ app }) => {
+  test.setTimeout(120_000);
+  await coiCrediti(app);
+  const h = await home(app);
+  stato.rotte = ['un gatto'];
+  await chiedi(h, 'disegnami un gatto + un cane');
+  await expect(foto(h)).toHaveCount(1, { timeout: 30_000 });
+  await expect(h.locator('.dash-riprova-immagine')).toHaveCount(1);
+  await h.screenshot({ path: join(SHOTS, '3497-una-su-due.png') });
+  stato.rotte = [];
+  const prima = stato.immagini.length;
+  await h.locator('.dash-riprova-immagine').click();
+  await expect(foto(h)).toHaveCount(2, { timeout: 30_000 });
+  await expect(h.locator('.dash-riprova-immagine')).toHaveCount(0);
+  expect(stato.immagini.slice(prima).map((r) => r.prompt)).toEqual(['un gatto']);
+});
+
+test('una scelta che coi crediti non può disegnare: il motivo e dove si cambia, senza «Riprova»', async ({ app }) => {
+  test.setTimeout(120_000);
+  await coiCrediti(app, { modelliScelti: { image_gen: 'openai/gpt-image-2' } });
+  const h = await home(app);
+  await chiedi(h, 'disegnami un gatto');
+  const bolla = h.locator('.dash-bubble-filo').last();
+  await expect(bolla).toContainText('Niente disegno: ', { timeout: 30_000 });
+  await expect(bolla).toContainText(/Opzioni|chiave/);
+  await expect(h.locator('.dash-riprova-immagine')).toHaveCount(0);
+  await h.screenshot({ path: join(SHOTS, '3497-scelta-che-non-va.png') });
+  expect(stato.immagini).toHaveLength(0);
+});
+
 test('con «solo modelli a pesi aperti» disegna Klein', async ({ app }) => {
   test.setTimeout(120_000);
   await coiCrediti(app, { openWeightsOnly: true });
