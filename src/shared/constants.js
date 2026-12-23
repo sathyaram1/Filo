@@ -752,6 +752,10 @@
     // rispetto a quelle di serie (src/shared/doppioCtrl.js).
     doppioCtrl: { acceso: true, sogliaMs: 400, lettere: [] },
     ricercaFilo: { pausaMs: 500 },
+    // La riflessione (#3450), uguale a SN_RIFLESSIONE.DI_SERIE: di `argomenti` si scrivono solo gli spenti (id → false).
+    riflessione: { acceso: true, ora: '22:00', pausaMin: 15, batteriaMin: 40, spesaMax: 0.5, argomenti: {} },
+    // Le parole che la barra della home ha imparato: «parola = a cosa risponde» → peso (src/shared/paroleBarra.js).
+    paroleBarra: {},
     // Ora, batteria, rete, Bluetooth e volume nella colonna destra della home (#873, #874): ognuna si toglie da sé
     // (Preferenze, chat, tasto destro). Una voce di cui il computer non dice niente non compare comunque.
     homeSistema: { ora: true, batteria: true, rete: true, bluetooth: true, volume: true },
