@@ -16,5 +16,6 @@ test('debug', async ({ app }) => {
   await new Promise((r) => setTimeout(r, 3000));
   console.log(await page.locator('#bubbles, .dash-bubbles').first().innerText().catch((e) => String(e)));
   console.log(JSON.stringify(await app.evaluate(async () => ({ t: await globalThis.SN_FILO_MEMORY.listTimers(), h: (await globalThis.SN_HISTORY.list()).slice(0, 3).map((x) => [x.action, x.output]) }))));
+  console.log(JSON.stringify(await app.evaluate(() => globalThis.__chatFinta_calls.map((c) => c.slice(-3)))));
   await page.screenshot({ path: 'tests/.shots/zz.png' });
 });
