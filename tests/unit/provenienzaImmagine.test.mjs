@@ -396,7 +396,8 @@ test('un’immagine vera di ChatGPT è generata con l’AI, e con l’elenco pro
   assert.equal(r.origine, 'ai');
   assert.equal(r.dichiarante, 'OpenAI');
   assert.equal(r.firmatario, 'provvisorio');
-  assert.match(P.frase(r), /^Generata con l’AI secondo OpenAI/);
+  // #946.5: il suo certificato è scaduto e non c'è marca, come in ogni immagine di ChatGPT di allora: non è un difetto.
+  assert.equal(P.frase(r), 'Generata con l’AI, lo dichiara OpenAI nelle credenziali firmate. Il firmatario è riconosciuto dall’elenco provvisorio del C2PA.');
   assert.equal(conElenco(byte).origine, 'ai', 'anche senza elenco provvisorio');
 });
 
