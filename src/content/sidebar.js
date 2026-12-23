@@ -2566,7 +2566,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'web_search') {
         if (session && session.webSearchCount >= MAX_WEB_SEARCHES_PER_SESSION) {
           attesa?.fine();
-          appendActionLog('ricerca web: limite raggiunto, ignorata');
+          appendActionLog('ricerca web: limite raggiunto, ignorata', catena);
           try { Popup?.conta?.({ misura: 'ricerca-web-tetto' }); } catch (_) {}
           passo({
             userAction: 'limite di ricerche web raggiunto per questa sessione. Rispondi ora con il JSON normale usando solo ciò che già sai (pagina, llms.txt, percorsi noti).',
