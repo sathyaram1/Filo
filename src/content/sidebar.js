@@ -1525,7 +1525,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     };
   }
 
-  function appendActionLog(text) {
+  function appendActionLog(text, catena = null) {
     const conv = convEl();
     if (!conv) return null;
     const log = document.createElement('div');
