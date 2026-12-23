@@ -550,6 +550,7 @@ async function leggiPagina(input, { da = 0, schede = [], analizza = null } = {})
     // La scheda dell'utente non si tocca: se mostra solo un avviso, Filo lo dice invece di rispondere su quello.
     const solo = esito && !(Number(da) > 0) ? soloAvviso(await coperture(scheda.wc), esito.testo) : null;
     if (solo) return { ...vuoto, pageRead: richiesto, url: esito.url || url, fonte: 'scheda', ...solo };
+    if (esito) esito = await conSeguito(esito, da, { wc: scheda.wc, pericolo });
   }
   if (!esito) {
     // La copia tenuta da parte serve al seguito di una pagina lunga; una lettura da capo è fresca, come dalla scheda.
