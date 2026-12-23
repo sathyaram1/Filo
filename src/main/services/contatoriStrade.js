@@ -150,7 +150,7 @@ function crea(dip = {}) {
   }
 
   return {
-    azione, tasto, tastoNome, aVuoto, nativo, contesto, cronologia, aiuto, pagina, inVista, attesa, inputScheda, caricata, navigata, chiusa,
+    azione, tasto, tastoNome, aVuoto, nativo, contesto, cronologia, aiuto, pagina, inVista, attesa, mancata, caricata, navigata, chiusa,
   };
 }
 
