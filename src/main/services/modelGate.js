@@ -450,6 +450,7 @@
         apiKey: a.apiKey,
         model: a.model,
         ...(a.reasoning !== undefined ? { reasoning: a.reasoning } : {}),
+        ...(a.quality ? { quality: a.quality } : {}),
         providerRouting: a.providerRouting !== undefined ? a.providerRouting : routing(s, a),
       };
       // Il testo passa dal router, che per complete e streamComplete ha già il suo smistamento per nome.
