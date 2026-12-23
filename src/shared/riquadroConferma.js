@@ -738,6 +738,10 @@
   background: color-mix(in srgb, var(--sn-fg, #1a1918) 5%, transparent);
   border-radius: var(--sn-radius, 6px);
 }
+/* Il filo segna dove finiscono le parole di Filo (#592.7): neutro, perché tinta è solo la striscia delle letture. */
+.sn-confirm-testo { border-left: 3px solid color-mix(in srgb, var(--sn-fg, #1a1918) 45%, transparent); }
+.sn-confirm-testo-etichetta { margin-top: 10px; }
+.sn-confirm-testo-etichetta + .sn-confirm-testo { margin-top: 4px; }
 .sn-confirm-mostra {
   all: unset;
   margin-right: auto;
