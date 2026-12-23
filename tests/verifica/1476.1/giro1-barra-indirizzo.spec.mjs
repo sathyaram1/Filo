@@ -82,6 +82,7 @@ test('la bozza della home dopo un indirizzo aperto dalla barra: tornando indietr
     return p;
   };
   const h = await home();
+  await tastieraAllaPagina(app);
   await h.locator('#input').click();
   await batti(app, [...'una domanda lunga che sto ancora scrivendo']);
   await expect(h.locator('#input')).toHaveValue('una domanda lunga che sto ancora scrivendo');
