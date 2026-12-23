@@ -490,7 +490,7 @@
         'applica:modello': 'Modelli più economici', 'annulla:modello': 'Rimessi i modelli di prima',
         'applica:automatiche': 'Funzioni automatiche spente', 'annulla:automatiche': 'Funzioni automatiche riaccese',
       };
-      return { icon: '◎', text: testi[`${op}:${r}`] || 'Crediti guardati' };
+      return { text: testi[`${op}:${r}`] || 'Crediti guardati' };
     },
     // #1619 — quello che il pulsante ha fatto davvero, coi nomi che l'esito conferma.
     PULSANTE_PREFERENZE: (a) => {
