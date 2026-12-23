@@ -215,6 +215,108 @@ test('in chat: «dimentica» e «correggi» trovano la riga del diario quando la
   } finally { await ripristina(app); }
 });
 
+test('dal quaderno: cancellata per sempre, o cancellata la sua conversazione, una riga corretta non resta in nessuna copia', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app, DIARIO);
+  try {
+    await modelloFinto(app, [{ text: 'Buongiorno.' }, { text: 'Eccomi.' }]);
+    expect(await riceve(app, casa, 'ciao', 'Buongiorno.')).toContain('portato Pepe dal veterinario');
+    const page = await openTab(QUADERNO);
+    await correggi(page, 'Pepe', 'portato Pepe a fare il vaccino');
+    await correggi(page, 'relatore', 'mail alla segreteria e volo per Porto');
+    await app.evaluate((_e, input) => globalThis.SN_HISTORY.append({ action: 'filo_chat', input: { contesto: input }, output: '' }),
+      `- ${await riga(page, 'vaccino').locator('.qd-testo').textContent()}\n- ${await riga(page, 'segreteria').locator('.qd-testo').textContent()}`);
+    expect(await copie(app)).toMatch(/fare il vaccino.*segreteria/);
+
+    await riga(page, 'vaccino').locator('.qd-tasto.qd-via').click({ force: true });
+    await perSempre(page, 'vaccino');
+    await app.evaluate(() => globalThis.SN_FILO_CHATS.remove('diario-0'));
+    await expect(riga(page, 'segreteria')).toHaveCount(0);
+
+    const visto = await riceve(app, casa, 'buongiorno', 'Eccomi.');
+    for (const t of ['fare il vaccino', 'portato Pepe dal veterinario', 'mail alla segreteria', 'scritta la mail al relatore']) expect(visto).not.toContain(t);
+    expect(visto, 'il resto del diario c\'è ancora').toContain('prenotato il volo per Lisbona');
+    expect(await copie(app)).not.toMatch(/fare il vaccino|segreteria/);
+  } finally { await ripristina(app); }
+});
+
+test('in chat: di un giorno se ne va solo il pezzo; cancellato per sempre, da qui o dal quaderno, non torna al modello', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app, DIARIO);
+  try {
+    await modelloFinto(app, [
+      usa('dimentica', { testo: 'mail al relatore' }), { text: 'Tolta la mail.' },
+      usa('dimentica', { testo: 'Pepe', per_sempre: true }), { text: 'Aspetto il tuo sì.' },
+      { text: 'Eccomi.' },
+    ]);
+    await chiedi(casa, 'dimentica che ho scritto al relatore');
+    await bolla(casa, 'Tolta la mail.');
+    expect(await sezione(app)).not.toContain('relatore');
+    expect(await sezione(app)).toContain('prenotato il volo per Lisbona');
+    expect(await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).nascoste.map((n) => n.testo))).toEqual(['10:00 scritta la mail al relatore']);
+
+    await chiedi(casa, 'dimentica per sempre di Pepe');
+    await casa.locator('.dash-action-btn', { hasText: 'cancellare per sempre' }).click({ timeout: 15_000 });
+    await fillConfirmInput(casa, 'conferma');
+    await scrollConfirmToEnd(casa);
+    await clickConfirm(casa, 'danger');
+    await expect.poll(() => sezione(app), { timeout: 10_000 }).not.toContain('Pepe');
+    await perSempre(await openTab(QUADERNO), 'relatore');
+
+    const visto = await riceve(app, casa, 'buongiorno', 'Eccomi.');
+    expect(visto).not.toMatch(/portato Pepe dal veterinario|scritta la mail al relatore/);
+    expect(visto).toContain('prenotato il volo per Lisbona');
+  } finally { await ripristina(app); }
+});
+
+test('in chat: se dal diario se ne va più di quello che si è detto, Filo chiede; una correzione lunga passa', async ({ app }) => {
+  test.setTimeout(120_000);
+  const casa = await home(app);
+  await semina(app, [...DIARIO, { giorniFa: 3, h: 9, testo: 'mando la mail al notaio', riga: 'mandata la mail al notaio' }]);
+  const lunga = `portato Pepe dal veterinario ${'e poi ancora '.repeat(90)}fine`;
+  try {
+    await modelloFinto(app, [
+      usa('dimentica', { testo: 'mail' }), { text: 'Aspetto.' },
+      usa('correggi', { testo: 'Pepe', nuovo: lunga }), { text: 'Aspetto ancora.' },
+    ]);
+    await chiedi(casa, 'dimentica le mail');
+    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('mail al notaio');
+    expect(await confirmText(casa)).toContain('mail al relatore');
+    await clickConfirm(casa, 'cancel');
+    expect(await sezione(app)).toMatch(/mail al notaio[^]*mail al relatore/);
+
+    expect(lunga.length).toBeGreaterThan(1100);
+    await chiedi(casa, 'correggi Pepe');
+    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('e poi ancora');
+    await scrollConfirmToEnd(casa);
+    await clickConfirm(casa, 'ok');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).toContain(`00:00 ${lunga}`);
+
+    // Un giorno scritto dall'utente non ha più pezzi: intero, e dicendolo.
+    const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
+    await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.correggiRiga(id, 'mail alla segreteria, volo per Porto'), id);
+    await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Aspetto.' }]);
+    await chiedi(casa, 'dimentica Porto');
+    await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('Dice anche altro');
+    expect(await confirmText(casa)).toContain('mail alla segreteria');
+    await clickConfirm(casa, 'ok');
+    await expect.poll(() => sezione(app), { timeout: 15_000 }).not.toContain('Porto');
+  } finally { await ripristina(app); }
+});
+
+test('la riga di un giorno porta a ogni conversazione che riassume', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await semina(app, DIARIO);
+  const page = await openTab(QUADERNO);
+  await expect(riga(page, 'relatore').locator('.qd-meta')).toContainText('2 punti del filo');
+  await riga(page, 'relatore').locator('.qd-testo').click({ button: 'right' });
+  await expect(menuDi(page).voce('Vai al tuo messaggio')).toHaveCount(2);
+  await menuDi(page).voce('15:00').click();
+  await expect.poll(() => app.windows().some((w) => w.url().includes('?evento=')), { timeout: 10_000 }).toBe(true);
+});
+
 test('una pagina visitata non legge né tocca il diario', async ({ app, openTab, testServer }) => {
   await semina(app, DIARIO);
   await openTab(testServer.html('<!doctype html><title>Sito</title><p>ciao</p>'));
