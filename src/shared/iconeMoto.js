@@ -553,6 +553,15 @@
     guarda(document);
     document.documentElement.setAttribute('data-sn-moto', '1');
     document.addEventListener('sn-moto-errore', () => errore());
+    // Le viste della cornice (la barra, gli avvisi) ricevono le impostazioni come variabili scritte sull'elemento radice.
+    const scelte = () => ['corso', 'clic', 'stato'].map(fattore).join();
+    let prima = scelte();
+    new MutationObserver(() => {
+      const ora = scelte();
+      if (ora === prima) return;
+      prima = ora;
+      aggiorna();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
   }
 
   global.SN_MOTO = {
