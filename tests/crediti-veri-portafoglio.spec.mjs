@@ -150,13 +150,10 @@ test('riquadro della risoluzione col portafoglio: nessuna cifra, l\'archiviata n
   const overlay = page.locator('#thanksOverlay');
   await expect(overlay).toBeVisible({ timeout: 15_000 });
   const voci = page.locator('.dash-thanks-item');
-  await expect(voci).toHaveCount(2);
-  const fatto = voci.filter({ hasText: 'Il tasto indietro' });
-  const archiviato = voci.filter({ hasText: 'Un doppione' });
-  await expect(fatto).toBeVisible();
+  await expect(voci).toHaveCount(1);
+  await expect(voci).toContainText('Il tasto indietro');
   await expect(overlay).not.toContainText('crediti');
-  await expect(archiviato.locator('.dash-thanks-item-body')).toHaveText('L’abbiamo chiuso senza modifiche.');
-  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! I tuoi feedback sono stati chiusi');
+  await expect(page.locator('.dash-recap-title')).toHaveText('Grazie! Il tuo feedback è stato risolto');
   await page.waitForTimeout(800); // fine della comparsa, per lo scatto
   await page.screenshot({ path: 'tests/.shots/crediti-veri-riquadro.png' }).catch(() => {});
   expect(await saldoLocale(app)).toBe(prima);
