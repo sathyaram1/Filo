@@ -192,7 +192,10 @@ export function applicaNovita(sorgente, tutte) {
     const righe = (k) => (t && t[k] === undefined ? [] : Array.isArray(t && t[k]) ? t[k].map(rigaValida) : [null]);
     const features = righe('features');
     const fixes = righe('fixes');
-    if (!VERSIONE_RE.test(versione) || features.includes(null) || fixes.includes(null) || !(features.length + fixes.length)) {
+    // I punti si aggiungono al blocco e le righe dei worker restano: la pagina Novità le mostra tutte.
+    const punti = t && t.punti !== undefined ? righe('punti') : null;
+    if (!VERSIONE_RE.test(versione) || features.includes(null) || fixes.includes(null)
+      || (punti && (punti.includes(null) || punti.length > PUNTI_MAX)) || !(punti || features.length + fixes.length)) {
       saltate.push({ versione, perche: 'riscrittura malformata' });
       continue;
     }
