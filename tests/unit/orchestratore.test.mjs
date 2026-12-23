@@ -600,6 +600,21 @@ test('chiavi registrate con la scala a quattro (#2339): «2e:», «1v:», «0i:�
   assert.deepEqual(derivatiDaAprire(p, der), []);
 });
 
+test('lo stesso rilievo ripetuto con la domanda, o con un seguito diverso, è un altro: ha il suo feedback e la sua domanda (#1202.4)', () => {
+  const inizio = 'Il menu dei colori si apre lento quando la pagina è lunga e ha molte immagini dentro: ';
+  const prima = { level: 1, sede: 'i', decision: true, text: `${inizio}un indice?` };
+  const conDomanda = { ...prima, domanda: { titolo: 'Un indice per il menu?', opzioni: [] } };
+  const altro = { level: 1, sede: 'i', decision: true, text: `${inizio}toglierlo?`, domanda: { titolo: 'Togliere il menu?', opzioni: [] } };
+  // Registrato prima di #1202.4, coi primi 80 caratteri: senza domanda non si riapre, con la domanda sì.
+  const vecchia = { num: 7, slug: 'sette', derivatiAperti: [{ chiavi: [`1i:${prima.text.slice(0, 80)}`] }] };
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima]), []);
+  assert.deepEqual(derivatiDaAprire(vecchia, [prima, altro]).map((d) => d.domanda), [chiaveRilievo(altro)]);
+  assert.deepEqual(derivatiDaAprire(vecchia, [conDomanda]).map((d) => d.domanda), [chiaveRilievo(conDomanda)]);
+  // Ripetuto identico in due giri: una volta sola.
+  const p = { num: 7, slug: 'sette', derivatiAperti: [] };
+  assert.equal(derivatiDaAprire(p, [altro, altro]).length, 1);
+});
+
 test('giro intero con un rimasto messo da parte a ogni giro: ogni rilievo in un feedback solo', async () => {
   const b = banco({ verdetti: ['fixed', 'fixed', 'pass'] });
   const giri = [[{ level: 2, sede: 'i', text: 'ALFA' }], [{ level: 2, sede: 'i', text: 'ALFA' }, { level: 2, sede: 'i', text: 'BETA' }]];
