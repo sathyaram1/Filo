@@ -354,7 +354,6 @@
     const lente = campo.parentElement.querySelector('.dash-cerca-lente');
     if (q.length < 2) { global.SN_MOTO.inCorso(lente, false); svuotaRisultati(); return; }
     // Una risposta che arriva subito non muove la lente: a ogni tasto sarebbe un tremolio.
-    const lente = campo.parentElement.querySelector('.dash-cerca-lente');
     const lunga = setTimeout(() => { if (mio === giro) global.SN_MOTO.inCorso(lente, true); }, 200);
     let res = null;
     try { res = await d.send({ type: MSG.FILO_CERCA, q }); } finally {
