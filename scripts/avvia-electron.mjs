@@ -2,7 +2,7 @@
 // anche da un clone che usa i moduli di un'altra cartella: lì la copia spenta nella cache, come nelle prove. Un motore
 // scelto da chi lancia resta il suo; se il fusibile non si spegne Filo parte lo stesso, e lo dice.
 
-import { spawn } from 'node:child_process';
+import { spawn } from './lib/lanci-nascosti.cjs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
