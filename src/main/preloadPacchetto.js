@@ -34,6 +34,11 @@ const MAI_NEL_NUCLEO = new Set(['/src/shared/prompts.js', '/src/shared/pavimento
 const NON_NELLE_INTERNE = new Set(['/src/shared/constants.js']);
 const PEZZO = 400_000;
 const TAGLIO = '\n//--- pezzo ---\n';
+// La sandbox li dà solo al preload, come argomenti: i pezzi che arrivano dopo li ricevono dal nucleo, o un modulo crederebbe
+// di non essere in una pagina e caricherebbe gli elenchi interi dell'antiphishing.
+const DAL_NUCLEO = ['process', 'Buffer', 'global', 'setImmediate', 'clearImmediate'];
+// Una proprietà vera: un elemento della pagina con quell'id si leggerebbe al suo posto.
+const POSTO_DEL_RESTO = "Object.defineProperty(globalThis, '__filoResto', { value: [], configurable: true });";
 // Quelli che la sandbox dà da sé: li chiede il preload vero, a chiamata.
 const DELLA_SANDBOX = new Set(['electron', 'events', 'timers', 'url']);
 // Quelli di Node che il pacchetto rifà: `path` sui suoi percorsi, `fs` in sola lettura sui testi che porta; `url` lo completa.
@@ -151,6 +156,8 @@ function componi({ radice = RADICE, ingresso = INGRESSO, perIlPacchetto = false 
         const voluto = spec.startsWith('/') ? posix.normalize(spec) : posix.join(cartella, spec);
         // I modelli finti delle prove: nel pacchetto di Filo non entrano, e lì nessuno li chiede.
         if (perIlPacchetto && voluto.startsWith('/tests/')) continue;
+        // Un quarto di tutto il codice, dietro una guardia che nelle pagine è sempre chiusa.
+        if (chiave === '/src/shared/linkSospetto.js' && voluto.startsWith('/src/main/')) continue;
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
@@ -210,7 +217,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO, perIlPacchetto = false 
   let pezzo = [];
   let peso = 0;
   const chiudi = () => {
-    if (pezzo.length) pezzi.push(soloAscii(`(globalThis.__filoResto ||= []).push({ MODULI: {\n${pezzo.filter((v) => v[0]).map((v) => v[1]).join('\n')}\n}, TESTI: {\n${pezzo.filter((v) => !v[0]).map((v) => v[1]).join('\n')}\n} });0`));
+    if (pezzo.length) pezzi.push(soloAscii(`globalThis.__filoResto.push((${DAL_NUCLEO.join(', ')}) => ({ MODULI: {\n${pezzo.filter((v) => v[0]).map((v) => v[1]).join('\n')}\n}, TESTI: {\n${pezzo.filter((v) => !v[0]).map((v) => v[1]).join('\n')}\n} }));0`));
     pezzo = [];
     peso = 0;
   };
@@ -239,9 +246,16 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox, RESTO) {
   let presi = 0;
   let quanti = null;
   const accogli = () => {
-    const arrivati = globalThis.__filoResto || [];
+    const arrivati = Object.getOwnPropertyDescriptor(globalThis, '__filoResto')?.value;
+    if (!Array.isArray(arrivati)) return;
     delete globalThis.__filoResto;
-    for (const a of arrivati) {
+    for (const pezzo of arrivati) {
+      const a = pezzo(
+        typeof process === 'undefined' ? undefined : process, typeof Buffer === 'undefined' ? undefined : Buffer,
+        typeof global === 'undefined' ? undefined : global,
+        typeof setImmediate === 'undefined' ? undefined : setImmediate,
+        typeof clearImmediate === 'undefined' ? undefined : clearImmediate,
+      );
       Object.assign(MODULI, a.MODULI);
       Object.assign(TESTI, a.TESTI);
       for (const k of Object.keys(a.MODULI)) manca.delete(k);
@@ -254,6 +268,7 @@ function runtime(MODULI, TESTI, richiestaDellaSandbox, RESTO) {
   const esegui = (codice) => {
     const { webFrame } = richiestaDellaSandbox('electron');
     const url = 'filo-resto.js';
+    Object.defineProperty(globalThis, '__filoResto', { value: [], configurable: true });
     const p = process.contextIsolated ? webFrame.executeJavaScriptInIsolatedWorld(999, [{ code: codice, url }]) : webFrame.executeJavaScript(codice);
     if (p && p.catch) p.catch(() => {});
     accogli();
@@ -468,11 +483,11 @@ const scelti = new Map();
 // Il pacchetto di Filo usa il suo file e basta; senza (npm start, i test) si compone dai sorgenti di adesso.
 function percorsoDelPreload(ingresso = INGRESSO) {
   if (scelti.has(ingresso)) return scelti.get(ingresso);
-  const nelPacchetto = PACCHETTI[ingresso];
+  const nelPacchetto = Object.hasOwn(PACCHETTI, ingresso) ? PACCHETTI[ingresso] : null;
   if (!nelPacchetto) throw new Error(`[preload impacchettato] ${ingresso} non è fra i preload in sandbox`);
   const { app } = require('electron');
   let scelto = null;
-  if (app.isPackaged && fs.existsSync(nelPacchetto)) scelto = nelPacchetto;
+  if (app.isPackaged && fs.existsSync(nelPacchetto) && fs.existsSync(fileDelResto(nelPacchetto))) scelto = nelPacchetto;
   else {
     if (app.isPackaged) console.error('[preload impacchettato] manca nel pacchetto:', nelPacchetto, '— lo compongo adesso');
     scelto = daiSorgenti(path.join(app.getPath('userData'), 'preload-pacchetto', path.basename(nelPacchetto)), ingresso, app.isPackaged);
@@ -484,7 +499,7 @@ function percorsoDelPreload(ingresso = INGRESSO) {
 const resti = new Map();
 /** I pezzi del resto di un preload; letti una volta sola, un byte a carattere. */
 function pezziDelResto(ingresso) {
-  if (!PACCHETTI[ingresso]) return [];
+  if (!Object.hasOwn(PACCHETTI, ingresso)) return [];
   if (!resti.has(ingresso)) resti.set(ingresso, fs.readFileSync(fileDelResto(percorsoDelPreload(ingresso)), 'latin1').split(TAGLIO));
   return resti.get(ingresso);
 }
@@ -515,4 +530,9 @@ function guastiNelPacchetto(estrai) {
   return guasti;
 }
 
-module.exports = { componi, scrivi, guastiNelPacchetto, fileDelResto, pezziDelResto, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };
+/** Un preload tutto insieme, per chi non può chiedere il resto (i riquadri ospitati). */
+function tuttoInsieme(ingresso = INGRESSO) {
+  return [POSTO_DEL_RESTO, ...pezziDelResto(ingresso), fs.readFileSync(percorsoDelPreload(ingresso), 'utf8')].join('\n;');
+}
+
+module.exports = { componi, scrivi, tuttoInsieme, POSTO_DEL_RESTO, guastiNelPacchetto, fileDelResto, pezziDelResto, percorsoDelPreload, runtime, beforePack, default: beforePack, NEL_PACCHETTO, INGRESSO, PACCHETTI };

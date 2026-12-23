@@ -227,8 +227,14 @@ function registerIpcHandlers() {
   // Il codice di Filo che il preload fa arrivare dopo il primo disegno: a pezzi, o tutto se qualcosa lo chiede prima.
   const { pezziDelResto } = require('./preloadPacchetto');
   ipcMain.on('filo:resto-del-preload', (event, ingresso, da) => {
-    const tutti = pezziDelResto(String(ingresso));
-    event.returnValue = { quanti: tutti.length, pezzi: tutti.slice(Number(da) || 0) };
+    // Senza risposta la pagina resterebbe ferma ad aspettarla.
+    try {
+      const tutti = pezziDelResto(String(ingresso));
+      event.returnValue = { quanti: tutti.length, pezzi: tutti.slice(Number(da) || 0) };
+    } catch (e) {
+      console.error('[Filo] resto del preload', e);
+      event.returnValue = null;
+    }
   });
   ipcMain.handle('filo:resto-del-preload', (_event, ingresso, quale) => {
     const tutti = pezziDelResto(String(ingresso));

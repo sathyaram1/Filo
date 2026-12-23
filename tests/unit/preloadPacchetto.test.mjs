@@ -15,7 +15,7 @@ import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
-const { componi, scrivi, runtime, guastiNelPacchetto, PACCHETTI, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
+const { componi, scrivi, runtime, guastiNelPacchetto, POSTO_DEL_RESTO, PACCHETTI, NEL_PACCHETTO } = require('../../src/main/preloadPacchetto.js');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
 // I moduli di Node chiesti da qualcuno nel pacchetto che la sandbox non ha, col perché va bene così.
@@ -267,6 +267,29 @@ test('un preload che manca nel pacchetto, o che non è quello dei sorgenti, si v
   file.delete('generato/internal-preload.js');
   file.set('generato/page-preload.resto.js', 'altro');
   assert.equal(guastiNelPacchetto(estrai).length, 2);
+});
+
+test('il motore dell\'antiphishing coi suoi elenchi resta nel main: linkSospetto lo chiede solo fuori dalle pagine', () => {
+  for (const ingresso of Object.keys(PACCHETTI)) {
+    const m = componi({ ingresso }).moduli;
+    assert.ok(!m.some((k) => k.includes('safebrowse/engine') || k.includes('siti-piu-visitati')), `${ingresso} porta gli elenchi dell'antiphishing`);
+  }
+  assert.match(leggi('src', 'shared', 'linkSospetto.js'), /process\.type === 'renderer'\)\) \{\s*\(\{ imitazione/);
+});
+
+test('i pezzi arrivati dopo vedono process e Buffer del preload, e un elemento della pagina col nome del loro posto non li ferma', () => {
+  const p = componi();
+  const riga = (n) => p.codice.split('\n').some((l) => l.includes(n));
+  assert.ok(riga("Object.defineProperty(globalThis, '__filoResto'"), 'il posto dei pezzi si leggerebbe da un elemento della pagina');
+  const mondo = vm.createContext({});
+  vm.runInContext(POSTO_DEL_RESTO, mondo);
+  for (const pezzo of p.resto.split('\n//--- pezzo ---\n')) vm.runInContext(pezzo, mondo);
+  const posto = vm.runInContext('globalThis.__filoResto', mondo);
+  assert.ok(posto.length > 1);
+  const chiave = '/src/shared/tasti.js';
+  const pieno = posto.map((f) => f({ type: 'renderer', platform: 'darwin' })).find((x) => x.MODULI[chiave]);
+  pieno.MODULI[chiave]({}, () => ({}), { exports: {} }, chiave, '/src/shared');
+  assert.equal(vm.runInContext('SN_TASTI.suMac()', mondo), true, 'un modulo del resto non legge il process del preload');
 });
 
 test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornano fuori dalla sandbox', () => {
