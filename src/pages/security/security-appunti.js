@@ -10,11 +10,11 @@
   const $ = (id) => document.getElementById(id);
   const scelta = $('sec-clip-scelta');
 
-  function avviso() {
+  function avviso(testo, ms) {
     const hint = $('savedHint');
-    hint.textContent = I18n.t('options_saved');
+    hint.textContent = I18n.t(testo);
     hint.classList.add('sn-show');
-    hint._avviso = window.SN_AVVISI.aTempo(hint, 1500, () => hint.classList.remove('sn-show'));
+    hint._avviso = window.SN_AVVISI.aTempo(hint, ms,() => hint.classList.remove('sn-show'));
   }
 
   const mostra = (s) => { scelta.value = C.sceltaAppunti(s && s.cronologiaAppunti); };
