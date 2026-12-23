@@ -258,10 +258,9 @@
   }
 
   // Come la crocetta di Preferenze → Riflessione: lascia il suo cambio nel filo, e si annulla da lì.
-  async function dimentica({ parola, a }) {
-    const parole = { ...((await global.SN_STORAGE.getSettings()).paroleBarra || {}) };
-    delete parole[`${parola}${global.SN_PAROLE_BARRA.FRECCIA}${a}`];
-    await d.send({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: parole } });
+  async function dimentica({ chiave }) {
+    const ora = (await global.SN_STORAGE.getSettings()).paroleBarra;
+    await d.send({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: global.SN_PAROLE_BARRA.senza(ora, chiave) } });
     if (!pannello.hidden) await cerca();
   }
 
