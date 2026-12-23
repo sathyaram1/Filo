@@ -15,7 +15,7 @@ const scriptDi = (html) => [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].
 
 function pronta(pagina, come) {
   const { url, file } = pagina;
-  return Diretti.unisci(Diretti.incorpora(Diretti.riscrivi(readFileSync(file, 'utf8'), url), url).html, come);
+  return Diretti.unisci(Diretti.incorpora(Diretti.riscrivi(readFileSync(file, 'utf8'), url), url).html, url, come);
 }
 
 test('ogni pagina di Filo chiede gli stessi file, nello stesso ordine, dentro i file uniti', () => {
@@ -43,7 +43,7 @@ test('ogni pagina di Filo chiede gli stessi file, nello stesso ordine, dentro i 
 test('una pagina con una regola sua ammette solo i suoi file uniti', () => {
   const html = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'self\'; img-src data:" />\n<script src="shell.js"></script>\n<script src="vuoto.js"></script>';
   const url = 'filo://shell/finta.html';
-  const con = Diretti.unisci(Diretti.riscrivi(html, url), { trova: () => 'abc.js', siUnisce: () => true });
+  const con = Diretti.unisci(Diretti.riscrivi(html, url), url, { trova: () => 'abc.js', siUnisce: () => true });
   assert.match(con, /script-src 'self' filo-file:\/\/shell filo-file:\/\/insieme\/abc\.js; img-src data:/);
 });
 
@@ -63,6 +63,13 @@ test('un pezzo che si rompe non ferma gli altri, l\'errore si vede, e lo «stric
     'visti.push((function () { return this; })() === window); // in fondo un commento',
   ].map((s, i) => Insieme.avvolto(`f${i}.js`, s)).join(''), mondo);
   assert.deepEqual(visti, [true, undefined, 'rotto', true]);
+});
+
+test('si uniscono solo le pagine misurate, e sono pagine vere', () => {
+  const tutte = Diretti.pagine();
+  for (const h of Diretti.IN_UN_FILE) assert.ok(tutte.some((p) => p.url === `filo://${h}/${h}.html`), `${h} non c'è più`);
+  const html = '<script src="filo-file://shared/tasti.js"></script>\n<script src="filo-file://shared/messages.js"></script>';
+  assert.equal(Diretti.unisci(html, 'filo://editor/editor.html?doc=1'), html);
 });
 
 test('nel pacchetto le file si trovano già pronte, e una che manca torna ai tag di sempre', () => {

@@ -136,8 +136,14 @@ function incorpora(html, pagina) {
   return { html: nuovo, impronte };
 }
 
+// Solo dove su Windows si guadagna: l'editor con un file solo si apre 20 ms più tardi, le altre pagine non cambiano.
+const IN_UN_FILE = new Set(['manage', 'downloads']);
+
 /** Dopo `incorpora`: gli script che restano da chiedere, in fila, diventano uno (scriptInsieme.js). */
-const unisci = (html, come = Insieme.fonte(require('electron').app)) => Insieme.unisci(html, { ...come, fileDi, schema: SCHEMA });
+const unisci = (html, pagina, come) => {
+  if (!come && !IN_UN_FILE.has(new URL(pagina).hostname)) return html;
+  return Insieme.unisci(html, { ...(come || Insieme.fonte(require('electron').app)), fileDi, schema: SCHEMA });
+};
 
 /** Le pagine di Filo: { url, file }. */
 function pagine() {
@@ -152,7 +158,9 @@ function pagine() {
 }
 
 const perIlPacchetto = (cartella) => Insieme.perIlPacchetto((come) => {
-  for (const { url, file } of pagine()) unisci(incorpora(riscrivi(fs.readFileSync(file, 'utf8'), url), url).html, come);
+  for (const { url, file } of pagine()) {
+    if (IN_UN_FILE.has(new URL(url).hostname)) unisci(incorpora(riscrivi(fs.readFileSync(file, 'utf8'), url), url).html, url, come);
+  }
 }, cartella);
 
-module.exports = { SCHEMA, unisci, pagine, perIlPacchetto, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };
+module.exports = { SCHEMA, unisci, pagine, perIlPacchetto, IN_UN_FILE, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };
