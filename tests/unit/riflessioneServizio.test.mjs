@@ -187,6 +187,26 @@ test('quello che l’autonomia di giorno chiederebbe diventa una proposta: la fa
   assert.equal((await Main.rispondi({ giorno: GIORNO, voce: v.id, si: true })).ok, false, 'due clic, una volta sola');
 });
 
+test('una proposta rifiutata non si ripropone, nemmeno rileggendo un’altra giornata', async () => {
+  await visita('Enel Energia, bolletta di novembre');
+  await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
+  Main.imposta({ esegui: async () => ({ needsConfirm: 2, describe: 'Imparo «corrente»' }) });
+  const ieri = R.giornoDi(R.inizioDi(GIORNO) - 3600e3);
+  await Accaduti.riflessione({ giorno: ieri, ts: new Date(R.inizioDi(GIORNO) - 3600e3).toISOString(), titolo: 'x', voci: [] });
+  copione = [[parola('corrente = enel energia')]];
+  await parti();
+  const v = (await riga()).voci[0];
+  assert.deepEqual(await Main.rispondi({ giorno: GIORNO, voce: v.id, si: false }), { ok: true });
+  // La riga di oggi diventa quella di ieri: resta solo la memoria del no.
+  await Accaduti.riflessione({ giorno: ieri, ts: new Date(R.inizioDi(GIORNO) - 3600e3).toISOString(), titolo: 'x', voci: (await riga()).voci });
+  await Accaduti.riflessione({ giorno: GIORNO, titolo: 'x', voci: [] });
+  await S.setRaw('filo_riflessione', null);
+  copione = [[parola('corrente = enel energia')]];
+  await parti();
+  assert.deepEqual((await riga()).voci, []);
+  assert.match(chiamate.at(-1).filter((m) => m.role === 'tool').pop().content, /già detto di no/);
+});
+
 test('controlla: parte solo da fermo, dopo l’ora, a batteria carica e fuori dall’incognito', async () => {
   const ore = (h) => new Date(new Date().setHours(h, 30, 0, 0)).getTime();
   const prova = async (d) => { await S.setRaw('filo_riflessione', null); Main._dimenticaUso(); Main.imposta({ adesso: () => ore(22), fermo: () => 1200, batteria: async () => null, incognito: () => false, ...d }); return Main.controlla(); };
