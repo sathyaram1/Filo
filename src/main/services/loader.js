@@ -28,6 +28,7 @@ require(path.join(SHARED, 'i18n.js'));
 // Cronologia appunti: la chiave di una voce e i testi delle sue azioni, uguali
 // per il menu "Incolla", la pagina della Sicurezza e chi la tiene su disco (#256).
 require(path.join(SHARED, 'clipboardHistory.js'));
+require(path.join(SHARED, 'formeAppunti.js')); // #2557 — le forme di una copia e quale prende un campo
 // Come si CHIAMA una scorciatoia sulla macchina di chi legge (Ctrl o Cmd):
 // serve a chiunque disegni un'etichetta, quindi sta in alto.
 require(path.join(SHARED, 'tasti.js'));
