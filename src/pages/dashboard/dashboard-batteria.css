@@ -20,7 +20,8 @@
 .dash-bat-curva { min-height: 78px; padding: 0 12px; }
 .dash-bat-disegno { position: relative; height: 56px; }
 .dash-bat-disegno > svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.dash-bat-disegno path { fill: none; vector-effect: non-scaling-stroke; }
+/* Solo la curva: il fulmine è un disegno pieno suo. */
+.dash-bat-disegno > svg path { fill: none; vector-effect: non-scaling-stroke; }
 .dash-bat-base { stroke: var(--dash-line-strong); stroke-width: 1; }
 .dash-bat-linea { stroke: var(--dash-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .dash-bat-linea.dash-bat-in-carica { stroke: var(--dash-bat-carica); }
