@@ -58,9 +58,10 @@ leggere il registro te lo dice: chiedi lo stesso.
 
 Ogni domanda, prima di arrivare all'owner, la smista un agente: la chiude da
 solo se è un guasto, se ripete la scelta di una domanda ancora viva sullo
-stesso feedback o se un principio la copre, la passa al manutentore se un
-principio è già sul tema o se viene da un rilievo, e altrimenti la riscrive
-corta per lui. Il tuo testo resta intero nelle note per chi riprende: scrivilo
+stesso feedback, se un principio la copre o se è fuori dall'elenco chiuso, la
+passa al manutentore se un principio è già sul tema o se viene da un rilievo,
+e altrimenti la riscrive corta per lui. Il tuo testo resta intero nelle note
+per chi riprende: scrivilo
 comunque per l'owner, con quello che hai capito.
 
 `blocca` (`true` o `false`) dice se la domanda ferma il lavoro su `payload.id`
