@@ -116,26 +116,28 @@ async function ospitatiNellaScheda(app, url) {
 }
 
 const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
-for (const [modo, nome, strade] of [
-  ['default', 'Automatico', STRADE],
-  ['off', 'Off', STRADE],
+const TOCCHI = [
+  ...STRADE.map((strada) => ['default', strada]),
+  ...STRADE.map((strada) => ['off', strada]),
   // #1726.1 — In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script.
-  ['privacy', 'Privacy massima', ['soloInserito', 'contentWindow', 'srcdoc']],
-]) {
-  test(`protezione ${nome}: in un riquadro dello stesso sito toccato prima che arrivi, per ogni strada, ci sono menu e Alt+E`, async ({ app, openTab }) => {
-    test.setTimeout(180_000);
-    if (modo !== 'default') await protezione(openTab, modo);
-    await perOgniRiga(app, strade, (strada) => strada, async (strada) => {
-      const sito = await riquadriInRitardo(CORNICE(strada, RIQUADRO(strada)), RIQUADRO(strada));
-      try {
-        const page = await apri(app, openTab, sito, strada);
-        await filoNelRiquadro(app, page, strada);
-        // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
-        if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
-      } finally { await sito.chiudi(); }
-    });
+  ...['soloInserito', 'contentWindow', 'srcdoc'].map((strada) => ['privacy', strada]),
+];
+test('riquadro dello stesso sito toccato prima che arrivi, per ogni protezione e ogni strada: dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(300_000);
+  let attuale = 'default';
+  await perOgniRiga(app, TOCCHI, (riga) => riga.join(' '), async ([modo, strada]) => {
+    if (modo !== attuale) await protezione(openTab, modo);
+    attuale = modo;
+    const marca = `${modo} ${strada}`;
+    const sito = await riquadriInRitardo(CORNICE(strada, RIQUADRO(marca)), RIQUADRO(marca));
+    try {
+      const page = await apri(app, openTab, sito, strada);
+      await filoNelRiquadro(app, page, marca);
+      // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
+      if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+    } finally { await sito.chiudi(); }
   });
-}
+});
 
 // Un sito il cui riquadro dello stesso sito arriva in fretta col testo, toccato appena creato, con una risorsa lenta o
 // con regole strette sugli script.
