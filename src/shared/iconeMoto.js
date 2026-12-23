@@ -233,7 +233,7 @@
       el.style.offsetRotate = 'auto';
     }
     pulisci.push(() => {
-      if (stile == null) el.removeAttribute('style'); else el.setAttribute('style', stile);
+      if (stile == null) viaLoStile(el); else el.setAttribute('style', stile);
       if (lungo == null) el.removeAttribute('pathLength'); else el.setAttribute('pathLength', lungo);
     });
   }
