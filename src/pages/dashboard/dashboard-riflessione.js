@@ -166,7 +166,8 @@
       else if (x.daAnnullare.length) voce('undo', 'Annulla', () => { n.querySelector('button').click(); });
     } else {
       const da = v.voci.flatMap((y) => y.daAnnullare).reverse();
-      if (da.length) voce('undo', 'Annulla tutto', () => { tutti(da).catch(() => {}); });
+      // Non riuscito: la riga si apre, e si vede quali voci sono rimaste.
+      if (da.length) voce('undo', 'Annulla tutto', async () => { const e = await tutti(da).catch(() => null); if (!e || !(e.ok || e.rinuncia)) apri(r, true); });
     }
     voce('question', 'Perché', () => perche(x ? [x] : v.voci));
     return [...out, ...vociSpegni(x ? [x] : v.voci)];
