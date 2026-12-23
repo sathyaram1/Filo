@@ -386,8 +386,8 @@
       // #2086 — una bloccata chiusa perché chiesta per numero.
       const sblocco = esito().bloccateChiuse(o);
       const resto = `${sblocco ? ` · ${sblocco}` : ''}${parti ? ` · ${parti}` : ''}`;
-      if (!n) return { icon: '✕', text: `Nessuna scheda chiusa${resto}`, failed: true };
-      return { icon: '✕', text: `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${resto}` };
+      if (!n) return { text: `Nessuna scheda chiusa${resto}`, failed: true };
+      return { text: `${n === 1 ? 'Chiusa una scheda' : `Chiuse ${n} schede`}${resto}` };
     },
     CANCELLA_ARCHIVIO: (a) => {
       const n = Number(a._output && a._output.eliminate) || 0;
