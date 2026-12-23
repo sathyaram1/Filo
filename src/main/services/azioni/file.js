@@ -220,11 +220,38 @@ async function azioneEliminaFile(action, { confirmed, sender }) {
     try { await require('node:fs/promises').lstat(p); } catch (_) { falliti.push({ nome, perche: motivoNonEliminato({ code: 'ENOENT' }) }); continue; }
     try {
       if (per) await require('node:fs/promises').rm(p, { recursive: true });
-      else await require('electron').shell.trashItem(p);
+      else cestinati.push(await Cestino.cestina(p, { lotto }));
       eliminati.push(nome);
     } catch (e) { falliti.push({ nome, perche: motivoNonEliminato(e) }); }
   }
-  return { executed: eliminati.length > 0, kept: false, output: { eliminati, falliti, perSempre: per } };
+  return { executed: eliminati.length > 0, kept: false, output: { eliminati, falliti, perSempre: per, ...(cestinati.length ? { cestinati } : {}) } };
+}
+
+// #1909.2 — «rimettilo dov'era»: il posto lo dice il cestino, mai il modello, e il perimetro è quello di chi elimina.
+async function azioneRimettiFile(action, { sender }) {
+  const Cestino = require('../cestino');
+  const DR = require('../documentRead');
+  const nodePath = require('node:path');
+  const perimetro = perimetroLettura(sender);
+  const cwd = cartellaDelComando(getAssistantCwd(sender));
+  const chiesti = percorsiDellAzione(action).map((x) => (/[\\/]|^~/.test(x.trim()) ? DR.normalizePath(x, cwd) : x.trim()));
+  const { file, mancanti, altri } = await Cestino.cerca(chiesti);
+  if (!chiesti.length && !file.length) {
+    return { executed: false, kept: false, output: { rimessi: [], falliti: [], error: 'non so quale file rimettere: indica il nome' } };
+  }
+  const falliti = mancanti.map((nome) => ({ nome, perche: Cestino.PERCHE.manca }));
+  const daFare = [];
+  for (const f of file) {
+    const m = motivoEliminazione(f.percorso, perimetro);
+    if (m) falliti.push({ nome: f.nome, perche: m });
+    else daFare.push(f);
+  }
+  const rimessi = [];
+  (await Cestino.rimetti(daFare)).forEach((e) => {
+    if (e.ok) rimessi.push({ nome: e.nome, cartella: nodePath.dirname(e.percorso), ...(e.cambiato ? { cambiato: e.cambiato } : {}) });
+    else falliti.push({ nome: e.nome, perche: e.perche });
+  });
+  return { executed: rimessi.length > 0, kept: false, output: { rimessi, falliti, ...(altri.length ? { altri } : {}) } };
 }
 
 async function azioneRinominaFile(action, { sender }) {
