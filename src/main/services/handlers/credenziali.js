@@ -154,7 +154,7 @@ module.exports = function register(on, ctx) {
       if (Email.inIncognito(sender)) return { ok: false, error: IN_INCOGNITO };
       const r = fai === 'mai' ? cassaforte().escludi(origine) : cassaforte().riammetti(origine);
       const win = winOf(sender);
-      const text = !r.ok ? r.error : fai === 'mai' ? `Su ${nomeDi(origine)} non te lo chiedo più.` : `Su ${nomeDi(origine)} ti chiedo di nuovo se salvare.`;
+      const text = !r.ok ? (r.error || 'Non ci sono riuscito. Riprova.') : fai === 'mai' ? `Su ${nomeDi(origine)} non te lo chiedo più.` : `Su ${nomeDi(origine)} ti chiedo di nuovo se salvare.`;
       try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', key: 'credenziali-sito' } }); } catch (_) {}
       return r;
     }
