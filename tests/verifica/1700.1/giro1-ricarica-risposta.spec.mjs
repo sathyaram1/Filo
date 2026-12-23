@@ -149,9 +149,12 @@ test('ricaricata dopo che Filo ha già letto il seguito, tutti e due i messaggi 
     await expect(page.locator('#input')).toHaveValue('');
     await page.waitForTimeout(1_000);
     await page.screenshot({ path: 'tests/.shots/verifica-1700-1-letto.png' });
+    // La bolla porta anche il segno del timer messo: conta l'inizio.
     const viste = await bolle(page);
-    console.log('LETTO', JSON.stringify(viste), JSON.stringify(await archivio(app)));
-    expect(viste.filter((b) => b.startsWith('tu:'))).toEqual(['tu: timer e poi racconta', 'tu: anche il meteo']);
+    expect(viste).toHaveLength(3);
+    expect(viste[0]).toMatch(/^tu: timer e poi racconta/);
+    expect(viste[1]).toMatch(/^tu: anche il meteo/);
+    expect(viste[2]).toBe('filo: Prima risposta.');
   } finally { await ripristina(app); }
 });
 
