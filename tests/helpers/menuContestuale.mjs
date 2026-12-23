@@ -137,7 +137,7 @@ export function menuDi(scheda) {
         if ((await b.getAttribute('data-sn-varianti')) !== '1') continue;
         await scegli(b, { button: 'right' });
         await locator('.sn-menu-sub').first().waitFor({ state: 'visible', timeout: 2000 });
-        out.push(...(await locator('.sn-menu-sub .sn-menu-item').allTextContents()).map((t) => t.trim()));
+        out.push(...(await locator('.sn-menu-sub .sn-menu-item:not([data-sn-comune])').allTextContents()).map((t) => t.trim()));
         await chiudiSub();
       }
       return out;
