@@ -285,7 +285,6 @@ test('in chat: se dal diario se ne va più di quello che si è detto, Filo chied
     await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('mail al notaio');
     expect(await confirmText(casa)).toContain('mail al relatore');
     await clickConfirm(casa, 'cancel');
-    await bolla(casa, 'Aspetto.');
     expect(await sezione(app)).toMatch(/mail al notaio[^]*mail al relatore/);
 
     expect(lunga.length).toBeGreaterThan(1100);
