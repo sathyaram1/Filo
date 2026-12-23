@@ -1438,6 +1438,24 @@
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
     },
     {
+      scrive: ['menuIcone.anteprimaMs'],
+      costo: 1,
+      aiuto: `millisecondi ${limitiMenuIcone('anteprimaMs')} (dopo quanto, passando su un'icona del tasto destro, la pagina mostra cosa farebbe)`,
+      keys: ['menu_icone_anteprima', 'ritardo dell\'anteprima', 'attesa dell\'anteprima', 'anteprima delle icone', 'anteprima del tasto destro'],
+      build(v) { return numeroMenuIcone(v, 'anteprimaMs', (n) => `Attesa dell'anteprima nel tasto destro → ${n} ms`); },
+    },
+    {
+      scrive: ['menuIcone.ordineUso'],
+      costo: 1,
+      aiuto: 'true | false (le icone del tasto destro usate di più si avvicinano al puntatore; false: ordine fisso)',
+      keys: ['menu_icone_ordine_uso', 'ordine dall\'uso', 'ordine delle icone', 'icone più usate più vicine', 'ordine del tasto destro', 'ordine fisso delle icone'],
+      build(v) {
+        const b = /^fiss/.test(String(v == null ? '' : v).trim().toLowerCase()) ? false : parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { menuIcone: { ordineUso: b } }, label: `Icone del tasto destro → ${b ? 'le più usate più vicine' : 'ordine fisso'}` };
+      },
+    },
+    {
       scrive: ['tastieraSchermo.disposizione'],
       costo: 1,
       aiuto: '"auto" | "it" | "en" (disposizione della tastiera su schermo; auto segue la lingua di Filo)',
