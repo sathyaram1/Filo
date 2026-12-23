@@ -80,13 +80,18 @@ async function apriSito(openTab, testServer) {
   return { page, url: u.href };
 }
 
-// Alt+H come lo preme l'utente: sulle pagine web l'Aiuto nasce nello strato sopra la scheda (#1509.3).
-function apriAiuto(app) {
-  return app.evaluate(({ BrowserWindow }) => {
+// Alt+H apre la chat accanto alla pagina (#2259); la guida passo passo, l'unica che raccoglie percorsi, la apre quella
+// chat con questo comando, nello strato sopra la scheda.
+async function apriGuidaDallaChat(app) {
+  await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
     const t = w._filoTabs.tabs.find((x) => x.id === w._filoTabs.activeId);
     t.view.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'H', modifiers: ['alt'] });
     t.view.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'H', modifiers: ['alt'] });
+  });
+  await chatAccanto(app);
+  await app.evaluate(({ BrowserWindow }) => {
+    globalThis.__filoShortcuts.dispatch('guida-sulla-pagina', BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito), 'chat');
   });
 }
 
