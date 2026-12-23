@@ -3,12 +3,14 @@
 import { test, expect } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(process.cwd());
+// prova riparata: lanciava il comando col nome che aveva alla critica, e il rilievo 1 gliel'ha cambiato.
+const COMANDO = ['scripts/release-android.mjs', 'scripts/android-rilascio.mjs'].find((f) => existsSync(join(ROOT, f)));
 const REPO = 'prova/filo';
 
 test('r2 la corsa di un commit più vecchio di quello uscito non prepara una versione nuova', async () => {
