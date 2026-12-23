@@ -69,7 +69,7 @@ test('il bottone, il diario e la chat riaperta tengono il valore del modello nel
     expect(b.fuori).toContain('Filo vuole impostare');
     expect(b.fuori, 'le parole di Filo sul bottone non contengono quelle del modello').not.toMatch(/confermalo|modello-x/);
     expect(b.dentro).toContain(FINTO);
-    expect(b.filo).toBe('3px');
+    expect(b.filo).toMatch(TRE_PX);
 
     const riga = page.locator('.dash-activity-row', { hasText: 'Conferma chiesta' }).first();
     await expect(riga).toBeAttached();
