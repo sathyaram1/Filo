@@ -164,7 +164,7 @@ function controlliDi(html) {
     const attr = (a) => (new RegExp(`\\b${a}="([^"]*)"`).exec(m[2]) || [])[1];
     const id = attr('id') || attr('name');
     const c = out.get(id) || { id, etichetta: '', scelte: [] };
-    if (attr('type') === 'radio') c.scelte.push([attr('value') || '', senzaTag(html.slice(m.index + m[0].length).split(/<\/label>|<small|<span class="mg-/)[0])]);
+    if (attr('type') === 'radio') c.scelte.push([attr('value') || '', senzaTag(html.slice(m.index + m[0].length).split(/<\/label>|<span class="mg-auto-choice-stima/)[0])]);
     const lab = attr('id') && new RegExp(`<label[^>]*for="${id}"[^>]*>([\\s\\S]*?)</label>`).exec(html);
     if (lab) c.etichetta = senzaTag(lab[1]);
     out.set(id, c);
