@@ -7,7 +7,6 @@
   const MSG = {
     // Da content -> background
     AI_REQUEST: 'ai_request',                     // { action, payload }
-    AI_REQUEST_STREAM_START: 'ai_request_stream', // streaming via port
     // Sintesi vocale via modello: senza provider/modello TTS torna { ok:false } e il chiamante
     // ripiega sulla voce del browser. { text, lang? } — la lingua sceglie la voce.
     TTS_SYNTH: 'tts_synth',                        // → { ok, audioBase64, mimeType } | { ok:false, error }
