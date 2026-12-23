@@ -97,10 +97,9 @@ if (IS_FILO_ORIGIN && shouldInjectContentScripts()) {
   } catch (e) { console.error('[Filo internal] tasto destro in attesa', e); }
 }
 
-// I content script si iniettano su TUTTE le pagine filo://: il tasto destro di
+// I content script si iniettano sulle altre pagine filo://: il tasto destro di
 // Filo deve funzionare ovunque, pagine interne comprese.
 const path = require('node:path');
-const shouldInjectContentScripts = () => true;
 function injectContentScriptStyles() {
   const STYLES = ['theme.css', 'menu.css', 'popup.css', 'sidebar.css', 'voce.css',
     'highlight.css', 'spellcheck.css', 'feedback.css', 'redteam-attack.css'];
