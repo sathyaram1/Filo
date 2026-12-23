@@ -83,12 +83,12 @@ async function copieUguali(f, dellUtente) {
 }
 
 // Quello che costa di più leggere: cosa c'è nelle cartelle, e le copie quando i file sono pochi.
-async function completa(voci) {
+async function completa(voci, { dellUtente = cartelleDellUtente() } = {}) {
   for (const f of voci) if (f.tipo === 'cartella') Object.assign(f, await contaDentro(f.percorso));
   if (voci.length > COPIE_PER_POCHI) return voci;
   for (const f of voci) {
     if (f.tipo !== 'file') continue;
-    const copie = await copieUguali(f);
+    const copie = await copieUguali(f, dellUtente);
     if (copie.length) f.copie = copie;
   }
   return voci;
