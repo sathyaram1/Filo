@@ -229,6 +229,7 @@ function loadContentScripts() {
   safe(path.join(CONTENT, 'trascrizione.js'));
   safe(path.join(CONTENT, 'actions.js'));
   safe(path.join(CONTENT, 'menuIcons.js'));
+  safe(path.join(CONTENT, 'combinazioni.js'));
   safe(path.join(CONTENT, 'rigaARiposo.js'));
   safe(path.join(CONTENT, 'content.js'));
   try {
