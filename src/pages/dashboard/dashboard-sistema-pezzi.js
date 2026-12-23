@@ -208,7 +208,7 @@
   }
 
   global.SN_DASH_SIS_PEZZI = {
-    init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
+    init, NON_RISPOSTO, creaVoce, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
     nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
