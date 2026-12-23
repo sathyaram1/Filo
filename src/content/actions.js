@@ -1416,7 +1416,7 @@
     const src = mediaSrc(el);
     const dalLink = link ? indirizzoDelLink(link) : '';
     const url = isAddress(dalLink) ? dalLink : src && !/^(blob:|data:)/i.test(src) && isAddress(src) ? src : indirizzoDellaPagina();
-    await condividiIndirizzo(url);
+    await condividiIndirizzo(url, url === dalLink ? nomeDelLink(link) : '');
   }
 
   // Il costruttore sta in urlNav, dove la conferma riconosce la stessa ricerca (#1840).
