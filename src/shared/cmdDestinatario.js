@@ -163,8 +163,8 @@
         const resto = tok.slice(r.i + 1);
         const lancia = LEVEL1_ESEGUE[prog] || (/^(?:tar|zip)$/.test(prog) && resto.some((t) => ARCHIVIO_LANCIA.test(t.testo)));
         if (!prog || SPOSTAMENTI.has(prog) || (FERMI.has(prog) && !lancia)) continue;
-        if (!Object.prototype.hasOwnProperty.call(PROGRAMMI, prog) && !PS_WEB.test(prog)) { dubbio = true; continue; }
-        const e = PS_WEB.test(prog) ? diPowerShell(resto) : diUnProgramma(PROGRAMMI[prog], resto);
+        if (prog !== 'git' && !Object.prototype.hasOwnProperty.call(PROGRAMMI, prog) && !PS_WEB.test(prog)) { dubbio = true; continue; }
+        const e = prog === 'git' ? diGit(resto) : PS_WEB.test(prog) ? diPowerShell(resto) : diUnProgramma(PROGRAMMI[prog], resto);
         if (e.dubbio) dubbio = true;
         for (const s of e.siti) if (s) siti.add(s); else dubbio = true;
       }
