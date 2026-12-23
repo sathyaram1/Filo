@@ -81,7 +81,7 @@ test('foto nella domanda e nel seguito col documento: ricaricata due volte, risp
     await lascia(app, 'pensa');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 15_000 });
     const viste = await bolle(page);
-    expect(viste.map((b) => b.replace(/\s+/g, ' ').slice(0, 24))).toEqual(['tu: prima domanda', 'filo: Prima risposta.', 'tu: guarda anche questi', 'filo: Risposta al seguito'].map((b) => b.slice(0, 24)));
+    expect(viste.map((b) => b.split('\n')[0].trim())).toEqual(['tu: prima domanda', 'filo: Prima risposta.', 'tu: guarda anche questi', 'filo: Risposta al seguito.']);
     const c = await chiamate(app);
     expect(c).toHaveLength(2);
     expect(c[1]).toContain('nota.txt');
