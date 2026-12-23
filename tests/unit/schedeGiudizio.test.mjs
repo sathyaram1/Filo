@@ -167,7 +167,8 @@ test('cancellare la cronologia, o un sito, toglie le coppie', async () => {
   assert.deepEqual(disco.sn_schede_giudizi, { coppie: {} });
 });
 
-test('una scheda nascosta entra nel filo solo se compare, con l\'ultima pagina', () => {
+test('una scheda nascosta entra nel filo solo se compare, con l\'ultima pagina', async () => {
+  const fermo = () => new Promise((ok) => setTimeout(ok, 5));
   const scritte = [];
   const nuove = () => new VisiteSchede({ registra: async (v) => { scritte.push(v); return { id: 'x' }; }, aggiorna: async () => {} });
   const wc = () => ({ navigationHistory: { getActiveIndex: () => 0, length: () => 1, getEntryAtIndex: () => null }, getTitle: () => 'Titolo', isDestroyed: () => false });
