@@ -927,7 +927,7 @@
         etichetta: (q('.sn-confirm-etichetta') && q('.sn-confirm-etichetta').textContent) || '',
         comando: q('.sn-confirm-comando') ? { testo: q('.sn-confirm-comando').textContent, visibile: !q('.sn-confirm-comando').hidden } : null,
         mostraComando: (q('.sn-confirm-mostra') && q('.sn-confirm-mostra').textContent) || '',
-        citazioni: quote.map(voci),
+        citazioni: [...corte, ...quote.map(voci)],
         // Per ogni voce dei riquadri: quante righe occupa a schermo, se è tagliata e dove puntare per il suo hover (#1317).
         vociAVista: quote.flatMap((n) => Array.from(n.children)).map((c) => {
           const r = global.document.createRange();
