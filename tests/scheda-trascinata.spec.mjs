@@ -627,4 +627,152 @@ test.describe('col mouse vero', () => {
     await expect.poll(() => sito.locator('#t').inputValue(), { timeout: 5000 }).toContain(sorgenteUrl);
     expect(await sito.locator('#t').inputValue()).toContain('Ricetta del pane');
   });
+
+  // Un tasto dato alla finestra, che arriva alla vista che ha la tastiera: quello di Playwright va diretto alla pagina.
+  const invioAllaFinestra = (app) => app.evaluate(({ webContents }) => {
+    const wc = webContents.getFocusedWebContents();
+    if (!wc) return '';
+    for (const type of ['keyDown', 'char', 'keyUp']) wc.sendInputEvent({ type, keyCode: type === 'char' ? '\r' : 'Return' });
+    return wc.getURL();
+  });
+
+  test('#2697 dopo il rilascio nel campo della home si scrive e Invio manda, senza un clic', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const url = testServer.html('<title>Articolo sulla Tesla</title><p>Falcon Heavy</p>');
+    await openTab(url);
+    const sorgente = await idPerUrl(shell, url);
+    const casa = (await schede(shell)).find((t) => String(t.url).startsWith('filo://newtab'));
+    await attiva(shell, casa.id);
+    const page = await home(app);
+    await page.locator('#input').fill('come ha fatto a volare?');
+    await Gesti.finestraASchermo(app);
+    await modelloFinto(app, [{ text: 'Con un razzo.' }]);
+    try {
+      const campo = await Gesti.sulloSchermo(app, page, page, '#input');
+      Gesti.trascina(await sulloSchermoLaLinguetta(app, shell, sorgente), campo);
+      await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toHaveCount(1, { timeout: 5000 });
+      await expect.poll(() => page.evaluate(() => document.hasFocus()), { timeout: 5000 }).toBe(true);
+      Gesti.scrivi('dimmi');
+      await expect(page.locator('#input')).toHaveValue(/volare\?.*⟧ dimmi$/, { timeout: 5000 });
+      expect(await invioAllaFinestra(app)).toContain('filo://newtab');
+      const bolla = page.locator('.dash-bubble-user').last();
+      await expect(bolla).toContainText('come ha fatto a volare?', { timeout: 15_000 });
+      await expect(bolla.locator('.sn-bolla-gettone')).toContainText('Articolo sulla Tesla');
+    } finally { await ripristina(app); }
+  });
+
+  test('#2697 dopo il rilascio la tastiera è nel campo anche nell\'Aiuto, in un sito e in un riquadro incorporato', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(120_000);
+    const url = testServer.html('<title>Articolo sulla Tesla</title><p>Falcon Heavy</p>');
+    await openTab(url);
+    const sorgente = await idPerUrl(shell, url);
+    const rilascia = async (scheda, doc, sel) => {
+      const verso = await Gesti.sulloSchermo(app, scheda, doc, sel);
+      Gesti.trascina(await sulloSchermoLaLinguetta(app, shell, sorgente), verso);
+    };
+    const scritto = async (doc, sel) => {
+      await expect.poll(() => doc.locator(sel).inputValue(), { timeout: 5000 }).toContain('Articolo sulla Tesla');
+      Gesti.scrivi('dimmi');
+      await expect.poll(() => doc.locator(sel).inputValue(), { timeout: 5000 }).toMatch(/dimmi$/);
+    };
+
+    const campoDelSito = '<textarea id="t" style="margin:120px 80px;width:400px;height:120px"></textarea>';
+    const sito = await openTab(testServer.html(`<title>Modulo</title>${campoDelSito}`));
+    await Gesti.finestraASchermo(app);
+    await rilascia(sito, sito, '#t');
+    await scritto(sito, '#t');
+
+    const dentro = testServer.html('<title>commenti</title><textarea id="t" style="width:300px;height:80px"></textarea>', { pubblico: true });
+    const blog = await openTab(testServer.html(`<title>Blog</title><iframe src="${dentro}" style="margin:120px 80px;width:400px;height:150px"></iframe>`));
+    await expect.poll(() => blog.frames().some((f) => f.url() === dentro), { timeout: 8000 }).toBe(true);
+    const frame = blog.frames().find((f) => f.url() === dentro);
+    await expect(frame.locator('#t')).toBeVisible();
+    await rilascia(blog, blog, 'iframe');
+    await scritto(frame, '#t');
+
+    const altro = await openTab(testServer.html('<title>Un sito</title><p>un sito qualunque'));
+    await shell.evaluate((tabId) => window.filoShell.tabs.help(tabId), await davanti(shell));
+    const aiuto = await paginaDellAiuto(app, altro);
+    await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
+    await rilascia(altro, aiuto, '.sn-sidebar-input textarea');
+    await scritto(aiuto, '.sn-sidebar-input textarea');
+  });
+});
+
+// La carta aperta e la finestra di Filo, e il gettone, tutti in px della finestra.
+const cartaEGettone = async (app, page, selettore, strato = false) => {
+  const g = await page.locator(selettore).first().evaluate((el) => { const b = el.getBoundingClientRect(); return { su: b.top, giu: b.bottom }; });
+  return app.evaluate(({ BrowserWindow }, { g: r, strato: suStrato }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x.isDestroyed() && !x._filoIncognito);
+    const c = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().includes('anteprima.html') && x.isVisible());
+    if (!c) return null;
+    const tm = w._filoTabs;
+    const t = tm.tabs.find((x) => x.id === tm.activeId);
+    const s = suStrato ? tm.riquadri.strati.get(t.view.webContents) : null;
+    const vista = s ? s.perIlVuoto.getBounds() : t.view.getBounds();
+    const z = (s ? s.vista : t.view).webContents.getZoomFactor() || 1;
+    const cb = w.getContentBounds();
+    const b = c.getBounds();
+    return { su: b.y - cb.y, giu: b.y - cb.y + b.height, sin: b.x - cb.x, des: b.x - cb.x + b.width, h: b.height,
+      larga: cb.width, alta: cb.height, gSu: vista.y + r.su * z, gGiu: vista.y + r.giu * z };
+  }, { g, strato });
+};
+const dentroLaFinestra = (m) => {
+  expect(m.su).toBeGreaterThanOrEqual(0);
+  expect(m.sin).toBeGreaterThanOrEqual(0);
+  expect(m.giu).toBeLessThanOrEqual(m.alta);
+  expect(m.des).toBeLessThanOrEqual(m.larga);
+};
+const misuraFinestra = (app, w, h) => app.evaluate(({ BrowserWindow }, [a, b]) => {
+  const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x.isDestroyed() && !x._filoIncognito);
+  win.setMinimumSize(1, 1);
+  win.setContentSize(a, b);
+}, [w, h]);
+
+test('#2697 la carta di un gettone in fondo alla home sta intera nella finestra, sopra il gettone; in una finestra bassa non esce', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await misuraFinestra(app, 1280, 760);
+  const { page, sorgente } = await gettoneNellaHome(app, shell, openTab, testServer);
+  // Con la foto, come la vede chi ha appena lasciato quella scheda: è la carta alta.
+  await expect.poll(() => app.evaluate(({ BrowserWindow }, id) => !!BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.anteprime.get(id), sorgente),
+    { timeout: 10_000 }).toBe(true);
+  // Il gettone in fondo alla pagina, dove sta il campo quando la chat è piena.
+  const sel = '.sn-gettoni-fondo .sn-gettone';
+  const inFondo = () => page.evaluate(() => {
+    const f = document.getElementById('input').closest('form') || document.getElementById('input').parentElement;
+    f.style.transform = '';
+    f.style.transform = `translateY(${innerHeight - 12 - f.getBoundingClientRect().bottom}px)`;
+  });
+  const passaci = async () => {
+    await page.mouse.move(5, 5);
+    await expect.poll(() => cartaVisibile(app), { timeout: 5000 }).toBe(false);
+    const g = await page.locator(sel).boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await expect.poll(() => cartaVisibile(app), { timeout: 5000 }).toBe(true);
+    return cartaEGettone(app, page, sel);
+  };
+  await inFondo();
+  let m = await passaci();
+  expect(m.h).toBeGreaterThan(150);
+  dentroLaFinestra(m);
+  // Sopra il gettone: il margine in basso della carta (14 px) è solo ombra, il gettone resta scoperto.
+  expect(m.giu - 14).toBeLessThanOrEqual(m.gSu);
+  expect(m.gSu - (m.giu - 14)).toBeLessThan(12);
+
+  // Il posto sotto c'è: la carta resta sotto.
+  await page.evaluate(() => {
+    const f = document.getElementById('input').closest('form') || document.getElementById('input').parentElement;
+    f.style.transform = '';
+    f.style.transform = `translateY(${120 - f.getBoundingClientRect().top}px)`;
+  });
+  m = await passaci();
+  dentroLaFinestra(m);
+  expect(m.su).toBeGreaterThanOrEqual(m.gGiu);
+
+  // Né sotto né sopra: dentro lo stesso.
+  await misuraFinestra(app, 900, 300);
+  await expect.poll(() => page.evaluate(() => innerHeight), { timeout: 5000 }).toBeLessThan(300);
+  await inFondo();
+  m = await passaci();
+  dentroLaFinestra(m);
 });
