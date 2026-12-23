@@ -653,8 +653,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   );
   potaFoto(f.vecchi);
   pota(f.vecchi, f.visti, incognito);
-  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì, anche finito male, o un no nel popup, #1396, #1373; la
-  // pagina aperta che si sposta da sé su un sito bloccato, #590): entra una volta, nella domanda dopo (#1562.1).
+  // Quello che la scheda ha visto cambiare dopo una risposta già mandata (un sì, anche finito male, o un no nel popup,
+  // #1396, #1373; la pagina aperta che si sposta da sé, #590): entra una volta, nella domanda dopo (#1562.1).
   const segnoDopo = (a) => (a ? `${a._confirmed ? 's' : ''}${a._rifiutata ? 'n' : ''}${a._rispostaDopo ? 'r' : ''}${a._output && a._output.dopo ? 'd' : ''}` : '');
   const tardive = [];
   for (const m of f.visti) {
