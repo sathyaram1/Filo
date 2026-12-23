@@ -41,7 +41,7 @@ async function azioneCancellaSveglia(action) {
   };
 }
 
-const ripartenza = (action) => action.posponi != null || action.riparti === true;
+const ripartenza = (action) => globalThis.SN_ESITO.ripartenza(action);
 
 // «Posponi» e «rifallo partire» detti senza un nome valgono per chi suona, come il tasto destro sul suo avviso (#2097).
 function bersagliDi(list, action) {
