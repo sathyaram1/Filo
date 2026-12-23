@@ -2852,7 +2852,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
             const aiNote = act === 'reveal'
               ? `reveal rifiutato (motivo: ${result.reason}). L'elemento non è un disclosure sicuro (details/aria-expanded+aria-controls non-link non-submit). Usa "click" con highlight per chiedere conferma all'utente, oppure scegli un altro target.`
               : `hover non eseguibile (motivo: ${result.reason}). Selector non trovato o azione fallita.`;
-            appendActionLog(act === 'reveal' ? 'reveal rifiutato' : 'hover fallito');
+            appendActionLog(act === 'reveal' ? 'reveal rifiutato' : 'hover fallito', catena);
             if (session && result.reason === 'selector-not-found') session.nonTrovati += 1;
             if (parsed.status === 'continue') {
               passo({ userAction: aiNote, preActionUrl: urlPrimaDelPasso() }, 50);
