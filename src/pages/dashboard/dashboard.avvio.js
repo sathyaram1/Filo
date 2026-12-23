@@ -494,21 +494,30 @@ function renderFeedbackRewards(rewards) {
     document.removeEventListener('keydown', onKey, true);
     overlay.remove();
   }
+  // Esc e il clic fuori scappano di mano: con un testo scritto a metà non chiudono, lo fa la X.
+  function chiudiSeVuoto() {
+    const scritto = [...overlay.querySelectorAll('.dash-thanks-campo')].find((c) => c.value.trim());
+    if (scritto) scritto.focus();
+    else close();
+  }
   function onKey(e) {
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key !== 'Escape' || document.querySelector('.sn-menu, .dash-menu')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    chiudiSeVuoto();
   }
   document.addEventListener('keydown', onKey, true);
-  overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
+  overlay.addEventListener('mousedown', (e) => {
+    if (e.target !== overlay || document.querySelector('.sn-menu, .dash-menu')) return;
+    e.preventDefault();
+    chiudiSeVuoto();
+  });
 
   const header = document.createElement('div');
-  header.className = 'dash-recap-header dash-thanks-header';
+  header.className = 'dash-recap-header';
   const title = document.createElement('div');
   title.className = 'dash-recap-title';
-  // Una segnalazione archiviata o doppia è chiusa, non risolta (#816).
-  const tuttiRisolti = rewards.every((r) => r.status !== 'closed');
-  title.textContent = rewards.length > 1
-    ? (tuttiRisolti ? 'Grazie! I tuoi feedback sono stati risolti' : 'Grazie! I tuoi feedback sono stati chiusi')
-    : (tuttiRisolti ? 'Grazie! Il tuo feedback è stato risolto' : 'Grazie! Il tuo feedback è stato chiuso');
+  title.textContent = titoloRisolte(rewards);
   header.appendChild(title);
   box.appendChild(header);
 
