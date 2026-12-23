@@ -240,7 +240,7 @@
     const r = d.tipo === 'pagina' ? regPagina[id] : regFinestra[id];
     if (!r) return null;
     const { nome, tasto } = Disp.voceDellIcona(id, r.label);
-    return { ...r, nome, tasto, draggable: true };
+    return { ...r, nome, tasto, draggable: true, bloccata: Disp.bloccata(disposizione(), id) };
   }
 
   const bersaglioDi = (oggetto) => (aperta && aperta.bersagli && aperta.bersagli[oggetto]) || null;
