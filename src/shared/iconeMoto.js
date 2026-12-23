@@ -280,7 +280,7 @@
         for (const c of (dove === '*' ? 'p' : classi[i] || '.').split('+')) if (g.parti[c]) lista.push([el, g.parti[c]]);
       });
     } else {
-      for (const el of pezzi(svg)) { el.style.visibility = 'hidden'; pulisci.push(() => el.removeAttribute('style')); }
+      for (const el of pezzi(svg)) { el.style.visibility = 'hidden'; pulisci.push(() => viaLoStile(el)); }
     }
     for (const [c, d] of Object.entries(g.aggiunte || {})) {
       const el = document.createElementNS(SVGNS, 'path');
