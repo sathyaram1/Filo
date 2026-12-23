@@ -108,9 +108,11 @@ function conAltra(fonti, alt) {
 
 // Le parole imparate dalla riflessione (#3450) si aggiungono sempre a ciò che la ricerca trova da sé: chi non trova
 // «bollette» lo scrive in chat, e quel messaggio non è la risposta. `imparate` dice quali hanno portato qualcosa.
-async function conParoleImparate(fonti, q, r) {
+async function conParoleImparate(fonti, q) {
   let alternative = [];
-  try { alternative = globalThis.SN_PAROLE_BARRA.alternative(q, (await globalThis.SN_STORAGE.getSettings()).paroleBarra); } catch (_) { return r; }
+  try { alternative = globalThis.SN_PAROLE_BARRA.alternative(q, (await globalThis.SN_STORAGE.getSettings()).paroleBarra); } catch (_) {}
+  if (!alternative.length) return cercaIn(fonti, q);
+  const r = cercaIn(fonti, q, { max: Infinity });
   const viste = new Set([...r.messaggi.map((m) => `${m.chat}|${m.i}`), ...r.pagine.map((p) => p.url)]);
   const nuovo = (k) => !viste.has(k) && !!viste.add(k);
   const messaggi = [];
