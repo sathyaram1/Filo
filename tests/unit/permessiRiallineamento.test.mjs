@@ -92,5 +92,8 @@ test('#1647: nessun ruolo e nessun messaggio fa scrivere un cherry-pick a mano: 
   const server = readFileSync(join(RUOLI, '_lavoro-server.md'), 'utf8');
   assert.ok(server.includes('node "<CANALE>" porta-ramo "<CLONE>" <ripartenza.ramo>'));
   assert.ok(server.includes('node "<CANALE>" punta-nuova "<CLONE>"'));
+  // Il divieto di rifare un comando negato resta, e l'eccezione dell'owner sta scritta accanto (#1736).
+  const contratto = readFileSync(join(RUOLI, '_contratto-worker.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(contratto, /nega non si riprova in un'altra forma:.*L'eccezione è scritta qui, e l'ha scelta l'owner \(D-359\):.*`porta-commit`.*`porta-ramo` e `punta-nuova`/);
   assert.deepEqual(regoleGit(CLONE).filter((r) => !/ (fetch|rebase|merge):/.test(r)), [], 'nessun permesso in più nelle impostazioni utente');
 });
