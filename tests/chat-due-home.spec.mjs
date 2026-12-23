@@ -88,7 +88,7 @@ test('#1685.2 confermata in una home, nell\'altra il bottone è già una ricevut
   await chiedi(b, 'grazie');
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(4);
   const storia = JSON.stringify((await chiamateAlModello(app))[3]);
-  expect(storia).toMatch(/fatta: Comando eseguito/);
+  expect(storia).toMatch(/→ fatta: Accodo la riga/);
   expect(storia, 'per il modello non aspetta più il sì').not.toMatch(/non l'aveva ancora data/);
 })({ app, shell, openTab }));
 
