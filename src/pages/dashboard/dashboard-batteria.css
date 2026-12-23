@@ -45,7 +45,7 @@
 .dash-bat-riga::before,
 .dash-bat-riga::after { content: ''; position: absolute; left: 38px; bottom: 3px; height: 3px; border-radius: 2px; }
 .dash-bat-riga::before { right: 12px; background: var(--dash-line); }
-.dash-bat-riga::after { width: calc((100% - 50px) * var(--parte-n, 0)); width: calc(var(--parte) * (1 - 0.0001) - 50px * 0); max-width: calc(100% - 50px); background: var(--dash-accent); opacity: 0.75; }
+.dash-bat-riga::after { width: calc((100% - 50px) * var(--parte)); background: var(--dash-accent); opacity: 0.75; }
 .dash-bat-resto { color: var(--sn-muted); cursor: default; }
 .dash-bat-resto::after { background: var(--dash-ink-mute); }
 .dash-bat-riga .dash-sis-disp-testo { flex: 1; }
