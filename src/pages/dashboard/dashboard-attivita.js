@@ -862,7 +862,7 @@
     const tx = document.createElement('span');
     if (Array.isArray(text)) conRiquadri(tx, text);
     else tx.textContent = String(text || '').trim();
-    el.append(ic, tx);
+    el.append(segnoRiga(chiave), tx);
     return el;
   }
 
