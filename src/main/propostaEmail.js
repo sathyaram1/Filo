@@ -212,10 +212,14 @@ class PropostaEmail {
     const c = this.c;
     if (!c) { this._nascondi(); return; }
     if (c.wc.isDestroyed()) { this.fine(); return; }
-    // L'account di adesso, non quello di quando il campo ha parlato: tornando alla scheda può essere cambiato.
-    c.email = emailAccount();
+    const prima = (c.righe || [])[c.evidenziata];
+    c.righe = c.chiusa ? [] : this._righe(c);
+    // L'evidenza segue la sua voce, non il posto: un elenco cambiato sotto non sposta la scelta dell'utente.
+    const scelta = prima || c.catena;
+    if (scelta) c.evidenziata = c.righe.findIndex((r) => r.tipo === scelta.tipo && r.id === scelta.id);
+    if (c.righe.length) c.catena = null;
     let a = null;
-    if (!c.chiusa && C.daProporre(c.valore, c.email, c.digitato)) {
+    if (c.righe.length) {
       try { a = this.area(c.wc); } catch (_) { a = null; }
     }
     const b = a ? this._dove(a, c) : null;
