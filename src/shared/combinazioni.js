@@ -5,7 +5,11 @@
 (function (global) {
   'use strict';
 
-  const D = () => global.SN_DISPOSIZIONE_ICONE;
+  // Chi carica solo questo (gli unit, uno strumento) trova l'elenco delle azioni lo stesso.
+  const D = () => {
+    if (!global.SN_DISPOSIZIONE_ICONE && typeof require === 'function') require('./disposizioneIcone.js');
+    return global.SN_DISPOSIZIONE_ICONE;
+  };
   const T = () => global.SN_TASTI;
 
   const PASSI_MASSIMI = 3;
