@@ -155,6 +155,7 @@
     findDuplicateIndices,
     EPHEMERAL_INTERNAL_HOSTS,
     hostTenuto,
+    indirizzoTenuto,
     voceTenuta,
     vociDaTogliere,
     testoEsito,
