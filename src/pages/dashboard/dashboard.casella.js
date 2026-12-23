@@ -374,7 +374,7 @@ async function comandoLocale(text, { incollato = false } = {}) {
   }
   const fatto = await Comandi.handleSlashCommand(text, { incollato });
   // Chi la chiama, se non è un comando, la manda al modello: un «/qualcosa» che non è niente parte così (#1473).
-  if (!fatto && text.startsWith('/')) Comandi.contaComando('sconosciuto_inviato');
+  if (!fatto && text.startsWith('/')) { Comandi.contaComando('sconosciuto_inviato'); if (!incollato) Comandi.segnaNelFilo(text, 0); }
   return fatto;
 }
 
