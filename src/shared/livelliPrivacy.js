@@ -87,7 +87,7 @@
 
   // Lo stesso confronto su due impostazioni intere: conta anche un sito tolto da quelli dove Filo chiede sempre o uno in
   // più fra i segnati per il campo password che per te non sono delicati. È la domanda di chi scrive per altre strade
-  // (l'annullo di un cambio, il ripristino, un backup): da qualunque strada, alzare vuole «conferma».
+  // (l'annullo di un cambio, il ripristino, un backup): da qualunque strada, alzare vuole le parole del riquadro.
   function alzaTutto(primaSettings, dopoSettings) {
     const sec = (s) => (s && typeof s === 'object' && s.security && typeof s.security === 'object' ? s.security : {});
     const p = (s) => (sec(s).privacy && typeof sec(s).privacy === 'object' ? sec(s).privacy : {});
