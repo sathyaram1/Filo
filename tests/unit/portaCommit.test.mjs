@@ -190,13 +190,12 @@ test('porta-commit: valgono come nati qui anche i commit corretti, ribasati e di
   committa(wt, 'b.txt', 'b\n');
   git(work, 'checkout', '-q', 'main'); committa(work, 'm.txt', 'm\n'); git(work, 'checkout', '-q', ASSEGNATO);
   git(wt, 'rebase', '-q', 'main');
-  const corretto = git(wt, 'rev-parse', 'HEAD~1');
-  const secondo = git(wt, 'rev-parse', 'HEAD');
-  assert.equal(lancia(work, ['porta-commit', corretto]).code, 0);
+  assert.equal(lancia(work, ['porta-commit', git(wt, 'rev-parse', 'HEAD~1'), git(wt, 'rev-parse', 'HEAD')]).code, 0);
+  const terzo = committa(wt, 'c.txt', 'c\n');
   git(work, 'worktree', 'remove', wt);
-  const r = lancia(work, ['porta-commit', secondo]);
+  const r = lancia(work, ['porta-commit', terzo]);
   assert.equal(r.code, 0, r.testo);
-  assert.equal(git(work, 'log', '--reverse', '--format=%s', 'main..HEAD'), 'corretto\nb.txt');
+  assert.equal(git(work, 'log', '--reverse', '--format=%s', 'main..HEAD'), 'corretto\nb.txt\nc.txt');
 });
 
 /** Il clone del server sul ramo del lavoro, con le punte di due tentativi di prima e di un lavoro altrui fra i rami remoti. */
