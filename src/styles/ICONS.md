@@ -117,7 +117,7 @@ self.SN_ICONS = {
   zoom:     (size) => '<svg>…</svg>',
   // …
 };
-self.SN_ICONS_UTIL = { isSvgIcon, wrap };
+self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma' o { corso, clic, stato }
 ```
 
 - Ogni entry è una **funzione** `(size) => string`. Il consumer può quindi chiedere taglie diverse senza ricreare il wrapper.
