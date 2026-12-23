@@ -328,7 +328,38 @@
     if (!global.SN_TASTIERA_SCHERMO && typeof require === 'function') require('./tastieraSchermo.js');
     return global.SN_TASTIERA_SCHERMO;
   }
-  function scorciatoiaFiloDetta(v) {
+  function combinazioniDiFilo() {
+    tastiDiFilo();
+    if (!global.SN_COMBINAZIONI && typeof require === 'function') {
+      if (!global.SN_DISPOSIZIONE_ICONE) require('./disposizioneIcone.js');
+      require('./combinazioni.js');
+    }
+    return global.SN_COMBINAZIONI;
+  }
+  // La combinazione di un'icona del tasto destro (#2556): «Copia: Ctrl+Shift+C», «Condividi: G poi I», «Copia: nessuna».
+  function combinazioneDetta(v, attuali) {
+    const C = combinazioniDiFilo();
+    const testo = String(v == null ? '' : v).trim();
+    const sep = testo.search(/[:=→]/);
+    if (!C || sep <= 0 || testo.length > 200) return null;
+    const id = C.risolvi(testo.slice(0, sep));
+    if (!id) {
+      return {
+        rifiuto: `non trovo «${testo.slice(0, sep).trim().slice(0, 40)}» fra le icone del tasto destro`,
+        perModello: `Le azioni sono ${Object.keys(global.SN_DISPOSIZIONE_ICONE.VERBI).map((k) => C.nome(k)).join(', ')}.`,
+      };
+    }
+    const tasti = testo.slice(sep + 1).replace(/^>/, '').trim();
+    if (/^(?:nessun[ao]?|niente|vuot[ao]|togli(?:la|erla)?|rimuovi|via|no|off)$/.test(pianoChiave(tasti))) {
+      return { partial: { combinazioni: { [id]: '' } }, label: `Combinazione di «${C.nome(id)}» → nessuna` };
+    }
+    const d = C.daScritta(tasti);
+    if (!d) return null;
+    const no = d.rifiuto || C.rifiuto(id, d.valore, attuali && attuali.combinazioni);
+    if (no) return { rifiuto: C.testoRifiuto(no) };
+    return { partial: { combinazioni: { [id]: d.valore } }, label: `Combinazione di «${C.nome(id)}» → ${C.etichetta(d.valore)}` };
+  }
+  function scorciatoiaFiloDetta(v, attuali) {
     const T = tastiDiFilo();
     const testo = String(v == null ? '' : v).trim();
     if (!T || !testo || testo.length > 200) return null;
