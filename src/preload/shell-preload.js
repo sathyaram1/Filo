@@ -201,6 +201,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     chiudi: () => ipcRenderer.send('barra:chiudi'),
     menu: (x, y) => ipcRenderer.send('barra:menu-maniglia', { x, y }),
   },
+  // Dove nascerà la scheda dell'icona sotto il puntatore, nel menu del tasto destro (#2556).
+  onPostoScheda: (fn) => { ipcRenderer.on('shell:posto-scheda', (_event, info) => { try { fn(info?.on === true); } catch (_) {} }); },
   // Modalità annotazione del box feedback: la shell mette/toglie un velo
   // d'ombra sopra la propria barra in alto così tutto Filo va in penombra.
   onFeedbackDim: (fn) => {
