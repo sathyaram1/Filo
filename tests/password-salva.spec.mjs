@@ -74,6 +74,7 @@ test('nome utente e password in due pagine: la proposta li mette insieme', async
   await entra(page, { u: 'carla' });
   await page.waitForSelector('#p');
   await entra(page, { p: SEGRETO });
+  const vista = await avvisi();
   await bottone(vista,'Salva').click({ timeout: 15000 });
   await expect.poll(async () => (await salvate(app)).accessi).toMatchObject([{ utente: 'carla', password: SEGRETO }]);
 });
