@@ -1037,8 +1037,8 @@ test('la pagina in lista apre da sola una finestrella di accesso del suo sito: d
   await senzaBloccoPopup(app);
   const h = 'conto-finestrella.com';
   await serviInCaricamento(app, {
-    [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>setTimeout(function(){'
-      + `window.open("https://${h}/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600")},2500)</script>`,
+    [h + '/login']: '<title>Attendere</title><p>Caricamento…</p><script>window.muovi=function(){'
+      + `window.open("https://${h}/oauth/authorize?client_id=1&redirect_uri=x","p","width=500,height=600")}</script>`,
     [h + '/oauth/authorize']: BLOB_MODULO,
   }, { gsbListed: true });
   await apriSenzaAspettare(app, shell, `https://${h}/login`);
