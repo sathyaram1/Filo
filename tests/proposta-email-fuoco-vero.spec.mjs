@@ -116,9 +116,11 @@ test('nemmeno la pagina sopra, spostando il fuoco fuori dal riquadro e di nuovo 
   const url = `http://localhost:${porta}/`;
   await apri(sopra);
   await cliccaIlCampo(url);
-  await filo.nelFrame(sopra, 'document.getElementById("fuori").focus(); 1');
+  // Il fuoco alla finestra sopra, non a un suo campo: dentro il riquadro il campo resta il nodo attivo.
+  await filo.nelFrame(sopra, 'window.focus(); 1');
   await expect.poll(mostrata, { timeout: 4000 }).toBe(false);
-  await filo.nelFrame(sopra, 'document.getElementById("r").focus(); 1');
+  await attesa(300);
+  await filo.nelFrame(sopra, 'document.getElementById("r").contentWindow.focus(); 1');
   await attesa(1000);
   expect(await filo.nelFrame(url, 'document.hasFocus() && document.activeElement.id')).toBe('e');
   expect(await mostrata()).toBe(false);
