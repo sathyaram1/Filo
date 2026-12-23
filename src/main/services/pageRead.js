@@ -683,6 +683,11 @@ async function conTrascrizione(letto, wc) {
 // di Filo, e se non finisce si abbandona dicendolo. Il codice viaggia come testo, così vale anche dentro l'asar.
 let codiceEstrattore = '';
 function estraiInDisparte(html, url) {
+  return inDisparte('estrai', [String(html == null ? '' : html), { url: String(url || '') }]);
+}
+
+// Una funzione di pageText.js, per nome, nel suo thread.
+function inDisparte(funzione, argomenti) {
   if (!codiceEstrattore) {
     const src = require('fs').readFileSync(require.resolve('./pageText'), 'utf8');
     codiceEstrattore = `const module = { exports: {} };\n(function (module, exports) {\n${src}\n})(module, module.exports);\n`
