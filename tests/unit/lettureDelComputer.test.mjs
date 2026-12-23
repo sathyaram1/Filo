@@ -14,6 +14,7 @@ const O = require(join(SRC, 'main', 'services', 'osservazioniPerModello.js'));
 const W = require(join(SRC, 'main', 'services', 'retiWifi.js'));
 const S = require(join(SRC, 'main', 'services', 'wifiSistema.js'));
 const C = require(join(SRC, 'main', 'services', 'comandiSistema.js'));
+const L = require(join(SRC, 'main', 'services', 'statoSistema.js'));
 const SIS = globalThis.SN_SISTEMA;
 
 const confermata = (type, richiesta, output) => ({ type, ...richiesta, _confirmed: true, _executed: true,
