@@ -582,7 +582,7 @@ async function tuttoNelRiquadro(page) {
   expect(s.fuori).not.toContain('esempio.test');
   expect(s.riquadro.bg, 'il riquadro non si distingue dal popup').not.toBe(s.riquadro.bgBox);
   expect(s.riquadro.bg).not.toBe('rgba(0, 0, 0, 0)');
-  expect(s.riquadro.bordoSinistro).toBe('3px');
+  expect(s.riquadro.bordoSinistro).toMatch(TRE_PX);
   expect(staccoDelFilo(s), 'il filo del riquadro non si vede').toBeGreaterThanOrEqual(60);
   return s;
 }
