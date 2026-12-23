@@ -794,7 +794,7 @@
     const code = String(err.code || err.errorCode || '');
     if (err.name === 'AbortError' || code === 'ABORT_ERR') return '';
     if (has(CODICI_VISTI, code)) return CODICI_VISTI[code];
-    if (code === 'RICHIESTA_RIFIUTATA') {
+    if (code === 'RICHIESTA_RIFIUTATA' || code === 'FILE_NON_LETTO') {
       const st = String(Number(err.status) || '');
       return `richiesta_rifiutata:${STATI_RIFIUTATI.includes(st) ? st : ALTRO}`;
     }
