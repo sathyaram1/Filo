@@ -19,7 +19,7 @@ function fermaAlbero(figlio, { subito = false, gruppo = false, segnale = 'SIGTER
         const r = spawnSync('taskkill', a, { windowsHide: true, stdio: 'ignore' });
         if (r.error || r.status !== 0) ripiego();
       } else {
-        const t = spawn('taskkill', a, opzioni);
+        const t = spawn('taskkill', a, { windowsHide: true, stdio: 'ignore' });
         t.on('error', ripiego);
         t.on('exit', (codice) => { if (codice) ripiego(); });
       }
