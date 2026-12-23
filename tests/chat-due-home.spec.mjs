@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { existsSync, readFileSync } from 'node:fs';
 import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { clickConfirm, scrollConfirmToEnd, fillConfirmInput, CONFIRM_HOST } from './helpers/confirm.mjs';
+import { clickConfirm, confirmState, scrollConfirmToEnd, fillConfirmInput, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 
 const RICHIESTA = 'accoda la riga al file';
