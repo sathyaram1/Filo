@@ -1,5 +1,5 @@
-// I programmi che il modello chiama per nome in cmd: diventano il percorso intero preso dal PATH, senza la cartella di
-// lavoro (#2312). Gli script che quei nomi avviano cercano i loro compagni come sempre (#2312.1).
+// I programmi che un comando CONFERMATO del modello chiama per nome in cmd: diventano il percorso intero preso dal PATH,
+// senza la cartella di lavoro (#2312). Gli script che quei nomi avviano cercano i loro compagni come sempre (#2312.1).
 // Il comando non si esegue e non si giudica qui. Sentinella: tests/unit/programmiCmd.test.mjs.
 
 const fs = require('node:fs');
