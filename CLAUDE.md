@@ -275,7 +275,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
   `broadcastToTabs`/`broadcastLiveUpdate`. Lo shim chrome.* vive in tre file a
   seconda del contesto (main / pagine filo:// / pagine web).
 
-Macchina a stati dei feedback: **`FEEDBACK-STATES.md`**; canale autenticato
-delle routine: **`docs/ROUTINE-AUTH-SPEC.md`**; pacchetti, una sessione per
-feedback e manutentore: **`SPEC-RIDISEGNO-LAVORO.md`**; ridisegno per il piano
-Max, chiuso: **`docs/SPEC-RIDISEGNO-MAX.md`**.
+Macchina a stati dei feedback: `FEEDBACK-STATES.md`; canale autenticato
+delle routine: `docs/ROUTINE-AUTH-SPEC.md`; ridisegno per il piano Max, chiuso:
+`docs/SPEC-RIDISEGNO-MAX.md`; pacchetti, una sessione per feedback e
+manutentore: `SPEC-RIDISEGNO-LAVORO.md`.
