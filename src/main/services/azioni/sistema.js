@@ -103,6 +103,12 @@ async function azioneVolumeBluetoothWifi(action, { type }) {
   return { executed: !!r.ok, kept: false, output: r };
 }
 
+// #2407 — la porta dell'app Batteria della home; a parole si misura sempre, «cosa consuma?» vuole l'adesso.
+async function azioneBatteria(action, { type }) {
+  const r = await require('../comandiSistema').comanda({ ...richiestaDaEseguire(type, action), misura: true });
+  return { executed: !!r.ok, kept: false, output: r };
+}
+
 // #2377 — la stessa porta della lettera B del doppio Ctrl.
 async function azioneBloccaPc(action) {
   const B = require('../bloccaComputer');
