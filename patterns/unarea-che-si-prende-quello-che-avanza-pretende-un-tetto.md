@@ -53,8 +53,7 @@ sintomo di partenza, ricomparso da un'altra porta.
 - **Come si verifica:** un test che disegna 1, 2, 3 e 6 elementi nel blocco
   sopra e controlla che la pagina non torni a scorrere e che l'area resti sopra
   la metà di quanto aveva a blocco vuoto. Senza il tetto quegli assert devono
-  diventare rossi: la controprova sta in
-  `tests/verifica/498/verify-498-giro9.spec.mjs`, che rimette a mano i valori di prima.
+  diventare rossi: la controprova rimette a mano i valori di prima.
   Il tetto non basta provarlo alla misura di finestra predefinita: la stessa
   prova va rifatta con lo zoom della pagina alzato (una, due, tre tacche) e su
   finestre più basse, che è dove la mancanza di pressione si vede.
