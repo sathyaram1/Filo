@@ -38,7 +38,6 @@
   };
   const blocco = (box) => global.SN_DASH_ATTIVITA.create(box, { verbi: VERBI });
   const inCorso = (tipo) => IN_CORSO[String(tipo || '').toUpperCase()] || 'Lavoro sul mazzo…';
-  const icona = (tipo) => ICONE[String(tipo || '').toUpperCase()] || '•';
   const num = (x) => Number(x).toLocaleString('it-IT', { useGrouping: true });
 
   // La ricerca dice quante carte ha visto e quante ne ha controllate, sul totale (#382).
