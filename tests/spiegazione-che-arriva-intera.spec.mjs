@@ -88,7 +88,7 @@ test('credito della chiave finito: il riquadro della spiegazione lo dice, non mo
   await expect.poll(() => rimedioVisibile(app, page), { timeout: 10_000 }).toBe(true);
 });
 
-test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta ai Crediti', async ({ app, openTab, testServer }) => {
+test('nessuna chiave: il riquadro della spiegazione dice cosa manca e porta a Uso di Filo', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, '');
   const page = await testServer.openReady(openTab, PAGINA);
