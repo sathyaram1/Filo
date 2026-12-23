@@ -60,7 +60,7 @@ const QUANTO = {
   fila: {
     tetto: 200, inFila: 4, emergenze: 1, giorni: 1.5,
     lavori: { 700: { partito: true }, 701: { perche: 'file occupati da #700' }, 702: { perche: 'posti finiti' } },
-    incagliati: [{ numero: '700', ore: 15, dietro: ['701'] }],
+    incagliati: [{ numero: '700', ore: 15, dietro: ['701'] }, { numero: '794', ore: 1609, dietro: ['702'], perche: 'aspetta una fusione del server che non c’è' }],
   },
 };
 
