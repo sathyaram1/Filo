@@ -617,7 +617,7 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
@@ -911,7 +911,7 @@ jobs:
           mkdir -p "${{ runner.temp }}/allarme/scripts" "${{ runner.temp }}/strumenti"
           cp scripts/release-platform-alarm.mjs scripts/build-alarm.mjs scripts/release-pagina.mjs scripts/release-impronte.mjs "${{ runner.temp }}/allarme/scripts/"
           cp scripts/npm-ci-ritenta.mjs "${{ runner.temp }}/strumenti/"
-          cp scripts/release-novita.mjs "${{ runner.temp }}/strumenti/"
+          cp scripts/release-novita.mjs scripts/build-alarm.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-impronte.mjs "${{ runner.temp }}/strumenti/"
           cp scripts/release-pagina.mjs "${{ runner.temp }}/strumenti/"
           # Il Node di questa corsa: un tag vecchio il file non ce l'ha (#2207).
