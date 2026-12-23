@@ -167,11 +167,17 @@ selezione).
   dagli stili e poi dai pixel: ogni giro lasciava una porta (bianco su bianco, bordo o ombra di un velo, un riquadro
   della pagina a forma di campo) e toglieva la proposta a campi veri (#1819 giri 1 e 2). Prezzo scelto dall'owner:
   un clic in più sui siti che danno il fuoco da soli.
+- **Il campo cliccato resta cliccato quando il fuoco lascia la pagina intera e torna a lui**: premere la proposta fa
+  proprio questo, e così cambiare scheda. Quando è la pagina a toglierglielo e ridarglielo serve un altro clic. Li
+  distingue il nodo attivo, che resta il campo solo nel primo caso. Playwright emula il fuoco e non lo vede: la prova
+  usa il mouse del sistema (`tests/proposta-email-fuoco-vero.spec.mjs`, #1819 giro 4).
 - **Né sotto un campo che l'utente non vede**, anche dopo il suo gesto: quasi trasparente (anche per un antenato o un
-  riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare (fondo, bordo, contorno, ombra,
-  testo, segnaposto, cursore), o sotto un velo opaco che lascia passare i clic (`pointer-events: none`: la ricerca
-  per punti non lo vede, si cerca fra i nodi). Il controllo si ripete mentre è a schermo. Sono freni, non la
-  cura: non si aggiunge una voce all'elenco a ogni porta.
+  riquadro), più piccolo di 20×10, fuori schermo, senza niente di suo da disegnare o senza testo né cursore visibili,
+  o sotto qualcosa che lascia passare i clic e lo copre (`pointer-events: none`: la ricerca per punti non lo vede, si
+  cerca fra i nodi). Quanto è coperto si somma in un conto solo, punto per punto, con tutto quello che un nodo può
+  dipingere lì (`src/content/campoCoperto.js`): una tecnica nuova entra in quel conto, non in un caso a parte. Il
+  controllo si ripete mentre è a schermo. Sono freni: la cura è il clic, e un campo trasparente col testo visibile
+  sopra un disegno della pagina resta accettato, perché quello di Google è fatto così.
 - **Dopo Esc torna come in Chrome**: rientrando nel campo, cliccandoci (ha ancora il fuoco) o scrivendo l'utente
   in un campo che aveva già cliccato.
 
