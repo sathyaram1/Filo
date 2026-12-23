@@ -2467,9 +2467,13 @@
       build: scorciatoiaFiloDetta,
     },
     {
-      scrive: ['combinazioni'],
+      scrive: ['combinazioni.*'],
       costo: 1,
-      aiuto: '"<azione>: <tasti>" (i tasti di un\'icona del tasto destro, sull\'elemento sotto il puntatore: es. "Condividi: Ctrl+Shift+U" o la sequenza "Condividi: G poi I"); "<azione>: nessuna" la toglie',
+      aiuto: () => {
+        const T = tastiDiFilo();
+        const esempio = T ? T.etichettaFilo('Ctrl+Shift+U', 'win32') : '';
+        return `"<azione>: <tasti>" (i tasti di un'icona del tasto destro, sull'elemento sotto il puntatore: es. "Condividi: ${esempio}" o la sequenza "Condividi: G poi I"); "<azione>: nessuna" la toglie`;
+      },
       keys: ['combinazione_tasto_destro', 'combinazione di tasti', 'combinazioni di tasti', 'combinazione', 'combinazioni', 'tasti di un\'icona', 'scorciatoia del tasto destro'],
       build: combinazioneDetta,
     },
