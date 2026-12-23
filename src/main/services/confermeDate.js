@@ -19,4 +19,26 @@ function annuncia(sender, dati) {
   broadcastToFiloPages((ambito) => (ambito === qui ? { type: MSG.FILO_CONFERMA_RISPOSTA, ...dati } : null));
 }
 
-module.exports = { nuovoId, prendi, attendeRilettura, lascia, annuncia };
+// Fa partire `esegui` se nessuna home l'ha già fatto per questa conferma, o risponde `giaRisposta`. `partita(r)`: falso
+// se l'azione non è cominciata, e allora il bottone torna da premere dappertutto. Senza nome (le chat salvate prima)
+// non c'è niente da confrontare.
+async function unaVolta(sender, { id, pagina }, esegui, partita = () => true) {
+  const alla = globalThis.SN_ESITO.idConferma(id);
+  if (!alla) return esegui();
+  if (date.has(alla)) return { ok: true, giaRisposta: true };
+  date.add(alla);
+  if (date.size > MAX) date.delete(date.values().next().value);
+  annuncia(sender, { alla, pagina, inCorso: true });
+  let r = null;
+  try {
+    r = await esegui();
+    return r;
+  } finally {
+    if (!r || !partita(r)) {
+      date.delete(alla);
+      annuncia(sender, { alla, pagina, inCorso: false });
+    }
+  }
+}
+
+module.exports = { nuovoId, unaVolta, annuncia };
