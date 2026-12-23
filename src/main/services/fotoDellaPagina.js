@@ -110,7 +110,7 @@ function codiceMisura() {
           const c = contenuto(el);
           const fuori = sposta(c, p);
           if (!c.storto) {
-            visita(dentro.defaultView, { dx: fuori.left, dy: fuori.top, sx: p.sx * c.sx, sy: p.sy * c.sy }, interseca(fuori, clip), prof + 1);
+            visita(dentro.defaultView, { dx: fuori.left, dy: fuori.top, sx: p.sx * c.sx, sy: p.sy * c.sy }, interseca(fuori, clip), prof + 1, storto);
             continue;
           }
           // Ruotato o capovolto: le misure di dentro non tornano al loro posto, si copre intero e dentro si contano
