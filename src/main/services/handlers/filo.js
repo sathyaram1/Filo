@@ -154,7 +154,7 @@ module.exports = function register(on, ctx) {
     const fattoParti = fatto ? Levels.describeDoneParts(azioneFatta) : [];
     const aPezzi = fattoParti.some((p) => p && typeof p === 'object');
     return { ok: true, ...r, ...(fatto ? { fatto } : {}), ...(aPezzi ? { fattoParti } : {}) };
-  });
+  }
 
   on(MSG.FILO_FEEDBACK_ALLEGATI, soloFilo(async (msg) => {
     const chatId = msg && typeof msg.chatId === 'string' ? msg.chatId : '';
