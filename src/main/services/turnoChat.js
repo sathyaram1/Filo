@@ -435,7 +435,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
   // Una scheda osservata è la regola che l'utente ha scritto accendendola: «fai quello che ti chiede» (#2876), e il suo
   // perimetro è quello che la tabella di #530 già lascia fare a un testo di altri.
-  const compito = await PerimetroCompiti.apri({
+  const compito = ripresa ? ripresa.compito : await PerimetroCompiti.apri({
     chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
     ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
   });
