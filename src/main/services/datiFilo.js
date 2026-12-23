@@ -101,22 +101,31 @@ function relazione(percorso, { reale = true } = {}) {
 
 const dentro = (percorso, opzioni) => relazione(percorso, opzioni) === 'dentro';
 
-// Il comando tocca la cartella dati, nel contesto del suo perimetro (cartella di lavoro, shell, sonda del disco).
-function comandoLaTocca(comando, perimetro) {
+// Come il comando tocca la cartella dati ('' se no), nel contesto del suo perimetro (cartella di lavoro, shell, sonda del
+// disco): i valori di comeToccaDatiFilo.
+function comeComandoLaTocca(comando, perimetro) {
   try {
-    return classificatore().toccaDatiFilo(String(comando || ''), { ...(perimetro || {}), ...perIlPerimetro() });
+    return classificatore().comeToccaDatiFilo(String(comando || ''), { ...(perimetro || {}), ...perIlPerimetro() });
   } catch (_) {
     // Senza la regola non si sa: il comando non parte.
-    return true;
+    return 'percorso';
   }
 }
+const comandoLaTocca = (comando, perimetro) => comeComandoLaTocca(comando, perimetro) !== '';
+
+// Quando a fermare è la cartella in cui lavora il terminale, e non ciò che il comando scrive, la frase dice quella (#3599).
+const FRASI_CARTELLA = {
+  dentro: 'il terminale sta lavorando nella cartella dei file interni di Filo, dove stanno le tue chiavi, e da lì non eseguo niente: prima va spostato in un\'altra cartella',
+  sotto: 'cerca in tutta la cartella in cui lavora il terminale, che contiene anche i file interni di Filo, dove stanno le tue chiavi: va indicata una cartella più precisa',
+};
 
 // L'esito con cui l'azione si ferma: lo stesso blocco fisso della porta delle uscite, con la sua frase.
-function fermo(tipo, extra = {}) {
+function fermo(tipo, extra = {}, come = '') {
   let verbo = '';
   try { verbo = globalThis.SN_URL_EXFIL.verboUscita(tipo); } catch (_) { verbo = ''; }
-  const frase = `${verbo || 'non l\'ho fatto'}: ${FRASE}`;
-  return { executed: false, kept: false, output: { blocked: 'segreto', datiFilo: true, frase, ...extra } };
+  const perCartella = FRASI_CARTELLA[come];
+  const frase = `${verbo || 'non l\'ho fatto'}: ${perCartella || FRASE}`;
+  return { executed: false, kept: false, output: { blocked: 'segreto', datiFilo: true, ...(perCartella ? { perCartella: come } : {}), frase, ...extra } };
 }
 
 module.exports = {
