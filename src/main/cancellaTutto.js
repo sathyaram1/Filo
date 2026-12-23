@@ -19,6 +19,7 @@ const RESTA = Object.freeze({
   'preload-pacchetto': 'il codice di Filo per le pagine web, ricomposto a ogni avvio: niente di chi usa l\'app',
   'codice-compilato': 'il codice di Filo già compilato, che fa partire l\'app prima: niente di chi usa l\'app',
   'codice-insieme': 'il codice di Filo già compilato, come sopra: niente di chi usa l\'app',
+  'pagine-insieme': 'gli script delle pagine di Filo uniti, solo dai sorgenti: niente di chi usa l\'app',
   Dictionaries: 'i dizionari delle lingue del correttore, uguali per tutti (le parole tue stanno altrove e se ne vanno)',
   adblock: 'le liste pubbliche contro la pubblicità, uguali per tutti',
   'firmatari-c2pa': 'l\'elenco pubblico dei firmatari delle credenziali sulle immagini, uguale per tutti',
