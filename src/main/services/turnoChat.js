@@ -1130,9 +1130,16 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // lasciano il posto alla nota e lo stesso giro riparte. Vale per i turni dopo con quel modello (#1166).
   const senzaFotoDopoRifiuto = async (e) => {
     const FC = globalThis.SN_FILO_CONTESTO;
-    if (!filo || !fotoNelTratto || !FC.rifiutaImmagini(e)) return false;
-    const conFoto = (payloadBase.filoTratto || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
-    if (!conFoto) return false;
+    if (!FC.rifiutaImmagini(e)) return false;
+    const conImmagini = (messaggi) => (messaggi || []).some((m) => Array.isArray(m && m.content) && m.content.some((p) => p && p.type === 'image_url'));
+    const conFoto = conImmagini(payloadBase.filoTratto);
+    // Prima le pagine guardate, che hanno la descrizione. Il modello si segna solo se il rifiuto è suo (non di un ripiego)
+    // e non c'erano altre immagini che potesse rifiutare.
+    if (fotoTurno.lascia()) {
+      if (!conFoto && !conImmagini(threadMessages) && (!e.model || e.model === nomeModello)) modelliSenzaFoto.add(modelloChat);
+      return true;
+    }
+    if (!filo || !fotoNelTratto || !conFoto) return false;
     fotoNelTratto = false;
     modelliSenzaFoto.add(modelloChat);
     try { filo = await componiFilo(tettiChat); } catch (_) { return false; }
