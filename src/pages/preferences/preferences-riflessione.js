@@ -50,15 +50,13 @@
     righeConCrocetta($('paroleBarra'), [...voci.keys()], {
       vuoto: '',
       chiave: 'parola',
-      testo: (k) => { const v = voci.get(k); return v.a.startsWith('/') ? `/${v.parola} → ${v.a}` : `${v.parola} → ${v.a}`; },
+      testo: (k) => { const v = voci.get(k); return `${v.nome} → ${v.a}`; },
       titolo: 'Dimentica',
       aria: (t) => `Dimentica ${t}`,
       togli: async (k) => {
-        const dopo = { ...parole };
-        delete dopo[k];
-        parole = dopo;
+        parole = P.senza(parole, k);
         disegnaParole();
-        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: dopo } });
+        await chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: parole } });
         flashSaved('riflessioneHint');
       },
     });
