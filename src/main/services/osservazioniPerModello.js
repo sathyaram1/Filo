@@ -1392,7 +1392,7 @@ function observationsForPrompt(tutte) {
     pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
-    vediSchermoForPrompt(actions),
+    vediSchermoForPrompt(actions), lettureDelComputerForPrompt(actions),
     transparencyDocsForPrompt(actions),
     chatSearchesForPrompt(actions), espansioniForPrompt(actions), esitiLunghiForPrompt(actions), confirmedActionsForPrompt(actions), rifiutateForPrompt(actions), proxyUnavailableForPrompt(actions),
     apertureFermateDopoForPrompt(actions),
