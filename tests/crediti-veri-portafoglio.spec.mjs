@@ -93,21 +93,6 @@ function saldoLocale(app) {
   return app.evaluate(async () => (await globalThis.SN_CREDITS.getPublic()).balanceExact);
 }
 
-// Il testo del «Filo State» che un turno di chat mette nel prompt.
-function statoChat(app) {
-  return app.evaluate(async () => (await globalThis.SN_FILO_STATE.assemble({ creditiFreschi: true })).stateText);
-}
-
-// Il tempo del main va avanti di un minuto: la chat torna a chiedere al server.
-function passaUnMinuto(app) {
-  return app.evaluate(() => {
-    const vero = globalThis.__dateNowVero || Date.now;
-    globalThis.__dateNowVero = vero;
-    globalThis.__spostamento = (globalThis.__spostamento || 0) + 61_000;
-    Date.now = () => vero() + globalThis.__spostamento;
-  });
-}
-
 async function homeDiAvvio(app) {
   let win = null;
   const deadline = Date.now() + 15_000;
