@@ -57,7 +57,7 @@ prova('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed e
     }
     assert.deepEqual(f.diGradle(), []);
     assert.equal(f.prepara().codice, 0);
-    rmSync(join(f.deposito, 'org'), { recursive: true });
+    assert.ok(togliCartella(join(f.deposito, 'org')));
     for (const comando of Object.keys(COMANDI)) {
       const r = f.lancia(comando);
       assert.equal(r.codice, 1, comando);
