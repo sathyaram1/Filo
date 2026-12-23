@@ -106,7 +106,7 @@ test('col catalogo degli host: chi non ospita niente non va escluso, e vale il n
 test('la frase delle esclusioni nomina ogni produttore della lista di serie, nella pagina Trasparenza e nella v1.5', () => {
   const produttori = C.DEFAULT_EXCLUDED_PROVIDER_REASONS.filter((r) => r.kind === 'producer').map((r) => r.name);
   assert.ok(produttori.length >= 10, `solo ${produttori.length} produttori`);
-  for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.5.md']) {
+  for (const file of [join('transparency', 'models.md'), 'filo-model-policy-v1.6.md']) {
     const frase = readFileSync(join(ROOT, file), 'utf8').split('\n')
       .find((riga) => riga.startsWith('Non verranno quindi mai usati'));
     assert.ok(frase, `${file}: la frase delle esclusioni non c'è più`);
