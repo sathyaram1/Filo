@@ -295,7 +295,7 @@
         const D = global.SN_DISPOSIZIONE_ICONE;
         const contesti = D && D.CONTESTI ? Object.keys(D.CONTESTI).join(', ') : '';
         return 'sposta un\'icona (nome del menu o id; se sconosciuta torna l\'elenco degli id): dove barra|altro della barra laterale, fila|altro_fila del tasto destro col contesto'
-          + (contesti ? ` (${contesti})` : '') + '.';
+          + (contesti ? ` (${contesti})` : '') + '; blocca|sblocca: l\'uso non la sposta, o di nuovo sì.';
       },
       properties: { icona: S(), dove: S(), contesto: S(), prima_di: S() },
       required: ['icona', 'dove'],
