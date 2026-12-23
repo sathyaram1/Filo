@@ -405,17 +405,12 @@ async function preparaCorreggiMemoria(action, { sender, confirmed, perEsecuzione
   const negata = memoriaNegataAlSito(sender);
   if (negata) return negata;
   let trovate = [];
-  try {
-    if (confirmed) {
-      const visti = bersagliMostrati(sender, action);
-      trovate = await FiloMem.linesWithText(visti && Array.isArray(visti.righe) ? visti.righe : []);
-    } else {
-      trovate = (await FiloMem.findLines(action.testo ?? action.text ?? action.riga ?? ''))
-        .filter((r) => r.via && typeof r.via.sempreAperta !== 'string');
-    }
-  } catch (_) {}
+  try { trovate = await righeIndicate(action, { sender, confirmed }, (r) => r.via && typeof r.via.sempreAperta !== 'string'); } catch (_) {}
   action._righe = trovate.map((r) => r.testo);
-  perEsecuzione.rigaDaCorreggere = trovate.length === 1 ? trovate[0] : null;
+  const una = trovate.length === 1 ? trovate[0] : null;
+  delete action._max;
+  if (eDelDiario(una)) action._max = globalThis.SN_FILO_COMPATTAZIONE.RIGA_MAX;
+  perEsecuzione.rigaDaCorreggere = una;
   return null;
 }
 
