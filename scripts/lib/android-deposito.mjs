@@ -109,7 +109,8 @@ async function chiedi(lancia, temp, lotto) {
 
 /**
  * Un giro: chiede una volta ogni file della lista e tiene ciò che arriva. Con `sha` il file deve essere lui.
- * → { arrivati, rifiutati, assenti, vietati, diversi }. `f.altro` ricorda che il primo dei due indirizzi non ce l'ha.
+ * → { arrivati, rifiutati, altrove, assenti, vietati, diversi }. `altrove`: il primo dei due indirizzi non ce l'ha
+ * (`f.altro` lo ricorda), si chiede subito all'altro. Un file previsto esiste: non è mai `assente`.
  */
 export async function giroDiScarico({ cartella, lista, lancia }) {
   const temp = join(cartella, `.arrivo-${process.pid}`);
