@@ -682,17 +682,17 @@
   async function handleSlashCommand(text, { incollato = false } = {}) {
     if (!text.startsWith('/')) return false;
     const firstToken = text.split(/\s+/)[0];
-    // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
-    const handler = SLASH_COMMANDS[text] || SLASH_COMMANDS[firstToken];
     // La targa della conversazione si prende ADESSO, mentre l'utente preme
     // Invio: quello che il comando dirà fra dieci secondi appartiene a questa
     // chat anche se intanto l'utente è tornato alla home.
-    if (handler) {
-      const chiave = SLASH_COMMANDS[text] ? text : firstToken;
-      if (chiave !== '/incognito') contaComando(chiave);
-      handler(text, chatDellaRiga());
+    const esegui = (chiave, riga) => {
+      if (chiave !== '/incognito') { contaComando(chiave); segnaNelFilo(chiave, 1); }
+      SLASH_COMMANDS[chiave](riga, chatDellaRiga());
       inputEl.value = ''; autoGrowInput(); updateInputClass(); return true;
-    }
+    };
+    // 1) Comandi interni di Filo: vincono SEMPRE, anche in modalità terminale.
+    if (SLASH_COMMANDS[text]) return esegui(text, text);
+    if (SLASH_COMMANDS[firstToken]) return esegui(firstToken, text);
     // 2) Navigazione diretta a un sito: solo se è un singolo token "tipo sito".
     //    L'URL (e lo schema: http per i server locali/IP privati, https per i
     //    domini pubblici) lo compone la stessa logica della vecchia barra
