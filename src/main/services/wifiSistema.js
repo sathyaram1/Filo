@@ -20,6 +20,7 @@ namespace FiloWlan {
     public int Auth;
     public bool Sicura;
     public string Profilo;
+    public string Mhz;
   }
   public class EsitoWlan {
     public int Codice;
