@@ -24,7 +24,7 @@ async function tradotta({ app, openTab, testServer }, html, { solo = false, dela
 }
 const TRAD = /^IT ZZNEW /;
 
-test('Show more semplice, di serie', async (f) => {
+test('Show more semplice, di serie', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b" onclick="metti(T)">Show more</button>'));
   await page.locator('#b').click();
   const t0 = Date.now();
@@ -32,31 +32,31 @@ test('Show more semplice, di serie', async (f) => {
   console.log('MISURA ms', Date.now() - t0);
 });
 
-test('Show more semplice, solo quando apro', async (f) => {
+test('Show more semplice, solo quando apro', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b" onclick="metti(T)">Show more</button>'), { solo: true });
   await page.locator('#b').click();
   await expect(page.locator('#t')).toHaveText(TRAD, { timeout: 6000 });
 });
 
-test('details che scrive il contenuto all\'apertura', async (f) => {
+test('details che scrive il contenuto all\'apertura', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<details id="d" ontoggle="if (this.open) this.querySelector(\'div\').innerHTML = T"><summary id="b">More</summary><div></div></details>'));
   await page.locator('#b').click();
   await expect(page.locator('#t')).toHaveText(TRAD, { timeout: 6000 });
 });
 
-test('aperta alla pressione (pointerdown)', async (f) => {
+test('aperta alla pressione (pointerdown)', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b">Menu</button>', 'document.getElementById("b").onpointerdown = () => metti(T);'));
   await page.locator('#b').click({ delay: 90 });
   await expect(page.locator('#t')).toHaveText(TRAD, { timeout: 6000 });
 });
 
-test('intestazione fatta di div, aperta con Invio (keydown)', async (f) => {
+test('intestazione fatta di div, aperta con Invio (keydown)', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<div role="button" tabindex="0" id="b">Section</div>', 'document.getElementById("b").onkeydown = (e) => { if (e.key === "Enter") metti(T); };'));
   await page.locator('#b').press('Enter', { delay: 90 });
   await expect(page.locator('#t')).toHaveText(TRAD, { timeout: 6000 });
 });
 
-test('testo accorciato che il sito allunga nello stesso nodo di testo (React, un figlio solo)', async (f) => {
+test('testo accorciato che il sito allunga nello stesso nodo di testo (React, un figlio solo)', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<p id="t">ZZSHORT a review that is cut...</p><button id="b">Read more</button>',
     'document.getElementById("b").onclick = () => { document.getElementById("t").firstChild.nodeValue = "ZZNEW the whole review, written by the site over the short one, at last."; };'));
   await expect(page.locator('#t')).toHaveText(/^IT ZZSHORT/);
@@ -64,7 +64,7 @@ test('testo accorciato che il sito allunga nello stesso nodo di testo (React, un
   await expect(page.locator('#t')).toHaveText(TRAD, { timeout: 6000 });
 });
 
-test('dentro un riquadro incorporato (blocco commenti)', async (f) => {
+test('dentro un riquadro incorporato (blocco commenti)', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   test.setTimeout(120000);
   const src = f.testServer.html(PAGINA('<button id="b" onclick="metti(T)">Load comments</button>')).replace('127.0.0.1', 'blocked.test');
   const page = await tradotta(f, PAGINA(`<iframe id="emb" src="${src}" style="width:620px;height:320px"></iframe>`));
@@ -76,7 +76,7 @@ test('dentro un riquadro incorporato (blocco commenti)', async (f) => {
   await expect(r.locator('#t')).toHaveText(TRAD, { timeout: 1000 });
 });
 
-test('aperta mentre la traduzione è in corso', async (f) => {
+test('aperta mentre la traduzione è in corso', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b" onclick="metti(T)">Show more</button>'), { delay: 3000, attendi: false });
   await page.waitForTimeout(1200);
   await page.locator('#b').click();
@@ -85,7 +85,7 @@ test('aperta mentre la traduzione è in corso', async (f) => {
   console.log('AVVISI', JSON.stringify(await toasts(page)));
 });
 
-test('aperta durante una richiesta che dura più di tre secondi, due sezioni di fila', async (f) => {
+test('aperta durante una richiesta che dura più di tre secondi, due sezioni di fila', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b" onclick="metti(T)">Show more</button><button id="c" onclick="document.getElementById(\'sez3\').innerHTML=\'<p id=u>ZZDUE the second section that is written by a click.</p>\'">More</button><div id="sez3"></div>'));
   await f.app.evaluate(() => { const P = globalThis.SN_PROVIDERS; const o = P.completeWithFallback; P.completeWithFallback = async (a) => { await new Promise((r) => setTimeout(r, 4000)); return o(a); }; });
   await page.locator('#b').click();
@@ -95,7 +95,7 @@ test('aperta durante una richiesta che dura più di tre secondi, due sezioni di 
   await expect(page.locator('#u')).toHaveText(/^IT ZZDUE/, { timeout: 20000 });
 });
 
-test('dopo «Mostra originale» un clic non traduce e non manda niente', async (f) => {
+test('dopo «Mostra originale» un clic non traduce e non manda niente', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b" onclick="metti(T)">Show more</button>'));
   await clickTranslateIcon(f.app);
   await expect(page.locator('#p1')).toHaveText(/^First/);
@@ -114,7 +114,7 @@ test('pagina mai tradotta: un clic non manda niente', async ({ app, openTab, tes
   expect(await blocksSent(app)).toBe(0);
 });
 
-test('la bozza dell\'utente in un editor aperto dal clic non si tocca e non parte', async (f) => {
+test('la bozza dell\'utente in un editor aperto dal clic non si tocca e non parte', async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
   const page = await tradotta(f, PAGINA('<button id="b">Reply</button><button id="g">Bold</button>',
     `document.getElementById('b').onclick = () => { metti('<div id="ed" contenteditable="true">ZZBOZZA my private draft, not for anyone</div><textarea id="ta">ZZAREA draft in a text area of mine</textarea>'); };
      document.getElementById('g').onclick = () => { document.getElementById('ed').innerHTML += '<b>ZZBOLD more words of my draft here</b>'; };`));
@@ -129,7 +129,7 @@ test('la bozza dell\'utente in un editor aperto dal clic non si tocca e non part
 });
 
 for (const [nome, url] of [['un parametro (?v=)', '?v=secondo'], ['una #ancora (posta)', '#inbox/FMfcg'], ['un percorso', '/altra']]) {
-  test(`altra schermata del sito scritta in ${nome}: quanto parte da sola`, async (f) => {
+  test(`altra schermata del sito scritta in ${nome}: quanto parte da sola`, async ({ app, openTab, testServer }) => { const f = { app, openTab, testServer };
     const righe = Array.from({ length: 40 }, (_, i) => `<p class="r">ZZNEW line number ${i} of another screen of the same site, long enough.</p>`).join('');
     const page = await tradotta(f, PAGINA(`<a id="b" href="${url}">Another</a>`,
       `document.getElementById('b').onclick = (e) => { e.preventDefault(); history.pushState(null, '', ${JSON.stringify(url)}); metti(${JSON.stringify(righe)}); };`));
