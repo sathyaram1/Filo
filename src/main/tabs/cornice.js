@@ -392,7 +392,7 @@ class CorniceSchede {
     const tab = this.tabs.find((t) => t.id === this.activeId);
     if (!tab || this.win.isDestroyed() || !this.win.isFocused()) return;
     const avviso = this.avvisoSito.coperta() === tab ? this.avvisoSito.webContents() : null;
-    const dest = avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
+    const dest = this.barraIndirizzo.webContents() || avviso || this.riquadri.tastieraPer(tab.view.webContents) || tab.view.webContents;
     const col = require('electron').webContents.getFocusedWebContents();
     if ((col === this.win.webContents && !ancheDallaShell) || col === dest) return;
     try { dest.focus(); } catch (_) {}
