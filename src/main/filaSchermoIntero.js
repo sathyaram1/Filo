@@ -20,7 +20,8 @@ class FilaSchermoIntero {
     this.vista = null;
     this.pronta = false;
     this.tema = null;
-    if (win && typeof win.once === 'function') win.once('closed', () => this._butta());
+    this.iconeInviate = new Map();
+    if (win&& typeof win.once === 'function') win.once('closed', () => this._butta());
   }
 
   // Deve: la cornice è salita e le schede sono scese dal bordo alto.
