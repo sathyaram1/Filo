@@ -201,6 +201,7 @@ export function comandoDomande({ args = [], ramo, root, leggi, scrivi, fuori, la
     }
     return apri({ rilievi: scelti, rif: `#${num[1]}`, ramo, root, leggi, scrivi, log, ...con }) ? 1 : 0;
   }
+  if (aParte.length) log(`Queste si aprono ognuna sul suo feedback:\n${aParte.map((f) => `  ${comandoAParte(f)}   («${f.domanda.titolo}»)`).join('\n')}`);
   if (!corretti.length) { log('Nessuna domanda da aprire sui rilievi corretti.'); return 0; }
   if (!entry.feedbackId) { errore('Il lavoro non ha una pratica registrata (start --feedback <N>): non so su quale feedback aprire le domande.'); return 1; }
   const manca = fuori();
