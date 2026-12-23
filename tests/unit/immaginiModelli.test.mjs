@@ -22,7 +22,16 @@ test('la partenza entra solo se la configurazione è arrivata e non parla di ima
   assert.equal(con.models.chat, 'x');
   assert.ok(con.modelRegistry['flux-veloce'] && con.modelRegistry.x);
   assert.equal(I.conPartenza(base, { models: { image_gen: '' } }).models.image_gen, undefined, 'tolta dall\'owner resta tolta');
-  assert.equal(I.conPartenza({ ...base, models: { image_gen: 'suo' } }, { models: { image_gen: 'suo' } }).models.image_gen, 'suo');
+  const sua = I.conPartenza({ ...base, models: { image_gen: 'suo' } }, { models: { image_gen: 'suo' } });
+  assert.equal(sua.models.image_gen, 'suo');
+  assert.equal(sua.modelRegistry['flux-veloce'], undefined, 'scelta la sua catena, un modello tolto dall\'owner non torna');
+});
+
+test('un FLUX scritto col solo id parte veloce, non nella qualità più cara; una qualità scelta resta', () => {
+  assert.equal(I.qualitaPer(FLUX, ''), 'low');
+  assert.equal(I.qualitaPer(FLUX, 'high'), 'high');
+  assert.equal(I.qualitaPer(KLEIN, ''), '');
+  assert.equal(I.REGISTRO['flux-alta'].quality, 'high');
 });
 
 function tentativi(refs) {
