@@ -358,19 +358,25 @@
     return dati;
   }
 
-  // true se il comando tocca la cartella dati di Filo (`ctx.datiFilo`, uno o più nomi della stessa cartella; `ctx.variabili`
-  // i valori delle variabili d'ambiente che portano un percorso). Senza la cartella nel contesto non si sa: false.
-  function toccaDatiFilo(cmd, ctx) {
-    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || typeof ctx !== 'object') return false;
+  // Se e come il comando tocca la cartella dati di Filo (`ctx.datiFilo`, uno o più nomi della stessa cartella; `ctx.variabili`
+  // i valori delle variabili d'ambiente che portano un percorso): i valori di `rigaTocca`. Senza la cartella nel contesto non
+  // si sa: ''.
+  function comeToccaDatiFilo(cmd, ctx) {
+    if (typeof cmd !== 'string' || !cmd.trim() || !ctx || typeof ctx !== 'object') return '';
     const c0 = contesto(ctx);
     const dati = datiDi(ctx, c0);
-    if (!dati.length) return false;
+    if (!dati.length) return '';
     const sonda = typeof ctx.esiste === 'function';
     const { testo, ripristina } = conVariabili(cmd, ctx.variabili);
-    if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return true;
-    const righe = comeLaShell(testo, c0) || [testo];
-    return righe.some((riga) => rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false));
+    if (scrittaNelTesto(ripristina(testo), ctx, c0, dati)) return 'percorso';
+    const righe = (comeLaShell(testo, c0) || [testo]).map((riga) => senzaTestiDiRete(riga, c0));
+    for (const riga of righe) {
+      const r = rigaTocca(riga, c0, dati, sonda, ripristina, true) || rigaTocca(riga, c0, dati, sonda, ripristina, false);
+      if (r) return r;
+    }
+    return '';
   }
+  const toccaDatiFilo = (cmd, ctx) => comeToccaDatiFilo(cmd, ctx) !== '';
 
   // Un percorso solo (un documento, una cartella da cercare, un file da aprire): 'dentro', 'antenato' o ''.
   function percorsoEDatiFilo(percorso, ctx) {
