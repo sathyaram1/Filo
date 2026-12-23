@@ -31,6 +31,7 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
     const vivi = new Set(['ms-teams', 'spotify']);
     globalThis.SN_BATTERIA_MAIN._perProve.usaComputer({
       nuclei: 4,
+      pannello: a.pannello,
       async misura() {
         giro += 1;
         globalThis.__bat.misure += 1;
