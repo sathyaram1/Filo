@@ -2291,6 +2291,16 @@
       attesaTasti(modificatoriPremuti(e));
     }, true);
     window.addEventListener('blur', fermaRegistrazione);
+    Combinazioni.init({
+      box: $('scorciatoieFilo'), mostraTasti, creaAttesa, chiediTasti, altroAscolto: fermaRegistrazione,
+      // La mappa salvata, o null se non si è potuta scrivere.
+      async salva(cambio) {
+        const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { combinazioni: cambio } })).catch(() => null);
+        if (!r || !r.ok || !r.settings) return null;
+        flashSaved('scorciatoieHint');
+        return r.settings.combinazioni || {};
+      },
+    });
     $('scorciatoieRipristina').addEventListener('click', () => {
       salvaMappaScorciatoie(Object.fromEntries(window.SN_TASTI.AZIONI_FILO.map((a) => [a.id, ''])));
     });
