@@ -179,6 +179,46 @@ test('se anche la personale rifiuta, risale l’errore della personale e il rifi
   assert.equal(refusals[0].status, 401);
 });
 
+// #3460 — la chiave personale spenta mentre Filo stava fermo: chi tiene le chiavi ne porta una nuova, o dice perché no.
+test('401 sulla personale: la stessa richiesta riparte con la chiave nuova', async () => {
+  const chieste = [];
+  Object.assign(globalThis.SN_WALLET_MAIN, {
+    chiaveRifiutata: async (k) => { chieste.push(k); return { key: 'sk-or-v1-nuova' }; },
+    keySourceOf: async (k) => (k === OWN ? 'own' : 'personal'),
+  });
+  statusFor = { [PERSONAL]: 401 };
+  const r = await P.complete({ apiKey: PERSONAL, model: 'm', messages: [] });
+  assert.equal(r.text, 'ok');
+  assert.deepEqual(calls.map((c) => c.key), [PERSONAL, 'sk-or-v1-nuova']);
+  assert.equal(r.keyUsed, 'sk-or-v1-nuova');
+  assert.equal(r.usage.keySource, 'personal');
+  assert.equal(r.keyFallback, null);
+  // Lo stesso nel ripiego dalla chiave propria.
+  calls = [];
+  statusFor = { [OWN]: 402, [PERSONAL]: 401 };
+  const f = await P.complete({ apiKey: OWN, model: 'm', messages: [] });
+  assert.deepEqual(calls.map((c) => c.key), [OWN, PERSONAL, 'sk-or-v1-nuova']);
+  assert.equal(f.keyUsed, 'sk-or-v1-nuova');
+  assert.equal(f.keyFallback.status, 402);
+  assert.equal(refusals[0].served, true);
+  assert.deepEqual(chieste, [PERSONAL, PERSONAL], 'mai per la chiave propria');
+});
+
+test('401 sulla personale senza un posto: l\'errore dice perché, e nel ripiego resta quello della chiave propria', async () => {
+  const frase = 'Non usavi Filo da un po’: sei in lista.';
+  globalThis.SN_WALLET_MAIN.chiaveRifiutata = async () => ({ frase });
+  statusFor = { [PERSONAL]: 401, [OWN]: 401 };
+  await assert.rejects(P.complete({ apiKey: PERSONAL, model: 'm', messages: [] }), (e) => e.code === 'NO_API_KEY' && CE.friendly(e).includes(frase));
+  await assert.rejects(P.complete({ apiKey: OWN, model: 'm', messages: [] }), (e) => e.status === 401 && e.keySource === 'own');
+  assert.equal(refusals.length, 1);
+  assert.equal(refusals[0].served, false);
+  // Il rifiuto ha un'altra causa: risale com'è, senza un secondo tentativo.
+  globalThis.SN_WALLET_MAIN.chiaveRifiutata = async () => null;
+  calls = [];
+  await assert.rejects(P.complete({ apiKey: PERSONAL, model: 'm', messages: [] }), (e) => e.status === 401);
+  assert.deepEqual(calls.map((c) => c.key), [PERSONAL]);
+});
+
 test('senza tenutario delle chiavi (contesti senza portafoglio) il provider si comporta come prima', async () => {
   delete globalThis.SN_WALLET_MAIN;
   statusFor = { [OWN]: 401 };
