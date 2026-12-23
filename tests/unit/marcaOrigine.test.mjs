@@ -59,7 +59,7 @@ test('su Mac la marca passa da xattr sul file finale; un xattr che manca non rom
   assert.match(args[2], /^0081;[0-9a-f]+;Filo;$/);
   assert.equal(args[3], '/Users/a b/Downloads/setup.exe');
 
-  const fallita = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: (_c, _a, cb) => cb(new Error('ENOENT')) });
+  const fallita = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: (_c, _a, _o, cb) => cb(new Error('ENOENT')) });
   assert.equal(fallita, false);
   const esplosa = await DL.marcaOrigine('/x', {}, { platform: 'darwin', execFile: () => { throw new Error('spawn'); } });
   assert.equal(esplosa, false);
