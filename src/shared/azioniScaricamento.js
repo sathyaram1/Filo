@@ -69,7 +69,7 @@
   const voci = (ids) => ids.map(voce).filter((v) => v.label);
 
   const api = {
-    NOMI, rifacibile: (r) => rifacibile(r || {}), tasto: (r, o) => voci(tasto(r || {}, o)), pulsanti: (r, o) => voci(pulsanti(r || {}, o)),
+    NOMI, nonFinito: (r) => nonFinito(r || {}), rifacibile: (r) => rifacibile(r || {}), tasto: (r, o) => voci(tasto(r || {}, o)), pulsanti: (r, o) => voci(pulsanti(r || {}, o)),
   };
   global.SN_AZIONI_SCARICAMENTO = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
