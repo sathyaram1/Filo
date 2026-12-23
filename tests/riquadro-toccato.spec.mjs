@@ -4,22 +4,24 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
+import { chiudiAccanto, spiegazioneAccanto } from './helpers/chatAccanto.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { statoDi } from './helpers/riquadri.mjs';
 import { riquadriInRitardo } from './helpers/riquadriInRitardo.mjs';
 
-const RIQUADRO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
-  <p id="dentro">Testo dentro il riquadro toccato prima che arrivasse, lungo abbastanza da selezionarlo.</p>
+// `marca` distingue le righe di una tabella: la chat accanto resta la stessa da una all'altra.
+const testoDentro = (marca) => `Testo dentro il riquadro ${marca}`;
+const RIQUADRO = (marca = 'toccato') => `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
+  <p id="dentro">${testoDentro(marca)}, arrivato dopo il tocco e lungo abbastanza da selezionarlo.</p>
 </body></html>`;
 
 // La pagina crea il riquadro e lo tocca subito, nel modo detto da `strada`.
-const CORNICE = (strada) => `<!doctype html><html><body style="margin:0;padding:12px;font:16px sans-serif">
+const CORNICE = (strada, riquadro = RIQUADRO()) => `<!doctype html><html><body style="margin:0;padding:12px;font:16px sans-serif">
   <p id="fuori">Testo della pagina, fuori dal riquadro.</p>
   <script>
     const f = document.createElement('iframe');
     f.id = 'embed'; f.width = 600; f.height = 300;
     const strada = ${JSON.stringify(strada)};
-    if (strada === 'srcdoc') f.srcdoc = ${JSON.stringify(RIQUADRO)}; else f.src = '/riquadro/1';
+    if (strada === 'srcdoc') f.srcdoc = ${JSON.stringify(riquadro)}; else f.src = '/riquadro/1';
     // In un componente il load del riquadro non esce dalla sua radice: chi lo ospita non lo sente.
     if (strada === 'inUnComponente') document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'open' }).appendChild(f);
     else document.body.appendChild(f);
@@ -31,6 +33,20 @@ const CORNICE = (strada) => `<!doctype html><html><body style="margin:0;padding:
     // 'soloInserito': la pagina non lo tocca; in Privacy massima lo copre Filo appena entra.
   </script>
 </body></html>`;
+
+// Una tabella su un avvio solo: ogni riga corre anche se una prima è rossa, e il rosso le nomina tutte.
+async function perOgniRiga(app, righe, nome, prova) {
+  const rosse = [];
+  for (const riga of righe) {
+    try {
+      await test.step(nome(riga), async () => {
+        await chiudiAccanto(app);
+        await prova(riga);
+      });
+    } catch (e) { rosse.push(`${nome(riga)}: ${e && e.message}`); }
+  }
+  expect(rosse).toEqual([]);
+}
 
 async function protezione(openTab, modo) {
   const sec = await openTab('filo://security/');
@@ -72,8 +88,8 @@ async function apri(app, openTab, sito, strada) {
 }
 
 // SUCCESSO per chi usa il riquadro: il tasto destro lì dentro apre il menu di Filo, e Alt+E sul testo selezionato apre
-// la spiegazione lì dentro.
-async function filoNelRiquadro(app, page) {
+// la chat accanto alla pagina con la spiegazione di quel testo (#2259).
+async function filoNelRiquadro(app, page, marca) {
   const frame = page.frameLocator('#embed');
   await frame.locator('#dentro').click({ button: 'right' });
   const menu = menuDi(frame).locator('.sn-menu');
@@ -83,55 +99,14 @@ async function filoNelRiquadro(app, page) {
   await expect(menu).toBeHidden();
   const riquadro = page.frames().find((f) => f.parentFrame() === page.mainFrame());
   await frame.locator('#dentro').click({ clickCount: 3 });
-  expect(await riquadro.evaluate(() => String(getSelection()).trim())).toContain('Testo dentro il riquadro');
+  expect(await riquadro.evaluate(() => String(getSelection()).trim())).toContain(testoDentro(marca));
   await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
     for (const type of ['keyDown', 'keyUp']) wc.sendInputEvent({ type, keyCode: 'E', modifiers: ['alt'] });
   });
-  await expect.poll(async () => (await statoDi(app, page, '.sn-popup .sn-popup-title', riquadro))?.testo, { timeout: 8000 })
-    .toBe('Approfondimento');
+  await spiegazioneAccanto(app, testoDentro(marca));
 }
-
-async function toccatoConProtezione(app, openTab, modo, strada) {
-  if (modo !== 'default') await protezione(openTab, modo);
-  const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
-  try {
-    const page = await apri(app, openTab, sito, strada);
-    await filoNelRiquadro(app, page);
-    // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
-    if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
-  } finally { await sito.chiudi(); }
-}
-
-const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
-for (const [modo, nome] of [['default', 'Automatico'], ['off', 'Off']]) {
-  for (const strada of STRADE) {
-    test(`protezione ${nome}: riquadro dello stesso sito toccato con ${strada} prima che arrivi, dentro ci sono menu e Alt+E`, async ({ app, openTab }) => {
-      test.setTimeout(60_000);
-      if (modo !== 'default') await protezione(openTab, modo);
-      const sito = await riquadriInRitardo(CORNICE(strada), RIQUADRO);
-      try {
-        const page = await apri(app, openTab, sito, strada);
-        await filoNelRiquadro(app, page);
-      } finally { await sito.chiudi(); }
-    });
-  }
-}
-
-// #1726.1 — In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script.
-test('protezione Privacy massima: riquadro inserito da uno script e non toccato dalla pagina, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await toccatoConProtezione(app, openTab, 'privacy', 'soloInserito');
-});
-test('protezione Privacy massima: riquadro toccato con contentWindow prima che arrivi, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await toccatoConProtezione(app, openTab, 'privacy', 'contentWindow');
-});
-test('protezione Privacy massima: riquadro srcdoc toccato prima che arrivi, dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await toccatoConProtezione(app, openTab, 'privacy', 'srcdoc');
-});
 
 async function ospitatiNellaScheda(app, url) {
   return app.evaluate(({ webContents }, u) => {
@@ -140,10 +115,32 @@ async function ospitatiNellaScheda(app, url) {
   }, url);
 }
 
+const STRADE = ['contentWindow', 'contentDocument', 'postMessage', 'perIndice', 'scriptDiFilo', 'srcdoc', 'inUnComponente'];
+for (const [modo, nome, strade] of [
+  ['default', 'Automatico', STRADE],
+  ['off', 'Off', STRADE],
+  // #1726.1 — In Privacy massima Filo stesso tocca ogni riquadro inserito da uno script.
+  ['privacy', 'Privacy massima', ['soloInserito', 'contentWindow', 'srcdoc']],
+]) {
+  test(`protezione ${nome}: in un riquadro dello stesso sito toccato prima che arrivi, per ogni strada, ci sono menu e Alt+E`, async ({ app, openTab }) => {
+    test.setTimeout(180_000);
+    if (modo !== 'default') await protezione(openTab, modo);
+    await perOgniRiga(app, strade, (strada) => strada, async (strada) => {
+      const sito = await riquadriInRitardo(CORNICE(strada, RIQUADRO(strada)), RIQUADRO(strada));
+      try {
+        const page = await apri(app, openTab, sito, strada);
+        await filoNelRiquadro(app, page, strada);
+        // Il riquadro che la pagina non tocca l'ha toccato Filo: qui il menu l'ha portato chi lo ospita.
+        if (strada === 'soloInserito') expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+      } finally { await sito.chiudi(); }
+    });
+  });
+}
+
 // Un sito il cui riquadro dello stesso sito arriva in fretta col testo, toccato appena creato, con una risorsa lenta o
 // con regole strette sugli script.
-async function sitoConRiquadro({ immagineMs = 0, csp = '' } = {}) {
-  const corpo = RIQUADRO.replace('</body>', immagineMs ? `<img src="/immagine" width="10" height="10"></body>` : '</body>');
+async function sitoConRiquadro({ immagineMs = 0, csp = '', marca = 'toccato' } = {}) {
+  const corpo = RIQUADRO(marca).replace('</body>', immagineMs ? `<img src="/immagine" width="10" height="10"></body>` : '</body>');
   const server = createServer((req, res) => {
     const rispondi = (html, intestazioni = {}) => {
       try { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...intestazioni }); res.end(html); } catch (_) {}
@@ -166,8 +163,9 @@ const statoDelRiquadro = (page) => page.frames().find((f) => f.url().includes('/
   ?.evaluate(() => document.readyState).catch(() => '') ?? '';
 
 // #1726.1 — Filo arriva quando il documento c'è, non quando l'ultima risorsa è arrivata (o mai, se non arriva).
-async function menuConImmagineInArrivo(openTab, ms) {
-  const sito = await sitoConRiquadro({ immagineMs: ms });
+test('riquadro toccato con un\'immagine che non arriva mai: il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
+  test.setTimeout(60_000);
+  const sito = await sitoConRiquadro({ immagineMs: 600_000 });
   try {
     const page = await openTab(sito.url);
     await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('interactive');
@@ -176,33 +174,23 @@ async function menuConImmagineInArrivo(openTab, ms) {
     await expect(menuDi(frame).locator('.sn-menu')).toBeVisible({ timeout: 4000 });
     expect(await statoDelRiquadro(page), 'l\'immagine è ancora in arrivo').toBe('interactive');
   } finally { await sito.chiudi(); }
-}
-test('riquadro toccato con un\'immagine lenta (12 secondi): il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
-  test.setTimeout(60_000);
-  await menuConImmagineInArrivo(openTab, 12_000);
-});
-test('riquadro toccato con un\'immagine che non arriva mai: il menu di Filo c\'è mentre l\'immagine carica', async ({ openTab }) => {
-  test.setTimeout(60_000);
-  await menuConImmagineInArrivo(openTab, 600_000);
 });
 
 // #1726.1 — Chi ospita compila Filo da testo nel riquadro: le regole strette dei riquadri di posta ed editor non lo fermano.
-async function toccatoConRegole(app, openTab, csp) {
-  const sito = await sitoConRiquadro({ csp });
-  try {
-    const page = await openTab(sito.url);
-    await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('complete');
-    await filoNelRiquadro(app, page);
-    expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
-  } finally { await sito.chiudi(); }
-}
-test('riquadro toccato senza codice scritto come testo: dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await toccatoConRegole(app, openTab, "script-src 'self'");
-});
-test('riquadro toccato con i tipi fidati: dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
-  test.setTimeout(60_000);
-  await toccatoConRegole(app, openTab, "script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'");
+test('riquadro toccato con regole strette sugli script (niente codice come testo, tipi fidati): dentro ci sono menu e Alt+E', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await perOgniRiga(app, [
+    ['senza codice come testo', "script-src 'self'"],
+    ['coi tipi fidati', "script-src 'self'; require-trusted-types-for 'script'; trusted-types 'none'"],
+  ], ([marca]) => marca, async ([marca, csp]) => {
+    const sito = await sitoConRiquadro({ csp, marca });
+    try {
+      const page = await openTab(sito.url);
+      await expect.poll(() => statoDelRiquadro(page), { timeout: 15_000 }).toBe('complete');
+      await filoNelRiquadro(app, page, marca);
+      expect(await ospitatiNellaScheda(app, sito.url)).toBeGreaterThan(0);
+    } finally { await sito.chiudi(); }
+  });
 });
 
 // Il riquadro toccato ne tocca uno suo, anch'esso in arrivo: Filo arriva anche lì, passando da due genitori.
@@ -213,7 +201,7 @@ test('riquadro toccato dentro un riquadro toccato: anche il più interno ha il m
   const pagine = {
     '/': `<!doctype html><body style="margin:0">${crea('/figlio')}</body>`,
     '/figlio': `<!doctype html><body style="margin:0"><p>figlio</p>${crea('/nipote')}</body>`,
-    '/nipote': RIQUADRO,
+    '/nipote': RIQUADRO(),
   };
   const server = createServer((req, res) => {
     const html = pagine[req.url] || '';
@@ -237,7 +225,7 @@ test('riquadro toccato dentro un riquadro toccato: anche il più interno ha il m
 test('il riquadro toccato che cambia pagina ha di nuovo il menu di Filo, uno solo', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const sito = await riquadriInRitardo(CORNICE('contentWindow'),
-    RIQUADRO.replace('</body>', '<a id="via" href="/riquadro/2">avanti</a></body>'));
+    RIQUADRO().replace('</body>', '<a id="via" href="/riquadro/2">avanti</a></body>'));
   try {
     const page = await apri(app, openTab, sito, 'contentWindow');
     const frame = page.frameLocator('#embed');
