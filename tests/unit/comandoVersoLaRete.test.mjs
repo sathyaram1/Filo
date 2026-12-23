@@ -210,11 +210,12 @@ test('un programma di rete nominato e basta non fa dire che il sito non si legge
 });
 
 test('testi lunghi e annidati non rallentano la lettura', () => {
-  const t0 = Date.now();
-  for (const comando of [`x "git ${'-C '.repeat(400)}"`, `x "${'--a='.repeat(400)}"`, `ls | ${'%{'.repeat(2000)}curl x`, `x ${'('.repeat(2000)}`, `python -c "${"curl 'x' ".repeat(500)}"`]) {
-    for (const ctx of Object.values(SHELL)) leggi(comando, ctx);
-  }
-  assert.ok(Date.now() - t0 < 5000, `${Date.now() - t0} ms`);
+  const costo = costoInUnita(() => {
+    for (const comando of [`x "git ${'-C '.repeat(400)}"`, `x "${'--a='.repeat(400)}"`, `ls | ${'%{'.repeat(2000)}curl x`, `x ${'('.repeat(2000)}`, `python -c "${"curl 'x' ".repeat(500)}"`]) {
+      for (const ctx of Object.values(SHELL)) leggi(comando, ctx);
+    }
+  }, { tetto: 150 });
+  assert.ok(costo.entro, costo.come);
 });
 
 test('un programma di rete in un testo che non si sa dividere fa chiedere', () => {
