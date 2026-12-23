@@ -1374,6 +1374,12 @@
     if (vuole('doppioCtrl.acceso')) $('doppioCtrlAcceso').checked = window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).acceso;
     if (vuole('doppioCtrl.sogliaMs')) $('doppioCtrlSoglia').value = String(window.SN_DOPPIO_CTRL.normalizza(settings.doppioCtrl).sogliaMs);
     if (vuole('ricercaFilo.pausaMs')) $('ricercaFiloPausa').value = String(window.SN_CONST.opzioniRicercaFilo(settings.ricercaFilo).pausaMs);
+    const riflessione = window.SN_RIFLESSIONE.normalizza(settings.riflessione);
+    if (vuole('riflessione.acceso')) $('riflessioneAccesa').checked = riflessione.acceso;
+    if (vuole('riflessione.ora')) $('riflessioneOra').value = riflessione.ora;
+    if (vuole('riflessione.pausaMin')) $('riflessionePausa').value = String(riflessione.pausaMin);
+    if (vuole('riflessione.batteriaMin')) $('riflessioneBatteria').value = String(riflessione.batteriaMin);
+    if (vuole('riflessione.spesaMax')) $('riflessioneSpesa').value = String(riflessione.spesaMax);
 
     const terminal = settings.terminal || {};
     if (vuole('terminal.enabled')) $('terminalEnabled').checked = terminal.enabled === true;
