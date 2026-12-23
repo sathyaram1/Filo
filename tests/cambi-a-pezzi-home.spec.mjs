@@ -123,7 +123,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     const barrato = (sel) => rigaPop.locator(sel).first().evaluate((q) => getComputedStyle(q).textDecorationLine);
     await expect.poll(() => barrato('.dash-cambi-frase')).toContain('line-through');
     await expect.poll(() => barrato('.dash-altrui'), { message: 'il valore nel riquadro è barrato' }).toContain('line-through');
-    await expect.poll(async () => ((await pezzi(rigaPop.locator('.dash-cambi-frase'))) || { dentro: [] }).dentro.join(' ')).toContain(VALORE);
+    await expect.poll(async () => ((await pezzi(bolla, '.dash-cambi-pop .dash-cambi-riga .dash-cambi-frase')) || { dentro: [] }).dentro.join(' ')).toContain(VALORE);
     await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-segno-annullato.png' });
   } finally {
     await ripristina(app);
