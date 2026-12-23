@@ -759,10 +759,7 @@
       const letto = () => (mgRiservatiTetto.validity && mgRiservatiTetto.validity.badInput ? 'NaN' : mgRiservatiTetto.value);
       const salva = () => saveSessions({ riservatiTetto: letto() }, mgRiservatiTettoMsg);
       if (mgRiservatiTettoSave) mgRiservatiTettoSave.addEventListener('click', salva);
-      mgRiservatiTetto.addEventListener('input', () => {
-        tettoInScrittura = true;
-        setSessionsMsg(mgRiservatiTettoMsg, '', null);
-      });
+      mgRiservatiTetto.addEventListener('input', () => setSessionsMsg(mgRiservatiTettoMsg, '', null));
       mgRiservatiTetto.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || mgRiservatiTetto.disabled) return;
         e.preventDefault();
