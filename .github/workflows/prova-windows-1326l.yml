@@ -1,22 +1,25 @@
 # TEMPORANEO (#1326). Si toglie prima della consegna.
-name: Prova Windows 1326 h
+name: Prova Windows 1326 l
 on:
   push:
-    paths: ['.github/workflows/prova-windows-1326h.yml']
+    paths: ['.github/workflows/prova-windows-1326l.yml']
 permissions:
   contents: read
 concurrency:
-  group: prova-windows-1326h-${{ github.ref }}
+  group: prova-windows-1326l-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  safebrowse:
+  finale:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        macchina: [1, 2, 3, 4]
-        filtro: ['riquadro|Hugging|prima del verdetto|resta in caricamento', '.']
+        macchina: [1, 2, 3]
+        prove:
+          - 'tests/safebrowse.spec.mjs'
+          - 'tests/safebrowse.spec.mjs -g finestrella|blob|caricamento --repeat-each=4'
+          - 'tests/safebrowse-segnali-pagina.spec.mjs tests/safebrowse-link-accorciati.spec.mjs'
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
@@ -28,8 +31,5 @@ jobs:
       - name: Prove
         env:
           FILO_TEST_SCALE: '1.25'
-        run: |
-          R=0
-          npx playwright test tests/safebrowse.spec.mjs -g "${{ matrix.filtro }}" --workers=1 --retries=0 --reporter=list || R=1
-          find test-results -name 'uscita-app*' -path '*attachments*' -exec sh -c 'echo "=== $1"; tail -150 "$1"' _ {} \;
-          exit $R
+          PROVE: ${{ matrix.prove }}
+        run: npx playwright test $PROVE --workers=1 --retries=0 --reporter=list
