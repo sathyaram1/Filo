@@ -29,7 +29,7 @@
         aiuto: 'un\'ora, per esempio 22:00 (la riflessione parte alla prima pausa dopo quest\'ora)',
         keys: ['ora_riflessione', 'ora della riflessione', 'orario della riflessione', 'riflessione dopo le', 'riflessione.ora'],
         build(v) {
-          const ora = R().oraDaTesto(v);
+          const ora = global.SN_CORSIA_VELOCE.oraSola(v);
           return ora ? { partial: partial('ora', ora), label: `Riflessione dopo le → ${ora}` } : null;
         },
       },
