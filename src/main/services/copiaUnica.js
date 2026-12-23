@@ -49,6 +49,38 @@ function immagine(png, { src = '', alt = '', dentro = '' } = {}) {
   return { testo: html ? String(src).trim() : '', html, immagine: png };
 }
 
+/** Una copia fatta da una voce del main (barra, avvisi, menu di riserva): negli appunti e nella cronologia di quella finestra. */
+async function copia(contenuto, win = null) {
+  if (!(await scrivi(contenuto))) return false;
+  const { testo = '', html = '', immagine: png = null } = contenuto;
+  const voce = png ? { type: 'image', dataUrl: `data:image/png;base64,${png.toString('base64')}`, description: '', html } : { type: 'text', text: testo, html };
+  try { await require('./guardiaAppunti').registra(voce, win); } catch (e) { console.warn('[appunti] cronologia:', e?.message || e); }
+  return true;
+}
+
+const COPIA_NATIVA_MS = 1000;
+const fra = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * «Copia immagine» fatta dal browser (il menu di riserva, dove il content script non c'è): non dice quando ha finito e
+ * non mette l'indirizzo. Si aspetta che gli appunti cambino, poi si riscrivono con tutte le forme.
+ */
+async function completaImmagine(copiaNativa, { src = '', alt = '', dentro = '' } = {}, win = null) {
+  const G = require('./guardiaAppunti');
+  const firma = async () => { const f = await G.fotoDiSistema(); return JSON.stringify([f.tipi, f.testo, await f.html()]); };
+  if (!forme().diImmagine(src)) { copiaNativa(); return false; }
+  return G.mentreScrivo(async () => {
+    const prima = await firma();
+    copiaNativa();
+    const fine = Date.now() + COPIA_NATIVA_MS;
+    while (Date.now() < fine && (await firma()) === prima) await fra(40);
+    const { f, d } = await negliAppunti();
+    if (!d.immagine || !d.immagini.some((i) => i.src === src)) return false;
+    const png = await f.immagine();
+    return png ? copia(immagine(png, { src, alt, dentro }), win) : false;
+  });
+}
+
 const elenco = (o, v) => (Object.values(o).includes(v) ? v : '');
 /** Il tipo di campo e la forma chiesti da una pagina, solo se sono dei nostri. */
 const campoValido = (v) => elenco(forme().CAMPO, v) || forme().CAMPO.SEMPLICE;
