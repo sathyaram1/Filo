@@ -520,7 +520,7 @@ function scansioneMac(righe) {
       viste.push({ ssid: c._name, segnale: dbm(c.spairport_signal_noise), sicurezza: sicurezza(c.spairport_security_mode), ...bandeDa([bandaAttuale]) });
     }
     for (const r of Array.isArray(i && i.spairport_airport_other_local_wireless_networks) ? i.spairport_airport_other_local_wireless_networks : []) {
-      if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode) });
+      if (r && !nascosto(r._name)) viste.push({ ssid: r._name, segnale: dbm(r.spairport_signal_noise), sicurezza: sicurezza(r.spairport_security_mode), ...bandeDa([banda(r.spairport_network_channel)]) });
     }
   }
   // Tutti i nomi nascosti (manca il permesso della posizione): la scansione non dice niente, nessuna rete è lontana.
