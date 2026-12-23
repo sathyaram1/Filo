@@ -514,8 +514,8 @@ async function righe(incognito) {
 }
 
 // ── Il diario nel quaderno delle memorie (#1563.2): l'utente lo legge, lo corregge e lo toglie ─────────────
-// Le righe che il modello ha davanti, dalla più vecchia, ognuna col punto del filo da cui comincia (il primo messaggio
-// dell'utente fra i suoi, o il primo che c'è).
+// Le righe che il modello ha davanti, dalla più vecchia, ognuna coi suoi punti del filo in ordine di tempo: da quale
+// cominciare lo sceglie la pagina, come per una riga della memoria.
 async function diario(incognito = null) {
   incognito = inIncognito(incognito);
   const v = await vive(incognito);
