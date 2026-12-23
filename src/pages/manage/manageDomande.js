@@ -335,6 +335,7 @@
       if (o && o.testo) sotto.push(`scelta: ${o.testo}`);
       const da = principioUsato(d);
       if (da) sotto.push(`principio di ${da}`);
+      else if (fuoriElenco(d)) sotto.push('fuori dall’elenco');
       const attuata = attuataDa(d);
       if (attuata) sotto.push(`attuata da ${attuata.num || 'un lavoro fuso'}`);
     } else if (tab === 'domande-smistamento') {
