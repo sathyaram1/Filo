@@ -143,8 +143,8 @@ export function cosaManca(uscita) {
   return [...new Set(trovati)];
 }
 
-/** La pausa prima del lancio `n` (il 429 passa col tempo, non col numero di richieste). PURA. */
-export const pausaPrimaDi = (n) => Math.min(5 * n, 30) * 1000;
+/** La pausa dopo il lancio `n` (il 429 passa col tempo, non col numero di richieste). PURA. */
+export const pausaDopo = (n, massima = 30) => Math.min(5 * n, massima) * 1000;
 
 /** I telefoni pronti da `adb devices`, e gli altri con lo stato che li ferma. PURA. */
 export function leggiTelefoni(uscita) {
