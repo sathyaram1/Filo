@@ -64,15 +64,43 @@
     /(?<![\p{L}\p{N}])[@#][\p{L}\p{N}_]+/gu,
     /`[^`\n]+`/g,
     /(?<![\p{L}\p{N}@])[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+\/\S*/gu,
-    /(?<![\p{L}\p{N}@._%+-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+(?!x+(?![\p{L}\p{N}]))\p{Ll}{2,}(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])/gu,
+    DOMINIO,
     ...ZONE_DI_FILO,
   ];
-  function zoneDi(testo, lista) {
+  function zoneDi(testo, lista, attaccati = null) {
     const out = [];
-    for (const re of lista) for (const m of String(testo ?? '').matchAll(re)) out.push([m.index, m.index + m[0].length]);
+    for (const re of lista) {
+      for (const m of String(testo ?? '').matchAll(re)) {
+        if (re === DOMINIO && attaccati && attaccati.has(m.index)) continue;
+        out.push([m.index, m.index + m[0].length]);
+      }
+    }
     return out;
   }
-  const zoneEscluse = (testo) => zoneDi(testo, ZONE);
+  // `attaccati`: dove cominciano le forme di dominio che sono una frase senza lo spazio dopo il punto (#1690.1).
+  const zoneEscluse = (testo, attaccati = null) => zoneDi(testo, ZONE, attaccati);
+
+  // Le forme di dominio che potrebbero essere due parole: «sono stnaco.no grazie». Se lo sono lo dice il main
+  // (puntoAttaccato.js); qui si tolgono quelle che il testo intorno dà già per indirizzi: sole sulla riga, dopo «su» o
+  // «sito», dentro un percorso, con una porta.
+  const ANNUNCIA_SITO = /(?:^|[^\p{L}])(?:su|sul|sito|dominio|indirizzo|link|visita|apri|website|site|visit|open|on)[ :]+["'“«(]?$/iu;
+  function puntiStretti(testo) {
+    testo = String(testo ?? '');
+    const out = [];
+    for (const m of testo.matchAll(DOMINIO)) {
+      const nome = m[0];
+      const start = m.index;
+      const end = start + nome.length;
+      if (nome.indexOf('.') !== nome.lastIndexOf('.')) continue;
+      if (/[/\\]/.test(testo[start - 1] || '') || /^[:?#/\\=]\S/.test(testo.slice(end, end + 2))) continue;
+      const riga = testo.lastIndexOf('\n', start - 1) + 1;
+      const fine = testo.indexOf('\n', end);
+      if (!conContenuto(testo.slice(riga, start)) && !conContenuto(testo.slice(end, fine < 0 ? testo.length : fine))) continue;
+      if (ANNUNCIA_SITO.test(testo.slice(Math.max(riga, start - 20), start))) continue;
+      out.push({ start, end, nome });
+    }
+    return out;
+  }
 
   function parole(testo) {
     const out = [];
