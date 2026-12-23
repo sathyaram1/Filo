@@ -46,7 +46,7 @@ test('la riga del cambio nella coda della home tiene il valore nel riquadro: nat
       dentro: [STILE],
       // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
       fuori: expect.stringMatching(/^(?!.*(?:verificato|»))stile dell'agente: {2}· da\S* \S/),
-      filo: '3px',
+      filo: expect.stringMatching(TRE_PX),
     });
   };
   await guarda('appena nato');
@@ -99,7 +99,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
       await expect.poll(() => pezzi(frase), { message: quando, timeout: 8_000 }).toMatchObject({
         dentro: expect.arrayContaining([expect.stringContaining(VALORE)]),
         fuori: expect.stringMatching(/^(?!.*(?:controllato|fornitore-nuovo))modello per «[^»]+»: /),
-        filo: '3px',
+        filo: expect.stringMatching(TRE_PX),
       });
     };
     await guarda('con la frase arrivata con l\'azione');
