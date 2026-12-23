@@ -40,7 +40,7 @@
     if (s > 0) parti.push(s === 1 ? 'la scheda chiusa' : `le ${s} schede chiuse`);
     return parti.length ? parti.join(' e ') : 'le pagine visitate';
   }
-  function aPezzi(icon, pezzi, resto) {
+  function aPezzi(pezzi, resto) {
     const parti = [];
     for (const p of pezzi) {
       if (p === '' || p == null) continue;
