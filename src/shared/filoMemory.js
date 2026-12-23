@@ -517,14 +517,15 @@
     ];
   }
 
-  async function findLines(frase) {
+  // La stessa regola per la memoria e per il diario delle conversazioni.
+  function cercaFra(tutte, frase) {
     const norma = (s) => String(s == null ? '' : s).replace(/^\s*[-•*]\s+/, '').replace(/\s+/g, ' ').trim().toLowerCase();
     const cerca = norma(frase);
     if (!cerca) return [];
-    const tutte = await tutteLeRighe();
     const uguali = tutte.filter((r) => norma(r.testo) === cerca);
     return uguali.length ? uguali : tutte.filter((r) => norma(r.testo).includes(cerca));
   }
+  const findLines = async (frase) => cercaFra(await tutteLeRighe(), frase);
 
   // Le righe che ci sono ancora fra quelle che un popup ha mostrato, per testo.
   async function linesWithText(testi) {
