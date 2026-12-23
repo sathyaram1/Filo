@@ -49,6 +49,10 @@ test('su Mac una combinazione della barra dei menu si rifiuta', () => {
   assert.match(C.testoRifiuto(r, MAC), /Cmd\+Q è già in uso \(chiude Filo\)/);
 });
 
+test('su Windows Ctrl+Alt è AltGr e scrive caratteri: si rifiuta col motivo', () => {
+  assert.match(C.testoRifiuto(C.rifiuto('copy', 'Ctrl+Alt+J', {}, PC), PC), /AltGr/);
+});
+
 test('due azioni si scambiano le combinazioni in una richiesta sola, e una rifiutata tiene la sua', () => {
   const ora = { copy: 'Alt+J', search: 'Alt+K' };
   assert.deepEqual(C.daScrivere({ copy: 'Alt+K', search: 'Alt+J' }, ora, PC),
