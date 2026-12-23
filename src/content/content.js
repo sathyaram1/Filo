@@ -2573,7 +2573,7 @@
       label: I18n.t('menu_valuta'),
       onClick: () => {
         if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-        if (!IS_SUBFRAME) { Sidebar.valuta({ campo, testo: SpellCheck.testoDelCampo(campo) }); return; }
+        if (!IS_SUBFRAME) { valutaCampo(campo); return; }
         // Il campo lo ritrova la pagina dal fuoco: il ponte fra i riquadri non porta elementi.
         try { campo.focus({ preventScroll: true }); } catch (_) {}
         openSurface('valuta', () => {});
