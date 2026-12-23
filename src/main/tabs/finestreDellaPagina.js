@@ -370,6 +370,7 @@ class FinestreDellaPagina {
   // Posta, telefono e SMS chiesti da una pagina: col blocco dei popup acceso partono solo da un gesto, come le finestre.
   // `navigazione`: la navigazione è già partita, e il gesto che la porta Permessi l'ha messo da parte.
   _esternoDallaPagina(wc, tabId, url, referrer, { navigazione = false } = {}) {
+    if (wc._filoInGiudizio) { wc._filoInGiudizio.aspetta(() => this._esternoDallaPagina(wc, tabId, url, referrer, { navigazione })); return; }
     const invito = Boolean(globalThis.SN_WALLET?.isInviteDeepLink?.(url));
     if (!invito && !isOsDelegatedScheme(url)) {
       // Il clic dell'utente su un indirizzo fermato (zoommtg:, ms-teams:…) lo dice (#482); la pagina da sola resta muta.
