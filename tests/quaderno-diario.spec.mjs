@@ -288,9 +288,8 @@ test('in chat: se dal diario se ne va più di quello che si è detto, Filo chied
     expect(await sezione(app)).toMatch(/mail al notaio[^]*mail al relatore/);
 
     expect(lunga.length).toBeGreaterThan(1100);
+    await modelloFinto(app, [usa('correggi', { testo: 'Pepe', nuovo: lunga }), { text: 'Va bene.' }]);
     await chiedi(casa, 'correggi Pepe');
-    await bolla(casa, 'Aspetto ancora.');
-    console.log('DBG', (await chiamateAlModello(app)).map((c) => messaggio(c.slice(-2)).slice(-900)).join('\n----\n'));
     await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('e poi ancora');
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'ok');
