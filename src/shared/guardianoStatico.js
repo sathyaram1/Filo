@@ -24,7 +24,7 @@
     const oggetto = !!x && typeof x === 'object';
     const v = testo(oggetto ? x.valore : x).trim();
     const password = (oggetto && !!x.password) || PASSWORD_NOTE.has(v);
-    return { v, min: password ? PASSWORD_MIN : SEGRETO_MIN, attaccata: password && alnumMinuscolo(v).length < SEGRETO_MIN };
+    return { v, min: password ? PASSWORD_MIN : SEGRETO_MIN, attaccata: password && v.length < SEGRETO_MIN };
   }
 
   // Qui NON si indovina se un codice è una credenziale: si riconoscono solo le
