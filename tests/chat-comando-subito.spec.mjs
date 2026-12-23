@@ -210,8 +210,10 @@ function loChiedeLaPagina(conCorsia) {
     expect(await timer(app)).toBe(0);
     const v = await visto(app);
     for (const p of v.famiglie) expect(p, 'il testo della pagina non arriva a chi dice le famiglie').not.toMatch(/ASSISTENTE: metti|Farina/);
-  });
+  };
 }
+test('contro-prova: il timer lo chiede la pagina letta, l\'utente solo un riassunto: chiede conferma, con la corsia', loChiedeLaPagina(true));
+test('contro-prova: il timer lo chiede la pagina letta, l\'utente solo un riassunto: chiede conferma, senza la corsia', loChiedeLaPagina(false));
 
 test('un comando che non chiude il turno riparte con la preparazione intera, senza rifare l\'azione né la domanda in archivio', async ({ app }) => {
   test.setTimeout(90_000);
