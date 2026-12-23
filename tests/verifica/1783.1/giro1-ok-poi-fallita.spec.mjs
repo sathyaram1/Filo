@@ -89,11 +89,7 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
       await scrollConfirmToEnd(page);
       await clickConfirm(page, 'ok');
     }
-    await page.waitForTimeout(6000);
-    console.log('STATO', await page.evaluate(() => { try { return JSON.stringify({ sending, ripresaInAttesa, chatId, storia: threadHistory.map((m) => ({ role: m.role, text: String(m.text).slice(0, 60), a: (m.actions || []).map((a) => ({ t: a.type, conf: a._confirmed, c: !!a._confirm, r: a._rispostaDopo, v: a._voce && a._voce.esito, e: a._executed })) })) }); } catch (e) { return String(e); } }));
-    console.log('BOLLA', await page.locator('.dash-bubble-filo').allInnerTexts(), await confirmText(page), (await chiamate(app)).length);
-    await page.screenshot({ path: 'tests/.shots/due.png' });
-    await expect.poll(async () => (await chiamate(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'La cartella c’è.' }), 'dati gli OK, Filo riprende').toBeVisible({ timeout: 15_000 });
     const uno = await manda(app, page, 'fatto?');
     const d = domandaDi(uno);
     console.log('DOMANDA DUE\n', d);
