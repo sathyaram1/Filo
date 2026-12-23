@@ -9,6 +9,7 @@ on:
   push:
     paths:
       - '.github/workflows/verifica-powershell.yml'
+      - 'src/main/services/batteriaSistema.js'
       - 'src/main/services/bluetoothNuovi.js'
       - 'src/main/services/comandiSistema.js'
       - 'src/main/services/iconeDesktop.js'
