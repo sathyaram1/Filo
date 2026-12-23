@@ -363,81 +363,173 @@
   const TIPI_COMANDO = Object.freeze([...Object.keys(TIPI_FISSI), 'fiducia', 'spedisceDelicato']);
   // Il comando è uno solo: niente altro gli gira accanto che il titolo non direbbe.
   const uno = (c) => !/[;|&`\r\n]|\$\(/.test(c.replace(/"[^"$`]*"|'[^']*'/g, ''));
-  const daAmministratore = (c) => /(?:^|[;&|]\s*)(?:sudo|doas|gsudo|runas)\b/i.test(c);
+  const lista = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+  // Il titolo senza pezzi di testo spezzati: chi lo legge a pezzi trova solo testo, dato, testo.
+  const cuci = (pezzi) => pezzi.reduce((out, x) => {
+    if (typeof x === 'string' && typeof out[out.length - 1] === 'string') out[out.length - 1] += x; else out.push(x);
+    return out;
+  }, []);
+
+  // Gli effetti di costo 4 che un comando può avere insieme (`rm -rf vecchi; bash scaricato.sh`): ognuno porta la sua frase
+  // e le sue parole, e il riquadro li dice tutti. Taciuto uno, si scrive «elimina vecchi» e parte anche l'altro.
+  function effettoCancella(x, solo) {
+    const voci = lista(x.voci).filter((v) => v.nome);
+    const altri = Number(x.altri) || 0;
+    const n = voci.length + altri;
+    const base = { tipo: 'cancella', ok: 'Cancella per sempre', annulla: 'Non cancellare', cosa: 'questa cancellazione', chiaro: !!x.completo && solo };
+    const anche = solo ? '' : 'Il comando fa anche altro';
+    if (x.completo && n === 1 && voci[0].jolly && voci[0].cartella) {
+      const v = voci[0];
+      const p = parolaDistintiva(nomeDi(v.cartella));
+      return { ...base, frase: conDato(`Cancellare per sempre «${t(v.nome, TETTO_NOME)}» nella cartella «`, nomeDi(v.cartella) || v.cartella, '»', p), parole: `elimina in ${p}`, fatti: [`In ${v.cartella}`, anche] };
+    }
+    if (x.completo && n === 1 && voci.length) {
+      const r = perNome('Cancellare per sempre ', voci[0], '');
+      return { ...base, frase: r.titolo, parole: r.parole, fatti: [...fattiDiUnaVoce(voci[0]), anche] };
+    }
+    const righe = voci.length ? [...righeDeiFile(voci), altri ? `E altri ${altri}` : ''] : [];
+    if (x.completo && n > 1 && !voci.some((v) => v.jolly)) {
+      return { ...base, frase: ['Cancellare per sempre ', { dato: `${n} elementi` }], parole: `elimina ${n} elementi`, fatti: [...righe, anche] };
+    }
+    return { ...base, chiaro: false, frase: ['Cancellare per sempre dei ', { dato: 'file' }], parole: 'elimina file', fatti: righe.length ? ['Fra questi:', ...righe] : [] };
+  }
+  function effettoIngresso(porte) {
+    const base = { tipo: 'ingresso', ok: 'Scrivi', cosa: 'questa scrittura' };
+    if (porte.length > 1) {
+      return { ...base, frase: ['Scrivere in ', { dato: `${porte.length} file` }, ' che decidono chi entra o cosa parte'], fatti: porte.map((f) => f.percorso), parole: `scrivi ${porte.length} file` };
+    }
+    const nome = nomeDi(porte[0].percorso);
+    const p = daScrivere(nome);
+    return { ...base, frase: conDato('Scrivere in «', nome, '»', p), fatti: fattiIngresso(porte[0]), parole: `scrivi ${p}` };
+  }
+  function effettoFiducia(chi) {
+    const base = { tipo: 'fiducia' };
+    const dopo = `Col tuo sì, da lì in poi ${chi.length === 1 ? 'il suo codice ti chiede' : 'il loro codice ti chiede'} come il tuo`;
+    if (chi.length > 1) {
+      return { ...base, frase: ['Far partire codice di ', { dato: `${chi.length} autori` }, ' per la prima volta'], fatti: [...righeCitate('', chi.map((f) => f.nome || nomeDi(f.file) || 'un file scaricato')), dopo], parole: `esegui ${chi.length} autori` };
+    }
+    if (!chi[0].nome) {
+      const nome = nomeDi(chi[0].file) || 'file';
+      const p = parolaDistintiva(nome);
+      return { ...base, frase: conDato('Far partire per la prima volta un file scaricato, «', nome, '»', p), fatti: ['Da lì in poi questo file ti chiede come il tuo codice'], parole: `esegui ${p}` };
+    }
+    const p = daScrivere(chi[0].nome);
+    return { ...base, frase: conDato('Far partire codice di ', chi[0].nome, ' per la prima volta', p), fatti: [dopo], parole: `esegui ${p}` };
+  }
+  function effettoManda(delicati, sito) {
+    const nome = delicati.length === 1 ? nomeDi(delicati[0]) : '';
+    const dove = t(sito, TETTO_NOME).toLowerCase();
+    const rischio = 'È un file di chiavi o password, o ne contiene: chi lo riceve può usarle al posto tuo';
+    const base = { tipo: 'spedisceDelicato', ok: 'Manda', cosa: 'questo invio', fatti: [nome && cartellaDi(delicati[0]) ? `In ${cartellaDi(delicati[0])}` : '', rischio] };
+    if (dove) return { ...base, frase: [`Mandare ${nome ? `«${t(nome, TETTO_NOME)}»` : 'dei file delicati'} a `, { dato: dove }], parole: `manda a ${dove}` };
+    const p = nome ? daScrivere(nome) : 'file delicati';
+    // Chi riceve non si sa: il solo posto dove cercarlo è il comando, e sta in vista.
+    return { ...base, aperto: true, frase: nome ? conDato('Mandare «', nome, '» a un altro computer', p) : ['Mandare dei ', { dato: p }, ' a un altro computer'], parole: `manda ${p}` };
+  }
+  // «Cancellare per sempre «vecchi» e far partire codice di …»: il primo tiene la maiuscola, gli altri si attaccano.
+  const attacca = (s) => (/^e/i.test(s) ? ' ed ' : ' e ');
+  function insieme(effetti) {
+    const frase = effetti.flatMap((e, i) => {
+      if (!i) return e.frase;
+      const prima = String(e.frase[0]);
+      return [`${attacca(prima)}${prima.charAt(0).toLowerCase()}${prima.slice(1)}`, ...e.frase.slice(1)];
+    });
+    return { frase, parole: effetti.map((e, i) => `${i ? attacca(e.parole).slice(1) : ''}${e.parole}`).join(' ') };
+  }
 
   // `tipo` = il perché del costo (MOTIVI_COSTO), `motivo` la sua frase; `digita` = questa volta si chiedono le parole.
-  // `cancella` = { voci, altri, completo } coi fatti dal disco; `ingressi`, `fiducia`, `esce`, `cestino`, `installati`,
-  // `clonati` dalla mappa dei costi; `pezzo` = quello che Filo non riconosce, `ignotoForte` se per quello non sa se si disfa.
-  // `chiaro` = titolo e fatti dicono già tutto: il comando si chiude dietro il rimando e l'agente pulito non serve;
-  // altrove, se chi chiede ce l'ha (`conSpiega`: mai per un comando scritto a mano), `spiega` riserva la sua riga.
+  // `cancella` = { voci, altri, completo } coi fatti dal disco; `ingressi`, `fiducia`, `esce`, `delicati`, `cestino`,
+  // `installati`, `lanciati`, `clonati`, `admin` dalla mappa dei costi; `pezzo` = quello che Filo non riconosce,
+  // `ignotoForte` se per quello non sa se si disfa. `chiaro` = titolo e fatti dicono già tutto: niente agente pulito.
+  // Il comando sta in vista solo dove nessuno lo dice a parole: né il titolo, né la riga che lo spiega (`conSpiega`).
   function comando({
     comando: cmd = '', cartella = '', relativi = null, tipo = '', motivo = '', avvertenza = '', digita = false, cancella = null,
-    ingressi = [], fiducia: autori = [], esce = [], cestino = [], sito = '', installati = [], clonati = [], pezzo = '', ignotoForte = false, conSpiega = false,
+    ingressi = [], fiducia: autori = [], esce = [], delicati = [], cestino = [], sito = '', installati = [], lanciati = [], clonati = [],
+    admin = false, pezzo = '', ignotoForte = false, conSpiega = false, perimetro = null,
   } = {}) {
     const c = String(cmd || '').trim();
-    const conCartella = (relativi === null ? usaPercorsiRelativi(c) : relativi) && cartella;
-    const lista = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+    // Un commento non è un comando: «rm "Tesi" # copia vecchia» non cancella «copia» né «vecchia».
+    const pulita = misura('senzaCommenti', c, (f) => f(c, perimetro).trim());
+    const solo = uno(pulita);
+    const conCartella = (relativi === null ? usaPercorsiRelativi(pulita) : relativi) && cartella;
     const usciti = lista(esce);
     const nelCestino = lista(cestino);
     const chi = lista(autori);
-    const sudo = daAmministratore(c) ? 'Con i permessi di amministratore' : '';
-    const coda = (salta) => [
-      avvertenza,
-      salta !== 'esce' && usciti.length ? `${usciti.length === 1 ? 'Il file che esce' : 'I file che escono'}: ${elencoCitato(usciti)}` : '',
-      nelCestino.length ? `Prima ${nelCestino.length === 1 ? 'va' : 'vanno'} nel cestino, perché il comando l${nelCestino.length === 1 ? 'o' : 'i'} sostituirebbe: ${elencoCitato(nelCestino)}` : '',
-      salta !== 'fiducia' && chi.length ? `Lancia per la prima volta codice di ${elencoCitato(chi.map((f) => f.nome || 'un file scaricato'))}` : '',
+    const sudo = admin ? 'Con i permessi di amministratore' : '';
+    const fai = ({ fatti = [], esceDetto = false, chiaro = false, aperto = false, cosa = 'questo comando', ok = 'Esegui', annulla, titolo, ...r }) => {
+      const coda = [
+        avvertenza,
+        ...(!esceDetto && usciti.length ? righeCitate(usciti.length === 1 ? 'Il file che esce' : 'I file che escono', usciti) : []),
+        ...(nelCestino.length ? righeCitate(`Prima ${nelCestino.length === 1 ? 'va' : 'vanno'} nel cestino, perché il comando l${nelCestino.length === 1 ? 'o' : 'i'} sostituirebbe`, nelCestino) : []),
+      ];
+      const spiega = !chiaro && conSpiega;
+      return {
+        ...riquadro({ ...r, titolo: cuci(titolo), fatti: [...fatti, ...coda], ok, annulla, cosa, comando: c }),
+        ...(aperto || (!chiaro && !spiega) ? { comandoAperto: true } : {}),
+        ...(spiega ? { spiega: true } : {}),
+        // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
+        ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`) } : {}),
+      };
+    };
+
+    const cancellati = cancella ? lista(cancella.voci).map((v) => v.nome) : [];
+    const porte = lista(ingressi).filter((f) => f.percorso && !cancellati.includes(nomeDi(f.percorso)));
+    const segreti = lista(delicati).length ? lista(delicati) : tipo === 'spedisceDelicato' ? usciti : [];
+    const effetti = [
+      ...(cancella ? [effettoCancella(cancella, solo)] : []),
+      ...(porte.length ? [effettoIngresso(porte)] : []),
+      ...(chi.length ? [effettoFiducia(chi)] : []),
+      ...(segreti.length || tipo === 'spedisceDelicato' ? [effettoManda(segreti, sito)] : []),
     ];
-    const fai = ({ fatti = [], salta = '', chiaro = false, spiega = !chiaro, cosa = 'questo comando', ok = 'Esegui', annulla, ...r }) => ({
-      ...riquadro({ ...r, fatti: [...fatti, ...coda(salta)], ok, annulla, cosa, comando: c }),
-      ...(chiaro ? {} : { comandoAperto: true }),
-      ...(spiega && conSpiega ? { spiega: true } : {}),
-      // La cartella è un fatto a parte: il suo nome lo sceglie chi l'ha fatta, e sta su una riga sola (#1317).
-      ...(conCartella ? { cartella: t(`Nella cartella ${cartella}`) } : {}),
-    });
-
-    if (cancella) {
-      const per = { ok: 'Cancella per sempre', annulla: 'Non cancellare', cosa: 'questa cancellazione' };
-      const voci = lista(cancella.voci).filter((v) => v.nome);
-      const n = voci.length + (Number(cancella.altri) || 0);
-      const chiuso = cancella.completo && uno(c);
-      if (chiuso && n === 1) {
-        const p = parolaDistintiva(voci[0].nome);
-        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), sudo], parole: `elimina ${p}`, chiaro: true, ...per });
-      }
-      const nomi = elencoCitato(voci.map((v) => v.nome));
-      if (cancella.completo && n > 1) {
-        return fai({ titolo: ['Cancellare per sempre ', { dato: `${n} elementi` }, ' con un comando?'], fatti: [nomi, sudo], parole: `elimina ${n} elementi`, chiaro: uno(c) && n <= 20, ...per });
-      }
-      if (cancella.completo && n === 1) {
-        const p = parolaDistintiva(voci[0].nome);
-        return fai({ titolo: conDato('Cancellare per sempre «', voci[0].nome, '» con un comando?', p), fatti: [...fattiDiUnaVoce(voci[0]), 'Il comando fa anche altro', sudo], parole: `elimina ${p}`, ...per });
-      }
-      return fai({ titolo: ['Cancellare per sempre dei ', { dato: 'file' }, ' con un comando?'], fatti: [nomi ? `Fra questi: ${nomi}` : '', sudo], parole: 'elimina file', ...per });
-    }
-    if (nomi.length > 1 || perSempre) {
-      const quanti = nomi.length > 1 ? `${nomi.length} elementi` : 'dei file';
-      if (nomi.length > 1) fatti.unshift(nomi.slice(0, 5).map((n) => `«${n}»`).join(', ') + (nomi.length > 5 ? ` e altri ${nomi.length - 5}` : ''));
-      return { ...riquadro({ titolo: ['Cancellare per sempre ', { dato: quanti }, ' con un comando?'], fatti, parole: `elimina ${quanti}`, ...per }), comandoAperto: aperto };
-    }
-
     const f = TIPI_FISSI[tipo];
-    if (f) return fai({ titolo: f.titolo, fatti: [f.fatto, tipo === 'admin' ? '' : sudo], parole: f.parole, ...(f.ok ? { ok: f.ok } : {}) });
+    // I permessi e «cosa parte all'avvio» si dicono da soli solo se non c'è un effetto col suo nome.
+    if (f && !(effetti.length && /^(?:admin|ingresso)$/.test(tipo))) {
+      effetti.push({ tipo, frase: [f.titolo[0], f.titolo[1], f.titolo[2].replace(/\?$/, '')], parole: f.parole, fatti: [f.fatto], ok: f.ok });
+    }
+    if (effetti.length) {
+      const primo = cancella ? effetti[0] : effetti.find((e) => e.tipo === tipo) || effetti[0];
+      const inFila = [primo, ...effetti.filter((e) => e !== primo)];
+      const { frase, parole } = insieme(inFila);
+      const unico = inFila.length === 1;
+      return fai({
+        titolo: [...frase, unico && primo.tipo === 'cancella' ? ' con un comando?' : '?'],
+        fatti: [...inFila.flatMap((e) => e.fatti), tipo === 'admin' && unico && primo.tipo === 'admin' ? '' : sudo],
+        parole, ok: unico ? primo.ok : 'Esegui', annulla: primo.annulla, cosa: unico ? primo.cosa : undefined,
+        chiaro: unico && primo.chiaro === true, aperto: inFila.some((e) => e.aperto), esceDetto: segreti.length === 1 && usciti.length < 2,
+      });
+    }
 
-    if (!digita && uno(c)) {
+    if (!digita && solo) {
       const nomi = lista(installati);
-      if (/^(?:noto|ignoto|opzioni)$/.test(tipo) && nomi.length) {
-        return fai({ titolo: ['Installare ', { dato: nomi.length > 3 ? `${nomi.length} pacchetti` : nomi.join(', ') }, '?'], fatti: [motivo, nomi.length > 3 ? elencoCitato(nomi) : '', 'Si toglie disinstallandolo'.replace(/lo$/, nomi.length > 1 ? 'li' : 'lo')], parole: 'installa', ok: 'Installa', annulla: 'Non installare', cosa: 'questa installazione', spiega: false });
+      const partono = lista(lanciati);
+      const pacchetto = /^(?:noto|ignoto|notoLanciato|ignotoLanciato|opzioni)$/.test(tipo);
+      if (pacchetto && nomi.length && !partono.length) {
+        return fai({
+          titolo: ['Installare ', { dato: nomi.length > 3 ? `${nomi.length} pacchetti` : nomi.join(', ') }, '?'],
+          fatti: [motivo, ...(nomi.length > 3 ? righeCitate('', nomi) : []), `Si ${nomi.length > 1 ? 'tolgono disinstallandoli' : 'toglie disinstallandolo'}`],
+          parole: 'installa', ok: 'Installa', annulla: 'Non installare', cosa: 'questa installazione', chiaro: tipo !== 'opzioni',
+        });
+      }
+      // `npx cowsay` non installa niente da togliere: scarica e fa partire.
+      if (pacchetto && partono.length === 1 && !nomi.length) {
+        const p = daScrivere(partono[0]);
+        return fai({ titolo: conDato('Eseguire il pacchetto «', partono[0], '»?', p), fatti: [motivo], parole: `esegui ${p}`, annulla: 'Non eseguire' });
       }
       const copiati = lista(clonati);
       if (tipo === 'clona' && copiati.length === 1) {
-        return fai({ titolo: ['Copiare sul computer il progetto «', { dato: t(copiati[0], TETTO_NOME) }, '»?'], fatti: [motivo, 'Si toglie cancellando la sua cartella'], parole: 'copia', ok: 'Copia', annulla: 'Non copiare', cosa: 'questa copia', spiega: false });
+        return fai({ titolo: ['Copiare sul computer il progetto «', { dato: t(copiati[0], TETTO_NOME) }, '»?'], fatti: [motivo, 'Si toglie cancellando la sua cartella'], parole: 'copia', ok: 'Copia', annulla: 'Non copiare', cosa: 'questa copia', chiaro: true });
       }
     }
     const perche = pezzo ? `Non riconosco «${t(pezzo)}»${ignotoForte ? ': non so dire se si può disfare' : ''}` : motivo;
     if (!digita) return fai({ titolo: ['Eseguire questo ', { dato: 'comando' }, '?'], fatti: [perche, sudo], parole: 'esegui comando' });
-    const programma = nomeDi((c.match(/"[^"]*"|'[^']*'|\S+/) || [''])[0].replace(/^["']|["']$/g, '')) || 'comando';
+    const programma = nomeDi((pulita.match(/"[^"]*"|'[^']*'|\S+/) || [''])[0].replace(/^["']|["']$/g, '')) || 'comando';
     const p = daScrivere(programma);
     return fai({ titolo: conDato('Eseguire «', programma, '»?', p), fatti: [perche, sudo], parole: `esegui ${p}` });
+  }
+  // Una domanda alla misura dei comandi, che nelle pagine non c'è: allora vale il comando com'è.
+  function misura(nome, ripiego, chiedi) {
+    const f = global.SN_CMD_CLASSIFY && global.SN_CMD_CLASSIFY[nome];
+    return typeof f === 'function' ? chiedi(f) : ripiego;
   }
 
   // Un argomento che non comincia da una radice (/, ~, C:\, \\server, una variabile, un indirizzo) si legge nella
