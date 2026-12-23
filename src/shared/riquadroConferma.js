@@ -688,6 +688,9 @@
       cosa: t(r.cosa, 40) || 'questa azione',
       forte: r.forte === true,
     };
+    if (String(r.testo || '').trim()) out.testo = lungo(r.testo);
+    const blocchi = testiPuliti(r.testi);
+    if (blocchi.length) out.testi = blocchi;
     if (r.comando) {
       out.comando = String(r.comando).slice(0, 4000);
       if (r.comandoAperto === true) out.comandoAperto = true;
