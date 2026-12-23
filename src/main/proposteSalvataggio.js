@@ -129,9 +129,8 @@ function domanda(tipo, d, origine, nuova) {
 }
 
 function avvisa(wc, text, opts) {
-  const { BrowserWindow } = require('electron');
-  const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && w._filoTabs.tabs.some((t) => t.view && t.view.webContents === wc))
-    || Email.finestraConLaBarra(BrowserWindow.fromWebContents(wc));
+  const sopra = Email.propostaDi(wc);
+  const win = Email.finestraConLaBarra(sopra && sopra.win);
   if (!win || win.isDestroyed()) return;
   try { win.webContents.send('shell:toast', { text, opts: { tipo: 'dati_salvati', ...opts } }); } catch (_) {}
 }
