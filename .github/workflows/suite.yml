@@ -29,9 +29,11 @@ permissions:
   actions: read
 
 jobs:
-  # Linux senza schermo come il contenitore delle routine, in quattro parti su macchine diverse: in fila la suite
+  # Linux senza schermo come il contenitore delle routine, in sei parti su macchine diverse: in fila la suite
   # passava il tetto del passo (200 minuti, #1485) e cresceva ancora. Una parte in più si aggiunge alla matrice,
   # a `--shard` e a `--parti` del verdetto insieme (tests/unit/releaseSuite.test.mjs li confronta).
+  # Sei e non quattro (#3428): le durate dei casi sommano circa 730 minuti (23/12/2026), e in quattro un quarto non
+  # girava mai. Si torna a quattro quando la somma scende sotto 450 minuti (#3420-#3426 e la purga delle prove).
   suite:
     runs-on: ubuntu-latest
     timeout-minutes: 180
