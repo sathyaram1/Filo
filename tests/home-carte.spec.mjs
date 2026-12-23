@@ -8,13 +8,13 @@
 // Le foto (chiara, scura, col menu, in conversazione, stretta) vanno in tests/.shots/; FILO_TEST_SCALE=1.25 per la scala.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { rmSync, mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, stratoConMenu, davanti } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
@@ -46,6 +46,14 @@ async function finestraCon(app, prefisso) {
 const manda = (page, msg) => page.evaluate((m) => new Promise((ok) => chrome.runtime.sendMessage(m, (r) => ok(r))), msg);
 const MSG = (page) => page.evaluate(() => window.SN_MSG.MSG);
 const ordineDestra = (page) => page.locator('#tieni > .dash-carta').evaluateAll((ns) => ns.map((n) => n.dataset.chiave));
+// Le prime quattro carte di destra di chi non ha spostato niente, e quelle che il catalogo mette dopo: una carta nuova
+// in fondo al catalogo non cambia cosa provano gli spostamenti.
+const PRIME_QUATTRO = ['editor', 'mazzi', 'suggerimenti', 'rapide'];
+async function dopoLePrime(page) {
+  const ordine = await ordineDestra(page);
+  expect(ordine.slice(0, PRIME_QUATTRO.length)).toEqual(PRIME_QUATTRO);
+  return ordine.slice(PRIME_QUATTRO.length);
+}
 // Le carte di sinistra tolte stanno nel «+» (#2372): lo si apre come l'utente, se non è già aperto.
 async function fuoriVista(page) {
   const piu = page.locator('#altroPiu');
@@ -180,10 +188,10 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
   let app = await lancia();
   try {
     let page = await home(app);
-    expect(await ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide']);
+    const resto = await dopoLePrime(page);
 
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="editor"]'), { targetPosition: { x: 60, y: 8 } });
-    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide', ...resto]);
 
     // Tolgo i Mazzi dal tasto destro: diventano un'app della griglia (#2781).
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
@@ -195,23 +203,23 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     // Dal suo tasto destro si rimettono, in fondo.
     await icona.click({ button: 'right' });
     await menuDi(page).scegli('Rimetti nella home');
-    await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', 'mazzi']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', ...resto, 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"] .dash-carta-togli').click({ force: true });
     await page.locator('#tieni .dash-carta[data-tipo="editor"]').click({ button: 'right' });
     await menuDi(page).scegli('Sposta giù');
-    await expect.poll(() => ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
     await chiudiApp(app);
 
     app = await lancia();
     page = await home(app);
-    expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide']);
+    expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
     await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
 
     // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
-    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide']);
+    await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'suggerimenti', 'editor', 'rapide', ...resto]);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
@@ -226,9 +234,9 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
 
   const prima = page.locator('#accade > .dash-carta').first();
   await expect(prima).toHaveAttribute('data-tipo', 'crediti');
-  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Crediti');
-  // Il suggerimento dei Crediti è diventato la carta: non resta anche fra i suggerimenti.
-  await expect(sug.locator('.dash-carta-voce', { hasText: 'Crediti' })).toHaveCount(0);
+  await expect(prima.locator('.dash-carta-az.principale')).toHaveText('Apri Uso di Filo');
+  // Il suggerimento della pagina Uso di Filo è diventato la carta: non resta anche fra i suggerimenti.
+  await expect(sug.locator('.dash-carta-voce', { hasText: 'Uso di Filo' })).toHaveCount(0);
 
   await sug.hover();
   await sug.locator('.dash-carta-togli').click();
@@ -437,6 +445,53 @@ test('«in prima posizione», «in ultima posizione», «prima» e «dopo»: le 
   await expect.poll(async () => (await ordineDestra(page)).indexOf('editor'), { timeout: 10_000 }).toBe(prima.indexOf('editor') - 1);
 });
 
+test('«nella prima posizione», «in fondo alla lista», «prima delle altre»: le carte si spostano; «prima della pasta» resta un posto preciso (#2914.3)', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 60 });
+    await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Forno', seconds: 900 });
+  });
+  const sposta = (id, carta, verso, altro = {}) => ({ strumenti: [{ id, name: 'CARTA_HOME', arguments: JSON.stringify({ operazione: 'sposta', carta, verso, ...altro }) }] });
+  await modelloFinto(app, [
+    sposta('c1', 'il timer del forno', 'nella prima posizione'), { testo: 'Forno nella prima posizione.' },
+    sposta('c2', 'il timer del forno', 'dopo le altre'), { testo: 'Forno dopo le altre.' },
+    sposta('c3', 'il timer del forno', 'prima delle altre'), { testo: 'Forno prima delle altre.' },
+    sposta('c4', 'il timer della pasta', 'prima del forno'), { testo: 'Non ci sono riuscito.' },
+    sposta('c5', 'il timer della pasta', 'prima del forno', { prima_di: 'il timer del forno' }), { testo: 'Pasta prima del forno.' },
+    sposta('c6', 'editor', 'in fondo alla lista'), { testo: 'Editor in fondo alla lista.' },
+  ]);
+  await page.reload();
+  await home(app);
+  const timer = () => page.locator('#accade > .dash-carta').evaluateAll((ns) => ns.map((n) => n.querySelector('.dash-carta-tit').textContent)
+    .filter((t) => t === 'Pasta' || t === 'Forno'));
+  const chiedi = async (frase, risposta) => {
+    const t0 = Date.now();
+    await page.locator('#input').fill(frase);
+    await page.locator('#sendBtn').click();
+    await expect(page.locator('.dash-bubble-filo', { hasText: risposta })).toBeVisible({ timeout: 10_000 });
+    return t0;
+  };
+  await expect.poll(timer).toEqual(['Pasta', 'Forno']);
+
+  const t0 = await chiedi('metti il forno nella prima posizione', 'Forno nella prima posizione');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  console.log(`[#2914.3] «nella prima posizione» spostata in ${Date.now() - t0} ms, col modello finto`);
+  await chiedi('mettilo dopo le altre', 'Forno dopo le altre');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+  await chiedi('rimettilo prima delle altre', 'Forno prima delle altre');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Forno', 'Pasta']);
+  // «prima del forno» nomina un'altra carta: senza la carta di riferimento non diventa «in cima», con lei la pasta va lì.
+  await chiedi('metti la pasta prima del forno', 'Non ci sono riuscito');
+  await expect.poll(timer).toEqual(['Forno', 'Pasta']);
+  await chiedi('metti la pasta prima del forno, davvero', 'Pasta prima del forno');
+  await expect.poll(timer, { timeout: 10_000 }).toEqual(['Pasta', 'Forno']);
+
+  expect((await ordineDestra(page))[0]).toBe('editor');
+  await chiedi('metti l’editor in fondo alla lista', 'Editor in fondo alla lista');
+  await expect.poll(async () => (await ordineDestra(page)).at(-1), { timeout: 10_000 }).toBe('editor');
+});
+
 test('un lavoro lungo in un’altra scheda compare a sinistra; «Vai» porta lì, e finito sparisce', async ({ app, shell }) => {
   test.setTimeout(60_000);
   const a = await home(app);
@@ -472,7 +527,7 @@ test('sulle carte di destra il clic fa quello che fa Invio', async ({ app }) => 
 test('senza chiave la home non indica pagine salvate che non ci sono', async ({ app }) => {
   const page = await home(app);
   const msg = page.locator('#homeMessage');
-  await expect(msg).toContainText('Crediti', { timeout: 10_000 });
+  await expect(msg).toContainText('chiave OpenRouter', { timeout: 10_000 });
   await expect(msg).not.toContainText('pagine salvate');
 });
 
@@ -587,7 +642,7 @@ test('una carta tolta in incognito non cambia la home della finestra normale', a
   const normale = await home(app);
   const inc = await homeIncognito(app, shell, normale);
   await inc.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await menuDi(inc).scegli('Togli dalla home');
+  await menuDi(await stratoConMenu(inc)).scegli('Togli dalla home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await normale.waitForTimeout(1_000);
   await expect(normale.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
@@ -655,11 +710,11 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
-  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Crediti' });
+  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Uso di Filo' });
   await expect(inAltro).toHaveCount(1);
   await fuoriVista(page);
   await inAltro.click({ button: 'right' });
-  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Crediti', 'Rimetti nella home']);
+  await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Uso di Filo', 'Rimetti nella home']);
   await menuDi(page).scegli('Rimetti');
   await expect(crediti).toBeVisible();
   await expect(inAltro).toHaveCount(0);
@@ -680,6 +735,8 @@ test('uno scaricamento tolto dalla home torna chiesto a parole, e la disposizion
     const sito = await testServer.openReady(openTab, `<a id="f" href="http://127.0.0.1:${srv.address().port}/bolletta-luce.bin">bolletta</a>`);
     await sito.locator('#f').click();
     const page = await home(app);
+    // Il menu sta nello strato sopra la scheda davanti (#1055.1): si torna alla home, come farebbe l'utente.
+    await davanti(app, page);
     const carta = page.locator('#accade .dash-carta[data-tipo="download"]', { hasText: 'bolletta-luce.bin' });
     await expect(carta.locator('.dash-carta-stato')).toHaveText(/^scaricato/, { timeout: 15_000 });
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
@@ -718,7 +775,7 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
   await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
   // E quello che si muove lì resta lì.
   await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
-  await menuDi(inc).scegli('Rimetti nella home');
+  await menuDi(await stratoConMenu(inc)).scegli('Rimetti nella home');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
   await normale.reload();
   await expect(normale.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });
@@ -742,10 +799,11 @@ test('una carta lasciata sopra un’altra ne prende il posto, in qualunque metà
   test.setTimeout(45_000);
   const page = await home(app);
   const carta = (t) => page.locator(`#tieni .dash-carta[data-tipo="${t}"]`);
+  const resto = await dopoLePrime(page);
   await trascinaSu(page, carta('mazzi'), carta('editor'), 0.75);
-  await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide']);
+  await expect.poll(() => ordineDestra(page)).toEqual(['mazzi', 'editor', 'suggerimenti', 'rapide', ...resto]);
   await trascinaSu(page, carta('mazzi'), carta('editor'), 0.25);
-  await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide']);
+  await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'mazzi', 'suggerimenti', 'rapide', ...resto]);
 
   await app.evaluate(async () => {
     await globalThis.SN_FILO_MEMORY.addTimer({ label: 'Pasta', seconds: 900 });

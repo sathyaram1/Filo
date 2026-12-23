@@ -17,7 +17,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 test('ogni sorgente che il preload mette nel mondo della pagina passa da firmato', () => {
   const dir = join(ROOT, 'src', 'preload');
   const scoperti = [];
-  for (const f of readdirSync(dir).filter((x) => x.endsWith('.js'))) {
+  // I preload che non stanno in una pagina dei siti: lì non c'è nessuno da cui nascondersi.
+  const NON_DEI_SITI = new Set(['strumenti-sviluppo.js']); // la finestra degli strumenti per sviluppatori (#981)
+  for (const f of readdirSync(dir).filter((x) => x.endsWith('.js') && !NON_DEI_SITI.has(x))) {
     const testo = readFileSync(join(dir, f), 'utf8');
     for (const m of testo.matchAll(/\.executeJavaScript\(\s*([^\s(]+)/g)) {
       if (!/firmato$/.test(m[1])) scoperti.push(`${f}: ${m[0]}`);

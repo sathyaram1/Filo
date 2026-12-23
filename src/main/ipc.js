@@ -25,15 +25,15 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const VociMenuUsate = require('./services/vociMenuUsate');
-const { CANALI_WEB } = require('./services/impostazioniPerOrigine');
-const { daFilo, origineDi } = require('./services/handlers/origine');
+const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
+const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
 
 const inFlightStreams = new Map(); // requestId → AbortController
 // Una shell PERSISTENTE per scheda, chiavata sull'id del WebContents che la
 // possiede: i comandi successivi della stessa scheda riusano lo stesso
 // processo (variabili, $env, cwd persistono). Muore alla chiusura della scheda.
 const shellSessions = new Map(); // webContents.id → sessione shell persistente
-const comandiInCorso = new Map(); // webContents.id → chiude la carta del comando nella home (#870)
+const comandiInCorso = new Map(); // `${webContents.id}:${execId}` → { chi, voce, chiudi }: il comando e la sua carta nella home (#870)
 const comandiDaConfermare = new Map(); // gettone → { chi, comando, scade }: il sì della persona a un comando scritto a mano (#892.1)
 const CONFERMA_COMANDO_MS = 10 * 60 * 1000;
 
@@ -65,7 +65,7 @@ const CANALI_DELLA_BARRA = Object.freeze(new Set([
   'tabs:permesso-risposta', 'tabs:permessi', 'tabs:permessi-dimentica', 'tabs:open-blocked-popup', 'tabs:set-proxy',
   'tabs:clear-proxy', 'tabs:resta-connesso', 'tabs:dimentica-sito', 'tabs:cookie-banners', 'tabs:proxy-status',
   'shell:popup-menu', 'shell:tooltip-show', 'shell:tooltip-hide', 'shell:puntatore', 'shell:feedback-draw-state',
-  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori',
+  'shell:rilascio-nella-chat', 'shell:link-su-scheda', 'shell:scheda-fuori', 'shell:rettangoli-schede',
   'avvisi:stato', 'avvisi:davanti', 'avvisi:sistema', 'barra:dalla-shell', 'barra:commuta', 'barra:chiudi',
   'barra:menu-maniglia', 'anteprima:mostra', 'anteprima:prepara', 'anteprima:nascondi',
   'window:minimize', 'window:toggle-maximize', 'window:close', 'window:open-incognito',
@@ -99,7 +99,7 @@ function indirizzoDelFrame(event, dichiarato) {
 // `canale`: il tipo dell'evento con cui un riquadro chiede la guardia di chi lo contiene, segreto per la sessione.
 // `sonda`: nelle prove la guardia si lascia riconoscere (preload/fingerprint-guard.js), fuori mai.
 const CANALE_FP = 'x' + require('crypto').randomBytes(16).toString('hex');
-const SONDA_FP = !!process.env.FILO_USER_DATA;
+const SONDA_FP = !!require('./variabiliDiProva').variabileDiProva('FILO_USER_DATA');
 // `esenti`: nel sito del documento alcune pagine sono esenti, e la guardia non prepara da fuori chi non ha il preload.
 const conCanale = (cfg, href) => (cfg && cfg.level > 0
   ? { ...cfg, canale: CANALE_FP, sonda: SONDA_FP, esenti: require('./services/fingerprint').esentiNelSito(href) } : cfg);
@@ -181,6 +181,10 @@ const RISPOSTE_DI_AVVIO = {
       return false;
     }
   },
+  // #755.1 — l'adattamento del canale coi lettori di YouTube deviati: lo riceve il documento, e il main lo ricorda per lui.
+  'youtube-canale': (event) => {
+    try { return require('./services/cookies').canaleYouTube(event.sender.session, event.senderFrame); } catch (_) { return false; }
+  },
   // Cosa la pagina legge delle notifiche (#591). Un riquadro legge come lei solo se è della sua origine (#1057.4): null
   // agli altri, che restano a ciò che dice Chromium.
   'permessi-stato': (event, href) => {
@@ -216,6 +220,9 @@ function registerIpcHandlers() {
   require('./services/riquadriOspitati').installa({ app, ...elettrone });
   // Il controllo dei moduli in chiaro riconosce ogni documento dal suo caricamento (#1809.1).
   require('./services/safebrowse/cifratura').segui(app, elettrone.webContents);
+  // I tempi di risposta delle superfici di Filo (#3181): dal cancello, che lascia passare solo Filo.
+  require('./services/contatoriTempi').ascolta(() => globalThis.SN_CONTATORI_TEMPI_MAIN, ipcMain);
+  require('./services/contatoriTempi').seguiNavigazioni(() => globalThis.SN_CONTATORI_TEMPI_MAIN, app);
 
   // SINCRONI perché il preload deve installare tutto PRIMA degli script di pagina.
   ipcMain.on('filo:avvio-pagina', (event, href, gate) => {
@@ -225,12 +232,16 @@ function registerIpcHandlers() {
       cookie: rispostaDiAvvio('cookie-wipe', event, href),
       permessi: rispostaDiAvvio('permessi-stato', event, href),
       gpc: rispostaDiAvvio('gpc', event, href),
+      youtubeCanale: rispostaDiAvvio('youtube-canale', event, href),
     };
   });
   // Da soli solo quelli che il preload chiede ancora uno per uno (CANALI_WEB).
   for (const canale of Object.keys(RISPOSTE_DI_AVVIO).filter((c) => CANALI_WEB.has(`filo:${c}`))) {
     ipcMain.on(`filo:${canale}`, (event, ...args) => { event.returnValue = rispostaDiAvvio(canale, event, ...args); });
   }
+
+  // #3179 — il tema delle pagine interne prima del loro primo disegno.
+  require('./sfondoDelTema').ascolta(ipcMain);
 
   // #1974 — le regole che tolgono le pubblicità di YouTube: SINCRONO, devono girare prima degli script del sito.
   ipcMain.on('filo:youtube-regole', (event, href) => {
@@ -330,7 +341,8 @@ function registerIpcHandlers() {
 
   // Sincroni: devono arrivare prima della finestra che la pagina chiede nello stesso clic (#737.1 giri 6 e 7).
   ipcMain.on('filo:gesto-pagina', (event, tasto, proprio, punto) => {
-    const p = punto && typeof punto === 'object' ? { x: Number(punto.x), y: Number(punto.y) } : null;
+    const p = punto && typeof punto === 'object'
+      ? { x: Number(punto.x), y: Number(punto.y), pulsante: Number(punto.pulsante), ctrl: punto.ctrl === true } : null;
     const vero = require('./services/permessiPagine').gestoDellaPagina(event.sender, event.senderFrame, tasto, p);
     if (vero) gestoVeroNelFrame(event, proprio === true);
     // Vale anche per il rilevatore dei siti pericolosi, riquadri compresi: uno scaricamento che segue l'ha chiesto l'utente (#814).
@@ -356,6 +368,15 @@ function registerIpcHandlers() {
     require('./services/permessiPagine').aperturaScelta(event.sender, url, azione);
     event.returnValue = true;
   });
+  ipcMain.on('filo:collegamento-a-file', (event, url) => {
+    try { require('./services/aperturaRifiutata').collegamentoCliccato(event.sender, url); } catch (_) {}
+    try {
+      const wc = event.sender;
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
+      if (win) win._filoTabs.indirizzoRifiutatoDallaPagina(wc, url);
+    } catch (_) {}
+    event.returnValue = true;
+  });
   // #965 — il clic su un link «scarica» verso un file da avviso: vero se l'avviso lo ferma prima che parta.
   ipcMain.on('filo:scaricamento-scelto', (event, url, nome) => {
     let fermo = false;
@@ -366,13 +387,6 @@ function registerIpcHandlers() {
       if (tab) fermo = win._filoTabs._sbScaricamentoScelto(tab, String(url || ''), String(nome || '')) === true;
     } catch (_) {}
     event.returnValue = fermo;
-  });
-  ipcMain.on('filo:indirizzo-rifiutato', (event, url) => {
-    try {
-      const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) win._filoTabs.indirizzoRifiutatoDallaPagina(wc, url);
-    } catch (_) {}
   });
   // Lo dice solo per una pagina che sta davvero nella sessione di un file: un sito qualunque non lo fa comparire.
   ipcMain.on('filo:senza-rete', (event, url) => {
@@ -422,21 +436,6 @@ function registerIpcHandlers() {
         if (tab) { RilascioNellaChat.dalRiquadro(tab, voci, { incognito: !!w._filoIncognito }).catch(() => {}); return; }
       }
     } catch (_) {}
-  });
-
-  // #1054 — il menu del tasto destro di questa scheda, o della finestrella di accesso, si disegna nello strato sopra?
-  ipcMain.on('filo:strato-menu', (event) => {
-    let si = false;
-    try {
-      const wc = event.sender;
-      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs?.tabs?.some((t) => t.view.webContents === wc));
-      if (win) si = !!(win._filoTabs.strato && win._filoTabs.strato.acceso);
-      else {
-        const propria = BrowserWindow.fromWebContents(wc);
-        si = !!(propria && propria.webContents === wc && propria._filoStrato && propria._filoStrato.acceso);
-      }
-    } catch (_) {}
-    event.returnValue = si;
   });
 
   // #1585 — il dizionario del correttore (dizionarioDiFilo.js). La pagina chiede sincrona (decide i segni mentre li
@@ -519,13 +518,21 @@ function registerIpcHandlers() {
     try {
       return info.isIncognito ? await DiskStorage.runIncognito(run) : await run();
     } catch (err) {
-      console.error('[Filo IPC] handler error', msg?.type, err);
+      // Un rifiuto del servizio è già nella diagnosi dei feedback (httpError): due righe uguali la riempirebbero il doppio.
+      (err && err.inDiagnosi ? console.warn : console.error)('[Filo IPC] handler error', msg?.type, err);
       return { ok: false, error: err.message || String(err), code: err.code || 'UNKNOWN', keyRefused: rifiutoDellaChiave(err), ...dettagliDelTetto(err) };
     }
   });
 
-  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload }) => {
+  ipcMain.handle('ai-stream:start', async (event, { requestId, action, payload: chiesto }) => {
     const incognito = senderInfo(event).isIncognito;
+    // Lo stesso confine di filo:message (#592.3): da un sito solo le funzioni di Filo, senza un prompt già fatto.
+    const daUnSitoQui = daUnSito(origineDi(senderInfo(event)), senderInfo(event));
+    const payload = daUnSitoQui ? richiestaAIDaUnSito(action, chiesto, { aPezzi: true }) : chiesto;
+    if (!payload && daUnSitoQui) {
+      try { (event.senderFrame || event.sender).send(`ai-stream:${requestId}:error`, { message: 'forbidden', code: 'forbidden' }); } catch (_) {}
+      return { ok: false, code: 'forbidden', error: 'forbidden' };
+    }
     const ac = new AbortController();
     inFlightStreams.set(requestId, ac);
     // #405 — lo stream torna al FRAME che l'ha chiesto: mandato al principale,
@@ -539,10 +546,16 @@ function registerIpcHandlers() {
     };
     // Canale SEPARATO da filo:message, quindi l'incognito va rimesso anche qui:
     // cache AI e conteggio dei costi devono restare effimeri.
+    const anticipata = Boolean(payload && payload.anticipata === true);
+    const { condivisa: Sospesi, CODICE: SOSPESO } = require('./services/anticipiSospesi');
     const work = async () => {
       try {
         // La spiegazione di un link aperta dal tasto destro parte da sola: i livelli di privacy decidono se aspetta il clic (#1589).
-        if (payload && payload.anticipata === true) {
+        if (anticipata) {
+          if (Sospesi.sospesa(action)) throw Object.assign(new Error('Dopo un rifiuto la spiegazione aspetta che la chieda tu'), { code: SOSPESO });
+          // In modalità leggera (#3148) nemmeno lei si prepara: aspetta il clic.
+          const IE = require('./services/impostazioniEffettive');
+          if (IE.leggeraPer(await IE.getEffectiveSettings())) throw Object.assign(new Error('In modalità leggera la spiegazione aspetta che la chieda tu'), { code: 'CHIEDI_PRIMA', motivo: 'leggera' });
           const info = senderInfo(event);
           const url = String(info.tab?.url || info.url || '');
           const motivo = await globalThis.SN_DELICATE.chiede(url, { incognito, tipo: 'testo', wc: event.sender }).catch(() => 'campi');
@@ -554,7 +567,7 @@ function registerIpcHandlers() {
         const K = globalThis.SN_WALLET_MAIN;
         const conDetto = (fn) => (K && K.conRipiegoDetto ? K.conRipiegoDetto(fn) : fn());
         const result = await conDetto(() => handleStream({
-          action, payload, origin: senderInfo(event).url,
+          action, payload, origin: senderInfo(event).url, daUnSito: daUnSitoQui,
           signal: ac.signal,
           onMeta: (m) => { Object.assign(meta, m); send('meta', m); },
           onDelta: (delta) => send('delta', { delta }),
@@ -564,7 +577,8 @@ function registerIpcHandlers() {
         }));
         send('done', { ...result });
       } catch (err) {
-        if (!err || err.code !== 'CHIEDI_PRIMA') console.warn('[Filo IPC] stream error', requestId, err);
+        if (anticipata) Sospesi.fallita(action, err);
+        if (!err || (err.code !== 'CHIEDI_PRIMA' && err.code !== SOSPESO)) console.warn('[Filo IPC] stream error', requestId, err);
         // Lo stream dice quello che dice la risposta di `filo:message`: senza
         // status, fornitore e frase già scritta chi mostra l'errore non può
         // ricomporlo e finisce per stampare la riga grezza del servizio (#663).
@@ -615,7 +629,7 @@ function registerIpcHandlers() {
     for (const [g, c] of comandiDaConfermare) if (c.scade < ora) comandiDaConfermare.delete(g);
     comandiDaConfermare.set(gettone, { chi: event.sender.id, comando: command.trim(), daFuori: daFuori === true, scade: ora + CONFERMA_COMANDO_MS });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
-    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone };
+    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
     const c = comandiDaConfermare.get(gettone);
@@ -645,6 +659,12 @@ function registerIpcHandlers() {
       comandiDaConfermare.delete(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
+    // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
+    const Fiducia = require('./services/terminaleFiducia');
+    const prima = await Fiducia.primaDiLanciare(command, v.perimetro);
+    if (!prima.ok) { send('error', { message: prima.errore }); return { ok: false, error: 'cestino' }; }
+    // L'esito di un comando a mano arriva più tardi, dalla sessione: ciò che porta dentro si ricorda già adesso.
+    try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: true }); } catch (_) {}
     // La shell EFFETTIVA su questo sistema: fuori da Windows «powershell» e
     // «cmd» non esistono e diventano la shell di sistema. Si confronta quella,
     // non quella chiesta, altrimenti su Linux e Mac la sessione risulterebbe
@@ -669,9 +689,14 @@ function registerIpcHandlers() {
     let quanto = 0;
     const ambito = require('./services/downloads').scopeOfWindow(senderInfo(event).win);
     const fineLavoro = require('./services/lavoriInCorso').inizia({ tipo: 'comando', chat, testo: command, wc: event.sender, ambito });
-    comandiInCorso.set(key, fineLavoro);
-    const chiudi = () => { fineLavoro(); if (comandiInCorso.get(key) === fineLavoro) comandiInCorso.delete(key); };
-    session.exec(command, {
+    const chiave = `${key}:${execId}`;
+    const comando = { chi: key, voce: null, chiudi: null };
+    comando.chiudi = () => { fineLavoro(); if (comandiInCorso.get(chiave) === comando) comandiInCorso.delete(chiave); };
+    comandiInCorso.set(chiave, comando);
+    const chiudi = comando.chiudi;
+    comando.voce = session.exec(command, {
+      // La casella del testo al comando compare quando il comando parte, non quando entra in coda (#892.6).
+      onStart: () => send('start', { testoAlComando: session.testoAlComando === true }),
       onData: (d) => {
         const pezzo = String((d && d.chunk) || '');
         stampato.push(pezzo);
@@ -735,19 +760,23 @@ function registerIpcHandlers() {
     try { return { ok: true, cwd: defaultCwd() }; } catch (_) { return { ok: false }; }
   });
 
-  // Testo grezzo verso lo stdin del comando interattivo in corso.
-  ipcMain.on('shell:input', (event, { text } = {}) => {
+  // Testo grezzo verso lo stdin del comando della casella, e di nessun altro (#892.6).
+  ipcMain.on('shell:input', (event, { execId, text } = {}) => {
+    const c = comandiInCorso.get(`${event.sender.id}:${execId}`);
     const s = shellSessions.get(event.sender.id);
-    if (s) s.write(String(text == null ? '' : text));
+    if (c && s) s.write(String(text == null ? '' : text), c.voce);
   });
 
   // Uccide la shell intera, non il solo comando: su Windows è l'unico modo di
   // interrompere in modo affidabile. Costo accettato: le variabili si perdono.
-  ipcMain.on('shell:abort', (event) => {
-    const fine = comandiInCorso.get(event.sender.id);
-    if (fine) { fine(); comandiInCorso.delete(event.sender.id); }
-    const s = shellSessions.get(event.sender.id);
-    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(event.sender.id); }
+  // Un comando ancora in coda esce solo dalla coda: lo Stop sotto di lui non ferma quello che gira (#892.6).
+  ipcMain.on('shell:abort', (event, { execId } = {}) => {
+    const key = event.sender.id;
+    const c = comandiInCorso.get(`${key}:${execId}`);
+    const s = shellSessions.get(key);
+    if (c && s && s.togli(c.voce)) { c.chiudi(); return; }
+    for (const altro of [...comandiInCorso.values()]) if (altro.chi === key) altro.chiudi();
+    if (s) { try { s.kill(); } catch (_) {} shellSessions.delete(key); }
   });
 
   // Solo la barra parla su questi canali, e agisce sulla sua finestra: mai su un'altra per ripiego (#1527).
@@ -973,6 +1002,25 @@ function registerIpcHandlers() {
     if (tab.osservata) return { ...(await Osserva.spegni(id)), acceso: false };
     return { ...(await Osserva.accendi(id)), acceso: true };
   });
+  // #2984 — in un'app di messaggi, quali chat: { modo: 'aperta' | 'tutte' } o { aggiungi | togli: nome }. Solo dalla
+  // shell; accende se la scheda non era osservata.
+  ipcMain.handle('tabs:osserva-chat', async (event, { id, op } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return { ok: false, error: 'forbidden' };
+    if (!win._filoTabs.tabs.some((t) => t.id === id)) return { ok: false, motivo: 'La scheda non c\'è più.' };
+    const o = op && typeof op === 'object' ? op : {};
+    const nome = (k) => (typeof o[k] === 'string' ? o[k].slice(0, 200) : '');
+    const scelta = o.modo === 'tutte' || o.modo === 'aperta' ? { modo: o.modo }
+      : nome('aggiungi') ? { aggiungi: nome('aggiungi') } : nome('togli') ? { togli: nome('togli') } : null;
+    if (!scelta) return { ok: false, error: 'bad_args' };
+    const r = await require('./services/osservaScheda').accendi(id, { scelta });
+    return { ...r, acceso: !r.spenta };
+  });
+  ipcMain.handle('tabs:osserva-info', async (event, { id } = {}) => {
+    const win = finestraDellaBarra(event.sender);
+    if (!win || !win._filoTabs) return null;
+    return require('./services/osservaScheda').infoChat(id);
+  });
   // #754 — dal menu della scheda: rivedere i banner dei cookie su questo sito (show) o ridarli a Filo.
   // Solo dalla shell: scrive le impostazioni.
   ipcMain.handle('tabs:cookie-banners', async (event, { id, show } = {}) => {
@@ -1071,6 +1119,12 @@ function registerIpcHandlers() {
     const b = win.getContentBounds();
     const z = event.sender.getZoomFactor() || 1;
     return { x: (p.x - b.x) / z, y: (p.y - b.y) / z };
+  });
+
+  // #3059 — dove stanno le schede, per riconoscere un clic che il sistema ha dato alla cornice.
+  ipcMain.on('shell:rettangoli-schede', (event, dati) => {
+    const win = finestraDellaBarra(event.sender);
+    if (win) require('./clicNellaCornice').rettangoli(win, dati);
   });
 
   // #430 — solo la barra della finestra chiede la carta, e solo per le sue schede.

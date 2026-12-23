@@ -14,7 +14,7 @@
     DIMENTICA: ['_righe'],
     CORREGGI_MEMORIA: ['_righe', 'nuovo'],
     ANNULLA_CAMBIO: ['_fraseCambio'],
-    BLUETOOTH: ['_nomeSistema'],
+    BLUETOOTH: ['_nomeSistema', '_nomeMostrato'],
     WIFI: ['_nomeSistema'],
     APRI_SALVATA: ['_titolo'],
     TOGLI_SALVATA: ['_titolo'],
@@ -27,6 +27,7 @@
     OSSERVA_SCHEDA: ['_titolo'],
     TOGLI_CHAT: ['_titolo'],
     RIMETTI_CHAT: ['_titolo'],
+    VAI_ALLA_CHAT: ['_titolo'],
     CARTA_HOME: ['_nelPiu'],
     BARRA_SITI: ['_nelPiu'],
   };

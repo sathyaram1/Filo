@@ -50,6 +50,7 @@ DB3 esistente), poi "Risolti".
 `branch` (il ramo di lavoro è sparito da GitHub dopo delle spinte: la fermata lo slega, e «riprendi» rifà da capo;
 un ramo mai spinto non si ferma, si slega e riparte come primo lavoro, #2960),
 `fidato` (§5, §4b), `worker` (attacco o spam giudicato da chi lavorava, §3),
+`ritirato` (su `archived`: l'ha ritirato la sessione locale che l'aveva aperto, `npm run feedback -- N --ritira`, #3137),
 `attesa_origine`, `origine_bloccata`, `origine_chiusa`, `origine_mancante` (§4c),
 `legacy-ignored` (§8);
 il giudizio dei giudici non ne scrive: `judges` lo ricava solo la normalizzazione dello
@@ -102,7 +103,7 @@ functions. Qui sotto il perché dei passaggi, per attore.
 
 **Owner**: le sue righe sono le azioni di §4a, una per azione e nessuna in più (sentinella
 `tests/unit/ownerActionsTransizioni.test.mjs`). La tabella ammette all'owner gli stessi
-passaggi che Gestione e la pagina dei feedback offrono con un clic; `npm run feedback`
+passaggi che Gestione offre con un clic; `npm run feedback`
 (`scripts/owner-feedback.mjs`) la applica un passo alla volta, senza catene (una catena
 «archivia, poi ripristina» rimetterebbe in coda un lavoro in corso, che nessuna pagina
 offre; le catene valgono solo con `--come-routine`), e per regola non parte dai Ricevuti né
@@ -164,7 +165,10 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   con quello che ha fermato, anche gli altri rilievi interni della stessa critica
   (`sospesi`): chi riprende li chiude, il giro dopo non li riscopre.
 - `revision_security` —routine PASS secaudit+merge→ `done`; —FAIL fixer-loop→ `design`
-  (`statusReason: loop`); —conflitto di fusione, o unit rossi sul risultato
+  (`statusReason: loop`); —pipeline, FAIL del controllo di sicurezza dichiarato «difetto da correggere» su un lavoro
+  fidato a catena pulita, da un controllo col biglietto pulito, non secondo di fila→ `todo` (`statusReason: secaudit`,
+  col segno della ripresa: torna da solo in correzione senza passare dai Ricevuti, #2628; ogni altro FAIL va in
+  `design`); —conflitto di fusione, o unit rossi sul risultato
   della fusione→ `revision_capability` (riallineamento: main è avanzato e il
   merge non passa più da solo — non è una bocciatura di qualità, il contatore M
   non si muove; il ramo viene ribasato e ripassa verifica e sicurezza sul
@@ -219,8 +223,12 @@ non fidato. Dopo, solo «🤝 Segna fidato» in Gestione (callable `ownerFiducia
 comando no); lo stesso tasto, premuto, la toglie: biglietti e derivati nuovi nascono non fidati, e L5 torna a valere. La
 toglie da sé anche una nota nuova scritta dagli strumenti delle sessioni (`npm run feedback`, le note dei giri) senza un
 biglietto pulito (#1428): prima la fiducia, poi la nota; se la prima non va, la nota non parte. Da chiusa la
-fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati), lo spareggio della coda
-(fidati prima) e L5 (§4b, e ROUTINE-AUTH-SPEC.md).
+fiducia non si toglie: chi riapre con la nota riapre prima, e una nota che lascia la pratica chiusa non parte. Decide i giudici alla nascita (solo i non fidati degli estranei, §4c), lo spareggio della coda
+(fidati prima) e L5 (§4b, e docs/ROUTINE-AUTH-SPEC.md). Dai Ricevuti «Segna fidato» vale anche «In coda» (#2617,
+#3225): da `unlabeled` (salvo `attesa_origine`), da `aligned`, da `design` dei giudici o `chiede_fiducia`, a
+interruttori spenti o accesi e senza rifar girare i giudici; restano dove sono attacchi, spam, file sospetti, chi ha
+una domanda aperta (`domandaId`) e chi è fermo per un altro motivo. Entra senza priorità: per la fila è un 1 «da
+giudicare». Un timbro su una radice porta in coda solo chi chiedeva la fiducia e l'allineato senza motivo.
 
 **La prova del mittente** (#595, #912, #1037): un nome riservato vale solo con `senderProof`, che
 scrivono alla nascita l'admin (owner, sessioni, esploratore) e il server (routine). Dopo, nessun
@@ -252,14 +260,17 @@ categoria d'autore PROPRIA — né agente esploratore né automazione cloud: il 
 cui nasce un ritrovamento è diverso da entrambi, ed è l'unica cosa che il mittente serve
 a dire.
 
-**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, SPEC-RIDISEGNO-MAX.md §1).**
+**Aggiornamento 2026-08-19 (smontaggio sotto-feedback, docs/SPEC-RIDISEGNO-MAX.md §1).**
 L'estensione `todo→done` / `working→done` (attore routine), introdotta in F3 per il
 pianificatore che spezzava le spec in sub-feedback, è RITIRATA dalla macchina a stati: il
 pianificatore non esiste più. Le chiusure manuali senza
 branch (`npm run feedback -- <id> done "…" --come-routine`) restano legali come
 CATENA di passi (`canReach` attraversa l'iter todo→working→revision_*→done). I
-sub-feedback storici (#N.x) restano visibili e lavorabili; è sparita solo la
-possibilità di crearne di nuovi. Dal ridisegno del lavoro (§3a) ci sono due porte
+sub-feedback storici (#N.x) restano visibili e lavorabili; ~~è sparita solo la
+possibilità di crearne di nuovi~~ **(superato)**: i figli `#N.k` nascono ancora, sono i
+derivati che il server apre dopo una verifica (sopra, e §4c) e quelli che apre l'owner
+(per esempio la risposta a una domanda su un lavoro già fuso, §5). Di quella regola resta
+vero solo che chi lavora un feedback non lo spezza in figli. Dal ridisegno del lavoro (§3a) ci sono due porte
 dirette verso `done`, strette: `todo → done` della pipeline per una segnalazione unita a
 un pacchetto fuso (o un derivato in correzione fuso col suo lavoro, `statusReason: in_correzione`,
 §4c), e `working → done` della routine per un feedback già risolto su main.
@@ -268,7 +279,7 @@ lavoro, o dalla sua ripresa su un ramo che non porta niente rispetto a main (#24
 altra consegna `done` da `working` la respinge. Per una routine `todo → done` resta
 illegale.
 
-### 3b. Il manutentore (SPEC-MANUTENTORE.md, #1958, #1959)
+### 3b. Il manutentore (docs/SPEC-MANUTENTORE.md, #1958, #1959)
 
 Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decisione dell'owner, #2215.1) con la sua chiave (classe
 `manutentore`, endpoint `routineManutentore`) o col biglietto che il pacemaker lega alla sessione accesa per lui
@@ -276,14 +287,24 @@ Rivede il § 3a dove dice altro. Il manutentore è un ruolo **fidato** (decision
 nell'ambiente dei riservati) e scrive solo ordini che il server applica. Mai fusioni, L5, codice, risposte
 all'owner, il freno.
 
-- **La scala.** 3 = urgentissimo, parte subito, fuori da ogni ordine e oltre N, salvo l'incrocio (#2680): una 3
+- **La scala.** 3 = urgentissimo: entrata in coda da primo lavoro (`treDal`, scritto dal server, #2970) sveglia subito il
+  manutentore (segnale `priorita_tre`), che la mette in cima all'ordine dove non incrocia i lavori in corso, se serve
+  con un'attesa; nell'ordine parte oltre N. Se dopo l'attesa di Gestione → Automazioni (`treAttesaMinuti`, 30 di
+  partenza; un valore che il server non legge la fa partire subito) non è nell'ordine, parte da sola fuori
+  dall'ordine come prima e in Gestione nasce un allarme. Senza manutentore acceso, o per le 3 nate prima, non aspetta.
+  Verifiche e correzioni di una 3 già partita non aspettano niente, e l'escalation di un controllo bocciato passa
+  davanti a tutto. Fra due 3 vale l'incrocio (#2680): una 3
   non ancora partita i cui file probabili (nominati nel testo, perizia, scheda fidata, i rami nei due repo) toccano
   quelli di un'altra 3 aperta, già partita o più vecchia e pronta a partire, la aspetta con un'attesa che il server scrive col segno `incrocio`. La scioglie la fusione;
   se l'aspettata si chiude senza fondere, l'attesa cade senza fermare niente, e cade anche quando, a un giro dopo,
   l'aspettata non la tratterrebbe più (ferma prima di partire, non più una 3: #2680.1). Quali file si incrociano lo dice
   la stessa regola del manutentore (`incroci`). Un fidato non aspetta un non fidato; 2 = importante; 1 = da
-  fare; 0 = rimandato a lungo. A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
-  a qualunque priorità da 0 a 2, fuori solo una 3; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
+  fare; 0 = rimandato a lungo, una scelta. **Mai assegnata** (il campo assente) non è lo 0 (#2970): nella riga del
+  manutentore è `null` con `prioritaMaiScritta`, in Gestione un trattino, nella coda per urgenza vale 1; `stato` la
+  elenca (`senzaPriorita`, deposito compreso) e il manutentore la assegna. Chi entra in `todo` senza priorità fuori
+  dalla pipeline (Gestione, `owner-feedback.mjs`, «segna fidato») passa dal giudice come all'accettazione.
+  A cominciare lo decide l'ordine del manutentore (#2269): dentro un primo lavoro parte
+  a qualunque priorità da 0 a 2, fuori solo una 3 dopo l'attesa; un ordine vuoto o senza lavori pronti vale come nessun ordine, e
   solo in quella coda per urgenza le 0 e le 1 restano chiuse fino all'ultimo giorno prima del rinnovo. L'ordine
   porta anche i compiti senza feedback (`C-12`), e un feedback può aspettare un compito (`waitsFor` col suo id:
   l'attesa si scioglie quando il compito chiude). I giudici assegnano 3 o lasciano 1 (una 2 sola, nel pattern della priorità). Una 3 il manutentore la
@@ -295,8 +316,8 @@ all'owner, il freno.
   toglie: si sposta. Ogni scrittura lascia sul feedback chi l'ha fatta e quando (`prioritaScritta`, accanto a
   `prioritaOwner` nelle schede). Le 2 di prima scendono a 1 con l'operazione una tantum `transizione` di
   `ownerManutentore`.
-- **Quante insieme.** Niente tetti per priorità: le 3 partono sempre, il resto fino al parallelismo **N** del
-  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–20, predefinito 20,
+- **Quante insieme.** Niente tetti per priorità: le 3 partono oltre N (dall'ordine, o da sole dopo l'attesa), il resto fino al parallelismo **N** del
+  manutentore, sotto il **freno d'emergenza** dell'owner (`config/routines.maxSessions`, 1–40, predefinito 20,
   Gestione → Automazioni). Senza N vale il freno.
 - **Guasti.** Niente fermo globale: il lavoro che dichiara un guasto resta fermo (`fermoManutentore`) finché
   `sblocca` del manutentore o dell'owner, una loro nota o un'attesa sulla correzione non lo sbloccano; gli altri
@@ -321,10 +342,72 @@ all'owner, il freno.
 - **Ritmo.** Decisione del mattino col contesto intero, poi accensioni col contesto piccolo: battito ogni 2 ore,
   segnali del server (guasto, deploy rosso, suite rossa, nata morta, domanda di processo, owner), sveglia chiesta
   (minimo 5 minuti), con un tetto di accensioni al giorno suo. Il fermo su un guasto suo (quali accensioni
-  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in SPEC-MANUTENTORE.md § 7.
+  restano) e il controllo sulle sessioni chiuse bene, con la soglia e lo stato, stanno in docs/SPEC-MANUTENTORE.md § 7.
   Memoria nel **taccuino** (`manutentore/taccuino`,
   aggiornato a sezioni o riscritto, sempre con la versione letta); il **recap** del giorno (`manutentore-recap/<giorno>`) in Gestione →
   Automazioni; le **novità** riscritte dal redattore (`manutentore-novita/<versione>`) solo senza link nuovi.
+
+### 3c. La priorità come posto, la fila (SPEC-FILA § 1, § 2.1-2.5, § 2.12; #3033)
+
+- **Interruttore.** `config/routines.filaAccesa`, spento alla nascita. Spento non cambia niente: vale l'ordine del
+  manutentore (§3b). Acceso, l'ordine lo dà la fila e quello scritto a mano non si legge; con la fila vuota o senza
+  lavori pronti parte solo una 3, mai la coda intera.
+- **I quattro posti** (tabella `POSTI` in `src/shared/feedbackTransitions.js`): 3 emergenza, 2 fila, 1 fuori dalla
+  fila, 0 catalogo. Senza priorità un feedback vale 1 `da giudicare`. Un 1 porta il motivo in `posto1`
+  (`{ motivo: 'da_giudicare' | 'fermo', su }`; senza, `da_giudicare`); lo scrive il manutentore con
+  `priorita <N> 1 --fermo "<su cosa>"`, e cade quando la priorità lascia l'1. Con la fila accesa il giudice di
+  priorità scrive solo le 3: il resto resta 1 `da giudicare`.
+- **Il posto in fila.** `filaDal` è l'istante del primo ingresso a 2 o 3 da aperto, e non si toglie mai: chi esce e
+  rientra torna al suo posto. `inFila` segna chi è aperto a 2 o 3 (la fila si legge da lì, senza sfogliare il deposito).
+  Li scrive solo il server, dal trigger della scrittura del feedback, qualunque strada abbia cambiato la priorità;
+  `firestore.rules` li vieta ai client (`CAMPI_FILA`). Le 3 stanno davanti, fra loro per ingresso; poi le 2.
+- **Il giro di lettura** (#3042, `npm run manutentore -- giro lancia`). Lo fa un compito con l'ambito `giro_lettura`.
+  Il server gli dà i `giroQuanti` feedback a 1 `da giudicare`
+  in coda e mai partiti, i mai letti per primi dal più vecchio, poi i letti meno di recente, coi conteggi per posto e le
+  fusioni al giorno. Un agente Opus senza credenziali li legge (Haiku guarda prima main per i nati da più di
+  `giroControlloDopoGiorni` giorni) e risponde a scelte fisse: fila, rimandato, catalogo, fermo con la domanda, archivia.
+  Il compito consegna l'esito al server; il manutentore lo applica per id (`giro applica <id>`). Il server ne promuove
+  al più `giroMaxFila` e mai oltre il tetto, nell'ordine dell'agente (`filaDal` uno dopo l'altro), e conta letture e
+  rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
+- **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
+  aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
+  Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
+  perizia, scheda) per chi non è partito, la stima più i file del ramo per chi è partito. I file esclusi dal confronto
+  stanno in `config/routines.filaEsclusi`. Le 3 partono come in §3b (fra loro con le attese di #2680).
+- **Chi tiene i file** (#3529). Un lavoro partito li occupa solo se può andare avanti da sé: un agente al lavoro, la
+  verifica, il controllo o la fusione in coda, un posto al prossimo giro. Non li occupa, e non prenota nemmeno se è una
+  3, chi è fermo per guasto, processo o permesso, in design, con una domanda bloccante aperta, in attesa di un lavoro
+  non fuso, o lavoro server che resta locale: la regola è `percheNonAvanza` di `select.js` del server, la stessa che
+  dice all'ordine chi si muove. Sbloccato, riprende dal suo ramo al suo posto (`filaDal`) e li rioccupa, anche se un
+  altro intanto li usa: si riallinea chi fonde per secondo.
+- **Tetto.** Con la fila accesa nessuno tranne l'owner porta un lavoro a 2 (né il manutentore ne apre uno a 2) se la
+  fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
+  per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
+- **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
+  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
+  (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
+- **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
+  aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
+  1 `fermo: aspetta #A` e rientra quando A entra in fila (o si chiude). Con l'eredità della priorità (#1630) succede
+  solo quando A non sale: tetto pieno, priorità illeggibile.
+- **Fermi sull'owner** (§ 2.7, `functions/src/routine/filaFermi.js`). A ogni giro del pacemaker un 2 in fila senza
+  semaforo vivo che aspetta una domanda (la regola di Gestione, `domandaCheAspetta`) o un L4/L5 che il manutentore non
+  può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito; i fidati
+  dall'owner a catena pulita non aspettano, li decide la regola del server, #3224) va a 1
+  con `posto1 { motivo: 'fermo', su, causa, rientra: true, dalMs }`; i suoi file restano liberi. Caduto il motivo il
+  pacemaker lo rimette a 2 (anche a fila spenta, senza tetto: `filaDal` non cambia, torna al suo posto). Chi torna da
+  un'approvazione con un ramo prende un fermo di processo «da controllare che serva ancora»: riparte (riallineamento
+  compreso) quando il manutentore lo sblocca. Un fermo scritto a mano (`priorita N 1 --fermo`) non rientra da solo; una
+  3 resta 3.
+- **Fila corta, unioni, quanto manca, incagliati** (§ 2.8-2.11). Lo stato dice la fila corta (posti liberi e nessuno
+  che parte) coi feedback a 1 da giudicare, i fermi della fila con l'età, e per ogni lavoro quanti ne ha davanti e i
+  giorni (davanti diviso le fusioni al giorno, `fusoIl` degli ultimi tre giorni; senza fusioni i giorni mancano). Il
+  pacchetto prende il `filaDal` più vecchio degli originali. Un partito con un ramo nato da oltre la soglia e lavori
+  fermi sui suoi file è segnalato come incagliato, niente si ferma; chi non tiene più i file non c'è, e lo stato dice
+  perché è fermo. Per un «da giudicare», quanti verranno letti prima
+  (mai letti dal più vecchio, poi scheda meno recente). `manutentore.mjs quanto [N]` e Gestione (il posto sulle righe e
+  Automazioni → Fila, #3114: `quanto` e `stato` di `ownerManutentore`) leggono la stessa stima. Le voci di `quanto`
+  possono portare `rimandi` (quante volte il giro di lettura l'ha rimandato, § 3.5): Gestione lo scrive quando c'è.
 
 ### 3a. Il ridisegno del lavoro (SPEC-RIDISEGNO-LAVORO.md, #1680)
 
@@ -333,12 +416,17 @@ applicano strumenti e server.
 
 **Una sessione per feedback.** Il manutentore scrive sul server l'ordine dei feedback da
 accendere (`npm run manutentore -- accendi N,M,…`, documento `config/manutentore`, con la
-chiave del manutentore o il biglietto della sua sessione; `accendi --niente` lo svuota). Con un ordine un primo lavoro parte solo per i
+chiave del manutentore o il biglietto della sua sessione; `accendi --niente` lo svuota). Lo
+strumento rifiuta, con l'indice delle schede, un numero che aspetta un feedback aperto fuori
+dall'ordine (anche l'unita di un pacchetto nato prima del 30/10, che aspetta il pacchetto):
+non partirebbe mai; `ordine` segnala quelli la cui attesa è nata dopo. Con un ordine un primo lavoro parte solo per i
 feedback dell'ordine e per le priorità 3; verifica, correzione, controllo di sicurezza,
 riallineamento e risposte dell'owner li assegna il server come sempre, anche per i feedback
 fuori dall'ordine. A ogni giro le due voci del pacemaker (la normale e quella dei lavori
 server) prendono i lavori ammessi dalla scelta di sempre (fiducia, pause, crediti, attese,
-semafori) senza un'accensione già in viaggio, in quest'ordine: una priorità 3 fuori
+semafori) senza un'accensione già in viaggio (una sessione accesa per quel feedback che
+non ha ancora preso il biglietto: dopo il biglietto il lavoro seguente si accende subito, e
+all'arrivo si tolgono le voci delle sessioni arrivate), in quest'ordine: una priorità 3 fuori
 dall'ordine (regola 7) e le risposte dell'owner e gli smistamenti delle domande, i feedback
 dell'ordine nella sua sequenza (primo lavoro o già iniziati che siano), i lavori già
 iniziati fuori dall'ordine, il resto nell'ordine della coda. Con un ordine né la priorità
@@ -355,7 +443,8 @@ conta fra le pronte e, come le sessioni vive sulle 3, non occupa un posto di N. 
 numero con l'id che la risposta di accensione restituisce (`routine-accensioni/<sessione>`);
 per un primo lavoro la voce normale fa prima la ricerca «già risolto su main» e la lega
 anche quella. La sessione di un compito senza feedback resta libera, e una sessione libera
-con un ordine riceve la stessa scelta: niente primo lavoro fuori dall'ordine, né un
+con un ordine riceve la stessa scelta: niente primo lavoro fuori dall'ordine. Con o senza
+ordine, nessun lavoro (primo lavoro, verifica, correzione, controllo di sicurezza) di un
 feedback legato a un'altra sessione accesa che non ha ancora preso il suo biglietto (entro
 la finestra d'avvio del pacemaker; dopo è nata morta e il feedback torna libero). Una
 sessione accesa che riceve un no al posto del biglietto (tetto per chiave, N pieno, o
@@ -364,11 +453,14 @@ prende prima il prossimo dell'ordine, poi il resto, e non il posto che una sessi
 per l'ordine e ancora in viaggio sta per prendere. Quando
 una sessione conta i lavori dell'altra voce per lasciarle il posto, l'ordine vale anche
 lì: un primo lavoro che il pacemaker non accenderà non chiede un posto. Un numero
-dell'ordine chiuso o inesistente non conta, e un ordine senza lavori che una voce possa
-cominciare adesso vale come nessun ordine: non conta un lavoro server con l'interruttore
-spento, né uno che resterebbe locale, per qualunque chiave chieda (#2269.1). Senza ordine vale la coda per priorità, come ripiego (SPEC § 4). Le unite di
-un pacchetto nato prima del 30/10 si chiudono solo sulle strade della fusione: un «fatto»
-consegnato da un ruolo non è una fusione. La sessione accesa così è l'orchestratore, cieco, col prompt salvato di
+dell'ordine chiuso o inesistente non conta, e un ordine vale solo se almeno un suo numero è
+aperto e non fermo (un primo lavoro che una voce può cominciare adesso, o un lavoro in corso
+che non aspetta altri feedback, domande o il manutentore): non conta un lavoro server con
+l'interruttore spento, né uno che resterebbe locale, per qualunque chiave chieda (#2269.1);
+altrimenti vale come nessun ordine anche per l'accensione: sessioni libere, nessun legame,
+nessuna ricerca su main. Senza ordine vale la coda per priorità, come ripiego (SPEC § 4). Le unite di
+un pacchetto nato prima del 30/10 si chiudono su ogni strada che porta il pacchetto a
+`done` (§ Pacchetti). La sessione accesa così è l'orchestratore, cieco, col prompt salvato di
 sempre: il comando `ticket` manda l'id della sessione (`sessione`), e il server, dopo la
 parola d'ordine, le dà il biglietto del suo feedback anche senza numero; dopo quel
 biglietto ogni altra richiesta della stessa sessione è «niente»
@@ -389,10 +481,17 @@ primo lavoro.
 GitHub, le fusioni sulla linea principale di main che portano un commit che cita `#N`
 (la fusione stessa o un commit del ramo fuso) dopo la nascita del feedback e la sua
 ultima riapertura (`riapertoAt`, che il server segna quando un feedback chiuso torna
-aperto), e le passa in `payload.suMain`, anche vuoto; il biglietto se le tiene. Se
+aperto; senza, l'ultima chiusura, `resolvedAt`, che il server scrive anche per ogni chiusura
+sua, `done` o `archived`), e le passa in `payload.suMain`, anche vuoto; il biglietto se le tiene. Se
 GitHub non risponde o la finestra supera i tetti, `suMain` manca e dispatch fa la
-stessa ricerca da sé (`scripts/lib/su-main.mjs`). Dispatch segna `propria` la fusione
-del lavoro stesso del feedback (vuol dire riaperto dall'owner, non risolto). La sessione
+stessa ricerca da sé (`scripts/lib/su-main.mjs`), dall'ultima riapertura se il payload la
+porta (`feedback.riapertoAt`, che il server manda anche quando ha solo l'ora dell'ultima
+chiusura). Una finestra oltre i tetti il server la riconosce con una chiamata e il segno
+passa nel biglietto, così al ritiro non la rifà; dopo un guasto di GitHub sì. Il server e
+dispatch segnano `propria`, con la stessa regola (nella lista e nella prova della chiusura
+`gia_risolto`), la fusione del lavoro stesso del
+feedback, quella del cancello (`merge-gate: #N`) e quella approvata dall'owner del suo
+ramo (`finish: worker/<id>-<ora>`): vuol dire riaperto dall'owner, non risolto. La sessione
 la ricontrolla come primo passo e, se è chiuso davvero, consegna senza ramo `deliver
 status --status done --reason gia_risolto --fusione <sha>` con report e frase: `working
 → done` (routine, `statusReason: gia_risolto`). Lo strumento rifiuta uno sha che non
@@ -462,14 +561,21 @@ decisioni dell'owner e allegati, con l'intestazione che dice che fanno parte del
 *Alla fusione di P* (`done`) il server chiude ogni unita PRIMA di scrivere P: un assorbito
 `archived → done`, una dei pacchetti di prima che aspetta P `todo → done`; tutte (pipeline,
 `statusReason: pacchetto`) con la frase di P come `userNote` (senza, una frase di ripiego, e
-le note di P lo dicono), la versione e lo sha della fusione. Il premio e l'annuncio
-«risolta» a chi ha segnalato partono dal `done`, come per ogni altro feedback. Un'unita che è
-a sua volta un pacchetto chiude prima le sue. Una in un altro stato, assorbita in un altro
-pacchetto o che non aspetta più P, resta dove sta e le note lo dicono. Il messaggio della
-fusione cita le unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già
-risolto su main» le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto»
-dell'owner) chiude lo stesso gli assorbiti, con la sua frase; le unite dei pacchetti di prima
-invece tornano in coda quando l'attesa si scioglie. Un assorbito archiviato non ha scheda
+le note di P lo dicono; la frase scritta dopo su P con `npm run feedback -- P --frase`
+arriva anche alle unite chiuse così, e il promemoria della frase vale anche per un
+pacchetto), la versione e lo sha della fusione, con un gancio solo per ogni strada del
+server che porta P a `done` (cancello, fusione approvata, recupero, «già risolto»). Il
+premio e l'annuncio «risolta» a chi ha segnalato partono dal `done`, come per ogni altro
+feedback. Le scritture che non passano dal server (`server:fondi` dal PC, la chiusura a
+mano) non rimettono in coda le unite dei pacchetti di prima: un'unita che aspetta un P fuso
+ed è nel suo `unisce` non parte (attesa `pacchetto`), e il giro delle attese del pacemaker
+la chiude nello stesso modo, con la riga nelle note di P. Un'unita che è a sua volta un
+pacchetto chiude prima le sue, fino a 5 livelli: più in basso le chiude il giro delle
+attese, e le note lo dicono. Una in un altro stato, assorbita in un altro pacchetto o che
+non aspetta più P, resta dove sta e le note lo dicono. Il messaggio della fusione cita le
+unite (`merge-gate: #P via server (unisce #N, #M)`), così la ricerca «già risolto su main»
+le trova. P risolto senza la sua fusione (il «già risolto», il «Risolto» dell'owner) chiude
+lo stesso gli assorbiti, con la sua frase. Un assorbito archiviato non ha scheda
 pubblica: la prende quando si chiude risolto, così chi l'ha segnalato riceve «risolta» con la
 frase invece di un «chiusa» muto. P archiviato senza fusione: gli assorbiti restano
 archiviati; se il lavoro serve ancora li rimette in coda l'owner, da Gestione (`archived →
@@ -489,8 +595,10 @@ aprono più: il contenitore è il pacchetto.
 
 **Il motivo del correttore.** Chi corregge (fixer, nel riallineamento e nella ripresa)
 consegna `dispatch.mjs --record-fixed … --motivo "<tipo>: <dettaglio>"`: conflitto coi
-file (o «nessuno»), prove rosse con le prove, ripresa, altro col testo. Forme e parser in
-`SN_VERIFIER_ROUND.leggiMotivoCorrettore`. Senza motivo lo strumento non consegna, e il
+file (o «nessuno»), prove rosse con le prove (ogni volta che la critica elenca unit rossi
+sulla fusione, anche con dei conflitti), ripresa, altro col testo. Le voci si separano con
+virgole o punti e virgola; senza, con gli spazi, e un nome con lo spazio va fra virgolette.
+Forme e parser in `SN_VERIFIER_ROUND.leggiMotivoCorrettore`. Senza motivo lo strumento non consegna, e il
 server rifiuta la consegna `fixed` di un correttore senza un motivo che il parser rilegga
 identico; quello valido lo scrive nel biglietto (`motivo`, più `riallineamento` del
 client) e nelle note per l'owner. Una fermata nella stessa consegna (segnalazione o
@@ -513,9 +621,11 @@ sul commit che un verificatore ha approvato: un salto dopo un riallineamento pul
 passata la punta nuova per il cancello, ma il riallineamento dopo riparte dall'approvato,
 anche nel confronto che decide il giro: per questo anche a chi riallinea dispatch scarica lo
 sha verificato che manca in copia. Alla consegna lo strumento guarda due cose: i file in
-cui la modifica del ramo è cambiata, senza i numeri di riga (`fileRiscritti`), e i file
-in cui la punta verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`),
-più quelli che il motivo dichiara. Manda `riallineamento: { fileRiscritti,
+cui la punta nuova non è quello che git ottiene da sé rifacendo la modifica verificata
+sopra la base nuova (`git merge-tree --merge-base`, `fileRiscritti`: una riga spostata
+nello stesso file conta, le righe cambiate da main accanto no), e i file in cui la punta
+verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più quelli che
+il motivo dichiara. Manda `riallineamento: { fileRiscritti,
 fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
 `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
 `PATTERNS.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
@@ -524,11 +634,13 @@ riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (
 conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
 motivo «prove rosse» chiede la verifica qualunque file tocchi: chi riallinea quei rossi
 non li corregge, e saltare la verifica li riporterebbe al cancello senza fine (#2590);
-lo stesso vale per il server quando la fusione si era fermata per prove rosse. La
+lo stesso vale per il server quando la fusione si era fermata per prove rosse, anche per
+la suite del server rossa. La
 regola è `giroDopoRiallineamento` in `verifierRound.js`; il server rifà il confronto da
 sé con l'API di GitHub e non si fida di quello del client: per i conflitti approssima
 `merge-tree` (zone sovrapposte o a contatto nei file toccati da tutte e due le parti;
-nel dubbio, conflitto). Per questo dispatch spinge il ramo prima di consegnare, e se la
+nel dubbio, conflitto), per i riscritti confronta testo e posto delle righe, portati su
+main dalle sue modifiche (nel dubbio, riscritto: giro pieno). Per questo dispatch spinge il ramo prima di consegnare, e se la
 punta non contiene `origin/main`, non parte o su origin non risulta uguale, non consegna
 (#1964: altrimenti chi verifica dopo legge il commit già verificato). Basta main letto dal
 server all'apertura del lavoro (`mainAllaPresa`: nel biglietto, nel payload e nel marcatore,
@@ -540,25 +652,43 @@ lavoro che tocca anche il server confronta allo stesso modo la sua parte del ser
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
 la stessa modifica; senza una delle due punte vale `pieno`. Con `nessuno` il server
-scrive «verifica passata» sulle punte nuove (app e server) e il lavoro va al controllo
-di sicurezza; la decisione, coi file, va nel biglietto
-(`giroDopoRiallineamento`) e nelle note.
+scrive «verifica passata» sulle punte nuove (app e server); la decisione, coi file, va nel
+biglietto (`giroDopoRiallineamento`) e nelle note.
+
+*Il controllo di sicurezza dopo un giro `nessuno`.* A modifiche identiche (niente riscritto e
+niente in conflitto, per il server e per chi ha riallineato) vale quello di prima, se era
+passato o l'aveva saltato l'owner e se aveva letto quelle stesse modifiche (#2344, #2627): il
+lavoro va alla prova degli unit e al cancello. Con anche un solo file di servizio riscritto o
+in conflitto si rifà sul diff nuovo: `patchNotes.js` e `capabilities.js` sono codice che l'app
+esegue, e prima della fusione non li legge nessun altro. Per un lavoro non fidato è senza
+eccezioni (decisione dell'owner D-319): un'eccezione può valere solo per un lavoro fidato.
 
 ## 4. Tab dashboard (deriva SOLO da `status`)
 
 Le tab sono CINQUE e valgono per OGNI superficie che elenca feedback — la
-dashboard di gestione (`filo://manage`) e la pagina dei feedback
-(`filo://feedback`), che fino al #509 aveva una tassonomia sua (la vecchia
+dashboard di gestione (`filo://manage`) e la vecchia pagina dei feedback
+(`filo://feedback`, tolta col #1051), che fino al #509 aveva una tassonomia sua (la vecchia
 new/draft/todo/review/blocked/clarify/done/verified) e faceva cadere in
 "Ricevuti" tutto ciò che non riconosceva: stessa coda, "Ricevuti (3)" di là e
 "Ricevuti (9)" di qua. Una superficie nuova non inventa sezioni: chiama
 `manageTabFor` / `listForManageTab` / `manageTabCounts`.
 
-`tabFor(status)` = lookup pura, senza `pipeline`, senza `isApproved`, senza `autoMode`:
-- Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`
-- In coda: `todo | working | revision_capability | revision_security | done(non rilasciato)`
+`tabFor(status)` = lookup pura, senza `pipeline`, senza `isApproved`, senza `autoMode`. È la scheda dello STATO
+(`schedaDiStato`), da cui vengono le azioni dell'owner; dove la riga si elenca lo dice `manageTabFor` (#3114):
+- Ricevuti: `unlabeled | suspicious_file | attack | spam | design | aligned`, solo i nuovi da giudicare.
+- Aspettano (#3114, `fermoSullOwner`): i lavori fermi su un gesto dell'owner, dal fermo più vecchio (`posto1.dalMs`,
+  altrimenti l'ultima scrittura): una domanda che lo aspetta (`domandaCheAspetta`), un'approvazione L4 o L5 (`design` per
+  `secaudit` o `l5`, o una richiesta di fusione che aspetta), un lavoro già iniziato (ha un `branch`) fermo su una sua
+  decisione. Le azioni restano quelle del suo stato; un clic sulla riga apre la domanda, o il dettaglio col pannello L4/L5.
+- Fila (prima «In coda»; il nome di ogni scheda sta in `NOMI_SCHEDE`): `todo | working | revision_capability |
+  revision_security | done(non rilasciato)`, comprese le attese fra feedback (#903), che restano al loro posto, e il
+  derivato che aspetta la fusione della sua origine (`unlabeled`, `attesa_origine`, #3114.1): non chiede un giudizio, e
+  la sua approvazione si chiama «Non aspettare più». A fila accesa (`quanto` dice `accesa`) un selettore 3 2 1 0
+  mostra un posto alla volta (`SN_FILA_POSTI`), ricordato; la riga porta il posto al posto dei pallini («in fila: 34°,
+  circa 2 giorni», «da giudicare», «fermo: aspetta D-123»), e il perché di chi non parte dallo `stato` del manutentore.
+  Spenta, è la coda di prima coi pallini.
 - Il segno `localOnly` (#908) non sposta di scheda (#1575): la pratica sta nella scheda del suo stato con l'etichetta «server».
-- Aspettano (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta-anche 676,663.2` (aggiunge), `--aspetta 676,663.2` (l'elenco intero) / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito; `--aspetta` che toglierebbe un'attesa non fusa si rifiuta senza scrivere, a meno di `--sostituisci` (#1756), e la risposta dice quelle che sostituisce; ogni scrittura (riga di comando, pacchetti, Gestione) ricalcola dall'elenco letto e scrive solo se nel frattempo il documento non è cambiato, altrimenti rilegge (#1756.1, `SN_FB_ATTESE.scriviSullaLettura`); `feedback:leggi` le stampa, una per riga col loro stato): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
+- Le attese (#903): `waitsFor: [{ id, num }]` (in chiaro, da 1 a 20, scrive l'admin da Gestione, `npm run feedback -- <n> --aspetta-anche 676,663.2` (aggiunge), `--aspetta 676,663.2` (l'elenco intero) / `--aspetta-niente` e `feedback:apri --aspetta`; inesistenti, sé stesso e giri si rifiutano; un'attesa già scritta non si rifiuta perché il suo aspettato è sparito; `--aspetta` che toglierebbe un'attesa non fusa si rifiuta senza scrivere, a meno di `--sostituisci` (#1756), e la risposta dice quelle che sostituisce; ogni scrittura (riga di comando, pacchetti, Gestione) ricalcola dall'elenco letto e scrive solo se nel frattempo il documento non è cambiato, altrimenti rilegge (#1756.1, `SN_FB_ATTESE.scriviSullaLettura`); `feedback:leggi` le stampa, una per riga col loro stato): finché un aspettato non è fuso (`done`, o `archived` con `resolvedInVersion`) né biglietti né accensioni per un `todo` o un ramo in revisione, poi entra in coda da solo; se uno si chiude senza fusione o sparisce, il pacemaker lo porta in `design` (`statusReason: attesa_chiusa`) con la domanda e toglie quell'attesa.
   - **L'indice delle attese** (#2853): accanto a `waitsFor` il server tiene `idAttesi`, i soli id in chiaro. Chi cerca
     chi aspetta un feedback (la fusione che scioglie le attese, il pacchetto che le prende) interroga quello, non la
     raccolta intera. Lo scrive il server insieme alle attese; dopo una scrittura della Gestione o degli script lo
@@ -639,8 +769,15 @@ c'è più.
 
 ### 4c. Chi nasce senza giudici (#914)
 
-Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il feedback è
-**fidato** (#1148, `functions/src/nascita.js`); il mittente decide solo dove va:
+Alla nascita (solo il trigger di creazione) L1 e L2 non girano se il feedback è
+**fidato** (#1148, `functions/src/nascita.js`) o è un **processo dell'owner** con la sua prova del
+mittente (owner e sessione con quella dell'admin, routine e manutentore con quella del server) nato non
+fidato per il biglietto (#3225: lì i giudici danno solo falsi positivi). Questo non tocca raffiche,
+corpus né identità, e dove un fidato andrebbe `todo` va in `design` col motivo `chiede_fiducia`, nei
+Ricevuti (`pipeline.skipped: 'chiede_fiducia'`): niente parte finché l'owner non lo segna fidato. Vale
+anche quando l'origine lo sposterebbe in coda; il lavoro server chiede invece la sua fiducia (`fidato`),
+e il derivato in correzione va in coda trattenuto dalla sua attesa. Gli estranei e la ri-valutazione
+chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente decide solo dove va:
 
 - lavoro locale fidato (§4b): `todo` col segno, senza nemmeno il cancello degli allegati;
 - owner, sessione col biglietto pulito (`claude-feedback.mjs --non-locale`): il cancello degli allegati, poi `todo` In
@@ -648,8 +785,8 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
   (`priorityManual`), senza scelta la decide il giudice;
 - ritrovamento fidato del server (`routine:`/`agent:` + `senderProof: 'server'`: ritrovamenti,
   derivati, allarmi della costruzione): il cancello degli allegati, poi dove dice l'**origine** (`pipeline.skipped:
-  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato passa dai
-  giudici; se lo manderebbero in coda, aspetta comunque l'origine come sotto. L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
+  'routine_proven'`, decisione dell'owner del 04/10). Un ritrovamento NON fidato fa lo stesso
+  senza giudici, e dove andrebbe in coda chiede la fiducia (#3225). L'origine è il lavoro del biglietto (`origineId`, lo scrive il server,
   mai la routine; `parentId` resta un collegamento) e conta il genitore diretto:
   - origine fidata (anche un derivato fidato già in coda) → `todo`. Il derivato di un rilievo **interno** (rimasti,
     domande, in correzione) nasce comunque con l'attesa sul lavoro (`waitsFor`, #2554): verte sul codice del suo ramo,
@@ -671,16 +808,15 @@ Alla nascita (solo il trigger di creazione) L1 e L2 non girano se e solo se il f
   - origine sparita → `aligned` (`statusReason: origine_mancante`);
   - senza origine (gli allarmi della costruzione) → `todo`, a interruttori spenti o accesi
     (decisione dell'owner del 05/10, #1035): le routine lo prendono quando l'automatica è accesa,
-    come ogni altro lavoro in coda. Vale anche per il NON fidato: passa
-    dai giudici, e se lo dicono allineato entra in coda senza guardare gli interruttori; se lo
-    fermano resta nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
+    come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
+    non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
     (`priorityManual`, 3): il giudice di priorità non la riscrive.
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
     nasce con l'attesa sul lavoro (`waitsFor`) e la sua domanda non lo ferma (la consigliata è la provvisoria).
-    Va in coda, da fidato o, se i giudici lo dicono sicuro, da non fidato, senza aspettare l'origine né
+    Va in coda, da fidato o da non fidato senza giudici (#3225), senza aspettare l'origine né
     l'owner: lo trattiene l'attesa. La fusione del lavoro lo chiude (`todo → done`, pipeline, `statusReason:
     in_correzione`) prima di scrivere il lavoro in `done`, sulle stesse strade che chiudono le unite di un
     pacchetto. La consigliata, data prima o dopo, lo lascia chiuso; un'altra scelta, o parole in più, prima
@@ -815,6 +951,18 @@ non è più quella, o il giro non dice quale fosse, il server non salta, non fon
 e non apre richieste (esiti `mosso`, `senza_controllo`), la pratica resta dov'è
 e il pentagono propone di rimandarla in lavorazione.
 
+**La regola del server sui lavori fidati dall'owner (#3224, `functions/src/routine/regolaDelServer.js`).** Su un
+lavoro fidato dall'owner (`fidatoDallOwner`, #3139) a catena pulita i casi (4) e (4b) non aspettano nessuno. Un
+controllo bocciato con soli motivi di classe «regola» (`allargamento_manutentore`) prosegue come dopo un salto:
+`livelli.l4 = { esito: saltato, by: regola }`, `secauditSaltoDi: regola`, coi motivi nella nota. Con almeno un
+rilievo (o senza motivi) il server lo rimanda in correzione da solo, `design` → `todo` col segnalibro `secaudit`, al
+massimo due volte (`regolaRimandi` nello stato); alla terza bocciatura `design` con `statusReason: decisione` e una
+domanda all'owner («Correggi ancora» riprende col perché del controllo, «Fondi così» è il suo salto). Il cancello,
+dell'app e del server, fonde e registra (`preapprovedBy: regola del server`), salvo i file sotto `.github/`. I fermi di
+prima su `secaudit` o `l5` ripartono al giro del pacemaker. Il recap del giorno (`fusiDallaRegola`) elenca i lavori fusi
+così, coi motivi e i file protetti. Gli altri lavori (non fidati, catena sporca, aperti dal manutentore o nati da
+compiti) restano come sopra.
+
 **Le attese con la loro domanda (#1358, SPEC-DOMANDE §3.8).** Ogni fermata dei casi (2),
 (2b), (3), (5), (6), `attesa_chiusa`, `locale` con la domanda, e `aligned` con `origine_chiusa`
 o `origine_mancante` apre una domanda per l'owner e il feedback prende `domandaId`,
@@ -868,7 +1016,7 @@ può essere tutto allineato anche su un feedback tornato indietro dopo.
 - Presa in carico: `todo → working` + `workingSince: <now ISO>`.
 - **TTL 60 minuti**: `working` con `workingSince` più vecchio = istanza morta → chiunque
   (dispatch al giro dopo, o l'Action in riconciliazione) lo riporta a `todo`.
-- ⚠️ **Superato dal 2026-08-17** (spec `ROUTINE-AUTH-SPEC.md`): il lock non è più
+- ⚠️ **Superato dal 2026-08-17** (spec `docs/ROUTINE-AUTH-SPEC.md`): il lock non è più
   un file su git. Lo prende il **server** rilasciando il biglietto, dura quanto
   il semaforo e si tiene vivo col battito. `working` resta il riflesso persistito
   che la dashboard mostra. Tutto ciò che qui sotto parla di file di claim, di
@@ -916,6 +1064,41 @@ dashboard scriveva "in attesa di ripresa". Adesso:
   Alla **3ª volta** il feedback esce dal giro automatico → `design`
   (`statusReason: arenato`) con nota per l'owner, o un guasto che si ripete ogni
   ora si mangia le accensioni e i crediti dell'account entro sera.
+
+### 6c. I lavori approvati e mai fusi (#715, dal 2026-10-15)
+
+`revision_security` con verifica `pass` e sicurezza `pass` (o `saltato` dall'owner)
+non ha ruolo in `select`: dal #1207 la fusione la porta il server, che accende su GitHub
+gli unit sulla coppia (punta del ramo, main di adesso), ne legge l'esito e solo allora
+chiede al cancello (`channel.mergeFromState`: niente biglietto né modello, ramo e verdetti
+dallo stato registrato, stessa decisione del cancello). Se la prova o la richiesta
+cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
+(`recuperaFusioni` in `functions/src/routine/stall.js`):
+
+- il **pacemaker**, nello stesso giro degli arenati (§6a), prende chi è così da più di
+  un'ora senza semaforo vivo e senza domanda che blocca. L'ora parte dal più recente fra
+  il verdetto (`secauditAt`, o il salto dell'owner; un verdetto senza ora conta come
+  vecchio), l'ultimo tentativo e il sì dell'owner ai file protetti del server. Chi
+  aspetta il server non è fermo, salvo l'attesa degli unit che nessuno muove da tre ore
+  e l'attesa del PC. Al massimo cinque per giro, i più vecchi prima;
+- già fuso ma mai chiuso → `done` senza chiedere niente (un lavoro server con la parte
+  del server ancora fuori no: lo porta il cancello del server);
+- gli altri: il recupero **riaccende la prova degli unit**, col posto in fila di quando
+  la pratica era arrivata al cancello; è la prova a portarla al cancello. Ogni rilancio
+  conta come un tentativo sullo stesso verdetto (`mergeFaults`);
+- gli esiti del cancello, quando la fusione la chiede il server: fuso → `done` con nota;
+  L5 → richiesta d'approvazione e `design` (`statusReason: l5`); conflitto, unit rossi o
+  parte server da fare → giro della routine, non il riallineamento del server, che
+  fonderebbe un insieme mai provato (al tetto dei riallineamenti va all'owner); main
+  mosso → la prova si rifà; via libera che non copre più la punta → il cancello lo
+  azzera e `select` rimanda il controllo da sé;
+- **tetto**: tre controlli rimandati di fila sullo stesso lavoro (`mergeRecoveries`: li
+  fa ripartire solo una correzione consegnata), o tre tentativi andati a vuoto sullo
+  stesso verdetto (rilanci della prova, guasti tecnici) → `design`
+  (`statusReason: arenato`) con nota per l'owner. Un guasto non tocca il verdetto: si
+  riprova un'ora dopo. I contatori ripartono da zero a ogni uscita in `design`;
+- ogni richiesta lascia una riga nel registro delle prove in Gestione, con la via
+  (`azione` o `recupero`) e la prova con cui è partita, o che è partita senza.
 
 ### 6b. Storia: la riconciliazione dell'Action (smontata)
 

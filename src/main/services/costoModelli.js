@@ -3,8 +3,8 @@
 // Le regole della stima stanno in src/shared/stimaCosto.js.
 
 const CATALOGO = 'https://openrouter.ai/api/v1/models';
-// Il catalogo semplice elenca solo i modelli di testo: voce, dettatura, vettori e immagini stanno in liste a parte.
-const LISTE = ['', '?output_modalities=speech', '?output_modalities=transcription', '?output_modalities=embeddings', '?output_modalities=image'];
+// Le liste del catalogo: le stesse da cui il server giudica i crediti di un cambio dei predefiniti (#3180).
+const LISTE = () => globalThis.SN_POLITICA_MODELLI.CATALOGHI_DEI_CREDITI;
 const FRESCO_MS = 6 * 60 * 60 * 1000;
 const RIPROVA_MS = 60 * 1000;
 const ATTESA_MS = 15 * 1000;
@@ -15,7 +15,7 @@ let inVolo = null;
 
 async function scarica() {
   const S = globalThis.SN_STIMA_COSTO;
-  const liste = await Promise.allSettled(LISTE.map(async (q) => {
+  const liste = await Promise.allSettled(LISTE().map(async (q) => {
     const res = await globalThis.fetch(CATALOGO + q, { signal: AbortSignal.timeout(ATTESA_MS) });
     if (!res.ok) throw new Error(`listino ${res.status}`);
     const data = await res.json();
@@ -25,7 +25,13 @@ async function scarica() {
   if (liste[0].status !== 'fulfilled') throw liste[0].reason;
   const voci = liste.flatMap((l) => (l.status === 'fulfilled' ? l.value : []));
   try { globalThis.SN_CONST.registraCatalogoPesi(voci); } catch (_) {}
-  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci) };
+  return { listino: S.listinoDaCatalogo(voci), finestre: finestreDaCatalogo(voci), pesi: pesiDaCatalogo(voci), testo: testoDaCatalogo(liste[0].value) };
+}
+
+// I modelli di testo come li elenca il catalogo, per chi li fa scegliere per nome (la Chat pura, #1381).
+function testoDaCatalogo(voci) {
+  return (Array.isArray(voci) ? voci : []).filter((m) => m && typeof m.id === 'string')
+    .map((m) => ({ id: m.id, name: m.name, created: m.created, pricing: m.pricing, architecture: m.architecture, hugging_face_id: m.hugging_face_id }));
 }
 
 // Le voci a pesi aperti del catalogo, nella forma di registraCatalogoPesi: le pagine giudicano la regola dei crediti
@@ -58,6 +64,14 @@ function finestra(model) {
   return base !== id && Object.prototype.hasOwnProperty.call(f, base) ? f[base] : null;
 }
 
+// Cosa legge e cosa scrive un modello (`architecture` del catalogo) dall'ultimo listino letto, o null se non si sa.
+function modalita(model) {
+  const id = String(model || '').trim();
+  const voci = (ultimo && ultimo.testo) || [];
+  const m = voci.find((x) => x.id === id) || voci.find((x) => x.id === id.replace(/:(nitro|floor|online)$/i, ''));
+  return (m && m.architecture) || null;
+}
+
 // Il listino in memoria, rifatto ogni sei ore. OpenRouter muto: vale l'ultimo letto, se c'è; altrimenti null, e si
 // riprova al più una volta al minuto.
 async function listino({ forza = false } = {}) {
@@ -65,7 +79,7 @@ async function listino({ forza = false } = {}) {
   if (!forza && !ultimo && Date.now() - fallitoAt < RIPROVA_MS) return null;
   if (!inVolo) {
     inVolo = scarica().then((x) => {
-      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, at: Date.now() };
+      ultimo = { listino: x.listino, finestre: x.finestre, pesi: x.pesi, testo: x.testo, at: Date.now() };
       return x.listino;
     }, (e) => {
       fallitoAt = Date.now();
@@ -74,6 +88,12 @@ async function listino({ forza = false } = {}) {
     }).finally(() => { inVolo = null; });
   }
   return inVolo;
+}
+
+// I modelli di testo dell'ultimo listino, letto se serve: [] se OpenRouter non ha mai risposto.
+async function catalogoTesto() {
+  await listino();
+  return (ultimo && ultimo.testo) || [];
 }
 
 // I crediti di chi usa Filo: quelli del portafoglio sul server, o il conteggio locale senza portafoglio. Se non paga
@@ -218,9 +238,7 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
     if (perche) return { rifiuto: perche };
   }
   // Quello che si salva davvero, coi ripieghi del predefinito dietro: l'OK lo dice, l'azione lo scrive.
-  const catena = predefiniti ? catene[a0] : lista.join(', ');
-  const ripieghi = predefiniti && catena ? C.parseModelRefs(catena).slice(lista.length) : [];
-  const dietro = ripieghi.length ? `Se non risponde passa a ${ripieghi.map((x) => `«${x}»`).join(', ')}, come il predefinito.` : '';
+  const dietro = predefiniti ? fraseRipieghi(azioni, nomi, (a) => catene[a] || (d.models || {})[a], lista.length) : '';
   const salva = predefiniti ? { catene } : {};
   if (predefiniti && azioni.every((a) => !catene[a])) return { costo: 'È il modello predefinito: la funzione torna a seguire gli aggiornamenti di Filo.', attuale, ...salva };
   const ctx = await Promise.race([
@@ -234,6 +252,28 @@ async function verificaCambio({ action, actions, nomi, refs, diSerie, nome } = {
   // Il confronto nomina già il modello di adesso: «Adesso» lo dice solo quando il confronto manca.
   const senzaConfronto = !paragone || azioni.length > 1;
   return { costo: [paragone, fraseCosto(a0, lista, registry, ctx, { soloAvvisi: conCifre }), dietro].filter(Boolean).join(' '), ...(senzaConfronto ? { attuale } : {}), ...salva };
+}
+
+// I ripieghi del predefinito che restano dietro ai modelli scelti, funzione per funzione: una famiglia può averne di
+// diversi (#1804.2), e la frase a cui l'utente dice sì non può dare quelli della prima per tutte. `catenaDi(a)`: la
+// catena che la funzione avrà; la scelta, se uguale al predefinito, è il predefinito stesso.
+function fraseRipieghi(azioni, nomi, catenaDi, scelti) {
+  const C = globalThis.SN_CONST;
+  const gruppi = new Map();
+  azioni.forEach((a, i) => {
+    const t = C.parseModelRefs(catenaDi(a) || '').slice(scelti).map((x) => `«${x}»`).join(', ');
+    if (!gruppi.has(t)) gruppi.set(t, []);
+    gruppi.get(t).push((nomi && nomi[i]) || a);
+  });
+  if (gruppi.size === 1) {
+    const [t] = gruppi.keys();
+    return t ? `Se non risponde passa a ${t}, come il predefinito.` : '';
+  }
+  const parti = [...gruppi].map(([t, n]) => {
+    const molte = n.length > 1;
+    return t ? `${n.join(', ')} ${molte ? 'passano' : 'passa'} a ${t}` : `${n.join(', ')} non ${molte ? 'hanno' : 'ha'} ripieghi`;
+  });
+  return `Se non risponde, come il predefinito: ${parti.join('; ')}.`;
 }
 
 // «Di serie» senza i Modelli predefiniti accesi: la loro catena per quella funzione, coi nomi del registro personale
@@ -314,4 +354,4 @@ function fraseCosto(action, refs, registry, ctx, { soloAvvisi = false } = {}) {
   return [...(soloAvvisi ? [] : [cifre]), ...avvisi].join(' ');
 }
 
-module.exports = { contesto, stimaFunzione, listino, finestra, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };
+module.exports = { contesto, stimaFunzione, listino, catalogoTesto, finestra, modalita, verificaCambio, fraseCosto, catenaDiSerie, pezzoDelCambio, chiServe, modelloDopoIlCambio, nonPartonoSubito };

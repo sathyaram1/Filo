@@ -118,7 +118,7 @@ test('un modello che non risponde più ferma la prova al tetto dei minuti, e l\'
 // fallisce per questo, non per il lavoro provato.
 for (const modo of ['utente', 'chat']) {
   test(`modo ${modo}: la prova parte da Filo acceso, la home coi moduli e senza l'invito da riscattare`, async () => {
-    const conInvito = await prova([{ azione: 'fine', seBadge: ':Apri Crediti$' }], ['--compito', 'guarda', '--modo', modo], { home: true });
+    const conInvito = await prova([{ azione: 'fine', seBadge: ':Apri Uso di Filo$' }], ['--compito', 'guarda', '--modo', modo], { home: true });
     expect(conInvito.esito.esito, `${conInvito.esito.riga}\n${conInvito.uscita}`).toBe('non riuscito');
     togliCartella(conInvito.cartella);
     const coiModuli = await prova([{ azione: 'fine', seBadge: ':(Scrivi|Preferenze)$' }], ['--compito', 'guarda', '--modo', modo], { home: true });
@@ -145,7 +145,7 @@ test('una risposta servita da chi la politica non ammette interrompe la prova', 
 test('il tasto destro su un collegamento apre il menu di Filo, e le sue voci hanno i badge', async () => {
   const r = await prova([
     { azione: 'destro', etichetta: 'collegamento' },
-    { azione: 'fine', seBadge: '^\\w+:Copia URL$' },
+    { azione: 'fine', seBadge: '^\\w+:Condividi link$' },
   ], ['--compito', 'apri il menu del collegamento']);
   expect(r.esito.esito, `${r.esito.riga}\n${r.uscita}`).toBe('riuscito');
   togliCartella(r.cartella);

@@ -8,6 +8,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { perRiga } = require('./leggiARighe');
 const { MISURA, taglia } = require('./misurePagine');
+const Atomica = require('./scritturaAtomica');
 
 const E = () => globalThis.SN_FILO_EVENTI;
 const FILE_EVENTI = 'eventi.jsonl';
@@ -49,7 +50,8 @@ function inIncognito(opts) {
 }
 
 function cartellaDati() {
-  if (process.env.FILO_USER_DATA) return process.env.FILO_USER_DATA;
+  const prova = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA');
+  if (prova) return prova;
   return require('electron').app.getPath('userData');
 }
 
@@ -73,15 +75,16 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
 
   async function leggiDispositivo() {
     const f = path.join(dir(), FILE_DISPOSITIVO);
+    // Un file che c'è ma non si legge non si copre con un codice nuovo: il codice di questo avvio resta in memoria.
+    let illeggibile = false;
     try {
-      const id = (await fsp.readFile(f, 'utf8')).trim();
+      const raw = await Atomica.leggi(f);
+      const id = raw ? raw.toString('utf8').trim() : '';
       if (id) return id;
-    } catch (_) {}
+    } catch (_) { illeggibile = true; }
     const id = E().uuid();
-    try {
-      await fsp.mkdir(dir(), { recursive: true });
-      await fsp.writeFile(f, id + '\n', 'utf8');
-    } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
+    if (illeggibile) return id;
+    try { await Atomica.scrivi(f, id + '\n'); } catch (e) { console.warn('[Filo] dispositivo non salvato:', e?.message || e); }
     return id;
   }
 
@@ -409,10 +412,10 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     };
   }
 
-  // Dov'è un evento (messaggio o pagina visitata), per saltarci: null se non c'è più (#872).
+  // Dov'è un evento (messaggio o pagina visitata) o una conversazione (#3031), per saltarci: null se non c'è più (#872).
   async function dove(id, opts) {
     const v = await vista(opts);
-    return E().dove(v.stato, id);
+    return E().dove(v.stato, id) || (typeof id === 'string' && id ? globalThis.SN_FILO_CODA.postoDellaChat(v.stato.chat.get(id)) : null);
   }
 
   // L'evento dell'ultimo messaggio dell'utente in una chat: la fonte di una lezione chiesta a parole.
@@ -441,6 +444,13 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   async function cancellazioni(opts) {
     const v = await vista(opts);
     return (v.stato.tagli ? v.stato.tagli.length : 0) + (v.stato.chatTolte ? v.stato.chatTolte.size : 0);
+  }
+  // Se una cancellazione ha portato via un evento già scritto davanti a un messaggio: una pagina tolta, un accaduto
+  // coperto da un taglio o da una chat tolta. Un cambio annullato o un evento uscito dal limite dei giorni no (#1562.2).
+  async function tolto(opts) {
+    const v = await vista(opts);
+    const st = v.stato;
+    return (ev) => !!ev && (ev.tipo === E().TIPI.NAVIGAZIONE ? !st.pagine.has(ev.id) : E().coperto(st, ev));
   }
 
   async function pagine(periodo, opts) {
@@ -531,11 +541,22 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       // Si dicono le pagine tolte, come la conferma: le azioni e le ricerche che se ne vanno con loro non si contano.
       const { pagine } = await t.scrivi(scritte.map((p) => t.evento(E().TIPI.CANCELLAZIONE, { pagine: p }, { autore: 'utente' })));
       tolte = [...prima].filter(([id]) => !st.pagine.has(id)).map(([, url]) => url);
+      // Lo zoom ricordato di un sito se ne va con la sua cronologia (#2815.1).
+      try {
+        globalThis.SN_ZOOM_PER_SITO?.dopoLaCancellazione(
+          { tolte, restano: [...st.pagine.values()].map((p) => p.url), tagli: scritte }, { incognito: t.incognito },
+        );
+      } catch (e) { console.warn('[Filo] zoom dei siti cancellati non tolto:', e?.message || e); }
       // Il ricordo dei campi password va via per sito, e ogni volta si riscrive: un sito una volta sola («Svuota archivio»).
       const siti = new Set();
       for (const v of voci) {
         const k = v.pagine.sito || `|${v.pagine.da}|${v.pagine.a}`;
-        if (!siti.has(k)) { siti.add(k); try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {} }
+        if (!siti.has(k)) {
+          siti.add(k);
+          try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
+          // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
+          try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+        }
         if (schedeChiuse) {
           try {
             const n = await globalThis.SN_ARCHIVED_TABS?.dimenticaPagine({ ...v.pagine, url: v.url });
@@ -622,7 +643,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       }
       const { scritti } = eventi.length ? await t.scrivi(eventi) : { scritti: [] };
       if (unaVolta) {
-        try { await fsp.mkdir(dir(), { recursive: true }); await fsp.writeFile(segno, new Date().toISOString() + '\n', 'utf8'); }
+        try { await Atomica.scrivi(segno, new Date().toISOString() + '\n'); }
         catch (e) { console.warn('[Filo] segno delle schede chiuse non scritto:', e?.message || e); }
       }
       return scritti.length;
@@ -645,7 +666,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   }
 
   return {
-    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
+    carica, transazione, chats, chat, perLaCoda, pagine, cambi, accaduti, cancellazioni, tolto, dove, ultimaDomanda, entranoSchedeChiuse, registraVisita, aggiornaTitolo, cancellaPagine, cancellaPeriodo, contaPeriodo, tagli, cancellaVisite, suPagine,
     esporta, importa, importaChatSalvate,
     resetIncognito, dispositivo, quandoFermo, percorso: fileEventi,
     ...(process.env.NODE_ENV === 'test' ? { ricomincia } : {}),

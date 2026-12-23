@@ -81,7 +81,9 @@ fidato) e **accumula** le radici di quello che il server gli consegna:
 - la posta: `posta:<id>`;
 - le pagine web che il server cerca per un compito (§ 5.1): `web:<indirizzo>`;
 - registri ed elenchi (il registro delle decisioni, l'elenco delle domande):
-  le radici delle sole voci non fidate che stampano;
+  le radici delle sole voci non fidate che stampano. Dallo strumento del PC
+  quelle voci escono senza testo, se non si chiede il contrario: il server
+  non le manda, e la sessione resta pulita (#2983);
 - un ramo: le radici dei biglietti che l'hanno scritto.
 
 Una radice non si perde leggendo: si toglie solo col timbro dell'owner
@@ -167,7 +169,7 @@ sessione si può riprendere senza nascere sporca. Quelli fermi da più di 30
 giorni, o di sessioni morte senza l'hook di fine, li chiude l'avvio di una
 sessione successiva. Se il biglietto nasce pulito lo decide la sessione, e
 può prenderne uno nuovo quando vuole: limite accettato dall'owner (D-263),
-scritto in ROUTINE-AUTH-SPEC.md § 7.
+scritto in docs/ROUTINE-AUTH-SPEC.md § 7.
 
 ### 1.3 Unire senza sporcare: la delega
 
@@ -370,7 +372,14 @@ da dove si è messo.
 Chi scrive con un biglietto ne prende fiducia e radici con una regola sola
 (`radici.diChiScrive` in filo-security): un biglietto locale chiuso non vale
 più pulito ma tiene le sue radici; uno sparito, o non fidato senza radici, vale
-`ignota` (un feedback nuovo in quel caso è radice di sé). Ciò che il server
+`ignota`. Un feedback che una sessione locale apre non la prende mai, nemmeno
+accanto ad altre radici:
+al suo posto è radice di sé, perché l'owner ne legge il testo prima di timbrarlo
+(#3143), e chi lo apre dalla sessione locale sa subito com'è nato e se «Segna
+fidato» lo potrà fare fidato. Lo stesso per il figlio di un genitore che porta
+`ignota`, e per una nota o un cambio di stato scritti su un feedback che c'è
+già: lì la radice è del feedback e nuova a ogni scrittura, così «Segna fidato»
+la timbra e un timbro dato prima al suo testo non copre la nota (#3161). Ciò che il server
 scrive da solo a partire da un feedback (le domande di servizio, quella dopo
 tre guasti uguali) porta le radici di quel feedback. Il manutentore scrive da
 fidato (D-297); da sporco, o dalla chiave owner-non-fidato, una domanda o un
@@ -561,11 +570,32 @@ domanda: l'owner le apre solo se vuole. Chi riprende la domanda le legge e non
 riesplora da capo.
 
 Le note di una domanda non fidata sporcano chi le riceve, a ogni ripresa del
-lavoro che ne ha la decisione (#2078). Su una domanda **chiusa e non fidata**
-stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner le legge e le
-dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token admin: né
-una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta indietro.
-Un turno non fidato dopo la ricalcola come sempre. La nascita del biglietto di
+lavoro che ne ha la decisione (#2078). Su una domanda **aperta o chiusa e non
+fidata** (#2982) stanno quindi aperte sopra i tasti, con «Segna fidata»: l'owner
+le legge e le dà fiducia (callable `ownerDomande`, op `fiducia`, solo col token
+admin: né una sessione né la chiave owner-non-fidato). «Togli fiducia» la riporta
+indietro e lascia il segno `fiduciaToltaDallOwner`: finché c'è, nessun timbro la
+rialza (né il ricalcolo di un timbro né il giro delle vive), la riga del perché
+dice che l'ha tolta lui e il rimedio di #2982 non la elenca; la ridà solo il suo
+«Segna fidata». Un turno non fidato dopo la ricalcola come sempre.
+
+Ogni scrittura di un biglietto su una domanda le lascia le radici del biglietto
+(#2982): una non fidata dice perché in una riga accanto a «Non fidata»
+(`motivoNonFidata`, composta dal server). Una viva con tutte le radici
+timbrate torna fidata da sola (giro del pacemaker, elenco della Gestione) solo
+col segno `radiciIntere`: lo mette la nascita, e ogni scritto su una domanda
+fidata o già intera; prima di #2982 più strade abbassavano la fiducia senza
+scrivere le radici di chi scriveva, e una vecchia senza segno torna fidata solo
+col gesto dell'owner. Una voce del registro fidata per la conferma
+dell'owner arriva a un pulito senza il titolo di chi l'ha scritta, e non gli
+lascia radici: la regola è una, `archivio.letturaDelPrincipio`. La riga
+«attuata da #N» della revisione la scrive il server e non abbassa la fiducia. Il
+rimedio di #2982 («Segna fidate queste N») elenca una domanda abbassata da un
+biglietto solo se la prima sporcatura di quel biglietto porta radici di principi
+confermati e ogni altra sua radice è di una voce del registro: un feedback, una
+pagina, una sessione, una radice ignota o una sporcatura senza radici, anche
+dopo, la lasciano fuori. Chi ha letto principi del registro non confermati sta
+a parte, fuori dal gesto in blocco: si segna da sola. La nascita del biglietto di
 un lavoro server prevede questo sporco come il ritiro, e lo stesso per le
 provvisorie: un lavoro che resterebbe locale non accende una sessione.
 
@@ -604,7 +634,7 @@ Tipi ammessi:
 - `attendi` (il feedback fermo aspetta il feedback indicato, che ne corregge
   la causa: quando quello si fonde, il server anticipa l'istanza della
   gestione del lavoro, che controlla e riprende, § 4.3, tranne mentre è
-  ferma su un guasto suo: SPEC-MANUTENTORE.md § 7);
+  ferma su un guasto suo: docs/SPEC-MANUTENTORE.md § 7);
 - `esperimento` (approva un esperimento della gestione del lavoro oltre il suo
   budget, § 4.8);
 - `cancella_rami` (cancella i rami elencati nell'azione, § 4.7);
@@ -612,7 +642,10 @@ Tipi ammessi:
   solleciti con il loro testo e dopo quanti giorni lavorativi. Un sollecito
   parte solo se nella stessa conversazione non è arrivata risposta. L'owner
   può correggere il testo prima di approvare, e il testo corretto è suo);
-- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5).
+- `compito` (l'opzione richiede lavoro: nasce il compito della § 3.5);
+- `migrazione_fila` (il sì alla migrazione delle priorità nella fila,
+  SPEC-FILA § 4: il server lo registra e sveglia il manutentore, che la fa a
+  lotti; solo dal gesto dell'owner nella finestra).
 
 Le azioni di sicurezza non stanno qui: si fanno in Ricevuti (§ 2.2). Nemmeno
 l'affidare un lavoro ai lavori server: un feedback fidato col segno dei lavori
@@ -744,7 +777,7 @@ rispondere.
      segno «chiede un permesso» per il resto), e la domanda si chiude lo
      stesso (`esito.smistata = 'ricevuti'`). All'owner non arriva mai una
      domanda di guasto. Quella del controllo sul manutentore non passa di
-     qui: va diretta all'owner (SPEC-MANUTENTORE.md § 7).
+     qui: va diretta all'owner (docs/SPEC-MANUTENTORE.md § 7).
   2. **Un doppione** (#1928). Se una delle `vive` chiede all'owner la stessa
      scelta, anche con altre parole, la domanda si chiude su quella: il
      controllo dei titoli alla nascita (§ 3.1, `domanda_doppia`) non vede due
@@ -941,9 +974,13 @@ Come funziona oggi (#1152):
     l'elenco la segna `provvisoria`). Di queste due, quando la revisione la
     dà per attuata, il server scrive nella domanda, coi soli dati, quale
     lavoro fuso la attua e perché la scelta resta all'owner, una volta per
-    lavoro: lui risponde in un clic. Il giudizio è della revisione, quindi la
-    riga porta la fiducia del suo biglietto, come una chiusura: da sporco la
-    domanda diventa non fidata. Una risposta, per qualunque strada
+    lavoro: lui risponde in un clic. La riga la compone il server da un
+    modello fisso coi soli numeri (un pezzo fuori forma la rifiuta, testo
+    libero non ne entra), quindi non abbassa la fiducia (#2982):
+    anche da un biglietto sporco il giudizio «questo lavoro la attua» arriva
+    fidato, perché sotto c'è un lavoro fuso collegato che il server controlla
+    e la scelta resta all'owner. La chiusura invece porta testo dell'agente e
+    la fiducia del suo biglietto. Una risposta, per qualunque strada
     (finestra, consiglio, principio, compito), che sceglie la provvisoria su
     un lavoro già fuso non lo rimette in coda, e il suo esito dice «non
     serviva» invece del pulsante scelto. Alla prima lettura arrivano anche i
@@ -1138,7 +1175,7 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   feedback del suo ordine. Un guasto non anticipa mai l'istanza di chi ci è
   caduto, che cadrebbe di nuovo e ne aprirebbe un altro, in una fila di
   accensioni senza fine. Mentre lei è ferma su un guasto suo, quali
-  accensioni restano lo dice SPEC-MANUTENTORE.md § 7.
+  accensioni restano lo dice docs/SPEC-MANUTENTORE.md § 7.
 - **All'owner** arrivano solo le domande di prodotto e le sue, quando dopo
   l'indagine la scelta spetta a lui: soldi, sicurezza, permessi, gusto.
 - **Le sue leve:** ritmo e parallelismo (§ 4.5), quando lanciare riordino e
@@ -1154,19 +1191,19 @@ solo i numeri (§ 4.1): niente domande, sessioni, registri o taccuino suoi.
   modifiche in studio, i rapporti di riordino e potatura, i guasti e le
   segnalazioni che segue. Lo legge a ogni accensione.
 - **Una sessione al giorno**, che riparte dal taccuino, non un contesto che vive
-  per sempre. Un segnale le anticipa l'istanza (SPEC-MANUTENTORE.md § 4):
+  per sempre. Un segnale le anticipa l'istanza (docs/SPEC-MANUTENTORE.md § 4):
   una sessione al giorno non basta a un feedback fermo. Ferma su un guasto
-  suo, invece, la regola è in SPEC-MANUTENTORE.md § 7. Le indagini lunghe le fanno
+  suo, invece, la regola è in docs/SPEC-MANUTENTORE.md § 7. Le indagini lunghe le fanno
   sotto-agenti, e il suo contesto resta piccolo.
 - **Segue un problema da vicino:**
   - resta accesa quanto serve; fra due accensioni la cache non resta calda
     (in cloud dura cinque minuti), quindi il battito è ogni 2 ore
-    (SPEC-MANUTENTORE.md § 4);
+    (docs/SPEC-MANUTENTORE.md § 4);
   - per attese più lunghe chiede al server una **sveglia**, che il pacemaker
     rispetta con un tetto suo, separato da quello del lavoro.
 - **Chi controlla lei:** il server conta le sue sessioni chiuse bene, non le
   scritture nel taccuino, e quando da troppo non ne vede una apre una domanda
-  per l'owner (regola, soglia e stato in SPEC-MANUTENTORE.md § 7).
+  per l'owner (regola, soglia e stato in docs/SPEC-MANUTENTORE.md § 7).
 
 ### 4.4 Cosa minimizzare
 
@@ -1400,6 +1437,7 @@ Gli agenti in cloud non hanno credenziali del database. Il biglietto porta un
 | `gestione_lavoro` | leggere registri, sessioni, domande passate, feedback e rami (schede e testi dei feedback da `routineFeedback`, #1785); scrivere le schede dei feedback; il suo taccuino; ricevere le segnalazioni, tranne quelle dell'addetto comunicazioni (§ 4.3), e le righe delle domande che fermano un feedback del suo ordine; far nascere per numero un feedback da una segnalazione; scrivere la curva del parallelismo (§ 4.5); anticipare riordino e potatura; lanciare esperimenti nel budget; cambiare la domanda di fine turno; spegnere, e riaccendere quello che ha spento lei; chiedere una sveglia; aprire domande e feedback | scrivere codice; cambiare feedback, priorità, criteri di verifica, prompt dei ruoli; smistare o rispondere alle domande (lo fa il compito della § 3.5); leggere dell'addetto comunicazioni altro che i numeri (domande, segnalazioni, sessioni, registri, taccuino, rapporti); riaccendere quello che ha spento l'owner |
 | `rami` | leggere rami, storia di git e feedback; aprire feedback e domande; scrivere nel taccuino della gestione del lavoro | cancellare rami: lo fa la regola del server (§ 4.7) |
 | `audit` | leggere il codice di Filo e del server, i metadati dei feedback aperti e i testi che servono; provare il codice nel contenitore; aprire feedback e domande | spingere rami, chiedere fusioni, cambiare feedback |
+| `giro_lettura` | il giro di lettura (SPEC-FILA § 3, #3042): leggere i testi dei feedback da giudicare, scrivere le loro schede, consegnare al server l'esito a scelte fisse e le domande dei fermi | cambiare priorità o archiviare (applica l'esito il manutentore, che legge solo numeri e valori da elenco), aprire feedback, spingere rami |
 | `esperimento` | lavorare dal commit indicato nell'ambiente dei riservati (§ 1.2); consegnare l'esito al server, come dati | fondere, aprire feedback o domande, spingere su GitHub, uscire in rete, leggere il `main` di oggi |
 | `giudizio` | ricevere dal server l'esito di un esperimento e quello dell'originale, senza sapere quale sia quale; consegnare il verdetto | tutto il resto, uscire in rete compreso |
 | `server` | come `lavoro`, più spingere un ramo su filo-security (§ 7) | — solo per biglietti puliti |
@@ -1446,7 +1484,7 @@ segreti `CC_ROUTINE_FIRE_TOKEN_RISERVATI` e `_B`. Con un id (voce non spenta da
 `riservatiOff`, account non escluso) i compiti senza feedback sono suoi: A/B non
 li contano e i biglietti delle chiavi normali non li danno; li accende lei,
 alternando gli account, con pausa, spenti e crediti come le voci server e il
-tetto `riservatiTetto` (assente = quello comune), anche per le sessioni partite
+tetto `riservatiTetto` (assente = 20), anche per le sessioni partite
 a mano. La voce del manutentore accende la sua routine invece della normale, e
 la sessione prende l'ambiente dei riservati dal legame, qualunque chiave abbia
 nel prompt. Senza id, o spenta, tutto va come sopra. Gestione → Automazioni la
@@ -1471,7 +1509,9 @@ vale per tutti i compiti di quel tipo.
   ramo; da lì il rilascio non salva più niente e la risposta va al server. Il
   ramo resta scritto da un biglietto pulito e il lavoro resta fidato (§ 1.5).
   Una spinta sul ramo arrivata dopo la consegna della domanda è del biglietto
-  sporco: il lavoro diventa non fidato.
+  sporco: il lavoro diventa non fidato. Dal #2769 (D-343) la domanda di un
+  manutentore ancora fidato non sporca chi la riceve, nemmeno quando porta il
+  segno riservato: lui prende il solo segno, e la sessione resta aperta.
 - **Limite accettato dall'owner (23/10), accanto a quello dei feedback
   (§ 5.1):** la domanda della gestione del lavoro è testo riservato, e chi la
   riceve fuori dall'ambiente dei riservati può ancora scrivere un file che il
@@ -1522,7 +1562,9 @@ riservato rientra nel limite accettato dall'owner (§ 5.1). Feedback,
 domande, compiti e il perché di una sveglia nascono riservati; le novità riscritte, che
 arrivano a tutti gli utenti, da lì si rifiutano. La sua domanda di fine turno
 la stampa il rilascio, a ramo spedito, e chi la riceve prende lì il segno
-riservato e lo sporco. Cosa salva ogni sua operazione lo dice un elenco chiuso
+riservato; lo sporco solo se lui non è più fidato (D-343, #2769: un dato
+privato nella domanda lo possono leggere i lavori dopo nello stesso
+contenitore, rischio accettato dall'owner). Cosa salva ogni sua operazione lo dice un elenco chiuso
 sul server: un'operazione che non c'è si rifiuta. Il segno che mette lui (sui
 lavori che tocca, sui feedback che apre e sui loro figli) non gli toglie la
 lettura di quei lavori; un segno d'altra origine, come quello della posta,
@@ -1545,8 +1587,8 @@ Due oggetti, decisi dall'owner il 12/10:
 
 **Dalle fasi di un feedback.** Quale compito serve a un feedback lo dice una
 funzione sola e pura, dallo stato del feedback: è la scelta del ruolo che il
-server fa già oggi. Le fasi sono primo lavoro, verifica, correzione come ripresa
-e controllo cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
+server fa già oggi. Le fasi sono primo lavoro, verifica, correzione e controllo
+cieco. Un feedback che la coda non darebbe a nessuno (attesa di un
 altro feedback o del server, domanda che lo blocca, fermo per un guasto o una
 domanda di processo col manutentore acceso, unione aperta che lo aspetta) non
 ha compito: la funzione chiede alla coda la stessa regola, non ne tiene una
@@ -1587,12 +1629,10 @@ sicurezza (diventa una domanda), la segnalazione (va alla gestione del lavoro, �
 ### 6.2 Le fasi di un cambio di codice
 
 - **Primo lavoro.**
-- **Verifica:** un compito solo, compresa la correzione dei rilievi trovati nel
-  giro.
-- **Correzione**, solo come ripresa: dopo una risposta dell'owner, o dopo un
-  conflitto con main (riallineamento). Da valutare: riprendere da qui anche
-  quando l'agente della verifica muore a metà correzione, invece di rifare la
-  verifica.
+- **Verifica.**
+- **Correzione:** dopo una risposta dell'owner, o dopo un conflitto con main
+  (riallineamento). Da valutare: riprendere una correzione interrotta da dove
+  era arrivata, invece di ricominciarla.
 - **Controllo cieco.**
 
 ### 6.3 Urgenza
@@ -1607,7 +1647,7 @@ fase:
 |---|---|---|---|---|
 | Primo lavoro | 0–3 | 5–8 | 20–23 | 50–53 |
 | Verifica | 10–13 | 25–28 | 35–38 | 55–58 |
-| Correzione (ripresa) | 10–13 | 25–28 | 35–38 | 55–58 |
+| Correzione | 10–13 | 25–28 | 35–38 | 55–58 |
 | Controllo cieco | 15–18 | 30–33 | 40–43 | 60–63 |
 
 Dentro la casella il gradino lo dà la provenienza, al posto degli spareggi di
@@ -1648,6 +1688,13 @@ Cosa garantisce la scala:
   e di A/B, e passa il parallelismo N come una 3. Senza la voce riservati i
   compiti li prendono A/B, e la sessione che passa al biglietto dopo prende
   lo smistamento per urgenza.
+- **Un compito sopra il 2** (un giro di lettura nasce a 45, #3272) prende il
+  primo posto libero sotto N prima dei lavori a 2, della sequenza e della voce
+  server: la voce riservati decide per lui subito dopo il giro urgente, senza
+  i posti che la voce server promette alla sequenza, e ne accende quanti N e il
+  freno lasciano. La sua sessione non cede il posto ai lavori a 2, e una
+  sessione su un lavoro a 2 che passa al biglietto dopo lascia il suo posto
+  sotto N quando N non ne ha altri. Non passa N: davanti ha solo le 3.
 - **Sotto il 3, un feedback iniziato** passa davanti a uno nuovo con un gradino
   di priorità in più, non con due.
 - **Fiducia e figli** non scavalcano mai una casella: fra una casella e l'altra
@@ -1716,7 +1763,7 @@ per fase, scrivibile in Automazioni con #1193). Il gancio che li impone è
     il sì o il no si decide lì. In locale il token va solo a quella chiamata,
     nell'URL riscritto; in cloud non si usa, e autentica il proxy della
     sessione, che serve solo i repository agganciati alla routine (#1761). Le
-    due strade stanno nella sezione 14 di ROUTINE-AUTH-SPEC.md;
+    due strade stanno nella sezione 14 di docs/ROUTINE-AUTH-SPEC.md;
   - il worker non se ne accorge;
   - alla chiusura del biglietto il server revoca il token in corso.
 
@@ -1996,7 +2043,7 @@ lavorano in locale.
    (campo `destinatario`, che manda all'owner i guasti dell'ambiente dei
    riservati; istanza anticipata da un guasto, mai quella di chi l'ha aperto,
    e il fermo su un guasto suo con le accensioni che restano, chat compresa,
-   e il controllo sulle sessioni chiuse bene: SPEC-MANUTENTORE.md § 7;
+   e il controllo sulle sessioni chiuse bene: docs/SPEC-MANUTENTORE.md § 7;
    feedback per numero, azione `attendi`), la sua domanda di fine turno consegnata dopo
    l'ultima scrittura (§ 5.4), lanci per numeri, curva del parallelismo applicata dal
    server, indicatori, ambiti `esperimento` e `giudizio` con l'esito

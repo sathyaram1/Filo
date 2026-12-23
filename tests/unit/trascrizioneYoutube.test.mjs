@@ -97,6 +97,61 @@ test('se la traccia torna vuota si chiede il pannello «Mostra trascrizione», c
   assert.deepEqual(JSON.parse(post.corpo), { context: { client: { clientName: 'WEB', clientVersion: '2.2' } }, params: 'PARAMS==' });
 });
 
+// #3018 — uno Short col tasto CC: la traccia del lettore web torna vuota e il pannello non c'è.
+test('se traccia e pannello non consegnano, i sottotitoli si chiedono al lettore per app, senza gli accessi del sito', async () => {
+  const r = lettore([{ baseUrl: '/api/timedtext?v=abc&lang=it&kind=asr&exp=xpe', languageCode: 'it', kind: 'asr' }]);
+  const coda = '<script>ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script>';
+  const app = lettore([{ baseUrl: 'https://www.youtube.com/api/timedtext?v=abc&lang=it&kind=asr&app=1&fmt=srv3', languageCode: 'it', kind: 'asr' }]);
+  const { scarica, viste } = rete([
+    ['/watch?v=', pagina(r, coda)],
+    ['/api/timedtext', (url) => ({ ok: true, stato: 200, testo: url.includes('app=1')
+      ? '<transcript><text start="0.5">ciao dallo short</text><text start="21">e arrivederci</text></transcript>' : '' })],
+    ['/youtubei/v1/player', JSON.stringify(app)],
+  ]);
+  const e = await T.prendi(scarica, 'abcdefghijk');
+  assert.equal(e.stato, 'ok');
+  assert.equal(e.testo, '[0:00] ciao dallo short\n[0:21] e arrivederci');
+  assert.equal(e.lingua, 'italiano');
+  const post = viste.find((v) => v.url.includes('/youtubei/v1/player'));
+  assert.equal(post.metodo, 'POST');
+  assert.ok(post.url.includes('key=KEY123'));
+  assert.deepEqual(JSON.parse(post.corpo), { context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38' } }, videoId: 'abcdefghijk' });
+  const traccia = viste.find((v) => v.url.includes('app=1'));
+  assert.ok(!traccia.url.includes('fmt='), 'la traccia del lettore per app si chiede nel suo formato');
+});
+
+// #3018 (r2) — lo stesso Short chiesto alla chat col solo indirizzo: dal main parte il POST anonimo, non quello del pannello.
+test('senza scheda i sottotitoli del lettore per app arrivano lo stesso; il pannello, che vuole gli accessi, no', async () => {
+  const web = lettore([{ baseUrl: '/api/timedtext?v=x&lang=it&kind=asr&exp=xpe', languageCode: 'it', kind: 'asr' }]);
+  const app = lettore([{ baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=it&kind=asr&app=1', languageCode: 'it', kind: 'asr' }]);
+  const coda = '<script>ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script>"getTranscriptEndpoint":{"params":"PARAMS=="}';
+  const viste = [];
+  const scaricaGet = async (url, o = {}) => {
+    viste.push({ url, ...o });
+    if (url.includes('/watch?v=')) return { ok: true, stato: 200, testo: pagina(web, coda) };
+    if (url.includes('/youtubei/v1/player') && o.metodo === 'POST') return { ok: true, stato: 200, testo: JSON.stringify(app) };
+    if (url.includes('app=1')) return { ok: true, stato: 200, testo: '<transcript><text start="0.5">ciao dallo short</text></transcript>' };
+    if (url.includes('/api/timedtext')) return { ok: true, stato: 200, testo: '' };
+    return { ok: false, stato: 404, testo: '' };
+  };
+  const e = await T.dallaRete('https://www.youtube.com/shorts/reteShort01', scaricaGet);
+  assert.equal(e.stato, 'ok');
+  assert.equal(e.testo, '[0:00] ciao dallo short');
+  const post = viste.find((v) => v.url.includes('/youtubei/v1/player'));
+  assert.deepEqual(JSON.parse(post.corpo), { context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38' } }, videoId: 'reteShort01' });
+  assert.ok(!viste.some((v) => v.url.includes('get_transcript')), 'il pannello senza gli accessi dell\'utente non si chiede dal main');
+});
+
+test('un video senza sottotitoli non chiede niente al lettore per app; la nota offre la trascrizione dell\'audio', async () => {
+  const { scarica, viste } = rete([['/watch', pagina(lettore(null))]]);
+  const assente = await T.prendi(scarica, 'abcdefghijk');
+  assert.deepEqual(assente, { stato: 'assente' });
+  assert.ok(!viste.some((v) => v.url.includes('/youtubei/v1/player')));
+  assert.match(T.notaPerModello(assente), /tasto destro sul video, «Trascrivi»/);
+  assert.match(T.notaPerModello({ stato: 'errore', motivo: 'x' }), /tasto destro sul video, «Trascrivi»/);
+  assert.match(T.unisciAllaPagina({ testo: 'p' }, assente).video.nota, /web\(trascrivi\)/);
+});
+
 test('anche l\'XML delle tracce si legge, con le entità', () => {
   const s = T.segmentiDaTraccia('<transcript><text start="1.5" dur="2">l&#39;ora &amp; il tempo</text><text start="3">poi</text></transcript>');
   assert.deepEqual(s, [{ ms: 1500, t: 'l\'ora & il tempo' }, { ms: 3000, t: 'poi' }]);
@@ -151,4 +206,84 @@ test('la lettura della pagina di un video dalla rete comincia con la trascrizion
     PR._dip.scarica = safeFetch;
     T._cache.clear();
   }
+});
+
+// #3018.1 — lo Short senza scheda passa dall'adattatore vero fino allo scaricatore: qui si finge solo la rete. Il lettore
+// per app risponde solo a un POST col suo corpo JSON, come YouTube; senza corpo o senza intestazione resta muto.
+function youtubeFinto(id) {
+  const web = lettore([{ baseUrl: `/api/timedtext?v=${id}&lang=it&kind=asr&exp=xpe`, languageCode: 'it', kind: 'asr' }]);
+  const app = lettore([{ baseUrl: `https://www.youtube.com/api/timedtext?v=${id}&lang=it&kind=asr&app=1`, languageCode: 'it', kind: 'asr' }]);
+  const viste = [];
+  const scarica = async (url, init = {}) => {
+    const headers = Object.fromEntries(Object.entries(init.headers || {}).map(([k, v]) => [k.toLowerCase(), v]));
+    viste.push({ url, method: init.method || 'GET', body: init.body, headers });
+    const html = (b) => new Response(b, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } });
+    if (url.includes('/youtubei/v1/player')) {
+      let corpo = null;
+      try { corpo = JSON.parse(init.body); } catch (_) {}
+      const ok = init.method === 'POST' && headers['content-type'] === 'application/json'
+        && corpo && corpo.videoId === id && corpo.context.client.clientName === 'ANDROID';
+      return new Response(ok ? JSON.stringify(app) : '{}', { status: ok ? 200 : 400 });
+    }
+    if (url.includes('app=1')) return new Response('<transcript><text start="0.5">ciao dallo short senza scheda</text></transcript>', { status: 200 });
+    if (url.includes('/api/timedtext')) return new Response('', { status: 200 });
+    if (url.includes('/watch') || url.includes('/shorts/')) {
+      return html(pagina(web, '<script>ytcfg.set({"INNERTUBE_API_KEY":"KEY123"});</script>'));
+    }
+    return new Response('', { status: 404 });
+  };
+  return { scarica, viste };
+}
+
+test('la chat che legge uno Short dal solo indirizzo ne ha i sottotitoli, passando dall\'adattatore vero', async () => {
+  T._cache.clear();
+  PR._cache.clear();
+  const { scarica, viste } = youtubeFinto('shortChat01');
+  PR._dip.scarica = scarica;
+  try {
+    const out = await PR.leggiPagina('https://www.youtube.com/shorts/shortChat01');
+    assert.equal(out.ok, true);
+    assert.ok(out.testo.startsWith('Trascrizione del video:\n[0:00] ciao dallo short senza scheda'), out.testo.slice(0, 200));
+    const post = viste.find((v) => v.url.includes('/youtubei/v1/player'));
+    assert.equal(post.method, 'POST');
+    assert.ok(post.headers['user-agent'], 'il POST porta le intestazioni da browser della lettura');
+  } finally {
+    PR._dip.scarica = safeFetch;
+    T._cache.clear();
+  }
+});
+
+test('«Trascrivi» di uno Short dal solo indirizzo usa i sottotitoli, con lo stesso adattatore e le stesse intestazioni', async () => {
+  T._cache.clear();
+  const M = require(join(ROOT, 'src', 'main', 'services', 'trascriviMedia.js'));
+  const { scarica, viste } = youtubeFinto('shortTras01');
+  const prima = M._dip.scarica;
+  M._dip.scarica = scarica;
+  try {
+    const r = await M.perLaChat({ url: 'https://www.youtube.com/shorts/shortTras01' });
+    assert.equal(r.executed, true, JSON.stringify(r.output));
+    assert.equal(r.output.fonte, 'sottotitoli');
+    assert.match(r.output.trascrizione, /ciao dallo short senza scheda/);
+    const richieste = viste.filter((v) => v.url.includes('youtube.com'));
+    assert.ok(richieste.length >= 3);
+    for (const v of richieste) assert.ok(v.headers['user-agent'], `${v.url} porta le intestazioni da browser`);
+  } finally {
+    M._dip.scarica = prima;
+    M._ricordate.clear();
+    T._cache.clear();
+  }
+});
+
+test('l\'adattatore manda corpo e tipo del POST, e il GET senza corpo', async () => {
+  const viste = [];
+  const scarica = T.scaricatoreRete(async (url, init) => { viste.push(init); return new Response('risposta', { status: 201 }); }, { headers: { 'user-agent': 'UA' } });
+  assert.deepEqual(await scarica('https://www.youtube.com/x', { metodo: 'POST', corpo: '{"a":1}' }), { ok: true, stato: 201, testo: 'risposta' });
+  assert.equal(viste[0].method, 'POST');
+  assert.equal(viste[0].body, '{"a":1}');
+  assert.deepEqual(viste[0].headers, { 'user-agent': 'UA', 'content-type': 'application/json' });
+  await scarica('https://www.youtube.com/y');
+  assert.equal(viste[1].method, undefined);
+  assert.equal(viste[1].body, undefined);
+  assert.deepEqual(viste[1].headers, { 'user-agent': 'UA' });
+  assert.ok(viste[1].signal instanceof AbortSignal);
 });

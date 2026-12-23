@@ -22,6 +22,7 @@
       [A.DESCRIBE_IMAGE, 'options_action_describe_image'],
       [A.TRANSCRIBE_IMAGE, 'options_action_transcribe_image'],
       [A.TRANSCRIBE_AUDIO, 'options_action_transcribe_audio'],
+      [A.DICTATION_CLEANUP, 'options_action_dictation_cleanup'],
       [A.TTS, 'options_action_tts'],
       [A.SPELLCHECK_SEMANTIC, 'spell_action_semantic_label'],
       [A.SPELLCHECK_CONTEXT, 'spell_action_coerenza_label'],
@@ -33,7 +34,10 @@
       [A.FILO_DASHBOARD, 'options_action_filo_dashboard'],
       [A.FILO_CHAT, 'options_action_filo_chat'],
       [A.FILO_CHAT_TRIAGE, 'options_action_filo_chat_triage'],
+      [A.FILO_CHAT_CORSIA, 'options_action_filo_chat_corsia'],
       [A.DECKS_CHAT, 'options_action_decks_chat'],
+      [A.CHAT_PURA, 'options_action_chat_pura'],
+      [A.SCACCHISSIMI, 'options_action_scacchissimi'],
       [A.DECKS_OPINION, 'options_action_decks_opinion'],
       [A.DECKS_AUTOTAG, 'options_action_decks_autotag'],
       [A.DECKS_SEARCH_FILTER, 'options_action_decks_search_filter'],
@@ -41,8 +45,6 @@
       // impostarlo: questo elenco è quel posto e va tenuto completo.
       [A.EDIT_TEXT, 'options_action_edit_text'],
       [A.EXPLAIN_LINK, 'options_action_explain_link'],
-      [A.FILO_LESSON, 'options_action_filo_lesson'],
-      [A.FILO_COMPACT, 'options_action_filo_compact'],
       [A.FILO_COMPATTAZIONE, 'options_action_filo_compattazione'],
       [A.SAFEBROWSE_JUDGE, 'options_action_safebrowse_judge'],
       [A.GEOBLOCK_CLASSIFY, 'options_action_geoblock_classify'],
@@ -56,8 +58,11 @@
       [A.ARCHIVE_EMBED, 'options_action_archive_embed'],
       [A.PROVIDER_TEST, 'options_action_provider_test'],
       [A.FILE_NAME, 'options_action_file_name'],
+      [A.BT_DISPOSITIVO, 'options_action_bluetooth_device'],
+      [A.WIFI_RETE, 'options_action_wifi_network'],
       [A.EMBED_COOKIE_CHECK, 'options_action_embed_cookie_check'],
       [A.IMAGE_GEN, 'options_action_image_gen'],
+      [A.PRECARICO_LINK, 'options_action_prefetch_link_judge'],
     ];
   }
 
@@ -416,8 +421,9 @@
   }
 
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
-  // Le funzioni che senza modello non si fermano: prendono quello di un'altra, e il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat' };
+  // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
+  // spengono. Il campo vuoto lo dice.
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};
@@ -442,6 +448,9 @@
       cell.appendChild(chain.rifiuto);
       cell.appendChild(chain.avviso);
       cell.appendChild(chain.costoAvviso);
+      // Gestione mette sotto la catena il modello della modalità leggera (#3148).
+      const inPiu = typeof o.cellaInPiu === 'function' ? o.cellaInPiu(action, chain) : null;
+      if (inPiu) cell.appendChild(inPiu);
       host.appendChild(cell);
       chains[action] = chain;
     }
@@ -501,6 +510,6 @@
 
   global.SN_MODEL_CHAIN = {
     buildChain, renderGrid, collect, conferma, ricontrolla, aggiornaCosti, actionLabels, etichetta, makeValidator, makeKnownCheck,
-    avvisoHostAudio, verdettoAvvio,
+    avvisoHostAudio, verdettoAvvio, VUOTI,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -9,14 +9,12 @@ import { join, relative, sep } from 'node:path';
 const require = createRequire(import.meta.url);
 require('../../src/shared/constants.js');
 require('../../src/shared/chatErrors.js');
-require('../../src/shared/scryfallQuery.js');
 require('../../src/shared/lunghezzaRisposte.js');
 require('../../src/shared/filoContesto.js');
 require('../../src/main/services/providers/index.js');
 require('../../src/main/services/providers/openrouter.js');
 const OR = globalThis.SN_PROVIDER_OPENROUTER;
 const CE = globalThis.SN_CHAT_ERRORS;
-const Q = globalThis.SN_SCRYFALL_Q;
 beforeEach(() => OR.forgetModelHosts());
 
 const risposta = (status, message) => ({ status, ok: false, text: async () => JSON.stringify({ error: { message } }), headers: { get: () => null } });
@@ -92,8 +90,20 @@ test('un testo che da solo non sta nella memoria resta un rifiuto di contesto, n
 });
 
 // #1302 — col tetto di serie oltre metà della memoria, i rifiuti per conversazione lunga restano curabili dalla home: la
-// regola è quella di stringiDopoRifiuto (handlers.js), che accorcia se non è il tetto o se è `stringibile`.
-const laHomeAccorcia = (e) => !!(e && (e.code !== 'TETTO_RISPOSTA' || e.stringibile) && globalThis.SN_FILO_CONTESTO.troppoLungo(e));
+// regola è quella che il turno della chat chiama (#1302.2: la prova non ne tiene una copia).
+const laHomeAccorcia = (e) => !!globalThis.SN_FILO_CONTESTO.rifiutoDaStringere(e);
+
+test('il turno della chat decide se accorciare con la regola condivisa, non con una sua copia', () => {
+  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const stringi = turno.slice(turno.indexOf('const stringiDopoRifiuto = async'), turno.indexOf('const senzaFotoDopoRifiuto'));
+  assert.match(stringi, /const rifiuto = FC\.rifiutoDaStringere\(e\);/);
+  assert.doesNotMatch(stringi, /TETTO_RISPOSTA|stringibile/);
+  const FC = globalThis.SN_FILO_CONTESTO;
+  const lungo = { status: 400, message: rifiutoOR(65536, 100000, 8192) };
+  assert.ok(FC.rifiutoDaStringere(lungo));
+  assert.equal(FC.rifiutoDaStringere({ ...lungo, code: 'TETTO_RISPOSTA' }), null);
+  assert.ok(FC.rifiutoDaStringere({ ...lungo, code: 'TETTO_RISPOSTA', stringibile: true }));
+});
 const rifiutoOR = (finestra, testo, out) => `This endpoint's maximum context length is ${finestra} tokens. However, you requested about ${testo + out} tokens (${testo} of text input, ${out} in the output).`;
 
 test('conversazione più lunga della memoria col tetto di serie: rifiuto di contesto, la home accorcia e la frase non dice di abbassare il tetto', async () => {
@@ -151,23 +161,17 @@ test('un taglio senza niente da mostrare è un errore che nomina il tetto; uno c
 test('un involucro JSON tagliato a metà mostra il testo che il modello aveva scritto', () => {
   assert.equal(CE.campoDaJsonTagliato('{"status":"done","text":"Prima riga\\nseconda \\"citata\\" \\u00e8 tagl', ['text']), 'Prima riga\nseconda "citata" è tagl');
   assert.equal(CE.campoDaJsonTagliato('niente involucro', ['text']), null);
-  const r = Q.parseAgentReply('{"reply":"Per questo mazzo servono più pescate:\\n1. Rhystic', 'length');
-  assert.equal(r.reply, 'Per questo mazzo servono più pescate:\n1. Rhystic');
 });
 
 // #1302: il recupero vale solo per una risposta che il tetto ha fermato e che comincia dall'involucro.
 test('una risposta intera scritta male, o della prosa con un esempio fra graffe, si mostra intera', () => {
-  const citazioni = '{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa"}';
-  assert.equal(Q.parseAgentReply(citazioni, 'stop').reply, citazioni);
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto"}', ['text'], 'stop'), null);
   const prosa = 'Per cercare scrivi così: {"text": "esempio", "x": …} e poi premi Invio.';
   assert.equal(CE.testoDaInvolucro(prosa, ['text'], 'length'), null);
-  assert.equal(Q.parseAgentReply('Puoi scrivere {"reply": "una prova" ... come esempio.', 'stop').reply, 'Puoi scrivere {"reply": "una prova" ... come esempio.');
 });
 
 test('fermata prima che il campo del testo cominci: niente involucro grezzo da mostrare', () => {
   assert.equal(CE.testoDaInvolucro('{"action":"shell","command":"ls -', ['text'], 'length'), '');
-  assert.equal(Q.parseAgentReply('{"query":"o:haste t:creature', 'length').reply, '');
   assert.equal(CE.testoDaInvolucro('```json\n{"text":"Prima parte', ['text'], 'length'), 'Prima parte');
 });
 
@@ -175,22 +179,40 @@ test('della prosa intera con un esempio JSON valido fra graffe è prosa: niente 
   for (const prosa of ['Il file package.json deve contenere {"type":"module"} per usare import.', 'Nel corpo della richiesta metti {"text":"ciao"} e invia.']) {
     assert.equal(CE.involucroIntero(prosa), null, prosa);
   }
-  const mazzi = 'Il formato di import è {"reply":"x","import":[{"name":"Sol Ring","qty":1}]} ma basta scrivere i nomi.';
-  assert.deepEqual([Q.parseAgentReply(mazzi, 'stop').reply, Q.parseAgentReply(mazzi, 'stop').import], [mazzi, []]);
   // Un involucro dentro un recinto o fra spazi resta un involucro.
   assert.deepEqual(CE.involucroIntero('```json\n{"text":"ciao"}\n```'), { text: 'ciao' });
   assert.deepEqual(CE.involucroIntero('\n  {"text":"ciao"}  \n'), { text: 'ciao' });
-  assert.equal(Q.parseAgentReply('```json\n{"reply":"x","import":[{"name":"Sol Ring"}]}\n```', 'stop').import.length, 1);
   // L'Aiuto legge l'involucro dalla stessa porta, non dalla fetta fra la prima e l'ultima graffa.
   const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
   const parse = sidebar.slice(sidebar.indexOf('function parseAssistantOutput('), sidebar.indexOf('function filoActionLabel('));
-  assert.match(parse, /SN_CHAT_ERRORS\?\.involucroIntero\?\.\(text\)/);
+  assert.match(parse, /SN_CHAT_ERRORS\?\.involucroIntero\?\.\(text\b/);
   assert.doesNotMatch(parse, /lastIndexOf\('\}'\)/);
+});
+
+// #1302.2 — una frase sulla stessa riga da un lato solo non spegne un involucro intero; un esempio qualunque in coda
+// a una frase, senza i campi della superficie, resta prosa.
+test('«Certo! {…}» e «{…} Spero ti sia utile!»: l\'involucro si legge nell\'Aiuto', () => {
+  const sidebar = readFileSync(new URL('../../src/content/sidebar.js', import.meta.url), 'utf8');
+  const i = sidebar.indexOf('  function parseAssistantOutput(');
+  let j = sidebar.indexOf('{', sidebar.indexOf(')', i));
+  for (let k = j, d = 0; k < sidebar.length; k++) { if (sidebar[k] === '{') d++; else if (sidebar[k] === '}' && !--d) { j = k + 1; break; } }
+  // eslint-disable-next-line no-unused-vars
+  const azioniDiPagina = () => ({});
+  const aiuto = eval(`(${sidebar.slice(i, j).trim()})`);
+  for (const testo of ['Certo! {"text":"Clicca su Salva in alto a destra.","highlight":{"selector":"#salva"},"status":"waiting"}',
+    '{"text":"Clicca su Salva in alto a destra.","highlight":{"selector":"#salva"}} Fammi sapere!']) {
+    const r = aiuto(testo, 'stop');
+    assert.equal(r.display, 'Clicca su Salva in alto a destra.', testo);
+    assert.equal(r.highlight && r.highlight.selector, '#salva', testo);
+  }
+  // Un oggetto senza i campi della superficie, in coda a una frase, è un esempio: la risposta resta com'è.
+  const esempio = 'Nel file metti questo: {"type":"module"}';
+  assert.equal(CE.involucroIntero(esempio, ['text', 'action']), null);
+  assert.equal(aiuto(esempio, 'stop').display, esempio);
 });
 
 test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritto', () => {
   assert.equal(CE.testoDaInvolucro('{"text":"Clicca su "Salva" in alto e poi su "Chiudi", quindi', ['text'], 'length'), 'Clicca su "Salva" in alto e poi su "Chiudi", quindi');
-  assert.equal(Q.parseAgentReply('{"reply":"Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa', 'length').reply, 'Ti consiglio "Sol Ring" e "Arcane Signet" per la rampa');
   // La " che chiude davvero il campo, prima della chiave seguente, della graffa o della fine, chiude ancora.
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc","status":"do', ['text']), 'abc');
   assert.equal(CE.campoDaJsonTagliato('{"text":"abc", "sta', ['text']), 'abc');
@@ -200,8 +222,6 @@ test('tagliata dal tetto con citazioni non escapate: resta tutto il testo scritt
 test('tagliata dal tetto con una frase prima dell\'involucro: la frase e il testo, mai la graffa', () => {
   const s = 'Ecco la risposta: {"text":"ciao a me';
   assert.equal(CE.testoDaInvolucro(s, ['text'], 'length'), 'Ecco la risposta: ciao a me');
-  assert.equal(Q.parseAgentReply(s, 'length').reply, 'Ecco la risposta:');
-  assert.equal(Q.parseAgentReply('Ecco: {"reply":"ciao a me', 'length').reply, 'Ecco: ciao a me');
 });
 
 test('una risposta interrotta dentro un blocco di codice lo chiude prima della frase', () => {
@@ -212,6 +232,13 @@ test('una risposta interrotta dentro un blocco di codice lo chiude prima della f
 // #1302 — un rifiuto legato al tetto si racconta per la sua causa, e quando un tetto più basso si regge la richiesta si
 // rifà con quello invece di fallire.
 const fraseDi = (e) => CE.sentence(CE.fromResponse({ error: e.message, code: e.code || 'UNKNOWN', ...CE.dettagliDelTetto(e) }));
+
+// Una risposta in diretta: i pezzi del testo, poi la fine e il consumo.
+const sse = (pezzi) => [
+  ...pezzi.map((t) => `data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`),
+  `data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 3 } })}\n\n`,
+  'data: [DONE]\n\n',
+].join('');
 
 // Router finto: `rifiuti` decide, dal corpo mandato, se rifiutare (status, messaggio) o rispondere.
 async function conRouter({ endpoints = null, rifiuta }, fn) {
@@ -226,6 +253,7 @@ async function conRouter({ endpoints = null, rifiuta }, fn) {
       corpi.push(body);
       const no = rifiuta(body);
       if (no) return new Response(JSON.stringify({ error: { message: no[1] } }), { status: no[0] });
+      if (body.stream) return new Response(sse(['Risposta ', 'intera.']), { status: 200 });
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Risposta intera.' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 3 } }), { status: 200 });
     }
     throw new Error(`rete finta: ${url}`);
@@ -309,6 +337,68 @@ test('«tools are not supported with max_tokens > 8192»: si rifà a 8192; se no
   const s = fraseDi(esito);
   assert.match(s, /strumenti/);
   assert.match(s, /tetto di 65\.536 token/);
+});
+
+// #1302.2 — la chat della home, l'Aiuto e i riquadri ricevono in diretta: il nuovo tentativo col tetto che regge vale
+// anche lì, per ognuna delle cause.
+const inDiretta = (extra = {}) => {
+  const pezzi = [];
+  return OR.streamComplete({ apiKey: 'k', model: MODELLO, messages: [{ role: 'user', content: 'ciao' }], maxTokens: 65536, onDelta: (d) => pezzi.push(d), ...extra })
+    .then((r) => ({ ...r, pezzi }));
+};
+const STRUMENTO = [{ type: 'function', function: { name: 'x', parameters: { type: 'object' } } }];
+
+test('in diretta: gli host dichiarano un massimo più basso, si rifà con quello e la risposta arriva', async () => {
+  const endpoints = [host('A', ['tools', 'max_tokens'], 32768)];
+  const { esito, corpi } = await conRouter({ endpoints, rifiuta: (b) => (b.max_tokens > 32768 ? [404, NO_PARAMS] : null) }, () => inDiretta({ tools: STRUMENTO }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.equal(esito.pezzi.join(''), 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => [b.stream, b.max_tokens]), [[true, 65536], [true, 32768]]);
+  assert.deepEqual(esito.tettoSceso, { chiesto: 65536, usato: 32768 });
+});
+
+test('in diretta: testo più tetto oltre la memoria, si rifà col tetto che ci sta', async () => {
+  const msg = 'input length and max_tokens exceed context limit: 190000 + 32000 > 200000, decrease input length or max_tokens and try again';
+  const { esito, corpi } = await conRouter({ rifiuta: (b) => (b.max_tokens > 10000 ? [400, msg] : null) }, () => inDiretta({ maxTokens: 32000 }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.equal(corpi[1].max_tokens, 200000 - 190000 - 256);
+});
+
+test('in diretta: «tools are not supported with max_tokens > 8192», si rifà a 8192', async () => {
+  const msg = 'tools are not supported with max_tokens > 8192';
+  const { esito, corpi } = await conRouter({ rifiuta: (b) => (b.max_tokens > 8192 ? [400, msg] : null) }, () => inDiretta({ tools: STRUMENTO }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => b.max_tokens), [65536, 8192]);
+});
+
+// #1302.2 — il router rifiuta col 402 quando il credito non copre la risposta più lunga possibile, e dice quanto paga.
+const nonPaga = (chiesti, puo) => `This request requires more credits, or fewer max_tokens. You requested up to ${chiesti} tokens, but can only afford ${puo}. To increase, visit https://openrouter.ai/settings/keys and create a key with a higher total limit`;
+const conCredito = (puo) => (b) => (!b.max_tokens || b.max_tokens > puo ? [402, nonPaga(b.max_tokens || 262144, puo)] : null);
+
+test('credito che regge 20.000 token di risposta: la richiesta si rifà a 20.000 e la risposta arriva, anche in diretta', async () => {
+  const LR = globalThis.SN_LUNGHEZZA_RISPOSTE;
+  const { esito, corpi } = await conRouter({ rifiuta: conCredito(20000) }, () => chiedi({ maxTokens: LR.DI_SERIE.conversazioni }));
+  assert.equal(esito.text, 'Risposta intera.');
+  assert.deepEqual(corpi.map((b) => b.max_tokens), [65536, 20000]);
+  assert.deepEqual(esito.tettoSceso, { chiesto: 65536, usato: 20000 });
+  const diretta = await conRouter({ rifiuta: conCredito(20000) }, () => inDiretta());
+  assert.equal(diretta.esito.text, 'Risposta intera.');
+  assert.deepEqual(diretta.corpi.map((b) => b.max_tokens), [65536, 20000]);
+  // «Continua» chiede il doppio del tetto: scende lo stesso a quello che il credito paga.
+  const seguito = await conRouter({ rifiuta: conCredito(20000) }, () => chiedi({ maxTokens: LR.perSeguito(65536) }));
+  assert.equal(seguito.esito.text, 'Risposta intera.');
+  assert.deepEqual(seguito.corpi.map((b) => b.max_tokens), [131072, 20000]);
+});
+
+test('credito che non regge una risposta utile: una richiesta sola, e la frase dice che il limite della settimana è raggiunto', async () => {
+  const { esito, corpi } = await conRouter({ rifiuta: conCredito(300) }, () => chiedi().catch((e) => e));
+  assert.equal(corpi.length, 1);
+  assert.equal(esito.status, 402);
+  assert.match(CE.friendly(esito), /limite di questa settimana/i);
+  // Un 402 che non dice quanto si può pagare resta com'è: nessun secondo tentativo.
+  const secco = await conRouter({ rifiuta: () => [402, 'Insufficient credits. Add more using https://openrouter.ai/credits'] }, () => chiedi().catch((e) => e));
+  assert.equal(secco.corpi.length, 1);
+  assert.equal(secco.esito.status, 402);
 });
 
 // #1302: il rifiuto del router per un altro parametro (PARAMETRI_HOST) sta in ogni elenco dei rifiuti del router accanto a

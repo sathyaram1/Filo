@@ -1,6 +1,6 @@
 // Chiedere al SERVER di fondere il proprio ramo su main — lato sessione locale.
 //
-// PERCHÉ ESISTE (SPEC-RIDISEGNO-MAX.md §10)
+// PERCHÉ ESISTE (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Il cancello delle routine aveva già tolto alla macchina che lavora il
 //   potere di scrivere su `main`. Restava però la porta accanto: `npm run
 //   finish` fondeva e pubblicava da qui, con le credenziali dell'owner —

@@ -8,17 +8,15 @@
 //   3. Nei Ricevuti un feedback col segno resta lì, lo dice sulla scheda, e l'approvazione
 //      lo porta «In coda».
 //   4. Automazioni: una fusione locale che ha saltato L5 si legge come tale.
-//   5. La pagina gemella dei feedback lo mette In coda come Gestione.
-//   6. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
+//   5. «Fondi senza chiedermelo» e «È mio» non ci sono più: c'è «Segna fidato», che arriva
 //      al main come richiesta al server.
-//   7. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
+//   6. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
-const FEEDBACK = 'filo://feedback/feedback.html';
 const SEGNO = { by: 'owner@esempio', at: Date.parse('2026-09-30T08:00:00Z') };
 
 function fb(over = {}) {
@@ -72,7 +70,7 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
 
   await expect(tabBtn(page, 'local')).toHaveCount(0);
   await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (2)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
@@ -122,16 +120,16 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   const pratica = fb({ status: 'aligned', localOnly: SEGNO });
   await apri(page, [pratica], { tab: 'inbox' });
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → In coda');
+  await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → Fila');
   const badge = page.locator('.mg-item .mg-local-badge');
   await expect(badge).toHaveText('server');
   await expect(badge).toHaveAttribute('title', /Lavoro server\. Lo prendono le routine.*owner@esempio/);
   await page.locator('.mg-item').click();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveCount(0);
   await page.locator('#mgAcceptBtn').click();
   await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('In coda (1)');
+  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
   const scritte = await page.evaluate(() => window.__updates);
   expect(scritte).toHaveLength(1);
   expect(scritte[0]).toMatchObject({ type: 'feedback_update', id: 'loc-1', status: 'todo' });
@@ -161,18 +159,6 @@ test('Log: la fusione locale che ha saltato L5 dice perché non ha chiesto', asy
   // La pratica è a un clic.
   await box.locator('.sn-mac-origin-link').click();
   await expect(page.locator('#mgDetail')).toBeVisible();
-});
-
-test('la pagina gemella dei feedback lo mette «In coda», come Gestione', async ({ openTab }) => {
-  const page = await openTab(FEEDBACK);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__fbTest && window.SN_MANAGE_REVIEW);
-  await page.evaluate((items) => window.__fbTest.setData(items), [
-    fb({ localOnly: SEGNO }),
-    fb({ _id: 'q-1', seq: 700, clientId: 'utente-x', senderProof: undefined, fiducia: undefined }),
-  ]);
-  // La regola delle sezioni è una sola (MR.manageTabFor): la pagina vecchia non si tocca (la toglie #1051).
-  await expect(page.locator('#tabs [data-tab="queue"]')).toHaveText('In coda (2)');
 });
 
 test('lavoro locale fidato: il tasto della fiducia è premuto e dice da dove viene; i tasti di prima non ci sono', async ({ openTab }) => {

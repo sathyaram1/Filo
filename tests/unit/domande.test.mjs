@@ -30,11 +30,16 @@ test('ogni tipo attivo ha la sua etichetta, fatta di numero e parametri', () => 
   assert.equal(D.etichettaAzione({ tipo: 'automazione', chiave: 'routine.manutentoreAcceso', valore: true }, {}), 'Manutentore: accendi');
   assert.equal(D.etichettaAzione({ tipo: 'automazione', chiave: 'routine.manutentoreAcceso', valore: false }, {}), 'Manutentore: spegni');
   assert.equal(D.etichettaAzione({ tipo: 'compito' }, {}), 'Affida a un agente');
+  // #3147 § 8: le manopole dei posti, col nome e l'unità; una chiave fuori elenco non fa un pulsante.
+  assert.equal(D.etichettaAzione({ tipo: 'manopola', chiave: 'postiMassimi', valore: 50 }, {}), 'Posti massimi: 50');
+  assert.equal(D.etichettaAzione({ tipo: 'manopola', chiave: 'limiteSettimanaleUsd', valore: 5.5 }, {}), 'Limite settimanale: 5,5 $');
+  assert.equal(D.etichettaAzione({ tipo: 'manopola', chiave: 'saldo', valore: 1 }, {}), null);
+  assert.equal(D.etichettaAzione({ tipo: 'manopola', chiave: 'postiMassimi', valore: -1 }, {}), null);
   assert.equal(D.etichettaAzione({ tipo: 'ambito', nome: 'lettore_code', operazioni: ['feedback.metadati', 'x.y'], nonPuo: 'scrivere' }, {}),
     'Approva l’ambito «lettore_code»: feedback.metadati; x.y', 'senza l’elenco delle operazioni caricato restano i nomi, mai il testo di chi propone');
   for (const [nome, spec] of Object.entries(D.TIPI)) {
     if (!spec.attivo) continue;
-    const esempio = { riprendi: { feedbackId: 'f1' }, priorita: { feedbackId: 'f1', valore: 2 }, archivia: { feedbackId: 'f1' }, attendi: { feedbackId: 'f1', aspetta: '1959' }, automazione: { chiave: 'routine.enabled', valore: true }, compito: {}, nessuna: {}, ambito: { nome: 'lettore_code', operazioni: ['feedback.metadati'], nonPuo: 'scrivere' } }[nome];
+    const esempio = { riprendi: { feedbackId: 'f1' }, priorita: { feedbackId: 'f1', valore: 2 }, archivia: { feedbackId: 'f1' }, attendi: { feedbackId: 'f1', aspetta: '1959' }, automazione: { chiave: 'routine.enabled', valore: true }, manopola: { chiave: 'postiMassimi', valore: 30 }, compito: {}, nessuna: {}, ambito: { nome: 'lettore_code', operazioni: ['feedback.metadati'], nonPuo: 'scrivere' }, migrazione_fila: {} }[nome];
     assert.ok(esempio, `il tipo attivo «${nome}» non ha un esempio in questo test`);
     assert.equal(typeof D.etichettaAzione({ tipo: nome, ...esempio }, RIF), 'string', nome);
   }

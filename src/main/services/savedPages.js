@@ -180,17 +180,18 @@
 
   // Rimette una voce tolta dov'era, con la sua data. `gia`: nel frattempo è stata risalvata, e resta quella più nuova.
   // `sparita`: né in lista né fra le tolte (tolta per sempre, o uscita dal tetto): riprovare non la riporta (#1282.1).
-  // `url`: l'indirizzo che chi chiede ha visto, per riconoscerla risalvata anche con un altro id.
+  // `url`: l'indirizzo che chi chiede ha visto. Tolta per sempre e risalvata, la pagina torna con un altro id: la si
+  // riconosce dall'indirizzo, in lista e fra le tolte, dove sta una volta sola (#1282.2).
   async function rimetti(id, { url = '' } = {}) {
     const tolte = await listaTolte();
-    const tolta = tolte.find((p) => p.id === id);
+    const tolta = tolte.find((p) => p.id === id) || (url ? tolte.find((p) => p.url === url) : null);
     const pages = await list();
     // Già tornata in lista da un'altra strada (la chat, l'altra finestra): l'«Annulla» rimasto indietro ha già il suo esito.
     if (!tolta) {
       return pages.some((p) => p.id === id || (url && p.url === url)) ? { pages, entry: null, gia: true } : { pages, entry: null, sparita: true };
     }
-    const restanti = tolte.filter((p) => p.id !== id);
-    if (pages.some((p) => p.id === id || p.url === tolta.url)) {
+    const restanti = tolte.filter((p) => p.id !== tolta.id);
+    if (pages.some((p) => p.id === tolta.id || p.url === tolta.url)) {
       await scrivi({ [KT]: restanti });
       return { pages, entry: null, gia: true };
     }

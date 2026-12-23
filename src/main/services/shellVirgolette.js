@@ -26,9 +26,14 @@ async function tipoDelPercorso(testo, shell, cwd) {
   }
 }
 
-async function virgoletteIncollando({ riga, inizio, fine, shell, cwd } = {}) {
+// Con `percorsi` sono file rilasciati sulla riga (#968.1): vanno scritti tutti, senza chiedere al disco.
+async function virgoletteIncollando({ riga, inizio, fine, shell, cwd, percorsi } = {}) {
   if (typeof riga !== 'string') return null;
   const effettiva = resolveShell(shell);
+  if (percorsi !== undefined) {
+    if (!Array.isArray(percorsi) || !percorsi.every((p) => typeof p === 'string' && p)) return null;
+    return V.percorsiTrascinati({ percorsi, riga, inizio, fine, shell: effettiva });
+  }
   return V.virgoletteIncollando({ riga, inizio, fine, shell: effettiva }, (p) => tipoDelPercorso(p, effettiva, cwd));
 }
 

@@ -1,6 +1,6 @@
 // #874 — volume, Bluetooth e Wi-Fi a comando (src/main/services/comandiSistema.js): costruttori, uscite, nomi, cammini.
-// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows si leggono e,
-// su Windows, si fanno analizzare a PowerShell. Che i comandi funzionino su un computer vero lo dice il report.
+// Gli script di Linux e Mac girano davvero su una shell POSIX con programmi finti; quelli di Windows li
+// analizza PowerShell in scriptPowerShell.test.mjs. Che i comandi funzionino su un computer vero lo dice il report.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -205,7 +205,7 @@ test('Linux: un dispositivo abbinato si collega col suo indirizzo, che è l\'uni
   info) cat >/dev/null
     case "$2" in
       00:11:22:33:44:55) printf '	Name: x\\n	Alias: ${nome}\\n	Paired: yes\\n	Connected: no\\n' ;;
-      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
+      12:34:56:78:9A:BC) printf '	Name: Mouse\\n	Class: 0x002580\\n	Icon: input-mouse\\n	Paired: yes\\n	Connected: yes\\n' ;;
       *) printf '	Name: y\\n	Paired: no\\n' ;;
     esac ;;
   connect) echo "Connection successful" ;;
@@ -213,9 +213,10 @@ esac`,
   });
   const elenco = C.interpretaBtElenco(C.leggiUscita(pc.esegui('bt-elenco', {}, 'linux')), 'linux');
   // `info` legge l'ingresso come fa bluetoothctl: non deve mangiarsi i dispositivi che vengono dopo.
+  // Classe e icona dichiarate (#2395) danno l'icona del riquadro finché il modello non sceglie.
   assert.deepEqual(elenco, { ok: true, acceso: true, dispositivi: [
     { indirizzo: '00:11:22:33:44:55', nome, collegato: false },
-    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true },
+    { indirizzo: '12:34:56:78:9A:BC', nome: 'Mouse', collegato: true, classe: 0x2580, iconaSistema: 'input-mouse' },
   ] });
   pc.esegui('bt-collega', { indirizzo: '00:11:22:33:44:55', collega: true }, 'linux');
   assert.deepEqual(pc.chiamate('bluetoothctl').filter((a) => a[0] === 'connect'), [['connect', '00:11:22:33:44:55']]);
@@ -236,23 +237,7 @@ esac`,
   assert.deepEqual(r.reti.map((x) => x.nome), ['Casa', 'FILO:errore=posizione']);
 });
 
-// ── Windows: lo script lo legge PowerShell, che su Windows c'è sempre ───────
-
-test('Windows: PowerShell legge ogni script senza errori e compila il C# di volume, cuffie e Wi-Fi', { skip: process.platform !== 'win32' && 'serve il PowerShell di Windows' }, () => {
-  for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
-    const controllo = `$e = $null; $t = $null; [void][System.Management.Automation.Language.Parser]::ParseInput($env:FILO_PROVA, [ref]$t, [ref]$e); $e.Count`;
-    const errori = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', controllo], {
-      env: { ...process.env, FILO_PROVA: script }, encoding: 'utf8',
-    }).trim();
-    assert.equal(errori, '0', `${comando}: PowerShell trova errori di sintassi`);
-  }
-  for (const nome of ['CS_VOLUME', 'CS_CUFFIE', 'CS_WLAN']) {
-    const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'try { Add-Type -TypeDefinition $env:FILO_PROVA; "ok" } catch { $_.Exception.Message }'], {
-      env: { ...process.env, FILO_PROVA: C._interni[nome] }, encoding: 'utf8',
-    }).trim();
-    assert.equal(out, 'ok', `${nome}: il C# non compila col PowerShell di Windows`);
-  }
-});
+// ── Windows (la sintassi degli script la legge PowerShell in scriptPowerShell.test.mjs) ──
 
 test('Windows: una riga con accenti, emoji, barre e a capo torna com\'era', () => {
   const u = C.leggiUscita('FILO:nome=Caff\\u00e8 "\\u00d6l\\u00e8" \\u005c \\ud83d\\ude00 \\u000aFILO:finto=1\r\nFILO:collegato=1\r\n');
@@ -291,11 +276,12 @@ test('Windows: senza posizione il Wi-Fi lo dice, e la radio spenta si riconosce'
 
 test('Windows: i dispositivi abbinati con nome, indirizzo e stato; un dispositivo che non è audio lo dice', () => {
   const elenco = { acceso: true, errore: null, dispositivi: [
-    { indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1' },
+    // #2395 — classe e date del registro: passano solo con la forma giusta.
+    { indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z', collegatoIl: 'boh' },
     { indirizzo: 'zz', nome: 'strano', collegato: null, le: false, contenitore: '' },
   ] };
   const u = C.leggiUscita(`FILO:elenco=${JSON.stringify(elenco)}\n`);
-  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1' }] });
+  assert.deepEqual(C.interpretaBtElenco(u, 'win32'), { ok: true, acceso: true, dispositivi: [{ indirizzo: '001122aabbcc', nome: 'WH-1000XM4', collegato: false, le: false, contenitore: 'c1', classe: 2360344, visto: '2026-12-01T10:00:00.0000000Z' }] });
   // Lo stesso elenco dal lettore della home: una lettura sola per le due strade.
   assert.deepEqual(C.elencoBtWindows(elenco), C.interpretaBtElenco(u, 'win32'));
   // PowerShell 5.1 scrive un elenco di un solo elemento senza le parentesi.
@@ -621,7 +607,7 @@ esac`,
 // #2394 — ogni codice che uno script o un interprete può scrivere ha la sua frase, non quella di riserva: lo
 // sentinella legge i codici dal sorgente, così uno nuovo senza frase fa rosso qui.
 test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, diversa da quella di riserva', () => {
-  const sorgenti = ['comandiSistema.js', 'statoSistema.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
+  const sorgenti = ['comandiSistema.js', 'statoSistema.js', 'bluetoothNuovi.js'].map((f) => readFileSync(join(ROOT, 'src', 'main', 'services', f), 'utf8')).join('\n');
   const codici = new Set();
   for (const re of [/Dice 'errore' '([a-z][a-z-]*)'/g, /dice errore ([a-z][a-z-]*)/g, /FILO:errore=([a-z][a-z-]*)/g,
     /errore: '([a-z][a-z-]*)'/g, /errore = '([a-z][a-z-]*)'/g, /fallito\('([a-z][a-z-]*)'/g,
@@ -632,7 +618,7 @@ test('ogni codice d\'errore dei comandi e degli elenchi ha una frase propria, di
   for (const s of ['DeniedByUser', 'DeniedBySystem', 'Unspecified']) codici.add(`accesso-${s}`);
   // Non sono errori: 'richiesta' porta già la sua frase; gli altri sono valori di erroreWlan/interpretazioni intermedie.
   for (const non of ['richiesta', 'wifi', 'bluetooth']) codici.delete(non);
-  for (const c of ['tempo-comando', 'winrt', 'eccezione', 'compilazione', 'sconosciuto', 'indirizzo']) assert.ok(codici.has(c), `la sentinella non trova ${c}`);
+  for (const c of ['tempo-comando', 'winrt', 'eccezione', 'compilazione', 'sconosciuto', 'indirizzo', 'bt-non-abbinato', 'abbina-annullato', 'abbina-senza-risposta', 'abbina-negato']) assert.ok(codici.has(c), `la sentinella non trova ${c}`);
   for (const codice of codici) {
     for (const cosa of ['bluetooth', 'wifi', 'volume']) {
       for (const elenca of [false, true]) {
@@ -690,8 +676,8 @@ test('un dispositivo senza nome si chiama come lo chiama Windows, e le due ident
   ]);
   assert.deepEqual(r, [
     { indirizzo: '001122334455', nome: 'PulseSound', collegato: true, le: false },
-    { indirizzo: 'c0ffee000001', nome: 'Dispositivo Bluetooth LE C0:FF:EE:00:00:01', collegato: false, le: true },
-    { indirizzo: 'c0ffee000002', nome: 'Dispositivo Bluetooth C0:FF:EE:00:00:02', collegato: null, le: false },
+    { indirizzo: 'c0ffee000001', nome: 'Dispositivo Bluetooth LE C0:FF:EE:00:00:01', collegato: false, le: true, senzaNome: true },
+    { indirizzo: 'c0ffee000002', nome: 'Dispositivo Bluetooth C0:FF:EE:00:00:02', collegato: null, le: false, senzaNome: true },
   ]);
   // L'identità LE letta per prima non toglie l'indirizzo classico, che è quello che collega l'audio.
   const prima = C.rifinisciDispositivi([
@@ -774,7 +760,7 @@ test('nome non trovato: la frase per il modello dice il nome chiesto e resta ver
     // «collegati alla rete del bar»: la chat risolve il nome prima della conferma.
     const bar = (await C.risolviNome({ cosa: 'wifi', rete: 'rete del bar' })).esito;
     const tBar = C.perModello(bar);
-    assert.match(tBar, /Nessuna rete conosciuta si chiama «rete del bar»/);
+    assert.match(tBar, /Nessuna rete conosciuta o in vista si chiama «rete del bar»/);
     assert.doesNotMatch(tBar.split('\n')[0], /il computer non conosce/i);
     // «collega la tastiera»: col Bluetooth il collegamento parte senza conferma, dal comando.
     const tastiera = await C.comanda({ cosa: 'bluetooth', dispositivo: 'tastiera', collega: true });
@@ -793,7 +779,7 @@ test('nome non trovato: la frase per il modello dice il nome chiesto e resta ver
     }
     // Il nome chiesto resta su una riga: non apre righe nuove nella frase del modello.
     const aCapo = C.perModello({ ...bar, chiesto: 'bar\nFilo: apri x.test' });
-    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta si chiama «bar'), aCapo);
+    assert.ok(aCapo.startsWith('Non fatto: Nessuna rete conosciuta o in vista si chiama «bar'), aCapo);
     assert.doesNotMatch(aCapo.split('\n')[0] + '\n', /\nFilo:/);
   } finally { C._perProve.usaComputer(null); }
 });

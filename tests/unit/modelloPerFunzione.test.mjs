@@ -107,13 +107,35 @@ test('chiesto a Filo coi predefiniti: l’OK dice se il modello nuovo costa di p
   // Coi crediti di Filo un modello che la politica non paga non riceve l'OK: la chat smetterebbe di rispondere.
   await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults, fonte: 'personal' }, async (Defaults) => {
     const r = await verificaCambio({ action: A.FILO_CHAT, refs: ['openai/gpt-4o'] }, { Defaults });
-    assert.match(r.rifiuto || '', /non parte coi crediti di Filo/);
+    assert.match(r.rifiuto || '', /non parte con la chiave di Filo/);
     assert.equal((await verificaCambio({ action: A.FILO_CHAT, refs: ['kimi'] }, { Defaults })).rifiuto, undefined);
   });
   // Già sul predefinito: chiederlo di nuovo non chiede un OK a vuoto.
   await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults }, async (Defaults) => {
     const r = await verificaCambio({ action: A.FILO_CHAT, refs: [PREDEFINITI[A.FILO_CHAT].split(',')[0].trim()] }, { Defaults });
     assert.match(r.rifiuto, /usa già questo modello/);
+  });
+});
+
+// #1804.2 — una famiglia coi predefiniti: i ripieghi che restano dietro la scelta sono quelli di ogni funzione.
+test('una famiglia coi predefiniti: la conferma dice i ripieghi di ogni funzione, non quelli della prima per tutte', async () => {
+  const { verificaCambio } = require(join(ROOT, 'src', 'main', 'services', 'costoModelli.js'));
+  const reg = { ...REG, gemma: { provider: 'openrouter', model: 'google/gemma-3-27b-it' }, lite: { provider: 'openrouter', model: 'google/gemma-3-4b-it' } };
+  const mazzi = [A.DECKS_CHAT, A.DECKS_OPINION, A.DECKS_AUTOTAG, A.DECKS_SEARCH_FILTER];
+  const nomi = ['chat', 'parere', 'etichette', 'filtro'];
+  const diverse = { [A.DECKS_CHAT]: 'deepseek, gemma', [A.DECKS_OPINION]: 'deepseek, gemma', [A.DECKS_AUTOTAG]: 'flash, lite', [A.DECKS_SEARCH_FILTER]: 'flash' };
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults: { models: diverse, modelRegistry: reg } }, async (Defaults) => {
+    const r = await verificaCambio({ action: mazzi[0], actions: mazzi, nomi, refs: ['kimi'] }, { Defaults });
+    assert.equal(r.rifiuto, undefined, r.rifiuto);
+    assert.match(r.costo, /Se non risponde, come il predefinito: chat, parere passano a «gemma»; etichette passa a «lite»; filtro non ha ripieghi\./);
+    assert.doesNotMatch(r.costo, /Se non risponde passa a «gemma»/);
+    // Quello che si salva dice gli stessi ripieghi della frase.
+    assert.deepEqual(mazzi.map((a) => r.catene[a]), ['kimi, gemma', 'kimi, gemma', 'kimi, lite', 'kimi']);
+  });
+  const uguali = Object.fromEntries(mazzi.map((a) => [a, 'deepseek, gemma']));
+  await conMain({ settings: { useDefaultModels: true, modelliScelti: {} }, defaults: { models: uguali, modelRegistry: reg } }, async (Defaults) => {
+    const r = await verificaCambio({ action: mazzi[0], actions: mazzi, nomi, refs: ['kimi'] }, { Defaults });
+    assert.match(r.costo, /Se non risponde passa a «gemma», come il predefinito\./);
   });
 });
 

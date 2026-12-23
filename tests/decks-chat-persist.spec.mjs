@@ -4,12 +4,13 @@
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,6 +76,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function trattieni(app) {
@@ -99,7 +101,8 @@ async function ask(page, text) {
   await page.fill('#chatInput', text);
   await page.press('#chatInput', 'Enter');
   await expect(page.locator('.dk-msg-bot')).toHaveCount(before + 1);
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  // La bolla che aspetta è segnata occupata finché la risposta non arriva.
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 }
 
 async function savedChats(app) {
@@ -131,7 +134,7 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   const bots = page.locator('.dk-msg-bot');
   await expect(page.locator('.dk-msg-user')).toHaveText(['modi per dare haste', 'altre carte con haste']);
   await expect(bots).toHaveCount(2);
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
   // La vecchia chiusa sulla riga di sintesi, l'ultima aperta.
   await expect(bots.first().locator('.dk-list-summary')).toHaveAttribute('aria-expanded', 'false');
   await expect(bots.first().locator('.dk-cardlist')).toBeHidden();
@@ -140,8 +143,9 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   await expect(rows).toHaveCount(2);
   // Nomi dalla cache carte, non gli id; ordine per costo come prima.
   await expect(rows.locator('.dk-row-name')).toHaveText(['Lightning Bolt', 'Embercleave Crasher']);
-  // Il ragionamento c'è, chiuso.
-  await expect(bots.last().locator('.dk-cot')).toHaveAttribute('data-open', '0');
+  // Il lavoro c'è, avvolto nel gomitolo del filo dell'attesa, col ragionamento dentro.
+  await expect(bots.last().locator('.dash-activity')).toHaveAttribute('data-filo', 'gomitolo');
+  await expect(bots.last().locator('.dash-activity-reasoning')).toContainText('Penso ai colori del commander.');
 
   // Il nome citato nel testo si passa col mouse (anteprima) e si clicca (carosello).
   const prose = bots.last().locator('.dk-prose-card', { hasText: 'Lightning Bolt' });
@@ -159,11 +163,12 @@ test('ricaricata la pagina la chat c\'è ancora: liste, nomi in prosa, + e stori
   // La conversazione prosegue: il modello riceve lo storico di prima della ricarica.
   await ask(page, 'e adesso?');
   const last = await app.evaluate(() => globalThis.__chatCalls.at(-1).map((m) => `${m.role}:${m.content}`));
+  // Ogni risposta porta la sua lista, nell'ordine in cui la vede l'utente (#976); la più recente è la lista 1.
   expect(last.slice(1)).toEqual([
     'user:modi per dare haste',
-    'assistant:Per la fretta guarda [[Lightning Bolt]].',
+    'assistant:Per la fretta guarda [[Lightning Bolt]].\n\n[Lista 2 mostrata con questa risposta, «2 risultati», nell\'ordine in cui la vede l\'utente:\n1. Lightning Bolt [id: bolt-1]\n2. Embercleave Crasher [id: crasher-1]]',
     'user:altre carte con haste',
-    'assistant:Per la fretta guarda [[Lightning Bolt]].',
+    'assistant:Per la fretta guarda [[Lightning Bolt]].\n\n[Lista 1 mostrata con questa risposta, «2 risultati», nell\'ordine in cui la vede l\'utente:\n1. Lightning Bolt [id: bolt-1]\n2. Embercleave Crasher [id: crasher-1]]',
     'user:e adesso?',
   ]);
 });
@@ -333,14 +338,14 @@ test('chiusa la pagina mentre Filo risponde: alla riapertura la risposta è «in
   await trattieni(app);
   await page.fill('#chatInput', 'domanda lasciata a metà');
   await page.press('#chatInput', 'Enter');
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toBeVisible();
+  await expect(page.locator('.dk-msg-bot[aria-busy="true"] .dash-activity')).toBeVisible();
   await expect.poll(async () => ((await savedChats(app))[deckId] || { messages: [] }).messages.length).toBe(2);
 
   await reloadBuilder(page);
   await expect(page.locator('.dk-msg-user')).toHaveText(['domanda lasciata a metà']);
   const bot = page.locator('.dk-msg-bot');
   await expect(bot).toContainText('Risposta interrotta');
-  await expect(page.locator('.dk-msg-pending', { hasText: 'sta pensando' })).toHaveCount(0);
+  await expect(page.locator('.dk-msg-bot[aria-busy]')).toHaveCount(0);
 
   // La risposta vecchia arriva a una pagina che non c'è più: non rientra da nessuna parte.
   await libera(app);
@@ -494,7 +499,10 @@ test('due schede sullo stesso mazzo mentre Filo risponde in una: pensa, svuotata
   await page.fill('#chatInput', 'creature con haste');
   await page.press('#chatInput', 'Enter');
   await expect(other.locator('.dk-msg-user')).toHaveText(['prima domanda', 'creature con haste']);
-  await expect(other.locator('.dk-msg-bot').last()).toContainText('sta pensando');
+  // Anche qui Filo lavora: la bolla è occupata e il filo dell'attesa penzola.
+  const pensa = () => expect(other.locator('.dk-msg-bot').last().locator('.dash-activity[data-phase="wait"]')).toBeVisible();
+  await pensa();
+  await expect(other.locator('.dk-msg-bot').last()).toHaveAttribute('aria-busy', 'true');
   await expect(other.locator('.dk-retry')).toHaveCount(0);
   await libera(app);
   await expect(other.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row')).toHaveCount(2);
@@ -503,7 +511,7 @@ test('due schede sullo stesso mazzo mentre Filo risponde in una: pensa, svuotata
   await trattieni(app);
   await page.fill('#chatInput', 'e adesso?');
   await page.press('#chatInput', 'Enter');
-  await expect(other.locator('.dk-msg-bot').last()).toContainText('sta pensando');
+  await pensa();
   await other.click('#chatClear');
   await clickConfirm(other, 'ok');
   await expect(other.locator('.dk-msg')).toHaveCount(0);
@@ -518,7 +526,7 @@ test('due schede sullo stesso mazzo mentre Filo risponde in una: pensa, svuotata
   await trattieni(app);
   await page.fill('#chatInput', 'ancora');
   await page.press('#chatInput', 'Enter');
-  await expect(other.locator('.dk-msg-bot').last()).toContainText('sta pensando');
+  await pensa();
   await page.reload();
   await expect(other.locator('.dk-msg-bot').last()).toContainText('interrotta');
   await expect(other.locator('.dk-retry')).toHaveCount(1);
@@ -541,6 +549,7 @@ test('su una chat salvata lunga il ragionamento in diretta non blocca la pagina'
       return prev(args);
     };
   });
+  await mazziFinti(app);
   const page = await openTab('filo://decks/decks.html');
   await page.waitForLoadState('domcontentloaded');
   const deckId = await newDeckWithCommander(page);
@@ -560,7 +569,7 @@ test('su una chat salvata lunga il ragionamento in diretta non blocca la pagina'
   });
   await page.fill('#chatInput', 'creature con haste');
   await page.press('#chatInput', 'Enter');
-  await expect(page.locator('.dk-msg-bot').last().locator('.dk-cot-body')).toContainText('pezzo 10');
+  await expect(page.locator('.dk-msg-bot').last().locator('.dash-activity-reasoning')).toContainText('pezzo 10');
   await expect(page.locator('.dk-msg-bot').last().locator('.dk-cardlist .dk-row')).toHaveCount(2, { timeout: 30_000 });
   const bloccata = await page.evaluate(() => window.__lunghi.reduce((a, b) => a + b, 0));
   expect(bloccata).toBeLessThan(300);

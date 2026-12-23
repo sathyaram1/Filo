@@ -148,10 +148,15 @@ test('il worker parte nel suo clone, sul ramo del lavoro; la cartella della sess
   }
 });
 
-test('sessione senza pacchetti: dispatch li installa nel clone e il worker parte, invece di un guasto (#1906)', async () => {
+test('sessione senza pacchetti: dispatch li installa nel clone, dopo aver preso il lavoro, e il worker parte (#1906, #3406)', async () => {
   const s = scena({ pacchetti: false });
   const consegne = [];
+  const clone = resolve(s.lavori, '1');
   const { srv, port } = await fintoServer(LAVORO, consegne);
+  let installatiAlBiglietto = null;
+  srv.prependListener('request', (req) => {
+    if (req.url.endsWith('/routineWork')) installatiAlBiglietto = existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI));
+  });
   try {
     const r = await lancia(s, 'dispatch.mjs', ['--ticket', BIGLIETTO], port);
     assert.equal(r.status, 0, r.se);
@@ -159,11 +164,31 @@ test('sessione senza pacchetti: dispatch li installa nel clone e il worker parte
     assert.match(r.se, /principale non ha i pacchetti[^\n]*npm ci[^\n]*timeout di dieci minuti/, 'chi lancia sa perche\' aspetta');
     // L'uscita di npm va su stderr: su stdout c'e' solo il ruolo.
     assert.equal(JSON.parse(r.so).role, 'fixer');
-    const clone = resolve(s.lavori, '1');
+    assert.equal(installatiAlBiglietto, false, 'il lavoro si prende prima di installare: minuti di npm ci prima facevano sembrare nata morta la sessione');
     assert.equal(git(clone, 'branch', '--show-current'), 'worker/1182');
     assert.ok(existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI)), 'i pacchetti installati stanno nel clone');
     assert.equal(existsSync(resolve(s.sessione, 'node_modules')), false, 'la cartella della sessione non si tocca');
     assert.equal(git(s.sessione, 'status', '--porcelain'), '');
+  } finally {
+    srv.close();
+    togliCartella(s.base);
+  }
+});
+
+test('il manutentore in una sessione senza pacchetti non installa niente: ha il ruolo subito, e sa come installarli (#3406)', async () => {
+  const s = scena({ pacchetti: false });
+  const consegne = [];
+  const manutentore = { ok: true, role: 'manutentore', id: '', num: '', payload: { role: 'manutentore', manutentore: { perche: 'battito' } } };
+  const { srv, port } = await fintoServer(manutentore, consegne);
+  try {
+    const r = await lancia(s, 'dispatch.mjs', ['--ticket', BIGLIETTO], port);
+    assert.equal(r.status, 0, r.se);
+    assert.doesNotMatch(r.se, /npm ci|installo/, r.se);
+    const json = JSON.parse(r.so);
+    assert.equal(json.role, 'manutentore');
+    const clone = resolve(s.lavori, '1');
+    assert.equal(existsSync(resolve(clone, 'node_modules', MARCA_PRIVATI)), false, 'nessuna installazione nel clone');
+    assert.match(ruoloConsegnato(json).replace(/\s+/g, ' '), /di solito non servono\. Se ti servono, `cd "[^"]+" && npm ci --prefer-offline[^`]*ensure-electron\.mjs` in sottofondo/);
   } finally {
     srv.close();
     togliCartella(s.base);
@@ -218,9 +243,16 @@ test('nel clone: pacchetti collegati anche con un lock diverso, e il worker sa d
     writeFileSync(resolve(clone, 'package-lock.json'), '{"lockfileVersion":3,"diverso":true}\n', 'utf8');
     const chiamate = [];
     const testo = preparaIntestazione(clone, { allinea: (...a) => { chiamate.push(a); return { ok: true, pacchetti: 'collegati', lockDiverso: true }; } });
-    assert.deepEqual(chiamate, [[clone, s.sessione, { soloCollegati: true }]]);
+    assert.equal(chiamate.length, 1);
+    assert.deepEqual(chiamate[0].slice(0, 2), [clone, s.sessione]);
+    assert.equal(chiamate[0][2].soloCollegati, true);
+    assert.equal(chiamate[0][2].installa, true, 'un ruolo che apre Filo installa, se serve');
     assert.match(testo, /un clone tuo del progetto/);
-    assert.match(testo, /npm ci/);
+    assert.match(testo, /npm ci --prefer-offline/);
+    for (const ruolo of ['manutentore', 'smistamento', 'perizia', 'risposta', 'halt']) {
+      preparaIntestazione(clone, { ruolo, allinea: (...a) => { chiamate.push(a); return { ok: true }; } });
+      assert.equal(chiamate.at(-1)[2].installa, false, `${ruolo}: nessuna installazione`);
+    }
     assert.equal(preparaIntestazione(s.sessione), '', 'fuori da un clone nessuna intestazione');
     // Il rapporto di fine sessione cerca i transcript anche nella cartella della sessione.
     const cartelle = cartelleTranscript({ cwd: clone, configDir: resolve(s.base, 'cfg'), env: {} });

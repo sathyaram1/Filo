@@ -83,7 +83,7 @@ function correttore({ sbagliate = [], impostazioni = {}, protocollo = 'https:' }
   sb.addEventListener = () => {};
   sb.CSSStyleSheet = class { replaceSync() {} };
   vm.createContext(sb);
-  for (const f of ['src/shared/politicaModelli.js', 'src/shared/constants.js', 'src/shared/filoUi.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
+  for (const f of ['src/shared/politicaModelli.js', 'src/shared/modelli.js', 'src/shared/constants.js', 'src/shared/filoUi.js', 'src/content/coerenza.js', 'src/content/correttoreRegole.js', 'src/content/spellcheck.js']) {
     vm.runInContext(src(f), sb);
   }
   sb.SN_SPELLCHECK.init({ featureFlags: { spellcheck: true, spellcheckContext: true }, ...impostazioni });
@@ -219,6 +219,9 @@ test('le parole di un campo si chiedono al dizionario tutte in un viaggio, e una
   const prima = c.viaggi.length;
   c.scrive(el, `${parole.join(' ')} quseta nuova `);
   await c.passa(1);
+  // La lingua della riga si chiede quando serve (qui al controllo rapido della pausa), non a ogni disegno (#810.26).
+  assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']]]);
+  await c.passa(3000);
   assert.deepEqual(conLeParole(prima).map((v) => [v.lingua, [...v]]), [[undefined, ['nuova']], ['it', ['nuova']], ['en', ['nuova']]]);
 });
 

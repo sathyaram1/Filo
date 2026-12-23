@@ -4,7 +4,7 @@
 const PageRead = require('../pageRead');
 const {
   getAssistantCwd, cartellaDelComando, bersagliMostrati, perimetroLettura, LOTTO_ELIMINA, motivoEliminazione,
-  motivoNonEliminato, LOTTO_RINOMINA,
+  motivoNonEliminato, LOTTO_RINOMINA, preparaRinomina, preparaEliminazione, perSempreDetto,
 } = require('../porteUscita');
 const { fileScaricato, ricercaSuAltroComputer } = require('../autonomiaFonti');
 
@@ -30,13 +30,21 @@ async function azioneLeggiFile(action) {
   };
 }
 
+// La stessa chiave che prende il file letto da un comando (#2987); maiuscole e separatori come in perimetroLettura.
+function chiaveDelFileLetto(p) {
+  const AL = globalThis.SN_ACTION_LEVELS;
+  if (!p || !AL || typeof AL.chiaveDiFile !== 'function') return '';
+  const win = process.platform === 'win32';
+  return AL.chiaveDiFile([require('node:path').resolve(String(p))], { win, maiuscole: win || process.platform === 'darwin' });
+}
+
 async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
   // Lettura di un documento dal disco (PDF o testo): senza, «quant'è la giacenza media?»
   // resta senza risposta possibile, perché un PDF è binario. Sola lettura.
-  const percorso = action.percorso ?? action.path ?? action.file ?? action.documento ?? action.nome;
+  const DR = require('../documentRead');
+  const percorso = DR.percorsoDelDocumento(action);
   let r = null;
   try {
-    const DR = require('../documentRead');
     // La cartella in cui Filo sta guardando col terminale. Un elenco
     // stampa i NOMI, non i percorsi: se quel nome arrivasse qui senza
     // cartella verrebbe cercato dove sta il programma Filo, che con la
@@ -55,6 +63,8 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       output: { documentRead: String(percorso == null ? '' : percorso), ok: false, error: 'unreadable', detail: 'lettura non disponibile' },
     };
   }
+  // #810.14 — il file trovato sta nella cartella dati di Filo (anche oltre un collegamento o col nome quasi giusto).
+  if (r.error === 'dati_filo') return require('../datiFilo').fermo('LEGGI_DOCUMENTO', { documentRead: String(percorso == null ? '' : percorso) });
   // Il nome quasi giusto (#551) può aver portato a un file diverso da
   // quello valutato dal gate: se è fuori dal perimetro e nessuno ha
   // confermato, il testo non esce di qui.
@@ -81,6 +91,7 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       documentRead: String(percorso == null ? '' : percorso),
       ok: !!r.ok,
       scaricato: fileScaricato(r.path),
+      chiaveFile: chiaveDelFileLetto(r.path),
       // Il percorso chiesto, quando NON è quello aperto davvero: il nome
       // era quasi giusto (accenti, trattino lungo) e il file è stato
       // ritrovato lo stesso. Va detto, non taciuto (#551).
@@ -95,7 +106,10 @@ async function azioneLeggiDocumento(action, { confirmed, sender, decisione }) {
       // aveva rotti: un documento bucato non deve arrivare al modello
       // come se fosse intero (#551, sesto giro).
       codifica: r.codifica || '',
+      codificaIndovinata: !!r.codificaIndovinata,
       bytesPersi: r.bytesPersi || 0,
+      caratteriTolti: r.caratteriTolti || 0,
+      separatori: !!r.separatori,
       text: r.text || '',
       error: r.error || null,
       detail: r.detail || '',
@@ -132,6 +146,7 @@ async function azioneCercaDocumenti(action, { confirmed, avanzamento, segnale, d
     return { executed: false, kept: true, output: { cercato: cosa, risultati: [], errore: 'la ricerca non è riuscita' } };
   }
   if (r.cartellaDiRete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  if (r.cartellaDatiFilo) return require('../datiFilo').fermo('CERCA_DOCUMENTI', { cercato: cosa });
   if (r.cartellaFuori) {
     return {
       executed: false,
@@ -232,6 +247,82 @@ async function azioneRinominaFile(action, { sender }) {
   };
 }
 
+// ── Preparazioni (tabellaAzioni.js): ciò che il main scrive sull'azione prima che parta, mai l'LLM ──────────
+
+// Prima della porta (#810.13): un documento su una lettera d'unità di rete esce come un `\\host`, e la porta lo sa solo
+// da qui. Nessun accesso al disco: anche uno stat farebbe presentare Windows a quel computer.
+async function leggiDocumentoPrimaDellUscita(action) {
+  action._rete = require('../documentRead').reteDelDocumento(action);
+  return null;
+}
+
+async function preparaLeggiDocumento(action, { sender }) {
+  action._perimetro = perimetroLettura(sender);
+  // #810.14 — un file della cartella dati di Filo non si chiede nemmeno: nessun OK lo apre.
+  const DR = require('../documentRead');
+  const scritto = DR.percorsoDelDocumento(action);
+  const DatiFilo = require('../datiFilo');
+  if (typeof scritto === 'string' && (DatiFilo.dentro(scritto) || DatiFilo.dentro(DR.normalizePath(scritto, action._perimetro.cwd)))) {
+    return DatiFilo.fermo('LEGGI_DOCUMENTO', { documentRead: scritto });
+  }
+  return null;
+}
+
+// #1499 — il costo misura la cartella che l'indice leggerà, risolta qui come la risolve lui (sopra quella arrivata col
+// modello). Una su un altro computer non si cerca: lo si dice subito, senza chiedere un OK che non porterebbe a niente.
+async function preparaCercaDocumenti(action, { sender }) {
+  action._perimetro = perimetroLettura(sender);
+  delete action._cartella;
+  let ch = null;
+  try { ch = await require('../documentiIndice').cartellaChiesta(action.cartella); } catch (_) { ch = null; }
+  if (ch) action._cartella = ch.serie ? '' : ch.percorso;
+  if (ch && ch.rete) return { executed: false, kept: true, output: ricercaSuAltroComputer(action) };
+  // #810.14 — dentro la cartella dati di Filo non si cerca: nessun OK lo apre.
+  const DatiFilo = require('../datiFilo');
+  if ((ch && !ch.serie && DatiFilo.dentro(ch.percorso)) || DatiFilo.dentro(String(action.cartella ?? ''))) {
+    return DatiFilo.fermo('CERCA_DOCUMENTI', { cercato: String(action.cosa ?? '') });
+  }
+  return null;
+}
+
+// #950 — l'elenco vecchio → nuovo lo prepara il main leggendo i file, prima della conferma: il popup mostra
+// i nomi veri, e all'OK si rinomina quello che il popup ha mostrato (bersagliMostrati).
+async function preparaRinominaFile(action, { sender, confirmed, avanzamento }) {
+  if (confirmed) return null;
+  const prep = await preparaRinomina(action, sender, avanzamento);
+  action._proposte = prep.proposte;
+  action._saltati = prep.saltati;
+  action._oltre = prep.oltre;
+  action._daScaricati = prep.proposte.some((p) => fileScaricato(p && p.da));
+  if (!prep.proposte.length) {
+    const errore = prep.errore || (prep.saltati.length ? 'nessuno dei file si può rinominare' : 'nessun file da rinominare');
+    return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };
+  }
+  return null;
+}
+
+// #1909 — il «per sempre» vale solo detto chiaro; gli elementi li trova il main, e all'OK valgono quelli mostrati.
+async function preparaEliminaFile(action, { sender, confirmed }) {
+  action.per_sempre = perSempreDetto(action.per_sempre);
+  if (confirmed) return null;
+  const prep = await preparaEliminazione(action, sender);
+  action._file = prep.file;
+  action._saltati = prep.saltati;
+  action._oltre = prep.oltre;
+  if (!prep.file.length) {
+    const errore = prep.errore || (prep.saltati.length ? 'nessuno di questi si può cancellare' : 'niente da cancellare');
+    return { executed: false, kept: false, output: { error: errore, saltati: prep.saltati } };
+  }
+  return null;
+}
+
+const PREPARA = {
+  LEGGI_DOCUMENTO: preparaLeggiDocumento,
+  CERCA_DOCUMENTI: preparaCercaDocumenti,
+  RINOMINA_FILE: preparaRinominaFile,
+  ELIMINA_FILE: preparaEliminaFile,
+};
+
 module.exports = {
   LEGGI_FILE: azioneLeggiFile,
   LEGGI_DOCUMENTO: azioneLeggiDocumento,
@@ -239,4 +330,6 @@ module.exports = {
   APRI_FILE: azioneApriFile,
   ELIMINA_FILE: azioneEliminaFile,
   RINOMINA_FILE: azioneRinominaFile,
+  primaDellUscita: { LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita },
+  prepara: PREPARA,
 };

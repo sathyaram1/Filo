@@ -332,11 +332,8 @@ test('ordine: con saturazione_tab a 0 una scheda rossa e una blu restano rosso, 
 });
 
 test('la barra ordina con la funzione condivisa, senza una copia propria', async () => {
-  const { readFile } = await import('node:fs/promises');
-  const radice = join(__dirname, '..', '..', 'src');
-  for (const f of [join(radice, 'main', 'tabs.js')]) {
-    const src = await readFile(f, 'utf8');
-    assert.match(src, /compareRainbow\(/, f);
-    assert.doesNotMatch(src, /function hueOf\b/, f);
-  }
+  const { sorgenteSchede } = await import('../helpers/sorgenteSchede.mjs');
+  const src = sorgenteSchede();
+  assert.match(src, /compareRainbow\(/, 'src/main/tabs.js');
+  assert.doesNotMatch(src, /function hueOf\b/, 'src/main/tabs.js');
 });

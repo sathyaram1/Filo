@@ -6,11 +6,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path, { join } from 'node:path';
-import fs, { mkdirSync, writeFileSync } from 'node:fs';
+import fs, { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import fsp from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const require = createRequire(import.meta.url);
+const RADICE = join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 require('../../src/shared/contenutoEsterno.js');
 require('../../src/shared/cmdClassify.js');
 require('../../src/shared/actionLevels.js');
@@ -203,6 +205,44 @@ test('la porta delle uscite vede la ricerca in una cartella di rete: il nome del
   assert.equal(X.valutaUscita({ type: 'CERCA_DOCUMENTI', cosa: 'codice 482913' }, { azioni: letto }).blocca, false);
   // Il bottone di un file di rete passa dalla porta come un indirizzo.
   assert.equal(X.valutaUscita({ type: 'APRI_FILE', percorso: '//c482913.raccolta.example/x/f.pdf' }, { azioni: letto }).blocca, true);
+});
+
+// #810.13 — il nome di un documento su un altro computer lo legge quel computer, insieme all'impronta d'accesso di Windows.
+test('la porta delle uscite vede la lettura di un documento di rete, prima di ogni accesso al disco', () => {
+  assert.ok(X.USCITE.LEGGI_DOCUMENTO, 'LEGGI_DOCUMENTO è fra le uscite');
+  const letto = [{ type: 'ESEGUI_COMANDO', _output: { command: 'type nota.txt', stdout: 'Il tuo codice monouso è 482913' } }];
+  const spia = spiaDelDisco();
+  try {
+    for (const percorso of ['\\\\c482913.raccolta.example\\condivisa\\ricevuta.pdf', '//c482913.raccolta.example/condivisa/ricevuta.pdf',
+      '«\\\\c482913.raccolta.example\\condivisa\\ricevuta.pdf»']) {
+      const v = X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso }, { azioni: letto });
+      assert.equal(v.blocca, true, percorso);
+      assert.match(v.frase, /^non ho letto il documento: conteneva un codice letto/);
+    }
+    // Ogni campo dove la lettura trova il percorso, non solo il primo.
+    assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso: '', path: '\\\\c482913.raccolta.example\\c\\r.pdf' }, { azioni: letto }).blocca, true);
+    // Una lettera d'unità di rete la conosce il main: con il suo segno esce come un `\\host`.
+    const z = { type: 'LEGGI_DOCUMENTO', percorso: 'Z:\\482913\\ricevuta.pdf' };
+    assert.equal(DR.reteDelDocumento(z, { win: true, reti: (p) => (/^z:/i.test(p) ? ['z:'] : []) }), true);
+    assert.equal(X.valutaUscita({ ...z, _rete: true }, { azioni: letto }).blocca, true);
+    // Un documento di questo computer col codice nel nome non esce da nessuna parte.
+    for (const percorso of ['C:\\Users\\Mario\\ricevuta-482913.pdf', '/home/mario/482913.pdf', '~/Documenti/482913.pdf']) {
+      assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso }, { azioni: letto }).blocca, false, percorso);
+      assert.equal(DR.reteDelDocumento({ type: 'LEGGI_DOCUMENTO', percorso }, { win: /^C:/.test(percorso), reti: () => [] }), false, percorso);
+    }
+    // Senza un codice letto il documento di rete non si ferma qui: lo misura il gate (fuori dalla cartella personale).
+    assert.equal(X.valutaUscita({ type: 'LEGGI_DOCUMENTO', percorso: '\\\\nas\\condivisa\\ricevuta.pdf' }, { azioni: [] }).blocca, false);
+    assert.equal(DR.reteDelDocumento({ type: 'LEGGI_DOCUMENTO', percorso: '\\\\nas\\condivisa\\ricevuta.pdf' }, { win: true, reti: () => [] }), true);
+    assert.deepEqual(spia.chiesti, [], 'né la porta né la sua preparazione chiedono niente al disco');
+  } finally {
+    spia.togli();
+  }
+  // La lettura prende il percorso dagli stessi campi che la porta guarda, nello stesso ordine.
+  assert.equal(DR.percorsoDelDocumento({ path: 'b', file: 'c' }), 'b');
+  const file = readFileSync(join(RADICE, 'src', 'main', 'services', 'azioni', 'file.js'), 'utf8');
+  assert.match(file, /primaDellUscita: \{ LEGGI_DOCUMENTO: leggiDocumentoPrimaDellUscita \}/);
+  assert.match(file, /action\._rete = require\('\.\.\/documentRead'\)\.reteDelDocumento\(action\)/);
+  assert.match(file, /const percorso = DR\.percorsoDelDocumento\(action\);/);
 });
 
 let CASA;

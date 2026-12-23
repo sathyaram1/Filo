@@ -318,9 +318,8 @@ function segnaOwnerCaduto(caduto) {
   if (accessoOwnerCaduto() === !!caduto) return;
   ownerCaduto = !!caduto;
   try {
-    const fs = require('node:fs');
-    if (caduto) fs.writeFileSync(fileOwnerCaduto(), String(Date.now()));
-    else fs.rmSync(fileOwnerCaduto(), { force: true });
+    if (caduto) require('../services/scritturaAtomica').scriviSync(fileOwnerCaduto(), String(Date.now()));
+    else require('node:fs').rmSync(fileOwnerCaduto(), { force: true });
   } catch (_) {}
 }
 
@@ -548,9 +547,20 @@ function signOut() {
   segnaOwnerCaduto(false);
 }
 
+// Un rinnovo solo in volo per sessione: chi chiede il token intanto aspetta quello. Due in parallelo davano due token
+// diversi, e uno rifiutato dal server ripartiva col secondo invece di fermarsi (#1970).
+let rinnovoInVolo = null;
 async function refreshIfNeeded() {
   if (!session?.refreshToken) return null;
   if (session.idToken && Date.now() < session.idTokenExp) return session.idToken;
+  if (rinnovoInVolo && rinnovoInVolo.di === session) return rinnovoInVolo.p;
+  const voce = { di: session, p: rinnova() };
+  rinnovoInVolo = voce;
+  voce.p.finally(() => { if (rinnovoInVolo === voce) rinnovoInVolo = null; }).catch(() => {});
+  return voce.p;
+}
+
+async function rinnova() {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
     refresh_token: session.refreshToken,
@@ -572,7 +582,7 @@ async function refreshIfNeeded() {
     const eraOwner = isAdmin();
     chiudiSessione();
     if (eraOwner) segnaOwnerCaduto(true);
-    throw new Error(`refresh sessione fallito (${res.status})`);
+    throw guasti.sessioneRifiutata(res.status);
   }
   const j = await res.json(); // { id_token, refresh_token, expires_in }
   session.idToken = j.id_token;
@@ -581,8 +591,10 @@ async function refreshIfNeeded() {
   return session.idToken;
 }
 
-// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer).
-async function getIdToken() {
+// Firebase ID token valido per le chiamate Firestore (Authorization: Bearer). `forza`: il server ha rifiutato quello
+// in memoria, se ne chiede uno nuovo anche se non è scaduto (#1970).
+async function getIdToken({ forza = false } = {}) {
+  if (forza && session) session.idTokenExp = 0;
   return refreshIfNeeded();
 }
 

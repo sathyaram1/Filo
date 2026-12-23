@@ -10,38 +10,59 @@ const MAX_VOCI = 500;
 
 const senzaAncora = (url) => String(url || '').split('#')[0];
 
+// Una voce è il suo posto nella cronologia della scheda più l'indirizzo, non l'indirizzo solo: la stessa home visitata
+// due volte sono due voci con due ore (#1717.1). Senza posto la voce non si ricorda, e tornarci dice «non si sa».
+const chiaveDi = (pos, u) => (Number.isInteger(pos) && pos >= 0 && u ? `${pos} ${u}` : '');
+
 // `dal`: null vuol dire arrivata con la scheda. `ignota`: ci si è tornati dalla cronologia senza saperne l'ora.
-// Una scheda riaperta dopo un riavvio porta i due valori salvati.
+// Una scheda riaperta dopo un riavvio porta i due valori salvati; il posto lo dà la sua prima navigazione.
 function nuovo(url, { dal = null, ignota = false } = {}) {
-  const u = senzaAncora(url);
-  const nota = !ignota;
-  return { url: u, dal: nota ? dal : null, ignota: !nota, voci: new Map(u ? [[u, nota ? dal : undefined]] : []) };
+  return { url: senzaAncora(url), dal: ignota ? null : dal, ignota: !!ignota, chiave: '', voci: new Map() };
 }
 
-function ricorda(voci, u, dal) {
+function ricorda(voci, k, dal) {
   const v = new Map(voci);
-  v.delete(u);
-  v.set(u, dal);
+  v.delete(k);
+  v.set(k, dal);
   while (v.size > MAX_VOCI) v.delete(v.keys().next().value);
   return v;
 }
 
+// La pagina in vista occupa la voce `k` con la sua ora.
+const occupa = (s, k) => (k ? { ...s, chiave: k, voci: ricorda(s.voci, k, s.ignota ? undefined : s.dal) } : { ...s, chiave: '' });
+
 // `inPagina`: l'indirizzo cambia nella stessa pagina (pushState, ancora); la pagina resta quella arrivata allora.
-// `storico`: il documento arriva da Indietro, Avanti o dall'elenco della cronologia. Altrimenti è un arrivo vero: un
-// collegamento, un indirizzo scritto, il ricaricamento dopo una pagina d'errore.
-function naviga(stato, { url, adesso, inPagina = false, storico = false } = {}) {
+// `storico`: il documento arriva da un passo nella cronologia. Altrimenti è un arrivo vero: un collegamento, un
+// indirizzo scritto, il ricaricamento dopo una pagina d'errore. `pos`: il posto della voce (storia.js, `posizione`).
+function naviga(stato, { url, adesso, inPagina = false, storico = false, pos = null } = {}) {
   const s = stato && stato.voci instanceof Map ? stato : nuovo('');
   const u = senzaAncora(url);
   if (!u) return s;
-  if (inPagina) return { ...s, url: u, voci: ricorda(s.voci, u, s.ignota ? undefined : s.dal) };
+  const k = chiaveDi(pos, u);
+  if (inPagina) return occupa({ ...s, url: u }, k);
   if (storico) {
-    const nota = s.voci.has(u) && s.voci.get(u) !== undefined;
-    return { url: u, dal: nota ? s.voci.get(u) : null, ignota: !nota, voci: s.voci };
+    const nota = !!k && s.voci.has(k) && s.voci.get(k) !== undefined;
+    return { url: u, dal: nota ? s.voci.get(k) : null, ignota: !nota, chiave: k, voci: s.voci };
   }
   // Lo stesso documento ricaricato non è un arrivo nuovo.
-  if (u === s.url) return s;
+  if (u === s.url) return occupa(s, k);
   const dal = new Date(Number.isFinite(adesso) ? adesso : Date.now()).toISOString();
-  return { url: u, dal, ignota: false, voci: ricorda(s.voci, u, dal) };
+  return occupa({ url: u, dal, ignota: false, voci: s.voci }, k);
 }
 
-module.exports = { nuovo, naviga, senzaAncora, MAX_VOCI };
+// La voce al posto `da` è stata scartata (Chromium ne tiene 50 per vista): la sua ora si scorda, e le voci dopo
+// scendono di un posto con la loro.
+function scala(stato, da) {
+  if (!stato || !(stato.voci instanceof Map) || !Number.isInteger(da) || da < 0) return stato;
+  const sposta = (k) => {
+    const m = /^(\d+) ([\s\S]*)$/.exec(k);
+    if (!m) return '';
+    const p = Number(m[1]);
+    return p < da ? k : p === da ? '' : `${p - 1} ${m[2]}`;
+  };
+  const voci = new Map();
+  for (const [k, v] of stato.voci) { const n = sposta(k); if (n) voci.set(n, v); }
+  return { ...stato, chiave: stato.chiave ? sposta(stato.chiave) : '', voci };
+}
+
+module.exports = { nuovo, naviga, scala, senzaAncora, MAX_VOCI };

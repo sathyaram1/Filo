@@ -455,7 +455,7 @@ function extractCwdMark(rawStdout, mark) {
     trovato: !!m,
     // Un esito illeggibile non diventa un successo: resta quello del processo.
     code: m && m[1] !== '' ? (parseInt(m[1], 10) || 0) : null,
-    cwd: m ? (m[2].trim() || undefined) : undefined,
+    cwd: m ? (require('./shell').cartellaDelDisco(m[2].trim()) || undefined) : undefined,
   };
 }
 

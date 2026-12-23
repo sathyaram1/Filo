@@ -1,18 +1,21 @@
 {
   "name": "filo",
-  "version": "0.3.3",
+  "version": "0.3.36",
   "private": true,
   "license": "Apache-2.0",
   "author": {
     "name": "Filo"
   },
-  "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
+  "description": "Filo",
   "main": "src/main/main.js",
   "scripts": {
     "prestart": "node scripts/prestart.mjs",
     "start": "node scripts/avvia-electron.mjs",
     "predev": "node scripts/prestart.mjs",
     "dev": "node scripts/avvia-electron.mjs --enable-logging",
+    "banco": "node scripts/banco.mjs",
+    "banco:confronta": "node scripts/banco-confronta.mjs",
+    "banco:storico": "node scripts/banco-storico.mjs",
     "test:smoke": "node tests/smoke.mjs",
     "test:unit": "node scripts/run-unit-tests.mjs",
     "test:importanti": "node scripts/test-importanti.mjs",
@@ -31,6 +34,8 @@
     "feedback:vista-pubblica": "node scripts/publish-public-view.mjs",
     "feedback:login": "node scripts/admin-login.mjs",
     "regole:pubblica": "node scripts/regole-pubblica.mjs",
+    "routine:chiavi": "node scripts/routine-keys.mjs",
+    "vendor:consent": "node scripts/aggiorna-consent-o-matic.mjs",
     "server:fondi": "node scripts/server-fondi-pratica.mjs",
     "orchestra": "node scripts/orchestratore-locale.mjs",
     "pulisci:disco": "node scripts/pulisci-disco.mjs",
@@ -54,9 +59,10 @@
     "db:conta": "node scripts/conta-documenti.mjs"
   },
   "devDependencies": {
+    "@electron/fuses": "2.1.3",
     "@playwright/test": "^1.49.0",
     "electron": "^44.10.2",
-    "electron-builder": "^25.1.8",
+    "electron-builder": "^26.18.1",
     "typescript": "^5.9.3"
   },
   "build": {
@@ -68,6 +74,7 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "giochi/**/*",
       "generato/**/*",
       "package.json"
     ],
@@ -113,6 +120,20 @@
       "identity": null,
       "darkModeSupport": true,
       "extendInfo": {
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Codice",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml"]
+          },
+          {
+            "CFBundleTypeName": "Codice (altre estensioni)",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart"]
+          }
+        ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
         "NSDocumentsFolderUsageDescription": "Filo legge i documenti di questa cartella per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
         "NSDesktopFolderUsageDescription": "Filo legge i documenti della Scrivania per ritrovarli quando glieli chiedi a parole. Il loro testo resta sul tuo computer.",
@@ -162,8 +183,11 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
+      "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
       "desktop": {
-        "StartupWMClass": "Filo"
+        "entry": {
+          "StartupWMClass": "Filo"
+        }
       },
       "publish": [
         {
@@ -187,10 +211,17 @@
   "dependencies": {
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
-    "electron-updater": "^6.8.3",
+    "electron-updater": "^6.8.12",
     "hash-wasm": "4.12.0",
     "hunspell-wasm": "0.3.0",
     "jpeg-js": "^0.4.4",
     "unpdf": "^1.8.1"
+  },
+  "overrides": {
+    "semver@~7.7.3": "^7.8.6",
+    "tar@^7.5.7": "^8.0.2",
+    "plist@^3.0.0": "^5.0.1",
+    "minimatch@^9.0.0": "^11.0.8",
+    "minimatch@^10.0.0": "^11.0.8"
   }
 }

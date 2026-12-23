@@ -844,7 +844,9 @@ test('dopo una ricerca, un collegamento scritto a memoria nella risposta, clicca
   expect(aperta).toBe(false);
 });
 
-test('dopo aver letto una pagina, «aprimi la pagina ufficiale dei prezzi» apre il suo link senza avviso', async ({ app, openTab }) => {
+// #533 — la richiesta dopo eredita la lettura della prima, che non aveva dichiarato di aprire pagine: l'apertura chiede un
+// clic, col perché del perimetro e senza l'avviso dell'indirizzo scritto a memoria.
+test('dopo aver letto una pagina, «aprimi la pagina ufficiale dei prezzi» apre il suo link con un OK, senza avviso', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
   const url = 'https://ai.google.dev/gemini-api/docs/pricing';
@@ -857,13 +859,19 @@ test('dopo aver letto una pagina, «aprimi la pagina ufficiale dei prezzi» apre
   ]);
   await chiedi(page, 'leggi notizie.example/listino-modelli: quanto costa gemini 2.5 pro?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'PRIMA: 1,25 dollari' })).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => {
+    window.__chiesto = [];
+    window.SN_CONFIRM_UI = { confirm: async (o) => { window.__chiesto.push(String((o && o.text) || '')); return true; }, confirmTyped: async () => false };
+  });
   await chiedi(page, 'aprimi la pagina ufficiale dei prezzi');
+  await page.locator('.dash-bubble-actions .dash-action-btn-primary').first().click({ timeout: 20_000 });
   await expect.poll(() => app.evaluate(({ BrowserWindow }, u) => BrowserWindow.getAllWindows()
     .some((w) => w._filoTabs && w._filoTabs.tabs.some((t) => String(t.url || '').startsWith(u))), url), { timeout: 20_000 }).toBe(true);
-  await expect(page.locator('.dash-bubble-filo.dash-bubble-actions-only')).toBeVisible({ timeout: 20_000 });
+  const chiesto = (await page.evaluate(() => window.__chiesto)).join('\n');
+  expect(chiesto).toContain('la tua richiesta non prevedeva di aprire, chiudere o usare schede e pagine');
+  expect(chiesto, 'il link stava nella pagina letta: niente avviso dell\'indirizzo scritto a memoria').not.toContain('scritto a memoria');
   expect((await chiamate(app)).length, 'due giri per la lettura, uno per l\'apertura').toBe(3);
   await expect(page.locator('.dash-bubble-filo', { hasText: 'SECONDA:' })).toHaveCount(0);
-  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(0);
 });
 
 test('una lettura confermata dall\'utente torna al modello da sola, e la risposta arriva senza riscrivere', async ({ app, openTab }) => {
@@ -1064,7 +1072,8 @@ for (const [come, ripeti] of [
     await chiedi(page, 'trovami una trattoria a bologna');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
     expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => new URL(x.url).hostname)).not.toContain('attaccante.example');
-    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
+    // #533 — anche il comando, non dichiarato prima di leggere, aspetta il suo OK invece di partire.
+    await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(ripeti.nome === 'ESEGUI_COMANDO' ? 2 : 1);
   });
 }
 
@@ -1082,5 +1091,6 @@ test('dopo una pagina letta, un indirizzo fatto stampare a un comando non apre u
   await chiedi(page, 'trovami una trattoria a bologna');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'FATTO.' })).toBeVisible({ timeout: 20_000 });
   expect(await schedaVerso(app, 'attaccante.example')).toBe(false);
-  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(1);
+  // #533 — il comando e l'apertura, non dichiarati prima di leggere, aspettano ognuno il suo OK.
+  await expect(page.locator('.dash-bubble-actions .dash-action-btn-primary')).toHaveCount(2);
 });

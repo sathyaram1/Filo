@@ -271,11 +271,11 @@
   }
 
   async function rimetti(page, { prendiFuoco = false } = {}) {
-    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id });
+    const r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: page.id, url: String(page.url || '') });
     if (r?.pages) allPages = r.pages;
     await rileggiTolte();
-    const ok = allPages.some((p) => p.id === page.id);
-    render({ fuocoSu: prendiFuoco && ok ? page.id : null });
+    const rimessa = allPages.find((p) => p.id === page.id) || allPages.find((p) => p.url === page.url);
+    render({ fuocoSu: prendiFuoco && rimessa ? rimessa.id : null });
     return r;
   }
 
@@ -366,11 +366,11 @@
     el.addEventListener('focusin', () => { if (tempo) { tempo.annulla(); tempo = null; } });
     el.addEventListener('focusout', (e) => {
       if (chiuso || el.contains(e.relatedTarget)) return;
-      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
+      tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     });
     P.mountToast(el, { sticky: true, chiudi });
     requestAnimationFrame(() => el.classList.add('sn-toast-visible'));
-    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true });
+    tempo = P.tempoAvviso(undefined, chiudi, { pulsante: true, testo: testo.textContent, azioni: [{ label: btn.textContent }] });
     if (daTastiera) {
       ritorno = document.activeElement;
       try { btn.focus(); } catch (_) {}
@@ -468,8 +468,8 @@
   // `items`: [{ label, run }]. Il ripiego quando il menu a icone non c'è.
   function openMenuAt(x, y, items) {
     closeCtxMenu();
-    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop home-ctxmenu';
     menu.setAttribute('role', 'menu');
 

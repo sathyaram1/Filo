@@ -55,7 +55,7 @@ test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setData([]));
   await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('In coda (0)');
+  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('Fila (0)');
   await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
   await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
   await expect(page.locator('.mg-tab[data-tab="resolved"]')).toHaveText('Risolti (0)');
@@ -92,7 +92,7 @@ test('le tab-lista condividono panel-list; le altre hanno il loro pannello (DB1)
 
   // Le 4 tab-lista usano lo STESSO pannello (panel-list), cambia solo
   // l'intestazione — che dice anche quanti feedback sta mostrando (#495).
-  for (const [tab, head] of [['queue', 'In coda'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
+  for (const [tab, head] of [['queue', 'Fila'], ['resolved', 'Risolti'], ['archived', 'Archiviati'], ['inbox', 'Ricevuti']]) {
     await apriScheda(page, tab);
     await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
     await expect(page.locator('#mgListHead')).toHaveText(`${head} (0)`);
@@ -502,13 +502,14 @@ test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il
   await expect(campo).toBeEnabled();
   await expect(campo).toHaveValue('6');
   // I limiti vengono dal registro, non dall'HTML.
-  await expect(campo).toHaveAttribute('max', '20');
+  await expect(campo).toHaveAttribute('max', '40');
 
-  await campo.fill('12');
+  await campo.fill('40');
   await page.locator('#mgMaxSessionsSave').click();
   await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
-  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
-  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 40 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(40);
+  await expect(campo).toHaveValue('40');
 
   // Invio salva come il pulsante: due strade, una cosa sola.
   await campo.fill('3');
@@ -522,17 +523,17 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadSessions());
 
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await page.locator('#mgMaxSessions').fill(storto);
     await page.locator('#mgMaxSessionsSave').click();
-    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   }
   // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
   // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
   await page.locator('#mgMaxSessions').fill('');
   await page.locator('#mgMaxSessions').pressSequentially('tre');
   await page.locator('#mgMaxSessionsSave').click();
-  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+  await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   // Niente è partito: sul server è rimasto il valore di prima.
   expect(await page.evaluate(() => window.__sessionsSets)).toEqual([]);
   expect(await page.evaluate(() => window.__sessions.maxSessions)).toBe(4);
@@ -661,10 +662,6 @@ async function stubCaps(page, initial = { cap3: 5, cap2: 5, cap1: 2, fixInstruct
       }
       if (msg && msg.type === 'automation_caps_set') {
         if (window.__capsFail) return { ok: false, error: 'finto guasto' };
-        if (typeof msg.giroStretto === 'boolean') {
-          window.__capsValue.giroStretto = msg.giroStretto;
-          window.__capsSets.push({ giroStretto: msg.giroStretto });
-        }
         const clamp =(n) => Math.min(10, Math.max(0, Math.round(Number(n))));
         for (const field of ['cap3', 'cap2', 'cap1']) {
           if (msg[field] != null) {
@@ -821,63 +818,6 @@ test('i tre bilanci dei giri di correzione e le loro istruzioni sono editabili e
     return [d[K.AUTOMATION_CAP3], d[K.AUTOMATION_CAP2], d[K.AUTOMATION_CAP1], 'AUTOMATION_CAP0' in K];
   });
   expect(cached).toEqual([4, 5, 3, false]);
-});
-
-test('il giro stretto è spento di serie, si accende e si spegne scrivendo nella config delle routine, e un guasto lo rimette dov\'era', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-
-  await apriScheda(page, 'automation');
-  const giro = page.locator('#mgGiroStretto');
-  const etichetta = page.locator('#mgGiroStrettoSwitch');
-  await expect(etichetta).toBeVisible();
-  await expect(etichetta).toContainText('Giro stretto dopo una correzione');
-  // La spiegazione sta nell'hover, non in un sottotitolo.
-  expect((await etichetta.getAttribute('title')) || '').toMatch(/rilievi corretti/);
-  await expect(giro).toBeDisabled();
-
-  // Documento senza il campo: spento. Non dipende dalle routine accese.
-  await stubCaps(page, { cap2: 5, cap1: 2, fixInstructions: '' });
-  await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(giro).toBeEnabled();
-  await expect(giro).not.toBeChecked();
-
-  await etichetta.click();
-  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('Salvato.');
-  await expect(giro).toBeChecked();
-  await etichetta.click();
-  await expect(giro).not.toBeChecked();
-  await expect.poll(() => page.evaluate(() => window.__capsSets)).toEqual([{ giroStretto: true }, { giroStretto: false }]);
-
-  // Acceso sul server: alla rilettura si vede acceso.
-  await page.evaluate(() => { window.__capsValue.giroStretto = true; });
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(giro).toBeChecked();
-
-  // Salvataggio fallito: l'interruttore torna dov'era e lo dice.
-  await page.evaluate(() => { window.__capsFail = true; });
-  await etichetta.click();
-  await expect(page.locator('#mgGiroStrettoMsg')).toContainText('NON è cambiata');
-  await expect(giro).toBeChecked();
-
-  // Nei due temi l'etichetta resta leggibile sullo sfondo della pagina.
-  const sfondi = [];
-  for (const tema of ['light', 'dark']) {
-    await page.evaluate(async (t) => {
-      await chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } });
-    }, tema);
-    const leggi = () => etichetta.locator('.mg-switch-text').evaluate((el) => ({
-      c: getComputedStyle(el).color, sfondo: getComputedStyle(document.body).backgroundColor,
-    }));
-    if (tema === 'dark') await expect.poll(async () => (await leggi()).sfondo).not.toBe(sfondi[0]);
-    const colori = await leggi();
-    sfondi.push(colori.sfondo);
-    expect(colori.c, `tema ${tema}`).not.toBe(colori.sfondo);
-    await page.locator('#mgGiroStrettoBlock').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `tests/.shots/giro-stretto-${tema}.png` });
-  }
 });
 
 test('i bilanci dei giri di correzione vengono clampati nel range [0, 10] al salvataggio', async ({ openTab }) => {
@@ -1301,6 +1241,8 @@ test('fix bocciato dalla sicurezza (design/secaudit) → card ROSSA + frase acca
   await page.waitForFunction(() => window.__mgTest && window.SN_MANAGE_REVIEW);
 
   await page.evaluate((fb) => { window.__mgTest.setAdmin(true); window.__mgTest.setData([fb]); }, FAKE_FB_SECAUDIT);
+  // Un lavoro bocciato dal controllo di sicurezza aspetta l'owner: sta in Aspettano (#3114).
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
 
   // Card rossa: il canale R domina (niente più verde design).
   const border = await page.locator('.mg-item').evaluate((el) => getComputedStyle(el).borderLeftColor);
@@ -1626,7 +1568,7 @@ test('un allineato nei Ricevuti mostra "→ In coda" → patch corretto + esce d
   // azioni (MR.ownerActions), la stessa della pagina dei feedback: sulla stessa
   // segnalazione le due superfici dicono le stesse parole (#509).
   await expect(page.locator('#mgActions')).toBeVisible();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   // Un allineato non ha blocchi da confermare.
   await expect(page.locator('#mgConfirmBtn')).toHaveCount(0);
   await expect(page.locator('#mgConfirmSpamBtn')).toHaveCount(0);
@@ -1721,7 +1663,7 @@ test('un feedback in `clarify` mostra il box risposta dell owner sotto Ricevuti 
   await page.evaluate((id) => window.__mgTest.openDetail(id), CLARIFY_FB._id);
   await expect(page.locator('#mgSideRispostaText')).toBeVisible();
   await expect(page.locator('#mgActions')).toBeVisible();
-  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ In coda');
+  await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   // La fila dei livelli c'e' comunque, e dice la verita': un feedback mai
   // passato dal pipeline ha le forme grigie, tranne il rombo. Chi aspetta una
   // risposta HA una segnalazione di Claude, e dalla fila si deve vedere.
@@ -2272,7 +2214,9 @@ async function stubSupportModels(page, initialModels, isAdmin = true) {
       }
       if (msg && msg.type === 'support_models_update') {
         window.__smUpdates.push(msg.models);
-        return { ok: true, models: msg.models };
+        // Come il main: risponde col documento intero dopo il salvataggio, non coi soli campi mandati.
+        models = Object.assign({}, models, msg.models);
+        return { ok: true, models };
       }
       return orig(msg);
     };
@@ -2292,9 +2236,10 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 9 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team +
-  // priorità, la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
-  await expect(page.locator('.mg-sm-slot')).toHaveCount(9);
+  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + red-team + priorità + riassunto, #3226,
+  // la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
+  await expect(page.locator('.mg-sm-slot')).toHaveCount(10);
+  await expect(page.locator('[data-slot="summary"] label')).toHaveText('Riassunto');
   await expect(page.locator('[data-slot="manageSearch"] label')).toHaveText('Ricerca fra i feedback');
   await expect(page.locator('[data-slot="manageSearchClassifier"] label')).toHaveText('Classificatore della ricerca');
   await expect(page.locator('[data-slot="sanitizer"]')).toBeVisible();
@@ -2357,31 +2302,20 @@ test('DD1: il bottone Salva invia support_models_update con i valori corretti', 
   await apriScheda(page, 'automation');
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // Salva senza modifiche.
+  // Salva senza modifiche: nessuno slot parte, così un modello cambiato altrove a pagina aperta resta (#3226).
   await page.locator('#mgSmSaveBtn').click();
-
-  // La IPC support_models_update è stata chiamata una volta.
   await expect.poll(() => page.evaluate(() => window.__smUpdates.length)).toBe(1);
-  const sent = await page.evaluate(() => window.__smUpdates[0]);
+  expect(await page.evaluate(() => window.__smUpdates[0])).toEqual({});
+  await expect(page.locator('#mgSmStatus')).toHaveText('Salvato.');
 
-  // Tutti gli slot sono presenti nel payload, con uno slot per giudice del panel.
-  expect(sent).toHaveProperty('sanitizer');
-  expect(sent).toHaveProperty('judge1');
-  expect(sent).toHaveProperty('judge2');
-  expect(sent).toHaveProperty('judge3');
-  expect(sent).toHaveProperty('judgeDynamic');
-  expect(sent).toHaveProperty('judgeRedTeam');
-  expect(sent).toHaveProperty('judgePriority');
-  expect(sent).toHaveProperty('manageSearch');
-  // Il vecchio slot unico non viene più inviato.
+  // Cambiato un giudice, parte solo lui, nel suo slot; il vecchio slot unico non viene mai inviato.
+  await page.locator('#mgSmChain-judge2 .sn-chain-input').first().fill('flash-or');
+  await page.keyboard.press('Tab');
+  await page.locator('#mgSmSaveBtn').click();
+  await expect.poll(() => page.evaluate(() => window.__smUpdates.length)).toBe(2);
+  const sent = await page.evaluate(() => window.__smUpdates[1]);
+  expect(sent).toEqual({ judge2: 'flash-or' });
   expect(sent).not.toHaveProperty('judgeL2');
-
-  // I 4 giudici persistono in modo indipendente: i valori distinti del mock
-  // arrivano ognuno nel proprio slot (judge1 catena, gli altri "flash").
-  expect(sent.judge1).toBe('flash, flash-or');
-  expect(sent.judge2).toBe('flash');
-  expect(sent.judge3).toBe('flash');
-  expect(sent.judgeDynamic).toBe('flash');
 
   // I valori tornati dal mock vengono confermati (status "Salvato.").
   await expect(page.locator('#mgSmStatus')).toHaveText('Salvato.');
@@ -2612,30 +2546,3 @@ test('un bilancio salvato col campo vuoto NON si salva (non c\'è un default, e 
   expect(await page.evaluate(() => window.__capsValue.cap2)).toBe(4);
 });
 
-test('giro stretto: se la config non si legge l’interruttore resta com’era e lo dice, e alla lettura dopo il messaggio sparisce', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.SN_CONST && window.filo);
-  await apriScheda(page, 'automation');
-  await stubCaps(page, { cap2: 5, cap1: 1, fixInstructions: '', giroStretto: true });
-  await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  const giro = page.locator('#mgGiroStretto');
-  await expect(giro).toBeChecked();
-  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('');
-
-  // Il main risponde «non raggiungibile» (senza rete): niente «spento» finto.
-  await page.evaluate(() => {
-    const prima = window.filo.message;
-    window.filo.message = async (msg) => (msg && msg.type === 'automation_caps_get'
-      ? { ok: false, error: 'Impostazioni del giro di verifica non raggiungibili.' } : prima(msg));
-    window.__ripristina = () => { window.filo.message = prima; };
-  });
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(giro).toBeChecked();
-  await expect(page.locator('#mgGiroStrettoMsg')).toContainText('Non letto dal server');
-
-  await page.evaluate(() => window.__ripristina());
-  await page.evaluate(() => window.__mgTest.loadCaps());
-  await expect(page.locator('#mgGiroStrettoMsg')).toHaveText('');
-});

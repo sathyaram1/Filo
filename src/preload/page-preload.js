@@ -165,15 +165,17 @@ try {
   }, { capture: true });
 } catch (_) { /* il bridge non deve MAI impedire il caricamento della pagina */ }
 
-// Un tasto scritto in un riquadro chiuso di Filo lo prende Filo prima di ogni script del sito, anche in cattura (#1071):
-// per questo l'ascolto nasce qui, a document_start. Lo smista SN_FILO_UI.tastoNelRiquadro (src/shared/filoUi.js).
+// Un tasto, un inserimento, un incolla o un trascinamento in un riquadro chiuso di Filo li prende Filo prima di ogni
+// script del sito, anche in cattura (#1071, #1509): per questo l'ascolto nasce qui, a document_start. Li smista
+// SN_FILO_UI.eventoNelRiquadro; i tipi sono i suoi EVENTI_DEL_RIQUADRO (sentinella in tests/unit/filoUi.test.mjs).
 try {
-  for (const tipo of ['keydown', 'keypress', 'keyup']) {
+  for (const tipo of ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'compositionstart', 'compositionupdate',
+    'compositionend', 'paste', 'dragstart', 'drop', 'textInput']) {
     const ascolto = (e) => {
       const UI = globalThis.SN_FILO_UI;
       // L'Esc va prima a ogni ascolto di Filo: un sito che lo ferma sulla finestra lasciava aperto il riquadro (#859).
       if (tipo === 'keydown' && e.key === 'Escape') { escPrimaAFilo(e, ascolto, UI); return; }
-      if (UI && typeof UI.tastoNelRiquadro === 'function') UI.tastoNelRiquadro(e);
+      if (UI && typeof UI.eventoNelRiquadro === 'function') UI.eventoNelRiquadro(e);
     };
     window.addEventListener(tipo, ascolto, { capture: true });
   }
@@ -341,28 +343,10 @@ try {
 // #1277.1 — il segnaposto dei riquadri di un sito della lista dei bloccati, in ogni frame che ne ospita uno.
 try { require('./riquadroBloccato.js')({ ipcRenderer }); } catch (_) { /* mai bloccare il caricamento */ }
 
-// Il sito è entrato o uscito dall'elenco coi banner dei cookie: la sua risposta va via prima che i suoi script
-// la leggano (regola e chiavi le decide il main, tabs/tabCookies.js). Solo nel frame principale.
+// Banner dei cookie e «Resta connesso»: la memoria della pagina prima dei suoi script (preload/memoria-del-sito.js).
 if (!IS_SUBFRAME) try {
   const loc = (typeof window !== 'undefined' && window.location && window.location.href) || '';
-  if (/^https?:/i.test(loc)) {
-    const w = AVVIO && AVVIO.cookie;
-    if (w && typeof w.pattern === 'string') {
-      const re = new RegExp(w.pattern, 'i');
-      const extra = new Set(Array.isArray(w.keys) ? w.keys : []);
-      for (const st of [window.localStorage, window.sessionStorage]) {
-        try { for (const k of Object.keys(st)) if (re.test(k) || extra.has(k)) st.removeItem(k); } catch (_) {}
-      }
-    }
-    // «Resta connesso»: la scheda è passata in un altro jar e la memoria della pagina la segue.
-    for (const [chiave, st] of [['semina', 'localStorage'], ['seminaSessione', 'sessionStorage']]) {
-      if (!w || !Array.isArray(w[chiave])) continue;
-      for (const voce of w[chiave]) {
-        try { if (Array.isArray(voce)) window[st].setItem(String(voce[0]), String(voce[1])); } catch (_) {}
-      }
-    }
-    if (w && Array.isArray(w.seminaDb) && w.seminaDb.length) require('./semina-database.js').semina(window.indexedDB, w.seminaDb);
-  }
+  if (/^https?:/i.test(loc)) require('./memoria-del-sito.js').sistemaMemoria(window, AVVIO && AVVIO.cookie);
 } catch (e) { /* come sopra: mai bloccare il caricamento */ }
 
 // Nel mondo della pagina, e nei riquadri vuoti che lei si crea (#1057, regole in preload/riquadri-vuoti.js): GPC, lo schermo
@@ -381,6 +365,9 @@ try {
     if (/^(https?|blob|data|about):/i.test(loc)) {
       const gpc = AVVIO && !IS_SUBFRAME ? AVVIO.gpc : ipcRenderer.sendSync('filo:gpc', loc);
       if (gpc === true) corpi.push(require('./gpc.js').buildGpcCorpo());
+      // Embed di YouTube senza cookie aggiunti da script, e il canale coi lettori deviati (#755, preload/youtube-nocookie.js).
+      const yt = AVVIO && !IS_SUBFRAME ? AVVIO.youtubeCanale : ipcRenderer.sendSync('filo:youtube-canale', loc);
+      if (yt === true) corpi.push(require('./youtube-nocookie.js').buildYouTubeCorpo());
     }
     const ascolti = [[EVENTO_SCHERMO_VECCHIO, () => { try { ipcRenderer.sendSync('filo:schermo-vecchio'); } catch (_) {} }]];
     // La diagnostica delle passkey (#1608, preload/diagnosi-passkey.js): spenta, qui non entra niente.
@@ -763,8 +750,11 @@ try {
     if (e.type === 'pointerdown') ultimoGesto = ora;
     const tasto = e.type === 'keydown'
       ? { key: e.key, code: e.code, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, shiftKey: e.shiftKey } : null;
-    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente.
-    const punto = /^(pointer|mouse)down$/.test(e.type) ? { x: e.clientX, y: e.clientY } : null;
+    // Il punto fa riconoscere al main il clic che Filo dà da sé (il «Salta»), senza oscurare quelli dell'utente; il
+    // pulsante gli dice se è quello del menu di Filo (apreIlMenu in src/main/tastoDelMouse.js). Control e non Cmd: su
+    // Mac Ctrl+clic è il tasto destro, Cmd+clic apre il collegamento in una scheda.
+    const punto = /^(pointer|mouse)down$/.test(e.type)
+      ? { x: e.clientX, y: e.clientY, pulsante: e.button, ctrl: e.getModifierState('Control') } : null;
     try { ipcRenderer.sendSync('filo:gesto-pagina', tasto, proprio === true, punto); } catch (_) {}
   };
   const gestoProprio = (e) => gesto(e, true);
@@ -788,17 +778,13 @@ try {
     const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
     const a = percorso.find((n) => n && (n.localName === 'a' || n.localName === 'area') && n.href);
     const url = a ? String(a.href) : indirizzoDelModulo(percorso);
+    // Un collegamento a un file che Chromium poi rifiuta senza dire niente: il main sa che era un clic vero (#1318).
+    if (/^(?:file|data):/i.test(url) && e.eventPhase === Event.CAPTURING_PHASE) {
+      try { ipcRenderer.sendSync('filo:collegamento-a-file', url.slice(0, 65536)); } catch (_) {}
+      return;
+    }
     if (!SCHEMI_APRIBILI.test(url)) return;
     try { ipcRenderer.sendSync('filo:apertura-scelta', url); } catch (_) {}
-  };
-  // Un collegamento file: da una pagina web lo rifiuta Chromium prima che Filo lo veda, senza dire niente (#482): il clic
-  // dell'utente che la pagina non ha fermato lo riferisce, e Filo lo dice. data: no: con «download» scarica davvero.
-  const rifiutato = (e) => {
-    if (!e.isTrusted || e.defaultPrevented || (e.type === 'auxclick' && e.button !== 1)) return;
-    const percorso = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
-    const a = percorso.find((n) => n && (n.localName === 'a' || n.localName === 'area') && n.href);
-    if (!a || !/^file:/i.test(String(a.href))) return;
-    try { ipcRenderer.send('filo:indirizzo-rifiutato', String(a.href)); } catch (_) {}
   };
   // #965 — un link «scarica» verso un file da avviso non parte: l'avviso compare sulla pagina, come per un link che apre.
   // Dopo la pagina, che può gestire il clic da sé; confermato, il main lo riclicca da qui (SN_RISCARICA).
@@ -839,7 +825,6 @@ try {
     for (const ev of ['click', 'auxclick']) {
       win.addEventListener(ev, scelto, { capture: true, passive: true });
       win.addEventListener(ev, scelto, { passive: true });
-      win.addEventListener(ev, rifiutato, { passive: true });
     }
     win.addEventListener('click', scaricaScelto);
     win.addEventListener('pointerover', confine, { capture: true, passive: true });
@@ -923,12 +908,6 @@ try {
   } catch (_) {}
   try { Object.defineProperty(window, PRELOAD_PROPRIO, { value: true }); } catch (_) {}
   segui(window);
-  // Il menu del tasto destro si disegna nello strato sopra la scheda (#1054)? Lo dice il main, una volta per riquadro.
-  let stratoMenu = null;
-  globalThis.SN_STRATO_MENU_ACCESO = () => {
-    if (stratoMenu === null) { try { stratoMenu = ipcRenderer.sendSync('filo:strato-menu') === true; } catch (_) { stratoMenu = false; } }
-    return stratoMenu;
-  };
   globalThis.SN_APERTURA_SCELTA = require('./apertura-scelta.js')(ipcRenderer);
 } catch (_) {}
 
@@ -944,7 +923,7 @@ try {
   webFrame.executeJavaScript(firmato(`(()=>{const w=window,d=EventTarget.prototype.dispatchEvent,E=Event;
     Object.defineProperty(w,'close',{value:function close(){d.call(w,new E(${JSON.stringify(CHIUDI)}))},writable:true,configurable:true,enumerable:true})})()`), false).catch(() => {});
 } catch (_) {}
-try { require('./finestra-per-nome.js').installa({ ipcRenderer, webFrame, sottoriquadro: IS_SUBFRAME }); } catch (e) { console.error('[Filo CS] finestra per nome', e); }
+try { require('./finestra-per-nome.js').installa({ ipcRenderer, webFrame, sottoriquadro: IS_SUBFRAME, ascoltaIlClic: (n) => !!MenuDelSito && MenuDelSito.ascoltaIlClic(n) }); } catch (e) { console.error('[Filo CS] finestra per nome', e); }
 
 // ─── shortcut hook ─────────────────────────────────────────────────────────
 // La scorciatoia (shortcuts.js) fa un webContents.send('shortcut:triggered'); il content
@@ -1087,10 +1066,12 @@ function loadScripts() {
   // tab): in un riquadro descriverebbero il rettangolo sbagliato e lì non si caricano.
   const PAGE_ONLY = !IS_SUBFRAME;
   try { require(path.join(SHARED_DIR, 'constants.js')); } catch (e) { console.error('[Filo CS] constants', e); }
+  try { require(path.join(SHARED_DIR, 'prompts.js')); } catch (e) { console.error('[Filo CS] prompts', e); } // #631 — i prompt di popup.js e sidebar.js
   try { require(path.join(SHARED_DIR, 'immaginiChat.js')); } catch (e) { console.error('[Filo CS] immaginiChat', e); } // #1623 — le immagini date all'Aiuto: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'tipiImmagine.js')); } catch (e) { console.error('[Filo CS] tipiImmagine', e); } // #1623.4 — l'elenco unico dei tipi d'immagine: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'indirizziTrascinati.js')); } catch (e) { console.error('[Filo CS] indirizziTrascinati', e); } // #1623.1 — l'immagine presa da una pagina: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'riferimentiChat.js')); } catch (e) { console.error('[Filo CS] riferimentiChat', e); } // #870.1 — i riferimenti trascinati in chat: PRIMA di sidebar.js
+  suRichiesta(['SN_NUMERI'], () => { try { require(path.join(SHARED_DIR, 'numeri.js')); } catch (e) { console.error('[Filo CS] numeri', e); } }); // #1261 — costi e dimensioni in italiano
   suRichiesta(['SN_ALLEGATI_SEGNALAZIONE'], () => { try { require(path.join(SHARED_DIR, 'allegatiSegnalazione.js')); } catch (e) { console.error('[Filo CS] allegatiSegnalazione', e); } }); // #1664 — le immagini di una segnalazione dell'Aiuto
   try { require(path.join(SHARED_DIR, 'contenutoEsterno.js')); } catch (e) { console.error('[Filo CS] contenutoEsterno', e); } // #593 — imbusta il contenuto esterno: PRIMA di sidebar.js e spellcheck.js
   // Per primo fra i moduli che toccano il DOM: chi disegna un pezzo di UI di
@@ -1110,9 +1091,13 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'testoDiAltri.js')); } catch (e) { console.error('[Filo CS] testoDiAltri', e); } // #1840 — il testo incollato è di altri: PRIMA di sidebar.js
   try { require(path.join(SHARED_DIR, 'ricercaCampo.js')); } catch (e) { console.error('[Filo CS] ricercaCampo', e); } // #824 — "è una ricerca?": PRIMA di content.js
   try { require(path.join(SHARED_DIR, 'accessoFisso.js')); } catch (e) { console.error('[Filo CS] accessoFisso', e); } // #1808 — la password dell'accesso fisso: PRIMA di content.js
+  try { require(path.join(CONTENT_DIR, 'scelteModulo.js')); } catch (e) { console.error('[Filo CS] scelteModulo', e); } // #824.5 — le scelte di un questionario: PRIMA di content.js
   try { require(path.join(SHARED_DIR, 'urlNav.js')); } catch (e) { console.error('[Filo CS] urlNav', e); } // #437 — "è davvero un indirizzo?" per Copia URL/Condividi
   try { require(path.join(SHARED_DIR, 'nomiSito.js')); } catch (e) { console.error('[Filo CS] nomiSito', e); } // #843 — il sito di «Spegni Filo su questo sito»
-  suRichiesta(['SN_WALLET'], () => { try { require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo CS] wallet', e); } }); // #664 — «è un link d'invito?» per il tasto destro
+  // #664 «è un link d'invito?» per il tasto destro; #3148 il giorno dell'azzeramento nella frase del limite.
+  suRichiesta(['SN_WALLET', 'SN_LIMITE_SETTIMANALE'], () => {
+    try { require(path.join(SHARED_DIR, 'limiteSettimanale.js')); require(path.join(SHARED_DIR, 'wallet.js')); } catch (e) { console.error('[Filo CS] wallet', e); }
+  });
   try { require(path.join(SHARED_DIR, 'filoMarkdown.js')); } catch (e) { console.error('[Filo CS] filoMarkdown', e); }
   suRichiesta(['SN_SPIEGAZIONI'], () => { try { require(path.join(SHARED_DIR, 'spiegazioni.js')); } catch (e) { console.error('[Filo CS] spiegazioni', e); } }); // #2388 — le spiegazioni al passaggio di popup e Aiuto
   try { require(path.join(SHARED_DIR, 'linkSospetto.js')); } catch (e) { console.error('[Filo CS] linkSospetto', e); } // #725 — link sospetti: euristica e frasi, PRIMA di actions.js
@@ -1126,20 +1111,22 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'overlayPlacement.js')); } catch (e) { console.error('[Filo CS] overlayPlacement', e); } // #500 — geometria di menu e riquadro risposta: PRIMA di popup.js e menu.js
   try { require(path.join(SHARED_DIR, 'guardianoStatico.js')); } catch (e) { console.error('[Filo CS] guardianoStatico', e); } // #810.7 — la forma di un numero di carta: PRIMA di extractContext
   try { require(path.join(SHARED_DIR, 'campiSegreti.js')); } catch (e) { console.error('[Filo CS] campiSegreti', e); } // #810.7 — campi che non vanno al modello: PRIMA di extractContext
+  try { require(path.join(CONTENT_DIR, 'testoDellaSelezione.js')); } catch (e) { console.error('[Filo CS] testoDellaSelezione', e); } // #2633 — PRIMA di extractContext
   try { require(path.join(CONTENT_DIR, 'extractContext.js')); } catch (e) { console.error('[Filo CS] extractContext', e); }
   try { require(path.join(CONTENT_DIR, 'gesto.js')); } catch (e) { console.error('[Filo CS] gesto', e); } // #1070 — «l'utente ha appena fatto qualcosa?»: PRIMA di spellcheck.js e actions.js
+  try { require(path.join(CONTENT_DIR, 'editorDelSito.js')); } catch (e) { console.error('[Filo CS] editorDelSito', e); } // #2378.2 — PRIMA di spellcheck.js, testoDeiCampi.js e actions.js
   try { require(path.join(CONTENT_DIR, 'gestoDiScorrimento.js')); } catch (e) { console.error('[Filo CS] gestoDiScorrimento', e); } // #2798.1 — PRIMA di menu.js e content.js
   try { require(path.join(SHARED_DIR, 'avvisiTempo.js')); } catch (e) { console.error('[Filo CS] avvisiTempo', e); } // tempi della pila degli avvisi: PRIMA di popup.js
   try { require(path.join(SHARED_DIR, 'azioniMessaggio.js')); } catch (e) { console.error('[Filo CS] azioniMessaggio', e); } // #2096 — Copia e Rispondi sui messaggi: PRIMA di popup.js e sidebar.js
   try { require(path.join(CONTENT_DIR, 'riquadriSopraLaScheda.js')); } catch (e) { console.error('[Filo CS] riquadriSopraLaScheda', e); } // #1509.1 — i riquadri nello strato sopra la scheda: PRIMA di popup.js
   try { require(path.join(CONTENT_DIR, 'popup.js')); } catch (e) { console.error('[Filo CS] popup', e); }
-  try { require(path.join(CONTENT_DIR, 'vistoDavvero.js')); } catch (e) { console.error('[Filo CS] vistoDavvero', e); } // #589.11 — un clic sul menu conta solo se la voce si vedeva: PRIMA di menu.js
   try { require(path.join(CONTENT_DIR, 'menu.js')); } catch (e) { console.error('[Filo CS] menu', e); }
   try { require(path.join(SHARED_DIR, 'menuDescritto.js')); } catch (e) { console.error('[Filo CS] menuDescritto', e); } // #1054 — il menu come dati per lo strato
   try { require(path.join(CONTENT_DIR, 'menuNelloStrato.js')); } catch (e) { console.error('[Filo CS] menuNelloStrato', e); } // #1054 — DOPO menu.js, PRIMA di chi lo usa
   try { require(path.join(CONTENT_DIR, 'highlight.js')); } catch (e) { console.error('[Filo CS] highlight', e); }
   try { require(path.join(SHARED_DIR, 'immaginePrincipale.js')); } catch (e) { console.error('[Filo CS] immaginePrincipale', e); } // #2371 — l'immagine che cercano Aiuto e chat: PRIMA di aiutoPagina.js
   try { require(path.join(SHARED_DIR, 'traduzioneDellaPagina.js')); } catch (e) { console.error('[Filo CS] traduzioneDellaPagina', e); } // #504 — le risposte sulla traduzione chiesta a parole: PRIMA di aiutoPagina.js
+  try { require(path.join(SHARED_DIR, 'commentiPagina.js')); } catch (e) { console.error('[Filo CS] commentiPagina', e); } // #3018 — i commenti caricati per l'Aiuto: PRIMA di aiutoPagina.js
   try { require(path.join(CONTENT_DIR, 'aiutoPagina.js')); } catch (e) { console.error('[Filo CS] aiutoPagina', e); } // #1509.3 — quello che l'Aiuto fa sulla pagina, anche dallo strato: DOPO highlight.js
   try { require(path.join(CONTENT_DIR, 'sidebar.js')); } catch (e) { console.error('[Filo CS] sidebar', e); }
   try { require(path.join(CONTENT_DIR, 'coerenza.js')); } catch (e) { console.error('[Filo CS] coerenza', e); } // #1115 — date e citazioni del segno ocra: PRIMA di spellcheck.js
@@ -1149,8 +1136,11 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'spellcheck.js')); } catch (e) { console.error('[Filo CS] spellcheck', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'safebrowse.js')); } catch (e) { console.error('[Filo CS] safebrowse', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'geoProposal.js')); } catch (e) { console.error('[Filo CS] geoProposal', e); }
+  if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'precarico.js')); require(path.join(CONTENT_DIR, 'precarico.js')); } catch (e) { console.error('[Filo CS] precarico', e); } // #1985 — PRIMA di content.js, che lo avvia
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookieBanners.js')); } catch (e) { console.error('[Filo CS] cookieBanners', e); }
+  if (PAGE_ONLY) try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie', e); }
+  if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego', e); } // #755 — PRIMA di cookies.js
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies', e); }
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto', e); } // #760 — la proposta sopra il riquadro
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
@@ -1159,10 +1149,11 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'propostaEmail.js')); } catch (e) { console.error('[Filo CS] propostaEmail', e); } // #1124 — anche nei riquadri: il campo può stare lì
   try { require(path.join(SHARED_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi shared', e); } // #2378 — firma e abbinamento dei campi
   try { require(path.join(CONTENT_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi', e); } // #2378 — anche nei riquadri: il campo può stare lì
-  suRichiesta(['SN_FEEDBACK', 'SN_FEEDBACK_CLIENT_ID_HASH', 'SN_FEEDBACK_ATTACH', 'SN_FEEDBACK_UI'], () => {
+  suRichiesta(['SN_FEEDBACK', 'SN_FEEDBACK_CLIENT_ID_HASH', 'SN_FEEDBACK_ATTACH', 'SN_FB_DIAGNOSI', 'SN_FEEDBACK_UI'], () => {
     try { require(path.join(SHARED_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback shared', e); }
     try { require(path.join(SHARED_DIR, 'feedbackClientIdHash.js')); } catch (e) { console.error('[Filo CS] feedbackClientIdHash', e); }
     try { require(path.join(SHARED_DIR, 'feedbackAttachTypes.js')); } catch (e) { console.error('[Filo CS] feedbackAttachTypes', e); }
+    try { require(path.join(CONTENT_DIR, 'feedbackDiagnosi.js')); } catch (e) { console.error('[Filo CS] feedbackDiagnosi', e); }
     try { require(path.join(CONTENT_DIR, 'feedback.js')); } catch (e) { console.error('[Filo CS] feedback content', e); }
   });
   suRichiesta(['SN_REDTEAM_ATTACK_UI'], () => { try { require(path.join(CONTENT_DIR, 'redteamAttack.js')); } catch (e) { console.error('[Filo CS] redteamAttack content', e); } });
@@ -1188,6 +1179,7 @@ function loadScripts() {
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo CS] trascrizione', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo CS] actions', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo CS] menuIcons', e); }
+  try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo CS] rigaARiposo', e); }
   try { require(path.join(CONTENT_DIR, 'content.js')); } catch (e) { console.error('[Filo CS] content', e); }
 }
 
@@ -1215,6 +1207,8 @@ function startCookiesInFrame() {
   if (!/^https?:/i.test(href)) return;
   const go = () => {
     try { require(path.join(CONTENT_DIR, 'cookieRules.js')); } catch (e) { console.error('[Filo CS] cookieRules (riquadro)', e); }
+    try { require(path.join(SHARED_DIR, 'youtubeNocookie.js')); } catch (e) { console.error('[Filo CS] youtubeNocookie (riquadro)', e); }
+    try { require(path.join(CONTENT_DIR, 'youtubeRipiego.js')); } catch (e) { console.error('[Filo CS] youtubeRipiego (riquadro)', e); } // #755 — PRIMA di cookies.js
     try { require(path.join(CONTENT_DIR, 'cookies.js')); } catch (e) { console.error('[Filo CS] cookies (riquadro)', e); }
     try { require(path.join(CONTENT_DIR, 'riquadroRotto.js')); } catch (e) { console.error('[Filo CS] riquadroRotto (riquadro)', e); } // #760
     try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip (riquadro)', e); }
@@ -1269,15 +1263,19 @@ function vediCampiDelicati() {
 }
 
 // #2378 — un riquadro monta Filo solo quando lo si usa: col testo dei campi conservato per lui lo monta subito, o il
-// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi.
+// testo tornerebbe solo dopo un clic lì dentro. Chiede solo un riquadro che ha dei campi, una volta; l'editor dei commenti
+// di solito lo costruisce uno script dopo il caricamento, e per un po' lo si aspetta.
 function testoDaRimettere() {
+  let chiesto = false;
+  const guarda = () => {
+    if (chiesto || contentScriptsStarted || !document.querySelector('textarea, input, [contenteditable]:not([contenteditable="false"])')) return;
+    chiesto = true;
+    require(path.join(SHARED_DIR, 'messages.js'));
+    filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
+      .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
+  };
   try {
-    window.addEventListener('load', () => {
-      if (contentScriptsStarted || !document.querySelector('textarea, input')) return;
-      require(path.join(SHARED_DIR, 'messages.js'));
-      filoMessage({ type: globalThis.SN_MSG.MSG.TESTO_CAMPI, fase: 'ce' })
-        .then((r) => { if (r && r.ce) ensureContentScripts(); }, () => {});
-    }, { once: true });
+    window.addEventListener('load', () => { for (const ms of [0, 1000, 3000, 8000]) setTimeout(guarda, ms); }, { once: true });
   } catch (_) {}
 }
 

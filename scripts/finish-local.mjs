@@ -1,6 +1,6 @@
 // finish-local.mjs — chiude un lavoro LOCALE e lo pubblica, una volta sola.
 //
-// PERCHÉ ESISTE (spec: ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
+// PERCHÉ ESISTE (spec: docs/ROUTINE-BRANCH-INTEGRITY.md §Sessioni locali)
 //   Fino al 2026-08-07 una sessione locale pubblicava sul ramo principale a
 //   OGNI modifica di file. Tre conseguenze, tutte reali:
 //
@@ -24,11 +24,11 @@
 //   node scripts/finish-local.mjs                 # controlli + richiesta di fusione
 //   node scripts/finish-local.mjs --check         # solo i controlli
 //
-//   La scorciatoia --no-verify NON esiste più (SPEC-RIDISEGNO-MAX.md §8): la
+//   La scorciatoia --no-verify NON esiste più (docs/SPEC-RIDISEGNO-MAX.md §8): la
 //   verifica indipendente non si salta — un controllo che si può saltare
 //   finisce saltato proprio nei casi in cui serviva.
 //
-// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (SPEC-RIDISEGNO-MAX.md §10)
+// LA FUSIONE NON LA FA PIÙ QUESTA MACCHINA (docs/SPEC-RIDISEGNO-MAX.md §10)
 //   Fino al 2026-08-20 questo script fondeva e pubblicava da qui, con le
 //   credenziali dell'owner. Ma su questa macchina gira un LLM che legge testo
 //   scritto da sconosciuti: finché una credenziale capace di scrivere sul ramo
@@ -51,7 +51,7 @@
 //   obbligatori: sono quelli che dicono se il lavoro è finito. Il server non
 //   li rifà e non ci crede — controlla altro.
 //
-// SE IL SERVER BLOCCA (SPEC-RIDISEGNO-MAX.md §10, #908)
+// SE IL SERVER BLOCCA (docs/SPEC-RIDISEGNO-MAX.md §10, #908)
 //   I controlli deterministici del server fermano chi tocca le aree protette, e
 //   il lavoro locale ci cade quasi sempre. Con la pratica (`--feedback`, o il
 //   feedbackId che `verify-local.mjs start --feedback` scrive nel ramo) il server
@@ -62,29 +62,31 @@
 //   campanello per la pagina già aperta (src/main/services/mergeApprovalSignal.js).
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { verdictForCurrentBranch, readState, registraNelRegistro } from './verify-local.mjs';
 import { askServerMerge, messageForOwnerMerge, exitCodeForOwnerMerge, richiestaForseInAttesa } from './lib/owner-merge.mjs';
 import { preparaLancioElectron } from './lib/schermo-virtuale.mjs';
 import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
-import { leggiSpecVerdi, segnaSpecVerdi } from './lib/spec-verdi.mjs';
-import { dentroProveGiro } from './lib/solo-tolte.mjs';
+import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
+import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { readMarker } from './lib/routine-role.mjs';
 import { fileRiscritti } from './lib/su-main.mjs';
 import { cambiatiSoloNeiCommenti } from './lib/solo-commenti.mjs';
 import { specCheUsano, leggiSorgenti, SOGLIA_SPEC_DI_UN_MODULO } from './lib/spec-che-usano.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
-import { apriProvaSulCommit, chiediConProva, pulisciResti, gitIn, provaUnitSullaFusione, provaDaRiusare, testoProva, refspecMain, unitProseguono } from './lib/unit-sulla-fusione.mjs';
+import { apriProvaSulCommit, chiediConProva, pulisciResti, gitIn, provaUnitSullaFusione, provaDaRiusare, refspecMain } from './lib/unit-sulla-fusione.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { avviaProvaRemota, attendiProvaRemota, provaRemota } from './lib/prova-remota.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { copieDaSpedire, avvisoSpedizione, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
 import { apriCorsa, corsaInterrotta, guastoDellaCorsa, PREFISSO_CORSA } from './lib/corsa-controlli.mjs';
+import { esitoUnitDelRamo, giudizioRemoto, segnaUnitDelRamo } from './lib/unit-del-ramo.mjs';
 import { SECONDI_PER_SPEC, MINUTI_UNIT, TETTO_LANCIO_MIN, USCITA_A_META, VAR_TETTO, aLotti, apriTetto, lanciPrevisti, minutiDelTetto, uscitaAlTetto } from './lib/tetto-controlli.mjs';
 import { letturaMemoria, testoMemoria } from './lib/memoria-contenitore.mjs';
+import { limiteQui } from './lib/limite-sessione.mjs';
+import { accanto, FILE_IN_CORSO } from './lib/campione-memoria.mjs';
 import mergeApprovalSignal from '../src/main/services/mergeApprovalSignal.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -363,6 +365,9 @@ const unione = (...gruppi) => [...new Set(gruppi.flat())];
 export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/actionLevels.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/autonomia.js', PROVE_AUTONOMIA],
+  // #811 — il consiglio rifà la decisione a un altro livello: porta le prove dell'autonomia e le sue.
+  ['src/shared/consiglioAutonomia.js', unione(PROVE_AUTONOMIA, ['autonomia-dalla-chat'])],
+  ['src/main/services/consiglioAutonomia.js', ['autonomia-dalla-chat']],
   ['src/main/services/handlers.js', unione(PROVE_AUTONOMIA, PROVE_ESFILTRAZIONE)],
   ['src/main/services/autonomiaFonti.js', unione(PROVE_AUTONOMIA, PROVE_COMANDI)],
   ['src/shared/cmdClassify.js', PROVE_COMANDI],
@@ -371,7 +376,17 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdGit.js', PROVE_COMANDI],
   ['src/shared/cmdPerimetro.js', PROVE_COMANDI],
   ['src/shared/cmdSovrascritture.js', PROVE_COMANDI],
+  ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
+  ['src/shared/cmdCosto.js', PROVE_COMANDI],
+  ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
+  ['src/shared/cmdUscita.js', PROVE_COMANDI],
+  ['src/shared/cmdDatiFilo.js', PROVE_COMANDI],
   ['src/shared/urlExfil.js', PROVE_ESFILTRAZIONE],
+  // #783 — da dove viene il testo scritto in un'altra applicazione, e il riquadro che lo dice.
+  ['src/shared/scritturaAltraApp.js', unione(PROVE_ESFILTRAZIONE, ['usa-computer'])],
+  ['src/shared/riquadroAltraApp.js', unione(PROVE_AUTONOMIA, ['usa-computer'])],
+  ['src/shared/indirizziDelComando.js', PROVE_ESFILTRAZIONE],
+  ['src/main/services/datiFilo.js', unione(PROVE_COMANDI, ['cerca-documenti'])],
   ['src/main/services/porteUscita.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/verdettiUscite.js', PROVE_ESFILTRAZIONE],
   ['src/main/services/homeDashboard.js', PROVE_ESFILTRAZIONE],
@@ -409,6 +424,10 @@ export function specsForChangedFiles(changed, tracked) {
   // i prefissi solo con l'elenco degli spec tracciati.
   const esatte = new Set();
   const aree = new Set();
+  // Un nome composto è specifico: si cerca anche DENTRO il nome dello spec, parola per parola e in tutti e due i numeri,
+  // perché lo spec nomina la funzione e non il modulo (#3012: `riquadriRotti.js` → `cookies-riquadro-rotto`;
+  // #3012.1: `chiamateModello.js` → `chat-chiamate-modelli`).
+  const composte = new Map();
   const aggiungi = (nome) => {
     const grezzo = String(nome || '');
     if (!grezzo) return;
@@ -416,8 +435,15 @@ export function specsForChangedFiles(changed, tracked) {
     aree.add(grezzo.toLowerCase());
     const kebab = grezzo.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
     aree.add(kebab);
-    const prima = kebab.split('-')[0];
+    const parole = kebab.split('-');
+    const prima = parole[0];
     if (prima !== kebab && prima.length >= 4) aree.add(prima);
+    // Le prime due parole bastano: uno spec che ne nomina di più contiene già quelle. Con una parola corta (`di`, `to`)
+    // il nome non è più specifico, e sceglierebbe spec di altre funzioni.
+    const testa = parole.slice(0, 2);
+    if (testa.length === 2 && testa.every((p) => p.length >= 3)) {
+      composte.set(testa.join('-'), testa.map((p) => new Set(singolari(p))));
+    }
   };
   for (const f of files) {
     const m = f.match(/^src\/pages\/([^/]+)\//);
@@ -465,9 +491,31 @@ export function specsForChangedFiles(changed, tracked) {
       const nome = b.replace(/^tests\//, '');
       if (nome.includes('/')) continue; // le prove dei giri (tests/verifica/…) si lanciano per numero
       if ([...prefissi].some((p) => nome.startsWith(p))) specs.add(b);
+      const parole = nome.split('-').map(singolari);
+      if ([...composte.values()].some((c) => contieneParole(parole, c))) specs.add(b);
     }
   }
   return [...specs];
+}
+
+/** Le parole al singolare possibile, italiano o inglese (`riquadri` → riquadro, riquadre; `cookies` → cookie). PURA. */
+function singolari(parola) {
+  const forme = new Set([parola]);
+  if (parola.length < 4) return [...forme];
+  if (/[cg]hi$/.test(parola)) forme.add(`${parola.slice(0, -2)}o`);
+  else if (/[cg]he$/.test(parola)) forme.add(`${parola.slice(0, -2)}a`);
+  else if (parola.endsWith('i')) { forme.add(`${parola.slice(0, -1)}o`); forme.add(`${parola.slice(0, -1)}e`); }
+  else if (parola.endsWith('e')) forme.add(`${parola.slice(0, -1)}a`);
+  else if (parola.endsWith('s')) forme.add(parola.slice(0, -1));
+  return [...forme];
+}
+
+/** Se le parole dello spec (già in forme singolari) contengono di seguito quelle del nome composto. PURA. */
+function contieneParole(parole, composta) {
+  for (let i = 0; i + composta.length <= parole.length; i++) {
+    if (composta.every((forme, j) => parole[i + j].some((f) => forme.has(f)))) return true;
+  }
+  return false;
 }
 
 function elencoCorto(file, mostrati = 8) {
@@ -511,21 +559,7 @@ export function specDellaScelta({ changed, base, root = ROOT }) {
   return { specs, soloCommenti, troppoLarghi: perUso.troppoLarghi };
 }
 
-/**
- * Divide gli spec da lanciare fra quelli che DEVONO essere verdi e quelli
- * rossi anche su main su questa macchina (tests/rossi-noti.json, feedback
- * #563): questi ultimi si lanciano e si mostrano, ma non fermano la
- * pubblicazione. Un rosso d'ambiente spacciato per regressione costa un giro
- * intero; l'elenco è tracciato nel repo, così ogni eccezione ha un nome e una
- * ragione, e svuotarlo è un lavoro con un numero. PURA.
- */
-export function splitKnownRed(specs, known) {
-  const set = new Set((Array.isArray(known) ? known : []).map((s) => String(s).replace(/\.spec\.mjs$/, '')));
-  const blocking = [];
-  const informative = [];
-  for (const s of specs || []) (set.has(s) ? informative : blocking).push(s);
-  return { blocking, informative };
-}
+export { splitKnownRed };
 
 /**
  * Cosa fa `--check` della verifica indipendente. PURA.
@@ -548,60 +582,7 @@ export function esitoVerificaPerCheck({ checkOnly, ok, reason }) {
   };
 }
 
-/**
- * Unit rossi sul ramo da solo: li giudica la prova sulla fusione con main, perché su main arriva la fusione (#1009).
- * Già corretti su main, o rossi uguali su main da solo: non sono del ramo e non fermano. Con `--check` un rosso del
- * ramo non salta gli spec delle aree e l'esito finale resta rosso (#874.1). PURA.
- */
-export function esitoUnitDelRamo({ checkOnly, prova }) {
-  const p = prova || {};
-  const m = String(p.mainSha || '').slice(0, 8);
-  const ins = Array.isArray(p.instabili) && p.instabili.length;
-  if (unitProseguono(p)) {
-    let perche;
-    if (p.esito === 'rosso_anche_su_main') perche = 'sono rossi uguali anche su main da solo, senza test rotti in più';
-    else if (p.contenuto) perche = `rifatti sul ramo (che contiene già main ${m}) in una cartella pulita sono verdi`;
-    else perche = `sul risultato della fusione con main ${m}, che è ciò che arriva su main, sono verdi`;
-    const b = p.esito === 'verde' && !p.contenuto ? String(p.baseRamo || '').slice(0, 8) : '';
-    const base = b
-      ?` Il ramo parte da main ${b}, più vecchio: i commit arrivati dopo su main li rendono verdi. Per riprovarli su main da solo si usa ${m}, non la base del ramo.`
-      : '';
-    const righe = [...(ins ? [testoProva(p)] : []), `▸ Controlli di logica rossi sul ramo da solo, ma ${perche}: non sono del ramo, proseguo.${base}`];
-    return { ferma: false, rosso: false, messaggio: righe.join('\n') };
-  }
-  let motivo;
-  if (p.errore) motivo = `non ho potuto provarli sulla fusione con main (${p.errore})`;
-  else if (p.saltata) motivo = `non ho potuto provarli sulla fusione con main (${p.motivo})`;
-  else if (p.esito === 'conflitto') motivo = 'non ho potuto provarli sulla fusione con main, che va in conflitto';
-  else if (p.esito === 'rosso_sulla_fusione') motivo = p.contenuto ? 'rossi sul ramo, che contiene già main, e su main da solo passano' : 'rossi anche sulla fusione con main, e su main da solo passano';
-  else motivo = p.esito ? `la prova sulla fusione con main ha risposto «${p.esito}»` : 'la prova sulla fusione con main non ha dato un esito';
-  const dettaglio = p.esito === 'rosso_sulla_fusione' ? [testoProva(p)] : [];
-  const coda = checkOnly ? 'corro lo stesso gli spec delle aree toccate, l\'esito finale resta rosso.' : 'non pubblico. Sistema e rilancia.';
-  return { ferma: !checkOnly, rosso: true, messaggio: [...dettaglio, `✗ Controlli di logica rossi: ${motivo}; ${coda}`].join('\n') };
-}
-
-/**
- * Sul PC dell'owner gli unit li giudica la corsa su GitHub (D-185): senza il suo esito, o con un esito che non fonde,
- * ci si ferma anche con `--check`, e mai rifacendoli qui. `rossiQui`: rossi quelli del ramo, gli unici girati qui. PURA.
- */
-export function giudizioRemoto({ prova, rossiQui = false }) {
-  const p = prova || {};
-  const link = p.remota && p.remota.url ? `\n  La corsa: ${p.remota.url}` : '';
-  const m = String(p.mainSha || '').slice(0, 8);
-  const spec = Number(p.specChiesti) > 0 ? ` (con ${p.specProvati} spec delle aree toccate)` : '';
-  if (p.errore) {
-    return { ferma: true, messaggio: `✗ Gli unit arrivati da main non sono provati: GitHub non ha dato l'esito (${p.errore}).\n`
-      + `  Sul tuo PC non li eseguo al posto suo. Rilancia quando GitHub risponde.${link}` };
-  }
-  if (unitProseguono(p)) {
-    const come = p.esito === 'verde' ? 'verdi' : 'rossi uguali anche su main da solo, senza test rotti in più';
-    const qui = rossiQui ? ' Quelli rossi qui sul tuo PC lassù passano: proseguo.' : ' Proseguo.';
-    return { ferma: false, messaggio: `▸ Unit su GitHub${spec}, sulla fusione con main ${m}: ${come}.${qui}${link}` };
-  }
-  if (p.esito === 'rosso_sulla_fusione') return { ferma: true, messaggio: `${testoProva(p)}\n✗ Unit rossi su GitHub${spec}: non pubblico. Sistema e rilancia.${link}` };
-  if (p.esito === 'conflitto') return { ferma: true, messaggio: `${testoProva(p)}\n✗ Riallinea il ramo su origin/main e rilancia.${link}` };
-  return { ferma: true, messaggio: `✗ La corsa su GitHub ha risposto «${p.esito || 'niente'}», che non dice se gli unit passano: non pubblico.${link}` };
-}
+export { esitoUnitDelRamo, giudizioRemoto };
 
 /**
  * Gli spec delle aree toccate si rilanciano, o li ha già corsi chi ha
@@ -670,7 +651,11 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   // Percorso relativo: Playwright lo risolve dalla cartella della prova, senza i guai di un assoluto Windows in import.
   const daAlbero = relative(albero.dir, REPORTER_VERDI).split(sep).join('/');
   const reporter = memoria ? [`--reporter=list,${daAlbero.startsWith('.') || isAbsolute(daAlbero) ? daAlbero : `./${daAlbero}`}`] : [];
-  const env = (base) => (memoria ? { ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir } : base);
+  // Gli spec in corso vanno accanto al segno della corsa, dove li legge il campione della memoria (#3048).
+  const env = (base) => (memoria ? {
+    ...(base || process.env), FILO_SPEC_VERDI_FILE: memoria.file, FILO_SPEC_VERDI_CHIAVE: memoria.chiave, FILO_SPEC_VERDI_RADICE: albero.dir,
+    FILO_SPEC_IN_CORSO_FILE: accanto(memoria.file, FILE_IN_CORSO),
+  } : base);
   let ok = true;
   lotti.forEach((lotto, i) => {
     if (tetto && !tetto.corre(lotto.map((f) => f.replace(/\.spec\.mjs$/, '')))) return;
@@ -683,43 +668,8 @@ export function runSpecsALotti(specs, label, albero, memoria = null, fase = () =
   return ok;
 }
 
-export { leggiSpecVerdi, segnaSpecVerdi };
+export { leggiSpecVerdi, segnaSpecVerdi, chiaveDelContenuto, specDaRiprendere, memoriaSpecVerdi };
 
-/**
- * Il contenuto di `sha` al netto delle prove del giro: chi verifica le committa mentre il controllo gira, e un
- * rilancio dopo il tetto deve ripartire dai verdi lo stesso (#2113). Senza git vale il commit.
- */
-export function chiaveDelContenuto(root, sha) {
-  const r = git(['ls-tree', '-r', '--full-tree', sha], { cwd: root, maxBuffer: 256 * 1024 * 1024 });
-  if (!r.ok) return sha;
-  const righe = r.out.split('\n').filter((l) => !dentroProveGiro(l.split('\t')[1]));
-  return createHash('sha1').update(righe.join('\n')).digest('hex');
-}
-
-/** PURA. */
-export function specDaRiprendere(specs, verdi) {
-  const gia = verdi instanceof Set ? verdi : new Set(verdi || []);
-  const restano = [];
-  const saltati = [];
-  for (const s of specs || []) (gia.has(s) ? saltati : restano).push(s);
-  return { restano, saltati };
-}
-
-/** La memoria dei verdi sul contenuto di `sha`, nella cartella git di `root`: fuori dall'albero, mai committata. */
-export function memoriaSpecVerdi(root, sha) {
-  const r = git(['rev-parse', '--git-path', 'filo-spec-verdi.json'], { cwd: root });
-  if (!r.ok || !r.out) return null;
-  const file = resolve(root, r.out);
-  const chiave = chiaveDelContenuto(root, sha);
-  return { file, chiave, verdi: leggiSpecVerdi(file, chiave), segna(specs) { this.verdi = segnaSpecVerdi(file, chiave, specs); } };
-}
-
-function readKnownRed(root) {
-  try {
-    const j = JSON.parse(readFileSync(resolve(root, 'tests', 'rossi-noti.json'), 'utf8'));
-    return Array.isArray(j.specs) ? j.specs : [];
-  } catch (_) { return []; }
-}
 
 /**
  * La pratica del lavoro: dall'opzione, o dal ramo in .claude/verify-local.json.
@@ -931,7 +881,7 @@ async function main() {
   // serve il PERCHÉ, non «argomento sconosciuto» (feedback #565).
   if (argv.includes('--no-verify')) {
     console.error('La scorciatoia --no-verify non esiste più: i controlli e la verifica');
-    console.error('indipendente girano sempre (SPEC-RIDISEGNO-MAX.md §8).');
+    console.error('indipendente girano sempre (docs/SPEC-RIDISEGNO-MAX.md §8).');
     process.exit(1);
   }
   const { estraiOpzioneFeedback, parseRiferimento } = await import('./lib/pratica-locale.mjs');
@@ -949,7 +899,8 @@ async function main() {
   }
   const checkOnly = argv.includes('--check');
   const inizio = Date.now();
-  const tettoLetto = minutiDelTetto(process.env);
+  const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
+  if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
   if (tettoLetto.errore) { console.error(tettoLetto.errore); process.exit(1); }
   const tetto = apriTetto(tettoLetto.minuti, { inizio });
   // Un numero sbagliato si scopre adesso, non dopo i controlli.
@@ -1059,16 +1010,24 @@ async function main() {
       console.log(`\n▸ Spec delle aree toccate che il ramo non cambia (${specRemoti.length}): sul tuo PC non li giro, li prova GitHub quando chiudi il lavoro.`);
     }
     console.log(`\n${stimaDurataControlli([blocking.length, informative.length], tetto ? tetto.minuti : 0).testo}`);
+    // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: la critica ne porta l'esito (#3357).
+    let senzaSchermo = '';
     if (qui.length) {
       const schermo = preparaLancioElectron('npx', []);
-      if (!schermo.ok) { console.error(`\n✗ ${schermo.motivo}`); process.exit(1); }
-      if (schermo.nota) console.log(`\n${schermo.nota}`);
+      if (!schermo.ok && !checkOnly) { console.error(`\n✗ ${schermo.motivo}`); process.exit(1); }
+      if (!schermo.ok) senzaSchermo = schermo.motivo;
+      else if (schermo.nota) console.log(`\n${schermo.nota}`);
     }
     // 1. Logica pura — veloce, nessuna finestra che si apre.
     corsa.fase('controlli di logica');
     console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
-    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+    // #3357: l'esito di questo commit, per la critica che la verifica registra; quello di un lancio prima non vale più.
+    segnaUnitDelRamo(ROOT, shaProvato);
+    if (run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs')], 'Controlli di logica', undefined, albero.dir)) {
+      segnaUnitDelRamo(ROOT, shaProvato, null);
+    } else {
       if (lontane) {
+        segnaUnitDelRamo(ROOT, shaProvato, null);
         rossiQui = true;
         console.log('\n▸ Controlli di logica non verdi sul tuo PC: li giudica la prova su GitHub, che li rifà sulla fusione con main');
       } else {
@@ -1076,11 +1035,16 @@ async function main() {
         const puntaProvata = shaProvato;
         const prova = provaUnitSullaFusione({ root: ROOT, punta: puntaProvata, ancheContenuto: true });
         provaDelRamo = { prova, punta: puntaProvata };
+        segnaUnitDelRamo(ROOT, puntaProvata, prova);
         const esito = esitoUnitDelRamo({ checkOnly, prova });
         (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
         if (esito.ferma) process.exit(1);
         unitRossi = esito.rosso;
       }
+    }
+    if (senzaSchermo) {
+      console.error(`\n✗ ${senzaSchermo}${unitRossi ? '\n  Rossi anche i controlli di logica, più sopra.' : ''}`);
+      process.exit(1);
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
@@ -1105,13 +1069,15 @@ async function main() {
     }
     // Fermarsi da sé fra due lotti batte la morte al tetto del comando: il rilancio riparte dai verdi (#2777).
     if (tetto && tetto.rimasti.length) {
-      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: memoria ? leggiSpecVerdi(memoria.file, memoria.chiave).size : 0, unitRossi });
+      const verdi = memoria ? leggiSpecVerdi(memoria.file, memoria.chiave) : new Set();
+      const fine = uscitaAlTetto({ minuti: tetto.minuti, rimasti: tetto.rimasti, verdi: verdi.size, perSessione: !!tettoLetto.perSessione, rigaVerdi: memoria ? rigaDeiVerdi(memoria.chiave, verdi) : '', unitRossi });
       (fine.codice === USCITA_A_META ? console.log : console.error)(`\n${fine.testo}`);
       process.exit(fine.codice);
     }
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');
     const conLeProve = existsSync(importanti) && existsSync(join(albero.dir, 'tests', 'importanti.spec.mjs'));
+    if (conLeProve) corsa.fase('prove importanti');
     if (conLeProve && !run(process.execPath, [importanti], 'Prove importanti', undefined, albero.dir)) {
       console.error('\n✗ Prove importanti rosse, o sopra il tetto di durata: non pubblico. Sistema e rilancia.');
       if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');

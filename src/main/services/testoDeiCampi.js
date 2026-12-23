@@ -8,6 +8,7 @@ const R = require('../../shared/testoDeiCampi.js');
 const PD = globalThis.SN_PAGINE_DELICATE || require('../../shared/pagineDelicate.js');
 const LP = globalThis.SN_LIVELLI_PRIVACY || require('../../shared/livelliPrivacy.js');
 const N = require('../../shared/nomiSito.js');
+const Delicate = () => globalThis.SN_DELICATE || require('./pagineDelicate');
 
 const NOME_FILE = 'testo-dei-campi.json';
 const RIPOSO_MS = 800;
@@ -80,10 +81,6 @@ try {
   if (app && typeof app.on === 'function') for (const ev of ['before-quit', 'will-quit']) app.on(ev, scriviSubito);
 } catch (_) {}
 
-function elencoRemoto() {
-  try { return require('./defaultsStore').get().sitiDelicati; } catch (_) { return null; }
-}
-
 // Una sessione che non resta (incognito, i siti non fidati in Privacy) non lascia niente sul disco, nemmeno questo.
 function sessioneCheResta(sender) {
   if (!sender || sender.isIncognito) return false;
@@ -94,25 +91,40 @@ function sessioneCheResta(sender) {
   return true;
 }
 
-// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Le delicate per un campo password visto
-// non contano: quasi ogni sito con un accesso lo è, e lì si scrivono i messaggi.
-function paginaAmmessa(sender, settings) {
-  if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
-  if (String((sender && sender.url) || '').startsWith('filo:')) return '';
-  let url = '';
-  try { url = String(sender.frame.url || ''); } catch (_) { url = ''; }
-  const pagina = R.chiavePagina(url);
-  if (!pagina) return '';
+function urlDel(sender) {
+  try { return String(sender.frame.url || ''); } catch (_) { return ''; }
+}
+
+// Un editor si tiene e torna solo dove la regola lo ammette: lo garantisce anche il main, non solo la pagina.
+function senzaEditorVietati(sender, campi) {
+  if (R.editorAmmesso(urlDel(sender))) return campi;
+  return campi.filter((c) => !c || !c.firma || String(c.firma.tag || '').toLowerCase() !== R.EDITOR);
+}
+
+// Vero se da questa pagina non si tiene niente. Le delicate per un campo password visto non contano: quasi ogni sito
+// con un accesso lo è, e lì si scrivono i messaggi. La classe la dà il servizio delle pagine delicate.
+function esclusa(pagina, settings) {
   const host = PD.host(pagina);
-  const motivo = PD.classifica(pagina, {
-    sitiUtente: PD.sitiUtente(settings), elenco: PD.elenco(elencoRemoto()), campi: null,
-  });
+  const motivo = Delicate().classe(pagina, settings);
   // Una delicata dove l'utente manda tutto in anticipo ai modelli (#1589) può tenere il testo sul computer: è uscire meno.
   const anticipo = motivo && motivo !== 'utente' && LP.regola(settings).sitiAnticipo.some((d) => host === d || host.endsWith(`.${d}`));
-  if (motivo && !anticipo) return '';
+  if (motivo && !anticipo) return true;
   const spenti = Array.isArray(settings && settings.blocklist) ? settings.blocklist.filter((x) => typeof x === 'string') : [];
-  if (host && spenti.some((v) => { try { return N.copre(v, host); } catch (_) { return false; } })) return '';
-  try { if (!require('./cookies').keepsSiteData(host)) return ''; } catch (_) {}
+  if (host && spenti.some((v) => { try { return N.copre(v, host); } catch (_) { return false; } })) return true;
+  try { if (!require('./cookies').keepsSiteData(host)) return true; } catch (_) {}
+  return false;
+}
+
+// La pagina del frame che parla, se qui il testo si conserva; '' altrimenti. Un riquadro incorporato (una chat
+// d'assistenza, un questionario) vale anche quanto la pagina che lo ospita (#2378.1), come nel resto di Filo.
+function paginaAmmessa(sender, settings) {
+  if (!R.opzioni(settings).attivo || !sessioneCheResta(sender)) return '';
+  const ospite = String((sender && sender.url) || '');
+  if (ospite.startsWith('filo:')) return '';
+  const pagina = R.chiavePagina(urlDel(sender));
+  if (!pagina || esclusa(pagina, settings)) return '';
+  const sopra = R.chiavePagina(ospite);
+  if (sopra && sopra !== pagina && esclusa(sopra, settings)) return '';
   return pagina;
 }
 
@@ -140,13 +152,30 @@ async function leggi(sender, settings) {
   const p = pagine[pagina];
   if (!p || padroneAltrove(pagina, sender.wc)) return { ok: true, segui: true, campi: [] };
   if (sender.wc) padroni.set(pagina, sender.wc.id);
-  return { ok: true, segui: true, campi: p.campi.map((c) => ({ firma: c.firma, valore: c.valore })) };
+  return { ok: true, segui: true, campi: senzaEditorVietati(sender, p.campi).map((c) => ({ firma: c.firma, valore: c.valore, t: c.t })) };
 }
 
 async function scrivi(sender, settings, campi) {
   const pagina = paginaAmmessa(sender, settings);
   if (!pagina) return { ok: true, segui: false };
   await carica();
+  const { troppo, motivo } = metti(pagina, senzaEditorVietati(sender, Array.isArray(campi) ? campi : []));
+  if (sender.wc) padroni.set(pagina, sender.wc.id);
+  return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
+}
+
+// Un messaggio inviato mentre il sito passava a un altro indirizzo (da «nuova conversazione» alla sua): il testo se ne va
+// dalla pagina di partenza. Si toglie soltanto, e solo una pagina dello stesso sito di chi parla.
+async function partito(sender, settings, da, firme) {
+  const pagina = R.chiavePagina(da);
+  if (!paginaAmmessa(sender, settings) || !pagina || new URL(pagina).origin !== new URL(urlDel(sender)).origin) return { ok: false };
+  await carica();
+  if (pagine[pagina]) metti(pagina, (Array.isArray(firme) ? firme : []).map((firma) => ({ firma, valore: '' })));
+  return { ok: true };
+}
+
+// Scrive i campi della pagina coi tetti; `troppo` quanti non si sono tenuti, `motivo` il tetto dell'ultimo.
+function metti(pagina, campi) {
   const t = ora();
   let p = pagine[pagina] || null;
   delete pagine[pagina];
@@ -156,21 +185,20 @@ async function scrivi(sender, settings, campi) {
   for (const c of (Array.isArray(campi) ? campi : []).slice(0, R.CAMPI_PER_PAGINA)) {
     const firma = R.firmaPulita(c && c.firma);
     if (!firma || typeof c.valore !== 'string') continue;
-    const vecchio = ((p && p.campi) || []).find((x) => R.stessaFirma(x.firma, firma));
+    const vecchi = ((p && p.campi) || []).filter((x) => R.stessaFirma(x.firma, firma));
     const valore = /\S/.test(c.valore) ? c.valore : '';
-    peso -= vecchio ? vecchio.valore.length : 0;
+    for (const v of vecchi) peso -= v.valore.length;
     // Oltre un tetto quel campo non si tiene (nemmeno la sua versione di prima, superata) e la pagina lo dice: mai un
     // testo tagliato a metà, mai il testo di un altro campo buttato per fargli posto.
     const oltre = !valore ? '' : valore.length > R.VALORE_MAX ? 'campo' : peso + valore.length > R.TOTALE_MAX ? 'totale'
-      : !vecchio && p && p.campi.length >= R.CAMPI_PER_PAGINA ? 'pagina' : '';
+      : !vecchi.length && p && p.campi.length >= R.CAMPI_PER_PAGINA ? 'pagina' : '';
     if (oltre) { troppo++; motivo = oltre; }
     p = R.aggiorna(p, firma, oltre ? '' : valore, t);
     if (valore && !oltre) peso += valore.length;
   }
   if (p) pagine[pagina] = p;
-  if (sender.wc) padroni.set(pagina, sender.wc.id);
   programma();
-  return { ok: true, segui: true, troppo, ...(motivo ? { motivo } : {}) };
+  return { troppo, motivo };
 }
 
 // Chiudere una scheda non dà eventi alla pagina: con un testo non ancora spedito la chiusura aspetta che arrivi, col
@@ -193,6 +221,7 @@ async function daContenuto(msg, sender) {
   const fase = msg && msg.fase;
   if (fase === 'leggi') return leggi(sender, settings);
   if (fase === 'ce') return daRimettere(sender, settings);
+  if (fase === 'partito') return partito(sender, settings, msg.pagina, msg.firme);
   if (fase === 'sospeso') {
     const si = !!paginaAmmessa(sender, settings);
     inSospeso(sender, si);
@@ -213,6 +242,43 @@ async function stato() {
   giorniCorrenti = R.opzioni(await impostazioniAdesso()).giorni;
   await carica();
   return { ok: true, ...conta() };
+}
+
+// Tutti i testi tenuti, dal più recente, interi: le Preferenze li mostrano, li copiano e li tolgono uno per uno (#2378.1).
+async function elenco() {
+  giorniCorrenti = R.opzioni(await impostazioniAdesso()).giorni;
+  await carica();
+  const testi = [];
+  for (const [pagina, p] of Object.entries(R.pota(pagine, ora(), giorniCorrenti))) {
+    for (const c of p.campi) testi.push({ pagina, firma: c.firma, valore: c.valore, t: c.t });
+  }
+  testi.sort((a, b) => b.t - a.t);
+  return { ok: true, testi, ...conta() };
+}
+
+async function togli(pagina, firma) {
+  await carica();
+  const f = R.firmaPulita(firma);
+  const p = typeof pagina === 'string' ? pagine[pagina] : null;
+  if (!f || !p || !p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, tolto: false, ...conta() };
+  const resto = R.aggiorna(p, f, '', ora());
+  if (resto) pagine[pagina] = resto; else delete pagine[pagina];
+  programma();
+  return { ok: true, tolto: true, ...conta() };
+}
+
+// L'annullo di un «Togli»: il testo torna com'era, se la pagina lo tiene ancora e il campo non ne ha già uno più nuovo.
+async function rimetti(pagina, firma, valore) {
+  const settings = await impostazioniAdesso();
+  const f = R.firmaPulita(firma);
+  const chiave = R.chiavePagina(pagina);
+  if (!R.opzioni(settings).attivo || !f || !chiave || chiave !== pagina || typeof valore !== 'string' || !/\S/.test(valore)
+    || esclusa(chiave, settings)) return { ok: false, ...conta() };
+  await carica();
+  const p = pagine[chiave];
+  if (p && p.campi.some((c) => R.stessaFirma(c.firma, f))) return { ok: true, rimesso: false, ...conta() };
+  const { troppo, motivo } = metti(chiave, [{ firma: f, valore }]);
+  return { ok: true, rimesso: !troppo, ...(motivo ? { motivo } : {}), ...conta() };
 }
 
 async function cancellaTutto() {
@@ -242,6 +308,6 @@ function impostazioni(merged) {
 }
 
 module.exports = {
-  daContenuto, stato, cancellaTutto, impostazioni, scriviSubito,
+  daContenuto, stato, elenco, togli, rimetti, cancellaTutto, impostazioni, scriviSubito,
   _test: { paginaAmmessa, sessioneCheResta, usaFile: (f) => { fileFisso = f; pagine = null; padroni.clear(); } },
 };

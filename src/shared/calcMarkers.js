@@ -32,13 +32,23 @@
     return c.join('');
   }
 
+  // La forma che vale uno o mille: la legge leggiNumero e la cerca nella conversazione SCRITTO_RE.
+  const DUE_LETTURE = '[1-9]\\d{0,2}[.,]\\d{3}';
+  const DUE_LETTURE_RE = new RegExp(`^${DUE_LETTURE}$`);
+  // Davanti a un numero che il modello ha letto e l'utente non ha scritto (numeriDellaConversazione).
+  const LETTO = '~';
+
   // Un numero del conto com'è scritto. Il prompt chiede punto decimale e niente migliaia; il resto arriva
   // copiato dal testo dell'utente (#1260): «1.000.000», «1,000,000», «1.234,56» e «1,234.56» sono migliaia.
   // Con UN solo gruppo di tre cifre lo zero finale fa migliaia (un decimale così non lo scrive nessuno); senza,
   // «1.299» e «3,141» valgono uno o mille: un numero sbagliato di mille volte non si dà come sicuro (#1801.1).
   // Per questo i numeri che Filo scrive nei prompt non hanno mai quella forma (tests/unit/calcMarkers.test.mjs).
+  // `scritti` (numeriDellaConversazione), quando si conosce la conversazione: la virgola dell'utente dice un decimale;
+  // il suo punto no, perché chi scrive in inglese o col tastierino lo usa per i decimali (#1801.4). Il punto decimale
+  // lo dice il modello quando nella risposta (`detti`) o in un testo letto scrive con la virgola il numero che nel
+  // conto ha col punto. Uno che nessuno ha scritto col punto è quel punto decimale (#1801.3).
   // `null`: non è un numero.
-  function leggiNumero(t) {
+  function leggiNumero(t, scritti, detti) {
     if (/^\d+$/.test(t)) return { valore: Number(t) };
     if (/^\.\d+$/.test(t)) return { valore: Number(`0${t}`) };
     const sep = t.match(/[.,]/g);
@@ -46,8 +56,21 @@
     const testa = /^[1-9]\d{0,2}$/.test(gruppi[0]);
     if (sep.length === 1) {
       const [i, f] = gruppi;
-      if (f.length !== 3 || !testa) return { valore: Number(`${i}.${f}`) };
-      return f.endsWith('0') ? { valore: Number(i + f) } : { ambiguo: true };
+      const decimale = { valore: Number(`${i}.${f}`) };
+      if (!DUE_LETTURE_RE.test(t)) return decimale;
+      const migliaia = { valore: Number(i + f) };
+      const ha = (forma) => !!scritti && scritti.has(forma);
+      const detto = (forma) => !!detti && detti.has(forma);
+      if (sep[0] === '.' && detto(`${i},${f}`) && !detto(`${i}.${f}`)) return decimale;
+      const virgola = ha(`${i},${f}`);
+      const punto = ha(`${i}.${f}`);
+      if (virgola) return punto ? { ambiguo: true } : decimale;
+      const lettaVirgola = ha(`${LETTO}${i},${f}`);
+      const lettoPunto = ha(`${LETTO}${i}.${f}`);
+      if (lettaVirgola && !lettoPunto && sep[0] === '.') return decimale;
+      if (f.endsWith('0')) return migliaia;
+      if (punto || lettaVirgola || lettoPunto) return { ambiguo: true };
+      return scritti && sep[0] === '.' ? decimale : { ambiguo: true };
     }
     const ultimo = sep[sep.length - 1];
     if (!testa) return null;
@@ -65,6 +88,8 @@
     let s = String(input).trim();
     if (!s) return { ok: false };
     const ancheNumero = !!(opzioni && opzioni.ancheNumero);
+    const scritti = (opzioni && opzioni.scritti) || null;
+    const detti = (opzioni && opzioni.detti) || null;
 
     // Normalizza simboli matematici Unicode tipici
     s = s
@@ -92,7 +117,7 @@
     const numeri = [];
     let ambiguo = false;
     s = s.replace(/\d+(?:[.,]\d+)*|\.\d+/g, (t) => {
-      const n = leggiNumero(t);
+      const n = leggiNumero(t, scritti, detti);
       if (!n || n.ambiguo) { if (n) ambiguo = true; return '@'; }
       numeri.push(n.valore);
       return `#${numeri.length - 1}`;
@@ -321,7 +346,12 @@
     if (i < 0) return { espr: raw, valuta: false };
     const [, unita = '', da] = raw.slice(i + 1).trim().match(UNITA_RE) || [];
     const euro = UNITA_EURO_RE.test(unita);
-    return { espr: raw.slice(0, i).trim(), valuta: euro || /^valuta$/i.test(unita), euro, cambio: !!da };
+    return {
+      espr: raw.slice(0, i).trim(),
+      valuta: euro || /^valuta$/i.test(unita),
+      euro,
+      da: da ? (UNITA_EURO_RE.test(da) ? 'EUR' : da.toUpperCase()) : null,
+    };
   }
 
   // ----------------------------------------------------------------
@@ -355,36 +385,82 @@
   const GIA_DETTO_RE = new RegExp(FRASE_CAMBIO.split(' ')
     .map((p) => (p.length > 3 ? `${p.slice(0, -1)}\\p{L}*` : p)).join('\\s+(?:\\p{L}+\\s+)?'), 'iu');
 
-  // Una conversione è un conto che usa un cambio: un prezzo per tre o diviso fra amici no (#1801.1). Senza la
-  // dichiarazione resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la corona a
-  // 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
-  function usaUnCambio(r, inEuro, tassi) {
+  // La valuta d'arrivo di una conversione che non finisce in euro: la sigla che il prompt fa scrivere dopo il marker.
+  const ARRIVO_RE = new RegExp(`^[ \\t\\u00A0]*${ORPELLI}[\\s\\u00A0]*(${EURO}|\\b[A-Z]{3}\\b)`);
+
+  // Una conversione è una stima se usa un cambio di riserva: un prezzo per tre o diviso fra amici no (#1801.1), né
+  // una valuta col tasso trovato sul web (#1801.3). Chi la dichiara dice da quale valuta parte, e il testo dopo il
+  // marker dove arriva. Senza, resta il ripiego: il tasso copiato tale e quale, mai uno vicino (12 rate non sono la
+  // corona a 11,72). In euro si arriva dividendo per il tasso; altrove il primo numero è l'importo (#1801.2).
+  function usaUnCambioStimato(r, { da, inEuro, dopo }, stimati) {
+    if (da && /^[A-Z]{3}$/.test(da)) {
+      const m = inEuro ? null : dopo.match(ARRIVO_RE);
+      const a = inEuro || (m && EURO_RE.test(m[1])) ? 'EUR' : (m ? m[1] : null);
+      if (stimati.some((c) => c.sigla === da || c.sigla === a)) return true;
+      if (a && (da !== 'EUR' || a !== 'EUR')) return false;
+    }
     const candidati = inEuro ? r.divisori : r.numeri.slice(1);
-    return candidati.some((n) => tassi.some((t) => Math.abs(n - t) <= t * 1e-9));
+    return candidati.some((n) => stimati.some(({ tasso: t }) => Math.abs(n - t) <= t * 1e-9));
   }
 
-  // `cambiStimati`: i tassi di riserva che il modello ha letto al posto di quelli del giorno (SN_FX.tassiStimatiIn).
+  // Come la conversazione scrive i numeri che la calcolatrice leggerebbe in due modi (leggiNumero), da testi o
+  // messaggi: il modello li copia nel conto, e chi li ha scritti dice se «1.879» è un prezzo al litro (#1801.3).
+  const SCRITTO_RE = new RegExp(`(?<!\\d)(?<!\\d[.,])${DUE_LETTURE}(?!\\d)(?![.,]\\d)`, 'g');
+  function testiDi(cosa) {
+    return (Array.isArray(cosa) ? cosa : [cosa]).flatMap((m) => {
+      if (typeof m === 'string') return [m];
+      const c = m && (m.content !== undefined ? m.content : m.text);
+      if (typeof c === 'string') return [c];
+      return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
+    });
+  }
+  function numeriIn(testi, prefisso, senza) {
+    const visti = new Set();
+    for (let t of testi) {
+      for (const s of senza) if (s) t = t.split(s).join(' ');
+      for (const [n] of t.matchAll(SCRITTO_RE)) visti.add(prefisso + n);
+    }
+    return [...visti];
+  }
+  // L'unico posto che decide quali numeri della conversazione ha scritto l'utente e quali il modello ha solo letto
+  // (pagine, web, risposte di Filo); chi chiama sa solo quali messaggi sono suoi. Gli esempi delle istruzioni («non
+  // 1.609») non sono di nessuno, e un messaggio con dentro una busta (risultati del web, una scheda) l'ha scritto Filo.
+  function numeriDellaConversazione(utente, letti) {
+    const C = global.SN_CONST;
+    const senza = C && C.NUMERI_NEL_MARKER ? [C.NUMERI_NEL_MARKER] : [];
+    const E = global.SN_ESTERNO;
+    const suoi = testiDi(utente || []).filter((t) => !(E && E.contieneMarcatura(t)));
+    return [...numeriIn(suoi, '', senza), ...numeriIn(testiDi(letti || []), LETTO, senza)];
+  }
+
+  // `cambiStimati`: i cambi di riserva che il modello ha letto al posto di quelli del giorno, { sigla, tasso }
+  // (SN_FX.tassiStimatiIn). `numeriScritti`: numeriDellaConversazione, da chi la conosce.
   function resolveCalcMarkers(text, opts) {
     if (!text) return text;
     const streaming = !!(opts && opts.streaming);
-    const tassi = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
-      .filter((t) => Number.isFinite(t) && t > 0);
+    const stimati = (Array.isArray(opts && opts.cambiStimati) ? opts.cambiStimati : [])
+      .filter((c) => c && Number.isFinite(c.tasso) && c.tasso > 0);
+    const scritti = Array.isArray(opts && opts.numeriScritti) ? new Set(opts.numeriScritti) : null;
+    // Come la risposta stessa scrive i numeri fuori dai conti: «a 1,879 € al litro» dice come leggere 40*1.879 (#1801.4).
+    const detti = new Set(numeriIn([text.replace(CALC_MARKER_RE, ' ').replace(MARKER_ROTTO_RE, ' ')], '', []));
     let out = text.replace(CALC_MARKER_RE, (m, raw, offset, full) => {
-      const { espr, valuta: dichiarata, euro, cambio } = separaUnita(raw);
+      const { espr, valuta: dichiarata, euro, da } = separaUnita(raw);
       const dopo = full.slice(offset + m.length);
       // In streaming la valuta arriva un pezzo DOPO il marker: finché dietro
       // non c'è niente non si sa se il risultato è un prezzo, e un numero a
       // dodici cifre che un istante dopo diventa «27,45 €» è uno sfarfallio.
       // Se l'unità è dichiarata non c'è niente da aspettare.
       if (!dichiarata && streaming && SOLO_ORPELLI.test(dopo)) return '…';
-      const r = tryMathEval(espr, { ancheNumero: true });
-      if (!r.ok) return IGNOTO;
+      const r = tryMathEval(espr, { ancheNumero: true, scritti, detti });
+      // Un conto che si legge in due modi lo può decidere la risposta più avanti («a 1,879 €», #1801.5): finché
+      // scorre è un conto non ancora chiuso, e il trattino arriva solo a risposta finita.
+      if (!r.ok) return streaming && r.ambiguo ? '…' : IGNOTO;
       // Il vicinato resta un RIPIEGO, per il modello che l'unità non la
       // dichiara: può solo aggiungere un prezzo, mai toglierne uno.
       const vicina = dichiarata ? null : (dopo.match(VALUTA_DOPO) || full.slice(0, offset).match(VALUTA_PRIMA));
       const valuta = dichiarata || !!vicina;
       const inEuro = dichiarata ? euro : !!vicina && EURO_RE.test(vicina[0]);
-      const conversione = valuta && tassi.length > 0 && (cambio || usaUnCambio(r, inEuro, tassi));
+      const conversione = valuta && stimati.length > 0 && usaUnCambioStimato(r, { da, inEuro, dopo }, stimati);
       return formatMathResult(r.value, { valuta }) + (conversione ? SEGNO : '');
     });
     if (streaming) out = out.replace(IN_ARRIVO_RE, '…');
@@ -400,5 +476,5 @@
     return out;
   }
 
-  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, FRASE_CAMBIO };
+  global.SN_CALC = { tryMathEval, formatMathResult, resolveCalcMarkers, numeriDellaConversazione, testiDi, FRASE_CAMBIO };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

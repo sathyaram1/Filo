@@ -186,7 +186,7 @@ test('sopra l\'avviso del sito pericoloso l\'icona Aiuto fa la domanda a Filo su
   const barra = await barraPage(app);
   const help = barra.locator('#nav .ico[data-id="help"]');
   await expect(help).toHaveAttribute('aria-disabled', 'false');
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   const schede = () => app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs;
     return { n: tm.tabs.length, url: tm.tabs.find((t) => t.id === tm.activeId).url };

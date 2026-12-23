@@ -100,7 +100,8 @@ test('chat che ha letto il web: la proposta confermata dall’owner parte con la
   ]);
 });
 
-test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app }) => {
+test('Aiuto su un sito: la segnalazione confermata dall’owner porta la sua prova ma resta di Filo', async ({ app, shell }) => {
+  void shell; // la finestra delle schede, letta qui sotto, appena avviato Filo può mancare ancora
   await accesso(app, { admin: true });
   const r = await app.evaluate(async ({ BrowserWindow }) => {
     const { MSG } = globalThis.SN_MSG;

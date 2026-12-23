@@ -5,7 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { confermaSopraPagina, nelMondoDiFilo, confirmState, clickConfirm, pointWhenConfirmAppears, mouseClickConfirm, aspettaConfermaPronta, CONFIRM_HOST, staccoDelFilo } from './helpers/confirm.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo, puntatoreCheSegue } from './helpers/barra.mjs';
-import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
+import { paginaDelloStrato } from './helpers/riquadri.mjs';
 
 test.setTimeout(60_000);
 
@@ -270,30 +270,37 @@ test('proposta «Apri da un altro paese»: la pagina non la accetta da sé, l’
 const ISCRIVITI = `<!doctype html><html><body style="margin:0;font:16px sans-serif">
 <h2>Iscriviti</h2><input id="campo" placeholder="email" style="width:300px"> <button id="vai">Vai</button></body></html>`;
 
-// Il modello finto propone sempre lo stesso passo; si contano solo le chiamate dell'Aiuto. Su un sito l'Aiuto sta nello
-// strato sopra la scheda (#1509.3): si apre dalla pagina, e le sue chiamate partono da lì. Torna la Page dello strato.
+// Il modello finto propone sempre lo stesso passo; si contano solo le chiamate dell'Aiuto. Sta nel main, al posto del
+// fornitore: la risposta fa la strada vera, e il main la ricorda per la porta del campo (#589.1). Su un sito l'Aiuto sta
+// nello strato sopra la scheda (#1509.3) e si apre dalla pagina. Torna la Page dello strato.
 async function aiutoFinto(app, page, passo) {
+  await app.evaluate(async (_e, passo) => {
+    const C = globalThis.SN_CONST;
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false,
+      apiKeys: { openrouter: 'k-test' },
+      models: { [C.ACTIONS.HELP]: 'deepseek-flash' },
+      modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__aiuto = 0;
+    const risposta = ({ attempts, messages }) => {
+      const fatto = (text) => ({ text, finishReason: 'stop', model: attempts[0].model, provider: attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [] });
+      const sistema = String((messages.find((m) => m.role === 'system') || {}).content || '');
+      if (!sistema.includes('# Protocollo di risposta')) return fatto('{}');
+      globalThis.__aiuto++;
+      return fatto(JSON.stringify(passo));
+    };
+    const P = globalThis.SN_PROVIDERS;
+    P.completeWithFallback = async (o) => risposta(o);
+    P.streamCompleteWithFallback = async (o) => { const r = risposta(o); try { o.onDelta && o.onDelta(r.text); } catch (_) {} return r; };
+  }, passo);
   await nelMondoDiFilo(app, new URL(page.url()).hostname, 'SN_SIDEBAR.open(); 1');
   const strato = await paginaDelloStrato(app, page);
   await strato.waitForSelector('.sn-sidebar-input textarea');
-  await nelloStrato(app, page, (passo) => {
-    globalThis.__aiuto = 0;
-    const M = globalThis.SN_MSG.MSG;
-    const HELP = globalThis.SN_CONST.ACTIONS.HELP;
-    const orig = chrome.runtime.sendMessage.bind(chrome.runtime);
-    chrome.runtime.sendMessage = (m, ...r) => {
-      if (m && m.type === M.AI_REQUEST && m.action === HELP) {
-        globalThis.__aiuto++;
-        return Promise.resolve({ ok: true, text: JSON.stringify(passo) });
-      }
-      return orig(m, ...r);
-    };
-    return 1;
-  }, passo);
   return strato;
 }
 
-const chiamate = (app, page) => nelloStrato(app, page, () => globalThis.__aiuto);
+const chiamate = (app) => app.evaluate(() => globalThis.__aiuto);
 
 async function scriveUtente(page, testo) {
   await page.waitForSelector('.sn-sidebar-input textarea');

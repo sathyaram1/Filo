@@ -33,6 +33,7 @@ function buildRiquadriVuotiSource(corpi) {
   var chiusa = (D(window, 'closed') || D(Window.prototype, 'closed') || {}).get;
   var CORNICI = ${JSON.stringify(V.CORNICI)}, GETTER_FINESTRA = ${JSON.stringify(V.GETTER_FINESTRA)};
   var CON_SVG = ${JSON.stringify(V.CON_SVG)}, VIE_NODI = ${JSON.stringify(V.VIE_NODI)};
+  var CONTANO = ${JSON.stringify(V.CONTANO_FINESTRE)}, foto = ${V.sorgenteFoto()};
   var VIE_TESTO = ${JSON.stringify(V.VIE_TESTO)}, RISCRIVONO = ${JSON.stringify(Object.fromEntries(V.RISCRIVONO.map((n) => [n, 1])))};
   // Un riquadro dentro una radice ombra non sta fra quelli per indice: si raggiunge dal suo elemento.
   var finestreDi = CORNICI.map(function (c) {
@@ -88,32 +89,38 @@ function buildRiquadriVuotiSource(corpi) {
   function inVolo(t) { return !arrivati.has(t) && inArrivo(t); }
   var inGiro = false;
   function spazza() {
-    if (inGiro) return;
+    if (inGiro) return false;
     inGiro = true;
     try {
       var coda = [window], presi = new Set(coda);
       var metti = function (f) { if (!presi.has(f)) { presi.add(f); coda.push(f); } };
       sistemate = sistemate.filter(function (r) { var w = r.deref(); if (w && aperta(w)) { metti(w); return true; } return false; });
       for (var n = 0; n < coda.length && n < 4096; n++) {
-        var w = coda[n], k = 0, d = documento(w), gruppi = [], volo = false;
+        var w = coda[n], k = 0, d = documento(w), gruppi = [], volo = false, prese = { __proto__: null, length: 0 };
         try { if (d) gruppi = ospitiDi(d); } catch (e) {}
         for (var q = 0; q < gruppi.length; q++) {
           for (var j = 0, o = gruppi[q]; j < o.length && j < 4096; j++) {
             if (inVolo(o[j], d)) { volo = true; continue; }
             var g = delRiquadro(o[j]);
+            if (g) prese[prese.length++] = g;
             if (g && applica(g)) metti(g);
           }
         }
         // Per indice si vedono anche i riquadri nelle radici ombra, ma non si sa se sono in volo.
-        if (volo) continue;
-        try { k = lungo ? R(lungo, w, []) : w.length; } catch (e) {}
-        for (var i = 0; i < k && i < 4096; i++) {
-          var f = null;
-          try { f = w[i]; } catch (e) {}
-          if (f && applica(f)) metti(f);
+        if (!volo) {
+          prese = { __proto__: null, length: 0 };
+          try { k = lungo ? R(lungo, w, []) : w.length; } catch (e) {}
+          for (var i = 0; i < k && i < 4096; i++) {
+            var f = null;
+            try { f = w[i]; } catch (e) {}
+            if (f) prese[prese.length++] = f;
+            if (f && applica(f)) metti(f);
+          }
         }
+        foto.scatta(w, prese);
       }
     } catch (e) {} finally { inGiro = false; }
+    return true;
   }
   var connesso = (D(Node.prototype, 'isConnected') || {}).get;
   var cercaIn = [Element.prototype.querySelector, DocumentFragment.prototype.querySelector];
@@ -206,6 +213,12 @@ function buildRiquadriVuotiSource(corpi) {
     var nuovo = D({ get [nome]() { spazza(); var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } applicaA(r); return r; } }, nome).get;
     try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
   }
+  function contando(o, nome) {
+    var x = o && D(o, nome), g = campo(x, 'get');
+    if (typeof g !== 'function') return;
+    var nuovo = D({ get [nome]() { var r; try { r = R(g, this, []); } catch (e) { throw pulisci(e); } foto.attuale(r, this, spazza); return r; } }, nome).get;
+    try { def(o, nome, { __proto__: null, get: comeNativo(nuovo, g, 'get ' + nome), set: x.set, enumerable: x.enumerable, configurable: true }); } catch (e) {}
+  }
   function dopoLaScrittura(o, nome) {
     var x = o && D(o, nome);
     var s = campo(x, 'set');
@@ -239,6 +252,7 @@ function buildRiquadriVuotiSource(corpi) {
     dopo(proto(w, 'Element'), 'attachShadow', function () { return false; }, function (el, radice) { ascolta(radice, su); });
     for (i = 0; i < CORNICI.length; i++) for (var j = 0; j < GETTER_FINESTRA.length; j++) prima(proto(w, CORNICI[i]), GETTER_FINESTRA[j]);
     for (i = 0; i < CON_SVG.length; i++) prima(proto(w, CON_SVG[i]), 'getSVGDocument');
+    for (i = 0; i < CONTANO.length; i++) contando(D(w, CONTANO[i]) ? w : proto(w, 'Window'), CONTANO[i]);
     dopo(D(w, 'open') ? w : proto(w, 'Window'), 'open', SE.sempre, function (_, r) { if (finestra(r)) applica(r); });
     // La finestra Picture-in-Picture di documento è vuota e della pagina come quella di window.open (#1057.1): si
     // sistema prima che la pagina riceva la promessa risolta, e da ogni via che la restituisce.

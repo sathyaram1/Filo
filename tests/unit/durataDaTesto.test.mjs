@@ -19,7 +19,7 @@ test('la lettura unica: parole, più pezzi, mezzi e quarti nell\'unità chiesta'
     ['trentasei ore', 'h', 36], ['una settimana', 'h', 168], ['mezzo secondo', 'ms', 500], ['400 ms', 'ms', 400],
     ['1,5 ore', 'min', 90], ['1.000', 'h', 1000], ['90', 's', 90], ['ogni ora', 'min', 60],
     ['una volta ogni dieci minuti', 'min', 10], ['resta 8 secondi', 's', 8], ['ora metti 5 secondi', 's', 5],
-    ['24 ore di inattività', 'h', 24], ['0', 's', 0],
+    ['24 ore di inattività', 'h', 24], ['0', 's', 0], ['0.500 secondi', 'ms', 500],
   ];
   for (const [testo, unita, atteso] of casi) assert.equal(C.durataDaTesto(testo, unita), atteso, `«${testo}» in ${unita}`);
 });
@@ -110,6 +110,7 @@ const DURATE = {
   'testoDeiCampi.giorni': ['una settimana', (p) => p.testoDeiCampi.giorni, 7],
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],
   'avvisoCrediti.giorni': ['una settimana e mezza', (p) => p.avvisoCrediti.giorni, 10.5],
+  'aggiornamenti.ogniOre': ['un giorno', (p) => p.aggiornamenti.ogniOre, 24],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };

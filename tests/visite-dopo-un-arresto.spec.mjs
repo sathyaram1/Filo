@@ -2,7 +2,8 @@
 // finestre aperte (Esci, Cmd+Q, il riavvio per un aggiornamento), se si chiude la finestra, e se Filo si interrompe di colpo.
 
 import { expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron, test } from '@playwright/test';
+import { test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

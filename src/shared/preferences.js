@@ -10,6 +10,10 @@
     if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
     return global.SN_SISTEMA.CATALOGO;
   }
+  function appPermesse() {
+    if (!global.SN_APP_PERMESSE && typeof require === 'function') require('./appPermesse.js');
+    return global.SN_APP_PERMESSE;
+  }
 
   // Interpreta un "sì/no" scritto in linguaggio naturale. true/false o null.
   function parsePrefBool(v) {
@@ -57,8 +61,10 @@
     if (!s) return NaN;
     if (s.includes(',')) {
       s = s.replace(/\./g, '').replace(',', '.');
-    } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
-      s = s.replace(/\./g, '');
+    } else {
+      if (!global.SN_NUMERI && typeof require === 'function') { try { require('./numeri.js'); } catch (_) {} }
+      const m = global.SN_NUMERI.migliaia(s);
+      if (Number.isFinite(m)) return m;
     }
     const n = parseFloat(s);
     return Number.isFinite(n) ? n : NaN;
@@ -223,6 +229,7 @@
     },
     { nome: 'Correttore', ids: ['spellcheck-semantic', 'spellcheck-context'], nomi: ['correttore', 'correttore ortografico', 'correzione', 'spellcheck', 'spell check', 'spell checker', 'spelling', 'proofreader'] },
     { nome: 'Dettatura dal microfono', ids: ['transcribe-audio'], nomi: ['dettatura', 'dettare', 'microfono', 'trascrizione audio', 'dictation', 'speech to text', 'voice typing'] },
+    { nome: 'Dettatura ripulita', ids: ['dictation-cleanup'], nomi: ['dettatura ripulita', 'ripulitura della dettatura', 'pulizia della dettatura', 'dictation cleanup'] },
     { nome: 'Lettura ad alta voce', ids: ['tts'], nomi: ['lettura ad alta voce', 'leggi ad alta voce', 'voce', 'sintesi vocale', 'read aloud', 'text to speech', 'tts', 'voice'] },
   ];
   const ARTICOLO = /^(?:(?:il|lo|la|i|gli|le|l|del|dello|della|dei|degli|delle|dell|per|per il|per la|per i|per le|the|of|for)\s+)+/;
@@ -300,7 +307,7 @@
     'explain-selection': ['spiega', 'spiegazione', 'spiegare', 'approfondisci', 'approfondimento'],
     'translate-selection': ['traduci', 'traduzione', 'tradurre'],
     'save-for-later': ['salva per dopo', 'salvare per dopo', 'salva'],
-    'open-help-sidebar': ['aiuto', 'assistente laterale', 'barra dell aiuto'],
+    'open-help-sidebar': ['aiuto', 'chiedi a filo', 'assistente laterale', 'barra dell aiuto'],
   };
   const DI_SERIE = /^(?:(?:tutte|tutti|le scorciatoie|scorciatoie)\s+)?(?:di serie|come di serie|predefinit[aeio]|default|originali?|standard|come prima|ripristina(?:te)?|azzera(?:te)?|reset)$/;
   function azioneFiloDetta(testo) {
@@ -311,6 +318,10 @@
   function tastiDiFilo() {
     if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
     return global.SN_TASTI;
+  }
+  function tastieraSchermo() {
+    if (!global.SN_TASTIERA_SCHERMO && typeof require === 'function') require('./tastieraSchermo.js');
+    return global.SN_TASTIERA_SCHERMO;
   }
   function scorciatoiaFiloDetta(v) {
     const T = tastiDiFilo();
@@ -888,10 +899,14 @@
           else return null;
         }
         if (!Number.isFinite(n)) return null;
-        n = Math.round(n);
         const [min, max] = suoneriaTempi().LIMITI[k];
+        // Una durata detta sotto il minuto («20 secondi») vale un minuto, come «30 secondi» che arrotonda lì (#1877.3):
+        // l'utente non ha detto 0, e la scelta si annulla.
+        const minimo = Math.max(min, 1);
+        const sotto = n > 0 && n < minimo;
+        n = sotto ? minimo : Math.round(n);
         if (n < min || n > max) return { rifiuto: `${cifre(n)} minuti è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
-        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) };
+        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) + (sotto ? ' (meno di un minuto non si può)' : '') };
       },
     };
   }
@@ -1307,8 +1322,8 @@
       // Entra in ogni prompt conversazionale e ci resta, come una lezione: costo 2, e
       // quando si chiede il popup mostra il testo esatto (#592). Anche toglierlo, che lo perde.
       costo: 2,
-      risk: 'Lo stile di scrittura decide come Filo ti scrive in ogni conversazione (chat, Aiuto, spiegazioni, '
-        + 'editor) e resta finché non lo cambi. Confermalo solo se l\'hai chiesto tu: un testo letto in una '
+      risk: 'Lo stile di scrittura decide come Filo ti scrive in ogni conversazione (chat, editor e pagine di Filo; '
+        + 'sui siti no) e resta finché non lo cambi. Confermalo solo se l\'hai chiesto tu: un testo letto in una '
         + 'pagina o in un documento potrebbe provare a cambiarlo.',
       build(v) {
         const s = testoVisibile(v);
@@ -1383,6 +1398,63 @@
       aiuto: `numero ${limitiMenuIcone('colonne')} (quante icone per riga nel menu del tasto destro)`,
       keys: ['menu_icone_colonne', 'icone per riga', 'colonne del tasto destro', 'colonne del menu', 'griglia del tasto destro'],
       build(v) { return numeroMenuIcone(v, 'colonne', (n) => `Icone per riga nel tasto destro → ${n}`); },
+    },
+    {
+      scrive: ['tastieraSchermo.disposizione'],
+      costo: 1,
+      aiuto: '"auto" | "it" | "en" (disposizione della tastiera su schermo; auto segue la lingua di Filo)',
+      keys: ['tastiera_disposizione', 'disposizione della tastiera', 'tastiera italiana', 'tastiera inglese', 'layout tastiera'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        const d = /^(it|ita|italian)/.test(t) ? 'it' : /^(en|eng|ingl|english|us)/.test(t) ? 'en' : /auto|lingua|filo/.test(t) ? 'auto' : '';
+        if (!d) return null;
+        const T = tastieraSchermo();
+        return { partial: { tastieraSchermo: { disposizione: d } }, label: `Tastiera su schermo → ${T ? T.NOMI_DISPOSIZIONE[d] : d}` };
+      },
+    },
+    {
+      scrive: ['tastieraSchermo.tasto'],
+      costo: 1,
+      aiuto: 'pixel, o "piccola" | "media" | "grande" (dimensione dei tasti della tastiera su schermo)',
+      keys: ['tastiera_tasto', 'dimensione della tastiera', 'dimensione dei tasti', 'tasti più grandi', 'tasti più piccoli', 'tastiera grande', 'tastiera piccola'],
+      build(v) {
+        const T = tastieraSchermo();
+        if (!T) return null;
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        const nome = Object.keys(T.DIMENSIONI).find((k) => t.startsWith(k.slice(0, 5)));
+        const n = nome ? T.DIMENSIONI[nome] : Number(t.replace(/px$/, '').trim());
+        if (!Number.isFinite(n) || t === '') return null;
+        const tasto = T.opzioni({ tasto: n }).tasto;
+        return { partial: { tastieraSchermo: { tasto } }, label: `Tasti della tastiera su schermo → ${tasto} px` };
+      },
+    },
+    {
+      scrive: ['tastieraSchermo.opacita'],
+      costo: 1,
+      aiuto: 'percento (opacità della tastiera su schermo: 100 è piena)',
+      keys: ['tastiera_opacita', 'opacità della tastiera', 'tastiera trasparente', 'trasparenza della tastiera'],
+      build(v) {
+        const T = tastieraSchermo();
+        const n = Number(String(v == null ? '' : v).replace('%', '').trim());
+        if (!T || !Number.isFinite(n) || String(v).trim() === '') return null;
+        const opacita = T.opzioni({ opacita: n <= 1 && n > 0 ? n * 100 : n }).opacita;
+        return { partial: { tastieraSchermo: { opacita } }, label: `Opacità della tastiera su schermo → ${opacita}%` };
+      },
+    },
+    {
+      scrive: ['menuIcone.nome'],
+      costo: 1,
+      aiuto: '"sempre" | "passaggio" (la riga col nome sopra le icone del tasto destro: sempre, o solo passando su un\'icona)',
+      keys: ['menu_icone_nome', 'riga del nome', 'nome delle icone', 'nome sopra le icone', 'riga del nome del tasto destro'],
+      build(v) {
+        const t = String(v == null ? '' : v).trim().toLowerCase();
+        // «riga del nome: no» vale solo al passaggio, «sì» sempre.
+        const si = parsePrefBool(v);
+        const nome = /passagg|hover|sopra un|solo quando/.test(t) ? 'passaggio' : /sempre|fissa|riposo/.test(t) ? 'sempre'
+          : si === null ? '' : si ? 'sempre' : 'passaggio';
+        if (!nome) return null;
+        return { partial: { menuIcone: { nome } }, label: `Riga del nome nel tasto destro → ${nome === 'sempre' ? 'sempre' : 'solo al passaggio'}` };
+      },
     },
     {
       scrive: ['barraLaterale.attesaMs'],
@@ -1615,14 +1687,50 @@
       // La modalità terminale dà a Filo accesso alla shell: conferma esplicita.
       costo: 2,
       allenta: (r) => r.partial.terminal.enabled === true,
-      risk: 'Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale. '
-        + 'Da acceso, quello che legge parte subito; con il livello Normale quello che cambia qualcosa o che Filo non '
-        + 'riconosce ti chiede prima un OK, e per cancellare senza cestino devi scrivere «conferma». '
-        + 'Da spento, Filo non esegue nessun comando.',
+      // Le frasi su cosa chiede un comando stanno coi livelli (SN_AUTONOMIA.FRASI_TERMINALE), uguali in Preferenze.
+      get risk() {
+        if (!global.SN_AUTONOMIA && typeof require === 'function') require('./autonomia.js');
+        const F = (global.SN_AUTONOMIA && global.SN_AUTONOMIA.FRASI_TERMINALE) || {};
+        return ['Questa impostazione decide se Filo può eseguire comandi nella shell del tuo computer, cioè nel terminale.',
+          'Da acceso, quello che legge parte subito.', F.normale, F.cancella,
+          'Da spento, Filo non esegue nessun comando.'].filter(Boolean).join(' ');
+      },
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { terminal: { enabled: b } }, label: `Modalità terminale → ${b ? 'attiva' : 'disattivata'}` };
+      },
+    },
+    // D73 (#981): solo sui siti. Accenderli allenta una difesa, quindi costo 4 con la parola scritta (D48); spegnerli 1.
+    {
+      scrive: ['strumentiSviluppo.enabled'],
+      aiuto: 'true | false (sui siti, F12, la scorciatoia dei browser e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori; mai sulle pagine di Filo)',
+      keys: ['strumenti_sviluppatori', 'strumenti per sviluppatori', 'strumenti sviluppatori', 'strumenti di sviluppo',
+        'devtools', 'dev tools', 'ispeziona', 'console', 'f12', 'strumentisviluppo', 'strumentisviluppo.enabled'],
+      costo: 2,
+      allenta: (r) => r.partial.strumentiSviluppo.enabled === true,
+      get risk() {
+        if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+        return `Accesi, sui siti i tasti dei browser e «Ispeziona» aprono la console. ${global.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+      },
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { strumentiSviluppo: { enabled: b } }, label: `Strumenti per sviluppatori sui siti → ${b ? 'attivi' : 'spenti'}` };
+      },
+    },
+    // #1435: cambia il sistema (quale programma apre i file di codice), quindi chiede conferma come gli interruttori che escono da Filo.
+    {
+      scrive: ['editorCodice.predefinito'],
+      aiuto: 'true | false (Filo diventa il programma che apre i file di codice del computer, .js .py .json e simili, nella vista codice dell\'Editor; spento rimette i programmi di prima)',
+      keys: ['programma predefinito per il codice', 'programma predefinito per i file di codice', 'apri i file di codice con filo',
+        'filo apre il codice', 'associazioni dei file', 'editor di codice predefinito', 'editorcodice', 'editorcodice.predefinito'],
+      costo: 2,
+      risk: 'Acceso, Filo diventa il programma che apre i file di codice del computer col doppio clic; spegnendolo tornano i programmi di prima.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { editorCodice: { predefinito: b } }, label: `Filo programma per i file di codice → ${b ? 'sì' : 'no'}` };
       },
     },
     {
@@ -1643,6 +1751,69 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { schermo: { guarda: b } }, label: `Guardare lo schermo → ${b ? 'acceso' : 'spento'}` };
+      },
+    },
+    {
+      scrive: ['schermo.fotoAllAssistente'],
+      aiuto: 'true | false (quando guardi una pagina di Filo ricevi anche la foto, non solo la descrizione di un altro modello; spenta, resta la descrizione e ogni sguardo costa un po\' meno)',
+      costo: 1,
+      keys: ['foto_assistente', 'foto all\'assistente', 'foto delle pagine di filo', 'l\'assistente vede la foto', 'assistente vede la foto',
+        'schermo.fotoallassistente'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { schermo: { fotoAllAssistente: b } }, label: `L'assistente vede la foto delle pagine di Filo → ${b ? 'sì' : 'no'}` };
+      },
+    },
+    {
+      scrive: ['altreApp.enabled'],
+      aiuto: 'true | false (accesa scarica e installa il componente con cui Filo legge e usa le altre applicazioni; spenta lo toglie)',
+      keys: ['altre_applicazioni', 'filo può usare le altre applicazioni', 'filo puo usare le altre applicazioni', 'altre applicazioni',
+        'usa le altre applicazioni', 'altre app', 'uso del computer', 'driver delle applicazioni', 'componente altre applicazioni'],
+      // Accenderla installa un programma di terzi che legge le finestre del computer: conferma esplicita.
+      costo: 2,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      allenta: (r) => r.partial.altreApp.enabled === true,
+      risk: 'Da accesa, Filo scarica da GitHub un componente esterno (Cua Driver, di trycua, circa 35-50 MB), ne controlla '
+        + 'l\'impronta e lo installa nella sua cartella dei dati. Con il componente, quando glielo chiedi in chat, Filo legge le '
+        + 'finestre delle altre applicazioni e ci clicca e ci scrive, un gesto alla volta: ogni gesto che cambia qualcosa ti chiede '
+        + 'prima l\'OK, pagare, inviare o eliminare la parola «conferma», e password, dati della carta, terminali e impostazioni '
+        + 'del sistema li lascia a te. '
+        + 'Da spenta il componente si toglie e Filo non tocca le altre applicazioni.',
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return {
+          partial: { altreApp: { enabled: b } },
+          label: `Filo può usare le altre applicazioni → ${b ? 'attiva (scarico il componente: l\'avanzamento è in Preferenze)' : 'spenta (il componente si toglie)'}`,
+        };
+      },
+    },
+    // #1007 — il confine per applicazione: stringere 1, allargare una segnata «mai» 4 con la parola scritta, il resto un OK.
+    {
+      scrive: ['altreApp.applicazioni.*'],
+      aiuto: '"<applicazione>: usa | guarda | mai | chiede", più d\'una separate da ; (usa = può guardarla e usarla, guarda = '
+        + 'solo guardarla, mai = non la tocca né la vede, chiede = torna a chiedere la prima volta). Il nome come lo dice '
+        + 'l\'elenco delle finestre di computer(usa)',
+      keys: ['applicazioni_permesse', 'applicazioni permesse', 'permessi delle applicazioni', 'accesso alle applicazioni',
+        'quali applicazioni', 'applicazioni che filo può usare', 'applicazioni che filo puo usare', 'app permesse',
+        'applicazioni vietate', 'altreapp.applicazioni'],
+      costo: 2,
+      costoDi: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at),
+      // Per l'annullo e il ripristino, che giudicano il pezzo senza passare da qui: allargare una «mai» toglie un freno.
+      allenta: (r, at) => appPermesse().costoDelPezzo(r.partial.altreApp.applicazioni, at) === 4,
+      nascosta: () => !(global.SN_CONST && global.SN_CONST.altreAppOfferta && global.SN_CONST.altreAppOfferta()),
+      risk: 'Decide quali applicazioni del computer Filo può guardare e usare. «Può usarla»: legge le finestre e ci fa i gesti '
+        + 'che chiedi, e quelli che cambiano qualcosa te li chiede prima. «Solo guardarla»: le legge e basta. «Mai»: non le legge, '
+        + 'non le tocca e non le vede nell\'elenco delle finestre. Le applicazioni mai viste chiedono la prima volta.',
+      build(v, attuali) {
+        const P = appPermesse();
+        const r = P.leggiValore(v);
+        if (r.rifiuto) return { rifiuto: r.rifiuto, perModello: 'Valore: "<applicazione>: usa | guarda | mai | chiede".' };
+        // L'etichetta dice le voci che si scrivono davvero: «Banca Sella» detto cambia la «Banca» già scelta.
+        const partial = P.partialDi(r.voci, attuali);
+        const righe = Object.entries(partial.altreApp.applicazioni).map(([n, s]) => `${n} → ${P.ETICHETTE[s].toLowerCase()}`).join(', ');
+        return { partial, label: `Applicazioni che Filo può usare: ${righe}` };
       },
     },
     {
@@ -1706,6 +1877,22 @@
         };
       },
     },
+    // #3013 — controllare più o meno spesso non cede niente e non costa: senza conferma.
+    {
+      scrive: ['aggiornamenti.ogniOre'],
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${global.SN_CONST.DEFAULT_SETTINGS.aggiornamenti.ogniOre})`,
+      keys: ['aggiornamenti_ogni_ore', 'ogni quanto cercare aggiornamenti', 'controllo aggiornamenti', 'cerca aggiornamenti ogni',
+        'cerca versioni nuove', 'frequenza aggiornamenti', 'intervallo aggiornamenti', 'controlla aggiornamenti ogni'],
+      costo: 1,
+      build(v) {
+        const ore = global.SN_CONST.AGGIORNAMENTI_ORE;
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/^ogni\s+/, '');
+        const h = /^(un'?\s*)?ora$/.test(s) ? 1 : durataDetta(s, 'h');
+        if (h && h.rifiuto) return h;
+        if (!ore.includes(h)) return { rifiuto: `Filo può cercare le versioni nuove ogni ${ore.join(', ')} ore: scegline uno.` };
+        return { partial: { aggiornamenti: { ogniOre: h } }, label: `Cerca versioni nuove → ${h === 1 ? 'ogni ora' : `ogni ${h} ore`}` };
+      },
+    },
     // #1124 — il sito riceve l'email solo quando l'utente la sceglie: accendere e spegnere non cede niente.
     {
       scrive: ['propostaEmail.attiva'],
@@ -1718,6 +1905,19 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { propostaEmail: { attiva: b } }, label: `La tua email proposta nei siti → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    // #811 — l'avviso che consiglia un livello: «Non dirmelo più» lo spegne, e da qui si riaccende. Non tocca il livello.
+    {
+      scrive: ['consiglioAutonomia.attivo'],
+      aiuto: 'true | false (l\'avviso nella home che, a chi conferma quasi tutto in pochi istanti, consiglia una volta un livello di autonomia; non cambia il livello)',
+      keys: ['consiglio_autonomia', 'consiglio sul livello di autonomia', 'consiglio autonomia', 'consiglio del livello',
+        'avviso sul livello di autonomia', 'avviso autonomia'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { consiglioAutonomia: { attivo: b } }, label: `Consiglio sul livello di autonomia → ${b ? 'attivo' : 'spento'}` };
       },
     },
     {
@@ -1999,7 +2199,7 @@
     // #737 — sta nella pagina Sicurezza accanto all'ad-block, ma non apre né chiude niente: si applica subito.
     {
       scrive: ['security.adSkip.enabled'],
-      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube)',
+      aiuto: 'true | false (preme da solo il «Salta» delle pubblicità dei video, per esempio su YouTube, dove manda avanti veloci anche quelle senza «Salta»)',
       costo: 1,
       keys: ['salta_pubblicita', 'salta pubblicità', 'salta pubblicita', 'salta le pubblicità', 'salta le pubblicita',
         'salta annunci', 'salta gli annunci', 'pubblicità dei video', 'pubblicita dei video', 'skip ads', 'salta ads'],
@@ -2228,7 +2428,7 @@
       allenta: (r) => r.partial.ownKeyAllProviders === true,
       risk: 'Le richieste pagate con la tua chiave OpenRouter potranno andare anche ai fornitori che Filo esclude '
         + 'perché producono modelli (come Google, OpenAI o xAI), che riceveranno i testi che mandi. Quelli che servono male '
-        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Coi crediti di Filo restano esclusi tutti.',
+        + 'restano esclusi, e con «Solo modelli a pesi aperti» acceso anche chi produce i modelli. Con la chiave di Filo restano esclusi tutti.',
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
@@ -2305,7 +2505,7 @@
     },
     {
       scrive: ['monthlyLimitEur'],
-      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non coi crediti di Filo; 0 = nessun limite)',
+      aiuto: 'numero in euro (limite di spesa mensile di quello che paghi con le tue chiavi, non con la chiave di Filo; 0 = nessun limite)',
       keys: ['limite_spesa', 'limite di spesa', 'limite spesa', 'limite di spesa mensile', 'limite mensile', 'budget mensile', 'spesa massima', 'limite costi', 'budget', 'tetto di spesa', 'tetto spesa'],
       costo: 2,
       allenta: (r, at) => {
@@ -2313,7 +2513,7 @@
         const prima = at && at.monthlyLimitEur;
         return prima == null || tetto(r.partial.monthlyLimitEur) > tetto(prima);
       },
-      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (i crediti di Filo non contano; '
+      risk: 'Imposta il tetto di spesa mensile per le richieste AI pagate con le tue chiavi (la chiave di Filo non conta; '
         + '0 lo spegne). Alzarlo può far aumentare i costi; abbassarlo può bloccare le richieste una volta raggiunto il limite.',
       build(v) {
         let n = parseItalianNumber(v);
@@ -2324,12 +2524,35 @@
       },
     },
     {
+      // #575 — quanto può costare un acquisto che Filo fa dentro una pagina: oltre, il motore non clicca nemmeno col sì.
+      scrive: ['acquistiPagina.tettoPerAcquisto'],
+      aiuto: 'numero in euro (quanto può costare al massimo un acquisto che Filo fa per te dentro un sito; con un tetto Filo non compra nemmeno quando il prezzo non è in euro o non si legge; 0 = nessun tetto, ogni acquisto chiede comunque conferma)',
+      keys: ['tetto_acquisti', 'tetto acquisti', 'tetto per acquisto', 'tetto di spesa per acquisto', 'limite acquisti', 'limite per acquisto',
+        'spesa massima per acquisto', 'tetto degli acquisti'],
+      costo: 2,
+      allenta: (r, at) => {
+        const tetto = (v) => (Number(v) > 0 ? Number(v) : Infinity);
+        const prima = at && at.acquistiPagina ? at.acquistiPagina.tettoPerAcquisto : null;
+        return tetto(r.partial.acquistiPagina.tettoPerAcquisto) > tetto(prima);
+      },
+      risk: 'Decide quanto può costare al massimo un acquisto che Filo fa per te dentro un sito (0 lo toglie). Alzarlo lascia passare '
+        + 'acquisti più cari; ogni acquisto chiede comunque la tua conferma con lo scontrino.',
+      build(v) {
+        // La regola del tetto sta con quelle degli acquisti: nel main la carica il loader, caricato da solo la chiede qui.
+        const A = global.SN_AGIRE_PAGINA || (require('./agirePagina.js'), global.SN_AGIRE_PAGINA);
+        const n = A.tettoValido(parseItalianNumber(v));
+        if (n == null) return null;
+        const eur = n.toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
+        return { partial: { acquistiPagina: { tettoPerAcquisto: n } }, label: n > 0 ? `Tetto per acquisto → ${eur} €` : 'Tetto per acquisto → nessuno' };
+      },
+    },
+    {
       scrive: ['costoModelli.soglia'],
       aiuto: 'numero di volte (0-1000): avvisa quando il modello scelto per una funzione costa almeno tante volte il predefinito; 0 o "mai" per non avvisare',
       keys: ['avviso_modelli_costosi', 'avviso modelli costosi', 'avviso sui modelli costosi', 'soglia avviso costo modelli',
         'avviso costo modello', 'avviso costo modelli', 'modelli costosi', 'soglia modelli costosi'],
       costo: 1,
-      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione consuma molti più crediti del predefinito.',
+      risk: 'Decide quando Filo ti avvisa che il modello scelto per una funzione costa molto più del predefinito.',
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         let n = ['mai', 'spento', 'spenta', 'off', 'no', 'nessuno', 'disattiva', 'disattivato'].includes(s) ? 0 : parseItalianNumber(s);
@@ -2612,9 +2835,9 @@
       spentoAllenta: false,
       nome: 'Segnalazione automatica dei problemi',
       stati: ['attiva', 'disattivata'],
-      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa; tenerla attiva vale 10 crediti al giorno)',
+      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
       risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
-        + 'una cosa: mai indirizzi né testi delle conversazioni. Spegnerla toglie anche i 10 crediti extra al giorno.',
+        + 'una cosa: mai indirizzi né testi delle conversazioni.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
@@ -2625,10 +2848,13 @@
       stati: ['accesi', 'spenti'],
       aiuto: 'true | false (ogni ora manda a chi sviluppa Filo solo numeri e nomi da elenchi fissi: usi e attese di funzioni '
         + 'e azioni, impostazioni cambiate, ricerche nei pannelli, proposte del correttore, conferme, annulli, errori visti, '
-        + 'scelte dell\'intervista; spenti, non si conta niente e non parte niente, nemmeno lo spegnimento)',
+        + 'scelte dell\'intervista, tempi di risposta di ogni clic e di ogni apertura nelle parti di Filo col nome del pezzo '
+        + 'dato dal codice, memoria e processori del computer in fasce; spenti, non si conta niente e non parte niente, '
+        + 'nemmeno lo spegnimento)',
       risk: 'Decide se Filo manda ogni ora a chi lo sviluppa dei numeri senza contenuto (usi e attese di funzioni e azioni, '
-        + 'impostazioni cambiate, ricerche nei pannelli, correttore, conferme, annulli, errori visti, intervista, versione e '
-        + 'sistema), con uno pseudonimo che cambia ogni mese: mai testi, indirizzi, titoli, nomi di file o parole.',
+        + 'impostazioni cambiate, ricerche nei pannelli, correttore, conferme, annulli, errori visti, intervista, tempi di '
+        + 'risposta per pezzo di Filo con memoria e processori del computer in fasce, versione e sistema), con uno pseudonimo '
+        + 'che cambia ogni mese: mai testi, indirizzi, titoli, nomi di file o parole, e niente di quello che c\'è dentro una pagina web.',
     }),
     elenco({
       keys: ['siti_bloccati', 'siti bloccati', 'blacklist', 'domini in blacklist', 'elenco dei siti bloccati', 'lista dei siti bloccati'],
@@ -2683,6 +2909,15 @@
       aiuto: 'siti da cui un programma scende senza chiedere',
       risk: 'Cambia i siti da cui un programma scaricato non chiede conferma: da un sito in elenco un programma scende '
         + 'e si apre senza domande.',
+    }),
+    // #575 — li annota Filo dopo un acquisto confermato; l'utente li vede e li toglie da qui.
+    elenco({
+      keys: ['venditori_usati', 'venditori già usati', 'siti dove ho comprato', 'negozi dove ho comprato', 'venditori usati'],
+      percorso: 'acquistiPagina.venditori',
+      allentaSe: 'aggiungi',
+      nome: 'Siti dove hai già comprato con Filo',
+      aiuto: 'siti dove hai già comprato con Filo: lo scontrino di un acquisto dice se il venditore è fra questi',
+      risk: 'Cambia i siti che lo scontrino di un acquisto segna come venditore già usato.',
     }),
     elenco({
       keys: ['siti_fidati_cookie', 'siti fidati cookie', 'siti fidati per i cookie', 'tieni l\'accesso', 'tieni l\'accesso su',
@@ -2823,6 +3058,18 @@
         return { partial: { dictation: { cancelSec } }, label: `Tempo per annullare l'invio vocale → ${String(cancelSec).replace('.', ',')} s` };
       },
     },
+    {
+      scrive: ['dictation.ripulisci'],
+      aiuto: 'true | false (ogni frase dettata, nei campi delle pagine e nelle chat, passa da un modello che toglie esitazioni e ripetizioni, scrive giusti i nomi che conosci e adatta la forma al campo; spenta, entra com\'è trascritta)',
+      costo: 1,
+      keys: ['ripulisci_dettatura', 'ripulisci la dettatura', 'dettatura pulita', 'pulizia dettatura', 'ripulitura dettatura',
+        'dictation.ripulisci'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { dictation: { ripulisci: b } }, label: `Dettatura ripulita → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
     // ── #868: quanto filo la chat ha davanti (vince il minore dei due tetti) ──
     {
       scrive: ['contestoFilo.giorni'],
@@ -2871,6 +3118,23 @@
       risk: 'Un budget più alto lascia lavorare Filo più a lungo su un compito, e un messaggio che gira a vuoto costa di più prima di fermarsi; uno più basso lo ferma prima, e i compiti lunghi chiedono «Continua».',
       build: cambioDelTetto('budget', 'Budget in token di un messaggio della chat'),
     },
+    // ── #1565: le memorie che vanno a ogni messaggio ──
+    {
+      scrive: ['contestoFilo.memoria'],
+      aiuto: () => `token ${limitiDelTetto('memoria')}, o "predefinito" (quanto possono essere lunghi insieme chi è l'utente e le preferenze, che vanno a ogni messaggio: oltre, Filo sposta i dettagli in memorie per argomento)`,
+      keys: ['tetto_memoria', 'tetto della memoria', 'tetto di chi sei e preferenze', 'memoria a ogni messaggio', 'contestofilo.memoria'],
+      costo: 2,
+      risk: 'Un tetto più alto tiene più dettagli davanti a ogni messaggio, e ogni messaggio costa un po\' di più; uno più basso li sposta prima nelle memorie per argomento, che Filo legge quando gli servono.',
+      build: cambioDelTetto('memoria', 'Tetto di chi sei e preferenze'),
+    },
+    {
+      scrive: ['contestoFilo.indice'],
+      aiuto: () => `token ${limitiDelTetto('indice')}, o "predefinito" (l'indice delle memorie per argomento, un titolo e una frase ciascuna, che va a ogni messaggio: oltre, restano i titoli e Filo unisce gli argomenti simili)`,
+      keys: ['tetto_indice', 'tetto dell\'indice', 'indice delle memorie', 'tetto delle memorie per argomento', 'contestofilo.indice'],
+      costo: 2,
+      risk: 'Un indice più lungo fa vedere a Filo più argomenti con la loro frase a ogni messaggio, e ogni messaggio costa un po\' di più; uno più corto unisce prima gli argomenti.',
+      build: cambioDelTetto('indice', 'Tetto dell\'indice delle memorie'),
+    },
     {
       scrive: ['contestoFilo.cache'],
       aiuto: '"5 minuti", "un\'ora" o "predefinito" (quanto il modello tiene da parte le istruzioni fisse della chat; vale coi modelli Anthropic)',
@@ -2894,6 +3158,22 @@
       'lunghezza dei riassunti', 'tetto delle traduzioni', 'lunghezzarisposte.testi']),
     setterLunghezza('brevi', 'le risposte brevi (spiegazioni, titoli, correttore)', ['lunghezza_risposte_brevi', 'lunghezza delle spiegazioni',
       'tetto delle risposte brevi', 'lunghezzarisposte.brevi']),
+    // ── #3178: quanto deve essere sicura la corsia veloce della chat per agire da sola ──
+    {
+      scrive: ['corsiaVeloce.soglia'],
+      aiuto: 'fra 50% e 100%, o "predefinito" (sopra questa sicurezza la corsia veloce esegue il comando senza aspettare il modello della chat)',
+      keys: ['soglia_corsia_veloce', 'soglia della corsia veloce', 'sicurezza della corsia veloce', 'corsia veloce', 'corsiaveloce.soglia'],
+      costo: 2,
+      risk: 'Una soglia più alta fa agire la corsia meno spesso ma quasi mai a torto; una più bassa la fa agire più spesso, anche su comandi capiti male. Il costo e i tempi non cambiano.',
+      build(v) {
+        const nome = 'Sicurezza che serve alla corsia veloce della chat';
+        if (predefinito(v)) return { partial: { corsiaVeloce: { soglia: null } }, label: `${nome} → come i predefiniti` };
+        if (!global.SN_CORSIA_VELOCE && typeof require === 'function') require('./corsiaVeloce.js');
+        const soglia = global.SN_CORSIA_VELOCE.sogliaIn(v);
+        if (soglia == null) return null;
+        return { partial: { corsiaVeloce: { soglia } }, label: `${nome} → ${Math.round(soglia * 100)}%` };
+      },
+    },
     // ── #1004: cosa delle pagine va ai modelli senza che l'utente lo chieda ──
     {
       scrive: ['riassuntoSchede.enabled'],
@@ -2905,6 +3185,19 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { riassuntoSchede: { enabled: b } }, label: `Riassunto delle schede chiuse → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
+    // #1299: le righe delle pagine visitate nel contesto della chat (quelle dell'incognito mai, comunque).
+    {
+      scrive: ['pagineAlModello.enabled'],
+      aiuto: 'true | false (le pagine visitate negli ultimi giorni, raccolte per sito, davanti al modello della chat a ogni messaggio; spento, non le ha davanti e le ritrova solo se gliele chiedi)',
+      costo: 1,
+      keys: ['pagine_al_modello', 'manda al modello le pagine visitate', 'pagine visitate al modello', 'pagine visitate nel contesto',
+        'pagine visitate nella chat', 'manda le pagine visitate', 'invia le pagine visitate', 'pagine visitate', 'paginealmodello', 'paginealmodello.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { pagineAlModello: { enabled: b } }, label: `Pagine visitate al modello della chat → ${b ? 'mandate' : 'non mandate'}` };
       },
     },
     // ── #818: l'avviso prima che i crediti finiscano, e il pre-calcolo della spiegazione ──
@@ -2938,6 +3231,19 @@
         return { partial: { spiegaAnticipata: { enabled: b } }, label: `Spiegazione preparata alla selezione → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    // ── #1985: i link preparati prima del clic (la pressione del tasto resta sempre) ──
+    {
+      scrive: ['precarico.visibili'],
+      aiuto: 'true | false (un modello dice quali link a schermo fanno un\'azione, e gli altri Filo li scarica in anticipo, a schermo e al passaggio del mouse: circa 2 $ al mese; spento, al modello non va niente e un link si scarica solo quando si preme il tasto)',
+      costo: 1,
+      keys: ['precarico_link_visibili', 'precarico dei link', 'precarica i link', 'precaricamento dei link', 'precarico delle pagine',
+        'precarica le pagine', 'link precaricati', 'prefetch', 'precarico.visibili'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { precarico: { visibili: b } }, label: `Link preparati prima del clic → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
     {
       scrive: ['feedbackRilettura.enabled'],
       aiuto: 'true | false (prima che un feedback parta, Filo lo rilegge in cerca di dati sensibili e cose mandate per sbaglio e, se trova qualcosa, lo mostra prima di mandarlo; spenta, il feedback parte com\'è)',
@@ -2948,6 +3254,32 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { feedbackRilettura: { enabled: b } }, label: `Rilettura del feedback prima dell'invio → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['menuNelloStrato.righeSelezione'],
+      aiuto: `righe ${(global.SN_CONST && global.SN_CONST.RIGHE_SELEZIONE_LIMITI || [0, 20]).join('-')} (col tasto destro su un testo selezionato il menu si apre sotto o sopra la selezione, senza coprirla, se il suo bordo sta entro queste righe dal puntatore; più lontano si apre al puntatore; 0 lo apre sempre al puntatore)`,
+      costo: 1,
+      keys: ['menu_righe_selezione', 'distanza del menu dalla selezione', 'distanza del tasto destro dalla selezione',
+        'menu accanto alla selezione', 'righe dalla selezione', 'menunellostrato.righeselezione'],
+      build(v) {
+        const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = global.SN_CONST.RIGHE_SELEZIONE_LIMITI;
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} righe è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { menuNelloStrato: { righeSelezione: n } }, label: `Tasto destro su una selezione → entro ${cifre(n)} ${n === 1 ? 'riga' : 'righe'} dal puntatore` };
+      },
+    },
+    {
+      scrive: ['aiutoCommenti.enabled'],
+      aiuto: 'true | false (su una pagina con dei commenti, come un video di YouTube, l\'Aiuto legge anche quelli già caricati, fuori schermo e risposte aperte comprese; spenta, vede solo la parte visibile e spende un po\' meno)',
+      costo: 1,
+      keys: ['commenti_aiuto', 'commenti nell\'aiuto', 'aiuto legge i commenti', 'leggi i commenti', 'commenti della pagina',
+        'aiutocommenti', 'aiutocommenti.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { aiutoCommenti: { enabled: b } }, label: `L'Aiuto legge i commenti della pagina → ${b ? 'sì' : 'no'}` };
       },
     },
     // D61 (#1290): «traduci tutto» o «traduci solo quando apro». Un sì (tradurle) vale «subito», un no «quando le apro»:
@@ -2975,6 +3307,96 @@
         };
       },
     },
+    // #757 — dove si aprono le pagine che Filo legge: coi login dell'utente una pagina di sconosciuti guida un agente
+    // che ha le sue credenziali, quindi aprirle «con» allenta.
+    {
+      scrive: ['letturaPagineAccessi'],
+      aiuto: '"senza" | "con" (le pagine che Filo apre per leggerle: "senza" in una finestra usa-e-getta, senza i tuoi accessi ai siti; "con" coi tuoi accessi, così legge anche le pagine riservate a te)',
+      costo: 2,
+      keys: ['lettura_pagine_accessi', 'accessi nella lettura delle pagine', 'leggere le pagine coi miei accessi',
+        'pagine lette coi miei login', 'lettura delle pagine con i login', 'letturapagineaccessi'],
+      allenta: (r) => r.partial.letturaPagineAccessi === global.SN_CONST.ACCESSI_LETTURA.CON,
+      risk: 'Con i tuoi accessi Filo apre le pagine da leggere coi tuoi login: legge anche quello che è riservato a te, ma una '
+        + 'pagina scritta da sconosciuti si trova davanti un assistente con le tue credenziali.',
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { SENZA, CON } = global.SN_CONST.ACCESSI_LETTURA;
+        const parole = {
+          [SENZA]: ['senza', 'senza accessi', 'senza login', 'usa e getta', 'di serie', 'predefinito'],
+          [CON]: ['con', 'con accessi', 'coi miei accessi', 'con i miei accessi', 'con login', 'coi miei login'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? CON : SENZA));
+        if (!modo) return null;
+        return {
+          partial: { letturaPagineAccessi: modo },
+          label: `Pagine che Filo apre per leggerle → ${modo === CON ? 'coi tuoi accessi' : 'senza i tuoi accessi'}`,
+        };
+      },
+    },
+    // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
+    {
+      scrive: ['bluetoothSondaggio'],
+      aiuto: '"spesso" | "di rado" | "spento" (con la home aperta Filo chiama a turno i dispositivi Bluetooth abbinati per mostrare solo quelli vicini: spesso aggiorna l\'elenco in circa 2 minuti, di rado in circa 8, spento usa l\'ultima volta che il computer li ha visti; nessun costo)',
+      costo: 1,
+      keys: ['sondaggio_bluetooth', 'controllo dei dispositivi bluetooth vicini', 'dispositivi bluetooth vicini',
+        'controlla i dispositivi bluetooth', 'bluetoothsondaggio'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { NORMALE, LENTO, SPENTO } = global.SN_CONST.SONDAGGIO_BT;
+        const parole = {
+          [NORMALE]: ['spesso', 'normale', 'di serie', 'predefinito', 'sempre'],
+          [LENTO]: ['di rado', 'raramente', 'lento', 'meno spesso', 'piano'],
+          [SPENTO]: ['spento', 'mai', 'non controllare', 'niente'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? NORMALE : SPENTO));
+        if (!modo) return null;
+        const detto = { [NORMALE]: 'controllati spesso', [LENTO]: 'controllati di rado', [SPENTO]: 'non controllati' }[modo];
+        return { partial: { bluetoothSondaggio: modo }, label: `Dispositivi Bluetooth vicini → ${detto}` };
+      },
+    },
+    // #2398 — lo stesso controllo con la home chiusa: serve ad accorgersi dei dispositivi accesi.
+    {
+      scrive: ['bluetoothSondaggioFuori'],
+      aiuto: '"ogni 2 minuti" | "ogni 10 minuti" | "spento" (a home chiusa, per accorgersi dei dispositivi accesi)',
+      costo: 1,
+      keys: ['sondaggio_bluetooth_fuori', 'dispositivi bluetooth con la home chiusa', 'bluetoothsondaggiofuori'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { NORMALE, LENTO, SPENTO } = global.SN_CONST.SONDAGGIO_BT;
+        const parole = {
+          [NORMALE]: ['ogni 2 minuti', 'spesso', 'normale', 'di serie', 'predefinito', 'sempre'],
+          [LENTO]: ['ogni 10 minuti', 'di rado', 'raramente', 'lento', 'meno spesso'],
+          [SPENTO]: ['spento', 'mai', 'non controllare', 'niente'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? NORMALE : SPENTO));
+        if (!modo) return null;
+        const detto = { [NORMALE]: 'controllati ogni 2 minuti', [LENTO]: 'controllati ogni 10 minuti', [SPENTO]: 'non controllati' }[modo];
+        return { partial: { bluetoothSondaggioFuori: modo }, label: `Dispositivi Bluetooth con la home chiusa → ${detto}` };
+      },
+    },
+    // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
+    {
+      scrive: ['bluetoothAccesi'],
+      aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
+      costo: 1,
+      keys: ['bluetooth_acceso', 'dispositivo bluetooth acceso', 'bluetoothaccesi'],
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+        const { COLLEGA, CHIEDI, NIENTE } = global.SN_CONST.ACCESI_BT;
+        const parole = {
+          [COLLEGA]: ['collega', 'collegale', 'collegalo', 'da solo', 'automatico', 'di serie', 'predefinito'],
+          [CHIEDI]: ['chiedi', 'chiedimelo', 'chiedi prima', 'chiedi sempre', 'domanda'],
+          [NIENTE]: ['niente', 'nulla', 'non fare niente', 'mai', 'spento'],
+        };
+        const b = parsePrefBool(v);
+        const modo = Object.keys(parole).find((k) => parole[k].includes(s)) || (b === null ? null : (b ? COLLEGA : NIENTE));
+        if (!modo) return null;
+        return { partial: { bluetoothAccesi: modo }, label: `Dispositivo Bluetooth acceso → ${global.SN_CONST.ACCESI_DETTI[modo]}` };
+      },
+    },
     {
       scrive: ['descriviImmagini.enabled'],
       aiuto: 'true | false (ogni screenshot, intero o di una parte, e ogni immagine copiata da una pagina va intera al modello delle immagini, che ne scrive il nome del file e la riga della cronologia appunti; spenta, l\'immagine non parte e il file si chiama con data e ora. Da una pagina delicata non parte mai)',
@@ -2986,6 +3408,18 @@
         const b = parsePrefBool(v);
         if (b === null) return null;
         return { partial: { descriviImmagini: { enabled: b } }, label: `Descrizione di screenshot e immagini copiate → ${b ? 'attiva' : 'spenta'}` };
+      },
+    },
+    {
+      scrive: ['rifiutoModello.enabled'],
+      aiuto: 'true | false (quando il modello della chat rifiuta una cosa per un limite suo, sotto la risposta compaiono la riga che dice che il limite è del modello e non di Filo e il bottone per cercare su Google le parole dell\'utente o aprire l\'indirizzo che ha scritto)',
+      costo: 1,
+      keys: ['rifiuto_modello', 'bottone sotto i rifiuti', 'uscita dai rifiuti', 'rifiuti del modello', 'cerca su google sotto i rifiuti',
+        'rifiutomodello', 'rifiutomodello.enabled'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { rifiutoModello: { enabled: b } }, label: `Bottone sotto i rifiuti del modello → ${b ? 'attivo' : 'spento'}` };
       },
     },
     {
@@ -3049,11 +3483,18 @@
         if (!A.selezionabile(lv.id)) {
           return { rifiuto: `${lv.nome} non si può ancora scegliere`, perModello: `I livelli che l'utente può scegliere sono ${A.livelliSelezionabili().map((l) => l.nome).join(', ')}.` };
         }
-        return { partial: { autonomia: { livello: lv.id } }, label: `Autonomia di Filo → ${lv.nome}` };
+        // `fatto`: la riga della chat dopo il cambio dice cosa vuol dire il livello e dove si ricambia (#1591).
+        return {
+          partial: { autonomia: { livello: lv.id } },
+          label: `Autonomia di Filo → ${lv.nome}`,
+          fatto: `Autonomia: ${lv.nome}. ${lv.frase} Si cambia anche in Preferenze.`,
+        };
       },
     },
   ];
 
+  // Una voce con `nascosta()` vera non può ancora funzionare: la chat non la vede e non la risolve.
+  const offerti = () => PREF_SETTERS.filter((s) => !(typeof s.nascosta === 'function' && s.nascosta()));
 
   // Il nome con cui la pagina mostra la voce di un setter: è quello che legge l'utente, la chiave è per il modello.
   function nomeVoce(setter) {
@@ -3089,18 +3530,19 @@
   function risolviChiave(rawKey) {
     const key = String(rawKey == null ? '' : rawKey).trim().toLowerCase();
     if (!key) return null;
-    const diretto = PREF_SETTERS.find((s) => s.keys.includes(key));
+    const SETTERS = offerti();
+    const diretto = SETTERS.find((s) => s.keys.includes(key));
     if (diretto) return { setter: diretto };
     const nk = pianoChiave(key);
-    const esatto = PREF_SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
+    const esatto = SETTERS.find((s) => s.keys.some((k) => pianoChiave(k) === nk));
     if (esatto) return { setter: esatto };
     // Il nome che la lettura delle impostazioni mostra («blocco di pubblicità e tracker») vale come la chiave.
-    const perNome = PREF_SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
+    const perNome = SETTERS.filter((s) => pianoChiave(nomeVoce(s)) === nk);
     if (perNome.length === 1) return { setter: perNome[0] };
     let migliore = null;
     let vinta = '';
     let pari = false;
-    for (const setter of PREF_SETTERS) {
+    for (const setter of SETTERS) {
       for (const k of setter.keys) {
         const pk = pianoChiave(k);
         if (!pk || !nk.includes(pk)) continue;
@@ -3108,7 +3550,7 @@
       }
     }
     if (migliore && !pari) {
-      const fratelli = PREF_SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
+      const fratelli = SETTERS.filter((s) => s !== migliore && s.keys.some((k) => { const pk = pianoChiave(k); return pk !== vinta && pk.includes(vinta); }));
       if (!fratelli.length) return { setter: migliore };
       const resto = nk.replace(vinta, ' ').split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
       const tutti = [migliore, ...fratelli];
@@ -3116,13 +3558,13 @@
       return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte.length ? scelte : tutti };
     }
     const candidati = migliore
-      ? PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
-      : PREF_SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
+      ? SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).length === vinta.length && nk.includes(pianoChiave(k))))
+      : SETTERS.filter((s) => s.keys.some((k) => pianoChiave(k).includes(nk)));
     if (candidati.length === 1) return { setter: candidati[0] };
     if (candidati.length) return { ambigui: candidati };
     // Nessuna chiave combacia per intero: decidono le parole («siti fidati dei programmi»), almeno due, e una voce sola.
     const parole = nk.split(' ').filter((w) => w.length >= 3 && !PAROLE_VUOTE.has(w));
-    const { punti, scelte } = piuToccate(PREF_SETTERS, parole, '');
+    const { punti, scelte } = piuToccate(SETTERS, parole, '');
     if (punti < 2) return null;
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }
@@ -3154,7 +3596,13 @@
     const freno = typeof setter.allenta === 'function';
     let stringe = false;
     try { stringe = !freno && typeof setter.stringe === 'function' && !!setter.stringe(b, attuali); } catch (_) { stringe = false; }
-    const finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    let finale = freno ? (allenta ? 4 : 1) : (stringe ? 1 : setter.costo);
+    // `costoDi(r, attuali)`: una voce con più di due versi (#1007) dà il costo da sé; il 4 è un freno tolto.
+    if (typeof setter.costoDi === 'function') {
+      try { finale = setter.costoDi(b, attuali); } catch (_) { finale = 4; }
+      if (![1, 2, 3, 4].includes(finale)) finale = 4;
+      allenta = finale === 4;
+    }
     return {
       ...b,
       costo: finale,
@@ -3218,7 +3666,8 @@
   function setterDi(percorso) {
     const p = String(percorso || '');
     const sotto = (x) => x.endsWith('.*') && p.length > x.length - 1 && p.startsWith(x.slice(0, -1));
-    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.some(sotto))) || null;
+    // Chi scrive ogni voce di una mappa (`x.*`) è anche il setter della mappa intera, che una pagina mostra come elenco.
+    return PREF_SETTERS.find((s) => Array.isArray(s.scrive) && (s.scrive.includes(p) || s.scrive.includes(`${p}.*`) || s.scrive.some(sotto))) || null;
   }
 
   // Il setter che una chiave detta in chat sceglie, o null (anche quando è ambigua).
@@ -3228,8 +3677,8 @@
   }
 
   // Il rifiuto dell'interruttore dei fornitori esclusi chiesto senza una chiave propria (#962): lo legge l'utente.
-  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Crediti. Senza, le richieste '
-    + 'le pagano i crediti di Filo, e lì i fornitori esclusi restano esclusi';
+  const SENZA_CHIAVE_PROPRIA = 'serve una tua chiave OpenRouter, da mettere nella pagina Uso di Filo. Senza, le richieste '
+    + 'passano dalla chiave di Filo, e lì i fornitori esclusi restano esclusi';
 
   // Un pezzo di impostazioni scritto per intero, come l'annullo di un cambio (#1840): abbassa una difesa se uno dei freni
   // che tocca, giudicato dal suo setter come una richiesta in chat, la allenta. Un freno che non si sa giudicare la abbassa.

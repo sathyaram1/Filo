@@ -118,14 +118,20 @@ test('tasto destro e dettaglio fanno la stessa cosa del segno', async ({ openTab
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
   await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  // In Aspettano il clic sulla riga apre la domanda (#3114); il dettaglio si apre dal tasto destro, e porta lì.
   await riga(page, 'Bordo delle schede').locator('.mg-item-title').click();
+  await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
+  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
+  await riga(page, 'Bordo delle schede').click({ button: 'right' });
+  await menuDi(page).scegli('Apri');
   await expect(page.locator('#mgDomandaBtn')).toHaveText('Rispondi alla domanda D-21');
 });
 
-test('il guasto con la sua domanda sta In coda col segno; uno di prima, senza, resta nei Ricevuti', async ({ openTab }) => {
+test('il guasto con la sua domanda sta in Aspettano col segno; uno di prima, senza, resta nei Ricevuti', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.evaluate(() => window.__mgTest.setTab('queue'));
+  await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await expect(riga(page, 'Installazione rotta').locator('.mg-domanda-badge')).toHaveText('aspetta D-23');
   await expect(riga(page, 'Installazione rotta').locator('.mg-domanda-badge')).toHaveAttribute('title', /domanda D-23 \(fermo per un guasto\)/);
   await expect(riga(page, 'Guasto di prima')).toHaveCount(0);

@@ -37,10 +37,12 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   turno non ci sono: le racconta il turno. Le pagine visitate entrano ripiegate per sito (decisione dell'owner, D-202),
   in una busta DATI_PAGINA sotto le altre: quante, quando, le ricerche fatte sul sito e gli ultimi tre titoli; di una
   delicata solo il sito, di una della rete di casa solo il numero, deciso nel main prima di scrivere il blocco. Oltre
-  trenta siti si dice quante pagine mancano. Si scrivono la prima volta e restano quelle (un evento in ritardo, un
-  titolo che arriva dopo, non riscrive un messaggio già mandato); si rifanno dopo una cancellazione e quando una
-  loro pagina diventa delicata o della rete di casa. Una scheda mostrata col titolo che diventa delicata rifà la
-  fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
+  trenta siti si dice quante pagine mancano. Si scrivono quando il messaggio parte e restano quelle (#1562.2): un evento
+  in ritardo, un titolo che arriva dopo, un cambio rimesso com'era entro due minuti, il limite dei giorni che passa, una
+  cancellazione d'altro non le ricalcolano. Ne esce solo quella cancellata (#868.1: una pagina tolta, un accaduto di
+  una chat tolta o di un periodo cancellato, `tolto` in `ilFilo.js`), e una pagina diventata delicata o della rete di
+  casa perde il titolo; l'interruttore delle pagine le rifà tutte. Una scheda mostrata col titolo che diventa delicata
+  rifà la fotografia: il titolo esce dal CONTESTO e dai messaggi già mandati.
 - **Quello che esce dal tratto esce compattato** (#1563, SPEC-CONTESTO fase 4; logica in `src/shared/filoCompattazione.js`,
   disco e porte in `src/main/services/compattazioneFilo.js`). Prima di ogni richiesta della chat, anche a metà di un
   giro di strumenti, si stima la richiesta intera: oltre la soglia (70.000 token di serie, `contestoFilo.soglia`) il
@@ -62,7 +64,7 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   compattato (`ts` su ogni fonte, rinnovato a ogni rilettura), e da un pezzo sospetto le memorie aspettano nel
   quaderno, con un avviso nella cornice; una lettura è sospetta con la regola della sicurezza della chat (senza fonte,
   pulita). Le memorie che la compattazione scrive o propone citano le righe da cui nascono e portano quei messaggi come
-  fonti, come le lezioni: il quaderno ne fa il salto al punto del filo, e una riga tolta dall'utente non torna dallo
+  fonti, come quelle di memoria(scrivi), e dicono in quale memoria vanno (`argomento`): il quaderno ne fa il salto al punto del filo, e una riga tolta dall'utente non torna dallo
   stesso tratto (`tornaDaTolta`), nemmeno con «Tienila in memoria». Una conversazione o una pagina cancellata porta via
   subito le righe del diario nate da lei, anche dal disco (la pagina al primo avviso del filo, `dimenticaPagine`); una
   conversazione nascosta le tiene, fuori dal CONTESTO finché non torna.
@@ -86,6 +88,12 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   adesso nella scheda (`inVista`), e davanti restano tutte e sole quelle. Scambio richiuso, conversazione chiusa,
   `/clear`, ricarica o un'altra scheda la tolgono senza un avviso da consumare, e lì il tratto riparte una volta. Due
   turni in corso insieme fanno due richieste diverse, e quella dopo ne continua al più una: lì si paga una riscrittura.
+- **Un turno mandato non cambia più** (#1562.1, sentinella `tests/unit/turniPassatiStabili.test.mjs`: la richiesta del
+  turno N è il prefisso esatto di quella del turno N+1). La resa di una risposta si tiene dalla prima volta: non dipende
+  dalla scheda da cui si scrive né da quanti messaggi sono passati, e la rifà solo una cancellazione che la tocca. Un
+  esito arrivato dopo (un sì o un no nel popup, la pagina aperta che si sposta da sé su un sito bloccato) non riscrive
+  il giro: entra una volta, in testa alla domanda dopo («Dopo la tua risposta […]»). Una risposta interrotta o fermata che
+  la scheda manda in coda resta dopo il messaggio dietro cui è partita finché lui è nel tratto.
 - **Verso Claude il ragionamento parte solo col prefisso con cui è nato** (#1552). Sui conti Anthropic nati dal
   31/08/2026 un blocco di ragionamento con davanti un system, strumenti o messaggi diversi da quelli della sua nascita
   fa rifiutare la richiesta, e via OpenRouter la chiave dell'owner ripiega in silenzio sui crediti del router. Ogni
@@ -107,7 +115,8 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
 - **Le immagini mandate in chat tornano col loro messaggio** (#1166), finché sono in memoria, dalle più nuove: al
   più sedici e 24 milioni di caratteri per richiesta (sotto i limiti dei fornitori); per i tetti in token una pesa
   1.500 token, non i caratteri del data URL. Oltre i tetti si scende di un quarto, come per i token, e il taglio si tiene
-  finché basta: una foto nuova non riscrive il tratto a ogni messaggio. Stanno in memoria, mai su disco, e se ne vanno con la loro chat. Quando
+  finché basta: una foto nuova non riscrive il tratto a ogni messaggio. Un messaggio con più foto del tetto parte già con
+  le prime sedici e la nota sulle altre, come lo rimanderà il tratto (#1562.2). Stanno in memoria, mai su disco, e se ne vanno con la loro chat. Quando
   non tornano (vecchie, oltre i tetti, Filo riaperto, modello che le rifiuta) al loro posto c'è una nota: quante
   erano, e che quello che il modello ne ha scritto l'aveva letto da lì. Senza, al turno dopo diceva di non vederle e
   ritrattava letture giuste. Un modello che rifiuta le immagini dei turni passati (solo testo, una per richiesta)
@@ -137,9 +146,12 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
   modello perdono le conversazioni e le pagine che il filo non ha più, dal messaggio dopo e in ogni scheda (la
   rilettura dice che è stata cancellata, la ricerca quanti risultati). Una regola sola quando si compone il
   contesto, sulle copie (memoria, storia della scheda, giro di un turno, ricordi nella domanda, cose successe): vale per
-  ogni strada che cancella. Un giro con dentro qualcosa che non c'è più torna come risposta sola, ripulita; così
-  anche uno il cui esito la scheda ha visto cambiare dopo il turno (un sì nel popup, la pagina aperta che si sposta da
-  sé su un sito bloccato): il giro lo darebbe com'era.
+  ogni strada che cancella. Un giro con dentro qualcosa che non c'è più torna come risposta sola, ripulita. Un esito
+  che la scheda ha visto cambiare dopo il turno no: il giro resta, la novità arriva in coda (sopra). Una riga di
+  memoria cancellata per sempre segue la stessa regola (#3267): esce dalle azioni sulla memoria, dagli eventi e dal
+  ragionamento che la nomina, e i messaggi della chat restano. Le righe cancellate si tengono solo finché Filo è
+  aperto, quanto le copie che ripuliscono; il file del filo non lo tocca (#3532). Sentinella
+  `tests/unit/memoriaNeiTurniPassati.test.mjs`.
 - **Il tetto in token cede alla finestra del modello**: se il fornitore rifiuta la richiesta perché supera la finestra
   del modello della chat, il tratto si stringe quanto dicono le misure del rifiuto (senza misure, a metà) e lo stesso
   giro riparte; il tetto che ha retto vale per i turni dopo con quel modello (in memoria). Si stringe prima la parte
@@ -156,7 +168,7 @@ la lettura del filo e la fotografia del CONTESTO in `src/main/services/contestoF
 - **Le chat delle app entrano come una riga** all'ora in cui sono cominciate, mai lo scambio: vedi
   [Il filo cresce solo in coda](il-filo-cresce-solo-in-coda-e-cancellare-e-un-evento.md), § chat delle altre app.
 
-- **Chi non ha il filo davanti lo riceve in breve**: la home e il creatore di lezioni hanno nello stato le
+- **Chi non ha il filo davanti lo riceve in breve**: la home ha nello stato le
   CONVERSAZIONI RECENTI (ultime 24 ore, al più quaranta messaggi, il taglio dichiarato). La chat no: ha il tratto.
 
 ## Perché così

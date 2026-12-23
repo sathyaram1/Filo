@@ -1,4 +1,4 @@
-// Pareri LLM e auto-tag del deck builder (DECK-BUILDER-SPEC.md §6-§7), parte I/O.
+// Pareri LLM e auto-tag del deck builder (docs/DECK-BUILDER-SPEC.md §6-§7), parte I/O.
 // La logica pura (staleness, parsing, piano di tagging) sta in SN_DECK_OPINIONS.
 // Economia §6.3: mai chiamate spontanee, e un batch è UNA sola chiamata LLM.
 
@@ -6,6 +6,7 @@
   'use strict';
 
   const crypto = require('node:crypto');
+  require('../../shared/numeri.js');
 
   const { STORAGE_KEYS, ACTIONS, PROMPTS } = global.SN_CONST;
   const P = global.SN_DECK_OPINIONS;
@@ -97,7 +98,7 @@
   // La carta come la vede il giudice della ricerca (§4.1): anche i dati che un criterio può citare, forza e prezzo.
   function judgeCardBody(card) {
     const pt = card.power || card.toughness ? `forza/costituzione ${card.power || '?'}/${card.toughness || '?'}` : '';
-    const price = Number.isFinite(card.priceEur) ? `prezzo ${card.priceEur.toFixed(2).replace('.', ',')} €` : 'prezzo sconosciuto';
+    const price = Number.isFinite(card.priceEur) ? `prezzo ${globalThis.SN_NUMERI.euro(card.priceEur)}` : 'prezzo sconosciuto';
     return [
       card.name,
       card.manaCost ? `costo ${card.manaCost}` : '',

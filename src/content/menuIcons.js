@@ -77,7 +77,7 @@
     const aiuto = Disp.aspettoAiuto({ ...stato, risposta: !!stato.nonLetta });
     const spento = !deps.aiutoAcceso();
     const reg = {
-      help: { id: 'help', icon: I(spento ? 'help' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
+      help: { id: 'help', icon: I(spento ? 'filoLogo' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
     };
     // Un'icona che il main non ha descritto (del solo owner, o lui non ha risposto) non si disegna.
     for (const [id, f] of Object.entries(finestra)) {
@@ -269,15 +269,19 @@
       const stessa = s.verbo && tutte.find((v) => v.verbo === s.verbo);
       if (!stessa) { restano.push(s); continue; }
       const scritta = { label: s.label, onClick: s.onClick, bersaglio: s.bersaglio, ...misura(s) };
-      if (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
-        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05)) {
+      // Un'azione su tutto l'elemento senza contorno («Chiedi a Filo» generico): la voce che la pagina scrive per il suo
+      // elemento sa di cosa chiedere, e prende lei il clic.
+      const suTutto = stessa.oggettoChiave === 'elemento' && !(area(stessa.bersaglio) > 0);
+      if (!suTutto && (stessa.oggettoChiave === 'selezione' || stessa.valore || stessa.cronologia || typeof stessa.acceso === 'boolean'
+        || !(area(s.bersaglio) > 0 && area(s.bersaglio) <= area(stessa.bersaglio) * 1.05))) {
         stessa.varianti = [...(stessa.varianti || []), scritta, ...(s.varianti || [])];
         continue;
       }
       const generica = { label: stessa.label, onClick: stessa.onClick, bersaglio: stessa.bersaglio, disabled: !!stessa.disabled, ...misura(stessa) };
       for (const lista of [inFila, inAltro]) { const i = lista.indexOf(stessa); if (i >= 0) lista.splice(i, 1); }
+      // Il nome è di chi prende il clic: «Condividi» su un'icona che copia mentirebbe (#3069.2).
       restano.push({
-        ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), oggetto: s.oggetto || '', oggettoChiave: 'scritta',
+        ...stessa, ...scritta, ...(s.azione ? {} : { azione: undefined }), nome: s.nome, oggetto: s.oggetto || '', oggettoChiave: 'scritta',
         disabled: !!s.disabled, tieneAperto: false, tasti: s.tasti || '', nota: s.nota || '', varianti: [generica, ...(stessa.varianti || []), ...(s.varianti || [])],
       });
     }
@@ -301,6 +305,7 @@
       icon: global.SN_ICONS.plus(16),
       label: I18n.t('menu_overflow'),
       nome: I18n.t('menu_overflow'),
+      labelAperto: I18n.t('menu_overflow_aperto'),
     }];
     return { items, inAltro, vuota: !griglia.length && !inAltro.length };
   }

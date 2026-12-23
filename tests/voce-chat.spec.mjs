@@ -33,7 +33,8 @@ async function prepara(app, { tema = 'light' } = {}) {
       models: { ...globalThis.SN_TEST_MODELS.models, [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
       theme: t,
-      dictation: { autoSend: true },
+      // Qui si prova l'invio: la ripulitura col suo modello finto sta in tests/dettatura-ripulita.spec.mjs (#1369).
+      dictation: { autoSend: true, ripulisci: false },
     });
     globalThis.__trascrizioni = 0;
     globalThis.SN_PROVIDER_OPENROUTER.transcribe = async ({ audioBase64 }) => {

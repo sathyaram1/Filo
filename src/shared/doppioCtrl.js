@@ -5,7 +5,6 @@
   'use strict';
 
   const SOGLIA_LIMITI = Object.freeze([150, 1500]);
-  const SOGLIA_DI_SERIE = 400;
   // Un tocco tenuto più a lungo di così non è un tocco: è un Ctrl lasciato andare senza usarlo.
   const TENUTA_MIN_MS = 500;
 
@@ -17,7 +16,7 @@
     { id: 'registra', lettera: 'r', titolo: 'Registra schermo', nomi: ['registra', 'registra schermo', 'registra lo schermo', 'registrazione', 'video dello schermo'] },
     { id: 'tema', lettera: 'd', titolo: 'Tema chiaro o scuro', nomi: ['tema', 'tema chiaro o scuro', 'tema scuro', 'tema chiaro', 'scuro', 'chiaro'] },
     { id: 'schermoIntero', lettera: 'f', titolo: 'Schermo intero', nomi: ['schermo intero', 'tutto schermo', 'fullscreen'] },
-    { id: 'aiuto', lettera: 'h', titolo: 'Aiuto', nomi: ['aiuto', 'chat', 'chiama filo', 'filo'] },
+    { id: 'aiuto', lettera: 'h', titolo: 'Chiedi a Filo', nomi: ['aiuto', 'chiedi a filo', 'chat', 'chiama filo', 'filo'] },
     { id: 'muto', lettera: 'm', titolo: 'Muto', nomi: ['muto', 'silenzio', 'volume', 'muto del computer'] },
     { id: 'pausa', lettera: 'p', titolo: 'Pausa o riprendi', nomi: ['pausa', 'riprendi', 'pausa o riprendi', 'musica', 'play'] },
     { id: 'leggi', lettera: 'l', titolo: 'Leggi ad alta voce', nomi: ['leggi', 'leggi ad alta voce', 'ad alta voce', 'lettura'] },
@@ -59,10 +58,11 @@
     return m ? m[1].toLowerCase() : '';
   }
 
+  // Un valore illeggibile torna a quello di serie, che sta solo fra le impostazioni di serie (constants.js).
   function sogliaMs(v) {
     const n = Math.round(Number(v));
     const [min, max] = SOGLIA_LIMITI;
-    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : SOGLIA_DI_SERIE;
+    return Number.isFinite(n) && v !== null && v !== '' && typeof v !== 'boolean' ? Math.max(min, Math.min(max, n)) : global.SN_CONST.DEFAULT_SETTINGS.doppioCtrl.sogliaMs;
   }
 
   // Le scelte dell'utente sono solo le differenze dalla serie, [{ azione, lettera | '' }]: un'azione nuova di serie arriva
@@ -247,7 +247,7 @@
   }
 
   global.SN_DOPPIO_CTRL = {
-    AZIONI, SOGLIA_LIMITI, SOGLIA_DI_SERIE, TENUTA_MIN_MS,
+    AZIONI, SOGLIA_LIMITI, TENUTA_MIN_MS,
     catalogo, azione, lettera, daTasto, sogliaMs, scelte, normalizza, voci, diLettera, ordinate, assegna, risolvi,
     etichetta, descrivi, daTesto, riconoscitore,
   };

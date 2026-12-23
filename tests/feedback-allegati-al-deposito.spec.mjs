@@ -1,6 +1,6 @@
 // #1518 — il deposito degli allegati accetta solo il blob cifrato dall'app: tipo opaco, estensione
 // fissa, nessun metadato. Qui il riquadro del feedback, col deposito finto che applica le regole
-// pubblicate (storage.rules): un'immagine e un .txt arrivano e la dashboard li riapre; un .zip no.
+// pubblicate (storage.rules): un'immagine e un .txt arrivano e Gestione li riapre; un .zip no.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -117,7 +117,7 @@ function allegatiDelDocumento(doc) {
   return { images, files };
 }
 
-test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashboard li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
+test('un’immagine e un .txt arrivano nel deposito come blob cifrati e Gestione li riapre; un .zip non parte', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const chiavi = await coppiaDiProva();
   await depositoConLeRegole(app, chiavi);
@@ -158,17 +158,17 @@ test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashb
   expect(images).toHaveLength(1);
   expect(files).toEqual([expect.objectContaining({ name: 'note.txt', type: 'text/plain' })]);
 
-  // La dashboard di chi riceve le segnalazioni li riapre, dal main vero: scarico col codice e decifratura.
+  // Gestione, per chi riceve le segnalazioni, li riapre dal main vero: scarico col codice e decifratura.
   await app.evaluate(async () => {
     const Module = process.getBuiltinModule('module');
     const path = process.getBuiltinModule('path');
     const req = Module.createRequire(path.join(process.cwd(), 'src', 'main', 'main.js'));
     req('./auth/google-auth').isAdmin = () => true;
   });
-  const dash = await openTab('filo://feedback/feedback.html');
-  await dash.waitForFunction(() => !!(window.SN_FEEDBACK && window.filo && window.filo.message));
+  const dash = await openTab('filo://manage/manage.html');
+  await dash.waitForFunction(() => !!(window.__mgTest && window.__mgTest.whenReady && window.filo && window.filo.message));
+  await dash.evaluate(() => window.__mgTest.whenReady());
   await dash.evaluate(({ fb }) => {
-    window.SN_FEEDBACK.list = async () => [fb];
     window.__decifrati = [];
     const orig = window.filo.message.bind(window.filo);
     window.filo.message = async (msg) => {
@@ -177,24 +177,19 @@ test('un’immagine e un .txt arrivano nel deposito come blob cifrati e la dashb
       if (msg && msg.type === 'feedback_decrypt_image') window.__decifrati.push({ url: msg.url, mime: msg.mime || '', r });
       return r;
     };
-  }, { fb: { _id: 'doc-1518', status: 'todo', text: 'Il salvataggio non risponde', images, files, createdAt: new Date().toISOString() } });
-  await app.evaluate(async ({ webContents }) => {
-    for (const wc of webContents.getAllWebContents()) {
-      let url = '';
-      try { url = wc.getURL(); } catch (_) {}
-      if (url.includes('feedback')) {
-        wc.send('filo:broadcast', { type: 'auth_changed', signedIn: true, isAdmin: true, profile: { email: 'owner@esempio.invalid' } });
-      }
-    }
-  });
-  await expect(dash.locator('#adminBanner')).toBeHidden({ timeout: 8_000 });
-  await dash.locator('#refresh').click();
-  await dash.locator('[data-tab="queue"]').click();
+    window.__mgTest.setAdmin(true);
+    window.__mgTest.setData([fb]);
+    window.__mgTest.setTab('queue');
+    window.__mgTest.openDetail(fb._id);
+  }, { fb: {
+    _id: 'doc-1518', seq: 1518, subSeq: 0, status: 'todo', statusPublic: 'open', name: 'Il salvataggio non risponde',
+    text: 'Il salvataggio non risponde', clientId: 'tester@example.com', images, files, createdAt: new Date().toISOString(),
+  } });
 
-  const img = dash.locator('.fb-card .fb-imgs img').first();
-  await expect(img).toHaveAttribute('src', `data:image/png;base64,${PNG_1x1.toString('base64')}`, { timeout: 10_000 });
+  const img = dash.locator('.mg-bubble--user .mg-bubble-imgs img').first();
+  await expect(img).toHaveJSProperty('src', `data:image/png;base64,${PNG_1x1.toString('base64')}`, { timeout: 10_000 });
 
-  await dash.locator('.fb-card a.fb-file').first().click();
+  await dash.locator('a.mg-file-link').first().click();
   await expect.poll(() => dash.evaluate(() => window.__decifrati.filter((x) => x.mime === 'text/plain').length), { timeout: 10_000 }).toBe(1);
   const doc = await dash.evaluate(() => window.__decifrati.find((x) => x.mime === 'text/plain'));
   expect(doc.r.ok, JSON.stringify(doc.r)).toBe(true);

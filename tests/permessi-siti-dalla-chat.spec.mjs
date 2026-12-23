@@ -2,7 +2,8 @@
 // chiedendolo a Filo: «quali siti possono usare il microfono?» risponde il vero, «togli il microfono a meet.google.com»
 // lo toglie davvero e la pagina Sicurezza aperta lo mostra. Le risposte si mettono nel file prima dell'avvio.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

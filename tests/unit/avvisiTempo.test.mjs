@@ -297,16 +297,93 @@ test('conferma(): ogni «Copiato» dura quello che dicono le Preferenze, qualunq
   }
 });
 
-test('nessuna conferma «Copiato» sceglie un tempo suo', () => {
+// #1877.3: un avviso con «Annulla» o una conferma di copia che chiedeva un tempo suo restava più di quanto promettono le
+// Preferenze (la segnalazione automatica 16 s, l'eccezione di un sito 20 s, «Copiato» in Gestione 9 s contro 4,4).
+test('una conferma di copia e un avviso con «Annulla» durano quello che dicono le Preferenze, qualunque tempo chiedano', () => {
+  const notif = { durationSec: 10 };
+  const promesso = A.esempi(notif);
+  const annulla = [{ label: 'Annulla', verbo: 'cancel' }];
+  for (const s of [5, 8, 10, 12, 20]) {
+    assert.equal(A.durata(s * 1000, { sec: 10, pulsante: true, azioni: annulla }), promesso.pulsante, `«Annulla» chiesto a ${s} s`);
+  }
+  assert.equal(A.durata(undefined, { sec: 10, azioni: [{ etichetta: 'Annulla' }] }), promesso.pulsante, 'l’etichetta delle pagine vale come label');
+  assert.equal(A.durata(0, { sec: 10, azioni: annulla }), 0, 'chi chiede che resti, resta');
+  assert.equal(A.durata(20000, { sec: 10, pulsante: true, azioni: [{ label: 'Collega' }] }), 40000, 'un altro pulsante tiene il tempo suo');
+  for (const [testo, ms] of [['Copiato', 4500], ['Indirizzo copiato', 2600], ['Link copiato', 1800], ['Colore copiato: #a0b1c2', 2500],
+    ['Copiato negli appunti, salvataggio in corso…', 3000], ['#123 copiato.', 4500], ['Novità della 1.2.3 copiate', 2600], ['Non copiato', 2200]]) {
+    assert.equal(A.durata(ms, { sec: 10, testo }), promesso.breve, `«${testo}» chiesto a ${ms} ms`);
+  }
+  assert.equal(A.durata(2200, { sec: 10, testo: 'Il link non si è copiato: riprova.' }), 4400, 'un errore non è una conferma');
+  assert.equal(A.durata(4500, { sec: 10, testo: 'Salvato' }), 9000, 'gli altri tengono il tempo loro');
+  assert.equal(A.durata(15000, { sec: 10, pulsante: true, testo: 'Copiato' }), 30000, 'con un pulsante non è più una conferma breve');
+  try {
+    A.imposta({ durationSec: 10, breviSec: 3, pulsanteSec: 9 });
+    assert.equal(A.durata(4500, { testo: 'Copiato' }), 3000, 'la durata propria delle conferme vale anche qui');
+    assert.equal(A.durata(10000, { pulsante: true, azioni: annulla }), 9000);
+  } finally {
+    A.imposta({ durationSec: 5, breviSec: null, pulsanteSec: null });
+  }
+});
+
+test('nessuna conferma di copia sceglie un tempo suo: ogni pila passa a SN_AVVISI quello che mostra', () => {
   const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  // Chi calcola un tempo senza dire cosa mostra, col perché.
+  const senzaTesto = {
+    'src/renderer/shell.js': ['durata(undefined, notifConfig.durationSec)'], // il tempo di lettura dell'angolo, non un avviso
+    'src/pages/manage/manageRicorrenti.js': ['durata(8000)'], // l'esito «Creato.» o «Salvato.» di una riga
+    'src/content/actions.js': ['tempoAvviso(AUTO_CLOSE_MS'], // la conferma del salvataggio che chiude la scheda
+  };
+  const argomenti = (src, i) => {
+    let p = 0;
+    for (let j = src.indexOf('(', i); j < src.length; j++) {
+      if (src[j] === '(') p++;
+      else if (src[j] === ')' && --p === 0) return src.slice(i, j + 1);
+    }
+    return src.slice(i);
+  };
   const trovati = [];
   for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content')), ...visita(join(ROOT, 'src/shared'))]) {
     if (f.endsWith('avvisiTempo.js')) continue;
+    const rel = f.slice(ROOT.length + 1).replace(/\\/g, '/');
     const src = readFileSync(f, 'utf8');
-    if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: aTempo con etichetta`);
-    if (/COPIATO_MS|showToast\??\.?\(\s*'Copiat[oa]'\s*,\s*\{\s*duration/.test(src)) trovati.push(`${f.slice(ROOT.length + 1)}: un tempo suo per «Copiato»`);
+    if (/etichetta:\s*true/.test(src) && /aTempo\(/.test(src)) trovati.push(`${rel}: aTempo con etichetta`);
+    if (/COPIATO_MS/.test(src)) trovati.push(`${rel}: un tempo suo per «Copiato»`);
+    for (const m of src.matchAll(/SN_AVVISI\.durata\(|(?<!function )\btempoAvviso\(/g)) {
+      const chiamata = m[0].replace(/^SN_AVVISI\./, '').slice(0, -1) + argomenti(src, m.index + m[0].length - 1);
+      if (/\b(testo|azioni)\b/.test(chiamata)) continue;
+      if ((senzaTesto[rel] || []).some((s) => chiamata.startsWith(s))) continue;
+      trovati.push(`${rel}: ${chiamata.slice(0, 80)} non dice cosa mostra`);
+    }
   }
-  assert.deepEqual(trovati, [], 'passa da SN_AVVISI.conferma o SN_AVVISI.tempoConferma');
+  assert.deepEqual(trovati, [], 'passa { testo, azioni } a SN_AVVISI.durata, o SN_AVVISI.conferma per un testo scritto su un pulsante');
+});
+
+// La regola riconosce una conferma di copia dalle sue parole: una scritta in un altro modo passerebbe col tempo di chi la
+// manda. Ogni frase con «copiato» nelle traduzioni e nel codice delle pagine o è una conferma riconosciuta o sta qui sotto.
+test('ogni conferma di copia scritta in Filo, anche dalle traduzioni, è riconosciuta come tale', () => {
+  require(join(ROOT, 'src', 'shared', 'i18n.js'));
+  const { STRINGS } = globalThis.SN_I18N;
+  const nonConferme = new Set([
+    'vuole leggere quello che hai copiato', // la domanda di un sito che vuole leggere gli appunti
+  ]);
+  const trovati = [];
+  for (const [k, v] of Object.entries(STRINGS)) {
+    if (typeof v !== 'string' || !/_cop(ied|y)/.test(k) || /fail/.test(k) || !/copiat[oaie]/i.test(v)) continue;
+    if (!A.eCopia(v)) trovati.push(`i18n ${k}: «${v}»`);
+  }
+  const visita = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? visita(join(dir, d.name)) : d.name.endsWith('.js') ? [join(dir, d.name)] : []));
+  for (const f of [...visita(join(ROOT, 'src/pages')), ...visita(join(ROOT, 'src/renderer')), ...visita(join(ROOT, 'src/content'))]) {
+    for (const riga of readFileSync(f, 'utf8').split('\n')) {
+      if (/^\s*(\/\/|\*)/.test(riga)) continue;
+      for (const m of riga.matchAll(/(['`])([^'`]{0,80}?copiat[oaie][^'`]{0,80}?)\1/gi)) {
+        const testo = m[2];
+        if (/^[\w-]+$/.test(testo) && testo.includes('-')) continue; // una classe CSS
+        if (nonConferme.has(testo) || A.eCopia(testo)) continue;
+        trovati.push(`${f.slice(ROOT.length + 1)}: «${testo}»`);
+      }
+    }
+  }
+  assert.deepEqual(trovati, [], 'riscrivi la conferma come «… copiato» (al più tre parole prima), o mettila fra le non conferme col perché');
 });
 
 test('esempi(): quello che le Preferenze dicono accanto al campo', () => {
@@ -474,5 +551,133 @@ test('aTempo(): una conferma scritta su un pulsante torna anche con la durata 0,
     assert.equal(tornata, 1);
   } finally {
     A.imposta({ durationSec: 5 });
+  }
+});
+
+// #1477.1 — Oltre il tetto nessun avviso si perde: le più vecchie aspettano col tempo fermo dietro un «+N», nella barra,
+// nelle pagine web e nell'editor, con una regola sola.
+test('inAttesa(): oltre il tetto aspettano le più vecchie, e aperta la pila resta aperta solo finché sono oltre', () => {
+  assert.deepEqual(A.inAttesa(3, 4, false), { attesa: 0, aperta: false });
+  assert.deepEqual(A.inAttesa(4, 4, true), { attesa: 0, aperta: false });
+  assert.deepEqual(A.inAttesa(6, 4, false), { attesa: 2, aperta: false });
+  assert.deepEqual(A.inAttesa(6, 4, true), { attesa: 0, aperta: true });
+  assert.deepEqual(A.inAttesa(0, 5, true), { attesa: 0, aperta: false });
+});
+
+function nodoFinto(doc, tag) {
+  return {
+    tagName: tag, ownerDocument: doc, parentNode: null, children: [], dataset: {}, hidden: false, title: '', textContent: '',
+    className: '', type: '', asc: {},
+    get firstChild() { return this.children[0] || null; },
+    addEventListener(t, fn) { (this.asc[t] ||= []).push(fn); },
+    appendChild(c) { return this.insertBefore(c, null); },
+    insertBefore(c, rif) {
+      if (c.parentNode) c.remove();
+      const i = rif ? this.children.indexOf(rif) : -1;
+      if (i < 0) this.children.push(c); else this.children.splice(i, 0, c);
+      c.parentNode = this;
+      return c;
+    },
+    remove() { const p = this.parentNode; if (!p) return; p.children.splice(p.children.indexOf(this), 1); this.parentNode = null; },
+    contains(x) { for (let y = x; y; y = y.parentNode) if (y === this) return true; return false; },
+    clic(isTrusted = true) { for (const fn of this.asc.click || []) fn({ isTrusted, stopPropagation() {}, preventDefault() {} }); },
+  };
+}
+
+function pilaDiProva(max = 4) {
+  const doc = { createElement: (t) => nodoFinto(doc, t.toUpperCase()) };
+  const host = nodoFinto(doc, 'DIV');
+  const chiusi = [];
+  const p = A.pila({
+    max,
+    host: () => host,
+    vive: () => host.children.filter((c) => c.tagName === 'AVVISO'),
+    chiudi: (el) => { chiusi.push(el); el.remove(); p.disponi(); },
+    classe: 'prova',
+  });
+  const tempi = new Map();
+  const mostra = () => {
+    const el = nodoFinto(doc, 'AVVISO');
+    const t = { fermi: 0, ripartiti: 0 };
+    tempi.set(el, t);
+    A.attesa(el, { ferma: () => { t.fermi++; }, riparti: () => { t.ripartiti++; } });
+    host.appendChild(el);
+    p.disponi();
+    return el;
+  };
+  const avvisi = () => host.children.filter((c) => c.tagName === 'AVVISO');
+  const testa = () => host.children.find((c) => c.className === 'prova-testa') || null;
+  const tasto = (n) => (testa() ? testa().children.find((b) => b.dataset.pila === n) : null);
+  const inAttesa = () => avvisi().filter((c) => c.dataset.snAttesa === '1');
+  return { host, p, mostra, avvisi, testa, tasto, tempi, chiusi, inAttesa };
+}
+
+test('pila(): sei avvisi col tetto a quattro restano tutti, i due più vecchi aspettano col tempo fermo dietro «+2»', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  assert.equal(P.avvisi().length, 6, 'nessun avviso oltre il tetto si perde');
+  assert.deepEqual(P.inAttesa(), sei.slice(0, 2));
+  assert.deepEqual(sei.map((el) => P.tempi.get(el).fermi), [1, 1, 0, 0, 0, 0]);
+  assert.equal(P.host.firstChild, P.testa(), 'il «+N» sta in cima alla pila');
+  assert.equal(P.tasto('altre').textContent, '+2 avvisi');
+  assert.equal(P.tasto('altre').title, 'Mostra tutti');
+  assert.equal(P.tasto('altre').hidden, false);
+  assert.equal(P.tasto('riduci').hidden, true);
+  assert.equal(P.tasto('tutti').hidden, true);
+});
+
+test('pila(): il «+N» li mostra tutti, aperta ha Riduci e Chiudi tutti, e un clic finto non fa niente', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  P.tasto('altre').clic(false);
+  assert.equal(P.inAttesa().length, 2, 'un clic fabbricato dal sito apre la pila');
+  P.tasto('altre').clic();
+  assert.equal(P.inAttesa().length, 0);
+  assert.deepEqual(sei.slice(0, 2).map((el) => P.tempi.get(el).ripartiti), [1, 1], 'entrati, il loro tempo parte');
+  assert.equal(P.tasto('altre').hidden, true);
+  assert.equal(P.tasto('riduci').hidden, false);
+  assert.equal(P.tasto('tutti').hidden, false);
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Riduci', 'Chiudi tutti']);
+  P.tasto('riduci').clic();
+  assert.deepEqual(P.inAttesa(), sei.slice(0, 2));
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Mostra tutti', 'Chiudi tutti']);
+});
+
+test('pila(): chiuso un avviso entra il più recente di quelli che aspettano, e «Chiudi tutti» li toglie tutti', () => {
+  const P = pilaDiProva();
+  const sei = Array.from({ length: 6 }, () => P.mostra());
+  sei[5].remove();
+  P.p.disponi();
+  assert.deepEqual(P.inAttesa(), [sei[0]]);
+  assert.equal(P.tempi.get(sei[1]).ripartiti, 1);
+  assert.equal(P.tasto('altre').textContent, '+1 avviso');
+  P.tasto('altre').clic();
+  P.tasto('tutti').clic();
+  assert.equal(P.avvisi().length, 0);
+  assert.equal(P.chiusi.length, 5, 'Chiudi tutti chiude anche quelli che aspettavano');
+  assert.equal(P.testa(), null, 'vuota, la pila non ha più la testa');
+  assert.deepEqual(P.p.comandi(), []);
+});
+
+test('pila(): sotto il tetto niente testa, e il tasto destro trova la pila di un avviso', () => {
+  const P = pilaDiProva();
+  const uno = P.mostra();
+  P.mostra();
+  assert.equal(P.testa(), null);
+  assert.deepEqual(P.p.comandi().map((c) => c.label), ['Chiudi tutti']);
+  assert.equal(A.pilaDi(uno), P.p);
+  assert.equal(A.pilaDi(nodoFinto(null, 'P')), null);
+  Array.from({ length: 4 }, () => P.mostra());
+  assert.equal(P.p.inTesta(P.tasto('altre')), true);
+  assert.equal(P.p.inTesta(uno), false);
+});
+
+test('le pile della barra, delle pagine web e dell’editor usano la stessa regola, e nessuna butta i più vecchi', () => {
+  const leggi = (f) => readFileSync(join(ROOT, ...f.split('/')), 'utf8');
+  assert.match(leggi('src/renderer/shell.js'), /SN_AVVISI\.inAttesa\(/);
+  for (const f of ['src/content/popup.js', 'src/pages/editor/editor.js']) {
+    const src = leggi(f);
+    assert.match(src, /SN_AVVISI\.pila\(/, `${f}: la pila non passa dalla regola comune`);
+    assert.doesNotMatch(src, /live\.length\s*-\s*(MAX_TOAST_STACK|ED_TOAST_MAX)/, `${f}: oltre il tetto si butta ancora`);
   }
 });

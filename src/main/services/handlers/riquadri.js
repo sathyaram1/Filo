@@ -15,9 +15,37 @@ module.exports = function register(on, ctx) {
     return propria && propria.webContents === sender.wc && propria._filoRiquadri ? propria._filoRiquadri : null;
   };
 
+  // #2259 — Spiegazione e Aiuto aprono la chat della home accanto alla pagina. Da un sito solo dopo un gesto che il main
+  // ha visto su Filo (il tasto, il menu nello strato): un clic sulla pagina, o la scheda aperta da Filo, non bastano.
+  // Mandare la spiegazione spende, e vuole quel gesto appena fatto.
+  on(MSG.CHAT_ACCANTO, async (msg, sender) => {
+    const tabs = sender && sender.tab && sender.win && sender.win._filoTabs;
+    const chat = tabs && tabs.chatAccanto;
+    if (!chat) return { ok: false };
+    // Sulla home e nell'Editor resta la chat della pagina: chi chiede apre la sua.
+    if (!require('../../chatAccanto').alPostoDellAiuto(sender.tab.url)) return { ok: false, qui: false };
+    const P = require('../permessiPagine');
+    const diFilo = /^filo:/i.test(String(sender.tab.url || '')) && sender.interna === true;
+    if (!(diFilo ? P.gestoPerFilo(sender.wc) : P.gestoSuFilo(sender.wc))) return { ok: false, error: 'gesto' };
+    const op = msg && msg.op;
+    if (op === 'chiudi') return chat.chiudi();
+    if (op === 'alterna') return chat.alterna();
+    const r = msg && msg.riferimento && typeof msg.riferimento === 'object' ? msg.riferimento : null;
+    const spiega = !!(msg && msg.spiega === true && r && P.gestoSuFilo(sender.wc, 5000));
+    return chat.apri({ riferimento: r, spiega });
+  });
+  on(MSG.CHAT_ACCANTO_CHIUDI, async (msg, sender) => {
+    const chat = sender && sender.accanto && sender.win && sender.win._filoTabs && sender.win._filoTabs.chatAccanto;
+    return chat ? chat.chiudi() : { ok: false };
+  });
+
   on(MSG.RIQUADRO_APRI, async (msg, sender) => {
     const r = stratiDi(sender);
     return r ? r.apri(sender, msg) : { ok: false };
+  });
+  on(MSG.RIQUADRI_PREPARA, async (msg, sender) => {
+    const r = stratiDi(sender);
+    return { ok: !!(r && r.prepara(sender.wc)) };
   });
 
   // L'Aiuto nello strato e la pagina sotto (#1509.3): lo strato chiede, la pagina risponde e gli manda i gesti.

@@ -66,13 +66,14 @@
     `<path d="M8 20H6a2 2 0 0 1-2-2v-2"/>` +
     `<rect x="8" y="9" width="8" height="6" rx="0.5" stroke-dasharray="1.4 1.4"/>`;
 
-  // Trascrivi: foglio con righe di testo e una «T» che evoca l'OCR.
+  // Trascrivi: tre barre del suono che diventano tre righe di testo (#3131).
   const transcribe =
-    `<path d="M6 3h8l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/>` +
-    `<path d="M14 3v4h4"/>` +
-    `<path d="M7.5 11h7"/>` +
-    `<path d="M7.5 14h7"/>` +
-    `<path d="M7.5 17h4.5"/>`;
+    `<path d="M4 9.5v5"/>` +
+    `<path d="M7.5 6v12"/>` +
+    `<path d="M11 9v6"/>` +
+    `<path d="M15 8h5.5"/>` +
+    `<path d="M15 12h5.5"/>` +
+    `<path d="M15 16h3.5"/>`;
 
   // Immagine: cornice, sole in alto a sinistra e due montagne in un unico polyline da bordo
   // a bordo (niente segmenti scollegati).
@@ -148,9 +149,11 @@
     `A6.5 6.5 0 0 0 18.20 13.96Z"/>` +
     `<circle cx="12" cy="12" r="2.5"/>`;
 
-  // Pipetta: cap rettangolare perpendicolare all'asse, corpo diagonale fino al tip.
+  // Contagocce: pompetta in alto a destra, ghiera, cannuccia fino alla punta in basso (#3131).
   const colorPicker =
-    `<path d="M14 4l6 6l-3 3l-2-2l-9 9h-3v-3l9-9l-1-1z"/>`;
+    `<path d="M12 6l6 6"/>` +
+    `<path d="M13.8 7.8l3-3a1.7 1.7 0 0 1 2.4 2.4l-3 3"/>` +
+    `<path d="M14 8L6.2 15.8 5 19l3.2-1.2L16 10"/>`;
 
   // Lucchetto: voce «Sicurezza» del menu Impostazioni, e il pannello di destra bloccato aperto (#1433).
   const lock =
@@ -175,13 +178,13 @@
     `<path d="M12 8c-1.4-2.8-5-3.4-5-1.3C7 8 9.6 8 12 8z"/>` +
     `<path d="M12 8c1.4-2.8 5-3.4 5-1.3C17 8 14.4 8 12 8z"/>`;
 
-  // Incognito: tesa del cappello e due lenti tonde. Menu Impostazioni e menu secondario.
+  // Incognito: cappello in alto e occhiali staccati sotto. Menu Impostazioni e menu secondario.
   const incognito =
-    `<path d="M3 13h18"/>` +
-    `<path d="M6 13l1.4-3.8A2.2 2.2 0 0 1 9.5 7.8h5a2.2 2.2 0 0 1 2.1 1.4L18 13"/>` +
-    `<circle cx="8" cy="16.2" r="2.3"/>` +
-    `<circle cx="16" cy="16.2" r="2.3"/>` +
-    `<path d="M10.3 16.2h3.4"/>`;
+    `<path d="M3 10.5h18"/>` +
+    `<path d="M6 10.5l1.4-4.3A2.2 2.2 0 0 1 9.5 4.7h5a2.2 2.2 0 0 1 2.1 1.5L18 10.5"/>` +
+    `<circle cx="7.8" cy="17" r="2.6"/>` +
+    `<circle cx="16.2" cy="17" r="2.6"/>` +
+    `<path d="M10.4 16.6q1.6-1 3.2 0"/>`;
 
   // --- User: testa + spalle (avatar segnaposto per "Accedi"/account).
   const user =
@@ -234,6 +237,10 @@
   const caretDown =
     `<path d="M6 9l6 6 6-6"/>`;
 
+  // --- Tre punti: il menu di una riga (#2396), le stesse voci del suo tasto destro.
+  const puntini =
+    `<path stroke-width="3" d="M5.5 12h.01"/><path stroke-width="3" d="M12 12h.01"/><path stroke-width="3" d="M18.5 12h.01"/>`;
+
   // Modelli AI: tre nodi connessi (rete neurale), da distinguere a occhio dall'ingranaggio.
   const models =
     `<circle cx="12" cy="5" r="2"/>` +
@@ -266,17 +273,19 @@
     `<path d="M12 9.5h.01"/>` +
     `<path d="M15.5 9.5h.01"/>`;
 
-  // --- Leggi ad alta voce: altoparlante che emette due onde sonore.
+  // Leggi ad alta voce: una «A» con le onde della voce; l'altoparlante resta al volume (#3131).
   const readAloud =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 9.5a4 4 0 0 1 0 5"/>` +
-    `<path d="M18 7a7.5 7.5 0 0 1 0 10"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 9.5a4 4 0 0 1 0 5"/>` +
+    `<path d="M18.8 7a7.5 7.5 0 0 1 0 10"/>`;
 
-  // Interrompi lettura: stesso altoparlante con una «X» al posto delle onde.
+  // Ferma lettura: la stessa «A» con la croce al posto delle onde.
   const stopReading =
-    `<path d="M4 9.5v5h3l4.5 3.5v-12L7 9.5H4z"/>` +
-    `<path d="M15.5 10l4 4"/>` +
-    `<path d="M19.5 10l-4 4"/>`;
+    `<path d="M3.5 18L8 6l4.5 12"/>` +
+    `<path d="M5.2 14h5.6"/>` +
+    `<path d="M16 10l4 4"/>` +
+    `<path d="M20 10l-4 4"/>`;
 
   // --- Cronologia: orologio con freccia antioraria (il classico "indietro nel
   //     tempo") + lancette. Usata dall'icona Cronologia della barra laterale.
@@ -285,13 +294,11 @@
     `<path d="M3.5 18v-4h4"/>` +
     `<path d="M12 7.5V12l3 2"/>`;
 
-  // Crediti: moneta forata cinese con un FILO che passa nel foro e risale in un cappio —
-  // i due simboli del prodotto insieme.
+  // Crediti: due monete, la prima con l'«1» (#3131). Copia in ICON_PATHS (src/main/popup-menu.js).
   const credits =
-    `<circle cx="12" cy="13.5" r="7"/>` +
-    `<rect x="9.75" y="11.25" width="4.5" height="4.5" rx="0.5"/>` +
-    `<path d="M12 11.25V5.5"/>` +
-    `<path d="M12 5.5a2 2 0 1 0 0.01 0"/>`;
+    `<circle cx="9" cy="9" r="6"/>` +
+    `<path d="M17.6 10.3A6 6 0 1 1 10.3 17.6"/>` +
+    `<path d="M8 6.8h1.2v4.4"/>`;
 
   // --- Red-team: scudo (sicurezza) con un mirino/bersaglio al centro (l'attacco
   //     che prova a forare le difese). Usata dall'icona Red-team della barra
@@ -308,6 +315,13 @@
   const decks =
     `<rect x="8" y="5" width="10" height="14" rx="1.5"/>` +
     `<path d="M6.5 7.2l-2.9.8 3.1 11 3.4-.9"/>`;
+
+  // Scacchissimi (#1378): un pedone con le antenne, gli scacchi con gli insetti.
+  const scacchissimi =
+    `<circle cx="12" cy="8" r="2.6"/>` +
+    `<path d="M10.7 5.8L9 3.2M13.3 5.8L15 3.2"/>` +
+    `<path d="M9.8 10.6c0 2.8-1.3 5-2.8 7.2h10c-1.5-2.2-2.8-4.4-2.8-7.2"/>` +
+    `<path d="M6 20.5h12"/>`;
 
   // Appunti: foglio con l'angolo piegato e due righe di testo.
   const note =
@@ -437,6 +451,12 @@
     `<path d="M7.5 12.9l2.4 2.4"/>` +
     `<path d="M5.5 14.9l2.4 2.4"/>`;
 
+  // Archivia: la scatola d'archivio col coperchio e la maniglia (#3131); la scopa resta a «pulisci».
+  const archive =
+    `<rect x="3" y="4" width="18" height="4.5" rx="1"/>` +
+    `<path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5"/>` +
+    `<path d="M10 12.5h4"/>`;
+
   // --- Elimina definitivamente: cestino con coperchio.
   const trash =
     `<path d="M4 7h16"/>` +
@@ -451,18 +471,16 @@
     `<path d="M9.5 10l5.5 5.5"/>` +
     `<path d="M13.5 19H20"/>`;
 
-  // Estetica: tavolozza a fagiolo con tre pozzetti ad anello.
+  // Estetica: un rullo da imbianchino (#3131: la tavolozza coi puntini era uguale ai cookie).
   const palette =
-    `<path d="M12 3.5c-4.7 0-8.5 3.6-8.5 8s3.8 8 8.5 8c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8h1.8c2.5 0 4.5-1.8 4.5-4.2C21 6.5 17 3.5 12 3.5z"/>` +
-    `<circle cx="7.5" cy="12" r="1.2"/>` +
-    `<circle cx="9.8" cy="7.8" r="1.2"/>` +
-    `<circle cx="14.5" cy="7" r="1.2"/>`;
+    `<rect x="3.5" y="4" width="14" height="5.5" rx="1.5"/>` +
+    `<path d="M17.5 6.75h2a1 1 0 0 1 1 1v3.5a1 1 0 0 1-1 1H13a1 1 0 0 0-1 1v1.25"/>` +
+    `<rect x="10.25" y="14.5" width="3.5" height="6" rx="1"/>`;
 
-  // --- Comando nel terminale: finestra con il prompt ">_".
+  // Ispeziona: un riquadro col puntatore sopra (#3131). Il prompt «>_» è `run`, «Esegui».
   const terminal =
-    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
-    `<path d="M7 9.5l3 2.5-3 2.5"/>` +
-    `<path d="M12.5 15h5"/>`;
+    `<path d="M11 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/>` +
+    `<path d="M13 13l7.5 2.6-3.2 1.3-1.3 3.2z"/>`;
 
   // --- Da un altro paese: globo (equatore + meridiano).
   const globe =
@@ -547,6 +565,43 @@
   const volumeMute =
     speaker +
     `<path d="M15.5 10l4.5 4"/><path d="M20 10l-4.5 4"/>`;
+
+  // --- I dispositivi Bluetooth (#2395): una serie sola, gli oggetti come si tengono in mano. Il modello sceglie fra
+  // queste (dispositiviVicini.js ICONE), mai un disegno suo.
+  const DISPOSITIVI = {
+    inEar: `<circle cx="7.5" cy="7.5" r="3"/><path d="M9.6 9.6v8.9"/><circle cx="16.5" cy="7.5" r="3"/><path d="M14.4 9.6v8.9"/>`,
+    cuffie: `<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6.5" rx="1.75"/><rect x="17" y="14" width="4" height="6.5" rx="1.75"/>`,
+    cassaPiccola: `<rect x="2.5" y="7.5" width="19" height="10" rx="5"/><circle cx="8.5" cy="12.5" r="2.25"/><circle cx="15.5" cy="12.5" r="2.25"/>`,
+    cassaGrande: `<rect x="6" y="2.5" width="12" height="19" rx="2"/><circle cx="12" cy="15" r="3.5"/><circle cx="12" cy="7" r="1.75"/>`,
+    hifi: `<rect x="2.5" y="7" width="5" height="12" rx="1"/><rect x="16.5" y="7" width="5" height="12" rx="1"/><rect x="9.5" y="11" width="5" height="8" rx="1"/>`
+      + `<circle cx="5" cy="15" r="1.5"/><circle cx="19" cy="15" r="1.5"/><path d="M11 14h2"/>`,
+    telefono: `<rect x="7" y="2.5" width="10" height="19" rx="2.25"/><path d="M11 18.5h2"/>`,
+    tablet: `<rect x="4" y="3" width="16" height="18" rx="2.25"/><path d="M11 18h2"/>`,
+    computer: `<path d="M5 15.5v-9A1.5 1.5 0 0 1 6.5 5h11A1.5 1.5 0 0 1 19 6.5v9"/><path d="M2.5 15.5h19l-1 3h-17z"/>`,
+    auto: `<path d="M5.5 16h-2v-3.5l2-4.3A2 2 0 0 1 7.3 7h8.4a2 2 0 0 1 1.6.8l2.7 3.4.6.4a1 1 0 0 1 .4.8V16h-2.5"/>`
+      + `<path d="M9.5 16h5"/><path d="M5.5 11.5h14"/><circle cx="7.5" cy="16" r="2"/><circle cx="16.5" cy="16" r="2"/>`,
+    orologio: `<rect x="6.5" y="6.5" width="11" height="11" rx="3"/><path d="M9 6.5l.6-4h4.8l.6 4"/><path d="M9 17.5l.6 4h4.8l.6-4"/><path d="M12 9.5V12l1.5 1.5"/>`,
+    tastiera: `<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M6 13.5h.01M18 13.5h.01M9 14h6"/>`,
+    mouse: `<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v2.5"/>`,
+    controller: `<path d="M7 7h10a4.5 4.5 0 0 1 4.4 3.6l.9 4.8a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2a2.6 2.6 0 0 1-4.6-2.1l.9-4.8A4.5 4.5 0 0 1 7 7z"/>`
+      + `<path d="M7.5 9.75v3M6 11.25h3"/><path d="M15.5 10.5h.01M17.5 12h.01"/>`,
+    altro: bluetooth,
+  };
+
+  // --- Le reti Wi-Fi (#2400): dove sta la rete, come la serie dei dispositivi. Il modello sceglie fra queste
+  // (retiWifi.js ICONE); «altro» sono gli archi del Wi-Fi.
+  const RETI = {
+    casa: `<path d="M3.5 11L12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>`,
+    ufficio: `<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 7h.01M12 7h.01M15 7h.01M9 10.5h.01M12 10.5h.01M15 10.5h.01M9 14h.01M15 14h.01"/><path d="M10.5 21v-4h3v4"/>`,
+    hotspot: `<rect x="8" y="8" width="8" height="13" rx="1.75"/><path d="M11 18h2"/><path d="M9 5.25a4.5 4.5 0 0 1 6 0"/><path d="M6.75 3a7.75 7.75 0 0 1 10.5 0"/>`,
+    pubblico: `<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M7.5 3.5v2.5M11 3.5v2.5"/>`,
+    viaggio: `<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10h13"/><path d="M9 13.5h.01M15 13.5h.01"/><path d="M8 17l-2 4M16 17l2 4"/>`,
+    altro: wifi,
+  };
+  // La forza del segnale: gli archi del Wi-Fi, quelli che non arrivano velati (1 tacca: solo il punto).
+  const ARCHI_WIFI = [`<path d="M12 19.25h.01"/>`, `<path d="M8.75 15.75a4.75 4.75 0 0 1 6.5 0"/>`,
+    `<path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>`, `<path d="M2.5 9a14 14 0 0 1 19 0"/>`];
+  const segnale = (tacche) => ARCHI_WIFI.map((a, i) => (i < tacche ? a : a.replace('<path ', '<path opacity=".25" '))).join('');
 
   // --- Regola "sempre da un altro paese": globo con un segnalibro nell'angolo.
   const globePinned =
@@ -673,11 +728,12 @@
     `<path d="M16.5 2.5l4.5 4.5-7.5 7.5-4.5-4.5z"/>` +
     `<path d="M9 10l-3 5.5 2 2 5.5-3"/>` +
     `<path d="M3.5 21h9"/>`;
+  // Forbici coi manici a sinistra e le lame a circa 70 gradi verso destra (#3131).
   const cut =
-    `<circle cx="6" cy="17" r="3"/>` +
-    `<circle cx="18" cy="17" r="3"/>` +
-    `<path d="M8.2 14.8L19 4"/>` +
-    `<path d="M15.8 14.8L5 4"/>`;
+    `<circle cx="6.8" cy="7.6" r="2.8"/>` +
+    `<path d="M9.1 9.25L20.4 17.2"/>` +
+    `<circle cx="6.8" cy="16.4" r="2.8"/>` +
+    `<path d="M9.1 14.75L20.4 6.8"/>`;
   // La fila su un filmato: il triangolo che parte, le due sbarre che fermano, lo schermo con la finestrella nell'angolo.
   const play =
     `<path d="M8 5.5v13l10.5-6.5z"/>`;
@@ -839,10 +895,11 @@
   const cancel =
     `<circle cx="12" cy="12" r="8.5"/>` +
     `<path d="M9 9l6 6"/><path d="M15 9l-6 6"/>`;
+  // Riapri: una finestra con la freccia che torna (#3131: la freccia che usciva dal vassoio era Esporta).
   const reopen =
-    `<path d="M4 13v6h16v-6"/>` +
-    `<path d="M12 15V4"/>` +
-    `<path d="M8 8l4-4 4 4"/>`;
+    `<rect x="3" y="4.5" width="18" height="15" rx="2"/>` +
+    `<path d="M10.5 9L8 11.5l2.5 2.5"/>` +
+    `<path d="M8 11.5h5.5a2.5 2.5 0 0 1 0 5H11"/>`;
   const toggleOn =
     `<rect x="2.5" y="7" width="19" height="10" rx="5"/>` +
     `<circle cx="16.5" cy="12" r="2.5"/>`;
@@ -948,6 +1005,7 @@
     home:         (size) => wrap(home, { size }),
     apps:         (size) => wrap(apps, { size }),
     caretDown:    (size) => wrap(caretDown, { size }),
+    puntini:      (size) => wrap(puntini, { size }),
     // L'editor usa l'SVG degli appunti: l'editor È anche il posto degli appunti.
     // Copia dei path in `ICON_PATHS` (src/main/popup-menu.js): cambiando un'icona, aggiorna là.
     editor:       (size) => wrap(note, { size }),
@@ -961,7 +1019,8 @@
     credits:      (size) => wrap(credits, { size }),
     redteam:      (size) => wrap(redteam, { size }),
     decks:        (size) => wrap(decks, { size }),
-    note:         (size) => wrap(note, { size }),
+    scacchissimi: (size) => wrap(scacchissimi, { size }),
+    note:        (size) => wrap(note, { size }),
     search:       (size) => wrap(search, { size }),
     zoomPagina:   (size) => wrap(zoomPagina, { size }),
     // --- Azioni dell'agente (la tabella azione → icona è in actionIcons.js)
@@ -978,6 +1037,7 @@
     readDocument: (size) => wrap(readDocument, { size }),
     calendar:     (size) => wrap(calendar, { size }),
     broom:        (size) => wrap(broom, { size }),
+    archive:      (size) => wrap(archive, { size }),
     trash:        (size) => wrap(trash, { size }),
     eraser:       (size) => wrap(eraser, { size }),
     palette:      (size) => wrap(palette, { size }),
@@ -1000,6 +1060,11 @@
     bluetoothOff: (size) => wrap(bluetoothOff, { size }),
     volume:       (size) => wrap(volume, { size }),
     volumeMute:   (size) => wrap(volumeMute, { size }),
+    // `dispInEar`, `dispCuffie`…: la serie dei dispositivi Bluetooth.
+    ...Object.fromEntries(Object.entries(DISPOSITIVI).map(([k, svg]) => [`disp${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
+    // `reteCasa`, `reteUfficio`…: la serie delle reti Wi-Fi; `reteSegnale(size, tacche)` la forza, da 1 a 4.
+    ...Object.fromEntries(Object.entries(RETI).map(([k, svg]) => [`rete${k[0].toUpperCase()}${k.slice(1)}`, (size) => wrap(svg, { size })])),
+    reteSegnale:  (size, tacche) => wrap(segnale(Math.max(1, Math.min(4, Number(tacche) || 1))), { size }),
     windowFrame:  (size) => wrap(windowFrame, { size }),
     desktopIcons: (size) => wrap(desktopIcons, { size }),
     brush:        (size) => wrap(brush, { size }),

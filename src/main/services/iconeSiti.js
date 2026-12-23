@@ -1,6 +1,6 @@
 // L'icona di un sito per la home e la chat (#848): la copia già vista in una scheda aperta, o quella che Filo tiene per le pagine
-// salvate e archiviate (#1273); solo per un sito che Filo non ha fra le sue voci, /favicon.ico del sito stesso, senza cookie e
-// mai per un sito con la regola del paese (#1273.3). Mai un servizio di icone di terzi. Prove: tests/unit/iconeSiti.test.mjs.
+// salvate e archiviate (#1273); solo per un sito che Filo non ha fra le sue voci, /favicon.ico o quella che dichiara la home
+// (#2950), senza cookie e mai con la regola del paese (#1273.3). Mai un servizio di icone di terzi. Prove: tests/unit/iconeSiti.test.mjs.
 
 'use strict';
 
@@ -51,7 +51,7 @@ function copieDi(voci) {
 const Vecchie = () => require('./iconeVecchie');
 
 function crea({
-  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, leggiCopia = Copie.comeDato,
+  adesso = () => Date.now(), iconaPer = IconaScheda.iconaPer, dallaHome = IconaScheda.iconaDallaHome, leggiCopia = Copie.comeDato,
   completaVoci = () => Vecchie().completa(), daChiedere = (v) => Vecchie().daChiedere(v), regole = ProxyTab.leggiRegole,
 } = {}) {
   const ricordate = new Map();
@@ -107,9 +107,12 @@ function crea({
     const giro = (async () => {
       await turno();
       try {
-        const { dato } = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
-        if (!incognito) ricorda(chiave, dato || '');
-        return dato || '';
+        const r = await iconaPer(ses, [`${sito.origine}/favicon.ico`], { cookie: false });
+        let dato = r.dato || '';
+        // Dopo un guasto passeggero la home letta potrebbe essere quella di un portale: si riprova al giro dopo.
+        if (!dato && !r.passeggero) dato = (await dallaHome(ses, `${sito.origine}/`)).dato;
+        if (!incognito) ricorda(chiave, dato);
+        return dato;
       } catch (_) {
         return '';
       } finally {

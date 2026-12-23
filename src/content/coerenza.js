@@ -263,14 +263,15 @@
     const attaccato = ANNO_ATTACCATO.exec(intero.slice(fine, fine + 12));
     if (attaccato) vicini.unshift({ anno: dueCifre(Number(attaccato[1]), oggi.getFullYear()), dove: 'campo', riga: rigaDi(intero, inizio, fine + attaccato[0].length), dist: 0 });
     const altri = [];
+    // Lontana da oggi, le due letture si equivalgono e l'anno detto sceglie fra loro: conta anche se è una delle due (#2925.1).
     for (const d of vicini) {
-      if (proprie.includes(d.anno) || altri.some((x) => x.anno === d.anno)) continue;
+      if ((!lontana && proprie.includes(d.anno)) || altri.some((x) => x.anno === d.anno)) continue;
       if (altri.length < DATE().anniMax) altri.push(d);
     }
     return { letture, lontana, proprie, altri };
   }
   // Quello che il modello riceve di una lettura: il calendario lo scrive il prompt, da numero, mese e anni.
-  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie, anni: altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
+  const perIlModello = (n, mese, { proprie, altri }) => ({ numero: n, mese, vicini: proprie.filter((a) => !altri.some((d) => d.anno === a)), anni:altri.map((d) => ({ anno: d.anno, dove: d.dove, riga: d.riga })) });
 
   // Una data scritta con il suo giorno della settimana: torna il segno se non tornano, altrimenti null. Senza anno e con
   // un altro anno scritto intorno torna la data `daGiudicare`, senza segno, con le sue letture per il controllo ragionato.
@@ -294,12 +295,20 @@
       const l = lettureDi(parti, n, mese);
       const { letture, lontana, proprie, altri } = l;
       if (altri.length) {
-        if ([...altri.map((d) => d.anno), ...proprie].every(vale)) return null;
-        return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
+        const detti = altri.map((d) => d.anno);
+        if ([...detti, ...proprie].every(vale)) return null;
+        // Detti solo anni fra le due letture: dove tornano la data torna, e dove non torna nessuna si segna nel detto.
+        const traLeLetture = detti.every((a) => proprie.includes(a));
+        if (traLeLetture && detti.some(vale)) return null;
+        if (!traLeLetture || proprie.some(vale)) {
+          return { start: inizio, end: inizio + testo.length, segment: testo, fonte: 'data', daGiudicare: { letture: [perIlModello(n, mese, l)] } };
+        }
+        anno = detti[0];
+      } else {
+        if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
+        if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
+        anno = letture[0].a;
       }
-      if (!letture.length) return null; // il 29 febbraio senza anno, lontano da un bisestile: non si sa quale
-      if (vale(letture[0].a) || (lontana && letture.some((l) => vale(l.a)))) return null;
-      anno = letture[0].a;
     }
     const data = new Date(anno, mese, n);
     if (data.getDay() === g.indice) return null;

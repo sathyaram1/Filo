@@ -9,6 +9,7 @@ import { statoDi, clicca, scrivi, neiRiquadri, paginaDelloStrato } from './helpe
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 import { apriAiuto, chiediAllAiuto } from './helpers/strumentiEditor.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 const SHOTS = 'tests/.shots';
 const PNG_B64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
@@ -56,10 +57,10 @@ async function newtabPage(app) {
   throw new Error('newtab non trovata');
 }
 
-// Un tasto appena comparso nel menu di un sito accetta il clic dopo mezzo secondo a schermo (vistoDavvero.js).
+// Il tasto arriva nello strato come aggiornamento della sezione: lo si lascia posare prima del clic.
 const ASPETTA_VISTO_MS = 700;
 
-test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Apri Crediti», e porta lì', async ({ app, shell, openTab, testServer }) => {
+test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Apri Uso di Filo», e porta lì', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -75,10 +76,12 @@ test('tasto destro su una parola, senza invito: sotto la spiegazione c’è «Ap
   await page.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
   const menu = menuDi(page);
   const sezione = menu.locator('.sn-menu-inline-explain');
+  // Partita da sola, non arrivata: al suo posto il tasto che la chiede, e l'errore lo vede chi la chiede (#3444).
+  await sezione.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   await expect(sezione).toHaveClass(/sn-menu-inline-error/, { timeout: 30_000 });
-  await expect(sezione).toContainText(/invito|Crediti/);
+  await expect(sezione).toContainText(/tua chiave/);
   const tasto = sezione.locator('.sn-msg-rimedio');
-  await expect(tasto).toHaveText('Apri Crediti');
+  await expect(tasto).toHaveText('Apri Uso di Filo');
   await page.waitForTimeout(ASPETTA_VISTO_MS);
   await page.screenshot({ path: `${SHOTS}/663-menu-parola.png` }).catch(() => {});
   expect(await aperta(app, 'filo://credits')).toBe(false);
@@ -99,9 +102,10 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   const menu = menuDi(page);
 
   await page.locator('#img').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const immagine = menu.locator('.sn-menu-inline-error');
   await expect(immagine).toBeVisible({ timeout: 30_000 });
-  await expect(immagine.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  await expect(immagine.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
   await page.waitForTimeout(ASPETTA_VISTO_MS);
   await immagine.locator('.sn-msg-rimedio').click();
   await siApre(app, 'filo://credits');
@@ -117,15 +121,16 @@ test('tasto destro su un’immagine e su un link, senza invito: la spiegazione p
   await expect.poll(() => aperta(app, 'filo://credits')).toBe(false);
   await page.bringToFront();
   await page.locator('#link').click({ button: 'right' });
+  await menu.locator('.sn-menu-inline-chiedi-tasto').click({ timeout: 30_000 });
   const link = menu.locator('.sn-menu-inline-error');
   await expect(link).toBeVisible({ timeout: 30_000 });
-  await expect(link.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  await expect(link.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
   await page.waitForTimeout(ASPETTA_VISTO_MS);
   await link.locator('.sn-msg-rimedio').click();
   await siApre(app, 'filo://credits');
 });
 
-test('riquadro «Modifica», senza invito: il motivo ha lo stile dell’errore, e «Apri Crediti» porta lì', async ({ app, shell, openTab, testServer }) => {
+test('riquadro «Modifica», senza invito: il motivo ha lo stile dell’errore, e «Apri Uso di Filo» porta lì', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -143,7 +148,7 @@ test('riquadro «Modifica», senza invito: il motivo ha lo stile dell’errore, 
     .toContain('sn-editbox-errore');
   const prop = await statoDi(app, page, '.sn-editbox-proposed');
   expect(prop.classi).not.toContain('sn-editbox-empty');
-  expect(prop.testo).toMatch(/invito|Crediti/);
+  expect(prop.testo).toMatch(/tua chiave/);
   // Il colore è quello dell'errore del tema, non il grigio corsivo dell'attesa.
   const stile = await neiRiquadri(app, page, () => {
     const T = globalThis.SN_FILO_UI._test;
@@ -160,7 +165,7 @@ test('riquadro «Modifica», senza invito: il motivo ha lo stile dell’errore, 
   expect(stile.colore).toBe(stile.errore);
 
   const tasto = await statoDi(app, page, '.sn-editbox .sn-msg-rimedio');
-  expect(tasto?.testo).toBe('Apri Crediti');
+  expect(tasto?.testo).toBe('Apri Uso di Filo');
   await dove.screenshot({ path: `${SHOTS}/663-modifica.png` }).catch(() => {});
   expect(await aperta(app, 'filo://credits')).toBe(false);
   await clicca(app, page, '.sn-editbox .sn-msg-rimedio');
@@ -177,18 +182,18 @@ test('«Traduci la pagina» coi crediti finiti: l’avviso porta ai Crediti, col
 
   const avviso = page.locator('.sn-toast', { hasText: 'Non sono riuscito a tradurre la pagina' });
   await expect(avviso).toBeVisible({ timeout: 30_000 });
-  await expect(avviso).toContainText('Crediti');
+  await expect(avviso).toContainText('chiave OpenRouter');
   const tasto = avviso.locator('.sn-msg-rimedio');
-  await expect(tasto).toHaveText('Apri Crediti');
+  await expect(tasto).toHaveText('Apri Uso di Filo');
   await page.screenshot({ path: `${SHOTS}/663-avviso-traduzione.png` }).catch(() => {});
-  // Anche l'avviso dei crediti finiti che il main manda a ogni scheda: nessun avviso nomina Crediti senza il tasto.
-  const nominano = page.locator('.sn-toast', { hasText: 'pagina Crediti' });
+  // Anche l'avviso del 402 che il main manda a ogni scheda: nessun avviso propone la chiave propria senza il tasto.
+  const nominano = page.locator('.sn-toast', { hasText: 'tua chiave OpenRouter' });
   await expect.poll(() => nominano.count()).toBeGreaterThan(1);
-  for (const a of await nominano.all()) await expect(a.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  for (const a of await nominano.all()) await expect(a.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
 
   // Il tasto destro sull'avviso offre la stessa strada.
   await avviso.click({ button: 'right', position: { x: 10, y: 10 } });
-  await expect(menuDi(page).voce('Apri Crediti')).toBeVisible({ timeout: 5_000 });
+  await expect(menuDi(page).voce('Apri Uso di Filo')).toBeVisible({ timeout: 5_000 });
   await page.keyboard.press('Escape');
 
   expect(await aperta(app, 'filo://credits')).toBe(false);
@@ -214,7 +219,7 @@ test('«Trascrivi» una zona, senza invito: l’avviso porta ai Crediti', async 
   // La lettura parte dal riquadro di Trascrivi, nello strato sopra la scheda (#2374): l'avviso resta lì, a vista.
   const strato = await paginaDelloStrato(app, page);
   const tasto = strato.locator('.sn-toast .sn-msg-rimedio');
-  await expect(tasto).toHaveText('Apri Crediti', { timeout: 30_000 });
+  await expect(tasto).toHaveText('Apri Uso di Filo', { timeout: 30_000 });
   await expect(strato.locator('.sn-tr-overlay')).toHaveCount(0);
   const visibile = () => app.evaluate(({ BrowserWindow }, u) => {
     for (const win of BrowserWindow.getAllWindows()) {
@@ -263,12 +268,12 @@ test('dettatura senza invito: l’avviso porta ai Crediti', async ({ app, shell 
 
   const avviso = page.locator('.sn-toast', { hasText: 'Non sono riuscito a trascrivere' });
   await expect(avviso).toBeVisible({ timeout: 15_000 });
-  await expect(avviso.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  await expect(avviso.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
   await avviso.locator('.sn-msg-rimedio').click();
   await siApre(app, 'filo://credits');
 });
 
-test('l’Aiuto nell’Editor senza invito: la risposta mancata è segnata come errore e «Apri Crediti» porta lì', async ({ app, shell, openTab }) => {
+test('l’Aiuto nell’Editor senza invito: la risposta mancata è segnata come errore e «Apri Uso di Filo» porta lì', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -277,15 +282,15 @@ test('l’Aiuto nell’Editor senza invito: la risposta mancata è segnata come 
   await apriAiuto(app, page);
   await chiediAllAiuto(page, 'di cosa parla?');
   const errore = page.locator('.sn-sidebar-msg-assistant.sn-sidebar-msg-error');
-  await expect(errore).toContainText(/invito|Crediti/, { timeout: 30_000 });
-  const tasto = page.locator('.sn-sidebar-choice', { hasText: 'Apri Crediti' });
+  await expect(errore).toContainText(/tua chiave/, { timeout: 30_000 });
+  const tasto = page.locator('.sn-sidebar-choice', { hasText: 'Apri Uso di Filo' });
   await expect(tasto).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/663-editor-aiuto.png` }).catch(() => {});
   await tasto.click();
   await siApre(app, 'filo://credits');
 });
 
-test('chat dei mazzi senza invito: «Apri Crediti» viene prima di «Riprova» e porta lì', async ({ app, shell, openTab }) => {
+test('chat dei mazzi senza invito: «Apri Uso di Filo» viene prima di «Riprova» e porta lì', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -296,9 +301,9 @@ test('chat dei mazzi senza invito: «Apri Crediti» viene prima di «Riprova» e
   await page.fill('#chatInput', 'modi per dare haste alle creature');
   await page.press('#chatInput', 'Enter');
   const bolla = page.locator('.dk-msg-bot').last();
-  await expect(bolla.locator('.dk-msg-error')).toContainText(/invito|Crediti/, { timeout: 30_000 });
+  await expect(bolla.locator('.dk-msg-error')).toContainText(/tua chiave/, { timeout: 30_000 });
   const tasti = bolla.locator('button.dk-retry');
-  await expect(tasti.first()).toHaveText('Apri Crediti');
+  await expect(tasti.first()).toHaveText('Apri Uso di Filo');
   await expect(tasti.nth(1)).toContainText('Riprova');
   await page.screenshot({ path: `${SHOTS}/663-mazzi-chat.png` }).catch(() => {});
   await tasti.first().click();
@@ -370,7 +375,7 @@ test('chat della home: sugli errori che si rimediano nelle Opzioni o in Crediti 
   await expect(passeggero.locator('.dash-action-btn-primary')).toHaveText(/Riprova/);
 });
 
-test('chat della home senza invito: «Apri Crediti» è il tasto in evidenza', async ({ app, shell }) => {
+test('chat della home senza invito: «Apri Uso di Filo» è il tasto in evidenza', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await senzaChiave(app);
@@ -379,7 +384,7 @@ test('chat della home senza invito: «Apri Crediti» è il tasto in evidenza', a
   await page.locator('#input').fill('ciao, cosa sai fare?');
   await page.locator('#sendBtn').click();
   const principale = page.locator('.dash-bubble-actions .dash-action-btn-primary');
-  await expect(principale).toHaveText('Apri Crediti', { timeout: 20_000 });
+  await expect(principale).toHaveText('Apri Uso di Filo', { timeout: 20_000 });
   await expect(page.locator('.dash-bubble-actions .dash-action-btn', { hasText: 'Riprova' })).not.toHaveClass(/dash-action-btn-primary/);
   await principale.click();
   await siApre(app, 'filo://credits');
@@ -456,6 +461,8 @@ async function modelloDeiMazzi(app) {
     P.completeWithFallback = async (o) => risposta(o);
     P.streamCompleteWithFallback = async (o) => { const r = risposta(o); try { o.onDelta && o.onDelta(r.text); } catch (_) {} return r; };
   });
+  // La chat dei Mazzi lavora con gli strumenti (#976): la ricerca decisa qui diventa la chiamata a cerca_carte.
+  await mazziFinti(app);
 }
 
 async function mazzoNuovo(page) {
@@ -469,7 +476,7 @@ async function mazzoNuovo(page) {
 
 const pareri = (app) => app.evaluate(() => globalThis.__pareri);
 
-test('«Parere di Filo» che non arriva: una richiesta, non una raffica; il motivo, «Apri Crediti» e «Riprova»', async ({ app, shell, openTab }) => {
+test('«Parere di Filo» che non arriva: una richiesta, non una raffica; il motivo, «Apri Uso di Filo» e «Riprova»', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await scryfallFinto(app);
@@ -504,12 +511,12 @@ test('«Parere di Filo» che non arriva: una richiesta, non una raffica; il moti
   // Crediti finiti: «Riprova» chiede una volta, e il motivo porta il tasto per la pagina Crediti, in evidenza.
   await app.evaluate(() => { globalThis.__parere = '402'; });
   await modulo.locator('[data-op-retry]').click();
-  await expect(modulo.locator('.dk-op-errore')).toContainText('Crediti', { timeout: 15_000 });
+  await expect(modulo.locator('.dk-op-errore')).toContainText('tua chiave', { timeout: 15_000 });
   expect(await pareri(app)).toBe(prima + 1);
   await page.waitForTimeout(3000);
   expect(await pareri(app), 'coi crediti finiti nessuna raffica').toBe(prima + 1);
   const tasti = modulo.locator('.dk-mod-actions button');
-  await expect(tasti.first()).toHaveText('Apri Crediti');
+  await expect(tasti.first()).toHaveText('Apri Uso di Filo');
   await expect(tasti.nth(1)).toHaveText('Riprova');
   await page.screenshot({ path: `${SHOTS}/1344-parere-crediti.png` }).catch(() => {});
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ theme: 'dark' }));
@@ -560,8 +567,8 @@ test('Editor, tasto destro sul titolo senza invito: «Rigenera titolo» e «Rige
     await menuDi(editor).scegli(voce);
     const avviso = editor.locator('.ed-toast', { hasText: `Non sono riuscito a generare ${cosa}` });
     await expect(avviso).toBeVisible({ timeout: 15_000 });
-    await expect(avviso).toContainText('invito');
-    await expect(avviso.locator('.ed-toast-action')).toHaveText('Apri Crediti');
+    await expect(avviso).toContainText('tua chiave');
+    await expect(avviso.locator('.ed-toast-action')).toHaveText('Apri Uso di Filo');
   }
   await editor.screenshot({ path: `${SHOTS}/1344-editor-titolo.png` }).catch(() => {});
   await editor.locator('.ed-toast', { hasText: 'il riassunto' }).locator('.ed-toast-action').click();
@@ -582,8 +589,8 @@ test('«Leggi» senza invito: l’avviso dice perché e porta ai Crediti', async
   await menuDi(page).scegli('Leggi');
   const avviso = page.locator('.sn-toast', { hasText: 'voce del browser' });
   await expect(avviso).toBeVisible({ timeout: 15_000 });
-  await expect(avviso).toContainText('invito');
-  await expect(avviso.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  await expect(avviso).toContainText('tua chiave');
+  await expect(avviso.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
   await avviso.locator('.sn-msg-rimedio').click();
   await siApre(app, 'filo://credits');
 });
@@ -623,9 +630,9 @@ test('«Leggi» coi crediti finiti porta ai Crediti; col modello che vuole il no
 
   await leggi();
   const crediti = page.locator('.sn-toast', { hasText: 'voce del browser' }).last();
-  await expect(crediti).toContainText('crediti', { timeout: 15_000 });
+  await expect(crediti).toContainText('tua chiave', { timeout: 15_000 });
   await expect(crediti).not.toContainText('non disponibile ora');
-  await expect(crediti.locator('.sn-msg-rimedio')).toHaveText('Apri Crediti');
+  await expect(crediti.locator('.sn-msg-rimedio')).toHaveText('Apri Uso di Filo');
   await page.screenshot({ path: `${SHOTS}/1344-leggi-crediti.png` }).catch(() => {});
 
   await app.evaluate(() => { globalThis.__ttsMode = 'muto'; });
@@ -677,7 +684,7 @@ test('immagine copiata coi crediti finiti: la cronologia non promette una descri
   const page = await newtabPage(app);
   await page.waitForFunction(() => typeof window.SN_ACTIONS?.pushClipboardEntry === 'function', null, { timeout: 10_000 });
   await page.evaluate((b64) => window.SN_ACTIONS.pushClipboardEntry({ type: 'image', dataUrl: `data:image/png;base64,${b64}`, description: 'Descrizione…' }), PNG_B64);
-  await expect(page.locator('.sn-toast .sn-msg-rimedio', { hasText: 'Apri Crediti' })).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.sn-toast .sn-msg-rimedio', { hasText: 'Apri Uso di Filo' })).toBeVisible({ timeout: 15_000 });
   const descrizione = async () => {
     const storia = await page.evaluate(async () => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.GET_CLIPBOARD_HISTORY }));
     return ((storia && storia.items) || [])[0]?.description || '';

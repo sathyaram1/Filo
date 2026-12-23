@@ -7,7 +7,11 @@
    durante un caricamento, apri e chiudi, annulla e ripeti), nessun dato.
 4. **Sicurezza funzionale** di ciò che il lavoro ha aggiunto: input
    dell'utente mostrato come markup, provenienza non controllata nei canali
-   interni nuovi, URL non validati.
+   interni nuovi, URL non validati. Il manutentore è fidato perché non legge
+   mai testo scritto da un non fidato (#2337): un lavoro che gli dà dati nuovi
+   glieli dà in forma chiusa (numeri, codici, valori da elenco), e nella
+   consegna elenca le letture, i segnali e i campi nuovi; un agente che legge
+   testo non fidato non gira mai con le credenziali di un fidato.
 5. **Aspetto.** Ogni elemento grafico segue lo stile di Filo, si comporta bene
    con tutte le impostazioni (tema chiaro e scuro) e sta nella posizione
    migliore, con meno elementi possibili: ogni elemento nuovo ha il suo
@@ -18,11 +22,16 @@
    ottenere la stessa cosa non resta senza supporto senza una ragione.
 7. **Pattern.** La UI toccata rispetta `PATTERNS.md`.
 8. **Miglioramenti.** Uno **senza trade-off** che manca fa parte del lavoro.
-   Un **trade-off di costo** lo decide chi lavora (CLAUDE.md § Iniziativa):
-   con la stima e le opzioni esposte non è un rilievo. Lo è, senza `?`, se
-   manca la stima (costo al mese e tempo di risposta) o non sta accanto
+   Un **trade-off di costo** lo decide chi lavora (CLAUDE.md § Iniziativa).
+   Sui modelli, con la stima e le opzioni esposte non è un rilievo. Lo è, senza
+   `?`, se manca la stima (costo al mese e tempo di risposta) o non sta accanto
    all'opzione, se le opzioni non si cambiano senza codice o se quella di
-   partenza non regge i numeri. Uno che non si misura lo decide l'owner.
+   partenza non regge i numeri. Di sola ottimizzazione (memoria, tempi, altre
+   risorse tecniche) bastano la scelta e i numeri misurati nel report, senza
+   impostazione: è un rilievo, senza `?`, solo se i numeri mancano o non la
+   reggono. Un trade-off che non si misura lo decide l'owner,
+   salvo il gusto che si prova (CLAUDE.md § Iniziativa): due forme messe in
+   prova non sono un rilievo; lo è una terza prova nello stesso pacchetto.
 9. **Una causa, tutte le porte.** Davanti a un difetto si cerca lo stato
    sbagliato che lo produce e **tutte le strade che portano a quello stato**:
    la cura è una regola sola sulla causa, non una pezza sulla porta vista.
@@ -36,8 +45,9 @@
    o lo screenshot allegato alla segnalazione quando c'è: si fotografa con
    una prova che salva in `tests/.shots/`, e
    `node scripts/spec-su-main.mjs tests/<nome>.spec.mjs` la corre sul ramo e
-   su `main`, anche se l'hai scritta adesso, e tiene le immagini dei due lati
-   in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
+   su `main`, anche se l'hai scritta adesso (in uno spec nuovo: di uno che
+   `main` ha già, lì corre la versione di `main`), e tiene le immagini dei due
+   lati in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
    memoria.
 11. **Prove importanti.** `npm run test:importanti` è verde e sotto il suo
    tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo

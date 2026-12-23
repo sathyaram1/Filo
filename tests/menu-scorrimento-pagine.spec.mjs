@@ -201,10 +201,10 @@ test('Home: il riquadro di una voce del sistema', async ({ app }) => {
   await restaPoiSiChiude(page, page.locator('.dash-sis-box'));
 });
 
-// Le parole spiegate si aprono solo a un tasto destro vero; la pagina delle segnalazioni le attacca al suo documento
+// Le parole spiegate si aprono solo a un tasto destro vero; Gestione le attacca al suo documento
 // come la home alla chat, e scorre con la finestra.
 test('Il menu di una parola spiegata', async ({ openTab }) => {
-  const page = await openTab('filo://feedback/feedback.html');
+  const page = await openTab('filo://manage/manage.html');
   await page.waitForFunction(() => window.SN_MARKDOWN && window.SN_SPIEGAZIONI);
   await page.evaluate(() => {
     const d = document.createElement('div');

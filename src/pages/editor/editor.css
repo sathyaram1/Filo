@@ -102,7 +102,10 @@ html, body {
 .ed-doc ul, .ed-doc ol { margin: 0 0 0.7em; padding-left: 1.4em; }
 /* Immagini incollate nel foglio: non sforare la larghezza del testo e mantenere
    le proporzioni. Il round-trip salva/ricostruisce le tiene identiche. */
-.ed-doc img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.2em 0; }
+.ed-doc img { max-width: 100%; height: auto; border-radius: 6px; margin: 0.2em 0; cursor: pointer; transition: outline-color calc(150ms * var(--sn-motion, 1)); outline: 2px solid transparent; outline-offset: 2px; }
+/* Una foto si sceglie con un clic e porta i suoi strumenti nel pannello di destra (#2347): l'hover lo annuncia. */
+.ed-doc img:hover { outline-color: rgba(var(--sn-accent-rgb), 0.35); }
+.ed-doc img.ed-foto-scelta { outline-color: var(--sn-accent); cursor: default; }
 .ed-doc :is(h1,h2,h3).collapsed-heading { opacity: 0.7; }
 .ed-doc [data-collapsed="true"] { /* il contenuto nascosto è gestito via classe sui fratelli */ }
 .ed-hidden-by-collapse { display: none !important; }
@@ -221,7 +224,7 @@ html, body {
   font-family: var(--sn-font); font-size: 13px;
 }
 .ed-font-search:focus { outline: none; border-color: var(--sn-accent); }
-.ed-font-list { overflow-y: auto; padding: 4px 0; }
+.ed-font-list { overflow-y: auto; overscroll-behavior: contain; padding: 4px 0; }
 .ed-font-list:empty::after,
 .ed-font-list .sn-select-option { font-size: 14px; }
 .ed-comment-mod { flex-direction: row; align-items: center; gap: 8px; }
@@ -350,6 +353,24 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
 .ed-toasts.scrolling { pointer-events: auto; padding-right: 4px; }
 .ed-toasts::-webkit-scrollbar { width: 6px; }
 .ed-toasts::-webkit-scrollbar-thumb { background: var(--sn-border); border-radius: 3px; }
+/* Oltre il tetto gli avvisi aspettano fuori vista; in cima il «+N», e aperta Riduci e Chiudi tutti (#1477.1), come
+   nella pila della barra: pillole piccole e quiete. */
+.ed-toasts > [data-sn-attesa="1"] { display: none !important; }
+.ed-toasts-testa { flex: none; display: flex; justify-content: flex-end; gap: 6px; }
+.ed-toasts-testa > button {
+  padding: 3px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: 999px;
+  background: var(--sn-bg);
+  color: var(--sn-muted, var(--sn-fg));
+  font: inherit; font-size: 12px; line-height: 1.4;
+  box-shadow: var(--sn-shadow);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, color calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.ed-toasts-testa > button:hover, .ed-toasts-testa > button:focus-visible { background: var(--sn-hover, var(--sn-bg)); color: var(--sn-fg); }
+.ed-toasts-testa > button[hidden] { display: none; }
 .ed-toast {
   flex: none;
   max-width: 320px;

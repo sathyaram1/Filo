@@ -5,16 +5,18 @@
 // rifiuta, con le misure (o senza, `misure: false`). `listino`: il listino di OpenRouter dice la stessa finestra.
 // `piani`: uno per richiesta accettata; `strumenti` chiama azioni prendendo l'indirizzo dagli esiti già tornati
 // (`urlDa`, o il gruppo 1 di `gruppoDa`) e il punto da cui riprendere da quello che ha davanti (il gruppo 1 di `daDa`, come
-// farebbe un modello vero), `finale` risponde dicendo quali `marchi` (MARCHIO_<nome>) ha davanti, `guasto` fallisce come
-// un fornitore giù. `posto`:
+// farebbe un modello vero), con l'`id` dato se c'è (alcuni modelli ripetono lo stesso a ogni giro), `finale` risponde
+// dicendo quali `marchi` (MARCHIO_<nome>) ha davanti, `guasto` fallisce come un fornitore giù. Le richieste accettate
+// stanno in `__accettate` come testo e in `__accettateMessaggi` come messaggi. `posto`:
 // al posto di `finestra`, i caratteri liberi oltre la prima richiesta della chat (la finestra si misura lì, e il listino
 // la dice da allora: Filo lo legge prima di mandare le letture).
 // `anthropic`: il rifiuto arriva com'è dietro OpenRouter, dentro «Provider returned error», e passa dal lettore vero
-// degli errori; `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
+// degli errori; `forma` 'together' o 'gemini': lo stesso, con le parole di quel fornitore (#1596.3; Gemini conta il solo
+// ingresso, contro la finestra meno il tetto); `pesante`: il fornitore conta il testo più pesante di come lo stima Filo.
 export async function modelloConFinestra(app, {
-  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
+  finestra = 0, posto = 0, listino = false, misure = true, piani, anthropic = false, forma = '', pesante = false, marchi = ['ALFA', 'BETA', 'GAMMA'],
 }) {
-  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi }) => {
+  await app.evaluate(async (_e, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
@@ -40,6 +42,7 @@ export async function modelloConFinestra(app, {
     };
     globalThis.__rifiutate = 0;
     globalThis.__accettate = [];
+    globalThis.__accettateMessaggi = [];
     globalThis.__listinoPrimaDellaChat = false;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages, tools, onDelta, onToolCall }) => {
       const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
@@ -54,11 +57,21 @@ export async function modelloConFinestra(app, {
       if (!finestra) finestra = ingresso + uscita + Math.ceil(posto / stima);
       if (ingresso + uscita > finestra) {
         globalThis.__rifiutate++;
-        if (anthropic) {
-          const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
-            : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
-          const raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
-          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: 'Anthropic' } } });
+        if (anthropic || forma) {
+          let raw;
+          let provider = 'Anthropic';
+          if (forma === 'together') {
+            provider = 'Together';
+            raw = JSON.stringify({ error: { message: `Input validation error: \`inputs\` tokens + \`max_new_tokens\` must be <= ${finestra}. Given: ${ingresso} \`inputs\` tokens and ${uscita} \`max_new_tokens\``, type: 'invalid_request_error' } });
+          } else if (forma === 'gemini') {
+            provider = 'Google AI Studio';
+            raw = JSON.stringify({ error: { code: 400, message: `The input token count (${ingresso}) exceeds the maximum number of tokens allowed (${finestra - uscita}).`, status: 'INVALID_ARGUMENT' } });
+          } else {
+            const message = ingresso > finestra ? `prompt is too long: ${ingresso} tokens > ${finestra} maximum`
+              : `input length and \`max_tokens\` exceed context limit: ${ingresso} + ${uscita} > ${finestra}, decrease input length or \`max_tokens\` and try again`;
+            raw = JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message } });
+          }
+          const body = JSON.stringify({ error: { message: 'Provider returned error', code: 400, metadata: { raw, provider_name: provider } } });
           throw await globalThis.SN_PROVIDER_OPENROUTER.httpError(new Response(body, { status: 400 }), { tools: !!tools, maxTokens: uscita, model: attempts[0].model });
         }
         const detto = misure
@@ -71,6 +84,7 @@ export async function modelloConFinestra(app, {
       }
       const tutto = testi.join('\n');
       const k = globalThis.__accettate.push(tutto) - 1;
+      globalThis.__accettateMessaggi.push(JSON.parse(JSON.stringify(messages)));
       const piano = piani[Math.min(k, piani.length - 1)];
       if (piano.guasto) { const e = new Error('guasto finto'); e.status = 500; throw e; }
       if (piano.finale) {
@@ -85,10 +99,10 @@ export async function modelloConFinestra(app, {
         if (s.urlDa) args.url = (esiti.match(new RegExp(s.urlDa, 'g')) || [])[s.indice || 0] || '';
         if (s.gruppoDa) { const m = new RegExp(s.gruppoDa).exec(esiti); args.url = m ? m[1] : ''; }
         if (s.daDa) { const m = new RegExp(s.daDa).exec(esiti); if (m) args.da = Number(m[1]); }
-        return { id: `c${k}_${i}`, name: s.nome, arguments: JSON.stringify(args) };
+        return { id: s.id || `c${k}_${i}`, name: s.nome, arguments: JSON.stringify(args) };
       });
       for (const c of toolCalls) { try { onToolCall && onToolCall({ id: c.id, name: c.name }); } catch (_) {} }
       return { ...base, text: '', toolCalls, finishReason: 'tool_calls' };
     };
-  }, { finestra, posto, listino, misure, piani, anthropic, pesante, marchi });
+  }, { finestra, posto, listino, misure, piani, anthropic, forma, pesante, marchi });
 }

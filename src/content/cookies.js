@@ -1,4 +1,4 @@
-// Cookie e consenso, lato pagina: rifiuta i banner dei CMP, nasconde quelli senza «rifiuta», riscrive gli embed YouTube.
+// Cookie e consenso, lato pagina: rifiuta i banner dei CMP, nasconde quelli senza «rifiuta», accende il ripiego YouTube.
 // Gira in ogni frame http(s), riquadri compresi (lì solo rifiuto e YouTube: nascondere e sbloccare spetta alla pagina).
 // Modalità in settings.security.cookies (manuale = spento); GPC, blocco tracker e partizioni stanno in services/cookies.js.
 
@@ -760,48 +760,14 @@
     if (any) noteHidden();
   }
 
-  // ─── riscrittura embed YouTube → nocookie ──────────────────────────────────
-
-  function nocookieUrl(src) {
-    try {
-      const u = new URL(src, location.href);
-      if (!/(^|\.)youtube\.com$/i.test(u.hostname)) return null;
-      if (!/^\/embed\//i.test(u.pathname)) return null;
-      u.hostname = u.hostname.replace(/(^|\.)youtube\.com$/i, (m) => m.replace('youtube.com', 'youtube-nocookie.com'));
-      return u.toString();
-    } catch (_) { return null; }
-  }
-
-  function rewriteFrame(f) {
-    if (f.__filoNocookie) return;
-    const next = nocookieUrl(f.getAttribute('src') || '');
-    if (next && next !== f.src) {
-      f.__filoNocookie = true;
-      try { f.src = next; } catch (_) {}
-    }
-  }
-
-  // I giri guardano solo i nodi nuovi: un riquadro che riceve l'indirizzo dopo essere entrato (caricamento pigro)
-  // si riscrive quando lo riceve.
-  let srcObserver = null;
-  let srcWatched = new WeakSet();
-
-  function watchSrc(f) {
-    if (srcWatched.has(f)) return;
-    try {
-      if (!srcObserver) srcObserver = new MutationObserver((rs) => { if (active) for (const r of rs) rewriteFrame(r.target); });
-      srcObserver.observe(f, { attributes: true, attributeFilter: ['src'] });
-      srcWatched.add(f);
-    } catch (_) {}
-  }
-
+  // Embed di YouTube: il ripiego nella pagina, solo dove la rete non li devia (content/youtubeRipiego.js).
   function rewriteYouTube(root) {
-    let frames = [];
-    try { frames = root.nodeName === 'IFRAME' ? [root] : root.querySelectorAll('iframe'); } catch (_) { return; }
-    for (const f of frames) {
-      rewriteFrame(f);
-      if (active && !f.__filoNocookie) watchSrc(f);
-    }
+    const R = global.SN_YT_RIPIEGO;
+    if (R) R.riscrivi(root);
+  }
+  function nocookieUrl(src) {
+    const Y = global.SN_YT_NOCOOKIE;
+    return Y ? Y.versoNocookie(src, location.href) : null;
   }
 
   let scanScheduled = false;
@@ -1000,8 +966,6 @@
 
   function stopObserver() {
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
-    if (srcObserver) { try { srcObserver.disconnect(); } catch (_) {} srcObserver = null; }
-    srcWatched = new WeakSet();
     stopWatching();
     takeAdded();
   }
@@ -1043,6 +1007,8 @@
     const nextBanners = nextActive && !r.off;
     mode = m;
     cfg = r;
+    const ripiego = global.SN_YT_RIPIEGO;
+    if (ripiego) ripiego.accendi(nextActive && !r.rete);
     if (!nextActive) {
       active = false; banners = false;
       stopObserver(); stopBanners();
@@ -1057,7 +1023,7 @@
     if (banners && !wasBanners) startBanners();
     if (!banners && wasBanners) stopBanners();
     startObserver();
-    if (!wasActive) { try { rewriteYouTube(document); } catch (_) {} }
+    try { rewriteYouTube(document); } catch (_) {}
     wake();
     for (const m of pendingFrames.splice(0)) hideFrame(m);
   }

@@ -113,10 +113,10 @@ test('in cima alla barra: un clic apre l\'Aiuto, il secondo detta nella sua case
   const barra = await barraAperta(app);
   mkdirSync(SHOTS, { recursive: true });
   const help = icona(barra);
-  // Per partenza sta in cima, col punto di domanda.
+  // Per partenza sta in cima, con la f del logo (#3069.7).
   expect(await barra.locator('#nav .ico').first().getAttribute('data-id')).toBe('help');
-  await expect(help).toHaveAttribute('data-icona', 'help');
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('data-icona', 'filoLogo');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await expect(help).toHaveAttribute('aria-disabled', 'false');
   await barra.screenshot({ path: `${SHOTS}/barra-aiuto-chiuso.png` });
 
@@ -181,7 +181,7 @@ test('Aiuto ridotto mentre detta: l\'icona dice «Ferma» e il clic ferma, senza
   // Fermato, a pannello ridotto l'icona torna a dire che lo apre, e lo fa.
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await help.click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
 });
@@ -262,7 +262,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await expect(help).toHaveAttribute('aria-label', 'Leggi la risposta');
-  await expect(help).toHaveAttribute('data-icona', 'help');
+  await expect(help).toHaveAttribute('data-icona', 'filoLogo');
   await help.click();
   await expect(aiuto).toBeVisible();
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: RISPOSTA })).toBeVisible();
@@ -319,7 +319,7 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
 
   // L'Aiuto spento in Preferenze: il pannello se ne va e l'icona lo dice.
   await imposta(app, { blocklist: [], featureFlags: { help: false } });
-  await expect(help).toHaveAttribute('data-sugg', 'Aiuto spento in Preferenze', { timeout: 8_000 });
+  await expect(help).toHaveAttribute('data-sugg', 'Chiedi a Filo è spento in Preferenze', { timeout: 8_000 });
   await expect(help).toHaveAttribute('aria-disabled', 'true');
   await expect(strato.locator('.sn-sidebar')).toHaveCount(0);
   mkdirSync(SHOTS, { recursive: true });
@@ -328,10 +328,10 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
   // Riacceso, si riaccende anche l'icona.
   await imposta(app, { featureFlags: { help: true } });
   await expect(help).toHaveAttribute('aria-disabled', 'false', { timeout: 8_000 });
-  await expect(help).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
 });
 
-test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro riapre l\'Aiuto ridotto', async ({ app, openTab, testServer }) => {
+test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro apre la chat della home accanto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await prepara(app);
   const page = await sito(app, openTab, testServer);
@@ -345,7 +345,7 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await expect(icona(barra)).toHaveCount(0);
   await barra.locator('#nav [data-altro]').click();
   const daParte = barra.locator('#nav .ico.riserva[data-id="help"]');
-  await expect(daParte).toHaveAttribute('aria-label', 'Aiuto');
+  await expect(daParte).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await daParte.click();
   const aiuto = (await paginaDellAiuto(app, page)).locator('.sn-sidebar');
   await expect(aiuto).toBeVisible({ timeout: 8_000 });
@@ -353,12 +353,14 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await expect(daParte).toHaveAttribute('aria-label', 'Parla', { timeout: 8_000 });
   await comandaBarra(app, 'chiudi');
 
-  // Ridotto, la voce «Aiuto» lo riapre intero (prima non faceva niente).
+  // La voce del tasto destro è l'Aiuto che sa fare tutto: la chat della home accanto alla pagina (#2259). La guida
+  // ridotta resta com'è.
   await aiuto.locator('.sn-sidebar-collapse').click();
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
   await page.locator('h1').click({ button: 'right' });
-  await menuDi(page).voce('Aiuto').first().click();
-  await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
+  await menuDi(page).voce('Chiedi a Filo').first().click();
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 8_000 }).toBe(true);
+  await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
 
   // Spento in Preferenze: in «Altro…» è spenta e dice perché, come nella barra.
   await imposta(app, { featureFlags: { help: false } });
@@ -367,7 +369,7 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await pannelloFermo(barra);
   if (await daParte.count() === 0) await barra.locator('#nav [data-altro]').click();
   await expect(daParte).toHaveAttribute('aria-disabled', 'true', { timeout: 8_000 });
-  await expect(daParte).toHaveAttribute('data-sugg', 'Aiuto spento in Preferenze');
+  await expect(daParte).toHaveAttribute('data-sugg', 'Chiedi a Filo è spento in Preferenze');
   await comandaBarra(app, 'chiudi');
   await imposta(app, { featureFlags: { help: true } });
 

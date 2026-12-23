@@ -18,6 +18,8 @@ test('ogni worker sa dalla sua definizione che i comandi lunghi vanno in sottofo
     const corpo = una(leggi('.claude', 'agents', `${nome}.md`).split(/^---$/m).slice(2).join('---'));
     assert.match(corpo, /quelli lunghi in sottofondo, anche se il prompt dice altro/, nome);
     assert.match(corpo, /il «primo piano» vale per il tuo lancio, non per i tuoi comandi/, nome);
+    // #3106: un «non lanciare altri agenti» nel prompt faceva negare la lettura del diff chiesta dal ruolo.
+    assert.match(corpo, /Lo stesso per i sotto-agenti che il ruolo ti chiede di lanciare/, nome);
   }
 });
 

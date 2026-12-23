@@ -5,7 +5,7 @@
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { provaUnitSullaFusione, campoPerIlServer, testoProva, TETTO_ROSSI, ESITI_CHE_PROSEGUONO } from './lib/unit-sulla-fusione.mjs';
+import { provaUnitSullaFusione, campoPerIlServer, campoRossiQui, testoProva, TETTO_ROSSI, ESITI_CHE_PROSEGUONO } from './lib/unit-sulla-fusione.mjs';
 import { prendiComandiDiActions } from './lib/comandi-di-actions.mjs';
 
 // Il server cerca la riga che COMINCIA così, l'ultima del registro: l'uscita dei test provati è rientrata, mai in colonna.
@@ -25,16 +25,20 @@ export function modoUnit(v) {
   return v === 'tutti' ? 'tutti' : 'toccati';
 }
 
-/** --root <cartella> --ramo <sha> --main <sha> [--parte <nome> --unit <modo>] | --unisci <nomi> --ramo --main. PURA. */
+/**
+ * --root <cartella> --ramo <sha> --main <sha> [--parte <nome> --unit <modo> --contenuto <modo>] | --unisci <nomi> --ramo
+ * --main. `--contenuto`: cosa prova la parte su un ramo con main già dentro; `spento` o assente, niente. PURA.
+ */
 export function leggiArgomenti(argv) {
-  const out = { root: '', ramo: '', main: '', parte: '', unit: 'tutti', unisci: [], errori: [] };
+  const out = { root: '', ramo: '', main: '', parte: '', unit: 'tutti', contenuto: 'spento', unisci: [], errori: [] };
   const a = Array.isArray(argv) ? argv : [];
   for (let i = 0; i < a.length; i++) {
     const k = String(a[i]);
-    if (!['--root', '--ramo', '--main', '--parte', '--unit', '--unisci'].includes(k)) { out.errori.push(`argomento sconosciuto: ${k.slice(0, 60)}`); continue; }
+    if (!['--root', '--ramo', '--main', '--parte', '--unit', '--contenuto', '--unisci'].includes(k)) { out.errori.push(`argomento sconosciuto: ${k.slice(0, 60)}`); continue; }
     const v = String(a[i + 1] ?? '');
     i++;
     if (k === '--unit') out.unit = modoUnit(v);
+    else if (k === '--contenuto') out.contenuto = v === 'spento' ? v : modoUnit(v);
     else if (k === '--unisci') out.unisci = v.split(',').filter(Boolean);
     else out[k.slice(2)] = v;
   }
@@ -73,12 +77,23 @@ export function codiceUscita(campo) {
 /** La firma in coda ai rossi di un sistema che non è Linux: il server la cerca, e il ruolo del riallineamento la nomina. PURA. */
 export const firmaSistema = (nome) => (nome === 'linux' ? '' : ` [${nome.charAt(0).toUpperCase()}${nome.slice(1)}]`);
 const intero = (n) => Math.max(0, Math.floor(Number(n) || 0));
+const nomi = (v) => (Array.isArray(v) ? v : []).map(String);
+
+/**
+ * Linux ha provato questa coppia e il test gli è venuto verde? Senza la sua prova, o col suo elenco dei rossi tagliato,
+ * non si sa, e la firma non si mette (#2684). `linux`: il campo della sua parte, o null. PURA.
+ */
+export function verdeSuLinux(linux, rosso) {
+  if (!linux || !['verde', 'rosso_anche_su_main', 'rosso_sulla_fusione'].includes(linux.esito)) return false;
+  if (linux.rossiQuiParziali === true) return false;
+  return ![...nomi(linux.rossi), ...nomi(linux.rossiQui)].includes(String(rosso));
+}
 
 /**
  * L'esito unico dalle parti (#2225). PURA. `parti`: [{ nome, risultato, campo }], `risultato` quello del lavoro di Actions
  * e `campo` il JSON della parte. Una parte saltata (spenta) non conta; una senza esito valido per la coppia fa
  * `non_provata`. Conflitto > rossi sulla fusione > non provata > l'esito che fonde e dice di più. I rossi di
- * un sistema che non è Linux, e che Linux non ha, portano `firmaSistema` in coda.
+ * un sistema che non è Linux portano `firmaSistema` in coda se `verdeSuLinux`; quelli degli spec sempre.
  */
 export function unisciParti({ ramo, main, parti = [] } = {}) {
   const lette = [];
@@ -108,9 +123,11 @@ export function unisciParti({ ramo, main, parti = [] } = {}) {
   const rosse = lette.filter((l) => l.c.esito === 'rosso_sulla_fusione');
   if (rosse.length) {
     // Un rosso che ha anche Linux esce una volta, senza firma: la firma dice «verde dove girano verifica e riallineamento».
-    const diLinux = new Set(rosse.filter((l) => l.nome === 'linux').flatMap((l) => (Array.isArray(l.c.rossi) ? l.c.rossi : []).map(String)));
-    const propri = (l) => (Array.isArray(l.c.rossi) ? l.c.rossi : []).filter((r) => l.nome === 'linux' || !diLinux.has(String(r)));
-    const rossi = rosse.flatMap((l) => propri(l).map((r) => `${String(r).slice(0, 280)}${firmaSistema(l.nome)}`));
+    const linux = (lette.find((l) => l.nome === 'linux') || { c: null }).c;
+    const diLinux = new Set(rosse.filter((l) => l.nome === 'linux').flatMap((l) => nomi(l.c.rossi)));
+    const propri = (l) => nomi(l.c.rossi).filter((r) => l.nome === 'linux' || !diLinux.has(r));
+    const firma = (l, r) => (l.nome === 'spec' || verdeSuLinux(linux, r) ? firmaSistema(l.nome) : '');
+    const rossi = rosse.flatMap((l) => propri(l).map((r) => `${r.slice(0, 280)}${firma(l, r)}`));
     const totale = rosse.reduce((n, l) => n + propri(l).length + intero(l.c.altriRossi), 0);
     const out = { ...base, esito: 'rosso_sulla_fusione', mainSha, ...conStoria, rossi: rossi.slice(0, TETTO_ROSSI) };
     if (totale > out.rossi.length) out.altriRossi = totale - out.rossi.length;
@@ -156,8 +173,10 @@ function main() {
     process.exit(codiceUscita(campo));
   }
   // Verifica e sicurezza girano su Linux: su un altro sistema il ramo con main già dentro non l'ha provato nessuno (#2225).
-  const ancheContenuto = Boolean(a.parte) && a.parte !== 'linux';
-  const prova = provaUnitSullaFusione({ root: resolve(a.root), punta: a.ramo, mainSha: a.main, unit: a.unit, ancheContenuto, scrivi: (s) => console.log(s) });
+  // Linux allora prova gli stessi unit: senza, un rosso di tutti e due i sistemi passerebbe per un rosso solo di là (#2684).
+  const ancheContenuto = a.contenuto !== 'spento' || (Boolean(a.parte) && a.parte !== 'linux');
+  const unitContenuto = a.contenuto !== 'spento' ? a.contenuto : a.unit;
+  const prova = provaUnitSullaFusione({ root: resolve(a.root), punta: a.ramo, mainSha: a.main, unit: a.unit, unitContenuto, ancheContenuto, scrivi: (s) => console.log(s) });
   const testo = testoProva(prova);
   console.log(testo);
   const campo = campoEsito({ ramo: a.ramo, main: a.main, prova });
@@ -168,7 +187,7 @@ function main() {
     process.exit(codiceUscita(campo));
   }
   // Una parte non decide la corsa: esce verde con l'esito scritto, e lo giudica il lavoro che unisce.
-  const json = JSON.stringify(campo);
+  const json = JSON.stringify(a.parte === 'linux' ? { ...campo, ...campoRossiQui(prova) } : campo);
   riassunto(sommario, `Unit sulla fusione (${a.parte}, ${a.unit})`, testo, json);
   console.log(`${MARCA_PARTE} ${a.parte} ${json}`);
   if (uscita) {

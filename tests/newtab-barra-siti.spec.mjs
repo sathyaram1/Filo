@@ -663,3 +663,43 @@ test('#1803.1 un server locale scritto in «Aggiungi sito…» si apre in http, 
   await voce.click();
   await expect.poll(aperte, { timeout: 8000 }).toBe(1);
 });
+
+// Il sito scritto in un altro modo è lo stesso: la scheda trascinata, «Aggiungi sito…» e la chat lo trovano già lì.
+test('#1803.3 youtube.com messo a parole, poi la scheda di www.youtube.com, «http://www.youtube.com» e «http://youtube.com»: resta un\'app sola', async ({ app }) => {
+  test.setTimeout(120_000);
+  const page = await home(app);
+  const turni = [
+    ['metti youtube.com fra le app', { operazione: 'metti', elemento: 'youtube.com', nome: 'YouTube' }, 'Messo fra le app della home · YouTube'],
+    ['metti www.youtube.com', { operazione: 'metti', elemento: 'www.youtube.com' }, 'È già fra le app della home · YouTube'],
+    ['metti http://youtube.com', { operazione: 'metti', elemento: 'http://youtube.com' }, 'È già fra le app della home · YouTube'],
+  ];
+  await modelloFinto(app, turni.flatMap(([, args], i) => [
+    { toolCalls: [{ id: `w${i}`, name: 'BARRA_SITI', arguments: JSON.stringify(args) }] },
+    { text: `Risposta ${i}.` },
+  ]));
+  try {
+    for (const [i, [chiesto, , riga]] of turni.entries()) {
+      await page.locator('#input').fill(chiesto);
+      await page.locator('#sendBtn').click();
+      await expect(page.locator('.dash-bubble-filo', { hasText: `Risposta ${i}.` })).toHaveCount(1, { timeout: 15_000 });
+      await expect(page.locator('#bubbles')).toContainText(riga);
+      if (i === 0) {
+        // La scheda di YouTube gira su www: lasciata sulla griglia, l'app che c'è si fa vedere e l'avviso lo dice.
+        await page.evaluate(() => {
+          const r = document.getElementById('altro').getBoundingClientRect();
+          window.SN_SCHEDA_TRASCINATA.ricevi({ fase: 'lascia', x: r.left + 24, y: r.top + 24, scheda: { id: 'yt', titolo: 'YouTube', url: 'https://www.youtube.com/', icona: '' } });
+        });
+        await expect(page.locator('#dashFlash')).toContainText('è già fra le app');
+        await expect(collegamento(page, 'YouTube')).toHaveClass(/dash-trovato/);
+        await scatta(page, 'stesso-sito-con-www');
+        await page.locator('#altroPiu').click({ button: 'right' });
+        await menuDi(page).scegli('Aggiungi sito…');
+        await page.locator('.dash-collegamento-campo input').fill('http://www.youtube.com');
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#dashFlash')).toContainText('è già fra le app');
+      }
+    }
+  } finally { await ripristina(app); }
+  expect((await salvate(app)).map((v) => v.url)).toEqual(['https://youtube.com/']);
+  await expect(collegamenti(page)).toHaveCount(1);
+});

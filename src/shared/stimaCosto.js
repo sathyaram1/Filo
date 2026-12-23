@@ -22,16 +22,19 @@
     // Un'immagine creata: i modelli che disegnano la contano come circa 1.300 token d'uscita al prezzo delle immagini.
     generazione: { prompt: 400, completion: 100, immagini: 1300 },
     voce: null,
+    // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
+    mossa: { prompt: 8000, completion: 2500 },
   });
 
   const U = (s, p) => ({ s, p });
   const FUNZIONI = {
     [A.FILO_CHAT]: ['conversazione', U('messaggio', 'messaggi')],
     [A.DECKS_CHAT]: ['documento', U('messaggio', 'messaggi')],
+    // Senza il contesto di Filo: la conversazione sola, come un documento.
+    [A.CHAT_PURA]: ['documento', U('risposta', 'risposte')],
+    [A.SCACCHISSIMI]: ['mossa', U('mossa', 'mosse')],
     [A.HELP]: ['documento', U('passo', 'passi')],
     [A.FILO_DASHBOARD]: ['documento', U('aggiornamento', 'aggiornamenti')],
-    [A.FILO_LESSON]: ['documento', U('conversazione', 'conversazioni')],
-    [A.FILO_COMPACT]: ['documento', U('riordino', 'riordini')],
     [A.FILO_COMPATTAZIONE]: ['compattazione', U('compattazione', 'compattazioni')],
     [A.FILO_TAB_TRIAGE]: ['documento', U('riordino', 'riordini')],
     [A.FILO_TAB_SUMMARY]: ['documento', U('scheda', 'schede')],
@@ -62,14 +65,19 @@
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
+    [A.FILO_CHAT_CORSIA]: ['breve', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.FILE_NAME]: ['immagine', U('file', 'file')],
+    [A.BT_DISPOSITIVO]: ['breve', U('dispositivo', 'dispositivi')],
+    [A.WIFI_RETE]: ['breve', U('rete', 'reti')],
+    [A.PRECARICO_LINK]: ['breve', U('pagina', 'pagine')],
     [A.EMBED_COOKIE_CHECK]: ['immagine', U('riquadro', 'riquadri')],
     [A.IMAGE_GEN]: ['generazione', U('immagine', 'immagini')],
     [A.ARCHIVE_EMBED]: ['vettori', U('scheda', 'schede')],
     [A.TTS]: ['voce', U('lettura', 'letture')],
     [A.TRANSCRIBE_AUDIO]: ['voce', U('dettatura', 'dettature')],
+    [A.DICTATION_CLEANUP]: ['breve', U('frase', 'frasi')],
   };
   const FUNZIONE_IGNOTA = ['testo', U('uso', 'usi')];
 
@@ -249,7 +257,7 @@
     if (!model) return null;
     if (provider !== 'openrouter') return nonNota('fornitore', 'Questo fornitore non pubblica un listino: Filo non stima il costo.');
     if (creditiNonPagano(entry, c)) {
-      return { ok: false, motivo: 'crediti', unita, breve: 'non coi crediti', testo: 'Coi crediti di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Crediti.' };
+      return { ok: false, motivo: 'crediti', unita, breve: 'solo con la tua chiave', testo: 'Con la chiave di Filo questo modello non si usa: per usarlo metti una tua chiave OpenRouter nella pagina Uso di Filo.' };
     }
     let usd = null;
     let fonte = '';

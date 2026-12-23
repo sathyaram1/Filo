@@ -22,6 +22,15 @@
       id: 'rapide', titolo: 'Impostazioni rapide', icona: 'options', url: 'filo://preferences/preferences.html',
       nomi: ['impostazioni rapide', 'rapide', 'preferenze rapide'],
     },
+    {
+      id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html',
+      nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'],
+    },
+    // Il gioco preinstallato (#1378), come il solitario: si gioca anche senza rete.
+    {
+      id: 'scacchissimi', titolo: 'Scacchissimi', icona: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html',
+      nomi: ['scacchissimi', 'scacchi', 'arthropod chess', 'gioco degli scacchi', 'giochi', 'gioco'],
+    },
   ];
 
   // Le app che una carta non ce l'hanno: in «altro» restano un tasto.
@@ -50,7 +59,7 @@
   ];
   const INTERRUTTORI = { bluetooth: 'Bluetooth', wifi: 'Wi-Fi', muto: 'Muto' };
   // Le carte di sinistra per tipo, coi nomi che legge l'assistente.
-  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'crediti', lavoro: 'lavori' };
+  const ACCADE = { timer: 'timer', sveglia: 'sveglie', download: 'scaricamenti', avviso: 'avvisi', cornice: 'avvisi', crediti: 'uso di Filo', lavoro: 'lavori' };
   // L'elenco a parole delle carte di sinistra: lo leggono la mappa dell'assistente e il manifesto delle capacità.
   function nomiSinistra() {
     return unici(Object.values(ACCADE)).join(', ');
@@ -58,10 +67,12 @@
   // Cosa fa il clic su ogni carta e tasto: la mappa della home dell'assistente si scrive da qui (#2363), e chi cambia un
   // clic cambia la frase accanto. Sentinella: tests/unit/mappaHome.test.mjs.
   const CLIC = {
-    editor: 'voce → quel documento, carta → l\'Editor',
-    mazzi: 'voce → quel mazzo, carta → l\'app',
+    editor: 'voce → la sua pagina, carta → l\'app',
+    mazzi: 'voce → la sua pagina, carta → l\'app',
     suggerimenti: 'clic → fa il suggerimento',
     rapide: 'pastiglie → accendi e spegni {pastiglie}; carta → le Preferenze',
+    chatPura: 'voce → la sua pagina, carta → l\'app',
+    scacchissimi: 'carta → il gioco',
     cerca: 'la ricerca nella colonna',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
@@ -277,7 +288,7 @@
     const vD = (r) => voce(chiaveDownload(r.id), 'download', r.filename || 'download', r);
     // `fissa`: sta in cima per regola, quindi né si sposta né la si scavalca (menu, trascinamento, chat).
     const cima = [];
-    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Crediti', null));
+    if (crediti && !nascoste.has('crediti')) cima.push(voce('crediti', 'crediti', 'Uso di Filo', null));
     for (const t of lista(timers).filter((x) => x && x.ringing)) cima.push(vT(t));
     for (const v of cima) v.fissa = true;
     const vis = lista(downloads).filter((r) => downloadVisibile(r, ora));
@@ -462,7 +473,7 @@
     if (m.verso === 'cima') return [posa(l, id, 0)];
     if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
-    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, VERSO_SCONOSCIUTO_GRIGLIA];
+    if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, rifiutoVerso(m.verso, true)];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
     const meta = dove + PASSI[m.verso];
     if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
@@ -472,19 +483,55 @@
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
   // Le parole di un verso, per ogni strada che sposta (la chat delle carte, quella dei collegamenti, i gesti).
   const SINONIMI_VERSO = { 'giù': 'giu', inizio: 'cima', testa: 'cima', fine: 'fondo', coda: 'fondo' };
-  // «prima» da sola è un passo indietro nella griglia (il menu «Sposta prima»): vuol dire «in cima» solo con qualcosa
-  // davanti o dietro, «per prima», «la prima», «prima di tutte» (#2914.1).
-  function versoDi(v) {
-    const intero = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
-    const tutte = / (?:(?:a|di|fra|tra) )?tutt[eio](?: (?:le|gli|i) altr[eio])?$/;
-    const s = intero.replace(/^(?:verso |per |come )?(?:in )?(?:all['’] ?|alla |al |l['’] ?|la |il |lo |le |i |gli |in )?/, '')
-      .replace(tutte, '').replace(/ (?:posto|posizione|fila)$/, '');
-    if (intero === 'prima') return 'prima';
-    if (s === 'dopo' && tutte.test(intero)) return 'fondo';
-    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(s);
-    if (ordinale) return ordinale[1] === 'prim' ? 'cima' : 'fondo';
-    return SINONIMI_VERSO[s] || s || undefined;
+  // Il verso lo porta la parola di testa (primo, ultimo, cima, fondo…), qualunque cosa le stia intorno (#2914.3): le
+  // parole vuote si saltano, e un elenco chiuso del resto ricadrebbe nel rifiuto alla prima parola nuova.
+  const LEGAMI = new Set(['a', 'ad', 'al', 'allo', 'alla', 'all', 'ai', 'agli', 'alle', 'in', 'nel', 'nello', 'nella', 'nell',
+    'nei', 'negli', 'nelle', 'sul', 'sullo', 'sulla', 'sull', 'sui', 'sugli', 'sulle', 'da', 'dal', 'dallo', 'dalla', 'dall',
+    'dai', 'dagli', 'dalle', 'di', 'd', 'del', 'dello', 'della', 'dell', 'dei', 'degli', 'delle', 'il', 'lo', 'la', 'l', 'i',
+    'gli', 'le', 'un', 'una', 'uno', 'e']);
+  const DAVANTI = new Set([...LEGAMI,'verso', 'per', 'come', 'proprio', 'tutto', 'tutta', 'più']);
+  const DI = /^(?:di|d|del|dello|della|dell|dei|degli|delle)$/;
+  // Le parole che mettono una carta accanto a un'altra: dopo di loro o viene un insieme («le altre») o un'altra carta.
+  const RELAZIONI = new Set(['prima', 'dopo', 'sopra', 'sotto', 'accanto', 'davanti', 'dietro', 'vicino', 'fra', 'tra', 'oltre']);
+  const TUTTE = /^(?:tutt[aeio]|altr[ei]|ogn[iu]\w*|ciascun[oa]?|qualunque|qualsiasi|resto)$/;
+  const INSIEMI = new Set(['lista', 'elenco', 'colonna', 'colonne', 'fila', 'riga', 'righe', 'griglia', 'home', 'pagina',
+    'schermata', 'gruppo', 'carte', 'app', 'posto', 'posti', 'posizione', 'posizioni', 'destra', 'sinistra']);
+  // «Le altre», «la lista», «tutti i timer»: un insieme, non una carta. Vuoto vale insieme: «prima di» da solo.
+  function insieme(parole) {
+    const piene = parole.filter((p) => !LEGAMI.has(p));
+    return piene.some((p) => TUTTE.test(p)) || piene.every((p) => INSIEMI.has(p));
   }
+  // «prima» seguita da un «di» è un avverbio («prima della pasta»), senza è l'ordinale («prima posizione»).
+  const avverbio = (parole, j) => parole[j] !== 'prima' || !parole[j + 1] || DI.test(parole[j + 1]);
+  // → { verso, carta }: `carta` quando le parole nominano un'altra carta («prima della pasta», «in fondo dopo il
+  // forno»): lì il posto è preciso, e non diventa la cima o il fondo.
+  function leggiVerso(v) {
+    const intero = String(v == null ? '' : v).toLowerCase().replace(/[’‘`´]/g, '\'').replace(/[,.;:!?«»"()]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    if (!intero) return { verso: undefined, carta: false };
+    const parole = intero.split(/[\s']+/).filter(Boolean);
+    let i = 0;
+    while (i < parole.length - 1 && DAVANTI.has(parole[i])) i++;
+    const testa = parole[i];
+    const resto = parole.slice(i + 1);
+    const precisa = { verso: intero, carta: true };
+    // «prima» e «dopo» da sole sono il passo di un posto (il menu «Sposta prima»); «per prima», «la prima» no (#2914.1).
+    if (testa === 'dopo' || (testa === 'prima' && (resto.length ? DI.test(resto[0]) : i === 0))) {
+      if (!resto.length) return { verso: testa, carta: false };
+      return insieme(resto) ? { verso: testa === 'prima' ? 'cima' : 'fondo', carta: false } : precisa;
+    }
+    const ordinale = /^(prim|ultim)(?:[oaie]|issim[oaie])$/.exec(testa);
+    const verso = ordinale ? (ordinale[1] === 'prim' ? 'cima' : 'fondo') : SINONIMI_VERSO[testa] || testa;
+    const dallaTesta = parole.slice(i);
+    const nominaCarta = dallaTesta.some((p, j) => RELAZIONI.has(p) && avverbio(dallaTesta, j) && !insieme(dallaTesta.slice(j + 1)));
+    if (nominaCarta) return precisa;
+    if (verso === 'cima' || verso === 'fondo' || !resto.length || insieme(resto)) return { verso, carta: false };
+    return { verso: intero, carta: false };
+  }
+  const versoDi = (v) => leggiVerso(v).verso;
+  // Il rifiuto di un verso che non vale: a chi nomina un'altra carta dice come chiedere quel posto preciso.
+  const VERSO_CON_CARTA = 'il verso nomina un\'altra carta: il posto accanto a lei si chiede con prima_di, la carta che starà subito dopo';
+  const rifiutoVerso = (verso, griglia) => (leggiVerso(verso).carta ? VERSO_CON_CARTA : griglia ? VERSO_SCONOSCIUTO_GRIGLIA : VERSO_SCONOSCIUTO);
 
   function applica(raw, mossa) {
     const prima = normalizza(raw);
@@ -565,8 +612,10 @@
     }
     if (tipo === 'sposta') {
       if (!prima.destra.includes(id)) return fine(prima, 'la carta non è fra quelle a destra: prima va rimessa');
-      const dove = m.verso ? primaDa(prima.destra, id, m.verso) : rif;
-      if (dove === undefined) return fine(prima, VERSO_SCONOSCIUTO);
+      // La carta di riferimento vince sul verso, come nella griglia e a sinistra: è il posto preciso (#2914.3).
+      const suRif = rif != null && rif !== id && prima.destra.includes(rif);
+      const dove = suRif ? rif : m.verso ? primaDa(prima.destra, id, m.verso) : rif;
+      if (dove === undefined) return fine(prima, rifiutoVerso(m.verso));
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove) });
     }
     return fine(prima, 'mossa sconosciuta');
@@ -609,19 +658,21 @@
     for (const t of TASTI) gruppi.set(clic(t.id), [...(gruppi.get(clic(t.id)) || []), nome(t)]);
     gruppi.set(CLIC_COLLEGAMENTO, [...(gruppi.get(CLIC_COLLEGAMENTO) || []), 'i collegamenti']);
     gruppi.set(CLIC_SISTEMA, [...(gruppi.get(CLIC_SISTEMA) || []), ...SISTEMA.map((s) => s.titolo)]);
+    const gruppiCarte = new Map();
+    for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
       `- a sinistra le carte di quello che accade (${nomiSinistra()}): il clic la apre nel filo, la × la toglie;`,
       `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); il clic apre: `
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
-        + `Sotto, le carte: ${CARTE.map((c) => `${c.titolo} (${clic(c.id)})`).join(', ')};`,
+        + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
   }
 
   global.SN_CARTE_HOME = {
     PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
     CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
-    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSO_SCONOSCIUTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi,
+    DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, normalizza, vista, vociNelPiu, risolvi, applica, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, cartaDiAvviso,

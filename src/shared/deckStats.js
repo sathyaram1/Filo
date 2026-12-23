@@ -1,5 +1,5 @@
 // Statistiche del mazzo Commander, logica pura su (deck, cardsById): curva, pip, budget.
-// Più il Monte Carlo del calcolatore di probabilità (DECK-BUILDER-SPEC.md §9.3).
+// Più il Monte Carlo del calcolatore di probabilità (docs/DECK-BUILDER-SPEC.md §9.3).
 
 (function (global) {
   'use strict';

@@ -1,7 +1,7 @@
 // #349.1 — una pagina lasciata a metà resta a metà dopo un riavvio di Filo: la sessione salva fin dove era arrivata la
 // lettura (e il video o l'audio lungo), la pagina riaperta riparte da lì e il giudizio della riapertura lo riceve.
 
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -283,6 +283,36 @@ test('il ritorno al punto arrivato in ritardo non sposta la pagina dopo nella st
     }, [primo, nuova]);
     await inCima(app, nuova);
     expect(await app.evaluate(() => globalThis.__ritorniTrattenuti), 'il ritorno al punto della prima pagina è partito').toBeGreaterThan(0);
+  } finally {
+    if (app) await chiudiApp(app);
+    rmSync(userData, { recursive: true, force: true });
+  }
+});
+
+// #2944.1 — come un sito di documentazione: l'ancora segue la lettura e il resto dell'articolo arriva dopo il
+// caricamento. Il primo tentativo cambia l'ancora; il secondo, quello per il testo arrivato tardi, deve partire lo stesso.
+const DOCUMENTAZIONE = `<title>Documentazione</title><body style="margin:0;font:18px serif">${paragrafi}<script>
+  addEventListener('scroll', () => history.replaceState(null, '', '#y' + Math.round(scrollY)));
+  addEventListener('load', () => setTimeout(() => document.body.insertAdjacentHTML('beforeend', ${JSON.stringify(paragrafi)}), 150));
+</script></body>`;
+test('la pagina che segna l\'ancora mentre la si scorre torna al punto anche col testo arrivato dopo', async ({ testServer }) => {
+  test.setTimeout(90_000);
+  const url = testServer.html(DOCUMENTAZIONE);
+  const userData = cartellaTemporanea('filo-lettura-ancora-');
+  let app;
+  try {
+    app = await lancia(userData);
+    await primaFinestra(app);
+    await app.evaluate(({ BrowserWindow }, u) => {
+      BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(u, { restoreScrollPct: 50 });
+    }, url);
+    const w = await aspettaFinestra(app, (x) => x.url().startsWith(url), 'la documentazione');
+    await w.waitForLoadState('load');
+    await expect.poll(() => w.evaluate(() => location.hash), { message: 'il primo tentativo ha cambiato l\'ancora' }).toMatch(/^#y\d+/);
+    await new Promise((r) => setTimeout(r, 1500));
+    const pos = await posizione(w);
+    expect(pos, 'riaperta a metà, resta a metà anche dopo il testo arrivato tardi').toBeGreaterThanOrEqual(47);
+    expect(pos).toBeLessThanOrEqual(53);
   } finally {
     if (app) await chiudiApp(app);
     rmSync(userData, { recursive: true, force: true });

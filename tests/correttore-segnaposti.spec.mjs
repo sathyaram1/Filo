@@ -4,7 +4,7 @@
 // I contatori (#1586): ogni ricerca, il suo esito, il valore messo o ignorato, e il costo della pagina delicata.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi, stileDelSegno } from './helpers/segniDelCorrettore.mjs';
 import { voceOggi } from './helpers/riquadriOggi.mjs';
 import { livelloPrivacy } from './helpers/privacy.mjs';
@@ -40,15 +40,17 @@ async function apri(app, openTab, testServer, opz = {}) {
       apiKeys: { openrouter: 'k-test' },
       models: { [C.ACTIONS.SPELLCHECK_SEMANTIC]: 'deepseek-flash', [C.ACTIONS.SPELLCHECK_CONTEXT]: 'deepseek-flash' },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
+      ...(opz.tema ? { theme: opz.tema } : {}),
       featureFlags: { spellcheck: true, spellcheckContext: opz.suggerimenti !== false },
       correttore: { modelloErrori: true, ripetizioni: true, pausaRagionatoMs: 1000, segnaposti: opz.segnaposti !== false, segnapostiWeb: opz.web !== false },
     });
     Object.assign(globalThis, {
       __ragionate: [], __rapide: [], __rapido: opz.rapido || [], __estrazioni: [], __webChieste: [], __wikiChieste: [], __ragionato: opz.ragionato || {},
       __estrai: opz.estrai || '[][][][nessuno]', __fontiWeb: opz.web === false ? [] : (opz.fontiWeb || []),
-      __fontiWiki: opz.fontiWiki || [], __trattieniWeb: false, __inAttesaWeb: [],
+      __fontiWiki: opz.fontiWiki || [], __trattieniWeb: false, __inAttesaWeb: [], __trattieniRagionato: false, __inAttesaRagionato: [],
     });
     globalThis.__rilasciaWeb = () => { globalThis.__trattieniWeb = false; for (const r of globalThis.__inAttesaWeb.splice(0)) r(); };
+    globalThis.__rilasciaRagionato = () => { globalThis.__trattieniRagionato = false; for (const r of globalThis.__inAttesaRagionato.splice(0)) r(); };
     const M = globalThis.SN_ESTERNO.marcature('TESTO_IN_PAGINA');
     const busta = (t, dopo) => {
       const i = t.indexOf(dopo);
@@ -72,6 +74,7 @@ async function apri(app, openTab, testServer, opz = {}) {
       if (sistema.includes('proponi SUGGERIMENTI')) {
         const nuovo = busta(t, 'TESTO DA RILEGGERE:\n');
         globalThis.__ragionate.push({ nuovo, prompt: `${sistema}\n${t}`, candidati: busta(t, 'Candidati del controllo automatico') });
+        if (globalThis.__trattieniRagionato) await new Promise((r) => globalThis.__inAttesaRagionato.push(r));
         const out = Object.entries(globalThis.__ragionato).filter(([p]) => nuovo.includes(p)).flatMap(([, righe]) => righe);
         return fine(out.join('\n') || '[][][][nessuno]');
       }
@@ -140,7 +143,50 @@ for (const campo of ['#ta', '#ce']) {
 const RIGA_1 = 'Ieri sera a cena parlavamo di storia con gli amici di sempre, e ricordavo che ';
 const testoDi = (page) => page.locator('#ta').evaluate((el) => ({ testo: el.value, cursore: el.selectionStart }));
 
-test('sopra le parole della riga prima il valore è velato e il clic va al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
+// #1448.11, D-168: sopra le parole della riga prima il valore le copre e si legge come sulla prima riga.
+const ASPETTO = ['opacity', 'color', 'background-color', 'border-top-color', 'box-shadow', 'font-size', 'font-weight'];
+const FRASE_1448_11 = `${RIGA_1}l'America l'hanno scoperta nel 14xx.`;
+async function valoreSullaSecondaRiga({ app, openTab, testServer }, tema) {
+  {
+    const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, tema });
+    await page.waitForFunction((t) => document.documentElement.dataset.snTheme === t, tema, { timeout: 8000 });
+    const ta = page.locator('#ta');
+    await ta.click();
+    await page.keyboard.type("l'America l'hanno scoperta nel 14xx. ");
+    const v = valore(page, '1492');
+    await expect(v).toBeVisible({ timeout: 8000 });
+    await expect(v).not.toHaveClass(/sn-sopra-testo/);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(400);
+    const primaRiga = await stileDelSegno(v, ASPETTO);
+    expect(Number(primaRiga.opacity)).toBe(1);
+
+    await ta.fill('');
+    await ta.click();
+    await page.keyboard.type(FRASE_1448_11);
+    await page.keyboard.press('End');
+    await expect(v).toBeVisible({ timeout: 8000 });
+    await expect(v).toHaveClass(/sn-sopra-testo/);
+    // Il puntatore lontano dalle x: il valore si legge senza passarci sopra.
+    await page.mouse.move(5, 5);
+    await expect(v).not.toHaveClass(/sn-sveglio/);
+    await page.waitForTimeout(400);
+    expect(await stileDelSegno(v, ASPETTO)).toEqual(primaRiga);
+    const [x, b] = [await riquadroDelSegno(ocra(page, '14xx')), await v.boundingBox()];
+    expect(b.y + b.height, 'sopra le x').toBeLessThanOrEqual(x.y + 2);
+    await page.screenshot({ path: `tests/.shots/1448-11-valore-seconda-riga-${tema}.png`, clip: { x: 0, y: 40, width: 820, height: 200 } }).catch(() => {});
+  }
+}
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema chiaro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'light');
+});
+
+test('sulla seconda riga il valore copre la parola sopra e si legge come sulla prima, subito (tema scuro)', async ({ app, openTab, testServer }) => {
+  await valoreSullaSecondaRiga({ app, openTab, testServer }, 'dark');
+});
+
+test('sopra le parole della riga prima il valore lascia il clic al testo; col puntatore sulle x si sveglia e si mette', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] } });
   const scritto = `${RIGA_1}l'America l'hanno scoperta nel 14xx, e allora abbiamo cominciato a discutere di chi ci fosse arrivato davvero per primo. `;
   await page.locator('#ta').click();
@@ -200,7 +246,7 @@ test('sulla prima riga di un campo senza margine il valore sta dentro il campo, 
   await expect(page.locator('#ta')).toHaveValue(SCRITTO_1.replace('14xx', '1492'));
 });
 
-test('sulla prima riga con parole sotto il valore sta sotto velato; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
+test('sulla prima riga con parole sotto il valore sta sotto e lascia il clic al testo; in un campo alto una riga accanto alle x: il clic resta al testo e alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(app, openTab, testServer, { ragionato: { '14xx': [COLOMBO] }, html: SENZA_MARGINE });
   const scritto = "Scoperta nel 14xx dagli spagnoli.\nSotto ci sono altre parole lunghe abbastanza da stare sotto le x del segnaposto. ";
   await page.locator('#ta').click();
@@ -652,6 +698,60 @@ test('fonti che non rispondono: «La ricerca non è riuscita» e «Cerca di nuov
   await expect.poll(() => voceOggi(app, 'correttore_segnaposto', 'su_richiesta'), { timeout: 5000 }).toEqual({ cercato: 1, trovato: 1 });
   expect(await voceOggi(app, 'correttore_segnaposto', 'da_solo')).toEqual({ cercato: 1, fallito: 1 });
   expect(await voceOggi(app, 'anticipo_privacy', 'segnaposto'), 'una rete giù non è il costo della privacy').toBeNull();
+});
+
+// #3008 — il menu aperto sulle x della regola mentre la rilettura è in volo segue il segno: i puntini della ricerca, poi
+// il valore con la fonte e «Apri la fonte»; se la ricerca fallisce, «Cerca di nuovo». Senza riaprirlo.
+async function menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb = false, reteGiu = false } = {}) {
+  const page = await apri(app, openTab, testServer, P_E);
+  await app.evaluate((_e, { w, giu }) => {
+    globalThis.__trattieniRagionato = true;
+    globalThis.__trattieniWeb = w;
+    globalThis.__reteGiu = giu;
+    const F = globalThis.SN_FONTI_SEGNAPOSTO;
+    for (const k of ['web', 'wikipedia']) {
+      const f = F[k];
+      F[k] = async (...a) => { if (globalThis.__reteGiu) throw new Error('fetch failed: ENOTFOUND'); return f(...a); };
+    }
+  }, { w: trattieniWeb, giu: reteGiu });
+  await page.locator('#ta').click();
+  await page.keyboard.type('Google ha un p/e di soli xx, davvero basso. ');
+  await expect(ocra(page, 'xx')).toHaveCount(1, { timeout: 8000 });
+  await expect.poll(() => app.evaluate(() => globalThis.__inAttesaRagionato.length), { timeout: 8000 }).toBe(1);
+  const menu = await tastoDestroSu(page, ocra(page, 'xx'));
+  await expect(menu.locator('.sn-menu-segno')).toHaveText('Forse un dato da trovare.');
+  await expect(menu.voce('Apri la fonte')).toHaveCount(0);
+  await expect(menu.voce('Cerca di nuovo')).toHaveCount(0);
+  await app.evaluate(() => globalThis.__rilasciaRagionato());
+  return { page, menu };
+}
+
+async function ilMenuSegueLaRicerca({ app, openTab, testServer }, foto) {
+  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { trattieniWeb: true });
+  await expect(menu.locator('.sn-menu-correction-loading')).toHaveText(/Cerco il dato/, { timeout: 8000 });
+  await app.evaluate(() => globalThis.__rilasciaWeb());
+  await expect(menu.primaCorrezione).toHaveText(/27/, { timeout: 8000 });
+  await expect(menu.locator('.sn-menu-segno')).toContainText('Fonte: borsa.example, 20 ottobre 2026');
+  await expect(menu.voce('Apri la fonte')).toBeVisible();
+  // Il valore di questo segno è la riga in cima: «Correggi tutti» non lo ripete.
+  await expect(menu.voce('Correggi tutti')).toHaveCount(0);
+  await superficieDelMenu(page).screenshot({ path: `tests/.shots/${foto}.png` });
+  await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
+  await expect(page.locator('#ta')).toHaveValue('Google ha un p/e di soli 27, davvero basso. ');
+}
+
+test('il menu aperto sulle x della regola prima della rilettura mostra la ricerca, poi il valore e «Apri la fonte»', async ({ app, openTab, testServer }) => {
+  await ilMenuSegueLaRicerca({ app, openTab, testServer }, 'correttore-segnaposti-menu-segue');
+});
+
+
+test('il menu aperto sulle x della regola prima della rilettura, con la ricerca fallita, offre «Cerca di nuovo» che trova il valore', async ({ app, openTab, testServer }) => {
+  const { page, menu } = await menuSulleXDellaRegola(app, openTab, testServer, { reteGiu: true });
+  await expect(menu.locator('.sn-menu-segno')).toContainText('La ricerca non è riuscita', { timeout: 8000 });
+  await expect(menu.voce('Cerca di nuovo')).toHaveCount(1);
+  await app.evaluate(() => { globalThis.__reteGiu = false; });
+  await menu.scegli('Cerca di nuovo');
+  await expect(valore(page, '27')).toBeVisible({ timeout: 8000 });
 });
 
 test('col web spento un dato di adesso si cerca solo su Wikipedia, e se non c\'è lo dice', async ({ app, openTab, testServer }) => {

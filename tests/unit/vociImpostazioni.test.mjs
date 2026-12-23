@@ -49,7 +49,7 @@ function foglie(o, base = '', out = []) {
 }
 const CAMPIONI = ['scuro', 'grande', 'sì', 'no', '12', '0,5', '1', 'privacy', 'automatico', 'off', 'openrouter',
   'sk-or-v1-abcdefgh1234', '20 euro', 'più vivaci', 'delicata', 'media', 'powershell', 'Rispondi breve.', 'automatica',
-  'aggiungi esempio.it', 'nessuno', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
+  'aggiungi esempio.it', 'nessuno', 'Excel: usa', 'Chat con Filo: deepseek', 'Chat con Filo: predefinito', 'tutto', 'sanità', 'y youtube.com', 'e editor'];
 // Anche con le impostazioni di adesso: il modello di una funzione va altrove coi Modelli predefiniti accesi (#1602).
 function percorsiScrittiDa(setter) {
   const out = new Set();
@@ -92,14 +92,18 @@ test('nessuna voce punta a un controllo che la pagina non ha più', () => {
 // Una sezione che la pagina costruisce da dati suoi (i permessi dei siti) non ha controlli nell'HTML: la si vede dai
 // canali che la pagina usa. Ognuno ha lo strumento della chat che fa lo stesso, o dice perché non serve.
 const JS = {
-  preferences: 'src/pages/preferences/preferences.js',
+  // #2400 — i preferiti Bluetooth e i nomi dati stanno in un file loro, caricato dalla stessa pagina; così il
+  // componente delle altre applicazioni (#779).
+  preferences: ['src/pages/preferences/preferences.js', 'src/pages/preferences/preferences-dispositivi.js',
+    'src/pages/preferences/preferences-altreApp.js', 'src/pages/preferences/preferences-sfondo.js',
+    'src/pages/preferences/preferences-testoCampi.js'],
   security: 'src/pages/security/security.js',
   options: 'src/pages/options/options.js',
   altro: 'src/pages/options/altro.js',
 };
 test('sentinella: ogni canale che una pagina delle impostazioni usa ha la sua strada dalla chat (o dice perché non serve)', () => {
   for (const [pagina, file] of Object.entries(JS)) {
-    const src = fs.readFileSync(path.join(radice, file), 'utf8');
+    const src = [].concat(file).map((f) => fs.readFileSync(path.join(radice, f), 'utf8')).join('\n');
     const usati = new Set([...src.matchAll(/type:\s*MSG\.([A-Z_]+)/g)].map((m) => m[1]));
     usati.delete('UPDATE_SETTINGS');
     const def = V.PAGINE[pagina].messaggi || {};
@@ -171,7 +175,9 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
       }
       const s = P.setterDi(percorso);
       assert.ok(s, `${percorso}: nessuna chiave di IMPOSTA_PREFERENZA dichiara di scriverlo (campo \`scrive\` in src/shared/preferences.js)`);
-      assert.ok(percorsiScrittiDa(s).has(percorso), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
+      // Una mappa mostrata come elenco (le applicazioni, #1007) vale scritta se ne è scritta una voce.
+      const scritti = percorsiScrittiDa(s);
+      assert.ok(scritti.has(percorso) || [...scritti].some((x) => x.startsWith(`${percorso}.`)), `${percorso}: la chiave ${s.keys[0]} dice di scriverlo ma non lo scrive`);
     }
   }
   assert.ok(contate > 60, `troppe poche voci (${contate}): la sentinella non sta guardando`);
@@ -186,6 +192,9 @@ const FUORI_DALLA_CHAT = {
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
   usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
+  bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
+  wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
+  bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
   themeTokens: 'i token dell\'aspetto li scrive IMPOSTA_ESTETICA, con la sua descrizione e la sua sentinella',
   'security.safeBrowse.safeBrowsingKey': 'la chiave di Google Safe Browsing arriva con la configurazione di Filo e nessuna pagina la mostra',
   'security.cookies.bozza': 'è il testo a metà nella casella dei siti fidati: diventa una scelta quando entra nell\'elenco',
@@ -238,7 +247,9 @@ test('ogni chiave scrive quello che dichiara, la chat la trova coi suoi valori e
   for (const s of P.PREF_SETTERS) {
     assert.ok(s.aiuto, `${s.keys[0]}: manca \`aiuto\`, la riga che la chat legge`);
     const v = conVoce.get(s.keys[0]);
-    assert.ok(v || descr.includes(s.keys[0]), `${s.keys[0]}: né impostazioni(leggi) né la descrizione di impostazioni(imposta) la nominano`);
+    // Una voce nascosta (non può ancora funzionare) manca apposta: la prova sta in altreAppOfferta.test.mjs.
+    const nascosta = typeof s.nascosta === 'function' && s.nascosta();
+    if (!nascosta) assert.ok(v || descr.includes(s.keys[0]), `${s.keys[0]}: né impostazioni(leggi) né la descrizione di impostazioni(imposta) la nominano`);
     if (v) assert.ok(v.ammessi && !/undefined/.test(v.ammessi), `${s.keys[0]}: la lettura non dice i valori ammessi`);
     const scritti = percorsiScrittiDa(s);
     for (const p of s.scrive || []) {
@@ -308,7 +319,9 @@ test('elenchi di siti: aggiungi, togli, solo, svuota; un nome senza estensione �
   assert.equal(b('togli tiktok.com').elenco.op, 'togli');
   assert.equal(b('solo a.it, b.it').elenco.op, 'sostituisci');
   assert.deepEqual(b('svuota').elenco, { percorso: 'security.siteBlock.blacklist', op: 'sostituisci', voci: [], nome: 'Siti bloccati' });
-  assert.match(b('blocca facebook').rifiuto, /«facebook» non è un dominio/);
+  assert.match(b('blocca faceb').rifiuto, /«faceb» non è un dominio/);
+  // Un nome noto senza estensione è il sito che vuol dire (#590.7).
+  assert.deepEqual(b('blocca facebook').elenco.voci, ['facebook.com']);
   // Un nome accentato entra come dalla pagina Sicurezza, nella forma ASCII con cui il sito si confronta.
   assert.deepEqual(b('aggiungi münchen.de').elenco.voci, ['xn--mnchen-3ya.de']);
   assert.deepEqual(P.buildPreferencePartial('siti_fidati_cookie', 'https://www.Bücher.de/x').elenco.voci, ['xn--bcher-kva.de']);
@@ -508,4 +521,34 @@ test('#1698 i prezzi del registro si preparano con la stessa ricerca che sceglie
     assert.ok(V.percorsiTrovati({}, { cerca, altrove }).includes('registroModelli'), `«${cerca}» non prepara i prezzi`);
   }
   assert.ok(!V.percorsiTrovati({}, { cerca: 'tema scuro', altrove }).includes('registroModelli'));
+});
+
+test('#1804.2 chi legge il modello di una funzione col suo solo nome riceve anche il registro per cambiarlo', () => {
+  const altrove = { registroModelli: ['kimi → moonshotai/kimi-k2'], modelliFunzioni: ['Correttore: kimi'] };
+  for (const cerca of ['correttore', 'velocità correttore', 'deck builder', 'modello della dettatura']) {
+    const trovati = V.percorsiTrovati({}, { cerca, altrove });
+    assert.ok(trovati.includes('modelliFunzioni'), `«${cerca}» non trova il modello della funzione`);
+    assert.ok(trovati.includes('registroModelli'), `«${cerca}» non porta il registro`);
+    assert.match(V.righePerModello({}, { cerca, altrove }).righe.join('\n'), /registro dei modelli[^\n]*kimi → moonshotai\/kimi-k2/);
+  }
+});
+
+// #1117 — il livello di autonomia è una voce di Preferenze come le altre: la chat lo legge con nome e frase, e la chiave
+// con cui lo cambia è quella del setter.
+test('#1117: il livello di autonomia ha la sua voce in Preferenze, si legge col nome e la frase e si cambia con la chiave autonomia', () => {
+  const A = globalThis.SN_AUTONOMIA;
+  const voce = V.voci().find((v) => v.percorso === 'autonomia.livello');
+  assert.ok(voce, 'la voce del livello di autonomia manca');
+  assert.equal(voce.pagina, 'preferences');
+  assert.equal(voce.chiave, 'autonomia');
+  assert.equal(voce.conferma, true);
+  assert.ok(V.PAGINE.preferences.gruppi.autonomia === 'autonomia.livello', 'la voce sta sulla sezione #autonomia di Preferenze');
+  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'default']]) {
+    const info = A.infoLivello(atteso);
+    const { righe } = V.righePerModello({ autonomia: { livello: salvato } }, { cerca: 'su che livello di autonomia sei?' });
+    const riga = righe.find((r) => r.startsWith('- livello di autonomia'));
+    assert.ok(riga, `con ${salvato}: la lettura non porta la voce del livello`);
+    assert.ok(riga.includes(`${info.nome} (id ${info.id}): ${info.frase}`), `con ${salvato}: ${riga}`);
+    assert.match(riga, /\[chiave autonomia; valori: [^\]]*conferma/);
+  }
 });

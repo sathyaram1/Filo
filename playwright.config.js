@@ -2,9 +2,15 @@
 // I test usano _electron.launch via fixtures/electron.js — questo file
 // configura solo timeout/retries/output paths.
 
+import { basename } from 'node:path';
 import { defineConfig } from '@playwright/test';
+import { passaAlNodeDelProgetto } from './scripts/lib/node-del-progetto.cjs';
 import { usaSchermoDelLavoratore } from './scripts/lib/schermo-virtuale.mjs';
 import { senzaFirma } from './scripts/lib/git-senza-firma.cjs';
+
+// Solo il comando di Playwright: i lavoratori ereditano il suo Node, e una prova che importa questo file non si rilancia.
+// `__dirname`: Playwright carica la config come CommonJS, e con `import.meta` non si carica più.
+if (/^(cli\.js|playwright)$/.test(basename(process.argv[1] || ''))) passaAlNodeDelProgetto(__dirname);
 
 // Con `--workers` > 1 nel contenitore ogni lavoratore apre Electron sullo schermo virtuale suo (#2133).
 usaSchermoDelLavoratore();
@@ -69,7 +75,7 @@ export default defineConfig({
   fullyParallel: false, // 1 worker: Electron + globalShortcut non amano la concorrenza
   workers: 1,
   // La suite lancia+chiude Electron centinaia di volte in serie (misura in
-  // CLAUDE.md, § Run / test: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
+  // tests/suite-misura.json: più di mezz'ora in cloud, quasi sette ore sulla macchina di chi
   // sviluppa Filo, con un solo worker). Sotto questo
   // carico prolungato, una manciata di spec sensibili al timing falliscono in
   // modo NON deterministico (stile computato non ancora applicato, page chiusa

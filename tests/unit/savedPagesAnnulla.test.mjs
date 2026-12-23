@@ -180,6 +180,42 @@ test('tolta per sempre o uscita dal tetto, rimetterla risponde che non c\'è pi�
   assert.equal(fuori.sparita, true);
 });
 
+// #1282.2 — tolta per sempre (o uscita dal tetto), risalvata e ritolta: è fra le tolte con un id nuovo, e l'«Annulla»
+// rimasto in chat col vecchio id la rimette lo stesso.
+test('tolta per sempre, risalvata e ritolta: l\'«Annulla» col vecchio id la riconosce dall\'indirizzo e la rimette', async () => {
+  semina();
+  const url = 'https://sito.example/b';
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'b' });
+  await chiedi(MSG.DIMENTICA_PAGINA_TOLTA, { id: 'b' });
+  const nuova = await SP().save({ url, title: 'Pagina b' });
+  assert.notEqual(nuova.id, 'b');
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: nuova.id });
+  assert.deepEqual((await SP().listaTolte()).map((p) => p.url), [url]);
+
+  const r = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b', url });
+  assert.equal(r.ok, true);
+  assert.equal(r.gia, undefined, 'la rimette davvero');
+  assert.equal(r.sparita, undefined);
+  assert.deepEqual((await SP().list()).filter((p) => p.url === url).map((p) => p.id), [nuova.id]);
+  assert.deepEqual(await idsTolte(), [], 'e lascia le tolte');
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'b', url })).gia, true, 'il secondo clic dice che è già in lista');
+
+  // Uscita dalle tolte oltre il tetto prima di essere risalvata e ritolta.
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: 'c' });
+  archivio[STORAGE_KEYS.SAVED_PAGES_TOLTE] = Array.from({ length: SAVED_PAGES_TOLTE_LIMIT }, (_, i) => ({
+    id: `t${i}`, url: `https://altra.example/${i}`, title: `Altra ${i}`,
+  }));
+  const ancora = await SP().save({ url: 'https://sito.example/c', title: 'Pagina c' });
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: ancora.id });
+  const fuori = await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c', url: 'https://sito.example/c' });
+  assert.equal(fuori.ok, true);
+  assert.equal(fuori.gia, undefined);
+  assert.ok((await SP().list()).some((p) => p.url === 'https://sito.example/c'));
+  // Senza indirizzo resta come prima: un id che non c'è più non si indovina.
+  await chiedi(MSG.REMOVE_SAVED_PAGE, { id: ancora.id });
+  assert.equal((await chiedi(MSG.RESTORE_SAVED_PAGE, { id: 'c' })).sparita, true);
+});
+
 test('aprirla la toglie dalla lista ma non la mette fra le tolte; «per sempre» la toglie anche da lì', async () => {
   semina();
   await chiedi(MSG.CONSUME_SAVED_PAGE, { id: 'a' });

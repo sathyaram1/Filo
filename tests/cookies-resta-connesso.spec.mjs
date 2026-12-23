@@ -3,7 +3,7 @@
 // le asserzioni guardano se il sito riconosce l'utente, non solo l'elenco dei fidati.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { rmSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -42,8 +42,39 @@ async function sitoConAccesso() {
         ${apri('google-resta', 'Accedi con Google', '')}
         ${apri('google-avvisa', 'Entra con Google', '&chiudi=1&avvisa=1')}
         <button id="google-sito" onclick="window.open('/auth/inizio', 'accesso', 'width=420,height=420')">Accedi</button>
-        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });</script>
+        <button id="gis" onclick="gis('passa')">Accedi con un clic</button>
+        <button id="gis-annulla" onclick="gis('annulla')">Accedi con un clic</button>
+        <button id="gis-memoria" onclick="gis('memoria')">Accedi con un clic</button>
+        <script>addEventListener('message', (e) => { if (e.data === 'dentro') location.href = '/home'; });
+          // L'esito passato alla pagina col messaggio (#1725.2): il fornitore sta sull'altro nome della macchina.
+          const gis = (modo) => window.open('http://' + (location.hostname === 'localhost' ? '127.0.0.1' : 'localhost') + ':' + location.port
+            + '/oauth/gis?modo=' + modo + '&torna=' + encodeURIComponent(location.origin), 'accesso', 'width=420,height=420');
+          const entra = () => { if (!document.getElementById('dentro')) document.body.insertAdjacentHTML('afterbegin', '<h1 id="dentro">Ciao Sara</h1>'); };
+          addEventListener('message', async (e) => {
+            const m = e.data && e.data.gis;
+            if (m === 'passa') { const r = await fetch('/sessione', { method: 'POST', body: 'credenziale' }); if (r.ok) entra(); }
+            // Come Firebase: l'accesso resta nella memoria della pagina, nessun cookie.
+            if (m === 'memoria') { localStorage.setItem('firebase:authUser:prova', JSON.stringify({ uid: 'sara' })); entra(); }
+          });</script>
         </body></html>`);
+      return;
+    }
+    // Il pulsante del fornitore che passa l'esito (la credenziale o l'«Annulla») alla pagina e si chiude da sé.
+    if (u.pathname === '/oauth/gis') {
+      html(`<!doctype html><title>Scegli un account</title><p>Account</p><script>setTimeout(() => {
+        try { window.opener.postMessage({ gis: ${JSON.stringify(u.searchParams.get('modo'))} }, ${JSON.stringify(u.searchParams.get('torna'))}); } catch (_) {}
+        window.close(); }, 400);</script>`);
+      return;
+    }
+    // Il server del sito apre la sessione dalla credenziale in qualche secondo.
+    if (u.pathname === '/sessione' && req.method === 'POST') {
+      req.resume();
+      setTimeout(() => {
+        const nuovo = Math.random().toString(36).slice(2);
+        sessioni.add(nuovo);
+        res.writeHead(200, { 'Content-Type': 'text/plain', 'Set-Cookie': `sid=${nuovo}; Max-Age=86400; Path=/; HttpOnly` });
+        res.end('ok');
+      }, 3000);
       return;
     }
     // Il sito passa da sé prima della pagina d'accesso e apre la sua sessione per ricordarsi la risposta che aspetta.
@@ -1115,6 +1146,63 @@ test('finestrella chiusa dall\'utente dopo il ritorno sul sito: la scheda si agg
     await dentro(app, `${sito.a}/home`);
     await sleep(4000);
     expect(sito.visite('/home')).toBe(casa + 1);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// #1725.2: il pulsante del fornitore passa l'esito alla pagina col messaggio e si chiude da sé, senza tornare al sito.
+test('Privacy massima, finestrella che passa l\'esito alla pagina: annullata resta ferma e senza proposta; riuscita, Filo lascia finire l\'accesso alla pagina e propone di restare', async ({ app, shell, avvisi }) => {
+  test.setTimeout(150_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    let page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#gis-annulla');
+    await sleep(5000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(await proposteInVista(app)).toBe(0);
+
+    // Il server apre la sessione in tre secondi: una ricarica a metà perderebbe la richiesta e lascerebbe fuori.
+    const negozio = sito.visite('/negozio');
+    await finestrellaDa(app, page, '#gis');
+    await expect(page.locator('#dentro')).toBeVisible({ timeout: 15_000 });
+    await proposta(await avvisi(), '127.0.0.1');
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(sito.visite('/negozio')).toBe(negozio);
+    await page.reload();
+    await dentro(app, `${sito.a}/negozio`);
+
+    // Come Firebase: la pagina tiene l'accesso nella sua memoria e si aggiorna da sé, prima ancora che la finestrella sparisca.
+    page = await apri(app, shell, `${sito.b}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#gis-memoria');
+    await expect(page.locator('#dentro')).toBeVisible({ timeout: 10_000 });
+    await proposta(await avvisi(), 'localhost');
+    expect(await segnata(app, `${sito.b}/negozio`)).toBe(true);
+  } finally {
+    await sito.chiudi();
+  }
+});
+
+// I due casi di #1725.1, con la proposta: senza accesso non arriva, col negozio dove entri sì.
+test('Privacy massima, il negozio: chiusa sulla pagina d\'accesso dopo il passaggio dal sito niente proposta; entrato, la scheda si aggiorna e arriva la proposta', async ({ app, shell, avvisi }) => {
+  test.setTimeout(120_000);
+  const sito = await sitoConAccesso();
+  try {
+    await privacy(app);
+    const page = await apri(app, shell, `${sito.a}/negozio`);
+    await segna(page);
+    await finestrellaDa(app, page, '#google-sito', { chiudi: true });
+    await sleep(5000);
+    expect(await segnata(app, `${sito.a}/negozio`)).toBe(true);
+    expect(await proposteInVista(app)).toBe(0);
+
+    await finestrellaDa(app, page, '#google-chiude');
+    await expect.poll(() => segnata(app, `${sito.a}/negozio`), { timeout: 15_000 }).toBe(false);
+    await expect((await pagina(app, `${sito.a}/negozio`)).locator('#dentro')).toBeVisible();
+    await proposta(await avvisi(), '127.0.0.1');
   } finally {
     await sito.chiudi();
   }

@@ -4,7 +4,7 @@
 // spiegazione del modello non arriva.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Pagina di prova</h1>
@@ -140,17 +140,110 @@ test('un’immagine dentro un link normale non si prende l’avviso', async ({ o
   await expect(menuDi(page).locator('.sn-menu .sn-menu-link-warn')).toHaveCount(0);
 });
 
+// #725.8 — il menu conosceva solo quattordici nomi famosi internazionali: le
+// imitazioni di Poste, banche e WhatsApp passavano senza avviso, e un nome
+// famoso su un dominio qualsiasi (paypal.support) era preso per il sito vero.
+const IMITAZIONI = {
+  'https://poste.it.accesso-sicuro.net/login': 'Poste Italiane',
+  'https://intesasanpaolo.com.accesso.net/': 'Intesa Sanpaolo',
+  'https://unicredit-sicurezza.com/': 'UniCredit',
+  'https://whatsapp-web.com.accesso.net/': 'WhatsApp',
+  'https://bancoposta-online.com/': 'Poste Italiane',
+  'https://posteitaliane.it.accesso-sicuro.net/': 'Poste Italiane',
+  'https://www.google.com/url?q=https://whatsappweb.accesso.net/': 'WhatsApp',
+  'https://inps-rimborso.com/': 'INPS',
+  'https://paypal.support/': 'PayPal',
+  'https://netflix.top/': 'Netflix',
+  'https://amazon.shop/': 'Amazon',
+  'https://urldefense.com/v3/__https://poste.it.accesso-sicuro.net/login__;!!AbC123!xYz$': 'Poste Italiane',
+  'https://www.paypal.com@accesso-sicuro.net/login': 'PayPal',
+};
+
+test('le imitazioni di Poste, banche, WhatsApp e i nomi famosi su un altro dominio hanno l’avviso', async ({ openTab, testServer }) => {
+  const link = Object.keys(IMITAZIONI).map((u, i) => `<p><a id="l${i}" href="${u}">Link ${i}</a></p>`).join('');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">${link}
+    <p><a id="vero" href="https://www.poste.it/">Poste vero</a></p></body></html>`);
+  const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
+  let i = 0;
+  for (const [u, marchio] of Object.entries(IMITAZIONI)) {
+    await page.locator('#l' + i++).click({ button: 'right' });
+    await expect(avviso, `nessun avviso su ${u}`).toBeVisible({ timeout: 3000 });
+    const testo = ((await avviso.textContent()) || '').trim();
+    expect(testo, u).toContain(marchio);
+    expect(testo, u).toMatch(/imitazione/i);
+    if (u.includes('poste.it.accesso')) await superficieDelMenu(page).screenshot({ path: 'tests/.shots/725-8-imitazione-poste.png' });
+    await page.keyboard.press('Escape');
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  }
+  // Il sito vero resta pulito.
+  await page.locator('#vero').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(avviso).toHaveCount(0);
+});
+
+// #725.3, D17 — il rosso resta ai casi sicuri; un nome a una lettera da un marchio corto è un dubbio, in giallo.
+test('l’avviso di un sosia sicuro è rosso, quello di un dubbio è giallo', async ({ openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+    <p><a id="sicuro" href="https://paypa1.com/login">Accedi</a></p><p><a id="dubbio" href="https://apply.com/">Candidati</a></p>
+    <p><a id="cerca" href="https://www.google.com/search?q=delete">cerca delete</a></p></body></html>`);
+  const avviso = menuDi(page).locator('.sn-menu .sn-menu-link-warn');
+  const colore = () => avviso.evaluate((el) => getComputedStyle(el).color);
+  const t0 = Date.now();
+  await page.locator('#sicuro').click({ button: 'right' });
+  await expect(avviso).toHaveAttribute('data-tono', 'grave');
+  console.log(`[725.3] dal tasto destro all'avviso: ${Date.now() - t0} ms`);
+  const rosso = await colore();
+  await page.keyboard.press('Escape');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  await page.locator('#dubbio').click({ button: 'right' });
+  await expect(avviso).toHaveAttribute('data-tono', 'dubbio');
+  await expect(avviso).toContainText('apple.com');
+  expect(await colore()).not.toBe(rosso);
+  await superficieDelMenu(page).screenshot({ path: 'tests/.shots/725-3-avviso-dubbio.png' });
+  await page.keyboard.press('Escape');
+  await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  // Una parola cercata non è un comando: nessun avviso.
+  await page.locator('#cerca').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(avviso).toHaveCount(0);
+});
+
+test('i siti veri con un nome vicino a un marchio non si prendono l’avviso', async ({ openTab, testServer }) => {
+  // #725.8 giro 1 — col giudizio dell'apertura il menu ne ereditava i falsi allarmi: indirizzi ufficiali che
+  // l'elenco non conosceva (revolut.me, apple.co, cloud.it) e parole vere che contengono un marchio (imposte).
+  const veri = ['https://www.cloud.it/', 'https://revolut.me/mario', 'https://apple.co/3abcdEf',
+    'https://cdn.discordapp.com/attachments/1/2/foto.png', 'https://www.imposte.it/', 'https://spid.register.it/login/selfcare/login',
+    'https://github.blog/changelog/', 'https://pineapple.github.io/ricette',
+    'https://raw.githubusercontent.com/microsoft/vscode/main/README.md'];
+  const link = veri.map((u, i) => `<p><a id="v${i}" href="${u}">Link ${i}</a></p>`).join('');
+  const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:24px;font:16px sans-serif">${link}</body></html>`);
+  const conAvviso = [];
+  for (let i = 0; i < veri.length; i++) {
+    await page.locator('#v' + i).click({ button: 'right' });
+    await expect(menuDi(page).locator('.sn-menu .sn-menu-inline[data-subject="link"]')).toBeVisible();
+    await page.waitForTimeout(400);
+    if (await menuDi(page).locator('.sn-menu .sn-menu-link-warn').count()) conAvviso.push(veri[i]);
+    await page.keyboard.press('Escape');
+    await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0);
+  }
+  expect(conAvviso).toEqual([]);
+});
+
 // #725.2 — le imitazioni più comuni nelle mail di phishing: il nome vero c'è
 // tutto, ma a comandare è un altro dominio; o è scritto con lettere di un altro
 // alfabeto che a schermo sembrano quelle vere (e nel link viaggia in punycode).
-const IMITAZIONI = {
+const FORME = {
   'davanti a un altro dominio': ['https://paypal.com.accesso-sicuro.net/login', /paypal\.com.*accesso-sicuro\.net/],
   'legato col trattino': ['https://secure-paypal.com/', /paypal\.com.*secure-paypal\.com/],
   'nome e dominio col trattino': ['https://paypal-com.net/', /paypal\.com.*paypal-com\.net/],
   'lettere cirilliche': ['https://раураl.com/', /paypal\.com.*lettere/],
+  'attaccato a un\'altra parola': ['https://paypallogin.com/', /paypal\.com.*paypallogin\.com/],
+  'di un marchio fuori dai più famosi (#732)': ['https://chase-login.com/', /chase\.com.*chase-login\.com/],
 };
 
-for (const [forma, [href, atteso]] of Object.entries(IMITAZIONI)) {
+for (const [forma, [href, atteso]] of Object.entries(FORME)) {
   test(`imitazione ${forma}: il menu la segnala e dice dove porta`, async ({ openTab, testServer }) => {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
       <p><a id="lnk" href="${href}">Verifica il tuo conto</a></p></body></html>`);

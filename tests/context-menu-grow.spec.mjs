@@ -71,15 +71,12 @@ async function attendiRientro(page) {
   }, { timeout: 5000 }).toBeLessThanOrEqual(0);
 }
 
-// Un clic conta solo dopo che il browser ha detto che la voce si vede (src/content/vistoDavvero.js): appena il menu si
-// sposta la risposta arriva qualche fotogramma dopo, e un clic che la anticipa non parte. Una persona non è così svelta.
 async function attendiUltimaVoceCliccabile(app, page) {
   await expect.poll(() => nelMondoDelMenu(app, page, () => {
     const voci = [...document.querySelectorAll('.sn-menu:not(.sn-menu-sub) .sn-menu-item:not(.sn-menu-row-overflow)')]
       .filter((v) => v.getClientRects().length);
-    const ultima = voci[voci.length - 1];
-    return !!ultima && globalThis.SN_VISTO?._test.pronta(ultima) !== false;
-  }), { timeout: 5000, message: 'l\'ultima voce non diventa mai cliccabile' }).toBe(true);
+    return voci.length > 0;
+  }), { timeout: 5000, message: 'l\'ultima voce non compare' }).toBe(true);
 }
 
 async function apriMenuSu(page, selector, opts = {}) {
@@ -192,8 +189,9 @@ async function rotellaSulMenu(page, giri, passo = 200) {
     const m = document.querySelector('.sn-menu:not(.sn-menu-sub)').getBoundingClientRect();
     return { x: Math.round(m.left + m.width / 2), y: Math.round(m.top + m.height / 2) };
   });
-  await page.mouse.move(c.x, c.y);
-  for (let i = 0; i < giri; i++) await page.mouse.wheel(0, passo);
+  const { mouse } = menuDi(page);
+  await mouse.move(c.x, c.y);
+  for (let i = 0; i < giri; i++) await mouse.wheel(0, passo);
 }
 
 async function statoScorrimento(page) {

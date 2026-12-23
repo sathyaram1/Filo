@@ -59,7 +59,7 @@ const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 const ATTESA_DELLA_PAGINA_MS = 20_000;
 // Le icone che aprono una pagina di Filo, per le strade delle pagine (#1468).
 const PAGINA_DELL_ICONA = {
-  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://feedback/feedback.html',
+  openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://manage/manage.html',
   home: 'filo://newtab/', newTab: 'filo://newtab/',
 };
 // I comandi della barra che mandano le chat (COMANDO_FINESTRA della home, l'azione «shell» dell'Aiuto), e cosa fanno.
@@ -640,6 +640,7 @@ class BarraLaterale {
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
       registrando: require('./registrazione').inCorso(),
+      tastiera: require('./tastieraSchermo').aperta(this.win),
     };
   }
 
@@ -733,10 +734,11 @@ class BarraLaterale {
     const spenta = (id === 'back' && !nav.indietro) || (id === 'forward' && !nav.avanti)
       || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
     const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
-    const tasto = id === 'fullscreen' && globalThis.SN_TASTI ? globalThis.SN_TASTI.etichettaSchermoIntero() : '';
+    const T = globalThis.SN_TASTI;
+    const tasto = !T ? '' : id === 'fullscreen' ? T.etichettaSchermoIntero() : id === 'tastiera' ? T.etichettaTastiera() : '';
     return {
       id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
-      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando),
+      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
     };
   }
 
@@ -762,7 +764,7 @@ class BarraLaterale {
     const aspetto = D.aspettoAiuto(a);
     const spenta = !!a.spenta;
     const T = globalThis.SN_TASTI;
-    const tasto = !spenta && aspetto.icona === 'help' && T ? T.etichettaFilo(T.scorciatoiaFilo('open-help-sidebar')) : '';
+    const tasto = !spenta && aspetto.icona === 'filoLogo' && T ? T.etichettaFilo(T.scorciatoiaFilo('open-help-sidebar')) : '';
     return {
       id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
       motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
@@ -882,8 +884,9 @@ class BarraLaterale {
         case 'incognito': try { require('./window').createIncognitoWindow(); } catch (_) {} break;
         case 'openOptions': tabs.openTab('filo://options/options.html'); break;
         case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
-        case 'feedbackApp': tabs.openTab('filo://feedback/feedback.html'); break;
+        case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
         case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
+        case 'tastiera': require('./tastieraSchermo').comanda(this.win, { via: strada }).catch(() => {}); break;
         default: return false;
       }
       return true;

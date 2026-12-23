@@ -91,15 +91,10 @@
     return src.slice(mappa[inizio], ultimo + (src.codePointAt(ultimo) > 0xffff ? 2 : 1));
   }
 
-  // Lo stesso indirizzo scritto in due modi (www, barra in fondo, frammento, lettere codificate) ha la stessa chiave.
+  // La stessa pagina scritta in due modi, frammento compreso, è una fonte sola: la regola è di urlNav.js.
   function chiave(url) {
-    try {
-      const u = new URL(testo(url).trim());
-      if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
-      let p = u.pathname;
-      try { p = decodeURIComponent(p); } catch (_) {}
-      return `${u.hostname.toLowerCase().replace(/^www\./, '')}${p.replace(/\/+$/, '')}${u.search}`;
-    } catch (_) { return ''; }
+    if (!global.SN_URL_NAV && typeof require === 'function') { try { require('./urlNav.js'); } catch (_) {} }
+    return global.SN_URL_NAV ? global.SN_URL_NAV.chiaveIndirizzo(testo(url)) : '';
   }
 
   function indirizzoWeb(url) {
@@ -306,6 +301,12 @@
     } catch (_) {}
   }
 
+  // Come le altre voci «Copia l'indirizzo»: con l'avviso, e un no per ciò che non è un indirizzo.
+  function copiaIndirizzo(url) {
+    const A = global.SN_ACTIONS;
+    return A && typeof A.copyUrlToClipboard === 'function' ? A.copyUrlToClipboard(url) : copia(url);
+  }
+
   // Il tasto destro sull'etichetta, dentro il menu di Filo (patterns/menu-contestuale-proprio-nelle-pagine-filo-preventdefault.md).
   function vociMenu(target) {
     const el = etichettaDi(target && target.nodeType === 1 ? target : target && target.parentElement);
@@ -315,7 +316,7 @@
     // `elemento`: l'etichetta, più stretta del messaggio che la contiene: il clic dell'icona va a lei (#2555).
     return [
       { type: 'item', icon: icona('copy'), label: 'Copia la citazione', elemento: el, onClick: () => { copia(el.dataset.fonteCitazione || ''); } },
-      { type: 'item', icon: icona('link'), label: 'Copia l’indirizzo', elemento: el, onClick: () => { copia(el.dataset.fonteUrl || ''); } },
+      { type: 'item', icon: icona('link'), label: 'Copia l’indirizzo', elemento: el, onClick: () => { copiaIndirizzo(el.dataset.fonteUrl || ''); } },
       { type: 'item', icon: icona('openTab'), label: 'Apri la pagina sulla frase', elemento: el, onClick: () => apriEtichetta(el) },
     ];
   }

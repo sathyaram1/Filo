@@ -1,4 +1,4 @@
-// Chiedere al server di fondere — SPEC-RIDISEGNO-MAX.md §10
+// Chiedere al server di fondere — docs/SPEC-RIDISEGNO-MAX.md §10
 //
 // Da qui passa la chiusura del buco del push diretto: `npm run finish` non
 // scrive più su main, lo CHIEDE. Quello che resta di delicato in locale è la

@@ -46,7 +46,8 @@ test('menu della linguetta: a riposo la riga dice la scheda, e al primo nome le 
   // Il menu entra con un passaggio breve: si misura a passaggio finito.
   await new Promise((ok) => setTimeout(ok, 600));
   const prima = await misura();
-  expect(prima.testo, 'a riposo dice di quale scheda parla il menu').toBe('la scheda');
+  // A riposo dice la scheda cliccata, per titolo (#3069.2).
+  expect(prima.testo, 'a riposo dice di quale scheda parla il menu').toBe('Uno');
   expect(prima.riposo).toBe(true);
   await fotoDelMenu(app, resolve(SHOTS, '2782.1-linguetta-riposo.png'));
   const schermo = (m) => m.celle.map((c) => [c[0] + m.finestra[0], c[1] + m.finestra[1]]);
@@ -121,6 +122,29 @@ test('un avvertimento di una voce si legge intero, a capo, fuori dalla riga del 
   const conTasti = await pose(menu);
   expect(conTasti.frase, 'una voce senza avvertimento non ne mostra').toBeNull();
   expect(conTasti.icone).toEqual(riposo.icone);
+  await pagina.keyboard.press('Escape');
+});
+
+// #3127: la misura dei nomi non ripete i nomi come testo, e il nome più lungo continua a dare la larghezza.
+test('ogni nome del menu a icone si trova una volta sola come testo, e il più lungo si legge intero', async ({ openTab }) => {
+  const pagina = await openTab('filo://downloads/downloads.html');
+  await pagina.waitForLoadState('domcontentloaded');
+  const lungo = 'Raccogli tutte le schede simili';
+  await pagina.evaluate((lungo) => {
+    window.SN_MENU_ICONS.apriVoci({ x: 200, y: 120, voci: [
+      { label: 'Apri', onClick: () => {}, tasti: 'Ctrl+O' },
+      { label: lungo, onClick: () => {} },
+    ] });
+  }, lungo);
+  const menu = menuDi(pagina);
+  await expect(menu.voce(lungo).first()).toBeVisible();
+  await pagina.waitForTimeout(300);
+  for (const nome of [lungo, 'Apri']) {
+    await expect(menu.locator('.sn-menu').getByText(nome, { exact: true }), `«${nome}» una volta sola`).toHaveCount(1);
+  }
+  await menu.voce(lungo).first().hover();
+  await expect(menu.nome).toHaveText(lungo);
+  expect(await menu.nome.evaluate((n) => n.scrollWidth <= n.clientWidth + 0.5), 'il nome più lungo non è accorciato').toBe(true);
   await pagina.keyboard.press('Escape');
 });
 

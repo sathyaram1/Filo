@@ -155,7 +155,6 @@ test('il nome dell\'icona sta sopra le icone, in una riga con la combinazione: p
 });
 
 test.describe('nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
   test('la proposta col suo perché e il nome sopra le icone arrivano uguali nello strato', async ({ app, openTab, testServer }) => {
     const page = await apri(app, openTab, testServer, { parti: ['parte', 'accordo tra soggetto e verbo'] });
     await page.locator('#ta').click();

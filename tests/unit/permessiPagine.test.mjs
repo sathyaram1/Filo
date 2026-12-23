@@ -211,6 +211,20 @@ test('l\'elenco dei dispositivi ha i nomi solo dopo un sì vero, parte per parte
   assert.equal(ses.controllo(wc, 'media', 'https://riunione.example/stanza', { mediaType: 'video' }), false, 'e permissions.query lo dice');
 });
 
+// #1318 — un file che Chromium rifiuta alla pagina si dice dopo un gesto vero, una volta per gesto.
+test('un avviso per gesto: niente senza un input vero, uno solo per la stessa raffica, di nuovo al clic dopo', async () => {
+  const wc = wcFinto('https://intranet.example/');
+  Permessi.seguiGesti(wc);
+  assert.equal(Permessi.gestoPerUnAvviso(wc), false, 'la pagina da sola');
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  wc.emetti('input-event', {}, { type: 'mouseUp' });
+  assert.equal(Permessi.gestoPerUnAvviso(wc), true);
+  assert.equal(Permessi.gestoPerUnAvviso(wc), false, 'lo stesso clic che fa rifiutare un secondo file');
+  await new Promise((r) => setTimeout(r, 5));
+  wc.emetti('input-event', {}, { type: 'mouseDown' });
+  assert.equal(Permessi.gestoPerUnAvviso(wc), true, 'il clic dopo');
+});
+
 // Filo sono solo le sue pagine: un blob porta l'origine del sito che l'ha creato (#591, giro 20).
 test('un documento blob di un sito è quel sito: chiede col suo nome e non ha sì di comodo', () => {
   const ses = sessioneFinta();
@@ -230,6 +244,49 @@ test('un documento blob di un sito è quel sito: chiede col suo nome e non ha s�
   const home = wcFinto('filo://newtab/');
   assert.deepEqual(chiedi(ses, home, 'geolocation', { requestingUrl: 'https://mappa.example/riquadro' }), []);
   assert.equal(ses.avvisi.at(-1).dati.host, 'mappa.example', 'un riquadro web in una pagina di Filo chiede per sé');
+});
+
+// #3128 — Una pagina aperta dal disco non ha un sito a cui legare una risposta: ciò che Chrome concede senza chiedere passa
+// lo stesso, il resto è no senza domanda.
+const SENZA_ORIGINE = ['file:///tmp/pagina.html', 'file:///C:/Users/anna/pagina.html', 'data:text/html,x', 'about:blank', 'blob:null/1234'];
+test('#3128 una pagina senza origine web copia e va a schermo intero; ciò che si chiede all\'utente resta no, senza domanda', () => {
+  const ses = sessioneFinta();
+  for (const url of SENZA_ORIGINE) {
+    const wc = wcFinto(url);
+    const d = { requestingUrl: url, isMainFrame: true };
+    for (const p of Permessi.INNOCUI) {
+      assert.deepEqual(chiedi(ses, wc, p, d), [true], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), true, `${p} al controllo da ${url}`);
+    }
+    const negati = [...Object.keys(Permessi.TIPI), ...Permessi.NON_DISPONIBILI, 'fileSystem', 'openExternal'];
+    for (const p of negati) {
+      assert.deepEqual(chiedi(ses, wc, p, { ...d, fileAccessType: 'readable', filePath: '/tmp/x', externalURL: 'mailto:a@b.example' }), [false], `${p} da ${url}`);
+      assert.equal(ses.controllo(wc, p, '', d), false, `${p} al controllo da ${url}`);
+    }
+  }
+  assert.equal(ses.avvisi.length, 0);
+});
+
+test('#3128 dopo il clic di Filo una pagina senza origine web copia solo col gesto dell\'utente', () => {
+  let ora = 6_000_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const ses = sessioneFinta();
+    const wc = wcFinto('file:///tmp/pagina.html');
+    Permessi.seguiGesti(wc);
+    Permessi.clicDiFilo(wc, [{ x: 40, y: 30 }]);
+    ora += 500;
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [false], p);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), false, `${p} al controllo`);
+    }
+    ora += 100;
+    wc.emetti('input-event', {}, { type: 'mouseDown', x: 300, y: 120 });
+    for (const p of Permessi.SOLO_COL_GESTO) {
+      assert.deepEqual(chiedi(ses, wc, p), [true], `${p} dopo il clic dell'utente`);
+      assert.equal(ses.controllo(wc, p, 'file:///', {}), true, `${p} al controllo, dopo il clic dell'utente`);
+    }
+  } finally { orologio.mock.restore(); }
 });
 
 // Le risposte delle sessioni su disco restano, come in Chrome; incognito e siti usa-e-getta no (#591, giro 20).
@@ -424,6 +481,31 @@ test('una finestra la apre solo un gesto vero di adesso, uno per finestra, anche
     Permessi.gestoDellaPagina(wc, wc.mainFrame, { key: 'Enter' });
     wc.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
     assert.equal(Permessi.gestoPerUnaFinestra(wc), false, 'il gesto non passa alla pagina dove porta');
+  } finally { orologio.mock.restore(); }
+});
+
+// #3086 — il tasto destro chiede il menu di Filo: la pubblicità che la pagina apre alla pressione non passa.
+test('il gesto che apre il menu di Filo non apre finestre alla pagina, il clic sinistro sì', () => {
+  let ora = 1_200_000;
+  const orologio = mock.method(Date, 'now', () => ora);
+  try {
+    const wc = wcFinto('https://notizie.example/');
+    wc.mainFrame = { parent: null };
+    Permessi.seguiGesti(wc);
+    const menu = [
+      ['tasto destro', null, { x: 5, y: 5, pulsante: 2, ctrl: false }],
+      ['tasto Menu', { key: 'ContextMenu' }, null],
+      ['Maiusc+F10', { key: 'F10', shiftKey: true }, null],
+    ];
+    if (process.platform === 'darwin') menu.push(['Ctrl+clic su Mac', null, { x: 5, y: 5, pulsante: 0, ctrl: true }]);
+    for (const [nome, tasto, punto] of menu) {
+      ora += 1000;
+      assert.equal(Permessi.gestoDellaPagina(wc, wc.mainFrame, tasto, punto), true, `${nome}: resta un gesto dell'utente`);
+      assert.equal(Permessi.gestoPerUnaFinestra(wc), false, `${nome}: nessuna finestra alla pagina`);
+    }
+    ora += 1000;
+    Permessi.gestoDellaPagina(wc, wc.mainFrame, null, { x: 5, y: 5, pulsante: 0, ctrl: process.platform !== 'darwin' });
+    assert.equal(Permessi.gestoPerUnaFinestra(wc), true, 'il clic sinistro apre la sua finestra (Ctrl+clic fuori dal Mac compreso)');
   } finally { orologio.mock.restore(); }
 });
 
@@ -1037,6 +1119,74 @@ test('l\'avviso della strada vecchia fa negare dopo la scelta solo la domanda de
   assert.deepEqual(await presenta('https://riunione.example/'), { esiti: [false], consegne: [] }, 'quello della pagina stessa sì');
   assert.equal(wc.fermata, undefined, 'e la pagina resta viva');
   assert.deepEqual(await presenta(null), { esiti: [true], consegne: [{ video: sorgente }] }, 'l\'avviso vale una domanda sola');
+});
+
+// #2968: su Wayland schermi e finestre si scelgono nel selettore del sistema, aperto una volta sola e solo dopo il clic.
+test('Wayland: la voce del selettore apre il selettore del sistema una volta, e la sua scelta arriva al sito', async (t) => {
+  const F = require('../../src/main/services/fontiSchermo.js');
+  const vero = F.dalSelettore;
+  t.after(() => { F.dalSelettore = vero; });
+  const aperture = [];
+  F.dalSelettore = () => new Promise((ok) => aperture.push(ok));
+  Permessi._usaFontiSchermo(async () => [{ ...F.VOCE_SELETTORE }]);
+  const ses = sessioneConSchermo();
+  const presenta = async (wc) => {
+    wc.emetti('input-event', {}, { type: 'mouseDown' });
+    const consegne = [];
+    const esiti = [];
+    const gdm = getDisplayMedia(ses, consegne);
+    ses.richiesta(wc, 'media', (si) => { esiti.push(si); gdm(si); }, { mediaTypes: [] });
+    await attendi();
+    return { esiti, consegne, domanda: ses.avvisi.filter((a) => a.evento === 'chiedi' && a.dati.tipo === 'schermo').at(-1) };
+  };
+  const nuovaScheda = () => {
+    const wc = wcFinto('https://riunione.example/');
+    wc.forcefullyCrashRenderer = () => { wc.fermata = true; };
+    Permessi.seguiGesti(wc);
+    return wc;
+  };
+
+  const wc = nuovaScheda();
+  const { esiti, consegne, domanda } = await presenta(wc);
+  assert.deepEqual(domanda.dati.fonti, [{ ...F.VOCE_SELETTORE }], 'alla cornice va la voce del selettore, col suo aiuto');
+  assert.equal(aperture.length, 0, 'il selettore non si apre prima della scelta nella cornice');
+  Permessi.rispondi(domanda.dati.id, true, 'selettore');
+  await attendi();
+  assert.equal(aperture.length, 1, 'il clic apre il selettore del sistema');
+  assert.deepEqual(esiti, [], 'il sito aspetta il selettore');
+  const intanto = await presenta(wc);
+  assert.deepEqual(intanto.esiti, [false], 'col selettore aperto la scheda non chiede di nuovo');
+  assert.equal(intanto.domanda.dati.id, domanda.dati.id, 'nessuna domanda nuova');
+  const sorgente = { id: 'screen:5:0', name: 'Scelto nel sistema' };
+  aperture[0](sorgente);
+  await attendi();
+  assert.deepEqual(esiti, [true]);
+  assert.deepEqual(consegne, [{ video: sorgente }]);
+  assert.equal(aperture.length, 1, 'una richiesta sola al sistema');
+  assert.deepEqual(Permessi.segniDi(wc), { usati: ['schermo'], negati: [] });
+
+  // Chiuso senza scegliere: un no.
+  const chiuso = await presenta(wc);
+  Permessi.rispondi(chiuso.domanda.dati.id, true, 'selettore');
+  await attendi();
+  aperture[1](null);
+  await attendi();
+  assert.deepEqual(chiuso.esiti, [false]);
+  assert.deepEqual(chiuso.consegne, []);
+  assert.equal(wc.fermata, undefined);
+
+  // La pagina cambia col selettore aperto: la scelta non va alla pagina nuova, e quella resta viva.
+  const altra = nuovaScheda();
+  const via = await presenta(altra);
+  Permessi.rispondi(via.domanda.dati.id, true, 'selettore');
+  await attendi();
+  altra.emetti('did-start-navigation', { isMainFrame: true, isSameDocument: false });
+  aperture[2](sorgente);
+  await attendi();
+  assert.deepEqual(via.esiti, [false]);
+  assert.deepEqual(via.consegne, []);
+  assert.equal(altra.fermata, undefined);
+  assert.equal(altra._filoSelettoreAperto, false);
 });
 
 test('un riquadro di un altro sito non chiede le notifiche col nome di chi lo ospita e non ne eredita il sì', () => {

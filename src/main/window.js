@@ -7,6 +7,7 @@ const { randomUUID } = require('node:crypto');
 const { TabManager } = require('./tabs');
 const { collegaScorciatoie } = require('./shortcuts');
 const { registerFiloProtocolForSession } = require('./protocol');
+const SfondoDelTema = require('./sfondoDelTema');
 
 const SHELL_HEIGHT = 88;
 
@@ -156,6 +157,8 @@ function wireWindowCommon(win, tabs) {
   };
   for (const ev of ['maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, diBordo);
   win.webContents.on('did-finish-load', diBordo);
+  // Un clic sulla fila che il sistema prende per un trascinamento della finestra (#3059).
+  try { require('./clicNellaCornice').collega(win, tabs); } catch (_) {}
 
   // #514 — a tutto schermo la barra è nascosta ma può tenere il fuoco, e da lì l'Esc non passa
   // dal before-input-event di nessuna scheda. La regola sta in tabs.js, qui non si decide.
@@ -233,8 +236,7 @@ function createMainWindow() {
     height: 840,
     minWidth: 720,
     minHeight: 500,
-    // Diverso dal cream della shell: se la WebContentsView non rende si vede.
-    backgroundColor: '#222222',
+    backgroundColor: SfondoDelTema.colore(),
     title: 'Filo',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -307,7 +309,7 @@ function createIncognitoWindow() {
     height: 800,
     minWidth: 720,
     minHeight: 500,
-    backgroundColor: '#1f1b2e',
+    backgroundColor: SfondoDelTema.SFONDO_FINESTRA_INCOGNITO,
     title: 'Filo — Incognito',
     icon: path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-128.png'),
     ...(HIDDEN ? { ...posizioneFuoriSchermo(), show: false, skipTaskbar: true } : {}),
@@ -350,6 +352,8 @@ function createIncognitoWindow() {
       try { require('./services/ilFilo').resetIncognito(); } catch (_) {}
       try { require('./services/contestoFilo').dimenticaIncognito(); } catch (_) {}
       try { globalThis.SN_HISTORY.resetIncognito(); } catch (_) {}
+      try { require('./services/cronologiaAppunti').resetIncognito(); } catch (_) {}
+      try { globalThis.SN_AI_CACHE.resetIncognito(); } catch (_) {}
       try { require('./services/cookies').resetIncognito(); } catch (_) {}
       try { require('./services/fingerprint').resetIncognito(); } catch (_) {}
     }

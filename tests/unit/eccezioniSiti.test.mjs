@@ -40,6 +40,19 @@ test('#1813.1: un riquadro scelto per posizione e con un testo si ritrova dal te
   assert.deepEqual(R.testiPer([muto], 'https://sito.test/'), []);
 });
 
+test('#1813.2: la scritta da annuncio vale come pezzo a sé, mai dentro una frase', () => {
+  const { scrittaAnnuncio } = require('../../src/content/riquadroDaNascondere.js');
+  for (const [t, s] of [['Offerta del giorno · Sponsorizzato', 'Sponsorizzato'], ['Sponsored', 'Sponsored'], ['PUBBLICITÀ', 'PUBBLICITÀ'],
+    ['Scarpe | Annuncio', 'Annuncio'], ['Ad:', 'Ad'], ['Prodotto\nSponsorizzata', 'Sponsorizzata'],
+    ['Scarpe · Sponsorizzato da Corrimarca', 'Sponsorizzato da Corrimarca'], ['Contenuti sponsorizzati', 'Contenuti sponsorizzati'],
+    ['Sponsored by Nike', 'Sponsored by Nike'], ['Annuncio pubblicitario', 'Annuncio pubblicitario']]) assert.equal(scrittaAnnuncio(t), s, t);
+  for (const t of ['Il comune ha sponsorizzato la sagra', 'La pubblicità in tv cala', 'Adidas in saldo', '', null,
+    'Sponsor da record per la squadra', 'Sponsorizzato da Nike, scopri di più sul nuovo modello']) assert.equal(scrittaAnnuncio(t), '', String(t));
+  // «AD» maiuscolo sono anche le iniziali nel cerchietto di un autore: vale solo come etichetta del riquadro.
+  assert.equal(scrittaAnnuncio('AD'), '');
+  assert.equal(scrittaAnnuncio('AD', true), 'AD');
+});
+
 test('un selettore che uscirebbe dalla sua regola non entra nel foglio di stile', () => {
   for (const cattivo of ['#a{}body', 'div;x', '#a } body { display:none', '<b>', '@import x', 'a\\7b', '> div', '']) {
     assert.equal(R.selettoreBuono(cattivo), false, cattivo);
@@ -91,9 +104,23 @@ test('#1813.1: la chat salva pubblicità e finestre per sito intero, come il tas
 test('menu della scheda: su un sito del web pubblicità e «Blocca questo sito», su una pagina di Filo niente', () => {
   const etichette = (v) => v.filter((x) => x.label).map((x) => x.label);
   assert.ok(!etichette(M.voci({ id: 1 }, { eccezioni: { web: false } })).includes('Blocca questo sito'));
-  const web = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false } }));
+  const web = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false, bloccabile: true } }));
   assert.ok(web.includes('Consenti la pubblicità qui') && web.includes('Blocca questo sito'));
-  const gia = M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: true, bloccato: true } });
+  // #1813.2: dove la lista non sa fermare il sito (127.0.0.1, localhost) la voce non compare.
+  const numerico = etichette(M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: false, bloccato: false, bloccabile: false } }));
+  assert.ok(numerico.includes('Consenti la pubblicità qui') && !numerico.includes('Blocca questo sito'));
+  const gia = M.voci({ id: 1 }, { eccezioni: { web: true, pubblicita: true, bloccato: true, bloccabile: true } });
   assert.deepEqual(etichette(gia).filter((l) => /pubblicità|sito/.test(l)), ['Blocca la pubblicità qui']);
   assert.equal(gia.find((x) => x.label === 'Blocca la pubblicità qui').action, 'tab-pubblicita-no');
+});
+
+test('#1813.2: nella lista dei bloccati entra solo un sito che la lista sa fermare', () => {
+  const E = require('../../src/main/services/eccezioniSiti.js');
+  for (const u of ['http://127.0.0.1:8080/x', 'http://192.168.1.1/', 'http://localhost:3000/', 'http://[::1]/', 'http://router/']) {
+    assert.equal(E.puoEntrare('bloccati', u), false, u);
+  }
+  for (const u of ['https://www.sito.it/a', 'http://m.sito.test/', 'https://münchen.de/']) assert.equal(E.puoEntrare('bloccati', u), true, u);
+  assert.equal(E.puoEntrare('bloccati', 'filo://home/'), false);
+  // Pubblicità e finestre valgono per sito, anche numerico.
+  assert.equal(E.puoEntrare('pubblicita', 'http://127.0.0.1:8080/x'), true);
 });

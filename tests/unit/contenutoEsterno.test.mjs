@@ -257,7 +257,7 @@ test('il canale «(Sistema: …)» lo compone un punto solo', () => {
   // anche il testo di fuori: è successo esattamente così.
   const colpevoli = [];
   for (const f of fileJs(join(ROOT, 'src'))) {
-    if (f.endsWith(join('shared', 'constants.js'))) continue;
+    if (f.endsWith(join('shared', 'prompts.js'))) continue;
     const testo = readFileSync(f, 'utf8');
     // Solo le righe di codice: i commenti raccontano il caso e nominano il
     // canale apposta.

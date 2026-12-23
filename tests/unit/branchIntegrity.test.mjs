@@ -1,4 +1,4 @@
-// Integrità del ramo nelle routine — spec: ROUTINE-BRANCH-INTEGRITY.md
+// Integrità del ramo nelle routine — spec: docs/ROUTINE-BRANCH-INTEGRITY.md
 //
 // Ogni test corrisponde a un punto della spec (A/B/C/D/E) e alla sezione
 // "Verifica". Girano su repo git temporanei con un finto `origin` (un bare
@@ -11,6 +11,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync, mkdirSync, existsSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -81,9 +82,9 @@ describe('A — nomi di branch unici per tentativo', () => {
   });
 
   test('un lavoro nuovo nasce dalla linea principale, dal suo tentativo precedente o dal ramo legato (niente basi feature/N)', () => {
-    // I sotto-feedback e il Modello B sono aboliti (SPEC-RIDISEGNO-MAX.md §1):
+    // I sotto-feedback e il Modello B sono aboliti (docs/SPEC-RIDISEGNO-MAX.md §1):
     // se preferredBase o le basi feature/* riappaiono, questo diventa rosso.
-    const src = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+    const src = sorgenteDispatch(ROOT);
     assert.ok(!src.includes('preferredBase'), 'dispatch non deve più calcolare basi dal numero del feedback');
     assert.match(src, /const sorgente = precedenti\.scelto \|\| \(legato\.stato === 'presente' \? \{ ramo: legato\.ramo, propri: legato\.propri \} : null\);/,
       'la base di un lavoro nuovo è il tentativo precedente dello stesso feedback (#2152), se no il ramo legato (#2516)');
@@ -745,10 +746,10 @@ describe('B — l’identità attesa esposta alla guardia', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('E — un guasto non si traveste da giornata tranquilla', () => {
   // La distinzione "coda vuota ≠ coda illeggibile" (incidente #310+) vive nel
-  // SERVER dal ridisegno (SPEC-RIDISEGNO-MAX.md §1): la coda si legge solo là,
+  // SERVER dal ridisegno (docs/SPEC-RIDISEGNO-MAX.md §1): la coda si legge solo là,
   // functions/src/routine/queue.js + select.js. Qui resta il presidio locale.
   test('dispatch senza biglietto dichiara il guasto invece di scegliere da sé', () => {
-    const src = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+    const src = sorgenteDispatch(ROOT);
     assert.match(src, /routineFault/, 'i guasti si dichiarano con la loro specie, non si inghiottono');
     assert.match(src, /nessun biglietto/, 'senza biglietto non si lavora: nessun cammino alternativo');
     assert.ok(!src.includes('next-feedback'),

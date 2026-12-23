@@ -12,11 +12,12 @@
 
   // ── Gli elenchi chiusi: copie di quelli del codice, tests/unit/contatoriStrade.test.mjs li confronta ──────────
   // Le icone di SN_DISPOSIZIONE_ICONE.ICONE, tranne la finestra in incognito (da quale strada parte non esce) e Registra
-  // schermo (#2373): le regole pubblicate non la ammettono, e contarla vuole prima le regole nuove.
+  // schermo (#2373) e la Tastiera su schermo (#1982): le regole pubblicate non le ammettono, e contarle vuole prima le
+  // regole nuove.
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'screenshotCrop', 'transcribe', 'share', 'saveForLater',
     'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'openOptions', 'home',
     'editorApp', 'feedbackApp']);
-  const NON_CONTATE = Object.freeze(['incognito', 'registra']);
+  const NON_CONTATE = Object.freeze(['incognito', 'registra', 'tastiera']);
   // Le quattro di SN_TASTI.AZIONI_FILO: Salva per dopo e Aiuto hanno anche un'icona, e una cosa sola ha un nome solo.
   const AZIONI_FILO = Object.freeze(['explain-selection', 'translate-selection', 'save-for-later', 'open-help-sidebar']);
   const STESSA_DI = Object.freeze({ 'save-for-later': 'saveForLater', 'open-help-sidebar': 'help' });
@@ -63,9 +64,13 @@
   });
 
   // Le chiavi di FILO_TAB_LABELS (src/renderer/shell.js) e le pagine in più del feedback; ogni altra pagina è «altro».
+  // La vecchia posta dei feedback, tolta (#1051), resta: le regole pubblicate la ammettono, e toglierla vuole regole nuove.
   const ETICHETTE = Object.freeze(['newtab', 'options/options.html', 'options/altro.html', 'security/security.html',
     'preferences/preferences.html', 'editor/editor.html', 'feedback/feedback.html', 'history/history.html',
     'quaderno/quaderno.html', 'home/home.html', 'spellcheck/spellcheck.html']);
+  // Gestione ha preso il posto della posta (#1051.1): conta col suo nome, «feedback», che le regole pubblicate conoscono
+  // e che l'icona «Gestione» (feedbackApp) apre. Un nome nuovo vorrebbe regole nuove prima dell'app.
+  const PAGINA_AL_POSTO_DI = Object.freeze({ 'manage/manage.html': 'feedback/feedback.html' });
   const IN_PIU = Object.freeze(['archive', 'credits', 'board', 'decks', 'downloads', 'transparency']);
   const idDellaChiave = (k) => {
     const [host, file] = String(k).split('/');
@@ -168,7 +173,7 @@
     if (!m) return '';
     const host = m[1].toLowerCase();
     const file = m[2].replace(/\/+$/, '').toLowerCase() || `${host}.html`;
-    const chiave = `${host}/${file}`;
+    const chiave = PAGINA_AL_POSTO_DI[`${host}/${file}`] || `${host}/${file}`;
     if (ETICHETTE.includes(chiave)) return idDellaChiave(chiave);
     if (ETICHETTE.includes(host) || IN_PIU.includes(host)) return host;
     return ALTRO;
@@ -323,7 +328,7 @@
   global.SN_CONTATORI_STRADE = {
     VERSIONE, COLLEZIONE, ALTRO, CAMPI, MAPPE, FORME, TETTI, CHIAVI_FORMA,
     ICONE, NON_CONTATE, AZIONI_FILO, STESSA_DI, ZOOM, AZIONI, VIE_AZIONE, TASTI, MANCATA, MANCATE, MANCATA_MS, MOTIVI_A_VUOTO,
-    VOCI_NATIVO, BANDIERE, COMBINAZIONI, MISTO, VERSI, VIE_CRONOLOGIA, FASCE_LISTA, AZIONE_DELLA_VIA, ETICHETTE, IN_PIU,
+    VOCI_NATIVO, BANDIERE, COMBINAZIONI, MISTO, VERSI, VIE_CRONOLOGIA, FASCE_LISTA, AZIONE_DELLA_VIA, ETICHETTE, PAGINA_AL_POSTO_DI, IN_PIU,
     PAGINE, VIE_PAGINA, AZIONE_DELLA_PAGINA, FASCE_VISTA, APERTURA_MS, VIE_AIUTO,
     fasciaIn, azioneDi, chiaveAzione, tastoDaBrowser, chiaveVuoto, chiaveContesto, chiaveCronologia, paginaDi, chiavePagina,
     chiaveVista, chiaviDi, vuota, dati,

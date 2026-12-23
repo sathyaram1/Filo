@@ -11,7 +11,9 @@ const os = require('node:os');
 
 const Ricerca = require('./documentiRicerca');
 const DentroCartella = require('./dentroCartella');
+const DatiFilo = require('./datiFilo');
 const { tipoDi } = require('./documentiTesto');
+const { variabileDiProva } = require('../variabiliDiProva');
 
 // Le cartelle di serie, come le chiama l'impostazione (documenti.cartelle) e come le dice la pagina.
 const DI_SERIE = {
@@ -36,18 +38,18 @@ const OGNI_MS = 30 * 60_000;
 
 const deps = {
   impostazioni: async () => (globalThis.SN_STORAGE ? globalThis.SN_STORAGE.getSettings() : {}),
-  cartellaDati: () => process.env.FILO_USER_DATA || require('electron').app.getPath('userData'),
+  cartellaDati: () => variabileDiProva('FILO_USER_DATA') || require('electron').app.getPath('userData'),
   estrai: (p) => require('./documentiLettore').estrai(p),
   casa: () => os.homedir(),
 };
 function configura(d) { Object.assign(deps, d || {}); }
 
-const nelleProve = () => process.env.NODE_ENV === 'test' || !!process.env.FILO_USER_DATA;
+const nelleProve = () => process.env.NODE_ENV === 'test' || !!variabileDiProva('FILO_USER_DATA');
 
 function cartellaDiSerie(chiave) {
   const d = DI_SERIE[chiave];
   if (!d) return '';
-  if (process.env[d.env]) return path.resolve(process.env[d.env]);
+  if (variabileDiProva(d.env)) return path.resolve(variabileDiProva(d.env));
   // Nelle prove le cartelle vere di chi le lancia restano fuori: una prova sceglie le sue.
   if (nelleProve()) return '';
   try { return require('electron').app.getPath(d.electron); } catch (_) { return ''; }
@@ -274,6 +276,9 @@ async function elenca(cartelle) {
   let radicePrivata = false;
   async function giro(dir, prof) {
     if (pieno || prof > PROFONDITA_MAX) return;
+    // La cartella dati di Filo resta fuori anche da una cartella che la contiene (#810.14). Sotto la radice i collegamenti
+    // non si seguono: basta il nome.
+    if (DatiFilo.dentro(dir, { reale: prof === 0 })) return;
     if (prof > 0 && !radicePrivata && privata(dir)) {
       // Della Libreria del Mac solo le cartelle dei documenti nel cloud: elencarne il resto fa chiedere al sistema.
       for (const n of aperteDentro(dir)) await giro(path.join(dir, n), prof + 1);
@@ -453,11 +458,13 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   if (cartella) {
     const ch = await cartellaChiesta(cartella, rs);
     const p = ch.percorso;
-    const negata = p && !ch.serie && !ch.rete && typeof fuori === 'function' ? fuori(p) : '';
-    if (ch.rete || negata) {
+    // #810.14 — dentro la cartella dati di Filo non si cerca, nemmeno dopo un OK.
+    const datiFilo = !!p && !ch.rete && require('./datiFilo').dentro(p);
+    const negata = p && !ch.serie && !ch.rete && !datiFilo && typeof fuori === 'function' ? fuori(p) : '';
+    if (ch.rete || negata || datiFilo) {
       return {
         risultati: [], indice: riassuntoIndice(rs, sotto), fermata: false, cartellaMancante: '',
-        cartellaDiRete: ch.rete ? String(cartella) : '', cartellaFuori: negata || '',
+        cartellaDiRete: ch.rete ? String(cartella) : '', cartellaFuori: negata || '', cartellaDatiFilo: datiFilo,
       };
     }
     let esiste = false;
@@ -490,8 +497,9 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   const risultati = [];
   for (const o of ordinati) {
     if (risultati.length >= limite) break;
-    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è.
-    if (!fs.existsSync(o.id)) continue;
+    // Cancellato dopo l'ultimo giro: non si propone un file che non c'è. Uno della cartella dati di Filo, letto da una
+    // versione di prima, nemmeno (#810.14).
+    if (!fs.existsSync(o.id) || DatiFilo.dentro(o.id, { reale: false })) continue;
     const v = voci.get(o.id);
     const testo = String(v.t || '');
     const sq = Ricerca.squarcioMigliore(testo, richiesta);

@@ -1,4 +1,4 @@
-// Parere LLM + box modulare + auto-tag (task 8, DECK-BUILDER-SPEC.md §5.2, §6,
+// Parere LLM + box modulare + auto-tag (task 8, docs/DECK-BUILDER-SPEC.md §5.2, §6,
 // §7). Provider LLM e Scryfall MOCKATI nel main (niente rete), messaggi sul
 // cammino IPC reale. Si asserisce il SUCCESSO:
 // - il box modulare si sceglie col tasto destro e il modulo "Parere di Filo"
@@ -11,6 +11,7 @@
 //   giudizio (carta, tag) è riusato in un ALTRO mazzo senza nuove chiamate.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { mazziFinti } from './helpers/mazziFinti.mjs';
 
 // Mini-API Scryfall finta (stesse carte di decks-chat.spec.mjs).
 async function mockScryfall(app) {
@@ -135,6 +136,7 @@ async function mockProvider(app) {
       return r;
     };
   });
+  await mazziFinti(app);
 }
 
 async function deckWithCommander(page) {

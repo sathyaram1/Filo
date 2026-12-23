@@ -1,4 +1,4 @@
-// Client Scryfall (DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
+// Client Scryfall (docs/DECK-BUILDER-SPEC.md §13.2-§13.3) — parte I/O, main process.
 // La logica pura (query, semplificazione carte, TTL) è in SN_SCRYFALL_Q
 // (src/shared/scryfallQuery.js).
 //
@@ -19,7 +19,7 @@
   const { STORAGE_KEYS } = global.SN_CONST;
   const Q = global.SN_SCRYFALL_Q;
 
-  const BASE = process.env.FILO_SCRYFALL_BASE || 'https://api.scryfall.com';
+  const BASE = require('../variabiliDiProva').variabileDiProva('FILO_SCRYFALL_BASE') ||'https://api.scryfall.com';
   const MIN_GAP_MS = 110;               // ~9 req/s, sotto il tetto di cortesia
   // Di norma Scryfall risponde in meno di un secondo: trenta sono il caso peggiore realistico con molto margine, e
   // oltre la chat lo dice invece di aspettare per sempre (#792).

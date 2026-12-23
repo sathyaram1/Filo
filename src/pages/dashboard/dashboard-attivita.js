@@ -95,7 +95,8 @@
   // di stato, solo la trama del ragionamento e un nodo per ogni pensiero che ha fatto nascere delle azioni. Quando
   // comincia la risposta il filo si avvolge in un gomitolo col riassunto e la durata; un clic lo srotola.
   // Regole: patterns/il-filo-dell-attesa.md. Senza niente da raccontare il blocco si toglie da solo.
-  function createActivity(container) {
+  // `verbi`: i verbi del riassunto per le azioni di un'altra chat (summarizeActivity).
+  function createActivity(container, { verbi = null } = {}) {
     const Filo = global.SN_FILO_ATTESA;
     const wrap = document.createElement('div');
     wrap.className = 'dash-activity';
@@ -149,7 +150,20 @@
       wrap.dataset.phase = p;
       if (p === 'done') { wrap.removeAttribute('aria-busy'); wrap.removeAttribute('aria-label'); }
     };
-    const filo = Filo.crea({ wrap, body, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    const segDi = (el) => segs.find((x) => x.el === el || x.el.contains(el)) || null;
+    const cambiDi = (seg) => [...seg.esiti.querySelectorAll('[data-cambi]')].flatMap((r) => r.dataset.cambi.split(' ')).filter(Boolean);
+    // Il fiocco tirato fa quello che fa «annulla» sulla pastiglia dei cambi: la stessa strada, per i cambi del suo nodo.
+    const tira = (el, verso) => {
+      const s = segDi(el);
+      const C = global.SN_DASH_CAMBI;
+      return s && C && C.tiraCambi ? C.tiraCambi(wrap, cambiDi(s), verso) : Promise.resolve({ ok: false });
+    };
+    const filo = Filo.crea({ wrap, body, tira, apri: (el) => { const s = segs.find((x) => x.el === el); if (s) apri(s); } });
+    // Lo stato dei cambi del nodo arriva dal main dopo: il fiocco si scioglie, si riannoda, o torna puntino se non si annulla.
+    wrap.addEventListener('dash-cambi-stato', (e) => {
+      const s = segDi(e.target);
+      if (s && s.nodo) segnoDelNodo(s);
+    });
 
     function apri(seg, forza = null) {
       if (seg.stato === 'coda') return;
@@ -197,6 +211,10 @@
       body.insertBefore(el, coda ? coda.el : null);
       const seg = { el, testa, eti, trama, tramaTesto, corpo, esiti, cot: null, testo: '', voci: [], attese: new Set(), nodo: null, esito: null, stato: '' };
       testa.addEventListener('click', () => apri(seg));
+      // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
+      testa.addEventListener('mouseenter', () => {
+        if (global.SN_FILO_ATTESA.tagliata(eti)) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+      });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apri(seg); }
@@ -225,7 +243,7 @@
       if (seg.chiave === chiave || (!Array.isArray(t) && seg.chiave == null && seg.eti.textContent === t)) return;
       seg.chiave = chiave;
       seg.titolo = t;
-      if (Array.isArray(t)) conRiquadri(seg.eti, t); else seg.eti.textContent = t;
+      if (Array.isArray(t)) global.SN_FILO_ATTESA.scriviInRiga(seg.eti, t); else seg.eti.textContent = t;
       if (seg.nodo) seg.nodo.titolo(t);
     }
     const completa = (seg) => seg.voci.length > 0 && seg.voci.length >= seg.attese.size;
@@ -237,9 +255,22 @@
     function chiudiNodo(seg) {
       if (!seg.voci.length) return;
       scrivi(seg, Filo.titoloNodo(seg.voci.map((x) => x.voce)));
+      if (seg.nodo) segnoDelNodo(seg);
       if (seg.esito || !seg.nodo) return;
       seg.esito = seg.voci.every((x) => x.voce.esito === 'fallita') ? 'cede' : 'tiene';
       if (seg.esito === 'cede') seg.nodo.cede(); else seg.nodo.tiene();
+    }
+    // #1374 — il segno dice il tipo: fiocco finché almeno un cambio del nodo si annulla o è annullato, sciolto quando
+    // lo sono tutti; un cambio che non si annulla (il valore di prima è un segreto) non fa fiocco.
+    function segnoDelNodo(seg) {
+      const righe = [...seg.esiti.querySelectorAll('[data-cambi]')];
+      const stati = righe.map((r) => r.dataset.cambiStato || 'annullabile');
+      const conFiocco = !stati.length || stati.some((x) => x !== 'fisso');
+      const voci = seg.voci.map((x) => ({ ...x.voce, cambi: conFiocco && !!x.voce.cambi }));
+      const tipo = Filo.tipoNodo(voci);
+      seg.nodo.tipo(tipo);
+      seg.nodo.cambi(tipo === 'fiocco' ? cambiDi(seg) : []);
+      if (tipo === 'fiocco') seg.nodo.sciolto(stati.length > 0 && stati.every((x) => x === 'annullato' || x === 'fisso') && stati.includes('annullato'));
     }
     function togliSeg(seg) {
       const i = segs.indexOf(seg);
@@ -256,7 +287,7 @@
     // Il gomitolo e la riga col riassunto.
     function riassunto() {
       const ms = (fineLavoro || Date.now()) - startedAt;
-      const fatto = summarizeActivity(doneTypes, sawReasoning);
+      const fatto = summarizeActivity(doneTypes, sawReasoning, verbi);
       const qualcosa = doneTypes.some((v) => global.SN_ESITO.conta(v.esito));
       if (fermato) return `Fermato · ${qualcosa ? `${fatto.charAt(0).toLowerCase()}${fatto.slice(1)} · ` : ''}${fmtActivityDuration(ms)}`;
       return `${fatto} · ${fmtActivityDuration(ms)}`;
@@ -317,7 +348,7 @@
       mostraTesta();
       wrap.dataset.filo = 'gomitolo';
       head.setAttribute('aria-expanded', 'false');
-      head.title = 'Mostra cosa ha fatto Filo';
+      head.title = 'Mostra cosa ha fatto Filo, o trascinalo in un\'altra chat';
       const dur = filo.avvolgi(1);
       tendi(false, dur);
     }
@@ -360,6 +391,8 @@
     // Un esito registrato nel nodo. `a` è l'azione, quando c'è: la stessa azione confermata dopo aggiorna la sua voce.
     function registra(voce, a = null) {
       if (inDiretta && !fermato) torna();
+      const L = global.SN_ACTION_LEVELS;
+      if (L && L.natura) voce.natura = L.natura(a || { type: voce.tipo });
       const gia = trova(a);
       let seg;
       if (gia) {
@@ -459,7 +492,9 @@
       addRow(type, rowIcon, text, failed = false, cambi = null, a = null, title = '', parti = null) {
         closeTurnReasoning();
         const gia = contaAzione(type, a, failed);
-        const seg = registra({ tipo: type, testo: text, esito: esitoDi(a, failed, type), ...(parti ? { parti } : {}) }, a);
+        const seg = registra({
+          tipo: type, testo: text, esito: esitoDi(a, failed, type), cambi: Array.isArray(cambi) && cambi.some(Boolean), ...(parti ? { parti } : {}),
+        }, a);
         const riga = makeActivityRow(rowIcon, parti || text, cambi, title);
         segnaSistema(riga, a);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
@@ -467,6 +502,7 @@
         if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
         else aggiungiEsito(seg, riga);
         if (a) (gia ? gia.voce : doneTypes[doneTypes.length - 1]).riga = riga;
+        if (seg.nodo && seg.esito) segnoDelNodo(seg);
         if (phase === 'done') rifaiTesta();
       },
       // Esito di un comando eseguito subito (livello 1): riga di comando e output, nel suo nodo.
@@ -496,7 +532,7 @@
         let dettaglio = '';
         try { if (tipo === 'NAVIGA') dettaglio = new URL(String(a.url || o.url || '')).hostname.replace(/^www\./, ''); } catch (_) {}
         // Il nome del file viene dal percorso dato dal modello: nel titolo sta nel suo riquadro (#2648).
-        const nome = tipo === 'APRI_FILE' ? String(a.percorso || a.path || '').split(/[\\/]/).pop().trim() : '';
+        const nome = tipo === 'APRI_FILE' ? String((self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : (a.percorso || a.path)) || '').split(/[\\/]/).pop().trim() : '';
         if (nome) dettaglio = [{ citazione: nome, nuda: true }];
         const testo = fallita ? (FAILED_LABELS[tipo] || 'Azione non riuscita') : '';
         registra({ tipo, testo, dettaglio, esito: a._confirm ? 'chiesta' : (fallita ? 'fallita' : 'ok') }, a);
@@ -560,11 +596,12 @@
       },
       get fermato() { return fermato; },
       // Fine di tutto il lavoro: la riga diventa il riassunto. `failed`: interrotto da un guasto, il blocco resta
-      // e lo dice.
-      finish({ failed = false } = {}) {
+      // e lo dice. `durataMs`: quanto è durato un lavoro ridisegnato dopo, che il cronometro non ha visto.
+      finish({ failed = false, durataMs = null } = {}) {
         closeTurnReasoning();
         inDiretta = false;
         fallito = !!failed;
+        if (Number.isFinite(durataMs) && durataMs >= 0) fineLavoro = startedAt + durataMs;
         for (const s of [...segs]) {
           if (s.stato !== 'agisce') continue;
           if (s.voci.length) { chiudiNodo(s); continue; }
@@ -632,8 +669,13 @@
     RICORDO_FILO: () => 'ripescato un ricordo dal filo',
     LEGGI_DOCUMENTO: (n) => (n > 1 ? `letto ${n} documenti` : 'letto un documento'),
     LEGGI_PAGINA: (n) => (n > 1 ? `letto ${n} pagine` : 'letto una pagina'),
+    ELEMENTI_PAGINA: (n) => (n > 1 ? `guardato una pagina ${n} volte` : 'guardato una pagina'),
+    CLICCA: (n) => (n > 1 ? `fatto ${n} clic nella pagina` : 'cliccato nella pagina'),
+    SCRIVI_NELLA_PAGINA: (n) => (n > 1 ? `scritto in ${n} campi` : 'scritto in un campo'),
     TRASCRIVI_MEDIA: (n) => (n > 1 ? `trascritto ${n} audio` : 'trascritto un audio'),
+    RITAGLIA_VIDEO: (n) => (n > 1 ? `tagliato clip da ${n} video` : 'tagliato delle clip'),
     VEDI_SCHERMO: (n) => (n > 1 ? `guardato lo schermo ${n} volte` : 'guardato lo schermo'),
+    USA_COMPUTER: (n) => (n > 1 ? `fatto ${n} gesti in altre applicazioni` : 'usato un\'altra applicazione'),
     CERCA_DOCUMENTI: (n) => (n > 1 ? `cercato fra i tuoi documenti ${n} volte` : 'cercato fra i tuoi documenti'),
     CERCA_SALVATE: (n) => (n > 1 ? `cercato fra le pagine salvate ${n} volte` : 'cercato fra le pagine salvate'),
     APRI_SALVATA: (n) => (n > 1 ? `aperto ${n} pagine salvate` : 'aperto una pagina salvata'),
@@ -669,6 +711,7 @@
     DIMENTICA: (n) => (n > 1 ? `dimenticato ${n} cose` : 'dimenticato una cosa'),
     TOGLI_CHAT: (n) => (n > 1 ? `tolto ${n} conversazioni` : 'tolto una conversazione'),
     RIMETTI_CHAT: (n) => (n > 1 ? `rimesso ${n} conversazioni nel filo` : 'rimesso una conversazione nel filo'),
+    VAI_ALLA_CHAT: (n) => (n > 1 ? `aperto ${n} conversazioni nel filo` : 'aperto una conversazione nel filo'),
     CORREGGI_MEMORIA: (n) => (n > 1 ? `corretto ${n} cose` : 'corretto una cosa'),
     LEGGI_MEMORIA: () => 'riletto la memoria',
     CANCELLA_MEMORIA: () => 'cancellato la memoria',
@@ -702,6 +745,7 @@
     WIFI: () => 'comandato il Wi-Fi',
     ORDINA_DESKTOP: (n) => (n > 1 ? `sistemato le icone del desktop ${n} volte` : 'sistemato le icone del desktop'),
     BLOCCA_PC: () => 'bloccato il computer',
+    PROGRAMMA_PREDEFINITO: () => 'aperto le App predefinite',
     REGISTRA_SCHERMO: (n) => (n > 1 ? `registrato lo schermo ${n} volte` : 'registrato lo schermo'),
     INVIA_FEEDBACK: () => 'preparato una segnalazione',
     PULISCI_TAB: () => 'riordinato le schede',
@@ -718,7 +762,8 @@
   // vantare — conferma mai data, tentativo fallito — non entra nel riassunto.
   // `hasReasoning`: il modello ha davvero ragionato. Senza, un blocco che
   // contiene solo una frase intermedia non può intitolarsi «Ragionamento».
-  function summarizeActivity(voci, hasReasoning = true) {
+  // `verbi`: quelli delle azioni di un'altra chat che usa questo blocco (i Mazzi, #1372), accanto a quelli di Filo.
+  function summarizeActivity(voci, hasReasoning = true, verbi = null) {
     const E = global.SN_ESITO;
     const counts = new Map();
     for (const v of E.voci(voci)) {
@@ -731,7 +776,8 @@
     const parts = [];
     for (const [t, c] of counts) {
       if (c.proposte) parts.push(ACTIVITY_VERBS_PROPOSTI[t](c.proposte));
-      if (c.altre && ACTIVITY_VERBS[t]) parts.push(ACTIVITY_VERBS[t](c.altre));
+      const verbo = (verbi && verbi[t]) || ACTIVITY_VERBS[t];
+      if (c.altre && verbo) parts.push(verbo(c.altre));
     }
     if (!parts.length) return hasReasoning ? 'Ragionamento' : 'Come ha lavorato';
     const ultima = parts[parts.length - 1];
@@ -760,8 +806,10 @@
     const o = a._output || {};
     const cosa = tipo === 'VOLUME' ? 'volume' : tipo === 'WIFI' ? 'wifi' : 'bluetooth';
     let annulla = null;
-    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco)) {
-      if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
+    if (o.ok !== false && !o.gia && !Array.isArray(o.elenco) && !Array.isArray(o.nuovi)) {
+      // #2396 — un abbinamento si disfa dimenticando il dispositivo.
+      if (cosa === 'bluetooth' && o.abbinato && o.dispositivo) annulla = { cosa, dispositivo: o.dispositivo, ...(o.indirizzo ? { indirizzo: o.indirizzo } : {}), dimentica: true };
+      else if (cosa === 'volume' && typeof o.prima === 'number' && o.prima !== o.volume) annulla = { cosa, livello: o.prima };
       else if (typeof o.acceso === 'boolean') annulla = { cosa, acceso: !o.acceso };
       else if (cosa === 'bluetooth' && o.dispositivo && typeof o.collegato === 'boolean') annulla = { cosa, dispositivo: o.dispositivo, collega: !o.collegato };
     }
@@ -814,6 +862,8 @@
   // turno lavora) sia a fine turno per le azioni arrivate senza evento.
   function tellActionInActivity(activity, a) {
     if (!activity || !a) return false;
+    // #533 — la dichiarazione delle uscite è conto del motore, non un passo del lavoro: la racconta la pagina Sicurezza.
+    if (String(a.type || '').toUpperCase() === 'DICHIARA_USCITE') return true;
     // Comando già eseguito (livello 1): il suo esito è un passo del lavoro e
     // va nella cronologia del blocco, non sotto la risposta. Se è stato
     // bloccato (terminale spento) resta in vista: è un problema da leggere.
@@ -1506,7 +1556,7 @@
       R.menu(x, y, [
         ['Apri', () => apriSalvataDaChat(btn, p)],
         ['Apri e tienila in lista', () => apriSalvataDaChat(btn, p, { tieni: true })],
-        ['Copia link', () => { navigator.clipboard.writeText(p.url).catch(() => {}); }],
+        ['Copia link', () => { window.SN_ACTIONS.copyUrlToClipboard(p.url); }],
         ['Apri «Aperti per dopo»', () => send({ type: MSG.OPEN_HOME, highlight: p.id }).catch(() => {})],
       ], { ancora: btn });
     };
@@ -1540,11 +1590,14 @@
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-action-btn';
+    // «Non c'è più» vale per quel clic e non si ricorda: risalvata e ritolta, la pagina torna fra le tolte, e ogni clic
+    // riprova dall'indirizzo (#1282.3). Il `sparita` scritto nelle chat salvate prima non conta.
+    let sparita = false;
     const mostra = () => {
-      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : o.sparita ? 'Questa pagina non c’è più' : '↺ Annulla';
-      btn.title = o.sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente»: non si può rimettere'
+      btn.textContent = o.rimessa ? '↺ Rimessa in lista' : sparita ? '↺ Questa pagina non c’è più' : '↺ Annulla';
+      btn.title = sparita ? 'È stata tolta per sempre, o è uscita dalle «Tolte di recente». Se torna fra le tolte, premi di nuovo per rimetterla'
         : `Rimetti «${String(o.titolo || 'la pagina')}» in «Aperti per dopo»`;
-      btn.disabled = !!o.rimessa || !!o.sparita;
+      btn.disabled = !!o.rimessa;
     };
     mostra();
     btn.addEventListener('click', async () => {
@@ -1554,10 +1607,13 @@
       let r = null;
       try { r = await send({ type: MSG.RESTORE_SAVED_PAGE, id: o.id, url: String(o.url || '') }); } catch (_) { r = null; }
       if (r && (r.ok || r.sparita)) {
-        if (r.ok) o.rimessa = true;
-        else o.sparita = true;
+        sparita = !r.ok;
+        if (r.ok) {
+          o.rimessa = true;
+          delete o.sparita;
+          ricordaIlBottone(a, chat, prima);
+        }
         mostra();
-        ricordaIlBottone(a, chat, prima);
         return;
       }
       btn.disabled = false;
@@ -1653,10 +1709,12 @@
       const btn = document.createElement('button');
       btn.className = 'dash-action-btn dash-action-btn-primary';
       btn.type = 'button';
-      // Il comando sul bottone è accorciato; intero sta nel popup e al passaggio del mouse.
+      // Il comando si legge sul bottone prima del sì, a capo (#2935); oltre una riga d'archivio si vede tagliato, e
+      // intero sta nel popup e al passaggio del mouse.
       const cmdText = String(a.comando || a.command || a.cmd || '').trim();
       const isCmd = type === 'ESEGUI_COMANDO';
-      const short = cmdText.length > 60 ? `${cmdText.slice(0, 57)}…` : cmdText;
+      const MAX_CMD = global.SN_ESITO.MAX_RIGA;
+      const short = cmdText.length > MAX_CMD ? `${cmdText.slice(0, MAX_CMD - 1)}…` : cmdText;
       // Il testo completo (cosa fa + rischi, #183) vive nel popup. Sul bottone —
       // che resta solo come ripiego se l'utente annulla — basta la prima riga.
       const fullText = String(a._confirm.text || '');
@@ -1677,7 +1735,8 @@
         btn.replaceChildren(riga, codice);
       };
       if (isCmd) {
-        if (cosa) btn.classList.add('dash-cmd-btn');
+        // Un comando che non sta su una riga va a capo: la pillola si fa riquadro come col «cosa fa».
+        if (cosa || short.length > 60) btn.classList.add('dash-cmd-btn');
         if (short !== cmdText) btn.title = cmdText;
         segnaComando('▶');
       } else {
@@ -1698,7 +1757,7 @@
       // partirebbe a nome dell'utente. Il popup non invia nulla: mostra il testo
       // e aspetta l'OK, esattamente come nella sidebar (che già fa così).
       // Le azioni distruttive (livello 3) e i comandi restano a click esplicito.
-      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA'];
+      const AUTO_CONFIRM_TYPES = ['IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'INVIA_FEEDBACK', 'SALVA_LEZIONE', 'DIMENTICA', 'CORREGGI_MEMORIA', 'RINOMINA_FILE', 'ELIMINA_FILE', 'BLUETOOTH', 'WIFI', 'INSTALLA_AGGIORNAMENTO', 'VEDI_SCHERMO', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE', 'OSSERVA_SCHEDA', 'USA_COMPUTER'];
       // Una difesa abbassata (#530) vuole la parola, ma non è distruttiva: il box si apre da solo come il popup.
       if (AUTO_CONFIRM_TYPES.includes(type) && (a._confirm.level === 2 || a._confirm.avviso)) {
         btn.dataset.autoConfirm = '1';
@@ -1884,11 +1943,18 @@
       let label = String(a.label || a.etichetta || '').trim();
       // Un file del computer (#1905) si chiama col suo nome; il link nudo lo rifiuterebbe Chromium, lo riapre il main.
       const file = window.SN_URL_NAV && window.SN_URL_NAV.fileDiQuestoComputer ? window.SN_URL_NAV.fileDiQuestoComputer(a.url) : '';
+      // L'indirizzo che il main ha aperto, letto come lo legge lui: «localhost:3000» o la posta senza «mailto:» scritti
+      // così come href non riaprono niente, o portano a una ricerca (#1318).
+      const url = file || (window.SN_URL_NAV && a.url ? window.SN_URL_NAV.indirizzoChiesto(a.url) : String(a.url || ''));
       if (!label && file) {
         try { label = decodeURIComponent(new URL(file).pathname.split('/').pop()); } catch (_) { label = 'file'; }
       }
       if (!label) {
-        try { label = new URL(a.url).hostname.replace(/^www\./, ''); } catch (_) { label = a.url || 'Apri'; }
+        try {
+          const u = new URL(url);
+          label = u.protocol === 'mailto:' ? decodeURIComponent(u.pathname) : u.hostname.replace(/^www\./, '');
+        } catch (_) { label = ''; }
+        label = label || String(a.url || '') || 'Apri';
       }
       // #376 — aperto in SECONDO PIANO: la scheda esiste già e sta suonando
       // dietro. Il chip allora non è più "riapri" ma "portami lì": attiva
@@ -1903,10 +1969,10 @@
           const r = await send({ type: MSG.FOCUS_TAB, id: bgTabId });
           // Se quella scheda nel frattempo è stata chiusa, il riferimento deve
           // comunque funzionare: riapre il link invece di non fare nulla.
-          if (!r || !r.ok) apriProposta(a.url || '', btn);
+          if (!r || !r.ok) apriProposta(url, btn);
         });
       } else {
-        btn.href = a.url || '#';
+        btn.href = url || '#';
         btn.target = '_blank';
         btn.rel = 'noopener';
         btn.title = `Riapri ${label}`;
@@ -1922,7 +1988,7 @@
       }
       btn.className = 'dash-action-btn dash-action-link-chip';
       if (a._callId) btn.dataset.callId = String(a._callId);
-      btn.appendChild(iconaSitoEl(a.url));
+      btn.appendChild(iconaSitoEl(url));
       btn.appendChild(document.createTextNode(bgTabId ? `▸ ${label}` : `↗ ${label}`));
       return btn;
     }
@@ -1934,7 +2000,11 @@
     if (RA.lezioneImparata(a)) return rigaLezioneImparataEl(a, chat);
     if (sceltaAutonomia(a)) return sceltaAutonomiaEl(a);
     if (sceltaContatori(a)) return sceltaContatoriEl(a);
-    if (type === 'APRI_FILE' && fileDelBottone(a)) return bottoneFile(a, chat);
+    if (type === 'APRI_FILE') {
+      // Fra virgolette («Copia come percorso» di Windows), fra apici inversi o come file:// è lo stesso file (#1318).
+      const nudo = self.SN_URL_NAV ? self.SN_URL_NAV.pulisciPercorso(a.percorso || a.path) : String(a.percorso || a.path || '');
+      if (fileDelBottone({ ...a, percorso: nudo })) { a.percorso = nudo; return bottoneFile(a, chat); }
+    }
     if (type === 'APRI_FILE') {
       const btn = document.createElement('a');
       btn.className = 'dash-action-btn';
@@ -2021,7 +2091,7 @@
     }
     if (type === 'CERCA_DOCUMENTI') return stepTrace(`🔎 ${testoRicercaDocumenti(a)}`);
     // #2272 — le immagini stanno nella risposta: qui resta solo la traccia del passo.
-    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${a.query || ''}`.trim());
+    if (type === 'IMMAGINI_WEB') return stepTrace(`🖼 Cerco immagini: ${global.SN_ACTION_LEVELS.ricercaImmaginiDi(a)}`.trim());
     if (type === 'GENERA_IMMAGINE') return stepTrace('🖌 Disegno un\'immagine');
     if (type === 'LEGGI_TRASPARENZA') {
       // Traccia del passo intermedio: Filo rilegge le scelte dell'owner messe

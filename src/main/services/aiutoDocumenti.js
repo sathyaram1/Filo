@@ -119,6 +119,12 @@ async function cerca(wc, { cosa, cartella = '', origine = '', avanzamento = null
     s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '', cartellaDiRete: c };
     return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDiRete: unaRiga(c, 200) };
   }
+  // #810.14 — nella cartella dati di Filo non si cerca: niente domanda per un sì che non aprirebbe niente.
+  const DatiFilo = require('./datiFilo');
+  if (c && (DatiFilo.dentro(c) || (ch && !ch.serie && DatiFilo.dentro(ch.percorso)))) {
+    s.dati = { cercato: q, risultati: [], indice: indicePerLaPagina(null), fermata: false, cartellaMancante: '' };
+    return { ok: true, cercato: q, candidati: [], indice: s.dati.indice, fermata: false, cartellaMancante: '', cartellaDatiFilo: true };
+  }
   // Senza la cartella risolta vale la regola sul nome scritto.
   const perche = fuoriPerimetro(c, ch ? (ch.serie ? '' : ch.percorso) : undefined);
   const sito = !daFilo(origine);

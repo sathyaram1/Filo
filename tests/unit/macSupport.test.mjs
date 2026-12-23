@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { sorgenteHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { pacchettoFinto, filiDi } from '../helpers/pacchettoFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -102,10 +105,17 @@ test('la firma NON tocca le due copie intermedie della build universale', () => 
   return Promise.all([
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--x64-temp')),
     afterPack(contesto('/tmp/filo-non-esiste/mac-universal--arm64-temp')),
-    // Un sistema che non è Mac non passa mai dalla firma. Questa e la prossima
-    // chiamano il passo della firma da solo: dallo smistatore, su una cartella
-    // che non c'è, si fermerebbe prima il fusibile (lib/fusibili-electron.js).
-    firma({ ...contesto('/tmp/filo-non-esiste/win-unpacked'), electronPlatformName: 'win32' }),
+    // Un sistema che non è Mac non passa mai dalla firma: lo smistatore intero,
+    // su un pacchetto per Windows finto, scrive i fusibili (lib/fusibili-pacchetto.js)
+    // e finisce senza chiamare codesign, che qui non c'è.
+    (async () => {
+      const dir = cartellaTemporanea('filo-mac-win32-');
+      try {
+        const { context, filo } = pacchettoFinto(join(dir, 'win-unpacked'), 'win32');
+        await afterPack(context);
+        assert.match(filiDi(filo)[0], /^[01]10011101$/, 'il pacchetto per Windows esce senza le protezioni');
+      } finally { togliCartella(dir); }
+    })(),
     // Il pacchetto finale invece la firma la prova davvero: qui fallisce (non
     // c'è né codesign né l'app), ed è proprio la prova che ci ha provato.
     assert.rejects(() => firma(contesto('/tmp/filo-non-esiste/mac-universal')),
@@ -413,7 +423,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
   // Chi ascolta i tasti deve passare il numero di schede, altrimenti su Mac
   // "l'ultima" resta bloccata alla nona.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda\([^)]*,[^)]*,[^)]*\)/,
       `${rel} non dice quante schede ci sono: su Mac Cmd+9 non arriverebbe mai all'ultima`);
   }
   // La forma del main process (`before-input-event`) usa altri nomi di campo.
@@ -425,7 +435,7 @@ test('quello che la scritta promette è quello che i tasti fanno', () => {
 
   // E chi ascolta i tasti deve passare di qui, non rifarsi la regola in casa.
   for (const rel of ['src/main/tabs.js', 'src/renderer/shell.js']) {
-    assert.match(readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
+    assert.match(rel === 'src/main/tabs.js' ? sorgenteSchede() : readFileSync(join(ROOT, rel), 'utf8'), /indiceSaltoScheda/,
       `${rel} decide da sé quale tasto salta di scheda: su Mac tornerà a rubare Opzione+cifra`);
   }
 });
@@ -463,7 +473,7 @@ test('Ctrl+Tab e Ctrl+Shift+Tab: la scheda dopo e quella prima, in tondo, su Mac
   assert.match(T.chiLaPrende('Ctrl+Tab', 'win32'), /scheda usata prima/);
   assert.match(T.chiLaPrende('Ctrl+Shift+Tab', 'linux'), /recenti/);
   // Il main li prende da ogni vista con il fuoco, fila delle schede compresa (#2376): una porta sola.
-  const tabs = readFileSync(join(ROOT, 'src', 'main', 'tabs.js'), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /versoCtrlTab\(/, 'tabs.js non ascolta Ctrl+Tab: dalla pagina il tasto non cambia scheda');
   assert.match(tabs, /shellWc\.on\('before-input-event'[\s\S]{0,800}_tastoCtrlTab\(/, 'col fuoco sulla fila delle schede Ctrl+Tab non passa dal main');
   assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /indiceSchedaVicina\(/,
@@ -652,6 +662,7 @@ const TASTI_DI_FILO = {
   'CommandOrControl+-': 'rimpicciolisci la PAGINA',
   'CommandOrControl+0': 'riporta la PAGINA al 100%',
   'CommandOrControl+Shift+B': 'apre e chiude la barra laterale',
+  'CommandOrControl+Shift+K': 'apre e chiude la tastiera su schermo (#1982)',
   'Ctrl+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (#1431)',
   'Cmd+Alt+Shift+B': 'tiene aperta la barra laterale accanto alla pagina, o la sblocca (la forma del Mac)',
   // Il pannello degli strumenti delle app (#1433): lo ascolta la scheda (src/main/bordoDestro.js), e la barra lo scrive
@@ -875,7 +886,7 @@ test('nessuno può assegnarsi un tasto che Filo si prende prima', () => {
   assert.equal(T.riservato('Ctrl+Alt+E', 'darwin'), true);
   // E una combinazione libera resta libera, altrimenti non se ne può usare più
   // nessuna.
-  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+K', 'Alt+Shift+P']) {
+  for (const accel of ['Ctrl+Shift+1', 'Ctrl+Shift+J', 'Alt+Shift+P']) {
     assert.equal(T.riservato(accel, 'win32'), false, `${accel} dovrebbe essere assegnabile`);
     assert.equal(T.riservato(accel, 'darwin'), false, `${accel} dovrebbe essere assegnabile`);
   }
@@ -1108,4 +1119,29 @@ test('su Mac guardare lo schermo senza permesso apre il pannello giusto invece d
   assert.equal(r.esito.output.permesso, 'mac');
   assert.equal(conti.pannello, 1);
   assert.equal(conti.fonti, 0, 'senza permesso non si chiede la cattura al sistema');
+});
+
+// #1435 — su Mac un file aperto con Filo arriva con `open-file`, anche prima che l'app sia pronta, mai fra gli
+// argomenti: senza l'ascolto in cima a main.js il doppio clic su un .py aprirebbe Filo a mani vuote.
+test('su Mac i file dati a Filo dal Finder arrivano con open-file, ascoltato prima di whenReady', () => {
+  const src = readFileSync(join(ROOT, 'src', 'main', 'main.js'), 'utf8');
+  const ascolto = src.indexOf("app.on('open-file'");
+  assert.ok(ascolto > 0, 'manca app.on(\'open-file\')');
+  assert.ok(ascolto < src.indexOf('app.whenReady()'), 'open-file va ascoltato prima di whenReady');
+});
+
+// #1982 — la tastiera su schermo si apre con Cmd+Shift+K su Mac: il tasto lo riconosce col Cmd, il nome lo dice, e la
+// barra dei menu (che su Mac vede i tasti per prima) ha la voce che fa la stessa cosa.
+test('su Mac la tastiera su schermo risponde a Cmd+Shift+K, e la barra dei menu la apre', () => {
+  require(join(ROOT, 'src', 'shared', 'tasti.js'));
+  const T = globalThis.SN_TASTI;
+  assert.ok(T.comandoTastiera({ metaKey: true, shiftKey: true, code: 'KeyK', key: 'K' }));
+  assert.ok(T.comandoTastiera({ meta: true, shift: true, code: 'KeyK', key: 'K' }), 'la forma di before-input-event');
+  assert.equal(T.etichettaTastiera('darwin'), T.etichetta('Ctrl+Shift+K', 'darwin'));
+  assert.doesNotMatch(T.etichettaTastiera('darwin'), /Ctrl/);
+  assert.ok(T.riservato(T.ACCEL_TASTIERA, 'darwin'), 'nessuno può assegnarsi il tasto che apre la tastiera');
+  const voce = vociDellaBarra('darwin').find((v) => v.label === 'Tastiera su schermo');
+  assert.ok(voce && typeof voce.click === 'function', 'manca la voce «Tastiera su schermo» nella barra del Mac');
+  assert.equal(voce.accelerator.replace('CommandOrControl', 'Ctrl'), T.ACCEL_TASTIERA);
+  assert.notEqual(voce.registerAccelerator, false, 'su Mac la barra deve registrare il tasto, o se lo tiene lei');
 });

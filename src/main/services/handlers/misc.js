@@ -3,12 +3,14 @@
 
 const siteBlock = require('../siteBlock');
 require('../../../shared/linkSospetto.js'); // SN_LINK_SOSPETTO su globalThis: l'avviso sui link, lo stesso del menu
-const { perContoDellaScheda, perUnSitoDopoIlMenu } = require('../perContoDellaScheda');
+const { perContoDellaScheda, perUnSitoDopoIlMenu, perConto, contestoDi, opzioniPerByte } = require('../perContoDellaScheda');
 const { avvisoNellaFinestra, avvisoQuandoPronta } = require('../avvisoFinestra');
 const { luogoDownload } = require('../contatoriFinestra');
 const Rimessa = require('../segnalazioneRimessa');
 const Foto = require('../fotoDellaPagina');
+const Contagocce = require('../../contagocce');
 const Mittente = require('../feedbackMittente');
+const Diagnosi = require('../diagnosiFeedback');
 // L'identità da allegare a un invio che il server limita per identità: la
 // chiede la coda dei percorsi condivisi, al momento in cui spedisce.
 const identitaInvio = require('../../auth/identita-invio');
@@ -24,12 +26,12 @@ require('../../../shared/feedbackThread.js');
 // Risolve { partPath, filename, totalBytes, receivedBytes } o rigetta con un errore leggibile.
 const INATTIVITA_MS = 30000;
 
-// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto).
-async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
+// `perUnSito`: le regole più strette che valgono quando a chiedere è un sito (vedi IMAGE_BYTES qui sotto). `contesto`:
+// quello della scheda già letto (contestoDi), che «Riprova» riusa.
+async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'image', onHeaders, onProgress, shouldStop, perUnSito = null }) {
   const fs = require('node:fs');
   const { Readable, Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
-  const isMedia = kind === 'video' || kind === 'audio';
   // Un file da un'ora è legittimo, mezzo minuto di silenzio assoluto no.
   const ac = new AbortController();
   let fermo = null;
@@ -38,11 +40,7 @@ async function fetchToFile({ sender, url, politiche, kind = 'image', onHeaders, 
   try {
     let res;
     try {
-      res = await perContoDellaScheda(sender, url, {
-        credenziali: 'include', conReferer: true, politiche, lanSeLaPaginaCiSta: true, signal: ac.signal, ...(perUnSito || {}),
-        // Un Accept che dichiara solo immagini fa rispondere 406 ad alcuni server quando l'URL è un filmato.
-        accetta: isMedia ? `${kind}/*,*/*;q=0.8` : 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
-      });
+      res = await perConto(contesto || contestoDi(sender), url, { ...opzioniPerByte({ kind, politiche, perUnSito }), signal: ac.signal });
     } catch (e) {
       throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message) || 'richiesta fallita');
     }
@@ -199,7 +197,7 @@ async function scegliDestinazione(wc, sender, winOf, filename) {
   const path = require('node:path');
   const fs = require('node:fs');
   const { dialog, app, BrowserWindow } = require('electron');
-  const testDir = process.env.FILO_DOWNLOAD_DIR;
+  const testDir = require('../../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (testDir) {
     try { fs.mkdirSync(testDir, { recursive: true }); } catch (_) {}
     return { filePath: path.join(testDir, filename) };
@@ -257,6 +255,8 @@ module.exports = function register(on, ctx) {
       return fallback;
     }
   }
+
+  on(MSG.CONTAGOCCE, async (_msg, sender) => Contagocce.scegli(sender));
 
   on(MSG.CAPTURE_VISIBLE_TAB, async (msg, sender) => {
     const wc = Foto.paginaDaFotografare(sender);
@@ -321,11 +321,18 @@ module.exports = function register(on, ctx) {
 
     let result = null;
     let downloadError = null;
+    const politiche = politicheDi(msg);
+    let contesto;
+    try { contesto = contestoDi(sender); } catch (_) { return { ok: false, error: 'no sender' }; }
+    // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
+    const daRifare = { ...contesto };
+    delete daRifare.ses;
     try {
       result = await fetchToFile({
         sender,
+        contesto,
         url,
-        politiche: politicheDi(msg),
+        politiche,
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
         // salvataggio non è più cieco.
@@ -335,7 +342,10 @@ module.exports = function register(on, ctx) {
           const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
           // La voce nella barra in alto: percentuale, peso e "Annulla", gli
           // stessi di un download partito da un link.
-          entry = downloads.beginManual({ url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc });
+          entry = downloads.beginManual({
+            url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
+            perConto: { ...daRifare, politiche, kind },
+          });
           // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
           const via = entry.permesso(name);
           // Il nome da proporre lo sa solo il server (Content-Disposition):
@@ -428,6 +438,10 @@ module.exports = function register(on, ctx) {
       url, titolo: String(filename || '').replace(/\.[a-z0-9]{2,5}$/i, ''), audio, scope, riusa: id, sessione, paese,
       scegli: (nome) => scegliDestinazione(null, null, winOf, nome), sposta: moveInto,
     }).catch((e) => console.warn('[Filo video] «Riprova» non riuscito:', e?.message || e));
+  });
+  // #3076 — «Riprova» o «Ri-scarica» su una clip la ritagliano dal video, coi suoi tempi e il suo formato.
+  require('../downloads').quandoRiprovaClip((o) => {
+    require('../clipVideo').riprova(o).catch((e) => console.warn('[Filo video] «Riprova» della clip non riuscito:', e?.message || e));
   });
 
   // #711 — le etichette di origine di un'immagine, lette dai suoi byte. Nessun
@@ -708,6 +722,13 @@ module.exports = function register(on, ctx) {
     if (partita) anticipi.push(ora);
     return { ok: true, partita };
   });
+  // L'anteprima di versione ed errori nel riquadro (#2117). Un riquadro dentro il documento di un sito (lo strato non
+  // c'era) non ne riceve il testo: la pagina lo leggerebbe, e gli errori del main parlano anche delle altre schede.
+  on(MSG.FEEDBACK_DIAGNOSI, async (msg, sender, origin) => {
+    const d = await Diagnosi.componi({ wc: sender?.wc || null });
+    const nelSito = require('./origine').daUnSito(origin, sender) && !sender?.strato;
+    return { ok: true, versioni: d.versioni, errori: d.errori, testo: nelSito ? '' : d.testo };
+  });
   // Il segno dell'installazione si crea solo qui: il riquadro del feedback non lo legge né lo scrive, in nessuna pagina.
   async function segnoDellInstallazione() {
     const S = globalThis.SN_STORAGE;
@@ -748,6 +769,10 @@ module.exports = function register(on, ctx) {
       const payload = msg.payload || {};
       // Un sito non sceglie il segno (impostazioniPerOrigine.js); una pagina di Filo che non lo porta lo prende qui.
       if (require('./origine').daUnSito(origin, sender) || !payload.clientId) Object.assign(payload, await segnoDellInstallazione());
+      // Versione ed errori li compone il main, con la pagina da cui parte (nello strato, quella sotto), mai il payload.
+      // Si compongono mentre la voce è già salvata e trattenuta: la prima pulizia dei segreti chiede un paio di secondi.
+      delete payload.diagnosi;
+      const diagnosi = Diagnosi.componi({ wc: sender?.wc || null }).then((d) => d.testo, () => '');
       let allApertura = '';
       try { allApertura = (sender?.strato || sender?.wc)?.getURL?.() || ''; } catch (_) {}
       // Il mittente lo decide il main, non il payload: il content script non sa di essere dell'owner (#595).
@@ -779,10 +804,12 @@ module.exports = function register(on, ctx) {
       const vivo = () => {
         try { return !!(chi && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
-      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: msg.rileggi === true });
+      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
       let tentativo = r?.tentativo;
       if (r?.trattenuta) {
-        const letto = await L0.controlla({ testo: payload.text, immagini: (payload.images || []).map((i) => i && i.dataUrl), allegati: payload.files });
+        const letto = msg.rileggi === true
+          ? await L0.controlla({ testo: payload.text, immagini: (payload.images || []).map((i) => i && i.dataUrl), allegati: payload.files })
+          : { stato: 'saltata' };
         if (letto.stato === 'trovato' && await Outbox.ritira(r.id)) {
           const id = String(payload.submissionId);
           // Il riquadro si riapre col testo intatto; senza riquadro la segnalazione resta fra le non partite, da rimandare.
@@ -795,6 +822,8 @@ module.exports = function register(on, ctx) {
           }
           return { ok: false, rilettura: letto.esito };
         }
+        const testoDiagnosi = await diagnosi;
+        if (testoDiagnosi) await Outbox.completa(r.id, { diagnosi: testoDiagnosi });
         tentativo = Outbox.rilascia(r.id, { attendiMs: ATTESA_CONSEGNA_MS }).tentativo;
       }
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
@@ -870,7 +899,25 @@ module.exports = function register(on, ctx) {
     return null;
   }
 
+  // La destinazione sospetta di un rinvio arriva al menu come la lista nera (#1307.1): il menu ha giudicato solo il primo
+  // indirizzo, e senza questi codici taceva sul sosia a cui il link porta davvero.
+  function rinvioFermo(arrivo) {
+    const ferma = anteprimaFerma(arrivo);
+    if (!ferma || !ferma.sospetto) return ferma;
+    let host = '';
+    try { host = new URL(arrivo).hostname; } catch (_) { return ferma; }
+    const { codici, grave } = globalThis.SN_LINK_SOSPETTO.esame(arrivo);
+    const tutti = ['rinvio:' + host, ...codici];
+    return { sospetto: true, grave, codici: tutti, avviso: globalThis.SN_LINK_SOSPETTO.avviso(tutti) };
+  }
+
   on(MSG.LINK_FERMATO, async (msg) => anteprimaFerma(String((msg && msg.url) || '')) || {});
+
+  on(MSG.LINK_ESAME, async (msg) => {
+    const LS = globalThis.SN_LINK_SOSPETTO;
+    const { codici, grave } = LS.esame(String((msg && msg.url) || ''));
+    return { codici, grave, avviso: LS.avviso(codici) };
+  });
 
   on('fetch_link_meta', async (msg, sender, origin) => {
     let rinvio = null;
@@ -897,7 +944,7 @@ module.exports = function register(on, ctx) {
         // chi passa sopra un link non l'ha ancora aperto.
         const r = await perContoDellaScheda(sender, String(url), {
           signal: controller.signal, accetta: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-          redirectAmmesso: (_da, prossimo) => !(rinvio = anteprimaFerma(prossimo.href)),
+          redirectAmmesso: (_da, prossimo) => !(rinvio = rinvioFermo(prossimo.href)),
         });
         const reader = r.body?.getReader?.();
         if (reader) {

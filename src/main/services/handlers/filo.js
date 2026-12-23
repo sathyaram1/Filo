@@ -4,7 +4,7 @@
 module.exports = function register(on, ctx) {
   const {
     MSG, winOf, broadcastLiveUpdate, handleFiloChat, fermaFiloChat, seguitoFiloChat, handleFiloGenerateDashboard, contaHomeVista,
-    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, maybeRunCompactor, closeAndTriageChat,
+    executeFiloAction, controllaUscita: portaUscite, apriDaFilo, SCHEMI_USCITA, ricordaLettoInChat, ricordaVerdettiArchiviati, riordinaMemoria, closeAndTriageChat,
     archiviaCongedoAccoglienza, decisioneAzionePagina, segnaLetturaAiuto, segnaTestoNellAiuto, nuovaConversazioneAiuto,
     saveOnboarding, finishOnboarding, claimOnboardingResume, chiaveConferma, ricominciaIntervista,
   } = ctx;
@@ -32,6 +32,10 @@ module.exports = function register(on, ctx) {
     .filter((x) => typeof x === 'string').join('\n').slice(-200000);
   // L'ultima è la richiesta di adesso: i dati che porta possono uscire, quelli detti prima chiedono l'OK (#868.6).
   const domandaDa = (msg) => (Array.isArray(msg && msg.parole) ? msg.parole : []).filter((x) => typeof x === 'string').slice(-1).join('');
+
+  // #533 — cosa ogni richiesta che ha letto poteva fare: la pagina Sicurezza lo mostra e lo svuota.
+  on(MSG.FILO_COMPITI_RECENTI, soloFilo(async (msg) => ({ ok: true, ...(await require('../perimetroCompiti').recenti(Number(msg && msg.max) || 200)) })));
+  on(MSG.FILO_COMPITI_SVUOTA, soloFilo(async () => require('../perimetroCompiti').svuota()));
 
   // #525 — «l'elenco delle chat è cambiato». Lo ascolta la Cronologia aperta.
   const annunciaChat = () => {
@@ -79,7 +83,14 @@ module.exports = function register(on, ctx) {
         if (tipo && contatori()) contatori().erroreVisto(`chat:${tipo}`);
       } catch (_) {}
       const linkDaConfermare = Array.isArray(e && e.linkDaConfermare) ? e.linkDaConfermare : [];
-      return { ok: false, error, code: (e && e.code) || 'UNKNOWN', status: Number(e && e.status) || 0, keyRefused, actions, ...tetto, ...(linkDaConfermare.length ? { linkDaConfermare } : {}) };
+      return {
+        ok: false, error, code: (e && e.code) || 'UNKNOWN', status: Number(e && e.status) || 0, keyRefused, actions, ...tetto,
+        ...(linkDaConfermare.length ? { linkDaConfermare } : {}),
+        // #782 — i passi già fatti nelle altre applicazioni restano: la scheda dice fin dove è arrivato.
+        ...(e && e.fuori ? { fuori: e.fuori } : {}),
+        // #3305 — la configurazione non arrivata: niente Opzioni accanto, e il motivo al passaggio sulla parola.
+        ...(e && e.configAssente ? { configAssente: true, spiega: e.spiega || null } : {}),
+      };
     } finally {
       fineLavoro();
     }
@@ -136,8 +147,9 @@ module.exports = function register(on, ctx) {
   // L'utente ha detto no a una conferma: l'azione non parte e non lo sa nessuno, se non i contatori (#1461).
   on(MSG.FILO_CONFIRM_RIFIUTATA, async (msg, sender) => {
     const action = msg && msg.action;
+    if (action && typeof action === 'object') require('../consiglioAutonomia').risposta(await chiaveConferma(sender, action), 'rifiutata').catch(() => {});
     if (!action || typeof action !== 'object' || !contatori()) return { ok: true, contata: false };
-    return { ok: true, contata: Boolean(contatori().confermaRisposta(chiaveConferma(sender, action), 'rifiutata')) };
+    return { ok: true, contata: Boolean(contatori().confermaRisposta(await chiaveConferma(sender, action), 'rifiutata')) };
   });
 
   // #867 — il segno sulla bolla chiede come stanno i suoi cambi, e il suo «annulla» li rimette com'erano.
@@ -170,6 +182,13 @@ module.exports = function register(on, ctx) {
     return { ok: true, ...r };
   });
 
+  // Un indirizzo scritto da un modello («localhost:3000», un percorso fra virgolette) si giudica e si apre come lo legge
+  // la barra (#1318).
+  const caricato = (msg) => {
+    const scritto = String((msg && msg.url) || '').trim();
+    return (scritto && globalThis.SN_URL_NAV?.indirizzoDaCaricare?.(scritto)) || scritto;
+  };
+
   // #965 — la scheda da cui parte un collegamento che Filo apre per lei: l'avviso di un sito da avviso compare lì, prima.
   const schedaDi = (tm, sender) => (tm && tm.tabs.find((t) => t.id === sender?.tab?.id && t.view && t.view.webContents === sender.wc)) || null;
 
@@ -177,7 +196,7 @@ module.exports = function register(on, ctx) {
   // bottone, un suggerimento della home) si apre solo dopo la porta delle uscite (#810). La frase torna a chi ha cliccato.
   on(MSG.FILO_APRI_PROPOSTA, async (msg, sender, origin) => {
     if (!isFilo(origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    const url = String((msg && msg.url) || '').trim();
+    const url = caricato(msg);
     const web = /^https?:/i.test(url);
     if (!SCHEMI_USCITA.test(url) || (web && !/^https?:\/\//i.test(url))) return { ok: false, error: 'indirizzo non ammesso' };
     const win = winOf(sender);
@@ -205,7 +224,7 @@ module.exports = function register(on, ctx) {
   // Dentro una pagina web un window.open dei content script non si distingue da quelli della pagina: i collegamenti
   // che un modello scrive lì (assistente di pagina, Spiega, richiesta rapida) li apre il main, dopo la porta (#810).
   on(MSG.APRI_COLLEGAMENTO_FILO, async (msg, sender, origin) => {
-    const url = String((msg && msg.url) || '').trim();
+    const url = caricato(msg);
     if (!SCHEMI_USCITA.test(url) || (/^https?:/i.test(url) && !/^https?:\/\//i.test(url))) return { ok: false, error: 'indirizzo non ammesso' };
     const tm = winOf(sender)?._filoTabs;
     const avvisato = isFilo(origin);
@@ -269,7 +288,7 @@ module.exports = function register(on, ctx) {
     // Chi sta scrivendo in chat sveglia il lettore per il turno che arriva, senza diventare una pagina che lo segue.
     // Una volta anche dopo una pausa lunga: il turno lo chiederebbe comunque, e lo aspetterebbe (#1097.1).
     if (msg && msg.perChat === true) {
-      if (davanti) Sistema.richiedi({ unaVolta: true, riscalda: msg.riscalda === true });
+      Sistema.perLaChat(msg, davanti);
       return { ok: true, stato: Sistema.stato() };
     }
     Sistema.richiedi({ davanti, chi: sender && sender.wc, segue });
@@ -291,6 +310,10 @@ module.exports = function register(on, ctx) {
     }
     return r;
   }));
+  // #2396 — il codice di un abbinamento confermato (o scritto) dall'app Bluetooth della home.
+  on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
+  // #2398 — «Collega» o «Annulla» sul toast di un dispositivo Bluetooth che si è acceso.
+  on(MSG.BLUETOOTH_ACCESO, require('./origine').soloFilo(async (msg) => require('../bluetoothAccesi').azione(msg)));
   on(MSG.SISTEMA_APRI_IMPOSTAZIONI, require('./origine').soloFilo(async (msg) => {
     const C = require('../comandiSistema');
     // `pannello` (bluetooth, wifi, audio) lo traduce il main per la piattaforma; `chiave` è già una voce dell'elenco.
@@ -419,7 +442,7 @@ module.exports = function register(on, ctx) {
     let inAttesa = [];
     try { inAttesa = await require('../compattazioneFilo').inAttesa(); } catch (_) {}
     return {
-      ok: true, moduli, lezioni: await Promise.all(q.lezioni.map(conFonti)),
+      ok: true, moduli,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
       inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
@@ -436,11 +459,13 @@ module.exports = function register(on, ctx) {
 
   on(MSG.FILO_STIMA_SOGLIA, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, la stessa porta della soglia.
+    // Con `budget` la frase accanto al budget del turno e al tetto di un esito, con `memoria` quella accanto ai tetti
+    // delle memorie: la stessa porta della soglia.
     try {
-      const testo = msg && msg.budget !== undefined
-        ? await ctx.stimaBudgetDelTurno(msg.budget, msg.esito)
-        : await ctx.stimaSogliaCompattazione(msg && msg.soglia);
+      let testo;
+      if (msg && msg.budget !== undefined) testo = await ctx.stimaBudgetDelTurno(msg.budget, msg.esito);
+      else if (msg && msg.memoria !== undefined) testo = await ctx.stimaMemoriaDelContesto(msg.memoria, msg.indice);
+      else testo = await ctx.stimaSogliaCompattazione(msg && msg.soglia);
       return { ok: true, testo };
     } catch (e) { return { ok: false, error: e?.message || String(e) }; }
   });
@@ -484,7 +509,13 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_MEMORY_FOREVER, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, code: 'forbidden', error: 'forbidden' };
     if (!msg || typeof msg.id !== 'string') return { ok: false, error: 'bad_request' };
-    return { ok: true, cancellata: await FiloMem.forgetHiddenForever(msg.id) };
+    // Il testo si legge prima: dopo, nel quaderno non c'è più, e serve a toglierlo dalle copie (#1541).
+    const n = (await FiloMem.getFonti()).nascoste.find((x) => x.id === msg.id);
+    const cancellata = await FiloMem.forgetHiddenForever(msg.id);
+    if (cancellata && n && n.testo) {
+      await FiloChats.dimenticaMemoria([n.testo]).catch((e) => console.warn('[Filo] copie della memoria dimenticata:', e?.message || e));
+    }
+    return { ok: true, cancellata };
   });
 
   // Il salto al punto del filo: la home chiede dove sta un evento, e ci va. Dall'incognito il filo è quello in memoria.
@@ -493,15 +524,15 @@ module.exports = function register(on, ctx) {
     return { ok: true, dove: await IlFilo().dove(msg.id) };
   }));
 
-  // Compattazione forzata: porta il buffer delle lezioni in PROFILO/PREFERENZE senza aspettare
-  // la soglia, per la chiusura dell'intervista e per «fissa adesso quello che hai imparato».
+  // Riordino a mano delle memorie (SPEC-CONTESTO § Le memorie): sposta i dettagli di chi è e delle preferenze in memorie
+  // per argomento anche sotto i tetti.
   on(MSG.FILO_COMPACT_MEMORY, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    let compacted;
-    try { compacted = await maybeRunCompactor({ rilancia: true }); } catch (e) {
+    let fatto;
+    try { fatto = await riordinaMemoria({ forza: true, rilancia: true }); } catch (e) {
       return { ok: false, error: (e && e.message) || String(e), code: (e && e.code) || 'UNKNOWN', ...globalThis.SN_CHAT_ERRORS.dettagliDelTetto(e) };
     }
-    return { ok: true, compacted: !!compacted, memory: await FiloMem.getMemory() };
+    return { ok: true, compacted: !!(fatto && (fatto.spostate || fatto.unite)), memory: await FiloMem.getMemory() };
   });
 
   // ── Archivio delle chat con Filo (#525) ──────────────────────────────────
@@ -813,9 +844,7 @@ module.exports = function register(on, ctx) {
     // l'intervista. La targa della chat la calcola il modulo dell'intervista,
     // lo stesso che usa la home per mandare i turni.
     await archiviaCongedoAccoglienza(Onboarding.chatId(cur), bye);
-    // Niente agente-lezioni: qui non c'è un turno da cui estrarre nulla, ma
-    // quello che l'utente aveva già raccontato va comunque messo in memoria.
-    finishOnboarding({ lessons: false });
+    finishOnboarding();
     return { ok: true, onboarding: state, closing: bye };
   });
 
@@ -890,6 +919,11 @@ module.exports = function register(on, ctx) {
     broadcastLiveUpdate();
     return { ok: true, notifications: list.filter((n) => !n.dismissed) };
   }));
+  on(MSG.CONSIGLIO_AUTONOMIA_SPEGNI, soloFilo(async (msg) => {
+    const r = await require('../consiglioAutonomia').spegni(msg && typeof msg.id === 'string' ? msg.id : '');
+    broadcastLiveUpdate();
+    return r;
+  }));
 
   // #2390 — le carte della colonna nate dagli avvisi della barra: le tiene la shell della finestra della home che chiede.
   const avvisiDellaHome = (sender) => {
@@ -962,4 +996,13 @@ module.exports = function register(on, ctx) {
   }));
   on(MSG.AUTO_FEEDBACK_PARTI, soloSuperficiDiFilo(async (msg) => (AttesaAutoFeedback.parti(String(msg && msg.id || '').trim())
     ? { ok: true } : { ok: false, error: 'non è una segnalazione partita da qui' })));
+
+  // «Segnala» su un avviso di Filo nella barra (#1478, #1509): la segnalazione già scritta, in una home nuova della
+  // stessa finestra; mai da un sito.
+  on(MSG.AVVISO_SEGNALA, soloSuperficiDiFilo(async (msg, sender) => {
+    const testo = typeof (msg && msg.testo) === 'string' ? msg.testo.trim() : '';
+    const tm = winOf(sender)?._filoTabs;
+    if (!testo || !tm || typeof tm.apriCasaCon !== 'function') return { ok: false, error: 'Non sono riuscito ad aprire la segnalazione' };
+    return { ok: tm.apriCasaCon('segnala', testo) };
+  }));
 };

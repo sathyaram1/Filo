@@ -108,14 +108,13 @@ function dallaCornice(event, id) {
   return p && cornice(p.win) === event.sender ? p : null;
 }
 
-// Chi chiede di ascoltare (la pagina o lo strato dell'Aiuto sopra di lei) l'ha appena toccato l'utente, nella scheda che
-// guarda: il gesto delle domande di Filo che lo vogliono e la vista di foto e appunti (#1822.1). Un sito che parla al
-// posto del preload non ascolta di nascosto, né da una scheda di sfondo.
+// Si ascolta dopo un gesto che il main ha visto su Filo sopra la scheda in vista (Detta nello strato del menu, il
+// microfono dell'Aiuto, #1056), mai dopo un clic dato alla pagina: un sito che parla al posto del preload non ascolta.
 function ascoltoAmmesso(event) {
   let info = null;
   try { info = require('../mittente').senderInfo(event); } catch (_) { info = null; }
   if (!info || !info.wc) return false;
-  return require('./appuntiDaiSiti').mittenteInVista(info) && require('./permessiPagine').gestoPerFilo(info.wc);
+  return require('./appuntiDaiSiti').mittenteInVista(info) && require('./permessiPagine').gestoSuFilo(info.wc);
 }
 
 function registra({ ipcMain, BrowserWindow }) {

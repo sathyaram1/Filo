@@ -115,20 +115,32 @@ export function titoloCoiGuasti(titolo, chiavi, max = TETTO_TITOLO) {
 }
 
 /**
+ * Una `location:` di node: `{ file, riga }`, il file relativo a `radice` (o tagliato all'ultima cartella `tests/`) con le
+ * barre normali, e `:riga:colonna` com'era. Qui perché questo script gira da solo, copiato fuori dal repo (release.yml);
+ * la legge anche l'elenco dei rossi (rossi-unit), così file e chiave di uno stesso rosso coincidono. PURA.
+ */
+export function posizioneNelRepo(posizione, radice = '') {
+  const base = String(radice || '').replace(/\\+/g, '/').replace(/\/+$/, '').toLowerCase();
+  const p = String(posizione || '').trim().replace(/^['"]|['"]$/g, '').replace(/\\+/g, '/');
+  const riga = p.match(/(:\d+){1,2}$/)?.[0] || '';
+  let file = p.slice(0, p.length - riga.length);
+  if (base && file.toLowerCase().startsWith(`${base}/`)) file = file.slice(base.length + 1);
+  else if (file.includes('/tests/')) file = file.slice(file.lastIndexOf('/tests/') + 1);
+  return { file, riga };
+}
+
+/**
  * Le chiavi del cancello unit dal suo registro TAP: `unit:<file>` per ogni file
  * delle righe `location:`, relativo a `radice` e con le barre normali (il
  * runner è Windows: barre rovesciate, a volte raddoppiate, e la lettera del
  * disco). Nessun file riconoscibile → `unit`, perché l'allarme ne vuole una. PURA.
  */
 export function chiaviDelRegistroUnit(registro, radice = '') {
-  const base = String(radice || '').replace(/\\+/g, '/').replace(/\/+$/, '').toLowerCase();
   const chiavi = [];
   for (const riga of String(registro || '').split(/\r?\n/)) {
-    const m = riga.match(/^\s*location:\s*['"]?(.+?)['"]?\s*$/);
+    const m = riga.match(/^\s*location:\s*(.+?)\s*$/);
     if (!m) continue;
-    let file = m[1].replace(/\\+/g, '/').replace(/(:\d+){1,2}$/, '');
-    if (base && file.toLowerCase().startsWith(`${base}/`)) file = file.slice(base.length + 1);
-    else if (file.includes('/tests/')) file = file.slice(file.lastIndexOf('/tests/') + 1);
+    const { file } = posizioneNelRepo(m[1], radice);
     if (!file || /^([a-z]:)?\//i.test(file)) continue;
     chiavi.push(`unit:${file}`);
   }

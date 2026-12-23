@@ -36,6 +36,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { spingiAllaScheda } = require('./impostazioniPerOrigine');
 const { vistePerAnnunci } = require('../tabs/riservaNuovaScheda');
+const { marcaOrigine, indirizzoPerMarca, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
 const HISTORY_LIMIT = 200;
@@ -166,62 +167,6 @@ function safeName(name, ripiego = 'download') {
   return s.slice(0, 180);
 }
 
-// ─── marca d'origine (#1510) ─────────────────────────────────────────────
-// Senza, un file aperto da Esplora risorse o dal Finder salta SmartScreen e Gatekeeper, e Office non lo apre in
-// Visualizzazione protetta. Si scrive sempre, senza contare su Electron: un volume che non la regge (FAT, exFAT)
-// o un xattr che manca lasciano valido lo scaricamento.
-
-// Solo http(s), senza credenziali né frammento: nella marca va l'indirizzo, non le chiavi per entrarci.
-function indirizzoPerMarca(u) {
-  try {
-    const x = new URL(String(u || ''));
-    if (x.protocol !== 'http:' && x.protocol !== 'https:') return '';
-    x.username = ''; x.password = ''; x.hash = '';
-    return x.href;
-  } catch (_) { return ''; }
-}
-
-// In incognito gli indirizzi sarebbero cronologia che sopravvive alla finestra: la zona basta ad armare gli avvisi.
-// Da un altro sito la pagina vale solo per la sua origine, come il Referer che i browser presentano.
-function testoZoneIdentifier({ hostUrl, referrerUrl, incognito } = {}) {
-  const host = incognito ? '' : indirizzoPerMarca(hostUrl);
-  let ref = incognito ? '' : indirizzoPerMarca(referrerUrl);
-  if (ref && host && new URL(ref).origin !== new URL(host).origin) ref = `${new URL(ref).origin}/`;
-  const righe = ['[ZoneTransfer]', 'ZoneId=3'];
-  if (ref) righe.push(`ReferrerUrl=${ref}`);
-  righe.push(`HostUrl=${host || 'about:internet'}`);
-  return righe.join('\r\n') + '\r\n';
-}
-
-// 0081: messo in quarantena da chi ha scaricato, mai aperto: Gatekeeper chiede alla prima apertura.
-function valoreQuarantena(ora = Date.now()) {
-  return `0081;${Math.floor(ora / 1000).toString(16)};Filo;`;
-}
-
-// `sistema` ({ platform, execFile }) esiste per provare i rami degli altri sistemi da uno solo. Risolve true se la
-// marca è scritta, false altrimenti; non rigetta mai.
-function marcaOrigine(file, { hostUrl, referrerUrl, incognito } = {}, sistema = {}) {
-  if (!file) return Promise.resolve(false);
-  const piattaforma = sistema.platform || process.platform;
-  if (piattaforma === 'win32') {
-    // Sincrona: «Apri file» subito dopo lo scaricamento deve già trovarla.
-    try {
-      fs.writeFileSync(`${file}:Zone.Identifier`, testoZoneIdentifier({ hostUrl, referrerUrl, incognito }));
-      return Promise.resolve(true);
-    } catch (_) { return Promise.resolve(false); }
-  }
-  if (piattaforma === 'darwin') {
-    return new Promise((resolve) => {
-      try {
-        const esegui = sistema.execFile || require('node:child_process').execFile;
-        esegui('/usr/bin/xattr', ['-w', 'com.apple.quarantine', valoreQuarantena(), file], (err) => resolve(!err));
-      } catch (_) { resolve(false); }
-    });
-  }
-  // Linux e gli altri: nessuna marca che il sistema guardi prima di aprire un file.
-  return Promise.resolve(false);
-}
-
 // HostUrl è chi ha servito i byte (dopo i rimandi), ReferrerUrl la pagina da cui è partito lo scaricamento.
 function marcaDi(rec) {
   if (!rec || !rec.savePath) return Promise.resolve(false);
@@ -230,6 +175,14 @@ function marcaDi(rec) {
 
 function paginaDi(webContents) {
   try { return webContents && !webContents.isDestroyed?.() ? String(webContents.getURL() || '') : ''; } catch (_) { return ''; }
+}
+
+// Il paese da cui esce la sessione che scarica, o quello della voce rifatta: va su disco, e dopo un riavvio è l'unica
+// cosa che fa uscire «Riprova» di nuovo da lì (#2301.1).
+const paeseValido = (p) => require('./proxyTab').paeseDi(p);
+function paeseDaRicordare(ses, origine = null) {
+  const p = require('./proxyTab').paeseDellaSessione(ses) || paeseValido(origine && origine.paese);
+  return p ? { paese: p } : {};
 }
 
 // La pagina il cui link o window.open ha aperto la scheda che scarica: un estratto conto servito da un altro dominio in
@@ -260,7 +213,7 @@ function shortName(name, max = 44) {
 // Cartella Download di sistema (ripiego: home). Nei test un hook d'ambiente la porta sotto
 // lo userData isolato, così uno spec fa un download vero senza il dialogo nativo.
 function downloadsDir() {
-  const test = process.env.FILO_DOWNLOAD_DIR;
+  const test = require('../variabiliDiProva').variabileDiProva('FILO_DOWNLOAD_DIR');
   if (test) { try { fs.mkdirSync(test, { recursive: true }); } catch (_) {} return test; }
   try { return electron().app.getPath('downloads'); } catch (_) {}
   try { return electron().app.getPath('home'); } catch (_) { return process.cwd(); }
@@ -400,6 +353,7 @@ function publicRecord(r) {
     via: r.via || '',
     nota: r.nota || '',
     ...(r.paese ? { paese: r.paese } : {}),
+    ...(r.clip ? { clip: r.clip } : {}),
     // #2294 — aspetta perché il sito scarica più file senza un clic; `fermati`: quelli oltre il tetto, non scesi.
     ...(r._piuFile && r.state === 'pending' ? { chiede: 'piuFile', fermati: r._fermati || 0 } : {}),
     // #1287 — byte al secondo e secondi che restano, solo mentre scende (0 e null altrimenti).
@@ -433,6 +387,8 @@ function daDisco(raw) {
   const rec = { ...raw };
   // I campi col trattino basso sono stato vivo di questa sessione: dal disco non arrivano, da un backup non si prendono.
   for (const k of Object.keys(rec)) if (k.startsWith('_')) delete rec[k];
+  const paese = paeseValido(rec.paese);
+  if (paese) rec.paese = paese; else delete rec.paese;
   // Una conferma non sopravvive al riavvio: chi l'avrebbe data non è più
   // davanti a quell'avviso. Il programma resta fuori dalla cartella e la
   // voce dice che non è stato scaricato (#588).
@@ -713,21 +669,41 @@ const chiaveAvviso = (rec) => ({ key: `download:${rec.id}` });
 // tutti i byte e aspetta solo la consegna (`_trasferito`, #941.2). `_viaDetto`: la fine va detta nello stesso avviso.
 const ANNUNCIO_MS = 600;
 const PAGINE_CHE_LO_MOSTRANO = /^filo:\/\/(newtab|downloads)\//i;
+function finestraDaAvvisare(rec, webContents) {
+  if (!records.has(rec.id) || rec._final || rec._trasferito || rec.state !== 'progressing') return null;
+  const win = finestraDi(webContents, rec);
+  const tm = win && win._filoTabs;
+  const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
+  let url = '';
+  try { url = (attiva && (attiva.view.webContents.getURL() || attiva.url)) || ''; } catch (_) { url = (attiva && attiva.url) || ''; }
+  return win && !PAGINE_CHE_LO_MOSTRANO.test(url) ? win : null;
+}
+function avvisaVia(win, rec, testo) {
+  require('./avvisoFinestra').allaCornice(win.webContents, {
+    text: `${testo}: ${shortName(rec.filename)}`,
+    opts: { ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 5, tipo: 'download_avviato', indirizzo: rec.url, actions: [{ label: 'Vedi nella home', apriHome: true }] },
+  });
+}
 function annunciaPartenza(rec, webContents) {
   const t = setTimeout(() => {
     try {
-      if (!records.has(rec.id) || rec._final || rec._trasferito || rec.state !== 'progressing') return;
-      const win = finestraDi(webContents, rec);
-      const tm = win && win._filoTabs;
-      const attiva = tm && (tm.tabs || []).find((x) => x.id === tm.activeId);
-      let url = '';
-      try { url = (attiva && (attiva.view.webContents.getURL() || attiva.url)) || ''; } catch (_) { url = (attiva && attiva.url) || ''; }
-      if (!win || PAGINE_CHE_LO_MOSTRANO.test(url)) return;
+      const win = finestraDaAvvisare(rec, webContents);
+      if (!win) return;
       rec._viaDetto = true;
-      require('./avvisoFinestra').allaCornice(win.webContents, {
-        text: `Scaricamento avviato: ${shortName(rec.filename)}`,
-        opts: { ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 5, tipo: 'download_avviato', indirizzo: rec.url, actions: [{ label: 'Vedi nella home', apriHome: true }] },
-      });
+      avvisaVia(win, rec, 'Scaricamento avviato');
+    } catch (_) {}
+  }, ANNUNCIO_MS);
+  t.unref?.();
+}
+// #2971 — L'attesa prima dei primi byte (un video in streaming) si dice con la chiave del via: via, fine o errore
+// prendono il suo posto invece di affiancarla in un altro angolo. `rec._attesa` spento: la domanda su dove salvare è aperta.
+function annunciaAttesa(rec, webContents) {
+  const t = setTimeout(() => {
+    try {
+      const win = rec._attesa && !rec._viaDetto && finestraDaAvvisare(rec, webContents);
+      if (!win) return;
+      rec._attesaDetta = true;
+      avvisaVia(win, rec, rec._attesa);
     } catch (_) {}
   }, ANNUNCIO_MS);
   t.unref?.();
@@ -930,18 +906,24 @@ async function rimettiNome(id, scope = '') {
 // ─── intercettazione ────────────────────────────────────────────────────
 // `piuFile`: l'origine della pagina che scarica più file senza un clic, quando il file aspetta la sua risposta (#2294).
 function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '') {
-  const filename = safeName(item.getFilename() || (function () {
-    try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
-    catch (_) { return ''; }
-  })() || 'download');
-
   const url = item.getURL();
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
   let primo = url;
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) primo = c[0]; } catch (_) {}
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
-  const ripresa = prendiRiprova(scope, primo);
+  // Una copia di «Ri-scarica» nasce nuova, ma prende pagina e paese dalla voce da cui è rifatta.
+  const rifatto = prendiRiprova(scope, primo);
+  const ripresa = rifatto && rifatto.vecchia;
+  const origine = rifatto && rifatto.origine;
+  const eraPagina = origine ? require('./riprovaConPagina').eraPagina(origine) : null;
+  const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
+    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: !!origine._pagina,
+  });
+  const filename = safeName((paginaInvece && origine.filename) || item.getFilename() || (function () {
+    try { return decodeURIComponent(new URL(item.getURL()).pathname.split('/').pop() || ''); }
+    catch (_) { return ''; }
+  })() || 'download');
   const id = ripresa ? ripresa.id : uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
@@ -952,7 +934,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   // quarantena e ci restano finché l'utente non risponde (#588). Il resto dei
   // file non cambia di una virgola: l'attrito va solo dove serve.
   // Gli indirizzi interi: su una piattaforma il percorso dice di quale utente è il file (#1427).
-  const attesaExe = exe && chiedeConferma(cliccatoDi({ site: sito, siteUncertain: incerto, _primo: primo }), incerto, url);
+  const attesaExe = exe && !paginaInvece && chiedeConferma(cliccatoDi({ site: sito, siteUncertain: incerto, _primo: primo }), incerto, url);
   // Un programma ha già la sua domanda, più precisa: quella sul sito che scarica da solo non si aggiunge.
   const perPiuFile = !attesaExe && piuFile ? piuFile : '';
   const attesa = attesaExe || !!perPiuFile;
@@ -969,8 +951,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   const rec = {
     id,
     filename: path.basename(savePath || filename),
-    url,
-    mime: item.getMimeType() || '',
+    // Di una pagina arrivata al posto del file la riga non tiene niente: dopo un riavvio «Riprova» chiede ancora il file.
+    url: (paginaInvece && origine.url) || url,
+    mime: (paginaInvece ? origine.mime : item.getMimeType()) || '',
     totalBytes: item.getTotalBytes() || 0,
     receivedBytes: item.getReceivedBytes() || 0,
     state: attesa ? 'pending' : 'progressing',
@@ -983,8 +966,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
     site: sito,
     siteUncertain: incerto,
     servedBy: servito,
-    _pagina: paginaDi(webContents) || (ripresa ? ripresa._pagina || '' : ''),
-    _apertaDa: apertaDa(webContents) || (ripresa ? ripresa._apertaDa || '' : ''),
+    _pagina: paginaDi(webContents) || (origine ? origine._pagina || '' : ''),
+    _apertaDa: apertaDa(webContents) || (origine ? origine._apertaDa || '' : ''),
+    // Il nuovo tentativo di un «Riprova» o «Ri-scarica»: se il sito lo rifiuta, si rifà presentando la pagina.
+    ...(rifatto ? { _rifatto: true, _eraPagina: eraPagina } : {}),
+    ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
@@ -1009,7 +995,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
   let chain = [];
   try { chain = item.getURLChain(); } catch (_) {}
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain, filename, exe }));
-  if (!attesa) annunciaPartenza(rec, webContents);
+  if (!attesa && !paginaInvece) annunciaPartenza(rec, webContents);
 
   // Il segnale non è il TEMPO senza byte (un server lento veniva ucciso con un errore falso)
   // ma la caduta dichiarata da Chromium: grazia alla ripresa, poi fallisce se non avanza.
@@ -1072,6 +1058,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
       // 'cancelled' (annullato dall'utente) o 'interrupted' (rete caduta, 4xx/5xx,
       // spazio finito): niente silenzio.
       rec.state = state === 'cancelled' ? 'cancelled' : 'interrupted';
+      if (rec.state === 'interrupted' && ripiegaSullaPagina(rec)) return;
       persist();
       broadcast('error', rec);
       contaFine(rec);
@@ -1113,6 +1100,12 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
       // grazia per riprendersi da solo. Per l'utente resta "in corso" — se
       // riparte davvero non deve vedere allarmi inutili.
       if (!inAttesa) rec.state = 'progressing';
+      // Un «Riprova» che non ha preso un byte non si è nemmeno collegato: niente da aspettare, si dice subito.
+      if (rec._rifatto && !recv) {
+        finalize('interrupted');
+        try { item.cancel(); } catch (_) {}
+        return;
+      }
       armInterruptGrace();
     } else {
       if (!inAttesa) rec.state = 'progressing';
@@ -1127,6 +1120,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '')
     if (!rec.totalBytes) rec.totalBytes = item.getTotalBytes() || rec.receivedBytes;
     finalize(state);
   });
+  if (paginaInvece) {
+    rec.receivedBytes = 0;
+    finalize('interrupted');
+    setImmediate(() => { try { item.cancel(); } catch (_) {} });
+  }
 }
 
 // Scaricamenti a mano (#436): «Salva immagine come…» muove i byte da sé, unico modo di
@@ -1173,6 +1171,9 @@ function annunciaStreaming(rec, state) {
       ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 12, tipo: 'download_failed', indirizzo: rec.url,
       ...(rec._riprovabile ? { actions: [{ label: 'Riprova', riprovaDownloadId: rec.id }] } : {}),
     }, scopeOf(rec));
+  } else if (state === 'cancelled' && rec._attesaDetta) {
+    // Un no al dialogo, o «Annulla»: l'attesa annunciata non c'è più.
+    require('./avvisoFinestra').ritiraAvviso(chiaveAvviso(rec).key);
   }
 }
 
@@ -1180,7 +1181,10 @@ function annunciaStreaming(rec, state) {
 // `via: 'streaming'` (#1488): la voce la riempie salvaVideoStreaming.js, e «Riprova» passa da lui. `riusa`: l'id della
 // voce chiusa da riempire di nuovo, quella su cui l'utente ha premuto «Riprova». `pagina` e `sessione` valgono senza
 // scheda (il «Riprova» di riprovaConPagina.js); `annuncia`: via, arrivo e fallimento si dicono come per un link.
-function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false } = {}) {
+// `via: 'clip'` (#3076): una clip tagliata da un video, con `clip` = { da, a, formato, titolo }; «Riprova» la ritaglia.
+// `paese`: quello del lavoro rifatto, se la sessione non ne dice uno. `perConto`: il contesto della pagina con cui un
+// «Salva immagine/video come…» ha chiesto i byte (perContoDellaScheda.contestoDi, senza sessione), per rifarli uguali.
+function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null, paese = null, perConto = null } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
   const id = vecchia && !NON_TERMINAL.has(vecchia.state) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
   const nome = safeName(filename || 'download');
@@ -1210,7 +1214,12 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     canPause: false,
     _scope: scope || '',
     _sessione: webContents && !webContents.isDestroyed?.() ? webContents.session : sessione,
-    via: via === 'streaming' ? 'streaming' : '',
+    ...paeseDaRicordare(webContents && !webContents.isDestroyed?.() ? webContents.session : sessione, { paese }),
+    ...(perConto ? { _perConto: perConto } : {}),
+    via: via === 'streaming' || via === 'clip' ? via : '',
+    ...(via === 'clip' && clip ? {
+      clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120) },
+    } : {}),
     nota: '',
   };
   campiona(rec);
@@ -1266,6 +1275,11 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     cartellaScelta(d) {
       if (d && d.filePath && !d.cancelled && !d.error && !rec._final && !rec._trasferito) annunciaPartenza(rec, webContents);
     },
+    // `testo` ('' spegne): la frase dell'attesa prima dei primi byte, se tarda (annunciaAttesa).
+    attesa(testo) {
+      rec._attesa = String(testo || '');
+      if (rec._attesa) annunciaAttesa(rec, webContents);
+    },
     // I byte sono tutti arrivati: resta la consegna, che non è più un file in viaggio.
     trasferito() { rec._trasferito = true; },
     // La finestra ha detto il via, e quindi dirà anche la fine: la pagina non la ripete.
@@ -1313,7 +1327,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     },
     // Il paese da cui il lavoro è uscito (#2301): «Riprova» esce di nuovo da lì, anche a scheda chiusa o dopo un riavvio.
     paese(p) {
-      if (p && p.country) rec.paese = { country: String(p.country), tier: String(p.tier || '') };
+      const valido = paeseValido(p);
+      if (valido) rec.paese = valido;
       else delete rec.paese;
       persist();
     },
@@ -1428,67 +1443,117 @@ function riprovaRitirata(scope, item) {
   const k = chiaveRiprova(scope, url);
   const coda = riprove.get(k);
   if (!coda || !coda.length) return false;
-  const rec = records.get(coda[0]);
+  if (!coda[0].id) return false;
+  const rec = records.get(coda[0].id);
   if (rec && rec.state === 'progressing' && rec._riprovaTimer) return false;
   coda.shift();
   if (!coda.length) riprove.delete(k);
   return true;
 }
 
+// Una voce della coda è { id, origine }: `id` la riga che riparte («Riprova»), vuoto per una copia («Ri-scarica»), che
+// nasce nuova ma prende pagina e paese da `origine`. Torna { vecchia, origine } o null.
 function prendiRiprova(scope, url) {
   const k = chiaveRiprova(scope, url);
   const coda = riprove.get(k);
   if (!coda || !coda.length) return null;
-  const id = coda.shift();
+  const { id, origine } = coda.shift();
   if (!coda.length) riprove.delete(k);
+  if (!id) return { vecchia: null, origine };
   const vecchia = records.get(id);
   if (!vecchia) return null;
   if (vecchia._riprovaTimer) { clearTimeout(vecchia._riprovaTimer); vecchia._riprovaTimer = null; }
-  return vecchia;
+  return { vecchia, origine: vecchia };
 }
+const accoda = (scope, url, voce) => { const k = chiaveRiprova(scope, url); riprove.set(k, (riprove.get(k) || []).concat(voce)); return k; };
 
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
+let rifaiClip = null;
+function quandoRiprovaClip(fn) { rifaiClip = typeof fn === 'function' ? fn : null; }
 
-// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dall'indirizzo cliccato, prima
-// dei rimandi, perché quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui), con la pagina da cui
-// partiva. Con la pagina i byte li prende il main (#1684.1): a un download partito da qui Chromium toglie il Referer da
-// ogni strada, e i siti protetti rispondono 403. `riusa`: la riga che riparte, vuoto per una copia nuova.
-function rifacimento(rec, riusa) {
-  const indirizzo = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
-  if (!/^https?:/i.test(indirizzo)) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
-  const ses = sessioneDi(rec);
-  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
-  if (!rec._pagina) return { ses, indirizzo };
-  require('./riprovaConPagina').riprova({ id: riusa, scope: scopeOf(rec), ses, indirizzo, pagina: rec._pagina, nome: rec.filename });
-  return { ses, indirizzo, conPagina: true };
+const PROXY_NON_DISPONIBILE_TEXT = 'Questo file arrivava da un altro paese, ma adesso quella connessione non è disponibile: per non mostrare al sito la tua, non l’ho riscaricato';
+
+// L'indirizzo cliccato, prima dei rimandi: quello finale può essere firmato e scaduto (dopo un riavvio resta solo lui).
+// '' se non è del web.
+function indirizzoDaRifare(rec) {
+  const u = /^https?:/i.test(String(rec._primo || '')) ? rec._primo : String(rec.url || '');
+  return /^https?:/i.test(u) ? u : '';
 }
 
+// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dallo stesso indirizzo e paese
+// (#2301.1). Lo scarica Chromium, che sa mettere in pausa e riprendere; il main prende i byte da sé solo dove serve la
+// pagina (#1684.1): per un «Salva immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo
+// (ripiegaSullaPagina), perché a un download partito da qui Chromium toglie il Referer. `riusa`: la riga che riparte,
+// vuoto per una copia nuova. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
+async function rifacimento(rec, riusa) {
+  const indirizzo = indirizzoDaRifare(rec);
+  if (!indirizzo) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
+  const scope = scopeOf(rec);
+  const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
+  if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
+  const ses = uscita.ses;
+  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
+  if (rec._perConto) {
+    require('./riprovaConPagina').riprova({
+      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
+      eraPagina: require('./riprovaConPagina').eraPagina(rec),
+    });
+    return { conPagina: true };
+  }
+  attachSession(ses, { scope });
+  return { ses, indirizzo };
+}
+
+// Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e
+// la stessa riga si rifà presentando la pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice
+// «non riuscito» con «Riprova».
+function ripiegaSullaPagina(rec) {
+  if (!rec._rifatto || !rec._pagina || rec.receivedBytes > 0 || rec._cancelled) return false;
+  const indirizzo = indirizzoDaRifare(rec);
+  if (!indirizzo || !rec._sessione) return false;
+  require('./riprovaConPagina').riprova({
+    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: rec.filename, paese: rec.paese || null, eraPagina: rec._eraPagina,
+  });
+  return true;
+}
+
+// Sincrona per video e clip, che ripartono subito; una promessa per un file, che prima sceglie da dove uscire.
 function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   // Un secondo clic mentre il primo sta già ripartendo non è un errore da dire.
-  if (rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
+  if (rec._rifacendo || rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
   // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
   // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
-  if (rec.via === 'streaming' && !NON_TERMINAL.has(rec.state)) {
-    if (!rifaiStreaming || !/^https?:/i.test(String(rec.url || ''))) {
+  // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
+  if ((rec.via === 'streaming' || rec.via === 'clip') && !NON_TERMINAL.has(rec.state)) {
+    const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
+    if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) {
       return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     }
-    rifaiStreaming({
+    rifai({
       id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: rec._scope || scope || '',
-      sessione: rec._sessione || null, paese: rec.paese || null,
+      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}),
     });
     return { ok: true, ...elenco(scope) };
   }
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
-  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, rec.id);
+  return riprovaFile(rec, scope);
+}
+
+async function riprovaFile(rec, scope) {
+  rec._rifacendo = true;
+  let fatto;
+  try { fatto = await rifacimento(rec, rec.id); } finally { rec._rifacendo = false; }
+  const { errore, ses, indirizzo, conPagina } = fatto;
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
-  const k = chiaveRiprova(scope, indirizzo);
-  riprove.set(k, (riprove.get(k) || []).concat(rec.id));
+  // Tolta dall'elenco mentre si sceglieva da dove uscire: niente da far ripartire.
+  if (records.get(rec.id) !== rec || (rec.state !== 'interrupted' && rec.state !== 'cancelled')) return { ok: true, ...elenco(scope) };
+  const k = accoda(scope, indirizzo, { id: rec.id, origine: rec });
   // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
   Object.assign(rec, { state: 'progressing', receivedBytes: 0, totalBytes: 0, endedAt: null, paused: false, canResume: false });
   rec._campioni = [];
@@ -1496,7 +1561,7 @@ function riprova(id, scope = '') {
   rec._riprovaTimer = setTimeout(() => {
     rec._riprovaTimer = null;
     const coda = riprove.get(k);
-    if (coda) { const i = coda.indexOf(rec.id); if (i >= 0) coda.splice(i, 1); if (!coda.length) riprove.delete(k); }
+    if (coda) { const i = coda.findIndex((v) => v.id === rec.id); if (i >= 0) coda.splice(i, 1); if (!coda.length) riprove.delete(k); }
     if (!records.has(rec.id) || liveItems.has(rec.id) || rec.state !== 'progressing') return;
     rec.state = 'interrupted';
     rec.endedAt = new Date().toISOString();
@@ -1525,13 +1590,23 @@ function riprova(id, scope = '') {
 function riscarica(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
-  if (rec.via === 'streaming') return riprova(id, scope);
-  const { errore, ses, indirizzo, conPagina } = rifacimento(rec, '');
+  if (rec.via === 'streaming' || rec.via === 'clip') return riprova(id, scope);
+  return riscaricaFile(rec, scope);
+}
+
+async function riscaricaFile(rec, scope) {
+  const { errore, ses, indirizzo, conPagina } = await rifacimento(rec, '');
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
+  const voce = { id: '', origine: rec };
+  const k = accoda(scope, indirizzo, voce);
+  // Una copia che il server non fa mai partire non deve restare in coda a marcare il prossimo clic sullo stesso file.
+  const togli = () => { const coda = riprove.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) riprove.delete(k); };
+  setTimeout(togli, RIPROVA_MS).unref?.();
   try {
     ses.downloadURL(indirizzo);
   } catch (_) {
+    togli();
     return { ok: false, error: 'Non sono riuscito a riscaricarlo', ...elenco(scope) };
   }
   return { ok: true, ...elenco(scope) };
@@ -1571,6 +1646,12 @@ async function init() {
 
 // ─── API per gli handler IPC (comandi dalla shell) ─────────────────────────
 function list(scope = '') { return listRecords(scope); }
+
+// Un file che sta scendendo adesso, in qualunque finestra: il precarico dei link a schermo gli lascia la rete (#1985).
+function scaricaInCorso() {
+  for (const r of records.values()) if (r && r.state === 'progressing') return true;
+  return false;
+}
 
 function clearCompleted(scope = '') {
   for (const [id, rec] of records) {
@@ -1632,7 +1713,7 @@ function ritrova(rec) {
     forgetExists(esito.trovato);
     persist();
     broadcast('renamed', rec);
-    shellToast(`Trovato in ${esito.dove}: ${shortName(rec.filename)}`, { durationSec: 8, tipo: 'file_ritrovato' }, scopeOf(rec));
+    shellToast(`Trovato in ${esito.dove}: ${shortName(rec.filename)}`, { durationSec: 8, tipo: 'file_ritrovato', indirizzo: rec.url }, scopeOf(rec));
     return true;
   }, () => { rec._cercando = null; return false; });
   return rec._cercando;
@@ -1832,6 +1913,7 @@ module.exports = {
   refererPer,
   marcaOrigine,
   list,
+  scaricaInCorso,
   elenco,
   clearCompleted,
   remove,
@@ -1845,6 +1927,7 @@ module.exports = {
   riprova,
   riscarica,
   quandoRiprovaStreaming,
+  quandoRiprovaClip,
   trascina,
   trattieniChiusura,
   rispondiChiusura,

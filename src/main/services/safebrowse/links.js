@@ -4,6 +4,9 @@
 
 'use strict';
 
+const { destinazioni } = require('./rimandi');
+const { verdettoChiocciola } = require('./engine');
+
 // Link per messaggio dalla pagina: oltre, il main rifiuta col numero e la pagina spezza.
 const LOTTO_MAX = 500;
 // Quanto il main resta occupato per giro prima di cedere il passo al resto di Filo.
@@ -36,8 +39,23 @@ function esaminaLink(url, checkSync, nome = '', scaricamento = false) {
   let u;
   try { u = new URL(String(url)); } catch (_) { return null; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
-  const v = checkSync(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
-  if (!v || !LIVELLI.has(v.level)) return null;
+  // Il nome di un altro sito prima della «@» e un rimando si leggono con le regole del tasto destro (#1816); per un rimando
+  // «Continua» vale per dove porta.
+  const giudica = (x, ctx) => {
+    const d = checkSync(x, ctx);
+    const sito = d && LIVELLI.has(d.level) ? d : null;
+    if (sito && sito.level === 'pericoloso') return sito;
+    const c = verdettoChiocciola(x);
+    return c && (!sito || c.level === 'pericoloso') ? c : sito;
+  };
+  let v = giudica(u.href, { urlPath: percorsoDi(u, nome), ...(scaricamento ? { scaricamento: true } : {}) });
+  if (!v) {
+    for (const dentro of destinazioni(u.href)) {
+      const d = giudica(dentro, {});
+      if (d && (!v || d.level === 'pericoloso')) v = d;
+    }
+    if (!v) return null;
+  }
   return {
     url: u.href, level: v.level, message: v.message || null, scope: v.scope || (v.norm && v.norm.registrable) || null,
     diPagina: !!v.diPagina, reasons: v.reasons || [], file: v.file || [],

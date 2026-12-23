@@ -22,7 +22,7 @@
   const CODICI_HOST = Object.freeze(['data_policy', 'no_provider_allowed', 'model_unavailable', 'no_tool_host', 'parametri_host']);
   const MOTIVI_NESSUN_HOST = Object.freeze([...MOTIVI_HOST, ...CODICI_HOST, ALTRO]);
   const MOTIVI_ZDR = Object.freeze(['zdr', 'zdrmixed', 'zdrunknown']);
-  // «Solo pesi aperti» (applyOpenWeightsPolicy e openWeightsBlockKind, src/shared/constants.js).
+  // «Solo pesi aperti» (applyOpenWeightsPolicy e openWeightsBlockKind, src/shared/modelli.js).
   const EVENTI_PESI = Object.freeze(['sostituito', 'tolto', 'blocco_provider', 'blocco_model']);
   const STATI_PESI = Object.freeze(['acceso', 'spento']);
   const ESITI_ZDR = Object.freeze(['partita', 'rifiutata']);

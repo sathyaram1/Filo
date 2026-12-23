@@ -14,6 +14,12 @@
   const AZIONI = Object.freeze({
     copia: Object.freeze({ icona: 'copy', etichetta: 'Copia', voce: 'Copia il messaggio' }),
     rispondi: Object.freeze({ icona: 'reply', etichetta: 'Rispondi', voce: 'Rispondi' }),
+    // Solo dal tasto destro: la bolla d'errore ha già il suo «Riprova» a schermo (#2750).
+    riprova: Object.freeze({ icona: 'retry', etichetta: 'Riprova', voce: 'Riprova', soloMenu: true }),
+  });
+  // La voce «Riprova» per chi non usa `attacca` (il riquadro): la stessa forma, la stessa icona.
+  const voceRiprova = (elemento, fai) => ({
+    type: 'item', icon: icona(AZIONI.riprova.icona, 16), label: AZIONI.riprova.voce, elemento, onClick: () => { fai(); },
   });
   // Le azioni che citano: con del testo selezionato nel messaggio citano quello.
   const CITANO = new Set(['rispondi', 'cita']);
@@ -87,24 +93,30 @@
   }
 
   // `o`: { messaggio (selettore), testo(el), ruolo(el) → 'user'|'filo', pronto(el)?, rispondi(el, testo)?,
-  // copia(testo, el)?, azioni(el)? → ['copia', …], extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } },
-  // classi? }. Rispondi con del testo selezionato nel messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
+  // copia(testo, el)?, riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
+  // extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } }, classi? }. Rispondi con del testo selezionato nel
+  // messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
   function attacca(contenitore, o) {
     if (!contenitore || !o || !o.messaggio) return { voci: () => [] };
     const testoDi = (el) => String((o.testo ? o.testo(el) : el.textContent) || '').trim();
     const copia = typeof o.copia === 'function' ? o.copia : copiaTesto;
     const cl = { ...CLASSI, ...(o.classi || {}) };
+    const riprovaDi = (m) => (typeof o.riprova === 'function' ? o.riprova(m) : null);
     const DEF = {
       copia: AZIONI.copia,
       ...(typeof o.rispondi === 'function' ? { rispondi: { ...AZIONI.rispondi, fai: (m, t, sel) => o.rispondi(m, t, sel) } } : {}),
+      ...(typeof o.riprova === 'function' ? { riprova: { ...AZIONI.riprova, fai: (m) => { const f = riprovaDi(m); if (typeof f === 'function') f(); } } } : {}),
       ...(o.extra || {}),
     };
     let barra = null;
 
+    // «Riprova» va per primo: su un errore è la cosa che si vuole fare.
     const azioniDi = (m) => {
       const a = typeof o.azioni === 'function' ? o.azioni(m) : (testoDi(m) ? ['copia', ...(DEF.rispondi ? ['rispondi'] : [])] : []);
-      return a.filter((x) => DEF[x]);
+      const conRiprova = DEF.riprova && typeof riprovaDi(m) === 'function' ? ['riprova', ...a.filter((x) => x !== 'riprova')] : a.filter((x) => x !== 'riprova');
+      return conRiprova.filter((x) => DEF[x]);
     };
+    const nellaBarra = (m) => azioniDi(m).filter((x) => !DEF[x].soloMenu);
     const messaggioDi = (target) => {
       const el = elDi(target);
       const m = el && el.closest ? el.closest(o.messaggio) : null;
@@ -160,9 +172,10 @@
       return el;
     }
     function metti(m) {
+      const volute = nellaBarra(m);
+      if (!volute.length) return;
       if (!barra) barra = creaBarra();
       if (barra.parentElement === m) return;
-      const volute = azioniDi(m);
       if (volute.join() !== [...barra.children].map((t) => t.dataset.azione).join()) barra.replaceChildren(...volute.map(tastoDi));
       for (const t of barra.querySelectorAll(`.${cl.tasto}`)) esito(t, null);
       if (cl.destra) barra.classList.toggle(cl.destra, o.ruolo ? o.ruolo(m) === 'user' : false);
@@ -191,5 +204,5 @@
     return { voci, vociMenu, messaggioDi };
   }
 
-  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, citazione, citaNelCampo, copiaTesto, selezioneIn, CITA_MAX };
+  global.SN_AZIONI_MESSAGGIO = { attacca, tasto, AZIONI, voceRiprova, citazione, citaNelCampo, copiaTesto, selezioneIn, CITA_MAX };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

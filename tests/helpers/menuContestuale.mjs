@@ -4,7 +4,9 @@
 
 import { createRequire } from 'node:module';
 
-const { MONDO: MONDO_CONTENT_SCRIPT } = createRequire(import.meta.url)('../../src/preload/mondo-esente.js');
+// Dove sta il menu (lo strato, le viste che non sono schede, i selettori dei pannelli) lo dice src/main/postoDelMenu.js,
+// che usa anche la prova a fumo dal main (#1052.3).
+const { MONDO_CONTENT_SCRIPT, STRATO, NON_SCHEDE, SELETTORI } = createRequire(import.meta.url)('../../src/main/postoDelMenu.js');
 
 function paginaDi(scheda) {
   if (typeof scheda.context === 'function') return scheda;
@@ -13,20 +15,47 @@ function paginaDi(scheda) {
   return null;
 }
 
-// Con lo strato acceso (#1054) il menu di una pagina web sta nella vista filo://menu/ sopra la scheda, qualunque
-// riquadro l'abbia aperto; spento, e sulle pagine di Filo, nel documento della scheda (o del riquadro, se è un Frame).
+// Il menu sta nella vista filo://menu/ sopra la scheda, qualunque riquadro l'abbia aperto, anche sulle pagine di Filo
+// (#1055.1, #1056). Con più finestre c'è uno strato per finestra: qui il primo, e `stratoConMenu` trova quello col menu
+// aperto.
 export function superficieDelMenu(scheda) {
-  const url = typeof scheda.url === 'function' ? scheda.url() : '';
-  const pagina = url.startsWith('filo://') ? null : paginaDi(scheda);
-  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith('filo://menu/'));
+  const pagina = paginaDi(scheda);
+  if (pagina && pagina.url().startsWith(STRATO)) return pagina;
+  if (pagina && NON_SCHEDE.test(pagina.url())) return scheda;
+  const strato = pagina && pagina.context().pages().find((p) => p.url().startsWith(STRATO));
   return strato || scheda;
+}
+
+/**
+ * Porta davanti la scheda di `pagina`: lo strato sta sopra la scheda davanti, e un tasto destro dato a una di dietro
+ * (che l'utente non può dare) non apre nessun menu.
+ */
+export function davanti(app, pagina) {
+  return app.evaluate(({ BrowserWindow }, u) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const t = w._filoTabs?.tabs.find((x) => x.view.webContents.getURL() === u);
+      if (t) { w._filoTabs.activate(t.id); return; }
+    }
+  }, pagina.url());
+}
+
+/** Lo strato che ha un menu aperto, fra quelli di tutte le finestre: si passa a `menuDi` al posto della scheda. */
+export async function stratoConMenu(scheda, { timeout = 5000 } = {}) {
+  const fine = Date.now() + timeout;
+  for (;;) {
+    for (const p of paginaDi(scheda).context().pages().filter((x) => x.url().startsWith(STRATO))) {
+      if (await p.locator('.sn-menu').count().catch(() => 0)) return p;
+    }
+    if (Date.now() > fine) throw new Error('nessuno strato ha un menu aperto');
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 }
 
 /**
  * Il menu del tasto destro di una scheda (Page, Frame o FrameLocator), dovunque sia disegnato.
  * `locator(sel)` cerca nella superficie del menu con i selettori di oggi (`.sn-menu-item`…); `valuta(fn, arg)` esegue
- * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti sta in un'ombra chiusa:
- * si legge con `statoCronologia`.
+ * nel documento dove il menu è disegnato (non su un FrameLocator). La cronologia degli appunti si legge con
+ * `statoCronologia`.
  */
 export function menuDi(scheda) {
   const superficie = superficieDelMenu(scheda);
@@ -64,11 +93,7 @@ export function menuDi(scheda) {
     }
     const v = typeof icona === 'string' ? voce(icona).first() : icona;
     await v.waitFor({ state: 'attached' });
-    if (!(await v.isVisible()) && await v.evaluate((b) => !!b.closest('.sn-menu-altro'))) {
-      await piu.click();
-      // Una voce appena scoperta conta un clic solo dopo mezzo secondo (RITARDO_MS in src/content/vistoDavvero.js).
-      await new Promise((ok) => setTimeout(ok, 600));
-    }
+    if (!(await v.isVisible()) && await v.evaluate((b) => !!b.closest('.sn-menu-altro'))) await piu.click();
     await v.click(opzioni);
   }
   // Una variante sta nel menu della sua icona, che si apre col tasto destro sull'icona.
@@ -80,15 +105,23 @@ export function menuDi(scheda) {
     superficie,
     locator,
     valuta: (fn, arg) => superficie.evaluate(fn, arg),
+    /** Il mouse sopra il menu (la rotella su un'icona o sul menu): quello dello strato, se il menu sta lì. */
+    mouse: (superficie.mouse || paginaDi(scheda)?.mouse || null),
+    /**
+     * La tastiera del menu aperto (frecce, Invio, tasto singolo, Maiusc+F10 su un'icona). Nello strato è la sua: dal vero
+     * il main gli passa i tasti dati alla scheda, ma i tasti del protocollo di debug non passano dal main. Anche Esc: dato
+     * alla scheda arriva prima ai suoi ascoltatori, che dal vero non lo vedrebbero.
+     */
+    tastiera: (superficie.keyboard || paginaDi(scheda)?.keyboard || null),
     /** Ogni pannello del menu aperto, principale e sottomenu. */
-    pannelli: locator('.sn-menu'),
-    principale: locator('.sn-menu:not(.sn-menu-sub)'),
+    pannelli: locator(SELETTORI.pannelli),
+    principale: locator(SELETTORI.principale),
     /** La prima voce del pannello principale: la prima icona della griglia, che sta sempre in cima (#1434, #2555). */
     primaVoce: locator('.sn-menu:not(.sn-menu-sub) .sn-menu-griglia .sn-menu-row-btn:visible').first(),
     /** La prima proposta del correttore: il primo testo del menu, subito sotto la griglia delle icone (#2555). */
     primaCorrezione: locator('.sn-menu:not(.sn-menu-sub) > .sn-menu-griglia + .sn-menu-correction'),
     /** Le voci: le icone della griglia (il nome sta nell'icona, nascosto alla vista) e le voci scritte dei sottomenu. */
-    voci: locator('.sn-menu-item, .sn-menu-griglia .sn-menu-row-btn:not(.sn-menu-row-overflow)'),
+    voci: locator(SELETTORI.voci),
     voce,
     /** Clic su una voce per il suo nome, aprendo prima il «+» se sta fra le rare. */
     scegli,
@@ -130,8 +163,14 @@ export function menuDi(scheda) {
 
 // Con più finestre ci sono più strati (la finestrella di accesso ha il suo): il menu di quello che ne ha uno aperto.
 export async function menuDelloStratoAperto(app) {
+  const w = await stratoAperto(app);
+  return w ? menuDi(w) : null;
+}
+
+// La pagina dello strato che ha un menu aperto, o null: con `quandoConta(app, strato, …)` e `menuDi(strato)`.
+export async function stratoAperto(app) {
   for (const w of app.windows().filter((x) => x.url().startsWith('filo://menu/'))) {
-    if (await w.locator('.sn-menu').count()) return menuDi(w);
+    if (await w.locator('.sn-menu').count()) return w;
   }
   return null;
 }
@@ -141,13 +180,17 @@ export async function menuAperto(scheda) {
   return (await menuDi(scheda).pannelli.count()) > 0;
 }
 
-// Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dei content script dove vive il
-// menu: quello isolato sui siti, la pagina stessa su filo://. Lì stanno SN_MENU, SN_VISTO e la cronologia degli appunti.
+// Esegue `codice` (un'espressione come testo, o una funzione senza argomenti) nel mondo dove vive il menu: lo strato se
+// ci ha un menu aperto (lì stanno SN_MENU e la cronologia degli appunti), sennò quello dei content script della
+// scheda, isolato sui siti e la pagina stessa su filo:// (SN_DIZIONARIO, SN_SPELL…).
 export async function nelMondoDelMenu(app, scheda, codice) {
   if (typeof codice === 'function') codice = `(${codice})()`;
   const superficie = superficieDelMenu(scheda);
-  const url = superficie.url();
-  if (url.startsWith('filo://')) return superficie.evaluate(codice);
+  const nelloStrato = superficie !== scheda && superficie.url().startsWith('filo://menu/');
+  if (nelloStrato && await superficie.locator('.sn-menu').count()) return superficie.evaluate(codice);
+  const dove = nelloStrato ? scheda : superficie;
+  const url = typeof dove.url === 'function' ? dove.url() : '';
+  if (url.startsWith('filo://')) return dove.evaluate(codice);
   return app.evaluate(async ({ BrowserWindow }, { u, mondo, codice }) => {
     for (const win of BrowserWindow.getAllWindows()) {
       const tab = (win._filoTabs?.tabs || []).find((t) => {
@@ -165,18 +208,15 @@ export function statoCronologia(app, scheda) {
   return nelMondoDelMenu(app, scheda, 'globalThis.SN_MENU?._test?.cronologia() ?? null');
 }
 
-// Aspetta che un clic sulla voce del menu (`selettore`) conti: una voce appena comparsa (menu appena aperto, «+» appena
-// premuto) per qualche decina di ms non ha la risposta del browser sulla sua visibilità, e un clic lì si perde (#2801).
+// Aspetta che la voce del menu (`selettore`) ci sia, prima di cliccarla.
 export async function quandoConta(app, scheda, selettore) {
   const { expect } = await import('@playwright/test');
   const codice = `(() => {
     const T = globalThis.SN_FILO_UI && globalThis.SN_FILO_UI._test;
     const sel = ${JSON.stringify(selettore)};
-    const el = T ? T.trova(sel) : document.querySelector(sel);
-    if (!el) return false;
-    return !globalThis.SN_VISTO || globalThis.SN_VISTO._test.pronta(el);
+    return !!(T ? T.trova(sel) : document.querySelector(sel));
   })()`;
-  await expect.poll(() => nelMondoDelMenu(app, scheda, codice), { message: `il clic su ${selettore} non conterebbe` }).toBe(true);
+  await expect.poll(() => nelMondoDelMenu(app, scheda, codice), { message: `la voce ${selettore} non c'è` }).toBe(true);
 }
 
 /** Il font-family calcolato delle voci della cronologia aperta (#1342), null a pannello chiuso. */
@@ -188,7 +228,7 @@ export function carattereCronologia(app, scheda) {
   })()`);
 }
 
-// Lo strato del menu sopra la scheda (#1053, spento di serie: `test.use({ stratoDelMenu: true })`). La sua pagina
+// Lo strato del menu sopra la scheda (#1053, acceso di serie dal #1055). La sua pagina
 // filo://menu/ fuori dal documento del sito, e lo stato visto dal main: aperto, punto (px della scheda), area, e se la
 // vista è a schermo, in cima alle viste della finestra e dove dice l'area.
 export async function paginaDelloStrato(app) {

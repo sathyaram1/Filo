@@ -8,6 +8,7 @@ import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteDispatch } from '../helpers/sorgenteDispatch.mjs';
 import {
   supportoDelGiro, aiutiFuoriDalGiro, proveCheDipendono, casiDalReport, casiSpenti, testoCasiSpenti, controllaCasiDellaPulizia,
   controllaProveTolte, controllaPulizia, puliziaDelPass, PREFISSO_RIPRISTINO, numeriDelTitolo, casiToltiNonMessi,
@@ -377,7 +378,8 @@ test('la pulizia che toglie da un aiuto condiviso la riga di un rilievo da corre
     const sha = giusta.commit('pulizia: la prova di b e la sua riga nell\'aiuto');
     assert.deepEqual(controllaCasiDellaPulizia({ shaCritica: giusta.critica, sha, root: giusta.dir, lancia: giusta.lancia, prepara: preparaFinto, log: () => {} }),
       { ferma: false, testo: '' });
-    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs'], 'rossa dopo la pulizia: com\'era non serve rilanciarla');
+    // Anche rossa dopo la pulizia si rilancia com'era: un caso rosso tolto non spegne la prova (#746.1).
+    assert.deepEqual(nomi(giusta.visti), ['giro1-r1-a.spec.mjs', 'giro1-r1-a.spec.mjs']);
   } finally {
     togliCartella(giusta.dir);
   }
@@ -490,7 +492,7 @@ test('dopo una pulizia che toglie righe da un aiuto, la consegna rilancia le pro
 
 test('le due pulizie, locale e routine, rilanciano le prove toccate prima di registrare', () => {
   const locale = readFileSync(resolve(ROOT, 'scripts', 'verify-local.mjs'), 'utf8');
-  const routine = readFileSync(resolve(ROOT, 'scripts', 'dispatch.mjs'), 'utf8');
+  const routine = sorgenteDispatch(ROOT);
   assert.match(locale, /controllaCasiDellaPulizia\(\{ shaCritica: controllo\.prima \|\| aperto\.pending\.sha, sha: controllo\.sha, root: ROOT/);
   assert.match(routine, /controllaCasiDellaPulizia\(\{\s*shaCritica: controllo\.prima \|\| st\.verifierSha, sha: controllo\.sha, root: ROOT/);
   // Dopo le correzioni la pulizia si confronta col commit prima di lei, e anche un caso verde da correggere non esce (#747).

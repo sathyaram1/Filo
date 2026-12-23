@@ -1,4 +1,4 @@
-// Regole d'azione sul geo-block, livello decisionale (proxy-per-tab-spec.md §5, #151).
+// Regole d'azione sul geo-block, livello decisionale (docs/proxy-per-tab-spec.md §5, #151).
 // L'azione è automatica solo quando non può costare nulla: altrimenti Filo PROPONE.
 // Logica pura; il wiring che raccoglie gli input e agisce è in tabs.js (_geoActOnDetected).
 

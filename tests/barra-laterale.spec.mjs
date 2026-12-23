@@ -3,7 +3,7 @@
 // riavvio; un sito non la comanda; a schermo intero resta raggiungibile.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
@@ -280,7 +280,7 @@ test('le voci globali stanno fra le icone in vista, e «Altro…» tiene le altr
   expect(await barra.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id))).toEqual(BARRA_DI_PARTENZA);
   await barra.locator('#nav [data-altro]').click();
   expect(await barra.$$eval('#nav .ico.riserva[data-id]', (els) => els.map((e) => e.dataset.id)))
-    .toEqual(['openOptions', 'editorApp', 'screenshotCrop', 'transcribe', 'colorPicker']);
+    .toEqual(['openOptions', 'editorApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
 });
 
 test('un sito non apre la barra e non la comanda con eventi finti', async ({ app, openTab, testServer }) => {

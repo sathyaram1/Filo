@@ -257,12 +257,9 @@ async function testaDelTesto(percorso) {
     const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
     buf = buf.subarray(0, bytesRead);
   } finally { await fh.close(); }
-  const letto = DR.decodeTextDettaglio(buf);
-  const pulito = DR.senzaRumore(letto.text);
-  if (pulito.persi > DR.RUMORE_TOLLERATO && DR.quotaNonTesto(letto.text) >= DR.QUOTA_NON_TESTO) {
-    return { errore: 'illeggibile', dettaglio: 'è scritto in una codifica che Filo non riconosce' };
-  }
-  const t = inizioDelTesto(pulito.text);
+  const letto = DR.testoDiUnFile(buf);
+  if (!letto.ok) return { errore: 'illeggibile', dettaglio: 'è scritto in una codifica che Filo non riconosce' };
+  const t = inizioDelTesto(letto.text);
   return t ? { testo: t } : { errore: 'vuoto' };
 }
 

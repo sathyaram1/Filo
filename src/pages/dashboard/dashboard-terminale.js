@@ -191,6 +191,36 @@
     inputEl.setSelectionRange(dove, dove);
   }
 
+  // #968.1 — file o cartelle lasciati sulla riga di un comando: i loro percorsi fra virgolette, dove sta il cursore,
+  // come in ogni terminale. Torna false se non vanno nella riga: chi chiama li allega come sempre.
+  function rilascioNellaRiga() {
+    const V = global.SN_VIRGOLETTE;
+    return !!(inputEl && V && V.rilascioNellaRiga({ terminale: terminalMode, riga: inputEl.value, cursore: inputEl.selectionEnd }));
+  }
+  async function percorsiNellaRiga(percorsi) {
+    if (!rilascioNellaRiga() || !Array.isArray(percorsi) || !percorsi.length) return false;
+    const riga = inputEl.value;
+    const punto = inputEl.selectionEnd;
+    let r = null;
+    try {
+      r = await window.filo?.shellVirgoletteIncolla?.({ percorsi, riga, inizio: punto, fine: punto, shell: terminalShell, cwd: currentCwd });
+    } catch (_) { r = null; }
+    const s = r && r.sostituzione;
+    if (!s || typeof s.testo !== 'string' || !Number.isInteger(s.inizio) || s.inizio !== s.fine) return false;
+    // Se nel frattempo è cambiato quello che sta prima del punto, il posto giusto non si sa più: diventano allegati.
+    if (inputEl.value.slice(0, s.inizio) !== riga.slice(0, s.inizio)) return false;
+    inputEl.focus();
+    inputEl.setSelectionRange(s.inizio, s.inizio);
+    let fatto = false;
+    // Come scritto a mano: un Ctrl+Z lo toglie.
+    try { fatto = document.execCommand('insertText', false, s.testo); } catch (_) { fatto = false; }
+    if (!fatto) {
+      inputEl.setRangeText(s.testo, s.inizio, s.inizio, 'end');
+      inputEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return true;
+  }
+
   // #968 — un comando scritto a mano è fallito: se aveva un percorso con spazi senza virgolette, sotto l'errore
   // compare la versione con le virgolette, da lanciare con un clic. Parte solo quello che c'è scritto lì.
   async function proponiVirgolette({ command, cwd, shell, out, chat, daFuori = false }) {
@@ -260,7 +290,7 @@
     if (v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: true, no: v.no || 'Questo comando non lo lancio.' };
     const Ui = global.SN_CONFIRM_UI;
-    const opts = { title: 'Filo chiede conferma', text: '', parti: Array.isArray(v.parti) ? v.parti : [] };
+    const opts = { title: 'Filo chiede conferma', text: '', parti: Array.isArray(v.parti) ? v.parti : [], avviso: typeof v.avviso === 'string' ? v.avviso : '' };
     const ok = Ui ? await (v.digita ? Ui.confirmTyped(opts) : Ui.confirm(opts)) : window.confirm(command);
     if (!ok) { try { window.filo?.shellAnnulla?.(v.gettone); } catch (_) {} return { via: false }; }
     return { via: true, gettone: v.gettone };
@@ -491,6 +521,8 @@
     initCwd,
     runShellCommand,
     virgoletteSuInserito,
+    rilascioNellaRiga,
+    percorsiNellaRiga,
     nuovaChat,
     comandoInChat: () => comandoInChat,
   };

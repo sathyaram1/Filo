@@ -243,7 +243,8 @@ test('smista mostra: il feedback d\'origine riservato dice che il testo non è a
 });
 
 test('registro: col biglietto passa dal canale, da una sessione da ownerDomande e chi stampa un principio non fidato si sporca', async () => {
-  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati' });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', 'dichiarati']), { cmd: 'registro', parole: 'crediti dichiarati', testiNonFidati: false });
+  assert.deepEqual(leggiArgomenti(['registro', 'crediti', '--titoli-non-fidati']), { cmd: 'registro', parole: 'crediti', testiNonFidati: true });
   assert.match(leggiArgomenti(['registro']).errore, /le parole da cercare/);
   assert.match(leggiArgomenti(['registro', 'x'.repeat(MAX_PAROLE_REGISTRO + 1)]).errore, new RegExp(`${MAX_PAROLE_REGISTRO + 1} caratteri, il massimo è ${MAX_PAROLE_REGISTRO}`));
 
@@ -256,7 +257,8 @@ test('registro: col biglietto passa dal canale, da una sessione da ownerDomande 
     { id: 'D-3', titolo: 'Crediti', principio: 'Zero fiducia nei crediti dichiarati dal client.', fiducia: 'fidato' },
     { id: 'D-8', titolo: 'Altro', principio: 'x', fiducia: 'non_fidato' },
   ] } });
-  assert.equal(await esegui(['registro', 'crediti'], sessione.io), 0);
+  // I testi non fidati li chiede l'opzione (#2983); senza, vedi domandaElencoPulito.test.mjs.
+  assert.equal(await esegui(['registro', 'crediti', '--titoli-non-fidati'], sessione.io), 0);
   assert.deepEqual(sessione.chiamate[0], { op: 'registro', parole: 'crediti' });
   assert.equal(sessione.sporcate.length, 1);
   assert.match(sessione.out.join('\n'), /Principi per «crediti» \(2\)/);

@@ -15,8 +15,8 @@
   // Uscito il puntatore, a chi era agli sgoccioli restano almeno questi ms per finire di leggere.
   const RIPRESA_MS = 2000;
 
-  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma «Copiato»
-  // parte da CONFERMA_MS e ogni avviso con un pulsante da almeno PULSANTE_MS, in qualunque pagina.
+  // Le Preferenze promettono un tempo per «Copiato» e uno per un avviso con «Annulla» (#1877.2): ogni conferma di copia
+  // parte da CONFERMA_MS, ogni avviso con «Annulla» da PULSANTE_MS e gli altri con un pulsante da almeno quello.
   const CONFERMA_MS = 2200;
   const PULSANTE_MS = 7000;
 
@@ -55,15 +55,29 @@
     return n > 0 && n < STANDARD_SEC * 1000 ? 'breve' : 'standard';
   }
 
+  // I due avvisi di cui le Preferenze promettono il tempo si riconoscono da quello che mostrano, non da chi li manda
+  // (#1877.3): una conferma di copia («Copiato», «Link copiato», «Novità della 1.2 copiate») e un avviso con «Annulla».
+  // «Il link non si è copiato: riprova» è un errore, non una conferma: il «copiato» sta oltre la terza parola.
+  const COPIA_RE = /^\s*(?:\S+\s+){0,3}copiat[oaie]\b/i;
+  function eCopia(testo) {
+    return typeof testo === 'string' && COPIA_RE.test(testo);
+  }
+  function conAnnulla(azioni) {
+    return Array.isArray(azioni) && azioni.some((a) => a && /^\s*annulla\s*$/i.test(String(a.label ?? a.etichetta ?? '')));
+  }
+
   // `ms` è il tempo che chi mostra l'avviso sceglie con la durata standard. 0 = resta finché qualcuno
   // non lo chiude: lo chiede chi lo mostra (un lavoro in corso) o l'utente con la durata a 0.
-  // `opzioni`: i secondi della preferenza (chi la tiene da sé) o { sec, pulsante, brevi, conPulsante }, dove le
-  // ultime due sono le durate proprie delle Preferenze quando chi chiama non è passato da imposta().
+  // `opzioni`: i secondi della preferenza (chi la tiene da sé) o { sec, pulsante, brevi, conPulsante, testo, azioni }:
+  // `brevi` e `conPulsante` sono le durate proprie delle Preferenze quando chi chiama non è passato da imposta();
+  // `testo` e `azioni` ([{ label }]) sono quello che l'avviso mostra, e per una conferma di copia o un «Annulla» il
+  // tempo chiesto da chi lo manda non conta.
   function durata(ms, opzioni) {
     if (ms === 0) return 0;
     const o = opzioni !== null && typeof opzioni === 'object' ? opzioni : { sec: opzioni };
-    const chiesto = Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
-    const c = classe(chiesto, o.pulsante);
+    const annulla = conAnnulla(o.azioni);
+    const chiesto = annulla ? PULSANTE_MS : !o.pulsante && eCopia(o.testo) ? CONFERMA_MS : Number(ms) > 0 ? Number(ms) : STANDARD_SEC * 1000;
+    const c = classe(chiesto, o.pulsante || annulla);
     const base = c === 'pulsante' ? Math.max(chiesto, PULSANTE_MS) : chiesto;
     const propria = c === 'breve' ? ('brevi' in o ? propri(o.brevi) : breviSec)
       : c === 'pulsante' ? ('conPulsante' in o ? propri(o.conPulsante) : pulsanteSec) : null;
@@ -84,10 +98,11 @@
     };
   }
 
-  // Quanto resta una conferma «Copiato» con le impostazioni di adesso; con la durata 0 la sua di serie, perché un tasto
-  // fermo su «Copiato» non direbbe più cosa fa.
-  function tempoConferma() {
-    return durata(CONFERMA_MS) || CONFERMA_MS;
+  // Quanto resta una conferma scritta al posto del testo di un tasto o di una riga, con le impostazioni di adesso. Con la
+  // durata 0 la sua di serie, perché un tasto fermo su «Copiato» non direbbe più cosa fa: la regola vive solo qui, per
+  // il tasto Copia delle risposte e per SN_AVVISI.conferma.
+  function tempoConferma(ms = CONFERMA_MS) {
+    return durata(ms) || Number(ms) || CONFERMA_MS;
   }
 
   // I tempi di una pila aspettano tutti insieme finché il puntatore sta su uno dei suoi avvisi: uno
@@ -190,8 +205,11 @@
   // (#1289): durata delle Preferenze per la sua classe, fermo col puntatore sopra, e con la durata 0 si chiude
   // con un clic o dal tasto destro. Rimostrato, lo stesso elemento riparte da capo.
   let orologioPagina = null;
-  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»); con la durata 0
-  // tiene la sua di serie, perché un pulsante fermo su «Copiato» non direbbe più cosa fa.
+  function pulsantiDi(el) {
+    try { return el.querySelectorAll ? Array.from(el.querySelectorAll('button'), (b) => ({ label: b.textContent })) : null; } catch (_) { return null; }
+  }
+  // `etichetta`: la conferma è scritta al posto del testo di un pulsante o di una riga («Copiato»), e il tempo è quello
+  // di tempoConferma().
   function aTempo(el, ms, chiudi, { pulsante = false, etichetta = false } = {}) {
     if (!el || typeof chiudi !== 'function') return { annulla() {} };
     if (!orologioPagina) orologioPagina = orologio();
@@ -219,7 +237,7 @@
     // un cursore fermo, lo stesso elemento aspetterebbe per sempre (#2858). Ferma solo un movimento da qui in poi.
     o.lascia(el);
     o.segui(el);
-    const t = durata(ms, { pulsante }) || (etichetta ? Number(ms) || 0 : 0);
+    const t = etichetta ? tempoConferma(ms) : durata(ms, { pulsante, testo: el.textContent, azioni: pulsantiDi(el) });
     const h = t > 0 ? o.avvia(t, fine) : { annulla() {} };
     el.__snATempo = h;
     return {
@@ -241,12 +259,117 @@
     return aTempo(el, CONFERMA_MS, chiudi, { etichetta: true });
   }
 
+  // Oltre il tetto di una pila le più vecchie non si buttano (#1477): aspettano fuori vista, col tempo fermo, dietro un
+  // «+N» che le mostra tutte. Quante delle `n` vive (le più vecchie) aspettano, e se la pila resta aperta: solo finché
+  // sono oltre il tetto. Una regola per la barra, le pagine web e l'editor; sentinella in tests/unit/avvisiTempo.test.mjs.
+  function inAttesa(n, max, aperta) {
+    const oltre = Math.max(0, (Number(n) || 0) - (Number(max) || 0));
+    const resta = !!aperta && oltre > 0;
+    return { attesa: resta ? 0 : oltre, aperta: resta };
+  }
+  const PILA = Object.freeze({
+    altre: (n) => `+${n} ${n === 1 ? 'avviso' : 'avvisi'}`,
+    mostra: 'Mostra tutti',
+    riduci: 'Riduci',
+    tutti: 'Chiudi tutti',
+  });
+
+  // Una pila disegnata nella pagina (siti, editor) col «+N» in cima e, aperta, Riduci e Chiudi tutti. `host()` è il
+  // contenitore, `vive()` gli avvisi che contano nel tetto dal più vecchio, `chiudi(el)` lo chiude come la sua X; la testa
+  // si chiama `<classe>-testa`, `vero(e)` dice se un clic è dell'utente, `segna(el)` la marca come pezzo di Filo. Chi
+  // mostra un avviso dice come fermarne e farne ripartire il tempo con `attesa(el, { ferma, riparti })`.
+  const TEMPO = Symbol('snTempoInPila');
+  const pile = new Set();
+  function attesa(el, tempo) {
+    if (el && tempo && typeof tempo.ferma === 'function' && typeof tempo.riparti === 'function') el[TEMPO] = tempo;
+    return el;
+  }
+  function pila({ max, host, vive, chiudi, classe, vero = (e) => !!(e && e.isTrusted), segna = null }) {
+    let aperta = false;
+    let testa = null;
+    const tasti = {};
+    function creaTesta(doc) {
+      testa = doc.createElement('div');
+      testa.className = `${classe}-testa`;
+      for (const nome of ['tutti', 'altre', 'riduci']) {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.dataset.pila = nome;
+        b.textContent = nome === 'altre' ? '' : PILA[nome];
+        // Il mousedown non sposta il fuoco da dove si scriveva, e la pagina non lo vede come un clic suo.
+        b.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); });
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (vero(e)) comando(nome);
+        });
+        testa.appendChild(b);
+        tasti[nome] = b;
+      }
+      tasti.altre.title = PILA.mostra;
+      if (typeof segna === 'function') segna(testa);
+    }
+    function disponi() {
+      const h = host();
+      if (!h) return;
+      const live = vive();
+      const s = inAttesa(live.length, max, aperta);
+      aperta = s.aperta;
+      live.forEach((el, i) => {
+        const aspetta = i < s.attesa;
+        if (aspetta === (el.dataset.snAttesa === '1')) return;
+        const t = el[TEMPO];
+        if (aspetta) el.dataset.snAttesa = '1'; else delete el.dataset.snAttesa;
+        try { if (t) { if (aspetta) t.ferma(); else t.riparti(); } } catch (_) {}
+      });
+      if (!s.attesa && !aperta) { if (testa) testa.remove(); return; }
+      if (!testa) creaTesta(h.ownerDocument || document);
+      tasti.altre.hidden = aperta;
+      tasti.riduci.hidden = !aperta;
+      tasti.tutti.hidden = !aperta;
+      const scritta = PILA.altre(s.attesa);
+      if (tasti.altre.textContent !== scritta) tasti.altre.textContent = scritta;
+      if (h.firstChild !== testa) h.insertBefore(testa, h.firstChild);
+    }
+    function comando(nome) {
+      if (nome === 'altre') aperta = true;
+      else if (nome === 'riduci') aperta = false;
+      else if (nome === 'tutti') for (const el of vive()) { try { chiudi(el); } catch (_) {} }
+      disponi();
+    }
+    // Le voci del tasto destro sul «+N» e su un avviso della pila: le stesse dei tasti della testa.
+    function comandi() {
+      const n = vive().length;
+      const s = inAttesa(n, max, aperta);
+      const out = [];
+      if (s.attesa) out.push({ label: PILA.mostra, fn: () => comando('altre') });
+      if (s.aperta) out.push({ label: PILA.riduci, fn: () => comando('riduci') });
+      if (n > 1) out.push({ label: PILA.tutti, fn: () => comando('tutti') });
+      return out;
+    }
+    const api = {
+      disponi,
+      comando,
+      comandi,
+      contiene: (nodo) => { const h = host(); return !!(h && nodo && h.contains(nodo)); },
+      inTesta: (nodo) => !!(testa && nodo && testa.contains(nodo)),
+    };
+    pile.add(api);
+    return api;
+  }
+  // La pila a cui appartiene un nodo (un avviso, il «+N»), per il tasto destro.
+  function pilaDi(nodo) {
+    for (const p of pile) if (p.contiene(nodo)) return p;
+    return null;
+  }
+
   // Il respiro fra la pila della barra e la riga per scrivere che la spinge in su (#1288): lo usano chi posa la pila e
   // la home, che fa partire da lì il volo di una carta verso la sua colonna.
   const MARGINE_SOPRA_RIGA = 8;
 
   global.SN_AVVISI = {
     STANDARD_SEC, RIPRESA_MS, CONFERMA_MS, PULSANTE_MS, MAX_SEC, MARGINE_SOPRA_RIGA,
-    imposta, durata, classe, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
+    imposta, durata, classe, eCopia, conAnnulla, esempi, tempoConferma, secondiPropri, orologio, chiudibile, avvisoSotto, aTempo, conferma,
+    inAttesa, PILA, pila, pilaDi, attesa,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

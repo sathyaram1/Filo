@@ -53,6 +53,14 @@ const ELENCHI = {
   },
 };
 
+// La voce che si scriverebbe per `url` vale per `url`? Un indirizzo numerico o un nome senza punto la lista dei bloccati
+// non lo sa fermare (#1813.2): niente voce che promette un blocco, e niente doppioni a ogni clic.
+function puoEntrare(chi, url) {
+  const dove = ELENCHI[chi];
+  const sito = sitoDi(url);
+  return !!(dove && sito && dove.copre(url, [sito]).length);
+}
+
 // La pagina `url` è già nell'elenco `chi`? La stessa domanda che si fa chi scrive.
 async function inElenco(chi, url) {
   const dove = ELENCHI[chi];
@@ -62,12 +70,13 @@ async function inElenco(chi, url) {
 }
 
 // Aggiunge o toglie il sito della pagina `url` dall'elenco `chi` ('pubblicita' | 'popup' | 'bloccati'). Torna il sito
-// ('' se la pagina non ne ha uno) e se l'elenco è cambiato.
+// ('' se la pagina non ne ha uno), se l'elenco è cambiato e, `fuori`, se la voce non varrebbe per la pagina.
 async function sitoInElenco(chi, url, dentro) {
   const sito = sitoDi(url);
   if (!sito) return { sito: '', cambiata: false };
   const dove = ELENCHI[chi];
   if (!dove) return { sito: '', cambiata: false };
+  if (dentro && !puoEntrare(chi, url)) return { sito, cambiata: false, fuori: true };
   const cambiata = await scrivi((sec) => {
     const ora = dove.leggi(sec);
     // Una voce più larga già in elenco (sito.it per www.sito.it) vale per la stessa pagina: si toglie anche lei.
@@ -105,5 +114,5 @@ async function nascondiRiquadro(url, selettore, nota) {
 
 module.exports = {
   configureFromSettings, pubblicitaConsentita, popupConsentito, cssRiquadri, testiRiquadri, sitoDi, inElenco, sitoInElenco, nascondiRiquadro,
-  togliRiquadro, bloccoDeiSiti,
+  togliRiquadro, bloccoDeiSiti, puoEntrare,
 };

@@ -10,6 +10,8 @@
   let campo = null;
   let pannello = null;
   let giro = 0;
+  // Il timeStamp del tasto che ha fatto partire la ricerca, per i tempi di risposta (#3181).
+  let tastoDellaRicerca = 0;
   let attesa = null;
   let voci = [];
   let scelta = -1;
@@ -108,8 +110,8 @@
       aperta = true;
       manuale = false;
       sceltoDopoLaBattuta = false;
-      host.hidden = false;
-      if (d.colonna) d.colonna.classList.add('in-ricerca');
+      // Le uscite (Esc, Indietro) e l'entrata sono quelle comuni alle app della colonna (dashboard-colonna.js).
+      global.SN_DASH_COLONNA.prendi('cerca', { host, chiudi });
     }
     if (typeof q === 'string' && q.trim()) {
       campo.value = q.trim();
@@ -126,10 +128,11 @@
     ++giro;
     svuotaRisultati();
     campo.value = '';
-    host.hidden = true;
-    if (d.colonna) d.colonna.classList.remove('in-ricerca');
+    const altra = global.SN_DASH_COLONNA.inCambio();
+    global.SN_DASH_COLONNA.lascia('cerca');
     if (d.coda.richiudiPagine) d.coda.richiudiPagine();
-    if (d.chat) d.chat.focus({ preventScroll: true });
+    // Lasciata per un'altra app della colonna, il fuoco va a quella.
+    if (d.chat && !altra) d.chat.focus({ preventScroll: true });
   }
 
   // Il risultato al centro: un messaggio al suo punto del filo, una pagina sulla sua riga di pagine.
@@ -151,7 +154,7 @@
   function seguiDopoLaPausa() {
     clearTimeout(seguiTimer);
     if (manuale || sceltoDopoLaBattuta || !voci.length) return;
-    const pausa = d.pausaMs ? d.pausaMs() : 500;
+    const pausa = d.pausaMs();
     const primo = voci.find((b) => b._risultato && !['significato', 'nascosta'].includes(b._risultato.k));
     if (!primo) return;
     seguiTimer = setTimeout(() => { if (aperta && !manuale && !sceltoDopoLaBattuta && scelta < 0) mostra(primo); }, Math.max(0, ultimaBattuta + pausa - Date.now()));
@@ -345,10 +348,14 @@
   async function cerca() {
     const q = campo.value.trim();
     const mio = ++giro;
+    // Dal tasto ai risultati a schermo (#3181): solo per una ricerca nata da una battuta.
+    const t0 = tastoDellaRicerca;
+    tastoDellaRicerca = 0;
     if (q.length < 2) { svuotaRisultati(); return; }
     const res = await d.send({ type: MSG.FILO_CERCA, q });
     if (mio !== giro || !res || !res.ok) return;
     disegna(res, q);
+    if (t0 && global.SN_TEMPI_RISPOSTA) global.SN_TEMPI_RISPOSTA.attesa('barra_home', t0);
   }
 
   // Tutte le conversazioni nascoste, anche senza ricordarne una parola (#1295): dal tasto destro sul campo.
@@ -405,7 +412,7 @@
       const dove = global.SN_FILO_CODA.daAprire(r);
       return [
         { type: 'item', icon: icona('globe', 16), label: dove && dove.sito ? 'Apri il sito' : 'Riapri la pagina', onClick: () => { usa(r).catch(() => {}); } },
-        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { navigator.clipboard.writeText(dove && dove.sito ? dove.url : r.url).catch(() => {}); } },
+        { type: 'item', icon: icona('copy', 16), label: dove && dove.sito ? 'Copia l’indirizzo del sito' : 'Copia l’indirizzo', onClick: () => { global.SN_ACTIONS.copyUrlToClipboard(dove && dove.sito ? dove.url : r.url); } },
         { type: 'item', icon: icona('trash', 16), label: 'Togli dal filo', onClick: () => { togli(r).catch(() => {}); } },
       ];
     }
@@ -416,8 +423,11 @@
   }
 
   // L'estratto coi puntini è l'anteprima della riga: negli appunti va il messaggio intero (#869.2).
+  // Una risposta di Filo come la copia il Copia della sua bolla: il testo che si legge.
   function copiaIntero(r) {
-    navigator.clipboard.writeText(typeof r.intero === 'string' && r.intero ? r.intero : r.testo).catch(() => {});
+    const intero = typeof r.intero === 'string' && r.intero ? r.intero : r.testo;
+    const Md = global.SN_MARKDOWN;
+    navigator.clipboard.writeText(r.role === 'filo' && Md && Md.testo ? Md.testo(intero) : intero).catch(() => {});
   }
 
   function init(deps) {
@@ -453,7 +463,8 @@
     pannello.setAttribute('role', 'listbox');
     pannello.hidden = true;
     host.append(riga, pannello);
-    campo.addEventListener('input', () => {
+    campo.addEventListener('input', (ev) => {
+      tastoDellaRicerca = ev.timeStamp || 0;
       battuta();
       clearTimeout(seguiTimer);
       clearTimeout(attesa);
@@ -461,13 +472,6 @@
     });
     // Col pannello ancora aperto (il fuoco torna da un menu) la scelta fatta con le frecce resta dov'era.
     campo.addEventListener('focus', () => { if (pannello.hidden && campo.value.trim().length >= 2) cerca().catch(() => {}); });
-    // Esc chiude anche col fuoco su un risultato o sulla X.
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !aperta) return;
-      e.preventDefault();
-      e.stopPropagation();
-      chiudi();
-    });
     document.addEventListener('mousemove', (e) => {
       puntatore = { x: e.clientX, y: e.clientY };
       const f = fermoAlDisegno;

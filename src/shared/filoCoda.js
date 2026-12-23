@@ -46,6 +46,7 @@
     if (m.spontaneo) v.spontaneo = true;
     // Arrivato in una scheda osservata (#2876): la bolla dice da dove, non è dell'utente.
     if (m.role === 'user' && typeof m.osservata === 'string' && m.osservata) v.osservata = m.osservata;
+    if (v.osservata && typeof m.osservataDove === 'string' && m.osservataDove) v.osservataDove = m.osservataDove;
     // Le schede lasciate nel messaggio (#2085): senza, il filo riletto mostra i segni ⟦ ⟧ al posto dei gettoni.
     if (m.role === 'user' && Array.isArray(m.schede) && m.schede.length) v.schede = m.schede.slice();
     // I verdetti dei collegamenti di una frase di Filo (#868.6, #1505): la home li ritrova anche dopo un riavvio.
@@ -55,6 +56,8 @@
     if (m.role === 'filo' && Array.isArray(m.fonti) && m.fonti.length) v.fonti = m.fonti.slice();
     // Le immagini della risposta (#2272): riaperta, la bolla le rimette al loro posto.
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
+    // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
+    if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
@@ -158,6 +161,16 @@
     try { return { url: new URL(url).origin + '/', sito: true }; } catch (_) { return null; }
   }
 
+  // Dove sta una conversazione nella coda (#3031): la sua riga se è di un'altra app, se no il primo messaggio che si
+  // vede, con la stessa chiave e la stessa ora di elementi(). Null se a schermo non c'è niente.
+  function postoDellaChat(c) {
+    if (!c || !c.id || !Array.isArray(c.messages) || !c.messages.length) return null;
+    const nascosta = c.nascosta ? { nascosta: true } : {};
+    if (eApp(c)) return { tipo: 'chat', chat: c.id, app: c.app, ts: global.SN_FILO_APP.vista(c).inizio, ...nascosta };
+    const i = c.messages.findIndex((m) => Number.isFinite(ms(m && m.ts)) && haContenuto(m));
+    return i < 0 ? null : { tipo: 'chat', chat: c.id, i, ts: c.messages[i].ts, app: null, ...nascosta };
+  }
+
   // Un pezzo della coda: gli ultimi `quanti` prima di `prima` (esclusa), o da poco prima di `fino` in poi, o tutto ciò
   // che è arrivato dopo `dopo`. Due elementi con la stessa ora non finiscono in due pezzi diversi.
   function pezzo(lista, { prima = null, fino = null, dopo = null, quanti = PEZZO } = {}) {
@@ -259,6 +272,38 @@
     return `${da > 0 ? '…' : ''}${t.slice(da, a)}${a < t.length ? '…' : ''}`;
   }
 
+  // «cerca nel filo X» o «trova X nel filo» scritto nella chat apre la ricerca con X, ma solo se X sono parole da cercare:
+  // una frase che chiede altro (una domanda, «e fammi un riassunto») è di Filo. Nel dubbio va a Filo, che il filo lo sa
+  // cercare; la ricerca invece un riassunto non lo fa. Un X fra virgolette sono sempre parole.
+  const COMANDO_CERCA = /^(?:cerca|cercami|trova|trovami|ricerca)\s+(?:nel\s+filo(?!\p{L})[\s:,]*(.*)|(.+?)\s+nel\s+filo[.!?]*)$/iu;
+  const VERBI = 'aggiorna|aggiungi|analizza|apri|avvisa|calcola|cancella|cerca|chiedi|chiudi|condividi|confronta|consiglia|controlla|correggi|crea|elenca|elimina|esporta|estrai|genera|incolla|invia|metti|nascondi|organizza|prepara|proponi|raccogli|racconta|raggruppa|riapri|riassumi|riepiloga|rileggi|rimetti|riprendi|rispondi|riscrivi|scrivi|sintetizza|spiega|sposta|suggerisci|togli|traduci|trascrivi|trasforma|trova';
+  // Verbi che sono anche nomi («pane e porta»): chiedono qualcosa solo con un pronome attaccato o un articolo dopo.
+  const VERBI_NOMI = 'conta|copia|guarda|leggi|manda|modifica|mostra|ordina|porta|ricorda|salva|scarica|segna|stampa|usa|valuta|verifica';
+  const A_ME = 'm(?:i|e(?:lo|la|li|le|ne))';
+  const PRONOME = `(?:${A_ME}|(?:glie)?(?:lo|la|li|le|ne)|gli|ci)`;
+  const ARTICOLO = '\\s+(?:il|lo|la|i|gli|le|un|uno|una|tutt[oaie]|quell[oaie]|quest[oaie])(?!\\p{L})|\\s+(?:l|un|quell|quest)[\'’]';
+  const RICHIESTA = [
+    // Parla a Filo, o di quello che si sono detti, ovunque stia nella frase.
+    `(?<!\\p{L})(?:mi|ti|vorrei|voglio|puoi|potresti|riesci|ho|hai|abbiamo|avevo|avevi|avevamo|quell[oaie]\\s+che|(?:in|di)\\s+cui|per\\s+favore|per\\s+\\p{L}+[aei]rmi|(?:fam|dam|dim|${VERBI}|${VERBI_NOMI})${A_ME})(?!\\p{L})`,
+    // Una domanda o un ordine: in testa, o dopo una virgola o una «e».
+    `(?:^|[,;:.!?]\\s*|(?<!\\p{L})(?:e|ed|poi|quindi)\\s+)(?:(?:poi|anche|dopo|infine|subito|quindi)\\s+)*(?:`
+      + `(?:che|cosa|chi|come|quando|dove|perch[eé]|qual[ei]?|quant[oaie]|se|dimmi|dillo|fai|fa(?:llo|lla|lli|lle|nne)|(?:${VERBI})${PRONOME}?|(?:${VERBI_NOMI})${PRONOME})(?!\\p{L})`
+      + `|(?:cos|com|dov|chi|quand|quant)['’]|(?:${VERBI_NOMI})(?:${ARTICOLO}))`,
+  ].map((r) => new RegExp(r, 'iu'));
+
+  // → le parole da mettere nella ricerca ('' per aprirla vuota), o null se la frase non è per lei.
+  function paroleDaCercare(testo) {
+    // Gli spazi di fila valgono uno: migliaia incollati fermerebbero la home dentro la regola.
+    const s = String(testo == null ? '' : testo).trim().replace(/\s+/g, (b) => (b.includes('\n') ? '\n' : ' '));
+    const m = COMANDO_CERCA.exec(s);
+    if (!m) return null;
+    const x = (m[1] || m[2] || '').trim();
+    if (!/[\p{L}\p{N}]/u.test(x)) return '';
+    const citato = /^[«"“](.+)[»"”][.!?]*$/u.exec(x);
+    if (citato && !/[«"“»”]/u.test(citato[1])) return citato[1].trim();
+    return /\?\s*$/.test(s) || RICHIESTA.some((r) => r.test(x)) ? null : x;
+  }
+
   // Cerca nel filo senza passare dal modello: parole nei messaggi (anche delle altre app), nei titoli e negli indirizzi
   // delle pagine visitate, e nel contenuto delle schede chiuse (riassunto ed estratto che il loro archivio tiene).
   // Tutte le parole devono esserci; `largo`: solo quelle che distinguono, una parola corta da inizio parola (#1295);
@@ -282,9 +327,10 @@
     for (const c of lista) {
       const titolo = c.title ? A.pagliaio(c.title) : null;
       c.messages.forEach((m, i) => {
-        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni.
+        // Un gettone (#2085) nell'estratto si legge col suo titolo, senza i segni; una parola spiegata (#2388) col solo
+        // termine: si cerca e si copia quello che si legge.
         const G = global.SN_SCHEDE_IN_CHAT;
-        const grezzo = String((m && m.text) || '');
+        const grezzo = A.leggibile((m && m.text) || '');
         const testo = G && G.RE ? grezzo.replace(G.RE, '$1') : grezzo;
         if (!testo.trim() || !contiene(testo)) return;
         messaggi.push({
@@ -333,7 +379,7 @@
   }
 
   global.SN_FILO_CODA = {
-    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, pezzo, chatCorrente, siFonde, serveGiornata,
-    termini, cerca,
+    PAUSA_MS, PEZZO, ORA_GIORNATA, FUSIONE_MS, elementi, nomeDelGruppo, sito, daAprire, postoDellaChat, pezzo, chatCorrente, siFonde,
+    serveGiornata, termini, paroleDaCercare, cerca,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

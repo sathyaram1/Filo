@@ -1,5 +1,5 @@
 // Rilevamento geo-block (livello 1 deterministico + livello 2 LLM) e regole d'azione (#151):
-// retry via proxy, proposta inline, escalation. Spec: proxy-per-tab-spec.md §4-§5.
+// retry via proxy, proposta inline, escalation. Spec: docs/proxy-per-tab-spec.md §4-§5.
 // Mixin sul prototype di TabManager: `this` è l'istanza, come quando stava in tabs.js.
 
 const ProxyTab = require('../services/proxyTab');
@@ -188,7 +188,7 @@ const geoBlockMethods = {
     } catch (_) {}
   },
 
-  // Livello 2 del rilevamento geo-block (proxy-per-tab-spec.md §4): per i casi
+  // Livello 2 del rilevamento geo-block (docs/proxy-per-tab-spec.md §4): per i casi
   // che i pattern deterministici non risolvono (403, pagina sostanzialmente
   // vuota, "non disponibile" generico) chiede al classificatore LLM cosa sia
   // il blocco. Il gate (shouldClassify) evita la chiamata sui casi non ambigui,

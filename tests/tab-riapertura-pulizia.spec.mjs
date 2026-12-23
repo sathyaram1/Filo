@@ -1,7 +1,7 @@
 // La pulizia della riapertura (#349) su Filo chiuso e riaperto davvero, sulla stessa cartella dati: giudica solo la
 // sessione di prima, e il suo avviso riapre quello che ha chiuso. Le altre garanzie: tab-reorder-reopen.spec.mjs.
 
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';

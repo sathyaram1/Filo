@@ -49,7 +49,10 @@ module.exports = function register(on, ctx) {
 
   // Un link non ha una scheda che ne abbia scaricato l'icona: la chiede una volta il riordino delle icone, se la scheda
   // da cui lo salvi non passa da un proxy.
+  // Ciò che non è un indirizzo non entra in lista, da qualunque pagina arrivi (#454).
   on(MSG.SAVE_LINK, async (msg, sender, origin) => {
+    if (!globalThis.SN_URL_NAV) require('../../../shared/urlNav.js');
+    if (!globalThis.SN_URL_NAV.isShareableAddress(msg.url)) return { ok: false, error: 'not_an_address' };
     const tab = schedaDi(sender);
     const entry = await SavedPages.save({ url: msg.url, title: msg.title }, { proxy: tab ? tab.proxy : null, daUnSito: daUnSito(origin, sender) });
     ricordaVoce(sender, entry);
@@ -99,5 +102,16 @@ module.exports = function register(on, ctx) {
     const avvisi = sender?.win?._filoTabs?.avvisi;
     if (!wc || !avvisi || !sender.tab || (sender.frame && wc.mainFrame && sender.frame.frameTreeNodeId !== wc.mainFrame.frameTreeNodeId)) return { ok: false };
     return { ok: avvisi.zoneDellaPagina(wc, msg && msg.zone, sender.strato || null) };
+  });
+
+  // #1453.1 — il menu aperto in un riquadro incorporato: lo sanno solo i documenti che lo contengono, risalendo dal suo.
+  on(MSG.MENU_IN_UN_RIQUADRO, async (msg, sender) => {
+    const frame = sender?.frame;
+    if (!sender?.wc || !sender.tab || !frame || !frame.parent) return { ok: false };
+    const aperto = !!(msg && msg.aperto === true);
+    for (let su = frame.parent; su; su = su.parent) {
+      try { su.send('filo:broadcast', { type: MSG.MENU_IN_UN_RIQUADRO, aperto }); } catch (_) {}
+    }
+    return { ok: true };
   });
 };

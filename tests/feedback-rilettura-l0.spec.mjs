@@ -3,7 +3,8 @@
 // risposta entro 8 secondi parte lo stesso; con Filo chiuso a metà parte alla riapertura. Finti: modello e rete.
 
 import { test, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron, test as testSenzaFixture } from '@playwright/test';
+import { test as testSenzaFixture } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';

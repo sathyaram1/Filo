@@ -74,9 +74,11 @@ service cloud.firestore {
     // passa da nessuno dei due rami di triage. `testo` è cifrato come `notes`,
     // e il tetto è abbondante (CLAUDE.md § Limiti): 12.000 byte in chiaro
     // (non caratteri: in cirillico sarebbero il doppio), cifrati, stanno in 20.000.
+    // Ogni chiave che il server scrive deve stare qui: una sola in più e nessun client
+    // può più toccare il feedback (#3093: `fiducia` e `valeSu` lo avevano reso immobile).
     function livelloValido(l) {
       return l is map
-        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha'])
+        && l.keys().hasOnly(['esito', 'at', 'ruolo', 'by', 'testo', 'sha', 'fiducia', 'valeSu'])
         && l.get('esito', '') is string
         && l.get('esito', '').size() > 0
         && l.get('esito', '').size() <= 40
@@ -90,7 +92,11 @@ service cloud.firestore {
         && l.get('testo', '').size() <= 20000
         // Il commit su cui vale il verdetto di sicurezza (#1502): il salto dell'owner lo rimanda al server.
         && l.get('sha', '') is string
-        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'));
+        && (l.get('sha', '') == '' || l.get('sha', '').matches('^[0-9a-f]{40}$'))
+        // La fiducia di chi ha scritto il testo (#2338) e la punta su cui vale ancora un salto (#2627).
+        && l.get('fiducia', 'fidato') in ['fidato', 'non_fidato']
+        && l.get('valeSu', '') is string
+        && (l.get('valeSu', '') == '' || l.get('valeSu', '').matches('^[0-9a-f]{40}$'));
     }
     function livelliValidi(d) {
       return !('livelli' in d)
@@ -160,6 +166,18 @@ service cloud.firestore {
             && d.localApproval.get('by', '').size() <= 120
             && d.localApproval.get('at', 0) is int
             && d.localApproval.get('at', 0) > 0);
+    }
+
+    // Negli update le forme dei campi-mappa si controllano solo sui campi che la scrittura tocca (#3093): quelli
+    // fermi li ha già controllati chi li ha scritti, o li ha scritti il server. Controllati sempre, un documento con
+    // l3, l4 e parti sforava il tetto di 1.000 espressioni per richiesta, e ogni gesto dell'owner tornava 403.
+    function formeToccateValide(d, prima) {
+      let toccati = d.diff(prima).affectedKeys();
+      return (!('livelli' in toccati) || livelliValidi(d))
+        && (!('localOnly' in toccati) || localOnlyValido(d))
+        && (!('localMerges' in toccati) || localMergesValido(d))
+        && (!('localApproval' in toccati) || localApprovalValido(d))
+        && (!('waitsFor' in toccati) || waitsForValido(d));
     }
 
     // Gli allegati li scarica il server, con la chiave dei feedback in memoria (#597): in `images` e in
@@ -323,7 +341,7 @@ service cloud.firestore {
     //   - `failCap` (int): quanti fallimenti di fila prima di fermarsi.
     //   - `routineId` / `routineIdB` (string): le routine dei due account.
     //   - `accountBlockMs` (int): la pausa che si prende un account che fallisce.
-    //   - `maxSessions` (int 1-20; assente = 20): il freno d'emergenza, sopra la
+    //   - `maxSessions` (int 1-40; assente = 20): il freno d'emergenza, sopra la
     //     N del manutentore.
     //   - `manutentoreAcceso` (bool; assente = false): il pacemaker accende il
     //     manutentore (SPEC-MANUTENTORE § 4).
@@ -422,7 +440,10 @@ service cloud.firestore {
         // di un pacchetto e il loro rimando (#2270: il pacchetto lo fa nascere solo il server). Come la fiducia, li scrive
         // solo il server, e così le radici da cui la fiducia discende (#1918) e `noteFidate`, la fiducia delle note (#1919).
         // `programma` (#2823): il segno dei feedback che la coda calda delle routine legge, scritto solo dal server.
-        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'riservato', 'tipo', 'noteFidate', 'unisce', 'unitoIn'])
+        // `filaDal`, `inFila`, `posto1`, `giroLettura` (#3033, #3042, SN_FB_TRANSITIONS.CAMPI_FILA): il posto in fila, il motivo di
+        // un 1 e i rimandi del giro di lettura, del server.
+        // `fidatoDallOwner` e `attesaManutentore` (#3139): chi decide i gesti di un lavoro fidato, del server.
+        && !request.resource.data.keys().hasAny(['fiducia', 'fiduciaDa', 'radici', 'radiciSuperate', 'genitori', 'mergePreapproved', 'mittenteClasse', 'mittenteRuolo', 'inCoda', 'programma', 'filaDal', 'inFila', 'posto1', 'giroLettura', 'riservato', 'tipo', 'noteFidate', 'fidatoDallOwner', 'attesaManutentore', 'unisce', 'unitoIn'])
         && bigliettoLocaleValido(request.resource.data)
         && immaginiValide(request.resource.data.get('images', []))
         && documentiValidi(request.resource.data.get('files', []))
@@ -444,13 +465,20 @@ service cloud.firestore {
            'statusPublic',   // S1.F2.1: aggiunto statusPublic (sempre in chiaro, nuovo nei submit)
            'capabilityGapId', // F4: id gap capacità per dedup auto-feedback (F5)
            'walletPseudonym', // #652: pseudonimo del portafoglio — a chi accreditare il premio
-           'updatedAt'       // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'updatedAt',      // #676: l'ora dell'ultima scrittura — la dashboard ci chiede "cosa è cambiato?"
+           'diagnosi',       // #2117: versione ed errori recenti dell'app, cifrati come il testo
+           'authUid'         // #1075: il mittente per il tetto di frequenza, al posto del clientId che sceglie chi scrive
           ]
         )
         // Le due date le mette Firestore (REQUEST_TIME, #1517): chi scrive senza account non sceglie
         // dove cade nelle liste per data né si nasconde alle letture a delta su `updatedAt`.
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
+        // #1075: facoltativo (le versioni uscite creano senza accesso), ma se c'è
+        // è l'uid di chi scrive: un uid altrui farebbe pagare a lui il tetto.
+        && (!('authUid' in request.resource.data)
+            || (request.auth != null
+                && request.resource.data.authUid == request.auth.uid))
         // #652: se c'è, è uno pseudonimo di portafoglio (16 hex). Facoltativo:
         // chi non ha un portafoglio manda il feedback e basta.
         && request.resource.data.get('walletPseudonym', '') is string
@@ -469,6 +497,9 @@ service cloud.firestore {
         && request.resource.data.get('name', '').size() <= 200
         && request.resource.data.get('userAgent', '') is string
         && request.resource.data.get('userAgent', '').size() <= 500
+        // #2117: il tetto è quello del client (DIAGNOSI_MAX in src/shared/feedback.js) cifrato, coi caratteri più larghi.
+        && request.resource.data.get('diagnosi', '') is string
+        && request.resource.data.get('diagnosi', '').size() <= 130000
         // S1.F2.2: clientId può essere raw (<=100) o cifrato FENC1: (<=300).
         && request.resource.data.get('clientId', '') is string
         && request.resource.data.get('clientId', '').size() <= 300
@@ -568,6 +599,9 @@ service cloud.firestore {
         // testi che resta leggibile da tutti, e un tetto stretto la tiene tale.
         && request.resource.data.get('userNote', '') is string
         && request.resource.data.get('userNote', '').size() <= 500
+        // Il testo della segnalazione ripulito e corretto dal server (D80): il tetto è quello del testo del feedback.
+        && request.resource.data.get('publicText', '') is string
+        && request.resource.data.get('publicText', '').size() <= 10000
         // S1.priority: priority accetta int 0-3 (legacy in chiaro) OPPURE
         // una stringa ciphertext FENC1: (gate on). Retrocompatibile.
         && (
@@ -638,69 +672,19 @@ service cloud.firestore {
             || request.resource.data.updatedAt is timestamp)
         // `reopenRequests` (DC4): l'admin può azzerarlo (es. {}) quando un fix
         // riaperto viene risistemato e rispedito, sbloccando una futura
-        // riapertura sullo stesso doc. Nessun vincolo di forma extra qui: il
-        // ramo non-admin sotto resta l'unico modo per gli utenti di scriverlo.
+        // riapertura sullo stesso doc. Gli utenti non lo scrivono più da nessuna
+        // parte: la riapertura nasce sul server (#1076, sotto feedback-public).
         && request.resource.data.get('reopenRequests', {}) is map
-        && livelliValidi(request.resource.data)
-        && localOnlyValido(request.resource.data)
-        && localMergesValido(request.resource.data)
-        && localApprovalValido(request.resource.data)
-        && waitsForValido(request.resource.data)
+        && formeToccateValide(request.resource.data, resource.data)
         // F4: capabilityGapId (opzionale) — id strutturale del gap di capacità
         // per il dedup auto-feedback. Stringa breve.
         && request.resource.data.get('capabilityGapId', '') is string
         && request.resource.data.get('capabilityGapId', '').size() <= 100;
 
-      // Voto di verifica della board utente (DB4): un utente LOGGATO scrive SOLO
-      // il proprio voto nel map `votes` (chiave = suo uid). Un voto per utente,
-      // cambiabile (ri-PATCH della stessa chiave) e ritirabile (cancellazione
-      // della chiave). La read del feedback è già pubblica. Il vincolo
-      // chiave==uid impedisce di toccare i voti altrui o qualunque altro campo:
-      // l'unica chiave del map che può cambiare è quella del richiedente.
-      // Entry: { vote: 'works'|'broken', at: <ISO>, credibilitySnapshot: <num> }.
-      // È il substrato che board (DC*) e archiviazione a punteggio (DC3) leggono.
-      allow update: if
-        request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
-        && request.resource.data.get('votes', {}) is map
-        && request.resource.data.get('votes', {})
-             .diff(resource.data.get('votes', {})).affectedKeys()
-             .hasOnly([request.auth.uid])
-        && (
-             !(request.auth.uid in request.resource.data.get('votes', {}))
-             || (
-                  request.resource.data.votes[request.auth.uid].keys()
-                    .hasOnly(['vote', 'at', 'credibilitySnapshot'])
-                  && request.resource.data.votes[request.auth.uid].vote in ['works', 'broken']
-                  && request.resource.data.votes[request.auth.uid].at is string
-                  && request.resource.data.votes[request.auth.uid].at.size() <= 40
-                  && request.resource.data.votes[request.auth.uid].credibilitySnapshot is number
-                  && request.resource.data.votes[request.auth.uid].credibilitySnapshot >= 0
-                )
-           );
-
-      // Riapertura a pagamento dalla board (DC4): un utente LOGGATO scrive SOLO
-      // la propria chiave nel map `reopenRequests` (stesso pattern di `votes`
-      // sopra — chiave==uid, nessun altro campo toccabile). È solo il SEGNALE
-      // "ho chiesto la riapertura": non tocca `status` (quello resta admin/
-      // routine, vedi i rami sopra) — il flip fuori da "Risolti" lo applica il
-      // percorso fidato leggendo questo campo. Entry: { at: <ISO> }.
-      allow update: if
-        request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reopenRequests'])
-        && request.resource.data.get('reopenRequests', {}) is map
-        && request.resource.data.get('reopenRequests', {})
-             .diff(resource.data.get('reopenRequests', {})).affectedKeys()
-             .hasOnly([request.auth.uid])
-        && (
-             !(request.auth.uid in request.resource.data.get('reopenRequests', {}))
-             || (
-                  request.resource.data.reopenRequests[request.auth.uid].keys()
-                    .hasOnly(['at'])
-                  && request.resource.data.reopenRequests[request.auth.uid].at is string
-                  && request.resource.data.reopenRequests[request.auth.uid].at.size() <= 40
-                )
-           );
+      // Voti e riaperture non si scrivono più qui da un utente (#1076): la
+      // bacheca li legge dalla scheda (feedback-public, sotto), e un voto o una
+      // riapertura lasciati qui il travaso li riportava sulla scheda senza
+      // nessun controllo. I vecchi restano leggibili all'owner.
 
       // Triage routine (limitato): può solo muovere l'ITER DI LAVORAZIONE della
       // macchina a stati (todo/working/revision_*/done/design) e scrivere
@@ -729,7 +713,7 @@ service cloud.firestore {
         && request.resource.data.get('notes', '').size() <= 540000
         && (!('updatedAt' in request.resource.data)
             || request.resource.data.updatedAt is timestamp)
-        && livelliValidi(request.resource.data);
+        && formeToccateValide(request.resource.data, resource.data);
 
       // Cancellazione: solo admin.
       allow delete: if isAdmin();
@@ -768,11 +752,13 @@ service cloud.firestore {
       // Un lavoro locale (#908) non ha scheda, ma qui NON si respinge: un'app
       // rimasta alla versione di prima si fermerebbe alla prima scheda rifiutata
       // e non pubblicherebbe più niente. La toglie il server (onPublicCardWrite).
+      // `publicText` (#987) lo scrive solo il server, con l'Admin SDK: è qui perché la regola guarda il documento
+      // INTERO dopo la scrittura, e senza di lui ogni ripubblicazione dell'owner dopo la sua verrebbe respinta.
       allow create, update: if (isAdmin() || isRoutine())
         && request.resource.data.keys().hasOnly(
              ['name', 'seq', 'subSeq', 'status', 'statusPublic', 'resolvedInVersion',
               'createdAt', 'resolvedAt', 'clientIdTag', 'userNote', 'reward',
-              'publishedAt', 'votes', 'reopenRequests'])
+              'publishedAt', 'votes', 'reopenRequests', 'publicText'])
         // `status` solo fra quelli CHIUSI: un feedback aperto (e a maggior
         // ragione uno fermato dalla sicurezza) non ha una scheda pubblica.
         && request.resource.data.get('status', 'done') in ['done', 'verified', 'archived', 'ignored']
@@ -784,6 +770,9 @@ service cloud.firestore {
         // è lo stesso della collezione vera.
         && request.resource.data.get('userNote', '') is string
         && request.resource.data.get('userNote', '').size() <= 500
+        // Il testo della segnalazione ripulito e corretto dal server (D80): il tetto è quello del testo del feedback.
+        && request.resource.data.get('publicText', '') is string
+        && request.resource.data.get('publicText', '').size() <= 10000
         && request.resource.data.get('resolvedInVersion', '') is string
         && request.resource.data.get('resolvedInVersion', '').size() <= 40
         // `clientIdTag` è l'impronta di QUESTA scheda per chi l'ha segnalata,
@@ -812,10 +801,16 @@ service cloud.firestore {
         && request.resource.data.get('reward', 0) >= 0
         && request.resource.data.get('reward', 0) <= 1000;
 
-      // Voto della bacheca: stesso identico pattern della collezione vera —
-      // un utente LOGGATO scrive SOLO la propria chiave nel map `votes`.
-      // I voti vivono anche qui perché è qui che la bacheca li legge: il
-      // documento vero non lo può più aprire.
+      // Voto della bacheca: chi vota scrive SOLO la propria chiave nel map
+      // `votes`, e solo se ha il posto (#1076, un documento in wallet-accounts,
+      // che il server dà con un tetto per rete): un account anonimo non costa
+      // niente, e con un voto per uid uno script votava quante volte voleva.
+      // `credibilitySnapshot` lo dichiara chi vota, quindi il tetto è il
+      // peso di un voto qualunque (CREDIBILITY_MAX in src/shared/feedback.js):
+      // un peso diverso andrà calcolato sul server, non scritto dal client.
+      // Il posto è quello che vede il server (haPosto in filo-security): una chiave o `posto: 'si'`, non il solo
+      // documento. Ritirare il proprio voto non lo chiede: i voti dati col vecchio account Google si tolgono così.
+      // Sentinella: tests/unit/firestoreRulesBacheca.test.mjs.
       allow update: if
         request.auth != null
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
@@ -826,34 +821,29 @@ service cloud.firestore {
         && (
              !(request.auth.uid in request.resource.data.get('votes', {}))
              || (
-                  request.resource.data.votes[request.auth.uid].keys()
+                  exists(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid))
+                  && get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.get('disabled', false) != true
+                  && (
+                       (get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.get('keyHash', '') is string
+                        && get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.get('keyHash', '') != '')
+                       || get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.get('posto', '') == 'si'
+                     )
+                  && request.resource.data.votes[request.auth.uid].keys()
                     .hasOnly(['vote', 'at', 'credibilitySnapshot'])
                   && request.resource.data.votes[request.auth.uid].vote in ['works', 'broken']
                   && request.resource.data.votes[request.auth.uid].at is string
                   && request.resource.data.votes[request.auth.uid].at.size() <= 40
                   && request.resource.data.votes[request.auth.uid].credibilitySnapshot is number
                   && request.resource.data.votes[request.auth.uid].credibilitySnapshot >= 0
+                  && request.resource.data.votes[request.auth.uid].credibilitySnapshot <= 1
                 )
            );
 
-      // Riapertura a pagamento: stesso pattern, sul map `reopenRequests`. È il
-      // segnale che fa USCIRE la scheda dalla bacheca (DC4).
-      allow update: if
-        request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reopenRequests'])
-        && request.resource.data.get('reopenRequests', {}) is map
-        && request.resource.data.get('reopenRequests', {})
-             .diff(resource.data.get('reopenRequests', {})).affectedKeys()
-             .hasOnly([request.auth.uid])
-        && (
-             !(request.auth.uid in request.resource.data.get('reopenRequests', {}))
-             || (
-                  request.resource.data.reopenRequests[request.auth.uid].keys()
-                    .hasOnly(['at'])
-                  && request.resource.data.reopenRequests[request.auth.uid].at is string
-                  && request.resource.data.reopenRequests[request.auth.uid].at.size() <= 40
-                )
-           );
+      // `reopenRequests` è il segnale che fa USCIRE la scheda dalla bacheca
+      // (DC4): nessun ramo utente lo scrive. Lo scrive il server (callable
+      // `bachecaRiapri` di filo-security), solo per chi ha il posto e nella
+      // stessa transazione che crea il feedback collegato (#1076); l'owner lo
+      // scrive e lo azzera dal ramo sopra.
 
       // Spubblicazione: owner o server. Un fix che torna in lavorazione esce
       // dalla bacheca togliendo la sua scheda, non nascondendola in pagina.
@@ -921,57 +911,50 @@ service cloud.firestore {
     // L'identità è quella dell'INSTALLAZIONE: un account Firebase anonimo per
     // copia di Filo (request.auth c'è anche senza login Google).
 
-    // Il portafoglio: pseudonimo, hash della chiave, tetto, consumo letto,
-    // crediti elargiti, chi ha invitato. Legge il proprietario (e l'admin).
+    // Il posto (#3147): pseudonimo, hash della chiave, limite personale, da
+    // dove è entrato. Legge il proprietario (e l'admin).
     match /wallet-accounts/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow read: if isAdmin();
       allow write: if false;
     }
 
-    // Un codice d'invito. Legge chi lo possiede (per mostrarlo e sapere se è
-    // stato usato). Il riscatto passa dal server.
+    // Un codice salta-fila dell'owner. Legge chi lo possiede (per mostrarlo e
+    // sapere se è stato usato). Il riscatto passa dal server.
     match /wallet-invites/{code} {
       allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
       allow read: if isAdmin();
       allow write: if false;
     }
 
-    // Il registro d'uso: una riga per chiamata ai modelli fatta con la chiave
-    // personale. SOLA AGGIUNTA, e solo per il proprio pseudonimo: lo
-    // pseudonimo della riga deve essere quello scritto dal server nel
-    // portafoglio di chi scrive (chi non ha un portafoglio non scrive). Campi
-    // fissi (hasOnly): sono gli stessi di src/shared/wallet.js USAGE_FIELDS.
-    // Nessuna modifica né cancellazione: il server confronta ogni ora la somma
-    // delle righe col consumo che OpenRouter dichiara per la chiave.
+    // Il vecchio registro d'uso dei crediti (#3147: col limite settimanale lo
+    // tiene OpenRouter). Le righe di prima restano leggibili all'admin; nessuno
+    // ne scrive più: un'app vecchia riceve il rifiuto e scarta la riga.
     match /wallet-usage/{id} {
       allow read: if isAdmin();
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['pseudonym', 'at', 'action', 'model', 'servedBy',
-             'promptTokens', 'completionTokens', 'costUsd', 'credits'])
-        && request.resource.data.pseudonym is string
-        && request.resource.data.pseudonym.size() == 16
-        && request.resource.data.pseudonym
-             == get(/databases/$(database)/documents/wallet-accounts/$(request.auth.uid)).data.pseudonym
-        && request.resource.data.at is string && request.resource.data.at.size() <= 40
-        && request.resource.data.action is string && request.resource.data.action.size() <= 80
-        && request.resource.data.model is string && request.resource.data.model.size() <= 200
-        && request.resource.data.servedBy is string && request.resource.data.servedBy.size() <= 100
-        && request.resource.data.promptTokens is number
-        && request.resource.data.completionTokens is number
-        && request.resource.data.costUsd is number
-        && request.resource.data.credits is number;
-      allow update, delete: if false;
+      allow write: if false;
     }
 
-    // Stato delle funzioni programmate (giornaliera, riconciliazione): solo
-    // il server scrive, l'admin legge.
+    // La lista d'attesa dei posti (#3147): solo il server. La posizione
+    // l'app la chiede al server (walletState).
+    match /wallet-attesa/{uid} {
+      allow read, write: if false;
+    }
+
+    // Le riaperture di un posto nelle ultime 24 ore, il tetto di «Ancora
+    // rotto?» (#1076): solo il server (bacheca/riapri.js di filo-security).
+    match /bacheca-riaperture/{uid} {
+      allow read, write: if false;
+    }
+
+    // Lo stato del giro dei posti (posti attivi, freno comune, stima del
+    // credito): solo il server scrive, l'admin legge.
     match /wallet-state/{doc} {
       allow read: if isAdmin();
       allow write: if false;
     }
 
-    // I riscatti riusciti per rete (#1120), per impronta: li legge e scrive
+    // Gli ingressi liberi per rete (#1120, #3147), per impronta: li legge e scrive
     // solo il server. Nessun client, nemmeno l'admin: un'impronta non dice
     // niente a chi guarda, e un contatore scritto da fuori aprirebbe il tetto.
     match /wallet-redeem-nets/{hash} {
@@ -1013,12 +996,13 @@ service cloud.firestore {
       return [
         'explain', 'explain-deep', 'explain-link', 'translate-selection', 'translate-page', 'edit-text',
         'categorize', 'describe-image', 'transcribe-image', 'spellcheck-word', 'spellcheck-semantic', 'spellcheck-context',
-        'transcribe-audio', 'tts', 'help', 'help-intent-guess', 'help-intent-judge', 'filo-chat', 'filo-dashboard',
+        'transcribe-audio', 'dictation-cleanup', 'tts', 'help', 'help-intent-guess', 'help-intent-judge', 'filo-chat', 'filo-dashboard',
         'filo-lesson', 'filo-compact', 'filo-compattazione', 'filo-chat-triage', 'tab-triage', 'tab-summary', 'archive-embed',
         'tab-search', 'editor-title', 'editor-summary', 'editor-chat', 'file-name', 'decks-chat', 'decks-opinion',
         'decks-autotag', 'decks-search-filter', 'safebrowse-judge', 'geoblock-classify', 'embed-cookie-check',
-        'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini',
-        'image-gen', 'categoria-siti', 'categoria-pagina'
+        'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
+        'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
+        'prefetch-link-judge'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {
@@ -1366,7 +1350,7 @@ service cloud.firestore {
           && conti(d.pagina_delicata, '^((utente|posta|banche|sanita|pa|campi|altro|filtro_guasto)[:](descrizione_automatica|spiegazione_preparata|contesto_correttore|riquadri|schermo|riordino_schede|riassunto_schede)(#(utente|posta|banche|sanita|pa|campi|altro|filtro_guasto)[:](descrizione_automatica|spiegazione_preparata|contesto_correttore|riquadri|schermo|riordino_schede|riassunto_schede))*)?$', 2700, 1200)
           && conti(d.segreto_oscurato, '^((portafoglio|accesso|identita|feedback|chiave|altro)[:][a-z][a-z0-9-]{0,39}(#(portafoglio|accesso|identita|feedback|chiave|altro)[:][a-z][a-z0-9-]{0,39})*)?$', 51840, 9600)
           && conti(d.uscita_fermata, '^((custodito[:](portafoglio|accesso|identita|feedback|chiave|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro)(#(custodito[:](portafoglio|accesso|identita|feedback|chiave|altro)|(codice|password|chiave|iban|carta|guasto|altro))[:](NAVIGA|LEGGI_PAGINA|TRASCRIVI_MEDIA|CERCA_WEB|ESEGUI_COMANDO|INVIA_FEEDBACK|APRI_FILE|APRI_SALVATA|SALVA_PER_DOPO|CERCA_DOCUMENTI|CERCA_IMMAGINE|IMMAGINI_WEB|CAMPO_PAGINA|SCARICA_COLLEGAMENTO|altro))*)?$', 7200, 2900)
-          && conti(d.tetto_toccato, '^((automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni)(#(automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni))*)?$', 400, 200);
+          && conti(d.tetto_toccato, '^((automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico)(#(automatiche_spiegazioni|automatiche_correttore|riquadri_visioni|geo_budget|safebrowse_approfondimenti|link_accorciati|segreti_saturo|contatori_combinazioni|automatiche_precarico))*)?$', 400, 200);
       }
       allow get, list: if isAdmin();
       allow create: if request.auth != null && contatoriSicurezza(request.resource.data);
@@ -1543,6 +1527,40 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // I tempi di risposta di un'ora dei contatori (#3181): per ogni gesto in una superficie di Filo (clic, tasto destro,
+    // tasto, trascinamento rilasciato) il tempo fino al fotogramma dopo, per elemento (pagina.zona.elemento dal codice, o
+    // pagina.altro), e le attese fra più viste (pagina interna aperta, menu e riquadri, scheda nuova, cambio di scheda con
+    // la sua età, barra della home), tutto in fasce; la classe del PC (memoria e processori) in fasce. Mai un indirizzo,
+    // un titolo o un testo: gli elementi crescono, e qui sta la loro forma (pagina dell'elenco, poi zona ed elemento senza
+    // spazi, barre né due punti); l'elenco chiuso lo tiene l'app. Stesso id dell'ora, stesse regole delle strade. Nessuna
+    // funzione del server ascolta questa collezione. Sentinella: tests/unit/firestoreRulesContatoriTempi.test.mjs.
+    match /contatori-tempi/{docId} {
+      function conti(m, chiavi, tettoChiavi, tetto) {
+        return m is map && m.keys().join('#').size() <= tettoChiavi && m.keys().join('#').matches(chiavi)
+          && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
+      }
+      function contatoriTempi(d) {
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'ram', 'core', 'gesti', 'attese'])
+          && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'ram', 'core', 'gesti', 'attese'])
+          && d.v == 1
+          && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
+          && d.giorno is string && d.giorno.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          && d.mese is string && d.mese.matches('^20[0-9]{2}-[01][0-9]$')
+          && d.giorno.matches(d.mese + '-[0-3][0-9]')
+          && d.ora is string && d.ora.matches('^([01][0-9]|2[0-3])$')
+          && docId == d.pseudonimo + '_' + d.giorno + '_' + d.ora
+          && d.app is string && d.app.matches('^[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,6}$')
+          && d.os in ['win', 'mac', 'linux', 'altro']
+          && d.ram is string && d.ram.matches('^(g4|g8|g16|g32|oltre|ignota)$')
+          && d.core is string && d.core.matches('^(c2|c4|c8|c16|oltre|ignota)$')
+          && conti(d.gesti, '^((shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(shell|barra|menu|riquadri|avvisi|newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[.](altro|[a-z][a-z0-9_]{0,30}[.][A-Za-z0-9_-]{1,40})[:](clic|destro|tasto|rilascio)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 400000, 140000)
+          && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 120000, 40000);
+      }
+      allow get, list: if isAdmin();
+      allow create: if request.auth != null && contatoriTempi(request.resource.data);
+      allow update, delete: if false;
+    }
+
     // Le manopole dei crediti (euro per credito, ingresso, quota, inviti
     // rimasti, tetto globale) più cambio e somma dei tetti scritti dal server.
     // Campi non enumerati, come gli altri config/*: aggiungerne uno non
@@ -1650,6 +1668,11 @@ service cloud.firestore {
       allow write: if false;
     }
     match /judge-verdicts/{doc} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+    // La fotografia del giorno delle Statistiche di Gestione (#3115): la scrive il pacemaker, la legge solo l'owner.
+    match /statistiche-giorni/{giorno} {
       allow read: if isAdmin();
       allow write: if false;
     }

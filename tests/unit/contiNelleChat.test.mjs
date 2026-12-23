@@ -49,6 +49,7 @@ test('le risposte dell\'Aiuto e dell\'editor escono dal main coi marker risolti'
   // La sidebar non risolve niente da sé: se il main smettesse di farlo, la bolla mostrerebbe «[[calc:».
   const src = readFileSync(join(ROOT, 'src', 'main', 'services', 'chiamateModello.js'), 'utf8');
   assert.match(src, /CONTI_RISOLTI_QUI = new Set\(\[ACTIONS\.HELP\b/);
-  assert.match(src, /text: conIContiFatti\(action, messages, result\.text\)/);
-  assert.match(src, /text: conIContiFatti\(action, messages, cached\.text\)/);
+  // Il payload porta le parole dell'utente, che decidono come leggere «1.879» (#1801.3): anche la risposta in cache.
+  assert.match(src, /text: conIContiFatti\(action, messages, result\.text, payload\)/);
+  assert.match(src, /text: conIContiFatti\(action, messages, cached\.text, payload\)/);
 });

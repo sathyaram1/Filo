@@ -202,16 +202,26 @@ async function riscatta(openTab) {
   await expect(rt.locator('#statsContent')).toBeVisible();
 }
 
-test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo tasto destro', async ({ app, openTab, testServer }) => {
+// Si torna alla scheda come l'utente, dalla barra delle schede: il menu sta nello strato sopra la scheda davanti
+// (#1055), e `bringToFront` non la porta davanti.
+async function tornaAllaScheda(shell, page) {
+  const url = page.url();
+  const id = await shell.evaluate(async (u) => (await window.filoShell.tabs.snapshot()).tabs.find((t) => t.url === u)?.id, url);
+  expect(id, `nessuna scheda su ${url}`).toBeTruthy();
+  await shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
+  await expect.poll(() => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).activeId)).toBe(id);
+}
+
+test('#991 — riscattato il codice, la scheda già aperta ha la voce al primo tasto destro', async ({ app, shell, openTab, testServer }) => {
   expect(await entra(app)).toBe(true);
   const page = await sito(openTab, testServer);
   await riscatta(openTab);
 
-  await page.bringToFront();
+  await tornaAllaScheda(shell, page);
   await expect((await menuSulSito(page)).locator('.sn-menu-item', { hasText: 'Invia attacco' })).toHaveCount(1);
 });
 
-test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro incorporato apre il pannello', async ({ app, openTab, testServer }) => {
+test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro incorporato apre il pannello', async ({ app, shell, openTab, testServer }) => {
   expect(await entra(app)).toBe(true);
   const dentro = testServer.html('<!doctype html><html><body style="margin:0"><h1 id="t" style="height:150px">dentro</h1></body></html>');
   const page = await openTab(testServer.html(`<!doctype html><html><body><h1 id="fuori">fuori</h1><iframe id="f" src="${dentro}" style="width:600px;height:300px"></iframe></body></html>`));
@@ -219,7 +229,7 @@ test('#991 — riscattato il codice, «Invia attacco» scelto dentro un riquadro
   await expect.poll(() => chiamate.includes('/redteamState')).toBe(true);
   await riscatta(openTab);
 
-  await page.bringToFront();
+  await tornaAllaScheda(shell, page);
   const fr = page.frameLocator('#f');
   await fr.locator('#t').click({ button: 'right' });
   const voce = menuDi(fr).voce('Invia attacco');

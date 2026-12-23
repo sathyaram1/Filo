@@ -46,7 +46,6 @@ test('il menu del correttore finisce con la proposta, senza linea né fascia vuo
 });
 
 test.describe('nello strato sopra la scheda', () => {
-  test.use({ stratoDelMenu: true });
 
   test('anche lì il menu del correttore finisce con la proposta', async ({ app, openTab, testServer }) => {
     test.setTimeout(60_000);

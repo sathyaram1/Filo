@@ -73,7 +73,6 @@ test('il menu di Rinomina appena aperto su una pagina scorsa resta, e si chiude 
 });
 
 test.describe('nello strato', () => {
-  test.use({ stratoDelMenu: true });
 
   test('un sito appena scorso: il menu nello strato resta, e si chiude allo scorrimento dopo', async ({ app, openTab, testServer }) => {
     await paginaDelloStrato(app);

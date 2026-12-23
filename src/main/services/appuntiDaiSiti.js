@@ -1,6 +1,7 @@
-// Chi tocca la cronologia appunti (dentro ci sono anche le password copiate). Filo sempre; un sito legge l'elenco solo
-// dal riquadro dove l'utente ha appena aperto il menu, nella scheda che guarda, e lì scrive solo dopo un suo gesto (#589.4).
-// Le scritture non rispondono mai con l'elenco. Prove: tests/appunti-dai-siti.spec.mjs, tests/unit/appuntiDaiSiti.test.mjs.
+// Chi tocca gli appunti e la loro cronologia (dentro ci sono anche le password copiate). Li legge solo Filo (strati sopra
+// la scheda compresi), mai la pagina del sito (#1056); un sito scrive solo dopo un gesto dell'utente (#589.4), e le
+// scritture non rispondono con l'elenco.
+// Prove: tests/appunti-dai-siti.spec.mjs, tests/unit/appuntiDaiSiti.test.mjs.
 'use strict';
 
 const { daFilo } = require('./handlers/origine');
@@ -71,11 +72,18 @@ function menuEntro(sender, attesaMs) {
   return attesa;
 }
 
+// Fuori da Filo legge solo lo strato dei riquadri (l'Aiuto, che disegna il suo menu e dove il sito non arriva), dal menu
+// appena aperto lì; la pagina del sito mai: il suo menu la riceve nello strato del menu (#1056).
 async function elencoLeggibile(sender, origin) {
   if (daFilo(origin, sender)) return true;
-  if (!mittenteInVista(sender)) return false;
+  if (!dalloStratoDeiRiquadri(sender) || !mittenteInVista(sender)) return false;
   if (!(await menuEntro(sender, ATTESA_DEL_MENU_MS))) return false;
   return mittenteInVista(sender);
+}
+
+// `strato` lo mette senderInfo solo per la vista dei riquadri sopra la scheda: un sito non lo può dichiarare.
+function dalloStratoDeiRiquadri(sender) {
+  return Boolean(sender && sender.strato);
 }
 
 /** Aggiungere, togliere, svuotare: da un sito solo dopo un gesto dell'utente su quella scheda (copia, voce del menu). */
@@ -88,15 +96,35 @@ function scritturaAmmessa(sender, origin, voce) {
   return mittenteInVista(sender) || Boolean(voce && voce.type === 'image');
 }
 
-// «Incolla» di Filo da un sito: gli appunti di sistema (password comprese) solo col menu aperto in quel riquadro della
-// scheda in vista, e una volta per apertura (#1527).
+// «Incolla» di Filo: gli appunti di sistema (password comprese) alle pagine di Filo; fuori, allo strato dei riquadri col
+// menu aperto lì, una volta per apertura (#1527). Mai alla pagina del sito: per il suo menu li legge il main dopo il
+// clic su Incolla nello strato del menu (stratoDelMenu.js, #1056).
 function appuntiDiSistemaLeggibili(sender, origin) {
-  if (daFilo(origin, sender) || (sender && sender.dalMenuDiFilo === true)) return true;
-  if (!menuApertoQui(sender, SCELTA_DAL_MENU_MS) || !mittenteInVista(sender)) return false;
+  if (daFilo(origin, sender)) return true;
+  if (!dalloStratoDeiRiquadri(sender) || !menuApertoQui(sender, SCELTA_DAL_MENU_MS) || !mittenteInVista(sender)) return false;
   const m = sender.wc._filoMenuAperto;
   if (m.incollato) return false;
   m.incollato = true;
   return true;
+}
+
+async function leggiAppuntiDiSistema() {
+  const { clipboard } = require('electron');
+  let immagine = '';
+  try {
+    const voci = await clipboard.read();
+    for (const prima of [true, false]) {
+      for (const v of voci) {
+        const t = v.types.find((x) => (prima ? x === 'image/png' : /^image\//.test(x)));
+        if (!t || immagine) continue;
+        const b = Buffer.from(await (await v.getType(t)).arrayBuffer());
+        if (b.length) immagine = `data:${t};base64,${b.toString('base64')}`;
+      }
+    }
+  } catch (_) {}
+  let testo = '';
+  try { testo = String((await clipboard.readText()) || ''); } catch (_) {}
+  return { testo, immagine };
 }
 
 // Un riquadro che chiede a Filo di aprire qualcosa nella pagina sopra (RUN_IN_TOP_FRAME): dopo una voce del menu aperto
@@ -108,6 +136,6 @@ function sceltaDallUtenteQui(sender, origin) {
 }
 
 module.exports = {
-  elencoLeggibile, scritturaAmmessa, mittenteInVista, mittenteInUso, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili, sceltaDallUtenteQui,
+  elencoLeggibile, scritturaAmmessa, mittenteInVista, mittenteInUso, menuApertoQui, menuEntro, appuntiDiSistemaLeggibili, leggiAppuntiDiSistema, sceltaDallUtenteQui,
   ATTESA_DEL_MENU_MS, SCRITTURA_DOPO_IL_GESTO_MS, SCELTA_DAL_MENU_MS,
 };

@@ -3,7 +3,7 @@
 // scheda aperta e chiusa compare nel filo. Ogni prova guarda il filo vero, su disco.
 
 import { test as base, expect, chiudiApp, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

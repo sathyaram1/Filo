@@ -15,15 +15,8 @@
 
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
-  const isHttp = (u) => /^https?:/i.test(String(u || ''));
 
-  function fmtBytes(n) {
-    n = Number(n) || 0;
-    if (n < 1024) return `${n} B`;
-    if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
-    if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-  }
+  function fmtBytes(n) { return window.SN_NUMERI.byte(n); }
   function pct(r) {
     if (r.totalBytes > 0) return Math.min(100, Math.round((r.receivedBytes / r.totalBytes) * 100));
     return null; // indeterminato (server senza Content-Length)
@@ -142,7 +135,7 @@
     }
   }
   async function redownload(r) {
-    if (!isHttp(r.url)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
+    if (!window.SN_AZIONI_SCARICAMENTO.rifacibile(r)) { flash('Sorgente non disponibile per il ri-scaricamento'); return; }
     // Il main lo rifà nella sessione del file, e un video in streaming da chi l'aveva salvato (#2817.1).
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RISCARICA, id: r.id });
     if (res && res.ok === false) flashErrore(res.error || 'Ri-scaricamento non avviato', 'download_failed');
@@ -241,8 +234,8 @@
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
     if (I && I.apriVoci && I.apriVoci({ x, y, voci: menuActionsFor(r).map(([label, fn, verbo]) => ({ label, onClick: fn, verbo })) })) return;
-    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y) || (() => true);
     const menu = document.createElement('div');
+    scorsoDopo = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
     menu.className = 'sn-select-pop dl-ctxmenu';
     menu.setAttribute('role', 'menu');
     for (const [label, fn] of menuActionsFor(r)) {

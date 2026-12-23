@@ -3,12 +3,15 @@ dist/
 # Chiavi di default incastonate dalla CI nel build (contiene segreti veri):
 # non deve mai tornare nel repo pubblico. La scrive scripts/bake-default-config.mjs.
 src/main/config/default-keys.generated.json
+src/main/config/config-modelli.generated.json
 .feedback-images/
 # Screenshot/artefatti dei test: output rigenerato, MAI committare (i PNG
 # binari generano conflitti di rebase tra sessioni locali e routine cloud).
 tests/.report/
 tests/.shots/
 tests/.smoke/
+# Gli esiti del banco delle prestazioni (#3182): numeri di una macchina, lo storico vero sta nei registri di GitHub.
+tests/.banco/
 # Spec di audit usate dalle routine cloud per RIPRODURRE un ritrovamento prima
 # di accodarlo come feedback: sono usa-e-getta (asseriscono che il bug ESISTE,
 # quindi diventano rosse appena il bug viene fixato). Non vanno mai committate —
@@ -60,6 +63,8 @@ filo-security/
 # Esito della verifica indipendente del lavoro locale: riguarda questa macchina
 # e questo momento (ramo + commit verificato), non ha senso versionarlo.
 .claude/verify-local.json
+# Il compito che start dà a chi verifica: stesso giro, stessa natura.
+.claude/verify-local-compito.md
 # La sua copia per i lavori con il server, nel checkout principale: server:fondi la legge a worktree tolto (#1062).
 .claude/verdetti-server.json
 # Ruolo dell'istanza al lavoro (esplorazione/sviluppo/verifica): stessa natura,
@@ -70,7 +75,7 @@ filo-security/
 # ma qui l'ignoranza NON è solo pulizia: è un SEGRETO, e questo repo è pubblico.
 # Il salvataggio automatico committa e spedisce a ogni modifica di file: senza
 # questa riga, un biglietto vivo finirebbe nella storia pubblica — cioè
-# esattamente il difetto che la spec ROUTINE-AUTH-SPEC.md viene a togliere,
+# esattamente il difetto che la spec docs/ROUTINE-AUTH-SPEC.md viene a togliere,
 # ricreato dal marcatore che serve a toglierlo.
 .claude/routine-ticket.json
 

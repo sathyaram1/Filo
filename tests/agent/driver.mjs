@@ -17,7 +17,7 @@
 // della tab attiva. Un click a y<SHELL_HEIGHT va alla shell, altrimenti alla view
 // (con y-SHELL_HEIGHT nelle coordinate della pagina view).
 
-import { _electron as electron } from 'playwright';
+import { electron } from '../helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, statSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,6 +29,7 @@ import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
 import { paginaDellaScheda, bersaglioDi } from '../helpers/schede.mjs';
 import { leggiTasto } from './combinazioni.mjs';
+import { schermoPerLoScript } from '../../scripts/lib/schermo-virtuale.mjs';
 
 const require = createRequire(import.meta.url);
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -39,6 +40,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launchFilo({ userDataPrefix = 'filo-agent-', extraEnv = {} } = {}) {
   assicuraMotore({ radice: APP_ROOT });
+  // Prima di copiare l'ambiente: su Linux senza schermo DISPLAY e sandbox spenta arrivano da qui (#739.1).
+  await schermoPerLoScript({ root: APP_ROOT });
   // Cartella canonica e con uno spazio nel nome, come per ogni altra partenza:
   // tests/helpers/percorsi.mjs.
   const userData = cartellaTemporanea(userDataPrefix);

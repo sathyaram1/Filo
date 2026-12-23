@@ -6,6 +6,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { clickConfirm, confirmText, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
+import { spiaAvvisiDellaBarra } from './helpers/avvisiDellaBarra.mjs';
 
 const OPTIONS_URL = 'filo://options/options.html';
 const SHOTS = 'tests/.shots';
@@ -128,7 +129,7 @@ test('dalla pagina, senza una chiave propria, un id che i crediti di Filo non pa
   const primo = riga.locator('.sn-chain-input').first();
   await primo.fill('openai/gpt-4o');
   await page.keyboard.press('Tab');
-  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/, { timeout: 6_000 });
+  await expect(riga.locator('.sn-chain-msg')).toHaveText(/^Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/, { timeout: 6_000 });
   await expect(primo).toHaveValue('deepseek');
   await page.waitForTimeout(800);
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
@@ -145,16 +146,14 @@ test('il modello scelto sparisce dal registro: la funzione torna al predefinito 
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi' } }));
   const page = await openTab(OPTIONS_URL);
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"]')).toBeVisible({ timeout: 15_000 });
-  await page.evaluate(() => {
-    window.__avvisi = [];
-    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
-  });
+  // L'avviso è di Filo, non della pagina: va nella barra della finestra (#1509).
+  const barra = await spiaAvvisiDellaBarra(app);
   const senzaKimi = { ...registry };
   delete senzaKimi.kimi;
   await pubblica(app, { models, registry: senzaKimi });
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('');
   expect((await effettive(app)).filo_chat).toBe(models.filo_chat);
-  await expect.poll(() => page.evaluate(() => window.__avvisi.join('\n')), { timeout: 8_000 })
+  await expect.poll(async () => (await barra.testi()).join('\n'), { timeout: 8_000 })
     .toMatch(/Il modello che avevi scelto per «Home — chat con Filo» non c'è più: torna quello predefinito/);
   await expect(page.locator('.sn-scelta-row')).toHaveCount(0, { timeout: 8_000 });
 });
@@ -234,7 +233,7 @@ test('a parole: «usa Kimi per la chat» chiede l’OK dicendo che costa di più
   await chat.locator('#input').fill('quanto costa kimi?');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/kimi → moonshotai\/kimi-k2 \(Kimi K2\), \$0\.60 entrata \/ \$2\.50 uscita/);
+    .toMatch(/kimi → moonshotai\/kimi-k2 \(Kimi K2\), 0,60 \$ entrata \/ 2,50 \$ uscita/);
 
   // «Predefinito» a parole la riporta davvero, dopo l'OK.
   await expect(chat.locator('#sendBtn')).toBeEnabled();
@@ -267,7 +266,7 @@ test('a parole coi crediti di Filo un modello che i crediti non pagano è respin
   await chat.locator('#input').fill('usa GPT-4o per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «openai\/gpt-4o» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat)).toBe('');
   expect((await impostazioni(app)).modelliScelti.filo_chat || '').toBe('');
 });
@@ -299,7 +298,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await chat.locator('#input').fill('usa maestrale per la chat');
   await chat.locator('#sendBtn').click();
   await expect.poll(() => app.evaluate(() => globalThis.__esiti.join('\n')), { timeout: 15_000 })
-    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte coi crediti di Filo/);
+    .toMatch(/NON applicata: Con «maestrale» questa funzione non parte con la chiave di Filo/);
   expect(await confirmText(chat), 'nessun OK chiesto').toBe('');
   expect((await impostazioni(app)).models.filo_chat).toBe(prima);
 
@@ -317,7 +316,7 @@ test('#1694.2 — coi propri modelli e i crediti di Filo, a parole un modello a 
   await primo.fill('maestrale');
   await page.keyboard.press('Tab');
   await expect(cella.locator('.sn-chain-warn')).toHaveText(respinto.output.error, { timeout: 6_000 });
-  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('non coi crediti', { timeout: 15_000 });
+  await expect(cella.locator('.sn-chain-cost').first()).toHaveText('solo con la tua chiave', { timeout: 15_000 });
   await cella.screenshot({ path: `${SHOTS}/modelli-per-funzione-pesi-non-confermati.png` });
 });
 
@@ -331,7 +330,7 @@ test('coi predefiniti accesi le chiavi OpenRouter e Tavily si vedono e Tavily si
   await expect(page.locator('label[for="apiKey"]')).toHaveText('Chiave OpenRouter (facoltativa)');
   await expect(page.locator('label[for="apiKeyTavily"]')).toHaveText('Chiave Tavily (facoltativa)');
   await page.locator('label[for="apiKey"] .filo-spiega').hover();
-  await expect(page.locator('.filo-spiega-riquadro')).toContainText('Coi crediti di Filo non serve');
+  await expect(page.locator('.filo-spiega-riquadro')).toContainText('Con la settimana di Filo non serve');
   await page.locator('#apiKeyTavily').fill('tvly-prova-123');
   await page.locator('#apiKeyTavily').press('Tab');
   await expect.poll(async () => (await impostazioni(app)).apiKeys.tavily, { timeout: 8_000 }).toBe('tvly-prova-123');
@@ -504,16 +503,13 @@ test('#1698.1 — l’owner toglie o rinomina il solo ripiego: la scelta resta c
   await app.evaluate(async () => globalThis.SN_STORAGE.updateSettings({ modelliScelti: { filo_chat: 'kimi, riserva' } }));
   const page = await openTab(OPTIONS_URL);
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(2, { timeout: 15_000 });
-  await page.evaluate(() => {
-    window.__avvisi = [];
-    chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.SHOW_TOAST) window.__avvisi.push(m.text); });
-  });
+  const barra = await spiaAvvisiDellaBarra(app);
   await pubblica(app, { models: { ...models, filo_chat: 'deepseek, riserva2' }, registry: { ...registry, riserva2: riserva } });
   await expect.poll(async () => (await impostazioni(app)).modelliScelti.filo_chat, { timeout: 8_000 }).toBe('kimi');
   expect((await effettive(app)).filo_chat).toBe('kimi');
   await expect(page.locator('.sn-scelta-row[data-action="filo_chat"] .sn-chain-input')).toHaveCount(1, { timeout: 8_000 });
   await page.waitForTimeout(800);
-  expect(await page.evaluate(() => window.__avvisi.join('\n'))).not.toMatch(/non c'è più/);
+  expect((await barra.testi()).join('\n')).not.toMatch(/non c'è più/);
 });
 
 test('#1698.1 — confermato, si salva la catena che il main ha controllato, non una scritta nell’azione', async ({ app }) => {

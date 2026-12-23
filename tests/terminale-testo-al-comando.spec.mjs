@@ -54,3 +54,74 @@ test('una cancellazione scritta nella casella sotto un comando che non la legge 
   await expect(page.locator('.dash-term-exit')).toHaveCount(1);
   expect(existsSync(bersaglio)).toBe(true);
 });
+
+// #892.6 — la casella di un comando in coda compare quando parte, e quello che ci si scrive va a lui, non a quello
+// che gira prima: niente «non ha letto 1 riga» sotto il comando sbagliato.
+test('la casella di un comando in coda compare quando parte, e il testo arriva a lui', async ({ app }) => {
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  const bolle = page.locator('.dash-term');
+  const prima = await bolle.count();
+
+  await input.fill('/sleep 3');
+  await input.press('Enter');
+  await clickConfirm(page, 'ok', { timeout: 10_000 });
+  const primo = bolle.nth(prima);
+  await expect(primo.locator('.dash-term-stdin')).toBeVisible({ timeout: 10_000 });
+
+  await input.fill('/head -n 1');
+  await input.press('Enter');
+  const secondo = bolle.nth(prima + 1);
+  await expect(secondo.locator('.dash-term-stop'), 'il secondo comando è in coda').toBeVisible({ timeout: 10_000 });
+  await expect(secondo.locator('.dash-term-stdin'), 'in coda la sua casella non c\'è ancora').toBeHidden();
+  await page.screenshot({ path: 'tests/.shots/892-6-in-coda.png' }).catch(() => {});
+
+  await expect(primo.locator('.dash-term-controls'), 'il primo finisce').toHaveCount(0, { timeout: 12_000 });
+  await expect(primo.locator('.dash-term-exit'), 'sotto il primo nessuna riga scartata').toHaveCount(0);
+  const casella = secondo.locator('.dash-term-stdin');
+  await expect(casella, 'partito il secondo, compare la sua casella').toBeVisible({ timeout: 10_000 });
+  await casella.fill('ciao dal secondo');
+  await casella.press('Enter');
+
+  await expect(secondo.locator('.dash-term-controls'), 'head legge la riga e finisce').toHaveCount(0, { timeout: 10_000 });
+  await expect(secondo.locator('.dash-term-out')).toHaveText('ciao dal secondo\nciao dal secondo\n');
+  await expect(secondo.locator('.dash-term-exit'), 'la riga l\'ha letta lui: niente scartato').toHaveCount(0);
+});
+
+test('lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello che gira', async ({ app }) => {
+  const page = await newtabPage(app);
+  const input = page.locator('#input');
+  const bolle = page.locator('.dash-term');
+  const prima = await bolle.count();
+
+  await input.fill('/sleep 3; echo primo finito');
+  await input.press('Enter');
+  await clickConfirm(page, 'ok', { timeout: 10_000 });
+  const primo = bolle.nth(prima);
+  await expect(primo.locator('.dash-term-stdin')).toBeVisible({ timeout: 10_000 });
+
+  await input.fill('/echo secondo partito');
+  await input.press('Enter');
+  const secondo = bolle.nth(prima + 1);
+  // I lavori in corso della home: il comando tolto dalla coda non deve restarci «in corso» per sempre.
+  const comandiInCorso = async () => {
+    const r = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.LAVORI_IN_CORSO }));
+    return (r?.lavori || []).filter((l) => l.tipo === 'comando').map((l) => l.testo).sort();
+  };
+  await expect.poll(comandiInCorso, { timeout: 10_000 }).toEqual(['echo secondo partito', 'sleep 3; echo primo finito']);
+  await secondo.locator('.dash-term-stop').click({ timeout: 10_000 });
+  await expect(secondo.locator('.dash-term-exit')).toHaveText('(interrotto)');
+  await expect.poll(comandiInCorso, { message: 'fra i lavori in corso resta solo quello che gira', timeout: 5_000 })
+    .toEqual(['sleep 3; echo primo finito']);
+
+  await expect(primo.locator('.dash-term-controls'), 'il primo finisce da sé').toHaveCount(0, { timeout: 12_000 });
+  await expect(primo.locator('.dash-term-out'), 'il primo arriva in fondo').toHaveText('primo finito\n');
+  await expect(primo.locator('.dash-term-exit')).toHaveCount(0);
+  await expect(secondo.locator('.dash-term-out'), 'il secondo non è partito').toHaveText('');
+
+  // La shell è la stessa e risponde al comando dopo.
+  await input.fill('/echo dopo');
+  await input.press('Enter');
+  const terzo = bolle.nth(prima + 2);
+  await expect(terzo.locator('.dash-term-out')).toHaveText('dopo\n', { timeout: 10_000 });
+});

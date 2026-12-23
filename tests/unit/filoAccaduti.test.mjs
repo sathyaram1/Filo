@@ -10,6 +10,7 @@ import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { percorsiDiHandlers } from '../helpers/sorgenteHandlers.mjs';
+import { percorsiDelleSchede, sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 import '../../src/shared/chatArchive.js';
 import '../../src/shared/filoEventi.js';
 import '../../src/shared/sitiComuni.js';
@@ -334,7 +335,9 @@ function sorgenti() {
 
 test('ogni accaduto ha un punto solo da cui nasce', () => {
   const tutti = sorgenti();
-  const chi = (re) => tutti.filter((s) => re.test(s.testo)).map((s) => s.p).sort();
+  // Il gestore delle schede è un punto solo anche diviso in più file.
+  const schede = new Set(percorsiDelleSchede());
+  const chi = (re) => [...new Set(tutti.filter((s) => re.test(s.testo)).map((s) => (schede.has(s.p) ? 'src/main/tabs.js' : s.p)))].sort();
   const PORTE = {
     azione: [/accaduti'\)\.azione\(/, ['src/main/services/autonomiaFonti.js']],
     // Volume, Wi-Fi e Bluetooth: dalla porta che chat e tasti della home condividono.
@@ -368,7 +371,7 @@ test('ogni accaduto ha un punto solo da cui nasce', () => {
   assert.deepEqual(chi(/ctx\.azioneDellAiuto\(/),
     ['src/main/services/handlers/ai.js', 'src/main/services/handlers/file.js', 'src/main/services/handlers/nav.js']);
   // Ogni strada che toglie una scheda la dice chiusa, una volta.
-  const tabs = tutti.find((s) => s.p === 'src/main/tabs.js').testo;
+  const tabs = sorgenteSchede();
   assert.equal((tabs.match(/_nelFilo\('schedaChiusa'/g) || []).length, (tabs.match(/_avvisaSorvegliante\(tab, 'chiusa'\)/g) || []).length);
   // I cambi li scrive il registro, e la migrazione del registro di prima.
   assert.deepEqual(chi(/eventoCambio\(|daCambiSalvati\(/).filter((p) => p !== 'src/shared/filoEventi.js'),
@@ -397,14 +400,20 @@ const SEGNO_DAI_TASTI = {
     'CANCELLA_PAGINE', 'TOGLI_CHAT', 'RIMETTI_CHAT', 'IMPOSTA_PREFERENZA', 'IMPOSTA_ESTETICA', 'REGOLA_PROXY_DOMINIO',
     'RIMUOVI_REGOLA_PROXY', 'ANNULLA_CAMBIO', 'ZOOM_PAGINA', 'RIMEDIO_CREDITI', 'CHIUDI_SCHEDE', 'PULSANTE_PREFERENZE',
     'RIAPRI_SCHEDA', 'SALVA_PER_DOPO', 'CERCA_IMMAGINE', 'BLOCCA_SCHEDA', 'SBLOCCA_SCHEDA', 'OSSERVA_SCHEDA'],
-  // I tasti della finestra, l'icona Traduci della pagina e il pannello degli strumenti delle app sono gesti, non azioni
-  // di Filo.
-  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA'],
+  // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
+  // del filo» della ricerca della home sono gesti, non azioni di Filo.
+  barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT'],
   // Nessun tasto la fa: letture, proposte e comandi che si chiedono solo a parole.
-  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
-    'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
+  soloFilo: ['SALVA_LEZIONE', 'ONBOARDING', 'DICHIARA_USCITE', 'CAPACITA_DETTAGLIO', 'LEGGI_IMPOSTAZIONI', 'CERCA_CHAT', 'ESPANDI_FILO', 'LEGGI_ESITO',
+    'CERCA_SALVATE', 'LEGGI_FILE', 'LEGGI_DOCUMENTO', 'LEGGI_PAGINA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO', 'VEDI_SCHERMO', 'CERCA_DOCUMENTI', 'LEGGI_TRASPARENZA',
+    // #575 — dentro una pagina l'utente clicca e scrive da sé: è il sito, non un tasto di Filo.
+    'ELEMENTI_PAGINA', 'CLICCA', 'SCRIVI_NELLA_PAGINA',
+    // #781 — nelle altre applicazioni l'utente fa da sé con mouse e tastiera: un tasto di Filo non c'è.
+    'USA_COMPUTER',
     'CANCELLA_MEMORIA', 'LEGGI_MEMORIA', 'ESEGUI_COMANDO', 'RIMUOVI_PROXY_TUTTE', 'TIENI_APERTA', 'STILE_PAGINA', 'RIPRISTINA_STILE_PAGINA',
-    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE'],
+    'ORDINA_DESKTOP', 'ELIMINA_FILE', 'SCHEDE_CHIUSE', 'RIPRENDI_AUDIO', 'PAUSA_AUDIO', 'MOSTRA_SCHEDA', 'IMMAGINI_WEB', 'GENERA_IMMAGINE',
+    // #2871 — la scelta la fa l'utente nelle impostazioni del sistema, non con un tasto di Filo.
+    'PROGRAMMA_PREDEFINITO'],
 };
 
 test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'utente coi tasti, e ogni tasto dichiarato esiste', () => {
@@ -449,8 +458,8 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   }
   const testo = (p) => tutti.find((s) => s.p === p).testo;
   assert.match(testo('src/main/services/nomiFile.js'), /azioneDalPunto\('RINOMINA_FILE'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('PROXY_TAB'/);
-  assert.match(testo('src/main/tabs.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('PROXY_TAB'/);
+  assert.match(testo('src/main/tabs/proxy.js'), /azioneDalPunto\('RIMUOVI_PROXY'/);
   for (const g of ['file_apri', 'tabs:set-proxy', 'tabs:clear-proxy']) assert.ok(!(g in A.GESTI), `${g}: il segno nasce nel punto, non due volte`);
 });
 

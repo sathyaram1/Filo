@@ -3,13 +3,14 @@
 // pressione dell'utente: è lì che una scorciatoia vecchia o presa farebbe la cosa sbagliata.
 
 import { test, expect, argomentiScala } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
-import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -173,18 +174,18 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   expect(rifiutata.output.error).toContain('apre una scheda nuova');
 
   const altro = await openTab('filo://options/altro.html');
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 
   expect((await chiedi(app, 'Aiuto: Alt+Shift+K')).executed).toBe(true);
   // Altro, già aperta, segue il cambio.
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+Shift+K — Chiedi a Filo');
 
   const page = await testServer.openReady(openTab, TESTO);
   await page.locator('#testo').click({ button: 'right' });
   // A icone (#2555): la scorciatoia di Aiuto sta sotto il nome, nella riga del nome, passando sull'icona.
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  const aiuto = menu.voce('Aiuto').first();
+  const aiuto = menu.voce('Chiedi a Filo').first();
   if (!(await aiuto.isVisible())) await menu.piu.click();
   await aiuto.hover();
   await expect(menu.nome).toContainText('Alt+Shift+K');
@@ -192,11 +193,12 @@ test('il menu del tasto destro e Altro dicono il tasto scelto; un tasto preso ch
   await page.keyboard.press('Escape');
 
   await premi(app, 'K', ['alt', 'shift']);
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  // Su un sito l'Aiuto è la chat della home accanto alla pagina (#2259).
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
   // «Rimetti di serie» chiesto a Filo: Alt+H torna di Filo.
   expect((await chiedi(app, 'tutte di serie')).executed).toBe(true);
-  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Aiuto');
+  await expect(altro.locator('#shortcutsList')).toContainText('Alt+H — Chiedi a Filo');
 });
 
 test('la scorciatoia scelta resta dopo aver chiuso e riaperto Filo', async ({ testServer }) => {
@@ -486,7 +488,7 @@ test('#1265: F1 per l\'Aiuto si accetta e apre l\'Aiuto; F5 si rifiuta dicendo c
   const page = await testServer.openReady(openTab, TESTO);
   await page.locator('#testo').click();
   await premi(app, 'F1');
-  await expect((await paginaDellAiuto(app, page)).locator('.sn-sidebar')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 
   const rifiutata = await chiedi(app, 'Spiega: F12');
   expect(rifiutata.executed).toBe(false);

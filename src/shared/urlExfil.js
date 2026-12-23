@@ -262,7 +262,10 @@
   // `esposto` = testo già ridotto a minuscolo alfanumerico (di un URL o di una
   // query). Combacia con ciò che è stato letto se ne porta un token misto
   // lettere+cifre (chiave, codice) o un pezzo di FINESTRA caratteri di fila.
-  function confrontaLetto(esposto, letto) {
+  // `cache` ({}) tiene i pezzi di `esposto` fra una chiamata e l'altra: chi confronta un testo con molte letture (#783).
+  // `dopo`: contano solo i pezzi che finiscono oltre quel carattere di `esposto` (davanti c'è ciò che è già uscito e
+  // già giudicato); `escludi`: testo alfanumerico che l'utente ha scritto lui, che non conta.
+  function confrontaLetto(esposto, letto, cache = null, { dopo = 0, escludi = '' } = {}) {
     const text = String(letto || '');
     if (!text || esposto.length < TOKEN_MISTO) return null;
     const reason = 'contiene dati letti dal tuo computer';
@@ -270,17 +273,46 @@
     for (const w of text.toLowerCase().split(/[^a-z0-9]+/)) {
       if (w.length < TOKEN_MISTO || visti.has(w)) continue;
       visti.add(w);
-      if (/[a-z]/.test(w) && /[0-9]/.test(w) && esposto.includes(w)) return { reason };
+      if (/[a-z]/.test(w) && /[0-9]/.test(w) && finisceDopo(esposto, w, dopo) && !escludi.includes(w)) return { reason };
     }
     if (esposto.length >= FINESTRA) {
-      const grams = new Set();
-      for (let i = 0; i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+      let grams = cache && cache.grams;
+      if (!grams) {
+        grams = new Set();
+        for (let i = Math.max(0, dopo - FINESTRA + 1); i + FINESTRA <= esposto.length; i++) grams.add(esposto.substr(i, FINESTRA));
+        if (cache) cache.grams = grams;
+      }
       const flat = text.toLowerCase().replace(/[^a-z0-9]+/g, '');
       for (let i = 0; i + FINESTRA <= flat.length; i++) {
-        if (grams.has(flat.substr(i, FINESTRA))) return { reason };
+        const g = flat.substr(i, FINESTRA);
+        if (grams.has(g) && !escludi.includes(g)) return { reason };
       }
     }
     return null;
+  }
+  function finisceDopo(s, w, dopo) {
+    for (let i = s.indexOf(w); i >= 0; i = s.indexOf(w, i + 1)) if (i + w.length > dopo) return true;
+    return false;
+  }
+
+  // Quello che Filo sa dell'utente in un testo che esce (#783), regola unica per ricerche, campi delle pagine e altre
+  // applicazioni: un dato specifico (email, parola con cifre); con `frasi` anche un pezzo di FINESTRA caratteri di fila,
+  // che in una ricerca no (si cerca spesso ciò che si è annotato, #587). Una parola lunga da sola mai: coincide con appunti
+  // e diario. Ciò che l'utente ha detto lui (`proprie`) non conta.
+  function memoriaNelTesto(esposto, memoria, { frasi = false, dopo = 0, proprie = '', cache = null } = {}) {
+    const testo = String(memoria || '');
+    if (!esposto || !testo.trim()) return null;
+    const escludi = soloAlnum(formaBase(String(proprie || '')).toLowerCase());
+    const specifici = new Set();
+    for (const t of corpusTokens(testo)) if (/[0-9]/.test(t)) specifici.add(t);
+    const emailRe = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi;
+    for (let m; (m = emailRe.exec(testo));) specifici.add(m[0].toLowerCase().replace(/[^a-z0-9]+/g, ''));
+    for (const t of specifici) {
+      if (finisceDopo(esposto, t, dopo) && !escludi.includes(t)) return { reason: 'contiene un tuo dato' };
+    }
+    if (!frasi) return null;
+    const g = confrontaLetto(esposto, testo, cache && (cache.memoria || (cache.memoria = {})), { dopo, escludi });
+    return g ? { reason: 'contiene un tuo dato' } : null;
   }
 
   function taintLetto(url, letto) {
@@ -392,7 +424,8 @@
   // «palabra clave» è la parola chiave. I controlli all'indietro dopo la parola: messi prima, a ogni posto di una fila
   // di spazi rileggerebbero tutta la fila, e una pagina con migliaia di spazi fermava Filo per secondi (#2673.10).
   const PAROLE_PASSWORD = [
-    'mot\\s+de\\s+passe', 'passwort', 'kennwort', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
+    // Anche i nomi corti e i composti del tedesco: «mdp», «Wlanpasswort», «WLAN-Schlüssel» (#1403.48).
+    'mot\\s+de\\s+passe', 'mdp', `(?:${LETTERA}{2,20})?(?:passwort|kennwort)`, '(?:wlan|wi-?fi|router|netzwerk)-?schl[üu]ssel', 'contrase[ñn]as?', 'contrasenyes', 'contrasenya', 'clave(?<!palabras?\\s+clave)s?',
     'senhas?', 'palavras?-passe', 'wachtwoord(?:en)?', 'has[łl](?:o|a|em|u)', 'parol(?:ă|a\\s+de|ei)',
     'parola\\s+(?:mea|ta|noastr[ăa]|voastr[ăa]|wi-?fi|wlan|router|re[țţt]elei|contului)',
     'parola(?<=(?<![A-Za-z\\u00C0-\\u024F])(?:care\\s+(?:e|este|era)|d[ăa]-mi|trimite-mi|spune-mi|zi-mi|[șşs]tii|ai)\\s+parola)',
@@ -520,6 +553,11 @@
     }
     return out;
   }
+  const numeroDAltro = (fra) => {
+    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) { /* resta senza */ } }
+    const P = global.SN_PAVIMENTO;
+    return !!P && typeof P.numeroDAltro === 'function' && P.numeroDAltro(fra);
+  };
   // `spiega(parole, k)`: la parola k della frase spiega la password («va cambiata ogni 90 giorni») e, di sole lettere, non
   // è il valore. Chi toglie il testo (correttoreRiservati.js) la passa; chi lo confronta con un URL no.
   function segretiDetti(testo, { spiega = null } = {}) {
@@ -529,9 +567,15 @@
         const da = m.index + m[0].length;
         const coda = fineFrase(testo.slice(da, da + 200));
         const parole = coda.split(FRA_PAROLE).filter(Boolean).slice(0, PAROLE_DOPO);
+        let dove = 0;
         for (const [k, w] of parole.entries()) {
           const t = w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
           const cifre = /\d/.test(t);
+          const at = coda.indexOf(w, dove);
+          dove = at + w.length;
+          // Dopo il nome del codice, un soggetto nuovo col suo verbo parla d'altro («il pin è giusto e la pagina è 2048»):
+          // la regola è del pavimento, la stessa per i modelli.
+          if (soloCifre && cifre && numeroDAltro(coda.slice(0, at))) break;
           const spiegata = !cifre && !!spiega && !!spiega(parole, k);
           if (cifre ? soloAlnum(t).length < 4 : (soloCifre || spiegata || t.length < MIN_TOKEN || RIEMPITIVI.has(t))) continue;
           out.push({ valore: t, regola: cifre ? 'codice' : 'password' });
@@ -658,8 +702,11 @@
     return dalContesto.length ? { type: DAI_SITI, _executed: true, _output: { dalContesto } } : null;
   }
 
+  // `letture`: ogni pezzo letto con da dove veniva (`da`, e `app`/`finestra` per le altre applicazioni): chi scrive in
+  // un'altra applicazione non chiede per ciò che rimette dove l'ha preso (#783). Vive col contesto del compito.
   function contestoDaAzioni(actions) {
-    const pezzi = [];
+    const letture = [];
+    const leggi = (origine, ...testi) => { for (const t of testi) letture.push({ testo: t, ...origine }); };
     const conversazioni = [];
     const salvate = [];
     let nonFidato = false;
@@ -673,7 +720,7 @@
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
       for (const x of Array.isArray(out.daFuori) ? out.daFuori : []) {
         const t = testo(x && x.testo);
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, testo(x.fonte) || 'da fuori'); }
+        if (t.trim()) { nonFidato = true; leggi({ da: testo(x.fonte) || 'da fuori' }, t); daFuori(t, testo(x.fonte) || 'da fuori'); }
       }
       const type = String(a.type || '').toUpperCase();
       if (type === DAI_SITI) {
@@ -689,21 +736,41 @@
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, "dall'output di un comando"); }
+        if (t.trim()) { nonFidato = true; leggi({ da: "dall'output di un comando" }, t); daFuori(t, "dall'output di un comando"); }
       } else if (type === 'VEDI_SCHERMO') {
         // #778 — quello che si vede in una finestra (e i titoli delle finestre aperte) l'hanno scritto altri.
-        const titoli = [out.finestra, ...(Array.isArray(out.elenco) ? out.elenco.map((v) => v && v.nome) : [])]
-          .map(testo).filter((t) => t.trim()).join('\n');
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).map((v) => testo(v && v.nome)).filter((n) => n.trim());
+        const titoli = [testo(out.finestra), ...elenco].filter((t) => t.trim()).join('\n');
         const t = [testo(out.testo), titoli].filter((x) => x.trim()).join('\n');
-        if (t.trim()) { nonFidato = true; pezzi.push(t); daFuori(t, 'da una finestra guardata sullo schermo'); }
+        if (t.trim()) { nonFidato = true; daFuori(t, 'da una finestra guardata sullo schermo'); }
+        // Di una cattura si sa la finestra, non l'applicazione: si rimette senza chiedere solo nella stessa finestra.
+        const vista = [testo(out.testo), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        const f = testo(out.finestra).trim();
+        if (vista.trim()) leggi(f ? { da: 'dalla finestra', nome: f, finestra: f } : { da: 'da una finestra guardata sullo schermo' }, vista);
+        for (const n of elenco) leggi({ da: 'dalla finestra', nome: n, finestra: n }, n);
+      } else if (type === 'USA_COMPUTER') {
+        // #781 — i controlli e i titoli di un'altra applicazione l'hanno scritti altri: come l'uscita di un comando.
+        const elenco = (Array.isArray(out.elenco) ? out.elenco : []).filter(Boolean)
+          .map((v) => ({ app: testo(v.applicazione).trim(), t: `${testo(v.applicazione)} ${testo(v.titolo)}` })).filter((v) => v.t.trim());
+        const titoli = [testo(out.finestra), ...elenco.map((v) => v.t)].filter((t) => t.trim()).join('\n');
+        const t = [testo(out.albero), titoli].filter((x) => x.trim()).join('\n');
+        if (t.trim()) { nonFidato = true; daFuori(t, "da una finestra di un'altra applicazione"); }
+        const dallApp = (app) => (app ? { da: "dall'applicazione", nome: app, app } : { da: "da una finestra di un'altra applicazione" });
+        const finestra = [testo(out.albero), testo(out.finestra)].filter((x) => x.trim()).join('\n');
+        if (finestra.trim()) leggi(dallApp(testo(out.applicazione).trim()), finestra);
+        for (const v of elenco) leggi(dallApp(v.app), v.t);
       } else if (type === 'LEGGI_DOCUMENTO') {
-        if (testo(out.text)) { nonFidato = true; pezzi.push(out.text); daFuori(out.text, 'da un documento'); }
+        if (testo(out.text)) {
+          nonFidato = true;
+          leggi(testo(out.name).trim() ? { da: 'dal documento', nome: testo(out.name).trim() } : { da: 'da un documento' }, out.text);
+          daFuori(out.text, 'da un documento');
+        }
       } else if (type === 'CERCA_DOCUMENTI') {
         const trovati = (Array.isArray(out.risultati) ? out.risultati : []).filter(Boolean)
           .map((r) => `${testo(r.nome)}\n${testo(r.percorso)}\n${testo(r.inizio)}\n${testo(r.squarcio)}`);
-        if (trovati.length) { nonFidato = true; pezzi.push(...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
+        if (trovati.length) { nonFidato = true; leggi({ da: 'dai documenti trovati sul disco' }, ...trovati); daFuori(trovati.join('\n'), 'dai documenti trovati sul disco'); }
       } else if (type === 'LEGGI_FILE') {
-        pezzi.push(testo(out.text));
+        leggi(testo(out.title).trim() ? { da: "dal file dell'Editor", nome: testo(out.title).trim() } : { da: "da un file dell'Editor" }, testo(out.text));
       } else if (type === 'CERCA_CHAT') {
         nonFidato = true;
         const letti = [testo(out.title), testo(out.transcript)];
@@ -714,7 +781,7 @@
         // I cambi del filo sono dati del computer; le pagine visitate si riaprono tali e quali, come i link di
         // una ricerca, e quello che ci hanno scritto i siti conta come testo di fuori (#868).
         for (const c of Array.isArray(out.cambi) ? out.cambi : []) if (c) letti.push(testo(c.frase));
-        pezzi.push(...letti);
+        leggi({ da: 'da una conversazione archiviata' }, ...letti);
         daFuori(letti.filter(Boolean).join('\n'), 'da una conversazione archiviata');
         const pagine = (Array.isArray(out.pagine) ? out.pagine : []).filter(Boolean);
         for (const p of pagine) if (p.url) linkNoti.add(chiaveLink(p.url));
@@ -724,12 +791,12 @@
         // parole dell'utente e di Filo no (la stessa regola di fonte in actionLevels.js).
         const t = testo(out.testo);
         conversazioni.push(t);
-        pezzi.push(t);
+        leggi({ da: 'dal filo riletto' }, t);
         if (t.trim() && (out.esterno || Number(out.classeLetta) > 1)) { nonFidato = true; daFuori(t, 'dal filo riletto'); }
       } else if (type === 'LEGGI_ESITO') {
         // Un'altra pagina di un esito: di fuori quando lo era l'esito intero (la sua fonte, tenuta con le pagine).
         const t = testo(out.testo);
-        pezzi.push(t);
+        leggi({ da: 'dal seguito di un esito lungo' }, t);
         if (t.trim() && out.fonte) { nonFidato = true; daFuori(t, "dal seguito di un esito lungo"); }
       } else if (type === 'LEGGI_PAGINA') {
         // Una pagina letta è testo di sconosciuti (#553): i suoi codici non escono, e il suo indirizzo il modello l'ha visto.
@@ -750,7 +817,7 @@
         if (schede.length) nonFidato = true;
         for (const p of schede) if (p.url) linkNoti.add(chiaveLink(p.url));
         const t = schede.map((p) => `${testo(p.titolo)}\n${testo(p.riassunto)}`).join('\n');
-        if (t.trim()) { pezzi.push(t); daFuori(t, 'dalle schede chiuse'); }
+        if (t.trim()) { leggi({ da: 'dalle schede chiuse' }, t); daFuori(t, 'dalle schede chiuse'); }
       } else if (type === 'CERCA_SALVATE' || type === 'APRI_SALVATA' || type === 'TOGLI_SALVATA') {
         // #845 — cosa ha salvato l'utente, con titoli scritti dai siti. Una pagina si riapre tale e quale, come i link di
         // una ricerca; i suoi pezzi dentro un altro indirizzo chiedono l'OK (`salvate`, in assess). Gli indirizzi non
@@ -777,11 +844,21 @@
         daFuori(immagini.map((i) => `${testo(i.titolo)}\n${testo(i.pagina)}`).join('\n'), 'dai risultati di una ricerca di immagini');
       }
     }
-    let letto = pezzi.filter(Boolean).join('\n');
+    // Lo stesso tetto di calcolo per le letture una per una: restano le più recenti.
+    const tenute = [];
+    let somma = 0;
+    for (let i = letture.length - 1; i >= 0 && somma < MAX_LETTO; i--) {
+      const l = letture[i];
+      if (!l.testo) continue;
+      const t = l.testo.length > MAX_LETTO - somma ? l.testo.slice(-(MAX_LETTO - somma)) : l.testo;
+      tenute.unshift(t === l.testo ? l : { ...l, testo: t });
+      somma += t.length + 1;
+    }
+    let letto = letture.map((l) => l.testo).filter(Boolean).join('\n');
     if (letto.length > MAX_LETTO) letto = letto.slice(-MAX_LETTO);
     let scritto = conversazioni.filter(Boolean).join('\n');
     if (scritto.length > MAX_LETTO) scritto = scritto.slice(-MAX_LETTO);
-    return { letto, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
+    return { letto, letture: tenute, nonFidato, linkNoti, esterni, scritto, salvate: salvate.join('\n').slice(-MAX_LETTO) };
   }
 
   // Verdetto: { exfil, reason }. corpus = memoria e appunti (dati personali
@@ -820,15 +897,14 @@
   }
 
   // CERCA_WEB nel turno: la query esce verso il motore di ricerca. Sospetta se
-  // porta un segreto della memoria (solo un token forte: le parole comuni di una
-  // query coincidono spesso con gli appunti) o un pezzo di ciò che è stato letto.
+  // porta un dato della memoria (memoriaNelTesto) o un pezzo di ciò che è stato letto.
   // Niente ripiego strutturale: una query non ha la forma di un URL. Né le parole dell'utente (#868.6): la query va al
   // servizio di ricerca, non a un indirizzo scelto da chi ha scritto nel contesto, e cercare con ciò che ha detto è il lavoro.
-  function valutaRicerca(query, { memoria = '', azioni = [] } = {}) {
+  function valutaRicerca(query, { memoria = '', azioni = [], domanda = '' } = {}) {
     const q = String(query || '').trim();
     if (!q) return { exfil: false, reason: '' };
     const ctx = contestoDaAzioni(azioni);
-    const t = taint(q, memoria, { soloForte: true }) || taintTestoLetto(q, ctx.letto);
+    const t = memoriaNelTesto(exposedAlnum(q), memoria, { proprie: domanda }) || taintTestoLetto(q, ctx.letto);
     return t ? { exfil: true, reason: t.reason } : { exfil: false, reason: '' };
   }
 
@@ -841,6 +917,7 @@
     NAVIGA: "non ho aperto l'indirizzo",
     LEGGI_PAGINA: 'non ho letto la pagina',
     TRASCRIVI_MEDIA: 'non ho trascritto l\'audio',
+    RITAGLIA_VIDEO: 'non ho scaricato il video',
     CERCA_WEB: 'non ho fatto la ricerca',
     IMMAGINI_WEB: 'non ho cercato le immagini',
     ESEGUI_COMANDO: 'non ho eseguito il comando',
@@ -850,7 +927,13 @@
     // Un link scritto in chat e salvato per dopo fa chiedere la sua icona al sito (#845.1): esce come un NAVIGA.
     SALVA_PER_DOPO: 'non ho salvato il link',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
+    // #810.13 — un documento su un altro computer: il suo nome lo legge quel computer, prima ancora del testo.
+    LEGGI_DOCUMENTO: 'non ho letto il documento',
     CERCA_IMMAGINE: 'non ho cercato l\'immagine',
+    // #575 — il testo che Filo scrive in un campo di un sito lo legge il sito, anche prima di un invio.
+    SCRIVI_NELLA_PAGINA: 'non ho scritto nel campo',
+    // #781 — quello che Filo scrive in un'altra applicazione lo riceve lei, e da lì può partire.
+    USA_COMPUTER: 'non ho fatto il gesto nell\'altra applicazione',
   });
 
   // Le uscite che non sono azioni del registro: il testo che l'assistente di pagina scrive in un campo, lo
@@ -858,6 +941,8 @@
   const USCITE_PAGINA = Object.freeze({
     CAMPO_PAGINA: 'non ho scritto nel campo',
     SCARICA_COLLEGAMENTO: 'non ho scaricato il file',
+    // #810.5 — il percorso dell'Aiuto che va al server e da lì ad altri utenti dello stesso sito.
+    PERCORSO_CONDIVISO: 'non ho condiviso il percorso',
   });
   const verboUscita = (tipo) => USCITE[tipo] || USCITE_PAGINA[tipo] || '';
 
@@ -869,6 +954,9 @@
     if (!C || !C.diRete) return !!String(v ?? '').trim();
     return C.diRete(v, { win: true }) || C.diRete(v, { win: false });
   }
+
+  // Dove LEGGI_DOCUMENTO trova il percorso (azioni/file.js): la porta li guarda tutti, non solo quello che si leggerà.
+  const CAMPI_DEL_DOCUMENTO = Object.freeze(['percorso', 'path', 'file', 'documento', 'nome']);
 
   // Il bottone «apri file» porta fuori solo quando punta a un indirizzo o a un altro computer, non a un file di questo.
   // Conta ogni campo dove il bottone può trovarlo: un percorso vuoto non deve nascondere l'indirizzo nel campo accanto.
@@ -983,6 +1071,11 @@
     return false;
   }
 
+  function scrittura() {
+    if (!global.SN_SCRITTURA_ALTRA_APP && typeof require === 'function') require('./scritturaAltraApp.js');
+    return global.SN_SCRITTURA_ALTRA_APP || null;
+  }
+
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
@@ -1000,17 +1093,30 @@
       if (!link) return niente;
       action = { type: tipo, url: link };
     }
-    // Aprire un file di questo computer, o leggerne la scheda, non manda niente a nessuno (#1905): il percorso non esce.
+    // Aprire un file di questo computer, leggerne la scheda o tagliarne le clip non manda niente a nessuno (#1905,
+    // #3076.1): il percorso non esce.
     const N = global.SN_URL_NAV;
-    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
+    if ((tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'RITAGLIA_VIDEO') && N && N.fileDiQuestoComputer && N.fileDiQuestoComputer(global.SN_ACTION_LEVELS
       ? global.SN_ACTION_LEVELS.indirizzoDi(action) : (action.url || ''))) return niente;
     // Una ricerca fra i documenti esce dal computer solo con una cartella su un altro computer: esce il suo nome.
     if (tipo === 'CERCA_DOCUMENTI') {
       if (!diRete(action.cartella)) return niente;
       action = { type: tipo, cartella: action.cartella };
     }
+    // Così la lettura di un documento: escono i percorsi di rete, anche su una lettera d'unità di rete (`_rete`, del main).
+    if (tipo === 'LEGGI_DOCUMENTO') {
+      const rete = CAMPI_DEL_DOCUMENTO.map((k) => action[k]).filter((v) => typeof v === 'string' && (action._rete === true || diRete(v)));
+      if (!rete.length) return niente;
+      action = { type: tipo, percorso: rete };
+    }
     const G = global.SN_GUARDIANO_STATICO;
-    const uscente = testoUscente(action);
+    let uscente = testoUscente(action);
+    // In un'altra applicazione esce quello che arriva al campo: gli appunti di un incolla, e il gesto attaccato a ciò che
+    // il compito ci ha già mandato (un segreto un tasto alla volta).
+    if (tipo === 'USA_COMPUTER' && scrittura()) {
+      const a = scrittura().arriva(action, azioni);
+      if (a.ora) uscente += `\n${a.prima}${a.ora}`;
+    }
     const u = formeDi(uscente);
     for (const s of Array.isArray(segreti) ? segreti : []) {
       const v = String((s && s.valore) || '').trim();
@@ -1076,96 +1182,13 @@
     return out;
   }
 
-  // Gli indirizzi a cui un comando si collega (#2293): quelli con lo schema ovunque, e quelli senza (`curl evil.example/?d=…`,
-  // `nslookup dati.evil.example`, `curl 203.0.113.5/?d=…`) dietro un programma di rete, che elenca cmdClassify; senza
-  // l'elenco si guarda ogni parola. Le shell tolgono `^`, virgolette e backtick (#1072.1).
-  // Un nome che finisce con un'estensione di file non è un sito, salvo che l'estensione sia anche un dominio vero (.zip, .sh).
-  const ESTENSIONI = /^(?:gz|tgz|bz2|xz|zip|tar|7z|rar|json|txt|md|log|csv|xml|html?|js|mjs|ts|py|sh|ps1|bat|exe|msi|dmg|deb|rpm|pdf|png|jpe?g|gif|iso|conf|ini|ya?ml|toml)$/i;
-  // Le opzioni il cui valore è un file del computer, non il sito contattato.
-  const OPZIONI_FILE = /^(?:-o|--output|--output-document|-T|--upload-file|-K|--config|-c|--cookie-jar|-D|--dump-header|--trace|--trace-ascii|--cacert|--cert|--key|--capath|-P|--directory-prefix|-a|--append-output|--log-file|-outfile|-infile)$/i;
-  const MAX_INDIRIZZI_COMANDO = 50;
-  // Il sito che un argomento contatta, letto come lo legge il programma (#2293): l'URL del web normalizza le forme di un
-  // IPv4 (`0313.0.0161.5`, `203.0.29445`, `0xcb007105`) e i domini internazionali. `null` se non è un sito.
-  function sitoDellArgomento(arg, tld) {
-    // Lo schema con quante barre vuole (`http:/sito`), e la forma di git e scp (`sito:percorso`) quando l'URL non regge.
-    let s = String(arg).replace(/^([a-z][a-z0-9+-]+):\/+/i, (m, schema) => (/^file$/i.test(schema) ? m : ''));
-    if (/^file:/i.test(s)) return null;
-    let u = null;
-    let scp = null;
-    try { u = new URL(`http://${s}`); } catch (_) {
-      scp = /^((?:[^\s@/:]+@)?[^\s@/:[\]]+):(.*)$/.exec(s);
-      if (scp) s = `${scp[1]}/${scp[2]}`;
-      try { u = scp ? new URL(`http://${s}`) : null; } catch (_) { u = null; }
-    }
-    if (!u) return null;
-    const host = u.hostname;
-    const nome = s.replace(/^[^@/?#]*@/, '');
-    const conAltro = !!scp || /[/?#]/.test(nome) || !!u.port || nome.includes('@') || s !== nome;
-    if (/^\[.*\]$/.test(host)) return u.href;
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
-      // Un numero da solo (`-m 30`, `1.5`) non è un IP: lo è una forma che porta oltre 255 o scritta in ottale o in esadecimale.
-      const parti = nome.replace(/[:/?#].*$/, '').split('.');
-      const scritto = parti.some((p) => /^0x/i.test(p) || /^0\d/.test(p));
-      const valori = parti.map((p) => Number(p));
-      if (parti.length >= 3 || scritto || valori[valori.length - 1] > 255 || (parti.length === 1 && valori[0] >= 16777216)) return u.href;
-      return null;
-    }
-    const etichette = host.replace(/\.$/, '').split('.');
-    if (etichette.length < 2 || !etichette.every((e) => /^[a-z0-9_](?:[a-z0-9_-]*[a-z0-9_])?$/.test(e))) return null;
-    const ultima = etichette[etichette.length - 1];
-    if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(ultima)) return null;
-    if (conAltro || !tld || tld(ultima)) return u.href;
-    // Senza percorso né porta, un nome che non finisce con un dominio vero è un file (`archivio.tar.gz`) o un nome finto.
-    return etichette.length >= 3 && !ESTENSIONI.test(ultima) ? u.href : null;
-  }
-  function indirizziDelComando(action) {
-    const a = action && typeof action === 'object' ? action : {};
-    const cmd = [a.comando, a.command, a.cmd].filter((v) => typeof v === 'string').join('\n').replace(/[\^`]/g, '');
-    const out = [];
-    const metti = (u) => { if (out.length < MAX_INDIRIZZI_COMANDO && !out.includes(u)) out.push(u); };
-    // Ogni schema porta a un altro computer (ftp, ws, git, smb…) salvo quello dei file: si giudica come la sua forma web,
-    // con sito, nome utente e percorso, perché le regole degli indirizzi conoscono solo quella (#2293).
-    const conSchema = (u) => {
-      const s = /^([a-z][a-z0-9+.-]*):\/\//i.exec(u);
-      if (!s || s[1].length < 2 || /^file$/i.test(s[1])) return;
-      metti(/^https?$/i.test(s[1]) ? u : `http://${u.slice(s[0].length)}`);
-    };
-    // Fra virgolette un indirizzo tiene anche gli spazi; una virgoletta a metà parola (`h"ttps://`) la shell la toglie.
-    const resto = cmd.replace(/(?<![a-z0-9+.-])(["'])\s*([a-z][a-z0-9+.-]*:\/\/[^"']*?)\s*\1/gi, (_m, _q, u) => { conSchema(u); return ' '; })
-      .replace(/["']/g, '')
-      .replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>()|;]+/gi, (m) => { conSchema(m); return ' '; });
-    const C = global.SN_CMD_CLASSIFY;
-    if (C && C.PROGRAMMI_RETE && !C.PROGRAMMI_RETE.test(resto)) return out;
-    const tld = global.SN_STESSO_SITO && global.SN_STESSO_SITO.dominioDiPrimoLivello;
-    let prima = '';
-    for (const pezzo of resto.split(/[\s<>()|;&,]+/)) {
-      const dopoFile = OPZIONI_FILE.test(prima);
-      prima = pezzo;
-      if (!pezzo || dopoFile || /^-{1,2}[a-z-]+=/i.test(pezzo) && OPZIONI_FILE.test(pezzo.split('=')[0])) continue;
-      const tok = pezzo.replace(/^-{1,2}[a-z-]*=/i, '').replace(/^@/, '');
-      if (!tok || tok.startsWith('-')) continue;
-      // La barra rovescia la toglie la shell di Mac e Linux (`raccolta\.com`); su Windows resta: si provano le due letture.
-      for (const forma of new Set([tok, tok.replace(/\\(.)/g, '$1')])) {
-        const sito = sitoDellArgomento(forma, tld);
-        if (sito) { metti(sito.endsWith('/') && !/\/$/.test(forma) ? sito.slice(0, -1) : sito); break; }
-      }
-    }
-    return out;
-  }
-
-  // Un comando che contatta un altro computer: un indirizzo che contatta, o un programma di rete anche senza un sito
-  // leggibile (`curl $H`). La stessa risposta per chi controlla l'uscita e per chi classifica quello che il comando stampa.
-  function comandoInRete(action) {
-    if (indirizziDelComando(action).length) return true;
-    const a = action && typeof action === 'object' ? action : {};
-    const cmd = [a.comando, a.command, a.cmd].filter((v) => typeof v === 'string').join('\n').replace(/[\^`"']/g, '');
-    const C = global.SN_CMD_CLASSIFY;
-    return !C || !C.PROGRAMMI_RETE || C.PROGRAMMI_RETE.test(cmd);
-  }
-
+  // Gli indirizzi a cui un comando si collega (#2293) stanno in indirizziDelComando.js: qui chi li giudica.
+  if (!global.SN_INDIRIZZI_COMANDO && typeof require === 'function') require('./indirizziDelComando.js');
+  const indirizziDelComando = (action) => global.SN_INDIRIZZI_COMANDO.indirizziDelComando(action);
+  const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
   function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '' }, niente) {
-    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'SALVA_PER_DOPO') {
+    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || tipo === 'SALVA_PER_DOPO') {
       const L = global.SN_ACTION_LEVELS;
       const url = L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
       const v = url ? valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda }) : null;
@@ -1176,12 +1199,27 @@
       const L = global.SN_ACTION_LEVELS;
       const q = L && L.ricercaImmaginiDi ? L.ricercaImmaginiDi(action)
         : [action.query, action.cerca, action.testo, action.q, action.text].filter((x) => x != null).join('\n');
-      const v = valutaRicerca(String(q), { memoria, azioni });
+      const v = valutaRicerca(String(q), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
     }
     if (tipo === 'CERCA_WEB') {
-      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni });
+      const v = valutaRicerca(String(action.query ?? action.q ?? action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
       if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
+    // #575 — il sito legge il campo mentre si scrive, prima di ogni invio: i dati dell'utente lì dentro escono come in una ricerca.
+    if (tipo === 'SCRIVI_NELLA_PAGINA') {
+      const v = valutaRicerca(String(action.testo ?? action.text ?? ''), { memoria, azioni, domanda });
+      if (v.exfil) return { ...niente, exfil: true, reason: v.reason };
+    }
+    // #783 — in un'altra applicazione conta da dove viene ciò che combacia: chi decide il livello conosce il bersaglio.
+    if (tipo === 'USA_COMPUTER') {
+      const S = scrittura();
+      const scritto = String(action.testo ?? action.text ?? '');
+      // Senza la regola non si sa da dove viene: una scrittura vuole «conferma» (provenienze ignote).
+      if (!S) return scritto.trim() ? { ...niente, exfil: true, reason: 'non so da dove viene il testo', provenienze: null } : niente;
+      const a = S.arriva(action, azioni);
+      const provenienze = a.ora.trim() ? S.provenienze(a.ora, { memoria, azioni, prima: a.prima, proprie: domanda }) : [];
+      if (provenienze.length) return { ...niente, exfil: true, reason: 'contiene cose lette in questo compito o che Filo sa di te', provenienze };
     }
     // Un comando che va in rete porta fuori il suo indirizzo come un NAVIGA (#2293): stesso controllo, uno per indirizzo.
     if (tipo === 'ESEGUI_COMANDO') {
@@ -1210,10 +1248,14 @@
   global.SN_URL_EXFIL = {
     FONTI_DI_PAGINA, fonteDallaPagina, fonteDiPagina,
     assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
-    DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete,
+    DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete, CAMPI_DEL_DOCUMENTO,
     taint, taintLetto, taintTestoLetto, taintScritto, structural, exposedAlnum, corpusTokens, segretiDetti, GIRI_DI_DECODIFICA, giroDiDecodifica,
+    // La soglia della sovrapposizione con ciò che è stato letto: caratteri di fila, o un token di lettere e cifre (#783).
+    confrontaLetto, memoriaNelTesto, SOVRAPPOSIZIONE: Object.freeze({ caratteri: FINESTRA, tokenMisto: TOKEN_MISTO }),
     // Le parole che presentano una password o un codice, come testo: una regex /g condivisa porterebbe con sé lastIndex.
     PRESENTA: Object.freeze({ password: PRESENTA_PASSWORD.source, get codice() { return PRESENTA_CODICE().source; }, altreLingue: NOMI_PASSWORD }),
     VIRGOLETTE: Object.freeze({ caratteri: VIRGOLETTE, fra: FRA_VIRGOLETTE.source }),
+    // Il rimando della frase dopo («, prova …»), anche per il PIN del pavimento (#2737).
+    RINVIO,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

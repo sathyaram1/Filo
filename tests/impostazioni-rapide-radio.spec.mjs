@@ -89,7 +89,7 @@ test('il riquadro della voce e la carta sono lo stesso interruttore: acceso da u
   const page = await home(app);
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   // Dal riquadro della voce (la strada che già c'era) si spegne: la carta lo sa.
-  await voce(page, 'bluetooth').click();
+  await voce(page, 'bluetooth').click({ button: 'right' });
   await page.locator('.dash-sis-box .sn-select-option', { hasText: /Spegni/ }).first().click();
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'false', { timeout: 5_000 });
   await page.keyboard.press('Escape');
@@ -127,7 +127,8 @@ test('dopo una pausa, collegati al Wi-Fi: l\'interruttore è acceso come la voce
   await expect(voce(page, 'rete')).toHaveAttribute('aria-label', /^Collegato al Wi-Fi/, { timeout: 10_000 });
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'mixed');
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true');
-  await voce(page, 'rete').click();
+  // #2400 — il clic apre l'app Wi-Fi: il riquadro rapido è al tasto destro.
+  await voce(page, 'rete').click({ button: 'right' });
   await expect(page.locator('.dash-sis-box .sn-select-option', { hasText: 'Spegni il Wi-Fi' })).toBeVisible();
   await page.keyboard.press('Escape');
   await pastiglia(page, 'wifi').click();

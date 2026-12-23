@@ -183,7 +183,10 @@
     const box = nodo('div', 'mg-rc-rapporto');
     const aperto = stato.rapporti.has(r.id);
     const chi = p.compitoId ? ` di ${p.compitoId}` : '';
-    const b = nodo('button', 'mg-rc-rapporto-apri', `Rapporto${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`, 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
+    // Un parziale (#2303.1) è il punto di una corsa ancora al lavoro o fermata a metà, non il suo esito.
+    const nome = p.parziale === true ? 'Rapporto parziale' : 'Rapporto';
+    const b = nodo('button', 'mg-rc-rapporto-apri', `${nome}${chi}${p.scrittoIl ? ` · ${R.quandoTesto(p.scrittoIl)}` : ''}`,
+      p.parziale === true ? 'Dove era arrivata l’ultima istanza: la prossima riparte da qui' : 'Cosa ha fatto l’ultima istanza e da dove riparte la prossima');
     b.type = 'button';
     b.dataset.azione = 'rapporto';
     b.setAttribute('aria-expanded', aperto ? 'true' : 'false');
@@ -300,8 +303,8 @@
 
   /** La stima accanto al tetto: quanto costa di solito una corsa, e al mese con la cadenza scelta. */
   function stimaTesto(t, giorni) {
-    const regola = 'Oltre il tetto la corsa si ferma e non riparte. Vuoto: il doppio della mediana delle ultime corse.';
-    if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita ancora: finché non ne finisce una, il tetto automatico non c’è.`;
+    const regola = `Oltre il tetto la corsa si ferma e la prossima riparte dal suo rapporto parziale. Vuoto: il doppio della mediana delle ultime corse finite col rapporto, mai meno della più cara di loro né di ${dollari(R.TETTO_COSTO.minimo)}.`;
+    if (!t || !(Number(t.corse) > 0)) return `${regola} Nessuna corsa finita col rapporto ancora: finché non ne finisce una, il tetto automatico non c’è.`;
     return `${regola} Una corsa costa di solito ${dollari(t.mediana)} (mediana di ${t.corse}), circa ${dollari(Math.round(alMese(t, giorni)))} al mese.`;
   }
 
@@ -402,7 +405,7 @@
     });
     tetto.className = 'mg-auto-number mg-rc-tetto-campo';
     const stima = nodo('span', 'mg-rc-tetto-stima', cur && cur.tetto && cur.tetto.corse > 0
-      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita ancora');
+      ? `di solito ${dollari(cur.tetto.mediana)} a corsa, circa ${dollari(Math.round(alMese(cur.tetto, v.giorni)))} al mese` : 'nessuna corsa finita col rapporto ancora');
     scelte.append(
       scelta('Ambito', ambito, 'Cosa può fare l’agente: l’elenco degli ambiti è in fondo alla scheda'),
       scelta('Urgenza', urgenza, K.urgenzaAiuto(stato.scala)),

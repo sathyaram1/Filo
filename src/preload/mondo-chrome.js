@@ -12,28 +12,30 @@ function buildSource() {
   try {
     ${PULISCI}
     var FP = Function.prototype, prev = FP.toString, originali = new WeakMap();
+    // Prese adesso: un apply o un get riscritti dalla pagina vedrebbero ogni toString (#1439).
+    var R = Reflect.apply, oGetW = WeakMap.prototype.get, oSetW = WeakMap.prototype.set, protoDi = Object.getPrototypeOf;
     // Google respinge un browser con le API ritoccate: ogni funzione di Filo si presenta come quella nativa, e la
     // catena di toString regge le altre maschere di Filo (menu-del-sito.js), prima o dopo di questa.
     // Metodi, non funzioni: le native non hanno «prototype» e non si costruiscono, e la pagina lo controlla.
     // Una funzione di un altro riquadro la racconta il toString del suo riquadro (regola gemella in riquadri-vuoti.js).
     var toString = ({ toString() {
       try {
-        var o = originali.get(this); if (typeof o === 'string') return o;
+        var o = R(oGetW, originali, [this]); if (typeof o === 'string') return o;
         if (!o && typeof this === 'function') {
-          try { var casa = Object.getPrototypeOf(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== toString) return casa.toString.call(this); } catch (e) {}
+          try { var casa = protoDi(this); if (typeof casa === 'function' && casa !== FP && casa.toString !== toString) return R(casa.toString, this, []); } catch (e) {}
         }
-        return prev.apply(o || this, arguments);
+        return R(prev, o || this, arguments);
       } catch (e) { throw pulisci(e); }
     } }).toString;
-    originali.set(toString, prev);
+    R(oSetW, originali, [toString, prev]);
     FP.toString = toString;
     function nativa(fn, nome, orig) {
       var m = fn;
       try {
-        m = ({ [nome]() { try { return fn.apply(this, arguments); } catch (e) { throw pulisci(e); } } })[nome];
+        m = ({ [nome]() { try { return R(fn, this, arguments); } catch (e) { throw pulisci(e); } } })[nome];
         Object.defineProperty(m, 'length', { value: orig ? orig.length : 0, configurable: true });
       } catch (e) {}
-      originali.set(m, orig || ('function ' + nome + '() { [native code] }'));
+      R(oSetW, originali, [m, orig || ('function ' + nome + '() { [native code] }')]);
       return m;
     }
     var CC = typeof CredentialsContainer === 'function' && CredentialsContainer.prototype;

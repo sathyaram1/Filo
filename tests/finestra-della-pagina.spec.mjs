@@ -451,12 +451,14 @@ test('«paga» col prezzo su fondo bianco, ridisegnato dal sito dopo il clic sul
 });
 
 // #737.16 — dov'è «paga» lo dice l'elemento a cui il sito lega il clic, non come impagina l'etichetta o il pulsante.
-async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = false, ridisegna = false }) {
+// `ritardo`: il negozio apre il pagamento un attimo dopo il clic, prima registra l'ordine (#737.17).
+async function legatoAlPulsante(app, openTab, testServer, { pulsante, barra = false, ridisegna = false, ritardo = 0, poi = '' }) {
   const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
   const box = barra ? '<div id="barra" style="width:400px;padding:30px;background:#f3ece4;text-align:center"><div id="box"></div></div>' : '<div id="box"></div>';
+  const apri = `w=window.open(${JSON.stringify(dest)},'pagamento')`;
   const page = await openTab(testServer.html(`<title>NEGOZIO</title>${box}${testo}
     <script>var w=null;function disegna(){document.getElementById('box').innerHTML=${JSON.stringify(pulsante)};
-      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();</script>`));
+      document.getElementById('a').addEventListener('click',function(){if(w&&!w.closed)w.focus();else ${ritardo ? `setTimeout(function(){${apri}},${ritardo})` : apri};${ridisegna ? 'setTimeout(disegna,50);' : ''}});}disegna();${poi}</script>`));
   return page;
 }
 
@@ -484,23 +486,104 @@ test('«paga» con l\'etichetta bianca scritta come un blocco, ridisegnato dal s
   await etichettaPoiBordo(app, openTab, testServer, { pulsante: aBlocco, ridisegna: true });
 });
 
-async function bordoPoiBarra(app, openTab, testServer, ridisegna) {
-  const page = await legatoAlPulsante(app, openTab, testServer, { pulsante: etichetta('display:inline-block', ''), barra: true, ridisegna });
-  await page.click('#a', { position: { x: 5, y: 5 } });
+// Aperto il pagamento col clic su `primo`, si torna al negozio e un clic su `poi` lo deve lasciare dietro.
+async function restaDietro(app, page, primo, poi) {
+  const premi = (dove) => (typeof dove === 'string' ? page.click(dove) : page.click(dove.selettore, { position: dove.position }));
+  await premi(primo);
   await expect.poll(async () => (await schede(app)).find((s) => s.titolo === 'PAGAMENTO')?.attiva, { timeout: 8000 }).toBe(true);
   await davanti(app, page.url());
   await page.waitForTimeout(400);
-  await page.click('#barra', { position: { x: 5, y: 5 } });
+  await premi(poi);
   await page.waitForTimeout(1500);
-  expect(await attiva(app), 'il clic sulla barra resta sul negozio').toBe('NEGOZIO');
+  expect(await attiva(app), 'il clic fuori da «paga» resta sul negozio').toBe('NEGOZIO');
+}
+
+async function bordoPoiBarra(app, openTab, testServer, opzioni = {}) {
+  const page = await legatoAlPulsante(app, openTab, testServer, { pulsante: etichetta('display:inline-block', ''), barra: true, ...opzioni });
+  await restaDietro(app, page, bordo, { selettore: '#barra', position: { x: 5, y: 5 } });
 }
 
 test('dopo il pagamento aperto da «paga» impaginato in riga, un clic sul margine della barra che lo contiene soltanto lo lascia dietro', async ({ app, openTab, testServer }) => {
-  await bordoPoiBarra(app, openTab, testServer, false);
+  await bordoPoiBarra(app, openTab, testServer);
 });
 
 test('dopo il pagamento aperto da «paga» impaginato in riga e ridisegnato dal sito, un clic sul margine della barra che lo contiene soltanto lo lascia dietro', async ({ app, openTab, testServer }) => {
-  await bordoPoiBarra(app, openTab, testServer, true);
+  await bordoPoiBarra(app, openTab, testServer, { ridisegna: true });
+});
+
+// #737.17 — aperto un attimo dopo il clic, «paga» lo dice ancora chi ascolta il clic, ricordato durante il clic.
+test('«paga» con l\'etichetta bianca in una fila centrata, aperto un attimo dopo il clic, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaCentrata, ritardo: 300 });
+});
+
+test('dopo il pagamento aperto un attimo dopo il clic da «paga» impaginato in riga, un clic sul margine della barra che lo contiene soltanto lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await bordoPoiBarra(app, openTab, testServer, { ritardo: 300 });
+});
+
+// Il lucchetto o il prezzo accanto all'etichetta sono pezzi di «paga», non un altro contenuto da smistare.
+const lucchetto = '<svg width="16" height="16" viewBox="0 0 16 16" style="margin-left:6px"><rect x="3" y="7" width="10" height="8" fill="#fff"/></svg>';
+const filaConAltro = (altro) => `<div id="a" style="width:240px;height:60px;padding:20px;background:#e8711c;display:flex;align-items:center;justify-content:center"><span id="s" style="background:#fff;padding:6px 12px">Paga ora</span>${altro}</div>`;
+for (const [cosa, altro] of [['un lucchetto', lucchetto], ['il prezzo', ' 39,90 €']]) {
+  for (const ritardo of [0, 300]) {
+    test(`«paga» con l'etichetta bianca in una fila centrata e accanto ${cosa}${ritardo ? ', aperto un attimo dopo il clic' : ''}, premuto prima sull'etichetta e poi sul bordo, riporta davanti il pagamento`, async ({ app, openTab, testServer }) => {
+      await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaConAltro(altro), ritardo });
+    });
+  }
+}
+
+test('col clic ascoltato dal riepilogo, «paga» con l\'etichetta bianca in una fila centrata, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await dueVolte(app, await riepilogoCheSmista(app, openTab, testServer, filaConAltro('')), 'PAGAMENTO', { primo: '#s', secondo: bordo });
+});
+
+// Un'etichetta che ascolta il clic per un suo effetto non prende il posto di «paga», anche col pagamento aperto dopo.
+test('«paga» con l\'etichetta che ascolta il clic per sé, aperto un attimo dopo il clic, premuto prima sull\'etichetta e poi sul bordo, riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await etichettaPoiBordo(app, openTab, testServer, { pulsante: filaCentrata, ritardo: 300, poi: 'document.getElementById(\'s\').addEventListener(\'click\',function(){this.dataset.n=(+this.dataset.n||0)+1;});' });
+});
+
+// #737.17 — il riepilogo che ascolta i clic e li smista lui contiene anche il totale: è un contenitore, non «paga».
+async function riepilogoCheSmista(app, openTab, testServer, pulsante = etichetta('width:240px;height:60px', '')) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  return openTab(testServer.html(`<title>NEGOZIO</title>
+    <div id="riepilogo" style="width:320px;padding:16px;background:#f3ece4"><p id="totale">Totale 39,90 euro</p>${pulsante}</div>${testo}
+    <script>var w=null;document.getElementById('riepilogo').addEventListener('click',function(e){if(!e.target.closest('#a'))return;if(w&&!w.closed)w.focus();else w=window.open(${JSON.stringify(dest)},'pagamento');});</script>`));
+}
+
+test('col clic ascoltato dal riepilogo, dopo il pagamento aperto da «paga» un clic sul totale del riepilogo lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await restaDietro(app, await riepilogoCheSmista(app, openTab, testServer), bordo, '#totale');
+});
+
+test('col clic ascoltato dal riepilogo, dopo il pagamento aperto da «paga» un clic sul margine del riepilogo lo lascia dietro', async ({ app, openTab, testServer }) => {
+  await restaDietro(app, await riepilogoCheSmista(app, openTab, testServer), bordo, { selettore: '#riepilogo', position: { x: 3, y: 3 } });
+});
+
+test('col clic ascoltato dal riepilogo, «paga» premuto prima sul bordo e poi sull\'etichetta riporta davanti il pagamento', async ({ app, openTab, testServer }) => {
+  await dueVolte(app, await riepilogoCheSmista(app, openTab, testServer), 'PAGAMENTO', { primo: bordo, secondo: '#s' });
+});
+
+// #737.17 — la «i» con la sua manina dentro «paga» mostra le commissioni e non paga, comunque il sito ascolti il clic.
+const conInfo = (tag, stile = '') => `<${tag} id="a" style="width:240px;height:60px;padding:20px;background:#e8711c;${stile}">Paga ora <span id="i" style="cursor:pointer;padding:2px 8px">i</span></${tag}>`;
+const legatoAPaga = 'document.getElementById(\'a\').addEventListener(\'click\',paga);document.getElementById(\'i\').addEventListener(\'click\',function(e){e.stopPropagation();});';
+async function infoDentroPaga(app, openTab, testServer, tag, ascolto, stile) {
+  const dest = testServer.html('<title>PAGAMENTO</title>', { pubblico: true });
+  const page = await openTab(testServer.html(`<title>NEGOZIO</title>${classico(dest)}${conInfo(tag, stile)}${testo}<script>${ascolto}</script>`));
+  await restaDietro(app, page, bordo, '#i');
+}
+
+// Quasi tutti i pulsanti fatti di riquadri hanno la manina, e la «i» la eredita: la dice il clic che tiene per sé.
+test('la «i» dentro un «paga» con la manina, col clic legato al pulsante, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', legatoAPaga, 'cursor:pointer');
+});
+
+test('la «i» con la manina dentro «paga», col clic legato al pulsante, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', legatoAPaga);
+});
+
+test('la «i» con la manina dentro «paga», col clic legato a un pulsante vero, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'button', legatoAPaga);
+});
+
+test('la «i» con la manina dentro «paga», col clic ascoltato dalla pagina, lascia il pagamento dietro', async ({ app, openTab, testServer }) => {
+  await infoDentroPaga(app, openTab, testServer, 'div', 'document.addEventListener(\'click\',function(e){if(e.target.closest(\'#a\')&&!e.target.closest(\'#i\'))paga();});');
 });
 
 // Senza sfondo né bordo il pulsante lo dicono la manina del puntatore o il tasto Tab: icona e parola sono lo stesso.

@@ -2,7 +2,8 @@
 // zoom del foglio, l'Aiuto che formatta il documento. Un'app sola per tutto lo spec: il beforeEach azzera il documento
 // (localStorage, condiviso fra le schede dell'editor) e gli strumenti del pannello (nel main), come a un avvio nuovo.
 
-import { _electron as electron, expect, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

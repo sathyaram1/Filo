@@ -22,7 +22,8 @@ Ogni chiamata dura al massimo due minuti, e l'esito dice il passo dopo:
   ma il worker è ancora acceso e spende, e un worker in sottofondo sopravvive
   al giro chiuso. Ferma il worker prima di chiudere, con lo strumento TaskStop
   (caricalo con ToolSearch «select:TaskStop» se non lo vedi) e l'id che ti ha
-  dato il suo lancio; poi chiudi il giro come dopo un guasto.
+  dato il suo lancio; poi chiudi il giro come dopo un guasto. Fuori da questo
+  caso il gancio rifiuta TaskStop: un worker vivo si veglia, non si ferma.
 - **exit 1**: il comando è scritto male. Ricopialo da qui sopra col biglietto
   del worker; se esce ancora con 1, come con ogni altra uscita, chiudi il giro
   come dopo un guasto.

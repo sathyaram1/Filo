@@ -2,7 +2,7 @@
 // un avviso del main arriva all'angolo e alla carta volata nella home, le icone della barra tengono il loro nome, e la
 // cella ha la stessa misura del menu delle pagine anche dopo un riavvio con le Preferenze cambiate.
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
@@ -177,7 +177,7 @@ test('le Preferenze del tasto destro restano dopo un riavvio: il menu della ling
     let { app } = await avvia();
     await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { icona: 28, colonne: 3 } }));
     await expect.poll(() => {
-      try { return /"menuIcone":\s*\{\s*"icona":\s*28,\s*"colonne":\s*3\s*\}/.test(readFileSync(join(userData, 'storage.json'), 'utf8')); } catch (_) { return false; }
+      try { return /"menuIcone":\s*\{\s*"icona":\s*28,\s*"colonne":\s*3\s*[,}]/.test(readFileSync(join(userData, 'storage.json'), 'utf8')); } catch (_) { return false; }
     }, { timeout: 10_000 }).toBe(true);
     await chiudiApp(app);
 

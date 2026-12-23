@@ -1,7 +1,8 @@
 // Lo schermo chiesto alla maniera vecchia da un riquadro vuoto che la pagina si crea e prende per indice (#1057): la
 // scheda non muore, la domanda è quella di Filo, e i permessi mai decisi si leggono «da chiedere» anche lì dentro.
 
-import { test, expect, _electron as electron } from '@playwright/test';
+import { test, expect } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { resolve, dirname } from 'node:path';
@@ -115,9 +116,10 @@ async function alClic(p, azione) {
   await p.locator('#vai').click();
 }
 
-// Chi la usa vede la stessa domanda dello schermo; anche scegliendo, al sito non arriva niente.
+// Chi la usa vede la stessa domanda dello schermo; anche scegliendo, al sito non arriva niente. Nel contenitore la domanda
+// arriva dopo circa dieci secondi: X non ha un gestore delle finestre, e le finestre tornate vuote si richiedono (#778.4).
 async function scegliLoSchermo(cosa) {
-  await expect(barra(), cosa).toBeVisible({ timeout: 10_000 });
+  await expect(barra(), cosa).toBeVisible({ timeout: 25_000 });
   const fonte = barra().locator('.permesso-fonte[data-tipo="schermo"]');
   await expect(fonte).toBeEnabled({ timeout: 5_000 });
   await fonte.click();
@@ -230,6 +232,36 @@ test('con le notifiche concesse alla pagina, un riquadro srcdoc le ha: le legge 
   // Il «concesso» del riquadro viene da Chromium: senza il suo sì vero si leggerebbe «da chiedere».
   await alClic(p, `${SRCDOC} return 'riquadro:' + w.Notification.permission + '/' + (await w.Notification.requestPermission());`);
   await expect.poll(() => esiti.slice(1), { timeout: 10_000 }).toEqual(['riquadro:granted/granted']);
+  await expect(barra()).toBeHidden();
+});
+
+// #1726.2 — Un annuncio d'altro sito che si scrive un suo srcdoc (comune nelle pubblicità) non toglie al srcdoc della
+// pagina la domanda; e il srcdoc dell'annuncio, chiedendo, non riceve la domanda col nome della pagina.
+test('con un annuncio d\'altro sito che ha un suo srcdoc, le notifiche chieste dal srcdoc della pagina passano dalla domanda; quelle dell\'annuncio no', async () => {
+  test.setTimeout(90_000);
+  const p = await apri();
+  const annuncio = origine.replace('127.0.0.1', 'localhost') + '/annuncio';
+  await p.evaluate((src) => new Promise((ok) => {
+    const a = document.createElement('iframe');
+    a.src = src; a.addEventListener('load', ok, { once: true }); document.body.appendChild(a);
+  }), annuncio);
+  const ad = p.frames().find((f) => f.url().includes('/annuncio'));
+  await ad.evaluate(() => new Promise((ok) => {
+    const f = document.createElement('iframe'); f.id = 'suo'; f.srcdoc = '<p>annuncio</p>';
+    f.addEventListener('load', ok, { once: true }); document.body.appendChild(f);
+  }));
+  expect(p.frames().filter((f) => f.url() === 'about:srcdoc')).toHaveLength(1);
+  await alClic(p, `${SRCDOC} return 'notifiche:' + (await w.Notification.requestPermission());`);
+  await expect.poll(async () => esiti.length > 0 || await barra().isVisible(), { timeout: 10_000 }).toBe(true);
+  expect(esiti, 'il sito ha avuto la risposta senza domanda').toEqual([]);
+  await expect(barra()).toContainText('vuole mandarti notifiche', { timeout: 10_000 });
+  await expect(barra()).toContainText(new URL(origine).host);
+  await barra().getByRole('button', { name: 'Consenti', exact: true }).click();
+  await expect.poll(() => esiti.slice(), { timeout: 10_000 }).toEqual(['notifiche:granted']);
+  // Subito dopo un clic sulla pagina, il srcdoc dell'annuncio chiede: niente domanda, e il sì della pagina non è suo.
+  await alClic(p, 'return \'pagina\';');
+  const risposta = await ad.evaluate(() => document.getElementById('suo').contentWindow.Notification.requestPermission());
+  expect(risposta).not.toBe('granted');
   await expect(barra()).toBeHidden();
 });
 

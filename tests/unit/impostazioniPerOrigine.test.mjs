@@ -129,7 +129,7 @@ test('sentinella: ogni azione di Filo che la barra d\'aiuto chiede è fra quelle
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
   // La parte del prompt che vede solo l'Editor (#1433, `documentoEditorAiuto`) non arriva mai a un sito.
-  const tutto = readFileSync(join(ROOT, 'src', 'shared', 'constants.js'), 'utf8');
+  const tutto = readFileSync(join(ROOT, 'src', 'shared', 'prompts.js'), 'utf8');
   const soloEditor = /\n {4}documentoEditorAiuto: \(documento\) => \{[\s\S]*?\n {4}\},\n/.exec(tutto);
   assert.ok(soloEditor, 'la sentinella non trova più la parte del prompt dell\'Aiuto riservata all\'Editor');
   const src = tutto.replace(soloEditor[0], '\n');
@@ -415,7 +415,7 @@ test('sentinella: ogni campo letto dai siti dentro una sezione elencata campo pe
 // Un campo nuovo in una di queste sezioni non arriva ai siti finché qualcuno non
 // sceglie: nella lista se il codice dei siti lo usa, qui se resta a casa. I modelli
 // per funzione restano fuori: se ne aggiungono spesso e ai siti ne serve uno solo.
-const RESTANO_A_CASA = { tts: ['modelVoice'], featureFlags: [], tabColor: [], notifications: ['soundEnabled', 'sound', 'soundVolume'], dictation: [], menuDelSito: [], correttore: ['segnapostiWeb'] };
+const RESTANO_A_CASA = { tts: ['modelVoice'], featureFlags: [], tabColor: [], notifications: ['soundEnabled', 'sound', 'soundVolume'], dictation: ['ripulisci'], menuDelSito: [], correttore: ['segnapostiWeb'], strumentiSviluppo: [] };
 test('sentinella: ogni campo delle sezioni elencate campo per campo è stato deciso', () => {
   for (const S of SEZIONI_A_CAMPI.filter((k) => k !== 'models')) {
     assert.ok(S in RESTANO_A_CASA, `sezione ${S} elencata campo per campo senza la sua decisione qui`);

@@ -6,6 +6,8 @@ import { test, expect } from './fixtures/electron.mjs';
 import { join } from 'node:path';
 import { rmSync } from 'node:fs';
 import { paginaDelloStrato, nelMondoDiFilo, neiRiquadri, statoDi, scrivi, clicca } from './helpers/riquadri.mjs';
+import { chatAccanto, accantoAperta } from './helpers/chatAccanto.mjs';
+import { modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { confermaSopraPagina, clickConfirm } from './helpers/confirm.mjs';
 import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs';
 import * as Gesti from './helpers/gestiVeri.mjs';
@@ -212,43 +214,28 @@ test('nell\'Aiuto su un sito lo script che seleziona, scrive e cancella non tocc
 
 test('nel feedback e nella domanda della spiegazione su un sito lo script non cambia il testo: parte quello dell\'utente', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
-  await app.evaluate(async () => {
-    const C = globalThis.SN_CONST;
-    await globalThis.SN_STORAGE.updateSettings({
-      useDefaultModels: false,
-      apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.EXPLAIN_DEEP]: 'deepseek-flash', [C.ACTIONS.FOLLOWUP || 'followup']: 'deepseek-flash' },
-      modelRegistry: globalThis.SN_TEST_MODELS.registry,
-    });
-    globalThis.__spiegazioni = [];
-    const orig = globalThis.SN_PROVIDER_OPENROUTER;
-    globalThis.SN_PROVIDER_OPENROUTER = {
-      ...orig,
-      streamComplete: async ({ onDelta, messages }) => {
-        globalThis.__spiegazioni.push(JSON.stringify(messages || []));
-        onDelta('Risposta del modello.');
-        return { text: 'Risposta del modello.', usage: {} };
-      },
-    };
-  });
+  await app.evaluate(async () => { await globalThis.SN_FILO_MEMORY.setOnboarding({ done: true, ticked: [], thread: [] }); });
+  await modelloFinto(app, [{ text: 'Risposta del modello.' }]);
   const sito = await testServer.openReady(openTab, PAGINA);
 
-  // Spiegazione: la domanda dopo la risposta.
+  // Spiegazione: la domanda dopo la risposta, nella chat accanto alla pagina (#2259), fuori dal documento del sito.
   await sito.locator('#parola').dblclick();
   await app.evaluate(({ BrowserWindow }) => {
     globalThis.__filoShortcuts.dispatch('explain-selection', BrowserWindow.getAllWindows().find((w) => w._filoTabs));
   });
-  await expect.poll(async () => (await statoDi(app, sito, '.sn-popup-body'))?.testo || '', { timeout: 15_000 }).toContain('Risposta del modello');
+  const chat = await chatAccanto(app);
+  await expect(chat.locator('.dash-bubble-filo', { hasText: 'Risposta del modello' }).first()).toBeVisible({ timeout: 15_000 });
   await sito.evaluate(() => window.martella());
-  const dove = await scrivi(app, sito, '.sn-popup-input', 'e in breve?');
+  await chat.locator('#input').click();
+  await chat.keyboard.type('e in breve?');
   await sito.waitForTimeout(400);
-  expect((await statoDi(app, sito, '.sn-popup-input'))?.valore).toBe('e in breve?');
-  await dove.keyboard.press('Enter');
-  await expect.poll(() => app.evaluate(() => globalThis.__spiegazioni.length)).toBe(2);
-  const domanda = await app.evaluate(() => globalThis.__spiegazioni[1]);
-  expect(domanda).toContain('e in breve?');
-  expect(domanda).not.toContain(INTRUSO);
-  await dove.keyboard.press('Escape');
+  await expect(chat.locator('#input')).toHaveValue('e in breve?');
+  await chat.keyboard.press('Enter');
+  const conLaDomanda = async () => (await chiamateAlModello(app)).map((c) => JSON.stringify(c)).filter((c) => c.includes('e in breve'));
+  await expect.poll(async () => (await conLaDomanda()).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  for (const c of await conLaDomanda()) expect(c).not.toContain(INTRUSO);
+  await chat.locator('.dash-accanto-chiudi').click();
+  await expect.poll(() => accantoAperta(app)).toBe(false);
 
   // Feedback: scritto, incollato dal menu dell'app, inviato col clic vero.
   await nelMondoDiFilo(app, sito, () => globalThis.SN_FEEDBACK_UI.open());

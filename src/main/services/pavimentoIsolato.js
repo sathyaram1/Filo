@@ -18,7 +18,7 @@ const P = require(workerData.modulo);
 require(workerData.prove).scalda((s) => P.oscura(s));
 parentPort.on('message', ({ id, testi }) => {
   let fuori = null;
-  try { fuori = testi.map((s) => { const x = P.oscura(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
+  try { fuori = testi.map((s) => { const x = P.oscuraRicordata(s); return x === s ? null : x; }); } catch (_) { fuori = null; }
   parentPort.postMessage({ id, fuori });
 });
 `;
@@ -72,6 +72,12 @@ function nelThread(testi) {
   });
 }
 
+// Acceso dopo l'avvio (main.js), così la prima chiamata a un modello non aspetta che le regole si compilino.
+// Risponde quando il thread ha finito di scaldarsi: i messaggi li legge solo dopo.
+function prepara() {
+  return nelThread([]);
+}
+
 const pavimento = () => globalThis.SN_PAVIMENTO || require(MODULO);
 
 // Come SN_PAVIMENTO.oscuraTutto (stesso oggetto se non c'è niente da togliere), senza tenere il processo principale.
@@ -85,11 +91,11 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   let fuori = null;
   try { fuori = await thread(elenco); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
-  if (!buona) return P.oscuraTutto(valore);
+  if (!buona) return P.oscuraTutto(valore, P.oscuraRicordata);
   const mappa = new Map();
   elenco.forEach((s, i) => { if (fuori[i] !== null) mappa.set(s, fuori[i]); });
   if (!mappa.size) return valore;
   return P.oscuraTutto(valore, (s) => (mappa.has(s) ? mappa.get(s) : s));
 }
 
-module.exports = { oscuraTutto, TEMPO_MAX_MS };
+module.exports = { oscuraTutto, prepara, TEMPO_MAX_MS };

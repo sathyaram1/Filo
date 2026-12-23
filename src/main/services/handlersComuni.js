@@ -51,6 +51,18 @@ function schedeLeggibili(sender) {
   return out;
 }
 
+// Di quale finestra e scheda è una pagina trovata da `schedeLeggibili`: chi agisce e chi mostra la cercano così.
+function schedaDelWc(wc) {
+  let finestre = [];
+  try { finestre = BrowserWindow.getAllWindows(); } catch (_) {}
+  for (const w of finestre) {
+    const tm = !w.isDestroyed() && w._filoTabs;
+    const tab = tm && (tm.tabs || []).find((t) => t && t.view && t.view.webContents === wc);
+    if (tab) return { tm, tab, win: w };
+  }
+  return null;
+}
+
 // Una scheda che mostra un file del computer nella sua sessione (#1905.3): per «questa pagina» vale come un sito.
 function schedaDiFile(t) {
   return Boolean(t && /^file:/i.test(String(t.url || '')) && FileDelComputer().inSessioneDiFile(t.view && t.view.webContents));
@@ -106,6 +118,14 @@ function refreshProxyRulesAllWindows() {
   } catch (_) {}
 }
 
+// Una home nuova nella finestra di chi chiede, coi parametri dati (?evento=…): una pagina di Filo, non un'uscita.
+function apriHome(sender, parametri) {
+  const win = winOf(sender);
+  if (!win || !win._filoTabs) return false;
+  win._filoTabs.openTab(`filo://newtab/?${new URLSearchParams(parametri)}`);
+  return true;
+}
+
 module.exports = {
   Schermo,
   unUsoContato,
@@ -113,9 +133,11 @@ module.exports = {
   filoWin,
   winOf,
   schedeLeggibili,
+  schedaDelWc,
   targetWebTab,
   schedaDiFile,
   bannerDellaScheda,
   nomeDellaScheda,
   refreshProxyRulesAllWindows,
+  apriHome,
 };

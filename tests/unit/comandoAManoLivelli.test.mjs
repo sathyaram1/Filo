@@ -77,8 +77,11 @@ test('Preferenze e manifesto dicono che per il comando a mano conta chi l\'ha sc
   const { createRequire } = await import('node:module');
   const require = createRequire(import.meta.url);
   require(join(ROOT, 'src', 'shared', 'capabilities.js'));
-  const voce = globalThis.SN_CAPABILITIES.CAPABILITIES.find((c) => c.id === 'terminal-mode');
-  const prefs = corpoDa(leggi('src', 'pages', 'preferences', 'preferences.html'), '<section id="sec-terminal">', '</p>');
+  require(join(ROOT, 'src', 'shared', 'autonomia.js'));
+  const voce = globalThis.SN_CAPABILITIES.get('terminal-mode');
+  // Le frasi su cosa chiede un comando la pagina le prende da SN_AUTONOMIA (#892.6): si legge il paragrafo riempito.
+  const prefs = corpoDa(leggi('src', 'pages', 'preferences', 'preferences.html'), '<section id="sec-terminal">', '</p>')
+    .replace(/<span data-frase-terminale="(\w+)"><\/span>/g, (_, n) => globalThis.SN_AUTONOMIA.FRASI_TERMINALE[n]);
   for (const [dove, testo] of [['manifesto', voce.desc], ['Preferenze', prefs]]) {
     assert.match(testo, /conta chi ha scritto il comando, non quello che (Filo|la conversazione) ha letto/, dove);
     assert.doesNotMatch(testo, /stesse regole/, `${dove}: il comando a mano non segue la regola delle letture`);

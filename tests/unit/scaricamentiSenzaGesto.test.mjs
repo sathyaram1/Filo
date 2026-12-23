@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const require = createRequire(import.meta.url);
 const P = require('../../src/main/services/permessiPagine.js');
@@ -91,7 +92,7 @@ test('la scheda che salta da sola su siti di domini diversi non riparte da capo;
   url = 'https://scritto.example/';
   P.navigazioneDiFilo(wc);
   assert.equal(esito(wc, false, Date.now() + 1000), 'via');
-  const tabs = readFileSync(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /navigazioneDiFilo\(tab\.view\.webContents\);\s*if \(caduta \|\| this\._needsRecreate\(tab, target\)\)/, 'la barra degli indirizzi lo segna, anche quando la vista rinasce');
 });
 
@@ -127,7 +128,7 @@ test('la scheda che rinasce in una vista nuova (Privacy fra siti) tiene il conto
   P.passaScheda(dopoIlNo, scritta);
   passa(1);
   assert.equal(esito(scritta, false, Date.now()), 'via');
-  const tabs = readFileSync(new URL('../../src/main/tabs.js', import.meta.url), 'utf8');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /_recreateView\(tab, url, opts = \{\}\) \{[\s\S]{0,1200}?Permessi\.passaScheda\(vecchia, view\.webContents\)/, 'ogni vista che rinasce lo passa');
 });
 

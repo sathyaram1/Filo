@@ -147,21 +147,16 @@
   // davvero e ne prende i tassi, così la nota sulla stima va ai conti che li usano, anche in una domanda dopo.
   const INIZIO_STIMATI = 'Cambi NON aggiornati, solo indicativi';
   const RIGA_STIMATI_RE = new RegExp(`${INIZIO_STIMATI}[^\\n]*?1 EUR = ([^\\n]*?)\\.(?: |$)`, 'g');
-  const TASSO_RE = /(\d+(?:\.\d+)?) [A-Z]{3}\b/g;
+  // Con la sigla: la nota va alla conversione da una di queste valute, non a quella col cambio trovato sul web (#1801.3).
+  const TASSO_RE = /(\d+(?:\.\d+)?) ([A-Z]{3})\b/g;
   function tassiStimatiIn(cosa) {
-    const testi = typeof cosa === 'string' ? [cosa]
-      : (Array.isArray(cosa) ? cosa : []).flatMap((m) => {
-        const c = m && m.content;
-        if (typeof c === 'string') return [c];
-        return Array.isArray(c) ? c.filter((p) => p && typeof p.text === 'string').map((p) => p.text) : [];
-      });
-    const tassi = new Set();
-    for (const t of testi) {
+    const tassi = new Map();
+    for (const t of global.SN_CALC.testiDi(cosa || [])) {
       for (const riga of t.matchAll(RIGA_STIMATI_RE)) {
-        for (const [, n] of riga[1].matchAll(TASSO_RE)) tassi.add(Number(n));
+        for (const [, n, sigla] of riga[1].matchAll(TASSO_RE)) tassi.set(sigla, Number(n));
       }
     }
-    return [...tassi];
+    return [...tassi].map(([sigla, tasso]) => ({ sigla, tasso }));
   }
 
   // Mai un numero da uno a 999 con tre decimali: «1.085» o «1.080» copiati nel conto la calcolatrice non li legge

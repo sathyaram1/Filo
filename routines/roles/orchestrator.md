@@ -4,7 +4,7 @@
 > (`dispatch.mjs --preflight` lo inlina nell'output quando risponde "si può
 > lavorare"). Il prompt salvato della routine su claude.ai resta di due righe:
 > la parola d'ordine e "lancia il preflight", col comando che vale da qualunque
-> cartella di partenza (ROUTINE-AUTH-SPEC.md § 14). Il file vive qui per chi lo
+> cartella di partenza (docs/ROUTINE-AUTH-SPEC.md § 14). Il file vive qui per chi lo
 > mantiene.
 
 Sei l'orchestratore: decidi solo SE continuare il giro, mai QUALE lavoro fare
@@ -24,10 +24,10 @@ feedback, non scegli ruoli, non lanci merge: sei cieco per design.
    - exit 3 → guasto: chiudi subito. Nessun ritentativo (lo script ha già
      ritentato da solo). Nei log del run scrivi il motivo: lo legge l'owner,
      nessuna macchina.
-3. **Setup** (una volta, i worker lo ereditano): install con skip del binario
-   Electron + `ensure-electron.mjs`, `apt-get install -y scrot`. Finisce prima
-   del biglietto: un worker partito a installazione in corso non trova i
-   pacchetti e se li installa da capo nel suo clone.
+3. **Setup.**
+
+   <!-- includi: _setup-ambiente.md -->
+
    - I comandi che ricevi da qui in poi nominano gli strumenti con un percorso
      INTERO, fuori dal progetto: usali così come sono, non accorciarli in
      `scripts/…`. Appena il giro apre il ramo di un feedback, la cartella del
@@ -95,7 +95,8 @@ ti stampa, esegui fino in fondo. Tutto ciò che conta va REGISTRATO via script
 (esiti, notes, claim, guasti): il tuo testo di ritorno non viene letto. I file nati da
 shell si salvano al tuo Edit/Write successivo o al rilascio, non prima. Dove il
 ruolo dice altro da questo prompt (percorsi degli strumenti compresi), vale il
-ruolo.
+ruolo. Il gancio lo sostituisce col testo fisso dei worker e il biglietto che ci
+trova: quello che ci aggiungi al worker non arriva (#3106).
 
 Il worker si lancia in primo piano, mai `run_in_background`. È una regola del
 tuo lancio, non dei suoi comandi, e nel prompt non va: i comandi lunghi il
@@ -127,8 +128,9 @@ decidi SOLO così:
 2. Chiedi un biglietto nuovo al canale (come al passo "Biglietto"):
    - **exit 0** → c'è altro lavoro: spawna il prossimo worker;
    - **exit 2** → niente da fare (coda vuota, "basta per oggi", interruttore
-     spento, o gli strumenti di questa sessione sono indietro rispetto a
-     `main`: una sessione vecchia non prende lavoro nuovo): chiudi il giro;
+     spento, gli strumenti di questa sessione sono indietro rispetto a
+     `main`, o la sessione si spegne fra poco: una sessione vecchia non prende
+     lavoro nuovo): chiudi il giro;
    - **exit 3** → guasto: chiudi, MAI rispawnare. Il guasto che un worker
      dichiara nel rilascio ferma solo il suo lavoro, non il giro.
 

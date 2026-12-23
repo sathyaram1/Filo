@@ -90,3 +90,17 @@ test('riaperta la chat, la riga di una segnalazione inviata, rifiutata o in atte
   assert.equal(ESITO.rigaDellaVoce(ESITO.voceArchivio(vecchia)).fumetto, 'Non suona.');
   assert.equal(ESITO.rigaDellaVoce({ type: 'TIMER', esito: 'fatto', riga: 'Timer avviato' }).fumetto, undefined);
 });
+
+test('il modello legge quanti allegati sono partiti con la segnalazione, anche riaperta la chat (#1830.1)', () => {
+  const letto = (output, resto = { _executed: true }) => {
+    const salvata = JSON.parse(JSON.stringify(ESITO.voceArchivio({ ...base, testo: 'Non suona.', ...resto, _output: output })));
+    return ESITO.perModello([ESITO.voceArchivio(salvata)]);
+  };
+  assert.match(letto({ allegati: 0 }), /fatta: Segnalazione inviata · Timer muto \(partita senza allegati\)/);
+  assert.match(letto({ allegati: 1 }), /\(partita con 1 allegato\)/);
+  assert.match(letto({ allegati: 3, allegatiNonSaliti: ['a.txt'] }), /\(partita con 2 allegati; non caricati: a\.txt\)/);
+  assert.match(letto({ allegati: 1, allegatiNonSaliti: ['a\nb.txt'] }), /\(partita senza allegati; non caricati: a b\.txt\)/);
+  // Nessun allegato indicato: niente da dire. Non partita: il conto non c'è.
+  assert.doesNotMatch(letto({ id: 'fb-1' }), /allegat/);
+  assert.doesNotMatch(letto({ allegati: 1, error: 'problema di rete' }, { _executed: false }), /allegat/);
+});

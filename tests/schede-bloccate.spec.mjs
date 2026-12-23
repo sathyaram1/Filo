@@ -1,7 +1,7 @@
 // #2086 — blocca una scheda dal tasto destro della linguetta: la pulizia e le chiusure in blocco chieste a Filo la
 // lasciano e lo dicono, chiusa per numero costa una conferma, il lucchetto al posto della X la sblocca (#2779), clic
 // centrale e Ctrl+W non la chiudono e offrono «Sblocca e chiudi», e il blocco torna dopo un riavvio. La logica del gestore: tests/unit/schedeBloccate.test.mjs.
-import { _electron as electron } from '@playwright/test';
+import { electron } from './helpers/electronAlTurno.mjs';
 import { rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';

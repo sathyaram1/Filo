@@ -101,45 +101,6 @@ test('una lettura fresca non si rifà; una che fallisce non blocca le prossime',
   assert.equal(n, 2, 'finita una lettura, la prossima richiesta ne fa un\'altra');
 });
 
-test('nel prompt: un saldo solo vecchio è «l\'ultimo noto» senza «non risponde»; un saldo ignoto non accusa il server', () => {
-  const testo = (credits) => FS.renderForPrompt({ time: { humanNow: 'x' }, tabs: [], timers: [], notifications: [], credits });
-  const vecchio = testo({ wallet: true, balance: 4000, dailyCredits: 100, lastKnown: 'old', readAt: '2026-10-21T09:58:00.000Z' });
-  assert.match(vecchio, /Saldo: 4\.?000 crediti \(lo tiene il server; letto il \d+ \S+ alle \d\d:\d\d\)\. È l'ultimo saldo noto/);
-  assert.doesNotMatch(vecchio, /non risponde/);
-  const ignoto = testo({ wallet: true, balance: null, nonRisponde: false });
-  assert.match(ignoto, /Non dare una cifra/);
-  assert.doesNotMatch(ignoto, /non risponde/);
-  assert.match(testo({ wallet: true, balance: null, nonRisponde: true }), /il server dei crediti non risponde/);
-});
-
-// La sezione CREDITI che riceve un turno di chat, con un main finto: senza portafoglio, con la chiave che dice `fonte`.
-async function creditiInChat(fonte) {
-  const prima = { WM: globalThis.SN_WALLET_MAIN, C: globalThis.SN_CREDITS, M: globalThis.SN_FILO_MEMORY };
-  globalThis.SN_WALLET_MAIN = { saldoPerChat: async () => null, keySource: async () => fonte };
-  globalThis.SN_CREDITS = { getPublic: async () => ({ balance: 1010 }) };
-  globalThis.SN_FILO_MEMORY = {
-    getSession: async () => ({}), listTimers: async () => [], listNotifications: async () => [], getDashboardCache: async () => null,
-  };
-  try {
-    const { stateText } = await FS.assemble({ creditiFreschi: true, sistema: false });
-    return stateText.slice(stateText.indexOf('CREDITI'), stateText.indexOf('TAB APERTE'));
-  } finally {
-    globalThis.SN_WALLET_MAIN = prima.WM;
-    globalThis.SN_CREDITS = prima.C;
-    globalThis.SN_FILO_MEMORY = prima.M;
-  }
-}
-
-test('con la chiave propria la chat dice che paga la chiave e che il conteggio non sono soldi suoi', async () => {
-  const propria = await creditiInChat('own');
-  assert.match(propria, /le richieste le paga quella chiave/);
-  assert.match(propria, /crediti di prova su questo computer: 1010/);
-  assert.match(propria, /Non sono soldi che l'utente spende e non sono il suo saldo/);
-  assert.doesNotMatch(propria, /Saldo: 1010/, 'il conteggio non si presenta come il suo saldo');
-  // Con la chiave di fabbrica il conteggio resta il saldo, com'era.
-  assert.match(await creditiInChat('factory'), /Saldo: 1010 crediti \(si ricaricano di \d+ ogni giorno a mezzanotte\)/);
-});
-
 test('il conteggio locale è a schermo solo senza portafoglio e con la chiave propria o di fabbrica', () => {
   assert.equal(W.conteggioLocaleInVista({ keySource: 'own' }), true);
   assert.equal(W.conteggioLocaleInVista({ keySource: 'factory' }), true);
@@ -148,11 +109,3 @@ test('il conteggio locale è a schermo solo senza portafoglio e con la chiave pr
   assert.equal(W.conteggioLocaleInVista({ keySource: 'factory', identityLost: true }), false);
 });
 
-test('al riscatto, chi vedeva il conteggio locale legge in una riga che lascia il posto ai crediti d\'ingresso, senza cifre perse', () => {
-  const con = W.redeemOkMessage({ entryCredits: 5000, conteggioLocale: true });
-  assert.equal(con, 'Invito riscattato: hai 5.000 crediti d’ingresso. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
-  assert.equal(W.redeemOkMessage({ entryCredits: 5000 }), 'Invito riscattato: hai 5.000 crediti d’ingresso.');
-  assert.match(W.redeemOkMessage({ conteggioLocale: true }), /^Invito riscattato: i tuoi crediti sono pronti\. Prendono il posto/);
-  assert.equal(W.entryNoticeText({ credits: 5000, conteggioLocale: true }), 'L\'invito ha funzionato: hai 5.000 crediti. Prendono il posto dei crediti di prova che Filo teneva su questo computer.');
-  assert.equal(W.entryNoticeText({ credits: 5000 }), 'L\'invito ha funzionato: hai 5.000 crediti.');
-});

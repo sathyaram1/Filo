@@ -11,6 +11,7 @@ import { dirname, join, relative } from 'node:path';
 import vm from 'node:vm';
 import nodeUrl from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { sorgenteSchede } from '../helpers/sorgenteSchede.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -74,8 +75,8 @@ test('ci sono tutti i content script che page-preload.js carica', () => {
 
 test('i fogli che i pannelli chiusi dei content script leggono viaggiano nel pacchetto', () => {
   const nomi = new Set(readdirSync(join(ROOT, 'src', 'styles')));
-  // I riquadri leggono l'elenco unico degli strati, che sta in filoUi.js.
-  for (const f of ['src/content/menu.js', 'src/shared/filoUi.js']) {
+  // I riquadri leggono l'elenco unico degli strati, che sta in filoUi.js; il menu non ha più un pannello chiuso (#1056).
+  for (const f of ['src/shared/filoUi.js']) {
     const fogli = [...leggi(f).matchAll(/'([\w-]+\.css)'/g)].map((m) => m[1]).filter((n) => nomi.has(n));
     assert.ok(fogli.length >= 2, `${f}: nessun foglio letto, la prova non guarda più niente`);
     for (const n of fogli) assert.ok(pacchetto.testi.includes(`src/styles/${n}`), `${f} legge ${n}, che non è nel pacchetto`);
@@ -200,7 +201,7 @@ test('le pagine web, la finestrella di accesso, la shell e il fumetto non tornan
     assert.doesNotMatch(src, /nodeIntegration:\s*true/, `${f}: Node dentro una pagina`);
     assert.doesNotMatch(src, /contextIsolation:\s*false/, `${f}: senza isolamento`);
   }
-  const tabs = leggi('src', 'main', 'tabs.js');
+  const tabs = sorgenteSchede();
   assert.match(tabs, /sandbox: !isInternal,/, 'le schede web nascono in sandbox; solo le interne, decise a parte, no');
   assert.doesNotMatch(tabs, /page-preload\.js'\)/, 'le schede web usano il preload impacchettato, non quello da disco');
 });
