@@ -33,6 +33,10 @@ async function conRete({ rispondi, catalogo = [] }, fn) {
     const req = { url: String(url), corpo: JSON.parse(opts.body), chiave: opts.headers.Authorization };
     viste.push(req);
     const r = rispondi(req);
+    // Un produttore che non risponde: solo la scadenza (o chi ferma) chiude la richiesta, come nel fetch vero.
+    const mai = () => new Promise((_, no) => { opts.signal.addEventListener('abort', () => no(opts.signal.reason), { once: true }); });
+    if (r.mai === 'risposta') return mai();
+    if (r.mai === 'corpo') return { ok: true, status: 200, headers: new Headers(), json: mai };
     return new Response(JSON.stringify(r.corpo), { status: r.status || 200, headers: { 'Content-Type': 'application/json', 'X-Provider-Name': r.servito || 'Black Forest Labs' } });
   };
   try { return { r: await fn().then((v) => v, (e) => ({ errore: e })), viste }; } finally { globalThis.fetch = orig; }
