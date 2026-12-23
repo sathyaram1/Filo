@@ -281,6 +281,9 @@ test('la striscia nomina il testo di altri entrato nel compito, e non c\'è a co
   assert.equal(R.fraseLetture({ ...r, letture: [] }), '');
   const lp = AL.fonteDi({ type: 'LEGGI_PAGINA', url: 'https://www.mtggoldfish.com/deck/1', _output: { testo: 'x' } });
   assert.equal(lp.nome, 'la pagina mtggoldfish.com');
+  const breve = { type: 'LEGGI_PAGINA', url: 'https://bit.ly/x', _output: { testo: 'x', url: 'https://altrove.example/y' } };
+  assert.equal(AL.fonteDi(breve).nome, 'la pagina altrove.example (chiesta a bit.ly)');
+  assert.equal(AL.fonteDi({ ...breve, _output: { ...breve._output, fonte: 'scheda' } }).nome, 'la pagina altrove.example', 'in una scheda l\'indirizzo chiesto lo dice solo il modello');
 });
 
 test('un elenco di siti che allenta fa scrivere il sito; le protezioni accese di serie hanno la loro etichetta', () => {
