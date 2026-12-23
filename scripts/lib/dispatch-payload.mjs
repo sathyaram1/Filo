@@ -393,6 +393,11 @@ function conPiano(ctx) {
   return typeof ctx.piano === 'string' && ctx.piano.trim() ? { piano: ctx.piano } : {};
 }
 
+// La pagina di disegno del primo lavoro (#3488): a chi la riprende e a chi verifica, mai a chi riallinea.
+function conPagina(ctx) {
+  return typeof ctx.pagina === 'string' && ctx.pagina.trim() ? { pagina: ctx.pagina } : {};
+}
+
 // Un allarme della suite: il commit su cui ha dato il rosso, scritto dal server (FEEDBACK-STATES.md, Già risolto su main).
 export function conCommitProvato(ctx) {
   const c = String((ctx && ctx.commitProvato) || '').toLowerCase();
