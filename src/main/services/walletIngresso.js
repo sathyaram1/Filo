@@ -144,7 +144,11 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     if (status === 'attesa') {
       const d = I.dopoRiscatto(r);
       await segnaAttesa(d);
-      return { ok: false, status, message: I.fraseAttesa(d.posizione) };
+      return { ok: false, status, message: fraseSenzaChiave() };
+    }
+    if (status === 'disabled') {
+      await segnaFermo();
+      return { ok: false, status, message: I.FRASE_FERMO };
     }
     if (status !== 'ok') return { ok: false, status, message: W.redeemMessage(status, r) };
     await entra(r);
