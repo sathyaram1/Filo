@@ -17,7 +17,7 @@ for (const [nome, argomenti] of [
   ['senza, come arriva da PowerShell', ['--da']],
 ]) {
   test(`r1 rimettere la chiave da una copia: ${nome}`, () => {
-    const casa = mkdtempSync(join(tmpdir(), 'filo-3577-da-'));
+    const casa = cartellaTemporanea('filo-3577-da-');
     try {
       const chiave = creaFirma({ bit: 2048 });
       const copia = join(casa, 'filo-android-chiave.pem');
