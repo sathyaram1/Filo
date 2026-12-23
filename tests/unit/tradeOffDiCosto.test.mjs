@@ -63,7 +63,7 @@ test('chi verifica: un trade-off di costo con stima e opzioni non è un rilievo,
     assert.match(otto, /con la stima e le opzioni esposte non è un rilievo/, scope);
     assert.match(otto, /senza `\?`, se manca la stima \(costo al mese e tempo di risposta\) o non sta accanto all'opzione, se le opzioni non si cambiano senza codice o se quella di partenza non regge i numeri/, scope);
     assert.match(otto, /Di sola ottimizzazione \(memoria, tempi, altre risorse tecniche\) bastano la scelta e i numeri misurati nel report, senza impostazione/, scope);
-    assert.match(otto, /Un trade-off che non si misura lo decide l'owner/, scope);
+    assert.match(otto, /All'owner va solo una scelta dell'elenco chiuso/, scope);
   }
   for (const scope of ['pieno', 'corto', 'chiusura', 'riallineamento']) {
     const segno = sezione(piatto(readRoleInstructions('verifier', { scope })), '**Il segno `?`**', '| segnalazione e rilievo |');
