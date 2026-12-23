@@ -197,10 +197,10 @@ test('la routine riservati (#2069): spenta solo con un vero booleano, e un tetto
   assert.equal(RS.leggiDoc({ riservatiTetto: 99 }).riservatiTetto, 40);
   assert.equal(RS.valida({ riservatiTetto: '40' }).valori.riservatiTetto, 40);
   assert.deepEqual(RS.valida({ riservatiOff: true, riservatiTetto: '2' }), { ok: true, valori: { riservatiOff: true, riservatiTetto: 2 } });
-  for (const storto of [0, 21, 1.5, '', '   ', 'due', '<b>3</b>']) {
+  for (const storto of [0, 41, 1.5, '', '   ', 'due', '<b>3</b>']) {
     const r = RS.valida({ riservatiTetto: storto });
     assert.equal(r.ok, false, String(storto));
-    assert.match(r.testo, /riservati: ci vuole un numero intero da 1 a 20\. Non salvato\./);
+    assert.match(r.testo, /riservati: ci vuole un numero intero da 1 a 40\. Non salvato\./);
   }
   assert.equal(RS.valida({ riservatiOff: 'true' }).ok, false);
 });
