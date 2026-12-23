@@ -43,7 +43,7 @@ async function prepara(app, { giri = [], corsia = null, vettoriMs = 0 } = {}) {
       modelRegistry: { ...globalThis.SN_TEST_MODELS.registry, jev: { label: 'Jev', provider: 'openrouter', model: 'typesafe/jev-1.14' } },
     });
     // Il thread dei dati privati si scalda all'avvio (#3078): nessuno scrive un messaggio nel primo secondo di Filo.
-    await process.mainModule.require('./services/pavimentoIsolato').prepara();
+    await process.mainModule.require(`${_e.app.getAppPath()}/src/main/services/pavimentoIsolato`).prepara();
     globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o);
     const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
     globalThis.__turno = { chat: [], famiglie: [], corsia: 0 };
