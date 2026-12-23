@@ -413,3 +413,112 @@ test('(9) con una chiave propria il posto liberato non si richiede; quando la pr
   expect(seen.redeems).toEqual(['', '']);
   expect(seen.completions.at(-1).key).toBe(NUOVA_KEY);
 });
+
+const dice = async (b) => { await b.page().waitForTimeout(4000); return (await b.innerText()).replace(/\s+/g, ' '); };
+async function parola(openTab, testServer) {
+  const pagina = await testServer.openReady(openTab, '<!doctype html><meta charset="utf-8"><title>Parola</title>'
+    + '<p id="t" style="font:18px sans-serif;margin:120px 40px">La fotosintesi trasforma la luce.</p>');
+  await pagina.evaluate(() => {
+    const n = document.querySelector('#t').firstChild;
+    const r = document.createRange();
+    r.setStart(n, 3); r.setEnd(n, 14);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+  });
+  await pagina.locator('#t').click({ button: 'right', position: { x: 60, y: 8 } });
+  const sez = menuDi(pagina).locator('.sn-menu-inline-explain');
+  await pagina.waitForTimeout(5000);
+  return { pagina, sez };
+}
+
+test('E2 server guasto al ritorno', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  postoLiberato({ nuova: NUOVA_KEY });
+  guastoRedeem = true;
+  console.log('E2 redeem giu:', await dice(await chiedi(h, 'sono tornato')));
+  await h.screenshot({ path: 'tests/.shots/3460-e2.png' });
+  guastoRedeem = false;
+  console.log('E2 server tornato, entro il minuto:', await dice(await chiedi(h, 'riprovo')));
+  await h.waitForTimeout(60_000);
+  console.log('E2 dopo un minuto:', await dice(await chiedi(h, 'riprovo ancora')), seen.redeems);
+  guastoRedeem = false;
+});
+
+test('E3 walletState guasto al ritorno', async ({ app, shell }) => {
+  test.setTimeout(120_000);
+  const h = await giaDentro(app, shell);
+  postoLiberato({ nuova: NUOVA_KEY });
+  guastoState = true;
+  console.log('E3 state giu:', await dice(await chiedi(h, 'sono tornato')));
+  guastoState = false;
+});
+
+test('E4 spiega al ritorno, libero e pieno, e chiamate insieme', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  const h = await giaDentro(app, shell);
+  postoLiberato({ nuova: NUOVA_KEY });
+  const { pagina, sez } = await parola(openTab, testServer);
+  console.log('E4 libero:', (await sez.innerText()).replace(/\s+/g, ' '), seen.redeems);
+  await pagina.keyboard.press('Escape');
+  // insieme
+  const T = 'sk-or-v1-terza';
+  postoLiberato({ nuova: T });
+  const r = await app.evaluate(async () => {
+    const k = globalThis.SN_WALLET_MAIN;
+    const key = NUOVA();
+    function NUOVA() { return 'sk-or-v1-test-personal-nuova'; }
+    return Promise.all([1, 2, 3, 4, 5].map(() => k.chiaveRifiutata(key)));
+  });
+  console.log('E4 insieme:', JSON.stringify(r), seen.redeems);
+  postoLibero = false;
+  postoLiberato();
+  const p2 = await parola(openTab, testServer);
+  console.log('E4 pieno:', (await p2.sez.innerText()).replace(/\s+/g, ' '), await posto(app));
+  await p2.pagina.screenshot({ path: 'tests/.shots/3460-e4-pieno.png' });
+});
+
+test('E6 sospeso: la home e la spiegazione', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(150_000);
+  const h = await giaDentro(app, shell);
+  sospeso = true; chiaveViva = '';
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  await h.waitForTimeout(2500);
+  console.log('E6 home:', (await h.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 700), await posto(app));
+  await h.screenshot({ path: 'tests/.shots/3460-e6-home.png' });
+  const p2 = await parola(openTab, testServer);
+  console.log('E6 spiega:', (await p2.sez.innerText()).replace(/\s+/g, ' '));
+  await p2.pagina.keyboard.press('Escape');
+  const uso = await openTab('filo://credits/credits.html');
+  await uso.waitForTimeout(1500);
+  console.log('E6 uso:', (await uso.locator('body').innerText()).replace(/\s+/g, ' '));
+});
+
+test('E7 avvio al ritorno, pieno: home e uso', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  const h = await giaDentro(app, shell);
+  postoLibero = false; postoLiberato();
+  await app.evaluate(() => globalThis.SN_LIMITE_MAIN.leggi({ forza: true }));
+  await h.waitForTimeout(3000);
+  console.log('E7 home:', (await h.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 900), '| conferma:', await confirmText(h));
+  await h.screenshot({ path: 'tests/.shots/3460-e7-home.png' });
+});
+
+test('E8 chiave propria e posto liberato: la pagina uso', async ({ app, shell, openTab }) => {
+  test.setTimeout(150_000);
+  const h = await giaDentro(app, shell);
+  await app.evaluate(async (_, k) => {
+    await globalThis.SN_STORAGE.updateSettings({ apiKeys: { openrouter: k } });
+    await globalThis.SN_LIMITE_MAIN.chiavePropriaCambiata();
+  }, OWN_KEY);
+  postoLiberato({ nuova: NUOVA_KEY });
+  const uso = await openTab('filo://credits/credits.html');
+  await uso.waitForTimeout(2500);
+  console.log('E8 uso:', (await uso.locator('body').innerText()).replace(/\s+/g, ' '));
+  await uso.screenshot({ path: 'tests/.shots/3460-e8-uso.png' });
+  propriaBuona = false; postoLibero = false; chiaveViva = '';
+  await h.bringToFront();
+  console.log('E8 chat, propria rifiutata e pieno:', await dice(await chiedi(h, 'ciao')), await posto(app));
+  await uso.bringToFront(); await uso.waitForTimeout(1500);
+  console.log('E8 uso dopo:', (await uso.locator('body').innerText()).replace(/\s+/g, ' '));
+  await uso.screenshot({ path: 'tests/.shots/3460-e8-uso2.png' });
+});
