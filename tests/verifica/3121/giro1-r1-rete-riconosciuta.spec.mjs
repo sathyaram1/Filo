@@ -54,7 +54,7 @@ function prepara({ sdkCade = false, gradleCade = false, uscitaSdk = SDK_SENZA_EL
     mkdirSync(join(casa, 'wrapper', 'dists', nome, 'x'), { recursive: true });
     mkdirSync(join(casa, 'caches', 'modules-2', 'files-2.1', 'g'), { recursive: true });
     writeFileSync(join(casa, 'caches', 'modules-2', 'files-2.1', 'g', 'a.jar'), '');
-    writeFileSync(join(base, 'sdk.txt'), SDK_SENZA_ELENCO);
+    writeFileSync(join(base, 'sdk.txt'), uscitaSdk);
     writeFileSync(join(base, 'gradle.txt'), GRADLE_429);
     const versioni = leggiVersioni(readFileSync(join(ROOT, 'android', 'gradle', 'libs.versions.toml'), 'utf8'));
     const installa = pacchettiSdk(versioni).map((p) => join(sdk, ...p.split(';')));
