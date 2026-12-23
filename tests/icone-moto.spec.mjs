@@ -102,7 +102,7 @@ test('Ricarica gira finché la pagina carica, nella finestra, nella barra e nel 
 test('il lucchetto della barra passa da uno stato all\'altro e finisce sul disegno dell\'altro', async ({ app }) => {
   const barra = await barraAperta(app);
   await spia(barra);
-  const lucchetto = barra.locator('#lucchetto');
+  const lucchetto = barra.locator('.lucchetto');
   const chiave = () => lucchetto.evaluate((b) => b.querySelector('svg').getAttribute('data-ic'));
   const atteso = (k) => barra.evaluate((x) => {
     const t = document.createElement('div');
@@ -138,7 +138,7 @@ test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si
     const barra = await barraAperta(app);
     await spia(barra);
     await spia(shell);
-    const lucchetto = barra.locator('#lucchetto');
+    const lucchetto = barra.locator('.lucchetto');
     const premi = async (atteso) => {
       await lucchetto.click();
       await expect.poll(() => lucchetto.evaluate((b) => b.querySelector('svg').getAttribute('data-ic'))).toBe(atteso);
