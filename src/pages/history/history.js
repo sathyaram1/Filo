@@ -567,7 +567,7 @@
     apriMenu(e, e.clientX, e.clientY, [
       { label: I18n.t('history_copy'), onClick: () => copia(scritta(t)) },
       { label: I18n.t('history_remove'), onClick: async () => {
-        await rimuovi(items.find((x) => x.id === t.id) || { id: t.id });
+        if (!(await rimuovi(items.find((x) => x.id === t.id) || { id: t.id }))) return;
         const resto = voce.turni.filter((x) => x.id !== t.id);
         if (!resto.length) { tornaAllElenco(); return; }
         // Il dettaglio resta aperto sui turni rimasti.
