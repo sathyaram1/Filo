@@ -17,16 +17,6 @@
   const EXCEPTION = new Set();
   // I domini di primo livello delegati: «com» da solo non è una macchina della rete di casa come «nas» (#823.1).
   const TLD = new Set();
-  for (const riga of ICANN.trim().split('\n')) {
-    const [tld, ...regole] = riga.trim().split(/\s+/);
-    TLD.add(tld);
-    for (const r of regole) {
-      if (r.startsWith('!')) EXCEPTION.add(`${r.slice(1)}.${tld}`);
-      else if (r === '*') WILDCARD.add(tld);
-      else if (r.startsWith('*.')) WILDCARD.add(`${r.slice(2)}.${tld}`);
-      else NORMAL.add(`${r}.${tld}`);
-    }
-  }
 
   // Piattaforme dove ogni sottodominio è di un utente diverso: senza, `utente.github.io` diventa `github.io` («GitHub
   // su .io») e un dominio in whitelist copre ogni pagina ospitata. L'host uguale alla piattaforma resta suo.
@@ -34,10 +24,26 @@
   const PRIVATE_PSL = new Set();
   const PRIVATE_WILDCARD = new Set();
   const PRIVATE_EXCEPTION = new Set();
-  for (const r of PRIVATA.rules) {
-    if (r.startsWith('*.')) PRIVATE_WILDCARD.add(r.slice(2));
-    else if (r.startsWith('!')) PRIVATE_EXCEPTION.add(r.slice(1));
-    else PRIVATE_PSL.add(r);
+  // Alla prima domanda: sono circa diecimila voci, 10-20 ms che ogni scheda nuova pagava mentre si apriva.
+  let lette = false;
+  function leggiListe() {
+    if (lette) return;
+    lette = true;
+    for (const riga of ICANN.trim().split('\n')) {
+      const [tld, ...regole] = riga.trim().split(/\s+/);
+      TLD.add(tld);
+      for (const r of regole) {
+        if (r.startsWith('!')) EXCEPTION.add(`${r.slice(1)}.${tld}`);
+        else if (r === '*') WILDCARD.add(tld);
+        else if (r.startsWith('*.')) WILDCARD.add(`${r.slice(2)}.${tld}`);
+        else NORMAL.add(`${r}.${tld}`);
+      }
+    }
+    for (const r of PRIVATA.rules) {
+      if (r.startsWith('*.')) PRIVATE_WILDCARD.add(r.slice(2));
+      else if (r.startsWith('!')) PRIVATE_EXCEPTION.add(r.slice(1));
+      else PRIVATE_PSL.add(r);
+    }
   }
   // Nella PSL perché ogni sito tenga i suoi cookie, ma i siti sono tutti del marchio: per il giudizio restano il suo dominio.
   const DEL_MARCHIO = new Set(['withgoogle.com', 'withyoutube.com']);
@@ -80,6 +86,7 @@
       return { registrable: host, publicSuffix: host, sld: host, labels, single: true };
     }
 
+    leggiListe();
     // Dalla regola più specifica (più etichette) alla meno specifica.
     let suffixLabels = 0;
     let ospitato = false;
@@ -238,7 +245,10 @@
     has(sito) { return super.has(sito) || copertura(String(sito || '').toLowerCase(), this) !== null; }
   }
 
-  const dominioDiPrimoLivello = (etichetta) => TLD.has(String(etichetta || '').toLowerCase().replace(/^\.|\.$/g, ''));
+  const dominioDiPrimoLivello = (etichetta) => {
+    leggiListe();
+    return TLD.has(String(etichetta || '').toLowerCase().replace(/^\.|\.$/g, ''));
+  };
 
   const api = {
     getDomainInfo, isIpAddress, hostDi, sitoDi, stessoSito, piattaforma, condiviso, sitoDellaVoce, sitiDelleVociIn, voceSalvata,
