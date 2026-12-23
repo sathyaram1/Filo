@@ -2,7 +2,7 @@
 // il menu restava aperto e a schermo intero la modalità se ne andava. Regola: patterns/esc-chiude-prima-il-riquadro-aperto-poi-la-modalita.md.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { menuAperto } from './helpers/menuContestuale.mjs';
+import { menuAperto, menuDi } from './helpers/menuContestuale.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
 
 // Il gestore sta nella testa del documento, il primo script della pagina: prima di così un sito non può arrivare.
