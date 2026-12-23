@@ -4,6 +4,7 @@
 // parte e il riquadro dice perché.
 // Finta è solo la rete (la submit nel main).
 
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { vistaAvviso, copertura } from './helpers/avvisoSito.mjs';
 import { nelMondoDiFilo, nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
