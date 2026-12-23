@@ -695,7 +695,7 @@ test.describe('col mouse vero', () => {
 
 // La carta aperta e la finestra di Filo, e il gettone, tutti in px della finestra.
 const cartaEGettone = async (app, page, selettore, strato = false) => {
-  const g = await page.locator(selettore).first().evaluate((el) => { const b = el.getBoundingClientRect(); return { su: b.top, giu: b.bottom }; });
+  const g = await page.locator(selettore).first().evaluate((el) => { const b = el.getBoundingClientRect(); return { su: b.top, giu: b.bottom, sin: b.left }; });
   return app.evaluate(({ BrowserWindow }, { g: r, strato: suStrato }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x.isDestroyed() && !x._filoIncognito);
     const c = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.webContents.getURL().includes('anteprima.html') && x.isVisible());
