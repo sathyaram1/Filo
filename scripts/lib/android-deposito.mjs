@@ -38,7 +38,7 @@ export function previsti(xml, sistema = process.platform) {
 
 /**
  * Il nome con cui il file sta nel deposito: le impronte tengono quello che gli dà il .module, che a volte è un altro
- * (`ui-release.aar` si scarica come `ui-android-1.0.aar`).
+ * (`ui-release.aar` si scarica come `ui-android-1.0.aar`) o sta accanto (guava: `../33-android/guava-33-android.jar`).
  */
 export function colNomeVero(cartella, f) {
   if (/\.(?:pom|module)$/.test(f.file)) return f;
