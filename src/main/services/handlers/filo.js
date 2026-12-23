@@ -104,21 +104,11 @@ module.exports = function register(on, ctx) {
   // Il livello si riclassifica qui dentro anche con `confirmed`: un client compromesso non può
   // far eseguire un'azione fuori registro.
   on(MSG.FILO_CONFIRM_ACTION, async (msg, sender, origin) => {
-    // Lo stesso bottone può stare in più home: l'azione parte una volta sola (#1685.2).
-    const Conferme = require('../confermeDate');
     const a = msg && msg.action;
-    const alla = isFilo(origin) ? globalThis.SN_ESITO.idConferma(a && a._confirm && a._confirm.id) : '';
-    if (!Conferme.prendi(alla, { dopoRilettura: !!msg && msg.senzaRilettura === true })) return { ok: true, giaRisposta: true };
-    if (alla) Conferme.annuncia(sender, { alla, pagina: msg.pagina, inCorso: true });
-    let r;
-    try {
-      r = await eseguiConfermata(msg, sender, origin);
-    } catch (e) {
-      Conferme.lascia(alla);
-      throw e;
-    }
-    if (r && !r.executed && r.output && r.output.rilettura) Conferme.attendeRilettura(alla);
-    return r;
+    const id = isFilo(origin) && a && a._confirm ? a._confirm.id : '';
+    // Fermata dalla rilettura (#1403.1), la segnalazione aspetta un altro sì: non è ancora partita.
+    return require('../confermeDate').unaVolta(sender, { id, pagina: msg && msg.pagina },
+      () => eseguiConfermata(msg, sender, origin), (r) => !(r && !r.executed && r.output && r.output.rilettura));
   });
   async function eseguiConfermata(msg, sender, origin) {
     // La chat dice solo dove l'azione resta nel filo: da una pagina di Filo, mai da un sito.
