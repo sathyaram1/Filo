@@ -83,6 +83,7 @@ if (IS_FILO_ORIGIN) {
 // si tiene, e content.js lo passa appena ascolta dalla stessa porta dei tasti destri dati dopo.
 if (IS_FILO_ORIGIN) {
   try {
+    require('./menu-del-sito.js').annotaTastoMenu(window);
     const attesa = require('./menu-del-sito.js').tastoDestroInAttesa(window);
     let menuInAscolto = false;
     window.addEventListener('contextmenu', (e) => { if (!menuInAscolto && e.isTrusted) attesa.tieni(e); });
