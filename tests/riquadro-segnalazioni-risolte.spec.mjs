@@ -197,7 +197,8 @@ test('tasto destro sul riquadro: «Apri la segnalazione» e «Copia»', async ({
   await expect(menu.voce('Apri la segnalazione')).toHaveCount(0);
   await expect(riquadro).toBeVisible();
   await destro();
-  await page.mouse.click(5, 5);
+  // A menu aperto il clic cade sullo strato che lo contiene, non sulla pagina.
+  await menu.mouse.click(5, 5);
   await expect(menu.voce('Apri la segnalazione')).toHaveCount(0);
   await expect(riquadro).toBeVisible();
   await destro();
