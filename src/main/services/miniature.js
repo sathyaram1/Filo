@@ -2,6 +2,8 @@
 // Il processo principale non decodifica immagini che non ha prodotto lui: le catture le ha in mano come bitmap,
 // i dati vecchi e i backup li rimpicciolisce una finestra nascosta e isolata. Prove: tests/save-thumb-size.spec.mjs.
 
+const { paginaPassword } = require('./handlers/origine');
+
 const LARGHEZZA = 320;
 // Il file dei dati si riscrive intero a ogni modifica: una miniatura oltre questa soglia la paga ogni scrittura.
 const MAX_BYTE = 60 * 1024;
