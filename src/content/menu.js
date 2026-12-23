@@ -1585,7 +1585,8 @@
     // La cronologia degli appunti è il menu dell'icona Incolla: le altre cose da incollare.
     const cronologia = sub.cronologia && typeof sub.cronologia === 'object' ? sub.cronologia : null;
     const varianti = (Array.isArray(sub.varianti) && sub.varianti.length > 0) || !!cronologia;
-    if (varianti) { b.dataset.snVarianti = '1'; b.setAttribute('aria-haspopup', 'menu'); }
+    if (varianti) b.dataset.snVarianti = '1';
+    if (sub.kind !== 'overflow') b.setAttribute('aria-haspopup', 'menu');
     const griglia = () => b.closest('.sn-menu-griglia');
     // Il nome letto su un'icona (#1471): chi ci resta sopra un attimo, non chi ci passa.
     let letto = null;
