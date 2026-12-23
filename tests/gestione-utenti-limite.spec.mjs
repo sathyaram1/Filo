@@ -60,7 +60,8 @@ const budget = (c) => Math.round(c.chiaviAnthropic.reduce((a, k) => a + k.import
 const proposto = (c) => Math.round(budget(c) * c.moltiplicatore / c.postiMassimi * 100) / 100;
 
 function righe() {
-  const lim = limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale;
+  const f = limiti ? limiti.fattore : 1;
+  const lim = Math.floor((limitePersonale == null ? configDoc.limiteSettimanaleUsd : limitePersonale) * f * 100) / 100;
   return [
     { pseudonym: P1, createdAt: '2026-12-01T08:00:00.000Z', entrata: 'libero', limiteUsd: lim, limitePersonaleUsd: limitePersonale,
       usoSettimanaUsd: lim * 0.4, ultimoUsoAt: '2026-12-14T10:00:00.000Z', attivo: true, chiaveDaRitirare: false, disabled: false },
