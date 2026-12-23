@@ -38,7 +38,7 @@
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
-    ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
+    ? { classe: 5, campo: 'web', chiave: 'web:pagina', ...nomeDellaPagina(a, out), motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
