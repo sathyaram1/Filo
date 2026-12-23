@@ -146,8 +146,7 @@
     const d = new Date(Math.round(quando / (5 * MINUTO)) * 5 * MINUTO);
     const giorno = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
     const giorni = Math.round((giorno(d) - giorno(new Date(adesso))) / (24 * ORA));
-    const h = d.getHours();
-    const alle = `${h === 1 ? "all'" : 'alle '}${due(h)}:${due(d.getMinutes())}`;
+    const alle = `alle ${due(d.getHours())}:${due(d.getMinutes())}`;
     return { alle, quando: giorni <= 0 ? '' : giorni === 1 ? 'domani' : 'dopodomani' };
   }
 
