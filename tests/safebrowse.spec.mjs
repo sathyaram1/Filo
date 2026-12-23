@@ -569,7 +569,8 @@ async function chiudiLenti(app) {
 async function apriSenzaAspettare(app, shell, url) {
   const host = new URL(url).hostname;
   await shell.evaluate((u) => window.filoShell.tabs.open(u), url);
-  const fine = Date.now() + 10_000;
+  // Un Windows lento ci ha messo quasi otto secondi (#1326): il tetto è una guardia, non una misura.
+  const fine = Date.now() + 30_000;
   while (Date.now() < fine) {
     const p = app.windows().find((w) => { try { return new URL(w.url()).hostname === host; } catch (_) { return false; } });
     if (p) {
