@@ -5,7 +5,7 @@
 const crypto = require('node:crypto');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { daFilo } = require('./origine');
+const { daFilo, paginaPassword } = require('./origine');
 const { cassaforte, TIPI } = require('../cassaforte');
 const Righe = require('../../proposteCredenziali');
 const Email = require('../../propostaEmail');
