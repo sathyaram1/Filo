@@ -35,12 +35,12 @@ test('il clone del server non si committa: .gitignore lo esclude ovunque stia', 
 
 test('dispatch rifiuta un clone dentro il checkout di Filo', () => {
   const root = resolve('/progetti/Filo');
-  assert.equal(cloneDentroIlRepo(join(root, 'filo-security'), root), true);
-  assert.equal(cloneDentroIlRepo(root, root), true);
-  assert.equal(cloneDentroIlRepo(join(root, 'a', 'b'), root), true);
-  assert.equal(cloneDentroIlRepo(resolve('/progetti/filo-security'), root), false);
-  assert.equal(cloneDentroIlRepo(resolve('/progetti/Filo-copia'), root), false);
-  if (process.platform === 'win32') assert.equal(cloneDentroIlRepo('C:\\PROGETTI\\filo\\filo-security', 'c:\\progetti\\Filo'), true);
+  assert.equal(dentroIlRepo(join(root, 'filo-security'), root), true);
+  assert.equal(dentroIlRepo(root, root), true);
+  assert.equal(dentroIlRepo(join(root, 'a', 'b'), root), true);
+  assert.equal(dentroIlRepo(resolve('/progetti/filo-security'), root), false);
+  assert.equal(dentroIlRepo(resolve('/progetti/Filo-copia'), root), false);
+  if (process.platform === 'win32') assert.equal(dentroIlRepo('C:\\PROGETTI\\filo\\filo-security', 'c:\\progetti\\Filo'), true);
   assert.equal(cartellaCloneServer({}), resolve(join(homedir(), 'filo-security')));
   assert.equal(cartellaCloneServer({ FILO_SERVER_CLONE: '/altrove/fs' }), resolve('/altrove/fs'));
 });
