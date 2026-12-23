@@ -84,7 +84,7 @@
   let codici = null;
   function eCodice(l) {
     if (!codici) {
-      const S = modulo('SN_CAMPI_SEGRETI', './campiSegreti.js');
+      const S = modulo('SN_CAMPI_SEGRETI', () => require('./campiSegreti.js'));
       const P = modulo('SN_PAVIMENTO', './pavimento.js') || {};
       codici = new RegExp([P.NOMI_CVV, P.CVV_ALTRE_LINGUE, S && S.crea({}, () => false).CODICI_ACCESSO,
         '(?:^|[^a-z])(?:cvv2?|cvc2?|csc|cid|otp)(?:[^a-z]|$)', 'codice (?:di )?(?:sicurezza|verifica)'].filter(Boolean).join('|'), 'i');
