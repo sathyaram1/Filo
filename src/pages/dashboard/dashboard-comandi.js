@@ -713,7 +713,12 @@
     if (isTerminalMode()) {
       const chat = chatDellaRiga();
       const programma = programmaDi(text);
-      if (!programma || (programma !== SINTASSI && (await esisteInShell(programma)) === false)) { updateInputClass(); return false; }
+      if (!programma || (programma !== SINTASSI && (await esisteInShell(programma)) === false)) {
+        const comando = imparato(text);
+        if (comando) return esegui(comando, comando);
+        updateInputClass();
+        return false;
+      }
       inputEl.value = '';
       autoGrowInput();
       updateInputClass();
