@@ -620,7 +620,7 @@
       if (out.length > 1 && /^[^«]{1,40}:$/.test(out[out.length - 1]) && r.startsWith('«')) out[out.length - 1] += ` ${r}`;
       else out.push(r);
     }
-    return { righe: out, testo: testi.join('\n\n') };
+    return { righe: out, testi };
   }
   // Dove finisce la prima frase, senza guardare dentro le citazioni.
   function fineFrase(s) {
