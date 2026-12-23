@@ -69,6 +69,7 @@ test.beforeAll(async () => {
       if (url === '/walletRedeem') {
         const code = String((body.data && body.data.code) || '');
         seen.redeems.push(code);
+        if (guastoRedeem) return json(res, 200, { result: { status: 'provider_error' } });
         const consegna = () => { dentro = true; return json(res, 200, { result: { status: 'ok', key: chiaveViva, pseudonym: PSEUDONYM } }); };
         if (sospeso) return json(res, 200, { result: { status: 'disabled' } });
         if (code) return code === CODICE ? consegna() : json(res, 200, { result: { status: 'invalid_code' } });
