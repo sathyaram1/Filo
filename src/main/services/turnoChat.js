@@ -205,7 +205,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     // pagare un titolo a ogni ricaricamento per una conversazione in corso.
     if (sender && sender.wc && !onbActive) affidaChat(chatId, sender.wc);
     if (onbActive) await archiviaAperturaAccoglienza(chatId, onbBefore);
-    await archiviaDomanda(chatId, {
+    if (!ripresa) await archiviaDomanda(chatId, {
       testo: userMessage, immagini: imageList, daModello, ref: citazione.ref, schede: gettoni, osservata: sitoOsservato, osservataDove: doveOsservato,
     }, { onboarding: onbActive });
   }
