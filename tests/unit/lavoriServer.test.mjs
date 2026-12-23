@@ -116,18 +116,17 @@ test('ripartenza di un lavoro server: la ricetta del testo dà un ramo da main c
     const t = testoLavoroServer({ clone, canale: CANALE });
     const sezione = t.slice(t.indexOf('payload.ripartenza'));
     const ricetta = sezione.slice(0, sezione.indexOf('```', sezione.indexOf('```') + 3));
-    const avanti = clone.split('\\').join('/');
     assert.match(t, /Lavoro nuovo: il ramo nasce da `origin\/main`/, 'il ramo nuovo nasce da main');
     assert.doesNotMatch(ricetta, /git-server/, 'il tentativo di prima è già nel clone: lo ha scaricato dispatch (#3279)');
-    const passi = ricetta.split('\n').filter((l) => l.startsWith(`git -C "${avanti}" `));
-    assert.ok(passi.length >= 2, `i passi di git nella ricetta: ${passi.join(' | ')}`);
+    const passi = ricetta.split('\n').filter((l) => l.startsWith('node "'));
+    assert.equal(passi.length, 1, `il passo della ricetta: ${passi.join(' | ')}`);
     git(clone, 'checkout', '-q', '-b', 'worker/X-2', 'origin/main');
     git(clone, 'fetch', '-q', 'origin', 'worker/X-1');
-    for (const passo of passi) {
-      const args = [...passo.slice(`git -C "${avanti}" `.length).replace(/<ripartenza\.ramo>/g, 'worker/X-1')
-        .matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]);
-      git(clone, ...args);
-    }
+    // Lo strumento lavora solo in un clone di filo-security: l'indirizzo si cambia a scaricamento fatto.
+    git(clone, 'remote', 'set-url', 'origin', 'https://github.com/sathyaram1/filo-security.git');
+    const args = [...passi[0].replace(/<ripartenza\.ramo>/g, 'worker/X-1').matchAll(/"([^"]*)"|(\S+)/g)].map((m) => m[1] ?? m[2]).slice(1);
+    execFileSync(process.execPath, args, { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, FILO_REPO_ROOT: vecchio } });
+    assert.equal(git(clone, 'log', '-1', '--format=%s'), 'worker/X-1 portato sul ramo nuovo');
 
     const propri = git(clone, 'rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
     assert.equal(propri.length, 1, 'un solo commit da dichiarare, scritto da chi riparte');
