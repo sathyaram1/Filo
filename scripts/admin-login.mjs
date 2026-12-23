@@ -38,7 +38,7 @@ function openBrowser(url) {
   const cmd = process.platform === 'win32'
     ? `cmd /c start "" "${url}"`
     : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
-  exec(cmd, () => {});
+  exec(cmd, { windowsHide: false }, () => {});
 }
 
 async function main() {
