@@ -85,18 +85,19 @@ function rigaAllaRegola(x) {
   return Number.isInteger(n) && n > 0 ? [`(${n} su lavori fidati dall'owner: li decide la regola del server, non tu)`] : [];
 }
 
-/** Le richieste L5 dei lavori fidati, una per riga coi file; quelle che restano all'owner lo dicono. PURA. */
+/** Le richieste L5 dei lavori fidati, una per riga coi file. Decide sempre l'owner (D-423): chi legge deve saperlo da qui. PURA. */
 export function righeL5(x) {
   const righe = [];
   for (const r of (x && x.richieste) || []) {
     righe.push(`${r.id}  #${String(r.numero || '').replace(/^#/, '')} (${r.repo}) ${String(r.sha || '').slice(0, 12)} ${r.ramo}: ${(r.controlli || []).join(', ')}`);
     for (const f of r.file || []) righe.push(`    ${f}`);
     if (r.fileOltre) righe.push(`    … e altri ${r.fileOltre}`);
-    if (r.allOwner) righe.push(`    resta all'owner: ${r.allOwner.join('; ')}`);
+    if (r.allOwner) righe.push(`    riservati: ${r.allOwner.join('; ')}`);
     if (r.testoChiuso) righe.push(`    ${TESTO_CHIUSO}`);
   }
-  if (!righe.length) righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  if (righe.length) righe.push("Il sì a queste fusioni lo dà solo l'owner.");
+  else righe.push('Nessuna richiesta L5 su lavori fidati a catena pulita.');
+  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: fuori da questo elenco, le vede l'owner)`);
   righe.push(...rigaAllaRegola(x));
   return righe;
 }
@@ -114,7 +115,7 @@ export function righeL4(x) {
   for (const b of (x && x.soloFatti) || []) {
     righe.push(`#${String(b.num || '').replace(/^#/, '')}${b.branch ? ` ${b.branch}` : ''}: bocciato, nota scritta da un controllo non fidato, decide l'owner`);
   }
-  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: restano all'owner)`);
+  if (x && x.nonFidate) righe.push(`(${x.nonFidate} su lavori non fidati o a catena sporca: fuori da questo elenco, li vede l'owner)`);
   righe.push(...rigaAllaRegola(x));
   return righe;
 }
@@ -145,7 +146,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
-  l5 | l5 approva <id> | l4 | l4 salta <N> <sha> | l4 rimanda <N> <sha> -   (L5 e controllo bocciato: solo lavori fidati a catena pulita)
+  l5 | l4 | l4 rimanda <N> <sha> -         (fusioni ferme e controlli bocciati dei lavori fidati a catena pulita: il sì e il salto li dà solo l'owner)
   bilanci [--cap3 N] [--cap2 N] [--cap1 N] [--tetto N] | passa <N> [perché]   (giri finiti: fallo passare con un figlio)
   transizione [--applica]                  (solo l'owner: le priorità 2 scendono a 1; senza --applica conta e basta)
 ${USO_MODELLI}`;
@@ -718,26 +719,18 @@ export const COMANDI = Object.freeze({
         ...righeSpesa(x.spesa)].join('\n'));
     },
   },
-  // L4, L5 e giri finiti (#2338): il server li accetta solo da un biglietto pulito, su un lavoro fidato a catena pulita.
+  // L4, L5 e giri finiti (#2338). Nessun agente fa passare un lavoro bocciato o fermo sui file delicati (decisione dell'owner, D-423).
   l5: {
-    async esegui({ argv, arg, cred }) {
-      if (arg === 'approva') {
-        if (!argv[2]) { console.error('RIFIUTATO: l5 approva <id della richiesta> (l5 la elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l5.approva', { id: String(argv[2]) });
-        return esito(r, (x) => `#${String(x.numero || '').replace(/^#/, '')} (${x.repo}): L5 approvata, esito ${x.result || x.esito || 'registrato'}.`);
-      }
+    valida: (argv) => (argv.includes('approva') ? 'il sì a una fusione ferma lo dà solo l\'owner, da Gestione' : ''),
+    async esegui({ cred }) {
       const r = await chiama(cred, 'l5.elenco');
       return esito(r, (x) => righeL5(x).join('\n'));
     },
   },
   l4: {
+    valida: (argv) => (argv.includes('salta')
+      ? 'un controllo bocciato lo salta solo l\'owner, da Gestione; se il rilievo regge: l4 rimanda <N> <sha del commit bocciato> -' : ''),
     async esegui({ argv, arg, cred }) {
-      if (arg === 'salta') {
-        const num = numeroDi(argv[2]);
-        if (!num || !argv[3]) { console.error('RIFIUTATO: l4 salta <N> <sha del commit bocciato> (l4 li elenca). Non ho scritto niente.'); return 1; }
-        const r = await chiama(cred, 'l4.salta', { numero: num, sha: String(argv[3]) });
-        return esito(r, (x) => `#${x.numero}: controllo saltato, esito ${x.esito || 'registrato'}.`);
-      }
       if (arg === 'rimanda') {
         const num = numeroDi(argv[2]);
         if (!num || !argv[3] || argv[3] === '-') { console.error('RIFIUTATO: l4 rimanda <N> <sha del commit bocciato> - (l4 li elenca; cosa correggere da stdin). Non ho scritto niente.'); return 1; }
