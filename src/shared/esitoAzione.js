@@ -630,7 +630,7 @@
     if (type === 'EVENTO_CALENDARIO' && v.esito === PROPOSTO && v.evento) return { type, _output: { proposta: true, evento: v.evento } };
     if (v.ridisegno) {
       const a = daRidisegno(type, v.ridisegno);
-      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? a : null;
+      return a && (!AMMESSA[type] || AMMESSA[type](a)) ? { ...a, ...rifiutata } : null;
     }
     // Le chat salvate prima del ridisegno: l'appunto non ha bisogno d'altro per riaprire l'editor.
     if (type === 'SALVA_APPUNTO' && fatta) return { type, _executed: true };
