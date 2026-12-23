@@ -179,8 +179,6 @@ const spia = (app) => app.evaluate(({ shell, BrowserWindow, dialog }) => {
   globalThis.__visite = [];
   tm.visite.registra = (v, ...r) => { globalThis.__visite.push(v.url); return registra(v, ...r); };
   const inizia = tm._iniziaGiudizio.bind(tm);
-  globalThis.__diario = [];
-  for (const m of ['_mostraGiudicata', '_buttaInGiudizio', '_dropTab', 'closeTab', 'activate']) { const v = tm[m].bind(tm); tm[m] = (...x) => { globalThis.__diario.push([m, tm.activeId, String(x[0] && x[0].id || x[0]), x[0] && x[0]._everNavigated, x[0] && x[0]._giudizio && [x[0]._giudizio.attiva, x[0]._giudizio.davanti, x[0]._giudizio.coda.length]]); return v(...x); }; }
   tm._iniziaGiudizio = (t, ...r) => {
     const esito = inizia(t, ...r);
     setImmediate(() => { const wc = t.view.webContents; globalThis.__wcNascosto = wc; wc.on('audio-state-changed', (e) => { if (e.audible && !wc.isAudioMuted()) globalThis.__fuori.push('suono'); }); });
