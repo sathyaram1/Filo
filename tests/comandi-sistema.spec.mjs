@@ -61,7 +61,7 @@ async function computerFinto(app, { stato = PARTENZA, dispositivi = [], reti = [
         if (i >= 0) disp.splice(i, 1);
         return { ok: true };
       },
-      async wifiElenco() { traccia('wifiElenco'); await lettura(); return { ok: true, acceso: pc.wifi.acceso, reti: reti.map((r) => ({ nome: r, attiva: pc.rete.nome === r })), attuale: pc.rete.nome || null }; },
+      async wifiElenco() { traccia('wifiElenco'); await lettura(); return { ok: true, acceso: pc.wifi.acceso, reti: reti.map((r) => ({ nome: r, attiva: pc.rete.nome === r })), attuale: pc.rete.nome || null, ...(a.scansione ? { scansione: a.scansione } : {}) }; },
       async wifiCollega(p) {
         traccia('wifiCollega', p);
         pc.rete = { online: true, tipo: 'wifi', nome: p.rete };
