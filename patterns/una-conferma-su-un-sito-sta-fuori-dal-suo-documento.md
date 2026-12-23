@@ -151,8 +151,10 @@ selezione).
 - **Ogni scelta vale dopo mezzo secondo di proposta ferma sotto il campo**, clic, tastiera e menu: la pagina può
   farla comparire sotto il cursore, come la conferma, o un attimo prima dei tasti che chiede all'utente (#1536).
   Dentro la pausa Freccia giù resta della pagina (un tasto ingoiato è perso), un tasto tenuto premuto non evidenzia,
-  e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi la proposta riarma la pausa e perde
-  l'evidenziazione. Il menu dentro la pausa offre solo di spegnerla.
+  e Invio sceglie solo un'evidenziazione arrivata a pausa finita; spostandosi o allargandosi la proposta riarma la
+  pausa e perde l'evidenziazione. Il confronto è col riquadro di quando la pausa è partita, misure comprese: con la
+  misura di un attimo prima una pagina la portava sotto il cursore a passi piccoli, già pronta (#1819 giro 4). Vale
+  anche per la finestra di accesso che si sposta da sola. Il menu dentro la pausa offre solo di spegnerla.
 - **Sotto l'avviso del sito sospetto non compare**: la scheda coperta non è quella che l'utente vede.
 - **Compare solo dove l'utente ha cliccato** (D-366, #1124.3): il fuoco dato dalla pagina, anche a un campo che si
   vede come l'autofocus di Google, non la mostra finché l'utente non clicca nel campo. Vale il clic vero il cui
