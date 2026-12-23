@@ -29,7 +29,7 @@ android {
 }
 
 // Gli archivi android-all Robolectric li cercherebbe da sé su repo1.maven.org, che risponde 429 a ogni richiesta (#3121):
-// li scarica Gradle, con la sua cache e la sua verifica, e Robolectric resta senza rete.
+// dichiarati qui stanno fra le impronte, android:prepara li porta nel deposito, e Robolectric resta senza rete.
 val archiviRobolectric = configurations.create("archiviRobolectric") {
     isCanBeConsumed = false
     isTransitive = false
