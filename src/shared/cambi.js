@@ -922,8 +922,12 @@
         const dopo = M.nextAlarmOccurrence(voce, adesso);
         if (dopo) voce = { ...voce, endsAt: new Date(dopo).toISOString() };
       }
-      if (idx >= 0) out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
-      else out.unshift({ ...voce, ringing: false });
+      if (idx >= 0) {
+        out[idx] = { ...out[idx], ...pick(voce, CAMPI_TIMER) };
+        // La durata che «Ripeti» rilegge torna con la scadenza; un timer che non ce l'aveva la ricava di nuovo.
+        if (voce.durataMs) out[idx].durataMs = voce.durataMs;
+        else delete out[idx].durataMs;
+      } else out.unshift({ ...voce, ringing: false });
     }
     return { lista: out, saltati };
   }
