@@ -266,8 +266,8 @@
 
   // ── Le righe del ramo unite al registro di main ──
 
-  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione } col numero o
-  // l'elenco di numeri di un pacchetto. Il server scrive su main quello che questa regola produce, quindi niente che,
+  // Una riga che si sposta è un dato e solo un dato: una stringa su una riga, o { testo, segnalazione, apri } col numero o
+  // l'elenco di numeri di un pacchetto, e la pagina di Filo dove si prova. Il server scrive su main quello che questa regola produce, quindi niente che,
   // eseguito, possa fare altro (#2543).
   const STRINGA = String.raw`(?:'(?:[^'\\\n\r]|\\[^\n\r])*'|"(?:[^"\\\n\r]|\\[^\n\r])*")`;
   const NUMERO = String.raw`\d{1,9}`;
