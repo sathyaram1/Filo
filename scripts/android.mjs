@@ -225,7 +225,9 @@ async function riempiDaZero(qui, cartella, extra = []) {
     for (let lista = chiesti; lista.length;) {
       const nuovi = lista.filter((f) => !copiaDa(DEPOSITO, cartella, f));
       const { assenti } = await scarica(cartella, nuovi);
-      const senza = assenti.filter((f) => !f.file.endsWith('.module'));
+      // Di una libreria che è un .aar Gradle cerca anche il .jar: manca davvero solo se non è arrivato né l'uno né l'altro.
+      const stesso = (a, b) => nomeDi(a).replace(/\.\w+\)$/, '') === nomeDi(b).replace(/\.\w+\)$/, '');
+      const senza = assenti.filter((f) => !f.file.endsWith('.module') && !lista.some((g) => stesso(f, g) && existsSync(nelDeposito(cartella, g))));
       if (senza.length) throw new Fermo(`Nessuno dei due depositi ha ${senza.map(nomeDi).join(', ')}: la versione è giusta? Mi fermo al lancio ${n}, e non per la rete.`);
       lista = lista.filter((f) => f.file.endsWith('.pom') && haIlModulo(readFileSync(nelDeposito(cartella, f), 'utf8')))
         .map((f) => ({ ...f, altro: false, file: f.file.replace(/pom$/, 'module') }));
