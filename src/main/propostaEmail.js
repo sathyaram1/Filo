@@ -317,10 +317,11 @@ class PropostaEmail {
     if (input.type !== 'keyDown' || !this.mostrata || !this.c || this.c.wc !== wc) return false;
     if (k === 'Tab') { this.c.chiusa = true; this.posa(); return false; }
     if (input.control || input.alt || input.meta || input.shift) return false;
-    if (k === 'ArrowDown') this._evidenzia(true);
-    else if (k === 'ArrowUp' && this.c.evidenziata) this._evidenzia(false);
-    else if (k === 'Enter' && this.c.evidenziata) this._scegli('tastiera');
-    else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
+    const i = this.c.evidenziata;
+    if (k === 'ArrowDown') this._evidenzia(Math.min(i + 1, this.c.righe.length - 1));
+    else if (k === 'ArrowUp' && i >= 0) this._evidenzia(i - 1);
+    // Un Invio tenuto premuto sceglierebbe da solo anche nel campo dopo.
+    else if (k === 'Enter' && i >= 0) { if (!input.isAutoRepeat) this._scegli('tastiera', undefined, i); } else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
     return true;
   }
