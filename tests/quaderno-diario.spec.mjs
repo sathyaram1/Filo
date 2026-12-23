@@ -73,7 +73,7 @@ async function perSempre(page, testo) {
   await clickConfirm(page, 'ok');
   await expect(page.locator('#esito')).toContainText('Cancellata per sempre');
 }
-// Una richiesta di ieri in Cronologia AI e in cache, col diario com'era.
+// La Cronologia AI, dopo la pulizia che gira in coda.
 const copie = (app) => app.evaluate(async () => {
   await globalThis.SN_FILO_CHATS.copieDimenticate();
   return JSON.stringify(await globalThis.SN_HISTORY.list());
