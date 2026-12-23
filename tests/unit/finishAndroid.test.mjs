@@ -34,12 +34,29 @@ test('finish:check: un ramo che tocca android/ fa partire prepara e test, uno ch
     const fuori = finish(r, '--check');
     assert.equal(fuori.status, 0, fuori.out);
     assert.deepEqual(chiesti(), []);
+    assert.match(fuori.out, /Durata prevista: [^\n]*solo unit/);
 
-    ramo('android', { 'android/app/Prova.kt': 'fun prova() = 2\n' }, 'tocca android');
+    const lavoro = ramo('android', { 'android/app/Prova.kt': 'fun prova() = 2\n' }, 'tocca android');
     const dentro = finish(r, '--check');
     assert.equal(dentro.status, 0, dentro.out);
     assert.deepEqual(chiesti(), ['prepara', 'test']);
     assert.match(dentro.out, /Controlli passati/);
+    assert.match(dentro.out, /Durata prevista: [^\n]*prove Android/, 'i loro minuti stanno nella durata prevista');
+
+    // Riallineato senza conflitti con un main che si è mosso: nessuno spec, ma quei due lati insieme non li ha provati nessuno.
+    r.git('checkout', '-q', 'main');
+    r.scrivi('android/app/Altra.kt', 'fun altra() = 1\n');
+    r.commit('main si muove');
+    r.git('push', '-q', 'origin', 'main');
+    r.git('checkout', '-q', 'claude/android');
+    r.git('rebase', '-q', 'main');
+    const segno = join(r.lavoro, '.claude', 'routine-role.json');
+    r.scrivi('.claude/routine-role.json', JSON.stringify({ role: 'verifier', dal: lavoro, since: new Date().toISOString() }));
+    const riallineato = finish(r, '--check');
+    rmSync(segno);
+    assert.equal(riallineato.status, 0, riallineato.out);
+    assert.match(riallineato.out, /Giro di riallineamento: [^\n]*quindi corro solo gli unit/);
+    assert.deepEqual(chiesti(), ['prepara', 'test']);
 
     const rosso = ramo('rosso', { 'android/rosso.txt': 'test\n' }, 'prove Android rosse');
     const conCheck = finish(r, '--check');
