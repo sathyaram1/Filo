@@ -68,7 +68,6 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
 
 test('nome utente e password in due pagine: la proposta li mette insieme', async ({ app, shell, avvisi, openTab, testServer }) => {
   await riempi(app);
-  const vista = await avvisi();
   const fine = testServer.html(dentro);
   const secondo = testServer.html(modulo(`location.href='${fine}'`, '<input id="p" type="password" name="password">'));
   const page = await testServer.openReady(openTab, modulo(`location.href='${secondo}'`, '<input id="u" name="username" autocomplete="username">'));
