@@ -182,7 +182,7 @@
       return aPezzi(['Cerco nel filo: ', suo(q)]);
     },
     CAPACITA_DETTAGLIO: () => ({ text: 'Verifico cosa so fare' }),
-    LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
+    LEGGI_MEMORIA: () => ({ text: 'Rileggo la memoria' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
       return c ? aPezzi(['Leggo come è impostato: ', suo(c)]) : { text: 'Leggo le impostazioni' };
@@ -332,7 +332,7 @@
     CORREGGI_MEMORIA: (a) => aPezzi(['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
     // nessuna parte: proprio quelle che non si disfano più.
-    CANCELLA_MEMORIA: () => ({ icon: '🧠', text: 'Memoria cancellata' }),
+    CANCELLA_MEMORIA: () => ({ text: 'Memoria cancellata' }),
     INVIA_FEEDBACK: (a) => {
       const S = segnalazione();
       const t = suo(S ? S.campi(a).titolo : '');
