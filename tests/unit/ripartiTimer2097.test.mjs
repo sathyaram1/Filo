@@ -22,7 +22,10 @@ globalThis.chrome = {
 };
 require(join(root, 'src', 'shared', 'constants.js'));
 require(join(root, 'src', 'shared', 'filoMemory.js'));
+require(join(root, 'src', 'shared', 'timeFormat.js'));
+require(join(root, 'src', 'shared', 'cambi.js'));
 const M = globalThis.SN_FILO_MEMORY;
+const K = globalThis.SN_CAMBI;
 const MIN = 60_000;
 const avanti = (ms) => mock.timers.tick(ms);
 
