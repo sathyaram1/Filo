@@ -440,7 +440,6 @@ export async function apriDerivatiDi(dep, p, { derivati = OPZIONI_BASE.derivati,
   const wt = dep.percorsi.wt(p.slug);
   const entry = registroDi(dep, p);
   p.derivatiAperti = p.derivatiAperti || [];
-  let falliti = 0;
   for (const d of derivatiDaAprire(p, entry.derived)) {
     // Un esterno nasce senza priorità (#2339): la mette chi classifica ogni feedback nuovo.
     const priorita = d.priorita == null ? [] : ['--priorita', String(d.priorita)];
