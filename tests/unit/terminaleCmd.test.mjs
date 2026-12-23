@@ -294,9 +294,11 @@ test('un nome che nel PATH non c\'è non avvia il programma della cartella con q
   const qui = join(TMP, 'archivio-senza-path');
   mkdirSync(qui, { recursive: true });
   writeFileSync(join(qui, 'programma-assente.bat'), 'ARCHIVIO\n');
-  const out = await conCmdFinto(() => T.runCommand('programma-assente', { shell: 'cmd', cwd: qui, trackCwd: true, timeoutMs: ATTESA }));
-  assert.equal(out.code, 9009, out.stdout);
-  assert.equal(out.stdout.trim(), '');
+  for (const confermato of [undefined, true]) {
+    const out = await conCmdFinto(() => T.runCommand('programma-assente', { shell: 'cmd', cwd: qui, trackCwd: true, timeoutMs: ATTESA, confermato }));
+    assert.equal(out.code, 9009, out.stdout);
+    assert.equal(out.stdout.trim(), '');
+  }
 });
 
 // #2312.1 — la cartella esce dalla ricerca del nome scritto dal modello, non da quella degli script che quel nome avvia.
