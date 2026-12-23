@@ -65,6 +65,21 @@ test('suoneria: Ferma per scadenza, Ripeti solo con un timer, Apri nel filo solo
   assert.equal(sveglie[0].di, '2 scadenze');
 });
 
+// Il menu raccoglie in un'icona sola le voci con lo stesso disegno: qui nessuna resta nascosta sotto un'altra.
+test('ogni scelta dei menu nuovi si vede: nessuna sta sotto l\'icona di un\'altra', () => {
+  const nascoste = (voci) => D.unDisegnoUnIcona(voci.filter((v) => v.type !== 'griglia' && !v.dato),
+    { disegno: (v) => v.icon || v.icona || D.VERBI[v.verbo].icona }).flatMap((g) => g.altre.map((v) => v.label));
+  const t = (id, kind, chat) => ({ id, label: id, kind, ...(chat ? { chat } : {}) });
+  for (const [nome, voci] of Object.entries({
+    fila: F.vociFila(true), incognito: F.vociIncognito(), finestra: F.vociFinestra({}),
+    timer: S.vociDelMenu([t('Pasta', 'timer', 'c1')]), sveglia: S.vociDelMenu([t('Palestra', 'alarm', 'c1')]),
+    tante: S.vociDelMenu([t('Pasta', 'timer', 'c1'), t('Forno', 'timer'), t('Palestra', 'alarm')]),
+    carta: globalThis.SN_SUONERIA_TEMPI.scelte(),
+  })) assert.deepEqual(nascoste(voci), [], nome);
+  const icone = globalThis.SN_ICONS;
+  for (const c of globalThis.SN_SUONERIA_TEMPI.scelte().filter((x) => x.icona)) assert.equal(typeof icone[c.icona], 'function', `${c.icona} non è disegnata`);
+});
+
 // Le scelte su chi suona stanno in un posto solo: l'avviso e la carta nella home le prendono di lì.
 test('avviso e carta nella home: le stesse scelte su chi suona, scritte una volta', () => {
   const T = globalThis.SN_SUONERIA_TEMPI;
