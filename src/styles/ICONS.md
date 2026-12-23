@@ -20,6 +20,74 @@ Questo documento è la fonte di verità per disegnare nuove icone o ridisegnare 
 
 Le regole 2 e 4 le tiene la sentinella `tests/unit/iconeDisegniUnici.test.mjs` (disegni uguali anche spostati di un'unità; la barra solo sulle icone spente). La 1 e la 3 le controlla la prova alla cieca: `node scripts/prova-icone-alla-cieca.mjs` mostra a un modello solo il disegno e gli chiede cosa farebbe il tasto, poi quali due icone dello stesso menu si scambierebbero.
 
+## Movimento (#3136)
+
+Regole dell'owner, decise provando 114 movimenti uno per uno. Valgono per ogni icona aggiunta da qui in poi. La parte misurabile la tiene `tests/unit/iconeMoto.test.mjs`.
+
+### I tipi
+
+Sono tre, più uno per l'errore. Un'icona può averne più d'uno: il Wi-Fi ha il passaggio fra acceso e spento (la barra) e il movimento mentre si collega (gli archi).
+
+1. **In corso.** L'icona si muove finché dura la cosa che rappresenta, al posto della rotella (Ricarica gira, Salva scende, Detta pulsa, Trascrivi muove le barre e scrive le righe).
+2. **Al clic.** Un movimento solo, quando l'utente clicca (Copia diventa una spunta, il coperchio del cestino si alza).
+3. **Due stati.** L'icona passa da uno stato all'altro e ci resta (Bluetooth acceso e spento, Riproduci e Pausa).
+4. **Errore.** Se l'azione non riesce l'icona si scuote in orizzontale, uguale per tutte, insieme all'avviso. È l'unico scuotimento ammesso.
+
+### Quando si muove
+
+- **In corso finché la cosa dura, anche per ore** (un download lungo, una registrazione). Conta che stia succedendo qualcosa che finirà. Uno stato che non finisce da solo (Bluetooth acceso, schermo intero, sito bloccato, batteria in carica) ha solo il passaggio, e poi sta fermo.
+- **In corso solo dove si conosce lo stato vero.** Un posto che non sa se la cosa sta succedendo lascia l'icona ferma: un «in corso» non si finge.
+- **Al clic solo se l'icona resta visibile dopo il clic** (barre, pagine, pannelli). Nel menu del tasto destro si vede solo con la prova «resta circa 200 ms» (`menuIcone.chiusura`).
+- **Niente movimento al passaggio del mouse.** Al passaggio risponde lo sfondo della cella.
+- **Un'icona senza una parte mobile naturale resta ferma.** Una pulsazione generica per dare un movimento a tutte non si aggiunge.
+
+### Come si muove
+
+- **Si muove la parte mobile dell'oggetto disegnato**, come si muoverebbe l'oggetto vero: le lancette girano, le lame si chiudono, il pomello scorre, la matita scrive. L'icona intera non si scuote e non pulsa quando una parte mobile c'è.
+- **Le frecce si muovono nel verso che indicano**, con una spinta breve, o strisciano lungo il loro percorso tenendo la forma dell'icona («Ripeti»).
+- **Il resto dell'icona sta fermo**, e l'icona non esce dalla sua cella di 24×24.
+- **A metà movimento l'icona non diventa un'altra icona.** Il più di «Aggiungi» ruotato di 45 gradi è la croce di «Chiudi»: per questo si allarga e non ruota.
+- **Il movimento finisce sul disegno fermo**, o su quello dell'altro stato. Mai uno scatto alla fine.
+- **Una coppia di stati è un disegno solo che cambia.** La barra obliqua si disegna quando si spegne e si ritira quando si accende. Se il passaggio porta a un'altra icona che esiste già, finisce esattamente su quella (Traduci finisce su «Originale»).
+
+### Tempi
+
+- Al clic e due stati: sotto mezzo secondo. I pochi più lunghi li ha approvati l'owner a quella durata e stanno per nome nella sentinella; la spunta di «Copia» resta leggibile circa un secondo.
+- In corso: un giro dura fra 0,7 e 2 secondi e si ripete finché la cosa dura. Quando finisce, l'icona completa il giro e si ferma.
+- **Il movimento non ritarda mai l'azione**: l'azione parte al clic, il movimento la accompagna.
+- Le durate stanno in `src/shared/iconeMoto.js`, e i token `icone.corso.durata`, `icone.clic.durata` e `icone.stato.durata` le moltiplicano (Preferenze → Avanzate).
+
+### Si spegne
+
+Il token `icone.movimento` («Movimento delle icone») vale `sistema`, `acceso` o `spento`; con «riduci il movimento» del sistema parte spento. A movimento spento gli stati cambiano di colpo e «in corso» torna alla rotella o al segno che c'era.
+
+### Dove si dichiara
+
+Una volta sola, accanto al disegno, nella tabella `TUTTE` di `src/shared/icons.js`. Barra, menu, pagine e chat la ricevono da lì, e nessun posto si scrive il suo.
+
+```js
+broom: [broom, clic('scopa', '*')],              // '*': si muove il disegno intero
+trash: [trash, clic('coperchio', 'p p . . .')],  // una parte per elemento, '.' sta fermo
+globe: [globe, stato('sito')],                   // la coppia sta in COPPIE
+```
+
+- I gesti (`coperchio`, `gira`…) coi loro fotogrammi e le durate stanno in `src/shared/iconeMoto.js` (`SN_MOTO`): uno nuovo si aggiunge lì. Una coppia nuova va in `COPPIE`, con le due chiavi e il tipo di passaggio.
+- **Al clic e due stati non chiedono niente a chi mostra l'icona**: il motore guarda i clic, e i disegni sostituiti dentro lo stesso bottone. Per questo un bottone che cambia stato cambia solo il suo `innerHTML`: rifatto da capo, il passaggio non si vede.
+- **In corso lo dice chi conosce lo stato**: `SN_MOTO.inCorso(bottone, vero)`, o l'attributo `data-in-corso` nel markup. Dove c'era una rotella si usa `SN_MOTO.alPosto`, che a movimento spento la rimette.
+- **Dentro una radice shadow** il motore non guarda da sé: `SN_MOTO.guarda(radice)`.
+- **La prova alla cieca giudica l'icona ferma**: il movimento non può essere ciò che la rende comprensibile.
+
+### Per un'icona nuova
+
+Le domande, in quest'ordine:
+
+1. Rappresenta una cosa che dura secondi? Allora «in corso».
+2. Resta visibile dopo il clic? Allora «al clic».
+3. Ha un'altra icona che è il suo stato opposto? Allora «due stati», nella stessa coppia.
+4. Ha una parte mobile? È quella che si muove.
+
+Se tutte le risposte sono no, dichiara «ferma».
+
 ## Parametri tecnici (famiglia)
 
 Tutte le icone funzionali condividono questi parametri.
