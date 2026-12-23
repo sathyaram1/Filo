@@ -673,6 +673,8 @@
     defaultModelTests: {},
     // Costi stimati per 1M token (input/output) in USD. Valori indicativi.
     pricing: {
+      'anthropic/claude-haiku-5.5': { input: 0.10, output: 0.50 },
+      // Resta per chi l'ha scelto a mano: si vende ancora.
       'anthropic/claude-haiku-4.5': { input: 1.00, output: 5.00 },
       'deepseek/deepseek-v4-flash': { input: 0.09, output: 0.18 },
       'moonshotai/kimi-k2.6': { input: 0.95, output: 4.00 },
