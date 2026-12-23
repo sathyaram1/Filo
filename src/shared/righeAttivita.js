@@ -143,7 +143,7 @@
     CERCA_WEB: (a) => aPezzi(['Cerco sul web: ', suo(a.query)]),
     // Il testo cercato dalla stessa regola di chi cerca (#2272.2); senza actionLevels (i Mazzi) la ricerca non c'è.
     IMMAGINI_WEB: (a) => aPezzi(['Cerco immagini: ', suo(global.SN_ACTION_LEVELS ? global.SN_ACTION_LEVELS.ricercaImmaginiDi(a) : '')]),
-    GENERA_IMMAGINE: () => ({ icon: '🖌', text: 'Disegno un’immagine' }),
+    GENERA_IMMAGINE: () => ({ text: 'Disegno un’immagine' }),
     ESPANDI_FILO: (a) => {
       const o = a._output || {};
       return { icon: '💬', text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
@@ -373,7 +373,7 @@
       return aPezzi(['Non più tenuto aperto · ', suo(siti || a.dominio || a.sito) || 'questo sito']);
     },
     STILE_PAGINA: (a) => aPezzi(['Aspetto della pagina · ', suo(a.descrizione || a.description) || 'modificato']),
-    RIPRISTINA_STILE_PAGINA: () => ({ icon: '🖌', text: 'Aspetto della pagina ripristinato' }),
+    RIPRISTINA_STILE_PAGINA: () => ({ text: 'Aspetto della pagina ripristinato' }),
     DIMENTICA_SITO: (a) => aPezzi(['Sito dimenticato · ', suo(a._output && a._output.sito) || 'quello della scheda']),
     PULISCI_TAB: (a) => {
       const n = Number(a._output && a._output.archived) || 0;
