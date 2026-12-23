@@ -106,6 +106,7 @@ test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di 
     { type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: `Cuffie ${CODICE}`, collegato: true }] } },
     { type: 'WIFI', _output: { ok: true, cosa: 'wifi', elenco: [{ nome: `Casa ${CODICE}`, attiva: true }] } },
     { type: 'BLUETOOTH', _output: { ok: false, cosa: 'bluetooth', errore: 'ambiguo', candidati: [`Cuffie ${CODICE}`, 'Cuffie 2'] } },
+    { type: 'BATTERIA', _output: { ok: true, cosa: 'batteria', letto: true, consumi: { righe: [{ tipo: 'scheda', nome: `Posta ${CODICE}`, percento: 20 }] } } },
   ];
   for (const a of casi) {
     const ctx = X.contestoDaAzioni([a]);
