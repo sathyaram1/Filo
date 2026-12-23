@@ -33,6 +33,11 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
+      - name: PROVA TEMPORANEA - l'app dal ramo di #3121
+        run: |
+          git fetch origin worker/oLGbODZjUjq977coBKPsPl6q-20261222T195704Z
+          git checkout FETCH_HEAD -- android package.json scripts/android.mjs scripts/lib/android.mjs scripts/lib/android-deposito.mjs
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -42,7 +47,7 @@ jobs:
         id: numero
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/android-rilascio.mjs numero uscita
+        run: node scripts/android-rilascio.mjs numero dist/android
 
       - name: Java 21
         if: steps.numero.outputs.pronta == 'si'
@@ -66,11 +71,11 @@ jobs:
         run: |
           costruisci() {
             npm run android:costruisci -- assembleRelease -I "$PWD/scripts/android-versione.init.gradle" "-PfiloVersione=$1" "-PfiloNome=$2"
-            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "uscita/$3.apk"
+            cp android/app/build/outputs/apk/release/app-release-unsigned.apk "dist/android/$3.apk"
           }
           if [ -n "$PRIMA" ]; then costruisci "$PRIMA" "$NOME_PRIMA" prima; fi
           costruisci "$VERSIONE" "$NOME" nuova
-          node scripts/android-rilascio.mjs controlla uscita
+          node scripts/android-rilascio.mjs controlla dist/android
 
       # Un'immagine senza Play Store: la prova deve poter leggere i dati dell'app. Senza KVM l'emulatore non parte in tempo.
       - name: Telefono finto
@@ -91,7 +96,7 @@ jobs:
 
       - name: L'aggiornamento tiene i dati, un'altra firma viene rifiutata
         if: steps.numero.outputs.pronta == 'si'
-        run: node scripts/android-rilascio.mjs prova uscita
+        run: node scripts/android-rilascio.mjs prova dist/android
 
       - name: Le prove sul telefono finto
         if: steps.numero.outputs.pronta == 'si'
@@ -107,8 +112,8 @@ jobs:
         with:
           name: android-da-firmare
           path: |
-            uscita/nuova.apk
-            uscita/versione.json
+            dist/android/nuova.apk
+            dist/android/versione.json
           if-no-files-found: error
           retention-days: 7
 
@@ -138,7 +143,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: android-da-firmare
-          path: uscita
+          path: dist/android
 
       # Come in release.yml: con la regola sui tag accesa solo l'app di pubblicazione può creare il tag `android`.
       - name: Token dell'app di pubblicazione (se configurata)
@@ -154,7 +159,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           FILO_ANDROID_FIRMA: ${{ secrets.FILO_ANDROID_FIRMA }}
-        run: node scripts/android-rilascio.mjs pubblica uscita
+        run: node scripts/android-rilascio.mjs pubblica dist/android
 
   avviso:
     needs: [costruisci, pubblica]
