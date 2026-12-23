@@ -114,6 +114,16 @@ function lasciaLaChat() {
   chatId = null;
   threadHistory = [];
 }
+// Ogni nodo di un turno porta la sua conversazione, anche quelli che il filo non riconosce (il blocco di attività, una
+// risposta di soli bottoni): cancellata o nascosta, se ne va intera (#1685.2). Cancellata durante il turno, se ne va
+// alla fine.
+function segnaIlTurno(chat, primo) {
+  for (let n = primo; n; n = n.nextElementSibling) {
+    if (n.dataset.key || n.dataset.chat || 'turno' in n.dataset || n.classList.contains('dash-bubble-attesa')) continue;
+    n.dataset.turno = chat;
+  }
+  if (cancellate.has(chat)) Coda.cancellata(chat);
+}
 
 // Il filo è uno fra le schede (#869.2): chi scrive continua la conversazione che la home continua adesso, anche se
 // l'ha cominciata un'altra scheda. Restano com'erano la conversazione riaperta apposta da qui e l'accoglienza.
