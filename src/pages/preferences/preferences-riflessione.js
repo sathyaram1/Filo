@@ -91,7 +91,7 @@
     const una = s && s.usd > 0 ? s.usd : R.COSTO_IGNOTO;
     if (!R.entroIlTetto({ spesaMax: parseFloat($('riflessioneSpesa').value) }, 0, una)) {
       const cifra = window.SN_STIMA_COSTO.cifraDollari(una).testo;
-      return s && s.usd > 0 ? ` Con questo tetto non parte: ogni lettura costa circa ${cifra}.`
+      return s && s.usd > 0 ? ` Questo tetto può non bastare: una lettura costa di solito circa ${cifra}.`
         : ` Con questo tetto non parte: il prezzo del modello non si sa, e Filo mette in conto ${cifra} a lettura.`;
     }
     return ultimaVolta.alTetto ? ' L\'ultima volta si è fermata al tetto.' : '';
