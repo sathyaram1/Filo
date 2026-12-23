@@ -160,7 +160,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.GITHUB_TOKEN }}
           FILO_ANDROID_FIRMA: ${{ secrets.FILO_ANDROID_FIRMA }}
-        run: node scripts/android-rilascio.mjs pubblica dist/android
+        run: node scripts/release-android.mjs pubblica dist/android
 
   avviso:
     needs: [costruisci, pubblica]
