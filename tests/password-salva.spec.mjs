@@ -85,6 +85,7 @@ test('un indirizzo e una carta usati in una cassa si propongono; il codice di si
   const page = await testServer.openReady(openTab, modulo(`location.href='${poi}'`, `<input id="n" autocomplete="name"><input id="v" autocomplete="street-address"><input id="c" autocomplete="address-level2"><input id="z" autocomplete="postal-code">
     <input id="k" autocomplete="cc-number"><input id="e" autocomplete="cc-exp" placeholder="MM/AA"><input id="s" autocomplete="cc-csc" name="cvc">`));
   await entra(page, { n: 'Anna Rossi', v: 'Via Roma 1', c: 'Forlì', z: '47121', k: '4111 1111 1111 1111', e: '07/31', s: '987' });
+  const vista = await avvisi();
   await expect(avviso(vista,'Salvo la carta Visa •••• 1111')).toBeVisible({ timeout: 15000 });
   await bottone(vista,'Salva').first().click();
   await bottone(vista,'Salva').first().click();
