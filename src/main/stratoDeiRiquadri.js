@@ -376,7 +376,7 @@ class StratoDeiRiquadri {
   }
 
   // AIUTO_ALLO_STRATO dalla pagina: l'icona Aiuto premuta di nuovo, l'Aiuto spento, dove sta il bersaglio del passo
-  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato. Senza un Aiuto vivo nello strato non va da nessuna parte.
+  // (la sua nota e il pannello da scostare), il gesto dell'utente sul passo indicato, il campo valutato che cambia. Senza un Aiuto vivo nello strato non va da nessuna parte.
   comandoAiuto(sender, d) {
     const s = sender && !sender.strato ? this.strati.get(sender.wc) : null;
     const comando = String((d && d.comando) || '');
