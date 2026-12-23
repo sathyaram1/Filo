@@ -157,16 +157,49 @@ function dimenticaPronto(v) {
   stato.annuncia();
 }
 
-function avviaProcesso(cmd, argv) {
-  return new Promise((resolve) => {
-    try {
-      const figlio = spawn(cmd, argv, { detached: true, stdio: 'ignore' });
-      figlio.once('spawn', () => { try { figlio.unref(); } catch (_) {} resolve(true); });
-      figlio.once('error', (e) => { console.error('[updater] installatore non avviato:', e?.message || e); resolve(false); });
-    } catch (e) {
-      console.error('[updater] installatore non avviato:', e?.message || e);
-      resolve(false);
-    }
+// ── Le versioni ritirate dall'owner (#2120): né scaricate né installate, nemmeno già pronte ──
+
+// L'avvio, la chiusura e il pulsante aspettano poco: senza risposta non si installa, e si riprova alla volta dopo.
+const TETTO_RITIRATE_MS = 4000;
+
+// Rilegge l'elenco e lo applica. null: non si legge, e chi stava per installare rimanda.
+async function aggiornaRitirate(tettoMs) {
+  let lista = null;
+  try { lista = await dip.leggiRitirate(tettoMs); } catch (_) {}
+  if (!Array.isArray(lista)) return null;
+  await applicaRitirate(lista);
+  return lista;
+}
+
+// Una versione ritirata è come mai arrivata: niente ricordo, richiesta o carta. A chi la sta usando, l'avviso.
+async function applicaRitirate(lista) {
+  stato.ritirate = lista;
+  const via = (v) => R.eRitirata(v, lista);
+  if (via(stato.versioneTrovata)) { stato.versioneTrovata = null; stato.info = null; }
+  const ricordo = leggiRicordo();
+  for (const v of [stato.pronta, ricordo && ricordo.versione]) if (via(v)) dimenticaPronto(v);
+  if (via(stato.chiesta)) dimenticaRichiesta();
+  regola();
+  const inUso = versioneInUso();
+  if (lista.length) await togliCarte((n) => via(n.action.versione), { tipi: TIPI_AVVISO });
+  await togliCarte((n) => n.action.versione !== inUso || !via(inUso), { tipi: [TIPO_RITIRATA] });
+  if (via(inUso)) await avvisaRitirata(inUso);
+}
+
+function avvisaRitirata(versione) {
+  const testo = R.fraseRitirata({
+    versione, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici,
+  });
+  return inFila(async () => {
+    if (await scriviAvviso({ tipo: TIPO_RITIRATA, testo: () => testo }, versione)) dip.avviso(testo.replace('\n', ' '), { pulsante: false });
+  });
+}
+
+// electron-updater installa da sé all'uscita: l'elenco letto ore prima può non sapere di un ritiro.
+function primaDellaChiusura() {
+  if (!updater || !updater.autoInstallOnAppQuit || !stato.scaricata || riavvioInCorso) return null;
+  return aggiornaRitirate(TETTO_RITIRATE_MS).then((lista) => {
+    if (!lista) { try { updater.autoInstallOnAppQuit = false; } catch (_) {} }
   });
 }
 
