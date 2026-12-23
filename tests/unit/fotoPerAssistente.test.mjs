@@ -37,7 +37,6 @@ test('il titolo della pagina non apre una riga sua nella nota di Filo', () => {
 });
 
 test('chi legge le immagini: decide il listino, poi il registro; col dubbio la foto parte', async () => {
-  const REG = globalThis.SN_CONST.DEFAULT_MODEL_REGISTRY;
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/ignoto' }, {}), true);
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/solo-testo' }, { mio: { model: 'x/solo-testo', inputs: ['text'] } }), false);
   assert.equal(F.leggeImmagini({ provider: 'openrouter', model: 'x/occhi' }, { mio: { model: 'x/occhi', inputs: ['text', 'image'] } }), true);
