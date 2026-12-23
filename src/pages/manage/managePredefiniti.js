@@ -778,14 +778,7 @@
     const profiloLeggero = window.SN_PREDEFINITI_LEGGERO ? window.SN_PREDEFINITI_LEGGERO.collect() : undefined;
     if (profiloLeggero !== undefined) config.profiloLeggero = profiloLeggero;
     aggiungiAlSalvataggio(config);
-    const delicate = collectDelicate();
-    if (delicate) config.sitiDelicati = delicate;
-    const contesto = collectContesto();
-    if (contesto) config.contestoFilo = contesto;
-    const lunghezza = collectLunghezza();
-    if (lunghezza) config.lunghezzaRisposte = lunghezza;
-    const corsia = collectCorsia();
-    if (corsia) config.corsiaVeloce = corsia;
+    campi.aggiungiAlSalvataggio(config);
     if (Object.keys(apiKeys).length) config.apiKeys = apiKeys;
     const gsb = $('apiKeySafebrowse').value.trim();
     if (gsb) config.safeBrowsingKey = gsb;
