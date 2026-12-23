@@ -9,7 +9,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { lottiPerRigaDiComando, costoArgomentoWindows } from './lib/riga-di-comando.mjs';
-import { senzaFirma } from './lib/git-senza-firma.cjs';
+import { conBashDiGit, senzaFirma } from './lib/git-senza-firma.cjs';
 import { passaAlNodeDelProgetto } from './lib/node-del-progetto.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
