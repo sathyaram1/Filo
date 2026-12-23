@@ -552,7 +552,8 @@
     APERTURA_FERMATA: 'apertura_fermata',           // main → assistente sulla pagina: { callId, host, reason, url } (#590)
     QUIT_APP: 'quit_app',
     // #1039 — «Riavvia e aggiorna»: chiude Filo e lancia l'installatore, quindi solo dalle superfici di Filo (soloFilo).
-    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // → { ok } | { ok:false, frase }
+    AGGIORNAMENTO_INSTALLA: 'aggiornamento_installa', // { avvisa? | daChat? } → { ok } | { ok:false, frase }; daChat: l'esito di «aggiornati»
+    AGGIORNAMENTO_PULSANTE: 'aggiornamento_pulsante', // { versione } → { ok, serve, etichetta?, pagina? }: sotto «Arriva con l'aggiornamento» (#3487)
     NAV_BACK: 'nav_back',
     NAV_FORWARD: 'nav_forward',
     NAV_RELOAD: 'nav_reload',
