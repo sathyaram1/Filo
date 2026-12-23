@@ -349,8 +349,11 @@ async function azioneDimentica(action, { righeDaDimenticare }) {
     return { executed: false, kept: false, output: { dimenticate: [] } };
   }
   const tolte = [];
-  const vanno = [];
+  const dellaMemoria = [];
   const delDiario = [];
+  // Quello che se n'è andato per sempre: il testo non si ripete nell'esito.
+  const vanno = [];
+  const perSempre = (testo) => { dellaMemoria.push(testo); vanno.push(testo); };
   for (const r of righeDaDimenticare) {
     if (eDelDiario(r)) {
       if (!await Diario().togliRiga(r.via.diario)) continue;
