@@ -569,6 +569,31 @@ async function preparaImpostaEstetica(action) {
   } catch (_) {}
 }
 
+// I fatti del riquadro che toglie un freno (#1908), coi registri di Filo: da quando vale quello di adesso, quante richieste
+// ha fermato il tetto questo mese, quante volte si è visto il sito di cui fidarsi. Quello che un registro non sa manca.
+async function storiaDelFreno(setter, chiave, valore) {
+  const at = await Storage.getSettings();
+  const built = global.SN_PREF.buildPreferencePartial(chiave, valore, { attuali: at });
+  if (!setter || !built || built.rifiuto || !built.allenta) return null;
+  const percorso = String((setter.scrive || [])[0] || '');
+  const storia = {};
+  try { storia.cambio = await require('../registroCambi').daQuando(percorso); } catch (_) {}
+  if (percorso === 'monthlyLimitEur') {
+    try { storia.fermate = (await globalThis.SN_COSTS.getMonthly()).fermate; } catch (_) {}
+  }
+  const RP = globalThis.SN_RIQUADRO_PREFERENZE;
+  if (RP && RP.ELENCHI[percorso] && RP.ELENCHI[percorso].visite && built.elenco) {
+    const E = globalThis.SN_FILO_EVENTI;
+    storia.visite = {};
+    for (const v of built.elenco.voci) {
+      const sito = E.normaSito(v);
+      if (!sito) continue;
+      try { storia.visite[String(v).toLowerCase()] = (await globalThis.SN_IL_FILO.contaPeriodo({ ...E.periodo('tutto', {}), sito })).pagine; } catch (_) {}
+    }
+  }
+  return storia;
+}
+
 // Un elenco di siti che resterebbe com'è (aggiungere un sito che c'è già, toglierne uno che non c'è)
 // non chiede conferma per poi non fare niente: lo si sa prima del gate, mai dall'LLM (#949).
 async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed, assistente, contesto }) {
