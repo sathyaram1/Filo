@@ -1184,12 +1184,13 @@ async function main() {
   if (code === 0) console.log(`\n${message}`);
   else console.error(`\n${message}`);
   if (giro.riga) console.log(giro.riga);
+  // Prima della frase, che senza credenziali chiude il processo: le domande non restano mute nemmeno lì.
+  dopoIlFinish({ code, reply, ramo: branch, rif: pratica ? pratica.id : '', root: ROOT, leggi: readState, scrivi: writeState });
   if (pratica && pratica.id) {
     const { fraseDaScrivere } = await import('./owner-feedback.mjs');
     const frase = await fraseDaScrivere(pratica.id, pratica.seq ? `#${pratica.seq}` : pratica.id);
     if (frase) console.log(`\n${frase}`);
   }
-  dopoIlFinish({ code, reply, ramo: branch, rif: pratica ? pratica.id : '', root: ROOT, leggi: readState, scrivi: writeState });
   process.exit(code);
 }
 
