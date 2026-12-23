@@ -176,7 +176,7 @@ function avvisaTroppoGrande(byte) {
   const I18n = globalThis.SN_I18N;
   if (!N || !I18n) return;
   const testo = I18n.t('clipboard_troppo_grande').replace('%s', N.byte(byte, { perEccesso: true })).replace('%m', N.byte(costanti().CLIPBOARD_VOCE_MAX_BYTE));
-  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'appunti-troppo-grande', durataSec: 12, tipo: 'appunti_troppo_grande', incognito: Storage.inIncognito() });
+  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'appunti-troppo-grande', durataSec: 12, incognito: Storage.inIncognito() });
 }
 
 const annuncia = () => {
