@@ -638,7 +638,7 @@
     }
     function cede() {
       if (timer) { clearTimeout(timer); timer = null; attesaDi = null; }
-      if (aperta && !vaVia) vaVia = setTimeout(nascondi, ritardoSuggerimento());
+      if (aperta && !vaVia) vaVia = setTimeout(nascondi, NOMI_TASTI.ritardo());
     }
     // Una scheda appena rifatta non ha ancora :hover col puntatore fermo sopra: conta dove sta il puntatore.
     function sottoIlPuntatore(id) {
