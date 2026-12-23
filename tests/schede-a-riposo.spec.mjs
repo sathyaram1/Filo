@@ -98,6 +98,24 @@ test('una scheda messa a riposo dopo l\'uso tiene i dati della visita; dove c\'�
   } finally { await chiudi(); await srv.chiudi(); }
 });
 
+test('una scheda a cui si sta chiedendo qualcosa non riposa finché non ha risposto', async () => {
+  const srv = await server();
+  const { app, chiudi } = await apri(srv);
+  try {
+    await expect.poll(async () => (await stato(app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBe(5);
+    // Con la pagina spenta a metà la risposta non arrivava mai, e chi leggeva restava appeso.
+    const esito = await app.evaluate(async ({ BrowserWindow }) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      const t = tm.tabs[1];
+      const domanda = t.view.webContents.executeJavaScript('new Promise((r) => setTimeout(() => r("ecco"), 1500))');
+      const durante = await tm.addormenta(t.id);
+      const risposta = await Promise.race([domanda, new Promise((r) => { setTimeout(() => r('muta'), 6000); })]);
+      return { durante, risposta, dopo: await tm.addormenta(t.id) };
+    });
+    expect(esito).toEqual({ durante: false, risposta: 'ecco', dopo: true });
+  } finally { await chiudi(); await srv.chiudi(); }
+});
+
 test('spento, nessuna scheda riposa', async () => {
   const srv = await server();
   const { app, chiudi } = await apri(srv, { schedeFerme: { attivo: false } });
