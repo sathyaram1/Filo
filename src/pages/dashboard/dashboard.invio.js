@@ -314,8 +314,8 @@ function offriRiprovaImmagine(bolla, azioni) {
     aggiornaTasto();
     tasto.remove();
     if (!riga.childElementCount) riga.remove();
-    threadHistory.push({ role: 'user', text: RIPROVA_IMMAGINE, interno: true });
-    await runTurnAndContinue({ userMessage: RIPROVA_IMMAGINE, internal: true });
+    threadHistory.push({ role: 'user', text: testo, interno: true });
+    await runTurnAndContinue({ userMessage: testo, internal: true });
   });
   riga.appendChild(tasto);
 }
