@@ -132,7 +132,8 @@ Può, da solo e senza passare dall'owner:
   (`passa`), o, come ultima risorsa, una domanda all'owner. Col manutentore
   spento decide l'owner, come prima.
 
-Non può: scrivere codice, fondere, rispondere alle domande dell'owner (quelle
+Non può: scrivere codice, fondere, approvare una fusione ferma (L5), saltare un
+controllo di sicurezza bocciato (D-423), rispondere alle domande dell'owner (quelle
 di processo dei worker sì: § 4), alzare il freno d'emergenza.
 
 ## 4. Ritmo: una decisione al giorno, e sveglie
