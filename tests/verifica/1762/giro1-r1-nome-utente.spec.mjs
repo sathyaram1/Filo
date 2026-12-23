@@ -37,7 +37,6 @@ test('r1 due persone sullo stesso sito col codice fiscale restano due voci', asy
   await riempi(app);
   const poi = testServer.html(dentro);
   const html = pag(poi, CAMPI['codice fiscale'] + PW);
-  const vista = await avvisi();
   for (const [u, p] of [['RSSNNA80A41H501X', S], ['VRDLCU75B12F205Z', 'Luca-Verdi-3']]) {
     const page = await testServer.openReady(openTab, html);
     await entra(page, poi, u, p);
