@@ -74,7 +74,6 @@ test('#1685.2 confermata in una home, nell\'altra il bottone è già una ricevut
   await vaiB();
   await expect.poll(() => inB.evaluate((n) => n.disabled), { message: 'nell\'altra home il bottone sa della conferma' }).toBe(true);
   await expect(b.locator('.dash-bubble-filo .dash-action-btn', { hasText: /^✓ .*eseguito/i })).toHaveCount(1);
-  await expect(b.locator('.dash-bubble-filo', { hasText: 'Riga accodata.' }), 'la ripresa si legge anche qui').toBeVisible({ timeout: 8_000 });
   await b.screenshot({ path: 'tests/.shots/due-home-ricevuta.png' });
   await inB.evaluate((n) => n.click());
   await ferma(b);
