@@ -1237,8 +1237,8 @@ function togliAvvisiSuperati(inUso) {
   if (!inUso) return Promise.resolve();
   return togliCarte((n) => {
     const cmp = R.confrontaVersioni(n.action?.versione, inUso);
-    return cmp != null && cmp <= 0;
-  }, { acted: true, tipi: TIPI_AVVISO });
+    return n.action?.tipo === TIPO_RITIRATA ? cmp !== 0 : cmp != null && cmp <= 0;
+  }, { acted: true, tipi: [...TIPI_AVVISO, TIPO_RITIRATA] });
 }
 
 // Solo nelle prove: un autoUpdater finto guidato dallo spec, e lancio/uscita registrati invece di eseguiti.
