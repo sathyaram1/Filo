@@ -112,13 +112,7 @@ function collega(win, tabs) {
   // rigenera. Lo chiama l'aggancio di Windows; le prove lo chiamano coi messaggi che manderebbe il sistema.
   stato.clicNellaCornice = (wParam, lParam) => {
     if (hitTestDaWParam(wParam) !== HTCAPTION) return null;
-    const { screen } = require('electron');
-    const contenuto = win.getContentBounds();
-    const fisico = puntoDaLParam(lParam);
-    const aDip = typeof screen.screenToDipPoint === 'function' ? (p) => screen.screenToDipPoint(p) : null;
-    const scala = aDip ? 1 : (screen.getDisplayMatching(win.getBounds()) || {}).scaleFactor || 1;
-    const punto = nellaBarra(fisico, { contenuto, scala, zoom: win.webContents.getZoomFactor() || 1, aDip });
-    const id = schedaColpita(punto, stato.rettangoli);
+    const id = schedaColpita(daSchermoABarra(win, puntoDaLParam(lParam)), stato.rettangoli);
     if (id == null) return null;
     const scheda = tabs.tabs.find((t) => String(t.id) === id);
     if (!scheda) return null;
