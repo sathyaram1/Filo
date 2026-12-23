@@ -228,8 +228,10 @@ test('Preferenze → Avanzate: la voce spegne il movimento e i tempi si regolano
   await durata.blur();
   await expect(riga('icone.clic.durata').locator('[role="alert"]')).toHaveText(/\S/);
   expect(await salvato('icone.clic.durata')).toBe('2');
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
-  await expect.poll(() => pref.evaluate(() => getComputedStyle(document.body).colorScheme + document.documentElement.dataset.theme + document.documentElement.className)).toMatch(/dark/);
+  const fondo = () => pref.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const chiaro = await fondo();
+  await pref.evaluate(() => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: 'dark' } }));
+  await expect.poll(fondo).not.toBe(chiaro);
   await pref.screenshot({ path: resolve(SHOTS, 'icone-moto-preferenze-scuro.png') });
 });
 
