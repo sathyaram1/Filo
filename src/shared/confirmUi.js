@@ -647,10 +647,23 @@
 
   // Il riquadro per tipo (#1908): ogni testo viene dal modello fisso del tipo e va nel DOM con textContent.
   // `forte` lo decide la strada (confirmTyped), mai il riquadro che arriva.
-  function riquadroDa(opts, forte) {
+  // `senzaTitolo`: una domanda di un clic senza titolo suo nasce dalla sua descrizione, mai da un titolo generico.
+  function riquadroDa(opts, forte, senzaTitolo = false) {
     const R = global.SN_RIQUADRO;
-    const r = opts && opts.riquadro && R ? R.pulito({ ...opts.riquadro, forte }) : null;
-    return r;
+    if (!R || !opts) return null;
+    if (opts.riquadro) return R.pulito({ ...opts.riquadro, forte });
+    if (!senzaTitolo || forte || opts.title != null) return null;
+    const parti = partiDi(opts.text, opts.parti);
+    return parti.some((x) => typeof x !== 'string' || x.trim()) ? R.pulito({ ...R.daParti(parti), ...(opts.okLabel ? { ok: String(opts.okLabel) } : {}) }) : null;
+  }
+
+  // Sopra un sito le miniature non ci sono: cosa parte e cosa no lo dicono due righe.
+  function fattiAllegati(opts) {
+    const nomi = (l) => l.map((x) => `«${x}»`).join(', ');
+    const voci = (Array.isArray(opts && opts.allegati) ? opts.allegati : []).filter((v) => v && typeof v === 'object');
+    const partono = voci.filter((v) => !v.problema && v.tieni !== false).map((v) => String(v.nome || 'allegato'));
+    const no = [...voci.filter((v) => v.problema).map((v) => String(v.nome || 'allegato')), ...(Array.isArray(opts && opts.scartati) ? opts.scartati : []).map(String).filter(Boolean)];
+    return [partono.length ? `${partono.length === 1 ? 'Parte' : 'Partono'} anche ${nomi(partono)}` : '', no.length ? `Non ${no.length === 1 ? 'parte' : 'partono'} ${nomi(no)}` : ''].filter(Boolean);
   }
   function disegnaRiquadro(box, r) {
     const doc = global.document;
