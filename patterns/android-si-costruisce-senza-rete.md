@@ -107,6 +107,10 @@ d'uso: in cloud quegli indirizzi sono chiusi.
   nessun rilancio; cache di Gradle 1,7 GB, SDK 0,5 GB. La seconda corsa esce in
   0,3 s. Dipende dalla rete del momento: riscaricando tutto per le impronte, la
   stessa sera, i lanci sono stati quattro. `android:test` 25 s, `android:costruisci` 11 s.
+- 23/12, da cartelle vuote, ancora con la libreria grafica nativa: 8 minuti e
+  cinque lanci; meno di 4 minuti; ferma dopo 13 lanci e 19 minuti, le mancava
+  solo quella. Senza: 3 minuti e mezzo, un lancio; cache di Gradle 1,2 GB, SDK
+  0,5 GB; `android:test` 21 s.
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Cosa in routine non si verifica
