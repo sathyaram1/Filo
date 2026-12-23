@@ -1202,7 +1202,7 @@
   }
 
   // Il tasto destro a icone (#2555): grandezza delle icone in px e colonne della griglia, dentro i limiti.
-  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]) });
+  const MENU_ICONE_LIMITI = Object.freeze({ icona: Object.freeze([14, 32]), colonne: Object.freeze([3, 12]), anteprimaMs: Object.freeze([0, 2000]) });
   const MENU_ICONE_NOME = Object.freeze(['sempre', 'passaggio']);
   const MENU_ICONE_CHIUSURA = Object.freeze(['subito', 'conferma']);
   function opzioniMenuIcone(v) {
