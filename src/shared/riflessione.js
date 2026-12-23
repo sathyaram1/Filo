@@ -181,7 +181,7 @@
   function statoPer(stato, giorno, finestraNuova) {
     const s = oggetto(stato) ? stato : {};
     if (s.giorno === giorno && oggetto(s.argomenti) && s.da && s.a) return s;
-    return { fatti: Array.isArray(s.fatti) ? s.fatti : [], finePrima: s.finePrima || null, creditiDetti: !!s.creditiDetti, giorno, ...finestraNuova, speso: 0, argomenti: {} };
+    return { fatti: Array.isArray(s.fatti) ? s.fatti : [], finePrima: s.finePrima || null, creditiDetti: !!s.creditiDetti, durataMs: s.durataMs || null, giorno, ...finestraNuova, speso: 0, argomenti: {} };
   }
   const chiuso = (v) => !!v && (!!v.esito || (Number(v.tentativi) || 0) >= TENTATIVI);
   // Gli argomenti ancora da fare: quello interrotto si riprende, quelli con un esito non si rifanno.
