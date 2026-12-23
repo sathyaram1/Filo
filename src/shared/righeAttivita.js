@@ -974,7 +974,7 @@
   // #874 — un comando del sistema fermato da un permesso che manca: il tasto apre il posto delle impostazioni.
   function permessoDaConcedere(a) {
     const o = a && a._output;
-    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
+    return ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'VEDI_SCHERMO', 'ORDINA_DESKTOP'].some((t) => isType(a, t)) && a._executed === false
       && !!o && typeof o.apri === 'string' && !!o.apri;
   }
   // #845 — le pagine salvate che la risposta nomina.
