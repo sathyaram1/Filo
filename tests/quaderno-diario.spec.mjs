@@ -48,6 +48,36 @@ const gruppo = (page, id = 'diario') => page.locator(`.qd-gruppo[data-gruppo="${
 const riga = (page, testo) => page.locator('.qd-riga', { hasText: testo });
 const sezione = (app) => app.evaluate(() => globalThis.SN_COMPATTAZIONE.sezione(false));
 const messaggio = (richiesta) => JSON.stringify(richiesta);
+const usa = (azione, resto) => ({ toolCalls: [{ id: `m${JSON.stringify(resto).length}`, name: 'memoria', arguments: JSON.stringify({ azione, ...resto }) }] });
+const bolla = (page, testo) => expect(page.locator('.dash-bubble').filter({ hasText: testo })).toBeVisible({ timeout: 15_000 });
+// Tutto quello che il modello riceve col prossimo messaggio: la richiesta di adesso e i turni passati.
+async function riceve(app, page, testo, risposta) {
+  await chiedi(page, testo);
+  await bolla(page, risposta);
+  return messaggio((await chiamateAlModello(app)).at(-1));
+}
+async function correggi(page, quale, nuovo) {
+  await riga(page, quale).locator('.qd-tasto[title="Correggi"]').click({ force: true });
+  await page.locator('.qd-campo').fill(nuovo);
+  await page.locator('.qd-campo').press('Enter');
+  await expect(riga(page, nuovo)).toHaveCount(1);
+}
+async function perSempre(page, testo) {
+  const nascoste = gruppo(page, 'nascoste');
+  const n = nascoste.locator('.qd-riga', { hasText: testo });
+  await expect(n).toHaveCount(1);
+  if (!await n.isVisible()) await nascoste.locator('summary').click();
+  await n.hover();
+  await n.locator('.qd-tasto[title="Cancella per sempre"]').click();
+  await expect.poll(() => confirmText(page)).toContain(testo);
+  await clickConfirm(page, 'ok');
+  await expect(page.locator('#esito')).toContainText('Cancellata per sempre');
+}
+// Una richiesta di ieri in Cronologia AI e in cache, col diario com'era.
+const copie = (app) => app.evaluate(async () => {
+  await globalThis.SN_FILO_CHATS.copieDimenticate();
+  return JSON.stringify(await globalThis.SN_HISTORY.list());
+});
 
 test('il diario si legge nel quaderno; corretto e tolto, dal messaggio dopo Filo ha davanti quello', async ({ app, openTab }) => {
   test.setTimeout(120_000);
