@@ -62,7 +62,7 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
   const quante = (await spia.testi()).length;
   const poi = await testServer.openReady(openTab, html);
   await entra(poi, { u: 'bruno', p: 'Giusta-12!' });
-  await poi.waitForTimeout(3000);
+  await poi.waitForTimeout(NIENTE_MS);
   expect((await spia.testi()).slice(quante)).toEqual([]);
 });
 
