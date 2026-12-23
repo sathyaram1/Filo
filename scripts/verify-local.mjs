@@ -581,12 +581,14 @@ export function withFixed(state, branch, { report, sha, at, dirty = false, dirty
     // Fermano solo gli interni.
     const gravi = pending.filter((f) => ROUND.sedeDi(f.sede) === 'i' && Number(f.level) >= 2);
     const lievi = pending.filter((f) => !gravi.includes(f));
+    // Un «?» che la critica dava per corretto con la consigliata qui non lo è: la sua domanda non si apre sul lavoro.
+    const derived = senzaNonCorretti(prev.derived, pending);
     if (gravi.length) {
-      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati.
-      s[branch] = { ...base, verdict: 'fail', critique: ROUND.formatFindings(gravi), rounds, counts: {} };
-      return { ok: true, state: s, outcome: 'stop', blocking: gravi };
+      // Anche qui il lavoro si ferma e decide l'owner: bilanci azzerati, e gli altri interni restano come nello stop della critica.
+      s[branch] = { ...base, verdict: 'fail', critique: criticaDelFermo(gravi.concat(lievi)), derived, rounds, counts: {} };
+      return { ok: true, state: s, outcome: 'stop', blocking: gravi, sospesi: lievi };
     }
-    s[branch] = { ...base, verdict: 'pass', derived: (Array.isArray(prev.derived) ? prev.derived : []).concat(senzaNumero(lievi)), rounds };
+    s[branch] = { ...base, verdict: 'pass', derived: derived.concat(senzaNumero(lievi)), rounds };
     return { ok: true, state: s, outcome: 'pass', derived: lievi };
   }
   if (rounds.length) rounds[rounds.length - 1] = { ...rounds[rounds.length - 1], outcome: 'corretto' };
