@@ -130,12 +130,14 @@ export async function leggiRilasci({
 
 /**
  * La pagina della versione: `null` se le release non si sono lette, `{ esiste: false }`
- * se fra le release non c'è, altrimenti i nomi dei suoi allegati. PURA.
+ * se fra le release non c'è, altrimenti i nomi dei suoi allegati. Con una bozza doppia conta quella pubblicata,
+ * che è quella che si scarica: dalla bozza l'avviso nominava i file sbagliati (#3623). PURA.
  */
 export function paginaDellaVersione(rilasci, versione) {
   if (!Array.isArray(rilasci)) return null;
   const v = String(versione || '').trim();
-  const r = v ? rilasci.find((x) => x && x.tag === v) : null;
+  const sue = v ? rilasci.filter((x) => x && x.tag === v) : [];
+  const r = sue.find((x) => !x.bozza) || sue[0];
   return r ? { esiste: true, allegati: [...r.allegati] } : { esiste: false };
 }
 
