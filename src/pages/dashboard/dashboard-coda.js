@@ -628,6 +628,11 @@
         if (!stessoGruppo(r._gruppo, v)) disegnaGruppo(r, v);
       }
       for (const v of gruppi.values()) { metti(v, { scorri: false }); messi++; }
+      // Le riflessioni che una cancellazione della cronologia ha portato via.
+      const riflessioni = new Map((res.elementi || []).filter((v) => v.k === 'riflessione').map((v) => [v.key, v]));
+      for (const r of [...d.bubblesEl.querySelectorAll('.dash-riflessione')]) {
+        if (riflessioni.has(r.dataset.key)) aggiorna(r, riflessioni.get(r.dataset.key)); else r.remove();
+      }
       if (importate) {
         const qui = d.chatId();
         for (const v of res.elementi || []) {
