@@ -2574,7 +2574,7 @@
     wrap.className = 'dash-bubble-actions dash-esiti-archiviati';
     const riuscite = [];
     // Le conferme ridate di una stessa risposta restano un passo solo, come in diretta.
-    const gruppo = { pendenti: new Set(), voci: [] };
+    const gruppo = nuovoGruppo();
     for (const v of lista) {
       // Ogni bottone che la risposta lasciava da cliccare torna con la stessa scelta della diretta (#1294, #1685.5): la
       // conferma ancora da dare richiede il sì come allora, il popup però non si riapre da solo.
