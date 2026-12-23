@@ -321,7 +321,7 @@
         case 'edit_text': global.SN_EDITBOX?.openEditBox(text); break;
         case 'copy_image': await Actions?.copyImage(imgEl); break;
         case 'save_image': Actions?.downloadImage(imgEl); break;
-        case 'copy_image_link': Actions?.copiaIndirizzoImmagine(imgEl.currentSrc || imgEl.src); break;
+        case 'copy_image_link': Actions?.copiaIndirizzoImmagine(imgEl.currentSrc || imgEl.src, { imgEl }); break;
         case 'transcribe_image': await Actions?.transcribeImage(imgEl); break;
         case 'transcribe_region':
           Actions?.transcribeRegion();
