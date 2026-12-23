@@ -387,6 +387,29 @@
   }
   const rimettiSeparatori = (s) => String(s).replace(/[-]/g, (x) => SEPARATORI[SEGNI_SEPARATORI.indexOf(x)]);
 
+  // I commenti (`# …` a inizio parola) non li legge la shell e nel riquadro sarebbero parole di chi ha scritto il comando
+  // (#1908). `null` quando una sostituzione rende dubbio dove finisce una parola. Mai per il livello né per il costo.
+  function senzaCommenti(cmd, famiglia) {
+    const s = String(cmd || '');
+    if (famiglia === 'cmd' || !s.includes('#')) return s;
+    if (/`[^\r\n]*`|\$[({]|<</.test(s)) return null;
+    let out = '';
+    let q = '';
+    for (let k = 0; k < s.length; k++) {
+      const x = s[k];
+      const scappa = famiglia === 'ps' ? '`' : '\\';
+      if (x === scappa && q !== '\'') { out += x + (s[k + 1] || ''); k += 1; continue; }
+      if (q) { if (x === q) q = ''; out += x; continue; }
+      if (x === '"' || x === '\'') q = x;
+      if (x === '#' && (k === 0 || /[\s;&|(]/.test(s[k - 1]))) {
+        while (k + 1 < s.length && s[k + 1] !== '\n' && s[k + 1] !== '\r') k += 1;
+        continue;
+      }
+      out += x;
+    }
+    return q ? null : out;
+  }
+
   function programOf(cmd) {
     const first = tokens(cmd)[0] || '';
     const bare = unquote(first);
