@@ -133,21 +133,33 @@
     return true;
   }
 
-  function copyUrlToClipboard(url) {
+  function copyUrlToClipboard(url, nome = '') {
     if (!isAddress(url)) {
       Popup.toastErrore('toast_not_an_address');
       return false;
     }
-    copiaIndirizzo(String(url).trim());
+    copiaIndirizzo(String(url).trim(), nome);
     return true;
   }
 
-  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si copia.
-  function copiaIndirizzoImmagine(src, { condividi = false } = {}) {
+  // «Copia URL immagine» e la sua variante in Condividi: un indirizzo vero si copia o condivide; un'immagine data: si
+  // copia. Con l'elemento, la copia porta anche l'immagine e il collegamento che la contiene.
+  function copiaIndirizzoImmagine(src, { condividi = false, imgEl = null } = {}) {
     const s = String(src || '').trim();
     if (IMMAGINE_SCRITTA.test(s)) { copiaImmagineScritta(s); return true; }
-    if (condividi) { condividiIndirizzo(s); return isAddress(s); }
-    return copyUrlToClipboard(s);
+    if (condividi) { condividiIndirizzo(s, datiDellImmagine(imgEl).alt); return isAddress(s); }
+    const { alt, dentro } = datiDellImmagine(imgEl);
+    const html = imgEl && isAddress(s) ? Forme.diImmagine(s, alt, dentro) : '';
+    if (!html) return copyUrlToClipboard(s);
+    copyToClipboard(s, html);
+    return true;
+  }
+
+  // Ciò che una copia dell'immagine porta oltre ai pixel: i suoi due indirizzi e la sua descrizione.
+  function datiDellImmagine(imgEl) {
+    const src = indirizzoDellImmagine(imgEl);
+    const a = imgEl && imgEl.closest ? imgEl.closest(SELETTORE_COLLEGAMENTO) : null;
+    return { src: /^https?:/i.test(src) ? src : '', alt: String(imgEl?.getAttribute?.('alt') || '').trim(), dentro: a ? indirizzoDelLink(a) : '' };
   }
 
   // Solo per le voci che si chiamano Condividi: una che dice «Copia» usa copyUrlToClipboard (#3069.2). Cosa fare lo
