@@ -1,8 +1,7 @@
 // #1096 — aprire e chiudere «Invia feedback» (e il pannello red-team) non lascia tele né ascoltatori in memoria.
 // Ogni apertura agganciava window, documento, visualViewport e i messaggi senza staccarli: ognuno teneva viva la
 // tela a tutto schermo con immagini e allegati, e lo strato sopra un sito vive quanto la scheda.
-// Si misura dal motore (CDP): tele vive dopo il GC e ascoltatori registrati. Il motore tiene da sé l'ultimo nodo
-// sotto il puntatore o cliccato, e dopo i primi giri il conto si ferma: si confrontano due misure a regime.
+// Si misura dal motore (CDP): oggetti vivi dopo il GC e ascoltatori registrati, due misure a regime a confronto.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { nelMondoDiFilo, paginaDelloStrato } from './helpers/riquadri.mjs';
