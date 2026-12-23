@@ -592,7 +592,8 @@ function elencoWifiWindows(o) {
   const scansione = o.scansione == null ? null : scansioneWindows(o.scansione);
   // Il profilo di Windows ha di solito il nome della rete; quando no, l'SSID è quello che la scansione gli lega.
   const ssidDi = new Map((scansione || []).filter((s) => s.profilo && s.ssid).map((s) => [s.profilo, s.ssid]));
-  const rete = (nome) => ({ nome, attiva: nome === attuale, ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
+  const banda = bandaDaMhz(o.mhz);
+  const rete = (nome) => ({ nome, attiva: nome === attuale, ...(nome === attuale && banda ? { banda } : {}), ...(ssidDi.get(nome) && ssidDi.get(nome) !== nome ? { ssid: ssidDi.get(nome) } : {}),
     ...(vicine ? { inVista: nome === attuale || vicine.has(nome) } : {}) });
   return { ok: true, acceso: null, reti: [...new Set(nomi)].map(rete), attuale, ...(scansione ? { scansione } : {}) };
 }
