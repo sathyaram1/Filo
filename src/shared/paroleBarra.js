@@ -101,5 +101,5 @@
     return out;
   }
 
-  global.SN_PAROLE_BARRA = { COMANDI, FRECCIA, voci, daTesto, comandoPer, alternative, pulisci };
+  global.SN_PAROLE_BARRA = { COMANDI, leggi, chiaveDi, senza, voci, daTesto, comandoPer, alternative, pulisci };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
