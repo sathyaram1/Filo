@@ -272,7 +272,7 @@ async function chiudiAncheLaFinestrella(app) {
 const voci = [
   ['Cronologia AI', null, false],
   ['Barra laterale', (r) => expect(r.barra, 'la barra laterale non si è aperta').toBe(true), false],
-  ['Assistente laterale', (r) => expect(r.aiuto, 'l\'Aiuto non si è aperto').toBe('aperto'), false],
+  ['Assistente laterale', (r) => expect(r.aiuto, 'la chat accanto alla pagina non si è aperta').toBe(true), false],
   ['Pannello degli strumenti', (r) => expect(r.richieste, 'il pannello non è stato chiesto alla scheda davanti').toContain('comandaDavanti:commuta'), false],
   ['Tieni aperta o sblocca la barra laterale', (r, prima) => expect(r.bloccata, 'il lucchetto della barra non è cambiato').toBe(!prima.bloccata), false],
   ['Ricarica', null, true],
