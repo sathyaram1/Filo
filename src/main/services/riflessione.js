@@ -169,7 +169,7 @@ async function controllaParola(action, { fonti, parole }) {
   const sola = { [chiave]: 2 };
   for (const e of (fonti.barra && fonti.barra.vuote) || []) {
     if (e.dove === 'comando' ? P().comandoPer(e.testo, sola) !== r.a : !P().alternative(e.testo, sola).length) continue;
-    if (e.dove !== 'comando' && !(await trovaQualcosa(P().alternative(e.testo, sola)[0].q))) return { errore: `«${r.a}» nel filo non trova niente: usa parole che ci sono davvero` };
+    if (!(await risponde(e, sola))) return { errore: `«${r.a}» nel filo non trova niente: usa meno parole, che stiano tutte insieme in un titolo o in un messaggio` };
     return { fonte: `Alle ${ora(e.ts)} hai ${e.dove === 'comando' ? `scritto «${e.testo}»` : `cercato «${e.testo}»`} e non c'era niente` };
   }
   return { errore: 'a sinistra va la parola di una ricerca o di un comando segnati «da guardare»' };
