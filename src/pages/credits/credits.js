@@ -14,7 +14,7 @@
   function $(id) { return document.getElementById(id); }
 
   let limite = null; // perLePagine() del main; null = lettura non riuscita
-  let posto = null;  // { stato: 'ok'|'attesa'|'prepara', posizione? }
+  let posto = null;  // { stato: 'ok'|'attesa'|'prepara'|'fermo', posizione?, ritorno? }
   let wallet = null; // WALLET_STATE: chiave propria e codice anonimo
 
   async function load({ forza = false } = {}) {
