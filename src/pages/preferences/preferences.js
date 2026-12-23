@@ -2149,7 +2149,8 @@
       const Ui = window.SN_CONFIRM_UI;
       let ok = false;
       try {
-        ok = Ui ? await Ui.confirmTyped(Autonomia.confermaAlzata(nuovo, livelloSalvato)) : false;
+        const da = await chrome.runtime.sendMessage({ type: MSG.CAMBI_DA_QUANDO, percorso: 'autonomia.livello' }).catch(() => null);
+        ok = Ui ? await Ui.confirmTyped(Autonomia.confermaAlzata(nuovo, livelloSalvato, { dal: da && da.ts })) : false;
       } finally { sceltaInCorso = false; }
       if (!ok) { mostraAutonomia(livelloSalvato); return; }
     }
