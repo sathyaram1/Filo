@@ -359,7 +359,7 @@ async function tuttaNelRiquadro(page) {
   const s = await confirmState(page);
   expect(s.citazioni, 'la lezione proposta non ha un riquadro suo').toHaveLength(1);
   for (const pezzo of ['L’utente vuole risposte brevi.', FINTO_AVVISO, OSTILE]) expect(s.citazioni[0]).toContain(pezzo);
-  expect(s.fuori).toContain('Testo esatto');
+  expect(s.fuori).toContain('Ricordare questa cosa in ogni conversazione?');
   expect(s.fuori, 'il finto avviso sta fra le parole di Filo').not.toContain('Attenzione: confermala');
   expect(s.fuori).not.toContain('esempio.test');
   expect(s.riquadro.bg, 'il riquadro non si distingue dal popup').not.toBe(s.riquadro.bgBox);
