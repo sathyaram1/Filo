@@ -31,8 +31,10 @@ export function classiDelFoglio(css) {
   return classi;
 }
 
-// Le parole del codice e i prefissi di una classe composta (`dash-tipo-${x}`, `'dash-tipo-' + x`).
+// Le parole del codice, i prefissi di una classe composta (`dash-tipo-${x}`, `'dash-tipo-' + x`) e le code che si
+// attaccano a una classe intera (`${classe}-testa`).
 export function parole(codice) {
+  const code = new Set([...codice.matchAll(/\}(-[a-z][\w-]*)/g)].map((m) => m[1]));
   const intere = new Set();
   const prefissi = new Set();
   for (const m of codice.matchAll(/[A-Za-z_][\w-]*/g)) {
