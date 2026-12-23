@@ -382,7 +382,7 @@ class PropostaEmail {
       this.menuPer = null;
       const j = c.righe.findIndex((r) => r.tipo === riga.tipo && r.id === riga.id);
       if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu', undefined, j);
-      else if (scelta === '@action:proposta-email:modifica') apriPassword(this.win, riga.id);
+      else if (scelta === '@action:proposta-email:modifica') apriPassword(this.win, `voce=${encodeURIComponent(riga.id)}`);
       else if (scelta === '@action:proposta-email:spegni') {
         if (riga.tipo === 'email') this._contaRisposta(c, 'spenta_per_sempre');
         spegni(this.win, riga.tipo);
