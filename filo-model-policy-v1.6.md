@@ -4,7 +4,7 @@
 
 Filo usa modelli linguistici (LLM) ovunque, spesso in modo invisibile: riordinano le tab, riassumono pagine, giudicano feedback, aggiornano memorie... L'AI non è un accessorio di Filo: è costituente. E data l'importanza che questa tecnologia avrà per l'umanità ([qui la mia visione a riguardo](https://singolarita.com)) è importante scegliere quali modelli usare considerando più del solo rapporto costo/prestazioni.
 
-**In breve.** Con i crediti di Filo girano tre sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, e pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave openrouter. Il resto del documento spiega perché.
+**In breve.** Con i crediti di Filo girano quattro sole categorie di modelli: quelli di **Anthropic**, i modelli a **pesi aperti** serviti da fornitori **indipendenti** o eseguiti in locale, pochi **modelli stretti** (classificatori, voce) di produttori indipendenti, elencati per nome, e i **modelli che creano immagini** di chi fa solo quelli. Puoi disattivare anche Anthropic con un interruttore, o usare qualunque altro modello con una tua chiave openrouter. Il resto del documento spiega perché.
 
 Il mio impegno è su due fronti:
 
