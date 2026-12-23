@@ -8,7 +8,7 @@ import { gestioneGrande, avviaGrande, apriGestione } from '../../helpers/gestion
 test('aperture', async () => {
   test.setTimeout(600_000);
   const userData = cartellaTemporanea('filo-aperture-');
-  const dati = gestioneGrande(6000, join(userData, 'documenti-finti.json'));
+  const dati = gestioneGrande(Number(process.env.QUANTI || 6000), join(userData, 'documenti-finti.json'));
   let app = await avviaGrande(userData, dati);
   const m = { stessa: [], riavvio: [] };
   const una = async (dove) => {
