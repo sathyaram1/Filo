@@ -624,6 +624,13 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
     if (stato.annullato) { stato.annullato = false; return; }
     const duranteIlControllo = stato.controllo;
     stato.controllo = false;
+    // Ritirata senza una sostituta (#2120): il controllo è riuscito, e di nuovo non c'è niente.
+    if (err && err.ritirata) {
+      stato.ultimoRiuscito = Date.now();
+      stato.rifiutata = null;
+      if (stato.fase !== 'pronto') stato.fase = 'aggiornato';
+      return;
+    }
     if (err && err.rifiutata) {
       contaAggiornamento('versione_rifiutata', String(err.rifiutata));
       stato.rifiutata = err.rifiutata;
