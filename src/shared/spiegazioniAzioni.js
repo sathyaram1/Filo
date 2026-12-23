@@ -100,7 +100,7 @@
     shortcut: 'Sceglie i tasti che la richiamano.',
     country: 'Apre la pagina come se fossi in un altro paese.',
     observe: 'Filo guarda questa scheda e fa da solo quello che gli hai chiesto quando arriva qualcosa.',
-    stayLogged: 'Decide se restare connesso a questo sito quando chiudi Filo.',
+    stayLogged: 'Decide se il tuo accesso a questo sito resta quando chiudi Filo.',
     openPanel: 'Apre la barra laterale.',
     closeAll: 'Chiude tutto quello che è nell\'elenco.',
     only: 'Tiene in vista soltanto questo.',
