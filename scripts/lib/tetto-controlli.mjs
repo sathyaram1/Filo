@@ -100,6 +100,10 @@ export function apriTetto(minuti, { inizio = Date.now(), ora = () => Date.now() 
   };
 }
 
+/** I minuti che questo lancio dà ad android:prepara: mai oltre il momento in cui ha promesso di fermarsi. PURA. */
+export const minutiPreparaAndroid = (tetto) => Math.max(1, Math.min(MINUTI_PREPARA_ANDROID,
+  tetto ? Math.floor(tetto.minuti - tetto.trascorsiMin() - MINUTI_DOPO_GLI_SPEC) : Infinity));
+
 /** Il messaggio di un lancio fermato dal suo tetto, con i verdi già in memoria. PURA. */
 export function testoAMeta({ minuti, rimasti, verdi = 0, perSessione = false, rigaVerdi = '' }) {
   const n = (rimasti || []).length;
