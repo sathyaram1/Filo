@@ -36,7 +36,7 @@
     return s.length;
   }
   // La parentesi che chiude `$(`: una fra virgolette, dopo un escape o in un commento non chiude niente.
-  function fineGruppo(s, k, come, prof = 0) {
+  function fineGruppo(s, k, come, prof = 0, [apre, chiude] = '()') {
     if (prof > ANNIDATE_MAX) return s.length;
     let n = 1;
     for (; k < s.length; k++) {
