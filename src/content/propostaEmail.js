@@ -352,6 +352,8 @@
   // Nei riquadri il content script arriva al primo gesto, a campo già preso; nella pagina, dopo un autofocus.
   try {
     const a = attivo();
+    // Un clic dato mentre la pagina caricava vale quanto ci ha messo: il campo l'ha tenuto a fuoco fin qui.
+    if (a && nelCampo(gesto, a)) sospeso = a;
     if (document.hasFocus() && a) entra(a, 'focus');
   } catch (_) {}
 
