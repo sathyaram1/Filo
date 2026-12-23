@@ -206,7 +206,7 @@
     // `url`: la cancellazione di una pagina sola copre solo lei; `schede: false`: non dice niente delle schede chiuse
     // (le ha tolte la cancellazione delle schede stesse), e un backup non le scarta per lei (#1810 r4).
     return {
-      da: p.da ?? null, a, sito: p.sito ? normaSito(p.sito) : null,
+      da: p.da ?? null, a, fatta: ev.ts, sito: p.sito ? normaSito(p.sito) : null,
       ...(stringa(p.url) ? { url: p.url } : {}), ...(p.schede === false ? { schede: false } : {}),
     };
   }
