@@ -52,7 +52,7 @@ test('un sito che non cambia pagina: accesso sbagliato niente domanda, riuscito 
   const html = modulo("if(p.value==='Giusta-12!')setTimeout(()=>f.remove(),300);else p.style.color='red'");
   const page = await testServer.openReady(openTab, html);
   await entra(page, { u: 'bruno', p: 'sbagliata' });
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(NIENTE_MS);
   expect(await spia.testi()).toEqual([]);
   await entra(page, { u: 'bruno', p: 'Giusta-12!' });
   const vista = await avvisi();
