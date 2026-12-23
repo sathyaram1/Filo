@@ -375,7 +375,8 @@ test('quello che Filo ha letto dalla scheda dell\'utente non esce in un indirizz
   expect(await app.evaluate(() => globalThis.__scaricati.length)).toBe(0);
 });
 
-test('una scheda troppo grande per leggerla tutta lo dichiara al modello invece di consegnarne metà', async ({ app, openTab, testServer }) => {
+// #1307.5: il dato in fondo a una scheda troppo grande arriva dalla copia scaricata, e il modello sa da dove viene.
+test('di una scheda troppo grande per leggerla tutta arriva anche la fine, dalla copia scaricata e dichiarata', async ({ app, openTab, testServer }) => {
   test.setTimeout(240_000);
   const page = await openTab(NEWTAB);
   // Oltre il tetto di elementi, ma nascosti: contano lo stesso, e senza impaginarli la pagina si carica anche su una
