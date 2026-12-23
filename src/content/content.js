@@ -3274,6 +3274,7 @@
       applyThemeTokens(settings.themeTokens);
       self.SN_AVVISI?.imposta(settings.notifications);
       Tasti.usaScorciatoieFilo(settings.scorciatoie);
+      self.SN_COMBINAZIONI_PAGINA?.impostazioni(settings);
       // Colore identità delle tab: i parametri di estrazione possono essere
       // cambiati (a voce o nelle Preferenze). Ricalcola il colore del favicon
       // coi nuovi parametri così la tinta della tab si aggiorna live.
