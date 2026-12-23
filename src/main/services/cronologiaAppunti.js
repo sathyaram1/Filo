@@ -250,5 +250,5 @@ async function riapri() {
   scrivibile = true;
 }
 
-module.exports = { leggi, cambia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
+module.exports = { leggi, cambia, aggiungi, annuncia, importa, svuota, prepara, resetIncognito, scritto, riapri, scriviSubito, file, NOME_FILE };
 if (process.env.NODE_ENV === 'test') globalThis.__filoAppunti = module.exports;
