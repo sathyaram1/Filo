@@ -153,10 +153,19 @@ export const descrittori = (cartella) => fileSotto(cartella).filter((f) => /\.(?
   return { gruppo: pezzi.slice(0, -3).join('.'), nome: pezzi.at(-3), versione: pezzi.at(-2), file: pezzi.at(-1), sha256: sha256(readFileSync(join(cartella, f))) };
 });
 
-/** Porta ogni file di `da` in `a`: ciò che c'era in `a` e non serve più resta, serve a un altro ramo. */
-export function versa(da, a) {
-  for (const f of fileSotto(da)) {
-    mkdirSync(dirname(join(a, f)), { recursive: true });
-    writeFileSync(join(a, f), readFileSync(join(da, f)));
-  }
+/** Copia con un cambio di nome finale: un'interruzione non lascia un file a metà, che nel deposito passerebbe per buono. */
+function copia(da, a) {
+  mkdirSync(dirname(a), { recursive: true });
+  copyFileSync(da, `${a}.${process.pid}`);
+  renameSync(`${a}.${process.pid}`, a);
 }
+
+/** Il file da un deposito che ce l'ha già. → false se non ce l'ha. */
+export function copiaDa(da, a, f) {
+  if (!existsSync(nelDeposito(da, f))) return false;
+  copia(nelDeposito(da, f), nelDeposito(a, f));
+  return true;
+}
+
+/** Porta ogni file di `da` in `a`: ciò che c'era in `a` e non serve più resta, serve a un altro ramo. */
+export const versa = (da, a) => fileSotto(da).forEach((f) => copia(join(da, f), join(a, f)));
