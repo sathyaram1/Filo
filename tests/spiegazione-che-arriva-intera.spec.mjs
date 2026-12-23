@@ -1,9 +1,7 @@
 // #663 — la frase che spiega perché Filo non può rispondere è scritta una
 // volta sola e deve arrivare INTERA a ogni superficie, con la strada per
-// toglierlo di mezzo. Prima ogni riquadro decideva per conto suo: la chat
-// della home la mostrava col tasto «Apri Crediti», il riquadro della
-// spiegazione su una pagina web stampava la riga grezza del servizio
-// («OpenRouter 402: {…}»), e l'Aiuto nominava la pagina Crediti senza portarci.
+// toglierlo di mezzo (il tasto che apre Uso di Filo), mai la riga grezza del
+// servizio («OpenRouter 402: {…}»).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, clicca, paginaDellAiuto } from './helpers/riquadri.mjs';
