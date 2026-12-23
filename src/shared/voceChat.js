@@ -140,6 +140,8 @@
     function imposta(stato) {
       c.stato = stato;
       b.dataset.stato = stato;
+      // Mentre trascrive gira l'arco: il microfono che pulsa vuol dire solo che sta ascoltando.
+      if (stato === 'ascolta' || b.hasAttribute('data-in-corso')) global.SN_MOTO.inCorso(b, stato === 'ascolta');
       delete b.dataset.occupato;
       const nome = {
         pronto: t('voce_parla'), avvio: t('voce_parla'), ascolta: t('voce_ferma'),
