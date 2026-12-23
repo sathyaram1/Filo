@@ -29,7 +29,7 @@
 // Tutte le funzioni prendono `root` esplicito (mai un ROOT globale): gli unit
 // test girano su repo git temporanei con un finto `origin`.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { mkdirSync, writeFileSync, readFileSync, readdirSync, existsSync, rmSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { installaControlloSpedizione } from './copie-di-dati.mjs';
