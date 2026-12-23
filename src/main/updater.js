@@ -279,7 +279,8 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
   // Ritirata mentre aspettava (#2120): si dimentica. Elenco illeggibile (di solito senza rete): aspetta l'avvio dopo,
   // senza contare un tentativo.
   if (d.azione === 'installa') {
-    const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS);
+    // L'avviso su quella in uso lo scrive il controllo della sessione: qui forse la si sta sostituendo.
+    const ritirate = await aggiornaRitirate(TETTO_RITIRATE_MS, { avvisa: false });
     if (!ritirate) return false;
     if (R.eRitirata(d.pronto.versione, ritirate)) return false;
   }
