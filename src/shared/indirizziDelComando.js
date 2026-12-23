@@ -319,7 +319,6 @@
         nelTesto(scritto, true);
         if (/^(?:alias|set-alias|new-alias|sal|nal|doskey)$/.test(nomi[0]) && nomina(testi.slice(1).join(' '))) { illeggibile(); return; }
         if (i < 0) return;
-        if (i === parole.length - 1 && !PAROLE_COMUNI.test(nomi[i])) nominato = true;
         // xargs aggiunge in fondo quello che legge: il sito può stare lì.
         if (nomi.slice(0, i).some((n) => n === 'xargs' || n === 'parallel')) esito.illeggibile = nomi[i] !== 'git' || esito.illeggibile;
       }
