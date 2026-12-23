@@ -99,7 +99,7 @@
     VOLUME: ['Cambiato il volume', (k) => `Cambiato il volume ${n(k)} volte`, 'volume'],
     BLUETOOTH: ['Comandato il Bluetooth', (k) => `Comandato il Bluetooth ${n(k)} volte`, 'Bluetooth'],
     WIFI: ['Comandato il Wi-Fi', (k) => `Comandato il Wi-Fi ${n(k)} volte`, 'Wi-Fi'],
-    BATTERIA: ['Guardata la batteria', (k) => `Guardata la batteria ${n(k)} volte`, 'batteria'],
+    BATTERIA: ['Controllata la batteria', (k) => `Controllata la batteria ${n(k)} volte`, 'batteria'],
     ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
     BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
     PROGRAMMA_PREDEFINITO: ['Aperte le App predefinite', (k) => `Aperte le App predefinite ${n(k)} volte`, 'computer'],
