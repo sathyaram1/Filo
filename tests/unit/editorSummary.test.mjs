@@ -409,7 +409,8 @@ test('righePezzo: da dove a dove, dove riprendere e come, uguali per file dell\'
 
 test('le letture di file dell\'Editor e di documenti scrivono le loro righe al modello con righePezzo, senza copie', async () => {
   const { readFileSync } = await import('node:fs');
-  const src = readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', 'osservazioniPerModello.js'), 'utf8');
+  const src = ['osservazioniPerModello.js', 'avvisiPagina.js']
+    .map((f) => readFileSync(join(__dirname, '..', '..', 'src', 'main', 'services', f), 'utf8')).join('\n');
   const corpo = (nome) => src.slice(src.indexOf(`function ${nome}(`), src.indexOf('\n}\n', src.indexOf(`function ${nome}(`)));
   for (const nome of ['fileReadsForPrompt', 'documentReadsForPrompt']) {
     const c = corpo(nome);
