@@ -121,15 +121,7 @@ function crocettaDelRiquadro(close) {
   return xBtn;
 }
 
-function renderUpdateRecap({ lastSeen, current, notes }, onClose) {
-  // notes è già ordinato dalla più recente: novità in un blocco, correzioni nell'altro.
-  const features = [];
-  const fixes = [];
-  for (const n of notes) {
-    for (const f of (n.features || [])) features.push(f);
-    for (const f of (n.fixes || [])) fixes.push(f);
-  }
-
+function renderUpdateRecap({ lastSeen, current, punti, mese }) {
   const overlay = document.createElement('div');
   overlay.className = 'dash-recap-overlay';
   overlay.id = 'recapOverlay';
