@@ -132,7 +132,10 @@ function codiceMisura() {
   for (const d of documenti) valori.push(...(d.win === window ? qui : crea(d.win, cartaValida, { etichette })).valoriSegreti());
   if (valori.length) {
     for (const d of documenti) {
-      if (!d.clip) continue;
+      if (!d.clip) {
+        if (d.storto && rettangoliRipetuti(d.win, valori).length) out.ripetuti.push(d.storto);
+        continue;
+      }
       for (const r of rettangoliRipetuti(d.win, valori)) {
         const v = interseca(sposta(r, d.p), d.clip);
         if (v) out.ripetuti.push(v);
