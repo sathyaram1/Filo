@@ -758,8 +758,8 @@ class EventiSchede {
       aggiornaSuono(tab);
       if (cambia) this._broadcast();
     });
-    wc.on('media-started-playing', () => { tab._mediaInCorso = true; aggiornaSuono(tab); });
-    wc.on('media-paused', () => { tab._mediaInCorso = false; aggiornaSuono(tab); });
+    wc.on('media-started-playing', () => lettori(tab, 1));
+    wc.on('media-paused', () => lettori(tab, -1));
 
     // #151 — un video via proxy brucia GB in fretta: dopo un po' una nota discreta, una volta
     // per sessione. Soglia e regola in geoBlockRules.shouldNoteVideoData; qui solo l'accumulo.
