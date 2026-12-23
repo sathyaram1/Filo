@@ -83,6 +83,8 @@ test('una riunione vera dietro: il clic su ogni segno non la chiude, la X sulla 
       const dove = JSON.stringify(s);
       expect(s.segni.length, dove).toBeGreaterThan(0);
       expect(s.segni.some((x) => x.sottoLaCroce), dove).toBe(false);
+      if (!s.x) { await shell.waitForTimeout(1500); console.log('SENZA X', id, k, dove, '\nDOPO', JSON.stringify(await leggi(shell, id)), await tab(id).evaluate((e) => e.outerHTML.replace(/<svg.*?<\/svg>/gs, '') + e.getBoundingClientRect().width)); await shell.screenshot({ path: 'tests/.shots/v1688.1-senzax.png', clip: { x: 0, y: 0, width: 1280, height: 60 } }); }
+      expect(s.x, dove).not.toBeNull();
       expect(Math.abs(s.x.r - s.nome.r), dove).toBeLessThanOrEqual(1);
       if (!s.segni[k]) continue;
       if (process.env.FILO_FOTO && k === 0) await shell.screenshot({ path: `tests/.shots/v1688.1-${id === idChat ? 'chat' : 'riunione'}.png`, clip: { x: 0, y: 0, width: 1280, height: 60 } });
