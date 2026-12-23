@@ -182,18 +182,24 @@ test('tasto destro sul riquadro: «Apri la segnalazione» e «Copia»', async ({
 
   await page.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.__copiato = t; }; });
   const seconda = riquadro.locator('.dash-thanks-item', { hasText: 'La seconda' });
-  await seconda.locator('.dash-thanks-item-body').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Copia' }).click();
+  const destro = () => seconda.locator('.dash-thanks-item-body').click({ button: 'right' });
+  const menu = menuDi(page);
+  await destro();
+  await menu.scegli('Copia');
   await expect.poll(() => page.evaluate(() => window.__copiato)).toBe('#2650 La seconda\nSistemata la seconda.');
 
-  await seconda.locator('.dash-thanks-item-body').click({ button: 'right' });
-  await expect(page.getByRole('menuitem', { name: 'Apri la segnalazione' })).toBeVisible();
+  await destro();
+  await expect(menu.voce('Apri la segnalazione')).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/risolte-tasto-destro.png' });
-  // Esc chiude il menu, non il riquadro sotto.
+  // Esc e il clic fuori chiudono il menu, non il riquadro sotto.
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menuitem', { name: 'Copia' })).toHaveCount(0);
+  await expect(menu.voce('Apri la segnalazione')).toHaveCount(0);
   await expect(riquadro).toBeVisible();
-  await seconda.locator('.dash-thanks-item-body').click({ button: 'right' });
-  await page.getByRole('menuitem', { name: 'Apri la segnalazione' }).click();
+  await destro();
+  await page.mouse.click(5, 5);
+  await expect(menu.voce('Apri la segnalazione')).toHaveCount(0);
+  await expect(riquadro).toBeVisible();
+  await destro();
+  await menu.scegli('Apri la segnalazione');
   await aspettaFinestra(app, (w) => w.url() === 'filo://board/board.html#segnalazione=2650', 'la segnalazione non si è aperta');
 });
