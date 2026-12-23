@@ -90,6 +90,7 @@ test('Cronologia AI: il filtro per tipo raggruppa per nome e tiene tutte le righ
     const prima = page.locator('.sn-history-item').first();
     await prima.hover();
     await prima.locator('.sn-history-remove').click();
+      await clickConfirm(page);
     await expect(page.locator('.sn-history-item')).toHaveCount(2);
     await expect(page.locator('#filter')).toHaveValue('Aiuto');
     expect(await page.locator('#filter option', { hasText: 'Aiuto' }).count()).toBe(1);
@@ -99,6 +100,7 @@ test('Cronologia AI: il filtro per tipo raggruppa per nome e tiene tutte le righ
       const voce = page.locator('.sn-history-item').first();
       await voce.hover();
       await voce.locator('.sn-history-remove').click();
+      await clickConfirm(page);
       if (n > 1) await expect(page.locator('.sn-history-item')).toHaveCount(n - 1);
     }
     await expect(page.locator('#filter')).toHaveValue('');
