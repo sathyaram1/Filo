@@ -141,7 +141,8 @@ test('una riga che si sposta è solo un dato: stringa su una riga, o { testo, se
     "{ testo: 'x', segnalazione: 12, apri: 'filo://board/board.html' }", "{ testo: 'x', segnalazione: [1, 2], apri: \"filo://options/options.html#voce\" }"];
   for (const ok of buone) assert.equal(rigaDiDati(ok), true, ok);
   const cattive = ['`x${a}`', "'a' + b", "{ testo: 'x', segnalazione: f() }", "{ testo: 'x', altro: 1 }", "x()", "'a'\n'b'",
-    "{ testo: 'x', segnalazione: [1, f()] }", "{ testo: 'x', segnalazione: [a] }", "{ testo: 'x', segnalazione: [[1]] }", "{ testo: 'x', segnalazione: [...a] }"];
+    "{ testo: 'x', segnalazione: [1, f()] }", "{ testo: 'x', segnalazione: [a] }", "{ testo: 'x', segnalazione: [[1]] }", "{ testo: 'x', segnalazione: [...a] }",
+    "{ testo: 'x', segnalazione: 12, apri: 'https://example.com' }", "{ testo: 'x', segnalazione: 12, apri: 'javascript:alert(1)' }", "{ testo: 'x', segnalazione: 12, apri: f() }"];
   for (const no of cattive) assert.equal(rigaDiDati(no), false, no);
 });
 
