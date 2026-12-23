@@ -249,8 +249,8 @@ test('il redattore legge le righe del commit che la pubblicazione costruirà, no
     ? { jobs: [{ name: 'unit-windows', conclusion: 'success' }] }
     : { workflow_runs: [{ id: 7, head_sha: verde, conclusion: 'success', status: 'completed', event: 'push', head_branch: 'main' }] });
   assert.deepEqual(await M.ultimoVerde({ root: dir, git, gh }), { sha: verde });
-  assert.deepEqual(M.bloccoAlCommit(dir, verde).features, ['Riga uno.']);
-  const ctx = M.contestoRedattore({ blocco: M.bloccoAlCommit(dir, verde), schede: [], commit: verde });
+  assert.deepEqual(M.noteAlCommit(dir, verde)[0].features, ['Riga uno.']);
+  const ctx = contestoRedattore({ blocco: M.noteAlCommit(dir, verde)[0], commit: verde });
   assert.match(ctx, new RegExp(`"commit": "${verde}"`));
   assert.doesNotMatch(ctx, /ancora in prova/);
   // Senza GitHub lo dice, invece di far credere che le righe siano quelle che usciranno.
