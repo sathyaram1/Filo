@@ -1292,6 +1292,10 @@ export async function deliver(t, intent, data, opts) {
   const consegna = improntaConsegna(t, intent, data || {});
   const memoria = memoriaIgnote(o);
   const ignotaPrima = !!consegnaIgnotaPrima(memoria, consegna);
+  // Dopo l'impronta: i link cambiano a ogni caricamento, e un rilancio non sarebbe più la stessa consegna.
+  const { conBozzeCaricate } = await import('./lib/bozze.mjs');
+  const bozze = await conBozzeCaricate(data || {}, o.caricaBozza ? { carica: o.caricaBozza } : {});
+  if (!bozze.ok) return { outcome: 'refused', reason: 'bozza_non_caricata', detail: bozze.errore };
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
