@@ -234,11 +234,7 @@
     c.el.removeEventListener('input', suInput, true);
     ultimo = c;
     if (c.cliccato && attivo() === c.el) sospeso = c;
-    if (c.muto) return;
-    send({ type: T, fase: 'via', campo: c.dati.campo }, (res) => {
-      // In un riquadro il campo resta il nodo attivo anche quando è la pagina sopra a togliergli il fuoco.
-      if (window !== window.top && res && res.paginaAFuoco && sospeso === c) sospeso = null;
-    });
+    if (!c.muto) send({ type: T, fase: 'via', campo: c.dati.campo });
   }
 
   // Conta il campo che ha davvero il fuoco: un `focusin` fabbricato dalla pagina su un altro nodo non apre niente.
