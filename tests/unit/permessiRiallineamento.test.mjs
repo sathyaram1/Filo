@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { regoleGit } from '../../scripts/lib/orchestratore-cieco.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
 const FILE = join(RADICE, '.claude', 'settings.json');
