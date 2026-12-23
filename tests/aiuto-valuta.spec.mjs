@@ -60,6 +60,7 @@ async function prepara(app, { risposte, senzaFoto = false, correttore = false })
       const turno = messages[messages.length - 2]?.role === 'user' ? testo(messages[messages.length - 2]) : '';
       const richiesta = `${turno}\n${ultimo.includes(finePasso) ? ultimo.slice(ultimo.lastIndexOf(finePasso) + finePasso.length) : ultimo}`;
       const scelta = risposte.find(([parola]) => richiesta.includes(parola)) || risposte[risposte.length - 1];
+      if (scelta[2]) await new Promise((via) => { (globalThis.__trattenute ||= {})[scelta[2]] = via; });
       return fine(scelta[1]);
     };
     globalThis.SN_PROVIDERS.completeWithFallback = finto;
