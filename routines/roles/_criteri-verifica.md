@@ -50,8 +50,12 @@
    `main` ha già, lì corre la versione di `main`), e tiene le immagini dei due
    lati in `tests/.shots/confronto/`. Gli oggetti si contano sulle immagini, non a
    memoria.
-11. **Prove importanti.** `npm run test:importanti` è verde e sotto il suo
-   tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo
+11. **Prove.** Le prove nuove o cambiate rispettano
+   `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`, che si legge
+   prima di scriverne o giudicarne una: una prova nuova che ne viola un punto
+   è un rilievo interno, e lo è un comportamento cambiato di proposito con la
+   prova vecchia lasciata rossa.
+   `npm run test:importanti` è verde e sotto il suo tetto. L'elenco dei cammini (`tests/importanti.spec.mjs`) lo cambiano solo
    l'owner e il manutentore: un ramo che ci aggiunge un cammino senza che il
    feedback lo chieda è un rilievo, e uno nuovo entra togliendone o
    accorciandone un altro.
