@@ -245,11 +245,13 @@ async function aggiornaVerifica(qui, versioni) {
   try {
     via();
     mkdirSync(nuovo, { recursive: true });
-    rmSync(VERIFICA, { force: true });
-    await riempiDaZero(qui, nuovo);
+    // Le vecchie restano al loro posto fino all'ultimo: dura minuti, e ucciso a metà il progetto resterebbe senza.
+    const senzaControllo = ['--dependency-verification', 'off'];
+    await riempiDaZero(qui, nuovo, senzaControllo);
     const aapt2 = readdirSync(join(nuovo, 'com', 'android', 'tools', 'build', 'aapt2')).find((v) => v.startsWith(`${versioni.agp}-`));
     const extra = [`-Paapt2PerOgniSistema=${aapt2}`];
-    await riempiDaZero(qui, nuovo, extra);
+    await riempiDaZero(qui, nuovo, [...senzaControllo, ...extra]);
+    rmSync(VERIFICA, { force: true });
     const r = await scalda(qui, nuovo, ['--write-verification-metadata', 'sha256', ...extra]);
     if (!r.ok || !existsSync(VERIFICA)) throw new Fermo(`${coda(r.uscita)}\n\nLe impronte non si sono scritte.`);
     writeFileSync(VERIFICA, completaImpronte(readFileSync(VERIFICA, 'utf8'), descrittori(nuovo)));
