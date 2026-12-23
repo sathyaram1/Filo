@@ -1,0 +1,84 @@
+# TEMPORANEO (#1326). Si toglie prima della consegna.
+name: Prova Windows 1326 e
+on:
+  push:
+    paths: ['.github/workflows/prova-windows-1326e.yml']
+permissions:
+  contents: read
+concurrency:
+  group: prova-windows-1326e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  corretto:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .node-version }
+      - run: npm ci --ignore-scripts
+      - name: Con la sola cartella cmd di Git nel PATH
+        shell: pwsh
+        run: |
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'Git\\(bin|usr|mingw64)' }) -join ';'
+          where.exe bash
+          $rosso = 0
+          foreach ($f in 'bashDiGit','autoCommitGate','autoCommitGateSessione','salvataggioCloni','gitSenzaFirma','branchIntegrity','guardiaCloni') {
+            npm run test:unit -- --solo "tests/unit/$f.test.mjs" > r.log
+            "== $f lanciatore $LASTEXITCODE"
+            if ($LASTEXITCODE -ne 0) { $rosso = 1; Get-Content r.log -Tail 60 }
+          }
+          node --test --test-reporter=tap tests/unit/autoCommitGate.test.mjs > r.log
+          "== autoCommitGate da solo $LASTEXITCODE"
+          if ($LASTEXITCODE -ne 0) { $rosso = 1; Get-Content r.log -Tail 60 }
+          exit $rosso
+  spazio:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: [ora, 749c0ebc48]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - if: matrix.commit != 'ora'
+        run: git checkout -q ${{ matrix.commit }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - name: Temporanea con lo spazio
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force 'C:\Users\agenti AI\Temp' | Out-Null
+          $env:TEMP = 'C:\Users\agenti AI\Temp'; $env:TMP = $env:TEMP
+          $rosso = 0
+          foreach ($f in 'autoCommitGate','autoCommitGateSessione','salvataggioCloni') {
+            $i = Get-Date
+            node --test --test-timeout=240000 --test-reporter=tap "tests/unit/$f.test.mjs" > r.log
+            "== $f $LASTEXITCODE $([int]((Get-Date) - $i).TotalSeconds)s"
+            if ($LASTEXITCODE -ne 0) { $rosso = 1; Get-Content r.log -Tail 80 }
+          }
+          exit $rosso
+  undici:
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: git checkout -q 749c0ebc48
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts
+      - name: La bash di WSL su Windows 11
+        shell: pwsh
+        run: |
+          $env:PATH = (($env:PATH -split ';') | Where-Object { $_ -notmatch 'Git\\(bin|usr|mingw64|clangarm64)' }) -join ';'
+          where.exe bash
+          node -e "for(const input of ['',undefined]){const t=Date.now();const r=require('child_process').spawnSync('bash',['-c','echo ciao'],{encoding:'buffer',input,timeout:200000});console.log(Date.now()-t,'ms',r.status,r.signal,String(r.error||''),r.stdout.toString('utf16le').slice(0,600),r.stderr.toString('utf16le').slice(0,600))}"
+          $i = Get-Date
+          node --test --test-timeout=600000 --test-reporter=tap tests/unit/autoCommitGate.test.mjs > r.log
+          "== autoCommitGate $LASTEXITCODE $([int]((Get-Date) - $i).TotalSeconds)s"
+          Get-Content r.log -Tail 60
+          exit 0
