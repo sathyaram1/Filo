@@ -167,6 +167,7 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   await davanti(pref);
   await pref.locator('#menuIconeOrdineUso').check();
   await expect.poll(async () => (await apri())[0]).toBe(ultima);
+  await davanti(pref);
   await pref.locator('#menuIconeAnteprima').fill('2000');
   await pref.locator('#menuIconeAnteprima').blur();
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).menuIcone.anteprimaMs)).toBe(2000);
