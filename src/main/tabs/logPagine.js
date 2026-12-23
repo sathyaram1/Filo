@@ -3,14 +3,9 @@
 
 'use strict';
 
-const LIVELLI = { warning: 'warn', error: 'error', info: 'log' };
+const { impacchettato } = require('../variabiliDiProva');
 
-function impacchettato() {
-  try {
-    const { app } = require('electron');
-    return !!(app && app.isPackaged);
-  } catch (_) { return false; }
-}
+const LIVELLI = { warning: 'warn', error: 'error', info: 'log' };
 
 function acceso({ env = process.env, pacchetto = impacchettato() } = {}) {
   return !pacchetto || env.FILO_LOG_PAGINE === '1';
