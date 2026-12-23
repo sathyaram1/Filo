@@ -12,6 +12,8 @@
       version: '0.3.48', date: '2026-12-27',
       features: [
         { testo: 'La sera, mentre non usi il computer, Filo rilegge le ricerche della home che non hanno trovato niente e impara cosa volevi dire: il giorno dopo la stessa ricerca lo trova. Nella home una riga dice cosa ha imparato, e ogni cosa si annulla. Si spegne in Preferenze, alla voce Riflessione.', segnalazione: 3450 },
+        { testo: 'Copi una volta e Filo incolla la forma giusta per il campo: le parole col loro collegamento in una mail o nell\'Editor, solo l\'indirizzo dove serve un indirizzo. Le altre forme sono col tasto destro sull\'icona Incolla.', segnalazione: 2557 },
+        { testo: 'La cronologia degli appunti ora tiene 200 copie, anche quelle fatte negli altri programmi mentre Filo è aperto, e dice da dove vengono. Le password segnate dal tuo gestore di password restano fuori, e da Sicurezza la limiti a Filo o la spegni.', segnalazione: 2557 },
       ],
     },
     {
