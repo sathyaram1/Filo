@@ -2022,7 +2022,6 @@ test('#1034.1 — fila a capo: «Segna fidato» premuto resta sotto il puntatore
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
   await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs); win.setSize(960, win.getSize()[1]); });
   await page.waitForFunction(() => Math.abs(window.outerWidth - 960) < 40);
-  // La colonna alla larghezza in cui «🤝 Fidato» entrerebbe nella riga sopra e «🤝 Segna fidato» no.
   await page.evaluate(() => {
     const orig = window.filo.message.bind(window.filo);
     window.filo.message = async (msg) => {
