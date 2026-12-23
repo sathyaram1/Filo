@@ -1,8 +1,8 @@
-// I passi di git che i ruoli non lanciano da sé (#1647, D-359): portare commit sul ramo del lavoro, nell'app e nel clone
-// del server, e la punta nuova vuota. In cloud il classificatore li ferma e una regola di permesso in più non si vuole.
-// Mai una spinta, mai main. Prove: tests/unit/portaCommit.test.mjs.
+// I passi di git che i ruoli non lanciano da sé: l'owner li ha affidati a uno strumento invece che a un permesso in più
+// (D-359, #1647). Ognuno prende solo roba di questo lavoro (commit nati qui, tentativi scritti da dispatch, il ramo del
+// lavoro), mai main, mai una spinta. Prove: tests/unit/portaCommit.test.mjs.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { currentBranch, gitIn, isProtectedBranch, readExpectation, rigaDiErrore } from './branch-integrity.mjs';
 import { cloneDentroIlRepo, originDelServer, ramoAccettabile, urlSenzaSegreti } from './git-server.mjs';
