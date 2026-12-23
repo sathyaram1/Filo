@@ -8,7 +8,7 @@ const { fillMovedSlots } = require('./resolveSupportModel');
 const {
   azioneAmmessaDa, domandaAmmessaDaUnSito, vuoleUnGesto, DOMANDE_WEB_UNA_PER_GESTO, indirizziDelMittente, rispostaPerUnSito,
 } = require('./impostazioniPerOrigine');
-const { origineDi, daUnSito } = require('./handlers/origine');
+const { origineDi, daUnSito, vietatoAllaPassword } = require('./handlers/origine');
 const SegretiLetti = require('./segretiLetti');
 const Registro = require('./registroCambi');
 const Compattazione = require('./compattazioneFilo');
