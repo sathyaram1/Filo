@@ -3,7 +3,8 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { barraPage, comandaBarra, mettiNellaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, menuAperto, mettiNellaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { tastoDestro } from './helpers/menuLinguetta.mjs';
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
