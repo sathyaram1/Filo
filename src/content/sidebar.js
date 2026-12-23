@@ -2836,7 +2836,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           const fermo = act === 'fill' ? await campoFermato(parsed.highlight.value) : '';
           if (finito(mia)) return;
           if (fermo) {
-            fermata(fermo);
+            fermata(fermo, catena);
             parsed.highlight = null;
           } else {
             // Il gesto dell'utente sul passo torna con il suo id: uno vecchio, dopo un passo nuovo, non conta.
