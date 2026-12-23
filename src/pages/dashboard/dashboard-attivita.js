@@ -59,6 +59,27 @@
     if (filaPopup > 0) riprendiDopoFila = { chat };
     else riprendiOra(chat);
   }
+  function nelGruppo(gruppo, a, voce) {
+    if (a) {
+      gruppo.pendenti.delete(a);
+      // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
+      gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
+    }
+    if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+  }
+  // Le conferme di una risposta date in home diverse (#1685.2): riprende una home sola, quella che ha dato l'ultima.
+  // Quale sia lo dice l'ordine in cui il main le annuncia, uguale per tutte: due risposte insieme non fanno due riprese,
+  // né nessuna. `daSentire`: le risposte date qui e non ancora annunciate.
+  function rispostaAltrove(gruppo, a, voce) {
+    if (!gruppo) return;
+    nelGruppo(gruppo, a, voce);
+    if (!gruppo.pendenti.size && !gruppo.daSentire.size && gruppo.voci.some((v) => !global.SN_ESITO.soloNo(v))) gruppo.voci = [];
+  }
+  function rispostaSentita(gruppo, a, chat) {
+    if (!gruppo || !gruppo.daSentire.delete(a)) return;
+    if (!gruppo.pendenti.size && gruppo.voci.length) proseguiQuandoLibero(chat, null, gruppo);
+  }
+  const nuovoGruppo = () => ({ pendenti: new Set(), voci: [], daSentire: new Set() });
   // Le scritture nell'archivio delle risposte ai bottoni ancora in volo: la ripresa le aspetta, o il modello rilegge la
   // domanda «non ancora data» accanto all'esito che la chiude (#1685.4).
   const inScrittura = new Set();
