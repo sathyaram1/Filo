@@ -624,10 +624,6 @@
     } catch (_) { return false; }
   }
 
-  function pinned(el) {
-    try { const p = getComputedStyle(el).position; return p === 'fixed' || p === 'sticky'; } catch (_) { return false; }
-  }
-
   // Il velo che porta il riquadro: l'antenato fisso più esterno senza contenuto suo, o il riquadro se è fisso lui.
   // Un riquadro nel flusso della pagina (un widget di prenotazione col suo banner) è contenuto: null, resta.
   function frameBox(f) {
