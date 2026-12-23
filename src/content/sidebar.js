@@ -1339,8 +1339,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     } else {
       msg.textContent = text;
     }
-    conv.appendChild(msg);
-    conv.scrollTop = conv.scrollHeight;
+    mettiInConv(conv, msg, catena);
     if (role === 'assistant') diciRipiego();
     return msg;
   }
