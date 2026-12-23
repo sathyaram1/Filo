@@ -101,8 +101,9 @@ richiesta sta nelle schede delle unite; in quelli di prima il testo è la spec.
 Passa o non passa intero, e alla fusione il server chiude le segnalazioni unite con la tua
 frase: scrivila per chi ha mandato una qualunque di loro.
 
-Se è ambiguo o chiede una decisione di design prima di cominciare, fermati e
-chiedi — non è una scappatoia. Le domande diventano una domanda per l'owner,
+Se è ambiguo, o chiede una scelta prima di cominciare, decidi tu con l'opzione
+che consiglieresti e scrivila nel report. Se la scelta tocca l'elenco chiuso
+(`SPEC-DOMANDE.md` § 3.1), fermati e chiedi: lì non è una scappatoia. Le domande diventano una domanda per l'owner,
 nella sezione Domande della Gestione: scrivila tu, come dice la sezione «Una
 domanda per l'owner si scrive per lui» (titolo e priorità, contesto, problema
 in pratica, almeno due opzioni con pro e contro, una con l'azione `riprendi`
