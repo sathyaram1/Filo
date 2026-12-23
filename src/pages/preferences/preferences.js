@@ -637,8 +637,27 @@
     window.SN_PREF_STIME.aggiorna();
     $('apriQuaderno').addEventListener('click', apriQuaderno);
     $('apriNovita').addEventListener('click', apriNovita);
-    Cartelle.ascolta();
-    Scorciatoie.ascolta();
+    $('documentiAggiungi').addEventListener('click', aggiungiCartella);
+    window.addEventListener('keydown', tastoRegistrato, true);
+    window.addEventListener('keyup', (e) => {
+      if (!registrando) return;
+      e.preventDefault();
+      attesaTasti(modificatoriPremuti(e));
+    }, true);
+    window.addEventListener('blur', fermaRegistrazione);
+    Combinazioni.init({
+      box: $('scorciatoieFilo'), mostraTasti, creaAttesa, chiediTasti, altroAscolto: fermaRegistrazione,
+      // La mappa salvata, o null se non si è potuta scrivere.
+      async salva(cambio) {
+        const r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.UPDATE_SETTINGS, settings: { combinazioni: cambio } })).catch(() => null);
+        if (!r || !r.ok || !r.settings) return null;
+        flashSaved('scorciatoieHint');
+        return r.settings.combinazioni || {};
+      },
+    });
+    $('scorciatoieRipristina').addEventListener('click', () => {
+      salvaMappaScorciatoie(Object.fromEntries(window.SN_TASTI.AZIONI_FILO.map((a) => [a.id, ''])));
+    });
     window.SN_PREF_ALTRE_APP.init({ MSG, $ });
 
     $('theme').addEventListener('change', () => {
