@@ -133,6 +133,39 @@
       shellCss: ['--sn-motion'],
       default: '1',
     },
+    // Le icone che si muovono (#3136): le legge il motore, src/shared/iconeMoto.js. `sistema` segue il «riduci il
+    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si sommano a `motion`.
+    'icone.movimento': {
+      label: 'Movimento delle icone',
+      type: 'scelta',
+      scelte: Object.freeze([
+        { valore: 'sistema', nome: 'Come il sistema' }, { valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' },
+      ]),
+      css: '--sn-icone-movimento',
+      shellCss: ['--sn-icone-movimento'],
+      default: 'sistema',
+    },
+    'icone.corso.durata': {
+      label: 'Durata di un giro delle icone mentre una cosa è in corso',
+      type: 'factor',
+      css: '--sn-icone-corso',
+      shellCss: ['--sn-icone-corso'],
+      default: '1',
+    },
+    'icone.clic.durata': {
+      label: 'Durata del movimento delle icone al clic',
+      type: 'factor',
+      css: '--sn-icone-clic',
+      shellCss: ['--sn-icone-clic'],
+      default: '1',
+    },
+    'icone.stato.durata': {
+      label: 'Durata del passaggio delle icone fra due stati',
+      type: 'factor',
+      css: '--sn-icone-stato',
+      shellCss: ['--sn-icone-stato'],
+      default: '1',
+    },
     // Alfa dell'ombra di menu e popup; le altre ombre ne seguono la proporzione (--sn-ombra in theme.css).
     shadow: {
       label: 'Intensità delle ombre',
