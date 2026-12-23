@@ -70,25 +70,39 @@
   function righeRiflessione(riflessioni, cambi) {
     const perGiorno = new Map();
     for (const e of Array.isArray(riflessioni) ? riflessioni : []) if (e && e.giorno && Number.isFinite(ms(e.ts))) perGiorno.set(e.giorno, e);
-    const perId = new Map((Array.isArray(cambi) ? cambi : []).filter((c) => c && c.id).map((c) => [c.id, c]));
+    const perId = perIdDi(cambi);
     const out = [];
     for (const e of perGiorno.values()) {
+      let fine = Number.isFinite(ms(e.agg)) ? e.agg : e.ts;
+      const miei = new Set();
       const voci = (Array.isArray(e.voci) ? e.voci : []).map((v) => {
-        const { azione: _azione, ...x } = v;
-        const suoi = (Array.isArray(v.cambi) ? v.cambi : []).map((id) => perId.get(id)).filter(Boolean);
+        // L'azione di una proposta resta nel main: la pagina ne dice solo l'id.
+        const { azione: _azione, firma: _firma, cambi: ids, ...x } = v;
+        const suoi = (Array.isArray(ids) ? ids : []).map((id) => perId.get(id)).filter(Boolean);
+        for (const c of suoi) miei.add(c.id);
         return {
           ...x,
-          annullabile: suoi.some((c) => c.annullabile && !c.annullatoDa),
-          annullata: suoi.length > 0 && suoi.every((c) => c.annullatoDa),
+          ...(suoi.length === 1 && Array.isArray(suoi[0].parti) && suoi[0].frase === v.testo ? { parti: suoi[0].parti } : {}),
+          daAnnullare: suoi.filter((c) => c.annullabile && !c.annullatoDa).map((c) => c.id),
+          daRifare: suoi.length && suoi.every((c) => c.annullatoDa) ? suoi.map((c) => c.annullatoDa) : [],
         };
       });
       if (!voci.length && !e.crediti) continue;
+      // Un annullo non ha una riga sua: la sua ora riporta questa a chi allinea.
+      for (const c of perId.values()) if (c.annulla && ms(c.ts) > ms(fine) && miei.has(radice(c, perId).id)) fine = c.ts;
       out.push({
-        k: 'riflessione', key: `r:${e.giorno}`, giorno: e.giorno, ts: e.ts, fine: Number.isFinite(ms(e.agg)) ? e.agg : e.ts,
+        k: 'riflessione', key: `r:${e.giorno}`, giorno: e.giorno, ts: e.ts, fine,
         titolo: String(e.titolo || ''), voci, ...(e.crediti ? { crediti: true } : {}),
       });
     }
     return out;
+  }
+  const perIdDi = (cambi) => new Map((Array.isArray(cambi) ? cambi : []).filter((c) => c && c.id).map((c) => [c.id, c]));
+  // Il cambio da cui è nata una catena di annulla e rifai.
+  function radice(c, perId) {
+    let x = c;
+    for (let n = 0; x.annulla && perId.has(x.annulla) && n < 100; n++) x = perId.get(x.annulla);
+    return x;
   }
 
   // Tutto ciò che la home sa mostrare, dal più vecchio: messaggi, conversazioni delle altre app (una riga ciascuna),
