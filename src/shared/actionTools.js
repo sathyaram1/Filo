@@ -677,6 +677,38 @@
     });
   }
 
+  // Solo le azioni di un elenco ([{ tipo, solo? }], gli argomenti della riflessione, #3450), una per strumento con lo
+  // stesso nome della chat. Con `solo` le chiavi ammesse sono quelle che scrivono quelle voci. `altri`: campi in più.
+  function definizioniDi(azioni, altri = {}) {
+    const P = modulo('SN_PREF', './preferences.js');
+    const per = new Map();
+    for (const a of Array.isArray(azioni) ? azioni : []) {
+      const t = TOOLS[a.tipo];
+      if (!t) continue;
+      const props = { ...(valore(t.properties, {}) || {}) };
+      let testo = valore(t.description, {});
+      if (a.solo && props.chiave && P) {
+        const suoi = P.PREF_SETTERS.filter((s) => Array.isArray(s.scrive) && s.scrive.every((k) => a.solo.includes(String(k).replace(/\.\*$/, ''))));
+        props.chiave = { type: 'string', enum: suoi.map((s) => s.keys[0]) };
+        testo = `una chiave per chiamata. ${suoi.map((s) => `${s.keys[0]}: ${typeof s.aiuto === 'string' ? s.aiuto : ''}`).join('; ')}`;
+      }
+      const nome = t.via[0];
+      const d = per.get(nome) || { azioni: [], properties: {}, righe: [] };
+      d.azioni.push(t.via[1]);
+      for (const [p, sch] of Object.entries(props)) d.properties[p] = d.properties[p] ? unisci(d.properties[p], sch) : sch;
+      d.righe.push(`- ${firma(a.tipo, {})}: ${testo}`);
+      per.set(nome, d);
+    }
+    return [...per].map(([name, d]) => ({
+      type: 'function',
+      function: {
+        name,
+        description: d.righe.join('\n'),
+        parameters: { type: 'object', properties: { azione: { type: 'string', enum: d.azioni }, ...d.properties, ...altri }, required: ['azione', ...Object.keys(altri)] },
+      },
+    }));
+  }
+
   function haRisultato(type) {
     const t = TOOLS[String(type || '').toUpperCase()];
     return !!(t && t.risultato);
