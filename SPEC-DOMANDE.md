@@ -454,6 +454,11 @@ dall'owner e dal server. Campi:
   rapporto settimanale o nelle note del feedback. Fa eccezione la domanda che
   il server apre al terzo guasto uguale (§ 3.8): un'opzione sola, perché non
   arriva all'owner e la smista il compito della § 3.5 (#1790), e il «da fare».
+  In una scelta visiva ogni opzione porta anche `bozza` (#2124), la schermata
+  di come verrebbe: chi chiede dà il file, lo strumento lo carica cifrato nel
+  deposito degli allegati e il server salva il link, cifrato e solo nella forma
+  esatta di un caricamento di Filo. In Gestione la bozza sta nell'opzione e si
+  apre a tutta pagina con un clic. Un «da fare» non ne ha.
 - `tipo` (#2229): `da_fare` per un passo che solo l'owner può fare (un
   segreto, un'impostazione di GitHub o di Firebase, una prova o una modifica
   dal suo PC); assente, o `da_decidere`, per una domanda. Un «da fare» sta
