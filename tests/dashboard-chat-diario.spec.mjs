@@ -593,7 +593,7 @@ test('F7 — una mossa senza effetto salvata dalla versione di prima, riaperta, 
   await expect(bolla).toBeVisible({ timeout: 10_000 });
   const righe = bolla.locator('.dash-activity-row');
   await expect(righe).toHaveCount(4);
-  const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon')?.textContent || '', r.textContent.replace(/\s+/g, ' ').trim()]));
+  const viste = await righe.evaluateAll((rs) => rs.map((r) => [r.querySelector('.dash-activity-row-icon:has(svg)')?.dataset.icona || '',r.textContent.replace(/\s+/g, ' ').trim()]));
   await riaperta.screenshot({ path: 'tests/.shots/diario-senza-effetto-salvate-prima.png' });
   expect(viste[0]).toEqual(['🏠', expect.stringMatching(/Sei già nella home$/)]);
   // La frase salvata prima che la barra diventasse le app della home (#2711) si legge con quella di oggi.
