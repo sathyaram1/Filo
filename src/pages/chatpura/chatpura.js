@@ -214,6 +214,12 @@
     }
   }
   async function eliminaPerSempre(id) {
+    const ok = await window.SN_CONFIRM_UI.confirm({
+      title: 'Eliminare per sempre la conversazione?',
+      text: 'Spariscono tutti i suoi messaggi, e non si possono riavere.',
+      okLabel: 'Elimina',
+    });
+    if (ok !== true) return;
     const res = await send({ type: MSG.CHAT_PURA_ELIMINA, id });
     if (!res || !res.ok) { esito(fraseRifiuto(res)); return; }
     if (corrente && corrente.id === id) nuovaConversazione();
