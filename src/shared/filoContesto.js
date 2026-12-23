@@ -743,7 +743,7 @@
     const lista = Array.isArray(tratti) ? tratti : [];
     if (!CA || !lista.length) return [];
     const pagliai = lista.map((t) => CA.pagliaio(`${t.titolo || ''} ${t.testo || ''}`));
-    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p));
+    const parole = CA.terminiCheDistinguono(CA.paroleDi(domanda), domanda).filter((p) => !diCortesia(p) && !quantita(p));
     const pesi = CA.pesiDelleParole(parole, pagliai, (i) => lista[i].chat);
     if (pesi.size < MIN_PAROLE_RICORDO) return [];
     const presenti = [...pesi.keys()];
