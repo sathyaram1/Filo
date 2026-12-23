@@ -105,8 +105,7 @@ function attributi(testo, schema) {
   return valori;
 }
 const tuttoLf = (testo) => { const a = attributi(testo, '*'); return a.get('text') === 'auto' && a.get('eol') === 'lf'; };
-const eseguitoLf = (testo, schema) => { const a = attributi(testo, schema); return a.get('text') === true && a.get('eol') === 'lf'; };
-const shLf = (testo) => eseguitoLf(testo, '*.sh');
+const shLf = (testo) => { const a = attributi(testo, '*.sh'); return a.get('text') === true && a.get('eol') === 'lf'; };
 
 describe('fine riga: LF in ogni copia di lavoro', () => {
   test('.gitattributes impone LF a tutto, e agli .sh per nome', () => {
