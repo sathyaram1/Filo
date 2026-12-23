@@ -207,6 +207,7 @@
       dichiarato: Array.isArray(c.perimetro) && reg.some((r) => r.tipo === 'dichiarazione'),
       perimetro: Array.isArray(c.perimetro) ? c.perimetro.slice() : null,
       sempre: (c.sempre || []).slice(),
+      dalMessaggio: (c.dalMessaggio || []).slice(),
       contaminato: !!c.contaminato,
       ereditato: !!c.ereditato,
       letto: (c.letto || []).slice(),
