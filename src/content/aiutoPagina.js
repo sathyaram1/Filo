@@ -336,7 +336,7 @@
           const url = Actions.indirizzoDelLink(linkEl) || String(page.url ?? page.href ?? '').trim();
           return { filo: { action: { type: 'NAVIGA', url }, etichetta: '' } };
         }
-        case 'copy_link': Actions?.copyUrlToClipboard(Actions.indirizzoDelLink(linkEl)); break;
+        case 'copy_link': Actions?.copyUrlToClipboard(Actions.indirizzoDelLink(linkEl), Actions.nomeDelLink(linkEl)); break;
         case 'save_link': await Actions?.saveLink(linkEl); break;
         case 'save_page': {
           if (!(await Actions?.savePage())) return { ok: false, riga: `${label}: non riuscita` };
