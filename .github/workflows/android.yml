@@ -80,19 +80,25 @@ jobs:
       # Un'immagine senza Play Store: la prova deve poter leggere i dati dell'app. Senza KVM l'emulatore non parte in tempo.
       - name: Telefono finto
         if: steps.numero.outputs.pronta == 'si'
-        timeout-minutes: 20
+        timeout-minutes: 15
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          # Senza, avdmanager e l'emulatore cercano il telefono in due cartelle diverse.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           STRUMENTI="$ANDROID_HOME/cmdline-tools/latest/bin"
+          ADB="$ANDROID_HOME/platform-tools/adb"
           IMMAGINE='system-images;android-35;google_apis;x86_64'
-          set +o pipefail
           yes | "$STRUMENTI/sdkmanager" --install platform-tools emulator "$IMMAGINE" > /dev/null
-          set -o pipefail
           echo no | "$STRUMENTI/avdmanager" create avd --force -n filo -k "$IMMAGINE" -d pixel_6
+          "$ADB" start-server
           nohup "$ANDROID_HOME/emulator/emulator" -avd filo -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulatore.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
-          until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
+          EMULATORE=$!
+          until [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+            kill -0 "$EMULATORE" 2>/dev/null || { echo "::error::l'emulatore si e' chiuso prima di partire"; exit 1; }
+            sleep 2
+          done
 
       - name: L'aggiornamento tiene i dati, un'altra firma viene rifiutata
         if: steps.numero.outputs.pronta == 'si'
