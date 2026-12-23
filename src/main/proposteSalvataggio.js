@@ -162,7 +162,7 @@ function proponi(wc, tipo, dati, origine, frame) {
   if (come !== 'nuova' && come !== 'aggiornata') return;
   const id = crypto.randomUUID();
   // Con un agio sopra la durata dell'avviso: il puntatore sopra lo tiene a schermo.
-  proposte.set(id, { tipo, dati, origine, fino: Date.now() + 10 * 60 * 1000 });
+  proposte.set(id, { tipo, dati, origine, wc: wc.id, frame, fino: Date.now() + 10 * 60 * 1000 });
   avvisa(wc, domanda(tipo, dati, origine, come === 'nuova'), {
     durationSec: DURA_S, sound: false, key: `credenziali-${tipo}`,
     actions: [
