@@ -302,7 +302,7 @@
     },
     TRASCRIVI_MEDIA: (a) => {
       const o = a._output || {};
-      return { icon: '🎧', text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
+      return { text: o.durata ? `Trascritto un audio di ${o.durata}` : 'Trascritto un audio' };
     },
     RITAGLIA_VIDEO: (a) => {
       const n = Array.isArray((a._output || {}).clip) ? a._output.clip.length : 0;
