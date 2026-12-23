@@ -24,6 +24,8 @@
     voce: null,
     // Scacchissimi: regole del gioco più stato della partita e mosse possibili; i modelli ragionano prima di muovere.
     mossa: { prompt: 8000, completion: 2500 },
+    // Una chiamata della riflessione: la giornata letta e un modello che ragiona a lungo prima di decidere.
+    riflessione: { prompt: 14000, completion: 3000 },
   });
 
   const U = (s, p) => ({ s, p });
