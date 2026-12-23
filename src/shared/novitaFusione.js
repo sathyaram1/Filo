@@ -272,7 +272,8 @@
   const STRINGA = String.raw`(?:'(?:[^'\\\n\r]|\\[^\n\r])*'|"(?:[^"\\\n\r]|\\[^\n\r])*")`;
   const NUMERO = String.raw`\d{1,9}`;
   const SEGNALAZIONE = String.raw`(?:${NUMERO}|\[\s*${NUMERO}(?:\s*,\s*${NUMERO})*\s*,?\s*\])`;
-  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?,?\s*\})$`);
+  const APRI = String.raw`['"]filo:\/\/[a-zA-Z0-9_\-./?=&#%]{1,190}['"]`;
+  const RIGA_DATI = new RegExp(String.raw`^(?:${STRINGA}|\{\s*testo\s*:\s*${STRINGA}\s*(?:,\s*segnalazione\s*:\s*${SEGNALAZIONE}\s*)?(?:,\s*apri\s*:\s*${APRI}\s*)?,?\s*\})$`);
   const rigaDiDati = (t) => RIGA_DATI.test(String(t));
 
   // Il motivo di un rifiuto finisce anche nella nota fidata con cui il server ferma una ripresa (#2909): dice dove,
