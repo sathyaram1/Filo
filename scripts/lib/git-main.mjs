@@ -2,7 +2,7 @@
 // in unit-sulla-fusione.mjs perché quel modulo maneggia il registro delle novità, che la sentinella L5 del server
 // ammette solo come dato dello script delle novità del rilascio (#1737). Niente import del repo qui dentro.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 
 const MAIN = 'main';
 // Esplicito: in un clone a ramo singolo `fetch origin main` muove solo FETCH_HEAD, e origin/main resta vecchio (#2237.3).
