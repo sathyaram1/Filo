@@ -1941,6 +1941,8 @@
         const D = global.SN_DISPOSIZIONE_ICONE;
         const id = String((a && (a.icona ?? a.id)) || '').trim();
         const nome = D && D.esiste(id) ? D.nome(id) : id;
+        const b = D ? D.bloccoDellAzione(a) : null;
+        if (b !== null) return b ? `«${nome}» resta dov'è: l'uso non la sposta più` : `«${nome}» torna a spostarsi con l'uso`;
         return `«${nome}» ora sta ${doveDellIcona(a) || 'al suo nuovo posto'}`;
       },
     },
