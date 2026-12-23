@@ -107,7 +107,7 @@ test('a ogni larghezza la X o il lucchetto c\'è solo dove il nome la contiene, 
       const dove = `caso ${i}, larga ${w}: ${JSON.stringify(s)}`;
       expect(s.coperti, dove).toEqual([]);
       const largoNome = s.nome ? s.nome.right - s.nome.left : 0;
-      expect(!!s.x, dove).toBe(largoNome >= 18);
+      expect(!!s.x, dove).toBe(largoNome >= 17.5);
       if (!s.x) continue;
       vista[i]++;
       expect(s.x.left, dove).toBeGreaterThanOrEqual(s.nome.left - 0.5);
