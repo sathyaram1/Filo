@@ -4,6 +4,7 @@
 // senza il passaggio dei segnali nessun avviso compare e il giudizio legge «sconosciuta».
 
 import { test, expect } from './fixtures/electron.mjs';
+import { vistaAvviso } from './helpers/avvisoSito.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { chiudiLaRete } from './helpers/reteChiusa.mjs';
 
