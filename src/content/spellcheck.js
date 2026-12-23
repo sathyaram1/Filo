@@ -4091,12 +4091,8 @@
     dx = String(dx || '');
     if (!pezzo) return { manca: true };
     const { testo, riporta, punto } = testoDaControllare(el);
-    const posti = [];
-    if (sx + dx) for (let i = testo.indexOf(sx + dx); i >= 0; i = testo.indexOf(sx + dx, i + 1)) posti.push(i + sx.length);
-    else if (!testo) posti.push(0);
-    if (!posti.length) return { manca: true };
-    const vicino = Number(vicinoA) || 0;
-    const p = posti.reduce((m, q) => (Math.abs(q - vicino) < Math.abs(m - vicino) ? q : m));
+    const p = global.SN_PEZZO_NEL_TESTO.postoFra(testo, sx, dx, Number(vicinoA) || 0);
+    if (p < 0) return { manca: true };
     const campo = getEditableText(el);
     const accanto = [];
     if (p < testo.length) accanto.push({ start: p, end: p + (altoSurrogato(testo[p]) ? 2 : 1), dopo: true });
