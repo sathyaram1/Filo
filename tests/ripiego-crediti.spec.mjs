@@ -419,7 +419,7 @@ test('(D) chiave senza tetto: resta il credito dell’account; senza portafoglio
   await home.locator('#sendBtn').click();
   const err1 = home.locator('.dash-bubble-filo').last();
   await expect(err1).toContainText('a tua chiave OpenRouter non ha più credito', { timeout: 30000 });
-  await expect(err1).not.toContainText('crediti di Filo');
+  await expect(err1).not.toContainText('con la chiave di Filo');
   await expect(err1).not.toContainText('domani');
   await expect(home.locator('.dash-bubble-actions button', { hasText: 'Apri Uso di Filo' })).toHaveCount(1);
 
