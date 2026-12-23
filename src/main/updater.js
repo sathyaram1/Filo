@@ -1316,9 +1316,9 @@ function perProva({ piattaforma = 'win32', versione = '0.2.233', appImage = null
   dip.esci = () => { registro.uscite++; };
   dip.chiudi = () => { registro.chiusure++; };
   dip.riapri = (p) => { registro.riaperture.push(p); };
-  dip.avviso = avvisoVero ? (t) => { registro.avvisi.push(t); mandaAvviso(t); } : (t) => { registro.avvisi.push(t); };
+  dip.avviso = (t, o) => { registro.avvisi.push(t); if (avvisoVero) mandaAvviso(t, o); };
   dip.argv = () => registro.argv || [];
-  ancoraPerProva(ancora);
+  ancoraPerProva(ancora, { ritirate, pubblicate });
   riavvioInCorso = false;
   collega(finto, { chiesta: null, annuncia: annunciaHome });
   return { finto, registro };
