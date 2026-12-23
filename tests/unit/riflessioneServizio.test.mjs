@@ -60,7 +60,7 @@ beforeEach(async () => {
   eseguite = []; chiamate = []; copione = [];
   await S.setRaw('filo_riflessione', null);
   await S.updateSettings({ paroleBarra: {}, riflessione: { acceso: true, spesaMax: 0.5, argomenti: { barra: true } } });
-  await globalThis.SN_IL_FILO.cancella({ periodo: 'tutto' }).catch(() => {});
+  globalThis.SN_IL_FILO = servizio('ilFilo').creaFilo({ cartella: join(userData, `filo${prove += 1}`) });
   Main.imposta({
     esegui, annuncia: () => {}, adesso: () => Date.now(), stima: async () => 0.1,
     chiama: async (r) => {
