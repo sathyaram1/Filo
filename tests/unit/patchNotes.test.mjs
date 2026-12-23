@@ -205,8 +205,9 @@ test('il conteggio delle novità regge anche se le ultime versioni non hanno voc
   assert.equal(PN.countBehind(PN.latestVersion()), 0);
 });
 
-test('nessun blocco del changelog è vuoto (almeno una feature o un fix)', () => {
+test('nessun blocco del changelog è vuoto (almeno una feature o un fix), tranne la minor che racconta il mese', () => {
   for (const n of PN.NOTES) {
+    if (/^\d+\.\d+\.0$/.test(n.version)) continue;
     assert.ok(righe(n).length > 0, `il blocco ${n.version} non ha né features né fixes`);
   }
 });
