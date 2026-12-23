@@ -3995,46 +3995,6 @@
     try { return el && el.isConnected ? testoDaControllare(el).testo : ''; } catch (_) { return ''; }
   }
 
-  // Un modello riscrive apostrofi, virgolette, lineette e spazi: se il pezzo esatto non c'è, si cerca con quei segni
-  // resi uguali. `da[k]` è la posizione nel testo vero del carattere k del testo piegato.
-  const PIEGA = {
-    '‘': "'", '’': "'", '‚': "'", 'ʼ': "'", '′': "'",
-    '“': '"', '”': '"', '„': '"', '«': '"', '»': '"',
-    '–': '-', '—': '-', '…': '...',
-  };
-  function piega(s) {
-    let out = '';
-    const da = [];
-    let spazio = false;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (/\s/.test(c)) {
-        if (!spazio) { out += ' '; da.push(i); }
-        spazio = true;
-        continue;
-      }
-      spazio = false;
-      for (const ch of PIEGA[c] || c) { out += ch; da.push(i); }
-    }
-    return { out, da };
-  }
-
-  // Fra due pezzi uguali vince quello più vicino a `vicinoA`: lì l'aveva visto il modello, o lì era stato scritto.
-  function cercaPezzo(testo, pezzo, vicinoA) {
-    const tutte = (h, n) => {
-      const r = [];
-      for (let i = n ? h.indexOf(n) : -1; i >= 0; i = h.indexOf(n, i + 1)) r.push(i);
-      return r;
-    };
-    const vicina = (lista) => lista.reduce((m, r) => (Math.abs(r.start - vicinoA) < Math.abs(m.start - vicinoA) ? r : m));
-    const esatte = tutte(testo, pezzo).map((i) => ({ start: i, end: i + pezzo.length }));
-    if (esatte.length) return vicina(esatte);
-    const t = piega(testo);
-    const p = piega(pezzo).out;
-    const piegate = tutte(t.out, p).map((j) => ({ start: t.da[j], end: t.da[j + p.length - 1] + 1 }));
-    return piegate.length ? vicina(piegate) : null;
-  }
-
   // Scrive `dopo` al posto di `prima` come la correzione del menu (Ctrl+Z la annulla). `{ dove }` è l'inizio del pezzo
   // nuovo nel testo del campo; `{ manca }` se `prima` non c'è più, `{ fermo }` se il campo non si è lasciato scrivere.
   // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`), per rimetterlo uguale (#1449.3).
