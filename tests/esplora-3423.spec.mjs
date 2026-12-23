@@ -960,7 +960,7 @@ for (const quando of ['prima', 'appena', 'letta']) {
     if (quando === 'prima') await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 15_000 }).toContain(PERSONAL_KEY);
     else await expect(menuDi(page).locator('.sn-menu-inline-explain .sn-key-fallback')).toHaveText(RIGA, { timeout: 20_000 });
     if (quando === 'letta') await page.waitForTimeout(2500);
-    await page.mouse.click(5, 5);
+    await page.keyboard.press('Escape');
     await expect(menuDi(page).locator('.sn-menu')).toHaveCount(0, { timeout: 5_000 });
     if (quando === 'letta') {
       await page.waitForTimeout(6000);
