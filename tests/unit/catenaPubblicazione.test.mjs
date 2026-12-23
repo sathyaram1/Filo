@@ -140,14 +140,24 @@ describe('il tag lo crea l\'app di pubblicazione, quando c\'è', () => {
   const APP_KEY = 'FILO_PUBLISH_APP_KEY';
   const NOMI_GUIDA = `l'app si legge da vars.${APP_ID} e secrets.${APP_KEY}, i nomi configurati nell'ambiente`;
 
-  test('il token dell\'app si conia solo se la variabile c\'è, prima del numero di versione', () => {
-    assert.ok(iApp >= 0, 'manca il passo che conia il token dell\'app: con la regola sui tag accesa la versione non uscirebbe');
-    assert.match(ps[iApp], /^\s*id:\s*app\s*$/m);
-    assert.match(ps[iApp], new RegExp(`if:[^\\n]*vars\\.${APP_ID} != ''`),
-      'senza la condizione sulla variabile il passo fallisce finché l\'app non esiste, e non esce più niente');
-    assert.match(ps[iApp], new RegExp(`app-id:\\s*\\$\\{\\{\\s*vars\\.${APP_ID}\\s*\\}\\}`), NOMI_GUIDA);
-    assert.match(ps[iApp], new RegExp(`private-key:\\s*\\$\\{\\{\\s*secrets\\.${APP_KEY}\\s*\\}\\}`), NOMI_GUIDA);
-    assert.ok(iNumero > iApp && iBuild > iNumero,
+  test('ogni lavoro che crea un tag conia il token dell\'app coi nomi della guida, solo se la variabile c\'è, e poi lo usa', () => {
+    const tutti = WORKFLOW.flatMap((w) => jobs(w.testo).map((j) => ({ chi: `${w.nome}: ${j.nome}`, suoi: passi(j.testo) })));
+    assert.deepEqual(tutti.filter((j) => j.suoi.some(conia)).map((j) => j.chi).sort(), Object.keys(CREANO_IL_TAG).sort());
+    for (const { chi, suoi } of tutti.filter((j) => CREANO_IL_TAG[j.chi])) {
+      const i = suoi.findIndex(conia);
+      assert.match(suoi[i], /^\s*id:\s*app\s*$/m, chi);
+      assert.match(suoi[i], new RegExp(`^\\s*if:[^\\n]*vars\\.${APP_ID} != ''`, 'm'),
+        `${chi}: senza la condizione sulla variabile il passo fallisce finché l'app non esiste, e non esce più niente`);
+      assert.match(suoi[i], new RegExp(`app-id:\\s*\\$\\{\\{\\s*vars\\.${APP_ID}\\s*\\}\\}`), `${chi}: ${NOMI_GUIDA}`);
+      assert.match(suoi[i], new RegExp(`private-key:\\s*\\$\\{\\{\\s*secrets\\.${APP_KEY}\\s*\\}\\}`), `${chi}: ${NOMI_GUIDA}`);
+      const crea = suoi.findIndex((p) => CREANO_IL_TAG[chi].test(p));
+      assert.ok(crea > i, `${chi}: il passo che crea il tag deve venire dopo il token`);
+      assert.match(suoi[crea], COL_FALLBACK, `${chi}: il tag nasce senza il token dell'app`);
+    }
+  });
+
+  test('il token si conia prima del numero di versione', () => {
+    assert.ok(iApp >= 0 && iNumero > iApp && iBuild > iNumero,
       'il token va coniato prima del numero di versione: un\'app configurata male non deve consumarne uno');
   });
 
