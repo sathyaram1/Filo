@@ -1321,7 +1321,7 @@ if (!IS_SUBFRAME) {
   // resto della pagina. Il tasto destro ha il suo cammino (il bridge qui sopra),
   // che monta e rigioca il clic.
   // #1819 — il gesto che monta i content script non arriva ai loro ascolti: la proposta dell'email lo vuole sapere,
-  // perché compare solo nel campo che l'utente ha cliccato o in cui scrive.
+  // perché compare solo nel campo che l'utente ha cliccato, e un tasto vero dice che il testo l'ha scritto lui.
   const montaCol = (e) => {
     if (!contentScriptsStarted && e.isTrusted && (e.type === 'pointerdown' || e.type === 'keydown')) {
       let p = [];
