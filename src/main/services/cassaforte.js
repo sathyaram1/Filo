@@ -95,7 +95,6 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
 
   // Le copie messe da parte quando il portachiavi era un altro: tornata la chiave, le loro voci tornano senza coprire quelle di adesso.
   function riunisci() {
-    let cambiato = false;
     for (const f of guasti.daParte(file(), DA_PARTE)) {
       let vecchi = null;
       try { vecchi = decifraDati(Disco.leggiSync(f)); } catch (_) { vecchi = null; }
