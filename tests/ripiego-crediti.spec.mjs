@@ -963,19 +963,24 @@ test('(U) il riquadro della traduzione e quello di modifica chiusi prima della r
     await expect.poll(() => seen.completions.slice(prima).map((c) => c.key).join(','), { timeout: 10_000 }).toContain(PERSONAL_KEY);
   };
 
-  // «spiega» chiuso mentre la risposta pagata arriva: OpenRouter ha già aperto lo stream con la chiave personale, il
-  // riquadro chiuso ferma la sua chiamata, e l'avviso deve venire da lei. Selezione da script, senza gesto: nessuna
-  // spiegazione anticipata (#1070) che lo dica al posto suo (#1071.4).
+  // Il tasto «Traduci» su un testo selezionato (quello di «Spiega» apre la chat accanto, #2259). Selezione da script,
+  // senza gesto: nessuna spiegazione anticipata (#1070) che dica la frase al posto suo (#1071.4).
+  const traduciDaTastiera = async () => {
+    await page.evaluate(() => {
+      const r = document.createRange();
+      r.selectNodeContents(document.querySelector('#t'));
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    });
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      globalThis.__filoShortcuts.dispatch('translate-selection', win);
+    });
+  };
+
+  // Chiuso mentre la risposta pagata arriva: OpenRouter ha già aperto lo stream con la chiave personale, il riquadro
+  // chiuso ferma la sua chiamata, e l'avviso deve venire da lei.
   let prima = seen.completions.length;
-  await page.evaluate(() => {
-    const r = document.createRange();
-    r.selectNodeContents(document.querySelector('#t'));
-    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
-  });
-  await app.evaluate(({ BrowserWindow }) => {
-    const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
-    globalThis.__filoShortcuts.dispatch('explain-selection', win);
-  });
+  await traduciDaTastiera();
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
   await allaPersonale(prima);
   await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.usedCredits === true),
