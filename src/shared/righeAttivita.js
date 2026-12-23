@@ -204,10 +204,10 @@
     // #778 — quale finestra ha guardato; quello che c'era sta nella risposta, non nel diario.
     VEDI_SCHERMO: (a) => {
       const o = a._output || {};
-      if (Array.isArray(o.ambigue)) return aPezzi('🖥', ['Più finestre per ', fra(o.richiesta)]);
+      if (Array.isArray(o.ambigue)) return aPezzi(['Più finestre per ', fra(o.richiesta)]);
       if (Array.isArray(o.elenco) && !o.testo) return { icon: '🖥', text: 'Guardato quali finestre sono aperte' };
       const nome = pulito(o.finestra);
-      return nome ? aPezzi('🖥', ['Ho guardato ', fra(nome)]) : { icon: '🖥', text: 'Ho guardato lo schermo' };
+      return nome ? aPezzi(['Ho guardato ', fra(nome)]) : { icon: '🖥', text: 'Ho guardato lo schermo' };
     },
     // #781 — il gesto e dove; i nomi li ha scritti l'altra applicazione.
     USA_COMPUTER: (a) => {
