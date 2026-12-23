@@ -528,7 +528,23 @@
       falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
       ...(o.rimessi === true ? { rimessi: true } : {}),
     }),
+    // «Rimetti» riprende dal cestino (#1909.2): dov'era il file e il suo numero sul disco, non solo il nome.
+    ELIMINA_FILE: (o) => ({
+      eliminati: (Array.isArray(o.eliminati) ? o.eliminati : []).slice(0, 200).map((n) => breve(n, 300)),
+      falliti: (Array.isArray(o.falliti) ? o.falliti : []).slice(0, 200).map((f) => ({ nome: breve(f && f.nome, 300), perche: breve(f && f.perche, MAX_MOTIVO) })),
+      cestinati: (Array.isArray(o.cestinati) ? o.cestinati : []).filter((r) => r && percorsoNelComputer(r.percorso)).slice(0, 200)
+        .map((r) => ({ percorso: r.percorso, ino: /^\d{1,20}$/.test(String(r.ino)) ? String(r.ino) : '', quando: Number(r.quando) || 0 })),
+      ...(o.perSempre === true ? { perSempre: true } : {}), ...(o.rimessi === true ? { rimessi: true } : {}),
+      ...(typeof o.rimessoCome === 'string' && nomeSemplice(o.rimessoCome) ? { rimessoCome: o.rimessoCome } : {}),
+    }),
   };
+  // Nel cestino ci va qualunque file, anche uno che Filo non apre, e una cartella.
+  const percorsoNelComputer = (p) => typeof p === 'string' && p.length <= MAX_PERCORSO && !/[\u0000-\u001f\u007f]/.test(p)
+    && /^(\/(?!\/)|[a-z]:[\\/])/i.test(p);
+  // Duecento percorsi non stanno in MAX_AZIONE, e senza di loro la chat riaperta perderebbe il tasto. Gli argomenti
+  // ripeterebbero gli stessi percorsi: il bottone usa solo l'esito.
+  const SOLO_ESITO = ['ELIMINA_FILE'];
+  const MAX_ELENCO_FILE = 200000;
   // I bottoni che aprono qualcosa coi loro argomenti: solo quello che il bottone della diretta avrebbe aperto.
   const AMMESSA = {
     NAVIGA: (a) => !!linkDi(a) || !!(righe() && righe().apribileComunque(a)),
