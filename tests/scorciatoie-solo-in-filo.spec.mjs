@@ -4,10 +4,11 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
-import { paginaDellAiuto, statoDi } from './helpers/riquadri.mjs';
+import { accantoAperta, chiudiAccanto, spiegazioneAccanto } from './helpers/chatAccanto.mjs';
+import { statoDi } from './helpers/riquadri.mjs';
 
-// Sui siti la spiegazione sta in uno shadow root chiuso (#1071): il titolo si legge dal mondo dei content script.
-const titolo = async (app, page, frame = null) => (await statoDi(app, page, '.sn-popup .sn-popup-title', frame))?.testo || '';
+// Sui siti la traduzione sta in uno shadow root chiuso (#1071): il titolo si legge dal mondo dei content script.
+const titolo = async (app, page) => (await statoDi(app, page, '.sn-popup .sn-popup-title'))?.testo || '';
 
 const TESTO = `<!doctype html><html><body style="margin:0;padding:16px;font:16px sans-serif">
   <p id="testo">Una frase abbastanza lunga da poterla selezionare, spiegare e tradurre.</p>
