@@ -1839,7 +1839,7 @@
       ora.privacy.sitiAnticipo = primaPrivacy.sitiAnticipo || [];
       ora.privacy.righeScartate = primaPrivacy.righeScartate || [];
     }
-    // Così un sito tolto da quelli dove Filo chiede sempre: gli aggiunti partono subito, i tolti dopo «conferma».
+    // Così un sito tolto da quelli dove Filo chiede sempre: gli aggiunti partono subito, i tolti dopo le parole.
     const primaDel = (mostrata && mostrata.pagineDelicate) || {};
     if (!(opts && opts.chiediConfermato) && sitiTolti(primaDel.siti, ora.pagineDelicate.siti).length) {
       ora.pagineDelicate.siti = [...primaDel.siti, ...ora.pagineDelicate.siti.filter((s) => !primaDel.siti.includes(s))];
