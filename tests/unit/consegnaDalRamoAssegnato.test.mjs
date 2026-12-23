@@ -181,7 +181,7 @@ test('da un worktree dello stesso deposito non si consegna: ramo e commit lì no
         assert.equal(r.code, 1, `attesa=${attesa} ${nome}: ${r.se}`);
         assert.match(r.se, /la consegna parte dalla cartella ".*altro" \(ramo "claude\/altro"\)/, `${nome}: dice da dove parte`);
         assert.match(r.se, /si consegna dalla cartella in cui è stato posizionato/, `${nome}: e qual è la cartella del lavoro`);
-        assert.match(r.se, /cherry-pick/, `${nome}: e come portarci il lavoro`);
+        assert.match(r.se, /porta-commit <i tuoi commit>/, `${nome}: e come portarci il lavoro`);
       }
       assert.equal(ricevuti.length, 0, `attesa=${attesa}: al server non parte niente`);
       // Lo stesso controllo vale per le registrazioni di dispatch, che passano da checkDelivery.
