@@ -144,6 +144,10 @@
   // fallito aveva già emesso qualcosa (delta o reasoning) e c'è un attempt dopo.
   async function streamCompleteWithFallback({ attempts, model, messages, cache, tools, toolChoice, signal, onDelta, onReasoning, onToolCall, onFallback, onReset, onTentativoFallito }) {
     let lastErr = null;
+    // Il tempo speso prima della partenza che ha risposto: non è dell'host che poi serve (#1371).
+    const inizio = Date.now();
+    let partenze = 0;
+    let ritentativiMs = 0;
     // I tentativi rotti dopo che il modello aveva già scritto: il fornitore li fa pagare, chi tiene il conto li deve vedere.
     const broken = [];
     // La risposta ricominciata a metà: un tentativo aveva già scritto, o si è rotto dopo essere partito (#1464).
