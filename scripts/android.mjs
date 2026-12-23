@@ -166,11 +166,11 @@ function segnaPronta() {
 
 const peso = (dir) => `${(fileSotto(dir).reduce((s, f) => s + (statSync(join(dir, f), { throwIfNoEntry: false })?.size || 0), 0) / 1e9).toFixed(1).replace('.', ',')} GB`;
 
-async function controllaCurl() {
-  const r = await lancia('curl', ['--version']);
-  const [, a, b] = r.uscita.match(/^curl (\d+)\.(\d+)/m) || [];
+function controllaCurl() {
+  const r = spawnSync('curl', ['--version'], { encoding: 'utf8', windowsHide: true });
+  const [, a, b] = String(r.stdout || '').match(/^curl (\d+)\.(\d+)/m) || [];
   // Dalla 7.84 dice il retry-after, che distingue un rifiuto da un file che non c'è.
-  if (!r.ok || !(a > 7 || (a === '7' && b >= 84))) throw new Fermo(`Serve curl 7.84 o più nuovo${a ? `, e qui c'è il ${a}.${b}` : ', e qui non ne trovo'}.`);
+  if (!(a > 7 || (a === '7' && b >= 84))) throw new Fermo(`Serve curl 7.84 o più nuovo${a ? `, e qui c'è il ${a}.${b}` : ', e qui non ne trovo'}.`);
 }
 
 /** Porta nel deposito `cartella` i file di `lista`, un giro dopo l'altro. → { giri, assenti } (assenti: solo file non previsti). */
