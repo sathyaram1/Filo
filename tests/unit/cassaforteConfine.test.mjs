@@ -48,14 +48,27 @@ test('gli strumenti di Filo in chat non hanno niente che nomini password, indiri
 });
 
 test('la pagina delle password non si fotografa, nemmeno arrivandoci durante lo scatto', async () => {
-  let url = 'https://esempio.it/';
-  const wc = { getURL: () => url, isDestroyed: () => false, mainFrame: null, executeJavaScript: async () => null };
-  const una = async (cambia) => {
-    const r = Foto.copertureIntorno([wc]);
-    const m = await r;
-    if (cambia) url = cambia;
-    return typeof m.dopo === 'function' ? m.dopo() : m;
-  };
-  url = PAGINA;
-  assert.match(JSON.stringify(await una()), /"no":"password"/);
+  let url = PAGINA;
+  const wc = { getURL: () => url, isDestroyed: () => false };
+  const una = async (scatta) => (await Foto.copertureIntorno([wc], scatta)).pagine[0].no;
+  assert.equal(await una(async () => ({})), 'password');
+  assert.equal(await una(async () => { url = 'https://esempio.it/'; return {}; }), 'password', 'ce ne si va durante lo scatto');
+  assert.equal(await una(async () => { url = PAGINA; return {}; }), 'password', 'ci si arriva durante lo scatto');
+  url = 'https://esempio.it/';
+  assert.notEqual(await una(async () => ({})), 'password');
+  assert.ok(Foto.PERCHE.password);
+});
+
+test('la carta al passaggio sulla scheda non tiene la foto della pagina delle password, né quella di dov’era prima', () => {
+  const tab = { id: 1, view: { webContents: { isDestroyed: () => false, getURL: () => 'https://esempio.it/' } } };
+  const a = new AnteprimeSchede({ tabs: [tab], win: { isDestroyed: () => false } });
+  a.spento || a._salva(tab, { src: 'x' });
+  tab.view.webContents.getURL = () => PAGINA;
+  assert.equal(a._salva(tab, { src: 'segreto' }), false);
+  assert.equal(a.get(1), null);
+});
+
+test('nel punto unico dei messaggi la pagina delle password passa dal suo elenco', () => {
+  const s = readFileSync(join(RADICE, 'src/main/services/handlers.js'), 'utf8');
+  assert.match(s, /vietatoAllaPassword\(origin, msg && msg\.type\)\) return \{ ok: false/);
 });
