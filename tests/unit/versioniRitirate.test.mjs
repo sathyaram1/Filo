@@ -121,7 +121,11 @@ const SISTEMI = [
   { nome: 'Windows, installa alla chiusura', piattaforma: 'win32', modo: 'chiusura' },
   { nome: 'Linux', piattaforma: 'linux' },
 ];
-const perOgniSistema = (nome, fn) => { for (const { nome: n, ...s } of SISTEMI) test(`${nome} (${n})`, () => fn(s)); };
+const perOgniSistema = (fn) => async () => {
+  for (const { nome, ...s } of SISTEMI) {
+    try { await fn(s); } catch (e) { e.message = `${nome}: ${e.message}`; throw e; }
+  }
+};
 
 // ── Le regole ──
 
