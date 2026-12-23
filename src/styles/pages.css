@@ -54,6 +54,8 @@ html, body {
   font-family: inherit;
   font-size: 13px;
 }
+/* L'orologio del campo ora lo disegna il browser: senza, nel tema scuro resta nero. */
+:root[data-sn-theme="dark"] .sn-page input[type="time"] { color-scheme: dark; }
 
 .sn-page textarea {
   resize: vertical;
