@@ -89,7 +89,7 @@ test('la strada per parole non aggancia uno scambio per i numeri e i minuti', ()
   ]);
   assert.equal(tratti.length, 6);
   for (const q of ['timer 10 minuti', '10 minuti', 'aspetta dieci minuti']) assert.deepEqual(FC.ricordiPerParole(q, tratti), [], q);
-  assert.deepEqual(FC.ricordiPerParole('cosa mi avevi detto della bottarga?', tratti).map((r) => r.tratto.chat), ['bottarga']);
+  assert.deepEqual(FC.ricordiPerParole('la bottarga si grattugia sulla pasta?', tratti).map((r) => r.tratto.chat), ['bottarga']);
 });
 
 test('chi chiede le famiglie a un modello usa queste domande, non le sue', () => {
