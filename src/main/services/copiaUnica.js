@@ -49,4 +49,37 @@ function immagine(png, { src = '', alt = '', dentro = '' } = {}) {
   return { testo: html ? String(src).trim() : '', html, immagine: png };
 }
 
-module.exports = { scrivi, link, immagine, segnoRiservato };
+const elenco = (o, v) => (Object.values(o).includes(v) ? v : '');
+/** Il tipo di campo e la forma chiesti da una pagina, solo se sono dei nostri. */
+const campoValido = (v) => elenco(forme().CAMPO, v) || forme().CAMPO.SEMPLICE;
+const formaValida = (v) => elenco(forme().FORMA, v);
+
+async function negliAppunti() {
+  const f = await require('./guardiaAppunti').fotoDiSistema();
+  const immagine = f.tipi.find((t) => t === 'image/png') || f.tipi.find((t) => t.startsWith('image/')) || '';
+  const d = forme().leggi({ testo: f.testo, html: await f.html(), immagine: !!immagine });
+  return { f, d, tipo: immagine };
+}
+
+/** «Incolla come» per quel campo: solo le forme che gli appunti hanno adesso. Dell'immagine non legge i pixel. */
+async function altreForme(campo) {
+  try { return forme().altre(campoValido(campo), (await negliAppunti()).d); } catch (_) { return []; }
+}
+
+/**
+ * Quello che si incolla in quel campo, nella forma chiesta o in quella che il campo prende: { testo, html, immagine },
+ * con l'immagine come data URL. Le altre forme alla pagina non arrivano, salvo i pixel per una casella: chi ha un posto
+ * suo per le immagini (la chat, il feedback) la allega, e l'indirizzo resta per gli altri.
+ */
+async function perIncollare({ campo, forma = '' } = {}) {
+  const F = forme();
+  const dove = campoValido(campo);
+  const { f, d, tipo } = await negliAppunti();
+  const scelta = formaValida(forma) || F.scegli(dove, d);
+  const c = F.contenutoDi(d, scelta) || { testo: '', html: '', immagine: false };
+  const pixel = c.immagine || (!formaValida(forma) && dove === F.CAMPO.SEMPLICE && d.cosa === 'immagine' && d.immagine);
+  const byte = pixel ? await f.immagine() : null;
+  return { testo: c.testo, html: c.html, immagine: byte && byte.length ? `data:${tipo};base64,${byte.toString('base64')}` : '' };
+}
+
+module.exports = { scrivi, link, immagine, segnoRiservato, altreForme, perIncollare, campoValido, formaValida };
