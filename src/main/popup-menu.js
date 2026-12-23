@@ -373,7 +373,9 @@ function nascondi(s) {
   if (win && !win.isDestroyed() && win.isVisible()) win.hide();
 }
 
-function chiudi(s) {
+// `resta`: il menu è chiuso, ma le sue icone restano a schermo finché quella premuta mostra la conferma (#3136). La
+// tastiera torna subito a Filo.
+function chiudi(s, { resta = false } = {}) {
   if (!s.aperto) return;
   s.aperto = false;
   s.scelta = null;
