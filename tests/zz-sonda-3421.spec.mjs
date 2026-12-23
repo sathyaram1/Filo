@@ -2,26 +2,29 @@ import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 
-test('piu che si muove', async ({ app }) => {
+for (const foto of [false, true]) test(`piu trascinato, foto ${foto}`, async ({ app }) => {
   await homeIntera(app);
   const page = await home(app);
   await page.reload();
   await expect(page.locator('#altroPiu')).toBeVisible({ timeout: 10_000 });
+  const ordine = () => page.evaluate(() => [...document.querySelectorAll('.dash-altro-griglia.vista .dash-altro-app')].map((n) => { const r = n.getBoundingClientRect(); return `${n.dataset.id || n.id || n.className} ${Math.round(r.left)},${Math.round(r.top)}`; }).join(' | '));
   await page.locator('.dash-altro-app[data-id="impostazioni"]').dragTo(page.locator('#altroPiu'));
-  await page.waitForTimeout(800);
-  const tracce = await page.evaluate(async () => {
-    const dove = () => { const r = document.getElementById('altroPiu').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; };
-    const out = [['prima', ...dove()]];
-    document.getElementById('altroPiu').click();
+  await expect(page.locator('#altroPiu')).toHaveText(/1/);
+  await page.evaluate(() => {
+    window.__ev = [];
     const t0 = performance.now();
-    while (performance.now() - t0 < 1200) {
-      const p = dove();
-      const u = out[out.length - 1];
-      if (u[1] !== p[0] || u[2] !== p[1]) out.push([Math.round(performance.now() - t0), ...p]);
-      await new Promise((r) => requestAnimationFrame(r));
+    for (const t of ['mousedown', 'mouseup', 'click', 'dragstart', 'dragend', 'drop', 'scroll']) {
+      document.addEventListener(t, (e) => {
+        const c = e.target.closest && e.target.closest('.dash-altro-app, .dash-altro-cella');
+        window.__ev.push(`${Math.round(performance.now() - t0)} ${t} ${Math.round(e.clientX || 0)},${Math.round(e.clientY || 0)} ${c ? c.dataset.id || c.id || c.className : e.target.className || e.target.nodeName}`);
+      }, true);
     }
-    const celle = [...document.querySelectorAll('.dash-altro-griglia.vista .dash-altro-app')].map((n) => { const r = n.getBoundingClientRect(); return [n.dataset.id, Math.round(r.left), Math.round(r.top), Math.round(r.height)]; });
-    return { out, celle, h: innerHeight };
   });
-  console.log('PIU', JSON.stringify(tracce));
+  console.log('PRIMA', await ordine());
+  await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori')).toBeVisible();
+  if (foto) await page.screenshot({ path: 'tests/.shots/zz.png' });
+  await page.locator('#altroPiu').dragTo(page.locator('.dash-altro-app[data-id="cerca"]'));
+  console.log('DOPO', await ordine());
+  console.log('EV', JSON.stringify(await page.evaluate(() => window.__ev)));
 });
