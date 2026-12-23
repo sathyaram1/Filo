@@ -1782,6 +1782,11 @@
     #mgRtRoot .mg-rt-tetto[hidden] { display: none; }
     .mg-rt-stima { margin-top: 8px; }
     #mgIpRoot { padding-top: 0; }
+    .mg-vr-riga { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--sn-fg); }
+    .mg-vr-riga > span { min-width: 5em; font-variant-numeric: tabular-nums; }
+    /* Rimessa, la riga resta al suo posto fino alla prossima apertura: il secondo clic non cade su quella sotto. */
+    .mg-vr-riga.is-buona > span { color: var(--sn-muted); text-decoration: line-through; }
+    .sn-page .mg-vr-riga .sn-btn { padding: 4px 12px; font-size: 12.5px; min-height: 0; min-width: 6.5em; }
     /* Crediti: un riquadro per account più la taratura, affiancati finché c'è posto. */
     .mg-crediti {
       padding: 24px 0 32px;
