@@ -1120,7 +1120,7 @@
     const u = formeDi(uscente);
     for (const s of Array.isArray(segreti) ? segreti : []) {
       const v = String((s && s.valore) || '').trim();
-      const min = G && typeof G.segretoDi === 'function' ? G.segretoDi(s).min : 12;
+      const { min, attaccata } = G && typeof G.segretoDi === 'function' ? G.segretoDi(s) : { min: 12, attaccata: false };
       if (v.length < min) continue;
       const norm = v.toLowerCase().replace(/[^a-z0-9]+/g, '');
       // Lo stesso riconoscimento che lo toglie dai messaggi verso i modelli: travestito, al contrario o codificato, esce uguale.
