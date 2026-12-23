@@ -136,6 +136,21 @@
     return { id: String(id), titolo: campi.titolo, fatto: campi.fatto || '', serve, fonti, azioni, istruzioni };
   }
 
+  // Gli argomenti che ci sono adesso: li legge il processo principale, li chiede chi li nomina (chat, frasi dei cambi).
+  let noti = [];
+  function conosci(elenco) { noti = (Array.isArray(elenco) ? elenco : []).filter((a) => a && !a.errore).map((a) => ({ id: a.id, titolo: a.titolo })); }
+  const conosciuti = () => noti.slice();
+  const parole = (s) => new Set(String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[a-z0-9]{4,}/g) || []);
+  // Dal nome detto a quello vero: id, titolo, o tutte le parole dette dentro il titolo di uno solo.
+  function trova(detto) {
+    const t = String(detto || '').trim().toLowerCase();
+    const esatto = noti.find((a) => a.id === t || a.titolo.toLowerCase() === t);
+    if (esatto) return esatto;
+    const dette = [...parole(t)];
+    const buoni = dette.length ? noti.filter((a) => { const p = parole(a.titolo); return dette.every((x) => p.has(x)); }) : [];
+    return buoni.length === 1 ? buoni[0] : null;
+  }
+
   // L'azione sta nell'elenco dell'argomento? `voci`: per una preferenza, cosa scriverebbe (dal suo setter), mai la
   // chiave detta dal modello. Oltre l'elenco c'è l'autonomia, che decide dopo.
   function permessa(argomento, tipo, voci = []) {
