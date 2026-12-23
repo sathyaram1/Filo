@@ -164,6 +164,9 @@
     function saveClasse(classe, campo, valore) {
       const esito = CN.validaSceltaClasse({ classe, campo, valore });
       const casella = `${classe}.${campo}`;
+      // Uscire dalla casella la salva: da qui non è più una bozza, e un rifiuto rimette ciò che dice il server.
+      const numero = campo === 'parte' ? null : classiCampi.get(casella);
+      if (numero) BOZZE.segna(numero, numero.value);
       if (!esito.ok) {
         // Il rifiuto è la scelta più nuova della casella: un salvataggio di prima ancora per strada non lo copre.
         if (classiInAttesa.has(casella)) nuovaScelta(`classe:${casella}`);
