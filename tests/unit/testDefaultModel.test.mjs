@@ -385,6 +385,27 @@ test('prova dalle Opzioni: vale anche lì la scelta fatta sulla voce personale',
   assert.deepEqual(state.calls[0].providerRouting, { ignore: ['Google'], sort: 'throughput' });
 });
 
+test('un modello che disegna si prova con la qualità della sua riga, in tutti e due i «Prova» (#3497)', async () => {
+  const FLUX = 'black-forest-labs/flux-3-1-image';
+  state.admin = true;
+  state.defaults = { modelRegistry: { 'flux-alta': { provider: 'openrouter', model: FLUX, quality: 'high' } }, apiKeys: { openrouter: 'sk-or-default' } };
+  state.effective = { modelRegistry: { mia: { provider: 'openrouter', model: FLUX, quality: 'high' } }, apiKeys: {} };
+  const riga = { provider: 'openrouter', model: FLUX };
+  const prove = [
+    [testModel({ ...riga, nickname: 'nuova', quality: 'high' }), 'high'],
+    [testModel({ nickname: 'flux-alta' }), 'high'],
+    [testProvider({ ...riga, nickname: 'mia', apiKey: 'sk-or-utente' }), 'high'],
+    // La riga ha cambiato modello: manda una qualità vuota, e quella della voce salvata non rientra.
+    [testProvider({ ...riga, nickname: 'mia', apiKey: 'sk-or-utente', quality: '' }), undefined],
+  ];
+  for (const [i, [prova, attesa]] of prove.entries()) {
+    const res = await prova;
+    assert.equal(res.ok, true, `${i}: ${res.error}`);
+    assert.equal(res.kind, 'image');
+    assert.equal(state.calls[i].quality, attesa, String(i));
+  }
+});
+
 // ── Il limite di spesa vale anche per le prove (#591): sono chiamate vere ─────
 
 test('limite di spesa raggiunto: né la prova di un modello né quella di una chiave partono', async () => {
