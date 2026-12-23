@@ -287,7 +287,7 @@ function perCmd(comando, env) {
     return noti.get(nome);
   };
   const { testo, protetto } = riscrivi(String(comando), { trova });
-  return { comando: testo, env: protetto ? { ...pulito, [VARIABILE]: '1' } : pulito };
+  return { comando: testo, env: protetto ? senzaCartella(env) : pulito };
 }
 
-module.exports = { perCmd, riscrivi };
+module.exports = { perCmd, riscrivi, senzaCartella };
