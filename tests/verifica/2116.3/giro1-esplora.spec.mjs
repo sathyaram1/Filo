@@ -1,21 +1,33 @@
-// Esplorazione, da cancellare: pagine pesanti e tempi.
-import { test } from '../../fixtures/electron.mjs';
-import { apri, manda, quota, ROSA, GRIGIO, STILE, VIDEO } from './aiuto.mjs';
+// Esplorazione, da cancellare: la pagina che non finisce di caricare, anche su main.
+import { createServer } from 'node:http';
+import { test, expect } from '../../fixtures/electron.mjs';
+import { paginaDelloStrato } from '../../helpers/riquadri.mjs';
 
-const molti = (n) => `<script>const f = document.createDocumentFragment(); for (let i = 0; i < ${n}; i++) { const p = document.createElement('p'); p.innerHTML = '<span>riga <b>' + i + '</b></span>'; f.append(p); } document.body.append(f);</script>`;
-const chiuso = `<div id="o"></div><script>o.attachShadow({ mode: 'closed' }).innerHTML = '<input placeholder="Cerca" value="pizza">'</script>`;
-const casi = {
-  leggera: '',
-  pesante: molti(60000),
-  pesanteCampo: `<input value="ciao">${molti(60000)}`,
-  pesanteChiuso: chiuso + molti(60000),
-};
-for (const [nome, corpo] of Object.entries(casi)) {
-  test(`esplora ${nome}`, async ({ app, openTab, testServer }) => {
-    test.setTimeout(120_000);
-    const page = await apri(app, openTab, testServer, `<iframe id="video" src="${testServer.html(VIDEO, { pubblico: true })}" style="${STILE}"></iframe>${corpo}`);
-    const { url, ms } = await manda(app, page);
-    const b = await page.locator('#video').boundingBox();
-    console.log(`CASO ${nome.padEnd(16)} ms=${ms} ${url ? `rosa=${await quota(app, page, url, b, ROSA)} grigio=${await quota(app, page, url, b, GRIGIO)}` : 'NESSUNA FOTO'}`);
+for (const tag of ['iframe', 'img', 'niente']) {
+  test(`esplora ${tag}`, async ({ app, openTab, testServer }) => {
+    test.setTimeout(90_000);
+    const s = createServer(() => {});
+    await new Promise((r) => s.listen(0, '127.0.0.1', r));
+    const u = `http://sito-pubblico.test:${s.address().port}/x`;
+    const page = await openTab(testServer.html(`<!doctype html><title>A</title><h1>Articolo</h1>${tag === 'niente' ? '' : `<${tag} src="${u}"></${tag}>`}`));
+    await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 10_000 });
+    await app.evaluate(() => {
+      globalThis.__rete = { payload: [] };
+      globalThis.SN_FEEDBACK.submit = async (p) => { globalThis.__rete.payload.push(p); return { id: 'fb', seq: 1, failed: [] }; };
+    });
+    await new Promise((r) => setTimeout(r, 2000));
+    await app.evaluate(({ BrowserWindow }, url) => {
+      for (const w of BrowserWindow.getAllWindows()) for (const t of w._filoTabs?.tabs || []) {
+        if (t.view?.webContents?.getURL() === url) t.view.webContents.send('filo:broadcast', { type: globalThis.SN_MSG.MSG.TOP_FRAME_COMMAND, surface: 'feedback' });
+      }
+    }, page.url());
+    const strato = await paginaDelloStrato(app, page);
+    await strato.locator('.sn-fb-text').fill('Il video non parte');
+    await strato.locator('.sn-fb-clear').click();
+    const da = Date.now();
+    await strato.locator('.sn-fb-send').click();
+    await expect.poll(() => app.evaluate(() => globalThis.__rete.payload.length), { timeout: 30_000, intervals: [50] }).toBe(1);
+    console.log(`CASO ${tag} ms=${Date.now() - da} immagini=${await app.evaluate(() => globalThis.__rete.payload[0].images.length)}`);
+    s.closeAllConnections(); s.close();
   });
 }
