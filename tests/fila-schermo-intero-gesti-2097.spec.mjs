@@ -276,8 +276,10 @@ test('il nome del tasto in fondo a destra si legge intero, a schermo intero e ne
 // I colori veri di ciò che si vede nella fila, uguali per la fila di sempre e per quella scesa a schermo intero.
 const coloriDi = (p) => p.evaluate(() => {
   const s = (sel) => getComputedStyle(document.querySelector(sel));
+  // Nella shell il fondo lo dà chi contiene la fila, che lì è trasparente.
+  const fondo = (el) => { const c = getComputedStyle(el).backgroundColor; return c === 'rgba(0, 0, 0, 0)' && el.parentElement ? fondo(el.parentElement) : c; };
   return {
-    fila: s('.tab-row').backgroundColor,
+    fila: fondo(document.querySelector('.tab-row')),
     schede: [...document.querySelectorAll('.tab')].map((e) => getComputedStyle(e).backgroundColor),
     titolo: s('.tab.active .title').color,
     piu: s('.tab-new').color,
