@@ -50,12 +50,7 @@
   function proseguiQuandoLibero(chat = '', voce = null, gruppo = null, a = null) {
     const E = global.SN_ESITO;
     if (gruppo) {
-      if (a) {
-        gruppo.pendenti.delete(a);
-        // Lo stesso bottone ripremuto (un no, poi un OK): conta l'ultima risposta.
-        gruppo.voci = gruppo.voci.filter((v) => azioneDellaVoce.get(v) !== a);
-      }
-      if (voce) { gruppo.voci.push(voce); if (a) azioneDellaVoce.set(voce, a); }
+      nelGruppo(gruppo, a, voce);
       if (gruppo.pendenti.size || !gruppo.voci.some((v) => !E.soloNo(v))) return;
       vociDopoOk.push(...gruppo.voci);
       gruppo.voci = [];
