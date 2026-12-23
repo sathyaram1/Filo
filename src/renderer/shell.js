@@ -971,7 +971,7 @@
       // L'occhio della scheda osservata premuto nella fila a schermo intero: l'esito lo racconta l'avviso della shell.
       else if (d.cosa === 'osserva') osserva(d.id);
       else if (d.cosa === 'nuova') openNewTabContextMenu(x, y);
-      else MENU_FILA.apri('fila', x, y);
+      else MENU_FILA.apri(d.cosa, x, y);
     });
   }
 
