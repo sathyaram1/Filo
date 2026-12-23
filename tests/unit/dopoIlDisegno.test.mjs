@@ -81,3 +81,22 @@ test('ogni nome dei content script che una pagina usa è promesso prima che si c
   assert.ok(nati.size > 10 && usati.size > 50, 'la lettura dei sorgenti è rotta');
   assert.deepEqual([...nati].filter((n) => usati.has(n) && !promessi.has(n)), [], 'aggiungili a NATI_COI_CONTENT in src/preload/dopo-il-disegno.js');
 });
+
+// Un nome promesso, letto mentre la pagina si apre, carica tutti i content script insieme: 150 ms prima del contenuto.
+// La Cronologia lo faceva attraverso storage.js. Gestione e bacheca restano da sistemare.
+const VUOLE = { 'storage.js': 'nomiSito.js', 'pageBootstrap.js': 'avvisiTempo.js' };
+const ANCORA_SENZA = new Set(['manage.html', 'board.html']);
+test('le pagine di Filo caricano da sé quello che storage.js e pageBootstrap.js nominano all\'apertura', () => {
+  const mancano = [];
+  for (const c of readdirSync(join(ROOT, 'src', 'pages'))) {
+    const cartella = join(ROOT, 'src', 'pages', c);
+    if (!statSync(cartella).isDirectory()) continue;
+    for (const f of readdirSync(cartella).filter((n) => n.endsWith('.html') && !ANCORA_SENZA.has(n))) {
+      const html = readFileSync(join(cartella, f), 'utf8');
+      for (const [chi, cosa] of Object.entries(VUOLE)) {
+        if (html.includes(`shared/${chi}"`) && !html.includes(`shared/${cosa}"`)) mancano.push(`${c}/${f}: manca ${cosa}`);
+      }
+    }
+  }
+  assert.deepEqual(mancano, []);
+});

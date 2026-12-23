@@ -31,15 +31,11 @@
       default: return 'In corso';
     }
   }
+  // Uno per tutte le righe: `toLocaleString` con le opzioni ne costruisce uno nuovo a ogni data.
+  const DATA_E_ORA = new Intl.DateTimeFormat('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function formatDate(iso) {
     if (!iso) return '';
-    try {
-      const d = new Date(iso);
-      return d.toLocaleString('it-IT', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-      });
-    } catch (_) { return ''; }
+    try { return DATA_E_ORA.format(new Date(iso)); } catch (_) { return ''; }
   }
 
   // Un errore letto qui si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461): mai il testo.

@@ -65,8 +65,10 @@
   // I siti dove Filo è spento si confrontano per nome: un indirizzo incollato prima di #843 («https://sito.it/x»)
   // non escludeva niente. Ogni lettura e ogni scrittura li vede ridotti, chiunque li abbia scritti.
   function siti(settings) {
+    // In una pagina di Filo che non ha nomiSito.js, nominarlo carica tutti i content script: solo se serve davvero.
+    if (!settings || !Array.isArray(settings.blocklist) || !settings.blocklist.length) return settings;
     const N = global.SN_NOMI_SITO;
-    if (!N || !settings || !Array.isArray(settings.blocklist)) return settings;
+    if (!N) return settings;
     const ridotti = N.ripulisciElenco(settings.blocklist);
     const uguale = ridotti.length === settings.blocklist.length && ridotti.every((x, i) => x === settings.blocklist[i]);
     return uguale ? settings : { ...settings, blocklist: ridotti };
