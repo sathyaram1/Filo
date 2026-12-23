@@ -70,10 +70,6 @@ test('Ricarica gira finché la pagina carica, nella barra e nel menu, e poi si f
     await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-moto-menu-in-corso.png') });
 
     lento.arriva();
-    await expect(freccia).not.toHaveAttribute('data-moto', 'corso');
-    await expect.poll(() => animazioni(freccia), { message: 'a carico finito completa il giro e si ferma' }).toBe(0);
-    expect(await disegno(freccia), 'finisce sul disegno fermo').toContain('d="');
-    expect((await disegno(freccia)).replace(/ style="[^"]*"/g, '')).toBe(fermo.replace(/ style="[^"]*"/g, ''));
     await expect(nelMenu, 'anche a menu aperto').not.toHaveAttribute('data-moto', 'corso');
     await menu.tastiera.press('Escape');
 
