@@ -2,7 +2,7 @@
 // Compone testi e dati da consegnare, non registra esiti (li registra dispatch-record).
 // Il contratto di dispatch sta nell'intestazione di scripts/dispatch.mjs, che riesporta ogni nome di qui.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync } from './lanci-nascosti.cjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fusioniCheCitano, numeroFeedback, segnaProprie } from './su-main.mjs';
