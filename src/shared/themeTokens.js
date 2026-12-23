@@ -134,9 +134,11 @@
       default: '1',
     },
     // Le icone che si muovono (#3136): le legge il motore, src/shared/iconeMoto.js. `sistema` segue il «riduci il
-    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si sommano a `motion`.
+    // movimento» del computer; i tre moltiplicatori valgono 1 alle durate decise, e si moltiplicano per `motion`.
+    // `aiuto` è l'hover della voce in Preferenze.
     'icone.movimento': {
       label: 'Movimento delle icone',
+      aiuto: 'Le icone si muovono mentre una cosa è in corso, quando le premi e quando cambiano stato. «Come il sistema» le tiene ferme se il computer è impostato per ridurre le animazioni. Da ferme cambiano disegno di colpo, e mentre aspetti torna la rotella.',
       type: 'scelta',
       scelte: Object.freeze([
         { valore: 'sistema', nome: 'Come il sistema' }, { valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' },
