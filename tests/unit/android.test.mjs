@@ -10,7 +10,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSy
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
-import { PLUGIN_403, PLUGIN_429, PLUGIN_INESISTENTE, PLUGIN_RETE_GIU, USCITA_429 } from '../helpers/androidFinto.mjs';
+import { USCITA_429 } from '../helpers/androidFinto.mjs';
 import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
 import {
   PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
