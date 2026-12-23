@@ -73,10 +73,11 @@
     salvate = { ...(mappa && typeof mappa === 'object' ? mappa : {}) };
     const lista = C.lista(salvate);
     for (const r of righe()) if (!lista.some((c) => c.id === r.dataset.combinazione)) r.remove();
-    let prima = null;
+    // Sotto le quattro di Filo.
+    let prima = [...di.box.querySelectorAll('.sc-riga[data-azione]')].pop() || null;
     for (const c of lista) {
       const riga = rigaDi(c.id) || crea(c.id);
-      const dopo = prima ? prima.nextElementSibling : righe()[0] || null;
+      const dopo = prima ? prima.nextElementSibling : di.box.firstElementChild;
       if (dopo !== riga) di.box.insertBefore(riga, dopo);
       prima = riga;
       if (ascolta && ascolta.id === c.id) continue;
