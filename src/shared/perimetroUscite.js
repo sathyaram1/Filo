@@ -72,6 +72,7 @@
       richiesta: rigaRichiesta(richiesta).slice(0, 4000),
       perimetro: null,
       sempre: (Array.isArray(sempre) ? sempre : []).filter((f) => DICHIARABILI.includes(f)),
+      dalMessaggio: [],
       contaminato: false,
       letto: [],
       siti: [],
