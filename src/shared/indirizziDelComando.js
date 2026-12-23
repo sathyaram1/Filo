@@ -79,7 +79,20 @@
 
   // Un file del computer scritto come indirizzo. `file://altro-computer/…` invece su Windows ne contatta uno.
   const FILE_LOCALE = /^file:(?:\/\/(?:localhost|127\.0\.0\.1)?)?\/(?![\\/])|^file:\/\/[a-z][:|]/i;
-  const SOLO_CON_SCHEMA = new Set(['certutil', 'bitsadmin', 'start-bitstransfer']);
+  // Vanno in rete solo con queste parole: `certutil -hashfile` legge un file.
+  const CHIEDE_LA_RETE = { certutil: /^[-/](?:urlcache|url|ping|verifyctl|syncwithwu)$/i, bitsadmin: /^\/(?:transfer|addfile)$/i, 'start-bitstransfer': /./ };
+  // Un programma di rete nominato in un testo dove può partire. Le `PAROLE_COMUNI` da sole non dicono niente (`{host, port}`),
+  // e una sonda conta se quello che segue ha la forma di un nome (`ping "+x+".sito.com`).
+  const SCHEMA = /\b[a-z][a-z0-9+.-]*:\/\//gi;
+  const PAROLE_COMUNI = /^(?:host|https?|links)$/;
+  const SONDE = /^(?:ping|dig|ftp)$/;
+  // Scrivono un testo senza lanciarlo, oltre a quelli che il classificatore conosce.
+  const SCRIVONO = new Set(['printf', 'print', 'set-content', 'add-content', 'out-file', 'sc', 'ac']);
+  const INTERPRETI = /^(?:(?:ba|da|k|z|fi)?sh|pwsh|powershell|cmd|python[\d.]*|node|perl|ruby|php|iex|invoke-expression|eval|source|at|batch|crontab|osascript)$/;
+  // I sotto-comandi di git dove una frase è un messaggio, un testo cercato o un nome.
+  const GIT_DI_TESTO = new Set(['commit', 'tag', 'merge', 'notes', 'stash', 'log', 'show', 'grep', 'diff', 'blame', 'revert', 'cherry-pick', 'checkout', 'switch', 'branch',
+    'add', 'rm', 'mv', 'status', 'describe', 'shortlog']);
+  const NOMI_GIT = new Set(['branch', 'shallow-exclude', 'prefix']);
   // I parametri di Invoke-WebRequest, che PowerShell 5 chiama curl: letti come opzioni di curl sarebbero del testo mandato.
   const PARAMETRI_PS = /^-(?:uri|usebasicparsing|usedefaultcredentials)$/i;
   const PARAMETRI_PS_COL_VALORE = /^-(?:method|timeoutsec|maximumredirection)$/i;
