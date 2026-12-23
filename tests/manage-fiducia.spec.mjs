@@ -91,8 +91,8 @@ async function controllaCoppia(page, fidata, nonFidata, dove) {
   const b = await bordi(nonFidata);
   expect(a.destro, `${dove}: bordo della fidata`).toBe(muschio);
   expect(b.destro, `${dove}: bordo della non fidata`).toBe(prugna);
-  expect(a.larghezza, dove).toBe('3px');
-  expect(b.larghezza, dove).toBe('3px');
+  expect(a.larghezza, dove).toMatch(TRE_PX);
+  expect(b.larghezza, dove).toMatch(TRE_PX);
   const sa = await scudo(fidata);
   const sb = await scudo(nonFidata);
   expect(sa.w, `${dove}: lo scudo si vede`).toBeGreaterThan(6);
