@@ -116,19 +116,16 @@ export function domandaSu(f, rif) {
 /** I rilievi del registro con la domanda non ancora aperta: `corretti` quelli da aprire sul lavoro, `aParte` gli altri. PURA. */
 export function daAprire(entry) {
   const e = entry || {};
-  const visti = new Set((Array.isArray(e.domandeAperte) ? e.domandeAperte : []).map((x) => x.chiave));
-  const restano = (Array.isArray(e.derived) ? e.derived : []).filter((f) => {
-    if (!f || !f.domanda || visti.has(chiave(f))) return false;
-    visti.add(chiave(f));
-    return true;
-  });
+  const aperte = new Set((Array.isArray(e.domandeAperte) ? e.domandeAperte : []).map((x) => x.chiave));
+  const restano = unici(e.derived).filter((f) => f.domanda && !aperte.has(chiaveRilievo(f)));
   return { corretti: restano.filter(sulLavoro), aParte: restano.filter((f) => !sulLavoro(f)) };
 }
 
-/** L'id se la domanda è aperta, anche da un tentativo prima di cui si è persa la risposta; '' se no. PURA. */
-export function idAperta({ code, out }) {
-  const m = code === 0 ? /\bdomanda (D-\d+) aperta/.exec(String(out)) : /\b(D-\d+) è già aperta su questo feedback/.exec(String(out));
-  return m ? m[1] : (code === 0 ? 'aperta' : '');
+/** Una risposta di domanda.mjs: `id` se si è aperta, `gia` se il server ne ha già una così, `certo` se l'esito si sa. PURA. */
+export function letturaEsito({ code, out }) {
+  const t = String(out || '');
+  if (code === 0) return { id: (/\bdomanda (D-\d+) aperta/.exec(t) || [])[1] || 'aperta', gia: '', certo: true };
+  return { id: '', gia: (/\b(D-\d+) è già aperta su questo feedback/.exec(t) || [])[1] || '', certo: /RIFIUTAT/.test(t) };
 }
 
 function lanciaDomanda(domanda, root) {
