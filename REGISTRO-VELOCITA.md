@@ -23,11 +23,14 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 15 | Chat | Un secondo lettore per il filtro (Linux) | – | 70-106 MB in più | scartato |
 | 16 | Chat | Il contesto composto e controllato mentre l'utente scrive. Prima versione: vale solo se all'invio è identico | chat incollata 457, scritta 422 | 327 e 311 | tenuto; quasi mai identico, perché le schede cambiano titolo mentre si caricano: rifatto al 20 |
 | 17 | Memoria | Una scheda che non si addormenta subito riprova, invece di aspettare 30 s | in due scenari nessuna scheda a riposo, 33 processi | 17-18 schede su 20 a riposo | tenuto |
-| 18 | Avvio | Il processo della home nasce insieme alla finestra | in misura | in misura | in misura |
-| 19 | Pagine di Filo | Gli script vicini di una pagina uniti in un file: la home ne chiedeva 105 | Linux: home disegnata in 594-657 ms | 453-682 | in misura. Costo: circa 19 MB in più nel programma installato |
-| 20 | Chat | Il contesto pronto vale anche se qualcosa è cambiato: il cambio va col messaggio, come già dal secondo in poi | attesa del filtro 130-175 ms, 5 quando era identico | in misura | in misura |
+| 18 | Avvio | Il processo della home nasce insieme alla finestra | risposta: avvio di ogni giorno 1.719, avvio 1.339 (6 ripetizioni) | 1.693, 1.509 | scartato: nessun guadagno |
+| 19 | Pagine di Filo | Gli script vicini di una pagina uniti in un file: la home ne chiedeva 105 | risposta: download 291, cronologia 345, impostazioni 303 | 281, 349, 446 (2 ripetizioni) | scartato: 10 ms su una pagina sola, per circa 19 MB in più nel programma installato |
+| 20 | Chat | Il contesto pronto vale anche se qualcosa è cambiato: il cambio va col messaggio, come già dal secondo in poi | risposta: chat incollata 438, scritta 328 | 170 e 157 | tenuto: traguardo raggiunto |
 | 21 | Avvio | I 680 moduli del processo principale da un file solo con una copia compilata sola | Linux: moduli caricati in 320-420 ms | 160-210 | in misura. Costo: circa 14 MB nel programma installato. Scartata la variante con una copia compilata per file: 370-410 |
 | 22 | Avvio | Menu, tendina e fumetto si preparano dopo la prima scheda, non insieme | Linux: home pronta a 2048 ms, caricata a 2243 | 1774 e 1827; menu e fumetto pronti allo stesso istante di prima (2010) | in misura |
+| 23 | Download e Cronologia | L'elenco si chiede alla prima riga della pagina, non dopo impostazioni e script | in misura | in misura | in misura |
+| 24 | Schede | La miniatura della scheda che lasci si rimpicciolisce 400 ms dopo il cambio, non durante | Linux: 13 ms del processo principale dentro il gesto | 0 | in misura |
+| 25 | Memoria | Correzione del tentativo 7: una scheda spenta mentre le si chiedeva qualcosa non rispondeva più, e chi aspettava restava fermo per sempre (anche il banco: otto corse di Windows appese). Ora con una domanda in volo non riposa | prova nuova rossa | verde | corretto. Nella stessa occasione: una scheda mai guardata tornava al 58% della pagina invece che al 50 |
 
 ## Errori della misura trovati e corretti
 
