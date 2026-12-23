@@ -598,6 +598,9 @@
   // Senza «» solo un indirizzo o un sito: qualunque altra parola altrui, nuda, si leggerebbe come di Filo.
   const INDIRIZZO = /^(?:https?:\/\/)?(?:[\p{L}\d-]+\.)+\p{L}{2,}(?::\d+)?(?:[/?#]\S*)?$/iu;
   const citato = (s, nuda) => (nuda && INDIRIZZO.test(s) ? s :`«${s.replace(/«/g, '‹').replace(/»/g, '›')}»`);
+  // Una frase a pezzi in una riga sola, con la stessa regola: il testo altrui resta fra «».
+  const inRiga = (parti) => (Array.isArray(parti) ? parti : [parti])
+    .map((p) => (p && typeof p === 'object' ? (Array.isArray(p.elenco) ? p.elenco.map((x) => citato(String(x), false)).join(', ') : citato(String(p.citazione ?? ''), p.nuda === true)) : String(p ?? ''))).join('');
   function righeDaParti(parti) {
     const righe = [''];
     const testi = [];
