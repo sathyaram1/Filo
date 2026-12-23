@@ -174,7 +174,7 @@ test('premute: Posponi e Ripeti dalla carta nella home, «Apri nel filo» e «Ap
   await scaduti(app, [{ id: 't-uovo-filo', label: 'Uovo in camicia', durataMs: 4 * MIN, chat: 'c-uovo-2097' }]);
   await expect(shell.locator('#ring-ind-label')).toHaveText('Uovo in camicia — scaduto', { timeout: 10_000 });
   await tastoDestroSullAvviso(shell);
-  await aspettaGriglia(app, ['Apri nel filo']);
+  await aspettaGriglia(app, ['Apri nel filo', 'Apri i timer']);
   await scegli(app, 'Apri nel filo');
   await expect.poll(() => urlAttiva(app), { timeout: 8_000 }).toMatch(/^filo:\/\/newtab\/.*chat=c-uovo-2097/);
 });
