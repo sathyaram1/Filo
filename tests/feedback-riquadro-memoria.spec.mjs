@@ -27,11 +27,19 @@ async function misuratore(page) {
   };
   const ascoltatori = async (expr) => (await cdp.send('DOMDebugger.getEventListeners', { objectId: await oggetto(expr) })).listeners.length;
   return async () => {
-    await cdp.send('HeapProfiler.collectGarbage');
-    await cdp.send('HeapProfiler.collectGarbage');
+    // Appena chiusi, gli ultimi riquadri li tiene ancora il motore, da due a cinque secondo il momento, e li lascia a
+    // pagina ferma: conta il minimo di qualche secondo di riposo. Una perdita vera non cala.
+    const conta = { tele: Infinity, mediaQuery: Infinity };
+    for (let i = 0; i < 6; i++) {
+      if (i) await page.waitForTimeout(600);
+      await cdp.send('HeapProfiler.collectGarbage');
+      await cdp.send('HeapProfiler.collectGarbage');
+      conta.tele = Math.min(conta.tele, await vivi('HTMLCanvasElement.prototype'));
+      conta.mediaQuery = Math.min(conta.mediaQuery, await vivi('MediaQueryList.prototype'));
+      await cdp.send('Runtime.releaseObjectGroup', { objectGroup });
+    }
     const m = {
-      tele: await vivi('HTMLCanvasElement.prototype'),
-      mediaQuery: await vivi('MediaQueryList.prototype'),
+      ...conta,
       window: await ascoltatori('window'),
       documento: await ascoltatori('document'),
       viewport: await ascoltatori('visualViewport'),
