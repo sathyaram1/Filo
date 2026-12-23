@@ -1553,6 +1553,11 @@
     //   GET { nome } → { ok, openToAll, letto } · SET { nome, openToAll } → { ok, openToAll } | { ok:false, error }.
     IN_PAUSA_GET: 'in_pausa_get',
     IN_PAUSA_SET: 'in_pausa_set',
+    // Le versioni di Filo ritirate (#2120, SOLO owner, solo da Filo).
+    //   GET { } → { ok, ritirate:[v], pubblicate:[v]|null } · SET { versione, ritirata } → { ok, versione, ritirate, ultima }
+    //   (`ultima`: è l'ultima pubblicata) | { ok:false, error }.
+    VERSIONI_RITIRATE_GET: 'versioni_ritirate_get',
+    VERSIONI_RITIRATE_SET: 'versioni_ritirate_set',
   };
 
   // Port-based streaming
