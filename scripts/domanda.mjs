@@ -816,6 +816,7 @@ export async function esegui(argv, io = {}) {
       if (typeof data.testo === 'string' && data.testo.length > tettoSmista(a.op, 'testo')) {
         errore(`RIFIUTATO: il testo è lungo ${data.testo.length} caratteri, il massimo è ${tettoSmista(a.op, 'testo')}. Non ho mandato niente.`); return 1;
       }
+      if (nonUnaRiga(a.op, data.testo)) { errore('RIFIUTATO: il testo di smista consiglio è una riga sola per l\'owner. Non ho mandato niente.'); return 1; }
       const r = await smistamento(t, data);
       if (r.outcome === 'ok') { scrivi(a.op === 'mostra' ? formattaFascicoloSmistamento(r.reply) : testoDelloSmistamento(a.op, r.reply || {})); return 0; }
       if (r.outcome === 'refused') { errore(`RIFIUTATO dal server: ${visibile(r.reason)}${r.detail ? `: ${visibile(r.detail)}` : ''}`); return 1; }
