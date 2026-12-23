@@ -422,6 +422,7 @@ test('ogni tipo che urlExfil.contestoDaAzioni tratta come non fidato ha una font
   for (const t of tipi) assert.equal(typeof (AL.REGISTRY[t] && AL.REGISTRY[t].fonte), 'function', `${t} senza fonte nel registro`);
   // Un esito con testo di altri, per ogni tipo: le uscite lo dicono non fidato e il compito lo legge sporco.
   const esempi = {
+    SCARICA_FILE: { url: 'https://x.example/', pulsante: 'csv', _output: { avviato: false, causa: 'pulsante', simili: ['Esporta CSV'], colSi: [] } },
     ESEGUI_COMANDO: { comando: 'cat a.txt', _output: { stdout: 'ciao' } },
     VEDI_SCHERMO: { _output: { testo: 'finestra', finestra: 'Posta' } },
     USA_COMPUTER: { gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- pulsante «Invia»' } },
