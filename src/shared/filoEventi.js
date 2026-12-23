@@ -103,6 +103,10 @@
         return stringa(ev.testo) && (ev.url == null || stringa(ev.url));
       case TIPI.SISTEMA:
         return stringa(ev.cosa);
+      case TIPI.BARRA:
+        return stringa(ev.testo) && (ev.dove === 'filo' || ev.dove === 'comando') && Number.isFinite(ev.risultati);
+      case TIPI.RIFLESSIONE:
+        return stringa(ev.giorno) && isoValida(ev.da) && Array.isArray(ev.voci) && ev.voci.every((x) => oggetto(x) && stringa(x.id));
       default:
         return true;
     }
