@@ -301,7 +301,7 @@ class TabManager {
       },
       menu: (tab) => this._sbVociMenu(tab),
       restituisciTastiera: () => this._tastieraAllaSchedaAttiva(),
-      inCima: () => { if (this.barra) this.barra._inCima(); },
+      inCima: () => { this.barraIndirizzo.inCima(); if (this.barra) this.barra._inCima(); },
       cambiata: () => { if (this.barra) this.barra.aggiornaNav(); },
       input: (wc, input) => {
         if (input && input.type === 'mouseDown') this.barraIndirizzo.clicFuori();
