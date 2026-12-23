@@ -92,7 +92,7 @@ test('dichiarare altro non toglie quello che ha chiesto l\'utente, e il turno de
   P.contamina(c, PAGINA);
   assert.equal(dentro(c), true);
   assert.equal(dentro(c, 'NAVIGA'), true);
-  const turno = readFileSync(new URL('../../src/main/services/turnoChat.js', import.meta.url), 'utf8');
+  const turno = pezzoDelTurno('turnoGiro.js');
   assert.match(turno, /if \(r\.corsia\) SP\.daMessaggio\(compito/);
   assert.match(turno, /await famiglie\.primaDi\(compito, actions\)/);
 });
