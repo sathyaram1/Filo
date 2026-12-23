@@ -193,6 +193,9 @@ class AperturaSchede {
       return AzioniContate.azione(azionePagina, () => this.openTab(url, opzioni), { incognito: this.incognito });
     }
 
+    const davanti = activate;
+    if (inGiudizio) activate = false;
+
     // #252 — solo per le aperture in primo piano volute dall'utente: chi chiede
     // una copia (Duplica) o apre in sottofondo vuole una scheda vera.
     if (activate && !allowDuplicate) {
