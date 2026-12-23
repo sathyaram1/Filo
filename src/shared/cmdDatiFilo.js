@@ -7,7 +7,7 @@
   const {
     argomenti, dove, contesto, nomeNorm, nomeCorto, JOLLY, SPOSTAMENTI, STAMPANO, STAMPANO_CARTELLA, SOLO_NOMI, LETTORI, programOf, dequote,
     mascheraSeparatori, rimettiSeparatori, famigliaDi, comeLaShell, cartellaDa, assolutoDi, qualeFind, lettureDi, filtroDelTubo,
-    realeDi, combacia, forsePowerShell,
+    realeDi, combacia, forsePowerShell, senzaTestiDiRete,
   } = P;
 
   // Le variabili di un percorso si sostituiscono con un segno prima di leggere il comando, e il valore torna dopo, parola per
