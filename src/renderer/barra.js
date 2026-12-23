@@ -487,6 +487,8 @@
     else nav.appendChild(segnoMira);
   }
 
+  api.onErrore(() => SN_MOTO.errore());
+
   // ── lo stato dal main ────────────────────────────────────────────────────
   api.onStato((s) => {
     stato = s || { aperta: false, icone: [] };
