@@ -931,6 +931,11 @@
   const key =
     `<circle cx="8" cy="15" r="4"/>` +
     `<path d="M10.8 12.2L20 3"/><path d="M16.5 6.5l2.5 2.5"/><path d="M14 9l2 2"/>`;
+  // Un campo coi puntini e la freccia che ci scende dentro: scrivere qui una voce salvata (#1762).
+  const fillField =
+    `<rect x="3" y="11" width="18" height="9" rx="2"/>` +
+    `<path d="M7 15.5h.01"/><path d="M10.5 15.5h.01"/><path d="M14 15.5h.01"/>` +
+    `<path d="M12 2.5v5.5"/><path d="M9.5 5.8L12 8.3l2.5-2.5"/>`;
   const resume =
     `<path d="M6 5.5v13"/>` +
     `<path d="M10 5.5v13l9-6.5z"/>`;
