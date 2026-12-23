@@ -15,3 +15,12 @@ test('i campi di una pagina hanno tutti i nomi, e il pavimento (40-70 ms a pagin
     console.log(JSON.stringify({ prima, uguali: e === [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].join('|'), pezzi: [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].every(Boolean) }))`);
   assert.deepEqual(r, { prima: false, uguali: true, pezzi: true });
 });
+
+test('il pavimento si costruisce alla prima lettura, con dentro tutto quello che promette', () => {
+  const r = inUnProcesso(`require('./src/shared/guardianoStatico.js');
+    const O = RegExp; let quante = 0; globalThis.RegExp = new Proxy(O, { construct(t, a) { quante++; return Reflect.construct(t, a); } });
+    const P = require('./src/shared/pavimento.js'); const caricato = quante;
+    const vuoti = Object.keys(P).filter((k) => P[k] == null);
+    console.log(JSON.stringify({ stesso: P === SN_PAVIMENTO, caricato, dopo: quante > 50, vuoti, tolta: !P.oscura('La password è Gatto2024!').includes('Gatto2024') }))`);
+  assert.deepEqual(r, { stesso: true, caricato: 0, dopo: true, vuoti: [], tolta: true });
+});

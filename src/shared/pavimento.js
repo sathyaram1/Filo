@@ -5,6 +5,26 @@
 (function (global) {
   'use strict';
 
+  // Le regole si costruiscono alla prima lettura: 40-70 ms che l'avvio di Filo e ogni pagina pagavano senza usarle.
+  const NOMI_PUBBLICI = ['SEGNAPOSTO', 'trova', 'oscura', 'oscuraRicordata', 'oscuraTutto', 'interiFraVirgolette', 'puoDireUnRiservato',
+    'SPIEGA', 'ETICHETTE', 'NOMI_CVV', 'CVV_ALTRE_LINGUE', 'NOMI_DEL_PIN', 'numeroDAltro', 'rispostaSotto'];
+  let regole = null;
+  const leggi = () => (regole || (regole = costruisci()));
+  const pavimento = {};
+  for (const nome of NOMI_PUBBLICI) {
+    Object.defineProperty(pavimento, nome, {
+      configurable: true,
+      enumerable: true,
+      get: () => leggi()[nome],
+      set: (value) => { Object.defineProperty(pavimento, nome, { value, writable: true, configurable: true, enumerable: true }); },
+    });
+  }
+  // Fuori dall'elenco: chi le vuole già pronte (main.js, ad avvio finito) non deve scegliere un nome a caso.
+  Object.defineProperty(pavimento, 'prepara', { value: () => { leggi(); } });
+  global.SN_PAVIMENTO = pavimento;
+  if (typeof module !== 'undefined' && module.exports) module.exports = pavimento;
+
+  function costruisci() {
   const SEGNAPOSTO = '[dato riservato]';
   // Le forme del guardiano che contano qui: l'IBAN no, si spiega, si copia e si chiede come un indirizzo. La password
   // nemmeno: il guardiano la cerca fra le parole vicine all'etichetta (indirizzi di campo, codice), qui conta il suo posto.
@@ -1847,6 +1867,6 @@
   // (urlExfil.js); SPIEGA, le parole che spiegano la password, per il correttore. puoDireUnRiservato per la sua prova.
   // numeroDAltro: fra il nome del codice e un numero un'altra frase parla d'altro, per segretiDetti (urlExfil.js).
   const SPIEGA = { inizio: INIZIO_SPIEGAZIONE, misura: MISURA, tempo: TEMPO, descrive: DESCRIVE, nonValore: NON_VALORE, stato: STATO, numero: NUMERO, interruttore: INTERRUTTORE };
-  global.SN_PAVIMENTO = { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN, numeroDAltro: chiusoPrima, rispostaSotto };
-  if (typeof module !== 'undefined' && module.exports) module.exports = global.SN_PAVIMENTO;
+  return { SEGNAPOSTO, trova, oscura, oscuraRicordata, oscuraTutto, interiFraVirgolette, puoDireUnRiservato, SPIEGA, ETICHETTE: ETICHETTA_NUDA, NOMI_CVV, CVV_ALTRE_LINGUE, NOMI_DEL_PIN, numeroDAltro: chiusoPrima, rispostaSotto };
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : self);

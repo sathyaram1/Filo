@@ -343,6 +343,8 @@ app.whenReady().then(async () => {
     // Il thread che toglie i dati privati prima di ogni chiamata a un modello si scalda subito, fuori dal processo
     // principale: la prima chiamata, anche nei primi secondi, non aspetta che compili le regole (#3078).
     try { require('./services/pavimentoIsolato').prepara().catch(() => {}); } catch (_) {}
+    // Le stesse regole servono anche qui: ad avvio finito, così la prima chiamata non le trova da costruire.
+    setTimeout(() => { try { globalThis.SN_PAVIMENTO.prepara(); } catch (e) { console.error('[Filo] pavimento:', e?.message || e); } }, 2500);
   } catch (_) {}
 
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
