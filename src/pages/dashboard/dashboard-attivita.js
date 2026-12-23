@@ -1955,7 +1955,8 @@
       btn.appendChild(document.createTextNode(bgTabId ? `▸ ${label}` : `↗ ${label}`));
       return btn;
     }
-    if (type === 'RINOMINA_FILE') return bottoneRimettiNomi(a, chat);
+    if (type === 'RINOMINA_FILE') return tastiFile().rimettiNomi(a, chat);
+    if (type === 'ELIMINA_FILE') return tastiFile().rimettiFile(a, chat);
     if (type === 'TOGLI_SALVATA') return bottoneRimettiSalvata(a, chat);
     if (type === 'CERCA_SALVATE') return bottoniSalvate(a);
     if (stileAccoglienza(a)) return rigaStileAccoglienza(a, chat);
