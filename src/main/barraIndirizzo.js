@@ -242,7 +242,7 @@ class BarraIndirizzo {
     a.usata = true;
     if (t) {
       // Il testo scritto e non inviato vive solo in quella pagina, e Indietro non lo rimette: si apre accanto.
-      if (this.tm._testoNonInviato(tab)) this.tm.openTab(globalThis.SN_URLNAV.normalizeUrl(t));
+      if (this.tm._testoNonInviato(tab)) this.tm.openTab(globalThis.SN_URL_NAV.normalizeUrl(t));
       else this.tm.navigate(tab.id, t);
     }
     this.chiudi({ tasto: 'Enter' });
