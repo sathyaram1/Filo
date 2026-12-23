@@ -93,11 +93,8 @@ test('cinque aperture e chiusure del riquadro «Invia feedback» lasciano la mem
   const prima = await misura();
   await cinqueGiri();
   await cinqueGiri();
-  const { tele, ...ascolto } = await misura();
-  const { tele: telePrima, ...ascoltoPrima } = prima;
-  expect(ascolto, 'altri dieci giri non lasciano ascoltatori').toEqual(ascoltoPrima);
   // Prima del fix ogni giro ne lasciava una: dieci giri, dieci tele in più.
-  expect(tele - telePrima, 'le tele non crescono coi giri (al più una, che il motore tiene per sé)').toBeLessThanOrEqual(1);
+  comePrima(await misura(), prima);
 });
 
 test('la bozza scritta subito prima di chiudere resta, anche senza aspettare il salvataggio', async ({ app, shell }) => {
