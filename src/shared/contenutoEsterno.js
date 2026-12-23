@@ -621,7 +621,8 @@
   // ricopia in un comando, la virgoletta si scrive \" come fra le virgolette della shell (#1317 giro 2).
   const BIANCHI = /[\s⠀ㅤᅟᅠﾠ]+/g;
   function percorsoInFrase(percorso, { aVista = false } = {}) {
-    let p = perCanaleSistema(percorso);
+    // Gli occhi dell'utente vedono il nome vero della cartella, ═ compresi.
+    let p = neutralizza(percorso, { unaRiga: true, divisori: aVista }).trim();
     if (aVista) p = p.replace(BIANCHI, ' ').replace(/"/g, '\'');
     // Le barre rovesce contano solo davanti a una virgoletta o alla chiusura: lì si raddoppiano, come nella shell e in
     // Windows; altrove (C:\Users) restano com'erano.
