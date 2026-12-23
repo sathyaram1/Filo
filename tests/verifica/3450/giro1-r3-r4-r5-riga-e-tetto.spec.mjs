@@ -24,6 +24,9 @@ test('r3 «Annulla tutto» dal tasto destro sulla riga chiusa cambia qualcosa ch
   await riga(casa).locator('.dash-pagine-testa').click({ button: 'right' });
   await menuDi(casa).scegli('Annulla tutto');
   await expect.poll(() => parole(app)).toEqual({});
+  await casa.waitForTimeout(1500);
+  console.log('PRIMA', prima, '\nDOPO', await come());
+  await casa.screenshot({ path: 'tests/.shots/v3450/annulla-tutto.png' });
   await expect.poll(come, { timeout: 4000, message: 'la riga chiusa dice ancora «ha imparato 2 parole»' }).not.toBe(prima);
 });
 
@@ -54,5 +57,6 @@ test('r5 la chat sa quali proposte della riflessione aspettano un sì', async ({
   await casa.locator('#input').press('Enter');
   await expect(casa.locator('.dash-bubble', { hasText: 'Ecco.' })).toBeVisible();
   const richiesta = JSON.stringify(await app.evaluate(() => globalThis.__chatFinta_calls[0]));
+  for (const m of richiesta.matchAll(/bollette/g)) console.log('QUI', richiesta.slice(Math.max(0, m.index - 250), m.index + 150));
   expect(richiesta).toMatch(/bollette/);
 });
