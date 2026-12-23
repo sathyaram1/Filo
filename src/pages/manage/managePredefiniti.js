@@ -751,7 +751,8 @@
     if (!r || !r.ok || !r.config || !mostrati || save._inCorso) return;
     const cfg = r.config;
     const segna = window.SN_PREDEFINITI_LETTI.segna;
-    for (const [action, valore] of Object.entries(cfg.models || {})) {
+    for (const action of new Set([...Object.keys(modelChains), ...Object.keys(cfg.models || {})])) {
+      const valore = (cfg.models || {})[action] || '';
       const chain = modelChains[action];
       const prima = catenaDi(mostrati.models[action]);
       if (catenaDi(valore) === prima) continue;
