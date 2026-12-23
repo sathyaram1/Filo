@@ -6,7 +6,7 @@
 
   const NUMERICHE = Object.freeze([
     { chiave: 'limiteSettimanaleUsd', etichetta: 'Limite settimanale', unita: '$', min: 0, max: 10000, intero: false,
-      aiuto: 'Quanti dollari di modelli può spendere ogni posto in una settimana con la chiave di Filo. Si azzera il lunedì alle 00:00 UTC. Vale per tutti, tranne chi ha un limite personale; cambiato, arriva subito a tutte le chiavi.' },
+      aiuto: 'Quanti dollari di modelli può spendere ogni posto in una settimana con la chiave di Filo. Si azzera il lunedì alle 00:00 UTC. Vale per tutti, tranne chi ha un limite personale; cambiato, arriva subito a tutte le chiavi. Se tutti i limiti insieme superano budget della settimana × moltiplicatore, si abbassano tutti in proporzione.' },
     { chiave: 'sogliaLeggeraPct', etichetta: 'Modalità leggera dal', unita: '%', min: 1, max: 100, intero: false,
       aiuto: 'A questa percentuale del suo limite un posto passa alla modalità leggera (modelli più economici, meno ragionamento, niente precalcoli) fino al lunedì.' },
     { chiave: 'postiMassimi', etichetta: 'Posti massimi', unita: '', min: 0, max: 100000, intero: true,
