@@ -610,7 +610,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
         })()
       : await Gate.complete({ action, settings, attempts, messages, tools, toolChoice, signal });
   } catch (e) {
-    timing.totalMs = Date.now() - t0;
+    fine();
     voce.fallito({ action, provider: settings.provider, model: modelName, input: payload, output: `[${(e && e.message) || 'nessuna risposta'}]`, origin, timing });
     if (e && typeof e === 'object' && (scelta || modelloSceltoDallUtente(settings, configurata))) e.modelloScelto = true;
     throw e;
