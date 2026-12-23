@@ -120,7 +120,7 @@ for (const [nome, errore] of [
   });
 }
 
-test('un errore che non c\'entra con l\'immagine a foto partita: l\'utente lo vede, e la foto non finisce su disco', async ({ app }) => {
+test('un errore che non c\'entra con l\'immagine a foto partita: la foto non finisce su disco', async ({ app }) => {
   test.setTimeout(120_000);
   await modelli(app, [vedi('a', 'Filo'), { text: 'MAI' }], { errore: { status: 402, testo: 'OpenRouter 402: Insufficient credits' } });
   const page = await home(app);
