@@ -385,20 +385,28 @@ finché la quota non si misura (#2884).
 
 ## 8. Le novità (patch notes)
 
-Oggi ogni worker scrive la sua riga alla consegna e il rilascio le pubblica
-com'erano. Prima di ogni rilascio (ogni sei ore, se la suite è verde) passa un
-**redattore**: un sotto-agente del manutentore con un contesto piccolo e
-apposito, non quello intero. Riceve le righe dei worker dall'ultimo rilascio,
-il manifesto delle capacità e i titoli dei lavori nell'ordine e delle priorità
-3 in corso. Riordina per argomento, dà spazio a ciò che conta, condensa. Può
-aggiungere una promessa («il supporto per altri formati è in arrivo») **solo**
-su un lavoro già nell'ordine o a priorità 3: non ogni rilascio ne ha una.
+Ogni worker scrive la sua riga alla consegna, e le righe restano tutte nella
+pagina Novità. Filo esce una volta al giorno, di notte, e il riquadro della home
+mostra al massimo cinque punti (#3487). Li sceglie un **redattore**: un
+sotto-agente del manutentore con un contesto piccolo e apposito. Il server lo fa
+svegliare un'ora prima della pubblicazione, col segnale `novita`, se i punti
+mancano o sono più vecchi delle righe.
+
+Un punto dice cosa si può fare adesso e manda a Filo, non alle impostazioni. Il
+redattore lo controlla sulla voce del manifesto delle capacità, e lo strumento
+rifiuta una consegna che manda in chat ciò che dalla chat non si fa, o che tace
+l'immagine da allegare. Promesse su ciò che non c'è ancora non ne entrano. Zero
+punti è una scelta: quel giorno il riquadro non compare.
+
+Il primo del mese il server scrive in `package.json` la minor successiva, e il
+redattore sceglie fra i punti dei giorni i cinque del mese. Al manutentore fidato
+l'operazione `novita.mese` dà solo i punti scritti da un fidato, e degli altri
+giorni il numero.
 
 Le novità le leggono tutti gli utenti e il redattore lavora su testo scritto
-da chiunque: il server accetta la riscrittura solo se non contiene link che
-non stavano nelle righe originali, e la riga di changelog resta del worker se
-il redattore non arriva in tempo. La pagina in Filo dove leggerle tutte è
-#1956.
+da chiunque: il server accetta i punti solo se non contengono link né
+segnalazioni che le righe originali non avevano. Se i punti non arrivano,
+escono le prime righe dei worker e la pubblicazione apre un allarme.
 
 ## 9. Parlare col manutentore, e il recap
 
