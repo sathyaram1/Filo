@@ -40,7 +40,7 @@ test('la finestra da guardare si chiude dopo l’OK: a «fatto?» il modello sa 
   const page = await home(app);
   await modelloFinto(app, [
     { toolCalls: [{ id: 'v1', name: 'VEDI_SCHERMO', arguments: '{"finestra":"Errore - Programma di prova"}' }] },
-    { text: 'Aspetto il tuo OK.' }, { text: '' }, { text: 'Ok.' },
+    { text: '' }, { text: 'Ok.' },
   ]);
   await app.evaluate(async ({ nativeImage }) => {
     const C = globalThis.SN_CONST;
