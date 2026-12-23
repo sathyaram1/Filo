@@ -165,8 +165,14 @@ test('tasto destro: «Annulla tutto», «Perché» e «Non farlo più», che si 
   await testa.click({ button: 'right' });
   await menuDi(casa).scegli('Annulla tutto');
   await expect.poll(() => parole(app)).toEqual({});
+  // A riga chiusa si vede lo stesso.
+  await expect(testa.locator('.dash-pagine-testo')).toHaveCSS('text-decoration-line', 'line-through');
+  await casa.screenshot({ path: `${SHOTS}/riflessione-annullata.png` });
   await testa.click();
-  await expect(riga(casa).getByRole('button', { name: 'Rifai' })).toHaveCount(2);
+  const rifai = riga(casa).getByRole('button', { name: 'Rifai' });
+  await expect(rifai).toHaveCount(2);
+  await rifai.first().click();
+  await expect(testa.locator('.dash-pagine-testo'), 'una è tornata: la riga vale di nuovo').toHaveCSS('text-decoration-line', 'none');
 
   await testa.click({ button: 'right' });
   await menuDi(casa).scegli('Non farlo più');
