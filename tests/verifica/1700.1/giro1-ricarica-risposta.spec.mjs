@@ -8,7 +8,11 @@ import { newtabPage, configureModel, copione, lascia, quadratoPronto, ripristina
 import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 
 const PENSA = { pensa: ['Ci penso. '], trattieni: ['pensa'], testo: 'Prima risposta.' };
-const TIMER = [{ id: 'b1', name: 'TIMER', arguments: '{"secondi":120,"etichetta":"Pasta"}' }];
+// Con una lettura accanto il timer non chiude il turno: il modello viene richiamato (#1130).
+const TIMER = [
+  { id: 'b1', name: 'TIMER', arguments: '{"secondi":120,"etichetta":"Pasta"}' },
+  { id: 'b2', name: 'LEGGI_IMPOSTAZIONI', arguments: '{}' },
+];
 
 const bolle = (page) => page.evaluate(() => [...document.querySelectorAll('.dash-bubble-user, .dash-bubble-filo')]
   .filter((b) => !b.hidden).map((b) => `${b.classList.contains('dash-bubble-user') ? 'tu' : 'filo'}: ${b.textContent.trim()}`));
