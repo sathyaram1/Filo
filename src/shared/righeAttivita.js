@@ -181,7 +181,7 @@
       if (a.id && !q) return { text: 'Rileggo una conversazione di prima' };
       return aPezzi(['Cerco nel filo: ', suo(q)]);
     },
-    CAPACITA_DETTAGLIO: () => ({ icon: '📖', text: 'Verifico cosa so fare' }),
+    CAPACITA_DETTAGLIO: () => ({ text: 'Verifico cosa so fare' }),
     LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
     LEGGI_IMPOSTAZIONI: (a) => {
       const c = String(a.cerca || '').trim();
