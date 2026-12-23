@@ -1140,5 +1140,5 @@
   }
 
   global.SN_ICONS = ICONS;
-  global.SN_ICONS_UTIL = { isSvgIcon, wrap };
+  global.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
