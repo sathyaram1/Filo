@@ -73,7 +73,7 @@
         if (d.kind === 'fine') finita();
         else if (d.kind === 'start') act.working(inCorso(d.type), String(d.callId || ''));
         else if (d.kind === 'progress') act.working(avanzamento(d));
-        else if (d.kind === 'done') act.addRow(d.type, d.type,d.testo || '', d.esito === 'fallita', null, null, '', Array.isArray(d.parti) ? d.parti : null);
+        else if (d.kind === 'done') act.addRow(d.type, d.type, d.testo || '', d.esito === 'fallita', null, null, '', Array.isArray(d.parti) ? d.parti : null);
         else if (d.kind === 'round') {
           rispondendo = false;
           if (d.text) act.aggiungiNota(d.text);
