@@ -111,7 +111,7 @@
         if (sel) { if (r) sel.value = r.parte; else sel.selectedIndex = -1; }
         for (const k of CN.CAP_CLASSE) {
           const inp = classiCampi.get(`${classe}.${k}`);
-          if (inp) inp.value = r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '';
+          if (inp) BOZZE.mostra(inp, r && r[k] !== null && r[k] !== undefined ? String(r[k]) : '');
         }
         const s = classiStime.get(classe);
         const stima = r && RM ? RM.stimaParte(classe, r.parte) : null;
