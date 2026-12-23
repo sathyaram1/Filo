@@ -68,9 +68,9 @@
 //   due (#1062; sul server reggono solo le fusioni pulite di main, che
 //   server:fondi pretende: scripts/lib/ramo-server.mjs).
 //   Sull'app, UNICA eccezione (#661): dopo il verdetto dalle PROVE DEL GIRO si può solo
-//   TOGLIERE — una prova intera o un suo caso, quelli dei rilievi diventati un
-//   feedback loro. Il verdetto regge sul commit che lo fa, se lì non si
-//   aggiunge né si cambia una riga e niente sta fuori da `tests/verifica/`.
+//   TOGLIERE, e a un pass le toglie tutte questo script (#3419). Il verdetto regge sul
+//   commit che lo fa, se lì non si aggiunge né si cambia una riga e niente sta fuori
+//   da `tests/verifica/`.
 //
 // DOVE VIVE
 //   `.claude/verify-local.json`, effimero e gitignorato come gli altri
