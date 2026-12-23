@@ -91,7 +91,7 @@ function esegui(riga) {
   if (eco) process.stdout.write(riga + '\\r\\n');
   const r = riga.trim();
   if (!r) return;
-  if (/^chcp\\b/i.test(r)) { livello = 0; return; }
+  if (/^%SystemRoot%\\\\System32\\\\chcp\\.com\\b/i.test(r)) { livello = 0; return; }
   if (/^prompt\\s/i.test(r)) { prompt = r.slice(7); return; }
   // Un comando che non finisce: come cmd vero, finché gira non legge lo stdin e chiuderlo non lo ferma.
   if (/^pausa\\b/i.test(r)) { occupato = true; process.stdout.write('occupato\\r\\n'); setInterval(() => {}, 500); return; }
