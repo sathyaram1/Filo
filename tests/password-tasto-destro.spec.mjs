@@ -89,6 +89,64 @@ test('da Preferenze si spegne, e il campo non propone più; si riaccende da lì'
   await expect.poll(() => mostrata(app), { timeout: 8000 }).toBe(true);
 });
 
+const interruttori = (app) => app.evaluate(async () => {
+  const c = ((await globalThis.SN_STORAGE.getSettings()) || {}).compilazione || {};
+  return ['password', 'indirizzi', 'carte', 'salva'].filter((k) => c[k] === false);
+});
+
+test('in Preferenze ogni interruttore spegne e riaccende solo il suo', async ({ app, openTab }) => {
+  const pref = await openTab('filo://preferences/preferences.html#sec-compilazione');
+  for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva']]) {
+    await expect(pref.locator(`#${id}`)).toBeChecked();
+    await pref.locator(`#${id}`).click();
+    await expect.poll(() => interruttori(app), { message: id }).toEqual([k]);
+    await pref.locator(`#${id}`).click();
+    await expect.poll(() => interruttori(app), { message: id }).toEqual([]);
+  }
+});
+
+test('col tasto destro su una proposta «Modifica» apre quella voce, e «Non proporre più» spegne solo quel genere', async ({ app, openTab, testServer }) => {
+  test.setTimeout(150000);
+  const o = testServer.origin;
+  const [, bruno, casa, visa] = await riempi(app, {
+    accessi: [{ origine: o, utente: 'anna', password: SEGRETO }, { origine: o, utente: 'bruno', password: 'Altra-Cosa-9' }],
+    indirizzi: [{ nome: 'Anna', cognome: 'Rossi', via: 'Via Roma 1', citta: 'Forlì', cap: '47121' }],
+    carte: [{ nome: 'Anna Rossi', numero: '4111111111111111', mese: 7, anno: 2031 }],
+  });
+  const html = `${modulo}<form onsubmit="return false"><p><input id="k" autocomplete="cc-number" style="width:320px;height:32px"></p></form>`;
+  const CASI = [['cap', '47121', casa, 'indirizzi', 'Non proporre più indirizzi'], ['k', 'Visa', visa, 'carte', 'Non proporre più carte'], ['u', 'bruno', bruno, 'password', 'Non proporre più password']];
+  const proposta = async (page, id) => {
+    await page.click('#cerca');
+    await page.click(`#${id}`);
+    await expect.poll(() => mostrata(app), { timeout: 8000, message: id }).toBe(true);
+  };
+  const vista = async () => (await vistaProposta(app));
+  let page = await testServer.openReady(openTab, html);
+  for (const [id, testo, voce, , spegni] of CASI) {
+    await proposta(page, id);
+    await (await vista()).locator('.voce', { hasText: testo }).click({ button: 'right' });
+    await aspettaGriglia(app, ['Inserisci', 'Modifica', spegni]);
+    await scegliNelMenu(await menuAperto(app), 'Modifica');
+    await expect.poll(() => schedaDavanti(app), { timeout: 10000 }).toBe(`filo://password/password.html#voce=${voce}`);
+    const mia = app.windows().find((w) => w.url().endsWith(`#voce=${voce}`));
+    await mia.waitForSelector('body[data-pronto="1"]');
+    const campo = { cap: 'cap', k: 'nome', u: 'utente' }[id];
+    await expect(mia.locator(`input[name="${campo}"]`)).toHaveValue({ cap: '47121', k: 'Anna Rossi', u: 'bruno' }[id]);
+    page = await testServer.openReady(openTab, html);
+  }
+  const spenti = [];
+  for (const [i, [id, testo, , k, spegni]] of CASI.entries()) {
+    await proposta(page, id);
+    await (await vista()).locator('.voce', { hasText: testo }).click({ button: 'right' });
+    await aspettaGriglia(app, [spegni]);
+    await scegliNelMenu(await menuAperto(app), spegni);
+    spenti.push(k);
+    await expect.poll(async () => (await interruttori(app)).sort()).toEqual([...spenti].sort());
+    await expect.poll(() => mostrata(app)).toBe(false);
+    if (CASI[i + 1]) await proposta(page, CASI[i + 1][0]);
+  }
+});
+
 test('la pagina Password senza portachiavi dice perché e non offre di salvare; col tema scuro si legge', async ({ app, openTab }) => {
   const page = await openTab('filo://password/password.html');
   await page.waitForSelector('body[data-pronto="1"]');
