@@ -172,6 +172,7 @@ function crea(deps) {
   async function chiavePropriaCambiata() {
     try { propria = Boolean(await deps.chiavePropria()); } catch (_) {}
     aggiorna();
+    if (!propria && rifiutata) await leggi({ forza: true });
   }
 
   function avvia() {
