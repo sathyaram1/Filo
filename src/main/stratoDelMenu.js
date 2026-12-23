@@ -513,6 +513,8 @@ class StratoDelMenu {
     const eraAperto = this.aperto;
     this.menu = null;
     this.spiegazioneAperta = false;
+    this._registra(false);
+    this._postoDellaScheda(false);
     this._rispondi(m, { ok: false, chiuso: true });
     if (this.aperto) {
       const sotto = this.aperto.wc;
