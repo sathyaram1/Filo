@@ -189,6 +189,7 @@ class TabManager {
     this.partition = partition || null;
     this._zoomPerSito = this.incognito ? ZoomPerSito.crea() : ZoomPerSito.normale;
     this.tabs = []; // [{ id, view, title, url, favicon, loading, canBack, canFwd }]
+    this.inGiudizio = []; // aperte da una pagina e ancora nascoste (tabs/schedeInGiudizio.js, #3254)
     this.activeId = null;
     const schedaDavanti = () => this.tabs.find((x) => x.id === this.activeId) || null;
     this.conferme = new ConfermeSopraPagina(window, {
