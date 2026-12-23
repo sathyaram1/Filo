@@ -1211,10 +1211,13 @@
     const chiavi = [];
     const finestre = new Set();
     for (const x of Array.isArray(segreti) ? segreti : []) {
-      const { v, min } = segretoDi(x);
+      const { v, min, attaccata } = segretoDi(x);
+      if (v.length < min) continue;
+      // `piatte`: le forme cercate senza badare ai separatori.
+      if (attaccata) { chiavi.push({ v, attaccata: v.toLowerCase(), piatte: [], re: new RegExp(escRe(v), 'gi') }); continue; }
       const p = partiSegreto(v);
-      if (v.length < min || p.norm.length < min) continue;
-      chiavi.push({ v, norm: p.norm, rov: rovescio(p.norm), nuclei: p.nuclei, re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
+      if (p.norm.length < min) continue;
+      chiavi.push({ v, piatte: [p.norm, rovescio(p.norm), ...p.nuclei], re: new RegExp(`${escRe(v)}|${escRe(rovescio(v))}`, 'gi') });
       for (const f of finestreSegreto(p)) finestre.add(f);
     }
     return { chiavi, finestre };
