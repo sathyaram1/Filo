@@ -16,6 +16,7 @@
         { testo: 'Se dai l\'OK a un\'azione di Filo e l\'azione non riesce, quando poi chiedi «fatto?» Filo sa che l\'OK gliel\'avevi dato e ti dice cosa non è andato.', segnalazione: 1783 },
         { testo: 'Quando Filo risponde e intanto fa qualcosa, la chat non ripete più due volte la stessa frase o gli stessi paragrafi, e in fondo alla risposta non compaiono più messaggi fra parentesi quadre che non erano per te.', segnalazione: [1167, 1921] },
         { testo: 'Se ricarichi la home mentre Filo sta rispondendo, la risposta continua da dov\'era: la vedi arrivare e puoi ancora fermarla. Un messaggio in attesa che torna nella casella riporta anche le schede e i riferimenti che ci avevi trascinato.', segnalazione: 1700 },
+        { testo: 'Se il Wi-Fi è lento puoi chiedere a Filo di controllare le reti: ti dice quanto è forte il segnale e quali vanno a 5 GHz. Prima, dopo il tuo OK, l\'elenco andava perso.', segnalazione: 3234 },
       ],
     },
     {
