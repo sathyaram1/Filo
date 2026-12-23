@@ -483,9 +483,10 @@ function apri(parentWin, r) {
     s.ricerca = { t0: Date.now(), posti: postiDelleVoci(voci), fatta: false };
     contaRicerca(s, 'aperta');
   }
-  if (misure().chiusura === 'conferma') caricaMoto(s);
+  const resta = misure().chiusura === 'conferma';
+  if (resta) caricaMoto(s);
   // La finestra compare quando la pagina conferma le voci nuove (popup-menu:pronto), mai con quelle di prima.
-  invia(s, { n: s.giro, html: vociHTML(voci), scuro: !!nativeTheme.shouldUseDarkColors, vars: require('./movimento').variabili() });
+  invia(s, { n: s.giro, resta, html: vociHTML(voci), scuro: !!nativeTheme.shouldUseDarkColors, vars: require('./movimento').variabili() });
 }
 
 // La finestra madre è pronta: il menu nasce adesso, così il primo clic lo trova già caricato.
