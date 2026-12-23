@@ -481,7 +481,7 @@ async function rimetti(coppie, { chat, conversazione = false } = {}) {
 }
 
 module.exports = {
-  collega, proponi, rinomina, rimetti, contenuto, messaggi,
+  collega, proponi, rinomina, rimetti, spostaLibero, contenuto, messaggi,
   // il testo dei documenti di Office e LibreOffice lo legge anche l'indice dei documenti
   testoDocumento,
   // per gli unit test
