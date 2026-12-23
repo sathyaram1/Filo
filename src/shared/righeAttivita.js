@@ -422,8 +422,8 @@
       const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
-      if (op === 'ripristina') return { icon: '🏠', text: 'Carte della home rimesse com\'erano' };
-      return { icon: '🏠', text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
+      if (op === 'ripristina') return { text: 'Carte della home rimesse com\'erano' };
+      return { text: `${cosa || 'Carta della home'}${nome ? ` · ${nome}` : ''}` };
     },
     // Il nome è quello della voce toccata davvero, che dice l'esito: il modello può averla chiamata in un altro modo.
     BARRA_SITI: (a) => {
@@ -542,8 +542,8 @@
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e
       // risposta), e `failed` tiene fuori dal riassunto un comando che non ha agito.
-      if (cmd === 'home' && a._output && a._output.already) return { icon: '🏠', text: 'Sei già nella home', failed: true };
-      if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { icon: '🪟', text: GIA_FINESTRA[cmd], failed: true };
+      if (cmd === 'home' && a._output && a._output.already) return { text: 'Sei già nella home', failed: true };
+      if (a._output && a._output.gia && Object.hasOwn(GIA_FINESTRA, cmd)) return { text: GIA_FINESTRA[cmd], failed: true };
       return { icon: '🪟', text: labels[cmd] || 'Comando della finestra' };
     },
     ACCOUNT: (a) => {
