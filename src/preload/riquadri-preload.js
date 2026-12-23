@@ -252,6 +252,7 @@ function loadContentScripts() {
   try { require(path.join(CONTENT_DIR, 'editBox.js')); } catch (e) { console.error('[Filo riquadri] editBox.js', e); }
   try { require(path.join(SHARED_DIR, 'trascrizioneRighe.js')); } catch (e) { console.error('[Filo riquadri] trascrizioneRighe.js', e); }
   try { require(path.join(CONTENT_DIR, 'trascrizione.js')); } catch (e) { console.error('[Filo riquadri] trascrizione.js', e); }
+  try { require(path.join(CONTENT_DIR, 'incolla.js')); } catch (e) { console.error('[Filo riquadri] incolla.js', e); }
   try { require(path.join(CONTENT_DIR, 'actions.js')); } catch (e) { console.error('[Filo riquadri] actions.js', e); }
   try { require(path.join(CONTENT_DIR, 'menuIcons.js')); } catch (e) { console.error('[Filo riquadri] menuIcons.js', e); }
   try { require(path.join(CONTENT_DIR, 'rigaARiposo.js')); } catch (e) { console.error('[Filo riquadri] rigaARiposo.js', e); }
