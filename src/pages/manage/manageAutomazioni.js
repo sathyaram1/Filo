@@ -9,8 +9,9 @@
     const {
       mgLavoriServer, TH, sendToMain, renderList, alignedFeedbacks,
     } = pagina;
+    const BOZZE = window.SN_MANAGE_BOZZE;
 
-    const mgAutoSwitch = document.getElementById('mgAutoSwitch');
+    const mgAutoSwitch= document.getElementById('mgAutoSwitch');
     const mgAutoToggle = document.getElementById('mgAutoToggle');
     const mgAutoState  = document.getElementById('mgAutoState');
     const mgAutoMsg    = document.getElementById('mgAutoMsg');
