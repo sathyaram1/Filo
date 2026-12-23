@@ -853,7 +853,20 @@ rispondere.
      caso, risponde lui: l'opzione che il principio indica, e un testo che
      cita il principio e la domanda da cui viene. La domanda si chiude con
      `esito.automatica = true` (§ 3.6).
-  4. **Risponde il manutentore** (#3478). Vale per una domanda col principio di
+  4. **Fuori dall'elenco chiuso** (#3412). Se la domanda non tocca l'elenco
+     della § 3.1, la chiude col consiglio di chi chiedeva; se un consiglio
+     manca, con l'opzione che consiglierebbe lui. È una risposta automatica
+     senza principio (`esito.fuoriElenco = true`, `esito.scelta`), col motivo
+     fisso «fuori dall'elenco chiuso» e una riga per l'owner (140 caratteri). Il
+     server rifiuta un «da fare», una domanda che non è per l'owner (un guasto,
+     una dell'addetto comunicazioni), un'opzione che la domanda non ha o
+     diversa dal consiglio, una mail o un gesto dell'owner, un'opzione che
+     toglie una priorità 3. Che tocchi o no l'elenco lo giudica il compito, il
+     server no: per questo sceglie solo il consiglio, e l'owner riapre. Il
+     lavoro che riparte tiene la sua fiducia, perché nel feedback entra solo la
+     riga del server.
+  5. **Risponde il manutentore** (#3478). Vale per una domanda che il passo 4
+     non ha chiuso, col principio di
      una chiusa già sul tema (la stessa regola che conta i principi nella
      rilettura del lunedì, sul titolo di chi chiedeva e su quello riscritto),
      e per una nata da un rilievo della verifica; senza nessuno dei due, solo
@@ -876,7 +889,7 @@ rispondere.
      un'opzione che applica solo l'owner, lavoro nei Ricevuti o già fermo per
      altro (un guasto, i giri finiti), nessun lavoro. Senza uno dei
      due motivi `pubblica` si rifiuta (`smistamento_prima_il_manutentore`).
-  5. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
+  6. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
      titolo al più 10 parole, contesto al più 5 righe, problema al più 3, da 2
      a 4 opzioni con pro e contro di una riga e l'azione, consiglio con un
      motivo di una riga, unslop) e la pubblica: stato `aperta`. Se chi ha
