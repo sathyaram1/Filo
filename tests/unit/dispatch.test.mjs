@@ -196,8 +196,7 @@ test('verifierReplyText: la risposta del server si stampa intera; pass e stop di
 
   // Un rilievo diventato un feedback suo non lascia una prova rossa nel ramo: la
   // prova si TOGLIE, e la risposta dice quali per numero (regola del
-  // 23/09/2026). Chi le toglie cambia con l'esito: chi corregge se c'è una fase
-  // 2, chi ha verificato se il lavoro passa.
+  // 23/09/2026). A un pass escono tutte da sé (puliziaPrimaDelVerdetto.test.mjs).
   // Escono PRIMA di ogni correzione, in un commit registrato: da lì una prova rossa tolta ferma la consegna.
   assert.match(fix, /Prove del giro da TOGLIERE adesso, PRIMA di ogni correzione/);
   assert.match(fix, /--record-pulizia <id>/);
