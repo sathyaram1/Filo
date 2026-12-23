@@ -518,7 +518,7 @@ function dueClic(app, quando) {
     const arrivo = new Promise((r) => wc.once('did-navigate', r));
     const caricata = new Promise((r) => wc.once('did-stop-loading', r));
     await clic();
-    if (q === 'doppio clic') await pausa(450);
+    if (q === 'doppio clic') await pausa(250);
     else if (q === 'appena arrivato') { await arrivo; await pausa(30); } else { await caricata; await pausa(800); }
     await clic();
     await pausa(300);
