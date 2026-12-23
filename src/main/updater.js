@@ -508,6 +508,8 @@ function collega(au, { automatici = true, chiesta = stato.chiesta, annuncia = ()
       return;
     }
     stato.rifiutata = null;
+    // La chat dice «Arriva con l'aggiornamento» leggendo cosa porta questa versione (#3487).
+    if (info?.version) dip.leggiNovita(info.version);
     // Ritrovata da un controllo a Filo aperto, una versione già pronta (o ferma su Mac e Linux) non si riscarica:
     // rifarebbe l'avviso a ogni giro (#3013).
     if (info?.version && (info.version === stato.pronta || info.version === stato.bloccata)) {
