@@ -440,9 +440,11 @@ module.exports = function register(on, ctx) {
     const moduli = [];
     for (const m of q.moduli) moduli.push({ nome: m.nome, righe: await Promise.all(m.righe.map(conFonti)) });
     let inAttesa = [];
+    let diario = null;
     try { inAttesa = await require('../compattazioneFilo').inAttesa(); } catch (_) {}
+    try { diario = await require('../compattazioneFilo').diario(); } catch (e) { console.warn('[Filo] diario nel quaderno:', e?.message || e); }
     return {
-      ok: true, moduli,
+      ok: true, moduli, diario,
       sempreAperte: q.sempreAperte, nascoste: await Promise.all(q.nascoste.map(conFonti)),
       inAttesa: await Promise.all(inAttesa.map(async (p) => ({ id: p.id, testo: p.testo, nata: p.ts, fonti: (await fontiNelFilo(p.fonti)) }))),
     };
