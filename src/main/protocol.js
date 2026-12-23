@@ -167,7 +167,10 @@ async function filoHandler(request, { diretti = false } = {}) {
       headers.set('Content-Security-Policy', FILO_PAGE_CSP);
       if (diretti) {
         headers.delete('content-length');
-        return new Response(fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta), { status: res.status, statusText: res.statusText, headers });
+        const riscritta = fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta);
+        const { html, impronte } = fileDiretti.incorpora(riscritta, url.href);
+        if (impronte.length) headers.set('Content-Security-Policy', FILO_PAGE_CSP.replace("script-src 'self'", `script-src 'self' ${impronte.join(' ')}`));
+        return new Response(html, { status: res.status, statusText: res.statusText, headers });
       }
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
     }

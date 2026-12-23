@@ -83,6 +83,7 @@ if (IS_FILO_ORIGIN) {
 // si tiene, e content.js lo passa appena ascolta dalla stessa porta dei tasti destri dati dopo.
 if (IS_FILO_ORIGIN) {
   try {
+    require('./menu-del-sito.js').annotaTastoMenu(window);
     const attesa = require('./menu-del-sito.js').tastoDestroInAttesa(window);
     let menuInAscolto = false;
     window.addEventListener('contextmenu', (e) => { if (!menuInAscolto && e.isTrusted) attesa.tieni(e); });
@@ -105,7 +106,7 @@ function injectContentScriptStyles() {
   // Dove protocol.js ha dato alla pagina gli indirizzi diretti (src/main/fileDiretti.js) si chiedono di lì anche questi.
   const schema = document.querySelector('script[src^="filo-file:"], link[href^="filo-file:"]') ? 'filo-file' : 'filo';
   for (const f of STYLES) {
-    if (document.querySelector(`link[href="filo://style/${f}"], link[href="filo-file://style/${f}"]`)) continue;
+    if (document.querySelector(`link[href="filo://style/${f}"], link[href="filo-file://style/${f}"], style[data-dentro="filo://style/${f}"]`)) continue;
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = `${schema}://style/${f}`;

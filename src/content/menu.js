@@ -40,7 +40,7 @@
 
   // Shift+F10 e il tasto Menu aprono il menu da tastiera (#1295): si usa con frecce, Tab, Home/Fine, Invio e la prima
   // lettera, e chiuso il fuoco torna dov'era.
-  let tastoMenuAlle = 0;
+  let tastoMenuAlle = Number(globalThis.__snTastoMenuAlle) || 0;
   try {
     document.addEventListener('keydown', (e) => {
       if (e.isTrusted && (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey))) tastoMenuAlle = Date.now();
@@ -1753,7 +1753,10 @@
     if (!row) return;
     const blocco = g.querySelector('.sn-menu-altro');
     const aperto = !!blocco && !blocco.hidden;
-    const fuoco = g.contains(document.activeElement) ? document.activeElement.dataset.snIconId : '';
+    const colFuoco = g.contains(document.activeElement) ? document.activeElement : null;
+    const fuoco = colFuoco ? colFuoco.dataset.snIconId : '';
+    // Un'icona senza nome suo (le voci di una scheda salvata) riprende il fuoco per posto.
+    const posto = colFuoco && !fuoco ? vociDaTastiera(g).indexOf(colFuoco) : -1;
     riempiGriglia(g, { items, dropTarget: row.dataset.snDropTarget, altro: { items: Array.isArray(altro) ? altro : [], dropTarget: blocco && blocco.dataset.snDropTarget } });
     if (aperto) { const piu = row.querySelector('.sn-menu-row-overflow'); if (piu) disegniDelPiu.get(piu)?.(true); }
     if (vuota) row.dataset.snVuota = '1';
@@ -1764,7 +1767,7 @@
     if (fuoco) {
       const b = g.querySelector(`[data-sn-icon-id="${CSS.escape(fuoco)}"]`);
       if (b) { try { b.focus({ preventScroll: true }); } catch (_) {} }
-    }
+    } else if (posto >= 0) vociDaTastiera(g)[posto]?.focus({ preventScroll: true });
   }
 
   function isSubMenuOpen() {

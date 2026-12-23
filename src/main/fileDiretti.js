@@ -3,6 +3,7 @@
 // nell'HTML che serve; documenti, pause, rimandi e icone restano al suo handler.
 
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const path = require('node:path');
 
 const SCHEMA = 'filo-file';
@@ -93,4 +94,41 @@ function riscrivi(html, pagina, visto = () => {}) {
   });
 }
 
-module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, rotte, INTESTAZIONI };
+// Quello che serve per il primo disegno viaggia dentro la pagina: chiesto a parte, si metteva in fila con cento script
+// che non servono subito. Lo dice `data-dentro` nell'HTML. L'impronta apre la CSP a quel testo esatto, e a nient'altro.
+const DENTRO = /<link rel="stylesheet" href="([^"]+)" data-dentro \/>|<script src="([^"]+)"((?: data-[\w-]+="[^"]*")*) data-dentro><\/script>/g;
+
+const letti = new Map();
+/** Testo e impronta di un file, riletti se cambia; null se chiuderebbe il suo tag prima della fine. */
+function letto(file) {
+  const { mtimeMs, size } = fs.statSync(file);
+  const gia = letti.get(file);
+  if (gia && gia.mtimeMs === mtimeMs && gia.size === size) return gia;
+  // L'HTML riduce ogni fine riga a LF prima di calcolare l'impronta.
+  const testo = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const v = {
+    mtimeMs, size, testo, intero: !/<\/(script|style)|<!--/i.test(testo),
+    impronta: `'sha256-${createHash('sha256').update(testo, 'utf8').digest('base64')}'`,
+  };
+  letti.set(file, v);
+  return v;
+}
+
+/** Dopo `riscrivi`. { html, impronte }: la pagina coi file segnati già dentro, e le impronte degli script per la sua CSP. */
+function incorpora(html, pagina) {
+  const impronte = [];
+  const nuovo = html.replace(DENTRO, (tag, stile, script, altro) => {
+    try {
+      const url = new URL(new URL(stile || script, pagina).href.replace(`${SCHEMA}:`, 'filo:'));
+      const file = fileDi(url);
+      const v = file && letto(file);
+      if (!v || !v.intero) return tag;
+      if (stile) return `<style data-dentro="${url.href}">${v.testo}</style>`;
+      impronte.push(v.impronta);
+      return `<script data-dentro="${url.href}"${altro}>${v.testo}</script>`;
+    } catch (_) { return tag; }
+  });
+  return { html: nuovo, impronte };
+}
+
+module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };

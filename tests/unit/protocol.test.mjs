@@ -191,8 +191,12 @@ test('i vecchi indirizzi delle pagine dell\'owner rimandano alla loro sezione di
 test('con gli indirizzi diretti la pagina tiene la sua CSP e chiede script e stili senza passare dal principale', async () => {
   const visti = [];
   const res = await filoHandler({ url: 'filo://newtab/' }, { diretti: true });
-  assert.equal(res.headers.get('content-security-policy'), FILO_PAGE_CSP);
+  // Oltre alla regola di sempre, solo l'impronta degli script che viaggiano nella pagina.
+  const csp = res.headers.get('content-security-policy');
+  const impronte = csp.match(/ 'sha256-[A-Za-z0-9+/]{43}='/g) || [];
+  assert.equal(csp.replace(impronte.join(''), ''), FILO_PAGE_CSP);
   const html = await res.text();
+  assert.equal(impronte.length, html.match(/<script data-dentro=/g).length);
   assert.doesNotMatch(html, /<script[^>]*src="(?!filo-file:)/, 'uno script passa ancora dal processo principale');
   assert.match(html, /src="filo-file:\/\/newtab\/dashboard\.js"/, 'un indirizzo relativo si risolve sulla pagina');
   Diretti.riscrivi(await (await filoHandler({ url: 'filo://newtab/' })).text(), 'filo://newtab/', (f) => visti.push(f));
