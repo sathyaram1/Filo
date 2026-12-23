@@ -2517,7 +2517,13 @@ if (isMain) {
       segnaBigliettoFinito(ROOT, args[0], r.reason);
     }
     if (r.ok) console.log(guasto ? 'OK: biglietto rilasciato, guasto dichiarato.' : ripresa ? 'OK: biglietto rilasciato per la ripresa: il lavoro torna in coda dal ramo e dal piano.' : 'OK: biglietto rilasciato.');
-    else console.log(`rilascio non riuscito (${motivoDetto(r)})`);
+    else {
+      // Su stdout e in questa forma: la veglia ne legge il motivo (rilascioForzato).
+      console.log(`rilascio non riuscito (${motivoDetto(r)})`);
+      const { uscita, testo } = rilascioFallito(r);
+      console.error(testo);
+      process.exit(uscita);
+    }
     const domandaDopo = r.ok ? testoDomandaAlRilascio(r.body, resolve(fileURLToPath(import.meta.url)).split('\\').join('/'), args[0]) : '';
     if (domandaDopo) console.log(`\n${domandaDopo}`);
   } else if (cmd === 'deliver') {
