@@ -959,6 +959,7 @@ if (ACCANTO) avviaAccanto();
   try {
     const settings = await self.SN_STORAGE?.getSettings?.();
     impostazioniHome = settings || null;
+    Comandi.impara(settings?.paroleBarra);
     Sistema.applicaImpostazioni(settings);
     Term.setEnabled(!!settings?.terminal?.enabled);
     Term.setShell(settings?.terminal?.shell || 'powershell');
