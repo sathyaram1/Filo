@@ -143,7 +143,7 @@ test('comandi, documenti, ricerca e file aperti in una scheda chiedono al confin
   const leggi = (...p) => readFileSync(join(ROOT, 'src', 'main', 'services', ...p), 'utf8');
   const sistema = leggi('azioni', 'sistema.js');
   const prepara = sistema.slice(sistema.indexOf('async function preparaEseguiComando('), sistema.indexOf('async function preparaVediSchermo('));
-  assert.match(prepara, /if \(DatiFilo\.comandoLaTocca\(cmd, action\._perimetro\)\) return DatiFilo\.fermo\('ESEGUI_COMANDO'/);
+  assert.match(prepara, /const come = DatiFilo\.comeComandoLaTocca\(cmd, action\._perimetro\);\s*if \(come\) return DatiFilo\.fermo\('ESEGUI_COMANDO', \{ command: cmd \}, come\)/);
   const file = leggi('azioni', 'file.js');
   assert.match(file.slice(file.indexOf('async function preparaLeggiDocumento(')), /DatiFilo\.dentro\(scritto\)[\s\S]*?DatiFilo\.fermo\('LEGGI_DOCUMENTO'/);
   assert.match(file, /if \(r\.error === 'dati_filo'\) return require\('\.\.\/datiFilo'\)\.fermo\('LEGGI_DOCUMENTO'/);
