@@ -55,6 +55,10 @@ const fornitoreFinto = (provider) => ({
     onDelta('1, 2, 3');
     return { usage: { completionTokens: 7 } };
   },
+  complete: async ({ apiKey, model, quality }) => {
+    state.calls.push({ provider, apiKey, model, quality });
+    return { text: '', images: ['data:image/png;base64,AA=='], usage: {} };
+  },
 });
 globalThis.SN_PROVIDERS = { getProvider: (nome) => fornitoreFinto(nome) };
 require(join(__dirname, '..', '..', 'src', 'main', 'services', 'modelGate.js'));
