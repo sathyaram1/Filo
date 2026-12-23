@@ -338,16 +338,20 @@ module.exports = function register(on, ctx) {
         const num = FB.formatNum ? FB.formatNum(f.seq, f.subSeq) : '';
         const name = String(f.name || '').slice(0, 200);
         const explanation = resolutionExplanation(f);
-        // Risolta o chiusa senza modifiche: il riquadro non le racconta uguali.
-        const status = f.status === 'done' || !f.status ? 'done' : 'closed';
+        const risolta = f.status === 'done' || !f.status;
         // #986, #1338 — la copia locale passa a «risolta» o «chiusa» appena la scheda lo è, premio o no: dopo, non torna.
+        let voce = null;
         try {
-          await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
-            stato: status === 'closed' ? 'chiusa' : 'risolta',
+          voce = await globalThis.SN_SEGNALAZIONI_MIE?.chiusa?.(fid, {
+            stato: risolta ? 'risolta' : 'chiusa',
             creataIl: f.createdAt, num, titolo: name, risposta: explanation,
+            versione: risolta ? f.resolvedInVersion : '',
           });
         } catch (_) {}
         if (giaPremiata) continue;                       // già premiato: niente doppio premio né doppio annuncio
+        // «Provalo» vale solo su una versione che ha la correzione: fino all'aggiornamento non si annuncia (#3487).
+        const MR = globalThis.SN_MANAGE_REVIEW;
+        if (risolta && MR?.isShipped && !MR.isShipped(f, installata())) continue;
         // #583 — quanto vale la segnalazione lo dice la SCHEDA (`reward`), non
         // il feedback: la priorità è un giudizio interno e sulla scheda non
         // c'è. Letta dal feedback, qui sarebbe sempre assente e ogni
