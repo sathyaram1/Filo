@@ -187,8 +187,7 @@ test('chi aggiorna dalla 0.2.228 vede le novità scritte dopo la sua uscita', as
   const overlay = page.locator('#recapOverlay');
   await expect(overlay).toBeVisible();
   await expect(page.locator('.dash-recap-old')).toHaveText('0.2.228');
-  await expect(overlay).toContainText('anche per Linux');
-  await expect(overlay).toContainText('Un invito adesso è un link');
-  await expect(overlay).toContainText('aprire un sito da un altro paese');
+  await expect(punti(page)).toHaveCount(5);
+  await expect(overlay).toContainText('Indietro e avanti adesso si fanno come in qualsiasi browser');
   await page.screenshot({ path: 'tests/.shots/update-recap-0.2.228.png' }).catch(() => {});
 });
