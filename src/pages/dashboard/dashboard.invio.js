@@ -25,6 +25,14 @@ async function submitMessage(text, { daModello = false, soloTesto = false } = {}
   const c = soloTesto && text ? composizione(text) : prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
+// Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
+function chiediDallaColonna(testo) {
+  if (!sending) { submitMessage(testo, { soloTesto: true }); return; }
+  if (inputEl.value.trim()) { try { self.SN_POPUP?.showToast?.('Filo sta rispondendo: chiediglielo appena finisce.'); } catch (_) {} return; }
+  inputEl.value = testo;
+  inputEl.dispatchEvent(new Event('input'));
+  inputEl.focus();
+}
 // Quello che parte col messaggio, preso dalla barra che si svuota. `scritto`, `file` e `percorsi` servono a
 // rimetterlo nella barra com'era (un seguito che non parte, #1296).
 const DOMANDA_SOLO_IMMAGINI = 'Descrivi questa immagine.';
