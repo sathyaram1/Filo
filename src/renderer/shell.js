@@ -799,7 +799,7 @@
     zittisciClic(d.id);
     tabsEl.classList.remove('riordino');
     for (const p of d.posti) p.el.style.transform = '';
-    if (ridisegnoRimandato) render();
+    FILA.riprendi();
   }
 
   // Al rilascio i nodi prendono l'ordine nuovo e la linguetta scivola nel suo posto dal punto in cui la si è lasciata.
