@@ -63,6 +63,7 @@ function daUnSito(origin, sender) {
 // La pagina dei segreti salvati (#1762): non si fotografa per nessuno, e al main può chiedere solo questo. Un modello,
 // la voce, gli appunti o la cronologia non sono strade che partono di lì. PURE.
 const paginaPassword = (url) => /^filo:\/\/password(?:[/?#]|$)/i.test(String(url || ''));
+const schedaPassword = (wc) => { try { return paginaPassword(wc.getURL()); } catch (_) { return false; } };
 const DOMANDE_DELLA_PASSWORD = Object.freeze(new Set(['password_pagina', 'shortcut_receipt']));
 const vietatoAllaPassword = (origin, type) => paginaPassword(origin) && !DOMANDE_DELLA_PASSWORD.has(type);
 
