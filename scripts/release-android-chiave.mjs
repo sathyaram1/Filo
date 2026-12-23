@@ -40,13 +40,17 @@ const ghVero = (args, ingresso = '') => {
   return { manca: r.error?.code === 'ENOENT', ok: r.status === 0, uscita: r.stdout || '', errore: (r.stderr || r.error?.message || '').trim() };
 };
 
-const dentro = (radice, file) => { const d = relative(radice, file); return !d || (!d.startsWith('..') && !isAbsolute(d)); };
+const paginaCorse = (repo) => `https://github.com/${repo}/actions/workflows/android.yml`;
+const paginaVersione = (repo) => `https://github.com/${repo}/releases/tag/${TAG}`;
 
 const aMano = (repo, file) => `Mettila tu su GitHub:
   1. apri https://github.com/${repo}/settings/environments e scegli «${AMBIENTE}»
   2. in «Environment secrets» premi «Add environment secret»
   3. nome: ${SEGRETO}
-  4. valore: tutto il testo di ${file}, dalla prima all'ultima riga`;
+  4. valore: tutto il testo di ${file}, dalla prima all'ultima riga
+Poi fai uscire la versione per il telefono:
+  5. apri ${paginaCorse(repo)} e premi «Run workflow»
+  6. fra una mezz'ora la trovi qui: ${paginaVersione(repo)}`;
 
 export async function esegui(argv, { gh = ghVero, pubblicata = firmaPubblicata, radice = ROOT, log = console.log, bit } = {}) {
   const repo = repoPubblico(radice);
