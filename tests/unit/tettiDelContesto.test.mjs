@@ -39,6 +39,7 @@ const TETTO_PARTE_FISSA = 9050;
 // +150 per leggere e cambiare le impostazioni di Gestione (#2249): due righe e tre parametri, nella parte in cache.
 // +100 per le voci del tasto destro su finestra e scaricamenti dette a parole (#2097): nove valori di un parametro che
 // c'era già e sei parole, nella parte in cache.
+// +70 per bloccare un'icona del tasto destro e azzerarne i conti d'uso (#2556): quattro valori, nella parte in cache.
 // +230 per la cronologia degli appunti (#1257): due righe e tre parametri nuovi, nella parte in cache.
 // +40 per la raccolta di tutti i commenti di una pagina (#3063): un parametro e otto parole, nella parte in cache.
 // +110 per il volume di un programma, le uscite audio e il microfono (#2406): quattro parametri e mezza riga, in cache.
@@ -49,7 +50,7 @@ const TETTO_PARTE_FISSA = 9050;
 // +700 per lo sfondo chiesto a parole, le foto dell'utente e il carosello (#3498): due righe e quattordici parametri, in cache.
 // +80 per gli strumenti di un file di testo o di codice aperto (#3493): i loro nomi nella riga del pannello, in cache.
 // +90 per rileggere adesso batteria, rete, Bluetooth o settimana (#3271): mezza riga e un parametro, nella parte in cache.
-const TETTO_STRUMENTI = 12310;
+const TETTO_STRUMENTI = 12380;
 const token = (s) => FC.stimaToken(s);
 
 // Misure del 07/10 col contatore di Anthropic su claude-haiku-5-5 (circa 2,1 caratteri per token). Una stima più bassa
