@@ -25,7 +25,7 @@ Ne segue che l'unità di scelta non è il modello ma **il modello insieme a chi 
 
 ## Azioni concrete
 
-Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo tre categorie di modelli:
+Con i crediti di Filo (e nello sviluppo di Filo stesso) girano solo quattro categorie di modelli:
 
 1. i modelli di **Anthropic**, comprati da Anthropic;
 2. i modelli a **pesi aperti** (Qwen, Llama, Gemma, Kimi, DeepSeek...) serviti da **fornitori indipendenti**, o eseguiti in locale.
