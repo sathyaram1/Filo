@@ -296,7 +296,7 @@ test('in chat: se dal diario se ne va più di quello che si è detto, Filo chied
     // Un giorno scritto dall'utente non ha più pezzi: intero, e dicendolo.
     const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni.find((g) => g.testo.includes('Lisbona')).id);
     await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.correggiRiga(id, 'mail alla segreteria, volo per Porto'), id);
-    await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Aspetto.' }]);
+    await modelloFinto(app, [usa('dimentica', { testo: 'Porto' }), { text: 'Va bene.' }]);
     await chiedi(casa, 'dimentica Porto');
     await expect.poll(() => confirmText(casa), { timeout: 15_000 }).toContain('Dice anche altro');
     expect(await confirmText(casa)).toContain('mail alla segreteria');
