@@ -464,8 +464,10 @@ function sicurezzaWindows(auth, sicura) {
 }
 const scansioneWindows = (lista) => (elencoPs(lista) || []).filter((v) => v && typeof v === 'object').map((v) => ({
   ssid: typeof v.Ssid === 'string' ? v.Ssid : '', segnale: Number(v.Segnale), sicurezza: sicurezzaWindows(v.Auth, v.Sicura === true),
-  ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}),
+  ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}), ...bandeDa(String(v.Mhz || '').split(',').map(bandaDaMhz)),
 }));
+const bandaDaMhz = (v) => require('./retiWifi').bandaDaMhz(v);
+const bandeDa = (l) => { const bande = l.filter(Boolean); return bande.length ? { bande } : {}; };
 
 // nmcli: SECURITY vuoto è una rete aperta; «WPA2 802.1X» è aziendale.
 function sicurezzaNmcli(s) {
