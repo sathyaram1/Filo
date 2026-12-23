@@ -832,16 +832,21 @@
     }
   }
 
-  // Rimette una voce negli appunti di sistema, pronta da incollare.
+  // Rimette una voce negli appunti di sistema, con tutte le forme che aveva.
   async function copiaVoce(entry, row) {
     if (row && row.classList.contains('sn-clip-gone')) return;
     try {
+      const F = window.SN_FORME;
+      const parti = {};
+      let testo = entry.text || '';
       if (entry.type === 'image' && entry.dataUrl) {
         const blob = await (await fetch(entry.dataUrl)).blob();
-        await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
-      } else {
-        await navigator.clipboard.writeText(entry.text || '');
+        parti[blob.type] = blob;
+        testo = F.indirizzoDi(F.leggi({ html: entry.html || '', immagine: true }));
       }
+      if (testo) parti['text/plain'] = new Blob([testo], { type: 'text/plain' });
+      if (entry.html) parti['text/html'] = new Blob([entry.html], { type: 'text/html' });
+      await navigator.clipboard.write([new ClipboardItem(parti)]);
       showClipHint(I18n.t('security_clipboard_copied'), false);
     } catch (_) {
       showClipHint(I18n.t('security_clipboard_fail'), true);
