@@ -42,24 +42,92 @@
 
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/['’]/g, '[\'’]').replace(/\s+/g, '\\s+');
 
-  // Email e nome intero valgono in ogni grafia; una parola sola solo con la maiuscola e da tre lettere in su, o un
-  // account «Al» toglierebbe ogni «al» del testo.
-  function formeDelNome(nomi, email) {
-    const forme = new Map();
-    for (const e of email) forme.set(e, { testo: e, pezzo: false });
-    for (const grezzo of nomi || []) {
-      const nome = String(grezzo || '').replace(/\s+/g, ' ').trim();
-      if (!/\p{L}/u.test(nome) || NON_NOMI.has(nome.toLowerCase())) continue;
-      const pezzi = nome.split(' ');
-      if (pezzi.length > 1) forme.set(nome.toLowerCase(), { testo: nome, pezzo: false });
-      // Un cognome col trattino vale intero e a metà: «Núñez» da solo dice chi è quanto «Núñez-García».
-      for (const p of pezzi.flatMap((x) => (x.includes('-') ? [x, ...x.split('-')] : [x]))) {
-        const k = p.toLowerCase();
-        if ([...p].length < 3 || PARTICELLE.has(k) || NON_NOMI.has(k) || forme.has(k)) continue;
-        forme.set(k, { testo: p, pezzo: true });
-      }
-    }
-    return [...forme.values()].sort((a, b) => b.testo.length - a.testo.length);
+  // Le cartelle e i nomi di file perdono accenti e apostrofi («José D'Angelo» → «josedangelo»), e il Mac scrive gli
+  // accenti staccati dalla lettera.
+  const BASE = new Map([['ł', 'l'], ['ø', 'o'], ['đ', 'd'], ['ı', 'i']]);
+  for (let c = 0xc0; c < 0x250; c++) {
+    const lettera = String.fromCharCode(c).toLowerCase();
+    const base = lettera.normalize('NFD').charAt(0);
+    if (/[a-z]/.test(base)) BASE.set(lettera, base);
+  }
+  const VARIANTI = new Map();
+  for (const [lettera, base] of BASE) VARIANTI.set(base, (VARIANTI.get(base) || base) + lettera);
+  function elastica(testo) {
+    return [...testo.normalize('NFC').toLowerCase().replace(/\s+/g, ' ')].map((c) => {
+      if (c === ' ') return '(?:\\\\?\\s+|%20)';
+      if (/['’]/.test(c)) return '[\'’]?';
+      const base = BASE.get(c) || c;
+      return /[a-z]/.test(base) ? `[${VARIANTI.get(base) || base}]\\p{M}*` : esc(c);
+    }).join('');
+  }
+
+  const nomiVeri = (nomi) => (nomi || []).map((n) => String(n || '').replace(/\s+/g, ' ').trim())
+    .filter((n) => /\p{L}/u.test(n) && !NON_NOMI.has(n.toLowerCase()));
+  // Un cognome col trattino vale intero e a metà: «Núñez» da solo dice chi è quanto «Núñez-García».
+  const pezziDelNome = (nome) => nome.split(' ').flatMap((x) => (x.includes('-') ? [x, ...x.split('-')] : [x]));
+  const troppoComune = (p) => [...p].length < 3 || PARTICELLE.has(p.toLowerCase()) || NON_NOMI.has(p.toLowerCase());
+  const dalPiuLungo = (a, b) => b.length - a.length;
+
+  const interiDelNome = (nomi) => nomiVeri(nomi).filter((n) => n.includes(' ')).sort(dalPiuLungo);
+  function pezziDeiNomi(nomi) {
+    const pezzi = nomiVeri(nomi).flatMap(pezziDelNome).filter((p) => !troppoComune(p));
+    return [...new Map(pezzi.map((p) => [p.toLowerCase(), p])).values()].sort(dalPiuLungo);
+  }
+
+  // Nome e cognome attaccati o legati («giuliaferraris», «giulia.ferraris», «ferraris-giulia»), in qualunque ordine e
+  // anche solo due di tre; una particella può mancare. null per un nome di una parola sola.
+  const LEGAME = '(?:[._+-]|%20){0,3}';
+  function legato(nome) {
+    const blocchi = [];
+    let particelle = '';
+    const parole = nome.split(/[ -]+/).map((p) => p.replace(/\.$/, '')).filter(Boolean);
+    parole.forEach((p, i) => {
+      const k = p.toLowerCase();
+      if (i < parole.length - 1 && (PARTICELLE.has(k) || NON_NOMI.has(k))) { particelle += elastica(p) + LEGAME; return; }
+      blocchi.push({ p, particelle });
+      particelle = '';
+    });
+    if (blocchi.length === 1) return blocchi[0].particelle ? blocchi[0].particelle + elastica(blocchi[0].p) : null;
+    const uno = blocchi.sort((a, b) => b.p.length - a.p.length)
+      .map((b) => (b.particelle ? `(?:${b.particelle})?` : '') + elastica(b.p)).join('|');
+    return `(?:${uno})(?:${LEGAME}(?:${uno}))+`;
+  }
+  // Sotto questa lunghezza un nome tutto attaccato può essere una parola («Rosa Rio»): vale come un pezzo solo.
+  const LEGATO_SICURO = 8;
+
+  // Un percorso, o un nome di file: lì una parola del nome non è mai testo comune, nemmeno in minuscolo. Le estensioni
+  // si elencano perché «luce.it» è un sito.
+  const FINE_PAROLA = '\\s«»"“”`<>|';
+  const PERCORSO = new RegExp(`(?:^|[${FINE_PAROLA}])['‘(\\[]*(?:~?[\\\\/]|[a-z]:[\\\\/]|file:)[^${FINE_PAROLA}]*$`, 'iu');
+  const FILE = new RegExp(`^[^${FINE_PAROLA}]*\\.(?:pdf|png|jpe?g|webp|gif|svg|heic|tiff?|bmp|psd|docx?|dotx?|odt|rtf|pages|pptx?|odp|key|xlsx?|xlsm|ods|numbers|csv|tsv|txt|md|markdown|log|json|xml|ya?ml|toml|ini|conf|srt|vtt|tex|epub|html?|css|js|mjs|ts|py|sh|ps1|bat|zip|rar|7z|tar|t?gz|iso|dmg|exe|msi|deb|rpm|mp3|m4a|wav|ogg|flac|mp4|mov|mkv|avi|webm|eml|vcf|ics|db|sqlite|bak|lnk|url)(?![\\p{L}\\p{N}])`, 'iu');
+  const LUNGO_PERCORSO = 400;
+  function inUnFile(tutto, pos, fine) {
+    return /[\\/]/.test(tutto.charAt(pos - 1))
+      || PERCORSO.test(tutto.slice(Math.max(0, pos - LUNGO_PERCORSO), pos))
+      || FILE.test(tutto.slice(fine, fine + LUNGO_PERCORSO));
+  }
+  const attaccato = (tutto, pos, fine) => /[\p{L}\p{N}\\/_.@+%#=-]$/u.test(tutto.slice(0, pos)) || /^(?:[\p{L}\p{N}\\/_@+-]|\.[\p{L}\p{N}])/u.test(tutto.slice(fine));
+  // Un cambio di maiuscole è un confine («CvGiulia», «GiuliaCV»); una cifra non fa parte del nome («giulia2»).
+  function confini(tutto, pos, fine) {
+    const [prima, dopo] = [tutto.slice(0, pos), tutto.slice(fine)];
+    return {
+      sinistra: !/[\p{L}\p{M}]$/u.test(prima) || (/\p{Ll}$/u.test(prima) && /^\p{Lu}/u.test(tutto.slice(pos))),
+      destra: !/^\p{L}/u.test(dopo) || (/\p{Ll}$/u.test(tutto.slice(pos, fine)) && /^\p{Lu}/u.test(dopo)),
+    };
+  }
+
+  // Il nome della cartella personale può essere tutt'altro da quello dell'account («C:\Users\gferra82»). Si toglie solo
+  // dietro la cartella che la contiene: da solo può essere una parola qualunque.
+  const CARTELLE_DI_TUTTI = new Set(['root', 'admin', 'administrator', 'ubuntu', 'public', 'default']);
+  function senzaCartella(t, cartella) {
+    const parti = String(cartella || '').split(/[\\/]+/).filter(Boolean);
+    const [sopra, nome] = parti.slice(-2);
+    if (!nome || NON_NOMI.has(nome.toLowerCase()) || CARTELLE_DI_TUTTI.has(nome.toLowerCase())) return t;
+    // Windows accorcia la cartella nei percorsi temporanei: «GFERRA~1».
+    const corto = nome.replace(/[\s.]+/g, '').slice(0, 6);
+    const forme = [elastica(nome), esc(encodeURIComponent(nome)), `${esc(corto)}~\\d`].join('|');
+    const re = new RegExp(`(?<![\\p{L}\\p{N}])(${esc(sopra)}(?:[\\\\/]+|%2F|%5C))(?:${forme})(?![\\p{L}\\p{N}])`, 'giu');
+    return t.replace(re, '$1utente');
   }
 
   const PREPOSIZIONI = { a: 'all\'utente', ad: 'all\'utente', di: 'dell\'utente', da: 'dall\'utente', in: 'nell\'utente', su: 'sull\'utente', il: UTENTE, lo: UTENTE, la: UTENTE };
