@@ -4,30 +4,52 @@
 
 L'app Android sta in `android/` (Kotlin e Jetpack Compose, `red.filo.app`). La
 rete da cui scaricano le routine rifiuta quasi metà delle richieste, quindi in
-rete va un comando solo, che insiste, e gli altri girano sulla cache:
+rete va un comando solo, che insiste, e gli altri girano su ciò che ha portato:
 
 | Comando | Cosa fa |
 |---|---|
-| `npm run android:prepara` | installa l'SDK e scalda la cache di Gradle finché gli altri girano offline; a cache pronta esce in un secondo |
-| `npm run android:test` | prove sulla JVM (Robolectric), offline |
+| `npm run android:prepara` | installa l'SDK, riempie il deposito delle librerie e prova che senza rete tutto si compila; a deposito pieno esce in un secondo |
+| `npm run android:test` | prove sulla JVM (Robolectric), e compila quella sul telefono; offline |
 | `npm run android:costruisci` | l'APK di debug, offline |
 | `npm run android:prova-telefono` | le prove su un telefono o un emulatore collegato |
 
 I nomi sono un contratto col cancello: non cambiano. Serve Java 21, anche in
-GitHub Actions. L'SDK va in `ANDROID_HOME`, o dove lo mette Android Studio; mai
-nel repo.
+GitHub Actions, e curl 7.84. L'SDK va in `ANDROID_HOME`, o dove lo mette Android
+Studio; mai nel repo.
+
+## Il deposito: Gradle non va mai in rete
+
+Le librerie le scarica `android:prepara` con curl, in
+`$GRADLE_USER_HOME/filo-android/deposito`, una cartella fatta come Maven. Gradle
+gira sempre `--offline` con `-PfiloDeposito=<cartella>`, e `settings.gradle.kts`
+gli fa leggere solo da lì. Android Studio non passa la proprietà e usa la rete.
+
+L'elenco di cosa portare sono le impronte (`gradle/verification-metadata.xml`):
+un file che sta lì esiste per definizione, quindi se non arriva è la rete, e il
+comando lo richiede. Nel deposito entra solo con la sua impronta.
+
+Prima scaricava Gradle, e il comando leggeva dal suo testo se rilanciare. Non
+reggeva, in tre giri di verifica di seguito: Gradle scrive «Could not find» anche
+quando il deposito ha rifiutato, si ricorda per giorni che un file mancava, e senza
+il `.module` di una libreria ripiega in silenzio sul `.pom` e prende un altro jar,
+che poi le impronte rifiutano come se fosse un falso. Non si torna a far decidere
+quel testo.
+
+Due nomi da sapere, se un file risulta mancante per sempre: le impronte usano quello
+che il `.module` gli dà, che può non essere quello con cui si scarica
+(`ui-release.aar` è `ui-android-1.0.aar`), o stare nella cartella di un'altra
+versione (guava).
 
 ## Una libreria nuova, o una versione che cambia
 
-Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso.
-Ogni file scaricato ha la sua impronta in `gradle/verification-metadata.xml`, e
-uno non previsto ferma la costruzione. Dopo un cambio:
+Le versioni stanno solo in `android/gradle/libs.versions.toml`, SDK compreso, e
+una libreria non prevista ferma la costruzione. Dopo un cambio:
 
 1. `npm run android:prepara -- --aggiorna-verifica` riscrive le impronte da
-   capo, con aapt2 per tutti e tre i sistemi. Riscarica tutto in una cache vuota
-   (una decina di minuti): `--write-verification-metadata` di Gradle da solo
-   salta i `.pom` che aveva già letto, qui sono 183, e su una macchina che ha
-   già la cache non se ne accorge nessuno;
+   capo, con aapt2 per tutti e tre i sistemi. Parte da un deposito vuoto: Gradle
+   dice cosa cerca, uno strato di dipendenze per lancio (sono una trentina), e il
+   comando glielo porta, dal deposito di prima se ce l'ha. Dura otto minuti. `--write-verification-metadata` di Gradle da solo non basta: salta
+   metà dei `.pom`, e un altro contenitore si ferma su quelli;
 2. il diff si guarda: entrano solo le librerie che ti aspetti;
 3. con una versione nuova di Robolectric o dell'SDK cambia anche
    `robolectricAndroid`, l'archivio di Android che Robolectric chiede;
@@ -54,31 +76,29 @@ un indirizzo è vietato, si aprono questi:
 | `services.gradle.org`, che rimanda a `github.com` e a `release-assets.githubusercontent.com` | Gradle 9.9.4 |
 
 L'owner ha aperto anche `plugins.gradle.org`: oggi non lo usa nessuno, perché i
-plugin arrivano dai primi due, e servirà a un plugin che sta solo lì.
-`downloads.gradle.org` invece è chiuso. L'ambiente ha già Gradle 8.14, che non
-basta al plugin Android 9: il wrapper scarica il suo.
+plugin arrivano dai primi due, e servirà a un plugin che sta solo lì (va aggiunto
+al deposito). `downloads.gradle.org` invece è chiuso. L'ambiente ha già Gradle
+8.14, che non basta al plugin Android 9: il wrapper scarica il suo.
 
-## I due rifiuti di Maven Central
+## Come rifiuta Maven Central
 
-L'indirizzo da cui escono le routine è condiviso, e Maven Central gli risponde
-429 in due modi:
+L'indirizzo da cui escono le routine è condiviso, e Maven Central gli dice di no
+in due forme, 429 e **404 su file che ha**. Il 23/12 lo stesso indirizzo, chiesto
+60 volte, ha dato 43 volte 200 e 17 volte 404. Il rifiuto porta un `retry-after`
+(da 5 a 23 ore), il 404 vero no: è l'unico segno che li distingue.
 
-- **le librerie piccole**, dal 17 al 45% delle volte secondo il momento. Il
-  rifiuto resta attaccato alla connessione: su sei connessioni da sei richieste
-  l'una, ognuna dava o tutti 200 o tutti 429. Gradle le riusa, e i suoi
-  tentativi interni ricevevano sempre lo stesso no: `idleConnectionTimeout=1`
-  gliene fa aprire una nuova ogni volta. Gradle tiene ciò che ha scaricato anche
-  in un lancio fallito, quindi il comando rilancia e avanza;
-- **i file grandi**, anche per ore, con `retry-after` da 10 a 16 ore. Una
-  connessione nuova non cambia niente: il 23/12 la libreria grafica nativa di
-  Robolectric (`nativeruntime-dist-compat`, 165 MB) ha preso 60 rifiuti su 60, e
-  una preparazione su tre è rimasta ferma lì.
+Il rifiuto vale per tutta la connessione, e quella dopo può andare: ogni giro il
+comando apre poche connessioni nuove con molti file l'una, e in due o tre giri gli
+arriva quasi tutto. Una connessione per file espone ogni file al rifiuto.
 
-Per questo quella libreria è esclusa in `app/build.gradle.kts`: alle prove di
-adesso non serve. Torna, togliendo l'esclusione e riscrivendo le impronte,
-quando una prova userà un database (Room, SQLite) o guarderà un'immagine
-disegnata (`captureToImage`). Prima di aggiungere un altro file grande si guarda
-se una prova lo usa davvero.
+I file grandi vengono rifiutati più a lungo. L'archivio di Android per Robolectric
+(249 MB) il 23/12 è arrivato dopo cinque minuti di giri, ed è indispensabile. La
+libreria grafica nativa di Robolectric (`nativeruntime-dist-compat`, 165 MB) ha preso 60
+rifiuti su 60: è esclusa in `app/build.gradle.kts`, perché alle prove di adesso non
+serve. Torna, togliendo l'esclusione e riscrivendo le impronte, quando una prova
+userà un database (Room, SQLite) o guarderà un'immagine disegnata
+(`captureToImage`). Prima di aggiungere un altro file grande si guarda se una prova
+lo usa davvero.
 
 `repo1.maven.org` rispondeva sempre 429: è lì che Robolectric cercherebbe da sé
 gli archivi `android-all`. Per questo sono una dipendenza di Gradle, e
@@ -86,16 +106,16 @@ Robolectric gira in modalità offline.
 
 ## Rete, vietato o errore vero
 
-Il comando rilancia solo sulla rete, e la causa la legge dall'uscita. Tre casi in
-cui l'uscita normale non la dice:
+Per le librerie decide la risposta del deposito. Per gli strumenti (l'SDK, Gradle
+stesso) il comando legge ancora la loro uscita, e due casi ingannano:
 
-- il descrittore di un plugin, la prima cosa che Gradle chiede: rifiutato o
-  inesistente, scrive uguale «was not found in any of the following sources».
-  Il comando rifà quel lancio con `--info`: se ogni deposito ha risposto
-  «Resource missing» la versione è sbagliata, altrimenti è la rete;
 - l'elenco dei pacchetti dell'SDK: vietato o rifiutato per un momento, sdkmanager
   scrive uguale «Failed to find package». La causa la aggiunge `--verbose`;
 - un 403 arriva spesso insieme a una connessione chiusa: vince il codice.
+
+Da solo il comando insiste fino a 60 giri. Dentro `finish:check` ha i minuti che
+la durata prevista ha annunciato, poi esce rosso e dice cosa manca; ciò che è
+arrivato resta, e rilanciato a mano riprende da lì.
 
 ## sdkmanager
 
@@ -108,21 +128,16 @@ d'uso: in cloud quegli indirizzi sono chiusi.
 - 10/12, prima di questo progetto: plugin Android 8.5.2, Kotlin 2.0.21,
   Robolectric 4.14.1, compileSdk 34. Dieci lanci per il primo `assembleDebug`,
   cache di Gradle circa 1,4 GB, SDK circa 0,5 GB, prova Robolectric a caldo 4–5 s.
-- 22/12, plugin Android 9.5.3, Kotlin 2.4.21, Robolectric 4.18.1, compileSdk 37.2,
-  partendo da cartelle vuote: `android:prepara` 5 minuti e mezzo, un lancio e
-  nessun rilancio; cache di Gradle 1,7 GB, SDK 0,5 GB. La seconda corsa esce in
-  0,3 s. Dipende dalla rete del momento: riscaricando tutto per le impronte, la
-  stessa sera, i lanci sono stati quattro. `android:test` 25 s, `android:costruisci` 11 s.
-- 23/12, da cartelle vuote, ancora con la libreria grafica nativa: 8 minuti e
-  cinque lanci; meno di 4 minuti; ferma dopo 13 lanci e 19 minuti, le mancava
-  solo quella. Senza: 3 minuti e mezzo, un lancio; cache di Gradle 1,2 GB, SDK
-  0,5 GB; `android:test` 21 s.
+- 22 e 23/12, plugin Android 9.5.3, Kotlin 2.4.21, Robolectric 4.18.1, compileSdk
+  37.2, da cartelle vuote e scaricando con Gradle: da 3 minuti e mezzo a mai. Nelle
+  ultime quattro si è sempre fermato.
+- MISURE_NUOVE
 - L'emulatore su GitHub Actions parte in 43 s.
 
 ## Cosa in routine non si verifica
 
 L'ambiente non ha KVM, quindi niente emulatore. Una prova sotto `androidTest` si
-scrive, si compila (lo fa `android:prepara`) e nel report si dichiara
+scrive, si compila (lo fa `android:test`) e nel report si dichiara
 «implementata ma non verificata: manca l'emulatore». Lo screenshot che salva
 torna in `android/app/build/outputs/connected_android_test_additional_output/`.
 
