@@ -49,8 +49,8 @@
 //     percorso): catturare un nome pericoloso travestito è sempre giusto,
 //     fidarsi di uno fidato travestito no.
 //   • flag pericolosi (--force, --hard, -rf…) alzano un livello ≤2 a 3.
-//   • SCARICARE DALLA RETE FACENDO ATTERRARE UN FILE SU DISCO è sempre livello 3
-//     (digita "conferma"). L'invariante è sull'EFFETTO, non sul nome del flag:
+//   • SCARICARE DALLA RETE FACENDO ATTERRARE UN FILE SU DISCO è sempre livello 3.
+//     L'invariante è sull'EFFETTO, non sul nome del flag:
 //     wget scrive un file anche senza alcun flag di output, e la CARTELLA in cui
 //     lo scrive la sceglie l'assistente da sé con un `cd` (livello 1, nessuna
 //     conferma, persistente).
