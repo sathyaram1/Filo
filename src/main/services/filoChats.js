@@ -180,9 +180,6 @@
     await ripulisciCopie((chat.messages || []).map((m) => m && m.text), inizioDi(chat));
   }
 
-  // Le righe del diario cancellate per sempre (#1563.2) se ne vanno dalle copie come i messaggi di una chat cancellata.
-  async function dimenticaDiario(testi) { await ripulisciCopie(testi, null); }
-
   async function ripulisciCopie(testi, inizio) {
     const forme = CA().formeDaDimenticare(testi);
     if (!forme.length) return;
