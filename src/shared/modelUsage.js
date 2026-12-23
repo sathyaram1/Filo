@@ -167,8 +167,6 @@
       'Confronto esatto degli indirizzi: non serve un modello e il risultato non deve dipendere da uno.'),
     none('page-style-sanitize', 'Controllo dello stile che Filo applica a una pagina', 'Pagine web',
       'Il modello propone lo stile, ma cosa è ammesso lo decidono regole fisse.'),
-    none('feedback-groomer', 'Accorpamento dei feedback doppi', 'Feedback',
-      'Confronti testuali deterministici.'),
     none('web-search', 'Ricerca sul web della sidebar Aiuto', 'Aiuto',
       'È un motore di ricerca, non un modello; i risultati vengono poi letti dal modello dell\'Aiuto.'),
   ];
