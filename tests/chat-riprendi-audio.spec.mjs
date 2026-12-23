@@ -159,8 +159,10 @@ function pausaERipresa(dove) {
     expect(await musica.evaluate(() => a.currentTime)).toBeGreaterThanOrEqual(5);
     await expect(chat.locator('.dash-activity').last()).toContainText('Ripartita', { timeout: 10_000 });
     await ripristina(app);
-  });
+  };
 }
+test('il lettore fuori dal documento si mette in pausa e riparte da dov\'era', pausaERipresa('fuori dal documento'));
+test('il lettore in un componente chiuso si mette in pausa e riparte da dov\'era', pausaERipresa('in un componente chiuso'));
 
 test('un avviso accanto alla musica che suona non la fa credere ferma', async ({ app, openTab, testServer }) => {
   await home(app);
