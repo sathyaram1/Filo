@@ -15,6 +15,9 @@ const RADICE_APP = process.env.BANCO_APP || fileURLToPath(new URL('../..', impor
 const FILE_SCENARI = fileURLToPath(new URL('./scenari.json', import.meta.url));
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 let delTempo = [];
+// Nessuna ripetizione sana ci arriva vicino: oltre, Filo o una sua pagina non risponde più, e senza tetto la corsa intera
+// restava ferma fino a quello della macchina (due ore).
+const TETTO_RIPETIZIONE_MS = 5 * 60_000;
 
 // A riposo anche il DOM: un menu che si chiude con un'animazione toglie i suoi elementi qualche frame dopo.
 async function domFermo(app) {
@@ -68,6 +71,8 @@ const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
 
 async function ripetizione(scenario, modello, radiceApp) {
   const ctx = { modello, radiceApp, ambiente: scenario.ambiente };
+  let appesa = false;
+  const tetto = setTimeout(() => { appesa = true; if (ctx.app) chiudiApp(ctx.app); }, TETTO_RIPETIZIONE_MS);
   try {
     let s0 = null;
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
@@ -114,7 +119,10 @@ async function ripetizione(scenario, modello, radiceApp) {
       ferma,
       canali,
     };
+  } catch (e) {
+    throw appesa ? new Error(`appesa oltre ${TETTO_RIPETIZIONE_MS / 60_000} minuti`) : e;
   } finally {
+    clearTimeout(tetto);
     if (ctx.app) await chiudiApp(ctx.app);
     if (ctx.userData) try { rmSync(ctx.userData, { recursive: true, force: true }); } catch (_) {}
   }
