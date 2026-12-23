@@ -402,6 +402,8 @@
     isProviderExcluded,
     matchesProviderBase,
     PRODUCER_ONLY_MODELS,
+    IMAGE_MODEL_PRODUCERS,
+    imageProducerRule,
     producerOnlyRule,
     servedPolicyViolation,
     hostPolicyViolation,
