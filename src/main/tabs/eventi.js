@@ -494,7 +494,7 @@ class EventiSchede {
       // nuovo quando c'è un preload, e si entra in un giro senza fine.
       setTimeout(() => {
         try {
-          if (!this.tabs.some((t) => t.id === tab.id)) return; // scheda chiusa nel frattempo
+          if (!this._viva(tab)) return; // scheda chiusa nel frattempo
           // Rinata intanto per un gesto fatto dopo il crollo (_passoDallaCaduta): quella navigazione vince.
           if (tab.view.webContents !== wc) return;
           this._recreateView(tab, current, { loadUrl: NE.buildUrl(current, NE.CRASH_CODE, reason) });
