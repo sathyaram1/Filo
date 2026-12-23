@@ -5,10 +5,11 @@
 (function (global) {
   'use strict';
 
+  // `ic`, la chiave dell'icona, è tutto quello che il motore del movimento (iconeMoto.js) legge dal disegno.
   function wrap(inner, opts = {}) {
     const size = opts.size || 20;
     return (
-      `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ` +
+      `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${opts.ic ? `data-ic="${opts.ic}" ` : ''}` +
       `fill="none" stroke="currentColor" stroke-width="1.75" ` +
       `stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
       `${inner}` +
