@@ -89,8 +89,17 @@ test('dal tasto destro sulla domanda: «Non aprire» non apre e lo ricorda, «Ap
     await page.mouse.click(40, 30);
     await expect(barra.getByRole('button', { name: 'Apri sempre', exact: true })).toBeEnabled({ timeout: 8000 });
     await barra.locator('.permesso-riga').click({ button: 'right', position: { x: 40, y: 10 } });
-    console.log('VOCI', JSON.stringify(await app.evaluate(async ({ BrowserWindow }) => { await new Promise((r) => setTimeout(r, 1500)); return Promise.all(BrowserWindow.getAllWindows().map(async (w) => [w.isVisible(), w.webContents.getURL().slice(0, 30), w.webContents.getURL().startsWith('data:') ? await w.webContents.executeJavaScript('document.body.innerHTML.replace(/<svg.*?<.svg>/g, "S").slice(0, 1500)') : ''])); })));
-    await aspettaGriglia(app, ['Apri sempre', 'Non aprire']);
+    await aspettaGriglia(app, ['Apri solo questa volta', 'Non aprire']);
+  };
+  // «Apri sempre» ha lo stesso disegno di «Apri solo questa volta»: sta fra le sue varianti, col tasto destro sull'icona.
+  const sempre = async () => {
+    const js = (codice) => app.evaluate(({ BrowserWindow }, codice) => Promise.all(BrowserWindow.getAllWindows()
+      .filter((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'))
+      .map((w) => w.webContents.executeJavaScript(codice))).then((r) => r.some(Boolean)), codice);
+    await js(`(() => { const b = document.querySelector('[aria-label="Apri solo questa volta"]');
+      return !!b && !!b.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true })); })()`);
+    await expect.poll(() => js(`(() => { const b = [...document.querySelectorAll('button.item')].find((x) => x.textContent.trim() === 'Apri sempre');
+      if (b) b.click(); return !!b; })()`), { timeout: 8000, message: 'le varianti hanno «Apri sempre»' }).toBe(true);
   };
   const no = await openTab(testServer.html(PAGINA));
   await domanda(no);
