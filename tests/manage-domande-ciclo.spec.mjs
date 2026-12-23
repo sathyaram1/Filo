@@ -193,6 +193,46 @@ test('una domanda chiusa come attuata da un lavoro fuso dice quale, senza un pri
   await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
 });
 
+// #3412: una domanda fuori dall'elenco chiuso la chiude il consiglio, senza un principio da leggere o da contestare; una
+// domanda citata nella riga dello smistamento non diventa il principio. Un «da fare» preso da un agente lo dice.
+test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si riapre senza contestare principi', async ({ app, openTab }) => {
+  const FUORI = domanda(61, {
+    stato: 'chiusa', titolo: 'Bordo caldo o freddo?', opzioni: AUTOMATICA.opzioni, consiglio: { opzione: 1, perche: 'Il resto è caldo.' },
+    esito: { ok: true, automatica: true, fuoriElenco: true, scelta: 1, applicataIl: Date.now() },
+    conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'smistamento' }, testo: 'Risposta automatica fuori dall’elenco chiuso: opzione 2.\nIl bordo caldo, come in D-41.', ora: Date.now() }],
+  });
+  const PASSO = domanda(62, {
+    stato: 'chiusa', tipo: 'da_fare', titolo: 'Imposta il modello delle chat', opzioni: [{ testo: 'Impostato', azione: { tipo: 'riprendi', feedbackId: 'fb-813' } }], consiglio: null,
+    esito: { ok: true, smistata: 'guasto', difetto: '#900', applicataIl: Date.now() },
+  });
+  await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [FONTE, FUORI, PASSO] });
+  await ancheLeAzioni(app);
+  const page = await openTab(MANAGE);
+  await apriDomande(page);
+  await tab(page, 'domande-automatiche').click();
+  await expect(riga(page, 'D-61').locator('.mg-domanda-sotto')).toHaveText('scelta: Riprenderlo sulla corsia server · fuori dall’elenco');
+  const a = dq(page, 'D-61');
+  await expect(a.locator('.mg-dq-esito')).toHaveText(['Risposta automatica col consiglio: la domanda è fuori dall’elenco di quelle che decidi tu.']);
+  await expect(a.locator('.mg-dq-opzione[data-indice="1"] .mg-dq-badge--scelta')).toHaveText('Scelta');
+  await expect(a.locator('.mg-dq-principio')).toHaveCount(0);
+  await expect(a).toContainText('Il bordo caldo, come in D-41.');
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, tema);
+    await page.screenshot({ path: `tests/.shots/manage-domande-fuori-elenco-${tema}.png` });
+  }
+  await expect(a.locator('button[data-fai="riapri"]')).toHaveAttribute('title', /quello che la risposta automatica ha applicato resta finché non rispondi/);
+  await a.locator('button[data-fai="riapri"]').click();
+  await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
+  expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-61' });
+  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await tab(page, 'domande-archivio').click();
+  await riga(page, 'D-62').click();
+  await expect(dq(page, 'D-62').locator('.mg-dq-esito')).toHaveText(['Questo passo lo fa un agente: l’ha preso il feedback #900.']);
+  await expect(riga(page, 'D-41')).toBeVisible();
+  await riga(page, 'D-41').click();
+  await expect(dq(page, 'D-41').locator('.mg-dq-principio .mg-dq-segno')).toHaveCount(0);
+});
+
 // #2149.1: una risposta col principio che non sposta il lavoro dice cosa gli è successo, come quando risponde l'owner.
 test('una risposta automatica su un lavoro archiviato, accodato o rimandato in verifica lo dice accanto al principio', async ({ app, openTab }) => {
   const auto = (n, esito) => domanda(n, {
