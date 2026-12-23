@@ -213,8 +213,8 @@ test.describe('il menu nello strato', () => {
     await page.locator('#campo').click({ button: 'right' });
     await apertoNelloStrato(app, page);
     await menu.incolla.click({ button: 'right' });
-    // Nella cronologia c'era solo la voce tolta: il pannello si riapre vuoto.
-    await expect.poll(async () => (await statoCronologia(app, page))?.vuoto || null).toBeTruthy();
+    // Resta la sola copia fatta fuori da Filo, che entra in cronologia senza essere incollata (#2557).
+    await expect.poll(async () => ((await statoCronologia(app, page))?.voci || []).map((v) => v.testo)).toEqual(['altro-appunto']);
     const s3 = await cronologiaPronta(app, page);
     expect(s3.voci.map((v) => v.testo)).not.toContain('codice-banca-1054');
     expect((await page.evaluate(() => window.__letti.join(' | ')))).not.toContain('codice-banca-1054');
