@@ -5,7 +5,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { NEWTAB, preparaImmagini, chiedi } from '../../helpers/chatImmagini.mjs';
 
 const CONCERTO = 'Il concerto è il 5 marzo alle 21 al teatro Verdi.';
-const EVENTO = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ titolo: 'Concerto', inizio: '2027-03-05T21:00', fine: '2027-03-05T23:00' }) };
+const EVENTO = { id: 'e1', name: 'EVENTO_CALENDARIO', arguments: JSON.stringify({ titolo: 'Concerto', data: '2027-03-05', ora: '21:00' }) };
 
 // `giri`: testo e chiamate di ogni giro; $URL e $ID0 diventano l'indirizzo e la foto che il modello ha avuto dagli esiti.
 async function modello(app, giri) {
