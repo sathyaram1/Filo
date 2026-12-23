@@ -435,7 +435,7 @@
         else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
         else if (val !== null) setCapMsg(field, '', null);
       }
-      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) mgFixInstructions.value = remote.fixInstructions;
+      if (mgFixInstructions && typeof remote.fixInstructions === 'string' && ancoraVera(foto, 'fixInstructions')) BOZZE.mostra(mgFixInstructions, remote.fixInstructions);
       // I bilanci generali sono il valore di una casella vuota per classe: la sua scritta grigia li segue.
       pagina.FASI.aggiornaSegnaposto();
     }
