@@ -1,4 +1,7 @@
 /* Gli stili propri della pagina Preferenze: quelli comuni stanno in filo://style/pages.css. */
+/* Le avanzate stanno sotto il bordo della finestra e sono metà della pagina: si dispongono dopo il primo disegno, che
+   aspettava anche loro. L'altezza stimata tiene ferma la barra di scorrimento. Le accende preferences.js. */
+html:not([data-avanzate]) #sec-advanced { content-visibility: hidden; contain-intrinsic-block-size: 8100px; }
 /* Le scorciatoie di Filo (#842): i tasti hanno la forma di tasti veri, e la riga in ascolto si accende. */
 /* Colonne comuni alle righe (#1265): i ↺ stanno in fila, e il rifiuto va a capo invece di allargare i tasti. */
 .sc-lista { display: grid; grid-template-columns: 150px minmax(140px, max-content) 28px minmax(0, 1fr); column-gap: 10px; row-gap: 2px; max-width: 620px; }
