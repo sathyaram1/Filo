@@ -216,7 +216,7 @@ async function azioneSvuotaCache(action) {
 }
 
 async function azioneCancellaMemoria(action) {
-  // Livello 3: l'utente ha già digitato «conferma». Azzera i moduli di memoria, memorie per argomento comprese.
+  // L'utente ha già scritto le parole del riquadro. Azzera i moduli di memoria, memorie per argomento comprese.
   // Irreversibile.
   try {
     // Lette prima di svuotare: servono a toglierle dalle copie dei turni passati (#3267).
