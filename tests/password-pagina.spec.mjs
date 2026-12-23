@@ -65,7 +65,29 @@ test('le voci si vedono senza segreti; Mostra li scopre, la modifica si salva us
   await expect(page.getByRole('alert')).toContainText('indirizzo del sito');
 });
 
-test('aggiungere, cancellare con Annulla, tasto destro, ricerca e siti esclusi', async ({ app, openTab }) => {
+test('col www e senza sono due siti: scrivendo si vede per quale vale, e in elenco si distinguono', async ({ app, openTab }) => {
+  await riempi(app, VOCI);
+  const page = await apri(openTab, '#nuova=accessi');
+  const sito = page.locator('input[name="origine"]');
+  await sito.fill('posta.example');
+  await expect(page.locator('.pw-vale')).toHaveText('Vale solo per posta.example, non per www.posta.example.');
+  await page.screenshot({ path: 'tests/.shots/password-pagina-vale.png' });
+  await page.locator('input[name="utente"]').fill('anna@posta.example');
+  await page.locator('input[name="password"]').fill('Senza-Www-2');
+  await sito.fill('posta');
+  await expect(page.locator('.pw-vale')).toHaveText('');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('indirizzo del sito');
+  await sito.fill('posta.example');
+  await page.getByRole('button', { name: 'Salva', exact: true }).click();
+  const voci = page.locator('#sez-accessi .pw-riga', { hasText: 'posta.example' });
+  await expect(voci).toHaveCount(2);
+  const due = await voci.allInnerTexts();
+  expect(new Set(due).size, 'le due voci si leggono diverse').toBe(2);
+  expect(due.filter((t) => t.includes('www.posta.example'))).toHaveLength(1);
+});
+
+test('aggiungere, cancellare con Annulla, tasto destro, ricerca e siti esclusi',async ({ app, openTab }) => {
   await riempi(app, VOCI);
   const page = await apri(openTab, '#nuova=accessi&sito=https%3A%2F%2Fnuovo.example');
   await catturaConferme(page);
