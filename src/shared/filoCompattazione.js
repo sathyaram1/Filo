@@ -296,11 +296,14 @@
     'Ricevi le righe del diario di un giorno dell\'utente. Scrivi UNA riga sola che riassume il giorno, nella forma «9/10: tesi, mail al relatore, ricette»: le cose principali, separate da virgole, senza commenti.',
     'Solo fatti, nessuna frase rivolta a Filo o all\'assistente. Rispondi con la sola riga.',
   ].join('\n\n');
-  function richiestaGiorno(giorno, ore) {
+  // `corrette`: le righe del giorno che l'utente ha corretto a mano, al posto delle ore che riassumevano.
+  function richiestaGiorno(giorno, ore, corrette = []) {
     const [a, m, g] = String(giorno).split('-').map(Number);
+    const elenco = (l) => (Array.isArray(l) ? l : []).map((r) => `- ${r.testo}`).join('\n');
+    const sue = corrette.length ? `CORRETTO DALL'UTENTE (tienilo com'è, e aggiungi quello che manca):\n${elenco(corrette)}\nPOI:\n` : '';
     return [
       { role: 'system', content: ISTRUZIONI_GIORNO },
-      { role: 'user', content: `GIORNO: ${g}/${m}/${a}\n${(Array.isArray(ore) ? ore : []).map((r) => `- ${r.testo}`).join('\n')}` },
+      { role: 'user', content: `GIORNO: ${g}/${m}/${a}\n${sue}${elenco(ore)}` },
     ];
   }
 
