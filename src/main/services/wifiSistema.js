@@ -193,7 +193,7 @@ const CS_WLAN_COMANDI = String.raw`
       while (DateTime.Now < fine) {
         Thread.Sleep(500);
         int c2;
-        string attuale = Attuale(h, scelta, out c2);
+        string attuale = Attuale(h, scelta, new byte[6], out c2);
         if (c2 == 5) return true;
         if (attuale == profilo) { e.Attuale = attuale; e.Confermato = true; return true; }
       }
