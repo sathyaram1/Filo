@@ -1983,6 +1983,7 @@
   function avviaRegistrazione(id) {
     if (registrando && registrando.id === id) return;
     fermaRegistrazione();
+    Combinazioni.ferma();
     const riga = rigaScorciatoia(id);
     if (!riga) return;
     const tasti = riga.querySelector('.sc-tasti');
