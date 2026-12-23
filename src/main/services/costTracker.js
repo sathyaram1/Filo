@@ -140,5 +140,17 @@
     try { return (await WM.keySource()) === 'own'; } catch (_) { return true; }
   }
 
-  global.SN_COSTS = { record, getMonthly, isOverLimit, spesaPerIlLimite, estimateCostEur, monthKey, getState, unUso, registroToken };
+  // Una richiesta fermata dal tetto: quante sono è un fatto del riquadro che lo alza (#1908). Un mese cominciato prima di
+  // questo conto resta senza: un numero a metà direbbe il falso.
+  async function segnaFermata() {
+    try {
+      const state = await getState();
+      const m = ensureMonth(state, monthKey());
+      if (!Number.isInteger(m.fermate)) return;
+      m.fermate += 1;
+      await setState(state);
+    } catch (e) { console.warn('[SN] richiesta fermata dal tetto non contata:', (e && e.message) || e); }
+  }
+
+  global.SN_COSTS = { record, segnaFermata, getMonthly, isOverLimit,spesaPerIlLimite, estimateCostEur, monthKey, getState, unUso, registroToken };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
