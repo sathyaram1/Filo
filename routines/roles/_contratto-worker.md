@@ -128,8 +128,9 @@ tutti girano sul modello forzato.
 
 **Una lettura o una ricerca che deleghi** (dove sta una cosa, come arriva un
 messaggio, quali file toccano una regola) va a `subagent_type: lettore`, col
-percorso della tua cartella nel compito: legge soltanto, costa una frazione e
-ti porta i fatti con percorso e riga. Il giudizio (cosa cambiare, se un
+percorso della tua cartella e il brief di CLAUDE.md (§ Il contesto si paga a
+ogni turno) nel compito: legge soltanto, costa una frazione e ti porta i fatti
+con percorso e riga. Il giudizio (cosa cambiare, se un
 rilievo regge, un verdetto) resta a te, e così un sotto-agente che deve
 decidere, scrivere o lanciarne altri.
 
