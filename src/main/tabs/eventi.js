@@ -121,6 +121,7 @@ class EventiSchede {
 
   _wireEvents(tab) {
     const wc = tab.view.webContents;
+    if (tab._giudizio) this._vistaInGiudizio(tab);
     // Tasti dello zoom e gesti dei riquadri: li tiene il main, non la pagina (#686.1).
     installZoom(wc);
     this._registraPermessoRichieste(tab);
