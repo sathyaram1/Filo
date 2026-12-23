@@ -3043,6 +3043,7 @@
     const oggetti = Riposo ? Riposo.oggettiDel(contesto) : {};
     return MenuIcons.fila(nome, rifai(), {
       bersagli: bersagliDel(contesto, selInfo, target), oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
+      sfondo: coloreSotto(target),
       oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
