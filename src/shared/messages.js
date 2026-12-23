@@ -1416,7 +1416,9 @@
     FILO_FEEDBACK_ALLEGATI: 'filo_feedback_allegati',
     // I cambi di stato come eventi del filo (#867). Solo dalle pagine di Filo: leggono e riscrivono le
     // impostazioni dell'utente. LEGGI { ids } → { eventi }; ANNULLA { id } → { ok, eventi }.
+    // DA_QUANDO { percorso } → { ts } dell'ultimo cambio di quell'impostazione, per il riquadro che la allenta (#1908).
     CAMBI_LEGGI: 'cambi_leggi',
+    CAMBI_DA_QUANDO: 'cambi_da_quando',
     CAMBI_ANNULLA: 'cambi_annulla',
     CAMBI_AGGIORNATI: 'cambi_aggiornati',           // main → pagine di Filo { ids }: un cambio è nato o è stato annullato
 
