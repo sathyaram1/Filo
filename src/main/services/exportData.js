@@ -565,6 +565,7 @@ const REGOLE_IMPORT = {
   // Un elenco di siti con un conto: dice dove si è scritto, come i cookie.
   CORRETTORE_STILI: 'stato',
   ICON_LAYOUT: 'contenuto',
+  ICON_USI: 'contenuto',
   OPEN_TABS: 'stato',
   FILO_RAW_LOG: 'stato',
   FILO_LESSONS_BUFFER: 'contenuto',
