@@ -40,7 +40,7 @@ async function riapri(page) {
   await risposta(page);
 }
 
-// Le mail del mestiere: cosa parte dal main verso la bacheca e verso la coda delle segnalazioni.
+// Cosa parte verso il server, senza rete.
 async function ascoltaInvii(app) {
   await app.evaluate(() => {
     globalThis.__partite = [];
