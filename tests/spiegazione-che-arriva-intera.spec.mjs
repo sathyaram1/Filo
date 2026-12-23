@@ -73,7 +73,7 @@ async function comandoAllaPagina(app, msg) {
   }, msg);
 }
 
-test('crediti finiti: il riquadro della spiegazione lo dice, non mostra la riga grezza del servizio', async ({ app, openTab, testServer }) => {
+test('credito della chiave finito: il riquadro della spiegazione lo dice, non mostra la riga grezza del servizio', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   await configModelli(app, 'k-test');
   await creditiFiniti(app);
