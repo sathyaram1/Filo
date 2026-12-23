@@ -329,7 +329,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   try {
     const programma = programmaIntero(cfg.file);
     if (!programma) throw new Error(`${cfg.file} non è nel PATH`);
-    proc = spawn(programma, cfg.args, cfg.options);
+    proc = spawn(programma, cfg.args, { ...cfg.options, windowsHide: true });
   } catch (err) {
     session.dead = true;
     session._spawnError = err.message || String(err);
