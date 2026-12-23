@@ -953,7 +953,7 @@
 
   // Sotto-menu cronologia incolla. Si ancora alla freccetta.
   // `handlers` può essere una funzione (retrocompat: solo onPick) o un oggetto
-  // { onPick, onRemove, onClear }.
+  // { onPick, onRemove, onRestore, onClear }.
   function openSubmenu(anchorEl, entries, handlers) {
     const onPick = typeof handlers === 'function' ? handlers : (handlers && handlers.onPick);
     const onRemove = handlers && typeof handlers === 'object' ? handlers.onRemove : null;
