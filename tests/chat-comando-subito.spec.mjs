@@ -223,7 +223,7 @@ test('un comando che non chiude il turno riparte con la preparazione intera, sen
   const v = await visto(app);
   expect(v.chat).toHaveLength(1);
   expect(v.chat[0], 'la conversazione recente è davanti al modello').toContain('Briciola');
-  expect(v.chat[0].split('timer 10 minuti, e come si chiama').length - 1, 'la domanda gli arriva una volta').toBe(1);
+  expect(v.chat[0].split('timer di 10 minuti, e come si chiama').length - 1, 'la domanda gli arriva una volta').toBe(1);
   await expect(page.locator('.dash-bubble-user')).toHaveCount(1);
   await expect(conferma(page)).toHaveCount(0);
 });
