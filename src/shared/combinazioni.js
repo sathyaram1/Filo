@@ -42,13 +42,12 @@
     const q = norm(t);
     if (!q) return '';
     const verbi = Object.keys(D().VERBI);
-    for (const di of [(k) => nome(k), (k) => D().VERBI[k].nome, (k) => D().VERBI[k].verbo]) {
-      const uguali = verbi.filter((k) => norm(di(k)) === q);
+    const icone = Object.keys(D().ICONE).map((id) => `@${id}`);
+    for (const [tutte, di] of [[verbi, nome], [icone, nome], [verbi, (k) => D().VERBI[k].nome], [icone, (k) => D().nome(k.slice(1))], [verbi, (k) => D().VERBI[k].verbo]]) {
+      const uguali = tutte.filter((k) => norm(di(k)) === q);
       if (uguali.length === 1) return uguali[0];
-      if (uguali.length) break;
+      if (uguali.length) return '';
     }
-    const icone = Object.keys(D().ICONE).filter((id) => norm(D().nome(id)) === q || norm(nome(`@${id}`)) === q);
-    if (icone.length === 1) return `@${icone[0]}`;
     const v = D().verboDellEtichetta(t);
     return v && !v.oggetto ? v.verbo : '';
   }
