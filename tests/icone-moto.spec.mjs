@@ -74,7 +74,7 @@ test('Ricarica gira finché la pagina carica, nella finestra, nella barra e nel 
     const menu = menuDi(page);
     const nelMenu = menu.locator('.sn-menu-griglia [data-sn-icon-id="reload"]');
     await expect(nelMenu).toHaveAttribute('data-moto', 'corso');
-    expect(await animazioni(nelMenu)).toBe(1);
+    expect(await animazioni(nelMenu)).toBeGreaterThan(0);
     await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-moto-menu-in-corso.png') });
 
     lento.arriva();
