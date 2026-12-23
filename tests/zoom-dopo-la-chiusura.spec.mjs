@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const HOST = ['uno.test', 'due.test', 'segreto.test'];
+const HOST = ['uno.test', 'due.test', 'tre.test', 'segreto.test'];
 
 async function siti() {
   const server = http.createServer((req, res) => {
