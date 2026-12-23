@@ -84,7 +84,8 @@
     const m = Math.round(s / 60);
     return m <= 1 ? '1 minuto' : `${m} minuti`;
   }
-  // Un tetto che non basta per una chiamata chiude la giornata senza leggerla: chi lo sceglie lo legge qui.
+  // Un tetto che non basta per una chiamata chiude la giornata senza leggerla: chi lo sceglie lo legge qui. Col prezzo noto
+  // è un «può»: una giornata corta costa meno della media.
   function sulTetto(s) {
     const R = window.SN_RIFLESSIONE;
     const una = s && s.usd > 0 ? s.usd : R.COSTO_IGNOTO;
