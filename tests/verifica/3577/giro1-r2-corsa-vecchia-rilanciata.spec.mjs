@@ -18,7 +18,7 @@ test('r2 la corsa di un commit più vecchio di quello uscito non prepara una ver
   const git = (...a) => execFileSync('git', ['-c', 'user.name=p', '-c', 'user.email=p@p', ...a], { cwd: casa, encoding: 'utf8' }).trim();
   mkdirSync(join(casa, 'scripts', 'lib'), { recursive: true });
   mkdirSync(join(casa, 'android'));
-  for (const f of ['scripts/android-rilascio.mjs', 'scripts/lib/android-rilascio.mjs', 'scripts/lib/android-firma.mjs']) cpSync(join(ROOT, f), join(casa, f));
+  for (const f of [COMANDO,'scripts/lib/android-rilascio.mjs', 'scripts/lib/android-firma.mjs']) cpSync(join(ROOT, f), join(casa, f));
   writeFileSync(join(casa, 'android', 'settings.gradle.kts'), '// uno\n');
   git('init', '-q');
   git('add', '-A');
