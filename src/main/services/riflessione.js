@@ -179,18 +179,36 @@ const CONTROLLI = { paroleBarra: controllaParola };
 const breve = (s, n = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 const LETTA = { classe: 5, campo: null, chiave: 'riflessione', motivo: 'ho riletto la tua giornata, con testi scritti da altri' };
 
+// L'azione sta fra quelle dell'argomento? Si guarda prima di proporla e di nuovo al sì.
+function esamina(argomento, action) {
+  const setter = action.type === 'IMPOSTA_PREFERENZA' ? globalThis.SN_PREF.setterDellaChiave(action.chiave) : null;
+  const scrive = setter && Array.isArray(setter.scrive) ? setter.scrive : [];
+  return { setter, scrive, permessa: R().permessa(argomento, action.type, scrive) };
+}
 // Cosa farebbe un sì, con la frase che la stessa cosa ha una volta fatta: la voce non cambia parole fra prima e dopo.
-async function frasePrima(action, setter, res) {
+// '' se non cambierebbe niente.
+async function frasePrima(action, setter, describe) {
   if (setter) {
     try {
       const ora = await Storage().getSettings();
       const K = globalThis.SN_CAMBI;
       const cambi = K.cambiImpostazioni(ora, { ...ora, ...setter.build(action.valore, ora).partial }, Storage().normalizza);
-      const f = cambi.length ? K.frase({ tipo: 'impostazioni', cambi }) : '';
-      if (f) return f;
+      if (!cambi.length) return '';
+      const f = K.frase({ tipo: 'impostazioni', cambi });
+      if (f) return breve(f);
     } catch (_) {}
   }
-  return String(res.describe || '').split('\n')[0];
+  return breve(String(describe || '').split('\n')[0]);
+}
+// La proposta salvata può arrivare da un filo importato: al sì si fa solo se l'argomento la prevede e se è quello che la
+// voce dice, mai un'altra cosa sotto la stessa frase.
+async function eQuelloCheDice(v) {
+  try {
+    const { setter, permessa } = esamina(leggiArgomenti().find((a) => a.id === v.argomento), v.azione);
+    if (!permessa) return false;
+    const frase = await frasePrima(v.azione, setter, globalThis.SN_ACTION_LEVELS.describe(v.azione));
+    return !frase || frase === v.testo;
+  } catch (_) { return false; }
 }
 const rifiutata = async (firma) => (await Filo().accaduti({ tipi: [T().RIFLESSIONE] }, { incognito: false }))
   .some((e) => e.voci.some((v) => v.firma === firma && v.stato === 'no'));
