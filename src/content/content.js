@@ -36,6 +36,7 @@
     aiutoStato: () => Sidebar?.stato?.(),
     aiutoAcceso: () => aiutoAcceso(),
     aspetto: () => aspettoDelMenu(),
+    chiedi: () => chiediDellAzione(),
   });
   TTS.init({
     getSettings: () => settings,
