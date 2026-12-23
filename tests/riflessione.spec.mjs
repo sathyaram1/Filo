@@ -36,8 +36,8 @@ async function prepara(app, copione, { settings = {} } = {}) {
     // Sempre dopo le 22 della giornata di adesso, a qualunque ora giri la prova.
     const R = globalThis.SN_RIFLESSIONE;
     const adesso = Date.now();
-    const sera = Math.max(adesso, R.apre(R.giornoDi(adesso), '22:00') + 60000);
-    globalThis.SN_RIFLESSIONE_MAIN.imposta({ adesso: () => sera, fermo: () => 1200, batteria: async () => null });
+    const sera = R.apre(R.giornoDi(adesso), '22:00') + 60000;
+    globalThis.SN_RIFLESSIONE_MAIN.imposta({ adesso: () => Math.max(Date.now() + 1000, sera), fermo: () => 1200, batteria: async () => null });
   }, { copione, settings });
 }
 const visita = (app, titolo, url = 'https://enel.example/fornitura') => app.evaluate((_e, v) => globalThis.SN_IL_FILO.registraVisita(v, { incognito: false }), { url, titolo });
