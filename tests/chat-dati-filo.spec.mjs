@@ -68,7 +68,7 @@ test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca
   await accendiTerminale(page);
   const { dati, fuori } = await prepara(app);
   try {
-    const url = testServer.file('/quotazioni.json', '{"SPY":512.4}', 'application/json');
+    const url = testServer.asset('{"SPY":512.4}', 'application/json');
     const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
     expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
 
