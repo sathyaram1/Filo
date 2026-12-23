@@ -1,4 +1,4 @@
-// Verifica #3577, giro 1, rilievo 1: rilanciare una corsa di GitHub ferma non deve far uscire codice più vecchio di quello
+// Verifica #3577, giro 1, rilievo 2: rilanciare una corsa di GitHub ferma non deve far uscire codice più vecchio di quello
 // già pubblicato, con un numero più alto. GitHub rilancia una corsa sul commit di allora.
 import { test, expect } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
