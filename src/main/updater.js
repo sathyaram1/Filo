@@ -1153,6 +1153,8 @@ const INSTALLAZIONE_FALLITA = {
 };
 // La carta della home con «Riavvia e aggiorna»: l'avviso a tempo se ne va in cinque secondi, lei finché serve.
 const PRONTO = { tipo: 'aggiornamento-pronto', kind: 'info' };
+// Quella che l'utente sta usando è stata ritirata (#2120): fuori da TIPI_AVVISO, che parla solo di versioni da prendere.
+const TIPO_RITIRATA = 'versione-ritirata';
 const TIPI_AVVISO = [AGGIORNAMENTO_BLOCCATO.darwin.tipo, AGGIORNAMENTO_BLOCCATO.linux.tipo, INSTALLAZIONE_FALLITA.tipo, PRONTO.tipo, TIPO_DISPONIBILE];
 
 // Una scheda per versione, e chi l'ha già scartata non se la ritrova. Il riconoscimento passa da `action`, che la
