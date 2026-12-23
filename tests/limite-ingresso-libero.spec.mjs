@@ -19,6 +19,8 @@ import { confirmText, clickConfirm } from './helpers/confirm.mjs';
 import { spiaAvvisiDellaBarra, finestraDavanti } from './helpers/avvisiDellaBarra.mjs';
 
 const PERSONAL_KEY = 'sk-or-v1-test-personal';
+const NUOVA_KEY = 'sk-or-v1-test-personal-nuova';
+const OWN_KEY = 'sk-or-v1-test-propria';
 const PSEUDONYM = 'abcdef0123456789';
 const CODICE = 'ABCDEFGH';
 
