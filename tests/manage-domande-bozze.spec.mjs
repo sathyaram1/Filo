@@ -89,8 +89,9 @@ test('ogni opzione mostra la sua bozza, il clic la apre grande ed Esc la chiude'
 
   await bozze.first().click({ button: 'right' });
   const voci = menuDi(page).locator('.sn-menu-item');
+  // Il tasto destro è quello di ogni immagine di Filo.
   await expect(voci.first()).toBeVisible();
-  console.log('MENU', await voci.evaluateAll((els) => els.map((e) => e.title || e.getAttribute('aria-label') || e.textContent)));
+  expect(await voci.evaluateAll((els) => els.map((e) => e.title || e.getAttribute('aria-label') || e.textContent).join('|'))).toMatch(/Copia immagine/);
 });
 
 test('una bozza che non arriva lo dice, e il clic la riprova', async ({ openTab }) => {
