@@ -42,9 +42,11 @@ function gradle() {
   if (!deposito || !args.includes('--offline')) esce(1, `Gradle finto: senza deposito o senza --offline andrebbe in rete: ${args.join(' ')}\n`);
   // Il vero non chiede ciò che ha già letto: qui lo dice, e le impronte scritte così sarebbero monche.
   const memoria = join(process.env.GRADLE_USER_HOME, 'caches', 'letto');
-  if (args.includes('--write-verification-metadata') && existsSync(memoria) && readFileSync(memoria, 'utf8') !== deposito) esce(1, 'Gradle finto: ricorda i file di un altro deposito\n');
-  if (!existsSync(memoria)) scrivi(memoria, deposito);
-  const apre = (nomi) => { if (debug) for (const f of nomi) process.stdout.write(riga('DEBUG', `Loading file:${join(deposito, f)}`)); };
+  if (args.includes('--write-verification-metadata') && existsSync(memoria)) esce(1, 'Gradle finto: ricorda i file già letti\n');
+  scrivi(memoria, deposito);
+  // Accanto a un .pom apre anche il .module, se c'è.
+  const conModulo = (nomi) => [...nomi, ...nomi.filter((f) => f.endsWith('.pom')).map((f) => f.replace(/pom$/, 'module')).filter((f) => existsSync(join(deposito, f)))];
+  const apre = (nomi) => { if (debug) for (const f of conModulo(nomi)) process.stdout.write(riga('DEBUG', `Loading file:${join(deposito, f)}`)); };
   apre(scena.tollera);
   for (const strato of scena.chiede) {
     // «a|b»: vuole a, e quando manca dice di aver cercato tutti e due.
