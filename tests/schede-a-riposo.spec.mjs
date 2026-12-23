@@ -32,13 +32,18 @@ async function server() {
     const m = /^\/p\/(\w+)$/.exec(req.url);
     if (!m) { res.writeHead(404); res.end(); return; }
     viste[m[1]] = (viste[m[1]] || 0) + 1;
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(`<!doctype html><title>Pagina ${m[1]}</title><body style="height:6000px"><h1>pagina ${m[1]}</h1><textarea id="t"></textarea>${m[1] === 'film' ? `<audio src="${SUONO}"></audio>` : ''}
-      <script>sessionStorage.nata ||= 'visita ' + Math.random();</script></body>`);
+    if (srvLento.ms) { setTimeout(() => rispondi(res, m[1]), srvLento.ms); return; }
+    rispondi(res, m[1]);
   });
+  const srvLento = { ms: 0 };
+  const rispondi = (res, n) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(`<!doctype html><title>Pagina ${n}</title><body style="height:6000px"><h1>pagina ${n}</h1><textarea id="t"></textarea>${n === 'film' ? `<audio src="${SUONO}"></audio>` : ''}
+      <script>sessionStorage.nata ||= 'visita ' + Math.random();</script></body>`);
+  };
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   const origine = `http://127.0.0.1:${s.address().port}`;
-  return { url: (n) => `${origine}/p/${n}`, viste, chiudi: () => new Promise((r) => { s.closeAllConnections?.(); s.close(r); }) };
+  return { url: (n) => `${origine}/p/${n}`, viste, lento: srvLento, chiudi: () => new Promise((r) => { s.closeAllConnections?.(); s.close(r); }) };
 }
 
 async function apri(srv, impostazioni) {
@@ -242,6 +247,46 @@ test('un video in pausa a metà ritrova il suo punto, e resta in pausa', async (
     await expect.poll(() => sullaScheda(app, 1, 'Math.round(document.querySelector("audio")?.currentTime || 0)'), { timeout: 20_000 }).toBe(14);
     expect(await sullaScheda(app, 1, 'document.querySelector("audio").paused')).toBe(true);
   } finally { await chiudi(); await srv.chiudi(); }
+});
+
+test('aperta mentre si ricarica si vede la sua anteprima, che sparisce quando la pagina compare o si cambia scheda', async () => {
+  const srv = await server();
+  const f = await apri(srv);
+  const foto = () => f.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents
+    .executeJavaScript(`(() => { const q = document.getElementById('foto-scheda'); return q ? { larga: q.naturalWidth, top: q.getBoundingClientRect().top, w: q.getBoundingClientRect().width } : null; })()`));
+  const davanti = (i) => f.app.evaluate(({ BrowserWindow }, i) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+    tm.activate(tm.tabs[i].id);
+    return { sfondo: tm.tabs[i].view._filoSfondo, area: tm.tabs[i].view.getBounds() };
+  }, i);
+  const sfondo = (i) => f.app.evaluate(({ BrowserWindow }, i) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.tabs[i].view._filoSfondo, i);
+  try {
+    await expect.poll(async () => (await stato(f.app)).filter((t) => t.riposa).length, { timeout: 60_000 }).toBeGreaterThanOrEqual(4);
+    const ferme = (await stato(f.app)).map((t, i) => (t.riposa ? i : -1)).filter((i) => i >= 0);
+    srv.lento.ms = 3_000;
+    const d = await davanti(ferme[0]);
+    expect(d.sfondo).toBe('#00000000');
+    await expect.poll(async () => (await foto())?.larga || 0, { timeout: 1_500 }).toBeGreaterThan(100);
+    const q = await foto();
+    // Si vede davvero: al centro c'è il bianco della pagina fotografata, non lo sfondo della finestra.
+    const centro = () => f.app.evaluate(async ({ BrowserWindow }) => {
+      const img = await BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents.capturePage();
+      const { width, height } = img.getSize();
+      return [...img.toBitmap().subarray((Math.floor(height / 2) * width + Math.floor(width / 2)) * 4).subarray(0, 3)];
+    });
+    await expect.poll(async () => Math.min(...await centro()), { timeout: 1_500 }).toBeGreaterThan(250);
+    expect([q.top, q.w]).toEqual([d.area.y, d.area.width]);
+    // La pagina è arrivata: niente foto, e il suo bianco.
+    await expect.poll(foto, { timeout: 15_000 }).toBeNull();
+    expect(await sfondo(ferme[0])).toBe('#ffffff');
+    expect(await sullaScheda(f.app, ferme[0], 'document.querySelector("h1").textContent')).toContain('pagina');
+    // Lasciata prima che arrivi: la foto non resta sotto un'altra scheda.
+    await davanti(ferme[1]);
+    await expect.poll(foto, { timeout: 1_500 }).not.toBeNull();
+    await davanti(ferme[0]);
+    await expect.poll(foto, { timeout: 1_500 }).toBeNull();
+    expect(await sfondo(ferme[1])).toBe('#ffffff');
+  } finally { await f.chiudi(); await srv.chiudi(); }
 });
 
 test('spento, nessuna scheda riposa', async () => {

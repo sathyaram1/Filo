@@ -242,8 +242,9 @@ class RiposoSchede {
     if (this._maybeBlockNavigation(tab, tab.url)) return Promise.resolve(false);
     tab._gestoFiloAt = Date.now();
     tab.loading = true;
+    tab._risvegliata = true;
     return new Promise((fatto) => {
-      const fine = () => { clearTimeout(tetto); try { wc.removeListener('did-stop-loading', fine); } catch (_) {} fatto(true); };
+      const fine = () => { clearTimeout(tetto); tab._risvegliata = false; try { wc.removeListener('did-stop-loading', fine); } catch (_) {} fatto(true); };
       const tetto = setTimeout(fine, RISVEGLIO_TETTO_MS);
       wc.once('did-stop-loading', fine);
       const video = tab._videoAMeta;

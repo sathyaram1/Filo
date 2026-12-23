@@ -156,6 +156,8 @@ contextBridge.exposeInMainWorld('filoShell', {
     ipcRenderer.on('shell:toast', wrapped);
     return () => ipcRenderer.removeListener('shell:toast', wrapped);
   },
+  // La foto da tenere sotto una scheda che si ricarica: { src, area }, o null per toglierla.
+  onFotoScheda: (fn) => ipcRenderer.on('shell:foto-scheda', (_event, dati) => { try { fn(dati); } catch (_) {} }),
   // #1619 — un tono suonato dalla chat («fammi sentire la suoneria»): la shell ha SN_SOUNDS, come le notifiche.
   onSuona: (fn) => {
     const wrapped = (_event, info) => { try { fn(info); } catch (_) {} };

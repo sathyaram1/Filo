@@ -16,6 +16,7 @@ require('../../shared/tasti');
 const { indiceSaltoScheda, comandoNavigazione, comandoNavigazioneFuoriDalCampo } = globalThis.SN_TASTI;
 const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuovaScheda');
 const ZoomPerSito = require('./zoomPerSito');
+const FotoAlRitorno = require('./fotoAlRitorno');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
 class AttivazioneSchede {
@@ -52,6 +53,9 @@ class AttivazioneSchede {
     if (Number.isFinite(vista)) TempiRisposta.misura('cambio', tab.view.webContents, now - vista, { incognito: this.incognito });
     // Dopo layout(): la pagina si carica con le misure della scheda davanti.
     if (tab._rinviata && !this.codaRiapertura.subito(tab)) this._caricaRinviata(tab);
+    if (cambiata) { this._togliFoto?.(); this._togliFoto = null; }
+    // Anche svegliata dal puntatore un attimo prima: finché carica, al suo posto c'è il bianco.
+    if (cambiata && (tab._riposa || (tab._risvegliata && tab.loading))) this._togliFoto = FotoAlRitorno.mostra(this.win, tab, this.anteprime.get(id));
     if (tab._riposa) this.sveglia(tab);
     tab._vistaDavanti = true;
     this._tastieraAllaSchedaAttiva();

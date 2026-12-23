@@ -9,6 +9,8 @@ const SFONDO_FINESTRA_INCOGNITO = '#1f1b2e';
 let impostazioni = null;
 let temaDiSistemaSeguito = false;
 const viste = new Set();
+const TRASPARENTE = '#00000000';
+const scoperte = new WeakSet();
 
 function nativeTheme() {
   try { return require('electron').nativeTheme; } catch (_) { return null; }
@@ -51,9 +53,15 @@ function applica(view) {
   if (!wc || wc.isDestroyed()) { viste.delete(view); return; }
   let url = '';
   try { url = wc.getURL(); } catch (_) {}
-  const c = coloreDellaVista(url);
+  const c = scoperte.has(view) ? TRASPARENTE : coloreDellaVista(url);
   if (view._filoSfondo === c) return;
   try { view.setBackgroundColor(c); view._filoSfondo = c; } catch (_) {}
+}
+
+// Lascia vedere cosa la shell disegna sotto la vista, finché la pagina non ha disegnato (tabs/fotoAlRitorno.js).
+function scopri(view, si) {
+  if (si) scoperte.add(view); else scoperte.delete(view);
+  applica(view);
 }
 
 // Ogni vista di una scheda passa di qui alla nascita: prende il colore e lo cambia a ogni pagina che si apre in lei.
@@ -110,6 +118,6 @@ function ascolta(cancello) {
 }
 
 module.exports = {
-  ascolta, segui, vesti, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
+  ascolta, segui, vesti, scopri, colore, coloreDellaVista, coloreDellaFinestra, temaRisolto, perLaPagina, SFONDO_SITI,
   SFONDO_FINESTRA_INCOGNITO,
 };
