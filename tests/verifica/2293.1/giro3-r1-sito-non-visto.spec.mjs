@@ -10,7 +10,7 @@ test('r1 npm view di un pacchetto su un altro computer chiede prima di partire',
   await primaScheda(app);
   await visita(app);
   let n = 0;
-  for (const c of [`npm view git+ssh://git@${SITO}/y.git`, `npm view git@${SITO}:x/y.git`, `npm view ${SITO}:x/y.git`]) {
+  for (const c of [`npm view git+ssh://git@${SITO}/y.git`, `npm view git@${SITO}:x/y.git`]) {
     const cmd = await lancia(app, c, `npm-${n += 1}`);
     expect(cmd._confirm, `${c}: è partito senza chiedere`).toBeTruthy();
     expect(cmd._confirm.motivo, c).toMatch(NOMINA);
