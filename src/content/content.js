@@ -3050,6 +3050,27 @@
   function aspettoDelMenu() {
     return self.SN_CONST?.opzioniMenuIcone ? self.SN_CONST.opzioniMenuIcone(settings && settings.menuIcone) : {};
   }
+  // Il colore su cui poggia l'elemento: il velo che lo sbiadisce in anteprima è di quel colore (#2556).
+  function coloreSotto(target) {
+    try {
+      for (let el = target && target.nodeType === 1 ? target.parentElement : null; el; el = el.parentElement) {
+        const c = getComputedStyle(el).backgroundColor;
+        const alfa = /^rgba\(/.test(c) ? Number(c.split(',')[3]?.replace(')', '')) : /^rgb\(/.test(c) ? 1 : 0;
+        if (alfa >= 0.5) return c;
+      }
+      const s = getComputedStyle(document.documentElement).colorScheme || '';
+      const scuro = /dark/.test(s) && (!/light/.test(s) || matchMedia('(prefers-color-scheme: dark)').matches);
+      return scuro ? 'rgb(18, 18, 18)' : 'rgb(255, 255, 255)';
+    } catch (_) { return ''; }
+  }
+  // «Altro» nel menu di un'icona: la chat si apre con quell'azione come contesto. Senza Aiuto la voce non c'è.
+  function chiediDellAzione() {
+    if (!aiutoAcceso()) return null;
+    return ({ nome = '', oggetto = '', spiegazione = '' } = {}) => {
+      const intero = [nome, oggetto].filter(Boolean).join(' ');
+      chiediAiuto({ riferimento: { titolo: intero || 'Azione', testo: `Azione «${intero}» del tasto destro. ${spiegazione}`.trim() } });
+    };
+  }
 
 
   let lastMouseEvent = { clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 };
