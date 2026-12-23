@@ -639,6 +639,16 @@ test('una domanda qualsiasi all’Aiuto, con l’immagine ripetitiva visibile: F
   await chat.locator('#sendBtn').click();
   expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
   await expect(chat.locator('.dash-bubble-filo').first()).toBeVisible({ timeout: 20_000 });
+
+  // Le etichette delle immagini visibili le legge solo il pannello dell'Aiuto.
+  await shell.evaluate(async () => window.filoShell.tabs.help((await window.filoShell.tabs.snapshot()).activeId));
+  const aiuto = await paginaDellAiuto(app, page);
+  await aiuto.waitForSelector('.sn-sidebar-input textarea', { timeout: 8000 });
+  await aiuto.fill('.sn-sidebar-input textarea', 'riassumi il paragrafo');
+  await aiuto.press('.sn-sidebar-input textarea', 'Enter');
+  expect(await rispostaPiuLenta(app)).toBeLessThan(1000);
+  await expect.poll(() => app.evaluate(() => globalThis.__turniOrigine.some((t) => t.includes('"role":"system"') && t.includes('riassumi il paragrafo'))),
+    { timeout: 20_000, message: 'la domanda non è arrivata al modello' }).toBe(true);
 });
 
 // Il download per conto della scheda usa i cookie dell'utente: restituisce solo immagini.
