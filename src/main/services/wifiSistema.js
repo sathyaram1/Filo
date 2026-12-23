@@ -471,6 +471,7 @@ const scansioneWindows = (lista) => (elencoPs(lista) || []).filter((v) => v && t
   ...(typeof v.Profilo === 'string' && v.Profilo ? { profilo: v.Profilo } : {}), ...bandeDa(String(v.Mhz || '').split(',').map(bandaDaMhz)),
 }));
 const bandaDaMhz = (v) => require('./retiWifi').bandaDaMhz(v);
+const segnaleDa = (v) => require('./retiWifi').segnaleDa(v);
 const bandeDa = (l) => { const bande = l.filter(Boolean); return bande.length ? { bande } : {}; };
 
 // nmcli: SECURITY vuoto è una rete aperta; «WPA2 802.1X» è aziendale.
