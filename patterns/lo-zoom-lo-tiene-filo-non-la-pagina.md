@@ -76,9 +76,14 @@ dove il sito non arriva, o ci arriva solo per chiedere:
   (#2815.2): rimaste indietro, ci saltavano al primo collegamento. Quali pagine
   hanno la memoria (solo http e https) lo decide `ospiteDelSito`, per chi annota
   e per chi rimette. L'annullo dal filo con le schede del sito chiuse rimette la
-  memoria. Le finestre normali ne condividono una, ogni incognito ha la sua; dura finché
-  Filo resta aperto, come promette la voce `page-zoom` delle capacità. Non si
-  scrive lo zoom dal main con `wc.setZoomLevel`, nemmeno per la scheda
+  memoria. Le finestre normali ne condividono una, ogni incognito ha la sua.
+  Quella normale resta sul disco (`ZOOM_SITI`, decisione dell'owner D-353), solo
+  coi siti lontani dal 100%: uno che non c'è si apre già alla dimensione reale.
+  Lo zoom di un sito vive finché la cronologia ha una sua pagina: la
+  cancellazione che toglie l'ultima, da qualunque strada (passano tutte da
+  `cancella` in `ilFilo.js`), toglie la voce e riporta al 100% le sue schede
+  aperte, come Chrome; un backup non la riporta se la cronologia non ha pagine
+  del sito (`rileggi`). Non si scrive lo zoom dal main con `wc.setZoomLevel`, nemmeno per la scheda
   duplicata o riaperta (anche lei passa da `filo:zoom-ricordato`): su un
   documento senza zoom temporaneo cambia la memoria di Chromium e muove tutte
   le schede del sito. Il livello salvato con una scheda riaperta o duplicata
