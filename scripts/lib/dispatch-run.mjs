@@ -526,7 +526,7 @@ function positionOnBranch(bucket) {
   const state = withCheckpoint(base, res.head, `${bucket.role}:checkout`);
   writeState(state);
   // Esposta alla guardia fuori sessione (.claude/hooks/branch-guard.sh).
-  writeExpectation(ROOT, { branch, id: bucket.id });
+  writeExpectation(ROOT, { branch, id: bucket.id, tentativi: ramiDellaRipartenza(bucket.ripartenza) });
   bucket.branch = branch;
   bucket.state = state;
   return { ok: true, branch };
