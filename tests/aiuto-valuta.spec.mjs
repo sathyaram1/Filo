@@ -305,10 +305,13 @@ async function dueCampi({ app, openTab, testServer }, ordine) {
     await expect(page.locator('#vuoto')).toHaveValue('In montagna con i miei amici.');
     await expect(page.locator('#ta')).toHaveValue('Al lago con i miei amici.');
     await expect(A.locator('.sn-sidebar-log-intera')).toHaveCount(0);
-  };
 }
-test('«Valuta» su due campi: ogni parere sta sotto la sua richiesta e corregge il suo campo', dueCampi(['uno', 'due']));
-test('«Valuta» su due campi: lo stesso se arriva prima il parere sul secondo', dueCampi(['due', 'uno']));
+test('«Valuta» su due campi: ogni parere sta sotto la sua richiesta e corregge il suo campo', async ({ app, openTab, testServer }) => {
+  await dueCampi({ app, openTab, testServer }, ['uno', 'due']);
+});
+test('«Valuta» su due campi: lo stesso se arriva prima il parere sul secondo', async ({ app, openTab, testServer }) => {
+  await dueCampi({ app, openTab, testServer }, ['due', 'uno']);
+});
 
 test('una domanda scritta mentre il parere arriva porta con sé il testo del campo', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
