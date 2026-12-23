@@ -711,11 +711,12 @@ async function handleStream({ action, payload, origin, onDelta, onMeta, onReset,
   }
 
   const voce = voceDelTurno(History);
+  const { timing, mark, fine } = cronometro();
   let result;
   try {
     result = await Gate.stream({
       action, settings, messages, signal, onCostoTardivo: voce.costo,
-      onDelta: (delta) => { if (onDelta) onDelta(delta); },
+      onDelta: (delta) => { mark('firstTextMs'); if (onDelta) onDelta(delta); },
       // Provider caduto dopo i primi delta: il renderer butta il parziale prima del ripiego.
       onReset: (info) => { if (onReset) onReset(info); },
     });
