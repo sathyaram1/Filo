@@ -548,6 +548,11 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
     for (const [id, r] of esito.rifiutate) console.warn('[Filo] scorciatoia non salvata', id, r && r.tipo);
     partial = { ...partial, scorciatoie: esito.valori };
   }
+  if (partial && partial.combinazioni && typeof partial.combinazioni === 'object' && globalThis.SN_COMBINAZIONI) {
+    const esito = globalThis.SN_COMBINAZIONI.daScrivere(partial.combinazioni, (await Storage.getSettings())?.combinazioni);
+    for (const [id, r] of esito.rifiutate) console.warn('[Filo] combinazione non salvata', id, r && r.tipo);
+    partial = { ...partial, combinazioni: esito.valori };
+  }
   // La chiave OpenRouter propria si mette e si toglie da due posti
   // (Impostazioni e pagina Crediti, #629): se cambia, il rifiuto registrato
   // per quella di prima non vale più, e la pagina Crediti aperta accanto si
