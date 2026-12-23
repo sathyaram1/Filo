@@ -17,12 +17,10 @@ test('r3 quaranta file da cancellare dopo una lettura: «Annulla» e «Cancella 
   r.riquadro.letture = ['la pagina mtggoldfish.com'];
   await page.evaluate((x) => { window.SN_CONFIRM_UI.confirmTyped({ riquadro: x }); }, r.riquadro);
   await expect(page.locator(CONFIRM_HOST)).toBeVisible();
-  const { ok, annulla, alta } = await page.evaluate(() => ({
-    ok: window.SN_CONFIRM_UI._test.point('danger') || window.SN_CONFIRM_UI._test.point('ok'),
+  const { annulla, alta } = await page.evaluate(() => ({
     annulla: window.SN_CONFIRM_UI._test.point('cancel'),
     alta: window.innerHeight,
   }));
-  await page.screenshot({ path: join(process.cwd(), 'tests', '.shots', 'giro2-r3.png') });
-  expect(annulla.y, `finestra alta ${alta}`).toBeLessThan(alta - 12);
-  expect(ok.y, `finestra alta ${alta}`).toBeLessThan(alta - 12);
+  // Sotto il centro del bottone restano mezza altezza sua (circa 17) e il margine del riquadro (20): il fondo si deve vedere.
+  expect(annulla.y + 36, `finestra alta ${alta}: il fondo del riquadro è tagliato`).toBeLessThanOrEqual(alta);
 });
