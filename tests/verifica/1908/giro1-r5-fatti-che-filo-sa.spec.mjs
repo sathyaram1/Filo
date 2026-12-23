@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r4: i fatti dello schema che Filo ha già nel registro dei cambi e nella cronologia non arrivano nel
+// Verifica #1908 giro 1, r5: i fatti dello schema che Filo ha già nel registro dei cambi e nella cronologia non arrivano nel
 // riquadro: chi ha messo il tetto e quando, da quando una protezione è accesa, quante volte hai visto il sito di cui ti fidi.
 import { test, expect } from '../../fixtures/electron.mjs';
 
