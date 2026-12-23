@@ -9,8 +9,10 @@
   } = P;
 
   // Leggono o trasformano e basta: davanti a chi spedisce, nello stesso comando, non cambiano chi riceve.
-  const FERMI = new Set([...LEVEL1, ...PS_READ, 'base64', 'xxd', 'gzip', 'gunzip', 'tar', 'zip', 'sort', 'tr', 'sed', 'jq', 'printf', 'mkdir',
+  const FERMI = new Set([...LEVEL1, ...PS_READ, 'base64', 'xxd', 'gzip', 'gunzip', 'tar', 'zip', 'sort', 'tr', 'jq', 'printf', 'mkdir',
     'cp', 'sleep', 'true']);
+  // Le opzioni con cui tar e zip lanciano un altro programma, che può mandare anche lui.
+  const ARCHIVIO_LANCIA = /^(?:-[A-Za-z]*I|-TT|--(?:to|check|use|info|new|rsh|rmt|unzip)\S*)/;
   const parole = (s) => new Set(s.split(/\s+/));
 
   // Il sito scritto in un indirizzo, anche senza `https://`; null quando il nome vero non si vede.
