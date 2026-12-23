@@ -7,9 +7,8 @@
   if (global.SN_PROPOSTA_EMAIL) return;
   if (!/^https?:$/.test(location.protocol)) return;
   const M = global.SN_CAMPI_MODULO;
-  const K = global.SN_CAMPO_CREDENZIALI;
   const chrome = global.chrome;
-  if (!M || !K || !chrome || !chrome.runtime) return;
+  if (!M || !chrome || !chrome.runtime) return;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
   const T = MSG.PROPOSTA_EMAIL || 'proposta_email';
