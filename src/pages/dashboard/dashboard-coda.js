@@ -933,6 +933,8 @@
         attesaCambi = setTimeout(() => {
           allinea().catch(() => {});
           rileggiCambi().catch(() => {});
+          // I crediti sono tornati e la giornata è stata riletta: la riga che lo negava non c'è più nel filo.
+          if (d.bubblesEl.querySelector('.dash-riflessione[data-crediti]')) ripassaPagine().catch(() => {});
         }, 120);
       });
     } catch (_) {}
