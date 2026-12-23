@@ -30,7 +30,7 @@ export function testoDelloSmistamento(op, reply = {}) {
   if (op === 'guasto') {
     const difetto = r.difetto ? `${visibile(r.difetto)} ${r.riusato ? '(riusato)' : '(aperto ora)'}` : 'il feedback del difetto';
     const fermo = r.fermo ? `${visibile(r.fermo)} lo aspetta e riparte da solo quando si fonde` : 'nessun lavoro fermo da far aspettare';
-    return `OK: guasto smistato, ${difetto}; ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
+    return `OK: smistata, ${difetto}; ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
   }
   if (op === 'doppione') {
     const di = visibile(r.di || 'la domanda viva');
@@ -41,6 +41,10 @@ export function testoDelloSmistamento(op, reply = {}) {
   if (op === 'automatica') {
     const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
     return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
+  }
+  if (op === 'consiglio') {
+    const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
+    return `OK: chiusa col consiglio, opzione ${Number.isInteger(r.scelta) ? r.scelta + 1 : '?'}${azione}. È fuori dall'elenco chiuso: l'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
   }
   if (op === 'manutentore') {
     const fermo = r.fermo ? `${visibile(r.fermo)} è in coda ma fermo, e riparte con la sua nota` : 'il lavoro va avanti con l\'opzione consigliata, e lui la controlla';
