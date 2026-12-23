@@ -474,7 +474,7 @@
     },
     DIMENTICA: {
       via: ['memoria', 'dimentica'],
-      description: 'nasconde una riga, anche del diario; per_sempre la cancella, solo se l\'utente dice «per sempre».',
+      description: 'nasconde una riga, anche del diario; per_sempre solo se l\'utente lo dice.',
       properties: { testo: S(), per_sempre: B() }, required: ['testo'],
     },
     CANCELLA_MEMORIA: {
