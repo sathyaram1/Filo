@@ -146,11 +146,41 @@ describe('npm run android:chiave', () => {
     for (const argv of [[], ['--da'], ['--boh'], ['a', 'b']]) await assert.rejects(esegui(argv, con(ghFinta()).opzioni), /^Error: Uso:/);
   });
 
-  test('la firma pubblicata: nessuna se la release non c\'è, e mai «nessuna» quando non si è potuto leggere', async () => {
-    const risposta = (stato, corpo = '') => async () => new Response(corpo, { status: stato });
-    assert.equal(await firmaPubblicata('o/r', risposta(404)), '');
-    await assert.rejects(firmaPubblicata('o/r', risposta(503)), /503/);
-    await assert.rejects(firmaPubblicata('o/r', risposta(200, '<html>')), /non si legge/);
-    assert.equal(await firmaPubblicata('o/r', risposta(200, JSON.stringify({ versione: 2, sha256: 'c'.repeat(64), firma: 'd'.repeat(64) }))), 'd'.repeat(64));
+});
+
+describe('la firma pubblicata è quella che vede chi pubblica', () => {
+  const FIRMA = 'd'.repeat(64);
+  const SUA = JSON.stringify({ versione: 5, file: 'Filo-5.apk', sha256: 'c'.repeat(64), firma: FIRMA });
+  const subito = async () => {};
+  const con5 = (allegati) => { const gh = new GitHubFinto(); gh.aggiungi({ tag: TAG, allegati, prerelease: true }); return gh; };
+  const vista = (gh) => firmaPubblicata(REPO, gh.fetch, subito);
+
+  test('nessuna se la release non c\'è; mai «nessuna» quando non si è potuto leggere', async () => {
+    assert.equal(await vista(new GitHubFinto()), '');
+    assert.equal(await vista(con5({ 'Filo-5.apk': 'x', [SCHEDA]: SUA })), FIRMA);
+    await assert.rejects(firmaPubblicata(REPO, async () => new Response('', { status: 503 }), subito), /503/);
+    await assert.rejects(firmaPubblicata(REPO, async () => { throw new Error('offline'); }, subito), /offline/);
+    await assert.rejects(vista(con5({ [SCHEDA]: '<html>' })), /non si legge/);
+  });
+
+  test('una pubblicazione ferma a metà, o la scheda tolta a mano, non fanno passare un\'altra chiave', async () => {
+    const buona = creaFirma({ bit: BIT });
+    const inArrivo = con5({ 'Filo-5.apk': 'x', [SCHEDA_IN_ARRIVO]: SUA.replace(FIRMA, leggiFirma(buona).impronta) });
+    const senzaScheda = con5({ 'Filo-5.apk': 'x' });
+    const file = join(posto(), 'copia.pem');
+    writeFileSync(file, creaFirma({ bit: BIT }));
+    for (const [gh, no] of [[inArrivo, /non è la chiave/], [senzaScheda, /non la sua scheda[\s\S]*non tocco niente/]]) {
+      const g = ghFinta();
+      await assert.rejects(esegui(['--da', file], con(g, { pubblicata: () => vista(gh) }).opzioni), no);
+      assert.deepEqual(g.segreti, {}, 'il segreto buono è stato coperto');
+      // Senza GitHub CLI il segreto non si vede: a fermare la seconda chiave resta solo ciò che è uscito.
+      const dove = posto();
+      await assert.rejects(esegui([dove], con(ghFinta({ manca: true }), { pubblicata: () => vista(gh) }).opzioni));
+      assert.deepEqual(readdirSync(dove), []);
+    }
+    writeFileSync(file, buona);
+    const g = ghFinta();
+    await esegui(['--da', file], con(g, { pubblicata: () => vista(inArrivo) }).opzioni);
+    assert.equal(g.segreti[SEGRETO], buona);
   });
 });
