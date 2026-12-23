@@ -35,15 +35,13 @@ che la sessione ha scritto), anche quando la sessione chiude senza un rilascio
 vivo o non chiude affatto. La tenuta la prova
 `functions/test/manutentore-tenuta-2337.test.js` di filo-security, che chiama
 ogni sua operazione con dati non fidati. Non scrive codice e non fonde. Scrive
-ordini che il server applica e apre feedback che le routine lavorano. Dal #2338
-(decisione dell'owner dell'08/11) approva L5 e salta un controllo di sicurezza
-bocciato sui lavori fidati a catena pulita, solo dal suo biglietto pulito; i
-workflow di filo-security, i segreti e le regole dei rami, gli ambienti e i
-prompt delle sessioni, le chiavi, i lavori a catena sporca e le sue stesse
-guardie (la prova di tenuta e le regole delle sue approvazioni, elenco dei
-riservati compreso, #2338.3) restano all'owner.
-Una regola sola su chi decide, per le quattro operazioni (L5, L4, `passa`,
-bilanci e tetto) e per i loro elenchi: il biglietto pulito del manutentore, mai
+ordini che il server applica e apre feedback che le routine lavorano. Il sì a
+una fusione ferma (L5) e il salto di un controllo di sicurezza bocciato (L4)
+restano all'owner (D-423, dicembre 2026: nessun agente fa passare da solo un
+lavoro bocciato o fermo sui file delicati; supera la decisione dell'08/11,
+#2338). Lui li legge, e un rilievo che regge lo rimanda in correzione.
+Una regola sola su chi decide, per le sue operazioni (`l4 rimanda`, `passa`,
+bilanci e tetto) e per gli elenchi: il biglietto pulito del manutentore, mai
 un biglietto sporco né una chiave. La nota di un controllo bocciato porta la
 fiducia di chi l'ha scritta: scritta da un non fidato, al manutentore arriva il
 solo fatto (numero e ramo) e su quel lavoro decide l'owner.
