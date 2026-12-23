@@ -58,9 +58,9 @@ test('la tabella decide da sola: l\'argomento che manca, il controllo locale, la
     assert.ok(c.esegui || c.primaDellaChiave);
   }
   err.length = 0;
-  assert.equal(await M.main(['toString'], { root, env: {} }), 1);
-  assert.match(err.join('\n'), /^Uso: /, 'un nome di Object non è un sottocomando');
-  assert.equal(M.controlliLocali('toString', ['toString']), '');
+  assert.equal(await M.main(['ignoto'], { root, env: {} }), 1);
+  assert.match(err.join('\n'), /^Uso: /, 'un sottocomando che non c\'è');
+  assert.equal(M.controlliLocali('toString', ['toString']), '', 'un nome di Object non è una voce della tabella');
   assert.equal(await M.main(['parallelo', 'tanti'], { root, env: {} }), 1);
   assert.match(err.join('\n'), /RIFIUTATO: parallelo vuole un intero/, 'il comando storto si dice prima della chiave');
   assert.equal(await M.main(['parallelo', '4'], { root, env: {} }), 1);
