@@ -685,6 +685,8 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
       token, soglia: tettiChat.soglia, base: l.base, turno: l.turno, tokenTratto: ultimoUso != null ? l.tokenTratto || 0 : 0,
       ultimoUso, cacheMs: ContestoFilo.durataMs(tettiChat.cache),
     });
+    // Una compattazione dura secondi: un comando non li aspetta, la fa il turno dopo.
+    if (motivo && round === 1 && await comando.arriva()) return;
     if (motivo && compattazioniNelTurno < 2) {
       compattazioniNelTurno++;
       let r = null;
