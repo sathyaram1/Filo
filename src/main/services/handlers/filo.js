@@ -173,6 +173,10 @@ module.exports = function register(on, ctx) {
     const ids = (Array.isArray(msg.ids) ? msg.ids : []).map(String);
     return { ok: true, eventi: await Registro.leggi(ids) };
   }));
+  on(MSG.CAMBI_DA_QUANDO, soloDaFilo(async (msg) => {
+    const c = await Registro.daQuando(String((msg && msg.percorso) || ''));
+    return { ok: true, ts: c ? c.ts : null };
+  }));
   on(MSG.CAMBI_ANNULLA, soloDaFilo(async (msg) => {
     const id = String((msg && msg.id) || '').trim();
     if (!id) return { ok: false, error: 'manca il cambio' };
