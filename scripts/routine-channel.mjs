@@ -94,7 +94,7 @@
 //
 //   node scripts/routine-channel.mjs deliver <biglietto> <intento> [--campo valore …]
 //       → consegna una decisione. Intenti: verdict, fixed, secaudit, status,
-//         note, feedback, domanda, piano; su fixed il correttore aggiunge `--motivo "…"`
+//         note, feedback, domanda, piano, pagina; su fixed il correttore aggiunge `--motivo "…"`
 //         (la forma di --record-fixed). Exit 0 = accettata, 4 = RIFIUTATA dal server (non
 //         ripiegare: il server ha guardato e ha detto no), 3 = guasto.
 //         `--notes "…"` è il report per l'owner (il server lo cifra: nessuno
