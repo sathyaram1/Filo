@@ -68,6 +68,8 @@
         menuIconeColonne: 'menuIcone.colonne',
         menuIconeNome: 'menuIcone.nome',
         menuIconeChiusura: 'menuIcone.chiusura',
+        menuIconeOrdineUso: 'menuIcone.ordineUso',
+        menuIconeAnteprima: 'menuIcone.anteprimaMs',
         tastieraDisposizione: 'tastieraSchermo.disposizione',
         tastieraTasto: 'tastieraSchermo.tasto',
         tastieraOpacita: 'tastieraSchermo.opacita',
