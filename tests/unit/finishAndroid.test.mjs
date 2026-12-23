@@ -8,6 +8,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { finish, repoFinto, verificato } from '../helpers/repoDelFinish.mjs';
+import { MINUTI_PREPARA_ANDROID } from '../../scripts/lib/tetto-controlli.mjs';
 
 /** Segna ogni comando ricevuto in un file fuori dal repo; esce rosso su quello che `rosso.txt` nomina. */
 const strumentoFinto = "import { appendFileSync, existsSync, readFileSync } from 'node:fs';\n"
