@@ -72,7 +72,7 @@ echo 'BUILD SUCCESSFUL'
 `);
     chmodSync(join(java, 'bin', 'java'), 0o755);
     const r = spawnSync(process.execPath, [join(ROOT, 'scripts', 'android.mjs'), 'prepara'], {
-      encoding: 'utf8', timeout: 100000, env: { ...process.env, JAVA_HOME: java, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa },
+      encoding: 'utf8', timeout: tempo, env: { ...process.env, JAVA_HOME: java, ANDROID_HOME: sdk, GRADLE_USER_HOME: casa },
     });
     return { codice: r.status, uscita: `${r.stdout}${r.stderr}` };
   } finally {
