@@ -13,7 +13,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { PLUGIN_403, PLUGIN_429, PLUGIN_INESISTENTE, PLUGIN_RETE_GIU, USCITA_429 } from '../helpers/androidFinto.mjs';
 import { RIGENERABILI } from '../../scripts/pulisci-disco.mjs';
 import {
-  cartellaSdk, completaImpronte, cosaManca, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
+  PAUSA_MASSIMA_S, cartellaSdk, completaImpronte, improntaDelProgetto, leggiTelefoni, leggiVersioni, pacchettiSdk, pausaDopo, perche, proveAndroid, senzaTelefono,
 } from '../../scripts/lib/android.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
