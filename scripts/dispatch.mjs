@@ -102,6 +102,7 @@ export * from './lib/dispatch-stato.mjs';
 export * from './lib/dispatch-payload.mjs';
 export * from './lib/dispatch-git.mjs';
 export * from './lib/dispatch-record.mjs';
+export * from './lib/dispatch-disegno.mjs';
 export * from './lib/dispatch-run.mjs';
 
 // ─── CLI ──────────────────────────────────────────────────────────────────────
