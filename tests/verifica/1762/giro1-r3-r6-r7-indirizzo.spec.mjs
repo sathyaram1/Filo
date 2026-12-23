@@ -52,12 +52,15 @@ test('r7 la provincia scelta si scrive nella tendina coi nomi interi, o Filo dic
   await riempi(app, { indirizzi: [ANNA] });
   const spia = await spiaAvvisiDellaBarra(app);
   const page = await testServer.openReady(openTab, pag(`${NOMI}${VIA}${LUOGO}<p><label>Provincia <select id="r" name="provincia"><option value="">Scegli</option><option value="12">Milano</option><option value="13">Forlì-Cesena</option></select></label></p>`));
-  await scegli(app, page, '#v');
-  await expect(page.locator('#v')).toHaveValue('Via Roma 1');
-  await page.evaluate(() => document.activeElement.blur());
-  await page.focus('#c');
-  await page.keyboard.press('Tab');
-  await expect.poll(async () => (await righe(app))?.testi?.length || 0, { timeout: 8000 }).toBeGreaterThan(0);
-  await tasto(app, 'Down'); await page.waitForTimeout(200); await tasto(app, 'Return');
+  // Scelta una voce, la proposta passa da sola al campo dopo: Invio la accetta, fino alla tendina.
+  await scegli(app, page, '#n');
+  let vista = false;
+  for (let i = 0; i < 9 && !vista; i++) {
+    await page.waitForTimeout(700);
+    vista = await page.evaluate(() => document.activeElement.id === 'r') && !!(await righe(app));
+    await tasto(app, 'Return');
+  }
+  expect(vista, 'la proposta è arrivata sulla tendina').toBe(true);
+  await expect(page.locator('#c')).toHaveValue('Forlì');
   await expect.poll(async () => (await page.locator('#r').inputValue()) === '13' || (await spia.testi()).length > 0, { timeout: 5000 }).toBe(true);
 });
