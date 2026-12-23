@@ -193,7 +193,7 @@
     try { r = await chrome.runtime.sendMessage(msg); } catch (_) {}
     for (const name of nomi) if (tokenInViaggio.get(name) === giro) tokenInViaggio.delete(name);
     if (r && r.ok && r.settings) riallineaToken(r.settings.themeTokens);
-    if (caselle.aggiornata('token', biglietto)) flashSaved('tokenSavedHint');
+    if (caselle.aggiornata('token', biglietto)) flashSaved(soloIcone ? 'iconeSavedHint' : 'tokenSavedHint');
   }
 
   // Un aggiornamento arrivato da altrove: si ridisegnano i token che l'utente
