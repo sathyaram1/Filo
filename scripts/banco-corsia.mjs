@@ -1,7 +1,9 @@
 // Il banco della corsia veloce (#3178): le domande VERE del catalogo (src/shared/corsiaVeloce.js) sui casi etichettati
 // di scripts/lib/casi-corsia.json, a uno o più modelli a decisioni via OpenRouter. Chiama modelli veri: si lancia a
 // richiesta, mai fra le prove. Stampa e non scrive niente. Chi cambia il catalogo lo rilancia e mette l'esito nel report.
-// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]
+// Le domande sul turno (#3269, src/shared/domandeTurno.js) viaggiano nella stessa chiamata e hanno i casi loro. `--parole`
+// prova un modello linguistico sulle famiglie, come fa la chat quando il classificatore non c'è.
+// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95] [--parole <modello>]
 
 import fs from 'node:fs';
 import path from 'node:path';
