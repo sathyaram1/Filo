@@ -212,13 +212,18 @@ describe('come la lancia la pubblicazione', () => {
     const righe = [];
     const log = console.log;
     console.log = (t) => righe.push(String(t));
+    const allarmi = [];
+    const allarme = async (...a) => { allarmi.push(a); };
     try {
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url }), 0);
-      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: 'http://127.0.0.1:9/releaseNovita' }), 0);
-      assert.equal(await main([TOP.version], { cwd: dir, env: {}, url: s.url }), 0);
-      assert.equal(await main(['vecchia'], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: ' p\n' }, url: s.url, allarme }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: 'http://127.0.0.1:9/releaseNovita', allarme }), 0);
+      assert.equal(await main([TOP.version], { cwd: dir, env: {}, url: s.url, allarme }), 0);
+      assert.equal(await main(['vecchia'], { cwd: dir, env: { FILO_BUILD_PASSPHRASE: 'p' }, url: s.url, allarme }), 0);
     } finally { console.log = log; await s.chiudi(); }
     try {
+      assert.deepEqual(s.corpi, [{ passphrase: 'p', versione: TOP.version }], 'gli spazi ai bordi della parola non la rendono sbagliata (#3487)');
+      assert.equal(allarmi.length, 4, 'ogni guasto apre un allarme');
+      for (const [, testo, chiavi] of allarmi) { assert.deepEqual(chiavi, [CHIAVE_ALLARME]); assert.match(testo, /punti scelti dal redattore/); }
       assert.equal(readFileSync(join(dir, 'src', 'shared', 'patchNotes.js'), 'utf8'), SORGENTE);
       assert.equal(righe.length, 4);
       for (const r of righe) assert.match(r, /^::warning::novità: .*Escono le righe dei worker\.$/);
