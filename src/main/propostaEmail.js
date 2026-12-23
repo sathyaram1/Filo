@@ -270,6 +270,7 @@ class PropostaEmail {
     if (!vista) return;
     const c = this.c;
     const s = this._stato();
+    if (this.mostrata && c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     const chiave = JSON.stringify(s);
     if (chiave !== this.inviato && this.pronta) {
       this.inviato = chiave;
