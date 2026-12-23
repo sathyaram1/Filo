@@ -115,8 +115,8 @@
   function confini(tutto, pos, fine) {
     const [prima, dopo] = [tutto.charAt(pos - 1), tutto.charAt(fine)];
     return {
-      sinistra: !/[\p{L}\p{M}]$/u.test(prima) || (/\p{Ll}$/u.test(prima) && /^\p{Lu}/u.test(tutto.slice(pos))),
-      destra: !/^\p{L}/u.test(dopo) || (/\p{Ll}$/u.test(tutto.slice(pos, fine)) && /^\p{Lu}/u.test(dopo)),
+      sinistra: !/[\p{L}\p{M}]/u.test(prima) || (/\p{Ll}/u.test(prima) && /\p{Lu}/u.test(tutto.charAt(pos))),
+      destra: !/\p{L}/u.test(dopo) || (/\p{Ll}/u.test(tutto.charAt(fine - 1)) && /\p{Lu}/u.test(dopo)),
     };
   }
 
