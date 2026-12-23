@@ -116,7 +116,7 @@ test('usare: i tasti insieme partono subito, anche in un campo, e la pagina non 
   const a = C.ascolto({ esplicita: PC });
   const v = voci({ copy: 'Alt+J' });
   assert.deepEqual(a.tasto(main('j', { alt: true }), { voci: v, nelCampo: true }), { prendi: true, azione: 'copy' });
-  assert.equal(a.tasto(main('j'), { voci: v, nelCampo: false }).prendi, PC);
+  assert.equal(a.tasto(main('j'), { voci: v, nelCampo: false }).prendi, false);
 });
 
 test('usare: una sequenza di lettere scatta fuori dai campi, e in un campo non tocca niente', () => {
