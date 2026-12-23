@@ -8,7 +8,7 @@
   const partite = new Map();
 
   const O = () => global.SN_ORDINE_HOST;
-  const router = () => global.SN_PROVIDER_OPENROUTER;
+  const gate = () => global.SN_MODEL_GATE;
 
   // Con la chiave propria la lista di esclusione può essere più corta. Quale chiave paga si sa solo all'invio, e lì
   // `providerBlock` rifà il taglio con la lista giusta: qui passa chi è ammesso almeno per una.
