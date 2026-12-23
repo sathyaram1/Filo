@@ -1043,6 +1043,13 @@
     return entry.hosts || entry.pending;
   }
 
+  // Lo stesso elenco senza aspettarlo: null se non è ancora letto, e intanto la lettura parte (non con `soloMemoria`).
+  function hostGiaLetti({ apiKey, model, soloMemoria = false } = {}) {
+    if (!soloMemoria) modelHosts({ apiKey, model }).catch(() => {});
+    const hit = hostsCache.get(String(model == null ? '' : model).trim());
+    return (hit && hit.hosts) || null;
+  }
+
   // Gli host che dichiarano la ritenzione zero, dal catalogo del router: Map(id → [{ name, tag }]) o null se non si sa.
   // Serve dove il corpo non basta: l'audio, che ignora il blocco `provider`, e il perché di un «nessun host».
   const ZDR_ENDPOINT = `${MODELS_ENDPOINT.replace(/\/models$/, '')}/endpoints/zdr`;
