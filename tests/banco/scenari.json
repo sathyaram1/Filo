@@ -2,6 +2,9 @@
   "messaggiDelTempo": [
     "shell:rettangoli-schede",
     "filo:message/sistema_stato",
+    "filo:message/precarico_stato",
+    "filo:message/precarico_giudica",
+    "filo:tempi",
     "filo:message/wallet_saldo_prepara",
     "filo:message/tab_dominant_color",
     "avvisi:stato",
@@ -12,6 +15,12 @@
     {
       "nome": "avvio",
       "descrizione": "Dall'avvio alla home visibile, col profilo pieno",
+      "gesto": [{ "passo": "avvio" }]
+    },
+    {
+      "nome": "avvio-di-ogni-giorno",
+      "descrizione": "Lo stesso avvio con un profilo che questo Filo ha già aperto: il codice è già compilato",
+      "vissuto": true,
       "gesto": [{ "passo": "avvio" }]
     },
     {
@@ -45,6 +54,7 @@
     {
       "nome": "gestione",
       "descrizione": "Apertura della Gestione con tremila feedback, fino alla lista intera",
+      "effetto": ".mg-item-title",
       "prima": [{ "passo": "avvio" }, { "passo": "gestioneFinta", "feedback": 3000 }],
       "gesto": [
         { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
@@ -54,6 +64,7 @@
     {
       "nome": "gestione-ordinamento",
       "descrizione": "In Gestione, il menu dell'ordinamento aperto e chiuso con un clic fuori, a lista ferma",
+      "effetto": ".mg-ctxmenu",
       "prima": [
         { "passo": "avvio" },
         { "passo": "gestioneFinta", "feedback": 3000 },
@@ -110,6 +121,12 @@
       "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
     },
     {
+      "nome": "cambio-scheda-mirata",
+      "descrizione": "Un'altra linguetta come fa l'utente: il puntatore ci si ferma sopra, e un attimo dopo il clic",
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraScheda", "indice": 3 }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
       "nome": "chiusura-scheda",
       "descrizione": "La croce di una scheda aperta, fino alla scheda accanto",
       "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 4 }],
@@ -132,6 +149,101 @@
       "descrizione": "Invio in chat dalla home fino all'interfaccia pronta, con un modello finto",
       "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }],
       "gesto": [{ "passo": "chat", "testo": "Come sta andando?" }]
+    },
+    {
+      "nome": "chat-scritta",
+      "descrizione": "L'invio di un messaggio scritto a mano nella home, al ritmo di una persona: chat incolla e manda nello stesso istante",
+      "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }, { "passo": "scrivi", "testo": "Come sta andando?", "ritmo": 90 }],
+      "gesto": [{ "passo": "chat", "testo": "" }]
+    },
+    {
+      "nome": "scheda-nuova-in-riserva",
+      "descrizione": "Il più delle schede come lo vede l'utente: la home già pronta in riserva, che le altre prove spengono",
+      "ambiente": { "FILO_RISERVA_NUOVA_SCHEDA": "1" },
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "schedaNuova" }]
+    },
+    {
+      "nome": "download-dal-menu",
+      "descrizione": "Download scelto dal menu App come fa l'utente: il puntatore si ferma sulla voce, e un attimo dopo il clic",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "voce": "Download" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Download", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
+    },
+    {
+      "nome": "impostazioni-dal-menu",
+      "descrizione": "Preferenze scelte dal menu Impostazioni come fa l'utente",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "tasto": "nav-settings", "voce": "Preferenze" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Preferenze", "indirizzo": "filo://preferences/preferences.html", "pronta": "#sec-lettura" }]
+    },
+    {
+      "nome": "cronologia-dal-menu",
+      "descrizione": "Cronologia scelta dal tasto destro su Memorie, nella barra laterale",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "icona": "history", "voce": "Cronologia AI" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Cronologia AI", "indirizzo": "filo://history/history.html", "pronta": ".sn-history-item" }]
+    },
+    {
+      "nome": "cambio-scheda-in-riapertura",
+      "descrizione": "Clic su un'altra linguetta mentre Filo sta ancora riaprendo le altre: i conteggi hanno una fascia",
+      "subito": true,
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 3 }]
+    },
+    {
+      "nome": "scorrimento",
+      "descrizione": "Una pagina lunga scorsa con la rotella",
+      "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 1 }, { "passo": "vai", "percorso": "/lunga" }],
+      "gesto": [{ "passo": "scorriMisurato", "scatti": 60 }]
+    },
+    {
+      "nome": "scrittura-home",
+      "descrizione": "Una frase scritta nella casella della home",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "scriviMisurato", "testo": "che tempo fa domani a torino" }]
+    },
+    {
+      "nome": "scrittura-chat",
+      "descrizione": "Una frase scritta nella chat dopo una risposta",
+      "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }, { "passo": "chat", "testo": "Come sta andando?" }],
+      "gesto": [{ "passo": "scriviMisurato", "testo": "e poi raccontami il resto" }]
+    },
+    {
+      "nome": "scrittura-editor",
+      "descrizione": "Una frase scritta in fondo a un foglio lungo dell'editor",
+      "prima": [
+        { "passo": "avvio" },
+        { "passo": "apri", "indirizzo": "filo://editor/editor.html", "pronta": "#doc" },
+        { "passo": "foglioPieno", "paragrafi": 120 }
+      ],
+      "gesto": [{ "passo": "scriviMisurato", "selettore": "#doc > :last-child", "testo": "una frase nuova in fondo" }]
+    },
+    {
+      "nome": "editor",
+      "descrizione": "Apertura dell'editor",
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://editor/editor.html", "pronta": "#doc" }]
+    },
+    {
+      "nome": "aperto-da-ore",
+      "descrizione": "Quaranta schede usate a lungo, poi un cambio di scheda: conta anche la memoria",
+      "prima": [{ "passo": "avvio" }, { "passo": "usoLungo", "schede": 20, "giri": 2 }, { "passo": "passanoLeOre", "minuti": 10 }],
+      "gesto": [{ "passo": "cambiaScheda", "indice": 5 }]
+    },
+    {
+      "nome": "controllo-collegamento",
+      "descrizione": "Di controllo, non guida le modifiche: un collegamento seguito in una pagina web",
+      "controllo": true,
+      "prima": [{ "passo": "avvio" }, { "passo": "cambiaScheda", "indice": 2 }],
+      "gesto": [{ "passo": "seguiCollegamento" }]
+    },
+    {
+      "nome": "controllo-correttore",
+      "descrizione": "Di controllo, non guida le modifiche: apertura della pagina del correttore",
+      "controllo": true,
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "apri", "indirizzo": "filo://spellcheck/spellcheck.html", "pronta": "body *" }]
     }
   ]
 }

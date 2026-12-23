@@ -4,8 +4,8 @@
 
 Un lavoro che vuole rendere Filo più veloce o più leggero si misura col banco delle prestazioni (#3182), prima e dopo:
 il passo vale se **nessun numero peggiora oltre il rumore e almeno uno migliora**. Più veloce ma con più memoria non è
-un passo senza compromessi: lo decide chi lavora, coi numeri del banco, e il report porta la scelta in una riga
-(CLAUDE.md § Iniziativa, «Trade-off di costo»). Non è una domanda all'owner.
+un passo senza compromessi: diventa un'impostazione con la stima accanto (`filo_design.txt` § GESTIONE DEI MODELLI,
+stesso metodo) o una domanda all'owner.
 
 ## Comandi
 
@@ -22,6 +22,12 @@ un passo senza compromessi: lo decide chi lavora, coi numeri del banco, e il rep
   adesso. Serve un commit che abbia `src/main/misure.js`.
 - `npm run banco:confronta -- <prima> <dopo>`: due esiti già fatti (file, o commit con esito locale o nello storico di
   GitHub), stesse uscite. Sono corse di momenti diversi: vedi sotto perché per un passo vale `--contro`.
+- **Su Windows, da un ramo**: il lavoro «Banco» di GitHub si lancia a mano (`banco.yml`, `workflow_dispatch`) con
+  `scenari`, `contro` (di norma `origin/main`), `ripetizioni` e `parti`: gli scenari si dividono su quel numero di
+  macchine, e l'ultimo lavoro riunisce gli esiti (artefatto `banco-insieme`). I due alberi di un confronto stanno
+  sempre sulla stessa macchina.
+- `node tests/banco/profila.mjs <scenario> <cartella>`: il profilo del main e la traccia di Chromium di un gesto.
+  Prima di cambiare il codice si guarda qui dove va il tempo.
 - `npm run banco:storico -- [--giorni N]`: l'andamento per scenario su main e quale fusione ha peggiorato cosa, dalle
   righe `[registro-banco]` di `.github/workflows/banco.yml` (Windows, a ogni fusione, non blocca e non apre feedback).
 
@@ -32,6 +38,13 @@ Stanno in `tests/banco/scenari.json`: uno scenario è `prima` (non misurato) e `
 l'utente vedrebbe il suo effetto. Ogni ripetizione parte da un Filo nuovo col profilo finto di `tests/banco/profilo.mjs`
 (venti schede, trecento scaricamenti, mille voci di cronologia, sessanta conversazioni; tremila feedback finti
 cifrati davvero per la Gestione). Gli scenari non entrano nelle prove importanti né nella suite.
+
+- Il gesto parte a riapertura finita: le schede si caricano due alla volta dietro la home, e finché durano il main è
+  loro. `cambio-scheda-in-riapertura` (`subito`) misura apposta quel momento.
+- Il banco spegne la riserva della scheda nuova e la preparazione delle Impostazioni: `scheda-nuova` è il caso a
+  riserva vuota, `scheda-nuova-in-riserva` quello di chi usa Filo.
+- `controllo-collegamento`, `controllo-correttore` e `barra-laterale` non guidano le modifiche: servono a vedere se un
+  passo fatto per gli altri scenari peggiora ciò che nessuno guardava.
 
 ## I numeri
 
@@ -49,6 +62,9 @@ Le famiglie e le soglie (ripetizioni, rumore, quiete) stanno in `NUMERI`, `RIPET
   e del main. Mediana di N ripetizioni, con N che cresce finché la fascia sta sotto la soglia, fra un minimo e un
   massimo. Su una macchina carica la fascia dei tempi arriva al 20-80% e un'attesa di 100 ms in un clic non si vede;
   a macchina libera sì.
+- **Risposta** (`tests/banco/risposta.mjs`): dall'evento del mouse o del tasto, com'è arrivato alla pagina, al primo
+  frame con l'effetto. Il tempo dal gesto al frame comprende Playwright che si prepara a cliccare e interroga l'app:
+  sul cambio di scheda 330 ms su 390, che Filo non può togliere. Un effetto atteso e non visto è un errore.
 - **Memoria a riposo** dopo la raccolta: heap JS delle pagine e del main, memoria dei processi.
 
 Il rumore lo misura il banco stesso: due passate sullo stesso commit (o, con `--contro`, le ripetizioni pari e
@@ -71,6 +87,10 @@ deriva di ogni numero (la mediana dei suoi salti fra corse vicine, da quattro co
   `tests/bancoContatori.spec.mjs`.
 - Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per un tratto): con una finestra fissa
   di un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+- Uno scenario che non sta mai fermo può essere un difetto di Filo: i messaggi non deterministici del 22/12 erano le
+  schede di sfondo che chiedevano ogni 5 secondi se potevano preparare i collegamenti.
+- Da sorgente il primo uso di ogni preload lo compone (~60 ms), nel pacchetto è già composto: il passo d'avvio li
+  compone tutti prima, o quel costo cadeva nel primo tasto destro.
 - I processi si contano quando il loro numero è fermo: Chromium chiude il processo di una pagina lasciata, o ne
   prepara uno di scorta, qualche istante dopo la quiete dei messaggi.
 - Il passo d'avvio aspetta la scheda attiva: alla nascita della finestra il gestore delle schede c'è ma la scheda

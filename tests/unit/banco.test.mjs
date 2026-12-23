@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
-  NUMERI, erroriScenari, scegliScenari, dividiMessaggi, scenariSpaiati, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
+  NUMERI, erroriScenari, scegliScenari, parteDegliScenari, unisciEsiti, dividiMessaggi, scenariSpaiati, mediana, erroreRelativo, bastano, riassumiNumero, riassumiScenario,
   verdettoNumero, confronta, regolaDelPasso, testoConfronto, testoEsito, righeRegistro, leggiRegistro, storico, testoStorico,
 } from '../../scripts/lib/banco.mjs';
 
@@ -19,7 +19,7 @@ function ripetizione(over = {}, k = 0) {
   return {
     richieste: 40, byteScript: 600_000, byteCss: 120_000, messaggi: 30, nodi: 1500, layout: r(20, 0.02), stili: r(40, 0.02),
     lunghe: 0, tempoMs: r(500, 0.01), scriptMs: r(200, 0.01), mainCpuMs: r(300, 0.01), heapPagineKB: r(30_000, 0.002),
-    heapMainKB: r(40_000, 0.002), memoriaKB: r(900_000, 0.003), processi: 9, ...over,
+    heapMainKB: r(40_000, 0.002), memoriaKB: r(900_000, 0.003), memoriaPrivataKB: r(400_000, 0.003), processi: 9, ...over,
   };
 }
 const passata = (n, over, offset = 0) => Array.from({ length: n }, (_, i) => ripetizione(typeof over === 'function' ? over(i) : over, i + offset));
@@ -104,7 +104,8 @@ test('la fascia dei tempi è la più larga fra errore della mediana e distanza f
 
 test('due corse sullo stesso commit: tutto uguale, il passo non migliora niente', () => {
   const righe = confronta(esitoDa(), esitoDa());
-  assert.ok(righe.length >= NUMERI.length - 1);
+  // I numeri dei passi «Misurato» ci sono solo negli scenari che scrivono o scorrono.
+  assert.ok(righe.length >= NUMERI.length - 5);
   assert.deepEqual(righe.filter((r) => r.verdetto !== 'uguale'), []);
   assert.equal(regolaDelPasso(righe).esito, 'invariato');
 });
@@ -160,7 +161,6 @@ test('miglioramento finto con peggioramento altrove: il confronto dice che non �
   assert.equal(passo.uscita, 3);
   const testo = testoConfronto(righe, { etichettaA: 'main', etichettaB: 'ramo' });
   assert.match(testo, /Non è un passo senza compromessi/);
-  assert.match(testo, /Decidi tu, con questi numeri, e scrivi la scelta nel report: non è una domanda per l'owner/);
   assert.match(testo, /meglio\s+dal gesto al frame: 500 ms → 400 ms \(-20%\)/);
   assert.match(testo, /peggio\s+heap JS delle pagine: 29\.3 MB → 37\.1 MB/);
 });
@@ -195,7 +195,21 @@ test('il banco gira in GitHub a ogni fusione su main, su Windows, e lo storico l
   assert.doesNotMatch(yml, /contents: write|secrets\./, 'il banco non scrive nel repo e non usa segreti');
   const storicoJs = readFileSync(fileURLToPath(new URL('../../scripts/banco-storico.mjs', import.meta.url)), 'utf8');
   assert.match(storicoJs, /workflows\/banco\.yml\/runs/);
-  assert.match(storicoJs, /j\.name === 'banco'/);
+  assert.ok(storicoJs.includes("/^banco( \\(|$)/"), "lo storico legge i registri di tutte le parti");
+  assert.match(yml, /name: banco \(\$\{\{ matrix\.parte \}\}\)/);
+  assert.match(yml, /--parte \$\{\{ matrix\.parte \}\}/, 'senza la parte ogni macchina correrebbe tutto');
+});
+
+test('le parti coprono ogni scenario una volta sola, e gli esiti di più macchine tornano uno', () => {
+  const s = Array.from({ length: 19 }, (_, i) => ({ nome: `s${i}` }));
+  const parti = [1, 2, 3, 4, 5].map((i) => parteDegliScenari(s, `${i}/5`).map((x) => x.nome));
+  assert.deepEqual(parti.flat().sort(), s.map((x) => x.nome).sort());
+  assert.equal(parteDegliScenari(s, ''), s, 'senza parte: tutti');
+  const uno = { commit: 'c', durataMs: 5, scenari: { b: 1 }, guasti: { x: 'rotto' } };
+  const due = { commit: 'c', durataMs: 9, scenari: { a: 2 } };
+  assert.deepEqual(unisciEsiti([uno, due], ['a', 'b']), { commit: 'c', durataMs: 9, scenari: { a: 2, b: 1 }, guasti: { x: 'rotto' } });
+  assert.deepEqual(Object.keys(unisciEsiti([uno, due], ['a', 'b']).scenari), ['a', 'b']);
+  assert.equal(unisciEsiti([]), null);
 });
 
 test('lo storico dice l\'andamento per scenario e quale fusione ha peggiorato cosa', () => {
