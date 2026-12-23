@@ -64,7 +64,7 @@ function segnalazioneConfermataPulita(sender, action) {
   return !!scade && scade > Date.now();
 }
 
-// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google e il nome che la memoria ricorda.
+// Chi è l'utente per la rete delle segnalazioni (#1669): l'account Google, il nome che la memoria ricorda e la cartella personale.
 async function identitaDellUtente() {
   const nomi = [];
   const email = [];
