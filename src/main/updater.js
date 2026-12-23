@@ -390,8 +390,9 @@ function quandoScaricato(info) {
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
   senzaInstallatore.delete(versione);
+  const primaRitirata = R.eRitirata(stato.scaricata, stato.ritirate);
   stato.scaricata = versione;
-  regola();
+  if (primaRitirata !== R.eRitirata(versione, stato.ritirate)) regola();
   // Ritirata mentre si scaricava (#2120).
   if (R.eRitirata(versione, stato.ritirate)) {
     stato.scaricamento = null;
