@@ -1419,76 +1419,19 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     seguitoAperto = null;
   }
 
-  // Le correzioni di «Valuta» (#1449): un clic scrive la correzione nel campo valutato, un altro la toglie. Escono verso
-  // il sito, quindi passano prima dalla porta delle uscite, come il testo di un «fill» (#810).
-  async function mostraCorrezioni(afterEl, correzioni, { campo, mandato }) {
-    if (!afterEl || !campo || !correzioni.length) return;
+  // Le correzioni di «Valuta» (#1449) sotto il loro parere. Escono verso il sito, quindi passano prima dalla porta delle
+  // uscite, come il testo di un «fill» (#810).
+  async function mostraCorrezioni(afterEl, correzioni, catena) {
+    if (!afterEl || !correzioni.length) return;
     const fermi = await Promise.all(correzioni.map((c) => campoFermato(c.dopo)));
     const frase = fermi.find(Boolean);
-    if (frase) fermata(frase);
+    if (frase) fermata(frase, catena);
     const buone = correzioni.filter((_, i) => !fermi[i]);
     if (!buone.length || !afterEl.isConnected) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'sn-sidebar-correzioni';
-    for (const c of buone) wrap.appendChild(bottoneCorrezione(c, campo, Math.max(0, String(mandato || '').indexOf(c.prima))));
-    afterEl.insertAdjacentElement('afterend', wrap);
-    for (let i = 0; i < buone.length; i++) contaValuta('correzione_mostrata');
+    const mostrate = await Correzioni.mostra(afterEl, buone, catena.valutazione);
+    for (let i = 0; i < mostrate; i++) contaValuta('correzione_mostrata');
     const conv = convEl();
     if (conv) conv.scrollTop = conv.scrollHeight;
-  }
-
-  function bottoneCorrezione(c, campo, vicinoA) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'sn-sidebar-correzione';
-    const pezzo = (cls, testo) => {
-      const el = document.createElement('span');
-      el.className = cls;
-      el.textContent = testo;
-      return el;
-    };
-    const riga = pezzo('sn-sidebar-correzione-riga', '');
-    riga.append(pezzo('sn-sidebar-correzione-prima', c.prima));
-    if (c.dopo) riga.append(pezzo('sn-sidebar-correzione-freccia', '→'), pezzo('sn-sidebar-correzione-dopo', c.dopo));
-    btn.appendChild(riga);
-    if (c.perche) btn.appendChild(pezzo('sn-sidebar-correzione-perche', c.perche));
-    // Dove comincia, nel testo del campo, il pezzo scritto da questo bottone; null finché non l'ha scritto. Una
-    // correzione che toglie senza scrivere tiene il pezzo tolto e il testo che gli è rimasto attorno.
-    let scritta = null;
-    let tolto = null;
-    const stato = () => {
-      btn.classList.toggle('sn-sidebar-correzione-fatta', scritta !== null);
-      btn.setAttribute('aria-pressed', scritta !== null ? 'true' : 'false');
-      btn.title = I18n.t(scritta !== null ? 'help_correzione_togli' : 'help_correzione_applica');
-    };
-    const diLa = (chiave, ...arg) => appendActionLog(I18n.t(chiave, ...arg))?.classList.add('sn-sidebar-log-intera');
-    stato();
-    // Un clic alla volta: nello strato la risposta della pagina arriva dopo, e un secondo clic scriverebbe due volte.
-    let occupato = false;
-    btn.addEventListener('click', async (e) => {
-      if (!gestoVero(e) || occupato) return;
-      occupato = true;
-      try {
-        if (scritta === null) {
-          const r = await sostituisciNelCampo(campo, c.prima, c.dopo, vicinoA);
-          if (r.sparito) { diLa('help_correzione_sparito'); return; }
-          if (r.dove === undefined) { diLa(r.manca ? 'help_correzione_manca' : 'help_correzione_ferma', estratto(c.prima)); return; }
-          scritta = r.dove;
-          tolto = c.dopo ? null : { pezzo: r.tolto || c.prima, sx: r.sx || '', dx: r.dx || '' };
-          contaValuta('correzione_accettata');
-        } else {
-          const r = c.dopo ? await sostituisciNelCampo(campo, c.dopo, c.prima, scritta)
-            : tolto ? await rimettiNelCampo(campo, tolto.pezzo, tolto, scritta) : {};
-          if (r.sparito) { diLa('help_correzione_sparito'); return; }
-          if (r.dove === undefined) { diLa('help_correzione_non_tolta', global.SN_TASTI?.etichetta?.('Ctrl+Z') || 'Ctrl+Z'); return; }
-          vicinoA = r.dove;
-          scritta = null;
-          contaValuta('correzione_tolta');
-        }
-        stato();
-      } finally { occupato = false; }
-    });
-    return btn;
   }
 
   // L'attesa di un passo (#578.1), con le regole della chat della home (patterns/il-filo-dell-attesa.md): niente frasi
