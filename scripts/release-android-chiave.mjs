@@ -1,14 +1,16 @@
 // La firma dell'app Android, creata dall'owner sul suo PC: una copia dove vuole lui, e il segreto di GitHub.
 // Non ne crea mai una seconda: con un'altra firma i telefoni rifiutano ogni aggiornamento.
-// Regole: patterns/android-esce-in-una-release-sua.md; prove: tests/unit/androidChiave.test.mjs.
+// Regole: patterns/android-esce-in-una-release-sua.md; prove: tests/unit/androidFirma.test.mjs.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as pausa } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { AMBIENTE, SEGRETO, creaFirma, leggiFirma } from './lib/android-firma.mjs';
-import { indirizzoScheda, leggiScheda } from './lib/android-rilascio.mjs';
+import { clienteGitHub, statoPubblicato } from './lib/android-rilascio.mjs';
+import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const NOME_COPIA = 'filo-android-chiave.pem';
