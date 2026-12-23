@@ -9,7 +9,7 @@
 // Si vedeva in due modi, tutti e due dal lato dell'utente:
 //   · chiudere oggi una segnalazione vecchia non le scriveva nessuna scheda,
 //     quindi il fix non compariva in bacheca e chi l'aveva mandata non riceveva
-//     né l'annuncio né i crediti;
+//     l'annuncio;
 //   · rimettere in lavorazione un fix vecchio non gli toglieva la scheda,
 //     quindi restava in bacheca come risolto, votabile e riapribile a pagamento.
 //
