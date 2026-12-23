@@ -95,12 +95,12 @@ async function premiPlay(wc) {
 }
 
 async function premiPausa(wc) {
-  let n = 0;
-  for (const f of riquadriDi(wc)) {
-    try { n += Number(await f.executeJavaScript(PREMI_PAUSA_JS, false)) || 0; } catch (_) {}
-    n += Number(await chiedi(f, 'ferma')) || 0;
-  }
-  return n;
+  const fermati = await Promise.all(riquadriDi(wc).map(async (f) => {
+    let n = 0;
+    try { n = Number(await f.executeJavaScript(PREMI_PAUSA_JS, false)) || 0; } catch (_) {}
+    return n + (Number(await chiedi(f, 'ferma')) || 0);
+  }));
+  return fermati.reduce((a, b) => a + b, 0);
 }
 
 // L'ultimo suono finito da `da` in poi era un avviso? Se la pagina non sa dirlo, no: meglio una musica di troppo che persa.
