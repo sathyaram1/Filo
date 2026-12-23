@@ -13,7 +13,7 @@ const FM = () => globalThis.SN_FILO_MEMORY;
 // terrebbe aperto mezzo web: lo è se un nome subito sotto di lui è già un sito a sé.
 // `daScheda`: `input` è l'indirizzo di una scheda aperta, quindi di una macchina che esiste.
 function voceDa(input, { daScheda = false } = {}) {
-  const host = T().hostTenuto(input);
+  const { host, porta } = T().indirizzoTenuto(input);
   if (!host) return '';
   if (host.startsWith('[')) return host;
   // Una macchina senza punto (localhost, il NAS) sì; un dominio di primo livello detto nudo («https://com») no. Con la
