@@ -101,8 +101,11 @@ test('lo zoom di un sito si ritrova dopo la chiusura, e cancellare la sua cronol
     await expect.poll(() => percentualeSu(app, u('uno.test', 'c')), { timeout: 10_000 }).toBe(125);
 
     // «cancella le pagine di uno.test», dopo l'OK: anche la scheda aperta torna al 100%.
-    const fatta = await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION(
-      { type: 'CANCELLA_PAGINE', sito: 'uno.test' }, { confirmed: true, richiesta: 'cancella le pagine di uno.test' }));
+    const cancella = (opz) => app.evaluate((_e, o) => globalThis.SN_EXECUTE_FILO_ACTION(
+      { type: 'CANCELLA_PAGINE', sito: 'uno.test' }, { ...o, richiesta: 'cancella le pagine di uno.test' }), opz);
+    expect((await cancella({})).describe).toContain('uno.test');
+    expect(await percentualeSu(app, u('uno.test', 'c')), 'prima dell\'OK non cambia niente').toBe(125);
+    const fatta = await cancella({ confirmed: true });
     expect(fatta.executed, JSON.stringify(fatta)).toBe(true);
     await expect.poll(() => percentualeSu(app, u('uno.test', 'c')), { timeout: 5_000 }).toBe(100);
     await apri(app, shell, u('uno.test', 'd'));
