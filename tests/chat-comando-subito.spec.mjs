@@ -196,7 +196,9 @@ function recenteDalWeb(conCorsia) {
 test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, con la corsia', async ({ app }) => {
   await recenteDalWeb(true)({ app });
 });
-test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, senza la corsia', recenteDalWeb(false));
+test('una conversazione recente che ha letto il web non fa chiedere conferma per il tema e la sveglia, senza la corsia', async ({ app }) => {
+  await recenteDalWeb(false)({ app });
+});
 
 function loChiedeLaPagina(conCorsia) {
   return async ({ app, testServer }) => {
