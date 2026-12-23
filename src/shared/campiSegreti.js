@@ -257,9 +257,9 @@
   // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
   // campi e testo.
   function etichette() {
-    if (!global.SN_PAVIMENTO && typeof require === 'function') { try { require('./pavimento.js'); } catch (_) {} }
-    const P = global.SN_PAVIMENTO || {};
-    return [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
+    if (!global.SN_NOMI_DEI_SEGRETI && typeof require === 'function') { try { require('./nomiDeiSegreti.js'); } catch (_) {} }
+    const N = global.SN_NOMI_DEI_SEGRETI || {};
+    return [N.ETICHETTA_NUDA, N.NOMI_CVV, N.CVV_ALTRE_LINGUE].filter(Boolean).join('|');
   }
 
   // Il testo a schermo che ripete il valore di un campo segreto (#810.16), come l'anteprima della carta che si compone

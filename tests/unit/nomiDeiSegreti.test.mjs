@@ -1,0 +1,17 @@
+// I nomi dei campi segreti: una lista sola per testo e campi, e le pagine la leggono senza caricare il pavimento.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const inUnProcesso = (codice) => JSON.parse(execFileSync(process.execPath, ['-e', codice], { cwd: ROOT, encoding: 'utf8' }));
+
+test('i campi di una pagina hanno tutti i nomi, e il pavimento (40-70 ms a pagina) resta fuori', () => {
+  const r = inUnProcesso(`require('./src/shared/campiSegreti.js');
+    const e = SN_CAMPI_SEGRETI.etichette(); const prima = 'SN_PAVIMENTO' in globalThis;
+    require('./src/shared/pavimento.js'); const P = SN_PAVIMENTO;
+    console.log(JSON.stringify({ prima, uguali: e === [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].join('|'), pezzi: [P.ETICHETTE, P.NOMI_CVV, P.CVV_ALTRE_LINGUE].every(Boolean) }))`);
+  assert.deepEqual(r, { prima: false, uguali: true, pezzi: true });
+});
