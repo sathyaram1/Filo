@@ -93,9 +93,9 @@ test('l\'HTML esce pulito: niente script, gestori, stili o indirizzi che eseguon
 });
 
 test('HTML enorme o malato: tempo lineare', () => {
-  const t0 = Date.now();
-  for (const h of ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000)]) F.leggi({ testo: 'x', html: h });
-  assert.ok(Date.now() - t0 < 4000, `${Date.now() - t0} ms`);
+  const malati = ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000)];
+  const c = costoInUnita(() => { for (const h of malati) F.leggi({ testo: 'x', html: h }); }, { tetto: 40 });
+  assert.ok(c.entro, c.come);
 });
 
 test('il testo dell\'HTML tiene righe e spazi come si leggono', () => {
