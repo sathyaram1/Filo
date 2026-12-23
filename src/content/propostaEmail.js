@@ -344,7 +344,7 @@
   function inizia(el) {
     let dati = perCampo.get(el);
     if (!dati) { dati = { campo: chiave(), digitato: '' }; perCampo.set(el, dati); }
-    corrente = { el, dati, firma: '', muto: false, dalUtente: dalUtente(el), ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
+    corrente = { el, dati, firma: '', muto: false, cliccato: recente(gesto, el), ancora: chiave(), timer: setInterval(passo, PASSO_MS) };
     el.addEventListener('input', suInput, true);
   }
 
