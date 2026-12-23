@@ -205,9 +205,7 @@ quel frame credeva di non essere a schermo intero e non rivendicava niente. Ora
 `_broadcastToViews` percorre `mainFrame.framesInSubtree`. La regola generale:
 **uno stato che ogni frame usa per decidere va annunciato a ogni frame**; il
 frame nato dopo se lo chiede da solo (`MSG.FULLSCREEN_STATE`), ma quello nato
-prima può saperlo solo se glielo si dice. La prova sta in
-`tests/verifica/514/verify-514-g9.spec.mjs`, con la controprova del riquadro incorporato nato
-mentre la modalità era già accesa.
+prima può saperlo solo se glielo si dice.
 
 **Un tasto che il browser si prende va CHIESTO, non aspettato.** Il giro 10 ha
 trovato l'ultima famiglia, ed è quella che l'utente incontra più spesso: lo
