@@ -547,6 +547,7 @@
   // che è proprio il metro dell'avviso. Chi paga lo decide il main come per l'avviso sotto la catena: i crediti.
   let stimaCtx = null;
   async function caricaStime() {
+    hostMisurati.rileggi();
     let ctx = null;
     try {
       const r = await chrome.runtime.sendMessage({ type: MSG.STIMA_COSTO_MODELLI, perPredefiniti: true });
