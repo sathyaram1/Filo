@@ -112,9 +112,12 @@ test('lo zoom di un sito si ritrova dopo la chiusura, e cancellare la sua cronol
     await expect.poll(() => percentualeSu(app, u('uno.test', 'd')), { timeout: 10_000 }).toBe(100);
     expect(await percentualeSu(app, u('due.test', 'b'))).toBe(150);
 
+    // Un altro sito in mezzo: due ritocchi di fila dello stesso, tornati al 100%, non lasciano una riga da annullare.
+    await apri(app, shell, u('tre.test', 'a'));
+    await zoom(app, u('tre.test', 'a'), 110);
     await zoom(app, u('due.test', 'b'), 100);
   } finally { await chiudiApp(app); }
-  expect(sulDisco(userData), 'né il sito cancellato né quello riportato al 100%').toEqual([]);
+  expect(sulDisco(userData), 'né il sito cancellato né quello riportato al 100%').toEqual(['tre.test']);
 
   ({ app, shell } = await avvia(userData));
   try {
