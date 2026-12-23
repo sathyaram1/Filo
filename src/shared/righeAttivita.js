@@ -47,7 +47,7 @@
       if (typeof p === 'string' && typeof parti[parti.length - 1] === 'string') parti[parti.length - 1] += p;
       else parti.push(p);
     }
-    const r = { icon, text: piatto(parti), ...resto };
+    const r = { text: piatto(parti), ...resto };
     return parti.some((p) => typeof p !== 'string') ? { ...r, parti } : r;
   }
   // Le regole dei pezzi stanno in SN_ESITO; chi carica solo questo modulo (il main, una prova) lo trova lo stesso.
