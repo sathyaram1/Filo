@@ -708,7 +708,7 @@ const cartaEGettone = async (app, page, selettore, strato = false) => {
     const cb = w.getContentBounds();
     const b = c.getBounds();
     return { su: b.y - cb.y, giu: b.y - cb.y + b.height, sin: b.x - cb.x, des: b.x - cb.x + b.width, h: b.height,
-      larga: cb.width, alta: cb.height, gSu: vista.y + r.su * z, gGiu: vista.y + r.giu * z };
+      larga: cb.width, alta: cb.height, gSu: vista.y + r.su * z, gGiu: vista.y + r.giu * z, gSin: vista.x + r.sin * z };
   }, { g, strato });
 };
 const dentroLaFinestra = (m) => {
