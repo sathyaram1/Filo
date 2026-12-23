@@ -65,7 +65,7 @@ test('Alt+E sul testo selezionato apre la spiegazione, e la pagina non vede il t
   await page.locator('#testo').click();
   await seleziona(page, '#testo');
   await premi(app, 'E');
-  await expect.poll(() => titolo(app, page), { timeout: 8000 }).toBe('Approfondimento');
+  await spiegazioneAccanto(app, 'Una frase abbastanza lunga');
   expect(await page.evaluate(() => window.__visti)).toEqual([]);
 });
 
