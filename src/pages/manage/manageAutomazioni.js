@@ -505,8 +505,7 @@
           return;
         }
         if (!ultima()) return;
-        // Un testo ripreso dopo il clic resta di chi lo scrive.
-        if (typeof r.fixInstructions === 'string' && mgFixInstructions.value === text) mgFixInstructions.value = r.fixInstructions;
+        BOZZE.salvato(mgFixInstructions, text, typeof r.fixInstructions === 'string' ? r.fixInstructions : text);
         setCapMsg('fixInstructions', text.trim() ? 'Salvato.' : 'Salvato: vale il testo del server.', 'ok');
       });
     }
