@@ -253,7 +253,8 @@
     if (!c.sito) return true;
     if (ev.tipo === TIPI.RICERCA) return false;
     const siti = hostIn(ev.parametri, hostIn(ev.url));
-    if (ev.tipo === TIPI.NOTIFICA) hostNelTesto(ev.testo, siti);
+    if (ev.tipo === TIPI.NOTIFICA || ev.tipo === TIPI.BARRA) hostNelTesto(ev.testo, siti);
+    if (ev.tipo === TIPI.RIFLESSIONE) for (const v of ev.voci || []) for (const t of [v.testo, v.fonte, v.perche]) hostNelTesto(t, siti);
     return siti.some((h) => hostDelSito(h, c.sito));
   }
 
