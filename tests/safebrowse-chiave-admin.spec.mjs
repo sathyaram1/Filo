@@ -41,9 +41,8 @@ const cambiaPreferenza = (app) => app.evaluate(async () => {
 const chiaveDellaVerifica = (app, host) => app.evaluate(async (_e, host) => {
   const prima = globalThis.__sb679.chiavi.length;
   globalThis.SN_SAFEBROWSE.analyze(`https://${host}/`, {}, () => {});
-  for (let i = 0; i < 50 && globalThis.__sb679.chiavi.length === prima; i++) {
-    await new Promise((r) => setTimeout(r, 20));
-  }
+  // La fine della verifica, non un tempo: la richiesta può aspettare che si sappia da che rete risponde il sito.
+  await globalThis.SN_SAFEBROWSE._settled();
   return globalThis.__sb679.chiavi.length > prima ? globalThis.__sb679.chiavi.at(-1) : null;
 }, host);
 
