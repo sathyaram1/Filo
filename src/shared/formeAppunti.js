@@ -132,18 +132,34 @@
 
   const senzaSpazi = (s) => String(s || '').replace(/[\s\u00a0]+/g, ' ').trim();
 
-  /** Il testo che si legge. Con `indirizzi`, ogni collegamento è seguito dal suo indirizzo fra parentesi. */
-  function testo(html, { indirizzi = false } = {}) {
+  // I segni di un collegamento dentro una riga di testo: caratteri che l'HTML non può contenere.
+  const APRE = '\u0001';
+  const FINE_APRE = '\u0002';
+  const CHIUDE = '\u0003';
+  const SEGNI = new RegExp(`[${APRE}${FINE_APRE}${CHIUDE}]`, 'g');
+
+  /**
+   * Il testo che si legge. Con `indirizzi`, ogni collegamento è seguito dal suo indirizzo fra parentesi; con `segna`, un
+   * elenco che riceve gli indirizzi, le parole collegate stanno fra i segni che `conCollegamenti` rende HTML.
+   */
+  function testo(html, { indirizzi = false, segna = null } = {}) {
     // Per righe, non su una stringa sola che cresce: un foglio di calcolo intero resta lineare.
     const righe = [];
     let riga = '';
     let pre = 0;
     let link = null;
+    const apri = (l) => { if (segna) riga += `${APRE}${segna.push(l.href) - 1}${FINE_APRE}`; };
     const senzaCoda = () => { riga = riga.replace(/ +$/, ''); };
-    const chiudiRiga = () => { righe.push(riga.replace(/[ \t]+$/, '')); riga = ''; };
+    const chiudiRiga = () => {
+      const aperto = segna && link;
+      righe.push(riga.replace(/[ \t]+$/, '') + (aperto ? CHIUDE : ''));
+      riga = '';
+      if (aperto) apri(link);
+    };
     const chiudiLink = () => {
       const l = link;
       link = null;
+      if (l && segna) riga += CHIUDE;
       if (!l || !indirizzi) return;
       const parole = senzaSpazi(l.parole);
       const nudo = l.href.replace(/^mailto:|^tel:/i, '');
