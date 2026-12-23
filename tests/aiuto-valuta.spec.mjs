@@ -21,7 +21,7 @@ const valutaOggi = async (app) => {
 const MODELLO_CHAT = 'deepseek/deepseek-v4-pro';
 const MODELLO_AIUTO = 'deepseek/deepseek-v4-flash';
 
-// `risposte`: [[parola, risposta]] scelte sull'ultimo messaggio dell'utente. `senzaFoto`: il modello rifiuta le
+// `risposte`: [[parola, risposta, nome]] scelte sull'ultimo messaggio dell'utente; una col nome aspetta `arriva(nome)`. `senzaFoto`: il modello rifiuta le
 // immagini, come uno di solo testo. Con `correttore` risponde anche ai due controlli del correttore.
 async function prepara(app, { risposte, senzaFoto = false, correttore = false }) {
   await app.evaluate(async (_e, { risposte, senzaFoto, correttore }) => {
