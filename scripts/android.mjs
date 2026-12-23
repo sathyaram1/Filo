@@ -142,7 +142,7 @@ async function preparaSdk(qui, versioni) {
     if (!mancano().length) return { ok: true, uscita };
     const diceLaCausa = /^(?:Warning|Error):|\b\w+(?:Exception|Error)\b/m.test(uscita);
     return { ok: false, uscita: diceLaCausa ? uscita : `${uscita}\nConnection reset: ${mancano().join(', ')} non installati` };
-  });
+  }, mancano);
   console.log(`  SDK pronto in ${secondi(inizio)}`);
 }
 
