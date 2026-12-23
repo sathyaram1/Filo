@@ -258,7 +258,7 @@ const CS_WLAN_COMANDI = String.raw`
         if (ids.Count == 0) return e;
         Guid scelta = ids[0];
         foreach (Guid id in ids) {
-          List<Vista> viste = Vede(h, id);
+          List<Vista> viste = Vede(h, id, e);
           if (viste != null && viste.Exists(x => x.Ssid == ssid)) { scelta = id; break; }
         }
         string hex = BitConverter.ToString(Encoding.UTF8.GetBytes(ssid)).Replace("-", "");
