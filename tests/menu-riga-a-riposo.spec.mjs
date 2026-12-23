@@ -377,7 +377,7 @@ test('«Chiedi a Filo» ha la f del logo e apre la chat accanto alla pagina', as
   expect(await chiedi.locator('svg').innerHTML()).toContain('M14.6 5.4c-1.2-1-3-.6-3.6 1.3');
   expect(await chiedi.locator('svg').innerHTML()).not.toContain('M9.2 9.3a2.8 2.8 0 0 1 5.4 1');
   await chiedi.click();
-  await expect.poll(async () => !!(await statoDi(app, page, '.sn-sidebar'))?.visibile, { timeout: 8000 }).toBe(true);
+  await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
 test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre l\'Aiuto', async ({ app, openTab, testServer }) => {
