@@ -146,7 +146,7 @@
     GENERA_IMMAGINE: () => ({ text: 'Disegno un’immagine' }),
     ESPANDI_FILO: (a) => {
       const o = a._output || {};
-      return { icon: '💬', text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
+      return { text: o.righe ? `Rileggo il filo di quelle ore · ${o.righe} cose` : 'Rileggo il filo di quelle ore' };
     },
     LEGGI_ESITO: (a) => {
       const o = a._output || {};
@@ -178,7 +178,7 @@
         return aPezzi(['Ricordato dal filo', ...(quali.length ? [' · ', ...unisci(quali, '; ')] : [])], { tipo: 'RICORDO_FILO' });
       }
       const q = String(a.query || a.testo || '').trim();
-      if (a.id && !q) return { icon: '💬', text: 'Rileggo una conversazione di prima' };
+      if (a.id && !q) return { text: 'Rileggo una conversazione di prima' };
       return aPezzi(['Cerco nel filo: ', suo(q)]);
     },
     CAPACITA_DETTAGLIO: () => ({ icon: '📖', text: 'Verifico cosa so fare' }),
