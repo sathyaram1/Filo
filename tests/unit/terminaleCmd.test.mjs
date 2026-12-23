@@ -312,20 +312,23 @@ function progetto(aCapo, eco) {
 
 test('con cmd lo script confermato trova un suo compagno chiamato per nome', SOLO_FUORI, async () => {
   const cwd = progetto('\n', '');
-  const out = await conCmdFinto(() => T.runCommand('.\\build.bat', { shell: 'cmd', cwd, trackCwd: true, timeoutMs: ATTESA }));
+  const out = await conCmdFinto(() => T.runCommand('.\\build.bat', { shell: 'cmd', cwd, trackCwd: true, timeoutMs: ATTESA, confermato: true }));
   assert.equal(out.code, 0, out.stderr);
   assert.match(out.stdout, /impostazioni lette/);
 });
 
-test('con PowerShell la cartella resta nella ricerca di quello che il comando avvia', SOLO_FUORI, async () => {
+test('con PowerShell la cartella resta nella ricerca di quello che avvia un comando confermato, e solo lui', SOLO_FUORI, async () => {
   const ps = join(TMP, 'cmd-finto', 'powershell.exe');
-  const out = await conCmdFinto(() => {
-    writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdout.write(`variabile: ${process.env.NoDefaultCurrentDirectoryInExePath}`);\n');
-    chmodSync(ps, 0o755);
-    return T.runCommand('.\\build.bat', { shell: 'powershell', cwd: TMP, timeoutMs: ATTESA });
-  });
-  rmSync(ps, { force: true });
-  assert.equal(out.stdout, 'variabile: undefined', out.stderr);
+  // Il valore di partenza è quello protetto, e solo un `true` lo toglie.
+  for (const [confermato, valore] of [[true, 'undefined'], [undefined, '1'], [false, '1'], ['si', '1']]) {
+    const out = await conCmdFinto(() => {
+      writeFileSync(ps, '#!/usr/bin/env node\nprocess.stdout.write(`variabile: ${process.env.NoDefaultCurrentDirectoryInExePath}`);\n');
+      chmodSync(ps, 0o755);
+      return T.runCommand('.\\build.bat', { shell: 'powershell', cwd: TMP, timeoutMs: ATTESA, confermato });
+    });
+    rmSync(ps, { force: true });
+    assert.equal(out.stdout, `variabile: ${valore}`, out.stderr);
+  }
 });
 
 test('su Windows vero uno script trova il suo compagno, con PowerShell e con cmd, anche accanto a un nome da cercare', { skip: process.platform !== 'win32' && 'le shell di Windows' }, () => senzaLaVariabile(async () => {
