@@ -10,6 +10,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { clearExpectation, withCheckpoint, writeBranchState, writeExpectation } from '../../scripts/lib/branch-integrity.mjs';
+import { portaCommit } from '../../scripts/lib/porta-commit.mjs';
 import { writeTicket } from '../../scripts/lib/routine-ticket.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
