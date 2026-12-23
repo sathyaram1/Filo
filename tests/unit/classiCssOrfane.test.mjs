@@ -76,4 +76,6 @@ test('la sentinella vede una classe orfana, e non scambia per orfana una compost
   assert.deepEqual([...classi].sort(), ['a-tipo-uno', 'morta', 'viva']);
   assert.deepEqual(orfane(classi, parole('el.className = `viva a-tipo-${t}`;')), ['morta']);
   assert.deepEqual(orfane(classi, parole("el.className = 'viva ' + 'a-tipo-' + t; // morta-anzi")), ['morta']);
+  // La testa della pila degli avvisi (avvisiTempo.js) prende il nome dalla classe della pila.
+  assert.deepEqual(orfane(new Set(['ed-pila-testa', 'zz-testa']), parole("pila({ classe: 'ed-pila' }); t.className = `${classe}-testa`;")), ['zz-testa']);
 });
