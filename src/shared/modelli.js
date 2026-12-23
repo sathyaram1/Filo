@@ -757,7 +757,7 @@
     'google/gemini-2.0-flash-001': 'deepseek/deepseek-v4-flash',
     'google/gemini-2.0-flash-lite-001': 'deepseek/deepseek-v4-flash',
     'google/gemini-3.1-flash-lite-preview': 'deepseek/deepseek-v4-flash',
-    'anthropic/claude-3.5-haiku': 'anthropic/claude-haiku-4.5',
+    'anthropic/claude-3.5-haiku': 'anthropic/claude-haiku-5.5',
   };
 
   // Un'azione può puntare a più modelli: nickname separati da virgola, il primo primario e
