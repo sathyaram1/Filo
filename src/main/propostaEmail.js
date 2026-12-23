@@ -484,11 +484,24 @@ function finestraConLaBarra(win) {
   return BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w._filoTabs) || null;
 }
 
+const VOCI_MENU = {
+  email: { oggetto: 'email', inserisci: 'Inserisci l\'email', spegni: 'Non propormela più', parziale: { propostaEmail: { attiva: false } }, detto: 'la tua email' },
+  accessi: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più password', parziale: { compilazione: { password: false } }, detto: 'le password salvate' },
+  indirizzi: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più indirizzi', parziale: { compilazione: { indirizzi: false } }, detto: 'i tuoi indirizzi' },
+  carte: { oggetto: 'credenziale', inserisci: 'Inserisci', modifica: 'Modifica', spegni: 'Non proporre più carte', parziale: { compilazione: { carte: false } }, detto: 'le tue carte' },
+};
+
+function apriPassword(win, id = '') {
+  const w = finestraConLaBarra(win);
+  if (w) w._filoTabs.openTab(`filo://password/password.html${id ? `#voce=${encodeURIComponent(id)}` : ''}`);
+}
+
 // «Non propormela più» è un gesto della persona (via `interfaccia`); in incognito resta all'incognito.
-function spegni(win) {
+function spegni(win, tipo) {
+  const voce = VOCI_MENU[tipo];
   try {
     const { applySettingsUpdate } = require('./services/handlers');
-    const scrivi = () => require('./services/registroCambi').con({ via: 'interfaccia' }, () => applySettingsUpdate({ propostaEmail: { attiva: false } }));
+    const scrivi = () => require('./services/registroCambi').con({ via: 'interfaccia' }, () => applySettingsUpdate(voce.parziale));
     Promise.resolve(win && win._filoIncognito ? require('./shim/storage').runIncognito(scrivi) : scrivi()).catch(() => {});
   } catch (_) {}
   const w = finestraConLaBarra(win);
