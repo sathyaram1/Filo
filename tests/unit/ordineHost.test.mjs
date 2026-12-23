@@ -310,9 +310,7 @@ test('ordinare su una cronologia grande non si sente', () => {
   const a = { provider: 'openrouter', model: M, providerRouting: { sort: 'throughput' } };
   const pronte = recentiPrima(cronologia);
   globalThis.SN_HISTORY.vociPronte = () => pronte;
-  const t0 = performance.now();
-  V.applica(a);
-  const ms = performance.now() - t0;
-  console.log(`[misura] ordine su 50.000 voci: ${ms.toFixed(1)} ms`);
-  assert.ok(ms < 1000, `${ms} ms`);
+  const c = costoInUnita(() => V.applica(a), { tetto: 20 });
+  console.log(`[misura] ordine su 50.000 voci: ${c.come}`);
+  assert.ok(c.entro, c.come);
 });
