@@ -94,6 +94,7 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   await casa.screenshot({ path: `${SHOTS}/riflessione-ricerca.png` });
   await (await campoRicerca(casa)).press('Escape');
 
+  const cambiPoi = await casa.locator('.dash-cambio').count();
   await voce.getByRole('button', { name: 'Annulla' }).click();
   await expect(voce.getByRole('button', { name: 'Rifai' })).toBeVisible();
   expect(await parole(app)).toEqual({});
