@@ -90,7 +90,7 @@ un indirizzo è vietato, si aprono questi:
 L'owner ha aperto anche `plugins.gradle.org`: oggi non lo usa nessuno, perché i
 plugin arrivano dai primi due, e servirà a un plugin che sta solo lì (va aggiunto
 al deposito). `downloads.gradle.org` invece è chiuso. L'ambiente ha già Gradle
-8.14, che non basta al plugin Android 9: il wrapper scarica il suo.
+8.14, che non basta al plugin Android 9: il progetto scarica il suo.
 
 ## Come rifiuta Maven Central
 
