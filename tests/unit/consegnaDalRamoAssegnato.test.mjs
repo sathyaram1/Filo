@@ -100,7 +100,7 @@ test('dalla cartella su un altro ramo nessuna delle quattro consegne parte, e il
       assert.notEqual(r.code, 0, `${nome}: doveva fermarsi (stdout: ${r.so})`);
       assert.match(r.se, /sul ramo "claude\/altro"/, `${nome}: dice dov'è la cartella`);
       assert.match(r.se, new RegExp(`il ramo assegnato a questo lavoro è "${ASSEGNATO}"`), `${nome}: e qual è il ramo assegnato`);
-      assert.match(r.se, new RegExp(`git checkout ${ASSEGNATO}`), `${nome}: e come tornarci`);
+      assert.match(r.se, /porta-commit`: rimette la cartella sul ramo assegnato/, `${nome}: e come tornarci`);
       assert.match(r.se, /Niente è stato consegnato/);
     }
     assert.equal(ricevuti.length, 0, 'al server non parte niente');
