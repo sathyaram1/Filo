@@ -455,7 +455,8 @@ async function quadro(c, { conMisura = false, conConsiglio = false } = {}) {
   return {
     ok: true, cosa: 'batteria', letto: true, misurato: conMisura, alle: ora,
     batteria: b, durata: d, frase: B.fraseDurata(d, ora), curva: B.curva(storia, ora),
-    consumi: consumiPubblici(), modalita: mod, salute: sal, consiglio: (await acceso()) ? consiglioPubblico() : null,
+    consumi: consumiPubblici(), modalita: mod, salute: sal,
+    suggerimenti, consiglio: suggerimenti ? consiglioPubblico() : null,
   };
 }
 
