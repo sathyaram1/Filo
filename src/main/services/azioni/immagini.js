@@ -19,6 +19,8 @@ async function azioneImmaginiWeb(action) {
 async function azioneGeneraImmagine(action, { avanzamento = null } = {}) {
   const descrizione = globalThis.SN_ACTION_LEVELS.descrizioneImmagineDi(action);
   if (!descrizione) return { executed: false, kept: true, output: { descrizione: '', immagini: [], error: 'descrizione vuota' } };
+  // Lo strumento si chiama «web», e per tutto il disegno la riga d'attesa direbbe «Cerco sul web…» (#3497).
+  try { if (avanzamento) avanzamento(0, 1); } catch (_) {}
   try {
     const settings = await getEffectiveSettings();
     const proporzioni = globalThis.SN_IMMAGINI_MODELLI.PROPORZIONI.find((p) => p === String(action.proporzioni || '').replace(/\s/g, '')) || '';
