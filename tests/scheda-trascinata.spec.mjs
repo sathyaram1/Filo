@@ -315,6 +315,7 @@ test('#2085 nell\'Aiuto sopra un sito: la carta sta accanto al gettone, dentro l
   dentroLaFinestra(m);
   expect(m.giu - 14).toBeLessThanOrEqual(m.gSu);
   expect(m.gSu - (m.giu - 14)).toBeLessThan(12);
+  expect(Math.abs(m.sin - Math.min(m.gSin, m.larga - (m.des - m.sin)))).toBeLessThan(40);
 
   await aiuto.mouse.click(g.x + g.width / 2, g.y + g.height / 2);
   await expect.poll(() => davanti(shell), { timeout: 5000 }).toBe(sorgente);
