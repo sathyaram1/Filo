@@ -28,6 +28,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     try { globalThis.SN_LIMITE_MAIN?.aggiorna(); } catch (_) {}
   }
   function postoAdesso() {
+    if (posto && posto.stato === 'fermo') return posto;
     if (walletStore.personalKey()) return { stato: 'ok' };
     return posto && posto.stato !== 'ok' ? posto : { stato: 'prepara' };
   }
