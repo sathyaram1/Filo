@@ -138,7 +138,8 @@ class FilaSchermoIntero {
 
   // Il tasto destro lo apre la shell, coi menu della linguetta e della fila: un solo posto per le voci (shell.js).
   _menu(dati, scheda) {
-    this._allaShell(scheda ? 'scheda' : dati && dati.cosa === 'nuova' ? 'nuova' : 'fila', scheda, dati);
+    const cosa = dati && ['nuova', 'finestra'].includes(dati.cosa) ? dati.cosa : 'fila';
+    this._allaShell(scheda ? 'scheda' : cosa, scheda, dati);
   }
 
   _allaShell(cosa, scheda, dati) {
