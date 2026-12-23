@@ -688,7 +688,7 @@ async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, ric
 
 const PRIMA_DELL_USCITA = {
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
-  INVIA_FEEDBACK: async (action) => { await segnalazioneSenzaPersona(action); },
+  INVIA_FEEDBACK: async (action, opzioni) => { await segnalazioneSenzaPersona(action); return segnalazioneGiaInArrivo(action, opzioni); },
   IMPOSTA_ESTETICA: preparaImpostaEstetica,
   IMPOSTA_PREFERENZA: preparaImpostaPreferenza,
 };
