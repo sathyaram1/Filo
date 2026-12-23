@@ -238,5 +238,5 @@ async function togliIndirizzo(url, opts) {
   return tolte;
 }
 
-module.exports = { pezzo, chatCorrente, siFonde, serveGiornata, cerca, nascoste, togliPagine, togliIndirizzo, togliSchedeChiuse };
+module.exports = { pezzo, chatCorrente, siFonde, serveGiornata, cerca, rispostaImparata, nascoste, togliPagine, togliIndirizzo, togliSchedeChiuse };
 globalThis.SN_CODA_FILO = module.exports;
