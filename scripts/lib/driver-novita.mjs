@@ -2,7 +2,7 @@
 // del cancello (src/shared/novitaFusione.js); fuori dal rebase, o se la regola non basta, è la fusione di testo di git.
 // Si imposta dove nasce la copia di lavoro (scripts/lib/prepara-copia.mjs). Sentinella: tests/unit/driverNovita.test.mjs.
 
-import { spawnSync } from './lanci-nascosti.cjs';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
