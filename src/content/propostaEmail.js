@@ -23,6 +23,7 @@
   const ALTO_MIN = 10;
   // Un fuoco nato da un clic dell'utente sul campo (o sulla sua etichetta) poco prima non l'ha deciso la pagina.
   const GESTO_MS = 1500;
+  const TIENE_MS = 250;
 
   // Per campo: la sua chiave (stabile finché il nodo vive) e l'ultimo valore scritto dall'utente stesso.
   const perCampo = new WeakMap();
