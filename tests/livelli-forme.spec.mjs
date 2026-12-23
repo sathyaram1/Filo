@@ -1224,8 +1224,9 @@ test('le forme si vedono in tutti e due i temi', async ({ openTab }) => {
 
   const fondi = [];
   for (const tema of ['dark', 'light']) {
-    // Il tema di Filo si dichiara su <html> (src/styles/theme.css).
-    await page.evaluate((t) => document.documentElement.setAttribute('data-sn-theme', t), tema);
+    // Dalle impostazioni, come l'utente: scritto a mano su <html>, il primo annuncio delle impostazioni lo rimette.
+    await page.evaluate((t) => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', tema);
     await page.waitForTimeout(150);
     // Il fondo cambia davvero: senza questo il confronto fra i due temi non
     // proverebbe niente (i due scatti sarebbero identici).

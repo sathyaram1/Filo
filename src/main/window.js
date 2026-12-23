@@ -140,7 +140,13 @@ function wireWindowCommon(win, tabs) {
     tabs.chiudiSessione();
   });
 
-  win.on('resize', () => tabs.layout());
+  // Su Linux l'avviso arriva coi numeri vecchi e la finestra cambia un attimo dopo: la pagina resterebbe alla misura di prima.
+  let disposta = '';
+  let ricontrollo = null;
+  const disponi = () => { disposta = win.getContentSize().join(); tabs.layout(); };
+  const seCambiata = () => { if (!win.isDestroyed() && win.getContentSize().join() !== disposta) disponi(); };
+  win.on('resize', () => { disponi(); clearTimeout(ricontrollo); ricontrollo = setTimeout(seCambiata, 150); });
+  win.on('move', () => { if (disposta) seCambiata(); });
   // Se si chiude la finestra che stava suonando, il turno passa a un'altra:
   // senza questo avviso il rumore morirebbe con la finestra, scadenza viva.
   win.on('closed', () => {
