@@ -191,7 +191,7 @@ test('finish:check passa il tetto a ogni lancio di spec ed esce a metà prima de
   assert.ok(ferma < main.lastIndexOf('testoCheckPassato('), 'un lancio a metà non dice mai «passati»');
   assert.match(main, /uscitaAlTetto\(\{[^}]*unitRossi \}\)/, 'la fermata sa se i controlli di logica sono già rossi');
   assert.doesNotMatch(main, /process\.exit\(USCITA_A_META\)/, 'nessuna strada esce a metà senza passare dalla regola');
-  assert.match(main, /stimaDurataControlli\(\[blocking\.length, informative\.length\], tetto \? tetto\.minuti : 0\)/);
+  assert.match(main, /stimaDurataControlli\(\[blocking\.length, informative\.length\], tetto \? tetto\.minuti : 0, \{ android: provaAndroid \}\)/);
   // La stima e la fermata dividono gli spec con la stessa regola.
   const lotti = src.slice(src.indexOf('export function runSpecsALotti('), src.indexOf('export { leggiSpecVerdi'));
   assert.match(lotti, /aLotti\(restano, tetto\.specPerLotto\)/);
