@@ -367,6 +367,12 @@ async function azioneSpostaIcona(action, { sender }) {
   const id = String(action.icona ?? action.id ?? '').trim();
   const dove = D ? D.parolaDove(action.dove) : String(action.dove ?? '');
   const prima = String(action.prima_di ?? '').trim();
+  const blocco = D ? D.bloccoDellAzione(action) : null;
+  if (blocco !== null && D.esiste(id)) {
+    const layout = await require('../layoutIcone').blocca(id, blocco, { incognito: !!winOf(sender)?._filoIncognito });
+    return layout ? { executed: true, kept: false, output: { icona: id, dove, layout } }
+      : { executed: false, kept: false, output: { icona: 'invalid', id, dove, motivo: `«${D.nome(id)}» non sta nel tasto destro: non c'è niente da bloccare` } };
+  }
   const target = D ? D.zonaDellAzione(action) : '';
   if (!D || !D.esiste(id) || !target) {
     const serveContesto = dove === 'fila' || dove === 'altro_fila';
