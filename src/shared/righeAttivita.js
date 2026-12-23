@@ -245,8 +245,8 @@
     RIPRENDI_AUDIO: (a) => {
       const o = a._output || {};
       const t = fra(o.titolo) || '«la musica»';
-      if (o.nonPartita) return aPezzi('🎵', [`${o.riaperta ? 'Riaperta' : 'Trovata'} `, t, ' · non è ripartita da sola']);
-      return aPezzi('🎵', [`${o.riaperta ? 'Riaperta e ripartita' : 'Ripartita'} `, t]);
+      if (o.nonPartita) return aPezzi([`${o.riaperta ? 'Riaperta' : 'Trovata'} `, t, ' · non è ripartita da sola']);
+      return aPezzi([`${o.riaperta ? 'Riaperta e ripartita' : 'Ripartita'} `, t]);
     },
     PAUSA_AUDIO: (a) => {
       const o = a._output || {};
