@@ -16,7 +16,7 @@ test('schermate', async ({ app, openTab, testServer }) => {
   await page.waitForTimeout(1500);
   await apriCronologia(app, page, '#campo');
   await menuDi(page).superficie.screenshot({ path: 'tests/.shots/2557-cfr-menu.png' });
-  await page.locator('body').click({ position: { x: 700, y: 500 } });
+  await page.mouse.click(700, 500);
   const sec = await openTab('filo://security/');
   await sec.locator('#sec-clip-list .sn-clip-item').first().waitFor();
   await sec.locator('#sec-clipboard').screenshot({ path: 'tests/.shots/2557-cfr-sicurezza.png' });
