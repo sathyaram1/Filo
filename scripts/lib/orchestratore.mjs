@@ -788,10 +788,9 @@ export function creaMotore(dep, opzioni = {}) {
         ? 'regole cambiate: le pubblica GitHub subito dopo la fusione (regole.yml su main di filo-security, acceso dal server); se la corsa è rossa, npm run regole:pubblica dal checkout principale su main, a Filo chiuso'
         : 'regole cambiate: npm run regole:pubblica dal checkout principale su main, a Filo chiuso');
     }
-    await apriDerivati(p);
-    // Le domande non aperte stanno solo nel registro del worktree: resta finché non partono, o togli le riprova.
-    const mancate = await apriDomandeDi(dep, p, { derivati: opz.derivati, salva });
-    if (mancate) p.avvisi.push(`worktree ${wt} lasciato: ${mancate === 1 ? 'una domanda per l’owner non si è aperta' : `${mancate} domande per l’owner non si sono aperte`}`);
+    // Rilievi e domande non aperti stanno solo nel registro del worktree: resta finché non partono, e togli li riprova.
+    const mancati = await apriTuttoDi(dep, p, { derivati: opz.derivati, salva });
+    if (mancati) p.avvisi.push(`worktree ${wt} lasciato: ${mancati === 1 ? 'un rilievo o una domanda per l’owner non si è aperta' : `${mancati} fra rilievi e domande per l’owner non si sono aperti`}. Li riprova npm run orchestra -- togli ${p.num}`);
     else if (!opz.tieniWorktree) await pulisci(p);
     p.fase = 'fuso';
     p.fermo = null;
