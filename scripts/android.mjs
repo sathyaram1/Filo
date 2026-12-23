@@ -321,7 +321,7 @@ async function prepara(qui, versioni, args) {
     const perche = chiesti.length || /Dependency verification failed/i.test(r.uscita) ? `\n\n${chiesti.length ? `Gradle chiede ${chiesti.map(nomeDi).join(', ')}.\n` : ''}${NON_PREVISTA}` : '';
     throw new Fermo(`${coda(r.uscita)}${perche}\n\nGradle: si è fermato al lancio 1, e non per la rete.`);
   }
-  segnaPronta();
+  writeFileSync(fileDelSegno(), '');
   console.log(`  prova senza rete riuscita in ${secondi(inizioProva)}`);
   console.log(`✓ Android è pronto in ${secondi(inizio)}: SDK ${peso(qui.sdk)}, librerie ${peso(DEPOSITO)}, cartella di Gradle intera ${peso(cartellaGradle())}.`);
 }
