@@ -695,12 +695,12 @@
   function rigaRadio(a, radio) {
     const o = a._output || {};
     const detta = (quale) => globalThis.SN_SISTEMA.FRASI_LETTO[quale];
-    if (Array.isArray(o.elenco)) return { icon, text: detta(radio === 'Wi-Fi' ? 'wifi' : 'bluetooth') };
+    if (Array.isArray(o.elenco)) return { text: detta(radio === 'Wi-Fi' ? 'wifi' : 'bluetooth') };
     if (Array.isArray(o.nuovi)) {
       const n = o.nuovi.length;
-      return { icon, text: o.spento ? 'Bluetooth spento: niente da cercare' : `${detta('cerca')} · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
+      return { text: o.spento ? 'Bluetooth spento: niente da cercare' : `${detta('cerca')} · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
     }
-    if (typeof o.acceso === 'boolean') return { icon, text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
+    if (typeof o.acceso === 'boolean') return { text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
     const nome = suo(o.dispositivo || o.rete);
     const con = (cosa) => aPezzi([`${cosa} · `, nome]);
