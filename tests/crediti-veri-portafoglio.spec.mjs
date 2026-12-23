@@ -34,7 +34,6 @@ test.beforeAll(async () => {
       if (url === '/token') {
         return json(res, 200, { id_token: 'anon-id-token', refresh_token: 'anon-refresh', expires_in: '3600', user_id: 'anon-uid-816' });
       }
-      if (serverDown) { res.destroy(); return; }
       if ((req.headers.authorization || '') !== 'Bearer anon-id-token') return json(res, 401, { error: { message: 'no auth' } });
       if (url === '/walletState') {
         return json(res, 200, {
