@@ -15,6 +15,7 @@ import zlib from 'node:zlib';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
+import { chatAccanto } from './helpers/chatAccanto.mjs';
 
 const RIGA = '.sn-menu-origine';
 
