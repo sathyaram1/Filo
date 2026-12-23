@@ -71,6 +71,16 @@ test('in attesa e in corso: le risposte e i comandi; Rimuovi resta nel tasto des
   assert.deepEqual(domanda.map((v) => [v.label, v.verbo || '']), [['Apri comunque', ''], ['Apri cartella', ''], ['Annulla', 'close']]);
 });
 
+test('quali stati non sono finiti lo sa un elenco solo: carte della home, registro e comandi a parole lo chiedono qui (#2097)', () => {
+  assert.deepEqual(['progressing', 'paused', 'pending', 'completed', 'interrupted', 'cancelled', undefined]
+    .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'pending']);
+  for (const f of [['shared', 'carteHome.js'], ['main', 'services', 'downloads.js'], ['main', 'services', 'scaricamentiAParole.js']]) {
+    const testo = readFileSync(join(ROOT, 'src', ...f), 'utf8');
+    assert.match(testo, /nonFinito/, f.at(-1));
+    assert.doesNotMatch(testo, /\[[^\]\n]*'progressing'[^\]\n]*'pending'[^\]\n]*\]/, `${f.at(-1)}: l'elenco è riscritto`);
+  }
+});
+
 test('pannello e pagina chiedono le voci qui e non ne scrivono un nome per conto loro', () => {
   const shell = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
   const pagina = readFileSync(join(ROOT, 'src', 'pages', 'downloads', 'downloads.js'), 'utf8');
