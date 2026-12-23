@@ -199,7 +199,7 @@
     let tastiera = false;
     try { tastiera = Menu.daTastiera() === true; } catch (_) {}
     const selezione = opzioni && opzioni.selezione ? contornoDellaSelezione() : null;
-    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}) } })
+    invia(MSG.STRATO_MENU_APRI, { id: m.id, menu: { items: voci, keepOnScroll: !!(opzioni && opzioni.keepOnScroll), origine, tastiera, ...(selezione ? { selezione } : {}), ...(opzioni && opzioni.premi ? { premi: String(opzioni.premi) } : {}) } })
       // Un no (chiuso prima di comparire, tasto destro non visto dal main, strato guasto che il main ricrea e dice
       // all'utente): il menu finisce qui.
       .then((r) => {
