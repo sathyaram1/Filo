@@ -273,6 +273,12 @@
     if (W && W.isOutOfCredits(e)) return true;
     return !(rimedio(e) || (W && W.keyRefusalOf(e)));
   }
+  // `friendly` dice la causa o dove si rimedia: chi ha una frase propria per gli altri errori (il disegno di
+  // un'immagine) lo chiede qui, invece di tenere un elenco suo.
+  function haFraseSua(e) {
+    const W = globalThis.SN_WALLET;
+    return Boolean(e && (CODICI_GIA_SCRITTI.includes(e.code) || rimedio(e) || e.code === 'CREDITO_FORNITORE' || (W && W.keyRefusalOf(e))));
+  }
 
   // La pagina che toglie l'ostacolo, già pronta da mostrare. Sta qui e non in
   // ogni superficie perché una frase che nomina una pagina e non ci porta è
