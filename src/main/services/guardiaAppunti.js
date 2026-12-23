@@ -205,6 +205,6 @@ function seguiImpostazioni(s) {
 }
 
 module.exports = {
-  crea, seguiImpostazioni, riservati, origineDi, RISERVATI, PASSO_MS,
+  crea, seguiImpostazioni, fotoDiSistema, riservati, origineDi, RISERVATI, PASSO_MS,
   mentreScrivo: (fn) => perFilo().mentreScrivo(fn),
 };
