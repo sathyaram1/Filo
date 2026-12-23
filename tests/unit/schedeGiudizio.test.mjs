@@ -132,6 +132,19 @@ test('dove la privacy chiede prima, o con l\'interruttore spento, al modello non
   assert.equal(G.attivo(), true);
 });
 
+test('a parole in chat il giudizio si spegne e si riaccende', () => {
+  require('../../src/shared/constants.js');
+  require('../../src/shared/preferences.js');
+  for (const chiave of ['schede_pagine_giudizio', 'schede pubblicitarie', 'schede che si aprono da sole']) {
+    for (const [detto, valore] of [['false', false], ['true', true]]) {
+      const r = globalThis.SN_PREF.buildPreferencePartial(chiave, detto);
+      assert.deepEqual(r && r.partial, { schedePagine: { giudizio: valore } }, `${chiave} ${detto}`);
+      G.configureFromSettings(r.partial);
+      assert.equal(G.attivo(), valore);
+    }
+  }
+});
+
 test('senza modello o senza crediti si smette di nascondere schede; un guasto di rete no', async () => {
   risposta = async () => { throw Object.assign(new Error('fetch failed'), { code: 'ECONNRESET' }); };
   assert.equal(await G.giudica(caso()), null);
