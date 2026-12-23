@@ -29,3 +29,17 @@ test('chi delega una lettura sa che va al lettore, e il giudizio resta a lui', (
   assert.match(sezione, /Il giudizio .* resta a te/);
   assert.match(leggi('routines', 'roles', 'risposta.md').replace(/\s+/g, ' '), /`subagent_type: lettore`/);
 });
+
+test('il brief delle letture delegate sta solo in CLAUDE.md, e chi delega ci rimanda (#2124)', () => {
+  const BRIEF = 'Leggi il corpo dell\'implementazione per ogni affermazione che citi. I risultati di una ricerca indicano solo i candidati. Non citare un file che non hai aperto.';
+  const piatto = (...p) => leggi(...p).replace(/\s+/g, ' ');
+  assert.equal(piatto('CLAUDE.md').split(BRIEF).length - 1, 1);
+  const ruoli = readdirSync(resolve(ROOT, 'routines', 'roles')).filter((f) => f.endsWith('.md')).map((f) => ['routines', 'roles', f]);
+  const agenti = readdirSync(resolve(ROOT, '.claude', 'agents')).filter((f) => f.endsWith('.md')).map((f) => ['.claude', 'agents', f]);
+  for (const p of [...ruoli, ...agenti]) assert.doesNotMatch(piatto(...p), /Leggi il corpo dell'implementazione|indicano solo i candidati/, `${p.join('/')} copia il brief`);
+  for (const p of [['.claude', 'agents', 'lettore.md'], ...['_contratto-worker.md', 'risposta.md', 'secaudit.md'].map((f) => ['routines', 'roles', f])]) {
+    assert.match(piatto(...p), /brief (?:delle letture delegate )?di CLAUDE\.md \(?§ Il contesto si paga a ogni turno/, `${p.join('/')} rimanda al brief`);
+  }
+  // Un file visto solo nei risultati di una ricerca non si cita: la vecchia definizione lo ammetteva.
+  assert.doesNotMatch(piatto('.claude', 'agents', 'lettore.md'), /aperto o cercato/);
+});
