@@ -571,7 +571,7 @@ test('col modello acceso la parola attaccata dal punto parte fra i candidati del
   await batti(page, 'sono stnaco.no grazie ');
   await expect(errore(page, 'stnaco')).toHaveCount(1, { timeout: 4000 });
   await expect(errore(page, 'stnaco')).not.toHaveClass(/sn-dubbio/, { timeout: 6000 });
-  expect((await rapide(app)).flatMap((r) => r.candidati)).toContain('stnaco');
+  expect((await rapide(app)).map((r) => String(r.candidati)).join('\n')).toContain('[stnaco]');
 });
 
 // #1447 — una chat che all'invio svuota la casella da script non manda input: i segni del testo partito non restano
