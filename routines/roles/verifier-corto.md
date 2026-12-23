@@ -65,7 +65,10 @@ versione del codice viene rifiutata.
    `tests/verifica/<numero>/`.
 4. **Cerca il danno irreparabile** dove il lavoro tocca dati salvati,
    conferme, uscite, crediti, aggiornamento o fusione, e nei canali nuovi.
-5. **Registra la critica.** Qui la lettura del diff non si lancia: il mandato
+5. **Leggi le prove nuove**, e solo quelle:
+   `git diff origin/main...HEAD -- tests ':!tests/verifica'` (in un lavoro
+   server anche `functions/test` nel clone).
+6. **Registra la critica.** Qui la lettura del diff non si lancia: il mandato
    corto non la chiede, e la registrazione non la pretende.
 
 Se gli strumenti per aprire Filo mancano davvero nell'ambiente, giudica su
