@@ -340,7 +340,8 @@
     const punti = [...perChat.values()].map(nascita);
     return punti.length > FONTI_IN_MENU ? [...punti.slice(0, FONTI_IN_MENU - 1), punti[punti.length - 1]] : punti;
   }
-  const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts)}`;
+  // Con l'ora: i punti di un giorno del diario hanno tutti la stessa data.
+  const nomeFonte = (f) => `${f.role === 'user' ? 'Vai al tuo messaggio' : 'Vai alla risposta di Filo'} · ${quando(f.ts, { conOra: true })}`;
 
   function vai(fonte) {
     if (!fonte || !fonte.id) return;
