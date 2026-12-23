@@ -578,16 +578,6 @@
     if (recheck) scheduleScanIn(recheck);
   }
 
-  // Le regole riconoscono un banner dalla forma, e la stessa forma porta anche l'avviso adblock o il limite di
-  // articoli gratuiti: si nasconde solo un messaggio che parla di cookie o di consenso.
-  const CONSENT_TEXT = /cookie|\bconsent\b|consenso|consentement|consentimiento|consentimento|einwilligung|zustimmung|toestemming|samtycke|samtykke|eväste/i;
-
-  function aboutConsent(el) {
-    let t = '';
-    try { t = (el && (el.innerText || el.textContent)) || ''; } catch (_) {}
-    return CONSENT_TEXT.test(t);
-  }
-
   // ─── banner senza «rifiuta» dentro un riquadro: lo nasconde la pagina ───────
   //
   // Il riquadro riconosce il banner (regola a mano o Consent-O-Matic) ma non può nascondersi né sbloccare la
