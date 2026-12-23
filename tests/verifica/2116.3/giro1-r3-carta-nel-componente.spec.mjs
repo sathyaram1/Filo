@@ -1,4 +1,4 @@
-// #2116.3 giro 1, rilievo 4: la carta scritta in un riquadro di un altro sito che sta dentro un componente della pagina,
+// #2116.3 giro 1, rilievo 3: la carta scritta in un riquadro di un altro sito che sta dentro un componente della pagina,
 // o in un <object>, non si ritrova: lo screenshot non parte invece di coprire il solo campo.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { apri, manda, quota, ROSA, ROSA_CSS, STILE } from './aiuto.mjs';
