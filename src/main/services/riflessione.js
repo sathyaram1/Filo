@@ -200,6 +200,7 @@ async function unaAzione(grezza, giro) {
   }
   const firma = JSON.stringify({ ...action, _callId: undefined });
   if (voci.some((v) => v.firma === firma)) return { risposta: 'Già proposto: decide la persona.' };
+  if (await rifiutata(firma)) return { risposta: 'Errore: la persona ha già detto di no.' };
   const res = await _dip.esegui(action, { via: 'riflessione', origine: 'automazione', chiesta: false, fontiLette: [LETTA], contesto: eseguite });
   const voce = {
     id: `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, argomento: argomento.id, titolo: argomento.titolo,
