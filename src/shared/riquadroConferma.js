@@ -659,7 +659,7 @@
     const domanda = prima[fine] === '?';
     const resto = verbo || domanda ? prima.slice(fine + 1).trim() : prima;
     const fatti = [resto.startsWith('«') ? resto : maiuscola(resto), ...righe.slice(1), t(perche) ? maiuscola(t(perche)) : ''];
-    if (!frase || !(verbo || domanda)) return riquadro({ titolo: ['Procedere?'], fatti, testo, parole: 'procedi', ok: 'Procedi', cosa });
+    if (!frase || !(verbo || domanda)) return riquadro({ titolo: ['Procedere?'], fatti, testi, parole: 'procedi', ok: 'Procedi', cosa });
     const p = parolaDistintiva(frase.replace(/^\p{L}+\s*/u, ''));
     return riquadro({ titolo: cuci(conDato('', frase, '?', p)), fatti, testo, parole: `${verbo || 'procedi:'} ${p}`, ok: maiuscola(verbo) || 'Procedi', cosa });
   }
