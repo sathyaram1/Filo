@@ -34,7 +34,8 @@ test('Modelli predefiniti: la colonna leggera parte dal profilo di partenza e sa
   await expect(page.locator('#editor')).toBeVisible({ timeout: 8_000 });
 
   const chat = page.locator('.mg-leggera-scelta[data-action="filo_chat"]');
-  await expect(chat).toHaveValue('anthropic/claude-haiku-4.5');
+  await expect(chat).toHaveValue('anthropic/claude-haiku-5.5');
+  await expect(chat.locator('option:checked')).toHaveText('Haiku 5.5');
   await expect(page.locator('.mg-leggera-scelta[data-action="filo_tab_triage"]')).toHaveValue('spenta');
   await expect(page.locator('.mg-leggera-scelta[data-action="spellcheck_semantic"]')).toHaveValue('meno');
   await expect(page.locator('.mg-leggera-scelta[data-action="safebrowse_judge"]')).toHaveValue('');
