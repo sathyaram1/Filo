@@ -139,7 +139,7 @@
     // Dopo curl e wget ogni argomento è un indirizzo: uno che non si legge è un sito che non si sa dire.
     function certo(parola, tieni) {
       const t = parola.testo.trim();
-      if (!t) return false;
+      if (!t || t === '}') return false;
       if (parola.variabile || parola.ignoto) { esito.illeggibile = true; return true; }
       if (/^file:/i.test(t)) { if (FILE_LOCALE.test(t)) return false; esito.illeggibile = true; return true; }
       const schema = /^[a-z][a-z0-9+.-]*:\/\//i.test(t);
