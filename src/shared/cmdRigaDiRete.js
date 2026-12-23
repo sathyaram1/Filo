@@ -182,7 +182,7 @@
     if (!LEGGONO[fam].has(prog)) return '';
     if (/^(?:test|\[\[?)$/.test(prog)) return 'fermo';
     const nomi = fam === 'ps' ? resto.map((x) => x.replace(/^"?\$env:te?mp\b/i, '')) : resto;
-    if (nomi.some((x) => cambia(x, fam) && !(prog === 'jq' && x === nomi.find((y) => !/^-/.test(y))))) return '';
+    if (nomi.some((x) => cambia(x, fam))) return '';
     // In PowerShell questi aprono i nomi che arrivano dal tubo.
     return fam === 'ps' && DAI_NOMI.has(prog) && (p.dalTubo || !nomi.some((x) => !/^-/.test(x))) ? '' : 'fermo';
   }
