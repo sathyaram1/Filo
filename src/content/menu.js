@@ -2077,7 +2077,9 @@
     };
     const svuota = sub.querySelector('.sn-menu-history-clear-btn');
     return {
+      forme: [...sub.querySelectorAll('.sn-menu-come .sn-menu-item')].map((b) => ({ forma: b.dataset.snForma, testo: b.textContent, centro: centro(b) })),
       voci: [...sub.querySelectorAll('.sn-menu-history-item')].filter(visibile).map((riga) => ({
+        da: riga.querySelector('.sn-menu-history-paste')?.title || '',
         testo: riga.querySelector('.sn-menu-history-paste')?.getAttribute('aria-label') || '',
         incolla: centro(riga.querySelector('.sn-menu-history-paste')),
         rimuovi: centro(riga.querySelector('.sn-menu-history-remove')),
