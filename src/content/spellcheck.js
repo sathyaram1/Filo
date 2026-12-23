@@ -242,6 +242,9 @@
 
   // La lingua di ogni frase di un testo, calcolata qui sola per il dizionario, il menu, il modello e ciò che Filo impara
   // (#2756): le righe che le parole grammaticali non decidono le decide il dizionario, poi la lingua della pagina.
+  function linguaDellaPagina() {
+    try { return document.documentElement.lang || ''; } catch (_) { return ''; }
+  }
   let ultimeLingue = { testo: null, tratti: [] };
   function lingueDelCampo(testo) {
     const s = String(testo ?? '');
