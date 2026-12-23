@@ -380,15 +380,6 @@ html.pd-aperto .ed-toasts { right: calc(18px + var(--pd-destra, 0px) + var(--pd-
   transition: background calc(0.15s * var(--sn-motion, 1)) ease, border-color calc(0.15s * var(--sn-motion, 1)) ease;
 }
 .ed-toast-action:hover { background: var(--sn-hover, rgba(127,127,127,0.12)); border-color: var(--sn-accent, var(--sn-border)); }
-.ed-check-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; }
-.ed-check-row input { width: auto; }
-.ed-icon-choice { display: flex; gap: 8px; flex-wrap: wrap; }
-.ed-icon-choice button {
-  width: 40px; height: 40px; border: 1px solid var(--sn-border); border-radius: 8px;
-  background: var(--sn-hover); cursor: pointer; display: inline-flex; align-items: center;
-  justify-content: center; color: var(--sn-fg);
-}
-.ed-icon-choice button.sel { border-color: var(--sn-accent); color: var(--sn-accent); }
 
 /* Controllo flottante in alto a sinistra, simmetrico alla topbar a destra: niente barra piena,
    il foglio parte dall'alto. */
