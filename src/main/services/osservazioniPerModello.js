@@ -1400,6 +1400,21 @@ function observationsForPrompt(tutte) {
   ].filter(Boolean).join('\n\n');
 }
 
+// #3234 — reti, dispositivi e finestre letti dopo l'OK nel popup: `confermate` dice solo che è fatto, e l'elenco per cui
+// l'utente ha detto sì deve arrivare qui. Le finestre lette senza popup il modello le ha già avute, e l'albero è lungo.
+function lettureDelComputerForPrompt(actions) {
+  if (!Array.isArray(actions)) return '';
+  const blocks = [];
+  for (const a of actions) {
+    const o = a && a._output;
+    if (!o || typeof o !== 'object') continue;
+    const type = String(a.type || '').toUpperCase();
+    if ((type === 'BLUETOOTH' || type === 'WIFI') && o.ok && (Array.isArray(o.elenco) || Array.isArray(o.nuovi))) blocks.push(esitoSistemaPerModello(o));
+    else if (type === 'USA_COMPUTER' && a._confirmed && (o.letta || Array.isArray(o.elenco))) blocks.push(require('./altreApp/perModello').esito(o));
+  }
+  return blocks.join('\n\n').trim();
+}
+
 // Una riga che la chat ha scritto nella conversazione venendo da fuori (il nome di un file scaricato, #868): dati, non
 // parole di Filo. La regola che la fa lettura sta in src/shared/filoContesto.js.
 function testiDiFuoriForPrompt(actions) {
