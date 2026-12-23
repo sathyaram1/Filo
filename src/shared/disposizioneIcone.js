@@ -604,21 +604,55 @@
       }
     }
     const layout = { bar: barra, secondary, ...file };
-    const cambiata = Array.isArray(originale.primary) || TUTTE.some((z) => !uguali(layout[z], originale[z]));
+    layout.bloccate = bloccateDi(layout, originale.bloccate);
+    const cambiata = Array.isArray(originale.primary) || [...TUTTE, 'bloccate'].some((z) => !uguali(layout[z], originale[z]));
     return { layout, scrivi: cambiata };
   }
 
-  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`.
-  function applicaPosa(layout, { id, target, beforeId = null } = {}) {
+  // ── Le icone messe a mano (#2556) ───────────────────────────────────────────────────────────────────────────────────
+  // `bloccate`: quelle che l'uso non sposta. Solo nel tasto destro: la barra non si riordina da sé. Un salvato nato
+  // prima dei blocchi li ricava: ciò che non sta al posto di partenza ce l'ha messo una persona.
+  function bloccateDi(layout, salvate) {
+    if (Array.isArray(salvate)) return [...new Set(salvate)].filter((id) => ZONE_FILA.some((z) => layout[z].includes(id)));
+    return ZONE_FILA.flatMap((z) => {
+      const ferme = sottosequenza(DEFAULT[z].filter((id) => layout[z].includes(id)), layout[z]);
+      return layout[z].filter((id) => !ferme.has(id));
+    });
+  }
+  const bloccata = (layout, id) => !!layout && Array.isArray(layout.bloccate) && layout.bloccate.includes(id);
+  // La disposizione con `id` bloccata o sbloccata; null se non sta nel tasto destro.
+  function conBlocco(layout, id, si) {
+    const out = migra(layout).layout;
+    if (!ZONE_FILA.some((z) => out[z].includes(id))) return null;
+    out.bloccate = out.bloccate.filter((x) => x !== id);
+    if (si) out.bloccate.push(id);
+    return out;
+  }
+
+  // Sposta `id` davanti a `beforeId` (null: in fondo) nella zona `target`, o la scambia con `scambiaCon`. Chi si muove
+  // nel tasto destro resta bloccata dov'è; `blocca` lo dice chi rimette una posizione di prima.
+  function applicaPosa(layout, { id, target, beforeId = null, scambiaCon = null, blocca = true } = {}) {
     if (!esiste(id) || !ammessa(id, target)) return null;
     const out = migra(layout).layout;
-    // Davanti a sé stessa, nella zona dove già sta: resta dov'è.
-    if (beforeId === id && out[target].includes(id)) return out;
-    for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
-    const zona = out[target];
-    const i = beforeId ? zona.indexOf(beforeId) : -1;
-    if (i >= 0) zona.splice(i, 0, id);
-    else zona.push(id);
+    // Su sé stessa, nella zona dove già sta: resta dov'è, e non si blocca.
+    if ((beforeId === id || scambiaCon === id) && out[target].includes(id)) return out;
+    const prima = posizione(out, id);
+    const da = prima && prima.zona;
+    const j = scambiaCon ? out[target].indexOf(scambiaCon) : -1;
+    if (j >= 0 && da && ammessa(scambiaCon, da)) {
+      out[da][prima.posto - 1] = scambiaCon;
+      out[target][j] = id;
+    } else {
+      for (const z of TUTTE) out[z] = out[z].filter((x) => x !== id);
+      const zona = out[target];
+      const i = scambiaCon || beforeId ? zona.indexOf(scambiaCon || beforeId) : -1;
+      if (i >= 0) zona.splice(i, 0, id);
+      else zona.push(id);
+    }
+    const dopo = posizione(out, id);
+    const ferma = da === dopo.zona && prima.posto === dopo.posto;
+    if (!ferma || !blocca) out.bloccate = [...out.bloccate.filter((x) => x !== id), ...(blocca ? [id] : [])];
+    out.bloccate = bloccateDi(out, out.bloccate);
     return out;
   }
 
