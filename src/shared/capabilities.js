@@ -829,7 +829,7 @@
       id: 'host-order', title: 'Host più veloci o più economici', category: 'settings',
       desc: 'Lo stesso modello lo servono più host: scegli se Filo chiede i più veloci, quelli che cominciano a rispondere prima o i più economici. Vale per tutti i modelli, anche per quelli predefiniti. Con «Più veloce» Filo ordina gli host dal tempo che ci hanno messo a risponderti (attesa della prima parola e scrittura, ragionamento compreso), e la riga di ogni modello mostra l’ordine; finché le risposte misurate sono poche li ordina OpenRouter. Il pulsante «Prova» misura ogni modello con la scelta in uso, e la misura resta finché modello e host non cambiano.',
       invoke: 'Opzioni → «Host dei modelli», oppure chiedendolo a Filo ("voglio la chat più veloce", "usa gli host più economici").',
-      doesNot: 'Non fa servire un modello da un fornitore escluso dalla politica di Filo, e non cambia il modello: cambia solo chi lo serve. Non vale per Claude, che parte sempre da Anthropic.',
+      doesNot: 'Non fa servire un modello da un fornitore escluso dalla politica di Filo, e non cambia il modello: cambia solo chi lo serve. Non vale per Claude, che parte sempre da Anthropic. Le misure vengono dalla cronologia AI di questo computer e non escono da lì: se la cancelli ricominciano da capo.',
     },
     {
       id: 'model-usage-census', title: 'Dove Filo usa un modello', category: 'settings',
