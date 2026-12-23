@@ -37,9 +37,9 @@ test('un produttore di immagini fuori elenco è rifiutato: laboratori esclusi, c
 
 test('si comprano solo da chi li fa: un altro host, o un escluso, viola la politica', () => {
   assert.deepEqual(C.producerOnlyRule(FLUX).only, ['black-forest-labs']);
-  assert.equal(C.servedPolicyViolation({ servedBy: 'Black Forest Labs', model: FLUX, excluded: C.DEFAULT_EXCLUDED_PROVIDERS }), '');
-  assert.equal(C.servedPolicyViolation({ servedBy: 'Google', model: FLUX, excluded: C.DEFAULT_EXCLUDED_PROVIDERS }), 'excluded');
-  assert.equal(C.servedPolicyViolation({ servedBy: 'DeepInfra', model: FLUX, excluded: C.DEFAULT_EXCLUDED_PROVIDERS }), 'not-producer');
+  assert.equal(C.servedPolicyViolation('Black Forest Labs', FLUX, C.DEFAULT_EXCLUDED_PROVIDERS), '');
+  assert.equal(C.servedPolicyViolation('Google', FLUX, C.DEFAULT_EXCLUDED_PROVIDERS), 'excluded');
+  assert.equal(C.servedPolicyViolation('DeepInfra', FLUX, C.DEFAULT_EXCLUDED_PROVIDERS), 'not-producer');
 });
 
 test('con «solo pesi aperti» resta Klein e FLUX 3.1 no', () => {
