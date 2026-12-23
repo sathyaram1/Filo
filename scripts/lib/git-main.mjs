@@ -1,6 +1,6 @@
 // I due aiuti di git che servono a chi lancia gli unit coi segreti (run-unit-tests via unit-sul-pc): stanno qui e non
 // in unit-sulla-fusione.mjs perché quel modulo maneggia il registro delle novità, che la sentinella L5 del server
-// ammette solo come dato dello script delle novità del rilascio (#1737). Niente import del repo qui dentro.
+// ammette solo come dato dello script delle novità del rilascio (#1737). Un import qui non deve arrivarci: unitSulPc.
 
 import { execFileSync } from './lanci-nascosti.cjs';
 
