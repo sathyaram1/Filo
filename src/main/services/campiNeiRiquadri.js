@@ -387,7 +387,8 @@ async function misuraComponentiChiusi(webContents) {
       try { return { ...s, ...radiciChiuse((await cmd('DOM.getDocument', { depth: -1, pierce: true }, s.sid)).root) }; }
       catch (_) { return { ...s, chiuse: [], riquadri: new Map(), rotto: true }; }
     }));
-    if (!alberi.some((a) => a.chiuse.length)) return { campi: [], nonCoperti: false };
+    const misurati = !alberi.some((a) => a.rotto);
+    if (!alberi.some((a) => a.chiuse.length)) return { campi: [], nonCoperti: false, misurati };
 
     const chiama = async (sid, backendNodeId, funzione) => {
       try {
