@@ -818,7 +818,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     if (detta) return detta;
     try {
       const Listino = require('./costoModelli');
-      await entroIl(Listino.listino(), ATTESA_LISTINO_MS, null);
+      await ComandoSubito.entroIl(Listino.listino(), ATTESA_LISTINO_MS, null);
       return Listino.finestra(r && r.model) || Listino.finestra(modelloPrimo) || null;
     } catch (_) { return null; }
   };
