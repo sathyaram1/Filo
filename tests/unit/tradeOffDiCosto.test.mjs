@@ -85,26 +85,15 @@ test('la sola ottimizzazione: ogni ruolo che può chiedere sa che non si chiede,
     const t = piatto(readRoleInstructions(ruolo, opts));
     const chi = `${ruolo} ${JSON.stringify(opts)}`;
     const regola = sezione(t, TITOLO, ' ## ');
-    assert.match(regola, /Una scelta di \*\*sola ottimizzazione\*\* non si chiede mai \(D-339\)/, chi);
-    assert.match(regola, /memoria, tempo di risposta, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti/, chi);
-    assert.match(regola, /ogni opzione dà lo stesso risultato all'utente e si cambia dopo con poco lavoro\. Decide chi lavora, coi numeri misurati/, chi);
-    assert.match(regola, /Restano all'owner i dati dell'utente, la sicurezza, il gusto e l'aspetto, cosa fa il prodotto, le spese sue in denaro, le scelte difficili da disfare/, chi);
-    assert.match(regola, /mescola le due cose resta sua/, chi);
-    assert.equal(t.split('durata delle prove, spazio su disco').length - 1, 1, `${chi}: la definizione una volta sola`);
+    assert.match(regola, /Fuori dall'elenco non si chiede: si prende l'opzione che si consiglierebbe e si scrive in una riga nel report\. Vale per una scelta di \*\*sola ottimizzazione\*\*, coi numeri misurati/, chi);
+    assert.ok(!t.includes('durata delle prove, spazio su disco'), `${chi}: la definizione sta in SPEC-DOMANDE § 3.1`);
   }
+  assert.match(leggi('SPEC-DOMANDE.md'), /la sola ottimizzazione, un compromesso fra risorse tecniche in cui ogni opzione dà lo stesso risultato all'utente \(memoria contro tempo, durata delle prove, spazio su disco, banda, numero di chiamate, quota degli agenti; D-339\)/);
 });
 
-test('chi smista chiude la sola ottimizzazione con l\'opzione consigliata e la D-339, se il registro la porta', () => {
-  const tre = sezione(piatto(readRoleInstructions('smistamento', {})), 'Tre famiglie il registro le copre sempre', '### 4.');
-  assert.match(tre, /la sola ottimizzazione, per esempio la memoria contro i tempi \(D-339\)/);
-  assert.match(tre, /Si sceglie l'opzione consigliata/);
-  assert.match(tre, /se manca, è contestata o dice altro, vai al passo 4/);
-});
-
-test('manutentore: fra le scelte vere c\'è una spesa in denaro, non un trade-off di costi', () => {
+test('manutentore: la sola ottimizzazione e un modello dentro la politica li decide chi lavora', () => {
   const p = sezione(piatto(readRoleInstructions('manutentore', {})), '## Domande di processo dei worker', ' ## ');
-  assert.match(p, /una spesa dell'owner in denaro, dati dell'utente, gusto, sicurezza/);
-  assert.match(p, /ogni scelta di sola ottimizzazione, la decide chi lavora/);
+  assert.match(p, /ogni altra scelta di sola ottimizzazione e un modello dentro la politica li decide chi lavora/);
   assert.doesNotMatch(p, /trade-off di costi/);
 });
 
