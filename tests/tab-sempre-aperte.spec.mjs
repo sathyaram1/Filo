@@ -123,7 +123,26 @@ test('«tienimi sempre aperta questa scheda» davanti a un sito locale (localhos
   expect(dopo.some((u) => u.startsWith('http://sito-pubblico.test:'))).toBe(false);
 });
 
-test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non tenerla più aperta» pure',async ({ app, openTab }) => {
+test('«tienila sempre aperta» dalla scheda di una macchina di casa che si chiama come un dominio di primo livello (box): si salva', async ({ app, shell, openTab }) => {
+  test.setTimeout(90_000);
+  // Senza porta: è la scheda aperta, e solo lei, a dire che la macchina esiste (#1686.2).
+  await app.evaluate(({ session }, html) => {
+    session.defaultSession.protocol.handle('http', (req) => (new URL(req.url).hostname === 'box'
+      ? new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+      : globalThis.__reteChiusa.resto(req)));
+  }, pagina('Il mio NAS'));
+  await openTab('http://box/');
+  await expect.poll(async () => (await urlAperte(shell)).includes('http://box/')).toBe(true);
+  await modelloFinto(app, [{ text: 'Fatto.', toolCalls: [{ id: 'b1', name: 'TIENI_APERTA', arguments: JSON.stringify({}) }] }]);
+  const chat = await home(app);
+  await chiedi(chat, 'tienila sempre aperta');
+  await expect(chat.locator('.dash-bubble-filo')).toContainText('Fatto.', { timeout: 15_000 });
+  await turnoFinito(chat);
+  await ripristina(app);
+  expect(Object.keys(await app.evaluate(() => globalThis.SN_FILO_MEMORY.listKeepOpen()))).toEqual(['box']);
+});
+
+test('le regole si vedono nel quaderno delle memorie, la × le toglie, e «non tenerla più aperta» pure', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await app.evaluate(async () => {
     await globalThis.SN_FILO_MEMORY.addKeepOpen('example.org');
