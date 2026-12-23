@@ -223,7 +223,7 @@ async function aggiungi(e, { via = '', da = '' } = {}) {
     // Incollata senza che nessuno l'abbia vista copiare: viene da un altro programma, e chi vuole solo Filo non la tiene.
     if (via === 'paste' && !prima && quale === APPUNTI_DA.FILO) { entrata = false; return null; }
     const rimessa = prima && (via === 'paste' || via === 'cronologia' || da === 'filo');
-    descritta = !!(prima && prima.description);
+    descritta = !!descrizioneVera(prima);
     const viste = new Set([nuova]);
     const resto = qui.filter((x) => { const k = chiaveDi(x); if (x === prima || viste.has(k)) return false; viste.add(k); return true; });
     return [{
