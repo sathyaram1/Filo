@@ -362,11 +362,11 @@
       // Senza evento il valore era già quello: si dice come per le preferenze, mai «token = valore» (#557).
       return aPezzi([`Aspetto già così · ${(t && t.label) || 'un dettaglio'}`, ...(val ? [': ', suo(val)] : [])]);
     },
-    PROXY_TAB: (a) => aPezzi('🌍', ['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
+    PROXY_TAB: (a) => aPezzi(['Scheda aperta da · ', suo(String(a.country || a.paese || '').toUpperCase())]),
     RIMUOVI_PROXY: () => ({ icon: '🌍', text: 'Scheda riportata in Italia' }),
     RIMUOVI_PROXY_TUTTE: () => ({ icon: '🌍', text: 'Tutte le schede riportate in Italia' }),
-    REGOLA_PROXY_DOMINIO: (a) => aPezzi('🌍', ['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
-    RIMUOVI_REGOLA_PROXY: (a) => aPezzi('🌍', ['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
+    REGOLA_PROXY_DOMINIO: (a) => aPezzi(['Regola · ', suo(a.dominio || a.domain || a.sito) || 'questo sito', ' sempre da ', suo(String(a.country || a.paese || '').toUpperCase())]),
+    RIMUOVI_REGOLA_PROXY: (a) => aPezzi(['Regola tolta · ', suo(a.dominio || a.domain || a.sito) || 'questo sito']),
     TIENI_APERTA: (a) => aPezzi('📌', ['Sempre aperto · ', suo((a._output && a._output.sito) || a.dominio || a.sito) || 'questo sito']),
     NON_TENERE_APERTA: (a) => {
       const siti = a._output && Array.isArray(a._output.siti) ? a._output.siti.join(', ') : '';
