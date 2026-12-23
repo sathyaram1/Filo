@@ -150,6 +150,13 @@ describe('--pubblicata: prima delle costruzioni per Mac e Linux', () => {
     }
   });
 
+  test('appena pubblicata, e ancora data per bozza dall\'elenco: si rilegge senza toglierla', async () => {
+    const finto = githubFinto([{ tag_name: V, draft: true }]);
+    const id = await lancia('pubblicata', finto.gh, { attendi: async () => { finto.stato.pagine[0].draft = false; } });
+    assert.equal(id, 1);
+    assert.deepEqual(finto.stato.tolte, []);
+  });
+
   test('una bozza che non si toglie ferma il lavoro: i file finirebbero lì', async () => {
     const finto = nataDoppia();
     const senzaPermesso = (args) => {
