@@ -6,6 +6,7 @@ const PageRead = require('./pageRead');
 const SegretiLetti = require('./segretiLetti');
 const ContatoriServizio = require('./contatoriServizio');
 const GiroAzioni = require('./giroAzioni');
+const FotoPerAssistente = require('./fotoPerAssistente');
 const Corsia = require('./corsiaVeloce');
 const ContestoFilo = require('./contestoFilo');
 const Compattazione = require('./compattazioneFilo');
