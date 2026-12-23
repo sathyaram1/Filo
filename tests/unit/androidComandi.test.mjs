@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { androidFinto } from '../helpers/androidFinto.mjs';
 
-const prova = (nome, fai) => test(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
+// Si chiama test: chi conta le prove del lavoro le cerca con questo nome.
+const test = (nome, fai) => diNode(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
 const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } finally { togliCartella(f.casa); } };
 const TELEFONO = 'emulator-5554\tdevice';
 const COMANDI = { test: 'testDebugUnitTest', costruisci: 'assembleDebug', 'prova-telefono': 'connectedDebugAndroidTest' };
