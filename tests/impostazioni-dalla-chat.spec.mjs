@@ -404,9 +404,9 @@ test('I — «accendi il blocco della pubblicità», «blocca example.org» e «
   // Allentare vuole le parole del riquadro, col sito dentro (#530, #1908): senza, niente cambia.
   await modelloFinto(app, [imposta('siti_bloccati', 'togli example.org', 'a4'), { text: 'Ti chiedo conferma.' }]);
   await scrivi(chat, 'sblocca example.org');
-  const sblocca = await domanda('Togliere example.org da «');
-  expect(sblocca.hasInput, 'sbloccare un sito vuole le parole').toBe(true);
-  expect(sblocca.etichetta).toBe('Scrivi togli example.org per procedere');
+  const sblocca = await domanda('Sbloccare example.org?');
+  expect(sblocca.hasInput, 'sbloccare un sito vuole le sue parole').toBe(true);
+  expect(sblocca.etichetta).toBe('Scrivi sblocca example.org per procedere');
   await clickConfirm(chat, 'cancel');
   await chiuso();
   expect((await sicurezza()).siteBlock.blacklist).toEqual(['tiktok.com', 'facebook.com', 'example.org']);
