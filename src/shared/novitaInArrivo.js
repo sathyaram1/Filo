@@ -82,8 +82,8 @@
     }
     const righe = [];
     const viste = new Set();
-    for (const n of dati.note.slice().sort((a, b) => confronta(b.versione, a.versione))) {
-      if (!(confronta(n.versione, inUso) > 0) || confronta(n.versione, dati.versione) > 0) continue;
+    for (const n of dati.note.slice().sort((a, b) => global.SN_PATCH_NOTES.cmpVersion(b.versione, a.versione))) {
+      if (!piuNuova(n.versione, inUso) || piuNuova(n.versione, dati.versione)) continue;
       for (const r of n.righe) {
         if (viste.has(r.testo)) continue;
         viste.add(r.testo);
