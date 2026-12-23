@@ -145,7 +145,7 @@ function sottoIlCursore(win, tab) {
   } catch (_) { return null; }
 }
 
-function esegui(win, azione) {
+async function esegui(win, azione) {
   const tabs = win._filoTabs;
   const tab = attivaDi(win);
   const pagina = paginaDi(tab);
