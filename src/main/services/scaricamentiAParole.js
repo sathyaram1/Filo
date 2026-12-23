@@ -1,0 +1,42 @@
+// Gli scaricamenti comandati a parole (#2097): pausa, riprendi, annulla e copia del collegamento, con le stesse funzioni
+// del pannello e della pagina Scaricamenti. Il nome del file l'ha scelto il sito: al modello non torna mai, torna quanti
+// ce n'erano. Quali azioni valgono per una riga lo dice SN_AZIONI_SCARICAMENTO.
+
+const COMANDI = Object.freeze({
+  download_pause: { id: 'pausa', niente: 'nessuno scaricamento in corso si può mettere in pausa' },
+  download_resume: { id: 'riprendi', niente: 'nessuno scaricamento è in pausa' },
+  download_cancel: { id: 'annulla', niente: 'nessuno scaricamento è in corso' },
+  download_link: { id: 'copiaLink', niente: 'nessuno scaricamento ha un collegamento da copiare' },
+});
+
+function valePer(r, id) {
+  return globalThis.SN_AZIONI_SCARICAMENTO.tasto(r).some((v) => v.id === id);
+}
+
+// Fra le righe, dalla più recente, quelle su cui il comando vale; per il collegamento vince uno scaricamento in corso.
+function scelti(righe, cmd, cerca = '') {
+  const c = COMANDI[cmd];
+  if (!c) return [];
+  const parole = String(cerca || '').trim().toLowerCase();
+  const buone = righe.filter((r) => valePer(r, c.id) && (!parole || String(r.filename || '').toLowerCase().includes(parole)));
+  const attivi = buone.filter((r) => ['progressing', 'paused', 'pending'].includes(r.state));
+  return attivi.length ? attivi : buone;
+}
+
+function esegui(win, cmd, cerca) {
+  const DL = require('./downloads');
+  const scope = DL.scopeOfWindow(win);
+  const trovati = scelti(DL.list(scope), cmd, cerca);
+  const r = trovati[0];
+  if (!r) {
+    const perche = String(cerca || '').trim() ? `${COMANDI[cmd].niente} con quel nome` : COMANDI[cmd].niente;
+    return { ok: false, error: perche };
+  }
+  if (cmd === 'download_link') require('electron').clipboard.writeText(r.url);
+  else if (cmd === 'download_pause') DL.pause(r.id, scope);
+  else if (cmd === 'download_resume') DL.resume(r.id, scope);
+  else DL.cancel(r.id, scope);
+  return { ok: true, fra: trovati.length };
+}
+
+module.exports = { COMANDI, scelti, esegui };
