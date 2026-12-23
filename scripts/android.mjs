@@ -308,8 +308,7 @@ async function prepara(qui, versioni, args) {
   controllaCurl();
   mkdirSync(DEPOSITO, { recursive: true });
   console.log(`▸ Gradle e librerie in ${cartellaGradle()}`);
-  // Il wrapper scarica Gradle da sé al primo comando.
-  await finoARiuscire('Gradle', () => gradle(qui, ['--version']), () => [nomeDiGradle()]);
+  await installaGradle(qui);
   if (args.length) await aggiornaVerifica(qui, versioni);
   const inizioLibrerie = Date.now();
   const giri = await riempiDeposito();
