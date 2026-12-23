@@ -20,8 +20,8 @@ ruolo che ti viene consegnato.
 - **`PATTERNS.md`** prima di toccare la UI o prendere decisioni di design. È un
   **indice**, e in testa dice come aggiungerne uno; il racconto sta in
   `patterns/<slug>.md` e si apre solo per il pattern che tocchi.
-- **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare una
-  pagina o un componente; vincono i tre file qui sopra.
+- **`.claude/skills/frontend-design/SKILL.md`** per creare o ridisegnare pagine
+  e componenti; vincono i file sopra.
 
 @filo_filosofia.txt
 @filo_design.txt
