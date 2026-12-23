@@ -295,6 +295,13 @@
 
   const numero = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : formatInt(n));
 
+  // I limiti dati superano il tetto di tutti insieme (#3460): il server li ha abbassati, e i numeri della tabella non
+  // tornano con la manopola finché non lo si dice.
+  const fattoreLimiti = (l) => (l && Number(l.fattore) > 0 && Number(l.fattore) < 1 ? Number(l.fattore) : 1);
+  const abbassati = (l) => (fattoreLimiti(l) < 1
+    ? ` I limiti dati sommano ${soldi(l.sommaUsd)} e il tetto è ${soldi(l.tettoUsd)} (budget della settimana × moltiplicatore): il server li abbassa tutti in proporzione, anche i personali.`
+    : '');
+
   function renderNumeri(o) {
     const lista = $('ownerNumeri');
     lista.innerHTML = '';
