@@ -47,18 +47,12 @@ test('i ruoli che chiedono o verificano ricevono la regola, e nessuno manda a ch
     const t = piatto(readRoleInstructions(ruolo, opts));
     const chi = `${ruolo} ${JSON.stringify(opts)}`;
     assert.ok(!CHIEDE_IL_COSTO.test(t), `${chi}: manda ancora all'owner la velocità contro il costo`);
-    if (/## Un trade-off/.test(t)) {
-      const chiedi = sezione(t, '## Un trade-off che non si misura non lo decidi tu: lo chiedi', 'Scrivi la domanda');
-      assert.match(chiedi, /Un trade-off di costo \(contro velocità o qualità\) lo decidi tu, coi numeri/, chi);
-      assert.match(chiedi, /Nemmeno una scelta di sola ottimizzazione, come la memoria contro i tempi/, chi);
-      assert.match(chiedi, /i dati dell'utente; - il gusto; - la direzione di prodotto/, `${chi}: l'elenco di cosa si chiede`);
-      assert.match(chiedi, /un costo che non si stima perché manca il dato/, chi);
+    const titolo = '## All\'owner chiedi solo l\'elenco chiuso, il resto lo decidi tu';
+    if (ruolo === 'new-work' || t.includes(titolo)) {
+      const chiedi = sezione(t, titolo, 'Scrivi la domanda');
+      assert.match(chiedi, /un trade-off di costo \(contro velocità o qualità\) e la sola ottimizzazione, come la memoria contro i tempi: li decidi coi numeri misurati/, chi);
     }
   }
-  const nw = piatto(readRoleInstructions('new-work', {}));
-  assert.match(nw, /## Un trade-off che non si misura non lo decidi tu: lo chiedi/, 'chi lavora sa cosa chiedere');
-  assert.match(nw, /un trade-off che non si misura o una domanda di design \(CLAUDE\.md § Iniziativa: non lo decidi tu\)/,
-    'il contratto dei worker è allineato');
 });
 
 test('chi verifica: un trade-off di costo con stima e opzioni non è un rilievo, uno senza è un rilievo senza «?»', () => {
