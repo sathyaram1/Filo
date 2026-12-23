@@ -321,6 +321,7 @@
    * `perOwner` false solo per una domanda che il server apre per il compito e non arriva all'owner (il terzo guasto
    * uguale, §3.8): lì un'opzione sola, i pro e contro vuoti, i nomi di file e le lineette passano, perché a smistarla e
    * riscriverla per l'owner è il compito (#1790.1: il nome di un programma nel guasto la faceva cadere).
+   * `bozze`: la forma ammessa della bozza di un'opzione (BOZZE); fuori dal server la dicono gli strumenti.
    * @returns {{ ok:true, domanda:object } | { ok:false, errore:string, dettaglio:string, campo?:string }}
    */
   function validaDomanda(input, { conOrigine = true, perOwner = true } = {}) {
