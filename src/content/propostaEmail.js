@@ -231,11 +231,11 @@
     clearInterval(c.timer);
     c.el.removeEventListener('input', suInput, true);
     ultimo = c;
-    if (c.cliccato && attivo() === c.el) sospeso = c.el;
+    if (c.cliccato && attivo() === c.el) sospeso = c;
     if (c.muto) return;
     send({ type: T, fase: 'via', campo: c.dati.campo }, (res) => {
       // In un riquadro il campo resta il nodo attivo anche quando è la pagina sopra a togliergli il fuoco.
-      if (window !== window.top && res && res.paginaAFuoco && sospeso === c.el) sospeso = null;
+      if (window !== window.top && res && res.paginaAFuoco && sospeso === c) sospeso = null;
     });
   }
 
