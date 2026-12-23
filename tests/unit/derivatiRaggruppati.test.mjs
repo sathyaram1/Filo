@@ -29,7 +29,7 @@ test('derivatiAperti: i rilievi con lo stesso numero sono UN feedback, col tipo 
   assert.equal(derivatiAperti({ num: '#42.1' }).length, 1);
 });
 
-test('verifierReplyText: il feedback dei rimasti si stampa una volta, coi suoi rilievi e una prova da togliere per rilievo', () => {
+test('verifierReplyText: il feedback dei rimasti si stampa una volta, coi suoi rilievi', () => {
   const pass = verifierReplyText({
     outcome: 'pass',
     derived: [
