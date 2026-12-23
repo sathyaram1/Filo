@@ -2925,8 +2925,7 @@
     }
     return out;
   }
-  // La forma del registro è SN_NOVITA_FUSIONE.segnalazioneValida (#3367), quella del server. Qui una copia: il registro
-  // non importa niente, perché la pubblicazione lo legge come dato; tests/unit/releaseNovita.test.mjs le confronta.
+  // Com'è scritto nel registro: un intero positivo, o un elenco da 1 a SEGNALAZIONI_MAX interi positivi diversi.
   function segnalazioneValida(s) {
     if (Number.isInteger(s)) return s > 0;
     return Array.isArray(s) && s.length >= 1 && s.length <= SEGNALAZIONI_MAX && s.every((n) => Number.isInteger(n) && n > 0)
