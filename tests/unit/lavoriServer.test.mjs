@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const CANALE = join(REPO, 'scripts', 'routine-channel.mjs');
 // Come in dispatch.test.mjs: stato e marcatori in una cartella usa-e-getta, letti all'import.
 const TMP = cartellaTemporanea('filo-lavori-server-');
 process.env.FILO_DISPATCH_STATE_DIR = TMP;
