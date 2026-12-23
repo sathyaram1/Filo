@@ -13,8 +13,10 @@ import { sembraOpzioneNelReport } from './argomenti.mjs';
 import { refspecMain } from './unit-sulla-fusione.mjs';
 import { MAIN_BRANCH, ROOT, STATE_DIR, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { SEMBRA_OPZIONE } from './dispatch-run.mjs';
+import { rilieviConDomanda as conLeRegole } from './rilievi-con-domanda.mjs';
 
-export { leggiDomandeDaFile, rilieviConDomanda } from './rilievi-con-domanda.mjs';
+export { leggiDomandeDaFile } from './rilievi-con-domanda.mjs';
+export const rilieviConDomanda = (findings, domande) => conLeRegole(findings, domande, VERIFIER_ROUND);
 
 // ─── Logica pura (esportata, testata in tests/unit/dispatch.test.mjs) ─────────
 
