@@ -1041,11 +1041,12 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   try {
     for (let round = 1; ; round++) {
       if (turno.fermato) { fermato = true; break; }
-      if (turno.seguiti.length) await leggiSeguiti();
+      // Un comando già riconosciuto parte prima di leggere i seguiti: li legge il turno che riparte, con la preparazione.
+      if (turno.seguiti.length && !comando.preso()) await leggiSeguiti();
       await compattaSeServe(round);
       if (pagineLette.length) await pagineNellaFinestra();
       // Un giro che sforerebbe il budget non parte: il turno finisce col «Continua», che riparte con un budget nuovo.
-      const prossima = filo && tettiChat ? ultimaStima : await stimaRichiesta();
+      const prossima = comando.preso() ? 0 : filo && tettiChat ? ultimaStima : await stimaRichiesta();
       if (!globalThis.SN_FILO_CONTESTO.giroNelBudget({ spesi: tokenDelTurno, prossima, budget: budgetDelTurno(), primo: round === 1 })) break;
       tokenDelTurno += Math.max(globalThis.SN_FILO_CONTESTO.GIRO_MIN, prossima || 0);
       if (Calc) numeriScritti = Calc.numeriDellaConversazione(paroleUtente, [...conversazioneScheda, ...threadMessages]);
