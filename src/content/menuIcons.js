@@ -229,7 +229,7 @@
       if (altre.length) {
         v.varianti = altre.map((x) => ({
           label: x.label || nomeConOggetto(nome, x.fraseOggetto || fraseOggetto(x.oggetto)),
-          onClick: x.onClick, bersaglio: x.bersaglio || bersaglioDi(x.oggetto), disabled: !!x.disabled,
+          onClick: x.onClick, bersaglio: x.bersaglio || bersaglioDi(x.oggetto), disabled: !!x.disabled, schedaNuova: !!x.schedaNuova,
           ...(typeof x.azione === 'string' && x.azione ? { azione: x.azione } : {}),
         }));
       }
