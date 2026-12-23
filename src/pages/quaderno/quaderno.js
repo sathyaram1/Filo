@@ -248,7 +248,7 @@
     } else if (it.tipo === 'sito') {
       tasti.append(tasto('close', 'Non tenerlo più aperto', () => togli(it), 'qd-via'));
     } else {
-      tasti.append(tasto('undo', 'Rimetti in memoria', () => rimetti(it)));
+      tasti.append(tasto('undo', nomeRimetti(it), () => rimetti(it)));
       tasti.append(tasto('trash', 'Cancella per sempre', () => perSempre(it), 'qd-via'));
     }
     el.append(tasti);
