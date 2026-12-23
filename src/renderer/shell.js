@@ -1135,16 +1135,6 @@
     try { api.tabs.setChromeCompact?.(compact); } catch (_) {}
   }
 
-  // §6 — la rotella verticale scorre la striscia in orizzontale, ma solo se
-  // c'è davvero overflow: altrimenti si ruberebbe un gesto per niente.
-  tabsEl.addEventListener('wheel', (e) => {
-    if (tabsEl.scrollWidth <= tabsEl.clientWidth) return;
-    const delta = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
-    if (!delta) return;
-    tabsEl.scrollLeft += delta;
-    e.preventDefault();
-  }, { passive: false });
-
   // #170.1 — notifiche impilate in basso a destra; durata 0 = resta finché non
   // la si chiude. È la base su cui passano tutti gli avvisi della shell.
   const NOTIFS = (() => {
