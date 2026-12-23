@@ -71,6 +71,9 @@ test('ciò che Gradle ha cercato nel deposito si legge dalla sua uscita, plugin 
          ${url}/com/google/guava/guava/33-jre/../33-android/guava-33-android.jar
        - ${url}/org/ow2/asm/asm/9.9/asm-9.9.pom
        - file:/altrove/org/x/y/1/y-1.pom
+> Could not find androidx.navigationevent:navigationevent-android:1.0.0.
+     Required by:
+         project ':app' > androidx.activity:activity:1.13.1
 ${PLUGIN}`;
   assert.deepEqual(cercati(uscita, dir).map(nomeDi), [
     'org.ow2.asm:asm:9.9 (asm-9.9.pom)',
