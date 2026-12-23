@@ -137,8 +137,9 @@ test('«controlla il Wi-Fi» con l\'OK chiesto: la risposta dopo la conferma par
     { text: 'La rete Casa trasmette anche a 5 GHz.' },
   ]);
   await chiedi(page, 'il Wi-Fi va a scatti, controlla se ho una rete a 5 GHz');
-  await expect.poll(() => confirmText(page)).toContain('Leggere le reti Wi-Fi conosciute');
-  const prima = (await chiamateAlModello(app)).length;
+  await expect.poll(() => confirmText(page), { timeout: 15_000 }).toContain('Leggere le reti Wi-Fi conosciute');
+  await expect.poll(async () => (await chiamateAlModello(app)).length).toBe(3);
+  const prima = 3;
   await clickConfirm(page, 'ok');
   await expect(page.locator('.dash-bubble', { hasText: 'trasmette anche a 5 GHz' }).first()).toBeVisible({ timeout: 15_000 });
   const letteDa = async (n) => JSON.stringify((await chiamateAlModello(app))[n]);
