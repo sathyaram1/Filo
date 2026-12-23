@@ -66,7 +66,7 @@ async function incollaColTastoDestro(page, sel) {
   await page.locator(sel).focus();
   await page.keyboard.press('Control+a');
   await page.locator(sel).click({ button: 'right', position: { x: 12, y: 8 } });
-  await menu.locator('.sn-menu-paste-main', { hasText: 'Incolla' }).click();
+  await menuDi(page).incolla.click();
   await expect(page.locator(sel)).toHaveValue('dagli appunti');
 }
 
