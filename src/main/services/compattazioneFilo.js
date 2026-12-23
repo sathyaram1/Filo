@@ -360,7 +360,10 @@ async function riassumiOra(incognito, ora) {
     const { corrette, ore, nuove } = leggi();
     const firma = JSON.stringify([corrette, ore]);
     let riga = '';
-    try { riga = L().leggiGiorno(await _dip.chiama({ messages: L().richiestaGiorno(giorno, nuove, corrette), motivo: 'giorni', incognito })); } catch (e) {
+    try {
+      const detto = await _dip.chiama({ messages: L().richiestaGiorno(giorno, nuove, corrette), motivo: 'giorni', incognito });
+      riga = corrette.length ? L().conAggiunta(corrette.map((r) => r.testo), detto) : L().leggiGiorno(detto);
+    } catch (e) {
       console.warn('[Filo] riassunto del giorno non riuscito, riprovo al prossimo giro:', e?.message || e);
       break;
     }
