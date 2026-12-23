@@ -153,7 +153,7 @@ async function azioneInviaFeedback(action, {
       try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(r.id); } catch (_) {}
       try {
         await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata',
+          id: r.id, feedbackId: r.id, testo, titolo, stato: 'inviata', daFilo: true,
           num: FB.formatNum ? FB.formatNum(r.seq, 0) : '',
         });
       } catch (_) {}
