@@ -306,7 +306,7 @@ module.exports = function register(on, ctx) {
       if (A && settings && typeof settings === 'object') {
         settings.autonomia = A.unisciPiuStretta((current[SETTINGS_KEY] || {}).autonomia, ((pending.data || {})[SETTINGS_KEY] || {}).autonomia);
       }
-      // Né il livello di privacy (#1589): un backup più largo non fa mandare di più ai modelli senza «conferma».
+      // Né il livello di privacy (#1589): un backup più largo non fa mandare di più ai modelli senza chiederlo.
       const LP = globalThis.SN_LIVELLI_PRIVACY;
       if (LP && settings && typeof settings === 'object' && settings.security && typeof settings.security === 'object') {
         const qui = ((current[SETTINGS_KEY] || {}).security || {}).privacy;
