@@ -20,11 +20,6 @@
     CARTE_MOSTRATE: 'Rileggo una lista di prima…',
     APRI_RICERCA: 'Apro la ricerca su Scryfall…',
   };
-  const ICONE = {
-    CERCA_CARTE: '🔍', CARTE_DEI_MAZZI: '🗂', IMPOSTA_COMMANDER: '👑', IMPORTA_LISTA: '📋', AGGIUNGI_CARTE: '➕',
-    IMPOSTA_BUDGET: '💶', CALCOLA_PROBABILITA: '🎲', TAGGA_CARTE: '🏷', VALUTA_CARTE: '⚖', ORDINA_LISTA: '↕',
-    SVUOTA_CHAT: '🧹', CARTE_MOSTRATE: '📜', APRI_RICERCA: '🔗',
-  };
   // Il riassunto del gomitolo («Ha cercato carte e aggiunto carte al mazzo»): i verbi di questi strumenti.
   const VERBI = {
     CERCA_CARTE: (n) => (n > 1 ? `cercato carte ${n} volte` : 'cercato carte'),
