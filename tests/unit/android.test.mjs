@@ -21,7 +21,7 @@ const leggi = (f) => readFileSync(join(ROOT, f), 'utf8');
 
 test('le prove Android partono solo se il ramo tocca android/ o il suo strumento, e sul PC dell\'owner si saltano dicendolo', () => {
   assert.deepEqual(proveAndroid({ cambiati: ['src/shared/tasti.js', 'docs/android-x.md', 'androidx.txt'] }), { corre: false, nota: '' });
-  for (const f of ['android/app/build.gradle.kts', 'android/gradlew', 'scripts/android.mjs', 'scripts/lib/android.mjs']) {
+  for (const f of ['android/app/build.gradle.kts', 'android/gradlew', 'scripts/android.mjs', 'scripts/lib/android.mjs', 'scripts/lib/android-deposito.mjs']) {
     assert.equal(proveAndroid({ cambiati: ['a.txt', f] }).corre, true, f);
   }
   const pc = proveAndroid({ cambiati: ['android/gradlew'], lontane: true });
