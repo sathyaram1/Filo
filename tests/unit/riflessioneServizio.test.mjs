@@ -38,8 +38,7 @@ const R = globalThis.SN_RIFLESSIONE;
 
 const GIORNO = R.giornoDi(Date.now());
 const tool = (parametri, id = 'c1', name = 'preferenza') => ({ id, name, arguments: JSON.stringify(parametri) });
-const NOME = Object.keys(globalThis.SN_ACTION_TOOLS.definizioniDi([{ tipo: 'IMPOSTA_PREFERENZA', solo: ['paroleBarra'] }]).length ? globalThis.SN_ACTION_TOOLS.definizioniDi([{ tipo: 'IMPOSTA_PREFERENZA', solo: ['paroleBarra'] }])[0].function : {}).length
-  ? globalThis.SN_ACTION_TOOLS.definizioniDi([{ tipo: 'IMPOSTA_PREFERENZA', solo: ['paroleBarra'] }])[0].function : null;
+const NOME = globalThis.SN_ACTION_TOOLS.definizioniDi([{ tipo: 'IMPOSTA_PREFERENZA', solo: ['paroleBarra'] }])[0].function;
 const parola = (valore, altro = {}) => tool({ azione: NOME.parameters.properties.azione.enum[0], chiave: 'parole_barra', valore, fonte: 'la ricerca', perche: 'è la stessa cosa', ...altro }, `c-${valore}`, NOME.name);
 
 let eseguite = [];
