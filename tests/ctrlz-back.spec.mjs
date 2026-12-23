@@ -18,6 +18,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apriCronologia, statoCronologia, tastieraDellaCronologia } from './helpers/cronologiaAppunti.mjs';
+import { menuAperto } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
