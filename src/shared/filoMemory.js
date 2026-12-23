@@ -622,11 +622,22 @@
     return entry;
   }
 
+  // Tolto per sbaglio si rimette dall'avviso (#2556): basta l'ultimo, e solo finché Filo è aperto.
+  let ultimoTolto = null;
   async function deleteTimer(id) {
     const list = await listTimers();
     const filtered = list.filter((t) => t.id !== id);
+    ultimoTolto = list.find((t) => t.id === id) || ultimoTolto;
     await setRaw(KEYS.FILO_TIMERS, filtered);
     return filtered;
+  }
+  async function rimettiTimer(id) {
+    const list = await listTimers();
+    if (!ultimoTolto || ultimoTolto.id !== id || list.some((t) => t.id === id)) return list;
+    const dopo = [...list, ultimoTolto];
+    ultimoTolto = null;
+    await setRaw(KEYS.FILO_TIMERS, dopo);
+    return dopo;
   }
 
   // In pausa il tempo si congela in `remainingMs` e `endsAt` non è più affidabile:
