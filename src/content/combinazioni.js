@@ -16,7 +16,8 @@
   let deps = {};
   let acceso = false;
   let ultimoFuoco = '';
-  const mouse = { dentro: false, x: 0, y: 0 };
+  // In un riquadro appena svegliato il puntatore l'ha già visto src/preload/puntatore-nel-riquadro.js.
+  const mouse = global.__snPuntatoreNelRiquadro || { dentro: false, x: 0, y: 0 };
 
   function invia(tipo, dati) {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: tipo, ...dati })).catch(() => {}); } catch (_) {}
