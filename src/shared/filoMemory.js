@@ -1191,7 +1191,7 @@
     scriviLezione: inFila(scriviLezione), migraLezioni: inFila(migraLezioni), somigliaATolta,
     // moduli
     getMemory, setMemory, patchMemory, renderMemoryForPrompt, forgetModuleLine,
-    setOnMemoryChange, viewForUser, findLines, linesWithText, forgetLine: inFila(forgetLine),
+    setOnMemoryChange, viewForUser, cercaFra, findLines, linesWithText, forgetLine: inFila(forgetLine),
     // quaderno delle memorie (#872)
     getFonti, quaderno, svuotaQuaderno: inFila(svuotaQuaderno), hideLine: inFila(hideLine), hideLesson: inFila(hideLesson), restoreHidden: inFila(restoreHidden),
     descriviRiga, descriviNascosta, lezioneGiaTolta, lezioneRicordata,
