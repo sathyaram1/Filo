@@ -390,6 +390,15 @@ function quandoScaricato(info) {
   const file = info?.downloadedFile || null;
   contaAggiornamento('scaricato', String(versione || '?'));
   senzaInstallatore.delete(versione);
+  stato.scaricata = versione;
+  regola();
+  // Ritirata mentre si scaricava (#2120).
+  if (R.eRitirata(versione, stato.ritirate)) {
+    stato.scaricamento = null;
+    if (stato.fase === 'scarica') { stato.fase = 'aggiornato'; stato.percentuale = null; }
+    stato.annuncia();
+    return;
+  }
   // electron-updater aggancia l'installazione alla chiusura subito dopo questo evento, solo se è accesa adesso.
   if (updater && updater.autoInstallOnAppQuit) stato.agganciata = true;
   stato.scaricamento = null;
