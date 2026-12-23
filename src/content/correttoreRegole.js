@@ -319,8 +319,8 @@
     return aperta;
   }
 
-  function erroriFissi(testo) {
-    const fuori = zoneEscluse(testo);
+  function erroriFissi(testo, { attaccati = null } = {}) {
+    const fuori = zoneEscluse(testo, attaccati);
     const out = [];
     for (const { start, end, parola } of parole(testo)) {
       if (/['’]$/.test(parola) && chiudeVirgolette(testo, start)) continue;
