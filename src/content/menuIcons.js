@@ -85,6 +85,7 @@
       reg[id] = {
         id, icon: I(f.icona), label: String(f.etichetta || ''), tasto: f.tasto || undefined, disabled: !!f.spenta,
         ...(f.accesa ? { acceso: true } : {}),
+        ...(f.inCorso ? { inCorso: true } : {}),
         onClick: () => manda({ type: MSG.FILA_FINESTRA_ESEGUI, id }),
       };
     }
