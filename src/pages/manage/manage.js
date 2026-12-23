@@ -2851,7 +2851,7 @@
     mgFiduciaBtn.hidden = !isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
     mgFiduciaBtn.disabled = false;
     mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    mgFiduciaBtn.textContent = on ? '🤝 Fidato' : '🤝 Segna fidato';
+    mgFiduciaBtn.textContent = on ? '🤝 Fidato' : mgFiduciaBtn.dataset.larga;
     mgFiduciaBtn.title = on ? titoloTogliFiducia(fb) : titoloFiducia(fb);
     reflectRadici(fb);
   }
