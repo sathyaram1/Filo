@@ -12,6 +12,8 @@
       version: '0.3.47', date: '2026-12-26',
       features: [
         { testo: 'Col tasto destro sul filmatino muto che parte passando su un video di un elenco, le prime icone aprono, salvano e condividono quel video; i comandi del filmato vengono dopo.', segnalazione: 501 },
+        { testo: 'Copi una volta e Filo incolla la forma giusta per il campo: le parole col loro collegamento in una mail o nell\'Editor, solo l\'indirizzo dove serve un indirizzo. Le altre forme sono col tasto destro sull\'icona Incolla.', segnalazione: 2557 },
+        { testo: 'La cronologia degli appunti ora tiene 200 copie, anche quelle fatte negli altri programmi mentre Filo è aperto, e dice da dove vengono. Le password segnate dal tuo gestore di password restano fuori, e da Sicurezza la limiti a Filo o la spegni.', segnalazione: 2557 },
       ],
       fixes: [
         { testo: 'Se chiedi a Filo un dato che sta in fondo a una scheda molto lunga, ora lo trova: quando non riesce a leggerla tutta prende il seguito da una copia della pagina, e te lo dice.', segnalazione: 1307 },
