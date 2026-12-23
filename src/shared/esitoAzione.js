@@ -763,7 +763,7 @@
       return senzaVuoti({
         type: v.type, esito: FALLITO, riga: breve(perche === testo ? m : testo, MAX_RIGA),
         parti: nome ? [`${testo} · `, { citazione: nome, nuda: true }] : null,
-        motivo: perche === testo ? '' : breve(m, MAX_MOTIVO), senzaEffetto: true, icona: d.icon,
+        motivo: perche === testo ? '' : breve(m, MAX_MOTIVO), senzaEffetto: true,
       });
     }
     return v;
