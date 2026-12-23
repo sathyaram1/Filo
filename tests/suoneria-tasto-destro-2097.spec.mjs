@@ -80,8 +80,11 @@ test('con due scadenze Ferma ne ferma una sola; una sveglia non ha Ripeti; Cambi
   test.setTimeout(60_000);
   await scaduti(app, [{ id: 's-uno', label: 'Palestra', kind: 'alarm' }, { id: 's-due', label: 'Riunione', kind: 'alarm' }]);
   await tastoDestroSullAvviso(shell);
-  const celle = await aspettaGriglia(app, ['Ferma «Palestra»', 'Posponi di 5 minuti', 'Apri le sveglie', 'Cambia suoneria']);
-  expect(celle.map((c) => c.nome), 'una sveglia ha un orario, non una durata').not.toContain('Ripeti con la stessa durata');
+  // «Ferma» c'è per tutte e due le scadenze appena il menu si apre, scritta col suo nome.
+  const voci = await aspettaMenu(app, (v) => ['Ferma «Palestra»', 'Ferma «Riunione»', 'Posponi di 5 minuti', 'Posponi di 10 minuti',
+    'Apri le sveglie', 'Cambia suoneria'].every((n) => v.some((x) => x.testo === n)));
+  expect(voci.map((v) => v.testo), 'una sveglia ha un orario, non una durata').not.toContain('Ripeti con la stessa durata');
+  await fotoDelMenu(app, join(SHOTS, 'suoneria-due-scadenze-2097.png'));
   await scegli(app, 'Ferma «Palestra»');
   await expect.poll(async () => (await timers(app)).map((x) => x.id)).toEqual(['s-due']);
   await expect(shell.locator('#ring-ind-label')).toHaveText('Sveglia — Riunione', { timeout: 8_000 });
