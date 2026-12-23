@@ -159,8 +159,7 @@ test('le righe arrivate dopo nel blocco della versione vista compaiono al recap 
   await page.waitForLoadState('domcontentloaded');
 
   await expect(page.locator('#recapOverlay')).toBeVisible();
-  await expect(page.locator('.dash-recap-features .dash-recap-list li')).toHaveText(['Novità della versione nuova']);
-  await expect(page.locator('.dash-recap-fixes .dash-recap-list li')).toHaveText(['Fusa mentre la suite provava la 0.0.5']);
+  await expect(punti(page)).toHaveText(['Novità della versione nuova', 'Fusa mentre la suite provava la 0.0.5']);
   await expect(page.locator('#recapOverlay')).not.toContainText('Già vista');
 
   await page.locator('.dash-recap-done').click();
