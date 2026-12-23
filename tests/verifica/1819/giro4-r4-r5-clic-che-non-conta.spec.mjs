@@ -1,5 +1,5 @@
 // Verifica #1819, giro 4: un campo visibile cliccato dall'utente resta senza proposta se il clic arriva prima che la
-// pagina abbia finito di caricare (r3), o se cade sulla sua etichetta dentro il riquadro del campo (r4).
+// pagina abbia finito di caricare (r4), o se cade sulla sua etichetta dentro il riquadro del campo (r5).
 import http from 'node:http';
 import { test, expect } from '../../fixtures/electron.mjs';
 
