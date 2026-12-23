@@ -327,7 +327,9 @@ class PropostaEmail {
     if (k === 'ArrowDown') this._evidenzia(Math.min(i + 1, this.c.righe.length - 1));
     else if (k === 'ArrowUp' && i >= 0) this._evidenzia(i - 1);
     // Un Invio tenuto premuto sceglierebbe da solo anche nel campo dopo.
-    else if (k === 'Enter' && i >= 0) { if (!input.isAutoRepeat) this._scegli('tastiera', undefined, i); } else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
+    else if (k === 'Enter' && i >= 0) {
+      if (!input.isAutoRepeat) this._scegli('tastiera', undefined, i);
+    } else if (k === 'Escape') { this._contaRisposta(this.c, 'rifiutata'); this.c.chiusa = true; this.posa(); } else return false;
     this.ingoiati.add(k);
     return true;
   }
