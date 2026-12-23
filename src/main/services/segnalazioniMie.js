@@ -50,6 +50,8 @@
       titolo: String(titolo || ''),
       feedbackId: String(feedbackId || ''),
       risposta: '',
+      ...(daFilo === true ? { daFilo: true } : {}),
+      ...(versione ? { versione: String(versione) } : {}),
     };
   }
 
