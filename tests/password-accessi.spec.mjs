@@ -63,8 +63,8 @@ test('con la password resa visibile dall’occhio del sito Filo la salva e la pr
   const page = await testServer.openReady(openTab, pag(UTENTE + PW + OCCHIO, verso(poi)));
   await scrivi(page, { u: 'anna', p: S });
   await page.click('#o');
-  await invia(page, poi, {}).catch(() => {});
-  if (page.url() !== poi) { await page.click('#p'); await page.keyboard.press('Enter'); }
+  await page.click('#p');
+  await invia(page, poi, {});
   await accetta(avvisi, 'Salva');
   await expect.poll(() => nomi(app)).toEqual([['anna', S]]);
 
