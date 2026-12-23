@@ -52,7 +52,13 @@ function crea(corsia) {
     return e && e.senzaRicordi ? [] : lista;
   }
 
-  return { passo, preso: () => preso, cerca, ricordi };
+  // Prima di un lavoro di secondi: il messaggio è un comando?
+  async function arriva() {
+    const e = corsia ? await entroIl(corsia, ATTESA_CORSIA_MS, null) : null;
+    return !!(e && e.chiamata);
+  }
+
+  return { passo, preso: () => preso, cerca, ricordi, arriva };
 }
 
 module.exports = { crea, entroIl };
