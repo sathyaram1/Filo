@@ -863,11 +863,13 @@ module.exports = function register(on, ctx) {
     // prossimo aggiornamento parte pulito.
     if (!lastSeen) {
       await markUpdateSeen(current);
-      return { ok: true, current, lastSeen: null, notes: [] };
+      return { ok: true, current, lastSeen: null, punti: [] };
     }
     const foto = await globalThis.SN_STORAGE.getRaw(KEYS.LAST_SEEN_NOTES, null);
-    const notes = PN.recap(lastSeen, current, foto);
-    return { ok: true, current, lastSeen, notes };
+    const { punti, mese } = PN.riquadro(lastSeen, current, foto);
+    // Niente da raccontare: la versione passa per vista adesso, o le sue righe tornerebbero dentro un riquadro dopo.
+    if (!punti.length && lastSeen !== current) await markUpdateSeen(current);
+    return { ok: true, current, lastSeen, punti: punti.map((p) => p.testo), mese };
   });
 
   // Versione e fotografia si scrivono insieme: recap() usa la fotografia solo se è della versione vista.
