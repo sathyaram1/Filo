@@ -441,7 +441,7 @@ async function togli(s, incognito, vivo) {
 async function dimenticaPagine(incognito) {
   incognito = inIncognito(incognito);
   const s = await stato(incognito);
-  if (!s.ore.length && !s.giorni.length) return 0;
+  if (!s.ore.length && !s.giorni.length && !s.nascoste.length) return 0;
   const eventi = await eventiDopoCancellazione(s, incognito);
   if (!eventi) return 0;
   return togli(s, incognito, (f) => chatDellaFonte(f) != null || eventi.has(f));
