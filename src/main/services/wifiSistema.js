@@ -340,7 +340,8 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
   foreach ($n in $e.Reti) { Dice 'rete' $n }
   if ($null -ne $e.Vicine) { Dice 'vicine-lette' '1'; foreach ($n in $e.Vicine) { Dice 'vicina' $n } }
   if ($null -ne $e.Scansione) { foreach ($v in $e.Scansione) { Dice 'vista' (ConvertTo-Json -InputObject $v -Compress) } }
-  if ($e.Attuale) { Dice 'attuale' $e.Attuale; Dice 'mhz' $e.Mhz }
+  if ($e.Attuale) { Dice 'attuale' $e.Attuale; Dice 'mhz' $e.Mhz; Dice 'segnale' $e.Segnale }
+  Dice 'visto' $e.Visto
 } catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
 `,
       'wifi-collega': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
