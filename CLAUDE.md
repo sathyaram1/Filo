@@ -31,7 +31,7 @@ ruolo che ti viene consegnato.
   DOPO l'esito, o nella stessa riga di shell legata al passo prima. Un test
   rosso deve fermare, non finire in coda a un commit:
   - Bash: `npm run test:unit && git commit …`. In `npm run test:unit | tail -40
-    && git commit` l'esito che conta è quello di `tail`: o non si filtra, o
+    && git commit` l'esito è quello di `tail`: o non si filtra, o
     `set -o pipefail` prima.
   - PowerShell 5.1: `&&` è un errore di sintassi; si scrive
     `npm run test:unit; if ($?) { git commit … }`. Niente `2>&1` su un
