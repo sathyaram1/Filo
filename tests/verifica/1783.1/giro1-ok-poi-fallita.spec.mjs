@@ -103,6 +103,35 @@ test('due azioni nella stessa risposta, una riesce e una no: ognuna detta una vo
   } finally { await rimetti(app); }
 });
 
+test('un pannello fallito e poi riprovato con successo: a «fatto?» il modello legge che è fatto, non il fallimento di prima', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await home(app);
+  await app.evaluate(async () => {
+    const A = globalThis.SN_ARCHIVED_TABS;
+    await A.archive({ url: 'https://archiviata-1.test/', title: 'Archiviata 1', closedAt: new Date().toISOString() });
+    const vero = A.removeMany;
+    let n = 0;
+    A.removeMany = async (...a) => { n += 1; if (n === 1) throw new Error('disco pieno'); return vero.apply(A, a); };
+  });
+  try {
+    await modelloFinto(app, [{ toolCalls: [{ id: 'a1', name: 'CANCELLA_ARCHIVIO', arguments: '{"tutto":true}' }] }, { text: 'Ecco l\'archivio.' }, { text: '' }, { text: '' }, { text: 'Ok.' }]);
+    await chiedi(page, 'svuota l\'archivio');
+    for (const chiamateDopo of [3, 4]) {
+      await page.locator('.dash-delete-panel .dash-action-btn-danger').click({ timeout: 10_000 });
+      await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+      await fillConfirmInput(page, 'conferma');
+      await scrollConfirmToEnd(page);
+      await clickConfirm(page, 'danger');
+      await expect.poll(async () => (await chiamate(app)).length, { timeout: 10_000 }).toBe(chiamateDopo);
+      await expect(page.locator('#sendBtn')).toBeEnabled({ timeout: 10_000 });
+      await page.waitForTimeout(800);
+    }
+    const d = domandaDi(await manda(app, page, 'fatto?'));
+    expect(d).toContain('ha CONFERMATO e il sistema ha eseguito');
+    expect(d).not.toContain(DATO);
+  } finally { await ripristina(app); }
+});
+
 for (const riavvio of [false, true]) {
   test(`chat riaperta${riavvio ? ' dopo un riavvio' : ''} con la conferma in sospeso: OK, non riesce, «fatto?»`, async ({ app }) => {
     test.setTimeout(90_000);
