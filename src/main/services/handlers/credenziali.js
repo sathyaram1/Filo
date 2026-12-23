@@ -141,7 +141,7 @@ module.exports = function register(on, ctx) {
     if (!sender || sender.isShell !== true) return VIETATO;
     const r = Salvataggio.rispondi(String((msg && msg.id) || ''), msg && msg.fai === 'mai' ? 'mai' : 'salva');
     const win = winOf(sender);
-    if (win && !win.isDestroyed()) win.webContents.send('shell:toast', { text: r.text, opts: r.opts });
+    if (win && !win.isDestroyed()) win.webContents.send('shell:toast', { text: r.text, opts: { ...r.opts, tipo: 'dati_salvati' } });
     return { ok: r.ok };
   });
 
