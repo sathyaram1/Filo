@@ -844,6 +844,12 @@ class BarraLaterale {
     try { this.vista.webContents.send('barra:stato', { ...this._stato(), ...extra }); } catch (_) {}
   }
 
+  // Un avviso d'errore in questa finestra: se l'ultima icona premuta è della barra, si scuote.
+  errore() {
+    if (!this.pronta || !this.vista || this.vista.webContents.isDestroyed()) return;
+    try { this.vista.webContents.send('barra:errore'); } catch (_) {}
+  }
+
   // ── azioni ──────────────────────────────────────────────────────────────
 
   // `daAltro`: scelta dentro «Altro…», per i contatori (#1471).
