@@ -2488,7 +2488,7 @@
   if (!global.SN_RIQUADRI_AZIONI && typeof require === 'function') { try { require('./riquadriAzioni.js'); } catch (_) {} }
   const SENZA_RIQUADRI = { riquadroFor: () => null, destinatarioDi: () => ({ verso: '' }), tipiConDestinatario: [] };
   const { riquadroFor, destinatarioDi, tipiConDestinatario } = global.SN_RIQUADRI_AZIONI ? global.SN_RIQUADRI_AZIONI.crea({
-    perSempre, contoCancellazione, periodoDetto, perCancellare, prefBuilt, fraseDelCambio, piatto, pulsante, frasiRipristino,
+    perSempre, contoCancellazione, periodoDetto, perCancellare, prefBuilt, fraseDelCambio, pulsante, frasiRipristino,
     riquadroAltraApp, dettaglioComando, cartellaInFrase, cancellaColComando, percheDellaRete, pezzoIgnoto, avvisoDelComando,
     nomeLeggibile, campiSegnalazione, lezione, indirizzoDi: (a) => indirizzoDi(a), righeScontrino, rischioLezione: RISCHIO_LEZIONE,
     riallenta: (a) => !!REGISTRY.ANNULLA_CAMBIO.difesa(a),
