@@ -4038,8 +4038,7 @@
 
   // Scrive `dopo` al posto di `prima` come la correzione del menu (Ctrl+Z la annulla). `{ dove }` è l'inizio del pezzo
   // nuovo nel testo del campo; `{ manca }` se `prima` non c'è più, `{ fermo }` se il campo non si è lasciato scrivere.
-  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`) e col testo che gli resta attorno (`sx`, `dx`):
-  // è da lì che rimettiNelCampo lo rimette (#1449.3).
+  // Un pezzo tolto senza niente al suo posto torna anche com'era (`tolto`), per rimetterlo uguale (#1449.3).
   function sostituisciNelCampo(el, prima, dopo, vicinoA = 0) {
     if (!el || !el.isConnected) return { manca: true };
     const pezzo = String(prima || '');
