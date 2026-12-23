@@ -40,8 +40,9 @@ export const VERIFICA_LOCALE = '.claude/verify-local.json';
 function leggiJson(p) {
   try { const o = JSON.parse(readFileSync(p, 'utf8')); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (_) { return null; }
 }
+const esisteRamo = (repo, ramo) => git(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${ramo}`]).code === 0;
 function ramiNonFusi(repo, rami) {
-  return rami.filter((ramo) => git(repo, ['rev-parse', '--verify', '--quiet', `refs/heads/${ramo}`]).code === 0
+  return rami.filter((ramo) => esisteRamo(repo, ramo)
     && git(repo, ['merge-base', '--is-ancestor', `refs/heads/${ramo}`, 'refs/remotes/origin/main']).code !== 0);
 }
 
