@@ -305,7 +305,8 @@
   const SEGRETO_BREVE = Object.freeze({ codice: 'codice', chiave: 'chiave', password: 'password', banca: 'coordinate', dati: 'dati' });
   // `comando`: quando il segreto esce da un comando del terminale, la riga intera sta dietro «mostra il comando».
   // `aChi`: chi lo riceve senza un sito (es. «agli sviluppatori di Filo»); allora si scrive il tipo del segreto.
-  function segreto({ tipo = 'chiave', verso = '', aChi = '', comando: cmd = '' } = {}) {
+  // `fatti` e `testo` = quello che parte insieme al segreto: chi dice sì a una chiave deve vedere cosa la porta fuori.
+  function segreto({ tipo = 'chiave', verso = '', aChi = '', comando: cmd = '', fatti = [], testo = '' } = {}) {
     const S = global.SN_AUTONOMIA && global.SN_AUTONOMIA.SEGRETI;
     const nome = (S && S[tipo]) || 'un segreto';
     const dove = t(verso, 120).toLowerCase();
