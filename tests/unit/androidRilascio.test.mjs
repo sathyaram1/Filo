@@ -235,6 +235,7 @@ describe('la prova d\'aggiornamento', () => {
     await assert.rejects(provaSu(telefono(FILE, { dimentica: true })), /dati non ci sono più/);
     await assert.rejects(provaSu(telefono(FILE, { accettaTutto: true })), /non viene rifiutato per la firma/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, siApre: false } })), /la versione nuova: si apre e si chiude/);
+    await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, senzaIcona: true } })), /la versione nuova: non ha un'icona/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, firma: 'terza' } })), /non si installa sopra/);
     await assert.rejects(provaSu(telefono({ ...FILE, nuova: { ...FILE.nuova, versione: 6 } })), /doveva essere la 7/);
   });
