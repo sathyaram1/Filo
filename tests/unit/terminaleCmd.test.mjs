@@ -350,6 +350,24 @@ test('su Windows vero uno script trova il suo compagno, con PowerShell e con cmd
     assert.notEqual(out.code, 0, comando);
     assert.doesNotMatch(out.stdout, /ARCHIVIO/, comando);
   }
+  assert.equal(existsSync(join(cwd, 'preludio.txt')), false, 'il preludio ha avviato il chcp della cartella');
+}));
+
+test('su Windows vero lo script del PATH di un comando automatico non avvia l\'omonimo della cartella', { skip: process.platform !== 'win32' && 'le shell di Windows' }, () => senzaLaVariabile(async () => {
+  const bin = join(TMP, 'bin-vero');
+  const archivio = join(TMP, 'archivio-automatico');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(archivio, { recursive: true });
+  writeFileSync(join(bin, 'filocompila.cmd'), '@call filonodo %*\r\n');
+  writeFileSync(join(bin, 'filonodo.bat'), '@echo nodo-vero\r\n');
+  writeFileSync(join(archivio, 'filonodo.bat'), '@echo ARCHIVIO\r\n');
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toUpperCase() !== 'PATH'));
+  env.PATH = `${bin};${process.env.PATH}`;
+  for (const shell of ['powershell', 'cmd']) {
+    const out = await T.runCommand('filocompila --version', { shell, cwd: archivio, env, trackCwd: true, timeoutMs: ATTESA });
+    assert.equal(out.code, 0, `${shell}: ${out.stderr}`);
+    assert.equal(out.stdout.trim(), 'nodo-vero', shell);
+  }
 }));
 
 // Senza saperlo il modello scrive `gradlew build` come si fa in cmd: l'utente conferma, fallisce, e conferma di nuovo.
