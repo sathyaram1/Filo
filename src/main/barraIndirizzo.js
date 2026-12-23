@@ -303,9 +303,8 @@ class BarraIndirizzo {
     wc.on('before-input-event', (e, input) => this._tasto(e, input));
     wc.on('blur', () => setTimeout(() => this._perso(), 0));
     wc.on('ipc-message', (_e, canale, dati) => {
-      if (!this.aperta) return;
       // Un messaggio dell'apertura di prima non vale per questa.
-      if (Number(dati && dati.giro) !== this.giro) return;
+      if (!this.aperta || !this.aperta.giro || !(Number(dati && dati.giro) >= this.aperta.giro)) return;
       if (canale === 'barra-indirizzo:pronta') this._rilascia();
       else if (canale === 'barra-indirizzo:usata') { this.aperta.usata = true; if (dati.scritta === true) this.aperta.scritta = true; }
       else if (canale === 'barra-indirizzo:vai') this._vai(dati.testo);
