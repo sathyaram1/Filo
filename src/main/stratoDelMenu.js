@@ -771,6 +771,7 @@ class StratoDelMenu {
     this.vista = null;
     this.pronta = false;
     this.aperto = null;
+    this._finitoIlSaluto();
     if (!vista) return;
     try { if (this.win && !this.win.isDestroyed()) this.win.contentView.removeChildView(vista); } catch (_) {}
     try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
