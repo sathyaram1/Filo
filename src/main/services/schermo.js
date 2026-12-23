@@ -555,7 +555,9 @@ function crea({ sistema = null } = {}) {
       const scatta = () => Foto.fotoPerModello(w.wc);
       const r = w.dietro && typeof s.fotografa === 'function' ? await s.fotografa(w, scatta) : await scatta();
       if (!r.ok && r.code !== 'vuota') return { errore: `la foto non è partita: ${Foto.perche(r.code)}` };
-      return immagineDa(r.ok ? r.img : null);
+      // `diFilo`: la foto è di una pagina di Filo prima e dopo lo scatto, non di un sito aperto intanto nella stessa scheda.
+      const dopo = s.finestreFilo().find((x) => x.id === f.id);
+      return { ...immagineDa(r.ok ? r.img : null), diFilo: paginaDiFilo(w.url) && !!dopo && paginaDiFilo(dopo.url) };
     }
     if (f.tipo === SELETTORE || f.tipo === 'schermo') return catturaConFilo(f);
     const trovata = (await fontiVere('window', latoCattura())).find((x) => x.id === f.id);
