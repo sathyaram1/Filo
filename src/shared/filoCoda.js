@@ -58,6 +58,8 @@
     if (m.role === 'filo' && Array.isArray(m.immagini) && m.immagini.length) v.immagini = m.immagini.slice();
     // Sotto un rifiuto del modello (#2923): riaperta, la bolla rimette la riga e il bottone.
     if (m.role === 'filo' && m.uscitaRifiuto && typeof m.uscitaRifiuto.parole === 'string') v.uscitaRifiuto = { parole: m.uscitaRifiuto.parole };
+    // Una cosa che arriva con l'aggiornamento (#3487): riaperta, la bolla rimette il tasto finché quella versione manca.
+    if (m.role === 'filo' && m.inArrivo && typeof m.inArrivo.versione === 'string') v.inArrivo = { versione: m.inArrivo.versione };
     if (c.onboarding) v.onboarding = true;
     const disp = Array.isArray(c.dispositivi) ? c.dispositivi[i] : '';
     if (qui && disp && disp !== qui) v.altrove = true;
