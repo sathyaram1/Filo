@@ -954,8 +954,8 @@ require('./riflessione').imposta({
   stima: async (token) => {
     const S = globalThis.SN_STIMA_COSTO;
     const { attempts } = await modelloCheRiflette();
-    const s = S.stima(RIFLETTE, { provider: attempts[0].provider, model: attempts[0].model }, await require('./costoModelli').contesto({ Defaults }));
-    return s && s.ok && s.usd > 0 ? s.usd * Math.max(1, token / S.TIPI.riflessione.prompt) : null;
+    const s = S.stima(RIFLETTE, { provider: attempts[0].provider, model: attempts[0].model }, { ...(await require('./costoModelli').contesto({ Defaults })), prompt: token });
+    return s && s.ok && s.usd > 0 ? s.usd : null;
   },
 });
 
