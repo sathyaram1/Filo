@@ -79,7 +79,7 @@ test('#1686.2 — la ricerca nel filo dà la stessa voce: stesso taglio, stesso 
   assert.equal(t.url, 'https://lungo.example/');
 });
 
-test('#1397 — la pila ridà la scheda chiusa che ha suonato per ultima,e una volta riaperta non più', () => {
+test('#1397 — la pila ridà la scheda chiusa che ha suonato per ultima, e una volta riaperta non più', () => {
   const pila = SchedeChiuse.crea();
   pila.ricorda({ url: 'https://musica.example/a', audioAt: 1000, titolo: 'Album A' });
   pila.ricorda({ url: 'https://news.example/' });
