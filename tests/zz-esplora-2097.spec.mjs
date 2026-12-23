@@ -1,4 +1,5 @@
 import { test, expect } from './fixtures/electron.mjs';
+import { stratoConMenu } from './helpers/menuContestuale.mjs';
 
 test('esplora la carta della home di un timer che suona', async ({ app }) => {
   await app.evaluate(async () => {
