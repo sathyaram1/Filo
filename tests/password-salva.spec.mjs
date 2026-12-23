@@ -97,8 +97,7 @@ test('un indirizzo e una carta usati in una cassa si propongono; il codice di si
 });
 
 test('in incognito, con l\'interruttore spento o senza portachiavi non si salva; senza portachiavi lo dice', async ({ app, shell, avvisi, openTab, testServer }) => {
-  const vista = await avvisi();
-  await impostazioni(app, { security:{ safeBrowse: { trustedSites: ['127.0.0.1'] } } });
+  await impostazioni(app, { security: {safeBrowse: { trustedSites: ['127.0.0.1'] } } });
   const poi = testServer.html(dentro);
   const html = modulo(`location.href='${poi}'`);
   const senza = await testServer.openReady(openTab, html);
