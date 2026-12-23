@@ -61,6 +61,13 @@ test('un lancio fallito si riprova solo per la rete', () => {
   assert.equal(perche('> Dependency verification failed for configuration \':app:debugCompileClasspath\'\n Received status code 429'), 'verifica');
   assert.equal(perche('e: file:///a/AttivitaPrincipale.kt:12:9 Unresolved reference \'pippo\'.'), 'altro');
   assert.equal(perche('> Could not find org.esempio:libreria:9.9.'), 'altro');
+  // Il codice di una risposta vince sulla connessione caduta: chi vieta un indirizzo spesso chiude anche lei.
+  assert.equal(perche('Connection reset curl: (56) CONNECT tunnel failed, response 403'), 'vietato');
+  assert.equal(perche('curl: (22) The requested URL returned error: 503'), 'rete');
+  assert.equal(perche('curl: (22) The requested URL returned error: 404'), 'altro');
+  assert.equal(perche('java.io.IOException: Unable to tunnel through proxy. Proxy returns "HTTP/1.1 502 Bad Gateway"'), 'rete');
+  // Un plugin non trovato: con --info si distingue chi non ce l'ha da chi non ha risposto.
+  for (const [uscita, causa] of [[PLUGIN_429, 'rete'], [PLUGIN_RETE_GIU, 'rete'], [PLUGIN_403, 'vietato'], [PLUGIN_INESISTENTE, 'altro']]) assert.equal(perche(uscita), causa, uscita);
 });
 
 test('ciò che manca si dice per nome, una volta sola', () => {
