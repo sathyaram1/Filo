@@ -226,6 +226,7 @@
       if (a.cronologia) v.cronologia = a.cronologia;
       if (a.tasti) v.tasti = String(a.tasti);
       if (a.nota) v.nota = String(a.nota);
+      if (a.schedaNuova) v.schedaNuova = true;
       if (altre.length) {
         v.varianti = altre.map((x) => ({
           label: x.label || nomeConOggetto(nome, x.fraseOggetto || fraseOggetto(x.oggetto)),
