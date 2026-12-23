@@ -42,7 +42,7 @@ jobs:
         id: numero
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/android-rilascio.mjs numero dist/android
+        run: node scripts/release-android.mjs numero dist/android
 
       - name: Java 21
         if: steps.numero.outputs.pronta == 'si'
