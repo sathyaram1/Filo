@@ -1112,13 +1112,11 @@
         // La chiave del file aperto davvero la scrive il main (`chiaveFile`), come per un comando che lo legge (#2987).
         const chiave = typeof out.chiaveFile === 'string' && out.chiaveFile.startsWith('file:') ? out.chiaveFile : `file:${out.documentRead || ''}`;
         if (out.scaricato) return { classe: 5, campo: 'file', chiave, motivo: 'ho letto un file scaricato' };
-        // La striscia lo nomina (#1908) come dopo un comando: solo un file tuo, il cui nome non l'ha scelto altri. Il nome
-        // è quello del file aperto, con le maiuscole di com'è stato chiesto quando la chiave le ha perse.
-        const vero = nomeDi(chiave.slice(5));
-        const chiesto = nomeDi(out.documentRead || '');
-        const nome = (chiesto.toLowerCase() === vero.toLowerCase() ? chiesto : vero).replace(/[«»]/g, '').trim();
+        // La striscia lo nomina (#1908) come dopo un comando: solo un file tuo, il cui nome non l'ha scelto altri. `name` è
+        // quello del file aperto davvero, e dove sta lo dice il main.
+        const nome = out.nellaCartellaPersonale === true ? String(out.name || '').replace(/[«»]/g, '').replace(/\s+/g, ' ').trim() : '';
         return {
-          classe: 4, campo: 'file', chiave, ...(nome && !documentoFuori(a) ? { nome: `il documento «${nome}»` } : {}),
+          classe: 4, campo: 'file', chiave, ...(nome ? { nome: `il documento «${nome}»` } : {}),
           motivo: 'ho letto un documento dal tuo disco',
         };
       },
