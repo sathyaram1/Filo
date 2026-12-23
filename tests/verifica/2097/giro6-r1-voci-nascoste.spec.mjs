@@ -1,7 +1,7 @@
 // Verifica #2097, giro 6, rilievo 1: sul tasto destro dell'avviso che suona e sulla domanda di un permesso le scelte
 // chieste per nome si vedono tutte appena il menu si apre, senza sapere che un'icona ne nasconde altre.
 import { test, expect } from '../../fixtures/electron.mjs';
-import { aspettaGriglia, vociDelMenu } from '../../helpers/menuLinguetta.mjs';
+import { aspettaMenu } from '../../helpers/menuLinguetta.mjs';
 
 test.describe.configure({ retries: 0 });
 
