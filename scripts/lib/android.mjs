@@ -63,6 +63,15 @@ export function improntaDelProgetto(progetto) {
   return h.digest('hex').slice(0, 24);
 }
 
+/** Il Gradle del progetto, da gradle-wrapper.properties: lo stesso file che legge Android Studio. PURA. */
+export function leggiGradle(proprieta) {
+  const di = (chiave) => String(proprieta).match(new RegExp(`^${chiave}=(.*?)\\s*$`, 'm'))?.[1].replace(/\\(.)/g, '$1') || '';
+  const [url, sha] = [di('distributionUrl'), di('distributionSha256Sum')];
+  const versione = url.match(/^https:\/\/services\.gradle\.org\/distributions\/gradle-(\d[\w.-]*)-(?:bin|all)\.zip$/)?.[1];
+  if (!versione || !/^[0-9a-f]{64}$/.test(sha)) throw new Error('gradle-wrapper.properties: servono un distributionUrl di services.gradle.org e il suo distributionSha256Sum.');
+  return { url, sha, versione };
+}
+
 /** Tutti i file sotto `dir`, relativi a lei. Cartella che non c'è: nessuno. */
 export function fileSotto(dir) {
   if (!existsSync(dir)) return [];
