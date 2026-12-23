@@ -4,7 +4,8 @@
 
 // Una pagina nascosta può non disegnare mai.
 const SENZA_DISEGNO_MS = 250;
-const GESTI = ['pointerdown', 'keydown', 'contextmenu', 'dragenter', 'touchstart'];
+// `beforeinput`: incollato da un menu o dettato, il testo arriva senza un tasto, e chi sorveglia i campi deve vederli vuoti.
+const GESTI = ['pointerdown', 'keydown', 'beforeinput', 'contextmenu', 'dragenter', 'touchstart'];
 
 module.exports = function appenaDisegnata(finestra, { prepara = null, fai }) {
   let fatto = false;
