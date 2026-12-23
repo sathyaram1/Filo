@@ -377,6 +377,6 @@
 
   global.SN_IMMAGINI_RISPOSTA = Object.freeze({
     FORMATI, POSTO, RIGA_POSTO, PRIVATI, sorgenti, controlla, controllaConFonti, nascondi, perIlDisco, copieDi, conPosti, html,
-    srcSicuro, voce, aggancia, vociMenu, frecce,
+    srcSicuro, voce, aggancia, vociMenu, frecce, daRifare, chiediDiRifare,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
