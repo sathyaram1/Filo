@@ -500,8 +500,11 @@ class StratoDelMenu {
     this.spiegazioneAperta = !!(dati && dati.aperta === true && this.aperto && Number(dati.seq) === this.aperto.seq);
   }
 
-  nascondi({ dopo = null, gesto = 0 } = {}) {
+  // `resta`: il menu è chiuso a tutti gli effetti, ne resta per un attimo la sola immagine con la conferma dell'icona
+  // (#3136): l'azione e la tastiera non la aspettano, e un clic sopra la toglie come un clic fuori dal menu.
+  nascondi({ dopo = null, gesto = 0, resta = false } = {}) {
     const m = this.menu;
+    const eraAperto = this.aperto;
     this.menu = null;
     this.spiegazioneAperta = false;
     this._rispondi(m, { ok: false, chiuso: true });
