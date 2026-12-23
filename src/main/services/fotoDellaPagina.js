@@ -117,7 +117,7 @@ function codiceMisura() {
           // solo i riquadri, per il confronto col frame tree.
           const v = interseca(sposta(el.getBoundingClientRect(), p), clip);
           if (v) out.riquadri.push(v);
-          visita(dentro.defaultView, { dx: 0, dy: 0, sx: 1, sy: 1 }, null, prof + 1);
+          visita(dentro.defaultView, { dx: 0, dy: 0, sx: 1, sy: 1 }, null, prof + 1, v || storto);
           continue;
         }
         if (el.tagName !== 'EMBED' && el.contentWindow) out.conFrame += 1;
