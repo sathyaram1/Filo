@@ -10,6 +10,10 @@ volta. La X la disegna l'app, con la stessa forma di quella di Cerca. Il clic fu
 chiude solo se l'app lo chiede: Cerca no, perché i suoi risultati si guardano e si cliccano al centro.
 La colonna è la misura di mezzo di un'app (`filo_design.txt` § TUTTO È UN'APP).
 
+**Un'app che si rilegge da sola non si muove sotto il puntatore** (#2407). La Batteria rimisura ogni
+quindici secondi: la sezione su cui sta il mouse aspetta che lo tolga (`libera` in
+`dashboard-batteria.js`), così il clic, e il secondo clic di una conferma, cadono dove l'utente guardava.
+
 ## Il caso (#2396)
 
 Il Bluetooth doveva diventare un'app «come Cerca»: stesso ingresso, stessa uscita, stessa animazione.
