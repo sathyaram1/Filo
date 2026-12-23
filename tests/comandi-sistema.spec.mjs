@@ -241,7 +241,7 @@ test('in chat: una rete detta a metà si trova, e cambiare rete chiede conferma 
     { text: 'Ti chiedo conferma.' },
   ]);
   await chiedi(page, 'collegati alla rete dell\'ufficio');
-  await expect.poll(() => confirmText(page)).toContain('Collegare il computer alla rete Wi-Fi\nUfficio 5G\n');
+  await expect.poll(() => confirmText(page)).toContain('Collegare il computer alla rete Wi-Fi «Ufficio 5G»?');
   expect((await chiamate(app)).some((c) => c[0] === 'wifiCollega')).toBe(false);
   await clickConfirm(page, 'ok');
   await expect.poll(async () => (await computer(app)).rete.nome).toBe('Ufficio 5G');
@@ -257,7 +257,7 @@ test('in chat: la conferma nomina la rete che partirà anche trovata per somigli
     { text: 'Ti chiedo conferma.' },
   ]);
   await chiedi(page, 'collegati a Casa');
-  await expect.poll(() => confirmText(page)).toContain('alla rete Wi-Fi\nCava\n');
+  await expect.poll(() => confirmText(page)).toContain('alla rete Wi-Fi «Cava»?');
   await clickConfirm(page, 'ok');
   await expect.poll(async () => (await computer(app)).rete.nome).toBe('Cava');
   await ripristina(app);
@@ -275,7 +275,7 @@ test('in chat: la conferma nomina la rete che partirà anche trovata per somigli
 });
 
 // #1840 — il nome vero della rete, trovato da quello detto, l'ha scelto chi gestisce la rete: lo segna il main sul
-// percorso vero, e dopo quella lettura il riquadro per togliere un freno la nomina nella striscia (D-122, #1908).
+// percorso vero: dopo quella lettura il riquadro per togliere un freno la nomina nella striscia (D-122, #1908).
 test('in chat, dopo «collegati alla rete di casa» trovata come «Casa», alzare il tetto di spesa nomina le reti lette', async ({ app }) => {
   await computerFinto(app, { reti: ['Casa', 'Ufficio 5G'], stato: { ...PARTENZA, rete: { online: true, tipo: 'wifi', nome: 'Ufficio 5G' } } });
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomia: { livello: 'default' }, monthlyLimitEur: 5 }));
@@ -330,7 +330,7 @@ test('in chat, le parole dell\'utente bastano: «le cuffie Sony» collega le Cuf
     { text: 'Ti chiedo conferma.' },
   ]);
   await chiedi(page, 'collegati alla rete di casa');
-  await expect.poll(() => confirmText(page), { timeout: 8_000 }).toContain('alla rete Wi-Fi\nCasa\n');
+  await expect.poll(() => confirmText(page), { timeout: 8_000 }).toContain('alla rete Wi-Fi «Casa»?');
   await clickConfirm(page, 'ok');
   await expect.poll(async () => (await computer(app)).rete.nome).toBe('Casa');
 });
