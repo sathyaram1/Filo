@@ -337,7 +337,7 @@ test('la copia dello script, dietro un collegamento, scrive pagina e riassunto',
   try {
     const vero = join(base, 'vero');
     mkdirSync(vero, { recursive: true });
-    copyFileSync(join(ROOT, 'scripts', 'release-impronte.mjs'), join(vero, 'release-impronte.mjs'));
+    for (const f of ['release-impronte.mjs', 'release-pagina.mjs']) copyFileSync(join(ROOT, 'scripts', f), join(vero, f));
     collegaCartella(vero, join(base, 'link'));
     const bin = join(base, 'bin');
     mkdirSync(bin);
