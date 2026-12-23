@@ -223,7 +223,7 @@
     }
     const dentro = profondita < 3 ? DENTRO_UNA_SHELL.exec(testo) : null;
     // La riga interna si legge con la shell che la esegue: `powershell -c "Set-Content …"` lanciato da cmd è PowerShell.
-    const shellInterna = !dentro ? '' : /^\s*(?:sudo\s+)?(?:pwsh|powershell)/i.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : 'bash';
+    const shellInterna = !dentro ? '' : DENTRO_POWERSHELL.test(testo) ? 'powershell' : /^\s*cmd/i.test(testo) ? 'cmd' : 'bash';
     const interno = dentro ? costoDettaglio(dentro[2], ctx && typeof ctx === 'object' ? { ...ctx, shell: shellInterna, segretoIn: ctx.segretoIn } : ctx, profondita + 1) : null;
     if (interno) {
       sale(interno);
