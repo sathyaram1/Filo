@@ -198,7 +198,12 @@ function comandiDi(s, { trova, annidato = false, sporco = false }) {
     let titolo = false;
     for (let t = parola(da); ; t = parola(t.a)) {
       if (t.vuota) return;
-      if (s[t.da] === '"' && !titolo) { titolo = true; continue; }
+      if (s[t.da] === '"' && !titolo) {
+        // `start ""whoami`: dove finisca il titolo e cominci il programma lo sa solo cmd.
+        if (!/^"[^"]*"$/.test(s.slice(t.da, t.a))) throw INCERTO;
+        titolo = true;
+        continue;
+      }
       if (t.valore[0] === '/') {
         if (/^\/(?:d|affinity|node)$/i.test(t.valore)) t = parola(t.a);
         continue;
