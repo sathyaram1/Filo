@@ -585,7 +585,82 @@
     return riquadro({ titolo: [titolo, { dato }, dopo], fatti, parole, ok, annulla, cosa });
   }
 
-  // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, testi corti, niente markup.
+  // Un'azione senza un modello suo: il riquadro nasce dalla sua descrizione a pezzi (parole di Filo, e fra «» quello che
+  // non lo è), così nessuna conferma torna a dire «Filo chiede conferma» e «OK». La prima frase fa il titolo e il bottone.
+  const TETTO_CITATO = 80;
+  const citato = (s, nuda) => (nuda && !/\s/.test(s) ? s : `«${s.replace(/«/g, '‹').replace(/»/g, '›')}»`);
+  function righeDaParti(parti) {
+    const righe = [''];
+    const testi = [];
+    const attacca_ = (s) => { righe[righe.length - 1] += s; };
+    for (const p of Array.isArray(parti) ? parti : []) {
+      if (typeof p === 'string') {
+        const [prima, ...altre] = p.split('\n');
+        attacca_(prima);
+        righe.push(...altre);
+      } else if (p && Array.isArray(p.elenco)) {
+        righe.push(...p.elenco.map((x) => citato(String(x), false)), '');
+      } else if (p && p.citazione != null) {
+        const s = String(p.citazione).trim();
+        if (s.length <= TETTO_CITATO && !/[\r\n]/.test(s)) { attacca_(citato(s, p.nuda === true)); continue; }
+        // Un testo lungo si legge intero, coi suoi a capo; la sua etichetta («Testo:») va con lui, se non è il titolo.
+        const ultima = righe[righe.length - 1].trim() || String(righe[righe.length - 2] || '').trim();
+        if (righe.length > 1 && /:$/.test(ultima) && righe.findIndex((r) => r.trim()) !== righe.lastIndexOf(ultima)) {
+          while (righe.length && !righe[righe.length - 1].trim()) righe.pop();
+          righe.pop();
+          testi.push(`${ultima}\n${s}`);
+          righe.push('');
+        } else testi.push(s);
+      }
+    }
+    const out = [];
+    for (const r of righe.map((x) => x.replace(/\s+/g, ' ').trim()).filter(Boolean)) {
+      // «Titolo:» a capo «x» è una riga sola.
+      if (out.length > 1 && /^[^«]{1,40}:$/.test(out[out.length - 1]) && r.startsWith('«')) out[out.length - 1] += ` ${r}`;
+      else out.push(r);
+    }
+    return { righe: out, testo: testi.join('\n\n') };
+  }
+  // Dove finisce la prima frase, senza guardare dentro le citazioni.
+  function fineFrase(s) {
+    let dentro = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '«') dentro += 1;
+      else if (s[i] === '»') dentro -= 1;
+      else if (!dentro && /[.:?]/.test(s[i]) && (i === s.length - 1 || /\s/.test(s[i + 1]))) return i;
+    }
+    return s.length;
+  }
+  const VERBI = Object.freeze({
+    fare: 'fai', far: 'fai', tenere: 'tieni', andare: 'vai', dare: 'dai', dire: 'di\'', stare: 'stai', aprire: 'apri', riaprire: 'riapri', coprire: 'copri',
+    sentire: 'senti', seguire: 'segui', partire: 'parti', uscire: 'esci', permettere: 'permetti',
+  });
+  // Dall'infinito che apre la descrizione al bottone che dice cosa succede: «Spostare …» → «sposta»; '' se non è un infinito.
+  function imperativo(parola) {
+    const w = String(parola || '').toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(VERBI, w)) return VERBI[w];
+    if (/arti$/.test(w)) return w.replace(/arti$/, 'ami');
+    if (/are$/.test(w)) return w.replace(/re$/, '');
+    if (/ere$/.test(w)) return w.replace(/ere$/, 'i').replace(/ii$/, 'i');
+    if (/ire$/.test(w)) return w.replace(/re$/, 'sci');
+    return '';
+  }
+  // `perche` = la frase di Filo su cosa fa chiedere stavolta (il perimetro, un indirizzo che nessuno ha scritto).
+  function daParti(parti, { perche = '', cosa = 'questa azione' } = {}) {
+    const { righe, testo } = righeDaParti(parti);
+    const prima = String(righe[0] || '').replace(/^Filo (?:vuole|sta per)\s+/i, '');
+    const fine = fineFrase(prima);
+    const frase = maiuscola(prima.slice(0, fine).trim());
+    const verbo = imperativo((frase.match(/^\p{L}+/u) || [''])[0]);
+    const domanda = prima[fine] === '?';
+    const resto = verbo || domanda ? prima.slice(fine + 1).trim() : prima;
+    const fatti = [resto.startsWith('«') ? resto : maiuscola(resto), ...righe.slice(1), t(perche) ? maiuscola(t(perche)) : ''];
+    if (!frase || !(verbo || domanda)) return riquadro({ titolo: ['Procedere?'], fatti, testo, parole: 'procedi', ok: 'Procedi', cosa });
+    const p = parolaDistintiva(frase.replace(/^\p{L}+\s*/u, ''));
+    return riquadro({ titolo: cuci(conDato('', frase, '?', p)), fatti, testo, parole: `${verbo || 'procedi:'} ${p}`, ok: maiuscola(verbo) || 'Procedi', cosa });
+  }
+
+  // La forma che attraversa i canali (vista sopra la scheda, messaggi): solo i campi noti, niente markup, tagli dichiarati.
   function pulito(r) {
     if (!r || typeof r !== 'object' || !Array.isArray(r.titolo)) return null;
     // I pezzi del titolo tengono gli spazi ai bordi: «Deck - » e «Imoti» si toccano.
