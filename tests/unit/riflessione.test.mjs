@@ -113,6 +113,6 @@ test('la riga del mattino: niente da dire, niente riga', () => {
   assert.equal(R.titoloRiga({ ts, voci: [v()] }, frasi), 'Stanotte Filo ha imparato una parola');
   assert.equal(R.titoloRiga({ ts, voci: [v(), v(), v({ k: 'proposta', stato: 'attesa' })] }, frasi), 'Stanotte Filo ha imparato 2 parole e preparato una proposta');
   assert.equal(R.titoloRiga({ ts: new Date(alle(11)).toISOString(), voci: [v()] }, frasi), 'Mentre non c’eri Filo ha imparato una parola');
-  assert.equal(R.titoloRiga({ ts, voci: [v({ k: 'proposta', stato: 'no' })] }, frasi), '', 'una proposta rifiutata non lascia la riga');
+  assert.equal(R.titoloRiga({ ts, voci: [v({ k: 'proposta', stato: 'no' })] }, frasi), 'Stanotte Filo ha preparato una proposta', 'rifiutata resta nella riga, barrata: il no si ritrova');
   assert.match(R.titoloRiga({ ts, voci: [], crediti: true }, frasi), /crediti/);
 });
