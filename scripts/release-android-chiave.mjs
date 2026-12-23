@@ -63,7 +63,7 @@ export async function esegui(argv, { gh = ghVero, pubblicata = firmaPubblicata, 
 
   let uscita;
   try { uscita = await pubblicata(repo); } catch (e) {
-    throw new Fermo(`Non riesco a vedere se l'app per Android è già uscita (${e.message}), e una seconda chiave bloccherebbe gli aggiornamenti. Riprova con la rete accesa.`);
+    throw new Fermo(`Non riesco a sapere con quale chiave è uscita l'app per Android: ${e.message}.\nUna chiave sbagliata bloccherebbe gli aggiornamenti, quindi non tocco niente. Se è la rete, riprova.`);
   }
   const elenco = gh(['secret', 'list', '--env', AMBIENTE, '--repo', repo, '--json', 'name']);
   if (!elenco.ok && !elenco.manca) throw new Fermo(`GitHub non mi fa leggere i segreti: ${elenco.errore}\nSe chiede l'accesso: gh auth login`);
