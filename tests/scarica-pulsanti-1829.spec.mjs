@@ -71,6 +71,7 @@ async function apri(app, openTab, url) {
   await livelloAutonomia(app, 'automatico');
   const scheda = await openTab(url);
   await expect(scheda.locator('h1')).toBeVisible({ timeout: 15_000 });
+  return scheda;
 }
 
 test('scarica preme «Esporta CSV» e nessun pulsante che compra, invia o elimina, nemmeno chiesto con la scritta esatta', async ({ app, shell, openTab }) => {
