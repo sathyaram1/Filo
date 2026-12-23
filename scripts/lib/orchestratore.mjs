@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { codiceNuovo, inBusta } from './busta.mjs';
 import { USCITA_A_META } from './tetto-controlli.mjs';
-import { COMANDO_DOMANDE, daAprire, sulLavoro } from './domande-locali.mjs';
+import { chiaveRilievo, comandoAParte, COMANDO_DOMANDE, daAprire, sulLavoro, unici } from './domande-locali.mjs';
 
 // Le regole del giro come le legge verify-local: moduli condivisi che si registrano su globalThis.
 const require = createRequire(import.meta.url);
