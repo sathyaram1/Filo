@@ -316,5 +316,5 @@ test('prima di correggere si tolgono solo le prove dei rilievi che il bilancio h
   });
   assert.match(testo, /TOGLIERE/);
   assert.match(testo, /le prove con r3 nel nome/);
-  assert.doesNotMatch(testo, /le prove con r[12] nel nome/);
+  assert.doesNotMatch(testo, /le prove con r[124] nel nome/);
 });
