@@ -642,7 +642,7 @@
     CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso } → { ok }
     // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586); da fuori Filo solo lo
     // strato dei riquadri (#1056).
-    APPUNTI_DI_FILO: 'appunti_di_filo',              // {} → { ok, testo, immagine (data URL png) }
+    APPUNTI_DI_FILO: 'appunti_di_filo',              // { campo, forma? } → { ok, testo, html, immagine (data URL) }: la forma di quel campo (#2557, SN_FORME)
     // Il menu del tasto destro nello strato sopra la scheda (#1054): il content script lo descrive, lo strato lo disegna.
     STRATO_MENU_APRI: 'strato_menu_apri',            // { id, menu: { items, keepOnScroll } } → { ok }
     STRATO_MENU_AGGIORNA: 'strato_menu_aggiorna',    // { id, cosa: riga|collegamento-apri|fuori|correzione|inline, … }
