@@ -57,9 +57,10 @@ async function compitoDelGiro(assorbiti) {
   }
 }
 
-test('r1 un giro dal vivo con 500 segnalazioni assorbite non ferma la pagina', async () => {
+// Con 500 il giro sta a cavallo del tetto (da 290 a 480 ms, contro 100 su main): con 1000 il rosso non dipende dal carico.
+test('r1 un giro dal vivo con 1000 segnalazioni assorbite non ferma la pagina', async () => {
   test.setTimeout(400_000);
-  expect(await compitoDelGiro(500)).toBeLessThan(400);
+  expect(await compitoDelGiro(1000)).toBeLessThan(400);
 });
 
 test('senza assorbite lo stesso giro sta nel tetto', async () => {
