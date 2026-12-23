@@ -692,7 +692,7 @@ function inDisparte(funzione, argomenti) {
     const src = require('fs').readFileSync(require.resolve('./pageText'), 'utf8');
     codiceEstrattore = `const module = { exports: {} };\n(function (module, exports) {\n${src}\n})(module, module.exports);\n`
       + 'const { parentPort, workerData } = require(\'worker_threads\');\n'
-      + 'parentPort.postMessage(module.exports.estrai(workerData.html, { url: workerData.url }));\n';
+      + 'parentPort.postMessage(module.exports[workerData.funzione](...workerData.argomenti));\n';
   }
   return new Promise((ok, no) => {
     let w;
