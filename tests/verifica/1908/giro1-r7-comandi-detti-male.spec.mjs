@@ -1,4 +1,4 @@
-// Verifica #1908 giro 1, r6: per alcuni comandi il titolo o i fatti dicono un'altra cosa da quella che succede.
+// Verifica #1908 giro 1, r7: per alcuni comandi il titolo o i fatti dicono un'altra cosa da quella che succede.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
 import { writeFileSync } from 'node:fs';
