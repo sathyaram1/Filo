@@ -82,7 +82,8 @@ test('sito ostile: il popup vero sta sopra la scheda, il sito non lo vede, e OK 
   await chiediDallAiuto(app, host, FEEDBACK);
   let sopra = await confermaSopraPagina(app);
   const stato = await confirmState(sopra);
-  expect(stato.title).toBe('Filo chiede conferma');
+  expect(stato.title).toBe('Mandare questa segnalazione agli sviluppatori di Filo?');
+  expect(stato.okLabel).toBe('Manda');
   expect(stato.text).toContain('Testo esatto che parte agli sviluppatori');
   expect(stato.text).not.toContain('Tema');
   // Nel documento del sito non c'è niente da nascondere, e il finto non è mai nato.
