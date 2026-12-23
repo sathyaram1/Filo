@@ -91,10 +91,11 @@
   for (const n of ['irm', 'invoke-webrequest', 'invoke-restmethod']) FILE_NEGLI_ALTRI[n] = FILE_NEGLI_ALTRI.iwr;
   const TABELLE = { curl: CURL, wget: WGET, git: GIT, 'git clone': GIT_CLONE };
 
-  // `--user-ag=x`: questi programmi accettano un nome accorciato. Fra più nomi possibili vale quello che esce dal computer.
+  // `--user-ag=x`: questi programmi accettano un nome accorciato. Fra più nomi possibili vale quello che esce dal computer,
+  // e il valore di un'opzione che non si conosce può essere un computer.
   const accorciata = (T, nome) => {
     const classi = [...T.lunghe].filter(([n]) => n.startsWith(nome)).map(([, c]) => c);
-    return classi.find((c) => c === 'testo' || c === 'sito') || classi[0] || 'altro';
+    return classi.find((c) => c === 'testo' || c === 'sito') || classi.find((c) => c === 'nome') || classi[0] || 'nome';
   };
 
   // `wget -e nome=valore` è una riga di .wgetrc: vale l'opzione che nomina (`user_agent`), e un nome ignoto resta un testo
