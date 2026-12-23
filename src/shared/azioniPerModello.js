@@ -146,12 +146,12 @@
     return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
 
-  // La voce di un'azione che ha avuto l'OK e non è riuscita, o null. Un pannello che si può riprovare tiene la sua domanda
-  // (`_confirm`): com'è andata lo dice solo la voce che la scheda ha scritto. Un segreto fermato lo racconta il suo blocco.
+  // La voce di un'azione che ha avuto l'OK e non è riuscita, un segreto fermato compreso, o null. Un pannello che si può
+  // riprovare tiene la sua domanda aperta: com'è andata lo dice solo la voce che la scheda ha scritto.
   function voceFallita(a) {
-    if (!a || a._rifiutata || !(a._confirmed || a._rispostaDopo) || (a._output && a._output.blocked === 'segreto')) return null;
+    if (!a || a._rifiutata || !(a._confirmed || a._rispostaDopo)) return null;
     const E = esito();
-    const voce = a._confirm ? a._voce : E.voceArchivio(a);
+    const voce = a._confirm || a._domanda ? a._voce : E.voceArchivio(a);
     return voce && typeof voce === 'object' && voce.esito === E.FALLITO ? voce : null;
   }
   // L'OK dato dopo il turno a cui è seguito un fallimento (#1783.1): il giro dice ancora «in attesa della conferma», e il
