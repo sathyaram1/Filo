@@ -105,8 +105,7 @@ cosa per volta, applica subito, poi vai avanti"; l'utente vede una chat normale
   d'uscita e le strade che si rompono: provider giù, "Riprova", due schede),
   `tests/onboarding-ripresa.spec.mjs` (la riga sulla home dopo una chiusura a
   metà), `tests/accoglienza-rifatta.spec.mjs` (le altre schede, la ×,
-  «Riprendiamola», la riga corta della lezione, i titoli delle schede), `tests/verifica/524/verify-524-g2.spec.mjs` (rifiutare una proposta, rilanci a
-  vuoto, testo ostile, tre schede).
+  «Riprendiamola», la riga corta della lezione, i titoli delle schede).
 - **Le prove partono da un utente già accolto**: una home aperta in un profilo
   nuovo comincia l'intervista appena Filo ha un modello, anche a metà prova, e
   il messaggio scritto subito dopo finisce lì dentro, o no, secondo i tempi. La
