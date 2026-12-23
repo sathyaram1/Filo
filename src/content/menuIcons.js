@@ -469,7 +469,7 @@
 
   global.SN_MENU_ICONS = {
     init, fila, runIconAction, statoPerBarra, layoutCambiato, dallaBarra, aggiorna: () => ridisegna(), apriVoci,
-    prepara: chiediFinestra,
+    prepara: chiediFinestra, cattura, raccoglie: () => !!inCattura,
     redrawIconRows: ridisegnaFinestra,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
