@@ -382,13 +382,15 @@ async function preparaPulsante(action, { sender = null, confirmed = false } = {}
   const k = `${wc.id}|${pulsante}`;
   const ora = Date.now();
   for (const [c, v] of mostrati) if (ora - v.at > MOSTRATI_TTL_MS) mostrati.delete(c);
-  if (!confirmed) mostrati.set(k, { testo: r.testo, at: ora });
+  if (!confirmed) mostrati.set(k, { testo: r.testo, link, at: ora });
   else {
     const visto = mostrati.get(k);
     mostrati.delete(k);
-    if (visto && visto.testo !== r.testo) return fermo({ avviato: false, causa: 'cambiata' });
+    // Un altro sito vuole una domanda che l'abbia nominato: senza memoria di quella (Filo riavviato) si richiede.
+    if (visto ? visto.testo !== r.testo || visto.link !== link : link) return fermo({ avviato: false, causa: 'cambiata' });
   }
   action._pulsante = r.testo;
+  if (link) action._link = link;
   return null;
 }
 
