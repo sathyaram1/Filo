@@ -68,7 +68,23 @@
   const finestraInFila = () => Disp.ZONE_FILA.some((z) => (disposizione()[z] || []).some((id) => Disp.noto(id) && Disp.ICONE[id].tipo === 'finestra'));
   function chiediFinestra() {
     if (IS_SUBFRAME || !finestraInFila()) return Promise.resolve();
-    return manda({ type: MSG.FILA_FINESTRA }).then((r) => { finestra = r && r.ok && r.icone && typeof r.icone === 'object' ? r.icone : {}; });
+    return manda({ type: MSG.FILA_FINESTRA }).then((r) => {
+      const prima = JSON.stringify(finestra);
+      finestra = r && r.ok && r.icone && typeof r.icone === 'object' ? r.icone : {};
+      seguiInCorso();
+      return JSON.stringify(finestra) !== prima;
+    });
+  }
+  // Una cosa «in corso» (la pagina che carica) finisce anche a menu aperto, e il main alla fila non lo dice: finché ce
+  // n'è una si richiede, e si ridisegna solo se è cambiato qualcosa.
+  let controllo = null;
+  function seguiInCorso() {
+    clearTimeout(controllo);
+    if (!Object.values(finestra).some((f) => f && f.inCorso)) return;
+    controllo = setTimeout(() => {
+      if (!Menu.isOpen?.()) return;
+      chiediFinestra().then((cambiata) => { if (cambiata) ridisegna(); });
+    }, 500);
   }
 
   function registroFinestra() {
