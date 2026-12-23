@@ -4,35 +4,12 @@
 
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
-import Module from 'node:module';
-import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
-import { writeFileSync } from 'node:fs';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { caricaModuli, service } from '../helpers/gestioneDaChat.mjs';
 
-const require = createRequire(import.meta.url);
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const userData = cartellaTemporanea('filo-gestione-chat-');
-process.env.FILO_USER_DATA = userData;
-writeFileSync(join(userData, 'storage.json'), '{}');
-const origLoad = Module._load;
-Module._load = function (request, parent, isMain) {
-  if (request === 'electron') return { app: { getPath: () => userData }, safeStorage: { isEncryptionAvailable: () => false } };
-  return origLoad.call(this, request, parent, isMain);
-};
-const Disco = require(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
-globalThis.self = globalThis;
-globalThis.chrome = { storage: { local: { get: Disco.get, set: Disco.set, remove: Disco.remove } } };
-for (const m of ['politicaModelli', 'constants', 'i18n', 'messages', 'modelCaps', 'modelUsage', 'profiloLeggero', 'modelChainEditor', 'pagineDelicate',
-  'filoContesto', 'lunghezzaRisposte', 'corsiaVeloce', 'routineChiusura', 'vociImpostazioni', 'numeri', 'campoNumero', 'contenutoEsterno', 'timeFormat', 'storage', 'themeTokens',
-  'tabColor', 'ttsVoices', 'filoMemory', 'preferences', 'autonomia', 'actionLevels', 'manopoleLimite', 'feedbackTransitions', 'routineSessioni',
-  'consegna', 'routineModelli', 'spesaGiudici', 'routineCrediti', 'feedbackAttese', 'manutentoreOrdine', 'cambi', 'filoEventi', 'impostazioniGestioneModelli', 'impostazioniGestione']) {
-  require(join(ROOT, 'src', 'shared', `${m}.js`));
-}
-const Registro = require(join(ROOT, 'src', 'main', 'services', 'registroCambi.js'));
-const Gestione = require(join(ROOT, 'src', 'main', 'services', 'gestioneDaChat.js'));
-const Azioni = require(join(ROOT, 'src', 'main', 'services', 'azioni', 'gestione.js'));
+caricaModuli();
+const Registro = service('registroCambi.js');
+const Gestione = service('gestioneDaChat.js');
+const Azioni = service('azioni/gestione.js');
 Registro.collega({ applicaImpostazioni: (p) => globalThis.SN_STORAGE.updateSettings(p) });
 Registro.avvia();
 const G = globalThis.SN_IMPOSTAZIONI_GESTIONE;
