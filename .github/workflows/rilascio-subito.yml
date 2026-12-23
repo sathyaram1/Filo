@@ -1,0 +1,34 @@
+# Una priorità 3 fusa su main esce appena le sue prove importanti sono verdi, senza aspettare il rilascio della notte.
+# Un lavoro a parte: dentro importanti.yml la corsa sarebbe ancora aperta, e un suo rosso renderebbe il commit non
+# pubblicabile. Nessun segreto. Garanzie: tests/unit/rilascioSubito.test.mjs.
+
+name: Rilascio subito
+
+on:
+  workflow_run:
+    workflows: ['Prove importanti']
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write   # lanciare release.yml
+
+jobs:
+  subito:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # main, non il commit provato: lo script è quello di adesso anche se il commit è più vecchio.
+      - name: Checkout di main (con storia e tag completi)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: C'e' una priorita' 3 da far uscire?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/rilascio-subito.mjs "$SHA"
