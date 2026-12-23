@@ -70,7 +70,8 @@ const ammesso = (c) => allowDelPreflight.some((r) => copre(r, c))
 
 test('#1647: ogni `git -C` scritto in un ruolo o in un messaggio degli strumenti è coperto da una regola o legge soltanto', () => {
   const ruoli = readdirSync(RUOLI).filter((n) => n.endsWith('.md')).map((n) => [n, readFileSync(join(RUOLI, n), 'utf8')]);
-  const script = readdirSync(join(RADICE, 'scripts'), { recursive: true }).map(String).filter((n) => n.endsWith('.mjs'))
+  const script = readdirSync(join(RADICE, 'scripts'), { recursive: true }).map((n) => String(n).split('\\').join('/'))
+    .filter((n) => n.endsWith('.mjs') && n !== 'lib/orchestratore-cieco.mjs') // dove le regole si scrivono
     .map((n) => [n, readFileSync(join(RADICE, 'scripts', n), 'utf8').split('\n').filter((r) => !/^\s*(\/\/|\*|\/\*)/.test(r)).join('\n')]);
   const trovati = [...ruoli, ...script].flatMap(([nome, t]) => [...t.replace(/\\`/g, '`').matchAll(/git -C (?:"[^"\n]*"|\S+) [^`\n)]+/g)]
     .map((m) => [nome, m[0].replace(/^git -C ("[^"]*"|\S+)/, `git -C "${CLONE}"`)]));
