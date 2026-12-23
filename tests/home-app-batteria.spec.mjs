@@ -246,6 +246,17 @@ test('#2407 la modalità si cambia dai suoi tasti e dal tasto destro; dove il si
   await expect(modo(page, 'risparmio')).toHaveAttribute('title', /non si cambia/);
   // Una salute che il sistema non dice è un trattino, non uno zero.
   await expect(appBat(page).locator('.dash-bat-salute')).toHaveText('Salute–');
+  await page.keyboard.press('Escape');
+
+  // Come su un Mac: si legge soltanto, e il clic porta alle impostazioni del sistema.
+  await computerFinto(app, { comandabile: false, pannello: 'mac-batteria' });
+  await app.evaluate(({ shell }) => { globalThis.__aperti = []; globalThis.__vera = shell.openExternal; shell.openExternal = async (u) => { globalThis.__aperti.push(u); }; });
+  await apri(page);
+  await misurata(page);
+  await modo(page, 'risparmio').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti)).toEqual([expect.stringContaining('Battery-Settings')]);
+  await app.evaluate(({ shell }) => { shell.openExternal = globalThis.__vera; });
+  await expect(modo(page, 'bilanciata')).toHaveAttribute('aria-checked', 'true');
   expect((await fatti(app)).modalita).toEqual([]);
 });
 
