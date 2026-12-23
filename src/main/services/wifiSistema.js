@@ -557,6 +557,8 @@ function interpretaWifiElenco(u, piattaforma) {
   const righe = u.blocco('reti');
   let reti = [];
   let scansione;
+  let nonViste = 'non-date';
+  let senzaNome = null;
   const acceso = bit(u.primo('acceso'));
   if (piattaforma === 'linux') {
     if (righe.some((r) => /not authorized|non autorizzat/i.test(r))) return { ok: false, errore: 'polkit' };
