@@ -160,7 +160,7 @@ test('lanci-nascosti aggiunge windowsHide in ogni forma di chiamata, e chi passa
     ['git', ['status'], { windowsHide: true, cwd: '/x' }],
     ['git status', { windowsHide: true }, cb],
     ['git status', { windowsHide: true, encoding: 'utf8' }],
-    ['git', ['status'], { windowsHide: true, timeout: 1 }, cb],
+    ['git', ['status'], { windowsHide: true, maxBuffer: 9 }, cb],
     ['git', { windowsHide: true }, cb],
     ['git', { windowsHide: true }],
     ['programma', [], { windowsHide: false }],
