@@ -51,6 +51,7 @@ const USO = [
   '  smista doppione --di D-k --testo "…" | -   chiede la stessa scelta di D-k, ancora viva: si chiude lì',
   '  smista ricevuti --richiesta fiducia|permesso --testo "…" | -   serve l\'owner: il lavoro va nei Ricevuti',
   '  smista automatica --scelta N --principio D-k --testo "…" | -   risponde il principio di D-k con l\'opzione N',
+  '  smista consiglio --testo "…" | - [--scelta N]   fuori dall\'elenco chiuso (SPEC-DOMANDE § 3.1): vale il consiglio; --scelta solo se manca',
   '  smista manutentore --testo "…" | - [--principio D-k]   c\'è già un principio sul tema, o è un rilievo: risponde il',
   '                                        manutentore. --principio lo nomina quando il server non ne ha trovato uno',
   `  smista pubblica <file.json | -> [--tocca ${Object.keys(D.TOCCA_OWNER).join(',')}]`,
