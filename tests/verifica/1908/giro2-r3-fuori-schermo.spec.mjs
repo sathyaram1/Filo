@@ -1,5 +1,5 @@
-// Verifica #1908 giro 2: con la striscia delle letture e un elenco lungo il riquadro resta intero nella finestra: il titolo si
-// legge e i due bottoni si raggiungono col mouse.
+// Verifica #1908 giro 2: con la striscia delle letture e un elenco lungo il riquadro resta intero nella finestra: si vedono
+// il suo bordo in alto e quello in basso.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
