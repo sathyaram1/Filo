@@ -333,7 +333,7 @@
       }
       esito.rete = true;
       if (aperta) esito.illeggibile = true;
-      if (nomi[i] === 'curl' || nomi[i] === 'wget') scaricatore(nomi[i], args); else altro(nomi[i], args);
+      if (nomi[i] === 'curl' || nomi[i] === 'wget') scaricatore(nomi[i], args, c, prof); else altro(nomi[i], args, !i || !PAROLE_COMUNI.test(nomi[i]));
     }
 
     // Ogni modo in cui la shell può leggere il comando conta: un sito visto da una lettura sola è un sito.
