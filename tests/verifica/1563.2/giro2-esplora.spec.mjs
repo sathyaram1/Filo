@@ -5,122 +5,95 @@ import { clickConfirm, confirmText, fillConfirmInput, scrollConfirmToEnd } from 
 import { QUADERNO, semina, riga, correggi, manda, sezione } from './semina.mjs';
 
 const usa = (azione, resto) => ({ toolCalls: [{ id: `m${JSON.stringify(resto).length}`, name: 'memoria', arguments: JSON.stringify({ azione, ...resto }) }] });
-const dove = (s, t) => { const out = []; let i = -1; while ((i = s.indexOf(t, i + 1)) >= 0) out.push(s.slice(Math.max(0, i - 120), i + t.length + 60)); return out; };
-
-test('A correzione e tolta a chat aperta: cosa resta davanti al modello', async ({ app, openTab }) => {
-  test.setTimeout(150_000);
-  const casa = await home(app);
-  await semina(app);
-  await app.evaluate(() => globalThis.SN_FILO_MEMORY.scriviLezione('Preferisce il caffè senza zucchero', { fonti: [] }));
-  try {
-    await modelloFinto(app, [{ text: 'Uno.' }, { text: 'Due.' }, { text: 'Tre.' }]);
-    await manda(app, casa, 'ciao', 'Uno.');
-    const page = await openTab(QUADERNO);
-    await correggi(page, 'Pepe', 'portato Pepe a fare il vaccino');
-    await correggi(page, 'caffè', 'Preferisce il tè');
-    const v = await manda(app, casa, 'buongiorno', 'Due.');
-    console.log('DIARIO vecchio dopo correzione', dove(v, 'Pepe dal veterinario'));
-    console.log('DIARIO nuovo', dove(v, 'fare il vaccino'));
-    console.log('MEMORIA vecchia', dove(v, 'senza zucchero'));
-    await riga(page, 'relatore').locator('.qd-tasto.qd-via').click({ force: true });
-    await expect(page.locator('#esito')).toContainText('Tolta');
-    const w = await manda(app, casa, 'ancora', 'Tre.');
-    console.log('DIARIO giorno tolto', dove(w, 'mail al relatore'));
-    console.log('ULTIMO', w.slice(-1500));
-  } finally { await ripristina(app); }
-});
 
 test('B cancella tutta la memoria', async ({ app, openTab }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(90_000);
   const casa = await home(app);
   await semina(app);
   try {
-    await modelloFinto(app, [usa('cancella', {}), { text: 'Aspetto.' }, { text: 'Fatto tutto.' }]);
+    await modelloFinto(app, [usa('cancella_tutto', {}), { text: 'Aspetto.' }, { text: 'Fatto tutto.' }]);
     await chiedi(casa, 'cancella tutto quello che sai di me');
-    await casa.waitForTimeout(3000);
-    console.log('POPUP', await confirmText(casa));
-    console.log('BOTTONI', await casa.locator('.dash-action-btn').allTextContents());
-    await casa.screenshot({ path: 'tests/.shots/g2-cancella.png' });
-    if (!await confirmText(casa)) await casa.locator('.dash-action-btn').first().click();
+    await casa.waitForTimeout(2500);
+    console.log('BOTTONI', await casa.locator('.dash-action-btn').allTextContents(), 'POPUP', await confirmText(casa));
+    if (!await confirmText(casa)) await casa.locator('.dash-action-btn').first().click({ timeout: 5000 });
+    await casa.waitForTimeout(500);
     console.log('POPUP', await confirmText(casa));
     await fillConfirmInput(casa, 'conferma');
     await scrollConfirmToEnd(casa);
     await clickConfirm(casa, 'danger');
     await casa.waitForTimeout(2000);
+    console.log('CHAT', (await casa.locator('body').innerText()).slice(-500));
     console.log('SEZIONE DOPO', await sezione(app));
-    const page = await openTab(QUADERNO);
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: 'tests/.shots/g2-dopo-cancella.png' });
   } finally { await ripristina(app); }
 });
 
-test('C stress nel quaderno', async ({ app, openTab }) => {
-  test.setTimeout(150_000);
-  await semina(app);
-  const page = await openTab(QUADERNO);
-  await page.setViewportSize?.({ width: 1200, height: 800 }).catch(() => {});
-  // doppio clic veloce sulla ×
-  await riga(page, 'relatore').locator('.qd-tasto.qd-via').dblclick({ force: true }).catch((e) => console.log('dbl', e.message.slice(0, 200)));
-  await page.waitForTimeout(600);
-  console.log('esito', await page.locator('#esito').textContent(), await page.locator('.qd-riga .qd-testo').allTextContents());
-  await page.locator('#esito button').click().catch(() => console.log('niente rimetti'));
-  await page.waitForTimeout(600);
-  console.log('dopo rimetti', await page.locator('.qd-gruppo[data-gruppo="diario"] .qd-testo').allTextContents());
-  await correggi(page, 'Pepe', '😀 <img src=x onerror=alert(1)> **ciao** ' + 'parolalunghissima'.repeat(20));
-  await page.screenshot({ path: 'tests/.shots/g2-stress.png' });
-  const id = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.diario()).giorni[0].id);
-  // due gesti insieme sulla stessa riga
-  const r = await app.evaluate(async (_e, id) => {
-    const D = globalThis.SN_COMPATTAZIONE;
-    return Promise.all([D.togliRiga(id), D.togliRiga(id), D.correggiRiga(id, 'x')]);
-  }, id);
-  console.log('insieme', r);
-  console.log(await app.evaluate(async () => JSON.stringify((await globalThis.SN_COMPATTAZIONE.diario()), null, 1)));
-  // riletto dal disco
-  console.log('disco', await app.evaluate(async () => { const D = globalThis.SN_COMPATTAZIONE; const a = JSON.stringify(await D.diario()); D.azzera(); return a === JSON.stringify(await D.diario()); }));
-});
-
-test('D un\'ora di un giorno passato, col modello giù e poi su', async ({ app, openTab }) => {
-  test.setTimeout(150_000);
-  await semina(app);
-  const page = await openTab(QUADERNO);
-  await page.waitForTimeout(500);
-  await app.evaluate(() => { const D = globalThis.SN_COMPATTAZIONE; globalThis.__c = D._dip.chiama; D._dip.chiama = async () => { throw new Error('giù'); }; });
-  const ore = await app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.aParole()).filter((r) => r.giorno));
-  console.log('ore sotto', ore);
-  await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.togliRiga(id), ore[0].id);
-  await page.waitForTimeout(800);
-  console.log('modello giù', await page.locator('.qd-riga .qd-testo').allTextContents());
-  await page.screenshot({ path: 'tests/.shots/g2-ora-passata.png' });
-  await app.evaluate(async () => { const D = globalThis.SN_COMPATTAZIONE; D._dip.chiama = globalThis.__c; await D.riassumiGiorni({}); });
-  await page.waitForTimeout(600);
-  console.log('modello su', await page.locator('.qd-riga .qd-testo').allTextContents());
-  await app.evaluate((_e, id) => globalThis.SN_COMPATTAZIONE.rimettiRiga(id), ore[0].id);
-  await page.waitForTimeout(800);
-  console.log('rimessa', await page.locator('.qd-riga .qd-testo').allTextContents());
-});
-
-test('E schermate con memoria e diario', async ({ app, openTab }) => {
-  test.setTimeout(150_000);
+test('F tempi del quaderno con tante conversazioni', async ({ app, openTab }) => {
+  test.setTimeout(180_000);
   const cose = [];
-  for (let g = 1; g < 20; g++) for (const h of [9, 14, 18]) cose.push({ giorniFa: g, h, testo: `parliamo della cosa numero ${g}x${h}.`, riga: `parlato della cosa numero ${g}x${h} con qualche dettaglio in più` });
-  cose.push({ giorniFa: 0, h: 0, testo: 'porto Pepe dal veterinario', riga: 'portato Pepe dal veterinario' });
+  for (let g = 1; g < 40; g++) for (const h of [8, 9, 10, 12, 14, 15, 17, 18, 20, 22]) cose.push({ giorniFa: g, h, testo: `parliamo della cosa numero ${g}x${h}.`, riga: `parlato della cosa ${g}x${h}` });
   await semina(app, cose);
-  await app.evaluate(async () => {
-    const M = globalThis.SN_FILO_MEMORY;
-    for (const t of ['Preferisce il tè', 'Vuole risposte brevi']) await M.scriviLezione(t, { fonti: [] });
-    await M.scriviLezione('È una studentessa di filosofia', { fonti: [], argomento: 'chi' });
-    await M.scriviLezione('Scrive la tesi su Spinoza', { fonti: [], argomento: 'Tesi' });
-  });
+  console.log('tempi ms', await app.evaluate(async () => {
+    const D = globalThis.SN_COMPATTAZIONE; const out = [];
+    for (let i = 0; i < 3; i++) { const t = performance.now(); await D.diario(); out.push(Math.round(performance.now() - t)); }
+    const t = performance.now(); await D.sezione(false); out.push(['sezione', Math.round(performance.now() - t)]);
+    const id = (await D.diario()).giorni[3].id;
+    const t2 = performance.now(); await D.togliRiga(id); out.push(['togli', Math.round(performance.now() - t2)]);
+    return out;
+  }));
   const page = await openTab(QUADERNO);
-  await page.waitForTimeout(800);
-  for (const tema of ['light', 'dark']) {
-    await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), tema);
-    await page.reload();
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `tests/.shots/g2-pieno-${tema}.png`, fullPage: true });
-  }
-  await riga(page, '1x9').first().locator('.qd-testo').click({ button: 'right' });
+  const t0 = Date.now();
+  await page.reload();
+  await expect(page.locator('body[data-pronto]')).toHaveCount(1);
+  console.log('pagina', Date.now() - t0, 'righe', await page.locator('.qd-riga').count());
+});
+
+test('G conversazione nascosta e rimessa, e correzione aperta mentre il giorno cambia', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  await semina(app);
+  const page = await openTab(QUADERNO);
+  await expect(riga(page, 'Pepe')).toHaveCount(1);
+  await app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('diario-2', true));
+  await page.waitForTimeout(700);
+  console.log('nascosta la chat', await page.locator('.qd-riga .qd-testo').allTextContents());
+  await app.evaluate(() => globalThis.SN_FILO_CHATS.nascondi('diario-2', false));
+  await page.waitForTimeout(700);
+  console.log('rimessa la chat', await page.locator('.qd-riga .qd-testo').allTextContents());
+  // campo aperto sul giorno mentre un'ora sotto se ne va dalla chat
+  await riga(page, 'relatore').locator('.qd-tasto[title="Correggi"]').click({ force: true });
+  await page.locator('.qd-campo').fill('mail alla segreteria, volo per Porto');
+  await app.evaluate(async () => { const D = globalThis.SN_COMPATTAZIONE; const o = (await D.aParole()).find((r) => r.giorno); await D.togliRiga(o.id); await new Promise((r) => setTimeout(r, 600)); });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: 'tests/.shots/g2-menu.png' });
+  console.log('campo aperto', await page.locator('.qd-campo').count(), await page.locator('.qd-campo').inputValue().catch(() => null), await page.locator('.qd-riga .qd-testo').allTextContents());
+  await page.locator('.qd-campo').press('Enter');
+  await page.waitForTimeout(700);
+  console.log('salvato', await page.locator('#esito').textContent(), await page.locator('.qd-riga .qd-testo').allTextContents());
+  await page.screenshot({ path: 'tests/.shots/g2-campo.png' });
+});
+
+test('H ore nuove sotto un giorno corretto: le parole restano, anche con un modello che risponde altro', async ({ app }) => {
+  test.setTimeout(120_000);
+  await semina(app);
+  const r = await app.evaluate(async () => {
+    const D = globalThis.SN_COMPATTAZIONE;
+    const g = (await D.diario()).giorni[0];
+    await D.correggiRiga(g.id, '3/4 della tesi finiti');
+    const out = [(await D.diario()).giorni.map((x) => x.testo)];
+    const s = await D.carica();
+    const d = new Date(); d.setDate(d.getDate() - 2); d.setHours(21, 0, 0, 0);
+    s.ore.push({ id: 'nuova1', testo: '21:00 cena con Marta', da: d.toISOString(), a: d.toISOString(), fonti: s.ore[0].fonti.slice() });
+    for (const risposta of ['21/12: riscrivo tutto io', '-', 'cena con Marta']) {
+      D._dip.chiama = async () => risposta;
+      s.ore.push({ id: `n${risposta.length}`, testo: '22:00 altro', da: d.toISOString(), a: d.toISOString(), fonti: s.ore[0].fonti.slice() });
+      await D.riassumiGiorni({});
+      out.push((await D.diario()).giorni.map((x) => [x.testo, !!x.corretta]));
+    }
+    return out;
+  });
+  console.log('H', JSON.stringify(r, null, 1));
+});
+
+test('I incognito: il quaderno della finestra in incognito', async ({ app }) => {
+  test.setTimeout(60_000);
+  await semina(app);
+  console.log('I', await app.evaluate(async () => JSON.stringify(await globalThis.SN_COMPATTAZIONE.diario(true))));
 });
