@@ -49,11 +49,12 @@ export function colNomeVero(cartella, f) {
   return url && /^(?:\.\.\/[\w.+-]+\/)?[\w.+-]+$/.test(url) && !/^\.\.\/\.\.?\//.test(url) ? { ...f, file: url } : f;
 }
 
-/** I previsti che nel deposito non ci sono. Prima i .module: senza, il nome vero degli altri non si sa. */
+/** I previsti che nel deposito non ci sono, tranne quelli che aspettano il loro .module: senza, il nome vero non si sa. */
 export function mancanti(cartella, lista) {
-  const via = lista.filter((f) => !existsSync(nelDeposito(cartella, colNomeVero(cartella, f))));
-  const moduli = via.filter((f) => f.file.endsWith('.module'));
-  return moduli.length ? moduli : via.map((f) => colNomeVero(cartella, f));
+  const libreria = (f) => `${f.gruppo}:${f.nome}:${f.versione}`;
+  const via = lista.map((f) => colNomeVero(cartella, f)).filter((f) => !existsSync(nelDeposito(cartella, f)));
+  const aspettano = new Set(via.filter((f) => f.file.endsWith('.module')).map(libreria));
+  return via.filter((f) => /\.(?:pom|module)$/.test(f.file) || !aspettano.has(libreria(f)));
 }
 
 /** Un `.pom` che dice di avere accanto un `.module`: Gradle senza ripiegherebbe in silenzio su un altro jar. PURA. */
