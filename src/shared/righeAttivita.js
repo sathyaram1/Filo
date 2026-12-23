@@ -235,7 +235,7 @@
       const n = Array.isArray(o.schede) ? o.schede.length : 0;
       const q = fra(a.cerca);
       const cosa = q ? [' · ', q] : [];
-      return aPezzi('🗂', [n ? (n === 1 ? 'Trovata una scheda chiusa' : `Trovate ${n} schede chiuse`) : 'Nessuna scheda chiusa trovata', ...cosa]);
+      return aPezzi([n ? (n === 1 ? 'Trovata una scheda chiusa' : `Trovate ${n} schede chiuse`) : 'Nessuna scheda chiusa trovata', ...cosa]);
     },
     RIAPRI_SCHEDA: (a) => {
       const o = a._output || {};
