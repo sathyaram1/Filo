@@ -62,13 +62,15 @@ function pulisciScansione(lista) {
     const segnale = segnaleDa(x.segnale);
     const sicurezza = sicurezzaDa(x.sicurezza);
     const prima = visti.get(ssid);
-    // Le bande sono quelle di tutti i punti d'accesso con questo nome, non solo del più forte.
+    // Le bande sono quelle di tutti i punti d'accesso con questo nome, non solo di quello che vale.
     const bande = bandeNote([...((prima && prima.bande) || []), ...(Array.isArray(x.bande) ? x.bande : [])]);
-    if (prima && (prima.segnale ?? -1) >= (segnale ?? -1)) {
+    const inUso = x.inUso === true;
+    const tiene = prima && (!!prima.inUso === inUso ? (prima.segnale ?? -1) >= (segnale ?? -1) : !!prima.inUso);
+    if (tiene) {
       if (bande.length) prima.bande = bande;
       continue;
     }
-    visti.set(ssid, { ssid, segnale, sicurezza, ...(x.profilo ? { profilo: String(x.profilo) } : {}), ...(bande.length ? { bande } : {}) });
+    visti.set(ssid, { ssid, segnale, sicurezza, ...(inUso ? { inUso } : {}), ...(x.profilo ? { profilo: String(x.profilo) } : {}), ...(bande.length ? { bande } : {}) });
   }
   return [...visti.values()];
 }
