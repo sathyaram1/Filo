@@ -36,7 +36,7 @@
     menu_paste_clear_confirm_one: 'Vuoi svuotare la cronologia degli appunti? Sparisce l\'unica voce copiata finora, e non si può riavere.',
     menu_paste_clear_confirm_n: 'Vuoi svuotare la cronologia degli appunti? Spariscono tutte e %d le voci copiate finora, e non si possono riavere.',
     menu_paste_clear_confirm_hidden: 'La ricerca che hai scritto ne mostra %d: spariscono anche le altre.',
-    menu_paste_removed: 'Rimossa',
+    menu_paste_restore: 'Rimetti',
     // #1056 — lo strato del menu non ha risposto: Filo lo rimette in piedi, e il tasto destro dopo funziona.
     menu_strato_guasto: 'Il menu del tasto destro non si è aperto. L\'ho già sistemato: riprova.',
     menu_explain_loading: 'Spiegazione…',
