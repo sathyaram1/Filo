@@ -213,21 +213,25 @@ const scalda = (qui, cartella, extra = []) => gradle(qui, ['--offline', '--conti
 
 /**
  * Riempie `cartella`, vuota, con ciò che Gradle chiede e nient'altro: a ogni lancio dice cosa ha cercato e non ha
- * trovato. Prima dal deposito, poi dalla rete.
+ * trovato. Prima dal deposito, poi dalla rete. Finisce quando riesce senza chiedere altro: riuscire da solo non basta.
  */
 async function riempiDaZero(qui, cartella, extra = []) {
+  const inesistenti = new Set();
   for (let n = 1; ; n += 1) {
-    const r = await scalda(qui, cartella, extra);
-    if (r.ok) return;
-    const chiesti = cercati(r.uscita, cartella).filter((f) => !existsSync(nelDeposito(cartella, f)));
-    if (!chiesti.length || n > GIRI_DI_SCOPERTA) throw new Fermo(`${coda(r.uscita)}\n\nGradle: si è fermato al lancio ${n}, e non per la rete.`);
+    const r = await scalda(qui, cartella, ['--debug', ...extra]);
+    const detto = senzaDebug(r.uscita);
+    const indispensabili = r.ok ? [] : cercati(detto, cartella);
+    const chiesti = senzaDoppi([...indispensabili, ...aperti(r.uscita, cartella)]).filter((f) => !inesistenti.has(nomeDi(f)) && !existsSync(nelDeposito(cartella, f)));
+    if (r.ok && !chiesti.length) return;
+    if (!chiesti.length || n > GIRI_DI_SCOPERTA) throw new Fermo(`${coda(detto)}\n\nGradle: si è fermato al lancio ${n}, e non per la rete.`);
     console.log(`  Gradle, lancio ${n}: chiede ${chiesti.length} file in più`);
     for (let lista = chiesti; lista.length;) {
       const nuovi = lista.filter((f) => !copiaDa(DEPOSITO, cartella, f));
       const { assenti } = await scarica(cartella, nuovi);
+      for (const f of assenti) inesistenti.add(nomeDi(f));
       // Di una libreria che è un .aar Gradle cerca anche il .jar: manca davvero solo se non è arrivato né l'uno né l'altro.
       const stesso = (a, b) => nomeDi(a).replace(/\.\w+\)$/, '') === nomeDi(b).replace(/\.\w+\)$/, '');
-      const senza = assenti.filter((f) => !f.file.endsWith('.module') && !lista.some((g) => stesso(f, g) && existsSync(nelDeposito(cartella, g))));
+      const senza = assenti.filter((f) => indispensabili.some((g) => nomeDi(g) === nomeDi(f)) && !lista.some((g) => stesso(f, g) && existsSync(nelDeposito(cartella, g))));
       if (senza.length) throw new Fermo(`Nessuno dei due depositi ha ${senza.map(nomeDi).join(', ')}: la versione è giusta? Mi fermo al lancio ${n}, e non per la rete.`);
       lista = lista.filter((f) => f.file.endsWith('.pom') && haIlModulo(readFileSync(nelDeposito(cartella, f), 'utf8')))
         .map((f) => ({ ...f, altro: false, file: f.file.replace(/pom$/, 'module') }));
