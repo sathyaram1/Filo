@@ -369,6 +369,7 @@ const mostrati = new Map();
 const MOSTRATI_TTL_MS = 30 * 60 * 1000;
 async function preparaPulsante(action, { sender = null, confirmed = false } = {}) {
   delete action._pulsante;
+  delete action._link;
   const pulsante = String(action.pulsante || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   if (!pulsante) return null;
   const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
