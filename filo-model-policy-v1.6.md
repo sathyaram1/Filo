@@ -116,4 +116,4 @@ Puoi cambiare ogni default: è il senso dell'open source e non posso chiederti d
 
 ---
 
-*Ultima revisione: settembre 2026. Scritto da Sathya con Claude — il che, dato l'argomento, non è un dettaglio neutro.*
+*Ultima revisione: dicembre 2026. Scritto da Sathya con Claude — il che, dato l'argomento, non è un dettaglio neutro.*
