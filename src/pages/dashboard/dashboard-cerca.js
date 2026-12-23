@@ -257,6 +257,14 @@
     if (!pannello.hidden) await cerca();
   }
 
+  // Come la crocetta di Preferenze → Riflessione: lascia il suo cambio nel filo, e si annulla da lì.
+  async function dimentica({ parola, a }) {
+    const parole = { ...((await global.SN_STORAGE.getSettings()).paroleBarra || {}) };
+    delete parole[`${parola}${global.SN_PAROLE_BARRA.FRECCIA}${a}`];
+    await d.send({ type: MSG.UPDATE_SETTINGS, settings: { paroleBarra: parole } });
+    if (!pannello.hidden) await cerca();
+  }
+
   // La ricerca per significato fra le schede chiuse (quella che faceva la Cronologia, #872): spende una chiamata ai
   // vettori, quindi parte solo a richiesta, e i risultati si aggiungono sotto quelli per parole.
   function vocePerSignificato(q) {
