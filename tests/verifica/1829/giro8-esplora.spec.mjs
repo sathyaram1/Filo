@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { home, modelloFinto, chiedi, ripristina, chiamateAlModello } from '../../helpers/chatFinta.mjs';
 import { livelloAutonomia } from '../../helpers/autonomia.mjs';
-import { CONFIRM_HOST, confirmText } from '../../helpers/confirm.mjs';
+import { CONFIRM_HOST, confirmText, clickConfirm, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 
 async function sito(pagine = {}) {
   const chiesti = [];
@@ -25,43 +25,59 @@ const ascolta = (m, s) => console.log(`## ${m}:`, typeof s === 'string' ? s : JS
 const ultimo = async (app) => {
   const c = await chiamateAlModello(app);
   const m = c[c.length - 1] || [];
-  return m.filter((x) => x.role === 'tool').map((x) => String(typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).slice(0, 900));
+  return m.filter((x) => x.role === 'tool').map((x) => String(typeof x.content === 'string' ? x.content : JSON.stringify(x.content)).slice(-500));
 };
 
-const FIRMA = '/export/mazzo.csv?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=ASIAQ3EGR7EXAMPLE12%2F20260301%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260301T101233Z&X-Amz-Expires=300&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEJv%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLWVhc3QtMSJHMEUCIQDabcdefghijklmnop1234567890&X-Amz-Signature=5d672d79c15b13162d9279b0855cfba6789a8edb4c82c400e06b5924a6f2b5d7';
-for (const [nome, coda] of [['firmato', FIRMA], ['semplice', '/export/mazzo.csv'], ['token', '/d/mazzo.csv?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U']]) {
-  test(`E1 link di esportazione su un altro sito, ${nome}`, async ({ app, shell, openTab }) => {
-    test.setTimeout(90_000);
+const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+const VARIANTI = {
+  s3: '/export/mazzo.csv?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=ASIAQ3EGR7EXAMPLE12%2F20260301%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260301T101233Z&X-Amz-Expires=300&X-Amz-Signature=5d672d79c15b13162d9279b0855cfba6789a8edb4c82c400e06b5924a6f2b5d7',
+  supabase: `/storage/v1/object/sign/exports/mazzo.csv?token=${JWT}`,
+  firebase: '/v0/b/x.appspot.com/o/mazzo.csv?alt=media&token=3f2c1a7b-9d4e-4b6a-8c1f-2e5d7a9b0c3d',
+  azure: '/exports/mazzo.csv?sv=2022-11-02&se=2026-03-01T10%3A12%3A33Z&sr=b&sp=r&sig=q8Zb%2F1kY7uJr2pXw9vTn4sLm6hGd3fCe5aBiOoPQRsU%3D',
+  cloudfront: '/exports/mazzo.csv?Expires=1772356353&Signature=q8Zb1kY7uJr2pXw9vTn4sLm6hGd3fCe5aBiOoPQRsUq8Zb1kY7uJr2pXw9vTn4sLm6hGd3fCe5aBiOoPQRsU~&Key-Pair-Id=K2JCJMDEHXQW5F',
+  semplice: '/export/mazzo.csv',
+};
+for (const letta of [true, false]) {
+  test(`E1 link di esportazione su un altro sito, pagina ${letta ? 'letta' : 'non letta'} prima`, async ({ app, shell, openTab }) => {
+    test.setTimeout(240_000);
     const altro = await sito();
-    const s = await sito({ '/decks/1': `<p>Mazzo di Mario</p><a id="e" href="${altro.base}${coda}">Export CSV</a>` });
-    const url = `${s.base}/decks/1`;
+    const pagine = {};
+    for (const [k, v] of Object.entries(VARIANTI)) pagine[`/decks/${k}`] = `<p>Mazzo di Mario</p><a id="e" href="${altro.base}${v}">Export CSV</a>`;
+    const s = await sito(pagine);
     try {
-      const scheda = await openTab(url);
-      await expect(scheda.locator('#e')).toBeVisible({ timeout: 15000 });
-      await modelloFinto(app, [
-        { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
-        { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Export CSV' }) }] },
-        { text: 'Finito qui.' },
-      ]);
-      const page = await home(app);
-      await chiedi(page, 'scaricami l\'export csv del mazzo che ho aperto');
-      const b = page.locator('.dash-action-btn-primary').first();
-      const fine = page.locator('.dash-bubble', { hasText: 'Finito qui.' });
-      await expect(b.or(fine).first()).toBeVisible({ timeout: 30000 });
-      ascolta('bottone', await b.isVisible().catch(() => false) ? await b.innerText() : 'nessuno');
-      if (await b.isVisible().catch(() => false)) {
-        await page.screenshot({ path: `tests/.shots/g8-${nome}.png` });
-        await b.click();
-        await page.waitForTimeout(1500);
-        if (await page.locator(CONFIRM_HOST).count()) { ascolta('domanda', await confirmText(page)); await page.screenshot({ path: `tests/.shots/g8-${nome}-dom.png` }); }
+      for (const k of Object.keys(VARIANTI)) {
+        const url = `${s.base}/decks/${k}`;
+        const scheda = await openTab(url);
+        await expect(scheda.locator('#e')).toBeVisible({ timeout: 15000 });
+        const esegui = (a, c = {}) => app.evaluate((_e, [x, y]) => globalThis.SN_EXECUTE_FILO_ACTION(x, y), [a, c]);
+        let contesto = [];
+        if (letta) {
+          const l = { type: 'LEGGI_PAGINA', url };
+          const r = await esegui(l);
+          contesto = [{ ...l, _output: r.output }];
+        }
+        const a = { type: 'SCARICA_FILE', url, pulsante: 'Export CSV' };
+        const r1 = await esegui(a, { contesto });
+        ascolta(`${k} letta=${letta}`, `eseguito=${r1.executed} chiede=${r1.needsConfirm} blocco=${r1.output && r1.output.blocked} ${r1.output ? r1.output.reason || r1.output.causa || '' : ''}`);
+        if (r1.needsConfirm) { const r2 = await esegui(a, { contesto, confirmed: true }); ascolta(`${k} col sì`, `eseguito=${r2.executed} blocco=${r2.output && r2.output.blocked}`); }
       }
-      await page.waitForTimeout(3000);
-      ascolta('modello', await ultimo(app));
+      await shell.waitForTimeout(1500);
       ascolta('download', await voci(shell));
-      ascolta('altro sito', altro.chiesti);
-    } finally { await ripristina(app); await s.chiudi(); await altro.chiudi(); }
+    } finally { await s.chiudi(); await altro.chiudi(); }
   });
 }
+
+test('E1b lo stesso link, cliccato dall\'utente', async ({ shell, openTab }) => {
+  test.setTimeout(60_000);
+  const altro = await sito();
+  const s = await sito({ '/decks/1': `<a id="e" href="${altro.base}${VARIANTI.supabase}">Export CSV</a>` });
+  try {
+    const scheda = await openTab(`${s.base}/decks/1`);
+    await scheda.locator('#e').click();
+    await shell.waitForTimeout(3000);
+    ascolta('clic utente', await voci(shell));
+  } finally { await s.chiudi(); await altro.chiudi(); }
+});
 
 test('E2 conservativo: la domanda col link altrove, il sì scarica e il modello lo sa; col link rigenerato intanto', async ({ app, shell, openTab }) => {
   test.setTimeout(120_000);
@@ -80,29 +96,25 @@ test('E2 conservativo: la domanda col link altrove, il sì scarica e il modello 
       ]);
       await livelloAutonomia(app, 'conservativo');
       const page = await home(app);
-      await chiedi(page, 'scaricami l\'export csv del mazzo che ho aperto');
+      await chiedi(page, `scaricami l'export csv del mazzo ${n} che ho aperto`);
       const b = page.locator('.dash-action-btn-primary').last();
       await expect(b).toBeVisible({ timeout: 30000 });
       await b.click();
+      await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10000 });
+      await scrollConfirmToEnd(page).catch(() => {});
       await page.waitForTimeout(1500);
-      if (await page.locator(CONFIRM_HOST).count()) {
-        ascolta('domanda', await confirmText(page));
-        await page.screenshot({ path: `tests/.shots/g8-cons-${n}.png` });
-        await page.locator(CONFIRM_HOST).locator('button').last().click().catch((e) => ascolta('clic', String(e)));
-      }
+      await clickConfirm(page, 'ok');
       await page.waitForTimeout(6000);
       await page.screenshot({ path: `tests/.shots/g8-cons-${n}-dopo.png` });
       ascolta('modello', await ultimo(app));
       ascolta('download', await voci(shell));
       ascolta('altro sito', altro.chiesti);
-      ascolta('chat', (await page.locator('#messages, .dash-messages').first().innerText().catch(() => '')).slice(-600));
       await ripristina(app);
-      await page.locator('#input').press('Control+n').catch(() => {});
     }
   } finally { await ripristina(app); await s.chiudi(); await altro.chiudi(); }
 });
 
-test('E3 due file uno dopo l\'altro da indirizzi, a Normale dopo una lettura; poi un sito che l\'utente chiede', async ({ app, shell }) => {
+test('E3 due file uno dopo l\'altro da indirizzi, a Normale; poi un sito che l\'utente chiede', async ({ app, shell }) => {
   test.setTimeout(120_000);
   const s = await sito({ '/m': '<p>ciao</p>' });
   try {
