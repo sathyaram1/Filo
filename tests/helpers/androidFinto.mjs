@@ -96,6 +96,7 @@ const scriviImpronte = (lista) => `<verification-metadata>\n   <components>\n${[
  * '404 finto' (il rifiuto), '404', 'vietato', 'cade', 'altro file'. `strumenti`: le cadute dello scaricamento
  * dell'SDK, e con quella chiave gli strumenti non sono già installati. `chiede`: cosa vuole Gradle, uno strato per lancio.
  * `tollera`: cosa cerca e, se manca, lo dice solo con --debug e riesce lo stesso (i .pom delle versioni che perdono).
+ * `provvisori`: cosa cerca solo finché gli manca altro.
  */
 export function androidFinto({ tetto = '', minuti = '', strumenti, zipSbagliato = false, impronte = (l) => l, ...scena } = {}) {
   const casa = cartellaTemporanea('android-finto-');
