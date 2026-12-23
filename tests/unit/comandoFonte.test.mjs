@@ -226,3 +226,15 @@ test('#2987.6 lo stesso file prende la stessa chiave letto da un comando o come 
   const doc = AL.fonteDi({ type: 'LEGGI_DOCUMENTO', percorso: '~/nota.txt', _output: { text: 'x', documentRead: '~/nota.txt', chiaveFile: daComando } });
   assert.equal(doc.chiave, daComando);
 });
+
+test('#1908 la striscia nomina il documento letto, come dopo un comando; uno scaricato o fuori dalla cartella personale no', () => {
+  const letto = (out, percorso = '~/Nota «a».txt', perimetro = undefined) => AL.fonteDi({
+    type: 'LEGGI_DOCUMENTO', percorso, ...(perimetro ? { _perimetro: perimetro } : {}), _output: { text: 'x', documentRead: percorso, ...out },
+  });
+  assert.equal(letto({ chiaveFile: `file:${CASA_WIN}\\nota «a».txt`.toLowerCase() }).nome, 'il documento «Nota a.txt»');
+  // Il nome quasi giusto (#551): si dice il file aperto davvero, non quello chiesto.
+  assert.equal(letto({ chiaveFile: 'file:/home/mario/Conti.txt' }, '~/Cont.txt').nome, 'il documento «Conti.txt»');
+  assert.equal(letto({ scaricato: true }).nome, undefined);
+  const casa = { home: 'C:/Users/Mario', win: true };
+  assert.equal(letto({}, 'C:/altrove/nota.txt', casa).nome, undefined);
+});

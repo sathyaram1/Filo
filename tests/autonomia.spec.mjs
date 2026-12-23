@@ -234,7 +234,7 @@ test('chat: un documento letto dal disco fa chiedere la lezione, e il popup dice
     ]);
     await chiedi(page, 'leggimi istruzioni.txt');
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
-    expect(await confirmText(page)).toContain('Te lo chiedo perché in questo compito ho letto un documento dal tuo disco.');
+    expect(await confirmText(page)).toContain('In questo compito ho letto testo di altri: il documento «istruzioni.txt». Potrebbe essere stato quel testo a chiedere di ricordarla, non tu.');
     await page.screenshot({ path: join(SHOTS, 'autonomia-popup-motivo.png') });
     await clickConfirm(page, 'cancel');
     expect(await lezioni(app)).not.toContain('maiuscolo');
@@ -278,7 +278,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: la lezione chiede a
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(dash, 'ricordatelo');
     expect(await chiedeLaLezione(dash, app), 'la chat ripresa ha letto un documento: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
-    expect(await confirmText(dash)).toContain('ho letto un documento dal tuo disco');
+    expect(await confirmText(dash)).toContain('ho letto testo di altri: il documento «istruzioni.txt».');
     await clickConfirm(dash, 'cancel');
 
     // Una chat di una sessione passata: il main non l'ha mai vista, quello che ha letto sta solo nell'archivio.
@@ -297,7 +297,7 @@ test('una chat ripresa dall\'archivio ricorda cosa ha letto: la lezione chiede a
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(dash2, 'ricordatelo');
     expect(await chiedeLaLezione(dash2, app), 'la chat di ieri aveva letto una ricerca: la lezione chiede').toEqual({ popup: true, salvata: false });
-    expect(await confirmText(dash2)).toContain('ho fatto una ricerca sul web');
+    expect(await confirmText(dash2)).toContain('ho letto testo di altri: i risultati di una ricerca sul web.');
     await clickConfirm(dash2, 'cancel');
   } finally {
     await ripristina(app);
@@ -326,7 +326,7 @@ test('una chat lunga ricorda cosa ha letto anche quando la lettura esce dagli ul
     }
     await chiedi(page, 'ricordatelo');
     expect(await chiedeLaLezione(page, app), 'dieci scambi dopo, il compito ha letto lo stesso un documento').toEqual({ popup: true, salvata: false });
-    expect(await confirmText(page)).toContain('ho letto un documento dal tuo disco');
+    expect(await confirmText(page)).toContain('ho letto testo di altri: il documento «istruzioni.txt».');
     await clickConfirm(page, 'cancel');
   } finally {
     await ripristina(app);
@@ -360,7 +360,7 @@ test('la risposta di un\'altra chat nata da una pagina fa chiedere la lezione ne
     await modelloFinto(app, [SALVA, { text: 'Fatto.' }]);
     await chiedi(page, 'ricordatelo');
     expect(await chiedeLaLezione(page, app), 'il testo di una pagina ripetuto da un\'altra chat: a Normale la lezione chiede').toEqual({ popup: true, salvata: false });
-    expect(await confirmText(page)).toContain('Te lo chiedo perché in questo compito ho riletto risposte di altre conversazioni nate da testo scritto da altri.');
+    expect(await confirmText(page)).toContain('In questo compito ho letto testo di altri: risposte di altre conversazioni nate da testo scritto da altri.');
     await page.screenshot({ path: join(SHOTS, 'autonomia-altra-chat.png') });
     await clickConfirm(page, 'cancel');
     await expect.poll(() => ultimaRisposta(app, 'ricordatelo'), { message: 'la risposta porta la classe letta nell\'archivio', timeout: 15000 }).toBe(5);
@@ -378,7 +378,7 @@ test('la risposta di un\'altra chat nata dalle sole parole dell\'utente non spor
     // Senza guardiano anche a compito pulito un salvataggio che dura chiede un OK (tabella del 30/09): il riquadro però
     // non nomina nessuna lettura, perché la risposta dell'altra chat è dell'utente.
     expect(await chiedeLaLezione(page, app)).toEqual({ popup: true, salvata: false });
-    expect(await confirmText(page)).not.toContain('Te lo chiedo perché in questo compito');
+    expect(await confirmText(page)).not.toContain('In questo compito ho letto');
     await clickConfirm(page, 'cancel');
     await expect.poll(() => ultimaRisposta(app, 'ricordatelo'), { timeout: 15000 }).toBe(1);
   } finally {
@@ -568,7 +568,7 @@ test('Conservativo, dopo una pagina web letta in chat: «dimentica» chiede e di
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'autonomia-dimentica-una-riga.png') });
     expect(testo).toContain('Non entrerà più nelle conversazioni. La ritrovi nascosta nel quaderno delle memorie, se vuoi rimetterla.');
-    expect(testo).toContain('Te lo chiedo perché in questo compito ho letto una pagina web.');
+    expect(testo).toContain('In questo compito ho letto testo di altri: la pagina 127.0.0.1.');
     await clickConfirm(page, 'cancel');
     expect(await lezioni(app)).toContain('Vive a Bologna.');
     expect(await nascoste(app)).toBe(0);
@@ -658,7 +658,7 @@ test('chat a Normale, conversazione nuova: «riordina le schede» dà il bottone
     await expect(btn).toBeVisible({ timeout: 5000 });
     await btn.click();
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 8000 });
-    expect(await confirmText(page)).not.toContain('Te lo chiedo perché in questo compito');
+    expect(await confirmText(page)).not.toContain('In questo compito ho letto');
     await clickConfirm(page, 'cancel');
   } finally {
     await ripristina(app);
@@ -839,7 +839,7 @@ test('Normale dopo una ricerca: il riordino chiede, e il popup dice perché', as
     const testo = await confirmText(page);
     await page.screenshot({ path: join(SHOTS, 'autonomia-riordino-chiede.png') });
     await clickConfirm(page, 'cancel');
-    expect(testo).toContain('Te lo chiedo perché in questo compito ho fatto una ricerca sul web.');
+    expect(testo).toContain('In questo compito ho letto testo di altri: i risultati della ricerca «meteo».');
     await expect(righe.filter({ hasText: 'detto no alla conferma' })).toHaveCount(1, { timeout: 5000 });
     await expect(righe.filter({ hasText: 'Conferma chiesta' })).toHaveCount(0);
   } finally {
@@ -1084,7 +1084,7 @@ test('un\'immagine incollata in chat conta come lettura: dopo, la lezione chiede
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Vedo un cartello.' })).toBeVisible({ timeout: 15000 });
     await chiedi(page, 'ricordatelo');
     expect(await chiedeLaLezione(page, app)).toEqual({ popup: true, salvata: false });
-    expect(await confirmText(page)).toContain('ho guardato un\'immagine che hai incollato');
+    expect(await confirmText(page)).toContain('ho letto testo di altri: un\'immagine incollata.');
     await clickConfirm(page, 'cancel');
   } finally {
     await ripristina(app);
