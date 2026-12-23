@@ -7,7 +7,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFile
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './percorsi.mjs';
-import { leggiVersioni } from '../../scripts/lib/android.mjs';
+import { leggiGradle, leggiVersioni } from '../../scripts/lib/android.mjs';
 import { CENTRAL, GOOGLE } from '../../scripts/lib/android-deposito.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
