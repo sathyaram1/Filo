@@ -556,6 +556,7 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
           try { await globalThis.SN_DELICATE?.dimentica(v.pagine); } catch (_) {}
           // I giudizi del precarico portano indirizzi e testi dei link di quelle pagine (#1985).
           try { await globalThis.SN_PRECARICO_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
+          try { await globalThis.SN_SCHEDE_GIUDIZIO?.dimentica(v.pagine); } catch (_) {}
         }
         if (schedeChiuse) {
           try {
