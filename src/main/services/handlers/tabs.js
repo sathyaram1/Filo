@@ -35,7 +35,7 @@ module.exports = function register(on, ctx) {
   });
 
   // «Incolla» di Filo legge qui, e il sito resta senza permesso; chi può chiederlo lo decide appuntiDaiSiti.js (#1056).
-  on(MSG.APPUNTI_DI_FILO, async (_msg, sender, origin) => {
+  on(MSG.APPUNTI_DI_FILO, async (msg, sender, origin) => {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     const A = require('../appuntiDaiSiti');
     if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
