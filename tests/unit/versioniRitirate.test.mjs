@@ -70,6 +70,8 @@ class Aggiornatore extends BaseUpdater {
   }
 
   install() { this.installate.push(this.inCache); return true; }
+  // Un controllo a Filo aperto: una ritirata senza sostituta esce come errore, e il giro di updater.js la inghiotte.
+  async giro() { await this.checkForUpdates().catch(() => {}); }
   // L'uscita di Filo: before-quit aspetta, poi electron-updater decide.
   async chiudi() { await U.primaDellaChiusura(); for (const f of this.allaChiusura) f(0); }
 }
