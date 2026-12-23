@@ -136,7 +136,7 @@
 
   function creaGruppo(g) {
     const el = document.createElement('section');
-    el.className = 'qd-gruppo';
+    el.className = `qd-gruppo${g.lungo ? ' qd-lungo' : ''}`;
     el.dataset.gruppo = g.id;
     const h = document.createElement('h2');
     const titolo = document.createElement('span');
