@@ -494,13 +494,25 @@ function soloTagDiRilascio(au) {
   }
   const originale = au.getUpdateInfoAndProvider;
   const cancello = async function (...args) {
-    const r = await originale.apply(this, args);
-    const info = r && r.info;
+    // Prima di GitHub: l'avviso a chi ha una versione ritirata non dipende dalla release di oggi (#2120).
+    const ritirate = await aggiornaRitirate();
+    if (!ritirate) throw new Error('aggiornamento rimandato: l\'elenco delle versioni ritirate adesso non si legge');
+    let r = await originale.apply(this, args);
+    let info = r && r.info;
     if (!R.tagAccettato(info)) {
       throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
     }
     const opz = r.provider && r.provider.options;
-    if (opz && opz.provider === 'github') {
+    const github = !!opz && opz.provider === 'github';
+    if (info && R.eRitirata(info.version, ritirate)) {
+      if (!github) throw senzaSostituta(info.version);
+      r = await cercaSostituta({
+        provider: r.provider, ritirata: info.version, ritirate, versioneInUso: versioneInUso(), leggiPubblicate: dip.leggiPubblicate,
+      });
+      info = r.info;
+      if (!R.tagAccettato(info)) throw rifiutoDelCancello(`release ${info.tag} rifiutata: il tag non è v${info.version}`, info);
+    }
+    if (github) {
       // electron-updater lascia che il «tag:» di latest.yml copra quello vero: si richiede a GitHub, come fa lui.
       // Una release di prova, che Filo non pubblica, non è sotto /latest e viene rifiutata.
       if (typeof r.provider.getLatestTagName !== 'function') {
