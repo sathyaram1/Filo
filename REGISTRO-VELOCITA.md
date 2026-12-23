@@ -26,16 +26,23 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 18 | Avvio | Il processo della home nasce insieme alla finestra | risposta: avvio di ogni giorno 1.719, avvio 1.339 (6 ripetizioni) | 1.693, 1.509 | scartato: nessun guadagno |
 | 19 | Pagine di Filo | Gli script vicini di una pagina uniti in un file: la home ne chiedeva 105 | risposta: download 291, cronologia 345, impostazioni 303 | 281, 349, 446 (2 ripetizioni) | scartato: 10 ms su una pagina sola, per circa 19 MB in più nel programma installato |
 | 20 | Chat | Il contesto pronto vale anche se qualcosa è cambiato: il cambio va col messaggio, come già dal secondo in poi | risposta: chat incollata 438, scritta 328 | 170 e 157 | tenuto: traguardo raggiunto |
-| 21 | Avvio | I 680 moduli del processo principale da un file solo con una copia compilata sola | Linux: moduli caricati in 320-420 ms | 160-210 | in misura. Costo: circa 14 MB nel programma installato. Scartata la variante con una copia compilata per file: 370-410 |
-| 22 | Avvio | Menu, tendina e fumetto si preparano dopo la prima scheda, non insieme | Linux: home pronta a 2048 ms, caricata a 2243 | 1774 e 1827; menu e fumetto pronti allo stesso istante di prima (2010) | in misura |
-| 23 | Download e Cronologia | L'elenco si chiede alla prima riga della pagina, non dopo impostazioni e script | in misura | in misura | in misura |
-| 24 | Schede | La miniatura della scheda che lasci si rimpicciolisce 400 ms dopo il cambio, non durante | Linux: 13 ms del processo principale dentro il gesto | 0 | in misura |
+| 21 | Avvio | I 680 moduli del processo principale da un file solo con una copia compilata sola | risposta: avvio di ogni giorno 1.731, avvio 1.460 | 1.323, 1.490 | tenuto: avvio di ogni giorno −24%, il primo avvio nel rumore. Costo: circa 14 MB nel programma installato. Scartata la variante con una copia compilata per file (Linux: 370-410 ms contro 160-210) |
+| 22 | Avvio | Menu, tendina e fumetto si preparano dopo la prima scheda, non insieme | risposta: avvio 1.441, di ogni giorno 1.014 | 1.321, 929 | tenuto: avvio di ogni giorno sotto 1 s |
+| 23 | Download e Cronologia | L'elenco si chiede alla prima riga della pagina, non dopo impostazioni e script | risposta: cronologia 230, download prima volta 295 e seconda 319 (6-12 ripetizioni) | 218, 274, 317 | nel rumore preso da solo: rimisurato insieme al 24 con 16 ripetizioni |
+| 24 | Schede | La miniatura della scheda che lasci si rimpicciolisce 400 ms dopo il cambio, non durante | risposta: cronologia 362, download 303, scheda nuova 145 | 347, 293, 140 | nel rumore preso da solo: vedi il 23 |
 | 25 | Memoria | Correzione del tentativo 7: una scheda spenta mentre le si chiedeva qualcosa non rispondeva più, e chi aspettava restava fermo per sempre (anche il banco: otto corse di Windows appese). Ora con una domanda in volo non riposa | prova nuova rossa | verde | corretto. Nella stessa occasione: una scheda mai guardata tornava al 58% della pagina invece che al 50 |
+| 26 | Download, Impostazioni, Cronologia | Nei menu App, Impostazioni e della barra laterale la pagina della voce su cui ci si ferma (60 ms) si prepara prima del clic | in misura | in misura | in misura. Vale solo per le pagine che si possono caricare senza che nessuno le guardi; chiuso il menu, si butta |
+| 27 | Cambio scheda | Una scheda a riposo comincia a ricaricarsi quando il puntatore si ferma sulla linguetta (50 ms) o preme, non quando compare l'anteprima | verso una scheda che dorme, clic senza mira: circa 260-400 | in misura | in misura |
+| 28 | Memoria | Barra delle schede, barra laterale e avvisi in un processo solo. I siti restano separati. Caduto il processo, la barra si ricarica da sola (prima restava vuota) | Linux: 13 processi | 11, circa 220 MB contati in meno | in misura |
 
 ## Errori della misura trovati e corretti
 
 - **L'albero di confronto partiva svantaggiato.** Il codice compilato del primo avvio valeva solo per l'albero del ramo: main partiva ogni volta senza, circa 270 ms in più all'avvio. Ora ogni albero ha il suo. I numeri dell'avvio presi prima del 22/12 sera sono da buttare; i passi 1, 6, 8, 9 e 10 sono rimisurati qui sotto.
 - **La prima finestra sbagliata.** Con l'avvio in parallelo la prima finestra annunciata può essere la barra laterale: prove e banco la scambiavano per la barra delle schede.
+
+- **Attese infinite del banco (circa quindici corse perse).** Tre cause: il segnale di «pagina pronta» già passato quando il clic arrivava su una scheda che si stava ricaricando; domande a pagine appena spente, che non rispondono mai; nessun limite mentre Filo nasce. Corrette tutte; ogni ripetizione ora ha un limite di 3 minuti e dice dove si è fermata.
+- **Il cambio verso una scheda che si ricarica contava la fine del caricamento**, non il primo disegno del contenuto.
+- **La mira.** Gli scenari col puntatore fermo prima del clic lo fanno partire subito prima del gesto (300 ms): con le attese di quiete in mezzo Filo avrebbe avuto tempo che l'utente non gli dà.
 
 ## Rimisura col banco corretto (risposta, ms)
 
