@@ -558,7 +558,7 @@ async function daContenuto(msg, sender) {
   if (msg.fase === 'via') {
     const p = propostaDi(wc);
     if (p) p.via(wc, frame, d);
-    return { ok: true };
+    return { ok: true, paginaAFuoco: wc.isFocused() && !(p && p._toccata()) };
   }
   let s = null;
   try { s = (await globalThis.SN_STORAGE.getSettings()) || {}; } catch (_) { s = {}; }
