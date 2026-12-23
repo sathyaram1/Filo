@@ -302,6 +302,14 @@
     return !!esegui(svg, { tipo: 'clic', gesto: m.clic.gesto, g, lista: parti(svg, g, m.clic.parti, pulisci), pulisci });
   }
 
+  // Il menu che resta un attimo aperto (menuIcone.chiusura) chiede se l'icona premuta ha una conferma da mostrare; da
+  // tastiera, dove un clic non c'è stato, la fa partire qui.
+  function conferma(host) {
+    const svg = iconaIn(host);
+    const v = svg && vivi.get(svg);
+    return !!svg && ((!!v && v.tipo === 'clic') || alClic(svg));
+  }
+
   // ── In corso ──
 
   const iconaIn = (host) => (eIcona(host) ? host : host.querySelector('svg[data-ic]'));
