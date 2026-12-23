@@ -485,9 +485,9 @@ dall'owner e dal server. Campi:
 - `blocca` (#1577): una domanda legata a un feedback (un'opzione `riprendi`
   o `attendi` lo riprende, #1965) dice se lo ferma; lo decide chi la apre, e col biglietto senza
   si rifiuta. Blocca se andare avanti con la consigliata, e poi l'owner sceglie
-  altro, lascia un danno che un altro giro non rimedia (soldi, dati
-  dell'utente, sicurezza e segreti, politica sui modelli, terzi, account e
-  credenziali), o se serve un fatto che sa solo l'owner; nel dubbio blocca.
+  altro, lascia un danno che un altro giro non rimedia, o se serve un fatto che
+  sa solo l'owner; nel dubbio blocca. Le materie sono quelle dell'elenco chiuso
+  qui sotto.
   Una bloccante aperta toglie il feedback alla coda (`todo` o in revisione):
   il server ne scrive l'id in `domandeBloccanti` sul feedback, che in Gestione
   sta fra quelli che aspettano col segno «aspetta D-n»; alla risposta riparte
