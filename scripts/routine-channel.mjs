@@ -1690,6 +1690,9 @@ export const dichiaraSpintaServer = {
 // 1774f56387b9»: le stesse dodici lettere due volte, con dentro scritto che
 // sono diverse).
 
+/** Come si portano i commit sul ramo del lavoro: mai un cherry-pick scritto a mano, che in cloud viene negato (#1647). */
+const PORTA_COMMIT = 'node scripts/routine-channel.mjs porta-commit';
+
 /** Sotto questo numero di lettere un pezzo di impronta non conferma niente. */
 export const MIN_IMPRONTA_CHARS = 7;
 
