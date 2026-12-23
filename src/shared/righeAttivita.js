@@ -513,7 +513,7 @@
       if (p === 'importa_dati') return { text: 'Scelta del file da importare aperta in Sicurezza' };
       if (p === 'ripristina_tutto') {
         const n = Number(o.ripristinate) || 0;
-        return { icon: '↺', text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
+        return { text: n ? `Impostazioni di serie · ${n === 1 ? '1 cambiata' : `${n} cambiate`}` : 'Impostazioni di serie' };
       }
       return { text: 'Pulsante delle Preferenze' };
     },
