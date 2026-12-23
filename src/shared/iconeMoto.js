@@ -450,7 +450,7 @@
     const f = fattore('errore');
     if (!f || !svg) return false;
     const unita = (svg.getBoundingClientRect().width || 20) / 24;
-    const k = Object.fromEntries(Object.entries(ERRORE.k).map(([n, x]) => [n, T(`translateX(${(x * unita).toFixed(2)}px)`)]));
+    const k = Object.fromEntries(Object.entries(ERRORE.k).map(([n, x]) => [n, T(`translateX(${Math.round(x * unita * 100) / 100}px)`)]));
     svg.animate(fotogrammi(k, ERRORE.e), { duration: ERRORE.ms * f, id: 'sn-moto-errore' });
     return true;
   }
