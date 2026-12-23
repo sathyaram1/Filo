@@ -272,6 +272,9 @@
       CODICI_ACCESSO, LETTERA, ANNUNCI_ATTACCATI, FINE_VALORE, APRE_VALORE };
   }
 
+  // Ripetuto dentro `crea`, che non vede niente di qui (sentinella in tests/unit/campiSegreti.test.mjs).
+  const RIEMPITO = 'filo:riempito';
+
   // Il testo delle regole delle etichette e dei nomi del CVV del pavimento, da passare a `crea`: una lista sola per
   // campi e testo.
   function etichette() {
