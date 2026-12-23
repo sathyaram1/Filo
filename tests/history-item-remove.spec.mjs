@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { argomentiScala } from './fixtures/electron.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { clickConfirm } from './helpers/confirm.mjs';
 
 // Feedback #320: nella Cronologia AI non c'era modo di eliminare UNA sola voce —
 // l'unica opzione era "Cancella tutto". Se una voce conteneva qualcosa di privato
