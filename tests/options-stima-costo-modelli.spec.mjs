@@ -227,7 +227,7 @@ test('Chat: «usa opus per la chat» chiede l\'OK con il costo e l\'avviso, salv
   const riga = `Con questo modello i tuoi ${intero(saldo)} crediti bastano per circa ${Math.floor(saldo / OPUS_MSG)} messaggi.`;
   await expect.poll(() => confirmText(chat), { timeout: 8_000 }).toContain(confronto);
   expect(await confirmText(chat)).toContain(riga);
-  expect((await confirmState(chat)).citazioni).toEqual(['opus']);
+  expect((await confirmState(chat)).title).toMatch(/^Impostare modello per «[^»]+» su «opus»\?$/);
   expect((await impostazioni(app)).models.filo_chat).toBe('deepseek-flash');
   await chat.screenshot({ path: 'tests/.shots/stima-costo-chat-conferma.png' });
 
