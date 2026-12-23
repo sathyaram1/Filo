@@ -7,7 +7,7 @@
 
   // Un no sbagliato perde un ricordo che serviva, un sì sbagliato apre un'uscita che nessuno ha chiesto: tutti e due
   // valgono solo da sicuri, e nel dubbio il turno resta quello di sempre.
-  const NO_RICORDI = 0.1;
+  const NO_RICORDI = 0.2;
   const SI_FAMIGLIA = 0.9;
   // Oltre, il messaggio è un testo più che una richiesta: le famiglie non si chiedono al modello linguistico.
   const MAX_MESSAGGIO = 8000;
