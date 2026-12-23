@@ -84,6 +84,7 @@ function collegaScorciatoie(wc, finestra) {
     try { if (Lettere.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] doppio Ctrl', e && e.message ? e.message : e); }
     if (tastoSchermoIntero(wc, event, input, finestra)) return;
     if (tastoTastiera(event, input, finestra)) return;
+    try { if (Combinazioni.tasto(wc, event, input, finestra)) return; } catch (e) { console.warn('[Filo] combinazione di tasti', e && e.message ? e.message : e); }
     const command = comandoDaTasto(input);
     if (!command) return;
     event.preventDefault();
