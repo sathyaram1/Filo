@@ -886,8 +886,10 @@ export function emit(bucket, ctx) {
   const contese = bucket.role === 'verifier' ? testoContestatePerChiVerifica(contestazioniNelGiro(numGiro, ROOT, riferimentoPrincipale(ROOT))) : '';
   const conLettura = bucket.role === 'verifier' && AMBITI_CON_LETTURA.includes(ambito.scope);
   const lettura = conLettura ? testoLetturaPronta(ROOT, { tools: TOOLS_ROOT }) : '';
-  const corpo = server || serial || compito || riparate || altrui || contese || lettura
-    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura].filter(Boolean).join('\n\n') : base;
+  const conDisegno = devePagina(bucket.role, pieno);
+  const disegno = conDisegno ? testoDisegnoPronto(ROOT) : '';
+  const corpo = server || serial || compito || riparate || altrui || contese || lettura || disegno
+    ? [base.replace(/\s+$/, ''), server, serial, compito, riparate, altrui, contese, lettura, disegno].filter(Boolean).join('\n\n') : base;
   const cartella = preparaIntestazione(ROOT, { strumenti: TOOLS_ROOT, ruolo: bucket.role });
   const instructions = cartella ? `${cartella}\n\n${corpo}` : corpo;
   const stampaCon = (payload, istr = instructions, file = '') => ({
