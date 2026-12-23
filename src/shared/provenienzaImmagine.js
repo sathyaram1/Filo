@@ -951,10 +951,13 @@
   // La marca vale se la sua autorità arriva all'elenco delle autorità di marcatura
   // e se l'ora che certifica cade dentro la validità del certificato di chi ha firmato.
   function marcaValida(marca, certFirmatario, ancoreTsa) {
-    if (!marca || !certFirmatario || !Array.isArray(ancoreTsa) || !ancoreTsa.length) return false;
+    if (!marca || !certFirmatario) return false;
     const da = Date.parse(certFirmatario.validFrom);
     const a = Date.parse(certFirmatario.validTo);
-    if (!(marca.ora >= da && marca.ora <= a)) return false;
+    return marca.ora >= da && marca.ora <= a && marcaRiconosciuta(marca, ancoreTsa);
+  }
+  function marcaRiconosciuta(marca, ancoreTsa) {
+    if (!marca || !Array.isArray(ancoreTsa) || !ancoreTsa.length) return false;
     const [foglia, ...borsa] = marca.certificati;
     const usi = foglia.extKeyUsage || foglia.keyUsage;
     if (foglia.ca || !Array.isArray(usi) || !usi.includes(USO_MARCA)) return false;
