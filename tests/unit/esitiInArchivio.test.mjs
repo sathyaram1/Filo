@@ -174,7 +174,7 @@ test('riaperta, la mossa senza effetto ha la riga e l\'icona della diretta, non 
   assert.equal(E.senzaEffetto({ type: 'CHIUDI_SCHEDE', _executed: true, _output: { chiuse: 2 } }), false);
   assert.equal(E.senzaEffetto({ type: 'TIMER', _executed: false, _output: { error: 'x' } }), false);
   const [no] = CA.toStoredMessage({ role: 'filo', text: 'ok', esiti: [{ type: 'TIMER', secondi: 5, _executed: false, _output: { error: 'rotto' } }] }).esiti;
-  assert.equal(E.rigaDellaVoce(no).icona, '⚠', 'un guasto vero resta un avviso');
+  assert.equal(E.rigaDellaVoce(no).icona, 'AVVISO', 'un guasto vero resta un avviso');
 });
 
 test('una voce salvata non porta un\'icona che non sia un simbolo', () => {
@@ -214,7 +214,7 @@ test('una mossa senza effetto salvata dalla 0.2.302, riaperta, si legge come la 
     const nome = `${a.type} «${vecchia.motivo}»`;
     assert.deepEqual(E.rigaDellaVoce(vecchia), E.rigaDellaVoce(nuova), `${nome}: la riga riaperta`);
     assert.doesNotMatch(E.rigaDellaVoce(vecchia).testo, /non eseguit|non cambiat|non riuscit/i, nome);
-    assert.notEqual(E.rigaDellaVoce(vecchia).icona, '⚠', nome);
+    assert.notEqual(E.rigaDellaVoce(vecchia).icona, 'AVVISO', nome);
     assert.equal(E.perModello([vecchia]), E.perModello([nuova]), `${nome}: quello che legge il modello`);
     assert.equal(E.perTrascrizione([vecchia]), E.perTrascrizione([nuova]), `${nome}: la conversazione riletta`);
     assert.deepEqual(E.voceArchivio(vecchia), nuova, `${nome}: risalvata, prende la forma di adesso`);
@@ -228,7 +228,7 @@ test('una mossa senza effetto salvata dalla 0.2.302, riaperta, si legge come la 
     { type: 'ACCOUNT', esito: 'fatto', riga: 'Eri già dentro Filo' },
   ];
   for (const v of restano) assert.deepEqual(E.voceArchivio(v), E.voceArchivio({ ...v }), JSON.stringify(v));
-  for (const v of restano.slice(0, 4)) assert.equal(E.rigaDellaVoce(v).icona, '⚠', JSON.stringify(v));
+  for (const v of restano.slice(0, 4)) assert.equal(E.rigaDellaVoce(v).icona, 'AVVISO', JSON.stringify(v));
   assert.equal(E.voceArchivio(restano[0]).senzaEffetto, undefined);
 });
 
