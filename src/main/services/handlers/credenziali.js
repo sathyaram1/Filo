@@ -46,7 +46,12 @@ async function copia(valore, segreto) {
   const { clipboard } = require('electron');
   try { await clipboard.writeText(valore); } catch (_) { return { ok: false, error: 'Non sono riuscito a copiarla. Riprova.' }; }
   clearTimeout(daSvuotare);
-  if (!segreto) return { ok: true };
+  return segreto ? daDimenticare(valore) : { ok: true };
+}
+
+async function daDimenticare(valore) {
+  const { clipboard } = require('electron');
+  clearTimeout(daSvuotare);
   await require('../appuntiTolti').perFilo().voceTolta({ type: 'text', text: valore }).catch(() => {});
   daSvuotare = setTimeout(async () => {
     try { if ((await clipboard.readText()) === valore) clipboard.clear(); } catch (_) {}
