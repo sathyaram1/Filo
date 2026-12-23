@@ -49,7 +49,7 @@
     for (const t of ['mouseout', 'pointerout']) doc.addEventListener(t, esce);
     doc.addEventListener('mousedown', lascia, true);
     g.addEventListener('blur', lascia);
-    return { lascia };
+    return { ritardo };
   }
 
   g.SN_NOMI_TASTI = { collega };
