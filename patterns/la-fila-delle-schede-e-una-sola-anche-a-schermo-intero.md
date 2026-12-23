@@ -15,6 +15,9 @@ segnalazione alla volta.
   chiamano con le loro azioni; lo stile è `shell.css` per tutte e due.
 - Quello che cambia fra le due (trascinare, anteprime, menu) è un parametro o sta fuori dal modulo. Una terza fila, se
   nasce, passa di lì.
+- Il nome di un tasto al passaggio sta in `src/renderer/nomi-tasti.js` (attesa, posto, uscita), e il menu di un punto
+  lo decide `menuPer` in `src/renderer/menu-fila.js`: un tasto della finestra fuori dal suo riquadro porta
+  `data-menu="finestra"`.
 - Le schede si riconciliano per id: un aggiornamento tocca solo ciò che è cambiato. Ricreare un elemento sotto il
   puntatore si mangia il clic, perché premuto e rilasciato cadono su due nodi diversi.
 - Lo stato per una vista lo dà `_snapshotPerFila(inviate)`, con la memoria delle icone già mandate a **quella** vista.
