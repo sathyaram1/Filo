@@ -64,7 +64,8 @@ beforeEach(async () => {
   await Registro.attesa();
   await globalThis.SN_IL_FILO.ricomincia('');
   Main.imposta({
-    esegui, annuncia: () => {}, adesso: () => Date.now(), stima: async () => 0.1,
+    // La finestra finisce adesso, escluso: un evento scritto nello stesso millisecondo resterebbe fuori.
+    esegui, annuncia: () => {}, adesso: () => Date.now() + 1000, stima: async () => 0.1,
     chiama: async (r) => {
       chiamate.push(JSON.parse(JSON.stringify(r.messages)));
       const x = copione.shift();
