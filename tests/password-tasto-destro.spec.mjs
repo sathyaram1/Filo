@@ -111,7 +111,7 @@ test('la pagina Password senza portachiavi dice perché e non offre di salvare; 
   await scura.waitForTimeout(1500);
   expect(JSON.stringify(await app.evaluate(async () => {
     const { STORAGE_KEYS } = globalThis.SN_CONST;
-    return globalThis.SN_STORAGE.get(STORAGE_KEYS.CLIPBOARD_HISTORY, []);
+    return globalThis.SN_STORAGE.getRaw(STORAGE_KEYS.CLIPBOARD_HISTORY, []);
   }))).not.toContain(SEGRETO);
   // Le strade verso un modello, chieste da quella pagina, sono chiuse nel main.
   for (const type of ['ai_request', 'chat_accanto', 'capture_visible_tab']) {
