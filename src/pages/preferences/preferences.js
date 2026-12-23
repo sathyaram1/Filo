@@ -2437,13 +2437,15 @@
       $(id).max = String(max);
       for (const el of document.querySelectorAll(`label[for="${id}"] [data-limite]`)) el.textContent = cifre(el.dataset.limite === 'max' ? max : min);
     };
-    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne']]) {
+    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne'], ['menuIconeAnteprima', 'anteprimaMs']]) {
       limitiDelCampo(id, window.SN_CONST.MENU_ICONE_LIMITI[campo]);
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
     }
     $('menuIconeNome').addEventListener('change', persist);
     $('menuIconeChiusura').addEventListener('change', persist);
+    $('menuIconeOrdineUso').addEventListener('change', persist);
+    $('menuIconeAzzera').addEventListener('click', azzeraUsiIcone);
     limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
     $('menuRigheSelezione').addEventListener('change', persist);
     $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
