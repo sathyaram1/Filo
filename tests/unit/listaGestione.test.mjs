@@ -259,3 +259,38 @@ test('le schede: tutte una volta, poi le sole cambiate; le scritture del main ag
   await S.tutte({});
   assert.equal(s.letture.tutte, 3, 'dopo una scrittura dall\'esito incerto si rilegge tutto');
 });
+
+test('la lista partita con la pagina si dà una volta sola, a chi la chiede con lo stesso account e gli stessi campi', async () => {
+  const { creaAnticipo } = LG;
+  let giri = 0;
+  let ora = 1;
+  const lascia = [];
+  const passi = [];
+  const A = creaAnticipo({ adesso: () => ora, prepara: ({ progresso }) => { giri += 1; progresso({ fatte: 1, di: 2 }); return new Promise((r) => lascia.push(() => r({ rows: [giri] }))); } });
+  A.parti('io', ['a']);
+  A.parti('io', ['a']);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(giri, 1, 'due navigazioni di fila preparano due liste');
+  assert.equal(A.prendi('altro', ['a']), null);
+  assert.equal(A.prendi('io', ['a', 'b']), null);
+  const presa = A.prendi('io', ['a'], (p) => passi.push(p));
+  assert.deepEqual(passi, [{ fatte: 1, di: 2 }], 'chi arriva a metà non vede a che punto è');
+  lascia[0]();
+  assert.deepEqual(await presa, { rows: [1] });
+  assert.equal(A.prendi('io', ['a']), null, 'un ricaricamento deve rileggere');
+  // Pronta da troppo: chi arriva la rilegge.
+  A.parti('io', ['a']);
+  await new Promise((r) => setImmediate(r));
+  lascia[1]();
+  await new Promise((r) => setImmediate(r));
+  ora = 16000;
+  assert.equal(A.prendi('io', ['a']), null);
+});
+
+test('una lista anticipata che non riesce non resta in mano a nessuno', async () => {
+  const { creaAnticipo } = LG;
+  const A = creaAnticipo({ prepara: async () => { throw new Error('rete'); } });
+  A.parti('io', null);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(A.prendi('io', null), null);
+});

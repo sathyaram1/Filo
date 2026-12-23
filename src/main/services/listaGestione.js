@@ -250,4 +250,37 @@ function creaSchede({
   };
 }
 
-module.exports = { creaLista, creaSchede, daVecchio, firma, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };
+// Una lista preparata e non chiesta entro questo tempo è vecchia: chi arriva dopo la rilegge.
+const ANTICIPO_MS = 15 * 1000;
+
+/**
+ * La lista cominciata prima che la pagina la chieda: `parti` quando la pagina comincia a caricarsi, `prendi` una volta
+ * sola, con lo stesso account e gli stessi campi. `prepara({ campi, progresso })`; chi prende riceve l'avanzamento.
+ */
+function creaAnticipo({ prepara, adesso = () => Date.now(), durataMs = ANTICIPO_MS } = {}) {
+  let ora = null;
+  return {
+    parti(chi, campi) {
+      if (ora && !ora.finita && ora.chi === chi && ora.campi === firma(campi)) return;
+      const mia = { chi, campi: firma(campi), finita: 0, progresso: null, ultimo: null };
+      ora = mia;
+      mia.promessa = Promise.resolve().then(() => prepara({
+        campi,
+        progresso: (p) => { mia.ultimo = p; if (mia.progresso) mia.progresso(p); },
+      })).finally(() => { mia.finita = adesso(); });
+      mia.promessa.catch(() => { if (ora === mia) ora = null; });
+      // Tremila righe in chiaro non restano in memoria per una pagina che non le ha chieste.
+      mia.promessa.then(() => setTimeout(() => { if (ora === mia) ora = null; }, durataMs).unref?.(), () => {});
+    },
+    prendi(chi, campi, progresso = null) {
+      const mia = ora;
+      if (!mia || mia.chi !== chi || mia.campi !== firma(campi) || (mia.finita && adesso() - mia.finita > durataMs)) return null;
+      ora = null;
+      mia.progresso = progresso;
+      if (progresso && mia.ultimo && !mia.finita) progresso(mia.ultimo);
+      return mia.promessa;
+    },
+  };
+}
+
+module.exports = { creaLista, creaAnticipo, creaSchede, daVecchio, firma, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };

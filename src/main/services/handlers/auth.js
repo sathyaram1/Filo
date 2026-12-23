@@ -1158,6 +1158,7 @@ module.exports = function register(on, ctx) {
     wc.on('did-start-navigation', (d) => {
       if (!d.isMainFrame || d.isSameDocument || !/^filo:\/\/manage\//i.test(d.url)) return;
       for (const c of copieGestione) c.scalda().catch(() => {});
+      if (/^filo:\/\/manage\/manage\.html/i.test(d.url) && auth.isAdmin()) listaPronta.parti(emailOwner(), campiLista());
     });
   });
   const schedeInMano = ListaGestione.creaSchede({
@@ -1240,6 +1241,28 @@ module.exports = function register(on, ctx) {
     return V.mergeUserFields(rows, cards);
   }
 
+  async function listaIntera({ campi, progresso }) {
+    const startedAt = Date.now();
+    const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi });
+    scheduleViewSync({ rows });
+    const w = liveWatcherDi();
+    if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
+    const chiare = await listaInChiaro(rows, { campi, complete, progresso });
+    const unite = await mergeCardFields(chiare, { campi });
+    // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
+    const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
+    const leggere = [];
+    const f = fetta();
+    for (const r of unite) {
+      leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
+      if (f.scaduta()) await f.pausa();
+    }
+    return { rows: leggere, complete, readTime };
+  }
+
+  // La lista parte con la navigazione, non quando la pagina, caricati i suoi script, la chiede.
+  const listaPronta = ListaGestione.creaAnticipo({ prepara: listaIntera });
+
   on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
@@ -1272,26 +1295,14 @@ module.exports = function register(on, ctx) {
       // `lista`: è il caricamento della Gestione (#676). Tutti i feedback, ricomposti dalla copia in mano più i
       // cambiati quando il conto torna (#2470): le schede si riuniscono, la vista si rimette in pari e il giro riparte da qui.
       // Tornano già in chiaro (#3129): la pagina non rimanda la lista indietro, e vede quante righe mancano.
-      const startedAt = Date.now();
-      const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi: fields });
-      scheduleViewSync({ rows });
-      const w = liveWatcherDi();
-      if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
       const wc = sender && sender.wc;
       const progresso = ({ fatte, di }) => {
         try { if (wc && !wc.isDestroyed()) wc.send('filo:broadcast', { type: MSG.FEEDBACK_LISTA_AVANZAMENTO, fatte, di }); } catch (_) {}
       };
-      const chiare = await listaInChiaro(rows, { campi: fields, complete, progresso });
-      const unite = await mergeCardFields(chiare, { campi: fields });
-      // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
-      const inMano = new Set(listaInMano.righe(unite.map((r) => r._id)).map((r) => r._id));
-      const leggere = [];
-      const f = fetta();
-      for (const r of unite) {
-        leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
-        if (f.scaduta()) await f.pausa();
-      }
-      return { ok: true, rows: leggere, complete, readTime };
+      const presa = listaPronta.prendi(emailOwner(), fields, progresso);
+      let tutta = null;
+      if (presa) { try { tutta = await presa; } catch (_) { tutta = null; } }
+      return { ok: true, ...(tutta || await listaIntera({ campi: fields, progresso })) };
     }
     // Il testo e il giudizio interi delle righe leggere, dalla copia in mano: niente letture (#3413).
     if (op === 'interi' || op === 'cerca') {
