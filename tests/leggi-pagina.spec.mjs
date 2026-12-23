@@ -501,12 +501,12 @@ test('una scheda aperta che non risponde in tempo lo dice al modello, con la cop
 <p>Il tuo ordine 4471 è partito martedì da Bologna e arriva a Verona giovedì 29 ottobre entro le 13.</p></main></body></html>`);
   await apriInSecondoPiano(app, url);
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._tempi.scadenzaScheda = 1500; });
-  // La pagina resta occupata a fare altro più a lungo della scadenza, come un sito pesante su una macchina lenta.
-  const occupa = () => app.evaluate(({ BrowserWindow }, url) => {
+  // La pagina non risponde mai a chi la legge: occupata per un tempo fisso, su una macchina lenta si liberava prima che
+  // il modello arrivasse a leggerla.
+  await app.evaluate(({ BrowserWindow }, url) => {
     for (const w of BrowserWindow.getAllWindows()) {
       for (const t of (w._filoTabs ? w._filoTabs.tabs : [])) {
-        if (t.view.webContents.getURL() !== url) continue;
-        t.view.webContents.executeJavaScript('setTimeout(() => { const f = Date.now() + 6000; while (Date.now() < f); }, 0); 1').catch(() => {});
+        if (t.view.webContents.getURL() === url) t.view.webContents.executeJavaScriptInIsolatedWorld = () => new Promise(() => {});
       }
     }
   }, url);
