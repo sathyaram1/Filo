@@ -130,8 +130,8 @@ test('a parole, una porta sola fra la parola e il posto: chi esegue, la conferma
 test('il trascinamento fra la fila e la barra è uno solo, nella pagina e nello strato del menu', async () => {
   const { readFileSync } = await import('node:fs');
   const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
-  // Chi installa il ponte dà solo la strada verso il main: quale icona può andare nella barra lo decide menu.js col catalogo.
-  assert.match(leggi('src', 'content', 'menu.js'), /function ponteVersoLaBarra\(trascina\) \{[\s\S]{0,700}SN_DISPOSIZIONE_ICONE\?\.noto\(id\)/);
+  // Chi installa il ponte dà solo la strada verso il main: quale icona può andare nella barra lo decide menuTrascina.js col catalogo.
+  assert.match(leggi('src', 'content', 'menuTrascina.js'),/function ponteVersoLaBarra\(trascina\) \{[\s\S]{0,700}SN_DISPOSIZIONE_ICONE\?\.noto\(id\)/);
   for (const f of [['src', 'content', 'menuIcons.js'], ['src', 'pages', 'menu', 'menu.js']]) {
     const t = leggi(...f);
     assert.match(t, /setPonteBarra\??\.?\(\(d(ati)?\) =>/, `${f.join('/')}: passa solo la strada`);
