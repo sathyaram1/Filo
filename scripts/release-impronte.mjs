@@ -8,6 +8,7 @@ import { appendFileSync, createReadStream, existsSync, mkdtempSync, realpathSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPO, VERSIONE, primaRiga } from './release-pagina.mjs';
 
 /** I file che chi scarica si porta sul disco: gli installer e il pacchetto che l'aggiornamento automatico del Mac installa. */
 export const SCARICABILI = {
