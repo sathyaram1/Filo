@@ -582,10 +582,12 @@ const rimettiRiga = (idRiga, incognito = null) => cambia(incognito, (s) => {
   const n = conId(s.nascoste, idRiga);
   if (!n) return null;
   s.nascoste = senza(s.nascoste, n);
-  if (n.giorno) s.giorni = [...s.giorni, n.giorno];
+  // Intanto il giorno può averne avuta un'altra, dalle ore arrivate dopo: ne resta una sola, rifatta con tutte.
+  const doppia = n.giorno && s.giorni.find((g) => g && g.giorno === n.giorno.giorno && !g.corretta);
+  if (n.giorno) s.giorni = [...senza(s.giorni, doppia), n.giorno];
   s.ore = [...s.ore, ...n.ore, ...(n.ora ? [n.ora] : [])];
   // Un'ora di un giorno già riassunto torna anche nella sua riga.
-  return { esito: true, rifai: !!n.ora };
+  return { esito: true, rifai: !!(n.ora || doppia) };
 });
 
 // → i testi che se ne sono andati, da togliere anche dalle copie, o null.
