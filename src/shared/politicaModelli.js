@@ -326,6 +326,8 @@
   // scrivere un valore che l'app scarta in silenzio. Prove: tests/unit/politicaModelli.test.mjs.
   const LIVELLI_RAGIONAMENTO = Object.freeze(['auto', 'off', 'low', 'medium', 'high']);
   const ORDINI_FORNITORI = Object.freeze(['auto', 'throughput', 'latency', 'price']);
+  // La qualità di un modello che disegna; 'auto' non manda niente e decide il produttore (per FLUX 3.1 è l'alta).
+  const QUALITA_IMMAGINI = Object.freeze(['auto', 'low', 'medium', 'high']);
   const SLUG_ROUTER_RE = /^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._:-]*$/i;
   const LEGGERA_SPENTA = 'spenta';
   // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
