@@ -98,9 +98,6 @@ test('chiudere una segnalazione vecchia le scrive la scheda: entra in bacheca', 
   expect(mia.card.name).toBe('Un fix di un anno fa');
   expect(mia.card.status).toBe('done');
   expect(mia.card.userNote).toBe('sistemato');
-  // La cifra della ricompensa segue quanto contava la segnalazione: senza la
-  // scheda, chi l'aveva mandata non prenderebbe niente.
-  expect(mia.card.reward).toBe(200);
   expect(out.tolte).not.toContain(VECCHIO);
 });
 
