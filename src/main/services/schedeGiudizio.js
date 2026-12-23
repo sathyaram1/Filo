@@ -25,7 +25,8 @@ const ISTRUZIONI = [
   'Una pagina web ha aperto una scheda nuova al clic o al tasto dell\'utente. Di\' se l\'utente la voleva o se è '
     + 'pubblicità agganciata al suo gesto.',
   'Guarda dove porta la scheda, nell\'ordine:\n'
-    + '1. A un annuncio che l\'utente ha toccato di sua volontà, o a ciò che il pulsante nomina: voluta.\n'
+    + '1. A un annuncio che l\'utente ha toccato di sua volontà, o a ciò che il pulsante o il collegamento '
+    + 'nomina (un sito o un negozio chiamato per nome, «Compra» e una chat o un negozio): voluta.\n'
     + '2. A un servizio noto a cui le pagine mandano di proposito (social, chat, videochiamate, calendari, documenti '
     + 'condivisi, mappe, pagamenti, donazioni, negozi di app): voluta, anche se il testo toccato è generico o manca.\n'
     + '3. A un grande negozio o a un sito di viaggi: voluta se la pagina o il pulsante parlano di acquisti o di viaggi, o '
