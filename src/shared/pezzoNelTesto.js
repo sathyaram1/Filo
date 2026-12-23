@@ -89,7 +89,7 @@
   function aggiorna(c, stato, testo) {
     if (testo === stato.testo) return stato;
     if (!stato.posto) return nasce(c, testo);
-    const { toccato, ...posto } = segui(stato.testo, testo, stato.posto);
+    const { toccato, largo, ...posto } = segui(stato.testo, testo, stato.posto);
     if (!toccato) return { testo, posto, scritta: stato.scritta };
     const qui = (pezzo) => {
       if (!pezzo) return [];
