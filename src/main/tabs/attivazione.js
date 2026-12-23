@@ -304,17 +304,22 @@ class AttivazioneSchede {
     if (!ospite || !Number.isFinite(n)) return;
     const Z = globalThis.SN_ZOOM;
     this._zoomPerSito.ricorda(ospite, Z ? Z.limita(n) : n);
+    this._schedeAlLivelloDelSito([ospite], { tranne: origine });
+  }
+  // Un sito che la memoria ha appena dimenticato (cronologia cancellata) torna al 100% anche nelle schede aperte.
+  _schedeAlLivelloDelSito(ospiti, { tranne = null } = {}) {
     for (const w of BrowserWindow.getAllWindows()) {
       const tm = w._filoTabs;
       if (!tm || tm._zoomPerSito !== this._zoomPerSito || !Array.isArray(tm.tabs)) continue;
       for (const t of tm.tabs) {
         const wc = t && t.view && t.view.webContents;
-        if (!wc || wc === origine || wc.isDestroyed()) continue;
+        if (!wc || wc === tranne || wc.isDestroyed()) continue;
         let qui = '';
         try { qui = wc.getURL(); } catch (_) {}
-        if (ospiteDelSito(qui) !== ospite) continue;
+        const ospite = ospiteDelSito(qui);
+        if (!ospiti.includes(ospite)) continue;
         t._zoomRicordato = false;
-        tm._zoomDelSito(wc, ospite);
+        tm._zoomDelSito(wc, ospite, { seIgnoto: 0 });
       }
     }
   }
