@@ -679,10 +679,10 @@
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
     if ((x._confirm || x._domanda) && x._rifiutata) {
       const d = SENZA_TITOLO[type] ? { riga: SENZA_TITOLO[type][0], parti: null } : domandaDi(x, L);
-      return senzaVuoti({
+      return conBottone(senzaVuoti({
         type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, motivo: MOTIVO_NO, no: true,
         autore: x._proposta === true ? 'segnalazione' : '', ...segnalazioneDi(type, x),
-      });
+      }), x);
     }
     // Un pannello che aspetta il clic dell'utente (il riordino, l'elenco da eliminare) non è un'azione fallita.
     let esito = x._domanda && x._executed === false && !x._confirm ? CHIESTO : esitoAzione(x);
