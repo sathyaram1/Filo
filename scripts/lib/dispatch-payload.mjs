@@ -10,7 +10,8 @@ import { espandiInclusioni } from './role-text.mjs';
 import { perimetroNote as perimetroNoteBase, VERIFIER_SCOPE_FILE, verifierScope } from './verifier-scope.mjs';
 import { absolutizeRecipe, TOOLS_ROOT } from './tools-pin.mjs';
 import { LOCKFILE, rimettiLockfile, sporcoSoloDalLockfile } from './lockfile-del-commit.mjs';
-import { cartellaCloneServer, cloneDentroIlRepo } from './git-server.mjs';
+import { sottoLaCartella } from './dentro-il-repo.mjs';
+import { cartellaCloneServer } from './git-server.mjs';
 import { MAIN_BRANCH, ROLES_DIR, ROOT, VERIFIER_ROUND } from './dispatch-config.mjs';
 import { RUOLI_LAVORABILI, testoRipartenzaPersa } from './dispatch-run.mjs';
 
