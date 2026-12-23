@@ -55,7 +55,7 @@
     'indirizzo_copiato', 'bluetooth_acceso',
     // Gli avvisi di Filo che stavano nelle pagine e ora stanno nella barra (#1509).
     'ripiego_chiave', 'giudizio_siti_fermo', 'limite_leggera', 'modello_scelto_perso', 'indice_chiuse_fermo',
-    'segnalazione_non_aperta',
+    'segnalazione_non_aperta', 'copia_troppo_grande',
   ]);
   // «sostituita»: una gemella con la stessa chiave ha preso il suo posto; «ritirata»: Filo l'ha tolta perché il suo
   // stato è cambiato; «chiuse_tutte»: il «Chiudi tutti» della pila. «azione_2» vale anche per le azioni dopo la terza.
