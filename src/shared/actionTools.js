@@ -815,7 +815,7 @@
   }
 
   global.SN_ACTION_TOOLS = {
-    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, haRisultato, chiamata, toolCallsToActions, legacyEnvelope,
+    TOOLS, NAMES, STRUMENTI, NOMI_STRUMENTI, AZIONI, definitions, definizioniDi, haRisultato, chiamata, toolCallsToActions, legacyEnvelope,
     assistantMessage, toolMessage,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
