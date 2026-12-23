@@ -1,8 +1,8 @@
 // Una riga del diario cancellata per sempre non deve più arrivare al modello, come una riga della memoria.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
-import { clickConfirm, confirmText } from '../../helpers/confirm.mjs';
-import { QUADERNO, semina, riga, correggi, manda } from './semina.mjs';
+import { clickConfirm, confirmText, fillConfirmInput, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
+import { QUADERNO, semina, riga, correggi, manda, sezione } from './semina.mjs';
 
 async function perSempre(page, testo) {
   const nascoste = page.locator('.qd-gruppo[data-gruppo="nascoste"]');
