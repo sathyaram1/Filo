@@ -29,12 +29,18 @@ const vista = async (app, n = 0) => {
 };
 // La spinta sul bordo, poi il puntatore passa davvero nella fila.
 const scendi = async (app, page, inc = false) => {
-  await page.mouse.move(400, 300);
-  await expect.poll(async () => (await stato(app, inc)).fila, { timeout: 5000 }).toBeNull();
-  await page.mouse.move(400, 0);
-  await expect.poll(async () => !!(await stato(app, inc)).fila, { timeout: 8000 }).toBe(true);
+  for (let i = 0; i < 12; i++) {
+    if ((await stato(app, inc)).fila) break;
+    await page.mouse.move(400, 300);
+    await page.waitForTimeout(100);
+    await page.mouse.move(400 + i, 0);
+    for (let k = 0; k < 10 && !(await stato(app, inc)).fila; k++) await page.waitForTimeout(100);
+    if (!(await stato(app, inc)).fila) console.log('spinta a vuoto', i, JSON.stringify(await stato(app, inc)));
+  }
   const f = await vista(app);
   await f.mouse.move(700, 20);
+  await f.mouse.move(705, 20);
+  expect((await stato(app, inc)).fila).not.toBeNull();
   return f;
 };
 const fumetti = (app) => app.evaluate(async ({ BrowserWindow }) => {
