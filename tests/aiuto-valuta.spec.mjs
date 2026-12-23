@@ -264,8 +264,8 @@ const parere = (text, ...correzioni) => JSON.stringify({ text, correzioni: corre
 const FATTA = /sn-sidebar-correzione-fatta/;
 
 // #1449.1
-for (const ordine of [['uno', 'due'], ['due', 'uno']]) {
-  test(`«Valuta» su due campi prima dei pareri: ogni parere sta sotto la sua richiesta e corregge il suo campo (arriva prima «${ordine[0]}»)`, async ({ app, openTab, testServer }) => {
+function dueCampi(ordine) {
+  return async ({ app, openTab, testServer }) => {
     test.setTimeout(90_000);
     await prepara(app, { risposte: [
       ['Al lago', parere('Parere sul lago.', ['mei amici', 'miei amici']), 'uno'],
