@@ -642,7 +642,7 @@ npm run manutentore -- segnali-letti               # quelli che hai già visto n
 npm run manutentore -- account <A|B> spento|acceso | account primo <A|B|alterna>
 npm run manutentore -- routine spente|accese
 npm run manutentore -- recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-npm run manutentore -- novita | novita consegna <file.json>
+npm run manutentore -- novita | novita capacita <id> [<id>…] | novita consegna <file.json>   # il redattore: contesto, voci del manifesto, i punti
 npm run manutentore -- chat                        # la chat dell'owner, col contesto intero
 npm run manutentore -- feedback "<titolo>" - [--priorita P] [--server]   # un feedback nuovo, testo da stdin (di norma a 1); --server se il codice sta in filo-security
 npm run manutentore -- domanda <file.json>         # una domanda all'owner, coi campi di SPEC-DOMANDE § 3.1
