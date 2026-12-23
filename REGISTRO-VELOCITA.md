@@ -40,6 +40,8 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 | 30 | Schede ferme | Correzioni da una rilettura indipendente: il tempo si conta da quando la scheda si lascia (prima da quando si apriva, e una aperta dietro si spegneva dopo 30 s); non riposa chi carica un file, chi risponde a un modulo, chi ha modifiche non salvate o un riquadro di Filo aperto, né senza rete; al risveglio niente audio, e il video in pausa torna al suo punto; aperta mentre si spegne, la scheda restava muta 4 volte su 6 | prove nuove rosse | verdi, 6 su 6 | corretto, da rimisurare |
 | 30b | Schede ferme | Correzione: appena aperto, Windows dice per un attimo «senza rete», e il giro dopo era a 30 s | schede sveglie al clic, scheda spenta a metà uso | si riprova subito, fino a tre volte | corretto |
 | 31 | Cambio scheda | Tornando su una scheda che riposava, l'anteprima scattata prima si vede mentre la pagina si ricarica | risposta: 308 (la pagina, clic senza fermarsi) | 33 (l'anteprima; la pagina resta a circa 300) | tenuto |
+| 31b | Chat | Riallineato a main f3df06bff0. Il contesto preparato in anticipo (16 e 20) avrebbe riportato al modello una riga di memoria cancellata per sempre (#3267, arrivata su main nel frattempo): ora non si manda | prova nuova rossa | verde | corretto |
+| 31c | Avvio | Con l'avvio più rapido capitava spesso una corsa che c'era già su main: una lettura della configurazione partita prima dell'accesso dell'owner cancellava le sue chiavi, e i siti non passavano da Safe Browsing | prova rossa sul ramo, a volte su main | verde 3 su 3 | corretto |
 
 ## Errori della misura trovati e corretti
 
@@ -51,7 +53,7 @@ Sta su un ramo suo e non arriva su main. Numeri di Windows su GitHub, mediane, 2
 - **La mira.** Gli scenari col puntatore fermo prima del clic lo fanno partire subito prima del gesto (300 ms): con le attese di quiete in mezzo Filo avrebbe avuto tempo che l'utente non gli dà.
 
 - **Lo scenario «aperto da ore» si rompeva con le schede ferme.** Lo strumento che guida la prova dà per morta una pagina il cui processo si è chiuso una volta, anche se si è ricaricata. Nella parte che prepara lo scenario il tasto destro e il clic partono ora dal processo principale, gli stessi per main e per il ramo. Il gesto misurato non è cambiato.
-- **La suite completa di main non è verde.** Le corse su dd9c6ebd3 e a5418b4db hanno 106 e 103 prove rosse. Dei 112 rossi del ramo (versione delle 00:17 del 23/12) 96 sono anche su main; gli altri 16, rifatti da soli, sono rossi anche su main in 10 casi.
+- **La suite completa di main non è verde.** Le corse su dd9c6ebd3 e a5418b4db hanno 106 e 103 prove rosse. Dei 112 rossi del ramo (versione delle 00:17 del 23/12) 96 sono anche su main; gli altri 16, rifatti da soli, sono rossi anche su main in 10 casi. Dei 6 rimasti: 2 verdi (casuali), 3 prove che dipendevano da tempi o indirizzi cambiati (corrette), 1 difetto vero (31c).
 
 ## Rimisura col banco corretto (risposta, ms)
 
@@ -94,5 +96,5 @@ Risposta in ms, dal gesto al frame, mediana di 6-8 ripetizioni. «22/12» è il 
 | memoria | circa 4.000 MB | 3.983 | 1.439 all'avvio, 1.435-1.828 negli altri scenari | 1.500 MB |
 
 Pari: scorrimento, scrittura in home, chat ed editor, barra laterale, ordinamento della Gestione, cambio durante la riapertura.
-Peggiorano oltre il rumore: cambio al volo su una scheda ferma, chiusura (+23 ms), cambio col puntatore fermo (+5 ms), controllo-collegamento (+10 ms, da rimisurare: nella corsa prima era pari).
+Peggiorano oltre il rumore: cambio al volo su una scheda ferma, chiusura (+23 ms), cambio col puntatore fermo (+5 ms), chiusura confermata con 20 ripetizioni (52 → 67). Il controllo-collegamento segnava +10 ms: con 20 ripetizioni è pari (97 → 95).
 Gli avvii cambiano molto fra una corsa e l'altra: nella corsa 51221855806 il primo avvio era 1.566 → 1.094 e quello di ogni giorno 1.924 → 1.080.
