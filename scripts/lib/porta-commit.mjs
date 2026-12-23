@@ -174,14 +174,23 @@ export function portaRamoServer({ clone, ramo, root = '', aMeta = '' } = {}) {
     const st = statoDirectory(dir);
     if (!st.ok || st.lines.length) return no(`il clone ha modifiche fuori dai commit (${st.ok ? st.lines.slice(0, 3).join(', ') : st.motivo}): committale, poi rilancia.`);
     if (!g(['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${ramo}^{commit}`]).ok) return no(`nel clone non c'è origin/${ramo}: quel tentativo non aveva una parte server, o il nome è sbagliato.`);
+    writeFileSync(segno, `${ramo} ${punta}\n`);
     const m = g(['merge', '--squash', `refs/remotes/origin/${ramo}`]);
+    if (!m.ok && inConflitto(g).length) return fermoSulConflitto(g, dir, 'rilancia lo stesso comando');
     if (!m.ok) {
-      return inConflitto(g).length ? fermoSulConflitto(g, dir, 'rilancia lo stesso comando') : no(`git merge --squash non riesce: ${rigaDiErrore(m.out)}`);
+      rmSync(segno, { force: true });
+      return no(`git merge --squash non riesce: ${rigaDiErrore(m.out)}`);
     }
   }
-  if (g(['diff', '--cached', '--quiet']).ok) return si(`Niente da portare: il ramo del clone ha già il lavoro di ${ramo}.`);
-  const c = g(['commit', '-q', '-m', messaggio]);
+  if (g(['diff', '--cached', '--quiet']).ok) {
+    // Senza il reset resta il messaggio dello squash, e il commit dopo lo prenderebbe per suo.
+    g(['reset', '-q']);
+    rmSync(segno, { force: true });
+    return si(`Niente da portare: il ramo del clone ha già il lavoro di ${ramo}, o hai tenuto tutta la versione di qui.`);
+  }
+  const c = g(['commit', '-q', '-m', `${ramo} portato sul ramo nuovo`]);
   if (!c.ok) return no(`il commit non parte: ${rigaDiErrore(c.out)}`);
+  rmSync(segno, { force: true });
   return si(`${ramo} portato sul ramo "${currentBranch(dir)}" del clone, commit ${g(['rev-parse', '--short=12', 'HEAD']).out}. Restano spinta e ramo-server.`);
 }
 
