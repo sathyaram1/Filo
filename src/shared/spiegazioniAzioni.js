@@ -125,7 +125,7 @@
     colorPicker: 'Prende il colore del punto che scegli sulla pagina.',
     fullscreen: 'La pagina occupa tutto lo schermo; lo stesso clic la rimette com\'era.',
     back: 'Torna alla pagina di prima.',
-    forward: 'Va alla pagina da cui sei tornato indietro.',
+    forward: 'Va alla pagina dove eri prima di tornare indietro.',
     reload: 'Carica di nuovo la pagina.',
     closeTab: 'Chiude questa scheda.',
     newTab: 'Apre una scheda nuova.',
