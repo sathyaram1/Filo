@@ -18,7 +18,7 @@ const CASI = {
 
 for (const [caso, gh] of Object.entries(CASI)) {
   test(`r4 ${caso}: le istruzioni a mano dicono come far uscire la versione`, async () => {
-    const dove = mkdtempSync(join(tmpdir(), 'filo-3577-'));
+    const dove = cartellaTemporanea('filo-3577-');
     const righe = [];
     try {
       await esegui([dove], { gh, pubblicata: async () => '', log: (r) => righe.push(r), bit: 2048 }).catch((e) => righe.push(e.message));
