@@ -106,7 +106,7 @@ class SchedeInGiudizio {
       if (tab._giudizio !== g) return;
       if (esito === Giudizio.PUBBLICITA) {
         this._buttaInGiudizio(tab);
-        this._notifyPopupBlocked(g.scheda, g.url, g.apritrice, g.pagina);
+        this._notifyPopupBlocked(g.scheda, g.url, g.apritrice, { chiesta: g.pagina, delClic: true });
         return;
       }
     } catch (e) { console.warn('[Filo] giudizio della scheda', e?.message || e); }
