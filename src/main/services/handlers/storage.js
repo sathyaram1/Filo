@@ -393,9 +393,14 @@ module.exports = function register(on, ctx) {
   // L'avviso NON porta con sé le voci — chi lo riceve rilegge la cronologia — e
   // va alle sole pagine filo://: ciò che l'utente ha copiato non deve arrivare
   // da solo a una scheda aperta su un sito qualunque.
-  const clipboardChanged = () => {
-    try { ctx.broadcastToFiloPages?.({ type: MSG.CLIPBOARD_HISTORY_UPDATED }); } catch (_) {}
-  };
+  const clipboardChanged = () => Appunti().annuncia();
+
+  const CopiaUnica = () => require('../copiaUnica');
+  const inCronologia = (voce, sender, via) => Appunti().aggiungi(voce, {
+    via: via === 'paste' || via === 'cronologia' ? via : '',
+    // L'origine la dice il main dalla scheda, mai la pagina; un incolla non è una copia fatta lì.
+    da: via === 'paste' ? '' : require('../guardiaAppunti').origineDi(sender && (sender.tab ? sender.tab.url : sender.url)),
+  });
 
   // Tolta o svuotata mentre è ancora negli appunti di sistema, una voce non rientra dal primo «Incolla» (#256.2).
   const Tolti = () => require('../appuntiTolti').perFilo();
