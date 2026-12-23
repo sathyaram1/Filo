@@ -549,6 +549,9 @@ function interpretaWifiElenco(u, piattaforma) {
       } : {}),
       attuale: u.primo('attuale'),
       mhz: u.primo('mhz'),
+      segnale: intero(u.primo('segnale')),
+      visto: intero(u.primo('visto')),
+      ...(u.tempoScaduto ? { parziale: true } : {}),
     });
   }
   const righe = u.blocco('reti');
