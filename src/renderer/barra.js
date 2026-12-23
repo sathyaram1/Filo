@@ -208,6 +208,8 @@
       disegnaIcone(Array.isArray(stato.icone) ? stato.icone : [], false);
       const nuovo = nav.querySelector('[data-altro]');
       if (avevaFuoco && nuovo) nuovo.focus();
+      // Il tasto è rifatto per intero: lo scambio della freccia non lo vede nessun osservatore.
+      if (nuovo) SN_MOTO.passa(freccia, nuovo.querySelector('svg'));
       // Aperto, il cassetto si porta in vista fino all'ultima icona, senza far uscire sé stesso dall'alto.
       const ultima = nav.lastElementChild;
       if (altroAperto && nuovo && ultima) {
