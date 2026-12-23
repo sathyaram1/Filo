@@ -34,7 +34,7 @@ Object.assign(process.env, {
 delete process.env.FILO_TOOLS_ROOT;
 const { emit, buildPayload } = await import('../../scripts/dispatch.mjs');
 const { cartellaConsegna } = await import('../../scripts/lib/consegna-file.mjs');
-const { FILE_FASCICOLO_DISEGNO, FILE_PAGINA, devePagina } = await import('../../scripts/lib/disegno.mjs');
+const { FILE_FASCICOLO_DISEGNO, FILE_PAGINA, devePagina } = await import('../../scripts/lib/dispatch-disegno.mjs');
 const { commitGiaFatti } = await import('../../scripts/lib/piano-e-pagina.mjs');
 const DIR = cartellaConsegna(CASA);
 after(() => { togliCartella(DIR); togliCartella(CASA); });
