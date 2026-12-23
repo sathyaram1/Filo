@@ -116,5 +116,5 @@
     }
   }
 
-  global.SN_DASH_CONFERME = { init, mostrato, nome, rigaAccanto, annuncio };
+  global.SN_DASH_CONFERME = { init, mostrato, nome, rispondo, rigaAccanto, annuncio };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
