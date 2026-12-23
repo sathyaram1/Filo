@@ -555,7 +555,7 @@ function perModello(o) {
 }
 
 const _perProve = {
-  // Un computer finto con la forma di batteriaSistema.computer(), più `filo()`, `adesso()`, `nuclei` e `sospendi(id)` se servono.
+  // Un computer finto con la forma di batteriaSistema.computer(), più `filo()`, `adesso()`, `nuclei`, `pannello` e `sospendi(id)` se servono.
   usaComputer(f) { finto = f && typeof f === 'object' ? f : null; ultima = null; consumi = null; modalita = null; consiglio = null; consiglioFermoFino = 0; scartate.clear(); },
   storia(punti) { archivio = { storia: B.storiaValida(punti), salute: null }; caricamento = Promise.resolve(archivio); },
   usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; consiglio = null; consiglioFermoFino = 0; },
