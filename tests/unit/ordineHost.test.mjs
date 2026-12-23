@@ -58,6 +58,14 @@ test('il ragionamento conta: dal primo pensiero, e nei token del turno', () => {
   assert.equal(O.campione(aParte).token, 1000);
 });
 
+test('il ragionamento che non si vede arrivare non passa per attesa della prima parola', () => {
+  const nascosto = (prima, totale, scritti, ragionati) => O.campione(voce('Alfa', prima, totale, scritti, { usage: { completionTokens: scritti, reasoningTokens: ragionati } }));
+  // 400 token pensati e 100 scritti a 5 ms l'uno, dopo 500 ms d'attesa.
+  assert.deepEqual(nascosto(2500, 3000, 500, 400), { latenza: 500, msToken: 5, token: 500 });
+  assert.deepEqual(nascosto(1000, 2000, 500, 400), { latenza: 0, msToken: 4, token: 500 });
+  assert.deepEqual(nascosto(1990, 2000, 500, 496), { latenza: 0, msToken: 4, token: 500 });
+});
+
 test('una voce che non misura un host non conta', () => {
   assert.equal(O.campione(voce(null, 400, 900)), null, 'chi ha servito non si sa');
   assert.equal(O.campione(voce('Alfa', null, 900)), null, 'risposta non in diretta');
