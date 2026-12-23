@@ -1968,17 +1968,17 @@ const RIGA_CASI = [
   ['in coda, segnato fidato da te', 'queue', { ...RIGA_BASE, _id: 'riga-fidato', status: 'todo', reviewDecision: 'accepted', clientId: 'tester@example.com',
     fiducia: 'fidato', fiduciaDa: { by: 'owner', at: Date.parse('2026-09-13T07:30:00.000Z') } }, 4],
 ];
-for (const larghezza of [1280, 1000, 800]) {
-  for (const [nome, tab, fb, minimo] of RIGA_CASI) {
-    test(`#1034.1 — finestra ${larghezza}, ${nome}: i tasti sono tutti in vista, senza scorrere`, async ({ openTab, app }) => {
-      const page = await openTab(URL);
-      await page.waitForLoadState('domcontentloaded');
-      await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
-      await app.evaluate(({ BrowserWindow }, w) => {
-        const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-        win.setSize(w, win.getSize()[1]);
-      }, larghezza);
-      await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+test('#1034.1 — finestra a 1280, 1000 e 800: i tasti di ogni pratica sono tutti in vista, senza scorrere', async ({ openTab, app }) => {
+  const page = await openTab(URL);
+  await page.waitForLoadState('domcontentloaded');
+  await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
+  for (const larghezza of [1280, 1000, 800]) {
+    await app.evaluate(({ BrowserWindow }, w) => {
+      const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+      win.setSize(w, win.getSize()[1]);
+    }, larghezza);
+    await page.waitForFunction((w) => Math.abs(window.outerWidth - w) < 40, larghezza);
+    for (const [nome, tab, fb, minimo] of RIGA_CASI) await test.step(`${larghezza}, ${nome}`, async () => {
       await page.evaluate(([f, t]) => {
         window.__mgTest.setAdmin(true);
         window.__mgTest.setData([f]);
