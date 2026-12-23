@@ -1,5 +1,5 @@
-// Coi crediti di Filo girano solo le tre categorie della politica sui modelli (#830): Anthropic, pesi aperti, modelli
-// stretti ammessi per nome. Un modello fuori categoria con la chiave dei crediti non parte e lo dice con la frase di
+// Coi crediti di Filo girano solo le quattro categorie della politica sui modelli (#830): Anthropic, pesi aperti, modelli
+// stretti ammessi per nome, produttori di sole immagini (produttoriImmagini.test.mjs). Un modello fuori categoria con la chiave dei crediti non parte e lo dice con la frase di
 // #828; con la chiave propria parte; la chiave propria rifiutata non ripiega sui crediti per quel modello.
 
 import { test, beforeEach, afterEach } from 'node:test';
