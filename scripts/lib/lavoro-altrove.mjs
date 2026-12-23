@@ -72,7 +72,7 @@ export function natiQui(root, { dal = '' } = {}) {
 }
 
 /** I commit di `testa` nati qui da `dal` che `ref` non contiene, dal più vecchio; null se `dal` non è un'ora. */
-export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '' } = {}) {
+export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '', nati = () => natiQui(root, { dal }) } = {}) {
   if (!Number.isFinite(Date.parse(String(dal || '')))) return null;
   const g = gitIn(root);
   const fuori = lineaPrincipale(g).filter((x) => x !== `refs/heads/${escludi}`);
