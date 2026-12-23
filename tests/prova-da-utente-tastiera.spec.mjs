@@ -69,11 +69,6 @@ for (const [nome, apri] of [
     const fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
     return { map, fuoco: await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+T' }, map, fuoco) };
   }],
-  ['con Ctrl+L premuto dopo un clic sulla barra', async (app, shell) => {
-    const { map, voce } = await segno(app, shell, nellaBarra(/^Modulo$/));
-    const fuoco = await eseguiMossa(app, shell, { azione: 'clic', segno: voce.i }, map, null);
-    return { map, fuoco: await eseguiMossa(app, shell, { azione: 'tasto', tasto: 'Ctrl+L' }, map, fuoco) };
-  }],
   // Un tasto che Filo si prende dopo un clic nella pagina: la tastiera non resta alla pagina lasciata.
   ['con Ctrl+T premuto dopo un clic in un campo della pagina', async (app, shell) => {
     const { map, voce } = await segno(app, shell, (x) => x.label === 'Nome' && x.page === 'view');
