@@ -49,7 +49,15 @@ e chiedono la risposta al main (`MSG.FILO_DECIDI_PAGINA`), né i pannelli propri
 della chat (riordino delle schede, svuota archivio), che chiedono come dice la
 `domanda` arrivata dal main. Sentinella:
 `tests/unit/autonomia.test.mjs`. Nelle regole che seguono, scritte prima del
-#530, «livello 2» vuol dire «chiede» e «livello 3» vuol dire «conferma».
+#530, «livello 2» vuol dire «chiede» e «livello 3» vuol dire che si scrivono le parole.
+
+- **Il riquadro non lo scrive il modello della conversazione (#1908).** Titolo, fatti, parole e bottone nascono nel main
+  da modelli fissi: `src/shared/riquadriAzioni.js` (un modello per tipo, e chi riceve un segreto),
+  `riquadroPreferenze.js` (i freni), `riquadroConferma.js` (la forma). Un tipo senza modello suo prende titolo e bottone
+  dalla prima frase di `describe()`: comincia con un infinito («Dimenticare una rete»), o il bottone direbbe «Procedi».
+  Le parole sono il verbo e il dato che una pagina avrebbe interesse a cambiare, mai una parola uguale per tutti. Un
+  elenco si legge intero. Chi riceve si legge come lo legge la porta delle uscite: con due possibili destinatari non se ne
+  nomina uno solo. Sentinelle: `tests/unit/riquadriAzioni.test.mjs`, `riquadroPreferenze.test.mjs`, `riquadroConferma.test.mjs`.
 
 - **Regola operativa:** quando aggiungi un'azione Filo, registrala in
   `actionLevels.js` con costo, campo e `describe()` (la spiegazione in chiaro
