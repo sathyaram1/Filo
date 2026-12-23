@@ -25,6 +25,7 @@ const { chiediConferma, ritiraConferma } = require('./confermeSopraPagina');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
 const GestiFila = require('./tabs/gestiFila');
+const ComandiFinestra = require('./services/comandiFinestra');
 const VociMenuUsate = require('./services/vociMenuUsate');
 const { CANALI_WEB, richiestaAIDaUnSito } = require('./services/impostazioniPerOrigine');
 const { daFilo, origineDi, daUnSito } = require('./services/handlers/origine');
