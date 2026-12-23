@@ -146,5 +146,23 @@
     return righe.length ? `[Dopo la tua risposta:\n${righe.join('\n')}]` : '';
   }
 
-  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate };
+  // La voce di un'azione che ha avuto l'OK e non è riuscita, o null. Un pannello che si può riprovare tiene la sua domanda
+  // (`_confirm`): com'è andata lo dice solo la voce che la scheda ha scritto. Un segreto fermato lo racconta il suo blocco.
+  function voceFallita(a) {
+    if (!a || a._rifiutata || !(a._confirmed || a._rispostaDopo) || (a._output && a._output.blocked === 'segreto')) return null;
+    const E = esito();
+    const voce = a._confirm ? a._voce : E.voceArchivio(a);
+    return voce && typeof voce === 'object' && voce.esito === E.FALLITO ? voce : null;
+  }
+  // L'OK dato dopo il turno a cui è seguito un fallimento (#1783.1): il giro dice ancora «in attesa della conferma», e il
+  // modello deve sapere che l'OK c'è stato. Le righe sono quelle della conversazione salvata.
+  function fallite(actions) {
+    const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean);
+    return voci.length
+      ? `[L'utente ha dato l'OK dopo la tua risposta, ma non è successo quello che chiedevi:\n${esito().perModello(voci)}\n`
+        + 'La conferma non è più in attesa: non dire che aspetti ancora l\'OK, e non darlo per fatto.]'
+      : '';
+  }
+
+  global.SN_AZIONI_PER_MODELLO = { CAMPI_SALVATI, descrivi, interrotte, confermate, rifiutate, fallite };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
