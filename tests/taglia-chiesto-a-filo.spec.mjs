@@ -63,7 +63,6 @@ async function chiediAFilo(app, shell, page, testo) {
 
 // I passi della segnalazione: tutto selezionato in un campo, tasto destro e Incolla.
 async function incollaColTastoDestro(page, sel) {
-  const menu = menuDi(page);
   await page.locator(sel).focus();
   await page.keyboard.press('Control+a');
   await page.locator(sel).click({ button: 'right', position: { x: 12, y: 8 } });
