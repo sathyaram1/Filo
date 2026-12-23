@@ -140,6 +140,22 @@ test('finish sul PC dell\'owner: la prova arrivata da main non gira qui, l\'esit
   }
 });
 
+// #3121: lì l'SDK non c'è, e prepararlo scarica due gigabyte.
+test('finish sul PC dell\'owner: un ramo che tocca Android non fa partire le sue prove, e lo dice', async () => {
+  const r = repoFinto({ conAndroid: true });
+  const gh = await githubFinto({ registro: (c) => riga({ ...c, esito: 'verde', mainSha: c.main }) });
+  try {
+    const c = await finish(r, gh, '--check');
+    assert.equal(c.status, 0, c.out);
+    assert.ok(!existsSync(r.segnoAndroid), `le prove Android sono partite sul PC:\n${c.out}`);
+    assert.match(c.out, /Il ramo tocca android\/: sul tuo PC le prove Android non le giro/);
+    assert.doesNotMatch(c.out, /Durata prevista: [^\n]*Android/);
+  } finally {
+    await gh.chiudi();
+    togliCartella(r.casa);
+  }
+});
+
 test('finish sul PC dell\'owner: unit rossi su GitHub fermano, e non si rifanno qui', async () => {
   const r = repoFinto();
   const gh = await githubFinto({ registro: (c) => riga({ ...c, esito: 'rosso_sulla_fusione', mainSha: c.main, rossi: ['tests/unit/da-main.test.mjs › arrivata da main'] }) });
