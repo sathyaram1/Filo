@@ -502,13 +502,14 @@ test('le sessioni in parallelo si leggono dalla config e il salvataggio manda il
   await expect(campo).toBeEnabled();
   await expect(campo).toHaveValue('6');
   // I limiti vengono dal registro, non dall'HTML.
-  await expect(campo).toHaveAttribute('max', '20');
+  await expect(campo).toHaveAttribute('max', '40');
 
-  await campo.fill('12');
+  await campo.fill('40');
   await page.locator('#mgMaxSessionsSave').click();
   await expect(page.locator('#mgMaxSessionsMsg')).toHaveText('Salvato.');
-  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 12 }]);
-  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(12);
+  await expect.poll(() => page.evaluate(() => window.__sessionsSets)).toEqual([{ maxSessions: 40 }]);
+  await expect.poll(() => page.evaluate(() => window.__sessions.maxSessions)).toBe(40);
+  await expect(campo).toHaveValue('40');
 
   // Invio salva come il pulsante: due strade, una cosa sola.
   await campo.fill('3');
