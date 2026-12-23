@@ -384,7 +384,7 @@
         // Larghezza ferma: cambiando parola il tasto non scappa da sotto il puntatore.
         b.style.minWidth = `${b.offsetWidth}px`;
         b.classList.add('dash-bat-sicuro');
-        b.textContent = 'Sicuro?';
+        b.textContent = 'Confermi?';
         torna = setTimeout(disarma, CONFERMA_MS);
         return;
       }
