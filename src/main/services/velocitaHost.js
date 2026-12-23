@@ -44,7 +44,7 @@
       if (altro) return { ...a, providerRouting: { ...r, sort: altro } };
       if (quanti < O().HOST_MINIMI) return a;
       // Il router vuole lo slug, e la cronologia ha il nome: finché l'elenco degli host non è letto vale throughput.
-      const noti = router().hostGiaLetti({ apiKey: a.apiKey, model: a.model });
+      const noti = gate().hostGiaLetti({ apiKey: a.apiKey, model: a.model });
       if (!noti) return a;
       const order = O().ordine(misura, ammessoPer(a.model, r, noti)).map((h) => hostDi(h.nome, noti));
       return order.length ? { ...a, providerRouting: { ...r, order } } : a;
