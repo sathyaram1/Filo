@@ -213,6 +213,8 @@ Rispondi.init({
   daFuori: () => testoDaFuori,
   segnaDaFuori: () => { testoDaFuori = true; ricordaDaFuori(inputEl.value); },
 });
+const Riflessione = self.SN_DASH_RIFLESSIONE;
+Riflessione.init({ send, impostazioni: () => impostazioniHome });
 // La coda del filo al centro (#869) e il campo per cercarci dentro.
 const Coda = self.SN_DASH_CODA;
 const lasciateConRighe = new Set();
