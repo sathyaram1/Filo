@@ -1477,7 +1477,14 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // segnalazione entra tra le azioni di QUESTO turno, così l'utente la trova già
   // scritta nella stessa bolla invece di doverla chiedere.
   // Un rifiuto del modello non è una mancanza di Filo: niente da segnalare (#2923).
-  let proposal = internal || sitoOsservato || rifiuto.rifiuto
+  // #3487 — una cosa già in una versione uscita si dice, col tasto per aggiornare, e non si segnala.
+  const segnalazioneFermata = results.map((x) => x.res && x.res.output && x.res.output.inArrivo).find(Boolean) || null;
+  const inArrivo = internal || sitoOsservato || rifiuto.rifiuto || nonDisponibile || senzaRisposta ? null : await NovitaInArrivo.perLaRisposta({
+    testo: textReply === '(vuoto)' ? '' : textReply, richiesta: userMessage, fermata: segnalazioneFermata,
+    mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage),
+  }).catch(() => null);
+  if (inArrivo) textReply = inArrivo.testo;
+  let proposal = internal || sitoOsservato || rifiuto.rifiuto || inArrivo
     ? null // turno di prosecuzione automatica o testo di una scheda osservata: non è l'utente che chiede
     : await maybeProposeFeedbackAction({ textReply, rawActions, userMessage, segnale, threadHistory: cleanHistory });
   if (proposal && proposal._unaVolta) {
