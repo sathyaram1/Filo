@@ -106,7 +106,7 @@
       const voci = Array.isArray(g.voci) ? g.voci : [];
       if (voci.length) {
         for (const v of voci) act.working(inCorso(v.tipo), `r${k++}`);
-        for (const v of voci) act.addRow(v.tipo, icona(v.tipo), v.testo || '', v.esito === 'fallita', null, null, '', Array.isArray(v.parti) ? v.parti : null);
+        for (const v of voci) act.addRow(v.tipo, v.tipo,v.testo || '', v.esito === 'fallita', null, null, '', Array.isArray(v.parti) ? v.parti : null);
         act.fineGiro();
       }
       if (g.nota) act.aggiungiNota(g.nota);
