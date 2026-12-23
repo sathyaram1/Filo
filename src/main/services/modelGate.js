@@ -153,6 +153,8 @@
       contatore = () => null,
       // La durata della cache della parte fissa della chat, dalle impostazioni ('5m' o '1h'); null = quella di serie.
       durataCache = () => null,
+      // «Più veloce» con l'ordine misurato qui (#1371): (tentativo, action) → il tentativo da mandare.
+      ordinaHost = (a) => a,
     } = deps;
 
     // I contatori giornalieri (#969): ogni chiamata è un uso della sua funzione, con l'attesa fino alla prima cosa
