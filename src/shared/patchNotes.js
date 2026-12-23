@@ -3008,5 +3008,65 @@
       .filter((n) => n.features.length || n.fixes.length);
   }
 
-  global.SN_PATCH_NOTES = { NOTES, SEGNALAZIONI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida, riga, testo, impronta, fotografia, recap };
+  // I punti della home (#3487): `punti` è la scelta del redattore nel blocco, accanto alle righe di chi ha lavorato;
+  // [] vuol dire che quel giorno non c'è niente da raccontare. Un blocco senza scelta mostra le sue prime righe.
+  const PUNTI_MAX = 5;
+  const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre',
+    'novembre', 'dicembre'];
+  const eMinor = (v) => /^\d+\.\d+\.0$/.test(String(v));
+
+  // La minor esce il primo del mese e racconta quello appena finito; uscita più avanti, il suo.
+  function meseDi(iso) {
+    const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+    return m ? MESI[(Number(m[1]) - (Number(m[2]) <= 15 ? 2 : 1) + 12) % 12] : '';
+  }
+
+  // La minor senza la sua scelta: il primo punto di ogni giorno, dal più recente, fino alla minor prima.
+  function puntiDelMese(minor) {
+    const out = [];
+    for (const n of NOTES.filter((x) => cmpVersion(x.version, minor) < 0).sort((x, y) => cmpVersion(y.version, x.version))) {
+      if (Array.isArray(n.punti) && n.punti.length) out.push(n.punti[0]);
+      if (eMinor(n.version)) break;
+    }
+    return out;
+  }
+
+  // Cosa mostra la home a chi passa da `lastSeen` a `current` → { punti, mese }. Con più versioni saltate si prende il
+  // primo punto di ognuna, poi i secondi: il più importante di ogni giorno passa prima dei dettagli dell'ultimo.
+  function riquadro(lastSeen, current, foto) {
+    const nuovi = recap(lastSeen, current, foto);
+    if (!lastSeen || cmpVersion(current, lastSeen) <= 0) return { punti: [], mese: '' };
+    const blocchi = NOTES.filter((n) => cmpVersion(n.version, current) <= 0).sort((x, y) => cmpVersion(y.version, x.version));
+    const file = [];
+    for (const n of blocchi) {
+      const nuovo = cmpVersion(n.version, lastSeen) > 0;
+      if (nuovo && Array.isArray(n.punti)) { file.push(n.punti); continue; }
+      if (nuovo && eMinor(n.version)) {
+        const mese = puntiDelMese(n.version);
+        if (mese.length) { file.push(mese); continue; }
+      }
+      const suoi = nuovi.find((x) => x.version === n.version);
+      if (suoi) {
+        const testi = new Set([...suoi.features, ...suoi.fixes]);
+        file.push([...(n.features || []), ...(n.fixes || [])].filter((r) => testi.has(testo(r))));
+      }
+    }
+    const punti = [];
+    const visti = new Set();
+    for (let i = 0; punti.length < PUNTI_MAX && file.some((f) => i < f.length); i++) {
+      for (const f of file) {
+        const r = i < f.length ? riga(f[i]) : null;
+        if (!r || !r.testo || visti.has(r.testo) || punti.length >= PUNTI_MAX) continue;
+        visti.add(r.testo);
+        punti.push(r);
+      }
+    }
+    const minor = eMinor(current) ? blocchi.find((n) => n.version === String(current)) : null;
+    return { punti, mese: punti.length && minor ? meseDi(minor.date) : '' };
+  }
+
+  global.SN_PATCH_NOTES = {
+    NOTES, SEGNALAZIONI_MAX, PUNTI_MAX, cmpVersion, since, countBehind, latestVersion, segnalazioniDi, segnalazioneValida,
+    apriValido, apriDi, riga, testo, impronta, fotografia, recap, riquadro,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
