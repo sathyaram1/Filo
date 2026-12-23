@@ -89,7 +89,7 @@ risponde.
   esempio impostare un modello predefinito) lo chiudi con lo stesso `smista
   guasto`: `--titolo` e `--testo` sono il feedback che fa il passo, coi passi
   scritti per intero, `--chiave` è «da fare: » più il passo in poche parole, e
-  il lavoro fermo lo aspetta. Se le chiede, vai al passo 5: resta un «da fare».
+  il lavoro fermo lo aspetta. Se le chiede, vai al passo 6: resta un «da fare».
 
 ### 2. Un doppione lo chiudi sulla domanda viva
 
@@ -124,8 +124,8 @@ da cui viene.
 node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché il principio di D-k copre questo caso>"
 ```
 
-Solo se lo copre davvero: un principio vicino non basta, e nel dubbio decide il
-manutentore (passo 4), non l'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
+Solo se lo copre davvero: un principio vicino non basta, e nel dubbio passi al
+passo 4 e poi al manutentore (passo 5), non all'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
 una risposta che lo usava, e finché non risponde vale come assente. La
 risposta finisce fra le risposte automatiche, e l'owner può riaprirla. Le
 opzioni che vogliono un suo gesto il server le rifiuta. Un «da fare» non lo
