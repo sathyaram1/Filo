@@ -188,8 +188,10 @@ test('una scheda nascosta entra nel filo solo se compare, con l\'ultima pagina',
   v.navigata(mostrata, 't2', NEGOZIO);
   v.titolo(mostrata, 'Stampo');
   v.caricata(mostrata);
+  await fermo();
   assert.equal(scritte.length, 0);
   v.riprendi(mostrata);
   v.chiusa(mostrata);
+  await fermo();
   assert.deepEqual(scritte.map((s) => s.url), [NEGOZIO]);
 });
