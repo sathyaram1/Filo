@@ -117,6 +117,19 @@ export async function esegui({ argv, gh, attendi, log = () => {} }) {
       return pubbliche[0].id;
     }
     ultimo = `accanto a ${versione} restano ${bozze.length} bozze doppie, e i file finirebbero lì`;
+    const conMappa = pubbliche[0].file.includes(MAPPA_WINDOWS) ? null : bozze.find((b) => b.file.includes(MAPPA_WINDOWS));
+    if (conMappa) {
+      ultimo = `${MAPPA_WINDOWS} sta solo nella bozza doppia ${conMappa.id} di ${versione}, e senza portarlo sulla pagina pubblicata la bozza non si toglie`;
+      try {
+        porta({ gh, repo, nome: MAPPA_WINDOWS, da: conMappa.id, a: pubbliche[0].id });
+        log(`${versione}: ${MAPPA_WINDOWS} portato dalla bozza ${conMappa.id} alla pagina pubblicata.`);
+      } catch (e) {
+        // Mac e Linux insieme: può averlo già portato l'altro. Come sotto, lo dice la rilettura.
+        ultimo += ` (${primaRiga(e)})`;
+        log(`${ultimo}: rileggo`);
+      }
+      continue;
+    }
     for (const b of bozze) {
       log(`::warning::${versione} è già pubblicata e ha anche una bozza doppia (${b.id}) che nessuno vede: la tolgo. Conteneva: ${b.file.join(', ') || 'niente'}.`);
       try {
