@@ -2210,9 +2210,8 @@
   function fusioniSenzaFeedback(richieste, feedbacks) {
     const inLista = new Set();
     for (const fb of Array.isArray(feedbacks) ? feedbacks : []) if (fb) for (const k of chiaviDi(fb)) inLista.add(k);
-    // Quelle che decide il manutentore su un lavoro fidato dall'owner (#3139) non aspettano l'owner: niente riquadro.
     return (Array.isArray(richieste) ? richieste : [])
-      .filter((r) => !(r && r.delManutentore) && !inLista.has(MEMO().chiaveRichiesta(r)));
+      .filter((r) => !inLista.has(MEMO().chiaveRichiesta(r)));
   }
 
   // ── Registro dei rifiuti delle routine (#773.2) ────────────────────────────
