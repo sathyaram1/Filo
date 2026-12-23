@@ -118,6 +118,64 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     }
   }
 
+  async function segnaFermo() {
+    fermaRicontrollo();
+    if (posto && posto.stato === 'fermo') return;
+    await salvaPosto({ stato: 'fermo' });
+    cambiato();
+    rinfrescaHome();
+  }
+
+  // ── La chiave personale rifiutata da OpenRouter (#3460) ────────────────────
+  // Chi torna dopo una pausa trova la chiave spenta e il posto liberato: lo si richiede subito, e la chiamata rifiutata
+  // riparte con la chiave nuova. → { key } | { frase } (perché Filo non può rispondere) | null (il rifiuto è altro).
+  // Le chiamate insieme fanno una richiesta sola, e il verdetto vale un minuto.
+  const RIFIUTO_VALE_MS = 60 * 1000;
+  let rifiuto = null; // { key, at, esito }
+  let rifiutoInVolo = null;
+  async function chiaveRifiutata(key) {
+    if (rifiutoInVolo) { try { await rifiutoInVolo; } catch (_) {} }
+    const adesso = walletStore.personalKey();
+    if (key !== adesso) {
+      // Una chiamata partita con la chiave di prima, mentre un'altra la cambiava.
+      if (!rifiuto || rifiuto.key !== key) return null;
+      return adesso ? { key: adesso } : { frase: fraseSenzaChiave() };
+    }
+    if (!key) return null;
+    if (rifiuto && rifiuto.key === key && Date.now() - rifiuto.at < RIFIUTO_VALE_MS) return rifiuto.esito;
+    if (!rifiutoInVolo) {
+      rifiutoInVolo = rinnova().then((esito) => { rifiuto = { key, at: Date.now(), esito }; return esito; })
+        .finally(() => { rifiutoInVolo = null; });
+    }
+    return rifiutoInVolo;
+  }
+  async function rinnova() {
+    await caricamento;
+    if (!attivo()) return null;
+    let s = null;
+    try { s = await callable('walletState'); } catch (_) { return null; }
+    try { globalThis.SN_LIMITE_MAIN?.dalServer(s); } catch (_) {}
+    let d = I.dopoRifiuto(s);
+    if (d.azione === 'riscatta') d = await chiediPosto();
+    if (d.azione === 'salva') { await entra(d.r); return { key: d.r.key }; }
+    if (d.azione === 'attesa') {
+      // Prima lo stato e poi la chiave: chi guarda in mezzo non legge «sto preparando il tuo accesso».
+      walletStore.metteDaParte();
+      await segnaAttesa({ ...d, ritorno: true });
+      return { frase: fraseSenzaChiave() };
+    }
+    if (d.azione === 'fermo') { await segnaFermo(); return { frase: I.FRASE_FERMO }; }
+    return null;
+  }
+  // OpenRouter accetta di nuovo la chiave: chi l'aveva spenta l'ha riaccesa.
+  async function chiaveAccettata() {
+    if (!posto || posto.stato !== 'fermo') return;
+    rifiuto = null;
+    await salvaPosto({ stato: 'ok' });
+    cambiato();
+    rinfrescaHome();
+  }
+
   // ── Il codice (salta-fila): { code } → { ok, status, message, state? } ────
   // `code` è quello che l'utente ha incollato: il codice nudo, la riga intera o il link. Un saluto di otto lettere
   // davanti al codice (#664) non lo nasconde: a «non esiste» si prova il blocco dopo. Lettura lineare: gira nel main.
