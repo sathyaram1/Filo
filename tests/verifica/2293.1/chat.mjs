@@ -14,6 +14,13 @@ export async function primaScheda(app) {
 
 export const visita = (app) => app.evaluate((_e, v) => globalThis.SN_IL_FILO.registraVisita(v), { url: VISITATA, titolo: TITOLO });
 
+// Qui PowerShell non c'è: si legge il comando com'è letto prima della domanda.
+export const leggePowershell = (app, comando) => app.evaluate((_e, comando) => {
+  const casa = 'C:\\Users\\u';
+  const l = globalThis.SN_INDIRIZZI_COMANDO.leggi({ type: 'ESEGUI_COMANDO', comando, _perimetro: { shell: 'powershell', win: true, maiuscole: true, cwd: casa, home: casa } });
+  return { illeggibile: !!l.illeggibile, indirizzi: [...l.indirizzi].map(String), testi: [...(l.testi || [])].map(String) };
+}, comando);
+
 export async function lancia(app, comando, chatId) {
   await app.evaluate(async (_e, comando) => {
     const C = globalThis.SN_CONST;
