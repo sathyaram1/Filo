@@ -138,7 +138,7 @@
       reset.className = 'sn-token-reset';
       reset.textContent = '↺';
       reset.title = 'Ripristina il predefinito';
-      reset.setAttribute('aria-label', `Ripristina ${name}`);
+      reset.setAttribute('aria-label', `Ripristina ${inVoci ? t.label : name}`);
       reset.addEventListener('click', () => resetToken(name));
       row.appendChild(reset);
 
