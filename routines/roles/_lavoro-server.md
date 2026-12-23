@@ -54,11 +54,10 @@ Dispatch ha già aggiornato tutti i rami del server nel clone e ti ha messo cos�
   riallineamenti che il cancello ci ha scritto, lo renderebbero non fidato, e il ramo del server non si riscrive. Il
   lavoro di prima lo porti come un commit tuo, per `ripartenza.ramo` e per ogni ramo di `ripartenza.altri` che ti
   serve. Il blocco in fondo dice quali tentativi hanno una parte server (`origin/<ripartenza.ramo>` c'è già nel
-  clone); gli altri non ne avevano:
+  clone); gli altri non ne avevano. In conflitto lo strumento si ferma e dice come finire:
 
 ```bash
-git -C "<CLONE>" merge --squash origin/<ripartenza.ramo>
-git -C "<CLONE>" commit -m "<ripartenza.ramo> portato sul ramo nuovo"
+node "<CANALE>" porta-ramo "<CLONE>" <ripartenza.ramo>
 ```
 - Verifica o correzione: il ramo è sulla sua punta del server (`origin/<ramo>`). Se sul server non c'è, chi verifica
   trova il clone fermo su `origin/main` e il lavoro sta tutto nell'app; chi corregge trova il ramo nato da `origin/main`.
