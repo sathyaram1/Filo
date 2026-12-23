@@ -1104,8 +1104,8 @@ test('riaperta dalla Cronologia, la chat racconta come fermata l’azione fermat
   // Riaperta, ogni azione ha la sua riga (#1294): il comando fatto e l'apertura fermata, mai raccontata come fatta.
   const righe = riaperta.locator('.dash-bubble-filo .dash-activity-row');
   await expect(righe.filter({ hasText: 'Comando eseguito' })).toHaveCount(1, { timeout: 10_000 });
-  await expect(righe.filter({ hasText: '🔒' })).toHaveCount(1);
-  await expect(righe.filter({ hasText: /^✓.*Aperta/ })).toHaveCount(0);
+  await expect(righe.filter({ has: riaperta.locator('.dash-activity-row-icon[data-icona="blocked"] svg') })).toHaveCount(1);
+  await expect(righe.filter({ hasText: /^\s*Aperta/ })).toHaveCount(0);
 
   await modelloFinto(app, { giri: [{ text: 'No, non l’ho aperta.' }] });
   await riaperta.locator('#input').fill('l’hai aperta la pagina?');
