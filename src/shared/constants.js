@@ -774,6 +774,8 @@
     // 'chiedi', 'niente'; `bluetoothAccesiPer` la scelta di un dispositivo solo, per indirizzo (in REPLACE_KEYS).
     bluetoothAccesi: 'collega',
     bluetoothAccesiPer: {},
+    // #2557 — la cronologia degli appunti: 'tutti' (anche le copie fatte negli altri programmi), 'filo', 'spenta'.
+    cronologiaAppunti: 'tutti',
     // Carta con l'anteprima della scheda al passaggio del puntatore sulla barra (#430). size: 'piccola' |
     // 'media' | 'grande' (le larghezze stanno in src/main/popup-anteprima.js). ritardoMs: l'attesa della prima carta,
     // perché attraversare la barra non ne accenda una (#430.1); poi, finché si resta sulle schede, passa subito.
