@@ -750,10 +750,11 @@ test('il messaggio della home sa di cosa si è parlato in chat oggi, anche in un
   expect(primo.map(testo).join('\n')).not.toContain('CONVERSAZIONI RECENTI');
 });
 
-// Un comando dato in chat (`oreFa` ore fa) il cui esito è lungo e contiene un codice, in testa o in fondo.
-const SEGRETO = 'Numero di pratica del conto: QX9PL4W7ZK2M. Non condividerlo.';
-async function seminaComando(app, { chat, oreFa, segretoInFondo = false }) {
-  await app.evaluate(async (_e, { ora, chat, oreFa, segretoInFondo, SEGRETO }) => {
+// Un comando dato in chat (`oreFa` ore fa) il cui esito è lungo e contiene un codice. Senza «Non condividerlo»: quella
+// frase lo farebbe togliere dal pavimento della privacy (#1891), e qui si prova la conferma sul codice che il modello ha.
+const CODICE = 'Numero di pratica del conto: QX9PL4W7ZK2M.';
+async function seminaComando(app, { chat, oreFa }) {
+  await app.evaluate(async (_e, { ora, chat, oreFa, CODICE }) => {
     const E = globalThis.SN_FILO_EVENTI;
     const T = E.TIPI;
     const ts = (piu) => new Date(ora - oreFa * 3600000 + piu).toISOString();
