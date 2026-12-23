@@ -351,8 +351,10 @@
       method: 'POST', headers: buildHeaders(k), body: payloadFor(tetto ? { ...b, max_tokens: tetto } : b, routing, b.model, own, { tools }), signal,
     }), { model: b.model, providerRouting: routing, tettoPagabile: true, tettoChiesto: b.max_tokens || null });
     const { reasoning: _omesso, ...senzaRagionamento } = body;
+    // L'ordine non cambia chi può servire: nella chiave farebbe ripagare lo stesso rifiuto a ogni sorpasso fra host.
+    const vincoli = routing && { ...routing, sort: undefined, order: undefined };
     const refusalKey = tools && body.reasoning
-      ? JSON.stringify([body.model, providerBlock(routing, body.model, { tools }), providerBlock(routing, body.model, { tools, ownKey: true })])
+      ? JSON.stringify([body.model, providerBlock(vincoli, body.model, { tools }), providerBlock(vincoli, body.model, { tools, ownKey: true })])
       : null;
     if (refusalKey) {
       if ((reasoningRefused.get(refusalKey) || 0) > Date.now()) return send(senzaRagionamento, apiKey);
