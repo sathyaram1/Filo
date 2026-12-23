@@ -158,7 +158,7 @@ dice blocco schermo
       'bat-modalita': SH_INIZIO + String.raw`dice blocco pmset
 pmset -g 2>/dev/null | grep -i 'powermode' | grezzo
 `,
-      'bat-salute': SH_INIZIO + String.raw`dice batteria 1
+      'bat-salute': SH_INIZIO + String.raw`dice blocco batteria
 ioreg -r -c AppleSmartBattery -d 1 2>/dev/null | grep -E '"(DesignCapacity|AppleRawMaxCapacity|NominalChargeCapacity|MaxCapacity|CycleCount)" =' | grezzo
 `,
       'bat-chiudi': SH_INIZIO + String.raw`A="$FILO_SIS_APP"
