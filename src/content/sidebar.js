@@ -2481,7 +2481,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       }
     }
 
-    const attesa = creaAttesa();
+    const attesa = creaAttesa(catena);
     vivo.attesa = attesa;
     let assistantEl = null;
 
