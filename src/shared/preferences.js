@@ -989,7 +989,9 @@
 
   // Il tasto destro a icone (#2555): un numero dentro i limiti, o il rifiuto col numero.
   function numeroMenuIcone(v, campo, etichetta) {
-    const n = Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    const n = /Ms$/.test(campo) ? millisecondiMenuIcone(v)
+      : Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    if (n && n.rifiuto) return n;
     if (!Number.isFinite(n)) return null;
     const [min, max] = global.SN_CONST.MENU_ICONE_LIMITI[campo];
     if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
