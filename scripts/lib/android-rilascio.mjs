@@ -128,7 +128,7 @@ async function carica(chiama, release, nome, dati, attendi) {
 }
 
 /** Perché questa versione non può uscire sopra quella pubblicata; '' se può. PURA. */
-export function perchéNo(scheda, pubblicata) {
+export function motivoDelNo(scheda, pubblicata) {
   if (!pubblicata) return '';
   if (scheda.firma !== pubblicata.firma) return `la chiave non è quella delle versioni uscite (${pubblicata.firma.slice(0, 16)}…): i telefoni rifiuterebbero l'aggiornamento. Rimetti quella giusta: npm run android:chiave -- --da <la copia>`;
   if (scheda.versione <= pubblicata.versione) return `è già uscita la ${pubblicata.versione}, questa è la ${scheda.versione}: una corsa più nuova è arrivata prima`;
@@ -141,7 +141,7 @@ export function perchéNo(scheda, pubblicata) {
  */
 export async function pubblica({ chiama, scheda, apk, istruzioni, attendi = pausa, log = console.log }) {
   const { release: prima, scheda: pubblicata } = await statoPubblicato(chiama);
-  const no = perchéNo(scheda, pubblicata);
+  const no = motivoDelNo(scheda, pubblicata);
   if (no) throw new Error(no);
   // Anteprima e mai «latest»: l'aggiornamento del PC e il sito scaricano la release più recente, che resta del PC.
   const campi = { name: `Filo per Android ${scheda.nome}`, body: paginaRelease(scheda, istruzioni), prerelease: true, make_latest: 'false' };
