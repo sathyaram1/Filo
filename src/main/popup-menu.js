@@ -387,9 +387,16 @@ function chiudi(s, { resta = false } = {}) {
   const win = s.win;
   if (win && !win.isDestroyed()) {
     // Si nasconde col vuoto già disegnato: nascosta col menu dentro, alla prossima comparsa lo rimostrerebbe per un istante.
-    invia(s, { n, html: '' });
+    const svuota = () => {
+      if (win.isDestroyed() || s.giro !== n) return;
+      invia(s, { n, html: '' });
+      if (win.isVisible()) s.tetto = setTimeout(() => { if (!s.aperto && s.giro === n) nascondi(s); }, TETTO_SVUOTA_MS);
+    };
     clearTimeout(s.tetto);
-    if (win.isVisible()) s.tetto = setTimeout(() => { if (!s.aperto && s.giro === n) nascondi(s); }, TETTO_SVUOTA_MS);
+    if (resta && win.isVisible()) {
+      s.tetto = setTimeout(svuota, disposizione().RESTA_MS);
+      if (win.isFocused() && s.parent && !s.parent.isDestroyed()) s.parent.focus();
+    } else svuota();
   }
   // Per ultimi: chi aspettava la chiusura può riaprire un menu, e non va svuotato.
   const dopo = s.dopo.splice(0);
