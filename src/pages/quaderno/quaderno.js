@@ -320,8 +320,8 @@
       okLabel: 'Cancella',
     }) : false;
     if (!ok) return;
-    const r = await send({ type: MSG.FILO_MEMORY_FOREVER, id: it.id });
-    esito(r && r.ok && r.cancellata ? 'Cancellata per sempre' : 'Non c\'era più: ecco com\'è adesso');
+    const r = it.diario ? await alDiario(it.id, 'per_sempre') : await send({ type: MSG.FILO_MEMORY_FOREVER, id: it.id });
+    esito(r && r.ok && r.cancellata ? 'Cancellata per sempre' : mancata(r));
     await carica();
   }
 
