@@ -612,7 +612,8 @@ async function main(argv) {
       verifyLocal = await import('./verify-local.mjs');
       const depTogli = { esegui, percorsi: P, verifica: (wt) => (existsSync(wt) ? verifyLocal.verdictForCurrentBranch(wt) : {}) };
       const salva = (q) => { s.pratiche[n] = q; store.scrivi(s); };
-      const falliti = p.fase === 'fuso' ? await apriDomandeDi(depTogli, p, { salva }) : await apriDerivatiDi(depTogli, p, { derivati: modoDerivati(p), salva });
+      const come = { derivati: modoDerivati(p), salva };
+      const falliti = p.fase === 'fuso' ? await apriTuttoDi(depTogli, p, come) : await apriDerivatiDi(depTogli, p, come);
       if (falliti) {
         throw new Error(`#${n} non tolta: ${falliti === 1 ? 'un rilievo o una domanda non si è aperta' : `${falliti} fra rilievi e domande non si sono aperti`}, e col worktree se ne andrebbe:\n${p.avvisi.filter((a) => /^(feedback non aperto|domanda per l’owner non aperta)/.test(a)).join('\n')}\nRiprova togli: quelli già aperti non si riaprono.`);
       }
