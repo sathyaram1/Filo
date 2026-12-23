@@ -527,41 +527,33 @@ function renderFeedbackRewards(rewards) {
   bodyEl.className = 'dash-recap-body dash-thanks-body';
   box.appendChild(bodyEl);
 
-  for (const r of rewards) {
-    const item = document.createElement('div');
-    item.className = 'dash-thanks-item';
-
-    const head = document.createElement('div');
-    head.className = 'dash-thanks-item-head';
-    const name = document.createElement('div');
-    name.className = 'dash-thanks-item-title';
-    const numTxt = r.num ? `#${r.num} ` : '';
-    name.textContent = `${numTxt}${r.name || 'Feedback risolto'}`;
-    head.appendChild(name);
-    item.appendChild(head);
-
-    const expl = document.createElement('div');
-    expl.className = 'dash-thanks-item-body';
-    expl.textContent = (r.explanation && String(r.explanation).trim())
-      || (r.status === 'closed' ? 'L’abbiamo chiuso senza modifiche.' : 'È stato sistemato: provalo e dicci com’è andata.');
-    item.appendChild(expl);
-
-    bodyEl.appendChild(item);
-  }
-
   const footer = document.createElement('div');
   footer.className = 'dash-recap-footer';
   const doneBtn = document.createElement('button');
   doneBtn.type = 'button';
   doneBtn.className = 'dash-recap-btn dash-recap-done';
-  // Archiviate e doppioni soltanto: il congedo non festeggia.
-  doneBtn.textContent = nessunaRisolta ? 'Va bene' : 'Fantastico!';
+  doneBtn.textContent = 'Fatto';
   doneBtn.addEventListener('click', close);
   footer.append(doneBtn);
+
+  // Un tasto pieno per volta: dove c'è «Provalo» o «Invia» il congedo è la X.
+  const cambiata = () => { footer.hidden = !!bodyEl.querySelector('.dash-recap-done'); };
+  const finita = () => { if (bodyEl.children.length) cambiata(); else close(); };
+  for (const r of rewards) bodyEl.appendChild(voceRisolta(r, { sola: rewards.length === 1, cambiata, finita }));
+  cambiata();
   box.appendChild(footer);
 
+  box.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('textarea')) return;
+    const item = e.target.closest('.dash-thanks-item') || (bodyEl.children.length === 1 ? bodyEl.firstElementChild : null);
+    if (!item) return;
+    e.preventDefault();
+    e.stopPropagation();
+    item.apriMenu(e.clientX, e.clientY);
+  });
+
   document.body.appendChild(overlay);
-  doneBtn.focus();
+  (footer.hidden ? bodyEl.querySelector('.dash-recap-done') : doneBtn).focus();
 }
 
 // Aperta dal tasto destro sull'avviso di un sito pericoloso (#813.5): la domanda su quel sito parte da sola, il falso
