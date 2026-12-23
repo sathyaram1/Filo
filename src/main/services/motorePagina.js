@@ -661,5 +661,5 @@ async function sgombra(wc, { giri = 3 } = {}) {
 }
 
 module.exports = {
-  leggi, tratti, clicca, scrivi, scorri, aspetta, coperture, sgombra, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
+  leggi, tratti, clicca, esporta, scrivi, scorri, aspetta, coperture, sgombra, motoreNellaPagina, PEZZO, ATTESA_MAX_MS,
 };
