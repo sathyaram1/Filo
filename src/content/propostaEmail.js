@@ -457,12 +457,18 @@
   }
 
   chrome.runtime.onMessage.addListener((m) => {
-    if (!m || m.type !== T_RIEMPI || typeof m.email !== 'string' || !m.email) return;
+    if (!m || m.type !== T_RIEMPI || !Array.isArray(m.valori) || typeof m.valori[0] !== 'string' || !m.valori[0]) return;
     const s = [corrente, ultimo].find((x) => x && x.dati.campo === m.campo);
     if (!s || !s.el.isConnected) return;
-    riempi(s.el, m.email);
-    s.dati.digitato = String(s.el.value || '');
+    riempi(s, m.valori, Array.isArray(m.poi) ? m.poi : []);
   });
+
+  // Il tasto destro sul campo: la proposta torna anche dopo Esc.
+  function apri(el) {
+    if (attivo() !== el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
+    if (corrente && corrente.el === el) corrente.dalUtente = true;
+    entra(el, 'clic');
+  }
 
   // Nei riquadri il content script arriva al primo gesto, a campo già preso; nella pagina, dopo un autofocus.
   try {
