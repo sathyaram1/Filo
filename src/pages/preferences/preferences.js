@@ -648,8 +648,273 @@
       if (Tokens) for (const name of Tokens.names()) Token.renderTokenRow(name);
       persist();
     });
-    for (const parte of CAMPI) parte.ascolta();
-    Token.ascolta();
+    $('textScale').addEventListener('change', () => {
+      Bootstrap.applyTextScale(parseFloat($('textScale').value) || 1);
+      persist();
+    });
+    $('showHomeMessage').addEventListener('change', persist);
+    $('doppioCtrlAcceso').addEventListener('change', persist);
+    for (const n of document.querySelectorAll('.tasto-ctrl')) n.textContent = window.SN_TASTI ? window.SN_TASTI.etichetta('Ctrl') : 'Ctrl';
+    for (const id of ['homeSisOra', 'homeSisBatteria', 'homeSisRete', 'homeSisBluetooth', 'homeSisVolume']) $(id).addEventListener('change', persist);
+    $('tabPreviewEnabled').addEventListener('change', () => {
+      $('tabPreviewSize').disabled = !$('tabPreviewEnabled').checked;
+      persist();
+    });
+    $('tabPreviewSize').addEventListener('change', persist);
+    // #2376 — il nome del tasto lo dà SN_TASTI: su Mac resta Control, perché Cmd+Tab lì cambia applicazione.
+    {
+      const T = window.SN_TASTI;
+      const tab = T.etichettaSchedaVicina('dopo');
+      for (const n of document.querySelectorAll('.titolo-ctrl-tab')) n.textContent = tab;
+      const scritte = {
+        recenti: 'Torna alla scheda usata prima; tenendo premuto scegli fra le recenti',
+        barra: `Passa alla scheda dopo nella barra, come ${T.etichettaSchedaInBarra('dopo')}`,
+        spento: 'Non fa niente: il tasto resta ai siti e alle pagine',
+      };
+      for (const o of $('ctrlTabModo').options) o.textContent = scritte[o.value] || o.value;
+    }
+    $('ctrlTabModo').addEventListener('change', persist);
+    $('autoArchiveEnabled').addEventListener('change', persist);
+    $('autoArchiveOnClose').addEventListener('change', persist);
+    $('autoArchiveIdleHours').addEventListener('change', persist);
+    $('autoArchiveIdleHours').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    // Al blur riallinea il campo al valore realmente salvato (clampato), così
+    // un numero fuori scala non resta a schermo a mentire sul valore in uso.
+    $('autoArchiveIdleHours').addEventListener('blur', canonAutoArchiveIdle);
+    $('riassuntoSchede').addEventListener('change', persist);
+    $('pagineAlModello').addEventListener('change', persist);
+    $('terminalEnabled').addEventListener('change', persist);
+    $('schermoGuarda').addEventListener('change', persist);
+    $('schermoFotoAssistente').addEventListener('change', persist);
+    $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('altreAppEnabled').addEventListener('change', persist);
+    $('aggiornamentiAutomatici').addEventListener('change', persist);
+    // Spenta la proposta, «anche in incognito» non ha niente da aggiungere.
+    $('propostaEmailAttiva').addEventListener('change', () => {
+      $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
+      persist();
+    });
+    $('propostaEmailIncognito').addEventListener('change', persist);
+    // Spento, quello già tenuto se ne va (lo cancella il main): il conto accanto al tasto lo deve dire.
+    for (const id of ['testoCampiAttivo', 'testoCampiGiorni']) {
+      $(id).addEventListener('change', async () => {
+        $('testoCampiGiorni').disabled = !$('testoCampiAttivo').checked;
+        await persist();
+        setTimeout(() => window.SN_PREF_TESTO_CAMPI?.aggiorna(), 300);
+      });
+    }
+    $('contestoSoglia').addEventListener('input', stimaSoglia);
+    for (const id of ['contestoBudget', 'contestoEsito']) $(id).addEventListener('input', stimaBudget);
+    for (const id of ['contestoMemoria', 'contestoIndice']) $(id).addEventListener('input', stimaMemoria);
+    for (const id of window.SN_FILO_CONTESTO.NUMERI_DEI_TETTI.map(window.SN_FILO_CONTESTO.campoDelTetto)) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonContesto);
+    }
+    $('contestoCache').addEventListener('change', persist);
+    for (const [, id] of CAMPI_LUNGHEZZA) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonLunghezza);
+    }
+    $('corsiaSoglia').addEventListener('change', persist);
+    $('corsiaSoglia').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    $('corsiaSoglia').addEventListener('blur', canonCorsia);
+    $('avvisoCreditiAttivo').addEventListener('change', persist);
+    $('spiegaAnticipata').addEventListener('change', persist);
+    $('precaricoVisibili').addEventListener('change', persist);
+    $('feedbackRilettura').addEventListener('change', persist);
+    $('aiutoCommenti').addEventListener('change', persist);
+    $('rifiutoModello').addEventListener('change', persist);
+    $('creaImmagini').addEventListener('change', persist);
+    $('strumentiSviluppo').addEventListener('change', persist);
+    $('editorCodicePredefinito').addEventListener('change', persist);
+    {
+      const [f, scorciatoia] = window.SN_TASTI.etichetteStrumentiSviluppo();
+      $('strumentiSviluppoRiga').title = `Sui siti, ${f}, ${scorciatoia} e «Ispeziona» nel tasto destro aprono gli strumenti per sviluppatori. `
+        + `Mai sulle pagine di Filo.\n\n${window.SN_CONST.RISCHIO_STRUMENTI_SVILUPPO}`;
+    }
+    $('traduzioneNascoste').addEventListener('change', persist);
+    $('letturaPagineAccessi').addEventListener('change', persist);
+    $('bluetoothSondaggio').addEventListener('change', persist);
+    $('bluetoothSondaggioFuori').addEventListener('change', persist);
+    $('bluetoothAccesi').addEventListener('change', persist);
+    $('filoParlaDownload').addEventListener('change', persist);
+    $('dimenticaSitoDopo').addEventListener('change', persist);
+    $('descriviImmagini').addEventListener('change', persist);
+    $('contatoriAttivi').addEventListener('change', persist);
+    for (const [, id] of INTERRUTTORI) $(id).addEventListener('change', persist);
+    $('correttoreModello').addEventListener('change', persist);
+    $('correttoreRipetizioni').addEventListener('change', persist);
+    $('correttoreSegnaposti').addEventListener('change', persist);
+    $('correttoreSegnapostiWeb').addEventListener('change', persist);
+    for (const [campo, id] of Object.entries(CAMPI_TEMPI_CORRETTORE)) {
+      $(id).addEventListener('change', persist);
+      // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
+      $(id).addEventListener('blur', () => { $(id).value = String(tempiCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
+    }
+    $('correttoreAutomatica').addEventListener('change', persist);
+    for (const [campo, id] of Object.entries(CAMPI_SOGLIE_CORRETTORE)) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(soglieCorrettore({ correttore: { [campo]: $(id).value } })[campo]); });
+    }
+    for (const [, id] of CAMPI_CREDITI) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('blur', canonCrediti);
+    }
+    segnapostiContesto();
+    $('terminalShell').addEventListener('change', persist);
+    $('barraSpinta').addEventListener('change', persist);
+    $('barraStriscia').addEventListener('change', persist);
+    $('barraSchede').addEventListener('change', persist);
+    $('barraBloccata').addEventListener('change', persist);
+    for (const [id, campo] of [['barraAttesa', 'attesaMs'], ['barraUscita', 'uscitaMs']]) {
+      $(id).addEventListener('change', persist);
+      // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
+    }
+    // I limiti del campo e della sua etichetta sono quelli che l'app rispetta: si leggono, non si riscrivono. La frase
+    // sta nella pagina, qui si mettono solo i numeri (#2876.3).
+    const limitiDelCampo = (id, [min, max]) => {
+      $(id).min = String(min);
+      $(id).max = String(max);
+      for (const el of document.querySelectorAll(`label[for="${id}"] [data-limite]`)) el.textContent = cifre(el.dataset.limite === 'max' ? max : min);
+    };
+    for (const [id, campo] of [['menuIconeIcona', 'icona'], ['menuIconeColonne', 'colonne'], ['menuIconeAnteprima', 'anteprimaMs']]) {
+      limitiDelCampo(id, window.SN_CONST.MENU_ICONE_LIMITI[campo]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniMenuIcone({ [campo]: $(id).value })[campo]); });
+    }
+    $('menuIconeNome').addEventListener('change', persist);
+    $('menuIconeChiusura').addEventListener('change', persist);
+    $('menuIconeOrdineUso').addEventListener('change', persist);
+    $('menuIconeAzzera').addEventListener('click', azzeraUsiIcone);
+    limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
+    $('menuRigheSelezione').addEventListener('change', persist);
+    $('menuRigheSelezione').addEventListener('blur', () => { $('menuRigheSelezione').value = String(window.SN_CONST.righeSelezione($('menuRigheSelezione').value)); });
+    const T = window.SN_TASTIERA_SCHERMO;
+    for (const [id, campo, limiti] of [['tastieraTasto', 'tasto', T.TASTO], ['tastieraOpacita', 'opacita', T.OPACITA]]) {
+      limitiDelCampo(id, [limiti.min, limiti.max]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniTastiera({ [campo]: $(id).value })[campo]); });
+    }
+    $('tastieraDisposizione').addEventListener('change', persist);
+    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
+    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniPannelloDestro({ [campo]: $(id).value })[campo]); });
+    }
+    $('avvisoSchermoPienoDurata').addEventListener('change', persist);
+    $('avvisoSchermoPienoDurata').addEventListener('blur', () => {
+      $('avvisoSchermoPienoDurata').value = String(opzioniAvvisoSchermoPieno({ durataMs: $('avvisoSchermoPienoDurata').value }).durataMs);
+    });
+    limitiDelCampo('zoomRiquadroDurata', window.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs);
+    $('zoomRiquadroDurata').addEventListener('change', persist);
+    $('zoomRiquadroDurata').addEventListener('blur', () => {
+      $('zoomRiquadroDurata').value = String(opzioniZoomPagina({ riquadroMs: $('zoomRiquadroDurata').value }).riquadroMs);
+    });
+    for (const [id, chiave] of [['osservaAttesa', 'attesaMs'], ['osservaTurniOra', 'turniOra']]) {
+      limitiDelCampo(id, window.SN_CONST.OSSERVA_LIMITI[chiave]);
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(opzioniOsserva({ [chiave]: $(id).value })[chiave]); });
+    }
+    for (const id of ['doppioToccoSoglia', 'doppioCtrlSoglia', 'ricercaFiloPausa', 'tabPreviewRitardo', 'ctrlTabElenco']) {
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => { $(id).value = String(valoreDelCampo(CAMPO_DI[id])); });
+    }
+    $('doppioToccoAggiungi').addEventListener('click', () => { aggiungiLettera().catch(() => {}); });
+    for (const id of ['doppioToccoNuova', 'doppioToccoDove']) {
+      $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); aggiungiLettera().catch(() => {}); } });
+    }
+    $('aggiornamentiInstalla').addEventListener('change', persist);
+    $('aggiornamentiOgniOre').addEventListener('change', persist);
+
+    // Lettura ad alta voce: la lista voci può popolarsi in ritardo.
+    if (ttsSupported() && typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', () => populateVoices());
+    }
+    $('ttsVoice').addEventListener('change', persist);
+    $('ttsRate').addEventListener('input', (e) => {
+      $('ttsRateVal').textContent = (parseFloat($('ttsRate').value) || 1).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '×';
+      caselle.cambiato('pref', e);
+    });
+    $('ttsPitch').addEventListener('input', (e) => {
+      $('ttsPitchVal').textContent = (parseFloat($('ttsPitch').value) || 1).toLocaleString('it-IT', { useGrouping: true, minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      caselle.cambiato('pref', e);
+    });
+    $('ttsPreview').addEventListener('click', previewTts);
+    $('ttsModelPreview').addEventListener('click', previewModelVoice);
+    $('ttsModelVoice').addEventListener('change', () => {
+      syncCustomVoiceField();
+      if ($('ttsModelVoice').value === CUSTOM_VOICE) $('ttsModelVoiceCustom').focus();
+      else persist();
+    });
+    $('ttsModelVoiceCustom').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    $('ttsModelVoiceCustom').addEventListener('change', persist);
+
+    $('notifDuration').addEventListener('change', persist);
+    $('notifDuration').addEventListener('input', (e) => caselle.cambiato('pref', e));
+    $('notifDuration').addEventListener('blur', canonNotifDuration);
+    $('notifSoundEnabled').addEventListener('change', persist);
+    $('notifSound').addEventListener('change', persist);
+    $('notifSoundVolume').addEventListener('input', () => mostraVolume('notifSoundVolume'));
+    $('notifSoundVolume').addEventListener('change', persist);
+    $('dictationAutoSend').addEventListener('change', persist);
+    $('dictationRipulisci').addEventListener('change', persist);
+    for (const id of ['dictationSilence', 'dictationCancel']) {
+      $(id).addEventListener('input', (e) => { scriviTempiVoce(); caselle.cambiato('pref', e); });
+    }
+    $('notifSoundPreview').addEventListener('click', previewNotifSound);
+
+    $('timerRingtone').addEventListener('change', persist);
+    $('timerRingtoneVolume').addEventListener('input', () => mostraVolume('timerRingtoneVolume'));
+    $('timerRingtoneVolume').addEventListener('change', persist);
+    $('timerRingtonePreview').addEventListener('click', previewRingtone);
+    // #1289, #1267 — le durate di Avanzate: vuoto vale «in proporzione», fuori scala torna al limite all'uscita.
+    for (const id of ['notifBreviSec', 'notifPulsanteSec']) {
+      $(id).addEventListener('input', (e) => { esempiDaiCampi(); caselle.cambiato('pref', e); });
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        const v = window.SN_AVVISI.secondiPropri($(id).value);
+        $(id).value = v === null ? '' : String(v);
+      });
+    }
+    $('notifDuration').addEventListener('input', esempiDaiCampi);
+    for (const [id, campo] of [['suoneriaMinuti', 'minuti'], ['suoneriaBipMinuti', 'bipMinuti']]) {
+      $(id).addEventListener('input', (e) => caselle.cambiato('pref', e));
+      $(id).addEventListener('change', persist);
+      $(id).addEventListener('blur', () => {
+        $(id).value = String(SuoneriaTempi.durate({ suoneriaDurata: { [campo]: $(id).value } })[campo]);
+      });
+    }
+
+    // Scrivere a mano riallinea la select su «Personalizzato».
+    $('agentStylePreset').addEventListener('change', () => {
+      const key = $('agentStylePreset').value;
+      if (key !== CUSTOM_KEY) {
+        const preset = AGENT_STYLE_PRESETS.find((p) => p.key === key);
+        $('agentStyleText').value = preset ? preset.text : '';
+        syncStyleNote();
+      } else {
+        $('agentStyleText').focus();
+      }
+      persist();
+    });
+    $('agentStyleText').addEventListener('input', (e) => {
+      syncPresetSelect();
+      if (syncStyleNote()) caselle.cambiato('pref', e);
+    });
+    // Uscendo dal campo si vede quello che è stato salvato, non un testo con
+    // dentro caratteri invisibili o righe vuote in più (gli spazi ai bordi no).
+    $('agentStyleText').addEventListener('change', () => {
+      const leggibile = currentStyleText();
+      if ($('agentStyleText').value.trim() !== leggibile) $('agentStyleText').value = leggibile;
+      mostraTuttoLoStile();
+    });
+    window.addEventListener('resize', mostraTuttoLoStile);
+
+    $('resetAllTokens').addEventListener('click', resetAllTokens);
 
     const resetTabColorBtn = $('resetAllTabColor');
     if (resetTabColorBtn) resetTabColorBtn.addEventListener('click', ColoreSchede.azzeraTutti);
