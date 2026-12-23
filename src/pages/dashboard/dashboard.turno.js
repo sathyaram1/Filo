@@ -363,7 +363,7 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     // Le azioni fatte PRIMA del guasto sono successe davvero: restano nello
     // storico, così un «Riprova» riparte sapendo che quel timer c'è già
     // invece di avviarne un secondo.
-    if (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length)) {
+    if (!cancellate.has(msg.chatId) && (rispostaPrima || (Array.isArray(r?.actions) && r.actions.length))) {
       threadHistory.push({
         role: 'filo', text: rispostaPrima, actions: Array.isArray(r?.actions) ? r.actions : [], interrotto: true,
         ...(Array.isArray(r?.linkDaConfermare) && r.linkDaConfermare.length ? { linkDaConfermare: r.linkDaConfermare } : {}),
