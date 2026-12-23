@@ -128,7 +128,7 @@ export function portaCommit({ root, sha = [], aMeta = '' } = {}) {
   }
   const portati = giaPortati(g, 'HEAD');
   const daPortare = chiesti.filter((c) => !portati.has(c) && !g(['merge-base', '--is-ancestor', c, 'HEAD']).ok);
-  if (!daPortare.length) return si(...righe, `Nessun commit da portare: "${ramo}" ${chiesti.length ? 'li ha già' : 'ha già tutto'}.`);
+  if (!daPortare.length) return si(...righe, `Nessun commit da portare: "${ramo}" ${chiesti.length ? 'li ha già' : 'ha già tutto il lavoro nato qui'}.`);
   const fermo = finisci(g, root, g(['cherry-pick', '-x', '--keep-redundant-commits', ...daPortare]));
   if (fermo) return no(...righe, ...fermo.righe);
   return si(...righe, `Portati su "${ramo}": ${corti(daPortare)}. Punta ${g(['rev-parse', '--short=12', 'HEAD']).out}.`);
