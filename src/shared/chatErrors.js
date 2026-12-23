@@ -170,7 +170,7 @@
     `\\b(?:model|endpoint|provider|deployment|host)\\b[^.:;]{0,60}?${NON} (?:process|handle|read|see|view|understand) ${ANNUNCIO}${TIPO}\\b${NOMI}${FINE}`,
     `can ?not (?:process|handle|read) ((?:image|audio|video|pdf) files|images|videos|pdfs|files|documents)${FINE}`,
     `(?:^|[.:;,!?("'\`\\\\n{\\[/]\\s*|\\b(?:input|any|and|or|that|but|because|since|as|sorry|currently|with|model)\\s+)(?:input )?${TIPO}\\b${NOMI} (?:is|are)(?: currently| yet)? (?:not (?:currently |yet )?(?:supported|accepted)${FINE}|only supported${AL_MODELLO})`,
-    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[^."{}]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
+    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
       // Il formato che ogni modello capace legge vale per il tipo intero.
       + '|\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)',
   ].map((r) => new RegExp(r, 'i'));
