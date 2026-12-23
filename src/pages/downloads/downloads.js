@@ -12,6 +12,14 @@
   function $(id) { return document.getElementById(id); }
 
   let items = [];
+  // Ogni elenco che arriva passa da qui, anche quello di una risposta: uno partito prima di una rilettura già applicata
+  // non la riscrive (#2307.1). Una risposta senza elenco lascia quello che c'è.
+  const ELENCO = window.SN_ELENCO_SCARICAMENTI;
+  const statoElenco = ELENCO.crea();
+  function applica(res) {
+    if (res && Array.isArray(res.items) && ELENCO.lista(statoElenco, res)) items = Array.from(statoElenco.voci.values());
+    render();
+  }
 
   const ACTIVE = new Set(['progressing', 'paused']);
   const isActive = (r) => r && ACTIVE.has(r.state);
@@ -74,9 +82,7 @@
 
   // Una sola implementazione delle azioni, condivisa da bottoni e menu.
   async function reload() {
-    const r = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST });
-    items = (r && r.items) || [];
-    render();
+    applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST }));
   }
 
   // Il file di uno scaricamento concluso può sparire dopo (spostato, rinominato,
@@ -103,8 +109,7 @@
   // che offre la barra in alto: chi ha chiuso l'avviso la ritrova qui.
   async function confirmExe(r, allow) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_CONFIRM, id: r.id, allow: !!allow });
-    items = (res && res.items) || items;
-    render();
+    applica(res);
     // Due clic di fretta sulla stessa voce: la seconda risposta non ha più
     // niente a cui rispondere, e dirlo è meglio che confermare due volte.
     if (res && res.ok === false) { flash(res.error || 'Risposta non registrata'); return; }
@@ -146,14 +151,11 @@
   // #1287 — uno scaricamento fallito riparte nella stessa riga, dallo stesso indirizzo.
   async function riprova(r) {
     const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RIPROVA, id: r.id });
-    if (res && res.items) items = res.items;
-    render();
+    applica(res);
     if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
   async function removeItem(r) {
-    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id });
-    items = (res && res.items) || items.filter((x) => x.id !== r.id);
-    render();
+    applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id }));
   }
   async function pause(r) {
     await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_PAUSE, id: r.id });
@@ -461,9 +463,7 @@
         ? await window.SN_CONFIRM_UI.confirm({ title: 'Svuota elenco', text, okLabel: 'Svuota' })
         : window.confirm(text);
       if (!ok) return;
-      const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_CLEAR });
-      items = (res && res.items) || [];
-      render();
+      applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_CLEAR }));
     });
 
     // Tornando qui dopo aver spostato o cancellato i file da fuori la lista va riletta: nessun
