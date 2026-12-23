@@ -78,7 +78,7 @@ test('ciò che manca si dice per nome, una volta sola', () => {
 });
 
 test('la pausa fra i lanci cresce e si ferma a mezzo minuto', () => {
-  assert.deepEqual([1, 2, 6, 40].map(pausaPrimaDi), [5000, 10000, 30000, 30000]);
+  assert.deepEqual([1, 2, 6, 40].map((n) => pausaDopo(n)), [5000, 10000, 30000, 30000]);
 });
 
 test('senza un telefono pronto la prova dice cosa fare', () => {
