@@ -66,7 +66,7 @@ test('un pannello che si può riprovare, fallito dopo l’OK: a «fatto?» il mo
     await expect(elimina).toBeVisible({ timeout: 10_000 });
     await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
     await elimina.click();
-    await daiOK(page, 'danger');
+    await daiOK(page, 'danger', 'conferma');
     await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBe(3);
     const domanda = await chiediSeFatto(app, page);
     expect(domanda).toMatch(/L'utente ha dato l'OK[\s\S]*NON riuscita: Svuotare l'archivio[^\n]*\(perché: l’archivio è rimasto com’era[\s\S]*La conferma non è più in attesa/);
