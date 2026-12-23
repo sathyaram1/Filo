@@ -48,6 +48,8 @@ test('un modello che si paga a immagine: costo della sua qualità a 1K, attesa e
   assert.equal(veloce.usd, 0.01125);
   assert.equal(veloce.breve, '≈ 0,011 $ · 5-8 s');
   assert.match(veloce.testo, /Con 30 immagini, circa 0,34 \$ al mese\. Ognuna arriva in 5-8 s\./);
+  assert.equal(veloce.attesa, '5-8 s');
+  assert.equal(S.alMese(veloce, S.IMMAGINI_AL_MESE), 'circa 0,34 $ al mese');
   assert.equal(S.valuta(A.IMAGE_GEN, 'flux-alta', REGISTRO, ctx).usd, 0.0225);
   assert.match(S.confronto(A.IMAGE_GEN, { ref: 'flux-alta', registry: REGISTRO }, { ref: 'flux-veloce', registry: REGISTRO }, ctx), /^Costa di più .*circa 2 volte/);
 });
