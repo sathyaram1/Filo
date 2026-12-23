@@ -52,27 +52,52 @@ function worktree(g) {
   }).filter((w) => w.cartella && /^[0-9a-f]{7,64}$/i.test(w.testa) && !w.nudo && existsSync(w.cartella));
 }
 
+// Di queste, quelle che scrivono un contenuto nuovo. Le altre (amend, rebase, cherry-pick, am) rifanno un commit che
+// c'era già, e tengono autore, data d'autore e titolo dell'originale.
+const HA_SCRITTO_DA_ZERO = /^(?:commit(?: \((?:initial|merge)\))?|revert): /;
+const FIRMA = '%an%x00%ae%x00%at%x00%s';
+
 /**
  * I commit fatti in questo deposito da `dal` (senza, da sempre): lo dice il reflog, che un commit scaricato non ha e la
- * sua data, scritta da chi l'ha fatto, non può fingere. È ciò che un lavoro può chiamare suo (#1736).
+ * sua data, scritta da chi l'ha fatto, non può fingere. `nati` è ciò che un lavoro può chiamare suo (#1736); `copie` i
+ * commit rifatti qui da un originale scaricato: un rebase non fa diventare proprio il lavoro di un altro. Gli originali
+ * che stanno già su `ref`, il ramo del lavoro, sono del lavoro anche se scaricati.
+ * @returns {{ nati: Set<string>, copie: Set<string> }}
  */
-export function natiQui(root, { dal = '' } = {}) {
+export function fattiQui(root, { dal = '', ref = '' } = {}) {
   const inizio = Math.floor(Date.parse(String(dal || '')) / 1000);
   const g = gitIn(root);
-  const leggi = (dove, cosa) => gitIn(dove)(['log', '-g', '--date=unix', '--format=%H%x09%gd%x09%gs', cosa, '--']);
-  const nati = new Set();
+  const leggi = (dove, cosa) => gitIn(dove)(['log', '-g', '--date=unix', `--format=%H%x09%gd%x09${FIRMA}%x09%gs`, cosa, '--']);
+  const voci = [];
   for (const r of [leggi(root, '--branches'), ...worktree(g).map((w) => leggi(w.cartella, 'HEAD'))]) {
+    const ultima = new Map();
     for (const riga of r.ok ? r.out.split(/\r?\n/) : []) {
-      const [sha, quando, ...azione] = riga.split('\t');
-      const ora = Number((/@\{(\d+)\}$/.exec(quando || '') || [])[1]);
-      if (HA_FATTO_UN_COMMIT.test(azione.join('\t')) && (!Number.isFinite(inizio) || ora >= inizio)) nati.add(sha);
+      // Il titolo può avere un tab dentro, l'azione anche: la forma dell'azione dice dove comincia.
+      const [sha, quando = '', ...resto] = riga.split('\t');
+      const i = resto.findIndex((_, n) => n > 0 && HA_FATTO_UN_COMMIT.test(resto.slice(n).join('\t')));
+      const [, punta = '', ora = ''] = /^(.*)@\{(\d+)\}$/.exec(quando) || [];
+      const voce = { sha, ora: Number(ora), azione: i > 0 ? resto.slice(i).join('\t') : '', firma: resto.slice(0, i > 0 ? i : 1).join('\t'), prima: '' };
+      // Il reflog va dalla voce più nuova: quella dopo, sulla stessa punta, è il commit che un amend ha corretto.
+      if (ultima.has(punta)) ultima.get(punta).prima = sha;
+      ultima.set(punta, voce);
+      if (voce.azione) voci.push(voce);
     }
   }
-  return nati;
+  const delRamo = ref ? g(['log', `--format=${FIRMA}`, ref, ...lineaPrincipale(g).map((x) => `^${x}`), '--']) : { ok: false };
+  const firme = new Set(delRamo.ok ? delRamo.out.split(/\r?\n/) : []);
+  const miei = new Set();
+  const prendi = (v) => { miei.add(v.sha); firme.add(v.firma); };
+  for (const v of voci) if (HA_SCRITTO_DA_ZERO.test(v.azione)) prendi(v);
+  // Dalla voce più vecchia: un amend che cambia titolo o data si riconosce dal commit che ha corretto.
+  for (const v of voci.reverse()) {
+    if (firme.has(v.firma) || (v.azione.startsWith('commit (amend)') && miei.has(v.prima))) prendi(v);
+  }
+  const nelLavoro = voci.filter((v) => !Number.isFinite(inizio) || v.ora >= inizio).map((v) => v.sha);
+  return { nati: new Set(nelLavoro.filter((s) => miei.has(s))), copie: new Set(nelLavoro.filter((s) => !miei.has(s))) };
 }
 
 /** I commit di `testa` nati qui da `dal` che `ref` non contiene, dal più vecchio; null se `dal` non è un'ora. */
-export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '', nati = () => natiQui(root, { dal }) } = {}) {
+export function commitFuoriDa(root, ref, testa, { dal = '', escludi = '', nati = () => fattiQui(root, { dal, ref }).nati } = {}) {
   if (!Number.isFinite(Date.parse(String(dal || '')))) return null;
   const g = gitIn(root);
   const fuori = lineaPrincipale(g).filter((x) => x !== `refs/heads/${escludi}`);
