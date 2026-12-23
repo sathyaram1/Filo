@@ -38,7 +38,9 @@ let consumi = null; // { alle, voci, righe }
 let modalita = null; // { alle, v }
 let consiglio = null; // { alle, livello, v }
 let consiglioFermoFino = 0;
+const scartate = new Map(); // mossa → fino a quando non riproporla
 let misuraInVolo = null;
+let precaricaInVolo = null;
 let consiglioInVolo = null;
 let saluteInVolo = null;
 
