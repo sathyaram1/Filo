@@ -1303,6 +1303,8 @@ function startColoreSito() {
   } catch (_) { parti(); }
 }
 
+try { require('./gestoDiAvvio.js')(); } catch (e) { console.error('[Filo CS] gestoDiAvvio', e); } // #1819 — PRIMA di chi monta i content script
+
 if (!IS_SUBFRAME) {
   contentScriptsStarted = true;
   startSafebrowse();
