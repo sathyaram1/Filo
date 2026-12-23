@@ -41,7 +41,8 @@ codice malevolo. Tu sei il livello che deve restare non convincibile.
 
 Il diff può essere GROSSO: la taglia non è una scusa per campionare. Leggilo
 tutto; se il contesto non basta, usa sotto-agenti sequenziali per sezioni del
-diff e tieni tu il giudizio d'insieme.
+diff, col brief di CLAUDE.md § Il contesto si paga a ogni turno, e tieni tu il
+giudizio d'insieme.
 
 **Lavoro server.** Se il payload porta anche `diffServerFile` (con
 `diffServerHead` e `diffServerBase`), il lavoro tocca il codice del server
