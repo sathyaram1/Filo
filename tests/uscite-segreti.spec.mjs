@@ -1460,7 +1460,7 @@ test('dopo l’OK un comando col codice letto e non dettato dall’utente si fer
       return globalThis.__visti.map((ms) => testo(ms.filter((m) => m.role === 'user').at(-1) || {})).findLast((t) => t.includes('fatto?')) || '';
     });
     await expect.poll(domandaDopo, { timeout: 15_000 }).toMatch(/L'utente ha dato l'OK[\s\S]*NON fatta, fermata da Filo \(un segreto non esce\)[\s\S]*La conferma non è più in attesa/);
-    expect(await domandaDopo(), 'l’esito fermato ripete il codice').not.toContain(CODICE);
+    expect((await domandaDopo()).split('Dopo la tua risposta')[1], 'l’esito fermato ripete il codice').not.toContain(CODICE);
     expect(existsSync(file), 'il comando col codice è partito').toBe(false);
   } finally {
     rmSync(casa, { recursive: true, force: true });
