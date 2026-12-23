@@ -168,7 +168,8 @@ async function filoHandler(request, { diretti = false } = {}) {
       if (diretti) {
         headers.delete('content-length');
         const riscritta = fileDiretti.riscrivi(await res.text(), url.href, misure.richiesta);
-        const { html, impronte } = fileDiretti.incorpora(riscritta, url.href);
+        const { html: conDentro, impronte } = fileDiretti.incorpora(riscritta, url.href);
+        const html = fileDiretti.unisci(conDentro);
         if (impronte.length) headers.set('Content-Security-Policy', FILO_PAGE_CSP.replace("script-src 'self'", `script-src 'self' ${impronte.join(' ')}`));
         return new Response(html, { status: res.status, statusText: res.statusText, headers });
       }

@@ -6,6 +6,9 @@ const fs = require('node:fs');
 const { createHash } = require('node:crypto');
 const path = require('node:path');
 
+const Insieme = require('./scriptInsieme');
+const cartellaInsieme = () => path.join(require('electron').app.getPath('userData'), 'pagine-insieme');
+
 const SCHEMA = 'filo-file';
 const SRC = path.join(__dirname, '..');
 
@@ -44,8 +47,10 @@ function registra(protocollo) {
   if (typeof protocollo?.registerSource !== 'function') return false;
   try {
     if (protocollo.isProtocolHandled(SCHEMA)) return true;
+    const tutte = [...rotte(), [Insieme.HOST, cartellaInsieme()]];
+    fs.mkdirSync(cartellaInsieme(), { recursive: true });
     protocollo.registerSource(SCHEMA, {
-      routes: [...rotte()].map(([dove, root]) => {
+      routes: tutte.map(([dove, root]) => {
         const [host, pezzo] = dove.split('/');
         return { match: { host, ...(pezzo ? { path: `/${pezzo}/` } : {}) }, source: { type: 'directory', root, index: '', headers: INTESTAZIONI } };
       }),
@@ -131,4 +136,6 @@ function incorpora(html, pagina) {
   return { html: nuovo, impronte };
 }
 
-module.exports = { SCHEMA, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };
+const unisci = (html) => Insieme.unisci(html, { fileDi, cartella: cartellaInsieme(), schema: SCHEMA });
+
+module.exports = { SCHEMA, unisci, SENZA_FILE_DIRETTI, FUORI, privilegi, registra, riscrivi, incorpora, rotte, INTESTAZIONI };
