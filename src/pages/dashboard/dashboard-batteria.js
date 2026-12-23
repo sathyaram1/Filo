@@ -334,7 +334,7 @@
     // Il clic non può scegliere da sé una cosa che chiude: apre i comandi della riga, come il suo tasto destro.
     const opt = resto ? el('div', 'dash-bat-resto') : P().creaOpzione('', menuDi, '');
     opt.classList.add('dash-bat-riga');
-    opt.style.setProperty('--parte', `${v.percento}%`);
+    opt.style.setProperty('--parte', String(v.percento / 100));
     opt.dataset.chiave = v.chiave;
     const ico = el('span', 'dash-sis-disp-icona');
     ico.innerHTML = iconaRiga(v);
