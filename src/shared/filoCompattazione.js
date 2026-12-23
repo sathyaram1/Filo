@@ -363,16 +363,42 @@
 
   function leggiGiorno(testo) {
     const r = String(testo == null ? '' : testo).split('\n').map((x) => x.trim()).find(Boolean) || '';
-    return r ? unaRiga(r.replace(/^[-*•]\s*/, ''), 1000) : '';
+    return r ? unaRiga(r.replace(/^[-*•]\s*/, ''), RIGA_MAX) : '';
   }
 
   // Una riga corretta dall'utente tiene l'ora («20:24») o il giorno («9/10:») con cui cominciava: il modello la colloca nel
   // tempo solo da lì.
   const TESTA = /^(?:\d{1,2}[:.]\d{2}|\d{1,2}\/\d{1,2}(?:\/\d{2,4})?:?)(?=\s|$)/;
+  const testaDi = (s) => (String(s == null ? '' : s).match(TESTA) || [''])[0];
+  const senzaTesta = (s) => String(s == null ? '' : s).slice(testaDi(s).length).trim();
+  // Un'altra testa la sostituisce solo se è della stessa forma: un'ora davanti a un giorno («10:30 mail…») e un numero che
+  // le somiglia («12.50 euro», «3/4 della tesi») sono testo. Nel dubbio restano tutt'e due: persa, la data non torna.
+  function sostituisce(nuova, vecchia) {
+    if (!nuova) return false;
+    const forma = (t) => (t.includes('/') ? (t.endsWith(':') ? 'giorno:' : 'giorno') : (t.includes(':') ? 'ora:' : 'ora'));
+    const cifre = (t) => t.replace(/:$/, '');
+    return forma(nuova) === forma(vecchia) || forma(nuova) === `${forma(vecchia)}:` || cifre(nuova) === cifre(vecchia);
+  }
   function conTesta(prima, dopo) {
     const t = String(dopo == null ? '' : dopo).replace(/\s+/g, ' ').trim();
-    const testa = String(prima || '').match(TESTA);
-    return t && testa && !TESTA.test(t) ? `${testa[0]} ${t}` : t;
+    const testa = testaDi(prima);
+    return t && testa && !sostituisce(testaDi(t), testa) ? `${testa} ${t}` : t;
+  }
+
+  // Le righe di un giorno corrette dall'utente con in coda quello che il modello aggiunge per le ore nuove; '' se il
+  // modello non ha risposto. Le parole dell'utente non si accorciano mai: a cedere spazio è l'aggiunta.
+  const AGGIUNTA_MIN = 200;
+  const inCoda = (a, b) => (b ? `${a}${/[.!?…;:,]$/.test(a) ? ' ' : ', '}${b}` : a);
+  function conAggiunta(corrette, risposta) {
+    if (!stringa(risposta) || !corrette.length) return '';
+    const [prima, ...altre] = corrette;
+    const sua = altre.reduce((a, b) => inCoda(a, senzaTesta(b)), prima);
+    let nuovo = leggiGiorno(risposta);
+    // Un modello che la ricopia comunque non la fa comparire due volte.
+    for (const c of corrette) { const i = nuovo.indexOf(c); if (i >= 0) nuovo = nuovo.slice(i + c.length); }
+    if (testaDi(nuovo).includes('/')) nuovo = senzaTesta(nuovo);
+    nuovo = nuovo.replace(/^[\s,;.:–—-]+/, '').trim();
+    return inCoda(sua, unaRiga(nuovo, Math.max(AGGIUNTA_MIN, RIGA_MAX - sua.length - 2)));
   }
 
   // Le righe del diario che contano: i giorni, e le ore che nessun giorno riassume. Le stesse per il modello e per il
