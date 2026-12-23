@@ -43,10 +43,9 @@ test('la scelta scrive il nome utente nel suo campo, poi Invio conferma la passw
 });
 
 test('una password salvata su un\'altra porta o in un riquadro di un altro sito non si propone', async ({ app, openTab, testServer }) => {
-  const o = await origine(testServer);
-  await riempi(app, { accessi: [{ origine: o, utente: 'anna', password: SEGRETO }] });
+  await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: SEGRETO }] });
   // Lo stesso server chiamato con l'altro nome del loopback è un'altra origine.
-  const url = (await testServer.url(accesso)).replace('127.0.0.1', 'localhost');
+  const url = testServer.html(accesso).replace('127.0.0.1', 'localhost');
   const altra = await openTab(url);
   await altra.waitForSelector('#p');
   await altra.click('#p');
