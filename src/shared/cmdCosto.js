@@ -206,8 +206,9 @@
     }
     for (const n of inst.nomi) {
       const k = P.noto(inst.catalogo, n) ? '' : P.somigliaA(inst.catalogo, n);
-      if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k) : M.ignoto]);
-      else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, M.noto]);
+      if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k, inst.lancia) : inst.lancia ? M.ignotoLanciato : M.ignoto]);
+      else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, inst.lancia ? M.notoLanciato : M.noto]);
+      if (c.note) (inst.lancia ? c.note.lanciati : c.note.installati).add(n);
     }
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
