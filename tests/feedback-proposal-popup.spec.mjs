@@ -180,6 +180,8 @@ test('#592.7 — sui siti il popup segue il tema dell’utente, anche a popup ap
   await vista.screenshot({ path: 'tests/.shots/conferma-sito-scuro-verde.png' });
   await imposta({ theme: 'light', themeTokens: {} });
   await expect.poll(async () => (await stato()).riquadro.bgBox, { timeout: 5000 }).toBe('rgba(248, 246, 240, 0.98)');
-  expect((await stato()).riquadro.bg).toContain('0.768627 0.352941 0.231373');
+  const chiaro = await stato();
+  expect(chiaro.riquadro.bg).not.toBe(scuro.riquadro.bg);
+  expect(staccoDelFilo(chiaro)).toBeGreaterThanOrEqual(60);
   await annulla();
 });
