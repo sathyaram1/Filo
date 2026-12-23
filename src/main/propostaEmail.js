@@ -364,16 +364,26 @@ class PropostaEmail {
     if (!c || !this.mostrata || !this.vista || Number(d && d.giro) !== this.giro) return;
     const b = this.vista.getBounds();
     const Menu = require('./popup-menu');
+    const i = Number(d.i);
+    const riga = c.righe[i];
+    if (!riga) return;
     this.menuPer = c;
+    const v = VOCI_MENU[riga.tipo];
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
     Menu.showPopupMenu(this.win, [
-      { type: 'griglia', oggetto: 'email' },
-      { label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' },
-      { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
+      { type: 'griglia', oggetto: v.oggetto },
+      { label: v.inserisci, verbo: riga.tipo === 'email' ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' },
+      ...(riga.tipo === 'email' ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
-      if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu');
-      else if (scelta === '@action:proposta-email:spegni') { this._contaRisposta(c, 'spenta_per_sempre'); spegni(this.win); }
+      const j = c.righe.findIndex((r) => r.tipo === riga.tipo && r.id === riga.id);
+      if (scelta === '@action:proposta-email:inserisci' && this.c === c) this._scegli('menu', undefined, j);
+      else if (scelta === '@action:proposta-email:modifica') apriPassword(this.win, riga.id);
+      else if (scelta === '@action:proposta-email:spegni') {
+        if (riga.tipo === 'email') this._contaRisposta(c, 'spenta_per_sempre');
+        spegni(this.win, riga.tipo);
+      }
     });
     Menu.quandoChiuso(this.win, () => {
       if (this.menuPer !== c) return;
