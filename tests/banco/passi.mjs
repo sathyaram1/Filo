@@ -1,9 +1,11 @@
 // I passi con cui si scrivono gli scenari del banco (tests/banco/scenari.json): uno scenario nuovo li combina senza
 // codice, un passo nuovo si aggiunge qui. Ogni passo finisce quando l'utente vedrebbe il suo effetto.
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { electron } from '../helpers/electronAlTurno.mjs';
 import { argomentiScala } from '../helpers/scala.mjs';
 import { primaFinestra } from '../helpers/primaFinestra.mjs';
+import { chiudiApp } from '../fixtures/electron.mjs';
 import { paginaDellaScheda } from '../helpers/schede.mjs';
 import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
@@ -84,8 +86,8 @@ function buste(n) {
 
 export const PASSI = {
   /** Un Filo nuovo sul profilo finto, fino alla home visibile. */
-  async avvio(ctx) {
-    ctx.userData = copiaDelModello(ctx.modello);
+  async avvio(ctx, { stesso = false } = {}) {
+    if (!stesso) ctx.userData = copiaDelModello(ctx.modello);
     ctx.app = await electron.launch({
       args: [...argomentiScala, '.'],
       cwd: ctx.radiceApp,
@@ -105,6 +107,14 @@ export const PASSI = {
       const P = process.getBuiltinModule('node:module').createRequire(`${app.getAppPath()}/`)('./src/main/preloadPacchetto.js');
       for (const ingresso of Object.keys(P.PACCHETTI || {})) P.percorsoDelPreload(ingresso);
     });
+  },
+
+  /** Filo chiuso e riaperto sullo stesso profilo, con quello che la Gestione ha scritto su disco. */
+  async riavvio(ctx) {
+    await finche(() => ['gestione-lista', 'gestione-chiaro'].every((n) => readdirSync(ctx.userData).some((f) => f.startsWith(n))), 'la copia della lista non è arrivata su disco');
+    await ctx.app.evaluate(() => globalThis.__filoChiaroGestione.scritto());
+    await chiudiApp(ctx.app);
+    await PASSI.avvio(ctx, { stesso: true });
   },
 
   /** Una scheda nuova su `indirizzo`, finché `pronta` (un selettore) si vede. */

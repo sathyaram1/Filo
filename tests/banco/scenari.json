@@ -62,6 +62,25 @@
       ]
     },
     {
+      "nome": "gestione-di-ogni-giorno",
+      "descrizione": "Riaperto Filo, la Gestione di chi l'ha già aperta su questo computer: le buste già aperte stanno su disco",
+      "effetto": ".mg-item-title",
+      "prima": [
+        { "passo": "avvio" },
+        { "passo": "gestioneFinta", "feedback": 3000 },
+        { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
+        { "passo": "listaGestione" },
+        { "passo": "chiudiScheda" },
+        { "passo": "cambiaScheda", "indice": 0 },
+        { "passo": "riavvio" },
+        { "passo": "gestioneFinta", "feedback": 3000 }
+      ],
+      "gesto": [
+        { "passo": "apri", "indirizzo": "filo://manage/manage.html" },
+        { "passo": "listaGestione" }
+      ]
+    },
+    {
       "nome": "gestione-ordinamento",
       "descrizione": "In Gestione, il menu dell'ordinamento aperto e chiuso con un clic fuori, a lista ferma",
       "effetto": ".mg-ctxmenu",
