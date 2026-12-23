@@ -9,6 +9,8 @@ const ATTESA_DISEGNO = 350;
 const TETTO_DISEGNO = 2500;
 const PASSO_DISEGNO = 150;
 const RITENTA = 4000;
+// La foto del congedo si prende subito e si rimpicciolisce dopo: farlo insieme fermava il processo mentre si apre l'altra scheda.
+const DOPO_IL_CAMBIO = 400;
 const TENTATIVI = 3;
 // Feed, posta, video: il contenuto arriva dopo il caricamento, e alla prima foto la pagina è ancora vuota.
 const RIPRESA = 3000;
@@ -66,7 +68,8 @@ function daCattura(img) {
 
 class AnteprimeSchede {
   // manager: il TabManager della finestra. suNuova(id, dato): un'anteprima pronta, da portare alla carta.
-  constructor(manager, { suNuova = () => {}, suTolte = () => {}, suSvuotate = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO } = {}) {
+  constructor(manager, { suNuova = () => {}, suTolte = () => {}, suSvuotate = () => {}, ripresa = RIPRESA, segui = SEGUI, giro = GIRO, passo = PASSO, quiete = QUIETE, ritenta = RITENTA, tettoDisegno = TETTO_DISEGNO, dopoIlCambio = DOPO_IL_CAMBIO } = {}) {
+    this.dopoIlCambio = dopoIlCambio;
     this.m = manager;
     this.suNuova = suNuova;
     this.suTolte = suTolte;
@@ -169,7 +172,8 @@ class AnteprimeSchede {
     tab._anteprimaSeq = n;
     let p;
     try { p = tab.view.webContents.capturePage(); } catch (_) { return; }
-    Promise.resolve(p).then((img) => {
+    Promise.resolve(p).then(async (img) => {
+      await pausa(this.dopoIlCambio);
       if (tab._anteprimaSeq !== n) return;
       this._salva(tab, daCattura(img));
     }).catch(() => {});

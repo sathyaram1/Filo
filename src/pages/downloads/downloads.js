@@ -74,7 +74,7 @@
 
   // Una sola implementazione delle azioni, condivisa da bottoni e menu.
   async function reload() {
-    const r = await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST });
+    const r = await window.SN_PRIMA_RICHIESTA() || await chrome.runtime.sendMessage({ type: MSG.DOWNLOADS_LIST });
     items = (r && r.items) || [];
     render();
   }
