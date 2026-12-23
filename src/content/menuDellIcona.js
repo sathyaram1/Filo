@@ -17,6 +17,8 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sn-menu-item';
+      // Uguale per ogni icona: chi legge le varianti di questa la salta.
+      b.dataset.snComune = '1';
       tieniIlFuoco(b);
       const l = document.createElement('span');
       l.className = 'sn-menu-label';
