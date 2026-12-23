@@ -75,7 +75,7 @@ function conNote(notes, fn) {
 
 test('si registra su globalThis con la sua API', () => {
   assert.ok(PN, 'SN_PATCH_NOTES assente');
-  for (const fn of ['since', 'countBehind', 'latestVersion', 'cmpVersion', 'fotografia', 'recap']) {
+  for (const fn of ['since', 'countBehind', 'latestVersion', 'cmpVersion', 'fotografia', 'recap', 'riquadro', 'apriDi']) {
     assert.equal(typeof PN[fn], 'function', `manca ${fn}()`);
   }
   assert.ok(Array.isArray(PN.NOTES) && PN.NOTES.length > 0);
