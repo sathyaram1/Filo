@@ -257,7 +257,7 @@
       quando: 'funzione',
       occasione: 'quando all’agente della chat serve un dato dentro una pagina che non è già aperta in una scheda, o lo è ma è troppo grande per leggerla tutta',
       riceve: 'le richieste di chi apre la pagina (anche quelle dei suoi script), di serie senza i tuoi cookie',
-      frase: 'Filo la apre in una finestra che non vedi, di serie senza i tuoi cookie (o la scarica, se è un PDF o un file)',
+      frase: 'Filo la apre in una finestra che non vedi, di serie senza i tuoi cookie (o la scarica, se è un PDF o un file; il seguito di una scheda troppo grande lo scarica sempre senza cookie)',
       dove: ['src/main/services/pageRead.js', 'src/main/services/safe-fetch.js', 'src/main/services/paginaResa.js'], prova: 'dip.scarica(',
     },
     {
