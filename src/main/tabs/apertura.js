@@ -379,6 +379,7 @@ class AperturaSchede {
     // #152 — born proxied: se il dominio ha una regola persistente, la scheda
     // nasce instradata da quel paese (ricrea la view nella partition proxata).
     if (!bloccata && !rinviata) this._maybeApplyDomainRule(tab, url);
+    if (inGiudizio) { this._giudicaScheda(tab); return id; }
     this._broadcast();
     this.riserva.prepara(pronta && pronta.daRiserva === this.riserva ? { fra: 0 } : undefined);
     return id;
