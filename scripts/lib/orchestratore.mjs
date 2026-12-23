@@ -425,12 +425,22 @@ async function domandeAParte(dep, p, salva) {
   return mancate;
 }
 
-/** A lavoro fuso: le domande dei rilievi corretti, sul lavoro, e quelle a parte rimaste indietro. → quante mancano. */
-export async function apriDomandeDi(dep, p, { salva = () => {} } = {}) {
-  const mancate = await domandeAParte(dep, p, salva);
-  const { corretti } = daAprire(registroDi(dep, p));
-  if (!corretti.length || await lanciaDomande(dep, p, [])) return mancate;
-  return mancate + corretti.length;
+/**
+ * A lavoro fuso: le domande dei rilievi corretti, sul lavoro, e quelle a parte rimaste indietro. → quante mancano, lette
+ * dal registro alla fine: conta anche quella di un rilievo il cui feedback non è mai nato.
+ */
+export async function apriDomandeDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
+  await domandeAParte(dep, p, salva);
+  if (daAprire(registroDi(dep, p)).corretti.length) await lanciaDomande(dep, p);
+  const { corretti, aParte } = daAprire(registroDi(dep, p));
+  return corretti.length + (derivati === 'nessuno' ? 0 : aParte.length);
+}
+
+/** Togliendo un lavoro fuso: i feedback rimasti da aprire e poi le domande. → quanti fra gli uni e le altre mancano. */
+export async function apriTuttoDi(dep, p, { derivati = OPZIONI_BASE.derivati, salva = () => {} } = {}) {
+  await apriDerivatiDi(dep, p, { derivati, salva });
+  const feedback = derivati === 'nessuno' ? 0 : derivatiDaAprire(p, registroDi(dep, p).derived).filter((d) => !d.domanda).length;
+  return feedback + await apriDomandeDi(dep, p, { derivati, salva });
 }
 
 /**
