@@ -208,7 +208,7 @@ async function unaAzione(grezza, giro) {
   };
   if (res && res.needsConfirm) {
     return {
-      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo: breve(String(res.describe || '').split('\n')[0]), azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
+      voce: { ...voce, k: 'proposta', stato: 'attesa', firma, testo: breve(await frasePrima(action, setter, res)), azione: action, ...(res.needsConfirm === 3 ? { digita: { testo: String(res.describe || ''), avviso: res.avviso || '' } } : {}) },
       risposta: 'Proposto: decide la persona quando torna.',
     };
   }
