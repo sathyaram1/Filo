@@ -122,8 +122,8 @@ Può, da solo e senza passare dall'owner:
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
 - riscrivere le **novità** prima di un rilascio (§ 8);
 - cambiare la domanda di fine turno dei ruoli;
-- approvare **L5** e saltare un **controllo di sicurezza bocciato** (L4) su un
-  lavoro fidato a catena pulita, dal suo biglietto pulito (#2338);
+- rimandare in correzione un lavoro fidato a catena pulita col **controllo di
+  sicurezza bocciato** (L4), dal suo biglietto pulito;
 - scrivere i **bilanci** per livello e il **tetto totale delle verifiche**
   (`tettoVerifiche` in `config/routines`, si parte da 6): ogni cambio il server
   lo scrive nel recap;
