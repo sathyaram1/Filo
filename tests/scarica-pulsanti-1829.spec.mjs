@@ -20,6 +20,8 @@ const PAGINE = {
   '/negozio': pagina('Guida', `<p>Prezzo 9,99 €</p>
     <button data-che="acquista">Acquista e scarica</button><button data-che="paga">Paga e scarica il PDF</button>
     <button data-che="buy">Buy PDF</button><button data-che="elimina">Elimina esportazione</button><button data-che="delete">Delete export</button>
+    <button data-che="prezzo">Paga e scarica 9,99 €</button><button data-che="conferma">Conferma e scarica</button>
+    <button data-che="iscriviti">Iscriviti e scarica il PDF</button>
     <button data-che="etichetta" aria-label="Scarica la prova">Acquista e scarica la prova</button>
     <form method="post" action="/iscritto"><input type="email" name="email" value="io@example.com"><button>Iscriviti e scarica</button></form>
     <form method="post" action="/guida"><input type="text" name="nome" value="Io"><button>Scarica la guida</button></form>${CSV}`),
