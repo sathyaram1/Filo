@@ -179,11 +179,11 @@
           dette.add(q);
           quali.push(t ? suo(t) : q);
         }
-        return aPezzi('💬', ['Ricordato dal filo', ...(quali.length ? [' · ', ...unisci(quali, '; ')] : [])], { tipo: 'RICORDO_FILO' });
+        return aPezzi(['Ricordato dal filo', ...(quali.length ? [' · ', ...unisci(quali, '; ')] : [])], { tipo: 'RICORDO_FILO' });
       }
       const q = String(a.query || a.testo || '').trim();
       if (a.id && !q) return { icon: '💬', text: 'Rileggo una conversazione di prima' };
-      return aPezzi('💬', ['Cerco nel filo: ', suo(q)]);
+      return aPezzi(['Cerco nel filo: ', suo(q)]);
     },
     CAPACITA_DETTAGLIO: () => ({ icon: '📖', text: 'Verifico cosa so fare' }),
     LEGGI_MEMORIA: () => ({ icon: '🧠', text: 'Rileggo la memoria' }),
@@ -330,12 +330,12 @@
       return aPezzi('🧠', ['Dimenticato · ', suo(corto(tolte.join(', ') || a.testo, 80))]);
     },
     // #1295 — una conversazione nascosta o cancellata a parole: la riga dice quale, e se si rimette.
-    TOGLI_CHAT: (a) => aPezzi('💬', [`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
-    RIMETTI_CHAT: (a) => aPezzi('💬', ['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    TOGLI_CHAT: (a) => aPezzi([`${a.per_sempre === true ? 'Cancellata per sempre' : 'Nascosta'} · `, suo(corto(a._titolo, 80)) || 'una conversazione']),
+    RIMETTI_CHAT: (a) => aPezzi(['Rimessa nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     // #1257 — mai il contenuto di una voce: dentro ci sono password, e la riga resta nel filo.
-    TOGLI_APPUNTI: (a) => ({ icon: '📋', text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
-    RIMETTI_APPUNTI: (a) => ({ icon: '📋', text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
-    VAI_ALLA_CHAT: (a) => aPezzi('💬', ['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
+    TOGLI_APPUNTI: (a) => ({ text: `${a.per_sempre === true ? 'Cancellato per sempre' : 'Nascosto'} dagli appunti · ${a._quali || 'delle voci'}` }),
+    RIMETTI_APPUNTI: (a) => ({ text: `Rimesso in vista negli appunti · ${a._quali || 'delle voci'}` }),
+    VAI_ALLA_CHAT: (a) => aPezzi(['Aperta nel filo · ', suo(corto(a._titolo, 80)) || 'una conversazione']),
     CORREGGI_MEMORIA: (a) => aPezzi('🧠', ['Corretto · ', suo(corto((a._output && a._output.corretta) || a.nuovo, 80))]),
     // Le due azioni che l'utente conferma nel popup e poi non ritrova da
     // nessuna parte: proprio quelle che non si disfano più.
