@@ -74,8 +74,10 @@ test('Mazzi: gli strumenti della chat hanno le icone di Filo', async ({ app, ope
   const blocco = page.locator('#colChat .dash-activity').last();
   await expect(page.locator('#colChat')).toContainText('Budget messo.', { timeout: 15_000 });
   await blocco.locator('.dash-activity-head').click();
+  await blocco.locator('.dash-activity-seg-head', { hasText: '2 azioni' }).click();
   const righe = blocco.locator('.dash-activity-row');
   await expect(righe).toHaveCount(2);
+  await expect(righe.first()).toBeVisible();
   await page.waitForTimeout(1200);
   await fotografa(page, page.locator('#colChat'), 'mazzi');
   expect(await soloDisegni(righe)).toEqual(['credits', 'repeat']);
