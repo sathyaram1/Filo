@@ -11,12 +11,12 @@ export async function impostazioni(app, parziale) {
 }
 
 /**
- * Accende un portachiavi finto e salva le voci date: { accessi, indirizzi, carte }. L'avviso del sito sospetto si spegne:
- * il server di prova è in http, e un campo password lì lo farebbe comparire sopra la scheda.
+ * Accende un portachiavi finto e salva le voci date: { accessi, indirizzi, carte }. Il server di prova diventa un sito
+ * fidato, come dopo «Continua»: è in http, e l'avviso su un campo password coprirebbe la scheda.
  */
 export async function riempi(app, voci = {}) {
   await portachiaviFinto(app);
-  await impostazioni(app, { security: { safeBrowse: { enabled: false } } });
+  await impostazioni(app, { security: { safeBrowse: { trustedSites: ['127.0.0.1', 'localhost'] } } });
   const esiti = await app.evaluate((_e, v) => {
     const M = process.getBuiltinModule('module');
     const c = M._cache[Object.keys(M._cache).find((x) => /services[\\/]cassaforte\.js$/.test(x))].exports.cassaforte();
