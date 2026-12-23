@@ -382,7 +382,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const threadMessages = [];
   // Le azioni il cui esito il modello ha davanti, da qualunque scheda e giorno: decidono se un NAVIGA di questo
   // turno può portare fuori dati (#587).
-  const azioniViste = filo ? [...filo.azioni] : [];
+  const azioniViste = [...(filo ? filo.azioni : []), ...(ripresa ? ripresa.renderedActions : [])];
   const lettureGettoni = await lettiDaiGettoni;
   azioniViste.push(...lettureGettoni);
   const FCx = globalThis.SN_FILO_CONTESTO;
