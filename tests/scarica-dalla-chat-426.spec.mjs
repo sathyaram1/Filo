@@ -353,13 +353,15 @@ test('in chat, dopo una pagina letta senza dichiararlo, il riquadro parla di sca
     await expect(scheda.locator('#csv')).toBeVisible({ timeout: 15000 });
     await modelloFinto(app, [
       { toolCalls: [{ id: 'l1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
-      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'Esporta CSV' }) }] },
+      { toolCalls: [{ id: 'd1', name: 'SCARICA_FILE', arguments: JSON.stringify({ url, pulsante: 'csv' }) }] },
       { text: 'Fatto.' },
     ]);
     const page = await home(app);
     await chiedi(page, `scaricami l'esportazione csv del mazzo che ho aperto (${url})`);
     await page.locator('.dash-action-btn-primary').first().click({ timeout: 30_000 });
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+    // La scritta vera del pulsante, non il pezzo che ha scritto il modello.
+    expect(await confirmText(page)).toContain('Esporta CSV');
     expect((await confirmText(page)).split('Te lo chiedo perché')[1] || '').toContain('scaricare file');
     await clickConfirm(page, 'ok');
     await expect.poll(async () => (await voci(shell)).filter((v) => v.filename === 'Mazzo A.csv' && v.state === 'completed').length, { timeout: 30_000 }).toBe(1);
