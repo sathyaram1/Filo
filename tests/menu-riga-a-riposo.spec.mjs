@@ -380,7 +380,7 @@ test('«Chiedi a Filo» ha la f del logo e apre la chat accanto alla pagina', as
   await expect.poll(() => accantoAperta(app), { timeout: 8000 }).toBe(true);
 });
 
-test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre l\'Aiuto', async ({ app, openTab, testServer }) => {
+test('su un\'immagine «Chiedi a Filo» senza l\'immagine sta nel menu dell\'icona e apre la chat accanto alla pagina', async ({ app, openTab, testServer }) => {
   const page = await apri(openTab, testServer);
   const menu = menuDi(page);
   await page.locator('#foto').click({ button: 'right' });
