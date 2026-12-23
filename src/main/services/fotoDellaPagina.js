@@ -312,8 +312,7 @@ async function misura(wc) {
  *  schermo, #2116.5). */
 async function copertureIntorno(pagine, scatta) {
   // Una password scoperta lì è testo qualunque per la misura: la pagina delle password non si fotografa mai (#1762).
-  const dellePassword = () => pagine.map((wc) => { try { return paginaPassword(wc.getURL()); } catch (_) { return false; } });
-  const passwordPrima = dellePassword();
+  const passwordPrima = pagine.map(schedaPassword);
   const fuori = Promise.all(pagine.map((wc) => campiSegretiFuoriPagina(wc).catch(() => ({ campi: [], nonCoperti: true }))));
   const prima = await Promise.all(pagine.map(misura));
   let img = null;
