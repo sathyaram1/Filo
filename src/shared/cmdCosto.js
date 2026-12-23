@@ -625,7 +625,7 @@
     let motivo = '';
     for (const m of String(cmd).matchAll(REDIREZIONE)) {
       const t = m[2].replace(/^["']|["']$/g, '');
-      if (!t || t.startsWith('&') || /^(?:\/dev\/null|nul|\$null)$/i.test(t)) continue;
+      if (!t || t.startsWith('&') || P.eDispositivo(t, c)) continue;
       const p = posto(t, c);
       if (!p) continue;
       if (p.ingresso) { costo = 4; motivo = M.ingresso; }
