@@ -569,7 +569,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // Indice COMPATTO delle capacità, sempre in contesto: l'agente sa SE Filo fa una cosa
   // e chiede il dettaglio on-demand con CAPACITA_DETTAGLIO (F2).
   const Caps = globalThis.SN_CAPABILITIES;
-  const capacita = Caps ? Caps.renderIndexForPrompt(await cancelliDelModello()) : '';
+  const capacita = Caps ? await comando.passo(async () => Caps.renderIndexForPrompt(await cancelliDelModello()), '') : '';
   const Tools = globalThis.SN_ACTION_TOOLS;
   // Gli stessi per ogni utente, sistema e ruolo: stanno in testa alla richiesta, e un byte diverso rompe la cache da lì.
   const tools = Tools ? Tools.definitions() : null;
