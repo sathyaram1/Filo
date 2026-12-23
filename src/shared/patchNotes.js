@@ -13,6 +13,9 @@
       features: [
         { testo: 'Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, la barra con l\'indirizzo già selezionato: con Ctrl+C lo copi, oppure ne scrivi un altro e premi Invio. Esc o un clic nella pagina la chiudono.', segnalazione: 1476 },
       ],
+      fixes: [
+        { testo: 'Nella chat di Filo e in quella dei Mazzi le azioni che Filo fa mentre risponde hanno le icone disegnate di Filo: prima erano emoji del sistema, diverse fra Windows, Mac e Linux.', segnalazione: 1103 },
+      ],
     },
     {
       version: '0.3.48', date: '2026-12-27',
