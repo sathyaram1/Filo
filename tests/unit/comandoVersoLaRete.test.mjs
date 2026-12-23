@@ -182,7 +182,7 @@ test('un programma di rete che un pezzo può lanciare senza nominarlo al suo pos
   const contesti = { powershell: SHELL.powershell, cmd: SHELL.cmd, sh: DASH };
   for (const [nome, comandi] of Object.entries(LANCIATI)) {
     for (const forma of comandi) {
-      const comando = forma.replace(/@(?!["{a])/g, () => `curl ${SITO}`).replace(/@(?="[^\n])|@(?=")/g, () => `curl ${SITO}`);
+      const comando = forma.replace('§', () => `curl ${SITO}`);
       for (const ctx of [contesti[nome], null]) assert.ok(vedeIlSito(comando, ctx), `${nome}${ctx ? '' : ' (shell ignota)'}: ${comando}`);
     }
   }
