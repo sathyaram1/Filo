@@ -381,9 +381,14 @@ class StratoDeiRiquadri {
     const s = sender && !sender.strato ? this.strati.get(sender.wc) : null;
     const comando = String((d && d.comando) || '');
     if (!s || !s.pronta || !s.aiuto || !COMANDI_AIUTO.has(comando) || !vivo(s.vista.webContents)) return { ok: false };
-    // Il passo e la sua cornice stanno nel documento principale: un riquadro incorporato non li ha.
-    if ((comando === 'posa' || comando === 'azione') && !principaleDi(sender)) return { ok: false };
+    // Il passo, la sua cornice e i campi valutati stanno nel documento principale: un riquadro incorporato non li ha.
+    if (['posa', 'azione', 'campo'].includes(comando) && !principaleDi(sender)) return { ok: false };
     const out = { comando };
+    if (comando === 'campo') {
+      // Il campo valutato è cambiato (#1449.1): solo quale, il testo lo richiede lo strato.
+      out.id = String(d.id == null ? '' : d.id);
+      if (!/^c\d{1,9}$/.test(out.id)) return { ok: false };
+    }
     if (comando === 'chiudi') out.davvero = !!d.davvero;
     if (comando === 'posa') {
       // Il bersaglio del passo, in px della pagina: nello strato, a zoom 1, in px della vista. null: non c'è più.
