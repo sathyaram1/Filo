@@ -119,7 +119,7 @@ test('porta-commit: un conflitto risolto tenendo la versione di qui non blocca l
   }
 });
 
-test('porta-commit si ferma senza toccare niente: modifiche aperte, commit inventati, opzioni, fusioni, nessun commit, rebase a metà', (t) => {
+test('porta-commit si ferma senza toccare niente: modifiche aperte, commit inventati, opzioni, fusioni, nessun commit, un’operazione a metà', (t) => {
   const { work, wt } = app(t);
   const a = committa(wt, 'a.txt', 'a\n');
   const punta = git(work, 'rev-parse', 'HEAD');
