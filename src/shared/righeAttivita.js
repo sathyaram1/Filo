@@ -212,11 +212,11 @@
     // #781 — il gesto e dove; i nomi li ha scritti l'altra applicazione.
     USA_COMPUTER: (a) => {
       const o = a._output || {};
-      if (Array.isArray(o.elenco)) return { icon: '🖱', text: 'Lette le finestre aperte' };
+      if (Array.isArray(o.elenco)) return { text: 'Lette le finestre aperte' };
       if (o.letta) return aPezzi(['Letta la finestra ', fra(pulito(o.finestra))]);
       const verbo = { clic: 'Cliccato ', doppio_clic: 'Doppio clic su ', clic_destro: 'Tasto destro su ', scrivi: 'Scritto in ', scorri: 'Scorso ', tasto: 'Premuto un tasto in ' }[o.gesto] || 'Gesto in ';
       const nome = pulito(o.nome || o.finestra);
-      return nome ? aPezzi([verbo, fra(nome)]) : { icon: '🖱', text: `${verbo.trim()} un'altra applicazione` };
+      return nome ? aPezzi([verbo, fra(nome)]) : { text: `${verbo.trim()} un'altra applicazione` };
     },
     CERCA_DOCUMENTI: (a) => aPezzi(pezziRicercaDocumenti(a)),
     CERCA_SALVATE: (a) => aPezzi(pezziRicercaSalvate(a)),
