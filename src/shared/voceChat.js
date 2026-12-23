@@ -95,7 +95,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'sn-voce-btn';
-    b.innerHTML = `<span class="sn-voce-mic">${svg(MIC)}</span><span class="sn-voce-x">${svg(X)}</span>`
+    b.innerHTML = `<span class="sn-voce-mic">${global.SN_ICONS.mic(18)}</span><span class="sn-voce-x">${svg(X)}</span>`
       + '<svg class="sn-voce-anello" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100"/></svg>';
     contenitore.insertBefore(b, prima && prima.parentNode === contenitore ? prima : null);
     // Un sito che ospita la chat non accende il microfono di Filo con un clic fabbricato.
