@@ -1387,7 +1387,8 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // Render dei bottoni "choices" sotto un messaggio dell'assistente.
   // Click → invia il prompt come messaggio utente e disattiva tutti i bottoni
   // (un solo percorso per turno).
-  function renderChoices(afterEl, choices) {
+  // `diValuta`: la valutazione da cui nasce la risposta, a cui le sue scelte si riferiscono (#1449.1).
+  function renderChoices(afterEl, choices, diValuta = null) {
     if (!afterEl || !choices || !choices.length) return;
     const wrap = document.createElement('div');
     wrap.className = 'sn-sidebar-choices';
