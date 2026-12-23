@@ -142,7 +142,7 @@
       resolvedAt: str(fb.resolvedAt, 40),
       // Impronta di QUESTA scheda, non dell'installazione: vedi feedbackClientIdHash.js.
       clientIdTag: CIH().cardTagSync(fb._id, fb.clientIdHash),
-      userNote: str(fb.userNote, 500),
+      userNote: str(fb.userNote, FRASE_MAX),
       reward: 0,
     };
     // Un titolo rimasto cifrato non si pubblica: meglio senza nome che un blob in bacheca.
