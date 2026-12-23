@@ -355,7 +355,8 @@ test('#2407 a parole: «quanto mi dura?» ha la stima, «metti il risparmio» lo
   ]);
   await chiedi(page, 'metti il risparmio');
   await expect.poll(async () => (await fatti(app)).modalita, { timeout: 15_000 }).toEqual(['risparmio']);
-  await expect(page.getByText('Risparmio messo.')).toBeVisible({ timeout: 15_000 });
+  // Il turno si chiude con la riga di ciò che è stato fatto, senza un'altra chiamata al modello.
+  await expect(page.locator('.dash-activity-row', { hasText: 'Modalità risparmio' }).first()).toBeAttached({ timeout: 15_000 });
   await ripristina(app);
 
   await modelloFinto(app, [
