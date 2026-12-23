@@ -65,7 +65,7 @@ prova('senza SDK o senza librerie dicono di lanciare prima android:prepara, ed e
       assert.equal(r.codice, 1, comando);
       assert.match(r.uscita, /librerie per questo progetto non sono pronte\. Prima lancia: npm run android:prepara/, comando);
     }
-    assert.deepEqual(f.lanci().filter((l) => l.startsWith('curl https')).length, f.chiesti().length);
+    assert.equal(inRete(), prima, 'nessuno dei tre va in rete da sé');
   });
 });
 
