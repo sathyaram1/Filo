@@ -523,10 +523,10 @@ test('un numero di sessioni fuori intervallo non parte, e il rifiuto dice l\'int
   await page.evaluate(() => window.__mgTest.setAdmin(true));
   await page.evaluate(() => window.__mgTest.loadSessions());
 
-  for (const storto of ['0', '21', '']) {
+  for (const storto of ['0', '41', '']) {
     await page.locator('#mgMaxSessions').fill(storto);
     await page.locator('#mgMaxSessionsSave').click();
-    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 20');
+    await expect(page.locator('#mgMaxSessionsMsg')).toContainText('da 1 a 40');
   }
   // Un campo numerico con dentro delle lettere risponde `value === ''`: se lo
   // si leggesse così, a chi ha scritto «tre» si direbbe che il campo è vuoto.
