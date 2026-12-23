@@ -80,7 +80,7 @@ describe('npm run android:chiave', () => {
     const dove = posto();
     await assert.rejects(esegui([dove], con(ghFinta({ segreti: { [SEGRETO]: 'x' } })).opzioni), /c'è già su GitHub/);
     await assert.rejects(esegui([dove], con(ghFinta(), { pubblicata: async () => 'a'.repeat(64) }).opzioni), /già uscita con una chiave/);
-    await assert.rejects(esegui([dove], con(ghFinta(), { pubblicata: async () => { throw new Error('offline'); } }).opzioni), /Riprova con la rete accesa/);
+    await assert.rejects(esegui([dove], con(ghFinta(), { pubblicata: async () => { throw new Error('offline'); } }).opzioni), /offline[\s\S]*non tocco niente/);
     await assert.rejects(esegui([dove], con(ghFinta({ rifiuta: 'secret list' })).opzioni), /gh auth login/);
     assert.deepEqual(readdirSync(dove), [], 'ha scritto una chiave prima di fermarsi');
     await esegui([dove], con(ghFinta()).opzioni);
