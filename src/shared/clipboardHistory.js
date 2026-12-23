@@ -47,6 +47,33 @@
       : t('clipboard_empty_entry');
   }
 
+  // Da dove viene una voce (#2557): 'sito:<host>', 'filo' o 'programma'. '' per le voci di prima, che non lo dicono.
+  function origine(entry) {
+    const da = String((entry && entry.da) || '');
+    if (da.startsWith('sito:')) return da.slice(5);
+    if (da === 'filo') return 'Filo';
+    return da === 'programma' ? t('clipboard_da_programma') : '';
+  }
+
+  // Quanto occupa: testo, formattazione e immagine, un carattere per byte (le immagini sono base64).
+  function peso(entry) {
+    const e = entry || {};
+    return [e.text, e.html, e.dataUrl, e.description].reduce((n, s) => n + (typeof s === 'string' ? s.length : 0), 0);
+  }
+
+  // I tetti della lista: numero e peso. Escono le più vecchie; la prima, appena copiata, resta comunque.
+  function entroITetti(voci, { max, byte }) {
+    const out = [];
+    let tot = 0;
+    for (const v of voci) {
+      if (out.length >= max) break;
+      tot += peso(v);
+      if (out.length && tot > byte) break;
+      out.push(v);
+    }
+    return out;
+  }
+
   // Testo della conferma prima di svuotare. Dice QUANTE voci spariscono, e se
   // una ricerca ne sta nascondendo una parte lo dichiara: con un filtro attivo
   // la lista sotto gli occhi ne mostra una e lo svuotamento le porta via tutte,
