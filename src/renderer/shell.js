@@ -2226,6 +2226,7 @@
       if (typeof opts.titolo === 'string' && opts.titolo.trim()) card.dataset.titolo = opts.titolo.trim().slice(0, 80);
       else delete card.dataset.titolo;
       if (typeof opts.uid === 'string' && opts.uid) card.dataset.uid = opts.uid.slice(0, 80);
+      if (opts.errore) SN_MOTO.errore();
     }
     // Un avviso con chiave dice uno stato: quando lo stato cambia se ne va.
     function dismissKey(key, esito = 'ritirata') {
