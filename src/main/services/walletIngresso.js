@@ -351,7 +351,7 @@ module.exports = function creaIngresso({ on, ctx, callable, filoOnly, readState,
     }
     if (d.azione === 'attesa') { tentativi = 0; await segnaAttesa(d); return 'attesa'; }
     if (d.azione === 'ritira') return ritira(eraInAttesa);
-    if (d.azione === 'fermo') { fermaRicontrollo(); return 'fermo'; }
+    if (d.azione === 'fermo') { await segnaFermo(); return 'fermo'; }
     return ritenta(d.errore, d.ricontrollaTra);
   }
   async function ritenta(errore, ms) {
