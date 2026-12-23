@@ -164,6 +164,13 @@
       "gesto": [{ "passo": "schedaNuova" }]
     },
     {
+      "nome": "download-dal-menu",
+      "descrizione": "Download scelto dal menu App come fa l'utente: il puntatore si ferma sulla voce, e un attimo dopo il clic",
+      "ambiente": { "FILO_PREPARA_IMPOSTAZIONI": "1" },
+      "prima": [{ "passo": "avvio" }, { "passo": "sopraVoce", "voce": "Download" }],
+      "gesto": [{ "passo": "scegliVoce", "voce": "Download", "indirizzo": "filo://downloads/downloads.html", "pronta": ".dl-item" }]
+    },
+    {
       "nome": "cambio-scheda-in-riapertura",
       "descrizione": "Clic su un'altra linguetta mentre Filo sta ancora riaprendo le altre: i conteggi hanno una fascia",
       "subito": true,
