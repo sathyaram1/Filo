@@ -168,7 +168,7 @@ test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, a
   await expect(shell.locator('.link-posto')).toBeVisible();
 });
 
-test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ shell, openTab, testServer }) => {
+test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il contorno, e uscendo sparisce', async ({ app, shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
   await page.locator('#campo').evaluate((t) => { t.focus(); t.setSelectionRange(4, 25); });
