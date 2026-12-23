@@ -2293,6 +2293,7 @@
     $('pagineAlModello').addEventListener('change', persist);
     $('terminalEnabled').addEventListener('change', persist);
     $('schermoGuarda').addEventListener('change', persist);
+    $('schermoFotoAssistente').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
     $('aggiornamentiAutomatici').addEventListener('change', persist);
