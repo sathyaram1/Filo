@@ -72,7 +72,7 @@ test('una ricerca a vuoto si impara nella pausa, la mattina trova la voce, e «A
   // La home già aperta la riceve da sola.
   await expect(riga(casa)).toHaveCount(1);
   await expect(riga(casa).locator('.dash-pagine-testo')).toHaveText('Stanotte Filo ha imparato una parola che cercavi');
-  await expect(casa.locator('.dash-cambio')).toHaveCount(0);
+  await expect(casa.locator('.dash-cambio')).toHaveCount(cambiPrima);
   const voce = riga(casa).locator('.dash-riflessione-voce');
   await expect(voce).toBeHidden();
   await riga(casa).locator('.dash-pagine-testa').click();
