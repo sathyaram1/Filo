@@ -168,9 +168,10 @@
   }
 
   // Il gesto si vede subito qui, poi vale quello che il main ha scritto. `source` 'bar': arriva dalla barra laterale.
-  function applyIconDrop({ id, source, target, beforeId }) {
+  function applyIconDrop({ id, source, target, beforeId, scambiaCon }) {
     if (!id || !Disp.ammessa(id, target)) return;
-    const locale = Disp.applicaPosa(disposizione(), { id, target, beforeId: beforeId || null });
+    const dove = { id, target, beforeId: beforeId || null, ...(scambiaCon ? { scambiaCon } : {}) };
+    const locale = Disp.applicaPosa(disposizione(), dove);
     if (locale) layout = locale;
     ridisegna();
     if (Disp.ICONE[id]?.tipo === 'finestra') ridisegnaFinestra();
