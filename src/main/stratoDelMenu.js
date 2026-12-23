@@ -388,7 +388,12 @@ class StratoDelMenu {
       this.nascondi({ dopo: () => this._alContent(m, esegui), gesto: this.clicAlle, resta: d.resta === true });
       return;
     }
+    if (canale === 'strato:posto') { this._postoDellaScheda(d.on === true); return; }
     if (!unClic) return;
+    if (canale === 'strato:uso') {
+      await require('./services/layoutIcone').usata(d.contesto, d.icona, { incognito: !!(this.win && this.win._filoIncognito) });
+      return;
+    }
     if (canale === 'strato:incolla') {
       let letti = null;
       try { letti = await require('./services/appuntiDaiSiti').leggiAppuntiDiSistema(); } catch (_) { letti = null; }
