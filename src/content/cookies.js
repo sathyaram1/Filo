@@ -16,6 +16,8 @@
   const T_ACCESSO = MSG.COOKIES_ACCESSO || 'cookies_accesso';
   const T_ANSWER_BASE = MSG.COOKIES_ANSWER_BASE || 'cookies_answer_base';
 
+  const { CLICKABLE, pinned, isRejectText, leavesPage, aboutConsent, looksLikeConsent, reopenLink } = global.SN_COOKIE_RICONOSCI;
+
   const IS_TOP = (() => { try { return window.top === window.self; } catch (_) { return false; } })();
 
   const chrome = global.chrome;
