@@ -68,4 +68,5 @@ gesti (decisione dell'owner, D-277). Le tiene `src/main/services/compattazioneFi
 - Non ricomporre una riga dal suo testo dopo una correzione: la correzione tiene le fonti della riga che sostituisce.
 - Non far scegliere al modello quale riga è «la stessa» di una tolta: lo decide il codice, con le fonti.
 
-Sentinella: `tests/unit/quaderno.test.mjs`. Prove dell'app: `tests/quaderno-delle-memorie.spec.mjs`.
+Sentinella: `tests/unit/quaderno.test.mjs`. Prove dell'app: `tests/quaderno-delle-memorie.spec.mjs`. Per il diario:
+`tests/unit/diarioNelQuaderno.test.mjs` e `tests/quaderno-diario.spec.mjs`.
