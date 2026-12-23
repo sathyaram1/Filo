@@ -42,6 +42,13 @@ async function ctrlV(app, page, sel) {
   await app.evaluate(({ webContents }, u) => webContents.getAllWebContents().find((w) => w.getURL() === u).paste(), page.url());
 }
 
+const davanti = (app, page) => app.evaluate(({ BrowserWindow }, u) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const t = w._filoTabs?.tabs.find((x) => x.view.webContents.getURL().split('#')[0] === u);
+    if (t) w._filoTabs.activate(t.id);
+  }
+}, page.url().split('#')[0]);
+
 async function copiaSelezione(page, sel) {
   await page.locator(sel).evaluate((el) => {
     const r = document.createRange();
