@@ -340,39 +340,39 @@ async function azioneScaricaFile(action, { sender }) {
   return { executed: !!r.avviato, kept: true, output: { ...r, url } };
 }
 
-// Il clic lo chiede l'utente in chat: vale come un gesto sull'interfaccia di Filo, per lo scaricamento che ne parte, e alla
-// pagina non regala l'attivazione (tests/unit/gestoNonRegalato.test.mjs). Lo script gira in un mondo separato: la pagina
-// non vede né cambia chi cerca il pulsante.
-// → { premuto, testo } | { premuto: false, link, testo } (un link: non si preme, lo si scarica)
-//   | { premuto: false, simili: [le scritte dei pulsanti che somigliano a un'esportazione] }
-// Senza `cercato` non preme niente: elenca soltanto.
-const MONDO_PULSANTI = 1829;
-const PULSANTE_DI_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as/i;
-async function premiPulsante(wc, cercato) {
-  const codice = `(() => {
-    const voluto = ${JSON.stringify(cercato == null ? '' : cercato)}.toLowerCase();
-    const norma = (s) => String(s || '').replace(/\\s+/g, ' ').trim();
-    const scritta = (el) => norma(el.innerText || el.value || el.getAttribute('aria-label') || el.title || '');
-    const visibile = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
-    // Solo i pulsanti che dicono di esportare o scaricare: un testo letto nella pagina non fa premere «Elimina» o «Paga»,
-    // né un «Salva» da solo, che di solito manda un modulo.
-    const ESPORTA = ${PULSANTE_DI_FILE.toString()};
-    const tutti = [...document.querySelectorAll('a, button, [role="button"], [role="menuitem"], input[type="button"], input[type="submit"]')]
-      .filter(visibile).map((el) => ({ el, t: scritta(el) })).filter((x) => x.t && x.t.length <= 200 && ESPORTA.test(x.t));
-    const esatti = voluto ? tutti.filter((x) => x.t.toLowerCase() === voluto) : [];
-    const dentro = voluto ? tutti.filter((x) => x.t.toLowerCase().includes(voluto)).sort((a, b) => a.t.length - b.t.length) : [];
-    const scelto = (esatti[0] || dentro[0] || null);
-    if (!scelto) return { premuto: false, simili: [...new Set(tutti.map((x) => x.t))].slice(0, 12) };
-    const href = scelto.el.tagName === 'A' && !scelto.el.hasAttribute('download') ? String(scelto.el.href || '') : '';
-    const senzaAncora = (u) => u.replace(/#.*$/, '');
-    if (/^https?:/i.test(href) && senzaAncora(href) !== senzaAncora(location.href)) return { premuto: false, link: href, testo: scelto.t.slice(0, 120) };
-    scelto.el.click();
-    return { premuto: true, testo: scelto.t.slice(0, 120) };
-  })()`;
-  if (cercato) { try { require('../permessiPagine').gestoSulloStrato(wc); } catch (_) {} }
-  try {
-    return await wc.executeJavaScriptInIsolatedWorld(MONDO_PULSANTI, [{ code: codice }], false);
-  } catch (_) { return { premuto: false }; }
+// Il pulsante si preme solo nella pagina chiesta: in un'altra dello stesso sito scaricherebbe il file sbagliato (#1829,
+// giro 3), e Filo crederebbe di averlo dato.
+function schedaDelPulsante(url, sender) {
+  const scheda = PageRead.trovaScheda(url, schedeLeggibili(sender).filter((s) => !s.file && stessaVista(url, s.url)));
+  return scheda && scheda.wc && !scheda.wc.isDestroyed() ? scheda.wc : null;
+}
+
+// Prima della domanda: quale pulsante si premerà davvero. Uno che compra, invia o accede si ferma qui e torna al modello, che
+// ha il clic normale con la sua conferma. `_pulsante` lo scrive solo questo punto; `mostrati` è la scritta che la domanda ha
+// nominato, e al sì deve essere ancora quella.
+const mostrati = new Map();
+const MOSTRATI_TTL_MS = 30 * 60 * 1000;
+async function preparaPulsante(action, { sender, confirmed = false }) {
+  delete action._pulsante;
+  const pulsante = String(action.pulsante || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  if (!pulsante) return null;
+  const url = globalThis.SN_ACTION_LEVELS.indirizzoDi(action);
+  const fermo = (output) => ({ executed: false, kept: true, output: { ...output, url, pulsante } });
+  const wc = schedaDelPulsante(url, sender);
+  if (!wc) return fermo({ avviato: false, causa: 'nessuna_scheda' });
+  const r = await Motore.esporta(wc, { voluto: pulsante });
+  if (!r.trovato) return fermo(nonPremuto(r));
+  const k = `${wc.id}|${pulsante}`;
+  const ora = Date.now();
+  for (const [c, v] of mostrati) if (ora - v.at > MOSTRATI_TTL_MS) mostrati.delete(c);
+  if (!confirmed) mostrati.set(k, { testo: r.testo, at: ora });
+  else {
+    const visto = mostrati.get(k);
+    mostrati.delete(k);
+    if (visto && visto.testo !== r.testo) return fermo({ avviato: false, causa: 'cambiata' });
+  }
+  action._pulsante = r.testo;
+  return null;
 }
 
 // «Salvala per dopo» (#2371): la stessa strada di Alt+S, sulla scheda col numero o su quella web davanti.
