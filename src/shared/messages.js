@@ -1129,7 +1129,7 @@
     PUSH_CLIPBOARD_ENTRY: 'push_clipboard_entry',     // { entry, via?: 'paste' | 'cronologia' }
     COPY_TEXT_TO_CLIPBOARD: 'copy_text_to_clipboard', // { text, html? } → { ok }: appunti di sistema e cronologia, dal «Copia» delle risposte (#846); cancello di PUSH
     SHARE_ADDRESS: 'share_address', // { url, nome? } → { ok, esito, avviso }: Condividi (services/condividi.js); cancello di PUSH
-    COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png } → { ok }: solo appunti di sistema, la pagina può non avere il fuoco (#1343); cancello di PUSH
+    COPY_IMAGE_TO_CLIPBOARD: 'copy_image_to_clipboard', // { dataUrl png, src?, alt?, dentro? } → { ok, html }: solo appunti di sistema, coi due indirizzi; la pagina può non avere il fuoco (#1343); cancello di PUSH
     UPDATE_CLIPBOARD_DESCRIPTION: 'update_clipboard_description', // { dataUrl, description }
     REMOVE_CLIPBOARD_ENTRY: 'remove_clipboard_entry', // { entry }
     CLEAR_CLIPBOARD_HISTORY: 'clear_clipboard_history',
