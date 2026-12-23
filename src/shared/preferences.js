@@ -764,11 +764,481 @@
     return { partial: nidifica(e.percorso, nuovo), lista: nuovo };
   }
 
-  // La riflessione e le parole imparate (#3450): le voci stanno in un file loro.
-  function riflessione() {
-    if (!global.SN_PREFERENZE_RIFLESSIONE && typeof require === 'function') { try { require('./preferenzeRiflessione.js'); } catch (_) {} }
-    const P = global.SN_PREFERENZE_RIFLESSIONE;
-    return P ? P.setters({ parsePrefBool, durataDetta, parseItalianNumber, conVirgola }) : [];
+  // ── Cartelle dei documenti (#947) ──────────────────────────────────────────
+  // Le cartelle in cui Filo cerca i documenti per contenuto. Le tre di sistema si dicono a parole e restano parole (il
+  // main le risolve su ogni piattaforma); le altre sono percorsi interi o con ~. Un percorso può contenere spazi e
+  // virgole, quindi più cartelle si separano col punto e virgola.
+  const CARTELLE_DI_SERIE = {
+    documenti: 'documenti', documents: 'documenti', download: 'download', downloads: 'download', scaricati: 'download',
+    scaricamenti: 'download', scrivania: 'scrivania', desktop: 'scrivania',
+  };
+  const NOMI_CARTELLE_DI_SERIE = { documenti: 'Documenti', download: 'Download', scrivania: 'Scrivania' };
+  function voceCartella(raw) {
+    let s = String(raw == null ? '' : raw).trim().replace(/^["'«(]+|["'»)]+$/g, '').trim()
+      .replace(/^(?:la\s+)?cartella\s+/i, '').trim();
+    if (!s) return '';
+    const chiave = CARTELLE_DI_SERIE[s.toLowerCase()];
+    if (chiave) return chiave;
+    if (s.length > 1) s = s.replace(/[\\/]+$/, '');
+    // Nel main «~» diventa la cartella personale: così «togli ~/Lavoro» trova la cartella scelta dalla pagina.
+    if (/^~([\\/]|$)/.test(s)) {
+      let casa = '';
+      try { casa = typeof require === 'function' ? require('node:os').homedir() : ''; } catch (_) { casa = ''; }
+      return casa ? casa + s.slice(1) : s;
+    }
+    if (/^[a-zA-Z]:[\\/]/.test(s) || /^[\\/]/.test(s)) return s;
+    return '';
+  }
+  function nomeCartella(v) { return NOMI_CARTELLE_DI_SERIE[v] || v; }
+  function elencoCartelle() {
+    const percorso = 'documenti.cartelle';
+    const nome = 'Cartelle dei documenti';
+    return {
+      keys: ['cartelle_documenti', 'cartelle dei documenti', 'cartelle documenti', 'dove cercare i documenti',
+        'cartelle della ricerca nei documenti', 'ricerca nei documenti'],
+      scrive: [percorso],
+      aiuto: '"aggiungi <cartella>" | "togli <cartella>" | "solo <cartella>" | "svuota" (le cartelle in cui Filo cerca i '
+        + 'documenti per contenuto; di serie Documenti, Download e Scrivania; le altre col percorso intero o con ~, più '
+        + 'cartelle separate da punto e virgola; svuotato, Filo non legge più nessun documento; «togli» fa dimenticare anche '
+        + 'una cartella dove l\'utente ha cercato una volta, coi documenti che Filo ne ha già letto)',
+      costo: 2,
+      // Una cartella in più è un posto in più dove Filo legge: abbassa una difesa come aggiungere un sito fidato.
+      allenta: (r) => !!r.elenco && r.elenco.op !== 'togli' && r.elenco.voci.length > 0,
+      risk: 'Cambia le cartelle in cui Filo cerca i tuoi documenti quando li chiedi a parole. Filo ne legge il testo e '
+        + 'lo tiene sul computer in un indice; a un modello arrivano solo i pochi documenti candidati di una ricerca. '
+        + 'Una cartella tolta esce subito dall\'indice.',
+      build(v) {
+        const s = String(v == null ? '' : v).trim();
+        if (!s) return null;
+        if (SVUOTA.test(s)) {
+          return { partial: nidifica(percorso, []), label: `${nome} → svuota l'elenco`, elenco: { percorso, op: 'sostituisci', voci: [], nome } };
+        }
+        let op = 'aggiungi';
+        let resto = s;
+        for (const [n, re] of OP_ELENCO) {
+          const m = s.match(re);
+          if (m) { op = n; resto = s.slice(m[0].length); break; }
+        }
+        const voci = [];
+        const errati = [];
+        for (const pezzo of resto.split(/\s*[;\n]\s*/).map((x) => x.trim()).filter(Boolean)) {
+          const c = voceCartella(pezzo);
+          if (!c) errati.push(pezzo);
+          else if (!voci.includes(c)) voci.push(c);
+        }
+        if (errati.length) {
+          const mostra = (x) => `«${x.length > 60 ? `${x.slice(0, 59)}…` : x}»`;
+          return { rifiuto: `${errati.map(mostra).join(', ')} non ${errati.length > 1 ? 'sono cartelle' : 'è una cartella'}: `
+            + 'scrivi il percorso intero (o con ~ per la cartella personale), oppure Documenti, Download o Scrivania' };
+        }
+        if (!voci.length) return null;
+        const lista = voci.map(nomeCartella).join(', ');
+        const label = op === 'aggiungi' ? `${nome} → aggiungi ${lista}`
+          : op === 'togli' ? `${nome} → togli ${lista}` : `${nome} → solo ${lista}`;
+        // Un percorso lo scrive il modello e può contenere quasi ogni carattere: nel popup sta nel riquadro (#592.7).
+        const campo = `${nome}, ${op === 'aggiungi' ? 'aggiungi' : op === 'togli' ? 'togli' : 'solo'}`;
+        return { partial: nidifica(percorso, voci), label, campo, valore: lista, elenco: { percorso, op, voci, nome } };
+      },
+    };
+  }
+
+  // I sei parametri del colore delle tab, uno per uno come nella pagina (#949). Range e nomi li dà tabColor.js.
+  function metaColoreTab(chiave) {
+    const TC = global.SN_TAB_COLOR;
+    return TC && Array.isArray(TC.IDENTITY_PARAM_META) ? TC.IDENTITY_PARAM_META.find((m) => m.key === chiave) : null;
+  }
+  const PARAMETRI_COLORE_TAB = ['saturazione_tab', 'luminosita_tab', 'opacita_tab', 'soglia_saturazione', 'peso_centralita', 'bucket_tinta'];
+  function parametroColoreTab(chiave) {
+    return {
+      costo: 1,
+      keys: [chiave, chiave.replace(/_/g, ' '), `${chiave.replace(/_/g, ' ')} delle tab`],
+      scrive: [`tabColor.${chiave}`],
+      aiuto: () => {
+        const m = metaColoreTab(chiave);
+        return m ? `numero ${m.min}-${m.max} (${m.label.toLowerCase()} del colore delle tab, predefinito ${m.def})` : 'numero';
+      },
+      build(v) {
+        const m = metaColoreTab(chiave);
+        if (!m) return null;
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n = /^(predefinit|default|normale|standard|ripristin)/.test(s) ? m.def : parseItalianNumber(s);
+        if (!Number.isFinite(n)) return null;
+        if (n < m.min || n > m.max) return { rifiuto: `${m.label.toLowerCase()} va da ${m.min} a ${m.max}, e ${s} è fuori` };
+        if (m.step >= 1) n = Math.round(n);
+        return { partial: { tabColor: { [chiave]: n } }, label: `Colore delle tab, ${m.label.toLowerCase()} → ${String(n).replace('.', ',')}` };
+      },
+    };
+  }
+
+  // Volume 0-100. Accetta anche le parole con cui lo si chiede a voce; null se
+  // non è né una parola nota né un numero, così non si spegne niente per sbaglio.
+  function parseVolume(raw) {
+    const s = String(raw == null ? '' : raw).trim().toLowerCase();
+    const parole = { muto: 0, muta: 0, zero: 0, silenzio: 0, basso: 30, bassa: 30, piano: 30, medio: 60, media: 60, alto: 100, alta: 100, massimo: 100, forte: 100 };
+    const n = Object.prototype.hasOwnProperty.call(parole, s)
+      ? parole[s]
+      : parseInt(s.replace('%', ''), 10);
+    if (!Number.isFinite(n)) return null;
+    return Math.min(100, Math.max(0, n));
+  }
+
+  // La durata propria di una classe di avvisi (#1289): secondi, «resta», o di nuovo in proporzione agli avvisi.
+  // Oltre il tetto è un rifiuto col numero, come la durata degli avvisi.
+  function setterDurataPropria(k, di, etichetta, keys) {
+    return {
+      scrive: [`notifications.${k}`],
+      aiuto: `secondi 0-${NOTIF_SEC_MAX} (quanto restano gli avvisi ${di}; "in proporzione" li riporta alla proporzione con la durata degli avvisi; 0 = finché l'utente non li chiude)`,
+      keys,
+      costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n = durataDetta(s, 's');
+        if (n && n.rifiuto) return n;
+        // Una quantità decide sempre; le parole contano solo senza.
+        if (n == null) {
+          if (/(proporzion|automatic|predefinit|di serie|default|come gli altri|normale|null)/.test(s) || s === '') {
+            return { partial: { notifications: { [k]: null } }, label: `${etichetta} → in proporzione agli avvisi` };
+          }
+          if (/\bnon\s+rest/.test(s) || !/(sempre|infinit|finch[eé]|resta|non spar)/.test(s)) return null;
+          n = 0;
+        }
+        if (!Number.isFinite(n) || n < 0) return null;
+        n = Math.round(n * 10) / 10;
+        if (n > NOTIF_SEC_MAX) return { rifiuto: `la durata massima è ${NOTIF_SEC_MAX} secondi; con 0 restano finché non li chiudi` };
+        return { partial: { notifications: { [k]: n } }, label: n === 0 ? `${etichetta} → restano finché non li chiudi` : `${etichetta} → ${conVirgola(n)} s` };
+      },
+    };
+  }
+
+  // I minuti della suoneria che si calma (#1267): in minuti o in ore; fuori dai limiti è un rifiuto col numero.
+  function setterDurataSuoneria(k, aiuto, keys, etichetta) {
+    const [primo, ultimo] = suoneriaTempi().LIMITI[k];
+    return {
+      scrive: [`suoneriaDurata.${k}`], aiuto: `minuti ${primo}-${ultimo} (${aiuto})`, keys, costo: 1,
+      build(v) {
+        const s = String(v == null ? '' : v).trim().toLowerCase();
+        let n = durataDetta(s, 'min');
+        if (n && n.rifiuto) return n;
+        if (n == null) {
+          if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
+          else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
+          else return null;
+        }
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = suoneriaTempi().LIMITI[k];
+        // Una durata detta sotto il minuto («20 secondi») vale un minuto, come «30 secondi» che arrotonda lì (#1877.3):
+        // l'utente non ha detto 0, e la scelta si annulla.
+        const minimo = Math.max(min, 1);
+        const sotto = n > 0 && n < minimo;
+        n = sotto ? minimo : Math.round(n);
+        if (n < min || n > max) return { rifiuto: `${cifre(n)} minuti è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+        return { partial: { suoneriaDurata: { [k]: n } }, label: etichetta(n) + (sotto ? ' (meno di un minuto non si può)' : '') };
+      },
+    };
+  }
+
+  // Una soglia dell'avviso dei crediti (#818): fuori dai limiti è un rifiuto col numero, mai un taglio.
+  function setterSogliaCrediti(k, aiuto, keys, etichetta) {
+    return {
+      scrive: [`avvisoCrediti.${k}`], aiuto, keys, costo: 1,
+      build(v) {
+        const C = global.SN_CONST;
+        if (predefinito(v)) {
+          const d = C.DEFAULT_SETTINGS.avvisoCrediti[k];
+          return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
+        }
+        const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
+        if (n && n.rifiuto) return n;
+        if (!Number.isFinite(n)) return null;
+        const [min, max] = C.AVVISO_CREDITI_LIMITI[k];
+        if (n < min || n > max) return { rifiuto: `${conVirgola(n)} è fuori dai limiti: da ${conVirgola(min)} a ${conVirgola(max)}` };
+        return { partial: { avvisoCrediti: { [k]: n } }, label: etichetta(n) };
+      },
+    };
+  }
+
+  // Un tempo della barra laterale in millisecondi ("300", "300 ms", "0,5 secondi"); fuori dai limiti è un
+  // rifiuto col numero, mai un taglio. Un numero sotto 10 senza unità sono secondi: nessuno chiede 1 ms.
+  // I tempi del correttore (#1446): come quelli della barra, «mezzo secondo» o «800 ms»; fuori dai limiti si rifiuta col numero.
+  function msCorrettore(v, campo, etichetta) {
+    const n = msDaTesto(v, 100);
+    if (n == null || n.rifiuto) return n;
+    const { min, max } = global.SN_CONST.CORRETTORE_TEMPI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { correttore: { [campo]: n } }, label: etichetta(cifre(n)) };
+  }
+
+  // Quante volte serve per imparare, nella correzione automatica (#1447): un numero intero dentro i limiti.
+  function volteCorrettore(v, campo, etichetta) {
+    const n = parseItalianNumber(String(v == null ? '' : v).trim().toLowerCase().replace(/[^0-9.,-]/g, ''));
+    if (!Number.isFinite(n)) return null;
+    const volte = Math.round(n);
+    const { min, max } = global.SN_CONST.CORRETTORE_SOGLIE[campo];
+    if (volte < min || volte > max) return { rifiuto: `${cifre(volte)} volte è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+    return { partial: { correttore: { [campo]: volte } }, label: etichetta(cifre(volte)) };
+  }
+
+  // Il tasto destro a icone (#2555): un numero dentro i limiti, o il rifiuto col numero.
+  function numeroMenuIcone(v, campo, etichetta) {
+    const n = /Ms$/.test(campo) ? millisecondiMenuIcone(v)
+      : Math.round(parseItalianNumber(String(v == null ? '' : v).trim().replace(/[^0-9.,-]/g, '')));
+    if (n && n.rifiuto) return n;
+    if (!Number.isFinite(n)) return null;
+    const [min, max] = global.SN_CONST.MENU_ICONE_LIMITI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} è fuori dai limiti: da ${cifre(min)} a ${cifre(max)}` };
+    return { partial: { menuIcone: { [campo]: n } }, label: etichetta(cifre(n)) };
+  }
+  // «14-32» per l'aiuto del modello, dagli stessi limiti che l'app rispetta.
+  function limitiMenuIcone(campo) {
+    const l = global.SN_CONST && global.SN_CONST.MENU_ICONE_LIMITI && global.SN_CONST.MENU_ICONE_LIMITI[campo];
+    return l ? `${l[0]}-${l[1]}` : '';
+  }
+
+  // Il pannello di destra delle app (#1433) ha gli stessi tempi della barra, e la stessa lettura.
+  function msPannello(v, campo, etichetta) {
+    const r = msBarra(v, campo, etichetta);
+    return r && r.partial ? { ...r, partial: { pannelloDestro: r.partial.barraLaterale } } : r;
+  }
+
+  function msBarra(v, campo, etichetta) {
+    const n = msDaTesto(v, 10);
+    if (n == null || n.rifiuto) return n;
+    const [min, max] = global.SN_CONST.BARRA_LATERALE_LIMITI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { barraLaterale: { [campo]: n } }, label: etichetta(cifre(n)) };
+  }
+
+  // Il minimo è un secondo: un numero sotto 100 senza unità sono secondi («mettilo a 5»).
+  function msSecondiDentro(v, [min, max], fai) {
+    const n = msDaTesto(v, 100);
+    if (n == null || n.rifiuto) return n;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return fai(n);
+  }
+  function msAvvisoSchermoPieno(v) {
+    return msSecondiDentro(v, global.SN_CONST.AVVISO_SCHERMO_PIENO_LIMITI.durataMs,
+      (n) => ({ partial: { avvisoSchermoPieno: { durataMs: n } }, label: `Avviso del sito a schermo intero → ${cifre(n)} ms` }));
+  }
+  function msRiquadroZoom(v) {
+    return msSecondiDentro(v, global.SN_CONST.ZOOM_PAGINA_LIMITI.riquadroMs,
+      (n) => ({ partial: { zoomPagina: { riquadroMs: n } }, label: `Percentuale dello zoom in vista → ${cifre(n)} ms` }));
+  }
+
+  // Le lettere della home le riconosce src/shared/doppioTocco.js, che chiede i nomi dei tasti a carteHome.js.
+  function doppioTocco() {
+    if (!global.SN_DOPPIO_TOCCO && typeof require === 'function') {
+      try { if (!global.SN_CARTE_HOME) require('./carteHome.js'); require('./doppioTocco.js'); } catch (_) {}
+    }
+    return global.SN_DOPPIO_TOCCO || null;
+  }
+  function doppioCtrl() {
+    if (!global.SN_DOPPIO_CTRL && typeof require === 'function') {
+      try { if (!global.SN_CARTE_HOME) require('./carteHome.js'); require('./doppioCtrl.js'); } catch (_) {}
+    }
+    return global.SN_DOPPIO_CTRL || null;
+  }
+
+  // Ogni durata detta in chat passa dalla lettura unica (#949.5): il numero nell'unità chiesta, null se non c'è una
+  // quantità, o il rifiuto che fa riprovare il modello con un numero.
+  const NOMI_UNITA = { ms: 'millisecondi', s: 'secondi', min: 'minuti', h: 'ore', g: 'giorni' };
+  function durataDetta(v, unita, senzaUnita) {
+    const n = global.SN_CONST.durataDaTesto(v, unita, { senzaUnita });
+    if (n === null || Number.isFinite(n)) return n;
+    return { rifiuto: `«${String(v).trim().slice(0, 60)}» non si legge come una durata sola: scrivila con un numero in ${NOMI_UNITA[unita] || unita}` };
+  }
+
+  // Un fattore detto anche in percentuale: «150%» e «150 per cento» sono 1,5 come «1,5x».
+  function fattoreDetto(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = parseItalianNumber(s);
+    return /%|per\s*cento/.test(s) ? n / 100 : n;
+  }
+
+  // Millisecondi da una frase: «0,5 s», «400 ms», «400». Senza unità sono millisecondi, sotto `secondiSotto` secondi.
+  function msDaTesto(v, secondiSotto = 0) {
+    const n = durataDetta(v, 'ms', (x) => (x > 0 && x < secondiSotto ? 's' : 'ms'));
+    return typeof n === 'number' ? Math.round(n) : n;
+  }
+
+  // L'attesa della prima carta d'anteprima (#430.1). Un numero senza unità sotto 4 è in secondi: il tetto è 3.000 ms.
+  function ritardoAnteprima(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 4);
+    if (n == null || n.rifiuto) return n;
+    const [min, max] = global.SN_CONST.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
+  }
+
+  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di serie o lo spegne.
+  const MODI_CTRL_TAB = {
+    recenti: 'recenti', recente: 'recenti', 'uso recente': 'recenti', 'per uso recente': 'recenti', 'come alt tab': 'recenti',
+    'usata prima': 'recenti', 'ultima usata': 'recenti', mru: 'recenti',
+    barra: 'barra', 'ordine della barra': 'barra', ordine: 'barra', 'scheda dopo': 'barra', 'come chrome': 'barra', posizione: 'barra',
+    spento: 'spento', spenta: 'spento', niente: 'spento', disattivato: 'spento', off: 'spento',
+  };
+  const NOMI_CTRL_TAB = { recenti: 'la scheda usata prima', barra: 'la scheda dopo nella barra', spento: 'spento' };
+  function modoCtrlTab(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    let modo = MODI_CTRL_TAB[s];
+    if (!modo) {
+      const b = parsePrefBool(v);
+      if (b === null) return null;
+      modo = b ? global.SN_CONST.DEFAULT_SETTINGS.ctrlTab.modo : 'spento';
+    }
+    return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
+  }
+
+  function attesaElencoRecenti(v) {
+    const s = String(v == null ? '' : v).trim().toLowerCase();
+    const n = ['subito', 'zero', 'niente', 'nessuna', 'senza attesa', 'immediata'].includes(s) ? 0 : msDaTesto(v, 3);
+    if (n == null || n.rifiuto) return n;
+    const [min, max] = global.SN_CONST.CTRL_TAB_LIMITI.elencoMs;
+    if (n < min || n > max) return { rifiuto: `${cifre(n)} ms è fuori dai limiti: da ${cifre(min)} a ${cifre(max)} ms` };
+    return { partial: { ctrlTab: { elencoMs: n } }, label: `Attesa dell'elenco delle schede recenti → ${cifre(n)} ms` };
+  }
+
+  // Quanto stringe un modo: scendere di rigore abbassa una difesa. Il valore attuale ignoto vale il più stretto.
+  const RIGORE_COOKIE = { manual: 0, default: 1, privacy: 2 };
+  const RIGORE_IMPRONTA = { off: 0, default: 1, privacy: 2 };
+  function scende(rigore, nuovo, attuale) {
+    const prima = Object.prototype.hasOwnProperty.call(rigore, attuale) ? rigore[attuale] : 2;
+    return rigore[nuovo] < prima;
+  }
+
+  // ── I livelli di privacy (#1589) ─────────────────────────────────────────────
+  // Abbassare quanto esce parte; alzarlo (un livello più largo, una categoria che smette di chiedere, un sito in anticipo
+  // in più) vuole «conferma» a ogni livello: lo dice `alza` della regola, da qualunque strada arrivi.
+  function livelliPrivacy() {
+    if (!global.SN_LIVELLI_PRIVACY && typeof require === 'function') require('./livelliPrivacy.js');
+    return global.SN_LIVELLI_PRIVACY;
+  }
+  // Senza le impostazioni di adesso vale la più stretta: ogni cambio conta come alzare.
+  function privacyAttuale(at) {
+    const L = livelliPrivacy();
+    if (!at) return { livello: 'sempre', incognito: 'sempre', chiedi: L.CATEGORIE.slice(), sitiAnticipo: [] };
+    const r = L.regola(at);
+    return { livello: r.livello, incognito: r.incognito, chiedi: r.chiedi, sitiAnticipo: r.sitiAnticipo };
+  }
+  const PAROLE_LIVELLO = {
+    anticipo: /^(?:anticipo|tutto in anticipo|in anticipo|largo|massimo|aperto)$/,
+    delicate: /^(?:delicate|delicata|delicati|chiedi sulle delicate|sulle delicate|chiedi solo sulle delicate|medio|normale)$/,
+    sempre: /^(?:sempre|chiedi sempre|stretto|minimo|niente|chiuso|massima privacy)$/,
+  };
+  function livelloDetto(v) {
+    const t = String(v == null ? '' : v).trim().toLowerCase().replace(/[«»"'.!]/g, '').replace(/\s+/g, ' ');
+    for (const [id, re] of Object.entries(PAROLE_LIVELLO)) if (re.test(t)) return id;
+    return null;
+  }
+  const PAROLE_CATEGORIA = [
+    ['posta', /^(?:posta|mail|email|e-mail|gmail)$/],
+    ['banche', /^(?:banca|banche|conto|conti|bank|pagamenti)$/],
+    ['sanita', /^(?:sanita|sanità|salute|medico|medici|referti|health)$/],
+    ['pa', /^(?:pa|enti pubblici|ente pubblico|pubblica amministrazione|inps|fisco)$/],
+    ['campi', /^(?:password|campi|carte|carta|pagine con password|pagine con una password)$/],
+  ];
+  function categoriaDetta(p) {
+    const t = String(p || '').trim().toLowerCase();
+    const c = PAROLE_CATEGORIA.find(([, re]) => re.test(t));
+    return c ? c[0] : null;
+  }
+  function privacySetters() {
+    const L = livelliPrivacy();
+    const nome = (id) => L.nomeLivello(id);
+    const alza = (r, at) => L.alza(privacyAttuale(at), r.partial.security.privacy);
+    return [
+      {
+        // «tutto» e «di serie» riscrivono anche le categorie: chi le possiede, e le mostra in lettura, è privacy_categorie.
+        scrive: ['security.privacy.livello'],
+        aiuto: '"anticipo" (Tutto in anticipo) | "delicate" (Chiedi sulle delicate) | "sempre" (Chiedi sempre) | "meno" (un passo più '
+          + 'stretto) | "più" (un passo più largo) | "tutto" (in anticipo anche la sanità e ogni categoria) | "di serie": quanto Filo '
+          + 'manda ai modelli dalle pagine senza che l\'utente lo chieda (spiegazioni e descrizioni del tasto destro, correttore, '
+          + 'screenshot, riassunto e pulizia delle schede, nomi dei file scaricati). Password, carte '
+          + 'e codici non escono a nessun livello',
+        keys: ['livello_privacy', 'livello di privacy', 'privacy', 'quanto manda ai modelli', 'cosa manda ai modelli',
+          'manda ai modelli', 'pagine delicate', 'pagine_delicate'],
+        costo: 2,
+        allenta: alza,
+        risk: 'Decide quanto Filo manda ai modelli dalle pagine senza che tu lo chieda: spiegazioni e descrizioni del tasto '
+          + 'destro, controlli del correttore, screenshot, riassunto e pulizia delle schede, nomi dei file scaricati e categorie '
+          + 'delle pagine salvate. Un livello più largo fa partire da '
+          + 'sole anche posta, banca e sanità; password, carte e codici restano comunque sul computer.',
+        build(v, at) {
+          const t = String(v == null ? '' : v).trim().toLowerCase().replace(/[«»"'.!]/g, '');
+          const ordine = L.ORDINE;
+          const ora = privacyAttuale(at).livello;
+          let livello = livelloDetto(t);
+          let chiedi;
+          if (/^(?:tutto|manda tutto|tutto quanto)$/.test(t)) { livello = 'anticipo'; chiedi = []; }
+          else if (/^(?:di serie|predefinito|default|come prima)$/.test(t)) { livello = L.PREDEFINITA.livello; chiedi = L.PREDEFINITA.chiedi.slice(); }
+          else if (/^(?:meno|stringi|abbassa|più stretto|piu stretto|più privacy|piu privacy)$/.test(t)) livello = ordine[Math.min(ordine.length - 1, ordine.indexOf(ora) + 1)];
+          else if (/^(?:più|piu|di più|di piu|allarga|alza|più largo|piu largo)$/.test(t)) livello = ordine[Math.max(0, ordine.indexOf(ora) - 1)];
+          if (!livello) return null;
+          const privacy = { livello, ...(chiedi ? { chiedi } : {}) };
+          const altro = chiedi && !chiedi.length ? ' (nessuna categoria chiede)' : '';
+          return { partial: { security: { privacy } }, label: `Livello di privacy → ${nome(livello)}${altro}` };
+        },
+      },
+      {
+        scrive: ['security.privacy.incognito'],
+        aiuto: '"anticipo" | "delicate" | "sempre": il livello di privacy nelle finestre in incognito (di serie «sempre»: niente parte da solo)',
+        keys: ['privacy_incognito', 'livello di privacy in incognito', 'privacy in incognito', 'incognito privacy'],
+        costo: 2,
+        allenta: alza,
+        risk: 'Decide quanto Filo manda ai modelli dalle pagine aperte in incognito senza che tu lo chieda. Un livello più '
+          + 'largo fa partire da sole spiegazioni, descrizioni e controlli anche lì.',
+        build(v) {
+          const livello = livelloDetto(v);
+          if (!livello) return null;
+          return { partial: { security: { privacy: { incognito: livello } } }, label: `Livello di privacy in incognito → ${nome(livello)}` };
+        },
+      },
+      {
+        scrive: ['security.privacy.chiedi'],
+        aiuto: '"aggiungi <categorie>" | "togli <categorie>" | "solo <categorie>" | "nessuna": le categorie su cui Filo chiede prima '
+          + 'anche a «Tutto in anticipo». Categorie: posta, banca, sanità, enti pubblici, password (pagine con un campo password o carta); di serie la sanità',
+        keys: ['privacy_categorie', 'categorie che chiedono', 'chiedi su', 'chiedi prima su', 'categorie delicate'],
+        costo: 2,
+        allenta: alza,
+        risk: 'Decide su quali pagine delicate Filo chiede prima anche a «Tutto in anticipo»: posta, banca, sanità, enti '
+          + 'pubblici, pagine con una password. Una categoria tolta fa partire da sole le sue pagine.',
+        build(v, at) {
+          const s = String(v == null ? '' : v).trim();
+          if (!s) return null;
+          if (SVUOTA.test(s) || /^nessuna$/i.test(s)) return { partial: { security: { privacy: { chiedi: [] } } }, label: 'Categorie che chiedono → nessuna' };
+          let op = 'aggiungi';
+          let resto = s;
+          for (const [n, re] of OP_ELENCO) {
+            const m = s.match(re);
+            if (m) { op = n; resto = s.slice(m[0].length); break; }
+          }
+          const pezzi = resto.split(/\s*(?:,|;|\be\b|\bed\b)\s*/i).map((x) => x.trim()).filter(Boolean);
+          const voci = [];
+          for (const p of pezzi) {
+            const c = categoriaDetta(p);
+            if (!c) return { rifiuto: `«${p.slice(0, 40)}» non è una categoria: posta, banca, sanità, enti pubblici o password` };
+            if (!voci.includes(c)) voci.push(c);
+          }
+          if (!voci.length) return null;
+          const prima = privacyAttuale(at).chiedi;
+          const chiedi = op === 'togli' ? prima.filter((c) => !voci.includes(c))
+            : op === 'sostituisci' ? voci : [...new Set([...prima, ...voci])];
+          const ordinate = L.CATEGORIE.filter((c) => chiedi.includes(c));
+          const lista = ordinate.length ? ordinate.map(L.nomeCategoria).join(', ') : 'nessuna';
+          return { partial: { security: { privacy: { chiedi: ordinate } } }, label: `Categorie che chiedono → ${lista}` };
+        },
+      },
+      elenco({
+        keys: ['siti_anticipo', 'siti in anticipo', 'manda tutto su', 'siti dove manda tutto'],
+        percorso: 'security.privacy.sitiAnticipo',
+        allentaSe: 'aggiungi',
+        nome: 'Siti dove Filo manda in anticipo',
+        aiuto: 'siti dove spiegazioni, descrizioni e controlli partono da soli a ogni livello di privacy, anche se delicati (fuori dall\'incognito). '
+          + 'Per un sito aperto di cui non vedi l\'indirizzo: «questo sito» (la scheda web davanti) o «scheda: <titolo come in TAB APERTE>»',
+        risk: 'Fa partire da sole verso i modelli spiegazioni, descrizioni e controlli del testo delle pagine di questi siti, '
+          + 'anche quando il livello di privacy direbbe di chiedere. Password, carte e codici restano comunque sul computer.',
+      }),
+    ];
   }
 
   // Ogni voce: sinonimi di chiave + build(valore) → { partial, label }; `partial` si fonde nelle impostazioni.
