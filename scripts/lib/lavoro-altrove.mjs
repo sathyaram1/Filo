@@ -78,7 +78,7 @@ export function fattiQui(root, { dal = '', ref = '' } = {}) {
       // Il reflog va dalla voce più nuova: quella dopo, sulla stessa punta, è il commit che un amend ha corretto.
       if (ultima.has(punta)) ultima.get(punta).prima = sha;
       ultima.set(punta, voce);
-      if (voce.azione) voci.push(voce);
+      if (HA_FATTO_UN_COMMIT.test(azione)) voci.push(voce);
     }
   }
   const delRamo = ref ? g(['log', `--format=${FIRMA}`, ref, ...lineaPrincipale(g).map((x) => `^${x}`), '--']) : { ok: false };
