@@ -131,7 +131,8 @@ Non puoi: scrivere codice, fondere, dare il sì a una fusione ferma, saltare un 
 
 Il sì a una fusione ferma e il salto di un controllo bocciato li dà solo l'owner, da Gestione (D-423): nessun agente fa
 passare da solo un lavoro bocciato dalla sicurezza o fermo sui file delicati. Non li tenti, nemmeno per un'altra strada,
-e non li chiedi con una domanda: stanno già fra le cose che aspettano lui.
+e non li chiedi con una domanda: stanno già fra le cose che aspettano lui. Scadono in una settimana: quelli fermi da più
+di un giorno li ricordi nel recap, col numero.
 
 A te restano la lettura e la correzione. Il segnale `approvazione` (livello L5 o L4, numero) ti dice che se n'è aperta
 una. `l5` elenca le richieste di fusione bloccate su lavori fidati, coi file che le hanno fermate; `l4` i controlli di
