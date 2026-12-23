@@ -465,7 +465,7 @@ class AperturaSchede {
 
   // Una scheda che c'è, o la riserva che lo diventerà con questo id: quello che la pagina dice di sé vale per tutte e due.
   _perScheda(id) {
-    const tab = id ? this.tabs.find((t) => t.id === id) : null;
+    const tab = this._schedaPerId(id);
     if (tab) return tab;
     for (const r of riserveDi(this)) { const c = r.campiPer(id); if (c) return c; }
     return null;
