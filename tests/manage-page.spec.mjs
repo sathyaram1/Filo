@@ -413,9 +413,10 @@ test('a routine spente un bilancio e le istruzioni si modificano e restano salva
   await expect(page.locator('#mgLavoriServer')).toBeChecked();
 
   // Riletti dalla config, i valori nuovi sono quelli che la pagina mostra.
+  // Vuoti come a pagina appena aperta: svuotati e basta sarebbero una bozza, che resta (#2249).
   await page.evaluate(() => {
-    document.getElementById('mgCap3').value = '';
-    document.getElementById('mgFixInstructions').value = '';
+    window.SN_MANAGE_BOZZE.segna(document.getElementById('mgCap3'), '');
+    window.SN_MANAGE_BOZZE.segna(document.getElementById('mgFixInstructions'), '');
   });
   await page.evaluate(() => window.__mgTest.loadCaps());
   await expect(page.locator('#mgCap3')).toHaveValue('6');
