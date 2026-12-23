@@ -219,7 +219,7 @@
       return nome ? aPezzi([verbo, fra(nome)]) : { icon: '🖱', text: `${verbo.trim()} un'altra applicazione` };
     },
     CERCA_DOCUMENTI: (a) => aPezzi(pezziRicercaDocumenti(a)),
-    CERCA_SALVATE: (a) => aPezzi('🔖', pezziRicercaSalvate(a)),
+    CERCA_SALVATE: (a) => aPezzi(pezziRicercaSalvate(a)),
     APRI_SALVATA: (a) => {
       const o = a._output || {};
       return aPezzi('↗', ['Aperta ', fra(o.titolo) || '«una pagina salvata»', o.tolta ? ' · tolta da «Aperti per dopo»' : ' · resta in «Aperti per dopo»']);
@@ -228,7 +228,7 @@
       const o = a._output || {};
       const quale = fra(o.titolo || a._titolo) || '«la pagina»';
       if (o.rimessa) return aPezzi('↺', [o.gia ? 'Era già in «Aperti per dopo» ' : 'Rimessa in «Aperti per dopo» ', quale]);
-      return aPezzi('🔖', ['Tolta da «Aperti per dopo» ', quale]);
+      return aPezzi(['Tolta da «Aperti per dopo» ', quale]);
     },
     SCHEDE_CHIUSE: (a) => {
       const o = a._output || {};
@@ -275,7 +275,7 @@
     },
     SALVA_PER_DOPO: (a) => {
       const o = a._output || {};
-      return aPezzi('🔖', ['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
+      return aPezzi(['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
     },
     CERCA_IMMAGINE: (a) => {
       const o = a._output || {};
