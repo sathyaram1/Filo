@@ -131,8 +131,7 @@ da zero solo su cose che la pagina non può fabbricare: l'input vero
 (`input-event` della WebContents, tutto tranne l'Esc stesso) e il cambio di
 modalità. **Regola generale: un limite contro l'abuso di una pagina non può
 essere contato dentro quella pagina**, per isolato che sia il mondo in cui
-gira. La prova sta in `tests/verifica/514/verify-514-g6.spec.mjs` («sito ladro»), con la
-controprova della stessa pagina senza gli eventi finti.
+gira.
 
 **Al tetto si esce, ma il tasto non si ruba.** Arrivato al tetto il main faceva
 `preventDefault`, cioè si riprendeva l'Esc prima che il documento lo vedesse: il
