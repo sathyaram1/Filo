@@ -28,7 +28,7 @@
     return { azione: 'attesa', posizione: intero(r && r.posizione), motivo, riapreIl, ricontrollaTra: tra };
   }
 
-  // La risposta di walletRedeem (con o senza codice) → { azione: 'salva'|'attesa'|'ritira'|'ritenta', … }.
+  // La risposta di walletRedeem (con o senza codice) → { azione: 'salva'|'attesa'|'ritira'|'fermo'|'ritenta', … }.
   // 'ritira': il server ha la chiave di questa installazione ma qui non c'è (walletReissue).
   function dopoRiscatto(r, { tentativi = 0, ora = Date.now() } = {}) {
     const status = r && r.status;
