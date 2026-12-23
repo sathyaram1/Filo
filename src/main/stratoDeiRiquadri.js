@@ -239,7 +239,7 @@ class StratoDeiRiquadri {
       return {
         invocazione: c ? { source: testo(c.source), title: testo(c.title), url: testo(c.url) } : null,
         // «Valuta» (#1449): il testo del campo e il numero con cui lo strato lo ritrova nella pagina.
-        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo) } : null,
+        valuta: campo && campo.length <= ID_MAX && testo(v.testo).trim() ? { campo, testo: testo(v.testo), blocchi: v.blocchi === true } : null,
         allegati: allegatiPuliti(dati.allegati),
       };
     }
