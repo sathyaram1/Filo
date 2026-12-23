@@ -10,11 +10,14 @@
 
   // Un argomento al giorno, due chiamate: la lettura e l'esito di ciò che ha scritto.
   const PASSI_AL_MESE = 60;
-  const RISPOSTA = '1 minuto';
+  // Prima della prima misura: un modello che ragiona a lungo su una giornata.
+  const DURATA_ATTESA = 60 * 1000;
 
   let argomenti = [];
   let scelte = {};
   let parole = {};
+  let ultimaVolta = {};
+  let costo = null;
 
   function disegnaArgomenti() {
     const box = $('riflessioneArgomenti');
