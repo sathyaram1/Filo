@@ -108,7 +108,7 @@
     const nome = String(x.nome || '').trim();
     const dove = x.applicazione ? ` in ${String(x.applicazione).trim()}` : '';
     const incolla = x.gesto === 'tasto' && typeof x.appunti === 'string' && !!x.appunti;
-    const perche = piatto([].concat(percheDi(x))).replace(/\s+/g, ' ').trim();
+    const perche = R.inRiga([].concat(percheDi(x))).replace(/\s+/g, ' ').trim();
     const fatti = [
       x.finestra ? `Finestra: ${x.finestra}` : '',
       x.gesto === 'tasto' && !incolla && (nome || x.controllo || x.fuoco) ?`Il tasto va ${con('su', [ruolo])[0]}${nome ? ` «${nome}»` : ''}` : '',
