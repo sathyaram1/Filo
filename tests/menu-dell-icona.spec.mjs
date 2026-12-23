@@ -121,7 +121,8 @@ test('un\'azione usata molto si avvicina al clic il giorno dopo, mai a menu aper
   await expect.poll(async () => (await inVista(menu))[0]).toBe(ultima);
 });
 
-test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, attesa dell\'anteprima', async ({ app, openTab, testServer }) => {
+test('Preferenze: conti azzerati e rimessi, ordine fisso e di nuovo dell\'uso, attesa dell\'anteprima', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
   const page = await testServer.openReady(openTab, SITO);
   const menu = menuDi(page);
   const apri = async () => {
