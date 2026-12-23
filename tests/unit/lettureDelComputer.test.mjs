@@ -17,7 +17,7 @@ const C = require(join(SRC, 'main', 'services', 'comandiSistema.js'));
 const SIS = globalThis.SN_SISTEMA;
 
 const confermata = (type, richiesta, output) => ({ type, ...richiesta, _confirmed: true, _executed: true,
-  _richiestaSistema: SIS.normalizza(type, richiesta), _output: output });
+  _richiestaSistema: { cosa: type.toLowerCase(), ...richiesta }, _output: output });
 const wifi = (letto) => {
   const { elenco, nuove } = W.componi(letto.reti, letto.scansione, { acceso: letto.acceso });
   return { ok: true, cosa: 'wifi', elenco, nuove, acceso: letto.acceso, attuale: letto.attuale };
