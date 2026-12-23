@@ -1195,7 +1195,9 @@ async function scriviAvviso(caso, versione) {
     const FiloMem = globalThis.SN_FILO_MEMORY;
     if (!FiloMem?.addNotification) return false;
     const gia = await FiloMem.listNotifications({ includeDismissed: true });
-    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione)) return false;
+    // `acted`: l'ha tolta Filo. Quella di una versione rimessa e poi ritirata davvero deve tornare.
+    if (gia.some((n) => n.action?.tipo === caso.tipo && n.action?.versione === versione
+      && !(caso.tipo === TIPO_RITIRATA && n.dismissed && n.acted))) return false;
     await FiloMem.addNotification({ kind: caso.kind || 'alert', action: { tipo: caso.tipo, versione }, text: caso.testo(versione) });
     annunciaHome();
     return true;
