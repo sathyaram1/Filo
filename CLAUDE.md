@@ -187,9 +187,8 @@ uno. Il resto della regola si legge prima di scriverne una:
 risponde in una riga a: «quale guasto che un utente noterebbe, o che tocca
 sicurezza, dati o soldi suoi, passerebbe inosservato senza?»; asserisce il
 **successo dal punto di vista dell'utente** e **senza il fix è rossa**. Le altre
-si tolgono prima di consegnare. Un caso che c'è si allarga, prima di
-aggiungerne uno. Cosa non si prova mai (frasi, stile, sorgente letto come
-testo…), da leggere prima di scriverne una:
+si tolgono prima di consegnare. Si allarga un caso che c'è, prima di aggiungerne
+uno. Il resto della regola si legge prima di scriverne una:
 `patterns/una-prova-resta-solo-se-ferma-un-guasto-che-conta.md`.
 
 **Prima di consegnare, la verifica te la fai tu**, con gli stessi criteri che
