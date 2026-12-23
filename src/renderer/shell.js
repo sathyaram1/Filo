@@ -1612,6 +1612,11 @@
             const { id, fai } = a.btAcceso;
             return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
           }
+          // #1762 — «Salva» una password appena usata: qui passa solo quale proposta, la conferma la manda il main.
+          if (a && a.credenziale && !a.onClick) {
+            const { id, fai } = a.credenziale;
+            return { label: a.label, onClick: () => api.message({ type: 'credenziali_proposta', id: String(id), fai: String(fai) }).catch(() => {}) };
+          }
           // #975 — la proposta del menu del sito: «Sì» lo mette al primo posto su quel sito, «Annulla» lo toglie.
           if (a && a.menuDelSito && !a.onClick) {
             const { sito, attivo } = a.menuDelSito;
