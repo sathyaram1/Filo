@@ -64,12 +64,39 @@
     return v;
   }
 
+  // Le righe della riflessione (#3450): una per giornata letta, l'ultima versione scritta, con lo stato di adesso dei suoi
+  // cambi. Una che non ha fatto niente non ha una riga.
+  function righeRiflessione(riflessioni, cambi) {
+    const perGiorno = new Map();
+    for (const e of Array.isArray(riflessioni) ? riflessioni : []) if (e && e.giorno && Number.isFinite(ms(e.ts))) perGiorno.set(e.giorno, e);
+    const perId = new Map((Array.isArray(cambi) ? cambi : []).filter((c) => c && c.id).map((c) => [c.id, c]));
+    const out = [];
+    for (const e of perGiorno.values()) {
+      const voci = (Array.isArray(e.voci) ? e.voci : []).map((v) => {
+        const { azione: _azione, ...x } = v;
+        const suoi = (Array.isArray(v.cambi) ? v.cambi : []).map((id) => perId.get(id)).filter(Boolean);
+        return {
+          ...x,
+          annullabile: suoi.some((c) => c.annullabile && !c.annullatoDa),
+          annullata: suoi.length > 0 && suoi.every((c) => c.annullatoDa),
+        };
+      });
+      if (!voci.some((v) => v.k === 'fatta' || v.stato !== 'no') && !e.crediti) continue;
+      out.push({
+        k: 'riflessione', key: `r:${e.giorno}`, giorno: e.giorno, ts: e.ts, fine: Number.isFinite(ms(e.agg)) ? e.agg : e.ts,
+        titolo: String(e.titolo || ''), voci, ...(e.crediti ? { crediti: true } : {}),
+      });
+    }
+    return out;
+  }
+
   // Tutto ciò che la home sa mostrare, dal più vecchio: messaggi, conversazioni delle altre app (una riga ciascuna),
   // cambi fatti fuori dalla chat, e le pagine visitate ripiegate in gruppi fra un evento e l'altro, mai a cavallo di
   // due giorni.
-  function elementi({ chats = [], pagine = [], cambi = [], qui = '' } = {}) {
+  function elementi({ chats = [], pagine = [], cambi = [], riflessioni = [], qui = '' } = {}) {
     const altri = [];
     let n = 0;
+    for (const r of righeRiflessione(riflessioni, cambi)) altri.push({ ...r, _n: n++ });
     const perId = new Map((Array.isArray(chats) ? chats : []).filter((c) => c && c.id).map((c) => [c.id, c]));
     const trovaChat = (id) => perId.get(id) || null;
     for (const c of Array.isArray(chats) ? chats : []) {
