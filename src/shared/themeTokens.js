@@ -457,6 +457,7 @@
       case 'size': return RE_SIZE.test(v);
       case 'font': return RE_FONT.test(v);
       case 'linea': return STILI_LINEA.includes(v);
+      case 'scelta': return t.scelte.some((s) => s.valore === v);
       case 'time': return durataMs(v) >= 0;
       case 'factor': return RE_FACTOR.test(v) && Number(v) <= FACTOR_MAX;
       case 'immagine': return RE_IMMAGINE.test(v);
