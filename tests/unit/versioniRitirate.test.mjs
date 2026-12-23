@@ -246,7 +246,7 @@ test('ritirata dopo lo scaricamento: carta e ricordo spariscono, e non si instal
   await u.chiudi();
   assert.equal(await U.installaAllAvvioSeServe({}, { forza: true }), false);
   assert.deepEqual([u.installate, registro.lanciati], [[], []]);
-});
+}));
 
 test('ritirata mentre si scarica: non diventa pronta', async () => {
   const { u, mondo } = await avvia({ automatici: false });
