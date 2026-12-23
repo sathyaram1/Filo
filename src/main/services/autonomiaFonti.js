@@ -288,9 +288,20 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
   // Il riquadro della home è quello della chat (#1908): la riga incollata compare nella striscia come testo di altri.
-  const r = Levels.riquadroFor({ ...action, _cwd: dove }, { impostazioni, segreto: ing.segreto });
-  const riquadro = r ? { ...r, letture: d.letture || [] } : null;
-  return { risposta: d.risposta, digita: d.digita, parti, contati, ...(riquadro ? { riquadro } : {}) };
+  await require('./fattiDelDisco').fattiDelComando(action);
+  const r = Levels.riquadroFor({ ...action, _cwd: cartella }, { impostazioni, segreto: ing.segreto, digita: !!d.digita });
+  const riquadro = riquadroDomanda(r, { parti, decisione: d, segreto: ing.segreto });
+  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, riquadro, ...(avviso ? { avviso } : {}) };
+}
+
+// Il riquadro di una domanda (#1908): quello del suo tipo, o quello della sua descrizione. In fondo ai fatti il perché di
+// questa volta (il perimetro, una proposta), se la striscia delle letture non lo dice già.
+function riquadroDomanda(r, { parti = [], decisione = {}, segreto = '' } = {}) {
+  const letture = decisione.letture || [];
+  const daLettura = letture.length && decisione.stato && decisione.perche === globalThis.SN_AUTONOMIA.frasePerche(decisione.stato.fonte);
+  const perche = segreto || daLettura ? '' : String(decisione.perche || '').trim();
+  const q = r || globalThis.SN_RIQUADRO.daParti(parti);
+  return { ...q, fatti: perche ? [...q.fatti, perche] : q.fatti, letture };
 }
 
 // Il testo di un «no» lo dà SN_AUTONOMIA.fraseNo: breve per il diario, intero per il modello, con la strada che resta.
