@@ -3076,7 +3076,8 @@
   // #2259 — l'Aiuto è la chat della home accanto alla pagina; dove il main dice di no (home, Editor) resta il pannello.
   function chiediAiuto(context) {
     if (!aiutoAcceso()) { Popup.showToast(I18n.t('help_disabled')); return; }
-    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri' })).catch(() => null)
+    const riferimento = context && context.riferimento;
+    Promise.resolve(chrome.runtime.sendMessage({ type: MSG.CHAT_ACCANTO, op: 'apri', ...(riferimento ? { riferimento } : {}) })).catch(() => null)
       .then((r) => { if (!(r && r.ok)) Sidebar.open(context); });
   }
   // Le immagini lasciate sulla pagina (#1623): il pannello vive nel frame principale, o nello strato sopra il sito, che
