@@ -38,6 +38,7 @@ const {
   observationsForPrompt, interruptedActionsForPrompt, LEGACY_CONTINUE_NUDGE, toolResultText, maybeProposeFeedbackAction,
   maybeAutoFeedback, editorFileSummariesList,
 } = require('./osservazioniPerModello');
+const NovitaInArrivo = require('./novitaInArrivo');
 const EsitiAPagine = require('./esitiAPagine');
 const { fileNominatiDallaRisposta, segnaSalvateNominate } = require('./nominatiDallaRisposta');
 const {
