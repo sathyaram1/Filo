@@ -856,10 +856,6 @@
     const ids = Array.isArray(cambi) ? cambi.filter(Boolean) : [];
     if (ids.length) el.dataset.cambi = ids.join(' ');
     if (title) el.title = title;
-    const ic = document.createElement('span');
-    ic.className = 'dash-activity-row-icon';
-    ic.setAttribute('aria-hidden', 'true');
-    ic.textContent = rowIcon || '';
     const tx = document.createElement('span');
     if (Array.isArray(text)) conRiquadri(tx, text);
     else tx.textContent = String(text || '').trim();
