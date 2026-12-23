@@ -41,6 +41,7 @@ html, body {
 .sn-page input[type="password"],
 .sn-page input[type="number"],
 .sn-page input[type="search"],
+.sn-page input[type="time"],
 .sn-page select,
 .sn-page textarea {
   width: 100%;
