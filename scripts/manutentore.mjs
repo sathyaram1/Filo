@@ -1624,8 +1624,8 @@ export function noteAlCommit(root, sha) {
 async function bloccoDaRiscrivere(root, commit = '') {
   const v = commit ? { sha: commit } : await ultimoVerde({ root });
   if (v.sha) {
-    const b = bloccoAlCommit(root, v.sha);
-    if (b) return { blocco: b, commit: v.sha };
+    const note = noteAlCommit(root, v.sha);
+    if (note.length) return { blocco: note[0], note, commit: v.sha };
     if (commit) return { errore: `il commit ${commit} non si legge qui: scarica main (git fetch origin main) e riprova` };
     v.motivo = `il registro delle novità di ${v.sha.slice(0, 12)} non si legge`;
   }
