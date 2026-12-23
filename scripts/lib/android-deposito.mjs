@@ -130,6 +130,7 @@ export async function giroDiScarico({ cartella, lista, lancia }) {
         if (cosa === 'assente') {
           if (f.altro && !f.sha) { esito.assenti.push(f); return; }
           f.altro = !f.altro;
+          if (f.altro) { esito.altrove.push(f); return; }
         }
         if (cosa !== 'arrivato' || !existsSync(qui)) { esito.rifiutati.push(f); return; }
         if (f.sha && !f.sha.includes(sha256(readFileSync(qui)))) { esito.diversi.push(f); return; }
