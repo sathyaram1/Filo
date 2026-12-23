@@ -387,6 +387,18 @@ async function riassumiOra(incognito, ora) {
   return fatti;
 }
 
+// Una riga corretta o riassunta di nuovo tiene in `prima` i testi che aveva: cancellata per sempre, se ne vanno dalle copie
+// anche loro. `detti`: tutto quello che una riga ha detto; una nascosta anche con le ore che portava con sé.
+const detti = (r) => (r ? [r.testo, ...(r.prima || []), ...[r.giorno, r.ora, ...(Array.isArray(r.ore) ? r.ore : [])].flatMap((x) => (x && x.testo ? detti(x) : []))] : []);
+const soli = (testi) => [...new Set(testi.filter(Boolean))];
+function conPrima(r, vecchie) {
+  const prima = soli([...(r.prima || []), ...vecchie.flatMap(detti)]).filter((t) => t !== r.testo);
+  return prima.length ? { ...r, prima } : r;
+}
+
+// I testi che il modello ha ancora davanti dal diario: una riga cancellata che ne ridice uno non lo porta via.
+const testiVivi = () => [stati.normale, stati.incognito].flatMap((s) => (s ? [...s.ore, ...s.giorni].map((r) => r && r.testo) : [])).filter(Boolean);
+
 const chatDellaFonte = (f) => (String(f).includes('|') ? String(f).split('|')[0] : null);
 
 // Giorni, ore e righe tolte che il filo ha ancora. Una riga nata da una conversazione o una pagina cancellata esce, anche
