@@ -9,9 +9,9 @@ import { clickConfirm, scrollConfirmToEnd, fillConfirmInput, CONFIRM_HOST } from
 const testoDi = (m) => (typeof m.content === 'string' ? m.content : (m.content || []).map((p) => p.text || '').join('\n'));
 const ultimaDomanda = (messaggi) => testoDi(messaggi.filter((m) => m.role === 'user').at(-1));
 
-async function daiOK(page, quale) {
+async function daiOK(page, quale, parola = '') {
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
-  if (await page.locator(`${CONFIRM_HOST} input`).count()) await fillConfirmInput(page, 'conferma');
+  if (parola) await fillConfirmInput(page, parola);
   await scrollConfirmToEnd(page);
   await clickConfirm(page, quale);
 }
