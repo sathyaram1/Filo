@@ -203,6 +203,18 @@ class StratoDelMenu {
     if (origine && selezione) voci.selezione = selezione;
     const richiesta = { wc, frame, nodo, id: d.id, menu: voci, coda: [], alle: Date.now(), rispondi: null };
     const esito = new Promise((fatto) => { richiesta.rispondi = fatto; });
+    // Una combinazione di tasti su un'icona che apre qualcosa nel menu (#2556): il tasto l'ha visto il main, e il menu si
+    // apre già su quella icona. Senza quel tasto un sito non lo ottiene.
+    if (typeof menu.premi === 'string') {
+      const t = this.tastoVisto;
+      this.tastoVisto = null;
+      if (!t || t.wc !== wc || t.nodo !== nodo || Date.now() - t.alle > TASTO_MS) return { ok: false };
+      voci.premi = menu.premi.slice(0, ID_MAX);
+      this.clic = { wc, punto: t.punto || this._puntoDellaPagina(wc, frame, origine), nodo, alle: Date.now() };
+      this.gestoAlle = this.clicAlle = Date.now();
+      this._apri(richiesta);
+      return esito;
+    }
     // Una pagina di Filo è codice nostro: il suo menu si apre subito anche senza `context-menu` (un clic su «Altro», un
     // tasto destro che la pagina prende col preventDefault, che il browser non gira al main), al punto che dice (#1055.1).
     const diFilo = puntoDiUnaPaginaDiFilo(wc, frame, menu.origine);
