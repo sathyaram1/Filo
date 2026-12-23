@@ -57,7 +57,7 @@ test('il timer avviato tiene l\'etichetta del modello nel suo riquadro, in diret
     expect(r.fuori).toContain('5 min');
     expect(r.fuori, 'le parole di Filo non contengono l\'etichetta del modello').not.toMatch(/verificato|Pasta/);
     expect(r.dentro).toBe(FINTO);
-    expect(r.filo).toBe('3px');
+    expect(r.filo).toMatch(TRE_PX);
     await riga.evaluate((el) => {
       // Il diario ripiegato si apre, così la riga si vede nella foto.
       const blocco = el.closest('details');
@@ -217,7 +217,7 @@ test('#2648.1 i nodi di un comando e di un file mostrato, e il fumetto sul nodo,
     await expect(fumetto).toHaveText(`Eseguito un comando · ${VALORE}`, { timeout: 4_000 });
     const h = await pezzi(fumetto);
     expect(h.dentro).toBe(VALORE);
-    expect(h.filo).toBe('3px');
+    expect(h.filo).toMatch(TRE_PX);
     await page.screenshot({ path: 'tests/.shots/chat-esito-testo-altrui-fumetto.png' });
   } finally {
     await ripristina(app);
@@ -302,7 +302,7 @@ test('#2648.1 dopo un OK finito male il bottone dice il perché col testo del mo
     await expect(bottone.locator('.dash-altrui', { hasText: FUNZIONE })).toBeVisible();
     const b = await pezzi(bottone);
     expect(b.fuori).toBe('✗ Impostazione non applicata · ');
-    expect(b.filo).toBe('3px');
+    expect(b.filo).toMatch(TRE_PX);
     await bottone.scrollIntoViewIfNeeded();
     await page.screenshot({ path: 'tests/.shots/chat-esito-testo-altrui-bottone-fallito.png' });
   } finally {
