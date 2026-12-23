@@ -109,6 +109,8 @@ test('crediti finiti: il limite della chiave (403) o del conto (402) ferma la ca
 test('un disegno che non arriva entro il limite non si ripete da solo, perché può essere già pagato: una richiesta per modello, poi la riserva o l\'errore d\'attesa', async () => {
   const vera = AbortSignal.timeout;
   const scadenze = [];
+  // Una scadenza da sola non tiene in vita il processo: senza questo la prova finirebbe mentre aspetta.
+  const vivo = setInterval(() => {}, 1000);
   AbortSignal.timeout = (ms) => {
     if (ms !== Immagini.ATTESA_MAX_MS) return vera.call(AbortSignal, ms);
     scadenze.push(ms);
