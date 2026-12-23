@@ -175,7 +175,7 @@ function annuncia(layout, { incognito = false, ordine = false } = {}) {
     const tabs = win && !win.isDestroyed() && win._filoTabs;
     if (!tabs || !!win._filoIncognito !== !!incognito) continue;
     for (const { wc, inVista } of vistePerAnnunci(tabs)) {
-      try { spingiAllaScheda(wc, { type: tipo, layout }, { inVista }); } catch (_) {}
+      try { spingiAllaScheda(wc, { type: tipo, layout, ...(ordine ? { ordine: true } : {}) }, { inVista }); } catch (_) {}
     }
     try { tabs.barra?.disposizione(layout); } catch (_) {}
   }
