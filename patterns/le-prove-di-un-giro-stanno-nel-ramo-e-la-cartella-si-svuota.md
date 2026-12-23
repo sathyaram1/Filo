@@ -61,8 +61,8 @@ la cartella.
   Una prova che copre anche un rilievo che resta perde il caso di quello che esce e il suo
   numero dal nome: guardare solo le prove intere lasciava il caso rosso nel ramo.
 - Si cancella anche quella di un rilievo corretto, nello stesso commit in cui si scrive la
-  prova durevole che lo tiene chiuso. Se una prova durevole non c'è, la prova del giro
-  resta.
+  prova durevole che lo tiene chiuso. Una prova durevole si scrive solo se il guasto passa la
+  domanda; se no la prova del giro resta, ed esce col resto quando il lavoro passa.
 - Restano le prove dei rilievi che hanno fermato il lavoro: le tratta chi riprende.
 - Una prova che copre anche un caso ancora aperto non si cancella: le si toglie il caso
   che se ne va.
