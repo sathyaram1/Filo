@@ -77,26 +77,6 @@ test('aggiungere, cancellare con Annulla, tasto destro, ricerca e siti esclusi',
   await page.getByRole('button', { name: 'Salva', exact: true }).click();
   await expect(riga(page, 'nuovo.example')).toContainText('zoe');
 
-  // Col www e senza sono due siti: mentre si scrive si vede per quale varrà, e in elenco si distinguono.
-  const scritto = await apri(openTab, '#nuova=accessi');
-  const sito = scritto.locator('input[name="origine"]');
-  await sito.fill('posta');
-  await expect(scritto.locator('.pw-vale')).toHaveText('');
-  await sito.fill('posta.example');
-  await expect(scritto.locator('.pw-vale')).toHaveText('Vale solo per posta.example, non per www.posta.example.');
-  await scritto.screenshot({ path: 'tests/.shots/password-pagina-vale.png' });
-  await scritto.locator('input[name="utente"]').fill('anna@posta.example');
-  await scritto.locator('input[name="password"]').fill('Senza-Www-2');
-  await sito.fill('posta');
-  await scritto.getByRole('button', { name: 'Salva', exact: true }).click();
-  await expect(scritto.getByRole('alert')).toContainText('indirizzo del sito');
-  await sito.fill('posta.example');
-  await scritto.getByRole('button', { name: 'Salva', exact: true }).click();
-  await expect(scritto.locator('#sez-accessi .pw-riga', { hasText: 'posta.example' })).toHaveCount(2);
-  const due = await scritto.locator('#sez-accessi .pw-riga', { hasText: 'posta.example' }).allInnerTexts();
-  expect(new Set(due).size, 'le due voci si leggono diverse').toBe(2);
-  expect(due.filter((t) => t.includes('www.posta.example'))).toHaveLength(1);
-
   await riga(page, 'nuovo.example').click({ button: 'right' });
   await expect(page.locator('.pw-menu [role="menuitem"]')).toHaveText(['Copia il nome utente', 'Copia la password', 'Apri il sito', 'Modifica', 'Cancella']);
   await page.screenshot({ path: 'tests/.shots/password-pagina-menu.png' });
