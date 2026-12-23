@@ -145,9 +145,9 @@ class SchedeInGiudizio {
     let wc = null;
     try { wc = tab.view.webContents; } catch (_) {}
     if (!wc || wc.isDestroyed()) return;
-    // Diventata subito un file: la scheda serve solo a farlo partire, e davanti non c'è niente da guardare.
-    const soloFile = !tab._everNavigated && g.coda.some((x) => x.scaricamento);
-    const davanti = g.davanti && !soloFile && this.activeId === g.attiva;
+    // Diventata subito un file o un'app da aprire: la scheda serve solo a farli partire, davanti non c'è niente da guardare.
+    const senzaPagina = !tab._everNavigated && g.coda.some((x) => x.senzaPagina);
+    const davanti = g.davanti && !senzaPagina && this.activeId === g.attiva;
     try { wc.setAudioMuted(!!tab.muted); } catch (_) {}
     this.tabs.push(tab);
     this._nelFilo('schedaAperta', tab, { davanti });
