@@ -24,9 +24,9 @@ const CHIEDE_IL_COSTO = /(velocità (contro|vs) costo|costo (contro|vs) velocit�
 
 test('CLAUDE.md: il trade-off di costo lo decide chi lavora, quello vero resta all\'owner senza il costo misurabile', () => {
   const ini = sezione(leggi('CLAUDE.md'), '## Iniziativa', '## Verifica');
-  assert.match(ini, /\*\*Trade-off di costo\*\* \(costo contro velocità, costo contro qualità\): lo decidi tu/);
-  assert.match(ini, /filo_design\.txt` § GESTIONE DEI MODELLI/, 'il metodo sta nel documento di design');
-  assert.match(ini, /Nel report all'owner una riga: la scelta di partenza e dove stanno le alternative/);
+  assert.match(ini, /\*\*Trade-off di costo\*\* \(contro velocità o qualità, o fra risorse tecniche come memoria e tempi, a pari risultato\): lo decidi tu, coi numeri, senza chiedere/);
+  assert.match(ini, /sui modelli col metodo di `filo_design\.txt` § GESTIONE DEI MODELLI/, 'il metodo sta nel documento di design');
+  assert.match(ini, /Nel report una riga: la scelta e le alternative/);
   const vero = sezione(ini, '**Trade-off VERO**', 'Nel report:');
   assert.ok(!/velocità/i.test(vero), `il trade-off vero non elenca più la velocità: ${vero}`);
   assert.match(vero, /un costo che non si stima perché manca il dato/);
