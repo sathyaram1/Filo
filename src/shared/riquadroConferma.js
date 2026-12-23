@@ -180,13 +180,12 @@
     const m = data(v.modificato);
     if (c && m && c !== m) f.push(`Creato il ${c}, modificato il ${m}`);
     else if (c || m) f.push(`${c ? 'Creato' : 'Modificato'} il ${c || m}`);
-    if (v.tipo === 'cartella') {
-      if (Number.isInteger(v.dentro)) f.push(v.oltre ? `Più di ${v.dentro} file dentro` : `${v.dentro} file dentro`);
-    }
+    if (v.tipo === 'cartella') f.push(maiuscola(quantiDentro(v)));
     const dim = dimensione(v.byte);
     if (dim) f.push(dim);
     const copie = Array.isArray(v.copie) ? v.copie.filter(Boolean) : [];
-    if (copie.length) f.push(`${copie.length === 1 ? 'Un\'altra copia uguale' : `Altre ${copie.length} copie uguali`} in ${elencoNomi(copie.map((x) => t(x, 120)))}`);
+    if (copie.length === 1) f.push(`Un'altra copia uguale in ${t(copie[0])}`);
+    else if (copie.length) f.push(`Altre ${copie.length} copie uguali:`, ...copie);
     if (cestino) f.push('Lo ritrovi nel cestino');
     return f;
   }
