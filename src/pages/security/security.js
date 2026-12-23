@@ -562,10 +562,6 @@
     mostraAvviso(hint, 2500);
   }
 
-  // Filtro di ricerca: la cronologia tiene fino a cinquanta voci e nel riquadro
-  // se ne vedono sette per volta. Cercare "la password copiata stamattina"
-  // scorrendo a mano è lo stesso attrito che nel menu "Incolla" era già stato
-  // tolto con un campo di ricerca: qui è la stessa lista, quindi lo stesso campo.
   // Quante voci VIVE la ricerca sta mostrando, oppure null quando nessuna
   // ricerca è in corso: la conferma dello svuotamento parla del filtro solo se
   // il filtro c'è davvero (vedi il commento su testoConferma nel modulo
