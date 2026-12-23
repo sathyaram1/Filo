@@ -147,22 +147,56 @@
   function ripulisci(testo, identita) {
     let t = String(testo ?? '');
     if (!t) return t;
-    const { nomi = [], email = [] } = identita || {};
+    const { nomi = [], email = [], cartella = '' } = identita || {};
     const proprie = new Set((email || []).map((e) => String(e || '').trim().toLowerCase()).filter(Boolean));
     t = t.replace(EMAIL, (m) => (proprie.has(m.toLowerCase()) ? m : EMAIL_ALTRUI));
-    for (const forma of formeDelNome(nomi, proprie)) {
-      const re = new RegExp(`(?<![\\p{L}\\p{N}'’])(?:([Aa]d?|[Dd][ai]|[Ii][nl]|[Ss]u|[Ll][ao])\\s+)?(${esc(forma.testo)})(?![\\p{L}\\p{N}])`, 'giu');
-      t = t.replace(re, (intero, prep, nome, pos, tutto) => {
-        // Dentro un percorso la cartella personale porta il nome anche in minuscolo («/Users/giulia/»), e lì non è
-        // mai una parola comune.
-        if (!prep && /[\\/]/.test(tutto.charAt(pos - 1))) return 'utente';
-        if (forma.pezzo && !/^\p{Lu}/u.test(nome) && (prep || !PRESENTAZIONE.test(tutto.slice(0, pos)))) return intero;
+    // `come` dice cosa mettere: 'utente' dentro un percorso o un nome di file, 'frase' nel testo, '' se non è il nome.
+    const togli = (corpo, come) => {
+      const re = new RegExp(`(?:(?<![\\p{L}\\p{N}'’])(ad?|d[ai]|i[nl]|su|l[ao])\\s+)?(${corpo})`, 'giu');
+      t = t.replace(re, (intero, prep, nome, da, tutto) => {
+        const pos = da + intero.length - nome.length;
+        const fine = da + intero.length;
+        const modo = come({ tutto, nome, pos, fine, prep });
+        if (!modo) return intero;
+        if (modo === 'utente') return `${intero.slice(0, -nome.length)}utente`;
         if (prep) {
           const al = PREPOSIZIONI[prep.toLowerCase()];
           return /^\p{Lu}/u.test(prep) ? maiuscola(al) : al;
         }
-        return inizioFrase(tutto.slice(0, pos)) ? maiuscola(UTENTE) : UTENTE;
+        return inizioFrase(tutto.slice(0, da)) ? maiuscola(UTENTE) : UTENTE;
       });
+    };
+    const parola = (corpo) => `(?<![\\p{L}\\p{N}'’])(?:${corpo})(?![\\p{L}\\p{N}])`;
+
+    for (const e of proprie) togli(parola(esc(e)), () => 'frase');
+    t = senzaCartella(t, cartella);
+    for (const nome of interiDelNome(nomi)) {
+      togli(parola(elastica(nome)), ({ tutto, pos, fine }) => (inUnFile(tutto, pos, fine) ? 'utente' : 'frase'));
+    }
+    for (const corpo of nomiVeri(nomi).map(legato).filter(Boolean)) {
+      togli(corpo, ({ tutto, nome, pos, fine }) => {
+        const c = confini(tutto, pos, fine);
+        const lettere = nome.replace(/%20|[^\p{L}]/gu, '').length;
+        if (!c.destra || lettere < 4) return '';
+        const file = inUnFile(tutto, pos, fine);
+        if (lettere < LEGATO_SICURO) {
+          const parolaComune = !/[^\p{L}\p{M}]/u.test(nome) && !/^\p{Lu}/u.test(nome);
+          if (!c.sinistra || (parolaComune && !file)) return '';
+        }
+        return file || attaccato(tutto, pos, fine) ? 'utente' : 'frase';
+      });
+    }
+    const pezzi = pezziDeiNomi(nomi);
+    for (const p of pezzi) {
+      togli(elastica(p), ({ tutto, pos, fine }) => {
+        const c = confini(tutto, pos, fine);
+        return c.sinistra && c.destra && inUnFile(tutto, pos, fine) ? 'utente' : '';
+      });
+    }
+    // Nel testo una parola sola vale con la maiuscola, o dove chi scrive si presenta: «rosa» resta un colore.
+    for (const p of pezzi) {
+      togli(parola(esc(p)), ({ tutto, nome, pos, prep }) => (
+        /^\p{Lu}/u.test(nome) || (!prep && PRESENTAZIONE.test(tutto.slice(0, pos))) ? 'frase' : ''));
     }
     return ricuci(t);
   }
