@@ -13,7 +13,7 @@
   const chiave = (s) => minuscolo(s).replace(/[\s ]+/g, ' ').replace(/[.:…]+$/u, '').trim();
   const alnum = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const DI_TE = 'che Filo sa di te';
-  // Senza provenienze (la porta non le ha date) il testo vale come letto altrove: chiede «conferma».
+  // Senza provenienze (la porta non le ha date) il testo vale come letto altrove: vuole le parole del riquadro.
   const IGNOTA = Object.freeze({ da: 'in questo compito' });
   const MAX_FRASI = 4;
   // Quanto di ciò che il compito ha già mandato alla finestra si giudica col gesto nuovo: basta a ricomporre una chiave.
