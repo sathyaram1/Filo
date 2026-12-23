@@ -631,7 +631,7 @@
     VAI_ALLA_CHAT: 'Conversazione non trovata nel filo',
     CORREGGI_MEMORIA: 'Niente da correggere',
     CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Nessuna immagine trovata', GENERA_IMMAGINE: 'Immagine non creata', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
-    ELIMINA_FILE: 'Niente cancellato',
+    ELIMINA_FILE: 'Niente cancellato', RIMETTI_FILE: 'Niente rimesso al suo posto',
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
     LEGGI_PAGINA: 'Pagina non letta',
