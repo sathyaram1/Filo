@@ -30,9 +30,10 @@
    partenza non regge i numeri. Di sola ottimizzazione (memoria, tempi, altre
    risorse tecniche) bastano la scelta e i numeri misurati nel report, senza
    impostazione: è un rilievo, senza `?`, solo se i numeri mancano o non la
-   reggono. Un trade-off che non si misura lo decide l'owner,
-   salvo il gusto che si prova (CLAUDE.md § Iniziativa): due forme messe in
-   prova non sono un rilievo; lo è una terza prova nello stesso pacchetto.
+   reggono. All'owner va solo una scelta dell'elenco chiuso
+   (`SPEC-DOMANDE.md` § 3.1): ogni altra la decide chi lavora, con una riga nel
+   report. Due forme messe in prova (CLAUDE.md § Iniziativa, «Gusto che si
+   prova») non sono un rilievo; lo è una terza prova nello stesso pacchetto.
 9. **Una causa, tutte le porte.** Davanti a un difetto si cerca lo stato
    sbagliato che lo produce e **tutte le strade che portano a quello stato**:
    la cura è una regola sola sulla causa, non una pezza sulla porta vista.
