@@ -116,7 +116,7 @@
     },
     {
       id: 'address-bar', title: 'Apri un indirizzo', category: 'navigation',
-      desc: 'Scrivi un indirizzo per navigare, o un termine per cercare sul web. Funziona anche con gli indirizzi locali: un server di sviluppo (localhost:3000), un IP (127.0.0.1:8080), il router di casa (192.168.1.1) e i nomi dei dispositivi della tua rete (nas.lan, raspberrypi.local, fritz.box). Se un indirizzo non risulta esistere te lo dice, e puoi aprirlo lo stesso con «Apri comunque»: da lì il sito entra fra i siti di cui ti fidi e Filo non lo mette più in dubbio, in ogni scheda e dopo un riavvio (in incognito vale solo quella volta).',
+      desc: 'Vedi e copi l\'indirizzo della pagina, ne scrivi un altro per navigare, o un termine per cercare sul web. Funziona anche con gli indirizzi locali: un server di sviluppo (localhost:3000), un IP (127.0.0.1:8080), il router di casa (192.168.1.1) e i nomi dei dispositivi della tua rete (nas.lan, raspberrypi.local, fritz.box). Se un indirizzo non risulta esistere te lo dice, e puoi aprirlo lo stesso con «Apri comunque»: da lì il sito entra fra i siti di cui ti fidi e Filo non lo mette più in dubbio, in ogni scheda e dopo un riavvio (in incognito vale solo quella volta).',
       invoke: 'In una nuova scheda scrivi "/" seguito dall\'indirizzo nel campo "Chiedi qualsiasi cosa" (per esempio /example.com o /localhost:3000). Da qualunque pagina, Ctrl+L (Cmd+L su Mac) fa comparire in alto, sopra la pagina, una barra col solo indirizzo già selezionato: Ctrl+C lo copia, oppure ne scrivi un altro (o un termine da cercare) e premi Invio. Il nuovo indirizzo si apre in una scheda accanto se nella pagina hai scritto qualcosa che non hai ancora inviato. Esc o un clic nella pagina chiudono la barra.',
     },
     {
