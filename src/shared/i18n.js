@@ -1130,6 +1130,8 @@
     history_filter_all: 'Tutte',
     history_clear: 'Cancella tutto',
     history_remove: 'Rimuovi',
+    history_remove_confirm_title: 'Rimuovere dalla cronologia?',
+    history_remove_confirm: 'La domanda e la risposta spariscono dalla Cronologia AI, e non si possono riavere.',
     history_remove_title: 'Rimuovi questa voce dalla cronologia',
     // Quanta parte del testo mandato al modello è stata riusata da una richiesta
     // precedente invece che rielaborata da capo (costa meno e risponde prima).
