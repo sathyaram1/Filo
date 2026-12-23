@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import { togliCartella } from '../helpers/percorsi.mjs';
 import { PLUGIN, androidFinto, sdkPacchetto, sdkSenzaElenco } from '../helpers/androidFinto.mjs';
 
-const prova = (nome, fai) => test(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
+// Si chiama test: chi conta le prove del lavoro le cerca con questo nome.
+const test = (nome, fai) => diNode(nome, { skip: process.platform === 'win32' && 'i programmi finti sono script di sh' }, fai);
 const con = (scena, fai) => { const f = androidFinto(scena); try { fai(f); } finally { togliCartella(f.casa); } };
 const pronto = ({ codice, uscita }) => { assert.match(uscita, /✓ Android è pronto/); assert.equal(codice, 0, uscita); };
 const VIETATO = 'Unable to tunnel through proxy. Proxy returns "HTTP/1.1 403 Forbidden"';
