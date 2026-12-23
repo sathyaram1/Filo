@@ -98,7 +98,9 @@ test('un download accanto non apre la strada a un altro comando', () => {
 test('quando a fermare è la cartella in cui lavora il terminale, il motivo e la frase lo dicono', () => {
   const dentro = { ...PS, cwd: `${ROAMING}\\Filo` };
   assert.equal(C.comeToccaDatiFilo(`curl.exe ${U}`, dentro), 'dentro');
-  assert.equal(C.comeToccaDatiFilo('cd ~', dentro), '', 'ci si sposta fuori');
+  for (const via of ['cd ~', 'cd ..', 'Set-Location "C:\\Users\\agenti AI\\Desktop"']) assert.equal(C.comeToccaDatiFilo(via, dentro), '', `${via}: si esce`);
+  assert.equal(C.comeToccaDatiFilo(`cd ~; curl.exe ${U}`, { ...dentro, esiste: () => 'cartella' }), '');
+  fermi(dentro, ['cd Partitions', 'cd .; gc storage.json', 'cd ~; gc storage.json', 'cd ..; gc Filo\\storage.json']);
   assert.equal(C.comeToccaDatiFilo('gci -r | gc', PS), 'sotto');
   assert.equal(C.comeToccaDatiFilo('grep -r sk .', BASH), 'percorso');
   assert.equal(C.comeToccaDatiFilo('gc $env:APPDATA\\Filo\\storage.json', PS), 'percorso');
