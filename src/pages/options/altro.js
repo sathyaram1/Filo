@@ -56,6 +56,7 @@
       [T.etichettaAvanti(), 'Vai alla pagina successiva'],
       [T.etichettaBarra(), 'Apri e chiudi la barra laterale'],
       [T.etichettaSchermoIntero(), 'Metti e togli lo schermo intero'],
+      ...window.SN_COMBINAZIONI.lista(combinazioni).map((c) => [c.etichetta, `${c.nome}, sull'elemento sotto il puntatore`]),
     ];
     for (const [k, v] of righe) {
       const li = document.createElement('li');
