@@ -180,8 +180,7 @@ function crea({ file, cifratura, ora = () => Date.now(), nuovoId = () => crypto.
       if (Object.entries(pieni).every(([k, v]) => c[k] === v)) return { ok: true, id: c.id, esito: 'uguale', fermo: true };
       const segreto = tipo === 'accessi' && pieni.password !== undefined && pieni.password !== c.password;
       if (segreto && !aggiorna) return { ok: true, id: c.id, esito: 'diversa', fermo: true };
-      // La password di prima si ritrova fra le cancellate: chi l'ha aggiornata per sbaglio non resta fuori.
-      if (segreto) cestina(d, tipo, { ...c, id: nuovoId() });
+      cestinaIlSegreto(d, tipo, c, pieni);
       lista[i] = { ...c, ...pieni, modificato: ora() };
       return { ok: true, id: c.id, esito: 'aggiornata' };
     }
