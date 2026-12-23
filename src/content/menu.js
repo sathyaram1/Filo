@@ -904,10 +904,10 @@
             try { sit.onClick && sit.onClick(); } catch (e) { console.error(e); }
           });
         }
-        if (sit.bersaglio) {
-          b.addEventListener('mouseenter', () => mostraBersaglio(sit.bersaglio));
-          b.addEventListener('focus', () => mostraBersaglio(sit.bersaglio));
-          b.addEventListener('mouseleave', nascondiBersaglio);
+        if (Anteprima && (sit.bersaglio || sit.schedaNuova)) {
+          b.addEventListener('mouseenter', () => Anteprima.passa(sit));
+          b.addEventListener('focus', () => Anteprima.passa(sit));
+          b.addEventListener('mouseleave', () => Anteprima.via());
         }
         sub.appendChild(b);
       }
