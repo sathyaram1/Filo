@@ -39,7 +39,7 @@ module.exports = function register(on, ctx) {
     if (!sender || !sender.tab || !sender.wc) return { ok: false };
     const A = require('../appuntiDaiSiti');
     if (!A.appuntiDiSistemaLeggibili(sender, origin)) return { ok: false, code: 'forbidden', error: 'forbidden' };
-    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {})) };
+    return { ok: true, ...(await require('../copiaUnica').perIncollare(msg || {}, winOf(sender) || null)) };
   });
 
   // Le scelte ricordate stanno solo nelle pagine di Filo: un sito non le legge e non le cambia.
