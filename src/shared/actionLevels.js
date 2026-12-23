@@ -39,6 +39,7 @@
     const n = D.nomeZona(z);
     return `${n.in} ${n.nome}`;
   }
+  const comandoFinestra = (a) => String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
   const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
