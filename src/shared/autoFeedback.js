@@ -191,21 +191,6 @@
   // Gli spazi si riducono prima: su un incollato di soli spazi la ricerca resterebbe lineare.
   const unSoloSpazio = (norm) => norm.replace(/[^\S\n]+/g, ' ');
   const senzaCortesia = (norm) => unSoloSpazio(norm).replace(CORTESIA_RE, ' ');
-=======
-  const ENCLITICHE = '(?:mi|ti|ci|vi|si|lo|la|li|le|ne|gli|glie(?:lo|la|li|le|ne)|me(?:lo|la|li|le|ne)|te(?:lo|la|li|le|ne)|ce(?:lo|la|li|le|ne))?';
-  // Le parole d'apertura: l'elenco unico per comandi, domande e pareri, o «poi quanti…» e «ok quanti…» valgono diverso.
-  // Niente «sì», «no» né «si»: un «si passa» impersonale non è un comando.
->>>>>>> main
-  const APERTURE = 'ok|okay|dai|allora|ora|adesso|poi|e|ma|pero|ecco|filo|bene|va bene|perfetto|grazie|grazie mille|ciao|buongiorno|buonasera'
-    + '|scusa|scusami|senti|ehi|hey|per favore|perfavore|per piacere|per cortesia|ti prego|subito|anche|invece|pure|quindi|comunque|insomma';
-  const TESTA = `(?:(?:${APERTURE})\\s+)*`;
-  // «Metti che…», «fai conto…» aprono un'ipotesi, non un comando.
-  const COMANDO_RE = new RegExp(`^(?:(?:${APERTURE}|mi|ci|me lo|me la|ce lo|ce la)\\s+)*(?!(?:metti|fai) (?:che|caso|il caso|conto)(?![a-z]))`
-    + `(?:${VERBI_DI_COMANDO.join('|')})${ENCLITICHE}(?![a-z])`);
-<<<<<<< ramo
-=======
->>>>>>> ramo
->>>>>>> main
   // Un infinito di fare, non di dire o di capire: chi chiede di spiegare vuole parole, non un'azione.
   const INFINITO_DI_FARE = '(?!(?:dir|spiegar|raccontar|descriver|chiarir|capir|saper|conoscer|pensar|parlar|discuter|rifletter|ragionar|creder|esser|aver)[a-z]*(?![a-z]))'
     + `[a-z]${INFINITO}(?![a-z])`;
