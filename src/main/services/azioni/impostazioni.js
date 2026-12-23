@@ -694,6 +694,7 @@ const PRIMA_DELL_USCITA = {
 };
 
 const PREPARA = {
+  INVIA_FEEDBACK: segnalazioneGiaInArrivo,
   SPOSTA_ICONA: preparaSpostaIcona,
   ANNULLA_CAMBIO: preparaAnnullaCambio,
   PULSANTE_PREFERENZE: preparaPulsantePreferenze,
