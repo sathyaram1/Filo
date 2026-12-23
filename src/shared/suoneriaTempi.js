@@ -125,7 +125,7 @@
   const PREFERENZA_SUONERIA = 'filo://preferences/preferences.html#timerRingtone';
   function scelte({ timer = true } = {}) {
     return [
-      ...[5, 10].map((minuti) => ({ cosa: 'posponi', minuti, label: `Posponi di ${minuti} minuti`, verbo: 'later' })),
+      ...[5, 10].map((minuti) => ({ cosa: 'posponi', minuti, label: `Posponi di ${minuti} minuti`, verbo: 'later', icona: `posponi${minuti}` })),
       ...(timer ? [{ cosa: 'ripeti', label: 'Ripeti con la stessa durata', verbo: 'loop' }] : []),
       { cosa: 'preferenze', label: 'Cambia suoneria', verbo: 'settings' },
     ];
