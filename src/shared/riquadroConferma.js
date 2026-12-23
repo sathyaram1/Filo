@@ -275,6 +275,14 @@
     fatti.push('Le chat restano');
     return riquadro({ titolo: ['Cancellare per sempre le ', { dato: 'pagine' }, ` visitate ${t(periodo, 60)}?`.replace(/ \?$/, '?')], fatti, parole: 'elimina pagine', ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
+  // Il riordino: lo stesso riquadro dalla chat, da /pulisci e dall'Aiuto.
+  function riordino() {
+    return riquadro({
+      titolo: ['Riordinare le ', { dato: 'schede' }, ' aperte?'],
+      fatti: ['Filo le guarda tutte e archivia quelle che non servono più', 'Restano nel filo della home, dove le ritrovi cercandole'],
+      parole: 'riordina schede', ok: 'Riordina', cosa: 'questo riordino',
+    });
+  }
 
   // Il livello di autonomia: il nome del livello a cui si va. Gli esempi sono azioni di costo 1, il solo che oggi parte
   // da sé (finché manca il guardiano dal 2 in su chiede): li rifà dalla tabella tests/unit/riquadroConferma.test.mjs.
