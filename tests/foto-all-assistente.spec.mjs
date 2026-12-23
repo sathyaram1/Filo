@@ -11,8 +11,8 @@ const vedi = (id, finestra = 'Filo') => ({ toolCalls: [{ id, name: 'VEDI_SCHERMO
 const DESCRITTA = 'HOME-DESCRITTA: griglia a destra.';
 
 // Il modello che descrive e quello della chat. `rifiuta`: quello della chat dice no a ogni richiesta con un'immagine.
-async function modelli(app, giri, { chat = 'gemma', rifiuta = false, spenta = false } = {}) {
-  await app.evaluate(async (_e, { giri: g, chat: nick, rifiuta: no, spenta: off, descritta }) => {
+async function modelli(app, giri, { chat = 'gemma', rifiuta = false } = {}) {
+  await app.evaluate(async (_e, { giri: g, chat: nick, rifiuta: no, descritta }) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
