@@ -269,7 +269,9 @@
     } else piede.append(bottone('Cancella', 'sn-btn-danger', () => togli(tipo, x)));
     m.errore = crea('span', 'pw-errore');
     m.errore.setAttribute('role', 'alert');
-    piede.appendChild(m.errore);
+    m.vale = crea('span', 'pw-vale');
+    m.vale.setAttribute('role', 'status');
+    piede.append(m.errore, m.vale);
     m.el.appendChild(piede);
     copri(m);
     return m;
