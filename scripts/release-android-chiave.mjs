@@ -59,7 +59,7 @@ export async function esegui(argv, { gh = ghVero, pubblicata = firmaPubblicata, 
   if (!dato || dato.startsWith('--') || argv.length !== (rimette ? 2 : 1)) throw new Fermo(USO);
   // La tilde la apre la shell, ma non fra virgolette e non su Windows.
   const percorso = resolve(dato.replace(/^~(?=[\\/]|$)/, homedir()));
-  if (dentro(radice, percorso)) throw new Fermo('La chiave non sta mai nella cartella di Filo: finirebbe online col resto. Scegli un altro posto.');
+  if (dentroIlRepo(percorso, radice)) throw new Fermo('La chiave non sta mai nella cartella di Filo: finirebbe online col resto. Scegli un altro posto.');
 
   let uscita;
   try { uscita = await pubblicata(repo); } catch (e) {
