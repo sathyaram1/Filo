@@ -1299,7 +1299,7 @@ export async function deliver(t, intent, data, opts) {
   // Prima delle spinte dichiarate: il pre-push di questa spedizione accoda i commit che conSpinteDichiarate manda.
   const spedita = spedisciPuntaConsegnata(data || {}, opts);
   if (spedita) console.error(spedita);
-  const corpo = await conSpinteDichiarate(intent, data || {}, opts);
+  const corpo = await conSpinteDichiarate(intent, bozze.data, opts);
   const richiesta = { ticket: t, intent, data: corpo, consegna };
   const limite = attesaDelLimite(o);
   let { status, body, forseArrivata, durataMs } = await callOltreIlLimite('routineDeliver', richiesta, { ...o, entro }, limite);
