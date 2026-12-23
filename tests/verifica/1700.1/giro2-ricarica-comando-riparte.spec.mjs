@@ -97,7 +97,9 @@ test('comando partito subito, home ricaricata mentre il turno riparte: un timer,
   expect(await chiamate(app)).toBe(1);
   await page.locator('#input').press('Enter');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Risposta al seguito.' })).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator('.dash-bubble-user')).toHaveCount(2);
+  await expect(page.locator('.dash-bubble-user', { hasText: 'gatto?' })).toHaveCount(1);
+  await expect(page.locator('.dash-bubble-user', { hasText: 'e il cane?' })).toHaveCount(1);
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Il gatto è Briciola.' })).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/giro2-comando-riparte.png' });
 });
 
