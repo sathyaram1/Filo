@@ -367,7 +367,7 @@
   const INDEFINITO = '(?:(?:un|uno|una|qualche|dei|degli|delle|due|tre|\\d+)\\s+|un\')';
   const NOMI_DI_PAROLE = '(?:(?:bel(?:la|l\')?|buon[ao]?|breve|piccol[oa]|tuo|tua)\\s+)?(?:spiegazion|consigli|suggeriment|propost|descrizion|riassunt|sintesi'
     + '|chiariment|rispost|confront|paragon|comment|valutazion|giudizi|analisi|parer|opinion|idea|idee|esempi|alternativ|barzellett'
-    + '|battut|poesi|storiell|indovinell|curiosit|aiuto|mano|significat|differenz|definizion)[a-z]*';
+    + '|battut|poesi|storiell|stori[ae]|ricett|notizi|indovinell|curiosit|aiuto|mano|significat|differenz|definizion)[a-z]*';
   const CORTESE = '(?:mi|ci|me lo|me la|puoi|potresti|riesci a|riusciresti a|sapresti|dovresti|vorrei|voglio|vorrei che|voglio che|prova a|ti va di|ti dispiace)';
   const DAMMI = '(?:da(?:mmi|cci|rmi|rci)(?![a-z])|(?:mi|ci) dai(?![a-z])'
     + `|(?:fa(?:i|mmi|cci|rmi|re|rci)|trova(?:mi)?|scrivi(?:mi)?|crea(?:mi)?|genera(?:mi)?|mostra(?:mi)?|mi serv[a-z]*|vorrei|voglio)\\s+(?:${INDEFINITO}|il |lo |la |l'|i |le )?${NOMI_DI_PAROLE}`
