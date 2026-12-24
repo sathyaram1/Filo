@@ -713,6 +713,7 @@
     const seq = pezziVeri(splitSafeSequence(mascherato));
     if (seq && seq.length) {
       let cands = [c];
+      const soloE = !/;|\|\|/.test(mascherato);
       let det = UNO;
       // I valori si raccolgono man mano: rifare l'elenco a ogni `$_` costava il quadrato dei comandi (#1994.1).
       const valori = new Set();
