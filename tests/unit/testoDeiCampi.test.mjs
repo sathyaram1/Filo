@@ -517,3 +517,15 @@ test('un messaggio inviato mentre l\'indirizzo cambiava lascia la pagina di part
   await parte('https://chat.esempio.it/c/12');
   assert.equal((await leggi(nuova)).campi.length, 0);
 });
+
+test('la prova dell\'invio arrivata tardi toglie solo quel testo, non quello scritto intanto al suo posto', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'partito-tardi.json'));
+  const s = mittente('https://blog.esempio.it/post/3');
+  const parte = (valore) => Testo.daContenuto({ fase: 'partito', pagina: 'https://blog.esempio.it/post/3', firme: [campo('').firma], valore }, s);
+  await scrivi(s, [campo('il secondo commento')]);
+  await parte('il primo commento');
+  assert.deepEqual((await leggi(s)).campi.map((c) => c.valore), ['il secondo commento']);
+  await parte('il secondo commento');
+  assert.deepEqual((await leggi(s)).campi, []);
+});
