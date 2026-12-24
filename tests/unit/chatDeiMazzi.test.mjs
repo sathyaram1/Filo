@@ -64,6 +64,7 @@ const handleAIRequest = async (args) => {
   return typeof g === 'function' ? g(args) : g;
 };
 const handlers = new Map();
+const aperte = [];
 require(join(ROOT, 'src', 'main', 'services', 'handlers', 'scryfall.js'))(
   (type, fn) => handlers.set(type, fn),
   {
