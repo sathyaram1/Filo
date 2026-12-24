@@ -240,6 +240,8 @@ Dice 'chiuso' '0'
       'bat-misura': SH_INIZIO + String.raw`export LC_ALL=C
 dice blocco processi
 ps -Ao pid=,ppid=,rss=,etime=,time=,comm= 2>/dev/null | grezzo
+dice blocco davanti
+lsappinfo visibleProcessList 2>/dev/null | grezzo
 dice blocco schermo
 { ioreg -r -c AppleARMBacklight -d 1; ioreg -r -c AppleBacklightDisplay -d 1; } 2>/dev/null | grep '"brightness"' | grezzo
 `,
