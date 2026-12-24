@@ -210,6 +210,7 @@ function ensureHeaderHook(ses) {
         ? completaClientHints(details.requestHeaders, { chiesti: chiestiPer(ses, details) }) : { ...details.requestHeaders };
       if (s && s.enabled && !senzaGpc(details.url) && !senzaGpc(urlDelFrame(details))) headers['Sec-GPC'] = '1';
       Yt.provenienza(details, headers);
+      if (intestazioniFn) { try { intestazioniFn(details, headers); } catch (_) {} }
       callback({ requestHeaders: headers });
     });
   }
