@@ -370,6 +370,7 @@ const SCRITTI_DA_FILO = {
   _livelloCambio: 'numero del main', _oltre: 'numero del main', _n: 'numero del main', tutte: 'bandiera', tutti: 'bandiera',
   all: 'bandiera', tieni: 'bandiera', fine: 'bandiera', chiudi: 'bandiera', done: 'bandiera',
   _costoModello: 'frase del main sul costo', _avviso: 'frase fissa di preferences.js', _versione: 'versione dal canale degli aggiornamenti',
+  _quali: 'conto e ora delle voci degli appunti, mai il loro testo (appuntiScelti.nomina)', _tutto: 'bandiera del main',
   _exfilReason: 'frase del main, con al più lettere e cifre dell’indirizzo',
 };
 const ELENCHI = new Set(['_targets', '_righe', '_voci', 'spunta', 'ids']);
