@@ -423,16 +423,26 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   if (subito) return subito;
   const controlla = () => require('./chiamateModello').controllaTrascrizione();
   const aperta = schedaConIndirizzo(url, schede);
+  // Una scheda che risponde senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
+  let senzaMedia = NON_MEDIA;
   if (aperta) {
     const { wc } = aperta;
-    let r = null;
-    try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
+    let r = await vocaleDellaScheda(wc, quale);
+    if (r && r.mancano) return { esito: VOCALE_MANCANTE(quale, r.totale) };
+    if (r && r.perso) { senzaMedia = VOCALE_PERSO; r = null; }
+    if (!r) {
+      try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
+    }
     if (r && r.streaming) return dalloStreamingPerLaChat(url, wc);
     if (r && r.troppo) throw T.troppoGrande(r.troppo);
-    if (r && (r.base64 || r.src)) await controlla();
-    if (r && r.base64) return { byte: Buffer.from(r.base64, 'base64'), da: 'scheda' };
-    if (r && r.src) return { byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }), da: 'scheda' };
-    // Una scheda senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
+    if (r && (r.base64 || r.src)) {
+      const sorgente = r.sorgente || r.src;
+      const preso = { da: 'scheda', sorgente, ...(r.vocale ? { vocale: r.vocale } : {}) };
+      if (sorgente === sorgenteNota) return { ...preso, gia: true };
+      await controlla();
+      if (r.base64) return { ...preso, byte: Buffer.from(r.base64, 'base64') };
+      return { ...preso, byte: await byteDallaScheda({ sender: { wc, url: wc.getURL(), win: aperta.win }, url: r.src, politiche: [] }) };
+    }
   }
   let host = '';
   try { host = new URL(url).hostname; } catch (_) { return { esito: { errore: 'indirizzo', frase: `«${url}» non è un indirizzo web.` } }; }
