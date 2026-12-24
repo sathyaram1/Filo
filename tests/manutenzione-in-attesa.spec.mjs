@@ -213,8 +213,9 @@ test('«Applica il consiglio», su una e su più domande, aspetta e parte da sol
   await neiDueTemi(page, 'consiglio-in-blocco');
 
   await imposta(app, { acceso: false });
-  await expect.poll(async () => (await server(app)).risposte.map((r) => [r.op, r.ids]), { timeout: 40_000 })
-    .toEqual(['D-54', 'D-55', 'D-58'].map((id) => ['consiglio', [id]]));
+  // Partono nell'ordine in cui stanno nella lista: conta che ci siano tutte, una volta sola.
+  await expect.poll(async () => (await server(app)).risposte.map((r) => `${r.op} ${r.ids}`).sort(), { timeout: 40_000 })
+    .toEqual(['consiglio D-54', 'consiglio D-55', 'consiglio D-58']);
 });
 
 test('«Ancora rotto?» aspetta, si ritira col testo che torna nel modulo, e parte da solo', async ({ app, openTab }) => {
