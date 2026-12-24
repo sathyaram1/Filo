@@ -8,7 +8,25 @@ const CHIAVE_BARRA = 'giudici-fermi';
 const DETTO_KEY = 'giudiciFermiDetto';
 const OGNI_MS = 5 * 60 * 1000;
 const FOCUS_MIN_MS = 60 * 1000;
-const CAUSE = new Set(['credit', 'auth']);
+const COSA = Object.freeze({
+  credit: {
+    titolo: 'I giudici sono senza credito',
+    fai: 'Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati».',
+    apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
+  },
+  key_limit: {
+    titolo: 'La chiave dei giudici ha raggiunto il suo tetto di spesa',
+    fai: 'Alza il tetto della chiave su OpenRouter, poi in Gestione premi «Ri-valuta i non filtrati».',
+    apri: 'filo://manage/manage.html#rivaluta', etichetta: 'Apri Ri-valuta',
+  },
+  auth: {
+    titolo: 'La chiave dei giudici viene rifiutata',
+    fai: 'Reimposta la chiave in Automazioni, fra i Modelli di supporto, poi in Gestione premi «Ri-valuta i non filtrati».',
+    apri: 'filo://manage/manage.html#automation', etichetta: 'Apri Automazioni',
+  },
+});
+// Quattro giorni di chiave al tetto erano passati con una barra sola: finché è per soldi si ridice ogni giorno.
+const OGNI_GIORNO = new Set(['credit', 'key_limit']);
 
 /** Lo stato letto dal server, o null se non c'è o è storto. */
 function normalizza(raw) {
