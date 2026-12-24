@@ -132,8 +132,8 @@
     return JSON.stringify(ev) + '\n';
   }
 
-  // Una riga sola: l'evento, null se rotta o fuori formato, undefined se vuota. La lettura del file la usa riga per
-  // riga (un file grande non sta in una stringa); `analizza` per un testo intero, come un export.
+  // Una riga sola: l'evento, null se rotta o fuori formato (scrittura interrotta: si conta, non ferma la lettura),
+  // undefined se vuota. Non esiste la versione per un testo intero: un filo grande non sta in una stringa (#1525).
   function analizzaRiga(r) {
     if (!r || !r.trim()) return undefined;
     try {
