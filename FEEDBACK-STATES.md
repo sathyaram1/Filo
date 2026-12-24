@@ -1068,6 +1068,20 @@ dashboard scriveva "in attesa di ripresa". Adesso:
   (`statusReason: arenato`) con nota per l'owner, o un guasto che si ripete ogni
   ora si mangia le accensioni e i crediti dell'account entro sera.
 
+**Il rilascio per ripresa (#3108, #3108.1)** non è un arenato. Una sessione che si spegne
+prima della fine del lavoro rilascia con `--ripresa`, e il corpo porta
+`ripresa: { dove, controlliVerdi?: { chiave, verdi } }`:
+
+- il server rimette subito il lavoro in coda per lo stesso ruolo, senza l'ora di attesa e
+  senza toccare `workingResets`, e risponde `ripresa: true`. Senza quella risposta il
+  canale dice a chi rilascia che il lavoro aspetta il recupero;
+- `controlliVerdi` sono gli spec di `finish:check` già verdi (`chiave` è il contenuto del
+  ramo, `verdi` soli percorsi di spec). Il server li tiene sul feedback e li ridà nella
+  busta (`payload.controlliVerdi`) allo stesso ruolo che li ha lasciati, chi verifica
+  compreso: chi verifica non eredita quelli di chi ha costruito. Li semina dispatch, e su
+  un contenuto diverso non valgono;
+- `dove` è testo di un agente: va nelle note, non al manutentore.
+
 ### 6c. I lavori approvati e mai fusi (#715, dal 2026-10-15)
 
 `revision_security` con verifica `pass` e sicurezza `pass` (o `saltato` dall'owner)
