@@ -191,7 +191,7 @@
       const invio = e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.isComposing && e.keyCode !== 229;
       if (!invio || (suoi[0] !== el && radice(suoi[0]) !== el)) return null;
       // In un modulo con altre caselle Invio può solo portare al passo dopo.
-      return { livello: el.tagName === 'INPUT' && !el.form ? 'prova' : 'manda', invio: true };
+      return { livello: el.tagName === 'INPUT' && el.form && altreCaselle(el.form, el) ? 'prova' : 'manda', invio: true };
     }
     if (suoi.includes(el)) return null;
     const c = premuto(e);
