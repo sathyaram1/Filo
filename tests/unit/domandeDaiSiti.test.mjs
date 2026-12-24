@@ -416,6 +416,24 @@ test('l\'input dato alla pagina d\'arrivo conta solo con la sua ricevuta; senza,
   assert.equal(P.gestoPerFilo(vuoto), true);
   assert.equal(P.perUnaFinestra(vuoto, 'https://scelta.example/', 'https://subito.example/'), true);
 
+  // #3423.1 giro 2 — lo stesso per il tasto: il secondo Invio su un collegamento.
+  const invio = schedaFinta(P);
+  const premiInvio = async () => {
+    invio.emetti('input-event', {}, { type: 'rawKeyDown', key: 'Enter' });
+    invio.emetti('before-input-event', {}, { type: 'keyDown', key: 'Enter' });
+    await Promise.resolve();
+  };
+  arriva(invio);
+  ora += 500;
+  await premiInvio();
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }, null, { disegnato: false }), false, 'l\'Invio sulla pagina vuota');
+  assert.equal(P.gestoPerFilo(invio), false);
+  assert.equal(P.gestoPerUnaFinestra(invio, 'https://sito.example/'), false);
+  ora += 1200;
+  await premiInvio();
+  assert.equal(P.gestoDellaPagina(invio, invio.mainFrame, { key: 'Enter', code: 'Enter' }, null, { disegnato: true }), true);
+  assert.equal(P.gestoPerFilo(invio), true, 'l\'Invio dopo il disegno');
+
   // La ricevuta di un documento lasciato, arrivata in ritardo, non vale per quello nuovo.
   const lasciata = schedaFinta(P);
   arriva(lasciata);
