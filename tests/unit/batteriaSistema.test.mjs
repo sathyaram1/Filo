@@ -269,6 +269,10 @@ test('i parametri degli script passano da un elenco chiuso', () => {
   const valido = (n) => (!n ? 'vuoto' : /[\r\n]/.test(n) ? 'non valido' : null);
   assert.deepEqual(B.parametri('bat-modalita', { modalita: 'risparmio' }, 'win32', valido), { MODALITA: 'risparmio' });
   assert.throws(() => B.parametri('bat-modalita', { modalita: 'turbo; rm' }, 'win32', valido));
+  assert.deepEqual(B.parametri('bat-luminosita', { luminosita: 40 }, 'win32', valido), { LUMINOSITA: '40' });
+  for (const l of ['40; rm', 101, -1, 3.5, null]) assert.throws(() => B.parametri('bat-luminosita', { luminosita: l }, 'win32', valido));
+  assert.deepEqual(B.interpretaLuce(righe('FILO:luminosita=40')), { ok: true, luminosita: 40 });
+  assert.equal(B.interpretaLuce(righe('')).errore, 'luce-non-comandabile');
   assert.throws(() => B.parametri('bat-chiudi', { nome: '' }, 'win32', valido));
   assert.throws(() => B.parametri('bat-chiudi', { nome: 'Finder' }, 'darwin', valido));
   assert.deepEqual(B.parametri('bat-chiudi', { nome: '/Applications/TextEdit.app' }, 'darwin', valido), { APP: '/Applications/TextEdit.app' });
