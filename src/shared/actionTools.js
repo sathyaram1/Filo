@@ -446,7 +446,7 @@
     },
     LEGGI_PAGINA: {
       via: ['web', 'leggi'], risultato: true,
-      description: 'il testo di una pagina (url, o scheda aperta per numero), anche le parti chiuse; da: il seguito.',
+      description: 'il testo di una pagina (url, o numero di scheda), anche le parti chiuse; da: il seguito.',
       properties: { url: S(), scheda: I(), da: I(), cerca_nel_sito: S() }, required: [],
     },
     TRASCRIVI_MEDIA: {
