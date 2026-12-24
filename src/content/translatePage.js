@@ -56,9 +56,6 @@
   // che la traduzione si è interrotta.
   let missingCount = 0;
   let totalCount = 0;
-  // Unità tradotte in questa sessione, con i NODI originali (non l'HTML): è ciò
-  // che "Mostra originale" rimette al suo posto.
-  let translatedUnits = [];
   // Etichette tradotte (attributi), con il valore di prima — e se l'attributo
   // prima non c'era affatto, per poterlo togliere invece di lasciarne uno finto.
   let translatedAttrs = [];
