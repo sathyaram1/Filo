@@ -389,7 +389,7 @@ all'owner, il freno.
 - **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
   aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
   1 `fermo: aspetta #A` e rientra quando A entra in fila (o si chiude). Con l'eredità della priorità (#1630) succede
-  solo quando A non sale: tetto pieno, priorità illeggibile.
+  solo quando A non sale: A fermo o B non fidato (#3587), priorità illeggibile.
 - **Fermi sull'owner** (§ 2.7, `functions/src/routine/filaFermi.js`). A ogni giro del pacemaker un 2 in fila senza
   semaforo vivo che aspetta una domanda (la regola di Gestione, `domandaCheAspetta`) o un L4/L5 che il manutentore non
   può decidere (la regola del suo segnale, #2338; un suo sì rifiutato per com'è il lavoro lo porta lì subito; i fidati
