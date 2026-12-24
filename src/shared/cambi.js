@@ -230,6 +230,15 @@
       livello: 1,
     },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
+    'commentiTutti.modo': {
+      nome: 'raccolta di tutti i commenti di una pagina',
+      valore: (v) => {
+        const { VOTATI, SPENTO } = global.SN_CONST.COMMENTI_TUTTI;
+        const modo = global.SN_CONST.modoCommentiTutti(v);
+        return modo === SPENTO ? 'mai' : modo === VOTATI ? 'solo i più votati' : 'un riassunto di tutti';
+      },
+      livello: 1,
+    },
     'traduzionePagina.nascoste': {
       nome: 'traduzione delle sezioni chiuse di una pagina',
       // I due valori li dice constants.js: qui si chiede solo quale dei due è (#1290.2).
