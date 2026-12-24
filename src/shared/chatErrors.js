@@ -161,7 +161,14 @@
   const NOMI = '(?:[ _-](?:inputs?|contents?|modalit(?:y|ies)|parts?|blocks?|messages?|attachments?|uploads?|understanding|analysis|files?|documents?)\\b)*';
   const AL_MODELLO = '\\s+(?:by|for|with|on|in|from|via)\\s+(?:(?:[\\w/.:-]+\\s+){0,5}?["\'`\\\\]*(?:models?|endpoints?|providers?|deployments?|hosts?|apis?|servers?|backends?)\\b'
     + '|["\'`\\\\]*(?!(?:image|audio|video|application)/)[\\w.-]+/[\\w.:-]+|["\'`\\\\]*[a-z][\\w.]*-[\\w.-]*\\d)';
-  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|[/&]\\s*[a-z]|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  // Dopo una barra ci va un altro tipo («image/video»): un formato («image/gif») parla di quel file.
+  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|&\\s*[a-z]|/\\s*(?:input[ _-]|${TIPO.replace('(', '(?:')}\\b|pictures?\\b|photos?\\b|text\\b)|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  // Il formato che ogni modello capace legge vale per il tipo intero.
+  const FORMATO_DI_TUTTI = '(?:\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)';
+  const APICI = '["\'`\\\\]*';
+  const PARTE = '(?:(?:message|input|content|part|block|chunk|media|mime|file)[ _])*';
+  // Il tipo detto come valore di un campo («type: image_url»): chi lo rifiuta non accetta quel tipo, qualunque sia il file.
+  const CAMPO_TIPO = `(?:(?:unsupported|invalid|unknown|unexpected|unrecogni[sz]ed) ${PARTE}(?:types?|value|variant|modality)|input tag)\\b(?: for ${APICI}[\\w.[\\]]+${APICI}(?=[:\\s]))?`;
   const NON = '(?:does ?n[o\'’]t|do ?n[o\'’]t|can ?not|can[\'’]t|(?:un|not )able to)(?: currently)?';
   const ANNUNCIO = '(?:any |an? |the (?=input))?(?:input )?';
   const HOST_INGRESSO = [
