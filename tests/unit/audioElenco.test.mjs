@@ -68,7 +68,35 @@ test('«le cuffie», «il monitor», un nome a metà o con un errore trovano l\'
   assert.equal(id('monitor'), 'u4');
   assert.equal(id('casse'), 'u1');
   assert.equal(id('WH-1000XM4 Stereo'), 'u2');
-  assert.deepEqual(E.trovaDispositivo('il frullatore', uscite), {});
+  assert.deepEqual(E.trovaUscita('il frullatore', uscite), {});
+});
+
+test('il vivavoce lo dice il driver, anche quando il nome non porta quelle parole', () => {
+  const senzaParole = USCITE.map((u) => (u.id === 'u3' ? { ...u, nome: 'Cuffie (WH-1000XM4)', vivavoce: true } : u));
+  const { uscite } = E.costruisci({ lettura: { uscite: senzaParole }, vicini: VICINI });
+  assert.deepEqual(nomi(uscite), ['Altoparlanti', 'Cuffie di Marta', 'Cuffie di Marta (vivavoce)', 'LG HDR 4K']);
+  assert.equal(E.trovaUscita('cuffie di marta', uscite).d.id, 'u2', 'non c\'è da chiedere quale delle due');
+});
+
+test('«il microfono delle cuffie» è quello delle cuffie Bluetooth, che è sempre un vivavoce; «del computer» quello del computer', () => {
+  const interno = { id: 'm1', nome: 'Microfono (Realtek Audio)', breve: 'Microfono', attuale: true };
+  const cuffie = { id: 'm2', nome: 'Cuffie (WH-1000XM4 Hands-Free AG Audio)', breve: 'Cuffie', icona: 'cuffie', bluetooth: true, indirizzo: 'acbf71001122', vivavoce: true };
+  const webcam = { id: 'm3', nome: 'Microfono (HD Webcam C920)', breve: 'Microfono webcam' };
+  const id = (detto, ingressi, vicini = VICINI) => {
+    const r = E.trovaMicrofono(detto, E.costruisci({ lettura: { ingressi }, vicini }).ingressi);
+    return r.d ? r.d.id : r.candidati || null;
+  };
+  for (const detto of ['microfono delle cuffie', 'il microfono delle cuffie', 'cuffie', 'le cuffie', 'WH-1000XM4', 'microfono WH-1000XM4', 'cuffie di marta', 'microfono bluetooth', 'headset microphone']) {
+    assert.equal(id(detto, [interno, cuffie, webcam]), 'm2', detto);
+    assert.equal(id(detto, [interno, cuffie], []), 'm2', `${detto}, senza il nome dato in Filo`);
+  }
+  for (const detto of ['microfono', 'il microfono del computer', 'microfono del pc', 'realtek']) assert.equal(id(detto, [interno, cuffie, webcam]), 'm1', detto);
+  for (const detto of ['webcam', 'microfono della webcam', 'micrófono webcam']) assert.equal(id(detto, [interno, cuffie, webcam]), 'm3', detto);
+  assert.equal(id('microfono delle cuffie', [interno, webcam]), null, 'senza cuffie non se ne sceglie un altro');
+  assert.equal(id('microfono da tavolo', [interno, webcam]), null);
+  assert.equal(id('microfno usb', [{ id: 'u', nome: 'Microfono USB' }, interno]), 'u');
+  assert.equal(id('microfono del computer', [{ id: 'a', nome: 'MacBook Pro Microphone' }, { id: 'b', nome: 'USB Audio' }]), 'a');
+  assert.deepEqual(id('microfono del computer', [{ id: 'a', nome: 'Yeti' }, { id: 'b', nome: 'USB Audio' }]), ['Yeti', 'USB Audio']);
 });
 
 test('un programma si trova per nome, per sito o per file; fra due uguali quello che suona, se no si chiede quale', () => {
