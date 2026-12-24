@@ -647,14 +647,17 @@
   // delle regole (`diagnosi`) anche tutto in caratteri da tre byte.
   const DIAGNOSI_MAX = 30000;
 
+  // Il titolo e l'indirizzo della pagina non li sceglie chi scrive: un tetto superato non deve fermargli il feedback.
+  const URL_MAX = 8000;
+  const TITOLO_MAX = 500;
+  const conTetto = (s, max) => { const v = String(s || ''); return v.length > max ? `${v.slice(0, max - 1)}…` : v; };
+
   // Un no del server che riprovare non cambia: la coda smette e lo dice (feedbackOutbox.js, `rifiutato`).
-  const FRASI_RIFIUTO = Object.freeze({
-    campo_troppo_lungo: 'La segnalazione non è partita: è troppo lunga. Accorciala e rimandala.',
-    vuoto: 'La segnalazione non è partita: non c’era niente da mandare.',
-  });
   class ErroreRifiutato extends Error {
     constructor(r) {
-      super(FRASI_RIFIUTO[r && r.reason] || 'La segnalazione non è partita: il server non l’ha accettata. Aggiorna Filo e riprova.');
+      super(r && r.reason === 'campo_troppo_lungo' && r.campo === 'text'
+        ? 'La tua segnalazione non è partita: il testo è troppo lungo (il massimo è circa 7.000 caratteri). Accorcialo, o mettine una parte in un file allegato.'
+        : 'La tua segnalazione non è partita: il server non l’ha accettata. Aggiorna Filo e rimandala.');
       this.rifiutato = true;
       this.reason = String((r && r.reason) || '');
       this.campo = String((r && r.campo) || '');
