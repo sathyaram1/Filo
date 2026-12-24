@@ -29,8 +29,8 @@
 //     judge2:        "flash",
 //     judge3:        "flash",
 //     judgeDynamic:  "flash",
+//     judgeDesign:   "opusAlto", // l'unico che vota design, e dice le emergenze (#3431)
 //     judgeRedTeam:  "flash",
-//     judgePriority: "flash",
 //     summary:       "flash",
 //     manageSearch: "flash",   // ricerca fra i feedback: gira nell'app dell'owner
 //     manageSearchClassifier: "jev", // il suo classificatore (decisioni, non chat): gira nell'app dell'owner
