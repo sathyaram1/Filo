@@ -39,7 +39,8 @@ testo e tiene solo gli id del tratto.
 - **Le scritture della memoria vanno in fila** (`inCodaMemoria`), e il riordino si applica alla memoria di adesso:
   una memoria scritta o una riga corretta mentre il modello lavorava restano. Un campo aperto su una riga che intanto
   è stata spostata resta aperto, e la correzione va alla riga nata da lei (stesse fonti, stesso senso: `erede`), mai a
-  una che ne ha assorbite altre.
+  una che ne ha assorbite altre. Ogni gesto su una riga passa da `doveSta`: la pagina può mostrarla ancora nel modulo di
+  prima, e «Non c'era più» si dice solo se quel testo non sta in nessun altro (#3202).
 - **Due righe uguali in un modulo sono una** (`setMemory`): il quaderno riconosce le righe dal testo.
 - **Il campo della correzione.** Invio, la spunta o uscire dalla riga salvano; Esc e la × accanto annullano; salvata
   vuota la riga si toglie (fra le nascoste, ritrovata dalle fonti anche dopo un riordino). Un clic dentro la riga o nel
