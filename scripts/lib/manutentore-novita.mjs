@@ -179,7 +179,8 @@ export function controllaNovita(consegna, { blocco, mese = null, manifesto = glo
     const numeri = sue && sue.length ? sue : [...new Set((daOk ? p.da : []).flatMap((n) => segnalazioniRiga(lette[n - 1]) || []))];
     if (numeri.length > PN.SEGNALAZIONI_MAX) male(`nasce da righe con ${numeri.length} segnalazioni, un punto ne porta al più ${PN.SEGNALAZIONI_MAX}: dividilo`);
     punti.push(numeri.length ? { testo: t, segnalazione: numeri.length === 1 ? numeri[0] : numeri } : t);
+    fonti.push({ righe: [...new Set((daOk ? p.da : []).map((n) => impronta(lette[n - 1])))] });
   }
   if (errori.length) return { ok: false, errori };
-  return { ok: true, novita: { versione: String(c.versione), punti, originali: [...new Set([...(b.features || []), ...(b.fixes || [])].map(impronta))] } };
+  return { ok: true, novita: { versione: String(c.versione), punti, fonti, originali: [...new Set([...(b.features || []), ...(b.fixes || [])].map(impronta))] } };
 }
