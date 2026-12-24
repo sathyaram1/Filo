@@ -42,9 +42,10 @@
   const comandoFinestra = (a) => String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim().toLowerCase();
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // #575 — quello che il motore riporta da una pagina l'ha scritto il sito: fonte d'autore ignoto, come una pagina letta.
-  const fonteAgita = (a, out) => (out && out.paginaAgita && out.testo
-    ? { ...PAGINA_AGITA } : null);
-  const PAGINA_AGITA = Object.freeze({ classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' });
+  // Cosa è del sito lo decide contestoAzioni.js, come per la porta delle uscite; senza il modulo, ogni testo lo è.
+  const testoAgito = (a, out) => (global.SN_CONTESTO_AZIONI ? global.SN_CONTESTO_AZIONI.testoDelSito(a, out) : out.testo || out.valore || out.voci);
+  const fonteAgita = (a, out) => (out && out.paginaAgita && testoAgito(a, out)
+    ? { classe: 5, campo: 'web', chiave: 'web:pagina', motivo: 'ho letto una pagina aperta in una tua scheda' } : null);
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
     const x = s || {};
