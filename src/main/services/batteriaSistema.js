@@ -297,14 +297,20 @@ function parametri(comando, q, piattaforma, nomeValido) {
 }
 
 // ── Le letture, in una forma sola: { ora, gpu, luminosita, processi: [{ pid, padre, nome, cpuS, gpuS, memoriaMB,
-// nato, app: { chiave, nome, chiudi } | null }] } ──
+// nato, app: { chiave, nome, chiudi } | null, icona, finestre }] }. `icona`: da dove la prende iconeProgrammi.js;
+// `finestre`: quelle del processo, coi nomi di davanti(), o null dove non si sanno ──
 
 function daWindows(u) {
-  if (u.primo('errore')) return null;
   const lista = elencoPs(jsonDi(u.primo('processi')));
   const ora = Number(u.primo('ora'));
   if (!lista || !lista.length || !(ora > 0)) return null;
   const luce = intero(u.primo('luminosita'));
+  const elenco = u.primo('finestre');
+  const diChi = new Map();
+  for (const c of String(elenco || '').split(' ')) {
+    const [h, pid] = c.split(':');
+    if (h && pid) diChi.set(Number(pid), [...(diChi.get(Number(pid)) || []), h]);
+  }
   return {
     ora,
     gpu: u.primo('gpu') === '1',
