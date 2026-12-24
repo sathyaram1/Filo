@@ -1590,18 +1590,21 @@
       // (mai dall'LLM) con la mappa di src/shared/cmdClassify.js, costoDettaglio (#1313); una sequenza prende il più alto.
       // L'uscita sporca il compito con la classe di ciò che ha letto (fonteDellUscita, #2987); 5 se scarica dal web.
       // Comando assente o classificatore non caricato → 3 per massima cautela.
-      costo: (a) => {
+      // `ctx.aMano`: l'ha battuto l'utente nella home, non incollato; lo dice il main, mai un campo dell'azione.
+      costo: (a, ctx) => {
         const C = global.SN_CMD_CLASSIFY;
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
         if (!cmd || !C) return 3;
         // Cancellare senza cestino è un «per sempre» (#1909): costo 4 come ELIMINA_FILE, quindi no dopo una lettura (#1840).
-        if (cancellaColComando(a)) return 4;
-        const costo = dettaglioComando(a).costo;
+        // Battuto a mano vale 3, un OK (scelta dell'owner, #1909.7): il 4 resta per ciò che lo vale senza cancellare.
+        const cancella = cancellaColComando(a);
+        if (cancella && !battutoAMano(ctx)) return 4;
+        const costo = Math.max(cancella ? 3 : 0, dettaglioComando(a).costo);
         // Un indirizzo che il comando contatta segue la regola di NAVIGA (#2293): `_nonCompare`/`_exfil` li scrive il main.
         return Math.max(costo, costoIndirizzo(a, costo));
       },
       campo: 'terminale',
-      parola: (a) => cancellaColComando(a),
+      parola: (a, ctx) => cancellaColComando(a) && !battutoAMano(ctx),
       dove: (a) => (cancellaColComando(a) || dettaglioComando(a).costo >= 4 ? 'Il comando lo puoi scrivere tu nel terminale della home' : ''),
       // Il comando che si collega fuori dal computer porta fuori il suo testo, come link e ricerca (#530.3): una chiave
       // in un curl o in un git clone passa dagli stessi controlli dei segreti. Uno che resta sul computer (sola lettura,
