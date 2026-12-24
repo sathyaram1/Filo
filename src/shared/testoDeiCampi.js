@@ -128,9 +128,10 @@
     return corto(prima) && corto(o) && [...parole(prima)].some((w) => parole(o).has(w));
   }
   // Vero anche per le firme tenute prima che i riquadri si contassero.
+  const conLettere = (l) => (Array.isArray(l) ? l : []).filter((s) => /\p{L}/u.test(s));
   function stessoPosto(a, b) {
-    const x = (a && a.livelli) || [];
-    const y = (b && b.livelli) || [];
+    const x = conLettere(a && a.livelli);
+    const y = conLettere(b && b.livelli);
     if (x.length && !y.length) return false;
     for (let i = 0; i < Math.min(x.length, y.length); i++) if (!stessoLivello(x[i], y[i])) return false;
     return true;
