@@ -613,6 +613,13 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
       action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza,
       action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
     );
+    // Con l'OK il modello risponde prima dell'esito: che il blocco sia spento lo dice il riquadro (#835.2).
+    const conAttuali = built && !built.rifiuto ? global.SN_PREF.buildPreferencePartial(
+      action.chiave ?? action.key ?? action.nome ?? action.name ?? action.preferenza,
+      action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
+      { attuali: await Storage.getSettings() },
+    ) : null;
+    if (conAttuali && conAttuali.avvisoUtente) action._avviso = conAttuali.avvisoUtente;
     // Senza una chiave propria l'interruttore dei fornitori esclusi non ha effetto (#962): si dice, senza chiedere un OK.
     if (built && built.partial && built.partial.ownKeyAllProviders === true
       && !SN_CONST.hasOwnOpenrouterKey(await Storage.getSettings())) {
