@@ -57,17 +57,23 @@
     const continua = { posix: String.raw`\\\r?\n`, ps: String.raw`\u0060\r?\n`, cmd: String.raw`\^\r?\n` }[fam];
     const TOKEN = new RegExp(String.raw`(?<spazio>(?:${continua}|[^\S\r\n])+)|(?<parola>(?:${doppie}${singole}|%\{\w+\}|${nuda})+)|(?<segno>[\s\S])`, 'g');
     const CHIUSA = new RegExp(`^(?:${doppie}${singole})$`);
-    const apre = fam === 'cmd' ? /[|&\r\n(]/ : /[;|&\r\n({]/;
+    const FRA_VIRGOLETTE = new RegExp(`${doppie}${singole}`, 'g');
+    const apre = fam === 'cmd' ? /[|&\r\n()]/ : /[;|&\r\n({]/;
     const senza = (p) => p.replace(fam === 'cmd' ? /"/g : /["']/g, '');
-    let nome = '';
-    const testo = (parola) => {
+    const testo = (nome, parola) => {
       const v = senza(parola);
+      if (NON_TESTO.test(v) || valoreDiRete(prog, nome, v).file.length) return parola;
+      if (calma) return '0';
       // `` `n `` in una stringa di PowerShell è un a capo.
       const espande = parola[0] !== '\'' && /[$`]/.test(fam === 'ps' ? parola.replace(/`[nrt0]/g, '') : parola);
-      const jolly = !CHIUSA.test(parola) && /[*?[\]~{}\\]/.test(parola.replace(/%\{\w+\}/g, ''));
-      const daFile = NOMINA_UN_FILE.test(v) || (nome === '--data-urlencode' && v.includes('@'));
-      return daFile || espande || jolly ? parola : '0';
+      const jolly = !CHIUSA.test(parola) && /[*?[\]~{}\\]/.test(parola.replace(FRA_VIRGOLETTE, '').replace(/%\{\w+\}/g, ''));
+      if (espande || jolly) return parola;
+      return nome === '-w' || nome === '--write-out' ? `"${stampato(v)}"` : '0';
     };
+    // Ciò che `-w` stampa, che un altro comando può aprire o eseguire (`cat $(curl -w '…')`, `curl -w '…' | sh`): si misura,
+    // senza i segnaposto e la punteggiatura che non fanno un percorso.
+    const stampato = (v) => v.replace(/%\{\w+\}/g, '0').replace(/\\[nrt]|`[nrt0]/g, ' ').split(/(\s+)/)
+      .map((p) => (/^[\\/|,:;.-]+$/.test(p) ? '0' : /[\\/]/.test(p) ? p : p.replace(/[{}]/g, '0'))).join('').replace(/\\$/, '0');
     let out = '';
     let prog = null; // null: qui comincia un comando; '' un altro programma
     let attesa = ''; // la prossima parola: 'testo', 'valore' di un'altra opzione, '' un operando o un'opzione
