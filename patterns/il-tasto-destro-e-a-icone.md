@@ -125,12 +125,15 @@ Gestione).
   `src/shared/combinazioni.js`, per Preferenze, menu dell'icona e chat. Sui siti vince Filo; una sequenza senza
   Ctrl, Alt o Cmd vale solo fuori dai campi.
 - **L'anteprima disegna sopra, non tocca la pagina** (`src/content/anteprimaIcona.js`): l'effetto, se no il posto, se no
-  niente. Un verbo che leva qualcosa dalla vista entra in `SBIADISCONO`.
+  niente. Un verbo che leva qualcosa dalla vista entra in `SBIADISCONO`. Il colore sotto lo dà una funzione sola
+  (`coloreSotto` in `src/content/pageColor.js`). Chi chiama `apriVoci` passa l'`elemento` di cui parla il menu, sennò
+  non c'è niente da sbiadire: la sentinella è `tests/unit/menuPaginaFiloBersaglio.test.mjs`. Si spegne (`menuIcone.anteprima`).
 - **Ciò che non si annulla chiede prima**, anche per una cosa sola (una pagina del filo, una voce della Cronologia AI,
-  «Togli per sempre»). Dove si può, meglio la via del ritorno: l'appunto tolto si rimette dalla stessa riga, il timer
+  una segnalazione mai partita, i cookie di un sito, «Togli per sempre»). Dove si può, meglio la via del ritorno:
+  l'appunto tolto si rimette dalla stessa riga; il timer, lo scaricamento, la riga della memoria e la carta di un mazzo
   dall'avviso.
 - Prove: `tests/unit/ordineIcone.test.mjs`, `tests/unit/combinazioni.test.mjs`, `tests/combinazioni.spec.mjs`,
-  `tests/menu-dell-icona.spec.mjs`.
+  `tests/menu-dell-icona.spec.mjs`, `tests/menu-icone-pagine-di-filo.spec.mjs`.
 
 ## Dove sta
 
