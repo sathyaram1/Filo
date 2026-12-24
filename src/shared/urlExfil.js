@@ -240,7 +240,6 @@
   // di lettere e cifre (password, chiavi, codici).
   const FINESTRA = 20;     // caratteri alfanumerici consecutivi in comune
   const TOKEN_MISTO = 8;   // lettere+cifre: abbastanza specifico da solo
-  const MAX_LETTO = 2000000; // tetto di calcolo: i pezzi più recenti restano
 
   // Solo la parte che può portare dati: sottodomini, percorso, query, frammento.
   // Il dominio no, se no ogni sito citato in un file diventerebbe sospetto.
