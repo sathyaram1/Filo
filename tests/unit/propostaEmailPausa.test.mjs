@@ -164,13 +164,13 @@ for (const [nome, mossa] of Object.entries(MOSSE)) {
 test('il clic e il menu dentro la pausa non scelgono, e il menu offre solo di spegnerla', async () => {
   const { p, inviati } = await scena();
   p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: p.giro, i: 0 });
-  p._menu({ giro: p.giro, x: 5, y: 5 });
+  p._menu({ giro: p.giro, i: 0, x: 5, y: 5 });
   assert.deepEqual(menu.voci.filter((v) => v.action).map((v) => v.action), ['proposta-email:spegni']);
   await giri();
   assert.deepEqual(riempimenti(inviati), []);
 
   await pausa(_test.ARMA_MS + 100);
-  p._menu({ giro: p.giro, x: 5, y: 5 });
+  p._menu({ giro: p.giro, i: 0, x: 5, y: 5 });
   assert.deepEqual(menu.voci.filter((v) => v.action).map((v) => v.action), ['proposta-email:inserisci', 'proposta-email:spegni']);
   p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: p.giro, i: 0 });
   await giri();
