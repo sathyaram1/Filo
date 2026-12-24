@@ -562,12 +562,16 @@ const nonOpzione = (a) => !a.piu && (a.letterale ? !a.testo.startsWith('-') : /^
 // Un'assegnazione che cambia i programmi dopo, o con un indice da calcolare.
 const comanda = (testo) => VARIABILE_CHE_COMANDA.test(/^\w*/.exec(testo)[0]) || /^\w+\[(?!\d+\])/.test(testo);
 
-/** Le parole di grep che sono il motivo, che non esce mai: nessuna se un'opzione non si riconosce. PURA. */
+/**
+ * Le parole di grep che sono il motivo, che non esce mai: nessuna se un'opzione non si riconosce. La prima parola lo è solo
+ * senza un `-e`, che può venire dopo: allora è un file, e l'errore lo ristampa. PURA.
+ */
 function motivi(args) {
   const trovati = [];
+  let primo = null;
   for (let i = 0; i < args.length; i += 1) {
     const a = args[i];
-    if (nonOpzione(a)) return trovati.length ? trovati : [a];
+    if (nonOpzione(a)) { primo = primo || a; continue; }
     if (!a.letterale || a.piu) return [];
     if (/^-[A-Za-z]*e$/.test(a.testo) && /^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*e$/.test(a.testo) && args[i + 1]) trovati.push(args[i += 1]);
     else if (/^-[abcEFGHhIiLlnoPqRrsTUVvwxyZz]*[ABCmdD]$/.test(a.testo)) i += 1;
