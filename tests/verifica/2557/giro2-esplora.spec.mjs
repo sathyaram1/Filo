@@ -1,44 +1,48 @@
 // #2557 giro 2 — esplorazione (si cancella).
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test } from '../../fixtures/electron.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
-const PAGINA = '<!doctype html><html><body style="padding:24px;font:16px sans-serif"><input id="campo" style="width:420px"></body></html>';
+const PAGINA = `<!doctype html><html><body style="padding:24px;font:16px sans-serif">
+<p><a id="link" href="https://esempio.test/articolo">leggi di piu</a></p>
+<p id="par">Prima <a href="https://esempio.test/a(b)">uno</a> e <a href="https://esempio.test/due">due</a> fine.</p>
+<textarea id="ta" style="width:300px">vecchio</textarea>
+<input id="corto" maxlength="10" value="ab"><input id="ro" readonly value="fisso"><input id="num" type="number"><input id="ric" type="search">
+<div id="ce" contenteditable="true" style="border:1px solid;min-height:30px">ciao mondo</div>
+<iframe id="fr" srcdoc="<input id='dentro' style='width:200px'>" style="width:300px;height:60px"></iframe></body></html>`;
 
-async function tempi(app, page, nome) {
-  for (let i = 0; i < 3; i++) {
-    await page.locator('#campo').click({ button: 'right' });
-    await expect(menuDi(page).incolla).toBeVisible();
-    const strato = menuDi(page).superficie;
-    const t0 = Date.now();
-    await menuDi(page).incolla.click({ button: 'right' });
-    await expect(strato.locator('text=Svuota cronologia')).toBeVisible({ timeout: 20_000 });
-    console.log(nome, 'pannello ms', Date.now() - t0);
-    await strato.keyboard.press('Escape'); await page.keyboard.press('Escape');
-    await strato.keyboard.press('Escape');
-    await page.waitForTimeout(500);
-  }
+async function incolla(page, sel, radice = page) {
+  await radice.locator(sel).click({ button: 'right' });
+  await menuDi(page).incolla.click({ timeout: 4000 });
+  await page.waitForTimeout(700);
 }
+const prova = async (nome, f) => { try { console.log(nome, JSON.stringify(await f())); } catch (e) { console.log(nome, 'ERR', String(e.message).split('\n')[0]); } };
 
-test('tempi del pannello', async ({ app, openTab, testServer }) => {
-  test.setTimeout(240_000);
+test('campi strani', async ({ openTab, testServer }) => {
+  test.setTimeout(180_000);
   const page = await testServer.openReady(openTab, PAGINA);
-  const n = await app.evaluate(async ({ nativeImage, app: a }) => {
-    const A = process.mainModule.require(process.mainModule.require('node:path').join(a.getAppPath(), 'src/main/services/cronologiaAppunti.js'));
-    const nuove = [];
-    for (let k = 0; k < 20; k++) {
-      const w = 3840; const h = 2160;
-      const b = Buffer.alloc(w * h * 4, 245);
-      let x = 12345 + k * 777;
-      for (let y = 60; y < h; y += 40) for (let r = y; r < y + 20 && r < h; r++) for (let c = 100; c < w - 400; c++) {
-        x = (x * 1103515245 + 12345) & 0x7fffffff;
-        if ((x >> 16) & 4) { const i = (r * w + c) * 4; b[i] = b[i + 1] = b[i + 2] = 40; }
-      }
-      nuove.push({ type: 'image', dataUrl: nativeImage.createFromBitmap(b, { width: w, height: h }).toDataURL(), description: '', ts: Date.now() });
-    }
-    await A.cambia(() => nuove);
-    const v = await A.leggi();
-    return [v.length, Math.round(v.reduce((s, e) => s + (e.dataUrl || '').length, 0) / 1e6)];
+  await page.locator('#link').click({ button: 'right' });
+  await menuDi(page).scegli('Condividi');
+  await page.waitForTimeout(800);
+  await prova('ta+undo', async () => {
+    await page.locator('#ta').click(); await page.keyboard.press('Control+A');
+    await incolla(page, '#ta');
+    const a = await page.locator('#ta').inputValue(); await page.keyboard.press('Control+Z'); return [a, await page.locator('#ta').inputValue()];
   });
-  console.log('piena', n);
-  await tempi(app, page, 'piena');
+  await prova('ce+undo', async () => {
+    await incolla(page, '#ce'); const a = await page.locator('#ce').innerHTML(); await page.keyboard.press('Control+Z'); return [a, await page.locator('#ce').innerHTML()];
+  });
+  await prova('corto', async () => { await incolla(page, '#corto'); return page.locator('#corto').inputValue(); });
+  await prova('num', async () => { await incolla(page, '#num'); return page.locator('#num').inputValue(); });
+  await page.keyboard.press('Escape');
+  await prova('iframe', async () => { const f = page.frameLocator('#fr'); await incolla(page, '#dentro', f); return f.locator('#dentro').inputValue(); });
+  await page.keyboard.press('Escape');
+  await prova('ro', async () => {
+    await page.locator('#ro').click({ button: 'right' }); await page.waitForTimeout(600);
+    const c = await menuDi(page).incolla.count(); await page.keyboard.press('Escape'); return [c, await page.locator('#ro').inputValue()];
+  });
+  await prova('selezione due link → search', async () => {
+    await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.getElementById('par')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+    await page.keyboard.press('Control+C'); await page.waitForTimeout(500);
+    await incolla(page, '#ric'); return page.locator('#ric').inputValue();
+  });
 });
