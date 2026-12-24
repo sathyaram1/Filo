@@ -1,6 +1,6 @@
 // Parte di cmdClassify.js (#2493): le sovrascritture (#892.2), il livello di un comando letto come lo riceve il programma, il `cd`.
 // Non pubblica niente per conto suo: si registra su SN_CMD_PARTI, e la compone cmdClassify.js, dove stanno le regole.
-// Si carica dopo cmdBase.js, cmdGit.js e cmdPerimetro.js, da cui prende al caricamento.
+// Si carica dopo cmdBase.js, cmdGit.js, cmdPerimetro.js e cmdRete.js, da cui prende al caricamento.
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
