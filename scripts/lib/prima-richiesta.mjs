@@ -3,6 +3,7 @@
 // Metodo e misure: patterns/la-prima-richiesta-si-misura-strumento-per-strumento.md
 
 import { rigaSintetica } from '../session-report.mjs';
+import { CORNICI, PROMEMORIA, ambiente, firme } from './prima-richiesta-cornici.mjs';
 
 export const GRUPPI = Object.freeze({
   sistema: 'Istruzioni di sistema',
