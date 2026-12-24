@@ -66,7 +66,11 @@ const handleAIRequest = async (args) => {
 const handlers = new Map();
 require(join(ROOT, 'src', 'main', 'services', 'handlers', 'scryfall.js'))(
   (type, fn) => handlers.set(type, fn),
-  { MSG, handleAIRequest, getEffectiveSettings: async () => ({}), buildAttemptChain: () => [], modelForAction: () => '' },
+  {
+    MSG, handleAIRequest, getEffectiveSettings: async () => ({}), buildAttemptChain: () => [], modelForAction: () => '',
+    winOf: () => ({ _filoTabs: { openTab: (url) => aperte.push(url) } }),
+    apriDaFilo: async (_url, { apri }) => { apri(); return { aperto: true }; },
+  },
 );
 const eventi = [];
 const scheda = () => Object.assign(new EventEmitter(), { id: 1, send: (canale, d) => eventi.push({ canale, ...d }), isDestroyed: () => false });
