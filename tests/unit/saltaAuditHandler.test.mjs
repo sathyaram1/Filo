@@ -98,5 +98,6 @@ test('un salto che aspetta un’altra domanda arriva alla scheda com’è, e lì
     const detto = globalThis.SN_MERGE_APPROVALS.skipOutcomeMessage(r);
     assert.equal(detto.kind, 'ok');
     assert.match(detto.text, /altra domanda/);
+    assert.match(detto.text, /ripassa dalla verifica/, 'la seconda risposta non fonde: il lavoro torna prima in verifica');
   } finally { esitoDelServer = 'fuso'; }
 });
