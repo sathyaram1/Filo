@@ -121,13 +121,10 @@ class Lettore {
     const { s } = this;
     const heredoc = [];
     const casi = [];
-    let livello = 0;
-    const nuovo = () => ({ parole: [], stdin: [], file: false, pipe: false, composto: false, assegna: !!ctx.assegna });
+    const nuovo = () => ({ parole: [], stdin: [], file: false, assegna: !!ctx.assegna });
     let cmd = nuovo();
-    const chiudi = (pipe = false) => {
-      if (cmd.parole.length || cmd.stdin.length || cmd.file) {
-        this.comandi.push(Object.assign(cmd, { pipe, composto: !!ctx.composto || livello > 0 }));
-      }
+    const chiudi = () => {
+      if (cmd.parole.length || cmd.stdin.length || cmd.file) this.comandi.push(cmd);
       cmd = nuovo();
     };
     const dentro = (x) => {
