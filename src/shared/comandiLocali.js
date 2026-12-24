@@ -327,7 +327,8 @@
     const P = parti();
     const c = P.contesto(perimetro);
     const s = String(comando || '');
-    const inRete = global.SN_INDIRIZZI_COMANDO ? global.SN_INDIRIZZI_COMANDO.comandoInRete({ comando: s }) : true;
+    const I = global.SN_INDIRIZZI_COMANDO;
+    let rete = !I || I.indirizziDelComando({ comando: s }).length > 0 || programmaDiRete(s);
     const parole = P.argomenti(s.replace(/(?:&&|\|\||[;|<>()\n])/g, ' '), c).map((x) => x.testo);
     const percorsi = new Set();
     const nomi = new Set();
