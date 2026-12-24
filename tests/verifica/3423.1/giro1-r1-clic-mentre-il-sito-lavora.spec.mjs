@@ -14,7 +14,7 @@ async function appWeb() {
       + 'fetch("/clic?dato=" + Math.round(e.timeStamp) + "&montata=" + Math.round(self.montata || 0)); window.open("/aperta"); }, true)</script>'
       + `<body><div id="root"></div>${' '.repeat(5000)}`);
     setTimeout(() => res.end('<script>{ const fine = performance.now() + 800; while (performance.now() < fine); }'
-      + 'document.getElementById("root").innerHTML = "<h1>nuova</h1><p>testo</p>"; self.montata = performance.now();</script></body>'), 250);
+      + 'document.getElementById("root").innerHTML = "<h1>nuova</h1><p>testo</p>"; self.montata = performance.now();</script></body>'), 500);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   sito.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
