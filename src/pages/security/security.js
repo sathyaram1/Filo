@@ -363,6 +363,7 @@
           damaged_file: 'security_import_damaged',
           compressed_file: 'security_import_compressed',
           encrypted_file: 'security_import_encrypted',
+          too_big: 'security_import_too_big',
         };
         showImportHint(I18n.t(errori[prev && prev.error] || 'security_import_fail'), true);
         return;
