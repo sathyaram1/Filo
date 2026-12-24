@@ -1969,9 +1969,21 @@ module.exports = function register(on, ctx) {
   on(MSG.DOMANDE_CONSIGLIO, ownerOnly(async (msg) => {
     const ids = Array.isArray(msg?.ids) ? msg.ids.map((x) => String(x || '').trim()).filter(Boolean) : [];
     if (!ids.length) return { ok: false, error: 'Nessuna domanda selezionata.' };
-    const r = await chiamaDomande({ op: 'consiglio', ids });
-    if (!r.ok) return r;
-    return { ok: true, esiti: Array.isArray(r.esiti) ? r.esiti : [] };
+    const r = await provaDomande({ op: 'consiglio', ids });
+    if (r.manutenzione) {
+      const esiti = [];
+      for (const id of ids) {
+        // Il consiglio non porta parole: al posto di una risposta scritta le farebbe sparire.
+        if (await paroleInAttesa(id)) { esiti.push({ id, ok: false, dettaglio: 'c’è già una tua risposta scritta che aspetta la fine della manutenzione' }); continue; }
+        await Pendenti.accoda(id, { op: 'consiglio', ids: [id] });
+        esiti.push({ id, ok: true, inAttesa: true });
+      }
+      return { ok: true, esiti };
+    }
+    if (!r.ok) return { ok: false, error: r.error };
+    const esiti = Array.isArray(r.esiti) ? r.esiti : [];
+    for (const e of esiti) if (e && e.ok && !(await paroleInAttesa(e.id))) await Pendenti.togli(e.id);
+    return { ok: true, esiti };
   }));
 
   // «Annulla» (#1926) vale per una risposta registrata da una sessione: il server la riapre e rimette i feedback
