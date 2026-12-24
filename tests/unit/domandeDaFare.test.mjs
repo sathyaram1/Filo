@@ -18,7 +18,7 @@ const MR = globalThis.SN_MANAGE_REVIEW;
 const FATTO = { testo: 'Fatto', azione: { tipo: 'riprendi', feedbackId: 'f1' } };
 const daFare = (extra = {}) => ({
   tipo: 'da_fare', titolo: 'Permessi di Claude Code dal tuo PC', priorita: 'importante',
-  contesto: 'In cloud il classificatore ferma le modifiche ai permessi.', problema: 'Apri una sessione sul PC e approva la modifica.',
+  contesto: 'In cloud il classificatore ferma le modifiche ai permessi.', passi: [{ testo: 'Apri una sessione sul PC.' }, { testo: 'Approva la modifica.' }],
   opzioni: [FATTO], blocca: true, ...extra,
 });
 
