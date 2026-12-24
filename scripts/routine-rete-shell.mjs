@@ -599,7 +599,7 @@ export function copriIlTesto(s) {
   const l = new Lettore(s);
   l.lista('', {});
   const modi = l.comandi.map((c) => ({ c, modo: trattamento(c) }));
-  if (l.funzioni || RIPRENDE_IL_TESTO.test(s) || l.comandi.some((c) => CAMBIANO_LE_REGOLE.has(programmaDi(c).nome) || c.parole.some((p) => /^(?:exec|coproc)$/.test(p.testo)))) return s;
+  if (l.funzioni || l.comandi.some((c) => CAMBIANO_LE_REGOLE.has(programmaDi(c).nome))) return s;
   const eseguePoi = modi.some(({ c, modo }) => !modo && (!programmaDi(c).nome || c.parole.some((p) => SHELL.test(p.testo))));
   const tuttiNoti = modi.every(({ c, modo }) => modo && !c.file);
   const via = s.split('');
