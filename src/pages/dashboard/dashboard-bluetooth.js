@@ -272,7 +272,7 @@
       const campo = el('input', 'dash-bt-codice-campo');
       campo.type = 'text';
       campo.inputMode = 'numeric';
-      campo.maxLength = 16;
+      campo.maxLength = MAX;
       campo.autocomplete = 'off';
       campo.placeholder = 'di solito 0000';
       campo.setAttribute('aria-label', `Codice di ${nome}`);
