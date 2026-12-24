@@ -16,7 +16,8 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
   const richieste = [];
   let finisciScarico = () => {};
   const server = createServer((req, res) => {
-    richieste.push({ url: req.url, buio: /prerender/.test(req.headers['sec-purpose'] || ''), da: req.headers.referer || '' });
+    const scopo = req.headers['sec-purpose'] || '';
+    richieste.push({ url: req.url, buio: /prerender/.test(scopo), davanti: !scopo, da: req.headers.referer || '' });
     const html = (body) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`<!doctype html><meta charset="utf-8"><title>titolo ${req.url}</title><link rel="icon" href="/icona-${req.url.slice(1).replace(/\W/g, '-')}.png"><body style="margin:0">${body}</body>`);
