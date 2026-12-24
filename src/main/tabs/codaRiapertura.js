@@ -2,12 +2,17 @@
 // Non sa quali schede si riaprono né come si carica una pagina: glielo dicono restoreSession e `carica`.
 // Regole: tests/unit/codaRiapertura.test.mjs
 
+const os = require('node:os');
+
 const IN_VOLO = 2;
 // Una pagina che non finisce mai di caricarsi non deve tenere ferme le altre: passato il tetto il suo posto si libera.
 const TETTO = 15_000;
-// Caricata, una scheda dietro resta accesa finché non ha foto e testo, poi riposa. Senza un tetto a quante aspettano
-// insieme, venti schede erano tutte accese per dieci secondi a ogni avvio (3,7 GB contro 1,6 a riposo finito).
+// Caricata, una scheda dietro resta accesa finché non ha foto e testo, poi riposa: venti insieme portano Filo a 3,7 GB
+// per dieci secondi a ogni avvio. Il tetto vale solo dove non ci stanno: dove la memoria c'è, averle pronte prima fa
+// aprire in 24 ms invece di 360 quella cliccata intanto (Windows).
 const ACCESE = 6;
+const MB_A_SCHEDA = 150;
+const MB_DI_MARGINE = 1024;
 const TETTO_ACCESE = 12_000;
 
 // La scheda in vista per prima, poi a distanza crescente; a pari distanza la destra, dove porta Ctrl+Tab.
@@ -23,13 +28,20 @@ function perVicinanza(schede, attiva) {
   return out;
 }
 
+// Su Mac la memoria «libera» esclude quella che il sistema ridà a richiesta: lì si guarda la metà di quella montata.
+function mbLiberi() {
+  return (process.platform === 'darwin' ? os.totalmem() / 2 : os.freemem()) / 1048576;
+}
+
 class CodaRiapertura {
   // carica(scheda) avvia il caricamento e torna false se non c'era più niente da caricare (chiusa, già partita da sé).
   // riposera(scheda): appena ha foto e testo si spegne; chi la spegne, o sa che resta accesa, chiama lascia().
-  constructor({ carica, inVolo = IN_VOLO, tetto = TETTO, riposera = () => false, accese = ACCESE, tettoAccese = TETTO_ACCESE } = {}) {
+  constructor({ carica, inVolo = IN_VOLO, tetto = TETTO, riposera = () => false, liberi = mbLiberi, accese = ACCESE, tettoAccese = TETTO_ACCESE } = {}) {
     this.carica = carica;
     this.riposera = riposera;
+    this.liberi = liberi;
     this.accese = accese;
+    this.stretta = false;
     this.tettoAccese = tettoAccese;
     this.calde = new Map();
     this.inVolo = inVolo;
@@ -54,6 +66,7 @@ class CodaRiapertura {
   accoda(schede) {
     if (this.spenta) return;
     for (const t of schede || []) if (t && !this.attesa.includes(t) && !this.volo.has(t)) this.attesa.push(t);
+    this.stretta = this.liberi() < this.attesa.length * MB_A_SCHEDA + MB_DI_MARGINE;
   }
 
   inCoda(tab) {
@@ -78,7 +91,7 @@ class CodaRiapertura {
     if (!v) return;
     clearTimeout(v.timer);
     this.volo.delete(tab);
-    if (!this.spenta && this.attesa.length && this.riposera(tab)) {
+    if (this.stretta && !this.spenta && this.attesa.length && this.riposera(tab)) {
       const timer = setTimeout(() => this.lascia(tab), this.tettoAccese);
       timer.unref?.();
       this.calde.set(tab, timer);
@@ -125,7 +138,7 @@ class CodaRiapertura {
   avanti() {
     if (this.spenta) return;
     const inVista = [...this.volo.values()].some((v) => v.inVista);
-    const cePosto = () => this.volo.size < this.inVolo && this.volo.size + this.calde.size < this.accese;
+    const cePosto = () => this.volo.size < this.inVolo && (!this.stretta || this.volo.size + this.calde.size < this.accese);
     while (!this.ferma && !inVista && cePosto() && this.attesa.length) this._parti(this.attesa.shift(), false);
     this._forseFinita();
   }
