@@ -615,7 +615,7 @@
     return sec;
   }
 
-  function redeemStatusMessage(status) {
+  function redeemStatusMessage(status, errore) {
     switch (status) {
       case 'ok': return { ok: true, text: 'Account verificato! Ora vedi i tuoi risultati.' };
       case 'invalid_code': return { ok: false, text: 'Codice non valido.' };
