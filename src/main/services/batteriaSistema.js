@@ -751,7 +751,9 @@ function computer(esegui, piattaforma = process.platform) {
     };
   }
   return {
-    misura: async () => daLinux(),
+    misura: misuraLinux,
+    davanti: () => finestreLinux(),
+    luminosita: (n) => mettiLuceLinux(n),
     modalita: (m = null) => modalitaLinux(m),
     salute: async () => saluteLinux(),
     chiudi: (nome) => chiudiLinux(nome),
