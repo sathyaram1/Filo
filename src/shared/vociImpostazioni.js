@@ -107,6 +107,7 @@
         menuRigheSelezione: 'menuNelloStrato.righeSelezione',
         traduzioneNascoste: 'traduzionePagina.nascoste',
         letturaPagineAccessi: 'letturaPagineAccessi',
+        commentiTutti: 'commentiTutti.modo',
         bluetoothSondaggio: 'bluetoothSondaggio',
         bluetoothSondaggioFuori: 'bluetoothSondaggioFuori',
         bluetoothAccesi: 'bluetoothAccesi',
