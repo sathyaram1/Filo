@@ -355,7 +355,7 @@ test('#866.2 una chat cancellata non torna da un backup di prima, nemmeno dopo u
   assert.equal((await dopo.chat('resta')).messages.length, 1);
   // Un altro riavvio, poi lo stesso backup in ordine diverso (come da un altro dispositivo): sempre fuori.
   const ancora = nuovo(cartella).f;
-  const righeBackup = backup.toString('utf8').split('\n').filter(Boolean).reverse().join('\n') + '\n';
+  const righeBackup = Buffer.concat(backup).toString('utf8').split('\n').filter(Boolean).reverse().join('\n') + '\n';
   await ancora.importa(righeBackup);
   assert.equal(await ancora.chat('via'), null);
   assert.ok(!leggi(file).includes('SEGRETO-DEL-BACKUP'));
