@@ -468,6 +468,26 @@ dall'owner e dal server. Campi:
   consiglio «applica il consiglio» non lo segna mai fatto, e un principio del
   registro non lo chiude (§ 3.5). Chiunque scopra un passo così lo apre come
   «da fare», non lo scrive nel testo o nelle note di un feedback.
+- `passi` (#1972): cosa deve fare l'owner di persona, un elenco ordinato di
+  `{ testo, link, opzione }`. **Serve ogni volta che un'opzione chiede qualcosa
+  alla macchina o alle credenziali dell'owner** (un file o un'automazione da
+  spostare su GitHub, un segreto, una corsa da approvare, un clic in Firebase),
+  in una domanda come in un «da fare». Nasce da D-154: «metta il file al posto
+  dell'automazione attiva» senza dire quale pagina aprire, ferma otto giorni.
+  - `testo`: una riga, una cosa da fare, nell'ordine in cui si fanno. Può
+    nominare un file o un pulsante, che l'owner deve trovare sulla pagina; una
+    lineetta no.
+  - `link`: l'indirizzo intero della pagina da aprire, solo http o https, senza
+    nome e password dentro. Un indirizzo scritto nel testo senza `link` si
+    rifiuta: lì non si clicca.
+  - `opzione`: quella a cui il passo si riferisce, da 0. Obbligatoria in una
+    domanda; in un «da fare» senza è 0, «Fatto».
+  - Gestione li mostra sotto le opzioni, con l'intestazione «Cosa deve fare
+    lei» e l'opzione, numerati, coi link che si aprono nel browser del
+    computer. In un «da fare» stanno prima dei pulsanti: si premono a passi
+    finiti. `domanda.mjs mostra` li stampa coi link per esteso.
+  - I tetti di righe del formato per l'owner non li contano. I tetti sono 40
+    passi, 1.000 caratteri di testo e 2.000 di link, col rifiuto e il numero.
 - Nelle azioni `feedbackId`, e nei collegamenti di tipo `feedback` l'`id`, può
   essere il numero col cancelletto (`#1736`, `#831.2`), nella forma che
   leggono le attese (`SN_FB_ATTESE.normalizzaNumero`, l'unica: `#1736.0` vale
