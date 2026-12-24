@@ -33,7 +33,7 @@ const NO = [
   ['suona', { audible: true }],
   ['suona', { _mediaInCorso: true }],
   ['testo', { formDirty: true }],
-  ['testo', { _bozza: { sito: 'https://www.giochi.it', url: 'https://www.giochi.it/scrivi' } }],
+  ['testo', { _bozza: { sito: 'giochi.it', url: 'https://www.giochi.it/scrivi' } }],
   ['serve-accesa', { osservata: true }],
   ['serve-accesa', { osservataChat: true }],
   ['serve-accesa', {}, { sempre: ['giochi.it'] }],
