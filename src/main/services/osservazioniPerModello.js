@@ -1044,9 +1044,22 @@ function trascrizioniForPrompt(actions) {
         + `durata ${out.durata || '?'}, ${out.pezzi || 1} pezzi`;
     blocks.push(`[Trascrizione del parlato di un audio o un video (${come})]\n`
       + E.imbustaCampi({ tipo: 'PAGINA_WEB', campi: { Indirizzo: indirizzo }, corpo: String(out.trascrizione), conIntestazione: true, max: PageRead.MAX_TEXT_CHARS + 4000 })
-      + seguito);
+      + quale + seguito);
   }
   return blocks.join('\n\n');
+}
+
+// Con più vocali nella scheda (#3199) il modello deve dire quale ha letto, e sapere come averne un altro.
+function qualeVocale(v) {
+  if (!v) return '';
+  const n = Number(v.numero) || 0;
+  const totale = Number(v.totale) || 0;
+  const scelto = v.come === 'ascoltato' ? 'quello che l\'utente ha ascoltato per ultimo'
+    : v.come === 'numero' ? `il numero ${n} dal basso` : 'l\'ultimo in basso';
+  const scelta = totale > 1
+    ? `Nella scheda si vedono ${totale} vocali: questo è ${scelto}. Dillo; per un altro richiama con vocale: da 1 (l'ultimo) a ${totale}.` : '';
+  const partito = v.avviato ? 'Per averne il file Filo l\'ha fatto partire senza audio: il sito può segnarlo come ascoltato. Dillo.' : '';
+  return scelta || partito ? `\n[${[scelta, partito].filter(Boolean).join(' ')}]` : '';
 }
 
 // Re-immissione del TESTO di una pagina web letta con LEGGI_PAGINA (#553). Lo scrive chi possiede il sito: entra
