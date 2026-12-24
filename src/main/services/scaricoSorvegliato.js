@@ -1,6 +1,6 @@
 // Uno scarico che si può fermare: lo Stop di chi l'ha chiesto, mezzo minuto senza un byte, un tempo totale se lo si dà.
 // Non scarica niente: dà a chi scarica il segnale da passare alla richiesta e la corsa contro quel segnale.
-// Prove: tests/unit/trascriviMedia.test.mjs.
+// Prove: tests/unit/fermaScaricoAudio.test.mjs.
 
 'use strict';
 
