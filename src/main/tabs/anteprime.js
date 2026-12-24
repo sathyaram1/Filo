@@ -2,6 +2,8 @@
 // così la carta non aspetta mai. Non decide cosa mostrare né dove: quello è di popup-anteprima.js e della shell.
 // Regole: patterns/l-anteprima-di-una-scheda-si-scatta-prima-che-serva.md
 
+const { fotoUsata } = require('../services/fotoUsate');
+
 const LARGHEZZA = 720;
 const QUALITA = 78;
 // Una scheda nata in secondo piano non si è mai disegnata: la si allarga sotto quella davanti e la si aspetta.
@@ -176,7 +178,7 @@ class AnteprimeSchede {
       await pausa(this.dopoIlCambio);
       if (tab._anteprimaSeq !== n) return;
       this._salva(tab, daCattura(img));
-    }).catch(() => {});
+    }).catch(() => {}).finally(() => fotoUsata());
     if (tab.loading || Date.now() - (tab._anteprimaArrivata || 0) < ASSESTAMENTO) this._lasciataAMeta(tab);
   }
 
@@ -457,6 +459,7 @@ class AnteprimeSchede {
       }
       return false;
     } finally {
+      fotoUsata();
       if (this.sotto === tab.id) {
         this.sotto = null;
         try { m.layout(); } catch (_) {}

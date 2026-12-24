@@ -271,6 +271,8 @@ const ATTESA_STRATO_MS = 3000;
  *  si lascia fotografare resta la pagina sola. */
 async function fotoDellaScheda(wc) {
   const strato = require('../stratoDeiRiquadri').stratoDaFotografare(wc);
+  // Chi chiama usa la foto entro pochi istanti; se la tiene, la pulizia non la tocca.
+  require('./fotoUsate').fotoUsata();
   const [img, sopra] = await Promise.all([
     wc.capturePage(),
     strato ? entroIl(strato.wc.capturePage(), ATTESA_STRATO_MS) : null,

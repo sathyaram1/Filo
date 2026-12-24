@@ -64,7 +64,7 @@ function entro(promessa, ms) {
 
 // Una scheda che non risponde (pagina bloccata) non deve tenere fermo il salvataggio.
 async function dallaScheda(webContents) {
-  try { return daCattura(await entro(webContents.capturePage(), 3000)); } catch (_) { return ''; }
+  try { return daCattura(await entro(webContents.capturePage(), 3000)); } catch (_) { return ''; } finally { require('./fotoUsate').fotoUsata(); }
 }
 
 async function conPaginaIsolata(lavoro) {
