@@ -803,6 +803,9 @@ function annotaAzione(ctx, azione) {
     annotaLink(ctx, out.url);
     annotaLink(ctx, out.pageRead);
     annotaLink(ctx, out.testo, { ripete: true });
+  } else if (globalThis.SN_CONTESTO_AZIONI.paginaAgita(tipo)) {
+    annotaLink(ctx, out.url);
+    annotaLink(ctx, globalThis.SN_CONTESTO_AZIONI.testoDelSito(azione, out), { ripete: true });
   } else if (tipo === 'LEGGI_DOCUMENTO' && out.ok) {
     annotaLink(ctx, out.text, { ripete: true });
   } else if (tipo === 'VEDI_SCHERMO' && !out.filo) {
