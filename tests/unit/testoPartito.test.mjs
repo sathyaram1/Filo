@@ -44,7 +44,7 @@ test('una respinta rimette il testo tolto dal gesto; quello ancora tenuto aspett
 test('non decide una partita prima del gesto (la bozza), una con altro testo, una di un\'altra scheda', () => {
   assert.deepEqual(caso(({ attesa, arriva, da }) => { attesa(); arriva({ partita: da - 1 }); }), []);
   assert.deepEqual(caso(({ attesa, arriva }) => { attesa(); arriva({ testo: '{"evento":"clic"}' }); }), []);
-  assert.deepEqual(caso(({ attesa, da }) => { attesa(); richiesta(9999, { partita: da + 1, testo: T }); }), []);
+  assert.deepEqual(caso(({ attesa, da }) => { attesa(); richiesta(9999, { partita: da + 1, testo: ridotto(T) }); }), []);
 });
 
 test('verso un altro sito vale solo dopo un gesto che dice «manda»', () => {
