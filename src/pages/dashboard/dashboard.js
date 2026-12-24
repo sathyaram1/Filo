@@ -764,7 +764,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     inputEl.focus();
   } else if (msg?.type === MSG.USCITA_FERMATA && msg.frase) {
     const vicino = ultimoTastoDestro && ultimoTastoDestro.isConnected ? ultimoTastoDestro : null;
-    notaFermata(String(msg.frase), vicino);
+    notaFermata(String(msg.fraseUtente || msg.frase), vicino);
   } else if (msg?.type === MSG.FILO_LIVE_UPDATED) {
     refreshLive().catch(() => {});
   } else if (msg?.type === MSG.ICONA_SCHEDA) {
