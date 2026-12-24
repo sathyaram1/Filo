@@ -172,7 +172,7 @@
     const nome = S().nomeDi(v);
     const opt = P().creaOpzione('', (o) => abbina(o, v), 'dash-sis-disp dash-bt-nuovo');
     const ico = el('span', 'dash-sis-disp-icona');
-    ico.innerHTML = S().iconaDispositivo(v);
+    ico.innerHTML = P().iconaDispositivo(v);
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', nome));
     if (nome !== v.nome) testo.appendChild(el('span', 'dash-sis-disp-vero', v.nome));
