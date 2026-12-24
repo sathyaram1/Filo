@@ -300,8 +300,9 @@ async function cercaCarte(st, a, callId) {
     intera: true, cards: st.lista.cardIds.map((id) => st.lista.cards[id]).filter(Boolean),
     uncheckedIds: st.lista.uncheckedIds, query: sr.query, title: st.lista.title, sort,
   });
-  const pulite = frasi.filter(Boolean);
-  for (const f of pulite) nota(st, f);
+  for (const f of frasi) nota(st, f);
+  // Quante ne ha scartate lo dice la lista che resta nella bolla: una ricerca rifatta nello stesso turno la rimpiazza.
+  const pulite = [...frasi, scartate.nota].filter(Boolean);
   const n = st.lista.cardIds.length;
   return {
     esito: 'ok',
