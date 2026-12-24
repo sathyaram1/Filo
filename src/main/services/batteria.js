@@ -616,9 +616,9 @@ async function comanda(richiesta, { computer: vero, nelFilo = (_q, r) => r } = {
         scartate.set(chiaveMossa(consiglio.v), adesso() + LIMITI.SCARTATA_MS);
         consiglio = { alle: adesso(), v: null };
       }
-      return await quadro(c, { conMisura: q.misura, conConsiglio: q.consiglio });
+      return await quadro(c, { conMisura: q.misura, conConsiglio: q.consiglio, icone: q.icone });
     }
-    const fai = () => (q.modalita ? cambiaModalita(c, q.modalita) : q.chiudi ? chiudi(c, q) : sospendi(c, q));
+    const fai = () => (q.modalita ? cambiaModalita(c, q.modalita) : q.luminosita != null ? cambiaLuce(c, q.luminosita) : q.chiudi ? chiudi(c, q) : sospendi(c, q));
     const giro = filaComandi.then(fai, fai);
     filaComandi = giro.catch(() => {});
     const r = await giro;
