@@ -983,7 +983,7 @@ test('testiDiDesign (#3431): la forma e i tre testi del giudice di design, nelle
   assert.equal(MR.testiDiDesign(null), '');
   assert.doesNotMatch(MR.testiDiDesign({ ...v, voleva: ' ' }), /Cosa voleva/);
   // Le parole stanno in domande.js, che il server incorpora: una copia qui direbbe altro dalla domanda all'owner.
-  assert.doesNotMatch(readFileSync(join(ROOT, 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
+  assert.doesNotMatch(readFileSync(join(__dirname, '..', '..', 'src', 'shared', 'manageReview.js'), 'utf8'), /va contro i principi di Filo|Cosa voleva/);
 });
 
 test('classifyReevalResult: niente da fare (already_complete / not_unfiltered) → outcome noop', () => {
