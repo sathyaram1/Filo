@@ -286,13 +286,10 @@
     const stile = stileDi(c);
     if (prog === 'curl' || prog === 'wget') {
       const d = doveScarica(prog, testi);
-      return d.sostituisce ? meta(d.file) : '';
+      return metaDiTutti([...d.scaricati.filter((x) => x.sostituisce).map((x) => x.file), ...d.accessori], meta);
     }
     if (prog === 'tee') {
-      if (testi.some((t) => t === '-a' || t === '--append')) return '';
-      let motivo = '';
-      for (const t of testi.filter((x) => !x.startsWith('-'))) { const m = meta(t); if (m === PUO_SOVRASCRIVERE) return m; motivo = m || motivo; }
-      return motivo;
+      return testi.some((t) => t === '-a' || t === '--append') ? '' : metaDiTutti(testi.filter((x) => !x.startsWith('-')), meta);
     }
     if (prog === 'dd') {
       const of = testi.find((t) => t.startsWith('of='));
