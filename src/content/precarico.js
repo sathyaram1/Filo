@@ -262,6 +262,7 @@
   }
 
   async function chiediPagina(a) {
+    timerFermo = null;
     if (sopra !== a || !adattoPagina(a)) return;
     const href = a.href;
     pronta = href;
