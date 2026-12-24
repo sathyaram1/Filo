@@ -115,6 +115,7 @@ function posa(parent, s, dati) {
   if (!voluta || !dati || dati.n !== voluta.n || !s.win || s.win.isDestroyed() || parent.isDestroyed()) return;
   const w = Math.max(40, Math.min(2000, Math.round(Number(dati.w) || 0)));
   const h = Math.max(20, Math.min(2000, Math.round(Number(dati.h) || 0)));
+  if (voluta.copia) { voluta.misure = { w, h }; accantoAlPuntatore(parent, s); return; }
   const cb = parent.getContentBounds();
   const W = w + MARGINE.lati * 2;
   const H = h + MARGINE.su + MARGINE.giu;
