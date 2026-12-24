@@ -2318,7 +2318,7 @@
     { id: 'feedback', nome: 'Feedback', schede: ['inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats'] },
     { id: 'routine', nome: 'Routine', schede: ['automation', 'compiti', 'ricorrenti', 'crediti', 'log'] },
     { id: 'utenti', nome: 'Utenti', schede: ['utenti', 'contatori'] },
-    { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti'] },
+    { id: 'predefinite', nome: 'Impostazioni predefinite', schede: ['predefiniti', 'partenze'] },
   ]);
 
   function sezioneDiScheda(tab) {
