@@ -344,7 +344,7 @@
       document.removeEventListener('mousedown', fuoriDalMenu, true);
     }
     function fuoriDalMenu(e) { if (menuEl && !menuEl.contains(e.target)) chiudiMenu(); }
-    function apriMenu(x, y, voci) {
+    function apriMenu(x, y, voci, elemento) {
       chiudiMenu();
       if (!voci.length) return;
       // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
