@@ -192,6 +192,7 @@ function ricerca({ testo, motore, risultati, fallita }) {
   if (!q) return Promise.resolve(null);
   return annota(T().RICERCA, {
     testo: q, dove: 'web', motore: stringa(motore) ? motore : undefined, risultati: Number.isFinite(risultati) ? risultati : undefined,
+    fallita: fallita === true ? true : undefined,
   });
 }
 
