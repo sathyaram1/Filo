@@ -31,6 +31,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 - I permessi li dà `fiducia`, mai il nome del mittente, che chiunque può scrivere.
 - Il giro fra verifica e correzione lo decide `decideRound` (`src/shared/verifierRound.js`). Ciò che resta fuori diventa un feedback, aperto dal server. I rilievi interni nascono a priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore, o la fila (§ 3c).
 - Un conflitto di fusione non è una bocciatura: il ramo si riallinea e torna in verifica.
+- Una ripresa su un ramo di due settimane o più di 200 commit dietro main la riallinea il server prima del biglietto. Se main non si fonde parte lo stesso: chi riprende riceve i file in conflitto e il compito di unire main (`ripresa.conflittiConMain`, `ripresa.unisciMain`), e si ferma solo se dichiara di non riuscirci. Il manutentore ne legge il conto in `stato`. GitHub che non risponde non è un conflitto: si riprova al giro dopo, per sei ore al massimo.
 
 ### 3a. Pacchetti, già risolto, piano, motivo del correttore
 
