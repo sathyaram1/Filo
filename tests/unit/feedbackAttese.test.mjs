@@ -474,13 +474,15 @@ test('riga di comando: --aspetta che toglierebbe attese non fuse stampa il rifiu
 });
 
 // La priorità risale le attese (#1630): se B aspetta A, A vale almeno B, lungo la catena e solo verso l'alto.
+// Chi non dice altro è fidato, come quasi tutti i lavori che hanno attese.
 function grafo(docs) {
   const letture = [];
   return {
     letture,
-    leggi: async (ids) => { letture.push(ids.slice()); return new Map(ids.map((id) => [id, docs[id] || { missing: true }])); },
+    leggi: async (ids) => { letture.push(ids.slice()); return new Map(ids.map((id) => [id, docs[id] ? { fidato: true, ...docs[id] } : { missing: true }])); },
   };
 }
+const daFidato = (fonte, leggi) => A.ereditaPriorita({ fidato: true, ...fonte }, leggi);
 const aspetta = (...coppie) => coppie.map(([id, num]) => ({ id, num }));
 
 test('eredità: la priorità scende lungo tutta la catena di attese, e la nota dice da chi', async () => {
