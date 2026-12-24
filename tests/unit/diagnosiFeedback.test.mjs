@@ -129,9 +129,8 @@ test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat,
   C.encryptForOwner = async (t, ...resto) => { inChiaro.push(String(t)); return cifra.call(C, t, ...resto); };
   try {
     await FB.submit({ text: 'non va', diagnosi: 'Filo 9.9.9 · Electron 1 · Linux', submissionId: 'diagnosi-data-aaaaaaaa' });
-    const cifrata = r.scritture[0].diagnosi.stringValue;
-    assert.ok(C.isEncrypted(cifrata), 'la diagnosi non parte in chiaro');
-    assert.doesNotMatch(JSON.stringify(r.scritture[0]), /9\.9\.9/);
+    assert.ok(C.isEncrypted(r.ricevuti[0].diagnosi), 'la diagnosi non parte in chiaro');
+    assert.doesNotMatch(JSON.stringify(r.ricevuti[0]), /9\.9\.9/);
 
     globalThis.SN_FEEDBACK_DIAGNOSI = D;
     D.azzera();
