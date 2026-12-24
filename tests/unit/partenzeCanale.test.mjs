@@ -110,7 +110,8 @@ test('il server che rifiuta si dice, senza numeri', async () => {
   await assert.rejects(Canale.cambia({ voce: 'tts.rate', valore: 1.5 }, 'tok'), /riprova/);
 });
 
-test('la scheda della Gestione ha ogni voce dell\'elenco, le chiuse col perché e senza valore', () => {
+test('la scheda della Gestione ha ogni voce dell\'elenco, le chiuse col perché e senza valore', async () => {
+  await require(join(ROOT, 'src/main/services/defaultsStore.js')).refresh();
   const { gruppi } = Canale.perGestione();
   const voci = gruppi.flatMap((g) => g.voci);
   assert.equal(voci.length, Object.keys(globalThis.SN_ELENCO_IMPOSTAZIONI.VOCI).length);
