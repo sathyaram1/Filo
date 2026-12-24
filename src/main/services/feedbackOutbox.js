@@ -405,6 +405,7 @@
     rilascia,
     completa,
     ritira,
+    annulla,
     flush,
     accessoCambiato,
     size: () => queue.length,
