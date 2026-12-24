@@ -735,7 +735,7 @@ try {
       return false;
     });
   };
-  const haDisegnato = require('./haDisegnato.js').haDisegnato(window);
+  const disegno = require('./haDisegnato.js').haDisegnato(window);
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
