@@ -190,8 +190,19 @@
     if (ora - s.sito.dal < DAL_SITO_MS) return false;
     s.sito = null;
     if (alSuoPosto(el, s.firma)) return true;
-    Object.assign(s, { firma: firmaDi(el) || s.firma, ultimo: v, pagina: paginaQui(), voce: null });
+    ricomincia(el, s, v);
     return false;
+  }
+  function ricomincia(el, s, v) {
+    Object.assign(s, { firma: firmaDi(el) || s.firma, ultimo: v, pagina: paginaQui(), voce: null, sito: null });
+  }
+  // L'utente ci mette mano: se intanto il sito ci ha aperto un'altra conversazione, quello che scrive è di questa.
+  function toccato(el, s) {
+    if (Date.now() - (s.mano || 0) >= MANO_VALE_MS && eEditor(el) && typeof s.ultimo === 'string') {
+      const v = valoreDi(el);
+      if (v !== s.ultimo && !alSuoPosto(el, s.firma)) ricomincia(el, s, v);
+    }
+    s.mano = Date.now();
   }
 
   // Quello che è cambiato dall'ultima volta, svuotato compreso: la pagina che toglie il testo dopo l'invio lo toglie
