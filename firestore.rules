@@ -535,7 +535,7 @@ service cloud.firestore {
       // (il semaforo del biglietto); questi campi servono SOLO alla dashboard
       // per mostrare "in lavorazione". Stringhe (ISO/etichetta); '' = libero.
       allow update: if
-        isAdmin()
+        isAdmin() && aperto()
         && request.resource.data.diff(resource.data).affectedKeys()
           // S1.F2.1: aggiunto statusPublic (enum grossolano in chiaro) e resolvedInVersion.
           .hasOnly(['status', 'statusPublic', 'notes', 'resolvedAt', 'verifiedAt', 'priority',
