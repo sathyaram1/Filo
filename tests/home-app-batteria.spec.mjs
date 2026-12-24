@@ -387,6 +387,8 @@ test('#2407 lo schermo si abbassa dalla sua riga e dal tasto destro si rimette c
   const peso = async () => parseInt(await schermo.locator('.dash-bat-numero').textContent(), 10);
   const prima = await peso();
   await schermo.locator('.dash-bat-tasto', { hasText: 'Abbassa' }).click();
+  // Sotto il mouse il title lo prende il suggerimento di Filo.
+  await viaIlMouse(page);
   await expect(schermo).toHaveAttribute('title', /Luminosità al 40%/);
   await expect(schermo.locator('.dash-bat-tasto')).toHaveCount(0);
   expect((await fatti(app)).luce).toBe(40);
