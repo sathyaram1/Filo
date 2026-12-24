@@ -60,8 +60,8 @@ function chiudiFetch(target = globalThis, avvisa = () => {}, porta = target, nom
     return vera.call(this, input, init);
   };
   chiusa.__filoServiziChiusi = true;
-  target.fetch = chiusa;
-  target[AVVOLTA] = true;
+  porta[nome] = chiusa;
+  if (porta === target) target[AVVOLTA] = true;
   return true;
 }
 
