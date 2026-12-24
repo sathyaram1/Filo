@@ -1,9 +1,14 @@
 // GET "SSRF-safe" per le richieste che il main fa verso indirizzi scelti da una pagina: solo http/https, niente
-// loopback, link-local, reti private o multicast, rivalidando ogni redirect. Resta aperta la finestra di DNS-rebinding
-// fra la risoluzione e la connessione (servirebbe pinnare l'IP). Prove: tests/unit/safeFetch.test.mjs.
+// loopback, link-local, reti private o multicast, a ogni redirect. Il nome si risolve una volta sola e la connessione va
+// all'indirizzo controllato: perciò node:http e non fetch, che richiederebbe al DNS. Prove: tests/unit/safeFetch.test.mjs.
 
 const dns = require('node:dns').promises;
 const net = require('node:net');
+const http = require('node:http');
+const https = require('node:https');
+const zlib = require('node:zlib');
+const { Readable, pipeline } = require('node:stream');
+const IndirizziIp = globalThis.SN_INDIRIZZI_IP || (require('../../shared/indirizziIp.js'), globalThis.SN_INDIRIZZI_IP);
 
 function isPrivateIPv4(ip) {
   const p = ip.split('.').map(Number);
