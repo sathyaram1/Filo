@@ -344,10 +344,20 @@
       percorsi.add(P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c));
       if (scritti && !sincrona && /[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
     };
-    for (const t of parole) {
+    // Copiando da un altro computer (`scp host:x ~/Documenti`) l'ultima parola è dove arriva, non cosa parte.
+    const arriva = /^(?:scp|rsync|sftp)$/i.test(parole[0] || '') && parole.slice(1, -1).some((t) => /^[^\s/\\:]{2,}:/.test(t)) ? parole.length - 1 : -1;
+    parole.forEach((t, i) => {
+      const prima = parole[i - 1] || '';
+      // Dove il comando si sposta non è ciò che manda, ma i nomi dopo si leggono da lì.
+      if (/^(?:cd|chdir|pushd|sl|set-location)$/i.test(prima) || (prima === '-C' && /^git$/i.test(parole[i - 2] || ''))) {
+        const r = P.dove(t, c);
+        if (r && typeof r === 'object') c.cwd = r;
+        return;
+      }
+      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-OutFile)$/i.test(prima) && !/^-[OP]$/.test(prima.toUpperCase() === prima ? '' : prima)) return;
       // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
       for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f);
-    }
+    });
     if (PER_LA_CODA.test(s) && c.cwd && c.cwd.segs) percorsi.add(P.assolutoDi(c.cwd, c));
     return { rete, sospetto: INTERPRETI.test(s) || sincrona, primo: parole[0] || '', percorsi: [...percorsi], nomi: [...nomi], appunti: APPUNTI_LETTI.test(s) };
   }
