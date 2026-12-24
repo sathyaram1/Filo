@@ -475,9 +475,21 @@
     const inParti = frasi.map((f) => f.split(/[,:]\s+|,(?=[a-z])|\s+(?:e|ed|ma|poi|pero|anzi|invece|quindi|infine|inoltre|&|\+)\s+/).map((p) => p.trim()).filter((p) => /[\p{L}\p{N}]/u.test(p))
       .map((p) => ({ p, comando: eComando(p), parole: VUOLE_PAROLE_RE.test(p) })));
     const tutte = inParti.flat();
-    if (!tutte.some((x) => x.comando)) return false;
+    if (!tutte.some((x) => x.comando)) {
+      const muto = tutte.find((x) => !x.parole && comandoNonDetto(x.p, titoli));
+      if (muto) muto.comando = true;
+      else return tutte.some((x) => x.parole) && tutte.some((x) => !x.parole && !DICE_RE.test(x.p) && !APRE_DOMANDA_RE.test(x.p) && !SOLO_CORTESIA_RE.test(x.p));
+    }
     const unAzione = tutte.some((x) => x.comando && !x.parole);
-    return inParti.some((parti) => {
+    let diFilo = 0;
+    let daContare = 0;
+    const conta = (p, { soloVerbi = false } = {}) => {
+      const che = cheParte(p, titoli);
+      if (che === 'filo') diFilo += 1;
+      else if (!che && !soloVerbi) daContare += 1;
+      return false;
+    };
+    const altro = inParti.some((parti) => {
       const primo = parti.findIndex((x) => x.comando);
       if (primo < 0) return true;
       const contenuto = PORTA_CONTENUTO_RE.test(parti[primo].p);
@@ -487,14 +499,19 @@
         dopoUnNome = comando && finisceNudo(p);
         if (VUOLE_SAPERE_RE.test(p)) return true;
         if (SOLO_CORTESIA_RE.test(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
-        if (contenuto && i > primo) return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p));
+        if (contenuto && i > primo) {
+          return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
+        }
         if (parole && unAzione) return true;
-        if (comando) return !contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p));
+        if (comando) return (!contenuto && (DICE_IN_FILA_RE.test(p) || PAROLE_IN_FILA_RE.test(p))) || conta(p);
         const seguito = seguitoDelComando(p, nomePrima);
         dopoUnNome = seguito === 'nudo';
-        return !seguito;
+        return !seguito || (!(seguito === 'nudo' && nomePrima) && conta(p));
       });
     });
+    if (altro) return true;
+    // Una parte da contare può essere il comando stesso, se nessun'altra lo è: «apri il corriere e la repubblica».
+    return diFilo + daContare > azioni && daContare > (diFilo ? 0 : 1);
   }
 
   // La voce del manifesto ha uno strumento della chat che la comanda? (capabilities.js, mappa STRUMENTO: SOLO_A_MANO
