@@ -74,6 +74,10 @@ module.exports = function register(on, ctx) {
     return body && body.result;
   }
 
+  // In manutenzione (#2825) la frase è vera e va mostrata; ogni altro guasto resta «canale non attivo».
+  const guasto = (e) => ({ error: e?.message || String(e), ...(e?.manutenzione ? { manutenzione: true } : {}) });
+  const guastoInvio = (e) => ({ status: e?.manutenzione ? 'manutenzione' : 'error', error: e?.message || String(e) });
+
   Verificato.leggiCon(() => callable('redteamState', {}));
 
   on(MSG.REDTEAM_SUBMIT, async (msg) => {
