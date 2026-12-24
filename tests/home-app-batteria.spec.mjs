@@ -249,6 +249,166 @@ test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta a
   }, id), { timeout: 15_000 }).toBe('Partita');
 });
 
+const tornaAllaHome = (app) => app.evaluate(({ BrowserWindow }) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+  const h = w._filoTabs.tabs.find((t) => String(t.url).startsWith('filo://newtab'));
+  if (h) w._filoTabs.activate(h.id); else w._filoTabs.open('filo://newtab/');
+});
+// La scheda di una pagina, in qualunque finestra: gli indirizzi delle prove sono unici.
+const schedaDi = (app, url) => app.evaluate(({ BrowserWindow }, u) => {
+  for (const w of BrowserWindow.getAllWindows()) {
+    const t = w._filoTabs && w._filoTabs.tabs.find((x) => x.url === u);
+    if (t) return { id: t.id, ferma: !!t._rinviata, titolo: t.title, sporca: !!t.formDirty };
+  }
+  return null;
+}, url);
+
+test('#2407 una scheda con del testo non inviato non si sospende: dalla riga e in chat dice perché, e il testo è ancora lì', async ({ app, openTab, testServer }) => {
+  const url = testServer.html('<title>Il gioco del serpente</title><textarea id="t"></textarea>');
+  const pagina = await openTab(url);
+  await pagina.locator('#t').click();
+  await pagina.keyboard.type('Una risposta lunga che non ho ancora mandato');
+  await expect.poll(async () => (await schedaDi(app, url))?.sporca, { timeout: 8_000 }).toBe(true);
+  const { id } = await schedaDi(app, url);
+  await tornaAllaHome(app);
+  // Misurata prima che ci scrivesse: il controllo che conta è quello del momento del clic.
+  await computerFinto(app, { scheda: id, url });
+  const page = await home(app);
+  await apri(page);
+  const scheda = riga(page, 'Il gioco del serpente');
+  await scheda.locator('.dash-bat-tasto', { hasText: 'Sospendi' }).click({ timeout: 10_000 });
+  await expect(appBat(page).locator('.dash-sis-errore:visible')).toContainText('testo non ancora inviato');
+  await expect(scheda).toBeVisible();
+  const detta = await app.evaluate(() => globalThis.SN_BATTERIA_MAIN.comanda({ sospendi: 'serpente' }));
+  expect(detta).toMatchObject({ ok: false, errore: 'testo' });
+  expect((await schedaDi(app, url)).ferma).toBe(false);
+  await expect(pagina.locator('#t')).toHaveValue('Una risposta lunga che non ho ancora mandato');
+});
+
+test('#2407 le schede le misura Filo dai loro processi: quella normale ha la sua riga con la memoria, quella in incognito non compare', async ({ app, shell, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const lavora = (titolo) => testServer.html(`<title>${titolo}</title><script>setInterval(() => { const f = Date.now() + 60; while (Date.now() < f); }, 100);</script>`);
+  const normale = lavora('Pagina che lavora');
+  const segreta = lavora('Pagina segreta');
+  await openTab(normale);
+  await shell.evaluate(() => window.filoShell.openIncognito());
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs && x._filoTabs.tabs.length)), { timeout: 10_000 }).toBe(true);
+  await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs)._filoTabs.open(u); }, segreta);
+  await expect.poll(async () => [(await schedaDi(app, normale))?.titolo, (await schedaDi(app, segreta))?.titolo], { timeout: 15_000 }).toEqual(['Pagina che lavora', 'Pagina segreta']);
+  await tornaAllaHome(app);
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).focus(); });
+
+  await computerFinto(app, { filoVero: true, misuraMs: 700, pesi: { 'ms-teams': 0, spotify: 0, scheda: 0, indicizza: 0 } });
+  const page = await paginaDellaScheda(app, await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.activeId), (p) => p.url().startsWith('filo://newtab'));
+  await apri(page);
+  const sua = riga(page, 'Pagina che lavora');
+  await expect(sua).toBeVisible({ timeout: 15_000 });
+  const memoria = await sua.evaluate((r) => r._bat.memoriaMB);
+  expect(memoria).toBeGreaterThan(10);
+  await expect(sua).toHaveAttribute('title', /memoria \d+/);
+  await expect(riga(page, 'segreta')).toHaveCount(0);
+  const tutto = JSON.stringify(await app.evaluate(() => globalThis.SN_BATTERIA_MAIN.comanda({ misura: true })));
+  expect(tutto).toContain('Pagina che lavora');
+  expect(tutto).not.toContain('segreta');
+  expect(tutto).not.toContain(segreta);
+});
+
+// Una misura subito, senza aspettare il giro: è quella che parte tornando sulla home.
+async function rimisura(app, page) {
+  const prima = (await fatti(app)).misure;
+  await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await expect.poll(async () => (await fatti(app)).misure, { timeout: 10_000 }).toBeGreaterThanOrEqual(prima + 2);
+  await page.waitForTimeout(600);
+}
+
+test('#2407 sotto il puntatore le righe e il suggerimento non si spostano: cambiano quando il mouse se ne va', async ({ app }) => {
+  await computerFinto(app, { consiglio: LEGGE_CONSIGLIO });
+  const page = await home(app);
+  await apri(page);
+  const c = appBat(page).locator('.dash-bat-consiglio');
+  await expect(c).toBeVisible({ timeout: 10_000 });
+  const nomi = () => appBat(page).locator('.dash-bat-riga .dash-sis-disp-nome').allTextContents();
+  const prima = await nomi();
+  expect(prima.indexOf('Microsoft Teams')).toBeLessThan(prima.indexOf('Spotify'));
+
+  const tasto = riga(page, 'Microsoft Teams').locator('.dash-bat-tasto');
+  const dove = await tasto.boundingBox();
+  await page.mouse.move(dove.x + dove.width / 2, dove.y + dove.height / 2);
+  await app.evaluate(() => { Object.assign(globalThis.__bat.pesi, { 'ms-teams': 3, spotify: 14 }); });
+  await rimisura(app, page);
+  expect(await nomi()).toEqual(prima);
+  expect(await tasto.boundingBox()).toEqual(dove);
+  await viaIlMouse(page);
+  await expect.poll(async () => { const l = await nomi(); return l.indexOf('Spotify') < l.indexOf('Microsoft Teams'); }).toBe(true);
+
+  // Il suggerimento, che attaccata la spina non serve più, resta finché ci si sta sopra.
+  await c.hover();
+  await app.evaluate(async () => {
+    globalThis.__pc = { ...globalThis.__pc, batteria: { livello: 62, inCarica: true, collegata: true } };
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+  });
+  await rimisura(app, page);
+  await expect(c).toBeVisible();
+  await viaIlMouse(page);
+  await expect(c).toBeHidden();
+});
+
+test('#2407 la stima nasce dalle letture della batteria: senza storia non si sa, dopo qualche decina di minuti sì', async ({ app }) => {
+  await computerFinto(app, { senzaStoria: true });
+  const page = await home(app);
+  await apri(page);
+  const frase = appBat(page).locator('.dash-bat-frase');
+  await expect(frase).toHaveText('Fra qualche minuto so quanto dura');
+  await page.keyboard.press('Escape');
+  // Un'ora di letture vere del lettore di sistema, con l'orologio che va avanti fra l'una e l'altra.
+  await app.evaluate(async () => {
+    const vera = Date.now;
+    const fine = vera();
+    globalThis.SN_BATTERIA_MAIN._perProve.storia([]);
+    try {
+      for (let i = 0; i <= 20; i += 1) {
+        Date.now = () => fine - (60 - i * 3) * 60_000;
+        globalThis.__pc = { ...globalThis.__pc, batteria: { livello: 82 - i, inCarica: false, collegata: false } };
+        await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+        await new Promise((r) => setTimeout(r, 5));
+      }
+    } finally { Date.now = vera; }
+  });
+  await apri(page);
+  await expect(frase).toHaveText(/^Fino a(lle| domani alle) \d{2}:\d{2}, se continui così$/);
+  await expect(appBat(page).locator('path.dash-bat-linea')).toHaveCount(1);
+});
+
+test('#2407 lo schermo si abbassa dalla sua riga e dal tasto destro si rimette com\'era', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await misurata(page);
+  const schermo = riga(page, 'Schermo');
+  const peso = async () => parseInt(await schermo.locator('.dash-bat-numero').textContent(), 10);
+  const prima = await peso();
+  await schermo.locator('.dash-bat-tasto', { hasText: 'Abbassa' }).click();
+  await expect(schermo).toHaveAttribute('title', /Luminosità al 40%/);
+  await expect(schermo.locator('.dash-bat-tasto')).toHaveCount(0);
+  expect((await fatti(app)).luce).toBe(40);
+  expect(await peso()).toBeLessThan(prima);
+  await schermo.click({ button: 'right' });
+  await menuDi(page).voce('Rimetti al 70%').first().click();
+  await expect(schermo).toHaveAttribute('title', /Luminosità al 70%/);
+  expect((await fatti(app)).luce).toBe(70);
+});
+
+test('#2407 un programma che resta acceso accanto all\'orologio non passa per chiuso', async ({ app }) => {
+  await computerFinto(app, { sfondo: true });
+  const page = await home(app);
+  await apri(page);
+  const tasto = riga(page, 'Microsoft Teams').locator('.dash-bat-tasto');
+  await tasto.click({ timeout: 10_000 });
+  await tasto.click();
+  await expect(page.getByText(/resta acceso in sottofondo e continua a consumare/).first()).toBeVisible();
+  await expect(riga(page, 'Microsoft Teams')).toBeVisible();
+});
+
 test('#2407 la modalità si cambia dai suoi tasti e dal tasto destro; dove il sistema non la lascia cambiare lo dice', async ({ app }) => {
   await computerFinto(app);
   const page = await home(app);
