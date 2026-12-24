@@ -144,17 +144,12 @@ const RISPOSTE_DI_AVVIO = {
     try {
       const wc = event.sender;
       const top = event.senderFrame && wc.mainFrame && event.senderFrame.frameTreeNodeId === wc.mainFrame.frameTreeNodeId;
-      if (top) {
-        for (const w of BrowserWindow.getAllWindows()) {
-          const tm = w._filoTabs;
-          if (tm && tm.tabs && [...tm.tabs, ...tm.inGiudizio].some((t) => t.view && t.view.webContents === wc)) {
-            out = tm.takeCookieWipe(String(href || ''));
-            // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
-            const semina = tm.takeSemina(wc, String(href || ''));
-            if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
-            break;
-          }
-        }
+      const { tm } = (top && require('./schedaDellaPagina').trova(wc)) || {};
+      if (tm) {
+        out = tm.takeCookieWipe(String(href || ''));
+        // La memoria della pagina che «Resta connesso» ha portato nel jar nuovo (tabs/tabRestaConnesso.js).
+        const semina = tm.takeSemina(wc, String(href || ''));
+        if (semina) out = { ...(out || {}), semina: semina.locale, seminaSessione: semina.sessione, seminaDb: semina.database };
       }
     } catch (_) { out = null; }
     return out;
