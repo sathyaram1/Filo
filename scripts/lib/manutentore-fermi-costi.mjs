@@ -105,6 +105,28 @@ function righeSlot(m) {
     + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`)];
 }
 
+const MOTIVI_STIMA = Object.freeze({
+  permesso: 'il server non ha il permesso di leggere i consumi',
+  api_spenta: 'il servizio di Google è spento nel progetto',
+  prezzo_assente: 'nel listino manca un prezzo: va corretto il server',
+  giorno_vuoto: 'Google non ha ancora dato i consumi del giorno',
+  errore: 'Google non ha risposto',
+});
+
+/** La stima del conto Google da Monitoring e listino (#2824): il giorno, i 30 giorni, le più care, la soglia. PURA. */
+function righeStimaGoogle(s) {
+  if (!s || typeof s !== 'object') return [`Stima del conto Google: ${TRATTINO} (il server non la dà ancora).`];
+  const t = s.trenta || {};
+  const conta = (n) => (Number.isFinite(n) ? n.toLocaleString('it-IT') : TRATTINO);
+  const care = (Array.isArray(s.piuCare) ? s.piuCare : []).map((f) => `${pulito(f && f.nome, 80)} ${soldi(f && f.euro, 'EUR')}`);
+  return [
+    `Stima del conto Google (${pulito(s.giorno || TRATTINO, 10)}): ${soldi(s.euro, 'EUR')}; ultimi 30 giorni ${soldi(t.euro, 'EUR')} (${conta(t.giorni)} misurati); soglia dell'owner ${s.soglia ? `${soldi(s.soglia, 'EUR')} al giorno` : 'nessuna'}.`,
+    `    letture ${conta(s.letture)}, scritture ${conta(s.scritture)}, modifiche ai feedback ${conta(s.modificheFeedback)}`,
+    ...(care.length ? [`    le più care, prima delle quote gratuite: ${care.join('; ')}`] : []),
+    ...(Array.isArray(s.errori) ? s.errori : []).map((e) => `    manca: ${MOTIVI_STIMA[e && e.motivo] || pulito(e && e.motivo)}${e && e.comando ? `; un «da fare» per l'owner: ${pulito(e.comando, 400)}` : ''}`),
+  ];
+}
+
 /** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */
 const voci = (lista, valuta) => (Array.isArray(lista) ? lista : [])
   .map((v) => (v && v.altri ? `altri ${Number(v.altri)} ${soldi(v.importo, valuta)}` : `${pulito(v && v.nome, 80)} ${soldi(v && v.importo, valuta)}`)).join('; ');
