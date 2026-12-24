@@ -15,6 +15,16 @@
   // Le partenze dell'owner già validate. Le dà il main (services/partenze.js); altrove restano quelle del codice.
   function fonte(fn) { fonteOwner = typeof fn === 'function' ? fn : () => null; }
   function owner() { return fonteOwner() || {}; }
+  // In una pagina di Filo: chiede al main le partenze di adesso. Dice se sono cambiate.
+  async function dalMain() {
+    const prima = JSON.stringify(owner());
+    try {
+      const r = await global.chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.GET_SETTINGS });
+      const lette = (r && r.partenze) || {};
+      fonte(() => lette);
+    } catch (_) { /* restano quelle di prima */ }
+    return JSON.stringify(owner()) !== prima;
+  }
 
   function leggi(o, percorso) {
     return String(percorso).split('.').reduce((x, k) => (semplice(x) ? x[k] : undefined), o);
