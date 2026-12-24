@@ -134,6 +134,8 @@ test('ritirata dalla riga: il primo clic chiede, il secondo la ferma sul server 
   expect(ritiri()[0].data.id).toBe(invii()[0].data.id);
   expect(ritiri()[0].auth).toBe('Bearer anon-id-token');
   await bacheca.screenshot({ path: 'tests/.shots/ritiro-dopo.png' });
+  await bacheca.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
+  await bacheca.screenshot({ path: 'tests/.shots/ritiro-dopo-scuro.png' });
 });
 
 test('dal tasto destro si ritira allo stesso modo; una già risolta dice il perché e resta com\'era', async ({ openTab }) => {
