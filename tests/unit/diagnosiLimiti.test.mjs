@@ -1,6 +1,6 @@
-// #2117 — i limiti di versione ed errori stanno in più posti (il codice che compone, il tetto dell'invio, le regole del
-// database, la pagina sulla privacy): queste prove li tengono insieme, così un tetto alzato da una parte sola è rosso
-// qui invece di far partire ogni feedback senza diagnosi, in silenzio.
+// #2117 — i limiti di versione ed errori stanno in più posti (il codice che compone, il tetto dell'invio, la funzione
+// del server, la pagina sulla privacy): queste prove li tengono insieme, così un tetto alzato da una parte sola è rosso
+// qui invece di far rifiutare i feedback.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
