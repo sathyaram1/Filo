@@ -189,7 +189,7 @@
       });
     }
     const nomi = u.filter((x) => x.tipo === 'nomi');
-    if (nomi.some((x) => x.scaricato)) fonti.push({ classe: 5, campo: 'terminale', chiave: 'nomi:scaricati', motivo: 'ho letto i nomi dei file scaricati' });
+    if (nomi.some((x) => x.scaricato)) fonti.push({ ...NOMI_SCARICATI });
     else if (nomi.some((x) => !x.dentro)) fonti.push({ ...USCITA_DI_UN_COMANDO });
     if (fonti.length) return fonti.reduce((a, b) => (b.classe > a.classe ? b : a));
     let livello = 3;
