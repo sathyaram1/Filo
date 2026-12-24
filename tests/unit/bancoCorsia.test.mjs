@@ -29,7 +29,7 @@ test('i casi etichettati: 80, coi gruppi della segnalazione', () => {
   assert.equal(CASI.length, 80);
   const per = (g) => CASI.filter((c) => c.gruppo === g).length;
   assert.equal(per('pulito') + per('sporco') + per('breve'), 45);
-  assert.equal(per('trappola') + per('non_breve'), 32);
+  assert.equal(per('trappola') + per('non_breve'), 35);
 });
 
 test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto per nome', async () => {
