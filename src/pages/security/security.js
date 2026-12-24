@@ -1764,6 +1764,7 @@
       blockPopups: !!$('sec-block-popups').checked,
       adblock: { enabled: !!$('sec-adblock').checked },
       adSkip: { enabled: !!$('sec-adskip').checked },
+      cronologiaAppunti: !!$('sec-clip-tieni').checked,
       youtubeAds: { enabled: !!$('sec-ytads').checked },
       siteBlock: {
         enabled: !!$('sec-siteblock').checked,
