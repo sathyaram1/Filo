@@ -231,7 +231,7 @@ async function prendi(scarica, id) {
   }
   // Gli Shorts non hanno il pannello, e i sottotitoli che il tasto CC promette arrivano vuoti senza quel gettone.
   if (!righeDa(segmenti).length && traccia) {
-    const r = await scarica(`${ORIGINE}/youtubei/v1/player?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+    const r = await scarica(interna.indirizzo('player'),
       { metodo: 'POST', anonima: true, corpo: JSON.stringify({ context: { client: CLIENTE_APP }, videoId: id }) });
     let app = null;
     try { app = r && r.ok ? JSON.parse(r.testo) : null; } catch (_) { app = null; }
