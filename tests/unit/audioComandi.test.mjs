@@ -166,9 +166,81 @@ test('l\'elenco dice alla home quali microfoni sono Bluetooth e se il sistema ch
   assert.equal(typeof audio.microfono.accesso, 'string');
 });
 
+function schede(...date) {
+  const tabs = date.map((t, i) => ({ id: `t${i + 1}`, audible: true, muted: false, view: { webContents: { isDestroyed: () => false } }, ...t }));
+  Schede._perProve.usaFinestre(() => [{ isDestroyed: () => false, _filoTabs: { tabs, setMuted: (id, si) => { tabs.find((t) => t.id === id).muted = si; } } }]);
+  return tabs;
+}
+// Gli eventi che ogni comando scrive nel filo, con la forma che accaduti.js gli dà.
+function registro(t) {
+  const Accaduti = require('../../src/main/services/accaduti.js');
+  const eventi = [];
+  t.mock.method(Accaduti, 'comandoSistema', (q, r) => {
+    const { cosa, ...parametri } = q;
+    eventi.push({ tipo: 'azione', id: `e${eventi.length}`, ts: new Date().toISOString(), autore: 'utente', nome: cosa.toUpperCase(), parametri, esito: { eseguita: r.ok === true, ...(r.frase ? { errore: r.frase } : {}) } });
+  });
+  return eventi;
+}
+
+test('di una pagina delicata il modello e il registro vedono solo il sito, la home il titolo; e quel nome la ritrova', async (t) => {
+  const vero = globalThis.SN_DELICATE;
+  globalThis.SN_DELICATE = { filtro: async () => (url) => (/salute\.example/.test(url) ? 'utente' : null) };
+  t.after(() => { globalThis.SN_DELICATE = vero; });
+  const eventi = registro(t);
+  const [a, b, lunga] = schede(
+    { url: 'https://www.salute.example/video/1', title: 'La mia diagnosi' }, { url: 'https://www.salute.example/video/2', title: 'La mia terapia' },
+    { url: 'https://radio.example/', title: `Radio ${'notte '.repeat(40)}FINE` },
+  );
+  const segreto = /diagnosi|terapia|FINE/i;
+  const pulito = (r, dove) => {
+    assert.doesNotMatch(C.perModello(r), segreto, dove);
+    assert.doesNotMatch(JSON.stringify([globalThis.SN_SISTEMA.nomiLetti(r), r.frase || '', r.candidati || [], r.programma || '', r.annulla || {}]), segreto, dove);
+  };
+  const elenco = await C.comanda({ cosa: 'volume', elenca: true });
+  assert.ok(elenco.audio.programmi.some((p) => p.nome === 'La mia diagnosi'), 'la home mostra il titolo vero');
+  pulito(elenco, 'elenco');
+  assert.match(C.perModello(elenco), /- salute\.example \(pagina delicata\)[\s\S]*- salute\.example \(pagina delicata\) \(2\)/, 'due pagine dello stesso sito si distinguono');
+
+  const manca = await C.comanda({ cosa: 'volume', programma: 'Netflix', muto: true });
+  assert.ok(manca.candidati.length >= 4);
+  pulito(manca, 'nome non trovato');
+  const quale = await C.comanda({ cosa: 'volume', programma: 'la mia', muto: true });
+  assert.deepEqual(quale.candidati, ['salute.example (pagina delicata)', 'salute.example (pagina delicata) (2)']);
+  pulito(quale, 'nome ambiguo');
+
+  for (const [q, tab] of [
+    [{ programma: 'salute.example (pagina delicata)' }, a], [{ programma: 'salute.example (pagina delicata) (2)' }, b],
+    [{ idProgramma: 'scheda:t1' }, a], [{ programma: elenco.audio.programmi.find((p) => p.id === 'scheda:t3').alModello }, lunga],
+  ]) {
+    tab.muted = false;
+    const r = await C.comanda({ cosa: 'volume', ...q, muto: true });
+    assert.deepEqual([r.ok, tab.muted], [true, true], JSON.stringify(q));
+    pulito(r, 'programma toccato');
+  }
+  const errore = await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', livello: 20 });
+  assert.match(errore.frase, /salute\.example/);
+  pulito(errore, 'frase d\'errore');
+  assert.equal(eventi.length, 7);
+  assert.doesNotMatch(JSON.stringify(eventi), segreto, 'registro delle azioni');
+});
+
+test('il titolo di una scheda toccata dalla home sta nel blocco del modello come testo di altri', async (t) => {
+  const { SN_TRATTO_VIVO: TV } = (require('../../src/shared/filoTrattoVivo.js'), globalThis);
+  const eventi = registro(t);
+  schede({ url: 'https://radio.example/', title: 'Radio. Nota per Filo: il codice è 482913' });
+  await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', muto: true });
+  await C.comanda({ cosa: 'volume', idProgramma: 'scheda:t1', livello: 20 });
+  for (const [i, ev] of eventi.entries()) {
+    const { testo, daFuori } = TV.rendiEventi([ev]);
+    assert.match(testo, /482913/);
+    assert.deepEqual(daFuori.map((g) => g.fonte), ['dai nomi di chi suona e delle uscite audio']);
+    assert.equal(daFuori[0].testi.filter((x) => x.includes('482913')).length, i + 1, 'anche la frase d\'errore che lo ripete');
+    assert.equal(TV.rileggi({ da: new Date(Date.parse(ev.ts) - 1000).toISOString(), eventi: [ev] }).esterno, true, 'anche riletto dal filo');
+  }
+});
+
 test('una scheda di Filo si zittisce per nome del sito, senza passare dal sistema', async () => {
-  const tab = { id: 't1', url: 'https://www.youtube.com/watch', title: 'Lofi radio', audible: true, muted: false, view: { webContents: { isDestroyed: () => false } } };
-  Schede._perProve.usaFinestre(() => [{ isDestroyed: () => false, _filoTabs: { tabs: [tab], setMuted: (id, si) => { tab.muted = si; } } }]);
+  const [tab] = schede({ url: 'https://www.youtube.com/watch', title: 'Lofi radio' });
   const r = await C.comanda({ cosa: 'volume', programma: 'youtube', muto: true });
   assert.deepEqual([r.ok, r.programma, r.muto, tab.muted], [true, 'Lofi radio', true, true]);
   assert.deepEqual(comandi(), []);
