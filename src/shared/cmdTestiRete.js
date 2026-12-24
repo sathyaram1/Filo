@@ -148,7 +148,8 @@
     const soloLi = new Map();
     return riga.replace(TESTO_PS, (m, prima) => `${prima}0`).replace(ASSEGNATA, (m, prima, v) => {
       if (!soloLi.has(v)) {
-        const usi = riga.match(new RegExp(String.raw`\b${v}\b`, 'gi')).length;
+        // Il parametro `-Headers` non è un uso di `$headers`.
+        const usi = riga.match(new RegExp(String.raw`(?<!\s-)\b${v}\b`, 'gi')).length;
         const buoni = (riga.match(new RegExp(String.raw`\s${INTESTAZIONI}\$${v}(?![\w.[:])`, 'gi')) || []).length;
         soloLi.set(v, usi === buoni + 1);
       }
