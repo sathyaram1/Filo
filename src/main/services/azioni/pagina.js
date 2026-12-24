@@ -134,7 +134,8 @@ const DETTI = {
   voce: 'la tendina non ha quella voce',
   media: 'il video non è partito',
 };
-const fallito = (r) => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci } : {});
+// Le voci di una tendina le scrive il sito: l'esito dice quale, come una lettura.
+const fallito = (r, url = '') => errore(DETTI[r && r.errore] || 'non riuscito', r && r.voci ? { voci: r.voci, url } : {});
 
 const VERSI = Object.freeze({ giu: 'giu', 'giù': 'giu', su: 'su', inizio: 'inizio', fine: 'fine' });
 
