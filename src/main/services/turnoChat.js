@@ -456,14 +456,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
     globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
   };
-  // Cosa ha scritto l'utente nel compito: le coordinate bancarie che ci stanno dentro le ha chieste lui (#530).
-  // Il compito è la conversazione di questa scheda come la vede il modello: nel filo, più la coda.
-  const conversazioneScheda = filo && chatId ? [...vistiDalFilo.filter((m) => m && m.chat === chatId), ...codaScheda] : codaScheda;
-  let richiesta = [...conversazioneScheda.filter((m) => m && m.role !== 'filo').map((m) => String(m.text || '')), String(userMessage || '')].join('\n');
-  // Le parole di adesso: un indirizzo può portarle fuori, quelle dette prima no senza un OK (#868.6). Un turno che riprende
-  // rifà l'ultima richiesta della scheda; il testo di un suggerimento l'ha scritto un modello.
-  const ultimaDellaScheda = conversazioneScheda.filter((m) => m && m.role !== 'filo' && !m.daModello).pop();
-  let domandaDiAdesso = daModello ? '' : internal ? String((ultimaDellaScheda && ultimaDellaScheda.text) || '') : String(userMessage || '');
   // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
   const resiCoda = [];
   for (const m of codaScheda) {
