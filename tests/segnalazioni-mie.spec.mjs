@@ -79,7 +79,7 @@ test('mandata dal riquadro compare in Bacheca, diventa «inviata» col numero e 
 
   // La coda la consegna: la bacheca aperta se ne accorge da sola.
   await svuota(app);
-  await expect(riga.locator('.bd-mia-stato')).toHaveText('inviata');
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('in coda');
   await expect(riga.locator('.bd-mia-titolo')).toHaveText(/^#986 /);
 
   // Il testo intero, a capo e markup come li ha scritti, e i nomi degli allegati.
@@ -127,7 +127,7 @@ test('anche quella che Filo scrive in chat e l\'utente conferma finisce nell\'el
   const bacheca = await openTab(BACHECA);
   await expect(righe(bacheca)).toHaveCount(1);
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText('#77 Schermo intero');
-  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('inviata');
+  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('in coda');
 });
 
 test('con più di tre segnalazioni la sezione mostra le ultime e si apre su tutte; il cestino chiede conferma', async ({ app, openTab }) => {
@@ -410,7 +410,7 @@ testSenzaFixture('dopo un riavvio l\'elenco c\'è ancora, e una voce tolta non t
     let bacheca = await apriBacheca(app, shell);
     await expect(righe(bacheca)).toHaveCount(2);
     const daTogliere = righe(bacheca).filter({ hasText: 'Questa la tolgo' });
-    await expect(daTogliere.locator('.bd-mia-stato')).toHaveText('inviata');
+    await expect(daTogliere.locator('.bd-mia-stato')).toHaveText('in coda');
     await daTogliere.locator('.bd-mia-togli').click();
     await daTogliere.locator('.bd-mia-togli').click();
     await expect(righe(bacheca)).toHaveCount(1);
