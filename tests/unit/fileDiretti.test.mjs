@@ -75,3 +75,12 @@ test('dentro la pagina va solo un file di Filo segnato: un indirizzo altrui o un
   const html = '<script src="https://a.it/x.js" data-dentro></script><script src="filo://redteam/redteam.js" data-dentro></script><script src="filo://shared/i18n.js"></script>';
   assert.deepEqual(Diretti.incorpora(html, 'filo://newtab/'), { html, impronte: [] });
 });
+
+test('le Preferenze si disegnano coi soli stili e il tema: nessun altro file sta fra la pagina e il primo disegno', () => {
+  const html = readFileSync(join(SRC, 'pages', 'preferences', 'preferences.html'), 'utf8');
+  const stili = html.match(/<link rel="stylesheet"[^>]*>/g) || [];
+  assert.ok(stili.length >= 3 && stili.every((s) => s.includes('data-dentro')), 'uno stile fuori ferma il disegno');
+  const script = html.match(/<script src=[^>]*>/g) || [];
+  assert.deepEqual(script.filter((s) => !s.includes(' defer>') && !s.includes('data-dentro')), [], 'uno script senza defer ferma il disegno');
+  assert.deepEqual(script.filter((s) => s.includes('data-dentro')).map((s) => /([^/"]+)\.js"/.exec(s)[1]), ['themeTokens', 'tabColor', 'avvisiTempo', 'pageBootstrap']);
+});
