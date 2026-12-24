@@ -629,10 +629,8 @@ function schedaDiPagina(webContents) {
     if (!webContents || webContents.isDestroyed()) return null;
   } catch (_) { return null; }
   try {
-    for (const w of electron().BrowserWindow.getAllWindows()) {
-      const t = ((w._filoTabs && w._filoTabs.tabs) || []).find((x) => { try { return x.view.webContents === webContents; } catch (_) { return false; } });
-      if (t) return `${w.id}:${t.id}`;
-    }
+    const sua = schedaDellaPagina.trova(webContents, electron().BrowserWindow.getAllWindows());
+    if (sua) return `${sua.win.id}:${sua.tab.id}`;
   } catch (_) {}
   return webContents.id;
 }
