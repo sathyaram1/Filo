@@ -398,10 +398,7 @@
       if (e.destination.sameDocument) return;
       if (R.chiavePagina(e.destination.url) === paginaQui() && (e.userInitiated || e.navigationType === 'traverse')) return;
       manda();
-      for (const [el, s] of seguiti) {
-        const m = attesaDi(el, s);
-        if (m) send(m);
-      }
+      for (const [el, s] of seguiti) spedisci(attesaDi(el, s));
     });
   } catch (_) {}
 
