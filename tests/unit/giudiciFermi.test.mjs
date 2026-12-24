@@ -22,9 +22,10 @@ function finti({ owner = true, letture = [] } = {}) {
     setNotificationText: async (nid, t) => { const n = note.find((x) => x.id === nid); if (!n || n.text === t) return false; n.text = t; return true; },
     dismissNotification: async (nid) => { const n = note.find((x) => x.id === nid); if (n) n.dismissed = true; },
   };
-  const stato = { owner };
+  const stato = { owner, adesso: Date.parse('2026-09-28T21:30:00Z') };
   const g = G.start({
     timers: false,
+    now: () => stato.adesso,
     isAdmin: () => stato.owner,
     leggi: async () => { const l = letture.shift(); if (l instanceof Error) throw l; return l; },
     mem: () => mem,
