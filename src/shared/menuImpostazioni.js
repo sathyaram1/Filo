@@ -22,6 +22,15 @@
     return out;
   }
 
+  // Le righe costruite da codice (un colore, una scorciatoia) non hanno un controllo nell'elenco: la voce la dice
+  // `data-voce`, e il ritorno è lo stesso del loro ↺. Un `data-voce` vuoto: lì dentro nessuna impostazione.
+  const proprie = new WeakMap();
+  function segna(riga, percorso, torna, nome = '') {
+    riga.dataset.voce = percorso;
+    proprie.set(riga, { torna, nome });
+  }
+  const segnata = (n) => (n.dataset.voce ? { percorso: n.dataset.voce, riga: n, ...proprie.get(n) } : null);
+
   // La voce sotto il puntatore: il controllo stesso, quello della sua etichetta, o l'unico controllo dell'impostazione
   // nella riga più stretta che lo contiene. Due impostazioni nella stessa riga: nessuna, meglio che quella sbagliata.
   function voceDi(target, pagina = paginaDi()) {
