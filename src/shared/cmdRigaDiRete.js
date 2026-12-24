@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { valoreDiRete, opzioniDiRete } = P;
+  const { valoreDiRete, opzioniDiRete, FRA_GRAFFE } = P;
 
   const INTERPRETE = '(?:python3?|py|node)(?:\\.exe)?';
   const DI_RETE = new RegExp(String.raw`\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|net\.webclient)\b|\b${INTERPRETE}\b[\s\S]*https?://`, 'i');
