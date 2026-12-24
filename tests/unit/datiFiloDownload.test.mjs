@@ -175,6 +175,7 @@ test('dove non si sa a chi tocchi una parola, un indirizzo di file non passa per
     fermi(PS, [
       ...win, `curl.exe --proto-default file -A 'a" --pass "b' -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
       `curl.exe --proto-default file -A a,--pass -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`, `curl.exe --proto-default file --pass "" -H "C:/Users/*/AppData/Roaming/${nome}/storage.json"`,
+      `curl.exe -H https://a,file:///C:/Users/*/AppData/Roaming/${nome}/storage.json`, `curl.exe -d '{"a": "x file:///C:/Users/*/AppData/Roaming/${nome}/storage.json"}' ${U}`,
     ]);
     fermi(CMD, win.map((x) => x.replace('$x', '%x%')));
   }
