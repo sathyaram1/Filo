@@ -432,6 +432,11 @@ a valere e li trovi fra le ferme. Un compito senza feedback (un ricorrente, uno 
 modo: il segnale del guasto porta il suo `compito` (C-n), e lo sblocchi con `sblocca C-n [nota]`; il tentativo dopo
 riparte da capo e ripaga la corsa intera, quindi sblocca solo quando la causa è passata.
 
+Un ramo indietro e in conflitto con main la prima volta riparte da solo, col compito di unirlo a mano, e non ti sveglia:
+`stato` dice quanti negli ultimi sette giorni e i loro numeri. Il «guasto: ramo vecchio» ti arriva solo quando una
+sessione ha già avuto quel compito e main non è entrato, o quando GitHub non risponde sulla fusione da più di sei ore:
+la nota dice quale dei due. Molti ripartiti che poi si fermano così sono un segnale da seguire: unire a mano non basta.
+
 ## Domande di processo dei worker
 
 Un worker che si ferma su un dubbio di processo (quale strumento, quale ordine, cosa fare di un rilievo) lo scrive
