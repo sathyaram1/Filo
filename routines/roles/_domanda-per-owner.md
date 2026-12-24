@@ -34,6 +34,24 @@ apre con la strada delle domande e `"tipo": "da_fare"`:
 - il feedback si nomina anche per numero (`"feedbackId": "#1736"`): il server
   lo traduce, o rifiuta un numero che non c'è.
 
+**I `passi` servono ogni volta che un'opzione chiede qualcosa alla macchina o
+alle credenziali dell'owner** (spostare un file o un'automazione su GitHub,
+mettere un segreto, approvare una corsa, un clic in Firebase), in un «da fare»
+come in una domanda. Lui non programma: la guida lo porta fino in fondo.
+
+- Un passo per riga, nell'ordine in cui si fanno: cosa apre, cosa clicca, cosa
+  scrive, e come vede che è andata. Un nome di file o di pulsante che deve
+  trovare sulla pagina ci va, scritto com'è lì.
+- `link` è l'indirizzo intero di ogni pagina da aprire (il ramo, il file, la
+  scheda Actions, i segreti dell'ambiente su GitHub, la pagina giusta della
+  console Firebase), non quello del sito. Va nel campo, non nel testo; in un
+  ramo con le barre l'indirizzo le tiene. Mai un link che non hai ricavato da
+  repository, ramo e file veri: se non lo sai, dì nel testo dove si trova.
+- `opzione` è quella a cui il passo si riferisce, da 0; in un «da fare» senza
+  è «Fatto».
+- I passi non contano nei tetti di righe di contesto e problema, e lì non si
+  ripetono.
+
 Un dubbio di processo (quale strumento, quale ordine, cosa fare di un rilievo)
 non è una domanda per l'owner: va al manutentore, nel rilascio con
 `--processo` (contratto del worker). Nemmeno quale lavoro fare prima e quale
