@@ -3,7 +3,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { createServer } from 'node:http';
 
-// Come un'app web qualunque: corpo vuoto subito, il pacchetto dopo un quarto di secondo, 0,8 secondi di lavoro, poi la pagina.
+// Come un'app web qualunque: corpo vuoto subito, il pacchetto dopo mezzo secondo, 0,8 secondi di lavoro, poi la pagina.
 async function appWeb() {
   const sito = { ricevuti: [], aperte: 0 };
   const server = createServer((req, res) => {
