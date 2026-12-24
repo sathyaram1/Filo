@@ -212,7 +212,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   assert.equal(corpi.some(([op]) => op === 'novita'), false);
   writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto(SFONDO)] }));
   assert.equal(await M.main(['novita', 'consegna', file], opz), 0, out.join('\n'));
-  assert.deepEqual(corpi.at(-1), ['novita', { versione: '0.4.0', punti: [SFONDO], originali: [] }]);
+  assert.deepEqual(corpi.at(-1), ['novita', { versione: '0.4.0', punti: [SFONDO], fonti: [{ righe: [impronta('Riga del 30.')] }], originali: [] }]);
   out.length = 0;
   assert.equal(await M.main(['novita', 'capacita', 'sfondo-home'], opz), 0);
   assert.match(out.join('\n'), /Come si attiva: .*immagine allegata/);
