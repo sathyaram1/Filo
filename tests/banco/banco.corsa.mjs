@@ -148,8 +148,8 @@ function seminaIlFilo(app) {
   }, 60);
 }
 
-async function apriEChiudi(cartella) {
-  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: RADICE_APP, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
+async function apriEChiudi(cartella, radiceApp) {
+  const app = await electron.launch({ args: [...argomentiScala, '.'], cwd: radiceApp, env: { ...process.env, FILO_USER_DATA: cartella, NODE_ENV: 'test' } });
   try {
     const shell = await primaFinestra(app);
     await shell.waitForLoadState('domcontentloaded');
