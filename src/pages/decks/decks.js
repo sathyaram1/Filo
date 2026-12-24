@@ -2471,7 +2471,7 @@
       const msgs = current && chatByDeck.get(current.id);
       if (!msgs || !msgs.length) return;
       e.preventDefault();
-      openCtx(e.clientX, e.clientY, [...(chatTaken(msgs) ? [stopItem] : []), { label: 'Svuota la chat…', run: () => clearChat() }]);
+      openCtx(e.clientX, e.clientY, [...(chatTaken(msgs) ? [stopItem] : []), { label: 'Svuota la chat…', run: () => clearChat() }], { elemento: $('chatLog') });
     });
     if (chrome.runtime.onMessage && chrome.runtime.onMessage.addListener) {
       chrome.runtime.onMessage.addListener(onChatChangedElsewhere);
