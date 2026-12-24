@@ -215,11 +215,14 @@
         else out.archivia.push({ numero, motivo: v.verifica });
       }
     }
-    inFila.sort((a, b) => a.ordine - b.ordine);
+    // Chi entra per la suite non ha un ordine: dopo gli altri, come li ha letti l'agente (Infinity meno Infinity non ordina).
+    inFila.sort((a, b) => (a.ordine === b.ordine ? 0 : a.ordine - b.ordine));
     const entrano = Math.max(0, Math.min(maxFila, posti));
     inFila.forEach((x, i) => {
-      if (i < entrano) out.fila.push(x.numero);
-      else declassa(x.numero, 'fila', i < maxFila ? 'fila_piena' : 'oltre_il_massimo');
+      if (i < entrano) {
+        out.fila.push(x.numero);
+        if (corse.has(x.numero)) out.rosse.push({ numero: x.numero, corsa: corse.get(x.numero) });
+      } else declassa(x.numero, 'fila', i < maxFila ? 'fila_piena' : 'oltre_il_massimo');
     });
     for (const n of perNum.keys()) if (!giudicati.has(n)) out.nonGiudicati.push(n);
     return out;
