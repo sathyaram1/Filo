@@ -3569,8 +3569,24 @@
     return scelte.length === 1 ? { setter: scelte[0] } : { ambigui: scelte };
   }
 
+  // «Torna alla partenza» chiesto a parole (#3072), come nel tasto destro: chi applica legge `partenza`, i percorsi che
+  // tornano a seguirla. Senza l'elenco delle impostazioni (alcune pagine) decide il setter.
+  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|segui)(?:la|lo)? )?(?:(?:a|al|alla|il|la|come|di) )?(?:valore )?(?:di )?(?:partenza|predefinit[oaie]|serie|default)$/;
+  const chiedeLaPartenza = (v) => PAROLE_PARTENZA.test(pianoChiave(v));
+  function versoLaPartenza(setter, rawVal) {
+    const E = global.SN_ELENCO_IMPOSTAZIONI;
+    const P = global.SN_PARTENZE;
+    const percorsi = Array.isArray(setter.scrive) ? setter.scrive : [];
+    if (!E || !P || !percorsi.length || !percorsi.every((p) => E.aperta(p)) || !chiedeLaPartenza(rawVal)) return null;
+    return {
+      partial: percorsi.reduce((o, p) => P.scrivi(o, p, P.valore(p)), {}),
+      label: `${percorsi.map((p) => `${E.nome(p)} → ${E.leggibile(p, P.valore(p))}`).join(', ')}, la partenza`,
+      partenza: [...percorsi],
+    };
+  }
+
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
-  // risk, testo?, avviso? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
+  // risk, testo?, avviso?, partenza? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
   // Oppure { rifiuto, perModello? } se va rifiutato spiegando perché (`rifiuto` lo legge l'utente, `perModello` dice al
   // modello come rimediare), o null se chiave/valore non validi (il perché lo dà spiegaNonValida).
   function buildPreferencePartial(rawKey, rawVal, { attuali = null } = {}) {
