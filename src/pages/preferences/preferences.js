@@ -2211,6 +2211,9 @@
     if (JSON.stringify(settings.scorciatoie || {}) !== JSON.stringify(scorciatoieSalvate)) disegnaScorciatoie(settings.scorciatoie);
   }
 
+  // Senza il giudizio sui link nessuna pagina si prepara: la scelta non avrebbe effetto.
+  function mostraPaginaPronta() { $('precaricoPaginaRiga').style.display = $('precaricoVisibili').checked ? 'flex' : 'none'; }
+
   document.addEventListener('DOMContentLoaded', () => {
     InProva.disegna();
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
