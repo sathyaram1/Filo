@@ -231,8 +231,7 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
   nuova, cambiata o rimossa = voce aggiornata; una sentinella la confronta col
   codice.
 - **`src/shared/feedbackTransitions.js`**: le tabelle della macchina a stati
-  come DATI (i numeri dei bilanci no: li scrive l'owner in Gestione →
-  Automazioni, e chi ne ha bisogno li legge dal server o si ferma). Il server
+  come DATI (i numeri dei bilanci no: si leggono dal server, o ci si ferma). Il server
   di filo-security le incorpora al deploy insieme a **`filo_filosofia.txt`** e
   ad altri moduli di `src/shared/` (lo dicono nell'intestazione): un cambio a
   uno di questi arriva su main solo con un **lavoro server** che ne porta i
