@@ -131,7 +131,7 @@ test('SLOT_DEFAULTS ha gli slot di supporto (giudici 1/2/3 + dinamico, judgeL2 r
   assert.ok('judge3' in SLOT_DEFAULTS, 'slot judge3');
   assert.ok('judgeDynamic' in SLOT_DEFAULTS, 'slot judgeDynamic');
   assert.ok('judgeRedTeam' in SLOT_DEFAULTS, 'slot judgeRedTeam');
-  assert.ok('judgePriority' in SLOT_DEFAULTS, 'slot judgePriority');
+  assert.equal(SLOT_DEFAULTS.judgeDesign, 'opusAlto', 'la voce di partenza del server (#3431)');
   assert.ok(!('judgeL2' in SLOT_DEFAULTS), 'il vecchio slot judgeL2 è stato rimosso');
   // I valori devono essere stringhe non vuote.
   for (const [k, v] of Object.entries(SLOT_DEFAULTS)) {
