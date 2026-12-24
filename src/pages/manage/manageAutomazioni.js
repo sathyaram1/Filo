@@ -442,7 +442,8 @@
         if (!ancoraVera(foto, field)) continue;
         // Sul server manca: si mostra vuoto e si dice. Senza questo numero la
         // verifica (server e locale) si ferma con un errore, non usa un default.
-        if (!BOZZE.mostra(f.input, val === null ? '' : String(val))) continue;
+        if (f.dopo) f.dopo(lettoDalServer ? val : undefined);
+        if (!BOZZE.mostra(f.input, val === null ? '' : scritto(f, val))) continue;
         if (val === null && lettoDalServer && f.facoltativo) setCapMsg(field, '', null);
         else if (val === null && lettoDalServer) setCapMsg(field, `Non impostato sul server: scrivi un numero${f.min === 0 ? ' (0 compreso)' : ''} e salva.`, 'err');
         else if (val !== null) setCapMsg(field, '', null);
