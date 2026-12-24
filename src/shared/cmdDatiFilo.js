@@ -89,7 +89,10 @@
     const valore = /^https?:\/\/\S+$/i.test(parola) ? null : /^[^=]*=(.+)$/.exec(parola) || /^-{1,2}[A-Za-z][\w-]*:(.+)$/.exec(parola) || /^-[A-Za-z]([~\\/.].+)$/.exec(parola);
     if (valore) forme.add(valore[1]);
     // `${C:percorso}`, `${ cat percorso; }`: anche dentro un indirizzo è quel file che si legge.
-    if (c.espansioneIgnota) for (const m of parola.matchAll(/\$\{([^}]*)/g)) forme.add(m[1]).add(m[1].replace(/^.*::|^\s*\w+:/, ''));
+    // Davanti ci può essere l'unità, il nome intero del disco (`…\FileSystem::`) o un ambito (`global:`): uno o più.
+    if (c.espansioneIgnota) {
+      for (const m of parola.matchAll(/\$\{([^}]*)/g)) for (let x = m[1], y = ''; x !== y;) { forme.add(x); y = x; x = x.replace(/^.*::|^\s*\w+:/, ''); }
+    }
     for (const f of [...forme]) for (const x of f.split(/[,;]/)) forme.add(x);
     for (const f of [...forme]) if (/\s/.test(f)) for (const x of f.split(/\s+/)) forme.add(x);
     const out = new Set();
