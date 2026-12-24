@@ -810,7 +810,8 @@
     const cambi = ultimo.cambi.map((c) => {
       const n = perChiave.get(c.chiave);
       if (c.segreto) return { ...c, vuotoDopo: n.vuotoDopo };
-      return { ...c, dopo: n.dopo, ...('seguivaDopo' in n ? { seguivaDopo: n.seguivaDopo } : {}) };
+      const { seguivaDopo: _, ...primo } = c;
+      return { ...primo, dopo: n.dopo, ...('seguivaDopo' in n ? { seguivaDopo: n.seguivaDopo } : {}) };
     }).filter((c) => c.segreto || !uguale(c.prima, c.dopo));
     if (!cambi.length) return null;
     return { ...ultimo, cambi, agg: nuovo.ts };
