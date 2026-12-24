@@ -211,7 +211,8 @@
     try {
       return { ...(await searchDuckDuckGo({ query: q, maxResults })), ...(ripiego ? { ripiego } : {}) };
     } catch (e) {
-      return { ok: false, results: [], reason: `tutti i provider hanno fallito: ${e.message || e}`, ...(ripiego ? { ripiego } : {}) };
+      const reason = e && e.code === 'MOTORE_BLOCCATO' ? e.message : `tutti i provider hanno fallito: ${e.message || e}`;
+      return { ok: false, results: [], reason, ...(ripiego ? { ripiego } : {}) };
     }
   }
 
