@@ -1158,9 +1158,7 @@ function loadScripts() {
   try { require(path.join(SHARED_DIR, 'campoCredenziali.js')); } catch (e) { console.error('[Filo CS] campoCredenziali', e); } // #1762 — quale dato salvato chiede un campo
   try { require(path.join(CONTENT_DIR, 'campiDelModulo.js')); } catch (e) { console.error('[Filo CS] campiDelModulo', e); } // #1762
   try { require(path.join(CONTENT_DIR, 'credenziali.js')); } catch (e) { console.error('[Filo CS] credenziali', e); } // #1762 — il modulo appena inviato, da proporre di salvare
-=======
   try { require(path.join(CONTENT_DIR, 'campoCoperto.js')); } catch (e) { console.error('[Filo CS] campoCoperto', e); } // #1819 — PRIMA di propostaEmail.js
->>>>>>> origin/main
   try { require(path.join(CONTENT_DIR, 'propostaEmail.js')); } catch (e) { console.error('[Filo CS] propostaEmail', e); } // #1124 — anche nei riquadri: il campo può stare lì
   try { require(path.join(SHARED_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi shared', e); } // #2378 — firma e abbinamento dei campi
   try { require(path.join(CONTENT_DIR, 'testoDeiCampi.js')); } catch (e) { console.error('[Filo CS] testoDeiCampi', e); } // #2378 — anche nei riquadri: il campo può stare lì
