@@ -176,5 +176,6 @@ test('le due strade che spediscono il ramo e il cancello usano questi testi', ()
   const leggi = (f) => readFileSync(new URL(`../../scripts/${f}`, import.meta.url), 'utf8');
   assert.match(leggi('finish-local.mjs'), /if \(!pushed\.ok\) return testoPosizione\(/);
   assert.match(leggi('finish-local.mjs'), /esito\.ferma\) \{\s*console\.error\(`\\n\$\{testoRifiutoVerifica\(/);
+  assert.match(leggi('finish-local.mjs'), /testoRifiutoVerifica\(\{[^\n]*root: ROOT, server: serverDelRamo\(/, 'il cancello guarda cosa è cambiato, non solo la punta');
   assert.match(leggi('verify-local.mjs'), /if \(!push\.ok\) \{\s*console\.error\(`[^`]*\$\{testoPosizione\(/);
 });
