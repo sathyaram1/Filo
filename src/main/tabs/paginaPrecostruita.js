@@ -46,6 +46,8 @@ let inUso = false;
 const nate = new WeakMap();
 // webContents → { pagina, urls }: i link che da quella pagina non si lasciano costruire.
 const rifiutati = new WeakMap();
+// webContents → origine di un sito che apre i suoi link senza cambiare documento: lì la pagina pronta non servirebbe mai.
+const daSe = new WeakMap();
 
 // Le prove che contano pagine e richieste partono senza (playwright.config.js).
 const accesa = () => process.env.FILO_PAGINA_PRONTA !== '0';
