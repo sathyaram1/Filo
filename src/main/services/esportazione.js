@@ -24,7 +24,7 @@ async function conIDepositi(dati) {
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
   const DiskStorage = require('../shim/storage');
-  const { buildExportZip } = require('./exportData');
+  const { pezziExportZip } = require('./exportData');
   const K = globalThis.SN_CONST.STORAGE_KEYS;
 
   const allData = await conIDepositi(await DiskStorage.get(null));
