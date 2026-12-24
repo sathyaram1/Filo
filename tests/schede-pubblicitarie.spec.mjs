@@ -426,7 +426,8 @@ async function sitoCheScarica(nomi) {
     const nome = decodeURIComponent(req.url.slice(1));
     if (nome) { res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"` }); res.end(`file ${nome}`); return; }
     res.writeHead(200, { 'Content-Type': 'text/html' });
-    res.end(`<title>FILE</title><script>${JSON.stringify(nomi)}.forEach(function(n,i){setTimeout(function(){var a=document.createElement('a');a.href='/'+n;a.download='';document.body.appendChild(a);a.click()},50*i)})</script>`);
+    // Con un indirizzo, non con un link «scarica»: quello Filo lo giudica già nella pagina, prima che il file parta.
+    res.end(`<title>FILE</title><script>${JSON.stringify(nomi)}.forEach(function(n,i){setTimeout(function(){location.href='/'+n},50*i)})</script>`);
   });
   await new Promise((r) => s.listen(0, '127.0.0.1', r));
   return { url: `http://${NEGOZIO}:${s.address().port}/`, chiudi: () => { s.closeAllConnections?.(); return new Promise((r) => s.close(r)); } };
