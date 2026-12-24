@@ -302,7 +302,7 @@ test('in incognito non si costruisce nessuna pagina', async ({ app, shell, openT
     await page.waitForTimeout(1500);
     await fermoSu(page, '#uno');
     await page.waitForTimeout(1500);
-    expect(s.volte('/uno')).toBe(0);
+    expect(s.alBuio()).toEqual(['/due']);
   } finally { await s.chiudi(); }
 });
 
