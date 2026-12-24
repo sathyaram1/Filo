@@ -20,6 +20,7 @@
         'In chat la risposta parte prima, soprattutto al primo messaggio.',
         'Un avviso che arriva appena aperto Filo resta a schermo il suo tempo: prima poteva sparire senza farsi vedere.',
         'La ricerca nella home mostra i risultati mentre scrivi, senza aspettare che ti fermi.',
+        'Nell\'editor il pannello degli strumenti resta aperto mentre leggi il menu del tasto destro di uno strumento: prima spariva dopo mezzo secondo.',
         { testo: 'Una riga della memoria cancellata per sempre sparisce anche da quello che Filo aveva appena riletto o usato in chat: dal messaggio dopo non la vede più. I messaggi in cui gliel\'avevi detta tu restano nella chat.', segnalazione: 3267 },
       ],
     },
