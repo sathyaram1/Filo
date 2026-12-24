@@ -563,9 +563,10 @@ export function motivoDelPush(root, righe) {
     if (remoto && !VUOTO.test(remoto)) {
       try { gitTesto(root, ['cat-file', '-e', `${remoto}^{commit}`]); giaLa.push(remoto); } catch (_) { /* non l'abbiamo: conta --remotes */ }
     }
-    trovate.push(...copieDaSpedire(root, locale, { giaLa }));
+    const motivo = motivoNonSpedibile(root, locale, { giaLa });
+    if (motivo) return motivo;
   }
-  return trovate;
+  return '';
 }
 
 // Il segno che riconosce il pre-push di Filo. Quello di prima si riconosce ancora, per sostituirlo; il nuovo non lo porta,
