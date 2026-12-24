@@ -11,7 +11,7 @@
     {
       version: '0.3.40', date: '2026-12-24',
       fixes: [
-        { testo: 'In chat Filo legge dalle pagine i codici che non aprono niente anche quando l\'etichetta è in maiuscolo o in inglese, come «Codice Abbonamento» o «Event code», e te li sa dire. I codici d\'accesso, come quello di Telegram, restano nascosti ai modelli.', segnalazione: 1834 },
+        { testo: 'In chat Filo legge dalle pagine i codici che non aprono niente anche quando l\'etichetta è in maiuscolo, in inglese o di più parole, come «Codice Abbonamento», «Event code» o «codice abbonamento annuale», e te li sa dire. I codici d\'accesso, come quello di Telegram o quello per firmare, restano nascosti ai modelli.', segnalazione: 1834 },
       ],
     },
     {
