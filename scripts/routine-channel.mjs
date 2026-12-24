@@ -175,6 +175,7 @@ import {
 import { accoda, chiSpinge, inviaSpinte, perAutore, rigaSpinte, spintaDi } from './lib/spinte.mjs';
 import { commitDelRamo } from './lib/biglietto-locale.mjs';
 import { copieInScena, spedibileSenzaCopie, escludiInLocale, installaControlloSpedizione, installaTraccia } from './lib/copie-di-dati.mjs';
+import { RIMEDIO_SEGRETO, elencoSegreti, segretiInScena } from './lib/segreti-nel-lavoro.mjs';
 import { registraDecisione, segnaFermata, segnoDelBiglietto } from './lib/orchestratore-cieco.mjs';
 import { cloneDelBiglietto, rilancia } from './lib/worker-nel-clone.mjs';
 import { isRoutineInstance } from './lib/routine-role.mjs';
