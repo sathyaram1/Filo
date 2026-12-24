@@ -48,3 +48,6 @@ chiede di usare Agent, poi la prima riga con `usage` del suo transcript in
 - Uno strumento nuovo della piattaforma che pesa e non serve ai ruoli entra in
   `STRUMENTI_SPENTI`; la sentinella in `tests/unit/orchestratoreCieco.test.mjs`
   rifiuta uno strumento che un ruolo nomina.
+- Uno strumento MCP si nega col nome esatto del suo server, maiuscole comprese, e
+  lo stesso server può presentarsi con grafie diverse da una sessione all'altra:
+  si negano tutte (#3441.1, 27 mila token passati da una regola con una sola).
