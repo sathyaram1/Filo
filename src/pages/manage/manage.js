@@ -1230,7 +1230,7 @@
     }, 0);
   }
   // Lo stesso menu per le schede che vivono in un file loro (manageRedteam.js).
-  window.SN_MANAGE_MENU = { apri: apriMenu };
+  window.SN_MANAGE_MENU = { apri: apriMenu, toast: (...a) => toast(...a) };
   // La fila (manageFila.js) disegna e scrive coi pezzi della pagina: una scelta dell'owner ridisegna subito, i numeri
   // arrivati dal server aspettano che il puntatore lasci la lista (un clic, una scheda).
   if (FILA) {
