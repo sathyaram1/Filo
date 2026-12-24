@@ -187,12 +187,9 @@ async function giudica({ pagina, titolo, gesto, url }, { finestra = null, wc = n
 // Cancellare la cronologia cancella anche queste coppie: dicono dove l'utente è stato. `pagine.sito` ne toglie uno solo.
 async function dimentica(pagine) {
   const sito = pagine && pagine.sito ? String(pagine.sito) : '';
-  await carica();
   const E = globalThis.SN_FILO_EVENTI;
-  if (sito && E && typeof E.delSito === 'function') {
-    for (const k of [...ricordo.keys()]) if (k.split('\t').some((s) => E.delSito(`https://${s}/`, sito))) ricordo.delete(k);
-  } else ricordo.clear();
-  try { await scrivi(); } catch (_) {}
+  const suo = sito && E && typeof E.delSito === 'function';
+  await ricordo.togli(suo ? (k) => k.split('\t').some((s) => E.delSito(`https://${s}/`, sito)) : null);
 }
 
 function configureFromSettings(settings) {
