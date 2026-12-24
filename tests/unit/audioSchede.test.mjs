@@ -26,7 +26,8 @@ function scheda({ url = 'https://www.youtube.com/watch', uscite = [], win = {} }
   const wc = { isDestroyed: () => false, mainFrame: { framesInSubtree: [{ url, send: (_c, d) => ascolta(null, d) }] } };
   const tab = { id: 't1', url, title: 'Lofi radio', audible: true, muted: false, audioAt: Date.now(), view: { webContents: wc } };
   const w = { isDestroyed: () => false, _filoTabs: { tabs: [tab], setMuted: (_i, si) => { tab.muted = si; } }, ...win };
-  Schede.registra({ ipcMain: { handle: (c, fn) => { porte[c] = fn; }, on: (c, fn) => { porte[c] = fn; } }, BrowserWindow: { getAllWindows: () => [w] } });
+  Object.assign(porte, { 'filo:volume-lettore': Schede.lettore, 'filo:volume-uscite': Schede.apreUscite, 'filo:volume-fatto': Schede.fatto });
+  Schede._perProve.usaFinestre(() => [w]);
   const pagina = Object.assign(new EventTarget(), {
     setTimeout: (fn) => setTimeout(fn, 0), navigator: { mediaDevices: { enumerateDevices: async () => (Schede.leggeUscite(wc) ? uscite : uscite.map((u) => ({ ...u, label: '' }))) } },
   });
