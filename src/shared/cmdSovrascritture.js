@@ -5,7 +5,7 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
   const {
-    dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, valoreDuePunti, parametro, programOf, dequote, argomenti,
+    dove, assolutoDi, pezzi, JOLLY, shellPosix, opzioneLunga, programOf, dequote, argomenti,
     uniqUscita, treeUscita, gitUscita, forsePowerShell, graffe, gitScriveFile, perimetroDi, cartellaDa, nomeNorm, nomeCorto, peggiore,
     GIT_GLOBALI_INNOCUE, TRE, argomentiDiRete, stileDi, leggiPosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, leggiTar,
     leggiEstrazione, valoriPs, nomeDi, unisci,
