@@ -478,9 +478,11 @@ const VUOTE = {
   'dopo mezzo secondo': "var w=window.open('about:blank');setTimeout(function(){w.location=AD},500)",
   'dopo due secondi e mezzo, quando è già comparsa': "var w=window.open('');setTimeout(function(){w.location=AD},2500)",
   'dopo averci scritto «Caricamento»': "var w=window.open('');w.document.write('<title>Attendi</title>Caricamento');w.document.close();setTimeout(function(){w.location=AD},1500)",
+  'in Privacy massima, già comparsa': "var w=window.open('');setTimeout(function(){w.location=AD},2500)",
 };
 for (const [nome, js] of Object.entries(VUOTE)) {
   test(`una finestra vuota portata sulla pubblicità si giudica anche ${nome}`, async ({ app, openTab, testServer, avvisi }) => {
+    if (nome.startsWith('in Privacy massima')) await privacyMassima(app);
     await modello(app, 'pubblicita');
     const ad = su(testServer.html('<title>PUBBLICITA</title>'), RETE);
     const page = await openTab(testServer.html(`<title>Film</title><button id="b" style="width:200px;height:60px">Play</button><script>var AD=${JSON.stringify(ad)};
