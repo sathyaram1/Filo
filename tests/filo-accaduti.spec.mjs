@@ -265,8 +265,10 @@ test('rete caduta, un avviso, un timer che suona, un download e un documento scr
     await ed.keyboard.type(', pane');
     await ed.keyboard.press('Control+s');
     await expect(ed.locator('.ed-save-state')).toHaveText('Salvato');
-    await expect.poll(async () => (await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto').length).toBe(1);
-    const [scritto] = (await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto');
+    // Il foglio bianco non è un documento (#3436): la prima scrittura è la sua nascita, e la sessione non ne aggiunge altre.
+    const scritture = async (id = null) => (await accaduti(app, ['file'])).filter((e) => ['creato', 'scritto'].includes(e.azione) && (!id || e.file === id));
+    await expect.poll(async () => (await scritture()).map((e) => e.azione)).toEqual(['creato']);
+    const [scritto] = await scritture();
     expect(scritto).toMatchObject({ autore: 'utente', via: 'interfaccia' });
 
     // Tornare a un documento solo per leggerlo, anche subito, è un'apertura.
