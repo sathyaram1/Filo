@@ -405,6 +405,14 @@ la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti n
 scelta di sola ottimizzazione, la decide chi lavora coi numeri misurati. Un dubbio di gusto con due forme che
 costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
+Dallo smistamento ti arrivano anche le domande che non spettano all'owner (#3478): un principio del registro è già sul
+tema, o le ha aperte una verifica. Il segnale è lo stesso `domanda_processo`, con ruolo `smistamento`, il testo di chi
+chiedeva e i numeri dei principi: leggili (`registro <parole>`). Se dice che il lavoro è fermo, rispondi con `nota <N> -`
+scegliendo un'opzione e citando il principio: chi riprende riceve la tua nota e la domanda. Se dice che non lo ferma, il
+lavoro tiene la consigliata: non serve niente se regge, un feedback che la corregge se no. Se leggendola vedi che tocca
+davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
+domande tue non tornano da te.
+
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
 ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
