@@ -21,6 +21,9 @@ async function conIDepositi(dati) {
   return dati;
 }
 
+const { ZIP_BYTE_MAX } = require('./exportData');
+const PASSO_LETTURA = 1 << 26;
+
 async function esportaInUnFile({ win, chiavi = false } = {}) {
   const { dialog } = require('electron');
   const DiskStorage = require('../shim/storage');
