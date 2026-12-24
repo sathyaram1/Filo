@@ -31,9 +31,9 @@ async function diciSi(page, fatto) {
     if (await page.locator(CONFIRM_HOST).count()) {
       testi.push(await confirmText(page));
       // Un comando che scrive dopo una lettura vuole la parola (i livelli d'azione non cambiano qui).
-      console.log(JSON.stringify(await confirmState(page)));
-      if ((await confirmState(page))?.hasInput) await fillConfirmInput(page, 'conferma');
-      await clickConfirm(page, 'ok');
+      const laParola = !!(await confirmState(page))?.hasInput;
+      if (laParola) await fillConfirmInput(page, 'conferma');
+      await clickConfirm(page, laParola ? 'danger' : 'ok');
     } else {
       const b = page.locator('.dash-action-btn-primary:enabled').first();
       if (await b.count()) await b.click({ timeout: 1000 }).catch(() => {});
