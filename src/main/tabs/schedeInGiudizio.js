@@ -167,6 +167,8 @@ class SchedeInGiudizio {
     if (!this.tabs.includes(tab)) return;
     tab._vuotaSeguita = { ...g, alle: Date.now() };
     seguite.add(tab);
+    // Ricreata per un altro sito resta seguita; chiusa no.
+    tab.view.webContents.once('destroyed', () => { if (!this.tabs.includes(tab)) seguite.delete(tab); });
   }
 
   // null se la richiesta può partire subito, se no una promessa vera per fermarla.
