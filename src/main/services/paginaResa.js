@@ -260,6 +260,11 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
     const Motore = require('./motorePagina');
     const sg = await Motore.sgombra(wc).catch(() => ({ cliccati: [], coperture: null }));
     if (sg.cliccati.length) await pronta(wc, 2500, rete);
+    if (lavoro) {
+      // Un clic del lavoro non porta la copia su un'altra pagina.
+      wc.on('will-navigate', (ev) => { try { ev.preventDefault(); } catch (_) {} });
+      return { ok: true, url: wc.getURL() || finale, esito: await lavoro({ wc, rete, nelMondo: (codice) => nelMondo(wc, codice), pausa }) };
+    }
     const cop = sg.cliccati.length ? await Motore.coperture(wc).catch(() => sg.coperture) : sg.coperture;
     const letto = await PR.leggiDallaScheda(wc);
     if (!letto) return { ok: false, url: finale, errore: 'rete', dettaglio: 'la pagina non si è lasciata leggere' };
