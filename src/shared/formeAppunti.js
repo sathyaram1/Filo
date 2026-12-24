@@ -69,12 +69,66 @@
     const re = /([a-z][a-z0-9:-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/gi;
     for (let m = re.exec(s); m; m = re.exec(s)) {
       const nome = m[1].toLowerCase();
-      if (nome === 'href' || nome === 'src' || nome === 'alt') { if (!(nome in out)) out[nome] = decodifica(m[2] ?? m[3] ?? m[4] ?? ''); }
+      if (LETTI.has(nome) && !(nome in out)) out[nome] = decodifica(m[2] ?? m[3] ?? m[4] ?? '');
     }
     return out;
   }
 
-  /** L'HTML in pezzi: { t: 'testo', v } | { t: 'apri', tag, attr } | { t: 'chiudi', tag }. */
+  // Le dichiarazioni di uno stile, `;` fra virgolette compresi: { proprietà: valore }, solo quelle che si tengono.
+  function dichiarazioni(css) {
+    const out = {};
+    const s = String(css || '');
+    const metti = (da, a) => {
+      const due = s.indexOf(':', da);
+      if (due < 0 || due >= a || due - da > 60 || a - due > VALORE_MAX) return;
+      const nome = s.slice(da, due).trim().toLowerCase();
+      const v = s.slice(due + 1, a).replace(/\s+/g, ' ').replace(/ ?! ?important ?$/i, '').trim();
+      if (!v || !STILI.has(nome) || /[\\<>{}@]/.test(v)) return;
+      for (const f of v.matchAll(/([a-z-]*)\s?\(/gi)) if (!FUNZIONI.test(f[1])) return;
+      out[nome] = v;
+    };
+    let da = 0;
+    let virgoletta = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (virgoletta) { if (c === virgoletta) virgoletta = ''; }
+      else if (c === '"' || c === "'") virgoletta = c;
+      else if (c === ';') { metti(da, i); da = i + 1; }
+    }
+    metti(da, s.length);
+    return out;
+  }
+
+  // Le regole di un foglio di stile (Word, Excel) per nome di tag e di classe; le altre si saltano.
+  function regoleDi(css, regole) {
+    for (const pezzo of css.replace(/<!--|-->/g, '').split('}')) {
+      const graffa = pezzo.lastIndexOf('{');
+      if (graffa < 0 || pezzo.includes('@')) continue;
+      const stile = dichiarazioni(pezzo.slice(graffa + 1));
+      if (!Object.keys(stile).length) continue;
+      for (const nome of pezzo.slice(pezzo.lastIndexOf('{', graffa - 1) + 1, graffa).replace(/\/\*.*?\*\//gs, '').split(',')) {
+        const n = nome.trim().toLowerCase();
+        if (/^(?:[a-z][a-z0-9]*)?(?:\.[\w-]+)?$/.test(n) && n) regole[n] = { ...regole[n], ...stile };
+      }
+    }
+  }
+
+  function stileDi(tag, attr, regole) {
+    const classi = String(attr.class || '').toLowerCase().split(/\s+/).filter(Boolean).slice(0, 20);
+    const s = { ...regole[tag] };
+    for (const c of classi) Object.assign(s, regole[`.${c}`], regole[`${tag}.${c}`]);
+    return Object.entries(Object.assign(s, dichiarazioni(attr.style))).map(([n, v]) => `${n}:${v}`).join(';');
+  }
+
+  function attributiTenuti(tag, attr, regole) {
+    let out = '';
+    for (const n of ATTRIBUTI[tag] || []) if (/^[\w#%+.,' -]{1,80}$/.test(attr[n] || '')) out += ` ${n}="${scrivi(attr[n])}"`;
+    if (/^(?:rtl|ltr|auto)$/i.test(attr.dir || '')) out += ` dir="${attr.dir.toLowerCase()}"`;
+    const stile = stileDi(tag, attr, regole);
+    return stile ? `${out} style="${scrivi(stile)}"` : out;
+  }
+
+  /** L'HTML in pezzi: { t: 'testo', v } | { t: 'apri', tag, attr } | { t: 'chiudi', tag } | { t: 'stile', css }. */
   function pezzi(html) {
     const h = String(html || '');
     const out = [];
