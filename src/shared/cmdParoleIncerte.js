@@ -61,6 +61,9 @@
       return note.get(nome);
     };
     const conVirgolette = fam === 'ps' && /'[^'\r\n]*"[^'\r\n]*'|""/.test(riga);
+    const deciseQui = /\$env:\w+\s*[+]?=/i.test(riga);
+    // Le variabili di sistema sono un percorso, sempre pieno.
+    const DI_SISTEMA = /%(?:te?mp|(?:local)?appdata|userprofile|homepath|homedrive|systemroot|windir|public|cd)%/gi;
     const cicloCmd = fam === 'cmd' && /\bfor\b/i.test(riga);
     return (parola, valore) => {
       if (fam === 'ps' && spezzataDaPs(parola)) return true;
