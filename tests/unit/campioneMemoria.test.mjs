@@ -257,10 +257,16 @@ describe('il campionatore vero', { skip: !Number.isFinite(letturaMemoria().usata
 
   test('a fine corsa il campione si toglie col segno, e il campionatore se ne va', async () => {
     const root = repo();
-    const c = lancia(root, 'setTimeout(() => process.exit(0), 700);');
-    const finito = await new Promise((ok) => c.once('exit', (codice) => ok(codice)));
-    assert.equal(finito, 0);
+    const via = join(root, 'via');
+    const c = lancia(root, `const { existsSync } = await import('node:fs'); setInterval(() => { if (existsSync(${JSON.stringify(via)})) process.exit(0); }, 20);`);
+    const uscita = new Promise((ok) => c.once('exit', (codice) => ok(codice)));
+    const visto = await attendi(() => { const k = campione(root); return k && k.campioni >= 2 && k.campionatore ? k : null; });
+    assert.ok(visto, 'il campionatore scrive');
+    writeFileSync(via, '');
+    assert.equal(await uscita, 0);
     assert.equal(existsSync(fileCorsa(root)), false);
-    assert.equal(await attendi(() => !existsSync(accanto(fileCorsa(root), FILE_CAMPIONE)) || null, 3000) || false, true, 'nessun campione resta dopo un\'uscita normale');
+    // Morto il campionatore nessuno scrive più: il giudizio non dipende da quanto ci mette la macchina.
+    assert.ok(await attendi(() => !vivo(visto.campionatore)), 'il campionatore se ne va');
+    assert.equal(existsSync(accanto(fileCorsa(root), FILE_CAMPIONE)), false, 'nessun campione resta dopo un\'uscita normale');
   });
 });
