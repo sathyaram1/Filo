@@ -197,7 +197,7 @@ async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
     }
   }
   const pezzi = R().pezzi(daLeggere, PEZZO);
-  if (avanzamento) avanzamento(commenti.length, commenti.length);
+  if (avanzamento) avanzamento(commenti.length, commenti.length, 'riassunto');
   const { fatti, errore } = await riassumi(pezzi, { domanda, commenti: daCommenti, segnale, origin });
   const riusciti = fatti.filter(Boolean).length;
   if (!riusciti) {
