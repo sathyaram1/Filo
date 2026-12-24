@@ -688,4 +688,4 @@ let modelloVero;
 const api = { livelloLetto, comanda, risolvi, durataPerChat, perModello, usaModello, _perProve };
 globalThis.SN_BATTERIA_MAIN = api;
 
-module.exports = { ...api, LIMITI, partiDiFilo, mosse, messaggiConsiglio, leggiConsiglio, normalizza, frasi };
+module.exports = { ...api, LIMITI, partiDiFilo, letturaFilo, mosse, messaggiConsiglio, leggiConsiglio, normalizza, frasi };
