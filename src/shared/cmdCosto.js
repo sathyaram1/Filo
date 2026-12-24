@@ -258,6 +258,8 @@
       if (!P.noto(inst.catalogo, n)) voci.push([3, k ? simile(k) : M.ignoto]);
       else voci.push(inst.opzioniIgnote ? [3, M.opzioni] : [2, M.noto]);
     }
+    // In fondo: a pari costo resta il motivo che dice di più (un nome sconosciuto, un autore).
+    if (inst.lancio) voci.push([3, MOTIVI.codice]);
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
     const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
