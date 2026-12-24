@@ -300,6 +300,7 @@ Term.init({
   updateInputClass: () => Comandi.updateInputClass(),
   archiviaRiga,
   chatDellaRiga,
+  segnaDaFuori,
 });
 Comandi.init({
   send,
