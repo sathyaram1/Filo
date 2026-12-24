@@ -36,6 +36,7 @@
   const UNA_PAGINA = insieme('pagina pagine sito siti web pdf articolo');
   // Ce l'hanno anche i siti: da sole bastano per una proposta, non per dare il nome a una voce.
   const ANCHE_DEI_SITI = insieme('ricerca ricerche chat menu accesso impostazioni impostazione');
+  const SUI_SITI_RE = /^(?:pagin[ae]|sit[oi]|pubblicita|cookie|camp[oi]|correttore)$/;
   const ALTRE_SCHEDE_RE = /\bsched[ae] (?:di memoria|di gioco)\b/;
 
   const parole = (s) => s.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !VUOTE.has(w) && !/^\d+$/.test(w));
