@@ -11,6 +11,7 @@
   const Err = window.SN_CHAT_ERRORS;
   const Rif = window.SN_RIFERIMENTI_CHAT;
   const Trascino = window.SN_TRASCINO_INTERNO;
+  const { copiaTesto } = window.SN_AZIONI_MESSAGGIO;
   const $ = (id) => document.getElementById(id);
   const send = (m) => Promise.resolve(chrome.runtime.sendMessage(m)).catch(() => null);
 
