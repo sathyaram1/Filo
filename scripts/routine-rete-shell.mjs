@@ -494,7 +494,8 @@ class Lettore {
       else if (c === ')') {
         aperte -= 1;
         if (aperte === 1 && s[j + 1] === ')') {
-          if (s.slice(apre, j).includes('$(')) this.comandi.push(IGNOTO());
+          // Il valore di una variabile in un conto si ricalcola, e bash esegue le sostituzioni che ci trova: solo coi numeri è fermo.
+          if (/[A-Za-z_$[]/.test(s.slice(apre, j))) this.ignoto();
           this.i = j + 2;
           return true;
         }
