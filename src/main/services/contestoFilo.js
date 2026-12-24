@@ -266,7 +266,7 @@ function messaggiDi(chats) {
       const t = A && A.eApp(c.app) && (c.messages || []).length ? A.inizio(c) : NaN;
       if (Number.isFinite(t)) {
         out.push({
-          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c),
+          chat: c.id, titolo: c.title || '', role: 'user', riga: true, text: A.testoPerModello(c), app: c.app, rif: c.rif || '',
           ts: new Date(t).toISOString(), actions: [], _i: 0,
         });
       }
