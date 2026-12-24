@@ -23,7 +23,7 @@ import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, TESTO_CHIUSO, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
-import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, indiceCapacita } from './manutentore-novita.mjs';
+import { bloccoDaRiscrivere, contestoRedattore, controllaNovita, eMinor, leggiManifesto, minorPrima, righeDelMese } from './manutentore-novita.mjs';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/prioritaTre.js';
 
@@ -141,7 +141,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   sveglia-tra <minuti> [--perche "…"] | sveglia-togli | segnali-letti
   account <A|B> spento|acceso | account primo <A|B|alterna> | routine spente|accese
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
-  novita | novita consegna <file.json> | chat [--stampa]
+  novita | novita capacita <id> [<id>…] | novita consegna <file.json> | chat [--stampa]
   feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
@@ -607,26 +607,36 @@ export const COMANDI = Object.freeze({
     },
   },
   novita: {
-    valida: ([, a, b]) => (a === 'consegna' && !b ? 'novita consegna vuole il file JSON della riscrittura' : ''),
+    valida([, a, b]) {
+      if (a && !['consegna', 'capacita'].includes(a)) return 'novita da sola stampa il contesto, novita capacita <id…> le voci del manifesto, novita consegna <file.json> consegna i punti';
+      if (b || !a) return '';
+      return a === 'consegna' ? 'novita consegna vuole il file JSON dei punti' : 'novita capacita vuole gli id delle voci';
+    },
     async esegui({ argv, arg, cred, root }) {
+      const manifesto = await leggiManifesto(root);
+      if (arg === 'capacita') { console.log(manifesto.renderDetailForPrompt(argv.slice(2))); return 0; }
       let consegna = null;
       if (arg === 'consegna') {
         try { consegna = JSON.parse(readFileSync(resolve(String(argv[2] || '')), 'utf8')); } catch (e) { console.error(`RIFIUTATO: il file della consegna non si legge come JSON (${e.message}).`); return 1; }
       }
       // Le righe del commit che la pubblicazione costruirà: con quelle di un main più avanti la riscrittura verrebbe scartata.
       const sha = consegna && typeof consegna.commit === 'string' && /^[0-9a-f]{7,40}$/.test(consegna.commit) ? consegna.commit : '';
-      const [bl, sc, st] = [await bloccoDaRiscrivere(root, sha), await tutteLeSchede(cred, { deposito: true }), await chiama(cred, 'stato')];
-      if (sc.ok === false) return esito(sc);
-      if (st.ok === false) return esito(st);
-      const ordine = st.ordine || [];
+      const bl = await bloccoDaRiscrivere(root, sha);
       if (bl.errore) { console.error(`RIFIUTATO: ${bl.errore}.`); return 1; }
       const blocco = bl.blocco;
       if (!blocco) { console.error('RIFIUTATO: non trovo il blocco in cima alle novità.'); return 1; }
-      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, capacita: await indiceCapacita(root), schede: sc.schede, ordine, commit: bl.commit, motivo: bl.motivo })); return 0; }
-      const c = controllaNovita(consegna, { blocco, schede: sc.schede, ordine });
+      let mese = null;
+      if (eMinor(blocco.version)) {
+        const m = await chiama(cred, 'novita.mese', { dopo: minorPrima(blocco.version) });
+        if (m.ok === false) return esito(m);
+        mese = righeDelMese({ versione: blocco.version, giorni: m.giorni || [], note: bl.note });
+      }
+      if (arg !== 'consegna') { console.log(contestoRedattore({ blocco, mese, capacita: manifesto.renderIndexForPrompt(), commit: bl.commit, motivo: bl.motivo, inCorsa: bl.inCorsa })); return 0; }
+      const c = controllaNovita(consegna, { blocco, mese, manifesto });
       if (!c.ok) { console.error(`RIFIUTATO, non consegnato:\n- ${c.errori.join('\n- ')}`); return 1; }
       const r = await chiama(cred, 'novita', c.novita);
-      return esito(r, (x) => `Novità della ${x.versione} accettate dal server (${x.righe} righe): escono con la prossima pubblicazione, al posto delle righe che hai letto.`);
+      return esito(r, (x) => (c.novita.punti.length ? `Punti della ${x.versione} accettati dal server (${c.novita.punti.length}): escono con la prossima pubblicazione.`
+        : `Accettato: per la ${x.versione} il riquadro delle novità non compare.`));
     },
   },
   chat: { valida: validaFiltro, esegui: contesti },
