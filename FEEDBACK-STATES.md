@@ -138,7 +138,7 @@ anche un lavoro dell'iter (`manageTabFor` con `opts.fusioni`), e lì «→ In co
   si legge con 0 → 1 e vicino → esterno). Ciò che il lavoro non corregge diventa
   SUBITO un feedback, aperto dal server in ogni esito: ogni esterno un feedback
   nuovo senza livello, classificato dopo come ogni altro; per ogni interno col `?` un
-  derivato figlio `#N.k`, con `priorityManual` perché il giudice non la riscriva, a
+  derivato figlio `#N.k`, con `priorityManual` perché l'emergenza del giudice di design non la riscriva, a
   priorità 1 a ogni livello: a cominciare lo decide l'ordine del manutentore (#2269)
   (quello col `?` aspetta la risposta alla sua domanda: sopra, Pipeline); UNO solo per
   tutti gli altri interni messi da parte dal bilancio, anche lui a priorità 1); —critica con rilievi
