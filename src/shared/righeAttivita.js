@@ -833,8 +833,10 @@
     let sito = '';
     try { sito = new URL(o.url || a.url || '').hostname.replace(/^www\./, ''); } catch (_) { sito = ''; }
     const seguito = Number(o.da || a.da || 0) > 0;
-    const verbo = seguito ? 'Leggo il seguito della pagina' : 'Leggo la pagina';
-    const dopo = [suo(titolo), sito !== titolo ? sito : '', o.fonte === 'scheda' ? 'dalla tua scheda' : ''].filter(Boolean);
+    const c = o.commenti && typeof o.commenti === 'object' ? o.commenti : null;
+    const verbo = c || a.commenti === true ? 'Leggo i commenti' : seguito ? 'Leggo il seguito della pagina' : 'Leggo la pagina';
+    const dopo = [suo(titolo), sito !== titolo ? sito : '',
+      c && c.raccolti ? `${c.raccolti} ${c.raccolti === 1 ? 'commento' : 'commenti'}` : !c && o.fonte === 'scheda' ? 'dalla tua scheda' : ''].filter(Boolean);
     return dopo.length ? [`${verbo}: `, ...unisci(dopo, ' · ')] : [verbo];
   }
   const rigaLetturaPagina = (a) => piatto(pezziLetturaPagina(a));
