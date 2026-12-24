@@ -1,0 +1,263 @@
+// Tutti i commenti di una pagina per la chat e per l'Aiuto (#3063): li raccoglie (YouTube con le sue pagine di commenti,
+// altrove una copia nascosta che scorre) e ne dà al modello un riassunto o i più votati, come dicono le Preferenze.
+// Prove: tests/unit/commentiTutti.test.mjs e tests/commenti-tutti.spec.mjs.
+
+'use strict';
+
+const PageRead = require('./pageRead');
+const Youtube = require('./commentiYoutube');
+const Trascrizione = require('./trascrizioneYoutube');
+
+const R = () => globalThis.SN_COMMENTI_RACCOLTA;
+
+const TEMPO_COPIA_MS = 60000;
+// Apertura della pagina, avvisi dei cookie e raccolta: oltre, la copia si lascia andare.
+const SCADENZA_COPIA_MS = 110000;
+// Sta in un turno come una pagina letta: sotto questa misura i commenti arrivano tutti, senza un modello in mezzo.
+const TETTO_TESTO = 28000;
+const PEZZO = 60000;
+const MAX_PEZZI = 12;
+const PEZZI_INSIEME = 6;
+const RIASSUNTI = 18000;
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_MAX = 10;
+const MONDO = 1757;
+
+const cache = new Map();
+const dip = {
+  rendi: (url, o) => require('./paginaResa').rendi(url, o),
+  accessi: () => require('./paginaResa').accessi(),
+  scarica: (u, o) => PageRead._dip.scarica(u, o),
+  chiedi: (o) => require('./chiamateModello').handleAIRequest(o),
+  impostazioni: () => require('./impostazioniEffettive').getEffectiveSettings(),
+};
+
+let sorgenti = '';
+function codiceDellaRaccolta() {
+  if (!sorgenti) {
+    const leggi = (f) => require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'shared', f), 'utf8');
+    sorgenti = `${leggi('commentiPagina.js')}\n${leggi('commentiRaccolta.js')}\n;0`;
+  }
+  return sorgenti;
+}
+const STATO = '(globalThis.__filoCommenti = globalThis.__filoCommenti || {})';
+
+// Nella copia nascosta: un giro dopo l'altro finché la pagina ne dà, poi il conto di quello che ha raccolto.
+function scorriLaCopia({ segnale, avanzamento }) {
+  return async ({ wc, rete, nelMondo, pausa }) => {
+    await nelMondo(codiceDellaRaccolta());
+    const fine = Date.now() + TEMPO_COPIA_MS;
+    let motivo = 'il tempo per raccoglierli è finito';
+    let fermi = 0;
+    while (Date.now() < fine && !wc.isDestroyed()) {
+      if (segnale && segnale.aborted) { motivo = 'la raccolta è stata interrotta'; break; }
+      const p = await nelMondo(`SN_COMMENTI_RACCOLTA.passo(document, ${STATO})`);
+      if (avanzamento) avanzamento(p.raccolti, 0);
+      if (p.pieno) { motivo = 'sono troppi per leggerli tutti'; break; }
+      // Una pagina che chiede dati di continuo non è mai a rete ferma: dopo dieci giri a vuoto conta lo stesso come finita.
+      fermi = p.nuovi || p.premuti || p.mosso ? 0 : fermi + 1;
+      if (fermi >= 10 || (fermi >= 3 && (!rete || rete.ferma(Date.now())))) { motivo = ''; break; }
+      await pausa(p.premuti ? 500 : 350);
+    }
+    return { ...(await nelMondo(`SN_COMMENTI_RACCOLTA.esito(document, ${STATO})`)), motivo };
+  };
+}
+
+// Quello che la scheda dell'utente ha già caricato: coi suoi accessi, e senza toccarla.
+async function giaNellaScheda(wc) {
+  try {
+    if (!wc || wc.isDestroyed()) return null;
+    return await wc.executeJavaScriptInIsolatedWorld(MONDO, [{
+      code: `${codiceDellaRaccolta()};({ ...(SN_COMMENTI_PAGINA.leggi(document, { tetto: 2400000, massimo: SN_COMMENTI_RACCOLTA.MAX_COMMENTI }) || {}), titolo: document.title })`,
+    }], false);
+  } catch (_) { return null; }
+}
+
+async function daYoutube(id, { wc, segnale, avanzamento }) {
+  const conto = avanzamento && ((n, totale) => avanzamento(n, R().numeroVoti(totale)));
+  let r = null;
+  if (wc && Trascrizione.sullaPaginaDiYoutube(wc)) {
+    r = await Youtube.raccogli(Trascrizione.scaricaDallaPagina(wc), id, { segnale, avanzamento: conto });
+  }
+  if (!r || r.errore) {
+    const scarica = Trascrizione.soloAnonime(Trascrizione.scaricatoreRete((u, o) => dip.scarica(u, o), { headers: PageRead.intestazioni() }));
+    const rete = await Youtube.raccogli(scarica, id, { anonima: true, segnale, avanzamento: conto });
+    r = r && rete.errore ? r : rete;
+  }
+  return r;
+}
+
+async function dallaCopia(url, { senzaAccessi, segnale, avanzamento, analizza }) {
+  const apri = async (u) => {
+    if (PageRead.pericoloso(u, analizza)) return { ok: false, errore: 'pericoloso' };
+    try { return await dip.rendi(u, { lavoro: scorriLaCopia({ segnale, avanzamento }), senzaAccessi, scadenza: SCADENZA_COPIA_MS }); } catch (_) { return null; }
+  };
+  const r = await apri(url);
+  if (!r || !r.ok || !r.esito) {
+    const stato = Number(r && r.stato) || 0;
+    return {
+      errore: (r && r.errore) || 'rete', stato,
+      dettaglio: (r && r.dettaglio) || (stato ? `il sito ha risposto con un rifiuto (${stato})` : 'la pagina non si è lasciata aprire'),
+    };
+  }
+  const esito = { ...r.esito, url: r.url };
+  // Un blocco commenti incorporato (Disqus) è una pagina sua: se quella che lo ospita non ne ha, si apre lui.
+  if (!esito.commenti.length && esito.riquadri.length) {
+    const q = await apri(esito.riquadri[0]);
+    if (q && q.ok && q.esito && q.esito.commenti.length) return { ...q.esito, titolo: esito.titolo, url: r.url };
+  }
+  return esito;
+}
+
+// → { commenti, testo, titolo, dichiarati, motivo, fonte, riservata } o { errore, dettaglio }
+async function raccogli(url, { wc, incognito, analizza, segnale, avanzamento }) {
+  const id = Trascrizione.idVideo(url);
+  if (id) {
+    const r = await daYoutube(id, { wc, segnale, avanzamento });
+    if (!r.errore) return { commenti: r.commenti, testo: '', titolo: r.titolo, dichiarati: R().numeroVoti(r.totale), motivo: r.motivo, fonte: 'rete' };
+    const qui = await giaNellaScheda(wc);
+    if (!qui || !qui.commenti || !qui.commenti.length) return { errore: 'commenti', dettaglio: r.errore };
+    return { commenti: qui.commenti, testo: '', titolo: qui.titolo, dichiarati: R().numeroVoti(qui.totale), motivo: `${r.errore}: ho solo quelli già caricati nella scheda`, fonte: 'scheda', riservata: true };
+  }
+  const con = !incognito && (await dip.accessi()) === 'con';
+  const [copia, qui] = await Promise.all([
+    dallaCopia(url, { senzaAccessi: incognito, segnale, avanzamento, analizza }), giaNellaScheda(wc),
+  ]);
+  const caricati = qui && Array.isArray(qui.commenti) ? qui.commenti : [];
+  if (copia.errore && !caricati.length) return copia;
+  const trovati = copia.commenti || [];
+  // La scheda aperta fa da base: ha l'ordine e gli accessi dell'utente, la copia aggiunge quelli che non aveva caricato.
+  const commenti = caricati.length ? R().unisci(caricati, trovati).commenti : trovati;
+  return {
+    commenti, testo: commenti.length ? '' : (copia.testo || ''), titolo: copia.titolo || (qui && qui.titolo) || '',
+    dichiarati: R().numeroVoti(copia.totale), fonte: caricati.length ? 'scheda' : 'copia', riservata: con || caricati.length > 0,
+    motivo: copia.errore ? `${copia.dettaglio}: ho solo quelli già caricati nella scheda` : copia.motivo,
+    senzaAccessi: !con && !copia.errore,
+  };
+}
+
+async function riassumi(pezzi, { domanda, commenti, segnale, origin }) {
+  const massimo = Math.floor(RIASSUNTI / pezzi.length);
+  const fatti = new Array(pezzi.length).fill('');
+  let prossimo = 0;
+  let errore = null;
+  const lavora = async () => {
+    while (prossimo < pezzi.length && !(segnale && segnale.aborted)) {
+      const i = prossimo++;
+      try {
+        const r = await dip.chiedi({
+          action: globalThis.SN_CONST.ACTIONS.COMMENTI_RIASSUNTO, origin, signal: segnale,
+          payload: { messages: R().richiesta({ testo: pezzi[i], domanda, parte: i + 1, parti: pezzi.length, commenti, massimo: Math.min(massimo, 6000) }) },
+        });
+        const testo = String((r && r.text) || '').trim();
+        const Err = globalThis.SN_CHAT_ERRORS;
+        fatti[i] = testo && Err && Err.troncata && Err.troncata(r.finishReason) ? `${testo} [… riassunto interrotto qui]` : testo;
+      } catch (e) { errore = e; }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PEZZI_INSIEME, pezzi.length) }, lavora));
+  return { fatti, errore };
+}
+
+const quanti = (n, uno, piu) => (n === 1 ? `1 ${uno}` : `${n} ${piu}`);
+
+// Cosa arriva al modello: `testo` (di altri, va imbustato) e `nota` (di Filo: conti e limiti, mai parole del sito).
+async function componi(racc, { modo, domanda, segnale, origin, avanzamento }) {
+  const { commenti } = racc;
+  const daCommenti = commenti.length > 0;
+  const righe = daCommenti ? R().righeDi(commenti) : racc.testo.split('\n').filter(Boolean);
+  const intero = righe.join('\n');
+  const conto = daCommenti
+    ? `Commenti raccolti, risposte comprese: ${commenti.length}${racc.dichiarati ? ` (il sito ne dichiara ${racc.dichiarati})` : ''}. `
+      + (racc.motivo ? `Non sono tutti: ${racc.motivo}. Dillo all'utente. ` : 'La pagina non ne dava altri. ')
+    : `Nella pagina Filo non ha riconosciuto commenti scritti come tali: qui c'è il testo che la pagina ha caricato scorrendola${racc.motivo ? `, non fino in fondo (${racc.motivo})` : ''}. `;
+  const accessi = racc.senzaAccessi ? 'La copia della pagina è stata letta senza gli accessi dell\'utente: quello che si vede solo dopo l\'accesso manca. ' : '';
+  const fatto = (testo, come, usato) => ({ testo, intero, modo: usato, nota: `${conto}${accessi}${come}`.trim() });
+
+  if (intero.length <= TETTO_TESTO) return fatto(intero, daCommenti ? 'Qui sotto ci sono tutti.' : '', 'tutti');
+
+  const soloVotati = (premessa = '') => {
+    if (!daCommenti) return fatto(intero.slice(0, TETTO_TESTO), `${premessa}Qui sotto ci sono i primi ${TETTO_TESTO} caratteri su ${intero.length}: dillo all'utente.`, 'votati');
+    const v = R().piuVotati(commenti, TETTO_TESTO);
+    return fatto(v.testo, `${premessa}Qui sotto ci sono solo ${quanti(v.presi, 'commento', 'commenti')}, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}: `
+      + 'se la domanda riguarda tutti, di\' che gli altri non li hai letti.', 'votati');
+  };
+  if (modo !== 'riassunto') return soloVotati();
+
+  let daLeggere = righe;
+  let esclusi = '';
+  if (intero.length > PEZZO * MAX_PEZZI) {
+    if (daCommenti) {
+      const v = R().piuVotati(commenti, PEZZO * MAX_PEZZI * 0.95);
+      daLeggere = v.testo.split('\n');
+      esclusi = `Il riassunto copre ${v.presi} commenti, i più votati: gli altri ${commenti.length - v.presi} non li ha letti nessuno. `;
+    } else {
+      daLeggere = R().pezzi(righe, PEZZO).slice(0, MAX_PEZZI);
+      esclusi = `Il riassunto copre i primi ${PEZZO * MAX_PEZZI} caratteri su ${intero.length}. `;
+    }
+  }
+  const pezzi = R().pezzi(daLeggere, PEZZO);
+  if (avanzamento) avanzamento(commenti.length, commenti.length);
+  const { fatti, errore } = await riassumi(pezzi, { domanda, commenti: daCommenti, segnale, origin });
+  const riusciti = fatti.filter(Boolean).length;
+  if (!riusciti) {
+    if (errore) console.warn('[Filo] riassunto dei commenti non riuscito:', errore.message || errore);
+    return soloVotati('Il riassunto non è riuscito (il modello non ha risposto). ');
+  }
+  const riassunto = fatti.map((t, i) => (t ? `${pezzi.length > 1 ? `— Riassunto, parte ${i + 1} di ${pezzi.length} —` : '— Riassunto —'}\n${t}` : '')).filter(Boolean).join('\n\n');
+  const v = daCommenti ? R().piuVotati(commenti, Math.max(4000, TETTO_TESTO - riassunto.length)) : null;
+  const mancanti = riusciti < pezzi.length ? `Di ${pezzi.length} parti ne sono state riassunte ${riusciti}: le altre mancano, dillo all'utente. ` : '';
+  return fatto(
+    `${riassunto}${v && v.presi ? `\n\n— Commenti parola per parola —\n${v.testo}` : ''}`,
+    `${esclusi}${mancanti}Qui sotto c'è un riassunto fatto da un modello che li ha letti a pezzi`
+      + `${v && v.presi ? `, poi ${quanti(v.presi, 'commento', 'commenti')} parola per parola, ${v.conVoti ? 'i più votati' : 'scelti fra quelli con più risposte'}` : ''}. `
+      + 'I conti del riassunto sono stime: riportali con «circa», e cita fra virgolette solo parole che trovi qui.', 'riassunto',
+  );
+}
+
+/**
+ * Tutti i commenti di `url`, nella stessa forma di una lettura di pagina (pageRead.leggiPagina) più `commenti`:
+ * `{ raccolti, dichiarati, completo, modo, nota }`. `scheda`: il webContents aperto su quell'indirizzo, se c'è.
+ */
+async function leggiCommenti(input, { domanda = '', wc = null, incognito = false, analizza = null, segnale = null, avanzamento = null, origin = '' } = {}) {
+  const vuoto = {
+    pageRead: String(input == null ? '' : input).trim(), ok: false, url: '', titolo: '', testo: '', fonte: '', da: 0, fino: 0, totale: 0,
+    troncata: false, soloJavaScript: false, sospetto: '', errore: null, dettaglio: '', stato: 0, schedaNonRisponde: false,
+  };
+  const s = await dip.impostazioni();
+  const modo = globalThis.SN_CONST.modoCommentiTutti(s && s.commentiTutti && s.commentiTutti.modo);
+  if (modo === 'spento') return { ...vuoto, errore: 'spento', dettaglio: 'la raccolta di tutti i commenti è spenta nelle Preferenze' };
+  const n = PageRead.normalizzaUrl(vuoto.pageRead);
+  if (n.errore) return { ...vuoto, errore: n.errore, dettaglio: n.errore === 'schema' ? 'non è una pagina web' : 'indirizzo non valido' };
+  const url = n.url;
+  const p = PageRead.pericoloso(url, analizza);
+  if (p) return { ...vuoto, url, errore: 'pericoloso', dettaglio: 'sito segnalato come pericoloso', motivo: p.motivo };
+
+  // In incognito niente resta da parte, nemmeno in memoria.
+  const chiave = incognito ? '' : PageRead.chiaveConfronto(url);
+  const tenuta = chiave && cache.get(chiave);
+  let racc = tenuta && Date.now() - tenuta.t <= CACHE_TTL_MS ? tenuta.racc : null;
+  if (!racc) {
+    racc = await raccogli(url, { wc, incognito, analizza, segnale, avanzamento });
+    if (racc.errore) return { ...vuoto, url, errore: racc.errore, dettaglio: racc.dettaglio || 'commenti non raccolti', stato: racc.stato || 0 };
+    if (chiave && !(segnale && segnale.aborted)) {
+      cache.delete(chiave);
+      cache.set(chiave, { t: Date.now(), racc });
+      while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
+    }
+  }
+  if (!racc.commenti.length && !racc.testo.trim()) return { ...vuoto, url, errore: 'commenti', dettaglio: 'nella pagina non ci sono commenti' };
+  const c = await componi(racc, { modo, domanda: String(domanda || '').trim().slice(0, 2000), segnale, origin, avanzamento });
+  if (racc.riservata) PageRead.ricordaLetturaRiservata(c.intero, url);
+  const esito = {
+    ...vuoto, ok: true, url, titolo: String(racc.titolo || '').replace(/\s+/g, ' ').trim().slice(0, 300), testo: c.testo,
+    fonte: racc.fonte === 'scheda' ? 'scheda' : 'resa', fino: c.testo.length, totale: c.testo.length,
+    commenti: { raccolti: racc.commenti.length, dichiarati: racc.dichiarati || 0, completo: !racc.motivo, modo: c.modo, nota: c.nota },
+  };
+  // La citazione di una risposta si controlla sui commenti veri, non sul riassunto (come per una pagina letta).
+  Object.defineProperty(esito, 'testoIntero', { value: c.intero, enumerable: false });
+  Object.defineProperty(esito, 'lettaIl', { value: new Date().toISOString(), enumerable: false });
+  return esito;
+}
+
+module.exports = { leggiCommenti, componi, TETTO_TESTO, _dip: dip, _cache: cache };
