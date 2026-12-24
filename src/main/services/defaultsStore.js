@@ -144,7 +144,8 @@ async function refresh() {
   let dopoJson = null;
   try { dopoJson = JSON.stringify(dopo); } catch (_) { dopoJson = null; }
   if (prima !== dopoJson) {
-    for (const fn of ascoltatori) { try { fn(dopo); } catch (_) {} }
+    const eraPrima = prima ? JSON.parse(prima) : {};
+    for (const fn of ascoltatori) { try { fn(dopo, eraPrima); } catch (_) {} }
   }
   return dopo;
 }
