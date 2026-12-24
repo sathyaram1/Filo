@@ -1,30 +1,22 @@
 // La sola lettura vista dai client (#2825): dice se `config/manutenzione` è acceso e dà a tutti lo stesso errore.
 // Non scrive e non decide cosa fare di ciò che l'utente ha scritto: lo tengono feedbackOutbox.js e rispostePendenti.js.
-// Lo stesso documento chiude le scritture in firestore.rules (`aperto()`).
+// Le regole pure (documento, frase, cosa vuol dire acceso) stanno in manutenzioneRegole.js, che ha anche il server.
 
 (function (global) {
   'use strict';
 
-  if (!global.SN_FIRESTORE_VALORI && typeof require === 'function') {
-    try { require('./firestoreValori.js'); } catch (_) { /* fuori da Node la pagina non spedisce feedback */ }
-  }
-
-  const PROJECT_ID = 'filo-8b9cb';
-  const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY';
-  const DOCUMENTO = 'config/manutenzione';
-  const MOTIVO = 'manutenzione';
-  const FRASE = 'Il server di Filo è in manutenzione: riprova fra poco.';
+  if (!global.SN_MANUTENZIONE_REGOLE && typeof require === 'function') require('./manutenzioneRegole.js');
+  const { DOCUMENTO, MOTIVO, FRASE, senzaDatabase, statoDi } = global.SN_MANUTENZIONE_REGOLE;
   const ATTESA_MS = 5000;
 
+  // Nell'app l'indirizzo lo dà main/services/firestoreDoc.js, che rispetta quello di prova; uno script che manda un
+  // feedback fuori da Electron usa quello di feedback.js.
+  let rest = null;
+  function usa(r) { rest = r && r.base && r.chiave ? r : null; }
   function indirizzo() {
-    const V = global.SN_FIRESTORE_VALORI;
-    return V ? `${V.base(PROJECT_ID)}/${DOCUMENTO}?key=${API_KEY}` : '';
-  }
-
-  // Il database che non c'è (la metà della migrazione in cui il vecchio è cancellato) risponde 404 come un documento
-  // che manca: li distingue solo il testo.
-  function senzaDatabase(status, testo) {
-    return status === 404 && /database[\s\S]{0,120}does not exist/i.test(String(testo || ''));
+    const F = (global.SN_FEEDBACK && global.SN_FEEDBACK.rest) || {};
+    const r = rest || { base: F.FIRESTORE_BASE, chiave: F.API_KEY };
+    return r.base && r.chiave ? `${r.base}/${DOCUMENTO}?key=${r.chiave}` : '';
   }
 
   // Nel dubbio «no»: una lettura fallita è la rete, e la rete che manca ha già la sua strada.
@@ -35,11 +27,7 @@
     const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (_) {} }, ATTESA_MS);
     try {
       const res = await fetch(url, ctrl ? { signal: ctrl.signal } : {});
-      if (res.ok) {
-        const doc = await res.json();
-        const v = doc && doc.fields && doc.fields.attivo;
-        return !!v && v.booleanValue === true;
-      }
+      if (res.ok) return statoDi(await res.json()).attivo;
       return senzaDatabase(res.status, await res.text().catch(() => ''));
     } catch (_) {
       return false;
@@ -64,5 +52,5 @@
     if ((status === 403 || status === 404) && await attiva()) throw errore();
   }
 
-  global.SN_MANUTENZIONE = { DOCUMENTO, MOTIVO, FRASE, attiva, errore, eManutenzione, fermaSe, senzaDatabase };
+  global.SN_MANUTENZIONE = { FRASE, usa, attiva, errore, eManutenzione, fermaSe };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
