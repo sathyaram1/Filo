@@ -222,7 +222,7 @@
       },
       {
         role: 'user',
-        content: `${domanda ? `Domanda dell'utente:\n${E.imbusta({ tipo: 'TESTO_IN_PAGINA', testo: domanda })}\n\n` : ''}`
+        content: `${domanda ? `Domanda dell'utente: ${E.perCanaleSistema(domanda)}\n\n` : ''}`
           + `${parti > 1 ? `Parte ${parte} di ${parti} dei commenti.\n` : ''}${E.imbusta({ tipo: 'COMMENTI_PAGINA', testo })}`,
       },
     ];
