@@ -421,6 +421,7 @@
       if (eEditor(el)) scartati.set(el, Date.now() + 5000);
       return;
     }
+    if (seguiti.has(el)) toccato(el, seguiti.get(el));
     // Un incolla può non scrivere niente (un'immagine che diventa allegato): parte solo se il testo cambia.
     const incollato = e.type === 'paste' || e.type === 'drop';
     const s = segue(el, incollato ? valoreDi(el) : null);
