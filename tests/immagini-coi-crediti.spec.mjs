@@ -36,6 +36,10 @@ function giroDellaChat(messaggi) {
   const testo = (m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
   const esiti = [];
   for (let i = messaggi.length - 1; i >= 0 && messaggi[i].role === 'tool'; i -= 1) esiti.unshift(testo(messaggi[i]));
+  if (esiti.length && stato.porta && !/Immagine/.test(esiti[0])) {
+    stato.esiti.push(esiti.join('\n'));
+    return { content: `Fatto il giro ${stato.esiti.length}.` };
+  }
   if (esiti.length) {
     return { content: esiti.map((esito) => {
       const creata = /Immagine creata \((g\d+)/.exec(esito);
