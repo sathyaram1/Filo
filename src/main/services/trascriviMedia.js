@@ -9,7 +9,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 require('../../shared/dictationSegmenter.js');
 require('../../shared/trascriviMedia.js');
-const { safeFetch, leggiTesto } = require('./safe-fetch');
+const { safeFetch, leggiTesto, conSegnale } = require('./safe-fetch');
+const { sorveglia, INATTIVITA_MS } = require('./scaricoSorvegliato');
 
 const T = globalThis.SN_TRASCRIVI_MEDIA;
 const A = () => globalThis.SN_CONST.ACTIONS;
