@@ -159,8 +159,11 @@ function contoRisposte(rs) {
   const origini = Object.entries(perOrigine).map(([o, n]) => `${NOMI_ORIGINE[o]} ${n}`).join(', ');
   const cons = note((d) => d.consigliata);
   const pri = note((d) => d.principi);
+  // La misura di #3478, che deve restare a zero: l'owner ha solo confermato quello che un suo principio diceva già.
+  const tutte = rs.filter((d) => d.consigliata !== null && d.principi !== null);
   return `Per origine: ${origini || TRATTINO}. Consigliata scelta: ${cons.length ? `${cons.filter((d) => d.consigliata).length} su ${cons.length}` : TRATTINO}. `
-    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}.`;
+    + `Con un principio già nel registro sul tema: ${pri.length ? `${pri.filter((d) => d.principi > 0).length} su ${pri.length}` : TRATTINO}. `
+    + `Consigliata scelta con un principio già scritto (attese che toccavano a me): ${tutte.length ? `${tutte.filter((d) => d.consigliata && d.principi > 0).length} su ${tutte.length}` : TRATTINO}.`;
 }
 
 /** `interventi`: cosa ha chiesto, sbloccato o fatto notare l'owner nella finestra. PURA. */
