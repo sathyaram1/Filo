@@ -29,7 +29,7 @@ function haDisegnato(win) {
         const ora = adesso();
         if (ora >= prossimo) {
           // Dopo il fotogramma, non dentro: quello che la pagina fa prima di finirlo tiene ancora a schermo il vecchio.
-          if (qualcosaInVista(w.document.documentElement, w)) {
+          if (qualcosaInVista(w)) {
             win.scheduler.postTask(() => { stato.alle = Math.min(stato.alle, adesso()); }, { priority: 'user-blocking' });
             return;
           }
