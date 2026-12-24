@@ -109,7 +109,7 @@ test('il link si apre intero nel browser del computer: clic, clic centrale, Invi
   await link.nth(0).click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   expect(await menu.vociScritte()).toEqual(['Apri nel browser', 'Copia l’indirizzo']);
-  await menu.superficie.screenshot({ path: 'tests/.shots/domande-passi-menu.png' }).catch(() => {});
+  await menu.superficie.screenshot({ path: 'tests/.shots/domande-passi-menu.png' });
   await menu.scegli('Apri nel browser');
   await expect.poll(() => esterni(app)).toEqual([FIREBASE, RAMO, RAMO, RAMO]);
   await link.nth(0).click({ button: 'right' });
