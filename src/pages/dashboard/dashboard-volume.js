@@ -232,7 +232,7 @@
     // Un riordino sotto il puntatore farebbe cadere il clic sulla riga sbagliata: aspetta che se ne vada.
     vista.suona.righe.addEventListener('pointerleave', () => { if (vista && ultimo) disegna(ultimo); });
     statoNuovo(S().descritto('volume'));
-    if (ultimo && Date.now() - ultimo.quando < FRESCO_MS) disegna(ultimo, 0);
+    if (fresco()) disegna(ultimo);
   }
 
   function sezione(titolo) {
