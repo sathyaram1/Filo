@@ -183,7 +183,7 @@ let modelloVero;
 const _perProve = {
   usaModelloFinto(fn) { if (modelloVero === undefined) modelloVero = chiamaModello; chiamaModello = fn; fermoFino = 0; },
   ripristina() { if (modelloVero !== undefined) { chiamaModello = modelloVero; modelloVero = undefined; } fermoFino = 0; },
-  azzera() { ricordo = null; caricamento = null; fermoFino = 0; inVolo.clear(); azioniUrl = new Set(); },
+  azzera() { ricordo.azzera(); fermoFino = 0; inVolo.clear(); azioniUrl = null; },
 };
 
 const api = { LIMITI, ISTRUZIONI, chiave, giudicabili, domanda, leggiRisposta, giudica, azioniNote, dimentica, usaModello, _perProve };
