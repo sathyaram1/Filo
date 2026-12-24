@@ -278,13 +278,14 @@
       if (invii.has(el)) invii.set(nuovo, invii.get(el));
       return false;
     }
-    if (inviato(el, s.pagina !== qui)) {
-      if (s.pagina === qui) return true;
-      partitoDa(s.pagina, s.firma);
-      return false;
-    }
-    const m = attesaDi(el, s);
+    // La conversazione ha preso il suo indirizzo, con un campo nuovo e vuoto; la pagina d'accesso non ce l'ha.
+    const erede = () => tuttiICampi().some((x) => stesso(x) && !/\S/.test(valoreDi(x)));
+    const andato = inviato(el, s.pagina !== qui && !erede());
+    if (andato && s.pagina === qui) return true;
+    if (andato) partitoDa(s.pagina, s.firma);
+    const m = attesaDi(el, s, andato);
     if (m) send(m);
+    if (andato) return false;
     // Riaperto il riquadro senza ricaricare, il testo è di nuovo lì.
     const voce = s.voce || (/\S/.test(s.ultimo || '') ? { firma: s.firma, valore: s.ultimo, t: Date.now() } : null);
     if (voce) ritorna({ ...voce, livelli: s.livelli });
