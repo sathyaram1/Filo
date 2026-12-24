@@ -34,15 +34,21 @@ async function chiama(nome, data) {
   }
 }
 
+// Un sì o un no motivato; il resto è un guasto, e chi chiama riprova.
+function risposta(r) {
+  if (r && (r.ok === true || (r.ok === false && r.reason && r.reason !== 'server_error'))) return r;
+  throw new Error('il server non ha risposto come doveva');
+}
+
 /** `data`: i campi pronti da feedback.js. → { ok:true, stato, id, num } | { ok:false, reason, campo }. Un guasto lancia. */
 async function invia(data) {
   const macchina = await impronta().catch(() => '');
-  return chiama('feedbackSubmit', { ...data, ...(macchina ? { macchina } : {}) });
+  return risposta(await chiama('feedbackSubmit', { ...data, ...(macchina ? { macchina } : {}) }));
 }
 
 /** → { ok:true, stato:'ritirata' } | { ok:false, reason:'non_tuo'|'gia_risolto' }. Un guasto lancia. */
-function ritira(id) {
-  return chiama('feedbackRitira', { id: String(id || '') });
+async function ritira(id) {
+  return risposta(await chiama('feedbackRitira', { id: String(id || '') }));
 }
 
 globalThis.SN_FEEDBACK_INGRESSO = { invia, ritira };
