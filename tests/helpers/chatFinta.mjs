@@ -33,19 +33,35 @@ export async function home(app, { scheda } = {}) {
   return win;
 }
 
-export async function modelloFinto(app, giri) {
-  await app.evaluate(async () => {
+/** `famiglie`: messaggio dell'utente → le uscite che chiede (#3269), come le direbbe il modello che legge solo quello; un
+ *  messaggio che non c'è non ne chiede nessuna. Senza, quel modello non c'è e dopo una lettura ogni azione chiede l'OK. */
+export async function modelloFinto(app, giri, { famiglie = null } = {}) {
+  await app.evaluate(async (_electron, conFamiglie) => {
     const C = globalThis.SN_CONST;
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false,
       apiKeys: { openrouter: 'k-test' },
-      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash' },
+      models: { [C.ACTIONS.FILO_CHAT]: 'deepseek-flash', ...(conFamiglie ? { [C.ACTIONS.FILO_CHAT_TRIAGE]: 'deepseek-flash' } : {}) },
       modelRegistry: globalThis.SN_TEST_MODELS.registry,
     });
-  });
-  await app.evaluate(async (_electron, g) => {
+  }, !!famiglie);
+  await app.evaluate(async (_electron, { g, famiglie }) => {
     const orig = globalThis.SN_PROVIDERS.streamCompleteWithFallback;
-    globalThis.__chatFinta_restore = () => { globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig; };
+    const origIntera = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.__chatFinta_restore = () => {
+      globalThis.SN_PROVIDERS.streamCompleteWithFallback = orig;
+      globalThis.SN_PROVIDERS.completeWithFallback = origIntera;
+    };
+    if (famiglie) {
+      globalThis.SN_PROVIDERS.completeWithFallback = async (o) => {
+        const m = Object.keys(famiglie).concat('').find((x) => {
+          const p = globalThis.SN_DOMANDE_TURNO.prompt(x || 'x');
+          return o.messages[0].content === p[0].content && (!x || o.messages[1].content === p[1].content);
+        });
+        if (m === undefined) return origIntera(o);
+        return { model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, text: JSON.stringify({ chiede: famiglie[m] || [] }) };
+      };
+    }
     globalThis.__chatFinta_calls = [];
     let n = 0;
     globalThis.SN_PROVIDERS.streamCompleteWithFallback = async ({ attempts, messages, onDelta, onToolCall }) => {
