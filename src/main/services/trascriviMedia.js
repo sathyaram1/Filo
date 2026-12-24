@@ -459,7 +459,7 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   const chiudi = async (r) => { try { await r?.body?.cancel?.(); } catch (_) {} };
   if (!res.ok) {
     await chiudi(res);
-    return { esito: { errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` } };
+    return niente({ errore: 'scaricamento', frase: `${url} risponde ${res.status}: il file non si scarica.` });
   }
   // Un rimando può portare altrove: il sito d'arrivo passa dallo stesso controllo.
   const arrivo = res.url && res.url !== url ? fermo(res.url) : null;
