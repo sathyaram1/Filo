@@ -112,5 +112,5 @@ test('domanda.mjs mostra i passi sotto le opzioni coi link per esteso, e nelle d
   assert.ok(dove('Cosa deve fare lei') > righe.findIndex((r) => r.includes('Lasciar stare')), testo);
   assert.ok(righe.includes(RAMO), 'il link è intero, su una riga sua');
   assert.ok(dove('1. Apra il ramo') < dove(RAMO) && dove(RAMO) < dove('2. Sposti suite.yml'), testo);
-  assert.match([].concat(formattaVive({ voci: [d], altre: 0 })).join('\n'), /Apra il ramo su GitHub/);
+  assert.match([].concat(formattaVive([d])).join('\n'), /Apra il ramo su GitHub/);
 });
