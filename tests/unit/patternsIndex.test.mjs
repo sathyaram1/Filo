@@ -259,9 +259,9 @@ describe('scripts/pattern-dove.mjs', () => {
   after(() => togliCartella(cartella));
   const scrivi = (f, t) => { mkdirSync(dirname(join(cartella, f)), { recursive: true }); writeFileSync(join(cartella, f), t); };
   const racconto = (slug, titolo, ritorno = '') => scrivi(`patterns/${slug}.md`, `# ${titolo}\n\n[← Tutti i pattern](../PATTERNS.md)${ritorno}\n\nTesto.\n`);
-  scrivi('PATTERNS.md', '# I\n\n- **[Nell\'indice](patterns/indice.md)** — Regola.\n');
-  scrivi('PATTERNS-SICUREZZA.md', '# S\n\n- **[Di sicurezza](patterns/sicura.md)** — Regola.\n');
-  scrivi('docs/sviluppo.md', '- [Una prova](../patterns/prova.md): regola.\n');
+  scrivi('PATTERNS.md', `# I\n\n${riga('indice', 'Nell\'indice', 'Regola.')}\n`);
+  scrivi('PATTERNS-SICUREZZA.md', `# S\n\n${riga('sicura', 'Di sicurezza', 'Regola.')}\n`);
+  scrivi('docs/sviluppo.md', `- [Una prova](../${via('prova')}): regola.\n`);
   racconto('indice', 'Nell\'indice', ', dove tiene anche [Unita](unita.md)');
   racconto('sicura', 'Di sicurezza');
   racconto('prova', 'Una prova');
