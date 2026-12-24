@@ -20,7 +20,7 @@ test('legge una pagina compressa dopo un rimando, e rifiuta un indirizzo di casa
     const leggi = (url, opz) => app.evaluate(async (_e, [u, o, m]) => {
       const { safeFetch, leggiTesto } = process.mainModule.require(m);
       try { const r = await safeFetch(u, o); return { status: r.status, url: r.url, testo: (await leggiTesto(r, 10000)).testo }; } catch (e) { return { errore: e.message }; }
-    }, [url, opz]);
+    }, [url, opz, modulo]);
     const casa = `http://127.0.0.1:${port}`;
     expect(await leggi(`${casa}/via`, { lanSeGiaDiPartenza: true })).toEqual({ status: 200, url: `${casa}/pagina`, testo: '<title>Perché no</title>' });
     visti.length = 0;
