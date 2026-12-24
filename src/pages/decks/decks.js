@@ -2505,9 +2505,9 @@
         if (m) { m.expanded = sum.getAttribute('aria-expanded') !== 'true'; renderChat(); }
         return;
       }
-      const via2 = e.target.closest('[data-toggle-discarded]');
-      if (via2) {
-        const m = chatMsgs()[Number(via2.closest('[data-msg-i]').dataset.msgI)];
+      const tolte = e.target.closest('[data-toggle-discarded]');
+      if (tolte) {
+        const m = chatMsgs()[Number(tolte.closest('[data-msg-i]').dataset.msgI)];
         if (m) lista.apriScartate(m);
         return;
       }
