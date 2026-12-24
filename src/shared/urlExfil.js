@@ -1079,7 +1079,7 @@
 
   global.SN_URL_EXFIL = {
     FONTI_DI_PAGINA, fonteDallaPagina, fonteDiPagina,
-    assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
+    assess, valutaNaviga, valutaRicerca, contestoDaAzioni, valutaUscita, indirizzoInUscita, testoUscente, lettiNelTesto, USCITE, USCITE_PAGINA, verboUscita,
     DAI_SITI, testoDeiSitiComeAzione, indirizziDelComando, comandoInRete, CAMPI_DEL_DOCUMENTO,
     taint, taintLetto, taintTestoLetto, taintScritto, structural, exposedAlnum, corpusTokens, segretiDetti, GIRI_DI_DECODIFICA, giroDiDecodifica,
     // La soglia della sovrapposizione con ciò che è stato letto: caratteri di fila, o un token di lettere e cifre (#783).
