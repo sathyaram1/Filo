@@ -49,7 +49,7 @@ test('smista: operazioni e campi controllati prima del canale', () => {
   );
   assert.deepEqual(leggiArgomenti(['smista', 'automatica', '--scelta', '2', '--principio', 'D-41', '--testo', 'x']), { cmd: 'smista', op: 'automatica', scelta: 1, principio: 'D-41', testo: 'x' });
   assert.deepEqual(leggiArgomenti(['smista', 'ricevuti', '--richiesta', 'fiducia', '--testo', 'x']), { cmd: 'smista', op: 'ricevuti', richiesta: 'fiducia', testo: 'x' });
-  assert.match(leggiArgomenti(['smista']).errore, /un'operazione fra mostra, guasto, doppione, ricevuti, automatica, pubblica/);
+  assert.match(leggiArgomenti(['smista']).errore, /un'operazione fra mostra, guasto, doppione, ricevuti, automatica, manutentore, pubblica/);
   assert.match(leggiArgomenti(['smista', 'guasto', '--chiave', 'x']).errore, /--titolo, --testo, --resoconto/);
   assert.match(leggiArgomenti(['smista', 'guasto', '--chiave', '  ', '--titolo', 't', '--testo', 't', '--resoconto', 'r']).errore, /--chiave/, 'un campo di soli spazi manca');
   assert.match(leggiArgomenti(['smista', 'ricevuti', '--richiesta', 'soldi', '--testo', 'x']).errore, /fiducia o permesso/);
