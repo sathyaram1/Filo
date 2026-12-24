@@ -37,16 +37,7 @@
     d = deps;
     host = deps.host;
     if (!host) return;
-    // Su e giù fra le righe, come nel riquadro; i campi (password, Rinomina) tengono le loro frecce.
-    host.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
-      const opzioni = [...host.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
-      if (!opzioni.length) return;
-      e.preventDefault();
-      const i = opzioni.indexOf(document.activeElement.closest ? document.activeElement.closest('.sn-select-option') : null);
-      opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
-    });
+    host.addEventListener('keydown', (e) => global.SN_DASH_SIS_PEZZI.frecce(e, host));
   }
 
   // Il clic sulla voce della rete: la colonna diventa l'app, le reti in vista sono già lette (o si leggono adesso).
