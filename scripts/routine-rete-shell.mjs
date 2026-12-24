@@ -309,7 +309,8 @@ class Lettore {
     let fine = '';
     let quotato = false;
     const da = this.i;
-    while (this.i < s.length && !/[\s;&|<>()]/.test(s[this.i]) || s[this.i] === '\r') {
+    // Solo gli spazi che valgono per bash: un \r resta nel delimitatore, o la fine del testo cadrebbe altrove.
+    while (this.i < s.length && !' \t\n;&|<>()'.includes(s[this.i])) {
       const c = s[this.i];
       if (c === '$' || c === '`') dubbio('delimitatore');
       if (c === "'" || c === '"') {
