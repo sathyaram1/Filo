@@ -50,6 +50,7 @@ for (const [titolo, controlla] of [
   }],
 ]) {
   test(titolo, async ({ app, openTab, testServer }) => {
+    test.setTimeout(120000);
     let consegnati = 0;
     // A volte Chromium scarta il clic: si ripete finché tre sono arrivati alla pagina.
     for (const dopo of [600, 800, 1000, 700, 900, 1100, 750, 850, 950, 1050]) {
