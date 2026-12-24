@@ -33,7 +33,7 @@ test('un «da fare» passa con un\'opzione sola, senza pro né contro e senza co
 });
 
 test('una domanda vera con un\'opzione sola resta rifiutata, e il rifiuto indica il «da fare»', () => {
-  const vera = daFare({ tipo: undefined, consiglio: { opzione: 0, perche: 'x' } });
+  const vera = daFare({ tipo: undefined, passi: undefined, consiglio: { opzione: 0, perche: 'x' } });
   const r = D.validaDomanda(vera);
   assert.equal(r.ok, false);
   assert.equal(r.errore, 'opzioni_insufficienti');
