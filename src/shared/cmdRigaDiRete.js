@@ -134,6 +134,8 @@
       // Un indirizzo, anche tenuto da solo in una variabile.
       if (!nome || nome === '--url') { if (/^https?:\/\//i.test(v) || /^\$\{?\w+\}?$|^%%?[A-Za-z]$|^\{\}$/.test(v)) continue; return false; }
       const come = valoreDiRete(prog, nome, v.replace(NOME_VARIABILE[fam], '@x'));
+      // In sh una variabile senza virgolette si espande anche nei suoi jolly: `-o $f` può scrivere su un file che c'è.
+      if (!come && fam === 'posix' && !/^"[^"]*"$/.test(grezzo)) return false;
       if (come ? come.esce && come.file.length : !/^(?:-o|-O|-m|--output|--output-document|--max-time)$/.test(nome)) return false;
     }
     return true;
