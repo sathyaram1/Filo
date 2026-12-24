@@ -107,7 +107,7 @@ test('fuori da Windows, chiesto a Filo «controlla di rado i dispositivi Bluetoo
   await home(app);
   const r = await app.evaluate(async () => {
     const prima = (await globalThis.SN_STORAGE.getSettings()).bluetoothSondaggio;
-    const e = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'SET_PREFERENCE', key: 'sondaggio_bluetooth', value: 'di rado' }, { confirmed: true });
+    const e = await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'sondaggio_bluetooth', valore: 'di rado' }, { confirmed: true });
     return { prima, dopo: (await globalThis.SN_STORAGE.getSettings()).bluetoothSondaggio, e: JSON.parse(JSON.stringify(e || null)) };
   });
   test.info().annotations.push({ type: 'esito', description: JSON.stringify(r) });
