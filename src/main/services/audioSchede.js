@@ -119,30 +119,36 @@ function dalMittente(event) {
   return tutte().find((x) => contenuto(x.tab) === event.sender) || null;
 }
 
-function registra({ ipcMain, BrowserWindow }) {
-  finestre = () => BrowserWindow.getAllWindows();
-  ipcMain.handle('filo:volume-lettore', (event, { volume, scelto } = {}) => {
-    const x = dalMittente(event);
-    if (!x) return null;
-    const s = stato(x.tab);
-    if (Number.isFinite(volume) && volume >= 0 && volume <= 1) {
-      s.letto = volume;
-      if (scelto === true && s.volume != null) s.volume = volume;
-    }
-    return { volume: s.volume, uscita: s.uscita ? s.uscita.nome : null };
-  });
-  ipcMain.handle('filo:volume-uscite', (event, { apri } = {}) => {
-    const x = dalMittente(event);
-    const si = apri === true && !!x && !!stato(x.tab).uscita;
-    try { event.sender._filoNomiUscite = si ? Date.now() + NOMI_APERTI_MS : 0; } catch (_) {}
-    return si;
-  });
-  ipcMain.on('filo:volume-fatto', (event, { id, lettori, ok } = {}) => {
-    const a = attese.get(id);
-    if (!a || a.wc !== event.sender) return;
-    a.esiti.push({ lettori: Number(lettori) || 0, ok: ok === true });
-    if (a.esiti.length >= a.attesi) a.fine();
-  });
+// I tre canali delle pagine (ipc.js): un lettore è partito o ha cambiato volume, cerca la sua uscita, ha applicato.
+function lettore(event, { volume, scelto } = {}) {
+  const x = dalMittente(event);
+  if (!x) return null;
+  const s = stato(x.tab);
+  if (Number.isFinite(volume) && volume >= 0 && volume <= 1) {
+    s.letto = volume;
+    if (scelto === true && s.volume != null) s.volume = volume;
+  }
+  return { volume: s.volume, uscita: s.uscita ? s.uscita.nome : null };
+}
+function apreUscite(event, { apri } = {}) {
+  const x = dalMittente(event);
+  const si = apri === true && !!x && !!stato(x.tab).uscita;
+  try { event.sender._filoNomiUscite = si ? Date.now() + NOMI_APERTI_MS : 0; } catch (_) {}
+  return si;
+}
+function fatto(event, { id, lettori, ok } = {}) {
+  const a = attese.get(id);
+  if (!a || a.wc !== event.sender) return;
+  a.esiti.push({ lettori: Number(lettori) || 0, ok: ok === true });
+  if (a.esiti.length >= a.attesi) a.fine();
 }
 
-module.exports = { registra, elenco, regola, porta, leggeUscite, _perProve: { usaFinestre(fn) { finestre = fn; } } };
+// Le cuffie staccate lascerebbero muta la scheda che ci suonava: torna sull'uscita del computer.
+function riportaOrfane(uscite) {
+  for (const { tab } of tutte()) {
+    const u = tab._audio && tab._audio.uscita;
+    if (u && !uscite.some((x) => x.id === u.id)) porta(`scheda:${tab.id}`, null).catch(() => {});
+  }
+}
+
+module.exports = { lettore, apreUscite, fatto, elenco, regola, porta, riportaOrfane, leggeUscite, _perProve: { usaFinestre(fn) { finestre = fn; } } };
