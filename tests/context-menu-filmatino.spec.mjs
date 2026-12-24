@@ -25,7 +25,7 @@ async function chiudi(page, menu) {
 }
 
 const SCHEDE = {
-  'il filmatino dentro il collegamento': (h) => `<a href="${h}" style="position:absolute;inset:0">
+  dentro: (h) => `<a href="${h}" style="position:absolute;inset:0">
     <video id="qui" muted autoplay loop playsinline style="${misura}"></video></a>`,
   'il filmatino steso sopra il collegamento': (h) => `<a href="${h}" style="position:absolute;inset:0"></a>
     <video id="qui" muted autoplay loop playsinline style="${misura}"></video>`,
