@@ -121,7 +121,84 @@ describe('dalle corse all\'elenco', () => {
   });
 });
 
+const F = (n) => `tests/p${n}.spec.mjs`;
+/** Una corsa incompleta che nomina i file non raggiunti. */
+const aMeta = (nonRaggiunti, rossi = []) => ({ ...reg(false, rossi), nonRaggiunti: new Set(nonRaggiunti) });
+
+describe('una corsa incompleta che nomina i file non raggiunti (#3411)', () => {
+  test('dal verdetto al log e ritorno', () => {
+    const log = righeRegistro({ nuovi: [] }, { completo: false, nonRaggiunti: [{ file: F(1) }, { file: F(2) }] });
+    assert.deepEqual([...leggiRegistro(log.join('\n')).nonRaggiunti], [F(1), F(2)]);
+    assert.equal('nonRaggiunti' in leggiRegistro('[registro-suite] esito\tincompleto'), false, 'una corsa di prima non li nomina');
+  });
+
+  test('una prova di un file raggiunto che non è fra i rossi lì è verde; quella di un file non raggiunto resta rossa', () => {
+    const r = rossiDaCorse([corsa('a', reg(true, [P(1), P(2)])), corsa('b', aMeta([F(2)]))]);
+    assert.deepEqual(r.rossi.map((x) => [x.prova, x.daRicontrollare]), [[P(2), true]]);
+    assert.match(testoElenco(r), /File che l'ultima corsa non ha raggiunto, o solo in parte: 1\n- tests\/p2\.spec\.mjs$/);
+  });
+});
+
+describe('una segnalazione «rosso su main» davanti alle corse (#3411)', () => {
+  const G = (g) => `2026-12-${String(g).padStart(2, '0')}T06:00:00Z`;
+  const c = (g, registro, x = {}) => ({ id: 1000 + g, sha: `s${g}`, quando: G(g), registro, ...x });
+  const NATO = G(10);
+  const caso = (file, corse, x = {}) => casoDelRosso({ file: [].concat(file), natoIl: NATO, corse, ...x });
+
+  test('rossa nell\'ultima corsa che l\'ha raggiunta: rossa, con quella corsa', () => {
+    assert.deepEqual(caso(F(1), [c(9, reg(true)), c(11, reg(true, [P(1)])), c(12, reg(true, [P(1)]))]), { suite: 'rossa', corsa: 1012 });
+    assert.deepEqual(caso(F(1), [c(11, reg(true, [P(1)])), c(12, aMeta([F(1)])), c(13, reg(false))]), { suite: 'rossa', corsa: 1011 }, 'chi non l\'ha raggiunta non la fa verde');
+    assert.deepEqual(caso([F(1), F(2)], [c(11, reg(true, [P(1)])), c(12, reg(true, [P(1)]))]), { suite: 'rossa', corsa: 1012 }, 'basta una delle prove che segue');
+    assert.deepEqual(caso(['tests/unit/x.test.mjs', F(1)], [c(11, reg(true, [P(1)]))]), { suite: 'rossa', corsa: 1011 }, 'anche accanto a un unit');
+  });
+
+  test('verde nelle ultime due corse nate dopo la segnalazione: verde', () => {
+    assert.deepEqual(caso(F(1), [c(9, reg(true, [P(1)])), c(11, reg(true)), c(12, reg(true))]), { suite: 'verde' });
+    assert.deepEqual(caso(F(1), [c(9, reg(true, [P(1)])), c(11, aMeta([F(2)])), c(12, aMeta([F(3)], [P(4)]))]), { suite: 'verde' }, 'anche incomplete, se il suo file l\'hanno girato');
+  });
+
+  test('la suite non basta a dirlo: resta com\'è oggi', () => {
+    const verdi = [c(11, reg(true)), c(12, reg(true)), c(13, reg(true))];
+    const muti = [
+      ['mai raggiunta', F(1), [c(11, aMeta([F(1)])), c(12, reg(false))]],
+      ['nessuna corsa letta', F(1), [c(11, null)]],
+      ['prova unit', 'tests/unit/x.test.mjs', verdi],
+      ['prova del server', 'functions/test/x.test.js', verdi],
+      ['prova di un giro di verifica', 'tests/verifica/12/x.spec.mjs', verdi],
+      ['una verde e un unit', [F(1), 'tests/unit/x.test.mjs'], verdi],
+      ['nessun file', [], verdi],
+      ['una sola corsa verde dopo la nascita', F(1), [c(8, reg(true)), c(9, reg(true)), c(11, reg(true))]],
+      ['rossa a due riprese', F(1), [c(5, reg(true, [P(1)])), c(6, reg(true)), c(7, reg(true, [P(1)])), ...verdi]],
+      ['instabile', F(1), [c(9, reg(true, [], [P(1)])), ...verdi]],
+      ['verde solo in corse chieste per un commit vecchio', F(1), verdi.map((x) => ({ ...x, chiesta: true }))],
+    ];
+    for (const [nome, file, corse] of muti) assert.equal(caso(file, corse), null, nome);
+    assert.equal(caso(F(1), verdi, { esiste: () => false }), null, 'tolta da main: la corsa completa non la gira, e non è un verde');
+    assert.equal(caso(F(1), verdi, { noti: [F(1)] }), null, 'il registro non scrive i rossi noti del contenitore');
+    assert.equal(casoDelRosso({ file: [F(1)], natoIl: null, corse: verdi }), null, 'senza data di nascita non si sa cosa è venuto dopo');
+  });
+});
+
 describe('la riga di comando', () => {
+  test('le corse da GitHub: id, commit provato, registro del verdetto; quella di un altro commit è segnata chiesta', () => {
+    const [A, B] = ['a'.repeat(40), 'b'.repeat(40)];
+    const log = { 71: `x [registro-suite] commit\t${A}\nx [registro-suite] esito\tcompleto`, 72: `x [registro-suite] commit\t${A}\nx [registro-suite] esito\tcompleto` };
+    const sh = (cmd, args) => {
+      const u = args.find((a) => a.startsWith('repos/')) || '';
+      if (cmd === 'git') return args[0] === 'remote' ? 'https://github.com/o/Filo.git' : args[0] === 'rev-list' ? `${B}\n${A}\n` : '';
+      if (u.includes('/workflows/suite.yml/runs')) {
+        return JSON.stringify([{ id: 8, head_sha: B, html_url: 'u8', created_at: '2', event: 'workflow_dispatch' }, { id: 7, head_sha: A, html_url: 'u7', created_at: '1', event: 'push' },
+          { id: 9, head_sha: B, html_url: 'u9', created_at: '3', event: 'schedule' }]);
+      }
+      const jobs = u.match(/runs\/(\d+)\/jobs/);
+      if (jobs) return JSON.stringify([{ id: 1, name: 'suite (1)' }, { id: 64 + Number(jobs[1]), name: 'verdetto' }]);
+      return log[u.match(/jobs\/(\d+)\/logs/)[1]];
+    };
+    const corse = leggiCorse({ giorni: 3, sh });
+    assert.deepEqual(corse.map((x) => [x.id, x.sha, x.chiesta, x.registro.completo]), [[7, A, undefined, true], [8, A, true, true]]);
+    assert.throws(() => leggiCorse({ sh: (cmd) => { if (cmd === 'gh') throw new Error('giù'); return 'https://github.com/o/Filo'; } }), (e) => e.codice === 3);
+  });
+
   test('opzioni, repo dal remoto e ordine di main', () => {
     assert.deepEqual(leggiArgomenti(['--giorni', '3', '--json']), { giorni: 3, json: true });
     assert.ok(leggiArgomenti(['--giorni', '0']).errore);
