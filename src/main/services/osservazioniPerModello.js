@@ -1034,7 +1034,7 @@ function trascrizioniForPrompt(actions) {
       blocks.push(`[Audio "${indirizzo}" trascritto (durata ${out.durata || '?'}): nell'audio non si sente parlato. Dillo all'utente.]${quale}`);
       continue;
     }
-    const chiesto = Number(out.vocale && out.vocale.chiesto) || 0;
+    const chiesto = Number(out.chiesto) || 0;
     const seguito = Number.isFinite(out.seguito)
       ? `\n[La trascrizione continua: il seguito con web(trascrivi), lo stesso url${chiesto ? `, vocale: ${chiesto}` : ''} e da: ${out.seguito}.]` : '';
     // I sottotitoli di YouTube (#1815) li ha scritti chi carica il video, o YouTube: non c'è una durata né dei pezzi.
