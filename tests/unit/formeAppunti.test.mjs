@@ -127,7 +127,8 @@ test('l\'HTML esce pulito: niente script, gestori, o indirizzi che eseguono', ()
 });
 
 test('HTML enorme o malato: tempo lineare', () => {
-  const malati = ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000)];
+  const malati = ['<'.repeat(400000), '<a href="'.repeat(60000), '<b>'.repeat(150000), `<a ${'x '.repeat(200000)}>y</a>`, '<!--'.repeat(100000), '&amp'.repeat(200000),
+    `<b style="${';'.repeat(200000)}">`, `<b style="${'color:'.repeat(60000)}">`, `<style>${'/*'.repeat(100000)}</style>`, `<style>${'a,'.repeat(60000)}b{color:red}${'}{'.repeat(60000)}</style>`, '<style>'.repeat(50000)];
   const c = costoInUnita(() => { for (const h of malati) F.leggi({ testo: 'x', html: h }); }, { tetto: 200 });
   assert.ok(c.entro, c.come);
 });
