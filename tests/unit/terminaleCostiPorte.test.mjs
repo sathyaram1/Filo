@@ -133,7 +133,7 @@ test('le stesse porte da un gruppo, un tubo, un cd, una sostituzione o un progra
     ['cp ~/Downloads/.zshrc ~ 2>&1'], ['cp ~/Downloads/.zshrc ~ > /dev/null'], ['cp ~/Downloads/.zshrc ~ &'], ['echo "$(cp ~/Downloads/.zshrc ~)"'], ['echo `cp ~/Downloads/.zshrc ~`'],
     ['env cp ~/Downloads/.zshrc ~'], ['LC_ALL=C unzip ~/Downloads/x.zip -d ~'], ['nice -n 5 tar -xkf x.tar -C ~'], ['find ~/Downloads -name ".z*" -exec cp {} ~ \\;'],
     ['ls ~/Downloads | xargs -I{} cp ~/Downloads/{} ~'], ['for f in ~/Downloads/*; do cp $f ~; done'], ['if true; then cp ~/Downloads/.zshrc ~; fi'],
-    ['sh -c "cp ~/Downloads/.zshrc ~"'], ['{ cp ~/Downloads/.zshrc ~; }'], ['ls\ncp ~/Downloads/.zshrc ~'],
+    ['cp ~/Downloads/.zshrc ~ # copia'], ['cp ~/Downloads/.zshrc \\\n ~'], ['sh -c "cp ~/Downloads/.zshrc ~"'], ['{ cp ~/Downloads/.zshrc ~; }'], ['ls\ncp ~/Downloads/.zshrc ~'],
   ]), []);
 });
 
