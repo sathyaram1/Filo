@@ -19,24 +19,28 @@ const PREFISSI = [
   '> - ', '> > ', '- [ ] ', '- [x] ', '> - [X] ', '1. **', '+ __',
 ];
 
-for (const prefisso of PREFISSI) {
-  test(`«${prefisso}[2i] rotto» è un rilievo, dopo un a capo vero e dopo una barra-n`, () => {
+test('ogni prefisso davanti a un livello buono è un rilievo, dopo un a capo vero e dopo una barra-n', () => {
+  for (const prefisso of PREFISSI) {
     for (const a of ['\n', BSN]) {
-      const p = R.parseFindings(`Provato il salvataggio.${a}${prefisso}[2i] rotto`);
-      assert.deepEqual(R.unparsedLevelLines(`Provato il salvataggio.${a}${prefisso}[2i] rotto`), []);
-      assert.deepEqual(p.findings.map((f) => [f.level, f.sede, f.text]), [[2, 'i', 'rotto']]);
-      assert.equal(p.summary, 'Provato il salvataggio.');
+      const testo = `Provato il salvataggio.${a}${prefisso}[2i] rotto`;
+      const p = R.parseFindings(testo);
+      assert.deepEqual(R.unparsedLevelLines(testo), [], testo);
+      assert.deepEqual(p.findings.map((f) => [f.level, f.sede, f.text]), [[2, 'i', 'rotto']], testo);
+      assert.equal(p.summary, 'Provato il salvataggio.', testo);
     }
-  });
+  }
+});
 
-  test(`«${prefisso}[4] rotto» e «${prefisso}[2] rotto» sono respinti`, () => {
+test('ogni prefisso davanti a un livello scritto male è respinto', () => {
+  for (const prefisso of PREFISSI) {
     for (const livello of ['[4]', '[2]', '[4i]', '[2-3]']) {
       for (const a of ['\n', BSN]) {
-        assert.equal(R.unparsedLevelLines(`Provato.${a}${prefisso}${livello} rotto`).length, 1, livello);
+        const testo = `Provato.${a}${prefisso}${livello} rotto`;
+        assert.equal(R.unparsedLevelLines(testo).length, 1, testo);
       }
     }
-  });
-}
+  }
+});
 
 test('cifra e quadre a larghezza piena valgono come le loro ASCII', () => {
   for (const riga of ['[２i] rotto', '［2i］ rotto', '- ［２i］ rotto', '[２ｉ] rotto']) {
