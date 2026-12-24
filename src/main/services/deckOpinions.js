@@ -293,7 +293,7 @@
       while (inVolo < limit && (daGiudicare.length >= FILTER_BATCH || (finiti && daGiudicare.length))) {
         const lotto = daGiudicare.splice(0, FILTER_BATCH);
         inVolo += 1;
-        judgeWithWaits(lotto, ctx).then((r) => {
+        judgeWithWaits(lotto, ctx).catch((e) => ({ error: e })).then((r) => {
           inVolo -= 1;
           done += lotto.length;
           if (!r.keep) error = error || r.error;
