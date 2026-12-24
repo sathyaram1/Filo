@@ -412,9 +412,10 @@ function contaInput(wc, { type, menu = false, tasto = false }, alle = Date.now()
   if (menu) segnaMenu(wc, wc.mainFrame);
 }
 
-// Il documento arrivato finché non disegna non riceve input: Chromium tiene a schermo quello di prima e scarta i clic
-// dati lì (il secondo di un doppio clic, #1822.3). Il main li vede lo stesso, e li conta solo quando il documento nuovo
-// dice dal preload di averne ricevuto uno. Una pagina senza preload smette di aspettare quando Chromium la mostra comunque.
+// Finché il documento arrivato non disegna, il clic dell'utente è per quello di prima (il secondo di un doppio clic,
+// #1822.3). Chromium lo scarta solo per qualche decimo di secondo, poi lo dà al documento ancora vuoto (#3423.1): il main
+// lo conta quando il preload dice di averlo ricevuto e di aver già disegnato. Una pagina che non lo dice smette di
+// aspettare quando Chromium la mostra comunque.
 // La ricevuta la manda solo il preload dei siti: le pagine di Filo (filo://, vista ricreata al confine) non aspettano,
 // o perderebbero i loro clic (#1822.3 giro 1).
 const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
