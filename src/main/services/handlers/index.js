@@ -12,6 +12,7 @@ const DOMINI = [
   () => require('./ai'),
   () => require('./filo'),
   () => require('./auth'),
+  () => require('./partenze'), // #3072 — le partenze delle impostazioni che l'owner cambia per tutti
   () => require('./credits'),
   () => require('./wallet'), // #598 — chiave personale, inviti, registro d'uso
   () => require('./contatori'), // #969 — i contatori giornalieri anonimi
