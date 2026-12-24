@@ -114,6 +114,8 @@ function qualcosaInVista(win) {
 
   const dipinge = (el, cs, nome) => {
     if (nome === 'video' && el.controls) return true;
+    // Al posto di un'immagine rotta Chromium mette la sua icona, se ci sta e la pagina non l'ha detta decorativa.
+    if (nome === 'img' && el.src && el.complete && !el.naturalWidth && el.alt !== el.getAttribute('alt')) return el.clientWidth >= 16 && el.clientHeight >= 16;
     if (FORME.has(nome) && el.ownerSVGElement) return [cs.fill, cs.stroke].some((s) => /^url\(/.test(s) || siVedeIlColore(s));
     if (nome === 'image' || nome === 'use') return Boolean(el.ownerSVGElement);
     if (DEL_SISTEMA.has(nome) || (nome === 'input' && CAMPI_DEL_SISTEMA.has(el.type) && cs.appearance !== 'none')) return true;
