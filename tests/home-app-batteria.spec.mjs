@@ -229,8 +229,8 @@ test('#2407 «Sospendi» ferma davvero una scheda pesante in sottofondo: resta a
   }, url);
   await expect.poll(async () => (await pid())?.titolo).toBe('Il gioco del serpente');
   const { id } = await pid();
-  await tornaAllaHome(app);
   await computerFinto(app, { scheda: id, url });
+  await tornaAllaHome(app);
   const page = await home(app);
   await apri(page);
   const scheda = riga(page, 'Il gioco del serpente');
