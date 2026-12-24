@@ -54,41 +54,6 @@ const sitoDi = (url) => {
   try { return S().sitoDi(url) || new URL(url).host; } catch (_) { return ''; }
 };
 
-// ── l'indirizzo che vede il modello ─────────────────────────────────────────
-// Un indirizzo può portare quello che l'utente ha scritto (una ricerca, un'email) o un gettone d'accesso: al modello
-// vanno sito, percorso e nomi dei parametri; dei valori solo quelli che dicono da quale campagna arriva il clic.
-const PARAMETRI_DI_CAMPAGNA = /^(utm_[a-z]+|ref|ref_?src|source|src|aff|affid|aff_?id|affiliate|partner|campaign|camp|medium|tag|pid|zone|zone_?id|banner_?id|offer|offer_?id)$/i;
-const VALORE_BREVE = /^[a-z0-9][a-z0-9_.-]{0,30}$/i;
-
-function pezzoLeggibile(p) {
-  let t = p;
-  try { t = decodeURIComponent(p); } catch (_) {}
-  if (/@|\s{2,}/.test(t)) return '…';
-  // Un codice: cifre e lettere mischiate, senza le pause di un nome.
-  const parole = t.split(/[-_.\s]+/);
-  if (parole.some((x) => x.length > 24 || (x.length > 9 && /\d/.test(x) && /[a-z]/i.test(x)))) return '…';
-  return unaRiga(t, 60);
-}
-
-// PURA.
-function indirizzoPerModello(url) {
-  let u = null;
-  try { u = new URL(String(url || '')); } catch (_) { return ''; }
-  if (!/^https?:$/.test(u.protocol)) return `${u.protocol}…`;
-  const percorso = u.pathname.split('/').map((p) => (p ? pezzoLeggibile(p) : '')).join('/').replace(/(…\/)+…/g, '…');
-  const params = [];
-  for (const [k, v] of u.searchParams) {
-    const nome = pezzoLeggibile(k);
-    let valore = '…';
-    if (PARAMETRI_DI_CAMPAGNA.test(k) && VALORE_BREVE.test(v)) valore = pezzoLeggibile(v);
-    // Un rinvio porta la meta dentro un parametro: il suo sito dice dove si va davvero.
-    else if (/^https?:\/\//i.test(v)) { const s = sitoDi(v); if (s) valore = `(${s})`; }
-    params.push(`${nome}=${valore}`);
-    if (params.length >= 12) break;
-  }
-  return unaRiga(`${u.protocol}//${u.host}${percorso}${params.length ? `?${params.join('&')}` : ''}`, LIMITI.INDIRIZZO);
-}
-
 // ── il gesto ────────────────────────────────────────────────────────────────
 // Le parole le scrive Filo da un elenco chiuso; dalla pagina arriva solo il testo dell'elemento toccato.
 const COSA = Object.freeze({
