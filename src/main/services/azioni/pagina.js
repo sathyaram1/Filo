@@ -183,6 +183,8 @@ async function azioneScrivi(action, ctx) {
   if (!rif) return errore('manca il numero del campo: lo dà scheda(guarda)');
   const s = await schedaPerAgire(action, ctx);
   if (s.errore) return errore(s.errore);
+  // La porta ha giudicato il testo per quel sito: se intanto la scheda è altrove, lì non si scrive.
+  if (action._hostArrivo && action._hostArrivo !== sitoDi(s.url)) return errore('la scheda è passata a un altro sito: rileggila con scheda(guarda) e riprova', { cambiata: true });
   const b = action._bersaglio || null;
   let costoMax = b && Number.isInteger(b.costo) ? b.costo : 0;
   // Al sì vale quello che la domanda ha mostrato, come per il clic.
