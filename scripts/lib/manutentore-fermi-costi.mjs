@@ -1,6 +1,12 @@
 // Le righe dei comandi `fermi`, `costi` e `interventi` del manutentore (#3116): numeri del server, mai testi d'altri.
 // Funzioni pure; un numero che il server non sa (null) si scrive col trattino, mai come zero.
 
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+createRequire(import.meta.url)(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'shared', 'domande.js'));
+const D = globalThis.SN_DOMANDE;
 const TRATTINO = '–';
 const ore = (h) => (h === null || h === undefined || !Number.isFinite(Number(h)) ? TRATTINO : `${Math.round(Number(h))} h`);
 const soldi = (v, valuta = '$') => (v === null || v === undefined || !Number.isFinite(Number(v)) ? TRATTINO
