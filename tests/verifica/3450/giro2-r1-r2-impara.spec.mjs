@@ -75,10 +75,14 @@ test('r2 una parola imparata vale anche con un segno o un articolo attaccato, co
   await visita(app, 'Immobiliare Rossi, area inquilini', 'https://rossi.example/');
   const casa = await home(app);
   const campo = await campoRicerca(casa);
-  await campo.fill('bollette');
-  await expect(casa.locator('#cercaRisultati .dash-cerca-voce', { hasText: 'Enel Energia' })).toBeVisible();
-  for (const [q, titolo] of [['bollette?', 'Enel Energia'], ['l’affitto', 'Immobiliare Rossi'], ['bollette, luce', 'Enel Energia']]) {
-    await campo.fill(q);
-    await expect.soft(casa.locator('#cercaRisultati .dash-cerca-voce', { hasText: titolo }), q).toBeVisible();
+  const voci = casa.locator('#cercaRisultati .dash-cerca-voce');
+  // Ogni ricerca col segno ha accanto la sua senza segno: è quella che dice che la parola imparata funziona.
+  for (const [pulita, col, titolo] of [['bollette', 'bollette?', 'Enel Energia'], ['affitto', 'l’affitto', 'Immobiliare Rossi'], ['bollette fornitura', 'bollette, fornitura', 'Enel Energia']]) {
+    for (const q of [pulita, col]) {
+      await campo.fill('');
+      await expect(voci).toHaveCount(0);
+      await campo.fill(q);
+      await expect.soft(voci.filter({ hasText: titolo }), q).toBeVisible();
+    }
   }
 });
