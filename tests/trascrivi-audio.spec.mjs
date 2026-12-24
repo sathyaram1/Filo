@@ -498,6 +498,8 @@ test('in chat: se il sito ha buttato il file del vocale ascoltato, Filo lo fa ri
   expect(await esitoDellaChat(app, chat, 'trascrivi il vocale')).toContain('PEZZO-1');
   expect(await secondiLetti(app)).toEqual([3]);
   expect(await partiti(wa)).toEqual([{ n: 1, muto: false }, { n: 1, muto: true }]);
+  // Farlo ripartire non cambia quale l'utente ha ascoltato.
+  expect(await esitoDellaChat(app, chat, 'ridimmi il vocale')).toMatch(/PEZZO-1[\s\S]*2 vocali: questo è quello che l'utente ha ascoltato/);
 
   await chatConArgomenti(app, { url: muta.url() });
   expect(await esitoDellaChat(app, chat, 'trascrivi il vocale')).toMatch(/NON trascritto:.*il sito non ne ha dato il file.*farlo partire lui una volta/);
