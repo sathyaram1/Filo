@@ -373,10 +373,20 @@
     let fine = false;
     for (; i < resto.length; i++) {
       const p = resto[i];
-      if (!fine && p === '--') { fine = true; if (lanciaSubito || subVisto === 'run' || subVisto === 'exec' || subVisto === 'x') break; continue; }
+      if (!fine && p === '--') { fine = true; continue; }
       if (!fine && p.startsWith('-') && p.length > 1) {
         const [nome, ...v] = p.split('=');
-        if (CARTELLA.has(nome)) { out.cartella = v.length ? v.join('=') : String(resto[++i] || ''); continue; }
+        if (lancio && (PACCHETTO_DEL_LANCIO.has(nome) || (nome === '-p' && (catalogo === 'npm')))) {
+          daOpzione = daOpzione || nome !== '--with' && nome !== '--with-editable';
+          for (const q of String((v.length ? v.join('=') : resto[++i]) || '').split(',')) if (q) aggiungi(q);
+          continue;
+        }
+        if (lancio && catalogo === 'npm' && (nome === '-c' || nome === '--call' || nome === '--shell-mode')) {
+          if (nome !== '--shell-mode') out.comandi.push(String((v.length ? v.join('=') : resto[++i]) || ''));
+          daOpzione = true;
+          continue;
+        }
+        if (eCartella(nome)) { out.cartella = v.length ? v.join('=') : String(resto[++i] || ''); continue; }
         // Il canale di conda: uno di quelli di sempre resta il catalogo, un altro (o un indirizzo) è chi lo tiene.
         if (condaLike && (nome === '-c' || nome === '--channel')) {
           const ch = v.length ? v.join('=') : String(resto[++i] || '');
