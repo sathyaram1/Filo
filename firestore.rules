@@ -292,7 +292,7 @@ service cloud.firestore {
     //   scrivere e per dire "configurata / non configurata".
     match /config/models {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
     // L'àncora delle release (#1501): l'impronta di ogni file, scritta una volta dal server dopo averlo riscaricato.
     // Ogni Filo la legge prima di scaricare un aggiornamento (anche l'elenco: una raccolta vuota vuol dire controllo
@@ -303,7 +303,7 @@ service cloud.firestore {
     }
     match /config/secrets {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/judgeSecrets → chiave OpenRouter DEDICATA ai giudici di sicurezza,
@@ -314,7 +314,7 @@ service cloud.firestore {
     // `openrouterKey` (stringa).
     match /config/judgeSecrets {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/automation → config dell'auto-miglioramento (vedi filo-security
@@ -335,7 +335,7 @@ service cloud.firestore {
     // richiedono redeploy. Riservato agli admin: nessun utente normale legge/scrive.
     match /config/automation {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/routines → come devono comportarsi le routine autonome. Campi:
@@ -371,7 +371,7 @@ service cloud.firestore {
     // devono lavorare. La SCRITTURA resta solo all'owner.
     match /config/routines {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/manutentore (#1680): l'ordine dei feedback da accendere, scritto dal manutentore con le credenziali
@@ -413,7 +413,7 @@ service cloud.firestore {
     // via Admin SDK (bypassa queste regole). Scrittura solo admin.
     match /config/supportModels {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     match /feedback/{doc} {
