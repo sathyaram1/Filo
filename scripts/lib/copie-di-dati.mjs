@@ -478,20 +478,44 @@ export function spedibileSenzaCopie(root, { nome = 'claude-local', email = 'clau
     let vuoto = true;
     try { g(['diff', '--cached', '--quiet']); } catch (_) { vuoto = false; }
     if (!vuoto) {
-      g(['-c', `user.name=${nome}`, '-c', `user.email=${email}`, 'commit', '-q', '-m',
-        `${soggetti.join(' + ').slice(0, 200)} (senza la copia dei dati: ${file.join(', ')})`]);
+      const senza = [file.length && `la copia dei dati: ${file.join(', ')}`, segreti.length && 'un segreto finito nei commit'].filter(Boolean).join(' e ');
+      g(['-c', `user.name=${nome}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', `${soggetti.join(' + ').slice(0, 200)} (senza ${senza})`]);
     }
   } catch (_) {
     try { g(['reset', '-q', '--soft', testa]); } catch (__) { /* resta il messaggio */ }
     return fermo;
   }
-  if (copieDaSpedire(root).length) return fermo;
-  return {
-    stato: 'riparato',
-    avviso: `${file.join(', ')} ha la forma di una copia dei dati del server (${copie[0].motivo}) e il repo e' pubblico: `
+  if (copieDaSpedire(root).length || segretiDaSpedire(root).length) return fermo;
+  const avvisi = [];
+  if (copie.length) {
+    avvisi.push(`${file.join(', ')} ha la forma di una copia dei dati del server (${copie[0].motivo}) e il repo e' pubblico: `
       + `l'ho tolto dai commit non ancora spediti, rifatti in uno solo (il lavoro resta), e il ramo parte senza. `
-      + `La copia resta nella cartella, invisibile a git: spostala nella cartella temporanea del sistema (os.tmpdir()).`,
-  };
+      + `La copia resta nella cartella, invisibile a git: spostala nella cartella temporanea del sistema (os.tmpdir()).`);
+  }
+  if (segreti.length) {
+    avvisi.push(`Nei commit non ancora spediti c'era un segreto: ${elencoSegreti(segreti)}. Il repo e' pubblico: li ho rifatti in uno solo senza, `
+      + `coi file come sono adesso, e il ramo parte.`);
+  }
+  return { stato: 'riparato', avviso: avvisi.join('\n') };
+}
+
+const avvisoSegretiNeiFile = (segreti) => `NON spedisco il ramo: ${elencoSegreti(segreti)}, e il repo e' pubblico: una volta spedito resta nella `
+  + `storia anche se tolto dopo. ${RIMEDIO_SEGRETO}: al salvataggio dopo lo tolgo anche dai commit e il ramo parte.`;
+
+/** Cosa dire a chi spedisce quando segretiDaSpedire ha trovato qualcosa e la storia va rifatta a mano. */
+export function avvisoSegreti(segreti) {
+  const primo = segreti[0].commit.slice(0, 10);
+  return `NON spedisco il ramo: nei commit c'e' un segreto, ${elencoSegreti(segreti)} (dal commit ${primo}), e il repo e' pubblico: una volta `
+    + `spedito resta nella storia anche se tolto dopo. ${RIMEDIO_SEGRETO}, poi rifa' in un commit solo i commit da li' in poi (il lavoro resta): `
+    + `git reset --soft ${primo}~1 && git add -A && git commit -m "lavoro senza il segreto". Poi il salvataggio spedisce.`;
+}
+
+/** Perché i commit fino a `rif` non possono partire, '' se possono: per chi non deve riscrivere la storia. */
+export function motivoNonSpedibile(root, rif = 'HEAD', opzioni = {}) {
+  const copie = copieDaSpedire(root, rif, opzioni);
+  if (copie.length) return avvisoSpedizione(copie);
+  const segreti = segretiDaSpedire(root, rif, opzioni);
+  return segreti.length ? avvisoSegreti(segreti) : '';
 }
 
 const citaShell = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
