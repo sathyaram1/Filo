@@ -208,8 +208,9 @@
 
     // Una parola nomina la voce che ne porta il nome, non quella che la cita: «il mouse» non è l'anteprima delle schede.
     function chiamate(voci, cosa) {
-      if (!cosa.some((p) => !DI_TUTTI.has(p))) return [];
       const inFila = (v) => v.titolo.some((_, i) => cosa.every((p, j) => v.titolo[i + j] && stessa(p, v.titolo[i + j])));
+      // Di sole parole comuni vale solo un titolo detto per intero («la tastiera su schermo»).
+      if (cosa.every((p) => DI_TUTTI.has(p))) return cosa.length > 1 ? voci.filter((v) => v.titolo.length === cosa.length && inFila(v)) : [];
       return voci.filter((v) => (cosa.length === 1
         ? v.testa.some((w) => stessa(cosa[0], w))
         : cosa.every((p) => v.tutte.some((w) => stessa(p, w))) && (cosa.some((p) => v.testa.some((w) => stessa(p, w))) || inFila(v))));
