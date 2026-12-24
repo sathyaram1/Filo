@@ -204,7 +204,7 @@ export function casiNominati(testo) {
   const pezzi = [...t.matchAll(/«([^«»]+)»|"([^"]+)"|“([^“”]+)”|`([^`]+)`/g)].map((m) => piano(m[1] || m[2] || m[3] || m[4])).filter((p) => p.length >= 4);
   return (titolo) => {
     const x = piano(titolo);
-    return x.length >= 4 && (contiene(t, x) || pezzi.some((p) => comincia(x, p)));
+    return (x.length >= 6 && contiene(t, x)) || pezzi.some((p) => comincia(x, p));
   };
 }
 
