@@ -173,7 +173,7 @@ test('una ricerca rifiutata dal motore arriva all\'Aiuto come non riuscita, col 
   const nota = () => page.evaluate(() => window.__note.filter((n) => n.includes('ricerca web')).pop() || '');
 
   await chiedi('come disdico l\'abbonamento?');
-  await expect.poll(nota, { timeout: 20_000 }).toMatch(/è non riuscita \(.*ha rifiutato la richiesta/);
+  await expect.poll(nota, { timeout: 20_000 }).toMatch(/: non riuscita \(.*ha rifiutato la richiesta/);
   expect(await nota()).not.toContain('nessun risultato');
   await expect(page.locator('.sn-sidebar-conv')).toContainText('ricerca web non riuscita: "come si disdice"');
 
