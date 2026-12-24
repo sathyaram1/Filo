@@ -70,13 +70,7 @@
     return false;
   }
 
-  const eEditor = (el) => el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA';
-  const tagDi = (el) => (eEditor(el) ? R.EDITOR : el.tagName.toLowerCase());
-
-  function tipoDi(el) {
-    return el.tagName === 'INPUT' ? String(el.getAttribute('type') || 'text').toLowerCase() : '';
-  }
-
+  const { eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto } = F;
   const { eRadice, radice: radiceEditor, testo: testoEditor, intervallo } = E;
   const pieno = (el) => /\S/.test(testoEditor(el));
   const valoreDi = (el) => (eEditor(el) ? testoEditor(el) : String(el.value || ''));
