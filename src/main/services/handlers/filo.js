@@ -515,7 +515,7 @@ module.exports = function register(on, ctx) {
     const fonti = Array.isArray(msg.fonti) ? msg.fonti.filter((x) => typeof x === 'string') : [];
     const l = correzioneDa(msg.testo);
     if (l.error) return l;
-    const com = await FiloMem.descriviRiga(msg.via);
+    const com = await FiloMem.descriviRiga(msg.via, { fonti });
     if (!l.testo) {
       const id = await FiloMem.hideLine(msg.via, { fonti });
       if (id) contatori()?.memoriaCorretta('quaderno', 'togli', com);
