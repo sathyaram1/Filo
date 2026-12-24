@@ -387,7 +387,7 @@ service cloud.firestore {
     // basta, e la pagina del Red Team deve poter dire «in pausa» a chiunque.
     match /config/redteam {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
       allow delete: if isAdmin() && aperto();
     }
 
@@ -396,12 +396,12 @@ service cloud.firestore {
     // illeggibile = in pausa. Lettura pubblica: dentro c'è un interruttore e basta.
     match /config/bacheca {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
       allow delete: if isAdmin() && aperto();
     }
     match /config/mazzi {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
       allow delete: if isAdmin() && aperto();
     }
 
