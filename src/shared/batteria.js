@@ -238,7 +238,7 @@
     if (schermo) {
       const nota = Number.isFinite(luminosita);
       const l = nota ? Math.max(0, Math.min(100, luminosita)) : LUMINOSITA_IGNOTA;
-      voci.push({ tipo: 'schermo', nome: 'Schermo', luminosita: nota ? l : null, watt: WATT.SCHERMO_MIN + (WATT.SCHERMO_PIENO - WATT.SCHERMO_MIN) * (l / 100) });
+      voci.push({ tipo: 'schermo', nome: 'Schermo', luminosita: nota ? l : null, watt: wattSchermo(l) });
     }
     voci.sort((a, b) => b.watt - a.watt);
     voci.push({ tipo: 'resto', nome: 'Tutto il resto', watt: WATT.FISSO });
