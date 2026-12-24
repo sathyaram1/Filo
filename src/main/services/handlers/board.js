@@ -342,7 +342,7 @@ module.exports = function register(on, ctx) {
   // L'owner riapre con la sua credenziale (admin nelle regole): è il gesto di chi i fix li chiude.
   // Il segnale per primo: le due scritture non sono atomiche, e col feedback per primo una caduta di rete lasciava
   // duplicati (#269). Se la creazione non va il segnale torna indietro, e l'id d'invio riusato evita il doppione.
-  async function riapriDaOwner(id, text, original) {
+  async function riapriDaOwner(id, text, original, voce) {
     const cr = await credenziali('riapertura');
     if (cr.esito) return cr.esito;
     if (cr.fallito) return esitoFallito(cr.fallito, id, RIAPERTURA_NON_PARTITA);
