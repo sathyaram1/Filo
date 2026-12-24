@@ -170,8 +170,8 @@
     const testo = document.createElement('span');
     testo.className = 'dash-sis-testo dash-altro-nome';
     el.append(icona, testo);
-    // #2396, #2400 — Bluetooth e Wi-Fi sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
-    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI }[v];
+    // #2396, #2400, #2406 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, volume: global.SN_DASH_VOLUME }[v];
     const apriVoce = () => (app ? app.apri() : apriBox(v, el));
     el.addEventListener('click', () => { contaVoce(v, 'clic'); apriVoce(); });
     el.addEventListener('contextmenu', (e) => {
