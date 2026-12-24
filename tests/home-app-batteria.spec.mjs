@@ -58,8 +58,16 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
       }),
       async modalita(m = null) { if (m) { modo = m; globalThis.__bat.modalita.push(m); } return { ok: true, attuale: modo, disponibili: ['risparmio', 'bilanciata', 'prestazioni'], comandabile: a.comandabile }; },
       async salute() { return a.salute; },
-      async chiudi(n) { globalThis.__bat.chiusi.push(n); if (!a.aperti) vivi.delete(typeof n === 'string' ? n : 'ms-teams'); return { ok: true, chiuso: !a.aperti }; },
-    });
+      async chiudi(n) { globalThis.__bat.chiusi.push(n); if (!a.aperti) vivi.delete(typeof n === 'string' ? n : 'ms-teams'); return { ok: true, chiuso: !a.aperti && !a.sfondo, ...(a.sfondo ? { sfondo: true } : {}) }; },
+    };
+    const M = globalThis.SN_BATTERIA_MAIN;
+    M._perProve.usaComputer(pc);
+    // Tre ore fa, a home chiusa: da lì si conta chi è rimasto fermo.
+    globalThis.__bat.sposta = -180 * MIN;
+    await M.livelloLetto(globalThis.__pc.batteria);
+    await new Promise((r) => setTimeout(r, 0));
+    globalThis.__bat.sposta = 0;
+    M._perProve.storia(a.senzaStoria ? [] : punti);
     globalThis.SN_BATTERIA_MAIN._perProve.usaModelloFinto(async (m) => { globalThis.__bat.consigli.push(JSON.stringify(m)); if (a.consiglio === null) throw new Error('giù'); return a.consiglio; });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
   }, { resto: RESTO, livello, inCarica, scheda, url, consiglio, aperti, comandabile, salute, parziale, misuraMs, pannello });
