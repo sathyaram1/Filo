@@ -25,7 +25,9 @@
     cmd: /%%?~?[A-Za-z](?!\w*%\{)|![\w]+!/,
   };
   const NOME_VARIABILE = { ps: /\$\{?[\w:]+\}?(?:\.\w+|\[\w+\])*/g, posix: /\$\{?\w+\}?|\{\}/g, cmd: /%%?~?[A-Za-z]/g };
-  const cambia = (parola, fam) => VALE[fam].test(fam === 'cmd' ? parola : parola.replace(/'[^']*'/g, ''));
+  const cambia = (parola, fam) => VALE[fam].test(fam === 'cmd' ? parola : parola.replace(/"[^"]*"|'[^']*'/g, (s) => (s[0] === '"' ? s : '')));
+  // Una stringa che lancia un comando; il solo valore di una variabile (`"$($r.StatusCode)"`) no.
+  const comandoDentro = (s, fam) => (fam === 'ps' ? s.replace(/\$\(\s*\$\w+(?:\.\w+|\[\d+\])*\s*\)/g, '').includes('$(') : fam === 'posix' && /\$\(|`/.test(s));
   const senza = (p, fam) => p.replace(fam === 'cmd' ? /"/g : /["']/g, '');
 
   const TOKEN = {
