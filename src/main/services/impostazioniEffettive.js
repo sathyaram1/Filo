@@ -498,7 +498,7 @@ try {
   Defaults.onChanged((dopo, prima) => {
     avvisaSeLaProntezzaCambia().catch(() => {});
     riportaSceltePerse().catch(() => {});
-    seguiPartenze().catch(() => {});
+    seguiPartenze(prima || {}, dopo || {}).catch(() => {});
     // La pagina Modelli ha già risposto con la copia in memoria: il dato nuovo arriva così (#1094).
     try { require('./broadcast').broadcastToFiloPages({ type: MSG.DEFAULT_MODELS_CHANGED }); } catch (_) {}
   });
