@@ -41,15 +41,7 @@ function haDisegnato(win) {
     };
     try { w.requestAnimationFrame(giro); } catch (_) {}
   };
-  const disegnatoAlle = (w) => {
-    const stato = visti.get(w);
-    if (!stato) return Infinity;
-    try {
-      const [voce] = w.performance.getEntriesByName('first-contentful-paint');
-      if (voce) stato.alle = Math.min(stato.alle, w.performance.timeOrigin + voce.startTime);
-    } catch (_) {}
-    return stato.alle;
-  };
+  const disegnatoAlle = (w) => visti.get(w)?.alle ?? Infinity;
   guarda(win);
   return {
     guarda,
