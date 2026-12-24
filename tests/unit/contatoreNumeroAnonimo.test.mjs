@@ -188,7 +188,7 @@ test('un contatore gonfiato di uno in uno torna ancora giù, fino al numero più
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900);
-  assert.equal(await FB.nextSeq(), 901);
+  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });
 
 test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo numero provato', async () => {
@@ -201,5 +201,5 @@ test('un contatore che manca rinasce oltre ogni numero in uso, non sul solo nume
   });
   await apriGestione(f);
   assert.equal(f.db.contatore, 900, 'dal solo numero provato i prossimi invii riprenderebbero numeri già dati');
-  assert.equal(await FB.nextSeq(), 901);
+  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 901);
 });
