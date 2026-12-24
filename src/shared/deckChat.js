@@ -115,17 +115,7 @@
     if (m.clearChat === true) out.clearChat = true;
     // Turno andato solo in parte: il tasto Riprova resta anche riaprendo la chat.
     if (m.retryable === true) out.retryable = true;
-    const cardIds = idList(m.cardIds);
-    if (cardIds.length) out.cardIds = cardIds;
-    // Le righe che il giudice non ha potuto guardare restano segnate anche riaprendo la chat (#382).
-    const unchecked = idList(m.uncheckedIds).filter((id) => cardIds.includes(id));
-    if (unchecked.length) out.uncheckedIds = unchecked;
-    const query = str(m.query);
-    if (query) out.query = query;
-    // Titolo e ordinamento della lista (#788) sono della lista come le sue carte: riaprendo la chat restano.
-    const title = str(m.title).replace(/\s+/g, ' ').trim();
-    if (title && cardIds.length) out.title = title;
-    if (cardIds.length && SORTS.includes(m.sort) && m.sort !== SORTS[0]) out.sort = m.sort;
+    Object.assign(out, listaDi(m));
     const qty = qtyMap(m.importQty);
     if (qty) out.importQty = qty;
     const cmd = str(m.importCommanderId);
