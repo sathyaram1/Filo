@@ -137,7 +137,8 @@ function fonte() {
 }
 
 // La finestra nascosta riceve i byte a pezzi, decodifica, e tiene i campioni: i WAV dei pezzi li dà uno alla volta.
-async function conDecodificatore(byte, lavoro) {
+async function conDecodificatore(byte, lavoro, signal = null) {
+  seFermata(signal);
   const { BrowserWindow } = require('electron');
   const win = new BrowserWindow({
     show: false, width: 64, height: 64, skipTaskbar: true, focusable: false,
