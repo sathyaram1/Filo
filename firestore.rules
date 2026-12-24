@@ -904,8 +904,8 @@ service cloud.firestore {
     // anche `email`/`name` dell'utente, così l'admin può risolvere email→uid e
     // listare gli iscritti. Resta client-authoritative per il saldo proprio.
     match /credits/{uid} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid && aperto();
       allow read: if isAdmin();
       allow write: if isAdmin() && aperto();
     }
