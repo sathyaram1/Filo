@@ -5,8 +5,9 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dentroIlRepo } from './lib/dentro-il-repo.mjs';
 import { espandiInclusioni } from './lib/role-text.mjs';
 import { cartellaDelServer } from './lib/ramo-server.mjs';
 import './lib/freno-letture.mjs';
@@ -880,8 +881,7 @@ export async function lanciaAgenti(voci, {
 export async function main(argv) {
   const [cmd] = argv;
   const cartella = resolve(opzione(argv, '--cartella') || CARTELLA_PREDEFINITA);
-  const dentro = relative(ROOT, cartella);
-  if (!dentro || (!dentro.startsWith('..') && !isAbsolute(dentro))) {
+  if (dentroIlRepo(cartella, ROOT)) {
     console.error('Le schede contengono il testo dei feedback: dentro il repo pubblico non le scrivo. Scegli una --cartella fuori.');
     return 1;
   }

@@ -15,3 +15,4 @@ qualcuno legge per percorso: `FEEDBACK-STATES.md`, `SPEC-DOMANDE.md`,
 - [`APP-PLATFORM-SPEC.md`](APP-PLATFORM-SPEC.md): la piattaforma delle app, i giochi dell'owner e degli utenti, le partite online.
 - [`DECK-BUILDER-SPEC.md`](DECK-BUILDER-SPEC.md): il costruttore di mazzi Commander.
 - [`proxy-per-tab-spec.md`](proxy-per-tab-spec.md): «Apri da un altro paese», il proxy per singola scheda.
+- [`filo-sul-telefono.md`](filo-sul-telefono.md): installare Filo per Android, aggiornarlo, dargli i permessi. È anche il testo della pagina da cui si scarica.
