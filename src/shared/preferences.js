@@ -845,7 +845,7 @@
       scrive: [`tabColor.${chiave}`],
       aiuto: () => {
         const m = metaColoreTab(chiave);
-        return m ? `numero ${m.min}-${m.max} (${m.label.toLowerCase()} del colore delle tab, predefinito ${m.def})` : 'numero';
+        return m ? `numero ${m.min}-${m.max} (${m.label.toLowerCase()} del colore delle tab, predefinito ${partenzaDi(`tabColor.${chiave}`)})` : 'numero';
       },
       build(v) {
         const m = metaColoreTab(chiave);
