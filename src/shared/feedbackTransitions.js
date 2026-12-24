@@ -21,7 +21,8 @@
   //              ogni azione di ownerActions (manageReview.js), sentinella in
   //              tests/unit/ownerActionsTransizioni.test.mjs; mai → done;
   //   'pipeline' filo-security (giudici + gate file);
-  //   'routine'  routine Claude via canale autenticato (iter di lavorazione).
+  //   'routine'  routine Claude via canale autenticato (iter di lavorazione);
+  //   'mittente' chi l'ha mandato, che lo ritira finché non è fuso (#1742): lo scrive il server, solo → archived.
   // Una coppia (from,to) assente = transizione ILLEGALE: il writer la rifiuta.
   const TRANSITIONS = {
     unlabeled: {
