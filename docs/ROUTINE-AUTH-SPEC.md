@@ -887,7 +887,8 @@ e la prova la dichiarava lui al server. Adesso:
   (#3836);
 - **gli esiti**: verde (o rosso anche su main da solo, o main già dentro il
   ramo, che non costa una corsa) → cancello e fusione sul main provato, come
-  sempre; rossi solo sulla fusione o conflitto → riallineamento. Una base che
+  sempre; conflitto → riallineamento; rossi solo sulla fusione → correttore
+  (#3304). Una base che
   non è più quella della fila (main mosso per un'altra strada, una precedente
   uscita) fa ripartire la prova nello stesso giro, senza contare un tentativo,
   e così main o punta mossi fra la lettura del giro e la fusione (#2940: un
