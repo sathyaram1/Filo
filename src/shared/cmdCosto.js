@@ -636,7 +636,7 @@
 
     // Codice lanciato dritto da un indirizzo (`deno run https://…`, `go run modulo@versione`): come installarlo da lì.
     const remoto = inst ? null : codiceDaIndirizzo(prog, parole);
-    if (remoto) d = peggiore(d, conFiducia(det, P.autoreDi(remoto) || 'ignoto', c, 'pacchetto'));
+    if (remoto) d = peggiore(d, conFiducia(det, autoreDa(remoto), c, 'pacchetto'));
 
     // Codice da fuori: un file scaricato, un progetto appena clonato. La prima volta per autore costa 4.
     if (!inst && ESEGUONO.has(det.motivo) && d.motivoCosto !== M.nelCestino && d.motivoCosto !== M.clona) {
