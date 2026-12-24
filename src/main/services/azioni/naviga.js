@@ -354,6 +354,13 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
     if (!t) r = { pageRead: `scheda ${numero}`, ok: false, errore: 'scheda', dettaglio: `nessuna scheda numero ${numero}`, testo: '' };
     else url = t.url || '';
   }
+  if (!r && siVero(action.commenti)) {
+    r = await tuttiICommenti(url, {
+      sender, segnale, domanda: action.domanda, origin: 'chat',
+      avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
+        fase ? `riassumo ${n} commenti` : totale ? 'commenti' : `${n} commenti`)),
+    });
+  }
   if (!r) r = await leggiPaginaDa(url, da, sender);
   return { executed: !!r.ok, kept: true, output: r };
 }
