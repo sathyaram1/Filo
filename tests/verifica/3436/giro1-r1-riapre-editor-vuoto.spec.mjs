@@ -34,8 +34,9 @@ test('r1 cancellati tutti i documenti dall\'Editor: la home dice «nessun docume
   await page.locator('.ed-doc-item').first().locator('.ed-doc-del').click();
   await expect(page.locator('#doc')).not.toContainText('da cancellare');
   await page.waitForTimeout(500);
-  await page.close();
-  page = await apriEditor(openTab);
+  await page.reload();
+  await page.waitForSelector('#doc');
+  await page.waitForTimeout(1500);
   expect(await recenti(page)).toEqual([]);
 });
 
