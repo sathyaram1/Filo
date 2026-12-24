@@ -153,7 +153,19 @@ try {
   $l = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Where-Object { $_.Active })
   if ($l.Count -gt 0) { Dice 'luminosita' ([string]$l[0].CurrentBrightness) }
 } catch {}
+try { Dice 'finestre' ([FiloFinestre.Finestre]::Elenco() -join ' ') } catch {}
 Dice 'processi' (ConvertTo-Json -Compress -Depth 3 -InputObject $voci.ToArray())
+`,
+      'bat-luminosita': PS_INIZIO + String.raw`$l = [string]$env:FILO_SIS_LUMINOSITA
+if ($l -notmatch '^[0-9]{1,3}$') { Dice 'errore' 'luce-non-comandabile'; exit 0 }
+try {
+  $m = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightnessMethods -ErrorAction Stop | Where-Object { $_.Active })
+  if ($m.Count -eq 0) { Dice 'errore' 'luce-non-comandabile'; exit 0 }
+  foreach ($x in $m) { $null = Invoke-CimMethod -InputObject $x -MethodName WmiSetBrightness -Arguments @{ Timeout = [uint32]1; Brightness = [byte]$l } -ErrorAction Stop }
+  Start-Sleep -Milliseconds 300
+  $d = @(Get-CimInstance -Namespace root/wmi -ClassName WmiMonitorBrightness -ErrorAction Stop | Where-Object { $_.Active })
+  Dice 'luminosita' ([string]$d[0].CurrentBrightness)
+} catch { Dice 'errore' 'luce-non-comandabile'; Dice 'dettaglio' $_.Exception.Message }
 `,
       'bat-modalita': PS_INIZIO + psCompila(CS_ENERGIA) + String.raw`$quale = [string]$env:FILO_SIS_MODALITA
 try {
