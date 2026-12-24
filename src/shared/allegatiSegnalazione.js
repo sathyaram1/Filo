@@ -85,7 +85,7 @@
     }
     for (const p of r.file) {
       if (inv && Array.isArray(inv.file) && inv.file.includes(p)) {
-        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.numeri);
+        const foto = (inv.foto || []).filter((f) => f.percorso === p).map((f) => f.candidate);
         voci.push({ id: `file:${p}`, tipo: 'file', percorso: p, nome: nomeDi(p), ...(foto.length ? { fotoDi: foto } : {}) });
       } else scartati.push(nomeDi(p));
     }
