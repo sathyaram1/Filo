@@ -1416,27 +1416,11 @@
     // se il broadcast `_spell:native` arrivato durante l'await sotto è già
     // pertinente a questa apertura del menu (altrimenti lo perdevamo).
     const openedAt = Date.now();
-    const target = realTarget(e);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    // window.getSelection() non vede la selezione dentro <input>/<textarea>:
-    // recuperiamola dal nodo stesso così Taglia/Copia compaiono nel menu.
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const contesto = detectContext(target, e.clientX, e.clientY);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers,
-    } = contesto;
-    let { editable } = contesto;
-    selInfo = selezioneSottoIlMouse(selInfo, e, { imgEl, linkEl, mediaEl });
-    const ospite = editable ? null : ospiteSigillato(target);
-    if (ospite) editable = true;
-    if (ospite) pasteContext = { kind: 'sigillato', el: ospite };
-    else if (editable) capturePasteContext(target);
-    else pasteContext = null;
+    const punto = leggiIlPunto(e);
+    const { selInfo, target } = punto;
     const clipboardHistory = await primaDelMenu(sito);
-    contaContesto(bandiereDelContesto({ selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, editable }));
-    const items = buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, sito, mouse: e,
-    });
+    contaContesto(bandiereDelContesto(punto));
+    const items = buildMenuItems({ ...punto, clipboardHistory, sito });
 
     // Slot riservato per la correzione ortografica nativa: nascosto finché
     // Electron non ci notifica via broadcast la parola misspelled e i
