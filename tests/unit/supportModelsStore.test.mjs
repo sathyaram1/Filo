@@ -16,7 +16,7 @@ const ROOT = join(__dirname, '..', '..');
 const { SLOTS, sanitizeRegistry, clampTimeoutMs } = require(join(ROOT, 'src', 'main', 'services', 'supportModelsStore.js'));
 
 test('SLOTS espone uno slot per ogni giudice del panel L2 + dinamico', () => {
-  for (const slot of ['judge1', 'judge2', 'judge3', 'judgeDynamic']) {
+  for (const slot of ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign']) {
     assert.ok(SLOTS.includes(slot), `manca lo slot ${slot}`);
   }
 });
