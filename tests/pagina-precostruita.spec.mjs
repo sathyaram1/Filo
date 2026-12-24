@@ -316,12 +316,34 @@ test('al buio la pagina sa di non essere vista e non suona; al clic parte tutto,
     await clic(page);
     const nuova = await davanti(app, '/prova');
     await expect.poll(() => nuova.evaluate(() => ({
-      suona: window.visto.suona, accesa: window.visto.accesa, solo: document.getElementById('solo').paused, ora: document.visibilityState,
+      suona: window.visto.suona, accesa: window.visto.accesa, solo: document.getElementById('solo').paused,
       buio: document.prerendering, ultimo: sessionStorage.getItem('ultimo'),
-    }))).toEqual({ suona: true, accesa: 1, solo: false, ora: 'visible', buio: false, ultimo: 'pere' });
+    }))).toEqual({ suona: true, accesa: 1, solo: false, buio: false, ultimo: 'pere' });
     await filoPronto(nuova);
-    expect(s.volte('/prova')).toBe(1);
+    expect(s.volteDavanti('/prova')).toBe(0);
   } finally { await s.chiudi(); }
+});
+
+// Playwright tiene visibile ogni pagina che aggancia: quello che il sito legge al buio si guarda senza di lui.
+test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibile appena è la scheda', async () => {
+  const s = await sito({ pagine: { '/uno': '<h1 id="arrivato">uno</h1><script>window.visto = document.visibilityState</script>' } });
+  const filo = await apriFiloSenzaPlaywright({ env: { FILO_PAGINA_PRONTA: '1', FILO_HIDE_WINDOW: '0' } });
+  try {
+    await prepara(filo);
+    await filo.evaluate(({ BrowserWindow }, url) => { BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(url); }, `${s.origin}/inizio`);
+    await expect.poll(() => filo.nelFrame(`${s.origin}/inizio`, 'document.documentElement.dataset.filoContentReady'), { timeout: 15_000 }).toBe('1');
+    const mouse = (type) => filo.evaluate(({ BrowserWindow }, type) => {
+      const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      tm.tabs.find((t) => t.id === tm.activeId).view.webContents.sendInputEvent({ type, x: 20, y: 10, button: 'left', clickCount: 1 });
+    }, type);
+    await mouse('mouseMove');
+    await pronta(filo, '/uno');
+    expect(await filo.nelFrame(`${s.origin}/uno`, '[visto, document.visibilityState]')).toEqual(['hidden', 'hidden']);
+    await mouse('mouseDown');
+    await mouse('mouseUp');
+    await expect.poll(async () => (await scheda(filo)).dove).toBe('/uno');
+    await expect.poll(() => filo.nelFrame(`${s.origin}/uno`, 'document.visibilityState')).toBe('visible');
+  } finally { await filo.chiudi(); await s.chiudi(); }
 });
 
 for (const [cosa, codice] of [
