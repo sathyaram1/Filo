@@ -333,8 +333,13 @@ function secondiDaPs(t) {
   return m ? Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3]) * 60 + Number(m[4].replace(',', '.')) : 0;
 }
 
+// «ASN:0x0-0x1e01e-"Google_Chrome": ASN:…», dalla prima davanti: su Mac l'ordine è dei programmi, non delle finestre.
+const nomeMac = (n) => String(n).replace(/[_\s]+/g, ' ').trim().toLowerCase();
+const davantiMac = (righe) => { const l = [...righe.join(' ').matchAll(/"([^"]+)"/g)].map((m) => nomeMac(m[1])); return l.length ? [...new Set(l)] : null; };
+
 function daMac(u, ora) {
   const processi = [];
+  const davanti = davantiMac(u.blocco('davanti') || []);
   for (const r of u.blocco('processi')) {
     const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(\S+)\s+(.+)$/.exec(r);
     if (!m) continue;
