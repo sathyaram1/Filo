@@ -616,49 +616,11 @@ async function setLavoriServer(on, idToken) {
 const CAP_KEYS = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.VERIFIER_CAP_KEYS) || ['cap3', 'cap2', 'cap1'];
 /** La forma di risposta coi bilanci tutti a `null`: un campo che nel documento non c'è resta vuoto. */
 function capsVuoti() {
-  const out = { fixInstructions: '', tettoVerifiche: null, costiTettoGiorno: null, googleSogliaGiorno: null, treAttesaMinuti: null };
-  for (const k of CAP_KEYS) out[k] = null;
+  const out = { fixInstructions: '', tettoVerifiche: null };
+  for (const k of [...CAP_KEYS, ...Object.keys(Limiti.FACOLTATIVI)]) out[k] = null;
   return out;
 }
 
-/**
- * I minuti che una priorità 3 fuori dall'ordine aspetta il manutentore (#2970), nell'intervallo di
- * SN_FB_TRANSITIONS.TRE_ATTESA; null se non è un numero. Assente sul server vale la partenza: lo dice la pagina.
- */
-function clampTreAttesa(n) {
-  const T = (globalThis.SN_FB_TRANSITIONS && globalThis.SN_FB_TRANSITIONS.TRE_ATTESA) || { min: 0, max: 1440 };
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || typeof n === 'boolean' || !Number.isFinite(v)) return null;
-  return Math.min(T.max, Math.max(T.min, v));
-}
-
-/** Il tetto giornaliero della spesa a consumo in dollari interi (#3116), nel suo intervallo; null se non è un numero. */
-function clampCostiTetto(n) {
-  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
-  const min = Number.isFinite(A.COSTI_TETTO_MIN) ? A.COSTI_TETTO_MIN : 1;
-  const max = Number.isFinite(A.COSTI_TETTO_MAX) ? A.COSTI_TETTO_MAX : 100000;
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
-
-/** La soglia del conto Google in euro al giorno (#2824), al centesimo e nel suo intervallo; null se non è un numero. */
-function clampGoogleSoglia(n) {
-  const { GOOGLE_SOGLIA_MIN: min, GOOGLE_SOGLIA_MAX: max } = globalThis.SN_CONST.AUTOMATION;
-  const v = Math.round(Number(n) * 100) / 100;
-  if (n === '' || n === null || n === undefined || typeof n === 'boolean' || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
-
-/** Il tetto totale delle verifiche nel suo intervallo, o null se non è un numero (#2338). */
-function clampTetto(n) {
-  // L'intervallo è quello che il server incorpora (verifierRound.js): un posto solo.
-  if (!globalThis.SN_VERIFIER_ROUND) require('../../shared/verifierRound.js');
-  const { TETTO_MIN: min, TETTO_MAX: max } = globalThis.SN_VERIFIER_ROUND;
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
 
 function automationRange() {
