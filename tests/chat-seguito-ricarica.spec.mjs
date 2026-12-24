@@ -59,7 +59,7 @@ test('ricaricata la pagina, il seguito con un\'immagine torna nella casella com\
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     await seguitoMentreLavora(page, 'seguito importante', { foto: true });
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
@@ -85,7 +85,7 @@ test('ricaricata la pagina, un seguito di sole parole torna nella casella e non 
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     const page = await newtabPage(app);
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     await seguitoMentreLavora(page, 'e anche il meteo');
     await page.reload();
     await page.waitForLoadState('domcontentloaded');
@@ -104,7 +104,7 @@ test('chiusa la scheda, il seguito resta nella conversazione dopo la risposta di
   try {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     const page = await openTab('filo://newtab/');
     await seguitoMentreLavora(page, 'seguito con la foto', { foto: true });
     const foto = await page.locator('.dash-bubble-attesa img.dash-bubble-img').getAttribute('src');
@@ -132,7 +132,7 @@ test('un seguito partito a turno finito non torna nella casella al ricaricamento
   try {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
     await configureModel(app);
-    await copione(app, [LENTO, { testo: 'Risposta al seguito.' }]);
+    await copione(app, [TRATTENUTO,{ testo: 'Risposta al seguito.' }]);
     const page = await openTab('filo://newtab/');
     // Con la foto il turno non lo legge: parte dalla pagina quando il turno finisce.
     await seguitoMentreLavora(page, 'seguito che parte dopo', { foto: true });
