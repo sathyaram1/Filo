@@ -298,8 +298,19 @@
         if (file) return { tipo: 'file', file, testo: f.testo };
       }
     }
-    if (cerca(pezzi[0], fam, c) && pezzi.slice(1).every((p) => accorcia(p, fam) || cerca(p, fam, c))) return { tipo: 'ricerca', file: '' };
+    if (cerca(pezzi[0], fam, c) && pezzi.slice(1).every((p) => accorcia(p, fam) || cerca(p, fam, c))) return { tipo: 'ricerca', file: '', testo: null };
     return null;
+  }
+
+  // Al modello un codice arriva come segnaposto (#1589): nel comando lo rimette il computer, e solo se il comando resta
+  // qui e il valore ci arriva intero, senza segni che la shell cambierebbe.
+  function riempito(comando, segnaposto, valore, perimetro) {
+    const pieno = String(comando).split(segnaposto).join(valore);
+    const l = comandoLocale(pieno, perimetro);
+    if (!l) return null;
+    const semplice = /^[\p{L}\p{N}][\p{L}\p{N} _-]*$/u.test(valore);
+    if (!semplice && (l.testo == null || !l.testo.includes(valore) || /[\\%]/.test(valore))) return null;
+    return pieno;
   }
 
   function azioneLocale(action, perimetro) {
