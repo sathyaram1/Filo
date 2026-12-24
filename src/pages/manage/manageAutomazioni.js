@@ -362,13 +362,15 @@
     //         a una critica (vuoto = il testo del server).
     // Li applica il SERVER quando registra la critica; chrome.storage.local è
     // solo una CACHE per mostrare subito un valore (e un ripiego offline).
-    // Nel range, o null se non è un numero (un campo vuoto non è uno zero).
-    function clampCap(n, min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX) {
-      if (n === '' || n === null || n === undefined) return null;
-      n = Math.round(Number(n));
+    // Nel range, o null se non è un numero (un campo vuoto non è uno zero). `decimali`: scritto anche con la virgola.
+    function clampCap(n, { min = AUTOMATION.CAP_MIN, max = AUTOMATION.CAP_MAX, decimali = 0 } = {}) {
+      if (n === null || n === undefined || !String(n).trim()) return null;
+      const perUno = 10 ** decimali;
+      n = Math.round(Number(decimali ? String(n).trim().replace(',', '.') : n) * perUno) / perUno;
       if (!Number.isFinite(n)) return null;
       return Math.min(max, Math.max(min, n));
     }
+    const scritto = (f, v) => (f.decimali ? String(v).replace('.', ',') : String(v));
 
     const CAPS_GET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_GET) || 'automation_caps_get';
     const CAPS_SET = (window.SN_MSG?.MSG?.AUTOMATION_CAPS_SET) || 'automation_caps_set';
