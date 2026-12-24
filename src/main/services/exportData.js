@@ -67,8 +67,8 @@ function pezziZip(entries) {
     cd.writeUInt16LE(0, 12);              // mod time
     cd.writeUInt16LE(0, 14);              // mod date
     cd.writeUInt32LE(crc, 16);
-    cd.writeUInt32LE(data.length, 20);
-    cd.writeUInt32LE(data.length, 24);
+    cd.writeUInt32LE(peso, 20);
+    cd.writeUInt32LE(peso, 24);
     cd.writeUInt16LE(nameBuf.length, 28);
     cd.writeUInt16LE(0, 30);              // extra len
     cd.writeUInt16LE(0, 32);              // comment len
