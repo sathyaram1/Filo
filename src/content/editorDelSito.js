@@ -65,14 +65,7 @@
   function intervallo(el, da, a) {
     const pezzi = [];
     testo(el, pezzi);
-    const nelNodo = (p, k) => {
-      const raw = p.nodo.nodeValue;
-      for (let i = 0, visti = 0; i < raw.length; i++) {
-        if (visti === k) return i;
-        if (raw[i] !== '\u200b' && raw[i] !== '\ufeff') visti++;
-      }
-      return raw.length;
-    };
+    const nelNodo = (p, k) => postoGrezzo(p.nodo.nodeValue, k);
     const i = pezzi.findIndex((p) => p.a > da);
     const f = pezzi.findIndex((p) => p.a >= a);
     if (i < 0) return null;
