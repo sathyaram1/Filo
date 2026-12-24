@@ -107,7 +107,13 @@ module.exports = function register(on, ctx) {
         if (installazione && st === 403) return POSTO_NON_ATTIVO;
       } catch (_) { /* la verifica non è riuscita: resta la frase generica */ }
     }
-    return { ok: false, error: generico };
+    return { ok: false, error: generico, ...(st === 429 || st >= 500 ? { riprovabile: true } : {}) };
+  }
+
+  async function inManutenzione(e, st = 404) {
+    const Man = globalThis.SN_MANUTENZIONE;
+    if (!Man || !(Man.eManutenzione(e) || ((st === 403 || st === 404) && await Man.attiva()))) return null;
+    return { ok: false, code: 'manutenzione', error: Man.FRASE };
   }
 
   function versioneRilasciata() {
