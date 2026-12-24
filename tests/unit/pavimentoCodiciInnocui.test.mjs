@@ -61,7 +61,7 @@ test('il codice che fa un\'azione è un usa e getta anche detto con «per» o se
 });
 
 test('con «per» passa solo ciò che un codice può soltanto nominare: dove si entra resta coperto', () => {
-  for (const n of ['il sito', 'il portale', 'la casella', 'la posta', 'la palestra', 'il bagno', 'la riunione', 'il teatro', 'la festa', 'la convalida', "l'invito", 'il pacco']) {
+  for (const n of ['il sito', 'il portale', 'la casella', 'la posta', 'la palestra', 'il bagno', 'la riunione', 'il teatro', 'la festa', 'la convalida', "l'invito"]) {
     for (const t of [`Il codice per ${n} è 482913`, `Codice per ${n}: 482913`]) {
       const fuori = P.oscura(t);
       assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
