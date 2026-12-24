@@ -3396,6 +3396,7 @@
     },
     // #2398 — cosa fa Filo quando l'utente accende cuffie o casse abbinate (per uno solo: computer(bluetooth), accensione).
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothAccesi'],
       aiuto: '"collega" | "chiedi" | "niente" (cuffie o casse abbinate appena accese; per una sola: computer(bluetooth) con accensione)',
       costo: 1,
