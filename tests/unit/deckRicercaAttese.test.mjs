@@ -14,7 +14,11 @@ require('../../src/main/services/deckOpinions.js');
 const S = globalThis.SN_DECK_OPINIONS_SVC;
 
 const carte = { a: { id: 'a', name: 'Sol Ring', type_line: 'Artifact', oracle_text: '{T}: Add {C}{C}.' } };
-const filtra = (handleAIRequest) => S.filterSearch({ criterion: 'artefatti', cardIds: ['a'], cards: carte, handleAIRequest });
+const filtra = (handleAIRequest, cards = carte) => {
+  const f = S.filterStream({ criterion: 'artefatti', handleAIRequest });
+  f.add(Object.values(cards));
+  return f.end();
+};
 
 test('un servizio occupato che fa già aspettare ogni chiamata non allunga le attese oltre quelle previste', async () => {
   const ora = Date.now;
