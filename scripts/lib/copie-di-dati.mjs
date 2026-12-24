@@ -602,8 +602,8 @@ fi
 
 const PRE_PUSH = `#!/bin/sh
 # ${SEGNO_PRE_PUSH}: su ogni strada che spinge, anche un git push a mano, accoda le spinte col biglietto di chi spinge (#1362)
-# e ferma una copia dei dati del server (#1108). Lo scrive scripts/lib/copie-di-dati.mjs; le spinte le accoda lo script
-# di chi l'ha installato, il controllo delle copie è quello della cartella che spedisce.
+# e ferma una copia dei dati del server (#1108) o un segreto (#3154). Lo scrive scripts/lib/copie-di-dati.mjs; le spinte le
+# accoda lo script di chi l'ha installato, il controllo è quello della cartella che spedisce.
 ${bloccoSpinte('app')}controllo="$radice/scripts/copie-in-scena.mjs"
 [ -f "$controllo" ] || controllo=${tra(RISERVA)}
 [ -f "$controllo" ] || exit 0
