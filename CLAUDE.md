@@ -257,13 +257,16 @@ anche di tre righe, applica **`.claude/skills/unslop/SKILL.md`**.
 ```bash
 npm install                # se manca il binario Electron: node node_modules/electron/install.js
 npm start
-npm run test:unit          # logica pura, ms, senza Electron (sul PC dell'owner solo i file che il ramo cambia: il resto lo prova GitHub al finish)
+npm run test:unit          # logica pura, senza Electron
 npm run test:smoke         # smoke headless con screenshot
-npm test                   # SUITE COMPLETA (tests/suite-misura.json): NON si lancia a mano (vedi § Verifica)
-npm run test:importanti    # vedi § Verifica
-npm run finish:check       # vedi § Verifica (sul PC dell'owner gli spec arrivati da main li prova GitHub)
+npm test                   # SUITE COMPLETA: NON si lancia a mano
+npm run test:importanti    # vedi § Verifica, come finish:check
+npm run finish:check
 npm run test:shoot         # cattura visiva della finestra reale
 ```
+
+Sul PC dell'owner `test:unit` corre solo i file che il ramo cambia, e gli spec
+arrivati da main non girano: il resto lo prova GitHub al finish.
 
 - **La macchina dell'owner** ha lo schermo al 125% (`FILO_TEST_SCALE=1.25` per
   rivedere i suoi rossi) e lo spazio nel nome utente: le cartelle temporanee dei
