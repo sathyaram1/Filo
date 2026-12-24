@@ -15,6 +15,7 @@ const RITOCCHI_MAX = 8;
 const RITOCCHI_QUIETE_MAX = 3;
 const RITOCCHI_MS = 10000;
 const UGUALI = 0.006;
+const TREMOLIO_PX = 5;
 
 // Il nome con cui Chromium elenca un'uscita contro quello del sistema: può aggiungere «(1234:abcd)» dell'USB o «(Bluetooth)».
 const piega = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
