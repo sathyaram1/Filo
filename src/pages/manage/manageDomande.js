@@ -111,6 +111,12 @@
   const fontiChieste = new Map();
   const avvisi = new Map();
   const inCorso = new Set();
+  const inAttesa = window.SN_MG_DOMANDE_IN_ATTESA.crea({
+    chiedi, avvisi, scriviBozza,
+    bozza: (id) => bozze.get(id) || '',
+    partita: (id) => { if (aperta && aperta.ids.includes(id)) tieni = id; carica(); },
+    ridisegna: () => cambia(),
+  });
   let conferma = null;
   const ascoltatori = [];
   const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, soloNonFidate: null, impostaSoloNonFidate: null };
