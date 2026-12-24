@@ -54,7 +54,7 @@ test('un file finto dalla chat, dopo una pagina letta', async ({ app, testServer
   const page = await home(app);
   await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
   const dir = cartellaInCasa('filo-g3b-');
-  const strano = '🎉 <b>ciao</b> & x .txt';
+  const strano = '🎉 <b>ciao & x .txt';
   const lungo = `${'relazione-lunghissima-'.repeat(10)}.txt`;
   writeFileSync(join(dir, strano), 'a');
   writeFileSync(join(dir, lungo), 'a');
