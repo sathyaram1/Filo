@@ -60,7 +60,7 @@ test('di un tasto si dice solo che era un tasto', () => {
 test('dell\'indirizzo escono il sito e le parole che dicono dove si va', () => {
   const u = indirizzoPerModello;
   assert.equal(u('https://pay.negozio.it/checkout/cs_live_a1B2c3D4e5F6g7H8i9J0?email=mario@rossi.it&utm_source=banner&utm_campaign=mario'),
-    'https://pay.negozio.it/checkout/…?email=…&utm_source=banner&utm_campaign=…'.replace('utm_campaign', 'utm_campaign'));
+    'https://pay.negozio.it/checkout/…?email=…&utm_source=banner&utm_campaign=…');
   assert.equal(u('https://www.facebook.com/sharer/shareArticle.php?u=https%3A%2F%2Fpagina.it%2Fx', { pagina: 'https://www.pagina.it/x' }),
     'https://www.facebook.com/sharer/shareArticle.php?u=(il sito della pagina)');
   assert.equal(u('https://x.it/offerte/208/900.html', { detto: ['Peugeot 208'] }), 'https://x.it/offerte/208/#.html');
