@@ -497,6 +497,19 @@ test('una finestra vuota portata dopo su un sito voluto ci arriva, col legame al
   expect((await domande(app)).length).toBe(1);
 });
 
+test('una finestra già comparsa e usata dall\'utente è una scheda come le altre: dove va dopo non si giudica', async ({ app, openTab, testServer }) => {
+  await modello(app, 'pubblicita');
+  const meta = su(testServer.html('<title>META</title>'), NEGOZIO);
+  const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px">Apri</button><script>document.getElementById('b').onclick=function(){
+    var w=window.open('');w.document.write('<title>MODULO</title><button id="v" style="width:300px;height:200px" onclick="setTimeout(function(){location.href=\\'${meta}\\'},300)">vai</button>');w.document.close()}</script>`, { pubblico: true }));
+  await page.click('#b');
+  let modulo = null;
+  await expect.poll(async () => { for (const w of app.windows()) if (await w.title().catch(() => '') === 'MODULO') modulo = w; return !!modulo; }, { timeout: 8000 }).toBe(true);
+  await modulo.click('#v');
+  await expect.poll(() => aperte(app, meta), { timeout: 8000 }).toBe(1);
+  expect(await domande(app)).toEqual([]);
+});
+
 // Un accesso apre una finestrella vera; quella che lei apre con un clic segue le stesse regole di una scheda.
 async function dallaFinestrella(app, openTab, testServer, meta) {
   const login = `${testServer.html(PULSANTE(meta), { pubblico: true })}?client_id=prova&redirect_uri=http%3A%2F%2Fsito.example%2Fcb`;
