@@ -975,7 +975,8 @@
     const mana = card ? manaHtml(card.manaCost) : '';
     const added = inDeck(id);
     const q = Number(qty) > 1 ? Number(qty) : 0;
-    const flag = unchecked ? '<span class="dk-row-flag" title="Non controllata: potrebbe non c\'entrare">?</span>' : '';
+    const flag = scartata ? '<span class="dk-row-flag" title="Tolta da Filo: non rispetta la richiesta">scartata</span>'
+      : unchecked ? '<span class="dk-row-flag" title="Non controllata: potrebbe non c\'entrare">?</span>' : '';
     const addBtn = id === current.commander
       ? `<button class="dk-add" data-add="${esc(id)}" data-in="cmd" aria-disabled="true"
                 title="È il commander del mazzo" aria-label="${esc(name)} è il commander del mazzo">✓</button>`
