@@ -60,7 +60,7 @@
   // ── Nella copia nascosta ──────────────────────────────────────────────────────────────────────────────────────────
   const VERBO = /\b(mostra|vedi|visualizza|carica|leggi|espandi|altr[ieo]|show|view|load|more|see|read|expand|ver|cargar|más|mostrar|voir|afficher|charger|plus|weitere|mehr|anzeigen|laden)\b/i;
   const COSA = /comment|repl(y|ies)|rispost|répons|respuest|comentario|kommentar|antwort/i;
-  const SOLO_ALTRI = /^\W*(mostra|vedi|visualizza|carica|show|view|load|see|ver|cargar|mostrar|voir|afficher|charger)?\s*(gli |le |la |los |las )?(altr[ie]|more|más|plus|mehr( anzeigen| laden)?)( \d+)?\W*$/i;
+  const SOLO_ALTRI = /^\W*(mostra|vedi|visualizza|carica|show|view|load|see|ver|cargar|mostrar|voir|afficher|charger)?\s*(gli |le |la |los |las )?(altr[ieo]|more|más|plus|mehr( anzeigen| laden)?)( \d+)?\W*$/i;
   // Nella copia ci possono essere gli accessi dell'utente: si apre soltanto, non si scrive, non si vota, non si segnala.
   const VIETATO = /\b(scriv|aggiung|lasci|pubblic|invi[ao]|modific|elimin|cancell|segnal|nascond|chiud|condivid|blocc|abbon|iscriv|acced|registr|ordin|write|add|post a|leave|submit|send|edit|delete|remove|report|hide|collapse|close|share|block|subscribe|sign|log ?in|sort|join|follow|meno\b|less\b|escrib|añad|ocult|denunci|ajout|masquer|signaler)/i;
 
