@@ -91,7 +91,7 @@ async function modelli(app, { url = '', cerca }) {
         onDelta(text);
         return { ...base, text };
       }
-      const c = { id: 'c1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url, commenti: true, domanda: DOMANDA }) };
+      const c = { id: 'c1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url, commenti: true }) };
       if (onToolCall) onToolCall({ id: c.id, name: c.name });
       return { ...base, text: '', toolCalls: [c], finishReason: 'tool_calls' };
     };
