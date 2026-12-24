@@ -50,20 +50,25 @@ function quando(iso) {
 
 /** Titolo, testo della carta, testo della barra e la pagina del tasto, per la causa. */
 function testi(stato) {
-  const credito = stato.causa === 'credit';
-  const attesa = stato.inAttesa === 1 ? 'una segnalazione aspetta' : `${stato.inAttesa || 'le'} segnalazioni aspettano`;
-  const fai = credito
-    ? 'Ricarica il credito della chiave dei giudici, poi in Gestione premi «Ri-valuta i non filtrati».'
-    : 'Reimposta la chiave in Automazioni, fra i Modelli di supporto, poi in Gestione premi «Ri-valuta i non filtrati».';
-  const titolo = credito ? 'I giudici sono senza credito' : 'La chiave dei giudici viene rifiutata';
+  const { titolo, fai, apri, etichetta } = COSA[stato.causa];
+  const attesa = stato.inAttesa === 1 ? 'una segnalazione aspetta' : `${stato.inAttesa} segnalazioni aspettano`;
+  // Il primo rifiuto può arrivare da una chiamata che non è un giudizio: nessuna segnalazione aspetta ancora.
+  const effetto = stato.inAttesa ? `${attesa} il giudizio e le routine non ricevono lavoro nuovo` : 'i modelli del server non rispondono';
   return {
     titolo,
     // La cosa da fare per prima: la carta della home taglia le righe in fondo.
-    testo: `${fai} Dal ${quando(stato.da)}, ${attesa} il giudizio e le routine non ricevono lavoro nuovo.`,
+    testo: `${fai} Dal ${quando(stato.da)}, ${effetto}.`,
     barra: `${titolo}: le segnalazioni nuove non vengono giudicate. ${fai}`,
-    apri: credito ? 'filo://manage/manage.html#rivaluta' : 'filo://manage/manage.html#automation',
-    etichetta: credito ? 'Apri Ri-valuta' : 'Apri Automazioni',
+    apri,
+    etichetta,
   };
+}
+
+/** Il segno di ciò che la barra ha già detto: l'episodio, e per i soldi anche il giorno di chi guarda. PURA. */
+function segnoDetto(stato, adesso) {
+  if (!OGNI_GIORNO.has(stato.causa)) return stato.da;
+  const d = new Date(adesso);
+  return `${stato.da}|${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
 /**
