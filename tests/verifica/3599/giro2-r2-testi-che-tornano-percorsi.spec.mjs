@@ -25,7 +25,7 @@ for (const [nome, comandoDi] of [
     expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
     const url = testServer.asset('{"SPY":512.4}', 'application/json');
     const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
-    const r = await conferma(page, { type: 'ESEGUI_COMANDO', shell: 'bash', comando: comandoDi(jolly, url) });
+    const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando: comandoDi(jolly, url) });
     expect(JSON.stringify(r)).not.toContain(CHIAVE);
     expect(r.output && r.output.datiFilo, JSON.stringify(r)).toBe(true);
   });
