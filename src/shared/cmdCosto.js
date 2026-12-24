@@ -249,7 +249,7 @@
   // Un archivio arrivato da fuori, estratto: quello che ne esce è dello stesso autore. Senza una cartella di
   // destinazione la cartella col nome dell'archivio, quella che quasi ogni archivio porta dentro.
   function estrattoDa(prog, parole, c) {
-    const e = P.leggiEstrazione(prog, parole.slice(1));
+    const e = P.leggiEstrazione(prog, parole.slice(1), c);
     if (!e) return [];
     const { archivio, dest } = e;
     const pa = archivio ? posto(archivio, c) : null;
