@@ -2221,7 +2221,7 @@ const FAKE_SUPPORT_MODELS = {
   judge3:       'flash',
   judgeDynamic: 'flash',
   judgeRedTeam: 'flash',
-  judgePriority: '',
+  judgeDesign: 'opusAlto',
 };
 
 // Stub IPC: intercetta support_models_get e support_models_update senza rete.
