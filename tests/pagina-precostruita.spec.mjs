@@ -125,7 +125,7 @@ async function clicMisurato(app, page, sel) {
     vecchia.webContents.sendInputEvent({ type: 'mouseDown', ...punto });
     // Quanto un dito tiene giù il tasto.
     await new Promise((ok) => setTimeout(ok, 80));
-    const t0 = performance.now(); mono = Number(process.hrtime.bigint() / 1000n); console.log('MONO', mono);
+    const t0 = performance.now();
     vecchia.webContents.sendInputEvent({ type: 'mouseUp', ...punto });
     while (w.contentView.children.includes(vecchia)) {
       if (performance.now() - t0 > 10_000) return -1;
