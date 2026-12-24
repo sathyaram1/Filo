@@ -82,9 +82,11 @@ function qualcosaInVista(win) {
     if (!(w > 0.5 && h > 0.5)) return false;
     if (cs.pointerEvents === 'none') return true;
     const radice = el.getRootNode();
+    // Una forma sottile si colpisce di rado: per lei vale il disegno che la contiene.
+    const disegno = el.ownerSVGElement && el.closest('svg:not(svg svg)');
     return PUNTI.some((fx) => PUNTI.some((fy) => {
       const pila = radice.elementsFromPoint(l + w * fx, t + h * fy);
-      const mio = pila.indexOf(el);
+      const mio = pila.findIndex((x) => x === el || x === disegno);
       return mio >= 0 && !pila.slice(0, mio).some((x) => {
         const s = stile(x);
         const c = colore(s.backgroundColor);
