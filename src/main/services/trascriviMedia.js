@@ -342,7 +342,7 @@ async function dalloStreamingPerLaChat(url, wc = null, signal = null) {
   if (s) return { sottotitoli: s };
   await require('./chiamateModello').controllaTrascrizione();
   try {
-    return { byte: await audioDalloStreaming(url, { wc }), da: wc ? 'scheda' : 'indirizzo' };
+    return { byte: await audioDalloStreaming(url, { wc, signal }), da: wc ? 'scheda' : 'indirizzo' };
   } catch (e) {
     if (!e || e.code !== 'MEDIA_STREAMING') throw e;
     return {
