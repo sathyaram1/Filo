@@ -52,7 +52,7 @@ function giroDellaChat(messaggi) {
   if (stato.porta && !/disegnami [^"\n]+$/.test(ultimo)) {
     return { tool_calls: [{ index: 0, id: `s${Date.now()}`, type: 'function', function: { name: 'scheda', arguments: JSON.stringify({ azione: 'apri', url: `https://esempio.invalid/?n=${stato.porta}` }) } }] };
   }
-  const chiesti = ((/disegnami ([^"\n]+)/.exec(ultimo) || [])[1] || 'un gatto').split(' + ').map((d) => [d, '16:9']);
+  const chiesti = ((/disegnami ([^"\n]+)/.exec(ultimo) || [])[1] || 'un gatto').split(' + ').map((d) => [stato.porta ? `${d} con scritto ${stato.porta}` : d, '16:9']);
   return { tool_calls: (elencati.length ? elencati : chiesti).map(([descrizione, proporzioni], index) => ({
     index, id: `c${index}${Date.now()}`, type: 'function', function: { name: 'web', arguments: JSON.stringify({ azione: 'disegna', descrizione, proporzioni }) },
   })) };
