@@ -112,7 +112,7 @@ test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e princi
   const interventi = {
     ok: true, giorni: 7, approvazioni: [], feedback: [], gesti: [],
     risposte: [
-      { id: 'D-231', tipo: 'domanda', azione: 'riprendi', da: 'owner', il, numero: '2988', origine: 'giri_finiti', ruolo: 'server', consigliata: true, principi: 2 },
+      { id: 'D-231', tipo: 'domanda', azione: 'riprendi', da: 'owner', il, numero: '2988', origine: 'giri_finiti', ruolo: 'server', consigliata: true, principi: 2, versoOwner: ['dati', 'non_fidata'] },
       { id: 'D-305', tipo: 'domanda', azione: 'archivia', da: 'owner', il, numero: '3001.1', origine: 'rilievo', ruolo: 'verifier', consigliata: false, principi: 0 },
       { id: 'D-310', tipo: 'da_fare', azione: 'riprendi', da: 'owner', il, numero: '3002', origine: 'da_fare', ruolo: 'fixer', consigliata: null, principi: null },
     ],
