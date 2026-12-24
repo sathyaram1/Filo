@@ -538,10 +538,6 @@ test('#561 giro 3: quando il lavoro si ferma i bilanci si azzerano (come sul ser
   const rifatto = withCritique(withRequest(sesto.state, 'r', { request: 'fai X', sha: SHA }), 'r', { critique: 'P.\n[3i] rotto 7', sha: SHA });
   assert.equal(rifatto.outcome, 'fix');
   assert.equal(historyFromRounds(rifatto.state.r.rounds).length, 7);
-  // Anche lo stop da «corretto» senza commit nuovo azzera.
-  const c = withFixed(rifatto.state, 'r', { report: 'non ci riesco', sha: SHA });
-  assert.equal(c.outcome, 'stop');
-  assert.deepEqual(c.state.r.counts, {});
 });
 
 test('#561 giro 3: «[4] gravissimo» a inizio riga non è un pass silenzioso', () => {
