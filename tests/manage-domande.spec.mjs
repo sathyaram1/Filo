@@ -371,6 +371,22 @@ test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata co
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"] .mg-dq-esito')).toHaveText('Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.');
 });
 
+// #3478: con un principio già scritto, o su un rilievo della verifica, risponde il manutentore: l'owner la ritrova in archivio.
+test('una domanda passata al manutentore non è da rispondere, e in archivio dice chi l’ha presa e perché', async ({ openTab }) => {
+  const page = await openTab(MANAGE);
+  const passata = domanda(24, {
+    stato: 'chiusa', titolo: 'Barra della scheda larga o stretta?', esito: { ok: true, smistata: 'manutentore' },
+    turni: [{ ora: 1, chi: 'routine:smistamento', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
+  });
+  await apriDomande(page, [passata, IMPORTANTE]);
+  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
+  const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
+  await expect(dq.locator('.mg-dq-esito')).toHaveText('Non toccava a te: l’ha presa il manutentore.');
+  await dq.screenshot({ path: 'tests/.shots/manage-domande-manutentore.png' });
+});
+
 // #1928: lo smistamento chiude un doppione sulla domanda viva che chiede la stessa scelta; l'archivio dice quale, e ci porta.
 test('una domanda chiusa come doppione dice di quale e il collegamento apre quella da rispondere', async ({ openTab }) => {
   const page = await openTab(MANAGE);
