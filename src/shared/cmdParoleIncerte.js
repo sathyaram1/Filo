@@ -75,8 +75,8 @@
       if (fam === 'posix') return /[$*?[]/.test(fuori.replace(/\[\]([^\]]*)$/, '$1')) || /\$(?:[@*]|\{!?\w*[@*])|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
       // `%C3%A9` in un indirizzo è una lettera accentata, non una variabile.
       if (fam === 'cmd') return /%(?![0-9A-F]{2}%)[A-Za-z_][^%\s"]*%|!\w+!/.test(p) || (cicloCmd && /%%?~?[A-Za-z]/.test(p));
-      // `https://x.y/a,b` arriva in due parole, e nessuna è un'opzione.
-      if (/^https?:/i.test(p) ? /,(?![\w.:/])/.test(p) : fuori.includes(',')) return true;
+      // `https://x.y/a,b` arriva in due parole: la seconda non è un'opzione né un percorso.
+      if (!valore && /^https?:/i.test(p) ? /,(?!\w[\w.%=&,-]*$)/.test(p) : fuori.includes(',')) return true;
       return /^@/.test(p) || (/^\$/.test(p) && !/[\\/]/.test(p))
         || (conVirgolette && (deciseQui ? p : p.replace(/\$env:\w+/gi, '')).replace(/'[^']*'/g, '').includes('$'));
     };
