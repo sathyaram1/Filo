@@ -86,7 +86,13 @@ export function righeCosti(r) {
   else if (!rs.length) righe.push(`Costo di un risveglio: ${TRATTINO} (nessun biglietto del manutentore negli ultimi 7 giorni).`);
   else {
     righe.push('Costo di un risveglio, ultimi 7 giorni, per motivo:');
-    for (const v of rs) righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+    for (const v of rs) {
+      righe.push(`- ${pulito(v.motivo)}: ${v.n} accensioni, media ${soldi(v.usdMedio)}, mediana ${soldi(v.usdMediana)}`);
+      // Un'accensione con più tipi di segnale conta in ognuno (#3501): `soli` sono quelle di quel tipo e basta.
+      for (const t of Array.isArray(v.perTipo) ? v.perTipo : []) {
+        righe.push(`    ${t.tipo ? pulito(t.tipo) : 'tipo non registrato (prima del conto per tipo)'}: ${t.n}${t.tipo ? ` (${t.soli} da solo)` : ''}, media ${soldi(t.usdMedio)}, mediana ${soldi(t.usdMediana)}`);
+      }
+    }
   }
   return righe;
 }
