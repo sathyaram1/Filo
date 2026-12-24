@@ -171,11 +171,7 @@ dice uscita spostata
       'bt-uscita': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 N="$FILO_SIS_NOME"
 case "$I" in ` + MAC_DARWIN + String.raw`) ;; *) dice errore indirizzo; exit 0 ;; esac
-A=
-for c in "$(command -v SwitchAudioSource 2>/dev/null)" /opt/homebrew/bin/SwitchAudioSource /usr/local/bin/SwitchAudioSource; do
-  if [ -n "$c" ] && [ -x "$c" ]; then A=$c; break; fi
-done
-[ -n "$A" ] || { dice errore manca-switchaudio; exit 0; }
+` + MAC_TROVA + String.raw`[ -n "$A" ] || { dice errore manca-switchaudio; exit 0; }
 [ -n "$N" ] || { dice errore nessuna-uscita; exit 0; }
 n=0
 while [ $n -lt 16 ]; do
