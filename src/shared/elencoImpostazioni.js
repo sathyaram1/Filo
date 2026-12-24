@@ -350,11 +350,26 @@
 
   const scritto = (n) => String(n).replace('.', ',');
 
+  // Cosa vale quando non c'è scritto niente, dove «niente» direbbe il falso.
+  const VUOTE = Object.freeze({
+    themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', bluetoothAccesiPer: 'come per gli altri dispositivi',
+    'autonomia.manopole': 'come dice il livello', 'autonomia.fonti': 'come dice il livello',
+    'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
+    contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
+  });
+  const vuoto = (x) => x == null || x === '' || (typeof x === 'object' && Object.values(x).every(vuoto));
+
   function leggibile(percorso, valore) {
     const v = voce(percorso);
     if (v && v.tipo === 'siti') return Array.isArray(valore) && valore.length ? valore.join(', ') : 'nessuno';
+    if (percorso === 'autonomia.livello' && global.SN_AUTONOMIA) return global.SN_AUTONOMIA.infoLivello(valore).nome;
     const K = global.SN_CAMBI;
-    return K && K.voce(percorso) ? String(K.valore(percorso, valore)) : scritto(valore);
+    const c = K && K.voce(percorso);
+    if (c && (c.valore || c.valori)) return String(K.valore(percorso, valore));
+    if (vuoto(valore)) return VUOTE[percorso] || 'niente';
+    if (Array.isArray(valore)) return valore.map(c && c.leggibile ? c.leggibile : (x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', ');
+    if (typeof valore === 'object') return `${Object.keys(valore).length} voci`;
+    return c ? String(K.valore(percorso, valore)) : scritto(valore);
   }
 
   global.SN_ELENCO_IMPOSTAZIONI = {
