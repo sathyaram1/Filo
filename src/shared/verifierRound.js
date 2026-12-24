@@ -1,26 +1,6 @@
 // Il giro di verifica, la parte PURA (#561). Il server la incorpora al deploy (bake-shared di filo-security): un
 // cambio qui arriva su main solo insieme a un lavoro server che ne porta il generato.
-//
-// COSA C'È QUI
-//   Le regole con cui un giro di verifica decide cosa succede ai rilievi:
-//   quali si correggono subito (e da quale bilancio si paga il giro), quali
-//   finiscono nel feedback derivato, e quando il lavoro si ferma e passa
-//   all'owner. Più il formato con cui il verificatore scrive la critica
-//   (`[livello+sede] testo`: `[2i]`, `[1i?]`, `[2i?!]`, e `[e]` senza livello
-//   per un esterno, una riga per rilievo) e il suo parser. Decidono gli
-//   interni, gli esterni escono a parte.
-//   In fondo il motivo del correttore e il giro dopo un riallineamento.
-//
-// PERCHÉ È CONDIVISO
-//   Le stesse regole girano in TRE posti: sul server (filo-security, che le
-//   incorpora al deploy con bake-shared, come le transizioni), nello strumento
-//   delle routine (`scripts/dispatch.mjs`, che le usa per lo specchio locale
-//   dello stato) e nella verifica locale (`scripts/verify-local.mjs`). Una
-//   copia sola, o la dashboard mostra una regola e il server ne applica
-//   un'altra.
-//
-// PURO: niente Firestore, niente rete, niente I/O. Convenzione IIFE del repo:
-// si registra su globalThis come SN_VERIFIER_ROUND.
+// La stessa copia la usano server, dispatch.mjs e verify-local.mjs: formato e lettore della critica, bilanci, consegna.
 
 (function (global) {
   'use strict';
