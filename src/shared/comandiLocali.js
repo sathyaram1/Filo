@@ -105,7 +105,9 @@
 
   function sincronizzata(r, c, perimetro) {
     const P = parti();
-    if (r.segs.some((s) => SINCRONIZZATE.test(P.nomeNorm(s)))) return true;
+    // Il nome dell'utente non è una cartella che si copia altrove.
+    const nomi = c.home && P.dentroCasa(r, c) ? r.segs.slice(c.home.segs.length) : r.segs;
+    if (nomi.some((s) => SINCRONIZZATE.test(P.nomeNorm(s)))) return true;
     for (const x of Array.isArray(perimetro.sincronizzate) ? perimetro.sincronizzate : []) {
       const y = P.dove(String(x || ''), c);
       if (y && typeof y === 'object' && y.radice === r.radice && y.segs.length && y.segs.every((s, i) => P.nomeNorm(s) === P.nomeNorm(r.segs[i] || ''))) return true;
