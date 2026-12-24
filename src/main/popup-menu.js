@@ -11,7 +11,12 @@ const { collegaScorciatoie } = require('./shortcuts');
 
 const INDIRIZZO = 'filo://shell/menu.html';
 const DIARIO = globalThis.__diarioMenu = [];
-const nota = (che, pila) => { DIARIO.push(`${Date.now() % 1e6} ${che}${pila ? ' @ ' + new Error().stack.split('\n').slice(2, 8).map((x) => x.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ') : ''}`); if (DIARIO.length > 60) DIARIO.shift(); };
+const nota = (che, pila) => { DIARIO.push(`${Date.now() % 1e6} ${che}${pila ? ' @ ' + new Error().stack.split('\n').slice(2, 8).map((x) => x.trim().replace(/^at /, '').replace(/\(.*[\\/]/, '(')).join(' < ') : ''}`); if (DIARIO.length > 160) DIARIO.shift(); };
+require('electron').app.on('web-contents-created', (_e, wc) => {
+  const u = () => { try { return `${wc.id}:${wc.getURL().slice(0, 50)}`; } catch (_) { return '?'; } };
+  for (const ev of ['focus', 'did-start-loading', 'did-finish-load', 'did-navigate', 'destroyed']) wc.on(ev, () => nota(`${ev} ${u()}`));
+  const f = wc.focus.bind(wc); wc.focus = () => { nota(`wc.focus() ${u()}`, true); f(); };
+});
 const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;

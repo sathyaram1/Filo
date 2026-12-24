@@ -156,6 +156,37 @@ async function unaRipetizione(scenario, modello, radiceApp) {
     throw appesa ? new Error(appesa) : e;
   } finally {
     clearTimeout(tetto);
+    if (ctx.app && !globalThis.__sondato) { globalThis.__sondato = true; try { console.log('[banco] sonda: ' + JSON.stringify(await ctx.app.evaluate(async ({ app: x, BrowserWindow, WebContentsView, webContents }) => {
+      const R = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`);
+      const M = R('./src/main/popup-menu.js');
+      const m = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      const aspetta = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+      const chi = () => `${BrowserWindow.getFocusedWindow()?.webContents.getURL()} | ${webContents.getFocusedWebContents()?.getURL()}`;
+      const prova = async (nome, fn) => {
+        m.focus(); await aspetta(400);
+        M.showPopupMenu(m, [{ label: 'Voce', action: 'p' }], 40, 40, () => {});
+        await aspetta(800);
+        const prima = chi(); await fn(); await aspetta(600);
+        const r = [nome, prima, chi(), !!M.menuAperto(m)];
+        M.chiudiMenu(m); await aspetta(300); return r;
+      };
+      const out = [await prova('niente', async () => {})];
+      for (const f of [true, false]) for (const v of [true, false]) {
+        let w; out.push(await prova(`vista fuoco=${f} visibile=${v}`, async () => {
+          w = new WebContentsView({ webPreferences: { focusOnNavigation: f } });
+          w.setBounds({ x: 0, y: 100, width: 500, height: 400 }); w.setVisible(v); m.contentView.addChildView(w);
+          await w.webContents.loadURL('data:text/html,<title>nuova</title>ciao');
+        }));
+        out.push(await prova(`tolta fuoco=${f} visibile=${v}`, async () => { m.contentView.removeChildView(w); w.webContents.close(); }));
+      }
+      let b; out.push(await prova('finestra figlia nascosta', async () => { b = new BrowserWindow({ parent: m, show: false, frame: false, focusable: false }); await b.loadURL('data:text/html,ciao'); }));
+      out.push(await prova('figlia distrutta', async () => { b.destroy(); }));
+      const altra = m._filoTabs.tabs.find((t) => t.id !== m._filoTabs.activeId && t.view?.webContents);
+      if (altra) out.push(await prova('scheda dietro ricaricata', async () => { altra.view.webContents.reload(); await aspetta(1500); }));
+      const att = m._filoTabs.tabs.find((t) => t.id === m._filoTabs.activeId);
+      if (att) out.push(await prova('scheda davanti ricaricata', async () => { att.view.webContents.reload(); await aspetta(1500); }));
+      return out;
+    }))); } catch (e) { console.log('[banco] sonda: ' + e.message); } }
     if (ctx.app) await chiudiApp(ctx.app);
     // Fuori da qui la corsa può fermarsi anche in un lavoro sincrono sul disco, che nessun tetto interrompe: si vede dove.
     if (process.env.CI) console.log(`[banco] chiusa, si pulisce (ultima fase: ${fase})`);
