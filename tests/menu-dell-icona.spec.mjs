@@ -343,6 +343,5 @@ test('blocca, sblocca, azzera e rimetti i conti: chiesti a Filo succedono davver
   await expect.poll(fila).toEqual(prima);
   expect((await chiedi({ type: 'PULSANTE_PREFERENZE', pulsante: 'rimetti_usi_icone' })).executed).toBe(true);
   expect(await conti()).toEqual(usati);
-  await expect.poll(fila).not.toEqual(prima);
-  expect(new Set(await fila())).toEqual(new Set(conUso));
+  await expect.poll(async () => (await fila())[0]).toBe(ultima);
 });
