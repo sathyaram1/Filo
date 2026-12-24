@@ -301,8 +301,7 @@ async function scambia(v) {
     tm._broadcast();
   };
   if (!finita) racconta();
-  const Z0 = Date.now();
-  const rr = await entro(disegnata, PRIMO_DISEGNO_MS); console.log('DIS', rr && rr.map((x) => x - Z0), Date.now() - Z0);
+  await entro(disegnata, PRIMO_DISEGNO_MS);
   congeda(tm, vecchia);
   if (finita) racconta();
 }
