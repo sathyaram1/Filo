@@ -287,7 +287,7 @@ test('rete caduta, un avviso, un timer che suona, un download e un documento scr
     await expect(ed.locator('#doc')).toContainText('Lista della spesa');
     await expect.poll(aperture).toBe(primaDelRitorno + 1);
     // Leggerla non la scrive.
-    expect((await accaduti(app, ['file'])).filter((e) => e.azione === 'scritto' && e.file === spesa)).toHaveLength(1);
+    expect(await scritture(spesa)).toHaveLength(1);
 
     // Il timer che continua a suonare non scatta di nuovo nel filo.
     await new Promise((r) => setTimeout(r, 6_000));
