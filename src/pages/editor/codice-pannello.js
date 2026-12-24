@@ -86,9 +86,9 @@
 
   // Stesso motore e stesse conferme del terminale della home (dashboard-terminale.js): il comando lo decide l'utente,
   // i livelli di Filo dicono se chiedere prima.
-  async function permesso(command, cwd) {
+  async function permesso(command, cwd, daFuori) {
     let v = null;
-    try { v = await global.filo?.shellVaglia?.({ command, cwd }); } catch (_) { v = null; }
+    try { v = await global.filo?.shellVaglia?.({ command, cwd, daFuori }); } catch (_) { v = null; }
     if (!v || !v.ok || v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: false, no: v.no || 'Questo comando non lo lancio.' };
     const Ui = global.SN_CONFIRM_UI;
