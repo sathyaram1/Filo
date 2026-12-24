@@ -381,3 +381,32 @@ MB dopo la raccolta, mediane; fra parentesi la memoria viva, prima della raccolt
 | Aperto da ore | 1665 (1701) | 1545 (1597) |
 
 Solo il processo principale, viva: circa 490 → 345 MB. Tempi pari in nove scenari su dieci. Puntatore già sopra 39 → 85 ms [-18,+71]: due tempi (10-20 oppure 80-100), i lenti sono 12 su 32 prima e 18 su 32 dopo. Nelle corse 51553869738 e 51568055262 i lenti erano 0 su 80: dipende anche dalla macchina. Da decidere con 48 ripetizioni sulla versione con la correzione delle schede condivise.
+
+## Misura finale contro main: `velocita-fusione` 98904208a7 contro main 43bdfb5a91 (51638623170, Windows, 32 ripetizioni per lato, 20 schede)
+
+Risposta in ms, mediane, intervallo della differenza. Memoria in MB.
+
+| Scenario | Main | Ramo | Differenza | Traguardo | |
+|---|---|---|---|---|---|
+| Primo avvio | 2363 | 801 | [-1585,-1538] | 1000 | raggiunto |
+| Avvio di ogni giorno | 2199 | 817 | [-1422,-1336] | 1000 | raggiunto |
+| Scheda nuova | 362 | 76 | [-296,-266] | 100 | raggiunto |
+| Impostazioni | 364 | 174 | [-198,-184] | 200 | raggiunto |
+| Cronologia | 466 | 161 | [-312,-293] | 200 | raggiunto |
+| Download, prima e seconda volta | 583, 590 | 190, 158 | [-402,-387], [-440,-421] | 200 | raggiunto |
+| Chat | 467 | 185 | [-292,-267] | 200 | raggiunto |
+| Suggerimenti | 221 | 62 | [-161,-157] | 100 | raggiunto |
+| Tasto destro, pagina e scheda | 40, 37 | 40, 27 | [-1,+1], [-14,-9] | 100 | raggiunto |
+| Editor | 270 | 115 | [-174,-143] | | |
+| Chiusura scheda | 65 | 65 | [-9,+10] | | pari |
+| Cambio scheda, puntatore già sopra | 12 | 50, seconda volta 80 | [+4,+78], [+3,+79] | 100 | raggiunto, più lento di main |
+| Clic al volo su una ferma | 21 | 210 | [+188,+191] | 100 | manca, più lento di main |
+| Aperto da ore, verso una ferma | 9 | 142 | [+131,+135] | 100 | manca, più lento di main |
+| Gestione, apertura e riordino | 1979, 138 | 1682, 130 | [-332,-276], [-21,+10] | 500, 100 | manca |
+| Memoria | 3931-4382 | 1304-1585 | | 1500 | raggiunto, tranne Gestione (1582) |
+
+Le tre righe peggiori di main vengono tutte dalle schede ferme (tentativo 7): su main nessuna scheda riposa. Il puntatore già sopra ha due tempi, 9-20 oppure 64-108 (lenti 16 e 18 su 32; zero su main); in 51626020737 erano 0-1 su 96 sulla stessa versione prima dell'unione di #3136: dipende dalla macchina, l'effetto di #3136 non è stato isolato.
+
+`impostazioni-dal-menu` non è completo (6 e 5 ripetizioni): il menu della barra su Windows spariva circa una volta su 40-60. Causa: il fumetto e la carta dell'anteprima nascevano a menu aperto e Windows ridava il fuoco alla finestra principale. Corretto in 67e71675b9.
+
+Suite completa (51638620016, 98904208a7): 55 rossi, 630 casi non girati per il tetto di tempo. Dieci mai visti su main: tre falliscono anche su main lanciati da soli, sei erano prove col vecchio indirizzo del menu, una partiva prima che il filtro della privacy fosse pronto perché ora la pagina arriva prima. Corrette le ultime sette.
