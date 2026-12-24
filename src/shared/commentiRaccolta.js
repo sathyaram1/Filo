@@ -67,7 +67,7 @@
   function siPuoCliccare(el) {
     if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.getAttribute('aria-expanded') === 'true') return false;
     if (el.closest('form, .sn-sidebar') || el.closest('[contenteditable="true"]')) return false;
-    if (el.tagName === 'BUTTON' && el.getAttribute('type') === 'reset') return false;
+    if (el.tagName === 'SUMMARY' && el.parentElement && el.parentElement.open) return false;
     if (el.tagName === 'A') {
       const h = (el.getAttribute('href') || '').trim();
       if (h && !h.startsWith('#') && !/^javascript:/i.test(h)) return false;
