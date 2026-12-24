@@ -117,24 +117,70 @@
     const mie = terne(c);
     return mie.filter((t) => ci.has(t)).length >= mie.length / 2;
   }
-  // Un editor sta dove stava se ogni riquadro che lo contiene ha sopra quello che aveva (#2378.4): messi insieme, una
-  // lista di conversazioni uguale per tutte peserebbe più del nome in cima. Un pezzo di una parola o due («un'ora fa»)
-  // cambia da sé, e basta che ne resti una.
-  const POCHE_LETTERE = 6;
-  function stessoLivello(prima, ora) {
-    const o = contestoPulito(ora);
-    if (somiglia(prima, o) || ritrova(prima, ora)) return true;
-    const corto = (s) => s.replace(/[^\p{L}]/gu, '').length <= POCHE_LETTERE;
-    return corto(prima) && corto(o) && [...parole(prima)].some((w) => parole(o).has(w));
+  // --- Un campo sta ancora dove stava? (#2378.4, #3727) ---------------------------------------------------------------
+  // `livelli` è il testo sopra il campo, un pezzo per riquadro dal più interno, con uno STACCO fra una scritta e l'altra.
+  // Contano le scritte sparite, e dove: sotto un titolo rimasto («Nessun commento», «sta scrivendo») il posto è lo stesso;
+  // in cima, sopra le scritte uguali per tutti, era il nome di chi ascolta.
+  const STACCO = '¶';
+  // Davanti a una scritta della testata del sito: se cambia conta, se resta non dice dove si è.
+  const TESTATA = '^';
+  const RESTA_SOPRA = 8;
+  // Un nome in cima che cambia pesa meno di tanta pagina rimasta uguale: due conversazioni non hanno in comune un paragrafo.
+  const RESTA_TANTO = 80;
+  // L'ora di un messaggio cambia da sé.
+  const TEMPO = /^(un|una|uno|a|an|il|y|vor|hace|h[áa]|circa|about|fa|ago|just|now|adesso|ora|ore|ieri|oggi|domani|today|yesterday|heute|gestern|hoy|ayer|hier|ontem|hoje|s|m|h|d|g|gg|w|am|pm|sec\p{L}*|min\p{L}*|hours?|hrs?|horas?|heures?|stunden?|std|giorn[oi]|days?|d[íi]as?|jours?|tag(en?)?|sett\p{L}*|weeks?|semanas?|semaines?|wochen?|mes[ei]|months?|mois|monate?n?|ann[oi]|years?|(lun|mar|mercole|giove|vener)d[iì]|sabato|domenica|(mon|tues|wednes|thurs|fri|satur|sun)day)$/u;
+  const lettere = (s) => s.replace(/ /g, '').length;
+  function scritteDi(livello) {
+    const pezzi = String(livello || '').split(STACCO);
+    // Un livello tenuto è tagliato in cima, spesso in mezzo a una parola.
+    if (pezzi.length > 1 && String(livello).length === TESTO_FIRMA) pezzi.shift();
+    return pezzi.map((p) => ({ t: inFila(p), testata: p.trim().startsWith(TESTATA) })).filter((p) => p.t.length && !p.t.every((w) => TEMPO.test(w)))
+      .map((p) => ({ ...p, n: p.t.join('').length, t: p.t.join(' ') }));
   }
-  // Vero anche per le firme tenute prima che i riquadri si contassero.
-  const conLettere = (l) => (Array.isArray(l) ? l : []).filter((s) => /\p{L}/u.test(s));
+  const inScritte = (x) => (x && Array.isArray(x.livelli) ? x.livelli : []).map(scritteDi).filter((l) => l.length);
+  // La lista delle conversazioni a fianco: scritte corte, e fra queste una che sta anche nella conversazione aperta. È
+  // uguale per tutte, e non dice quale.
+  function senzaElenchi(livelli, altri) {
+    const interni = new Set(altri.length ? altri[0].map((p) => p.t) : []);
+    return livelli.filter((l, i) => {
+      const elenco = i > 0 && l.length > 1 && l.reduce((n, p) => n + p.n, 0) / l.length < 25 && l.some((p) => p.n > 2 && interni.has(p.t));
+      for (const p of l) interni.add(p.t);
+      return !elenco;
+    });
+  }
+  const terneDi = (parole) => parole.slice(0, -2).map((_, i) => parole.slice(i, i + 3).join(' '));
   function stessoPosto(a, b) {
-    const x = conLettere(a && a.livelli);
-    const y = conLettere(b && b.livelli);
-    if (x.length && !y.length) return false;
-    for (let i = 0; i < Math.min(x.length, y.length); i++) if (!stessoLivello(x[i], y[i])) return false;
-    return true;
+    const tutteA = inScritte(a);
+    const tutteB = inScritte(b);
+    // Anche una firma tenuta prima che i riquadri si contassero.
+    if (!tutteA.length) return true;
+    if (!tutteB.length) return false;
+    // Dalla più in alto alla più vicina.
+    const prima = senzaElenchi(tutteA, tutteB).reverse().flat();
+    const ora = senzaElenchi(tutteB, tutteA).reverse().flat();
+    const quante = new Map();
+    for (const p of ora) quante.set(p.t, (quante.get(p.t) || 0) + 1);
+    const terne = new Set(terneDi(ora.flatMap((p) => p.t.split(' '))));
+    const resta = (p) => {
+      if (quante.get(p.t) > 0) { quante.set(p.t, quante.get(p.t) - 1); return true; }
+      const mie = terneDi(p.t.split(' '));
+      return mie.length > 0 && mie.filter((x) => terne.has(x)).length >= mie.length / 2;
+    };
+    let sopra = 0;
+    let rimaste = 0;
+    let persa = false;
+    for (const p of prima) {
+      if (!resta(p)) { persa = true; continue; }
+      if (p.testata) continue;
+      rimaste += p.n;
+      if (!persa) sopra += p.n;
+    }
+    return !persa || sopra >= RESTA_SOPRA || (rimaste >= RESTA_TANTO && rimaste * 3 >= prima.reduce((n, p) => n + p.n, 0) * 2);
+  }
+  // La scritta più vicina al campo è quella di prima: due risposte aperte una alla volta hanno sopra quasi le stesse cose.
+  function stessoVicino(a, b) {
+    const [x, y] = [a, b].map((f) => (inScritte(f)[0] || []).at(-1)?.t);
+    return x === y;
   }
   // Lo stesso contesto senza guardare numeri e segni: i blocchi di un documento hanno sopra tutti la stessa cosa.
   const stesseParole = (a, b) => inFila(a).join(' ') === inFila(b).join(' ');
