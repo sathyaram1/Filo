@@ -1184,6 +1184,7 @@
     return out;
   }
 
+  const DA_DECODIFICARE = /%[0-9A-Fa-f]{2}|[A-Za-z0-9+/=_-]{16}/;
   // `segno(tolto)` dà quello che prende il posto del tratto tolto: OSCURATO verso un modello, un segno lungo quanto il
   // tratto per chi deve sapere dove stava (trattiSegreti).
   function oscuraTesto(s, chiavi, finestre, segno) {
