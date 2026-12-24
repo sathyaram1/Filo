@@ -1181,7 +1181,7 @@
         + `Gira la ${inUso}. È la sola vera: un altro numero letto in un avviso, in un esito di prima o nel codice pubblico non è quello in uso.`
         + (uscita && righe
           ? `\nÈ uscita la ${uscita}, non ancora installata. Porta queste cose, che la ${inUso} NON sa fare:\n${righe}\n`
-            + `Se l'utente ne chiede una: niente «non si può», niente giri alternativi, niente segnalazione. La risposta comincia con «Arriva con l'aggiornamento», dice in una frase cosa potrà fare e, se la riga lo segna, che l'aveva chiesto lui e quando. Il tasto per aggiornare compare da solo sotto la risposta: non spiegare come si aggiorna.`
+            + `Se l'utente ne chiede una: niente «non si può», niente giri alternativi, niente segnalazione. La risposta comincia con «${frase}», dice in una frase cosa potrà fare e, se la riga lo segna, che l'aveva chiesto lui e quando. Il tasto per aggiornare compare da solo sotto la risposta: non spiegare come si aggiorna.`
           : '')
       : ''),
     filoChatCapacita: (capacita) =>
