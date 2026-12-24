@@ -47,7 +47,7 @@ export function punteDelRamo(radice, ramo, { punta = 'locale', git = gitIn } = {
 export function statoRamoServer(ramo, {
   cartellaServer = '', shaVerificato = '', fetch = false, punta = 'locale', git = gitIn,
 } = {}) {
-  if (!cartellaServer || !RAMO_RE.test(String(ramo || '')) || /\.\./.test(ramo)) return null;
+  if (!cartellaServer || !ramoValido(ramo)) return null;
   const radice = dirname(cartellaServer);
   if (git(radice, ['rev-parse', '--git-dir']) === null) return null;
   // server:fondi fonde la punta su origin dopo un fetch: chi gli fa da cancello deve guardare la stessa.
