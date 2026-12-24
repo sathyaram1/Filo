@@ -134,6 +134,33 @@ test('i tasti che fanno solo scorrere non sono un tocco: il testo aggiunto scorr
   await expect(page.locator('#pfondo')).toHaveText(/^IT ZZFONDO /, { timeout: 15000 });
 });
 
+test('trascinare la barra di scorrimento non è un tocco: il testo aggiunto scorrendo lo offre l\'icona', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const page = await tradotta({ app, openTab, testServer }, ALLA_PRESSIONE);
+  const primi = await blocksSent(app);
+  const { w, tutto, h } = await page.evaluate(() => ({ w: document.documentElement.clientWidth, tutto: innerWidth, h: innerHeight }));
+  expect(tutto).toBeGreaterThan(w);
+  await page.mouse.click((w + tutto) / 2, h - 40);
+  await expect(page.locator('#pfondo')).toHaveCount(1);
+  await page.waitForTimeout(2500);
+  expect(await blocksSent(app)).toBe(primi);
+  await expect(await iconaTraduci(app)).toHaveAttribute('aria-label', 'Traduci il testo nuovo');
+});
+
+test('la sezione aperta dentro un riquadro riempito dalla pagina stessa si traduce da sola', async ({ app, openTab, testServer }) => {
+  test.setTimeout(120000);
+  const page = await tradotta({ app, openTab, testServer }, pagina('<iframe id="vuoto" style="width:520px;height:220px"></iframe>', `
+    const d = document.getElementById('vuoto').contentDocument;
+    d.body.innerHTML = '<p id="pd">ZZINTERNO a box that the page itself has filled with text.</p><button id="bd">Show more</button><div id="sd"></div>';
+    d.getElementById('bd').onclick = () => { d.getElementById('sd').innerHTML = '<p id="aperto">ZZAPERTO a section opened inside that box.</p>'; };`));
+  const box = page.frameLocator('#vuoto');
+  await expect(box.locator('#pd')).toHaveText(/^IT ZZINTERNO /);
+  const primi = await blocksSent(app);
+  await box.locator('#bd').click();
+  await expect(box.locator('#aperto')).toHaveText(/^IT ZZAPERTO /, { timeout: 3000 });
+  expect(await blocksSent(app)).toBe(primi + 1);
+});
+
 const COMMENTI = `<!doctype html><html lang="en"><body style="font:16px sans-serif;margin:0;padding:10px">
   <p id="fbody">ZZBLOCCO a comments box of another site, long enough to count as text.</p>
   <button id="carica">Load comments</button><div id="lista"></div><div id="altri"></div>
