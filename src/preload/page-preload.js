@@ -1155,7 +1155,6 @@ function loadScripts() {
   if (PAGE_ONLY) try { require(path.join(CONTENT_DIR, 'riquadroDaNascondere.js')); } catch (e) { console.error('[Filo CS] riquadroDaNascondere', e); } // #576.2 — «Nascondi questo riquadro»
   try { require(path.join(CONTENT_DIR, 'adSkip.js')); } catch (e) { console.error('[Filo CS] adSkip', e); } // #737 — nei riquadri è già partito da solo
   try { require(path.join(SHARED_DIR, 'campoAccesso.js')); } catch (e) { console.error('[Filo CS] campoAccesso', e); } // #1124 — quali campi chiedono l'email
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
   try { require(path.join(SHARED_DIR, 'campoCredenziali.js')); } catch (e) { console.error('[Filo CS] campoCredenziali', e); } // #1762 — quale dato salvato chiede un campo
   try { require(path.join(CONTENT_DIR, 'campiDelModulo.js')); } catch (e) { console.error('[Filo CS] campiDelModulo', e); } // #1762
   try { require(path.join(CONTENT_DIR, 'credenziali.js')); } catch (e) { console.error('[Filo CS] credenziali', e); } // #1762 — il modulo appena inviato, da proporre di salvare
