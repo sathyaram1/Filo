@@ -59,7 +59,7 @@ function qualcosaInVista(win) {
   // Un gradiente vale per i suoi colori, un'immagine quando è arrivata.
   const sfondoArrivato = (s) => {
     if (s === 'none') return false;
-    if ((s.replace(/url\("[^"]*"\)/g, '').match(COLORI) || []).some(siVedeIlColore)) return true;
+    if ((s.replace(/url\("(?:[^"\\]|\\.)*"\)/g, '').match(COLORI) || []).some(siVedeIlColore)) return true;
     return [...s.matchAll(/url\("((?:[^"\\]|\\.)*)"\)/g)].some(([, u]) => haPunti(immagineDi(u.replace(/\\(.)/g, '$1'))));
   };
 
