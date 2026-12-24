@@ -945,7 +945,6 @@ async function tuttiICommenti(url, { sender, wc = null, ...resto }) {
 // solo i conti di Filo.
 function commentiPerModello(out) {
   const E = globalThis.SN_ESTERNO;
-  const campi = { Titolo: out.titolo || '', Indirizzo: tagliaInteri(String(out.url || ''), 500) };
   const { parziale, fuori, testo } = conTenuti(out, out.testo);
   const nota = E.perCanaleSistema(String((out.commenti && out.commenti.nota) || ''));
   const taglio = fuori || parziale
