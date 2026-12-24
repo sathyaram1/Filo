@@ -248,6 +248,11 @@
   animation: sn-rinomina-gira calc(0.8s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) linear infinite;
 }
 @keyframes sn-rinomina-gira { to { transform: rotate(360deg); } }
+/* L'icona che si muove al posto della rotella accanto (iconeMoto.js): una delle due, mai insieme. */
+.sn-moto-segno { display: none; }
+.sn-moto-segno svg { display: block; }
+[data-moto="corso"] > .sn-moto-segno { display: inline-flex; flex: 0 0 auto; }
+[data-moto="corso"] > .sn-moto-segno + * { display: none; }
 
 [data-sn-theme] {
   scrollbar-width: thin;

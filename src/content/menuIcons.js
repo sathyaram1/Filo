@@ -46,7 +46,7 @@
           ? I18n.t('menu_translate_new_content')
           : I18n.t('menu_global_translate');
     const reg = {
-      translate:     { id: 'translate',     icon: I(restore ? 'showOriginal' : 'translate'), iconName: restore ? 'showOriginal' : 'translate', label: translateLabel, onClick: () => (restore ? Translate.restoreOriginal() : Translate.translatePage()) },
+      translate:     { id: 'translate',     icon: I(restore ? 'showOriginal' : 'translate'), iconName: restore ? 'showOriginal' : 'translate', label: translateLabel, inCorso: Translate.inCorso?.() === true, onClick: () => (restore ? Translate.restoreOriginal() : Translate.translatePage()) },
       screenshot:    { id: 'screenshot',    icon: I('screenshot'),  label: I18n.t('menu_screenshot'),        onClick: () => Actions.takeScreenshot() },
       screenshotCrop:{ id: 'screenshotCrop',icon: I('screenshotCrop'),label: I18n.t('menu_screenshot_crop'), onClick: () => Actions.takePartialScreenshot() },
       transcribe:    { id: 'transcribe',    icon: I('transcribe'),  label: I18n.t('menu_transcribe'),        onClick: () => Actions.transcribeRegion() },
@@ -68,7 +68,23 @@
   const finestraInFila = () => Disp.ZONE_FILA.some((z) => (disposizione()[z] || []).some((id) => Disp.noto(id) && Disp.ICONE[id].tipo === 'finestra'));
   function chiediFinestra() {
     if (IS_SUBFRAME || !finestraInFila()) return Promise.resolve();
-    return manda({ type: MSG.FILA_FINESTRA }).then((r) => { finestra = r && r.ok && r.icone && typeof r.icone === 'object' ? r.icone : {}; });
+    return manda({ type: MSG.FILA_FINESTRA }).then((r) => {
+      const prima = JSON.stringify(finestra);
+      finestra = r && r.ok && r.icone && typeof r.icone === 'object' ? r.icone : {};
+      seguiInCorso();
+      return JSON.stringify(finestra) !== prima;
+    });
+  }
+  // Una cosa «in corso» (la pagina che carica) finisce anche a menu aperto, e il main alla fila non lo dice: finché ce
+  // n'è una si richiede, e si ridisegna solo se è cambiato qualcosa.
+  let controllo = null;
+  function seguiInCorso() {
+    clearTimeout(controllo);
+    if (!Object.values(finestra).some((f) => f && f.inCorso)) return;
+    controllo = setTimeout(() => {
+      if (!Menu.isOpen?.()) return;
+      chiediFinestra().then((cambiata) => { if (cambiata) ridisegna(); });
+    }, 500);
   }
 
   function registroFinestra() {
@@ -77,7 +93,7 @@
     const aiuto = Disp.aspettoAiuto({ ...stato, risposta: !!stato.nonLetta });
     const spento = !deps.aiutoAcceso();
     const reg = {
-      help: { id: 'help', icon: I(spento ? 'filoLogo' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, onClick: () => deps.aiutoPasso() },
+      help: { id: 'help', icon: I(spento ? 'filoLogo' : aiuto.icona), label: I18n.t(spento ? 'aiuto_spento_barra' : aiuto.etichetta), disabled: spento, inCorso: !spento && aiuto.ascolta, onClick: () => deps.aiutoPasso() },
     };
     // Un'icona che il main non ha descritto (del solo owner, o lui non ha risposto) non si disegna.
     for (const [id, f] of Object.entries(finestra)) {
@@ -85,6 +101,7 @@
       reg[id] = {
         id, icon: I(f.icona), label: String(f.etichetta || ''), tasto: f.tasto || undefined, disabled: !!f.spenta,
         ...(f.accesa ? { acceso: true } : {}),
+        ...(f.inCorso ? { inCorso: true } : {}),
         onClick: () => manda({ type: MSG.FILA_FINESTRA_ESEGUI, id }),
       };
     }
@@ -123,7 +140,7 @@
     const reg = registro();
     return (Array.isArray(ids) ? ids : []).map(String)
       .filter((id) => Disp.noto(id) && Disp.ICONE[id].tipo === 'pagina' && reg[id])
-      .map((id) => ({ id, etichetta: String(reg[id].label || ''), icona: reg[id].iconName || Disp.ICONE[id].icona }));
+      .map((id) => ({ id, etichetta: String(reg[id].label || ''), icona: reg[id].iconName || Disp.ICONE[id].icona, inCorso: reg[id].inCorso === true }));
   }
 
   // ── la disposizione: la scrive il main, uno solo (#871) ───────────────────
@@ -198,6 +215,7 @@
       };
       if (typeof a.azione === 'string' && a.azione) v.azione = a.azione;
       if (typeof a.acceso === 'boolean') v.acceso = a.acceso;
+      if (a.inCorso) v.inCorso = true;
       if (a.valore) v.valore = a.valore;
       if (a.iconaImg) v.iconaImg = a.iconaImg;
       if (a.cronologia) v.cronologia = a.cronologia;

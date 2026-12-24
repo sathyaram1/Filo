@@ -12,6 +12,7 @@
       version: '0.3.41', date: '2026-12-24',
       features: [
         { testo: 'Se un feedback non riesce a partire, Filo te lo dice invece di perderlo, e in «Le tue segnalazioni» puoi ritirare quelli non ancora risolti.', segnalazione: [1400, 1440] },
+        { testo: 'Le icone si muovono quando serve: Ricarica gira finché la pagina carica, la freccia di un download scende finché scarica, Copia diventa una spunta. Le spegni o ne cambi la velocità in Preferenze, Impostazioni avanzate, «Movimento delle icone», oppure chiedendolo a Filo.', segnalazione: 3136 },
       ],
       fixes: [],
     },

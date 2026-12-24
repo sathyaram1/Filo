@@ -250,6 +250,7 @@
 
   // Gli errori che si leggono nell'Editor si contano per tipo, mai col testo (#1461).
   function contaErroreVisto(ev) {
+    if (ev.misura === 'avviso' || ev.misura === 'errore-modello') globalThis.SN_MOTO.errore();
     try {
       const r = chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.CONTATORI_EVENTO, ...ev });
       if (r && typeof r.catch === 'function') r.catch(() => {});

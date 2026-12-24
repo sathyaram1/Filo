@@ -40,6 +40,13 @@
   const EMPTY_ANSWER = { emptyAnswer: true };
 
   let pageTranslating = false;
+  // Chi mostra l'icona Traduci lo sa quando il giro comincia e quando finisce; nel microtask, a stato tutto aggiornato.
+  let allaTraduzione = null;
+  function segnaTraduzione(si) {
+    if (pageTranslating === si) return;
+    pageTranslating = si;
+    queueMicrotask(() => { try { allaTraduzione?.(); } catch (_) {} });
+  }
   let pageHasTranslation = false;
   // Distinguere «completa» da «a metà» è ciò che permette al menu di offrire «Riprendi»
   // invece di far ricominciare da capo (#408). Vale solo se pageHasTranslation.
@@ -167,7 +174,7 @@
       if (quiet) riferisci({ phase: 'end', applied: 0, left: 0 });
       return;
     }
-    pageTranslating = true;
+    segnaTraduzione(true);
     clearTimeout(aperturaTimer);
     // Ripresa o nuovo giro: chi continua non è tornato all'originale.
     if (!quiet && !daSola) { contaFinale(false); avanzamento = { applied: 0, total: 0 }; }
@@ -240,7 +247,7 @@
       // L'utente ha annullato (o ha già fatto ripartire un altro giro): lo stato non è più
       // nostro, e toccarlo vorrebbe dire spegnere il lavoro di qualcun altro.
       if (myRun === runSeq) {
-        pageTranslating = false;
+        segnaTraduzione(false);
         if (aperturaInSospeso && !quiet) { aperturaInSospeso = false; forseAperta(); }
         // Nessuna traduzione in piedi: niente da continuare, e nessun motivo di
         // tenere una sentinella addosso alla pagina.
@@ -1204,7 +1211,7 @@
     }
     // Il giro in corso finisce qui: l'utente deve poter far ripartire una traduzione subito,
     // senza aspettare che le richieste già spedite tornino.
-    pageTranslating = false;
+    segnaTraduzione(false);
     const restoredAny = translatedUnits.length > 0 || translatedAttrs.length > 0 || !!translatedTitle;
     if (translatedTitle) {
       try {
@@ -1322,5 +1329,7 @@
   global.SN_TRANSLATE_PAGE = {
     translatePage, restoreOriginal, hasTranslation,
     isPartial, hasNewContent, canContinue, ricontrolla, showsRestore, missing, total, buildRestoreOriginalItem, daChat, dalTasto,
+    inCorso: () => pageTranslating,
+    suTraduzione: (fn) => { allaTraduzione = fn; },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

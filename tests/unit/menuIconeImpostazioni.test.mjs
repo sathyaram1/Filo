@@ -35,6 +35,13 @@ test('a parole: dentro i limiti si scrive, fuori è un rifiuto col numero e coi 
   assert.match(P.buildPreferencePartial('menu_icone_colonne', '1').rifiuto, new RegExp(`da ${L.colonne[0]} a ${L.colonne[1]}`));
 });
 
+test('a parole: il menu si chiude subito o resta un attimo per la conferma (#3136)', () => {
+  const s = (v) => P.buildPreferencePartial('menu_icone_chiusura', v)?.partial?.menuIcone?.chiusura;
+  for (const v of ['subito', 'si chiude subito', 'no', 'non resta aperto']) assert.equal(s(v), 'subito', v);
+  for (const v of ['conferma', 'resta un attimo', 'dopo la conferma', 'sì']) assert.equal(s(v), 'conferma', v);
+  assert.equal(s('boh'), undefined);
+});
+
 test('l\'aiuto per il modello dice i limiti che l\'app rispetta', () => {
   const voci = [P.setterDellaChiave('menu_icone_icona'), P.setterDellaChiave('menu_icone_colonne')];
   const testo = JSON.stringify(voci.map((v) => v && v.aiuto));

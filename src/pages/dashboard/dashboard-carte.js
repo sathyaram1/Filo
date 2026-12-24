@@ -76,6 +76,7 @@
   // Un errore letto sulle carte si conta come nella barra delle schede, per chiave dell'elenco chiuso (#1461).
   function avvisoErrore(testo, chiave) {
     try { Promise.resolve(d.send({ type: MSG.CONTATORI_EVENTO, misura: 'avviso', chiave })).catch(() => {}); } catch (_) {}
+    global.SN_MOTO.errore();
     avviso(testo);
   }
   // L'uso di una carta (#1471): le mosse le conta il main, che le scrive. La chiave di una carta di sinistra porta l'id
@@ -243,6 +244,7 @@
       const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
       return {
         ...base,
+        inCorso: !fermo,
         stato: fermo ? `in pausa · ${quanto}` : quanto,
         avanza: pct == null ? -1 : pct,
         principale: pausa || annulla,
@@ -361,7 +363,7 @@
     const base = { ...carta, icona: 'download', titolo: 'Aggiornamento' };
     if (a.percento != null) {
       return {
-        ...base, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
+        ...base, inCorso: true, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
           + (a.allApertura ? 'Quando ho finito te lo dico, con «Riavvia e aggiorna».' : 'Si installa quando mi chiudi.'),
       };
@@ -817,7 +819,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null]);
+      (c.voci || []).map((v) => [v.testo, v.coda]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
   function costruisci(c, colonna) {
@@ -833,6 +835,7 @@
 
     const testa = el('div', 'dash-carta-testa');
     testa.appendChild(icona(c.icona));
+    global.SN_MOTO.inCorso(testa, !!c.inCorso);
     const tit = el('span', 'dash-carta-tit', c.titolo);
     tit.title = c.titolo;
     testa.appendChild(tit);

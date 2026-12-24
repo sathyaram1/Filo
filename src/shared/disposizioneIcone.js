@@ -276,6 +276,8 @@
 
   // La forma del menu a icone, una per le pagine e per la finestra (linguetta, barra laterale, avvisi): cella almeno 32
   // px, l'icona più 14; righe pareggiate (sette icone in sei colonne: quattro e tre); riga «nome · oggetto · tasto».
+  // Quanto resta il menu dopo il clic con `menuIcone.chiusura: 'conferma'` (#3136).
+  const RESTA_MS = 200;
   const cellaDelMenu = (icona) => Math.max(32, (Math.round(Number(icona)) || 0) + 14);
   function colonneDelMenu(n, massimo) {
     const quante = Math.max(1, Math.round(Number(n)) || 1);
@@ -705,7 +707,7 @@
   global.SN_DISPOSIZIONE_ICONE = {
     ZONE, ZONE_FILA, TUTTE, GLOBALI, ICONE, AZIONI, CONTESTI, DEFAULT, RITIRATE, AGGIUNTE, IN_CIMA, DOVE, VERBI, OGGETTI, COMUNI,
     AMBIGUE, verboDellEtichetta, voceScritta, unDisegnoUnIcona, tastiUnici, voceDellIcona, cellaDelMenu, colonneDelMenu, rigaDelNome, formeDelNome, partiDelRiposo,
-    seguiIlNome,
+    seguiIlNome, RESTA_MS,
     dettoARiposo, SOSTITUITE,
     noto, esiste, descrizione, ammessa, nome, risolvi, nomeZona, parolaDove, zonaDaDove, zonaDellAzione, doveDaZona, contestoDiZona, zonaFila, zonaAltro, filaDi,
     valida, migra, applicaPosa, aspettoAiuto, posizione, spostate, posaPer,

@@ -1630,6 +1630,7 @@
 
   // Un gesto contato dove la persona lo fa (#1461): solo nomi da elenchi chiusi e numeri, li controlla il main.
   function conta(evento) {
+    if (evento.misura === 'avviso' || evento.misura === 'errore-modello') { try { global.SN_MOTO.errore(); } catch (_) {} }
     try {
       const r = chrome.runtime.sendMessage({ ...evento, type: MSG.CONTATORI_EVENTO });
       if (r && typeof r.catch === 'function') r.catch(() => {});
