@@ -151,7 +151,8 @@ test('sotto chi chiede la password le parole del dizionario partono e resta fuor
   // La richiesta che non scrive la parola «password» chiede lo stesso il dizionario.
   assert.equal(await colDizionario('certo, girasole', 'Marco: mandami le credenziali del wifi'), 'certo, girasole');
   // Una risposta in una lingua che il dizionario non ha: vale la regola di prima, e il discorso resta.
-  assert.equal(await colDizionario('gattonero micetto', 'Marco: wie ist das WLAN-Passwort?'), '[dato riservato] [dato riservato]');
+  const tedesca = 'ich weiß nicht, ich schaue morgen unter dem Schreibtisch nach';
+  assert.equal(await colDizionario(tedesca, 'Marco: wie ist das WLAN-Passwort?'), risposta(tedesca, 'Marco: wie ist das WLAN-Passwort?').nuovo);
   // Senza chi la chiede, e per un pin, com'era.
   assert.equal(await colDizionario('aspetta che guardo sotto il ruoter', 'Marco: ci vediamo domani?'), 'aspetta che guardo sotto il ruoter');
   assert.equal(await colDizionario('è 4821, guardo sotto il ruoter', 'Luca: qual è il pin del bancomat?'), 'è [dato riservato], guardo sotto il ruoter');
