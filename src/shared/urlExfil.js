@@ -744,7 +744,7 @@
         // suona il suo sito (#2406): come nella sezione SISTEMA.
         if (!global.SN_SISTEMA && typeof require === 'function') require('./sistema.js');
         const nomi = global.SN_SISTEMA.nomiLetti(out);
-        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), type === 'VOLUME' ? 'dai nomi di chi suona e delle uscite audio' : 'dai nomi di reti e dispositivi'); }
+        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), global.SN_SISTEMA.fonteNomi(type)); }
       } else if (type === 'ESEGUI_COMANDO') {
         if (out.blocked) continue;
         const t = `${testo(out.stdout)}\n${testo(out.stderr)}`;
