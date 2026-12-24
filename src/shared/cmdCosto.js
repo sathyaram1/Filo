@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi } = P;
+  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi, nomeDaIndirizzo } = P;
 
   const M = Object.freeze({
     filo: 'copia sul computer il codice di Filo',
