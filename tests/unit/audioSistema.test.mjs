@@ -232,6 +232,25 @@ test('Windows: dispositivi e sessioni diventano dati, con l\'indirizzo del Bluet
   assert.equal(A.interpretaElenco(C.leggiUscita(''), 'win32').ok, false, 'nessuna risposta non è «non suona niente»');
 });
 
+test('Windows: il vivavoce delle cuffie si riconosce dal driver, senza che il nome lo dica', () => {
+  const riga = (id, filtro) => `FILO:uscita=${[id, 'Cuffie (WH-1000XM4)', 'Cuffie', '5', '0', filtro].join('\\u0009')}`;
+  const r = A.interpretaElenco(C.leggiUscita([
+    riga('a', '{2}.\\u005c\\u005c?\\u005cbthhfenum#bthhfpaudio#8&1&0&acbf71001122'),
+    riga('b', '{2}.\\u005c\\u005c?\\u005cbthenum#x#7&1&0&acbf71001122_c00000000'),
+  ].join('\n')), 'win32');
+  assert.deepEqual(r.uscite.map((u) => [u.vivavoce === true, u.indirizzo]), [[true, 'acbf71001122'], [false, 'acbf71001122']]);
+});
+
+test('un passo in su o in giù arriva a Windows com\'è; Linux vuole il livello già calcolato', { skip: SENZA_SH }, () => {
+  const env = (p, piattaforma) => C.costruisci('audio-programma', p, piattaforma).env;
+  assert.deepEqual(env({ programma: 'spotify', passo: -10 }, 'win32'), { FILO_SIS_PROGRAMMA: 'spotify', FILO_SIS_PASSO: '-10' });
+  assert.throws(() => env({ programma: 'spotify', flussi: [812], passo: -10 }, 'linux'));
+  const pc = computerFinto({ pactl: PACTL });
+  pc.esegui('audio-programma', { programma: 'spotify', flussi: [812], muto: true }, 'linux');
+  const alzato = A.interpretaProgramma(pc.esegui('audio-programma', { programma: 'spotify', flussi: [812], livello: 80, muto: false }, 'linux'), 'linux', [812]);
+  assert.deepEqual([alzato.volume, alzato.muto], [80, false]);
+});
+
 test('i valori che non passano il controllo non arrivano al sistema', () => {
   const rifiuta = (comando, p, piattaforma) => assert.throws(() => C.costruisci(comando, p, piattaforma), `${comando} ${JSON.stringify(p)}`);
   for (const uscita of ['', '-f', 'x; touch PRESO', '$(touch x)', 'a b']) rifiuta('audio-uscita', { uscita, flusso: 'uscita' }, 'linux');
