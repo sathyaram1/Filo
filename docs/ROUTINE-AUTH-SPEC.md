@@ -701,8 +701,8 @@ La regola, uguale per tutti e due:
   aree toccate li prova la parte «spec» della stessa corsa (#1737,
   `scripts/spec-fusione-azione.mjs`). Il server fonde solo se main è ancora lo
   sha provato (`main_moved` altrimenti, e la prova si rifà, al massimo tre
-  volte); rossi solo sulla fusione → riallineamento con l'elenco dei test
-  (`unit_rossi`); senza prova fonde come prima e lo scrive nel log
+  volte); rossi solo sulla fusione (`unit_rossi`) → correttore, con l'elenco
+  dei test (#3304, FEEDBACK-STATES.md); senza prova fonde come prima e lo scrive nel log
   (`src/routine/provaUnit.js`). Se la verifica ha dato l'ok su
   un altro commit lo **dice** in una nota e chiede lo stesso: quella mossa la
   giudica il server (punto sopra). Se su questa macchina non risulta su quale
