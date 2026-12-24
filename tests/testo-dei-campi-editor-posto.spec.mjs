@@ -58,27 +58,27 @@ const componente = (pulsanteDentro) => doc(`<h2>Il post del giorno sulle torte d
       setTimeout(() => { const li = document.createElement('li'); li.textContent = t; document.getElementById('mandati').append(li); b.textContent = ''; }, 300); };</script>`);
 const nelComponente = (page) => page.evaluate(() => document.getElementById('host').shadowRoot.getElementById('box').innerText.trim());
 
-for (const [dove, dentro] of [['dentro', true], ['fuori', false]]) {
-  test(`in un editor dentro un componente della pagina il commento torna dopo la ricarica; inviato dal pulsante ${dove} non ricompare`, async ({ app, openTab, testServer }) => {
-    const page = await testServer.openReady(openTab, componente(dentro));
-    await scrive(page, app, 'anche io la faccio così');
-    await ricarica(page);
-    await expect.poll(() => nelComponente(page), { timeout: 9000 }).toBe('anche io la faccio così');
-    // Rimesso, cancellarne un pezzo scrive nell'editor giusto.
-    await page.locator('#box').click();
-    await page.keyboard.press('Control+End');
-    await page.keyboard.press('Backspace');
-    await page.waitForTimeout(1200);
-    await ricarica(page);
-    await expect.poll(() => nelComponente(page), { timeout: 9000 }).toBe('anche io la faccio cos');
-    await page.locator('.invia').click();
-    await expect(page.locator('#mandati li')).toHaveText('anche io la faccio cos');
-    await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(0);
-    await ricarica(page);
-    await page.waitForTimeout(4500);
-    expect(await nelComponente(page)).toBe('');
-  });
-}
+const tornaEParte = (pulsanteDentro) => async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, componente(pulsanteDentro));
+  await scrive(page, app, 'anche io la faccio così');
+  await ricarica(page);
+  await expect.poll(() => nelComponente(page), { timeout: 9000 }).toBe('anche io la faccio così');
+  // Rimesso, cancellarne un pezzo scrive nell'editor giusto.
+  await page.locator('#box').click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(1200);
+  await ricarica(page);
+  await expect.poll(() => nelComponente(page), { timeout: 9000 }).toBe('anche io la faccio cos');
+  await page.locator('.invia').click();
+  await expect(page.locator('#mandati li')).toHaveText('anche io la faccio cos');
+  await expect.poll(() => quanti(app), { timeout: 5000 }).toBe(0);
+  await ricarica(page);
+  await page.waitForTimeout(4500);
+  expect(await nelComponente(page)).toBe('');
+};
+test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante lì dentro non ricompare', tornaEParte(true));
+test('in un editor dentro un componente della pagina il commento torna dopo la ricarica, e inviato dal pulsante fuori non ricompare', tornaEParte(false));
 
 test('un editor che sembra vuoto ma ha dentro caratteri che non si vedono ritrova il testo', async ({ app, openTab, testServer }) => {
   // Ognuno dei cinque, da solo, in un editor suo.
