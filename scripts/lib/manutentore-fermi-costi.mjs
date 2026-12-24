@@ -146,6 +146,7 @@ export function formaRisposta(d) {
     ruolo: daElenco(RUOLI, x.ruolo) || null,
     consigliata: typeof x.consigliata === 'boolean' ? x.consigliata : null,
     principi: intero(x.principi),
+    versoOwner: Array.isArray(x.versoOwner) ? x.versoOwner.filter((v) => typeof v === 'string' && Object.hasOwn(VERSO_OWNER, v)) : null,
   };
 }
 
