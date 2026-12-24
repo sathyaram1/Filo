@@ -4,6 +4,7 @@
 (function (global) {
   'use strict';
   if (global.SN_EDITOR_SITO) return;
+  const { senzaInvisibili, postoGrezzo } = global.SN_TESTO_SCRITTO;
 
   const CODICE = '.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .ace_text-input, pre, code';
   // Un incolla lungo molti siti lo trasformano in un allegato: rimettendo un testo Filo lo manda a pezzi più corti.
