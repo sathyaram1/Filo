@@ -150,7 +150,7 @@
       const risposte = [];
       const cerca = (n) => { for (const x of figli.get(n) || []) { if (firma(x) === f) risposte.push(x); else cerca(x); } };
       cerca(el);
-      aggiungi({ autore: '', testo: testoSenza(el, new Set(risposte)), voti: '', quando: '', risposta, generico: true });
+      aggiungi({ autore: '', testo: testoSenza(el, new Set(risposte)), voti: '', quando: '', risposta, generico: true }, el);
       for (const r of risposte) emetti(r, true);
     };
     for (const r of radici) for (const c of commentiDi(r)) emetti(c, false);
