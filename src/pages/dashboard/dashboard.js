@@ -215,7 +215,7 @@ Rispondi.init({
   modifica: (b) => modificaMessaggio(b),
   campoCambiato: () => aggiornaTasto(),
   daFuori: () => testoDaFuori,
-  segnaDaFuori: () => { testoDaFuori = true; ricordaDaFuori(inputEl.value); },
+  segnaDaFuori,
 });
 const Riflessione = self.SN_DASH_RIFLESSIONE;
 Riflessione.init({ send, impostazioni: () => impostazioniHome });
