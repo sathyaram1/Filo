@@ -377,7 +377,8 @@ service cloud.firestore {
     // config/manutentore (#1680): l'ordine dei feedback da accendere, scritto dal manutentore con le credenziali
     // dell'owner (npm run manutentore -- accendi); il pacemaker lo legge con l'Admin SDK.
     match /config/manutentore {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/redteam (#896) → `openToAll`: il Red Team è aperto a chi non è
@@ -904,7 +905,8 @@ service cloud.firestore {
     match /credits/{uid} {
       allow read, write: if request.auth != null
         && request.auth.uid == uid;
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // ── Crediti sul server e chiave OpenRouter personale (#598) ──────────────
@@ -1573,7 +1575,8 @@ service cloud.firestore {
     // Campi non enumerati, come gli altri config/*: aggiungerne uno non
     // richiede un redeploy delle regole.
     match /config/credits {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // Percorsi di navigazione raccolti dalla sidebar "Aiuto" (Fase 2).
