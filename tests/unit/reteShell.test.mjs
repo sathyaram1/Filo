@@ -4,6 +4,7 @@ import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { costoInUnita } from '../helpers/tempoRelativo.mjs';
 import { chiamaLaRete, leggiNotaRete, notaRete, programmaDiRete, RETE_NON_CAPITA } from '../../scripts/routine-rete-shell.mjs';
 import { analizzaRighe, rapportoVuoto, sommaSottoAgente, STRUMENTO_RETE } from '../../scripts/session-report.mjs';
 
