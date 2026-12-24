@@ -122,26 +122,8 @@ test('installa: console.error e le promesse rifiutate senza gestione finiscono n
   } finally { console.error = prima; }
 });
 
-// Firestore finto: `rifiuta(campi)` → true risponde 403 come le regole che non conoscono il campo.
-function reteFinta(rifiuta = () => false) {
-  const scritture = [];
-  const prev = globalThis.fetch;
-  globalThis.fetch = async (url, opts) => {
-    const u = String(url);
-    if (u.includes('/counters/')) {
-      if (opts && opts.method === 'PATCH') return { ok: true, status: 200, json: async () => ({}) };
-      return { ok: true, status: 200, json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: '2026-11-01T00:00:00Z' }) };
-    }
-    const campi = JSON.parse(opts.body).writes[0].update.fields;
-    scritture.push(campi);
-    if (rifiuta(campi)) return { ok: false, status: 403, text: async () => 'PERMISSION_DENIED' };
-    return { ok: true, status: 200, json: async () => ({ writeResults: [{}] }) };
-  };
-  return { scritture, restore() { globalThis.fetch = prev; } };
-}
-
 test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat, segnalazione automatica) parte con le sole versioni', async () => {
-  const r = reteFinta();
+  const r = ingressoFinto();
   const cifra = C.encryptForOwner;
   const inChiaro = [];
   C.encryptForOwner = async (t, ...resto) => { inChiaro.push(String(t)); return cifra.call(C, t, ...resto); };
