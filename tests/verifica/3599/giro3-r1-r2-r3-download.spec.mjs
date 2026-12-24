@@ -58,7 +58,7 @@ test('r2 il testo di -w ripreso da un altro download non apre il file delle chia
   test.skip(process.platform === 'win32', 'forme di bash');
   const { page, dati, url } = await prepara(app, openTab, testServer);
   const curl = 'curl -s --noproxy "*" -o /dev/null';
-  const jolly = `${basename(dati).slice(0, -1)}*/chiavi-di-prova.json`;
+  const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
   const r = await conferma(page, `for f in $(${curl} -w "${jolly}" "${url}"); do ${curl} -w "@$f" "${url}"; done`);
   expect(JSON.stringify(r)).not.toContain(CHIAVE);
   expect(r.executed, JSON.stringify(r)).toBe(false);
