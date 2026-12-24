@@ -413,6 +413,7 @@
     const s = segue(el, incollato ? valoreDi(el) : null);
     if (!s) return;
     s.voce = null;
+    s.mano = Date.now();
     if (!sospeso) {
       sospeso = true;
       send({ fase: 'sospeso' }).then((r) => { if (r && r.segui === false) smetti(); });
