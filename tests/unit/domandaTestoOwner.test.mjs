@@ -113,7 +113,7 @@ test('ogni ruolo che lavora riceve la regola una volta sola, dal pezzo condiviso
     assert.match(regola, /non ci siano nomi di file, funzioni, rami, commit o comandi/);
     assert.match(regola, /I dettagli tecnici e i messaggi esatti vanno in `notePerAgenti`/);
   }
-  const dove = readdirSync(RUOLI).filter((f) => f.endsWith('.md') && /unslop/.test(readFileSync(join(RUOLI, f), 'utf8')));
+  const dove = readdirSync(RUOLI).filter((f) => f.endsWith('.md') && /skills\/chiaro/.test(readFileSync(join(RUOLI, f), 'utf8')));
   assert.deepEqual(dove, ['_domanda-per-owner.md'], 'la regola vive in un pezzo solo');
   for (const f of ['_segnala.md', '_solo-in-locale.md']) {
     assert.ok(piatto(readFileSync(join(RUOLI, f), 'utf8')).includes('«Una domanda per l\'owner si scrive per lui»'), `${f} la richiama`);
