@@ -1184,8 +1184,8 @@ cadevano, il lavoro restava fermo per sempre (#256, #567, #663, #667). Adesso
   — data, livelli trovati, esterni, corretti, bilancio pagato, esito; mai il testo dei
   rilievi — passano nella collezione `routine-giri`, chiusa alle app; lo stato del giro
   si azzera come prima. Li stampa `node scripts/storico-giri.mjs --da … --a …`.)*
-- **`firestore.rules`**: enum `status` esteso ai nuovi valori (in create anonimo resta
-  bloccato: solo `new`→ ora `unlabeled`), `hasOnly` esteso con `statusReason`,
+- **`firestore.rules`**: enum `status` esteso ai nuovi valori (la create anonima non c'è più:
+  dal #1742 i feedback li scrive la funzione `feedbackSubmit` del server, nati `unlabeled`), `hasOnly` esteso con `statusReason`,
   `workingSince`. Deploy manuale (`npm run regole:pubblica`).
 
 ### 8. Migrazione legacy → nuovi stati (confermata dall'owner ed eseguita il 2026-07-03, F5)
