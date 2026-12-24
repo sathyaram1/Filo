@@ -399,35 +399,32 @@ test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibil
   } finally { await filo.chiudi(); await s.chiudi(); }
 });
 
-for (const [cosa, codice] of [
-  ['un avviso', 'alert("ciao")'],
-  ['una notifica', 'new Notification("ciao")'],
-  ['una finestra', 'window.open("/due")'],
-  ['un permesso', 'navigator.geolocation.getCurrentPosition(() => {}, () => {})'],
-  ['un salto altrove', `location.href = "http://${ALTRO}/"`],
-]) {
-  test(`una pagina che al buio chiede ${cosa} si butta, e il clic la carica normalmente`, async ({ app, openTab }) => {
-    const s = await sito({ pagine: { '/prova': `<h1 id="arrivato">prova</h1><script>if (document.prerendering) setTimeout(() => { ${codice}; }, 50)</script>` } });
-    try {
-      await prepara(app);
-      const page = await parti(openTab, s);
-      await fermoSu(page, '#prova');
-      await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/prova']);
-      await page.waitForTimeout(800);
-      expect(await nascoste(app)).toEqual([]);
-      // Il mouse resta lì, o torna: quella pagina non si riprova.
-      await fermoSu(page, '#uno');
-      await fermoSu(page, '#prova');
-      await page.waitForTimeout(800);
-      expect(s.alBuio().filter((u) => u === '/prova')).toEqual(['/prova']);
-      expect(s.volteDavanti('/due')).toBe(0);
-      expect((await scheda(app)).schede).toBe(2);
-      await clic(page);
-      await expect((await davanti(app, '/prova')).locator('#arrivato')).toBeVisible();
-      expect((await scheda(app)).storia).toEqual(['/inizio', '/prova']);
-    } finally { await s.chiudi(); }
-  });
-}
+const alBuioChiede = (codice) => async ({ app, openTab }) => {
+  const s = await sito({ pagine: { '/prova': `<h1 id="arrivato">prova</h1><script>if (document.prerendering) setTimeout(() => { ${codice}; }, 50)</script>` } });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#prova');
+    await expect.poll(() => s.alBuio(), { timeout: 15_000 }).toEqual(['/prova']);
+    await page.waitForTimeout(800);
+    expect(await nascoste(app)).toEqual([]);
+    // Il mouse resta lì, o torna: quella pagina non si riprova.
+    await fermoSu(page, '#uno');
+    await fermoSu(page, '#prova');
+    await page.waitForTimeout(800);
+    expect(s.alBuio().filter((u) => u === '/prova')).toEqual(['/prova']);
+    expect(s.volteDavanti('/due')).toBe(0);
+    expect((await scheda(app)).schede).toBe(2);
+    await clic(page);
+    await expect((await davanti(app, '/prova')).locator('#arrivato')).toBeVisible();
+    expect((await scheda(app)).storia).toEqual(['/inizio', '/prova']);
+  } finally { await s.chiudi(); }
+};
+test('una pagina che al buio apre un avviso si butta, e il clic la carica normalmente', alBuioChiede('alert("ciao")'));
+test('una pagina che al buio manda una notifica si butta, e il clic la carica normalmente', alBuioChiede('new Notification("ciao")'));
+test('una pagina che al buio apre una finestra si butta, e il clic la carica normalmente', alBuioChiede('window.open("/due")'));
+test('una pagina che al buio chiede un permesso si butta, e il clic la carica normalmente', alBuioChiede('navigator.geolocation.getCurrentPosition(() => {}, () => {})'));
+test('una pagina che al buio salta altrove si butta, e il clic la carica normalmente', alBuioChiede(`location.href = "http://${ALTRO}/"`));
 
 test('un link che porta a un file o a un altro sito non si fa al buio: scende, o salta, solo col clic', async ({ app, openTab, shell }) => {
   const s = await sito();
