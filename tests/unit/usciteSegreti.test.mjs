@@ -970,8 +970,10 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
 
   test('executeFiloAction non fa niente da sé: ogni azione passa dal corpo che ha la porta', () => {
     const fuori = corpo(handlers, 'async function executeFiloAction(');
-    assert.ok(/eseguiAzioneFilo\(action, opzioni\)/.test(fuori), 'executeFiloAction non delega a eseguiAzioneFilo');
-    assert.ok(!/switch \(type\)|\.openTab\(|runCommand\(/.test(fuori), 'executeFiloAction esegue qualcosa per conto suo');
+    // Il dato riservato lo rimette riempiRiservati.js, che esegue solo con la funzione che riceve: la porta giudica il valore vero.
+    assert.ok(/riempiRiservati'\)\.esegui\(action, opzioni, eseguiAzioneFilo,/.test(fuori), 'executeFiloAction non delega a eseguiAzioneFilo');
+    const riempi = readFileSync(join(ROOT, 'src', 'main', 'services', 'riempiRiservati.js'), 'utf8');
+    for (const s of [fuori, riempi]) assert.ok(!/switch \(type\)|\.openTab\(|runCommand\(/.test(s), 'executeFiloAction esegue qualcosa per conto suo');
   });
 
   test('executeFiloAction chiama la porta prima del gate dei livelli e di ogni esecuzione', () => {
