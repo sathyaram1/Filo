@@ -881,8 +881,9 @@ module.exports = function register(on, ctx) {
     haPortafoglio, saldoPerChat, notaInvio,
     // L'avviso prima che i crediti finiscano (#818) legge l'ultimo stato senza chiederne uno nuovo.
     ultimaLettura: () => ultimaLettura,
-    // Le funzioni del server che vogliono il posto, con l'identità dell'installazione: la riapertura (#1076).
-    chiama: (name, data) => callable(name, data),
+    // Le funzioni del server chiamate con l'identità dell'installazione: la riapertura (#1076), i feedback (#1400).
+    // `conGoogle`: con quella dell'accesso.
+    chiama: (name, data, { conGoogle = false } = {}) => callable(name, data, { asOwner: conGoogle }),
     redeemedAt: () => { try { return (walletStore.load() || {}).redeemedAt || null; } catch (_) { return null; } },
     // Lo pseudonimo di questa installazione, letto dal deposito locale (niente
     // rete): lo scrive chi manda un feedback, così il server sa a chi
