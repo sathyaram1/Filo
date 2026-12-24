@@ -353,6 +353,6 @@
     return !e ? [] : e.ovunque ? ['$ignoto'] : [e.dest == null ? '.' : e.dest];
   }
 
-  Object.assign(P, { stileDi, leggiPosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, leggiTar, leggiEstrazione,
+  Object.assign(P, { stileDi, leggiPosix, leggiCmd, leggiPowerShell, operandiConRete, RSYNC_CON_VALORE, remoto, tarDiBsd, leggiTar, leggiEstrazione,
     valoriPs, nomeDi, unisci, atterraggi, POSANO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
