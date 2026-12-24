@@ -1,8 +1,23 @@
-// `deliver secaudit`: la nota del controllo di sicurezza dalla riga del canale, con la stessa pretesa di
-// `dispatch --record-secaudit` (secauditSenzaNota). Test: tests/unit/notaSecauditCanale.test.mjs.
+// La nota del controllo di sicurezza, con la stessa pretesa dalle due strade: `dispatch --record-secaudit` e `deliver
+// secaudit` del canale. Non importa dispatch: il canale gira anche sul PC dell'owner, e se lo tirerebbe dietro coi ruoli.
+// Test: tests/unit/notaSecauditCanale.test.mjs.
 
 import { leggiTestoLivello } from './livelli.mjs';
-import { SECAUDIT_VERDICTS, secauditSenzaNota } from './dispatch-stato.mjs';
+
+export const SECAUDIT_VERDICTS = ['pass', 'fail'];
+
+/**
+ * Un `pass` senza nota non si consegna: non si distingue da un controllo mai fatto. Su `fail` la nota resta dovuta, ma
+ * senza il server mette una frase standard: non si ferma qui. `comando` è la riga da rilanciare. → la frase, o ''. PURA.
+ */
+export function secauditSenzaNota(verdict, testo, comando = 'node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>') {
+  if (verdict !== 'pass' || String(testo || '').trim()) return '';
+  return [
+    'Un «pass» senza nota non si registra: il server lo respinge, e un controllo passato senza dire cosa è stato guardato non si distingue da un controllo mai fatto.',
+    'Scrivi un file .md con cosa hai controllato (i pattern cercati, le parti del diff lette) e cosa hai trovato, in breve e senza nomi di file o funzioni: è quello che l\'owner legge cliccando il pentagono in dashboard.',
+    `Poi rilancia: ${comando}`,
+  ].join('\n');
+}
 
 /**
  * I campi della riga come li vuole il server: la nota, da `--nota <file.md>` o scritta in `--notes`, viaggia in
