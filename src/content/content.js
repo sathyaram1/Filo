@@ -3058,7 +3058,7 @@
     const { selezioneImprecisa, ...bersagli } = bersagliDel(contesto, selInfo, target);
     return MenuIcons.fila(nome, rifai(), {
       bersagli, oggetti, scritte, aspetto: aspettoDelMenu(), rifai,
-      sfondo: selezioneImprecisa ? '' : coloreSotto(target, !!selInfo),
+      sfondo: selezioneImprecisa ? '' : self.SN_PAGE_COLOR?.coloreSotto(target, { fuori: !selInfo }) || '',
       oggetto: Riposo ? Riposo.perIlContesto(contesto, { selInfo, target }) : '',
     });
   }
