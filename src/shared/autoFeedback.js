@@ -472,7 +472,7 @@
         const nomePrima = dopoUnNome;
         dopoUnNome = comando && finisceNudo(p);
         if (VUOLE_SAPERE_RE.test(p)) return true;
-        if (SOLO_CORTESIA_RE.test(p) || !senzaCortesia(p.replace(/ɛ/g, 'e')).trim()) return false;
+        if (cortesia(p)) return false;
         if (contenuto && i > primo) {
           return APRE_DOMANDA_RE.test(p) || (unAzione && ORDINA_PAROLE_RE.test(p)) || (comando && conta(p, { soloVerbi: true }));
         }
