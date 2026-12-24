@@ -117,7 +117,10 @@ async function indietro(app, dove = '/inizio') {
 // Millisecondi dal rilascio del tasto a quando la pagina di prima non è più a schermo.
 async function clicMisurato(app, page, sel) {
   const b = await page.locator(sel).boundingBox();
-  return app.evaluate(async ({ BrowserWindow }, { x, y }) => {
+  return app.evaluate(async ({ BrowserWindow, contentTracing }, { x, y }) => {
+    await contentTracing.startRecording({ included_categories: ['*', 'disabled-by-default-devtools.timeline', 'disabled-by-default-cc.debug.scheduler'] });
+    let mono = 0;
+    setTimeout(async () => { const p = await contentTracing.stopRecording(`${process.env.TRACCE}/${process.pid}-${Date.now()}.json`); console.log('TRACCIA', p, mono); }, 700);
     const w = BrowserWindow.getAllWindows().find((v) => v._filoTabs);
     const tm = w._filoTabs;
     const vecchia = tm.tabs.find((v) => v.id === tm.activeId).view;
