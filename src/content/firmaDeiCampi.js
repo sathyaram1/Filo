@@ -47,7 +47,7 @@
 
   // Il testo che precede la casella, dal più vicino, salendo finché basta (#2378.1): fra più caselle con lo stesso nome
   // dice a quale messaggio rispondeva. Un pezzo per ogni riquadro che la contiene, dal più interno. Mai il testo dei
-  // campi, dei pulsanti o di Filo. `tetto` più largo: tutto il testo che precede nel riquadro dove basta, non oltre.
+  // campi, dei pulsanti o di Filo. `basta`: le lettere oltre cui non si sale; `posto`: vedi postoDi.
   const NON_CONTESTO = 'input, textarea, select, option, button, script, style, noscript, template, [data-sn-ui]';
   function livelliDi(el, tetto = R.CONTESTO_LETTERE, { basta = R.CONTESTO_LETTERE, posto = false } = {}) {
     const nodi = tetto >= SOPRA_LETTERE ? 5000 : 500;
