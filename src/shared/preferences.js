@@ -86,11 +86,12 @@
   function tonoDa(v) {
     return TONI[String(v == null ? '' : v).trim().toLowerCase()] || null;
   }
-  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna a quello di serie, e la
-  // conferma lo dice. `attuale`: il volume salvato di quel suono.
-  function volumeUdibile(attuale, diSerie) {
+  // Chiedere un suono vuol dire volerlo sentire (#1267): col suo volume a zero torna alla partenza, e la conferma lo
+  // dice. `attuale`: il volume salvato di quel suono. Una partenza a zero dell'owner non si sente: lì vale il codice.
+  function volumeUdibile(attuale, percorso) {
     if (attuale === undefined || attuale === null || Number(attuale) !== 0) return null;
-    return { volume: diSerie, frase: `; il volume era a zero, ora è al ${diSerie}%` };
+    const volume = partenzaDi(percorso) || delCodice(percorso);
+    return { volume, frase: `; il volume era a zero, ora è al ${volume}%` };
   }
   function suoneriaTempi() {
     if (!global.SN_SUONERIA_TEMPI && typeof require === 'function') require('./suoneriaTempi.js');
