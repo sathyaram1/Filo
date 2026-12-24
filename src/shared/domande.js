@@ -519,7 +519,8 @@
 
   /**
    * La forma di ciò che il compito «Gestisci la domanda» pubblica per l'owner (§3.5), sopra a `validaDomanda`: da 2 a
-   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. null se va bene. PURA.
+   * 4 opzioni, contesto e problema corti, pro, contro e perché di una riga. I passi non hanno tetti di righe (#1972).
+   * null se va bene. PURA.
    */
   function controllaFormaOwner(domanda) {
     const d = isOggetto(domanda) ? domanda : {};
