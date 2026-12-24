@@ -244,7 +244,7 @@ class Lettore {
       else if (c === '#') this.commento();
       else break;
     }
-    if (/^esac(?![^\s;&|)<>])/.test(s.slice(this.i, this.i + 5))) return;
+    if (/^esac(?![^ \t\n;&|)<>])/.test(s.slice(this.i, this.i + 5))) return;
     if (s[this.i] === '(') this.i += 1;
     for (;;) {
       const c = s[this.i];
