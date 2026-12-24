@@ -381,7 +381,7 @@ function posa(tm) {
 }
 
 module.exports = {
-  accesa, chiedi, scarta, scartaDi, eAlBuio, tentaScambio, seguiScheda, ascolta, posa,
+  accesa, chiedi, lascia, scartaDi, finestraChiusa, tentaScambio, seguiScheda, ascolta, posa,
   segnaInUso: () => { inUso = true; },
   _perProve: { viva: () => viva },
 };
