@@ -723,6 +723,13 @@ async function setRoutineCaps(patch, idToken) {
     fields.costiTettoGiorno = toFsValue(v);
     mask.push('costiTettoGiorno');
   }
+  if (p.googleSogliaGiorno === false) mask.push('googleSogliaGiorno');
+  else if (p.googleSogliaGiorno != null) {
+    const v = clampGoogleSoglia(p.googleSogliaGiorno);
+    if (v === null) throw new Error(`googleSogliaGiorno: serve un numero di euro, non «${String(p.googleSogliaGiorno)}».`);
+    fields.googleSogliaGiorno = toFsValue(v);
+    mask.push('googleSogliaGiorno');
+  }
   // Come il tetto: `false` lo toglie e torna la partenza del server (#2970).
   if (p.treAttesaMinuti === false) mask.push('treAttesaMinuti');
   else if (p.treAttesaMinuti != null) {
