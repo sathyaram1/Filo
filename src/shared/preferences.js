@@ -3575,7 +3575,7 @@
 
   // «Torna alla partenza» chiesto a parole (#3072), come nel tasto destro: chi applica legge `partenza`, i percorsi che
   // tornano a seguirla. Senza l'elenco delle impostazioni (alcune pagine) decide il setter.
-  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|segui)(?:la|lo)? )?(?:(?:a|al|alla|il|la|come|di) )?(?:valore )?(?:di )?(?:partenza|predefinit[oaie]|serie|default)$/;
+  const PAROLE_PARTENZA = /^(?:(?:torna|riporta|rimetti|segui)(?:la|lo)? )?(?:(?:a|al|alla|il|la|come|di) )?(?:valore )?(?:di )?(?:partenza|predefinit[oaie]|serie|default|azzera|reset)$/;
   const chiedeLaPartenza = (v) => PAROLE_PARTENZA.test(pianoChiave(v));
   function versoLaPartenza(setter, rawVal) {
     const E = global.SN_ELENCO_IMPOSTAZIONI;
