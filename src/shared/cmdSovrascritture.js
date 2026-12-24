@@ -65,44 +65,8 @@
     return motivo;
   }
 
-  // Lo stile della riga: PowerShell (cp e mv sono Copy-Item e Move-Item), cmd (opzioni con la barra) o POSIX.
-  function stileDi(c) {
-    if (!c.win || shellPosix(c)) return 'posix';
-    return c.shell === 'cmd' ? 'cmd' : 'powershell';
-  }
-
   function copiaPosix(testi, c, { forza = null } = {}) {
-    let target = null;
-    let noClobber = false;
-    let maiDentro = false;
-    let forzato = false;
-    const ops = [];
-    let fine = false;
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (fine || !t.startsWith('-') || t === '-') { ops.push(t); continue; }
-      if (t === '--') { fine = true; continue; }
-      if (t.startsWith('--')) {
-        const [nome, ...v] = t.split('=');
-        if (nome === '--target-directory') target = v.length ? v.join('=') : testi[++i];
-        else if (nome === '--no-clobber' || (nome === '--update' && /^none/.test(v.join('=')))) noClobber = true;
-        else if (nome === '--no-target-directory') maiDentro = true;
-        else if (opzioneLunga(nome, 'force', 2) != null) forzato = true;
-        else if (nome === '--suffix' && !v.length) i += 1;
-        continue;
-      }
-      for (let k = 1; k < t.length; k++) {
-        const ch = t[k];
-        if (ch === 'n') noClobber = true;
-        else if (ch === 'T') maiDentro = true;
-        else if (ch === 'f') forzato = true;
-        else if (ch === 't' || ch === 'S') {
-          const valore = t.slice(k + 1) || testi[++i];
-          if (ch === 't') target = valore;
-          break;
-        }
-      }
-    }
+    const { ops, target, noClobber, maiDentro, forzato } = leggiPosix(testi);
     if (forza && !forzato) return '';
     if (noClobber && !forza) return '';
     if (target != null) return ops.length ? copiaSovrascrive(ops, target, c, { inCartella: true }) : '';
