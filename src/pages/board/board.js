@@ -590,6 +590,15 @@
     return wrap;
   }
 
+  function segnaRiaperta(id) {
+    const fb = allFeedbacks.find((x) => x && x._id === id);
+    if (fb) fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
+    bozzeRiapertura.delete(id);
+    avvisi.delete(id);
+    riaperteOra.set(id, {});
+    salvaCache(); // la riapertura appena chiesta non torna indietro
+  }
+
   // Invio della riapertura: crea il feedback collegato lato main. Errore
   // inline, e a successo il form scompare — niente duplicati senza ricaricare.
   function onReopen(fb, textarea, sendBtn, errEl) {
