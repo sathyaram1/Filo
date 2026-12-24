@@ -981,6 +981,4 @@ module.exports = {
   setRedteamOpen,
   getApertoATutti,
   setApertoATutti,
-  getWorkerLog,
-  getGiudiciFermi,
 };
