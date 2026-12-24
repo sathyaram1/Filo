@@ -224,6 +224,19 @@
     return true;
   }
 
+  // Una voce che sta partendo adesso non si ferma a metà: si aspetta il suo tentativo, che la manda o la lascia in coda.
+  async function annulla(id) {
+    await load();
+    const it = queue.find((x) => x.id === String(id));
+    if (!it) return { tolta: false, tentata: false };
+    if (it.inVolo) await it.inVolo;
+    if (!queue.includes(it)) return { tolta: false, tentata: true };
+    remove(it.id);
+    await persist();
+    rispondi(it.id, { esito: 'in_coda' });
+    return { tolta: true, tentata: it.attempts > 0 };
+  }
+
   function remove(id) { queue = queue.filter((it) => it.id !== id); }
 
   // #602 — DIRLO È PARTE DEL BUTTARE VIA.
