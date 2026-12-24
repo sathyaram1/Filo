@@ -357,8 +357,6 @@
     opt.classList.add('dash-bat-riga');
     opt.style.setProperty('--parte', String(v.percento / 100));
     opt.dataset.chiave = v.chiave;
-    const ico = el('span', 'dash-sis-disp-icona');
-    ico.innerHTML = iconaRiga(v);
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', v.nome));
     const da = v.tasto ? daQuanto(v, { breve: true }) : '';
