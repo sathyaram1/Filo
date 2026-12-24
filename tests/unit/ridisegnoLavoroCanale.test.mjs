@@ -297,11 +297,13 @@ test('la fusione approvata dall\'owner del ramo del feedback è la sua, non una 
   assert.equal(inizioRicerca(null), 0);
 });
 
-test('un correttore chiamato per gli unit rossi alla fusione manda alla verifica intera anche con un rebase pulito', async () => {
+test('un correttore chiamato per gli unit rossi alla fusione manda alla verifica intera se il rebase cambia qualcosa, se no al cancello (#3443)', async () => {
   const { esitoRiallineamento } = await import('../../scripts/dispatch.mjs');
   const pulito = { ok: true, file: [], conflitti: [] };
-  const rossi = esitoRiallineamento(pulito, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
-  assert.deepEqual(rossi.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'pieno' });
+  const vuoto = esitoRiallineamento(pulito, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
+  assert.deepEqual(vuoto.riallineamento, { fileRiscritti: [], fileInConflitto: [], giro: 'nessuno' });
+  const rossi = esitoRiallineamento({ ok: true, file: ['src/shared/tasti.js'], conflitti: [] }, { tipo: 'prove-rosse', prove: ['tests/unit/a.test.mjs'] });
+  assert.equal(rossi.riallineamento.giro, 'pieno');
   assert.match(rossi.riga, /prove rosse: serve la verifica/);
   const servizio = esitoRiallineamento({ ok: true, file: [], conflitti: ['PATTERNS.md'] }, { tipo: 'prove-rosse', prove: ['x'] });
   assert.equal(servizio.riallineamento.giro, 'pieno', 'anche con un conflitto solo in un file di servizio');
