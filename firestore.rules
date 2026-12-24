@@ -854,16 +854,13 @@ service cloud.firestore {
     //
     // `counters/feedbackSeq` tiene il numero progressivo (#583, #584…). Prima
     // lo si ricavava con una query sulla collezione feedback ordinata per
-    // `seq`: una LETTURA, e l'invio di un feedback è anonimo per scelta. Con la
-    // lettura chiusa quella strada non c'è più, e senza numero un feedback
-    // nuovo arriverebbe senza il suo nome in dashboard e nelle routine.
+    // `seq`: una LETTURA della collezione, che adesso è chiusa.
     //
-    // Qui dentro c'è un intero e niente altro: quanti feedback sono arrivati.
-    // Chiunque può farlo avanzare DI UNO — è ciò che fa chi invia — e nessuno
-    // può farlo tornare indietro o riempirlo d'altro. Il caso peggiore è un
-    // numero saltato, che è un'etichetta, non una chiave; l'owner può
-    // rimetterlo in pari (ramo admin) e la dashboard lo fa da sola quando vede
-    // un `seq` più alto del contatore.
+    // Qui dentro c'è un intero e niente altro: l'ultimo numero dato. Lo fanno
+    // avanzare il server, nella stessa transazione che crea il feedback, e
+    // l'app dell'owner; nessun altro (#1440: aperto a chiunque, si spingeva al
+    // tetto e gli invii dopo restavano senza numero). La dashboard dell'owner
+    // lo rimette in pari col numero più alto davvero dato.
     match /counters/{name} {
       allow read: if true;
       allow create: if isAdmin()
