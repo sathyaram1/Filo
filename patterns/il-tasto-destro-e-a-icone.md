@@ -113,8 +113,13 @@ Gestione).
   main (`src/main/services/layoutIcone.js`).
 - **Ciò che una mano ha messo non si muove.** Lasciare un'icona su un'altra le scambia; sul «+» la mette fra le rare;
   nel vuoto la inserisce. Trascinata, anche a parole dalla chat, resta bloccata (`bloccate` nella disposizione).
+  Annullare lo scambio rimette tutte e due, e il blocco com'era (`spostate`).
 - **Il menu dell'icona è l'ultimo livello**: varianti, spiegazione (`src/shared/spiegazioniAzioni.js`, una per verbo),
-  combinazione, blocca o sblocca, «Altro». Un verbo nuovo vuole la sua spiegazione: la sentinella la chiede.
+  combinazione, blocca o sblocca, «Altro». Un verbo nuovo vuole la sua spiegazione: la sentinella la chiede. La frase di
+  un verbo è vera in tutti i suoi menu; una voce che fa altro ha la sua in `PER_VOCE`. L'icona di un menu proprio di una
+  pagina di Filo non si sposta e non si conta: il suo menu lo dice.
+- **I tasti si ascoltano in un modo solo** (`src/shared/ascoltoTasti.js`): nel menu e in Preferenze ciò che è scritto
+  sulla riga è già scelto, e chi chiude subito non lo perde.
 - **Una combinazione vale quanto un tasto destro lì e il clic sull'icona**: passa dalla stessa descrizione del menu, non
   da una strada sua (`src/content/combinazioni.js`, `src/main/combinazioni.js`). Regole, rifiuti e nomi dei tasti in
   `src/shared/combinazioni.js`, per Preferenze, menu dell'icona e chat. Sui siti vince Filo; una sequenza senza
