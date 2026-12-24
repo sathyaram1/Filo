@@ -145,7 +145,7 @@ function comandoSistema(richiesta, r) {
 
 // L'azione scritta dal punto che la fa, quando chat e tasti di Filo ci passano tutti e due: dentro un'azione chiesta
 // alla chat prende la sua chat e le dice che il segno c'è già.
-function azioneFatta(nome, parametri, esito, { incognito } = {}) {
+function azioneFatta(nome, parametri, esito, { incognito, nomiDi } = {}) {
   let ctx = null;
   try { ctx = require('./registroCambi').corrente(); } catch (_) {}
   for (let c = ctx; c; c = c.padre) if (c.segnoAzione) { c.segnoAzione.scritta = true; break; }
