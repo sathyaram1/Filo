@@ -67,7 +67,9 @@ test('ricaricata la pagina, il seguito con un\'immagine torna nella casella com\
     await expect(page.locator('#imgPreviews .dash-img-preview img')).toHaveCount(1);
     await page.screenshot({ path: 'tests/.shots/chat-seguito-ricarica.png' });
     // Ripreso una volta: un altro ricaricamento non lo raddoppia, e la casella lo tiene finché c'è la pagina.
-    await page.waitForTimeout(4_000);
+    await lascia(app, 'pensa');
+    await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain('filo: Prima risposta.');
+    await page.waitForTimeout(1_500);
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(1);
     await page.locator('#input').fill('');
     await page.reload();
