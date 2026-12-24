@@ -27,7 +27,8 @@
       // `-b` è un testo quando ha un `=`, se no è il file dei cookie.
       '-b': { file: (v) => (v.includes('=') ? [] : [v]), esce: false },
       '--data-raw': mai, '--form-string': mai, '--data-urlencode': conNome, '--url-query': conNome,
-      '--connect-timeout': mai, '--retry': mai, '--retry-delay': mai,
+      '--connect-timeout': mai, '--retry': mai, '--retry-delay': mai, '--retry-max-time': mai, '--limit-rate': mai, '-r': mai,
+      '--noproxy': mai, '-x': mai, '--proxy-user': mai, '--resolve': mai, '--connect-to': mai, '--oauth2-bearer': mai,
     },
     wget: {
       '-T': mai, '-t': mai, '-U': mai, '--header': mai, '--user-agent': mai, '--referer': mai, '--user': mai, '--password': mai, '--method': mai,
