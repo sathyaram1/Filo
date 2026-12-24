@@ -473,10 +473,14 @@
       const volume = typeof o.volume === 'number' ? `volume ${globalThis.SN_SISTEMA.alPercento(o.volume)}${o.muto ? ' · muto' : ''}`
         : typeof o.muto === 'boolean' ? (o.muto ? 'muto' : 'muto tolto') : '';
       // #2406 — di chi, e dove: un programma solo, o il computer intero.
-      const dove = o.uscita ? `audio su ${o.uscita}` : o.uscita === '' ? 'audio sull\'uscita del computer' : '';
-      const pezzi = [dove, o.microfono ? `microfono ${o.microfono}` : '', volume].filter(Boolean).join(' · ');
-      if (o.programma && pezzi) return { icon: '🔊', text: `${o.programma}: ${pezzi}` };
-      return { icon: '🔊', text: pezzi ? `${pezzi[0].toUpperCase()}${pezzi.slice(1)}` : 'Volume cambiato' };
+      const parti = [];
+      if (o.uscita != null) parti.push(o.uscita ? ['audio su ', suo(o.uscita)] : ['audio sull\'uscita del computer']);
+      if (o.microfono) parti.push(['microfono ', suo(o.microfono)]);
+      if (volume) parti.push([volume]);
+      if (!parti.length) return { icon: '🔊', text: 'Volume cambiato' };
+      const maiuscola = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
+      if (!o.programma) parti[0][0] = maiuscola(parti[0][0]);
+      return aPezzi('🔊', [...(o.programma ? [suo(o.programma), ': '] : []), ...parti.flatMap((p, i) => (i ? [' · ', ...p] : p))]);
     },
     BLUETOOTH: (a) => rigaRadio(a, 'Bluetooth'),
     WIFI: (a) => rigaRadio(a, 'Wi-Fi'),
