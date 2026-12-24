@@ -1893,7 +1893,7 @@ module.exports = function register(on, ctx) {
 
   // Una risposta scritta col server in manutenzione (#2825) aspetta qui e parte da sola.
   Pendenti.init({
-    manda: (data) => chiamaDomande(data),
+    manda: (data) => provaDomande(data),
     esito: (v) => {
       try { ctx.broadcastToFiloPages({ type: MSG.DOMANDA_ATTESA_FINITA, ...v }); } catch (_) {}
       if (!v.ok) {
