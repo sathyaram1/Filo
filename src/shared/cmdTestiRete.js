@@ -4,11 +4,15 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { famigliaDi, valoreDiRete, opzioneDiRete, rigaDiRete, DI_RETE, PROGRAMMA_DI_RETE, PRIMA_DEL_PROGRAMMA, lanciatoDa } = P;
+  const {
+    famigliaDi, valoreDiRete, opzioneDiRete, rigaDiRete, paroleIncerte, DI_RETE, TIPO_DI_RETE, PROGRAMMA_DI_RETE, PRIMA_DEL_PROGRAMMA, lanciatoDa,
+  } = P;
 
-  // Oltre ai file che l'opzione nomina (cmdOpzioniRete.js): uno splat di PowerShell, un'altra opzione, una variabile di
-  // percorso già segnata si misurano.
-  const NON_TESTO = /^\s*[@-]|[\uE0F0\uE0F1]/;
+  // Oltre ai file che l'opzione nomina (cmdOpzioniRete.js): uno splat di PowerShell, un'altra opzione, un file scritto come
+  // indirizzo, una variabile di percorso già segnata si misurano.
+  const NON_TESTO = /^\s*(?:[@-]|file:)|[\uE0F0\uE0F1]/i;
+  // Con queste il programma ristampa ciò che manda (`curl -v`, `--trace`, `wget -d`).
+  const RISTAMPA = { curl: /\s["']?-(?:[A-Za-z#]*v|-(?:v|tr|std|li))/, wget: /\s["']?-(?:[A-Za-z]*d|-d)/ };
   // Un nome ridefinito (`curl() { cat "$2"; }`) non è più quel programma.
   const RIDEFINITO = /\b(?:function|doskey|alias|sal|nal|param|gv|get-variable|(?:new|set)-(?:alias|item))\b|\b(?:alias|function|variable):|\b(?:curl|wget)(?:\.exe)?['"]?\s*\(\s*\)/i;
   // In sh gli argomenti del comando di prima tornano da qui: lì ogni testo può diventare un percorso.
