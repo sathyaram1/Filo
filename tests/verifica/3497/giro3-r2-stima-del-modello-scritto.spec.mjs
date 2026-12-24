@@ -35,3 +35,17 @@ test('r2 l\'id di Recraft scritto in Opzioni porta il suo costo mentre si scegli
     throw subito;
   }
 });
+
+test('r2 il cambio di modello chiesto in chat dice il costo prima del sì', async ({ app }) => {
+  await coiCrediti(app);
+  const v = await app.evaluate(async () => {
+    const rq = process.mainModule.require;
+    const path = rq('node:path');
+    const servizio = (n) => rq(path.join(process.cwd(), 'src', 'main', 'services', n));
+    return servizio('costoModelli.js').verificaCambio(
+      { action: 'image_gen', refs: ['recraft/recraft-v4.1-flash'], nome: 'Immagini create in chat' }, { Defaults: servizio('defaultsStore.js') });
+  });
+  console.log('[r2] la conferma in chat:', JSON.stringify(v));
+  expect(v.rifiuto || '').toBe('');
+  expect(v.costo).toMatch(/\d/);
+});
