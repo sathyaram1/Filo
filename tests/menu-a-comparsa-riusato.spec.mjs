@@ -19,13 +19,16 @@ const infoMenu = (app) => app.evaluate(({ BrowserWindow }) => {
 
 // Da qui in poi il main annota quando il menu compare e se il suo documento si ricarica.
 async function osserva(app) {
-  await app.evaluate(({ BrowserWindow }) => {
+  await app.evaluate(({ app, BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
+    const eIlMenu = (c) => !c.isDestroyed() && c.webContents.getURL().startsWith('filo://shell/menu.html');
+    const m = win.getChildWindows().find(eIlMenu);
     const o = { caricamenti: 0, comparso: 0 };
     globalThis.__menu1090 = o;
     m.webContents.on('did-start-loading', () => { o.caricamenti++; });
     m.on('show', () => { o.comparso = Date.now(); });
+    // Può ancora passare nel processo della barra, e lì è una finestra nuova.
+    app.on('browser-window-created', (_e, c) => c.on('show', () => { if (eIlMenu(c)) { o.comparso = Date.now(); o.rinato = true; } }));
   });
 }
 
