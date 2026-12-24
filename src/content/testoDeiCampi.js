@@ -845,8 +845,8 @@
     ancora = false;
   }
 
-  // Le caselle vuote della pagina con il testo che le aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`. Un
-  // editor anche pieno: quel testo è il suo, e va seguito.
+  // I campi della pagina con il testo che li aspetta: [{ el, valore, da }], `da` la posizione in `rimasti`. Anche quelli
+  // pieni, che vanno seguiti; ma di una casella piena si guarda solo se il testo non ha trovato posto in una vuota.
   function abbinati() {
     const presenti = [];
     const campi = [];
