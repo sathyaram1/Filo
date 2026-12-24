@@ -50,7 +50,16 @@ function manda(wc, dati) {
   try { wc.mainFrame.send('filo:broadcast', { type: tipo, ...dati }); } catch (_) {}
 }
 
-// dati: { fase: sopra|lascia|esci, id, x, y } dalla barra; `zoom` è quello della barra.
+// La copia della linguetta sotto il puntatore (#2091.1) vive solo finché la scheda è portata fuori dalla fila. `aspetto`:
+// titolo e colori della linguetta com'era in fila, dalla barra.
+function copia(win, fase, tab, x, y, aspetto) {
+  const Carta = require('./popup-anteprima');
+  if (fase !== 'sopra' || !tab || !Number.isFinite(x) || !Number.isFinite(y)) { Carta.posaCopia(win); return; }
+  const { id, titolo, url, icona } = descrivi(tab);
+  Carta.portaCopia(win, { id, titolo: (aspetto && aspetto.titolo) || titolo || url, icona, x, y, tema: aspetto && aspetto.tema });
+}
+
+// dati: { fase: sopra|lascia|esci, id, x, y, aspetto } dalla barra; `zoom` è quello della barra.
 function riceve(win, dati, zoom = 1) {
   if (!win || win.isDestroyed() || !win._filoTabs || !dati) return;
   const fase = ['sopra', 'lascia', 'esci'].includes(dati.fase) ? dati.fase : '';
