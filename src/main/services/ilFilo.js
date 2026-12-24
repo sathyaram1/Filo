@@ -109,10 +109,6 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
       for (const p of pezzi) await fh.appendFile(p, 'utf8');
       // Chi chiude l'app di colpo, o resta senza corrente, ritrova quello che era già scritto.
       await fh.datasync().catch(() => {});
-    } catch (e) {
-      // I blocchi già scritti non sono nello stato in memoria: lasciati lì, il tentativo dopo li scriverebbe due volte.
-      if (prima !== null) await fsp.truncate(fileEventi(), prima).catch(() => {});
-      throw e;
     } finally { await fh.close(); }
   }
 
