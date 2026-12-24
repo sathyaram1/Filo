@@ -55,8 +55,8 @@ class SchedeInGiudizio {
   // Cosa fare di un'apertura che oggi passerebbe: null (si apre), 'pubblicita' (già giudicata), o i dati per giudicarla.
   // `dichiarata`: l'indirizzo l'ha scelto l'utente (un collegamento, un modulo, il menu di Filo), da leggere prima di
   // Permessi.perUnaFinestra, che la spende. Col blocco dei popup spento l'utente li vuole tutti: niente giudizio.
-  _daGiudicare(wc, url, { gesto, dichiarata, accesso, consentito, scheda = null, origine = null } = {}) {
-    if (!this.security.blockPopups || gesto !== true || dichiarata || accesso || consentito || !Giudizio.attivo()) return null;
+  _daGiudicare(wc, url, { gesto, dichiarata, accesso, scheda = null, origine = null } = {}) {
+    if (!this.security.blockPopups || gesto !== true || dichiarata || accesso || !Giudizio.attivo()) return null;
     const vuota = VUOTA.test(String(url || ''));
     if (!vuota && !SITO.test(url)) return null;
     let pagina = '';
