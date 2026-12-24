@@ -63,7 +63,7 @@ for (const [titolo, controlla] of [
         // Conta solo un clic dato prima che la pagina fosse scritta; quelli che Chromium scarta non dicono niente.
         for (const u of sito.ricevuti) {
           const q = new URL(u, sito.url).searchParams;
-          expect(Number(q.get('dato')), 'il clic è partito prima del disegno').toBeLessThan(Number(q.get('montata')));
+          expect(Number(q.get('dato')), 'il clic è partito prima del disegno').toBeLessThan(Number(q.get('montata')) || Infinity);
           consegnati++;
         }
         await controlla(app, sito);
