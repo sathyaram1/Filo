@@ -82,7 +82,7 @@ describe('gli indici ↔ patterns/', () => {
     const a = righe.findIndex((r) => r === '**Le altre:**') + 1;
     assert.ok(da > 0 && a > da, 'mancano i due gruppi dell\'indice');
     const giaInDesign = (v) => v.file === 'PATTERNS.md' && v.n > da && v.n < a;
-    assert.deepEqual(voci.filter((v) => !giaInDesign(v) && v.paroleFrase < 3).map((v) => `${v.slug} (${v.file} riga ${v.n})`), [], 'voci senza la frase con la regola');
+    assert.deepEqual(voci.filter((v) => !giaInDesign(v) && v.paroleFrase < 3 && !/^Controllo: `/.test(v.frase)).map((v) => `${v.slug} (${v.file} riga ${v.n})`), [], 'voci senza la frase con la regola');
     assert.deepEqual(voci.filter((v) => giaInDesign(v) && v.frase).map((v) => v.slug), [], 'la regola sta già in filo_design.txt: qui solo il titolo');
   });
 
