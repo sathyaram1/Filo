@@ -1175,12 +1175,7 @@ function normalizzaRichiesta(r) {
   return { errore: 'comando del sistema sconosciuto' };
 }
 
-async function volume(q) {
-  const r = await computer().volume({ livello: q.livello, passo: q.passo, muto: q.muto });
-  if (!r.ok) return fallito(r.errore, q);
-  annunciaCambio({ volume: { livello: r.volume, muto: r.muto } });
-  return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
-}
+const volume = (q) => ComandiAudio.esegui(q, { computer: computer(), fallito, annunciaCambio, piattaforma: process.platform });
 
 async function radio(q) {
   const r = await computer().radio({ radio: q.cosa, acceso: q.acceso });
