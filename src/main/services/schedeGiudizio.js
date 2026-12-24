@@ -29,9 +29,9 @@ const ISTRUZIONI = [
     + 'quella scheda è «voluta»: anche da un giornale, anche se passa da una rete pubblicitaria (doubleclick, '
     + 'googlesyndication, 2mdn, taboola, outbrain), e anche se è un articolo consigliato a pagamento.',
   'Quello che conta è se la scheda mantiene ciò che l\'utente ha toccato, non che tipo di sito è. Nell\'ordine:\n'
-    + '1. Il testo toccato è quello di un annuncio (nomina una marca, un prodotto, un\'offerta, una curiosità, o è un '
-    + 'pulsante con un testo dentro il riquadro di una rete pubblicitaria) e la scheda porta a quella marca o a una rete '
-    + 'pubblicitaria nota: voluta.\n'
+    + '1. Il testo toccato è quello di un annuncio (nomina una marca, un prodotto, un\'offerta, è il titolo di '
+    + 'un consiglio come «Il trucco per dormire meglio», o è un pulsante con un testo dentro il riquadro di una rete '
+    + 'pubblicitaria) e la scheda porta a quella marca o a una rete di annunci o di affiliazione nota: voluta.\n'
     + '2. La scheda porta a ciò che il testo toccato promette: un sito chiamato per nome, «Rispondi al sondaggio» e un '
     + 'servizio di sondaggi, «Installa» o «Mirror» e chi distribuisce quel programma, «Investi» e una società di '
     + 'investimenti, «Gioca la schedina» e un sito di scommesse, «Compra» e un negozio o una chat, «Visita il sito» e un '
