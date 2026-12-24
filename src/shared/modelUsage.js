@@ -80,7 +80,7 @@
     user('help-intent-guess', 'Aiuto — sintesi dell\'intento', 'Aiuto', A.HELP_INTENT_GUESS),
     user('help-intent-judge', 'Aiuto — controllo dell\'intento', 'Aiuto', A.HELP_INTENT_JUDGE),
     user('commenti-riassunto', 'Riassunto di tutti i commenti', 'Pagine web', A.COMMENTI_RIASSUNTO,
-      'Quando chiedi cosa dicono i commenti di una pagina e sono troppi per leggerli interi, li legge a pezzi e ne riassume temi e obiezioni. Basta un modello piccolo: 1.700 commenti sono circa 65.000 token. Si spegne in Preferenze → Pagine che Filo legge. Vuoto: il modello della chat.'),
+      'Quando chiedi cosa dicono i commenti di una pagina e sono troppi per leggerli interi, li legge a pezzi e ne riassume temi e obiezioni. Basta un modello piccolo: 1.700 commenti sono circa 90.000 token. Si spegne in Preferenze → Pagine che Filo legge. Vuoto: il modello della chat.'),
 
     user('filo-chat', 'Chat con Filo', 'Home', A.FILO_CHAT),
     user('filo-dashboard', 'Generazione della home', 'Home', A.FILO_DASHBOARD),
