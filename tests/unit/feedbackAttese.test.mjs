@@ -419,6 +419,59 @@ test('npm run feedback: le forme nuove delle attese si rifiutano male accoppiate
   assert.match(aiuto.stderr, /--aspetta 676,663\.2 \[--sostituisci\] \| --aspetta-niente/);
 });
 
+// #3410: il comando scriveva l'attesa e moriva prima di stampare. Le funzioni provate da sole non lo vedono: qui gira
+// il processo vero, con la stessa rete finta passata da un --import e le scritture lasciate in un file all'uscita.
+function lanciaComando(docs, args) {
+  const dir = cartellaTemporanea('attese-3410-');
+  const finto = join(dir, 'rete.mjs');
+  const registro = join(dir, 'scritture.json');
+  writeFileSync(finto, `
+import { writeFileSync } from 'node:fs';
+${reteFinta}
+const rete = reteFinta(${JSON.stringify(docs)}, { viva: true });
+const archivio = globalThis.fetch;
+globalThis.fetch = async (url, opts) => (new URL(String(url)).hostname === 'firestore.googleapis.com'
+  ? archivio(url, opts) : new Response(JSON.stringify({ id_token: 'finto', expires_in: '3600' }), { status: 200 }));
+process.on('exit', () => writeFileSync(${JSON.stringify(registro)}, JSON.stringify(rete.scritte)));`);
+  const r = spawnSync(process.execPath, ['--import', pathToFileURL(finto).href, join(ROOT, 'scripts', 'owner-feedback.mjs'), ...args], {
+    encoding: 'utf8', timeout: TETTO_ATTESA_MS,
+    env: { ...process.env, FILO_ADMIN_REFRESH_TOKEN: 'finto', FILO_SA_KEY: '', GOOGLE_APPLICATION_CREDENTIALS: '' },
+  });
+  return { ...r, scritte: JSON.parse(readFileSync(registro, 'utf8')) };
+}
+
+test('riga di comando: --aspetta, --aspetta-anche e --aspetta-niente scrivono, stampano la risposta ed escono con 0', () => {
+  for (const [args, risposta, attese] of [
+    [['903', '--aspetta', '676'], /^903: aspetta #676\. /m, ['676']],
+    [['1294', '--aspetta', '1756', '--sostituisci'], /^1294: aspetta #1756\. .*Tolte le attese su #1741, un feedback senza numero, #567, che c’erano prima\./m, ['1756']],
+    [['1294', '--aspetta-anche', '1756'], /^1294: aspetta #1741, #567, #1756, un feedback senza numero\. Aggiunta l’attesa su #1756\./m, ['1741', '567', '1756', 'idVecchio']],
+    [['1294', '--aspetta-niente'], /^1294: non aspetta più niente \(tolte le attese su #1741, un feedback senza numero, #567\)\./m, []],
+  ]) {
+    const nome = args.join(' ');
+    const r = lanciaComando(CASO_1294, args);
+    assert.equal(r.status, 0, `${nome}: ${r.stderr}`);
+    assert.match(r.stdout, risposta, nome);
+    assert.equal(r.scritte.length, 1, nome);
+    assert.deepEqual(attese.length ? scrittiIn(r.scritte[0]) : Object.keys(r.scritte[0].body.fields), attese.length ? attese : ['updatedAt'], nome);
+
+    const vuoto = lanciaComando(CASO_1294, [...args, '--dry-run']);
+    assert.equal(vuoto.status, 0, `${nome} --dry-run: ${vuoto.stderr}`);
+    assert.match(vuoto.stdout, new RegExp(`^\\[dry-run\\] ${args[0]}: .*stato invariato$`, 'm'), nome);
+    assert.deepEqual(vuoto.scritte, [], nome);
+  }
+});
+
+test('riga di comando: --aspetta che toglierebbe attese non fuse stampa il rifiuto con le due strade, ed esce con 3', () => {
+  for (const extra of [[], ['--dry-run']]) {
+    const r = lanciaComando(CASO_1294, ['1294', '--aspetta', '1756', ...extra]);
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stderr, /^RIFIUTATO: --aspetta sostituisce l’elenco intero, e toglierebbe le attese su #1741 \(non ancora fuso\).*non ho toccato niente\./m);
+    assert.match(r.stderr, /npm run feedback -- 1294 --aspetta-anche 1756$/m);
+    assert.match(r.stderr, /npm run feedback -- 1294 --aspetta 1756 --sostituisci$/m);
+    assert.deepEqual(r.scritte, []);
+  }
+});
+
 // La priorità risale le attese (#1630): se B aspetta A, A vale almeno B, lungo la catena e solo verso l'alto.
 function grafo(docs) {
   const letture = [];
