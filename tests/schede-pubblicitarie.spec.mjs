@@ -441,7 +441,10 @@ async function scaricaERichiude({ app, openTab, testServer }, nomi, { senzaNessu
   const page = await openTab(testServer.html(RICHIUSA(sito.url), { pubblico: true }));
   const url = page.url();
   await page.click('#b');
-  await expect.poll(() => app.evaluate(() => !!globalThis.__wcNascosto && globalThis.__wcNascosto.isDestroyed()), { timeout: 5000 }).toBe(true);
+  // Dentro il main, a passi corti: fra la finestra richiusa e la risposta del modello passa mezzo secondo.
+  await app.evaluate(async () => {
+    for (const fine = Date.now() + 5000; Date.now() < fine && !globalThis.__wcNascosto?.isDestroyed();) await new Promise((ok) => setTimeout(ok, 20));
+  });
   expect(await stato(app), 'richiusa, ma il giudizio non è finito').toMatchObject({ nascoste: 1 });
   expect((await inQuarantena(app)).length, 'tutti fermi').toBe(nomi.length);
   if (senzaNessuno) {
