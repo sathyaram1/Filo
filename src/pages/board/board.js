@@ -1045,6 +1045,7 @@
     delete document.body.dataset.bachecaPausa;
     document.title = 'Filo — Bacheca';
     try { window.SN_BOARD_SEGNALAZIONI?.rinfresca(); } catch (_) {}
+    attesaServer.leggi();
     await refreshAuth();
     await loadData();
   }
