@@ -25,7 +25,7 @@
   // Una per famiglia di SN_PERIMETRO: la sentinella pretende che ci siano tutte, e nessun'altra.
   const FAMIGLIE = Object.freeze({
     impostazioni: 'cambiare le impostazioni o l\'aspetto di Filo (tema chiaro o scuro, colori, carattere, lingua, una funzione di Filo da accendere o spegnere), aggiornarlo o gestire l\'account, non il volume e non che cosa sta nella home',
-    scheda: 'aprire un sito o una pagina, chiudere, spostare, bloccare, salvare o riordinare delle schede, cambiare lo zoom o la lingua di una pagina, premere o scrivere qualcosa in una pagina',
+    scheda: 'aprire un sito o una pagina, chiudere, spostare, bloccare, salvare o riordinare delle schede, aprire, togliere o rimettere una pagina salvata («Aperti per dopo»), cambiare lo zoom o la lingua di una pagina, premere o scrivere qualcosa in una pagina',
     home: 'cambiare cosa si vede nella home di Filo o nella barra laterale: le schede informative, le icone, i pannelli',
     promemoria: 'mettere, spostare o togliere un timer, una sveglia, un promemoria o un appuntamento in calendario',
     file: 'mostrare, rinominare o eliminare un file del computer, o salvare un appunto o un testo in un file',
