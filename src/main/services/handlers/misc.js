@@ -79,7 +79,7 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
     if (!received) throw new Error('file vuoto');
     return { partPath, filename, totalBytes: total || received, receivedBytes: received };
   } finally {
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
   }
 }
 
