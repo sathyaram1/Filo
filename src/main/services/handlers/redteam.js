@@ -127,7 +127,7 @@ module.exports = function register(on, ctx) {
       return Object.assign({ signedIn: true }, r);
     } catch (e) {
       if (e && e.paused) return { paused: true, error: e.message, entries: [] };
-      return { entries: [], signedIn: true, error: e?.message || String(e) };
+      return { entries: [], signedIn: true, ...guasto(e) };
     }
   });
 
