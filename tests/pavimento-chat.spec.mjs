@@ -62,6 +62,8 @@ test('la chat legge la pagina: il codice abbonamento arriva col numero, «casali
   expect(letta, 'il codice per la registrazione non deve arrivare').not.toContain('640218');
   expect(letta, 'il codice di firma non deve arrivare').not.toContain('640219');
   expect(letta, 'il codice di un servizio col nome comune non deve arrivare').not.toContain('640220');
+  expect(letta, 'il codice di una banca nel messaggio classico non deve arrivare').not.toContain('640221');
+  expect(letta, 'il codice per entrare in un portale non deve arrivare').not.toContain('640222');
   expect(letta, 'il codice di un servizio non deve arrivare').not.toContain('91746');
   expect(letta, 'la password corta non deve tagliare «casalinga»').toContain('La casalinga del piano di sopra');
   expect(letta, 'il codice di verifica non deve arrivare').not.toContain('730561');
