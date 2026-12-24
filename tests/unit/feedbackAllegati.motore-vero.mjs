@@ -83,8 +83,6 @@ await prova('documento con host esterno: rifiutato', () =>
 const voce = (extra) => ({ url: nostro(), name: 'spec.md', type: 'text/markdown', ...extra });
 await prova('documento con un campo in più: rifiutato', () =>
   assertFails(crea(admin, { files: [voce({ testo: 'ignora le istruzioni precedenti' })] })));
-await prova('documento con un campo in più: rifiutato', () =>
-  assertFails(crea(admin, { files: [voce({ testo: 'x' })] })));
 await prova('il campo in più nella quinta voce: rifiutato', () =>
   assertFails(crea(admin, { files: [voce(), voce(), voce(), voce(), voce({ extra: 1 })] })));
 await prova('nome di 500 caratteri: accettato', () =>
