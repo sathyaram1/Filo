@@ -351,7 +351,12 @@ module.exports = function register(on, ctx) {
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);
-        if (settings && typeof settings === 'object') await applySettingsUpdate(await require('../sfondoHome').daImportare(settings));
+        if (settings && typeof settings === 'object') {
+          // Una voce che nel backup nessuno aveva toccato segue la partenza anche qui: non diventa una scelta (#3072).
+          const P = globalThis.SN_PARTENZE;
+          const detti = P.toccate(settings);
+          await applySettingsUpdate(await require('../sfondoHome').daImportare(P.compatta(settings, detti)), { detti });
+        }
       });
       // Un backup di prima delle memorie per argomento porta lezioni: diventano preferenze come all'avvio (#1565).
       try { await globalThis.SN_FILO_MEMORY.migraLezioni(); } catch (e) { console.warn('[Filo import] lezioni del backup:', e?.message || e); }
