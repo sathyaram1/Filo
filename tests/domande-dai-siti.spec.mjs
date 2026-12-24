@@ -556,6 +556,33 @@ test('il clic dato alla pagina di prima ancora a schermo non vale per il sito ar
   }
 });
 
+// #3423.1 — vuoto è quello che l'utente vede: un'app che non ha ancora scritto niente o una pagina ferma sui suoi stili sì,
+// una pagina a metà caricamento con qualcosa in vista no.
+test('un documento a metà caricamento prende il clic solo se si vede già qualcosa', async ({ app, openTab, testServer }) => {
+  const dizionario = () => app.evaluate(() => globalThis.SN_STORAGE.getRaw('sn_personal_dict', null));
+  for (const [nome, intanto, vale] of [
+    ['app vuota', '<body style="background:#fff"><div id="root"></div><a href="/x" style="position:fixed;inset:0;opacity:0">finto</a><p hidden>nascosto</p>', false],
+    ['stili in arrivo', '<link rel="stylesheet" href="/lento.css"><body><p>testo</p>', false],
+    ['testo', '<body><p>testo</p>', true],
+    ['solo colore', '<body style="background:#123">', true],
+    ['radice ombra', '<body><b></b><script>document.querySelector("b").attachShadow({mode:"open"}).innerHTML="<p>testo</p>"</script>', true],
+  ]) {
+    const sito = await sitoCheDisegnaTardi(5000, { intanto });
+    try {
+      await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
+      await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
+      await app.evaluate(({ BrowserWindow }) => {
+        const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+        w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents.on('will-navigate', (e) => { if (/\/x$/.test(e.url)) e.preventDefault(); });
+      });
+      await dueClic(app, 'ancora vuoto');
+      if (nome !== 'stili in arrivo') expect(sito.ricevuti, `${nome}: i clic arrivati alla pagina`).toBeGreaterThan(0);
+      await chiedeDiCancellare(app);
+      expect(await dizionario(), nome).toEqual(vale ? null : ['Sathya', 'Filo']);
+    } finally { await sito.chiudi(); }
+  }
+});
+
 // #3423.1 — lo stesso clic non apre finestre al sito che lo riceve quando è ancora vuoto.
 test('un sito ancora vuoto non apre una finestra col clic dato alla pagina di prima; dopo il disegno sì', async ({ app, openTab, testServer }) => {
   for (const quando of ['ancora vuoto', 'dopo il disegno']) {
