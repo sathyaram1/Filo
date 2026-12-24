@@ -2596,7 +2596,6 @@
       build(v) {
         const s = String(v == null ? '' : v).trim().toLowerCase();
         if (!s) return null;
-        const TC = global.SN_TAB_COLOR;
         if (/(nessun|niente|senza colore|togli|spegn|spent|via il colore|incolore|0)/.test(s)) {
           return { partial: { tabColor: { opacita_tab: 0 } }, label: 'Colore delle tab → nessuno' };
         }
