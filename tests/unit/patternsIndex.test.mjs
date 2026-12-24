@@ -238,20 +238,80 @@ describe('PATTERNS.md ↔ patterns/', () => {
     assert.deepEqual(male, [], 'nomi di file che lasciano la frase appesa');
   });
 
-  test('l\'indice resta un indice', () => {
-    const righe = testo.split(/\r?\n/);
-    const voce = (r) => /^- \*\*\[/.test(r);
-    const fuori = Buffer.byteLength(righe.filter((r) => !voce(r)).join('\n'));
-    assert.ok(
-      fuori <= TETTO_FUORI_DALLE_VOCI,
-      `PATTERNS.md ha ${Math.round(fuori / 1024)} KB fuori dalle voci (tetto ${TETTO_FUORI_DALLE_VOCI / 1024} KB): ` +
-        'i racconti sono tornati dentro l\'indice — spostali in patterns/<slug>.md'
-    );
-    const lunghe = righe.filter((r) => voce(r) && Buffer.byteLength(r) > TETTO_VOCE).map((r) => r.slice(0, 80));
-    assert.deepEqual(lunghe, [], `voci oltre ${TETTO_VOCE} byte: la regola sta in una frase, il racconto nel suo file`);
-    // I racconti stanno nei file: nell'indice non ci sono sezioni di secondo
-    // livello (le uniche intestazioni sono il titolo del documento).
-    const sezioni = testo.split(/\r?\n/).filter((riga) => /^#{2,6} /.test(riga));
-    assert.deepEqual(sezioni, [], 'PATTERNS.md contiene sezioni: i racconti vanno in patterns/<slug>.md');
+  test('gli indici restano corti, e il rosso dice quale voce accorciare', () => {
+    assert.deepEqual(indici.flatMap((i) => troppoLungo(i)), [], 'indice troppo lungo');
+    const sezioni = indici.flatMap((i) => i.testo.split(/\r?\n/).filter((riga) => /^#{2,6} /.test(riga)).map((r) => `${i.file}: ${r}`));
+    assert.deepEqual(sezioni, [], 'un indice contiene sezioni: i racconti vanno in patterns/<slug>.md');
+  });
+});
+
+describe('il controllo degli indici sa diventare rosso', () => {
+  const riga = (slug, titolo, frase) => `- **[${titolo}](patterns/${slug}.md)**${frase ? ` — ${frase}` : ''}`;
+  const parole = (n) => Array.from({ length: n }, (_, i) => `p${i}`).join(' ');
+  const lungo = (righe, tetto = 2500) => troppoLungo({ file: 'X.md', testo: `# Indice\n\n${righe.join('\n')}\n`, tetto });
+
+  test('una voce oltre 25 parole, o con una frase oltre 20, esce col nome', () => {
+    assert.deepEqual(lungo([riga('a', 'Uno due tre quattro cinque', parole(20))]), []);
+    assert.match(lungo([riga('a', 'Uno due tre quattro cinque sei', parole(20))])[0], /«Uno due tre quattro cinque sei»: 26 parole .*patterns\/a\.md/);
+    assert.match(lungo([riga('b', 'Uno', parole(21))])[0], /«Uno»: 22 parole .*21 nella frase/);
+  });
+
+  test('sopra il tetto totale dice le voci più lunghe, e un\'introduzione da 120 parole non passa', () => {
+    const r = lungo([riga('a', 'Corta'), riga('b', 'Lunga', parole(18))], 10);
+    assert.match(r[0], /X\.md: 21 parole, tetto 10\..*«Lunga» \(19\), «Corta» \(1\)/);
+    assert.match(lungo([parole(119)])[0], /120 parole fuori dalle voci/);
+    assert.deepEqual(lungo([parole(118)]), []);
+  });
+
+  test('l\'indirizzo di un collegamento non conta, e un indice a CRLF ha le stesse voci', () => {
+    assert.equal(contaParole('- **[Due parole](patterns/a-b-c.md)** — «ecco» = `x`'), 4);
+    const t = `# I\n${riga('a', 'Uno', 'Fai così.')}\n${riga('b', 'Due')}\n`;
+    assert.deepEqual(vociDi(t.replace(/\n/g, '\r\n')), vociDi(t));
+    assert.deepEqual(vociDi(t).map((v) => [v.slug, v.titolo, v.frase]), [['a', 'Uno', 'Fai così.'], ['b', 'Due', '']]);
+  });
+
+  test('una voce scritta male si vede invece di sparire', () => {
+    assert.equal(righeSospette('- [Senza grassetto](patterns/a.md) — x\n* **[Asterisco](patterns/b.md)** — x\n').length, 2);
+  });
+});
+
+describe('scripts/pattern-dove.mjs', () => {
+  // Una radice finta con ogni posto in cui può stare una regola, e una regola persa.
+  const cartella = mkdtempSync(join(cartellaTemporanea(), 'pattern-dove-'));
+  after(() => rmSync(cartella, { recursive: true, force: true }));
+  const scrivi = (f, t) => { mkdirSync(dirname(join(cartella, f)), { recursive: true }); writeFileSync(join(cartella, f), t); };
+  const racconto = (slug, titolo, ritorno = '') => scrivi(`patterns/${slug}.md`, `# ${titolo}\n\n[← Tutti i pattern](../PATTERNS.md)${ritorno}\n\nTesto.\n`);
+  scrivi('PATTERNS.md', '# I\n\n- **[Nell\'indice](patterns/indice.md)** — Regola.\n');
+  scrivi('PATTERNS-SICUREZZA.md', '# S\n\n- **[Di sicurezza](patterns/sicura.md)** — Regola.\n');
+  scrivi('docs/sviluppo.md', '- [Una prova](../patterns/prova.md): regola.\n');
+  racconto('indice', 'Nell\'indice', ', dove tiene anche [Unita](unita.md)');
+  racconto('sicura', 'Di sicurezza');
+  racconto('prova', 'Una prova');
+  racconto('unita', 'Unita', ', dove sta sotto [Nell\'indice](indice.md)');
+  racconto('unita-sicura', 'Unita sicura', '; nell\'indice di sicurezza sta sotto [Di sicurezza](sicura.md)');
+  racconto('persa', 'Persa');
+  racconto('unita-a-persa', 'Unita a persa', ', dove sta sotto [Persa](persa.md)');
+
+  test('dice dove sta ognuna, e una che nessuno nomina è persa anche se ne tiene un\'altra', () => {
+    const dove = Object.fromEntries(doveStanno(cartella).map((r) => [r.slug, r.sotto ? `${r.sotto}@${r.dove}` : r.dove]));
+    assert.deepEqual(dove, {
+      indice: 'PATTERNS.md', sicura: 'PATTERNS-SICUREZZA.md', prova: 'docs/sviluppo.md',
+      unita: 'indice@PATTERNS.md', 'unita-sicura': 'sicura@PATTERNS-SICUREZZA.md', persa: null, 'unita-a-persa': 'persa@null',
+    });
+  });
+
+  const lancia = (...args) => spawnSync(process.execPath, [join(ROOT, 'scripts', 'pattern-dove.mjs'), ...args], { encoding: 'utf8' });
+
+  test('dal comando: tutte quelle del repo, nessuna persa; con una parola solo quelle', () => {
+    const tutte = lancia();
+    assert.equal(tutte.status, 0, tutte.stdout.slice(-400) + tutte.stderr);
+    assert.match(tutte.stdout, new RegExp(`\\n${fileDellaCartella.length} regole: `));
+    const una = lancia('contenuto-di-un-utente-nel-prompt');
+    assert.match(una.stdout, /→ unita a «Il canale fidato non trasporta testo di fuori», PATTERNS-SICUREZZA\.md\n\n1 regole/);
+  });
+
+  test('un commit che non c\'è o che manca non passa per «nessuna persa»', () => {
+    assert.equal(lancia('--prima').status, 2);
+    assert.equal(lancia('--prima', 'commit-che-non-c-e').status, 2);
   });
 });
