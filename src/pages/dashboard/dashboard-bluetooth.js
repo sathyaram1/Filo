@@ -263,7 +263,7 @@
       pannelloCodice.append(frase, valore, si, no);
       pannelloCodice.hidden = false;
       si.focus({ preventScroll: true });
-    } else if (msg.tipo === 'DisplayPin') {
+    } else if (msg.tipo === MOSTRA) {
       frase.append(document.createTextNode('Scrivi questo codice su '), el('b', '', nome), document.createTextNode(', poi Invio'));
       pannelloCodice.append(frase, valore);
       pannelloCodice.hidden = false;
