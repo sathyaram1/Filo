@@ -1217,7 +1217,7 @@ module.exports = function register(on, ctx) {
       try { url = sender.wc.getURL(); } catch (_) {}
       const s = await getEffectiveSettings();
       if (s && s.aiutoCommenti && s.aiutoCommenti.enabled === false) return { ok: false, dettaglio: 'la lettura dei commenti è spenta nelle Preferenze' };
-      const r = await tuttiICommenti(url, {
+      const r = await require('../osservazioniPerModello').tuttiICommenti(url, {
         sender, wc: sender.wc, domanda: String((msg && msg.domanda) || ''), segnale: diretta.signal, origin: url,
         avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
       });
