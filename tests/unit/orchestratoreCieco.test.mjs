@@ -17,6 +17,7 @@ const {
   MOTIVO_REGISTRO, MOTIVO_SCONOSCIUTO, MOTIVO_IGNOTO, MOTIVO_NOTIFICA, MATCHER_PRIMA, REGOLE_GIT, regoleGit,
   modelloForzato, avvisoForzatura, confrontoDecisione, decisioneDelBiglietto, MOTIVO_FERMATA, FILE_FERMATA, segnaFermata,
   decidiFermata, comandoFermata, MATCHER_FERMATA, MOTIVO_GIRO_CHIUSO, segnoDelBiglietto, STRUMENTI_SPENTI, promptWorker,
+  NOMI_SERVER_SESSIONI, SESSIONI_SPENTI,
 } = await import('../../scripts/lib/orchestratore-cieco.mjs');
 
 const B = 'AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-abcde';
