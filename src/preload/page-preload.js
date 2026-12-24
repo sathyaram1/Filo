@@ -1268,7 +1268,7 @@ function vediCampiDelicati() {
     filoMessage({ type: 'campi_delicati', hasPassword: !!h.shownPassword, hasPayment: !!h.shownPayment }).catch(() => {});
   };
   try {
-    window.addEventListener('load', guarda, { once: true });
+    aPaginaCaricata(guarda);
     window.addEventListener('focusin', (e) => { if (e.target && e.target.tagName === 'INPUT') guarda(); }, { capture: true, passive: true });
   } catch (_) {}
 }
