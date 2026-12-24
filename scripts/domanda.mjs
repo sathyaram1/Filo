@@ -531,6 +531,10 @@ export function testoDelloSmistamento(op, reply = {}) {
     const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
     return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
   }
+  if (op === 'manutentore') {
+    const fermo = r.fermo ? `${visibile(r.fermo)} è in coda ma fermo, e riparte con la sua nota` : 'il lavoro va avanti con l\'opzione consigliata, e lui la controlla';
+    return `OK: passata al manutentore, ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
+  }
   if (op === 'pubblica') {
     // #2783: allineata, chi lavora riceve il testo di chi chiedeva; se no la riscrittura, con la fiducia del biglietto.
     const lavoro = r.allineata === true ? ' Le scelte sono quelle di chi chiedeva (allineata): chi lavora riceve il suo testo.'
