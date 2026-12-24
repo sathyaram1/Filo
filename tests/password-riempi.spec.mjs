@@ -1,7 +1,7 @@
 // Password, indirizzi e carte salvati, proposti sotto il campo di un sito (#1762): il valore arriva solo alla scelta, solo
 // nel campo scelto e solo sull'origine per cui è stato salvato.
 import { test, expect } from './fixtures/electron.mjs';
-import { riempi, righe, mostrata, tasto, vistaProposta } from './helpers/cassaforte.mjs';
+import { ferma, riempi, righe, mostrata, tasto, vistaProposta } from './helpers/cassaforte.mjs';
 
 const SEGRETO = 'Gatto-Blu-47!';
 const accesso = `<!doctype html><title>Accedi</title><body style="margin:0;padding:40px;font-family:sans-serif">
