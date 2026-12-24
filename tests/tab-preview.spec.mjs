@@ -500,7 +500,7 @@ test('la carta aperta su una scheda che finisce di caricare, o che riceve la sec
 // Col menu del tasto destro di una scheda aperto, la carta di un'altra scheda gli finirebbe sotto, mezza coperta.
 test('col menu di una scheda aperto la carta aspetta che il menu si chiuda', async ({ app, shell, testServer }) => {
   const menuAperti = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-    .filter((w) => !w.isDestroyed() && w.isVisible() && /^data:text\/html/.test(w.webContents.getURL())).length);
+    .filter((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html')).length);
   const rossa = await apri(app, shell, testServer.html(pagina('#e01010', 'Rossa')));
   await guardata();
   const verde = await apri(app, shell, testServer.html(pagina('#10a020', 'Verde')));
@@ -517,7 +517,7 @@ test('col menu di una scheda aperto la carta aspetta che il menu si chiuda', asy
   expect((await carta(app)).visibile).toBe(false);
   // Chiuso il menu col puntatore ancora sulla scheda, la carta arriva.
   await app.evaluate(({ BrowserWindow }) => {
-    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && /^data:text\/html/.test(w.webContents.getURL())) w.close();
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed() && w.webContents.getURL().startsWith('filo://shell/menu.html')) w.close();
   });
   await expect.poll(async () => { const c = await carta(app); return c.visibile && c.titolo === 'Rossa'; }, { timeout: 3000 }).toBe(true);
 });

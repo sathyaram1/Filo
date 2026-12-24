@@ -6,7 +6,7 @@ import { menuAperto } from '../../helpers/barra.mjs';
 const statoMenu = (app, incognito = false) => app.evaluate(({ BrowserWindow }, inc) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !!w._filoIncognito === inc);
   const m = win && win.getChildWindows().find((c) => {
-    try { return !c.isDestroyed() && decodeURIComponent(c.webContents.getURL()).includes('popupApi'); } catch (_) { return false; }
+    try { return !c.isDestroyed() && c.webContents.getURL().startsWith('filo://shell/menu.html'); } catch (_) { return false; }
   });
   if (!m) return null;
   return {
@@ -25,7 +25,7 @@ const premi = (app, button, incognito = false) => app.evaluate(({ BrowserWindow 
 
 const esc = (app) => app.evaluate(({ BrowserWindow }) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-  const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+  const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
   m.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
   m.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
 });
@@ -76,7 +76,7 @@ test('il menu si chiude quando il fuoco torna alla finestra, e si riapre', async
   await new Promise((r) => setTimeout(r, 300));
   await app.evaluate(({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     m.blur();
     m.emit('blur');
   });

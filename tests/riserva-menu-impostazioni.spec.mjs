@@ -54,7 +54,7 @@ async function chiudiMenu(app, menu) {
   await menu.keyboard.press('Escape');
   await expect.poll(async () => !!(await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    return w.getChildWindows().some((c) => c.isVisible() && decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    return w.getChildWindows().some((c) => c.isVisible() && c.webContents.getURL().startsWith('filo://shell/menu.html'));
   })), { timeout: 3000 }).toBe(false);
 }
 

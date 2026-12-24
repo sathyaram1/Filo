@@ -6,7 +6,7 @@ import { menuAperto } from '../../helpers/barra.mjs';
 const statoMenu = (app, incognito = false) => app.evaluate(({ BrowserWindow }, inc) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !!w._filoIncognito === inc);
   const m = win && win.getChildWindows().find((c) => {
-    try { return !c.isDestroyed() && decodeURIComponent(c.webContents.getURL()).includes('popupApi'); } catch (_) { return false; }
+    try { return !c.isDestroyed() && c.webContents.getURL().startsWith('filo://shell/menu.html'); } catch (_) { return false; }
   });
   return m ? { id: m.id, visibile: m.isVisible(), carica: !m.webContents.isLoading(), finestre: BrowserWindow.getAllWindows().length } : null;
 }, incognito);
@@ -18,7 +18,7 @@ const premi = (app, button, incognito = false) => app.evaluate(({ BrowserWindow 
 
 const tasto = (app, keyCode) => app.evaluate(({ BrowserWindow }, k) => {
   const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-  const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+  const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
   m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
   if (k === 'Enter') m.webContents.sendInputEvent({ type: 'char', keyCode: '\r' });
   m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });
@@ -84,7 +84,7 @@ test('il primo clic dopo l\'avvio non aspetta la nascita del menu', async ({ app
   await pronto(app, openTab);
   const ms = await app.evaluate(async ({ BrowserWindow }) => {
     const win = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito);
-    const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
+    const m = win.getChildWindows().find((c) => c.webContents.getURL().startsWith('filo://shell/menu.html'));
     const t0 = Date.now();
     const visto = new Promise((r) => m.once('show', () => r(Date.now() - t0)));
     win.webContents.send('shell:trigger-button', { command: 'settings' });
