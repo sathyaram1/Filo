@@ -123,7 +123,7 @@
       if (ponte && it.id && it.draggable) nodi.push(blocco(it));
       const spiegazione = global.SN_SPIEGAZIONI_AZIONI ? global.SN_SPIEGAZIONI_AZIONI.di(it) : '';
       // Dove l'icona non si sposta né si blocca, chi cerca come farlo legge perché (#2556).
-      const fermo = it.id || it.draggable ? '' : 'Qui le icone hanno un posto fisso.';
+      const fermo = it.id || it.draggable ? '' : 'Questa icona ha un posto fisso.';
       if (spiegazione || fermo) nodi.push(riga([spiegazione, fermo].filter(Boolean).join(' ')));
       if (typeof chiedi === 'function' && it.verbo !== 'help' && it.id !== 'help') {
         nodi.push(voce('Altro: chiedi a Filo', () => {
