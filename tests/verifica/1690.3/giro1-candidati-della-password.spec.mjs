@@ -45,7 +45,8 @@ for (const campo of ['#ta', '#ce']) {
       const frase = `sono stnaco. La password del wifi è gattinno${segno}ma non dirlo a nessuno. `;
       if (come === 'battuta') await batti(page, frase); else { await page.keyboard.insertText(frase); await batti(page, 'ok '); }
       await expect.poll(partiti, { timeout: 8000, message: `${segno} ${come}` }).toContain('wifi è [dato riservato]');
-      await expect.poll(partiti, { timeout: 8000, message: `${segno} ${come}` }).toContain('[stnaco]');
+      // Giudicata una volta, la stessa parola non si richiede più.
+      if (segno === '.' && come === 'battuta') await expect.poll(partiti, { timeout: 8000 }).toContain('[stnaco]');
       await page.waitForTimeout(700);
       expect(await partiti(), `${segno} ${come}`).not.toContain('gattinno');
       await page.keyboard.press('ControlOrMeta+A');
