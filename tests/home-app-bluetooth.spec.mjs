@@ -73,7 +73,7 @@ async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice =
       async btDimentica(p) { traccia('btDimentica', p); return { ok: true }; },
     });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
-  }, { stato: PARTENZA, abbinati, nuovi, codice, cercaMs });
+  }, { stato: { ...PARTENZA, bluetooth: { ...PARTENZA.bluetooth, acceso } }, abbinati, nuovi, codice, cercaMs });
 }
 
 const chiamate = (app) => app.evaluate(() => globalThis.__pcChiamate);
