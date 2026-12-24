@@ -250,6 +250,23 @@
     return true;
   }
 
+  // Dove sta adesso la riga vista in `via`: chi l'ha mostrata può non sapere ancora che il riordino l'ha spostata in un
+  // altro argomento (#3202). La stessa riga altrove, se è una sola; se no l'erede dalle fonti. → { modulo, riga } o null.
+  async function doveSta(via, fonti = []) {
+    const cercata = via.riga.trim();
+    if (!cercata) return null;
+    const norma = (r) => (Q() ? Q().norma(r) : r);
+    const uguali = [];
+    for (const [modulo, v] of Object.entries(await getMemory())) {
+      if (typeof v !== 'string') continue;
+      for (const riga of v.split(/\r?\n/).map((r) => r.trim())) {
+        if (modulo === via.modulo && riga === cercata) return { modulo, riga };
+        if (riga === cercata || (norma(riga) && norma(riga) === norma(cercata))) uguali.push({ modulo, riga });
+      }
+    }
+    return uguali.length === 1 ? uguali[0] : erede(cercata, fonti);
+  }
+
   // La riga che il compattatore ha appena fatto da una lezione o da una riga sotto un campo ancora aperto: stesse fonti
   // e stesso senso, e una sola. Senza fonti non si indovina.
   async function erede(vecchio, fonti) {
