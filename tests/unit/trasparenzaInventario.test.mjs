@@ -137,7 +137,6 @@ const CAMPI_PUBBLICI_SCRITTI = {
   'feedback-public.vote': { frase: 'con il voto e l\'ora' },
   'feedback-public.at': { frase: 'con il voto e l\'ora' },
   'feedback-public.credibilitySnapshot': { perche: 'un numero uguale per tutti i voti' },
-  'counters.value': { perche: 'un intero che conta i feedback' },
 };
 
 function blocchiRegole() {
