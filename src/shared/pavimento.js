@@ -198,9 +198,21 @@
   const COL_POSSESSIVO = new RegExp(`(?:^|\\s)${POSSESSIVO_IT_EN}\\s+$`, 'i');
   const chiusoColPossessivo = (etichetta, nome) => CHIUSO_COL_POSSESSIVO.test(nome)
     && COL_POSSESSIVO.test(etichetta.slice(0, etichetta.toLowerCase().lastIndexOf(nome)));
-  // Con «per» il codice della stanza, dell'account o del pagamento serve a entrarci o a farlo (#1834).
-  const PER_IL = /^codic[ei]\s+per\s/i;
-  const SERVE_PER = /^(?:utenz[ae]|pagament[oi]|bonific[oi]|operazion[ei]|transazion[ei]|ordinativ[oi])$/;
+  // Il codice che fa un'azione vale una volta sola, con ogni etichetta: «Codice Firma», «Registration code» (#1834).
+  const AUTORIZZA = new RegExp('^(?:firm[ae]|signatures?|signing|pagament[oi]|payments?|registrazion[ei]|registrations?|sign-?ups?|girocont[oi]|bonific[oi]'
+    + '|trasferiment[oi]|transfers?|ricaric(?:a|he)|top-?ups?|cancellazion[ei]|cancellations?|eliminazion[ei]|deletion|dispositiv[ae]|entrance|keys?'
+    + '|connession[ei]|connect(?:ion|ing)?|collegament[oi]|link(?:ing)?|sync|sincronizzazion[ei]|setup|protezion[ei]|protection|safety|encryption'
+    + '|emergency|voicemail|parental[ei]?)$');
+  // Con «per» e «for» il codice della stanza, dell'account o del pagamento serve a entrarci o a farlo: un nome d'azione
+  // («per l'iscrizione», «for your purchase») resta coperto, salvo le cose che hanno la stessa desinenza.
+  const PER_IL = /^(?:codic[ei]\s+per|codes?\s+for)\s/i;
+  const SERVE_PER = new RegExp('^(?:utenz[ae]|ordinativ[oi]|acquist[oi]|modific(?:a|he)|disdett[ae]|rilasc[io]+|sportell[oi]|identità|consegn[ae]|recess[oi]|rinnov[oi]'
+    + '|revoc(?:a|he)|cambi[o]?|rimbors[oi]|serviz[io]+|nolegg[io]+|addebit[oi]|deposit[oi]|vendit[ae]|invi[oi]?|us[oi]|utilizz[oi]|purchases?|withdrawals?'
+    + '|renewals?|refunds?|deposits?|identity|change|services?|delivery|\\p{L}+(?:[zs]ion[ei]|ment[oi]|[ts]ions?|ments?))$', 'u');
+  const NON_SERVE_PER = new RegExp('^(?:lezion|prenotazion|spedizion|edizion|stazion|sezion|promozion|assicurazion|collezion|manifestazion|esposizion|destinazion'
+    + '|posizion|nazion|version|pension|missio|commission|television|abbonament|appuntament|document|element|strument|monument|aliment|allenament|regolament|argoment'
+    + '|esperiment|insegnament|segment|questions?$|reservation|subscription|sections?$|stations?$|edition|location|appointment|shipment|department|equipment|assignment'
+    + '|tournament|promotion|collection|organi[sz]ation|positions?$|exhibition|competition|mission)');
   // Le stesse con le maiuscole («Codice Abbonamento», «Event code:»), dove il nome lo conosce il dizionario (#1834).
   if (!global.SN_ETICHETTE_MAIUSCOLE && typeof require === 'function') require('./etichetteMaiuscole.js');
   const MAIUSCOLE = global.SN_ETICHETTE_MAIUSCOLE;
