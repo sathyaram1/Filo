@@ -129,7 +129,7 @@ test('4. una lettura che contatta un altro computer costa almeno 2 e dice quale'
 test('5. lo sconto di wget e curl vale solo con opzioni innocue', () => {
   const U = 'https://sito.example/a.txt';
   const p = (f) => `${qui}/${f}`;
-  for (const cmd of [`wget ${U}`, `wget -qO a.txt ${U}`, `curl -O ${U}`, `curl -o a.txt ${U}`, `curl -sSLo a.txt ${U}`, `curl -fsSL --output a.txt ${U}`]) costa(2, cmd);
+  for (const cmd of [`wget ${U}`, `wget --spider ${U}`, `wget -qO a.txt ${U}`, `curl -O ${U}`, `curl -o a.txt ${U}`, `curl -sSLo a.txt ${U}`, `curl -fsSL --output a.txt ${U}`]) costa(2, cmd);
   const FAMIGLIE = {
     'avvia un programma': [`wget --use-askpass=/tmp/p ${U}`, `wget --use-ask=/tmp/p ${U}`],
     'legge una configurazione': [`wget -e http_proxy=x ${U}`, `curl -K conf -o a.txt ${U}`, `curl -sKconf -o a.txt ${U}`],
