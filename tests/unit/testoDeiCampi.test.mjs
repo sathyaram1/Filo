@@ -114,6 +114,31 @@ test('un editor non torna nella conversazione di un altro, anche con messaggi co
   assert.equal('livelli' in firma({ livelli: ['x'] }), false, 'una casella non li ha');
 });
 
+// #3727 — la forma vera del testo sopra: un pezzo per riquadro dal più interno, le scritte separate.
+test('una scritta del sito che cambia vicino all\'editor non è un altro posto; un nome in cima che cambia sì', () => {
+  const posto = (a, b) => R.stessoPosto(firma({ tag: 'editor', livelli: a }), { livelli: b });
+  const ricetta = scritte('La torta di mele della nonna', 'Si sbucciano le mele, si tagliano a fette sottili e si mescolano con lo zucchero.');
+  const stessi = [
+    ['«Nessun commento» diventa «1 commento»', ['Nessun commento', ricetta], [scritte('1 commento', 'Luca: buonissima, la rifaccio'), ricetta]],
+    ['«Sii il primo a commentare» sparisce', ['Sii il primo a commentare', ricetta], ['Luca: buonissima, la rifaccio', ricetta]],
+    ['«sta scrivendo» sparisce', ['Anna sta scrivendo', scritte('Anna Bianchi', 'Vieni a cena da noi stasera?')], [scritte('Anna Bianchi', 'Vieni a cena da noi stasera?')]],
+    ['un avviso compare', [scritte('Anna Bianchi', 'Vieni a cena?')], ['Sei di nuovo in linea', scritte('Anna Bianchi', 'Vieni a cena?')]],
+    ['una testata del sito cambiata, sopra un post intero', [ricetta, `${R.TESTATA}3 notifiche nuove`], [ricetta, `${R.TESTATA}Benvenuto`]],
+  ];
+  for (const [cosa, a, b] of stessi) assert.equal(posto(a, b), true, cosa);
+  const chat = (nome) => [scritte('Oggi', 'ciao', 'Visualizzato'), scritte(nome, 'Attivo ora')];
+  const altri = [
+    ['stesse scritte e stesso «ciao»', chat('Anna Bianchi'), chat('Marco Rossi')],
+    ['nessun messaggio ancora', [scritte('Anna Bianchi', 'Scrivi il primo messaggio')], [scritte('Luca Rossi', 'Scrivi il primo messaggio')]],
+    ['il nome nella testata', [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Anna Bianchi`], [scritte('Oggi', 'ciao'), `${R.TESTATA}Messaggi ${R.STACCO} ${R.TESTATA}Marco Rossi`]],
+    ['niente sopra', chat('Anna Bianchi'), []],
+  ];
+  for (const [cosa, a, b] of altri) assert.equal(posto(a, b), false, cosa);
+  // Due risposte aperte una alla volta sotto due commenti: intorno c'è la stessa pagina, sopra un commento diverso.
+  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Luca: burro', ricetta] }), false);
+  assert.equal(R.stessoVicino({ livelli: ['Marta: io la cannella', ricetta] }, { livelli: ['Marta: io la cannella'] }), true);
+});
+
 test('un testo lungo si taglia in pezzi corti, in mezzo a una parola e mai dentro un\'emoji, senza perdere niente', () => {
   require('../../src/shared/testoScritto.js');
   require('../../src/content/editorDelSito.js');
