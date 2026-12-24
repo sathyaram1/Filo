@@ -17,9 +17,9 @@ const FB = globalThis.SN_FEEDBACK;
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 const GRANDE = `data:image/png;base64,${'A'.repeat(Math.ceil((4 * 1024 * 1024 + 10) / 3) * 4)}`;
 
-// Il deposito risponde come dice `deposito` ('ok' | numero di stato | 'rete'); Firestore accetta.
+// Il deposito risponde come dice `deposito` ('ok' | numero di stato | 'rete'); la funzione del server accetta.
 function reteFinta(deposito) {
-  const scritture = [];
+  const ing = ingressoFinto();
   const prev = globalThis.fetch;
   globalThis.fetch = async (url, opts) => {
     const u = String(url);
