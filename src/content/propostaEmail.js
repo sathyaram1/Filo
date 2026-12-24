@@ -8,12 +8,8 @@
   if (!/^https?:$/.test(location.protocol)) return;
   const M = global.SN_CAMPI_MODULO;
   const chrome = global.chrome;
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
-  if (!M || !chrome || !chrome.runtime) return;
-=======
   const V = global.SN_CAMPO_COPERTO;
-  if (!C || !V || !chrome || !chrome.runtime) return;
->>>>>>> origin/main
+  if (!M || !V || !chrome || !chrome.runtime) return;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
   const T = MSG.PROPOSTA_EMAIL || 'proposta_email';
