@@ -454,7 +454,7 @@
     if (!c) return;
     const riga2 = c.chiave && quadro.consumi ? quadro.consumi.righe.find((x) => x.chiave === c.chiave) : null;
     const nome = c.tipo === 'sospendi' ? sitoDi(riga2 && riga2.url) || c.nome : c.nome;
-    const etichetta = c.tipo === 'modalita' ? `Metti ${B().nomeModalita(c.modalita).toLowerCase()}` : c.tipo === 'chiudi' ? 'Chiudi' : 'Sospendi';
+    const etichetta = c.tipo === 'modalita' ? `Metti ${B().nomeModalita(c.modalita).toLowerCase()}` : c.tipo === 'luminosita' ? 'Abbassa lo schermo' : ETICHETTA[c.tipo];
     let b;
     if (c.tipo === 'modalita') {
       b = el('button', 'dash-bat-tasto', etichetta);
