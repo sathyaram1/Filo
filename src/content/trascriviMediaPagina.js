@@ -198,13 +198,11 @@
         if (avviso) avviso.close();
         if (!src) {
           window.dispatchEvent(new CustomEvent(`${nome}-avvia`, { detail: 'via' }));
-          Popup.toastErrore('toast_media_avvio_fallito', { duration: 9000 });
+          fallito();
           ok(null);
           return;
         }
-        for (let i = staccati.length - 1; i >= 0; i--) if (staccati[i].src === src) staccati.splice(i, 1);
-        staccati.push({ src, el: tasto, audio: true });
-        if (staccati.length > STACCATI_MAX) staccati.shift();
+        annota({ src, vie, audio: true, daFilo: perChat });
         ok({ staccato: true, tagName: 'AUDIO', currentSrc: src, src, lettore: el.lettore });
       };
       const arrivato = (e) => {
