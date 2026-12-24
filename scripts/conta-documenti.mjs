@@ -300,7 +300,10 @@ function differenza({ prima, dopo }) {
 
 /** Il verdetto del confronto: per gruppo, poi le sottoraccolte una per una. PURA. */
 export function righeConfronto(esito, { dettaglio = false, max = 30 } = {}) {
-  if (esito.uguale) return [`UGUALE: ${raccolteParola(esito.raccolte)}, ${esito.totaleDopo} documenti, nessuna differenza.`];
+  const p = esito.prossimo;
+  if (esito.uguale) return [`UGUALE: ${raccolteParola(esito.raccolte)}, ${esito.totaleDopo} documenti, nessuna differenza${p ? `; il prossimo feedback è ${numero(p.dopo)}` : ''}.`];
+  const contatore = p && !p.uguale ? [`DIVERSO: il prossimo feedback era ${numero(p.prima)}, ora è ${numero(p.dopo)}.`] : [];
+  if (!esito.diverse.length) return contatore;
   const mancano = esito.mancano === 1 ? 'manca 1 documento' : `mancano ${esito.mancano} documenti`;
   const n = esito.diverse.length;
   const righe = [`DIVERSO: ${raccolteParola(n)} su ${esito.raccolte} non ${n === 1 ? 'torna' : 'tornano'}: ${mancano}, ${esito.inPiu} in più `
