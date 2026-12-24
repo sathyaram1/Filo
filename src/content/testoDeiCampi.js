@@ -217,11 +217,13 @@
     const eraSospeso = sospeso;
     sospeso = false;
     const campi = [];
+    // Tolti sulla parola del gesto: un no del sito, che può arrivare dopo, li rimette.
+    const sulGesto = [];
     const qui = paginaQui();
     for (const [el, s] of seguiti) {
       if (!el.isConnected) {
         seguiti.delete(el);
-        if (sparito(el, s, qui)) campi.push({ firma: s.firma, valore: '' });
+        if (sparito(el, s, qui)) { sulGesto.push(attesaDi(el, s, true)); campi.push({ firma: s.firma, valore: '' }); }
         continue;
       }
       const v = valoreDi(el);
