@@ -1,0 +1,302 @@
+// #2406 — il volume è un'app della colonna destra della home: il cursore del computer, da dove esce il suono, un cursore
+// per ogni programma e scheda di Filo che suona, il microfono col livello che si muove. Il computer è finto nel main;
+// sopra, la strada vera. Il microfono è quello finto del motore, che fa un bip al secondo.
+
+import { join } from 'node:path';
+import { test, expect } from './fixtures/electron.mjs';
+import { home } from './helpers/chatFinta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
+
+test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+
+const SHOTS = join('tests', '.shots');
+const PARTENZA = {
+  batteria: { livello: 70, inCarica: false, collegata: false },
+  rete: { online: true, tipo: 'wifi', nome: 'Casa' },
+  bluetooth: { acceso: true, dispositivi: [] },
+  volume: { livello: 40, muto: false },
+  wifi: { acceso: true },
+};
+const AUDIO = {
+  uscite: [
+    { id: 'casse', nome: 'Altoparlanti (Realtek Audio)', breve: 'Altoparlanti', icona: 'casse', attuale: true },
+    { id: 'cuffie', nome: 'Cuffie (WH-1000XM4)', breve: 'WH-1000XM4', icona: 'cuffie', bluetooth: true },
+    { id: 'monitor', nome: 'LG HDR 4K (NVIDIA)', breve: 'LG HDR 4K', icona: 'schermo' },
+  ],
+  ingressi: [{ id: 'interno', nome: 'Microfono interno', attuale: true }, { id: 'webcam', nome: 'Microfono della webcam' }],
+  sessioni: [
+    { pid: 71, id: 'vlc', nome: 'VLC media player', volume: 50, muto: false, attivo: false, uscita: 'casse', flussi: [2] },
+    { pid: 70, id: 'spotify', nome: 'Spotify', volume: 70, muto: false, attivo: true, uscita: 'casse', flussi: [1] },
+    { pid: 72, id: 'zoom', nome: 'Zoom <b>riunione</b>', volume: 100, muto: false, attivo: true, uscita: 'cuffie', flussi: [3] },
+  ],
+};
+
+async function computerFinto(app, { audio = AUDIO, stato = PARTENZA } = {}) {
+  await app.evaluate(async (_, a) => {
+    globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
+    globalThis.__audio = { ok: true, porta: true, ...JSON.parse(JSON.stringify(a.audio)) };
+    globalThis.__chiamate = [];
+    const traccia = (...x) => globalThis.__chiamate.push(x);
+    const A = () => globalThis.__audio;
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer({
+      async btElenco() { return { ok: true, acceso: true, dispositivi: [] }; },
+      async wifiElenco() { return { ok: true, acceso: true, attuale: null, reti: [], scansione: [] }; },
+      async audioElenco() { return JSON.parse(JSON.stringify(A())); },
+      async volume(p) {
+        traccia('volume', p.livello ?? null, p.muto ?? null);
+        const pc = globalThis.__pc.volume;
+        const prima = pc.livello;
+        if (p.livello != null) pc.livello = p.livello;
+        if (p.muto != null) pc.muto = p.muto;
+        return { ok: true, volume: pc.livello, muto: pc.muto, prima };
+      },
+      async audioProgramma(p) {
+        traccia('programma', p.programma, p.livello ?? null, p.muto ?? null);
+        const s = A().sessioni.find((x) => x.id === p.programma);
+        if (!s) return { ok: false, errore: 'programma-muto' };
+        const prima = s.volume;
+        if (p.livello != null) s.volume = p.livello;
+        if (p.muto != null) s.muto = p.muto;
+        return { ok: true, volume: s.volume, muto: s.muto, prima };
+      },
+      async audioUscita(p) {
+        traccia('uscita', p.programma || '', p.uscita, p.flusso);
+        if (p.programma) A().sessioni.find((x) => x.id === p.programma).uscita = p.uscita || 'casse';
+        else for (const x of p.flusso === 'ingresso' ? A().ingressi : A().uscite) x.attuale = x.id === p.uscita;
+        return { ok: true };
+      },
+    });
+    await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+  }, { audio, stato });
+}
+
+const chiamate = (app) => app.evaluate(() => globalThis.__chiamate);
+const voce = (page) => page.locator('#altro .dash-sis-voce[data-voce="volume"]');
+const appVol = (page) => page.locator('#volumeApp');
+const riga = (page, id) => appVol(page).locator(`.dash-vol-riga[data-id="${id}"]`);
+const nomi = (page) => appVol(page).locator('.dash-vol-nome').allTextContents();
+
+test.afterEach(async ({ app }) => {
+  await app.evaluate(() => {
+    globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null);
+    globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
+  }).catch(() => {});
+});
+
+async function apri(page) {
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await voce(page).click();
+  await expect(appVol(page)).toBeVisible();
+  await expect(riga(page, 'spotify')).toBeVisible();
+}
+async function porta(page, cursore, valore) {
+  const b = await cursore.boundingBox();
+  await page.mouse.click(b.x + 8 + (b.width - 16) * (valore / 100), b.y + b.height / 2);
+}
+const vicino = (n, atteso) => expect(Math.abs(n - atteso)).toBeLessThanOrEqual(3);
+
+test('#2406 il clic sulla voce Volume dà la colonna all\'app: uscite, chi suona sopra chi è in pausa, microfono; Esc torna alla griglia, il tasto destro resta il riquadro rapido', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await page.waitForTimeout(500);
+  const t0 = Date.now();
+  await voce(page).click();
+  await expect(riga(page, 'spotify')).toBeVisible();
+  const ms = Date.now() - t0;
+  test.info().annotations.push({ type: 'apertura dell\'app Volume', description: `${ms} ms` });
+  expect(ms).toBeLessThan(1500);
+  await expect(page.locator('#right')).toHaveAttribute('data-app', 'volume');
+  await expect(page.locator('#altro')).toBeHidden();
+
+  await expect(appVol(page).locator('.dash-sis-titolo')).toHaveText(['Esce da', 'Chi suona', 'Microfono']);
+  await expect(appVol(page).locator('.dash-vol-tutto input')).toHaveValue('40');
+  await expect(appVol(page).locator('.dash-vol-tutto .dash-sis-valore')).toHaveText('40%');
+  await expect(riga(page, 'casse')).toHaveClass(/dash-sis-attuale/);
+  await expect(riga(page, 'monitor').locator('.dash-sis-disp-nome')).toHaveText('LG HDR 4K');
+  // Chi è in pausa sta sotto e più chiaro; un nome con l'HTML resta testo.
+  expect(await nomi(page)).toEqual(['Spotify', 'Zoom <b>riunione</b>', 'VLC media player']);
+  await expect(riga(page, 'vlc')).toHaveClass(/dash-vol-pausa/);
+  expect(Number(await riga(page, 'vlc').evaluate((n) => getComputedStyle(n).opacity))).toBeLessThan(0.8);
+  await expect(riga(page, 'zoom').locator('.dash-sis-disp-vero')).toHaveText('WH-1000XM4');
+  // Il livello del microfono si muove da solo.
+  const livello = () => riga(page, 'interno').locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
+  await expect.poll(livello, { timeout: 8_000, intervals: [60] }).toBeGreaterThan(0.2);
+
+  for (const t of ['light', 'dark']) {
+    await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
+    await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(SHOTS, `2406-app-volume-${t}.png`) });
+    await appVol(page).screenshot({ path: join(SHOTS, `2406-app-volume-colonna-${t}.png`) });
+  }
+
+  await page.keyboard.press('Escape');
+  await expect(appVol(page)).toBeHidden();
+  await expect(page.locator('#altro')).toBeVisible();
+  await expect(page.locator('#input')).toBeFocused();
+
+  await voce(page).click({ button: 'right' });
+  const box = page.locator('.sn-select-pop.dash-sis-box');
+  await expect(box).toBeVisible();
+  await expect(appVol(page)).toBeHidden();
+  await expect(box.locator('input[type="range"]')).toHaveValue('40');
+  await box.locator('.sn-select-option', { hasText: 'Metti muto' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__pc.volume.muto)).toBe(true);
+  await page.keyboard.press('Escape');
+
+  // La X chiude come Esc.
+  await apri(page);
+  await expect(appVol(page).locator('.dash-vol-tutto .dash-vol-muto')).toHaveAttribute('aria-pressed', 'true');
+  await appVol(page).locator('.dash-pannello-x').click();
+  await expect(appVol(page)).toBeHidden();
+});
+
+test('#2406 il cursore di una riga cambia solo quel programma, il muto pure; quello in alto il computer', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+
+  await porta(page, riga(page, 'spotify').locator('input'), 30);
+  await expect.poll(async () => (await chiamate(app)).length).toBeGreaterThan(0);
+  await page.waitForTimeout(300);
+  const fatte = await chiamate(app);
+  expect(fatte.every(([c, id]) => c === 'programma' && id === 'spotify')).toBe(true);
+  vicino(await app.evaluate(() => globalThis.__audio.sessioni.find((s) => s.id === 'spotify').volume), 30);
+  const scritto = await riga(page, 'spotify').locator('.dash-sis-valore').textContent();
+  vicino(parseInt(scritto, 10), 30);
+
+  await riga(page, 'zoom').locator('.dash-vol-muto').click();
+  await expect(riga(page, 'zoom').locator('.dash-vol-muto')).toHaveAttribute('aria-pressed', 'true');
+  expect(await app.evaluate(() => globalThis.__audio.sessioni.find((s) => s.id === 'zoom').muto)).toBe(true);
+  expect(await app.evaluate(() => globalThis.__pc.volume)).toEqual({ livello: 40, muto: false });
+
+  // Trascinando, il suono segue il dito; nel filo entra solo il valore su cui lo si lascia.
+  await app.evaluate(() => { globalThis.__chiamate.length = 0; });
+  const primaFilo = await app.evaluate(() => globalThis.SN_ACCADUTI && globalThis.__segni?.length);
+  expect(primaFilo ?? null).toBe(null);
+  const c = appVol(page).locator('.dash-vol-tutto input');
+  const b = await c.boundingBox();
+  const x = (p) => b.x + 8 + (b.width - 16) * (p / 100);
+  await page.mouse.move(x(40), b.y + b.height / 2);
+  await page.mouse.down();
+  for (const p of [50, 60, 70, 80]) { await page.mouse.move(x(p), b.y + b.height / 2); await page.waitForTimeout(80); }
+  const durante = (await chiamate(app)).length;
+  await page.mouse.up();
+  expect(durante, 'il volume si sente cambiare mentre si trascina').toBeGreaterThan(1);
+  await expect.poll(async () => Math.abs((await app.evaluate(() => globalThis.__pc.volume.livello)) - 80)).toBeLessThanOrEqual(3);
+});
+
+test('#2406 un\'uscita col clic diventa quella del computer; dal menu di una riga il programma va su un\'altra e torna', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'cuffie').click();
+  await expect(riga(page, 'cuffie')).toHaveClass(/dash-sis-attuale/);
+  await expect(riga(page, 'casse')).not.toHaveClass(/dash-sis-attuale/);
+  expect(await chiamate(app)).toEqual([['uscita', '', 'cuffie', 'uscita']]);
+
+  await riga(page, 'spotify').locator('.dash-vol-nome').click({ button: 'right' });
+  const m = menuDi(page);
+  await expect(m.voce('Porta su «LG HDR 4K»').first()).toBeVisible();
+  for (const v of ['Volume allo 0%', 'Volume al 50%', 'Metti muto', 'Impostazioni audio del sistema']) await expect(m.voce(v)).not.toHaveCount(0);
+  await expect(m.voce('Porta su «WH-1000XM4»')).toHaveCount(0);
+  await page.screenshot({ path: join(SHOTS, '2406-menu-riga.png') });
+  await m.voce('Porta su «LG HDR 4K»').first().click();
+  await expect(riga(page, 'spotify').locator('.dash-sis-disp-vero')).toHaveText('LG HDR 4K');
+  await expect.poll(async () => (await chiamate(app)).at(-1)).toEqual(['uscita', 'spotify', 'monitor', 'uscita']);
+
+  // I tre puntini aprono le stesse voci del tasto destro.
+  await riga(page, 'spotify').locator('.dash-bt-piu').click();
+  await menuDi(page).voce('Riporta sull\'uscita del computer').first().click();
+  await expect.poll(async () => (await chiamate(app)).at(-1).slice(0, 2)).toEqual(['uscita', 'spotify']);
+
+  await riga(page, 'monitor').click({ button: 'right' });
+  await menuDi(page).voce('Usa questa uscita').first().click();
+  await expect(riga(page, 'monitor')).toHaveClass(/dash-sis-attuale/);
+
+  // Il microfono: il clic lo cambia, e il livello passa alla riga scelta.
+  await riga(page, 'webcam').click();
+  await expect(riga(page, 'webcam')).toHaveClass(/dash-sis-attuale/);
+  await expect(riga(page, 'webcam').locator('.dash-vol-livello')).toBeVisible();
+  await expect(riga(page, 'interno').locator('.dash-vol-livello')).toHaveCount(0);
+});
+
+test('#2406 la colonna si aggiorna da sola: chi suona, chi si ferma, cuffie staccate; le righe restano gli stessi nodi', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'spotify').evaluate((n) => { n.dataset.segno = 'stesso'; });
+  await page.mouse.move(400, 300);
+  await app.evaluate(() => {
+    const a = globalThis.__audio;
+    a.uscite = a.uscite.filter((u) => u.id !== 'cuffie');
+    a.sessioni.find((s) => s.id === 'spotify').volume = 15;
+    a.sessioni.find((s) => s.id === 'spotify').attivo = false;
+    a.sessioni = a.sessioni.filter((s) => s.id !== 'vlc');
+    globalThis.__pc.volume = { livello: 62, muto: false };
+  });
+  await expect(riga(page, 'cuffie')).toHaveCount(0, { timeout: 8_000 });
+  await expect(riga(page, 'vlc')).toHaveCount(0);
+  expect(await nomi(page)).toEqual(['Zoom <b>riunione</b>', 'Spotify']);
+  await expect(riga(page, 'spotify')).toHaveClass(/dash-vol-pausa/);
+  await expect(riga(page, 'spotify').locator('.dash-sis-valore')).toHaveText('15%');
+  await expect(riga(page, 'spotify')).toHaveAttribute('data-segno', 'stesso');
+  await expect(appVol(page).locator('.dash-vol-tutto .dash-sis-valore')).toHaveText('62%', { timeout: 15_000 });
+});
+
+test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo cursore abbassa solo lei', async ({ app, openTab, testServer }) => {
+  await computerFinto(app, { audio: { ...AUDIO, sessioni: [AUDIO.sessioni[1]] } });
+  const page = await home(app);
+  const sr = 8000;
+  const n = sr * 60;
+  const wav = Buffer.alloc(44 + n * 2);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + n * 2, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sr, 24); wav.writeUInt32LE(sr * 2, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i += 1) wav.writeInt16LE(Math.round(8000 * Math.sin(i / 3)), 44 + i * 2);
+  const src = testServer.asset(wav, 'audio/wav');
+  const sito = await testServer.openReady(openTab, `<!doctype html><title>Lofi radio</title><audio id="a" src="${src}" autoplay></audio>`);
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      const t = w._filoTabs?.tabs.find((y) => y.view.webContents.getURL().startsWith('filo://newtab'));
+      if (t) w._filoTabs.activate(t.id);
+    }
+  });
+  await apri(page);
+  const r = appVol(page).locator('.dash-vol-prog', { hasText: 'Lofi radio' });
+  await expect(r).toBeVisible({ timeout: 8_000 });
+  await porta(page, r.locator('input'), 25);
+  await expect.poll(() => sito.evaluate(() => Math.abs(document.getElementById('a').volume - 0.25)), { timeout: 5_000 }).toBeLessThan(0.04);
+  expect(await app.evaluate(() => globalThis.__audio.sessioni[0].volume)).toBe(70);
+  await r.locator('.dash-vol-muto').click();
+  await expect(r.locator('.dash-vol-muto')).toHaveAttribute('aria-pressed', 'true');
+  await expect(r, 'una scheda muta che suona resta fra chi suona').not.toHaveClass(/dash-vol-pausa/);
+});
+
+test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del computer e «Rileggi» la riporta', async ({ app }) => {
+  await computerFinto(app);
+  await app.evaluate(() => { globalThis.__buono = globalThis.__audio; globalThis.__audio = { ok: false, errore: 'tempo' }; });
+  const page = await home(app);
+  await expect(voce(page)).toBeVisible({ timeout: 8_000 });
+  await voce(page).click();
+  await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).toBeVisible();
+  await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).not.toBeEmpty();
+  await expect(appVol(page).locator('.dash-vol-tutto .dash-sis-valore')).toHaveText('40%');
+  await expect(appVol(page).locator('.dash-sis-titolo:visible')).toHaveCount(0);
+  await expect(appVol(page).locator('.dash-sis-attesa')).toBeHidden();
+  await appVol(page).screenshot({ path: join(SHOTS, '2406-guasto.png') });
+  await app.evaluate(() => { globalThis.__audio = globalThis.__buono; });
+  await appVol(page).locator('.sn-select-option', { hasText: 'Rileggi' }).click();
+  await expect(riga(page, 'spotify')).toBeVisible();
+  await expect(appVol(page).locator('.dash-vol-avviso')).toBeHidden();
+});
+
+test('#2406 una riga trascinata nella chat porta nome, volume e stato', async ({ app }) => {
+  await computerFinto(app);
+  const page = await home(app);
+  await apri(page);
+  await riga(page, 'spotify').locator('.dash-vol-nome').dragTo(page.locator('#input'));
+  await expect(page.locator('#input')).toHaveValue(/Spotify, volume 70%/);
+  await riga(page, 'casse').dragTo(page.locator('#input'));
+  await expect(page.locator('#input')).toHaveValue(/Altoparlanti, uscita audio in uso/);
+});
