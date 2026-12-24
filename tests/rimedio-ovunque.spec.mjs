@@ -691,8 +691,9 @@ test('immagine copiata coi crediti finiti: la cronologia non promette una descri
   });
   const page = await newtabPage(app);
   await page.waitForFunction(() => typeof window.SN_ACTIONS?.pushClipboardEntry === 'function', null, { timeout: 10_000 });
+  const barra = await spiaAvvisiDellaBarra(app);
   await page.evaluate((b64) => window.SN_ACTIONS.pushClipboardEntry({ type: 'image', dataUrl: `data:image/png;base64,${b64}`, description: 'Descrizione…' }), PNG_B64);
-  await expect(page.locator('.sn-toast .sn-msg-rimedio', { hasText: 'Apri Uso di Filo' })).toBeVisible({ timeout: 15_000 });
+  await creditiNellaBarra(barra);
   const descrizione = async () => {
     const storia = await page.evaluate(async () => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.GET_CLIPBOARD_HISTORY }));
     return ((storia && storia.items) || [])[0]?.description || '';
