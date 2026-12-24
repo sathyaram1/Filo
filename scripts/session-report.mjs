@@ -135,9 +135,24 @@ export const VERSIONI = Object.freeze({
 
 /** Il nome di ogni tariffa, per la nota del rapporto. */
 export const NOMI_TARIFFA = Object.freeze({
-  opus: 'Opus 5', 'opus-5-5': 'Opus 5.5', sonnet: 'Sonnet 5', 'sonnet-4': 'Sonnet 4.6',
-  haiku: 'Haiku 4.5', 'haiku-5-5': 'Haiku 5.5', fable: 'Fable 5.1', 'fable-5': 'Fable 5',
+  opus: 'Opus 5', 'opus-5-5': 'Opus 5.5', sonnet: 'Sonnet 5', 'sonnet-5-5': 'Sonnet 5.5', 'sonnet-4': 'Sonnet 4.6',
+  haiku: 'Haiku 4.5', 'haiku-5-5': 'Haiku 5.5', fable: 'Fable 5.1', 'fable-5': 'Fable 5', 'fable-5-2': 'Fable 5.2',
 });
+
+// Un nome senza numero di versione, o col numero prima della famiglia («claude-3-5-haiku-20241022»).
+const SENZA_VERSIONE = Object.freeze({ opus: 'opus', sonnet: 'sonnet', haiku: 'haiku', fable: 'fable', mythos: 'fable' });
+
+/**
+ * La tariffa della versione nota più vicina: l'ultima non più nuova, prima fra quelle della stessa generazione. Una
+ * versione appena uscita paga quindi come l'ultima nota, e non come la più vecchia (#3441.1). PURA.
+ */
+function tariffaVicina(famiglia, versione) {
+  const numero = (v) => { const [g, minore = 0] = v.split('-').map(Number); return g * 100 + minore; };
+  const note = Object.keys(VERSIONI[famiglia]).sort((a, b) => numero(a) - numero(b));
+  const stessa = note.filter((v) => v.split('-')[0] === versione.split('-')[0]);
+  const fra = stessa.length ? stessa : note;
+  return VERSIONI[famiglia][fra.filter((v) => numero(v) <= numero(versione)).pop() || fra[0]];
+}
 
 /**
  * La tariffa di un modello. PURA. `known` è falso se il listino non conosce
@@ -146,19 +161,15 @@ export const NOMI_TARIFFA = Object.freeze({
  */
 export function famigliaPrezzo(model) {
   const m = String(model || '').toLowerCase();
-  let key = 'opus';
-  if (/fable|mythos/.test(m)) key = /(fable|mythos)-5(?![-\d])/.test(m) ? 'fable-5' : 'fable';
-  else if (m.includes('opus')) key = /opus-5-5(?!\d)/.test(m) ? 'opus-5-5' : 'opus';
-  else if (m.includes('sonnet')) key = /sonnet-4/.test(m) ? 'sonnet-4' : 'sonnet';
-  else if (m.includes('haiku')) {
-    // Una Haiku di quinta generazione o dopo è più vicina al listino di 5.5 che a quello di 4.5 (dieci volte tanto).
-    const g = /haiku-(\d{1,2})(?!\d)/.exec(m);
-    key = g && Number(g[1]) >= 5 ? 'haiku-5-5' : 'haiku';
+  // Generazione e minore hanno una o due cifre: un suffisso di data (otto) non è una versione.
+  const v = /(fable|mythos|opus|sonnet|haiku)-(\d{1,2})(?!\d)(?:-(\d{1,2})(?!\d))?/.exec(m);
+  if (!v) {
+    const f = /fable|mythos|opus|sonnet|haiku/.exec(m);
+    return { key: f ? SENZA_VERSIONE[f[0]] : 'opus', known: false, famiglia: '', versione: '' };
   }
-  // La minore ha una o due cifre: un suffisso di data (otto) non è una versione.
-  const v = /(fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(m);
-  const versione = v ? (v[3] ? `${v[2]}-${v[3]}` : v[2]) : '';
-  return { key, known: !!v && VERSIONI[v[1]][versione] === key, famiglia: v ? v[1] : '', versione };
+  const versione = v[3] ? `${v[2]}-${v[3]}` : v[2];
+  const nota = VERSIONI[v[1]][versione];
+  return { key: nota || tariffaVicina(v[1], versione), known: !!nota, famiglia: v[1], versione };
 }
 
 /**
