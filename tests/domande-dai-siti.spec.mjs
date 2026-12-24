@@ -610,7 +610,7 @@ for (const [gruppo, vale, pagine] of [
       // A volte Chromium scarta tutti i clic: senza un clic arrivato il caso non prova niente, e si rifà.
       let ricevuti = 0;
       for (let giro = 0; giro < 6 && !ricevuti; giro++) {
-        const sito = await sitoCheDisegnaTardi(5000, { intanto });
+        const sito = await sitoCheDisegnaTardi(5000, { intanto, finestra: !vale });
         try {
           await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
           await testServer.openReady(openTab, `<a href="${sito.url}" style="display:block;width:100vw;height:100vh;background:#0f0">vai</a>`);
