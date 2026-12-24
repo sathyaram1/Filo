@@ -88,13 +88,31 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
     return id;
   }
 
-  async function scriviInCoda(testo) {
+  // Un filo importato può non stare in una stringa sola (#1525.1): le sue righe si compongono un blocco alla volta.
+  function* righeABlocchi(eventi) {
+    let blocco = '';
+    for (const ev of eventi) {
+      blocco += E().riga(ev);
+      if (blocco.length < BLOCCO) continue;
+      yield blocco;
+      blocco = '';
+    }
+    if (blocco) yield blocco;
+  }
+
+  async function scriviInCoda(pezzi) {
     await fsp.mkdir(dir(), { recursive: true });
     const fh = await fsp.open(fileEventi(), 'a');
+    let prima = null;
     try {
-      await fh.appendFile(testo, 'utf8');
+      prima = (await fh.stat()).size;
+      for (const p of pezzi) await fh.appendFile(p, 'utf8');
       // Chi chiude l'app di colpo, o resta senza corrente, ritrova quello che era già scritto.
       await fh.datasync().catch(() => {});
+    } catch (e) {
+      // I blocchi già scritti non sono nello stato in memoria: lasciati lì, il tentativo dopo li scriverebbe due volte.
+      if (prima !== null) await fsp.truncate(fileEventi(), prima).catch(() => {});
+      throw e;
     } finally { await fh.close(); }
   }
 
