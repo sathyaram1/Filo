@@ -38,8 +38,11 @@ function chiudeIlTurno(esiti, { daLeggere = () => false, testo = '', messaggio =
   const L = globalThis.SN_ACTION_LEVELS;
   if (!L || !Array.isArray(esiti) || !esiti.length) return false;
   const AF = globalThis.SN_AUTO_FEEDBACK;
-  if (AF && AF.domandaOltreAlComando(messaggio, { azioni: esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1 })) return false;
-  if (String(testo || '').trim() && esiti.some((e) => e && e.res && e.res.needsConfirm)) return false;
+  const inAttesa = esiti.some((e) => e && e.res && e.res.needsConfirm);
+  // Il passo dopo di un'azione che aspetta l'OK lo fa il giro che riparte con la conferma (#1373).
+  const azioni = inAttesa ? Infinity : esiti.filter((e) => !(e && e.res && e.res.ripetuta)).length || 1;
+  if (AF && AF.domandaOltreAlComando(messaggio, { azioni })) return false;
+  if (String(testo || '').trim() && inAttesa) return false;
   return esiti.every((e) => {
     const res = e && e.res;
     if (!res || res.rejected || res.no || res.domanda || (res.output && res.output.blocked) || daLeggere(e)) return false;
