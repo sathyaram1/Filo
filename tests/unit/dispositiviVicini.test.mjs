@@ -218,8 +218,11 @@ test('i nuovi: il modello dà nome e icona a chi non è mai stato abbinato, una 
   const salvato = {};
   globalThis.SN_STORAGE = { getRaw: async (k, def) => (k in salvato ? salvato[k] : def), setRaw: async (k, v) => { salvato[k] = v; }, getSettings: async () => ({}) };
   require('../../src/shared/messages.js');
-  const handlers = require('../../src/main/services/handlers/index.js');
-  const inviaVero = handlers.broadcastToFiloPages;
+  // Gli handler veri vogliono Electron: qui conta il messaggio che la home riceverebbe.
+  const percorso = require.resolve('../../src/main/services/handlers.js');
+  const handlersVeri = require.cache[percorso];
+  const handlers = {};
+  require.cache[percorso] = { id: percorso, filename: percorso, loaded: true, exports: handlers };
   const chiamate = [];
   V._perProve.azzera();
   try {
