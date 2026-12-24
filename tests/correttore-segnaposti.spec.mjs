@@ -367,6 +367,8 @@ for (const campo of ['#ta', '#ce']) {
     const menu = await tastoDestroSu(page, valore(page, '1492'));
     await expect(menu.primaCorrezione).toHaveText(/1492/);
     await expect(menu.incolla).toBeVisible();
+    await expect(menu.icona('dictate')).toHaveCount(1);
+    await superficieDelMenu(page).screenshot({ path: `tests/.shots/3436-menu-del-valore-${campo.slice(1)}.png` }).catch(() => {});
     await menu.incolla.click();
     const testo = () => page.locator(campo).evaluate((el) => (el.tagName === 'TEXTAREA' ? el.value : el.textContent).replace(/\u00a0/g, ' '));
     await expect.poll(testo).toBe("l'America l'hanno scoperta nel 14xx. Pare.");
