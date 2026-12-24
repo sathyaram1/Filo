@@ -66,6 +66,20 @@ test('attiva: acceso, spento, mai creato, database che non esiste, rete che manc
   }
 });
 
+test('lo stato si chiede all’indirizzo che usano già le altre letture, quello di prova compreso', async () => {
+  const chiesti = [];
+  const finta = globalThis.fetch;
+  globalThis.fetch = async (u, o) => { chiesti.push(String(u)); return finta(u, o); };
+  await M.attiva();
+  M.usa({ base: 'http://127.0.0.1:9/documenti', chiave: 'k' });
+  await M.attiva();
+  M.usa(null);
+  assert.deepEqual(chiesti, [
+    `${FB.rest.FIRESTORE_BASE}/config/manutenzione?key=${FB.rest.API_KEY}`,
+    'http://127.0.0.1:9/documenti/config/manutenzione?key=k',
+  ]);
+});
+
 test('eManutenzione riconosce il rifiuto delle funzioni dal motivo o dalla frase', () => {
   assert.equal(M.eManutenzione(M.errore()), true);
   assert.equal(M.eManutenzione(Object.assign(new Error('callable x 503'), { reason: 'manutenzione' })), true);
