@@ -71,7 +71,7 @@ test('un codice innocuo con l\'etichetta di più parole arriva col numero; una f
     'Codice inserito nel sito: 482913', 'Il codice usa e getta è 482913', 'Il codice valido oggi è 482913', 'Codice internet banking: 482913', 'Codice blocco schermo: 482913',
     'Codice cambio password: 482913', 'Codice evento Telegram: 482913', 'Codice assistenza remota: 482913', 'Codice nuovo dispositivo: 482913', 'Codice porta garage: 482913',
     'Il codice del corso di accesso è 482913', 'Codice verifica utente: 482913', 'Codice abbonamento app: 482913', 'Codice cliente e PIN: 482913', 'Il codice scelto da me è 482913',
-    'Codice sbarra parcheggio: 482913', 'Codice identità digitale: 482913', 'Codice due fattori: 482913', 'Il codice telegram web è 482913', 'Il codice per continuare è 482913',
+    'Il codice del mio lettore di ebook è 482913', 'Codice sbarra parcheggio: 482913','Codice identità digitale: 482913', 'Codice due fattori: 482913', 'Il codice telegram web è 482913', 'Il codice per continuare è 482913',
     'Il codice di nonna Maria è 482913','Codice di firma digitale: 482913']) {
     const fuori = P.oscura(t);
     assert.ok(!fuori.includes('482913') && fuori.includes(S), t);
