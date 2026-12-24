@@ -659,9 +659,12 @@
     } else if (det.motivo === P.PUO_SOVRASCRIVERE) d = almeno(d, 4, M.sovrascriveIgnoto);
 
     // Dove scrive e cosa legge: le porte d'ingresso valgono 4 a chi scrive, i posti delicati 3 a chi li legge.
-    const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && d.motivoCosto === M.scarica;
+    const scrivente = scrive(det) || (inst && costoDi(d) >= 2) || prog === 'wget' || prog === 'curl' && SCARICANO.has(d.motivoCosto);
     if (scrivente && c.note) c.note.scrive = true;
-    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter(Boolean);
+    // Lanciare un programma dalla cartella dei propri programmi non ci scrive.
+    const eIlLanciato = (p) => !!lanciato && lanciato.programmi && p.assoluto === lanciato.assoluto;
+    if (lanciato && lanciato.programmi && c.note) c.note.soloLetti.add(lanciato.assoluto);
+    const posti = parole.slice(1).flatMap((t) => [t, ...(/^[-/][^=:]*[=:](.+)$/.exec(t) || []).slice(1)]).map((t) => posto(t, c)).filter((p) => p && !eIlLanciato(p));
     // Chi copia o archivia scrive solo nella meta: le chiavi da cui legge restano una lettura delicata, non un ingresso.
     const meta = scrittoSolo(prog, parole);
     const scritti = meta ? meta.map((t) => posto(t, c)).filter(Boolean) : posti;
