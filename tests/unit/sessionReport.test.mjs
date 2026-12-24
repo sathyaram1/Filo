@@ -1033,7 +1033,7 @@ test('ogni rapporto porta la versione del listino, e un prezzo cambiato senza nu
   const { LISTINO, VERSIONI, VELOCE, VELOCE_RIPIEGO } = await import('../../scripts/session-report.mjs');
   const { createHash } = await import('node:crypto');
   // Cambiando PREZZI, VERSIONI o i moltiplicatori della modalità veloce: LISTINO va alla data del nuovo listino, e qui si aggiunge la sua impronta.
-  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202' };
+  const IMPRONTE = { '2026-10-06': '13fddb51dfc48202', '2026-12-10': '1b7e98a0125b66a9' };
   const impronta = createHash('sha256').update(JSON.stringify({ p: PREZZI, v: VERSIONI, f: VELOCE, fr: VELOCE_RIPIEGO })).digest('hex').slice(0, 16);
   assert.equal(IMPRONTE[LISTINO], impronta, `listino cambiato (impronta ${impronta}) senza una versione nuova in LISTINO`);
   assert.equal(rapportoVuoto().listino, LISTINO);
