@@ -2313,6 +2313,7 @@
     // video / audio
     azioniDelMedia,
     eUnFilmatino,
+    vocaleDellaScheda,
     downloadMedia,
     copyMediaUrl,
     mediaSrc,
