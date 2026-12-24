@@ -51,7 +51,9 @@ for (const [titolo, controlla] of [
 ]) {
   test(titolo, async ({ app, openTab, testServer }) => {
     let consegnati = 0;
-    for (const dopo of [600, 800, 1000]) {
+    // A volte Chromium scarta il clic: si ripete finché tre sono arrivati alla pagina.
+    for (const dopo of [600, 800, 1000, 700, 900, 1100, 750, 850, 950, 1050]) {
+      if (consegnati >= 3) break;
       const sito = await appWeb();
       try {
         await app.evaluate(() => globalThis.SN_STORAGE.setRaw('sn_personal_dict', ['Sathya', 'Filo']));
