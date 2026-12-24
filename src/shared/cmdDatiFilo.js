@@ -117,7 +117,7 @@
   // Programmi che di una cartella guardano al più i nomi, o il testo che ricevono, senza scendere nell'albero: con una
   // cartella che contiene quella dei dati non la aprono. Tutti gli altri, anche quelli che non si conoscono, sì.
   const APRONO = new Set(['explorer', 'open', 'xdg-open', 'invoke-item', 'ii']);
-  const TESTO = new Set(['jq', 'tr', 'sed', 'awk', 'sort', 'uniq', 'wc', 'cut', 'test-path', 'resolve-path', 'convert-path', 'split-path',
+  const TESTO = new Set(['tr', 'sed', 'awk', 'sort', 'uniq', 'wc', 'cut', 'test-path', 'resolve-path', 'convert-path', 'split-path',
     'join-path', 'select-object', 'select', 'sort-object', 'measure-object', 'measure', 'where-object', 'format-table', 'ft',
     'format-list', 'fl', 'format-wide', 'fw', 'out-string', 'get-date']);
   const CERCANO_DENTRO = new Set(['grep', 'findstr', 'select-string', 'sls', 'rg', 'git']);
