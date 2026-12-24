@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { cartellaConsegna } from '../../scripts/lib/consegna-file.mjs';
+import { MARCATORE_WORKER } from '../../scripts/lib/dati-worker.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ID = 'fid-1733';
