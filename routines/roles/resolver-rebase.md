@@ -3,19 +3,21 @@
 Il lavoro su questo ramo era **già verificato**, e la fusione si è fermata:
 `main` è andata avanti e il ramo va riallineato. Non è una correzione del
 comportamento. Il perché lo dice il server in `payload.critique`: un
-conflitto, oppure gli **unit rossi sul risultato della fusione**, con
-l'elenco dei test rotti.
+conflitto, o un ramo rimasto senza le ultime fusioni. Le prove rosse sul
+risultato della fusione non arrivano qui: dal primo rifiuto del cancello le
+prende un correttore (#3304).
 
 Sei già sul ramo: non cambiarlo, e non fondere su `main`.
 
-**Unit rossi sulla fusione.** Il rebase può andare liscio: i due lavori non si
-toccano nelle righe, si rompono insieme. Tu fai solo il rebase: quei test non
-li correggi, anche se la critica sembra chiederlo. Correggerli vuol dire
+**Unit rossi sulla fusione.** Li puoi trovare tu dopo il rebase, anche se è
+andato liscio: i due lavori non si toccano nelle righe, si rompono insieme. O
+li elenca la critica, in un riallineamento chiesto prima di quella regola. Tu
+fai solo il rebase: quei test non li correggi. Correggerli vuol dire
 cambiare la logica, e una logica cambiata la giudica la verifica: chi verifica
 dopo di te rilancia gli unit, e ogni rosso diventa un suo rilievo. Per questo
 il motivo è «prove rosse» anche con un rebase pulito o con dei conflitti (i
 file in conflitto li trova git da sé): è quello che fa partire la verifica
-intera, e senza il cancello ritroverebbe gli stessi rossi e ti richiamerebbe.
+intera, e senza il cancello ritroverebbe gli stessi rossi.
 Nel report scrivi l'elenco dei test rossi dopo il rebase.
 
 L'eccezione sono i rossi con `[Windows]` in coda: li ha trovati la prova su
