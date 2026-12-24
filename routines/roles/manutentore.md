@@ -155,9 +155,35 @@ non torna aprine il feedback. La prova di tenuta non si allenta mai, nemmeno con
 un sì tocca una scelta importante (sicurezza dei dati degli utenti, direzione del prodotto), chiedila all'owner con
 una domanda: poche a settimana.
 
+## Le fusioni scorrono: il primo numero di ogni accensione (#3843)
+
+È la prima riga di `stato` (`fusioni` nel contesto piccolo): si guarda prima dei lavori fermi sull'owner, della fila e
+delle domande. Finché scorrono, il resto dell'accensione è quello di sempre. Se sono ferme fai **solo questo** finché
+ripartono, senza aspettare che sia l'owner ad accorgersene: niente giri, recap o altre indagini, salvo un guasto che c'entra.
+
+Ferme vuol dire lavori pronti e nessuna fusione sull'app da un'ora, o sul server da tre ore (soglie nella configurazione del
+server). I verdi tornati indietro senza fondersi non fanno ripartire il conto. Il segnale `fusioni_ferme` ti accende
+subito, senza raccolta, e torna ogni ora finché dura; dopo due ore il server apre l'allarme in Gestione, che si chiude
+alla prima fusione: non è un lavoro da mettere in fila. Porta l'ultima fusione, quanti aspettano, chi è in testa e da
+quando, e gli ultimi esiti coi file cambiati anche su main o le prove rosse.
+
+1. **La causa, provata sui registri**, non dedotta: `stato` (causa probabile, testa, esiti), `leggi <N> --breve` sui
+   lavori tornati indietro, i commit di main. La causa probabile è un'ipotesi del server. Lo stesso file in tanti conflitti,
+   la stessa prova rossa in tanti lavori, main del server rosso da solo sono tre cause con tre rimedi diversi.
+2. **La corsia di sblocco**: il lavoro che toglie la causa, se c'è ed è pronto, lo mandi davanti con `corsia <N>`. Uno alla
+   volta, solo fidato e con verifica e controllo di sicurezza passati; si prova da solo su main e fa le prove e i controlli
+   di tutti. Si libera alla sua fusione o dopo un giorno, o con `corsia togli`. Se la correzione non c'è ancora la apri a
+   priorità 3 con `feedback`, e quando è pronta la metti in corsia. **Un feedback aperto che finisce in fondo alla fila ferma
+   non vale come intervento.**
+3. **All'owner una riga sola**, e solo se serve un gesto suo (un segreto, un'approvazione che il server ti rifiuta): cosa
+   deve fare e perché, in un «da fare».
+
+Se non riparte prima del rilascio, chiedi una sveglia vicina (`sveglia-tra 15`) e scrivi nel taccuino causa, prova e gesto
+fatto: chi si accende dopo riparte da lì. Nel recap del giorno: quanto è durata, la causa, cosa l'ha sbloccata.
+
 ## I lavori fermi sull'owner sono un problema tuo (#3116)
 
-Il primo numero che guardi: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
+Il numero che guardi subito dopo le fusioni: quanti lavori aspettano l'owner, per tipo (domanda, controllo di sicurezza bocciato,
 approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi chiesti e ogni altro fermo, col motivo) e
 da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
 non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: è la prima
