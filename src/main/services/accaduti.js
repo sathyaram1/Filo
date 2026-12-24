@@ -155,7 +155,7 @@ function azioneFatta(nome, parametri, esito, { incognito, nomiDi } = {}) {
 // L'azione scritta dal punto che fa la cosa (apre il file, gli dà un nome, instrada la scheda), chiunque ci arrivi: un
 // tasto, un avviso, Filo da sé. Dentro un'azione chiesta alla chat o all'Aiuto non scrive: la sua porta la scrive intera.
 // `daSola`: l'autore quando nessuno l'ha chiesta (il nome dato da sé a uno scaricamento), qualunque sia il contesto.
-// `chat`: la conversazione da cui è nata (se ne va con lei). `url`: il sito del file, se chi chiama l'ha chiesto prima.
+// `chat`: la conversazione da cui è nata (se ne va con lei). `delFile`: provenienzaDelFile, se chi chiama l'ha chiesta prima.
 // `via`: con `daSola`, la strada che il registro mostra (`segnalazione`: l'invio automatico F4, #2371).
 // `conversazione`: un tasto dentro una risposta della chat o dell'Aiuto, che senza `chat` non entra.
 function azioneDalPunto(nome, parametri, esito, { incognito, daSola, via, chat, url, conversazione = false } = {}) {
