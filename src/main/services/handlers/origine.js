@@ -54,6 +54,14 @@ function soloFilo(handler) {
   };
 }
 
+/** Solo dalla Gestione: un'altra pagina di Filo riceve il rifiuto di un sito. */
+function soloGestione(handler) {
+  return soloFilo(async (msg, sender, origin) => {
+    if (!/^filo:\/\/manage\//i.test(String(origin || ''))) return { ok: false, code: 'forbidden', error: 'forbidden' };
+    return handler(msg, sender, origin);
+  });
+}
+
 /** Chi chiede è una pagina che non è di Filo? Una chiamata interna al main non porta né indirizzo né pagina. PURA. */
 function daUnSito(origin, sender) {
   if (daFilo(origin, sender)) return false;
