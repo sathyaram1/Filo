@@ -438,7 +438,7 @@ function annuncia(dati) {
 function chiediCodice(giro, d, c) {
   const nome = d.mostrato || d.nome;
   annuncia({ giro, fase: 'chiede', tipo: c.tipo, pin: String(c.pin || ''), nome, indirizzo: d.indirizzo });
-  if (c.tipo === 'DisplayPin') return Promise.resolve({ si: true });
+  if (c.tipo === CODICE_BT.MOSTRA) return Promise.resolve({ si: true });
   return new Promise((resolve) => {
     const timer = setTimeout(() => { inAttesa.delete(giro); resolve({ si: false, scaduto: true }); }, RISPOSTA_MS);
     if (timer.unref) timer.unref();
