@@ -252,7 +252,11 @@
       if (!m || !m.ts) continue;
       const k = FC().chiave(m);
       const testa = `[${FC().quando(m.ts)} · chat ${FC().etichettaChat(m.chat)}]`;
-      if (m.riga) { metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts); continue; }
+      if (m.riga) {
+        metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts);
+        if (fontiSospette(fontiRiga(m))) { sospetto = true; sospette.add(k); }
+        continue;
+      }
       if (m.role === 'user') {
         const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
         const accaduti = String(pre.testo || '').trim();
