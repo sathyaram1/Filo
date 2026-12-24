@@ -2538,11 +2538,11 @@
     window.SN_SPIEGAZIONI?.attacca(log, { chiedi: (testo) => sendChat(testo) });
     // Tasto destro su un risultato o su un nome citato (§8.3): le stesse azioni della carta, compreso il commander.
     log.addEventListener('contextmenu', async (e) => {
-      const sum = e.target.closest('[data-toggle-list]');
+      const sum = e.target.closest('[data-toggle-list], [data-toggle-discarded]');
       if (sum) {
         const bubble = sum.closest('[data-msg-i]');
         const m = bubble && chatMsgs()[Number(bubble.dataset.msgI)];
-        if (!m || !m.cardIds || !m.cardIds.length) return;
+        if (!m || !listMenuItems(m).length) return;
         e.preventDefault();
         openCtx(e.clientX, e.clientY, listMenuItems(m));
         return;
