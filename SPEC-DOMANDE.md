@@ -816,7 +816,23 @@ rispondere.
      caso, risponde lui: l'opzione che il principio indica, e un testo che
      cita il principio e la domanda da cui viene. La domanda si chiude con
      `esito.automatica = true` (§ 3.6).
-  4. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
+  4. **Risponde il manutentore** (#3478). Vale per una domanda col principio di
+     una chiusa già sul tema (la stessa regola che conta i principi nella
+     rilettura del lunedì, sul titolo di chi chiedeva e su quello riscritto),
+     e per una nata da un rilievo della verifica. La domanda si chiude con
+     `esito.smistata = 'manutentore'`. Se ferma il lavoro, questo torna in coda
+     col fermo di processo e riparte con la nota del manutentore, sotto la
+     quale il server rimette la domanda; se non lo ferma, resta la consigliata.
+     Al manutentore va il testo di chi chiedeva, nel segnale
+     `domanda_processo`; le parole di chi smista restano nella domanda.
+     All'owner arriva lo stesso, e il server scrive perché in `versoOwner`,
+     quando chi smista dichiara che tocca una scelta sua (`tocca`: `dati`,
+     `sicurezza`, `gusto`, `prodotto`, `spesa`), o quando il manutentore non
+     può riceverla: spento, testo o lavoro non fidati (#2337), riservata, «da
+     fare», composta dal server, aperta da lui, un'opzione che applica solo
+     l'owner, lavoro nei Ricevuti o già fermo, nessun lavoro. Senza uno dei
+     due motivi `pubblica` si rifiuta (`smistamento_prima_il_manutentore`).
+  5. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
      titolo al più 10 parole, contesto al più 5 righe, problema al più 3, da 2
      a 4 opzioni con pro e contro di una riga e l'azione, consiglio con un
      motivo di una riga, unslop) e la pubblica: stato `aperta`. Se chi ha
