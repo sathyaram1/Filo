@@ -93,7 +93,7 @@
 
   // tar: crea l'archivio dato con f (sovrascrivendolo), estrae sopra i file che trova se non gli si dice di tenerli.
   function tarSovrascrive(testi, c) {
-    const { modo, archivio, tiene, cartella } = leggiTar(testi);
+    const { modo, archivio, tiene, cartella } = leggiTar(testi, tarDiBsd('tar', c));
     if (modo === 'c') return archivio && archivio !== '-' ? copiaSovrascrive([], archivio, c, { maiDentro: true }) : '';
     if (modo === 'x') return tiene ? '' : estraeDove(cartella, c);
     return '';
