@@ -30,7 +30,10 @@ async function preparaFinti(app) {
     });
     await globalThis.chrome.storage.local.set({ sn_personal_dict: ['Sathyaram'] });
     globalThis.__trascritta = '';
-    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => ({ text: globalThis.__trascritta, usage: { seconds: 1, costUsd: 0.00001 }, generationId: null });
+    globalThis.SN_PROVIDER_OPENROUTER.transcribe = async () => {
+      globalThis.__trascrittaAlle = performance.now();
+      return { text: globalThis.__trascritta, usage: { seconds: 1, costUsd: 0.00001 }, generationId: null };
+    };
     globalThis.__ripulite = [];
     globalThis.__risposta = '';
     globalThis.__lento = false;
