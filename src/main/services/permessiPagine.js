@@ -425,6 +425,7 @@ function inAttesaDellaRicevuta(wc) {
   wc._filoDocumento = documento;
   if (/^filo:/i.test(urlDi(wc))) { fineAttesa(wc); return; }
   wc._filoSenzaRicevuta = true;
+  wc._filoClicSulVuotoAlle = 0;
   wc._filoInputSospesi = [];
   const timer = setTimeout(() => { if (wc._filoDocumento === documento) fineAttesa(wc); }, PAGINA_DI_PRIMA_TENUTA_MS);
   timer.unref?.();
