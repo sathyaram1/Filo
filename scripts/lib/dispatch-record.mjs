@@ -239,6 +239,7 @@ function sealTransition(state, by) {
 export async function recordVerifier(id, testoScritto, domande = []) {
   const guard = guardIdentity(id);
   if (!guard.ok) return { rejected: true, rebase: !!guard.rebase, altrove: !!guard.altrove && !guard.escalated, message: guard.message };
+  // Prima dei controlli sulla cartella: chi ha perso la risposta sta già correggendo.
   const persa = rinvioInSospeso(guard.state, testoScritto);
   if (persa) return rimandaCritica(guard.state, persa, domande);
   const avvio = avvioDellaCritica(guard.state);
