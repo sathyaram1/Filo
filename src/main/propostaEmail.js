@@ -394,16 +394,6 @@ class PropostaEmail {
       if (!c.incognito) { try { cassaforte().usata(riga.tipo, riga.id); } catch (_) {} }
     }
     c.chiusa = true;
-=======
-    if (come === 'tastiera' && !(c.evidenziata && c.evidenziataA - c.armataDa >= ARMA_MS)) return;
-    const email = emailAccount();
-    if (!email || email !== c.email) { this.fine(); return; }
-    if (!frameVivo(c.frame) || origineDi(c.frame) !== c.origine) { this.fine(); return; }
-    try { c.frame.send('filo:broadcast', { type: RIEMPI(), campo: c.campo, email }); } catch (_) { this.fine(); return; }
-    this._contaRisposta(c, 'accettata', come);
-    c.valore = email;
-    c.digitato = true;
->>>>>>> origin/main
     this.posa();
     try { this.restituisci(c.wc); } catch (_) {}
   }
