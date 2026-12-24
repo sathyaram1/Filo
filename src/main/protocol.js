@@ -3,6 +3,7 @@
 // non deve MAI servire un file fuori dalla root del progetto (filo://icone: dalla cartella dati).
 
 const { protocol, net } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { dentro } = require('./services/dentroCartella');
