@@ -467,6 +467,7 @@
           if (r && r.ok) chrome.storage.local.remove(f.cacheKey).catch(() => {});
           if (!ultima()) return;
           if (r && r.ok) BOZZE.salvato(f.input, '', '');
+          if (r && r.ok && f.dopo) f.dopo(null);
           if (r && r.ok) setCapMsg(field, f.tolto || 'Tolto: nessun tetto.', 'ok');
           else setCapMsg(field, 'Salvataggio fallito.', 'err');
         });
