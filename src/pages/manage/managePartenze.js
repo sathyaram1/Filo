@@ -104,7 +104,8 @@
   function riga(v) {
     const r = nodo('div', 'mg-pz-riga');
     r.dataset.voce = v.percorso;
-    const nome = nodo('span', 'mg-pz-nome', v.nome.charAt(0).toUpperCase() + v.nome.slice(1));
+    const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const nome = nodo('span', 'mg-pz-nome', maiuscola(v.nome));
     nome.title = v.spiega;
     r.appendChild(nome);
     const testo = senzaAccenti(`${v.nome} ${v.spiega} ${v.percorso}`);
