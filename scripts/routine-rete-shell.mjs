@@ -674,10 +674,11 @@ export function copriIlTesto(s) {
   const l = new Lettore(s);
   l.lista('', {});
   const modi = l.comandi.map((c) => ({ c, modo: trattamento(c) }));
-  if (l.funzioni || l.comandi.some((c) => CAMBIANO_LE_REGOLE.has(programmaDi(c).nome) || diRete(c))) return s;
-  // Con una shell nello stesso comando niente si copre: può rieseguire un file o una variabile scritti qui accanto.
-  if (modi.some(({ c, modo }) => !modo && (!programmaDi(c).nome || c.parole.some((p) => SHELL.test(p.testo))))) return s;
-  const tuttiNoti = modi.every(({ c, modo }) => modo && !c.file);
+  if (modi.some(({ modo }) => !modo)) return s;
+  // Un file scritto qui può essere lo script, o l'elenco di indirizzi, di un comando dopo.
+  const conFile = modi.some(({ c }) => c.file);
+  // Gli indirizzi sono testo solo se nessuno script del comando può riceverli e scaricarli.
+  const scarica = modi.some(({ modo }) => modo.scarica);
   const via = s.split('');
   const copri = (r, indirizzi) => {
     const salvi = r.tieni.slice();
