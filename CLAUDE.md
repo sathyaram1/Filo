@@ -262,9 +262,8 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 
 ## Architettura (riassunto)
 
-- Sotto `src/`: `main/` il processo main (`services/`, `shim/` con chrome.*),
-  `preload/`, `renderer/` la shell della finestra, `pages/`, `shared/` i moduli
-  IIFE, `content/` i content script.
+- Sotto `src/`: `main/` (servizi in `services/`), `preload/`, `renderer/` la
+  shell della finestra, `pages/`, `shared/`, `content/` i content script.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
   riga per cartella, `--tutto` tutto.
