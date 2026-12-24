@@ -14,6 +14,7 @@ const require = createRequire(import.meta.url);
 const I = require('../../src/main/services/iconeSiti.js');
 const IS = require('../../src/main/services/iconaScheda.js');
 const { iconaPer } = IS;
+const { rimandi } = passiFinti();
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const DATO = `data:image/png;base64,${PNG.toString('base64')}`;
