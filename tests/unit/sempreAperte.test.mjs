@@ -140,6 +140,12 @@ test('salvata, la voce si vede nella memoria e la × la toglie', async () => {
   assert.equal(await FM.forgetLine({ sempreAperta: 'example.org' }), true);
   assert.equal(await FM.forgetLine({ sempreAperta: 'example.org' }), false, 'la seconda volta non c\'è più');
   assert.deepEqual((await FM.viewForUser()).sempreAperte, ['web.whatsapp.com']);
+  // Rimessa dall'avviso tiene la data di prima; una data che non si legge vale adesso.
+  await FM.addKeepOpen('example.org', '2026-01-02T03:04:05.000Z');
+  await FM.addKeepOpen('example.net', 'ieri');
+  const voci = await FM.listKeepOpen();
+  assert.equal(voci['example.org'].ts, '2026-01-02T03:04:05.000Z');
+  assert.ok(Date.now() - Date.parse(voci['example.net'].ts) < 60_000);
 });
 
 test('«dimentica che tengo aperto WhatsApp» la trova fra le righe della memoria', async () => {
