@@ -68,25 +68,21 @@ function batteriaLinux(radice = '/') {
   const base = ['sys', 'class', 'power_supply'];
   const batterie = [];
   let corrente = null;
-  for (const nome of cartella(radice, ...base)) {
-    const voce = (f) => leggiFile(radice, ...base, nome, f);
-    const tipo = voce('type');
-    if (tipo === 'Battery') {
-      // Mouse, cuffie e tastiere hanno una batteria «Device»: non è quella del computer.
-      if (voce('scope') === 'Device' || voce('present') === '0') continue;
-      const pieno = numero(voce('energy_full') ?? voce('charge_full'));
-      let livello = numero(voce('capacity'));
-      if (!Number.isFinite(livello)) {
-        const ora = numero(voce('energy_now') ?? voce('charge_now'));
-        livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
-      }
-      if (!Number.isFinite(livello)) continue;
-      batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
-    } else if (ALIMENTATORI.has(tipo)) {
-      const online = voce('online');
-      if (online === '1') corrente = true;
-      else if (online === '0' && corrente === null) corrente = false;
+  for (const voce of batterieLinux(radice)) {
+    const pieno = numero(voce('energy_full') ?? voce('charge_full'));
+    let livello = numero(voce('capacity'));
+    if (!Number.isFinite(livello)) {
+      const ora = numero(voce('energy_now') ?? voce('charge_now'));
+      livello = pieno > 0 && ora >= 0 ? (ora / pieno) * 100 : NaN;
     }
+    if (!Number.isFinite(livello)) continue;
+    batterie.push({ livello, stato: String(voce('status') || '').toLowerCase(), pieno: pieno > 0 ? pieno : 0 });
+  }
+  for (const nome of cartella(radice, ...base)) {
+    if (!ALIMENTATORI.has(leggiFile(radice, ...base, nome, 'type'))) continue;
+    const online = leggiFile(radice, ...base, nome, 'online');
+    if (online === '1') corrente = true;
+    else if (online === '0' && corrente === null) corrente = false;
   }
   return sintesiBatterie(batterie, corrente);
 }
