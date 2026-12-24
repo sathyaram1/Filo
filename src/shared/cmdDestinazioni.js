@@ -175,17 +175,23 @@
   // Un estrattore: { archivio, dest (null: la cartella di lavoro), sostituisce, ovunque }; null se non estrae su disco.
   const TAR = /^(?:tar|bsdtar|gtar)$/;
   const SETTE_ZIP = /^(?:7z|7za|7zz|7zr)$/;
-  function leggiEstrazione(prog, testi) {
+  function leggiEstrazione(prog, testi, c) {
     if (TAR.test(prog)) {
-      const t = leggiTar(testi);
+      const t = leggiTar(testi, tarDiBsd(prog, c));
       return t.modo === 'x' && !t.stampa ? { archivio: t.archivio, dest: t.cartella, sostituisce: !t.tiene, ovunque: t.ovunque } : null;
     }
     if (prog === 'unzip') { const u = leggiUnzip(testi); return u.estrae ? u : null; }
     if (SETTE_ZIP.test(prog)) {
-      if (!/^[xe]$/i.test(testi[0] || '') || testi.some((t) => /^-so$/i.test(t))) return null;
-      const o = testi.find((t) => /^-o./.test(t));
-      return { archivio: testi.filter((t) => !t.startsWith('-'))[1] || null, dest: o ? o.slice(2) : null,
-        sostituisce: testi.some((t) => /^-(?:y|aoa)$/i.test(t)), ovunque: testi.some((t) => /^-spf/i.test(t)) };
+      // Dopo `--` ogni parola è un nome di file, anche `-so`.
+      const fine = testi.indexOf('--');
+      const prima = fine < 0 ? testi : testi.slice(0, fine);
+      const nomi = prima.filter((t) => !t.startsWith('-')).concat(fine < 0 ? [] : testi.slice(fine + 1));
+      const o = prima.find((t) => /^-o./i.test(t));
+      const r = { archivio: nomi[1] || null, dest: o ? o.slice(2) : null,
+        sostituisce: prima.some((t) => /^-(?:y|aoa)$/i.test(t)), ovunque: prima.some((t) => /^-spf/i.test(t)) };
+      const so = prima.findIndex((t) => /^-so$/i.test(t));
+      const spento = so >= 0 && !(prima.slice(0, so).some(calcolato) && (r.sostituisce || o));
+      return /^[xe]$/i.test(nomi[0] || '') && !spento ? r : null;
     }
     if (prog === 'expand-archive') {
       const { posizionali, opz } = valoriPs(testi, ['path', 'literalpath', 'destinationpath']);
