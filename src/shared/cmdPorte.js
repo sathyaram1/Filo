@@ -192,7 +192,7 @@
       if (sep === ')' && pila.length) { const fuori = pila.pop(); cartelle = stileDi(c) === 'posix' ? fuori : [...new Set(fuori.concat(cartelle))]; }
       if (t || sep !== '\n') sepPrima = sep;
     }
-    for (const dentro of interni) for (const cc of new Set([c, ...cartelle])) { if (!cc.cdFallito || cc === c) conta(porteAperte(dentro, cc, prof + 1)); if (esito === 'ingresso') return esito; }
+    for (const dentro of interni) for (const cc of new Set([c, ...cartelle])) { if (!cc.cdFallito || cc === c) conta(porteAperte(dentro, cc, lavoro, prof + 1)); if (esito === 'ingresso') return esito; }
     return esito;
   }
 
