@@ -216,7 +216,9 @@ class Lettore {
         } else dentro(() => this.redirezione(cmd, ctx));
         continue;
       }
-      const p = dentro(() => this.parola(ctx));
+      // Le parole di un ciclo finiscono nella sua variabile, come un'assegnazione.
+      const ciclo = !!cmd.parole.length && /^(?:for|select)$/.test(cmd.parole[0].grezzo || '');
+      const p = dentro(() => this.parola(ciclo ? { ...ctx, assegna: true } : ctx));
       if (p.letterale && /^\d+$/.test(p.testo) && p.testo === p.grezzo && /[<>]/.test(s[this.i] || '')) continue;
       if (!cmd.parole.length && p.testo === p.grezzo) {
         if (PASSA.has(p.testo)) continue;
