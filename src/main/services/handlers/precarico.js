@@ -34,16 +34,21 @@ module.exports = function register(on, ctx) {
     try { return await Storage.getSettings(); } catch (_) { return null; }
   }
 
-  on(MSG.PRECARICO_STATO, async (msg, sender) => {
-    const s = await impostazioni();
+  async function condizioni(sender) {
     let scaricando = false;
     try { scaricando = require('../downloads').scaricaInCorso(); } catch (_) {}
     let aBatteria = false;
     try { aBatteria = sullaBatteria(); } catch (_) {}
-    const { incognito, dietro } = schedaDi(sender);
-    const motivo = P().motivoFermoVisibili({ impostazioni: s, incognito, scaricando, aBatteria, dietro });
-    const giudizio = P().giudizioPermesso({ impostazioni: s, incognito, dietro });
-    const out = { ok: true, visibili: !motivo, giudizio, motivo };
+    return { impostazioni: await impostazioni(), scaricando, aBatteria, ...schedaDi(sender) };
+  }
+  const fermoPagina = async (sender) => (PaginaPrecostruita.accesa() ? P().motivoFermoPagina(await condizioni(sender)) : 'spento');
+
+  on(MSG.PRECARICO_STATO, async (msg, sender) => {
+    const c = await condizioni(sender);
+    const motivo = P().motivoFermoVisibili(c);
+    const pagina = PaginaPrecostruita.accesa() && !P().motivoFermoPagina(c);
+    if (pagina) PaginaPrecostruita.segnaInUso();
+    const out = { ok: true, visibili: !motivo, giudizio: P().giudizioPermesso(c), motivo, pagina };
     if (msg && msg.azioni === true) {
       const pagina = paginaDi(sender);
       try { out.azioni = await Giudizio.azioniNote((u) => P().stessoSitoDi(u, pagina)); } catch (_) { out.azioni = []; }
