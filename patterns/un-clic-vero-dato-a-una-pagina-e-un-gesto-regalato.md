@@ -83,6 +83,11 @@ voleva.
   (misurato: +0,6 ms di mediana sul `keydown`), sotto la soglia che si vede scrivendo. Il collegamento o il pulsante d'invio cliccato e la voce del menu di Filo che apre un indirizzo
   dichiarano quell'indirizzo (`aperturaScelta`): si apre una volta anche se la pagina ha già speso il gesto per una
   sua pubblicità, e spende il gesto rimasto. Il main non sa chi ha chiesto la finestra; il preload sa che cosa l'utente ha toccato.
+- **Il clic su un documento ancora vuoto è della pagina di prima** (#1822.3, #3423.1). Chromium lo scarta solo per
+  qualche decimo di secondo dopo l'arrivo (misurato: dai 300 ai 500 ms), poi lo consegna anche se non c'è niente a
+  schermo: averlo ricevuto non basta. Il preload dice anche se il documento ha già disegnato (le voci `paint` del
+  frame), e nei primi quattro secondi il main non conta quello che arriva prima: né gesto, né menu, né collegamento
+  scelto. Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
   sopra ascolta anche lì e li rimette dopo una riscrittura; un riquadro che ha un preload suo lo dice con un segno nel
