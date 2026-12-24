@@ -153,6 +153,20 @@ test('una pagina che non si apre, senza commenti o pericolosa torna col suo perc
   assert.equal(p.errore, 'pericoloso');
   assert.equal(stato.aperte.length, 0);
   assert.equal((await T.leggiCommenti('filo://preferences/')).errore, 'schema');
+  stato.copia = copia({ commenti: generici(2) });
+  const dubbio = await T.leggiCommenti(BLOG, { analizza: () => ({ level: 'sospetto', message: 'dominio appena nato' }) });
+  assert.equal(dubbio.ok, true);
+  assert.equal(dubbio.sospetto, 'dominio appena nato');
+});
+
+test('se la copia non si apre valgono i commenti della scheda, lo si dice, e chi richiede riprova davvero', async () => {
+  const wc = { isDestroyed: () => false, executeJavaScriptInIsolatedWorld: async () => ({ commenti: generici(3), titolo: 'Ricetta' }) };
+  stato.copia = () => ({ ok: false, errore: 'http', stato: 503 });
+  const r = await T.leggiCommenti(BLOG, { wc });
+  assert.equal(r.commenti.raccolti, 3);
+  assert.match(r.commenti.nota, /Non sono tutti: .*503.*ho solo quelli già caricati nella scheda/);
+  stato.copia = copia({ commenti: generici(8) });
+  assert.equal((await T.leggiCommenti(BLOG, { wc })).commenti.raccolti, 8);
 });
 
 test('dove i commenti non si riconoscono arriva il testo scorso, detto per quello che è', async () => {
