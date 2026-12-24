@@ -103,7 +103,7 @@ test('il tasto destro sulla riga dice le cinque funzioni più care di ieri, e da
   await page.locator(RIGA).click({ button: 'right' });
   const nota = page.locator('.mg-ctxmenu-nota');
   await expect(nota).toContainText('Le funzioni più care, ieri');
-  for (const t of ['pacemakerFire  0,41 €', 'onFeedbackScritto  0,20 €', 'l3Settle  0,11 €', 'routineTicket  0,05 €', 'mergeGate  0,00 €']) await expect(nota).toContainText(t);
+  for (const t of ['pacemakerFire  0,41 €', 'onFeedbackScritto  0,20 €', 'l3Settle  0,11 €', 'routineTicket  0,05 €', 'mergeGate  meno di 0,01 €']) await expect(nota).toContainText(t);
   await page.screenshot({ path: 'tests/.shots/manage-costi-google-destro.png' });
   const prima = await page.evaluate(() => window.__letture);
   await page.getByRole('menuitem', { name: 'Rileggi dal server' }).click();
