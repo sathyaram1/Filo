@@ -751,7 +751,7 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
     if (chiave) assert.equal(await sospetto(nome, { livello: 'conservativo', fonti: { [chiave]: 1 } }), false, `${nome}: vale lo spostamento scelto dall'utente`);
   }
   // Le stesse chiavi degli strumenti che riportano le stesse cose.
-  const { fonteDi, fonteDiAccaduto } = globalThis.SN_ACTION_LEVELS;
+  const { fonteDi, fonteDiAccaduto, fonteDellaConversazione } = globalThis.SN_ACTION_LEVELS;
   const cerca = fonteDi({ type: 'CERCA_CHAT', _output: { pagine: [{ titolo: OSTILE }] } });
   assert.deepEqual(fonteDiAccaduto({ tipo: 'navigazione', titolo: OSTILE }), cerca);
   const elenco = fonteDi({ type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: OSTILE }] } });
