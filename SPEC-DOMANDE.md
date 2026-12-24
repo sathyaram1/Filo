@@ -870,7 +870,11 @@ rispondere.
      dopo il lancio») senza inventare azioni che chi riprende non può
      eseguire. Priorità, gruppo, collegamenti e `blocca` restano di chi ha
      chiesto, e il suo testo resta intero nelle note per gli agenti: chi
-     riprende dopo la risposta legge il problema vero (#1579, punto 1).
+     riprende dopo la risposta legge il problema vero (#1579, punto 1). I
+     `passi` si conservano, riscritti con parole più chiare, e si completano
+     coi link che mancano, ricavati da ramo, file e repository nominati nelle
+     note per gli agenti (#1972): il server rifiuta (`passi_persi`) una
+     riscrittura che tiene un'opzione e ne perde i passi.
 - **Operazioni** (intento `smistamento` del canale, `domanda.mjs smista` col
   biglietto): `mostra` (il fascicolo), `guasto` (`chiave`, `titolo`, `testo`,
   `resoconto`), `ricevuti` (`richiesta`: `fiducia` o `permesso`, `testo`),
