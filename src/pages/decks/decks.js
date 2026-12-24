@@ -1397,7 +1397,8 @@
     const cur = m.sort || Chat.SORTS[0];
     const items = [];
     if (m.query) items.push({ label: 'Copia la ricerca', detail: m.query, run: () => copyText(m.query, 'Ricerca copiata.') });
-    for (const key of Chat.SORTS) {
+    // Una lista con le sole scartate chiuse non ha righe da ordinare.
+    for (const key of (m.cardIds && m.cardIds.length) || m.scartateAperte ? Chat.SORTS : []) {
       items.push({ label: LIST_SORT_LABELS[key] + (key === cur ? ' ✓' : ''), run: () => sortList(m, key) });
     }
     if (m.query) {
