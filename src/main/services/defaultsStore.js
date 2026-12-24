@@ -660,28 +660,15 @@ async function setRoutineCaps(patch, idToken) {
     fields.tettoVerifiche = toFsValue(v);
     mask.push('tettoVerifiche');
   }
-  // Facoltativo: `false` lo toglie (il campo nella maschera senza valore si cancella), un numero lo scrive.
-  if (p.costiTettoGiorno === false) mask.push('costiTettoGiorno');
-  else if (p.costiTettoGiorno != null) {
-    const v = clampCostiTetto(p.costiTettoGiorno);
-    if (v === null) throw new Error(`costiTettoGiorno: serve un numero di dollari, non «${String(p.costiTettoGiorno)}».`);
-    fields.costiTettoGiorno = toFsValue(v);
-    mask.push('costiTettoGiorno');
-  }
-  if (p.googleSogliaGiorno === false) mask.push('googleSogliaGiorno');
-  else if (p.googleSogliaGiorno != null) {
-    const v = clampGoogleSoglia(p.googleSogliaGiorno);
-    if (v === null) throw new Error(`googleSogliaGiorno: serve un numero di euro, non «${String(p.googleSogliaGiorno)}».`);
-    fields.googleSogliaGiorno = toFsValue(v);
-    mask.push('googleSogliaGiorno');
-  }
-  // Come il tetto: `false` lo toglie e torna la partenza del server (#2970).
-  if (p.treAttesaMinuti === false) mask.push('treAttesaMinuti');
-  else if (p.treAttesaMinuti != null) {
-    const v = clampTreAttesa(p.treAttesaMinuti);
-    if (v === null) throw new Error(`treAttesaMinuti: serve un numero di minuti, non «${String(p.treAttesaMinuti)}».`);
-    fields.treAttesaMinuti = toFsValue(v);
-    mask.push('treAttesaMinuti');
+  for (const [k, f] of Object.entries(Limiti.FACOLTATIVI)) {
+    if (p[k] == null) continue;
+    // `false` lo toglie: il campo nella maschera senza valore si cancella.
+    if (p[k] !== false) {
+      const v = f.nel(p[k]);
+      if (v === null) throw new Error(`${k}: serve un numero ${f.unita}, non «${String(p[k])}».`);
+      fields[k] = toFsValue(v);
+    }
+    mask.push(k);
   }
   if (typeof p.fixInstructions === 'string') {
     fields.fixInstructions = toFsValue(p.fixInstructions.slice(0, FIX_INSTRUCTIONS_MAX));
