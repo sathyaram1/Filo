@@ -1,12 +1,15 @@
 // #1296.1 — Un seguito in attesa sembra già mandato: non si perde con la pagina. Ricaricata la scheda torna nella
 // casella com'era (testo e immagine); chiusa la scheda resta nella conversazione, dopo la risposta alla domanda di prima.
-// Il modello è finto e lento (helpers/copione.mjs): il seguito si scrive mentre Filo lavora.
+// Il modello è finto (helpers/copione.mjs): il seguito si scrive mentre Filo lavora.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { newtabPage, configureModel, copione, quadratoPronto, ripristina } from './helpers/copione.mjs';
+import { newtabPage, configureModel, copione, lascia, quadratoPronto, ripristina } from './helpers/copione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
+// Il primo turno lavora finché la prova non lo lascia andare: a tempo, su una macchina carica finiva prima che la foto
+// fosse incollata, e il seguito partiva da sé invece di aspettare (#3118).
+const TRATTENUTO = { pensa: ['Ci penso. '], trattieni: ['pensa'], testo: 'Prima risposta.' };
 const LENTO = { pensa: ['Ci penso. ', 'Ancora. ', 'Quasi. ', 'Ecco. '], ogni: 700, testo: 'Prima risposta.' };
 
 async function incollaFoto(page) {
