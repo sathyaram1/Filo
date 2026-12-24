@@ -1054,7 +1054,8 @@
     return { partial: { tabPreview: { ritardoMs: n } }, label: `Attesa dell'anteprima delle schede → ${cifre(n)} ms` };
   }
 
-  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di serie o lo spegne.
+  // Control+Tab (#2376): il modo, a parole o col suo nome; un sì/no accende quello di partenza o lo spegne. Un «sì» con la
+  // partenza spenta dall'owner lo accende lo stesso.
   const MODI_CTRL_TAB = {
     recenti: 'recenti', recente: 'recenti', 'uso recente': 'recenti', 'per uso recente': 'recenti', 'come alt tab': 'recenti',
     'usata prima': 'recenti', 'ultima usata': 'recenti', mru: 'recenti',
