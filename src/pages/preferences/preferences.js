@@ -2218,7 +2218,6 @@
     InProva.disegna();
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
-    for (const o of $('precaricoPagina').options) o.value = o.dataset.modo;
     for (const o of $('letturaPagineAccessi').options) o.value = ACCESSI_LETTURA[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
