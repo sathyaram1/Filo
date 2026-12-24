@@ -193,6 +193,9 @@ async function buildMessages(action, payload, { sender = null, settings = null, 
     const indirizzoScheda = (() => {
       try { return sender && sender.wc && !sender.wc.isDestroyed() ? sender.wc.getURL() : String(payload.url || ''); } catch (_) { return ''; }
     })();
+    const conCommenti = (c) => c && {
+      ...c, tutti: globalThis.SN_CONST.modoCommentiTutti(settings && settings.commentiTutti && settings.commentiTutti.modo) !== globalThis.SN_CONST.COMMENTI_TUTTI.SPENTO,
+    };
     const parts = [{ type: 'text', text: PROMPTS.helpPasso({
       url: payload.url, title: payload.title, outline: payload.outline, viewport: payload.viewport,
       apertaIl: payload.schedaApertaIl, paginaDal: payload.paginaDal, paginaIgnota: payload.paginaIgnota === true,
