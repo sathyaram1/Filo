@@ -440,7 +440,7 @@ service cloud.firestore {
       // nemmeno l'admin, che è anche ogni sessione locale. `bigliettoLocale` (impronta
       // del biglietto della sessione) solo qui, alla nascita. Sentinella:
       // tests/unit/firestoreRulesFiducia.test.mjs.
-      allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
+      allow create: if isAdmin() && aperto() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
         // `inCoda` (#1515): il segno che la coda delle routine legge. Lo scrive solo il server, a ogni cambio di stato.
