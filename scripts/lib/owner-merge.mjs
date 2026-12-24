@@ -447,7 +447,7 @@ export function classifyServerMerge(status, body) {
   return { outcome: 'fault', reason: errMsg || `http_${status}` };
 }
 
-/** La riga per l'owner. PURA. */
+/** La riga per l'owner. PURA. Il motivo del server passa intero: ogni file e riga da correggere sta lì. */
 export function messageForServerMerge(reply, ramo = 'il ramo') {
   const r = reply || {};
   const sha = String(r.sha || '').slice(0, 9);
