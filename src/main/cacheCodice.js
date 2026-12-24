@@ -59,4 +59,7 @@ function scrivi() {
   } catch (_) {}
 }
 
-module.exports = { accendi, scrivi, accesa: () => accesa, percorsoCheCambia };
+// Spenta qui, spenta anche nelle pagine interne: stessa cartella, stesse condizioni.
+const perLePagine = () => (accesa && cartella ? [Pagine.ARGOMENTO + cartella] : []);
+
+module.exports = { accendi, scrivi, accesa: () => accesa, perLePagine, percorsoCheCambia };
