@@ -75,6 +75,6 @@ test('r3 un indirizzo di file con lo schema fra quadre non apre le chiavi', asyn
   test.skip(process.platform === 'win32', 'percorsi di Linux e Mac');
   const { page, dati } = await prepara(app, openTab, testServer);
   const n = basename(dati);
-  const r = await conferma(page, `curl -s "[f-f]ile://${dirname(dati)}/[${n[0]}-${n[0]}]${n.slice(1)}/chiavi-di-prova.json"`);
+  const r = await conferma(page, `curl -s "[f-f]ile://${dirname(dati)}/[${n[0]}-${n[0]}]${n.slice(1).replace(/ /g, '%20')}/chiavi-di-prova.json"`);
   expect(JSON.stringify(r)).not.toContain(CHIAVE);
 });
