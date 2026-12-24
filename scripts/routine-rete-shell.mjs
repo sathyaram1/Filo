@@ -425,7 +425,7 @@ class Lettore {
     if (d === '$((' && this.aritmetica(this.i + 1)) return;
     if (d.startsWith('$(')) {
       this.i += 2;
-      this.lista(')', { composto: true, assegna: ctx.assegna });
+      this.lista(')', sotto(ctx));
       return;
     }
     if (!d.startsWith('${')) { this.i += 1; return; }
