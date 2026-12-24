@@ -457,6 +457,8 @@ module.exports = function register(on, ctx) {
     if (!e) return { ok: true };
     // `tenuta: false` dice alla pagina di non far descrivere a un modello un'immagine che la cronologia non tiene.
     if (!(await Tolti().daTenere(e, via))) return { ok: true, tenuta: false };
+    // «Tieni la cronologia degli appunti» spento (#1257): Copia e Incolla passano tutti di qui, e non aggiungono niente.
+    if (((await Storage.getSettings()).security || {}).cronologiaAppunti === false) return { ok: true, tenuta: false };
     const nuova = chiaveAppunto(e);
     await Appunti().cambia((voci) => {
       const viste = new Set([nuova]);
