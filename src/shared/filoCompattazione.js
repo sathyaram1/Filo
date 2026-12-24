@@ -240,8 +240,9 @@
   // `esiti(m)`: le azioni di una risposta; `sospetta(a)`: un'azione che ha letto sopra la soglia di pulito;
   // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)` → { testo, fonti }:
   // quello che Filo ha scritto in testa al messaggio dell'utente (le cose successe), già imbustato, e le fonti del testo
-  // di altri che porta; `fontiSospette(fonti)`: lo stesso giudizio su di loro (#3462).
-  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, fontiSospette = (f) => f.length > 0, preambolo = null } = {}) {
+  // di altri che porta; `fontiRiga(m)`: quelle della riga di una conversazione di un'app; `fontiSospette(fonti)`: lo
+  // stesso giudizio su di loro (#3462).
+  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, fontiSospette = (f) => f.length > 0, preambolo = null, fontiRiga = () => [] } = {}) {
     const righe = [];
     let sospetto = false;
     // I messaggi che hanno reso sospetto il pezzo: le memorie proposte li portano come fonti, per chi decide.
