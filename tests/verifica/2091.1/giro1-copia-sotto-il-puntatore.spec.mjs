@@ -59,7 +59,7 @@ test.describe('col mouse vero', () => {
         if (v) visti.push(v);
         if (visti.length === 12) {
           await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().includes('anteprima.html')).setOpacity(1));
-          Gesti.fotografaSchermo(path.join(cartella, `${nome}.png`));
+          Gesti.fotografaSchermo(path.join(SHOTS, `verifica-2091-1-${nome}.png`));
         }
       }
       await gesto;
