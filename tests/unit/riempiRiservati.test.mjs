@@ -50,7 +50,7 @@ describe('il valore vero arriva dove l’utente lo vuole', () => {
       assert.equal(res.executed, true);
       assert.equal(action.comando, scritto, 'nella chat resta il segnaposto');
       assert.ok(!JSON.stringify(res).includes('482913'), JSON.stringify(res));
-      assert.equal(res.output.riempitoDa, 'da una pagina letta di mail.example.org'.replace(/^.*$/, X.fonteDallaPagina('mail.example.org', X.FONTI_DI_PAGINA.letta)));
+      assert.equal(res.output.riempitoDa, X.fonteDallaPagina('mail.example.org', X.FONTI_DI_PAGINA.letta));
     });
   }
 
