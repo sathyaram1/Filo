@@ -175,6 +175,23 @@
     return s;
   }
 
+  // Un testo che il sito ha messo nell'editor senza la mano dell'utente: vero quando è dello stesso posto, e sul disco
+  // segue l'editor. Se il sito ci ha aperto un'altra conversazione, quello di prima resta tenuto sotto la sua, e qui si
+  // ricomincia.
+  function dalSito(el, s, v) {
+    const ora = Date.now();
+    if (!s.sito || s.sito.v !== v) {
+      s.sito = { v, dal: ora };
+      setTimeout(manda, DAL_SITO_MS + 50);
+      return false;
+    }
+    if (ora - s.sito.dal < DAL_SITO_MS) return false;
+    s.sito = null;
+    if (alSuoPosto(el, s.firma)) return true;
+    Object.assign(s, { firma: firmaDi(el) || s.firma, ultimo: v, pagina: paginaQui(), voce: null });
+    return false;
+  }
+
   // Quello che è cambiato dall'ultima volta, svuotato compreso: la pagina che toglie il testo dopo l'invio lo toglie
   // anche dal disco.
   function manda() {
@@ -186,14 +203,20 @@
     for (const [el, s] of seguiti) {
       if (!el.isConnected) {
         seguiti.delete(el);
-        if (eEditor(el) && sparito(el, s, qui)) campi.push({ firma: s.firma, valore: '' });
+        if (sparito(el, s, qui)) campi.push({ firma: s.firma, valore: '' });
         continue;
       }
       const v = valoreDi(el);
-      if (v === s.ultimo) continue;
+      if (v === s.ultimo) { s.sito = null; continue; }
       const vuoto = !/\S/.test(v);
+      const diSuaMano = Date.now() - (s.mano || 0) < MANO_VALE_MS;
       // Il sito ha svuotato da sé quello che aveva messo da sé: il testo tenuto non c'entra, e aspetta ancora.
-      if (vuoto && s.voce && !suo(el)) { seguiti.delete(el); ritorna(s.voce); continue; }
+      if (vuoto && s.voce && !diSuaMano && !suo(el)) { seguiti.delete(el); ritorna(s.voce); continue; }
+      // O l'ha cambiato: il testo tenuto resta quello dell'utente.
+      if (!vuoto && s.voce && !diSuaMano) { s.ultimo = v; continue; }
+      if (eEditor(el) && !diSuaMano && !(vuoto && inviato(el)) && !(s.pagina !== qui && vuoto) && !dalSito(el, s, v)) continue;
+      s.mano = 0;
+      s.sito = null;
       s.ultimo = v;
       // Svuotato da un cambio di conversazione (l'indirizzo è un altro): il testo resta alla sua, e qui non si toglie
       // quello che la nuova ha già.
