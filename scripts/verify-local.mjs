@@ -398,20 +398,6 @@ export function withCritique(state, branch, { critique, sha, at, caps, dirtyFile
   // per un comando ripetuto: finché la correzione è in sospeso, prima si
   // consegna.
   if (prev.verdict === 'fix-pending' && prev.pending) {
-    // La STESSA critica (stesso testo, stesso commit) rimandata dalla stessa
-    // istanza: è la risposta persa (uscita troncata, terminale chiuso), e si
-    // ridà la stessa risposta senza scrivere niente e senza ripagare il giro,
-    // come già sul server (verifica del giro 10 su #561). Un testo diverso
-    // resta una seconda critica, e viene respinto.
-    // Dopo la pulizia la punta è il suo commit: la stessa critica si ristampa anche da lì.
-    const stessoCommit = [prev.sha, prev.pending.shaPulizia].some((x) => x && String(x) === String(sha || ''));
-    if (ROUND.normalizeCritique(critique) === String(prev.critique || '') && stessoCommit) {
-      const p = prev.pending;
-      return {
-        ok: true, state: s, replayed: true, outcome: 'fix',
-        decision: { fix: p.findings || [], derived: Array.isArray(p.derived) ? p.derived : [], external: Array.isArray(p.external) ? p.external : [], budgets: p.budgets || null, blocking: [] },
-      };
-    }
     return { ok: false, state: s, reason: 'critica già registrata su questo giro: non si modifica più, e un giro non si paga due volte. Prima chi corregge consegna (verify-local.mjs corretto "<report>"), poi si riparte con start. (Se ti serve rileggere la risposta, rimanda la stessa identica critica: viene ristampata senza pagare.)' };
   }
   // Consegnata la correzione, la verifica dopo la fa un'ALTRA istanza, e parte
