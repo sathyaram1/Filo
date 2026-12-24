@@ -308,6 +308,9 @@ Le regole (Firebase Security Rules) dicono:
 
 - **Chiunque** può **inviare** un nuovo feedback (in forma anonima). Non serve
   loggarsi: vogliamo abbassare al massimo l'attrito per ricevere segnalazioni.
+  Nel database però non lo scrive l'app: passa dal server, che lo controlla e
+  gli dà il numero. Una scrittura diretta viene respinta, e così quella sul
+  contatore dei numeri. Chi l'ha mandato può ritirarlo finché non è risolto.
 - **Nessuno può LEGGERE i feedback**, a parte chi li gestisce: gli
   amministratori, il server che li lavora e gli agenti autorizzati che
   risolvono le segnalazioni (un elenco a parte, sul server). Quello che invii
