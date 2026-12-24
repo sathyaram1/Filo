@@ -2018,10 +2018,7 @@
     currentOverrides = { ...(settings.themeTokens || {}) };
     buildTokenSection();
 
-    currentTabColor = TabColor
-      ? TabColor.clampParams(settings.tabColor || {})
-      : { ...(settings.tabColor || {}) };
-    buildTabColorSection();
+    ColoreSchede.costruisci(settings.tabColor);
     caricato = true;
     guardaLeAvanzate();
     // La sezione chiesta dall'indirizzo (la carta dell'aggiornamento manda a #sec-aggiornamenti) si raggiunge solo
