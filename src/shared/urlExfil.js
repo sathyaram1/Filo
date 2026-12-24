@@ -903,6 +903,19 @@
     return global.SN_SCRITTURA_ALTRA_APP || null;
   }
 
+  // L'indirizzo che l'azione fa contattare, o ''. In BARRA_SITI lo nomina la mossa: per togliere o spostare un sito
+  // non esce niente.
+  function indirizzoInUscita(action) {
+    if (String((action && action.type) || '').toUpperCase() === 'BARRA_SITI') {
+      if (!global.SN_BARRA_SITI && typeof require === 'function') require('./barraSiti.js');
+      return global.SN_BARRA_SITI.sitoDaMettere(action);
+    }
+    const L = global.SN_ACTION_LEVELS;
+    return L && L.indirizzoDi ? L.indirizzoDi(action) : String(action.url ?? action.href ?? action.link ?? '').trim();
+  }
+  // Le azioni che di quell'indirizzo fanno uscire solo lui: il nome scelto per la voce resta sul computer.
+  const TIENE_L_INDIRIZZO = new Set(['SALVA_PER_DOPO', 'BARRA_SITI']);
+
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
