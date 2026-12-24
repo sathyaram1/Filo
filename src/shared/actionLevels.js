@@ -2481,7 +2481,8 @@
     // Già tradotta, già all'originale o già al lavoro: lo dice il modello, l'utente aveva chiesto altro. Così su una
     // scheda che non è davanti: l'utente non la vede cambiare.
     TRADUCI_PAGINA: (r) => fatta(r) && !!r.output && !r.output.dietro && traduzioneFatta(r.output.traduzione),
-    VOLUME: senza('limitato'),
+    // Un elenco è il primo passo: il modello deve rispondere, o scegliere il nome.
+    VOLUME: senza('limitato', 'audio'),
     RIPRENDI_AUDIO: senza('nonPartita'),
     PAUSA_AUDIO: senza('nessuna'),
     MOSTRA_SCHEDA: fatta,
