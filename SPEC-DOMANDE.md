@@ -566,8 +566,9 @@ dall'owner e dal server. Campi:
   aggiunto un turno o cambiato qualcosa.
 
 Il formato per l'owner è quello del report delle 102 domande: contesto,
-problema in pratica, opzioni con pro e contro, scelta consigliata. Nessun nome
-di file o di funzione nel testo per l'owner. Prima di scriverla si applica
+problema in pratica, opzioni con pro e contro, scelta consigliata, e sotto le
+opzioni «Cosa deve fare lei» quando un'opzione chiede un passo suo (`passi`).
+Fuori dai passi nessun nome di file o di funzione nel testo per l'owner. Prima di scriverla si applica
 `.claude/skills/unslop/SKILL.md`. La validazione comune, quella dello script e
 del server, rifiuta e dice quale campo: un titolo oltre le 10 parole, meno di
 due opzioni, un'opzione senza pro o senza contro (anche «nessuno»), e nei
