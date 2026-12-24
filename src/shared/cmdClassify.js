@@ -158,7 +158,7 @@
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
       if (prog === 'wget') return tre(MOTIVI.salva);
       if (prog === 'curl' && (CURL_OUTPUT_RE.test(trimmed) || CURL_DUMP_RE.test(trimmed) || CURL_ACCESSORY_WRITE_RE.test(trimmed)
-        || CURL_WRITE_OUT_FILE_RE.test(trimmed) || CURL_CONFIG_RE.test(trimmed))) return tre(MOTIVI.salva);
+        || CURL_WRITE_OUT_FILE_RE.test(trimmed) || CURL_CONFIG_RE.test(trimmed) || P.curlSalva(tokens(trimmed).slice(1)))) return tre(MOTIVI.salva);
       if (prog === 'curl' && curlCambiaIlServer(trimmed)) return tre(MOTIVI.manda);
       // robocopy /MIR /PURGE (cancellano la destinazione) / /MOVE /MOV
       // (cancellano la sorgente): distruzione permanente → 3.
