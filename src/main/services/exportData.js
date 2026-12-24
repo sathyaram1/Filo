@@ -801,6 +801,7 @@ function proxyDaCompletare(merged, campi) {
 module.exports = {
   buildExportZip,
   pezziExportZip,
+  ZIP_BYTE_MAX,
   proxyDaCompletare,
   zipStore,
   crc32,
