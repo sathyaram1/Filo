@@ -58,6 +58,11 @@
 .dash-vol-pausa { opacity: 0.55; }
 .dash-vol-pausa:hover,
 .dash-vol-pausa:focus-within { opacity: 1; }
+/* Se n'è andata mentre l'utente ci stava sopra: tiene il posto, e un clic lì non fa niente. */
+.dash-vol-sparita,
+.dash-vol-sparita:hover { opacity: 0.35; }
+.dash-vol-sparita,
+.dash-vol-sparita * { pointer-events: none; }
 .dash-vol-disp .dash-sis-disp-testo { flex: 1; }
 /* Il livello del microfono: segue la voce da sé, a ogni fotogramma. */
 .dash-vol-livello { display: block; height: 4px; margin: 4px 0 1px; border-radius: 2px; overflow: hidden; background: rgba(var(--sn-accent-rgb), 0.18); }
