@@ -12,7 +12,6 @@ const { CODICE_BT, codiceDaMostrare, codiceScritto } = globalThis.SN_SISTEMA;
 const RISPOSTA_MS = 60 * 1000;
 // L'ultima ricerca vale per «abbina» detto a parole finché il dispositivo è ancora in modalità abbinamento.
 const RICERCA_VALE_MS = 5 * 60 * 1000;
-const TIPI_CODICE = ['ConfirmPinMatch', 'ProvidePin', 'DisplayPin'];
 
 // ── Gli script: li monta comandiSistema.js con le sue parti comuni (una sola copia delle intestazioni) ──
 
