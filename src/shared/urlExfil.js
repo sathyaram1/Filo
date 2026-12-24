@@ -1090,8 +1090,11 @@
   // `pagina` = { testo, host } che l'agente ha davanti; `letti` = [{ valore, regola, fonte }] estratti da
   // ciò che ha letto prima; `parole` = ciò che l'utente ha scritto (un codice suo passa). `memoria`, `daPagina` e
   // `domanda` (le parole di adesso, dentro `parole`) servono all'OK in più di #587. Torna { blocca, frase } oppure { exfil, reason }.
+  // Per un comando `perimetro` (cartelle e shell, dal main) dice se resta su questo computer, `allegati` [{ testo, scritto }]
+  // sono i file e gli appunti che spedirebbe. `collegamenti` = Map indirizzo → valori, i link dei mittenti già letti.
   function valutaUscita(action, {
     segreti = [], azioni = [], pagina = null, letti = [], parole = '', memoria = '', daPagina = false, domanda = '',
+    perimetro = null, allegati = [], collegamenti = null,
   } = {}) {
     const tipo = String((action && action.type) || '').toUpperCase();
     const verbo = verboUscita(tipo);
