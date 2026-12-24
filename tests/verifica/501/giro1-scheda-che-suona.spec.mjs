@@ -32,7 +32,7 @@ const elenco = (clipUrl, href) => `<!doctype html><title>Elenco</title><body sty
       const v = document.createElement('video');
       v.id = 'esca'; v.muted = true; v.loop = true; v.playsInline = true; v.src = '${clipUrl}';
       v.style.cssText = 'position:absolute;inset:0;width:100%;height:100%';
-      una.append(v); v.play();
+      window.ultima = v; una.append(v); v.play();
     });
     una.addEventListener('mouseleave', () => document.getElementById('esca')?.remove());
   </script></body>`;
