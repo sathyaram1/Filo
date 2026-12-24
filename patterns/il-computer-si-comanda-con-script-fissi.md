@@ -103,6 +103,15 @@ passano dalla stessa `comanda()`, con `programma`, `uscita`, `microfono` ed `ele
   lascia.
 - **L'annulla lo dice chi ha fatto il cambio** (`annulla` nell'esito), non chi
   disegna la riga: solo lì si sa dov'era l'uscita prima.
+- **Un cambio di uscita o microfono sposta solo chi stava su quello di prima**,
+  da qualunque strada parta (clic, chat, cuffie appena collegate): lo dice un pezzo
+  di shell solo, `LINUX_CAMBIA` in `uscitaAudio.js`.
+- **Il volume di una scheda lo muove anche il sito.** Un player che sfuma alla
+  pausa non deve riscrivere il livello scelto dall'utente: vale come sua mano solo
+  un cambio subito dopo un gesto (`src/preload/volume-scheda.js`).
+- **I nomi delle uscite restano di Filo.** Per spostare una scheda Filo apre i nomi
+  dei dispositivi a quella pagina per un momento; intanto l'elenco chiesto dal sito
+  aspetta (`nomiUscite.js` e `src/preload/nomi-uscite.js`), o li leggerebbe lui.
 
 ## I permessi: una frase e il posto dove si concede
 
