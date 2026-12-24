@@ -54,7 +54,7 @@
     const firma = JSON.stringify(r);
     if (firma === mandati) return;
     mandati = firma;
-    api.zoneCliccabili(r);
+    api.rettangoliSchede(r);
   }
   let mandaPronto = false;
   function programmaManda() {
