@@ -16,6 +16,7 @@ const valori = (page, ids) => page.evaluate((l) => Object.fromEntries(l.map((i) 
 async function scegli(app, page, id) {
   await page.click(`#${id}`);
   await expect.poll(async () => (await righe(app))?.testi?.length || 0, { timeout: 8000, message: id }).toBeGreaterThan(0);
+  await ferma(app);
   await tasto(app, 'Down');
   await expect.poll(async () => (await righe(app))?.evidenziata).toBe(0);
   await tasto(app, 'Return');
