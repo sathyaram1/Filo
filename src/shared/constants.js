@@ -1082,6 +1082,8 @@
     menuNelloStrato: { righeSelezione: 2 },
     // #3018 — l'Aiuto legge i commenti già caricati nella pagina: spento, non partono verso il modello.
     aiutoCommenti: { enabled: true },
+    // #3063 — cosa legge Filo quando gli si chiedono tutti i commenti di una pagina: SN_CONST.COMMENTI_TUTTI.
+    commentiTutti: { modo: 'riassunto' },
     // D61 (#1290) — le sezioni chiuse e nascoste di una pagina: 'subito' le traduce in sottofondo dopo quel che si
     // vede, così aprendole sono già tradotte; 'apertura' le lascia com'erano e le traduce da sole quando l'utente le apre.
     traduzionePagina: { nascoste: 'subito' },
