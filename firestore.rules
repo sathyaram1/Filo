@@ -48,6 +48,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
     }
 
+    // La sola lettura (#2825, config/manutenzione): accesa, nessun client scrive, owner compreso. Ogni `allow` di scrittura
+    // la chiede (sentinella: tests/unit/firestoreRulesManutenzione.test.mjs); il server ha il suo interruttore.
+    function aperto() {
+      return !exists(/databases/$(database)/documents/config/manutenzione)
+        || get(/databases/$(database)/documents/config/manutenzione).data.get('attivo', false) != true;
+    }
+
     // Un interruttore «aperto a tutti» dell'owner (config/redteam, config/bacheca,
     // config/mazzi): solo `openToAll` booleano e la data in cui è cambiato.
     function interruttoreValido(d) {
