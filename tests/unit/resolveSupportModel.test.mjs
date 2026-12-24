@@ -29,7 +29,7 @@ const { resolveSupportModel, SLOT_DEFAULTS } = require(
 function configWith(overrides) {
   return async () => ({
     sanitizer: '', judge1: '', judge2: '', judge3: '', judgeDynamic: '',
-    judgeRedTeam: '', judgePriority: '', ...overrides,
+    judgeDesign: '', judgeRedTeam: '', ...overrides,
   });
 }
 
