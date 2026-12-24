@@ -6,7 +6,7 @@
 const CODICE = 'ANTICIPO_SOSPESO';
 // Passeggeri: tempo scaduto e troppe richieste. Legati al contenuto: un'altra selezione può andare.
 const PASSEGGERI = new Set([408, 429]);
-const LEGATI_AL_CONTENUTO = new Set(['INGRESSO_NON_LETTO', 'RISPOSTA_TAGLIATA', 'CONTESTO_PIENO', 'CHIEDI_PRIMA']);
+const LEGATI_AL_CONTENUTO = new Set(['INGRESSO_NON_LETTO', 'FILE_NON_LETTO','RISPOSTA_TAGLIATA', 'CONTESTO_PIENO', 'CHIEDI_PRIMA']);
 const SENZA_STATUS = new Set(['CREDITO_FORNITORE', 'PARAMETRO_RIFIUTATO']);
 
 function durevole(err) {

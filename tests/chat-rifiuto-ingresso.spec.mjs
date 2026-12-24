@@ -33,6 +33,7 @@ async function preparaRouter(app, { tema = 'light' } = {}) {
       const foto = (body.messages || []).some((m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url'));
       if (foto) {
         globalThis.__conImmagini++;
+        if (globalThis.__rifiutoFoto) return json({ error: { code: 400, message: globalThis.__rifiutoFoto } }, 400);
         return json({ error: { code: 404, message: 'No endpoints found that support image input' } }, 404);
       }
       if (body.model === NEGATO) return json({ error: { code: 404, message: 'No allowed providers are available for the selected model.' } }, 404);
@@ -89,6 +90,30 @@ for (const tema of ['light', 'dark']) {
     await expect(home.locator('.dash-bubble-filo', { hasText: 'Ecco fatto.' })).toBeVisible({ timeout: 15_000 });
   });
 }
+
+// #1682.1: il modello le immagini le legge, è quella foto che il servizio non apre.
+test('una foto precisa rifiutata dal servizio: la chat parla di quella foto, non del modello', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
+  for (const [tema, rifiuto] of [['light', 'Cannot process image: decoding failed'], ['dark', 'Images are only supported in JPEG, PNG, GIF and WEBP formats']]) {
+    await preparaRouter(app, { tema });
+    await app.evaluate((_e, r) => { globalThis.__rifiutoFoto = r; }, rifiuto);
+    const home = await apriHome(openTab);
+    await incollaFoto(home);
+    await home.locator('#input').fill('cosa c’è qui?');
+    await home.locator('#sendBtn').click();
+    const bolla = home.locator('.dash-bubble-filo', { hasText: 'non è riuscito a leggere un\'immagine' });
+    await expect(bolla).toBeVisible({ timeout: 15_000 });
+    await expect(bolla).toContainText('rimandala come PNG o JPEG, o più piccola');
+    await expect(bolla).not.toContainText(/modello|Opzioni|OpenRouter 400/);
+    await expect(bolla.getByRole('button', { name: 'Apri Opzioni' })).toHaveCount(0);
+    await home.waitForTimeout(300);
+    await home.screenshot({ path: `tests/.shots/1682-chat-foto-${tema}.png` });
+
+    await home.locator('#input').fill('allora dimmi solo ciao');
+    await home.locator('#sendBtn').click();
+    await expect(home.locator('.dash-bubble-filo', { hasText: 'Ecco fatto.' })).toBeVisible({ timeout: 15_000 });
+  }
+});
 
 test('il «Prova» di una riga delle Opzioni rifiutata dal router dice la causa come la chat, non il JSON del servizio', async ({ app, openTab }) => {
   test.setTimeout(60_000);

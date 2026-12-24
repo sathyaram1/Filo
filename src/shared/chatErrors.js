@@ -154,22 +154,68 @@
   // that support image input») o un host che dice di non accettarlo. '' per ogni altro rifiuto, «troppe immagini» compreso.
   const INGRESSI = [['immagini', /imag|vision/i], ['audio', /audio/i], ['video', /video/i], ['pdf', /pdf|file|document/i]];
   const ROUTER_INGRESSO = /no endpoints? found that supports? ([^.,;]+)/i;
-  // «Unable to process input image» è una foto che quel modello, che le legge, non è riuscito ad aprire: non è un rifiuto.
-  const HOST_INGRESSO = new RegExp([
-    /(?:does ?n[o']t|do not|can ?not) (?:support|accept|process|handle|read)s? (?:the |an? )?(?:input )?(image_url|input_audio|input_file|images?|vision|audio|video|pdfs?|files?|documents?)/,
-    /unable to (?:support|accept) (?:the |an? )?(?:input )?(image_url|input_audio|input_file|images?|vision|audio|video|pdfs?|files?|documents?)/,
-    /(image_url|input_audio|input_file|images?|audio|video|pdfs?|files?|documents?)(?: inputs?| content)? (?:is|are) (?:not|only) supported/,
-    /unsupported (?:content type|input|modality)[^.]{0,30}?(image|audio|video|pdf|file)/,
-  ].map((r) => r.source).join('|'), 'i');
-  function ingressoRifiutato(testo) {
-    const t = String(testo || '');
-    const router = ROUTER_INGRESSO.exec(t);
-    const parola = router
-      ? (/tool|parameter/i.test(router[1]) ? '' : router[1])
-      : ((HOST_INGRESSO.exec(t) || []).slice(1).find(Boolean) || '');
+  // Un host che rifiuta il TIPO lo nomina nudo («does not support images», «image input is not supported by this model»).
+  // Appena la frase lo precisa (un formato, una misura, «this image», «: decoding failed») parla di QUEL file: il modello
+  // il tipo lo legge, e cambiarlo non serve. Per questo si elenca cosa può stare accanto al tipo, non cosa non può.
+  const TIPO = '(image_url|input_image|input_audio|input_file|images?|vision|audio|videos?|pdfs?|files?|documents?)';
+  const NOMI = '(?:[ _-](?:inputs?|contents?|modalit(?:y|ies)|parts?|blocks?|messages?|attachments?|uploads?|understanding|analysis|files?|documents?)\\b)*';
+  const AL_MODELLO = '\\s+(?:by|for|with|on|in|from|via)\\s+(?:(?:[\\w/.:-]+\\s+){0,5}?["\'`\\\\]*(?:models?|endpoints?|providers?|deployments?|hosts?|apis?|servers?|backends?)\\b'
+    + '|["\'`\\\\]*(?!(?:image|audio|video|application)/)[\\w.-]+/[\\w.:-]+|["\'`\\\\]*[a-z][\\w.]*-[\\w.-]*\\d)';
+  const FINE = `(?=\\s*(?:$|[.,;)\\]}"'\`\\\\!?]|[/&]\\s*[a-z]|(?:and|or|but|so|because|since|yet|currently|at)\\b)|${AL_MODELLO})`;
+  const NON = '(?:does ?n[o\'’]t|do ?n[o\'’]t|can ?not|can[\'’]t|(?:un|not )able to)(?: currently)?';
+  const ANNUNCIO = '(?:any |an? |the (?=input))?(?:input )?';
+  const HOST_INGRESSO = [
+    `${NON} (?:support|accept)s? ${ANNUNCIO}${TIPO}\\b${NOMI}(?:${FINE}|(?=:(?!\\s*["'\\\\]*(?:image|audio|video|application)/)))`,
+    // «Leggere» lo dice anche chi non apre un file («Cannot read image file»): vale col modello per soggetto, o al plurale.
+    `\\b(?:model|endpoint|provider|deployment|host)\\b[^.:;]{0,60}?${NON} (?:process|handle|read|see|view|understand) ${ANNUNCIO}${TIPO}\\b${NOMI}${FINE}`,
+    `can ?not (?:process|handle|read) ((?:image|audio|video|pdf) files|images|videos|pdfs|files|documents)${FINE}`,
+    `(?:^|[.:;,!?("'\`\\\\n{\\[/]\\s*|\\b(?:input|any|and|or|that|but|because|since|as|sorry|currently|with|model)\\s+)(?:input )?${TIPO}\\b${NOMI} (?:is|are)(?: currently| yet)? (?:not (?:currently |yet )?(?:supported|accepted)${FINE}|only supported${AL_MODELLO})`,
+    `unsupported (?:content[ _]type|content|input(?:[ _]type)?|modality|media[ _]type|file[ _]type)\\b[:\\s='"\`\\\\(]*[^."{}/,:;]{0,30}?(?:\\b(image_url|input_image|input_audio|input_file)\\b|\\b${TIPO}\\b(?![/-])${NOMI}${FINE}`
+      // Il formato che ogni modello capace legge vale per il tipo intero.
+      + '|\\b(image)/(?:png|jpe?g|\\*)|application/(pdf)\\b|\\b(audio)/(?:wav|mpeg|mp3)\\b|\\b(video)/mp4\\b)',
+  ].map((r) => new RegExp(r, 'i'));
+  // Come sta quel file: detto nella stessa frase del rifiuto, il rifiuto è del file.
+  const STATO_DEL_FILE = 'decod|corrupt|damaged|malformed|truncated|unreadable|encrypt|password|too (?:large|big|small|long)|(?:larg|bigg|small|long)er than|exceed';
+  const STATO_RE = new RegExp(STATO_DEL_FILE, 'i');
+  function tipoNominato(parola) {
     const hit = parola ? INGRESSI.find(([, re]) => re.test(parola)) : null;
     return hit ? hit[0] : '';
   }
+  function ingressoRifiutato(testo) {
+    const t = String(testo || '');
+    const router = ROUTER_INGRESSO.exec(t);
+    if (router) return /tool|parameter/i.test(router[1]) ? '' : tipoNominato(router[1]);
+    for (const re of HOST_INGRESSO) {
+      const m = re.exec(t);
+      if (m && !STATO_RE.test(t.slice(m.index + m[0].length).split(/[.;"]/)[0])) return tipoNominato(m.slice(1).find(Boolean));
+    }
+    return '';
+  }
+
+  // Il file che il servizio non ha voluto o saputo aprire: il tipo nominato vicino a un segno del suo stato, del suo
+  // formato o della lettura fallita. Una frase che parla di parametri o di strumenti non è di un file.
+  const FILE = '\\b(?:images?|image_url|input_image|pictures?|photos?|input_file|input_audio|audio|videos?|pdfs?|files?|documents?)\\b';
+  const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:jpe?g|png|webp|bmp|heic|tiff)\\b|animated|base64|\\binvalid\\b|not (?:a )?valid\\b`
+    + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
+  const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?${GUASTO_DEL_FILE}|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`, 'i');
+  const NON_UN_FILE_RE = /\bparam(?:eter)?s?\b|\btools?\b|\bfunctions?\b|\bschema\b/i;
+  // Il rifiuto del contenuto con la sua classe, per chi compone l'errore e per chi lo racconta: { code, ingresso } o null.
+  function rifiutoDelContenuto(status, testo) {
+    const st = Number(status) || 0;
+    const t = String(testo || '');
+    const tipo = [400, 404, 415, 422].includes(st) ? ingressoRifiutato(t) : '';
+    if (tipo) return { code: 'INGRESSO_NON_LETTO', ingresso: tipo };
+    if (![400, 413, 415, 422].includes(st) || CREDITO_FORNITORE_RE.test(t) || NON_UN_FILE_RE.test(t)) return null;
+    const m = FILE_RIFIUTATO_RE.exec(t);
+    return m ? { code: 'FILE_NON_LETTO', ingresso: tipoNominato(m[0]) || 'immagini' } : null;
+  }
+  const FRASI_FILE = {
+    immagini: 'il servizio AI non è riuscito a leggere un\'immagine di questa richiesta: rimandala come PNG o JPEG, o più piccola.',
+    audio: 'il servizio AI non è riuscito a leggere l\'audio di questa richiesta: rimandalo come MP3 o WAV, o più corto.',
+    pdf: 'il servizio AI non è riuscito a leggere un documento di questa richiesta: se ha una password toglila, o rimandalo più piccolo.',
+    video: 'il servizio AI non è riuscito a leggere un video di questa richiesta: rimandalo come MP4, o più corto.',
+  };
+  const FRASE_FILE_IGNOTO = 'il servizio AI non è riuscito a leggere un file di questa richiesta: rimandalo in un altro formato, o più piccolo.';
   const FRASI_INGRESSO = {
     immagini: `il modello scelto non legge le immagini, e questa richiesta ne porta: scegline uno che le legga ${DOVE_ALTRO_MODELLO}.`,
     audio: `il modello scelto non ascolta l'audio, e questa richiesta ne porta: scegline uno che lo ascolti ${DOVE_ALTRO_MODELLO}.`,
@@ -339,6 +385,8 @@
       ...(err.code === 'CONTESTO_PIENO' && err.letture ? { letture: { pagine: Number(err.letture.pagine) || 0, documenti: Number(err.letture.documenti) || 0 } } : {}),
       // Lo status di un rifiuto del servizio: la frase e il contatore distinguono i 4xx (#3444).
       ...(err.provider && Number(err.status) > 0 ? { status: Number(err.status), provider: String(err.provider) } : {}),
+      // Il messaggio viaggia accorciato: il tipo letto dal testo intero va con lui.
+      ...(err.ingresso ? { ingresso: String(err.ingresso) } : {}),
       ...(err.modelloScelto ? { modelloScelto: true } : {}),
     };
   }
@@ -359,6 +407,7 @@
     if (res && typeof res.finishReason === 'string' && res.finishReason) e.finishReason = res.finishReason;
     if (res && res.vuota) e.vuota = true;
     if (res && res.letture && typeof res.letture === 'object') e.letture = res.letture;
+    if (res && typeof res.ingresso === 'string' && res.ingresso) e.ingresso = res.ingresso;
     if (res && res.modelloScelto) e.modelloScelto = true;
     return e;
   }
@@ -393,9 +442,11 @@
           : `nessun fornitore di questo modello rispetta le regole sulla privacy dei dati: scegli un altro modello ${DOVE_ALTRO_MODELLO}.`;
       }
       // #1345: non è la politica sui fornitori, è il modello che non legge quel contenuto.
-      const ingresso = e && (e.code === 'INGRESSO_NON_LETTO' || ((!e.code || e.code === 'RICHIESTA_RIFIUTATA') && [400, 404, 415, 422].includes(st)))
-        ? (e.ingresso || ingressoRifiutato(raw)) : '';
-      if (ingresso || (e && e.code === 'INGRESSO_NON_LETTO')) return FRASI_INGRESSO[ingresso] || FRASE_INGRESSO_IGNOTO;
+      const contenuto = !e || !e.code || e.code === 'RICHIESTA_RIFIUTATA' ? rifiutoDelContenuto(st, raw)
+        : ['INGRESSO_NON_LETTO', 'FILE_NON_LETTO'].includes(e.code)
+          ? { code: e.code, ingresso: e.ingresso || (rifiutoDelContenuto(st, raw) || {}).ingresso } : null;
+      if (contenuto && contenuto.code === 'FILE_NON_LETTO') return FRASI_FILE[contenuto.ingresso] || FRASE_FILE_IGNOTO;
+      if (contenuto) return FRASI_INGRESSO[contenuto.ingresso] || FRASE_INGRESSO_IGNOTO;
       // #700: gli altri «nessun host» del router hanno ciascuno il suo rimedio, e nessuno riguarda gli strumenti.
       if (e && e.code === 'NO_PROVIDER_ALLOWED') {
         return e.keySource === 'own'
@@ -720,7 +771,7 @@
     perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
     friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
-    MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato,
+    MOTIVO_CREDITI, motivoCrediti, rimedioCrediti, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
     rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE, spegnimentoRifiutato,
   };
 
