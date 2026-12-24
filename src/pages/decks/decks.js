@@ -92,6 +92,8 @@
       // Cambio di mazzo o schermata: il pannello destro riparte dal riposo e la cache dei
       // pareri si svuota, perché i pareri sono per-mazzo (§6.2).
       if (prevId !== current.id) {
+        // Il dettato per un mazzo non parte nella chat di un altro.
+        voce?.ferma();
         opinionsByCard.clear(); opinionErrors.clear();
         // La lista conserva lo scorrimento fra un ridisegno e l'altro: un altro mazzo riparte dalla cima.
         $('deckList').closest('.dk-col-body').scrollTop = 0;
