@@ -373,7 +373,8 @@ const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGua
 // Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
 const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
-const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO';
+// Così un sito messo fra le app della home.
+const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'BARRA_SITI';
 async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
