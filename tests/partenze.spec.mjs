@@ -158,8 +158,8 @@ test('un valore remoto che non vale e una voce di sicurezza si scartano, e l\'ow
   const g = await gestione(openTab);
   await expect(g.locator('#pzScartate p')).toHaveCount(3);
   await expect(g.locator('#pzScartate')).toContainText('a pallini');
-  await expect(riga(g, 'agentAutonomy')).toContainText('Solo con una versione nuova');
-  await expect(riga(g, 'agentAutonomy').locator('input, select, button')).toHaveCount(0);
+  await expect(riga(g, 'autonomia.livello')).toContainText('Solo con una versione nuova');
+  await expect(riga(g, 'autonomia.livello').locator('input, select, button')).toHaveCount(0);
   await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'dark' }));
   await g.waitForTimeout(400);
   await g.screenshot({ path: join(SHOTS, 'partenze-gestione-scuro.png') });
