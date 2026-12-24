@@ -459,9 +459,11 @@
   // sola («modalità notte») o dopo un verbo ignoto o scritto male («meti il tema scuro»), o un divieto («non mostrare…»).
   function comandoNonDetto(p, titoli) {
     if (NON_FARE_RE.test(p)) return true;
-    if (DICE_RE.test(p) || APRE_DOMANDA_RE.test(p) || GUARDA_RE.test(p)) return false;
-    return cheParte(p, titoli) === 'filo' || (IMPERATIVO_IGNOTO_RE.test(p) && cheParte(p.replace(IMPERATIVO_IGNOTO_RE, ''), titoli) === 'filo');
+    const s = p.replace(/^(?:mi|ci) /, '');
+    if (DICE_RE.test(s) || APRE_DOMANDA_RE.test(s) || GUARDA_RE.test(s)) return false;
+    return cheParte(s, titoli) === 'filo' || dopoUnVerbo(s, IMPERATIVO_IGNOTO_RE, titoli);
   }
+  const dopoUnVerbo = (p, verbo, titoli) => verbo.test(p) && cheParte(p.replace(verbo, ''), titoli) === 'filo';
 
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
   // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
