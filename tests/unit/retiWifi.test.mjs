@@ -377,7 +377,11 @@ test('collegarsi a una rete nuova: con la password chiede, sbagliata lo dice, gi
     assert.ok(malformata.servePassword, 'la password si riscrive nell\'app, col motivo');
     assert.ok(!('password' in filo.at(-1)[0]));
     // La chat trova anche una rete nuova, col suo nome; la password non passa dalla chat.
-    assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'stazione' }), { nome: 'Stazione', gia: false });
+    assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'stazione' }), { nome: 'Stazione', gia: false, nuovo: true });
+    assert.deepEqual(await C.risolviNome({ cosa: 'wifi', rete: 'casa' }), { nome: 'Casa', gia: true });
+    // Un nome che non si trova fa leggere anche le nuove: l'esito lo segna, dalla chat e dal comando (#3782).
+    assert.equal((await C.risolviNome({ cosa: 'wifi', rete: 'frigorifero' })).esito.candidatiNuovi, true);
+    assert.equal((await C.comanda({ cosa: 'wifi', rete: 'frigorifero' })).candidatiNuovi, true);
   } finally {
     C._perProve.usaComputer(null);
     A.comandoSistema = prima;
