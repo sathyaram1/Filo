@@ -112,7 +112,10 @@
       if (/^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola)) { out += '0'; continue; }
       const o = opzioneDiRete(prog, parola);
       if (o && o.attende) attesa = o.nome;
-      out += o && o.da > 0 && valoreDiRete(prog, o.nome, '') ? parola.slice(0, o.da) + testo(o.nome, parola.slice(o.da)) : parola;
+      if (!o || o.da < 0) { out += parola; continue; }
+      const valore = parola.slice(o.da);
+      // `-sT.config/x`: staccato, il valore si legge come un percorso.
+      out += `${parola.slice(0, o.da)}${/^--/.test(parola) ? '' : ' '}${valoreDiRete(prog, o.nome, '') ? testo(o.nome, valore) : valore}`;
     }
     return out;
   }
