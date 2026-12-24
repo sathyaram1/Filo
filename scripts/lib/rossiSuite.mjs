@@ -182,35 +182,69 @@ export function testoElenco(r, { fusioni = () => [] } = {}) {
 /** Quante corse verdi di seguito, nate dopo la segnalazione, dicono che il rosso non c'è più: una sola può essere fortuna. */
 export const VERDI_CHE_BASTANO = 2;
 
-/** Una prova Playwright della suite; gli unit e le prove del server la suite non li corre. PURA. */
-const dellaSuite = (f) => /^tests\/(?!verifica\/).+\.spec\.mjs$/.test(f);
+const piano = (s) => String(s || '').toLowerCase().replace(/[’‘]/g, '\'').replace(/\s+/g, ' ').trim();
+const LETTERA = /[\p{L}\p{N}]/u;
+/** `breve` sta all'inizio di `lungo`, a parola intera: «porta 8» non è «porta 80». PURA. */
+const comincia = (lungo, breve) => lungo.startsWith(breve) && !LETTERA.test(lungo.charAt(breve.length));
+
+/** Il testo scrive per intero il titolo, a parola intera. PURA. */
+function contiene(testo, titolo) {
+  for (let i = testo.indexOf(titolo); i >= 0; i = testo.indexOf(titolo, i + 1)) {
+    if (!LETTERA.test(testo.charAt(i - 1)) && comincia(testo.slice(i), titolo)) return true;
+  }
+  return false;
+}
+
+/**
+ * Chi, fra i titoli dei casi, una segnalazione nomina: `(titolo) => bool`, sul titolo scritto per intero o su un pezzo fra
+ * virgolette («porta 8») con cui il titolo comincia. Meno di 4 caratteri nominerebbero mezza suite. PURA.
+ */
+export function casiNominati(testo) {
+  const t = piano(testo);
+  const pezzi = [...t.matchAll(/«([^«»]+)»|"([^"]+)"|“([^“”]+)”|`([^`]+)`/g)].map((m) => piano(m[1] || m[2] || m[3] || m[4])).filter((p) => p.length >= 4);
+  return (titolo) => {
+    const x = piano(titolo);
+    return x.length >= 4 && (contiene(t, x) || pezzi.some((p) => comincia(x, p)));
+  };
+}
 
 /**
  * Una segnalazione «rosso su main» davanti alle corse della suite (#3411), per i `file` di prova che segue:
- * `{ suite: 'rossa', corsa }` se uno è rosso nell'ultima corsa che l'ha raggiunto; `{ suite: 'verde' }` se ognuno è verde
- * nelle ultime corse che l'hanno raggiunto, nate dopo la segnalazione; null se la suite non basta a dirlo (prove mai
- * raggiunte, unit, del server, tolte, rosse note, instabili), e allora decide chi legge. `corse` in ordine come per
- * rossiDaCorse, ognuna con `id`; `esiste(file)`; `noti` i file coi rossi noti del contenitore, che il registro non dà rossi. PURA.
+ * `{ suite: 'rossa', corsa, casi }` se in uno è rosso qualcosa nell'ultima corsa che l'ha raggiunto; `{ suite: 'verde' }`
+ * se ognuno è verde nelle ultime corse che l'hanno raggiunto, nate dopo la segnalazione; null se la suite non basta a
+ * dirlo (mai raggiunte, unit, del server, tolte, rosse note, instabili), e allora decide chi legge. Se il `testo` nomina
+ * dei casi del file (fra i rossi delle corse o i `titoli(file)` di main) contano solo quelli. `corse` in ordine come per
+ * rossiDaCorse, ognuna con `id`; `noti` i file coi rossi noti del contenitore, che il registro non dà rossi. PURA.
  */
-export function casoDelRosso({ file, natoIl, corse, esiste = () => true, noti = [] }) {
+export function casoDelRosso({ file, natoIl, corse, testo = '', titoli = () => [], esiste = () => true, noti = [] }) {
   const files = Array.isArray(file) ? file : [];
-  const lette = (Array.isArray(corse) ? corse : []).filter((c) => c && c.registro && !c.chiesta);
-  const rossoIn = (c, f) => [...c.registro.rossi].some((k) => fileDellaProva(k) === f);
-  const instabileIn = (c, f) => [...c.registro.instabili].some((k) => fileDellaProva(k) === f);
+  const tutte = (Array.isArray(corse) ? corse : []).filter((c) => c && c.registro);
+  const lette = tutte.filter((c) => !c.chiesta);
   const guardabile = (f) => dellaSuite(f) && !noti.includes(f) && esiste(f);
+  const nominato = casiNominati(testo);
+  const eNominata = (k) => k.split(' › ').slice(1).some(nominato);
   const perFile = files.filter(guardabile).map((f) => {
-    const sue = lette.filter((c) => rossoIn(c, f) || haRaggiunto(c.registro, f));
-    return { f, sue, rosse: sue.map((c) => rossoIn(c, f)) };
+    const di = (chiavi) => [...chiavi].filter((k) => fileDellaProva(k) === f);
+    const neNomina = lette.some((c) => di(c.registro.rossi).some(eNominata)) || titoli(f).some(nominato);
+    const segue = (chiavi) => di(chiavi).filter((k) => !neNomina || eNominata(k));
+    const sue = lette.filter((c) => segue(c.registro.rossi).length || haRaggiunto(c.registro, f));
+    const rosse = sue.map((c) => segue(c.registro.rossi).filter((k) => !verdeAltrove(tutte, c, k)));
+    const instabile = sue.some((c, i) => segue(c.registro.instabili).length || rosse[i].length < segue(c.registro.rossi).length);
+    return { sue, rosse, instabile, ultima: sue[sue.length - 1], adesso: rosse[rosse.length - 1] || [] };
   });
-  const rosse = perFile.filter((x) => x.rosse[x.rosse.length - 1]).map((x) => x.sue[x.sue.length - 1]);
-  if (rosse.length) return { suite: 'rossa', corsa: rosse.reduce((a, b) => (lette.indexOf(b) > lette.indexOf(a) ? b : a)).id };
+  const rossi = perFile.filter((x) => x.adesso.length);
+  if (rossi.length) {
+    const corsa = rossi.map((x) => x.ultima).reduce((a, b) => (lette.indexOf(b) > lette.indexOf(a) ? b : a)).id;
+    return { suite: 'rossa', corsa, casi: rossi.flatMap((x) => x.adesso) };
+  }
   if (!files.length || perFile.length !== files.length) return null;
   const nato = Date.parse(natoIl);
-  const verde = ({ f, sue, rosse: r }) => {
+  const verde = ({ sue, rosse, instabile }) => {
+    const r = rosse.map((x) => x.length > 0);
     const verdi = sue.slice(r.lastIndexOf(true) + 1).filter((c) => Date.parse(c.quando) > nato);
     // Rossa a due riprese, o verde solo dopo un tentativo: va e viene, e qualche verde di fila non la chiude.
     const riprese = r.filter((x, i) => x && !r[i - 1]).length;
-    return verdi.length >= VERDI_CHE_BASTANO && riprese < 2 && !sue.some((c) => instabileIn(c, f));
+    return verdi.length >= VERDI_CHE_BASTANO && riprese < 2 && !instabile;
   };
   return perFile.every(verde) ? { suite: 'verde' } : null;
 }
