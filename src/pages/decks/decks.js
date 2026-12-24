@@ -2605,7 +2605,7 @@
         const m = bubble && msgs && msgs[Number(bubble.dataset.msgI)];
         if (!m || !m.pending || !chatTaken(msgs)) return;
         e.preventDefault();
-        openCtx(e.clientX, e.clientY, [stopItem]);
+        openCtx(e.clientX, e.clientY, [stopItem], { elemento: bubble });
         return;
       }
       e.preventDefault();
