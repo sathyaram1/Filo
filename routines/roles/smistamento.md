@@ -135,8 +135,8 @@ combaciano, e lì il dubbio non va all'owner:
   definizione, e cosa resta all'owner quando una domanda mescola le due cose,
   sta in «Una domanda per l'owner si scrive per lui». Si sceglie l'opzione
   consigliata. Prima rileggi la D-339 nel registro (se il payload non la porta,
-  `node scripts/domanda.mjs registro ottimizzazione`): se manca, è contestata o
-  dice altro, vai al passo 4.
+  `node scripts/domanda.mjs registro ottimizzazione`): se dice altro, vai al
+  passo 4 e nominala; se manca o è contestata, passo 4 o 5 come le altre.
 
 Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
 servizio a pagamento) e i passi che chiedono lui.
