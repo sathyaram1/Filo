@@ -69,9 +69,9 @@ async function fetchToFile({ sender, contesto = null, url, politiche, kind = 'im
       },
     });
     try {
-      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath));
+      await pipeline(Readable.fromWeb(res.body), conta, fs.createWriteStream(partPath), { signal: sorveglianza.signal });
     } catch (e) {
-      throw new Error(ac.signal.aborted ? 'timeout' : (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
+      throw new Error(interrotto() || (e && e.message === 'annullato' ? 'annullato' : 'download interrotto'));
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if (total && received < total) throw new Error('download interrotto');
