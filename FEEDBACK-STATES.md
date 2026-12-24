@@ -372,7 +372,8 @@ all'owner, il freno.
   rimandi in `giroLettura`. Regole dell'esito: `src/shared/schede.js`; numeri in `config/routines`.
   Una segnalazione «rosso su main» (#3411) passa prima davanti alle corse della suite: rossa nell'ultima corsa che ha
   raggiunto la prova, entra in fila con la corsa scritta (nota, e `payload.rossoDaCorsa` a chi la lavora); verde nelle
-  ultime, va a catalogo; se le corse non bastano a dirlo (mai raggiunta, unit, prova del server) decide l'agente.
+  ultime, va a catalogo; se le corse non bastano a dirlo (mai raggiunta, instabile, unit, prova del server), o se
+  l'agente dice che la segnalazione chiede altro, decide l'agente.
 - **Chi parte** (`functions/src/routine/fila.js` del server). Un primo lavoro a 2 parte se c'è un posto di N, se non
   aspetta niente e non è fermo, e se i suoi file non toccano quelli di un lavoro in corso né quelli prenotati.
   Prenotati: i file del **primo** lavoro della fila fermo solo per i file. I file di un lavoro: la stima (testo,
