@@ -555,3 +555,35 @@ test('la prova dell\'invio arrivata tardi toglie solo quel testo, non quello scr
   await parte('il secondo commento');
   assert.deepEqual((await leggi(s)).campi, []);
 });
+
+// #3727 — la richiesta decide quando il campo o la pagina non ci sono più.
+test('un testo in attesa della prova lascia il disco quando la richiesta riesce, e ci torna se il sito la respinge', async () => {
+  impostazioni = {};
+  Testo._test.usaFile(join(cartella, 'attesa.json'));
+  const Partito = require('../../src/main/services/testoPartito.js');
+  const url = 'https://blog.esempio.it/post/9';
+  const s = mittente(url);
+  const giro = () => new Promise((r) => setTimeout(r, 20));
+  const attende = (valore, attesa) => Testo.daContenuto({ fase: 'partito', pagina: url, firme: [campo('').firma], valore,
+    attesa: { da: Date.now(), testo: valore, mandato: true, tolto: false, ...attesa } }, s);
+  const richiesta = (testo, x) => Partito.richiesta(s.wc.id, { partita: Date.now(), testo, ...x });
+  const tenuti = async () => (await leggi(s)).campi.map((c) => c.valore);
+
+  await scrivi(s, [campo('la torta della nonna')]);
+  assert.equal(Testo.tiene(s.wc.id), true);
+  await attende('la torta della nonna');
+  await giro();
+  assert.deepEqual(await tenuti(), ['la torta della nonna'], 'senza prova resta');
+  richiesta('la torta della nonna', { respinto: true });
+  await giro();
+  assert.deepEqual(await tenuti(), ['la torta della nonna'], 'respinto resta');
+  richiesta('{"corpo":"la torta della nonna"}');
+  await giro();
+  assert.deepEqual(await tenuti(), []);
+
+  // Tolto sulla parola del gesto, e il sito dice di no: torna.
+  await attende('con la cannella e le mele', { tolto: true });
+  richiesta('con la cannella e le mele', { respinto: true });
+  await giro();
+  assert.deepEqual(await tenuti(), ['con la cannella e le mele']);
+});
