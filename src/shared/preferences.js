@@ -654,8 +654,7 @@
         const senzaElenco = pagine
           ? 'se non c\'è la riconosce pagina per pagina'
           : 'se non c\'è oggi non la sa riconoscere, perché «Riconosci anche i siti che nessun elenco conosce» è spento';
-        const accese = r.categorie && (r.categorie.op === 'aggiungi' || r.categorie.op === 'accendi');
-        return [accese ? principaleSpento('bloccoSiti', attuali) : '', ignote.length
+        return ignote.length
           ? `${ignote.map((x) => `«${x}»`).join(', ')}: Filo non la riconosce dalle parole; cerca con un modello un elenco di siti che le corrisponde, e ${senzaElenco} (lo dice la pagina Sicurezza sotto la categoria)`
           : ''];
       },
