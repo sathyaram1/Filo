@@ -849,7 +849,6 @@
         messaggio: '.sn-msg-user',
         testo: (el) => el.querySelector('.sn-msg-text')?.textContent || '',
         ruolo: () => 'user',
-        copia: (t) => copiaTesto(t),
         rispondi: (_el, t) => A.citaNelCampo(popup.inputEl, t),
       });
     }
