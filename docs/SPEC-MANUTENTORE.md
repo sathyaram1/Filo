@@ -80,7 +80,7 @@ manutentore la assegna a ogni giro (`stato` → `senzaPriorita`, deposito
 compreso); nella scheda è `null` con `prioritaMaiScritta`, in Gestione un
 trattino, nella coda per urgenza vale 1. Il manutentore cambia anche una
 priorità da 0 a 2 messa dall'owner (confermato dall'owner il 07/12/2026): la
-scelta dell'owner protegge dal giudice automatico, non da lui. Una 3 resta
+scelta dell'owner protegge dai giudici automatici, non da lui. Una 3 resta
 intoccabile.
 
 **Tetti.** I tetti per priorità di oggi (6 lavori a priorità 3 insieme, 4 a
