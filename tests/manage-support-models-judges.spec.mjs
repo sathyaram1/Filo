@@ -23,7 +23,7 @@ const FAKE_MODELS = {
   judge3: '',
   judgeDynamic: '',
   judgeRedTeam: '',
-  judgePriority: '',
+  judgeDesign: 'opusAlto',
   judgeRegistry: {
     'giudice-veloce': { provider: 'openrouter', model: 'deepseek/deepseek-v4-pro' },
   },
