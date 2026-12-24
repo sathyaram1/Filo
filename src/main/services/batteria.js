@@ -226,12 +226,23 @@ const daMinuti = (quando) => (quando > 0 ? Math.floor((adesso() - quando) / MINU
 function rigaPubblica(v) {
   const r = { chiave: v.chiave || v.tipo, tipo: v.tipo, nome: v.nome, percento: v.percento };
   const cento = (x) => Math.round(x || 0);
-  if (v.tipo === 'schermo') return { ...r, luminosita: v.luminosita };
+  if (v.tipo === 'schermo') {
+    r.luminosita = v.luminosita;
+    if (!consumi || !consumi.conLuce || v.luminosita == null) return r;
+    if (v.luminosita > LIMITI.LUCE_COMODA) Object.assign(r, { azione: 'abbassa', a: LIMITI.LUCE_COMODA, tasto: v.luminosita >= LIMITI.LUCE_ALTA && v.percento >= LIMITI.TASTO_PERCENTO });
+    if (luce && luce.ora === v.luminosita && luce.prima > v.luminosita) r.rimetti = luce.prima;
+    return r;
+  }
   if (v.tipo === 'resto') return r;
   Object.assign(r, { cpu: cento(v.cpu), gpu: cento(v.gpu), memoriaMB: Math.round(v.memoriaMB || 0) });
   if (v.tipo === 'programma') {
     r.apertoDaMin = daMinuti(v.nato);
-    if (v.chiudi) { r.azione = 'chiudi'; r.tasto = v.percento >= LIMITI.TASTO_PERCENTO; }
+    if (v.chiudi) {
+      r.fermoDaMin = fermoMin(v);
+      r.azione = 'chiudi';
+      // Su quello che si sta usando, o che non si sa se si usa, Chiudi sta solo nel tasto destro.
+      r.tasto = r.fermoDaMin >= LIMITI.FERMO_MIN && v.percento >= LIMITI.TASTO_PERCENTO;
+    }
   }
   if (v.tipo === 'scheda') {
     r.id = v.id;
