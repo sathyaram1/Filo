@@ -928,9 +928,13 @@
     DOMANDE_ELENCO: 'domande_elenco',       // { dopo?:<ms>, tutte?:bool } → { ok, domande:[…], riferimenti:{}, adesso } | { ok:false, error }
     DOMANDA_MOSTRA: 'domanda_mostra',       // { id:'D-n' } → { ok, domanda, riferimenti } | { ok:false, error }
     DOMANDA_RISPONDI: 'domanda_rispondi',   // { id, scelta?:<indice>, testo? } → { ok, domanda, esito } | { ok, inAttesa:true } (server in manutenzione, #2825: parte da sola) | { ok:false, error }
-    DOMANDE_IN_ATTESA: 'domande_in_attesa', // { ripresa?:'D-n' } → { ok, voci:[{ id, testo, errore? }] } (con `errore` il server l'ha rifiutata: `ripresa` la toglie)
-    DOMANDA_ATTESA_FINITA: 'domanda_attesa_finita', // broadcast { id, ok, testo, errore? } alle pagine di Filo: una risposta in attesa è partita, o è stata rifiutata
-    DOMANDE_CONSIGLIO: 'domande_consiglio', // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore? }] } (esito come DOMANDA_RISPONDI) | { ok:false, error }
+    // { ripresa?:'D-n', ritira?:'D-n' } → { ok, voci:[{ id, testo, scelta?, consiglio?, errore? }], ritirata? } (con `errore` il server
+    // l'ha rifiutata: `ripresa` la toglie; `ritira` toglie una che aspetta, e `ritirata` dice se era ancora qui)
+    DOMANDE_IN_ATTESA: 'domande_in_attesa',
+    DOMANDA_ATTESA_FINITA: 'domanda_attesa_finita', // broadcast { id, ok, testo, errore? } | { id, ritirata:true } alle pagine di Filo: una risposta in attesa è partita, è stata rifiutata o ritirata
+    // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore?, inAttesa? }] } (esito come DOMANDA_RISPONDI; inAttesa: parte
+    // da sola a manutenzione finita) | { ok:false, error }
+    DOMANDE_CONSIGLIO: 'domande_consiglio',
     DOMANDA_ARCHIVIA: 'domanda_archivia',   // { id } → { ok, domanda } (chiusa senza azioni) | { ok:false, error }
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
     DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
