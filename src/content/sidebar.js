@@ -2623,7 +2623,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           } else if (!esitoVuoto) {
             esitoVuoto = r?.ok
               ? 'la ricerca web che avevi chiesto non ha dato nessun risultato'
-              : `la ricerca web che avevi chiesto è ${PROMPTS.ricercaWebNonRiuscita(r?.reason || r?.error)}`;
+              : `ricerca web che avevi chiesto: ${PROMPTS.ricercaWebNonRiuscita(r?.reason || r?.error)}`;
           }
         } catch (_) {
           if (finito(mia)) return;
