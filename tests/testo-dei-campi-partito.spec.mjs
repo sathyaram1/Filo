@@ -85,20 +85,20 @@ for (const campo of ['editor', 'textarea']) {
       await resta(page, app, VUOTO);
     });
 
-    for (const [come, dopo] of [['mette un campo nuovo al posto del vecchio', 'monta()'], ['chiude il riquadro del commento', 'v.replaceChildren()']]) {
-      test(`inviato, e il sito ${come}: il messaggio non ricompare`, async ({ app, openTab, testServer }) => {
-        const page = await testServer.openReady(openTab, doc('<h2>Le torte di mele</h2><ul id="mandati"></ul><button id="apri">Apri i commenti</button><div id="v"></div><button id="p">Pubblica</button>')
-          + `<script>const v = document.getElementById('v'); const monta = () => { v.innerHTML = ${JSON.stringify(CAMPI[campo])}; };
-            document.getElementById('apri').onclick = monta; monta();
-            document.getElementById('p').onclick = () => { const t = leggi(); setTimeout(() => { pubblica(t); ${dopo}; }, 300); };</script>`);
-        await scrive(page, app, 'bella ricetta');
-        await page.locator('#p').click();
-        await expect(page.locator('#mandati li')).toHaveText('bella ricetta');
-        await expect.poll(() => quanti(app), { timeout: 4000 }).toBe(0);
-        await page.locator('#apri').click();
-        await resta(page, app, VUOTO);
-      });
-    }
+    const inviatoE = (dopo) => async ({ app, openTab, testServer }) => {
+      const page = await testServer.openReady(openTab, doc('<h2>Le torte di mele</h2><ul id="mandati"></ul><button id="apri">Apri i commenti</button><div id="v"></div><button id="p">Pubblica</button>')
+        + `<script>const v = document.getElementById('v'); const monta = () => { v.innerHTML = ${JSON.stringify(CAMPI[campo])}; };
+          document.getElementById('apri').onclick = monta; monta();
+          document.getElementById('p').onclick = () => { const t = leggi(); setTimeout(() => { pubblica(t); ${dopo}; }, 300); };</script>`);
+      await scrive(page, app, 'bella ricetta');
+      await page.locator('#p').click();
+      await expect(page.locator('#mandati li')).toHaveText('bella ricetta');
+      await expect.poll(() => quanti(app), { timeout: 4000 }).toBe(0);
+      await page.locator('#apri').click();
+      await resta(page, app, VUOTO);
+    };
+    test('inviato, e il sito mette un campo nuovo al posto del vecchio: il messaggio non ricompare', inviatoE('monta()'));
+    test('inviato, e il sito chiude il riquadro del commento: il messaggio non ricompare', inviatoE('v.replaceChildren()'));
 
     // Il gesto qui non dice niente (un'icona senza nome, lontana dal campo): decide la richiesta che porta il testo.
     const conPulsante = (azione) => doc(`<h2>Le torte di mele</h2><ul id="mandati"></ul><button id="apri">Apri i commenti</button><div id="v">${CAMPI[campo]}</div>
