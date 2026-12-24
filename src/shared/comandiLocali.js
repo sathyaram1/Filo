@@ -337,8 +337,11 @@
       if (!t || t.length > 4096) return;
       nomi.add(t.split(/[\\/]/).pop());
       const r = P.dove(t.replace(/^\$\{HOME\}/i, '~'), c);
+      if (r === P.MOTIVI.rete) rete = true;
       if (!r || typeof r !== 'object') return;
-      percorsi.add(P.assolutoDi(r, c));
+      // Un jolly prende i file della sua cartella.
+      const k = r.segs.findIndex((x) => /[*?[]/.test(x));
+      percorsi.add(P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c));
       if (/[\\/]/.test(t) && sincronizzata(r, c, perimetro)) sincrona = true;
     };
     for (const t of parole) {
