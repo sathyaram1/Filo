@@ -92,6 +92,16 @@ function indirizzoSpostato(host, rel) {
   return INDIRIZZI_SPOSTATI[`${host}/${rel || `${host}.html`}`.toLowerCase()] || null;
 }
 
+// Codice, fogli e pagine si leggono dal disco e basta: net.fetch rifà per ogni file il giro della rete, e la home ne chiede
+// più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
+const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
+
+async function leggi(file) {
+  const tipo = TIPI_LETTI[path.extname(file).toLowerCase()];
+  if (!tipo) return net.fetch(pathToFileURL(file).href);
+  return new Response(await fs.promises.readFile(file), { headers: { 'Content-Type': `${tipo}; charset=utf-8` } });
+}
+
 // Risolutore della richiesta filo:// → Response. Estratto come funzione pura
 // così possiamo registrarlo sia sulla sessione di default sia sulle sessioni
 // effimere delle finestre incognito (vedi registerFiloProtocolForSession).
