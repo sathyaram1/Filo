@@ -1934,7 +1934,12 @@ module.exports = function register(on, ctx) {
     if (typeof msg?.testo === 'string' && msg.testo.trim()) data.testo = msg.testo;
     if (data.scelta === undefined && data.testo === undefined) return { ok: false, error: 'Scegli un’opzione o scrivi una risposta.' };
     const r = await chiamaDomande(data);
+    if (r.manutenzione) {
+      await Pendenti.accoda(id, data);
+      return { ok: true, inAttesa: true };
+    }
     if (!r.ok) return r;
+    await Pendenti.togli(id);
     return { ok: true, domanda: r.domanda || null, esito: r.esito || null };
   }));
 
