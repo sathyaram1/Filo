@@ -1109,33 +1109,7 @@ function normalizzaRichiesta(r) {
   const q = r && typeof r === 'object' ? r : {};
   const cosa = String(q.cosa || '').toLowerCase();
   const testo = (v) => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
-  if (cosa === 'volume') {
-    const out = { cosa };
-    const livello = q.livello ?? q.percentuale ?? q.valore;
-    if (livello != null && livello !== '') {
-      const n = Number(String(livello).replace('%', '').trim());
-      if (!Number.isFinite(n)) return { errore: 'livello del volume non capito: un numero da 0 a 100' };
-      out.livello = Math.round(Math.max(0, Math.min(100, n)));
-      out.limitato = n < 0 || n > 100;
-    }
-    const verso = testo(q.verso ?? q.direzione).toLowerCase();
-    if (verso) {
-      if (!['su', 'giu', 'giù', 'alza', 'abbassa'].includes(verso)) return { errore: 'verso del volume non capito: su o giu' };
-      out.passo = /^(su|alza)$/.test(verso) ? PASSO_VOLUME : -PASSO_VOLUME;
-    }
-    if (q.passo != null && out.passo == null) {
-      const n = Number(q.passo);
-      if (Number.isInteger(n) && n !== 0 && Math.abs(n) <= 100) out.passo = n;
-    }
-    if (q.muto != null && q.muto !== '') {
-      const b = booleano(q.muto);
-      if (b === null) return { errore: 'muto non capito: true o false' };
-      out.muto = b;
-    }
-    if (out.livello == null && out.passo == null && out.muto == null) return { errore: 'niente da cambiare: passa livello, verso o muto' };
-    if (out.livello != null) delete out.passo;
-    return out;
-  }
+  if (cosa === 'volume') return ComandiAudio.normalizza(q, { booleano, vero, nomeValido, passoVolume: PASSO_VOLUME });
   if (cosa === 'bluetooth' || cosa === 'wifi') {
     const out = { cosa };
     if (vero(q.elenca)) { out.elenca = true; if (q.precarica === true) out.precarica = true; return out; }
