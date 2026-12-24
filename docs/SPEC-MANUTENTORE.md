@@ -208,7 +208,8 @@ che ordine lo decide l'agente che legge. Con la fila corta e niente da
 giudicare lancia un giro sul catalogo (§ 2.8). La spesa si regola con N. Non in
 una giornata a secco.
 
-Fermo su un guasto suo, invece, valgono solo le accensioni del § 7.
+Fermo su un guasto suo, invece, valgono solo le accensioni del § 7 e il segnale
+delle fusioni ferme.
 
 **Cache e battito.** Il battito era a 55 minuti per tenere calda una cache a
 un'ora, ma in cloud le scritture in cache durano cinque minuti: fra due
