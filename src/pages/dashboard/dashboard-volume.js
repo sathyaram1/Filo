@@ -153,9 +153,7 @@
       for (const u of uscite) if (!u.attuale && u !== ora) out.push(S().voceMenu(`Porta su «${u.nome}»`, disegnoDi(u), () => riga.comanda({ idUscita: u.id })));
       if (altrove) out.push(S().voceMenu('Riporta sull\'uscita del computer', 'undo', () => riga.comanda({ uscita: 'predefinita' })));
     }
-    if (x.tipo === 'scheda') out.push(S().voceMenu('Vai alla scheda', 'newTab', () => d.send({ type: d.MSG.FOCUS_TAB, id: x.id.slice('scheda:'.length) })));
-    else out.push(...voceSistema());
-    return out;
+    return [...out, ...voceSistema()];
   }
 
   // Letto da src/content/content.js: il tasto destro su una riga dell'app.
