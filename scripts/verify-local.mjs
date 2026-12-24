@@ -1600,20 +1600,6 @@ if (isMain) {
     const r = withFixed(readState(), branch, { report, sha: shaConsegna, dirtyFiles: statoC.lines, server: srvC });
     if (!r.ok) { console.error(r.reason); process.exit(1); }
     writeState(r.state);
-    const nessuno = `Nessun commit nuovo dopo la critica${srvC && srvC.sha ? `, né su '${branch}' né sul ramo del server` : ''}`;
-    if (r.outcome === 'stop') {
-      console.log(`${nessuno}: i rilievi di livello 3/2 restano aperti e non si correggono da soli. Il lavoro si ferma: decide l'owner.\n${testoDelFermo(r.blocking, r.sospesi)}`);
-      process.exit(0);
-    }
-    if (r.outcome === 'pass') {
-      console.log(`${nessuno}: niente da riverificare. Verifica superata per '${branch}' su ${shaConsegna.slice(0, 8)}${testoServer(r.state[branch].server)}.`);
-      console.log(`Rilievi non corretti, da riportare nel report per l'owner (esterni e domande un feedback ciascuno, gli altri un feedback solo, come raggruppati qui):\n${derivatiText(r.derived)}`);
-      // Stessa uscita, stesso consiglio: di qui esce un pass con rilievi
-      // aperti esattamente come da «critica», e le loro prove del giro vanno
-      // tolte nello stesso modo.
-      console.log(testoProveDaCancellare(branch, r.derived));
-      process.exit(0);
-    }
     console.log(`Correzione consegnata su '${branch}' (${shaConsegna.slice(0, 8)}${testoServer(srvC)}). Serve un'altra verifica, di un'altra istanza:`);
     console.log('  node scripts/verify-local.mjs start');
     process.exit(0);
