@@ -391,6 +391,12 @@
         input: mgCostiTetto, save: mgCostiTettoSave, msg: mgCostiTettoMsg, cacheKey: 'filo_automation_costi_tetto',
         min: AUTOMATION.COSTI_TETTO_MIN, max: AUTOMATION.COSTI_TETTO_MAX, facoltativo: true,
       },
+      // Facoltativa (#2824): senza, la riga del conto Google dice che non c'è allarme.
+      googleSogliaGiorno: {
+        input: mgGoogleSoglia, save: mgGoogleSogliaSave, msg: mgGoogleSogliaMsg, cacheKey: 'filo_automation_google_soglia',
+        min: AUTOMATION.GOOGLE_SOGLIA_MIN, max: AUTOMATION.GOOGLE_SOGLIA_MAX, decimali: 2, facoltativo: true, tolto: 'Tolta.',
+        dopo: (v) => window.SN_MANAGE_COSTI_GOOGLE?.soglia(v),
+      },
       // Facoltativo anche lui (#2970): vuoto vale la partenza del server, che il segnaposto mostra.
       treAttesaMinuti: {
         input: mgTreAttesa, save: mgTreAttesaSave, msg: mgTreAttesaMsg, cacheKey: 'filo_automation_tre_attesa',
