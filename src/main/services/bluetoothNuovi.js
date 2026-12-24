@@ -5,6 +5,9 @@
 
 const { spawn } = require('node:child_process');
 
+if (!globalThis.SN_SISTEMA) require('../../shared/sistema.js');
+const { CODICE_BT, codiceDaMostrare, codiceScritto } = globalThis.SN_SISTEMA;
+
 // Quanto si aspetta la risposta dell'utente a un codice: il dispositivo di solito rinuncia da sé dopo trenta secondi.
 const RISPOSTA_MS = 60 * 1000;
 // L'ultima ricerca vale per «abbina» detto a parole finché il dispositivo è ancora in modalità abbinamento.
