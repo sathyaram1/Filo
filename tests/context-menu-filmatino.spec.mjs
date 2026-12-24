@@ -31,7 +31,7 @@ const SCHEDE = {
     <video id="qui" muted autoplay loop playsinline style="${misura}"></video>`,
   veloDentro: (h) => `<a href="${h}" style="position:absolute;inset:0">
     <video muted autoplay loop playsinline style="${misura}"></video><span id="qui" style="position:absolute;inset:0"></span></a>`,
-  'un velo sopra a tutto': (h) => `<a href="${h}" style="position:absolute;inset:0"></a>
+  veloSopra: (h) => `<a href="${h}" style="position:absolute;inset:0"></a>
     <video muted autoplay loop playsinline style="${misura}"></video><span id="qui" style="position:absolute;inset:0"></span>`,
 };
 const pagina = (dentro) => `<!doctype html><title>Elenco</title><body style="margin:0;padding:24px;font:16px sans-serif">
