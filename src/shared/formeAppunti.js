@@ -18,10 +18,25 @@
   });
 
   // L'HTML degli appunti può venire da un sito o da un altro programma, e finisce in una pagina con insertHTML: esce solo
-  // ciò che è in questi elenchi, senza stili, classi e gestori di eventi.
-  const TENUTI = new Set(['a', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'del', 'ins', 'mark', 'sub', 'sup', 'code', 'pre', 'p', 'br', 'hr',
-    'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'table', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'img']);
-  const VUOTI = new Set(['br', 'hr', 'img']);
+  // ciò che è in questi elenchi, senza classi, identificativi e gestori di eventi.
+  const TENUTI = new Set(['a', 'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'del', 'ins', 'mark', 'sub', 'sup', 'small', 'code', 'pre', 'span', 'font', 'p', 'br', 'hr',
+    'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'table', 'colgroup', 'col', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'td', 'th', 'img']);
+  const VUOTI = new Set(['br', 'hr', 'img', 'col']);
+  // Senza un attributo da portare non dicono niente.
+  const SOLO_ATTRIBUTI = new Set(['span', 'font']);
+  const CELLA = ['colspan', 'rowspan', 'align', 'valign', 'bgcolor', 'width'];
+  const ATTRIBUTI = { font: ['color', 'face', 'size'], ol: ['start', 'type'], ul: ['type'], td: CELLA, th: CELLA, tr: ['align', 'valign', 'bgcolor'], col: ['span', 'width'],
+    p: ['align'], div: ['align'], h1: ['align'], h2: ['align'], h3: ['align'], table: ['border', 'cellpadding', 'cellspacing', 'width'], img: ['width', 'height'] };
+  const LETTI = new Set(['href', 'src', 'alt', 'style', 'class', 'dir', ...Object.values(ATTRIBUTI).flat()]);
+  // L'aspetto che Ctrl+V porterebbe (#2557): solo come si scrive e si dispone il testo, mai una posizione o un indirizzo
+  // da caricare. Senza, il testo normale di Google Documenti arriva tutto grassetto e il codice senza rientri.
+  const STILI = new Set(['font', 'font-weight', 'font-style', 'font-size', 'font-family', 'font-variant', 'font-variant-caps', 'line-height', 'letter-spacing',
+    'color', 'background', 'background-color', 'text-decoration', 'text-decoration-line', 'text-decoration-style', 'text-decoration-color', 'text-transform',
+    'text-align', 'text-indent', 'vertical-align', 'white-space', 'white-space-collapse', 'tab-size', 'direction', 'list-style-type', 'margin', 'margin-top',
+    'margin-right', 'margin-bottom', 'margin-left', 'padding', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'width', 'height',
+    'border', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-collapse', 'border-width', 'border-style', 'border-color']);
+  const FUNZIONI = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)$/i;
+  const VALORE_MAX = 400;
   const BLOCCHI = new Set(['p', 'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'table', 'tr', 'hr',
     'section', 'article', 'header', 'footer', 'main', 'aside', 'dl', 'dt', 'dd', 'figure', 'figcaption']);
   // Di questi si butta anche il contenuto.
