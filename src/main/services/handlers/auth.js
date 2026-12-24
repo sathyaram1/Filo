@@ -636,7 +636,7 @@ module.exports = function register(on, ctx) {
       const idToken = await auth.getIdToken();
       if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
       const patch = { fixInstructions: msg.fixInstructions, tettoVerifiche: msg.tettoVerifiche, costiTettoGiorno: msg.costiTettoGiorno,
-        treAttesaMinuti: msg.treAttesaMinuti };
+        googleSogliaGiorno: msg.googleSogliaGiorno, treAttesaMinuti: msg.treAttesaMinuti };
       for (const k of CAP_KEYS) patch[k] = msg[k];
       return capsReply(await Defaults.setRoutineCaps(patch, idToken));
     } catch (e) {
