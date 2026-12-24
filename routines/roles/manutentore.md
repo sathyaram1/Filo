@@ -189,7 +189,9 @@ approvazione di fusione, altro: «da fare», lavori da rendere fidati, permessi 
 da quante ore. Il server parte dallo stato del lavoro, non da un elenco di richieste: un lavoro rimandato in correzione
 non conta più, uno che si riferma ti risveglia di nuovo. Lo conta il server: in `stato` è la
 riga dopo le fusioni, nel recap la prima, che il server scrive da sé sopra il tuo testo. `fermi` li elenca uno per uno,
-col numero e l'età; un'età che il server non sa è un trattino.
+col numero e l'età; un'età che il server non sa è un trattino. Un feedback non fidato conta quando ha una priorità da
+fila e manca solo il gesto dell'owner (la fiducia, o una scelta nei Ricevuti); chi in fila è fermo per altro, `stato
+--fila` dice cosa aspetta (#3508).
 
 Ogni cosa nuova che si ferma sull'owner ti sveglia una volta (`fermo_owner`). Non subito: i segnali dei fermi, dei costi
 e della rilettura aspettano mezz'ora dal più vecchio non letto, così quelli vicini fanno un risveglio solo; se sei già
