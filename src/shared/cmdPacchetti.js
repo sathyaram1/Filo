@@ -427,12 +427,11 @@
       else if (catalogo === 'brew' && subVisto === 'tap' && /^[\w-]+\/[\w-]+$/.test(p)) { if (!/^homebrew\//i.test(p)) out.indirizzi.push(`github.com/${p.split('/')[0].toLowerCase()}`); }
       else if (catalogo === 'go') out.indirizzi.push(autoreDi(`https://${p.split('@')[0]}`) || p);
       else out.nomi.push(nomeDi(catalogo, p));
-      if (lanciaSubito || subVisto === 'exec' || subVisto === 'x' || subVisto === 'dlx' || subVisto === 'run') break;
     }
     // Senza nomi né indirizzi `install` mette le dipendenze del progetto (npm install, pip install -r, uv sync).
-    if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lanciaSubito) out.progetto = true;
+    if (!out.nomi.length && !out.indirizzi.length && !out.registro && !lancio) out.progetto = true;
     return out;
   }
 
-  Object.assign(P, { installazione, somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
+  Object.assign(P, { installazione, leggiGestore, lanciaDaQui,somigliaA, noto, autoreDi, usaPacchettiNoti, CATALOGO_DEI_GESTORI: CATALOGO });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
