@@ -1,4 +1,4 @@
-// #3178 — il banco della corsia veloce (scripts/banco-corsia.mjs) con un classificatore finto: tutti i 77 casi
+// #3178 — il banco della corsia veloce (scripts/banco-corsia.mjs) con un classificatore finto: tutti gli 80 casi
 // etichettati passano, un caso senza risposta è detto per nome, e le azioni a torto sono elencate.
 
 import { test } from 'node:test';
