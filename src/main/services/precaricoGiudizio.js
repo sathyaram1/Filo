@@ -137,15 +137,15 @@ async function giudica(links, { puoChiedere = () => true } = {}) {
     const giro = chiama(daChiedere).then((azioni) => {
       if (!azioni) return null;
       daChiedere.forEach((l, i) => ricorda(l.k, azioni.has(i + 1) ? AZIONE : PAGINA));
-      salva();
+      ricordo.salva();
       return azioni;
     }, (e) => {
-      if (configurazione(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
+      if (inutileRiprovare(e)) fermoFino = Date.now() + LIMITI.PAUSA_GUASTO_MS;
       return null;
     });
-    for (const l of daChiedere) inVolo.set(l.k, giro.then(() => ricordo.get(l.k) || null));
+    for (const l of daChiedere) inVolo.set(l.k, giro.then(() => voci.get(l.k) || null));
     const azioni = await giro;
-    for (const l of daChiedere) { inVolo.delete(l.k); esiti.set(l.k, ricordo.get(l.k) || null); }
+    for (const l of daChiedere) { inVolo.delete(l.k); esiti.set(l.k, voci.get(l.k) || null); }
     if (!azioni) motivo = 'modello';
   }
   await Promise.all(attese);
