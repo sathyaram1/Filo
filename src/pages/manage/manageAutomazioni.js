@@ -436,7 +436,7 @@
           // Ripiego sulla cache locale (non admin / offline).
           try {
             const data = await chrome.storage.local.get(f.cacheKey);
-            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f.min, f.max);
+            if (data[f.cacheKey] != null) val = clampCap(data[f.cacheKey], f);
           } catch (_) {}
         }
         if (!ancoraVera(foto, field)) continue;
