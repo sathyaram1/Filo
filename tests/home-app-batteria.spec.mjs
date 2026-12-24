@@ -331,6 +331,10 @@ test('#2407 sotto il puntatore le righe e il suggerimento non si spostano: cambi
   expect(prima.indexOf('Microsoft Teams')).toBeLessThan(prima.indexOf('Spotify'));
 
   const tasto = riga(page, 'Microsoft Teams').locator('.dash-bat-tasto');
+  // Finita l'entrata della colonna: prima il tasto si muove con lei.
+  await appBat(page).evaluate((n) => Promise.all(document.getAnimations()
+    .filter((a) => a.effect?.target?.contains(n) && a.effect.getComputedTiming().iterations !== Infinity)
+    .map((a) => a.finished.catch(() => {}))));
   const dove = await tasto.boundingBox();
   await page.mouse.move(dove.x + dove.width / 2, dove.y + dove.height / 2);
   await app.evaluate(() => { Object.assign(globalThis.__bat.pesi, { 'ms-teams': 3, spotify: 14 }); });
