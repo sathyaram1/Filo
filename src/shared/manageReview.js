@@ -595,6 +595,7 @@
     lunghezza_giudici: 'troppo lungo per i giudici',
     // #3137: lo archivia la sessione che l'ha aperto (owner-feedback.mjs --ritira), non l'owner.
     ritirato: 'ritirato dalla sessione che l’ha aperto',
+    ritirato_utente: 'ritirato da chi l’ha mandato',
   };
   function reasonText(statusReason) {
     const k = String(statusReason || '');
