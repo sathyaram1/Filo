@@ -92,7 +92,7 @@ async function scena() {
   return { p, win, scheda, inviati, metti, tasto, campo };
 }
 
-const riempimenti = (inviati) => inviati.filter((m) => m.email === EMAIL);
+const riempimenti = (inviati) => inviati.filter((m) => m.valori && m.valori[0] === EMAIL);
 
 test('appena comparsa, Freccia giù e Invio vanno alla pagina e non scelgono; ferma da mezzo secondo sì', async () => {
   const { p, inviati, tasto } = await scena();
