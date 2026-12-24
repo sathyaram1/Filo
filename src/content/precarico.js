@@ -120,7 +120,7 @@
     togliAzioni(lotto.filter((l, i) => r.giudizi[i] === 'azione').map((l) => l.url));
     // Il mouse era già fermo su un link che adesso è una pagina: Chromium conta il fermo solo se la regola c'era
     // quando il mouse è arrivato, quindi parte subito.
-    if (sopra) precarica(sopra, 'fermo');
+    if (sopra && !aspettaFermo(sopra)) precarica(sopra, 'fermo');
   }
 
   // Il mouse su un link non ancora giudicato (un menu aperto al passaggio, un link comparso senza un gesto): si
