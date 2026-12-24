@@ -57,6 +57,5 @@ test('r4 un programma che se ne va non fa cadere il clic sul programma sotto', a
   await page.mouse.up();
   await page.waitForTimeout(500);
   const zitti = await app.evaluate(() => globalThis.__audio.sessioni.filter((s) => s.muto).map((s) => s.id));
-  console.log('ESP', await nomi(page), zitti);
   expect(zitti).toEqual(['zoom']);
 });
