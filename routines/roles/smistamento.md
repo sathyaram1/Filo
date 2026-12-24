@@ -27,7 +27,11 @@ Nel payload:
 - `riferimenti`: numero, stato e priorità dei feedback che la domanda nomina,
   per id;
 - `registro`: i principi delle domande chiuse (con `assente` non ti arriva, e
-  il campo dice perché: il passo 3 si salta).
+  il campo dice perché: il passo 3 si salta);
+- `primaIlManutentore`: a chi spetta secondo il server. `perche` è `principio`
+  (c'è già un principio sul tema, i numeri in `principi`), `rilievo` (l'ha
+  aperta una verifica) o vuoto; `vietata` dice perché il manutentore non può
+  riceverla, se non può (passo 4).
 
 Se `affidata` è `false` la domanda non è più tua (chi l'ha aperta l'ha ritirata,
 l'owner l'ha già chiusa): rilascia il biglietto e basta.
