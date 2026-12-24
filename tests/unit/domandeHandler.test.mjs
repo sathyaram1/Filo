@@ -101,6 +101,47 @@ test('server in manutenzione (#2825): la risposta aspetta nel main e parte da so
   assert.deepEqual(await inAttesa(), []);
 });
 
+test('consiglio in manutenzione (#2825): aspetta e parte da solo, senza coprire una risposta già scritta', async () => {
+  rispondi = CHIUSO;
+  await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-4', testo: 'le mie parole' });
+  const c = await chiama({ type: MSG.DOMANDE_CONSIGLIO, ids: ['D-1', 'D-2', 'D-4'] });
+  assert.equal(c.ok, true);
+  assert.deepEqual(c.esiti.slice(0, 2), [{ id: 'D-1', ok: true, inAttesa: true }, { id: 'D-2', ok: true, inAttesa: true }]);
+  assert.equal(c.esiti[2].ok, false);
+  assert.match(c.esiti[2].dettaglio, /già una tua risposta scritta/);
+  assert.deepEqual(await inAttesa(), [{ id: 'D-4', testo: 'le mie parole' },
+    { id: 'D-1', testo: '', consiglio: true }, { id: 'D-2', testo: '', consiglio: true }]);
+
+  // Il server risponde sempre 200 a un consiglio: il rifiuto di una domanda sta nel suo esito.
+  rispondi = (d) => ({ status: 200, body: { result: d.op === 'consiglio'
+    ? { ok: true, esiti: d.ids.map((id) => (id === 'D-2' ? { id, ok: false, errore: 'una_per_una', dettaglio: 'va letta' } : { id, ok: true })) }
+    : { ok: true } } });
+  ricevute = [];
+  await Pendenti.riprova();
+  assert.deepEqual(ricevute.map((r) => r.data), [{ op: 'rispondi', id: 'D-4', testo: 'le mie parole' },
+    { op: 'consiglio', ids: ['D-1'] }, { op: 'consiglio', ids: ['D-2'] }]);
+  const resta = await inAttesa();
+  assert.equal(resta.length, 1);
+  assert.equal(resta[0].id, 'D-2');
+  assert.match(resta[0].errore, /va letta/);
+  await chiama({ type: MSG.DOMANDE_IN_ATTESA, ripresa: 'D-2' });
+  assert.deepEqual(await inAttesa(), []);
+});
+
+test('risposta in attesa (#2825): una scelta fatta dopo si porta le parole, e ritirata non parte più', async () => {
+  rispondi = CHIUSO;
+  await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-6', testo: 'attento ai prezzi' });
+  await chiama({ type: MSG.DOMANDA_RISPONDI, id: 'D-6', scelta: 1 });
+  assert.deepEqual(await inAttesa(), [{ id: 'D-6', testo: 'attento ai prezzi', scelta: 1 }]);
+  const r = await chiama({ type: MSG.DOMANDE_IN_ATTESA, ritira: 'D-6' });
+  assert.deepEqual(r, { ok: true, voci: [], ritirata: true });
+  assert.equal((await chiama({ type: MSG.DOMANDE_IN_ATTESA, ritira: 'D-6' })).ritirata, false, 'non c’è più: non si dice ritirata');
+  rispondi = () => ({ status: 200, body: { result: { ok: true } } });
+  ricevute = [];
+  await Pendenti.riprova();
+  assert.equal(ricevute.length, 0);
+});
+
 test('callable non ancora pubblicata: la pagina lo legge in chiaro', async () => {
   rispondi = () => ({ status: 404, html: '<html>Page not found</html>' });
   const r = await chiama({ type: MSG.DOMANDE_ELENCO });
