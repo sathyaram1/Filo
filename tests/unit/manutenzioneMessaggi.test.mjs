@@ -54,7 +54,8 @@ before(() => {
 });
 
 // Il server vero in sola lettura: le regole rifiutano ogni scrittura con 403, le funzioni rispondono 503 col motivo.
-// Con l'interruttore spento gli stessi rifiuti hanno un'altra causa, e la frase vera deve restare quella.
+// Con l'interruttore spento gli stessi rifiuti hanno un'altra causa, e la frase vera deve restare quella. Il fetch finto
+// resta anche a prove finite: il portafoglio chiama il server da sé dopo qualche secondo.
 beforeEach(() => {
   acceso = true;
   globalThis.fetch = async (url, opz = {}) => {
