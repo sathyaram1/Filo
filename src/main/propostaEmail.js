@@ -407,23 +407,15 @@ class PropostaEmail {
     const riga = c.righe[i];
     if (!riga) return;
     this.menuPer = c;
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
     const v = VOCI_MENU[riga.tipo];
     const email = riga.tipo === 'email';
-    // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico.
-    Menu.showPopupMenu(this.win, [
-      { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
-      { label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' },
-      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
-      { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
-=======
     // A icone come il resto del tasto destro (#2555.4), coi verbi dall'elenco unico. Dentro la pausa inserire non
     // potrebbe funzionare, e la voce non c'è.
     Menu.showPopupMenu(this.win, [
-      { type: 'griglia', oggetto: 'email' },
-      ...(this._armata() ? [{ label: 'Inserisci l\'email', verbo: 'insertEmail', action: 'proposta-email:inserisci' }] : []),
-      { label: 'Non propormela più', verbo: 'switchOff', action: 'proposta-email:spegni' },
->>>>>>> origin/main
+      { type: 'griglia', oggetto: email ? 'email' : 'credenziale' },
+      ...(this._armata() ? [{ label: v.inserisci, verbo: email ? 'insertEmail' : 'fill', action: 'proposta-email:inserisci' }] : []),
+      ...(email ? [] : [{ label: v.modifica, verbo: 'edit', action: 'proposta-email:modifica' }]),
+      { label: v.spegni, verbo: 'switchOff', action: 'proposta-email:spegni' },
     ], b.x + coord(d.x), b.y + coord(d.y), (scelta) => {
       this.menuPer = null;
       const j = c.righe.findIndex((r) => r.tipo === riga.tipo && r.id === riga.id);
