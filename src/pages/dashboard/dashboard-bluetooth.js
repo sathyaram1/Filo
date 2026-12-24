@@ -256,7 +256,7 @@
     pannelloCodice.dataset.tipo = msg.tipo;
     const frase = el('div', 'dash-bt-codice-frase');
     const valore = el('div', 'dash-bt-codice-valore', cifre(msg.pin));
-    if (msg.tipo === 'ConfirmPinMatch') {
+    if (msg.tipo === CONFERMA) {
       frase.append(document.createTextNode('Il codice su '), el('b', '', nome), document.createTextNode(' è questo?'));
       const si = P().creaOpzione('Sì, è lo stesso', () => { rispondi(msg.giro, true); attesaCodice(); });
       const no = P().creaOpzione('No, annulla', () => { rispondi(msg.giro, false); nascondiCodice(); });
