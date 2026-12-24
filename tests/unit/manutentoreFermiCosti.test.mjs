@@ -119,8 +119,8 @@ test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e princi
   };
   const r = lancia(['interventi'], { interventi });
   assert.equal(r.status, 0, r.out);
-  assert.match(r.out, /Per origine: giri finiti 1, rilievo con domanda della verifica 1, da fare 1\. Consigliata scelta: 1 su 2\. Con un principio già nel registro sul tema: 1 su 2\./);
-  assert.match(r.out, /- D-231 domanda su #2988, azione riprendi, da owner, il 2026-12-13; origine giri finiti, aperta da server, consigliata sì, principi già nel registro 2\n/);
+  assert.match(r.out, /Per origine: giri finiti 1, rilievo con domanda della verifica 1, da fare 1\. Consigliata scelta: 1 su 2\. Con un principio già nel registro sul tema: 1 su 2\. Consigliata scelta con un principio già scritto \(attese che toccavano a me\): 1 su 2\./);
+  assert.match(r.out, /- D-231 domanda su #2988, azione riprendi, da owner, il 2026-12-13; origine giri finiti, aperta da server, consigliata sì, principi già nel registro 2, arrivata a lui perché: dati degli utenti, il testo o il lavoro non sono fidati\n/);
   assert.match(r.out, /- D-305 [^\n]+; origine rilievo con domanda della verifica, aperta da verifier, consigliata no, principi già nel registro 0\n/);
   assert.match(r.out, /- D-310 da fare [^\n]+; origine da fare, aperta da fixer, consigliata –, principi già nel registro –/);
 
