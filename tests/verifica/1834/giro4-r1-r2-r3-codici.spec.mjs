@@ -18,3 +18,10 @@ test('r2 «Il tuo codice abbonamento annuale: …» arriva col numero', async ({
   expect.soft(letta, 'abbonamento').toContain('Il tuo codice abbonamento annuale: 48291375');
   expect.soft(letta, 'corso').toContain('Il codice corso online: 4829');
 });
+
+test('r3 un servizio fuori elenco scritto in minuscolo con un\'altra parola resta coperto', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  const letta = await letturaDellaPagina(app, openTab, testServer,
+    '<p>Il codice widiba online è 482913</p><p>Il codice satispay business è 730561</p>');
+  for (const c of ['482913', '730561']) expect.soft(letta, c).not.toContain(c);
+});
