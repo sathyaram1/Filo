@@ -230,7 +230,7 @@
     corpo.append(gen.el, gen.errore, avviso, attesa, vista.uscite.el, vista.suona.el, vista.microfono.el);
     host.append(x, corpo);
     // Un riordino sotto il puntatore farebbe cadere il clic sulla riga sbagliata: aspetta che se ne vada.
-    vista.suona.righe.addEventListener('pointerleave', () => { if (vista && ultimo) disegna(ultimo, 0); });
+    vista.suona.righe.addEventListener('pointerleave', () => { if (vista && ultimo) disegna(ultimo); });
     statoNuovo(S().descritto('volume'));
     if (ultimo && Date.now() - ultimo.quando < FRESCO_MS) disegna(ultimo, 0);
   }
