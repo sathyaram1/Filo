@@ -203,6 +203,7 @@ test('a parole: «metti il tema scuro come partenza per tutti» chiede all\'owne
   await clickConfirm(h, 'ok');
   await expect.poll(() => stato.partenze.theme, { timeout: 10_000 }).toEqual({ stringValue: 'dark' });
   await expect.poll(async () => (await impostazioni(app)).theme).toBe('dark');
+  expect(JSON.stringify((await chiamateAlModello(app)).at(-1)), 'il modello sa cosa è cambiato').toMatch(/tema → scuro/);
   await expect(h.locator('.dash-bubble-filo').last()).toContainText('Ecco.', { timeout: 15_000 });
   await h.screenshot({ path: join(SHOTS, 'partenze-chat-fatto.png') });
 });
