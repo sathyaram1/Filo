@@ -376,7 +376,7 @@ test('una domanda passata al manutentore non è da rispondere, e in archivio dic
   const page = await openTab(MANAGE);
   const passata = domanda(24, {
     stato: 'chiusa', titolo: 'Barra della scheda larga o stretta?', esito: { ok: true, smistata: 'manutentore' },
-    turni: [{ ora: 1, chi: 'routine:smistamento', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
+    conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'smistamento', fiducia: 'fidato' }, ora: ora - 500, tipo: 'esito', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
   });
   await apriDomande(page, [passata, IMPORTANTE]);
   await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
