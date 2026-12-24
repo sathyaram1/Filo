@@ -23,6 +23,14 @@ test('una domanda per ogni famiglia dichiarabile, e nessun\'altra', () => {
   for (const f of Object.keys(D.FAMIGLIE)) assert.ok(D.domande()[`f_${f}`].instructions.includes(D.FAMIGLIE[f]), f);
 });
 
+// #3204: la domanda taceva sulle pagine salvate, e «togli quella salvata» finiva in un'altra famiglia o in nessuna: un OK di troppo.
+test('le pagine salvate le nomina la domanda della famiglia che le apre e le toglie, e nessun\'altra', () => {
+  require('../../src/shared/actionLevels.js');
+  require('../../src/shared/actionTools.js');
+  const nominano = Object.keys(D.FAMIGLIE).filter((f) => /pagina salvata/.test(D.FAMIGLIE[f]));
+  for (const t of ['APRI_SALVATA', 'TOGLI_SALVATA']) assert.deepEqual(nominano, [globalThis.SN_PERIMETRO.classeDi(t).famiglia], t);
+});
+
 test('le domande viaggiano nella chiamata della corsia, e di stato portano solo il messaggio', () => {
   const C = globalThis.SN_CORSIA_VELOCE;
   const r = D.richiesta('timer 10 minuti');
