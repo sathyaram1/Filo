@@ -53,7 +53,7 @@ async function anteprimaRipristino() {
   // che scriverebbe un «rimetti com'era» dal di serie (#1840).
   let allenta = true;
   try {
-    const verso = { cambi: K.cambiImpostazioni(serie, correnti, globalThis.SN_STORAGE.normalizza) };
+    const verso = { cambi: K.cambiImpostazioni(serie, correnti, (x) => x) };
     allenta = globalThis.SN_PREF.allentaParziale(K.annulloImpostazioni(verso, correnti, globalThis.SN_STORAGE.REPLACE_KEYS), correnti);
   } catch (_) { allenta = true; }
   return { frasi: K.frasi(evento), livello: K.livello(evento), allenta };
