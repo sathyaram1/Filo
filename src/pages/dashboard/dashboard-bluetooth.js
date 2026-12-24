@@ -232,7 +232,7 @@
       if (aperta && msg.ok && !abbinando) { nuovi = nuovi.filter((x) => x.indirizzo !== msg.indirizzo); ridisegna(); S().ricarica(); }
       return;
     }
-    if (msg.fase !== 'chiede' || !['ConfirmPinMatch', 'ProvidePin', 'DisplayPin'].includes(msg.tipo)) return;
+    if (msg.fase !== 'chiede' || !Sis().codiceDaMostrare(msg.tipo)) return;
     if (!aperta) {
       if (document.visibilityState !== 'visible') return;
       apri();
