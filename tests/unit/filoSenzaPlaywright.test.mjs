@@ -20,7 +20,7 @@ async function processoConIspettore(t) {
       const m = /Debugger listening on (ws:\/\/\S+)[\s\S]*^pronto$/m.exec(letto);
       if (m) ok(m[1]);
     });
-    figlio.once('exit', () => ko(new Error(`il processo è uscito senza ispettore\n${letto}`)));
+    figlio.once('exit', () => ko(new Error(`il processo è uscito prima di essere pronto\n${letto}`)));
   });
 }
 
