@@ -2271,7 +2271,9 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   await expect(page.locator('[data-slot="judge3"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeDynamic"]')).toBeVisible();
   await expect(page.locator('[data-slot="judgeRedTeam"]')).toBeVisible();
-  await expect(page.locator('[data-slot="judgePriority"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"]')).toBeVisible();
+  await expect(page.locator('[data-slot="judgeDesign"] label')).toHaveText('Giudice di design');
+  await expect(page.locator('#mgSmChain-judgeDesign .sn-chain-input')).toHaveValue('opusAlto');
   // Il vecchio slot unico non deve più esistere.
   await expect(page.locator('[data-slot="judgeL2"]')).toHaveCount(0);
 
