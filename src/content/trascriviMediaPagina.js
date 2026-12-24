@@ -99,7 +99,9 @@
   // Un lettore ne tiene uno: molti siti rifanno l'indirizzo a ogni ascolto.
   function annota(s) {
     for (let i = staccati.length - 1; i >= 0; i--) {
-      if (staccati[i].src === s.src || s.vie.includes(postoDi(staccati[i]))) staccati.splice(i, 1);
+      if (staccati[i].src !== s.src && !s.vie.includes(postoDi(staccati[i]))) continue;
+      if (!staccati[i].daFilo) s.daFilo = false;
+      staccati.splice(i, 1);
     }
     staccati.push(s);
     if (staccati.length > STACCATI_MAX) staccati.shift();
