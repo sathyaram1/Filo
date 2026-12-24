@@ -408,7 +408,8 @@ test('tornando indietro la pagina di partenza ha ancora il testo scritto e il pu
     await page.keyboard.type('due righe');
     await fermoSu(page, '#tre');
     await pronta(app, '/tre');
-    await page.evaluate(() => scrollTo(0, 25));
+    // Di poco: il mouse resta sullo stesso link.
+    await page.evaluate(() => scrollTo(0, 15));
     await clic(page);
     await expect((await davanti(app, '/tre')).locator('#arrivato')).toBeVisible();
     const tornata = await indietro(app);
