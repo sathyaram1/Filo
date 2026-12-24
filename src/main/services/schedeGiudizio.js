@@ -55,7 +55,8 @@ const ISTRUZIONI = [
   'Un codice di affiliazione o di campagna (utm_, tag, aff, un rinvio che conta i clic) da solo non dice niente: '
     + 'lo portano anche le schede volute. «…» e «#» stanno per parole e numeri tolti da Filo, che toglie quasi tutto: '
     + 'non sono un indizio. Nemmeno un titolo che manca o un sito personale dicono niente.',
-  'Rispondi con una sola parola: voluta oppure pubblicita.',
+  'Di\' «pubblicita» solo quando il gesto e la meta non c\'entrano niente fra loro; se c\'è un legame, o nel dubbio, è '
+    + '«voluta». Rispondi con una sola parola: voluta oppure pubblicita.',
 ].join('\n\n');
 
 const unaRiga = (s, max) => {
