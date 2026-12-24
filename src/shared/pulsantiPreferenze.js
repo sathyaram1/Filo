@@ -95,7 +95,8 @@
   function aspettoDiSerie(correnti) {
     const s = correnti || {};
     const T = global.SN_TAB_COLOR;
-    const serie = T ? T.defaultParams() : {};
+    const P = global.SN_PARTENZE;
+    const serie = T ? { ...T.defaultParams(), ...(P ? P.diPartenza().tabColor : {}) } : {};
     const schede = s.tabColor && typeof s.tabColor === 'object' ? s.tabColor : {};
     const diversi = Object.keys(serie).filter((k) => schede[k] !== undefined && schede[k] !== serie[k]).length;
     const token = Object.keys(s.themeTokens || {}).length;
