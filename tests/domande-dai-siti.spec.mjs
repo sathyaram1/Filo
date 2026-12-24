@@ -500,7 +500,7 @@ async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '', fine 
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.write('<!doctype html><meta charset="utf-8"><title>arrivo</title>'
       + `<script>addEventListener("mousedown", () => { fetch("/clic"); ${finestra ? 'window.open("/aperta");' : ''} }, true)</script>` + ' '.repeat(4096) + intanto);
-    setTimeout(() => res.end('<body style="margin:0;background:#00f;color:#fff;font-size:60px">nuova</body>'), dopo);
+    setTimeout(() => res.end(fine), dopo);
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   sito.url = `http://sito-pubblico.test:${server.address().port}/arrivo`;
