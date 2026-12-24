@@ -108,13 +108,20 @@ describe('gli indici ↔ patterns/', () => {
     assert.deepEqual(divergenti, [], 'titoli divergenti fra indice e file');
   });
 
-  test('ogni voce porta una regola, non solo il titolo', () => {
-    const senzaRegola = voci.filter((v) => v.regola.length < 15);
-    assert.deepEqual(
-      senzaRegola.map((v) => `${v.slug} (riga ${v.n})`),
-      [],
-      'voci dell\'indice senza la riga di regola operativa'
-    );
+  test('ogni voce porta una regola; il solo titolo vale per quelle già in filo_design.txt', () => {
+    const righe = indici[0].testo.split(/\r?\n/);
+    const da = righe.findIndex((r) => r.startsWith('**Già in `filo_design.txt`**')) + 1;
+    const a = righe.findIndex((r) => r === '**Le altre:**') + 1;
+    assert.ok(da > 0 && a > da, 'mancano i due gruppi dell\'indice');
+    const giaInDesign = (v) => v.file === 'PATTERNS.md' && v.n > da && v.n < a;
+    assert.deepEqual(voci.filter((v) => !giaInDesign(v) && v.paroleFrase < 3).map((v) => `${v.slug} (${v.file} riga ${v.n})`), [], 'voci senza la frase con la regola');
+    assert.deepEqual(voci.filter((v) => giaInDesign(v) && v.frase).map((v) => v.slug), [], 'la regola sta già in filo_design.txt: qui solo il titolo');
+  });
+
+  test('un controllo nominato da una voce esiste', () => {
+    const nominati = voci.flatMap((v) => [...v.frase.matchAll(/`(tests\/[^`]+\.mjs)`/g)].map((m) => m[1]));
+    assert.ok(nominati.length > 0);
+    assert.deepEqual(nominati.filter((f) => !existsSync(join(ROOT, f))), []);
   });
 
   test('ogni racconto ha del contenuto sotto il titolo', () => {
