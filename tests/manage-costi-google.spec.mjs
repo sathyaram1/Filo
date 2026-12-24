@@ -40,7 +40,7 @@ const rileggi = (page, risposta) => page.evaluate(async (r) => { window.__stima 
 
 test('la riga dice ieri e i 30 giorni; la soglia si salva con la virgola, resta alla rilettura e vuota si toglie', async ({ openTab }) => {
   const page = await apri(openTab, { risposta: { ok: true, stima: stima() } });
-  await expect(page.locator(RIGA)).toHaveText('Conto Google, ieri 1,50 € · ultimi 30 giorni 1045,30 € · senza soglia, nessun allarme');
+  await expect(page.locator(RIGA)).toHaveText('Conto Google, ieri 1,50 € · ultimi 30 giorni 1.045,30 € · senza soglia, nessun allarme');
   await expect(page.locator('#mgGoogleErrori')).toBeHidden();
 
   const campo = page.locator('#mgGoogleSoglia');
@@ -51,7 +51,7 @@ test('la riga dice ieri e i 30 giorni; la soglia si salva con la virgola, resta 
   await expect(page.locator('#mgGoogleSogliaMsg')).toHaveText('Salvato.');
   console.log(`[misura] soglia salvata in ${Date.now() - t0} ms (main finto)`);
   await expect(campo).toHaveValue('2,5');
-  await expect(page.locator(RIGA)).toHaveText('Conto Google, ieri 1,50 € · ultimi 30 giorni 1045,30 €');
+  await expect(page.locator(RIGA)).toHaveText('Conto Google, ieri 1,50 € · ultimi 30 giorni 1.045,30 €');
   await page.evaluate(() => window.__mgTest.loadCaps());
   await expect(campo).toHaveValue('2,5');
   await page.locator('#mgManutentoreBlock').screenshot({ path: 'tests/.shots/manage-costi-google.png' });
