@@ -132,7 +132,7 @@ test('200 appunti più 20 del backup: la conferma dice quanti escono, e dopo una
   try {
     const page = await apri(app, shell, 'filo://security/security.html');
     const testo = await apriConferma(app, page, zipPath, 'appunti.zip');
-    expect(testo).toContain('Appunti copiati che non entrano: 20. L’elenco ne tiene 50, i più recenti.');
+    expect(testo).toContain('Appunti copiati che non entrano: 20. L’elenco ne tiene 200, i più recenti.');
     expect(testo).toContain('Fra questi, appunti che hai adesso: 20.');
     expect(testo).toContain('Di ciò che hai ora escono solo gli appunti copiati più vecchi');
     expect(testo).not.toContain('Nulla di ciò che hai ora viene cancellato');
