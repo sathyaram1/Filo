@@ -2,7 +2,7 @@
 // audioSchede.js). Logica pura: non legge il sistema e non lo comanda. Prove: tests/unit/audioElenco.test.mjs.
 'use strict';
 
-const { piega, scegliNome } = require('./nomiDetti');
+const { piega, scegliNome, CONTORNO } = require('./nomiDetti');
 const { SUONI_DI_SISTEMA } = require('./audioSistema');
 
 const NOME_SUONI = 'Suoni di sistema';
