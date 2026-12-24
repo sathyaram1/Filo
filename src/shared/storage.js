@@ -80,14 +80,29 @@
     return normalizza(res[STORAGE_KEYS.SETTINGS]);
   }
 
+  const grezze = async () => (await chrome.storage.local.get(STORAGE_KEYS.SETTINGS))[STORAGE_KEYS.SETTINGS];
+
+  // Impostazioni intere al posto di quelle salvate: ciò che è uguale alla partenza torna a seguirla (#3072).
   async function setSettings(settings) {
-    await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: settings });
+    const P = global.SN_PARTENZE;
+    const daScrivere = P && settings && typeof settings === 'object' ? P.daSalvare(null, P.diPartenza(), settings) : settings;
+    await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: daScrivere });
   }
 
-  async function updateSettings(partial) {
-    const current = await getSettings();
-    const merged = regole(deepMerge(current, partial));
-    await setSettings(merged);
+  // Il pezzo sopra le salvate, senza scrivere: `detti` e `partenza` come in SN_PARTENZE.daSalvare.
+  function conPezzo(salvate, partial, { detti = [], partenza = [] } = {}) {
+    const P = global.SN_PARTENZE;
+    const current = normalizza(salvate);
+    let merged = regole(deepMerge(current, P ? P.senzaSegni(partial) : partial));
+    if (!P) return { merged, daScrivere: merged };
+    const seguono = partenza.filter((p) => global.SN_ELENCO_IMPOSTAZIONI.aperta(p));
+    for (const p of seguono) merged = P.scrivi(merged, p, P.valore(p));
+    return { merged, daScrivere: P.daSalvare(salvate, current, merged, { detti, partenza: seguono }) };
+  }
+
+  async function updateSettings(partial, scelte) {
+    const { merged, daScrivere } = conPezzo(await grezze(), partial, scelte);
+    await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: daScrivere });
     return merged;
   }
 
