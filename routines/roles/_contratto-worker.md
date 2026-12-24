@@ -124,9 +124,11 @@ Non provare `npm install <pacchetto>` per vedere se passa.
   nota del manutentore. Col sì la aggiungi alla versione approvata; se il
   controllo dei permessi nega lo stesso, è un guasto (`guasto: permessi npm`).
 - **Chi verifica** tratta come rilievo una libreria entrata senza quel sì. **Il
-  controllo di sicurezza** le decisioni non le vede: la sua sola presenza nel
-  diff non è un motivo di fail, il codice che porta sì.
-- **Chi smista** la domanda la pubblica: la D-468 dice chi decide, non cosa.
+  controllo di sicurezza** le decisioni non le vede: una libreria nuova nel diff
+  la nomina nella nota, e da sola non è un motivo di fail; le altre sue regole
+  restano.
+- **Chi smista** non risponde a questa domanda col principio della D-468: dice
+  chi decide, non cosa. Se non è un doppione, la pubblica.
 
 ## I file si scrivono con Edit e Write
 
