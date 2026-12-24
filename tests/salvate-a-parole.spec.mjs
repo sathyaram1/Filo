@@ -214,7 +214,7 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
       { toolCalls: [{ id: 's2', name: 'CERCA_SALVATE', arguments: JSON.stringify({ cerca: 'carbonara', tolte: 'true' }) }] },
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p1', rimetti: true }) }] },
       { text: 'Rimessa.' },
-    ]);
+    ], { famiglie: Object.fromEntries([TOGLI, TOGLI_ANCHE, RIMETTI].map((m) => [m, ['scheda']])) });
     const page = await home(app);
     await chiedi(page, 'togli dalle pagine salvate quella del campeggio');
     // La riga sta nel diario e accanto al suo «Annulla».
