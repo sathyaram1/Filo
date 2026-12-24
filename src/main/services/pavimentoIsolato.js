@@ -89,8 +89,12 @@ async function oscuraTutto(valore, { thread = nelThread } = {}) {
   P.oscuraTutto(valore, (s) => { if (s) testi.add(s); return s; });
   if (!testi.size) return valore;
   const elenco = [...testi];
+  const parole = [...new Set(elenco.flatMap((s) => P.paroleDaRiconoscere(s)))];
+  let comuni = [];
+  if (parole.length) try { comuni = await require('./nomiComuni').comuni(parole); } catch (_) { comuni = []; }
+  P.imparaNomiComuni(comuni);
   let fuori = null;
-  try { fuori = await thread(elenco); } catch (_) { fuori = null; }
+  try { fuori = await thread(elenco, comuni); } catch (_) { fuori = null; }
   const buona = Array.isArray(fuori) && fuori.length === elenco.length && fuori.every((x) => x === null || typeof x === 'string');
   if (!buona) return P.oscuraTutto(valore, P.oscuraRicordata);
   const mappa = new Map();
