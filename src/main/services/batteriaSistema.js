@@ -100,7 +100,7 @@ namespace FiloFinestre {
       List<IntPtr> f = Di(processi, false);
       IntPtr esito;
       foreach (IntPtr h in f) {
-        if (SendMessageTimeout(h, 0x11, IntPtr.Zero, new IntPtr(1), 2, 1500, out esito) != IntPtr.Zero && esito == IntPtr.Zero) return false;
+        if (SendMessageTimeout(h, 0x11, IntPtr.Zero, new IntPtr(1), 2, 1500, out esito) == IntPtr.Zero || esito == IntPtr.Zero) return false;
       }
       foreach (IntPtr h in f) SendMessageTimeout(h, 0x16, new IntPtr(1), new IntPtr(1), 2, 1500, out esito);
       return f.Count > 0;
