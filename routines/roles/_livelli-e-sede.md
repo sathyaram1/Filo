@@ -28,6 +28,8 @@ Correzioni alla scala:
 - una modifica che introduce un **buco di sicurezza**, una **perdita di dati**
   o **Filo inutilizzabile** con un'azione normale vale 3, anche se non è
   peggio del problema che risolve;
+- una **libreria di altri** che il ramo aggiunge senza il sì dell'owner (D-468)
+  vale 3, senza `?`: si corregge togliendola, e se serve la chiede chi corregge;
 - una scelta **difficile da disfare** (dati degli utenti, formati salvati su
   disco) ferma il lavoro e va al manutentore: si scrive col `?!` (più sotto).
 
