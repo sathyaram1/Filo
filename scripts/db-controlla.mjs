@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import '../src/shared/manutenzioneRegole.js';
 import { FIRESTORE_V1, attesaVera, clienteGoogle } from './lib/google-api.mjs';
 import { leggiParole } from './lib/db-argomenti.mjs';
 import { cartellaConteggi, clienteFirestore, leggiConteggio, numero, tokenDaGcloud } from './conta-documenti.mjs';
