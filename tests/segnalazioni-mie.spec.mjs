@@ -1,5 +1,5 @@
 // «Le tue segnalazioni» (#986): chi manda una segnalazione la ritrova in Bacheca, con data e stato.
-// Dal punto di vista di chi la manda: compare «in partenza» e diventa «inviata» col numero sotto i suoi occhi,
+// Dal punto di vista di chi la manda: compare «in partenza» e diventa «in coda» col numero sotto i suoi occhi,
 // passa a «risolta» quando Filo fa l'annuncio all'avvio, resta dopo un riavvio, e una voce tolta non torna.
 // L'incognito non scrive e non vede l'elenco. La sola cosa finta è la rete (la submit e le schede pubbliche).
 
