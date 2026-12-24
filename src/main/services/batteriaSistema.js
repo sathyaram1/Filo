@@ -55,12 +55,66 @@ namespace FiloEnergia {
 }
 `;
 
+// Le finestre che l'utente vede come sue, dalla prima davanti. Senza titolo, o di un'altra finestra, non lo sono.
+// Esci è la domanda che Windows fa a un programma prima di un aggiornamento: chi non può risponde di no, e resta.
+const CS_FINESTRE = String.raw`using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+namespace FiloFinestre {
+  public static class Finestre {
+    delegate bool Visita(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cosa);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLength(IntPtr h);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint come, uint ms, out IntPtr esito);
+    static List<IntPtr> Di(int[] processi, bool viste) {
+      List<IntPtr> trovate = new List<IntPtr>();
+      EnumWindows(delegate(IntPtr h, IntPtr p) {
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        if (processi != null && Array.IndexOf(processi, (int)pid) < 0) return true;
+        if (!viste || (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && GetWindowTextLength(h) > 0)) trovate.Add(h);
+        return true;
+      }, IntPtr.Zero);
+      return trovate;
+    }
+    public static string[] Elenco() {
+      List<string> righe = new List<string>();
+      foreach (IntPtr h in Di(null, true)) {
+        uint pid;
+        GetWindowThreadProcessId(h, out pid);
+        righe.Add(h.ToInt64().ToString() + ":" + pid.ToString());
+      }
+      return righe.ToArray();
+    }
+    public static int Quante(int[] processi) { return Di(processi, true).Count; }
+    public static int Chiudi(int[] processi) {
+      List<IntPtr> f = Di(processi, true);
+      foreach (IntPtr h in f) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero);
+      return f.Count;
+    }
+    public static bool Esci(int[] processi) {
+      List<IntPtr> f = Di(processi, false);
+      IntPtr esito;
+      foreach (IntPtr h in f) {
+        if (SendMessageTimeout(h, 0x11, IntPtr.Zero, new IntPtr(1), 2, 1500, out esito) != IntPtr.Zero && esito == IntPtr.Zero) return false;
+      }
+      foreach (IntPtr h in f) SendMessageTimeout(h, 0x16, new IntPtr(1), new IntPtr(1), 2, 1500, out esito);
+      return f.Count > 0;
+    }
+  }
+}
+`;
+
 function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
   return {
     win32: {
       // Tempi di processore e di grafica cumulati dall'avvio di ogni processo: la velocità la fa la differenza fra due
       // letture, senza aspettare qui dentro.
-      'bat-misura': PS_INIZIO + String.raw`$gpu = @{}
+      'bat-misura': PS_INIZIO + psCompila(CS_FINESTRE) + String.raw`$gpu = @{}
 $conGpu = '0'
 try {
   foreach ($g in @(Get-CimInstance -ClassName Win32_PerfRawData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop)) {
