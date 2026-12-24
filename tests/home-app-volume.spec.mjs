@@ -125,6 +125,7 @@ test('#2406 il clic sulla voce Volume dà la colonna all\'app: uscite, chi suona
   const livello = () => riga(page, 'interno').locator('.dash-vol-livello > span').evaluate((n) => Number((n.style.transform.match(/scaleX\(([\d.]+)\)/) || [])[1] || 0));
   await expect.poll(livello, { timeout: 8_000, intervals: [60] }).toBeGreaterThan(0.2);
 
+  await page.mouse.move(640, 400);
   for (const t of ['light', 'dark']) {
     await page.evaluate((x) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: x } }), t);
     await expect(page.locator('html')).toHaveAttribute('data-sn-theme', t);
