@@ -183,7 +183,9 @@ function configureFromSettings(settings) {
   acceso = attivo(settings);
   if (acceso && !era) {
     // Chi lo riaccende vuole riprovare adesso: è l'uscita da due falsi allarmi, senza aspettare le regole nuove.
-    if (spentoPerTutte()) { dimenticaRotture(); salvaCache(); } else dimenticaRotture();
+    const suDisco = spentoPerTutte();
+    dimenticaRotture();
+    if (suDisco) salvaCache();
     offri();
   }
   if (inTest() || !acceso || era) return;
