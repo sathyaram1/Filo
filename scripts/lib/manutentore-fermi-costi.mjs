@@ -117,7 +117,7 @@ const MOTIVI_STIMA = Object.freeze({
 function righeStimaGoogle(s) {
   if (!s || typeof s !== 'object') return [`Stima del conto Google: ${TRATTINO} (il server non la dà ancora).`];
   const t = s.trenta || {};
-  const conta = (n) => (Number.isFinite(n) ? n.toLocaleString('it-IT') : TRATTINO);
+  const conta = (n) => (Number.isFinite(n) ? n.toLocaleString('it-IT', { useGrouping: true }) : TRATTINO);
   const care = (Array.isArray(s.piuCare) ? s.piuCare : []).map((f) => `${pulito(f && f.nome, 80)} ${soldi(f && f.euro, 'EUR')}`);
   return [
     `Stima del conto Google (${pulito(s.giorno || TRATTINO, 10)}): ${soldi(s.euro, 'EUR')}; ultimi 30 giorni ${soldi(t.euro, 'EUR')} (${conta(t.giorni)} misurati); soglia dell'owner ${s.soglia ? `${soldi(s.soglia, 'EUR')} al giorno` : 'nessuna'}.`,
