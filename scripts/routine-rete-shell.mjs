@@ -601,7 +601,8 @@ function programmaDi(cmd) {
 
 /**
  * Come il comando tratta il testo che riceve, o null se non si sa: `args` gli argomenti da coprire, `stdin` se lo è anche
- * l'ingresso, `mai` se gli argomenti non escono da nessuna parte, `senzaIndirizzi` se un indirizzo lì è solo testo. PURA.
+ * l'ingresso, `mai` gli argomenti che non escono da nessuna parte, `senzaIndirizzi` se un indirizzo lì è solo testo,
+ * `scarica` se è uno script che potrebbe aprire gli indirizzi che riceve. PURA.
  */
 function trattamento(cmd) {
   const { nome, args, xargs, vuoto } = programmaDi(cmd);
