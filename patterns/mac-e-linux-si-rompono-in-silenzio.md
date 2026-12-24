@@ -9,7 +9,8 @@ quando si rompono, lo fanno in silenzio e la notizia arriva settimane dopo, da u
 Quindi le regole valgono **mentre scrivi**, non a un controllo finale che non esiste. Le
 sentinelle sempre accese sono `tests/unit/macSupport.test.mjs` e
 `tests/unit/linuxSupport.test.mjs`: una regola nuova per una delle due piattaforme si
-aggiunge lì.
+aggiunge lì. Le ricette dei pacchetti si toccano solo sapendo perché sono fatte così: i
+perché stanno qui, piattaforma per piattaforma.
 
 ## Mac
 
