@@ -176,7 +176,6 @@ module.exports = function register(on, ctx) {
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
     try {
       const { dialog } = require('electron');
-      const fsp = require('node:fs/promises');
       const path = require('node:path');
       const { readExportZip } = require('../exportData');
 
