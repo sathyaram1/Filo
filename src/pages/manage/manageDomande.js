@@ -1396,9 +1396,9 @@
   }
 
   async function consiglioUna(id) {
-    // Col testo scritto il consiglio è una scelta come le altre: le parole partono con lei.
+    // Col testo scritto, o già in attesa, il consiglio è una scelta come le altre: le parole partono con lei.
     const d = trova(id);
-    if (((bozze.get(id) || '').trim() || allegati.di(id).length) && d && d.consiglio) return rispondi(id, d.consiglio.opzione);
+    if (((bozze.get(id) || '').trim() || allegati.di(id).length || (inAttesa.voce(id) || {}).testo) && d && d.consiglio) return rispondi(id, d.consiglio.opzione);
     if (inCorso.has(id)) return;
     inCorso.add(id);
     avvisi.set(id, { testo: 'Applico il consiglio…', tipo: '' });
