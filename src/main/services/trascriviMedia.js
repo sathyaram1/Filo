@@ -531,6 +531,7 @@ async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], in
     trascritto: url, durata: r.secondi ? durata(r.secondi) : '-', pezzi: r.pezzi, fonte: r.da,
     ...(r.fonte ? { sottotitoli: r.fonte } : {}),
     ...(r.media ? { media: r.media } : {}),
+    ...(r.vocale ? { vocale: { ...r.vocale, chiesto: quale } } : {}),
     trascrizione: tratto || '',
     ...(r.testo ? {} : { nota: 'Nell\'audio non si sente parlato.' }),
     ...(seguito !== null ? { seguito, nota: `Il testo continua: richiama con da: ${seguito}.` } : {}),
