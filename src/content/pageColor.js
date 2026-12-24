@@ -1,6 +1,6 @@
-// Colore della tab: campiona il colore della cima pagina (§1.1) e il colore identità del
-// sito (§1.2: theme-color → manifest → favicon), e li manda al main.
-// A tingere le tab è la shell. Caricato prima di content.js.
+// Colori letti dalla pagina: quello della cima (§1.1) e quello d'identità del sito (§1.2: theme-color → manifest →
+// favicon), mandati al main per la tab che la shell tinge, e quello sotto un elemento (coloreSotto).
+// Caricato prima di content.js.
 
 (function (global) {
   'use strict';
