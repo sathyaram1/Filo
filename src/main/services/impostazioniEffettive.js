@@ -544,7 +544,9 @@ function senzaRaccolti(parziale) {
 // `ripristino`: le pagine aperte scartano quello che avevano scritto e non ancora spedito (#1343.8).
 // `scelta`: l'ha cambiata l'utente (una pagina di impostazioni, la chat). L'incognito non ricorda le visite, non le
 // scelte (#590.13): da lì va anche sul disco, senza i campi raccolti navigando.
-async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false } = {}) {
+// `detti`, `partenza`: le voci scelte per nome e quelle che tornano a seguire la partenza (src/shared/partenze.js).
+async function applySettingsUpdate(partial, { mentreScrive = false, ripristino = false, scelta = false, detti = [], partenza = [] } = {}) {
+  const scelte = { detti, partenza };
   // Gli override dei token estetici finiscono dentro <style> iniettati in
   // tutte le superfici (incluse pagine web esterne): qui, nel choke point
   // delle scritture, teniamo solo i valori che passano la whitelist per tipo.
