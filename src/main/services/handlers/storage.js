@@ -123,11 +123,12 @@ module.exports = function register(on, ctx) {
     // `chiavi: true` (#905). Solo dalle pagine interne: una pagina web non deve poter innescare un dump dei dati utente
     // né aprire un file dialog.
     if (!isFilo(origin)) return { ok: false, error: 'forbidden' };
+    const { esportaInUnFile, troppoGrande } = require('../esportazione');
     try {
-      return await require('../esportazione').esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
+      return await esportaInUnFile({ win: winOf(sender), chiavi: !!msg && msg.chiavi === true });
     } catch (e) {
       console.error('[Filo export] fallito:', e);
-      return { ok: false, error: String(e?.message || e) };
+      return { ok: false, error: troppoGrande(e) ? 'too_big' : String(e?.message || e) };
     }
   });
 
