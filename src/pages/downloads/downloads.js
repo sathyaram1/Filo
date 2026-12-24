@@ -239,7 +239,7 @@
     return legaRiga(r, window.SN_AZIONI_SCARICAMENTO.tasto(r, { rinominabile })).map((v) => [v.label, v.fn, v.verbo]);
   }
 
-  function openCtxMenu(x, y, r) {
+  function openCtxMenu(x, y, r, elemento) {
     closeCtxMenu();
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = window.SN_MENU_ICONS;
