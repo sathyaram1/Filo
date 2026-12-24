@@ -983,6 +983,7 @@ const api = {
   estraiInDisparte,
   trovaScheda,
   pericoloso,
+  sospettoDi,
   normalizzaUrl,
   chiaveConfronto,
   porzione,
