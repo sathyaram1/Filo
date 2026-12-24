@@ -304,7 +304,8 @@ async function scambia(v) {
   };
   if (!finita) racconta();
   F.push(['posata', performance.now()]);
-  await entro(disegnata, PRIMO_DISEGNO_MS);
+  const R = await entro(disegnata, PRIMO_DISEGNO_MS); const off = performance.now() - Date.now();
+  if (R) F.push(['js', R[1] + off], ['raf1', R[2] + off], ['raf2', R[3] + off]);
   F.push(['disegnata', performance.now()]);
   congeda(tm, vecchia);
   if (finita) racconta();
