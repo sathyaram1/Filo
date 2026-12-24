@@ -1,7 +1,7 @@
 // I rossi della suite completa per il lavoro settimanale (#2501): quale prova è rossa adesso, da quale corsa, e quali
 // sono instabili. Logica pura sulle righe del registro che scrive scripts/suite-verdict.mjs. Prove: tests/unit/rossiSuite.test.mjs.
 
-import { SEGNO_REGISTRO } from '../suite-verdict.mjs';
+import { SEGNO_REGISTRO, dellaSuite } from '../suite-verdict.mjs';
 
 /** Le righe di una corsa che non arriva in fondo: dicono la corsa, non una prova. */
 const RIGA_DI_CORSA = /^parte \d+ di \d+ della suite senza esito|^la suite ha passato il suo tetto di tempo/;
