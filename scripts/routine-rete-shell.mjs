@@ -233,6 +233,14 @@ class Lettore {
     }
   }
 
+  ignoto() { this.comandi.push({ parole: [{ testo: '', grezzo: '', letterale: false, regioni: [] }], stdin: [], file: false, assegna: false }); }
+
+  /** Una barra rovescia col carattere che protegge. Prima di un a capo bash le toglie tutte e due e ricuce i pezzi. */
+  protetto() {
+    if (this.s[this.i + 1] === '\n') this.ignoto();
+    this.i += 2;
+  }
+
   commento() {
     const a = this.s.indexOf('\n', this.i);
     const fine = a < 0 ? this.s.length : a;
