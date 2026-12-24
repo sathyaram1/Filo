@@ -213,3 +213,17 @@ Conferma sui due gesti (corse 51458177537 e 51458181125, Windows, 64 ripetizioni
 | sidebar-filo-action, modulo di conferma | 0 su 5 | 5 su 5 | gancio delle prove, che ora aspetta |
 
 Fra le instabili, `domande-dai-siti` 551: 1 rossa su 5 su main, 4 su 5 qui. Il sito arrivato riceveva il clic dato alla pagina di prima. Misurato con lo schermo letto ogni 2 ms: per circa 50 ms Chromium dà già i clic al documento nuovo con quello vecchio a schermo, su main come qui (1 caso contro 2). Le pagine ora arrivano circa 130 ms prima e ci si cade più spesso. Corretto: finché non ha disegnato, un sito non può rivendicare il clic. 20 su 20.
+
+## Il primo avvio si misurava male (24/12)
+
+Lo stesso commit contro sé stesso (51487869759 e 51487867189, 32 ripetizioni per lato): 1100 contro 824 e 1104 contro 852, sempre a sfavore del lato in prova. Avvio di ogni giorno e impostazioni: pari.
+
+Causa: Filo scrive il codice compilato 5 s dopo l'avvio, e il banco chiudeva il profilo di partenza intorno a quel momento. Un lato poteva averlo e l'altro no, e chi lo aveva misurava un avvio di ogni giorno.
+
+**Non valgono i numeri del primo avvio presi finora con `--contro`**, compreso 1340 → 911 della corsa 51447804033 e il 839 → 1132 per cui era stato scartato anche il passo 53 (che resta scartato: non guadagnava niente dove doveva). Gli altri scenari restano validi.
+
+Corretto in 58202e0446: nessuno dei due lati parte col codice compilato, com'è dopo un aggiornamento, e il banco si ferma se lo trova.
+
+| N | Area | Idea | Prima | Dopo | Esito |
+|---|---|---|---|---|---|
+| 54 | Primo avvio | La copia compilata del codice viaggia nel pacchetto (`claude/velocita-compilata`). Costo: 3 MB in più da scaricare e 6,5 s in più quando si prepara. Mac escluso: il pacchetto universale fonde due copie che devono coincidere | | | in misura |
