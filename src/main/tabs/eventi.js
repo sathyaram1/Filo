@@ -127,6 +127,7 @@ class EventiSchede {
     this._registraPermessoRichieste(tab);
     try { wc.once('destroyed', () => this.visite.chiusa(wc)); } catch (_) {}
     this._seguiPercorso(tab, wc);
+    PaginaPrecostruita.seguiScheda(this, tab, wc);
     const update = (patch) => {
       Object.assign(tab, patch);
       this._broadcast();
