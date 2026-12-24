@@ -55,14 +55,18 @@
       if (!m || m.role !== 'user' || m.daModello) continue;
       const quante = Math.max(0, Math.floor(Number(m.images) || 0));
       const urls = quante && typeof fotoDi === 'function' ? (fotoDi(m) || []) : [];
-      const numeri = [];
+      const sue = [];
       for (let i = 0; i < quante; i++) {
         n += 1;
         const u = urls[i];
-        if (typeof u === 'string' && /^data:image\//i.test(u)) { immagini.push({ numero: n, dataUrl: u }); numeri.push(n); }
+        if (typeof u === 'string' && /^data:image\//i.test(u)) sue.push({ numero: n, dataUrl: u });
       }
-      const letto = coda().separaFile(m.text, numeri.length);
-      for (const p of letto.foto) foto.push({ percorso: p, numeri });
+      immagini.push(...sue);
+      const letto = coda().separaFile(m.text, sue.length);
+      // Con un'immagine del messaggio persa dalla memoria l'ordine non dice più niente: nessuna candidata.
+      const intere = sue.length === quante;
+      const incollate = sue.length - letto.foto.length;
+      letto.foto.forEach((p, i) => foto.push({ percorso: p, candidate: intere ? sue.slice(i, i + incollate + 1) : [] }));
       for (const p of [...letto.file, ...letto.foto]) if (!file.includes(p)) file.push(p);
     }
     return { immagini, file, foto };
