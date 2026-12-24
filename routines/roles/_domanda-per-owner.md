@@ -81,7 +81,7 @@ di un rilievo, quella di chi verifica, `blocca` non lo porta: il lavoro lo
 fermano il livello e il segno del rilievo, e la critica col campo non parte.
 
 L'owner non legge il codice. Prima di mandare una domanda applica
-`.claude/skills/unslop/SKILL.md` a titolo, contesto, problema, opzioni (testo,
+`.claude/skills/chiaro/SKILL.md` a titolo, contesto, problema, opzioni (testo,
 pro, contro) e consiglio, e controlla che:
 
 - non ci siano nomi di file, funzioni, rami, commit o comandi;
