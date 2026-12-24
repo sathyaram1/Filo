@@ -191,10 +191,11 @@
     // Oltre il tetto i commenti si contano soltanto: il modello saprà quanti ne restano fuori, senza portarli nel messaggio.
     let altri = 0;
     let caratteri = 0;
-    const aggiungi = (c) => {
+    const aggiungi = (c, el) => {
       const testo = pulito(c.testo, MAX_TESTO + 1);
       if (!testo) return;
-      if (caratteri > TETTO_CARATTERI || commenti.length >= MAX_COMMENTI) { altri++; return; }
+      if (suNodo) suNodo(el);
+      if (caratteri > tetto || commenti.length >= massimo) { altri++; return; }
       caratteri += testo.length + 40;
       commenti.push({ ...c, testo });
     };
