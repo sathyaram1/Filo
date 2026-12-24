@@ -136,8 +136,18 @@
   }
 
   const CARTELLE_MAX = 8;
-  function porteAperte(testo, c, prof = 0) {
-    if (prof > 8) return 'ignoto';
+  // Il giudizio gira prima di chiedere all'utente e tiene fermo Filo: una riga che chiede più passi di così (un passo, un
+  // comando letto da una cartella) vale un posto che non si sa. `lavoro` è uno per tutta la riga, sostituzioni comprese.
+  const PASSI_MAX = 3000;
+  const nuovoLavoro = () => ({ passi: PASSI_MAX, letti: new Map() });
+  function porteAperte(testo, c, lavoro, prof = 0) {
+    if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
+    const chiave = `${P.chiaveCwd(c)}\n${testo}`;
+    if (!lavoro.letti.has(chiave)) lavoro.letti.set(chiave, leggiRiga(testo, c, lavoro, prof));
+    return lavoro.letti.get(chiave);
+  }
+
+  function leggiRiga(testo, c, lavoro, prof) {
     const { comandi, interni } = comandiDi(testo, c);
     // Finché nel suo gruppo ci sono solo `&&`, quello che segue un `cd` parte solo se il `cd` è riuscito.
     const soloE = (k) => {
