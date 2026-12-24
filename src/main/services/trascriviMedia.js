@@ -426,12 +426,13 @@ async function byteDellIndirizzo(url, schede, analizza, { quale = 0, sorgenteNot
   const controlla = () => require('./chiamateModello').controllaTrascrizione();
   const aperta = schedaConIndirizzo(url, schede);
   // Una scheda che risponde senza media si tratta come l'indirizzo: forse è un file servito da una pagina che lo mostra.
-  let senzaMedia = NON_MEDIA;
+  let perso = false;
+  const niente = (e) => ({ esito: perso ? VOCALE_PERSO(url) : e });
   if (aperta) {
     const { wc } = aperta;
     let r = await vocaleDellaScheda(wc, quale);
     if (r && r.mancano) return { esito: VOCALE_MANCANTE(quale, r.totale) };
-    if (r && r.perso) { senzaMedia = VOCALE_PERSO; r = null; }
+    if (r && r.perso) { await controlla(); perso = true; r = null; }
     if (!r) {
       try { r = await entro(wc.executeJavaScriptInIsolatedWorld(1837, [{ code: CODICE_SCHEDA }]), 120000, 'La pagina non ha dato l\'audio in tempo.'); } catch (_) { r = null; }
     }
