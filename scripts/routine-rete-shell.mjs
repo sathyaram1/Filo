@@ -100,11 +100,12 @@ const USCITE_INNOCUE = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 
 const dubbio = (cosa) => { throw new Error(cosa); };
 // Il contesto di una sostituzione: la sua uscita va dove dice chi la contiene, anche in una variabile.
-const sotto = (ctx) => ({ composto: true, assegna: !!ctx.assegna });
+const sotto = (ctx) => ({ assegna: !!ctx.assegna });
 
 /**
  * Legge un comando di bash in comandi semplici, ognuno con le parole, i pezzi di testo (`regioni`: virgolette, heredoc)
- * e dove finisce la sua uscita. Una forma che non capisce lancia: chi chiama conta come rete.
+ * e dove finisce la sua uscita. Una forma che non capisce lancia: chi chiama conta come rete. Una che capisce ma che può
+ * rieseguire un testo aggiunge un comando IGNOTO, e accanto a un ignoto non si copre niente.
  */
 class Lettore {
   constructor(s) {
