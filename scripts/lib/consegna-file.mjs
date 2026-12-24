@@ -181,7 +181,7 @@ export function scaricaPayload(payload, { root, base, sempre = [], max = PAYLOAD
     }
     if (!p || p.len < PEZZO_MIN) break;
     const nome = p.percorso.join('.');
-    const testo = json ? JSON.stringify(p.nodo[p.chiave], null, 2) : p.nodo[p.chiave];
+    const testo = json ? jsonPerFile(p.nodo[p.chiave]) : p.nodo[p.chiave];
     const f = scrivi(nome, testo);
     p.nodo[p.chiave] = `[nel file ${f}, ${testo.length} caratteri${json ? ' di JSON' : ''}: leggilo per intero, è il contenuto di questo campo]`;
     out.fileEsterni = { ...(out.fileEsterni || {}), [nome]: f };
