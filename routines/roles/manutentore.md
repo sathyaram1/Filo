@@ -279,8 +279,8 @@ e ogni cambio il server lo scrive da sé nel recap del giorno.
 con le indicazioni dell'owner, il registro delle decisioni, la spesa della settimana per account. Decidi N e i giri di
 lettura da lanciare (sopra, «La fila»); le schede non le rileggi: le scrive l'agente che legge. Un passo che solo l'owner
 può fare, scritto nel testo o nelle note di un feedback (un segreto, un'impostazione di GitHub o di Firebase, una
-modifica dal suo PC), lo trasformi in un «da fare» (`npm run manutentore -- domanda`, con `"tipo": "da_fare"` e il
-lavoro per numero, `"feedbackId": "#N"`; la forma sta in SPEC-DOMANDE § 3.1): lì lo vede, nel testo no. Poi il recap
+modifica dal suo PC), lo trasformi in un «da fare» (`npm run manutentore -- domanda`, con `"tipo": "da_fare"`, la guida in
+`passi`, un passo per riga col link di ogni pagina da aprire, e il lavoro per numero, `"feedbackId": "#N"`; la forma sta in SPEC-DOMANDE § 3.1): lì lo vede, nel testo no. Poi il recap
 del giorno prima.
 
 **Fra una decisione e l'altra non resti sveglio: ti fai svegliare.** Ogni accensione è una sessione nuova col contesto
