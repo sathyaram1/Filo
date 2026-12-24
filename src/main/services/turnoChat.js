@@ -1481,7 +1481,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const segnalazioneFermata = renderedActions.map((x) => x && x._output && x._output.inArrivo).find(Boolean) || null;
   const inArrivo = internal || sitoOsservato || rifiuto.rifiuto || nonDisponibile || senzaRisposta ? null : await NovitaInArrivo.perLaRisposta({
     testo: textReply === '(vuoto)' ? '' : textReply, richiesta: userMessage, fermata: segnalazioneFermata,
-    mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage),
+    mancanza: globalThis.SN_AUTO_FEEDBACK.ammetteMancanza(textReply, userMessage, { segnale }),
   }).catch(() => null);
   if (inArrivo) textReply = inArrivo.testo;
   let proposal = internal || sitoOsservato || rifiuto.rifiuto || inArrivo
