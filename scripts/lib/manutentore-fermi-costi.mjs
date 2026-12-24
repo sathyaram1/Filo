@@ -187,7 +187,8 @@ export function righeInterventi(r) {
     const si = (v) => (v === null ? TRATTINO : v ? 'sì' : 'no');
     for (const d of risposte) {
       righe.push(`- ${d.id || TRATTINO} ${d.tipo === 'da_fare' ? 'da fare' : 'domanda'} su ${d.numero ? `#${d.numero}` : TRATTINO}, azione ${d.azione || TRATTINO}, da ${d.da || TRATTINO}, il ${giorno(d.il)}`
-        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`);
+        + `; origine ${d.origine ? NOMI_ORIGINE[d.origine] : TRATTINO}, aperta da ${d.ruolo || TRATTINO}, consigliata ${si(d.consigliata)}, principi già nel registro ${d.principi ?? TRATTINO}`
+        + `${d.versoOwner && d.versoOwner.length ? `, arrivata a lui perché: ${d.versoOwner.map((v) => VERSO_OWNER[v]).join(', ')}` : ''}`);
     }
   }
   if (appr.length) righe.push(`Approvazioni di fusione date da lui: ${appr.map((a) => `#${pulito(a.numero)} (${giorno(a.il)})`).join(', ')}`);
