@@ -5,9 +5,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { execFileSync, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import '../../src/shared/feedbackThread.js';
+import { CARTELLA, ENV_FILE, FP_RE, cartellaBiglietti, leggiFile, radiceCondivisa, radiceRepo } from './biglietto-file.mjs';
 import { MOTIVO_IN_PROVA, serverVeroInProva } from './server-vero-in-prova.mjs';
 import { madreDellaConversazione } from './biforcazione.mjs';
 
