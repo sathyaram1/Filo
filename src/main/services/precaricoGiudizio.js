@@ -15,8 +15,7 @@ const LIMITI = Object.freeze({
   RICORDATI: 30000,
   // Un modello che non risponde non tiene ferma la pagina.
   ATTESA_MS: 20000,
-  // Senza modello configurato, o senza crediti, ogni chiamata fallirebbe uguale: si riprova dopo questa pausa.
-  PAUSA_GUASTO_MS: 10 * 60 * 1000,
+  PAUSA_GUASTO_MS,
 });
 const CHIAVE = 'sn_precarico_giudizi';
 const PAGINA = 'p';
