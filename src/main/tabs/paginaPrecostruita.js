@@ -170,7 +170,6 @@ function segui(v) {
     if (!v.partita) return;
     if (codice >= 400) { scarta('errore', v); return; }
     v.arrivata = true;
-    nate.get(wc).viste.add(origineDi(dove));
     tm._zoomDelSito(wc, ospiteDelSito(dove));
     if (v.attesa) scambia(v);
   });
