@@ -288,8 +288,8 @@ async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCAD
   return turno(() => {
     let t;
     return Promise.race([
-      apriELeggi(E, url),
-      new Promise((ok) => { t = setTimeout(() => ok({ ok: false, url, errore: 'tempo', dettaglio: 'il sito non ha risposto in tempo' }), SCADENZA_MS); }),
+      apriELeggi(E, url, { lavoro, senzaAccessi }),
+      new Promise((ok) => { t = setTimeout(() => ok({ ok: false, url, errore: 'tempo', dettaglio: 'il sito non ha risposto in tempo' }), scadenza); }),
     ]).finally(() => clearTimeout(t));
   });
 }
