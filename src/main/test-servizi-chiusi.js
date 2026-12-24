@@ -98,6 +98,7 @@ function chiudiServiziNeiTest({
   app = app || require('electron').app;
   cookies = cookies || require('./services/cookies');
   chiudiFetch(globalThis, avvisa);
+  chiudiFetch(globalThis, avvisa, require('./services/safe-fetch')._dip, 'trasporto');
   cookies.chiudiHost(hostChiuso);
   app.on('session-created', (ses) => { cookies.ensureRequestHook(ses); });
   app.whenReady().then(() => {
