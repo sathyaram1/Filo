@@ -288,5 +288,33 @@
   }
   let identitaPartita = false;
 
-  global.SN_PAGE_COLOR = { startTabColorSampler, reportTabIdentityColor, identitaPartita: () => identitaPartita };
+  // Il colore che la pagina mostra sotto un elemento ('rgb(r, g, b)'), coi fondi semitrasparenti mescolati a quelli sotto;
+  // `fuori` lascia fuori il fondo dell'elemento stesso. Un componente chiuso continua nel suo ospite.
+  function coloreSotto(el, { fuori = false } = {}) {
+    const su = (n) => n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
+    const strati = [];
+    const primo = el && el.nodeType === 1 ? el : null;
+    for (let n = fuori && primo ? su(primo) : primo; n && n.nodeType === 1; n = su(n)) {
+      let c = null;
+      try { c = /rgba?\(([^)]+)\)/.exec(getComputedStyle(n).backgroundColor); } catch (_) { c = null; }
+      const v = c ? c[1].split(/[\s,/]+/).filter(Boolean).map(Number) : [];
+      const alfa = v.length >= 4 ? v[3] : 1;
+      if (v.length < 3 || !(alfa > 0)) continue;
+      strati.push({ rgb: v.slice(0, 3), alfa });
+      if (alfa >= 0.99) break;
+    }
+    let rgb = fondoDellaPagina();
+    for (const { rgb: s, alfa } of strati.reverse()) rgb = rgb.map((x, j) => x * (1 - alfa) + s[j] * alfa);
+    return `rgb(${rgb.map((x) => Math.round(Math.min(255, Math.max(0, x)))).join(', ')})`;
+  }
+  // Una pagina che si dichiara scura senza dare un fondo è scura, non bianca.
+  function fondoDellaPagina() {
+    try {
+      const s = getComputedStyle(document.documentElement).colorScheme || '';
+      const scuro = /dark/.test(s) && (!/light/.test(s) || matchMedia('(prefers-color-scheme: dark)').matches);
+      return scuro ? [18, 18, 18] : [255, 255, 255];
+    } catch (_) { return [255, 255, 255]; }
+  }
+
+  global.SN_PAGE_COLOR = { startTabColorSampler, reportTabIdentityColor, identitaPartita: () => identitaPartita, coloreSotto };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
