@@ -1,5 +1,6 @@
 // Gestione → Automazioni, le pause in corso (#996): senza tetto giornaliero è la pausa dopo un'accensione rifiutata
-// a fermare un account o una routine server (una per account, #1426), e qui se ne legge il motivo. Il server è finto (risposte del main).
+// a fermare un account o una routine server (una per account, #1426), e qui se ne legge il motivo e la si toglie (#2560).
+// Il server è finto (risposte del main).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
