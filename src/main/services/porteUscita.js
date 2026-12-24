@@ -655,9 +655,10 @@ async function primaVoltaDelTerminale() {
 // #874 — l'azione della chat nella forma che capiscono i tasti della home: il tipo dice cosa, il resto passa.
 // L'indirizzo Bluetooth no: vale solo per i tasti di Filo, e a scriverlo qui sarebbe il modello, che sceglie un
 // dispositivo mentre la conferma ne nomina un altro (#2394.1). Nemmeno la password di una rete (#2400): si scrive solo
-// nell'app Wi-Fi, mai nella chat che il modello legge.
+// nell'app Wi-Fi, mai nella chat che il modello legge. Lo stesso per gli id e i valori di passaggio dei tasti dell'app
+// Volume (#2406): il modello scriverebbe un nome nella riga e ne comanderebbe un altro, o resterebbe fuori dal filo.
 function richiestaDiSistema(type, action) {
-  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, ...resto } = action || {};
+  const { _richiestaSistema, _nomeSistema, _nomeMostrato, _indirizzoSistema, indirizzo, password, idProgramma, idUscita, idMicrofono, intanto, ...resto } = action || {};
   return { ...resto, cosa: type === 'VOLUME' ? 'volume' : type === 'WIFI' ? 'wifi' : 'bluetooth' };
 }
 
