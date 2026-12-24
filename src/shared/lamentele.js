@@ -147,6 +147,7 @@
       // «Non va lo zoom», «si è rotto lo zoom».
       const invertito = /^(?:(?:mai|piu|proprio|affatto|per niente|ancora|bene)\s+)*((?:(?:il|lo|la|i|gli|le)\s|l').*)$/.exec(dopo);
       if (invertito) soggetti.push({ testo: invertito[1] });
+      if (FILO_STESSO_RE.test(sua)) soggetti.push({ testo: 'filo' });
       // «Ho provato lo zoom, non funziona».
       if (!soggetti.length) {
         const detta = [...prima.map(senzaRiparare), ...davanti].reverse().slice(0, 3).find((c) => parole(c).length);
