@@ -340,7 +340,7 @@
     const sopra = mano > sezioni().indexOf(s);
     for (const [id, riga] of [...s.nodi]) {
       const via = !voci.some((x) => x.id === id);
-      if (via && !ferma && !riga.el.contains(document.activeElement)) { riga.el.remove(); s.nodi.delete(id); continue; }
+      if (via && !ferma && !riga.el.matches(':focus-visible, :has(:focus-visible)')) { riga.el.remove(); s.nodi.delete(id); continue; }
       riga.sparita = via;
       riga.el.classList.toggle('dash-vol-sparita', via);
       if (via) riga.el.classList.remove('dash-sis-attuale');
