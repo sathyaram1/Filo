@@ -350,7 +350,7 @@ class Lettore {
     const m = /^(?:>>|>\||>&|<>|<&|>|<)/.exec(this.s.slice(this.i, this.i + 2))[0];
     this.i += m.length;
     if (m === '>&' || m === '<&') {
-      const d = /^(?:\d+-?|-)(?=[\s;&|<>()]|$)/.exec(this.s.slice(this.i, this.i + 12));
+      const d = /^(?:\d+-?|-)(?=[ \t\n;&|<>()]|$)/.exec(this.s.slice(this.i, this.i + 12));
       if (d) { this.i += d[0].length; return; }
     }
     if (m === '<') {
