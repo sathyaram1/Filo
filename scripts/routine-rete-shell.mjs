@@ -212,8 +212,12 @@ class Lettore {
       }
       if (c === '<' || c === '>') {
         if (s[this.i + 1] === '(') {
+          // Attaccata ad altro testo, per bash è una parola sola con lui: qui sarebbero due.
+          const sola = (x) => !x || ' \t\n;&|()'.includes(x);
+          if (!sola(s[this.i - 1])) this.ignoto();
           this.i += 2;
           dentro(() => this.lista(')', sotto(ctx)));
+          if (!sola(s[this.i])) this.ignoto();
           cmd.parole.push({ testo: '', letterale: false, regioni: [] });
         } else if (s.startsWith('<<<', this.i)) {
           this.i += 3;
