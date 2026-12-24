@@ -276,9 +276,9 @@ function richiestaAgente(riga) {
   if (!m) return null;
   const s = m[1];
   let x;
-  if ((x = /Confirm passkey\s+(\d{1,6})/i.exec(s))) return { tipo: 'ConfirmPinMatch', pin: x[1].padStart(6, '0') };
-  if (/Enter (PIN code|passkey)/i.test(s)) return { tipo: 'ProvidePin', pin: '' };
-  if ((x = /(?:Passkey|PIN code):\s*(\S{1,16})/i.exec(s))) return { tipo: 'DisplayPin', pin: x[1] };
+  if ((x = /Confirm passkey\s+(\d{1,6})/i.exec(s))) return { tipo: CODICE_BT.CONFERMA, pin: x[1].padStart(6, '0') };
+  if (/Enter (PIN code|passkey)/i.test(s)) return { tipo: CODICE_BT.SCRIVI, pin: '' };
+  if ((x = /(?:Passkey|PIN code):\s*(\S{1,16})/i.exec(s))) return { tipo: CODICE_BT.MOSTRA, pin: x[1] };
   if (/Authorize service|Accept pairing/i.test(s)) return { tipo: 'ConfirmOnly', pin: '' };
   return null;
 }
