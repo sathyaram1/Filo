@@ -128,7 +128,6 @@
     ['interrompi lettura', 'Ferma la lettura ad alta voce.'],
     ['metti nel «+»', 'Porta l\'icona fra quelle che servono di rado, dietro il «+».'],
     ['mostra originale', 'Rimette la pagina nella sua lingua.'],
-    ['nessuna azione', 'Lascia le cose come stanno.'],
     ['non aspettare più', 'Smette di aspettare: si va avanti subito.'],
     ['non rispondere', 'Toglie la citazione: quello che scrivi non risponde più a lei.'],
     ['non scaricare', 'Lascia perdere questo file: non arriva sul computer.'],
