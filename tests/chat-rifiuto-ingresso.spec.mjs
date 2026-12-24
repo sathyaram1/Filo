@@ -120,6 +120,48 @@ test('una foto precisa rifiutata dal servizio: la chat parla di quella foto, non
   }
 });
 
+// #1682.2: la GIF parte com'è, e il servizio può non volerla.
+test('una GIF rifiutata per il formato: la chat dice di rimandarla come PNG o JPEG, non di cambiare modello', async ({ app, openTab }) => {
+  test.setTimeout(60_000);
+  await preparaRouter(app);
+  await app.evaluate(() => {
+    const router = globalThis.fetch;
+    globalThis.fetch = (url, init) => {
+      if (/data:image\/gif/.test(String(init?.body || ''))) globalThis.__gifPartite = (globalThis.__gifPartite || 0) + 1;
+      return router(url, init);
+    };
+    globalThis.__rifiutoFoto = 'Unsupported content type: image/gif';
+  });
+  const home = await apriHome(openTab);
+  await incollaFoto(home, { gif: 'R0lGODlhAQABAIAAAP8AAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==' });
+  await home.locator('#input').fill('cosa c’è qui?');
+  await home.locator('#sendBtn').click();
+  const bolla = home.locator('.dash-bubble-filo', { hasText: 'non è riuscito a leggere un\'immagine' });
+  await expect(bolla).toBeVisible({ timeout: 15_000 });
+  await expect(bolla).toContainText('rimandala come PNG o JPEG');
+  await expect(bolla).not.toContainText(/modello|Opzioni/);
+  await expect(bolla.getByRole('button', { name: 'Apri Opzioni' })).toHaveCount(0);
+  expect(await app.evaluate(() => globalThis.__gifPartite)).toBeGreaterThan(0);
+  await home.screenshot({ path: 'tests/.shots/1682-chat-gif.png' });
+});
+
+test('un modello che accetta solo testo e lo dice con «non valido»: la chat manda a cambiarlo, non a rifare la foto', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  for (const rifiuto of ["Invalid value: 'image_url'. Supported values are: 'text'", 'Invalid message content type: image_url']) {
+    await preparaRouter(app);
+    await app.evaluate((_e, r) => { globalThis.__rifiutoFoto = r; }, rifiuto);
+    const home = await apriHome(openTab);
+    await incollaFoto(home);
+    await home.locator('#input').fill('cosa c’è qui?');
+    await home.locator('#sendBtn').click();
+    const bolla = home.locator('.dash-bubble-filo', { hasText: 'Il modello scelto non legge le immagini' });
+    await expect(bolla).toBeVisible({ timeout: 15_000 });
+    await expect(bolla).not.toContainText(/rimandala/);
+    await expect(bolla.getByRole('button', { name: 'Apri Opzioni' })).toBeVisible();
+    await home.screenshot({ path: 'tests/.shots/1682-chat-solo-testo.png' });
+  }
+});
+
 test('il «Prova» di una riga delle Opzioni rifiutata dal router dice la causa come la chat, non il JSON del servizio', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   await preparaRouter(app);
