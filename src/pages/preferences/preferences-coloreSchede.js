@@ -29,6 +29,7 @@
         const row = document.createElement('div');
         row.className = 'sn-token-row';
         row.dataset.param = m.key;
+        window.SN_MENU_IMPOSTAZIONI.segna(row, percorsoDi(m.key), () => azzera(m.key));
 
         // Nessun campione colore qui: occupa lo spazio (allineamento con i token).
         const spacer = document.createElement('span');
