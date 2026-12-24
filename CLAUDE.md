@@ -278,17 +278,9 @@ npm run test:shoot         # cattura visiva della finestra reale
 
 ## Architettura (riassunto)
 
-```
-src/main/       processo main Electron (window, tabs, protocol, ipc, shortcuts)
-  services/     loader (shared/* su globalThis), handlers per dominio, providers
-  shim/         chrome.* per i moduli portati
-src/preload/    shell / internal / page
-src/renderer/   shell della finestra
-src/pages/      dashboard, options, history, feedback, manage, board…
-src/shared/     moduli IIFE su globalThis (constants, messages, feedback, …)
-src/content/    content scripts
-```
-
+- Sotto `src/`: `main/` il processo main (`services/`, `shim/` con chrome.*),
+  `preload/`, `renderer/` la shell della finestra, `pages/`, `shared/` i moduli
+  IIFE, `content/` i content script.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
   riga per cartella, `--tutto` tutto.
