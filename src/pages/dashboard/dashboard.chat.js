@@ -590,15 +590,17 @@ function mostraSenzaModello(testo, spiega = null, configAssente = false) {
 }
 // La risposta appena data dice già la stessa frase, col suo rimedio sotto: due volte nella stessa schermata no (#1908.2).
 function mostraONascondiSenzaModello() {
-  homeMessageEl.hidden = !senzaModello || (!!erroreInFondo && senzaModello.startsWith(erroreInFondo));
-}
-new MutationObserver(() => {
+  if (!bolleOsservate) {
+    bolleOsservate = new MutationObserver(mostraONascondiSenzaModello);
+    bolleOsservate.observe(bubblesEl, { childList: true });
+  }
   const ultima = [...bubblesEl.querySelectorAll('.dash-bubble')].pop();
   // Con un giro in corso non si sa ancora: la riga resta com'è, senza comparire e sparire a ogni «Riprova».
-  if (ultima && ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) return;
-  erroreInFondo = (ultima && ultima._errore) || '';
-  mostraONascondiSenzaModello();
-}).observe(bubblesEl, { childList: true });
+  if (!ultima || !ultima.matches('.dash-bubble-user, .dash-bubble-pending, .dash-bubble-streaming')) {
+    erroreInFondo = (ultima && ultima._errore) || '';
+  }
+  homeMessageEl.hidden = !senzaModello || (!!erroreInFondo && senzaModello.startsWith(erroreInFondo));
+}
 function tastoRiprovaConfigurazione() {
   const row = document.createElement('div');
   row.className = 'dash-bubble-actions';
