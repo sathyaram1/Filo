@@ -26,7 +26,13 @@ for (const [nome, ritardo] of [['pezzo-1.txt', 0], ['fattura.pdf.exe', 0], ['fat
     }, t0);
     const page = await openTab(testServer.html(`<button id="b" style="width:200px;height:60px" onclick="var w=window.open('http://negozio-finto.test:${s.address().port}/');setTimeout(function(){w.close()},700)">Scarica</button>`, { pubblico: true }));
     await page.click('#b');
+    const q = () => app.evaluate(({ app: a }) => {
+      const fs = process.mainModule.require('node:fs'); const d = a.getPath('userData') + '/quarantena';
+      try { return fs.readdirSync(d).map((f) => [f, fs.statSync(d + '/' + f).size]); } catch (_) { return []; }
+    });
+    for (let i = 0; i < 12; i++) { await page.waitForTimeout(100); log.push([Date.now() - t0, 'quar', JSON.stringify(await q())]); }
     await page.waitForTimeout(2500);
+    log.push([Date.now() - t0, 'quar', JSON.stringify(await q())]);
     console.log(nome, ritardo, JSON.stringify([...log, ...await app.evaluate(() => globalThis.__log)].sort((a, b) => a[0] - b[0]), null, 0).replace(/\],/g, '],\n'));
     s.closeAllConnections(); s.close();
   });
