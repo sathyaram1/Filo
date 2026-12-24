@@ -162,7 +162,8 @@ test('una meta che non si sa prima di lanciarlo può essere una porta: 4 anche l
 test('copiare ed estrarre altrove, o un file qualunque in casa, resta un clic', () => {
   const ps = porteWin('powershell');
   const psCasa = porteWin('powershell', { cwd: CASA_W });
-  const casi = [['cp a.txt ~/foto'], ['cp a.txt ~'], ['cp -r ~/Downloads/progetto ~'], ['mv ~/Downloads/nota.txt ~'], ['cp ~/Downloads/*.jpg ~'], ['cp ~/Downloads/{a,b}.txt ~'],
+  const casi = [['cp a.txt ~/foto'], ['cp a.txt ~'], ['cp -r ~/Downloads/disegni ~'], ['mv ~/Downloads/nota.txt ~'], ['cp -n ~/Downloads/*.jpg ~'], ['cp -n ~/Downloads/{a,b}.txt ~'],
+    ['tar czf - foto | (cd /tmp/x && tar -xkf -)', inCasa],
     ['unzip a.zip'], ['unzip a.zip -d nuova'], ['tar xzf a.tgz -C nuova'], ['unzip ~/Downloads/x.zip -d ~/Documents/x'], ['unzip -l ~/Downloads/x.zip', inCasa], ['tar -tf x.tar', inCasa],
     ['cd Downloads && unzip x.zip', inCasa], ['(cd Downloads && unzip x.zip)', inCasa], ['cd Downloads; unzip x.zip', inCasa], ['mkdir x && cd x && unzip ../a.zip', inCasa],
     ['tar czf ~/backup.tgz .'], ['tar -czf backup.tgz -C ~ foto'], ['ln -s ~/progetto/a.txt b.txt'], ['cp ~/.zshrc copia.txt'], ['cp a.txt "copia-$(date +%F).txt"'],
