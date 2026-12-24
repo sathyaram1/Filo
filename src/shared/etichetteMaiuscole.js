@@ -53,6 +53,9 @@
     + '|last|first|next|current|old|other|another|final|full|short|long|only|generated|received|requested|expired'
     + '|corrett[oi]|sbagliat[oi]|valid[oi]|generat[oi]|richiest[oi]|inserit[oi]|digitat[oi]|complet[oi]|attuale|corrente|ultimo|primo'
     + '|der|die|das|den|dem|des|une?|les|per|con|che|non|qui)$');
+  // Codici che a volte fanno entrare, consegnare o pagare («Guest code», «Codice Riscatto»): nel dubbio qui restano coperti.
+  const NEL_DUBBIO = new RegExp('^(?:session[ei]?|sessions?|invit[oi]|invites?|invitations?|guests?|ospit[ei]|visitors?|visitator[ei]|meetings?|riunion[ei]'
+    + '|party|delivery|consegn[ae]|collection|redeem|redemption|riscatt[oi]|gifts?|regal[oi]|static[oi]?|sottoscrizion[ei])$');
 
   /**
    * Il lettore delle etichette con le maiuscole: `forme` sono quelle minuscole del pavimento (il nome nel gruppo 1 o 2),
