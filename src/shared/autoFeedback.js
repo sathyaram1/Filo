@@ -407,11 +407,60 @@
     return dopoUnNome && NOME_NUDO_RE.test(s) && !VERBO_COL_SUO_OGGETTO_RE.test(s) ? 'nudo' : '';
   }
 
+  // Una parte che ha la forma di un comando o di un complemento può chiedere altro («fammi una lista di film», «la ricetta
+  // della carbonara»): vale per servita se nomina una cosa che un'azione secca muove, o se le azioni fatte bastano per
+  // tutte le parti. Una voce che manca da questi elenchi costa al più una chiamata, mai una risposta.
+  const VERBI_SECCHI = ['apri', 'riapri', 'chiudi', 'richiudi', 'metti', 'rimetti', 'togli', 'leva', 'passa', 'passi', 'vai', 'torna', 'torni',
+    'salva', 'salvi', 'mostra', 'mostri', 'fammi vedere', 'cambia', 'cambi', 'imposta', 'imposti', 'programma', 'attiva', 'attivi', 'disattiva',
+    'disattivi', 'accendi', 'spegni', 'sposta', 'sposti', 'aggiungi', 'rimuovi', 'cancella', 'cancelli', 'elimina', 'elimini', 'porta', 'porti',
+    'riporta', 'ingrandisci', 'rimpicciolisci', 'zooma', 'traduci', 'copia', 'scarica', 'stampa', 'blocca', 'blocchi', 'sblocca', 'ricarica',
+    'riavvia', 'aggiorna', 'ripristina', 'annulla', 'avvia', 'ferma', 'riproduci', 'riprendi', 'alza', 'abbassa', 'silenzia', 'svuota',
+    'nascondi', 'fissa', 'sgancia', 'duplica', 'fallo', 'falla', 'tieni', 'lascia'];
+  const CON_VERBO_SECCO_RE = new RegExp(`^(?:${VERBI_SECCHI.join('|')})${ENCLITICHE}(?:\\s+|$)`);
+  const COSA_DI_FILO = '(?:tem[ai]|modalita|sfond[oi]|color[ei]|font|caratter[ei]|zoom|barr[ae]|sidebar|sched[ae]|tab|finestr[ae]|pagin[ae]|sit[oi]|volume|audio'
+    + '|musica|luminosita|schermo|wi-?fi|bluetooth|rete|timer|svegli[ae]|promemoria|notific(?:a|he)|animazion[ei]|cursore|icon[ae]|home'
+    + '|impostazion[ei]|preferit[oi]|segnalibr[oi]|cronologia|download|modul[oi]|menu|suon[oi]|computer|pc)';
+  const COSA_DI_FILO_RE = new RegExp(`^${COSA_DI_FILO}$`);
+  const NOMINA_UNA_COSA_RE = new RegExp(`(?<![a-z])${COSA_DI_FILO}(?![a-z])`);
+  const SOLO_PREPOSIZIONE_RE = new RegExp(`^${PREPOSIZIONE}$`);
+  const PAROLA_VUOTA_RE = new RegExp(`^(?:${PREPOSIZIONE}|un|uno|una|qualche|dei|degli|delle|il|lo|la|i|gli|le|l|mi[oa]|miei|mie|e|ed|o|anche|solo|cosi|\\d.*`
+    + '|qu[ia]|l[iì]|tutt[oaie]|entramb[ie]|altr[oaie]?|ogni|piu|meno|molto|poco|un po|ancora|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|mezz[oa]'
+    + '|nuov[oaie]|ultim[oaie]|prim[oaie]|second[oaie]|prossim[oaie]|precedent[ei]|stess[oaie]|grand[ei]|piccol[oaie]|fort[ei]|pian[oaie]|alt[oaie]|bass[oaie]'
+    + '|scur[oaie]|chiar[oaie]|acces[oaie]|spent[oaie]|chius[oaie]|apert[oaie]|massimo|minimo|centro|destra|sinistra|indietro|avanti|pausa|muto|intero|dopo'
+    + '|domani|oggi|stasera|stanotte|domattina|mattina|mattino|sera|notte|mezzogiorno|mezzanotte|lunedi|martedi|mercoledi|giovedi|venerdi|sabato|domenica'
+    + '|second[oi]|minut[oi]|or[ae]|giorn[oi]|settiman[ae])$');
+  const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
+  const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
+  const IMPERATIVO_IGNOTO_RE = /^(?!(?:guarda|osserva|vedi|leggi)(?![a-z]))[a-z]{3,}\s+/;
+
+  // 'filo': la serve un'azione secca; 'coda': completa la parte prima («alle 8», «di gmail»); '': da contare.
+  function cheParte(parte, titoli) {
+    const s = parte.replace(/ɛ/g, 'e').replace(PRIMA_DEL_SEGUITO_RE, '').replace(/^(?:(?:mi|ci|me lo|me la)\s+)+/, '');
+    const verbo = CON_VERBO_SECCO_RE.exec(s);
+    if (!verbo && (CHIEDE_CORTESE_RE.test(parte) || CHIEDE_CORTESE_RE.test(s))) return NOMINA_UNA_COSA_RE.test(s) ? 'filo' : '';
+    if (!verbo && COMANDO_RE.test(s)) return '';
+    const resto = verbo ? s.slice(verbo[0].length) : s;
+    const parole = resto.split(/[\s']+/).filter(Boolean);
+    const piene = parole.filter((w) => !PAROLA_VUOTA_RE.test(w));
+    const daSola = !verbo && SOLO_PREPOSIZIONE_RE.test(parole[0] || '');
+    if (!piene.length) return verbo ? 'filo' : 'coda';
+    if (COSA_DI_FILO_RE.test(piene[0]) || nominaFunzione(resto, titoli, { nuda: true })) return daSola ? 'coda' : 'filo';
+    if (verbo) return VA_IN_UN_POSTO_RE.test(s) && !COMPLEMENTO_RE.test(resto.replace(/^(?:su|a|in)\s+/, '')) ? 'filo' : '';
+    return piene.length === 1 && SOLO_PREPOSIZIONE_RE.test(parole[parole.indexOf(piene[0]) - 1] || '') ? 'coda' : '';
+  }
+
+  // Un comando che le regole sui verbi non vedono, ma che il modello ha capito ed eseguito: una cosa di Filo nominata da
+  // sola («modalità notte») o dopo un verbo ignoto o scritto male («meti il tema scuro»).
+  function comandoNonDetto(p, titoli) {
+    if (DICE_RE.test(p) || APRE_DOMANDA_RE.test(p)) return false;
+    return cheParte(p, titoli) === 'filo' || (IMPERATIVO_IGNOTO_RE.test(p) && cheParte(p.replace(IMPERATIVO_IGNOTO_RE, ''), titoli) === 'filo');
+  }
+
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
   // (#2349, #2371.1, #2371.2). Sbagliare per eccesso costa una chiamata in più; per difetto, una domanda senza risposta.
   // Senza un comando la domanda è la richiesta stessa, e l'azione scelta le risponde: «dov'è la ricevuta?» col file
-  // mostrato chiude il turno (#1130).
-  function domandaOltreAlComando(text) {
+  // mostrato chiude il turno (#1130). `azioni`: quante ne ha fatte il giro.
+  function domandaOltreAlComando(text, { azioni = 1 } = {}) {
     if (SPIEGAZIONE_RE.test(normalizzaDomanda(text))) return true;
     const titoli = titoliDi();
     // «è» diventa «ɛ»: senza accento sarebbe la congiunzione che divide le parti.
