@@ -13,12 +13,12 @@
   const ESTENSIONI_APP = ['lnk', 'exe', 'url', 'appref-ms', 'app', 'desktop', 'appimage'];
 
   // Le regole che Filo ha già: indirizzi della navigazione (urlNav.js) ed estensioni dei file che eseguono (eseguibili.js).
-  const modulo = (nome, file) => {
-    if (!global[nome] && typeof require === 'function') { try { require(file); } catch (_) {} }
+  const modulo = (nome, carica) => {
+    if (!global[nome] && typeof require === 'function') { try { carica(); } catch (_) {} }
     return global[nome] || null;
   };
-  const nav = () => modulo('SN_URL_NAV', './urlNav.js');
-  const ese = () => modulo('SN_ESEGUIBILI', './eseguibili.js');
+  const nav = () => modulo('SN_URL_NAV', () => require('./urlNav.js'));
+  const ese = () => modulo('SN_ESEGUIBILI', () => require('./eseguibili.js'));
 
   const testo = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
   // Un nome si mostra senza i segni che ne capovolgono la lettura (#588).
