@@ -748,7 +748,7 @@
     }
     const [encText, encUrl, encDiagnosi] = await Promise.all([
       maybeEncrypt(text || ''),
-      maybeEncrypt(url || ''),
+      maybeEncrypt(conTetto(url, URL_MAX)),
       maybeEncrypt(testoDiagnosi.length > DIAGNOSI_MAX ? `${testoDiagnosi.slice(0, DIAGNOSI_MAX)}… [tagliato]` : testoDiagnosi),
     ]);
 
