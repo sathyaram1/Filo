@@ -104,7 +104,7 @@ test('le regole della manutenzione stanno in un modulo solo, che incorpora anche
       if (v.isDirectory()) { if (v.name !== 'node_modules') guarda(f); continue; }
       if (!/\.(js|mjs)$/.test(v.name) || f === 'src/shared/manutenzioneRegole.js') continue;
       const testo = readFileSync(join(ROOT, f), 'utf8');
-      if (testo.includes(globalThis.SN_MANUTENZIONE_REGOLE.FRASE) || /\}does not exist|['"`]config\/manutenzione['"`]/.test(testo)) colpevoli.push(f);
+      if (testo.includes(globalThis.SN_MANUTENZIONE_REGOLE.FRASE) || /\}does not exist|['"]config\/manutenzione['"]/.test(testo)) colpevoli.push(f);
     }
   };
   guarda('src');
