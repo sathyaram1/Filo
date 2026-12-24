@@ -523,7 +523,7 @@
       apriMenu([
         ...(copiabile != null ? [['Copia il numero', () => copia(String(copiabile))]] : []),
         ['Rileggi', () => { loadAnonimi().catch(() => {}); }],
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
