@@ -67,6 +67,8 @@ function programmi(sessioni, { propri = new Set(), porta = false } = {}) {
 function costruisci({ lettura = {}, schede = [], propri, vicini = [], arrivi = new Map() } = {}) {
   const righe = unici([...programmi(lettura.sessioni, { propri, porta: lettura.porta === true }),
     ...schede.map((s) => ({ tipo: 'scheda', fissata: !!s.uscita, ...s }))]);
+  for (const r of righe) r.alModello = alModello(r);
+  unici(righe, 'alModello');
   for (const id of [...arrivi.keys()]) if (!righe.some((r) => r.id === id)) arrivi.delete(id);
   let ultimo = Math.max(0, ...arrivi.values());
   for (const r of righe) if (!arrivi.has(r.id)) arrivi.set(r.id, ultimo += 1);
