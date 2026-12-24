@@ -495,8 +495,9 @@ function parametri(comando, q, piattaforma, { nomeValido }) {
 
 // EndpointFormFactor di Windows.
 const FORME_WIN = { 1: 'casse', 3: 'cuffie', 5: 'cuffie', 8: 'hifi', 9: 'schermo' };
+// Un GUID finisce anche lui con dodici cifre: si toglie prima di cercare l'indirizzo.
 const indirizzoDa = (s) => {
-  const m = /(?:^|[^0-9a-f])([0-9a-f]{12})(?![0-9a-f])/i.exec(String(s || ''));
+  const m = /(?:^|[^0-9a-f])([0-9a-f]{12})(?![0-9a-f])/i.exec(String(s || '').replace(/\{[^}]*\}/g, ' '));
   return m ? m[1].toLowerCase() : null;
 };
 
