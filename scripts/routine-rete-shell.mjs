@@ -437,8 +437,8 @@ class Lettore {
       if (c === '}') { this.i += 1; return; }
       if (c === '\\') this.i += 2;
       else if (c === "'") {
-        // Fra doppie virgolette l'apice di un'espansione a volte apre e a volte no.
-        const b = ctx.doppie ? -1 : s.indexOf("'", this.i + 1);
+        // Fra doppie virgolette l'apice di un'espansione a volte apre e a volte no: si passa solo dove è lo stesso.
+        const b = ctx.doppie && !/^'[^'"}$`\\\n]*'/.test(s.slice(this.i)) ? -1 : s.indexOf("'", this.i + 1);
         if (b < 0) dubbio('apice in un\'espansione');
         this.i = b + 1;
       } else if (c === '"') this.doppie(this.i, ctx);
