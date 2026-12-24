@@ -1191,7 +1191,14 @@
       if (pagina && pagina.host && typeof pagina.testo === 'string') testi.push(pagina.testo);
       const ricordati = collegamenti && typeof collegamenti.get === 'function' ? collegamenti.get(url) || [] : [];
       const altrove = formeDi(uscente.split(url).join('\n'));
-      const valori = testi.filter((t) => t.includes(url)).flatMap((t) => M.portaSolo(url, t, { trovati: G.segretiNelTesto(t), contiene }).map((x) => x.valore));
+      // Un codice riconosciuto altrove (riempiRiservati.js) può non avere, qui, la forma che segretiNelTesto cerca.
+      const trovatiIn = (t) => {
+        const suoiDelTesto = G.segretiNelTesto(t);
+        const gia = new Set(suoiDelTesto.map((x) => x.valore));
+        for (const x of Array.isArray(letti) ? letti : []) if (x && x.valore && !gia.has(x.valore) && t.includes(x.valore)) { gia.add(x.valore); suoiDelTesto.push(x); }
+        return suoiDelTesto;
+      };
+      const valori = testi.filter((t) => t.includes(url)).flatMap((t) => M.portaSolo(url, t, { trovati: trovatiIn(t), contiene }).map((x) => x.valore));
       return new Set([...valori, ...ricordati].filter((v) => !esce(v, 'codice', altrove, true)).map((v) => v.toLowerCase()));
     };
     return (x) => { if (!suoi) suoi = calcola(); return suoi.has(String(x.valore).toLowerCase()); };
