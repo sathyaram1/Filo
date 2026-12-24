@@ -1985,7 +1985,7 @@
   }
 
   async function load() {
-    const settings = await Storage.getSettings();
+    const [settings] = await Promise.all([Storage.getSettings(), Partenze.dalMain()]);
     disegnaAutonomia();
     mostraAutonomia(settings.autonomia && settings.autonomia.livello);
     buildPresetOptions();
