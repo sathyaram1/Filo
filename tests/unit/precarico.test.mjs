@@ -162,6 +162,40 @@ test('la chat spegne e riaccende i link a schermo con la stessa voce delle Prefe
   assert.deepEqual(Pref.buildPreferencePartial('precarica i link', 'sì').partial, { precarico: { visibili: true } });
 });
 
+// #1986 — la pagina intera del link sotto il mouse.
+test('di serie la pagina si prepara solo con la spina; «niente attesa» anche a batteria, «mai» in nessun caso', () => {
+  require('../../src/shared/constants.js');
+  const di = (paginaPronta) => ({ precarico: { visibili: true, paginaPronta } });
+  assert.equal(P.modoPagina(globalThis.SN_CONST.DEFAULT_SETTINGS), 'spina');
+  for (const rotto of [undefined, null, {}, di('boh'), di(true)]) assert.equal(P.modoPagina(rotto), 'spina');
+  assert.equal(P.motivoFermoPagina({ impostazioni: di('spina') }), '');
+  assert.equal(P.motivoFermoPagina({ impostazioni: di('spina'), aBatteria: true }), 'batteria');
+  assert.equal(P.motivoFermoPagina({ impostazioni: di('sempre'), aBatteria: true }), '');
+  assert.equal(P.motivoFermoPagina({ impostazioni: di('mai') }), 'spento');
+});
+
+test('nessun modo prepara la pagina in incognito, durante uno scaricamento, da una scheda dietro o senza il giudizio sui link', () => {
+  for (const modo of P.MODI_PAGINA) {
+    const impostazioni = { precarico: { visibili: true, paginaPronta: modo } };
+    for (const fermo of ['incognito', 'scaricando', 'dietro']) assert.notEqual(P.motivoFermoPagina({ impostazioni, [fermo]: true }), '', `${modo}, ${fermo}`);
+    assert.equal(P.motivoFermoPagina({ impostazioni: { precarico: { visibili: false, paginaPronta: modo } } }), 'spento', modo);
+  }
+});
+
+test('le tre scelte della pagina pronta sono le stesse in Preferenze, a parole e nella frase del cambio', () => {
+  require('../../src/shared/preferences.js');
+  require('../../src/shared/cambi.js');
+  const html = readFileSync(new URL('../../src/pages/preferences/preferences.html', import.meta.url), 'utf8');
+  const da = html.indexOf('id="precaricoPagina"');
+  const tendina = html.slice(da, html.indexOf('</select>', da));
+  assert.deepEqual([...tendina.matchAll(/value="(\w+)"/g)].map((m) => m[1]), [...P.MODI_PAGINA]);
+  const Pref = globalThis.SN_PREF;
+  for (const [detto, modo] of [['spina', 'spina'], ['sempre', 'sempre'], ['mai', 'mai'], ['niente attesa', 'sempre'], ['Solo con la spina', 'spina'], ['sì', 'spina'], ['no', 'mai']]) {
+    assert.deepEqual(Pref.buildPreferencePartial('pagina_pronta_link', detto).partial, { precarico: { paginaPronta: modo } }, detto);
+  }
+  assert.equal(Pref.buildPreferencePartial('pagina_pronta_link', 'forse')?.partial, undefined);
+});
+
 test('i tetti restano larghi abbastanza e dentro quelli di Chromium', () => {
   assert.equal(P.LIMITI.TETTO_VISIBILI, 20);
   assert.ok(P.LIMITI.TETTO_VISIBILI + P.LIMITI.PASSAGGI_TENUTI + P.LIMITI.PREMUTI_TENUTI <= 50);
