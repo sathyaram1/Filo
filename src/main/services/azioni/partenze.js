@@ -19,7 +19,7 @@ async function prepara(action) {
   const chiusa = percorsi.find((p) => !E.aperta(p));
   if (chiusa) {
     const v = E.valida(chiusa, E.partenzaDelCodice(chiusa));
-    return no(`la partenza di «${E.voce(chiusa) ? E.nome(chiusa) : chiave}» non si cambia da qui. ${v.perche}`, { perModello: 'Dillo all\'owner in una riga.' });
+    return no(`la partenza di «${E.voce(chiusa) ? E.nome(chiusa) : chiave}» non si cambia da qui. ${v.perche}`);
   }
   let nuovi;
   if (setter && Pref.chiedeLaPartenza(valore)) nuovi = percorsi.map((voce) => ({ voce }));
