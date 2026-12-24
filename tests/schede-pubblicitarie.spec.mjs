@@ -614,12 +614,13 @@ test('in incognito una scheda ancora nascosta non lascia niente fra i dati della
   await app.windows().find((w) => w.url() === url).click('#b');
   await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(1);
   // Quello che la pagina nascosta dice a Filo arriva dalla sua finestra, col segno dell'incognito.
-  await expect.poll(() => app.evaluate(({ webContents }, u) => {
+  const mittente = fileURLToPath(new URL('../src/main/mittente.js', import.meta.url));
+  await expect.poll(() => app.evaluate(({ webContents }, [u, file]) => {
     const wc = webContents.getAllWebContents().find((w) => w.getURL() === u);
     if (!wc) return null;
-    const chi = process.mainModule.require('./mittente.js').senderInfo({ sender: wc, senderFrame: wc.mainFrame });
+    const chi = process.mainModule.require(file).senderInfo({ sender: wc, senderFrame: wc.mainFrame });
     return { incognito: chi.isIncognito, scheda: !!chi.tab, sua: !!(chi.win && chi.win._filoIncognito), nascosta: !!wc._filoInGiudizio };
-  }, meta), { timeout: 5000 }).toEqual({ incognito: true, scheda: true, sua: true, nascosta: true });
+  }, [meta, mittente]), { timeout: 5000 }).toEqual({ incognito: true, scheda: true, sua: true, nascosta: true });
   await expect.poll(() => incognito('return tm.inGiudizio.length'), { timeout: 5000 }).toBe(0);
   await expect.poll(() => incognito('return tm.tabs.some((t) => t.view.webContents.getURL() === arg)', meta), { timeout: 5000 }).toBe(true);
   expect(await app.evaluate(async () => JSON.stringify([await globalThis.SN_STORAGE.getRaw('filo_siti_con_campi', []), await globalThis.SN_STORAGE.getRaw('sn_schede_giudizi', null)]))).not.toContain('negozio-finto');
