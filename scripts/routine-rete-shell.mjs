@@ -235,7 +235,7 @@ class Lettore {
       // `{b[X]}>f`: bash calcola l'indice, ed esegue le sostituzioni che ci trova anche fra apici.
       if (/^\{(?!\w+\}$)/.test(p.grezzo) && /[<>]/.test(s[this.i] || '')) this.ignoto();
       if (p.grezzo === '[[') quadre += 1;
-      else if (p.grezzo === ']]' && quadre && /\s/.test(s[this.i - 3])) quadre -= 1;
+      else if (p.grezzo === ']]' && quadre && /[ \t\n]/.test(s[this.i - 3])) quadre -= 1;
       if (!quadre && !cmd.parole.length && p.testo === p.grezzo) {
         if (PASSA.has(p.testo)) continue;
         if (p.testo === 'case') casi.push('parola');
