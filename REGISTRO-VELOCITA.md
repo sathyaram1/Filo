@@ -299,3 +299,10 @@ Passo 57, **tenuto** (51528491630, Windows, 16 ripetizioni, memoria abbondante):
 | Memoria, MB | 1438-1828 | 1274-1770 | download seconda volta 1635→1673 |
 
 Il tasto destro su una scheda peggiora davvero (terza misura, sempre +5): è il passo 55. Si provano separati il fumetto (`claude/velocita-solo-fumetto`) e l'anteprima (`claude/velocita-solo-anteprima`).
+
+| N | Area | Idea | Prima | Dopo | Esito |
+|---|---|---|---|---|---|
+| 55a | Memoria | Solo il fumetto nel processo della barra (51538594516, 20 ripetizioni) | tasto destro su una scheda 28,9 ms; memoria 1552-1684 MB | 28,8 [-1,+1]; 1452-1576, tasto destro su pagina pari | ripiego se il 59 non toglie i 5 ms |
+| 55b | Memoria | Solo l'anteprima nel processo della barra (51538605514) | 42,5 ms; 1559-1748 MB | 43,1 [+0,+2]; 1533-1681 | scartato da solo |
+| 58 | Impostazioni | Stili, tema e zoom dentro la pagina, gli altri script con `defer` (`claude/velocita-preferenze`): il 41 e il 46 insieme, che da soli non bastavano | Windows (51536857321, 24 ripetizioni): 207 | 173 [-53,-18]; dal menu 14→15 | tenuto se passano le prove |
+| 59 | Tasto destro su una scheda | La carta dell'anteprima nasce dopo l'avvio, nel processo della barra, non al primo passaggio (`claude/velocita-anteprima-pronta`) | | | in misura |
