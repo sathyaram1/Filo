@@ -91,6 +91,19 @@ export function righeCosti(r) {
   return righe;
 }
 
+/** Le chiamate del server ai modelli, una riga per slot (#3431): la spesa conta anche il costo a monte. PURA. */
+function righeSlot(m) {
+  if (!m || !m.ok || !Array.isArray(m.righe)) return [`Chiamate del server ai modelli, per slot: ${TRATTINO} (${m ? 'la lettura è fallita' : 'il server non le conta ancora'}).`];
+  if (!m.righe.length) return ['Chiamate del server ai modelli, per slot: nessuna nelle ultime due settimane.'];
+  const cella = (c) => {
+    const p = c || {};
+    const mute = Number(p.senzaCosto) > 0 ? `, ${Number(p.senzaCosto)} senza costo` : '';
+    return `${soldi(p.spesa)} (${Number.isFinite(Number(p.chiamate)) ? Number(p.chiamate) : TRATTINO} chiamate${mute})`;
+  };
+  return ['Chiamate del server ai modelli, per slot:', ...m.righe.map((s) => `- ${pulito(s.nome || s.slot, 60)}: ieri ${cella(s.ieri)}; settimana in corso ${cella(s.settimana)}; settimana prima ${cella(s.prima)}`
+    + `${Array.isArray(s.modelli) && s.modelli.length ? `; modelli ${s.modelli.map((x) => pulito(x, 80)).join(', ')}` : ''}`)];
+}
+
 /** Una classifica del server ([{ nome, importo } | { altri, importo }]) in una riga. PURA. */
 const voci = (lista, valuta) => (Array.isArray(lista) ? lista : [])
   .map((v) => (v && v.altri ? `altri ${Number(v.altri)} ${soldi(v.importo, valuta)}` : `${pulito(v && v.nome, 80)} ${soldi(v && v.importo, valuta)}`)).join('; ');
