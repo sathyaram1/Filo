@@ -849,80 +849,35 @@
         doc.fields.priority = { stringValue: await maybeEncrypt(String(prioritaScelta)) };
         doc.fields.priorityManual = { booleanValue: true };
       }
-      res = await scrivi({ Authorization: `Bearer ${idToken}` });
+      const res = await scrivi({ Authorization: `Bearer ${idToken}` });
       // #912: un nome riservato col token rifiutato non riparte da anonimo: sarebbe un utente che nessuno può dire suo.
       if ((soloAdmin || NOME_RISERVATO_RE.test(String(clientId || ''))) && (res.status === 401 || res.status === 403)) {
         throw Object.assign(new Error(`firestore create fallito (${res.status}): token admin rifiutato, e questo feedback non parte da anonimo`), { accessoOwner: true });
       }
       if (res.status === 401 || res.status === 403) {
         authRefused = res.status;
-        delete doc.fields.senderProof;
-        delete doc.fields.bigliettoLocale;
-        delete doc.fields.bigliettoDelSegno;
-        delete doc.fields.riservatoDichiarato;
-        delete doc.fields.priority;
-        delete doc.fields.priorityManual;
-        res = null;
+        doc.fields = senzaProva;
       } else {
-        senderProof = 'admin';
-      }
-    }
-    if (!res) {
-      // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
-      // (senderOf in feedbackThread.js).
-      if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
-        doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
-      }
-      // #1075: l'uid dell'installazione è il mittente su cui il server conta il tetto (le regole lo vogliono uguale al
-      // token). Senza, il feedback finisce nel secchio di chi non dice chi è, che una raffica altrui riempie.
-      const identita = await identitaAnonima();
-      if (identita) {
-        doc.fields.authUid = toFsValue(identita.uid);
-        res = await scrivi({ Authorization: `Bearer ${identita.idToken}` });
-        // Token scaduto o regole pubblicate dopo l'app: parte come prima, senza uid.
-        if (res.status === 401 || res.status === 403) {
-          delete doc.fields.authUid;
-          res = null;
+        const prova = { senderProof: 'admin', ...(localOnly ? { localOnly: true } : {}) };
+        // 409 ALREADY_EXISTS con l'id d'invio → l'ha già scritto un tentativo precedente (identico submissionId): successo
+        // idempotente, nessun duplicato.
+        if (idInvio && res.status === 409) {
+          return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, deduped: true, ...prova };
         }
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
+        }
+        return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
       }
-      if (!res) res = await scrivi();
     }
-    // Regole pubblicate dopo l'app (#2117): il feedback parte senza versione ed errori piuttosto che non partire.
-    if (!senderProof && res.status === 403 && doc.fields.diagnosi) {
-      delete doc.fields.diagnosi;
-      res = await scrivi();
+    // #912: un nome riservato senza token è un utente, nello stesso spazio in cui lo mette il server
+    // (senderOf in feedbackThread.js).
+    if (NOME_RISERVATO_RE.test(String(clientId || ''))) {
+      doc.fields.clientId = toFsValue(await maybeEncrypt('non-provato:' + String(clientId)));
     }
-    if (!senderProof && res.status === 403 && dateDelServer.includes('updatedAt')) {
-      // Regole senza `updatedAt` ancora in produzione: si toglie solo quello,
-      // non numero e titolo con tutto lo schema.
-      dateDelServer = dateDelServer.filter((f) => f !== 'updatedAt');
-      res = await scrivi();
-    }
-    if (!senderProof && res.status === 403) {
-      // Rules non ancora aggiornate ai campi nuovi (name/seq/subSeq/parentId/clientIdHash):
-      // meglio un feedback senza numero/titolo/collegamento che un invio
-      // fallito. Ritenta con il solo schema storico.
-      delete doc.fields.name;
-      delete doc.fields.seq;
-      delete doc.fields.subSeq;
-      delete doc.fields.parentId;
-      delete doc.fields.clientIdHash; // S1.F2.2: rules vecchie potrebbero rifiutarlo
-      delete doc.fields.walletPseudonym; // #652: idem, finché le regole non sono deployate
-      seq = null;
-      res = await scrivi();
-    }
-    // 409 ALREADY_EXISTS con l'id d'invio → il feedback è già stato scritto da un
-    // tentativo precedente (identico submissionId). Non è un errore: successo
-    // idempotente, nessun duplicato creato.
-    const prova = idToken ? { senderProof, ...(authRefused ? { authRefused } : {}), ...(localOnly ? { localOnly: true } : {}) } : {};
-    if (idInvio && res.status === 409) {
-      return { id: docId, seq: null, images: uploaded, files: uploadedFiles, failed, deduped: true, ...prova };
-    }
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`firestore create fallito (${res.status}): ${errText.slice(0, 300)}`);
-    }
-    return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...prova };
+    const { seq } = await perIngresso(doc.fields, docId);
+    return { id: docId, seq, images: uploaded, files: uploadedFiles, failed, ...(authRefused ? { senderProof: '', authRefused } : {}) };
   }
 
   // È un TETTO, non un totale: oltre la soglia i più vecchi restano fuori,
