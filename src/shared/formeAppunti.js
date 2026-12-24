@@ -353,7 +353,7 @@
       if (web(d.testo)) return d.testo.trim();
       return d.immagini.length && web(d.immagini[0].src) ? d.immagini[0].src : '';
     }
-    if (eIndirizzo(d.testo)) return d.testo.trim();
+    if (d.cosa === 'collegamento' || scrittoComeIndirizzo(d.testo)) return d.testo.trim();
     const diversi = new Set(d.collegamenti.map((c) => c.url));
     return diversi.size === 1 ? d.collegamenti[0].url : '';
   }
