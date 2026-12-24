@@ -834,9 +834,10 @@ rispondere.
      All'owner arriva lo stesso, e il server scrive perché in `versoOwner`,
      quando chi smista dichiara che tocca una scelta sua (`tocca`: `dati`,
      `sicurezza`, `gusto`, `prodotto`, `spesa`), o quando il manutentore non
-     può riceverla: spento, testo o lavoro non fidati (#2337), riservata, «da
-     fare», composta dal server, aperta da lui, un'opzione che applica solo
-     l'owner, lavoro nei Ricevuti o già fermo, nessun lavoro. Senza uno dei
+     può riceverla: spento, testo o lavoro non fidati (#2337), riservata (non
+     col segno messo da lui), «da fare», composta dal server, aperta da lui,
+     un'opzione che applica solo l'owner, lavoro nei Ricevuti o già fermo per
+     altro (un guasto, i giri finiti), nessun lavoro. Senza uno dei
      due motivi `pubblica` si rifiuta (`smistamento_prima_il_manutentore`).
   5. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
      titolo al più 10 parole, contesto al più 5 righe, problema al più 3, da 2
