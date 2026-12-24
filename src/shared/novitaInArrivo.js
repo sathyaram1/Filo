@@ -128,18 +128,17 @@
   }
 
   /**
-   * Quante parole della richiesta quel testo dice in una frase sola: tutte e vicine, o zero. Una parola che manca è spesso
-   * l'azione («rinomina il file scaricato»), e Filo prometterebbe una cosa che la versione nuova non fa. I sinonimi li
-   * riconosce il modello, che le righe le ha davanti.
+   * Quante parole della richiesta quel testo dice in una frase sola: tutte, o zero. Una parola che manca è spesso l'azione
+   * («rinomina il file scaricato»), e Filo prometterebbe una cosa che la versione nuova non fa. In una frase lunga il
+   * triplo le parole ci sono di passaggio. I sinonimi li riconosce il modello, che le righe le ha davanti.
    */
   function risponde({ radici, vaga }, dove) {
     if (radici.length < (vaga ? 3 : 2)) return 0;
-    for (const f of testo(dove).split(/[.!?;:\n]+/)) {
-      const li = parole(f).map(radice);
-      const posti = radici.map((r) => li.indexOf(r));
-      if (!posti.includes(-1) && Math.max(...posti) - Math.min(...posti) <= radici.length + 1) return radici.length;
-    }
-    return 0;
+    const una = testo(dove).split(/[.!?;:\n]+/).some((f) => {
+      const li = new Set(parole(f).map(radice));
+      return li.size <= radici.length * 3 && radici.every((r) => li.has(r));
+    });
+    return una ? radici.length : 0;
   }
 
   /** La cosa in arrivo che risponde alla richiesta, o null. PURA. → { versione, testo, chiestaIl? } */
