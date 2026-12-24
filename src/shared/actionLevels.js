@@ -100,6 +100,19 @@
   const MOTIVI_CHIUSE = { riassunti: 'ho letto il riassunto di una scheda chiusa, fatto col testo del sito', titoli: 'ho letto i titoli delle schede chiuse, scritti dai siti' };
   const fonteSchedeChiuse = (schede) => fonteDiPagine(schede, 'schedeChiuse', MOTIVI_CHIUSE);
 
+  // Una cosa successa che porta testo di altri (SN_TRATTO_VIVO.daFuoriDi), con la classe e la chiave che ha quando la
+  // riporta uno strumento: soglia e spostamenti valgono uguale (#3462). Un tipo che qui manca vale autore ignoto.
+  function fonteDiAccaduto(ev) {
+    switch (ev && ev.tipo) {
+      case 'navigazione': return fonteDiPagine([ev], 'visitate', MOTIVI_VISITATE);
+      case 'download': return { ...NOMI_SCARICATI };
+      case 'file': return { classe: 2, campo: 'file', chiave: `editor:${ev.file ?? ''}`, motivo: 'ho letto il titolo di un file dell\'editor' };
+      case 'sistema': return { ...(ev.cosa === 'bluetooth' ? NOMI_BLUETOOTH : NOMI_WIFI) };
+      // Il nome di un timer lo può aver scritto un modello che leggeva una pagina (#592.4).
+      default: return { classe: 5, campo: null, chiave: `accaduti:${(ev && ev.tipo) || ''}`, motivo: 'ho letto una cosa successa con un testo che non hai scritto tu' };
+    }
+  }
+
   // Le voci del menu dell'account (#1615), coi nomi che un modello usa anche fuori dall'enum: '' se non è nessuna.
   const ALIAS_ACCOUNT = { accedi: 'accedi', entra: 'accedi', login: 'accedi', collega_google: 'collega_google', collega: 'collega_google', esci: 'esci', logout: 'esci' };
   function cosaAccount(a) {
