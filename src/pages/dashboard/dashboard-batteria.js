@@ -466,7 +466,7 @@
     minuti.title = 'Quanto durerebbe in più, stimato da quello che consuma adesso';
     fila.append(b, minuti);
     n.consiglio.append(el('div', 'dash-bat-consiglio-frase', c.frase), fila);
-    n.consiglio.title = nome && c.tipo !== 'modalita' && !c.frase.includes(nome) ? nome : '';
+    n.consiglio.title = nome &&!c.frase.includes(nome) ? nome : '';
   }
   function togliConsiglio() {
     colFuoco(() => { n.consiglio.hidden = true; });
