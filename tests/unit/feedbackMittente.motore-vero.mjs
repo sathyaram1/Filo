@@ -76,27 +76,26 @@ await prova('create anonima col biglietto locale: rifiutata', () =>
 await prova('update admin del biglietto locale: rifiutato', () =>
   assertFails(updateDoc(doc(admin, 'feedback/big1'), { bigliettoLocale: 'b'.repeat(64) })));
 
-// #1075: authUid è il mittente su cui il server conta il tetto; vale solo se è di chi scrive. Le date e l'id come
-// li vuole la create anonima (#1517).
+// #1400: il mittente, da dove arriva, il numero dato dal server e il ritiro li scrive solo la funzione d'ingresso.
 const anonFirebase = env.authenticatedContext('uid-anonimo', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 const NUOVO = { text: 'ciao', clientId: 'tester', statusPublic: 'open', createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
-const idN = (n) => `feedback/authuid-prova-0000-${n}`;
-await prova('create senza accesso con authUid: rifiutata', () =>
-  assertFails(setDoc(doc(anon, idN(1)), { ...NUOVO, authUid: 'uid-anonimo' })));
-await prova('create con authUid di un altro: rifiutata', () =>
-  assertFails(setDoc(doc(anonFirebase, idN(2)), { ...NUOVO, authUid: 'chiunque' })));
-await prova('create di un account anonimo col proprio authUid: accettata', () =>
-  assertSucceeds(setDoc(doc(anonFirebase, idN(3)), { ...NUOVO, authUid: 'uid-anonimo' })));
-await prova('create di un account anonimo senza authUid: accettata', () =>
-  assertSucceeds(setDoc(doc(anonFirebase, idN(4)), NUOVO)));
-await prova('create senza accesso né authUid: accettata (le versioni uscite)', () =>
-  assertSucceeds(setDoc(doc(anon, idN(5)), NUOVO)));
-await prova('create con authUid vuoto: rifiutata', () =>
-  assertFails(setDoc(doc(anonFirebase, idN(6)), { ...NUOVO, authUid: '' })));
-await prova('un loggato non cambia authUid a un documento', () =>
-  assertFails(updateDoc(doc(anonFirebase, idN(3)), { authUid: 'altro' })));
-await prova('l’admin non cambia authUid a un documento', () =>
-  assertFails(updateDoc(doc(admin, idN(3)), { authUid: 'altro' })));
+await prova('create di un account anonimo nella forma delle versioni uscite: rifiutata', () =>
+  assertFails(setDoc(doc(anonFirebase, 'feedback/authuid-prova-0000-1'), { ...NUOVO, authUid: 'uid-anonimo' })));
+await prova('create di un loggato qualunque: rifiutata', () =>
+  assertFails(setDoc(doc(loggato, 'feedback/authuid-prova-0000-2'), NUOVO)));
+await env.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'feedback/dal-server'), { ...NUOVO, authUid: 'uid-anonimo', seq: 7, seqDalServer: true });
+});
+const DEL_SERVER = { authUid: 'altro', provenienza: { ip: 'x' }, seqDalServer: true, ritiratoAt: Timestamp.now() };
+for (const [campo, valore] of Object.entries(DEL_SERVER)) {
+  await prova(`create admin con ${campo}: rifiutata`, () =>
+    assertFails(setDoc(doc(admin, `feedback/srv-${campo}`), { ...FEEDBACK, senderProof: 'admin', [campo]: valore })));
+  if (campo === 'seqDalServer') continue; // sul documento vale già `true`: riscriverlo uguale non è un cambio
+  await prova(`l’admin non cambia ${campo} a un documento`, () =>
+    assertFails(updateDoc(doc(admin, 'feedback/dal-server'), { [campo]: valore })));
+}
+await prova('chi l’ha mandato non tocca il suo documento', () =>
+  assertFails(updateDoc(doc(anonFirebase, 'feedback/dal-server'), { authUid: 'altro' })));
 
 await prova('config/redteam: lo legge chiunque', () =>
   assertSucceeds(getDoc(doc(anon, 'config/redteam'))));
