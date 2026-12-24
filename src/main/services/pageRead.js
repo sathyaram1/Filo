@@ -831,7 +831,10 @@ function homeNominata(url, parole) {
   const { u } = analizzaUrl(url);
   if (!u || u.username || u.password || u.port || u.search || u.hash.length > 1) return false;
   if (!/^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/){0,2}$/i.test(u.pathname)) return false;
-  const pezzi = u.hostname.toLowerCase().replace(/^www\./, '').split('.');
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const scritti = String(parole || '').toLowerCase().match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/g) || [];
+  if (scritti.some((d) => d.replace(/^www\./, '') === host)) return true;
+  const pezzi = host.split('.');
   if (pezzi.length < 2 || pezzi.length > 3 || (pezzi.length === 3 && !/^(?:co|com|gov|org|net|ac)$/.test(pezzi[1]))) return false;
   const nome = pezzi[0];
   if (nome.length < 3) return false;
