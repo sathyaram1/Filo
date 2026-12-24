@@ -245,7 +245,6 @@ class SchedeInGiudizio {
     try { ChiusuraConCaselle.chiudi(tab.view.webContents); } catch (_) {}
     ProxyTab.clearPartitionAuth(`proxy:${tab.id}`);
     FileDelComputer.revoca(tab._fileConcesso);
-    return true;
   }
 
   // Quale pagina aveva chiesto la finestra dell'avviso: «Apri» arriva dopo, e la pagina può non essere più quella.
