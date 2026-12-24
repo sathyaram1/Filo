@@ -37,7 +37,7 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
   }
   if (allData[K.SETTINGS]) allData[K.SETTINGS] = await require('./sfondoHome').perEsportare(allData[K.SETTINGS]);
   const filo = await require('./ilFilo').esporta();
-  const zip = buildExportZip(allData, { filo, chiavi: chiavi === true });
+  const pezzi = pezziExportZip(allData, { filo, chiavi: chiavi === true });
 
   const stamp = new Date().toISOString().slice(0, 10);
   const res = await dialog.showSaveDialog(win || undefined, {
