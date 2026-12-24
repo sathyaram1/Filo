@@ -335,12 +335,16 @@
         if (prima === null) { illeggibili.push({ id: w.id, num }); continue; }
         // Chi vale già quanto la fonte ha i suoi aspettati in regola: l'eredità li ha alzati quando è salito lui.
         if (prima >= p) continue;
-        alzati.push({ id: w.id, num, prima, dopo: p, da });
-        prossima.push({ id: w.id, num, attese: atteseDi(doc) });
+        const voce = { id: w.id, num, prima, dopo: p, da };
+        if (!fonteFidata) { sospesi.push({ ...voce, motivo: SOSPESA.NON_FIDATO }); continue; }
+        if (doc.fermo === true) { sospesi.push({ ...voce, motivo: SOSPESA.FERMO }); continue; }
+        alzati.push(voce);
+        // Un non fidato può salire, ma si ferma lì: quando sale, la sua scrittura rifà il conto con lui come fonte.
+        if (doc.fidato === true) prossima.push({ id: w.id, num, attese: atteseDi(doc) });
       }
       frontiera = prossima;
     }
-    return { ok: true, alzati, illeggibili };
+    return { ok: true, alzati, sospesi, illeggibili };
   }
 
   /** «priorità 3: la eredita da #1630, che lo aspetta». */
