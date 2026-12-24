@@ -250,7 +250,6 @@ async function leggiCommenti(input, { domanda = '', wc = null, incognito = false
       while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
     }
   }
-  if (!racc.commenti.length && !racc.testo.trim()) return { ...vuoto, url, errore: 'commenti', dettaglio: 'nella pagina non ci sono commenti' };
   const c = await componi(racc, { modo, domanda: String(domanda || '').trim().slice(0, 2000), segnale, origin, avanzamento });
   if (racc.riservata) PageRead.ricordaLetturaRiservata(c.intero, url);
   const esito = {
