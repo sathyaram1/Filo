@@ -434,7 +434,9 @@
   const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
   const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
   const IMPERATIVO_IGNOTO_RE = /^[a-z]{3,}\s+/;
-  const NON_FARE_RE = new RegExp(`^${TESTA}non ${INFINITO_NUDO}`);
+  // «puoi alzare il volume e abbassare la luminosità?»: il secondo infinito segue la cortesia del primo.
+  const INFINITO_IN_TESTA_RE = new RegExp(`^${INFINITO_NUDO}\\s+`);
+  const NON_FARE_RE =new RegExp(`^${TESTA}non ${INFINITO_NUDO}`);
   // Guardare e dire cosa si vede è una richiesta sola (#2593).
   const GUARDA_RE = new RegExp(`^${TESTA}(?:guarda|osserva|vedi|leggi)(?![a-z])`);
 
