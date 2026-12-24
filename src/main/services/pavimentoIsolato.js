@@ -57,7 +57,7 @@ function avvia() {
 }
 
 // → per ogni testo il testo oscurato, o null se resta com'è; null intero se il thread non ha risposto.
-function nelThread(testi) {
+function nelThread(testi, comuni = []) {
   if (!thread) thread = avvia();
   const w = thread;
   if (!w) return Promise.resolve(null);
