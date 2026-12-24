@@ -282,10 +282,12 @@ test('con uno scaricamento in corso non si costruisce nessuna pagina; finito, sÃ
   } finally { await s.chiudi(); }
 });
 
-test('in incognito non si costruisce nessuna pagina', async ({ app, shell }) => {
+test('in incognito non si costruisce nessuna pagina', async ({ app, shell, openTab }) => {
   const s = await sito();
   try {
     await prepara(app);
+    await fermoSu(await parti(openTab, s, '/inizio?prima'), '#due');
+    await pronta(app, '/due');
     const idIncognito = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoIncognito)?.id ?? null);
     await shell.evaluate(() => window.filoShell.openIncognito());
     await expect.poll(idIncognito, { timeout: 15_000 }).not.toBeNull();
