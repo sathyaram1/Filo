@@ -10,9 +10,10 @@ import { clickConfirm, confirmText } from './helpers/confirm.mjs';
 
 const SHOTS = join('tests', '.shots');
 const RESTO = { rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: [] }, volume: { livello: 25, muto: false }, wifi: { acceso: true } };
-const LEGGE_CONSIGLIO = '{"scelta": 1, "frase": "Teams è aperto da tre ore e pesa più dello schermo."}';
+const LEGGE_CONSIGLIO = '{"scelta": 1, "frase": "Teams è fermo da tre ore e pesa più dello schermo."}';
 
 // `scheda`: l'id di una scheda vera, che nel conto pesa come un gioco. `consiglio`: la risposta del modello, o null per chi non risponde.
+// `filoVero`: le schede e i processi di Filo li misura Filo, qui. `senzaStoria`: le letture della batteria le fa la prova.
 async function computerFinto(app, { livello = 62, inCarica = false, scheda = null, url = 'https://www.giochi.example/partita', consiglio = '{"scelta": 0}', aperti = false, comandabile = true, salute = { piena: 41, progetto: 50, cicli: 312 }, parziale = false, misuraMs = 0, pannello = null,
   sfondo = false, filoVero = false, senzaStoria = false, icona = null, pesi = {} } = {}) {
   await app.evaluate(async (_, a) => {
