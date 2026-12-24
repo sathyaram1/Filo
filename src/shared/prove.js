@@ -52,7 +52,7 @@
     if (!p) return '';
     const forme = (p.forme || []).map((f) => `«${f.nome}»`);
     const elenco = forme.length > 1 ? `${forme.slice(0, -1).join(', ')} e ${forme[forme.length - 1]}` : forme.join('');
-    return `Filo sta provando ${forme.length === 2 ? 'due' : forme.length} forme: ${elenco}. Di serie: «${nomeDellaForma(p, p.partenza)}». `
+    return `Filo sta provando ${forme.length === 2 ? 'due' : forme.length} forme: ${elenco}. Di serie: «${nomeDellaForma(p, partenzaDi(p))}». `
       + `In prova dal ${dataLeggibile(p.nata)}, nata dalla segnalazione #${p.feedback}.`;
   }
 
