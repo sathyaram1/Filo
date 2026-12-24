@@ -170,8 +170,11 @@ giorno. Si accende:
   deploy, suite, domande di processo;
 - a una **sveglia del server** al segnale, senza aspettare il battito: guasto
   dichiarato, deploy del server rosso, suite rossa su main, accensione nata
-  morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
-  richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
+  morta non per la quota, domanda di processo di un worker, richiesta
+  dell'owner dalla chat, richiesta L5 o controllo bocciato su un lavoro fidato
+  a catena pulita. Una nata morta per quota finita (#3501) si riprova da sola
+  fino al rinnovo: il segnale resta e lo trova l'accensione dopo. Se la voce
+  muore ancora dopo il rinnovo, la causa non è più la quota e lo sveglia;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
   sveglia (minimo 5 minuti), e il pacemaker la rispetta con un tetto suo,
   separato da quello del lavoro;
