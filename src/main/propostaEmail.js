@@ -284,7 +284,10 @@ class PropostaEmail {
     // Una proposta che si sposta o si allarga riarma la pausa, e la freccia data prima non vale più (#1536). Si confronta
     // col posto di quando la pausa è partita: a passi piccoli la misura di un attimo prima non se ne accorge (#1819).
     const spostata = this.mostrata && (!c.armata || LATI.some((k) => Math.abs(c.armata[k] - b[k]) > 4));
-    if (spostata) c.evidenziata = false;
+    if (spostata) {
+      if (c.scia) c.scia = 'mossa';
+      else c.evidenziata = -1;
+    }
     const s = this._stato();
     if (this.mostrata && c.righe.some((r) => r.tipo === 'email')) this._contaMostrata(c);
     const chiave = JSON.stringify(s);
