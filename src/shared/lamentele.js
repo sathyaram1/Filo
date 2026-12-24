@@ -219,17 +219,19 @@
       while (k > 0 && (circostanza(pezzi[k]) || !parole(pezzi[k]).length)) k -= 1;
       const cosa = [];
       const dove = [];
+      const complementi = new Set();
       pezzi.forEach((p, i) => {
         let tipo = 'nome';
         for (const w of p.split(/[^a-z0-9]+/).filter(Boolean)) {
           const nuovo = TIPO_DI(w);
           if (nuovo) { tipo = nuovo; continue; }
           if (!parole(w).length) continue;
+          if (tipo !== 'nome') complementi.add(w);
           if (tipo === 'dove') dove.push(w);
           else if (i === k && tipo !== 'altro') cosa.push(w);
         }
       });
-      return { cosa, dove, principale: pezzi[k] || '' };
+      return { cosa, dove, complementi, principale: pezzi[k] || '' };
     }
 
     // Dopo il verbo contano solo i posti («non funziona su amazon»), non il modo né il tempo.
