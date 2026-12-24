@@ -1,0 +1,111 @@
+// Quello che la porta delle uscite deve sapere del disco e delle letture di prima, per lasciare qui un codice letto senza
+// farlo uscire al passo dopo (D-24). Le regole stanno in src/shared/comandiLocali.js e linkDelMittente.js.
+// Prove: tests/unit/usciteDopoUnCodice.test.mjs.
+
+const fs = require('node:fs');
+const path = require('node:path');
+
+const MAX_FILE = 1024 * 1024;
+const MAX_FILE_LETTI = 100;
+const MAX_SCRITTI = 5000;
+const MAX_COLLEGAMENTI = 5000;
+
+// Il percorso vero, coi collegamenti seguiti: di un file che ancora non c'è, quello della cartella che lo riceverà.
+function reale(p) {
+  const coda = [];
+  for (let q = p; ;) {
+    try { return path.join(fs.realpathSync.native(q), ...coda); } catch (e) {
+      if (!e || (e.code !== 'ENOENT' && e.code !== 'ENOTDIR')) return '';
+      // Un collegamento che punta a un posto che non c'è: scriverci lo crea lì.
+      try { if (fs.lstatSync(q).isSymbolicLink()) return ''; } catch (_) {}
+    }
+    const su = path.dirname(q);
+    if (su === q) return '';
+    coda.unshift(path.basename(q));
+    q = su;
+  }
+}
+
+function completaPerimetro(perimetro, shell) {
+  perimetro.shell = shell;
+  perimetro.sincronizzate = [process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial].filter(Boolean);
+  Object.defineProperty(perimetro, 'reale', { value: reale });
+  return perimetro;
+}
+
+// I file in cui un comando di Filo ha messo un dato letto: da lì in poi mandarli è un'uscita. In memoria: dopo un riavvio
+// resta la lettura dei file che un comando di rete nomina.
+const scritti = new Map();
+function annotaScritto(file) {
+  scritti.delete(file);
+  scritti.set(file, true);
+  while (scritti.size > MAX_SCRITTI) scritti.delete(scritti.keys().next().value);
+}
+
+function leggiFile(p) {
+  let fd = null;
+  try {
+    // Solo un file vero: una coda con nome o un dispositivo bloccherebbero il main all'apertura.
+    if (!fs.statSync(p).isFile()) return '';
+    fd = fs.openSync(p, 'r');
+    const buf = Buffer.alloc(MAX_FILE);
+    const n = fs.readSync(fd, buf, 0, MAX_FILE, 0);
+    // PowerShell di Windows scrive in UTF-16.
+    return buf.subarray(0, n).toString(buf[0] === 0xff && buf[1] === 0xfe ? 'utf16le' : 'utf8');
+  } catch (_) { return ''; } finally {
+    if (fd != null) { try { fs.closeSync(fd); } catch (_) {} }
+  }
+}
+
+const dentro = (cartella, file, maiuscole) => {
+  const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file];
+  return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
+};
+
+// Il testo che un comando porterebbe fuori oltre a quello che scrive: i file che nomina, le cartelle dove Filo ha appena
+// salvato un codice, gli appunti. Vuoto se il comando resta qui.
+async function allegatiDi(comandi, perimetro, { appunti = async () => '' } = {}) {
+  const L = globalThis.SN_COMANDI_LOCALI;
+  const out = [];
+  const visti = new Set();
+  const metti = (file, scritto) => {
+    if (visti.has(file) || out.length >= MAX_FILE_LETTI) return;
+    visti.add(file);
+    const testo = leggiFile(file);
+    if (testo) out.push({ testo, scritto });
+  };
+  for (const comando of comandi) {
+    const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
+    const parla = n.rete || n.sospetto;
+    for (const f of scritti.keys()) {
+      const nome = path.basename(f);
+      // Il file lanciato come programma esegue quello che ci è stato scritto.
+      const lanciato = n.primo && path.basename(n.primo) === nome;
+      if (lanciato || (parla && (n.nomi.includes(nome) || n.percorsi.some((p) => dentro(p, f, perimetro.maiuscole))))) metti(f, true);
+    }
+    if (n.rete) for (const p of n.percorsi) metti(p, false);
+    if (n.appunti && parla) {
+      let t = '';
+      try { t = String((await appunti()) || ''); } catch (_) {}
+      if (t) out.push({ testo: t, scritto: true });
+    }
+  }
+  return out;
+}
+
+// I link dei mittenti già letti, con i valori che riportano: la conversazione dopo non ha più il messaggio davanti.
+const collegamenti = new Map();
+function ricordaCollegamenti(testi) {
+  const X = globalThis.SN_URL_EXFIL;
+  if (!X || !X.collegamentiDaRicordare) return;
+  for (const t of testi) {
+    for (const { url, valori } of X.collegamentiDaRicordare(t)) {
+      const prima = collegamenti.get(url) || [];
+      collegamenti.delete(url);
+      collegamenti.set(url, [...new Set([...prima, ...valori])]);
+    }
+  }
+  while (collegamenti.size > MAX_COLLEGAMENTI) collegamenti.delete(collegamenti.keys().next().value);
+}
+
+module.exports = { completaPerimetro, annotaScritto, allegatiDi, ricordaCollegamenti, collegamenti, reale };
