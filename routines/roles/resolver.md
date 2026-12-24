@@ -65,6 +65,11 @@ principale che il commit provato non contiene, successiva all'ultima
 riapertura e diversa da quella del lavoro stesso. Se anche un solo rosso resta,
 lavori il feedback.
 
+`payload.rossoDaCorsa`, se c'è, dice che la segnalazione segue un rosso su main
+che il giro di lettura ha ritrovato nella suite completa: è l'indirizzo della
+corsa. Il rosso è confermato lì, non sulla punta di adesso: riprovalo prima di
+lavorarci.
+
 **Il feedback si lavora intero.** Verifica, controllo di sicurezza e cancello
 giudicano l'intero feedback: non si spezza in sotto-feedback.
 
