@@ -10,7 +10,7 @@
   // Gli attrezzi di menu.js: `apriLista`/`apriCronologia` aprono il sottomenu, `chiudi` il menu, `riposa` rimette a posto
   // il sottomenu cresciuto, `alChiudersi(fn)` quando quel sottomenu sparisce, `usata` conta l'uso.
   function crea({ apriLista, apriCronologia, chiudi, riposa, alChiudersi, nomeDi, usata, tieniIlFuoco }) {
-    // { combinazioni(), assegna(azione, valore) → { ok, testo }, registra(attivo), blocca(id, si) }.
+    // { combinazioni(), assegna(azione, valore, chiudendo) → { ok, testo }, registra(attivo), blocca(id, si) }.
     let ponte = null;
 
     function voce(testo, fa) {
@@ -50,7 +50,7 @@
       no.classList.add('sn-menu-combinazione-no');
       no.setAttribute('role', 'alert');
       const spiega = (testo) => { no.textContent = testo || ''; no.hidden = !testo; riposa(); };
-      const togli = voce('Togli la combinazione', () => { ferma(); assegna(''); });
+      const togli = voce('Togli la combinazione', () => { ferma({ annulla: true }); assegna(''); });
       const scegli = voce(detto(), () => { if (ascolta) ferma(); else avvia(); });
       scegli.el.classList.add('sn-menu-combinazione');
       const disegna = () => {
@@ -59,20 +59,23 @@
         togli.el.hidden = !!ascolta || !adesso();
         riposa();
       };
-      async function assegna(valore) {
-        const r = await ponte.assegna(azione, valore);
+      async function assegna(valore, chiudendo = false) {
+        const r = await ponte.assegna(azione, valore, chiudendo);
         // Il menu si può essere chiuso mentre il main scriveva.
         if (!scatola.isConnected) return;
-        if (r && r.ok) { ferma(); spiega(''); return; }
+        if (r && r.ok) { ferma({ annulla: true }); spiega(''); return; }
         spiega((r && r.testo) || 'Non sono riuscito a salvarla: riprova.');
         disegna();
       }
-      function ferma() {
+      // Un menu chiuso, o un clic altrove, non buttano i tasti già scritti sulla riga: solo Esc lascia perdere.
+      function ferma({ annulla = false, chiudendo = false } = {}) {
         if (!ascolta) return;
         const a = ascolta;
         ascolta = null;
-        a();
-        disegna();
+        const premuta = a.reg.prendi();
+        a.chiudi();
+        if (premuta && !annulla) assegna(premuta, chiudendo);
+        if (!chiudendo) disegna();
       }
       function avvia() {
         const reg = C().registratore({
@@ -80,28 +83,20 @@
           fine: (v) => assegna(v),
           rifiuta: (r) => { spiega(C().testoRifiuto(r)); disegna(); },
         });
-        const zitto = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
-        const giu = (e) => {
-          if (!e.isTrusted) return;
-          zitto(e);
-          if (e.key === 'Escape') { spiega(''); ferma(); return; }
-          reg.tasto(e);
-        };
-        window.addEventListener('keydown', giu, true);
-        window.addEventListener('keyup', zitto, true);
-        ponte.registra(true);
-        ascolta = () => {
-          reg.ferma();
-          window.removeEventListener('keydown', giu, true);
-          window.removeEventListener('keyup', zitto, true);
-          ponte.registra(false);
+        ascolta = {
+          reg,
+          chiudi: global.SN_ASCOLTO_TASTI.apri({
+            chiedi: (attivo) => ponte.registra(attivo),
+            tasto: (e) => reg.tasto(e),
+            esci: () => { spiega(''); ferma({ annulla: true }); },
+          }),
         };
         spiega('');
         disegna();
       }
       scatola.append(scegli.el, togli.el, no);
       togli.el.hidden = !adesso();
-      return { el: scatola, chiudi: ferma };
+      return { el: scatola, chiudi: () => ferma({ chiudendo: true }) };
     }
 
     function blocco(it) {

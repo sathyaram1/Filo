@@ -139,8 +139,20 @@
     if (v.stato === 'non_partita' && testo) {
       out.push({ label: 'Rimanda', run: () => { try { window.SN_FEEDBACK_UI?.open?.({ testo }); } catch (_) {} } });
     }
-    out.push({ label: 'Togli dall’elenco', run: () => togliVoce(v.id) });
+    out.push({ label: 'Togli dall’elenco', run: () => togliChiedendo(v) });
     return out;
+  }
+
+  // Dal tasto destro come dal cestino della riga: tolta non torna, quindi si chiede prima (#2556).
+  async function togliChiedendo(v) {
+    const ok = await window.SN_CONFIRM_UI.confirm({
+      title: 'Togliere la segnalazione dall’elenco?',
+      parti: ['La segnalazione', { citazione: titoloDi(v) }, v.stato === 'non_partita'
+        ? 'non è mai partita: con lei si perde anche il testo che hai scritto.'
+        : 'sparisce da questo computer.'],
+      okLabel: 'Togli',
+    });
+    if (ok === true) await togliVoce(v.id);
   }
 
   async function togliVoce(id) {
