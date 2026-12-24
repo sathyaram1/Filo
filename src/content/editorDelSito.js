@@ -206,6 +206,7 @@
     if (!vicino || ambiguo) return { livello: 'prova' };
     if (c.form && c.type === 'submit' && c.form.contains(el)) return { livello: 'manda' };
     // Il pulsante sta più vicino a un'altra casella: è suo.
+    if (suoi.slice(0, suoi.indexOf(comune)).some((n) => altreCaselle(n, el))) return { livello: 'prova' };
     if (MANDA.test(detto)) return { livello: 'manda' };
     if (RISPONDI.test(detto)) return { livello: subitoDopo(comune, el, c) ? 'manda' : 'prova', tasto: c, riapre: true };
     return { livello: 'forse' };
