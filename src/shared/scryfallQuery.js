@@ -33,6 +33,51 @@
     return terms.length > 0 && terms.every((t) => SYNTAX_TERM.test(t));
   }
 
+  // Le parti di una query che decidono QUALI carte tornano, senza badare a maiuscole e spazi: l'ordine chiesto non ne
+  // cambia nessuna, e senza OR né parentesi nemmeno la posizione dei termini.
+  function queryKey(q) {
+    const s = String(q || '').toLowerCase().replace(/([()])/g, ' $1 ');
+    const parts = (s.match(/(?:"[^"]*"|[^\s"])+/g) || []).filter((t) => !/^(?:order|direction|dir)[:=]/.test(t));
+    return (parts.some((t) => /^(?:or|[()])$/.test(t)) ? parts : parts.filter((t) => t !== 'and').sort()).join(' ');
+  }
+  // Il vincolo che `buildSearchQuery` aggiunge in coda: nelle query già partite non è una scelta di chi ha scritto.
+  const senzaIdentity = (q) => String(q || '').replace(/\s+id<=[WUBRGC]+$/, '');
+
+  // La richiesta che ha prodotto l'ultima ricerca della chat, coi restringimenti in sintassi venuti dopo: si risale di
+  // ricerca in ricerca finché un messaggio non la regge da solo (parole, o una query partita com'era scritta).
+  function requestBefore(history) {
+    const list = Array.isArray(history) ? history : [];
+    const poi = [];
+    for (let i = list.length - 1; i > 0; i -= 1) {
+      const m = list[i];
+      const ask = list[i - 1];
+      if (!m || m.role !== 'assistant' || !m.query || !ask || ask.role !== 'user') continue;
+      const text = String(ask.content || '').trim();
+      if (!text) continue;
+      const daSola = !isPureSyntax(text) || [m.query, senzaIdentity(m.query)].some((q) => queryKey(q) === queryKey(text));
+      if (daSola) return [text, ...poi];
+      poi.unshift(text);
+    }
+    return poi;
+  }
+
+  // Il giudice si salta solo se parte ESATTAMENTE la ricerca scritta dall'utente (#1269): se il modello ci ha aggiunto
+  // qualcosa, le carte si controllano con la richiesta di prima. `criterio` '' = salta.
+  function judgePlan({ testo, query, criterio = '', storico = [] } = {}) {
+    const text = String(testo || '').trim();
+    const own = String(criterio || '').trim();
+    if (!isPureSyntax(text)) return { criterio: own || text, conPrecedenti: !own };
+    if (queryKey(query) === queryKey(text)) return { criterio: '', conPrecedenti: false };
+    const [prima, ...poi] = requestBefore(storico);
+    return { criterio: prima ? `${prima}, e in più: ${[...poi, text].join(' ')}` : text, conPrecedenti: true };
+  }
+
+  // La pagina di Scryfall con la stessa ricerca e lo stesso ordine: una sola per il tasto destro e per la chat.
+  const SCRYFALL_ORDER = { cmc: 'cmc', name: 'name', price: 'eur' };
+  function searchUrl(query, sort) {
+    return `https://scryfall.com/search?q=${encodeURIComponent(String(query || ''))}&order=${SCRYFALL_ORDER[sort] || 'cmc'}&dir=asc`;
+  }
+
   // Titolo della lista che il modello scrive per la riga di sintesi (#788): una riga di italiano, mai la query.
   // Con anche un solo termine di sintassi Scryfall dentro non dice niente a chi legge: vale il ripiego.
   function listTitle(raw) {
