@@ -1174,8 +1174,9 @@
         + (sh && terminale.regole ? `\n${String(terminale.regole).trim()}` : '');
     },
     // #3487 — la versione che gira va detta: senza, il modello ripeteva quella letta in un esito vecchio della conversazione.
-    // `righe` (SN_NOVITA_IN_ARRIVO.righePerChat): cosa porta una versione uscita e non installata.
-    filoChatVersione: ({ inUso = '', uscita = '', righe = '' } = {}) => (inUso
+    // `righe` e `frase` (SN_NOVITA_IN_ARRIVO): cosa porta una versione uscita e non installata, e le parole che il codice
+    // riconosce per mettere il tasto.
+    filoChatVersione: ({ inUso = '', uscita = '', righe = '', frase = '' } = {}) => (inUso
       ? `═══ LA VERSIONE DI FILO ═══\n`
         + `Gira la ${inUso}. È la sola vera: un altro numero letto in un avviso, in un esito di prima o nel codice pubblico non è quello in uso.`
         + (uscita && righe
