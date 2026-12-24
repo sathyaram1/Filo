@@ -227,7 +227,8 @@ test('domandaOltreAlComando: una richiesta a parole attaccata al comando richiam
     'metti il tema scuro ed elenca i pianeti', 'metti il tema scuro spiega il feedback', 'metti il tema scuro quindi consigliami un film',
     'metti la barra a sinistra, il tema scuro e racconta una barzelletta', 'cerca un ristorante e racconta una barzelletta',
     'chiudi la scheda e inventa una storia', 'Metti il tema scuro E RACCONTA UNA BARZELLETTA 😀',
-    'tema scuro e consigliami un film', 'puoi mettere il tema scuro e raccontare una barzelletta?',
+    'metti il tema scuro,spiega il feedback', 'metti il tema scuro e ricordami cosa ho fatto ieri', 'metti il tema scuro e di\' la tua',
+    'metti il tema scuro e una ricetta veloce', 'tema scuro e consigliami un film', 'puoi mettere il tema scuro e raccontare una barzelletta?',
   ]);
   for (const t of si) assert.equal(AF.domandaOltreAlComando(t), true, t);
 });
