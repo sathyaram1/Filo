@@ -416,9 +416,10 @@ function chiudi(s, { resta = false } = {}) {
 }
 
 function sfocato(s, win) {
-  if (!s.aperto || s.win !== win) return;
+  // Ripresa, o ridata da poco: gliel'aveva tolta una pagina che si caricava, non l'utente (tabs/tastieraDiPrima.js).
+  if (!s.aperto || s.win !== win || win.isFocused()) return;
   const giro = s.giro;
-  const resta = GRAZIA_BLUR_MS - (Date.now() - s.mostratoAlle);
+  const resta = GRAZIA_BLUR_MS - (Date.now() - Math.max(s.mostratoAlle, win._filoRidataAlle || 0));
   if (resta <= 0) { chiudi(s); return; }
   setTimeout(() => {
     if (s.aperto && s.giro === giro && !win.isDestroyed() && win.isVisible() && !win.isFocused()) chiudi(s);

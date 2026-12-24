@@ -7,6 +7,7 @@ const TestoPagina = require('./testoPagina');
 const { letturaNota } = require('./comuni');
 const Invii = require('./inviiDellaPagina');
 const Domande = require('./domandeAlRiposo');
+const { senzaTogliere } = require('./tastieraDiPrima');
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 
 const GIRO_MS = 30_000;
@@ -266,7 +267,8 @@ class RiposoSchede {
       tab._videoAMeta = null;
       wc.once('did-navigate', () => { if (riquadroArrivato(wc.mainFrame)) wc.mainFrame.executeJavaScript(Domande.risveglioJs(video)).catch(() => {}); });
       Permessi.navigazioneDiFilo(wc);
-      wc.reload();
+      if (tab.id === this.activeId) wc.reload();
+      else senzaTogliere(wc, () => wc.reload());
     });
   }
 }
