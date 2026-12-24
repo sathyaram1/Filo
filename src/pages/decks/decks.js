@@ -968,8 +968,8 @@
   // detail all'hover, ma è già precaricata (preloadVisibleCards) così è istantanea.
   // `qty` arriva dall'import (§11.2, es. "37 Forest"): il toggle la userà
   // come quantità reale invece del default 1 delle ricerche normali.
-  // `unchecked`: il giudice non l'ha potuta guardare (§4.1), la riga lo dice.
-  function chatRowHtml(id, qty, unchecked) {
+  // `unchecked`: il giudice non l'ha potuta guardare (§4.1), `scartata`: l'ha tolta. La riga lo dice.
+  function chatRowHtml(id, { qty, unchecked, scartata } = {}) {
     const card = cardsById[id];
     const name = card ? card.name : id;
     const mana = card ? manaHtml(card.manaCost) : '';
