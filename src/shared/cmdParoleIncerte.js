@@ -65,7 +65,8 @@
       const fuori = p.replace(STRINGHE[fam], '');
       if (!valore && (fam === 'cmd' ? /^"?[%!^]/ : /^["']?[$\\@~{]/).test(p)) return true;
       if (fam === 'posix') return /[$*?[]/.test(fuori) || /\$(?:[@*]|\{!?\w*[@*])|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
-      if (fam === 'cmd') return /%%?~?[A-Za-z]|!\w+!/.test(p);
+      // `%C3%A9` in un indirizzo è una lettera accentata, non una variabile.
+      if (fam === 'cmd') return /%(?![0-9A-F]{2}%)[A-Za-z_][^%\s"]*%|!\w+!/.test(p) || (cicloCmd && /%%?~?[A-Za-z]/.test(p));
       return /,/.test(fuori) || /^@/.test(p) || (/^\$/.test(p) && !/[\\/]/.test(p)) || (conVirgolette && p.replace(/'[^']*'/g, '').includes('$'));
     };
   }
