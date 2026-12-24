@@ -172,7 +172,7 @@ function campiLocali(r) {
     return out;
   }
   out.localReason = String(loc.reason || 'pratica_non_ammessa').slice(0, 80);
-  out.localDetail = String(loc.detail || '').slice(0, 300);
+  out.localDetail = String(loc.detail || '');
   return out;
 }
 
