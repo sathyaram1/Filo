@@ -32,8 +32,9 @@
       design:          ['pipeline'],
       todo:            ['pipeline', 'owner'], // pipeline: sicuro + automatica ON; owner: «→ In coda» dai Ricevuti
       aligned:         ['pipeline'], // sicuro + automatica OFF
-      archived:        ['owner'],
+      archived:        ['owner', 'mittente'],
     },
+    // Da qui e da `attack` e `spam` il mittente non archivia: la decisione è dell'owner, e il ritiro resta un segno.
     suspicious_file: {
       todo:             ['owner'],
       attack_confirmed: ['owner'],
