@@ -606,7 +606,7 @@ function chiediNellaFinestra(webContents, rec) {
 // ritirata senza risposta, la riga resta da decidere nel pannello. Un no li toglie: non li aveva chiesti l'utente. Il
 // tetto conta tutti i file in attesa, di qualunque sito: una pagina che salta fra mille siti non lo moltiplica.
 const PIU_FILE_IN_ATTESA = 100;
-function chiediPiuFile(webContents, rec) {
+function chiediPiuFile(webContents, rec, per = null) {
   const scope = scopeOf(rec);
   try {
     require('./permessiPagine').chiediScaricamenti(webContents, (si, _fonte, decisa) => {
