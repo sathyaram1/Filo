@@ -1414,7 +1414,9 @@
     const msgs = chatMsgs();
     const target = (m.turn && msgs.find((x) => x.who === 'bot' && x.turn === m.turn)) || m;
     if (!msgs.includes(target)) return;
-    setListSort(current.id, target, sort, true);
+    // Scelto mentre le carte arrivano: la risposta non lo cambia più, e si salva con lei.
+    if (target.pending) target.sortMio = true;
+    setListSort(current.id, target, sort, !target.pending);
     renderChat();
   }
 
