@@ -410,7 +410,6 @@ test('tornando indietro la pagina di partenza ha ancora il testo scritto e il pu
     await pronta(app, '/tre');
     // Di poco: il mouse resta sullo stesso link.
     await page.evaluate(() => scrollTo(0, 15));
-    console.log('SOTTO', await page.evaluate(() => [scrollY, ...[...document.querySelectorAll('a')].map((a) => a.id + Math.round(a.getBoundingClientRect().top))].join()));
     await clic(page);
     await expect((await davanti(app, '/tre')).locator('#arrivato')).toBeVisible();
     const tornata = await indietro(app);
