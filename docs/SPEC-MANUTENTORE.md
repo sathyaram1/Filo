@@ -360,7 +360,10 @@ accendono solo:
   sistemato l'ambiente: vale come «lascialo riprovare», che scrive la stessa
   impostazione.
 
-I segnali non letti restano per la prima sessione chiusa bene.
+Una sessione chiusa bene azzera il conto dei guasti; non lo fa il rilascio
+tardivo di una sessione accesa prima di quella guasta. I guasti del canale
+contano come un gruppo solo, qualunque codice d'errore portino. I segnali non
+letti restano per la prima sessione chiusa bene.
 
 **Chi controlla il manutentore.** A interruttore acceso, se il server non vede
 una sua sessione chiusa bene da 26 ore (contate dall'ultima, o dall'accensione
