@@ -589,7 +589,15 @@ function normalizza(r) {
     if (!chiave && !nome) return { errore: k === 'chiudi' ? 'nessun-programma' : 'nessuna-scheda' };
     return { ...q, [k]: true, nome: nome.slice(0, 300), ...(chiave ? { chiave } : {}) };
   }
-  return { ...q, leggi: true, misura: vero(r.misura), consiglio: vero(r.consiglio), precarica: vero(r.precarica), scarta: vero(r.scarta) };
+  return { ...q, leggi: true, misura: vero(r.misura), consiglio: vero(r.consiglio), precarica: vero(r.precarica), scarta: vero(r.scarta), icone: vero(r.icone) };
+}
+// Un numero (anche «40%»), 'più' o 'meno'; null se non è niente di questo. Zero spegnerebbe lo schermo: si ferma prima.
+function luceDetta(v) {
+  const s = String(v).trim().toLowerCase();
+  if (/^(pi[uùú]'?|alza|su)$/.test(s)) return 'più';
+  if (/^(meno|abbassa|gi[uùú]'?)$/.test(s)) return 'meno';
+  const n = /^\d+([.,]\d+)?\s*%?$/.test(s) ? Math.round(parseFloat(s.replace(',', '.'))) : NaN;
+  return n >= 0 && n <= 100 ? Math.max(LIMITI.LUCE_MIN, n) : null;
 }
 
 let filaComandi = Promise.resolve();
