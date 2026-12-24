@@ -34,8 +34,8 @@ function crea() {
     }
     const ora = new Set(finestre);
     for (const x of finestre) if (!ferme.has(x)) usata.set(x, quando);
-    // Ridotta a icona o chiusa: è un gesto dell'utente.
-    for (const x of ordine) if (!ora.has(x)) usata.set(x, quando);
+    // Ridotta a icona o chiusa è un gesto dell'utente; quella che stava davanti è stata usata finché non l'ha lasciata.
+    for (const x of ordine) if (!ora.has(x) || x === ordine[0]) usata.set(x, quando);
     ordine = [...finestre];
     ultimo = quando;
     if (usata.size > 1000) {
