@@ -155,8 +155,8 @@
     if (!tutteA.length) return true;
     if (!tutteB.length) return false;
     // Dalla più in alto alla più vicina.
-    const prima = senzaElenchi(tutteA, tutteB).reverse().flat();
-    const ora = senzaElenchi(tutteB, tutteA).reverse().flat();
+    const prima = senzaElenchi(tutteA).reverse().flat();
+    const ora = senzaElenchi(tutteB).reverse().flat();
     const quante = new Map();
     for (const p of ora) quante.set(p.t, (quante.get(p.t) || 0) + 1);
     const terne = new Set(terneDi(ora.flatMap((p) => p.t.split(' '))));
