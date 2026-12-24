@@ -249,7 +249,7 @@ describe('il campionatore vero', { skip: !Number.isFinite(letturaMemoria().usata
     const morto = new Promise((ok) => c.once('exit', ok));
     c.kill('SIGKILL');
     await morto;
-    assert.ok(await attendi(() => !vivo(visto.campionatore), 10000), 'il campionatore muore con la corsa');
+    assert.ok(await attendi(() => !vivo(visto.campionatore)), 'il campionatore muore con la corsa');
     const s = corsaInterrotta(root);
     assert.ok(s && s.campione && s.campione.campioni >= 4);
     assert.match(guastoDellaCorsa(s, letturaMemoria()), /Prima, campione su disco \(\d+ letture, uno ogni 1 s\): .*ultimo campione alle [\d:]+ UTC: \d+,\d GB/);
