@@ -9,7 +9,7 @@ import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from 
 // Il server com'è con l'interruttore: acceso le regole danno 403 a ogni scrittura e le funzioni 503 col motivo.
 async function serverFinto(app, { acceso }) {
   await app.evaluate((_e, { acceso }) => {
-    const s = globalThis.__server = { acceso, feedback: [], chiesto: 0, respinti: 0, risposte: [], rifiuta: '' };
+    const s = globalThis.__server = { acceso, feedback: [], chiesto: 0, respinti: 0, risposte: [], riaperture: [], rifiuta: '' };
     const vera = globalThis.fetch;
     const j = (status, corpo) => new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json' } });
     globalThis.fetch = async (input, init = {}) => {
