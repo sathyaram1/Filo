@@ -275,6 +275,12 @@
       : `Scryfall ne ha trovate ${num(total)} e qui sotto ci sono le prime ${num(seen)}, in ordine di costo. Per arrivare alle altre aggiungi un vincolo, per esempio un costo massimo o un tipo.`;
   }
 
+  // Le carte che il giudice ha tolto (#1269): la risposta dice quante, la bolla le fa aprire.
+  function searchDiscardNote(n) {
+    if (!(n > 0)) return '';
+    return n === 1 ? 'Ho scartato 1 carta che non rispetta la richiesta.' : `Ho scartato ${num(n)} carte che non rispettano la richiesta.`;
+  }
+
   // Ricerca che Scryfall non trova: la dice come quella che il giudice scarta tutta, mai una bolla muta.
   function searchEmptyNote({ identity = false } = {}) {
     return `Nessun risultato su Scryfall per questa ricerca${identity ? ', fra le carte nei colori del commander' : ''}. Prova a chiederlo con altre parole.`;
