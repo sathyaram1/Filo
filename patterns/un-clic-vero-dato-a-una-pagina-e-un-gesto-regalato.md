@@ -86,11 +86,15 @@ voleva.
 - **Il clic su un documento ancora vuoto è della pagina di prima** (#1822.3, #3423.1). Chromium lo scarta solo per
   qualche decimo di secondo dopo l'arrivo (misurato: dai 300 ai 500 ms), poi lo consegna anche se non c'è niente a
   schermo: averlo ricevuto non basta. Il preload dice anche se il clic è stato dato dopo il primo disegno
-  (`src/preload/haDisegnato.js`: l'istante del primo fotogramma con qualcosa in vista; le voci `paint` da sole mancano
-  dove lo schermo non conferma i fotogrammi, come su quello virtuale), e il main non conta quello dato prima, nei primi
-  quattro secondi: né gesto, né menu, né collegamento scelto. **Si confronta l'istante del clic, non quello della
-  consegna**: mentre un'app web esegue il suo codice il clic resta in fila, e quando arriva la pagina è già scritta (o
-  i quattro secondi sono già passati). Il bianco si riconosce dipingendolo, non dai numeri: `oklch(1 0 0)` è bianco.
+  (`src/preload/haDisegnato.js`: l'istante del primo fotogramma con qualcosa in vista), e il main non conta quello dato
+  prima, nei primi quattro secondi: né gesto, né menu, né collegamento scelto. **Si confronta l'istante del clic, non
+  quello della consegna**: mentre un'app web esegue il suo codice il clic resta in fila, e quando arriva la pagina è già
+  scritta (o i quattro secondi sono già passati). **Le voci di `performance` non si credono**: l'elenco è lo stesso per
+  la pagina e per il preload, e un `performance.mark('first-contentful-paint')` bastava a far valere ogni clic; quella
+  vera scatta anche per un testo bianco su bianco. Cosa si vede lo guarda `src/preload/qualcosaInVista.js` con la regola
+  della lettura (`visibilePagina.js`), più il foglio bianco, ciò che non è arrivato (immagini, caratteri) e un telo
+  sopra. Il bianco si riconosce dipingendolo, non dai numeri: `oklch(1 0 0)` è bianco. Un sito che disegna davvero
+  qualcosa prende i clic: la regola toglie il clic dato a schermo vuoto, non quello dato a una pagina ingannevole.
   Schermo intero e scrittura negli appunti restano a Chromium, per la ragione qui sopra.
 - **Anche i documenti che la pagina si scrive da sé** (#737.1 giro 8): un riquadro vuoto riempito dallo script non ha
   un preload suo, e la riscrittura da capo (`document.open`) cancella gli ascolti della finestra. Il preload del frame
