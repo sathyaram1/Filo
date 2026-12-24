@@ -137,5 +137,7 @@
     replaceFile,
     removeFile,
     renameFile,
+    foglioIntatto,
+    daSalvare,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
