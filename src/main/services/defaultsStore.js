@@ -752,6 +752,7 @@ async function setRoutineCaps(patch, idToken) {
     for (const k of mask) {
       scritto[k] = k === 'fixInstructions' ? p[k].slice(0, FIX_INSTRUCTIONS_MAX) : k === 'tettoVerifiche' ? clampTetto(p[k])
         : k === 'costiTettoGiorno' ? (p[k] === false ? null : clampCostiTetto(p[k]))
+          : k === 'googleSogliaGiorno' ? (p[k] === false ? null : clampGoogleSoglia(p[k]))
           : k === 'treAttesaMinuti' ? (p[k] === false ? null : clampTreAttesa(p[k])) : clampCap(p[k]);
     }
     return scritto;
