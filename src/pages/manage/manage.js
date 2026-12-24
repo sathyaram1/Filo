@@ -49,7 +49,7 @@
   const mgSideTitle  = document.getElementById('mgSideTitle');
   const mgSideBody   = document.getElementById('mgSideBody');
 
-  // La barra dell'owner: tutti i tasti su una riga sola e, sotto, i moduli che aprono.
+  // La barra dell'owner: tutti i tasti in una fila e, sotto, i moduli che aprono.
   const mgOwnerBar      = document.getElementById('mgOwnerBar');
 
   // I pulsanti li genera renderActions() da MR.ownerActions, la tabella della gemella.
@@ -2851,7 +2851,7 @@
     mgFiduciaBtn.hidden = !isAdmin || !c.ok || (!on && !!MR.fidatoEInCoda(fb, opzSezioni()));
     mgFiduciaBtn.disabled = false;
     mgFiduciaBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    mgFiduciaBtn.textContent = on ? '🤝 Fidato' : '🤝 Segna fidato';
+    mgFiduciaBtn.textContent = on ? '🤝 Fidato' : mgFiduciaBtn.dataset.larga;
     mgFiduciaBtn.title = on ? titoloTogliFiducia(fb) : titoloFiducia(fb);
     reflectRadici(fb);
   }
@@ -3286,16 +3286,6 @@
       const li = btn && !btn.disabled && btn.closest('.mg-attesa[data-id]');
       if (li) openFromAttesa(li.dataset.id);
     });
-  }
-
-  // La riga dei tasti, quando non entra, scorre di lato (#1034): la rotella normale deve bastare a raggiungerli.
-  const mgOwnerTasti = mgOwnerBar && mgOwnerBar.querySelector('.mg-owner-tasti');
-  if (mgOwnerTasti) {
-    mgOwnerTasti.addEventListener('wheel', (e) => {
-      if (mgOwnerTasti.scrollWidth <= mgOwnerTasti.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      mgOwnerTasti.scrollLeft += e.deltaY;
-    }, { passive: false });
   }
 
   // L'etichetta di stato non si scrive nel dettaglio (scelta dell'owner): lo dicono il colore

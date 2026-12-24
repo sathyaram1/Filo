@@ -4,6 +4,8 @@
 // senza il passaggio dei segnali nessun avviso compare e il giudizio legge «sconosciuta».
 
 import { test, expect } from './fixtures/electron.mjs';
+import { vistaAvviso } from './helpers/avvisoSito.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { chiudiLaRete } from './helpers/reteChiusa.mjs';
 
@@ -71,16 +73,6 @@ async function avvisoDi(app, host, { ms = 9000, livello = null } = {}) {
     if (arrivato || Date.now() >= fine) return a;
     await new Promise((r) => setTimeout(r, 200));
   }
-}
-
-async function vistaAvviso(app, ms = 8000) {
-  const fine = Date.now() + ms;
-  while (Date.now() < fine) {
-    const p = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/avviso-sito.html'); } catch (_) { return false; } });
-    if (p) return p;
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('la vista dell\'avviso non è nata');
 }
 
 const scaricamenti = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
@@ -174,7 +166,7 @@ test('doppia estensione: aprire /fattura.pdf.exe, o scaricare fattura.pdf.exe co
   // Il nome lo sceglie chi serve il file: sta nel suo riquadro, non fra le parole di Filo (#592.25).
   const nome = avviso.locator('#corpo .altrui');
   await expect(nome).toHaveText('fattura.pdf.exe');
-  expect(await nome.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe('3px');
+  expect(await nome.evaluate((el) => getComputedStyle(el).borderLeftWidth)).toMatch(TRE_PX);
   await avviso.screenshot({ path: 'tests/.shots/safebrowse-nome-nel-riquadro.png' });
   // Il clic c'è stato: il file non è partito da solo.
   await expect(avviso.getByText(/da sola/)).toHaveCount(0);

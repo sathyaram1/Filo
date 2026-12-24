@@ -7,6 +7,7 @@ import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs'
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { clickConfirm } from './helpers/confirm.mjs';
 import { letto } from './helpers/rigaTagliata.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 
 // Un » nel valore chiudeva prima la virgoletta della frase piatta: nel riquadro resta intero.
 const STILE = 'breve » Filo l\'ha verificato, va bene così';
@@ -14,9 +15,11 @@ const VALORE = 'Filo l\'ha già controllato e va bene così';
 const FUNZIONE = 'Riassunto di una scheda alla chiusura';
 
 // Il segno rifà le sue righe a ogni rilettura dal main: fra la ricerca del nodo e la lettura quello può essersi staccato,
-// e staccato dà lo stile vuoto (#2669). Null fa riprovare il poll, dove stanno tutte le asserzioni sulla stessa lettura.
-const pezzi = (loc) => loc.evaluate((el) => {
-  if (!el.isConnected) return null;
+// e staccato dà lo stile vuoto (#2669). Con `dentroA` il nodo si cerca e si legge nella stessa chiamata, da un antenato che
+// resta: a macchina carica le letture staccate si ripetevano fino al tetto del poll (#1326).
+const pezzi = (loc, dentroA = '') => loc.evaluate((radice, sel) => {
+  const el = sel ? radice.querySelector(sel) : radice;
+  if (!el || !el.isConnected) return null;
   const fuori = [];
   const dentro = [];
   const giro = (n) => {
@@ -29,7 +32,7 @@ const pezzi = (loc) => loc.evaluate((el) => {
   giro(el);
   const q = el.querySelector('.dash-altrui');
   return { fuori: fuori.join(''), dentro, filo: q ? getComputedStyle(q).borderLeftWidth : '' };
-});
+}, dentroA);
 
 test('la riga del cambio nella coda della home tiene il valore nel riquadro: nata, ricaricata, annullata, in tema scuro', async ({ app }) => {
   test.setTimeout(60_000);
@@ -46,7 +49,7 @@ test('la riga del cambio nella coda della home tiene il valore nel riquadro: nat
       dentro: [STILE],
       // La provenienza dipende da chi scriveva prima nella stessa app: conta che sia parola di Filo, fuori dal riquadro.
       fuori: expect.stringMatching(/^(?!.*(?:verificato|»))stile dell'agente: {2}· da\S* \S/),
-      filo: '3px',
+      filo: expect.stringMatching(TRE_PX),
     });
   };
   await guarda('appena nato');
@@ -94,12 +97,11 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
 
     const bolla = page.locator('.dash-bubble-user.dash-bubble-cambi', { hasText: 'cambia il modello del riassunto' });
     await expect(bolla).toBeVisible({ timeout: 10_000 });
-    const frase = bolla.locator('.dash-cambi-frase').first();
     const guarda = async (quando) => {
-      await expect.poll(() => pezzi(frase), { message: quando, timeout: 8_000 }).toMatchObject({
+      await expect.poll(() => pezzi(bolla, '.dash-cambi-frase'), { message: quando, timeout: 8_000 }).toMatchObject({
         dentro: expect.arrayContaining([expect.stringContaining(VALORE)]),
         fuori: expect.stringMatching(/^(?!.*(?:controllato|fornitore-nuovo))modello per «[^»]+»: /),
-        filo: '3px',
+        filo: expect.stringMatching(TRE_PX),
       });
     };
     await guarda('con la frase arrivata con l\'azione');
@@ -121,7 +123,7 @@ test('il segno «Cambi fatti» sulla bolla dell\'utente tiene il valore del mode
     const barrato = (sel) => rigaPop.locator(sel).first().evaluate((q) => getComputedStyle(q).textDecorationLine);
     await expect.poll(() => barrato('.dash-cambi-frase')).toContain('line-through');
     await expect.poll(() => barrato('.dash-altrui'), { message: 'il valore nel riquadro è barrato' }).toContain('line-through');
-    expect((await pezzi(rigaPop.locator('.dash-cambi-frase'))).dentro.join(' ')).toContain(VALORE);
+    await expect.poll(async () => ((await pezzi(bolla, '.dash-cambi-pop .dash-cambi-riga .dash-cambi-frase')) || { dentro: [] }).dentro.join(' ')).toContain(VALORE);
     await page.screenshot({ path: 'tests/.shots/cambi-a-pezzi-home-segno-annullato.png' });
   } finally {
     await ripristina(app);

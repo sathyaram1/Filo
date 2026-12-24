@@ -12,6 +12,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { TRE_PX } from './helpers/bordi.mjs';
 import { domanda } from './helpers/gestioneMainFinto.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -91,8 +92,8 @@ async function controllaCoppia(page, fidata, nonFidata, dove) {
   const b = await bordi(nonFidata);
   expect(a.destro, `${dove}: bordo della fidata`).toBe(muschio);
   expect(b.destro, `${dove}: bordo della non fidata`).toBe(prugna);
-  expect(a.larghezza, dove).toBe('3px');
-  expect(b.larghezza, dove).toBe('3px');
+  expect(a.larghezza, dove).toMatch(TRE_PX);
+  expect(b.larghezza, dove).toMatch(TRE_PX);
   const sa = await scudo(fidata);
   const sb = await scudo(nonFidata);
   expect(sa.w, `${dove}: lo scudo si vede`).toBeGreaterThan(6);

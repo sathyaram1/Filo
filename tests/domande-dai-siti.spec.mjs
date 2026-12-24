@@ -647,7 +647,7 @@ test('il microfono aperto per la scheda in vista si chiude quando l\'utente pass
 });
 
 // #1822.1 — i cancelli della consegna di #1822 provati sul codice che l'app usa, col loro lato che passa.
-test('dal sito: campo solo col testo dell\'Aiuto, premio fisso senza saldo, paese sulla proposta mostrata, miniatura tenuta', async ({ app, shell, openTab, testServer }) => {
+test('dal sito: campo solo col testo dell\'Aiuto, premio rifiutato, paese sulla proposta mostrata, miniatura tenuta', async ({ app, shell, openTab, testServer }) => {
   const PRIMA = `data:image/png;base64,${PNG_1PX.toString('base64')}`;
   await shell.evaluate(async (miniatura) => {
     await window.filoShell.message({ type: 'save_page', page: { url: 'https://banca.example/conto', title: 'Conto', thumbnail: miniatura } });
@@ -689,8 +689,8 @@ test('dal sito: campo solo col testo dell\'Aiuto, premio fisso senza saldo, paes
   }, { origine: 'filo://home/home.html' });
   expect(esito.campoScelto, 'un testo scelto dal sito non si giudica').toEqual({ ok: true, blocca: true, frase: 'non ho scritto nel campo' });
   expect(esito.campoDellAiuto, 'il testo di una risposta dell\'Aiuto sì').toEqual({ ok: true, blocca: false, frase: '' });
-  expect(esito.premio, 'il premio è quello di Filo, e il saldo non torna al sito').toEqual({ ok: true, credits: 5 });
-  expect(esito.crescita).toBe(5);
+  expect(esito.premio, 'un sito non chiede premi (#3148)').toMatchObject({ ok: false, error: 'forbidden' });
+  expect(esito.crescita).toBe(0);
   expect(esito.altroPaese).toMatchObject({ ok: false, error: 'forbidden' });
   expect(esito.paese, 'la proposta mostrata si accetta').toEqual({ ok: true, finto: true });
   expect(esito.paeseDiNuovo, 'una volta sola').toMatchObject({ ok: false, error: 'forbidden' });
