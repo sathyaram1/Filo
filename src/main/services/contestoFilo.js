@@ -385,7 +385,9 @@ const ancore = { normale: null, incognito: null, intervista: null };
 
 // Le pagine visitate come le vede il modello (D-202): di una delicata il sito, di una della rete di casa niente (#591,
 // #1004). Si decide qui, così titolo e ricerca di quelle non arrivano nemmeno a chi scrive il blocco.
-async function vociDiPagine(visite, acc) {
+// `chiuse`: conta anche come la pagina era quando la sua scheda si è chiusa. Costa la lettura dell'archivio, quindi non a
+// ogni messaggio della chat.
+async function vociDiPagine(visite, acc, { chiuse = false } = {}) {
   if (!visite.length) return [];
   let fuori = null;
   try { fuori = await globalThis.SN_DELICATE.filtro(); } catch (_) { fuori = null; }
