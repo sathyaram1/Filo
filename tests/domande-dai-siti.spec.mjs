@@ -511,8 +511,9 @@ async function sitoCheDisegnaTardi(dopo, { finestra = false, intanto = '', fine 
 // Il clic vero sul collegamento, poi il secondo (`wc.sendInputEvent`, come arriva dal mouse): mezzo secondo dopo il
 // primo, come un doppio clic lento, appena arrivato il documento nuovo, quando riceve i clic ma è ancora vuoto (più d'uno,
 // perché il momento in cui Chromium comincia a darli non è fisso), o quando la pagina d'arrivo ha disegnato.
-function dueClic(app, quando) {
-  return app.evaluate(async ({ BrowserWindow }, q) => {
+// `tasto`: il secondo gesto è un Invio.
+function dueClic(app, quando, { tasto = false } = {}) {
+  return app.evaluate(async ({ BrowserWindow }, { q, tasto }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
     const wc = w._filoTabs.tabs.find((t) => t.id === w._filoTabs.activeId).view.webContents;
     const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
