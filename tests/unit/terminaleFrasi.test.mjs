@@ -17,9 +17,9 @@ const A = globalThis.SN_AUTONOMIA;
 const F = A.FRASI_TERMINALE;
 
 const PERIMETRO = { home: '/home/u', cwd: '/home/u', shell: 'bash', piattaforma: 'linux' };
-const esito = (comando, stato) => {
-  const ing = AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: PERIMETRO }, { richiesta: comando });
-  const d = A.decideDettaglio({ ...ing, livello: 'default', stato });
+const esito = (comando, stato, { aMano = false, livello = 'default', campi = {} } = {}) => {
+  const ing = AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: PERIMETRO, ...campi }, { richiesta: comando, aMano });
+  const d = A.decideDettaglio({ ...ing, livello, stato });
   return d.risposta === 'conferma' ? 'parola' : d.risposta === 'chiede' ? 'ok' : d.risposta;
 };
 
