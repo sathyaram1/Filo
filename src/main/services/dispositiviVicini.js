@@ -513,12 +513,18 @@ function programma(ms) {
   if (timerSonda.unref) timerSonda.unref();
 }
 
-// Il prossimo da sondare: il non collegato sondato meno di recente (mai sondato prima di tutti).
-function prossimo(dispositivi, voci) {
+// Quando si è chiamato ciascuno, anche senza risposta: uno che Windows non sa raggiungere passa il turno agli altri
+// (#2395.1). Non sta nell'archivio: lì `sonda` dice solo chi c'è o non c'è.
+const tentativi = new Map();
+// I non collegati, il meno di recente chiamato per primo (mai chiamato prima di tutti).
+function daSondare(dispositivi, voci) {
+  const ultimo = (d) => Math.max(t(tentativi.get(d.indirizzo)), t(voci[d.indirizzo] && voci[d.indirizzo].sonda && voci[d.indirizzo].sonda.quando));
   return (dispositivi || []).filter((d) => d.collegato !== true)
-    .map((d) => ({ d, q: t(voci[d.indirizzo] && voci[d.indirizzo].sonda && voci[d.indirizzo].sonda.quando) }))
-    .sort((a, b) => a.q - b.q)[0]?.d || null;
+    .map((d) => ({ d, q: ultimo(d) }))
+    .sort((a, b) => a.q - b.q)
+    .map((x) => x.d);
 }
+const prossimo = (dispositivi, voci) => daSondare(dispositivi, voci)[0] || null;
 
 // Cuffie, casse o un'auto collegate adesso: l'ultima lettura (elenco o lettore) e l'icona che il riquadro mostra.
 function audioCollegato() {
