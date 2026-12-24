@@ -6,7 +6,7 @@
 const auth = require('../../auth/google-auth');
 const Partenze = require('../partenze');
 
-const no = (error, altro = {}) => ({ executed: false, kept: false, output: { error, rifiuto: true, ...altro } });
+const no = (error) => ({ executed: false, kept: false, output: { error, rifiuto: true } });
 
 // `_partenze` lo scrive solo il main: [{ voce, valore?, nome, daDetto, aDetto }], senza `valore` si torna al codice.
 async function prepara(action) {
