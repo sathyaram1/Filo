@@ -913,17 +913,26 @@
     const docId = idInvio || idCasuale();
     const endpoint = `${FIRESTORE_BASE}:commit?key=${API_KEY}`;
     // `exists: false` è la create: un id già scritto torna 409 ALREADY_EXISTS, come la POST di prima.
-    const scrivi = (headers) => fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(headers || {}) },
-      body: JSON.stringify({
-        writes: [{
-          update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${docId}`, fields: doc.fields },
-          currentDocument: { exists: false },
-          updateTransforms: dateDelServer.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
-        }],
-      }),
-    });
+    let manutenzioneChiesta = false;
+    const scrivi = async (headers) => {
+      const r = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(headers || {}) },
+        body: JSON.stringify({
+          writes: [{
+            update: { name: `projects/${PROJECT_ID}/databases/(default)/documents/${COLLECTION}/${docId}`, fields: doc.fields },
+            currentDocument: { exists: false },
+            updateTransforms: dateDelServer.map((fieldPath) => ({ fieldPath, setToServerValue: 'REQUEST_TIME' })),
+          }],
+        }),
+      });
+      // Prima dei ripieghi qui sotto (#2825): un 403 della manutenzione toglierebbe al feedback firma, numero e titolo.
+      if (M && !manutenzioneChiesta && (r.status === 403 || r.status === 404)) {
+        manutenzioneChiesta = true;
+        await M.fermaSe(r.status);
+      }
+      return r;
+    };
     let res = null;
     let senderProof = '';
     let authRefused = 0;
