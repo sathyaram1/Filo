@@ -119,7 +119,7 @@ async function chiama(lotto) {
 // (`puoChiedere` ha detto no: lo chiede solo chi deve davvero chiamare il modello, i giudizi ricordati non contano).
 async function giudica(links, { puoChiedere = () => true } = {}) {
   const lista = giudicabili(links);
-  await carica();
+  const voci = await carica();
   const esiti = new Map();
   const daChiedere = [];
   const attese = [];
