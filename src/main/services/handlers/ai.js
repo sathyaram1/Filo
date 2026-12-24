@@ -309,7 +309,7 @@ module.exports = function register(on, ctx) {
       onReasoning: (testo) => {
         if (!testo || controller.signal.aborted) return;
         diretta.ragionamento += String(testo);
-        try { dest.send('filo:broadcast', { type: MSG.AIUTO_RAGIONAMENTO, turno: msg.turno, testo: String(testo) }); } catch (_) {}
+        diretta.manda({ type: MSG.AIUTO_RAGIONAMENTO, testo: String(testo) });
       },
       fine: () => { if (turniAiuto.get(chiave) === controller) turniAiuto.delete(chiave); },
     };
