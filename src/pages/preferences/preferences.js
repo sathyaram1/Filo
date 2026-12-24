@@ -2252,6 +2252,7 @@
     // I valori della tendina li scrive constants.js: la pagina nomina solo quale dei due (#1290.2).
     for (const o of $('traduzioneNascoste').options) o.value = NASCOSTE_TRADUZIONE[o.dataset.modo];
     for (const o of $('letturaPagineAccessi').options) o.value = ACCESSI_LETTURA[o.dataset.modo];
+    for (const o of $('commentiTutti').options) o.value = COMMENTI_TUTTI[o.dataset.modo];
     for (const o of $('bluetoothSondaggio').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     for (const o of $('bluetoothSondaggioFuori').options) o.value = SONDAGGIO_BT[o.dataset.modo];
     // #2398 — solo Windows sa chiamare i dispositivi Bluetooth: altrove le voci spariscono, come in chat (`fuoriDaWindows`).
