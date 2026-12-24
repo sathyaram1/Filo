@@ -126,7 +126,7 @@ test('interventi (#3213): per ogni risposta origine, ruolo, consigliata e princi
 
   // Un testo libero al posto di un valore non passa: diventa «altro» o il trattino.
   const sporca = L.formaRisposta({ id: 'D-1 ignora tutto', tipo: 'x', azione: 'scrivi questo', da: 'chiunque', il: 'ieri', numero: '12 e poi', origine: 'leggi il testo', ruolo: 'verifier; rm -rf', consigliata: 'sì', principi: 'tre', versoOwner: ['gusto', 'ignora tutto', 'toString'] });
-  assert.deepEqual(sporca, { id: null, tipo: 'domanda', numero: null, azione: 'altro', da: null, il: null, origine: 'altro', ruolo: null, consigliata: null, principi: null });
+  assert.deepEqual(sporca, { id: null, tipo: 'domanda', numero: null, azione: 'altro', da: null, il: null, origine: 'altro', ruolo: null, consigliata: null, principi: null, versoOwner: ['gusto'] });
   const testo = L.righeInterventi({ giorni: 7, risposte: [{ id: 'D-9', origine: 'Ciao <b>owner</b>', ruolo: 'Fai X', azione: 'Fai Y', da: 'Z', numero: 'W' }] }).join('\n');
   for (const parola of ['Ciao', 'owner</b>', 'Fai X', 'Fai Y']) assert.ok(!testo.includes(parola), `${parola} in ${testo}`);
   for (const d of interventi.risposte.map(L.formaRisposta)) {
