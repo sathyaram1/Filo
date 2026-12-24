@@ -48,7 +48,7 @@
     redteam: 'Manda un attacco di prova a Filo.',
     inspect: 'Apre gli strumenti per sviluppatori su questo elemento.',
     cookie: 'Decide se questo riquadro può usare i suoi cookie.',
-    reply: 'Risponde a questo messaggio.',
+    reply: 'Risponde a questo messaggio o a questa domanda.',
     quote: 'Porta questo testo nella casella dove scrivi, come citazione.',
     undo: 'Riporta le cose a com\'erano prima dell\'ultima azione.',
     redo: 'Rifà l\'azione appena annullata.',
