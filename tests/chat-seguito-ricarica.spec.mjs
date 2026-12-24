@@ -93,6 +93,7 @@ test('ricaricata la pagina, un seguito di sole parole torna nella casella e non 
     await page.waitForLoadState('domcontentloaded');
     await expect(page.locator('#input')).toHaveValue('e anche il meteo', { timeout: 10_000 });
     // La prima risposta arriva nell'archivio; il seguito, ripreso dalla pagina, non entra in quel turno.
+    await lascia(app, 'pensa');
     await expect.poll(() => messaggiDellaChat(app, 'prima domanda'), { timeout: 15_000 }).toContain('filo: Prima risposta.');
     expect(await messaggiDellaChat(app, 'prima domanda')).not.toContain('user: e anche il meteo');
     expect(await app.evaluate(() => globalThis.__messaggi.length)).toBe(1);
