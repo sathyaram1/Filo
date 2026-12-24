@@ -101,6 +101,8 @@ function fillMovedSlots(models, settings) {
     unset.push(slot);
   }
   models.movedUnset = unset;
+  // Vuoto, il giudice di design gira sulla sua voce di partenza (#3431): si mostra quella, non un campo che sembra spento.
+  if (!String(models.judgeDesign || '').trim()) models.judgeDesign = SLOT_DEFAULTS.judgeDesign;
   return models;
 }
 
