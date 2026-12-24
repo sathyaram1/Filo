@@ -46,7 +46,7 @@ function conLaBarra(win, wc, url, { libero, rifai } = {}) {
   if (rifai && !win?._filoIncognito) trasloca(wc, libero, rifai);
 }
 
-const RIPROVA_MS = 5_000;
+const RIPROVA_MS = 1_000;
 async function trasloca(wc, libero, rifai) {
   for (;;) {
     await quandoNessunaArriva();
