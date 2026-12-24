@@ -124,7 +124,7 @@
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {
     for (const chi of Object.keys(DISEGNA)) {
-      if (tutto || JSON.stringify(LETTO[chi](settings[chi])) !==JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
+      if (tutto || JSON.stringify(LETTO[chi](settings[chi])) !== JSON.stringify(salvati[chi]())) DISEGNA[chi](settings[chi]);
     }
   }
 
