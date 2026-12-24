@@ -225,7 +225,7 @@ async function trascriviPezzi({ totale, pezzo, origin, signal, onAvanzamento, on
   };
   const lavoratore = async (k) => {
     while (!fermo && prossimo < totale && k < paralleli) {
-      if (signal && signal.aborted) { fermo = errore('ABORTED', 'Trascrizione fermata.'); return; }
+      if (signal && signal.aborted) { fermo = FERMATA(); return; }
       const i = prossimo++;
       try {
         const r = await uno(i);
