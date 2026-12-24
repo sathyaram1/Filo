@@ -33,17 +33,21 @@
     return { x: m.clientX, y: m.clientY, top: m.clientY, bottom: m.clientY };
   }
 
+  async function blobDi(src) {
+    try {
+      const r = await fetch(src);
+      const blob = r.ok ? await r.blob() : null;
+      return blob && blob.size ? blob : null;
+    } catch (_) { return null; }
+  }
+
   async function trascrivi(el, aiuti, link = null) {
     const audio = aiuti.isAudioEl(el);
     const src = aiuti.mediaSrc(el);
     let richiesta = null;
     if (/^(blob:|data:)/i.test(src)) {
-      let blob = null;
-      try {
-        const r = await fetch(src);
-        if (r.ok) blob = await r.blob();
-      } catch (_) { blob = null; }
-      if (blob && blob.size) {
+      const blob = await blobDi(src);
+      if (blob) {
         const T = global.SN_TRASCRIVI_MEDIA;
         if (T && blob.size > T.MAX_BYTE) { Popup.showToast(T.troppoGrande(blob.size).message, { duration: 9000 }); return; }
         try { richiesta = { base64: await base64DelBlob(blob) }; } catch (_) { richiesta = null; }
