@@ -612,6 +612,10 @@ dati=$(printf '%s\\n' "$righe" | while read -r _ locale _ _; do
   case "$locale" in *[!0]*) ;; *) continue ;; esac
   git log --format= --name-only --diff-filter=ACMR "$locale" --not --remotes 2>/dev/null
 done | grep -vE '\\.(js|mjs|cjs|ts|css|html|sh|ps1|png|jpe?g|gif|webp|svg|ico)$' | grep -m1 .)
+[ -n "$dati" ] || dati=$(printf '%s\\n' "$righe" | while read -r _ locale _ _; do
+  case "$locale" in *[!0]*) ;; *) continue ;; esac
+  git log --format=%B --cc -U0 --text --no-color --no-ext-diff "$locale" --not --remotes 2>/dev/null | tr -d '\\000' | LC_ALL=C grep -qE '${FORSE_SEGRETI}' && echo si
+done)
 [ -n "$dati" ] || exit 0
 printf '%s\\n' "$righe" | node "$controllo" --pre-push "$radice"
 `;
