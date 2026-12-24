@@ -163,13 +163,14 @@
       const m = re && re.exec(corpo);
       if (!m) return null;
       const silenzio = !GUASTO_RE.test(m[0] + corpo.slice(m.index + m[0].length));
-      if (possibile ? (diSi && (!mai || silenzio)) : (chiede && !mai && silenzio && diSi)) return null;
-      if ((possibile || chiede) && !mai && funziona) return null;
       const segni = [...corpo.matchAll(CLAUSOLE_RE)];
       const segno = segni.filter((s) => s.index < m.index).pop();
       const inizio = segno ? segno.index + segno[0].length : 0;
       const fine = m.index + m[0].length;
       const chiusa = segni.find((s) => s.index >= fine);
+      const chiedeDelGuasto = chiede && (!chiusa || CONFERMA_RE.test(corpo.slice(chiusa.index + chiusa[0].length)));
+      if (possibile ? (diSi && (!mai || silenzio)) : (chiedeDelGuasto && !mai && silenzio && diSi)) return null;
+      if ((possibile || chiedeDelGuasto) && !mai && funziona) return null;
       const davanti = clausole(corpo.slice(0, segno ? segno.index : 0)).map(senzaRiparare);
       const sua = senzaRiparare(corpo.slice(inizio, m.index).trim());
       if (!possibile) {
