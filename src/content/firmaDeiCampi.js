@@ -128,10 +128,9 @@
         if (ed ? E.eRadice(x) : tipoDi(x) === tipo) ordine++;
       }
     } catch (_) {}
-    const livelli = livelliDi(el);
     return R.firmaPulita({
-      tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine, contesto: inFila(livelli),
-      sola: solaDi(el, nomiDi(tuttiICampi()), aperta(el)), ...(ed ? { livelli } : {}),
+      tag, tipo, id: el.id || '', nome: nomeDi(el), etichetta: etichettaDi(el), ordine, contesto: contestoDi(el),
+      sola: solaDi(el, nomiDi(tuttiICampi()), aperta(el)), ...(ed ? { livelli: postoDi(el) } : {}),
     });
   }
 
