@@ -1069,7 +1069,7 @@
     if (!modo) {
       const b = parsePrefBool(v);
       if (b === null) return null;
-      modo = b ? global.SN_CONST.DEFAULT_SETTINGS.ctrlTab.modo : 'spento';
+      modo = b ? [partenzaDi('ctrlTab.modo'), delCodice('ctrlTab.modo')].find((x) => x !== 'spento') : 'spento';
     }
     return { partial: { ctrlTab: { modo } }, label: `Il tasto che cambia scheda → ${NOMI_CTRL_TAB[modo]}` };
   }
