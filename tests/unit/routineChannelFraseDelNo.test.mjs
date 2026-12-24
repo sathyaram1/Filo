@@ -38,9 +38,11 @@ function lancia(base, args) {
   });
 }
 
-test('chi chiede un biglietto oltre il tetto della routine legge il numero e fra quanto riprovare', async () => {
-  const r = await conServerCheFrena((base) => lancia(base, ['ticket', 'parola-finta', '--json']));
-  assert.match(r.testo, /rate_limited: oltre 6 biglietti al minuto per questa routine: riprova fra 10 s/, r.testo);
+test('un biglietto rifiutato da un tetto che non si aspetta stampa il motivo del server, ed esce come guasto', async () => {
+  const totale = { ok: false, reason: 'rate_limited', detail: 'oltre 6 biglietti in tutto: aspettare non le rinnova' };
+  const r = await conServerCheFrena((base) => lancia(base, ['ticket', 'parola-finta', '--json']), totale);
+  assert.equal(r.code, 3, r.testo);
+  assert.match(r.testo, /rate_limited: oltre 6 biglietti in tutto: aspettare non le rinnova/, r.testo);
 });
 
 test('chi segna sporco il biglietto oltre il tetto legge il numero e fra quanto riprovare', async () => {
