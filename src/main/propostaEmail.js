@@ -137,11 +137,7 @@ class PropostaEmail {
     if (this._vecchio(d)) return;
     if (!this._suo(wc, frame, d.campo)) {
       this._lascia(this.c);
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: -1, armataDa: 0, incognito };
-=======
-      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: false, evidenziataA: 0, armataDa: 0, incognito };
->>>>>>> origin/main
+      this.c = { wc, frame, origine: origineDi(frame), campo: d.campo, chiusa: false, evidenziata: -1, evidenziataA: 0, armataDa: 0, scia: '', incognito };
       this._segui(wc);
       const k = this.catena;
       if (k && k.wc === wc && Date.now() < k.fino && k.origine === this.c.origine) this.c.catena = k.riga;
