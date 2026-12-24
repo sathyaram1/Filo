@@ -46,7 +46,7 @@
   function disegnaAccesiBt(per) {
     const box = $('bluetoothAccesiPer');
     if (!box) return;
-    accesiBt = window.SN_CONST.accesiPerDispositivo(per);
+    accesiBt = LETTO.bluetoothAccesiPer(per);
     const indirizzi = Object.keys(accesiBt);
     righeConCrocetta(box, indirizzi, {
       vuoto: 'Nessuno. La scegli col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
