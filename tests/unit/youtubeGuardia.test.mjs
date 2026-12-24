@@ -32,6 +32,8 @@ function mondo() {
   return {
     doc, detti, avvisi,
     emetti,
+    spegni,
+    vai: (percorso) => { w.location = { href: `https://www.youtube.com${percorso}` }; },
     gesto: () => (ascolti['w:pointerdown'] || []).forEach((f) => f({ isTrusted: true })),
     scorri: (ms) => { adesso += ms; },
     timer: () => { const t = timer.splice(0); t.forEach((x) => x.fn()); return t.length; },
