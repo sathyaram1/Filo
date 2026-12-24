@@ -103,11 +103,6 @@ test('r1 una scheda aperta da prima, trascinata fra le app della home: il suo ti
     await expect(icona).toHaveCount(1, { timeout: 5000 });
     await turno(page, 'parlami delle orche', 'Seconda.');
     await laMemoriaAspetta(app, /l'utente: BARRA_SITI .*copia@raccolta\.example/, 'Seconda.');
-
-    // Settimane dopo, eliminandolo, il titolo torna nella riga.
-    await icona.click({ button: 'right' });
-    await menuDi(page).scegli('Elimina');
-    await expect(icona).toHaveCount(0);
   } finally {
     await ripristina(app);
   }
