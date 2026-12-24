@@ -259,7 +259,9 @@ module.exports = function register(on, ctx) {
   Riaperture.init({
     manda: async (data) => {
       const r = await riapri(data);
-      return { ...r, riprovabile: r.riprovabile === true || r.code === 'manutenzione' || r.code === 'offline' };
+      // «In pausa» letto da un database spento non è una risposta dell'owner.
+      const vuota = r.code === 'paused' && await inManutenzione();
+      return { ...r, riprovabile: Boolean(r.riprovabile || vuota || r.code === 'manutenzione' || r.code === 'offline') };
     },
     esito: (v, r, data) => {
       diceAttesaFinita({ ...v, ...(r.code ? { code: r.code } : {}) });
