@@ -114,6 +114,9 @@ async function unaRipetizione(scenario, modello, radiceApp) {
     await schedeCaricate(ctx.app);
     ferma = (await quiete(ctx.app)) && ferma;
     const s1 = await leggi(ctx.app);
+    // Quella che ha chi usa Filo: la raccolta qui sotto libera anche ciò che da solo resterebbe occupato.
+    fase = 'memoria viva';
+    const vivi = await processiFermi(ctx.app);
     fase = 'raccolta della memoria';
     await ctx.app.evaluate(() => globalThis.__filoMisure.raccogli());
     fase = 'pagine ferme';
@@ -140,6 +143,8 @@ async function unaRipetizione(scenario, modello, radiceApp) {
       memoriaKB: processi.reduce((a, p) => a + p.kb, 0),
       // La somma sopra conta le pagine condivise una volta per processo; questa no. La dà solo Windows.
       ...(processi.every((p) => p.soloSuaKB > 0) ? { memoriaPrivataKB: processi.reduce((a, p) => a + p.soloSuaKB, 0) } : {}),
+      memoriaVivaKB: vivi.reduce((a, p) => a + p.kb, 0),
+      mainVivoKB: vivi.find((p) => p.tipo === 'Browser')?.kb || 0,
       processi: processi.length,
       // Come i canali per i messaggi: dice quale processo è in più fra due ripetizioni.
       tipiProcessi: processi.reduce((t, p) => ({ ...t, [p.tipo]: (t[p.tipo] || 0) + 1 }), {}),
