@@ -158,9 +158,11 @@ function trasporto(url, { method = 'GET', body, headers, signal, lookup } = {}) 
       if (typeof body === 'string' && !h.has('content-type')) h.set('content-type', 'text/plain;charset=UTF-8');
     }
     const req = (u.protocol === 'https:' ? https : http).request(u, { method, headers: Object.fromEntries(h), lookup, agent: false });
-    const ferma = () => req.destroy(interruzione(signal));
+    let risposta = null; // chiudendo la richiesta, a chi legge il corpo il motivo non arriverebbe
+    const chiudi = (motivo) => (risposta || req).destroy(motivo);
+    const ferma = () => chiudi(interruzione(signal));
     if (signal) signal.addEventListener('abort', ferma, { once: true });
-    req.setTimeout(SILENZIO_MS, () => req.destroy(Object.assign(new Error('connection timeout'), { code: 'ETIMEDOUT' })));
+    req.setTimeout(SILENZIO_MS, () => chiudi(Object.assign(new Error('connection timeout'), { code: 'ETIMEDOUT' })));
     req.on('error', no);
     req.on('close', () => {
       if (signal) signal.removeEventListener('abort', ferma);
