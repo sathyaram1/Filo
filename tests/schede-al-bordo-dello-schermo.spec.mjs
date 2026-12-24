@@ -282,6 +282,13 @@ test('il doppio clic dato alla cornice arriva alla barra e non ingrandisce la fi
   const piu = await centro(shell, '#tab-new');
   await zonaNota(app, piu);
   const ingrandibile = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).isMaximizable());
+  // Su Linux Electron dice sempre «ingrandibile»: lo stato lo tiene la prova, come fa Windows.
+  await app.evaluate(({ BrowserWindow }) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
+    let si = true;
+    w.isMaximizable = () => si;
+    w.setMaximizable = (v) => { si = v; };
+  });
   // Mentre Windows gestisce il messaggio la finestra non si può ingrandire; subito dopo sì.
   expect(await messaggio(app, PREMUTO.doppio, piu)).toEqual({ suo: true, ingrandibile: false });
   await expect.poll(ingrandibile, { timeout: 3_000 }).toBe(true);
