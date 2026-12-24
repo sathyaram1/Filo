@@ -252,7 +252,17 @@ function rigaPubblica(v) {
   }
   return r;
 }
-const consumiPubblici = () => (consumi && adesso() - consumi.alle < LIMITI.LETTURA_BUONA_MS ? { alle: consumi.alle, parziale: consumi.parziale, righe: B.righe(consumi.voci).map(rigaPubblica) } : null);
+// `icone`: le chiede solo la pagina. Alla chat resterebbero nella conversazione, come immagini che nessuno guarda.
+async function consumiPubblici({ icone = false } = {}) {
+  if (!consumi || adesso() - consumi.alle >= LIMITI.LETTURA_BUONA_MS) return null;
+  const { alle, parziale, voci } = consumi;
+  const righe = await Promise.all(B.righe(voci).map(async (v) => {
+    const r = rigaPubblica(v);
+    const icona = icone && v.tipo === 'programma' ? await require('./iconeProgrammi').iconaDi(v.icona) : '';
+    return icona ? { ...r, icona } : r;
+  }));
+  return { alle, parziale, righe };
+}
 
 // ── Modalità e salute ──
 
