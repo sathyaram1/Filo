@@ -152,10 +152,11 @@
         break;
       }
       if (!data) break;
-      for (const c of (data.data || []).map(Q.simplifyCard).filter(Boolean)) cards.push(c);
+      const nuove = (data.data || []).map(Q.simplifyCard).filter(Boolean);
+      for (const c of nuove) cards.push(c);
       hasMore = !!data.has_more;
       total = Math.max(Number(data.total_cards) || 0, cards.length);
-      if (onPage) { try { onPage({ found: cards.length, total }); } catch (_) {} }
+      if (onPage) { try { onPage({ found: cards.length, total, cards: nuove, query: q }); } catch (_) {} }
       if (!hasMore || cards.length >= maxCards) break;
     }
     if (remember) cacheCards(cards).catch(() => {});
