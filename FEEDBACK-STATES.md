@@ -796,8 +796,8 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     va all'owner (`attesa_chiusa`). Un esterno sta già su main e parte subito. Gli esterni di un giro che nominano
     gli stessi file nascono in un feedback solo, e quelli che non nominano file (la critica parla all'owner) uno solo
     per giro; da una fonte fidata entrano invece nel testo di un esterno non ancora partito che nomina uno di quei
-    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, e il giudice di
-    priorità lo rilegge solo per alzarlo (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
+    file, o, senza file, di uno nato verificando lo stesso lavoro o sui file che quel lavoro cambia, che
+    tiene la priorità che ha (#2680). Per l'incrocio fra 3 un derivato senza file usa quelli del lavoro da
     cui viene, scritti alla nascita (`fileEreditati`): restano dopo la sua fusione (#2680.1). Vale anche per i derivati che
     l'orchestratore locale apre per un lavoro locale (`--aspetta`);
   - origine d'utente non ancora fusa → resta `unlabeled` (`statusReason: attesa_origine`); quando
