@@ -104,7 +104,8 @@ async function misurata(page) {
 }
 
 test('#2407 il clic sulla voce Batteria dà la colonna all\'app: livello, fino a che ora, curva, consumi, modalità e salute, al chiaro e al buio', async ({ app }) => {
-  await computerFinto(app);
+  // L'icona di Teams la legge l'app vera: sul contenitore Linux da un file, sugli altri sistemi dal programma in corso.
+  await computerFinto(app, { icona: process.platform === 'linux' ? resolve('assets', 'icon.png') : process.execPath });
   const page = await home(app);
   await expect(voce(page)).toHaveText('62%', { timeout: 8_000 });
   await page.screenshot({ path: join(SHOTS, '2407-prima.png') });
