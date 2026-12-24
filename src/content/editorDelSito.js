@@ -22,18 +22,12 @@
     return false;
   }
 
-  // La radice è l'elemento modificabile più esterno. Un documento intero in modifica non è un editor.
-  function eRadice(x) {
-    return !!x && x.nodeType === 1 && x.isContentEditable && x !== document.body && x !== document.documentElement
-      && !(x.parentElement && x.parentElement.isContentEditable);
-  }
-
+  // Un documento intero in modifica non è un editor.
   function radice(n) {
-    let el = n && n.nodeType === 1 ? n : n && n.parentElement;
-    if (!el || !el.isContentEditable) return null;
-    while (el.parentElement && el.parentElement.isContentEditable) el = el.parentElement;
-    return eRadice(el) ? el : null;
+    const el = global.SN_CAMPO_TESTO.radiceModificabile(n);
+    return el && el !== document.body && el !== document.documentElement ? el : null;
   }
+  const eRadice = (x) => !!x && x.nodeType === 1 && x.isContentEditable && radice(x) === x;
 
   // Il testo come testo semplice: un a capo fra i blocchi, la formattazione no. `pezzi` raccoglie dove sta ogni nodo di
   // testo, per ritrovare un tratto nella pagina.
