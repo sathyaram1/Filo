@@ -333,7 +333,7 @@
   }
 
   // Le righe restano gli stessi nodi. Una che non c'è più, sotto le mani di chi usa l'app, resta spenta al suo posto
-  // finché puntatore e fuoco non se ne vanno.
+  // finché puntatore e fuoco della tastiera non se ne vanno (il fuoco lasciato da un clic non conta).
   function allinea(s, voci, crea, t) {
     const mano = sottoMano();
     const ferma = mano >= sezioni().indexOf(s);
