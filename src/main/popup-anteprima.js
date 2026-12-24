@@ -141,6 +141,13 @@ function prepara(parent) {
   finestra(parent);
 }
 
+// All'avvio, a schede ferme: nel processo della barra una carta in più costa poco. In incognito quel processo non si
+// divide, e a carta spenta non serve: lì nasce solo quando la si chiede.
+function preparaPrima(parent) {
+  if (!parent || parent.isDestroyed() || parent._filoIncognito || !parent._filoTabs?.anteprime?.accese) return;
+  finestra(parent);
+}
+
 function dimentica(parent, ids) {
   const s = parent && !parent.isDestroyed() ? stati.get(parent) : null;
   if (!s) return;
@@ -272,4 +279,4 @@ function indirizzoDi(url) {
   try { return new URL(u).hostname.replace(/^www\./i, ''); } catch (_) { return ''; }
 }
 
-module.exports = { precarica, prepara, dimentica, svuota, mostra, nascondi, quandoSparita };
+module.exports = { precarica, prepara, preparaPrima, dimentica, svuota, mostra, nascondi, quandoSparita };
