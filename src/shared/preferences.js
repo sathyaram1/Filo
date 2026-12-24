@@ -2835,9 +2835,9 @@
       spentoAllenta: false,
       nome: 'Segnalazione automatica dei problemi',
       stati: ['attiva', 'disattivata'],
-      aiuto: 'true | false (segnala in forma anonima a chi sviluppa Filo quando non riesce a fare una cosa)',
-      risk: 'Decide se Filo manda da solo una segnalazione anonima e generica a chi lo sviluppa quando non riesce a fare '
-        + 'una cosa: mai indirizzi né testi delle conversazioni.',
+      aiuto: 'true | false (manda una segnalazione generica a chi sviluppa Filo quando non riesce a fare una cosa)',
+      risk: 'Decide se Filo manda da solo una segnalazione generica a chi lo sviluppa quando non riesce a fare una cosa: '
+        + 'mai indirizzi né testi delle conversazioni. Col login Google, dal server si può risalire all\'account.',
     }),
     interruttore({
       keys: ['contatori', 'contatori anonimi', 'contatori d\'uso', 'contatori giornalieri', 'statistiche d\'uso',
