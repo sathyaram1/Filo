@@ -845,6 +845,14 @@
     if (!stampaSoltanto && args.some((a) => a.ignoto)) return due(MOTIVI.ignoto);
     if (PROCESSI.has(prog)) return due(MOTIVI.processi);
     if (prog === 'git') return gitPerimetro(raw, c);
+    // Un nome di computer o un file d'elenco che arrivano da un'opzione (#3782).
+    if (P.hostDiLettura(prog, testi).length) return due(MOTIVI.rete);
+    const elenco = P.daElenco(prog, testi, c);
+    if (elenco) {
+      if (elenco.ignoto) return due(MOTIVI.ignoto);
+      const m = primoFuori(elenco.file, c);
+      if (m.level > 1) return m;
+    }
     if (LETTORI.has(prog)) return primoFuori(operandiLettore(prog, testi), c);
     if (cerca && cerca.nomi) return elencoDi(cerca.nomi, true, c);
     if (cerca) {
