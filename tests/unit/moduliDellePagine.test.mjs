@@ -10,11 +10,11 @@ import { dirname, join, relative } from 'node:path';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SHARED = join(ROOT, 'src', 'shared');
+const SRC = join(ROOT, 'src');
 
 const compilati = new Map();
 function compilato(file) {
-  if (!compilati.has(file)) compilati.set(file, new vm.Script(readFileSync(join(SHARED, file), 'utf8'), { filename: file }));
+  if (!compilati.has(file)) compilati.set(file, new vm.Script(readFileSync(file, 'utf8'), { filename: file }));
   return compilati.get(file);
 }
 
@@ -38,12 +38,12 @@ function mondo() {
     location: { protocol: 'filo:', host: 'prova', hostname: 'prova', pathname: '/', search: '', hash: '', href: 'filo://prova/', origin: 'filo://prova' },
     matchMedia: () => cosaQualunque(), getComputedStyle: () => cosaQualunque(),
   };
-  for (const n of ['MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'CSSStyleSheet', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node']) g[n] = class {};
+  for (const n of ['MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'CSSStyleSheet', 'CustomEvent', 'Event', 'HTMLElement', 'Element', 'Node']) g[n] = cosaQualunque();
   g.window = g; g.self = g;
   return vm.createContext(g);
 }
 
-// Il nome di ogni funzione o dato che ogni modulo espone, e i file che non si sono caricati.
+// I nomi che ogni modulo espone dopo aver caricato quei file, e i file che non si sono caricati.
 function caricati(file, { conRequire }) {
   const g = mondo();
   const presi = new Set();
@@ -51,48 +51,34 @@ function caricati(file, { conRequire }) {
   const carica = (f) => {
     if (presi.has(f)) return;
     presi.add(f);
+    if (conRequire) g.require = (id) => { carica(join(dirname(f), id.endsWith('.js') ? id : `${id}.js`)); return {}; };
     compilato(f).runInContext(g);
   };
-  if (conRequire) {
-    g.require = (id) => {
-      const f = /^\.\/([\w-]+)(?:\.js)?$/.exec(id);
-      if (!f) throw new Error(`fuori da src/shared: ${id}`);
-      carica(`${f[1]}.js`);
-      return {};
-    };
-  }
   for (const f of file) {
-    try { carica(f); } catch (e) { rotti.push(`${f} non si carica: ${e.message}`); }
+    try { carica(f); } catch (e) { rotti.push(`${relative(SRC, f)} non si carica: ${e.message}`); }
   }
   const moduli = new Map(Object.keys(g).filter((n) => n.startsWith('SN_') && g[n] && typeof g[n] === 'object')
     .map((n) => [n, Object.keys(g[n])]));
   return { moduli, rotti };
 }
 
-function pagine(dir = join(ROOT, 'src'), out = []) {
-  for (const v of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, v.name);
-    if (v.isDirectory()) pagine(p, out);
-    else if (v.name.endsWith('.html')) out.push(p);
-  }
-  return out;
-}
+const pagine = readdirSync(SRC, { recursive: true }).map(String).filter((f) => f.endsWith('.html')).map((f) => join(SRC, f));
 
 test('i moduli condivisi che una pagina carica hanno lì tutte le loro funzioni', () => {
   const monchi = [];
   let guardati = 0;
-  for (const pagina of pagine()) {
+  for (const pagina of pagine) {
     const html = readFileSync(pagina, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-    const file = [...html.matchAll(/<script\b[^>]*\bsrc="(?:filo:\/\/shared|(?:\.\.\/)+shared)\/([\w-]+\.js)"/g)].map((m) => m[1]);
-    if (!file.length) continue;
-    const nome = relative(ROOT, pagina).replaceAll('\\', '/');
+    const file = [...html.matchAll(/<script\b[^>]*\bsrc="filo:\/\/(?:src\/)?((?:shared|vendor)\/[^"]+\.js)"/g)].map((m) => join(SRC, m[1]));
+    const nome = relative(ROOT, pagina);
     const qui = caricati(file, { conRequire: false });
     const interi = caricati(file, { conRequire: true });
     monchi.push(...qui.rotti.map((r) => `${nome}: ${r}`));
-    for (const [modulo, nomi] of qui.moduli) {
+    for (const [modulo, nomi] of interi.moduli) {
       guardati++;
-      const mancano = (interi.moduli.get(modulo) || []).filter((k) => !nomi.includes(k));
-      if (mancano.length) monchi.push(`${nome}: a ${modulo} mancano ${mancano.slice(0, 5).join(', ')}`);
+      const mancano = nomi.filter((k) => !(qui.moduli.get(modulo) || []).includes(k));
+      if (!qui.moduli.has(modulo)) monchi.push(`${nome}: manca ${modulo}`);
+      else if (mancano.length) monchi.push(`${nome}: a ${modulo} mancano ${mancano.slice(0, 5).join(', ')}`);
     }
   }
   assert.ok(guardati > 200, `moduli guardati: ${guardati}`);
