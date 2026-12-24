@@ -300,7 +300,10 @@
     let dopo = null;
     try { dopo = await chrome.runtime.sendMessage({ type: MSG.GET_CLIPBOARD_HISTORY }); } catch (_) {}
     if (dopo && dopo.ok) mostra(dopo);
-    else if (toglie) mostra({ items: ultima.items.filter((x) => clipKey(x) !== clipKey(entry)), nascoste: nascoste.filter((x) => clipKey(x) !== clipKey(entry)) });
+    else if (toglie) {
+      const altre = (l) => l.filter((x) => clipKey(x) !== clipKey(messaggio.entry));
+      mostra({ items: altre(ultima.items), nascoste: altre(nascoste) });
+    }
     if (avevaFuoco && (!document.contains(btn) || btn.disabled || btn.style.visibility === 'hidden')) fuocoDopoRimozione(indice);
     showClipHint(I18n.t(toglie ? 'security_clipboard_removed' : 'security_clipboard_restored'), false);
   }
