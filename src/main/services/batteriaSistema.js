@@ -744,6 +744,7 @@ function computer(esegui, piattaforma = process.platform) {
   if (piattaforma === 'darwin') {
     return {
       misura: async () => { const u = await esegui('bat-misura', {}); return daMac(u, Date.now()); },
+      davanti: async () => davantiMac((await esegui('bat-davanti', {})).blocco('davanti')),
       modalita: async (m = null) => (m ? { ok: false, errore: 'admin-modalita' } : modalitaMac(await esegui('bat-modalita', {}))),
       salute: async () => saluteMac(await esegui('bat-salute', {})),
       chiudi: async (nome) => interpretaChiudi(await esegui('bat-chiudi', { nome })),
