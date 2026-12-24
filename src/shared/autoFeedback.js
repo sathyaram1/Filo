@@ -421,6 +421,8 @@
     + '|musica|luminosita|schermo|wi-?fi|bluetooth|rete|timer|svegli[ae]|promemoria|notific(?:a|he)|animazion[ei]|cursore|icon[ae]|home'
     + '|impostazion[ei]|preferit[oi]|segnalibr[oi]|cronologia|download|modul[oi]|menu|suon[oi]|computer|pc)';
   const COSA_DI_FILO_RE = new RegExp(`^${COSA_DI_FILO}$`);
+  // Senza un verbo secco davanti sono una richiesta: «… e un testo per Marta».
+  const COSA_COL_VERBO_RE = /^(?:test[oi]|file|link|immagin[ei]|foto|video|canzon[ei]|appunt[oi]|event[oi])$/;
   const NOMINA_UNA_COSA_RE = new RegExp(`(?<![a-z])${COSA_DI_FILO}(?![a-z])`);
   const SOLO_PREPOSIZIONE_RE = new RegExp(`^${PREPOSIZIONE}$`);
   const PAROLA_VUOTA_RE = new RegExp(`^(?:${PREPOSIZIONE}|un|uno|una|qualche|dei|degli|delle|il|lo|la|i|gli|le|l|mi[oa]|miei|mie|e|ed|o|anche|solo|cosi|\\d.*`
