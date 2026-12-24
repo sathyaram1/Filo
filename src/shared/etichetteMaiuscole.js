@@ -119,7 +119,7 @@
         // «Codice evento Telegram»: una maiuscola in un'etichetta minuscola è un nome proprio.
         if (/^\p{Lu}/u.test(w) && (primaMinuscola || !nomiComuni.has(basso))) return false;
         if (PARTICIPIO.test(basso) && !NON_E_UN_PARTICIPIO.test(basso)) return false;
-        return !NON_LO_NOMINA.test(basso) && !NON_E_UN_NOME.test(basso) && innocua(basso);
+        return !NON_LO_NOMINA.test(basso) && !NON_E_UN_NOME.test(basso) && !SERVIZI.has(basso) && innocua(basso);
       });
     };
     return (prima) => {
