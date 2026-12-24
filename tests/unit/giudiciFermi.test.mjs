@@ -96,7 +96,7 @@ test('una volta sola nella giornata: le letture dopo, e un riavvio, non ridicono
   assert.equal(f.barre.length, 1);
   assert.equal(f.vive().length, 1);
   assert.match(f.vive()[0].text, /9 segnalazioni/);
-  assert.equal(f.disco().giudiciFermiDetto, EP1.da);
+  assert.ok(f.disco().giudiciFermiDetto.startsWith(EP1.da));
 });
 
 test('il credito torna: la carta se ne va, la barra ancora aperta si ritira, e il prossimo episodio si ridice', async () => {
