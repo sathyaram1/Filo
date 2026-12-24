@@ -141,7 +141,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     }
     // Un Content-Length dichiarato e non raggiunto è una risposta troncata, non un file valido.
     if ((totale && ricevuti < totale) || !ricevuti) throw new Error('scaricamento interrotto');
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
     if (!(await via) || entry.cancelled()) { await togliParte(); return; }
     const finale = D.uniquePath(D.downloadsDir(), scelto);
     await moveInto(parte, finale);
