@@ -501,6 +501,13 @@
     }
   }
 
+  // Una pagina sola, da una voce di contestoFilo.vociDiPagine: delicate e di casa arrivano già senza titolo.
+  function frasePagina(ev) {
+    if (ev.casa) return 'una pagina della rete di casa';
+    if (ev.delicata) return `una pagina di ${ev.sito}`;
+    return `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`;
+  }
+
   // filo(espandi): messaggi, pagine e cose successe fra due istanti, una riga ciascuna, in ordine. Il testo di altri lo
   // decide daFuoriDi, la stessa regola del blocco di ogni messaggio. Oltre il tetto di un esito (SPEC-CONTESTO § Gli
   // esiti degli strumenti) si ferma e dice da dove riprendere. Regole: tests/unit/filoRiletto.test.mjs.
