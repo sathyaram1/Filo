@@ -244,7 +244,9 @@
         || (!DI_TUTTI.has(p) && parole(normalizzaDomanda(v.cap.desc || '')).includes(p)));
       const suaPagina = (p) => UNA_PAGINA.has(p) && (sullaPagina || !deiSiti);
       if (!certe.length && !cosa.every((p) => nota(p) || suaPagina(p))) return null;
-      if (!dove.every((p) => nota(p) || suaPagina(p) || SUL_COMPUTER.has(p) || sullaPagina)) return null;
+      // Chi lavora sulle pagine lo fa in ogni sito: «lo zoom su amazon» è di Filo, «la ricerca su amazon» no.
+      const inOgniSito = !deiSiti && sue.some((v) => v.titolo.some((w) => SUI_SITI_RE.test(w)));
+      if (!dove.every((p) => nota(p) || suaPagina(p) || SUL_COMPUTER.has(p) || inOgniSito)) return null;
       return certe.length ? nome(certe, cosa) : { cap: null };
     }
 
