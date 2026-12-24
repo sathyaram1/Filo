@@ -344,7 +344,7 @@
     if (state.sistema !== undefined) {
       // Torna alla chat a ogni cambio, batteria compresa: la sezione dice di rispondere da qui a «quanta batteria ho?».
       const { righe, nomi } = righeSistema(state.sistema);
-      aggiungi('SISTEMA', righe, null, daFuori(nomi, 'dai nomi di reti e dispositivi'));
+      aggiungi('SISTEMA', righe, null, nomi.length ? daFuori(nomi, global.SN_SISTEMA.fonteNomi('BLUETOOTH')) : null);
     }
     // USO DELLA SETTIMANA — a «quanto mi resta?» si risponde da qui. Torna alla chat quando cambia la cifra o lo stato.
     if (state.settimana) {
