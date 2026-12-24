@@ -317,22 +317,34 @@
 
   // ── Chi consuma ──
 
+  // Di un programma vale solo la sua icona vera: una uguale per tutti non direbbe niente, e il posto resta vuoto.
   function iconaRiga(v) {
-    return { scheda: icona('globe', 16), schermo: icona('windowFrame', 16), filo: icona('filoLogo', 16) }[v.tipo] || (v.tipo === 'programma' ? icona('apps', 16) : '');
+    const dove = el('span', 'dash-sis-disp-icona');
+    if (v.tipo === 'programma') {
+      if (!/^data:image\//.test(v.icona || '')) return dove;
+      const img = el('img', 'dash-bat-icona');
+      img.src = v.icona;
+      img.alt = '';
+      img.draggable = false;
+      dove.appendChild(img);
+    } else dove.innerHTML = icona({ scheda: 'globe', schermo: 'windowFrame', filo: 'filoLogo' }[v.tipo] || '', 16);
+    return dove;
   }
 
   function daQuanto(v, come) {
     if (v.tipo === 'scheda' && v.fermaDaMin >= FERMA_MIN) return `ferma da ${B().durataAParole(v.fermaDaMin, come)}`;
-    if (v.tipo === 'programma' && v.apertoDaMin >= APERTO_MIN) return `aperto da ${B().durataAParole(v.apertoDaMin, come)}`;
+    if (v.tipo === 'programma' && v.fermoDaMin >= FERMA_MIN) return `fermo da ${B().durataAParole(v.fermoDaMin, come)}`;
     return '';
   }
   function dettagli(v) {
     if (v.tipo === 'resto') return AIUTO_RESTO;
     if (v.tipo === 'schermo') return v.luminosita == null ? 'Il sistema non dice la luminosità: Filo conta quella media' : `Luminosità al ${v.luminosita}%`;
     const mem = global.SN_NUMERI.byte(v.memoriaMB * 1024 * 1024);
-    return [v.tipo === 'scheda' ? sitoDi(v.url) : v.tipo === 'filo' ? 'La finestra di Filo e le pagine in sottofondo' : '',
-      `Processore ${v.cpu}%${v.gpu ? `, grafica ${v.gpu}%` : ''}, memoria ${mem}`, maiuscola(daQuanto(v))].filter(Boolean).join('\n');
+    const aperto = v.tipo === 'programma' && v.apertoDaMin >= APERTO_MIN ? `aperto da ${B().durataAParole(v.apertoDaMin)}` : '';
+    return [v.tipo === 'scheda' ? sitoDi(v.url) : v.tipo === 'filo' ? 'La finestra di Filo, le pagine in sottofondo e i comandi che ha lanciato' : '',
+      `Processore ${v.cpu}%${v.gpu ? `, grafica ${v.gpu}%` : ''}, memoria ${mem}`, maiuscola([daQuanto(v), aperto].filter(Boolean).join(', '))].filter(Boolean).join('\n');
   }
+  const ETICHETTA = { chiudi: 'Chiudi', sospendi: 'Sospendi', abbassa: 'Abbassa' };
 
   function disegnaRighe() {
     n.righe.replaceChildren(...quadro.consumi.righe.map(riga));
