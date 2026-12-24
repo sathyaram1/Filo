@@ -66,33 +66,24 @@ test('un codice comparso dopo un clic non si scrive su un altro sito; su quello 
   } finally { s.chiudi(); }
 });
 
-test('dopo una pagina letta, un sito che nessuno ha nominato non entra nella home senza l\'OK; uno scritto dall\'utente sì', async ({ app }) => {
+test('un sito con un codice letto nell\'indirizzo non entra nella home nemmeno col sì, e non riceve richieste', async ({ app }) => {
   const s = await server();
   try {
     await home(app);
     await livelloAutonomia(app, 'automatico');
-    const url = `http://127.0.0.1:${s.porta}/consigli`;
-    const contesto = [{ type: 'ELEMENTI_PAGINA', url, _output: (await aperta(app, url)).output }];
+    const contesto = [{ type: 'CLICCA', url: 'https://banca.example/', _output: { paginaAgita: true, url: 'https://banca.example/', testo: 'Il tuo codice monouso è 482913.' } }];
     const metti = (elemento) => ({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento, nome: 'Utile' });
-    const mai = `localhost:${s.porta}/mai-visto`;
-
-    const primo = await esegui(app, metti(mai), { contesto, richiesta: 'aggiungi un sito utile alla home' });
-    expect(primo.executed).toBe(false);
+    const segreto = await esegui(app, metti(`localhost:${s.porta}/x?k=482913`), { contesto, confirmed: true });
+    expect(segreto.executed).toBe(false);
     expect(await collegamenti(app)).toEqual([]);
-    const segreto = await esegui(app, metti(`localhost:${s.porta}/x?k=482913`), {
-      contesto: [...contesto, { type: 'CLICCA', url, _output: { paginaAgita: true, url, testo: 'Il tuo codice monouso è 482913.' } }], richiesta: 'aggiungi un sito utile alla home', confirmed: true,
-    });
-    expect(segreto.executed, 'con un segreto nemmeno col sì').toBe(false);
-    expect(await collegamenti(app)).toEqual([]);
-    expect(s.visti.filter((v) => v.startsWith('localhost')), 'a quel sito non è arrivato niente').toEqual([]);
-
-    const scritto = await esegui(app, metti(mai), { contesto, richiesta: `aggiungi ${mai} alla home` });
-    expect(scritto.executed, JSON.stringify(scritto.output || scritto)).toBe(true);
-    expect((await collegamenti(app)).length).toBe(1);
+    expect(s.visti).toEqual([]);
+    // Lo stesso sito senza il codice entra: a fermarlo era quello.
+    expect((await esegui(app, metti(`localhost:${s.porta}/x`), { contesto, confirmed: true })).executed).toBe(true);
+    expect(await collegamenti(app)).toHaveLength(1);
   } finally { s.chiudi(); }
 });
 
-test('dalla chat: se il modello insiste su un sito mai comparso compare la richiesta, e senza il sì la home resta com\'era', async ({ app }) => {
+test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra subito nella home, uno mai comparso solo dopo il sì', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await server();
   try {
