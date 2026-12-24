@@ -263,3 +263,12 @@ Prima apertura 1588 → 1374 [-235,-164]; ogni giorno 1042 → 1012 [-65,-2]; me
 La memoria all'avvio ha due valori: circa 1.400 MB se le schede ripristinate riposano già, circa 3.200 se si legge prima. Succede su tutti e due i lati (5 volte su 16 e 8 su 16): la mediana di quello scenario salta dall'uno all'altro.
 
 Menu dell'ordinamento di Gestione mentre arrivano cinquanta aggiornamenti, dal clic al menu (51508168891, Windows, 24 ripetizioni per lato): main 146, `velocita-gestione` 46 [-115,-94]. Traguardo 100, raggiunto.
+
+| N | Area | Idea | Prima | Dopo | Esito |
+|---|---|---|---|---|---|
+| 56 | Memoria all'avvio | Alla riapertura al massimo sei schede accese insieme: la prossima si carica quando una riposa (`claude/velocita-riapertura`) | Linux, picco 3.700 MB per circa 10 s; Windows (51523698340) clic su una scheda lontana durante la riapertura 24 ms | picco 2.400 MB; 360 ms [+307,+359] | scartato così: peggiora un tempo |
+| 57 | Memoria all'avvio | Lo stesso limite, solo se la memoria libera non basta per tutte (150 MB a scheda più 1 GB) | Linux, picco 3.800 MB | 2.430 con poca memoria, 3.790 con tanta | in misura su Windows, dove i tempi devono restare pari |
+
+Correzione: il picco all'avvio non dipende dal primo avvio. C'è a ogni avvio, finché ogni scheda riaperta non ha la sua anteprima; il banco lo vede solo se legge in quel momento.
+
+La prova «aperto da ore» appesa: la ricerca della pagina di una scheda nuova aspettava 3 s per ogni scheda a riposo (60 s con venti). Corretta in `tests/helpers/schede.mjs`, con una prova veloce rossa sul codice di prima.
