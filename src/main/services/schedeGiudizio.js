@@ -4,6 +4,8 @@
 
 if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
 if (!globalThis.SN_STESSO_SITO) require('../../shared/stessoSito.js');
+const { memoria, inutileRiprovare, PAUSA_GUASTO_MS } = require('./giudiziRicordati');
+const { indirizzoPerModello } = require('./indirizzoPerModello');
 
 const LIMITI = Object.freeze({
   // Oltre, la scheda compare come senza giudizio: chi ha cliccato non aspetta un modello lento.
@@ -11,10 +13,9 @@ const LIMITI = Object.freeze({
   // La risposta arrivata dopo serve ancora: si ricorda per la volta dopo.
   RISPOSTA_MS: 15000,
   // Senza modello o senza crediti ogni chiamata fallirebbe uguale: intanto le schede non si nascondono nemmeno.
-  PAUSA_GUASTO_MS: 10 * 60 * 1000,
+  PAUSA_GUASTO_MS,
   TITOLO: 160,
   TESTO: 80,
-  INDIRIZZO: 300,
   RICORDATE: 20000,
 });
 const CHIAVE = 'sn_schede_giudizi';
