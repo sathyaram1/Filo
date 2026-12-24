@@ -1,24 +1,15 @@
-// Sentinella: PATTERNS.md è un INDICE, i racconti stanno in patterns/<slug>.md
-//
-// Dal 2026-09-06 (#562) PATTERNS.md non contiene più i racconti: per ogni
-// pattern tiene una riga sola — titolo, link al file, regola operativa — e il
-// racconto intero vive in un file suo dentro `patterns/`. Chi lavora legge
-// l'indice sempre e apre solo il racconto della regola che sta per toccare.
-//
-// Perché questi assert (CLAUDE.md § Verifica): l'indice e la cartella possono
-// divergere in silenzio, e una divergenza silenziosa è peggio dell'assenza —
-// un pattern senza riga nell'indice non lo legge più nessuno, una riga senza
-// file manda chi la segue contro un link morto. Diventa rossa se:
-// una riga punta a un file che non c'è; un file non è citato dall'indice; il
-// titolo dell'indice e l'`# H1` del file divergono; una riga resta senza
-// regola; l'indice ricomincia a ingrassare fino a tornare il file di prima; un
-// racconto non riporta all'indice; il nome di un file taglia la frase a metà.
+// Sentinella dei due indici dei pattern (PATTERNS.md, PATTERNS-SICUREZZA.md) e dei racconti in patterns/ (#562, #2504).
+// Un racconto a cui non arriva nessuna riga non lo legge più nessuno, e un indice lungo costa a ogni agente che lo apre.
+// La forma delle voci e i tetti stanno in scripts/lib/pattern-indici.mjs.
 
-import { test, describe } from 'node:test';
+import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { INDICI, RIMANDI, contaParole, doveStanno, racconti, righeSospette, troppoLungo, vociDi } from '../../scripts/lib/pattern-indici.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CARTELLA = join(ROOT, 'patterns');
