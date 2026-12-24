@@ -71,6 +71,7 @@
     [ACTIONS.HELP]: 'Aiuto',
     [ACTIONS.HELP_INTENT_GUESS]: 'Aiuto',
     [ACTIONS.HELP_INTENT_JUDGE]: 'Aiuto',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.FILO_CHAT]: 'Chat con Filo',
     [ACTIONS.FILO_DASHBOARD]: 'Chat con Filo',
     [ACTIONS.FILO_COMPATTAZIONE]: 'Chat con Filo',
