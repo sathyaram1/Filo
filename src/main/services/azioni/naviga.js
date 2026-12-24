@@ -356,7 +356,7 @@ async function azioneLeggiPagina(action, { sender, schedeViste, segnale, avanzam
   }
   if (!r && siVero(action.commenti)) {
     r = await tuttiICommenti(url, {
-      sender, segnale, domanda: action.domanda, origin: 'chat',
+      sender, segnale, domanda, origin: 'chat',
       avanzamento: avanzamento && ((n, totale, fase) => avanzamento(n, fase ? 0 : totale,
         fase ? `ne riassumo ${n}` : totale || !n ? '' : `${n} finora`)),
     });
