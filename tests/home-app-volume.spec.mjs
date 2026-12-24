@@ -280,7 +280,7 @@ test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del c
   await expect(voce(page)).toBeVisible({ timeout: 8_000 });
   await voce(page).click();
   await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).toBeVisible();
-  await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).not.toBeEmpty();
+  await expect(appVol(page).locator('.dash-vol-avviso .dash-sis-errore')).toContainText('le uscite audio e i programmi che suonano');
   await expect(appVol(page).locator('.dash-vol-tutto .dash-sis-valore')).toHaveText('40%');
   await expect(appVol(page).locator('.dash-sis-titolo:visible')).toHaveCount(0);
   await expect(appVol(page).locator('.dash-sis-attesa')).toBeHidden();
