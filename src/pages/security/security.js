@@ -169,7 +169,9 @@
       } else if (res && res.canceled) {
         // L'utente ha annullato il dialog: nessun messaggio.
       } else {
-        hint.textContent = I18n.t('security_export_fail');
+        const troppi = !!res && res.error === 'too_big';
+        hint.textContent = I18n.t(troppi ? 'security_export_too_big' : 'security_export_fail');
+        if (troppi) durata = 10_000; // due frasi, con dentro cosa fare
         hint.classList.add('sn-show', 'sn-error', 'sn-hint-warn');
       }
     } catch (_) {
