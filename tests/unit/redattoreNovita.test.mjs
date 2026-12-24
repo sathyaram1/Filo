@@ -205,7 +205,7 @@ test('il comando: la minor chiede al server il mese dalla minor prima, consegna 
   const opz = { env: { FILO_MANUTENTORE_KEY: 'k' }, root };
   assert.equal(await M.main(['novita'], opz), 0, out.join('\n'));
   assert.deepEqual(corpi, [['novita.mese', { dopo: '0.3.0' }]]);
-  assert.match(out.join('\n'), /1\. Punto del 30\./);
+  assert.match(out.join('\n'), /1\. Riga del 30\./);
   const file = join(root, 'c.json');
   writeFileSync(file, JSON.stringify({ versione: '0.4.0', punti: [punto('Chiedilo a Filo.')] }));
   assert.equal(await M.main(['novita', 'consegna', file], opz), 1);
