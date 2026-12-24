@@ -520,12 +520,16 @@ const GIT_TESTO = new Set(['commit', 'tag', 'log', 'grep', 'show', 'diff', 'stat
 const GIT_REMOTO = new Set(['fetch', 'pull', 'push']);
 const GIT_ALTRO = new Set(['checkout', 'switch', 'restore', 'merge', 'merge-base', 'stash', 'reset', 'rev-list', 'ls-tree', 'cherry-pick']);
 const INTERPRETE_CON_FILE = /^(?:node|nodejs|python[0-9.]*|perl|ruby|php)$/;
-const FILE_DI_SCRIPT = /\.(?:mjs|cjs|js|ts|py|pl|rb|php)["']?$/;
-const OPZIONE_INNOCUA = /^(?:--(?:test|no-warnings|trace-warnings|enable-source-maps|max-old-space-size=\d+|test-(?:name-pattern|concurrency|timeout)=.*)|-[uBIOs])$/;
-const SHELL = /^(?:.*\/)?(?:bash|sh|zsh|dash|ksh|fish)$/;
-// Cambiano cosa vuol dire un comando, o rieseguono quello che hanno davanti: con uno di questi non si copre niente.
-const CAMBIANO_LE_REGOLE = new Set(['alias', 'unalias', 'shopt', 'trap', 'enable', 'hash', 'source', '.', 'eval', 'exec', 'builtin', 'coproc', 'function', 'fc', 'history']);
-const RIPRENDE_IL_TESTO = /\$_(?![A-Za-z0-9_])|\$\{_|BASH_COMMAND|BASH_EXECUTION_STRING|BASH_ENV|PROMPT_COMMAND|\/proc\/|\/dev\/fd\//;
+const FILE_DI_SCRIPT = /\.(?:mjs|cjs|js|ts|py|pl|rb|php)$/;
+// Gli strumenti del progetto che mandano lo stdin com'è: un indirizzo lì è testo. Ogni altro script può scaricarlo.
+const STRUMENTI_DI_TESTO = /^(?:\.\/|\/tmp\/filo-strumenti(?:-\d+)?\/|\/home\/user\/Filo\/)?scripts\/(?:routine-channel|manutentore|domanda|compito)\.mjs$/;
+// Per interprete: la stessa lettera altrove vuole un valore, come `perl -I cartella`.
+const OPZIONE_NODE = /^--(?:test|no-warnings|trace-warnings|enable-source-maps|max-old-space-size=\d+|test-(?:name-pattern|concurrency|timeout)=.*)$/;
+const OPZIONE_PYTHON = /^-[uBIOs]$/;
+// Le variabili che un programma legge come un comando o come le sue opzioni, o che bash usa per trovare i programmi.
+const VARIABILE_CHE_COMANDA = /^(?:PATH|IFS|ENV|SHELL\w*|HOME|CDPATH|PS\d|_|(?:PROMPT|BASH|GIT|NODE|NPM|PERL|PYTHON|RUBY|PHP|LD|LESS|GREP|RIPGREP|XDG)\w*|\w*(?:PAGER|EDITOR|VISUAL))$/i;
+// `_` è l'ultima parola del comando prima, anche nuda dentro un conto.
+const RIPRENDE_IL_TESTO = /(?<![A-Za-z0-9_])_(?![A-Za-z0-9_])|BASH_|PROMPT_COMMAND|\/proc\/|\/dev\/fd\//;
 // Gli script di sed che non eseguono e non scrivono: la stampa di righe o di un motivo, la sostituzione senza e né w.
 const SED_INNOCUO = /^(?:[\d,$~+]*[pdq]?|\/(?:[^/\\\n]|\\[^\n])*\/I?[pd]|s([/|#,])(?:(?!\1)[^\\\n]|\\[^\n])*\1(?:(?!\1)[^\\\n]|\\[^\n])*\1[gpIi\d]*)$/;
 
