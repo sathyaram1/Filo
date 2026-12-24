@@ -20,7 +20,7 @@ function ePassword(v) {
 }
 
 function tipoChiesto(a) {
-  const t = String((a && (a.tipo ?? a.type_ ?? '')) || '').toLowerCase();
+  const t = String((a && a.tipo) || '').toLowerCase();
   if (/immag|foto|screenshot|schermat|image/.test(t)) return 'immagine';
   if (/password|pin|codic|segret/.test(t)) return 'password';
   if (/indirizz|link|url|mail/.test(t)) return 'indirizzo';
