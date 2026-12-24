@@ -58,7 +58,11 @@
     "domande:migra": "node scripts/domande-migra.mjs",
     "mittenti:migra": "node scripts/mittenti-migra.mjs",
     "db:conta": "node scripts/conta-documenti.mjs",
-    "db:date": "node scripts/scrivi-date-creazione.mjs"
+    "db:date": "node scripts/scrivi-date-creazione.mjs",
+    "db:manutenzione": "node scripts/db-manutenzione.mjs",
+    "db:date-trasloco": "node scripts/db-date.mjs",
+    "db:controlla": "node scripts/db-controlla.mjs",
+    "privacy:europa": "node scripts/privacy-europa.mjs"
   },
   "devDependencies": {
     "@electron/fuses": "2.1.3",
