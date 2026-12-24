@@ -97,7 +97,7 @@
     revision_capability: {
       revision_security: ['routine'], // PASS verifica comportamentale
       design:            ['routine'], // fail cap raggiunto → statusReason loop
-      archived:          ['owner'],
+      archived:          ['owner', 'mittente'],
       attack:            ['routine'],
       spam:              ['routine'],
     },
