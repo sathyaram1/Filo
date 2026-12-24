@@ -363,16 +363,6 @@
   // La pagina a cui appartengono i `rimasti`: una chat cambia conversazione senza ricaricare.
   let letta = '';
 
-  function tuttiICampi(radice, out = [], prof = 0) {
-    try {
-      for (const el of radice.querySelectorAll('input, textarea, [contenteditable]')) {
-        if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || eRadice(el)) out.push(el);
-      }
-      if (prof < 8) for (const n of radice.querySelectorAll('*')) if (n.shadowRoot) tuttiICampi(n.shadowRoot, out, prof + 1);
-    } catch (_) {}
-    return out;
-  }
-
   // Il testo rimesso deve contare per il sito come scritto (#2052): la regola del correttore prende il fuoco del campo.
   // Lo prende subito solo se nessun elemento della pagina ce l'ha (#2052.4): chi scrive, o tiene aperto un menu, non lo
   // perde. Altrimenti il testo si vede subito e conta come scritto al primo momento in cui il fuoco si può prestare.
