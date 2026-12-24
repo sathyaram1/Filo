@@ -302,7 +302,9 @@ async function scambia(v) {
     tm._broadcast();
   };
   if (!finita) racconta();
+  F.push(['posata', performance.now()]);
   await entro(disegnata, PRIMO_DISEGNO_MS);
+  F.push(['disegnata', performance.now()]);
   congeda(tm, vecchia);
   if (finita) racconta();
 }
