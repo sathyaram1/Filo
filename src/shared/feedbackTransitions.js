@@ -90,7 +90,7 @@
       // Arenato: il ramo fermo da un'ora torna in coda da solo (FEEDBACK-STATES.md §6a).
       // Alla terza volta va in `design`.
       todo:                ['routine'],
-      archived:            ['owner'],
+      archived:            ['owner', 'mittente'],
       attack:              ['routine'],
       spam:                ['routine'],
     },
