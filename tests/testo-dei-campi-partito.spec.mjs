@@ -62,7 +62,7 @@ for (const campo of ['editor', 'textarea']) {
     test('pubblicato fuori da un modulo, e il sito ricarica da sé la stessa pagina: il campo resta vuoto', async ({ app, openTab, testServer }) => {
       const page = await testServer.openReady(openTab, doc(`<h2>Le torte di mele</h2><ul id="mandati"></ul>${CAMPI[campo]}<button id="p">Pubblica</button>`)
         + `<script>const l = JSON.parse(localStorage.getItem('l') || '[]'); l.forEach(pubblica);
-          document.getElementById('p').onclick = () => { l.push(leggi()); localStorage.setItem('l', JSON.stringify(l)); setTimeout(() => location.reload(), 300); };</script>`);
+          document.getElementById('p').onclick = async () => { await spedisci(leggi()); l.push(leggi()); localStorage.setItem('l', JSON.stringify(l)); location.reload(); };</script>`);
       await scrive(page, app, 'bella ricetta');
       await page.locator('#p').click();
       await expect(page.locator('#mandati li')).toHaveText('bella ricetta', { timeout: 8000 });
