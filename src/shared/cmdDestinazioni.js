@@ -140,6 +140,9 @@
     for (let i = 0; i < testi.length; i++) {
       const t = testi[i];
       if (daLeggere.length) { const ch = daLeggere.shift(); if (ch === 'f') r.archivio = t; if (ch === 'C') spostata(t); continue; }
+      if (t === '--') break;
+      // Letta così la cartella non conta, ma un tar di GNU al posto di quello di serie ci andrebbe: non si sa dove.
+      if (bsd && nomi) { if (/^(?:-[A-Za-z]*C|--directory)/.test(t)) r.cartella = '$ignoto'; continue; }
       if (t.startsWith('--')) {
         const [nome, ...v] = t.split('=');
         const valore = () => (v.length ? v.join('=') : testi[++i]);
