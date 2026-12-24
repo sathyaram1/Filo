@@ -97,7 +97,7 @@ async function byteDallaScheda({ sender, url, politiche }, signal) {
 async function byteDellaRisposta(res, sorveglianza) {
   const dichiarati = parseInt(res.headers.get('content-length'), 10);
   if (dichiarati > T.MAX_BYTE) {
-    try { await res.body?.cancel?.(); } catch (_) {}
+    Promise.resolve().then(() => res.body?.cancel?.()).catch(() => {});
     throw T.troppoGrande(dichiarati);
   }
   const reader = res.body && res.body.getReader ? res.body.getReader() : null;
