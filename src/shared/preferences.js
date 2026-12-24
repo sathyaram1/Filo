@@ -918,7 +918,7 @@
       build(v) {
         const C = global.SN_CONST;
         if (predefinito(v)) {
-          const d = C.DEFAULT_SETTINGS.avvisoCrediti[k];
+          const d = partenzaDi(`avvisoCrediti.${k}`);
           return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
         }
         const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
