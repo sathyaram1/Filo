@@ -176,7 +176,7 @@ function segui(v) {
   su(wc, 'did-fail-load', (_e, _codice, _testo, dove, principale) => { if (principale && dove === url && !v.arrivata) scarta('errore', v); });
   for (const nome of ['render-process-gone', 'unresponsive', 'certificate-error', 'login']) su(wc, nome, butta('errore'));
   // Disegnata una volta di nascosto: al clic il primo disegno a schermo costa la metà. Per la pagina resta nascosta.
-  su(wc, 'did-finish-load', () => { if (v.partita) wc.capturePage(undefined, { stayHidden: true }).catch(() => {}); });
+  su(wc, 'did-finish-load', () => { if (v.partita && process.env.VAR_A) { try { tm.win.contentView.addChildView(v.vista, 0); v.vista.setVisible(false); v.vista.setBounds(tm._areaPagina()); } catch (_) {} } if (v.partita) wc.capturePage(undefined, { stayHidden: true }).catch(() => {}); });
   // Una vista che si carica può prendersi la tastiera: resta alla scheda davanti.
   su(wc, 'focus', () => setImmediate(() => { if (viva === v) tm._tastieraAllaSchedaAttiva(); }));
 
