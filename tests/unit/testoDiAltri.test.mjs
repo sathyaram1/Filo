@@ -46,7 +46,9 @@ test('la home, l\'Aiuto e l\'Esegui dell\'Editor usano questa regola, senza una 
     assert.match(src, /SN_TESTO_DI_ALTRI\.crea\(/, f.join('/'));
     assert.doesNotMatch(src, /historyUndo/, `${f.join('/')}: la regola dell'Annulla sta in testoDiAltri.js`);
   }
-  assert.match(readFileSync(join(ROOT, 'src', 'pages', 'dashboard', 'dashboard.html'), 'utf8'), /shared\/testoDiAltri\.js/);
+  for (const p of [['dashboard', 'dashboard.html'], ['editor', 'codice.html']]) {
+    assert.match(readFileSync(join(ROOT, 'src', 'pages', ...p), 'utf8'), /shared\/testoDiAltri\.js/, p.join('/'));
+  }
   for (const p of ['internal-preload.js', 'page-preload.js']) {
     assert.match(readFileSync(join(ROOT, 'src', 'preload', p), 'utf8'), /testoDiAltri\.js/, p);
   }
