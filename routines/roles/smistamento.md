@@ -141,7 +141,33 @@ combaciano, e lì il dubbio non va all'owner:
 Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
 servizio a pagamento) e i passi che chiedono lui.
 
-### 4. Decide l'owner: riscrivi la domanda per lui
+### 4. Se non spetta all'owner, passala al manutentore
+
+Quando `primaIlManutentore.perche` è pieno e `vietata` è vuoto, la domanda non
+va all'owner: la risponde il manutentore con una nota sul lavoro.
+
+```bash
+node scripts/domanda.mjs smista manutentore --testo "<perché il principio sul tema non basta a chiuderla, o cosa chiede il rilievo>"
+```
+
+Vale anche se fuori dai riservati il registro non ti arriva: i numeri dei
+principi il server te li dà lo stesso, e il manutentore li legge. Se la domanda
+ferma il lavoro, questo resta fermo finché lui non risponde; se non lo ferma, va
+avanti con l'opzione consigliata e lui la controlla. Al manutentore arriva il
+testo di chi chiedeva, non le tue parole: quelle restano nella domanda.
+
+Fa eccezione la domanda che tocca davvero una scelta dell'owner: `dati` (dati
+degli utenti), `sicurezza`, `gusto`, `prodotto` (direzione del prodotto),
+`spesa` (denaro suo, non crediti di un lavoro: D-339). Quella la pubblichi col
+passo 5 e dici cosa tocca con `--tocca`. «Tocca» vuol dire che la scelta cambia
+quella cosa, non che la nomina; e se un principio la decide già, l'ha già decisa
+lui e la chiudi al passo 3. Un `--tocca` di comodo si vede: la rilettura del
+lunedì conta le risposte che un principio già scritto dava.
+
+Se `vietata` è pieno, il manutentore non può leggerla o sbloccare il lavoro: vai
+al passo 5, e `--tocca` non serve.
+
+### 5. Decide l'owner: riscrivi la domanda per lui
 
 Riscrivi la domanda nella forma per l'owner e pubblicala: da lì è aperta, e lui
 la trova fra quelle da rispondere.
