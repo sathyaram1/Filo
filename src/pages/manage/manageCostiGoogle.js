@@ -19,7 +19,7 @@
 
   const send = (m) => (window.filo && window.filo.message ? window.filo.message(m) : Promise.reject(new Error('canale main non disponibile')));
   const euro = (v) => (typeof v === 'number' && Number.isFinite(v)
-    ? `${v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : '–');
+    ? v > 0 && v < 0.005 ? 'meno di 0,01 €' : `${v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : '–');
   const nomeGiorno = (g) => {
     const f = window.__mgManutentore && window.__mgManutentore.nomeGiorno;
     return f ? f(g) : g;
