@@ -494,7 +494,7 @@ function renderSuggestions({ pronti = true } = {}) {
 // `posizione`: il posto del suggerimento nella carta, da 1. Si conta col tipo dell'azione e l'età dei suggerimenti
 // (#1467), mai il testo né l'indirizzo.
 async function onSuggestionClick(s, vicino = null, posizione = null) {
-  if (s.fermata) { notaFermata(String(s.fermata), vicino); return; }
+  if (s.fermata) { notaFermata(String(s.fermataUtente || s.fermata), vicino); return; }
   const a = s.action;
   if (!a) return;
   const type = String(a.type || '').toUpperCase();
