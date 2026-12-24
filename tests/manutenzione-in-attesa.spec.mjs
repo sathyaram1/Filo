@@ -105,7 +105,6 @@ async function gestione(app, openTab, domande) {
     ga.isAdmin = () => true;
     ga.isSignedIn = () => true;
     ga.getIdToken = async () => 'tok';
-    // Le risposte passano dal main vero, non da quello finto.
     const finto = ipcMain._invokeHandlers.get('filo:message');
     ipcMain.removeHandler('filo:message');
     ipcMain.handle('filo:message', (ev, m) => (/^domanda_rispondi$|^domande_in_attesa$/.test(m && m.type) ? globalThis.__mgFintoOrig : finto)(ev, m));
