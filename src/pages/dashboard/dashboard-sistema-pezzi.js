@@ -159,8 +159,21 @@
     return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
   }
 
+  // Su e giù fra le righe di un'app della colonna, come nel riquadro; campi e cursori tengono le loro frecce.
+  function frecceFraRighe(host) {
+    host.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      if (e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+      const opzioni = [...host.querySelectorAll('.sn-select-option:not([aria-disabled="true"]):not([hidden])')].filter((o) => o.offsetParent);
+      if (!opzioni.length) return;
+      e.preventDefault();
+      const i = opzioni.indexOf(document.activeElement.closest ? document.activeElement.closest('.sn-select-option') : null);
+      opzioni[(i + (e.key === 'ArrowDown' ? 1 : -1) + opzioni.length) % opzioni.length].focus();
+    });
+  }
+
   global.SN_DASH_SIS_PEZZI = {
     init, NON_RISPOSTO, creaOpzione, inAttesa, rigaAttesa, mostraErrore, posiziona, conMenu,
-    nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla,
+    nomeDi, iconaDispositivo, radioAccesa, etichettaRadioWifi, fraseAnnulla, frecceFraRighe,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
