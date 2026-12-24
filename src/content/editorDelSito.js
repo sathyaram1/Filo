@@ -130,6 +130,7 @@
   const RINUNCIA = /^[\s×✕✖✗x]*$|annull|chiud|scart|elimin|indietro|cancel|\b(close|discard|dismiss|delete|back)\b|abbrech|schlie(ß|ss)|verwerf|fermer|annul|supprim|cerrar|descart|fechar/i;
   // Il testo attorno a editor e pulsante oltre cui non stanno più nello stesso riquadro: in mezzo c'è un altro post.
   const ACCANTO_LETTERE = 400;
+  const IN_MEZZO_LETTERE = 30;
 
   function contiene(n, el) {
     for (let x = el; x; x = x.getRootNode().host) if (n.contains(x)) return true;
