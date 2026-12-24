@@ -611,10 +611,13 @@
       d = metti(det, costoDi(come), come.motivoCosto || come.motivo);
     }
     const inst = P.installazione(parole);
+    const lancio = inst ? (inst.lancio ? inst : null) : LANCIATORI.has(prog) ? { argomenti: parole.slice(1), comandi: [] } : P.lanciaDaQui(parole);
     if (inst) d = costoInstallazione(d, inst, c);
     else if (prog === 'git') d = costoGit(d, parole, c);
-    else if (prog === 'wget' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) d = metti(d, 2, M.scarica);
-    else if (prog === 'curl' && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva) && !parole.some((t) => /^(?:-K|--config)/.test(t))) d = metti(d, 2, M.scarica);
+    else if ((prog === 'wget' || prog === 'curl') && (d.motivo === MOTIVI.salva || det.motivoPrima === MOTIVI.salva)) {
+      d = P.soloInnocue(prog, parole.slice(1)) ? metti(d, 2, M.scarica) : metti(d, 3, M.scaricaOpzioni);
+    }
+    if (lancio) d = costoLancio(d, lancio, c);
     if (c.note) c.note.arrivati.push(...scaricatoDa(prog, parole, c), ...estrattoDa(prog, parole, c));
     // Codice preso dalla rete e lanciato da un programma di Windows che lo esegue (mshta, msiexec, regsvr32).
     if (LANCIANO_UN_INDIRIZZO.has(prog)) {
