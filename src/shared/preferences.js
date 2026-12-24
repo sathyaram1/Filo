@@ -3351,6 +3351,7 @@
     },
     // #2395 — quanto spesso la home chiama i dispositivi Bluetooth abbinati per sapere chi è vicino.
     {
+      nascosta: fuoriDaWindows,
       scrive: ['bluetoothSondaggio'],
       aiuto: '"spesso" | "di rado" | "spento" (con la home aperta Filo chiama a turno i dispositivi Bluetooth abbinati per mostrare solo quelli vicini: spesso aggiorna l\'elenco in circa 2 minuti, di rado in circa 8, spento usa l\'ultima volta che il computer li ha visti; nessun costo)',
       costo: 1,
