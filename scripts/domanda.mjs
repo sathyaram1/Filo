@@ -498,52 +498,6 @@ export function formattaFascicoloSmistamento(f) {
   return [formattaDomanda(x.domanda, x.riferimenti), '', formattaFeedbackOrigine(x.feedback), ...(vive ? ['', vive] : []), '', formattaRegistro(x.registro), ...(prima ? ['', prima] : [])].join('\n');
 }
 
-/** A chi spetta secondo il server (#3478), detto prima che chi smista la riscriva per niente. '' da un server di prima. PURA. */
-export function formattaPrimaIlManutentore(p) {
-  if (!p || typeof p !== 'object') return '';
-  const id = (Array.isArray(p.principi) ? p.principi : []).map((x) => visibile(x)).join(', ');
-  const niente = p.vietata ? D.NIENTE_MANUTENTORE[p.vietata] || 'il server non dice perché' : '';
-  const testa = 'A chi spetta: ';
-  if (!p.perche) {
-    return `${testa}nessun principio trovato sul tema e non è un rilievo, può andare all'owner.${niente ? ` Il manutentore non può riceverla: ${niente}.` : ''}`;
-  }
-  const motivo = p.perche === 'principio' ? `sul tema c'è già un principio (${id})` : 'è un rilievo della verifica';
-  return niente ? `${testa}${motivo}, ma il manutentore non può riceverla: ${niente}. Se il principio non la chiude, va all'owner.`
-    : `${testa}${motivo}: non va all'owner, a meno che tocchi una scelta sua (--tocca).`;
-}
-
-/** Cosa stampa un'operazione dello smistamento andata a buon fine. PURA. */
-export function testoDelloSmistamento(op, reply = {}) {
-  const r = reply || {};
-  const fine = ' Hai finito: rilascia il biglietto.';
-  if (op === 'guasto') {
-    const difetto = r.difetto ? `${visibile(r.difetto)} ${r.riusato ? '(riusato)' : '(aperto ora)'}` : 'il feedback del difetto';
-    const fermo = r.fermo ? `${visibile(r.fermo)} lo aspetta e riparte da solo quando si fonde` : 'nessun lavoro fermo da far aspettare';
-    return `OK: guasto smistato, ${difetto}; ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
-  }
-  if (op === 'doppione') {
-    const di = visibile(r.di || 'la domanda viva');
-    const fermo = r.fermo ? ` ${visibile(r.fermo)} ora aspetta la risposta a ${di}.` : '';
-    return `OK: chiusa come doppione di ${di}: l'owner risponde lì, e il testo di chi la chiedeva è nelle sue note per gli agenti.${fermo}${fine}`;
-  }
-  if (op === 'ricevuti') return `OK: ${r.fermo ? visibile(r.fermo) : 'il lavoro'} va nei Ricevuti con la richiesta per l'owner; la domanda è chiusa.${fine}`;
-  if (op === 'automatica') {
-    const azione = r.etichetta ? `, applicata: ${visibile(r.etichetta)}` : '';
-    return `OK: risposta automatica col principio di ${visibile(r.principio || '?')}${azione}. L'owner la vede fra le risposte automatiche e può riaprirla.${fine}`;
-  }
-  if (op === 'manutentore') {
-    const fermo = r.fermo ? `${visibile(r.fermo)} è in coda ma fermo, e riparte con la sua nota` : 'il lavoro va avanti con l\'opzione consigliata, e lui la controlla';
-    return `OK: passata al manutentore, ${fermo}. La domanda è chiusa e all'owner non arriva.${fine}`;
-  }
-  if (op === 'pubblica') {
-    // #2783: allineata, chi lavora riceve il testo di chi chiedeva; se no la riscrittura, con la fiducia del biglietto.
-    const lavoro = r.allineata === true ? ' Le scelte sono quelle di chi chiedeva (allineata): chi lavora riceve il suo testo.'
-      : r.allineata === false ? ' Le scelte non sono allineate a quelle di chi chiedeva: chi lavora riceve la tua riscrittura, con la fiducia del tuo biglietto.' : '';
-    return `OK: ${visibile(r.id || 'la domanda')} è aperta all'owner, riscritta; il testo di chi l'aveva chiesta resta nelle note per gli agenti.${lavoro}${fine}`;
-  }
-  return 'OK.';
-}
-
 /** Cosa stampa un'operazione del compito andata a buon fine. PURA. */
 export function testoDelCompito(cmd, reply = {}) {
   if (cmd === 'chiarimento') return 'OK: chiarimento scritto, la domanda torna all\'owner. Hai finito: rilascia il biglietto.';
