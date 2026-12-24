@@ -40,6 +40,15 @@ export function righePause(pause, voci) {
   return righe;
 }
 
+const rigaFermo = (f) => `${Number(f.pronti) || 0} lavori del server pronti (priorità 3: ${Number(f.urgenti) || 0}), riprende ${istanteIso(f.ripresaMs)}`;
+
+/** Il segnale `server_in_pausa` (#2560) a parole: chi aspetta, da quando si riparte, e di ogni voce motivo e colpi. PURA. */
+function dettaglioServerInPausa(d) {
+  const voci = (Array.isArray(d.voci) ? d.voci : []).filter((v) => v && typeof v === 'object')
+    .map((v) => `${unaRiga(v.voce) || '?'} ${unaRiga(v.perche) || '?'}, fallimenti di fila ${Number(v.colpi) || 0}, fino a ${istanteIso(v.finoMs)}`);
+  return `${rigaFermo(d)}${voci.length ? `: ${voci.join('; ')}` : ''}`;
+}
+
 /**
  * Le sessioni del giro di una nata morta come le porta la dichiarazione (#2995): una riga per sessione, intera, perché
  * una riga sola tagliata perdeva le ultime. `giro`: `fireMs` e `minuti` dall'accensione, se ci sono. PURA.
