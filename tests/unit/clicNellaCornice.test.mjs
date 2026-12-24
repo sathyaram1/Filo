@@ -42,40 +42,49 @@ test('il punto del messaggio esce con segno: un secondo schermo a sinistra ha x 
   assert.equal(C.puntoDaLParam('x'), null);
 });
 
-test('a scala 1,25 il punto fisico dello schermo cade sulla scheda giusta, non su quella dei pixel presi per DIP', () => {
-  const contenuto = { x: 100, y: 50, width: 1280, height: 840 };
-  // Il centro della scheda 2 visto dalla barra: (360, 24) → DIP (460, 74) → fisico (575, 92,5).
-  const fisico = { x: 575, y: 92 };
-  const p = C.nellaBarra(fisico, { contenuto, scala: 1.25 });
-  assert.equal(C.schedaColpita(p, SCHEDE), '2');
-  // Senza la scala lo stesso punto finirebbe fuori dalla fila.
-  assert.equal(C.schedaColpita(C.nellaBarra(fisico, { contenuto, scala: 1 }), SCHEDE), null);
+test('a scala 1,25 il punto fisico dello schermo cade sul pulsante giusto, non su quello dei pixel presi per DIP', () => {
+  const win = finestra({ contenuto: { x: 100, y: 50 } });
+  const aScala = (scaleFactor) => ({ getDisplayMatching: () => ({ scaleFactor }) });
+  // Il centro del «+» visto dalla barra: (398, 26) → DIP (498, 76) → fisico (622,5, 95).
+  const fisico = { x: 622, y: 95 };
+  const cade = (screen) => C.siClicca(nellaBarra(C.daFisico(fisico, win, screen), win), ZONE.slice(1));
+  assert.equal(cade(aScala(1.25)), true);
+  assert.equal(cade(aScala(1)), false, 'senza la scala lo stesso punto finirebbe altrove');
   // La conversione del sistema, quando c'è, vince sul fattore di scala.
-  const aDip = (q) => ({ x: q.x / 1.25, y: q.y / 1.25 });
-  assert.equal(C.schedaColpita(C.nellaBarra(fisico, { contenuto, scala: 3, aDip }), SCHEDE), '2');
-  // Lo zoom della barra divide ancora.
-  assert.deepEqual(C.nellaBarra({ x: 300, y: 100 }, { contenuto: { x: 100, y: 50 }, zoom: 2 }), { x: 100, y: 25 });
+  assert.equal(cade({ ...aScala(3), screenToDipPoint: (q) => ({ x: q.x / 1.25, y: q.y / 1.25 }) }), true);
 });
 
-test('un clic fuori dalle schede (lo spazio libero della fila, che trascina davvero) non colpisce niente', () => {
-  assert.equal(C.schedaColpita({ x: 500, y: 20 }, SCHEDE), null);
-  assert.equal(C.schedaColpita({ x: 50, y: 4 }, SCHEDE), null);
-  assert.equal(C.schedaColpita({ x: 200, y: 20 }, SCHEDE), '2', 'il bordo sinistro è della scheda che comincia lì');
-  assert.equal(C.schedaColpita({ x: 50, y: 20 }, []), null);
-  assert.equal(C.schedaColpita(null, SCHEDE), null);
+test('il punto della barra toglie l\'angolo della finestra e divide per lo zoom', () => {
+  assert.deepEqual(nellaBarra({ x: 300, y: 100 }, finestra({ contenuto: { x: 100, y: 50 }, zoom: 2 })), { x: 100, y: 25 });
+  assert.equal(nellaBarra(null, finestra()), null);
+  assert.equal(nellaBarra({ x: NaN, y: 1 }, finestra()), null);
+});
+
+test('un clic nello spazio libero della fila, che trascina davvero, non è di nessun comando', () => {
+  assert.equal(C.siClicca({ x: 500, y: 20 }, ZONE), false);
+  assert.equal(C.siClicca({ x: 50, y: 4 }, ZONE), false);
+  assert.equal(C.siClicca({ x: 384, y: 12 }, ZONE), true, 'il primo pixel è del pulsante che comincia lì');
+  assert.equal(C.siClicca({ x: 50, y: 20 }, []), false);
+  assert.equal(C.siClicca(null, ZONE), false);
 });
 
 test('dalla barra passano solo rettangoli ben fatti', () => {
-  const r = C.rettangoliValidi([
-    { id: 7, x: 1, y: 2, w: 3, h: 4 },
-    { id: '', x: 1, y: 2, w: 3, h: 4 },
-    { id: 'a', x: 'no', y: 2, w: 3, h: 4 },
-    { id: 'b', x: 1, y: 2, w: 0, h: 4 },
+  const r = C.zoneValide([
+    { x: 1, y: 2, w: 3, h: 4, altro: 'x' },
+    { x: 'no', y: 2, w: 3, h: 4 },
+    { x: 1, y: 2, w: 0, h: 4 },
     null,
-    { id: { x: 1 }, x: 1, y: 2, w: 3, h: 4 },
   ]);
-  assert.deepEqual(r, [{ id: '7', x: 1, y: 2, w: 3, h: 4 }]);
-  assert.deepEqual(C.rettangoliValidi('x'), []);
+  assert.deepEqual(r, [{ x: 1, y: 2, w: 3, h: 4 }]);
+  assert.deepEqual(C.zoneValide('x'), []);
+});
+
+test('il conto dal puntatore alla barra sta in un posto solo: il soccorso e il puntatore lo chiamano', () => {
+  const leggi = (f) => readFileSync(join(ROOT, 'src', 'main', f), 'utf8');
+  for (const f of ['ipc.js', 'clicNellaCornice.js', 'popup-menu.js']) {
+    assert.match(leggi(f), /require\('\.\/puntoNellaBarra'\)/, f);
+    assert.doesNotMatch(leggi(f), /getZoomFactor\(\)[^\n]*\n?[^\n]*\/ z\b/, f);
+  }
 });
 
 test('una raffica di richieste fa una rigenerazione sola, e la successiva ne fa un\'altra', () => {
