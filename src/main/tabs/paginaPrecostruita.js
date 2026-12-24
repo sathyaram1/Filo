@@ -294,7 +294,8 @@ async function scambia(v) {
   tm.layout();
   // Prima dell'accensione: dopo, la domanda aspetterebbe che Filo si monti nella pagina.
   const disegnata = esegui(wc, DISEGNATA);
-  for (const f of wc.mainFrame.framesInSubtree) { try { f.send('filo:pagina-accesa'); } catch (_) {} }
+  const avvisa = (canale) => { if (vivo(wc)) for (const f of wc.mainFrame.framesInSubtree) { try { f.send(canale); } catch (_) {} } };
+  avvisa('filo:pagina-accesa');
   if (ultima) riportaSessione(wc, v.foto, ultima);
   tornaDovEra(wc, tab, v.posto, foto);
   tm._tastieraAllaSchedaAttiva();
