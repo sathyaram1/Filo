@@ -53,11 +53,21 @@ async function chiama(url, idToken, opzioni = {}) {
   return res.json();
 }
 
+// Uno alla volta: due cambi insieme leggerebbero lo stesso «prima», e il registro direbbe il falso.
+let coda = Promise.resolve();
+function cambia(cosa, idToken) {
+  const mio = coda.then(() => scrivi(cosa, idToken));
+  coda = mio.catch(() => {});
+  return mio;
+}
+
 // `valore` undefined: la voce torna alla partenza del codice. `annulla`: l'id della riga del registro che si disfa.
-async function cambia({ voce, valore, annulla = '' }, idToken) {
+async function scrivi({ voce, valore: chiesto, annulla = '' }, idToken) {
   if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
-  const togli = valore === undefined;
+  const togli = chiesto === undefined;
   if (!Elenco().voce(voce)) return { ok: false, error: 'Filo non conosce questa impostazione.' };
+  const siti = Elenco().voce(voce).tipo === 'siti' && Array.isArray(chiesto) && chiesto.every((x) => typeof x === 'string');
+  const valore = siti ? globalThis.SN_NOMI_SITO.ripulisciElenco(chiesto) : chiesto;
   const giudizio = Elenco().valida(voce, togli ? Elenco().partenzaDelCodice(voce) : valore);
   if (!togli && !giudizio.ok) return { ok: false, error: giudizio.perche };
   // Il valore di prima lo dice il server, non la copia in memoria: il registro deve dire il vero.
