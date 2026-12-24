@@ -160,7 +160,7 @@
       const ok = C ? await C.confirm({
         title: chiave ? 'Togliere la chiave?' : siSvuota ? 'Svuotare l’elenco?' : 'Tornare alla partenza?',
         text: chiave ? `La chiave «${nome}» viene tolta. Per riaverla dovrai incollarla di nuovo: Filo non ne tiene una copia.`
-          : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai scritto' : `le ${perse.length} voci che hai scritto`}: ${perse.slice(0, 5).map(String).join(', ')}${perse.length > 5 ? '…' : ''}.`
+          : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai messo' : `le ${perse.length} voci che hai messo`}: ${lette.slice(0, 5).join(', ')}${lette.length > 5 ? '…' : ''}.`
             : `«${nome}» perde il testo che hai scritto.`,
         okLabel: chiave ? 'Togli la chiave' : siSvuota ? 'Svuota' : 'Torna alla partenza',
       }) : false;
