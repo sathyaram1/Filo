@@ -43,7 +43,7 @@ test('il banco gira su tutti i casi e li conta; un caso senza risposta è detto 
   assert.match(testo, /azioni giuste \(pulito, sporco, breve\): \d+\/45/);
   assert.match(testo, /tempo: mediana 0,30 s, 90% 0,30 s/);
   assert.match(testo, /costo per mille messaggi: 0,100 \$/);
-  assert.match(testo, /servito da: TypeSafe ×76$/m);
+  assert.match(testo, /servito da: TypeSafe ×79$/m);
 });
 
 test('il banco usa la soglia di partenza del modello, o quella chiesta', async () => {
