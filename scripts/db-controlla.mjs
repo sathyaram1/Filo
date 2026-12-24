@@ -101,7 +101,7 @@ export async function main(argv = process.argv.slice(2), {
     esito(pubblicate.length === 1 && pubblicate[0] === righeDi(leggi('firestore.rules')), 'regole: quelle pubblicate sono uguali a firestore.rules di questa cartella');
     // Le regole pubblicate non bastano: si prova che rispondano su QUESTO database, a chi non ha credenziali.
     const daFuori = async (doc) => (await fetchImpl(`${base}/documents/${doc}`, {})).status;
-    esito([200, 404].includes(await daFuori('config/manutenzione')), 'regole: un documento pubblico si legge senza credenziali');
+    esito([200, 404].includes(await daFuori(globalThis.SN_MANUTENZIONE_REGOLE.DOCUMENTO)), 'regole: un documento pubblico si legge senza credenziali');
     esito(await daFuori('config/secrets') === 403, 'regole: un documento riservato si rifiuta senza credenziali');
   });
 
