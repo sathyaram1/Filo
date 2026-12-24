@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const Module = require('node:module');
 const path = require('node:path');
+const Pagine = require('../preload/codice-compilato.js');
 
 // Accanto alle sottocartelle del motore: il percorso dell'app per cui vale la cache.
 const SEGNO = 'percorso-app.txt';
