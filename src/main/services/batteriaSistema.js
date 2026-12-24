@@ -761,7 +761,8 @@ function computer(esegui, piattaforma = process.platform) {
 }
 
 module.exports = {
-  script, AMBIENTE, TEMPI_MS, parametri, computer, CS_ENERGIA, MODALITA,
-  daWindows, daMac, daLinux, vociDesktop, luminositaLinux, secondiDaPs, programmi, modalitaLinux, modalitaWindows, modalitaMac,
-  saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi,
+  script, AMBIENTE, TEMPI_MS, parametri, computer, CS_ENERGIA, CS_FINESTRE, MODALITA,
+  daWindows, daMac, daLinux, vociDesktop, luminositaLinux, mettiLuceLinux, interpretaLuce, finestreLinux, finestrePerPid, davantiMac, conRicordo,
+  secondiDaPs, programmi, modalitaLinux, modalitaWindows, modalitaMac,
+  batterieLinux, saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi,
 };
