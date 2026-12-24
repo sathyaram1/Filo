@@ -10,8 +10,9 @@
   const S = global.SN_CAMPI_SEGRETI;
   const E = global.SN_EDITOR_SITO;
   const F = global.SN_FIRMA_CAMPI;
+  const SCRITTO = global.SN_TESTO_SCRITTO;
   const chrome = global.chrome;
-  if (!R || !S || !E || !F || !chrome || !chrome.runtime) return;
+  if (!R || !S || !E || !F || !SCRITTO || !chrome || !chrome.runtime) return;
   global.SN_TESTO_CAMPI_PAGINA = true;
 
   const MSG = (global.SN_MSG && global.SN_MSG.MSG) || {};
