@@ -67,6 +67,8 @@ function riceve(win, dati, zoom = 1) {
   const prima = ultima.get(win);
   const x = Number(dati.x) * zoom;
   const y = Number(dati.y) * zoom;
+  // Un guaio della copia non deve fermare il rilascio.
+  try { copia(win, fase, tab, x, y, dati.aspetto); } catch (e) { console.warn('[Filo] copia della linguetta', e?.message || e); }
   const sotto = fase && fase !== 'esci' && tab && Number.isFinite(x) && Number.isFinite(y) ? vistaSotto(win, x, y) : null;
   // Chi aveva la luce e non sta più sotto la spegne.
   if (prima && (!sotto || sotto.wc !== prima) && vivo(prima)) manda(prima, { fase: 'esci' });
