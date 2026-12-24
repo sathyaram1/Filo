@@ -88,7 +88,10 @@
   // La risposta del sotto-agente Haiku sui feedback vecchi, e la conclusione del controllo che l'agente rifà da sé.
   const CONTROLLI = Object.freeze(['ancora_valido', 'gia_risolto', 'superato']);
   const VERIFICHE = Object.freeze(['ancora_valido', 'gia_risolto', 'superato', 'doppione']);
-  const CHIAVI_VOCE = Object.freeze(['numero', 'esito', 'ordine', 'controllo', 'verifica', 'doppione_di']);
+  // `suite` e `corsa` (#3411): cosa dicono le corse della suite di una segnalazione «rosso su main». Li scrive il comando
+  // del giro, non l'agente; `corsa` è l'id della corsa di GitHub in cui la prova è rossa.
+  const CHIAVI_VOCE = Object.freeze(['numero', 'esito', 'ordine', 'controllo', 'verifica', 'doppione_di', 'suite', 'corsa']);
+  const SUITE_GIRO = Object.freeze(['rossa', 'verde']);
   const NON_PIU_DA_FARE = Object.freeze(['gia_risolto', 'superato']);
   // Perché una voce resta a 1 «da giudicare» invece dell'esito chiesto: testi fissi, li legge il manutentore.
   const DECLASSATI = Object.freeze({
