@@ -5,6 +5,19 @@
   'use strict';
   const P = global.SN_CMD_PARTI;
 
+  // Un `${…}` vale un testo solo in queste forme. Le altre leggono o eseguono anche dentro le virgolette doppie, e senza
+  // `$(`: `${C:percorso}` in PowerShell è il contenuto di quel file, `${ comando; }` in bash 5.3 e zsh ciò che stampa.
+  const FRA_GRAFFE = {
+    posix: String.raw`\$\{#?\w+(?:\.\w+|\[\d+\]|%%?[\w.]+|##?[\w.]+|:-\w+)*\}`,
+    ps: String.raw`\$\{(?:env:)?[\w()]+\}`,
+  };
+  // Lo stesso senza graffe: `$C:nome` in PowerShell; `$[…]` e un `$` staccato da un a capo cancellato in sh.
+  const SENZA_GRAFFE = { posix: String.raw`\$\[|\$\\\r?\n`, ps: String.raw`\$(?!(?:env|global|script|local|private|using):)\w+:[\w?]` };
+  const IGNOTA = {};
+  for (const f of ['posix', 'ps']) IGNOTA[f] = new RegExp(`(?!${FRA_GRAFFE[f]})\\$\\{|${SENZA_GRAFFE[f]}`, 'i');
+  // Guarda tutta la riga, anche fra apici singoli: chi sbaglia a contare le virgolette non deve poterne nascondere una.
+  const espansioneIgnota = (cmd, fam) => (fam === 'tutte' ? ['posix', 'ps'] : [fam]).some((f) => !!IGNOTA[f] && IGNOTA[f].test(cmd));
+
   const STRINGHE = { posix: /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g, ps: /'[^']*'|"[^"]*"/g, cmd: /"[^"]*"/g };
   const VARIABILE = { posix: /\$\{(\w+)\}|\$([A-Za-z_]\w*)/g, ps: /\$(\w+)(?![\w:.[])/g, cmd: /%%?([A-Za-z])(?![\w%{])/g };
 
