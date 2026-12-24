@@ -659,5 +659,5 @@ async function esegui(st, call) {
 }
 
 module.exports = {
-  DEFINIZIONI, TIPI, SORT_WORDS, esegui, righeLista, piatta, friendlyChatError, rimedioDi, JUDGE_MAX_CARDS,
+  DEFINIZIONI, TIPI, SORT_WORDS, esegui, righeLista, queryPerModello, piatta, friendlyChatError, rimedioDi, JUDGE_MAX_CARDS,
 };
