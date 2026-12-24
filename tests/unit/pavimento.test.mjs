@@ -907,10 +907,14 @@ test('le etichette, i tempi e il codice accanto a una chiave password e le cifre
 test('il numero di un «codice di qualcosa» resta; quello del codice di un servizio o temporaneo no', () => {
   for (const t of ['Codice abbonamento 48291375', 'Il tuo codice utente è 551902', 'Codice evento 739204', 'Il codice del corso è 4829',
     'Il codice dell\'esame è 48291', 'Codice aula 1203', 'Codice paziente 482913', 'Codice abbonamento\n48291375', 'The event code is 4829',
-    'Codice abbonamento 48291375\nIl tuo codice utente è 551902']) {
+    'Codice abbonamento 48291375\nIl tuo codice utente è 551902',
+    // #1589.6 — il verbo, i due punti e «n.» anche insieme.
+    'Il tuo codice abbonamento è: 48291375', 'Codice del tuo abbonamento: 48291375', 'Codice abbonamento: n. 48291375',
+    'Codice abbonamento: numero 48291375', 'Your membership code is: 73920461', 'membership code: no. 73920461']) {
     assert.equal(P.oscura(t), t, t);
   }
-  for (const [t, s] of [['Codice temporaneo: 482913', '482913'], ['Inserisci il codice ricevuto via SMS: 482913', '482913'],
+  for (const [t, s] of [['Codice di verifica: n. 482913', '482913'], ['Il tuo codice è: n. 482913', '482913'], ['Il codice del cancello è: 4829', '4829'],
+    ['Telegram code: no. 48291', '48291'], ['Codice Amazon: n. 482913', '482913'], ['Codice temporaneo: 482913', '482913'], ['Inserisci il codice ricevuto via SMS: 482913', '482913'],
     ['your code is 482913', '482913'], ['backup code: 48291736', '48291736'], ['Il tuo codice segreto è 48291', '48291'],
     ['Codice evento 739204 per accedere alla sala', '739204'], ['Il codice SMS è 482913', '482913']]) {
     assert.ok(!P.oscura(t).includes(s), t);
