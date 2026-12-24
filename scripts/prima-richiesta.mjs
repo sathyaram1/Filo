@@ -24,7 +24,7 @@ function contatore(dir) {
   return async ({ testo = '', strumenti = [] }) => {
     await posto();
     try {
-      const args = ['-p', '--model', 'haiku', '--output-format', 'json', '--max-turns', '1', '--system-prompt', 'x', '--tools', '', '--strict-mcp-config'];
+      const args = ['-p', '--model', 'haiku', '--output-format', 'json', '--max-turns', '1', '--system-prompt', 'x', '--tools', '', '--strict-mcp-config', '--no-session-persistence'];
       if (strumenti.length) {
         const k = n++;
         const file = join(dir, `strumenti-${k}.json`);
