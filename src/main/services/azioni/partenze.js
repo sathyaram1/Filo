@@ -56,6 +56,6 @@ async function azionePartenzaPerTutti(action) {
 }
 
 module.exports = {
-  PARTENZA_PER_TUTTI: cambiaPerTutti,
+  PARTENZA_PER_TUTTI: azionePartenzaPerTutti,
   primaDellUscita: { PARTENZA_PER_TUTTI: prepara },
 };
