@@ -410,12 +410,19 @@
       else avvisa([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' '));
       return;
     }
-    if (r.chiuso === false) avvisa(`${v.nome} è ancora aperto: forse ti sta chiedendo se salvare.`);
+    if (r.chiuso === false) avvisa(r.frase);
     if (!aperta || questo !== giro) return;
     P().mostraErrore(n.erroreConsumi, null);
-    // Il puntatore è ancora sul tasto: la riga tolta dall'utente se ne va subito, le altre quando lo sposta.
+    // Il puntatore è ancora sul tasto: la riga toccata dall'utente cambia subito, le altre quando lo sposta.
+    const sua = [...n.righe.children].find((o) => o.dataset.chiave === v.chiave);
+    if (luce) {
+      if (n.consiglio._bat && n.consiglio._bat.tipo === 'luminosita') togliConsiglio();
+      await leggi();
+      const nuova = quadro && quadro.consumi && quadro.consumi.righe.find((x) => x.chiave === v.chiave);
+      if (sua && sua.isConnected && nuova) colFuoco(() => sua.replaceWith(riga(nuova)));
+      return;
+    }
     if (r.chiuso !== false) {
-      const sua = [...n.righe.children].find((o) => o.dataset.chiave === v.chiave);
       if (sua) colFuoco(() => sua.remove());
       firme.righe = '';
       if (n.consiglio._bat && n.consiglio._bat.chiave === v.chiave) togliConsiglio();
