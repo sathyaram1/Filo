@@ -2622,7 +2622,7 @@
       build(v, attuali) {
         const tone = tonoDa(v);
         if (!tone) return null;
-        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, global.SN_CONST.DEFAULT_SETTINGS.timerRingtoneVolume);
+        const alza = volumeUdibile(attuali && attuali.timerRingtoneVolume, 'timerRingtoneVolume');
         return {
           partial: { timerRingtone: tone, ...(alza ? { timerRingtoneVolume: alza.volume } : {}) },
           label: `Suoneria timer → ${TONI_ETICHETTE[tone]}${alza ? alza.frase : ''}`,
