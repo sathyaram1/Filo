@@ -375,10 +375,9 @@ class PropostaEmail {
 
   _scegli(come, giro, i) {
     const c = this.c;
-    if (!c || !this._armata()) return;
+    if (!c || !(come === 'tastiera' ? this._tastieraPronta() : this._armata())) return;
     if (giro !== undefined && giro !== this.giro) return;
-<<<<<<< 97c68b9ee45959a13bf9c1215605f22a9ff1492f
-    if (come === 'clic' && Date.now() - c.armataDa < ARMA_MS) return;
+    if (come === 'tastiera' && !c.scia && c.evidenziataA - c.armataDa < ARMA_MS) return;
     const riga = c.righe[i];
     if (!riga) return;
     const uguale = (r) => r.tipo === riga.tipo && r.id === riga.id && r.testo === riga.testo;
