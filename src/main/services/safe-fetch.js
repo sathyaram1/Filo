@@ -38,24 +38,143 @@ function isPrivateAddr(ip) {
   return true; // non riconosciuto → non sicuro
 }
 
-async function assertPublicHost(hostname) {
+// Gli indirizzi di un host, chiesti al DNS una volta sola, e se è di casa. Senza `lan` un host di casa lancia.
+async function risolviHost(hostname, { lan = false } = {}) {
   // URL.hostname tiene le quadre di un IPv6: senza toglierle finirebbe al DNS invece che alla classificazione.
-  const nudo = String(hostname || '').replace(/^\[(.*)\]$/, '$1');
-  if (net.isIP(nudo)) {
-    if (isPrivateAddr(nudo)) throw new Error('blocked-private-address');
-    return;
-  }
-  const h = nudo.toLowerCase();
-  if (!h) throw new Error('bad-url');
-  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local')) {
-    throw new Error('blocked-private-address');
-  }
-  const records = await dns.lookup(h, { all: true });
+  const nudo = String(hostname || '').replace(/^\[(.*)\]$/, '$1').toLowerCase();
+  if (!nudo) throw new Error('bad-url');
+  const famiglia = net.isIP(nudo);
+  const nomeDiCasa = !famiglia && (nudo === 'localhost' || nudo.endsWith('.localhost') || nudo.endsWith('.local'));
+  if (nomeDiCasa && !lan) throw new Error('blocked-private-address');
+  const records = famiglia ? [{ address: nudo, family: famiglia }] : await dns.lookup(nudo, { all: true });
   if (!records.length) throw new Error('dns-empty');
-  for (const r of records) {
-    if (isPrivateAddr(r.address)) throw new Error('blocked-private-address');
-  }
+  const diCasa = nomeDiCasa || records.some((r) => isPrivateAddr(r.address));
+  if (diCasa && !lan) throw new Error('blocked-private-address');
+  return { records, diCasa };
 }
+
+// Per chi poi non si collega da qui: le richieste nella sessione di una scheda (perContoDellaScheda.js) e la vista
+// nascosta (paginaResa.js) fanno risolvere il nome di nuovo a Chromium, e lì fra il controllo e la connessione il DNS può
+// cambiare risposta. Il limite resta.
+async function assertPublicHost(hostname) {
+  await risolviHost(hostname);
+}
+
+// La `lookup` di una connessione: risponde coi record già controllati e non richiede niente al DNS.
+function lookupLegata(records) {
+  return (_host, opzioni, fatto) => {
+    const cb = typeof opzioni === 'function' ? opzioni : fatto;
+    const o = typeof opzioni === 'function' ? {} : (typeof opzioni === 'number' ? { family: opzioni } : opzioni || {});
+    const famiglia = Number(String(o.family || 0).replace('IPv', ''));
+    const buoni = records.filter((r) => !famiglia || r.family === famiglia).map(({ address, family }) => ({ address, family }));
+    process.nextTick(() => {
+      if (!buoni.length) cb(Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'ENOTFOUND' }));
+      else if (o.all) cb(null, buoni);
+      else cb(null, buoni[0].address, buoni[0].family);
+    });
+  };
+}
+
+// Le porte di altri servizi (posta, ssh, stampa…) che fetch rifiuta per norma e node:http no: una pagina sceglie
+// l'indirizzo, e con lui la porta. Elenco: fetch.spec.whatwg.org/#port-blocking.
+const PORTE_VIETATE = new Set([1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102,
+  103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530,
+  531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+  6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080]);
+// Un socket muto si chiude da sé, anche quando chi ha chiesto non ne legge il corpo.
+const SILENZIO_MS = 300_000;
+
+const interruzione = (signal) => signal.reason || new DOMException('This operation was aborted', 'AbortError');
+
+function conSegnale(promessa, signal) {
+  if (!signal) return promessa;
+  if (signal.aborted) { promessa.catch(() => {}); return Promise.reject(interruzione(signal)); }
+  return new Promise((ok, no) => {
+    const via = () => no(interruzione(signal));
+    signal.addEventListener('abort', via, { once: true });
+    promessa.then(ok, no).finally(() => signal.removeEventListener('abort', via));
+  });
+}
+
+// Un sito compresso a metà o senza chiusura si legge fin dove arriva, come fa fetch.
+function decompressori(codifica) {
+  const out = [];
+  const morbido = { flush: zlib.constants.Z_SYNC_FLUSH, finishFlush: zlib.constants.Z_SYNC_FLUSH };
+  for (const c of String(codifica || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean).reverse()) {
+    if (c === 'gzip' || c === 'x-gzip') out.push(zlib.createGunzip(morbido));
+    else if (c === 'deflate') out.push(zlib.createInflate(morbido));
+    else if (c === 'br') {
+      const f = zlib.constants.BROTLI_OPERATION_FLUSH;
+      out.push(zlib.createBrotliDecompress({ flush: f, finishFlush: f }));
+    } else if (c !== 'identity') return [];
+  }
+  return out;
+}
+
+// La risposta di node:http nella forma che i chiamanti leggono da fetch.
+function comeResponse(msg, url, metodo) {
+  const headers = new Headers();
+  for (let i = 0; i < msg.rawHeaders.length; i += 2) {
+    try { headers.append(msg.rawHeaders[i], msg.rawHeaders[i + 1]); } catch (_) {}
+  }
+  const stato = msg.statusCode;
+  let corpo = null;
+  if (metodo === 'HEAD' || [204, 205, 304].includes(stato)) msg.resume();
+  else {
+    // «aborted» di Node è una connessione caduta: letto da chi classifica gli errori sembrerebbe un arresto dell'utente.
+    msg.on('error', (e) => { if (e && e.message === 'aborted') e.message = 'terminated'; });
+    const passi = decompressori(headers.get('content-encoding'));
+    const ultimo = passi.length ? pipeline([msg, ...passi], () => {}) : msg;
+    corpo = Readable.toWeb(ultimo, { strategy: new ByteLengthQueuingStrategy({ highWaterMark: 65536 }) });
+  }
+  // Response rifiuta gli stati fuori da 200-599, e un sito può rispondere 999.
+  const valido = stato >= 200 && stato <= 599;
+  const res = new Response(corpo, { status: valido ? stato : 200, headers });
+  if (!valido) {
+    Object.defineProperty(res, 'status', { value: stato });
+    Object.defineProperty(res, 'ok', { value: false });
+  }
+  Object.defineProperty(res, 'url', { value: url });
+  return res;
+}
+
+// Una richiesta sola, senza seguire i redirect, verso i record di `lookup`. Niente agente: un socket riusato porterebbe
+// a un indirizzo che questa richiesta non ha controllato.
+function trasporto(url, { method = 'GET', body, headers, signal, lookup } = {}) {
+  return new Promise((ok, no) => {
+    if (signal && signal.aborted) { no(interruzione(signal)); return; }
+    const u = new URL(url);
+    if (PORTE_VIETATE.has(Number(u.port))) { no(new Error('blocked-port')); return; }
+    u.username = '';
+    u.password = '';
+    u.hash = '';
+    const h = new Headers(headers || {});
+    for (const [nome, valore] of [['accept', '*/*'], ['accept-language', '*'], ['user-agent', 'node'], ['accept-encoding', 'gzip, br']]) {
+      if (!h.has(nome)) h.set(nome, valore);
+    }
+    const dati = body == null ? null : Buffer.from(body);
+    if (dati) {
+      h.set('content-length', String(dati.length));
+      if (typeof body === 'string' && !h.has('content-type')) h.set('content-type', 'text/plain;charset=UTF-8');
+    }
+    const req = (u.protocol === 'https:' ? https : http).request(u, { method, headers: Object.fromEntries(h), lookup, agent: false });
+    const ferma = () => req.destroy(interruzione(signal));
+    if (signal) signal.addEventListener('abort', ferma, { once: true });
+    req.setTimeout(SILENZIO_MS, () => req.destroy(Object.assign(new Error('connection timeout'), { code: 'ETIMEDOUT' })));
+    req.on('error', no);
+    req.on('close', () => {
+      if (signal) signal.removeEventListener('abort', ferma);
+      no(Object.assign(new Error('socket hang up'), { code: 'ECONNRESET' }));
+    });
+    req.on('response', (msg) => {
+      try { ok(comeResponse(msg, u.href, method)); } catch (e) { req.destroy(); no(e); }
+    });
+    req.end(dati || undefined);
+  });
+}
+
+// Le prove sostituiscono il trasporto; chi apre Filo per una prova gli chiude la rete (test-servizi-chiusi.js).
+const _dip = { trasporto };
 
 // GET con validazione anti-SSRF; ritorna la Response come fetch e lancia su schema, host privato o troppi redirect.
 // `redirectAmmesso(partenza, prossimo)` (due URL) può rifiutare un redirect: 'blocked-redirect'.
