@@ -79,7 +79,7 @@ async function scena() {
   const p = new PropostaEmail(win, { area: () => ({ x: 0, y: 88, width: 1000, height: 700 }) });
   const campo = 'a'.repeat(32);
   const metti = async (x, y, w = 300) => {
-    p.campo(scheda, frame, { campo, istanza: 'i', n: ++n, motivo: 'focus', x, y, w, h: 32, ancora: '', valore: '', digitato: false }, { email: EMAIL, tema: null });
+    p.campo(scheda, frame, { campo, istanza: 'i', n: ++n, motivo: 'focus', x, y, w, h: 32, ancora: '', valore: '', digitato: false, tipo: 'email', forma: '', pieno: false, utente: '' }, { tema: null });
     await giri();
   };
   const tasto = (key, extra = {}) => {
