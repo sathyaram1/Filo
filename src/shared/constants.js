@@ -54,6 +54,8 @@
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
+    // Le risposte dell'owner a una domanda che aspettano la fine della manutenzione del server (#2825).
+    RISPOSTE_PENDENTI: 'rispostePendenti',
     // Quando la bacheca è stata rimessa in pari l'ultima volta (data ISO). Da
     // lì riparte la domanda «cosa si è chiuso da allora?»: senza, ogni giro
     // rileggeva le ultime cinquecento chiusure per trovarci quasi sempre
