@@ -3589,9 +3589,8 @@
     const E = global.SN_ELENCO_IMPOSTAZIONI;
     const percorsi = Array.isArray(setter.scrive) ? setter.scrive : [];
     const segue = !!E && percorsi.length > 0 && percorsi.every((p) => E.aperta(p));
-    // Con più di due voci l'elenco dei valori sarebbe una riga illeggibile: lo dice il setter, a parole sue.
-    if (segue && percorsi.length <= 2 && chiedeLaPartenza(rawVal)) return ritorno(percorsi);
-    return setter.build(rawVal, attuali) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi) : null);
+    if (segue && chiedeLaPartenza(rawVal)) return ritorno(percorsi, setter.tornaDetto);
+    return setter.build(rawVal, attuali) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi, setter.tornaDetto) : null);
   }
 
   // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
