@@ -63,7 +63,6 @@ test.describe('col mouse vero', () => {
         }
       }
       await gesto;
-      console.log('FOTO', cartella, nome, visti.length, JSON.stringify(visti.at(-1)));
       const copie = visti.filter((v) => v.w > 0);
       expect(copie.length).toBeGreaterThan(5);
       expect([...new Set(copie.map((v) => v.nome))]).toEqual([nome]);
