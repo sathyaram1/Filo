@@ -147,8 +147,7 @@ if ($esito -eq '') { Dice 'errore' 'nessuna-uscita'; exit 0 }
 Dice 'uscita' $esito
 `,
     },
-    // PulseAudio e PipeWire chiamano l'uscita bluez_output.AA_BB_… (bluez_sink.… i vecchi); i suoni già in corso si
-    // spostano anche loro, perché PulseAudio li lascia dov'erano.
+    // PulseAudio e PipeWire chiamano l'uscita bluez_output.AA_BB_… (bluez_sink.… i vecchi).
     linux: {
       'bt-uscita': SH_INIZIO + String.raw`I="$FILO_SIS_INDIRIZZO"
 case "$I" in ` + MAC_LINUX + String.raw`) ;; *) dice errore indirizzo; exit 0 ;; esac
