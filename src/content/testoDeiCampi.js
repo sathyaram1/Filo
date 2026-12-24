@@ -729,11 +729,11 @@
     clearTimeout(v.fine);
   }
 
-  // Un editor che ha già del testo, suo o del sito: Filo non ci scrive, ma lo segue con la firma del testo tenuto, o il
+  // Un campo che ha già del testo, suo o del sito: Filo non ci scrive, ma lo segue con la firma del testo tenuto, o il
   // messaggio inviato da lì resterebbe sul disco e tornerebbe.
   function adotta(el, voce) {
     if (seguiti.has(el)) return;
-    const s = segue(el, testoEditor(el), R.firmaPulita(voce.firma));
+    const s = segue(el, valoreDi(el), R.firmaPulita(voce.firma));
     if (s) s.voce = voce;
   }
 
