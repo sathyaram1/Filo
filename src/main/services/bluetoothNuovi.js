@@ -501,7 +501,7 @@ async function abbina(q, aiuti) {
   if (t.esito) return t.esito;
   if (!t.d) {
     const errore = t.candidati ? 'ambiguo' : 'nessun-nuovo';
-    return { ...fallito(errore, { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, chiesto: q.nome || '' };
+    return { ...fallito(errore, { ...q, nomi: t.nomi }), candidati: t.candidati || t.nomi, candidatiNuovi: true, chiesto: q.nome || '' };
   }
   const d = t.d;
   const nome = d.mostrato || d.nome;
