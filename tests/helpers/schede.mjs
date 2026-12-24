@@ -4,6 +4,7 @@
 
 const bersagli = new WeakMap();
 const MUTA_MS = 3000;
+const mute = new WeakSet();
 
 // Il bersaglio di una Page non cambia finché la Page vive; un errore (pagina chiusa a metà) non resta in memoria.
 // Nel main lo stesso id lo dà `webContents.getOrCreateDevToolsTargetId()`.
@@ -18,9 +19,10 @@ export function bersaglioDi(page) {
     bersagli.set(page, p);
     p.catch(() => bersagli.delete(page));
   }
-  // Una pagina dal processo spento (una scheda a riposo) può non rispondere mai: non è quella che si cerca.
+  // Una pagina dal processo spento (una scheda a riposo) può non rispondere mai: non è quella che si cerca, e chi ha
+  // già taciuto non si aspetta una seconda volta (con venti schede a riposo ogni ricerca costava un minuto).
   let tetto;
-  const muta = new Promise((r) => { tetto = setTimeout(r, MUTA_MS, null); });
+  const muta = new Promise((r) => { tetto = setTimeout(() => { mute.add(page); r(null); }, mute.has(page) ? 0 : MUTA_MS); });
   return Promise.race([p.catch(() => null), muta]).finally(() => clearTimeout(tetto));
 }
 
@@ -36,10 +38,11 @@ export async function paginaDellaScheda(app, id, vale = () => true) {
   if (!bersaglio) return null;
   // Prima quelle col suo indirizzo: le altre si interrogano solo se serve.
   const suo = (p) => { try { return p.url() === bersaglio.url; } catch (_) { return false; } };
-  for (const page of [...app.windows()].sort((a, b) => suo(b) - suo(a))) {
-    let ok = false;
-    try { ok = vale(page); } catch (_) {}
-    if (ok && (await bersaglioDi(page)) === bersaglio.id) return page;
+  const buone = app.windows().filter((p) => { try { return vale(p); } catch (_) { return false; } });
+  for (const gruppo of [buone.filter(suo), buone.filter((p) => !suo(p))]) {
+    const chi = await Promise.all(gruppo.map(bersaglioDi));
+    const i = chi.indexOf(bersaglio.id);
+    if (i >= 0) return gruppo[i];
   }
   return null;
 }
