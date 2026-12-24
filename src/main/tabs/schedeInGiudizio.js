@@ -118,9 +118,9 @@ class SchedeInGiudizio {
     try {
       if (!g.url) {
         const meta = await this._primaMeta(g);
-        const sua = !meta || globalThis.SN_STESSO_SITO.stessoSito(g.pagina, meta) || isAuthPopup(meta);
         if (tab._giudizio !== g) return;
-        if (sua) { this._mostraGiudicata(tab); return; }
+        if (!meta) { this._mostraGiudicata(tab); this._seguiVuota(tab, g); return; }
+        if (nonSiGiudica(g.pagina, meta)) { this._mostraGiudicata(tab); return; }
         g.url = meta;
       }
       const esito = await entro(Giudizio.giudica(
