@@ -137,7 +137,7 @@ const FONTI = {
     const vuote = await aVuoto(eventi, parole);
     const righe = [];
     for (const e of eventi) {
-      const esito = e.risultati ? (e.dove === 'comando' ? 'riconosciuto' : `${e.risultati} risultati`) : (vuote.includes(e) ? `niente, da guardare${await adessoTrova(e)}` : 'niente');
+      const esito = e.risultati ? (e.dove === 'comando' ? 'riconosciuto' : `${e.risultati} risultati`) : (vuote.includes(e) ? `niente, da guardare${await adessoTrova(e, { pagine })}` : 'niente');
       righe.push(`- ${ora(e.ts)} ${e.dove === 'comando' ? 'comando' : 'ricerca nel filo'} «${e.testo}»: ${esito}`);
     }
     const note = P().voci(parole).map((v) => `- ${v.chiave}`);
