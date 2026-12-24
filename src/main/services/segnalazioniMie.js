@@ -11,7 +11,9 @@
 
   // Sotto questa chiave l'elenco entra nel backup di «Esporta dati» e ne riesce.
   const CHIAVE_BACKUP = 'sn_segnalazioni_mie';
-  const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa'];
+  const STATI = ['in_partenza', 'inviata', 'non_partita', 'risolta', 'chiusa', 'ritirata'];
+  // Da questi non si torna: la segnalazione è finita, e l'avvio non la va più a guardare.
+  const FINITA = ['risolta', 'chiusa', 'ritirata'];
 
   function cartella() {
     const root = require('../variabiliDiProva').variabileDiProva('FILO_USER_DATA') ||require('electron').app.getPath('userData');
