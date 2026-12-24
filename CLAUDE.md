@@ -190,7 +190,8 @@ barre normali. Il resto:
 
 Un test che vale asserisce il **successo dal punto di vista dell'utente**, non
 l'assenza di un errore, e **senza il fix è rosso**. Se la verifica non è
-possibile, dichiaralo: «implementato ma non verificato perché X».
+possibile, dichiaralo: «implementato ma non verificato perché X». Prima di
+scrivere una prova o uno strumento: `docs/sviluppo.md` § Regole.
 
 Gli spec Playwright non mostrano la finestra (`FILO_TEST_VISIBLE=1` per
 vederla). Fixture: `tests/fixtures/electron.mjs` (userData isolato, `openTab`,
