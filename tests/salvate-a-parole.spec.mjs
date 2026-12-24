@@ -237,9 +237,9 @@ test('dalla chat: «togli quella del campeggio» la toglie, «Annulla» la rimet
     expect(await tolteDi(app)).toEqual([]);
 
     // Tolta a parole, rimessa a parole: il modello la trova fra le tolte e la rimette.
-    await chiedi(page, 'togli anche la carbonara');
+    await chiedi(page, TOGLI_ANCHE);
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p2', 'p3']);
-    await chiedi(page, 'no, rimettila');
+    await chiedi(page, RIMETTI);
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
     await expect(page.locator('.dash-bubble').filter({ hasText: 'Rimessa.' })).toBeVisible({ timeout: 20_000 });
     const chiamate = await chiamateAlModello(app);
