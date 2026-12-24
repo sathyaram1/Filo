@@ -6,7 +6,7 @@ import { leggiTentativo } from './tentativi.mjs';
 import { righeFila } from './fila-stato.mjs';
 import { TIMBRATA, validaScheda } from '../schede.mjs';
 import { righeCorseFerme, rigaRichiesteGithub } from './corse-ferme.mjs';
-import { righePause, righeSegnale, righeAvvii, righeBiglietti } from './stato-pause.mjs';
+import { righePause, righeSegnale, righeAvvii, righeBiglietti, rigaRipartite } from './stato-pause.mjs';
 import { righeAttese, righeCompitiAttese } from './stato-attese.mjs';
 import { rigaFermiStato } from './manutentore-fermi-costi.mjs';
 import { righeFusioni } from './manutentore-fusioni.mjs';
