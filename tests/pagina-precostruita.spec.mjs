@@ -198,25 +198,28 @@ test('passare a un altro link butta la pagina pronta: ce n\'è sempre una sola',
   } finally { await s.chiudi(); }
 });
 
-for (const [nome, opzioni] of [
-  ['con l\'opzione spenta', { modo: 'mai' }],
-  ['a batteria', { batteria: true }],
-]) {
-  test(`${nome} non si costruisce nessuna pagina, e il clic apre il link come sempre`, async ({ app, openTab }) => {
-    const s = await sito();
-    try {
-      await prepara(app, opzioni);
-      const page = await parti(openTab, s);
-      await page.waitForTimeout(1500);
-      await fermoSu(page, '#uno');
-      await page.waitForTimeout(1500);
-      expect(await nascoste(app)).toEqual([]);
-      expect(s.alBuio()).toEqual([]);
-      await clic(page);
-      await expect((await davanti(app, '/uno')).locator('#arrivato')).toBeVisible();
-    } finally { await s.chiudi(); }
-  });
-}
+// La pagina si costruisce, poi con `opzioni` non più: senza la prima metà il niente non proverebbe niente.
+const nessunaPagina = (opzioni) => async ({ app, openTab }) => {
+  const s = await sito();
+  try {
+    await prepara(app);
+    const prima = await parti(openTab, s, '/inizio?prima');
+    await fermoSu(prima, '#due');
+    await pronta(app, '/due');
+
+    await prepara(app, opzioni);
+    const page = await parti(openTab, s);
+    await page.waitForTimeout(1500);
+    await fermoSu(page, '#uno');
+    await page.waitForTimeout(1500);
+    expect(await nascoste(app)).toEqual([]);
+    expect(s.alBuio()).toEqual(['/due']);
+    await clic(page);
+    await expect((await davanti(app, '/uno')).locator('#arrivato')).toBeVisible();
+  } finally { await s.chiudi(); }
+};
+test('con l\'opzione spenta non si costruisce nessuna pagina, e il clic apre il link come sempre', nessunaPagina({ modo: 'mai' }));
+test('a batteria non si costruisce nessuna pagina, e il clic apre il link come sempre', nessunaPagina({ batteria: true }));
 
 test('«niente attesa» la costruisce anche a batteria; staccare la spina butta quella pronta di chi non l\'ha scelta', async ({ app, openTab }) => {
   const s = await sito();
