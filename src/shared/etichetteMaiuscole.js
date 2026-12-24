@@ -36,6 +36,8 @@
       if (PEZZO_DI_PAROLA.test(testa) || NON_E_UN_NOME.test(basso) || esclusa(basso)) return null;
       const davanti = /^codic/i.test(m[0]) ? null : MAIUSCOLE_PRIMA.exec(testa);
       const tutte = [basso, ...(davanti ? davanti[0].toLowerCase().trim().split(/\s+/) : [])];
+      // «Banca Popolare code»: di comune ha solo le parole.
+      if (tutte.length > 1 && tutte.some((w) => /^(?:banc[ao]|bank)$/.test(w))) return null;
       return tutte.every((w) => nomiComuni.has(w)) ? m : null;
     };
   }
