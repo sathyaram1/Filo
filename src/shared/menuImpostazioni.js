@@ -43,9 +43,10 @@
     const diretta = conId(el.id) || (etichetta && conId(etichetta.getAttribute('for')));
     if (diretta) return { ...diretta, riga: el.closest('.sn-toggle-row, label, .sn-field') || el };
     for (let n = el; n && n !== global.document.body; n = n.parentElement) {
-      const dentro = [...n.querySelectorAll(CONTROLLI)].map((c) => conId(c.id)).filter(Boolean);
+      if (n.dataset && 'voce' in n.dataset) return segnata(n);
+      const dentro = [...[...n.querySelectorAll(CONTROLLI)].map((c) => conId(c.id)), ...[...n.querySelectorAll('[data-voce]')].map(segnata)].filter(Boolean);
       const unici = [...new Map(dentro.map((d) => [d.percorso, d])).values()];
-      if (unici.length === 1) return { ...unici[0], riga: n };
+      if (unici.length === 1) return { riga: n, ...unici[0] };
       if (unici.length > 1 || n.tagName === 'SECTION') return null;
     }
     return null;
