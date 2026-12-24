@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.40', date: '2026-12-24',
+      fixes: [
+        { testo: 'In chat Filo legge dalle pagine i codici che non aprono niente anche quando l\'etichetta è in maiuscolo o in inglese, come «Codice Abbonamento» o «Event code», e te li sa dire. I codici d\'accesso, come quello di Telegram, restano nascosti ai modelli.', segnalazione: 1834 },
+      ],
+    },
+    {
       version: '0.3.39', date: '2026-12-23',
       features: [
         { testo: 'Un file che Filo ha spostato nel cestino torna al suo posto con «Rimetti», accanto alla risposta, o chiedendo in chat «rimettilo dov\'era».', segnalazione: 1909 },
