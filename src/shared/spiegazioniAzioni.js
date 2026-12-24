@@ -178,10 +178,20 @@
 
   const ha = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
-  // L'icona della barra vince sul suo verbo: «Traduci la pagina» non è «Traduci la selezione».
-  function di({ id = '', verbo = '' } = {}) {
-    return ha(ICONE, id) ? ICONE[id] : ha(VERBI, verbo) ? VERBI[verbo] : '';
+  const parole = (s) => String(s || '').normalize('NFC').toLowerCase().replace(/[’‘ʼ]/g, '\'').replace(/\s+/g, ' ')
+    .replace(/^[^\p{L}\p{N}]+/u, '');
+  function perVoce(label) {
+    const t = parole(label);
+    const v = PER_VOCE.find(([p]) => t.startsWith(p) && !/^\p{L}/u.test(t.slice(p.length)));
+    return v ? v[1] : '';
   }
 
-  global.SN_SPIEGAZIONI_AZIONI = { VERBI, ICONE, di };
+  // L'icona della barra vince sul suo verbo: «Traduci la pagina» non è «Traduci la selezione». `label`: l'etichetta di
+  // una voce scritta, che può dire più del verbo.
+  function di({ id = '', verbo = '', label = '' } = {}) {
+    if (ha(ICONE, id)) return ICONE[id];
+    return (!id && perVoce(label)) || (ha(VERBI, verbo) ? VERBI[verbo] : '');
+  }
+
+  global.SN_SPIEGAZIONI_AZIONI = { VERBI, ICONE, PER_VOCE, di };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
