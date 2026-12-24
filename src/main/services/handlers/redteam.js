@@ -66,6 +66,8 @@ module.exports = function register(on, ctx) {
         e.paused = true;
         throw e;
       }
+      const Man = globalThis.SN_MANUTENZIONE;
+      if (Man && Man.eManutenzione({ message: detail, reason: err?.details?.reason })) throw Man.errore();
       throw new Error(`callable ${name} ${res.status}${detail ? ': ' + detail : ''}`);
     }
     const body = await res.json();
