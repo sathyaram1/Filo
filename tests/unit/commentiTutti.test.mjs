@@ -147,7 +147,7 @@ test('una pagina che non si apre, senza commenti o pericolosa torna col suo perc
   stato.copia = copia({});
   assert.equal((await T.leggiCommenti(BLOG)).dettaglio, 'nella pagina non ci sono commenti');
   stato.aperte.length = 0;
-  const p = await T.leggiCommenti(BLOG, { analizza: () => ({ livello: 'pericoloso', messaggio: 'truffa' }) });
+  const p = await T.leggiCommenti(BLOG, { analizza: () => ({ level: 'pericoloso', message: 'truffa' }) });
   assert.equal(p.errore, 'pericoloso');
   assert.equal(stato.aperte.length, 0);
   assert.equal((await T.leggiCommenti('filo://preferences/')).errore, 'schema');
