@@ -32,21 +32,24 @@ test('i tre sistemi hanno ognuno il suo ramo', () => {
   assert.deepEqual([...PIATTAFORME].sort(), ['darwin', 'linux', 'win32']);
 });
 
-for (const [piattaforma, dip] of Object.entries(SISTEMI)) {
-  test(`${piattaforma}: un'impronta stabile, che cambia con l'utente e non contiene i valori da cui nasce`, async () => {
+test('su ogni sistema un\'impronta stabile, che cambia con l\'utente e non contiene i valori da cui nasce', async () => {
+  for (const [piattaforma, dip] of Object.entries(SISTEMI)) {
     const con = (altro) => calcola({ ...niente, ...dip, piattaforma, ...altro });
     const h = await con();
-    assert.match(h, /^[0-9a-f]{64}$/);
-    assert.equal(await con(), h, 'la stessa macchina e lo stesso utente danno la stessa impronta');
-    assert.notEqual(await con({ utente: 'bruno' }), h);
-    assert.ok(!h.includes(ID.toLowerCase()));
-  });
+    assert.match(h, /^[0-9a-f]{64}$/, piattaforma);
+    assert.equal(await con(), h, `${piattaforma}: la stessa macchina e lo stesso utente danno la stessa impronta`);
+    assert.notEqual(await con({ utente: 'bruno' }), h, piattaforma);
+    assert.ok(!h.includes(ID.toLowerCase()), piattaforma);
+  }
+});
 
-  test(`${piattaforma}: se il sistema non dà l'identificativo l'impronta manca, non è inventata`, async () => {
-    assert.equal(await calcola({ ...niente, piattaforma }), '');
-    assert.equal(await calcola({ ...niente, piattaforma, comando: async () => { throw new Error('negato'); }, file: () => { throw new Error('negato'); } }), '');
-  });
-}
+test('su ogni sistema, senza identificativo l\'impronta manca: non è inventata', async () => {
+  const nega = { comando: async () => { throw new Error('negato'); }, file: () => { throw new Error('negato'); } };
+  for (const piattaforma of Object.keys(SISTEMI)) {
+    assert.equal(await calcola({ ...niente, piattaforma }), '', piattaforma);
+    assert.equal(await calcola({ ...niente, piattaforma, ...nega }), '', piattaforma);
+  }
+});
 
 test('linux senza /etc/machine-id: vale quello di dbus', async () => {
   const h = await calcola({ ...niente, piattaforma: 'linux', file: (f) => (f === '/var/lib/dbus/machine-id' ? ID : '') });
