@@ -273,7 +273,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } 
   try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
   await require('./terminaleFiducia').nelPerimetro(action._perimetro);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
-  const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori !== true };
+  const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori === false };
   const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
