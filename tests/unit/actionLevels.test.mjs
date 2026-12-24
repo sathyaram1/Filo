@@ -531,6 +531,18 @@ test('zoom e volume da confermare dicono «all\'80%» e «allo 0%», non «al 80
   assert.equal(AL.describe({ type: 'VOLUME', _richiestaSistema: { livello: 0 } }), 'Portare il volume del computer allo 0%');
 });
 
+// #2406: la frase dice di chi: un programma solo non è «il computer». E un elenco non chiude il turno.
+test('il volume di un programma, un\'uscita e il microfono si nominano nella frase da confermare', () => {
+  const D = (r) => AL.describe({ type: 'VOLUME', _richiestaSistema: r });
+  assert.match(D({ programma: 'Spotify', livello: 20 }), /Portare il volume di .*Spotify.* al 20%/);
+  assert.match(D({ programma: 'Spotify', uscita: 'cuffie' }), /Portare l'audio di .*Spotify.* su .*cuffie/);
+  assert.match(D({ uscita: 'monitor' }), /Portare l'audio del computer su .*monitor/);
+  assert.match(D({ microfono: 'webcam' }), /microfono .*webcam/);
+  assert.equal(D({ muto: true }), 'Mettere muto il computer');
+  assert.equal(D({ muto: false }), 'Togliere il muto al computer');
+  assert.equal(D({ passo: -10 }), 'Abbassare il volume del computer');
+});
+
 // #1840: dopo una lettura un cancellare per sempre è un no, e il no deve dire all'utente dove farlo a mano.
 test('ogni cancellare per sempre dice la strada a mano che resta all\'utente', () => {
   const senza = [];
