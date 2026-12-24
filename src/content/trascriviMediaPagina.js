@@ -165,7 +165,7 @@
     let n = target && target.nodeType === 1 ? target : (target && target.parentElement) || null;
     for (let i = 0; i < SOPRA_MAX && eUnLettore(n); i++, n = sopra(n)) {
       const dentro = Array.from(n.querySelectorAll('audio, video')).filter((m) => aiuti.mediaSrc(m));
-      const suonati = staccati.filter((s) => n.contains(postoDi(s)));
+      const suonati = staccati.filter((s) => suonatoIn(s, n));
       if (dentro.length + suonati.length > 1) break;
       if (dentro.length === 1) return dentro[0];
       if (suonati.length === 1) {
