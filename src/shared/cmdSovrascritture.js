@@ -83,27 +83,10 @@
     return copiaSovrascrive(sorgenti, dest, c);
   }
 
-  // `-Path` e `-LiteralPath` le sorgenti, `-Destination` la meta; il resto con un valore cambia quali file: non si sa.
-  const PS_INTERRUTTORI = ['force', 'recurse', 'container', 'passthru', 'confirm', 'verbose', 'debug'];
   function copiaPowerShell(testi, c) {
-    const sorgenti = [];
-    let dest = null;
-    const posizionali = [];
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (!/^-[A-Za-z]/.test(t)) { posizionali.push(t); continue; }
-      const legato = valoreDuePunti(t);
-      const valore = () => (legato != null ? legato : testi[++i]);
-      if (parametro(t, 'destination', 1)) dest = valore();
-      else if (parametro(t, 'literalpath', 1) || parametro(t, 'path', 1)) sorgenti.push(...String(valore() || '').split(','));
-      else if (parametro(t, 'whatif', 1)) return '';
-      else if (!PS_INTERRUTTORI.some((n) => parametro(t, n, 2))) return PUO_SOVRASCRIVERE;
-    }
-    for (const p of posizionali) {
-      if (!sorgenti.length) sorgenti.push(...p.split(','));
-      else if (dest == null) dest = p;
-      else return PUO_SOVRASCRIVERE;
-    }
+    const { sorgenti, dest, ignoto, prova } = leggiPowerShell(testi);
+    if (prova) return '';
+    if (ignoto) return PUO_SOVRASCRIVERE;
     if (!sorgenti.length) return '';
     return copiaSovrascrive(sorgenti, dest == null ? '.' : dest, c, { inCartella: dest == null });
   }
