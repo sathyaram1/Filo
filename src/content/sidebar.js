@@ -2366,10 +2366,47 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   if (!global.SN_VOCI_PAGINA.includes(vociMessaggio)) global.SN_VOCI_PAGINA.push(vociMessaggio);
   try {
     chrome.runtime.onMessage.addListener((msg) => {
-      if (!msg || msg.type !== MSG.AIUTO_RAGIONAMENTO || !msg.turno) return;
-      for (const v of turniVivi.values()) if (v.turno === msg.turno) v.attesa?.ragiona(String(msg.testo || ''));
+      if (!msg || !msg.turno || ![MSG.AIUTO_RAGIONAMENTO, MSG.AIUTO_COMMENTI_AVANZAMENTO].includes(msg.type)) return;
+      for (const v of turniVivi.values()) {
+        if (v.turno !== msg.turno) continue;
+        if (msg.type === MSG.AIUTO_RAGIONAMENTO) v.attesa?.ragiona(String(msg.testo || ''));
+        else v.attesa?.azione(rigaCommenti(msg));
+      }
     });
   } catch (_) {}
+  const numero = (n) => (Number(n) || 0).toLocaleString('it-IT', { useGrouping: true });
+  function rigaCommenti({ raccolti, dichiarati, riassunto }) {
+    if (riassunto) return `Riassumo ${numero(raccolti)} commenti`;
+    if (!raccolti) return 'Raccolgo i commenti';
+    return `Raccolgo i commenti: ${numero(raccolti)}${dichiarati > raccolti ? ` di ${numero(dichiarati)}` : ''}`;
+  }
+  // Tutti i commenti della pagina (#3063), raccolti dal main. → { riga, nota, commenti } per chi guarda e per il modello.
+  async function tuttiICommenti(domanda, vivo) {
+    if (session && session.commentiCount >= MAX_COMMENTI_PER_SESSIONE) {
+      return {
+        riga: `tutti i commenti: già chiesti ${MAX_COMMENTI_PER_SESSIONE} volte in questa conversazione`,
+        nota: 'limite di raccolte dei commenti raggiunto per questa conversazione: rispondi con quello che hai già letto.',
+      };
+    }
+    if (session) session.commentiCount += 1;
+    vivo.turno = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    vivo.attesa?.azione(rigaCommenti({}));
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: MSG.AIUTO_COMMENTI, turno: vivo.turno, domanda }); } catch (_) {}
+    vivo.turno = '';
+    if (r?.ok) {
+      return {
+        riga: r.raccolti ? `letti ${numero(r.raccolti)} commenti` : 'letto il testo della pagina fino in fondo',
+        nota: `ho raccolto i commenti della pagina che avevi chiesto: te li rimando qui sotto come contenuto esterno, fra le marcature. ${r.nota}`,
+        commenti: r.commenti,
+      };
+    }
+    const perche = String(r?.dettaglio || 'qualcosa non ha risposto');
+    return {
+      riga: `commenti non raccolti: ${perche}`,
+      nota: `la raccolta di tutti i commenti che avevi chiesto non è riuscita (${perche}): dillo all'utente e rispondi solo con quelli già caricati, senza inventarne.`,
+    };
+  }
 
   // Chiudere a metà di un turno nasconde il pannello invece di buttare la risposta; i passi che l'Aiuto farebbe da
   // solo, chiuso, non partono. Un pannello che la pagina ha tolto è chiuso anche per loro (#1049.1).
