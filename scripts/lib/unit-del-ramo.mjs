@@ -107,7 +107,14 @@ export function campoUnitRossi(registro, sha, cambiati) {
   if (!rossi && r.inCorso !== true) return null;
   const stesso = r.sha === sha;
   if (!stesso && !(Array.isArray(cambiati) && cambiati.every(dentroProveGiro))) return null;
-  return rossi ? { rossi: r.rossi.map(String) } : { inCorso: true };
+  if (!rossi) return { inCorso: true };
+  return { rossi: r.rossi.map(String), ...(Number(r.altriRossi) > 0 ? { altriRossi: Number(r.altriRossi) } : {}) };
+}
+
+/** Il campo coi casi rossi delle prove del server che chi verifica dichiara (`--rosso-server`, #2704.1), o null. PURA. */
+export function conRossiDelServer(campo, rossiServer) {
+  const suoi = Array.isArray(rossiServer) ? rossiServer : [];
+  return suoi.length ? { ...(campo || {}), rossi: [...suoi, ...((campo && campo.rossi) || [])] } : campo;
 }
 
 /** Il campo per la critica che si registra adesso su `sha`, letto dal registro di finish:check. */
