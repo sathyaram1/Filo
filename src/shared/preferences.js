@@ -932,10 +932,7 @@
       scrive: [`avvisoCrediti.${k}`], aiuto, keys, costo: 1,
       build(v) {
         const C = global.SN_CONST;
-        if (predefinito(v)) {
-          const d = partenzaDi(`avvisoCrediti.${k}`);
-          return { partial: { avvisoCrediti: { [k]: d } }, label: etichetta(d) };
-        }
+        if (predefinito(v)) return ritorno([`avvisoCrediti.${k}`], etichetta(partenzaDi(`avvisoCrediti.${k}`)));
         const n = k === 'giorni' ? durataDetta(v, 'g') : parseItalianNumber(String(v == null ? '' : v).replace(/[^0-9.,-]/g, ''));
         if (n && n.rifiuto) return n;
         if (!Number.isFinite(n)) return null;
