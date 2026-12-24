@@ -152,9 +152,7 @@
 
   // Il tipo di contenuto che il modello non legge (#1345), dal testo del rifiuto: il 404 del router («No endpoints found
   // that support image input») o un host che dice di non accettarlo. '' per ogni altro rifiuto, «troppe immagini» compreso.
-  // «Unsupported file type: gif» è di un'immagine; oltre il punto i formati sono quelli consigliati.
-  const FORMATI_IMMAGINE = 'gif|svg|jpe?g|png|webp|bmp|hei[cf]|avif|tiff?';
-  const INGRESSI = [['immagini', new RegExp(`imag|vision|\\bfile(?:[^.;]|\\.(?=\\w))*?\\b(?:${FORMATI_IMMAGINE})\\b`, 'i')], ['audio', /audio/i], ['video', /video/i], ['pdf', /pdf|file|document/i]];
+  const INGRESSI = [['immagini', /imag|vision/i], ['audio', /audio/i], ['video', /video/i], ['pdf', /pdf|file|document/i]];
   const ROUTER_INGRESSO = /no endpoints? found that supports? ([^.,;]+)/i;
   // Un host che rifiuta il TIPO lo nomina nudo («does not support images», «image input is not supported by this model»).
   // Appena la frase lo precisa (un formato, una misura, «this image», «: decoding failed») parla di QUEL file: il modello
