@@ -129,7 +129,8 @@ async function clicMisurato(app, page, sel) {
       if (performance.now() - t0 > 10_000) return -1;
       await new Promise((ok) => setTimeout(ok, 1));
     }
-    console.log('FASI', performance.now() - t0, JSON.stringify(globalThis.__fasi.map(([k, t]) => [k, Math.round(t - t0)])));
+    const fine = Math.round(performance.now() - t0);
+    setTimeout(() => (globalThis.__tutte ||= []).push(`${fine} ${JSON.stringify(globalThis.__fasi.map(([k, t]) => [k, Math.round(t - t0)]))}`), 60);
     return performance.now() - t0;
   },{ x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
 }
