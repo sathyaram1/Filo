@@ -194,7 +194,9 @@
   function bottoneMuto(cosa, fai) {
     const b = el('button', 'dash-vol-muto');
     b.type = 'button';
-    b.addEventListener('click', async () => { b.disabled = true; try { await fai(); } finally { b.disabled = false; } });
+    // Mai `disabled`: un tasto spento perde il fuoco, e chi usa la tastiera si ritrova nella chat.
+    let inCorso = false;
+    b.addEventListener('click', async () => { if (inCorso) return; inCorso = true; try { await fai(); } finally { inCorso = false; } });
     let ora = null;
     return {
       b,
