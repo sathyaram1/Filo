@@ -26,7 +26,6 @@ const ADMIN = 'owner@esempio.it';
 await env.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(ctx.firestore(), `admins/${ADMIN}`), { ok: true });
 });
-const anon = env.unauthenticatedContext().firestore();
 const admin = env.authenticatedContext('owner', { email: ADMIN, email_verified: true }).firestore();
 
 const BASE = 'https://firebasestorage.googleapis.com/v0/b/filo-8b9cb.firebasestorage.app/o/';
