@@ -1,0 +1,367 @@
+// L'elenco unico delle impostazioni (#3072): nome, spiegazione, tipo, valori ammessi, e se la partenza si cambia da remoto.
+// Ogni foglia di DEFAULT_SETTINGS sta qui; `protetta` la esclude dal canale delle partenze (serve una release).
+// Sentinelle in tests/unit/elencoImpostazioni.test.mjs.
+
+(function (global) {
+  'use strict';
+
+  const C = global.SN_CONST;
+  const limiti = ([min, max]) => ({ min, max });
+
+  const siNo = (spiega) => ({ spiega, tipo: 'si_no' });
+  const scelta = (spiega, valori) => ({ spiega, tipo: 'scelta', valori: Object.freeze([...valori]) });
+  const numero = (spiega, lim, passo = 1, altro = {}) => ({ spiega, tipo: 'numero', ...lim, passo, ...altro });
+  const siti = (spiega) => ({ spiega, tipo: 'siti' });
+  const chiusa = (campo) => (perche, voci) => Object.fromEntries(Object.entries(voci)
+    .map(([k, v]) => [k, { ...(typeof v === 'string' ? { spiega: v } : v), [campo]: perche }]));
+  // Tre modi di restare fuori dal canale: protegge l'utente, non è una partenza da scegliere, aspetta un controllo suo.
+  const protette = chiusa('protetta');
+  const fuori = chiusa('fuori');
+  const seguito = chiusa('seguito');
+
+  const TONI = ['default', 'gentle', 'urgent', 'chime', 'bell'];
+  const MS = 50;
+  const DIFESA = 'Fa parte delle difese di chi usa Filo.';
+  const PERMESSO = 'È un permesso: decide cosa Filo può fare sul computer.';
+  const USCITA = 'Decide cosa esce dal computer.';
+  const SPESA = 'Tocca i soldi di chi usa Filo.';
+  const PERSONALE = 'È una cosa di quella persona o di quel computer: una partenza uguale per tutti non ha senso.';
+  const MODELLI = 'Si cambia già nella scheda Modelli predefiniti.';
+  const CONTI = 'Serve ai conti di Filo: nessuno la sceglie.';
+  const INTERNA = 'È un appunto di Filo, non una scelta.';
+
+  const coloriTab = () => Object.fromEntries(((global.SN_TAB_COLOR && global.SN_TAB_COLOR.IDENTITY_PARAM_META) || [])
+    .map((m) => [`tabColor.${m.key}`, numero(m.comment, { min: m.min, max: m.max }, m.step)]));
+
+  const GRUPPI = [
+    { nome: 'Aspetto', voci: {
+      theme: scelta('Colori chiari, scuri, o come quelli del computer.', ['system', 'light', 'dark']),
+      textScale: scelta('Quanto è grande il testo delle pagine di Filo.', [0.9, 1, 1.1, 1.25, 1.5]),
+      ...seguito('Ha tanti colori e misure insieme: serve un controllo suo.', {
+        themeTokens: { nome: 'colori, caratteri e misure', spiega: 'Ogni colore, carattere e misura dell\'aspetto di Filo.' },
+      }),
+      ...coloriTab(),
+    } },
+    { nome: 'Home', voci: {
+      showHomeMessage: siNo('All\'apertura della home Filo scrive la prima riga.'),
+      'filoParla.downloadOgniMin': scelta('Ogni quanti minuti Filo dice a che punto è un download lungo.', C.FILO_PARLA_DOWNLOAD_MIN),
+      'homeSistema.ora': siNo('L\'ora fra le icone del computer nella home.'),
+      'homeSistema.batteria': siNo('La batteria fra le icone del computer nella home.'),
+      'homeSistema.rete': siNo('La rete fra le icone del computer nella home.'),
+      'homeSistema.bluetooth': siNo('Il Bluetooth fra le icone del computer nella home.'),
+      'homeSistema.volume': siNo('Il volume fra le icone del computer nella home.'),
+      bluetoothSondaggio: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home aperta.', Object.values(C.SONDAGGIO_BT)),
+      bluetoothSondaggioFuori: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home chiusa.', Object.values(C.SONDAGGIO_BT)),
+      bluetoothAccesi: scelta('Cosa fa Filo quando un dispositivo conosciuto si accende.', Object.values(C.ACCESI_BT)),
+      ...fuori(PERSONALE, {
+        bluetoothPreferiti: 'I dispositivi Bluetooth messi fra i preferiti.',
+        bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
+        wifiNomi: { nome: 'nomi delle reti Wi-Fi', spiega: 'I nomi dati a mano alle reti Wi-Fi.' },
+        bluetoothAccesiPer: { nome: 'scelta per ogni dispositivo Bluetooth', spiega: 'Cosa fa Filo quando si accende un dispositivo preciso.' },
+      }),
+    } },
+    { nome: 'Schede e barre', voci: {
+      'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
+      'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
+      'tabPreview.ritardoMs': numero('Millisecondi col mouse fermo prima che la carta compaia.', limiti(C.ANTEPRIMA_SCHEDE_LIMITI.ritardoMs), MS),
+      'ctrlTab.modo': scelta('Dove porta il tasto che passa da una scheda all\'altra.', C.CTRL_TAB_MODI),
+      'ctrlTab.elencoMs': numero('Millisecondi col tasto premuto prima che compaia l\'elenco delle schede.', limiti(C.CTRL_TAB_LIMITI.elencoMs), MS),
+      'autoArchive.enabled': siNo('Filo mette in ordine da sé le schede lasciate aperte.'),
+      'autoArchive.onIdle': siNo('Il riordino parte quando il computer resta fermo.'),
+      'autoArchive.idleHours': numero('Ore senza usare Filo prima che il riordino parta.', { min: 1, max: 168 }),
+      'autoArchive.onClose': siNo('Il riordino parte alla riapertura di Filo.'),
+      'riassuntoSchede.enabled': siNo('Filo tiene un riassunto delle schede che si chiudono.'),
+      'barraLaterale.spinta': siNo('Spingendo il mouse sul bordo sinistro si apre la barra laterale.'),
+      'barraLaterale.attesaMs': numero('Millisecondi sul bordo prima che la barra si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
+      'barraLaterale.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che la barra si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
+      'barraLaterale.striscia': siNo('Una striscia sottile segna dove sta la barra.'),
+      'barraLaterale.schede': siNo('A schermo intero le schede compaiono dal bordo alto.'),
+      'barraLaterale.bloccata': siNo('La barra resta aperta accanto alla pagina.'),
+      'pannelloDestro.spinta': siNo('Spingendo il mouse sul bordo destro si apre il pannello degli strumenti.'),
+      'pannelloDestro.attesaMs': numero('Millisecondi sul bordo prima che il pannello si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
+      'pannelloDestro.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che il pannello si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
+      'pannelloDestro.striscia': siNo('Una striscia sottile segna dove sta il pannello.'),
+      'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina.'),
+      'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
+      'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),
+    } },
+    { nome: 'Tasto destro e tastiera', voci: {
+      'menuIcone.icona': numero('Grandezza in pixel delle icone del tasto destro.', limiti(C.MENU_ICONE_LIMITI.icona)),
+      'menuIcone.colonne': numero('Quante icone stanno in una riga del tasto destro.', limiti(C.MENU_ICONE_LIMITI.colonne)),
+      'menuIcone.nome': scelta('Quando si vede la riga col nome dell\'icona.', ['sempre', 'passaggio']),
+      'menuNelloStrato.righeSelezione': numero('Quante righe separano il tasto destro dal testo selezionato.', limiti(C.RIGHE_SELEZIONE_LIMITI)),
+      'menuDelSito.siti': siti('Siti dove il tasto destro apre il menu del sito e non quello di Filo.'),
+      'tastieraSchermo.disposizione': scelta('In che ordine sono i tasti della tastiera su schermo.', (global.SN_TASTIERA_SCHERMO || { DISPOSIZIONI: [] }).DISPOSIZIONI),
+      'tastieraSchermo.tasto': numero('Grandezza in pixel dei tasti della tastiera su schermo.', { min: (global.SN_TASTIERA_SCHERMO || { TASTO: {} }).TASTO.min, max: (global.SN_TASTIERA_SCHERMO || { TASTO: {} }).TASTO.max }),
+      'tastieraSchermo.opacita': numero('Quanto copre la tastiera su schermo, in percento.', { min: (global.SN_TASTIERA_SCHERMO || { OPACITA: {} }).OPACITA.min, max: (global.SN_TASTIERA_SCHERMO || { OPACITA: {} }).OPACITA.max }, 5),
+      'doppioTocco.sogliaMs': numero('Millisecondi entro cui due tocchi della stessa lettera contano come uno doppio.', limiti((global.SN_DOPPIO_TOCCO || { SOGLIA_LIMITI: [] }).SOGLIA_LIMITI), MS),
+      'doppioCtrl.acceso': siNo('Due tocchi di Ctrl mostrano le lettere delle azioni di Filo.'),
+      'doppioCtrl.sogliaMs': numero('Millisecondi entro cui due tocchi di Ctrl contano come uno doppio.', limiti((global.SN_DOPPIO_CTRL || { SOGLIA_LIMITI: [] }).SOGLIA_LIMITI), MS),
+      ...seguito('È una lista di abbinamenti: serve un controllo suo.', {
+        'doppioTocco.lettere': 'Cosa apre ogni lettera toccata due volte nella home.',
+        'doppioCtrl.lettere': 'Quale azione ha ogni lettera del doppio Ctrl.',
+        scorciatoie: { nome: 'scorciatoie delle azioni di Filo', spiega: 'I tasti di ogni azione di Filo.' },
+      }),
+    } },
+    { nome: 'Avvisi e suoni', voci: {
+      'notifications.durationSec': numero('Secondi in cui resta un avviso. Con 0 resta finché non lo chiudi.', { min: 0, max: 120 }),
+      'notifications.breviSec': numero('Secondi in cui resta una conferma breve. Vuoto: in proporzione agli avvisi.', { min: 0, max: 120 }, 0.5, { vuoto: true }),
+      'notifications.pulsanteSec': numero('Secondi in cui resta un avviso con un pulsante. Vuoto: in proporzione agli avvisi.', { min: 0, max: 120 }, 0.5, { vuoto: true }),
+      'notifications.soundEnabled': siNo('Un avviso fa anche un suono.'),
+      'notifications.sound': scelta('Quale suono fa un avviso.', TONI),
+      'notifications.soundVolume': numero('Quanto è forte il suono degli avvisi, in percento.', { min: 0, max: 100 }, 5),
+      timerRingtone: scelta('Quale suono fanno timer e sveglie.', TONI),
+      timerRingtoneVolume: numero('Quanto è forte la suoneria di timer e sveglie, in percento.', { min: 0, max: 100 }, 5),
+      'suoneriaDurata.minuti': numero('Per quanti minuti suonano un timer o una sveglia.', limiti((global.SN_SUONERIA_TEMPI || { LIMITI: { minuti: [] } }).LIMITI.minuti)),
+      'suoneriaDurata.bipMinuti': numero('Per quanti minuti, dopo la suoneria, resta un bip ogni tanto.', limiti((global.SN_SUONERIA_TEMPI || { LIMITI: { bipMinuti: [] } }).LIMITI.bipMinuti)),
+      'avvisoCrediti.attivo': siNo('Filo avvisa prima che i crediti finiscano.'),
+      'avvisoCrediti.giorni': numero('Quanti giorni prima della fine dei crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.giorni), 0.5),
+      'avvisoCrediti.percento': numero('Sotto quale percentuale di crediti arriva l\'avviso.', limiti(C.AVVISO_CREDITI_LIMITI.percento)),
+      'costoModelli.soglia': numero('Da quante volte il costo del modello predefinito Filo avvisa. Con 0 non avvisa.', { min: 0, max: 1000 }),
+    } },
+    { nome: 'Voce e dettatura', voci: {
+      'tts.rate': numero('Quanto va veloce la lettura ad alta voce.', { min: 0.5, max: 2 }, 0.1),
+      'tts.pitch': numero('Quanto è acuta la lettura ad alta voce.', { min: 0, max: 2 }, 0.1),
+      'tts.modelVoice': { spiega: 'La voce naturale che legge. Vuoto: la sceglie Filo.', tipo: 'voce' },
+      'dictation.autoSend': siNo('Quello che si detta in una chat parte da solo.'),
+      'dictation.silenceSec': numero('Secondi di silenzio dopo cui il microfono si chiude.', limiti(C.DICTATION_LIMITS.silenceSec), 0.5),
+      'dictation.cancelSec': numero('Secondi per fermare un messaggio dettato prima che parta.', limiti(C.DICTATION_LIMITS.cancelSec), 0.5),
+      'dictation.ripulisci': siNo('Filo toglie ripetizioni ed esitazioni da quello che si detta.'),
+      ...fuori(PERSONALE, { 'tts.voice': 'La voce del computer usata quando quella naturale manca.' }),
+    } },
+    { nome: 'Correttore', voci: {
+      'featureFlags.spellcheck': siNo('Filo segna gli errori mentre si scrive.'),
+      'featureFlags.spellcheckContext': siNo('Filo suggerisce frasi migliori mentre si scrive.'),
+      'correttore.modelloErrori': siNo('Gli errori li ricontrolla anche un modello.'),
+      'correttore.ripetizioni': siNo('Filo segna una parola ripetuta troppo vicino.'),
+      'correttore.pausaRapidoMs': numero('Millisecondi di pausa prima di cercare gli errori.', { min: C.CORRETTORE_TEMPI.pausaRapidoMs.min, max: C.CORRETTORE_TEMPI.pausaRapidoMs.max }, MS),
+      'correttore.ogniRapidoMs': numero('Ogni quanti millisecondi Filo cerca gli errori se non ci si ferma mai.', { min: C.CORRETTORE_TEMPI.ogniRapidoMs.min, max: C.CORRETTORE_TEMPI.ogniRapidoMs.max }, 500),
+      'correttore.pausaRagionatoMs': numero('Millisecondi di pausa prima di cercare i suggerimenti.', { min: C.CORRETTORE_TEMPI.pausaRagionatoMs.min, max: C.CORRETTORE_TEMPI.pausaRagionatoMs.max }, 500),
+      'correttore.automatica': siNo('Gli errori sicuri si correggono da soli a fine parola.'),
+      'correttore.accettiPerImparare': numero('Dopo quante volte una correzione scelta diventa automatica.', { min: C.CORRETTORE_SOGLIE.accettiPerImparare.min, max: C.CORRETTORE_SOGLIE.accettiPerImparare.max }),
+      'correttore.annulliPerImparare': numero('Dopo quante volte una correzione annullata non torna più.', { min: C.CORRETTORE_SOGLIE.annulliPerImparare.min, max: C.CORRETTORE_SOGLIE.annulliPerImparare.max }),
+      'correttore.riscrittePerImparare': numero('Dopo quante volte una parola riscritta uguale non è più segnata.', { min: C.CORRETTORE_SOGLIE.riscrittePerImparare.min, max: C.CORRETTORE_SOGLIE.riscrittePerImparare.max }),
+      'correttore.segnaposti': siNo('Filo propone cosa mettere al posto di «xxx» o «data».'),
+      'correttore.segnapostiWeb': siNo('Per riempire un segnaposto Filo cerca anche sul web.'),
+    } },
+    { nome: 'Nelle pagine', voci: {
+      'featureFlags.help': siNo('L\'Aiuto risponde alle domande sulla pagina aperta.'),
+      'aiutoCommenti.enabled': siNo('L\'Aiuto legge anche i commenti della pagina.'),
+      'spiegaAnticipata.enabled': siNo('Filo prepara la spiegazione appena si seleziona un testo.'),
+      'precarico.visibili': siNo('Filo prepara i link in vista, così si aprono subito.'),
+      'traduzionePagina.nascoste': scelta('Quando si traducono le parti chiuse di una pagina.', Object.values(C.NASCOSTE_TRADUZIONE)),
+      'descriviImmagini.enabled': siNo('Filo descrive gli screenshot e le immagini copiate.'),
+      'rifiutoModello.enabled': siNo('Sotto un rifiuto del modello compare il bottone per provarne un altro.'),
+      'testoDeiCampi.attivo': siNo('Il testo scritto in un sito torna se la pagina si ricarica o si chiude.'),
+      'testoDeiCampi.giorni': scelta('Per quanti giorni Filo tiene quel testo.', (global.SN_TESTO_CAMPI && global.SN_TESTO_CAMPI.GIORNI) || [1, 7, 30]),
+      'propostaEmail.attiva': siNo('Nel campo email di un sito Filo propone quella dell\'account.'),
+      'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
+      'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
+      'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
+      blocklist: siti('Siti dove Filo non fa niente.'),
+    } },
+    { nome: 'Aggiornamenti', voci: {
+      'aggiornamenti.installa': scelta('Quando si installa una versione nuova.', ['avvio', 'chiusura']),
+      'aggiornamenti.ogniOre': scelta('Ogni quante ore Filo cerca una versione nuova.', C.AGGIORNAMENTI_ORE),
+      ...protette(DIFESA, { 'aggiornamenti.automatici': 'Filo installa da sé le versioni nuove.' }),
+    } },
+    { nome: 'Permessi e autonomia', voci: {
+      ...protette('Decide quanto Filo fa da solo.', {
+        'autonomia.livello': { nome: 'livello di autonomia', spiega: 'Quanto Filo fa senza chiedere.' },
+        'autonomia.manopole': { nome: 'autonomia per tipo di azione', spiega: 'Cosa Filo chiede prima di fare, azione per azione.' },
+        'autonomia.fonti': { nome: 'autonomia per fonte', spiega: 'Quanto Filo si fida di ciò che legge.' },
+        'consiglioAutonomia.attivo': 'Filo propone un livello diverso a chi conferma tutto.',
+        agentStyle: 'Istruzioni scritte dalla persona per la chat.',
+      }),
+      ...protette(PERMESSO, {
+        'terminal.enabled': 'Filo può usare il terminale.',
+        'terminal.shell': 'Quale terminale usa Filo.',
+        'altreApp.enabled': 'Filo può usare gli altri programmi del computer.',
+        'altreApp.applicazioni': { nome: 'cosa può fare Filo in ogni programma', spiega: 'Il permesso dato a ogni programma del computer.' },
+        'documenti.cartelle': 'Le cartelle dove Filo cerca i documenti.',
+        'nomiSensati.scaricamenti': 'Filo dà un nome leggibile ai file scaricati.',
+        'editorCodice.predefinito': 'I file di codice del computer si aprono con Filo.',
+        'strumentiSviluppo.enabled': 'Sui siti si aprono gli strumenti per sviluppatori.',
+        letturaPagineAccessi: 'Se le pagine che Filo apre da sé hanno gli accessi della persona.',
+      }),
+      ...protette(USCITA, {
+        'schermo.guarda': 'Filo può guardare lo schermo.',
+        'schermo.fotoAllAssistente': 'La chat riceve una foto delle pagine di Filo.',
+        'propostaEmail.incognito': 'L\'email dell\'account è proposta anche in incognito.',
+        'pagineAlModello.enabled': 'La chat riceve i titoli delle pagine visitate.',
+        'contatori.attivi': 'Filo manda contatori anonimi di quali funzioni si usano.',
+        'feedbackRilettura.enabled': 'Una segnalazione si rilegge prima di partire.',
+      }),
+    } },
+    { nome: 'Sicurezza', voci: protette(DIFESA, {
+      'security.protectIpLeak': 'I siti non vedono l\'indirizzo del computer nella rete di casa.',
+      'security.blockPopups': 'Le finestre che un sito apre da solo restano chiuse.',
+      'security.popupConsentiti': 'I siti che possono aprire finestre.',
+      'security.riquadriNascosti': 'I riquadri che una persona ha nascosto nei siti.',
+      'security.safeBrowse.enabled': 'Filo avvisa prima di aprire un sito pericoloso.',
+      'security.safeBrowse.safeBrowsingKey': 'La chiave del servizio che conosce i siti pericolosi.',
+      'security.safeBrowse.networkSignals': 'Filo controlla età e certificato di un sito.',
+      'security.safeBrowse.llmJudge': 'Un modello giudica i siti sospetti.',
+      'security.safeBrowse.sandbox': 'Un link sospetto si apre in una finestra isolata.',
+      'security.safeBrowse.trustedSites': 'I siti su cui Filo non avvisa.',
+      'security.cookies.mode': 'Quali cookie Filo tiene e quali butta.',
+      'security.cookies.trustedSites': 'I siti che restano con l\'accesso fatto.',
+      'security.cookies.bannerSites': 'I siti dove il banner dei cookie resta in vista.',
+      'security.cookies.loggedSites': 'I siti dove è stato fatto l\'accesso.',
+      'security.cookies.embedSites': 'I contenuti incorporati che possono usare i cookie.',
+      'security.cookies.bozza': { nome: 'testo a metà dei siti fidati', spiega: INTERNA },
+      'security.cookies.dimenticaDopoMin': 'Dopo quanti minuti Filo dimentica un sito lasciato.',
+      'security.fingerprint.mode': 'Quanto Filo confonde chi prova a riconoscere il computer.',
+      'security.adblock.enabled': 'Filo blocca pubblicità e tracker.',
+      'security.adblock.eccezioni': 'I siti dove la pubblicità passa.',
+      'security.adSkip.enabled': 'Filo salta le pubblicità dei video.',
+      'security.youtubeAds.enabled': 'Filo blocca le pubblicità di YouTube.',
+      'security.siteBlock.enabled': 'Filo non apre i siti bloccati.',
+      'security.siteBlock.useAdblockLists': 'Filo blocca anche i siti delle liste pubbliche.',
+      'security.siteBlock.blacklist': 'I siti bloccati a mano.',
+      'security.siteBlock.righeScartate': { nome: 'righe scartate dei siti bloccati', spiega: INTERNA },
+      'security.siteBlock.categorie': 'I tipi di sito bloccati.',
+      'security.siteBlock.categorieSpente': 'I tipi di sito bloccati e poi spenti.',
+      'security.siteBlock.categorieElenchi': { nome: 'riconoscimento dei tipi di sito', spiega: INTERNA },
+      'security.siteBlock.categoriePagine': 'Filo riconosce le pagine dei tipi bloccati anche in altri siti.',
+      'security.downloads.confirmExecutables': 'Filo chiede prima di scaricare un programma.',
+      'security.downloads.trustedSites': 'I siti da cui un programma si scarica senza chiedere.',
+      'security.downloads.righeScartate': { nome: 'righe scartate dei siti fidati per i programmi', spiega: INTERNA },
+      'security.pagineDelicate.siti': 'I siti dove Filo chiede sempre prima di agire.',
+      'security.pagineDelicate.righeScartate': { nome: 'righe scartate dei siti delicati', spiega: INTERNA },
+      'security.pagineDelicate.nonDelicati': 'I siti che la persona ha tolto dai delicati.',
+      'security.privacy.livello': 'Quando Filo manda una pagina a un modello senza chiedere.',
+      'security.privacy.incognito': 'La stessa scelta, nelle finestre in incognito.',
+      'security.privacy.chiedi': 'Gli argomenti su cui Filo chiede prima di mandare la pagina.',
+      'security.privacy.sitiAnticipo': 'I siti dove Filo prepara le cose in anticipo.',
+      'security.privacy.righeScartate': { nome: 'righe scartate dei siti in anticipo', spiega: INTERNA },
+      'security.riquadriRotti.modello': 'Un modello riconosce i contenuti incorporati che non funzionano.',
+      'security.autoFeedback': 'Filo segnala da sé i problemi di sicurezza che trova.',
+      'proxy.datacenter': 'L\'indirizzo del proxy economico.',
+      'proxy.residential': 'L\'indirizzo del proxy residenziale.',
+      'proxy.bypass': 'I siti che non passano dal proxy.',
+      'proxy.defaultCountry': 'Da quale paese parte il proxy.',
+      'proxy.lastCountry': { nome: 'ultimo paese del proxy', spiega: INTERNA },
+    }) },
+    { nome: 'Modelli e spesa', voci: {
+      ...protette(SPESA, {
+        monthlyLimitEur: 'Quanto si può spendere in un mese con la propria chiave.',
+        'acquistiPagina.tettoPerAcquisto': 'Quanto può costare al massimo un acquisto fatto da Filo.',
+        'acquistiPagina.venditori': 'I siti dove la persona ha già comprato con Filo.',
+        apiKeys: { nome: 'chiavi dei servizi', spiega: 'Le chiavi personali dei servizi.' },
+        'apiKeys.openrouter': 'La chiave personale dei modelli.',
+        'apiKeys.tavily': 'La chiave personale della ricerca sul web.',
+        ownKeyAllProviders: 'Con la chiave propria valgono anche i fornitori che Filo esclude.',
+      }),
+      ...fuori(MODELLI, {
+        useDefaultModels: 'Filo usa i modelli scelti in Modelli predefiniti.',
+        openWeightsOnly: 'Filo usa solo modelli a pesi aperti.',
+        provider: 'Il servizio da cui arrivano i modelli.',
+        ordineHost: 'Quale fornitore di un modello viene prima.',
+        models: { nome: 'modello di ogni funzione', spiega: 'Quale modello usa ogni funzione.' },
+        modelliScelti: { nome: 'modelli scelti dalla persona', spiega: 'I modelli che una persona ha scelto al posto dei predefiniti.' },
+        modelRegistry: { nome: 'registro dei modelli', spiega: 'I soprannomi dei modelli.' },
+        contestoFilo: { nome: 'memoria della chat', spiega: 'Quanto la chat tiene davanti di quello che si è detto.' },
+        lunghezzaRisposte: { nome: 'lunghezza delle risposte', spiega: 'Quanto può essere lunga una risposta.' },
+        'corsiaVeloce.soglia': 'Quanto Filo deve essere sicuro per agire senza passare dal modello grande.',
+      }),
+      ...fuori(CONTI, {
+        pricing: { nome: 'prezzi dei modelli', spiega: 'Quanto costa ogni modello.' },
+        usdToEur: { nome: 'cambio fra dollaro ed euro', spiega: 'Quanti euro vale un dollaro.' },
+        defaultModelTests: { nome: 'prove dei modelli', spiega: 'Le prove fatte sui modelli predefiniti.' },
+      }),
+    } },
+  ];
+
+  const VOCI = {};
+  for (const g of GRUPPI) for (const [k, v] of Object.entries(g.voci)) VOCI[k] = Object.freeze({ ...v, percorso: k, gruppo: g.nome });
+  Object.freeze(VOCI);
+
+  const proprio = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // La voce di un percorso, anche quando l'elenco nomina solo il ramo che lo contiene («models» per «models.chat»).
+  function voce(percorso) {
+    let k = String(percorso || '');
+    while (k) {
+      if (proprio(VOCI, k)) return VOCI[k];
+      const punto = k.lastIndexOf('.');
+      if (punto < 0) return null;
+      k = k.slice(0, punto);
+    }
+    return null;
+  }
+
+  function nome(percorso) {
+    const v = voce(percorso);
+    if (v && v.nome) return v.nome;
+    const c = global.SN_CAMBI && global.SN_CAMBI.voce(percorso);
+    return (c && c.nome) || String(percorso || '');
+  }
+
+  // Le voci di cui il canale può portare la partenza: né protette, né fuori, né lasciate a un seguito.
+  function aperta(percorso) {
+    const k = String(percorso || '');
+    const v = proprio(VOCI, k) ? VOCI[k] : null;
+    return !!v && !!v.tipo && !v.protetta && !v.fuori && !v.seguito;
+  }
+  const APERTE = Object.freeze(Object.keys(VOCI).filter(aperta));
+
+  function partenzaDelCodice(percorso) {
+    return String(percorso).split('.').reduce((o, k) => (o == null ? undefined : o[k]), C.DEFAULT_SETTINGS);
+  }
+
+  const no = (perche) => ({ ok: false, perche });
+  const TETTO_SITI = 500;
+
+  // Il valore arriva da fuori: si accetta com'è o si scarta, mai aggiustato (chi l'ha scritto deve saperlo).
+  function valida(percorso, valore) {
+    const v = voce(percorso);
+    if (!v) return no('Filo non conosce questa impostazione.');
+    if (v.protetta) return no(`${v.protetta} La partenza si cambia solo con una versione nuova di Filo.`);
+    if (!aperta(percorso)) return no(v.fuori || v.seguito || 'Questa partenza non si cambia da qui.');
+    if (v.tipo === 'si_no') return typeof valore === 'boolean' ? { ok: true, valore } : no('Può essere solo sì o no.');
+    if (v.tipo === 'scelta') {
+      return v.valori.includes(valore) ? { ok: true, valore } : no(`Può essere solo ${v.valori.map((x) => leggibile(percorso, x)).join(', ')}.`);
+    }
+    if (v.tipo === 'numero') {
+      if (valore === null && v.vuoto) return { ok: true, valore: null };
+      if (typeof valore !== 'number' || !Number.isFinite(valore)) return no('Serve un numero.');
+      if (valore < v.min || valore > v.max) return no(`Va da ${scritto(v.min)} a ${scritto(v.max)}.`);
+      if (Number.isInteger(v.passo) && !Number.isInteger(valore)) return no('Serve un numero intero.');
+      return { ok: true, valore };
+    }
+    if (v.tipo === 'voce') {
+      const T = global.SN_TTS_VOICES;
+      return valore === '' || (typeof valore === 'string' && !!T && T.isKnownVoice(valore)) ? { ok: true, valore } : no('Filo non conosce questa voce.');
+    }
+    if (v.tipo === 'siti') {
+      if (!Array.isArray(valore) || valore.some((x) => typeof x !== 'string')) return no('Serve un elenco di siti.');
+      if (valore.length > TETTO_SITI) return no(`Sono ${valore.length} siti: il massimo è ${TETTO_SITI}.`);
+      const N = global.SN_NOMI_SITO;
+      const buoni = N ? N.ripulisciElenco(valore) : null;
+      return buoni && buoni.length === valore.length && buoni.every((x, i) => x === valore[i]) ? { ok: true, valore: buoni } : no('Uno dei siti non è scritto bene.');
+    }
+    return no('Questa partenza non si cambia da qui.');
+  }
+
+  const scritto = (n) => String(n).replace('.', ',');
+
+  function leggibile(percorso, valore) {
+    const v = voce(percorso);
+    if (v && v.tipo === 'siti') return Array.isArray(valore) && valore.length ? valore.join(', ') : 'nessuno';
+    const K = global.SN_CAMBI;
+    return K && K.voce(percorso) ? String(K.valore(percorso, valore)) : scritto(valore);
+  }
+
+  global.SN_ELENCO_IMPOSTAZIONI = {
+    GRUPPI: Object.freeze(GRUPPI.map((g) => Object.freeze({ nome: g.nome, voci: Object.freeze(Object.keys(g.voci)) }))),
+    VOCI,
+    APERTE,
+    voce,
+    nome,
+    aperta,
+    valida,
+    leggibile,
+    partenzaDelCodice,
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
