@@ -93,8 +93,7 @@ const ESPANSIONE_FERMA = /^\$\{(?:#?[A-Za-z0-9_]+|[@*#?!$-])(?:\[(?:\d+|[@*])\])
 // Il giro di un ciclo coi soli numeri: la variabile riceve un numero prima di essere letta.
 const CONTO_DI_UN_CICLO = /^\(\(\s*([A-Za-z]\w*)\s*=\s*\d+\s*;\s*\1\s*[<>]=?\s*\d+\s*;\s*\1(?:\+\+|--)\s*\)\)/;
 const ASSEGNA = /^[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\])?\+?=/;
-const APRE = new Set(['if', 'while', 'until', '{']);
-const PASSA = new Set(['then', 'else', 'elif', 'do', '!', 'time']);
+const PASSA = new Set(['if', 'while', 'until', '{', 'then', 'else', 'elif', 'do', '!', 'time']);
 const CHIUDE = new Set(['fi', 'done', '}', 'esac']);
 const USCITE_INNOCUE = new Set(['/dev/null', '/dev/stdout', '/dev/stderr']);
 
