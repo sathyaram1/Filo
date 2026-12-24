@@ -292,6 +292,7 @@ test('Sicurezza col puntatore fermo sulla lista: uno svuotamento fatto altrove n
     await sec.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2 + 1);
     await sec.waitForTimeout(300);
     const top0 = await sec.evaluate(() => document.querySelectorAll('#sec-clip-list .sn-clip-item')[1].getBoundingClientRect().top);
+    const altezza0 = await sec.evaluate(() => document.getElementById('sec-clip-list').getBoundingClientRect().height);
 
     // Da un sito il menu «Incolla» risponde solo nella scheda in vista (#589.4): con la Sicurezza davanti
     // lo svuotamento arriva al main come da un'altra finestra.
