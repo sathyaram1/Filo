@@ -233,7 +233,7 @@ test('i nuovi: il modello dà nome e icona a chi non è mai stato abbinato, una 
     const msg = await arrivato;
     assert.equal(chiamate.length, 1);
     assert.match(chiamate[0][1].content, /WH-1000XM4/);
-    assert.match(chiamate[0][1].content, /mai abbinato|non ancora abbinato|nuovo/i, 'il modello non sa che è un dispositivo mai abbinato');
+    assert.match(chiamate[0].map((m) => m.content).join('\n'), /mai abbinato/, 'il modello non sa che è un dispositivo mai abbinato');
     assert.equal(msg.type, globalThis.SN_MSG.MSG.SISTEMA_ELENCO);
     assert.equal(msg.cosa, 'bluetooth-nuovi');
     assert.deepEqual(msg.nuovi.map((x) => [x.indirizzo, x.nome, x.mostrato, x.icona, x.nuovo]), [['n1', 'WH-1000XM4', 'Cuffie Sony', 'cuffie', true]]);
