@@ -2550,6 +2550,11 @@
       const azioniChat = A.attacca(log, {
         messaggio: '.dk-msg-user, .dk-msg-bot',
         testo: (el) => (el.classList.contains('dk-msg-user') ? el.textContent : (el.querySelector('.dk-msg-text:not(.dk-msg-pending)')?.textContent || '')),
+        // Delle carte citate, [[Nome]], a schermo si legge il nome.
+        scritto: (el) => {
+          const m = !el.dataset.msgI || !current ? null : (chatByDeck.get(current.id) || [])[Number(el.dataset.msgI)];
+          return String(rispostaDi(m).testo || '').replace(/\[\[([^[\]<>]+)\]\]/g, '$1');
+        },
         ruolo: (el) => (el.classList.contains('dk-msg-user') ? 'user' : 'filo'),
         rispondi: (_el, testo) => A.citaNelCampo($('chatInput'), testo),
         // Dove la bolla ha «Riprova» a schermo (l'ultima, fallita o fermata), il tasto destro fa lo stesso.
