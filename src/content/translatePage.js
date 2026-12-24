@@ -1,6 +1,6 @@
 // Traduzione dell'intera pagina e ritorno all'originale; il menu legge lo stato da qui.
 // Unità da Extract, più il nome della scheda e i riquadri, a cui si passa parola.
-// I figli tornano come nodi vivi, e il tradotto entra come testo: nessun HTML del modello.
+// I blocchi riscritti stanno in blocchiTradotti.js, il tocco dell'utente in toccoSullaPagina.js.
 
 (function (global) {
   'use strict';
