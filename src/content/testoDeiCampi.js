@@ -553,7 +553,7 @@
   const inAttesa = new Map();
   // Editor → { nostro, c, oss, fine }: scritto da Filo; una bozza del sito che arriva dopo lo toglie.
   const vegliati = new Map();
-  // Editor → il testo di Filo da togliere, appena nessuno scrive altrove.
+  // Editor → { nostro, modello }: il testo di Filo da togliere, appena nessuno scrive altrove.
   const daTogliere = new Map();
   let giroEditor = null;
   let scrivendo = false;
