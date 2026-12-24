@@ -229,9 +229,9 @@ test('Ferma a metà della raccolta la ferma davvero: niente altre richieste al s
 test.describe('TEMPORANEA modello vero', () => {
   test.use({ envInPiu: { NODE_USE_ENV_PROXY: '1' } });
   for (const [nome, domanda] of [['critiche', 'cosa criticano nei commenti di questo video?'], ['riassunto', 'cosa dice questo video?']]) {
-    test(nome, async ({ app, openTab, youtube }) => {
+    test(nome, async ({ app, shell, openTab, youtube }) => {
       test.setTimeout(240_000);
-      await openTab(youtube.url);
+      const sito = await openTab(youtube.url);
       await app.evaluate(async (_e, chiave) => {
         const { registry, models } = globalThis.SN_TEST_MODELS;
         await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: chiave }, models, modelRegistry: registry });
