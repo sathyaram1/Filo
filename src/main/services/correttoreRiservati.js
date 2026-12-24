@@ -752,7 +752,7 @@ function senzaRiservati(payload) {
   // Il testo sopra lo legge la pagina a ogni richiesta; senza, vale quello che parte con lei.
   const sopra = [p.sopra, p.contesto && p.contesto.prima, p.luogo && p.luogo.conversazione].find((t) => typeof t === 'string') || '';
   const chiavi = ['prima', 'nuovo', 'dopo'];
-  const { pezzi, valori, base } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
+  const { pezzi, valori, base, alSuoPosto } = pezziOscurati(chiavi.map((k) => (typeof p[k] === 'string' ? p[k] : '')), p.campo, p.campoDa, sopra);
   chiavi.forEach((k, i) => { if (typeof p[k] === 'string') out[k] = pezzi[i]; });
   // Un pezzo del campo (un candidato, una data) è già letto col campo intero; quello che viene da fuori si legge da solo.
   const delCampo = (t) => oscura(oscura(t, valori), base.includes(t) ? numeriDi(t) : null);
