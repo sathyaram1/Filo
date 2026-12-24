@@ -287,7 +287,7 @@ function ricaricaFrame(wc, frame) {
 }
 
 function status() {
-  return { enabled: acceso, regole: insieme.regole.length, ignote: insieme.ignote.slice(), versione, aggiornateIl, spente: spente.size };
+  return { enabled: acceso, regole: insieme.regole.length, ignote: insieme.ignote.slice(), versione, aggiornateIl, spente: spente.size, perTutte: spentoPerTutte() };
 }
 
 // Solo per i test: le liste come se fossero arrivate dalla rete, senza rete.
