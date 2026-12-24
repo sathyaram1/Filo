@@ -735,13 +735,7 @@ try {
       return false;
     });
   };
-  // Chromium passa i clic anche a un documento ancora vuoto: lì sono per la pagina di prima (#3423.1). Il documento che la
-  // pagina si scrive in un riquadro vale anche col disegno di chi lo contiene.
-  let disegnato = false;
-  const haDisegnato = (win) => {
-    disegnato ||= [win, window].some((w) => { try { return w.performance.getEntriesByType('paint').length > 0; } catch (_) { return false; } });
-    return disegnato;
-  };
+  const haDisegnato = require('./haDisegnato.js').haDisegnato(window);
   // `proprio`: il gesto è caduto nel documento di questo frame, non in uno che la pagina si è scritto da sé. Lo stesso
   // segnale dice al main dove l'utente lavora (scorciatoie sulla selezione, Esc) e che è al computer (#592.20, #1618.1).
   const gesto = (e, proprio) => {
