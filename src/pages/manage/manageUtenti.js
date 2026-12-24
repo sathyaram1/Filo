@@ -339,7 +339,7 @@
       apriMenu([
         [filtro ? 'Mostra tutte le persone' : 'Mostra solo i posti attivi', scegli],
         ...(noto ? [['Copia il numero', () => copia(String(n))]] : []),
-      ], ev.clientX, ev.clientY);
+      ], ev.clientX, ev.clientY, null, { elemento: li });
     });
     return li;
   }
