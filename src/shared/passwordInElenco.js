@@ -140,34 +140,54 @@
         if (!t) continue;
         if (t.resto.trim()) { if (t.resto.length <= 2000) out.push(...sullaRiga(t, inizi[i])); continue; }
         const presi = [];
-        const scheda = [];
+        const sole = [];
+        let scheda = false;
         let voci = 0;
         let attesa = null;
         for (let j = i + 1, vuote = 0, prosa = 0; j < righe.length; j++) {
-          if (RIGA_VUOTA.test(righe[j])) { if (++vuote > VUOTE) break; continue; }
+          const riga = righe[j];
+          if (RIGA_VUOTA.test(riga)) { if (++vuote > VUOTE) break; continue; }
+          const staccata = vuote > 0;
           vuote = 0;
-          if (righe[j].length > 400 || titolo(righe[j])) break;
-          const v = voce(righe[j], t);
-          // «wifi:» e la password sulla riga sotto.
+          const altro = riga.length > 400 ? { tante: true } : titolo(riga);
+          // «password: x» dentro una scheda la leggono le regole dell'etichetta; un altro titolo apre un altro elenco.
+          if (altro) {
+            if (altro.tante || !altro.resto.trim()) break;
+            scheda = true;
+            attesa = null;
+            i = j;
+            continue;
+          }
+          const elenco = piuVoci(riga, t);
+          const v = elenco[0];
+          // «wifi:» e la password sulla riga sotto. Staccata, col suo «nome: valore» sotto, è il titolo di un altro elenco
+          // («La spesa:»), se non nomina una cosa con la password.
           if (attesa && !(v && v.valore)) {
-            const x = { ...attesa, valore: righe[j].trim(), da: righe[j].length - righe[j].trimStart().length };
-            attesa = v && !v.valore ? v : null;
+            const x = { ...attesa, valore: riga.trim(), da: riga.length - riga.trimStart().length };
+            attesa = v ? { ...v, staccata } : null;
             if (attesa) continue;
             for (const y of valori(x, t)) presi.push({ ...y, inizio: inizi[j] + y.inizio });
             i = j;
             continue;
           }
-          // Una riga di spiegazione fra il titolo e l'elenco non lo chiude, se il titolo ne annuncia più d'una.
-          if (!v) { if (voci || !t.tante || ++prosa > 1) break; continue; }
+          if (attesa && attesa.staccata && voci > 1 && !nota(attesa.chiave, t)) break;
+          if (!v) {
+            if (voci || !t.tante || INIZIO_SPIEGAZIONE.test(riga.trim().split(/\s+/)[0])) break;
+            const sola = riga.trim();
+            // Una riga di spiegazione fra il titolo e l'elenco non lo chiude, se il titolo ne annuncia più d'una.
+            if (!t.chiuso || /\s/.test(sola)) { if (++prosa > 1) break; } else sole.push({ valore: sola, da: riga.indexOf(sola), chiave: '', primo: '', j });
+            continue;
+          }
           voci++;
           i = j;
-          if (!v.valore) { attesa = v; continue; }
+          if (!v.valore) { attesa = { ...v, staccata }; continue; }
           attesa = null;
-          if (NOME.test(v.chiave)) scheda.push(j);
-          for (const y of valori(v, t)) presi.push({ ...y, inizio: inizi[j] + y.inizio, posta: POSTA.test(v.chiave) });
+          for (const x of elenco) for (const y of valori(x, t)) presi.push({ ...y, inizio: inizi[j] + y.inizio, posta: POSTA.test(x.chiave) });
         }
+        // Solo parole, una per riga: sono loro. Con le voci sotto, sono i nomi dei siti.
+        if (!voci && !scheda) for (const x of sole) for (const y of valori(x, t)) presi.push({ ...y, inizio: inizi[x.j] + y.inizio });
         // In una scheda che nomina la password accanto, «email: mario» è chi entra.
-        out.push(...presi.filter((x) => !(x.posta && scheda.length)));
+        out.push(...presi.filter((x) => !(x.posta && scheda)));
       }
       return out;
     };
