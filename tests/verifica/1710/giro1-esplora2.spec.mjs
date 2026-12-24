@@ -3,6 +3,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState, scrollConfirmToEnd } from '../../helpers/confirm.mjs';
 import { home, modelloFinto, ripristina, chiedi } from '../../helpers/chatFinta.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
