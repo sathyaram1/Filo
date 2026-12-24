@@ -106,6 +106,45 @@ test('il menu della barra sta nel suo processo, e gira solo il suo script', asyn
   expect(r).toEqual({ estraneo: 0, api: 'object', node: 'undefined', chrome: 'undefined' });
 });
 
+test('il menu chiesto proprio mentre passa nel processo della barra compare lo stesso, con le sue voci', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const ferme = [];
+  const s = createServer((q, r) => { r.setHeader('content-type', 'text/html'); if (q.url === '/lenta') ferme.push(r); else r.end('<title>pagina</title>'); });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const pid = async (n) => pidDi(await processi(app), `filo://shell/${n}.html`);
+  try {
+    await expect.poll(async () => (await pid('menu')).length, { timeout: 40_000 }).toBe(1);
+    await openTab(`${base}/a`);
+    await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.openTab(u); }, `${base}/lenta`);
+    await expect.poll(() => ferme.length, { timeout: 20_000 }).toBeGreaterThan(0);
+    await app.evaluate(({ app: x, BrowserWindow }) => {
+      const M = process.getBuiltinModule('node:module').createRequire(`${x.getAppPath()}/`)('./src/main/popup-menu.js');
+      const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+      const menu = () => BrowserWindow.getAllWindows().find((w) => /shell\/menu\.html/.test(w.webContents.getURL()));
+      menu().destroy();
+      M.preparaMenu(madre);
+      globalThis.__chiesto = 0;
+      const attendi = setInterval(() => {
+        const w = menu();
+        if (!w) return;
+        clearInterval(attendi);
+        // La chiusura di questa finestra è l'inizio del passaggio: il clic cade lì, col documento nuovo non ancora letto.
+        w.once('closed', () => setImmediate(() => { globalThis.__chiesto = 1; M.showPopupMenu(madre, [{ label: 'Voce di prova', action: 'prova' }], 40, 40, () => {}); }));
+      }, 5);
+    });
+    await expect.poll(async () => (await pid('menu'))[0] > 0, { timeout: 20_000 }).toBe(true);
+    expect(await pid('menu')).not.toEqual(await pid('shell'));
+    ferme.forEach((r) => r.end('<title>lenta</title><p>testo'));
+    await expect.poll(() => app.evaluate(async ({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((k) => /shell\/menu\.html/.test(k.webContents.getURL()));
+      if (!globalThis.__chiesto || !w || w.webContents.isLoading() || !w.isVisible()) return '';
+      return w.webContents.executeJavaScript('document.querySelector(".menu")?.textContent.trim() || ""');
+    }), { timeout: 30_000 }).toBe('Voce di prova');
+    expect(await pid('menu')).toEqual(await pid('shell'));
+  } finally { s.close(); }
+});
+
 test('se quel processo cade, la barra torna con le sue schede', async ({ app, shell }) => {
   await expect(shell.locator('.tab[data-id]')).toHaveCount(1);
   const [pid] = pidDi(await processi(app), 'filo://shell/shell.html');
