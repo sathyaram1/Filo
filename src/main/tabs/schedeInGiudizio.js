@@ -98,8 +98,11 @@ class SchedeInGiudizio {
         else mostra();
       });
     }
-    // La pagina che l'ha aperta la chiude mentre è ancora nascosta: se ne va senza dire niente.
-    wc.once('destroyed', () => setImmediate(() => { if (tab._giudizio === g && g.wc === wc) this._buttaInGiudizio(tab); }));
+    // La pagina che l'ha aperta la chiude mentre è ancora nascosta: se ne va senza dire niente. Con un file che aspetta
+    // decide il giudizio: chi scarica con una finestra spesso la richiude da sé.
+    wc.once('destroyed', () => setImmediate(() => {
+      if (tab._giudizio === g && g.wc === wc && !g.coda.some((x) => x.senzaPagina)) this._buttaInGiudizio(tab);
+    }));
   }
 
   // Con le misure che avrà: una pagina disegnata a 0×0 si rifarebbe sotto gli occhi appena compare.
