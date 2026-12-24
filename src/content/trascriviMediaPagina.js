@@ -235,5 +235,72 @@
     } catch (_) {}
   }
 
-  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, suonato, mediaDelLettore, avanzamento, avvia };
+  // I vocali che si vedono nella pagina, dall'alto in basso, ognuno col suo indirizzo o col tasto da premere.
+  function vocali(aiuti) {
+    const lista = [];
+    const aggiungi = (m, dove) => { if (!m.src || !lista.some((v) => v.m.src === m.src)) lista.push({ m, dove }); };
+    for (const [t] of tastiPlay(document)) {
+      const m = mediaDelLettore(t, aiuti);
+      if (m && m.staccato) aggiungi(m, t);
+    }
+    for (const s of staccati) { const p = postoDi(s); if (p) aggiungi({ src: s.src }, p); }
+    return lista.sort((a, b) => (a.dove.compareDocumentPosition(b.dove) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  }
+
+  function tastoVicino(dove) {
+    for (let i = 0, n = dove; i < SOPRA_MAX && eUnLettore(n); i++, n = sopra(n)) {
+      const tasti = tastiDeiVocali(n);
+      if (tasti.length) return tasti.length === 1 ? tasti[0] : null;
+    }
+    return null;
+  }
+
+  async function leggi(src, max) {
+    if (/^https?:/i.test(src)) return { src };
+    const blob = await blobDi(src);
+    if (!blob) return null;
+    if (blob.size > max) return { troppo: blob.size };
+    return base64DelBlob(blob).then((base64) => ({ base64 }), () => null);
+  }
+
+  // Quale vocale della scheda trascrivere in chat, e i suoi byte. `quale` conta dal basso (1 l'ultimo). Senza: quello che
+  // l'utente ha ascoltato per ultimo, se è ancora lì; se no l'ultimo in basso, poi uno ascoltato in un'altra
+  // conversazione. null: tocca al media del documento (un suono in corso o un lettore che si vede viene prima).
+  async function perLaChat(aiuti, { quale = 0, max = Infinity } = {}) {
+    const lista = vocali(aiuti);
+    const totale = lista.length;
+    let v = null;
+    let come = 'ultimo';
+    if (quale > 0 && totale) {
+      if (quale > totale) return { mancano: true, totale };
+      v = lista[totale - quale];
+      come = 'numero';
+    } else {
+      const doc = Array.from(document.querySelectorAll('audio, video')).filter((e) => aiuti.mediaSrc(e));
+      if (doc.some((e) => !e.paused && !e.ended && !e.muted)) return null;
+      const ascoltati = staccati.filter((s) => !s.daFilo).reverse();
+      const qui = ascoltati.find(postoDi);
+      // Un video muto in ciclo è una gif della conversazione.
+      const inVista = (e) => !(e.tagName === 'VIDEO' && e.muted && e.loop) && e.offsetWidth * e.offsetHeight > 0;
+      if (qui) v = lista.find((x) => x.m.src === qui.src);
+      else if (doc.some(inVista)) return null;
+      else if (totale) v = lista[totale - 1];
+      else if (ascoltati.length) v = { m: { src: ascoltati[0].src }, dove: null };
+      if (v && (qui || !totale)) come = 'ascoltato';
+    }
+    if (!v) return null;
+    let { src } = v.m;
+    let letto = src ? await leggi(src, max) : null;
+    let avviato = false;
+    if (!letto) {
+      // Mai ascoltato, o il sito ne ha già buttato il file: lo ridà il tasto.
+      const tasto = v.m.tasto || tastoVicino(v.dove);
+      const m = tasto ? await avvia({ tasto, lettore: v.m.lettore }, { perChat: true }) : null;
+      if (m) { avviato = true; src = m.src; letto = await leggi(src, max); }
+    }
+    if (!letto) return { perso: true };
+    return { ...letto, sorgente: src, vocale: { come, totale, numero: totale - lista.indexOf(v), avviato } };
+  }
+
+  global.SN_TRASCRIVI_MEDIA_PAGINA = { trascrivi, suonato, mediaDelLettore, avanzamento, avvia, perLaChat };
 })(globalThis);
