@@ -721,7 +721,8 @@ test.describe('col mouse vero', () => {
   for (const tema of ['light', 'dark']) {
     test(`#2091.1 col mouse vero la copia accompagna la scheda fino al campo, che la riceve (${tema})`, async ({ app, shell, openTab, testServer }) => {
       await shell.evaluate((theme) => window.filoShell.message({ type: 'update_settings', settings: { theme } }), tema);
-      await expect.poll(() => shell.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), { timeout: 5000 }).toBe(tema === 'dark');
+      // Playwright finge un tema chiaro nelle pagine che vede: glielo si dice.
+      await shell.emulateMedia({ colorScheme: tema });
       const url = testServer.html('<title>Articolo sulla Tesla nello spazio con un razzo</title><p>Falcon Heavy</p>');
       await openTab(url);
       const sorgente = await idPerUrl(shell, url);
