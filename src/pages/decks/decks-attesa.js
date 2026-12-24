@@ -18,6 +18,7 @@
     ORDINA_LISTA: 'Riordino la lista…',
     SVUOTA_CHAT: 'Preparo la conferma…',
     CARTE_MOSTRATE: 'Rileggo una lista di prima…',
+    APRI_RICERCA: 'Apro la ricerca su Scryfall…',
   };
   const ICONE = {
     CERCA_CARTE: '🔍', CARTE_DEI_MAZZI: '🗂', IMPOSTA_COMMANDER: '👑', IMPORTA_LISTA: '📋', AGGIUNGI_CARTE: '➕',
