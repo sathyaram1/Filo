@@ -396,7 +396,7 @@ class Lettore {
         this.dollaro(qui());
       } else if (c === '`') {
         letterale = false;
-        this.accenti(sotto());
+        this.accenti(qui());
       } else { testo += c; this.i += 1; }
     }
     if (this.i > s.length) this.i = s.length;
