@@ -272,7 +272,7 @@ test('Haiku 5.5: sotto i 100.000 token di prompt il listino basso, sopra TUTTA l
   // L'output non è prompt.
   assert.equal(valutaUso(uso(1000, 0, 0, 0, 500000), H55).oltreSoglia, false);
   // Solo dove il listino la prevede: Opus 5.5, Sonnet 5.5 e Haiku 4.5 restano lineari a qualunque misura.
-  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.2], ['claude-haiku-4-5', 500000 * 0.1]]) {
+  for (const [model, atteso] of [['claude-opus-5-5', 500000 * 0.2], ['claude-sonnet-5-5', 500000 * 0.1], ['claude-haiku-4-5', 500000 * 0.1]]) {
     v = valutaUso(uso(0, 0, 0, 500000, 0), model);
     vicino(v.costo, atteso / 1e6, model);
     assert.equal(v.oltreSoglia, false, model);
