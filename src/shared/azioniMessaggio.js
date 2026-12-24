@@ -110,8 +110,8 @@
     return { testo, prima: prima.toString() };
   }
 
-  // `o`: { messaggio (selettore), testo(el), ruolo(el) → 'user'|'filo', pronto(el)?, rispondi(el, testo)?,
-  // copia(testo, el)?, riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
+  // `o`: { messaggio (selettore), testo(el), scritto(el)? → il markdown di una risposta, ruolo(el) → 'user'|'filo',
+  // pronto(el)?, rispondi(el, testo)?, copia(testo, el)?,riprova(el)? → la funzione che rifà il turno fallito, o null, azioni(el)? → ['copia', …],
   // extra? { id: { icona, etichetta, voce, fai(el, testo, sel) } }, classi? }. Rispondi con del testo selezionato nel
   // messaggio cita quello (#2346). Dà `voci(target)` per il tasto destro.
   function attacca(contenitore, o) {
