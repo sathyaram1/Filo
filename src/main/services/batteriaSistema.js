@@ -593,7 +593,7 @@ function programmi(prima, dopo, { nuclei = os.cpus().length || 1, escludi = new 
     r.processi += 1;
     if (p.nato && (!r.nato || p.nato < r.nato)) r.nato = p.nato;
   }
-  return { programmi: [...out.values()], gpuEsclusi: Math.min(100, gpuEsclusi) };
+  return { programmi: [...out.values()], filo: { ...filo, cpu: Math.min(100, filo.cpu), gpu: Math.min(100, filo.gpu) } };
 }
 
 // ── Modalità e salute ──
