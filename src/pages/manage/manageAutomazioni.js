@@ -790,41 +790,45 @@
 
     // La pausa di una voce tolta a mano (#2560): il server azzera i colpi, il pacemaker riprova al giro dopo.
     const PAUSE_TOGLI = (window.SN_MSG?.MSG?.AUTOMATION_PAUSE_TOGLI) || 'automation_pause_togli';
-    const pauseInTogli = new Set();
+    // Per voce: { inCorso } | { ok: true, gia } | { error }. Vale fino alla prossima apertura della scheda.
+    const pauseTolte = new Map();
 
-    async function togliPausa(voce, msg) {
-      if (pauseInTogli.has(voce)) return;
-      pauseInTogli.add(voce);
-      const di = (testo, classe) => {
-        if (!msg) return;
-        msg.textContent = testo;
-        msg.classList.toggle('mg-ok', classe === 'ok');
-        msg.classList.toggle('mg-err', classe === 'err');
-      };
-      di('', null);
+    async function togliPausa(voce) {
+      if ((pauseTolte.get(voce) || {}).inCorso) return;
+      pauseTolte.set(voce, { inCorso: true });
       reflectPause();
       let r = null;
       try { r = await sendToMain({ type: PAUSE_TOGLI, voce }); } catch (err) { r = { ok: false, error: String((err && err.message) || err) }; }
-      if (r && r.ok) await loadPause();
-      pauseInTogli.delete(voce);
+      if (r && r.ok) {
+        // Una lettura partita prima della scrittura riporterebbe la pausa.
+        pauseTick += 1;
+        if (pauseLette && pauseLette.pause) delete pauseLette.pause[voce];
+        pauseTolte.set(voce, { ok: true, gia: r.gia === true });
+      } else {
+        pauseTolte.set(voce, { error: String((r && r.error) || 'Il server non ha risposto: riprova.') });
+      }
       reflectPause();
-      if (r && r.ok) di(r.gia ? 'Non era più in pausa.' : 'Pausa tolta: riprova entro dieci minuti.', 'ok');
-      else di(`La pausa è rimasta.${r && r.error ? ` ${r.error}` : ' Riprova.'}`, 'err');
     }
 
-    // Il testo della pausa col suo tasto accanto; il tasto destro spiega e fa le stesse cose.
-    function rigaConTogli(voce, p, msg) {
+    // La riga di una voce: la sua pausa col tasto per toglierla o, appena tolta, l'esito al suo posto. null senza niente da dire.
+    function rigaVoce(chi, voce, p) {
+      const tolta = pauseTolte.get(voce) || {};
+      if (!p && !tolta.ok) return null;
       const riga = document.createElement('div');
       riga.className = 'mg-pausa-riga';
       riga.dataset.voce = voce;
+      if (!p) {
+        riga.append(rigaPausa('mg-action-msg mg-ok', tolta.gia ? `${chi} non era più in pausa.` : `${chi}: pausa tolta, riprova entro dieci minuti.`));
+        return riga;
+      }
       const togli = document.createElement('button');
       togli.type = 'button';
       togli.className = 'sn-btn sn-btn-secondary';
       togli.textContent = 'Togli la pausa';
       togli.title = 'Riprova al prossimo giro, entro dieci minuti';
-      togli.disabled = pauseInTogli.has(voce);
-      togli.addEventListener('click', () => { togliPausa(voce, msg); });
-      riga.append(rigaPausa('mg-auto-warn', p.testo, p.dettaglio), togli);
+      togli.disabled = tolta.inCorso === true;
+      togli.addEventListener('click', () => { togliPausa(voce); });
+      riga.append(rigaPausa('mg-auto-warn', tolta.error ? `${p.testo} Pausa non tolta. ${tolta.error}` : p.testo, p.dettaglio), togli);
       riga.addEventListener('contextmenu', (e) => {
         const menu = window.SN_MANAGE_MENU;
         if (!menu) return;
