@@ -1,5 +1,5 @@
 // Le zone trascinabili della fila delle schede (#3059), lato barra: le rigenera al primo disegno, quando cambia il numero
-// delle schede e quando il main lo chiede, e gli manda dove stanno le schede. Non decide niente del clic: lo fa il main,
+// delle schede e quando il main lo chiede, e gli manda dove si clicca. Non decide niente del clic: lo fa il main,
 // in src/main/clicNellaCornice.js.
 
 (function () {
