@@ -78,5 +78,5 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa «Listino»' }, titolo: 'Listino' }), 'pagine');
   assert.equal(di({ nome: 'CHIUDI_SCHEDA', parametri: {}, esito: { fatto: 'Chiusa la scheda' }, titolo: 'Listino' }), '');
   assert.equal(di({ nome: 'APRI_CHAT', parametri: {}, esito: { fatto: 'Aperta «Gatti»' }, titolo: 'Gatti' }), '', 'il titolo di una conversazione non è di un sito');
-  assert.equal(di({ nome: 'CLICCA_PAGINA', parametri: {}, esito: { fatto: 'Cliccato «Accetta»' }, etichetta: 'Accetta' }), 'etichette');
+  assert.equal(di({ nome: 'CLICCA',parametri: {}, esito: { fatto: 'Cliccato «Accetta»' }, etichetta: 'Accetta' }), 'etichette');
 });
