@@ -177,7 +177,14 @@ async function computerIntero(q, a) {
   return { ok: true, cosa: 'volume', volume: r.volume, muto: r.muto, prima: r.prima, limitato: !!q.limitato };
 }
 
+// `trovati`: i nomi veri che la richiesta non diceva (il titolo di una scheda lo scrive il sito): SN_SISTEMA.nomiLetti.
 async function esegui(q, a) {
+  const r = await fai(q, a);
+  const trovati = ['programma', 'uscita', 'microfono'].filter((k) => r[k] && r[k] !== q[k]).map((k) => r[k]);
+  return trovati.length ? { ...r, trovati } : r;
+}
+
+async function fai(q, a) {
   if (q.elenca) return elenca(q, a);
   if (q.programma || q.idProgramma) return programma(q, a);
   let r = null;
