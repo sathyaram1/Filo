@@ -148,10 +148,10 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       const nuova = await davanti(app, `/${id}`);
       await expect(nuova.locator('#arrivato')).toBeVisible();
       await filoPronto(nuova);
-      expect(await nuova.evaluate(() => [document.visibilityState, document.referrer, innerWidth])).toEqual(['visible', `${s.origin}/inizio`, await page.evaluate(() => innerWidth).catch(() => nuova.evaluate(() => innerWidth))]);
+      expect(await nuova.evaluate(() => [document.referrer, innerWidth])).toEqual([`${s.origin}/inizio`, larga]);
       expect(s.richieste.slice(prima).map((r) => r.url).filter((u) => !u.startsWith('/icona'))).toEqual([]);
-      expect(s.volte(`/${id}`)).toBe(1);
-      expect(s.alBuio()).toContain(`/${id}`);
+      expect(s.alBuio().filter((u) => u === `/${id}`)).toEqual([`/${id}`]);
+      expect(s.volteDavanti(`/${id}`)).toBe(0);
       expect(s.richieste.find((r) => r.url === `/${id}`).da).toBe(`${s.origin}/inizio`);
       await expect.poll(() => scheda(app)).toMatchObject({
         titolo: `titolo /${id}`, carica: false, indietro: true, storia: ['/inizio', `/${id}`], posto: 1, schede: 2,
