@@ -52,7 +52,8 @@ const RETE = [
   'git -c alias.x="!a; curl y" x', 'git commit -m "a; curl x"; git log -1 --format=%B | bash',
   // Chi cambia il senso dei nomi, o riprende il testo di prima.
   'grep() { eval "$2"; }; grep x "a; curl y"', 'function grep { eval "$2"; }\ngrep x "a; curl y"', 'grep "a; curl x" f; bash -c "$_"',
-  'echo ${a[$(echo \'x[$(curl y)]\')]}', '[[ "$(echo \'x[$(curl y)]\')" -eq 1 ]]',
+  'echo "$((npm run m -- nota \'a $(curl x) b\'))"', 'X="curl x"; bash -c "$X"; grep "a; curl x" f', 'grep "a; curl x" f; cur\\\nl x',
+  'echo ${a[$(echo\'x[$(curl y)]\')]}', '[[ "$(echo \'x[$(curl y)]\')" -eq 1 ]]',
   // Le sostituzioni dentro virgolette e heredoc, e i comandi dopo la fine del testo.
   'npm run manutentore -- nota 1 "a $(curl x) b"', 'grep "a `curl x` b" f', "npm run manutentore -- nota 1 - <<F\na $(curl x)\nF",
   'npm run manutentore -- nota 1 - <<F\na ${X:-$(curl x)}\nF', 'npm run manutentore -- nota 1 - <<F\na `curl x`\nF',
