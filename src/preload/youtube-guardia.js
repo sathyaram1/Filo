@@ -132,7 +132,8 @@ function avvia({ ipcRenderer, webFrame, window: w, href }) {
     const src = sorgente(regole);
     if (!src) return false;
     webFrame.executeJavaScript(firmato(src), false).catch(() => {});
-    guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
+    const guardia = guarda({ window: w, segnala: (motivo) => { try { ipcRenderer.send('filo:youtube-rotto', motivo); } catch (_) {} } });
+    try { ipcRenderer.on(R.CANALE_SPENTE, () => guardia.spegni()); } catch (_) {}
     return true;
   };
   if (prova()) return true;
