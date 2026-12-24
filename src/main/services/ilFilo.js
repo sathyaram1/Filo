@@ -607,11 +607,15 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
 
   // Gli eventi di un export: entrano quelli con un id che qui non c'è, nell'ordine in cui erano. I cambi di stato no:
   // raccontano lo stato di quell'installazione, e annullarne uno qui rimetterebbe valori di là (l'import fa i suoi).
-  function importa(testo, opts) {
+  function importa(righe, opts) {
     return transazione(async (t) => {
-      const letti = E().analizza(Buffer.isBuffer(testo) ? testo.toString('utf8') : testo);
-      const eventi = letti.eventi.filter((ev) => ev.tipo !== E().TIPI.CAMBIO);
-      const { scartate } = letti;
+      const eventi = [];
+      let scartate = 0;
+      await perRiga(typeof righe === 'string' ? Buffer.from(righe, 'utf8') : righe, (r) => {
+        const ev = E().analizzaRiga(r);
+        if (ev === null) scartate++;
+        else if (ev && ev.tipo !== E().TIPI.CAMBIO) eventi.push(ev);
+      });
       const { scritti } = await t.scrivi(eventi, { scartaInvalidi: true });
       return { aggiunti: scritti.length, scartate };
     }, opts);
