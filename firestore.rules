@@ -467,6 +467,7 @@ service cloud.firestore {
       // forma usata altrove nel repo: alfanumerico/`-`/`_`).
       allow create: if
         doc.matches('^[A-Za-z0-9_-]{20,128}$')
+        && aperto()
         && request.resource.data.keys().hasOnly(
           ['text', 'url', 'title', 'name', 'userAgent', 'clientId', 'clientIdHash', 'images',
            'files', 'createdAt', 'seq', 'subSeq', 'parentId',
