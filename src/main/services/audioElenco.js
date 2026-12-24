@@ -29,16 +29,19 @@ function dispositivi(lista, vicini) {
 }
 
 // Due righe con lo stesso nome non si distinguono né a occhio né a parole.
-function unici(righe) {
+function unici(righe, campo = 'nome') {
   const visti = new Map();
   for (const r of righe) {
-    const k = piega(r.nome) || r.nome;
+    const k = piega(r[campo]) || r[campo];
     const n = (visti.get(k) || 0) + 1;
     visti.set(k, n);
-    if (n > 1) r.nome = `${r.nome} (${n})`;
+    if (n > 1) r[campo] = `${r[campo]} (${n})`;
   }
   return righe;
 }
+
+// Il nome che di una riga possono leggere il modello e il registro: una scheda ne ha uno suo (audioSchede.js).
+const alModello = (x) => x.alModello || x.nome;
 
 const maiuscola = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
