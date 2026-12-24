@@ -1,8 +1,12 @@
-// Per l'hook di salvataggio: `<cartella>` stampa i file in scena che porterebbero un segreto nel repo pubblico, a coppie
-// file e cosa contiene, separati da NUL (mai il valore). L'indice lo tocca l'hook. Regole: lib/segreti-nel-lavoro.mjs (#3154).
+// Per l'hook di salvataggio: `<cartella>` stampa, separati da NUL, l'avviso per la sessione e poi i file in scena che
+// porterebbero un segreto nel repo pubblico; niente se non ce ne sono. L'indice lo tocca l'hook. Regole:
+// lib/segreti-nel-lavoro.mjs (#3154).
 
-import { segretiInScena } from './lib/segreti-nel-lavoro.mjs';
+import { RIMEDIO_SEGRETO, elencoSegreti, segretiInScena } from './lib/segreti-nel-lavoro.mjs';
 
-const visti = new Map();
-for (const s of segretiInScena(process.argv[2] || process.cwd())) if (!visti.has(s.file)) visti.set(s.file, s.cosa);
-process.stdout.write([...visti].map(([f, cosa]) => `${f}\0${cosa}\0`).join(''));
+const trovati = segretiInScena(process.argv[2] || process.cwd());
+if (trovati.length) {
+  const avviso = `NON committo e NON spedisco ${elencoSegreti(trovati)}: il repo e' pubblico, e un segreto spedito resta nella storia anche se `
+    + `tolto subito dopo. ${RIMEDIO_SEGRETO}: al salvataggio dopo parte. Il resto del lavoro e' salvato.`;
+  process.stdout.write([avviso, ...new Set(trovati.map((s) => s.file)), ''].join('\0'));
+}
