@@ -2976,6 +2976,17 @@
                   <button type="button" class="sn-btn" id="mgCostiTettoSave">Salva</button>
                   <span class="mg-action-msg" id="mgCostiTettoMsg" role="status"></span>
                 </div>
+                <!-- Il conto Google di ieri e la soglia dell'owner (#2824): la riga la scrive manageCostiGoogle.js. Il campo è di
+                     testo perché «1,5» in un campo numerico si legge vuoto, e vuoto toglie la soglia. -->
+                <p class="mg-auto-block-desc" id="mgGoogleRiga" role="status" hidden></p>
+                <div class="mg-auto-warn mg-google-errori" id="mgGoogleErrori" role="status" hidden></div>
+                <div class="mg-auto-field-row">
+                  <label class="mg-auto-sub-label" for="mgGoogleSoglia">Soglia Google, €/giorno</label>
+                  <input type="text" id="mgGoogleSoglia" class="mg-auto-number" inputmode="decimal" autocomplete="off"
+                    title="Se la stima di ieri la supera, il manutentore viene svegliato e lo scrive nel recap. Tre giorni di fila sopra: un allarme in Gestione. Vuota: nessun allarme." />
+                  <button type="button" class="sn-btn" id="mgGoogleSogliaSave">Salva</button>
+                  <span class="mg-action-msg" id="mgGoogleSogliaMsg" role="status"></span>
+                </div>
                 <!-- #2970: una 3 aspetta che il manutentore la metta nell'ordine; oltre, parte da sola e nasce un allarme. -->
                 <div class="mg-auto-field-row">
                   <label class="mg-auto-sub-label" for="mgTreAttesa">Attesa di una 3, minuti</label>
