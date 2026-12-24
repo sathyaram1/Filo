@@ -252,6 +252,7 @@
     if (!seguiti.size && controllo) { clearInterval(controllo); controllo = null; }
     // Anche senza niente di nuovo: la chiusura della scheda che aspetta questo testo deve sapere che non c'è altro.
     if (campi.length || eraSospeso) send({ fase: 'scrivi', campi }).then(dopoScrittura);
+    for (const m of sulGesto) if (m) send(m);
   }
 
   const partitoDa = (pagina, firma, valore) => send({ fase: 'partito', pagina, firme: [firma], ...(valore ? { valore } : {}) });
