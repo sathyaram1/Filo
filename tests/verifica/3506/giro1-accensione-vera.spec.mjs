@@ -59,6 +59,7 @@ async function giro(lavoro) {
   }
 }
 
+// Tarato sulla misura del 22/12: 58.158 caratteri coi rientri, 36.765 senza.
 function statoVero() {
   const lavori = [];
   const metti = (n, campi) => { for (let k = 0; k < n; k += 1) { const i = lavori.length; lavori.push({ numero: String(3100 + i), priorita: 2, filaDal: '2026-12-10T10:11:12.345Z', davanti: i, giorni: Math.round(i / 0.7) / 10,...campi(i) }); } };
