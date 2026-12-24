@@ -11,6 +11,7 @@ const Psl = require('./safebrowse/psl');
 const { apreIlMenu, inputDelMenu: tastoDelMenu } = require('../tastoDelMouse');
 const NomiPermessi = require('../../shared/nomiPermessi.js');
 const { dentro } = require('./dentroCartella');
+const { PAGINA_DI_PRIMA_TENUTA_MS } = require('../../preload/haDisegnato.js');
 
 // Ciò che Chrome chiede all'utente: si chiede anche qui. Ogni nome che Electron può mandare sta in uno dei gruppi sotto,
 // e la sentinella in tests/unit/permessiPagine.test.mjs lo confronta con quelli che Electron dichiara.
