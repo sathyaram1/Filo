@@ -507,11 +507,14 @@ async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, q
 async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
-  const chiave = `${incognito ? 'incognito' : 'normale'}|${indirizzo}`;
+  const quale = Math.max(0, Math.trunc(Number(vocale)) || 0);
+  const chiave = `${incognito ? 'incognito' : 'normale'}|${quale}|${indirizzo}`;
   let r = RICORDATE.get(chiave);
-  if (!r) {
+  // L'indirizzo di WhatsApp Web è sempre lo stesso e il vocale no: a una domanda nuova la scheda si riguarda.
+  const daRivedere = !!(r && r.sorgente && !(Number(da) > 0) && schedaConIndirizzo(indirizzo, schede));
+  if (!r || daRivedere) {
     try {
-      r = await trascriviIndirizzo(indirizzo, { origin, schede, analizza });
+      r = await trascriviIndirizzo(indirizzo, { origin, schede, analizza, quale, nota: r });
     } catch (e) {
       return { executed: false, kept: true, output: { errore: (e && e.code) || 'trascrizione', frase: (e && e.message) || 'La trascrizione non è riuscita.' } };
     }
