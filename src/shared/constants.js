@@ -1257,7 +1257,13 @@
     return modoNascoste(settings && settings.traduzionePagina && settings.traduzionePagina.nascoste);
   }
 
-  // #757 — dove Filo apre le pagine che legge da sé: 'senza' i login dell'utente (una partizione usa-e-getta) o 'con'.
+  // I valori di `commentiTutti.modo` (#3063), scritti solo qui; ogni altro valore è il di serie.
+  const COMMENTI_TUTTI = Object.freeze({ RIASSUNTO: 'riassunto', VOTATI: 'votati', SPENTO: 'spento' });
+  function modoCommentiTutti(v) {
+    return Object.values(COMMENTI_TUTTI).includes(v) ? v : COMMENTI_TUTTI.RIASSUNTO;
+  }
+
+  // #757 — dove Filo apre le pagine che legge da sé:'senza' i login dell'utente (una partizione usa-e-getta) o 'con'.
   const ACCESSI_LETTURA = Object.freeze({ SENZA: 'senza', CON: 'con' });
   function accessiLettura(v) {
     return v === ACCESSI_LETTURA.CON ? v : ACCESSI_LETTURA.SENZA;
