@@ -106,6 +106,16 @@
     return merged;
   }
 
+  // Una volta sola, per chi usava Filo prima di #3072: ciò che è uguale alla partenza di adesso smette di essere scritto,
+  // se no una partenza che cambia in una versione dopo lo farebbe sembrare una scelta.
+  async function segnaToccate() {
+    const P = global.SN_PARTENZE;
+    const salvate = await grezze();
+    if (!P || !salvate || typeof salvate !== 'object' || Array.isArray(salvate[P.TOCCATE])) return false;
+    await chrome.storage.local.set({ [STORAGE_KEYS.SETTINGS]: P.compatta(salvate, P.toccate(salvate)) });
+    return true;
+  }
+
   async function getRaw(key, fallback) {
     const res = await chrome.storage.local.get(key);
     return res[key] === undefined ? fallback : res[key];
