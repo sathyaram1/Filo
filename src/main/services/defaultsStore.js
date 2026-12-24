@@ -623,21 +623,6 @@ function capsVuoti() {
 
 const FIX_INSTRUCTIONS_MAX = Number(globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION && globalThis.SN_CONST.AUTOMATION.FIX_INSTRUCTIONS_MAX) || 8000;
 
-function automationRange() {
-  const A = (globalThis.SN_CONST && globalThis.SN_CONST.AUTOMATION) || {};
-  return {
-    min: Number.isFinite(A.CAP_MIN) ? A.CAP_MIN : 0,
-    max: Number.isFinite(A.CAP_MAX) ? A.CAP_MAX : 10,
-  };
-}
-
-function clampCap(n) {
-  const { min, max } = automationRange();
-  const v = Math.round(Number(n));
-  if (n === '' || n === null || n === undefined || !Number.isFinite(v)) return null;
-  return Math.min(max, Math.max(min, v));
-}
-
 async function getRoutineCaps(idToken) {
   // SOLO config/routines: è il documento che il server legge davvero. Un
   // ripiego sul vecchio config/automation mostrava valori che il server
