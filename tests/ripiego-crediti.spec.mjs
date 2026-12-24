@@ -951,7 +951,7 @@ test('(U) il riquadro della traduzione e quello di modifica chiusi prima della r
   await traduciDaTastiera();
   await expect.poll(async () => (await statoDi(app, page, '.sn-popup'))?.visibile, { timeout: 10000 }).toBe(true);
   await allaPersonale(prima);
-  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.usedCredits === true),
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_STORAGE.getRaw('walletOwnKeyRefusal', null))?.haRisposto === true),
     { timeout: 10_000 }).toBe(true);
   await clicca(app, page, '.sn-popup .sn-popup-close');
   await expect.poll(() => conta(app, page, '.sn-popup')).toBe(0);
