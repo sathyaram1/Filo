@@ -189,6 +189,16 @@ function nomeLingua(codice) {
   try { return new Intl.DisplayNames(['it'], { type: 'language' }).of(c) || c; } catch (_) { return c; }
 }
 
+// Come si chiama l'endpoint interno di YouTube: chiave e contesto della pagina, o quelli del lettore web se mancano.
+function chiamataInterna(html) {
+  const chiave = (/"INNERTUBE_API_KEY"\s*:\s*"([A-Za-z0-9_-]+)"/.exec(html) || [])[1] || '';
+  const versione = (/"INNERTUBE_CLIENT_VERSION"\s*:\s*"([0-9.]+)"/.exec(html) || [])[1] || '2.20240101.00.00';
+  return {
+    indirizzo: (nome) => `${ORIGINE}/youtubei/v1/${nome}?prettyPrint=false${chiave ? `&key=${chiave}` : ''}`,
+    contesto: estraiJson(html, '"INNERTUBE_CONTEXT"') || { client: { clientName: 'WEB', clientVersion: versione } },
+  };
+}
+
 /**
  * La trascrizione del video `id`. `scarica(url, { metodo, corpo })` → `{ ok, stato, testo }`: dalla pagina (coi suoi
  * accessi) o dal main. Esito `{ stato: 'ok', testo, lingua, automatica, salto }`, `{ stato: 'assente' }` (YouTube non
