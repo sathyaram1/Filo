@@ -496,7 +496,9 @@
     const visti = new Map();
     for (const x of cands) {
       const nuovo = spostati(raw, x);
-      const riesce = soloE || (nuovo.cwd && nuovo.cwd.segs && cartellaVera(nuovo));
+      // `cd D:\x` in cmd riesce e lascia dov'era: cambia solo la cartella di quell'altro disco.
+      const altroDisco = stileDi(x) === 'cmd' && !(nuovo.cwd && x.cwd && nuovo.cwd.radice === x.cwd.radice);
+      const riesce = !altroDisco && (soloE || (nuovo.cwd && nuovo.cwd.segs && cartellaVera(nuovo)));
       const metti = (k) => { const id = chiaveCwd(k); const gia = visti.get(id); if (!gia || gia.cdFallito) visti.set(id, k); };
       metti(riesce ? { ...x, cdFallito: true } : x);
       metti(nuovo);
