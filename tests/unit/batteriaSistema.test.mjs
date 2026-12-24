@@ -79,8 +79,34 @@ test('dai processi ai programmi: i figli contano col padre, Filo resta fuori, la
   assert.equal(t.processi, 2);
   assert.equal(t.chiudi, 'ms-teams');
   assert.equal(r.programmi.some((x) => x.nome === 'filo'), false);
-  assert.equal(Math.round(r.gpuEsclusi), 50);
+  assert.equal(Math.round(r.filo.gpu), 50);
   assert.equal(r.programmi.find((x) => x.nome === 'Servizi di Windows').chiudi, null);
+});
+
+test('chi lavora per Filo consuma per Filo: mai una seconda riga «Filo» col suo Chiudi', () => {
+  const filo = { chiave: 'filo', nome: 'Filo', chiudi: 'Filo' };
+  const foto = (s) => ({ ora: ORA + s * 1000, processi: [
+    processo(3, 0, 'Filo', 5, { app: filo }),
+    processo(20, 3, 'powershell', s * 0.8), processo(21, 20, 'node', s * 1.2),
+    processo(30, 0, 'Filo', s * 0.4, { app: filo }),
+    processo(40, 3, 'gimp', s * 2, { app: { chiave: 'app:gimp', nome: 'GIMP', chiudi: 'GIMP' } }),
+    // Il numero di Filo ripreso da un altro: un figlio nato prima del padre non è suo.
+    processo(50, 3, 'vecchio', s * 0.4, { nato: ORA - 9e6 }),
+  ] });
+  const r = B.programmi(foto(0), foto(10), { nuclei: 4, escludi: new Set([3]) });
+  assert.deepEqual(r.programmi.filter((x) => x.chiudi).map((x) => x.nome), ['GIMP'], 'un programma vero aperto da Filo resta un programma');
+  assert.equal(r.programmi.some((x) => /filo/i.test(x.nome)), false);
+  assert.equal(Math.round(r.filo.cpu), 60, 'lettore, terminale e la sua altra copia');
+  assert.equal(r.filo.memoriaMB, 300);
+  assert.equal(r.programmi.some((x) => x.nome === 'vecchio'), true);
+});
+
+test('chi si nasconde accanto all\'orologio resta il programma che era', () => {
+  const ricorda = B.conRicordo(new Map());
+  ricorda({ processi: [processo(1, 0, 'ms-teams', 1, { app: { ...teams, chiave: 'ms-teams' }, icona: 'C:\\t.exe' })] });
+  const l = ricorda({ processi: [processo(1, 0, 'ms-teams', 2), processo(2, 0, 'altro', 2)] });
+  assert.deepEqual([l.processi[0].app.nome, l.processi[0].icona, l.processi[1].app], ['Teams', 'C:\\t.exe', null]);
+  assert.equal(ricorda(null), null);
 });
 
 test('un numero di processo ripreso da un altro non dà un picco, uno nato adesso conta intero', () => {
