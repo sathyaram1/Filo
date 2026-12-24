@@ -380,7 +380,7 @@
     if (attivo() !== el) { try { el.focus({ preventScroll: true }); } catch (_) {} }
     if (!corrente || corrente.el !== el) entra(el, 'clic');
     if (!corrente || corrente.el !== el) return;
-    Object.assign(corrente, { dalUtente: true, chiesta: true, muto: false });
+    Object.assign(corrente, { cliccato: true, portato: false, chiesta: true, muto: false });
     invia('clic');
   }
 
