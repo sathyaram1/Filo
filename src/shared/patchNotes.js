@@ -12,6 +12,7 @@
       version: '0.3.40', date: '2026-12-24',
       fixes: [
         { testo: 'Se OpenRouter rifiuta la tua chiave e Filo risponde con la sua, dopo «Spiega» e nel menu del tasto destro lo leggi una volta sola, sotto la risposta: prima arrivava anche un avviso con la stessa frase.', segnalazione: 3423 },
+        { testo: 'Se il servizio AI rifiuta una GIF per il suo formato, la chat ti dice di rimandarla come PNG o JPEG. Se il modello scelto accetta solo testo ti dice di cambiarlo, invece di farti rimandare la foto.', segnalazione: 1682 },
       ],
     },
     {
