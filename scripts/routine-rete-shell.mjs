@@ -87,6 +87,11 @@ export function leggiNotaRete(nota) {
 
 // ─── La lettura del comando di bash ─────────────────────────────────────────
 
+// La testa di una `${…}` che non può rieseguire un testo: fuori restano `${x@P}`, `${!x}`, un indice o uno scostamento col
+// nome di una variabile, che bash calcola eseguendo le sostituzioni che ci trova dentro.
+const ESPANSIONE_FERMA = /^\$\{(?:#?[A-Za-z0-9_]+|[@*#?!$-])(?:\[(?:\d+|[@*])\])?(?:\}|:?[-+?=]|[#%/^,]|:\s*-?\d+(?::\s*-?\d+)?\}|@[QEAaKkUuL]\})/;
+// Il giro di un ciclo coi soli numeri: la variabile riceve un numero prima di essere letta.
+const CONTO_DI_UN_CICLO = /^\(\(\s*([A-Za-z]\w*)\s*=\s*\d+\s*;\s*\1\s*[<>]=?\s*\d+\s*;\s*\1(?:\+\+|--)\s*\)\)/;
 const ASSEGNA = /^[A-Za-z_][A-Za-z0-9_]*(?:\[[^\]]*\])?\+?=/;
 const APRE = new Set(['if', 'while', 'until', '{']);
 const PASSA = new Set(['then', 'else', 'elif', 'do', '!', 'time']);
