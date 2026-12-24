@@ -295,7 +295,7 @@
     let { src } = v.m;
     let letto = src ? await leggi(src, max) : null;
     let avviato = false;
-    if (!letto) {
+    if (!letto && puoPremere) {
       // Mai ascoltato, o il sito ne ha già buttato il file: lo ridà il tasto.
       const tasto = v.m.tasto || tastoVicino(v.dove);
       const m = tasto ? await avvia({ tasto, lettore: v.m.lettore }, { perChat: true }) : null;
