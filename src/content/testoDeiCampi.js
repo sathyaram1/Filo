@@ -266,6 +266,7 @@
     return { fase: 'partito', pagina: s.pagina, firme: [s.firma], valore,
       ...(i.prova ? {} : { attesa: { da: i.da, testo: i.testo, mandato: i.mandato, tolto } }) };
   }
+  const spedisci = (m) => { if (m) send(m); };
 
   // Un campo seguito che non c'è più: vero se il suo messaggio è partito da questa pagina. Se il sito l'ha solo
   // ridisegnato si segue quello nuovo, o l'invio da lì lascerebbe il testo sul disco.
