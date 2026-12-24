@@ -68,7 +68,7 @@ function nelThread(testi, comuni = []) {
       w.terminate().catch(() => {});
     }, TEMPO_MAX_MS);
     attese.set(id, { resolve, timer, w });
-    try { w.postMessage({ id, testi }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
+    try { w.postMessage({ id, testi, comuni }); } catch (_) { attese.delete(id); clearTimeout(timer); resolve(null); }
   });
 }
 
