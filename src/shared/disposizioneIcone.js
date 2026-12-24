@@ -537,7 +537,9 @@
     if (delContesto.length === 1) return delContesto[0];
     const dellaBarra = uguali.filter((id) => !tiene(AZIONI, id));
     if (!ctx && dellaBarra.length === 1) return dellaBarra[0];
-    return uguali.length === 1 ? uguali[0] : '';
+    // Il filmatino ripete le azioni del filmato: detta senza dire dove («Velocità»), vale quella del filmato.
+    const senzaDoppie = uguali.filter((id) => !(tiene(AZIONI, id) && AZIONI[id].contesto === 'filmatino'));
+    return senzaDoppie.length === 1 ? senzaDoppie[0] : '';
   }
 
   // Come una frase dice una zona: «nella barra laterale», «nella fila del tasto destro sul testo selezionato».
