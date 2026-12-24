@@ -9,7 +9,7 @@ import { passiFinti } from '../helpers/passiFinti.mjs';
 const { rimandi, nomi, passi } = passiFinti();
 
 const require = createRequire(import.meta.url);
-const { iconaPer, dichiarateDalSito, iconeDichiarate, tipoImmagine, bytesDaDataUrl, TETTO_BYTE } = require('../../src/main/services/iconaScheda.js');
+const { iconaPer, dichiarateDalSito, iconaDallaHome, iconeDichiarate, tipoImmagine, bytesDaDataUrl, TETTO_BYTE } = require('../../src/main/services/iconaScheda.js');
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 const ICO = Buffer.from([0, 0, 1, 0, 1, 0, 16, 16]);
