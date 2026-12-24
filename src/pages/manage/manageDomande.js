@@ -1143,6 +1143,10 @@
       const conNota = (e) => [e.etichetta, e.nota].filter(Boolean).join('. ');
       if (ok.length) box.appendChild(el('p', 'mg-dom-conferma-ok', `Applicato a ${ok.length === 1 ? 'una domanda' : `${ok.length} domande`}:`));
       if (ok.length) box.appendChild(elenco(ok.map((e) => ({ id: e.id, testo: conNota(e) }))));
+      if (attese.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', `Il server è in manutenzione: ${attese.length === 1 ? 'questo parte da solo' : 'questi partono da soli'} appena torna.`));
+        box.appendChild(elenco(attese.map((e) => ({ id: e.id, testo: e.etichetta }))));
+      }
       if (acc.length) box.appendChild(el('p', 'mg-dom-conferma-fuori', `Decisione accodata per ${acc.length === 1 ? 'una domanda' : `${acc.length} domande`}, il lavoro resta dov'è:`));
       if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
       if (ko.length) box.appendChild(el('p', 'mg-dom-conferma-err', `Non applicato a ${ko.length === 1 ? 'una domanda' : `${ko.length} domande`}:`));
