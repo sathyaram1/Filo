@@ -115,6 +115,17 @@
     return Promise.reject(new Error('canale main non disponibile'));
   }
 
+  const attesaServer = window.SN_BOARD_ATTESE.crea({
+    send: sendToMain,
+    torna: (id, testo) => bozzeRiapertura.set(id, { testo }),
+    partita: segnaRiaperta,
+    rifiutata: (id, r, testo) => {
+      ricordaRifiuto(id, r, 'La segnalazione non è partita: riprova.');
+      if (r.code !== 'gone') bozzeRiapertura.set(id, { testo });
+    },
+    ridisegna: () => { if (dataLoaded) renderList(); },
+  });
+
   // ── Auth (anonimi leggono; per votare serve login) ──────────────────────
   // `uid` è il claim Firebase REALE (request.auth.uid nelle Firestore rules),
   // non l'email: è la chiave con cui i voti sono salvati in `votes.<uid>` (DB4).
