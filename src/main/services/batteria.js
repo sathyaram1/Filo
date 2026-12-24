@@ -374,6 +374,8 @@ function consiglioPubblico() {
   const c = consumi && v.chiave ? consumi.voci.find((x) => x.chiave === v.chiave) : null;
   if (v.chiave && (!c || (v.tipo === 'sospendi' && c.motivo))) return null;
   if (v.tipo === 'modalita' && modalita && modalita.v && modalita.v.attuale === v.modalita) return null;
+  const s = v.tipo === 'luminosita' && schermoOra();
+  if (s && s.luminosita <= v.a) return null;
   return v;
 }
 
