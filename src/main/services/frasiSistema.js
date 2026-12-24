@@ -262,6 +262,8 @@ function perModello(o) {
   }
   if (o.cosa === 'volume') {
     const al = (n) => globalThis.SN_SISTEMA.alPercento(n);
+    const suoni = require('./audioComandi').perModello(o, busta, al);
+    if (suoni) return suoni;
     const prima = typeof o.prima === 'number' ? ` (prima era ${al(o.prima)})` : '';
     const limite = o.limitato ? ' Il numero chiesto era fuori da 0-100: si è fermato al limite, dillo all\'utente.' : '';
     return `Volume del computer ora ${al(o.volume)}${o.muto ? ', in muto' : ''}${prima}.${limite}`;
