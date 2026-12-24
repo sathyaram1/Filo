@@ -2,7 +2,7 @@
 // manca. Le regole la rifiutano con lo stesso 403, e senza la domanda a `config/manutenzione` la frase sarebbe falsa.
 // Handler veri, fetch finto. I gesti in Bacheca stanno in boardEsitoGesti.test.mjs.
 
-import { test, before, beforeEach, afterEach } from 'node:test';
+import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
