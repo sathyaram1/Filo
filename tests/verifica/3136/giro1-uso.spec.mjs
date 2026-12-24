@@ -115,8 +115,14 @@ test('Bluetooth della home: il dispositivo respira mentre si collega, la runa si
   await page.screenshot({ path: '/tmp/claude-0/-home-user-Filo/5725d47b-6b4d-574a-9877-25e46f9aa489/scratchpad/bt.png' });
   await app.evaluate(() => globalThis.__collega());
   await expect.poll(() => mosse(riga)).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(voce).toBeVisible();
+  expect(await chiavi(voce)).toContain('bluetooth');
   await visti(page);
-  console.log(await appBt.evaluate((e) => e.innerHTML.slice(0, 2500)));
+  await app.evaluate(() => globalThis.SN_COMANDI_SISTEMA && (globalThis.__pc.bluetooth = { acceso: false, dispositivi: [] }));
+  await expect.poll(() => chiavi(voce), { timeout: 20000 }).toContain('bluetoothOff');
+  await expect.poll(() => visti(page)).toContain('bluetoothOff');
+  await expect.poll(() => mosse(voce)).toBe(0);
   await app.evaluate(() => { globalThis.SN_COMANDI_SISTEMA._perProve.usaComputer(null); globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null); });
   await ripristina(app).catch(() => {});
 });
