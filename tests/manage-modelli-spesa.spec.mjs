@@ -57,7 +57,7 @@ test('ogni slot del server dice la sua spesa; un costo non detto è un trattino;
   const design = page.locator('.mg-sm-slot[data-slot="judgeDesign"]');
   await expect(design.locator('label')).toHaveText('Giudice di design');
   await expect(design.locator('.sn-chain-input').first()).toHaveValue('opusAlto');
-  await expect(page.locator('.mg-sm-slot[data-slot="judgePriority"]')).toHaveCount(0);
+  await expect(page.locator('#mgSmSlots label')).toHaveText(['Sanitizer', 'Giudice 1', 'Giudice 2', 'Giudice 3', 'Giudice dinamico', 'Giudice di design', 'Giudice red-team', 'Riassunto']);
 
   await expect(spesa(page, 'judgeDesign')).toHaveText('Spesa: ieri 0,27 $, questa settimana 0,81 $, la scorsa 1.234,50 $');
   await expect(spesa(page, 'judge1')).toHaveText('Spesa: ieri meno di 0,01 $, questa settimana 0,03 $, la scorsa 0,12 $');
