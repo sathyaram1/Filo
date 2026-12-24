@@ -925,7 +925,7 @@
       const ora = quando(t.ora, true);
       if (ora) head.appendChild(el('span', 'mg-dq-data', ora));
       li.appendChild(head);
-      if (t.testo) li.appendChild(tipoAutore === 'owner' ? testoConAllegati(t.testo) : md(t.testo));
+      if (t.testo) li.appendChild(tipoAutore === 'owner' ? window.SN_MG_ALLEGATI.testoConAllegati(t.testo) : md(t.testo));
       ol.appendChild(li);
     }
     return sezione('mg-dq-conv', 'Conversazione', ol);
