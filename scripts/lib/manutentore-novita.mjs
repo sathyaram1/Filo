@@ -67,17 +67,28 @@ function righeLette(blocco, mese) {
 const inFila = (l) => [...l.novita, ...l.correzioni, ...l.mese];
 
 /**
- * Le righe da cui la minor sceglie il suo mese: i punti dei giorni; se quelli leggibili non riempiono il riquadro, anche
- * le novità scritte da chi ha lavorato.
+ * Le righe da cui la minor sceglie il suo mese: quelle da cui sono nati i punti dei giorni; se non riempiono il riquadro,
+ * anche le altre novità. Dal server arrivano solo impronte e numeri di segnalazione (#3487): le parole sono del registro.
  */
 export function righeDelMese({ versione, giorni = [], note = [] }) {
   const da = minorPrima(versione);
-  const punti = giorni.flatMap((g) => g.punti || []);
-  if (punti.length >= PN.PUNTI_MAX) return punti;
-  return [...punti, ...note.filter((n) => PN.cmpVersion(n.version, da) > 0 && PN.cmpVersion(n.version, versione) < 0).flatMap((n) => n.features || [])];
+  const delMese = note.filter((n) => PN.cmpVersion(n.version, da) > 0 && PN.cmpVersion(n.version, versione) < 0);
+  const scelte = new Set();
+  for (const g of giorni) {
+    const b = delMese.find((n) => n.version === g.versione) || {};
+    const righe = [...(b.features || []), ...(b.fixes || [])];
+    for (const p of g.punti || []) {
+      const sue = righe.filter((r) => (p.righe || []).includes(impronta(r)));
+      // Una riga ritoccata dopo la scelta ha un'altra impronta: resta il numero della segnalazione.
+      const trovate = sue.length ? sue : righe.filter((r) => (segnalazioniRiga(r) || []).some((n) => (p.segnalazioni || []).includes(n)));
+      for (const r of trovate) scelte.add(r);
+    }
+  }
+  if (scelte.size >= PN.PUNTI_MAX) return [...scelte];
+  return [...new Set([...scelte, ...delMese.flatMap((n) => n.features || [])])];
 }
 
-export function contestoRedattore({ blocco, mese = null, nonFidati = 0, capacita = '', commit = '', motivo = '' }) {
+export function contestoRedattore({ blocco, mese = null, capacita = '', commit = '', motivo = '', inCorsa = false }) {
   const b = blocco || {};
   const l = righeLette(b, mese);
   let n = 0;
