@@ -316,7 +316,7 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   for (let i = 0; i < suggestions.length; i++) {
     const u = suggestions[i].action ? await controllaUscita(suggestions[i].action, casa) : null;
     if (u && u.blocca) {
-      suggestions[i] = { ...suggestions[i], action: null, fermata: u.frase };
+      suggestions[i] = { ...suggestions[i], action: null, fermata: u.frase, ...(u.fraseUtente ? { fermataUtente: u.fraseUtente } : {}) };
       continue;
     }
     // Un indirizzo con un dato dell'utente, o composto dal modello, chiede l'OK al clic; un controllo mancato pure.
