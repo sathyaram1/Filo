@@ -49,6 +49,15 @@ function guarda({ window: w, segnala, partenzaMs = PARTENZA_MS, ora = () => Date
     return ora() - ultimaPub < PUBBLICITA_MS || ora() - ultimoGesto < GESTO_MS;
   };
 
+  // Il blocco è spento per tutte le schede: un video che qui non è ancora andato avanti non aspetta di rompersi, uno che
+  // va non si interrompe (tocca al prossimo). Dopo una pubblicità no: ricaricare la farebbe rivedere.
+  let spento = false;
+  const andati = new Set();
+  const lascia = () => {
+    const id = spento ? videoDellaPagina(w) : '';
+    if (id && !andati.has(id) && ora() - ultimaPub >= PUBBLICITA_MS) di('spento');
+  };
+
   // Una scheda dietro può non caricare il video finché non la guardi: lì si ricomincia a contare quando torna davanti.
   const attendi = (v) => {
     const t0 = v.currentTime;
