@@ -120,7 +120,7 @@ test('mouse fermo e clic: la pagina è già lì, senza una richiesta in più e i
       }
       return performance.now() - t0;
     }, { x: Math.round(b.x + 20), y: Math.round(b.y + 10) });
-    console.log(JSON.stringify(await app.evaluate(() => globalThis.__t)));
+    if (process.env.TRACCIA) await page.waitForTimeout(2500).catch(() => new Promise((ok) => setTimeout(ok, 2500)));
     console.log(`clic →pagina a schermo: ${Math.round(ms)} ms`);
     test.info().annotations.push({ type: 'misura', description: `clic → pagina a schermo: ${Math.round(ms)} ms` });
     expect(ms).toBeGreaterThan(0);
