@@ -214,7 +214,7 @@ test('la segnalazione automatica parte con la versione e senza gli errori, che p
   const inChiaro = await app.evaluate(() => globalThis.__inChiaro);
   expect(inChiaro, 'la segnalazione parte con la riga delle versioni').toContain(versioni);
   expect(inChiaro.join('\n'), 'la segnalazione automatica porta l\'indirizzo di una pagina aperta').not.toContain('cartella-clinica');
-  expect(JSON.parse(await app.evaluate(() => globalThis.__scritte[0])).writes[0].update.fields.diagnosi, 'la versione parte cifrata').toBeTruthy();
+  expect((await app.evaluate(() => globalThis.__scritte[0])).diagnosi, 'la versione parte cifrata').toMatch(/^FENC1/);
 });
 
 // Un riquadro che vive nel documento di un sito (lo strato non c'era) riceve il conto degli errori ma non il loro testo:
