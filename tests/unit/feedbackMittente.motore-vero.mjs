@@ -55,7 +55,7 @@ await prova('update admin che cambia senderProof: rifiutato', () =>
 await prova('update admin di un altro campo su un documento con la prova: accettato', () =>
   assertSucceeds(updateDoc(doc(admin, 'feedback/a4'), { status: 'todo' })));
 await prova('un loggato qualunque non aggiunge senderProof a un documento', () =>
-  assertFails(updateDoc(doc(loggato, 'feedback/a1'), { senderProof: 'admin' })));
+  assertFails(updateDoc(doc(loggato, 'feedback/vecchio'), { senderProof: 'admin' })));
 
 // #1148: la fiducia la scrive solo l'Admin SDK, nemmeno l'admin (che è anche ogni sessione locale).
 for (const campo of ['fiducia', 'fiduciaDa', 'genitori', 'mergePreapproved']) {
