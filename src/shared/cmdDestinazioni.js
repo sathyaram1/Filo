@@ -273,13 +273,13 @@
       return opz.name ? [unisci(opz.path || posizionali[0] || '.', opz.name)] : [];
     }
     if (prog === 'gzip' || prog === 'gunzip') {
-      const flag = (corta, lunga) => testi.some((t) => new RegExp(`^-[A-Za-z]*${corta}`).test(t) || opzioneLunga(t, lunga, 2) != null);
-      if ((prog === 'gzip' && !flag('d', 'decompress') && !flag('d', 'uncompress')) || flag('c', 'stdout') || flag('[lt]', 'list')) return [];
+      const g = leggiGzip(testi);
+      if ((prog === 'gzip' && !g.decomprime) || g.stampa) return [];
       // `-N` rimette il nome scritto dentro il file, `-r` scende nella cartella.
-      const salvato = flag('N', 'name');
-      return testi.filter((t) => !t.startsWith('-')).map((t) => (salvato ? t.replace(/[^\\/]*$/, '') || '.' : t.replace(/\.(?:gz|z)$|[-_]z$/i, '')));
+      const senza = (t) => (g.suffisso && t.toLowerCase().endsWith(g.suffisso.toLowerCase()) ? t.slice(0, -g.suffisso.length) : t.replace(/\.(?:gz|z)$|[-_]z$/i, ''));
+      return g.file.map((t) => (g.nomeDentro ? t.replace(/[^\\/]*$/, '') || '.' : senza(t)));
     }
-    const e = leggiEstrazione(prog, testi);
+    const e = leggiEstrazione(prog, testi, c);
     return !e ? [] : e.ovunque ? ['$ignoto'] : [e.dest == null ? '.' : e.dest];
   }
 
