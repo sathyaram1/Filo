@@ -153,7 +153,10 @@
 
   // Cosa fa l'Annulla di una riga di sistema nella chat, dal comando che la disfa.
   function fraseAnnulla(a) {
+    if (a.cosa === 'volume' && a.uscita) return a.uscita === 'predefinita' ? 'Riporta sull\'uscita del computer' : `Riporta l'audio su «${a.uscita}»`;
+    if (a.microfono) return `Rimetti il microfono «${a.microfono}»`;
     if (a.livello != null) return `Rimetti il volume ${global.SN_SISTEMA.alPercento(a.livello)}`;
+    if (a.muto != null) return a.muto ? 'Rimetti muto' : 'Togli il muto';
     if (a.dimentica) return 'Dimentica il dispositivo';
     if (a.collega != null) return a.collega ? 'Ricollega' : 'Scollega';
     return a.acceso != null ? `${a.acceso ? 'Riaccendi' : 'Rispegni'} ${a.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}` : 'Annulla';
