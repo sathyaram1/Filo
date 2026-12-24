@@ -49,6 +49,7 @@ import {
   fileNonRaggiunti,
   righeRegistro,
   specSuDisco,
+  dellaSuite,
 } from '../../scripts/suite-verdict.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
