@@ -1,0 +1,98 @@
+// Il collegamento che porta un codice letto solo a chi l'ha mandato: scritto tale e quale nello stesso messaggio del
+// codice. La porta delle uscite (urlExfil.js) lo lascia aprire; un indirizzo che cambia di un carattere resta fermo.
+// Prove: tests/unit/usciteDopoUnCodice.test.mjs.
+(function (global) {
+  'use strict';
+
+  // Una pagina che elenca un collegamento per ogni codice possibile ne avrebbe sempre uno «giusto»: oltre questi numeri
+  // non è un messaggio che manda un codice.
+  const MAX_CODICI = 20;
+  const MAX_LINK_IN_MEZZO = 20;
+  const DISTANZA = 4000;
+  const LINK = /https?:\/\/[^\s<>"'`]+/gi;
+  // Dove comincia un altro messaggio: le righe di testa di una mail e i segni di un inoltro.
+  const ALTRO_MESSAGGIO = /^[>\s*]*(?:da|mittente|inviato(?: da)?|from|sender|sent|de|von|gesendet|envoyé)\s*:|^[>\s]*-{3,}\s*(?:messaggio|original|forwarded|inoltr)/im;
+
+  function collegamentiDi(testo) {
+    const out = [];
+    for (const m of testo.matchAll(LINK)) {
+      const forme = new Set([m[0]]);
+      // La punteggiatura della frase attaccata in fondo, e la parentesi di un collegamento in markdown.
+      for (let v = m[0]; /[).,;:!?\]»*_]$/.test(v);) { v = v.slice(0, -1); forme.add(v); }
+      if (testo.slice(m.index - 2, m.index) === '](') forme.add(m[0].split(')')[0]);
+      out.push({ da: m.index, a: m.index + m[0].length, forme });
+    }
+    return out;
+  }
+
+  // I segreti di `testo` che `url` può riportare a chi l'ha scritto. `contiene(x, dove)`: la porta sa riconoscere un valore.
+  function portaSolo(url, testo, { trovati, contiene, collegamenti = null }) {
+    if (!url || !/^https?:\/\//i.test(url) || !Array.isArray(trovati) || trovati.saturo || trovati.length > MAX_CODICI) return [];
+    const link = collegamenti || collegamentiDi(testo);
+    const suoi = link.filter((l) => l.forme.has(url));
+    if (!suoi.length) return [];
+    return trovati.filter((x) => x && x.valore && contiene(x, url)).filter((x) => {
+      const fuori = posizioni(x.valore, testo).filter((p) => !link.some((l) => p >= l.da && p < l.a));
+      // Il codice sta solo nei collegamenti: chi li ha scritti lo sapeva già.
+      if (!fuori.length) return true;
+      return fuori.some((p) => suoi.some((l) => {
+        const [da, a] = p < l.da ? [p, l.da] : [l.a, p];
+        return a - da <= DISTANZA && !ALTRO_MESSAGGIO.test(testo.slice(da, a))
+          && link.filter((y) => y.da >= da && y.a <= a).length <= MAX_LINK_IN_MEZZO;
+      }));
+    });
+  }
+
+  function posizioni(valore, testo) {
+    const chars = String(valore).replace(/[^\p{L}\p{N}]/gu, '');
+    if (!chars) return [];
+    const re = new RegExp([...chars].join('[^\\p{L}\\p{N}\\n]{0,3}'), 'giu');
+    return [...testo.matchAll(re)].map((m) => m.index);
+  }
+
+  // Tutti i collegamenti di un testo che riportano un suo segreto a chi l'ha scritto: `[{ url, valori }]`.
+  function daRicordare(testo, { trovati, contiene }) {
+    if (!Array.isArray(trovati) || !trovati.length || trovati.saturo || trovati.length > MAX_CODICI) return [];
+    const collegamenti = collegamentiDi(testo);
+    const out = new Map();
+    for (const l of collegamenti) {
+      for (const url of l.forme) {
+        if (out.has(url)) continue;
+        const valori = portaSolo(url, testo, { trovati, contiene, collegamenti });
+        if (valori.length) out.set(url, valori.map((x) => x.valore));
+      }
+    }
+    return [...out].map(([url, valori]) => ({ url, valori }));
+  }
+
+  // ── Quali testi letti sono un messaggio di qualcun altro ─────────────────
+  // Una pagina del web lo è sempre. Un file, una finestra o l'uscita di un comando può averli scritti Filo stesso, un
+  // comando alla volta: valgono solo se prima nel compito nessun comando e nessun gesto li ha potuti preparare.
+  const SOLA_LETTURA = /^\s*(?:cat|type|gc|get-content|head|tail|more)\s+[\p{L}\p{N} ._~:\\/'"-]+$/iu;
+  const PREPARA = new Set(['ESEGUI_COMANDO', 'USA_COMPUTER']);
+  const DA_SCHERMO = new Set(['LEGGI_DOCUMENTO', 'VEDI_SCHERMO', 'USA_COMPUTER']);
+  const comando = (a) => String(a.comando ?? a.command ?? a.cmd ?? '');
+
+  function messaggiLetti(azioni) {
+    const X = global.SN_URL_EXFIL;
+    const out = [];
+    let preparabile = false;
+    for (const a of Array.isArray(azioni) ? azioni : []) {
+      if (!a || !a._output) continue;
+      const tipo = String(a.type || '').toUpperCase();
+      for (const x of Array.isArray(a._output.daFuori) ? a._output.daFuori : []) {
+        if (x && typeof x.testo === 'string' && String(x.fonte || '').startsWith(`${X.FONTI_DI_PAGINA.conSito} `)) out.push(x.testo);
+      }
+      const soloLetto = tipo === 'ESEGUI_COMANDO' && SOLA_LETTURA.test(comando(a));
+      const web = tipo === 'LEGGI_PAGINA' && /^https?:/i.test(String(a._output.url || ''));
+      if (web || (!preparabile && (DA_SCHERMO.has(tipo) || soloLetto))) {
+        out.push(...X.contestoDaAzioni([{ ...a, _output: { ...a._output, daFuori: undefined } }]).esterni.map((e) => e.testo));
+      }
+      // Guardare una finestra non prepara niente; un gesto o un tasto sì.
+      if (PREPARA.has(tipo) && !soloLetto && !(tipo === 'USA_COMPUTER' && /^(?:guarda|elenca|leggi)?$/i.test(String(a.azione ?? a.gesto ?? '')))) preparabile = true;
+    }
+    return out;
+  }
+
+  global.SN_LINK_DEL_MITTENTE = { portaSolo, daRicordare, messaggiLetti };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
