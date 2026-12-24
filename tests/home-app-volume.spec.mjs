@@ -4,7 +4,7 @@
 
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
-import { home } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiedi, ripristina } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
