@@ -545,6 +545,7 @@
     const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '');
     return !!(C && C.cancellaPerSempre && C.cancellaPerSempre(cmd, a && a._perimetro));
   }
+  const battutoAMano = (ctx) => !!ctx && ctx.aMano === true;
   // Il pezzo del comando che Filo non riconosce, quando il perché della conferma è quello ('' altrimenti, #2873).
   function pezzoIgnoto(a) {
     if (!a || a._nonCompare || a._exfil || cancellaColComando(a)) return '';
