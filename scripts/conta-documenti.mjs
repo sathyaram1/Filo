@@ -22,10 +22,9 @@ export const PAGINA = 5000;
 // raccolta e tutti i suoi discendenti, anche quelli sotto un documento che non esiste. È la domanda di firebase-tools
 // quando svuota un database: il percorso provato dal server vero.
 export const ID_MINIMO = '__id-9223372036854775808__';
-const RITENTABILI = new Set([429, 500, 502, 503, 504]);
-const ATTESE_MS = [1000, 2000, 4000, 8000, 16000];
-// Le sole due domande che lo strumento fa: tutt'e due leggono. Qualunque altra richiesta si ferma prima della rete.
-const LETTURE = /\/documents(?:\/[^:]*)?:(?:runQuery|listCollectionIds)$/;
+export const CONTATORE_FEEDBACK = 'counters/feedbackSeq';
+// Le sole domande che lo strumento fa: leggono tutte. Qualunque altra richiesta si ferma prima della rete.
+const LETTURE = /\/documents(?:\/[^:]*)?:(?:runQuery|listCollectionIds|batchGet)$/;
 
 export const USO = [
   'Uso: npm run db:conta -- [opzioni]',
