@@ -29,6 +29,8 @@ export function righePause(pause, voci) {
       + `fallimenti di fila ${Number(p && p.strikes) || 0}${p && p.dettaglio ? `: ${conTetto(p.dettaglio, DETTAGLIO_PAUSA_MAX)}` : ''}`);
     if (p && p.nataMorta && typeof p.nataMorta === 'object') righe.push(...righeSessioniDelGiro(p.nataMorta.sessioni, p.nataMorta));
   }
+  const fermo = voci && voci.server && voci.server.fermo;
+  if (fermo) righe.push(`Routine server tutte in pausa, ${rigaFermo(fermo)}. Una pausa si toglie con «pausa togli <voce>».`);
   const perche = Object.entries(voci || {}).filter(([, v]) => v && v.perche);
   righe.push(`Ultimo giro per voce: ${perche.map(([voce, v]) => `${unaRiga(voce)} ${unaRiga(v.perche)} dal ${istanteIso(v.percheMs)}`).join('; ') || 'nessuno scritto'}.`);
   for (const [voce, v] of perche) {
