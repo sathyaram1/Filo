@@ -733,6 +733,15 @@ module.exports = function register(on, ctx) {
     }
   }
 
+  // La stima del conto Google (#2824): il server la scrive ogni mattina, qui si legge.
+  on(MSG.COSTI_GOOGLE_GET, ownerOnly(async () => {
+    const x = await chiamaOwner('ownerManutentore', { op: 'stimaGoogle' }, {
+      cosa: 'stima del conto Google',
+      nonAncora: 'Il server non misura ancora il conto Google: arriva col prossimo aggiornamento del server.',
+    });
+    return x.ok ? { ok: true, stima: x.r } : x;
+  }));
+
   on(MSG.MANUTENTORE_ORDINE_SET, ownerOnly(async (msg) => {
     const grezzo = Array.isArray(msg?.ordine) ? msg.ordine.join(',') : '';
     let ordine = [];
