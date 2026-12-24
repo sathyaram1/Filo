@@ -120,6 +120,8 @@ Può, da solo e senza passare dall'owner:
   routine invece a quota finita si fermano, su A come su B);
 - dire al server che l'owner ha **resettato** la settimana di un account
   (`reset <A|B>`, lo stesso gesto di Gestione → Crediti, #2884);
+- **togliere la pausa** di una voce del pacemaker (`pausa togli <voce>`, lo stesso
+  gesto di Gestione → Automazioni, #2560);
 - fare **esperimenti** dal vivo entro i paletti del § 6;
 - chiedere ai worker **dati nuovi** (registrazioni al rilascio), via feedback;
 - riscrivere le **novità** prima di un rilascio (§ 8);
