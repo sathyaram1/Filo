@@ -348,7 +348,7 @@ test('un conteggio interrotto non si salva, e senza un conteggio da confrontare 
   const u = uscita();
   const no = serverFinto(DOCUMENTI, { guasti: [{ status: 200, corpo: { collectionIds: ['feedback'] } }, { status: 403 }] });
   assert.equal(await main(['--progetto', PROGETTO], { out: u.out, err: u.err, casa, fetchImpl: no.fetchImpl, token: async () => 't', attendi: senzaAttese }), 1);
-  assert.ok(u.avvisi.some((a) => /Conteggio interrotto: Firestore ha detto no \(403\)/.test(a) && /Niente salvato/.test(a)), u.avvisi.join(''));
+  assert.ok(u.avvisi.some((a) => /Conteggio interrotto: Google ha detto no \(403\)/.test(a) && /Niente salvato/.test(a)), u.avvisi.join(''));
   assert.equal(existsSync(cartellaConteggi(casa)), false);
 
   const v = uscita();
