@@ -488,6 +488,7 @@
       ok.textContent = 'Grazie! Segnalazione inviata: il miglioramento torna in lavorazione.';
       return ok;
     }
+    if (attesaServer.ha(fb._id)) return attesaServer.riga(fb._id);
     if (MR.hasReopenRequest(fb)) {
       const done = document.createElement('div');
       done.className = 'bd-reopen-done';
