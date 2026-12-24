@@ -614,14 +614,15 @@
     pending.add(`reopen:${id}`);
     sendBtn.disabled = true;
 
-    sendToMain({ type: 'board_reopen', id, text })
+    sendToMain({ type: 'board_reopen', id, text, nome: fb.name || '' })
       .then((r) => {
-        if (r && r.ok) {
-          fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
+        if (r && r.ok && r.inAttesa) {
           bozzeRiapertura.delete(id);
           avvisi.delete(id);
-          riaperteOra.set(id, {});
-          salvaCache(); // la riapertura appena chiesta non torna indietro
+          attesaServer.aspetta(id, text);
+          renderList();
+        } else if (r && r.ok) {
+          segnaRiaperta(id);
           renderList();
         } else if (r && (r.code === 'gone' || r.code === 'auth')) {
           // Il form qui non serve più (fix ritirato) o va rifatto l'accesso:
