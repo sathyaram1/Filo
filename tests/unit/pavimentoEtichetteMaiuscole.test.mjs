@@ -23,6 +23,7 @@ test('senza il dizionario un\'etichetta con le maiuscole resta coperta', () => {
 test('le etichette comuni con le maiuscole o in inglese a inizio riga arrivano al modello col numero', async () => {
   const righe = ['Codice Abbonamento 48291375', 'CODICE ABBONAMENTO 48291375', 'CODICE ABBONAMENTO: 48291375', 'Event code: 739204',
     'Event Code: 739204', 'EVENT CODE: 739204', 'Course code: 4829', 'Membership code: 48291375', 'Codice Corso: 4829', 'Codice Evento\n739204',
+    'Codice Identificativo: 482913', 'Codice Gara 482913', 'Codice Modello: 4829', 'Codice Aula 1203',
     'Codice del Corso: 4829', 'Il Codice del tuo Abbonamento è 48291375', 'Codice Utente | 551902', 'Your Event Code is 739204',
     'Codice dell\'Esame: 48291', 'Codice dell’Esame: 48291', 'Codice per il Corso: 4829', 'Codice di Abbonamento: 48291375',
     'Grazie da Vinted. Event code: 739204'];
