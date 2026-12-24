@@ -73,10 +73,10 @@ function segnoDetto(stato, adesso) {
 
 /**
  * Cosa fare dopo una lettura. PURA.
- * `letto`: { risposto, stato } (stato già normalizzato); `detto`: il «da» dell'ultimo episodio già detto nella barra;
+ * `letto`: { risposto, stato } (stato già normalizzato); `detto`: il segno dell'ultima barra mostrata (segnoDetto);
  * `carte`: le notifiche di questo tipo, anche quelle tolte. → { barra, ritiraBarra, aggiungi, riscrivi: [{id,testo}], togli: [id] }
  */
-function piano({ owner, letto, detto, carte }) {
+function piano({ owner, letto, detto, carte, adesso }) {
   const tutte = Array.isArray(carte) ? carte : [];
   const vive = tutte.filter((c) => !c.dismissed);
   const out = { barra: null, ritiraBarra: false, aggiungi: null, riscrivi: [], togli: [] };
