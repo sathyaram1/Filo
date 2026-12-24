@@ -403,7 +403,7 @@
     if (DICE_RE.test(parte) || parte.split(/\s+/).length > 6) return '';
     const s = parte.replace(PRIMA_DEL_SEGUITO_RE, '');
     if (!s || COMPLEMENTO_RE.test(s) || COL_SUO_VALORE_RE.test(s)) return FINISCE_NUDO_RE.test(s) ? 'nudo' : 'si';
-    return dopoUnNome && NOME_NUDO_RE.test(s) && !new RegExp(`^[^\\s]+\\s+${DETERMINANTE}`).test(s) ? 'nudo' : '';
+    return dopoUnNome && NOME_NUDO_RE.test(s) && !VERBO_COL_SUO_OGGETTO_RE.test(s) ? 'nudo' : '';
   }
 
   // Una parte del messaggio che non è il comando, il suo seguito né una cortesia: un'azione secca non le risponde
