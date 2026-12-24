@@ -124,9 +124,10 @@ async function adessoTrova(e, { pagine }) {
 // Chi ha fatto un cambio, fra le vie del registro, quando l'ha fatto Filo: un cambio a mano annullato non è un suo errore.
 const VIE_DI_FILO = new Set(['chat', 'assistente', 'riflessione', 'filo']);
 
+// `pagine`: l'interruttore «Manda al modello le pagine visitate». La riflessione parte da sola: spento, non ne vede.
 const FONTI = {
-  async giornata({ da, a }) {
-    const r = await require('./osservazioniPerModello').espandiFilo(da, a, { max: MAX_GIORNATA });
+  async giornata({ da, a, pagine = false }) {
+    const r = await require('./osservazioniPerModello').espandiFilo(da, a, { max: MAX_GIORNATA, pagine });
     if (!r || !r.righe) return { cose: 0, testo: 'Niente nel filo.' };
     const taglio = r.righe < r.totale ? `\n[La giornata è più lunga: qui le prime ${r.righe} righe di ${r.totale}.]` : '';
     return { cose: r.righe, testo: busta('FILO_ACCADUTI', r.testo) + taglio };
