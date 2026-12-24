@@ -39,7 +39,8 @@ test('la domanda porta sito, titolo, gesto e indirizzo, dentro la busta del cont
 });
 
 test('le istruzioni dicono che l\'annuncio cliccato è voluto e che un codice di affiliazione non basta', () => {
-  assert.match(G.ISTRUZIONI, /è un annuncio.*L'utente l'ha toccato di sua volontà: voluta, anche se la scheda passa da una rete pubblicitaria/);
+  assert.match(G.ISTRUZIONI, /Chi clicca un annuncio vuole vederlo, e quella scheda è «voluta».*anche se passa da una rete pubblicitaria/);
+  assert.match(G.ISTRUZIONI, /o nel dubbio, è «voluta»/);
   assert.match(G.ISTRUZIONI, /ciò che il testo toccato promette.*: voluta, qualunque sia la categoria/);
   assert.match(G.ISTRUZIONI, /codice di affiliazione.*da solo non dice niente/);
 });
