@@ -79,8 +79,8 @@ test('verify-local: un esterno lasciato lì non ferma il lavoro, e un vicino nel
   // Lo stato scritto prima del #2339 con un vicino di livello 3 in sospeso: si legge esterno, e non ferma.
   const vecchio = JSON.parse(JSON.stringify(r.state));
   vecchio.r.pending.findings = [...vecchio.r.pending.findings, f(3, 'v', 'grave nel file vicino')];
-  const v = VL.withFixed(vecchio, 'r', { report: 'niente di nuovo', sha: SHA });
-  assert.equal(v.outcome, 'pass');
+  const v = VL.withFixed(vecchio, 'r', { report: 'lieve corretto', sha: NUOVO });
+  assert.equal(v.outcome, 'fixed');
 });
 
 test('i rifiuti di formato spiegano la scala a tre livelli, e il perimetro della chiusura scrive gli esterni senza livello', () => {
