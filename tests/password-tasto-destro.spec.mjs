@@ -1,7 +1,7 @@
 // Il tasto destro sui campi di password, indirizzi e carte (#1762), gli interruttori in Preferenze, e la pagina Password
 // dove non si può salvare. La pagina per esteso sta in password-pagina.spec.mjs.
 import { test, expect } from './fixtures/electron.mjs';
-import { riempi, righe, salvate, mostrata, tasto, impostazioni, vistaProposta } from './helpers/cassaforte.mjs';
+import { ferma, riempi, righe, salvate, mostrata, tasto, impostazioni, vistaProposta } from './helpers/cassaforte.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { aspettaGriglia } from './helpers/menuLinguetta.mjs';
