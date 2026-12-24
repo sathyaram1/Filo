@@ -139,6 +139,34 @@ describe('il campione', () => {
     assert.doesNotThrow(() => JSON.parse(JSON.stringify(c)));
   });
 
+  test('una corsa che finisce mentre il campionatore legge la memoria non lascia un campione orfano (#3527)', () => {
+    const root = repo();
+    let esci = null;
+    const c = apriCorsa(root, { proc: { pid: PID, on: (_e, f) => { esci = f; } }, memoria: () => lettura(5000) });
+    const f = accanto(c.file, FILE_CAMPIONE);
+    const passo = (memoria) => passoDelCampione(c.file, { pid: PID, memoria, albero: () => 100 });
+    assert.equal(passo(() => lettura(5000)), true);
+    assert.equal(existsSync(f), true);
+    assert.equal(passo(() => { esci(); return lettura(5000); }), false, 'il campionatore sa che la corsa è finita');
+    assert.equal(existsSync(f), false, 'il campione tolto dall\'uscita non rinasce');
+  });
+
+  test('se nel frattempo è partita un\'altra corsa, il campionatore di prima si ferma e toglie solo il suo (#3527)', () => {
+    const root = repo();
+    let esci = null;
+    const c = apriCorsa(root, { proc: { pid: PID, on: (_e, f) => { esci = f; } }, memoria: () => lettura(5000), ora: () => '2026-12-09T03:20:00.000Z' });
+    const f = accanto(c.file, FILE_CAMPIONE);
+    const nuova = () => {
+      esci();
+      apriCorsa(root, { proc: { pid: PID + 1, on: () => {} }, memoria: () => lettura(5000), ora: () => '2026-12-09T04:00:00.000Z' });
+      return lettura(5000);
+    };
+    assert.equal(passoDelCampione(c.file, { pid: PID, memoria: nuova, albero: () => 100 }), false);
+    assert.equal(existsSync(f), false);
+    assert.equal(passoDelCampione(c.file, { pid: PID + 1, memoria: () => lettura(5000), albero: () => 100 }), true);
+    assert.equal(JSON.parse(readFileSync(f, 'utf8')).pid, PID + 1);
+  });
+
   test('la memoria di finish:check somma sé e tutti i discendenti, nessun altro', () => {
     const stat = (pid, ppid) => `${pid} (node a) S ${ppid} 1 1 0`;
     const f = {
