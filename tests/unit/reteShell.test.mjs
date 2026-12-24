@@ -106,8 +106,8 @@ test('quello che non si capisce conta come rete, e il nome lo dice', () => {
 });
 
 test('in PowerShell le virgolette non sono quelle di bash: niente si copre', () => {
-  const c = 'grep "C:\\" ; curl x; echo "a"';
-  assert.equal(programmaDiRete(c, { powershell: true }), 'curl');
+  assert.equal(programmaDiRete(DUE_PERCORSI), '', 'letto con le regole di bash sarebbe tutto testo: è il caso che distingue');
+  assert.equal(programmaDiRete(DUE_PERCORSI, { powershell: true }), 'curl');
 });
 
 test('il nome è quello dell’elenco chiuso, mai un pezzo del comando', () => {
