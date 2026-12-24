@@ -116,7 +116,7 @@ test('nell\'Aiuto di un sito la causa sta nell\'avviso di Filo, non nella pagina
   await expect(aiuto.locator('.sn-sidebar').getByText('Finito.')).toBeVisible({ timeout: 20_000 });
   expect(await aiuto.locator('.sn-sidebar').innerText()).not.toContain('del tuo proxy');
   expect(await page.content()).not.toContain('del tuo proxy');
-  await modelliSenzaCausa(app);
+  await modelliSenzaCausa(app, 'NON è partita');
   expect(await ricerche(app)).toEqual([]);
   const filo = await app.evaluate(async () => {
     await globalThis.SN_IL_FILO.quandoFermo();
