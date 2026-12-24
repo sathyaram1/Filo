@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const m of ['constants', 'guardianoStatico', 'urlExfil', 'esterno', 'esitoAzione', 'righeAttivita']) require(join(ROOT, 'src', 'shared', `${m}.js`));
+for (const m of ['constants', 'guardianoStatico', 'urlExfil', 'contenutoEsterno','esitoAzione', 'righeAttivita']) require(join(ROOT, 'src', 'shared', `${m}.js`));
 const { custoditi } = require(join(ROOT, 'src', 'main', 'services', 'segretiCustoditi.js'));
 const X = globalThis.SN_URL_EXFIL;
 const E = globalThis.SN_ESITO;
