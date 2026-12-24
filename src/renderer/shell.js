@@ -736,7 +736,7 @@
   let fuoriInAttesa = null;
   function mandaFuori(fase, x, y) {
     if (!api.schedaFuori || !drag) return;
-    const dati = { fase, id: drag.id, x: Math.round(x), y: Math.round(y) };
+    const dati = { fase, id: drag.id, x: Math.round(x), y: Math.round(y), aspetto: drag.aspetto };
     if (fase !== 'sopra') { fuoriInAttesa = null; try { api.schedaFuori(dati); } catch (_) {} return; }
     const giaInCoda = !!fuoriInAttesa;
     fuoriInAttesa = dati;
