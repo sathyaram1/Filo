@@ -99,11 +99,11 @@ import '../src/shared/feedbackStatus.js';
 import '../src/shared/feedbackAttese.js';
 import '../src/shared/manageReview.js';
 import { getDoc, statoAttuale, toFsValue } from './lib/feedback-doc.mjs';
-import { chiLoAspetta, segnaAttese, spostaAttese } from './lib/attese-feedback.mjs';
+import { chiLoAspetta, rifiutoSostituzione, rispostaAttese, segnaAttese, spostaAttese } from './lib/attese-feedback.mjs';
 import { MOTIVO_RITIRO, notaRitiro, ritiroVietato, sostitutoVietato, statoDopoFiduciaTolta } from './lib/ritiro.mjs';
 
-export { statoAttuale };
-export { segnaAttese, rifiutoSostituzione, rispostaAttese } from './lib/attese-feedback.mjs';
+// Mai `export { … } from`: non crea il nome in questo file, e i comandi in fondo lo usano (#3410).
+export { statoAttuale, segnaAttese, rifiutoSostituzione, rispostaAttese };
 
 const THREAD = globalThis.SN_FEEDBACK_THREAD;
 const FS = globalThis.SN_FB_STATUS;
