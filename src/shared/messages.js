@@ -197,6 +197,9 @@
     SEGNALAZIONI_MIE_LIST: 'segnalazioni_mie_list',
     // { id } → { ok, voci }: la voce esce dall'elenco e dal disco; la segnalazione mandata resta dov'è.
     SEGNALAZIONI_MIE_TOGLI: 'segnalazioni_mie_togli',
+    // Il ritiro di una non ancora risolta (#1400), dalla coda o dal server; solo da Filo.
+    // { id } → { ok } | { ok:false, error, riprova? }. L'elenco cambiato arriva col segnale qui sotto.
+    SEGNALAZIONI_MIE_RITIRA: 'segnalazioni_mie_ritira',
     // Segnale BROADCAST main→pagine filo:// (mai incognito): l'elenco è cambiato. Senza dati: si rilegge con LIST.
     SEGNALAZIONI_MIE_CAMBIATE: 'segnalazioni_mie_cambiate',
     // Broadcast main→renderer: l'utente corrente ha ricevuto crediti in regalo
