@@ -75,7 +75,7 @@
     apply: 'Mette in pratica quello che dice.',
     archive: 'Mette via la cosa senza cancellarla.',
     trust: 'Segna come fidato chi ha scritto.',
-    narrow: 'Riduce lo spazio che la cosa occupa.',
+    narrow: 'Rende più piccola la cosa indicata.',
     back: 'Torna a dov\'eri prima.',
     wait: 'Lascia in attesa.',
     discuss: 'Apre la conversazione su questo punto.',
