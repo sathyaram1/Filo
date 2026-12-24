@@ -493,13 +493,18 @@ async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, q
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
     const r = await trascriviPezzi({ totale: pezzi, pezzo, origin, inizi });
-    return { testo: r.testo, secondi, pezzi, da: preso.da, ...(preso.media ? { media: preso.media } : {}) };
+    return {
+      testo: r.testo, secondi, pezzi, da: preso.da,
+      ...(preso.media ? { media: preso.media } : {}),
+      ...(preso.sorgente ? { sorgente: preso.sorgente } : {}),
+      ...(preso.vocale ? { vocale: preso.vocale } : {}),
+    };
   });
 }
 
-// L'azione TRASCRIVI_MEDIA: { url, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
+// L'azione TRASCRIVI_MEDIA: { url, vocale, da } → l'esito per il modello. Il testo lungo torna a tratti, come una pagina.
 // `schede`: quelle che la finestra di chi chiede può leggere; una trascrizione fatta in incognito non torna a una normale.
-async function perLaChat({ url, da = 0, origin = '', schede = [], incognito = false, analizza = null }) {
+async function perLaChat({ url, da = 0, vocale = 0, origin = '', schede = [], incognito = false, analizza = null }) {
   const indirizzo = String(url || '').trim();
   if (!indirizzo) return { executed: false, kept: true, output: { errore: 'indirizzo', frase: 'Manca l\'indirizzo dell\'audio o del video da trascrivere.' } };
   const chiave = `${incognito ? 'incognito' : 'normale'}|${indirizzo}`;
