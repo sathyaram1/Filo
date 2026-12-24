@@ -188,7 +188,7 @@ module.exports = function register(on, ctx) {
       if (res.canceled || !res.filePaths || !res.filePaths[0]) return { ok: false, canceled: true };
 
       const filePath = res.filePaths[0];
-      const buf = await fsp.readFile(filePath);
+      const buf = await require('../esportazione').leggiArchivio(filePath);
       const parsed = readExportZip(buf); // lancia se non è un export di Filo
 
       const token = `imp_${Date.now()}_${Math.random().toString(36).slice(2)}`;
