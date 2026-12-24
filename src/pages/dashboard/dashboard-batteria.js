@@ -534,7 +534,7 @@
     if (!v || v.tipo === 'resto') return [];
     const out = [];
     if (v.azione === 'chiudi') out.push(voce('close', 'Chiudi', () => chiudiDalMenu(v)));
-    if (v.azione === 'abbassa') out.push(voce('minus', `Abbassa al ${v.a}%`, () => fai(v, null)));
+    if (v.azione === 'abbassa') out.push(voce('windowFrame', `Abbassa al ${v.a}%`, () => fai(v, null)));
     if (v.rimetti) out.push(voce('undo', `Rimetti al ${v.rimetti}%`, () => fai({ ...v, azione: 'abbassa', a: v.rimetti }, null)));
     if (v.azione === 'sospendi') out.push(voce('pause', 'Sospendi', () => fai(v, null)));
     out.push(voce('help', 'Perché consuma?', domanda(perche(v))));
