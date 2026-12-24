@@ -2611,7 +2611,7 @@
       e.preventDefault();
       const deckId = current && current.id;
       const id = await resolveProseCard(span).catch(() => null);
-      if (id && current && current.id === deckId) openCtx(e.clientX, e.clientY, cardMenuItems(id));
+      if (id && current && current.id === deckId) openCtx(e.clientX, e.clientY, cardMenuItems(id), { elemento: span });
     });
 
     const list = $('deckList');
