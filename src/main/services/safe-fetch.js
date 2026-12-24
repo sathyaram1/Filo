@@ -251,4 +251,4 @@ async function leggiTesto(res, maxByte, { sorveglianza = null } = {}) {
   return { testo, tagliato };
 }
 
-module.exports = { safeFetch, leggiTesto, isPrivateAddr, assertPublicHost, _dip };
+module.exports = { safeFetch, leggiTesto, conSegnale, isPrivateAddr, assertPublicHost, _dip };
