@@ -312,7 +312,7 @@
       if (!conta.n && !conta.schede) { showVisiteHint(I18n.t('security_visite_nessuna'), false); return; }
       const ok = await window.SN_CONFIRM_UI.confirm({
         title: I18n.t('security_visite_confirm_title'),
-        text: I18n.t('security_visite_confirm_text').replace('%1', conta.quali).replace('%2', PERIODO_DETTO[periodo] || ''),
+        text: conta.domanda,
         okLabel: I18n.t('security_visite_confirm_ok'),
       });
       if (!ok) return;
