@@ -439,7 +439,6 @@
   // Un verbo al posto dell'etichetta («Il codice sarà 4829», «El código era 4829») annuncia il valore, non lo nomina.
   const nomeCheNonApre = (nome) => !RESTA_UN_CODICE.test(nome) && !SEGNO_FORTE.test(nome) && !APRE.test(nome) && !/^port[ae]$/.test(nome)
     && !APPARECCHIO_SOLO.test(nome) && !CHIUSO_IT_EN.test(nome) && !POSSESSIVO_IT_EN_SOLO.test(nome) && !AUTORIZZA.test(nome);
-  const servePer = (nome) => CHIUSO_COL_POSSESSIVO.test(nome) || (SERVE_PER.test(nome) && !NON_SERVE_PER.test(nome));
   // In un'etichetta di più parole nessuna deve parlare di una cosa che si apre o si fa: «Codice cambio banca».
   const etichettaLunga = MAIUSCOLE.lettoreLungo((w) => nomeCheNonApre(w) && !UN_VERBO.test(w) && !CHIUSO_COL_POSSESSIVO.test(w)
     && !SI_SBLOCCA_SOLO.test(w) && !(RESTA_ALTRE.test(w) && !/^identif/.test(w)));
