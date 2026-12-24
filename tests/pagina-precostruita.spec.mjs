@@ -374,7 +374,7 @@ test('finché nessuno la apre la pagina è nascosta anche per il sito, e visibil
     await mouse('mouseDown');
     await mouse('mouseUp');
     await expect.poll(async () => (await scheda(filo)).dove).toBe('/uno');
-    await expect.poll(() => filo.nelFrame(`${s.origin}/uno`, 'document.visibilityState')).toBe('visible');
+    await expect.poll(() => nel('/uno', 'document.visibilityState')).toBe('visible');
   } finally { await filo.chiudi(); await s.chiudi(); }
 });
 
