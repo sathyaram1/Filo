@@ -65,6 +65,8 @@ feedback, non scegli ruoli, non lanci merge: sei cieco per design.
    Se il pacemaker ti ha acceso per un feedback scelto dal manutentore, il server
    lo sa da sé: il biglietto è di quel feedback, e dopo il suo worker il prossimo
    `ticket` risponde niente (`sessione_finita`). Un feedback, una sessione.
+   Se molte sessioni chiedono insieme il comando aspetta il suo turno da sé,
+   fino a tre minuti e mezzo: lancialo in primo piano con `timeout` 270000.
 
 ## Loop
 
