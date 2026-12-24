@@ -66,6 +66,7 @@
     // Le letture che contattano un altro computer (`lsof -i @host`, `Get-Service -ComputerName srv`) lo nominano senza
     // schema, e anche con una parola sola (#3782).
     for (const h of (C && C.hostNelleLetture ? C.hostNelleLetture(cmd) : [])) {
+      if (/[$*%]/.test(h)) continue;
       try { metti(new URL(`http://${h}`).href.replace(/\/$/, '')); } catch (_) { /* un nome che non è un host: resta il costo */ }
     }
     if (C && C.PROGRAMMI_RETE && !C.PROGRAMMI_RETE.test(resto)) return out;
