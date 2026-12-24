@@ -443,6 +443,21 @@
     const m = B.mossaDaChat(a);
     return m.tipo === 'aggiungi' && m.percorso ? m.percorso : '';
   }
+  function sitoDellaBarra(a) {
+    const B = barraSiti();
+    return B && B.sitoDaMettere ? B.sitoDaMettere(a) : '';
+  }
+  // Il riquadro di un sito che la porta delle uscite ha segnato, o null: l'indirizzo si legge intero.
+  function rischioDelSito(a) {
+    const link = a && (a._nonCompare || a._exfil) ? sitoDellaBarra(a) : '';
+    if (!link) return null;
+    const perche = a._exfilReason ? ` che ${a._exfilReason}` : '';
+    if (a._nonCompare) {
+      return [`Mettere fra le app della home un sito${perche ? `${perche}, scritto` : ' scritto'} a memoria da Filo:\n`, cit(link, true), `\n\n${RISCHIO_INVENTATO}`];
+    }
+    return [`Mettere fra le app della home un sito il cui indirizzo${a._exfilReason ? ` ${a._exfilReason}` : ' porta tuoi dati'}:\n`, cit(link, true),
+      '\n\nPotrebbe inviare tuoi dati a un sito esterno: il sito riceve subito una richiesta. Mettilo solo se l\'hai chiesto tu.'];
+  }
   // Il programma si mostra col percorso intero: è quello che partirà al clic.
   function descriviBarraSiti(a, fatto) {
     const op = opBarraSiti(a);
