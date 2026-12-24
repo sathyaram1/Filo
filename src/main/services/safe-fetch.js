@@ -221,7 +221,8 @@ async function safeFetch(rawUrl, { signal, maxRedirects = 5, headers, redirectAm
 }
 
 // Il corpo come testo, fermandosi a `maxByte`: r.text() leggerebbe tutto quello che il sito decide di mandare.
-async function leggiTesto(res, maxByte) {
+// `sorveglianza` (scaricoSorvegliato.js): la lettura si ferma col suo segnale anche se il corpo tace.
+async function leggiTesto(res, maxByte, { sorveglianza = null } = {}) {
   const reader = res && res.body && typeof res.body.getReader === 'function' ? res.body.getReader() : null;
   if (!reader) return { testo: '', tagliato: false };
   const dec = new TextDecoder('utf-8', { fatal: false });
