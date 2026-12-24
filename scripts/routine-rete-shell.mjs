@@ -162,7 +162,11 @@ class Lettore {
         this.i += 2;
         continue;
       }
-      if (c === '#') { this.commento(); continue; }
+      if (c === '#') {
+        if (quadre) dubbio('cancelletto fra doppie quadre');
+        this.commento();
+        continue;
+      }
       if (c === '\n') { chiudi(); aCapo(); continue; }
       if (c === ';') {
         const m = /^(?:;;&|;;|;&|;)/.exec(s.slice(this.i, this.i + 3))[0];
