@@ -158,7 +158,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       const motivo = `${chiave.slice(1)}: ${e.message}`;
       rotti.push(motivo);
       console.error('[preload impacchettato] non si legge, resta fuori:', motivo);
-      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${JSON.stringify(motivo)}); },`);
+      parti.push(`${JSON.stringify(chiave)}: function () { throw new SyntaxError(${inAscii(JSON.stringify(motivo))}); },`);
     }
   }
   parti.push('};');
