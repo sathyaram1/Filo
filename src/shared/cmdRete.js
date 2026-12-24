@@ -87,7 +87,7 @@
       retry-connrefused retry-on-host-error retry-on-http-error quota limit-rate inet4-only inet6-only prefer-family
       user-agent referer header max-redirect https-only content-disposition content-on-error compression cache clobber
       directories host-directories parent if-modified-since use-server-timestamps http-keep-alive dns-cache
-      restrict-file-names start-pos iri cookies hsts netrc`)),
+      restrict-file-names start-pos iri cookies hsts netrc spider`)),
   };
   const DI = { curl: CURL, wget: WGET };
 
