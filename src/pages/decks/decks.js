@@ -2502,6 +2502,12 @@
         if (m) { m.expanded = sum.getAttribute('aria-expanded') !== 'true'; renderChat(); }
         return;
       }
+      const via2 = e.target.closest('[data-toggle-discarded]');
+      if (via2) {
+        const m = chatMsgs()[Number(via2.closest('[data-msg-i]').dataset.msgI)];
+        if (m) lista.apriScartate(m);
+        return;
+      }
       // Click su una riga risultato → carosello sulla lista di QUELLA bolla (§5.3).
       const row = e.target.closest('.dk-row[data-card-id]');
       if (row) { openCarouselFromRow(row, '.dk-cardlist'); return; }
