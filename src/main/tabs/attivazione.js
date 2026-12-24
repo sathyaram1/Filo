@@ -58,6 +58,7 @@ class AttivazioneSchede {
     if (cambiata && (tab._riposa || (tab._risvegliata && tab.loading))) this._togliFoto = FotoAlRitorno.mostra(this.win, tab, this.anteprime.get(id));
     if (tab._riposa) this.sveglia(tab);
     tab._vistaDavanti = true;
+    this.codaRiapertura.lascia(tab);
     this._tastieraAllaSchedaAttiva();
     if (tab._listaTimer) this._seguiLista(tab, { ora: true });
     if (cambiata) this._avvisaSchermoPieno();

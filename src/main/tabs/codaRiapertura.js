@@ -5,6 +5,10 @@
 const IN_VOLO = 2;
 // Una pagina che non finisce mai di caricarsi non deve tenere ferme le altre: passato il tetto il suo posto si libera.
 const TETTO = 15_000;
+// Caricata, una scheda dietro resta accesa finché non ha foto e testo, poi riposa. Senza un tetto a quante aspettano
+// insieme, venti schede erano tutte accese per dieci secondi a ogni avvio (3,7 GB contro 1,6 a riposo finito).
+const ACCESE = 6;
+const TETTO_ACCESE = 12_000;
 
 // La scheda in vista per prima, poi a distanza crescente; a pari distanza la destra, dove porta Ctrl+Tab.
 function perVicinanza(schede, attiva) {
@@ -21,8 +25,13 @@ function perVicinanza(schede, attiva) {
 
 class CodaRiapertura {
   // carica(scheda) avvia il caricamento e torna false se non c'era più niente da caricare (chiusa, già partita da sé).
-  constructor({ carica, inVolo = IN_VOLO, tetto = TETTO } = {}) {
+  // riposera(scheda): appena ha foto e testo si spegne; chi la spegne, o sa che resta accesa, chiama lascia().
+  constructor({ carica, inVolo = IN_VOLO, tetto = TETTO, riposera = () => false, accese = ACCESE, tettoAccese = TETTO_ACCESE } = {}) {
     this.carica = carica;
+    this.riposera = riposera;
+    this.accese = accese;
+    this.tettoAccese = tettoAccese;
+    this.calde = new Map();
     this.inVolo = inVolo;
     this.tetto = tetto;
     this.attesa = [];
@@ -69,6 +78,19 @@ class CodaRiapertura {
     if (!v) return;
     clearTimeout(v.timer);
     this.volo.delete(tab);
+    if (!this.spenta && this.attesa.length && this.riposera(tab)) {
+      const timer = setTimeout(() => this.lascia(tab), this.tettoAccese);
+      timer.unref?.();
+      this.calde.set(tab, timer);
+    }
+    this.avanti();
+  }
+
+  // Riposa, è stata aperta, o resta accesa per conto suo: il suo posto va alla prossima.
+  lascia(tab) {
+    if (!this.calde.has(tab)) return;
+    clearTimeout(this.calde.get(tab));
+    this.calde.delete(tab);
     this.avanti();
   }
 
@@ -77,6 +99,7 @@ class CodaRiapertura {
     const i = this.attesa.indexOf(tab);
     if (i >= 0) this.attesa.splice(i, 1);
     if (this.volo.has(tab)) { this.caricata(tab); return; }
+    this.lascia(tab);
     this._forseFinita();
   }
 
@@ -90,13 +113,20 @@ class CodaRiapertura {
       this.volo.delete(t);
       tolte = true;
     }
+    for (const t of [...this.calde.keys()]) {
+      if (restano.has(t)) continue;
+      clearTimeout(this.calde.get(t));
+      this.calde.delete(t);
+      tolte = true;
+    }
     if (tolte) this.avanti(); else this._forseFinita();
   }
 
   avanti() {
     if (this.spenta) return;
     const inVista = [...this.volo.values()].some((v) => v.inVista);
-    while (!this.ferma && !inVista && this.volo.size < this.inVolo && this.attesa.length) this._parti(this.attesa.shift(), false);
+    const cePosto = () => this.volo.size < this.inVolo && this.volo.size + this.calde.size < this.accese;
+    while (!this.ferma && !inVista && cePosto() && this.attesa.length) this._parti(this.attesa.shift(), false);
     this._forseFinita();
   }
 
@@ -110,6 +140,8 @@ class CodaRiapertura {
     this.spenta = true;
     for (const v of this.volo.values()) clearTimeout(v.timer);
     this.volo.clear();
+    for (const timer of this.calde.values()) clearTimeout(timer);
+    this.calde.clear();
     this.attesa = [];
     this._forseFinita();
   }
@@ -144,4 +176,4 @@ class CodaRiapertura {
   }
 }
 
-module.exports = { CodaRiapertura, perVicinanza, IN_VOLO, TETTO };
+module.exports = { CodaRiapertura, perVicinanza, IN_VOLO, TETTO, ACCESE };
