@@ -294,8 +294,15 @@
   function nomiLetti(out) {
     const o = out && typeof out === 'object' ? out : {};
     const di = (l) => (Array.isArray(l) ? l.map((x) => x && x.nome) : []);
-    return [...di(o.elenco), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
+    return [...di(o.elenco), ...di(o.nuove), ...di(o.nuovi), ...(Array.isArray(o.candidati) ? o.candidati : [])]
       .filter((n) => typeof n === 'string' && n.trim());
+  }
+
+  // Fra i nomi letti ce n'è uno in vista e mai usato: lo sceglie chiunque sia vicino. Da dove vengono i candidati lo
+  // segna il main (`candidatiNuovi`), perché lì arrivano come soli nomi (#3782).
+  function nomiDiSconosciuti(out) {
+    const o = out && typeof out === 'object' ? out : {};
+    return nomiLetti({ nuove: o.nuove, nuovi: o.nuovi, candidati: o.candidatiNuovi === true ? o.candidati : null }).length > 0;
   }
 
   global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
