@@ -1963,23 +1963,12 @@
     }
   }
 
-  async function buildBaseItemsAt(mouseEvent, { senzaValuta = false, sito = null, minimoCorreggi = 1, scritte = [] } = {}) {
-    const target = realTarget(mouseEvent);
-    let selInfo = Extract.getSelectionWithSentence(target);
-    if (!selInfo) selInfo = getInputSelectionInfo(target);
-    const {
-      linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable,
-    } = detectContext(target, mouseEvent.clientX, mouseEvent.clientY);
-    selInfo = selezioneSottoIlMouse(selInfo, mouseEvent, { imgEl, linkEl, mediaEl });
-    // Il contesto d'incolla si cattura anche per i menu di correzione: senza, «Incolla»
-    // usava un contesto stantio e incollava all'inizio del campo.
-    if (editable) capturePasteContext(target);
-    else pasteContext = null;
+  // Le voci del menu normale per i menu del correttore. Il valore di un segnaposto sta sopra il campo, fuori da lui (#3436).
+  async function buildBaseItemsAt(editableEl, mouseEvent, { sito = null, ...opzioni } = {}) {
+    const cliccato = realTarget(mouseEvent);
+    const punto = leggiIlPunto(mouseEvent, editableEl.contains(cliccato) ? cliccato : editableEl);
     const clipboardHistory = await primaDelMenu(sito);
-    return buildMenuItems({
-      selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
-      sito, mouse: mouseEvent, minimoCorreggi, scritte,
-    });
+    return buildMenuItems({ ...punto, clipboardHistory, sito, ...opzioni });
   }
 
   // Le voci del correttore (#2555): proposte e spiegazioni restano testo in cima, le azioni («Ignora», «Aggiungi al
