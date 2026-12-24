@@ -778,7 +778,7 @@
       fields: {
         text: toFsValue(encText),
         url: toFsValue(encUrl),
-        title: toFsValue(title || ''),
+        title: toFsValue(conTetto(title, TITOLO_MAX)),
         name: toFsValue(String(name || '').slice(0, 200)),
         userAgent: toFsValue(userAgent || ''),
         clientId: toFsValue(encClientId),
