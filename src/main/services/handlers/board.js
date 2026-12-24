@@ -233,15 +233,63 @@ module.exports = function register(on, ctx) {
   // (callable `bachecaRiapri`, #1076): crea il feedback collegato e segna la scheda in una transazione sola, quindi
   // qui niente compensazioni. Il controllo d'idoneità qui sotto serve solo a rispondere subito: decide il server.
   on(MSG.BOARD_REOPEN, soloFilo(async (msg) => {
+    const id = String(msg?.id || '').trim();
+    const testo = String(msg?.text || '').trim();
+    const r = await riapri({ id, testo });
+    if (r.code !== 'manutenzione') return r;
+    // Una seconda da un'altra scheda del browser non prende il posto della prima: la farebbe sparire.
+    if ((await Riaperture.elenco()).some((v) => v.id === id)) {
+      return { ok: false, code: 'attesa', error: 'Una tua segnalazione su questo miglioramento aspetta già la fine della manutenzione.' };
+    }
+    const voce = `riapertura:${randomUUID()}`;
+    const titolo = titoloRiapertura(msg?.nome);
+    await Riaperture.accoda(id, { id, testo, voce, titolo });
+    try { await Mie()?.registra?.({ id: voce, testo, titolo }); } catch (_) {}
+    return { ok: true, inAttesa: true };
+  }));
+
+  // Le riaperture scritte col server in manutenzione (#2825): la riga di «Le tue segnalazioni» nasce subito, e se il
+  // server poi dice no il testo resta lì, «non partita».
+  Riaperture.init({
+    manda: async (data) => {
+      const r = await riapri(data);
+      return { ...r, riprovabile: r.riprovabile === true || r.code === 'manutenzione' || r.code === 'offline' };
+    },
+    esito: (v, r, data) => {
+      diceAttesaFinita({ ...v, ...(r.code ? { code: r.code } : {}) });
+      if (v.ok) return;
+      Riaperture.togli(v.id).catch(() => {});
+      try { Mie()?.nonPartita?.(data.voce)?.catch?.(() => {}); } catch (_) {}
+      avvisoNellaFinestra(`«${data.titolo}» non è partita: ${v.errore} Il testo è in Bacheca, fra le tue segnalazioni.`,
+        { chiave: `riapertura-non-partita-${v.id}`, errore: 'segnalazione_non_partita' });
+    },
+  });
+  function diceAttesaFinita(v) {
+    try { ctx.broadcastToFiloPages({ type: MSG.BOARD_REOPEN_FINITA, ...v }); } catch (_) {}
+  }
+  on(MSG.BOARD_REOPEN_IN_ATTESA, soloFilo(async (msg) => {
+    let ritirata;
+    if (msg?.ritira) {
+      const id = String(msg.ritira);
+      const data = await Riaperture.ritira(id);
+      ritirata = !!data;
+      if (data) {
+        try { await Mie()?.togli?.(data.voce); } catch (_) {}
+        diceAttesaFinita({ id, ritirata: true });
+      }
+    }
+    const voci = (await Riaperture.elenco()).filter((v) => !v.errore);
+    return { ok: true, voci, ...(ritirata === undefined ? {} : { ritirata }) };
+  }));
+
+  async function riapri({ id, testo: text, voce = '' }) {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
-    const id = String(msg?.id || '').trim();
     let installazione = false;
     try {
       if (!auth.isSignedIn()) {
         return { ok: false, code: 'auth', error: 'Accedi per segnalare che un fix è ancora rotto.' };
       }
-      const text = String(msg?.text || '').trim();
       if (!id) return { ok: false, error: 'Feedback non valido.' };
       const owner = Mittente.dallOwner();
       if (!owner && !haPosto()) return SENZA_POSTO.riapertura;
