@@ -465,7 +465,7 @@
     nomiDiLettura: () => ({ level1: [...LEVEL1], ps: [...PS_READ], git: [...GIT_READ] }),
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
-    cancellaPerSempre, PROGRAMMI_RETE,
+    cancellaPerSempre, PROGRAMMI_RETE, hostNelleLetture: P.hostNelleLetture,
     // Fuori si vede solo il livello col suo perché: il costo e le sue note li dà costoDettaglio.
     classify, classifyDetail: (cmd, ctx) => {
       const d = classifyDetail(cmd, ctx);
