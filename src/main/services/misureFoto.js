@@ -3,6 +3,8 @@
 
 'use strict';
 
+require('../../shared/misureImmagine.js');
+
 const LATO = () => (globalThis.SN_CONST && globalThis.SN_CONST.ALLEGATI_CHAT && globalThis.SN_CONST.ALLEGATI_CHAT.latoRimpicciolita) || 2048;
 
 const byteDi = (dataUrl) => Buffer.from(String(dataUrl || '').slice(String(dataUrl || '').indexOf(',') + 1), 'base64');
