@@ -80,6 +80,20 @@ function testiLetti(src, cartella, radice) {
   return out;
 }
 
+// Nelle pagine l'esame di un link lo fa il main (#1816): il controllo dei siti pericolosi coi suoi elenchi, oltre un
+// megabyte, linkSospetto.js lo chiede solo fuori da un renderer.
+const SOLO_NEL_MAIN = Object.freeze({ '/src/shared/linkSospetto.js': '/src/main/services/safebrowse/' });
+
+const soloNelMain = (chi, chiesto) => !!SOLO_NEL_MAIN[chi] && chiesto.startsWith(SOLO_NEL_MAIN[chi]);
+
+// Un solo carattere oltre l'ASCII e V8 tiene l'intero pacchetto a due byte per carattere, in ogni pagina e in ogni riquadro.
+const inAscii = (testo) => testo.replace(/[^\u0000-\u007f]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+
+// Il sorgente come viaggia: senza le righe di solo commento (restano vuote, così gli errori portano la riga vera).
+const snellisci = (src) => inAscii(src
+  .replace(/^[ \t]*\/\*(?:(?!\*\/)[^])*\*\/[ \t]*$/gm, (m) => m.replace(/[^\n]+/g, ''))
+  .replace(/^[ \t]*\/\/.*$/gm, ''));
+
 /**
  * Compone il preload impacchettato. `codice` è il file; `moduli` e `testi` cosa porta; `assenti` i moduli di Node che
  * qualcuno chiede e la sandbox non ha (a chiamata la sandbox li rifiuta, come farebbe senza pacchetto); `dinamici` le
