@@ -99,7 +99,7 @@
       'tastieraSchermo.opacita': numero('Quanto copre la tastiera su schermo, in percento.', fra(TASTIERA.OPACITA), 5),
       'doppioTocco.sogliaMs': numero('Millisecondi entro cui due tocchi della stessa lettera contano come uno doppio.', limiti(global.SN_DOPPIO_TOCCO.SOGLIA_LIMITI), MS),
       'doppioCtrl.acceso': siNo('Due tocchi di Ctrl mostrano le lettere delle azioni di Filo.'),
-      'doppioCtrl.sogliaMs': numero('Millisecondi entro cui due tocchi di Ctrl contano come uno doppio.', limiti((global.SN_DOPPIO_CTRL || { SOGLIA_LIMITI: [] }).SOGLIA_LIMITI), MS),
+      'doppioCtrl.sogliaMs': numero('Millisecondi entro cui due tocchi di Ctrl contano come uno doppio.', limiti(global.SN_DOPPIO_CTRL.SOGLIA_LIMITI), MS),
       ...seguito('È una lista di abbinamenti: serve un controllo suo.', {
         'doppioTocco.lettere': 'Cosa apre ogni lettera toccata due volte nella home.',
         'doppioCtrl.lettere': 'Quale azione ha ogni lettera del doppio Ctrl.',
