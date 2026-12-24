@@ -997,5 +997,4 @@
     FILE_DI_SERVIZIO, MOTIVI_CORRETTORE, FORMA_MOTIVO, leggiMotivoCorrettore, testoMotivo, giroDopoRiallineamento, riallineamentoPerProveRosse,
     consegnaSenzaCommit, PROVE_GIRO, dentroProveGiro, dentroProveServer, contaPerIncrocio, toccaFile, fileComuni,
   };
-
 })(typeof globalThis !== 'undefined' ? globalThis : self);
