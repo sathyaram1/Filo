@@ -94,36 +94,23 @@
       if (rivolto || prog === '') { rivolto = false; out += parola; continue; }
       if (prog === null) {
         const d = senza(parola);
-        const p = (PROGRAMMA.exec(d) || [])[1];
-        if (p || !PRIMA[fam].test(d)) prog = p ? p.toLowerCase() : '';
+        const p = lanciatoDa(out) ? (PROGRAMMA_DI_RETE.exec(d) || [])[1] : '';
+        if (p || !PRIMA_DEL_PROGRAMMA[fam].test(d)) prog = p ? p.toLowerCase() : '';
         // Il `/c` di `cmd /c curl` si leggerebbe come il disco C.
         if (p && fam !== 'posix') out = out.replace(/(^|[^\w.\\/-])cmd(?:\.exe)?\s+\/c\s+$/i, '$1');
-        out += parola;
+        // Il segnaposto dichiarato a xargs (`-I{}`): chi lo usa come percorso lo scrive più avanti.
+        out += fam === 'posix' && /^(?:-I)?\{\}$/.test(d) ? d.replace('{}', '0') : parola;
         continue;
       }
       if (attesa) {
-        out += attesa === 'testo' ? testo(parola) : parola;
+        out += valoreDiRete(prog, attesa, '') ? testo(attesa, parola) : parola;
         attesa = '';
         continue;
       }
       if (/^["']?https?:\/\/[^\s"'`$]*["']?$/i.test(parola)) { out += '0'; continue; }
-      const lunga = /^(--[A-Za-z][\w-]*)(=)?/.exec(parola);
-      if (lunga) {
-        nome = lunga[1];
-        const eTesto = TESTI[prog].lunghe.test(nome);
-        if (lunga[2]) out += eTesto ? `${nome}=${testo(parola.slice(lunga[0].length))}` : parola;
-        else { out += parola; attesa = eTesto ? 'testo' : OPZIONI_CON_VALORE[prog].lunghe.test(nome) ? 'valore' : ''; }
-        continue;
-      }
-      nome = '';
-      const corte = /^-([A-Za-z0-9#]+)/.exec(parola);
-      const k = corte && !(prog === 'wget' && /^-n[a-zA-Z]$/.test(parola))
-        ? [...corte[1]].findIndex((x) => OPZIONI_CON_VALORE[prog].corte.includes(x)) : -1;
-      if (k < 0) { out += parola; continue; }
-      const eTesto = TESTI[prog].corte.includes(corte[1][k]);
-      const testa = parola.slice(0, k + 2);
-      if (parola.length > testa.length) out += eTesto ? testa + testo(parola.slice(testa.length)) : parola;
-      else { out += parola; attesa = eTesto ? 'testo' : 'valore'; }
+      const o = opzioneDiRete(prog, parola);
+      if (o && o.attende) attesa = o.nome;
+      out += o && o.da > 0 && valoreDiRete(prog, o.nome, '') ? parola.slice(0, o.da) + testo(o.nome, parola.slice(o.da)) : parola;
     }
     return out;
   }
