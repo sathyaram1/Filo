@@ -226,6 +226,18 @@ test('voci salvate e siti suggeriti leggono la home con la stessa regola', async
   assert.match(sorgente('iconeSiti.js'), /dallaHome = IconaScheda\.iconaDallaHome/);
 });
 
+// #3784: il sito che si suggerisce è la pagina per conto di cui si chiede. Un NAS tiene l'icona, un sito non porta in casa.
+test('il NAS fra i siti suggeriti ha la sua icona; un sito che rimanda in casa non ci arriva', async () => {
+  const nas = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  assert.equal(await I.crea().cercaIconaSito('http://192.168.1.20/', { ses: nas }), DATO);
+  const fuori = sessione({ 'http://192.168.1.20/favicon.ico': PNG });
+  rimandi.set('https://furbo.it/favicon.ico', 'http://192.168.1.20/favicon.ico');
+  rimandi.set('https://furbo.it/', 'http://192.168.1.20/');
+  assert.equal(await I.crea().cercaIconaSito('https://furbo.it/', { ses: fuori }), '');
+  assert.deepEqual(fuori.chiesti, []);
+  rimandi.clear();
+});
+
 // Un'icona di un altro sito parte senza: la regola sta in tests/unit/iconaScheda.test.mjs (#1272.4).
 test('l\'icona della scheda continua a viaggiare coi cookie della scheda, se sta sul sito della pagina', async () => {
   const ses = sessione({ 'https://esempio.it/i.png': PNG });
