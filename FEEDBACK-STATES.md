@@ -310,7 +310,7 @@ all'owner, il freno.
   porta anche i compiti senza feedback (`C-12`), e un feedback può aspettare un compito (`waitsFor` col suo id:
   l'attesa si scioglie quando il compito chiude). Dei giudici solo quello di design mette una 3, a un'emergenza (§4d). Una 3 il manutentore la
   può creare, non abbassare né archiviare: la toglie solo l'owner, e il limite vale per ogni automazione,
-  riordino del lunedì compreso, giudice di priorità e risposte
+  riordino del lunedì compreso, giudice di design e risposte
   automatiche delle domande (#2000, #2291; regola unica in `src/shared/prioritaTre.js`, che il server incorpora e
   ricontrolla sul documento al momento della scrittura, e che rifiuta anche chi scrive senza sapere la priorità di
   adesso). Archiviarla dentro un lavoro che resta a 3 (doppione di una 3 che avanza, unione col figlio a 3) non la
