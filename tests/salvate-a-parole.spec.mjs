@@ -106,7 +106,7 @@ test('«aprila» al turno dopo: la pagina trovata si apre e lascia la lista; con
       { text: 'Fatto.' },
       { toolCalls: [{ id: 'a2', name: 'APRI_SALVATA', arguments: JSON.stringify({ id: 'p1', tieni: 'true' }) }] },
       { text: 'Aperta, ed è rimasta in lista.' },
-    ]);
+    ], { famiglie: { aprila: ['scheda'], 'apri anche la carbonara, ma tienila': ['scheda'] } });
     const page = await home(app);
     // «Aperti per dopo» resta aperta in un'altra scheda: tornandoci non deve mostrare la pagina che la chat ha aperto.
     await shell.evaluate(() => window.filoShell.tabs.open('filo://home/home.html'));
