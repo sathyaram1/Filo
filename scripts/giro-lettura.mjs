@@ -135,6 +135,14 @@ export function righeGiro(g) {
   ];
 }
 
+/** Chi va in fila o a catalogo per la suite (#3411). Solo in sola lettura: in un giro vero sta nella nota del feedback. PURA. */
+export function righeSuite(dec) {
+  return [
+    ...(dec.rosse.length ? [`In fila perché ancora rossi su main: ${dec.rosse.map((x) => `#${x.numero} (corsa ${x.corsa})`).join(', ')}.`] : []),
+    ...(dec.verdi.length ? [`A catalogo perché verdi nelle ultime corse della suite: ${elenco(dec.verdi)}.`] : []),
+  ];
+}
+
 /** Quello che si applicherebbe: numeri e motivi fissi. PURA. */
 export function righeDecisione(dec) {
   const a = (l) => l || [];
