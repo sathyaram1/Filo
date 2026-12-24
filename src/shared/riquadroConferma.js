@@ -239,15 +239,16 @@
     const prima = t(resta) ? 'Cancellare dal filo per sempre la conversazione «' : 'Cancellare per sempre la conversazione «';
     return riquadro({ titolo: conDato(prima, nome, '»?', p), fatti, parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
   }
-  function righeMemoria({ righe = [] } = {}) {
+  // `altro`: con la riga se ne va più di quello che l'utente ha nominato (un giorno del diario, #1563.2).
+  function righeMemoria({ righe = [], altro = false } = {}) {
     const l = (Array.isArray(righe) ? righe : []).map((r) => t(r)).filter(Boolean);
     if (l.length === 1) {
       const p = parolaDistintiva(l[0]);
-      return riquadro({ titolo: conDato('Cancellare per sempre dalla memoria «', l[0], '»?', p), parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
+      return riquadro({ titolo: conDato('Cancellare per sempre dalla memoria «', l[0], '»?', p), fatti: altro ? ['Dice anche altro, che se ne va insieme'] : [], parole: `elimina ${p}`, ok: 'Cancella per sempre', cosa: 'questa cancellazione' });
     }
     return riquadro({
       titolo: ['Cancellare per sempre ', { dato: `${l.length} righe` }, ' della memoria?'],
-      fatti: l.map((r) => `«${r}»`),
+      fatti: [...(altro ? ['Dicono anche altro, che se ne va insieme'] : []), ...l.map((r) => `«${r}»`)],
       parole: 'elimina memorie',
       ok: 'Cancella per sempre',
       cosa: 'questa cancellazione',
