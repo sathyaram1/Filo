@@ -83,6 +83,7 @@ test.afterEach(async ({ app }) => {
     globalThis.SN_COMANDI_SISTEMA._perProve.usaPiattaformaPannelli(null);
     globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(null);
   }).catch(() => {});
+  await ripristina(app).catch(() => {});
 });
 
 async function apri(page) {
