@@ -32,14 +32,23 @@ const pagineRiprese = async (wc) => {
   await Promise.allSettled(wc.mainFrame.framesInSubtree.filter(riquadroArrivato).map((f) => f.executeJavaScript('0')));
 };
 
+const nellaPagina = (frame, codice) => { try { return frame.executeJavaScript(codice); } catch (_) { return Promise.resolve(null); } };
+const SCRITTA = '!!(document.title || (document.body && document.body.childNodes.length))';
+
+// Le schede comparse ancora vuote, di ogni finestra. La richiesta con cui una va su un altro sito si tiene ferma finché
+// il modello non dice la sua: lo vede la rete, che aspetta, e non l'evento della navigazione, che non può aspettare.
+const seguite = new Set();
+Cookies.trattieniRichieste((d) => {
+  if (!seguite.size || d.resourceType !== 'mainFrame') return null;
+  const sua = trova(d.webContents);
+  return sua && seguite.has(sua.tab) ? sua.tm._vuotaCheParte(sua.tab, String(d.url || '')) : null;
+});
+
 class SchedeInGiudizio {
 
-  _viva(tab) { return this.tabs.includes(tab) || this.inGiudizio.includes(tab); }
+  _viva(tab) { return schede(this).includes(tab); }
 
-  _schedaPerId(id) {
-    if (!id) return null;
-    return this.tabs.find((t) => t.id === id) || this.inGiudizio.find((t) => t.id === id) || null;
-  }
+  _schedaPerId(id) { return (id && schede(this).find((t) => t.id === id)) || null; }
 
   // Cosa fare di un'apertura che oggi passerebbe: null (si apre), 'pubblicita' (già giudicata), o i dati per giudicarla.
   // `dichiarata`: l'indirizzo l'ha scelto l'utente (un collegamento, un modulo, il menu di Filo), da leggere prima di
