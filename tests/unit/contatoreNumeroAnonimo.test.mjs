@@ -72,8 +72,15 @@ function firestore({ contatore, documenti }) {
       if (!owner) return risposta(403, { error: 'PERMISSION_DENIED' });
       const q = corpo.structuredQuery;
       assert.equal(q.orderBy[0].field.fieldPath, 'seq');
-      const top = db.documenti.filter((d) => Number.isInteger(d.seq)).sort((a, b) => b.seq - a.seq)[0];
-      return risposta(200, top ? [{ document: { name: `x/feedback/${top._id}`, fields: { seq: { integerValue: String(top.seq) } } } }] : [{ readTime: 'T' }]);
+      const righe = db.documenti.filter((d) => Number.isInteger(d.seq)).sort((a, b) => b.seq - a.seq || (a._id < b._id ? 1 : -1));
+      const dopo = q.startAt ? righe.findIndex((d) => q.startAt.values[1].referenceValue === `x/feedback/${d._id}`) + 1 : 0;
+      const pagina = righe.slice(dopo, dopo + q.limit);
+      const campi = (d) => ({
+        seq: { integerValue: String(d.seq) },
+        ...(d.senderProof ? { senderProof: { stringValue: d.senderProof } } : {}),
+        ...(d.seqDalServer ? { seqDalServer: { booleanValue: true } } : {}),
+      });
+      return risposta(200, pagina.length ? pagina.map((d) => ({ document: { name: `x/feedback/${d._id}`, fields: campi(d) } })) : [{ readTime: 'T' }]);
     }
     // La create passa da `:commit` (#1517): id e campi stanno nella scrittura.
     if (metodo === 'POST' && u.pathname.endsWith(':commit')) {
