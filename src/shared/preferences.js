@@ -2688,7 +2688,7 @@
         const b = tone ? true : parsePrefBool(v);
         if (b === null) return null;
         const n = attuali && attuali.notifications;
-        const alza = b ? volumeUdibile(n && n.soundVolume, global.SN_CONST.DEFAULT_SETTINGS.notifications.soundVolume) : null;
+        const alza = b ? volumeUdibile(n && n.soundVolume, 'notifications.soundVolume') : null;
         const notifications = { soundEnabled: b, ...(tone ? { sound: tone } : {}), ...(alza ? { soundVolume: alza.volume } : {}) };
         const cosa = tone ? TONI_ETICHETTE[tone] : (b ? 'acceso' : 'spento');
         return { partial: { notifications }, label: `Suono degli avvisi → ${cosa}${alza ? alza.frase : ''}` };
