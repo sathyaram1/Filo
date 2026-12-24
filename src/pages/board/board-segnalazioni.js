@@ -160,7 +160,8 @@
       apriMenu(e.clientX, e.clientY, vociMenu(v));
     });
 
-    return { el, testa, titolo, sub, stato, testo, allegati, risposta, apri: () => mostraCorpo(true) };
+    return { el, testa, titolo, sub, stato, testo, allegati, risposta, ritira, esito, apri: () => mostraCorpo(true),
+      chiediRitiro: () => { mostraCorpo(true); armaRitiro(); ritira.focus(); } };
   }
 
   // Il tasto destro su una riga: quello che si fa con QUELLA segnalazione (filo_design, tasto destro).
