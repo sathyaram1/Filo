@@ -1346,7 +1346,7 @@ function observationsForPrompt(tutte) {
   const actions = Array.isArray(tutte) ? tutte.filter((a) => !(a && a._gettone)) : tutte;
   return [
     commandOutputsForPrompt(actions), capabilityDetailsForPrompt(actions), impostazioniLetteForPrompt(actions), memoriaLettaForPrompt(actions), webSearchResultsForPrompt(actions),
-    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), trascrizioniForPrompt(actions), require('./clipVideo').esitiPerModello(actions),
+    pageReadsForPrompt(actions), pagineAgiteForPrompt(actions), require('./trascrizioniPerModello').esitiPerModello(actions, tagliaInteri), require('./clipVideo').esitiPerModello(actions),
     fileReadsForPrompt(actions), documentReadsForPrompt(actions), documentSearchesForPrompt(actions), salvateTrovateForPrompt(actions),
     schedeChiuseForPrompt(actions), immaginiForPrompt(actions),
     vediSchermoForPrompt(actions),
