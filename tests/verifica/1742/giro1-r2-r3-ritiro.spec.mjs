@@ -112,7 +112,8 @@ test('r3 sulla copia dell\'owner una segnalazione arrivata non offre «Ritira»,
   await riga(bacheca).locator('.bd-mia-testa').click();
   await expect(riga(bacheca).locator('.bd-mia-testo')).toBeVisible();
   const bottone = riga(bacheca).locator('.bd-mia-ritira');
-  await expect(bottone, 'il pulsante nella riga').toBeHidden();
+  await expect.soft(bottone, 'il pulsante nella riga').toBeHidden();
   await riga(bacheca).locator('.bd-mia-titolo').click({ button: 'right' });
-  await expect.poll(() => menuDi(bacheca).voci(), { message: 'la voce del tasto destro' }).not.toContain('Ritira');
+  await expect.poll(() => menuDi(bacheca).haVoce('Copia il testo'), { timeout: 10_000 }).toBe(true);
+  expect(await menuDi(bacheca).haVoce('Ritira'), 'la voce del tasto destro').toBe(false);
 });
