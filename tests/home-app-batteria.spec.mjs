@@ -73,6 +73,8 @@ async function computerFinto(app, { livello = 62, inCarica = false, scheda = nul
     M._perProve.storia(a.senzaStoria ? [] : punti);
     globalThis.SN_BATTERIA_MAIN._perProve.usaModelloFinto(async (m) => { globalThis.__bat.consigli.push(JSON.stringify(m)); if (a.consiglio === null) throw new Error('giù'); return a.consiglio; });
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__pc);
+    // Una lettura vera già partita verrebbe riusata al posto di quella finta: la seconda è di sicuro nuova.
+    await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra();
   }, { resto: RESTO, livello, inCarica, scheda, url, consiglio, aperti, comandabile, salute, parziale, misuraMs, pannello, sfondo, filoVero, senzaStoria, icona, pesi: { 'ms-teams': 9, spotify: 2.2, scheda: 7, indicizza: 1.5, ...pesi } });
 }
 
