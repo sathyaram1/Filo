@@ -89,7 +89,9 @@ module.exports = function register(on, ctx) {
     // preparare la spiegazione della selezione.
     const win = winOf(sender);
     const incognito = !!(win && (win._filoIncognito || (win._filoTabs && win._filoTabs.incognito)));
-    return { ok: true, pageUrl, incognito, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
+    // «Torna alla partenza» (src/shared/menuImpostazioni.js) dice cosa si perde guardando la partenza dell'owner (#3072).
+    const partenze = isFilo(origin) ? { partenze: globalThis.SN_PARTENZE.owner() } : {};
+    return { ok: true, pageUrl, incognito, ...partenze, settings: impostazioniPerOrigine(settings, origin, indirizziDelMittente(sender)) };
   });
 
   on(MSG.UPDATE_SETTINGS, async (msg, sender, origin) => {
