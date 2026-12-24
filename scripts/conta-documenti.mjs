@@ -128,31 +128,6 @@ export function corpoPagina(radice, id, dopo = '', quanti = PAGINA, campi = ['__
   return { structuredQuery };
 }
 
-function messaggioGoogle(testo) {
-  try {
-    const e = JSON.parse(testo).error || {};
-    return [e.status, e.message].filter(Boolean).join(': ');
-  } catch (_) {
-    return String(testo || '').trim().slice(0, 300);
-  }
-}
-
-function erroreHttp(status, testo, progetto, database) {
-  const detto = messaggioGoogle(testo);
-  const coda = detto ? ` Risposta: ${detto}` : '';
-  if (status === 401) {
-    return new Error(`Firestore non riconosce le credenziali di gcloud (401): accedi di nuovo con «gcloud auth login» e rilancia.${coda}`);
-  }
-  if (status === 403) {
-    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non ha il permesso, `
-      + `o l'API di Firestore lì non è attiva. «gcloud auth list» dice quale account è attivo.${coda}`);
-  }
-  if (status === 404) return new Error(`il database ${database} del progetto ${progetto} non esiste (404).${coda}`);
-  return new Error(`Firestore ha risposto ${status}.${coda}`);
-}
-
-const attesaVera = (ms) => new Promise((r) => setTimeout(r, ms));
-
 /**
  * Le letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer; `controlla`
  * ferma prima della rete le richieste che lo strumento non deve fare: di serie, tutto quello che scrive.
@@ -162,27 +137,22 @@ export function clienteFirestore({
   letture = contatoreLetture(), base = FIRESTORE_V1, controlla = soloLettura,
 }) {
   const radice = `projects/${progetto}/databases/${database}/documents`;
-  let bearer = '';
+  const chiedi = clienteGoogle({ progetto, database, token, fetchImpl, attendi });
   async function posta(percorso, corpo) {
     const url = `${base}/${percorso}`;
-    const init = { method: 'POST', body: JSON.stringify(corpo) };
-    controlla(url, init);
-    let rinnovato = false;
-    for (let tentativo = 0; ; tentativo++) {
-      if (!bearer) bearer = await token({ nuovo: rinnovato });
-      // Con le credenziali di una persona alcune API vogliono sapere a quale progetto addebitare la quota.
-      init.headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}`, 'x-goog-user-project': progetto };
-      const res = await fetchRitentato(url, init, { fetchImpl });
-      if (res.ok) return res.json();
-      const testo = await res.text().catch(() => '');
-      // Un giro lungo può durare più del token (un'ora): se ne chiede uno nuovo, una volta.
-      if (res.status === 401 && !rinnovato) { rinnovato = true; bearer = ''; continue; }
-      if (RITENTABILI.has(res.status) && tentativo < ATTESE_MS.length) { await attendi(ATTESE_MS[tentativo]); continue; }
-      throw erroreHttp(res.status, testo, progetto, database);
-    }
+    controlla(url, { method: 'POST', body: JSON.stringify(corpo) });
+    return chiedi('POST', url, corpo);
   }
   return {
     progetto, database, radice, letture,
+    /** Il numero che prenderà il prossimo feedback: quello del contatore più uno. null se il contatore non c'è. */
+    async prossimoFeedback() {
+      const r = await posta(`${radice}:batchGet`, { documents: [`${radice}/${CONTATORE_FEEDBACK}`] });
+      letture.aggiungi(1, 'contatore dei feedback');
+      const trovato = (Array.isArray(r) ? r : []).map((x) => x && x.found).find(Boolean);
+      const n = Number(trovato && trovato.fields && trovato.fields.value && trovato.fields.value.integerValue);
+      return Number.isInteger(n) ? n + 1 : null;
+    },
     async raccolteRadice() {
       const ids = [];
       let pageToken = '';
