@@ -180,7 +180,7 @@
     } finally {
       btn.disabled = false;
       if (resta && riuscito) { if (hint._avviso) hint._avviso.annulla(); hint._avviso = null; }
-      else if (hint.classList.contains('sn-show')) mostraAvviso(hint, 2500);
+      else if (hint.classList.contains('sn-show')) mostraAvviso(hint, durata);
     }
   }
 
