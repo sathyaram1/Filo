@@ -139,7 +139,7 @@ function dimenticaRicordi(righe) {
   for (const t of testi) righeCancellate.add(t);
   const CA = globalThis.SN_CHAT_ARCHIVE;
   // Subito, e non alla prossima richiesta della chat: la compattazione da ferma legge fotografia e preamboli da qui.
-  for (const f of Object.values(fotografie)) if (f) f.testo = CA.redigiMemoria(f.testo, testi);
+  for (const f of Object.values(fotografie)) if (f) for (const k of ['testo', 'perCompattare']) f[k] = CA.redigiMemoria(f[k], testi);
   for (const [k, memo] of preamboli) {
     if (memo.stato) memo.stato.testo = CA.redigiMemoria(memo.stato.testo, testi);
     const e = memo.eventi;
