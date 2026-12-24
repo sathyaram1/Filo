@@ -104,9 +104,8 @@ function creaFilo({ cartella, avvisa = avvisoDiFinestra } = {}) {
   async function scriviInCoda(pezzi) {
     await fsp.mkdir(dir(), { recursive: true });
     const fh = await fsp.open(fileEventi(), 'a');
-    let prima = null;
     try {
-      prima = (await fh.stat()).size;
+      // Fermata a metà, le righe già scritte restano: una seconda copia, dallo stesso id, alla lettura si salta.
       for (const p of pezzi) await fh.appendFile(p, 'utf8');
       // Chi chiude l'app di colpo, o resta senza corrente, ritrova quello che era già scritto.
       await fh.datasync().catch(() => {});
