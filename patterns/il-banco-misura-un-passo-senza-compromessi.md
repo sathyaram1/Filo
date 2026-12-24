@@ -72,6 +72,10 @@ deriva di ogni numero (la mediana dei suoi salti fra corse vicine, da quattro co
   `tests/bancoContatori.spec.mjs`.
 - Prima e dopo il gesto si aspetta la **quiete** (nessuna richiesta né messaggio per un tratto): con una finestra fissa
   di un secondo i messaggi dei timer dell'avvio cadevano dentro o fuori a caso, da 35 a 57 nello stesso scenario.
+- La **CPU del main di un gesto** comprende quello che ci cade dentro per caso: una raccolta di memoria intera (75-90 ms)
+  o una lettura dello stato del sistema (coi suoi processi). Un passo che alleggerisce l'avvio le sposta, e il gesto
+  dopo sembra peggiorare (#3183). Prima di crederci si misura la CPU del main dall'avvio a un'ora fissa, gesto
+  compreso: se il totale non cresce, il lavoro si è solo spostato, e il report lo dice coi due numeri.
 - I processi si contano quando il loro numero è fermo: Chromium chiude il processo di una pagina lasciata, o ne
   prepara uno di scorta, qualche istante dopo la quiete dei messaggi.
 - Il passo d'avvio aspetta la scheda attiva: alla nascita della finestra il gestore delle schede c'è ma la scheda
