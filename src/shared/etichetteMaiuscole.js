@@ -67,13 +67,10 @@
 
   /** `innocua(parola)` è la regola del pavimento per un nome solo. → prima => true se l'etichetta è di una cosa che non si apre. */
   function lettoreLungo(innocua) {
-    return (prima) => {
-      const t = prima.replace(/[()]/g, ' ');
-      const testo = LUNGHE.map((re) => re.exec(t)).find(Boolean);
-      if (!testo) return false;
-      const parole = testo[1].split(/[\s'’]+/).filter((w) => w && !LEGA.test(w.toLowerCase()));
-      const primaMinuscola = !/^\p{Lu}/u.test(parole[0]);
-      return parole.every((w) => {
+    const diUnaCosa = (nomi) => {
+      const parole = nomi.split(/[\s'’]+/).filter((w) => w && !LEGA.test(w.toLowerCase()));
+      const primaMinuscola = !/^\p{Lu}/u.test(parole[0] || '');
+      return parole.length > 0 && parole.every((w) => {
         const basso = w.toLowerCase();
         // «Codice evento Telegram»: una maiuscola in un'etichetta minuscola è un nome proprio.
         if (/^\p{Lu}/u.test(w) && (primaMinuscola || !nomiComuni.has(basso))) return false;
