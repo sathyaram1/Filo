@@ -353,6 +353,13 @@
     return `priorità ${a.dopo}: la eredita da ${etichetta(a.da)}, che lo aspetta`;
   }
 
+  /** «priorità 3 da #3566, che lo aspetta: sospesa finché resta fermo». Solo numeri e motivo fisso: mai un testo altrui. */
+  function notaSospesa(sospeso) {
+    const s = sospeso || {};
+    const finche = s.motivo === SOSPESA.NON_FIDATO ? `${etichetta(s.da)} non è fidato` : 'resta fermo';
+    return `priorità ${s.dopo} da ${etichetta(s.da)}, che lo aspetta: sospesa finché ${finche}`;
+  }
+
   // Fin dove scende la frase di un pacchetto nei pacchetti dentro: lo stesso tetto della chiusura (PROFONDITA_MAX sul server).
   const PROFONDITA_PACCHETTI = 5;
 
