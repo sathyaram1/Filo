@@ -279,8 +279,9 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
 /**
  * Apre `url` nascosta e ne prende il visibile serializzato. → { ok, url, html, tagliata, coperture, cliccati, ms },
  * { ok: false, errore, dettaglio|stato }, o { nonResa } quando la pagina va scaricata (fuori da Electron, PDF, rete locale).
+ * `lavoro({ wc, rete, nelMondo, pausa })` (#3063) prende il posto della lettura sulla pagina pronta: { ok, url, esito }.
  */
-async function rendi(url) {
+async function rendi(url, { lavoro = null, senzaAccessi = false, scadenza = SCADENZA_MS } = {}) {
   const E = electron();
   if (!E) return { nonResa: 'senza-electron' };
   installaCancello();
