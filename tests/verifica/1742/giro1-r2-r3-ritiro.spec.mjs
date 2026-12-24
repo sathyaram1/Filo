@@ -98,13 +98,7 @@ test('r3 sulla copia dell\'owner una segnalazione arrivata non offre «Ritira»,
   await riga(bacheca).locator('.bd-mia-testa').click();
   await expect(riga(bacheca).locator('.bd-mia-testo')).toBeVisible();
   const bottone = riga(bacheca).locator('.bd-mia-ritira');
-  if (await bottone.isVisible()) {
-    await bottone.click();
-    await bottone.click();
-    await expect(riga(bacheca).locator('.bd-mia-esito')).toBeVisible();
-    console.log('[r3] esito:', await riga(bacheca).locator('.bd-mia-esito').textContent());
-    await bacheca.evaluate(() => { document.documentElement.dataset.snTheme = 'dark'; });
-    await bacheca.screenshot({ path: 'tests/.shots/r3-owner-scuro.png' });
-  }
-  await expect(bottone).toBeHidden();
+  await expect(bottone, 'il pulsante nella riga').toBeHidden();
+  await riga(bacheca).locator('.bd-mia-titolo').click({ button: 'right' });
+  await expect.poll(() => menuDi(bacheca).voci(), { message: 'la voce del tasto destro' }).not.toContain('Ritira');
 });
