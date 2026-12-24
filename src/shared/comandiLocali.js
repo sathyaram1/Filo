@@ -4,10 +4,9 @@
 (function (global) {
   'use strict';
 
-  function parti() {
-    if (!global.SN_CMD_PARTI && typeof require === 'function') require('./cmdClassify.js');
-    return global.SN_CMD_PARTI;
-  }
+  // Le carica il main prima di questo file: chiederle qui porterebbe il classificatore nel preload delle pagine web, che un
+  // comando non lo lancia. Senza, nessun comando è locale.
+  const parti = () => global.SN_CMD_PARTI;
   const comandoDi = (action) => [action && action.comando, action && action.command, action && action.cmd]
     .filter((v) => typeof v === 'string' && v.trim());
 
