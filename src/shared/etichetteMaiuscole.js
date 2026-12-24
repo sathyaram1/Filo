@@ -44,7 +44,7 @@
 
   // Un'etichetta di più parole («Codice abbonamento annuale», «Il codice del corso di inglese è», «Codice abbonamento n°»).
   // Conta solo dove la grammatica ci mette un nome: in testa, dopo «ecco il», dopo «del», o chiusa da «è». In «Il codice
-  // scade domani: 482913» c'è un verbo, e il numero resta coperto.
+  // scade domani: 482913» c'è un verbo, e il numero resta coperto; così «del mio», che è di una cosa propria.
   const UNA_PAROLA = '\\p{L}[\\p{L}-]{2,}';
   const FINO_A_QUATTRO = `${UNA_PAROLA}(?:\\s+(?:(?:di|del|della|dello|dei|delle|degli)\\s+|(?:d|dell)['’]\\s*)?${UNA_PAROLA}){0,3}`;
   const SEPARATORE = '\\s*(?:[:=#–—-]|\\bn(?:r|um)?[.°]|\\bnumero)?\\s*[:=]?\\s*$';
