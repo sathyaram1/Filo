@@ -510,6 +510,7 @@
     file.rientroRiconosciuto = V.rientroDi(r.testo);
     file.rientroScelto = ['2', '4', '8', 'tab'].includes(scelte.rientro) ? scelte.rientro : '';
     file.comando = scelte.comando || L.comando(linguaAttiva(), r.percorso, piattaforma());
+    file.comandoAMano = !scelte.comando || scelte.comandoAMano === true;
     document.title = `${r.nome} — Filo`;
     docTitle.textContent = r.nome;
     docSwitch.title = r.percorso;
