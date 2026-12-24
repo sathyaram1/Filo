@@ -75,7 +75,7 @@ async function vicini() {
 async function leggi(a) {
   const letto = await a.computer.audioElenco();
   if (letto.ok && letto.uscite.length) Schede.riportaOrfane(letto.uscite);
-  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: Schede.elenco(), propri: pidDiFilo(), vicini: await vicini(), arrivi }) };
+  ultimo = { letto, audio: costruisci({ lettura: letto.ok ? letto : {}, schede: await Schede.elenco(), propri: pidDiFilo(), vicini: await vicini(), arrivi }) };
   return ultimo;
 }
 
