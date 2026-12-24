@@ -709,7 +709,7 @@ export async function recordFixed(id, scritto = '', frase = '', ferma = false, d
   // Una consegna che si ferma con la sua domanda può non avere niente di corretto: la domanda è il lavoro.
   if (guard.state?.verifierVerdict === 'fix-pending' && baseTolte && !ferma && !(domanda && domanda.blocca !== false)) {
     const niente = VERIFIER_ROUND.consegnaSenzaCommit({
-      partenza: baseTolte, punta: headSha(ROOT), partenzaServer: guard.state.verifierShaServer, puntaServer: puntaDelServer(guard.state.branch),
+      partenza: baseTolte, punta: headSha(ROOT), partenzaServer: guard.state.verifierShaServer, puntaServer: gemello && gemello.sha,
     });
     if (niente) return { rejected: true, formatRejected: true, message: `consegna non registrata: ${niente}` };
   }
