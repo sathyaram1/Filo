@@ -32,9 +32,9 @@ export function attesePerLaConsegna(a) {
   const perMotivo = new Map();
   for (const v of a.voci) {
     const motivo = unaRiga(v && v.motivo);
-    perMotivo.set(motivo, [...(perMotivo.get(motivo) || []), `#${unaRiga(v && v.numero)}`]);
+    perMotivo.set(motivo, [...(perMotivo.get(motivo) || []), unaRiga(v && v.numero)]);
   }
-  return { ...a, voci: [...perMotivo].map(([motivo, numeri]) => ({ motivo, numeri: numeri.join(', ') })) };
+  return { ...a, voci: [...perMotivo].map(([motivo, numeri]) => ({ motivo, numeri })) };
 }
 
 /**
