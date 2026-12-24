@@ -255,7 +255,17 @@
     for (const m of sulGesto) if (m) send(m);
   }
 
-  const partitoDa = (pagina, firma, valore) => send({ fase: 'partito', pagina, firme: [firma], ...(valore ? { valore } : {}) });
+  const partitoDa = (pagina, firma) => send({ fase: 'partito', pagina, firme: [firma] });
+
+  // Se il testo di quel campo è arrivato al sito lo dice la risposta, che può venire quando il campo o la pagina non ci
+  // sono più: la aspetta il main (testoPartito.js). null se nessun gesto poteva mandarlo, o il testo è cambiato.
+  function attesaDi(el, s, tolto = false) {
+    const i = invii.get(el);
+    const valore = s.voce ? s.voce.valore : s.ultimo;
+    if (!i || !valore || Date.now() - i.da >= PROVA_MS || !intatto(el, i)) return null;
+    return { fase: 'partito', pagina: s.pagina, firme: [s.firma], valore,
+      ...(i.prova ? {} : { attesa: { da: i.da, testo: i.testo, mandato: i.mandato, tolto } }) };
+  }
 
   // Un campo seguito che non c'è più: vero se il suo messaggio è partito da questa pagina. Se il sito l'ha solo
   // ridisegnato si segue quello nuovo, o l'invio da lì lascerebbe il testo sul disco.
