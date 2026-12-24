@@ -179,7 +179,10 @@ test('una che il server non accetta non sparisce: il riquadro torna col testo e 
   await bacheca.evaluate(() => window.SN_FEEDBACK_UI.open());
   await bacheca.locator('.sn-fb-text').fill('Un testo che il server rifiuta');
   await bacheca.locator('.sn-fb-send').click();
-  await expect(righe(bacheca).first().locator('.bd-mia-stato')).toHaveText('non partita', { timeout: 20_000 });
+  await expect(bacheca.locator('.sn-fb-status')).toContainText('il testo è troppo lungo', { timeout: 20_000 });
+  await expect(bacheca.locator('.sn-fb-text')).toHaveValue('Un testo che il server rifiuta');
+  await expect(righe(bacheca), 'non resta una riga che dice «in partenza»').toHaveCount(0);
+  await bacheca.screenshot({ path: 'tests/.shots/invio-rifiutato.png' });
   expect(invii(), 'un no del server non si ritenta').toHaveLength(1);
   expect(await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
 });
