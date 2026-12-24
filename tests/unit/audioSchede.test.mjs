@@ -76,6 +76,65 @@ test('il sito che rimette il suo volume non vince, l\'utente che muove il cursor
   assert.equal(el.volume, 0.9, 'dopo un po\' di tentativi non è più una gara');
 });
 
+const quiete = () => new Promise((r) => setTimeout(r, 8));
+test('una dissolvenza non è una scelta: alla pausa la riga tiene il volume scelto, alla ripresa il lettore ci torna', async () => {
+  const s = scheda();
+  const el = lettore({ volume: 0.8 });
+  await s.parte(el);
+  await Schede.regola('scheda:t1', { livello: 30 });
+  const sfuma = async (da, a) => { for (let i = 1; i <= 10; i += 1) { s.orologio.t += 30; el.volume = da + (a - da) * i / 10; } };
+  s.orologio.t += 5000;
+  s.pagina.dispatchEvent(evento('pointerdown', { isTrusted: true, clientX: 50, clientY: 50 }));
+  // Un clic che trema non tira una leva.
+  s.pagina.dispatchEvent(evento('pointermove', { isTrusted: true, clientX: 52, clientY: 51 }));
+  s.pagina.dispatchEvent(evento('pointerup', { isTrusted: true }));
+  await sfuma(0.3, 0);
+  el.paused = true;
+  await quiete();
+  assert.equal(Schede.elenco()[0].volume, 30);
+  // Una breve, tutta entro il tempo di un gesto.
+  s.pagina.dispatchEvent(evento('pointerdown', { isTrusted: true, clientX: 50, clientY: 50 }));
+  s.pagina.dispatchEvent(evento('pointerup', { isTrusted: true }));
+  el.volume = 0.1; el.volume = 0;
+  await quiete();
+  assert.equal(Schede.elenco()[0].volume, 30);
+
+  el.paused = false;
+  await s.parte(el);
+  await sfuma(0, 0.8);
+  assert.ok(el.volume <= 0.3 + 1e-9 || el.volume === 0.8);
+  await quiete();
+  assert.equal(el.volume, 0.3);
+  assert.equal(Schede.elenco()[0].volume, 30);
+});
+
+test('il volume mosso dall\'utente nel sito vince anche col lettore in pausa e dopo un\'animazione', async () => {
+  const s = scheda();
+  const el = lettore({ volume: 0.8 });
+  await s.parte(el);
+  await Schede.regola('scheda:t1', { livello: 30 });
+  const nodo = (a) => ({ getAttribute: (k) => a[k] || null });
+  const preme = (a) => {
+    s.orologio.t += 5000;
+    s.pagina.dispatchEvent(evento('pointerdown', { isTrusted: true, clientX: 0, clientY: 0, composedPath: () => [nodo(a)] }));
+    s.pagina.dispatchEvent(evento('pointerup', { isTrusted: true }));
+  };
+  el.paused = true;
+  preme({ type: 'range' });
+  el.volume = 0.5;
+  await quiete();
+  assert.equal(Schede.elenco()[0].volume, 50);
+  el.paused = false;
+  await s.parte(el);
+  assert.equal(el.volume, 0.5);
+  // Il tasto del muto che scende sfumando.
+  preme({ 'aria-label': 'Mute (m)' });
+  for (const v of [0.4, 0.3, 0.2, 0.1, 0]) { s.orologio.t += 100; el.volume = v; }
+  await quiete();
+  assert.equal(Schede.elenco()[0].volume, 0);
+  assert.equal(el.volume, 0);
+});
+
 test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li legge; l\'uscita che non c\'è si dice', async () => {
   const uscite = [{ kind: 'audiooutput', deviceId: 'default', label: 'Cuffie (Sony)' }, { kind: 'audiooutput', deviceId: 'abc', label: 'Cuffie (Sony) (054c:0ce6)' }];
   const s = scheda({ uscite });
