@@ -219,8 +219,9 @@ function scarta(motivo, v = viva) {
   });
   if (!v.attesa) return;
   // Il clic c'è già stato: la pagina si carica nella scheda come sempre, a meno che l'utente sia andato altrove.
-  if (motivo !== 'via' && vivo(v.da) && v.tab.view.webContents === v.da) {
-    v.da.executeJavaScript(`location.href = ${JSON.stringify(v.url)}`, true).catch(() => {});
+  const wc = v.da;
+  if (motivo !== 'via' && vivo(wc) && v.tab.view.webContents === wc) {
+    wc.executeJavaScript(`location.href = ${JSON.stringify(v.url)}`, false).catch(() => {});
   } else { v.tab.loading = false; v.tm._broadcast(); }
 }
 
