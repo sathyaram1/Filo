@@ -317,7 +317,9 @@ export function esitoRiallineamento(confronto, motivo) {
   const { giro, codice, proveRosse } = regola(confronto.file, { conflitti, motivo });
   const elenco = (l) => `${l.slice(0, 5).join(', ')}${l.length > 5 ? ', …' : ''}`;
   const toccati = [...new Set([...confronto.file, ...conflitti])];
-  const righe = [proveRosse
+  const righe = [proveRosse && giro === 'nessuno'
+    ? 'Riallineamento per prove rosse senza niente di cambiato nel lavoro: non serve un giro nuovo di verifica, le prove le rilancia il cancello e, se restano rosse, vanno al correttore.'
+    : proveRosse
     ? 'Riallineamento per prove rosse: serve la verifica, che le rilancia e ne fa un rilievo per il correttore del giro dopo.'
     : giro === 'nessuno'
       ? `Riallineamento pulito${toccati.length ? ` (toccati solo file di servizio: ${elenco(toccati)})` : ''}: per la regola non serve un giro nuovo di verifica, bastano le prove del server.`
