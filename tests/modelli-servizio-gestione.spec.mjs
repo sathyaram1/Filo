@@ -14,7 +14,7 @@ const MODELLI = {
   judgeRegistry: { a: { provider: 'openrouter', model: 'acme/aperto-1' }, b: { provider: 'openrouter', model: 'acme/aperto-2' }, c: { provider: 'openrouter', model: 'acme/aperto-3' }, d: { provider: 'openrouter', model: 'anthropic/claude-haiku-4.5' }, e: { provider: 'openrouter', model: 'acme/aperto-4' } },
   openrouterKeyPresent: true, judgeTimeoutMs: 60000,
 };
-const SERVIZI = ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgePriority', 'summary', 'sanitizer'];
+const SERVIZI = ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'summary', 'sanitizer'];
 
 async function apri(app, openTab) {
   const page = await openTab(URL);
