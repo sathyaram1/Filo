@@ -391,6 +391,32 @@ test('una correzione fatta mentre il riordino lavora resta, anche su una riga ch
   expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegano da tre anni\nAma le spezie' });
 });
 
+// #3202 — la pagina si ridisegna un attimo dopo il riordino: la × premuta in quell'attimo diceva «Non c'era più», e la
+// riga restava nel suo argomento nuovo.
+test('la × premuta su una riga che il riordino ha appena spostato la toglie, e «Rimetti» la riporta nel suo argomento', async ({ app, shell, openTab }) => {
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await configura(app);
+  await app.evaluate(() => {
+    globalThis.__q_riordino = { sposta: [{ riga: 'R1', argomento: 'Cibo' }] };
+    return globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'È vegetariano' });
+  });
+  const page = await openTab(QUADERNO);
+  await expect(page.locator('.qd-gruppo[data-gruppo="m:PREFERENZE"]').locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 8_000 });
+  // Nello stesso passo della risposta: la pagina mostra ancora la riga dov'era.
+  const eraAncoraLi = await page.evaluate(async () => {
+    await chrome.runtime.sendMessage({ type: 'filo_compact_memory' });
+    const via = document.querySelector('.qd-gruppo[data-gruppo="m:PREFERENZE"] .qd-via');
+    if (via) via.click();
+    return !!via;
+  });
+  expect(eraAncoraLi).toBe(true);
+  await expect(page.locator('#esito')).toContainText('Tolta');
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: '' });
+  await page.locator('#esito button', { hasText: 'Rimetti' }).click();
+  await expect(page.locator('.qd-gruppo[data-gruppo="m:Cibo"]').locator(riga(page, 'È vegetariano'))).toHaveCount(1, { timeout: 5_000 });
+  expect(await memoria(app)).toMatchObject({ PREFERENZE: '', Cibo: 'È vegetariano' });
+});
+
 test('una riga corretta nel testo di un\'altra diventa una riga sola, e togliendola se ne va', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await app.evaluate(() => globalThis.SN_FILO_MEMORY.setMemory({ PROFILO: '', PREFERENZE: 'Ama il tè\nAma il caffè' }));
