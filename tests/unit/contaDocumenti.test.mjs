@@ -62,7 +62,7 @@ function risposta(status, corpo) {
   return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(testo), text: async () => testo };
 }
 
-function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [] } = {}) {
+function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [], contatore = 2899 } = {}) {
   const docs = relativi.map((n) => `${RADICE}/${n}`).sort(perNomeFirestore);
   const richieste = [];
   const fetchImpl = async (url, init = {}) => {
