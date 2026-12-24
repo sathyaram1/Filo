@@ -1065,7 +1065,7 @@
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
     const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), lavoroFermo(d),
-      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id), inAttesa.avviso(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
+      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originali.has(d.id), inAttesa.avviso(d.id), inAttesa.voce(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
     if (firma === firmaDettaglio) return;
     firmaDettaglio = firma;
