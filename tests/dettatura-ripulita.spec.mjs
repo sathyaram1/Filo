@@ -41,7 +41,7 @@ async function preparaFinti(app) {
     const sistema = globalThis.SN_CONST.PROMPTS.dettaturaPulitaSistema();
     globalThis.SN_PROVIDERS.completeWithFallback = async ({ attempts, messages }) => {
       const nostra = messages[0] && messages[0].content === sistema;
-      if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)), t: Date.now() });
+      if (nostra) globalThis.__ripulite.push({ modello: attempts[0].model, messaggi: JSON.parse(JSON.stringify(messages)), trascrittaAlle: globalThis.__trascrittaAlle, t: performance.now() });
       // Un fornitore lento che non ascolta nemmeno l'interruzione: non risponde mai.
       if (nostra && globalThis.__lento) return new Promise(() => {});
       return { model: attempts[0].model, provider: attempts[0].provider, usage: {}, text: nostra ? globalThis.__risposta : '', finishReason: 'stop' };
