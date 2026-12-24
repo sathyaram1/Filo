@@ -50,13 +50,39 @@ function hookDiLetturaAttivo(dirHooks) {
   const fs = require('node:fs');
   for (const nome of HOOK_DI_LETTURA) {
     for (const p of fileDiHook(dirHooks, nome)) {
-      try {
-        const st = fs.statSync(p);
-        if (st.isFile() && (process.platform === 'win32' || (st.mode & 0o111))) return true;
-      } catch (_) {}
+      if (hookParte(p)) return true;
     }
   }
   return false;
+}
+function hookParte(p) {
+  try {
+    const st = require('node:fs').statSync(p);
+    return st.isFile() && (process.platform === 'win32' || !!(st.mode & 0o111));
+  } catch (_) { return false; }
+}
+
+// Come gitLanciaIn, per un comando che SCRIVE: git fa partire anche gli altri hook, e qui contano tutti (#3782). Lo
+// chiede solo il costo di una scrittura in un progetto arrivato da fuori.
+function gitLanciaScrivendoIn(dir) {
+  const letto = gitLanciaIn(dir);
+  if (letto) return letto;
+  const programma = require('./programmaIntero').programmaIntero('git');
+  if (!programma) return '';
+  const path = require('node:path');
+  let hooks = '';
+  try {
+    hooks = execFileSync(programma, ['rev-parse', '--git-path', 'hooks'], {
+      cwd: dir, env: ambienteComandi(), encoding: 'utf8', timeout: 5000, windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'],
+    }).replace(/\r?\n$/, '');
+  } catch (e) {
+    // 128: fuori da un repository, dove non c'è un hook da far partire.
+    return e && e.status === 128 ? '' : 'ignoto';
+  }
+  let nomi = [];
+  try { nomi = require('node:fs').readdirSync(path.resolve(dir, hooks)); } catch (e) { return e && e.code === 'ENOENT' ? '' : 'ignoto'; }
+  // I nomi degli hook di git sono lettere e trattini: gli esempi (`.sample`) e un README non partono.
+  return nomi.some((n) => /^[a-z0-9-]+(?:\.exe)?$/i.test(n) && hookParte(path.resolve(dir, hooks, n))) ? 'si' : '';
 }
 
 // Un esito '' resta buono finché nessuno dei file da cui dipende cambia: la sonda lancia git più volte per ogni
