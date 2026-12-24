@@ -575,7 +575,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   const merged = await Storage.updateSettings(partial, scelte);
   if (!daIncognito) {
     const chiave = globalThis.SN_CONST.STORAGE_KEYS.SETTINGS;
-    Disco.seguiNelIncognito(chiave, (v) => Storage.normalizza(Storage.deepMerge(Storage.normalizza(v), senzaRaccolti(partial))));
+    Disco.seguiNelIncognito(chiave, (v) => Storage.conPezzo(v, senzaRaccolti(partial), scelte).daScrivere);
   }
   if (ownKeyBefore !== null && ownKeyBefore !== String(merged?.apiKeys?.openrouter || '').trim()) {
     try { await globalThis.SN_WALLET_MAIN?.ownKeyChanged?.(); } catch (_) {}
