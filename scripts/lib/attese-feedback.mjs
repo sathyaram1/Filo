@@ -127,7 +127,9 @@ export function rispostaAttese(rif, r) {
     const cosa = r.attese.length ? `scriverei «aspetta ${ATT.testoAttese(r.attese)}»` : (tolte ? 'toglierei le attese' : 'non c’è nessuna attesa da togliere');
     return `[dry-run] ${rif}: ${cosa}${r.attese.length && tolte ? ` e toglierei ${una ? "quella" : "quelle"} su ${tolte}, che c’${una ? "era" : "erano"} prima` : ''}${!r.attese.length && tolte ? ` (${tolte})` : ''}, stato invariato`;
   }
-  if (!r.attese.length) return tolte ? `${rif}: non aspetta più niente (${una ? "tolta l’attesa" : "tolte le attese"} su ${tolte}).` : `${rif}: non aspettava niente, e non aspetta niente.`;
+  // Fra due priorità 3 sugli stessi file l'attesa la scrive il server: tolta a mano, la coppia resta sciolta (#3719).
+  const nonTorna = tolte ? ` Il server non ${una ? 'la rimetterà' : 'le rimetterà'}.` : '';
+  if (!r.attese.length) return tolte ? `${rif}: non aspetta più niente (${una ? "tolta l’attesa" : "tolte le attese"} su ${tolte}).${nonTorna}` : `${rif}: non aspettava niente, e non aspetta niente.`;
   const s = (r.pratica && r.pratica.stato) || '';
   let dopo;
   if (!s) dopo = 'Nessuna routine lo prende finché non sono tutti fusi.';
