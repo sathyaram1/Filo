@@ -137,8 +137,11 @@ test('editor', async ({ app, openTab }) => {
 
   await cmd.fill('');
   await appunti(app, c);
+  await cmd.click();
   await cmd.click({ button: 'right' });
-  await menuDi(page).locator('.sn-menu-paste-main', { hasText: 'Incolla' }).click();
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'tests/.shots/1909-7-editor-menu.png' });
+  await menuDi(page).scegli('Incolla');
   await expect(cmd).toHaveValue(c);
   log('incolla dal menu', await chiede(page, cmd));
   await annulla(page);
