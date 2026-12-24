@@ -637,6 +637,7 @@ const ESEGUI = {
   ordina_lista: ordinaLista,
   svuota_chat: svuotaChat,
   carte_mostrate: carteMostrate,
+  apri_ricerca: apriRicerca,
 };
 
 // Un nome che non c'è o degli argomenti illeggibili tornano al modello come esito, così si corregge da solo.
