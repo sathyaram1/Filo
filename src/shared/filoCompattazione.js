@@ -253,8 +253,12 @@
       const testa = `[${FC().quando(m.ts)} · chat ${FC().etichettaChat(m.chat)}]`;
       if (m.riga) { metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts); continue; }
       if (m.role === 'user') {
-        const pre = typeof preambolo === 'function' ? String(preambolo(m) || '').trim() : '';
-        if (pre) metti(pre, k, m.ts);
+        const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
+        const accaduti = String(pre.testo || '').trim();
+        if (accaduti) {
+          metti(accaduti, k, m.ts);
+          if (fontiSospette(pre.fonti || [])) { sospetto = true; sospette.add(k); }
+        }
         const t = FC().daFuoriDi([m]).length ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text);
         metti(`${testa} Utente: ${t}`, k, m.ts);
         continue;
