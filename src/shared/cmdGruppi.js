@@ -735,9 +735,7 @@
           else ignoto = true;
         }
         if (!SPOSTAMENTI.has(programOf(dequote(part)))) continue;
-        const visti = new Map();
-        for (const cc of cands.concat(cands.map((x) => spostati(part, x)))) visti.set(chiaveCwd(cc), cc);
-        cands = [...visti.values()];
+        cands = dopoIlCd(part, cands, soloE);
         if (cands.length > 8) cands = [c, { ...c, cwd: null }];
       }
       return det;
