@@ -272,6 +272,8 @@
     r.allegati.hidden = !n;
     r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : '';
     r.risposta.hidden = !v.risposta;
+    r.ritira.hidden = !siRitira(v);
+    if (r.ritira.hidden) r.esito.hidden = true;
   }
 
   function ordinate() {
