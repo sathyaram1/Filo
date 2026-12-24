@@ -863,12 +863,16 @@
       const ordine = perRadice.get(`${tag}|${tipo}`) || 0;
       perRadice.set(`${tag}|${tipo}`, ordine + 1);
       if (seguiti.has(el) || inAttesa.has(el) || vegliati.has(el)) continue;
-      if (eEditor(el) ? pieno(el) && !idoneo(el) : valoreDi(el) !== '') continue;
+      const piena = !eEditor(el) && valoreDi(el) !== '';
+      if ((piena || (eEditor(el) && pieno(el))) && !idoneo(el)) continue;
       const firma = firmaPigra(el, ordine, pagina);
       if (!firma) continue;
-      presenti.push({ firma, indice: campi.length });
+      (piena ? pieni : presenti).push({ firma, indice: campi.length });
       campi.push(el);
     }
+    const trovati = R.abbina(rimasti, presenti);
+    const conPosto = new Set(trovati.map((f) => f.da));
+    trovati.push(...R.abbina(rimasti.map((x, i) => (conPosto.has(i) ? null : x)), pieni));
     // Solo i campi abbinati passano il controllo intero (segreti, ricerca, aspetto): è il pezzo che costa. Uno nascosto
     // resta fra i rimasti, e torna quando lo si apre.
     const unico = (da) => {
