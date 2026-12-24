@@ -103,6 +103,10 @@ FINE
   ;;
   "list short sinks") printf '51\talsa_output.pci.analog-stereo\tx\n60\tbluez_output.AC_BF_71_00_11_22.1\tx\n' ;;
   "list short sink-inputs") printf '812\t51\t9\n900\t60\t9\n' ;;
+  "list short sources") printf '51\talsa_output.pci.analog-stereo.monitor\tx\n52\talsa_input.pci.analog-stereo\tx\n53\talsa_input.usb-Blue_Yeti.analog-stereo\tx\n' ;;
+  "list short source-outputs") printf '77\t52\t9\n78\t51\t9\n' ;;
+  "set-default-source "*) echo "$2" > "$D/mic" ;;
+  "move-source-output "*) ;;
   "set-sink-input-volume 812 "*) echo "$3" | tr -d % > "$D/v" ;;
   "set-sink-input-mute 812 1") touch "$D/m" ;;
   "set-sink-input-mute 812 0") rm -f "$D/m" ;;
