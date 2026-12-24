@@ -314,8 +314,15 @@
   const INTERPRETI = /(?:^|[;|&(]\s*)\.\s|(?:^|[\s;|&({"'\\/])(?:bash|sh|zsh|dash|ksh|fish|source|eval|python[\d.]*|py|node|deno|bun|ruby|perl|php|awk|make|osascript|powershell|pwsh|cmd|wscript|cscript|mshta|iex|invoke-expression|certutil|bitsadmin)(?:\.exe)?(?=$|[\s"'])/i;
   const PER_LA_CODA = /(?:^|[\s;|&(])git\s[^;|&]*\bpush\b/i;
 
-  // `{ rete, sospetto, percorsi: [assoluti], cartelle, jolly, appunti }`: ciò che il comando nomina. `sospetto` vale per i file
-  // dove è già finito un dato letto: un interprete, il file stesso lanciato, una cartella che si copia altrove.
+  // Un programma di rete lanciato, non una sua omonima dentro un nome (`cat links.txt`).
+  function programmaDiRete(s) {
+    const C = global.SN_CMD_CLASSIFY;
+    if (!C || !C.PROGRAMMI_RETE) return true;
+    return SPEDISCONO.test(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
+  }
+
+  // Ciò che il comando nomina, per chi legge i file che spedirebbe. `sospetto` vale solo per i file dove è già finito un
+  // dato letto: un interprete che li può eseguire, o una cartella che si copia altrove.
   function nominati(comando, perimetro) {
     const P = parti();
     const c = P.contesto(perimetro);
