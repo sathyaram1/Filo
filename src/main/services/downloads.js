@@ -972,9 +972,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     _partitoDavanti: utenteDavanti(),
     // L'indirizzo cliccato, prima dei rimandi: «Riprova» riparte da qui, perché quello finale può essere firmato e scaduto.
     _primo: primo,
-    _quarantena: attesa,
+    _quarantena: attesa || !!trattenuto,
     // Il «(2)» della quarantena non è del file: uscendo, il nome si sceglie di nuovo fra quelli della cartella Download.
-    ...(attesa ? { _nomeChiesto: filename } : {}),
+    ...(attesa || trattenuto ? { _nomeChiesto: filename } : {}),
     _piuFile: perPiuFile,
     ...(perPiuFile ? { _piuFileScheda: schedaDiPagina(webContents) } : {}),
     _scope: scope || '',
