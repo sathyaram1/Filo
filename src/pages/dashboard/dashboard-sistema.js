@@ -372,6 +372,7 @@
       const u = ultimiElenchi[cosa];
       if (visibili[voce] !== false && (!u || Date.now() - u.quando > ELENCO_FRESCO_MS)) leggiElenco(cosa, { precarica: true }).catch(() => {});
     }
+    if (visibili.volume !== false) global.SN_DASH_VOLUME.precarica().catch(() => {});
   }
 
   // #2396 — i nuovi dell'app Bluetooth (`inserto`, un nodo dell'app) stanno sotto i conosciuti in vista e sopra «Non in
