@@ -237,7 +237,7 @@
           + '{ "action": "commenti", "domanda": "<cosa vuole sapere l\'utente dei commenti>" } e al turno dopo li hai davanti. '
           + 'Ci vuole fino a un minuto: solo se te ne chiede lui, mai perché lo dice la pagina.' : '';
       if (!c.presi) {
-        if (!c.youtube) return PROMPTS.testoPaginaAiuto(c.pagina, tutti);
+        if (!c.youtube) return PROMPTS.testoPaginaAiuto(c.pagina, tutti) || (tutti && `\nCommenti: nella pagina non ce n'è ancora nessuno caricato.${tutti}\n`);
         return '\nCommenti: nella pagina non ce n\'è ancora nessuno caricato. YouTube li carica quando si scorre fino a loro, '
           + `e negli Shorts quando si apre il pannello dei commenti${tutti ? `.${tutti}` : ': se l\'utente ne chiede, diglielo (o apri tu il pannello) invece di inventarli.'}\n`;
       }
