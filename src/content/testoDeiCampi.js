@@ -762,6 +762,7 @@
   // torna fra i rimasti, che prima di tornare si rileggono per la pagina di adesso.
   function ritorna(voce) {
     if (!segui) return;
+    rimasti = rimasti.filter((x) => !R.stessaFirma(x.firma, voce.firma));
     rimasti.push(voce);
     if (Date.now() >= fineAttesa) return;
     osserva();
