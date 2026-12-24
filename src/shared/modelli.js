@@ -127,6 +127,7 @@
     [ACTIONS.DECKS_CHAT]: 'Mazzi — ricerca carte',
     [ACTIONS.CHAT_PURA]: 'Chat pura',
     [ACTIONS.SCACCHISSIMI]: 'Scacchissimi — modello del gioco',
+    [ACTIONS.COMMENTI_RIASSUNTO]: 'Riassunto dei commenti',
     [ACTIONS.DECKS_OPINION]: 'Mazzi — parere carta',
     [ACTIONS.DECKS_AUTOTAG]: 'Mazzi — etichette',
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
