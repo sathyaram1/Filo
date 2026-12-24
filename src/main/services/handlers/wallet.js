@@ -423,6 +423,8 @@ module.exports = function register(on, ctx) {
     if (e && e.code === 'identita_rifiutata') {
       return { ok: false, status: 'no_identity', message: 'Il server dei crediti non riconosce questa installazione: riprova fra poco.' };
     }
+    const Man = globalThis.SN_MANUTENZIONE;
+    if (Man && Man.eManutenzione(e)) return { ok: false, status: 'not_reachable', message: Man.FRASE };
     return { ok: false, status: 'not_reachable', message: W.redeemMessage('not_reachable') };
   }
 
