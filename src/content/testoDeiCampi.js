@@ -671,7 +671,28 @@
     } finally { lasciaFuoco(el, f); }
   }
 
-  async function togliNostro(el, nostro) {
+  // Il tratto evidenziato si toglie passando dall'editor, che il testo lo tiene per conto suo: cancellato dalla pagina
+  // tornerebbe, o il sito manderebbe un testo che non si vede. Chi ha preso da sé l'incolla (`modello`) e non prende né
+  // il tasto né la richiesta di cancellare non si tocca: due testi si vedono, una pagina rotta no.
+  async function cancellaScelto(el, modello) {
+    const prima = testoEditor(el);
+    const eventi = [
+      () => new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace', keyCode: 8, which: 8, bubbles: true, cancelable: true, composed: true }),
+      () => new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true, composed: true }),
+    ];
+    for (const evento of eventi) {
+      let preso = false;
+      rimettendo = true;
+      try { preso = !el.dispatchEvent(evento()); } catch (_) {} finally { rimettendo = false; }
+      await pausa(60);
+      if (preso || !el.isConnected || testoEditor(el) !== prima) return;
+    }
+    if (modello) return;
+    rimettendo = true;
+    try { (el.ownerDocument || document).execCommand('delete', false); } catch (_) {} finally { rimettendo = false; }
+  }
+
+  async function togliNostro(el, { nostro, modello }) {
     scrivendo = true;
     const f = prendiFuoco(el);
     const { dal } = f;
