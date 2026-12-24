@@ -67,6 +67,20 @@ test('removeCard rimuove e incrementa; su carta assente non incrementa', () => {
   assert.equal(d3.versione, d2.versione);
 });
 
+test('restoreCard rimette una carta tolta al suo posto con copie e tag; rientrata da sola, resta quella', () => {
+  let d = D.newDeck();
+  for (const [id, qty] of [['a', 1], ['b', 10], ['c', 1]]) d = D.addCard(d, id, { qty }).deck;
+  d = D.addTagToCard(d, 'b', 'terra');
+  d = d.deck || d;
+  const voce = d.carte[1];
+  const senza = D.removeCard(d, 'b').deck;
+  const { deck, restored } = D.restoreCard(senza, voce, 1);
+  assert.equal(restored, true);
+  assert.deepEqual(deck.carte, d.carte);
+  assert.equal(D.restoreCard(deck, voce, 0).restored, false);
+  assert.equal(D.restoreCard(senza, null, 0).restored, false);
+});
+
 // ── importCards (§11): merge bulk usato dall'import testuale/chat ───────────
 
 test('importCards: carte nuove si aggiungono con tags vuoti', () => {
