@@ -624,6 +624,7 @@
       case 'handle_taken': return { ok: false, text: 'Questo nome utente è già in uso.' };
       case 'already_verified': return { ok: false, text: 'Il tuo account è già verificato.' };
       case 'not_signed_in': return { ok: false, text: 'Accedi prima di verificare il tuo account.' };
+      case 'manutenzione': return { ok: false, text: String(errore) };
       case 'error':
       default: return { ok: false, text: 'Canale non ancora attivo. Riprova più tardi.' };
     }
