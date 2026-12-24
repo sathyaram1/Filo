@@ -202,14 +202,21 @@ async function misuraOra(c) {
   const dopo = await leggiTutto(c);
   ultima = dopo;
   const n = nuclei();
-  const escludi = new Set(dopo.filo.processi.map((p) => p.pid));
+  const escludi = new Set([process.pid, ...dopo.filo.processi.map((p) => p.pid)]);
   const altri = prima.sistema && dopo.sistema ? Sistema.programmi(prima.sistema, dopo.sistema, { nuclei: n, escludi }) : null;
-  const suoi = partiDiFilo(prima.filo, dopo.filo, { nuclei: n, gpu: altri ? altri.gpuEsclusi : 0 });
+  const suoi = partiDiFilo(prima.filo, dopo.filo, { nuclei: n, gpu: altri ? altri.filo.gpu : 0 });
+  if (altri) {
+    // Quello che Filo ha lanciato (la misura stessa, un comando del suo terminale) consuma per lui.
+    suoi.filo.cpu += altri.filo.cpu;
+    suoi.filo.memoriaMB += altri.filo.memoriaMB;
+    await occhiata;
+    for (const p of altri.programmi) if (p.chiudi) uso.lega(p.chiave, p.finestre, p.nato);
+  }
   const voci = B.ripartisci({
     programmi: altri ? altri.programmi : [], schede: suoi.schede, filo: suoi.filo,
     luminosita: dopo.sistema ? dopo.sistema.luminosita : null,
   });
-  consumi = { alle: adesso(), voci, parziale: !altri };
+  consumi = { alle: adesso(), voci, parziale: !altri, conLuce: typeof c.luminosita === 'function' };
   return consumi;
 }
 
