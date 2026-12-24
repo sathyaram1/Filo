@@ -2243,10 +2243,12 @@
     getPublic,
     publishPublicCard,
     unpublishPublicCard,
-    ensureSeqCounter,
-    nextSeq,
-    maxSeq,
-    maxSeqProvato,
+    ensureSeqCounter: (...a) => contatore().ensureSeqCounter(...a),
+    nextSeq: (...a) => contatore().nextSeq(...a),
+    maxSeq: (...a) => contatore().maxSeq(...a),
+    maxSeqProvato: (...a) => contatore().maxSeqProvato(...a),
+    maxSeqVero: (...a) => contatore().maxSeqVero(...a),
+    isRifiutato: (e) => !!(e && e.rifiutato),
     // Tetto del caricamento e resa onesta dei conteggi che ne derivano (#495).
     LIST_PAGE_SIZE,
     // La proiezione degli elenchi e il suo complemento: chi elenca chiede
