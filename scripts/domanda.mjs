@@ -222,6 +222,19 @@ function argomentiDelloSmistamento(resto) {
     if (D.numeroDi(out.principio) === null) return { errore: `--principio vuole la domanda chiusa da cui viene il principio, nella forma D-12.` };
     out.principio = out.principio.trim();
   }
+  if (op === 'guasto') {
+    const numero = (v) => globalThis.SN_FB_ATTESE.normalizzaNumero(v);
+    if (sceltoGia) {
+      if (!numero(out.di)) return { errore: '--di vuole il numero di uno dei feedback recenti, nella forma 3699 o 3699.2.' };
+      if (out.visti !== undefined) return { errore: '--di e --visti non vanno insieme: --di se quel feedback copre la causa, --visti se non la copre nessuno.' };
+      out.di = numero(out.di);
+    }
+    if (out.visti !== undefined) {
+      const visti = String(out.visti).split(/[\s,]+/).filter(Boolean).map(numero);
+      if (!visti.length || visti.some((n) => !n)) return { errore: '--visti vuole i numeri dei feedback recenti già guardati, separati da virgole: 3699,3700.' };
+      out.visti = visti;
+    }
+  }
   if (op === 'doppione') {
     if (D.numeroDi(out.di) === null) return { errore: '--di vuole la domanda ancora viva che chiede la stessa scelta, nella forma D-12.' };
     out.di = out.di.trim();
