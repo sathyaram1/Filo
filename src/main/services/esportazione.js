@@ -54,8 +54,27 @@ async function esportaInUnFile({ win, chiavi = false } = {}) {
 
 // Dati che non stanno in un archivio solo, o in memoria: chi esporta o importa lo sa per nome, non come guasto qualunque.
 function troppoGrande(e) {
-  return !!e && (e instanceof RangeError || ['zip_too_big', 'zip64_unsupported'].includes(e.message)
-    || ['ERR_FS_FILE_TOO_LARGE', 'ERR_STRING_TOO_LONG', 'ERR_BUFFER_TOO_LARGE', 'ENOMEM'].includes(e.code));
+  if (!e) return false;
+  return ['zip_too_big', 'zip64_unsupported'].includes(e.message)
+    || ['ERR_STRING_TOO_LONG', 'ERR_BUFFER_TOO_LARGE', 'ERR_MEMORY_ALLOCATION_FAILED', 'ENOMEM'].includes(e.code)
+    || (e instanceof RangeError && /invalid (string|array buffer|typed array) length|allocation failed|"size"/i.test(e.message));
+}
+
+// `readFile` si ferma a 2 GB, meno di quanto un'esportazione può pesare: chi esporta deve poter rimettere dentro.
+async function leggiArchivio(percorso) {
+  const fh = await require('node:fs/promises').open(percorso, 'r');
+  try {
+    const { size } = await fh.stat();
+    if (size > ZIP_BYTE_MAX) throw new Error('zip_too_big');
+    const buf = Buffer.allocUnsafe(size);
+    let letti = 0;
+    while (letti < size) {
+      const { bytesRead } = await fh.read(buf, letti, Math.min(PASSO_LETTURA, size - letti), letti);
+      if (!bytesRead) break;
+      letti += bytesRead;
+    }
+    return buf.subarray(0, letti);
+  } finally { await fh.close(); }
 }
 
 // L'importazione chiesta a parole apre la pagina Sicurezza sulla scelta del file: da lì è la strada del pulsante.
