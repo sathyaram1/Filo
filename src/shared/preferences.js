@@ -375,8 +375,19 @@
   }
 
   // La partenza che vale adesso: quella dell'owner, o quella del codice (#3072).
-  const partenzaDi = (percorso) => (global.SN_PARTENZE ? global.SN_PARTENZE.valore(percorso)
-    : percorso.split('.').reduce((o, k) => (o ? o[k] : undefined), global.SN_CONST.DEFAULT_SETTINGS));
+  const delCodice = (percorso) => percorso.split('.').reduce((o, k) => (o ? o[k] : undefined), global.SN_CONST.DEFAULT_SETTINGS);
+  const partenzaDi = (percorso) => (global.SN_PARTENZE ? global.SN_PARTENZE.valore(percorso) : delCodice(percorso));
+  // Il solo modo in cui un setter torna di serie: chi applica legge `partenza`, i percorsi che tornano a seguirla.
+  function ritorno(percorsi, label) {
+    const E = global.SN_ELENCO_IMPOSTAZIONI;
+    const detta = (p) => (E ? `${E.nome(p)} → ${E.leggibile(p, partenzaDi(p))}` : p);
+    const partial = {};
+    for (const p of percorsi) {
+      const seg = p.split('.');
+      seg.reduce((o, k, i) => (i === seg.length - 1 ? (o[k] = partenzaDi(p)) : (o[k] = o[k] || {})), partial);
+    }
+    return { partial, label: label || `${percorsi.map(detta).join(', ')}, la partenza`, partenza: [...percorsi] };
+  }
 
   function nidifica(percorso, valore) {
     const seg = String(percorso).split('.');
