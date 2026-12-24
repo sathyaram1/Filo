@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { dove, nomeNorm, nomeCorto, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeDi,
+  const { dove, nomeNorm, argomenti, graffe, programOf, dequote, puoEssere, stileDi, dopoIlCd, atterraggi, POSANO, nomeDi,
     MOTIVI, PORTE, LANCIATORI } = P;
   const M = P.MOTIVI_COSTO;
 
