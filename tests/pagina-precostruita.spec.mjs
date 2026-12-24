@@ -241,7 +241,7 @@ test('nelle Preferenze si sceglie fra la spina, «niente attesa» e mai; senza i
   await scelta.selectOption({ label: await scelta.locator('option', { hasText: 'Niente attesa' }).textContent() });
   await expect.poll(salvata, { timeout: 10_000 }).toEqual({ visibili: true, paginaPronta: 'sempre' });
   // Cambiata altrove (la chat), la pagina aperta la mostra.
-  await app.evaluate(async () => { await globalThis.SN_STORAGE.updateSettings({ precarico: { paginaPronta: 'mai' } }); });
+  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'pagina già aperta sotto il mouse', valore: 'mai' }, { sender: null }));
   await expect(scelta).toHaveValue('mai');
   await casella.uncheck();
   await expect(scelta).toBeHidden();
