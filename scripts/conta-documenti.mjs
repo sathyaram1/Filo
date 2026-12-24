@@ -262,7 +262,7 @@ export function righeElenco(conto, { dettaglio = false } = {}) {
   return righe;
 }
 
-const numero = (n) => (Number.isInteger(n) ? `#${n}` : '–');
+export const numero = (n) => (Number.isInteger(n) ? `#${n}` : '–');
 
 const somma = (raccolte) => Object.values(raccolte || {}).reduce((s, n) => s + n, 0);
 
