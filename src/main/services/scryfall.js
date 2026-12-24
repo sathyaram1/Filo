@@ -280,7 +280,7 @@
   }
 
   global.SN_SCRYFALL = {
-    search, named, card, cards, symbols, prints, remember: cacheCards, isTimeout,
+    search, named, card, cards, cardsOfSearch, symbols, prints, remember: cacheCards, isTimeout,
     PRICE_TTL_MS, REQUEST_TIMEOUT_MS, _setFetch, _setTimeoutMs,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
