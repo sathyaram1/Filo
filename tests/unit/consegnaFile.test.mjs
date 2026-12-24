@@ -66,6 +66,22 @@ test('tanti pezzi corti che sommati sforano escono in gruppo, come JSON intero',
   assert.match(p.decisioni, /di JSON/);
 });
 
+test('#3506: un gruppo in file non ha rientri, ha una voce per riga e resta lo stesso JSON', () => {
+  const voci = Array.from({ length: 200 }, (_, i) => ({ numero: String(i), dati: { a: [1, 2], b: null } }));
+  const gruppo = { voci, vuoto: {}, niente: [], accenti: 'àè "x"\nriga' };
+  const p = scaricaPayload({ gruppo }, { root: ROOT, base: BASE, max: 500 });
+  const testo = readFileSync(p.fileEsterni.gruppo, 'utf8');
+  assert.deepEqual(JSON.parse(testo), gruppo);
+  assert.ok(!/^\s+/m.test(testo) && !/": /.test(testo), 'nessun rientro');
+  assert.ok(testo.split('\n').includes('{"numero":"7","dati":{"a":[1,2],"b":null}},'), 'una voce per riga');
+  assert.ok(testo.split('\n').every((r) => r.length < 2000), 'nessuna riga che la lettura taglierebbe');
+  assert.ok(testo.length < JSON.stringify(gruppo).length + 220, 'costa solo gli a capo');
+  const { fascicolo } = conservaConsegna({ root: ROOT, base: BASE, istruzioni: 'r', payload: { gruppo } });
+  const intero = readFileSync(fascicolo, 'utf8');
+  assert.deepEqual(JSON.parse(intero), { gruppo });
+  assert.ok(!/^ +/m.test(intero), 'nemmeno il fascicolo');
+});
+
 test('con `misura` conta la stampa intera: un testo fisso accanto al payload riduce lo spazio', () => {
   const fisso = 'istruzioni '.repeat(2000);
   const entrata = { feedback: { text: 'x'.repeat(6000) } };
