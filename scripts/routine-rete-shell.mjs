@@ -463,7 +463,10 @@ class Lettore {
     this.i += m[0].length;
   }
 
-  /** Salta `((…))` se è un conto; falso, senza muoversi, se non lo è di sicuro. */
+  /**
+   * Salta `((…))` se è un conto; falso, senza muoversi, se sono due sottoshell. Con virgolette dentro lancia: in un conto
+   * bash esegue le sostituzioni anche fra apici, e lì sembrerebbero testo.
+   */
   aritmetica(apre) {
     const { s } = this;
     let aperte = 0;
