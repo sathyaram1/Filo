@@ -286,10 +286,12 @@
   }
 
   // Alla home in vista, prima del clic: la prima lettura è quella lenta (il lettore compila i suoi pezzi).
+  const fresco = () => !!ultimo && performance.now() - ultimo.t < FRESCO_MS;
   async function precarica() {
-    if (aperta || (ultimo && Date.now() - ultimo.quando < FRESCO_MS)) return;
+    if (aperta || fresco()) return;
+    const t = performance.now();
     const r = await comanda({ elenca: true });
-    if (r.ok && r.audio && !aperta) ultimo = { ...r, quando: Date.now() };
+    if (r.ok && r.audio && !aperta) ultimo = { ...r, t };
   }
 
   function mostraAvviso(r) {
