@@ -1014,8 +1014,6 @@
     security_visite_oggi: 'Cancella oggi',
     security_visite_tutto: 'Cancella tutto',
     security_visite_confirm_title: 'Cancellare le pagine visitate?',
-    // %1 = "le N pagine visitate e la scheda chiusa" (#866.1), %2 = "nell’ultima ora" / "oggi" / "da sempre"
-    security_visite_confirm_text: 'Filo dimentica %1 %2. Le chat restano.',
     security_visite_confirm_ok: 'Cancella',
     security_visite_nessuna: 'Nessuna pagina da cancellare',
     security_visite_fail: 'Cancellazione non riuscita',
