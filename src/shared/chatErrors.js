@@ -210,7 +210,7 @@
   const GUASTO_DEL_FILE = `(?:${STATO_DEL_FILE}|dimensions?\\b|resolution|pixels?\\b|\\d\\s?mb\\b|\\bformats?\\b|image/\\w|media[ _]type|\\bmime|\\b(?:${FORMATI_IMMAGINE})\\b|animated|base64`
     + '|(?:can ?not|can[\'’]t|could ?n[o\'’]t|unable to|failed to|error) (?:be )?(?:process|handl|read|open|load|pars|download|fetch|identif|recogni[sz])|failed)';
   // «Non valido» prima del file vale solo se parla di lui: oltre una pausa («Invalid request: …») è di un'altra cosa.
-  const NON_VALIDO = '(?:\\binvalid\\b|not (?:a )?valid\\b)';
+  const NON_VALIDO = '(?:\\binvalid\\b|not (?:represent )?(?:a )?valid\\b)';
   // Il formato per esteso nomina da sé il file e la causa.
   const FORMATO_NOMINATO = `(?<![\\w/.-])(?:image|audio|video)/(?!(?:${TIPO.slice(1, -1)}|text)\\b)[a-z]|unsupported (?:input )?(?:image|audio|video)(?: file)?[ _]types?\\b`;
   const FILE_RIFIUTATO_RE = new RegExp(`${FILE}[^{}]{0,80}?(?:${GUASTO_DEL_FILE}|${NON_VALIDO})|${GUASTO_DEL_FILE}[^{}]{0,80}?${FILE}`
