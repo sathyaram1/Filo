@@ -560,7 +560,7 @@
     const opt = creaOpzione('', (o) => esegui(o, { cosa: 'bluetooth', dispositivo: v.nome, indirizzo: v.indirizzo, collega: !collegato }, () => caricaElenco(questo)), 'dash-sis-disp');
     const ico = document.createElement('span');
     ico.className = 'dash-sis-disp-icona';
-    ico.innerHTML = iconaDispositivo(v);
+    ico.innerHTML = P().iconaDispositivo(v);
     const testo = document.createElement('span');
     testo.className = 'dash-sis-disp-testo';
     const n = document.createElement('span');
