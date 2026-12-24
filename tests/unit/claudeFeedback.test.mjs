@@ -510,7 +510,7 @@ test('#914 la create admin porta priorità cifrata e priorityManual; un invio se
   assert.deepEqual([corpi.length, admin.auth, ing.ricevuti.length], [1, true, 1], 'una create dell’owner e un invio alla funzione');
   assert.match(admin.body.fields.priority.stringValue, /^FENC1:/, 'cifrata: il documento è pubblico');
   assert.equal(admin.body.fields.priorityManual.booleanValue, true);
-  assert.equal('priority' in anonimo.body.fields, false, 'il create anonimo non la ammette');
+  assert.equal('priority' in ing.ricevuti[0], false, 'la funzione non la ammette');
 });
 
 test('#1211 un biglietto con una lettura esterna annotata solo in locale non firma il feedback: il server lo crederebbe pulito', async () => {
