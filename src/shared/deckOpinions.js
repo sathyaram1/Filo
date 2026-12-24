@@ -305,5 +305,6 @@
     searchFilterNote,
     searchCapNote,
     searchEmptyNote,
+    searchDiscardNote,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
