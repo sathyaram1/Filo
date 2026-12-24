@@ -1556,6 +1556,20 @@
         return ora.length ? [...fatta, ...ora] : (built.valore ? fatta : fatta[0]);
       },
     },
+    // #3072 — arriva a tutti gli utenti: chiede sempre, a ogni livello. `_partenze` lo scrive il main (azioni/partenze.js).
+    PARTENZA_PER_TUTTI: {
+      costo: 3,
+      campo: null,
+      perimetro: () => false,
+      perchePerimetro: 'Cambia Filo per tutti: te lo chiedo sempre.',
+      describe: (a) => {
+        const voci = a && Array.isArray(a._partenze) ? a._partenze : [];
+        if (!voci.length) return 'Cambiare la partenza di un\'impostazione per tutti';
+        return `Cambiare per tutti gli utenti: ${voci.map((v) => `${v.nome}, da ${v.daDetto} a ${v.aDetto}`).join('; ')}.`
+          + '\n\nLa prende chi non ha scelto un valore suo. Si annulla in Gestione, Altre impostazioni.';
+      },
+      describeDone: (a) => `Partenza cambiata per tutti: ${(a && a._output && a._output.etichetta) || 'fatto'}`,
+    },
     IMPOSTA_ESTETICA: {
       // Cambio di un token estetico (colore, font, raggio, opacità) su richiesta
       // in chat (#146.4). Reversibile → costo 1: si applica subito, e nella
