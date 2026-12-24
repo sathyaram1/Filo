@@ -13,7 +13,7 @@
     'archived', 'attack_confirmed', 'spam_confirmed',
   ];
 
-  const ACTORS = ['owner', 'pipeline', 'routine'];
+  const ACTORS = ['owner', 'pipeline', 'routine', 'mittente'];
 
   // ── Transizioni legali (FEEDBACK-STATES.md §3) ─────────────────────────────
   // from → { to: [attori autorizzati] }. Attori:
