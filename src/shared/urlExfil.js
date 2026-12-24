@@ -986,6 +986,11 @@
     portafoglio: 'la chiave del tuo portafoglio',
     feedback: 'la chiave che apre i feedback cifrati',
   });
+  // La causa precisa, in `fraseUtente`: solo per chi guarda lo schermo di Filo. A un modello o a una pagina confermerebbe
+  // qual è la password (#2776.5). Chi mostra un'uscita fermata la preferisce a `frase`.
+  const CAUSE_PER_LUTENTE = Object.freeze({
+    proxy: 'la password del tuo proxy. Cambiando quella password puoi riprovare',
+  });
   const LETTI = Object.freeze({
     codice: 'un codice letto',
     password: 'una password letta',
