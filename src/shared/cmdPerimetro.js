@@ -469,6 +469,8 @@
       win: !!x.win, maiuscole: !!x.maiuscole, home: null, cwd: null, reti: new Set(reti), shell, sistemaIgnoto: x === SENZA_CONTESTO,
       esiste: typeof x.esiste === 'function' ? x.esiste : null,
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
+      gitLanciaScrivendo: typeof x.gitLanciaScrivendo === 'function' ? x.gitLanciaScrivendo : null,
+      documenti: null,
       // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
       fiducia: {
