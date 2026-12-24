@@ -164,6 +164,22 @@ test('una versione che il listino non conosce per nome lascia la nota, e paga co
   ]) assert.equal(famigliaPrezzo(model).known, true, model);
 });
 
+// #3441.1: Opus 5.6 rileggeva la cache a 0,50 $/M, la tariffa di Opus 5.
+test('i modelli del listino di dicembre 2026 hanno ingresso, uscita e lettura della cache loro, senza nota', async () => {
+  const uso = (campo) => ({ input_tokens: 0, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 0, [campo]: 1000000 });
+  for (const [model, ingresso, uscita, lettura] of [
+    ['claude-opus-5-6', 4, 20, 0.2], ['claude-opus-5-6[1m]', 4, 20, 0.2], ['us.anthropic.claude-opus-5-6-v1:0', 4, 20, 0.2],
+    ['claude-sonnet-5-6', 2, 10, 0.1], ['claude-sonnet-5-5', 2, 10, 0.1], ['claude-sonnet-5', 2, 10, 0.2],
+    ['claude-fable-5-2', 8, 40, 0.2], ['claude-mythos-5-2', 8, 40, 0.2], ['claude-fable-5-1', 10, 50, 0.25],
+  ]) {
+    for (const [campo, atteso] of [['input_tokens', ingresso], ['output_tokens', uscita], ['cache_read_input_tokens', lettura]]) {
+      const rep = await analizzaRighe([assistant('d', model, uso(campo), [], T('00:00'))]);
+      assert.equal(rep.costUsd, atteso, `${model} ${campo}`);
+      assert.deepEqual(rep.notes, [], model);
+    }
+  }
+});
+
 // #883: un turno veloce contato a tariffa normale faceva dire al rapporto la metà del costo vero.
 const UN_MILIONE = (speed) => ({
   input_tokens: 1e6, cache_creation_input_tokens: 2e6,
