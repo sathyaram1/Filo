@@ -1,5 +1,5 @@
 // La cassaforte (#1762) vista dalle prove: riempirla dal main, guardare la proposta sotto il campo, premere un tasto vero.
-import { aspettaFinestra } from '../fixtures/electron.mjs';
+import { aspettaFinestra, expect } from '../fixtures/electron.mjs';
 import { portachiaviFinto } from './portachiaviFinto.mjs';
 
 /** Come dalle impostazioni dell'utente. */
