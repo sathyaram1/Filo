@@ -93,7 +93,7 @@ test('r1 una scheda aperta da prima, trascinata fra le app della home: il suo ti
   await attiva(shell, (await schede(shell)).find((t) => String(t.url).startsWith('filo://newtab')).id);
   const page = await home(app);
   try {
-    await modelloFinto(app, [{ text: 'Prima.' }, { text: 'Seconda.' }, { text: 'Terza.' }]);
+    await modelloFinto(app, [{ text: 'Prima.' }, { text: 'Seconda.' }]);
     // La prima compattazione si porta via la visita: dopo resta solo il gesto.
     await turno(page, 'ciao', 'Prima.');
     await compatta(app, { memorie: [], risposta: 'Prima.' });
