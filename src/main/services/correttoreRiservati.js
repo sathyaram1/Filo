@@ -603,6 +603,22 @@ function codiciSottoLaDomanda(sopra, campo) {
   } catch (_) { return []; }
 }
 
+// Le parole comuni della risposta a chi chiede una password (D-171): il dizionario le conosce e non hanno maiuscole in
+// mezzo («GattoNero»). null, cioè la regola stretta, senza dizionario o quando la risposta è in una lingua che non è la sua.
+function comuniNella(risposta) {
+  if (!lessico) return null;
+  const parole = new Map();
+  for (const [w] of risposta.matchAll(/\p{L}[\p{L}'’]*/gu)) {
+    const nuda = senzaArticolo(w.replace(/['’]+$/u, ''));
+    const l = w.toLowerCase().replace(/['’]+$/u, '');
+    const liscia = /^\p{Lu}?\p{Ll}*$/u.test(nuda) || /^\p{Lu}+$/u.test(nuda) || nuda.toLowerCase() === nuda;
+    parole.set(l, liscia && (parole.get(l) ?? true) && (nota(l) || lessico.conosce(nuda)));
+  }
+  const lunghe = [...parole].filter(([l]) => senzaArticolo(l).length >= 4);
+  if (lunghe.filter(([, comune]) => !comune).length * 2 > lunghe.length) return null;
+  return (w) => parole.get(w.replace(/['’]+$/u, '')) === true;
+}
+
 // I pezzi contigui del campo (prima, nuovo, dopo), oscurati sul campo intero: la parola che presenta una password, o
 // metà di un numero di carta, può stare in un pezzo diverso dal valore, o fuori dai pezzi. `campo` e `campoDa` (dove
 // comincia il primo pezzo) li manda la pagina; se non tornano coi pezzi vale il loro testo unito.
