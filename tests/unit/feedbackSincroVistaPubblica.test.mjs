@@ -134,9 +134,8 @@ test('a parità di dati le scritture sono le stesse di una lettura intera', asyn
   assert.equal(conto.contatore.pavimento, 20);
 });
 
-// #923: un create anonimo sceglie il proprio numero, fino a un milione. Il
-// contatore si alza solo fino ai numeri con la prova del mittente; quello
-// anonimo può solo impedirgli di scendere.
+// #923, #1440: prima un anonimo sceglieva il proprio numero, fino a un milione. Il contatore si alza solo fino ai numeri
+// con la prova del mittente; quelli senza prova attaccati agli altri gli impediscono di scendere, uno isolato no.
 test('un numero anonimo enorme non diventa il numero a cui alzare il contatore', async () => {
   const feedbacks = Array.from({ length: 20 }, (_, i) => feedbackChiuso(i + 1, { senderProof: i < 15 ? 'admin' : undefined }));
   feedbacks.push(feedbackChiuso(1000000, { _id: 'falso' }));
