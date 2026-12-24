@@ -101,11 +101,19 @@ function accendi(app, { env = process.env, radice = RADICE } = {}) {
     try { indice = JSON.parse(fs.readFileSync(path.join(cartella, INDICE), 'utf8')); } catch (_) { return false; }
     const unito = path.join(cartella, CODICE);
     const codice = fs.readFileSync(unito, 'utf8');
-    const compilata = path.join(dati, `${indice.impronta}.bin`);
-    const cachedData = leggiCompilata(compilata);
-    const script = new vm.Script(codice, { filename: unito, ...(cachedData ? { cachedData } : {}) });
+    const nome = `${indice.impronta}.bin`;
+    const compilata = path.join(dati, nome);
+    // Prima la sua: quella del pacchetto un altro processore può rifiutarla, e si riproverebbe a ogni avvio.
+    let script = null;
+    for (const f of new Set([compilata, path.join(cartella, nome)])) {
+      const cachedData = leggiCompilata(f);
+      if (!cachedData) continue;
+      const s = new vm.Script(codice, { filename: unito, cachedData });
+      if (!s.cachedDataRejected) { script = s; break; }
+    }
+    const buona = !!script;
+    script ||= new vm.Script(codice, { filename: unito });
     const funzioni = script.runInThisContext();
-    const buona = !!cachedData && !script.cachedDataRejected;
     installa({ funzioni, indice, unito, radice });
     stato = { script: buona ? null : script, compilata, dati, moduli: indice.file.length, buona };
     return true;
@@ -155,15 +163,18 @@ function installa({ funzioni, indice, unito, radice }) {
 /** Ad avvio finito: la copia compilata per la volta dopo, con dentro anche le funzioni già usate. */
 function scrivi() {
   const s = stato;
-  if (!s?.script) return;
+  if (!s) return;
   const { script } = s;
   s.script = null;
   try {
-    const dati = script.createCachedData();
-    const testata = Buffer.alloc(TESTATA);
-    testata.writeUInt32LE(zlib.crc32(dati), 0);
-    fs.mkdirSync(s.dati, { recursive: true });
-    scriviIntero(s.compilata, Buffer.concat([testata, dati]));
+    if (script) {
+      const dati = script.createCachedData();
+      const testata = Buffer.alloc(TESTATA);
+      testata.writeUInt32LE(zlib.crc32(dati), 0);
+      fs.mkdirSync(s.dati, { recursive: true });
+      scriviIntero(s.compilata, Buffer.concat([testata, dati]));
+    }
+    // Anche quando basta quella del pacchetto: le copie delle versioni di prima sono una decina di MB l'una.
     for (const nome of fs.readdirSync(s.dati)) {
       if (nome.endsWith('.bin') && nome !== path.basename(s.compilata)) fs.rmSync(path.join(s.dati, nome), { force: true });
     }

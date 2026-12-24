@@ -508,12 +508,13 @@ function pezziDelResto(ingresso) {
 
 // build.beforePack di electron-builder, che chiama il `default` di questo modulo: scrive dai sorgenti di adesso, sempre
 // uguale a sé stesso (il Mac universale impacchetta due copie che devono coincidere).
-async function beforePack() {
+async function beforePack(contesto) {
   for (const [ingresso, dest] of Object.entries(PACCHETTI)) {
     scrivi(dest, { ingresso, perIlPacchetto: true });
     console.log(`[preload impacchettato] scritto per il pacchetto: ${dest}`);
   }
   console.log(`[codice insieme] scritto per il pacchetto: ${require('./codiceInsieme').perIlPacchetto()} moduli`);
+  await require('../../scripts/compila-codice').perIlPacchetto(contesto);
   console.log(`[script insieme] scritti per il pacchetto: ${require('./fileDiretti').perIlPacchetto()} file`);
 }
 

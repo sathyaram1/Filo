@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
@@ -117,4 +118,39 @@ test('il codice vero di Filo ci sta tutto, e ogni modulo comincia alla riga dich
   for (const [rel, n] of indice.file) assert.ok(righe[n - 1].startsWith(`${JSON.stringify(rel)}:function(`), rel);
   for (const rel of ['src/main/window.js', 'src/main/services/loader.js', 'src/shared/pavimento.js']) assert.ok(indice.file.some((f) => f[0] === rel), rel);
   assert.deepEqual(C.componi().indice, indice, 'due composizioni uguali: il Mac universale impacchetta due copie');
+});
+
+test('la copia compilata che viaggia col pacchetto vale dal primo avvio; una che il motore rifiuta lascia il posto a quella scritta qui', () => {
+  const radice = albero({ 'src/main/main.js': '', 'src/main/a.js': 'exports.v = () => 7;' });
+  try {
+    const pacchetto = join(radice, 'pacchetto');
+    // Come nel pacchetto: il file unito e la copia compilata in una cartella, i dati dell'utente in un'altra.
+    const nelPacchetto = 'app.isPackaged = true; app.getPath = () => path.join(radice, "utente");';
+    const modulo = join(radice, 'C.js');
+    writeFileSync(modulo, readFileSync(MODULO, 'utf8').replace("path.join(RADICE, 'generato', CARTELLA)", JSON.stringify(pacchetto)));
+    const apri = () => JSON.parse(execFileSync(process.execPath, ['-e', `
+      const C = require(${JSON.stringify(modulo)}); const path = require('node:path'); const radice = ${JSON.stringify(radice)};
+      const app = {}; ${nelPacchetto}
+      C.accendi(app, { env: {}, radice });
+      const v = require('node:module').createRequire(path.join(radice, 'src', 'main', 'main.js'))('./a').v();
+      console.log(JSON.stringify({ v, ...C.stato() }));
+      C.scrivi();`], { encoding: 'utf8' }).trim());
+    C.perIlPacchetto({ radice, cartella: pacchetto });
+    const utente = join(radice, 'utente', C.CARTELLA);
+    assert.deepEqual(apri(), { v: 7, moduli: 1, buona: false });
+    const [nome] = readdirSync(utente);
+    cpSync(join(utente, nome), join(pacchetto, nome));
+
+    writeFileSync(join(utente, 'di-prima.bin'), 'x');
+    rmSync(join(utente, nome));
+    assert.equal(apri().buona, true, 'il primo avvio usa quella del pacchetto');
+    assert.deepEqual(readdirSync(utente), [], 'e toglie quelle delle versioni di prima');
+
+    const altroMotore = readFileSync(join(pacchetto, nome));
+    altroMotore.writeUInt32LE(0, 12);
+    altroMotore.writeUInt32LE(crc32(altroMotore.subarray(8)), 0);
+    writeFileSync(join(pacchetto, nome), altroMotore);
+    assert.deepEqual(apri(), { v: 7, moduli: 1, buona: false });
+    assert.equal(apri().buona, true, 'dal secondo avvio vale quella scritta qui');
+  } finally { togliCartella(radice); }
 });
