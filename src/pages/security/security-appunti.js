@@ -283,8 +283,8 @@
 
   // Una voce tolta, o rimessa in vista. Il tasto premuto spento o sparito butta il fuoco sul corpo della pagina: chi
   // usa la tastiera lo ritrova sulla riga dopo, o sullo stesso tasto se non è riuscito.
-  async function cambiaVoce(type, entry, btn, daTastiera) {
-    const toglie = type === MSG.REMOVE_CLIPBOARD_ENTRY;
+  async function cambiaVoce(messaggio, btn, daTastiera) {
+    const toglie = messaggio.type === MSG.REMOVE_CLIPBOARD_ENTRY;
     const indice = righeVive().findIndex((r) => r.contains(btn));
     const avevaFuoco = !!daTastiera && document.activeElement === btn;
     btn.disabled = true;
