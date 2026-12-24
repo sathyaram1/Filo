@@ -142,7 +142,7 @@
   const COPPIA = String.raw`(?:${STRINGA}|[\w-]+)[ \t]*=[ \t]*(?:${STRINGA}|\$\w+(?:\.\w+)*)`;
   const TABELLA = String.raw`@\{\s*(?:${COPPIA}(?:[ \t]*[;\r\n][;\s]*${COPPIA})*)?[;\s]*\}`;
   const INTESTAZIONI = '-he(?:a(?:d(?:e(?:rs?)?)?)?)?(?::|\\s)\\s*';
-  const TESTO_PS = new RegExp(String.raw`(\s(?:${INTESTAZIONI}|-body(?::|\s)\s*))(?:${TABELLA}|${STRINGA})`, 'gi');
+  const TESTO_PS = new RegExp(String.raw`(\s(?:${INTESTAZIONI}|-(?:body|useragent|contenttype)(?::|\s)\s*))(?:${TABELLA}|${STRINGA})`, 'gi');
   const ASSEGNATA = new RegExp(String.raw`(\$(\w+)\s*=\s*)${TABELLA}`, 'g');
   function senzaTabelle(riga) {
     const soloLi = new Map();
