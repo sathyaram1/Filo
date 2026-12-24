@@ -243,3 +243,105 @@ test('l\'anteprima: il testo tagliato sbiadisce dopo un attimo, il resto ha il c
   await menu.icona('share').hover();
   await expect(shell.locator('.link-posto')).toBeHidden();
 });
+
+// Il velo ha il colore che si vede sotto: uno sbagliato farebbe comparire una macchia invece di sbiadire.
+test('l\'anteprima di «Nascondi questo riquadro»: il velo ha il colore sotto il riquadro, anche in un componente e in trasparenza', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, `<!doctype html><html style="color-scheme:dark"><head><title>Scura</title></head><body style="margin:0;padding:40px;font:16px sans-serif">
+    <div id="scheda" style="background:#101820;padding:30px;width:500px"><div id="riquadro" class="banner ads" style="width:300px;height:120px;background:#cde">riquadro</div></div>
+    <div id="ospite" style="background:#101820;padding:20px"></div><p id="nudo">senza fondo</p>
+    <script>ospite.attachShadow({ mode: 'open' }).innerHTML = '<p style="background:rgba(255,255,255,.5)">dentro</p>';</script></body></html>`);
+  const colore = (el, o = '') => nelMondoDiFilo(app, new URL(page.url()).hostname, `SN_PAGE_COLOR.coloreSotto(${el}${o})`);
+  expect(await colore('document.getElementById("ospite").shadowRoot.querySelector("p")')).toBe('#888c90');
+  expect(await colore('document.getElementById("ospite").shadowRoot.querySelector("p")', ', { fuori: true }')).toBe('#101820');
+  expect(await colore('document.getElementById("nudo")'), 'una pagina scura senza fondo non è bianca').toBe('#121212');
+
+  const menu = menuDi(page);
+  await page.locator('#riquadro').click({ button: 'right' });
+  const nascondi = menu.icona('hideBox');
+  await expect(nascondi).toBeAttached();
+  if (!(await nascondi.isVisible())) await menu.piu.click();
+  await nascondi.hover();
+  const velo = menu.locator('.sn-menu-velo[data-sn-effetto="hideBox"]');
+  await expect(velo).toHaveCount(1);
+  expect(await velo.evaluate((v) => v.style.getPropertyValue('--sn-velo').trim())).toBe('#101820');
+  await menu.superficie.screenshot({ path: resolve(SHOTS, 'anteprima-nascondi.png') });
+  await expect(page.locator('#riquadro'), 'guardare non nasconde').toBeVisible();
+});
+
+test('l\'anteprima si spegne in Preferenze e chiedendolo a Filo, e si riaccende', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  const menu = menuDi(page);
+  const segni = menu.locator('.sn-menu-velo, .sn-menu-bersaglio');
+  const guarda = async () => {
+    await davanti(app, page);
+    await page.locator('#vai').click({ button: 'right' });
+    const icona = menu.icona('share');
+    await expect(icona).toBeAttached();
+    if (!(await icona.isVisible())) await menu.piu.click();
+    await icona.hover();
+    await page.waitForTimeout(700);
+    const n = await segni.count();
+    await page.keyboard.press('Escape');
+    await expect(menu.locator('.sn-menu')).toHaveCount(0);
+    return n > 0;
+  };
+  const chiedi = (valore) => app.evaluate((_e, v) => globalThis.__filoHandlers.executeFiloAction(
+    { type: 'IMPOSTA_PREFERENZA', chiave: 'menu_icone_anteprima', valore: v }, { confirmed: true }), valore);
+  expect(await guarda()).toBe(true);
+  expect((await chiedi('spenta')).executed).toBe(true);
+  expect(await guarda()).toBe(false);
+  const pref = await openTab('filo://preferences/preferences.html#sec-menu-icone');
+  const casella = pref.locator('#menuIconeAnteprimaAccesa');
+  await expect(casella).not.toBeChecked();
+  await casella.scrollIntoViewIfNeeded();
+  await pref.screenshot({ path: resolve(SHOTS, 'preferenze-anteprima.png') });
+  await casella.check();
+  await expect.poll(guarda).toBe(true);
+  await davanti(app, pref);
+  await casella.uncheck();
+  await expect.poll(guarda).toBe(false);
+});
+
+test('blocca, sblocca, azzera e rimetti i conti: chiesti a Filo succedono davvero', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  const menu = menuDi(page);
+  const chiedi = (azione) => app.evaluate((_e, a) => globalThis.__filoHandlers.executeFiloAction(a, { confirmed: true }), azione);
+  const fila = async () => {
+    await page.locator('#vai').click({ button: 'right' });
+    await expect(menu.piu).toBeVisible();
+    const v = await inVista(menu);
+    await page.keyboard.press('Escape');
+    await expect(menu.locator('.sn-menu')).toHaveCount(0);
+    return v;
+  };
+  const prima = await fila();
+  const [prossima, ultima] = [prima[0], prima.at(-1)];
+  const usaMolto = (id) => app.evaluate(async (_e, [file, x]) => {
+    const L = process.mainModule.require(file);
+    for (let i = 0; i < 12; i++) await L.usata('link', x);
+    const { sn_icon_usi: u } = await globalThis.chrome.storage.local.get('sn_icon_usi');
+    await globalThis.chrome.storage.local.set({ sn_icon_usi: { ...u, giorno: '2020-01-01' } });
+    await L.usata('link', x);
+  }, [LAYOUT, id]);
+  const conti = () => app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_icon_usi')).sn_icon_usi?.conti || {});
+
+  // Bloccata, l'uso delle altre non la sposta.
+  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: prossima, dove: 'blocca' })).executed).toBe(true);
+  expect((await disposizione(app)).bloccate).toContain(prossima);
+  await usaMolto(ultima);
+  await expect.poll(fila).not.toEqual(prima);
+  expect((await fila())[0]).toBe(prossima);
+  expect((await chiedi({ type: 'SPOSTA_ICONA', icona: prossima, dove: 'sblocca' })).executed).toBe(true);
+  expect((await disposizione(app)).bloccate).not.toContain(prossima);
+
+  const usati = await conti();
+  const conUso = await fila();
+  expect(usati[ultima]).toBeGreaterThan(12);
+  expect((await chiedi({ type: 'PULSANTE_PREFERENZE', pulsante: 'azzera_usi_icone' })).executed).toBe(true);
+  expect(await conti()).toEqual({});
+  await expect.poll(fila).toEqual(prima);
+  expect((await chiedi({ type: 'PULSANTE_PREFERENZE', pulsante: 'rimetti_usi_icone' })).executed).toBe(true);
+  expect(await conti()).toEqual(usati);
+  await expect.poll(fila).not.toEqual(prima);
+  expect(new Set(await fila())).toEqual(new Set(conUso));
+});
