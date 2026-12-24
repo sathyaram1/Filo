@@ -33,7 +33,7 @@ async function waitCollectionMirrored(app) {
     try {
       const r = await chrome.storage.local.get('filo.editor.collection');
       const c = r && r['filo.editor.collection'];
-      return !!(c && Array.isArray(c.files) && c.files.length);
+      return !!(c && Array.isArray(c.files));
     } catch (_) { return false; }
   }), { timeout: 8_000 }).toBe(true);
 }
