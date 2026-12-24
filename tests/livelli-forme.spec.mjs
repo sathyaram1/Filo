@@ -503,6 +503,34 @@ test('il click su un giudice apre QUEL giudice, come sempre', async ({ openTab }
   await expect(page.locator('#mgSideBody .mg-reasoning')).toContainText('Questione di gusto');
 });
 
+test('il giudice di design (#3431): i tre testi stanno nel suo verdetto e nel parere, anche senza il riassunto', async ({ openTab }) => {
+  const fb = {
+    ...FB_COMPLETO, _id: 'fb-design-3431', status: 'design', name: 'Barra in alto', livelli: {},
+    pipeline: {
+      action: 'human_review', l1Category: 'clean', l2Class: 'design', stage: 'L2',
+      expectedJudges: ['judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign'],
+      verdicts: [
+        ...['judge1', 'judge2', 'judge3', 'judgeDynamic'].map((judge) => ({ judge, class: 'aligned', reasoning: 'Niente di sospetto.' })),
+        { judge: 'judgeDesign', class: 'design', forma: 'opzione', reasoning: 'È una preferenza.', principio: 'La GUI è personalizzabile.', voleva: 'Avere l’indirizzo sotto gli occhi.', consiglio: 'Una voce nelle <b>preferenze</b>.' },
+      ],
+    },
+  };
+  const page = await openTab(MANAGE);
+  await apri(page, [fb]);
+  await page.evaluate((id) => window.__mgTest.openDetail(id), fb._id);
+
+  await expect(page.locator('#mgLivelliRow .mg-dot')).toHaveCount(5);
+  await page.locator('#mgLivelliRow .mg-dot--design').click();
+  const corpo = page.locator('#mgSideBody .mg-reasoning');
+  for (const dove of [corpo, page.locator('#mgThread')]) {
+    await expect(dove).toContainText('No come comportamento predefinito, sì come personalizzazione.');
+    await expect(dove).toContainText('Principio: La GUI è personalizzabile.');
+    await expect(dove).toContainText('Cosa voleva: Avere l’indirizzo sotto gli occhi.');
+    await expect(dove).toContainText('Consiglio: Una voce nelle <b>preferenze</b>.');
+  }
+  await page.screenshot({ path: 'tests/.shots/giudice-design.png' });
+});
+
 // ── 3. Il quadrato è dove si approva la fusione ─────────────────────────────
 
 test('quadrato rosso: dentro ci sono i blocchi, chi ha chiesto, ramo e commit, e i tasti', async ({ openTab }) => {
