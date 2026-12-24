@@ -49,7 +49,7 @@ test('classificatore: sporca ogni strumento tranne un elenco chiuso (shell, rice
 
 test('classificatore: un\'abilità o un comando dell\'owner non sporca, quelli di un\'estensione di terzi sì, come leggerne il file (#1867)', () => {
   const richiama = (tool_name, tool_input) => L.motivoLettura({ tool_name, tool_input }, ctxPosix);
-  assert.equal(richiama('Skill', { skill: 'unslop' }), '');
+  assert.equal(richiama('Skill', { skill: 'chiaro' }), '');
   assert.equal(richiama('Skill', { skill: 'apps/web:deploy' }), "Skill da un'estensione (apps/web:deploy)");
   assert.equal(richiama('Skill', { skill: 'posta:leggi', args: 'x' }), "Skill da un'estensione (posta:leggi)");
   assert.equal(richiama('SlashCommand', { command: '/rilascia --subito' }), '');
