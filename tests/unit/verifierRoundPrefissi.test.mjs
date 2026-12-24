@@ -1,0 +1,81 @@
+// Il lettore della critica (src/shared/verifierRound.js), tabella di righe: ogni riga che comincia con un prefisso e
+// una quadra è un rilievo o è respinta, mai riassunto in silenzio (#565, #1733).
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
+require(resolve(ROOT, 'src', 'shared', 'feedbackTransitions.js'));
+require(resolve(ROOT, 'src', 'shared', 'verifierRound.js'));
+const R = globalThis.SN_VERIFIER_ROUND;
+
+const BSN = String.fromCharCode(92) + 'n';
+const PREFISSI = [
+  '', '- ', '* ', '• ', '+ ', '– ', '— ', '1. ', '12) ', '１. ', 'a) ', 'B. ', '(1) ', '(a) ', '# ', '### ', '> ',
+  '> - ', '> > ', '- [ ] ', '- [x] ', '> - [X] ', '1. **', '+ __',
+];
+
+for (const prefisso of PREFISSI) {
+  test(`«${prefisso}[2i] rotto» è un rilievo, dopo un a capo vero e dopo una barra-n`, () => {
+    for (const a of ['\n', BSN]) {
+      const p = R.parseFindings(`Provato il salvataggio.${a}${prefisso}[2i] rotto`);
+      assert.deepEqual(R.unparsedLevelLines(`Provato il salvataggio.${a}${prefisso}[2i] rotto`), []);
+      assert.deepEqual(p.findings.map((f) => [f.level, f.sede, f.text]), [[2, 'i', 'rotto']]);
+      assert.equal(p.summary, 'Provato il salvataggio.');
+    }
+  });
+
+  test(`«${prefisso}[4] rotto» e «${prefisso}[2] rotto» sono respinti`, () => {
+    for (const livello of ['[4]', '[2]', '[4i]', '[2-3]']) {
+      for (const a of ['\n', BSN]) {
+        assert.equal(R.unparsedLevelLines(`Provato.${a}${prefisso}${livello} rotto`).length, 1, livello);
+      }
+    }
+  });
+}
+
+test('cifra e quadre a larghezza piena valgono come le loro ASCII', () => {
+  for (const riga of ['[２i] rotto', '［2i］ rotto', '- ［２i］ rotto', '[２ｉ] rotto']) {
+    assert.deepEqual(R.parseFindings(`Provato.\n${riga}`).findings.map((f) => [f.level, f.sede, f.text]), [[2, 'i', 'rotto']], riga);
+  }
+  assert.equal(R.unparsedLevelLines('Provato.\n[２] rotto').length, 1);
+  assert.deepEqual(R.parseFindings('Provato.\n［e］ altrove').findings.map((f) => f.sede), ['e']);
+  assert.equal(R.normalizeCritique('Provato «１０» e [ｘ].'), 'Provato «１０» e [ｘ].');
+});
+
+test('una barra-n citata nel riassunto non crea un rilievo fantasma: è respinta', () => {
+  for (const testo of [
+    `la regex usa ${BSN}[2i] letterale`,
+    `il lettore vede \`${BSN}[2i]\` come testo`,
+    `Provato il lettore.\nCon a${BSN}[2i] regge.`,
+  ]) {
+    assert.deepEqual(R.parseFindings(testo).findings, [], testo);
+    assert.equal(R.unparsedLevelLines(testo).length, 1, testo);
+    assert.equal(R.normalizeCritique(testo), testo);
+  }
+});
+
+test('normalizzare due volte dà lo stesso testo: client e server la rileggono tutti e due', () => {
+  for (const testo of [`Provato.${BSN}- [２i] rotto${BSN}  passi`, `usa ${BSN}[2i] qui`, `Provato.${BSN}[1i] a${BSN}[2i] b`]) {
+    const una = R.normalizeCritique(testo);
+    assert.equal(R.normalizeCritique(una), una);
+  }
+});
+
+test('nel riassunto un elenco senza livelli resta riassunto', () => {
+  for (const riga of ['- [x] provato il salvataggio', '+ provato', '(1) aperto il menu', '> - tutto regge', '– regge', '(a) il menu']) {
+    assert.deepEqual(R.unparsedLevelLines(`Provato.\n${riga}`), [], riga);
+    assert.equal(R.parseFindings(`Provato.\n${riga}`).findings.length, 0, riga);
+  }
+});
+
+test('una quadra col livello dentro è un rilievo dovunque stia: dopo un\'etichetta breve è respinta', () => {
+  for (const riga of ['Il punto [2]: fatto', 'Rilievo [2i] - rotto', 'Difetto: [2] rotto']) {
+    assert.equal(R.unparsedLevelLines(`Provato.\n${riga}`).length, 1, riga);
+  }
+  assert.deepEqual(R.unparsedLevelLines('Provato.\nRilievo 2: tutto a posto'), []);
+});
