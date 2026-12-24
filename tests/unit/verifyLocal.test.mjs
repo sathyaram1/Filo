@@ -627,7 +627,12 @@ test('CLI: un report di correzione a elenco puntato passa; la critica resta sull
   assert.equal(critica.code, 1, 'cosa accetta il verificatore non cambia');
   assert.match(critica.out, /Argomento non capito/);
   assert.equal(vl(casa, 'critica', LUNGA_FIX).code, 0);
-  const r = vl(casa, 'corretto', '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.');
+  const REPORT = '- Corretto il pulsante che non salvava col titolo vuoto.\n- Lasciato stare il resto, che era già a posto.';
+  const fermo = vl(casa, 'corretto', REPORT);
+  assert.equal(fermo.code, 1, fermo.out);
+  assert.match(fermo.out, /nessun commit nuovo dopo la critica/);
+  _exec('git', ['commit', '-q', '--allow-empty', '-m', 'il pulsante resta com\'è: non è un difetto'], { cwd: casa });
+  const r = vl(casa, 'corretto', REPORT);
   assert.doesNotMatch(r.out, /Argomento non capito/, r.out);
   assert.doesNotMatch(vl(casa, 'status').out, /giro di correzione aperto/, 'la consegna è arrivata');
 });
