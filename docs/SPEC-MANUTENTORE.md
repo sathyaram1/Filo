@@ -169,8 +169,8 @@ giorno. Si accende:
 - a un **battito** ogni due ore al massimo, per guardare biglietti, guasti,
   deploy, suite, domande di processo;
 - a una **sveglia del server** al segnale, senza aspettare il battito: fusioni
-  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
-  morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
+  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main (l'allarme nasce
+  senza priorità, la classe la dà lui, #2513), accensione nata morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
   sveglia (minimo 5 minuti), e il pacemaker la rispetta con un tetto suo,
