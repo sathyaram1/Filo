@@ -54,6 +54,10 @@ import { ATTESA_BLOCCANTE_MAX_S, aspettaNelComando } from './lib/attesa-in-primo
 import { contoMessaggi, rigaBlocchi } from './lib/attese-messaggio.mjs';
 import { RIGA_COSA_MAX, RISULTATO_SPOSTATO, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, testoDi } from './lib/righe-rapporto.mjs';
 export { RISULTATO_SPOSTATO, SEGNO_SPOSTATA, codiceUscita, rigaConSegno, rigaDopo, rigaErrore, rigaPulita, segnoAspetta } from './lib/righe-rapporto.mjs';
+import { LISTINO, NOMI_TARIFFA, valutaUso } from './lib/listino-modelli.mjs';
+export {
+  LISTINO, NOMI_TARIFFA, PREZZI, VELOCE, VELOCE_RIPIEGO, VERSIONI, famigliaPrezzo, scrittureCache, valutaUso, velocitaPrezzo,
+} from './lib/listino-modelli.mjs';
 import { marcatoreWorker } from './lib/dati-worker.mjs';
 import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, modelloForzato } from './lib/orchestratore-cieco.mjs';
 
