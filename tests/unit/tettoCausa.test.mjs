@@ -477,10 +477,12 @@ test('il filtro della ricerca dei mazzi non riprova un lotto che il router rifiu
   globalThis.chrome = { storage: { local: { get: async () => ({}), set: async () => {} } } };
   require('../../src/main/services/deckOpinions.js');
   let chiamate = 0;
-  const r = await globalThis.SN_DECK_OPINIONS_SVC.filterSearch({
-    criterion: 'artefatti', cardIds: ['a'], cards: { a: { id: 'a', name: 'Sol Ring', type_line: 'Artifact', oracle_text: '{T}: Add {C}{C}.' } },
+  const f = globalThis.SN_DECK_OPINIONS_SVC.filterStream({
+    criterion: 'artefatti',
     handleAIRequest: async () => { chiamate += 1; throw Object.assign(new Error('rifiutata'), { code: 'PARAMETRI_HOST', status: 404 }); },
   });
+  f.add([{ id: 'a', name: 'Sol Ring', type_line: 'Artifact', oracle_text: '{T}: Add {C}{C}.' }]);
+  const r = await f.end();
   assert.equal(chiamate, 1);
   assert.equal(r.error.code, 'PARAMETRI_HOST');
 });
