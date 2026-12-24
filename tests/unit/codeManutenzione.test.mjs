@@ -59,6 +59,40 @@ test('una rifiutata non riparte, tiene il testo e sparisce quando la pagina l’
   assert.deepEqual(await P.elenco(), []);
 });
 
+test('una ritirata non parte più e ridà le sue parole; una già partita dice che è tardi', async () => {
+  await P.accoda('D-10', { op: 'rispondi', id: 'D-10', testo: 'ci ripenso' });
+  assert.equal((await P.ritira('D-10')).testo, 'ci ripenso');
+  risposta = { ok: true };
+  await P.riprova();
+  assert.equal(mandate.length, 0);
+  assert.deepEqual(JSON.parse(disco), []);
+  assert.equal(await P.ritira('D-10'), null);
+
+  // Ritirata mentre sta partendo: vale quello che ha detto il server.
+  await P.accoda('D-11', { op: 'rispondi', id: 'D-11', testo: 'in volo' });
+  let libera;
+  risposta = () => new Promise((r) => { libera = r; });
+  const giro = P.riprova();
+  while (!libera) await new Promise((r) => { setImmediate(r); });
+  const tardi = P.ritira('D-11');
+  libera({ ok: true });
+  assert.equal(await tardi, null);
+  await giro;
+  assert.deepEqual(esiti.map((e) => [e.id, e.ok]), [['D-11', true]]);
+});
+
+test('le due code non si mescolano', async () => {
+  const chiavi = new Map();
+  globalThis.SN_STORAGE = { getRaw: async (k, d) => (chiavi.has(k) ? JSON.parse(chiavi.get(k)) : d), setRaw: async (k, v) => { chiavi.set(k, JSON.stringify(v)); } };
+  R._azzera();
+  await P.accoda('D-12', { op: 'consiglio', ids: ['D-12'] });
+  await R.accoda('fb-1', { id: 'fb-1', testo: 'ancora rotto' });
+  assert.deepEqual(await P.elenco(), [{ id: 'D-12', testo: '', consiglio: true }]);
+  assert.deepEqual(await R.elenco(), [{ id: 'fb-1', testo: 'ancora rotto' }]);
+  assert.equal(chiavi.size, 2);
+  R._azzera();
+});
+
 test('la seconda risposta alla stessa domanda prende il posto della prima, anche se quella stava partendo', async () => {
   await P.accoda('D-9', { id: 'D-9', testo: 'prima' });
   risposta = async (d) => {
