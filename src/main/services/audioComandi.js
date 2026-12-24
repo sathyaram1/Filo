@@ -108,7 +108,7 @@ async function cerca(q, a, { id, nome, lista, trova, errore }) {
   const nomi = righe.map((x) => x.nome);
   return { esito: { ...a.fallito(s.candidati ? 'ambiguo' : errore, { ...q, nome, nomi }), candidati: s.candidati || nomi, chiesto: nome || '' } };
 }
-const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, lista: (x) => x.uscite, trova: trovaDispositivo, errore: 'nessuna-uscita-cosi' });
+const cercaUscita = (q, a) => cerca(q, a, { id: q.idUscita, nome: q.uscita, lista: (x) => x.uscite, trova: trovaUscita, errore: 'nessuna-uscita-cosi' });
 
 async function programma(q, a) {
   const c = await cerca(q, a, { id: q.idProgramma, nome: q.programma, lista: (x) => x.programmi, trova: trovaProgramma, errore: 'nessun-programma' });
