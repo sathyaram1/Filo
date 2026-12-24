@@ -105,7 +105,7 @@ Un guasto non porta in `design`: il lavoro resta in coda finché il manutentore,
 
 ## 6. Il lock di lavorazione
 
-È il permesso che dà il server, tenuto vivo dal battito. `working` lo mostra soltanto.
+È il permesso che dà il server, tenuto vivo dal battito. `working` lo mostra soltanto. Se GitHub non dà la punta del ramo, nemmeno ritentando, il biglietto non nasce: la sessione riceve il lavoro dopo, e il suo torna libero (#3883).
 
 ### 6a. Gli arenati
 
