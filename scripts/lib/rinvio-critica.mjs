@@ -22,6 +22,12 @@ export function criticaRimandata(registrata, scritta) {
   return !!a && a === scrittaDaChiVerifica(scritta);
 }
 
+/** Per dispatch: la critica di QUESTO biglietto con la correzione in sospeso, com'era registrata e col suo commit, o null. PURA. */
+export function rinvioInSospeso(state, scritta) {
+  if (!state || state.criticaNelGiro !== true || state.verifierVerdict !== 'fix-pending' || !state.verifierSha) return null;
+  return criticaRimandata(state.verifierCritique, scritta) ? { critica: state.verifierCritique, sha: state.verifierSha } : null;
+}
+
 /** La critica com'è da registrare: gli a capo di chi scrive si leggono prima di metterle davanti la riga. PURA. */
 export function conGiriPassati(riga, scritta) {
   const t = ROUND.normalizeCritique(scritta);
