@@ -31,8 +31,9 @@ const NUOVI = [
   { indirizzo: SONY, nome: 'WH-1000XM4', le: false, segnale: -45, classe: 0x240404 },
 ];
 
-// `codice`: il dispositivo nuovo chiede di confermare un codice. `cercaMs`: quanto dura la ricerca dei nuovi.
-async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice = null, cercaMs = 0 } = {}) {
+// `codice`: il dispositivo nuovo chiede di confermare un codice. `cercaMs`: quanto dura la ricerca dei nuovi. `acceso`:
+// la radio alla partenza; spenta, la ricerca e l'elenco lo dicono e non trovano niente, come il computer vero.
+async function computerFinto(app, { abbinati = ABBINATI, nuovi = NUOVI, codice = null, cercaMs = 0, acceso = true } = {}) {
   await app.evaluate(async (_, a) => {
     globalThis.__pc = JSON.parse(JSON.stringify(a.stato));
     globalThis.__pcChiamate = [];
