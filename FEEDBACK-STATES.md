@@ -813,7 +813,7 @@ chiesta dall'owner passano dai giudici come prima. Per il fidato il mittente dec
     come ogni altro lavoro in coda. Il NON fidato (un'esplorazione col biglietto sporco) dal #3225
     non passa dai giudici e non entra in coda da solo: chiede la fiducia nei Ricevuti. La prova è `senderProof: 'server'` col prefisso, mai il solo nome:
     un anonimo che si firma `agent:costruzione` è un utente. L'allarme porta la sua priorità
-    (`priorityManual`, 3): il giudice di priorità non la riscrive.
+    (`priorityManual`, 3).
   - un derivato col `?` fa eccezione: dove gli altri andrebbero in coda o ad aspettare, lui va nei
     fermo sulla sua domanda (`design`, `decisione`, `domandaId`: §3, Pipeline; In coda col segno).
   - salvo il derivato di un `[2i?]` che il lavoro corregge intanto con la consigliata (`inCorrezione`, #1202.2):
