@@ -139,10 +139,18 @@ test('senza ragionamento da mostrare si muove l\'icona del ragionamento (la rote
   const attesa = aiuto.locator('.sn-sidebar-attesa');
   await expect.poll(() => stato(app).then((s) => s.chiamate), { timeout: 15_000 }).toBe(1);
   await expect(attesa).toHaveAttribute('data-fase', 'attesa');
-  await expect(attesa.locator('.sn-sidebar-rotella')).toBeVisible();
+  await expect(attesa.locator('.sn-moto-segno')).toBeVisible();
+  await expect(attesa.locator('.sn-sidebar-rotella')).toBeHidden();
   await expect(attesa.locator('.sn-sidebar-attesa-riga')).toHaveText('');
   await aiuto.waitForTimeout(600);
+  await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'aiuto-attesa-icona-scuro.png') });
+  const movimento = (v) => app.evaluate(async (_e, x) => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { themeTokens: { 'icone.movimento': x } } },
+    { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }), v);
+  await movimento('spento');
+  await expect(attesa.locator('.sn-sidebar-rotella')).toBeVisible();
+  await expect(attesa.locator('.sn-moto-segno')).toBeHidden();
   await aiuto.locator('.sn-sidebar').screenshot({ path: join(SHOTS, 'aiuto-attesa-rotella-scuro.png') });
+  await movimento('acceso');
   await app.evaluate(() => globalThis.__aiuto.rilascia());
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: 'Eccolo.' })).toBeVisible();
   await expect(attesa).toHaveCount(0);
