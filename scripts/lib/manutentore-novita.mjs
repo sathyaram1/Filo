@@ -122,7 +122,7 @@ export function contestoRedattore({ blocco, mese = null, capacita = '', commit =
     `## Le righe dei worker (versione ${unaRiga(b.version)})`, '', da, '',
     'Novità:', ...elenco(l.novita), '',
     'Correzioni:', ...elenco(l.correzioni), '',
-    ...(mese ? ['Il mese:', ...elenco(l.mese), ...(nonFidati ? [`(${nonFidati} giorni hanno punti che da qui non si leggono)`] : []), ''] : []),
+    ...(mese ? ['Il mese:', ...elenco(l.mese), ''] : []),
     '## Il manifesto delle capacità', '', String(capacita || '(non letto)').trim(),
   ].join('\n');
 }
