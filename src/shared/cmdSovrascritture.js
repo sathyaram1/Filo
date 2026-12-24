@@ -93,41 +93,7 @@
 
   // tar: crea l'archivio dato con f (sovrascrivendolo), estrae sopra i file che trova se non gli si dice di tenerli.
   function tarSovrascrive(testi, c) {
-    let modo = '';
-    let archivio = null;
-    let tiene = false;
-    let cartella = null;
-    const daLeggere = [];
-    const lettere = (s, attaccato) => {
-      for (let k = 0; k < s.length; k++) {
-        const ch = s[k];
-        if ('cxtruAd'.includes(ch) && !modo) modo = ch;
-        else if (ch === 'k' || ch === 'O') tiene = true;
-        else if (ch === 'f' || ch === 'C' || ch === 'T' || ch === 'X' || ch === 'b' || ch === 'L' || ch === 'H') {
-          const resto = attaccato ? s.slice(k + 1) : '';
-          if (resto) { if (ch === 'f') archivio = resto; if (ch === 'C') cartella = resto; return; }
-          daLeggere.push(ch);
-          if (attaccato) return;
-        }
-      }
-    };
-    for (let i = 0; i < testi.length; i++) {
-      const t = testi[i];
-      if (daLeggere.length) { const ch = daLeggere.shift(); if (ch === 'f') archivio = t; if (ch === 'C') cartella = t; continue; }
-      if (t.startsWith('--')) {
-        const [nome, ...v] = t.split('=');
-        const valore = () => (v.length ? v.join('=') : testi[++i]);
-        if (nome === '--create') modo = modo || 'c';
-        else if (nome === '--extract' || nome === '--get') modo = modo || 'x';
-        else if (nome === '--file') archivio = valore();
-        else if (nome === '--directory') cartella = valore();
-        else if (/^--(keep-old-files|skip-old-files|to-stdout|keep-newer-files)$/.test(nome)) tiene = true;
-        else if (/^--(files-from|exclude-from|blocking-factor|tape-length|use-compress-program)$/.test(nome) && !v.length) i += 1;
-        continue;
-      }
-      if (t.startsWith('-') && t.length > 1) { lettere(t.slice(1), true); continue; }
-      if (i === 0 && /^[A-Za-z]+$/.test(t)) { lettere(t, false); continue; }
-    }
+    const { modo, archivio, tiene, cartella } = leggiTar(testi);
     if (modo === 'c') return archivio && archivio !== '-' ? copiaSovrascrive([], archivio, c, { maiDentro: true }) : '';
     if (modo === 'x') return tiene ? '' : estraeDove(cartella, c);
     return '';
