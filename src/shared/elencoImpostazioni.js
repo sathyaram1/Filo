@@ -34,7 +34,7 @@
   const INTERNA = 'È un appunto di Filo, non una scelta.';
 
   const coloriTab = () => Object.fromEntries(global.SN_TAB_COLOR.IDENTITY_PARAM_META
-    .map((m) => [`tabColor.${m.key}`, numero(m.comment, fra(m), m.step)]));
+    .map((m) => [`tabColor.${m.key}`, numero(`${m.comment.split('. ')[0].replace(/\.$/, '')}.`, fra(m), m.step)]));
 
   const GRUPPI = [
     { nome: 'Aspetto', voci: {
