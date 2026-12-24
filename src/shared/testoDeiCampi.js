@@ -280,7 +280,7 @@
     if (f.tag === EDITOR && !stessoPosto(f, p.firma)) return -1;
     if (!cs && typeof f.sola !== 'string') return posto;
     if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
-      if (f.tag !== EDITOR || !cs) return 2 + posto;
+      if (f.tag !== EDITOR || !cs || (f.livelli && f.livelli.length)) return 2 + posto;
       const ora = p.firma.contesto || '';
       return cs === ora || somiglia(cs, ora) || ritrova(cs, p.firma.sopra) ? 2 + posto : -1;
     }
