@@ -165,7 +165,7 @@ test('finish:check si ferma in tempo per consegnare, e dice di rilasciare invece
   assert.match(finish, /uscitaAlTetto\(\{[^}]*perSessione: !!tettoLetto\.perSessione/);
 });
 
-test('i controlli già verdi passano alla sessione dopo nel piano, solo sullo stesso contenuto', () => {
+test('i controlli già verdi passano alla sessione dopo col rilascio, solo sullo stesso contenuto', () => {
   const g = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const base = temporanea();
   const prima = join(base, 'prima');
