@@ -185,7 +185,9 @@
     if (!q) return { ok: false, results: [], reason: 'query vuota' };
     if (conDatoRiservato(String(query || ''))) return { ok: false, results: [], reason: FRASE_PAVIMENTO, pavimento: true };
     const r = await cerca(q, { tavilyKey, maxResults });
-    annota(q, r && r.provider, r && Array.isArray(r.results) ? r.results.length : 0);
+    // Fallita, il filo non porta un conto: il modello lo rilegge, e «0 risultati» è un'altra cosa.
+    if (r.ok) annota(q, r.provider, r.results.length);
+    else annota(q, '', undefined, true);
     try { global.SN_CONTATORI_MAIN?.attivita('ricercaWeb', { da, ...global.SN_CONTATORI.esitoRicerca(r) }); } catch (_) {}
     return r;
   }
