@@ -128,7 +128,7 @@ function start(deps) {
     let detto = '';
     try { detto = String((await deps.storage().getRaw(DETTO_KEY, '')) || ''); } catch (_) {}
     const carte = ((await mem.listNotifications({ includeDismissed: true })) || []).filter((n) => n && n.action && n.action.tipo === TIPO_CARTA);
-    const p = piano({ owner, letto, detto, carte });
+    const p = piano({ owner, letto, detto, carte, adesso: now() });
     let cambiato = false;
     for (const id of p.togli) { await mem.dismissNotification(id); cambiato = true; }
     if (p.aggiungi) { await mem.addNotification(p.aggiungi); cambiato = true; }
