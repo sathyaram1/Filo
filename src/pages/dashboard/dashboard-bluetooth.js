@@ -249,7 +249,8 @@
 
   function mostraCodice(msg) {
     if (!pannelloCodice) return;
-    codiceAperto = { giro: msg.giro, daRispondere: msg.tipo !== 'DisplayPin' };
+    const { CONFERMA, MOSTRA, MAX } = Sis().CODICE_BT;
+    codiceAperto = { giro: msg.giro, daRispondere: msg.tipo !== MOSTRA };
     const nome = String(msg.nome || 'il dispositivo');
     pannelloCodice.replaceChildren();
     pannelloCodice.dataset.tipo = msg.tipo;
