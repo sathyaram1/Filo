@@ -159,10 +159,15 @@ module.exports = function register(on, ctx) {
     delete dati[FILO_CHATS_KEY];
     return dati;
   }
-  function contaFilo(parsed) {
+  async function contaFilo(parsed) {
     const E = globalThis.SN_FILO_EVENTI;
     const stato = E.nuovoStato();
-    if (parsed.filo) for (const ev of E.analizza(parsed.filo.toString('utf8')).eventi) E.applica(stato, ev);
+    if (parsed.filo) {
+      await require('../leggiARighe').perRiga(parsed.filo, (r) => {
+        const ev = E.analizzaRiga(r);
+        if (ev) E.applica(stato, ev);
+      });
+    }
     const vecchie = Array.isArray(parsed.data[FILO_CHATS_KEY]) ? parsed.data[FILO_CHATS_KEY].filter((c) => c && c.id && !stato.chat.has(c.id)) : [];
     return { chats: stato.chat.size + vecchie.length, pagine: stato.pagine.size };
   }
