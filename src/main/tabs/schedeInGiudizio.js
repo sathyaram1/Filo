@@ -2,6 +2,8 @@
 // Metodi del TabManager nati da tabs.js (`this` è il gestore delle schede); il giudizio e la memoria: src/main/services/schedeGiudizio.js.
 // Finché è nascosta sta in `inGiudizio`, non in `tabs`: chi cerca una scheda anche lì passa da `_viva` o `_schedaPerId`.
 
+const Cookies = require('../services/cookies');
+const { schede, trova } = require('../schedaDellaPagina');
 const Giudizio = require('../services/schedeGiudizio');
 const Permessi = require('../services/permessiPagine');
 const ProxyTab = require('../services/proxyTab');
