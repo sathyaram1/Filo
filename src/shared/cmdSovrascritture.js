@@ -29,7 +29,6 @@
     return s === 'file' || s === 'cartella' || s === null ? s : 'ignoto';
   }
   const nomeDi = (p) => pezzi(p).pop() || '';
-  const unisci = (cartella, nome) => `${String(cartella).replace(/[\\/]+$/, '')}/${nome}`;
 
   // `sorgenti` vanno in `dest`: dentro, se è una cartella (o `inCartella`), altrimenti al suo posto.
   // I file che la copia sostituirebbe finiscono in `c.note.sostituiti`: il costo li manda prima nel cestino (#1313).
