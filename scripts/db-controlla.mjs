@@ -139,7 +139,7 @@ export async function main(argv = process.argv.slice(2), {
       : conteggioDiPrima(cartellaConteggi(casa), { progetto, database, nascita: db.createTime });
     const adesso = await clienteFirestore({ progetto, database, token, fetchImpl, attendi }).prossimoFeedback();
     if (!prima || prima.conto.prossimoFeedback === undefined) {
-      esito(false, `contatore: il prossimo feedback è #${adesso ?? '–'}, ma non trovo un conteggio col numero salvato prima: passa il suo file`);
+      esito(false, `contatore: il prossimo feedback è ${numero(adesso)}, ma non trovo un conteggio col numero salvato prima: passa il suo file`);
       return;
     }
     const era = prima.conto.prossimoFeedback;
