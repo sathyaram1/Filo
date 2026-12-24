@@ -67,7 +67,7 @@ const TESTO_SERVE = Object.freeze(['chiarimento', 'chiudi']);
 // Quelli del compito «Gestisci la domanda» (#1790, §3.5): hanno un verbo loro, perché il biglietto non dice il ruolo.
 const DELLO_SMISTAMENTO = Object.freeze({
   mostra: { ammesse: [], servono: [] },
-  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
+  guasto: { ammesse: ['chiave', 'titolo', 'testo', 'resoconto', 'di', 'visti'], servono: ['chiave', 'titolo', 'testo', 'resoconto'] },
   doppione: { ammesse: ['di', 'testo'], servono: ['di', 'testo'] },
   ricevuti: { ammesse: ['richiesta', 'testo'], servono: ['richiesta', 'testo'] },
   automatica: { ammesse: ['scelta', 'principio', 'testo'], servono: ['scelta', 'principio', 'testo'] },
