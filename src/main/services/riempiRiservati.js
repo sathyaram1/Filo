@@ -114,7 +114,7 @@ async function esegui(action, opzioni, fai, deps = {}) {
   if (r.valore) {
     tieni(messi, r.valore, MAX_MESSI);
     // Da qui il valore è in un file o negli appunti: la porta delle uscite deve conoscerlo anche se non l'aveva riconosciuto.
-    SegretiLetti.aggiungi({ valore: r.valore, regola: r.regola === 'password' ? 'password' : 'codice' }, r.fonte);
+    SegretiLetti.aggiungi({ valore: r.valore, regola: REGOLE[r.regola] || 'codice' }, r.fonte);
   }
   const piena = { ...action, [campo]: r.testo };
   const res = await fai(piena, opzioni);
