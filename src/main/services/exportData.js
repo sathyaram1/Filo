@@ -78,7 +78,7 @@ function pezziZip(entries) {
     cd.writeUInt32LE(offset, 42);         // offset of local header
     central.push(Buffer.concat([cd, nameBuf]));
 
-    offset += local.length + nameBuf.length + data.length;
+    offset += local.length + nameBuf.length + peso;
   }
 
   const centralBuf = Buffer.concat(central);
