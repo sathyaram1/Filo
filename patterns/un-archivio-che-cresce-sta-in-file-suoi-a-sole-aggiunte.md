@@ -67,7 +67,7 @@ vettori appena tolti (#825).
 - **Pesante ma col suo tetto, fuori anche lei** (#1258). Una lista che non
   cresce per anni ma pesa (gli appunti con le immagini intere, la cache delle
   risposte) non sta in `storage.json` per lo stesso motivo: ogni impostazione
-  cambiata la riscriverebbe. Gli appunti, 50 voci riscritte insieme, stanno in un
+  cambiata la riscriverebbe. Gli appunti, 200 voci riscritte insieme, stanno in un
   JSON solo (`cronologiaAppunti.js`, scrittura atomica in fila); la cache, migliaia
   di voci che cambiano una alla volta, in un file a righe (`mappaSuDisco.js`) che
   accoda e si riscrive solo prima di superare il tetto in byte o quando un testo
