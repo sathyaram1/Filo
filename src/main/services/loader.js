@@ -40,6 +40,7 @@ require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file d
 // annulla o torna indietro. La barra dei menu la manda a valutare nelle pagine
 // (src/main/menu.js), i content script la chiamano direttamente.
 require(path.join(SHARED, 'campoTesto.js'));
+require(path.join(SHARED, 'testoScritto.js')); // #2378.4 — quando un testo è arrivato al sito, e i caratteri che non si vedono
 require(path.join(SHARED, 'schedeInChat.js')); // #2085 — la forma delle schede lasciate in una chat
 require(path.join(SHARED, 'timeFormat.js'));
 require(path.join(SHARED, 'numeri.js')); // #1261 — importi, dimensioni e durate in italiano: PRIMA di chi li scrive
