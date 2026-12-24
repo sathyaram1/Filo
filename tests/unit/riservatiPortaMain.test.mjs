@@ -16,6 +16,7 @@ let MSG;
 let chiamate = [];
 let doc = {};
 let pausa = {};
+let daManutentore = [404, {}];
 const fetchVero = globalThis.fetch;
 
 const risposta = (status, body) => ({ ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body) });
