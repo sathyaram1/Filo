@@ -221,7 +221,7 @@ class TabManager {
     this.preparata = new RiservaNuovaScheda(this, { url: null, rinasce: false, variabile: 'FILO_PREPARA_IMPOSTAZIONI' });
     this._giroPreparata = 0;
     VociMenuUsate.servizio().carica().catch(() => {});
-    this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab) });
+    this.codaRiapertura = new CodaRiapertura({ carica: (tab) => this._caricaRinviata(tab), riposera: (tab) => this._riposera(tab) });
     this.processoPronto = new ProcessoPronto(this);
     if (window && typeof window.once === 'function') {
       window.once('closed', () => {

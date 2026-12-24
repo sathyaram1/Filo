@@ -188,3 +188,43 @@ test('finché la finestra non ha la sua barra parte solo la scheda in vista, poi
   await pausa(0);
   assert.equal(finita, true);
 });
+
+// Venti schede ricaricate tutte prima di spegnere la prima tenevano 3,7 GB per dieci secondi a ogni avvio.
+test('con poca memoria le schede che riposeranno tengono il posto finché non si spengono: accese insieme restano poche', async () => {
+  const partite = [];
+  const schede = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+  const coda = new CodaRiapertura({ liberi: () => 1500, accese: 3, carica: (t) => { partite.push(t); return true; }, riposera: (t) => t !== 'a' });
+  coda.accoda(schede);
+  coda.subito('a');
+  coda.caricata('a');
+  for (const t of ['b', 'c', 'd']) coda.caricata(t);
+  assert.deepEqual(partite, ['a', 'b', 'c', 'd'], 'tre accese ad aspettare foto e testo: la quarta non parte');
+  coda.lascia('b');
+  assert.deepEqual(partite, ['a', 'b', 'c', 'd', 'e'], 'una riposa, una parte');
+  assert.equal(coda.subito('h'), true);
+  assert.equal(partite.at(-1), 'h', 'quella aperta dall\'utente non aspetta il posto');
+  coda.caricata('h');
+  coda.pota(['a', 'e', 'f', 'g', 'h']);
+  assert.ok(partite.includes('f'), 'le accese che si chiudono liberano il loro posto');
+});
+
+test('una scheda che non si spegne mai non ferma la coda: passato il tetto il suo posto va alla prossima', async () => {
+  const partite = [];
+  const coda = new CodaRiapertura({ liberi: () => 1100, accese: 2, tettoAccese: 30, carica: (t) => { partite.push(t); return true; }, riposera: () => true });
+  coda.accoda(['a', 'b', 'c']);
+  coda.avanti();
+  coda.caricata('a');
+  coda.caricata('b');
+  assert.deepEqual(partite, ['a', 'b']);
+  await pausa(60);
+  assert.deepEqual(partite, ['a', 'b', 'c']);
+});
+
+test('dove la memoria basta per tutte le schede si caricano di fila, senza aspettare che la prima riposi', () => {
+  const partite = [];
+  const coda = new CodaRiapertura({ liberi: () => 1024 + 150 * 5, accese: 2, carica: (t) => { partite.push(t); return true; }, riposera: () => true });
+  coda.accoda(['a', 'b', 'c', 'd', 'e']);
+  coda.avanti();
+  for (const t of ['a', 'b', 'c', 'd']) coda.caricata(t);
+  assert.deepEqual(partite, ['a', 'b', 'c', 'd', 'e']);
+});

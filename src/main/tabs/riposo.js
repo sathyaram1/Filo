@@ -147,7 +147,10 @@ class RiposoSchede {
     }));
     // Una foto ancora da finire tiene sveglia la pagina qualche secondo: si ripassa, non al prossimo giro.
     if (schede.some((s) => s.maiVista && !s.pronta && !s.protetta)) this._ripassaFraPoco();
-    for (const id of daAddormentare(schede, { ora: Date.now(), minuti: this._riposo.minuti })) {
+    const adesso = daAddormentare(schede, { ora: Date.now(), minuti: this._riposo.minuti });
+    // Pronta e non fra chi riposa resta accesa: non tiene il posto a quelle ancora da ricaricare.
+    for (const s of schede) if (s.pronta && !adesso.includes(s.id)) this.codaRiapertura.lascia(this.tabs.find((t) => t.id === s.id));
+    for (const id of adesso) {
       this.addormenta(id).catch(() => false).then((riposa) => { if (!riposa) this._riprovaIlRiposo(id); });
     }
   }
@@ -157,6 +160,11 @@ class RiposoSchede {
     if (!tab || !tab._dallaSessione || tab._vistaDavanti || tab._riposa) return;
     tab._provatoARiposare = (tab._provatoARiposare || 0) + 1;
     if (tab._provatoARiposare < TENTATIVI_SUBITO) this._ripassaFraPoco();
+  }
+
+  // Riaperta con Filo e mai guardata: appena ha foto e testo si spegne.
+  _riposera(tab) {
+    return !!this._riposo?.attivo && tab._dallaSessione && !tab._vistaDavanti && tab.id !== this.activeId && !this._protettaDalRiposo(tab);
   }
 
   // Alla fine di un caricamento dietro: durante la riapertura le schede riposano man mano, e il picco non sale.
@@ -196,6 +204,7 @@ class RiposoSchede {
       tab._videoAMeta = stato.video;
       tab._riposa = true;
       wc._filoRiposa = true;
+      setImmediate(() => this.codaRiapertura.lascia(tab));
       this._svegliaChiLegge(tab, wc);
       // Il processo si chiude e basta: `forcefullyCrashRenderer` scrive anche il resoconto di un guasto.
       wc._filoSpento = true;
