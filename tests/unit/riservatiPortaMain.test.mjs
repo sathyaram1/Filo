@@ -29,6 +29,7 @@ before(() => {
     const body = opts.body ? JSON.parse(opts.body) : null;
     chiamate.push({ url: u, method: opts.method || 'GET', body });
     if (u.startsWith('http://funzioni.prova/routineLog')) return risposta(200, { result: pausa });
+    if (u.startsWith('http://funzioni.prova/ownerManutentore')) return risposta(...daManutentore);
     if (u.includes('/documents/config/routines')) {
       if (opts.method === 'PATCH') {
         const mask = [...new URL(u).searchParams.getAll('updateMask.fieldPaths')];
