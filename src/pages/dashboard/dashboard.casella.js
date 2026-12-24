@@ -294,7 +294,6 @@ function fileNelCampo(dt) {
 }
 function testoNelCampo(testo) {
   if (!testo) return;
-  testoDaFuori = true;
   const prima = inputEl.value.slice(0, inputEl.selectionStart);
   const dopo = inputEl.value.slice(inputEl.selectionEnd);
   const spazioDopo = dopo && !/^\s/.test(dopo) ? ' ' : '';
