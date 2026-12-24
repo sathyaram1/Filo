@@ -74,7 +74,7 @@ function statoVero() {
   const stato = {
     ok: true, ordine: [], segnali: [{ id: 's1', testo: 'un segnale' }],
     fila: { accesa: true, tetto: 200, inFila: 185, emergenze: 4, posti: 0, lavori, incagliati: [{ numero: '3106', ore: 15, dietro: ['3118'] }], fermi: [{ numero: '40', su: 'domanda D-1' }] },
-    attese: { atMs: 5, oltre: 0, generale: '', voci: lavori.slice(17).map((l) => ({ numero: l.numero, motivo: 'è pronto, ma gli account sono in pausa' })) },
+    attese: { atMs: 5, oltre: 0, generale: '', voci: lavori.slice(17, 127).map((l) => ({ numero: l.numero, motivo: 'è pronto, ma gli account sono in pausa' })) },
     avvii: Array.from({ length: 80 }, (_, i) => ({ voce: `v${i}`, storia: 'y'.repeat(80) })),
   };
   return stato;
