@@ -211,6 +211,7 @@ ${righe}
 <div style="height:120px;overflow:auto;background:#fafafa">${Array.from({ length: 30 }, (_, i) => `<p>VISTO_lista${i}</p>`).join('')}</div>
 <details><summary>Domande</summary><p>VISTO_dettagli si paga anche con la carta.</p></details>
 <div style="position:relative;background:#333"><p style="position:relative;color:#fff">VISTO_sopra testo sul riquadro scuro</p></div>
+<p style="color:oklch(0.3 0.1 250)">VISTO_blu il testo in un colore scritto nel modo nuovo</p>
 <div style="height:3000px"></div><p>VISTO_fondo il bar chiude alle 22.</p></main></body></html>`);
   const r = await leggiDiretta(app, url);
   expect(r.fonte).toBe('resa');
