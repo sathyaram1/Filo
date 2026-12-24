@@ -354,7 +354,7 @@
         if (r && typeof r === 'object') c.cwd = r;
         return;
       }
-      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-OutFile)$/i.test(prima) && !/^-[OP]$/.test(prima.toUpperCase() === prima ? '' : prima)) return;
+      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(prima)) return;
       // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
       for (const f of new Set([t, t.replace(/^@/, ''), t.replace(/^[^=]*=@?/, ''), t.replace(/^-[A-Za-z]/, ''), t.replace(/^[^@]*@/, '')])) metti(f);
     });
