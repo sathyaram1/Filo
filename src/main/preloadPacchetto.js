@@ -127,6 +127,7 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
       if (spec == null) { dinamici.push(`${chiave.slice(1)}:${riga(src, m.index)} require(${arg})`); continue; }
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const voluto = spec.startsWith('/') ? posix.normalize(spec) : posix.join(cartella, spec);
+        if (soloNelMain(chiave, voluto)) continue;
         const trovato = risolviFile(radice, voluto);
         if (!trovato) throw new Error(`[preload impacchettato] ${chiave.slice(1)}:${riga(src, m.index)} chiede ${spec}, che non esiste`);
         coda.push(trovato);
