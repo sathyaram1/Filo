@@ -58,8 +58,8 @@ async function accessi() {
 
 // Senza accessi: una sessione di servizio in memoria (nega i permessi, nessuno risponde a una sua domanda). Con: quella
 // in cui l'utente aprirebbe il sito in una scheda, coi suoi login.
-async function sessionePer(E, url) {
-  if ((await accessi()) === 'con') {
+async function sessionePer(E, url, senzaAccessi) {
+  if (!senzaAccessi && (await accessi()) === 'con') {
     try {
       const Cookies = require('./cookies');
       const s = await globalThis.SN_STORAGE.getSettings();
