@@ -314,8 +314,9 @@ function offriRiprovaImmagine(bolla, azioni) {
     aggiornaTasto();
     tasto.remove();
     if (!riga.childElementCount) riga.remove();
-    threadHistory.push({ role: 'user', text: testo, interno: true });
-    await runTurnAndContinue({ userMessage: testo, internal: true });
+    // La descrizione l'ha scritta il modello: ripeterla non la fa diventare una frase dell'utente.
+    threadHistory.push({ role: 'user', text: testo, interno: true, daModello: true });
+    await runTurnAndContinue({ userMessage: testo, internal: true, daModello: true });
   });
   riga.appendChild(tasto);
 }
