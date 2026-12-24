@@ -327,7 +327,7 @@
     };
     const ops = parole.slice(1).filter((t) => !/^[-/][A-Za-z]/.test(t) || URL_RE.test(t));
     const url = ops.find((t) => URL_RE.test(t)) || '';
-    if (prog === 'curl' || prog === 'wget') { const d = P.doveScarica(prog, parole.slice(1)); return arrivo(d.file, d.url); }
+    if (prog === 'curl' || prog === 'wget') return P.doveScarica(prog, parole.slice(1)).scaricati.flatMap((x) => arrivo(x.file, x.url));
     if (/^(?:invoke-webrequest|iwr|invoke-restmethod|irm)$/.test(prog)) {
       return arrivo(valorePs(parole, ['outfile']), valorePs(parole, ['uri']) || url);
     }
