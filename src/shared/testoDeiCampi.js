@@ -129,7 +129,6 @@
   const RESTA_TANTO = 80;
   // L'ora di un messaggio cambia da sé.
   const TEMPO = /^(un|una|uno|a|an|il|y|vor|hace|h[áa]|circa|about|fa|ago|just|now|adesso|ora|ore|ieri|oggi|domani|today|yesterday|heute|gestern|hoy|ayer|hier|ontem|hoje|s|m|h|d|g|gg|w|am|pm|sec\p{L}*|min\p{L}*|hours?|hrs?|horas?|heures?|stunden?|std|giorn[oi]|days?|d[íi]as?|jours?|tag(en?)?|sett\p{L}*|weeks?|semanas?|semaines?|wochen?|mes[ei]|months?|mois|monate?n?|ann[oi]|years?|(lun|mar|mercole|giove|vener)d[iì]|sabato|domenica|(mon|tues|wednes|thurs|fri|satur|sun)day)$/u;
-  const lettere = (s) => s.replace(/ /g, '').length;
   function scritteDi(livello) {
     const pezzi = String(livello || '').split(STACCO);
     // Un livello tenuto è tagliato in cima, spesso in mezzo a una parola.
