@@ -163,9 +163,9 @@ function componi({ radice = RADICE, ingresso = INGRESSO } = {}) {
   }
   parti.push('};');
   parti.push('const TESTI = {');
-  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${JSON.stringify(src)},`);
+  for (const [chiave, src] of fogli) parti.push(`${JSON.stringify(chiave)}: ${inAscii(JSON.stringify(src))},`);
   parti.push('};');
-  parti.push(`(${runtime.toString()})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
+  parti.push(`(${snellisci(runtime.toString())})(MODULI, TESTI, richiestaDellaSandbox)(${JSON.stringify('/' + ingresso)});`);
   parti.push('})(require);');
   return {
     codice: parti.join('\n') + '\n',
