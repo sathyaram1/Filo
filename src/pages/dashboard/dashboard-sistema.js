@@ -368,21 +368,8 @@
     if (questo && questo.cursoreRiga) questo.cursoreRiga.classList.remove('dash-sis-occupato');
   }
 
-  // Radio accesa, spenta o null (non si sa) dalla descrizione della voce: l'unica risposta per la voce, il suo riquadro
-  // e l'interruttore delle Impostazioni rapide (#1696.1). Collegati al Wi-Fi vuol dire acceso, anche da rileggere.
-  function radioAccesa(voce, x) {
-    if (!x) return null;
-    if (voce === 'bluetooth') return x.ignoto ? null : !x.spento;
-    if (x.wifi === true || (x.wifi == null && x.icona === 'wifi')) return true;
-    return x.wifi === false ? false : null;
-  }
-
-  function etichettaRadioWifi(x) {
-    const acceso = radioAccesa('rete', x);
-    if (acceso === true) return 'Spegni il Wi-Fi';
-    if (acceso === false || x.offline) return 'Accendi il Wi-Fi';
-    return null;
-  }
+  const radioAccesa = (voce, x) => P().radioAccesa(voce, x);
+  const etichettaRadioWifi = (x) => P().etichettaRadioWifi(x);
 
   // L'elenco è una foto della radio: accesa o spenta da qui, dalla chat o dal sistema, si rilegge. Una radio di cui
   // il main non sa ancora lo stato (`ignoto`) non cambia la foto: la lettura dell'elenco è proprio quella che lo dice.
