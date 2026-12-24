@@ -275,7 +275,11 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
     await expect(annulla).toHaveCount(1, { timeout: 20_000 });
     expect(await salvate(app)).toEqual(['p1', 'p3']);
 
+    // Da sole queste parole non dicono quale uscita chiedono, e la chat ha letto un titolo scritto da un sito: basta un OK.
     await chiedi(page, 'no, rimettila');
+    await page.locator('.dash-action-btn-primary', { hasText: 'Rimettere' }).click({ timeout: 20_000 });
+    expect(await salvate(app)).toEqual(['p1', 'p3']);
+    await clickConfirm(page, 'ok');
     await expect.poll(() => salvate(app), { timeout: 20_000 }).toEqual(['p1', 'p2', 'p3']);
 
     await annulla.first().click();
