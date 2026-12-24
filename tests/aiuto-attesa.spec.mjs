@@ -130,7 +130,7 @@ test('il ragionamento rimasto indietro arriva intero con la risposta', async ({ 
   await expect(attesa.locator('.sn-sidebar-attesa-corpo')).toHaveText('Prima guardo il menu, poi la pagina del profilo.');
 });
 
-test('senza ragionamento da mostrare resta una rotella, che sparisce con la risposta (tema scuro)', async ({ app, shell, openTab, testServer }) => {
+test('senza ragionamento da mostrare si muove l\'icona del ragionamento (la rotella a movimento spento), che sparisce con la risposta (tema scuro)', async ({ app, shell, openTab, testServer }) => {
   await prepara(app, [{ aspetta: true, risposta: { text: 'Eccolo.', status: 'done' } }]);
   await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { theme: 'dark' } },
     { tab: { id: 5, url: 'filo://preferences/preferences.html' }, url: 'filo://preferences/preferences.html' }));
