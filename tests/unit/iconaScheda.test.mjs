@@ -151,11 +151,60 @@ test('portale d’accesso: un rimando a un altro sito, con la pagina o con un ri
   assert.deepEqual(await chiedi(da(HTML)), passeggero, 'una pagina al posto dell’icona, senza rimando: un portale che intercetta');
   assert.deepEqual(await chiedi(da('no', 404)), nonCe, 'un rifiuto senza rimando è del sito');
 
-  // La barra non riprova: niente domanda in più per ogni pagina senza icona.
-  sondate.length = 0;
+  // La barra non riprova: non lo vuole sapere. E la domanda è sempre una.
+  passi.length = 0;
   assert.deepEqual(await iconaPer(da(HTML), ['http://sito.test/favicon.ico']), nonCe);
   assert.deepEqual(await iconaPer(da('no', 404), ['http://sito.test/favicon.ico']), nonCe);
-  assert.equal(sondate.length, 0);
+  assert.equal(passi.length, 2);
+
+  // Il portale sta quasi sempre su un indirizzo di casa: lì non si va, e il sito si richiede più tardi.
+  rimandi.set('http://sito.test/favicon.ico', 'http://192.168.1.1/accedi');
+  assert.deepEqual(await chiedi(da(HTML)), passeggero);
+  assert.equal(passi.at(-1).url, 'http://sito.test/favicon.ico');
+  rimandi.clear();
+});
+
+// #3784: aprire un sito non deve far bussare Filo agli apparecchi di casa.
+test('un\'icona nella rete di casa non si chiede per una pagina di internet, comunque ci porti, ed è un no definitivo', async () => {
+  nomi.set('router.sito.test', '192.168.1.1');
+  const ses = sessione({});
+  const pagina = 'https://sito.test/articolo';
+  for (const u of ['http://192.168.1.1/i.png', 'http://127.0.0.1:8080/i.png', 'http://[::ffff:192.168.1.1]/i.png', 'http://nas.local/i.png', 'https://router.sito.test/i.png']) {
+    assert.deepEqual(await iconaPer(ses, [u], { pagina, sonda: true }), { url: '', dato: '' }, u);
+  }
+  assert.deepEqual(ses.chiesti, []);
+
+  rimandi.set('https://sito.test/i.png', 'https://router.sito.test/i.png');
+  assert.deepEqual(await iconaPer(ses, ['https://sito.test/i.png'], { pagina, sonda: true }), { url: '', dato: '' });
+  rimandi.set('https://sito.test/', 'https://router.sito.test/');
+  assert.deepEqual(await dichiarateDalSito(ses, 'https://sito.test/'), { candidati: [], passeggero: false });
+  assert.deepEqual(ses.chiesti, []);
+  rimandi.clear();
+  nomi.clear();
+});
+
+test('una pagina di casa ha la sua icona: per indirizzo, per nome, e dalla sua home', async () => {
+  nomi.set('nas.sito.test', '192.168.1.20');
+  const ses = sessione({ 'http://192.168.1.20/favicon.ico': { body: ICO }, 'https://nas.sito.test/i.png': { body: PNG }, 'https://nas.sito.test/': { body: '<link rel=icon href="/i.png">' } });
+  assert.match((await iconaPer(ses, ['http://192.168.1.20/favicon.ico'], { pagina: 'http://192.168.1.20/' })).dato, /^data:image\/x-icon/);
+  assert.match((await iconaPer(ses, ['https://nas.sito.test/i.png'], { pagina: 'https://nas.sito.test/foto' })).dato, /^data:image\/png/);
+  assert.match((await iconaDallaHome(ses, 'https://nas.sito.test/')).dato, /^data:image\/png/);
+  nomi.clear();
+});
+
+test('i cookie si ridecidono a ogni rimando: restano dentro il sito della pagina, fuori no', async () => {
+  const pagina = 'https://www.sito.test/articolo';
+  const ses = sessione({ 'https://tracciatore.test/i.png': { body: PNG } });
+  rimandi.set('https://sito.test/i.png', 'https://cdn.sito.test/i.png');
+  rimandi.set('https://cdn.sito.test/i.png', 'https://tracciatore.test/i.png');
+  passi.length = 0;
+  assert.match((await iconaPer(ses, ['https://sito.test/i.png'], { pagina })).dato, /^data:image\/png/);
+  assert.deepEqual(passi, [
+    { url: 'https://sito.test/i.png', credenziali: 'include', iniziatore: 'https://www.sito.test' },
+    { url: 'https://cdn.sito.test/i.png', credenziali: 'include', iniziatore: 'https://www.sito.test' },
+    { url: 'https://tracciatore.test/i.png', credenziali: 'omit', iniziatore: '' },
+  ]);
+  rimandi.clear();
 });
 
 // #1273.11: un sito che tiene l'icona in un percorso suo la dichiara nella home.
