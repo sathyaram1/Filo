@@ -305,5 +305,5 @@
     return nomiLetti({ nuove: o.nuove, nuovi: o.nuovi, candidati: o.candidatiNuovi === true ? o.candidati : null }).length > 0;
   }
 
-  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti };
+  global.SN_SISTEMA = { CATALOGO, VOCI, NOME_MAX, normalizza, descrivi, righePrompt, vociVisibili, pulisciNome, alPercento, nomiLetti, nomiDiSconosciuti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
