@@ -142,7 +142,7 @@ test('dalla chat e da «Ancora rotto?»: chiuse dal server, l\'elenco dice «ris
   expect(invii.map((i) => i.clientId)).toEqual(['filo:chat', `uid:${UID}`]);
   const righe = bacheca.locator('#bdMie .bd-mia');
   await expect(righe).toHaveCount(2);
-  await expect(righe.locator('.bd-mia-stato')).toHaveText(['inviata', 'inviata']);
+  await expect(righe.locator('.bd-mia-stato')).toHaveText(['in coda', 'in coda']);
 
   await chiuse(app);
   await home.reload();
