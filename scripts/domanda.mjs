@@ -375,6 +375,8 @@ export function formattaDomanda(d, riferimenti = {}, { quando = dataOra } = {}) 
       if (o.contro) righe.push(rientro(`Contro: ${o.contro}`, '     '));
     });
   }
+  const guida = D.righePassi(x);
+  if (guida.length) righe.push('', D.INTESTAZIONE_PASSI, ...guida.map((r) => rientro(r)));
   if (x.consiglio && Number.isInteger(x.consiglio.opzione)) {
     righe.push('', `Consiglio: opzione ${x.consiglio.opzione + 1}`, rientro(x.consiglio.perche || ''));
   }
