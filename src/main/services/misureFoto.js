@@ -32,8 +32,7 @@ function avif(b) {
 
 // `ridisegnata`: l'immagine che la chat tiene (PNG o JPEG); `file`: i byte della foto sul disco.
 function puoEssereIlRidisegno(ridisegnata, file) {
-  const r = byteDi(ridisegnata);
-  const [chat] = [...png(r), ...jpeg(r)];
+  const chat = globalThis.SN_MISURE_IMMAGINE.di(byteDi(ridisegnata));
   if (!chat) return false;
   const f = byteDi(file);
   return [...bmp(f), ...ico(f), ...avif(f)].some(([w, h]) => {
