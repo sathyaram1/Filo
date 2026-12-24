@@ -741,9 +741,11 @@ test('ogni cosa successa col testo di altri pesa come quando la riporta uno stru
     for (const cosa of Object.keys(COSE)) if (await sospetto(cosa, { livello })) per[livello].push(cosa);
   }
   assert.deepEqual(per, {
-    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento'],
-    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer'],
-    automatico: ['download', 'timer'],
+    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile',
+      'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
+    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azionePulsante', 'avvisoFile', 'avvisoScheda',
+      'codice', 'codiceTolto'],
+    automatico: ['download', 'timer', 'azioneFile', 'azionePulsante', 'avvisoFile', 'codice', 'codiceTolto'],
   });
   for (const [nome, { chiave }] of Object.entries(COSE)) {
     if (chiave) assert.equal(await sospetto(nome, { livello: 'conservativo', fonti: { [chiave]: 1 } }), false, `${nome}: vale lo spostamento scelto dall'utente`);
