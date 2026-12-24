@@ -98,7 +98,7 @@ test('appena comparsa, Freccia giù e Invio vanno alla pagina e non scelgono; fe
   const { p, inviati, tasto } = await scena();
   assert.equal(p.mostrata, true);
   assert.equal(tasto('ArrowDown'), false, 'Freccia giù dentro la pausa resta della pagina');
-  assert.equal(p.c.evidenziata, false);
+  assert.equal(p.c.evidenziata, -1);
   assert.equal(tasto('Enter'), false);
   await pausa(100);
   await giri();
@@ -116,7 +116,7 @@ test('una Freccia giù tenuta premuta non evidenzia', async () => {
   const { p, inviati, tasto } = await scena();
   await pausa(_test.ARMA_MS + 100);
   assert.equal(tasto('ArrowDown', { isAutoRepeat: true }), false);
-  assert.equal(p.c.evidenziata, false);
+  assert.equal(p.c.evidenziata, -1);
   assert.equal(tasto('Enter'), false);
   await giri();
   assert.deepEqual(riempimenti(inviati), []);
@@ -128,7 +128,7 @@ test('evidenziata, poi spostata di più di 4 px: Invio non sceglie e la pausa ri
   assert.equal(tasto('ArrowDown'), true);
   await metti(40, 60);
   assert.equal(p.mostrata, true);
-  assert.equal(p.c.evidenziata, false);
+  assert.equal(p.c.evidenziata, -1);
   assert.equal(tasto('Enter'), false);
   assert.equal(tasto('ArrowDown'), false, 'spostata, la pausa riparte');
   await giri();
@@ -149,7 +149,7 @@ for (const [nome, mossa] of Object.entries(MOSSE)) {
     assert.equal(s.tasto('ArrowDown'), true);
     await mossa(s);
     assert.equal(s.p.mostrata, true);
-    assert.equal(s.p.c.evidenziata, false);
+    assert.equal(s.p.c.evidenziata, -1);
     assert.equal(s.tasto('Enter'), false);
     s.p.vista.webContents.emit('ipc-message', {}, 'proposta-email:scegli', { giro: s.p.giro });
     await giri();
