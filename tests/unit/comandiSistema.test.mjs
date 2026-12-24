@@ -100,7 +100,8 @@ test('negli script di Linux e Mac un parametro si cita solo fra virgolette, e ne
         const dentroApplescript = /system attribute "$/.test(script.slice(0, m.index));
         assert.ok(prima === '"' || dentroApplescript, `${piattaforma}/${comando}: ${m[0]} senza virgolette`);
       }
-      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|\bsource\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
+      // `source` come comando: per pactl è anche il nome di un microfono.
+      assert.ok(!/\beval\b|\bsh -c\b|\bbash -c\b|(^|[;&|({]|\b(then|do|else)\b)\s*source\b|(^|\s)\.\s/m.test(script), `${piattaforma}/${comando}: esegue testo`);
     }
   }
   for (const [comando, script] of Object.entries(C.SCRIPT.win32)) {
