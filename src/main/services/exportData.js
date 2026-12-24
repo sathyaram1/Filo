@@ -92,8 +92,10 @@ function pezziZip(entries) {
   end.writeUInt32LE(offset, 16);          // offset of central dir
   end.writeUInt16LE(0, 20);               // comment len
 
-  return Buffer.concat([...chunks, centralBuf, end]);
+  chunks.push(centralBuf, end);
+  return chunks;
 }
+const zipStore = (entries) => Buffer.concat(pezziZip(entries));
 
 const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
 
