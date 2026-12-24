@@ -193,20 +193,20 @@ class Lettore {
       }
       if (c === '(') {
         const prima = cmd.parole[cmd.parole.length - 1];
-        // `a=(…)`: un elenco di parole, che più avanti può diventare un comando.
-        const elenco = !!prima && s[this.i - 1] === '=' && ASSEGNA.test(prima.grezzo || '');
-        if (prima && !elenco && /^\(\s*\)/.test(s.slice(this.i, this.i + 40))) {
-          this.ignoto();
-          this.i = s.indexOf(')', this.i) + 1;
+        const giro = prima && cmd.parole.length === 1 && prima.grezzo === 'for' && CONTO_DI_UN_CICLO.exec(s.slice(this.i, this.i + 200));
+        if (giro) { this.i += giro[0].length; continue; }
+        // Dopo una parola: una funzione, un elenco `a=(…)` o un errore. Il testo dell'elenco può diventare un comando, e
+        // con un operatore dentro bash salta la riga e legge come comandi il testo che segue.
+        if (prima) this.ignoto();
+        const vuote = prima && /^\(\s*\)/.exec(s.slice(this.i));
+        if (vuote) {
+          this.i += vuote[0].length;
           chiudi();
           continue;
         }
-        const giro = prima && cmd.parole.length === 1 && prima.grezzo === 'for' && CONTO_DI_UN_CICLO.exec(s.slice(this.i, this.i + 200));
-        if (giro) { this.i += giro[0].length; continue; }
         if (due === '((' && this.aritmetica(this.i)) { this.ignoto(); continue; }
         this.i += 1;
-        dentro(() => this.lista(')', sotto({ assegna: ctx.assegna || elenco })));
-        if (elenco) continue;
+        dentro(() => this.lista(')', sotto(ctx)));
         cmd.parole.push({ testo: '(', letterale: cmd.parole.length === 0, regioni: [] });
         continue;
       }
