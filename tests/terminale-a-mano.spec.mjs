@@ -1,6 +1,6 @@
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di autonomia di quelli di Filo: una lettura
-// parte, una cancellazione senza cestino vuole la parola «conferma» (#1909; col no torna nella barra), e la shell non
-// parte senza quel sì nemmeno chiamata direttamente. Una / seguita da una parola che non è un programma resta un messaggio per Filo.
+// parte, una cancellazione chiede un OK (#1909.7; incollata la parola «conferma»; col no torna nella barra), e la shell
+// non parte senza quel sì nemmeno chiamata direttamente. Una / seguita da una parola che non è un programma resta un messaggio per Filo.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
