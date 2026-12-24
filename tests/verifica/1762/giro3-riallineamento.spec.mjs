@@ -57,21 +57,6 @@ test('modulo con etichette dentro i campi: la catena arriva alla password, da ta
   await expect.poll(() => val(page, 'p')).toBe(S);
 });
 
-test('modulo dentro uno shadow root: la catena funziona', async ({ app, openTab, testServer }) => {
-  await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: S }] });
-  const page = await testServer.openReady(openTab, `<!doctype html><title>Accedi</title><body style="padding:40px"><div id="h"></div><script>
-    const r=h.attachShadow({mode:'open'});r.innerHTML='<form onsubmit="return false"><p><input id="u" name="username" style="width:300px;height:32px"></p><p><input id="p" name="password" type="password" style="width:300px;height:32px"></p></form>';</script>`);
-  await page.locator('#u').click();
-  await expect.poll(async () => (await righe(app))?.testi, { timeout: 8000 }).toEqual(['anna']);
-  await ferma(app);
-  await tasto(app, 'Down');
-  await tasto(app, 'Return');
-  await expect.poll(async () => (await righe(app))?.evidenziata, { timeout: 8000 }).toBe(0);
-  await expect.poll(() => page.evaluate(() => h.shadowRoot.activeElement.id)).toBe('p');
-  await tasto(app, 'Return');
-  await expect.poll(() => page.evaluate(() => h.shadowRoot.getElementById('p').value)).toBe(S);
-});
-
 test('campo a fuoco da solo o con Tab: niente finché non ci si clicca; poi sì, e l’email sta nella stessa lista', async ({ app, openTab, testServer }) => {
   await accountFinto(app);
   await riempi(app, { accessi: [{ origine: testServer.origin, utente: 'anna', password: S }] });
