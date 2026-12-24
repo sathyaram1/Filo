@@ -774,16 +774,7 @@
   function aggiornaComandi(q, x) {
     if (!q || !q.comandi) return;
     q.ultimo = x;
-    if (q.voce === 'volume') {
-      const fermo = !volumeInVolo && volumeVoluto == null && document.activeElement !== q.cursore;
-      if (fermo) {
-        q.cursore.value = String(Math.min(100, x.livello));
-        q.valore.textContent = `${x.livello}%`;
-      }
-      q.icoVolume.innerHTML = svgDi(x, 14);
-      if (!q.muto.classList.contains('dash-sis-occupato')) q.muto.textContent = x.muto ? 'Togli il muto' : 'Metti muto';
-      return;
-    }
+    if (q.voce === 'volume') { global.SN_DASH_VOLUME.aggiornaRiquadro(q, x); return; }
     const firma = firmaRadio(q.voce, x);
     if (firma !== null && q.firma !== undefined && q.firma !== firma && elencoDaLeggere(q.voce, x)) {
       caricaElenco(q, { daCapo: true });
