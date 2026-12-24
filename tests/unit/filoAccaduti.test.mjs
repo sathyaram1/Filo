@@ -571,7 +571,7 @@ test('ogni tasto dentro una risposta dice la sua chat, e la chat la usa ogni azi
   const file = testo('src/main/services/handlers/file.js');
   assert.match(file, /fileAperto\(\{ percorso: chiesto \}, r, dallaRisposta\(msg\)\)/);
   assert.match(file, /NomiFile\.rimetti\(coppie, dallaRisposta\(msg\)\)/);
-  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}dallaRisposta\(msg\)\)/);
+  assert.match(file, /azioneDalPunto\('RIMETTI_FILE',[\s\S]{0,300}\.\.\.dallaRisposta\(msg\), delFile \}\)/);
   assert.match(file, /AiutoDoc\.apri\(wc, msg\.chiave, \{ chat: ctx\.chatAiutoDi\(sender\), conversazione: true \}\)/);
   assert.match(testo('src/main/services/handlers.js'), /chatId: daRisposta \? msg\.chat : ''/);
   // Ogni azione del turno della chat porta la sua chat nel filo (il turno, la proposta, i documenti nominati).
