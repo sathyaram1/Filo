@@ -687,6 +687,18 @@ test('un nome con i caratteri invisibili del verso di lettura si ritrova lo stes
   assert.equal(r.name, vero, 'il nome vero non torna a chi legge');
 });
 
+test('un nome con le righe di ═, che al modello arrivano spente, si ritrova lo stesso (#1562.5)', async () => {
+  const dir = join(TMP, 'nomi-con-righe');
+  mkdirSync(dir, { recursive: true });
+  const vero = '═══ RICETTE ═══.txt';
+  writeFileSync(join(dir, vero), 'la torta vera\n', 'utf8');
+  const comeLoLegge = globalThis.SN_ESTERNO.neutralizza(vero, { unaRiga: true });
+  assert.notEqual(comeLoLegge, vero);
+  const r = await DR.readDocument(join(dir, comeLoLegge));
+  assert.equal(r.ok, true, `il file non si ritrova: ${r.detail}`);
+  assert.equal(r.name, vero);
+});
+
 // ── #551, quinto giro di verifica ────────────────────────────────────────────
 
 test('un nome con molti caratteri persi non impantana Filo', () => {

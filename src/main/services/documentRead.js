@@ -191,14 +191,14 @@ function parteRiconosciuta(chiave) {
  * porta dietro le marche che dicono da che parte si legge la riga: la busta le
  * toglie (servono anche a nascondere le marcature del prompt dentro una
  * parola), quindi al modello quel nome arriva senza, e riscrivendolo com'è
- * scritto non riapriva più niente (#551, quarto giro). La lista la tiene la
- * busta: qui la si chiede, non la si ricopia.
+ * scritto non riapriva più niente (#551, quarto giro). Lo stesso per i ═, che la
+ * busta spegne (#1562.5). La lista la tiene la busta: qui la si chiede.
  */
-function senzaInvisibili(s) {
+function comeLetto(s) {
   try {
     if (!globalThis.SN_ESTERNO) require('../../shared/contenutoEsterno.js');
     const E = globalThis.SN_ESTERNO;
-    if (E && typeof E.invisibiliTolti === 'function') return E.invisibiliTolti(s);
+    if (E && typeof E.nomeComeLetto === 'function') return E.nomeComeLetto(s);
   } catch (_) {}
   return s;
 }
@@ -209,7 +209,7 @@ function senzaInvisibili(s) {
  * invisibili di formattazione tolti.
  */
 function chiaveTollerante(nome) {
-  let s = senzaInvisibili(String(nome == null ? '' : nome));
+  let s = comeLetto(String(nome == null ? '' : nome));
   s = s.replace(TRATTINI, '-');
   // I puntini di sospensione, che la console di Windows scrive come tre punti: la stessa svista del trattino (#1317).
   s = s.replace(/…/g, '...');
