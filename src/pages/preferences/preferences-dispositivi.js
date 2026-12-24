@@ -18,7 +18,7 @@
   function disegnaPreferitiBt(elenco) {
     const box = $('bluetoothPreferiti');
     if (!box) return;
-    preferitiBt = Array.isArray(elenco) ? elenco.filter((x) => typeof x === 'string' && x) : [];
+    preferitiBt = LETTO.bluetoothPreferiti(elenco);
     righeConCrocetta(box, preferitiBt, {
       vuoto: 'Nessuno. Li metti col tasto destro su un dispositivo, dal Bluetooth della home, o chiedendolo a Filo.',
       chiave: 'indirizzo',
