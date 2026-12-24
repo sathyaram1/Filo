@@ -14,6 +14,7 @@
   const Eseguibili = window.SN_ESEGUIBILI;
   const Google = window.SN_DOMINI_GOOGLE;
   const Privacy = window.SN_LIVELLI_PRIVACY;
+  const Appunti = window.SN_SEC_APPUNTI;
 
   function $(id) { return document.getElementById(id); }
 
