@@ -30,6 +30,10 @@
     return out;
   }
 
+  // Partenze e voci toccate (#3072) solo dove c'è l'elenco, cioè nel main: una pagina riceve le impostazioni già intere, e
+  // rimetterci sopra la partenza dell'owner cancellerebbe una scelta uguale al valore del codice.
+  const partenze = () => (global.SN_ELENCO_IMPOSTAZIONI ? global.SN_PARTENZE : null);
+
   // Il valore salvato come lo legge chi lo usa (default fusi, registro seminato): chi confronta due
   // scritture (src/main/services/registroCambi.js) deve vedere lo stesso oggetto di getSettings.
   function normalizza(salvato) {
