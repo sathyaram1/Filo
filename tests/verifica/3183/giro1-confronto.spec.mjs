@@ -83,7 +83,7 @@ test('pacco rovinato, o una cartella al suo posto: la pagina si apre e il menu c
     console.log(nome);
     await page.reload();
     await montata(page);
-    note[nome] = { errori, sn: await page.evaluate(() => Object.getOwnPropertyNames(window).filter((k) => /^SN_/.test(k)).length) };
+    note[nome] = { errori: [...errori], sn: await page.evaluate(() => Object.getOwnPropertyNames(window).filter((k) => /^SN_/.test(k)).length) };
     await page.waitForTimeout(3500);
     note[nome].dopo = existsSync(pacco) ? [statSync(pacco).isFile(), statSync(pacco).size, buono.length] : null;
     await page.close().catch(() => {});
