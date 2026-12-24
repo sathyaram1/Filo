@@ -10,6 +10,7 @@ import { visibile } from './routine-domanda.mjs';
 import { absolutizeOutput } from './lib/tools-pin.mjs';
 import { CHIAVI, chiaveDallAmbiente, comeCrearla } from './lib/chiave-di-classe.mjs';
 import { testoTestataDomande } from './lib/testata-feedback.mjs';
+import { formattaPrimaIlManutentore, testoDelloSmistamento } from './lib/domanda-smistamento.mjs';
 
 const require = createRequire(import.meta.url);
 const HERE = dirname(fileURLToPath(import.meta.url));
