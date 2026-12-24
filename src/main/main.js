@@ -342,8 +342,8 @@ app.whenReady().then(async () => {
   // Le due identità: entrambe leggono solo file, niente rete all'avvio.
   try { require('./auth/google-auth').restore(); } catch (_) {}
   try { require('./auth/anon-auth').restore(); } catch (_) {}
-  // Il mittente dei feedback (#1075): si chiede solo spedendone uno.
-  globalThis.SN_FEEDBACK_IDENTITA = { ottieni: () => require('./auth/anon-auth').perFeedback() };
+  // Prima che la coda dei feedback riprenda quelli rimasti dalla volta scorsa.
+  require('./services/feedbackIngresso');
   // Prima della lettura di rete qui sotto, che può cambiarla davvero (#663).
   try { require('./services/impostazioniEffettive').seminaProntezza().catch(() => {}); } catch (_) {}
 
