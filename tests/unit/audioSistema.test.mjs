@@ -180,6 +180,24 @@ const PROFILER = JSON.stringify({ SPAudioDataType: [{ _items: [
   { _name: 'MacBook Pro Microphone', coreaudio_device_input: 1, coreaudio_device_transport: 'coreaudio_device_type_builtin', coreaudio_default_audio_input_device: 'spaudio_yes' },
 ] }] });
 
+const SWITCH = `case "$*" in
+  "-c -t "*) cat "$D/ora-$3" ;;
+  "-a -t "*) printf 'MacBook Pro Speakers\\nWH-1000XM4\\n' ;;
+  "-t "*" -s "*) echo "$4" > "$D/ora-$2" ;;
+esac`;
+
+test('Mac: il microfono si cambia come ingresso e l\'uscita resta la sua; le cuffie appena collegate passano dallo stesso programma', { skip: SENZA_SH }, () => {
+  const pc = computerFinto({ SwitchAudioSource: SWITCH });
+  assert.deepEqual(A.interpretaSpostamento(pc.esegui('audio-uscita', { uscita: 'WH-1000XM4', flusso: 'ingresso' }, 'darwin')), { ok: true });
+  assert.deepEqual(pc.chiamate('SwitchAudioSource'), ['-t input -s WH-1000XM4', '-c -t input']);
+  const sordo = computerFinto({ SwitchAudioSource: SWITCH.replace('echo "$4" > "$D/ora-$2"', ':') });
+  assert.equal(A.interpretaSpostamento(sordo.esegui('audio-uscita', { uscita: 'WH-1000XM4', flusso: 'ingresso' }, 'darwin')).errore, 'uscita-non-cambiata');
+  const cuffie = { indirizzo: 'ac-bf-71-00-11-22', nome: 'WH-1000XM4' };
+  assert.equal(pc.esegui('bt-uscita', cuffie, 'darwin').primo('uscita'), 'spostata');
+  assert.ok(pc.chiamate('SwitchAudioSource').includes('-t output -s WH-1000XM4'));
+  assert.equal(pc.esegui('bt-uscita', cuffie, 'darwin').primo('uscita'), 'gia');
+});
+
 test('Mac: uscite e microfoni dal sistema, si cambiano per nome con SwitchAudioSource; nessun programma da regolare', { skip: SENZA_SH }, () => {
   const pc = computerFinto({
     system_profiler: `cat <<'FINE'\n${PROFILER}\nFINE`,
