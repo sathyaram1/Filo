@@ -2,7 +2,7 @@
 // suggerimento del modello, la modalità e la salute; le stesse cose dal tasto destro e dalla chat. Il computer è finto nel
 // main (letture e comandi del sistema); la stima, la ripartizione, la pagina e la sospensione di una scheda sono quelle vere.
 
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, ripristina, modelloFinto, chiedi } from './helpers/chatFinta.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
