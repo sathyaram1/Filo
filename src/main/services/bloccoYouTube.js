@@ -198,13 +198,15 @@ function regolePer(href, wc) {
   const host = R.hostDi(href);
   if (!acceso || !R.hostYouTube(host)) return [];
   const id = wc && typeof wc.id === 'number' ? wc.id : null;
-  if (id !== null && spente.get(id) === versione) {
-    // Tornata su YouTube, la scheda spenta riprende ad aspettare le regole nuove.
-    if (!inTest()) ricontrolla();
+  const perTutte = spentoPerTutte();
+  if (perTutte || (id !== null && spente.get(id) === versione)) {
+    // Tornata su YouTube, la scheda spenta riprende ad aspettare le regole nuove. Spento per tutte, magari da prima di
+    // un riavvio, nessuno le stava cercando: si chiedono subito.
+    if (!inTest()) { if (perTutte) cercaRegoleNuove(); ricontrolla(); }
     return [];
   }
   const out = R.perHost(insieme, host);
-  if (out.length && id !== null) conRegole.add(id);
+  if (out.length && id !== null) conRegole.set(id, versione);
   return out;
 }
 
