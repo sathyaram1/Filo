@@ -506,7 +506,7 @@ export function statoContenitore({ osImpl = os, proc = process, leggi = leggiFil
   const usata = Number.isFinite(m.usataMb) ? m.usataMb : rssProcessi(leggi, elenca);
   const libera = Number.isFinite(m.disponibileMb) ? m.disponibileMb : osImpl.freemem() / 1048576;
   return {
-    uptimeS: num(Math.round(upC !== null ? upC : osImpl.uptime())),
+    uptimeS: num(Math.round(etaContenitoreS({ ora, avvioS: avvioContenitoreS(leggi), uptimeKernelS: osImpl.uptime() }))),
     freeMb: num(Math.round(libera)),
     rssMb: num(Math.round(usata !== null ? usata : proc.memoryUsage().rss / 1048576)),
     loadAvg: num(Math.round(((Array.isArray(carico) && carico[0]) || 0) * 100) / 100),
