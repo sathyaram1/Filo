@@ -439,13 +439,7 @@ const safebrowseMethods = {
       try { pagina = wc.getURL(); } catch (_) {}
       giudicato = (/^blob:/i.test(url) && sitoDellaPagina(url, [tab._urlNavigato])) || sitoDellaPagina(pagina, [tab._urlNavigato]) || '';
     }
-    return this._sbPrimaDelClic(tab, giudicato, (segna) => {
-      segna(tab);
-      Permessi.gestoSulloStrato(wc);
-      const scarica = () => { try { if (!wc.isDestroyed()) wc.downloadURL(url); } catch (_) {} };
-      if (costruito) this._sbRifaiDallaPagina(tab, 'SN_RISCARICA', url, scarica, nome);
-      else scarica();
-    }, { nome, scaricamento: true });
+    return { wc, url, nome, costruito, giudicato };
   },
 
   // Un gesto della pagina fermato dall'avviso e confermato si rifà dalla pagina, uguale: l'invio di un modulo coi suoi
