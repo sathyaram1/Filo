@@ -212,7 +212,7 @@
         voti: pulito(f.attrVoti ? el.getAttribute(f.attrVoti) : testoDi(el, f.voti), 20),
         quando: pulito(testoDi(el, f.quando), 40),
         risposta: f.risposta ? f.risposta(el) : !!genitore,
-      });
+      }, el);
     }
     const conForma = haLaSuaForma(d);
     if (!nodi.length && !conForma) generici(d, aggiungi);
