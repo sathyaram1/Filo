@@ -862,25 +862,17 @@
       if (pauseLette && pauseLette.errore) {
         righe.push(rigaPausa('mg-auto-block-desc', 'Non ho potuto leggere dal server se un account è in pausa.'));
       } else if (pauseLette) {
-        for (const k of ['A', 'B']) {
-          const p = leggi(`Account ${k}`, pauseLette.pause[k]);
-          if (p) righe.push(rigaConTogli(k, p, mgAccountsMsg));
-        }
+        for (const k of ['A', 'B']) metti(righe, `Account ${k}`, k);
         // Una routine server per account (#1426): ognuna ha la sua pausa.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine server dell'account ${k}`, pauseLette.pause[`server${k}`], { primaCorta: true });
-          if (p) righeServer.push(rigaConTogli(`server${k}`, p, mgLavoriServerMsg));
-        }
-        // Tutte ferme con lavoro pronto (#2560): cosa si perde sta in cima, i motivi nelle righe sotto.
+        const inPausa = ['A', 'B'].map((k) => metti(righeServer, `La routine server dell'account ${k}`, `server${k}`, { primaCorta: true }));
+        // Tutte ferme con lavoro pronto (#2560): cosa aspetta sta in cima, i motivi nelle righe sotto. Tolta una pausa si riparte.
         const fermo = pauseLette.voci.server && pauseLette.voci.server.fermo;
-        const aspettano = fermo && righeServer.length
+        const tolta = ['serverA', 'serverB'].some((v) => (pauseTolte.get(v) || {}).ok);
+        const aspettano = fermo && inPausa.some(Boolean) && !tolta
           ? RS.fermoInParole(Object.assign({}, fermo, { ripresaMs: Number(fermo.ripresaMs) + pauseLette.scartoMs }), ora) : '';
         if (aspettano) righeServer.unshift(rigaPausa('mg-auto-warn', aspettano));
         // Una routine riservati per account (#2069): conta le accensioni sue, manutentore compreso.
-        for (const k of ['A', 'B']) {
-          const p = leggi(`La routine riservati dell'account ${k}`, pauseLette.pause[`riservati${k}`], { contoDi: 'routine' });
-          if (p) righeRiservati.push(rigaConTogli(`riservati${k}`, p, mgRiservatiMsg));
-        }
+        for (const k of ['A', 'B']) metti(righeRiservati, `La routine riservati dell'account ${k}`, `riservati${k}`, { contoDi: 'routine' });
       }
       // Cosa ha deciso il pacemaker su di lei all'ultimo giro: senza, «accesa» sull'interruttore non dice se parte.
       if (mgRiservatiStato) {
