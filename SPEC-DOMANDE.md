@@ -742,7 +742,10 @@ rispondere.
   correzione» (#2814.2), ognuna col numero della sorella in `sorella`. Il testo di una viva riservata arriva solo nell'ambiente dei
   riservati, e segna il biglietto (§ 5.1, #1928.2); fuori ne escono `id`,
   `stato`, `blocca` e `provvisoria`, col segno `riservata`. Il registro dei principi come per il compito della risposta (fuori
-  dall'ambiente dei riservati è `assente`, e il passo 3 si salta). Il compito
+  dall'ambiente dei riservati è `assente`, e il passo 3 si salta).
+  `primaIlManutentore` (#3478): `perche` (`principio`, `rilievo` o vuoto),
+  `principi` (solo i numeri, anche fuori dai riservati) e `vietata`, cioè
+  perché il manutentore non può riceverla. Il compito
   legge testo scritto da altri: è non fidato, e quello che scrive nasce non
   fidato.
 - **Scrive per l'owner, non per il lavoro** (#2783). Un biglietto sporco
