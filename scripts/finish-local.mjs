@@ -1102,14 +1102,7 @@ async function main() {
     const esito = esitoVerificaPerCheck({ checkOnly, ok: v.ok, reason: v.reason });
     if (esito.nota) console.log(`\n${esito.nota}`);
     if (esito.ferma) {
-      console.error(`\n✗ Verifica mancante o non superata: ${v.reason}`);
-      console.error('  Non pubblico. Per farla partire:');
-      console.error('    node scripts/verify-local.mjs start "<cosa aveva chiesto l\'owner>"');
-      console.error('  poi consegna il testo stampato a un\'ISTANZA NUOVA (non a te stesso:');
-      console.error('  chi ha scritto il codice non può verificarlo), e lascia che registri');
-      console.error('  la critica. Un esito vale per il commit su cui è stato dato: se il');
-      console.error('  ramo cambia, serve un\'altra verifica (rilancia `start`, senza');
-      console.error('  argomenti).');
+      console.error(`\n${testoRifiutoVerifica({ entry: v.entry, head: git(['rev-parse', 'HEAD']).out, reason: v.reason })}`);
       process.exit(1);
     }
     if (v.ok) {
