@@ -96,6 +96,22 @@ test('mandata, inviata, risolta: la voce cambia stato e lo dice alle pagine aper
   assert.equal((await M.elenco()).find((x) => x.id === 'sub-2').stato, 'chiusa');
 });
 
+test('una segnalazione scritta da Filo in chat resta sua, e chi la risolve dice in quale versione: B6 le cerca lì (#3487)', async () => {
+  await M.registra({ id: 'sub-filo', testo: 'Schermo intero', daFilo: true });
+  await M.registra({ id: 'sub-mia', testo: 'Il tasto Salva' });
+  await M.inviata('sub-filo', { feedbackId: 'fbFilo' });
+  await M.chiusa('fbFilo', { stato: 'risolta', risposta: 'Premi F11.', versione: '0.3.31' });
+  M = avvia();
+  const voci = await M.elenco();
+  const filo = voci.find((x) => x.id === 'sub-filo');
+  assert.equal(filo.daFilo, true);
+  assert.equal(filo.versione, '0.3.31');
+  const mia = voci.find((x) => x.id === 'sub-mia');
+  assert.equal(mia.daFilo, undefined);
+  assert.equal(mia.versione, undefined);
+  for (const id of ['sub-filo', 'sub-mia']) await M.togli(id);
+});
+
 test('un invio che non parte resta scritto come «non partito», mai «in partenza» per sempre', async () => {
   await M.registra({ id: 'sub-3', testo: 'senza rete' });
   await M.nonPartita('sub-3');

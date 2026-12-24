@@ -714,9 +714,11 @@
   }
 
   // La risposta dice di non saper fare la cosa chiesta, anche quando il manifesto ha una voce che ci somiglia (#3487).
-  function ammetteMancanza(textReply, userMessage) {
+  // `segnale` pesa come in analyzeReply: dove di là nasce una segnalazione, di qua si guarda prima la versione nuova.
+  function ammetteMancanza(textReply, userMessage, { segnale = '' } = {}) {
+    if (segnale === 'discusso') return false;
     const r = normalize(textReply);
-    return (chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
+    return (segnale === 'chiesto' || chiedeAzione(userMessage) || chiedeInformazione(userMessage)) && NOT_CAPABLE_PHRASES.some((p) => r.includes(p));
   }
 
   // Ritorna { kind, capabilityId?, capabilityTitle?, categoria?, genericDesc }, kind fra 'capability-gap', 'complaint' e
