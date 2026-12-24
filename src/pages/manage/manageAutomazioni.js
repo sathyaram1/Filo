@@ -55,8 +55,12 @@
     const mgCostiTetto     = document.getElementById('mgCostiTetto');
     const mgCostiTettoSave = document.getElementById('mgCostiTettoSave');
     const mgCostiTettoMsg  = document.getElementById('mgCostiTettoMsg');
+    // La soglia del conto Google, euro al giorno (#2824).
+    const mgGoogleSoglia     = document.getElementById('mgGoogleSoglia');
+    const mgGoogleSogliaSave = document.getElementById('mgGoogleSogliaSave');
+    const mgGoogleSogliaMsg  = document.getElementById('mgGoogleSogliaMsg');
     // Quanto una priorità 3 fuori dall'ordine aspetta il manutentore (#2970).
-    const mgTreAttesa     = document.getElementById('mgTreAttesa');
+    const mgTreAttesa    = document.getElementById('mgTreAttesa');
     const mgTreAttesaSave = document.getElementById('mgTreAttesaSave');
     const mgTreAttesaMsg  = document.getElementById('mgTreAttesaMsg');
     const mgFixInstructions     = document.getElementById('mgFixInstructions');
