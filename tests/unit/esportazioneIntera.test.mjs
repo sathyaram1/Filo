@@ -26,7 +26,7 @@ const electronFinto = {
 const caricaOriginale = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return electronFinto;
-  if (request === './ilFilo' && /esportazione\.js$/.test(parent?.filename || '')) return { esporta: async () => Buffer.alloc(0) };
+  if (request === './ilFilo' && /esportazione\.js$/.test(parent?.filename || '')) return { esporta: async () => [] };
   return caricaOriginale.call(this, request, parent, isMain);
 };
 
