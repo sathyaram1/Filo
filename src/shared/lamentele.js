@@ -69,7 +69,7 @@
   const soloLUltima = (a, b) => a.length === b.length && inizioComune(a, b) === a.length - 1
     && !(/[aeio]$/.test(a) && /[aeio]$/.test(b) && !(/[ao]$/.test(a) && /[ao]$/.test(b)));
   // Singolare e plurale; sotto le cinque lettere «code» e «coda» sono parole diverse.
-  const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && !soloLaVocale(a, b)
+  const stessa = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && !soloLUltima(a, b)
     && inizioComune(a, b) >= Math.max(a.length, b.length) - 1);
   // Il nome dell'azione detta dalla voce: «traduzione» e «traduci», «notifiche» e «notifications»; non «contratto» e
   // «controllo», che cominciano solo uguale.
