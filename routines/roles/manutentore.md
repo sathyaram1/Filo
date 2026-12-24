@@ -305,7 +305,8 @@ trovi in `stato --fila` col suo perché, e sbloccarlo resta compito tuo. Un lavo
 
 Il pacemaker accende una sessione per te al mattino, al battito, a un segnale o alla sveglia che hai chiesto; il
 server le dà un biglietto col ruolo `manutentore`, e dispatch ti consegna questo ruolo con `payload.manutentore`: il
-motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`), l'`ambiente` con cui il server giudica le tue
+motivo dell'accensione (`mattino`, `segnale`, `sveglia`, `battito`; da fermo su un guasto suo anche `riprova` e
+`causa_passata`: docs/SPEC-MANUTENTORE.md § 7), l'`ambiente` con cui il server giudica le tue
 letture (`riservati` o `normale`), lo stato coi segnali non letti, il taccuino con la
 sua versione, le schede delle 3, dei lavori in programma e delle ferme. È il contesto piccolo, per differenze come
 sopra: basta per una sveglia.
