@@ -402,9 +402,12 @@ async function partiSeguito() {
     bolla = null;
     // Il comando svuota la casella: quello che l'utente sta scrivendo intanto resta suo.
     const bozza = inputEl.value;
+    const bozzaDaFuori = testoDaFuori;
     const fatto = await comandoLocale(s.c.text, { incollato: !!s.c.incollato });
     if (bozza && inputEl.value !== bozza) {
       inputEl.value = inputEl.value ? `${inputEl.value}\n${bozza}` : bozza;
+      // Il comando tornato nella barra col suo segno non toglie quello della bozza.
+      if (bozzaDaFuori) segnaDaFuori();
       autoGrowInput(); Comandi.updateInputClass();
     }
     if (fatto) { if (seguiti.length && !sending) await partiSeguito(); return; }
