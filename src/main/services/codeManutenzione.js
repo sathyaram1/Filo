@@ -1,6 +1,6 @@
 // Le code di ciò che si è scritto col server in manutenzione (#2825): restano su disco e ripartono da sole, come i
 // feedback in feedbackOutbox.js. Non sanno parlare col server: glielo dà con `init` chi le usa (handlers auth e board).
-// Prove: tests/unit/rispostePendenti.test.mjs e tests/manutenzione-in-attesa.spec.mjs.
+// Prove: tests/unit/codeManutenzione.test.mjs e tests/manutenzione-in-attesa.spec.mjs.
 'use strict';
 
 const RIPROVA_MS = 20 * 1000;
