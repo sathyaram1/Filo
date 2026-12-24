@@ -20,10 +20,7 @@ class File extends EventEmitter {
   cancel() { this.fatti.push('annulla'); this.emit('done', {}, 'cancelled'); }
 }
 
-const inCartella = (fai) => {
-  const cartella = mkdtempSync(path.join(cartellaTemporanea(), 'filo-trattenuto-'));
-  try { fai(path.join(cartella, 'fattura.pdf')); } finally { rmSync(cartella, { recursive: true, force: true }); }
-};
+const inCartella = (fai) => fai(path.join(cartellaTemporanea('filo-trattenuto-'), 'fattura.pdf'));
 
 test('resta fermo al suo posto, e se la scheda è voluta riprende da lì', () => inCartella((dove) => {
   const f = new File();
