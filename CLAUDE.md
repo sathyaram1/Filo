@@ -265,8 +265,7 @@ arrivati da main non girano: il resto lo prova GitHub al finish.
 - **Dove sta una cosa**: `node scripts/mappa-moduli.mjs <cartella>` dà
   percorso, KB e prima frase dell'intestazione di ogni .js; senza cartella una
   riga per cartella, `--tutto` tutto.
-- Storage: `storage.json` nella cartella dati dell'app (`app.getPath('userData')`),
-  `$FILO_USER_DATA` nei test.
+- Storage: `storage.json` in `app.getPath('userData')`, `$FILO_USER_DATA` nei test.
 - **Convenzione IIFE**: i moduli condivisi si auto-registrano su `globalThis`
   (`global.SN_MODULE = …`); un modulo nuovo va aggiunto all'ordine di
   `src/main/services/loader.js`.
