@@ -595,6 +595,10 @@
     controller: `<path d="M7 7h10a4.5 4.5 0 0 1 4.4 3.6l.9 4.8a2.6 2.6 0 0 1-4.6 2.1L16 15.5H8l-1.7 2a2.6 2.6 0 0 1-4.6-2.1l.9-4.8A4.5 4.5 0 0 1 7 7z"/>`
       + `<path d="M7.5 9.75v3M6 11.25h3"/><path d="M15.5 10.5h.01M17.5 12h.01"/>`,
     altro: bluetooth,
+    // #2406 — le uscite dell'app Volume che non sono Bluetooth.
+    casse: `<rect x="3.5" y="5" width="7" height="14" rx="1.5"/><rect x="13.5" y="5" width="7" height="14" rx="1.5"/><circle cx="7" cy="14.5" r="2"/><circle cx="17" cy="14.5" r="2"/>`
+      + `<path d="M7 8.5h.01M17 8.5h.01"/>`,
+    schermo: `<rect x="2.5" y="4" width="19" height="12.5" rx="1.75"/><path d="M12 16.5V20"/><path d="M8 20h8"/>`,
   };
 
   // --- Le reti Wi-Fi (#2400): dove sta la rete, come la serie dei dispositivi. Il modello sceglie fra queste
