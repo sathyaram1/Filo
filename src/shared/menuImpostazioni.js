@@ -154,8 +154,9 @@
     const perse = cosaSiPerde(attuale, valore, chiave || scritto(v));
     if (perse.length) {
       const C = global.SN_CONFIRM_UI;
-      const elenco = Array.isArray(attuale);
-      const siSvuota = elenco && !(Array.isArray(valore) && valore.length);
+      const elenco = typeof attuale === 'object';
+      const siSvuota = elenco && !Object.keys(valore || {}).length;
+      const lette = elenco ? comeSiLeggono(v, attuale, perse) : [];
       const ok = C ? await C.confirm({
         title: chiave ? 'Togliere la chiave?' : siSvuota ? 'Svuotare l’elenco?' : 'Tornare alla partenza?',
         text: chiave ? `La chiave «${nome}» viene tolta. Per riaverla dovrai incollarla di nuovo: Filo non ne tiene una copia.`
