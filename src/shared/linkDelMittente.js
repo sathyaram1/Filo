@@ -95,7 +95,7 @@
         out.push(...X.contestoDaAzioni([{ ...a, _output: { ...a._output, daFuori: undefined } }]).esterni.map((e) => e.testo));
       }
       // Guardare una finestra non prepara niente; un gesto fatto sì, e la sua schermata viene dopo il gesto.
-      if ((tipo === 'ESEGUI_COMANDO' && !soloLetto) || (tipo === 'USA_COMPUTER' && a._output.fatto)) preparabile = true;
+      if (prepara(a) || (tipo === 'USA_COMPUTER' && a._output.fatto)) preparabile = true;
     }
     return out;
   }
