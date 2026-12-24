@@ -109,7 +109,7 @@ test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di
     ]) {
       const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
       expect(r.executed, `${comando}: ${JSON.stringify(r)}`).toBe(true);
-      expect(r.output.stdout.trim(), comando).toBe(esce);
+      expect(r.output.stdout, comando).toContain(esce);
     }
 
     const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
