@@ -104,7 +104,7 @@ module.exports = function register(on, ctx) {
       return Object.assign({ signedIn: true, isOwner: auth.isAdmin() }, r);
     } catch (e) {
       if (e && e.paused) return { paused: true, error: e.message, verified: false, signedIn: true, isOwner: false };
-      return { verified: false, signedIn: true, isOwner: auth.isAdmin(), error: e?.message || String(e) };
+      return { verified: false, signedIn: true, isOwner: auth.isAdmin(), ...guasto(e) };
     }
   });
 
