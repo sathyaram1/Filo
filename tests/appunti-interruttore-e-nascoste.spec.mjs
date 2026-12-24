@@ -72,7 +72,6 @@ async function scrivi(chat, testo) {
 
 test('interruttore spento: né Copia né Incolla aggiungono voci, e quelle di prima restano; riacceso, una copia nuova compare', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
-  testServer.setHtml(PAGINA);
   await semina(app, ['di prima']);
   const sec = await openTab(SEC);
   await expect(sec.locator('#sec-clip-list')).toContainText('di prima', { timeout: 10_000 });
