@@ -324,7 +324,8 @@ function mosse(d, mod) {
 const sitoDi = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch (_) { return 'un sito'; } };
 // Al modello va il sito e non il titolo: per decidere basta, e il titolo di una pagina può essere privato.
 const mossaDetta = (m) => (m.tipo === 'modalita' ? `mettere la modalità ${B.nomeModalita(m.modalita).toLowerCase()} (oggi non attiva)`
-  : m.tipo === 'chiudi' ? `chiudere il programma ${m.nome}${m.daMin > 0 ? `, aperto da ${B.durataAParole(m.daMin)}` : ''}`
+  : m.tipo === 'luminosita' ? `abbassare la luminosità dello schermo dal ${m.da}% al ${m.a}%`
+  : m.tipo === 'chiudi' ? `chiudere il programma ${m.nome}, ${m.fermo === null ? `${m.daMin > 0 ? `aperto da ${B.durataAParole(m.daMin)}, ` : ''}e non si sa se l'utente lo sta usando` : `che l'utente non guarda da ${B.durataAParole(m.fermo)}`}`
     : `sospendere la scheda di ${sitoDi(m.url)}${m.daMin > 0 ? `, che l'utente non tocca da ${B.durataAParole(m.daMin)}` : ''} (si ricarica quando ci torna)`);
 
 function messaggiConsiglio(lista, { d, ora = new Date() }) {
