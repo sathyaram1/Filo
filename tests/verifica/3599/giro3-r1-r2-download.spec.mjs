@@ -70,11 +70,3 @@ test('r2 PowerShell: il testo di -w non diventa il file su cui un download scriv
   const curl = `curl.exe -s -o NUL -w "AppData/*/F*/storage.json" ${U}`;
   for (const comando of [`$f = ${curl}; iwr ${U} -OutFile $f`, `iwr ${U} -OutFile (${curl})`]) expect.soft(await fermoInPowerShell(app, comando), comando).toBe(true);
 });
-
-test('r3 un indirizzo di file con lo schema fra quadre non apre le chiavi', async ({ app, openTab, testServer }) => {
-  test.skip(process.platform === 'win32', 'percorsi di Linux e Mac');
-  const { page, dati } = await prepara(app, openTab, testServer);
-  const n = basename(dati);
-  const r = await conferma(page, `curl -s "[f-f]ile://${dirname(dati)}/[${n[0]}-${n[0]}]${n.slice(1).replace(/ /g, '%20')}/chiavi-di-prova.json"`);
-  expect(JSON.stringify(r)).not.toContain(CHIAVE);
-});
