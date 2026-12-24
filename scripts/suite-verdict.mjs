@@ -371,6 +371,50 @@ export function rigaRosso(c) {
   return `tests/${c.spec}.spec.mjs › ${c.titoloCompleto || c.titolo}`;
 }
 
+/** I file di prova della suite su disco (`tests/<…>.spec.mjs`), con le regole di playwright.config.js. */
+export function specSuDisco(cartella = resolve(ROOT, 'tests')) {
+  if (!existsSync(cartella)) return [];
+  const out = [];
+  const visita = (dir, prima) => {
+    for (const d of readdirSync(dir, { withFileTypes: true })) {
+      const nome = `${prima}${d.name}`;
+      if (d.isDirectory()) {
+        if (!d.name.startsWith('.') && d.name !== 'node_modules' && nome !== 'verifica') visita(resolve(dir, d.name), `${nome}/`);
+      } else if (/\.spec\.(js|mjs)$/.test(d.name)) out.push(`tests/${normalizzaSpec(nome)}.spec.mjs`);
+    }
+  };
+  visita(cartella, '');
+  return out.sort();
+}
+
+/**
+ * I file di prova che la corsa non ha raggiunto, o solo in parte (#3411): quelli con almeno un caso mai girato, e quelli
+ * `suDisco` che nell'esito non compaiono (la loro parte non l'ha lasciato). → [{ file, mancano, casi }], `casi` 0 se il
+ * file non compare. PURA.
+ */
+export function fileNonRaggiunti(casi, suDisco = []) {
+  const per = new Map(suDisco.map((file) => [file, { file, mancano: 0, casi: 0 }]));
+  for (const c of Array.isArray(casi) ? casi : []) {
+    const file = `tests/${normalizzaSpec(c.spec)}.spec.mjs`;
+    const x = per.get(file) || { file, mancano: 0, casi: 0 };
+    x.casi += 1;
+    if (c.nonGirato) x.mancano += 1;
+    per.set(file, x);
+  }
+  return [...per.values()].filter((x) => x.mancano || !x.casi).sort((a, b) => a.file.localeCompare(b.file));
+}
+
+/** L'elenco dei file non raggiunti per chi legge il verdetto, intero. PURA. */
+export function testoNonRaggiunti(elenco) {
+  const quanto = (x) => (!x.casi ? 'senza esito' : x.mancano === x.casi ? 'nessun caso girato' : `${x.mancano} casi su ${x.casi} non girati`);
+  return [`File di prova NON raggiunti, o solo in parte: ${elenco.length}`, ...elenco.map((x) => `  ? ${x.file} (${quanto(x)})`)].join('\n');
+}
+
+/** La corsa non è arrivata in fondo: il tetto di tempo, o una parte senza esito. PURA. */
+export function corsaIncompleta(v) {
+  return (Array.isArray(v?.nuovi) ? v.nuovi : []).some((c) => c.tetto || c.parteMancante);
+}
+
 /** Il segno delle righe del registro: le legge scripts/rossi-della-suite.mjs dal registro del lavoro, dalla cloud. */
 export const SEGNO_REGISTRO = '[registro-suite]';
 
