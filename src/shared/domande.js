@@ -47,6 +47,12 @@
   const TETTI_SMISTAMENTO = Object.freeze({ chiave: 300, titolo: 200, resoconto: 1000, testo: 20000 });
   function tettoTestoSmistamento(op) { return op === 'guasto' ? TETTI_SMISTAMENTO.testo : TETTI.paroleNelTurno; }
 
+  // Cosa resta all'owner anche con un principio già scritto o su un rilievo (#3478, D-339): il resto passa dal
+  // manutentore. Lo dichiara chi smista, e il valore è da elenco perché lo legge anche il manutentore.
+  const TOCCA_OWNER = Object.freeze({
+    dati: 'dati degli utenti', sicurezza: 'sicurezza', gusto: 'gusto e aspetto', prodotto: 'direzione del prodotto', spesa: 'una spesa in denaro',
+  });
+
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
   // Il nome del pulsante di un «da fare» lo dà la posizione dell'opzione, mai il testo di chi chiede (§3.3).
