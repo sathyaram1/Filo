@@ -3,6 +3,7 @@
 
 const { soloFilo } = require('./origine');
 const creaChatDeiMazzi = require('../chatDeiMazzi');
+const { JUDGE_MAX_CARDS } = require('../chatDeiMazziStrumenti');
 require('../../../shared/numeri.js');
 
 module.exports = function register(on, ctx) {
