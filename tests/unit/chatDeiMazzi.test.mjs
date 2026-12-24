@@ -79,7 +79,7 @@ function mazzo() {
   return d;
 }
 
-beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; });
+beforeEach(() => { db.clear(); scritture = 0; giri = []; chiamate.length = 0; eventi.length = 0; scarta = []; criteri.length = 0; aperte.length = 0; });
 
 test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo usa; il mazzo si scrive una volta', async () => {
   const d = mazzo();
