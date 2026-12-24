@@ -169,7 +169,7 @@ giorno. Si accende:
 - a un **battito** ogni due ore al massimo, per guardare biglietti, guasti,
   deploy, suite, domande di processo;
 - a una **sveglia del server** al segnale, senza aspettare il battito: fusioni
-  ferme (anche da fermo su un guasto suo), guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
+  ferme, guasto dichiarato, deploy del server rosso, suite rossa su main, accensione nata
   morta, domanda di processo di un worker, richiesta dell'owner dalla chat,
   richiesta L5 o controllo bocciato su un lavoro fidato a catena pulita;
 - **quando segue un problema**, più spesso: chiede lui al server la prossima
