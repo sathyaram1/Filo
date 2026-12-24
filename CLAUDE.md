@@ -27,8 +27,6 @@ ruolo che ti viene consegnato.
 
 ## Il contesto si paga a ogni turno
 
-Le riletture della cache sono la voce più grossa del costo di una sessione.
-
 - **Chiamate indipendenti nello stesso turno**; una che dipende da un esito va
   DOPO l'esito, o nella stessa riga di shell legata al passo prima. Un test
   rosso deve fermare, non finire in coda a un commit:
