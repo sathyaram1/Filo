@@ -20,6 +20,7 @@
         { testo: 'Quando lasci una scheda in un campo o in una chat puoi continuare a scrivere e premere Invio, senza cliccare prima il campo. Passando il mouse sulla scheda lasciata in chat, l\'anteprima si vede intera anche in fondo alla finestra.', segnalazione: 2697 },
         { testo: '«Rimettimi la musica» fa ripartire la musica anche se intanto è suonato un avviso della posta o di una chat, e funziona anche coi siti in cui prima non ripartiva.', segnalazione: 1686 },
         { testo: 'Filo rifiuta da solo anche i banner dei cookie che un sito si è costruito da sé, come quello di edhplay.com: prima restavano in fondo alla pagina.', segnalazione: 2800 },
+        { testo: 'Le password annotate in elenco («Le password:» e sotto «wifi: …») o dopo un\'emoji («Password: 🔑 …») non arrivano più ai modelli. Se Filo ferma una ricerca perché contiene la password del tuo proxy, te lo dice.', segnalazione: [2776, 2673] },
       ],
     },
     {
