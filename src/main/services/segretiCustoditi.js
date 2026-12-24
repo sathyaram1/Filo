@@ -20,7 +20,8 @@ function custoditi({ impostazioni = [], chiaveFeedback = null, env = process.env
   const out = [];
   const visti = new Set();
   // `segreto`: una stringa o { valore, password } (SN_CONST.segretiDelProxy).
-  const metti = (segreto, tipo) => {
+  // `extra.origine`: da dove viene, per la causa che valutaUscita dice al solo utente; il `tipo` lo conta anche il server.
+  const metti = (segreto, tipo, extra = {}) => {
     const password = !!(segreto && segreto.password);
     const valore = segreto && typeof segreto === 'object' ? segreto.valore : segreto;
     const v = typeof valore === 'string' ? valore.trim() : '';
