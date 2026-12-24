@@ -821,7 +821,7 @@ service cloud.firestore {
       // documento. Ritirare il proprio voto non lo chiede: i voti dati col vecchio account Google si tolgono così.
       // Sentinella: tests/unit/firestoreRulesBacheca.test.mjs.
       allow update: if
-        request.auth != null
+        request.auth != null && aperto()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
         && request.resource.data.get('votes', {}) is map
         && request.resource.data.get('votes', {})
