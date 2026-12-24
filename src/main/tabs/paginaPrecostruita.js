@@ -393,11 +393,6 @@ function statoPerIlFrame(event, href) {
   return out;
 }
 
-function ascolta(ipcMain, indirizzoDelFrame) {
-  ipcMain.on('filo:pagina-al-buio', (event, href) => { event.returnValue = statoPerIlFrame(event, indirizzoDelFrame(event, href)); });
-  ipcMain.on('filo:pagina-al-buio-scarta', (event, motivo) => { scartaDi(event.sender, motivo === 'notifica' ? 'notifica' : 'dialogo'); });
-}
-
 // Il sito sa che nessuno ha ancora aperto la pagina, come dal prerender di Chrome.
 Cookies.aggiungiIntestazioni((d, headers) => {
   if (viva && d.resourceType === 'mainFrame' && d.webContentsId === viva.wc.id) headers['Sec-Purpose'] = 'prefetch;prerender';
