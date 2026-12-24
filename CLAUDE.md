@@ -7,11 +7,9 @@ ruolo che ti viene consegnato.
 ## Switch di ruolo
 
 - **Sessione locale** (owner + Claude in chat) → leggi anche **`../LOCAL.md`**
-  (nella cartella SOPRA il repo: è voluto, non sono informazioni che devono
-  stare nel repo pubblico).
+  (nella cartella SOPRA il repo, che è pubblico).
 - **Routine cloud** → le istruzioni del tuo ruolo le ricevi automaticamente
-  (l'orchestratore dal preflight, i worker da dispatch). Non cercare file di
-  istruzioni da leggere per conto tuo.
+  (l'orchestratore dal preflight, i worker da dispatch): non cercarne altre.
 
 ## Letture obbligatorie prima di codice o revisioni
 
