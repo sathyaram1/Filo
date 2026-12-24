@@ -14,6 +14,7 @@ require('../../shared/routineModelli.js');
 // Registra SN_SPESA_GIUDICI (#1515), che legge i numeri con SN_CAMPO_NUMERO: stesse regole della pagina.
 require('../../shared/campoNumero.js');
 require('../../shared/spesaGiudici.js');
+require('../../shared/manutenzione.js');
 
 const FsDoc = require('./firestoreDoc');
 const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
