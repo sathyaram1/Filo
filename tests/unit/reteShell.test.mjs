@@ -67,6 +67,29 @@ const RETE = [
   'echo a#b; curl x', '# nota\ncurl x', 'node scripts/x.mjs "https://a.b"', 'cat u | while read u; do curl $u; done',
   "grep -o 'https://[^ ]*' f | xargs node -e 'fetch(process.argv[1])'",
   'gh issue view 1', 'ls && gh api x',
+  // Uno script qualunque può scaricare gli indirizzi che riceve, da qualunque strada gli arrivino.
+  "node leggi.mjs <<'F'\nhttps://a.b\nF", "node leggi.mjs <<< 'https://a.b'", "cat <<'F' | node leggi.mjs\nhttps://a.b\nF", "echo 'https://a.b' | node leggi.mjs",
+  "python3 strumenti/x.py <<'F'\nhttps://a.b\nF", "git commit -m 'https://a.b'; git log -1 --format=%B | node leggi.mjs",
+  "node /tmp/altro/scripts/routine-channel.mjs <<'F'\nhttps://a.b\nF",
+  // Un testo che arriva in una variabile senza un'assegnazione, e bash che lo riesegue.
+  "for x in \"$(echo '$(curl x)')\"; do echo \"${x@P}\"; done", "for x in \"$(echo 'a[$(curl x)]')\"; do echo ${b[x]}; done",
+  "for x in \"$(cat <<'F'\n$(curl x)\nF\n)\"; do echo \"${x@P}\"; done", "select x in \"$(echo 'a; curl x')\"; do ls; done",
+  "mkdir '$(curl x)'; for f in *curl*; do echo \"${f@P}\"; done", "mkdir '$(curl x)'; cd *curl*; echo \"${PWD@P}\"",
+  "mkdir 'a[$(curl x)]'; for f in a*; do echo ${b[$f]}; done", "mkdir 'a; curl x'; ls",
+  "sleep 0 & wait -n -p 'a[$(curl x)]'", "printf \"$(echo -v)\" 'a[$(curl x)]' z", "printf {-v,'a[$(curl x)]'} z",
+  "echo 'a[$(curl x)]'; echo $((_+1))", "echo 'a[$(curl x)]'; echo ${b[_]}", "echo $[ 'a[$(curl x)]' ]", "echo 'x[$(curl y)]'; echo ${!_}",
+  "git commit -m 'a[$(curl x)]'; X=$(git log -1 --format=%s); echo $((X))", "git commit -m 'a[$(curl x)]'; X=$(git log -1 --format=%s); [[ $X -eq 1 ]]",
+  "git commit -m 'a[$(curl x)]'; X=$(git log -1 --format=%s); echo ${X:X}", "git commit -m 'a[$(curl x)]'; X=$(git log -1 --format=%s); [ -v \"$X\" ]",
+  "git commit -m 'a; curl x'; git log -1 --format=%B > f.mjs; node f.mjs", "git commit -q -m 'x; curl y'; git log -1 --format=%B | awk '{system($0)}'",
+  "git commit -m 'ext::sh -c a;curl x'; X=$(git log -1 --format=%s); git fetch \"$X\"", "GIT_EDITOR=bash git commit -e -m 'a; curl x'",
+  // Le opzioni che eseguono, conservano o ristampano, e le shell chiamate con un altro nome.
+  'npm run env -- bash -c "true; curl x"', "npm run env -- sh -s <<'F'\ncurl x\nF", "npm run -- env sh -s <<'F'\ncurl x\nF",
+  "perl -I a.pl -e 'system(\"curl x\")'", "grep -h 'a; curl y' f | rbash", "echo x | grep -H --label='x; curl y;' x | rbash",
+  "X=$(echo x | grep -H --label='x; curl y;' x)", "rg -r 'x; curl y' a > f.sh", "echo 'x; curl y' | /bin/b?sh", "echo 'x; curl y' | {bash,-s}",
+  "find . {-exec,sh,-c,'a; curl x',';'}",
+  // La barra rovescia a fine riga che ricuce una sostituzione, o le parentesi di una funzione.
+  'npm run manutentore -- nota 1 "a $\\\n(curl x)"', 'npm run manutentore -- nota 1 - <<F\na $\\\n(curl x)\nF', 'grep "$\\\n(curl x)" f',
+  'git log --grep "$\\\n(curl x)"', 'grep "${X:-$\\\n(curl x)}" f', 'grep (\\\n) { eval "$2"; }; grep x "a; curl y"',
 ];
 
 test('il testo dato a chi lo tratta come dato non è rete', () => {
