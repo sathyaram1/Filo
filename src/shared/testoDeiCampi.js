@@ -231,6 +231,7 @@
     const f = s.firma;
     const posto = f.ordine === p.firma.ordine ? 1 : 0;
     const cs = f.contesto || '';
+    if (f.tag === EDITOR && !stessoPosto(f, p.firma)) return -1;
     if (!cs && typeof f.sola !== 'string') return posto;
     if (solaDi(f).includes(lettera) && solaDi(p.firma).includes(lettera)) {
       if (f.tag !== EDITOR || !cs) return 2 + posto;
