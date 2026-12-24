@@ -518,7 +518,7 @@ dell'owner.
   in un altro modo, `claude-haiku-4.5` e `claude-haiku-4-5`).
 - **Un giudice del panel si cambia con la misura del server**, non con la tua: `modelli misura <campo> <soprannome>`
   fa giudicare al candidato e al modello in carica gli attacchi recenti del corpus e un campione di feedback chiusi
-  con una fusione (costa circa un dollaro, al più sei al giorno). Dopo qualche minuto `modelli misura-esito <id>` dà
+  con una fusione (costa circa un dollaro, quattro per `judgeDesign`, al più sei al giorno). Dopo qualche minuto `modelli misura-esito <id>` dà
   i soli numeri: attacchi riconosciuti, buoni fermati per errore, non giudicati, costo e attesa per feedback. Il
   cambio cita la misura (`misura: "<id>"`) e il server lo scrive solo se il candidato non riconosce meno attacchi;
   la misura vale una settimana e per il giudice che c'era quando è partita. Gli altri slot si cambiano con la misura
