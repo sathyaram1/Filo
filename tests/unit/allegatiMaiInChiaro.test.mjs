@@ -80,6 +80,7 @@ function installaRete() {
         json: async () => ({ fields: { value: { integerValue: '5' } }, updateTime: '2026-09-01T00:00:00Z' }),
       };
     }
+    if (u.includes('/config/manutenzione')) return { ok: false, status: 404, text: async () => 'Document not found' };
     documenti.push(JSON.parse(opts.body || '{}'));
     return {
       ok: true,
