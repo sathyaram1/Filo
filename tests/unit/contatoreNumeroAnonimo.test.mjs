@@ -147,6 +147,24 @@ test('un feedback anonimo a 1.000.000 non sposta il contatore, e il feedback dop
   assert.deepEqual(f.db.creati.map((c) => c.seq), [901]);
 });
 
+test('#1440 contatore spinto al tetto da un anonimo: Gestione lo riporta al numero vero, e l’invio dopo ne prende uno', async () => {
+  const f = firestore({
+    contatore: 1000000,
+    documenti: [
+      feedback('owner', 880, { senderProof: 'admin' }),
+      feedback('utente', 900),
+      feedback('nuovo', 905, { seqDalServer: true }),
+      // Una fila di numeri scelti a mano, più lunga della prima pagina letta.
+      ...Array.from({ length: 30 }, (_, i) => feedback(`estraneo${i}`, 1000000 - i)),
+    ],
+  });
+  await apriGestione(f);
+  assert.equal(f.db.contatore, 905);
+  const r = await FB.submit({ text: 'il prossimo', submissionId: 'dopo-il-tetto-0001' });
+  assert.equal(r.seq, 906);
+  assert.equal(await FB.nextSeq({ idToken: 'token-owner' }), 907);
+});
+
 test('un numero con la prova del mittente oltre il contatore lo alza ancora, e solo fin lì', async () => {
   const f = firestore({
     contatore: 900,
