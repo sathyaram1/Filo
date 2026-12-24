@@ -999,7 +999,7 @@
     visibili: () => ({ ...visibili }),
     quandoCambia: (fn, piu) => { cambiate = fn; if (piu) nelPiu = piu; },
     // #2396, #2400 — per le app Bluetooth e Wi-Fi della colonna (dashboard-bluetooth.js, dashboard-wifi.js).
-    vistaInColonna, lasciaColonna, vociRiga, iconaDispositivo, nomeDi, trascinabile, comanda, mostraErrore, esegui,
+    vistaInColonna, lasciaColonna, vociRiga, nomeDi, trascinabile, comanda, mostraErrore, esegui,
     ricarica: () => { if (app) caricaElenco(app); },
     ricaricaVista: (q) => { if (viva(q)) caricaElenco(q); },
   };
