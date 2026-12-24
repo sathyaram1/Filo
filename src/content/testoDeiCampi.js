@@ -283,8 +283,7 @@
     const andato = inviato(el, s.pagina !== qui && !erede());
     if (andato && s.pagina === qui) return true;
     if (andato) partitoDa(s.pagina, s.firma);
-    const m = attesaDi(el, s, andato);
-    if (m) send(m);
+    spedisci(attesaDi(el, s, andato));
     if (andato) return false;
     // Riaperto il riquadro senza ricaricare, il testo è di nuovo lì.
     const voce = s.voce || (/\S/.test(s.ultimo || '') ? { firma: s.firma, valore: s.ultimo, t: Date.now() } : null);
