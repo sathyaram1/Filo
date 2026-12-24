@@ -911,7 +911,6 @@
         if (n && n.rifiuto) return n;
         if (n == null) {
           if (k === 'bipMinuti' && (/^(niente|nessuno|no|mai|zero|spento|spenti)$/.test(s) || parsePrefBool(s) === false)) n = 0;
-          else if (/(predefinit|di serie|default|normale)/.test(s)) n = suoneriaTempi().durate(null)[k];
           else return null;
         }
         if (!Number.isFinite(n)) return null;
