@@ -7,11 +7,12 @@
 
   // I verbi che levano la cosa dalla vista: un velo del colore della pagina la sbiadisce, il testo tagliato diventa grigio.
   const SBIADISCONO = new Set(['cut', 'hide', 'hideBox', 'remove', 'delete']);
-  const COLORE = /^rgba?\([\d\s.,%/]+\)$/i;
+  const COLORE = /^(rgba?\([\d\s.,%/]+\)|#[\da-f]{6})$/i;
 
   function crea({ monta }) {
     let segni = [];
     let timer = null;
+    let accesa = true;
     let ms = 0;
     let sfondo = '';
     let posto = null;
