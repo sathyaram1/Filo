@@ -450,6 +450,7 @@
     const daSola = !verbo && SOLO_PREPOSIZIONE_RE.test(parole[0] || '');
     if (!piene.length) return verbo ? 'filo' : 'coda';
     if (COSA_DI_FILO_RE.test(piene[0]) || nominaFunzione(resto, titoli, { nuda: true })) return daSola ? 'coda' : 'filo';
+    if (verbo && COSA_COL_VERBO_RE.test(piene[0])) return 'filo';
     if (verbo) return VA_IN_UN_POSTO_RE.test(s) && !COMPLEMENTO_RE.test(resto.replace(/^(?:su|a|in)\s+/, '')) ? 'filo' : '';
     return piene.length === 1 && SOLO_PREPOSIZIONE_RE.test(parole[parole.indexOf(piene[0]) - 1] || '') ? 'coda' : '';
   }
