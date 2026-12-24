@@ -177,7 +177,7 @@ test('canale deliver secaudit: lo sha lo timbra lo strumento, e uno dichiarato p
     assert.equal(ricevuti.length, quanti, 'e il server non deve nemmeno essere chiamato');
 
     // Dichiarare quello VERO va bene: è una conferma, non una sostituzione.
-    const confermato = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--sha', atteso]);
+    const confermato = await lancia(['deliver', 'biglietto-finto', 'secaudit', '--verdict', 'pass', '--notes', 'Letto il diff: niente da segnalare.', '--sha', atteso]);
     assert.equal(confermato.status, 0, confermato.stderr);
     assert.equal((ricevuti[ricevuti.length - 1].body.data || {}).sha, atteso);
   } finally {
