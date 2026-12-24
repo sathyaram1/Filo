@@ -1270,8 +1270,11 @@
   // Il nome che l'utente dà a un dispositivo Bluetooth: il campo di Rinomina e il comando lo leggono da qui.
   const NOME_DISPOSITIVO_MAX = 60;
 
-  // Sottoalberi che la traduzione della pagina non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo
-  // romperebbe. SELECT non c'è perché si scende fino alle OPTION. Li legge anche la sonda dei componenti chiusi (#1290.2).
+  // Cosa la traduzione della pagina legge, e dove si ferma. Da qui a nonDaTradurre lo usa anche la sonda dei componenti
+  // chiusi, che si porta nel mondo della pagina le costanti e il sorgente delle funzioni (TRADUZIONE_IN_PAGINA): una
+  // funzione qui dentro nomina solo le altre dell'elenco (#1290.6).
+  // Sottoalberi che non apre mai: niente prosa, o testo che è codice o valore e tradurlo lo romperebbe. SELECT non c'è
+  // perché si scende fino alle OPTION.
   const TAG_SENZA_PROSA = Object.freeze([
     'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG', 'MATH', 'CANVAS',
     'IFRAME', 'OBJECT', 'EMBED', 'VIDEO', 'AUDIO', 'PRE', 'CODE', 'KBD',
@@ -1279,8 +1282,7 @@
     'DATALIST', 'HEAD', 'TITLE',
   ]);
 
-  // Le etichette che la traduzione legge (ovunque, e per tag) e quando la scritta di un bottone è `value`. Le legge
-  // anche la sonda dei componenti chiusi, che si porta il sorgente delle funzioni: niente chiusure qui dentro (#1290.2).
+  // Le etichette che la traduzione legge (ovunque, e per tag).
   const ETICHETTE_TRADOTTE = Object.freeze({
     ovunque: Object.freeze(['title', 'aria-label']),
     perTag: Object.freeze({
@@ -1313,6 +1315,42 @@
     if (el.getAttribute && el.getAttribute('translate') === 'no') return true;
     return !!(el.classList && el.classList.contains('notranslate'));
   }
+  // Il testo scritto direttamente in un nodo: quello più in fondo è dei suoi figli.
+  function testoProprio(nodo) {
+    var c = nodo.childNodes || [], s = '';
+    for (var k = 0; k < c.length; k++) if (c[k].nodeType === 3) s += c[k].nodeValue || '';
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  // Fin dove la traduzione legge un elemento: 'niente'; 'etichette' (dentro non c'è prosa, o non è HTML: rimpiazzare i
+  // testi di un grafico o di una formula li romperebbe); 'tutto', e solo allora scende nei figli.
+  function letturaTraduzione(el) {
+    if (nonDaTradurre(el)) return 'niente';
+    if (TAG_SENZA_PROSA.indexOf(String(el.tagName || '').toUpperCase()) >= 0) return 'etichette';
+    if (el.namespaceURI && el.namespaceURI !== 'http://www.w3.org/1999/xhtml') return 'etichette';
+    return 'tutto';
+  }
+  // Le etichette di un elemento che valgono una traduzione, `{ attr, text }`, o null. Una <option> senza `label` mostra
+  // il suo testo.
+  function etichetteDaTradurre(el) {
+    if (!el.getAttribute) return null;
+    var tag = String(el.tagName || '').toUpperCase();
+    var nomi = ETICHETTE_TRADOTTE.ovunque.concat(ETICHETTE_TRADOTTE.perTag[tag] || []);
+    if (tag === 'INPUT' && valoreEtichetta(el)) nomi.push('value');
+    var out = null;
+    for (var a = 0; a < nomi.length; a++) {
+      var v = el.getAttribute(nomi[a]);
+      if (v === null && nomi[a] === 'label' && tag === 'OPTION') v = el.textContent;
+      if (!testoDaTradurre(v)) continue;
+      (out || (out = [])).push({ attr: nomi[a], text: String(v).replace(/\s+/g, ' ').trim() });
+    }
+    return out;
+  }
+  const TRADUZIONE_IN_PAGINA = Object.freeze({
+    costanti: Object.freeze({ TAG_SENZA_PROSA, ETICHETTE_TRADOTTE }),
+    funzioni: Object.freeze([
+      valoreEtichetta, testoDaTradurre, nonDaTradurre, testoProprio, letturaTraduzione, etichetteDaTradurre,
+    ]),
+  });
 
   // Stessa regola della barra: fuori dai limiti torna dentro, illeggibile prende il predefinito.
   function durataDentro(v, [min, max], predefinito) {
@@ -1744,11 +1782,11 @@
     sceltaAccesi,
     accesiPerDispositivo,
     NOME_DISPOSITIVO_MAX,
-    TAG_SENZA_PROSA,
-    ETICHETTE_TRADOTTE,
-    valoreEtichetta,
     testoDaTradurre,
-    nonDaTradurre,
+    testoProprio,
+    letturaTraduzione,
+    etichetteDaTradurre,
+    TRADUZIONE_IN_PAGINA,
     modoNascoste,
     DICTATION_LIMITS,
     dictationTimes,
