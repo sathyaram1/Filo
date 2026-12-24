@@ -105,7 +105,7 @@ test('dalla chat, dopo una pagina guardata: un sito scritto dall\'utente entra s
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho finito.' })).toBeVisible({ timeout: 20_000 });
     const esiti = (await chiamateAlModello(app)).at(-1).filter((m) => m.role === 'tool').map((m) => String(m.content)).join('\n');
     expect(await collegamenti(app), `quello scritto dall'utente c'è, l'altro no\n${esiti}`).toEqual(['https://ricette.example/']);
-    const rifiuto = (await chiamateAlModello(app))[3].filter((m) => m.role === 'tool').map((m) => String(m.content)).at(-1);
+    const rifiuto = (await chiamateAlModello(app))[4].filter((m) => m.role === 'tool').map((m) => String(m.content)).at(-1);
     expect(rifiuto, 'la prima volta torna al modello').toContain('non compare da nessuna parte');
 
     const bottone = page.locator('.dash-bubble-actions .dash-action-btn-primary');
