@@ -384,7 +384,8 @@ all'owner, il freno.
   fila ne ha già `config/routines.filaTetto` (200 alla partenza): lo controlla la scrittura della priorità del server,
   per ogni strada (manutentore, riordino della coda, chiavi); l'owner sì.
 - **Stato.** `manutentore.mjs stato` dice per ogni lavoro in fila non partito perché: posti finiti, attesa di #N, file
-  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La soglia del lavoro incagliato
+  occupati da #N, file prenotati per #N, fermo (`stato --fila` la mostra anche spenta). La consegna all'accensione
+  conta soltanto chi aspetta un posto (#3506, `filaPerLaConsegna`). La soglia del lavoro incagliato
   (`filaSogliaIncagliatoOre`, 12 alla partenza) sta in configurazione per § 2.11.
 - **Attese** (§ 2.6, #3034). Chi aspetta resta al suo posto e non prenota file. Un aspettato entrato in fila dopo chi lo
   aspetta passa subito davanti a lui (nell'ordine del giro, senza scritture). Un 2 che aspetta un aperto a 1 o a 0 va a
