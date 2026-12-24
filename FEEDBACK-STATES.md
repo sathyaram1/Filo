@@ -643,7 +643,7 @@ verificata va in conflitto con main (`git merge-tree`, `fileInConflitto`), più 
 il motivo dichiara. Manda `riallineamento: { fileRiscritti,
 fileInConflitto, giro }`. Se tutti stanno fra i file di servizio (`FILE_DI_SERVIZIO`:
 `src/shared/patchNotes.js`, `src/shared/capabilities.js`, `tests/rossi-noti.json`,
-`PATTERNS.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
+`PATTERNS.md`, `PATTERNS-SICUREZZA.md`), o non ce n'è nessuno, niente giro nuovo di verifica: bastano le prove del
 server sulla fusione, e il controllo di sicurezza resta. Un file di codice in conflitto o
 riscritto chiede la verifica intera, perché è logica che nessuno ha guardato (anche un
 conflitto risolto tenendo le due parti, che lascia la modifica del ramo uguale). Un
