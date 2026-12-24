@@ -652,6 +652,7 @@
         // Chi ha preso l'incolla può scrivere dopo: lo si aspetta un po' prima di battere, o il testo verrebbe doppio.
         for (let t = 0; t < (preso ? 400 : 150) && !pieno(el); t += 50) await pausa(50);
         // Senza la finestra a fuoco c'è chi ferma l'incolla e non scrive: una battuta si vedrebbe, e il sito non l'avrebbe.
+        if (pieno(el)) c.modello = preso;
         if (pieno(el) || (preso && !f.finestra)) break;
       }
       const adesso = el.isConnected ? testoEditor(el) : '';
