@@ -56,7 +56,11 @@ function gestoSu(e) {
     const primo = percorso[0];
     if (!primo) return { tipo: '', testo: '' };
     const doc = primo.ownerDocument;
-    if (primo.isContentEditable) return { tipo: 'campo', testo: corto(attr(primo, 'aria-label')) };
+    if (primo.isContentEditable) {
+      // Il nome sta sull'editor intero, e il gesto cade su un suo paragrafo.
+      const editor = percorso.filter((n) => n.isContentEditable).pop();
+      return { tipo: 'campo', testo: nomeDelCampo(editor) };
+    }
     for (const n of percorso) {
       const nome = n.localName;
       if (nome === 'textarea' || (nome === 'input' && CAMPO.test(n.type || 'text'))) return { tipo: 'campo', testo: nomeDelCampo(n) };
