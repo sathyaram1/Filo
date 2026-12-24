@@ -101,3 +101,21 @@ test('l’ultima decisione del pacemaker sulla riservati arriva alla pagina insi
   assert.deepEqual([r.pause.riservatiA.perche, r.pause.riservatiB.perche], ['http_402', 'http_429']);
   assert.match(globalThis.SN_ROUTINE_SESSIONI.statoRiservati(r.voci.riservati), /^In pausa; accesa 2 volte oggi\.$/);
 });
+
+test('togliere la pausa di una voce (#2560): parte la richiesta dell’owner, una già finita vale, un server vecchio lo dice', async () => {
+  const no = (reason, message) => [400, { error: { status: 'INVALID_ARGUMENT', message, details: { reason } } }];
+  daManutentore = [200, { result: { ok: true, voce: 'serverA', eraFinoMs: 9, colpi: 1 } }];
+  assert.deepEqual(await chiama({ type: MSG.AUTOMATION_PAUSE_TOGLI, voce: 'serverA' }), { ok: true, voce: 'serverA' });
+  assert.deepEqual(chiamate.map((c) => c.body), [{ data: { op: 'pausa.togli', voce: 'serverA' } }]);
+
+  daManutentore = no('niente_da_togliere', 'B non è in pausa');
+  assert.deepEqual(await chiama({ type: MSG.AUTOMATION_PAUSE_TOGLI, voce: 'B' }), { ok: true, voce: 'B', gia: true });
+  daManutentore = no('malformed', 'op: taccuino, recap, stato');
+  const vecchio = await chiama({ type: MSG.AUTOMATION_PAUSE_TOGLI, voce: 'B' });
+  assert.equal(vecchio.ok, false);
+  assert.match(vecchio.error, /non sa ancora togliere una pausa/);
+  daManutentore = no('malformed', 'voce: una fra A, B, serverA');
+  assert.deepEqual(await chiama({ type: MSG.AUTOMATION_PAUSE_TOGLI, voce: 'C' }), { ok: false, error: 'voce: una fra A, B, serverA' });
+  assert.equal((await chiama({ type: MSG.AUTOMATION_PAUSE_TOGLI, voce: { a: 1 } })).ok, false);
+  assert.equal(chiamate.length, 0, 'senza una voce il server non si chiama');
+});
