@@ -34,11 +34,7 @@ test('r2 spente le cuffie, la scheda che ci suonava torna sulle casse da sé, o 
 
   // Le cuffie si spengono: il motore dell'app lo dice alle pagine con `devicechange`.
   await app.evaluate(() => { globalThis.__cuffie = false; });
-  await page.evaluate(() => {
-    const vero = MediaDevices.prototype.enumerateDevices;
-    void vero;
-    navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
-  });
+  await page.evaluate(() => { navigator.mediaDevices.dispatchEvent(new Event('devicechange')); });
   await page.waitForTimeout(6000);
   await page.evaluate(async () => { lettore.pause(); await lettore.play(); });
   await expect.poll(() => page.evaluate(() => lettore.sinkId), { message: 'la scheda suona su cuffie che non ci sono più', timeout: 8000 }).toBe('');
