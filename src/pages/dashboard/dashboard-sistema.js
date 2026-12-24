@@ -750,26 +750,8 @@
     if (v !== 'volume' && v !== 'bluetooth' && v !== 'rete') return null;
     const wrap = document.createElement('div');
     wrap.className = 'dash-sis-comandi';
-    if (v === 'volume') {
-      const riga = document.createElement('div');
-      riga.className = 'dash-sis-cursore';
-      const ico = document.createElement('span');
-      ico.className = 'dash-sis-icona';
-      const cursore = document.createElement('input');
-      cursore.type = 'range';
-      cursore.min = '0';
-      cursore.max = '100';
-      cursore.step = '1';
-      cursore.setAttribute('aria-label', 'Volume del computer');
-      const valore = document.createElement('span');
-      valore.className = 'dash-sis-valore';
-      cursore.addEventListener('input', () => { valore.textContent = `${cursore.value}%`; });
-      cursore.addEventListener('change', () => chiediVolume(Number(cursore.value)));
-      riga.append(ico, cursore, valore);
-      const muto = creaOpzione('', (o) => esegui(o, { cosa: 'volume', muto: !(questo.ultimo && questo.ultimo.muto) }));
-      wrap.append(riga, muto);
-      Object.assign(questo, { cursore, valore, muto, icoVolume: ico, cursoreRiga: riga });
-    } else {
+    if (v === 'volume') global.SN_DASH_VOLUME.comandiRiquadro(questo, wrap);
+    else {
       const radio = creaOpzione('', (o) => {
         const x2 = questo.ultimo || {};
         const acceso = v === 'rete' ? (o.dataset.accendi === '1') : radioAccesa('bluetooth', x2) !== true;
