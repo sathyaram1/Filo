@@ -69,5 +69,5 @@ function daUnSito(origin, sender) {
 }
 
 module.exports = {
-  daFilo, soloFilo, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo, daUnSito,
+  daFilo, soloFilo, soloGestione, vistaInterna, origineDi, filoNegatoAllaPagina, paginaNonDiFilo, daPaginaNonDiFilo, daUnSito,
 };
