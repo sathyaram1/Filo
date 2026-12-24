@@ -269,7 +269,7 @@
   // Quale vocale della scheda trascrivere in chat, e i suoi byte. `quale` conta dal basso (1 l'ultimo). Senza: quello che
   // l'utente ha ascoltato per ultimo, se è ancora lì; se no l'ultimo in basso, poi uno ascoltato in un'altra
   // conversazione. null: tocca al media del documento (un suono in corso o un lettore che si vede viene prima).
-  async function perLaChat(aiuti, { quale = 0, max = Infinity } = {}) {
+  async function perLaChat(aiuti, { quale = 0, premi: puoPremere = true, max = Infinity } = {}) {
     const lista = vocali(aiuti);
     const totale = lista.length;
     let v = null;
