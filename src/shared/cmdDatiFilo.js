@@ -247,7 +247,7 @@
           const qui = cc.cwd && !cc.cwd.rete && !cc.cwd.provider ? relazioneVera(cc.cwd, dati, cc, sonda) : '';
           if (qui === 'dentro' && !SPOSTAMENTI.has(prog)) return cc === c0 ? 'dentro' : 'percorso';
           const tutte = argomenti(pezzo, cc).map((a) => ripristina(a.testo));
-          const parole = prog === 'jq' ? senzaFiltroJq(pezzo, tutte, cc, parentesi) : tutte;
+          const parole = prog === 'jq' ? senzaFiltroJq(pezzo, tutte, cc, parentesi, riga) : tutte;
           // Per uscire dalla cartella dati conta solo la destinazione intera: `cd` stesso, o un pezzo di «agenti AI\Desktop»,
           // letti da lì dentro sarebbero sempre dentro.
           const punti = qui === 'dentro' ? parole.slice(1).map((w) => dove(w, cc)).filter((r) => r && typeof r === 'object')
