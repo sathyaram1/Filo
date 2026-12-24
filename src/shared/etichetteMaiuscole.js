@@ -78,6 +78,10 @@
         return !NON_LO_NOMINA.test(basso) && !NON_E_UN_NOME.test(basso) && innocua(basso);
       });
     };
+    return (prima) => {
+      const t = prima.replace(/[()]/g, ' ');
+      return LUNGHE.some((re) => { const m = re.exec(t); return !!m && diUnaCosa(m[1]); });
+    };
   }
 
   // Le parole da chiedere al dizionario prima di oscurare: quelle vicine a «codice» e «code», comprese quelle che non
