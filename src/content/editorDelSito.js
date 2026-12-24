@@ -38,7 +38,7 @@
     const giro = (n, prof) => {
       for (let c = n.firstChild; c; c = c.nextSibling) {
         if (c.nodeType === 3) {
-          const t = c.nodeValue.replace(INVISIBILE, '').replace(/\u00a0/g, ' ');
+          const t = senzaInvisibili(c.nodeValue).replace(/\u00a0/g, ' ');
           if (!t) continue;
           if (pezzi) pezzi.push({ nodo: c, da: out.length, a: out.length + t.length });
           out += t;
