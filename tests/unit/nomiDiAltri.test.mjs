@@ -66,7 +66,7 @@ test('il testo di altri di un\'azione è quello che la riga mostra, senza id e i
   });
   assert.deepEqual(g.testi, ['Cuffie evil', '«Cuffie evil» non risponde']);
   // Titolo e pulsante stanno nell'esito: i parametri li ha scritti chi ha chiesto.
-  const [p] = TV.daFuoriDi({ tipo: 'azione', nome: 'SCRIVI_PAGINA', parametri: { testo: 'Mario Rossi' }, esito: { fatto: 'Scritto in «Nome»' }, nomiDi: 'etichette' });
+  const [p] = TV.daFuoriDi({ tipo: 'azione', nome: 'SCRIVI_NELLA_PAGINA',parametri: { testo: 'Mario Rossi' }, esito: { fatto: 'Scritto in «Nome»' }, nomiDi: 'etichette' });
   assert.deepEqual(p.testi, ['Scritto in «Nome»']);
 });
 
