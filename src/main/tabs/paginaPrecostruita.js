@@ -313,6 +313,7 @@ async function scambia(v) {
   if (!finita) racconta();
   await entro(disegnata, PRIMO_DISEGNO_MS);
   congeda(tm, vecchia);
+  avvisa('filo:pagina-disegnata');
   if (finita) racconta();
 }
 
