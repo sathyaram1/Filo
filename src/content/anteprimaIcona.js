@@ -72,7 +72,7 @@
         timer = setTimeout(() => mostra(it), ms);
       },
       via,
-      imposta(a = {}) { ms = Number(a.ms) || 0; sfondo = String(a.sfondo || ''); },
+      imposta(a = {}) { accesa = a.accesa !== false; ms = Number(a.ms) || 0; sfondo = String(a.sfondo || ''); },
       setPosto(fn) { posto = typeof fn === 'function' ? fn : null; },
     };
   }
