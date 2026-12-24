@@ -137,7 +137,7 @@ test('submit: la diagnosi parte cifrata verso l’owner; chi non la porta (chat,
     D.erroreDelPrincipale('[tab:abc123] did-fail-load -102 ERR_CONNECTION_REFUSED https://clinica.example/cartella?paziente=Rossi');
     inChiaro.length = 0;
     await FB.submit({ text: 'dalla chat', submissionId: 'diagnosi-chat-aaaaaaaa' });
-    assert.ok(C.isEncrypted(r.scritture[1].diagnosi.stringValue), 'senza diagnosi nel payload le versioni le mette il main');
+    assert.ok(C.isEncrypted(r.ricevuti[1].diagnosi), 'senza diagnosi nel payload le versioni le mette il main');
     const partita = inChiaro.find((t) => /^Filo /.test(t));
     assert.equal(partita, D.versioni(), 'parte la sola riga delle versioni');
     assert.doesNotMatch(inChiaro.join('\n'), /clinica\.example/, 'gli errori, con gli indirizzi delle pagine, restano a casa');
