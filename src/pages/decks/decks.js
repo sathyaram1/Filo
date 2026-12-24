@@ -1059,6 +1059,13 @@
     avvisa: (testo) => toastErrore(testo),
   });
 
+  // Risposta fermata a metà: la riga che lo dice è una nota, non parole della risposta.
+  function rispostaDi(m) {
+    const righe = String((m && m.reply) || '').split('\n');
+    const interrotta = !!window.SN_CHAT_ERRORS?.eFraseInterrotta?.(righe[righe.length - 1]);
+    return { testo: interrotta ? righe.slice(0, -1).join('\n') : m && m.reply, nota: interrotta ? righe[righe.length - 1] : '' };
+  }
+
   function chatBubbleHtml(m, isLast) {
     // Un posto vuoto, non niente: il ridisegno per differenza conta un elemento per messaggio.
     if (Chat.eSeguito(chatMsgs(), m._i)) return '<div hidden></div>';
