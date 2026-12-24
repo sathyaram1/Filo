@@ -8,7 +8,9 @@ html, body { margin: 0; background: transparent; overflow: hidden; }
   width: 100%;
   /* Otto righe, poi si scorre: di più coprirebbe il resto del modulo. */
   max-height: 290px;
-  overflow-y: auto;
+  /* Si misura prima di avere una larghezza: una barra orizzontale lì la fa più alta, e il cambio di misura alla prima
+     freccia riarmerebbe la pausa togliendo l'evidenza (#1819). */
+  overflow: hidden auto;
   scrollbar-width: thin;
   font-family: var(--sn-font);
   font-size: 13px;
