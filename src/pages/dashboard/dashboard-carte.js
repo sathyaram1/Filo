@@ -932,7 +932,7 @@
         e.preventDefault();
         contaUso(art, 'tasto_destro');
         const r = art.getBoundingClientRect();
-        apriMenu(r.left + 12, r.top + 28, vociMenu(art));
+        apriMenu(r.left + 12, r.top + 28, vociMenu(art), art);
       } else if (e.key === 'Delete' && art._carta.togli) { e.preventDefault(); art._carta.togli(); }
     });
     art.addEventListener('contextmenu', (e) => {
