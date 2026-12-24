@@ -175,7 +175,7 @@
       },
     }];
     // Il testo l'ha conservato Filo: rimandarla non vuol dire riscriverla (gli allegati vanno rimessi).
-    if (v.stato === 'non_partita' && testo) {
+    if ((v.stato === 'non_partita' || v.stato === 'ritirata') && testo) {
       out.push({ label: 'Rimanda', run: () => { try { window.SN_FEEDBACK_UI?.open?.({ testo }); } catch (_) {} } });
     }
     out.push({ label: 'Togli dall’elenco', run: () => togliVoce(v.id) });
