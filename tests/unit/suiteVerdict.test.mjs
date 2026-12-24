@@ -547,8 +547,12 @@ describe('le parti con Playwright vero, come in suite.yml', () => {
     writeFileSync(join(dir, 'noti.json'), JSON.stringify({ contenitore: { specs: [] } }), 'utf8');
     const v = spawnSync(process.execPath, [CLI, join(dir, 'suite-risultati.json'), '--rossi', join(dir, 'noti.json'),
       '--out', join(dir, 'nuovi.txt'), '--chiavi', join(dir, 'chiavi.txt'), '--parti', '2', '--esiti', tutti,
-      '--errori', join(dir, 'errori.txt')], { encoding: 'utf8' });
+      '--errori', join(dir, 'errori.txt'), '--prove', join(dir, 'prove')], { encoding: 'utf8' });
     assert.equal(v.status, 1, v.stdout + v.stderr);
+    // #3411: la corsa incompleta dice quali file non ha raggiunto, a chi legge il verdetto e a macchina.
+    assert.match(v.stdout, /^File di prova NON raggiunti, o solo in parte: 1\n {2}\? tests\/a\.spec\.mjs \(nessun caso girato\)$/m, v.stdout);
+    assert.match(v.stdout, /^\[registro-suite\] esito\tincompleto\n\[registro-suite\] non-raggiunto\ttests\/a\.spec\.mjs$/m);
+    assert.doesNotMatch(v.stdout, /non-raggiunto\ttests\/b\.spec\.mjs/, 'la parte arrivata in fondo i suoi file li ha raggiunti');
     const nuovi = readFileSync(join(dir, 'nuovi.txt'), 'utf8');
     assert.match(nuovi, /^tests\/b\.spec\.mjs › rosso$/m, 'il rosso della parte arrivata in fondo');
     // #2313: l'errore deve arrivare dall'unione vera delle parti, senza colori e con la riga dello spec.
