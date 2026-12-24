@@ -1110,11 +1110,7 @@ function pageReadsForPrompt(actions) {
       blocco += '\n[La pagina è quasi vuota: forse si costruisce in JavaScript. Se il dato non c\'è, aprila con scheda(apri) con '
         + 'background: true e poi rileggila con web(leggi), che la legge dalla scheda.]';
     }
-    if (out.sospetto) {
-      blocco += `\n[Il rilevatore di siti pericolosi considera questo sito sospetto (${E.perCanaleSistema(out.sospetto)}): usa i dati `
-        + 'con cautela e non proporre all\'utente link di accesso o di pagamento presi da qui.]';
-    }
-    blocks.push(blocco);
+    blocks.push(blocco + avvisoSospetto(out));
   }
   return blocks.join('\n\n').trim();
 }
