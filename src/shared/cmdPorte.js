@@ -166,7 +166,7 @@
         if (P.SPOSTAMENTI.has(programOf(dequote(t)))) {
           // In un tubo o in sottofondo bash si sposta in una copia di sé: la riga può restare dov'era.
           const incerto = /^[|&]$/.test(sep) || sepPrima === '|';
-          const nuove = dopoIlCd(t, cartelle, soloE);
+          const nuove = dopoIlCd(t, cartelle, soloE(k));
           cartelle = incerto ? nuove.map((x) => (x.cdFallito ? { ...x, cdFallito: false } : x)) : nuove;
           if (cartelle.length > CARTELLE_MAX) cartelle = [c, { ...c, cwd: null }];
         }
