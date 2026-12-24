@@ -456,7 +456,7 @@ function uscitaDelRifiuto(bolla, dato) {
     btn.disabled = true;
     let r = null;
     try { r = await send({ type: MSG.OPEN_URL, url: u.url, parole: [dato.parole], via: 'rifiuto_modello' }); } catch (_) {}
-    if (r && r.aperto === false && r.frase) notaFermata(r.frase, btn);
+    if (r && r.aperto === false && r.frase) notaFermata(r.fraseUtente || r.frase, btn);
     setTimeout(() => { btn.disabled = false; }, 1500);
   });
   fila.appendChild(btn);
