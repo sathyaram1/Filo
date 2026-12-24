@@ -98,12 +98,11 @@
       }
     }
     for (const m of sue) {
-      const cosa = testo(m.risposta) || testo(m.titolo) || testo(m.testo);
-      if (m.stato !== 'risolta' || !cosa || !piuNuova(m.versione, inUso) || piuNuova(m.versione, dati.versione)) continue;
-      // Una già detta da una riga col suo numero è uscita da `perNumero`.
-      if (numeroDi(m) > 0 && !perNumero.has(numeroDi(m))) continue;
+      const cosa = (testo(m.risposta) || testo(m.titolo) || testo(m.testo)).replace(/\s+/g, ' ');
+      if (m.stato !== 'risolta' || !cosa || conRiga.has(numeroDi(m)) || !piuNuova(m.versione, inUso) || piuNuova(m.versione, dati.versione)) continue;
       righe.push({ versione: m.versione, testo: cosa, mia: chiesta(m) });
     }
+    righe.sort((a, b) => global.SN_PATCH_NOTES.cmpVersion(b.versione, a.versione));
     const qui = new Map(manifestoPubblico(capacita).map((c) => [c.id, c]));
     const voci = [];
     for (const c of dati.capacita) {
