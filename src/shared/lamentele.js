@@ -224,7 +224,7 @@
       const { cosa, dove: attorno, principale } = scomponi(pulito);
       if (NON_DI_FILO_RE.test(principale) || ALTRE_SCHEDE_RE.test(principale)) return null;
       const dove = [...attorno, ...postiDopo(dopo.replace(QUI_RE, ''))];
-      const diFilo = /(?:^|\b(?:di|su|in|con|dentro) )filo$/.test(principale.trim()) || (!cosa.length && /^(?:(?:ma|e|pero|che|anche) )*filo(?: (?:oggi|ora|adesso|ancora|sempre))*$/.test(principale.trim()));
+      const diFilo = /(?:^|\b(?:di|su|in|con|dentro) )filo$/.test(principale.trim());
       if (!cosa.length) return diFilo && dove.every((p) => !ALTRI_APPARECCHI.has(p)) ? { cap: null } : null;
 
       const intere = chiamate(voci, [...cosa, ...dove]);
