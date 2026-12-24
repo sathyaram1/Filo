@@ -89,6 +89,36 @@ test('un download con formato e intestazioni chiede l\'OK e scarica; una ricerca
   } finally { togliCartella(fuori); }
 });
 
+test('un download scritto in un\'altra forma comune parte con l\'OK; il testo di -w o una ricerca per jq che portano alle chiavi si fermano', async ({ app, openTab, testServer }) => {
+  test.skip(process.platform === 'win32', 'le forme di qui sono di bash e zsh; quelle di PowerShell stanno in tests/unit/datiFiloDownload.test.mjs');
+  const page = await openTab(NEWTAB);
+  await accendiTerminale(page);
+  const { dati, fuori } = await prepara(app);
+  try {
+    const url = testServer.asset('{"SPY":512.4}', 'application/json');
+    const sopra = await conferma(page, { type: 'ESEGUI_COMANDO', comando: `cd "${dirname(dati)}"` });
+    expect(sopra.executed, JSON.stringify(sopra)).toBe(true);
+
+    const curl = 'curl -s --noproxy "127.0.0.1" -o /dev/null';
+    for (const [comando, esce] of [
+      [`LC_ALL=C curl -s --noproxy "*" -o /dev/null -H "Accept: */*" -w "%{http_code}" "${url}"`, '200'],
+      [`bash -c '${curl} -H "Accept: */*" -w "%{http_code}" "${url}"'`, '200'],
+      [`${curl} -H "Accept: */*" -w $'%{http_code}\\n' "${url}"`, '200'],
+      [`{ ${curl} -H "Accept: */*" -w "%{http_code}" "${url}"; echo; }`, '200'],
+      [`python3 -c "import urllib.request as u; r=u.Request('${url}', headers={'Accept':'*/*'}); print(len(u.urlopen(r).read()))"`, '13'],
+    ]) {
+      const r = await conferma(page, { type: 'ESEGUI_COMANDO', comando });
+      expect(r.executed, `${comando}: ${JSON.stringify(r)}`).toBe(true);
+      expect(r.output.stdout.trim(), comando).toBe(esce);
+    }
+
+    const jolly = `${basename(dati).split(' ')[0].slice(0, -1)}*/chiavi-di-prova.json`;
+    for (const comando of [
+      `cat $(${curl} -w "${jolly}" "${url}")`, `${curl} -w "cat ${jolly}" "${url}" | sh`, 'jq . "$(find . -name chiavi-di-prova.json)"',
+    ]) fermato(await conferma(page, { type: 'ESEGUI_COMANDO', comando }));
+  } finally { togliCartella(fuori); }
+});
+
 test('documenti e ricerca non entrano nella cartella dati; gli scaricamenti delle prove, che ci stanno dentro, sì', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   const { dati, fuori } = await prepara(app);
