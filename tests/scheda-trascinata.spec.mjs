@@ -721,8 +721,7 @@ test.describe('col mouse vero', () => {
     await expect(page.locator('.sn-gettoni-fondo .sn-gettone')).toContainText('Articolo sulla Tesla', { timeout: 5000 });
   });
 
-  for (const tema of ['light', 'dark']) {
-    test(`#2091.1 col mouse vero la copia accompagna la scheda fino al campo, che la riceve (${tema})`, async ({ app, shell, openTab, testServer }) => {
+  async function copiaFinoAlCampo({ app, shell, openTab, testServer }, tema) {
       await shell.evaluate((theme) => window.filoShell.message({ type: 'update_settings', settings: { theme } }), tema);
       // Playwright finge un tema chiaro nelle pagine che vede: glielo si dice.
       await shell.emulateMedia({ colorScheme: tema });
