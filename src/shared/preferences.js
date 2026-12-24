@@ -1880,7 +1880,7 @@
     // #3013 — controllare più o meno spesso non cede niente e non costa: senza conferma.
     {
       scrive: ['aggiornamenti.ogniOre'],
-      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${global.SN_CONST.DEFAULT_SETTINGS.aggiornamenti.ogniOre})`,
+      aiuto: () => `${global.SN_CONST.AGGIORNAMENTI_ORE.join(' | ')} (ogni quante ore Filo, finché resta aperto, controlla se c'è una versione nuova; di serie ${partenzaDi('aggiornamenti.ogniOre')})`,
       keys: ['aggiornamenti_ogni_ore', 'ogni quanto cercare aggiornamenti', 'controllo aggiornamenti', 'cerca aggiornamenti ogni',
         'cerca versioni nuove', 'frequenza aggiornamenti', 'intervallo aggiornamenti', 'controlla aggiornamenti ogni'],
       costo: 1,
