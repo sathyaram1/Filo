@@ -785,13 +785,6 @@
         statusPublic: toFsValue('open'),
       },
     };
-    // Le due date le mette Firestore (REQUEST_TIME), come le regole chiedono alla create anonima (#1517). Su `updatedAt`
-    // la dashboard chiede «cosa è cambiato da allora?»: OGNI cammino che tocca un feedback lo rimette (`touchUpdatedAt`).
-    let dateDelServer = ['createdAt', 'updatedAt'];
-    if (seq) {
-      doc.fields.seq = { integerValue: String(seq) };
-      doc.fields.subSeq = { integerValue: '0' };
-    }
     if (parentId) {
       doc.fields.parentId = toFsValue(String(parentId));
     }
