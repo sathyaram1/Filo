@@ -45,6 +45,35 @@ test('un commit nuovo dopo l\'avvio vuole un altro avvio; a correzione aperta il
   assert.doesNotMatch(daCorreggere, RIENTRO);
 });
 
+test('a verifica in corso le prove di chi verifica non sono codice cambiato; il prodotto e il ramo del server sì', () => {
+  const casa = cartellaTemporanea('filo-rifiuto-');
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: casa, encoding: 'utf8' }).trim();
+  const committa = (file) => {
+    mkdirSync(resolve(casa, file, '..'), { recursive: true });
+    writeFileSync(resolve(casa, file), file, 'utf8');
+    git('add', '-A');
+    git('commit', '-qm', file);
+    return git('rev-parse', 'HEAD');
+  };
+  try {
+    git('init', '-q', '-b', 'claude/prova');
+    const avvio = committa('prodotto.js');
+    const server = { ramo: 'claude/prova', sha: A };
+    const avviata = withRequest({}, 'r', { request: 'il bottone', sha: avvio, server }).r;
+    const testo = (head, ora = server) => testoRifiutoVerifica({ entry: avviata, head, reason: checkVerdict(avviata, head).reason, root: casa, server: ora });
+
+    const prove = committa('tests/verifica/locale-prova/giro1-r1-salva.spec.mjs');
+    assert.match(testo(prove), /manca la critica/);
+    assert.doesNotMatch(testo(prove), RIENTRO);
+    assert.match(testo(prove, { ramo: 'claude/prova', sha: B }), /il ramo del server si è mosso dopo l'avvio/);
+    assert.match(testo(prove, { ramo: 'claude/prova', sha: B }), RIENTRO);
+
+    const prodotto = committa('altro.js');
+    assert.match(testo(prodotto), /il codice è cambiato dopo l'avvio/);
+    assert.match(testo(prodotto), RIENTRO);
+  } finally { togliCartella(casa); }
+});
+
 const RAMO = 'claude/prova';
 
 /** Un origin vero e due cloni: `qui` è la cartella del lavoro, `altrove` quella da cui può essere arrivato altro. */
