@@ -185,6 +185,8 @@ test('dove non si sa a chi tocchi una parola, un indirizzo di file non passa per
 test('le opzioni conosciute e una variabile dal valore scritto lì non lasciano dubbi', () => {
   liberi(PS, [
     `$u = "${U}"; curl.exe -s $u -w "%{http_code}"`, `$u = '${U}'; curl.exe -s "$u" -H "Accept: */*"`, `curl.exe -d '{"a": {"b": "/"}}' -w "%{http_code}" ${U}`,
+    `$o = "$env:TEMP\\a.json"; curl.exe -s -o $o -w "%{http_code}" ${U}`, `$f = Join-Path $env:TEMP 'a.json'; curl.exe -s -o $f -w "%{http_code}" ${U}`,
+    `curl.exe -d '{"a": "b c", "d": ""}' -H "Authorization: Bearer $env:TOKEN" -w "%{http_code}" ${U}`, `curl.exe -s https://dati.example/a,b.json -w "%{http_code}"`,
     `curl.exe --tlsv1.2 --ssl-no-revoke --http1.1 --max-redirs 3 -w "%{http_code}" ${U}`,
   ]);
   liberi(CMD, [`curl "https://dati.example/caff%C3%A9.json" -w "%{http_code}"`, `for %i in (SPY QQQ) do curl https://dati.example/%i.json -s -w "%{http_code}"`]);
