@@ -193,6 +193,7 @@ function precarica(c) {
   return precaricaInVolo;
 }
 async function misuraOra(c) {
+  const occhiata = guardaDavanti(c, LIMITI.DAVANTI_MISURA_MS);
   if (precaricaInVolo) await precaricaInVolo.catch(() => {});
   if (!letturaBuona()) ultima = await leggiTutto(c);
   const prima = ultima;
