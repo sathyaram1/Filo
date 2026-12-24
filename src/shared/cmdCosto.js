@@ -468,7 +468,7 @@
       });
       for (const f of file) {
         const p = posto(f, c);
-        if (p) out.push({ percorso: p.assoluto, autore: P.autoreDi(url) || 'ignoto', cartella: false });
+        if (p) out.push({ percorso: p.assoluto, autore: autoreDa(url, chiave(p.assoluto, c)), cartella: false });
       }
     }
     // Il WebClient di .NET in una riga di PowerShell, che a pezzi non si legge.
