@@ -85,6 +85,7 @@ function erroreOwner(e, { cosa = 'questa', nonAncora = '' } = {}) {
     || (e?.reason === 'malformed' && /^op: /.test(detail)))) return nonAncora;
   if (code === 'PERMISSION_DENIED') return 'Il server dice che questo account non può farlo: serve quello del proprietario.';
   if (code === 'UNAUTHENTICATED') return 'Sessione scaduta: rifai l\'accesso.';
+  if (nonRiuscito && (detail || e?.httpStatus)) return nonRiuscito;
   if (detail) return detail;
   if (e?.httpStatus) return `Il server ha risposto con un errore ${e.httpStatus}.`;
   if (e?.name === 'TypeError') return 'Il server non risponde: controlla la connessione e riprova.';
