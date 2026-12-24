@@ -65,6 +65,7 @@
   async function chiediAzioniNote() {
     let r = null;
     try { r = await Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_STATO, azioni: true })); } catch (_) {}
+    segnaPagina(r);
     if (r && Array.isArray(r.azioni)) togliAzioni(r.azioni.filter((u) => typeof u === 'string'));
   }
   // Gli indirizzi nuovi detti azione escono anche dalle liste già date a Chromium.
