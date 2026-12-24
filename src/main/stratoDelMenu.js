@@ -513,6 +513,12 @@ class StratoDelMenu {
 
   // Il menu di un'icona (#2556): blocca, combinazione di tasti, e i tasti che servono a sceglierla.
   async _dellIcona(d) {
+    // Chiuso il menu mentre una riga ascoltava, i tasti già scritti arrivano un attimo dopo e valgono lo stesso.
+    const c = this.ascoltavaChiuso;
+    if (c && d && d.op === 'combinazione' && d.chiudendo === true && Number(d.seq) === c.seq && d.id === c.id) {
+      this.ascoltavaChiuso = null;
+      if (Date.now() - c.alle <= GESTO_MS) return this._combinazione(d);
+    }
     const m = this.menu;
     const a = this.aperto;
     if (!m || !m.pronto || !a || !d || Number(d.seq) !== a.seq || d.id !== m.id) return { ok: false };
@@ -523,13 +529,18 @@ class StratoDelMenu {
     const incognito = !!(this.win && this.win._filoIncognito);
     try {
       if (d.op === 'registra') { this._registra(true); return { ok: true }; }
-      if (d.op === 'combinazione') {
-        const r = await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito });
-        // Il menu si sta chiudendo: il perché di un rifiuto non ha più la sua riga.
-        if (r && !r.ok && r.testo && d.chiudendo === true) require('./combinazioni').cenno(this.win, r.testo);
-        return r;
-      }
+      if (d.op === 'combinazione') return await this._combinazione(d);
       if (d.op === 'blocca') return await require('./iconaDelMenu').blocca(String(d.icona || ''), d.si === true, { incognito });
+    } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
+    return { ok: false };
+  }
+
+  async _combinazione(d) {
+    try {
+      const r = await require('./iconaDelMenu').assegna(d.azione, d.valore, { incognito: !!(this.win && this.win._filoIncognito) });
+      // Il menu si sta chiudendo: il perché di un rifiuto non ha più la sua riga.
+      if (r && !r.ok && r.testo && d.chiudendo === true) require('./combinazioni').cenno(this.win, r.testo);
+      return r;
     } catch (e) { console.warn('[Filo] menu dell\'icona:', e && e.message ? e.message : e); }
     return { ok: false };
   }
@@ -593,6 +604,8 @@ class StratoDelMenu {
     const eraAperto = this.aperto;
     this.menu = null;
     this.spiegazioneAperta = false;
+    const ascoltava = this.vista && !this.vista.webContents.isDestroyed() && staRegistrandoTasti(this.vista.webContents);
+    this.ascoltavaChiuso = ascoltava && m && this.aperto ? { id: m.id, seq: this.aperto.seq, alle: Date.now() } : null;
     this._registra(false);
     this._postoDellaScheda(false);
     this._rispondi(m, { ok: false, chiuso: true });
