@@ -37,7 +37,9 @@
 .dash-vol-prog > .dash-vol-muto { grid-row: 1 / span 2; }
 .dash-vol-testa { grid-column: 2; display: flex; align-items: baseline; gap: 6px; min-width: 0; line-height: 1.4; cursor: grab; }
 .dash-vol-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-vol-testa .dash-sis-disp-vero { flex: 0 2 auto; min-width: 0; }
+/* Dove suona è ciò che l'app deve dire: con un titolo lungo si accorcia il titolo. */
+.dash-vol-nome { flex: 0 1 auto; min-width: 0; }
+.dash-vol-testa .dash-sis-disp-vero { flex: none; max-width: 45%; }
 .dash-vol-testa .dash-sis-valore { margin-left: auto; }
 .dash-vol-prog input[type="range"] {
   grid-column: 2;
