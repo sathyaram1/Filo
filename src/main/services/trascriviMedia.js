@@ -104,23 +104,27 @@ async function byteDellaRisposta(res, sorveglianza) {
   if (!reader) return Buffer.alloc(0);
   const parti = [];
   let tot = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    tot += value.length;
-    if (tot > T.MAX_BYTE) {
-      try { await reader.cancel(); } catch (_) {}
-      throw T.troppoGrande(tot);
+  let finita = false;
+  try {
+    for (;;) {
+      const { done, value } = await sorveglianza.entro(reader.read());
+      if (done) { finita = true; break; }
+      sorveglianza.vivo();
+      tot += value.length;
+      if (tot > T.MAX_BYTE) throw T.troppoGrande(tot);
+      parti.push(Buffer.from(value));
     }
-    parti.push(Buffer.from(value));
+  } finally {
+    // Senza aspettarlo: un corpo che tace può tacere anche alla chiusura.
+    if (!finita) Promise.resolve().then(() => reader.cancel()).catch(() => {});
   }
   return Buffer.concat(parti);
 }
 
-function entro(promessa, ms, motivo) {
+function entro(promessa, ms, motivo, signal = null) {
   let timer;
   const scadenza = new Promise((_, rej) => { timer = setTimeout(() => rej(errore('MEDIA_ILLEGGIBILE', motivo)), ms); });
-  return Promise.race([promessa, scadenza]).finally(() => clearTimeout(timer));
+  return conSegnale(Promise.race([promessa, scadenza]), signal).finally(() => clearTimeout(timer));
 }
 
 let fonteDellaPagina = '';
