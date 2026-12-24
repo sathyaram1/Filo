@@ -1637,7 +1637,9 @@
         } else if (a && a._exfil) {
           perche = `si collega a un indirizzo che ${a._exfilReason || 'porta dei dati'}. Può inviare tuoi dati a un sito esterno: conferma solo se l'hai chiesto tu.`;
         }
-        return cancellaColComando(a) ? PERCHE_SENZA_CESTINO : perche;
+        if (!cancellaColComando(a)) return perche;
+        // Battuto a mano, cancellare chiede un OK: se vuole la parola è per altro, e il riquadro deve dirlo.
+        return battutoAMano(ctx) && perche && dettaglioComando(a).costo >= 4 ? `${PERCHE_SENZA_CESTINO}; in più ${perche}` : PERCHE_SENZA_CESTINO;
       },
       describe: (a) => {
         const cmd = String((a && (a.comando ?? a.command ?? a.cmd)) || '').trim();
