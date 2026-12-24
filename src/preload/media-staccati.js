@@ -101,6 +101,9 @@ function sorgenteSonda(nome) {
         if (src && armata > Date.now() && (el.tagName === 'AUDIO' || !el.isConnected)) {
           armata = 0; muto = true; zittito = el; prima = el.muted; el.muted = true;
         } else if (src && !el.isConnected) oDispatch.call(window, new CE(NOME, { detail: String(src) }));
+        // Fuori dal documento o in un componente il lettore stesso, per il suo volume (volume-scheda.js): fra i due mondi
+        // passa solo un nodo, come relatedTarget.
+        if (!muto && (!el.isConnected || oRadice.call(el) !== document)) oDispatch.call(window, new ME(NOME + '-lettore', { relatedTarget: el }));
       } catch (e) {}
       var p = oPlay.apply(el, arguments);
       if (muto) {
