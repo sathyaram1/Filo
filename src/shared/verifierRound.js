@@ -821,7 +821,7 @@
   // ── Il correttore e il riallineamento (SPEC-RIDISEGNO-LAVORO.md §3, regole 3 e 4) ──
   // Ogni lavoro aggiunge una riga a questi file: un conflitto lì è meccanico e
   // non chiede un giro nuovo di verifica, uno in un file di codice sì.
-  const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md'];
+  const FILE_DI_SERVIZIO = ['src/shared/patchNotes.js', 'src/shared/capabilities.js', 'tests/rossi-noti.json', 'PATTERNS.md', 'PATTERNS-SICUREZZA.md'];
 
   // Perché il correttore è stato chiamato, e cosa scrive dopo i due punti.
   const MOTIVI_CORRETTORE = { conflitto: 'file', 'prove-rosse': 'prove', ripresa: 'niente', altro: 'testo' };
