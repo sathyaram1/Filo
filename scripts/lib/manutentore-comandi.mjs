@@ -766,6 +766,14 @@ export const COMANDI = Object.freeze({
       return esito(r, (x) => `#${x.numero} passa al controllo di sicurezza${x.figli && x.figli.length ? `; quello che resta va in ${x.figli.join(', ')}` : ''}.`);
     },
   },
+  corsia: {
+    valida: ([, a]) => (a === 'togli' ? '' : num(a, 'corsia')),
+    async esegui({ arg, cred }) {
+      const togli = arg === 'togli';
+      const r = await chiama(cred, togli ? 'corsia.togli' : 'corsia', togli ? {} : { numero: numeroDi(arg) });
+      return esito(r, (x) => rigaCorsia(x, togli));
+    },
+  },
   quanto: {
     valida: ([, a]) => (a === undefined ? '' : num(a, 'quanto')),
     async esegui({ arg, cred }) { const r = await chiama(cred, 'stato', { quanto: arg ? numeroDi(arg) : '' }); return esito(r, (x) => righeQuanto(x.quanto).join('\n')); },
