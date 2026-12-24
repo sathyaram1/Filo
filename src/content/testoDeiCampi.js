@@ -391,17 +391,16 @@
   }
   for (const tipo of ['keydown', 'click']) window.addEventListener(tipo, dopoUnInvio, true);
 
-  // Inviato, e il sito porta su un'altra pagina, o ricarica questa per mostrarlo, col campo ancora pieno: il messaggio è
-  // partito. Una pagina lasciata o ricaricata dall'utente no, può essere un invio non riuscito.
+  // Il sito porta su un'altra pagina, o ricarica questa per mostrarlo, col campo ancora pieno: partito se una richiesta ha
+  // portato il testo, o può essere la pagina d'accesso. Ricaricata dall'utente resta: può essere un invio non riuscito.
   try {
     global.navigation.addEventListener('navigate', (e) => {
       if (e.destination.sameDocument) return;
-      const stessa = R.chiavePagina(e.destination.url) === paginaQui();
-      if (stessa && (e.userInitiated || e.navigationType === 'traverse')) return;
+      if (R.chiavePagina(e.destination.url) === paginaQui() && (e.userInitiated || e.navigationType === 'traverse')) return;
+      manda();
       for (const [el, s] of seguiti) {
-        if (!inviato(el, true) || (e.userInitiated && !invii.get(el).prova)) continue;
-        s.ultimo = valoreDi(el);
-        partitoDa(s.pagina, s.firma);
+        const m = attesaDi(el, s);
+        if (m) send(m);
       }
     });
   } catch (_) {}
