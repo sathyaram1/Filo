@@ -170,6 +170,94 @@ test('il sondaggio: con la home in vista, uno alla volta, il meno recente prima;
   V._perProve.azzera();
 });
 
+// #2395.1 — le prove di prima usavano una sonda che risponde sempre: qui una non sa, una lancia.
+test('il sondaggio: chi risponde «non si sa» o non risponde passa il turno, e gli altri si chiamano tutti', async () => {
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => def, setRaw: async () => {}, getSettings: async () => ({ bluetoothSondaggio: 'normale' }) };
+  const vero = Date.now;
+  let adesso = ORA;
+  Date.now = () => (adesso += 1000);
+  V._perProve.azzera();
+  try {
+    const sondati = [];
+    const sonda = async (ind) => {
+      sondati.push(ind);
+      if (ind === 'a') return { presente: null };
+      if (ind === 'b') throw new Error('tempo scaduto');
+      return { presente: ind === 'd' };
+    };
+    const lista = [d('a', 'Muto'), d('b', 'Lento'), d('c', 'Spenta'), d('d', 'Cassa')];
+    V.usaSonda(sonda, { homeInVista: () => true });
+    await V.elencoLetto(lista, { acceso: true });
+    for (let i = 0; i < 8; i += 1) await V._perProve.giroSonda();
+    assert.deepEqual(sondati, ['a', 'b', 'c', 'd', 'a', 'b', 'c', 'd']);
+    const out = await V.decoraElenco(lista, { acceso: true });
+    assert.equal(out.find((x) => x.indirizzo === 'd').gruppo, 'primi', 'la cassa accesa resta sotto «Non in vista»');
+    assert.equal(out.find((x) => x.indirizzo === 'c').gruppo, 'lontani');
+    // «Non si sa» non diventa un sì né un no.
+    assert.equal(V._perProve.archivio().bt.a && V._perProve.archivio().bt.a.sonda, undefined);
+
+    // A home chiusa il giro interrotto dal ritorno della home riparte da chi aspetta da più tempo.
+    sondati.length = 0;
+    let vista = false;
+    V.usaSonda(async (ind) => { const r = sonda(ind); if (sondati.length === 2) vista = true; return r; },
+      { homeInVista: () => vista, fuori: { utenteCe: () => true, sveglia: async () => true, riposa: () => {} } });
+    V._perProve.giroFuoriSubito();
+    await V._perProve.giroSonda();
+    assert.deepEqual(sondati, ['a', 'b']);
+    await V._perProve.giroSonda();
+    assert.deepEqual(sondati, ['a', 'b', 'c']);
+  } finally {
+    Date.now = vero;
+    V.usaSonda(null, { homeInVista: () => false });
+    V._perProve.azzera();
+  }
+});
+
+// #2396.1 — il nome leggibile dei mai abbinati: chiesto al modello col nome vero, e annunciato alla home quando arriva.
+test('i nuovi: il modello dà nome e icona a chi non è mai stato abbinato, una volta, e la home riceve la riga aggiornata', async () => {
+  const salvato = {};
+  globalThis.SN_STORAGE = { getRaw: async (k, def) => (k in salvato ? salvato[k] : def), setRaw: async (k, v) => { salvato[k] = v; }, getSettings: async () => ({}) };
+  require('../../src/shared/messages.js');
+  const handlers = require('../../src/main/services/handlers/index.js');
+  const inviaVero = handlers.broadcastToFiloPages;
+  const chiamate = [];
+  V._perProve.azzera();
+  try {
+    const arrivato = new Promise((si) => { handlers.broadcastToFiloPages = (m) => si(m); });
+    V.usaModello(async (messages) => { chiamate.push(messages); return '{"icona":"cuffie","nome":"Cuffie Sony","nomeNuovo":"Cuffie Sony nuove"}'; });
+    const nuovi = [d('n1', 'WH-1000XM4', { le: false })];
+    await V.nuoviLetti(nuovi);
+    const msg = await arrivato;
+    assert.equal(chiamate.length, 1);
+    assert.match(chiamate[0][1].content, /WH-1000XM4/);
+    assert.match(chiamate[0][1].content, /mai abbinato|non ancora abbinato|nuovo/i, 'il modello non sa che è un dispositivo mai abbinato');
+    assert.equal(msg.type, globalThis.SN_MSG.MSG.SISTEMA_ELENCO);
+    assert.equal(msg.cosa, 'bluetooth-nuovi');
+    assert.deepEqual(msg.nuovi.map((x) => [x.indirizzo, x.nome, x.mostrato, x.icona, x.nuovo]), [['n1', 'WH-1000XM4', 'Cuffie Sony', 'cuffie', true]]);
+    await V.nuoviLetti(nuovi);
+    await V._perProve.nomina();
+    assert.equal(chiamate.length, 1, 'la ricerca dopo lo richiede di nuovo');
+  } finally {
+    handlers.broadcastToFiloPages = inviaVero;
+    V.usaModello(null);
+    V._perProve.azzera();
+  }
+});
+
+// #2395.1 — quante copie della lettura di preferiti e nomi: una, in sistema.js, usata dal main e dalle pagine.
+test('preferiti e nomi dati: una lettura sola, che scarta ciò che non è un indirizzo o un nome', () => {
+  const S = globalThis.SN_SISTEMA;
+  assert.deepEqual(S.nomiDati({ a: 'Cuffie', b: '  ', c: 3, d: null }), { a: 'Cuffie' });
+  assert.deepEqual(S.nomiDati(null), {});
+  assert.deepEqual(S.preferitiBluetooth(['a', '', 3, 'b']), ['a', 'b']);
+  assert.deepEqual(S.preferitiBluetooth('a'), []);
+  const radice = new URL('../../src/', import.meta.url);
+  const copie = fs.readdirSync(radice, { recursive: true }).map((f) => String(f).replace(/\\/g, '/'))
+    .filter((f) => f.endsWith('.js') && f !== 'shared/sistema.js')
+    .filter((f) => /Array\.isArray\([^)]*bluetoothPreferiti|Object\.(entries|keys)\([^)]*(bluetoothNomi|wifiNomi)/.test(fs.readFileSync(new URL(f, radice), 'utf8')));
+  assert.deepEqual(copie, [], 'usa SN_SISTEMA.preferitiBluetooth e nomiDati');
+});
+
 test('la chat: «le altre i17» si trova dal nome mostrato, due nomi veri uguali sono ambigui coi nomi che li distinguono', () => {
   const C = require('../../src/main/services/comandiSistema.js');
   const elenco = [
