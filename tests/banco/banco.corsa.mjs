@@ -185,7 +185,7 @@ test('banco delle prestazioni', async () => {
   const alberi = [{ nome: 'base', cartella: RADICE_APP }, ...(process.env.BANCO_CONTRO ? [{ nome: 'contro', cartella: process.env.BANCO_CONTRO }] : [])];
   const grezzi = Object.fromEntries(alberi.map((a) => [a.nome, {}]));
   const guasti = {};
-  const prova = async (s, albero, passata, modello) => {
+  const prova = async (s, albero, passata, modelli) => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
