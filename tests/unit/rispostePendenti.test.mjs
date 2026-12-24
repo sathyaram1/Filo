@@ -1,0 +1,72 @@
+// La coda delle risposte dell'owner col server in manutenzione (#2825): restano su disco, partono da sole, e quella che
+// il server poi rifiuta tiene il suo testo finché una pagina non l'ha rimesso nel campo.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const require = createRequire(import.meta.url);
+const P = require(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src', 'main', 'services', 'rispostePendenti.js'));
+
+let disco;
+let mandate;
+let esiti;
+let risposta;
+const avvia = () => P.init({
+  riprovaMs: 3600000,
+  manda: async (d) => { mandate.push(d); return typeof risposta === 'function' ? risposta(d) : risposta; },
+  esito: (v) => esiti.push(v),
+});
+const CHIUSO = { ok: false, error: 'in manutenzione', manutenzione: true, riprovabile: true };
+
+beforeEach(() => {
+  P._azzera();
+  disco = null;
+  mandate = [];
+  esiti = [];
+  risposta = CHIUSO;
+  globalThis.SN_STORAGE = { getRaw: async (_k, d) => (disco ? JSON.parse(disco) : d), setRaw: async (_k, v) => { disco = JSON.stringify(v); } };
+  avvia();
+});
+
+test('resta finché il server è chiuso, sopravvive a un riavvio e parte una volta sola', async () => {
+  await P.accoda('D-7', { op: 'rispondi', id: 'D-7', testo: 'procedi', scelta: 1 });
+  await P.riprova();
+  await P.riprova();
+  assert.equal((await P.elenco()).length, 1);
+  P._azzera();
+  avvia();
+  risposta = { ok: true };
+  await P.riprova();
+  await P.riprova();
+  assert.equal(mandate.length, 3);
+  assert.deepEqual(mandate[2], { op: 'rispondi', id: 'D-7', testo: 'procedi', scelta: 1 });
+  assert.deepEqual(esiti, [{ id: 'D-7', ok: true, testo: 'procedi' }]);
+  assert.deepEqual(await P.elenco(), []);
+  assert.deepEqual(JSON.parse(disco), []);
+});
+
+test('una rifiutata non riparte, tiene il testo e sparisce quando la pagina l’ha ripreso', async () => {
+  await P.accoda('D-8', { op: 'rispondi', id: 'D-8', testo: 'le mie parole' });
+  risposta = { ok: false, error: 'La domanda è già chiusa.', riprovabile: false };
+  await P.riprova();
+  await P.riprova();
+  assert.equal(mandate.length, 1);
+  assert.deepEqual(esiti, [{ id: 'D-8', ok: false, testo: 'le mie parole', errore: 'La domanda è già chiusa.' }]);
+  assert.deepEqual(await P.elenco(), [{ id: 'D-8', testo: 'le mie parole', errore: 'La domanda è già chiusa.' }]);
+  await P.togli('D-8');
+  assert.deepEqual(await P.elenco(), []);
+});
+
+test('la seconda risposta alla stessa domanda prende il posto della prima, anche se quella stava partendo', async () => {
+  await P.accoda('D-9', { id: 'D-9', testo: 'prima' });
+  risposta = async (d) => {
+    if (d.testo === 'prima') { await P.accoda('D-9', { id: 'D-9', testo: 'seconda' }); return { ok: false, error: 'no', riprovabile: false }; }
+    return { ok: true };
+  };
+  await P.riprova();
+  assert.deepEqual(await P.elenco(), [{ id: 'D-9', testo: 'seconda' }]);
+  await P.riprova();
+  assert.deepEqual(esiti.map((e) => [e.ok, e.testo]), [[true, 'seconda']]);
+});
