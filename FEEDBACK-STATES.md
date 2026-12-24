@@ -464,7 +464,12 @@ un pacchetto nato prima del 30/10 si chiudono su ogni strada che porta il pacche
 sempre: il comando `ticket` manda l'id della sessione (`sessione`), e il server, dopo la
 parola d'ordine, le dà il biglietto del suo feedback anche senza numero; dopo quel
 biglietto ogni altra richiesta della stessa sessione è «niente»
-(`sessione_finita: …`), e un numero diverso dal suo è un rifiuto. Un feedback, una
+(`sessione_finita: …`), e un numero diverso dal suo è un rifiuto. Un caso solo cambia
+feedback (#3883): se GitHub non dà la punta del ramo del suo, nemmeno ritentando, la sessione
+riceve il lavoro dopo e il suo torna libero per il giro dopo. Un biglietto con la punta non
+letta non nasce mai, e chi chiede un numero con `--feedback` riceve «niente» col motivo. Il
+tetto al minuto dei biglietti (`rate_limited`) il comando lo aspetta da sé, e intanto il
+feedback resta della sessione. Un feedback, una
 sessione: verifica, controllo di sicurezza e correzione li accende il pacemaker in
 sessioni nuove. Una sessione si può ancora accendere a mano per un feedback: il preflight
 con `--feedback <N>` consegna `routines/roles/sessione.md`, cieca come l'orchestratore
