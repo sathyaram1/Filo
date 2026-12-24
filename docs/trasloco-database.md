@@ -32,8 +32,8 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
 8. `npm run db:conta -- --confronta`: ogni raccolta e il numero del prossimo feedback uguali a prima.
 9. `npm run db:controlla`: regole, indici, trigger (con una scrittura di prova) e contatore. Un indice in costruzione
    non è un errore: si rilancia.
-10. Solo quando 8 e 9 tornano, `npm run db:manutenzione spegni`. I feedback e le risposte rimasti nelle app partono da
-    soli entro mezzo minuto.
+10. Solo quando 8 e 9 tornano, `npm run db:manutenzione spegni`. I feedback, gli «Ancora rotto?» e le
+    risposte alle domande rimasti nelle app partono da soli entro mezzo minuto.
 11. Su un ramo, `npm run privacy:europa <aaaa-mm-gg>` mette il testo nuovo nelle pagine sulla privacy: si pubblica
     fondendolo.
 
