@@ -488,6 +488,8 @@ export function formattaVive(vive, { altre = 0, conFeedback = true } = {}) {
       const consigliata = d.consiglio && d.consiglio.opzione === i ? '  [consigliata]' : '';
       righe.push(rientro(`${i + 1}. ${o && o.testo ? o.testo : ''}${consigliata}`, '    '));
     });
+    const guida = D.righePassi(d);
+    if (guida.length) righe.push(`    ${D.INTESTAZIONE_PASSI}:`, ...guida.map((r) => rientro(r, '    ')));
   }
   return righe.join('\n');
 }
