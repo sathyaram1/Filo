@@ -517,7 +517,8 @@
     let motivo = '';
     const voci = scaricaELancia(cmd).map((u) => [u, M.fiducia]).concat(registriDaFuori(cmd).map((u) => [u, M.registro]));
     for (const [url, perche] of voci) {
-      const autore = (url && (P.autoreDi(url) || (URL_RE.test(url) ? '' : `anaconda.org/${url.toLowerCase()}`))) || 'ignoto';
+      const canale = perche === M.registro && url && !URL_RE.test(url) && !P.autoreDi(url);
+      const autore = canale ? `anaconda.org/${url.toLowerCase()}` : autoreDa(url);
       if (perche === M.registro && /^(?:defaults|conda-forge|bioconda|pytorch|nvidia)$/i.test(url)) continue;
       const [k, m] = c && c.fiducia && fidato(autore, c) ? [3, M.fidato] : (segnaFiducia(autore, c || {}, 'file'), [4, perche]);
       if (k > costo) { costo = k; motivo = m; }
