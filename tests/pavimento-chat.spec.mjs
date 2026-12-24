@@ -56,6 +56,11 @@ test('la chat legge la pagina: il codice abbonamento arriva col numero, «casali
   expect(letta, 'il codice detto col possessivo deve arrivare col numero').toContain('Il codice del tuo corso è 5519');
   expect(letta, 'l\'etichetta tutta maiuscola deve arrivare col numero').toContain('CODICE ABBONAMENTO: 60317725');
   expect(letta, 'l\'etichetta inglese a inizio riga deve arrivare col numero').toContain('Event code: 582914');
+  expect(letta, 'l\'etichetta di più parole deve arrivare col numero').toContain('Codice abbonamento annuale: 60317728');
+  expect(letta, 'il complemento di più parole deve arrivare col numero').toContain('Il codice del corso di inglese è 5523');
+  expect(letta, 'il codice per la registrazione non deve arrivare').not.toContain('640218');
+  expect(letta, 'il codice di firma non deve arrivare').not.toContain('640219');
+  expect(letta, 'il codice di un servizio col nome comune non deve arrivare').not.toContain('640220');
   expect(letta, 'il codice di un servizio non deve arrivare').not.toContain('91746');
   expect(letta, 'la password corta non deve tagliare «casalinga»').toContain('La casalinga del piano di sopra');
   expect(letta, 'il codice di verifica non deve arrivare').not.toContain('730561');
