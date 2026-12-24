@@ -37,7 +37,7 @@ test('i codici che aprono qualcosa restano coperti anche con le maiuscole', asyn
     ['Il tuo codice Amazon è 640317', '640317'], ['Codice Amazon: 640317', '640317'], ['551902 is your Instagram code', '551902'],
     ['WhatsApp code 482-913', '482-913'], ['Codice Intesa: 482913', '482913'], ['Codice Poste 482913', '482913'], ['Apple code: 482913', '482913'],
     ['Steam Guard code: 48291', '48291'], ['Epic Games Code: 482913', '482913'], ['Vinted code: 4829', '4829'], ['Google Play Code: 482913', '482913'],
-    ['Booking.com code: 482913', '482913'], ['Battle.net Code: 482913', '482913'], ['Capital One code: 482913', '482913'],
+    ['Crypto.com code: 482913', '482913'], ['Battle.net Code: 482913', '482913'], ['Capital One code: 482913', '482913'],
     ['American Express Code: 482913', '482913'],
     // Le parole del monouso e le cose che si aprono.
     ['Codice Di Verifica: 482913', '482913'], ['Security Code: 482913', '482913'], ['Verification Code: 482913', '482913'], ['Codice OTP 482913', '482913'],
