@@ -785,6 +785,10 @@
     // Il limite si misura sul raw: la cifratura aggiunge una novantina di byte fissi.
     const vaglio = vagliaAllegati(images, files);
     const failed = vaglio.failed.slice();
+    const M = manutenzione();
+    // Il deposito dei file non si ferma con la manutenzione (#2825): senza chiederlo prima, ogni tentativo della coda
+    // ricaricherebbe tutti gli allegati per poi trovare chiusa la scheda.
+    if (M && (vaglio.immagini.length || vaglio.documenti.length) && await M.attiva()) throw M.errore();
     const uploaded = [];
     for (const img of vaglio.immagini) {
       try {
