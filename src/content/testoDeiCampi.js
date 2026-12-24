@@ -74,7 +74,7 @@
     return false;
   }
 
-  const { eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto } = F;
+  const { eEditor, tagDi, tipoDi, nomeDi, etichettaDi, tuttiICampi, contestoDi, firmaDi, firmaPigra, fotoPagina, haGemello, alSuoPosto, postoDi, riaperto } = F;
   const { eRadice, radice: radiceEditor, testo: testoEditor, intervallo } = E;
   const pieno = (el) => /\S/.test(testoEditor(el));
   const valoreDi = (el) => (eEditor(el) ? testoEditor(el) : String(el.value || ''));
