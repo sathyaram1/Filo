@@ -98,16 +98,19 @@
   }
 
   // Una foto dal disco sta nella chat due volte, come immagine e come percorso: indicata in tutti e due i modi parte una
-  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se un'immagine del suo messaggio
-  // può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`). Nel dubbio partono tutte e due: una foto in
-  // più si toglie nel riquadro, una sparita non la vede nessuno.
+  // volta. La chat tiene i byte del file, salvo un formato ridisegnato: lì è doppia solo se fra le immagini che possono
+  // venire da quel file una sola può esserne il ridisegno (`ridisegno(dataUrl immagine, dataUrl file)`), ed è quella
+  // indicata. Nel dubbio partono tutte e due: una foto in più si toglie nel riquadro, una sparita non la vede nessuno.
   function senzaDoppioni(voci, ridisegno = () => false) {
     const corpo = (u) => String(u || '').slice(String(u || '').indexOf(',') + 1);
     const immagini = voci.filter((v) => String(v.id).startsWith('immagine:'));
-    const delSuoMessaggio = (v, im) => v.fotoDi.some((numeri) => numeri.some((n) => im.id === `immagine:${n}`));
+    const ridisegnoIndicato = (v) => v.fotoDi.some((candidate) => {
+      const tornano = candidate.filter((im) => ridisegno(im.dataUrl, v.dataUrl));
+      return tornano.length === 1 && immagini.some((im) => im.id === `immagine:${tornano[0].numero}`);
+    });
     return voci.filter((v) => !(v.fotoDi && v.dataUrl && v.byte <= limiti().byte
-      && immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl)
-        || (!PREPARATA.test(v.dataUrl) && delSuoMessaggio(v, im) && ridisegno(im.dataUrl, v.dataUrl)))));
+      && (immagini.some((im) => corpo(im.dataUrl) === corpo(v.dataUrl))
+        || (immagini.length && !PREPARATA.test(v.dataUrl) && ridisegnoIndicato(v)))));
   }
 
   // Gli id che il riquadro di conferma rimanda indietro tornano nei campi dell'azione: il main li ricerca da capo.
