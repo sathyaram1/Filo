@@ -529,9 +529,7 @@
       const t = dentro(ev && ev.ts);
       if (t == null) continue;
       if (ev.tipo === 'navigazione') {
-        const riga = ev.casa ? 'una pagina della rete di casa'
-          : (ev.delicata ? `una pagina di ${ev.sito}` : `pagina di ${ev.sito || 'un file'}${ev.titolo ? `: «${ev.titolo}»` : ''}${ev.cercato ? ` (cercato «${ev.cercato}»)` : ''}`);
-        voci.push({ t, riga, fuori: conTesto(ev) });
+        voci.push({ t, riga: frasePagina(ev), fuori: conTesto(ev) });
         continue;
       }
       const r = rigaDi(ev);
