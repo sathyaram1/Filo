@@ -213,7 +213,15 @@ function scartaDi(wc, motivo) {
   scarta(motivo);
   return true;
 }
-const eAlBuio = (wc) => !!viva && viva.wc === wc;
+
+// La pagina `da` non vuole più quella che aveva chiesto (la sua scheda si sta scrivendo). Dopo il clic non vale più.
+function lascia(da) {
+  if (!viva) { turno++; return; }
+  if (viva.da === da && !viva.attesa) scarta('via');
+}
+function finestraChiusa(tm) {
+  if (viva && viva.tm === tm) scarta('via');
+}
 
 // Il clic: vero se la scheda prende la pagina già costruita (o ne aspetta l'arrivo) invece di caricarla.
 function tentaScambio(tm, tab, da, url, event) {
