@@ -2,7 +2,7 @@
 // le mani di chi le usa.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
-import { computerFinto, togliComputer, riga, apri, nomi, AUDIO } from './aiuti.mjs';
+import { computerFinto, togliComputer, riga, apri, AUDIO } from './aiuti.mjs';
 
 test.use({ argomentiInPiu: ['--use-fake-device-for-media-stream'] });
 test.afterEach(async ({ app }) => { await togliComputer(app); });
