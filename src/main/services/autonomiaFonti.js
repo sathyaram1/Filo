@@ -271,7 +271,8 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori = 
   try { action._perimetro.scaricati = require('./downloads').downloadsDir() || ''; } catch (_) {}
   await require('./terminaleFiducia').nelPerimetro(action._perimetro);
   // Battuto a mano, il comando sono parole dell'utente: un segreto dentro l'ha scritto lui. Incollato no (#1840).
-  const ing = Levels ? Levels.ingressi(action, { impostazioni, richiesta: daFuori === true ? '' : cmd }) : null;
+  const contesto = { impostazioni, richiesta: daFuori === true ? '' : cmd, aMano: daFuori !== true };
+  const ing = Levels ? Levels.ingressi(action, contesto) : null;
   if (!cmd || !ing) return { risposta: 'no', digita: false, no: 'Questo comando non lo lancio.' };
   let d = decisioneAutonomia(ing, { impostazioni, fontiLette: daFuori === true ? [FONTE_COMANDO_DA_FUORI] : null });
   // Il terminale della home è la strada «lo fai tu»: una riga incollata che cancella per sempre vuole la parola, non il
