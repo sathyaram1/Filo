@@ -214,6 +214,7 @@ test('Ferma a metà della raccolta la ferma davvero: niente altre richieste al s
   const page = await home(app);
   await chiedi(page, `cosa obiettano nei commenti di ${youtube.url} ?`);
   await expect.poll(() => youtube.next.length, { timeout: 20_000 }).toBeGreaterThan(5);
+  await quadratoPronto(page);
   await page.locator('#stopBtn').click();
   await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 5000 });
   const fermato = Date.now();
