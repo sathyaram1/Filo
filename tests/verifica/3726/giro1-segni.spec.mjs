@@ -50,7 +50,6 @@ async function copiaImmagine(page) {
 test('un segno scritto davanti a un\'immagine incollata la lascia lì, anche dopo la ricarica', async ({ openTab }) => {
   test.setTimeout(180000);
   const page = await apri(openTab);
-  const visti = [];
   for (const prima of ['', 'sopra\n', '# Titolo\n', '- uno\n', '1. uno\n', '> cit\n']) {
     for (const segno of ['# ', '## ', '### ', '> ', '- ', '* ', '1. ']) {
       await vuota(page);
