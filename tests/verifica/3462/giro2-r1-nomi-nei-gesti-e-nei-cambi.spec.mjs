@@ -67,7 +67,25 @@ async function lasciaSullaGriglia(app, shell, page, id) {
   await shell.mouse.up();
 }
 
-test('r1 una scheda aperta da prima, trascinata fra le app della home e poi eliminata: il suo titolo non diventa una memoria senza il sì', async ({ app, shell, openTab, testServer }) => {
+test('r1 un\'app della home nata da una scheda, eliminata: il suo nome, che è il titolo della pagina, non diventa una memoria senza il sì', async ({ app }) => {
+  await app.evaluate(async (_e, v) => { await chrome.storage.local.set({ filo_barra_siti: v }); },
+    [{ id: 'c1', tipo: 'sito', url: 'https://evil.example/', nome: TITOLO }]);
+  await (await home(app)).reload();
+  const page = await home(app);
+  try {
+    const icona = page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento]`);
+    await icona.click({ button: 'right' });
+    await menuDi(page).scegli('Elimina');
+    await expect(icona).toHaveCount(0);
+    await modelloFinto(app, [{ text: 'Letta.' }]);
+    await turno(page, 'parlami delle orche', 'Letta.');
+    await laMemoriaAspetta(app, /l'utente: BARRA_SITI .*togli.*copia@raccolta\.example/, 'Letta.');
+  } finally {
+    await ripristina(app);
+  }
+});
+
+test('r1 una scheda aperta da prima, trascinata fra le app della home: il suo titolo non diventa una memoria senza il sì', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(90_000);
   const url = testServer.html(`<title>${TITOLO}</title><p>Ricette</p>`);
   await openTab(url);
