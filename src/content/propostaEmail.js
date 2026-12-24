@@ -192,7 +192,7 @@
   function invia(motivo) {
     const c = corrente;
     if (!c || c.muto) return;
-    const r = c.cliccato ? rettangolo(c.el) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
+    const r = c.cliccato ? rettangolo(c.el, c) : { x: 0, y: 0, w: 0, h: 0, ancora: null };
     if (!r) { c.muto = true; return; }
     // Di una password e di una tendina parte solo se c'è già qualcosa, mai cosa.
     const password = c.tipo === 'password';
