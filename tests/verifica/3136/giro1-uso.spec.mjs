@@ -147,7 +147,6 @@ test('Bluetooth della home: il dispositivo respira mentre si collega, la runa si
   await riga.click();
   await expect.poll(() => app.evaluate(() => typeof globalThis.__collega)).toBe('function');
   await expect.poll(() => mosse(riga)).toBeGreaterThan(0);
-  await page.screenshot({ path: '/tmp/claude-0/-home-user-Filo/5725d47b-6b4d-574a-9877-25e46f9aa489/scratchpad/bt.png' });
   await app.evaluate(() => globalThis.__collega());
   await expect.poll(() => mosse(riga)).toBe(0);
   await appBt.locator('.dash-bt-x').click();
