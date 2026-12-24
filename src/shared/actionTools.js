@@ -419,7 +419,7 @@
     },
     BATTERIA: {
       via: ['computer', 'batteria'],
-      description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita dello schermo: 0-100, più o meno; chiudi: un programma; sospendi: una scheda.',
+      description: 'senza argomenti: quanto dura, cosa consuma, salute. modalita: risparmio|bilanciata|prestazioni; luminosita: 0-100, più, meno; chiudi: un programma; sospendi: una scheda.',
       properties: { modalita: S(), luminosita: S(), chiudi: S(), sospendi: S() }, required: [],
     },
     ORDINA_DESKTOP: {
