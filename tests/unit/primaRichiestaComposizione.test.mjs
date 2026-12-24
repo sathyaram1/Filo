@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analizzaRighe, contestoInizialeDi } from '../../scripts/session-report.mjs';
 import { misuraVoci, tabella, vociDellaPrima } from '../../scripts/lib/prima-richiesta.mjs';
-import { cartellaTemporanea } from '../helpers/percorsi.mjs';
+import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
 const RADICE = resolve(import.meta.dirname, '..', '..');
 const PREAMBOLO = 300;
