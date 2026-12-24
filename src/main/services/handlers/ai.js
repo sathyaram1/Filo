@@ -292,7 +292,7 @@ module.exports = function register(on, ctx) {
     return wc && typeof wc.id === 'number' && t ? `${wc.id}:${t}` : '';
   }
   function direttaAiuto(msg, sender) {
-    const chiave = msg && msg.action === SN_CONST.ACTIONS.HELP ? chiaveTurno(sender, msg.turno) : '';
+    const chiave = msg && (msg.action === SN_CONST.ACTIONS.HELP || msg.type === MSG.AIUTO_COMMENTI) ? chiaveTurno(sender, msg.turno) : '';
     if (!chiave) return null;
     const controller = new AbortController();
     if (fermatiPrima.delete(chiave)) controller.abort();
