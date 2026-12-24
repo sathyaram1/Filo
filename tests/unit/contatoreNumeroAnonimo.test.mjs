@@ -63,7 +63,7 @@ function firestore({ contatore, documenti }) {
       const nuovo = Number(corpo.fields.value.integerValue);
       const attesa = u.searchParams.get('currentDocument.updateTime');
       if (attesa && attesa !== stato.updateTime) return risposta(400, { error: 'FAILED_PRECONDITION' });
-      if (!owner && !(db.contatore !== null && nuovo === db.contatore + 1 && nuovo <= 1000000)) return risposta(403, { error: 'PERMISSION_DENIED' });
+      if (!owner) return risposta(403, { error: 'PERMISSION_DENIED' });
       db.contatore = nuovo;
       db.versione += 1;
       return risposta(200, {});
