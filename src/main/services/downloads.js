@@ -1383,11 +1383,11 @@ function attachSession(ses, { scope = '' } = {}) {
     ses.on('will-download', (e, item, webContents) => {
       // Una scheda ancora nascosta (#3254) non scarica: il file si tiene fermo in quarantena finché non si sa se è voluta.
       if (webContents && webContents._filoInGiudizio) {
-        const fermo = require('./scaricoTrattenuto').trattieni(item, uniquePath(quarantineDir(), safeName(item.getFilename())));
+        const sospeso = sospendi(item, webContents);
         webContents._filoInGiudizio.aspetta(() => {
-          if (decidi(item, webContents.isDestroyed() ? null : webContents, fermo)) fermo.riprendi();
-          else fermo.butta();
-        }, () => fermo.butta(), { senzaPagina: true });
+          if (decidi(item, webContents, sospeso)) sospeso.fermo.riprendi();
+          else sospeso.fermo.butta();
+        }, () => sospeso.fermo.butta(), { senzaPagina: true });
         return;
       }
       if (!decidi(item, webContents)) e.preventDefault();
