@@ -279,7 +279,8 @@
       && altre.every((x) => x.nudo && /^(?:-(?:First|Last|Skip|Property|ExpandProperty|Unique|Descending|AutoSize)|[A-Za-z]+|\d+)$/i.test(x.t));
   }
 
-  // null se il comando può far uscire quello che contiene; altrimenti `{ tipo: 'appunti' | 'file' | 'ricerca', file }`.
+  // null se il comando può far uscire quello che contiene; altrimenti `{ tipo: 'appunti' | 'file' | 'ricerca', file, testo }`
+  // (`testo`: quello che finisce negli appunti o nel file, come lo legge la shell).
   function comandoLocale(comando, perimetro) {
     const P = parti();
     if (!P || !perimetro || typeof perimetro !== 'object') return null;
