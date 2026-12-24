@@ -273,8 +273,8 @@
   const LANCIO_DENTRO_MAX = 3;
   const fraVirgolette = (t) => (/^[\w./:=@%+,~\\-]+$/.test(t) ? t : !t.includes("'") ? `'${t}'` : !t.includes('"') ? `"${t}"` : null);
   function costoLancio(det, { argomenti: parole, comandi }, c) {
-    const dentroA = c.nelLancio || 0;
-    if (parole.length > LANCIO_PAROLE_MAX || dentroA > LANCIO_DENTRO_MAX) return metti(det, 4, MOTIVI.codice);
+    const livello = c.nelLancio || 0;
+    if (parole.length > LANCIO_PAROLE_MAX || livello > LANCIO_DENTRO_MAX) return metti(det, 4, MOTIVI.codice);
     let d = almeno(det, 3, MOTIVI.codice);
     const valori = parole.flatMap((t) => [t, ...(/^-[^=]*=(.+)$/.exec(t) || []).slice(1)]);
     const posti = [...valori.map((t) => posto(t, c)), { assoluto: cartellaDiLavoro(c) }].filter((p) => p && p.assoluto);
