@@ -69,6 +69,6 @@ test('coi crediti finiti la chat del file lo dice, non dà un errore generico', 
   await apriAiuto(app, page);
   await chiediAllAiuto(page, 'Su che porta gira?');
   const ultima = page.locator('.sn-sidebar .sn-sidebar-msg-error').last();
-  await expect(ultima).toContainText(/credit/i, { timeout: 20_000 });
+  await expect(ultima).toContainText('puoi usare una tua chiave OpenRouter', { timeout: 20_000 });
   await expect(ultima).not.toContainText('Qualcosa è andato storto');
 });
