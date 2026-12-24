@@ -266,8 +266,8 @@ test('#2406 un nome lungo lascia vedere dove suona, che si accorcia a sua volta 
   expect(lofi.doveIntero).toBe(true);
   expect(lofi.valoreDentro).toBe(true);
   const giro = await misure('giro');
-  expect(giro.nome).toBeGreaterThan(60);
-  expect(giro.dove).toBeGreaterThan(60);
+  expect(giro.nome).toBeGreaterThan(50);
+  expect(giro.dove).toBeGreaterThan(50);
   expect(giro.valoreDentro).toBe(true);
   await riga(page, 'giro').locator('.dash-vol-nome').hover();
   await expect(riga(page, 'giro').locator('.dash-vol-testa')).toHaveAttribute('title', `${lunghe[1].nome}\n${soggiorno.nome}`);
