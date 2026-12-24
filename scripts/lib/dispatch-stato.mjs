@@ -239,6 +239,12 @@ export function leggiOpzioniRegistrazione(list) {
       valori[nome] = [...(valori[nome] || []), { prova, perche }];
       continue;
     }
+    if (tipo === 'elenco') {
+      const voce = String((a === nome ? lista[++i] : a.slice(nome.length + 1)) ?? '').trim();
+      if (!vale.test(voce)) return no(`${nome} vuole ${manca} dopo di sé — non ho consegnato niente.`);
+      valori[nome] = [...(valori[nome] || []), voce];
+      continue;
+    }
     if (nome in valori) return no(`${nome} va passato una volta sola: non ho consegnato niente.`);
     const v = a === nome ? lista[++i] : a.slice(nome.length + 1);
     if (tipo === 'file') {
