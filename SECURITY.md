@@ -248,7 +248,11 @@ Accanto viaggiano l'impronta dell'identificativo (`clientIdHash`), che serve a
 riconoscere i tuoi feedback senza decifrarli, e, se questa copia di Filo ha un
 portafoglio, il suo pseudonimo, che serve a darti il premio per la
 segnalazione. Restano in chiaro anche il titolo breve, il titolo della
-pagina, lo user agent e i nomi dei file allegati. "In chiaro" vuol dire non
+pagina, lo user agent, i nomi dei file allegati e il codice dell'identità
+della tua installazione (`authUid`, §1), su cui il server conta quanti
+feedback manda ogni copia di Filo. Se hai fatto il login con Google quel
+codice è lo stesso del tuo account: chi amministra il server può legare i
+tuoi feedback alla tua email e al tuo nome. "In chiaro" vuol dire non
 cifrato, non pubblico: chi può leggere il documento lo dicono le regole del
 §7.
 
