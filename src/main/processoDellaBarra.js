@@ -8,10 +8,18 @@ const TETTO_MS = 15_000;
 let nascono = 0;
 let nostra = false;
 
+const spegni = () => { if (nostra) { app.commandLine.removeSwitch(OPZIONE); nostra = false; } };
+
+// Accesa mentre un sito arriva, l'opzione metterebbe due schede dello stesso sito in un processo solo: cadrebbero insieme
+// e non riposerebbero mai. Il sito vince sempre: il riquadro che stava nascendo passa nella barra dopo.
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('did-start-navigation', (d) => { if (!d.isSameDocument && !/^(filo|about|data|devtools):/.test(d.url)) spegni(); });
+});
+
 /** Da chiamare subito prima di `loadURL`. In incognito no: quelle pagine non dividono niente con le altre. */
 function insieme(wc) {
   if (!wc || process.env.FILO_BARRA_INSIEME === '0') return;
-  if (!nascono && !app.commandLine.hasSwitch(OPZIONE)) { app.commandLine.appendSwitch(OPZIONE); nostra = true; }
+  if (!app.commandLine.hasSwitch(OPZIONE)) { app.commandLine.appendSwitch(OPZIONE); nostra = true; }
   nascono += 1;
   let finita = false;
   const fine = () => {
@@ -19,7 +27,7 @@ function insieme(wc) {
     finita = true;
     clearTimeout(tetto);
     nascono -= 1;
-    if (!nascono && nostra) { app.commandLine.removeSwitch(OPZIONE); nostra = false; }
+    if (!nascono) spegni();
   };
   const tetto = setTimeout(fine, TETTO_MS);
   for (const ev of ['did-navigate', 'did-fail-load', 'render-process-gone', 'destroyed']) wc.once(ev, fine);
@@ -37,13 +45,25 @@ function dopoLaBarra(win, wc, url) {
 
 const chiArriva = () => webContents.getAllWebContents().filter((w) => !w.isDestroyed() && w.isLoading() && !/^filo:/.test(w.getURL()));
 
-/** Per i riquadri che nascono a finestra aperta: se una scheda sta caricando prendono un processo loro, perché con
- * l'opzione accesa due schede dello stesso sito finirebbero insieme. `rifai`: li fa rinascere nel processo della barra
- * a schede ferme, quando `libero()` dice che nessuno li sta usando. */
+const TRASLOCHI = 3;
+const traslochi = new WeakMap();
+
+/** Per i riquadri che nascono a finestra aperta: finiti in un processo loro perché un sito stava arrivando, `rifai` li fa
+ * rinascere in quello della barra a schede ferme, quando `libero()` dice che nessuno li sta usando. */
 function conLaBarra(win, wc, url, { libero, rifai } = {}) {
-  if (!chiArriva().some((w) => w !== wc)) { dopoLaBarra(win, wc, url); return; }
-  wc.loadURL(url);
-  if (rifai && !win?._filoIncognito) trasloca(wc, libero, rifai);
+  if (chiArriva().some((w) => w !== wc)) wc.loadURL(url);
+  else dopoLaBarra(win, wc, url);
+  if (!rifai || win?._filoIncognito || process.env.FILO_BARRA_INSIEME === '0') return;
+  wc.once('did-finish-load', () => {
+    const shell = win?.webContents;
+    if (!shell || shell.isDestroyed() || wc.isDestroyed()) return;
+    const conto = traslochi.get(win) || {};
+    traslochi.set(win, conto);
+    if (wc.getOSProcessId() === shell.getOSProcessId()) { conto[url] = 0; return; }
+    // Se Chromium non li unisce mai, il riquadro non rinasce all'infinito.
+    if ((conto[url] || 0) >= TRASLOCHI) return;
+    trasloca(wc, libero, () => { conto[url] = (conto[url] || 0) + 1; rifai(); });
+  });
 }
 
 const RIPROVA_MS = 1_000;

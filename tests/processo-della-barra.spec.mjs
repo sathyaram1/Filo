@@ -90,6 +90,31 @@ test('nati mentre un sito arriva, fumetto e anteprima passano nel processo della
   } finally { s.close(); }
 });
 
+test('schede dello stesso sito aperte mentre un riquadro nasce tengono un processo ciascuna, e il riquadro finisce nella barra', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  const s = createServer((_q, r) => { r.setHeader('content-type', 'text/html'); r.end('<title>pagina</title><p>testo'); });
+  await new Promise((r) => s.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${s.address().port}`;
+  try {
+    await expect.poll(async () => pidDi(await processi(app), 'filo://shell/menu.html').length, { timeout: 40_000 }).toBe(1);
+    await openTab(`${base}/prima`);
+    for (const ritardo of [0, 2, 5]) {
+      await app.evaluate(async ({ app: a, BrowserWindow }, [b, ms]) => {
+        const M = process.getBuiltinModule('node:module').createRequire(`${a.getAppPath()}/`)('./src/main/popup-menu.js');
+        const madre = BrowserWindow.getAllWindows().find((w) => w._filoTabs);
+        BrowserWindow.getAllWindows().find((w) => /shell\/menu\.html/.test(w.webContents.getURL())).destroy();
+        M.preparaMenu(madre);
+        if (ms) await new Promise((ok) => setTimeout(ok, ms));
+        for (let k = 0; k < 3; k += 1) madre._filoTabs.openTab(`${b}/r${ms}-${k}`);
+      }, [base, ritardo]);
+      await expect.poll(async () => pidDi(await processi(app), `${base}/r${ritardo}`).length, { timeout: 20_000 }).toBe(3);
+      await expect.poll(async () => { const l = await processi(app); const [m] = pidDi(l, 'filo://shell/menu.html'); return m > 0 && m === pidDi(l, 'filo://shell/shell.html')[0]; }, { timeout: 30_000 }).toBe(true);
+      const siti = pidDi(await processi(app), `${base}/`);
+      expect(new Set(siti).size, `una scheda, un processo (${ritardo} ms)`).toBe(siti.length);
+    }
+  } finally { s.close(); }
+});
+
 test('il menu della barra sta nel suo processo, e gira solo il suo script', async ({ app }) => {
   await expect.poll(async () => {
     const l = await processi(app);
