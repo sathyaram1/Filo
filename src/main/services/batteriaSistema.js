@@ -571,15 +571,22 @@ function programmi(prima, dopo, { nuclei = os.cpus().length || 1, escludi = new 
     const base = stesso ? v : p.nato >= prima.ora - 1000 ? { cpuS: 0, gpuS: 0 } : p;
     const cpu = (parte(p.cpuS, base.cpuS) / sec / nuclei) * 100;
     const gpu = Math.min(100, (parte(p.gpuS, base.gpuS) / sec) * 100);
-    if (escludi.has(p.pid)) { gpuEsclusi += gpu; continue; }
-    const app = programmaDi(p, perPid);
+    const suo = programmaDi(p, perPid, diFilo);
+    if (suo === FILO) {
+      filo.gpu += gpu;
+      if (!escludi.has(p.pid)) { filo.cpu += cpu; filo.memoriaMB += p.memoriaMB; }
+      continue;
+    }
+    const app = suo && suo.app;
     const chiave = app ? app.chiave : `sistema:${p.nome.toLowerCase()}`;
     let r = out.get(chiave);
     if (!r) {
       const amico = NOMI_SISTEMA[p.nome.toLowerCase()];
-      r = { chiave, nome: app ? app.nome : amico || p.nome, cpu: 0, gpu: 0, memoriaMB: 0, processi: 0, chiudi: app ? app.chiudi : null, nato: null };
+      r = { chiave, nome: app ? app.nome : amico || p.nome, cpu: 0, gpu: 0, memoriaMB: 0, processi: 0, chiudi: app ? app.chiudi : null, icona: null, finestre: null, nato: null };
       out.set(chiave, r);
     }
+    if (app && !r.icona) r.icona = suo.icona || null;
+    if (p.finestre) r.finestre = [...new Set([...(r.finestre || []), ...p.finestre])];
     r.cpu = Math.min(100, r.cpu + cpu);
     r.gpu = Math.min(100, r.gpu + gpu);
     r.memoriaMB += p.memoriaMB;
