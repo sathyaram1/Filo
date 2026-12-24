@@ -24,20 +24,6 @@ export function righeAttese(a) {
 }
 
 /**
- * Le attese nella consegna all'accensione (#3506): una voce per motivo, coi suoi numeri nell'ordine d'arrivo. Un elenco,
- * non un testo: un testo lungo la consegna lo sposterebbe in un file suo, cioè una lettura in più. PURA.
- */
-export function attesePerLaConsegna(a) {
-  if (!a || typeof a !== 'object' || !Array.isArray(a.voci)) return a;
-  const perMotivo = new Map();
-  for (const v of a.voci) {
-    const motivo = unaRiga(v && v.motivo);
-    perMotivo.set(motivo, [...(perMotivo.get(motivo) || []), unaRiga(v && v.numero)]);
-  }
-  return { ...a, voci: [...perMotivo].map(([motivo, numeri]) => ({ motivo, numeri })) };
-}
-
-/**
  * I compiti pronti che l'ultimo giro non ha acceso (#3272), col perché della voce che li prende (il codice del
  * pacemaker, come in «Ultimo giro per voce»): senza, un compito che aspetta un posto non si vedeva da nessuna parte. PURA.
  */
