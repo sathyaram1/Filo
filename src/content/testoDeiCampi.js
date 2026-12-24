@@ -33,6 +33,8 @@
   const MANO_MS = 1500;
   const MANO_VALE_MS = 3000;
   const INVIO_MS = 15000;
+  // Una richiesta riuscita vale anche se arriva molto dopo il gesto: un allegato pesante.
+  const PROVA_MS = 10 * 60 * 1000;
   // Un testo cambiato dal sito si guarda solo quando è fermo da tanto: chi apre un'altra conversazione nello stesso editor
   // mette la bozza prima dei messaggi.
   const DAL_SITO_MS = 1000;
