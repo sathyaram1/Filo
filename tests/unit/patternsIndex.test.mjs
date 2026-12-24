@@ -255,8 +255,8 @@ describe('il controllo degli indici sa diventare rosso', () => {
 
 describe('scripts/pattern-dove.mjs', () => {
   // Una radice finta con ogni posto in cui può stare una regola, e una regola persa.
-  const cartella = mkdtempSync(join(cartellaTemporanea(), 'pattern-dove-'));
-  after(() => rmSync(cartella, { recursive: true, force: true }));
+  const cartella = cartellaTemporanea('pattern-dove-');
+  after(() => togliCartella(cartella));
   const scrivi = (f, t) => { mkdirSync(dirname(join(cartella, f)), { recursive: true }); writeFileSync(join(cartella, f), t); };
   const racconto = (slug, titolo, ritorno = '') => scrivi(`patterns/${slug}.md`, `# ${titolo}\n\n[← Tutti i pattern](../PATTERNS.md)${ritorno}\n\nTesto.\n`);
   scrivi('PATTERNS.md', '# I\n\n- **[Nell\'indice](patterns/indice.md)** — Regola.\n');
