@@ -28,8 +28,11 @@
   // solo col separatore o il verbo davanti, perché una frase che nomina il CVV non ne è il valore.
   // Come per la password il trattino o la freccia fra spazi («CVV — 123», #2681.2), anche scritta coi tasti («->», «=>»).
   const TRATTINO = '(?:-{1,2}>|=>|>>|[⇒➜]|[-–—→](?=[ \\t]))';
-  // Il confine di una parola anche fuori dall'ASCII, dove \b non vede le lettere: «Код безопасности».
-  const LETTERE = 'A-Za-z0-9\\u00C0-\\u024F\\u0400-\\u052F';
+  // Le etichette della password e i nomi del CVV sono testo in un file loro: le pagine chiedono quelli, non il pavimento.
+  if (!global.SN_ETICHETTE_SEGRETE && typeof require === 'function') require('./etichetteSegrete.js');
+  const {
+    LETTERE, CVV_ALTRE_LINGUE, NOMI_CVV, ALTRE_LINGUE, NOMI, PROPRIETA_PASSWORD, ETICHETTA, ETICHETTA_NUDA,
+  } = global.SN_ETICHETTE_SEGRETE;
   // Le parole che fanno polacca la frase, per il suo «to» dopo un nome che non è solo polacco come PIN e CVV («Mój PIN
   // to 4829», #1403.80): in inglese «send the PIN to …» è una destinazione. Senza \p{L}, perché vale anche senza flag u.
   const POSSESSIVO_POLACCO = `(?:moj[${LETTERE}]*|mój|twoj[${LETTERE}]*|twój|swoj[${LETTERE}]*|swój|nasz[${LETTERE}]*|wasz[${LETTERE}]*)`;
