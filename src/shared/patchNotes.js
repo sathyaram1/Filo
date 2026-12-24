@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.40', date: '2026-12-24',
+      features: [
+        { testo: 'Nel quaderno delle memorie c\'è il diario: le righe che Filo si scrive quando riassume le vostre conversazioni, ora per ora e giorno per giorno. Se una è sbagliata la correggi o la togli, anche chiedendolo in chat, e dal messaggio dopo Filo ne tiene conto.', segnalazione: 1563 },
+      ],
       fixes: [
         { testo: 'Se OpenRouter rifiuta la tua chiave e Filo risponde con la sua, dopo «Spiega» e nel menu del tasto destro lo leggi una volta sola, sotto la risposta: prima arrivava anche un avviso con la stessa frase.', segnalazione: 3423 },
         { testo: 'Nell\'editor, «- » e «1. » scritti in un titolo o in una citazione vuoti aprono un elenco che resta tale quando salvi, e «# » o «> » in una voce di elenco vuota la trasformano in titolo o citazione.', segnalazione: 2604 },

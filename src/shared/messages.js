@@ -1287,8 +1287,14 @@
     FILO_LEZIONI_IMPARATE: 'filo_lezioni_imparate',
     // Il quaderno delle memorie (#872): righe con data e fonti risolte nel filo, lezioni, siti tenuti aperti e
     // righe nascoste. Solo pagine filo://.
-    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste }
+    // Risposta: { ok, moduli: [{ nome, righe: [{ testo, via, nata, corretta, fonti: [{ id, ts, chat?, i? }] }] }], lezioni, sempreAperte, nascoste,
+    //   diario: { ore, giorni, nascoste } } (le righe della compattazione, con `id` e le stesse fonti risolte)
     FILO_QUADERNO: 'filo_quaderno',
+    // Una riga del diario (#1563): { id, cosa: 'correggi' | 'togli' | 'rimetti' | 'per_sempre', testo? }. Risponde come il
+    // gesto gemello sulla memoria. Solo pagine filo://.
+    FILO_DIARIO_RIGA: 'filo_diario_riga',
+    // Main → sole pagine filo://: il diario è cambiato, senza contenuto: chi lo mostra lo richiede.
+    FILO_DIARIO_CAMBIATO: 'filo_diario_cambiato',
     // La correzione di una riga: { via: { modulo, riga } | { lezione }, testo }. Risposta: { ok, corretta } o { ok:false, error }.
     FILO_MEMORY_EDIT: 'filo_memory_edit',
     // Una riga nascosta torna in memoria: { id, da?, lezione?, fonti? }. Risposta: { ok, rimessa, ricordata? } (con
