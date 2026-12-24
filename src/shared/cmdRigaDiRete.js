@@ -207,7 +207,7 @@
 
   // La riga coi jolly che sono codice o testo tolti di mezzo, o null se non è una riga così.
   function rigaDiRete(s, fam) {
-    if (!DI_RETE.test(s) || /\bfile:|\binfile\b|--%|@['"]\s*[\r\n]/i.test(s)) return null;
+    if (!DI_RETE.test(s) || /\bfile:|(?:-|\b)inf(?:i(?:le?)?)?\b|--%|@['"]\s*[\r\n]/i.test(s)) return null;
     if (fam === 'posix' && /\$_|!\$|!!|\bBASH_|\b(?:hash|alias|eval|source)\b/.test(s)) return null;
     const r = pezziDi(s, fam);
     if (!r) return null;
