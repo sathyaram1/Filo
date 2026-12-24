@@ -25,8 +25,9 @@ un'altra:
   nessuno ha aperto.
 - **Al clic si paga solo il primo disegno.** La vista sta già in fondo alla finestra,
   nascosta, e `capturePage(…, { stayHidden: true })` l'ha disegnata una volta; Filo si
-  monta nella pagina dopo il primo fotogramma. Senza, il clic costava 100-150 ms, così
-  circa 50 (contenitore senza scheda video).
+  monta nella pagina quando il main ha visto il primo fotogramma. Senza, il clic costava
+  100-150 ms, così circa 50 (contenitore senza scheda video). Contare i fotogrammi nel
+  preload non basta: il montaggio vinceva la corsa un clic su cinque, e quello ne costava 125.
 - **La vista di prima esce dopo il primo fotogramma della nuova**, o lampeggia il bianco.
 - **Ciò che una pagina non può fare di nascosto la butta** (dialogo, permesso, finestra,
   file, salto altrove), e il clic la carica come sempre. Media e passkey aspettano.
