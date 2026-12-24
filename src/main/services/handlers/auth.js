@@ -1871,6 +1871,10 @@ module.exports = function register(on, ctx) {
   // Le domande all'owner (#1149): il main fa solo da tramite verso ownerDomande. Le azioni le applica il server,
   // che decide anche chi ha scritto ogni turno: la pagina non può dichiararlo.
   async function chiamaDomande(data, nonAncora) {
+    const r = await provaDomande(data, nonAncora);
+    return r.ok ? r : { ok: false, error: r.error };
+  }
+  async function provaDomande(data, nonAncora) {
     let r;
     try {
       r = await callSecurityFunction('ownerDomande', data);
