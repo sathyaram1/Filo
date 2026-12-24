@@ -24,10 +24,16 @@ function wParam(ht) {
   return b;
 }
 
-const SCHEDE = [
-  { id: '1', x: 20, y: 8, w: 180, h: 32 },
-  { id: '2', x: 200, y: 8, w: 180, h: 32 },
+const ZONE = [
+  { x: 20, y: 8, w: 360, h: 32 },
+  { x: 384, y: 12, w: 28, h: 28 },
 ];
+function finestra({ contenuto = { x: 0, y: 0 }, zoom = 1 } = {}) {
+  return {
+    isDestroyed: () => false, getContentBounds: () => contenuto, getBounds: () => contenuto,
+    webContents: { getZoomFactor: () => zoom },
+  };
+}
 
 test('il punto del messaggio esce con segno: un secondo schermo a sinistra ha x negativa', () => {
   assert.deepEqual(C.puntoDaLParam(lParam(-100, 300)), { x: -100, y: 300 });
