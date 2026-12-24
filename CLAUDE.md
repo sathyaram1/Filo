@@ -96,8 +96,7 @@ restano, compressi. La parte misurabile la tiene
 
 ## Filo gira anche su Mac e Linux
 
-Nessuno di noi ha un Mac o un Linux desktop: si rompono in silenzio, quindi le
-regole valgono mentre scrivi.
+Nessuno di noi ha un Mac o un Linux desktop: le regole valgono mentre scrivi.
 
 - **Cmd vale quanto Ctrl**: `e.ctrlKey || e.metaKey`, acceleratori
   `CommandOrControl+X`. Su Linux Ctrl resta Ctrl.
