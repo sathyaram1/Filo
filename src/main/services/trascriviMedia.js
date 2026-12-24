@@ -167,6 +167,9 @@ async function conDecodificatore(byte, lavoro, signal = null) {
     if (!info || info.errore) throw errore((info && info.errore.code) || 'MEDIA_ILLEGGIBILE', (info && info.errore.message) || 'Il file non contiene un audio che si possa leggere.');
     const pezzo = (i) => entro(wc.executeJavaScript(`SN_TRASCRIVI_MEDIA.wavDelPezzo(window.__c, SN_TRASCRIVI_MEDIA.RATE, window.__p[${Number(i)}])`), 60000, 'Un pezzo dell\'audio non si è preparato in tempo.', signal);
     return await lavoro({ ...info, pezzo });
+  } catch (e) {
+    seFermata(signal);
+    throw e;
   } finally {
     try { win.destroy(); } catch (_) {}
   }
