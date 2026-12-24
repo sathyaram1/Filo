@@ -670,9 +670,15 @@ describe('release da riga di comando', () => {
       assert.equal(conRapporto.fault, undefined, 'la ripresa non è un guasto');
       assert.ok(conRapporto.report.notes.some((n) => /^ripresa: .*Dove sono arrivato: parti 1-3 fatte, restano i controlli$/.test(n)), JSON.stringify(conRapporto.report.notes));
 
+      // Un server che non la riconosce la tratta da rilascio senza esito: chi rilascia non deve leggere «in coda».
+      riconosce = false;
+      commitFile(work, 'altro.js');
       const nudo = await cli(['release', 'tkt-cli', '--role', 'resolver', '--senza-push', '--senza-rapporto', '--ripresa', 'solo il piano'], env);
       assert.equal(nudo.code, 0, `stderr: ${nudo.se}`);
+      assert.match(nudo.so, /il server non ha riconosciuto la ripresa.*fra circa un'ora/);
+      assert.doesNotMatch(nudo.so, /in coda/);
       const senzaRapporto = rilasci()[1].body;
+      assert.deepEqual(senzaRapporto.ripresa, { dove: 'solo il piano' }, 'i verdi di un altro contenuto non partono');
       assert.equal(senzaRapporto.fault, undefined);
       assert.deepEqual(senzaRapporto.report.notes.length, 1);
       assert.match(senzaRapporto.report.notes[0], /Dove sono arrivato: solo il piano$/);
