@@ -165,6 +165,7 @@
         }
         if (url && title) results.push({ title, url, snippet });
       }
+      if (!results.length && (statoDiBlocco || SEGNALE_BLOCCO.test(html))) throw bloccoDelMotore();
       return { ok: true, provider: 'duckduckgo', results };
     });
   }
