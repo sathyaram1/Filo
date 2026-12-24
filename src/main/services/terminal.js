@@ -47,7 +47,6 @@ function fileDiHook(dirHooks, nome) {
 // 'si' se nella cartella degli hook c'è un programma d'avvio che una lettura farebbe partire. Su Windows git
 // esegue l'hook se il file c'è; su POSIX serve il bit d'esecuzione.
 function hookDiLetturaAttivo(dirHooks) {
-  const fs = require('node:fs');
   for (const nome of HOOK_DI_LETTURA) {
     for (const p of fileDiHook(dirHooks, nome)) {
       if (hookParte(p)) return true;
