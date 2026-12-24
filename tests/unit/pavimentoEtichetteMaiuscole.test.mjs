@@ -46,7 +46,7 @@ test('i codici che aprono qualcosa restano coperti anche con le maiuscole', asyn
     // Davanti a «code» una parola che non dice di che cosa è il codice.
     ['Enter code: 482913', '482913'], ['Your code: 482913', '482913'], ['Ton code : 482913', '482913'], ['Dein Code: 482913', '482913'],
     ['6-Digit Code: 482913', '482913'], ['Codice Valido: 482913', '482913'], ['New Code: 482913', '482913'],
-    ['Il codice di Anna è 4829', '4829'],
+    ['Il codice di Anna è 4829', '4829'], ['Code of Anna: 4829', '4829'],
   ];
   const fuori = await manda(casi.map(([t]) => t));
   casi.forEach(([t, s], i) => assert.ok(!fuori[i].includes(s) && fuori[i].includes(S), `${t} → ${fuori[i]}`));
