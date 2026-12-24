@@ -210,7 +210,7 @@ async function apriELeggi(E, url, { lavoro = null, senzaAccessi = false } = {}) 
   try { host = new URL(url).hostname; } catch (_) { return { nonResa: 'indirizzo' }; }
   const PR = require('./pageRead');
   try { await PR._dip.pubblico(host); } catch (_) { return { nonResa: 'rete-locale' }; }
-  const ses = await sessionePer(E, url);
+  const ses = await sessionePer(E, url, senzaAccessi);
   senzaScaricamenti(ses);
   const view = new E.WebContentsView({
     webPreferences: {
