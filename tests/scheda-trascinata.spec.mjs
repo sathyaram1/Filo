@@ -614,7 +614,10 @@ test('#2091.1 fuori dalla fila una copia della linguetta segue il puntatore, e a
   expect(await copiaPortata(app)).toBe(null);
 
   await shell.mouse.move(da.x + 60, da.y + 240, { steps: 6 });
-  await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000 }).toBe(titolo);
+  const uscita = Date.now();
+  await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000, intervals: [10] }).toBe(titolo);
+  test.info().annotations.push({ type: 'copia-ms', description: String(Date.now() - uscita) });
+  expect(Date.now() - uscita).toBeLessThan(1000);
   const c = await copiaPortata(app);
   expect(c.figli).toBe(0); // il titolo è testo, mai markup
   expect(c.tagliato).toBe(true);
