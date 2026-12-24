@@ -32,8 +32,8 @@ compito. Tu correggi solo in tre casi: il rosso nasce da come hai risolto un
 conflitto (passo 3), è un rosso `[Windows]` (qui sopra), o è la suite del
 server che torna verde senza cambiare codice (paragrafo «Lavoro server», se
 c'è). Ogni altra correzione chiesta la consegni com'è: `--motivo "prove rosse:
-…"` e l'elenco nel report. Chi verifica dopo di te la scrive come rilievo, e la
-fa il correttore del giro che segue.
+…"` e l'elenco nel report. Arriva al correttore del giro che segue, dalla
+verifica o dal cancello, ed è lui che la fa.
 
 **Un file generato in conflitto** (uno che uno script riscrive da una sorgente,
 come il modulo dei documenti di trasparenza, o un file di dati del server come
