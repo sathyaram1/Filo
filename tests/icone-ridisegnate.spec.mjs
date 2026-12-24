@@ -86,7 +86,7 @@ test('nel menu Impostazioni Preferenze ha l\'ingranaggio, non più il contagocce
   await shell.evaluate(() => document.getElementById('nav-settings').click());
   let popup = null;
   await expect.poll(async () => {
-    popup = app.windows().find((w) => { try { return w.url().startsWith('data:text/html'); } catch (_) { return false; } }) || null;
+    popup = app.windows().find((w) => { try { return w.url().startsWith('filo://shell/menu.html'); } catch (_) { return false; } }) || null;
     return popup ? popup.locator('.menu').count().catch(() => 0) : 0;
   }, { timeout: 8000 }).toBeGreaterThan(0);
   const icone = await popup.evaluate(() => Object.fromEntries([...document.querySelectorAll('.item')]

@@ -15,7 +15,7 @@ const nelModello = (shell, testo) => shell.evaluate((t) => [...document.querySel
 
 // Il testo al passaggio di una voce del menu in vista ('' se la voce si legge intera).
 const titoloDellaVoce = (app, testo) => app.evaluate(({ BrowserWindow }, t) => {
-  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
   return m ? m.webContents.executeJavaScript(`(() => { const e = [...document.querySelectorAll('.item')].find((x) => x.textContent.includes(${JSON.stringify(t)})); return e ? e.title : null; })()`) : null;
 }, testo);
 

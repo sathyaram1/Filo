@@ -171,7 +171,7 @@ test('una pagina senza titolo si dice col suo indirizzo, a riposo', async ({ ope
 
 // La finestra (linguetta) segue le stesse regole delle pagine: lo stesso nome a riposo e la riga «solo al passaggio».
 const nellaFinestra = (app, js) => app.evaluate(({ BrowserWindow }, js) => {
-  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
   return m ? m.webContents.executeJavaScript(js) : null;
 }, js);
 const statoFinestra = async (app) => JSON.parse(await nellaFinestra(app, `JSON.stringify((() => {
@@ -186,7 +186,7 @@ test('linguetta: la scheda si chiama come dentro la pagina, e «solo al passaggi
   const id = await shell.evaluate(() => [...document.querySelectorAll('.tab')].find((t) => /Notizie/.test(t.textContent))?.getAttribute('data-id'));
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await expect.poll(async () => (await rigaDelNome(app))?.testo, { timeout: 8000 }).toBe('Notizie del giorno');
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('data:text/html') && w.isVisible())?.hide());
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('filo://shell/menu.html') && w.isVisible())?.hide());
 
   await app.evaluate(() => globalThis.__filoHandlers.applySettingsUpdate({ menuIcone: { nome: 'passaggio' } }));
   await tastoDestro(shell, `.tab[data-id="${id}"]`);

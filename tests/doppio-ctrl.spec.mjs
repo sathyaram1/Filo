@@ -219,7 +219,7 @@ test('C da un sito porta alla home con la ricerca aperta; Z riapre la scheda chi
   await premi(app, ['tocco', ['attendi', 80], 'tocco', ['attendi', 60], ...lettera('i')]);
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      try { if (w.url().startsWith('data:text/html') && (await w.locator('button.item').allTextContents()).includes('Preferenze')) return true; } catch (_) {}
+      try { if (w.url().startsWith('filo://shell/menu.html') && (await w.locator('button.item').allTextContents()).includes('Preferenze')) return true; } catch (_) {}
     }
     return false;
   }, { timeout: 10_000 }).toBe(true);

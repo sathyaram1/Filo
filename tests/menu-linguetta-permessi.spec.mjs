@@ -46,7 +46,7 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   // Nel menu a icone (#2555) le righe dei permessi stanno sotto la griglia, scritte: sono dati del sito.
   expect(senzaConnesso(voci)).toEqual(['Blocca', 'Duplica', 'Muta', 'Osserva questa scheda', 'Chiudi', 'Microfono: consentito', 'Notifiche: negate']);
   const righe = await app.evaluate(({ BrowserWindow }) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item.riga')].map((b) => ({ testo: b.querySelector('.lbl').innerText.trim(), cella: b.classList.contains('cella') }))`);
   });
   expect(righe.map((r) => r.testo)).toEqual(['Microfono: consentito', 'Notifiche: negate']);
@@ -59,7 +59,7 @@ test('microfono consentito e notifiche negate: due righe, il clic su una toglie 
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-permessi.png');
   // La riga sotto il mouse (o scelta da tastiera) mostra «Togli».
   await app.evaluate(({ BrowserWindow }) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m.webContents.executeJavaScript(`[...document.querySelectorAll('button.item')].find((b) => /Notifiche/.test(b.textContent)).classList.add('attiva')`);
   });
   await fotoDelMenu(app, 'tests/.shots/menu-linguetta-permessi-hover.png');
@@ -79,11 +79,11 @@ test('da tastiera: giù dall\'ultima fila della griglia scende alle righe dei pe
   await tastoDestro(shell, `.tab[data-id="${id}"]`);
   await aspettaMenu(app, (v) => v.some((x) => x.testo === 'Notifiche: negate'));
   const nelMenu = (js) => app.evaluate(({ BrowserWindow }, js) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m ? m.webContents.executeJavaScript(js) : null;
   }, js);
   const tasto = (k) => app.evaluate(({ BrowserWindow }, k) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     m.webContents.sendInputEvent({ type: 'keyDown', keyCode: k });
     m.webContents.sendInputEvent({ type: 'char', keyCode: k === 'Enter' ? '\r' : k });
     m.webContents.sendInputEvent({ type: 'keyUp', keyCode: k });

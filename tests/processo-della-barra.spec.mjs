@@ -1,4 +1,5 @@
-// Barra delle schede, barra laterale e avvisi in un processo solo; i siti no; caduto quello, la barra torna da sola.
+// Barra delle schede, barra laterale, avvisi, menu, fumetto e anteprima in un processo solo; i siti no;
+// caduto quello, la barra torna da sola.
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 
@@ -87,6 +88,22 @@ test('nati mentre un sito arriva, fumetto e anteprima passano nel processo della
     await chiama('popup-tooltip', 'hideTooltip');
     await expect.poll(() => pid('fumetto'), { timeout: 30_000 }).toEqual([barra]);
   } finally { s.close(); }
+});
+
+test('il menu della barra sta nel suo processo, e gira solo il suo script', async ({ app }) => {
+  await expect.poll(async () => {
+    const l = await processi(app);
+    const [menu] = pidDi(l, 'filo://shell/menu.html');
+    return menu > 0 && menu === pidDi(l, 'filo://shell/shell.html')[0];
+  }, { timeout: 40_000 }).toBe(true);
+  const r = await app.evaluate(async ({ BrowserWindow }) => {
+    const wc = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL() === 'filo://shell/menu.html').webContents;
+    return wc.executeJavaScript(`new Promise((ok) => {
+      const s = document.createElement('script'); s.textContent = 'window.__estraneo = 1'; document.body.append(s);
+      setTimeout(() => ok({ estraneo: window.__estraneo || 0, api: typeof window.popupApi, node: typeof window.require, chrome: typeof window.chrome?.storage }), 50);
+    })`);
+  });
+  expect(r).toEqual({ estraneo: 0, api: 'object', node: 'undefined', chrome: 'undefined' });
 });
 
 test('se quel processo cade, la barra torna con le sue schede', async ({ app, shell }) => {

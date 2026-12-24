@@ -139,12 +139,12 @@ async function entra(app, chi) {
   return { admin, ...(await rileggi(app)) };
 }
 
-const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
+const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('filo://shell/menu.html'); } catch (_) { return false; } });
 
 async function vociDelMenuApp(app, shell) {
   await app.evaluate(({ BrowserWindow }) => {
     for (const w of BrowserWindow.getAllWindows()) {
-      try { if (w.webContents.getURL().startsWith('data:text/html')) w.destroy(); } catch (_) {}
+      try { if (w.webContents.getURL().startsWith('filo://shell/menu.html')) w.destroy(); } catch (_) {}
     }
   });
   await expect.poll(() => popupAperti(app).length).toBe(0);

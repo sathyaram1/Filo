@@ -26,11 +26,11 @@ async function apriSu(openTab, testServer, host) {
 }
 
 const finestraDiRiserva = (app) => app.evaluate(({ BrowserWindow }) => {
-  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('data:text/html'));
+  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('filo://shell/menu.html'));
   return w ? w.webContents.executeJavaScript("[...document.querySelectorAll('.item .lbl')].map((n) => n.textContent)") : [];
 });
 const scegliDiRiserva = (app, voce) => app.evaluate(({ BrowserWindow }, v) => {
-  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('data:text/html'));
+  const w = BrowserWindow.getAllWindows().find((x) => !x.isDestroyed() && x.isVisible() && x.webContents.getURL().startsWith('filo://shell/menu.html'));
   return w.webContents.executeJavaScript(`[...document.querySelectorAll('button.item')].find((b) => b.textContent.trim() === ${JSON.stringify(v)}).click()`);
 }, voce);
 

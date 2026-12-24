@@ -106,7 +106,7 @@ export async function menuAperto(app, { tetto = 5000 } = {}) {
     for (const w of app.windows()) {
       let url = '';
       try { url = w.url(); } catch (_) { continue; }
-      if (url.startsWith('data:text/html') && await w.$('.menu').catch(() => null)) return w;
+      if (url.startsWith('filo://shell/menu.html') && await w.$('.menu').catch(() => null)) return w;
     }
     await new Promise((r) => setTimeout(r, 100));
   }

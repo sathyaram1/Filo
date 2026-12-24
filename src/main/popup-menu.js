@@ -4,9 +4,11 @@
 
 const { BrowserWindow, nativeTheme } = require('electron');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { hideForTests } = require('./test-window-mode');
 const { collegaScorciatoie } = require('./shortcuts');
 
+const INDIRIZZO = 'filo://shell/menu.html';
 const stati = new WeakMap();
 // Un menu solo in tutta l'app: aprirne uno in un'altra finestra chiude questo.
 let inVista = null;
@@ -243,6 +245,8 @@ function finestraDi(parent) {
     height: 120,
     webPreferences: {
       contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
       preload: path.join(__dirname, '..', 'preload', 'popup-preload.js'),
       // Da nascosta risponde come da visibile: la prima comparsa non aspetta un processo messo in secondo piano.
       backgroundThrottling: false,
@@ -291,7 +295,11 @@ function finestraDi(parent) {
     s.attesa = null;
     chiudi(s);
   });
-  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(buildHTML([], false)));
+  // Da filo://shell per stare nel processo della barra: un processo suo costava circa 90 MB.
+  require('./processoDellaBarra').conLaBarra(parent, wc, INDIRIZZO, {
+    libero: () => s.win === win && !s.aperto && !win.isVisible(),
+    rifai: () => { win.destroy(); finestraDi(parent); },
+  });
   return s;
 }
 
@@ -926,5 +934,14 @@ function buildHTML(entries, isDark, margin = MARGIN) {
     `<body>${voci}<script>${SCRIPT_MENU()}</script></body></html>`;
 }
 
-module.exports = { showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
+// Il documento all'indirizzo INDIRIZZO (protocol.js): gira solo il suo script, riconosciuto dall'impronta.
+function risposta() {
+  const impronta = createHash('sha256').update(SCRIPT_MENU(), 'utf8').digest('base64');
+  return new Response(buildHTML([], false), { headers: {
+    'Content-Type': 'text/html; charset=utf-8',
+    'Content-Security-Policy': `default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${impronta}'`,
+  } });
+}
+
+module.exports = { risposta, showPopupMenu, preparaMenu, buildHTML, computeMenuWidth, menuAperto, chiudiMenu, quandoChiuso, segui, conLeVarianti,
   posizioneDelMenu: posizione };

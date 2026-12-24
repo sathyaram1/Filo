@@ -33,7 +33,7 @@ async function serverLento() {
 const elenco = async (shell) => ((await shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
 const lento = async (shell) => (await elenco(shell)).find((r) => r.filename === 'lento.pdf') || null;
 const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html')));
 
 async function sceltaDalPannello(app, riga, testo) {
   await riga.click({ button: 'right' });
@@ -154,7 +154,7 @@ async function ascolta(fn) {
   };
 }
 const nelMenu = (app, js) => app.evaluate(({ BrowserWindow }, js) => {
-  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+  const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
   return m ? m.webContents.executeJavaScript(js) : null;
 }, js);
 // Le celle del menu in vista, spente comprese: [{ nome, spenta }].

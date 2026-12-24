@@ -131,12 +131,12 @@ async function newtabPage(app) {
   return win;
 }
 
-// Il menu App del launcher è una BrowserWindow a parte (data:text/html).
+// Il menu App del launcher è una BrowserWindow a parte (filo://shell/menu.html).
 async function openLauncherPopup(shell, app) {
   await shell.evaluate(() => document.getElementById('nav-apps')?.click());
   const deadline = Date.now() + 5_000;
   while (Date.now() < deadline) {
-    const win = app.windows().find((w) => w.url().startsWith('data:text/html'));
+    const win = app.windows().find((w) => w.url().startsWith('filo://shell/menu.html'));
     if (win) {
       await win.waitForSelector('.item, .row', { timeout: 2_000 }).catch(() => {});
       return win;

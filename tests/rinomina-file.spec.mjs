@@ -591,7 +591,7 @@ async function apriPannelloSu(app, shell, item) {
 
 // Il menu della riga è quello a icone di Filo, in una finestra sopra la pagina (#2555.4).
 const menuInVista = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()
-  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html')));
+  .some((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html')));
 
 async function sceltaDalPannello(app, riga, testo) {
   await riga.click({ button: 'right' });
@@ -615,7 +615,7 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Copia · percorso · C', 'Ri-scarica · S', 'Rimuovi · T']);
     await fotoDelMenu(app, join(SHOTS, 'rinomina-pannello-menu.png'));
     await app.evaluate(({ BrowserWindow }) => {
-      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+      const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
       m.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' });
       m.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' });
     });

@@ -15,7 +15,7 @@ export async function tastoDestro(shell, selettore) {
 
 function nelMenu(app, js) {
   return app.evaluate(({ BrowserWindow }, js) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m ? m.webContents.executeJavaScript(js) : null;
   }, js);
 }
@@ -89,7 +89,7 @@ export async function scegli(app, testo) {
 export async function fotoDelMenu(app, percorso) {
   await new Promise((r) => setTimeout(r, 500)); // la comparsa in dissolvenza
   const png = await app.evaluate(async ({ BrowserWindow }) => {
-    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
+    const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('filo://shell/menu.html'));
     return m ? (await m.webContents.capturePage()).toPNG().toString('base64') : null;
   });
   if (png) {
