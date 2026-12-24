@@ -175,7 +175,7 @@
       n.addEventListener('contextmenu', (e) => {
         if (e.target.closest('input, textarea')) return;
         e.preventDefault();
-        apriMenu(e.clientX, e.clientY, vociElemento(id));
+        apriMenu(e.clientX, e.clientY, vociElemento(id), n);
       });
       nodi.set(id, n);
       return n;
