@@ -256,7 +256,8 @@ function perModello(o) {
     const nomi = Array.isArray(o.candidati) && o.candidati.length
       ? `\nI nomi che il sistema conosce:\n${busta(o.candidati)}\nSe uno è quello che l'utente intende, richiama con quel nome; altrimenti chiediglielo.`
       : '';
-    const quale = o.dispositivo || o.rete ? `\nRiguarda:\n${busta([o.dispositivo || o.rete])}` : '';
+    const chi = o.dispositivo || o.rete || o.programma || o.uscita || o.microfono;
+    const quale = chi ? `\nRiguarda:\n${busta([chi])}` : '';
     const acceso = o.accesoPrima ? ` Prima ho acceso ${o.cosa === 'wifi' ? 'il Wi-Fi' : 'il Bluetooth'}, che era spento.` : '';
     return `Non fatto: ${s.frase}${s.dove ? ` ${s.dove}` : ''}${acceso}${apri} Riporta all'utente queste parole; non riprovare uguale.${quale}${nomi}`;
   }
