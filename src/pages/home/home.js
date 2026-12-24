@@ -227,7 +227,7 @@
       } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const r = card.getBoundingClientRect();
-        apriMenuScheda(r.left, r.bottom, page);
+        apriMenuScheda(r.left, r.bottom, page, card);
       }
     });
     return card;
