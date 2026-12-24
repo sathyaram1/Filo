@@ -140,7 +140,7 @@ function perGestione() {
 
 function vociNaturali(p) {
   const T = globalThis.SN_TTS_VOICES;
-  const ids = T && Array.isArray(T.ALL_VOICES) ? T.ALL_VOICES.map((v) => v.id || v) : [];
+  const ids = T ? T.allVoices().map((v) => v.id) : [];
   return ['', ...ids].map((x) => ({ valore: x, nome: Elenco().leggibile(p, x) }));
 }
 
