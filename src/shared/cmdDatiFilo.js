@@ -152,7 +152,7 @@
       if (!JQ_VALORI[parole[i]] && !JQ_SENZA.test(parole[i])) return parole;
       i += 1 + (JQ_VALORI[parole[i]] || 0);
     }
-    if (i >= parole.length || /\$\(|`|^\(/.test(parole[i])) return parole;
+    if (i >= parole.length || /\$\(|`|^\(/.test(parole[i]) || c.espansioneIgnota || fileDaVariabile(riga, parole[i], c)) return parole;
     // Com'è scritto: senza virgolette la shell può farne più parole, filtro e file (`jq .{,/cartella/*}`).
     // Un pezzo tagliato a metà di una stringa (`tagliato`) non si legge così: lo stesso comando passa anche intero.
     const scritte = pezzo.match(PAROLA) || [];
