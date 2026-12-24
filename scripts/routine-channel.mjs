@@ -1075,6 +1075,13 @@ export function commitRestante(root, { exec = execFileSync, env = process.env, p
   let fuori = [];
   try { fuori = copieInScena(root).map((c) => c.file); } catch (_) { /* la spedizione ricontrolla i commit */ }
   for (const f of fuori) if (!run(['reset', '-q', '--', f]).ok) run(['rm', '-q', '--cached', '--', f]);
+  // Un segreto ferma e non resta fuori in silenzio: quel file è lavoro, e il contenitore sta per morire (#3154).
+  let segreti = [];
+  try { segreti = segretiInScena(root); } catch (_) { /* la spedizione ricontrolla i commit */ }
+  if (segreti.length) {
+    for (const f of new Set(segreti.map((s) => s.file))) if (!run(['reset', '-q', '--', f]).ok) run(['rm', '-q', '--cached', '--', f]);
+    return { ok: false, skipped: false, committed: [], fuori, reason: `${elencoSegreti(segreti)}, e il repo è pubblico. ${RIMEDIO_SEGRETO}` };
+  }
   let restano = st.lines;
   if (fuori.length) {
     try { escludiInLocale(root, fuori); } catch (_) { /* l'avviso parte lo stesso */ }
