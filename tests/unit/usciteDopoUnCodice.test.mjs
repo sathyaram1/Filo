@@ -127,7 +127,10 @@ describe('il collegamento di chi ha mandato il codice', () => {
     'un collegamento che il messaggio non ha': 'https://app.example.com/altro/482913',
     'un carattere diverso': LINK.replace('https:', 'http:'),
   };
-  for (const [nome, url] of Object.entries(FERMI)) test(`si ferma con ${nome}`, () => assert.equal(apre(url).blocca, true));
+  test('cambiato in qualunque punto, si ferma', () => {
+    assert.equal(apre(LINK).blocca, false);
+    for (const [nome, url] of Object.entries(FERMI)) assert.equal(apre(url).blocca, true, nome);
+  });
 
   test('il link di un altro messaggio della stessa pagina non basta', () => {
     const due = `Da: Banca\nIl tuo codice monouso è 482913.\n\nDa: Altri\nGuarda ${LINK}`;
