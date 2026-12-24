@@ -433,7 +433,10 @@
     + '|second[oi]|minut[oi]|or[ae]|giorn[oi]|settiman[ae])$');
   const CHIEDE_CORTESE_RE = new RegExp(`^(?:${CORTESE}|mi serv[a-z]*|ho bisogno)\\s`);
   const VA_IN_UN_POSTO_RE = /^(?:apri|riapri|chiudi|richiudi|(?:vai|passa|torna|porta(?:mi)?) (?:su|a|in))\s+[^\s']+(?:\s+[^\s']+)?$/;
-  const IMPERATIVO_IGNOTO_RE = /^(?!(?:guarda|osserva|vedi|leggi)(?![a-z]))[a-z]{3,}\s+/;
+  const IMPERATIVO_IGNOTO_RE = /^[a-z]{3,}\s+/;
+  const NON_FARE_RE = new RegExp(`^${TESTA}non ${INFINITO_NUDO}`);
+  // Guardare e dire cosa si vede è una richiesta sola (#2593).
+  const GUARDA_RE = new RegExp(`^${TESTA}(?:guarda|osserva|vedi|leggi)(?![a-z])`);
 
   // 'filo': la serve un'azione secca; 'coda': completa la parte prima («alle 8», «di gmail»); '': da contare.
   function cheParte(parte, titoli) {
