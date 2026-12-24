@@ -75,6 +75,33 @@ test('con Normale le frasi dicono quello che Filo chiede davvero', () => {
   assert.match(F.home, /incollato o trascinato conta come scritto da altri, ma un comando che cancella senza cestino chiede la parola «conferma»/);
 });
 
+// #1909.7 — scelta dell'owner: battuto a mano nella home, un comando che cancella chiede un OK. Proposto da Filo no.
+test('battuto a mano, un comando che cancella senza cestino chiede un OK; di Filo vuole la parola', () => {
+  const cancellano = ['rm -rf nuova', 'del a.txt', 'Remove-Item a.txt', 'find . -delete', 'git clean -fdx', 'npx rimraf nuova',
+    'bash -c "rm a.txt"', 'python3 -c "import os; os.remove(\'a\')"', 'rsync -a --delete a/ b/', 'cd nuova && rm a.txt'];
+  for (const cmd of cancellano) {
+    assert.equal(esito(cmd, 'pulito', { aMano: true }), 'ok', cmd);
+    assert.equal(esito(cmd, 'pulito', { aMano: true, livello: 'automatico' }), 'ok', `${cmd}: ad Automatico non parte da solo`);
+    assert.equal(esito(cmd, 'pulito', { aMano: true, livello: 'conservativo' }), 'parola', `${cmd}: a Conservativo ciò che non si disfa vuole la parola`);
+    assert.equal(esito(cmd, 'pulito'), 'parola', `${cmd}: proposto da Filo`);
+    assert.equal(esito(cmd, 'pulito', { campi: { aMano: true, _aMano: true } }), 'parola', `${cmd}: un campo dell'azione non dice che l'ha scritto l'utente`);
+  }
+  assert.match(F.home, /scritto da te [^;]*con Normale per cancellare senza cestino basta un OK;/);
+});
+
+test('battuto a mano, un comando che cancella e vale 4 per altro vuole la parola, e il perché dice cosa', () => {
+  const casi = {
+    'sudo rm a.txt': /cancella per sempre, senza passare dal cestino; in più chiede i permessi di amministratore/,
+    'rm -rf ~/.ssh': /in più scrive dove si decide chi entra nel computer/,
+    'rm a.txt && git push --force': /in più riscrive la storia di git/,
+  };
+  for (const [comando, perche] of Object.entries(casi)) {
+    assert.equal(esito(comando, 'pulito', { aMano: true }), 'parola', comando);
+    assert.match(AL.motivoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: PERIMETRO }, { aMano: true }), perche, comando);
+  }
+  assert.equal(AL.motivoFor({ type: 'ESEGUI_COMANDO', comando: 'rm a.txt', _perimetro: PERIMETRO }, { aMano: true }), 'cancella per sempre, senza passare dal cestino');
+});
+
 test('Preferenze, manifesto e riquadro dell\'impostazione mostrano le stesse frasi, e non più quelle sbagliate', () => {
   const html = readFileSync(join(ROOT, 'src', 'pages', 'preferences', 'preferences.html'), 'utf8');
   const sez = html.slice(html.indexOf('<section id="sec-terminal">'), html.indexOf('</p>', html.indexOf('<section id="sec-terminal">')));
