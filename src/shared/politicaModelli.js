@@ -275,8 +275,10 @@
   // Un modello che entra nei predefiniti senza l'owner (#3180): la stessa regola delle chiamate coi crediti, ma i pesi
   // aperti li dice solo il catalogo del router letto adesso (`catalogo`: voci di /models, anche quelle a decisioni), non
   // il nome. `hosts` [{ name, tag }] dagli endpoints del modello, `zdr` la mappa di zdrCatalogFrom: null = non letto, e
-  // un dato non letto rifiuta. → { ok: true, weights? } | { ok: false, regola, host? }. PURA.
-  function giudizioCambioModello({ provider, model, catalogo, hosts, zdr, excluded } = {}) {
+  // un dato non letto rifiuta. `campo`: dove si scrive. I produttori di immagini non dichiarano la ritenzione zero, quindi
+  // vanno solo nella funzione che disegna (o nel registro, che da solo non chiama nessuno): altrove riceverebbero il testo
+  // dell'utente. Senza `campo` si rifiutano. → { ok: true, weights? } | { ok: false, regola, host? }. PURA.
+  function giudizioCambioModello({ provider, model, campo, catalogo, hosts, zdr, excluded } = {}) {
     const id = String(model == null ? '' : model).trim().toLowerCase().replace(/^~/, '');
     const no = (regola, host) => ({ ok: false, regola, ...(host && host.length ? { host } : {}) });
     // L'API di Anthropic chiama i suoi modelli senza il prefisso del router.
