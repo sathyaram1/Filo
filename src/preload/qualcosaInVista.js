@@ -111,8 +111,7 @@ function qualcosaInVista(win) {
   };
 
   const dipinge = (el, cs, nome) => {
-    if (nome === 'img' || nome === 'canvas') return haPunti(el);
-    if (nome === 'video') return el.controls || haPunti(el);
+    if (nome === 'video' && el.controls) return true;
     if (FORME.has(nome) && el.ownerSVGElement) return [cs.fill, cs.stroke].some((s) => /^url\(/.test(s) || siVedeIlColore(s));
     if (nome === 'image' || nome === 'use') return Boolean(el.ownerSVGElement);
     if (DEL_SISTEMA.has(nome) || (nome === 'input' && CAMPI_DEL_SISTEMA.has(el.type) && cs.appearance !== 'none')) return true;
