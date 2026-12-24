@@ -80,9 +80,10 @@ function inFila(incog, voce) {
   return file[lato].fatto;
 }
 
-// Il sito da cui è arrivato il file su cui un'azione lavora (uno scaricamento, per id o percorso): l'azione se ne va con
-// le pagine di quel sito. Si chiede PRIMA di fare la cosa: rinominato, il file non ha più il percorso con cui è stato chiesto.
-function indirizzoDelFile(parametri) {
+// Da dove viene il file su cui un'azione lavora, se è scaricato (uno scaricamento, per id o percorso, o la cartella
+// Download): `url`, il sito con le cui pagine l'azione se ne va, e `nomiDi`, che il suo nome l'ha scelto altri (#3462).
+// Si chiede PRIMA di fare la cosa: rinominato, il file non ha più il percorso con cui è stato chiesto.
+function provenienzaDelFile(parametri) {
   const chiesti = [];
   const giro = (v, k, prof) => {
     if (typeof v === 'string') {
