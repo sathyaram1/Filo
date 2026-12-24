@@ -22,6 +22,7 @@
         { testo: 'Nell\'app Bluetooth della home, a Bluetooth spento «Cerca altri dispositivi» non compare più a vuoto: quando lo riaccendi, la ricerca dei nuovi parte da sola.', segnalazione: [2395, 2396] },
         { testo: 'Se chiedi a Filo di estrarre un archivio direttamente nella tua cartella personale, ora ti chiede di scrivere «conferma» prima di farlo.', segnalazione: 3461 },
         { testo: 'In chat, se nella stessa frase chiedi un comando e un\'altra cosa a parole, come «metti il tema scuro e consigliami un film», Filo fa tutte e due. Prima cambiava il tema e si fermava lì.', segnalazione: 2371 },
+        { testo: 'In una pagina tradotta si traducono da soli anche il testo che «Leggi tutto» allunga sul posto, i menu che si aprono appena premi e i commenti dentro il riquadro di un altro sito. Se apri un\'altra schermata, come un messaggio di posta o un altro video, la traduci tu con «Traduci il testo nuovo».', segnalazione: 1290 },
       ],
     },
     {
