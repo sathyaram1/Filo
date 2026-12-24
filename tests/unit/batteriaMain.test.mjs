@@ -47,7 +47,7 @@ function computer() {
     }),
     modalita: async (m = null) => { if (m) f.attuale = m; return { ok: true, attuale: f.attuale, disponibili: ['risparmio', 'bilanciata', 'prestazioni'], comandabile: true }; },
     salute: async () => ({ piena: 41, progetto: 50, cicli: 312 }),
-    chiudi: async (n) => { f.chiusi.push(n); return { ok: true, chiuso: f.aperti }; },
+    chiudi: async (n) => { f.chiusi.push(n); return { ok: true, chiuso: f.aperti, ...(f.sfondo ? { chiuso: false, sfondo: true } : {}) }; },
     sospendi: (id) => { f.sospese.push(id); return { ok: true }; },
   };
   return f;
