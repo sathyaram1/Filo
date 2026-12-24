@@ -423,7 +423,7 @@ test('la porta conta ogni blocco una volta, da qualunque strada; chi giudica sol
   const handlers = {};
   const MSG = globalThis.SN_MSG.MSG;
   require(join(ROOT, 'src', 'main', 'services', 'handlers', 'ai.js'))((tipo, fn) => { handlers[tipo] = fn; }, {
-    MSG, controllaUscita: async () => blocco, azioneDellAiuto() {}, chatAiutoDi() { return null; },
+    MSG, controllaUscita: async () => blocco, azioneDellAiuto() {}, causaFuoriDallaPagina() {}, chatAiutoDi() { return null; },
     getEffectiveSettings: async () => ({ apiKeys: {}, correttore: {} }),
   });
   const r = await handlers[MSG.WEB_SEARCH]({ query: `cerca ${SEGRETO}`, parole: [] }, { url: `https://${DOMINIO}/` });
