@@ -20,7 +20,9 @@ test('pulita: riquadro con la parola e il motivo; dopo una lettura no', async ({
       await modelloFinto(app, [chiamata(`v${i}`, c), { text: 'Aspetto.' }]);
       const t = Date.now();
       await chiedi(page, `sistema ${i}`);
-      const bottone = page.locator('button.dash-action-btn');
+      const bottone = page.locator('button', { hasText: 'Sistemo i file' }).last();
+      await expect(bottone).toContainText(c, { timeout: 15000 });
+      await bottone.click();
       await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15000 });
       tempi.push(Date.now() - t);
       const st = await confirmState(page);
