@@ -146,7 +146,7 @@ async function riassumi(pezzi, { domanda, commenti, segnale, origin }) {
       const i = prossimo++;
       try {
         const r = await dip.chiedi({
-          action: globalThis.SN_CONST.ACTIONS.COMMENTI_RIASSUNTO, origin, signal: segnale,
+          action: globalThis.SN_CONST.ACTIONS.COMMENTI_RIASSUNTO, origin, signal: segnale, senzaRagionamento: true,
           payload: { messages: R().richiesta({ testo: pezzi[i], domanda, parte: i + 1, parti: pezzi.length, commenti, massimo: Math.min(massimo, 6000) }) },
         });
         const testo = String((r && r.text) || '').trim();
