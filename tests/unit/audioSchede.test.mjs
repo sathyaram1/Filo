@@ -69,7 +69,7 @@ test('il sito che rimette il suo volume non vince, l\'utente che muove il cursor
   el.volume = 0.6;
   assert.equal(el.volume, 0.6);
   await new Promise((r) => setTimeout(r, 5));
-  assert.equal(Schede.elenco()[0].volume, 60);
+  assert.equal((await Schede.elenco())[0].volume, 60);
   s.pagina.dispatchEvent(evento('pointerup', { isTrusted: true }));
   s.orologio.t += 5000;
   for (let i = 0; i < 12; i += 1) el.volume = 0.9;
@@ -91,20 +91,20 @@ test('una dissolvenza non è una scelta: alla pausa la riga tiene il volume scel
   await sfuma(0.3, 0);
   el.paused = true;
   await quiete();
-  assert.equal(Schede.elenco()[0].volume, 30);
+  assert.equal((await Schede.elenco())[0].volume, 30);
   // Una breve, tutta entro il tempo di un gesto.
   s.pagina.dispatchEvent(evento('pointerdown', { isTrusted: true, clientX: 50, clientY: 50 }));
   s.pagina.dispatchEvent(evento('pointerup', { isTrusted: true }));
   el.volume = 0.1; el.volume = 0;
   await quiete();
-  assert.equal(Schede.elenco()[0].volume, 30);
+  assert.equal((await Schede.elenco())[0].volume, 30);
 
   el.paused = false;
   await s.parte(el);
   await sfuma(0, 0.8);
   await quiete();
   assert.equal(el.volume, 0.3);
-  assert.equal(Schede.elenco()[0].volume, 30);
+  assert.equal((await Schede.elenco())[0].volume, 30);
 });
 
 test('il volume mosso dall\'utente nel sito vince anche col lettore in pausa e dopo un\'animazione', async () => {
@@ -122,7 +122,7 @@ test('il volume mosso dall\'utente nel sito vince anche col lettore in pausa e d
   preme({ type: 'range' });
   el.volume = 0.5;
   await quiete();
-  assert.equal(Schede.elenco()[0].volume, 50);
+  assert.equal((await Schede.elenco())[0].volume, 50);
   el.paused = false;
   await s.parte(el);
   assert.equal(el.volume, 0.5);
@@ -130,7 +130,7 @@ test('il volume mosso dall\'utente nel sito vince anche col lettore in pausa e d
   preme({ 'aria-label': 'Mute (m)' });
   for (const v of [0.4, 0.3, 0.2, 0.1, 0]) { s.orologio.t += 100; el.volume = v; }
   await quiete();
-  assert.equal(Schede.elenco()[0].volume, 0);
+  assert.equal((await Schede.elenco())[0].volume, 0);
   assert.equal(el.volume, 0);
 });
 
@@ -141,7 +141,7 @@ test('una scheda va sulle cuffie col nome del sistema; il sito quei nomi non li 
   await s.parte(el);
   assert.deepEqual(await Schede.porta('scheda:t1', { id: 'u2', nome: 'Cuffie (Sony)' }), { ok: true, prima: null });
   assert.equal(el.sinkId, 'abc');
-  assert.equal(Schede.elenco()[0].uscita, 'u2');
+  assert.equal((await Schede.elenco())[0].uscita, 'u2');
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(nomiUscite.leggibili(s.wc, s.origine), false, 'finita la ricerca i nomi si richiudono');
   assert.equal(await s.porte['filo:volume-uscite']({ ...s.mittente, sender: {} }, { apri: true }), false, 'chi non è una scheda non li apre');
@@ -163,11 +163,11 @@ test('zittita suona ancora; ferma da poco è in pausa; ferma da ore non c\'è; i
   await s.parte(lettore());
   await Schede.regola('scheda:t1', { muto: true });
   Object.assign(s.tab, { audible: false, _mediaInCorso: true });
-  assert.deepEqual([Schede.elenco()[0].attivo, Schede.elenco()[0].muto], [true, true]);
+  assert.deepEqual([(await Schede.elenco())[0].attivo, (await Schede.elenco())[0].muto], [true, true]);
   await Schede.regola('scheda:t1', { livello: 50 });
   assert.equal(s.tab.muted, false);
   s.tab._mediaInCorso = false;
-  assert.equal(Schede.elenco()[0].attivo, false);
+  assert.equal((await Schede.elenco())[0].attivo, false);
   s.tab.audioAt = Date.now() - 3 * 3600e3;
   assert.deepEqual(Schede.elenco(), []);
 });
