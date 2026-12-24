@@ -611,11 +611,20 @@ const perLUtente = (u) => (u && u.fraseUtente ? { fraseUtente: u.fraseUtente } :
 // Sopra un sito la causa precisa sta nella cornice: nella pagina la leggerebbe il sito, nel filo un modello (#2776.5).
 function causaFuoriDallaPagina(u, sender) {
   if (!u || !u.fraseUtente) return;
-  const win = winOf(sender);
-  if (!win) return;
-  const testo = u.fraseUtente.charAt(0).toUpperCase() + u.fraseUtente.slice(1);
-  require('./accaduti').fuoriDalFilo(testo);
-  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'uscita-fermata', durataSec: 12, tipo: 'indirizzo_fermato', soloIn: win });
+  try {
+    const win = winOf(sender && !sender.win && sender.wc ? require('../mittente').senderInfo({ sender: sender.wc }) : sender);
+    if (!win) return;
+    const testo = u.fraseUtente.charAt(0).toUpperCase() + u.fraseUtente.slice(1);
+    require('./accaduti').fuoriDalFilo(testo);
+    require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'uscita-fermata', durataSec: 12, tipo: 'indirizzo_fermato', soloIn: win });
+  } catch (e) { console.warn('[Filo] causa di un\'uscita fermata non mostrata', e?.message || e); }
+}
+// L'esito di un'azione che va all'Aiuto, che sta nella pagina e scrive la storia per il modello: senza la causa precisa.
+function perLAiuto(r, sender) {
+  if (!r || !r.output || !r.output.fraseUtente) return r;
+  causaFuoriDallaPagina(r.output, sender);
+  const { fraseUtente: _tolta, ...output } = r.output;
+  return { ...r, output };
 }
 
 // `proposta`: il collegamento l'ha scritto un modello in una pagina di Filo (src/shared/filoMarkdown.js): se non ha un
