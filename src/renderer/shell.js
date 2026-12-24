@@ -664,7 +664,7 @@
   // Trascinamento a mouse event, non col drag HTML5: quello è inaffidabile sopra le WebContentsView e Playwright non
   // lo prova. La linguetta segue il puntatore con un transform e i nodi non si spostano fino al rilascio; fuori dalla
   // fila la scheda va a chi sta sotto il puntatore (una chat di Filo, un campo di testo), via main (#2084).
-  let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, pointerId }
+  let drag = null; // { id, el, startX, startY, moved, posti, da, a, fuori, aspetto, pointerId }
   // Il clic da ignorare è solo quello del gesto che ha trascinato: tenuto oltre, mangiava il clic dopo sulla
   // stessa scheda quando il rilascio non era caduto su di lei (portata fuori, Esc, finestra lasciata) (#2382).
   let clicZittito = null; // { id, gesto }
