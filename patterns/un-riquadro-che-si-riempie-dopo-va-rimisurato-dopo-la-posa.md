@@ -1,6 +1,6 @@
 # Un riquadro che si riempie dopo va rimisurato dopo: la posa non è un fatto solo
 
-[← Tutti i pattern](../PATTERNS.md)
+[← Tutti i pattern](../PATTERNS.md), dove sta sotto [Un riquadro che si riempie dopo si ancora dal lato che non si muove](un-riquadro-che-si-riempie-dopo-si-ancora-dal-lato.md)
 
 Menu, popup e tooltip di Filo contengono roba che arriva **più tardi**: la
 spiegazione AI di una selezione o di un link, il suggerimento del correttore, i
