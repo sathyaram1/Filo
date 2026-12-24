@@ -29,7 +29,7 @@ const REGOLE = [
 
 // Il lettore: con la risposta senza pubblicità, `avviso` fa comparire l'avviso di YouTube sui blocchi; `inizio` apre il
 // video a quel secondo, come un indirizzo con «&t=». `__videoDopo` è il passaggio al video dopo come lo fa YouTube: cambia
-// l'indirizzo e chiede la risposta del lettore, senza ricaricare la pagina.
+// l'indirizzo e chiede la risposta del lettore, senza ricaricare la pagina. `fermo` senza pubblicità non parte mai.
 const lettore = (modo, inizio) => `<!doctype html><title>Prova - YouTube</title>
 <script>var ytInitialPlayerResponse = ${JSON.stringify(RISPOSTA)};</script>
 <div id="movie_player"><video id="v" muted playsinline style="width:320px;height:180px"></video></div>
