@@ -402,9 +402,10 @@ export function secauditPayload({ verdict, branch, testo, sha, motivi, tipo } = 
  * ancora un «passato» senza cosa è stato guardato non si distingue da un
  * controllo mai fatto. Ritorna la frase che ferma, '' se si può consegnare.
  * Su `fail` la nota resta dovuta (è quello che l'owner legge per decidere),
- * ma senza il server mette una frase standard: non si ferma qui. PURA.
+ * ma senza il server mette una frase standard: non si ferma qui. `comando` è
+ * la riga da rilanciare, della strada da cui arriva. PURA.
  */
-export function secauditSenzaNota(verdict, testo) {
+export function secauditSenzaNota(verdict, testo, comando = 'node scripts/dispatch.mjs --record-secaudit <id> pass --nota <file.md>') {
   if (verdict !== 'pass' || String(testo || '').trim()) return '';
   return [
     'Un «pass» senza nota non si registra: il server lo respinge, e un controllo passato senza dire cosa è stato guardato non si distingue da un controllo mai fatto.',
