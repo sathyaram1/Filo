@@ -34,7 +34,7 @@ test('resta finché il server è chiuso, sopravvive a un riavvio e parte una vol
   await P.accoda('D-7', { op: 'rispondi', id: 'D-7', testo: 'procedi', scelta: 1 });
   await P.riprova();
   await P.riprova();
-  assert.equal((await P.elenco()).length, 1);
+  assert.deepEqual(await P.elenco(), [{ id: 'D-7', testo: 'procedi', scelta: 1 }], 'chi la riapre rilegge scelta e parole');
   P._azzera();
   avvia();
   risposta = { ok: true };
