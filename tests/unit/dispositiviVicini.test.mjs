@@ -225,6 +225,8 @@ test('i nuovi: il modello dà nome e icona a chi non è mai stato abbinato, una 
   require.cache[percorso] = { id: percorso, filename: percorso, loaded: true, exports: handlers };
   const chiamate = [];
   V._perProve.azzera();
+  // L'avviso parte da un timer che non tiene vivo il processo: qui lo tiene la prova.
+  const vivo = setInterval(() => {}, 1000);
   try {
     const arrivato = new Promise((si) => { handlers.broadcastToFiloPages = (m) => si(m); });
     V.usaModello(async (messages) => { chiamate.push(messages); return '{"icona":"cuffie","nome":"Cuffie Sony","nomeNuovo":"Cuffie Sony nuove"}'; });
