@@ -33,8 +33,8 @@
   const CONTI = 'Serve ai conti di Filo: nessuno la sceglie.';
   const INTERNA = 'È un appunto di Filo, non una scelta.';
 
-  const coloriTab = () => Object.fromEntries(((global.SN_TAB_COLOR && global.SN_TAB_COLOR.IDENTITY_PARAM_META) || [])
-    .map((m) => [`tabColor.${m.key}`, numero(m.comment, { min: m.min, max: m.max }, m.step)]));
+  const coloriTab = () => Object.fromEntries(global.SN_TAB_COLOR.IDENTITY_PARAM_META
+    .map((m) => [`tabColor.${m.key}`, numero(m.comment, fra(m), m.step)]));
 
   const GRUPPI = [
     { nome: 'Aspetto', voci: {
