@@ -200,3 +200,16 @@ Bisect con una sola ripetizione aveva accusato i commit sbagliati per quattro pr
 | 53 | Cambio scheda col puntatore fermo | In una scheda nascosta il resto di Filo arriva in un colpo solo, non a pezzi | 15 | 16 [-5,+14] | scartato. Windows (51455306272): nessun guadagno e primo avvio 839 → 1132 [+224,+335]. Nella stessa corsa il ramo di partenza sta a 15, non a 50, e il clic al volo a 263, non a 165: i due numeri della corsa sopra cambiano da una macchina all'altra |
 
 Conferma sui due gesti (corse 51458177537 e 51458181125, Windows, 64 ripetizioni per lato in tutto): col puntatore fermo 15 → 24 [+1,+23], con una coda più lunga (un quarto delle volte sopra 48, prima 28). Al volo, nella corsa in cui la scheda dormiva davvero, 336 → 224 [-131,-103]; nell'altra la scheda di partenza spesso era sveglia (14), quindi non dice niente. I 50 ms di prima erano una macchina sfortunata, ma un piccolo peggioramento c'è.
+
+## Suite completa sul ramo corretto (51447799754, ede68f7368)
+
+112 rosse, 107 anche su main, 816 casi non girati per il tetto di tempo. Le sette di prima non ci sono più. Cinque solo qui, provate cinque volte per lato:
+
+| Prova | main | qui | Esito |
+|---|---|---|---|
+| editor-pannello-strumenti, Annulla e Salva | 7 rosse su 10 | 8 su 10 | non mia |
+| home-coda-del-filo 695 | 5 su 5 | 5 su 5 | non mia |
+| sessione-lettura, audio a metà | 0 su 5 | 4 su 5 | mia: un salto fatto prima che Filo arrivasse nella pagina si perdeva. Corretta in content.js |
+| sidebar-filo-action, modulo di conferma | 0 su 5 | 5 su 5 | gancio delle prove, che ora aspetta |
+
+Fra le instabili, `domande-dai-siti` 551: 1 rossa su 5 su main, 4 su 5 qui. Il sito arrivato riceveva il clic dato alla pagina di prima. Misurato con lo schermo letto ogni 2 ms: per circa 50 ms Chromium dà già i clic al documento nuovo con quello vecchio a schermo, su main come qui (1 caso contro 2). Le pagine ora arrivano circa 130 ms prima e ci si cade più spesso. Corretto: finché non ha disegnato, un sito non può rivendicare il clic. 20 su 20.
