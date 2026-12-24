@@ -11,24 +11,23 @@ const { BRANDS } = require('./safebrowse/brands');
 const SERVIZI = new Set([
   ...BRANDS.map((b) => b.token),
   // Messaggi e social
-  'signal', 'line', 'messenger', 'skype', 'slack', 'zoom', 'teams', 'meta', 'threads', 'medium', 'kick', 'rumble', 'clubhouse', 'skylight',
-  'tinder', 'bumble', 'hinge', 'match', 'once', 'happen', 'snap', 'twitch', 'viber', 'kakao', 'element', 'wire', 'session',
+  'signal', 'line', 'messenger', 'skype', 'slack', 'zoom', 'teams', 'meta', 'threads', 'medium', 'kick', 'rumble', 'clubhouse', 'snap',
+  'twitch', 'tinder', 'bumble', 'hinge',
   // Banche, pagamenti, investimenti
-  'sella', 'prima', 'hype', 'buddy', 'young', 'conio', 'visa', 'square', 'cash', 'affirm', 'zip', 'chime', 'varo', 'current', 'starling', 'monzo',
-  'capital', 'ally', 'fidelity', 'vanguard', 'discover', 'citizens', 'stash', 'acorns', 'public', 'plaid', 'brex', 'mercury', 'ramp', 'toast',
-  'clover', 'curve', 'oval', 'vivid', 'gemini', 'blockchain', 'exodus', 'phantom', 'crypto', 'uphold', 'bolt', 'swift',
+  'sella', 'prima', 'hype', 'buddy', 'young', 'conio', 'visa', 'square', 'cash', 'affirm', 'chime', 'varo', 'starling', 'capital', 'ally',
+  'express', 'karma', 'fidelity', 'vanguard', 'discover', 'stash', 'acorns', 'plaid', 'toast', 'clover', 'curve', 'oval', 'vivid', 'gemini',
+  'blockchain', 'exodus', 'phantom', 'bolt',
   // Telefonia, tv, energia
-  'vodafone', 'wind', 'sky', 'orange', 'three', 'sprint', 'mint', 'cricket', 'boost', 'visible', 'very', 'eolo', 'edison', 'octopus',
-  'hulu', 'max', 'paramount', 'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'roku', 'plex',
+  'vodafone', 'wind', 'sky', 'orange', 'three', 'sprint', 'mint', 'cricket', 'boost', 'visible', 'edison', 'octopus', 'max', 'paramount',
+  'peacock', 'tidal', 'pandora', 'audible', 'kindle', 'disney', 'prime',
   // Viaggi, casa, acquisti
-  'uber', 'lime', 'bird', 'grab', 'free', 'via', 'hopper', 'kayak', 'italo', 'booking', 'subito', 'generali', 'wish', 'target', 'shop', 'instacart',
-  'coop', 'penny', 'decathlon', 'nike', 'zara', 'mango', 'indeed', 'monster', 'handy', 'nest', 'ring', 'blink', 'echo', 'alexa', 'siri',
+  'uber', 'lime', 'grab', 'hopper', 'kayak', 'italo', 'booking', 'subito', 'generali', 'wish', 'shop', 'coop', 'penny', 'decathlon', 'nike',
+  'zara', 'mango', 'indeed', 'monster', 'nest', 'ring', 'blink', 'echo',
   // Giochi
-  'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'origin', 'clash', 'supercell', 'rockstar',
+  'epic', 'riot', 'blizzard', 'battle', 'nintendo', 'playstation', 'xbox', 'clash', 'rockstar',
   // Account e lavoro
-  'duo', 'authenticator', 'keeper', 'dashlane', 'bitwarden', 'okta', 'samsung', 'sony', 'nintendo', 'adobe', 'box', 'notion', 'obsidian', 'azure',
-  'oracle', 'linear', 'loom', 'miro', 'intercom', 'drift', 'front', 'spark', 'superhuman', 'arc', 'brave', 'opera', 'chrome', 'firefox', 'safari',
-  'perplexity', 'copilot', 'claude', 'mistral', 'gusto', 'rippling', 'workday', 'bill', 'canvas', 'blackboard', 'epson', 'garmin',
+  'duo', 'authenticator', 'keeper', 'samsung', 'sony', 'adobe', 'notion', 'obsidian', 'azure', 'oracle', 'loom', 'miro', 'intercom',
+  'superhuman', 'brave', 'opera', 'chrome', 'firefox', 'safari', 'perplexity', 'copilot', 'mistral',
 ]);
 
 // Oltre, la chiamata al modello non aspetta il dizionario: le etichette incerte restano coperte.
