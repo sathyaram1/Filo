@@ -344,7 +344,7 @@ for (const [cosa, codice] of [
       await fermoSu(page, '#prova');
       await page.waitForTimeout(800);
       expect(s.alBuio().filter((u) => u === '/prova')).toEqual(['/prova']);
-      expect(s.volte('/due')).toBe(0);
+      expect(s.volteDavanti('/due')).toBe(0);
       expect((await scheda(app)).schede).toBe(2);
       await clic(page);
       await expect((await davanti(app, '/prova')).locator('#arrivato')).toBeVisible();
