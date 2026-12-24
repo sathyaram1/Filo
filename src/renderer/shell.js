@@ -716,6 +716,14 @@
     drag.da = Math.max(0, nodi.indexOf(drag.el));
     drag.a = drag.da;
     drag.moved = true;
+    // Prima della classe `dragging`: la copia sotto il puntatore ha l'aspetto della linguetta in fila (#2091.1).
+    const cs = getComputedStyle(drag.el);
+    drag.aspetto = {
+      titolo: drag.el.querySelector('.title').textContent,
+      tema: { ...ANTEPRIMA.tema(), '--linguetta-fondo': cs.backgroundColor, '--linguetta-inchiostro': cs.color },
+    };
+    // Con l'anteprima spenta la finestra che la disegna non è ancora nata.
+    try { api.anteprima && api.anteprima.prepara(); } catch (_) {}
     drag.el.classList.add('dragging');
     tabsEl.classList.add('riordino');
     document.documentElement.classList.add('trascina-scheda');
