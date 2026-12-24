@@ -104,7 +104,7 @@
     revision_security: {
       done:     ['routine'], // PASS secaudit + merge-gate fonde su main
       design:   ['routine'], // FAIL fixer-loop → statusReason loop
-      archived: ['owner'],
+      archived: ['owner', 'mittente'],
       // Conflitto di fusione: main è andato avanti mentre il lavoro aspettava
       // e le modifiche non si incastrano più da sole. Non è una bocciatura di
       // qualità: il ramo torna in lavorazione per il RIALLINEAMENTO (rifare la
