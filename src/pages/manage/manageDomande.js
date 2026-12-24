@@ -1183,6 +1183,7 @@
     const ids = conferma.voci.map((v) => v.id);
     const r = await chiedi({ type: T.consiglio, ids });
     conferma.inviando = false;
+    const attese = (r.ok && r.esiti || []).filter((e) => e.inAttesa).map((e) => e.id);
     if (r.ok && Array.isArray(r.esiti)) {
       const etichette = new Map(conferma.voci.map((v) => [v.id, v.etichetta]));
       conferma.esiti = r.esiti.map((e) => Object.assign({}, e, { etichetta: e.etichetta || etichette.get(e.id) || '' }));
