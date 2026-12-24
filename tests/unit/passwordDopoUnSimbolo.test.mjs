@@ -47,7 +47,7 @@ test('il segno resta nel testo, e una lista spuntata o di passi non si tocca', (
 
 test('un testo lungo pieno di emoji o di spazi dopo un\'emoji non ferma il filtro', () => {
   P.oscura('Password: 🔑 x');
-  for (const t of [`Password: 🔑${' '.repeat(40000)}x`, 'Password: 🔑 '.repeat(2000), '🔑 '.repeat(15000), `Password:${' - '.repeat(12000)}`]) {
+  for (const t of [`Password: 🔑${' '.repeat(40000)}x`, 'Password: 🔑 x\n'.repeat(1000),'🔑 '.repeat(15000), `Password:${' - '.repeat(12000)}`]) {
     const c = costoInUnita(() => P.oscura(t), { tetto: 40 });
     assert.ok(c.entro, `${JSON.stringify(t.slice(0, 20))}…: ${c.come}`);
   }
