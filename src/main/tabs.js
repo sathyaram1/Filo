@@ -5,6 +5,8 @@
 const { WebContentsView, Menu, MenuItem, session, shell, BrowserWindow, screen, webFrameMain, webContents } = require('electron');
 const Cookies = require('./services/cookies');
 const { testoDellaRichiesta, corpoDa, LIMITE_CORPO } = require('./services/testoInviato');
+const TestoPartito = require('./services/testoPartito');
+const TestoDeiCampi = require('./services/testoDeiCampi');
 const { installSafebrowse, avviataDa } = require('./tabs/tabSafebrowse');
 const { installCategorie } = require('./tabs/tabCategorie');
 const { installGeoBlock } = require('./tabs/tabGeoBlock');
