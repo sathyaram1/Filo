@@ -292,7 +292,7 @@ test('#2407 le schede le misura Filo dai loro processi: quella normale ha la sua
   await openTab(normale);
   await shell.evaluate(() => window.filoShell.openIncognito());
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => !!BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs && x._filoTabs.tabs.length)), { timeout: 10_000 }).toBe(true);
-  await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs)._filoTabs.open(u); }, segreta);
+  await app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((x) => x._filoIncognito && x._filoTabs)._filoTabs.openTab(u, { activate: true }); }, segreta);
   await expect.poll(async () => [(await schedaDi(app, normale))?.titolo, (await schedaDi(app, segreta))?.titolo], { timeout: 15_000 }).toEqual(['Pagina che lavora', 'Pagina segreta']);
   await tornaAllaHome(app);
   await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito).focus(); });
