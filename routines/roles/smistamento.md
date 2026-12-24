@@ -27,7 +27,11 @@ Nel payload:
 - `riferimenti`: numero, stato e priorità dei feedback che la domanda nomina,
   per id;
 - `registro`: i principi delle domande chiuse (con `assente` non ti arriva, e
-  il campo dice perché: il passo 3 si salta).
+  il campo dice perché: il passo 3 si salta);
+- `primaIlManutentore`: a chi spetta secondo il server. `perche` è `principio`
+  (c'è già un principio sul tema, i numeri in `principi`), `rilievo` (l'ha
+  aperta una verifica) o vuoto; `vietata` dice perché il manutentore non può
+  riceverla, se non può (passo 4).
 
 Se `affidata` è `false` la domanda non è più tua (chi l'ha aperta l'ha ritirata,
 l'owner l'ha già chiusa): rilascia il biglietto e basta.
@@ -98,7 +102,7 @@ quindi solo per la stessa scelta, mai per due scelte vicine. D-k deve
 stare fra le `vive`: una domanda di un altro feedback, o già chiusa, il server
 la rifiuta, e rifiuta anche una D-k che non può far aspettare il lavoro al
 posto di questa (già risposta, o senza un'opzione che lo riprende) o le cui
-note supererebbero il tetto. Davanti a un rifiuto pubblica questa (passo 4)
+note supererebbero il tetto. Davanti a un rifiuto vai avanti coi passi dopo, e se pubblichi questa (passo 5) fallo
 nominando D-k nel contesto. Una scelta solo vicina non è un doppione: se la nuova porta
 un'opzione o un fatto che cambia la decisione, vai avanti coi passi dopo, e
 nel contesto della riscrittura nomini D-k.
@@ -113,8 +117,8 @@ da cui viene.
 node scripts/domanda.mjs smista automatica --scelta N --principio D-<k> --testo "<perché il principio di D-k copre questo caso>"
 ```
 
-Solo se lo copre davvero: un principio vicino non basta, e nel dubbio decide
-l'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
+Solo se lo copre davvero: un principio vicino non basta, e nel dubbio decide il
+manutentore (passo 4), non l'owner. Un principio segnato come contestato non si usa: l'owner ha riaperto
 una risposta che lo usava, e finché non risponde vale come assente. La
 risposta finisce fra le risposte automatiche, e l'owner può riaprirla. Le
 opzioni che vogliono un suo gesto il server le rifiuta. Un «da fare» non lo
@@ -137,7 +141,38 @@ combaciano, e lì il dubbio non va all'owner:
 Restano all'owner le spese sue fuori dal lavoro (un abbonamento, un
 servizio a pagamento) e i passi che chiedono lui.
 
-### 4. Decide l'owner: riscrivi la domanda per lui
+### 4. Se non spetta all'owner, passala al manutentore
+
+Quando `primaIlManutentore.perche` è pieno e `vietata` è vuoto, la domanda non
+va all'owner: la risponde il manutentore con una nota sul lavoro.
+
+```bash
+node scripts/domanda.mjs smista manutentore --testo "<perché il principio sul tema non basta a chiuderla, o cosa chiede il rilievo>" [--principio D-<k>]
+```
+
+Con `perche` vuoto il server la accetta solo se nomini con `--principio` il
+principio che la riguarda (scritto, non contestato), anche la D-339 del passo 3:
+lui li cerca dalle parole del titolo e può non vederlo. Senza, è dell'owner:
+passo 5.
+
+Vale anche se fuori dai riservati il registro non ti arriva: i numeri dei
+principi il server te li dà lo stesso, e il manutentore li legge. Se la domanda
+ferma il lavoro, questo resta fermo finché lui non risponde; se non lo ferma, va
+avanti con l'opzione consigliata e lui la controlla. Al manutentore arriva il
+testo di chi chiedeva, non le tue parole: quelle restano nella domanda.
+
+Fa eccezione la domanda che tocca davvero una scelta dell'owner: `dati` (dati
+degli utenti), `sicurezza`, `gusto`, `prodotto` (direzione del prodotto),
+`spesa` (denaro suo, non crediti di un lavoro: D-339). Quella la pubblichi col
+passo 5 e dici cosa tocca con `--tocca`. «Tocca» vuol dire che la scelta cambia
+quella cosa, non che la nomina; e se un principio la decide già, l'ha già decisa
+lui e la chiudi al passo 3. Un `--tocca` di comodo si vede: la rilettura del
+lunedì conta le risposte che un principio già scritto dava.
+
+Se `vietata` è pieno, il manutentore non può leggerla o sbloccare il lavoro: vai
+al passo 5, e `--tocca` non serve.
+
+### 5. Decide l'owner: riscrivi la domanda per lui
 
 Riscrivi la domanda nella forma per l'owner e pubblicala: da lì è aperta, e lui
 la trova fra quelle da rispondere.
@@ -184,21 +219,24 @@ serve, ma allora chi lavora riceve la tua riscrittura, con la fiducia del tuo
 biglietto.
 
 ```bash
-node scripts/domanda.mjs smista pubblica <file.json>
+node scripts/domanda.mjs smista pubblica <file.json> [--tocca dati,sicurezza,gusto,prodotto,spesa]
 ```
 
-Il file sta fuori dal repo, come ogni domanda.
+Il file sta fuori dal repo, come ogni domanda. Un rifiuto
+`smistamento_prima_il_manutentore` vuol dire che spetta al passo 3 o al 4: il
+server cerca i principi anche sul titolo riscritto. Quelli trovati lì li dice il
+rifiuto, e al passo 4 ne nomini uno con `--principio`.
 
 ## Come finisci
 
 Uno dei comandi qui sopra (`guasto`, `ricevuti`, `doppione`, `automatica`,
-`pubblica`) chiude il compito. Poi rilascia il biglietto:
+`manutentore`, `pubblica`) chiude il compito. Poi rilascia il biglietto:
 
 ```bash
 node scripts/routine-channel.mjs release <biglietto> --role smistamento
 ```
 
-Un rilascio senza nessuno dei cinque rimette la domanda in coda per un altro
+Un rilascio senza nessuno dei sei rimette la domanda in coda per un altro
 tentativo; al terzo esce all'owner com'è, col segno «non riscritta». Se il
 server rifiuta perché la domanda è cambiata mentre lavoravi, rileggila con
 `smista mostra` e rifai la tua parte. Un altro rifiuto che non sai correggere

@@ -188,7 +188,9 @@ scheda di un lavoro, come «Rimanda in correzione», «In coda», archivia e la 
 indicazioni nel taccuino) e per ognuno scrivi: potevo farlo io? cosa mi mancava (un potere, un dato, un
 segnale)? Ogni risposta porta da dove veniva la domanda (fermata, rilievo, giri finiti, terzo guasto, processo, da
 fare), chi l'ha aperta, se l'owner ha scelto la consigliata e quanti principi del registro c'erano già sul tema (#3213):
-una consigliata scelta con un principio già scritto è un'attesa che toccava a te. Conta per origine quante erano così e
+una consigliata scelta con un principio già scritto è un'attesa che toccava a te, e il loro conto, che lo strumento
+stampa, deve essere zero (#3478). Se una c'è, «arrivata a lui perché» dice da dove è passata: una dichiarazione dello
+smistatore (dati, sicurezza, gusto…) o un motivo per cui tu non potevi riceverla. Conta per origine quante erano così e
 apri il feedback che toglie quel tipo di attesa. Da lì apri i feedback sui tuoi strumenti. Il risultato va all'owner in poche righe, nel recap del giorno dopo.
 
 ## I costi, anche quelli piccoli (#3116)
@@ -403,6 +405,18 @@ la ripresa, con la stessa consegna del primo lavoro, purché il ramo non porti n
 scelta di sola ottimizzazione, la decide chi lavora coi numeri misurati. Un dubbio di gusto con due forme che
 costano poco non lo è: si mette in prova (CLAUDE.md § Iniziativa, «Gusto che si prova»).
 
+Dallo smistamento ti arrivano anche le domande che non spettano all'owner (#3478): un principio del registro è già sul
+tema, o le ha aperte una verifica. Il segnale è lo stesso `domanda_processo`, con ruolo `smistamento`, il testo di chi
+chiedeva e i numeri dei principi: leggili (`registro <parole>`). Se dice che il lavoro è fermo, rispondi con `nota <N> -`
+scegliendo un'opzione e citando il principio: chi riprende riceve la tua nota e la domanda. Se dice che non lo ferma, il
+lavoro tiene la consigliata: non serve niente se regge, un feedback che la corregge se no. Se leggendola vedi che tocca
+davvero dati degli utenti, sicurezza, gusto, direzione del prodotto o una spesa in denaro, aprila tu all'owner: le
+domande tue non tornano da te.
+
+Un lavoro ne può aspettare più d'una: la nota lo fa ripartire, quindi risponde a tutte in una volta e le nomina (`D-4`,
+`D-5`); se ne salta una il server la rifiuta e dice quale. Vale anche quando una la giri all'owner: le altre aspettano
+la tua nota, che nomina pure quella e dice che la decide lui. Un'`attesa` non risponde e non lo sblocca.
+
 La domanda scritta da un biglietto non fidato su un lavoro fidato non la leggi, e una nota alla cieca lo farebbe
 ripartire sporco: il server la porta da sé all'owner come «da fare» (uno per lavoro, il cui «Fatto» dichiara fidati
 ramo e note e lo riprende) e a te arriva solo `processo_all_owner` col numero e la domanda `D-…`. Non c'è niente da
@@ -420,7 +434,7 @@ gestisci tu (`bilanci`): si parte da 3/1/0, tre giri per i rilievi di livello 3,
 interno messo da parte nasce a 1 «da giudicare», a ogni livello: lo giudica il giro di lettura. Un
 rilievo su una **scelta difficile da disfare** (`?!`: dati degli utenti, formati su disco) ferma il lavoro e arriva a
 te con la sua domanda: se la scelta la regge un principio del registro o è di processo, rispondi con una nota; se
-tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda.
+tocca davvero dati degli utenti o la direzione del prodotto, portala all'owner con una domanda. Anche la domanda di un rilievo `?` passa prima da te, dallo smistamento (sopra).
 
 ## Il taccuino
 
