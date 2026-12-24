@@ -146,7 +146,8 @@
         signal,
         body,
       });
-      if (!r.ok) throw new Error(`ddg ${r.status}`);
+      const statoDiBlocco = STATI_BLOCCO.includes(r.status);
+      if (!r.ok) throw (statoDiBlocco ? bloccoDelMotore() : new Error(`ddg ${r.status}`));
       const html = await r.text();
       const results = [];
       // Match più tollerante possibile: il markup DDG cambia ogni tanto.
