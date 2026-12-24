@@ -2472,6 +2472,8 @@
     // Esc nel campo ferma la risposta come il tasto: è il gesto di chi vuole uscire da un'attesa (#792).
     $('chatInput').addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !current || !chatTaken(chatByDeck.get(current.id))) return;
+      // Col microfono acceso, o con un dettato che sta per partire, Esc è suo: la risposta la ferma il prossimo.
+      if (voce && voce.stato() !== 'pronto') return;
       e.preventDefault();
       stopChat();
     });
