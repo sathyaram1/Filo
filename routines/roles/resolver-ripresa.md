@@ -102,6 +102,8 @@ esce 0), non c'è niente da mandare in verifica.
 
 <!-- includi: _solo-in-locale.md -->
 
+<!-- includi: _libreria-nuova.md -->
+
 ## Consegna
 
 <!-- includi: _motivo-correttore.md -->
