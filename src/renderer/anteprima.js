@@ -7,6 +7,9 @@
   const titolo = document.getElementById('titolo');
   const indirizzo = document.getElementById('indirizzo');
   const foto = document.getElementById('foto');
+  const linguetta = document.getElementById('linguetta');
+  const icona = document.getElementById('icona');
+  const nome = document.getElementById('nome');
   const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
   const immagini = new Map();
   let temaMesso = [];
