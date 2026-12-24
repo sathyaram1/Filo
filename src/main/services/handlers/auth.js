@@ -1873,11 +1873,34 @@ module.exports = function register(on, ctx) {
     try {
       r = await callSecurityFunction('ownerDomande', data);
     } catch (e) {
-      return { ok: false, error: erroreDomande(e, nonAncora) };
+      const st = Number(e?.httpStatus) || 0;
+      return {
+        ok: false, error: erroreDomande(e, nonAncora),
+        manutenzione: !!globalThis.SN_MANUTENZIONE?.eManutenzione(e),
+        // Senza stato è la rete o la sessione, che tornano: il server questa richiesta non l'ha giudicata.
+        riprovabile: !st || st === 401 || st === 429 || st >= 500,
+      };
     }
     if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason || r.error)) || 'Il server non ha risposto sulle domande.' };
     return r;
   }
+
+  // Una risposta scritta col server in manutenzione (#2825) aspetta qui e parte da sola.
+  Pendenti.init({
+    manda: (data) => chiamaDomande(data),
+    esito: (v) => {
+      try { ctx.broadcastToFiloPages({ type: MSG.DOMANDA_ATTESA_FINITA, ...v }); } catch (_) {}
+      if (!v.ok) {
+        avvisoNellaFinestra(`La tua risposta a ${v.id} non è partita: ${v.errore} Quello che avevi scritto è in Gestione, nella domanda.`,
+          { chiave: `risposta-non-partita-${v.id}`, errore: 'segnalazione_non_partita' });
+      }
+    },
+  });
+  // La pagina che ha rimesso il testo di una risposta rifiutata nel suo campo lo dice con `ripresa`.
+  on(MSG.DOMANDE_IN_ATTESA, ownerOnly(async (msg) => {
+    if (msg?.ripresa) await Pendenti.togli(String(msg.ripresa));
+    return { ok: true, voci: await Pendenti.elenco() };
+  }));
 
   on(MSG.DOMANDE_ELENCO, ownerOnly(async (msg) => {
     const data = { op: 'elenco' };
