@@ -339,6 +339,7 @@
   // Le radici di config/models che si scrivono per funzione (models, profiloLeggero) o per voce del registro.
   const RADICI_DEI_MODELLI = Object.freeze({ models: 'normale', profiloLeggero: 'leggero', modelRegistry: 'registro' });
   const CHIAVE_DEI_MODELLI_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  const FUNZIONE_CHE_DISEGNA = 'image_gen';
   // Le funzioni di Filo che prendono un modello da config/models, col nome che hanno nei contatori anonimi: il server non
   // ha il censimento dell'app, e un nome sbagliato di una lettera si scriverebbe senza cambiare niente. Uguale al
   // censimento: tests/unit/formaModelli.test.mjs.
