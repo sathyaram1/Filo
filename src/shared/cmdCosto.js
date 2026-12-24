@@ -266,6 +266,49 @@
     return metti(det, costo, motivo);
   }
 
+  // ── lanciare quello che sta scritto dopo (`npx tsx f.ts`, `yarn exec …`, `npx -c "…"`), #3782 ───────────────
+  // Fra i pacchetti noti ci sono esecutori di script e di comandi: file e comandi negli argomenti si misurano come
+  // lanciati da soli. Quale parola sia un comando lo sa solo il pacchetto: si prova da ognuna, e vale la peggiore.
+  const LANCIO_PAROLE_MAX = 200;
+  const LANCIO_DENTRO_MAX = 3;
+  const fraVirgolette = (t) => (/^[\w./:=@%+,~\\-]+$/.test(t) ? t : !t.includes("'") ? `'${t}'` : !t.includes('"') ? `"${t}"` : null);
+  function costoLancio(det, { argomenti: parole, comandi }, c) {
+    const dentroA = c.nelLancio || 0;
+    if (parole.length > LANCIO_PAROLE_MAX || dentroA > LANCIO_DENTRO_MAX) return metti(det, 4, MOTIVI.codice);
+    let d = almeno(det, 3, MOTIVI.codice);
+    const valori = parole.flatMap((t) => [t, ...(/^-[^=]*=(.+)$/.exec(t) || []).slice(1)]);
+    const posti = [...valori.map((t) => posto(t, c)), { assoluto: cartellaDiLavoro(c) }].filter((p) => p && p.assoluto);
+    for (const p of posti) {
+      const da = arrivato(p.assoluto, c);
+      if (da) d = peggiore(d, conFiducia(det, da.autore, c, da.scaricato ? 'file' : 'progetto'));
+    }
+    const misura = (testo, profondita) => {
+      const note = { ...noteVuote(), arrivati: c.note ? c.note.arrivati.slice() : [] };
+      const cc = { ...c, note, nelLancio: profondita };
+      const s = costoDeiPezzi(testo.split(/&&|\|\||[;&|\r\n]/), cc, { level: 1, motivo: '' });
+      const r = redirezioni(testo, cc, note);
+      const costo = Math.max(costoDi(s), r.costo);
+      if (costo > costoDi(d)) d = metti(d, costo, r.costo === costo ? r.motivo : s.motivoCosto || s.motivo);
+      // Non si sa se quella parola sia davvero il comando: il file che sostituirebbe si dice, non si sposta.
+      if (note.cestino.size) d = almeno(d, 4, M.sovrascriveIgnoto);
+      if (!c.note) return;
+      for (const f of note.esce) c.note.esce.add(f);
+      for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
+      c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
+    };
+    // Un lancio dentro un altro è già fra le code del primo: si rientra solo nei testi fra virgolette, che sono righe loro.
+    if (!c.codeDelLancio) {
+      const scritte = parole.map(fraVirgolette);
+      parole.forEach((t, i) => {
+        if (!t || t.startsWith('-') || scritte.slice(i).includes(null)) return;
+        const note = c;
+        misuraCoda(scritte.slice(i).join(' '), note);
+      });
+    }
+    for (const t of comandi.concat(valori.filter((x) => /\s/.test(x.trim())))) misura(t, dentroA + 1);
+    return d;
+  }
+
   // Il file che wget o curl fanno atterrare, con l'autore del suo indirizzo: lanciarlo dopo è codice di quell'autore.
   // Ogni programma che scarica su un file, non solo curl e wget: le cmdlet di PowerShell, certutil, bitsadmin, il
   // WebClient. Un file arrivato così e lanciato dopo è la prima esecuzione di un autore sconosciuto (#1313).
