@@ -2163,7 +2163,7 @@
         return r.acceso === false ? 'Wi-Fi spento' : r.acceso === true ? 'Wi-Fi acceso' : 'Wi-Fi cambiato';
       },
     },
-    // #2407 — la modalità si rimette e una scheda sospesa si ricarica (con del testo scritto dentro non si sospende): 1.
+    // #2407 — modalità e luminosità si rimettono e una scheda sospesa si ricarica (con del testo scritto dentro non si sospende): 1.
     // Chiudere un programma è 2: il lavoro dentro non è di Filo, e non tutti chiedono se salvarlo.
     BATTERIA: {
       campo: null,
