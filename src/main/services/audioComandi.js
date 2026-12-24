@@ -153,7 +153,7 @@ function regolaProgramma(p, q, a) {
 
 async function dispositivo(q, a, ingresso) {
   const c = ingresso
-    ? await cerca(q, a, { id: q.idMicrofono, nome: q.microfono, lista: (x) => x.ingressi, trova: trovaDispositivo, errore: 'nessun-microfono' })
+    ? await cerca(q, a, { id: q.idMicrofono, nome: q.microfono, lista: (x) => x.ingressi, trova: trovaMicrofono, errore: 'nessun-microfono' })
     : await cercaUscita(q, a);
   if (c.esito) return c.esito;
   const lista = ingresso ? ultimo.audio.ingressi : ultimo.audio.uscite;
