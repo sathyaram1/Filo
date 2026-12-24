@@ -228,6 +228,20 @@
     return out;
   }
 
+  // Le carte di una ricerca già fatta, per id: rifare la ricerca costa poche pagine, chiederle una a una (sono anche
+  // centinaia) minuti. Quelle che la ricerca non ridà si chiedono da sole. Non entrano in cache: si guardano di rado.
+  async function cardsOfSearch(ids, query, { maxCards = 0 } = {}) {
+    const wanted = [...new Set((ids || []).map(String).filter(Boolean))];
+    const out = await cards(wanted, { cacheOnly: true });
+    if (wanted.some((id) => !out[id])) {
+      const r = await search(query, { maxCards, remember: false });
+      const trovate = new Map(r.cards.map((c) => [c.id, c]));
+      for (const id of wanted) if (!out[id] && trovate.has(id)) out[id] = trovate.get(id);
+    }
+    const mancano = wanted.filter((id) => !out[id]);
+    return mancano.length ? { ...out, ...await cards(mancano) } : out;
+  }
+
   async function card(id) {
     const map = await cards([id]);
     return map[String(id)] || null;
