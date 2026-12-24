@@ -85,6 +85,10 @@
   });
   let caricoAtteso = nessunCarico();
   const haRisposto = (n) => (n > 0 ? caricoAtteso.risposti.has(n) : caricoAtteso.rispostiSenza >= caricoAtteso.senzaNumero);
+  // Riquadri che hanno del testo nuovo da tradurre: chiave del riquadro → il suo numero nel giro.
+  const riquadriConNuovo = new Map();
+  // Io sono un riquadro di una pagina tradotta, anche se dentro non c'era ancora testo: quello che arriva è testo nuovo.
+  let ospitato = false;
   // Una sezione si apre o si chiude solo se la pagina cambia o se l'utente la tocca: finché nessuna delle due
   // cose succede, la risposta di prima vale ancora.
   let revealedDirty = true;
