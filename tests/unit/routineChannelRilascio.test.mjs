@@ -32,8 +32,11 @@ test('il rapporto di ripiego, quando generarlo fallisce, porta la stessa version
 });
 const {
   heartbeat, release, releaseConRapporto, pushRamoCorrente, statoContenitore,
-  memoriaContenitore, uptimeContenitore, rssProcessi, commitRestante,
+  memoriaContenitore, rssProcessi, commitRestante,
 } = mod;
+const { avvioContenitoreS } = await import('../../scripts/lib/memoria-contenitore.mjs');
+const { etaContenitoreS } = await import('../../scripts/lib/limite-sessione.mjs');
+const { memoriaSpecVerdi } = await import('../../scripts/lib/spec-verdi.mjs');
 
 const reply = (status, body) => ({ status, ok: status < 300, text: async () => JSON.stringify(body) });
 const quiet = { sleep: async () => {} };
