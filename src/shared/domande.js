@@ -52,6 +52,19 @@
   const TOCCA_OWNER = Object.freeze({
     dati: 'dati degli utenti', sicurezza: 'sicurezza', gusto: 'gusto e aspetto', prodotto: 'direzione del prodotto', spesa: 'una spesa in denaro',
   });
+  // Perché il manutentore non può ricevere una domanda, che allora resta all'owner (#3478). Le decide il server.
+  const NIENTE_MANUTENTORE = Object.freeze({
+    spento: 'il manutentore è spento',
+    da_fare: 'è un «da fare»',
+    senza_lavoro: 'non sta su un lavoro aperto',
+    del_server: 'l’ha scritta il server, e la risposta spetta all’owner',
+    del_manutentore: 'l’ha aperta il manutentore',
+    riservata: 'è riservata',
+    non_fidata: 'il testo o il lavoro non sono fidati',
+    consenso: 'un’opzione la applica solo l’owner',
+    ricevuti: 'il lavoro aspetta l’owner nei Ricevuti',
+    gia_fermo: 'il lavoro è già fermo per il manutentore',
+  });
 
   // `da_fare`: un passo che solo l'owner può fare, nella stessa lista delle domande (#2229). Assente = da decidere.
   const TIPI_DOMANDA = Object.freeze(['da_decidere', 'da_fare']);
