@@ -111,9 +111,10 @@ test('gli esiti di BLUETOOTH e WIFI che elencano nomi scelti da altri: testo di 
     { type: 'VOLUME', _output: { ok: true, cosa: 'volume', programma: `Radio ${CODICE}`, muto: true, trovati: [`Radio ${CODICE}`] } },
   ];
   for (const a of casi) {
+    const fonte = a.type === 'VOLUME' ? 'dai nomi di chi suona e delle uscite audio' : 'dai nomi di reti e dispositivi';
     const ctx = X.contestoDaAzioni([a]);
     assert.equal(ctx.nonFidato, true, a.type);
-    assert.ok(ctx.esterni.some((e) => e.fonte === fonte && e.testo.includes('482913')), a.type);
+    assert.ok(ctx.esterni.some((e) => e.fonte === fonte&& e.testo.includes('482913')), a.type);
     const v = X.valutaUscita(USCITA, { azioni: [a] });
     assert.equal(v.blocca, true, a.type);
     assert.match(v.frase, new RegExp(`${fonte}$`));
