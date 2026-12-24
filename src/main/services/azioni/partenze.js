@@ -48,7 +48,12 @@ async function azionePartenzaPerTutti(action) {
   for (const { voce, valore, nome, aDetto } of action._partenze || []) {
     let r;
     try { r = await Partenze.cambia({ voce, valore }, await auth.getIdToken()); } catch (e) { r = { ok: false, error: e?.message || String(e) }; }
-    if (!r.ok) return no(`${r.error}${fatte.length ? ` Già cambiate: ${fatte.join(', ')}.` : ''}`);
+    if (!r.ok) {
+      // Una parte è già arrivata a tutti: «non è cambiato niente» sarebbe falso.
+      if (!fatte.length) return no(r.error);
+      fatte.push(`${nome} NON cambiata (${r.error})`);
+      break;
+    }
     fatte.push(`${nome} → ${aDetto}`);
   }
   return { executed: true, kept: true, output: { etichetta: fatte.join(', ') } };
