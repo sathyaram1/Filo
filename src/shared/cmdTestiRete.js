@@ -114,6 +114,7 @@
         const d = senza(parola);
         const p = lanciatoDa(out) ? (PROGRAMMA_DI_RETE.exec(d) || [])[1] : '';
         if (p || !PRIMA_DEL_PROGRAMMA[fam].test(d)) prog = p ? p.toLowerCase() : '';
+        dubbio = false;
         // Il `/c` di `cmd /c curl` si leggerebbe come il disco C.
         if (p && fam !== 'posix') out = out.replace(/(^|[^\w.\\/-])cmd(?:\.exe)?\s+\/c\s+$/i, '$1');
         // Il segnaposto dichiarato a xargs (`-I{}`): chi lo usa come percorso lo scrive più avanti.
