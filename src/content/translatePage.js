@@ -10,6 +10,8 @@
   const I18n = global.SN_I18N;
   const Popup = global.SN_POPUP;
   const Extract = global.SN_EXTRACT;
+  const Blocchi = global.SN_BLOCCHI_TRADOTTI;
+  const Tocco = global.SN_TOCCO_PAGINA;
 
   const CHUNK_SIZE = 3000;      // caratteri per richiesta
   const CONCURRENCY = 3;        // richieste in parallelo (l'attesa è attrito)
