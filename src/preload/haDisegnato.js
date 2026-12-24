@@ -1,16 +1,27 @@
-// Il documento ha già messo qualcosa a schermo? Lo chiede page-preload.js a ogni gesto: prima, il clic è per la pagina di
-// prima (#3423.1). Regole: patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md.
+// Il clic è stato dato quando il documento aveva già messo qualcosa a schermo? Lo chiede page-preload.js a ogni gesto:
+// prima, il clic è per la pagina di prima (#3423.1). Regole: patterns/un-clic-vero-dato-a-una-pagina-e-un-gesto-regalato.md.
 'use strict';
 
-// Oltre, il main non aspetta più (PAGINA_DI_PRIMA_TENUTA_MS in services/permessiPagine.js): non c'è niente da guardare.
-const FINO_A_MS = 6000;
+// Quanto Chromium tiene a schermo la pagina di prima se la nuova non disegna. Il main aspetta fin qui
+// (services/permessiPagine.js); il preload guarda un po' di più, perché nasce prima che il main sappia dell'arrivo.
+const PAGINA_DI_PRIMA_TENUTA_MS = 4000;
+const GUARDA_PER_MS = PAGINA_DI_PRIMA_TENUTA_MS + 2000;
+const FRA_DUE_SGUARDI_MS = 50;
 // Un riquadro no: chi ci clicca dentro lo riferisce il preload di quel riquadro, che guarda il suo documento.
 const SI_VEDONO_DA_SOLI = new Set(['canvas', 'video', 'svg', 'object', 'embed', 'input', 'button', 'select', 'textarea', 'progress', 'meter', 'hr']);
 
-// Un fondo bianco è uguale al foglio vuoto: chi guarda non vede ancora la pagina.
+// Un fondo bianco è uguale al foglio vuoto: chi guarda non vede ancora la pagina. Il colore si dipinge su un punto bianco
+// e si rilegge: i suoi numeri hanno un senso diverso per ogni notazione (`oklch(1 0 0)` è bianco).
+let punto = null;
+const colori = new Map();
 function siVedeIlColore(colore) {
-  const [r, g, b, a = 1] = (String(colore).match(/[\d.]+/g) || []).map(Number);
-  return a > 0 && Math.min(r, g, b) < 250;
+  if (colori.has(colore)) return colori.get(colore);
+  punto ||= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+  for (const c of ['#fff', colore]) { punto.fillStyle = c; punto.fillRect(0, 0, 1, 1); }
+  const [r, g, b] = punto.getImageData(0, 0, 1, 1).data;
+  const si = Math.min(r, g, b) < 250;
+  colori.set(colore, si);
+  return si;
 }
 
 function siVede(el, win) {
@@ -36,20 +47,55 @@ function qualcosaInVista(radice, win) {
   return false;
 }
 
-// `requestAnimationFrame` parte solo quando Chromium può disegnare (c'è un corpo, i fogli di stile sono arrivati). Le voci
-// `paint` da sole non bastano: dove lo schermo non conferma i fotogrammi arrivano tardi o mai.
+// Conta quando il clic è stato dato, non quando arriva: mentre il sito esegue il suo codice il clic resta in fila, e a
+// consegna fatta la pagina è già scritta. Quindi si tiene l'istante del primo disegno, guardando a ogni fotogramma:
+// `requestAnimationFrame` parte solo quando Chromium può disegnare (c'è un corpo, i fogli di stile sono arrivati). La voce
+// `paint` dà l'istante preciso, ma dove lo schermo non conferma i fotogrammi arriva tardi o mai.
 function haDisegnato(win) {
-  const nato = Date.now();
-  let fotogramma = false;
-  let gia = false;
-  win.requestAnimationFrame(() => { fotogramma = true; });
+  const adesso = () => win.performance.timeOrigin + win.performance.now();
+  const visti = new WeakMap();
+  // `w`: anche il documento che la pagina si scrive in un riquadro, che non ha un preload suo.
   const guarda = (w) => {
-    try {
-      return w.performance.getEntriesByName('first-contentful-paint').length > 0 || (fotogramma && qualcosaInVista(w.document.documentElement, w));
-    } catch (_) { return false; }
+    if (visti.has(w)) return;
+    const stato = { alle: Infinity };
+    visti.set(w, stato);
+    const fino = adesso() + GUARDA_PER_MS;
+    let prossimo = 0;
+    const giro = () => {
+      try {
+        const ora = adesso();
+        if (ora >= prossimo) {
+          // Dopo il fotogramma, non dentro: quello che la pagina fa prima di finirlo tiene ancora a schermo il vecchio.
+          if (qualcosaInVista(w.document.documentElement, w)) {
+            win.scheduler.postTask(() => { stato.alle = Math.min(stato.alle, adesso()); }, { priority: 'user-blocking' });
+            return;
+          }
+          // Un documento grande e tutto nascosto non si ripercorre a ogni fotogramma.
+          prossimo = adesso() + Math.max(FRA_DUE_SGUARDI_MS, 10 * (adesso() - ora));
+        }
+        if (ora < fino) w.requestAnimationFrame(giro);
+      } catch (_) {}
+    };
+    try { w.requestAnimationFrame(giro); } catch (_) {}
   };
-  // Il documento che la pagina si scrive in un riquadro (`altra`) vale anche col disegno di chi lo contiene.
-  return (altra) => (gia ||= Date.now() - nato > FINO_A_MS || guarda(win) || (altra && altra !== win && guarda(altra)));
+  const disegnatoAlle = (w) => {
+    const stato = visti.get(w);
+    if (!stato) return Infinity;
+    try {
+      const [voce] = w.performance.getEntriesByName('first-contentful-paint');
+      if (voce) stato.alle = Math.min(stato.alle, w.performance.timeOrigin + voce.startTime);
+    } catch (_) {}
+    return stato.alle;
+  };
+  guarda(win);
+  return {
+    guarda,
+    // Il documento in un riquadro scritto dalla pagina vale anche col disegno di chi lo contiene.
+    clic(e) {
+      const dato = win.performance.timeOrigin + e.timeStamp;
+      return { disegnato: dato >= Math.min(disegnatoAlle(win), disegnatoAlle(e.currentTarget)), da: Math.max(0, adesso() - dato) };
+    },
+  };
 }
 
-module.exports = { haDisegnato };
+module.exports = { haDisegnato, PAGINA_DI_PRIMA_TENUTA_MS };
