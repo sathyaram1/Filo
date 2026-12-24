@@ -275,7 +275,7 @@ test('#2406 una scheda di Filo che suona è una riga col suo nome, e il suo curs
 
 test('#2406 quando il sistema non risponde l\'app lo dice, tiene il volume del computer e «Rileggi» la riporta', async ({ app }) => {
   await computerFinto(app);
-  await app.evaluate(() => { globalThis.__buono = globalThis.__audio; globalThis.__audio = { ok: false, errore: 'tempo' }; });
+  await app.evaluate(() => { globalThis.__buono = globalThis.__audio; globalThis.__audio = { ok: false, errore: 'tempo-comando' }; });
   const page = await home(app);
   await expect(voce(page)).toBeVisible({ timeout: 8_000 });
   await voce(page).click();
