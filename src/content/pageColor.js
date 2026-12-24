@@ -288,7 +288,7 @@
   }
   let identitaPartita = false;
 
-  // Il colore che la pagina mostra sotto un elemento ('rgb(r, g, b)'), coi fondi semitrasparenti mescolati a quelli sotto;
+  // Il colore che la pagina mostra sotto un elemento ('#rrggbb'), coi fondi semitrasparenti mescolati a quelli sotto;
   // `fuori` lascia fuori il fondo dell'elemento stesso. Un componente chiuso continua nel suo ospite.
   function coloreSotto(el, { fuori = false } = {}) {
     const su = (n) => n.parentElement || (n.getRootNode && n.getRootNode().host) || null;
