@@ -298,9 +298,11 @@ async function sottotitoli(url, wc = null, signal = null) {
   const Yt = require('./trascrizioneYoutube');
   if (!Yt.idVideo(url)) return null;
   // Le stesse intestazioni da browser della lettura della pagina: YouTube risponde ai due allo stesso modo.
-  const scaricaGet = Yt.scaricatoreRete((u, o) => _dip.scarica(u, o), { headers: require('./pageRead').intestazioni() });
+  const fermabile = (o) => (signal ? { ...o, signal: o && o.signal ? AbortSignal.any([o.signal, signal]) : signal } : o);
+  const scaricaGet = Yt.scaricatoreRete((u, o) => _dip.scarica(u, fermabile(o)), { headers: require('./pageRead').intestazioni() });
   let e = null;
-  try { e = wc ? await Yt.perScheda(wc, url, { scaricaRete: scaricaGet }) : await Yt.dallaRete(url, scaricaGet); } catch (_) { e = null; }
+  try { e = await conSegnale(wc ? Yt.perScheda(wc, url, { scaricaRete: scaricaGet }) : Yt.dallaRete(url, scaricaGet), signal); } catch (_) { e = null; }
+  seFermata(signal);
   return e && e.stato === 'ok' ? { testo: String(e.testo || ''), fonte: Yt.comeTrascrizione(e) } : null;
 }
 
