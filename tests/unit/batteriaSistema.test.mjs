@@ -152,6 +152,76 @@ test('Linux: /proc, voci del menu, luminosità e salute da una radice finta', { 
   } finally { togliCartella(radice); }
 });
 
+test('Linux: un\'app web, un gioco o un documento nel menu non danno il loro nome al programma che li apre', () => {
+  const casa = cartellaTemporanea('filo-menu-');
+  try {
+    const voce = (dove, f, ...righeVoce) => { mkdirSync(join(casa, dove), { recursive: true }); writeFileSync(join(casa, dove, f), `[Desktop Entry]\nType=Application\n${righeVoce.join('\n')}\n`); };
+    const sistema = 'radice/usr/share/applications';
+    const mie = 'utente/.local/share/applications';
+    voce(sistema, 'google-chrome.desktop', 'Name=Google Chrome', 'Icon=google-chrome', 'Exec=/opt/google/chrome/google-chrome %U');
+    voce(sistema, 'steam.desktop', 'Name=Steam', 'Exec=/usr/bin/steam %U');
+    voce(sistema, 'code.desktop', 'Name=Editor', 'Exec=/usr/share/code/code --unity-launch %F');
+    voce(sistema, 'code-url.desktop', 'Name=Editor per gli indirizzi', 'Exec=/usr/share/code/code --open-url --reuse %U');
+    voce(sistema, 'gimp.desktop', 'Name=GIMP', 'Exec=/usr/bin/flatpak run --branch=stable --command=gimp-2.10 org.gimp.GIMP');
+    voce(sistema, 'gioco.desktop', 'Name=Gioco', 'Exec=python3 /opt/gioco/gioco.py');
+    voce(mie, 'a-musica.desktop', 'Name=YouTube Music', 'Exec=/opt/google/chrome/google-chrome --profile-directory=Default --app-id=cinhim');
+    voce(mie, 'a-sito.desktop', 'Name=Posta', 'Exec=/opt/google/chrome/google-chrome https://posta.it');
+    voce(mie, 'Dota 2.desktop', 'Name=Dota 2', 'Exec=steam steam://rungameid/570');
+    voce(mie, 'progetto.desktop', 'Name=Il mio progetto', 'Exec=/usr/share/code/code /casa/progetto');
+    const v = B.vociDesktop(join(casa, 'radice'), join(casa, 'utente'));
+    assert.deepEqual(Object.fromEntries(v.perNome), { 'google-chrome': 'Google Chrome', steam: 'Steam', code: 'Editor', 'gimp-2.10': 'GIMP' });
+    assert.equal(v.icone.get('Google Chrome'), 'google-chrome');
+  } finally { togliCartella(casa); }
+});
+
+test('Linux: livello e salute partono dalle stesse batterie, senza accessori né vani vuoti', () => {
+  const radice = cartellaTemporanea('filo-batterie-');
+  try {
+    const metti = (d, campi) => { const q = join(radice, 'sys/class/power_supply', d); mkdirSync(q, { recursive: true }); for (const [k, v] of Object.entries(campi)) writeFileSync(join(q, k), `${v}\n`); };
+    metti('AC', { type: 'Mains', online: 1 });
+    metti('BAT0', { type: 'Battery', present: 1, capacity: 60, energy_full: 40, energy_full_design: 50, energy_now: 24 });
+    metti('BAT1', { type: 'Battery', capacity: 20, energy_full: 20, energy_full_design: 20, energy_now: 4 });
+    metti('BAT2', { type: 'Battery', present: 0, energy_full: 90, energy_full_design: 90 });
+    metti('hidpp_battery_0', { type: 'Battery', scope: 'Device', capacity: 5, energy_full: 7, energy_full_design: 9 });
+    assert.deepEqual(B.batterieLinux(radice).map((v) => v('energy_full')), ['40', '20']);
+    assert.deepEqual(B.saluteLinux(radice), { piena: 60, progetto: 70, cicli: 0 });
+  } finally { togliCartella(radice); }
+});
+
+test('Linux: la luminosità passa dalla sessione dell\'utente, e senza schermo regolabile lo dice', async () => {
+  const radice = cartellaTemporanea('filo-luce-');
+  try {
+    assert.equal((await B.mettiLuceLinux(40, { radice, esegui: async () => { throw new Error('non deve chiamare niente'); } })).errore, 'luce-non-comandabile');
+    const d = join(radice, 'sys/class/backlight/intel');
+    mkdirSync(d, { recursive: true });
+    writeFileSync(join(d, 'brightness'), '800\n');
+    writeFileSync(join(d, 'max_brightness'), '1000\n');
+    let detto = null;
+    const esegui = async (f, a) => { detto = [f, ...a.slice(-3)]; writeFileSync(join(d, 'brightness'), `${a.at(-1)}\n`); return { ok: true, uscita: '' }; };
+    assert.deepEqual(await B.mettiLuceLinux(40, { radice, esegui }), { ok: true, luminosita: 40 });
+    assert.deepEqual(detto, ['busctl', 'backlight', 'intel', '400']);
+    assert.equal((await B.mettiLuceLinux(40, { radice, esegui: async () => ({ ok: false, uscita: '' }) })).errore, 'luce-non-comandabile');
+  } finally { togliCartella(radice); }
+});
+
+test('le finestre dalla prima davanti: X11 dal gestore, Wayland non si sa, Mac coi nomi dei programmi', async () => {
+  const esegui = async (_f, a) => ({ ok: true, uscita: a[0] === '-root' ? '_NET_CLIENT_LIST_STACKING(WINDOW): window id # 0x1a, 0x2b, 0x3c' : a[1] === '0x2b' ? '_NET_WM_PID:  not found.' : `_NET_WM_PID(CARDINAL) = ${a[1] === '0x3c' ? 77 : 12}` });
+  assert.deepEqual(await B.finestreLinux({ esegui, si: true }), ['0x3c', '0x2b', '0x1a']);
+  assert.deepEqual([...await B.finestrePerPid({ esegui, si: true })], [[77, ['0x3c']], [12, ['0x1a']]]);
+  assert.equal(await B.finestreLinux({ esegui, si: false }), null);
+  assert.equal(await B.finestreLinux({ esegui: async () => ({ ok: false, uscita: '' }), si: true }), null);
+  assert.deepEqual(B.davantiMac(['ASN:0x0-0x1e01e-"Google_Chrome": ASN:0x0-0x1d01d-"Finder": ']), ['google chrome', 'finder']);
+  assert.equal(B.davantiMac(['']), null);
+});
+
+test('le finestre di ogni processo entrano nella misura di Windows, e un lettore che non le sa dice null', () => {
+  const p = `FILO:processi=${JSON.stringify([{ p: 10, g: 1, n: 'ms-teams.exe', c: 1, m: 4, a: 5, f: 1, d: 'Teams', e: 'C:\\t.exe' }, { p: 11, g: 1, n: 'x.exe', c: 1, m: 4, a: 5 }])}`;
+  const con = B.daWindows(righe(`FILO:ora=${ORA}`, p, 'FILO:finestre=100:10 101:10 200:99'));
+  assert.deepEqual(con.processi.map((x) => x.finestre), [['100', '101'], []]);
+  assert.equal(con.processi[0].icona, 'C:\\t.exe');
+  assert.deepEqual(B.daWindows(righe(`FILO:ora=${ORA}`, p)).processi.map((x) => x.finestre), [null, null]);
+});
+
 test('Linux: powerprofilesctl cambia davvero solo se dopo il sistema lo conferma', async () => {
   let attuale = 'balanced';
   const elenco = () => ['performance', 'balanced', 'power-saver'].map((p) => `${p === attuale ? '*' : ' '} ${p}:\n    Driver: x\n`).join('\n');
