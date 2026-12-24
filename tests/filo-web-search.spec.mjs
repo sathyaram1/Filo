@@ -47,9 +47,25 @@ async function stubSequenceAndSearch(app, turns, results) {
       text: JSON.stringify({ text: '', actions: [] }),
       model: attempts[0].model, provider: attempts[0].provider, usage: {},
     });
-    // Ricerca web deterministica: niente rete nel test.
-    globalThis.SN_WEB_SEARCH.search = async () => ({ ok: true, provider: 'stub', results });
+    // Ricerca web deterministica: niente rete nel test. Senza risultati resta quella vera.
+    if (results) globalThis.SN_WEB_SEARCH.search = async () => ({ ok: true, provider: 'stub', results });
   }, { turns, results });
+}
+
+// #3130 — il motore gratuito che rifiuta con la sua pagina anti-robot le prime `volte`, poi risponde.
+async function motoreCheRifiuta(app, volte) {
+  await app.evaluate((_electron, volte) => {
+    const vero = globalThis.fetch;
+    globalThis.__richiesteAlMotore = 0;
+    globalThis.fetch = async (url, init) => {
+      if (!String(url).startsWith('https://html.duckduckgo.com/')) return vero(url, init);
+      globalThis.__richiesteAlMotore += 1;
+      if (globalThis.__richiesteAlMotore <= volte) {
+        return new Response('<form id="challenge-form" action="//duckduckgo.com/anomaly.js?sv=html"></form>', { status: 202 });
+      }
+      return new Response('<a class="result__a" href="https://museo.example/orari">Orari del museo</a>', { status: 200 });
+    };
+  }, volte);
 }
 
 const turnCount = (app) => app.evaluate(() => globalThis.__filoTurnCount);
