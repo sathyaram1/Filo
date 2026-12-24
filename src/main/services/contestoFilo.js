@@ -412,12 +412,14 @@ async function vociDiPagine(visite, acc, { chiuse = false } = {}) {
     let file = false;
     try { const u = new URL(url); sito = u.hostname.replace(/^www\./, ''); file = u.protocol === 'file:'; } catch (_) {}
     let delicata = false;
-    try { delicata = !!fuori(url); } catch (_) { delicata = true; }
+    try { delicata = !!fuori(url) || chiusaDelicata.has(senzaAncora(url)); } catch (_) { delicata = true; }
     if (delicata) return { ...base, sito, delicata: true };
     const titolo = String(p.titolo || '').trim();
+    // Una pagina senza titolo si chiama col suo indirizzo, anche senza lo schema: può portare gettoni.
+    const indirizzo = /^https?:\/\/\S+$/i.test(titolo) || (titolo.includes('/') && url.includes(titolo));
     return {
       ...base, sito, ...(file ? { file: true } : {}),
-      ...(titolo && titolo !== url ? { titolo } : {}),
+      ...(titolo && !indirizzo ? { titolo } : {}),
       ...(cercato.get(p.id) ? { cercato: cercato.get(p.id) } : {}),
     };
   });
