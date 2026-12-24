@@ -98,9 +98,27 @@
     return ops;
   }
 
-  // tar: `modo` la prima fra c, x, t…; più `-C` di fila si sommano, ognuno dalla cartella di prima.
-  function leggiTar(testi) {
+  // Un argomento il cui testo lo dà la shell al lancio: può essere anche un'opzione, o un `--`.
+  const calcolato = (t) => /[$`]|%\w+%/.test(String(t || ''));
+
+  // Il tar di Mac e Windows (BSD) smette di leggere opzioni al primo nome di file, quello di GNU no.
+  const tarDiBsd = (prog, c) => prog === 'bsdtar' || (prog === 'tar' && (c.win ? stileDi(c) !== 'posix' : !!c.maiuscole));
+  const TAR_CON_VALORE = ['add-file', 'after-date', 'blocking-factor', 'checkpoint-action', 'exclude', 'exclude-from', 'exclude-ignore',
+    'exclude-ignore-recursive', 'exclude-tag', 'exclude-tag-all', 'exclude-tag-under', 'files-from', 'format', 'gid', 'gname', 'group', 'group-map', 'include',
+    'index-file', 'info-script', 'label', 'level', 'listed-incremental', 'mode', 'mtime', 'new-volume-script', 'newer', 'newer-mtime', 'no-quote-chars', 'options',
+    'owner', 'owner-map', 'passphrase', 'pax-option', 'quote-chars', 'quoting-style', 'record-size', 'rmt-command', 'rsh-command', 'sort', 'sparse-version',
+    'starting-file', 'strip-components', 'suffix', 'tape-length', 'to-command', 'transform', 'uid', 'uname', 'use-compress-program', 'volno-file', 'warning',
+    'xattrs-exclude', 'xattrs-include', 'xform'];
+  const TAR_SENZA_VALORE = /^--(?:checkpoint|list|sparse|xattrs)$/;
+
+  // tar: `modo` la prima fra c, x, t…; più `-C` di fila si sommano, ognuno dalla cartella di prima. Il valore di un'altra
+  // opzione, o un nome dopo `--`, non è un'opzione: `--exclude -O` estrae.
+  function leggiTar(testi, bsd) {
     const r = { modo: '', archivio: null, cartella: null, tiene: false, stampa: false, ovunque: false };
+    const conValore = bsd ? 'bCfITsXW' : 'bCfFgHIKLNTVX';
+    let incerto = false;
+    let nomi = false;
+    const suSchermo = () => { r.tiene = true; r.stampa = !incerto; };
     const assoluta = (p) => /^(?:[\\/~$%]|[A-Za-z]:)/.test(p);
     const spostata = (p) => { r.cartella = r.cartella == null || assoluta(String(p)) ? p : unisci(r.cartella, p); };
     const daLeggere = [];
