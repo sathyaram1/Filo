@@ -27,7 +27,7 @@ function mondo() {
     MutationObserver: class { constructor(cb) { osservatore = cb; } observe() {} disconnect() {} },
   };
   const detti = [];
-  guarda({ window: w, segnala: (m) => detti.push(m), partenzaMs: 50, ora: () => adesso });
+  const { spegni } = guarda({ window: w, segnala: (m) => detti.push(m), partenzaMs: 50, ora: () => adesso });
   const emetti = (tipo, target) => (ascolti[tipo] || []).slice().forEach((f) => f({ target, isTrusted: true }));
   return {
     doc, detti, avvisi,
