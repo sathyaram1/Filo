@@ -242,7 +242,8 @@ async function leggiCommenti(input, { domanda = '', wc = null, incognito = false
   if (!racc) {
     racc = await raccogli(url, { wc, incognito, analizza, segnale, avanzamento });
     if (racc.errore) return { ...vuoto, url, errore: racc.errore, dettaglio: racc.dettaglio || 'commenti non raccolti', stato: racc.stato || 0 };
-    if (chiave && !(segnale && segnale.aborted)) {
+    // Una raccolta andata male non si tiene: chi richiede subito dopo la riprova davvero.
+    if (chiave && !racc.ripiego && !(segnale && segnale.aborted)) {
       cache.delete(chiave);
       cache.set(chiave, { t: Date.now(), racc });
       while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
