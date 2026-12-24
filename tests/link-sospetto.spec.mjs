@@ -100,8 +100,8 @@ test('la spiegazione arriva da sola: nel menu non c’è niente da cliccare', as
     s.addRange(r);
   });
   await page.locator('h1').click({ button: 'right' });
-  await expect(menu.locator('.sn-menu-inline[data-subject="text"]')).toBeVisible();
-  await expect(menu.getByText(/^Spiegazione$/)).toHaveCount(0);
+  await expect(menu.locator('.sn-menu-inline[data-subject="text"]')).toContainText('Una risposta del modello.', { timeout: 15_000 });
+  await expect(menu.getByText(/^Spieg/)).toHaveCount(0);
 });
 
 // #725.1 — quando il punto cliccato è un'immagine che apre un collegamento
