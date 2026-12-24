@@ -2467,6 +2467,7 @@
     $('menuIconeNome').addEventListener('change', persist);
     $('menuIconeChiusura').addEventListener('change', persist);
     $('menuIconeOrdineUso').addEventListener('change', persist);
+    $('menuIconeAnteprimaAccesa').addEventListener('change', persist);
     $('menuIconeAzzera').addEventListener('click', azzeraUsiIcone);
     limitiDelCampo('menuRigheSelezione', window.SN_CONST.RIGHE_SELEZIONE_LIMITI);
     $('menuRigheSelezione').addEventListener('change', persist);
