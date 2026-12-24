@@ -114,8 +114,10 @@ async function programma(q, a) {
   const c = await cerca(q, a, { id: q.idProgramma, nome: q.programma, lista: (x) => x.programmi, trova: trovaProgramma, errore: 'nessun-programma' });
   if (c.esito) return c.esito;
   const p = c.d;
-  const male = (codice) => ({ ...a.fallito(codice, { ...q, nome: p.nome }), programma: p.nome });
-  const chi = { programma: p.nome, idProgramma: p.id };
+  // L'esito lo leggono anche il modello e il registro: il titolo vero sta solo nell'elenco che la home mostra.
+  const nome = alModello(p);
+  const male = (codice) => ({ ...a.fallito(codice, { ...q, nome }), programma: nome });
+  const chi = { programma: nome, idProgramma: p.id };
   const fuori = { ok: true, cosa: 'volume', ...chi };
   const annulla = {};
   if (sposta(q)) {
