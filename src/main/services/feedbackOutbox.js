@@ -313,6 +313,8 @@
         if (it.tokenRifiutato) { rispondi(it.id, { esito: 'in_coda' }); continue; }
         const fb = feedback();
         if (!fb || typeof fb.submit !== 'function') { anyFail = true; break; }
+        let atterrata;
+        it.inVolo = new Promise((ok) => { atterrata = ok; });
         try {
           // Titolo calcolato UNA volta all'invio e riusato dai ritentativi (offline: ripiego).
           if (!it.prepared) {
