@@ -280,7 +280,7 @@
     const t = performance.now();
     const r = await comanda({ elenca: true });
     if (vista !== questa) return;
-    if (r.ok && r.audio) { ultimo = { ...r, quando: Date.now() }; disegna(ultimo, t); } else mostraAvviso(r);
+    if (r.ok && r.audio) { ultimo = { ...r, t }; disegna(ultimo); } else mostraAvviso(r);
     clearTimeout(timer);
     timer = setTimeout(leggi, r.ok && !r.guasto ? RILEGGI_MS : RILEGGI_GUASTO_MS);
   }
