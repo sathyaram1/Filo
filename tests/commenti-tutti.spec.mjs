@@ -149,20 +149,12 @@ test('dalla chat della home: stessi commenti, senza una scheda aperta sul video'
   await modelli(app, { url: youtube.url, cerca: 'Troppo sale[^\\n"\\\\]*lievita' });
   // Dalla rete del main: il finto risponde solo al suo indirizzo, e il controllo della rete di casa non c'entra qui.
   await app.evaluate(({ net }, porta) => {
-    require('./services/commentiTutti')._dip.scarica = (u, o) => {
+    globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => {
       const x = new URL(u);
       x.port = porta;
       return net.fetch(x.href, { ...o, credentials: 'omit' });
     };
-  }, new URL(youtube.url).port).catch(async () => {
-    await app.evaluate(({ net }, porta) => {
-      globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => {
-        const x = new URL(u);
-        x.port = porta;
-        return net.fetch(x.href, { ...o, credentials: 'omit' });
-      };
-    }, new URL(youtube.url).port);
-  });
+  }, new URL(youtube.url).port);
   const page = await home(app);
   await chiedi(page, `cosa obiettano nei commenti di ${youtube.url} ?`);
   await expect(page.locator('.dash-bubble-filo', { hasText: `I critici: ${CRITICA}.` })).toBeVisible({ timeout: 60_000 });
