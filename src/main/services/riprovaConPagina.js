@@ -151,7 +151,7 @@ async function riprova({ id, scope = '', ses, indirizzo, pagina, nome, paese = n
     await togliParte();
     if (!entry.cancelled()) entry.fail();
   } finally {
-    clearTimeout(fermo);
+    sorveglianza.chiudi();
   }
 }
 
