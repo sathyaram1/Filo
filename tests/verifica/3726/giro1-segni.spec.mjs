@@ -72,7 +72,6 @@ test('un segno scritto davanti a un\'immagine incollata la lascia lì, anche dop
       await page.locator('#doc').click();
     }
   }
-  console.log(visti.join('\n'));
 });
 
 // `|` è Invio.
