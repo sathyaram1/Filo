@@ -815,6 +815,14 @@ test('CLI giro 10: la risposta persa si rilegge (stessa critica, o status); un p
   assert.match(ridata.out, /ristampo la fase 2/);
   assert.match(ridata.out, /Rilievi da correggere in questo giro[\s\S]*\[2i\] rotto/);
   assert.match(ridata.out, /cap2: 4 giri residui su 5/, 'il giro non si ripaga');
+  // Anche dopo il primo commit della correzione, con un file ancora aperto (#565).
+  _write(resolve(casa, 'a.txt'), 'metà correzione', 'utf8');
+  _exec('git', ['commit', '-qam', 'metà'], { cwd: casa });
+  _write(resolve(casa, 'a.txt'), 'ancora aperto', 'utf8');
+  const tardi = vl(casa, 'critica', testo);
+  assert.equal(tardi.code, 0, tardi.out);
+  assert.match(tardi.out, /Rilievi da correggere in questo giro[\s\S]*\[2i\] rotto/);
+  _exec('git', ['checkout', '-q', '--', '.'], { cwd: casa });
   const altra = vl(casa, 'critica', LUNGA_FIX.replace('rotto', 'rotto diversamente'));
   assert.equal(altra.code, 1);
   assert.match(altra.out, /già registrata/);
