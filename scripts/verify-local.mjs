@@ -523,15 +523,9 @@ export function historyFromRounds(rounds) {
 }
 
 /**
- * Chi ha corretto ha consegnato: il giro è chiuso. PURA. Ritorna
- * { ok, state, outcome }:
- *   outcome 'fixed' → c'è un commit nuovo: serve un'altra verifica;
- *   outcome 'pass'  → nessun commit nuovo e in sospeso solo rilievi 1/0: niente
- *                     da riverificare, i rilievi vanno nel report per l'owner;
- *   outcome 'stop'  → nessun commit nuovo e un 3/2 in sospeso: non correggibile,
- *                     decide l'owner (spec §4).
- * Rifiuta se non c'era niente in sospeso, o con modifiche non salvate: la
- * consegna vale per un commit, e la verifica dopo deve provare quello.
+ * Chi ha corretto ha consegnato: il giro è chiuso e serve un'altra verifica (outcome 'fixed'). PURA.
+ * Rifiuta se non c'era niente in sospeso, con modifiche non salvate, col report oltre il tetto o senza un commit nuovo:
+ * le stesse regole della consegna delle routine (dispatch e server), così un giro finisce uguale nei due posti (#565).
  */
 export function withFixed(state, branch, { report, sha, at, dirty = false, dirtyFiles = [], server = null }) {
   const s = (state && typeof state === 'object') ? { ...state } : {};
