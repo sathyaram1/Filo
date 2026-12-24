@@ -1723,6 +1723,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (obj.action === 'web_search' && typeof obj.query === 'string' && obj.query.trim()) {
         return { kind: 'web_search', query: obj.query.trim().slice(0, 300) };
       }
+      if (obj.action === 'commenti') return { kind: 'commenti', domanda: typeof obj.domanda === 'string' ? obj.domanda.trim() : '' };
       // Output speciale: un documento dell'utente (#947.3). Anche detto come l'azione della chat della home, che
       // il modello conosce: da qui la cerca il main, col sì dato fuori dalla pagina.
       const cercaDoc = obj.action === 'documenti' ? obj
