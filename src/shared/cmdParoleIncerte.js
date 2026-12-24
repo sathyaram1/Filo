@@ -1,0 +1,74 @@
+// Parte di cmdClassify.js (#3599): una parola scritta nella riga è una sola anche per il programma che la riceve? Se può
+// diventarne nessuna o più d'una (`$x`, `{a,b}`, `a,b` in PowerShell), l'opzione di prima e quelle dopo non si sa più a chi
+// tocchino, e chi le legge deve misurare tutto. Prove: tests/unit/datiFiloDownload.test.mjs.
+(function (global) {
+  'use strict';
+  const P = global.SN_CMD_PARTI;
+
+  const STRINGHE = { posix: /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g, ps: /'[^']*'|"[^"]*"/g, cmd: /"[^"]*"/g };
+  const VARIABILE = { posix: /\$\{(\w+)\}|\$([A-Za-z_]\w*)/g, ps: /\$(\w+)(?![\w:.[])/g, cmd: /%%?([A-Za-z])(?![\w%{])/g };
+
+  // I valori che una variabile può avere, quando la riga li scrive tutti: nessuno con uno spazio, un jolly o un `-` davanti.
+  const LETTERALE = {
+    posix: String.raw`(?:'[^'\r\n]*'|"[^"$\\\u0060\r\n]*"|\{\d+\.\.\d+\}|[\w.:/?=%+@,~#-]+)`,
+    ps: String.raw`(?:'[^'\r\n]*'|"[^"$\u0060\r\n]*"|\d+)`,
+    cmd: String.raw`[\w.:/\\=+-]+`,
+  };
+  const SEMPLICE = /^(?:\{\d+\.\.\d+\}|[\w.:/\\][\w.:/\\?=&%+@,~#-]*)$/;
+  function valoreScritto(nome, riga, fam) {
+    const L = LETTERALE[fam];
+    const conta = (re) => (riga.match(new RegExp(re, 'gi')) || []).length;
+    const prendi = (re) => [...riga.matchAll(new RegExp(re, fam === 'posix' ? 'g' : 'gi'))].map((m) => m[1]);
+    let assegna = [];
+    let cicli;
+    let altri; // ogni punto che le dà un valore: devono essere tutti fra quelli letti
+    if (fam === 'posix') {
+      assegna = prendi(String.raw`(?:^|[;\n]|\bdo\s)[^\S\n]*${nome}=(${L})(?=[^\S\n]*(?:[;\n]|&&))`);
+      cicli = prendi(String.raw`\bfor\s+${nome}\s+in((?:[^\S\n]+${L})+)[^\S\n]*[;\n]`);
+      altri = conta(String.raw`(?:^|[\s;|&("'])${nome}(?=$|[\s=+[;"'])`);
+    } else if (fam === 'ps') {
+      assegna = prendi(String.raw`\$${nome}\s*=\s*(${L})(?=[^\S\r\n]*(?:[;\r\n]|$))`);
+      cicli = prendi(String.raw`\(\s*\$${nome}\s+in\s+(${L}(?:\s*,\s*${L})*)\s*\)`);
+      altri = conta(String.raw`\$${nome}\s*(?:[-+*/%]?=|\+\+|--|\s+in\b)|(?:^|[\s;|&("'])${nome}(?=$|[\s;"')])`);
+    } else {
+      cicli = prendi(String.raw`\bfor\s+%%?${nome}\s+in\s+\(\s*(${L}(?:\s+${L})*)\s*\)`);
+      altri = conta(String.raw`%%?${nome}\s+in\b`);
+    }
+    const divisi = cicli.flatMap((x) => (fam === 'ps' ? x.split(/\s*,\s*/) : x.trim().split(/\s+/)));
+    return !!altri && altri === assegna.length + cicli.length
+      && [...assegna, ...divisi].every((v) => SEMPLICE.test(v.replace(/^(['"])([\s\S]*)\1$/, '$2')));
+  }
+
+  // PowerShell 5.1 passa a un programma le virgolette dentro una stringa senza proteggerle: `'a" --x "b'` arriva spezzata.
+  function spezzataDaPs(parola) {
+    if (/""|''|\\"/.test(parola)) return true;
+    const dentro = (/^(['"])([\s\S]*)\1$/.exec(parola) || [])[2];
+    const testo = dentro ?? parola;
+    if (/\s/.test(testo) && /\\$/.test(testo)) return true;
+    const parti = testo.split('"');
+    if (parti.length === 1) return false;
+    return dentro === undefined ? /'[^']*"/.test(parola) : parti.length % 2 === 0 || parti.some((p, i) => i % 2 && /\s/.test(p));
+  }
+
+  // Una funzione per riga: `(parola, valore)` è vero se la parola può essere nessuna, più d'una o, quando non è il valore di
+  // un'opzione, un'opzione lei stessa.
+  function paroleIncerte(riga, fam) {
+    const note = new Map();
+    const nota = (nome) => {
+      if (!note.has(nome)) note.set(nome, valoreScritto(nome, riga, fam));
+      return note.get(nome);
+    };
+    const conVirgolette = fam === 'ps' && /'[^'\r\n]*"[^'\r\n]*'|""/.test(riga);
+    return (parola, valore) => {
+      if (fam === 'ps' && spezzataDaPs(parola)) return true;
+      const p = parola.replace(VARIABILE[fam], (m, a, b) => (nota(fam === 'posix' ? a || b : a) ? 'x' : m)).replace(/%\{\w+\}/g, '0');
+      const fuori = p.replace(STRINGHE[fam], '');
+      if (!valore && (fam === 'cmd' ? /^"?[%!^]/ : /^["']?[$\\@~{]/).test(p)) return true;
+      if (fam === 'posix') return /[$*?[]/.test(fuori) || /\$\{?!?\w*(?:@|\*)|\[[@*]\]/.test(p.replace(/'[^']*'/g, ''));
+      if (fam === 'cmd') return /%%?~?[A-Za-z]|!\w+!/.test(p);
+      return /,/.test(fuori) || /^@/.test(p) || (/^\$/.test(p) && !/[\\/]/.test(p)) || (conVirgolette && p.replace(/'[^']*'/g, '').includes('$'));
+    };
+  }
+
+  Object.assign(P, { paroleIncerte });
+})(typeof globalThis !== 'undefined' ? globalThis : self);
