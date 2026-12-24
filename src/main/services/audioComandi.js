@@ -218,7 +218,7 @@ function perModello(o, busta, al) {
     return [
       blocco('Uscite audio', uscite.map((x) => `${x.nome}${x.attuale ? ' (in uso)' : ''}`)),
       blocco('Microfoni', ingressi.map((x) => `${x.nome}${x.attuale ? ' (in uso)' : ''}`)),
-      blocco('Chi suona (programmi e schede di Filo)', programmi.map((p) => `${p.nome}${p.volume == null ? '' : `, volume ${p.volume}%`}${p.muto ? ', muto' : ''}${p.attivo ? '' : ', in pausa'}${uscitaDi(p)}`)),
+      blocco('Chi suona (programmi e schede di Filo)', programmi.map((p) => `${alModello(p)}${p.volume == null ? '' : `, volume ${p.volume}%`}${p.muto ? ', muto' : ''}${p.attivo ? '' : ', in pausa'}${uscitaDi(p)}`)),
       ...(o.guasto ? [`Il resto non si legge: ${o.guasto.frase}${o.guasto.dove ? ` ${o.guasto.dove}` : ''}`] : []),
     ].join('\n');
   }
