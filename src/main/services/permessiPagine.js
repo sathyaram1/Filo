@@ -1226,9 +1226,10 @@ function sceltaScaricamenti(ses, origine) {
 }
 
 // `callback(si, fonte, decisa)`: con `decisa` falso la domanda si è ritirata (la pagina se n'è andata) e nessuno ha scelto.
-function chiediScaricamenti(wc, callback) {
+// `per`: il sito che scarica, quando la sua pagina non c'è più e la domanda compare su `wc`, che l'aveva aperta.
+function chiediScaricamenti(wc, callback, per = null) {
   const ses = wc && wc.session;
-  const origine = wc ? origineDi(wc).origine : null;
+  const origine = per || (wc ? origineDi(wc).origine : null);
   if (!ses || !origine) { callback(false, undefined, false); return; }
   const scelta = decisione(ses, wc, origine, SCARICAMENTI);
   if (typeof scelta === 'boolean') { callback(scelta, undefined, true); return; }
