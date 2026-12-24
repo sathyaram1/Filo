@@ -460,7 +460,7 @@
       b = el('button', 'dash-bat-tasto', etichetta);
       b.type = 'button';
       b.addEventListener('click', () => scegliModalita(c.modalita));
-    } else b = tastoAzione({ ...c, nome: c.nome, azione: c.tipo }, etichetta);
+    } else b = tastoAzione(c.tipo === 'luminosita' ? { ...c, chiave: 'schermo', azione: 'abbassa' } : { ...c, azione: c.tipo }, etichetta);
     const fila = el('div', 'dash-bat-consiglio-fila');
     const minuti = el('span', 'dash-bat-guadagno', `circa ${B().durataAParole(c.minuti)} in più`);
     minuti.title = 'Quanto durerebbe in più, stimato da quello che consuma adesso';
