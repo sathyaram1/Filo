@@ -233,13 +233,14 @@
     if (campi.length || eraSospeso) send({ fase: 'scrivi', campi }).then(dopoScrittura);
   }
 
-  const partitoDa = (pagina, firma) => send({ fase: 'partito', pagina, firme: [firma] });
+  const partitoDa = (pagina, firma, valore) => send({ fase: 'partito', pagina, firme: [firma], ...(valore ? { valore } : {}) });
 
-  // Un editor seguito che non c'è più: vero se il suo messaggio è partito da questa pagina. Se il sito l'ha solo
+  // Un campo seguito che non c'è più: vero se il suo messaggio è partito da questa pagina. Se il sito l'ha solo
   // ridisegnato si segue quello nuovo, o l'invio da lì lascerebbe il testo sul disco.
   function sparito(el, s, qui) {
-    const v = testoEditor(el) || s.ultimo || '';
-    const nuovo = /\S/.test(v) && tuttiICampi(document).find((x) => eEditor(x) && !seguiti.has(x) && testoEditor(x) === v);
+    const v = valoreDi(el) || s.ultimo || '';
+    const stesso = (x) => tagDi(x) === tagDi(el) && (eEditor(el) || (tipoDi(x) === tipoDi(el) && nomeDi(x) === nomeDi(el) && etichettaDi(x) === etichettaDi(el)));
+    const nuovo = /\S/.test(v) && tuttiICampi().find((x) => stesso(x) && !seguiti.has(x) && valoreDi(x) === v);
     if (nuovo) {
       Object.assign(segue(nuovo, s.ultimo, s.firma) || {}, { voce: s.voce, pagina: s.pagina });
       if (invii.has(el)) invii.set(nuovo, invii.get(el));
@@ -248,7 +249,11 @@
     if (inviato(el, s.pagina !== qui)) {
       if (s.pagina === qui) return true;
       partitoDa(s.pagina, s.firma);
-    } else if (s.voce) ritorna(s.voce);
+      return false;
+    }
+    const i = invii.get(el);
+    if (i && Date.now() - i.quando < INVIO_MS) andati.push({ i, pagina: s.pagina, firma: s.firma, valore: s.voce ? s.voce.valore : s.ultimo });
+    if (s.voce) ritorna(s.voce);
     return false;
   }
 
