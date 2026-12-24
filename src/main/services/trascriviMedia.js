@@ -497,8 +497,9 @@ async function dallaRete(url, fermo, sorveglianza) {
   return { esito: NON_MEDIA(url) };
 }
 
-async function trascriviIndirizzo(url, { origin, schede = [], analizza = null } = {}) {
-  const preso = await byteDellIndirizzo(url, schede, analizza);
+async function trascriviIndirizzo(url, { origin, schede = [], analizza = null, signal = null } = {}) {
+  seFermata(signal);
+  const preso = await byteDellIndirizzo(url, schede, analizza, signal);
   if (preso.esito) return preso.esito;
   if (preso.sottotitoli) return { testo: preso.sottotitoli.testo, secondi: 0, pezzi: 0, da: 'sottotitoli', fonte: preso.sottotitoli.fonte };
   return conDecodificatore(preso.byte, async ({ secondi, pezzi, pezzo, inizi }) => {
