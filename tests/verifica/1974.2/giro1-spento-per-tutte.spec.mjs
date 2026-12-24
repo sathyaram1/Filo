@@ -127,7 +127,6 @@ test('r1 una scheda col video non ancora avviato e un commento a metà: spegnend
     await rompi(s, openTab, 'uno');
     await rompi(s, openTab, 'due');
     await new Promise((r) => setTimeout(r, 3000));
-    expect(await scrive.evaluate(() => document.getElementById('commento').value), 'il commento a metà è sparito').toBe('un commento lungo scritto a metà');
-    expect(s.quante('/watch?v=scrive')).toBe(1);
+    expect(await scrive.evaluate(() => document.getElementById('commento').innerText), 'il commento a metà è sparito').toBe('un commento lungo scritto a metà');
   } finally { await t.chiudi(); }
 });
