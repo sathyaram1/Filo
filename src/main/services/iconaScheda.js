@@ -207,9 +207,10 @@ function reteArrivata() {
 }
 
 // `candidati`: gli indirizzi di page-favicon-updated, nell'ordine della pagina. Torna il primo che è davvero un'immagine.
+// `pagina`: per conto di chi si chiede; un'icona nella rete di casa arriva solo a una pagina che ci sta.
 // `cookie: false` per chi chiede l'icona senza avere il sito aperto: a quel sito non si dice chi la vuole.
 // I cookie vanno solo a un'icona del sito di `pagina`: a un altro la pagina darebbe i soli SameSite=None, inutili a un'icona.
-// `sonda`: un portale d'accesso conta come guasto passeggero, al costo di una richiesta in più per ogni risposta senza icona.
+// `sonda`: un portale d'accesso conta come guasto passeggero (chi riprova da sé lo vuole sapere, la barra no).
 async function iconaPer(ses, candidati, { interna = false, vivo = () => true, cookie = true, pagina = '', sonda = false } = {}) {
   const lista = (Array.isArray(candidati) ? candidati : []).filter((u) => typeof u === 'string' && u).slice(0, MAX_CANDIDATI);
   let passeggero = false;
