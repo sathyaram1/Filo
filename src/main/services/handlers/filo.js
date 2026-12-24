@@ -251,6 +251,7 @@ module.exports = function register(on, ctx) {
       return { ok: true, blocca: true, frase: 'non ho scritto nel campo' };
     }
     const u = await controllaUscita({ type: 'CAMPO_PAGINA', testo }, { sender, parole: paroleDa(msg) });
+    causaFuoriDallaPagina(u, sender);
     return { ok: true, blocca: !!u.blocca, frase: u.blocca ? u.frase : '' };
   });
 
