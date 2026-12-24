@@ -679,7 +679,7 @@
     }
   }
 
-  async function handleSlashCommand(text, { incollato = false } = {}) {
+  async function handleSlashCommand(text, { incollato } = {}) {
     if (!text.startsWith('/')) return false;
     const firstToken = text.split(/\s+/)[0];
     // La targa della conversazione si prende ADESSO, mentre l'utente preme
