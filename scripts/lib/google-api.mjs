@@ -34,7 +34,7 @@ function erroreHttp(status, testo, { progetto, database }) {
 
 /** Il database che non c'è (cancellato, o non ancora ricreato), non un documento o una risorsa che manca. PURA. */
 export function databaseMancante(e) {
-  return !!e && e.status === 404 && /database[\s\S]{0,120}does not exist/i.test(String(e.testo || ''));
+  return !!e && globalThis.SN_MANUTENZIONE_REGOLE.senzaDatabase(e.status, e.testo);
 }
 
 /** `chiedi(metodo, url, corpo)` → il JSON della risposta, o un errore con `status`. `token({ nuovo })` dà il bearer. */
