@@ -229,6 +229,17 @@ test('fermo su un guasto suo il manutentore lo accendono il mattino e l\'owner, 
   assert.match(sezione('### 3.5').replace(/\s+/g, ' '), /Quella del controllo sul manutentore non passa di qui: va diretta all'owner \(docs\/SPEC-MANUTENTORE\.md § 7\)/);
 });
 
+// #3706: un errore passeggero del canale lo teneva spento fino al mattino dopo, coi segnali che si accumulavano. I numeri
+// del codice stanno nel server (manutentoreFermo.js): se cambiano lì, cambiano qui.
+test('fermo su un guasto suo il manutentore riprova da sé, e un fermo lungo coi segnali non letti arriva all\'owner', () => {
+  const s7 = paragrafo7.replace(/\s+/g, ' ');
+  assert.match(s7, /trenta minuti al primo, due ore al secondo di fila, quattro ore dal terzo in poi/);
+  assert.match(s7, /Al \*\*terzo guasto di fila dello stesso gruppo\*\* smette di riprovare e resta fermo fino al mattino/);
+  assert.match(s7, /un altro ruolo dopo il guasto abbia ricevuto il suo lavoro e l'abbia chiuso senza guasto\. Riparte al giro dopo/);
+  assert.match(s7, /Una sessione chiusa bene azzera il conto dei guasti; non lo fa il rilascio tardivo/);
+  assert.match(s7, /Un \*\*fermo lungo\*\* non aspetta quel tempo: .{0,60}quattro ore, .{0,60}segnali non letti, la stessa domanda si apre subito/);
+});
+
 // La soglia del controllo sul manutentore vive solo in SPEC-MANUTENTORE § 7: una copia altrove resta indietro, e lo
 // smistamento che riconoscesse la domanda dal numero la tratterebbe da guasto al primo cambio.
 test('la soglia del controllo sul manutentore è scritta in un posto solo', () => {
