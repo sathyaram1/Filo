@@ -200,18 +200,21 @@
         if (quanti[p.tag]) while (chiudi() !== p.tag);
         continue;
       }
+      const attr = attributiTenuti(p.tag, p.attr, regole);
       if (p.tag === 'img') {
         const src = String(p.attr.src || '').trim();
-        if (srcBuono(src)) out += `<img src="${scrivi(src)}"${p.attr.alt ? ` alt="${scrivi(p.attr.alt)}"` : ''}>`;
+        if (srcBuono(src)) out += `<img src="${scrivi(src)}"${p.attr.alt ? ` alt="${scrivi(p.attr.alt)}"` : ''}${attr}>`;
         continue;
       }
-      if (VUOTI.has(p.tag)) { out += `<${p.tag}>`; continue; }
+      if (VUOTI.has(p.tag)) { out += `<${p.tag}${attr}>`; continue; }
+      let scritto = !!attr || !SOLO_ATTRIBUTI.has(p.tag);
       if (p.tag === 'a') {
         const href = String(p.attr.href || '').trim();
-        if (!eIndirizzo(href)) continue;
-        out += `<a href="${scrivi(href)}">`;
-      } else out += `<${p.tag}>`;
-      aperti.push(p.tag);
+        scritto = eIndirizzo(href);
+        if (scritto) out += `<a href="${scrivi(href)}"${attr}>`;
+      } else if (scritto) out += `<${p.tag}${attr}>`;
+      // Anche uno non scritto tiene il posto: la sua chiusura non deve chiudere quello che lo contiene.
+      aperti.push({ tag: p.tag, scritto });
       quanti[p.tag] = (quanti[p.tag] || 0) + 1;
     }
     while (aperti.length) chiudi();
