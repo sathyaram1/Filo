@@ -133,7 +133,7 @@
     ['non rispondere', 'Toglie la citazione: quello che scrivi non risponde più a lei.'],
     ['non scaricare', 'Lascia perdere questo file: non arriva sul computer.'],
     ['non tenerla', 'Filo non la ricorda.'],
-    ['non tenerlo più aperto', 'Torna a chiudersi come gli altri.'],
+    ['non tenerlo più aperto', 'Filo può chiuderlo come gli altri siti.'],
     ['restringi la finestra', 'Guarda soltanto il periodo indicato.'],
     ['riavvia e aggiorna', 'Riavvia Filo con la versione nuova.'],
     ['rigenera riassunto', 'Fa scrivere a Filo un altro riassunto.'],
