@@ -158,7 +158,8 @@ test('un\'altra richiesta a parole nella stessa frase del comando ha la sua risp
   const tema = () => app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).theme);
   let n = 0;
   for (const frase of ['metti il tema scuro e spiega il feedback di prima', 'metti il tema scuro e consigliami un film',
-    'metti il tema scuro e riassumi il feedback']) {
+    'metti il tema scuro e fammi una lista di film', 'metti il tema scuro e la ricetta della carbonara',
+    'metti il tema scuro e in breve spiega il feedback', 'modalità notte e racconta una barzelletta', 'meti il tema scuro e crea un quiz']) {
     n += 1;
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ theme: 'light' }));
     await modelloFinto(app, [chiama(`t${n}`, 'IMPOSTA_PREFERENZA', { chiave: 'tema', valore: 'scuro' }), { text: `Risposta numero ${n}.` }]);
