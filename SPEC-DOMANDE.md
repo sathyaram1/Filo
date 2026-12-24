@@ -849,7 +849,7 @@ rispondere.
   (`domanda`, controllata con la validazione comune e la forma per l'owner; `provvisoria`, `stesseScelte`, `tocca`; la
   risposta dice `allineata`).
   Ognuna tranne `mostra` chiude il compito.
-- **Tentativi.** Un biglietto che finisce senza nessuna delle cinque rimette
+- **Tentativi.** Un biglietto che finisce senza nessuna delle sei rimette
   il compito in attesa; al terzo la domanda esce com'è fra quelle da
   rispondere, con `smistamento: 'fallito'`. Niente resta nascosto. È anche la
   rete per un guasto che colpisce il compito stesso: un compito che non può
