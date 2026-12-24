@@ -1263,6 +1263,11 @@
       window.filo.onAnswer?.((d) => { if (mio(d) && d.delta) attesa.risponde(); }),
       // Il segno di fine arriva anche dopo uno stop: la diretta si chiude comunque.
       window.filo.onAction?.((d) => { if (d && d.reqId === reasoningReqId && (d.kind === 'fine' || !turno.stopped)) attesa.evento(d); }),
+      window.filo.onAction?.((d) => {
+        if (!mio(d) || d.kind !== 'carte' || !bot.pending) return;
+        mostraArrivate(bot, d);
+        if (inFondo && current && chatByDeck.get(current.id) === msgs) log.scrollTop = log.scrollHeight;
+      }),
     ].filter(Boolean) : [];
     const stopListening = () => {
       for (const off of ascolti.splice(0)) off();
