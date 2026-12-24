@@ -26,13 +26,10 @@ function isPrivateIPv4(ip) {
 }
 
 function isPrivateIPv6(ip) {
-  const s = ip.toLowerCase().replace(/^\[|\]$/g, '');
-  if (s === '::1' || s === '::') return true;   // loopback / unspecified
-  if (s.startsWith('fe80')) return true;        // link-local
-  if (s.startsWith('fc') || s.startsWith('fd')) return true; // ULA fc00::/7
-  const m = s.match(/(?:::ffff:)(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
-  if (m) return isPrivateIPv4(m[1]);
-  return false;
+  const g = IndirizziIp.gruppiIpv6(ip);
+  if (!g) return true; // ignoto → tratta come non sicuro
+  const v4 = IndirizziIp.ipv4Dentro(g);
+  return v4 ? isPrivateIPv4(v4.ip) : IndirizziIp.reteIpv6(g) !== '';
 }
 
 function isPrivateAddr(ip) {
