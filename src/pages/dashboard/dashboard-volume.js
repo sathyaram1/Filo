@@ -230,7 +230,9 @@
     host.append(x, corpo);
     // Ciò che è rimasto fermo sotto il puntatore o il fuoco si sistema quando se ne vanno.
     for (const s of sezioni()) s.righe.addEventListener('pointerleave', sistema);
-    corpo.addEventListener('focusout', () => setTimeout(sistema, 0));
+    corpo.addEventListener('focusout', () => setTimeout(() => {
+      if (vista && sezioni().some((s) => [...s.nodi.values()].some((riga) => riga.sparita))) sistema();
+    }, 0));
     statoNuovo(S().descritto('volume'));
     if (fresco()) disegna(ultimo);
   }
