@@ -405,6 +405,23 @@ service cloud.firestore {
       allow delete: if isAdmin() && aperto();
     }
 
+    // config/manutenzione (#2825) → `attivo` e da quando: lo leggono l'app e gli strumenti senza credenziali. È l'unica
+    // scrittura che non chiede aperto(): deve potersi spegnere mentre è accesa.
+    match /config/manutenzione {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['attivo', 'dal'])
+        && request.resource.data.attivo is bool
+        && request.resource.data.get('dal', request.time) is timestamp;
+    }
+
+    // Il documento che `npm run db:controlla` crea per vedere scattare il trigger del server (onProvaDatabase). Si scrive
+    // anche a interruttore acceso: il controllo dopo l'importazione gira proprio lì.
+    match /prove-servizio/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['creato']) && request.resource.data.creato is timestamp;
+    }
+
     // config/supportModels → modelli per gli slot di supporto (sanitizer,
     // judge1, judge2, judge3, judgeDynamic, judgeDesign, judgeRedTeam). Ogni
     // campo è una stringa catena di nickname ("flash, flash-or"), stesso
