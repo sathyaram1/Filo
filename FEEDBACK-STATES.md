@@ -679,7 +679,10 @@ lo stesso valore dalle due parti, #2953.1): main andata avanti dopo il
 rebase la riallinea il cancello, e rifare rebase e unit costava un giro (#2236). Vale anche per
 `deliver fixed`; una consegna che si ferma con una domanda non riallinea e passa. Ogni
 guasto (GitHub giù, sha sconosciuto) vale `pieno`. Un main cambiato in più file di quanti
-GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383). Un
+GitHub ne elenca non lo è: il server legge i contenuti dei file del lavoro (#3383); se non ci
+riesce vale `pieno`, salvo che i due diff del lavoro siano uguali riga per riga (#3443). Un
+file che il diff non mostra (un binario) si confronta con lo sha intero del contenuto: le
+impronte del diff sono abbreviate, e due contenuti diversi possono averle uguali. Un
 lavoro che tocca anche il server confronta allo stesso modo la sua parte del server,
 dalla punta verificata a quella registrata dell'ultima spinta (`realign.shaVerificatoServer`):
 lì nessun file è di servizio, quindi la parte del server deve restare identica o portare
