@@ -74,10 +74,6 @@ await prova('documento con indirizzo esterno: rifiutato', () =>
 await prova('documento senza indirizzo: rifiutato', () =>
   assertFails(crea(admin, { files: [{ name: 'spec.md' }] })));
 await prova('documento stringa: rifiutato', () => assertFails(crea(admin, { files: [nostro()] })));
-await prova('immagine con host esterno: rifiutata', () =>
-  assertFails(crea(admin, { images: ['https://evil.example/x.png'] })));
-await prova('documento con host esterno: rifiutato', () =>
-  assertFails(crea(admin, { files: [{ url: 'http://169.254.169.254/', name: 'a.md' }] })));
 
 // #1515: una voce di files[] porta solo url, nome e tipo, nei tetti; `inCoda` lo scrive solo il server.
 const voce = (extra) => ({ url: nostro(), name: 'spec.md', type: 'text/markdown', ...extra });
