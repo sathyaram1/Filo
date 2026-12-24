@@ -606,6 +606,18 @@ async function exfilChiedeOk(indirizzo, u, { wc = null, pagina = '' } = {}) {
   return !ing || decisioneAutonomia(ing, { sender: { wc, url: pagina }, assistente: true, dentroPerimetro: ing.dentroPerimetro, impostazioni }).risposta !== 'si';
 }
 
+// La causa precisa (`fraseUtente`, urlExfil.js) di un'uscita fermata, per una risposta che va a una pagina di Filo.
+const perLUtente = (u) => (u && u.fraseUtente ? { fraseUtente: u.fraseUtente } : {});
+// Sopra un sito la causa precisa sta nella cornice: nella pagina la leggerebbe il sito, nel filo un modello (#2776.5).
+function causaFuoriDallaPagina(u, sender) {
+  if (!u || !u.fraseUtente) return;
+  const win = winOf(sender);
+  if (!win) return;
+  const testo = u.fraseUtente.charAt(0).toUpperCase() + u.fraseUtente.slice(1);
+  require('./accaduti').fuoriDalFilo(testo);
+  require('./avvisoFinestra').avvisoNellaFinestra(testo, { chiave: 'uscita-fermata', durataSec: 12, tipo: 'indirizzo_fermato', soloIn: win });
+}
+
 // `proposta`: il collegamento l'ha scritto un modello in una pagina di Filo (src/shared/filoMarkdown.js): se non ha un
 // verdetto, perché la risposta si è interrotta o nessuno l'ha giudicato, chiede l'OK (#1505).
 async function apriDaFilo(url, { wc = null, parole = '', apri, avvisa = true, tipo = 'NAVIGA', chiedi = '', confermato = false, proposta = false } = {}) {
