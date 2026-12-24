@@ -135,8 +135,9 @@
     if (perse.length) {
       const C = global.SN_CONFIRM_UI;
       const elenco = Array.isArray(attuale);
+      const siSvuota = elenco && !(Array.isArray(valore) && valore.length);
       const ok = C ? await C.confirm({
-        title: chiave ? 'Togliere la chiave?' : elenco ? 'Svuotare l’elenco?' : 'Rimettere di serie?',
+        title: chiave ? 'Togliere la chiave?' : siSvuota ? 'Svuotare l’elenco?' : 'Tornare alla partenza?',
         text: chiave ? `La chiave «${nome}» viene tolta. Per riaverla dovrai incollarla di nuovo: Filo non ne tiene una copia.`
           : elenco ? `«${nome}» perde ${perse.length === 1 ? 'la voce che hai scritto' : `le ${perse.length} voci che hai scritto`}: ${perse.slice(0, 5).map(String).join(', ')}${perse.length > 5 ? '…' : ''}.`
             : `«${nome}» perde il testo che hai scritto.`,
