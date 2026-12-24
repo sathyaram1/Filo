@@ -113,18 +113,23 @@ function provenienza2(opz, parametri) {
 }
 
 // Un'azione di Filo con quello che le è stato chiesto e com'è andata. I segreti che Filo custodisce non arrivano sul
-// disco nemmeno qui: escono oscurati come verso i modelli. `url`: il sito del file scaricato, chiesto prima di farla.
+// disco nemmeno qui: escono oscurati come verso i modelli. `delFile`: provenienzaDelFile, chiesta prima di farla.
 // `conversazione`: il tasto dentro una risposta, che porta la chat della risposta.
-function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, url, conversazione = false } = {}) {
+function azione(action, res, { via, chatId, fatto = '', segreti = [], incognito, delFile, conversazione = false } = {}) {
   if (!action || !stringa(action.type)) return Promise.resolve(null);
   const parametri = A().parametriAzione(action);
-  const sito = stringa(url) ? url : indirizzoDelFile(parametri);
+  const esito = A().esitoAzione(res, { fatto, cambi: res && res.cambi });
+  const da = delFile || provenienzaDelFile(parametri);
+  const nomiDi = da.nomiDi || A().nomiNellAzione({
+    nome: action.type, parametri, esito, titolo: action._titolo, etichetta: action._bersaglio && action._bersaglio.etichetta,
+  });
   let campi = {
     nome: action.type,
     parametri,
-    esito: A().esitoAzione(res, { fatto, cambi: res && res.cambi }),
+    esito,
     ...(stringa(chatId) ? { chat: chatId } : {}),
-    ...(sito ? { url: sito } : {}),
+    ...(stringa(da.url) ? { url: da.url } : {}),
+    ...(nomiDi ? { nomiDi } : {}),
   };
   const G = globalThis.SN_GUARDIANO_STATICO;
   if (G && typeof G.oscuraSegreti === 'function' && segreti.length) campi = G.oscuraSegreti(campi, segreti);
