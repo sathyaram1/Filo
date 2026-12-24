@@ -142,7 +142,7 @@
     ['rimanda', 'Prepara di nuovo l\'invio, col testo che avevi scritto.'],
     ['riprendi dopo', 'Lascia in sospeso e riprende più tardi.'],
     ['salta', 'Passa oltre.'],
-    ['scrivi', 'Porta il cursore dove scrivere.'],
+    ['scrivi', 'Apre l\'Editor, per scrivere.'],
     ['spegni la memoria', 'Filo smette di ricordare quello che gli dici.'],
     ['accendi la memoria', 'Filo torna a ricordare quello che gli dici.'],
     ['spiega', 'Chiede a Filo di spiegarla.'],
