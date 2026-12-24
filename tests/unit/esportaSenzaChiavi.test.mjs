@@ -280,6 +280,59 @@ test('un proxy che Filo non sa leggere è un segreto: senza la spunta l\'archivi
   }
 });
 
+// #2776.5: il riconoscimento è quello di uscite e modelli. Nel filo una virgoletta della password sta dopo una barra, e
+// chi la riscrive a memoria sbaglia le maiuscole.
+const FRASE_TOLTA = '[chiave tolta dall’esportazione]';
+const conProxy = (credenziali, resto = {}) => ({ settings: { proxy: { datacenter: `http://${credenziali}@gate.example.net:7000` } }, ...resto });
+const righeDi = (...eventi) => Buffer.from(eventi.map((e) => `${JSON.stringify(e)}\n`).join(''), 'utf8');
+
+test('l\'archivio senza chiavi non porta la password del proxy con virgolette o barre, scritta in chat (#2776.5)', () => {
+  for (const [scritta, password] of [['verde%22luna1', 'verde"luna1'], ['verde%5Cluna1', 'verde\\luna1'], ['verde%22luna%5Cmare%22sole', 'verde"luna\\mare"sole']]) {
+    const intatta = { tipo: 'messaggio', testo: 'ciao "bello"', n: 1 };
+    const zip = buildExportZip(conProxy(`mario:${scritta}`, { filo_notes: [{ id: 'n', text: `proxy: ${password}` }] }), {
+      filo: righeDi({ tipo: 'messaggio', testo: `la password è ${password}, ok?`, dentro: [{ copia: JSON.stringify({ p: password }) }] }, intatta),
+    });
+    const { data, filo } = readExportZip(zip);
+    const [prima, seconda] = filo.toString('utf8').split('\n');
+    assert.equal(JSON.parse(prima).testo, `la password è ${FRASE_TOLTA}, ok?`, password);
+    assert.equal(JSON.parse(prima).dentro[0].copia, `{"p":"${FRASE_TOLTA}"}`, `${password}: anche in un JSON dentro il JSON`);
+    assert.equal(seconda, JSON.stringify(intatta), 'la riga senza segreti resta com\'è');
+    assert.equal(data.filo_notes[0].text, `proxy: ${FRASE_TOLTA}`);
+    assert.equal(data.settings.proxy.datacenter, 'http://gate.example.net:7000', 'l\'indirizzo resta');
+  }
+});
+
+test('l\'archivio senza chiavi non porta i segreti scritti con altre maiuscole o travestiti (#2776.5)', () => {
+  const altri = ['SUNSHINE', 'Sunshine', 'sunShine'];
+  const travestita = Buffer.from(CHIAVE).toString('base64');
+  const dati = conProxy('mario:sunshine', { filo_notes: altri.map((x, i) => ({ id: `n${i}`, text: `walking on ${x}!` })) });
+  dati.settings.apiKeys = { openrouter: CHIAVE };
+  const { data, filo } = readExportZip(buildExportZip(dati, {
+    filo: righeDi(...altri.map((x) => ({ testo: `cerca ${x}` })), { testo: `echo ${travestita}` }, { testo: 'sun shine' }),
+  }));
+  for (const n of data.filo_notes) assert.equal(n.text, `walking on ${FRASE_TOLTA}!`);
+  const righe = filo.toString('utf8').trim().split('\n').map((r) => JSON.parse(r).testo);
+  assert.deepEqual(righe, [...altri.map(() => `cerca ${FRASE_TOLTA}`), `echo ${FRASE_TOLTA}`, 'sun shine']);
+});
+
+test('un segreto nel nome di una chiave esce, i nomi dei campi e le foto restano, e l\'archivio resta leggibile (#2776.5)', () => {
+  const foto = `data:image/png;base64,${Buffer.from('non è una foto vera ma basta').toString('base64')}`;
+  const dati = conProxy('mario:password', {
+    cache: { 'https://x.example/?q=password': 1, 'https://x.example/?q=PASSWORD': 2, password: 'resta il campo', foto },
+  });
+  const filoRotto = Buffer.from('{"testo":"la password è qui"}\nnon è json: Password\n\n{"tronca', 'utf8');
+  const { data, filo } = readExportZip(buildExportZip(dati, { filo: filoRotto }));
+  assert.deepEqual(Object.keys(data.cache).sort(), ['foto', `https://x.example/?q=${FRASE_TOLTA}`, `https://x.example/?q=${FRASE_TOLTA} 2`, 'password'].sort());
+  assert.deepEqual(Object.values(data.cache).filter((v) => typeof v === 'number').sort(), [1, 2], 'nessuna voce si perde');
+  assert.equal(data.cache.foto, foto);
+  assert.equal(filo.toString('utf8'), `{"testo":"la ${FRASE_TOLTA} è qui"}\nnon è json: ${FRASE_TOLTA}\n\n{"tronca`);
+});
+
+test('una password che è una parola della frase messa al suo posto si toglie una volta sola (#2776.5)', () => {
+  const { data } = readExportZip(buildExportZip(conProxy('mario:esportazione', { filo_notes: [{ id: 'n', text: 'la mia Esportazione' }] })));
+  assert.equal(data.filo_notes[0].text, `la mia ${FRASE_TOLTA}`);
+});
+
 // #2134.2: i campi del proxy stanno in un elenco solo, quello di SN_CONST.
 test('l\'esportazione non tiene un suo elenco dei campi del proxy né una sua lettura delle credenziali', () => {
   const testo = readFileSync(join(ROOT, 'src', 'main', 'services', 'exportData.js'), 'utf8');
