@@ -63,6 +63,19 @@
     // Il grid ha larghezza reale solo da visibile: ri-clampa ora, o un mazzo riaperto con
     // larghezze salvate più grandi dello spazio corrente perde la colonna centrale.
     if (screen === 'builder') applyLayout();
+    microfono(screen === 'builder');
+  }
+
+  // Il tasto microfono delle altre chat (#948.1). Vive col banco di lavoro: la scorciatoia vale in tutta la pagina, e
+  // nella libreria non deve accendere il microfono di una chat che non si vede.
+  let voce = null;
+  function microfono(acceso) {
+    if (!acceso) { voce?.scollega(); voce = null; return; }
+    voce ||= window.SN_VOCE_CHAT?.collega({
+      campo: $('chatInput'), contenitore: $('chatForm'), ambito: document,
+      occupato: () => !!current && chatTaken(chatByDeck.get(current.id)),
+      invia: () => $('chatForm').requestSubmit(),
+    }) || null;
   }
 
   async function route() {
