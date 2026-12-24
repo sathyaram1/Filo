@@ -97,7 +97,8 @@
       const prendi = (grezzo, inizio) => {
         const pulito = grezzo.trim().replace(/[.,;:!?]+$/, '');
         if (!pulito || COM_E.test(pulito.split(/\s+/)[0])) return;
-        const pin = t.pin && cifre(grezzo);
+        // «NATO: 1949» sotto «I pin:» può essere un anno.
+        const pin = t.pin && (nota(v.chiave, t) || !/^(?:19|20)\d\d$/.test(pulito)) && cifre(grezzo);
         const x = pin || (t.password && password(grezzo));
         if (x) out.push({ valore: x, inizio: inizio + grezzo.indexOf(x), tipo: pin ? 'codice' : 'password' });
       };
