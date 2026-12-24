@@ -222,6 +222,12 @@
   // Opzioni che installano il progetto della cartella (le sue dipendenze, i suoi script).
   const PROGETTO = new Set(['-r', '--requirement', '-e', '--editable', '--path', '--manifest', '-m']);
   const SOLO_PIP = new Set(['-r', '--requirement', '-e', '--editable']);
+  function eRegistro(prog, nome) {
+    const sue = proprieDi(prog);
+    if (sue) return sue.registro.has(nome) || nome === '--source' || nome === '--git' && false;
+    if (nome === '-s') return S_CON_VALORE.has(prog);
+    return REGISTRO.has(nome) && !(JS_ALTRI.has(prog) && /^-[if]$/.test(nome));
+  }
 
   function normalizzaNome(catalogo, nome) {
     const n = String(nome || '').trim().toLowerCase();
