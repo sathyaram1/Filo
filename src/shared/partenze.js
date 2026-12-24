@@ -116,6 +116,6 @@
   }
 
   global.SN_PARTENZE = {
-    segnaCambi, scelteDellAnnullo, TOCCATE,fonte, owner, valore, diPartenza, leggi, scrivi, togli, toccata, toccate, senzaSegni, sovrapponi, compatta, daSalvare, nominate,
+    segnaCambi, scelteDellAnnullo, TOCCATE, fonte, dalMain, owner, valore, diPartenza, leggi, scrivi, togli, toccata, toccate, senzaSegni, sovrapponi, compatta, daSalvare, nominate,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
