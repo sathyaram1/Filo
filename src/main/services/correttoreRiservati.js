@@ -768,7 +768,7 @@ function senzaRiservati(payload) {
   }
   // Le date da giudicare portano il pezzo del campo e le righe della pagina (o del titolo) che dicono l'anno. Escono solo
   // i campi che il prompt legge: un testo in un campo in più partirebbe senza passare dal segnaposto.
-  const testo = (t) => (typeof t === 'string' ? delCampo(t) : '');
+  const testo = (t) => (typeof t === 'string' ? ripetuto(t) : '');
   const oggetti = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
   if (Array.isArray(p.date)) {
     out.date = oggetti(p.date).map((d) => ({
