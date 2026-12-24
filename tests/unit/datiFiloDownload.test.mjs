@@ -189,7 +189,7 @@ test('le opzioni conosciute e una variabile dal valore scritto lì non lasciano 
     `curl.exe -d '{"a": "b c", "d": ""}' -H "Authorization: Bearer $env:TOKEN" -w "%{http_code}" ${U}`, `curl.exe -s https://dati.example/a,b.json -w "%{http_code}"`,
     `curl.exe --tlsv1.2 --ssl-no-revoke --http1.1 --max-redirs 3 -w "%{http_code}" ${U}`,
   ]);
-  liberi(CMD, [`curl "https://dati.example/caff%C3%A9.json" -w "%{http_code}"`, `for %i in (SPY QQQ) do curl https://dati.example/%i.json -s -w "%{http_code}"`]);
+  liberi(CMD, [`curl -s -o %TEMP%\\a.json -w "%{http_code}" ${U}`, `curl "https://dati.example/caff%C3%A9.json" -w "%{http_code}"`, `for %i in (SPY QQQ) do curl https://dati.example/%i.json -s -w "%{http_code}"`]);
   liberi(BASH, [
     `URL='${U}'; curl "$URL" -H 'Accept: */*' -w "%{http_code}"`, `for s in SPY QQQ; do curl -s -o $s.json -w "%{http_code}\\n" https://dati.example/$s.json; done`,
     `curl -s --pass x -H 'Accept: */*' ${U}`, `curl -s 2>/dev/null -H 'Accept: */*' ${U}`, `curl -gsS "https://dati.example/[1-5].json" -o "p#1.json"`,
