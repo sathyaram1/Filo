@@ -180,7 +180,7 @@
     for (const x of dialoghi) s += testoDi(x);
     for (const c of corpo.childNodes) leggiNodo(c);
     s = s.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-    return s ? { testo: s.slice(0, TETTO_CARATTERI), lunghezza: s.length } : null;
+    return s ? { testo: s.slice(0, tetto), lunghezza: s.length } : null;
   }
 
   // `tetto` e `massimo` li alza chi raccoglie tutti i commenti (#3063); `suNodo` riceve l'elemento di ognuno.
