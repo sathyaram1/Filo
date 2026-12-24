@@ -117,7 +117,7 @@
   function attacca(contenitore, o) {
     if (!contenitore || !o || !o.messaggio) return { voci: () => [] };
     const testoDi = (el) => String((o.testo ? o.testo(el) : el.textContent) || '').trim();
-    const copia = typeof o.copia === 'function' ? o.copia : copiaTesto;
+    const copia = typeof o.copia === 'function' ? o.copia : (testo, el) => copiaTesto(testo, { scritto: o.scritto ? o.scritto(el) : '' });
     const cl = { ...CLASSI, ...(o.classi || {}) };
     const riprovaDi = (m) => (typeof o.riprova === 'function' ? o.riprova(m) : null);
     const DEF = {
