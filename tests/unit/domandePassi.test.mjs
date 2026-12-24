@@ -97,8 +97,11 @@ test('i passi si raccolgono per opzione, numerati da capo, e dicono a quale scel
   for (const vuota of [null, {}, { passi: 'x' }, { passi: [null, { testo: '' }] }]) assert.deepEqual(D.righePassi(vuota), []);
 });
 
-test('chi cerca il testo di una domanda trova anche i passi', () => {
-  assert.match([].concat(D.testiVisibili(domanda({ passi: PASSI }))).map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(' '), /Apra il ramo su GitHub/);
+test('i caratteri invisibili di una domanda non fidata si rendono visibili anche nei passi', () => {
+  const visibile = (s) => s.replace(/\u200b/g, '<U+200B>');
+  const passi = [{ testo: 'Apra\u200b il ramo.', link: RAMO, opzione: 0 }];
+  assert.deepEqual(D.testiVisibili(domanda({ passi, fiducia: 'non_fidato' }), visibile).passi, [{ testo: 'Apra<U+200B> il ramo.', link: RAMO, opzione: 0 }]);
+  assert.equal('passi' in D.senzaTestoNonFidato({ id: 'D-1', ...domanda({ passi, fiducia: 'non_fidato' }) }), false, 'al manutentore il testo non fidato non arriva');
 });
 
 test('domanda.mjs mostra i passi sotto le opzioni coi link per esteso, e nelle domande vive di chi smista', () => {
