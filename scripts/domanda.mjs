@@ -174,6 +174,16 @@ function argomentiDelloSmistamento(resto) {
   const out = { cmd: 'smista', op };
   const lista = resto.slice(1);
   if (op === 'pubblica') {
+    const i = lista.findIndex((x) => /^--tocca(=|$)/.test(x));
+    if (i >= 0) {
+      const [opzione, dopo] = lista.splice(i, lista[i] === '--tocca' ? 2 : 1);
+      const scritto = opzione === '--tocca' ? dopo : opzione.slice('--tocca='.length);
+      const tocca = [...new Set(String(scritto ?? '').split(',').map((x) => x.trim()).filter(Boolean))];
+      if (!tocca.length || tocca.some((x) => !Object.hasOwn(D.TOCCA_OWNER, x))) {
+        return { errore: `--tocca vuole una o più voci separate da virgola fra ${Object.entries(D.TOCCA_OWNER).map(([k, v]) => `${k} (${v})`).join(', ')}.` };
+      }
+      out.tocca = tocca;
+    }
     if (lista.length !== 1 || !lista[0] || (lista[0] !== '-' && lista[0].startsWith('--'))) return { errore: `smista pubblica vuole il file JSON della domanda riscritta, o «-» per leggerlo da stdin.\n${USO}` };
     out.file = lista[0];
     return out;
