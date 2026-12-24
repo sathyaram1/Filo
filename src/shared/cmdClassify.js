@@ -153,9 +153,7 @@
     }
     // Anche un comando LEVEL2 ridotto a `--version`/`--help` è sola lettura → 1.
     if (LEVEL2.has(prog)) {
-      // wget e curl leggono una parola nuda come un indirizzo (`wget help` scarica, #539): solo le opzioni chiedono la versione.
-      const rete = prog === 'wget' || prog === 'curl';
-      if (isVersionQuery(trimmed) && !(rete && tokens(trimmed).slice(1).some((t) => !t.startsWith('-')))) return UNO_;
+      if (isVersionQuery(trimmed, c)) return UNO_;
       // wget SCARICA SEMPRE SU FILE: anche senza flag crea un file nella cwd, che l'assistente
       // sposta da sé con `cd`. Nessuna eccezione, `--spider` compreso: si deciderebbe dal testo.
       if (prog === 'wget') return tre(MOTIVI.salva);
