@@ -3,7 +3,7 @@
 'use strict';
 
 const Schede = require('./audioSchede');
-const { costruisci, trovaDispositivo, trovaProgramma } = require('./audioElenco');
+const { costruisci, trovaUscita, trovaMicrofono, trovaProgramma } = require('./audioElenco');
 
 const PREDEFINITA = /^(predefinit[ao]|(quella |l'uscita )?del (computer|pc))$/i;
 const eScheda = (id) => String(id || '').startsWith('scheda:');
