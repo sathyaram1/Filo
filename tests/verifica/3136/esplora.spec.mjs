@@ -30,6 +30,7 @@ test('foglio dei fotogrammi', async ({ openTab }) => {
           if (tipo === 'corso') M.inCorso(b, true);
           else if (tipo === 'clic') M.conferma(b);
           else { b.innerHTML = I[k2](36); M.passa(vecchio, b.firstChild); }
+          if (tipo === 'corso') await new Promise((r) => setTimeout(r, 0));
           const an = b.firstChild.getAnimations({ subtree: true });
           const fine = Math.max(...an.map((a) => { const t = a.effect.getTiming(); return t.delay + t.duration; }));
           an.forEach((a) => { a.pause(); a.currentTime = f * fine; });
