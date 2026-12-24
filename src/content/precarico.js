@@ -206,6 +206,7 @@
     sopra = a;
     arrivato = e.isTrusted ? { alle: performance.now(), mosso: performance.now(), x: e.clientX, y: e.clientY } : null;
     clearTimeout(timerFermo);
+    timerFermo = null;
     if (!a) return;
     if (!aspettaFermo(a)) precarica(a, 'passaggio');
     if (e.isTrusted && /^https?:/i.test(a.href) && !giudizioDi(a) && adatto(a)) giudicaPresto();
