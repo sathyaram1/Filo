@@ -4,6 +4,10 @@ IDEALE, POI APPROSSIMAZIONE
 si progetta prima l'esperienza ideale, come se non esistessero limiti tecnici (hardware, sistema operativo, programmi fuori da filo). solo dopo si guarda cosa permettono, e si costruisce l'approssimazione più vicina all'ideale. un limite tecnico decide quanto ci si avvicina, non cosa si progetta. spesso il limite si aggira spostando il lavoro dove l'utente non aspetta: in sottofondo, prima che serva.
 esempio: il bluetooth ideale mostra solo i dispositivi nella stanza. il bluetooth classico non dice chi c'è senza chiamarlo, e chiamarlo costa secondi: filo li chiama in sottofondo mentre la home è aperta, e al clic la risposta è già pronta.
 
+TUTTO È UN'APP
+ogni strumento di filo (editor, cerca, bluetooth, wi-fi, volume…) è un'app, non un riquadro a sé. un'app ha tre misure: piccola, dove sta (una voce, un'icona, che si può trascinare altrove); una colonna, quando serve più spazio; la pagina intera. passa da una misura all'altra quando serve, e l'utente può spostarla. prima di costruire un riquadro a comparsa chiediti se non debba essere un'app che si allarga.
+la colonna: patterns/unapp-che-prende-la-colonna-esce-come-le-altre.md
+
 INTERATTIVITA
 per ogni nuovo elemento (un elemento può essere un titolo, una voce, un'icona, un elemento cliccabile...) che crei chiediti cosa l'utente ci potrebbe voler fare. pensa espressamente ad ogni tipo di azione, ovviamente non sempre serviranno tutte le azioni.
 per ogni lavoro si elencano gli elementi nuovi, e per ognuno si dice cosa fanno clic, tasto destro, trascinamento e hover, o perché non servono.
