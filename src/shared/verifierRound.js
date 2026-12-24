@@ -88,15 +88,10 @@
   // livello ha zero rilievi: è il pass.
   // Il livello può stare dopo un punto elenco («- [2]») o un numero («1. [2]»):
   // un elenco numerato è il modo più naturale di scrivere tre rilievi.
-  // Davanti al livello valgono anche un titolo Markdown («### [2]»), una
-  // citazione («> [2]») e un elenco con le lettere («a) [2]»): chi scrive in
-  // Markdown se le aspetta come «- [2]» e «1. [2]» (verifica del giro 11).
-  // I modi di elencare ammessi davanti al livello stanno in UN posto solo: il
-  // controllo che respinge un livello scritto male deve guardarne esattamente
-  // quanti ne accetta il lettore. Quando ne guardava meno, un «[4] gravissimo»
-  // scritto dopo un `>` o dei cancelletti finiva nel riassunto — cioè una
-  // bocciatura diventava una promozione, in silenzio (feedback #565).
-  const PREFISSO_ELENCO = '(?:#{1,6}\\s*|>\\s*|[-*•]\\s*|\\d{1,2}[.)]\\s*|[A-Za-z][.)]\\s*)?';
+  // Lo stesso per titolo, citazione, lettera, numero fra tonde e casella Markdown, anche uno dopo l'altro («> - [2i]»).
+  // L'elenco dei prefissi è questo solo: riconoscimento, rifiuto del formato e barra-n come a capo devono guardare gli
+  // stessi, o una bocciatura finisce nel riassunto e diventa una promozione in silenzio (#565).
+  const PREFISSO_ELENCO = '(?:(?:#{1,6}|>|[-+*•–—]|[\\d０-９]{1,2}[.)]|[A-Za-z][.)]|\\((?:[\\d０-９]{1,2}|[A-Za-z])\\)|\\[[ xX]\\])\\s*){0,4}';
   // Il grassetto si scrive con gli asterischi O con gli underscore: «__tre] …» deve valere
   // quanto «**tre] …».
   const GRASSETTO = '(?:\\*{1,3}|_{1,3})?';
