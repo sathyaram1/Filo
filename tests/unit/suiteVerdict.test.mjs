@@ -430,6 +430,8 @@ describe('lo script da riga di comando', () => {
     assert.match(r.stderr, /Nessuna delle 2 parti/);
     assert.equal(readFileSync(join(dir, 'n-p4.txt'), 'utf8').split('\n').filter(Boolean).length, 2);
     assert.equal(readFileSync(join(dir, 'k-p4.txt'), 'utf8'), 'suite:non-partita\n');
+    const n = specSuDisco().length;
+    assert.match(r.stdout, new RegExp(`File di prova NON raggiunti, o solo in parte: ${n}$`, 'm'), 'senza nessun esito nessun file è stato raggiunto');
   });
 
   // #2313: dalla cloud gli artifact non si scaricano, e il feedback della suite rossa citava solo i titoli.
