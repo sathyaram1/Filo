@@ -843,7 +843,7 @@ rispondere.
   5. **Decide l'owner.** Riscrive la domanda nella forma per l'owner (§ 3.1:
      titolo al più 10 parole, contesto al più 5 righe, problema al più 3, da 2
      a 4 opzioni con pro e contro di una riga e l'azione, consiglio con un
-     motivo di una riga, unslop) e la pubblica: stato `aperta`. Se chi ha
+     motivo di una riga, skill `chiaro`) e la pubblica: stato `aperta`. Se chi ha
      chiesto ha scritto un'opzione sola, aggiunge quelle che il caso ammette
      («Archivia il feedback», «Tenere com'è» per un rilievo esterno, «Rimanda a
      dopo il lancio») senza inventare azioni che chi riprende non può
