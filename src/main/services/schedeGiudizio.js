@@ -80,7 +80,8 @@ function domanda({ pagina, titolo, gesto, url } = {}) {
   ];
   const riquadro = gesto && gesto.riquadro ? sitoDi(gesto.riquadro) : '';
   if (riquadro && riquadro !== sitoDi(pagina)) righe.push(`Il gesto è caduto in un riquadro di: ${riquadro}`);
-  righe.push(`Indirizzo della scheda: ${indirizzoPerModello(url)}`);
+  const detto = [unaRiga(titolo, LIMITI.TITOLO), unaRiga(gesto && gesto.testo, LIMITI.TESTO), riquadro];
+  righe.push(`Indirizzo della scheda: ${indirizzoPerModello(url, { detto, pagina })}`);
   return [
     { role: 'system', content: ISTRUZIONI },
     { role: 'user', content: globalThis.SN_ESTERNO.imbusta({ tipo: 'SCHEDA_DA_GIUDICARE', testo: righe.join('\n'), conIntestazione: true }) },
