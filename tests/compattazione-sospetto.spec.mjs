@@ -27,7 +27,7 @@ const FASE_4 = {
       if (!r.fatto) throw new Error(`compattazione non fatta: ${r.motivo}`);
       return { ricevuto, riassunto: (await C.righe(false)).ore.map((o) => o.testo).join('\n') };
     } finally { C._dip.chiama = vero; }
-  }, memorie),
+  }, { memorie, risposta }),
   inAttesa: (app) => app.evaluate(async () => (await globalThis.SN_COMPATTAZIONE.inAttesa()).map((p) => p.testo)),
 };
 
