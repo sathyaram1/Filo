@@ -1187,7 +1187,7 @@
     let suoi = null;
     const calcola = () => {
       const G = global.SN_GUARDIANO_STATICO;
-      const testi = M.messaggiLetti(azioni);
+      const testi = M.messaggiLetti(azioni, preparabile);
       if (pagina && pagina.host && typeof pagina.testo === 'string') testi.push(pagina.testo);
       const ricordati = collegamenti && typeof collegamenti.get === 'function' ? collegamenti.get(url) || [] : [];
       const altrove = formeDi(uscente.split(url).join('\n'));
