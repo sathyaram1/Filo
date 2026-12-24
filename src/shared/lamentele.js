@@ -28,7 +28,8 @@
     applicazione applicazioni programma programmi desktop codice gioco giochi lettera numero mouse controllo controller
     segnale navigatore google youtube gmail drive microsoft github telefono cellulare smartphone iphone android ipad
     tablet tv televisore televisione auto macchina
-    assistenza cartella cartelle conto conti contatto contatti contatore contatori`);
+    assistenza cancello cancelli cartella cartelle conto conti contatto contatti contatore contatori contenuto contenuti
+    fornitore fornitori errore errori permesso permessi visita visite parola parole pasto prova prove scelta scelte colore colori`);
   // Qui Filo non gira: una cosa «del telefono» o «sul telefono» è di altri qualunque sia il suo nome.
   const ALTRI_APPARECCHI = insieme('telefono cellulare smartphone iphone android ipad tablet tv televisore televisione auto macchina');
   const SUL_COMPUTER = insieme('computer pc mac windows linux portatile');
