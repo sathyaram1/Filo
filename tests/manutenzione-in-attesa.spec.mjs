@@ -95,8 +95,9 @@ test('la segnalazione confermata in chat resta «in partenza» e parte da sola',
   await expect.poll(mie).toEqual([['inviata', 'Schermo intero']]);
 });
 
-test('la risposta a una domanda aspetta, parte da sola, e se il server la rifiuta il testo torna nel campo', async ({ app, openTab }) => {
-  await mainFinto(app, { feedbacks: PRATICHE, domande: [domanda(52), domanda(53)], riferimenti: RIFERIMENTI });
+// La Gestione col main finto per l'elenco e quello vero per ciò che parte: `dq` è il dettaglio aperto, `apri` lo apre.
+async function gestione(app, openTab, domande) {
+  await mainFinto(app, { feedbacks: PRATICHE, domande, riferimenti: RIFERIMENTI });
   await serverFinto(app, { acceso: true });
   await app.evaluate(({ ipcMain }) => {
     const M = process.getBuiltinModule('module');
