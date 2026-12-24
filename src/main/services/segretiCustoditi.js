@@ -28,7 +28,7 @@ function custoditi({ impostazioni = [], chiaveFeedback = null, env = process.env
     if (v.length < G.segretoDi({ valore: v, password }).min || visti.has(v)) return;
     visti.add(v);
     if (password) G.segnaPassword(v);
-    out.push(password ? { valore: v, tipo, password: true } : { valore: v, tipo });
+    out.push({ valore: v, tipo, ...(password ? { password: true } : {}), ...extra });
   };
   // Prima i moduli che danno il nome giusto: la chiave personale sta anche fra le effettive.
   const da = (modulo, fn, tipo) => {
