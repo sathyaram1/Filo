@@ -91,7 +91,7 @@
     if (!e.isTrusted) return;
     gesto = { t: performance.now(), p: percorso(e), x: e.clientX, y: e.clientY };
     const c = corrente;
-    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.muto = false; invia('clic'); }
+    if (c && attivo() === c.el && nelCampo(gesto, c.el)) { c.cliccato = true; c.portato = false; c.muto = false; invia('clic'); }
   }
 
   function battuto(e) {
