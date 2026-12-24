@@ -71,7 +71,7 @@ function installa({ ipcRenderer, window: w, evento = null, ora = Date.now }) {
     try { d = trovaUscita(await w.navigator.mediaDevices.enumerateDevices(), scelta.uscita); } finally { ipcRenderer.invoke('filo:volume-uscite', { apri: false }).catch(() => {}); }
     if (!d) return { ok: false };
     let fatti = 0;
-    for (const el of els) { try { await el.setSinkId(d.deviceId); fatti += 1; } catch (_) {} }
+    for (const el of els) { try { await el.setSinkId(d.deviceId); fatti += 1; } catch (e) { console.log('SINK', String(e)); } }
     return { ok: fatti > 0 };
   }
 
