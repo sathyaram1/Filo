@@ -835,7 +835,7 @@
         e.preventDefault();
         e.stopPropagation();
         menu.apri(e.clientX, e.clientY, [
-          { testo: 'Togli la pausa', titolo: togli.title, azione: () => { togliPausa(voce, msg); } },
+          { testo: 'Togli la pausa', titolo: togli.title, azione: () => { togliPausa(voce); } },
           { testo: 'Rileggi dal server', azione: () => { loadPause(); } },
         ], { spiegazione: p.dettaglio });
       });
