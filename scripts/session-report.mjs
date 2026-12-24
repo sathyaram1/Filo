@@ -61,18 +61,16 @@ import { confrontoDecisione, decisioneDelBiglietto, dirImpostazioniUtente, model
 export const rigaSintetica = (msg) => /^<[^>]*>$/.test(String((msg && msg.model) || ''));
 
 // ─── Prezzi ($ per milione di token) ─────────────────────────────────────────
-// Fonte: skill `claude-api` (tabella modelli del 2026-06-24 e note su cache):
+// Fonte: skill `claude-api` (tabella modelli del 2026-12-10 e note su cache):
 // scrittura in cache a 5 minuti = 1,25× l'input, a UN'ORA = 2× l'input
-// (`cacheWrite1h`), lettura = 0,1× l'input, tranne Fable 5.1 (lettura
-// 0,25 $/M) e Fable 5 (1 $/M). Sonnet 4.x costa 3/15, Sonnet 5 costa 2/10.
-// Opus 5.5 costa 4/20 (lettura 0,20 $/M): a tariffa opus le routine
-// risultavano care più del doppio, perché la lettura della cache è quasi tutto.
-// Un modello che il listino non conosce per nome paga la tariffa della sua
-// famiglia (opus se non ne ha una), con una nota nel rapporto.
-// Haiku 5.5 (tabella del 2026-10-06) ha due listini: una richiesta col prompt
-// (input + cache letta e scritta) oltre `soglia` paga tutta la tariffa `oltre`.
-// Modalità veloce (`usage.speed: "fast"`, stessa tabella): ogni voce, cache
-// compresa, a `VELOCE` volte il listino; Opus 5.5 8/40, Opus 5 e 4.8 10/50.
+// (`cacheWrite1h`). La lettura non è una frazione fissa dell'input, e nelle
+// routine è quasi tutto il costo: si guarda modello per modello.
+// Un modello che il listino non conosce per nome paga la tariffa della versione
+// più vicina della sua famiglia (Opus 5 se non ne ha una), con una nota.
+// Haiku 5.5 ha due listini: una richiesta col prompt (input + cache letta e
+// scritta) oltre `soglia` paga tutta la tariffa `oltre`.
+// Modalità veloce (`usage.speed: "fast"`): ogni voce, cache compresa, a
+// `VELOCE` volte il listino.
 //
 // Le due durate si distinguono nel transcript (`usage.cache_creation.
 // ephemeral_5m_input_tokens` / `ephemeral_1h_input_tokens`; la somma è
