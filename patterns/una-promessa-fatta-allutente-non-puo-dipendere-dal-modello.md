@@ -12,7 +12,8 @@ occhi la frase che gli diceva di scrivere una cosa che non funzionava.
 La regola: **ogni volta che un testo dell'app promette un comportamento
 all'utente, quel comportamento deve avere una strada che non passa dall'LLM.**
 Il modello resta la strada normale, più intelligente e più naturale; quella di
-sotto è la rete di sicurezza.
+sotto è la rete di sicurezza. Il modello decide cosa fare, il codice garantisce
+ciò che è stato promesso (decisione dell'owner, #2504).
 
 - **Riconoscimento locale della parola chiave** (`SN_ONBOARDING.isStopRequest`):
   frase intera normalizzata (accenti, punteggiatura, riempitivi di cortesia)
