@@ -67,7 +67,24 @@ risponde.
   La chiave è il nome dello strumento più la prima riga del rifiuto, scritta
   com'è nel messaggio (`git-server: fatal: unable to access`): il server cerca
   prima fra i feedback aperti con la stessa chiave e riusa quello, così un
-  difetto ha un feedback solo. Titolo e testo servono se non c'è. Il lavoro
+  difetto ha un feedback solo. Titolo e testo servono se non c'è.
+
+  Un altro smistamento può aver appena aperto lo stesso difetto con altre
+  parole: se la chiave non trova niente, lo strumento risponde «NON ANCORA
+  SMISTATO» coi feedback aperti da Filo nelle ultime 24 ore. Leggili. Se uno
+  copre la stessa causa, anche vista da un altro sintomo, il lavoro fermo
+  aspetta quello:
+
+  ```bash
+  node scripts/domanda.mjs smista guasto --di <numero> --resoconto "<tre righe per l'owner>"
+  ```
+
+  Se non la copre nessuno rilanci lo stesso comando di prima, testo compreso,
+  con `--visti` e i numeri che ti ha stampato. Di uno riservato vedi solo il
+  numero: vale come guardato. Se nel frattempo ne nasce un altro, l'elenco
+  torna.
+
+  Il lavoro
   fermo prende l'attesa su quel feedback, torna in coda e riparte da solo
   quando la correzione si fonde. Il resoconto resta nella domanda: nelle note
   del lavoro fermo il server scrive solo i numeri, così le tue parole non gli
