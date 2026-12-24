@@ -1445,7 +1445,12 @@
       costo: 1,
       aiuto: `"accesa" | "spenta" | millisecondi ${limitiMenuIcone('anteprimaMs')} (passando su un'icona del tasto destro la pagina mostra cosa farebbe: se, o dopo quanto)`,
       keys: ['menu_icone_anteprima', 'ritardo dell\'anteprima delle icone', 'ritardo dell\'anteprima del tasto destro', 'attesa dell\'anteprima delle icone', 'attesa dell\'anteprima del tasto destro', 'anteprima delle icone', 'anteprima del tasto destro'],
-      build(v) { return numeroMenuIcone(v, 'anteprimaMs', (n) => `Attesa dell'anteprima nel tasto destro → ${n} ms`); },
+      build(v) {
+        // «0» e «1» sono millisecondi, non un sì o un no.
+        const b = /\d/.test(String(v == null ? '' : v)) ? null : parsePrefBool(v);
+        if (b !== null) return { partial: { menuIcone: { anteprima: b } }, label: `Anteprima delle icone del tasto destro → ${b ? 'accesa' : 'spenta'}` };
+        return numeroMenuIcone(v, 'anteprimaMs', (n) => `Attesa dell'anteprima nel tasto destro → ${n} ms`);
+      },
     },
     {
       scrive: ['menuIcone.ordineUso'],
