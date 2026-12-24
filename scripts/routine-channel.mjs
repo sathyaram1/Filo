@@ -2481,7 +2481,13 @@ if (isMain) {
         ? { ...rapporto, notes: [...(Array.isArray(rapporto.notes) ? rapporto.notes : []), nota] }
         : { v: 3, role: chiRilascia, ticket: args[0], notes: [nota] };
     }
+    // Dopo il commit di quello che restava: la chiave dei verdi è il contenuto che il ramo ha adesso.
+    let verdi = null;
+    if (ripresa && cartellaSua && !finito) {
+      try { verdi = (await import('./lib/spec-verdi.mjs')).verdiDaPassare(ROOT); } catch (_) { /* chi riprende rifà i controlli */ }
+    }
     const opzioniRilascio = {
+      ...(ripresa ? { ripresa: { dove: ripresa, ...(verdi ? { controlliVerdi: verdi } : {}) } } : {}),
       ...(chiRilascia !== 'orchestrator' && cartellaSua ? { domandaAlRilascio: true } : {}),
       ...(processo ? { processo } : {}),
       ...(oltreTetto ? { oltreTetto } : {}),
