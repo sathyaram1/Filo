@@ -115,6 +115,12 @@ test('senza fallback esplicito per sanitizer → SLOT_DEFAULTS.sanitizer', async
   assert.equal(model, SLOT_DEFAULTS.sanitizer);
 });
 
+test('in Gestione il giudice di design mai impostato mostra la voce su cui gira, quello scelto resta (#3431)', () => {
+  for (const vuoto of [undefined, null, '', '  ']) assert.equal(fillMovedSlots({ judgeDesign: vuoto }, {}).judgeDesign, 'opusAlto');
+  assert.equal(fillMovedSlots({ judgeDesign: 'altro' }, {}).judgeDesign, 'altro');
+  assert.equal(fillMovedSlots({ judge1: '' }, {}).judge1, '', 'gli altri slot vuoti restano vuoti');
+});
+
 // ── Test 6: slot sconosciuto → 'flash' come safe default ───────────────────
 
 test('slot sconosciuto senza fallback → "flash" come safe default', async () => {
