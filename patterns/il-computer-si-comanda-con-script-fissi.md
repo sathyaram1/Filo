@@ -98,6 +98,11 @@ passano dalla stessa `comanda()`, con `programma`, `uscita`, `microfono` ed `ele
   ne muoverebbe un altro.
 - **Il titolo di una scheda lo scrive il suo sito**: l'esito mette in `trovati` i nomi
   che la richiesta non diceva, e `nomiLetti` li conta fra le cose lette da fuori.
+  Un clic nella home scrive il nome nel registro, e il blocco del messaggio dopo lo
+  dichiara con `nomiDellAzione`: chi aggiunge un campo con un nome lo mette lì.
+- **Il titolo vero lo vede solo la home.** Ogni riga porta anche `alModello`, il nome
+  di `nomeDellaScheda()` (di una pagina delicata solo il sito): esiti, frasi, candidati
+  e registro usano quello.
 - **Un cursore trascinato manda un comando alla volta**, sempre l'ultimo valore,
   marcato `intanto`: si sente mentre si trascina, e nel filo entra solo dove lo si
   lascia.
