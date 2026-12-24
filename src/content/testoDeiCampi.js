@@ -941,6 +941,7 @@
       return tenute.every((f, i) => i === da || !R.gemelli(f, tenute[da]));
     };
     return trovati.map(({ indice, valore, da }) => ({ el: campi[indice], valore, da }))
+      .filter((f) => !rimasti[f.da].livelli || riaperto(f.el, rimasti[f.da].livelli, rimasti[f.da].firma.sola))
       .filter((f) => idoneo(f.el) && (!eEditor(f.el) || (unico(f.da) && !haGemello(f.el, pagina))));
   }
 
