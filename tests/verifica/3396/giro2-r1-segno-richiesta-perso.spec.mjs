@@ -28,7 +28,8 @@ for (const [nome, frase, parte] of [
   const controlla = async ({ avviso, page }) => {
     if (parte) { await expect(avviso).toHaveCount(1, { timeout: 8_000 }); return; }
     await page.waitForTimeout(3_000);
-    await expect(avviso).toHaveCount(0);
+    // Sul momento: un'attesa passerebbe quando l'avviso si chiude da sé.
+    expect(await avviso.count()).toBe(0);
   };
   test(`controllo: [[${nome}]] senza ripetizione`, async ({ app, avvisi }) => {
     test.setTimeout(60_000);
