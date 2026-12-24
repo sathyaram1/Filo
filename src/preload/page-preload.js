@@ -1255,6 +1255,12 @@ function waitForContentScripts(fn, entroMs = 3000) {
   tick();
 }
 
+// Una pagina costruita al buio (#1986) si accende spesso già caricata.
+function aPaginaCaricata(fn) {
+  if (document.readyState === 'complete') fn();
+  else window.addEventListener('load', fn, { once: true });
+}
+
 // Il modulo di pagamento o di accesso di un altro sito, in un riquadro, rende delicata la pagina che lo contiene (#1004):
 // il content script della pagina non lo vede. Si guarda a pagina caricata e quando si entra in un campo, e si dice una volta.
 function vediCampiDelicati() {
