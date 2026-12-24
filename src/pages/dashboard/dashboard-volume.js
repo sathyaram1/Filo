@@ -409,6 +409,10 @@
     const dove = el('span', 'dash-sis-disp-vero');
     const testa = el('div', 'dash-vol-testa');
     testa.append(nome, dove, k.valore);
+    // L'etichetta coprirebbe il cursore: c'è solo quando un nome è tagliato.
+    testa.addEventListener('pointerenter', () => {
+      testa.title = [nome, dove].filter((n) => n.scrollWidth > n.clientWidth).map((n) => n.textContent).join('\n');
+    });
     riga.el.append(m.b, testa, k.c);
     riga.el.dataset.id = x0.id;
     riga.el._voci = () => vociProgramma(riga);
