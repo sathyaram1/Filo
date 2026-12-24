@@ -191,7 +191,7 @@
       });
     }
 
-    return { aggiungi, togli, svuota, di, caricando, righe, riga, collega };
+    return { aggiungi, togli, svuota, di, caricando, righe, rimetti, riga, collega };
   }
 
   window.SN_MG_ALLEGATI = { crea };
